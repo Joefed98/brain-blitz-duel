@@ -1,0 +1,353 @@
+import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { flushSync } from "react-dom";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+
+import { ArrowModeOverride } from "@/components/puzzles/GridDrag";
+import { GameColumnLayout } from "@/components/puzzles/gameColumn";
+import { PuzzleFrameHost } from "@/components/frame/PuzzleFrame";
+import { startDemoFeed, stopDemoFeed, demoFeedTick } from "@/lib/arcade/demoFeed";
+import { TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
+import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
+import { canvasRatio, setArenaAwake } from "@/lib/battery";
+import { drawLights, drawThumb, thumbAt } from "@/lib/demo/marks";
+import { STAGED_LOOP_GAP_MS, isStagedDemo, shiftClock, type StagedClip, type StagedDemoLog } from "@/lib/demo/staged";
+import { demoToPage, openDemoViewport, withDemoHits } from "@/lib/demo/viewport";
+import { GameKeysOff } from "@/lib/desktop";
+import { hasThumbRow } from "@/lib/gameFrame/thumbRow";
+import { usesArcadeClock } from "@/lib/duel/catalogue";
+import { useGameDef } from "@/lib/duel/gameLoader";
+import { gameDisplayName } from "@/lib/duel/gameNames";
+import { preloadGameData } from "@/lib/duel/gamePreload";
+import type { DemoVerdict } from "@/lib/duel/puzzleDemo";
+import { clearStageState, fillStageState } from "@/lib/duel/stageState";
+import { getIntroDemoFn } from "@/lib/duel/introDemo.functions";
+import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
+import { hushForDemo, noteRealInput } from "@/lib/sound";
+import type { PuzzleStageProps } from "@/puzzles/types";
+import { GoalLineContext } from "./GameFrame";
+import { ThumbRowContext, ThumbRowHost } from "@/components/frame/ThumbRow";
+
+const POINTER_ID = 7331;
+const BLOCKED = ["pointerdown", "pointermove", "pointerup", "click", "touchstart", "touchend", "mousedown", "mouseup", "keydown", "wheel"];
+/** The slice of each frame spent stepping ahead to the clips' first moments (ms). */
+const STEP_SLICE_MS = 6;
+const quietGoalLine = () => undefined;
+
+export interface StagedDemoRow {
+  puzzle: PuzzleData;
+  log: StagedDemoLog;
+}
+
+/** The saved staged demo for this type, or null (then the older demo or the still shows). */
+export function useStagedDemo(type: PuzzleType): StagedDemoRow | null {
+  const fetchDemo = useServerFn(getIntroDemoFn);
+  const { data: demo } = useQuery({ queryKey: ["intro-demo", type], queryFn: () => fetchDemo({ data: { type } }), staleTime: 5 * 60_000 });
+  return useMemo(() => (demo && demo.puzzle?.type === type && isStagedDemo(demo.input_log) ? { puzzle: demo.puzzle, log: demo.input_log } : null), [demo, type]);
+}
+
+/** The staged demo's width / height: what its content fills (`crop`), or the whole play region. */
+export const stagedAspect = (log: StagedDemoLog): number => (log.crop ? log.crop.w / log.crop.h : log.w / log.h);
+
+/**
+ * A staged intro demo (src/lib/demo/staged.ts): the game's real play screen, laid out at the size it was recorded at and
+ * scaled into the intro's box, playing its clips in turn, with the thumb drawn over it. Silent; real input never reaches it.
+ */
+export function StagedDemo({ demo, onReady, onCaption }: { demo: StagedDemoRow; onReady?: () => void; onCaption?: (caption: string) => void }) {
+  const definition = useGameDef(demo.puzzle.type);
+  const starts = useClipStarts(demo);
+  return definition && starts ? <Player Stage={definition.Stage} demo={demo} starts={starts} onReady={onReady} onCaption={onCaption} /> : null;
+}
+
+type Feed = { events: Map<number, ArcadeInputEvent>; taps: Set<number> };
+/** One per clip: what its stage starts from. Null for a puzzle's clip (its own kept inputs). */
+type ClipStart = { feed: Feed; state: unknown; tick: number } | null;
+
+/** Steps each recorded run through the game's own sim to its clips' first ticks, a slice a frame. */
+function useClipStarts(demo: StagedDemoRow): ClipStart[] | null {
+  const [starts, setStarts] = useState<ClipStart[] | null>(null);
+  useEffect(() => {
+    let off = false;
+    const { puzzle, log } = demo;
+    if (!log.runs) {
+      setStarts(log.clips.map(() => null));
+      return;
+    }
+    const runs = log.runs;
+    void (async () => {
+      const [{ makeStepper, parseRun }, { decodeInputEvents }] = await Promise.all([import("@/lib/replay/steppers"), import("@/lib/arcade/engine"), preloadGameArt(puzzle.type), preloadGameData(puzzle.type)]);
+      const out: ClipStart[] = log.clips.map(() => null);
+      let sliceEnds = performance.now() + STEP_SLICE_MS;
+      for (const [index, run] of runs.entries()) {
+        const stepper = makeStepper(puzzle, run);
+        if (!stepper) throw new Error(`no replay for ${puzzle.type}`);
+        const field = parseRun(run).inputField;
+        // A tap game's log is its ticks alone; every other game's events carry a kind and their values.
+        const tapLog = !field.includes(":");
+        const feed: Feed = {
+          events: new Map(tapLog ? [] : decodeInputEvents(field).map((e) => [e.t, e])),
+          taps: new Set(tapLog ? field.split(",").filter(Boolean).map(Number) : []),
+        };
+        const wanted = log.clips.map((clip, i) => ({ i, from: clip.from ?? 0, run: clip.run ?? 0 })).filter((c) => c.run === index).sort((a, b) => a.from - b.from);
+        let state = stepper.init();
+        let tick = 0;
+        for (const clip of wanted) {
+          while (tick < clip.from && !stepper.isOver(state)) {
+            state = stepper.step(state, ++tick);
+            if (performance.now() > sliceEnds) {
+              await new Promise(requestAnimationFrame);
+              if (off) return;
+              sliceEnds = performance.now() + STEP_SLICE_MS;
+            }
+          }
+          out[clip.i] = { feed, state: structuredClone(state), tick };
+        }
+      }
+      if (!off) setStarts(out);
+    })().catch((error) => console.error("[intro demo] could not step its run", error));
+    return () => {
+      off = true;
+    };
+  }, [demo]);
+  return starts;
+}
+
+function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentType<PuzzleStageProps>; demo: StagedDemoRow; starts: ClipStart[]; onReady?: (() => void) | undefined; onCaption?: ((caption: string) => void) | undefined }) {
+  const { puzzle, log } = demo;
+  const arcade = usesArcadeClock(puzzle.type);
+  const engine = Boolean(log.runs);
+  const crop = log.crop ?? { x: 0, y: 0, w: log.w, h: log.h };
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const screenRef = useRef<HTMLDivElement | null>(null);
+  const regionRef = useRef<HTMLDivElement | null>(null);
+  const marksRef = useRef<HTMLCanvasElement | null>(null);
+  const [scale, setScale] = useState(0);
+  const [thumbHost, setThumbHost] = useState<HTMLElement | null>(null);
+  // Which showing of which clip (`id` grows for good). An arcade game's stage stays up and is cut in place; a puzzle's
+  // is mounted afresh on the clip's own board.
+  const [turn, setTurn] = useState(() => ({ id: 1, clip: 0, start: Date.now() }));
+  const [now, setNow] = useState(() => Date.now());
+  const clip = log.clips[turn.clip]!;
+  const stateKey = `intro-demo-${puzzle.type}-${engine ? "run" : turn.id}`;
+  const filled = useRef("");
+  if (!engine && filled.current !== stateKey) {
+    filled.current = stateKey;
+    if (clip.state) {
+      const by = turn.start - (clip.at ?? 0) - (log.epoch ?? 0);
+      fillStageState(stateKey, clip.state, (v) => shiftClock(v, by));
+    }
+  }
+  const phaseStartedAt = useMemo(() => turn.start - (engine ? 0 : (clip.at ?? 0)), [engine ? 0 : turn.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const replies = useRef({ words: 0, moves: 0 });
+  const callbacks = useRef({ onReady, onCaption });
+  callbacks.current = { onReady, onCaption };
+
+  useEffect(() => {
+    hushForDemo(true);
+    if (arcade) setArenaAwake(true);
+    const real = (e: Event) => {
+      if (e.isTrusted) noteRealInput();
+    };
+    window.addEventListener("pointerdown", real, true);
+    return () => {
+      hushForDemo(false);
+      if (arcade) setArenaAwake(false);
+      stopDemoFeed();
+      window.removeEventListener("pointerdown", real, true);
+    };
+  }, [arcade]);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const fit = () => setScale(box.clientWidth / crop.w);
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [crop.w]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 100);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const shown = scale > 0;
+  // The stage inside measures itself unscaled, from before it first lays itself out (viewport.ts); real input stays out.
+  const holdScreen = useMemo(() => {
+    let close: (() => void) | null = null;
+    const block = (e: Event) => {
+      if (!e.isTrusted) return;
+      e.stopPropagation();
+      if (e.cancelable && e.type !== "pointerdown") e.preventDefault();
+    };
+    return (el: HTMLDivElement | null) => {
+      const last = screenRef.current;
+      if (last) for (const type of BLOCKED) last.removeEventListener(type, block, true);
+      close?.();
+      close = null;
+      screenRef.current = el;
+      if (!el) return;
+      for (const type of BLOCKED) el.addEventListener(type, block, true);
+      close = openDemoViewport(el);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!shown) return;
+    const current: StagedClip = log.clips[turn.clip]!;
+    const start = starts[turn.clip];
+    if (start) startDemoFeed(start.feed, structuredClone(start.state), start.tick);
+    replies.current = { words: 0, moves: 0 };
+    callbacks.current.onCaption?.(current.caption);
+    let frame = 0;
+    let frames = 0;
+    let next = 0;
+    let captured: Element | null = null;
+    let down: { x: number; y: number } | null = null;
+    let pressedOn: Element | null = null;
+    const last = turn.clip === log.clips.length - 1;
+
+    const fire = (kind: 0 | 1 | 2, x: number, y: number) => {
+      const region = regionRef.current;
+      if (!region) return;
+      const page = demoToPage(region.offsetLeft + x * log.w, region.offsetTop + y * log.h);
+      const hit = document.elementFromPoint(page.x, page.y);
+      const under = hit && region.contains(hit) ? hit : null;
+      const target = kind === 0 ? under : (captured ?? under);
+      if (kind === 0) {
+        captured = null;
+        pressedOn = under;
+      }
+      if (!target) return;
+      const proto = Element.prototype;
+      const saved = [proto.setPointerCapture, proto.releasePointerCapture, proto.hasPointerCapture] as const;
+      proto.setPointerCapture = function (this: Element) {
+        captured = this;
+      };
+      proto.releasePointerCapture = function () {
+        captured = null;
+      };
+      proto.hasPointerCapture = function (this: Element) {
+        return captured === this;
+      };
+      try {
+        const at = { x: region.offsetLeft + x * log.w, y: region.offsetTop + y * log.h };
+        const init = { bubbles: true, cancelable: true, composed: true, clientX: at.x, clientY: at.y, pointerId: POINTER_ID, pointerType: "touch", isPrimary: true, button: 0, buttons: kind === 2 ? 0 : 1 };
+        withDemoHits(() => target.dispatchEvent(new PointerEvent(kind === 0 ? "pointerdown" : kind === 1 ? "pointermove" : "pointerup", init)));
+        if (kind === 2) {
+          // A browser's own click: on what the press and the release share. detail 1: a finger's, not a key's.
+          let shared: Element | null = captured ?? under;
+          while (shared && pressedOn && !shared.contains(pressedOn)) shared = shared.parentElement;
+          if (shared && pressedOn && region.contains(shared)) withDemoHits(() => shared!.dispatchEvent(new MouseEvent("click", { ...init, detail: 1 })));
+          captured = null;
+          pressedOn = null;
+        }
+      } finally {
+        [proto.setPointerCapture, proto.releasePointerCapture, proto.hasPointerCapture] = saved;
+      }
+    };
+
+    const paint = (elapsed: number) => {
+      const canvas = marksRef.current;
+      const box = boxRef.current;
+      if (!canvas || !box) return;
+      const ratio = canvasRatio();
+      const w = box.clientWidth;
+      const h = box.clientHeight;
+      if (canvas.width !== Math.round(w * ratio)) canvas.width = Math.round(w * ratio);
+      if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const place = (x: number, y: number) => ({ x: (x * log.w - crop.x) * scale, y: (y * log.h - crop.y) * scale });
+      drawLights(ctx, current.lights ?? [], elapsed, place, { w, h });
+      drawThumb(ctx, thumbAt(current.touches, elapsed), place);
+    };
+
+    const loop = () => {
+      const tick = demoFeedTick();
+      // An arcade clip runs on its sim's own clock (a slow phone's demo plays slower, never out of step with its thumb).
+      const elapsed = start ? (tick === null ? 0 : ((tick - start.tick) * 1000) / TICKS_PER_SECOND) : Date.now() - turn.start;
+      while (next < current.touches.length && current.touches[next]![1] <= elapsed) {
+        const [kind, , x, y] = current.touches[next++]!;
+        down = kind === 2 ? null : { x, y };
+        try {
+          // Each press and release is committed before the next is aimed, however late its frame.
+          if (kind === 1) fire(kind, x, y);
+          else flushSync(() => fire(kind, x, y));
+        } catch (error) {
+          console.error("[intro demo] touch failed", error);
+        }
+      }
+      paint(elapsed);
+      if (++frames === 4 && turn.id === 1) callbacks.current.onReady?.();
+      const wall = Date.now() - turn.start;
+      if (elapsed >= current.ms + (last ? STAGED_LOOP_GAP_MS : 0) || wall > current.ms * 3 + 4000) {
+        // A clip cut while the thumb is down (a long drag's best part): lift it, so nothing stays held into the next.
+        if (down) flushSync(() => fire(2, down!.x, down!.y));
+        if (!engine) clearStageState(stateKey);
+        setTurn((t) => ({ id: t.id + 1, clip: last ? 0 : t.clip + 1, start: Date.now() }));
+        return;
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [turn, shown]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => () => clearStageState(stateKey), [stateKey]);
+
+  const stage = (
+    <Stage
+      key={stateKey}
+      stateKey={stateKey}
+      puzzle={puzzle}
+      phaseStartedAt={phaseStartedAt}
+      roundNow={Date.now}
+      now={now}
+      locked={false}
+      onSubmit={() => undefined}
+      checkWord={(word) => {
+        const v: DemoVerdict | undefined = clip.verdicts?.[replies.current.words++];
+        return Promise.resolve({ ...(v ?? { valid: false }), points: v?.points ?? 0, word: v?.word ?? word });
+      }}
+      checkMoves={() => Promise.resolve(JSON.parse(clip.moves?.[replies.current.moves++] ?? "null") as never)}
+    />
+  );
+  const thumbRow = hasThumbRow(puzzle.type);
+  return (
+    <div ref={boxRef} className="intro-demo relative h-full w-full overflow-hidden rounded-lg border border-border bg-background" role="img" aria-label={`${gameDisplayName(puzzle.type)} demo`}>
+      {shown ? (
+        // The practice screen's own surface, region and stage (PhoneShell), the size it was recorded at.
+        <div
+          ref={holdScreen}
+          aria-hidden="true"
+          className="game-screen absolute left-0 top-0 flex flex-col overflow-hidden bg-background"
+          {...(arcade ? {} : { "data-frame-root": "" })}
+          {...(log.frame?.attrs ?? {})}
+          style={{ width: log.w, height: log.h, transform: `scale(${scale}) translate(${-crop.x}px, ${-crop.y}px)`, transformOrigin: "0 0" }}
+        >
+          <div ref={regionRef} data-game-region="" className="relative z-[1] flex min-h-0 flex-1 flex-col overflow-hidden">
+            <PuzzleFrameHost on={!arcade} type={puzzle.type}>
+              <div data-game-stage="" className="game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col">
+                <GoalLineContext.Provider value={arcade ? null : quietGoalLine}>
+                  <GameColumnLayout.Provider value>
+                    <ArrowModeOverride.Provider value={false}>
+                      <GameKeysOff.Provider value>
+                        <ThumbRowContext.Provider value={thumbRow ? thumbHost : null}>{stage}</ThumbRowContext.Provider>
+                      </GameKeysOff.Provider>
+                    </ArrowModeOverride.Provider>
+                  </GameColumnLayout.Provider>
+                </GoalLineContext.Provider>
+                {thumbRow ? <ThumbRowHost setNode={setThumbHost} /> : null}
+              </div>
+            </PuzzleFrameHost>
+          </div>
+        </div>
+      ) : null}
+      <canvas ref={marksRef} data-demo-marks="" className="pointer-events-none absolute inset-0 h-full w-full" />
+    </div>
+  );
+}

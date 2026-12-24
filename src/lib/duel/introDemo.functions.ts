@@ -1,3 +1,4 @@
+import { isStagedDemo, stagedDemoPlays, type StagedDemoLog } from "@/lib/demo/staged";
 import { pairPlay } from "./attentionPlay/matchmaker";
 import type { Database } from "@/integrations/supabase/types";
 import { dealsAgreed } from "./agreed/deals";
@@ -181,8 +182,8 @@ export interface IntroDemoRow {
   game_type: string;
   seed: number;
   puzzle: PuzzleData;
-  /** Engine games: { run }. Puzzle games: a PuzzleDemoLog. */
-  input_log: { run?: string; orbitBeltPeriodTicks?: number; orbitBeltRevision?: number } & Partial<PuzzleDemoLog>;
+  /** A staged demo (StagedDemoLog); before it, engine games { run } and puzzle games a PuzzleDemoLog. */
+  input_log: { run?: string; orbitBeltPeriodTicks?: number; orbitBeltRevision?: number } & Partial<PuzzleDemoLog> & Partial<Pick<StagedDemoLog, "staged" | "clips" | "runs" | "crop" | "epoch">>;
   example_id?: string | null;
   start_tick: number;
   length_ticks: number;
@@ -224,6 +225,8 @@ export const getIntroDemoFn = createServerFn({ method: "GET" })
  * the app (when there is one), else the live row as it was (an older puzzle demo the phone then refuses, as before).
  */
 export function pickIntroDemo(type: string, live: IntroDemoRow | null, bundled: IntroDemoRow | null): IntroDemoRow | null {
+  // `live` has already passed acceptIntroDemo: a staged one always wins.
+  if (live && isStagedDemo(live.input_log)) return live;
   // These Logic recordings changed board geometry. Apply both gates to either source.
   if (type === "tower" || type === "sudoku" || type === "flood") {
     for (const row of [live, bundled]) {
@@ -245,6 +248,8 @@ const isAgreedBoard = (type: string): type is keyof typeof AGREED_BOARD_RULE => 
 /** The saved demo for `type` if its stamp still plays today's game, else null (the rules below, one a game). */
 export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroDemoRow | null {
   const data = { type };
+  // A staged demo (24 Dec 2026, src/lib/demo/staged.ts) has one rule: its puzzle carries today's stamps.
+  if (demo && isStagedDemo(demo.input_log)) return stagedDemoPlays(type, demo.puzzle) ? demo : null;
   // The Strategy overhaul, stage 3 (16 Nov 2026): the intro shows Normal, today's game; a Strategy demo dealt at another
   // level (Easy, Hard, Expert) never plays as the intro.
   if (STRATEGY_DEMO_GAMES.has(data.type) && demo && puzzleLevel(demo.puzzle) !== NORMAL) return null;

@@ -2,6 +2,7 @@ import { matchupFill } from "@/lib/arcade/arenaFills.renderer";
 import { FrameStill } from "@/components/puzzles/FrameStill";
 import { matchupCascadeFeel, playGameFinish } from "@/lib/fx/gameSounds";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
@@ -204,6 +205,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frame = arenaFrame(loop);
       const delta = time - last;
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as MatchupState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!matchupGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;

@@ -9,6 +9,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordTap, tapAt } from "@/lib/arcade/engine";
 import { auditTapAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -159,6 +160,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frame = arenaFrame(loop);
       const delta = time - last;
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as SkylineState;
+        inputs.current = [];
+        submitted.current = false;
+      }
 
       if (!skylineGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;

@@ -1,5 +1,6 @@
 import { aimVector, directionOf, useGameKeys } from "@/lib/desktop";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { flightpathColour, flightpathInk } from "@/lib/arcade/flightpathPalette.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -300,6 +301,13 @@ function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
       frame = arenaFrame(loop);
       const delta = time - last;
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as BullseyeState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!bullseyeGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;

@@ -1,6 +1,7 @@
 import { aimVector, directionOf, useGameKeys } from "@/lib/desktop";
 import { FrameStill } from "@/components/puzzles/FrameStill";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { bubbleFill } from "@/lib/arcade/arenaFills.renderer";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -186,6 +187,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frame = arenaFrame(loop);
       const delta = time - last;
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as BubState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!bubbleGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;

@@ -768,3 +768,39 @@ export const savePuzzleDemoFn = createServerFn({ method: "POST" })
     if (error) throw new Error("Could not save the demo.");
     return { ok: true };
   });
+
+/**
+ * Dev-only save of a staged intro demo (24 Dec 2026, src/lib/demo/staged.ts), for every game: the clips recorded on the
+ * fixed intro example (scripts/staged-demos-save.ts sends them). Same private key and same example tag as the two above; it
+ * is refused unless the intro would play it (today's stamps, on Normal).
+ */
+export const saveStagedDemoFn = createServerFn({ method: "POST" })
+  .inputValidator((input: { puzzle: PuzzleData; sealed: string; log: unknown; dev: boolean; key: string }) => {
+    const b = record(input);
+    return { puzzle: sizedRecord(b["puzzle"], PUZZLE_MAX, "puzzle") as unknown as PuzzleData, sealed: text(b["sealed"], SEALED_MAX, "sealed"), log: sizedRecord(b["log"], ANSWER_MAX, "log"), dev: bool(b["dev"], "dev"), key: text(b["key"], KEY_MAX, "key") };
+  })
+  .handler(async ({ data }) => {
+    if (data.dev !== true || !(await demoSavesAllowed())) throw new Error(DEMO_SAVES_CLOSED);
+    if (!(await demoKeyOk(data.key))) throw new Error("Forbidden");
+    const [{ INTRO_EXAMPLE_ID, PUZZLE_DEMO_MAX_CHARS }, { isStagedDemo, stagedDemoPlays, stagedMs }] = await Promise.all([import("./puzzleDemo"), import("@/lib/demo/staged")]);
+    const type = validType(String(data.puzzle?.type ?? ""));
+    if (!isStagedDemo(data.log)) throw new Error("No recorded clips.");
+    if (JSON.stringify(data.log).length > PUZZLE_DEMO_MAX_CHARS) throw new Error("Demo is too long.");
+    const { pub, example } = await openDealOrThrow(data.sealed, data.puzzle);
+    if (example !== INTRO_EXAMPLE_ID) throw new Error("Only the fixed intro example can be saved.");
+    if (!stagedDemoPlays(type, pub)) throw new Error("Its stamps are not the ones this game deals today.");
+    const { adminDb } = await import("@/lib/data/db.server");
+    const { upsertIntroDemo } = await import("@/lib/data/practice.server");
+    const { error } = await upsertIntroDemo(await adminDb(), {
+      game_type: type,
+      seed: 0,
+      puzzle: pub,
+      input_log: data.log,
+      start_tick: 0,
+      length_ticks: Math.round(stagedMs(data.log)),
+      example_id: INTRO_EXAMPLE_ID,
+      recorded_at: new Date().toISOString(),
+    });
+    if (error) throw new Error("Could not save the demo.");
+    return { ok: true };
+  });
