@@ -113,10 +113,23 @@ const ready = async (d: Driver, serve: number) => {
   await d.skipTo((s) => s.serve === serve && s.phase === PR_READY, 400);
 };
 
+/** On until the round has caught up with its start: a step is a tick, twelve times running. */
+async function steady(d: Driver): Promise<void> {
+  let now = await d.tick();
+  for (let i = 0, even = 0; i < 200 && even < 12; i++) {
+    await d.step();
+    const next = await d.tick();
+    even = next === now + 1 ? even + 1 : 0;
+    now = next;
+  }
+}
+
 /** Plays a planned strike from the state it was planned on (the thumb goes down where the stick is). */
 async function strike(d: Driver, s: PrState, x: Strike, down = false): Promise<void> {
   if (!down) await d.press(page(spot(s)));
   await trace(d, x.path);
+  const met = await state(d);
+  d.log(`stick at ${met.mx},${met.my} for ${x.path.at(-1)}, tick ${met.tick} for ${s.tick + x.path.length}`);
   const left = x.end.tick - (await d.tick());
   await d.step(Math.max(1, left));
   const now = await state(d);
@@ -144,11 +157,17 @@ export const bank = (s: PrState) =>
 /** A shot the keeper stops that comes back to be struck in: the soonest. */
 export function twice(s: PrState): { x: Strike; next: { wait: number; strike: Strike } } {
   let best: { x: Strike; next: { wait: number; strike: Strike }; cost: number } | null = null;
-  for (const x of strikes(s, range(-14, 14), { speeds: [0.125, 0.11, 0.095, 0.08] })) {
-    if (x.end.out !== PR_OUT_SAVE || x.end.phase === PR_SHOW || x.end.rails) continue;
-    const next = again(x.end);
-    const cost = next ? next.wait + Math.abs(x.deg) * 3 : Infinity;
-    if (next && (!best || cost < best.cost)) best = { x, next, cost };
+  for (const speed of [0.125, 0.11, 0.095, 0.08]) {
+    const saves = strikes(s, range(-14, 14), { speeds: [speed] })
+      .filter((x) => x.end.out === PR_OUT_SAVE && x.end.phase !== PR_SHOW && !x.end.rails)
+      .map((x) => ({ x, next: again(x.end) }));
+    for (const { x, next } of saves) {
+      if (!next) continue;
+      // A degree either side it is stopped and comes back too, or it is a last choice.
+      const sides = [-1, 1].filter((by) => saves.some((y) => y.next && y.x.deg === x.deg + by)).length;
+      const cost = next.wait + Math.abs(x.deg) * 3 + (2 - sides) * 200;
+      if (!best || cost < best.cost) best = { x, next, cost };
+    }
   }
   if (!best) throw new Error("no save that comes back");
   return best;
@@ -158,6 +177,7 @@ export default (async (d) => {
   H = await d.page.evaluate(() => (document.querySelector("[data-game-region] [data-game-arena]") as HTMLElement).clientHeight);
   d.log("the table is", W, H);
   await ready(d, 0);
+  await steady(d);
   await d.clip("Slide the stick into the puck", async () => {
     await d.step(24);
     const s = await state(d);

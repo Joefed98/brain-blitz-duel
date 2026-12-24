@@ -1,13 +1,13 @@
 import { flickAngle, FlickMeter } from "../../../src/lib/arcade/flick";
-import { SW_FLY, SW_INPUT_FLICK, SW_ITEMS, SW_READY, SW12_SPEED_MIN, swItemAt, swStep, type SwState, type SwThrow } from "../../../src/lib/arcade/swish10";
-import { swWorldCamera } from "../../../src/lib/arcade/swish10.renderer";
-import { swScene, swScreen } from "../../../src/lib/arcade/swishLayout";
+import { SW_FLY, SW_INPUT_FLICK, SW_READY, SW12_SPEED_MIN, swStep, type SwState, type SwThrow } from "../../../src/lib/arcade/swish10";
+import { swLookItemUnder } from "../../../src/lib/arcade/swishLook.renderer";
 import type { Driver, Play, Pt } from "../lib";
 
+/** The play area's top on the page, and its size. */
 const TOP = 52;
 const SIZE = { width: 390, height: 792 };
 /** The ball in the hand, on the page. */
-const BALL: Pt = [195, 560];
+const BALL: Pt = [195, 614];
 const N = 8;
 const TICK = 1000 / 60;
 
@@ -50,12 +50,15 @@ export function pick(from: SwState, wait: number, call: number, want: (t: SwThro
 const speeds = (from: number, to: number) => Array.from({ length: (to - from) / 1.5 + 1 }, (_, i) => from + i * 1.5);
 const state = (d: Driver) => d.state<SwState>();
 
-/** The middle of one of the throw's objects, on the page. */
-function objectAt(s: SwState, item: number): Pt {
-  const it = s.setups[s.throwIndex]!.items[item]!;
-  const p = swItemAt(it, s.tick);
-  const at = swScreen(swWorldCamera(SIZE), swScene(p.x / 256, p.z / 256, SW_ITEMS[it.kind]!.h1 * 0.55));
-  return [at.x, at.y + TOP];
+/** The middle of what a tap takes as one of the throw's objects, on the page. */
+export function objectAt(s: SwState, item: number): Pt {
+  const own: Pt[] = [];
+  for (let y = 200; y < 560; y += 6) for (let x = 6; x < SIZE.width; x += 6) if (swLookItemUnder(s, SIZE, x, y) === item) own.push([x, y]);
+  if (!own.length) throw new Error(`object ${item} is nowhere`);
+  const mid = [0, 1].map((k) => own.reduce((t, p) => t + p[k]!, 0) / own.length);
+  const near = (p: Pt) => Math.hypot(p[0] - mid[0]!, p[1] - mid[1]!);
+  const at = own.sort((a, b) => near(a) - near(b))[0]!;
+  return [at[0], at[1] + TOP];
 }
 async function flick(d: Driver, f: Flick, hold: number): Promise<void> {
   const path = pathOf(f);
