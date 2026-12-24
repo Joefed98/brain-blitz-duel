@@ -88,7 +88,7 @@ await proveFieldGame(check, { game, bot: (_, seed) => new BlockzoneBot(seed, BOT
 const ROOT = join(import.meta.dir, "..");
 const read = (f: string): string => readFileSync(join(ROOT, f), "utf8");
 check(BLOCKZONE_LIVE_ENABLED === false && LIVE_FIELD_ENABLED === false, "switch: its own and the framework's are off");
-check(/"LIVE_FIELD": "off"/.test(read("workers/live-field/wrangler.jsonc")), "switch: the Worker's is off");
+check(/"LIVE_FIELD": "off"/.test(read("workers/live/wrangler.jsonc")), "switch: the Worker's is off");
 check(fieldGameFor("blockzonelive", BLOCKZONE_LIVE_REV) !== null, "registered: a ticket finds the game");
 const users = readdirSync(join(ROOT, "src"), { recursive: true, encoding: "utf8" })
   .map((f) => f.replaceAll("\\", "/"))
