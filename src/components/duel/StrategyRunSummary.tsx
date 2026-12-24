@@ -205,7 +205,19 @@ export function bubbleReefShown(reveal: ArcadeRevealData): number {
   return reveal.axis.value;
 }
 
-function BubbleSummary({ reveal }: { reveal: ArcadeRevealData }) {
+/** One bubble with its creature (the December 2026 look, bubbleRev 16), cut from the game's own strip of ten. */
+function ReefPiece({ at }: { at: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="srs-piece"
+      style={{ width: 40, height: 40, backgroundImage: `url(${strategyArtUrl("reef-balls")})`, backgroundSize: "400px 40px", backgroundPosition: `${-40 * at}px 0` }}
+    />
+  );
+}
+
+function BubbleSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeRevealData }) {
+  const reef = puzzle.type === "bubble" && (puzzle.bubbleRev ?? 0) >= 16;
   const pct = bubbleReefShown(reveal);
   return (
     <div className="srs-stack" data-strategy-summary="bubble">
@@ -215,15 +227,15 @@ function BubbleSummary({ reveal }: { reveal: ArcadeRevealData }) {
       </div>
       <div className="srs-row">
         <span className="srs-cell" data-done="">
-          <Piece name="bubble-red" size={40} />
+          {reef ? <ReefPiece at={0} /> : <Piece name="bubble-red" size={40} />}
           <Stat label="popped" value={String(num(tile(reveal, "Popped")))} />
         </span>
         <span className="srs-cell" data-done="">
-          <Piece name="bubble-blue" size={40} />
+          {reef ? <ReefPiece at={3} /> : <Piece name="bubble-blue" size={40} />}
           <Stat label="dropped" value={String(num(tile(reveal, "Dropped")))} />
         </span>
         <span className="srs-cell" data-done="">
-          <Piece name="bubble-yellow" size={40} />
+          {reef ? <ReefPiece at={1} /> : <Piece name="bubble-yellow" size={40} />}
           <Stat label="shots" value={String(num(tile(reveal, "Shots")))} />
         </span>
       </div>
@@ -315,7 +327,7 @@ export function StrategyRunSummary({ puzzle, myAnswer, reveal }: { puzzle: Puzzl
       ) : puzzle.type === "matchup" ? (
         <GemstoneSummary puzzle={puzzle} answer={myAnswer} reveal={reveal} />
       ) : puzzle.type === "bubble" ? (
-        <BubbleSummary reveal={reveal} />
+        <BubbleSummary puzzle={puzzle} reveal={reveal} />
       ) : puzzle.type === "inkbridge" ? (
         <InkSummary reveal={reveal} />
       ) : (
