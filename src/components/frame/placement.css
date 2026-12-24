@@ -1,0 +1,228 @@
+/*
+ * The shared pieces of a puzzle's play screen (the December 2026 looks build; Placement.tsx): the count above the board, the
+ * bottom buttons, and the Word games' colour meanings. Measured off the signed overview sheets (Logic round 9, Word round 8
+ * and its shared button).
+ */
+:root {
+  --word-solved: #a2e0c5; /* design-lint-ignore: game art (Word's mint: solved) */
+  --word-selected: #8be4ff; /* design-lint-ignore: game art (Word's cyan: selected) */
+  --word-misplaced: #f39580; /* design-lint-ignore: game art (Word's coral: misplaced) */
+  --word-ink: #111e41; /* design-lint-ignore: game art (the letters on Word's light pieces) */
+}
+
+/* -------------------------------------------------- the count: white, bold, on the background itself */
+.play-count {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: var(--jz-space-16);
+  min-height: 36px;
+  padding-inline: var(--jz-space-12);
+  font-family: var(--jz-font);
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: #ffffff; /* design-lint-ignore: game art (the signed count is white on every game's background, light theme too) */
+}
+.play-count[data-size="large"] {
+  font-size: var(--jz-size-heading);
+  line-height: var(--jz-line-heading);
+}
+/* On a phone the count has its own strip at the play space's top, and the stage is laid out under it. */
+.play-count-host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.play-count-host:empty {
+  display: none;
+}
+[data-play-count-room] [data-game-stage] {
+  box-sizing: border-box;
+  padding-top: 36px;
+}
+/* No instructions on a play screen: the goal line keeps its words for a screen reader only. */
+[data-round-layout]:has([data-play-clean]) .game-goal-line {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* -------------------------------------------------- the bottom buttons: their own width, in the game's colour */
+.play-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-12);
+  padding-inline: var(--jz-space-12);
+}
+.play-button {
+  --pb-top: #5b719d; /* design-lint-ignore: game art (the button's own paint; each tone below sets it) */
+  --pb-foot: #425a8b; /* design-lint-ignore: game art */
+  --pb-lip: #24365c; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+  flex: none;
+  min-width: 88px;
+  min-height: 44px;
+  max-width: 60%;
+  padding: 0 var(--jz-space-16);
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: linear-gradient(180deg, var(--pb-top), var(--pb-foot));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--pb-ink) 14%, var(--pb-top)),
+    0 3px 0 var(--pb-lip),
+    0 5px 6px rgb(0 0 0 / 0.28); /* design-lint-ignore: the signed button's own shadow */
+  color: var(--pb-ink);
+  font-family: var(--jz-font);
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
+  font-weight: var(--jz-weight-bold);
+  text-align: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.play-button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--pb-lip);
+}
+.play-button:disabled {
+  opacity: 0.55;
+}
+.play-button:focus-visible {
+  outline: 2px solid var(--pb-ink);
+  outline-offset: 3px;
+}
+/* The one shared Word button: the same shape, its label a size up. */
+.play-button[data-word] {
+  font-size: var(--jz-size-body);
+  line-height: var(--jz-line-body);
+}
+/* Each tone is read off a signed button. */
+.play-button[data-tone="gold"] {
+  --pb-top: #ffd980; /* design-lint-ignore: game art */
+  --pb-foot: #efc668; /* design-lint-ignore: game art */
+  --pb-lip: #a38b4f; /* design-lint-ignore: game art */
+  --pb-ink: #1a1206; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="brown"] {
+  --pb-top: #985c42; /* design-lint-ignore: game art */
+  --pb-foot: #7f3f24; /* design-lint-ignore: game art */
+  --pb-lip: #5b3021; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="rose"] {
+  --pb-top: #966273; /* design-lint-ignore: game art */
+  --pb-foot: #7d455a; /* design-lint-ignore: game art */
+  --pb-lip: #452c3d; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="steel"] {
+  --pb-top: #46627b; /* design-lint-ignore: game art */
+  --pb-foot: #254462; /* design-lint-ignore: game art */
+  --pb-lip: #1a344d; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="violet"] {
+  --pb-top: #7c649a; /* design-lint-ignore: game art */
+  --pb-foot: #604784; /* design-lint-ignore: game art */
+  --pb-lip: #3e2f58; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="brick"] {
+  --pb-top: #9d5d57; /* design-lint-ignore: game art */
+  --pb-foot: #84403b; /* design-lint-ignore: game art */
+  --pb-lip: #5f3132; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="teal"] {
+  --pb-top: #2d7f92; /* design-lint-ignore: game art */
+  --pb-foot: #116980; /* design-lint-ignore: game art */
+  --pb-lip: #0b394a; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="indigo"] {
+  --pb-top: #5b719d; /* design-lint-ignore: game art */
+  --pb-foot: #425a8b; /* design-lint-ignore: game art */
+  --pb-lip: #24365c; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="blue"] {
+  --pb-top: #4f7197; /* design-lint-ignore: game art */
+  --pb-foot: #355a84; /* design-lint-ignore: game art */
+  --pb-lip: #1e3a5a; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="green"] {
+  --pb-top: #4c8569; /* design-lint-ignore: game art */
+  --pb-foot: #337054; /* design-lint-ignore: game art */
+  --pb-lip: #193933; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="iris"] {
+  --pb-top: #6c619b; /* design-lint-ignore: game art */
+  --pb-foot: #514787; /* design-lint-ignore: game art */
+  --pb-lip: #2e2a51; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="sky"] {
+  --pb-top: #a5ddfc; /* design-lint-ignore: game art */
+  --pb-foot: #80bfeb; /* design-lint-ignore: game art */
+  --pb-lip: #274f79; /* design-lint-ignore: game art */
+  --pb-ink: #111e41; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="cyan"] {
+  --pb-top: #b1f0ff; /* design-lint-ignore: game art */
+  --pb-foot: #79dbff; /* design-lint-ignore: game art */
+  --pb-lip: #1c5bb0; /* design-lint-ignore: game art */
+  --pb-ink: #111e41; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="lemon"] {
+  --pb-top: #fffdad; /* design-lint-ignore: game art */
+  --pb-foot: #fff041; /* design-lint-ignore: game art */
+  --pb-lip: #a88f06; /* design-lint-ignore: game art */
+  --pb-ink: #111e41; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="lilac"] {
+  --pb-top: #dec9ff; /* design-lint-ignore: game art */
+  --pb-foot: #bb9fff; /* design-lint-ignore: game art */
+  --pb-lip: #65449c; /* design-lint-ignore: game art */
+  --pb-ink: #111e41; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="peach"] {
+  --pb-top: #ffdda6; /* design-lint-ignore: game art */
+  --pb-foot: #ffbe77; /* design-lint-ignore: game art */
+  --pb-lip: #b0534d; /* design-lint-ignore: game art */
+  --pb-ink: #111e41; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="honey"] {
+  --pb-top: #fce29c; /* design-lint-ignore: game art */
+  --pb-foot: #ebc36d; /* design-lint-ignore: game art */
+  --pb-lip: #8b5a22; /* design-lint-ignore: game art */
+  --pb-ink: #111e41; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="amber"] {
+  --pb-top: #ffdf66; /* design-lint-ignore: game art */
+  --pb-foot: #ffbb18; /* design-lint-ignore: game art */
+  --pb-lip: #9e520b; /* design-lint-ignore: game art */
+  --pb-ink: #3a1e04; /* design-lint-ignore: game art */
+}
+.play-button[data-tone="walnut"] {
+  --pb-top: #b17b54; /* design-lint-ignore: game art */
+  --pb-foot: #855539; /* design-lint-ignore: game art */
+  --pb-lip: #4e2716; /* design-lint-ignore: game art */
+  --pb-ink: #ffffff; /* design-lint-ignore: game art */
+}
