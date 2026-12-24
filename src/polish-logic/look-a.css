@@ -33,6 +33,11 @@
     linear-gradient(to top, var(--screen-edge), var(--la-foot)) 0 100% / 100% calc(env(safe-area-inset-bottom, 0px) * 1.8) no-repeat;
   --la-top: calc(env(safe-area-inset-top, 0px) + 52px);
 }
+/* Desktop mode keeps its header in the side panel: the background runs from the top. */
+[data-puzzle-play]:is([data-arena], [data-layout="desktop"]):has([data-look-a]) > .screen-background {
+  --la-edges: linear-gradient(transparent, transparent);
+  --la-top: 0px;
+}
 
 [data-look-a] {
   min-height: 0;
@@ -46,6 +51,8 @@
 }
 
 [data-look-a] > [data-game-arena][data-game-arena] {
+  min-width: 0 !important;
+  max-width: none !important;
   height: auto !important;
   max-height: none !important;
   margin: 0 !important;
