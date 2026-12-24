@@ -666,7 +666,11 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
     <div className="push-reveal-space">
       <div ref={shown === "solution" ? boardRef : undefined} className="push-reveal-board" data-push-reveal-step={at} style={fitStyle}>
         {pushShutters(puzzle) ? (
-          <HeavePicture puzzle={puzzle} crates={crates} pusher={pusherCell} facing={lastPush?.dir} />
+          <>
+            <HeavePicture puzzle={puzzle} crates={crates} pusher={pusherCell} facing={lastPush?.dir} />
+            {/* A new node each step: the reveal fits its boards again when one lands, and a canvas adds none itself. */}
+            <span key={at} hidden />
+          </>
         ) : (
           <Board walls={puzzle.walls} targets={puzzle.targets} crates={crates} pusher={pusherCell} facing={lastPush?.dir} gold={gold} look={look} />
         )}

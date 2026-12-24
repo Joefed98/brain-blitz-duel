@@ -56,7 +56,7 @@ function CarSvg({ L, W, paint, lorry, mark, variant }: { L: number; W: number; p
       </linearGradient>
     </defs>
   );
-  const box = (a: number, b: number, w: number, h: number, r: number, fill: string, extra: Record<string, string | number> = {}) => <rect x={r1(a)} y={r1(b)} width={r1(w)} height={r1(h)} rx={r1(r)} fill={fill} {...extra} />;
+  const box = (a: number, b: number, w: number, h: number, r: number, fill: string, extra: Record<string, string | number> = {}) => <rect key={`${r1(a)},${r1(b)}`} x={r1(a)} y={r1(b)} width={r1(w)} height={r1(h)} rx={r1(r)} fill={fill} {...extra} />;
   const lamps = (
     <>
       {[0.08, 0.92 - 0.17].map((t) => (

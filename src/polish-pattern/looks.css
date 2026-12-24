@@ -1442,6 +1442,9 @@
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
+  .tr-glint {
+    animation: none;
+  }
   .tr-box-piece,
   .tr-tile .tr-face {
     animation: none;
@@ -1963,6 +1966,9 @@
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
+  .gl-call path {
+    animation: none;
+  }
   .gl-box > * {
     animation: none;
   }
