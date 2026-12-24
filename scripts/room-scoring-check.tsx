@@ -379,7 +379,7 @@ for (const withColumn of [false, true]) {
     check($("[data-room-scoring-mode='total']")?.getAttribute("aria-pressed") === "true", "sheet: Total score chosen for a Total room");
     await click($("[data-room-scoring-mode='placings']"));
     check($("[data-room-scoring-mode='placings']")?.getAttribute("aria-pressed") === "true" && /points by place/.test($("[data-room-scoring-note]")?.textContent ?? ""), "sheet: Placings chosen, its note explains it");
-    await click($("[data-room-settings-save]"));
+    await click($$("[data-room-settings-save]").at(-1)!);
     check(saved !== null && saved[1] === "placings", "sheet: Save sends Placings");
   }
   await act(async () => root.unmount());

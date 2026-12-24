@@ -14,7 +14,7 @@ import { playerBreakdown, roundPlacingsOf } from "@/lib/duel/scoring";
 import { prefersReducedMotion } from "@/lib/motion";
 import { soundCue } from "@/lib/fx/soundCues";
 import { playVoice } from "@/lib/sound";
-import { cleanSweepSlot, isPhotoFinish } from "@/lib/fx/roomVoices";
+import { cleanSweepSlot, photoFinishRows } from "@/lib/fx/roomVoices";
 import { END_LINE_STING, playEndLine, queueEndLine } from "@/lib/fx/endLines";
 import { podiumMoment, rankThrough, sayCommentary } from "@/lib/sound/commentary";
 import { captionFor } from "@/lib/sound/commentaryCaption";
@@ -230,11 +230,11 @@ export function Podium({
     if (sharedFirst) playEndLine("voice.draw", END_LINE_STING.podium);
     else playVoice(firstLine);
     // The room's end lines (roomVoices.ts), after that one: a shared first place is a draw for
-    // everyone watching too; else the top two's totals 1–5 apart are a photo finish (only here, at the
+    // everyone watching too; else the top two close (photoFinishRows) are a photo finish (only here, at the
     // room's end, Joe's decision); else one player taking every round is a clean sweep.
     const firstShared = rows.filter((r) => r.position === 1).length > 1;
     if (firstShared && !sharedFirst) queueEndLine("voice.draw", END_LINE_STING.podium, firstLine);
-    else if (!firstShared && isPhotoFinish(rows.map((r) => r.total))) queueEndLine("voice.photoFinish", END_LINE_STING.podium, firstLine);
+    else if (!firstShared && photoFinishRows(rows)) queueEndLine("voice.photoFinish", END_LINE_STING.podium, firstLine);
     else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueEndLine("voice.cleanSweep", END_LINE_STING.podium, firstLine);
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when none of those speaks; silent until recorded.
     else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400, Math.random, (moment) =>

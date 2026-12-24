@@ -37,8 +37,13 @@ export function readScoringMode(value: unknown): ScoringMode {
  * The room row's mode (its `scoring_mode` column, missing before the migration). A 1v1 draft's match (stage 9 PR 5,
  * `format_state.draft`) is a best of three, so it ranks as Placings whatever the column says: with two players each game
  * won is 1 point, so the shared order (ranking.ts) is games won, then the total, then the time.
+ *
+ * A rated match's room (`rated`) is always Total score, whatever the column says (Joe, 24 Dec 2026): one made by the
+ * server's older version after the column's default changed carries 'placings'. The phone knows by the room's match
+ * (ratedRoom.ts), the server through scoringModeFor (roomScoring.server.ts).
  */
-export function roomScoringMode(room: unknown): ScoringMode {
+export function roomScoringMode(room: unknown, rated = false): ScoringMode {
+  if (rated) return "total";
   const row = room as { scoring_mode?: unknown; format_state?: unknown } | null | undefined;
   if ((row?.format_state as { draft?: unknown } | null | undefined)?.draft) return "placings";
   return readScoringMode(row?.scoring_mode);
@@ -63,11 +68,11 @@ export function placingPoints(players: number, place: number): number {
   return placingTable(players)[place - 1] ?? 0;
 }
 
-import { survivalAhead, survivalRound } from "./roundRank";
+import { roundAhead, type RankKey } from "./roundRank";
 
 export interface RoundPlacing {
   slot: number;
-  /** 1 + the players who scored more this round (level scores share the place). */
+  /** 1 + the players placed ahead this round (level players share the place). */
   place: number;
   points: number;
 }
@@ -75,15 +80,16 @@ export interface RoundPlacing {
 /**
  * One round's places and points. `scores` holds every player the standings list (a player with no answer
  * scores 0); `players` is the room's size for the points table (the same list's length by default). A round that
- * places on survival (`survived`, roundRank.ts) compares that first.
+ * places on survival (`survived`) or by the placing rule (`place`, rooms dealt from 24 Dec 2026) compares that
+ * (roundRank.ts roundAhead).
  */
 export function roundPlacings(
-  scores: readonly { slot: number; score: number; survived?: number | undefined }[],
+  scores: readonly (RankKey & { slot: number })[],
   players = scores.length,
 ): RoundPlacing[] {
-  const survival = survivalRound(scores);
+  const ahead = roundAhead(scores);
   return scores.map((row) => {
-    const place = 1 + scores.filter((other) => (survival ? survivalAhead(other, row) > 0 : other.score > row.score)).length;
+    const place = 1 + scores.filter((other) => ahead(other, row) > 0).length;
     return { slot: row.slot, place, points: placingPoints(players, place) };
   });
 }

@@ -155,6 +155,8 @@ export interface RatedGame {
   type: string;
   myScore: number;
   theirScore: number;
+  /** Who won it, only where the scores alone don't say (a race's order, the earlier 200; duel/placeRule.ts). */
+  winner?: "me" | "them" | "draw";
 }
 
 export interface RatingMove {

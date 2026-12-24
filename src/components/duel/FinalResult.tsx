@@ -45,7 +45,7 @@ interface FinalResultProps {
   mySlot?: number;
   myTotal: number;
   opponentTotal: number;
-  breakdown: { round: number; mine: number; theirs: number }[];
+  breakdown: { round: number; mine: number; theirs: number; lead?: number }[];
   /**
    * Placings rooms (scoringMode.ts): each player's placing points (1 a round won, 1 each for a level round) and
    * the last round's, shown in place of the totals; the rounds list keeps the scores.
@@ -74,6 +74,9 @@ interface FinalResultProps {
   /** The opponent's slot, for their card (rooms). */
   opponentSlot?: number;
 }
+
+/** Above 0 when I took the round: by its place where the room says so (placeRule.ts), else the score. */
+const leadOf = (row: { mine: number; theirs: number; lead?: number }) => row.lead ?? row.mine - row.theirs;
 
 export function FinalResult({
   outcome,
@@ -132,11 +135,11 @@ export function FinalResult({
     fx.onPodium();
     const firstLine = outcome === "win" ? "voice.youWin" : outcome === "draw" ? "voice.draw" : "gg";
     playVoice(firstLine);
-    // The room's end (3 Nov 2026, roomVoices.ts): totals 1–5 apart are a photo finish; else one player taking every
+    // The room's end (3 Nov 2026, roomVoices.ts): totals 1–5 apart (position points level or 1 apart) are a photo finish; else one player taking every
     // round outright is a clean sweep.
     // Joe's decision of 6 Dec 2026 (N080): a sting just before each of the two lines.
-    if (outcome !== "draw" && isPhotoFinish([myTotal, opponentTotal])) queueEndLine("voice.photoFinish", END_LINE_STING.final, firstLine);
-    else if (breakdown.length >= 2 && (breakdown.every((r) => r.mine > r.theirs) || breakdown.every((r) => r.theirs > r.mine))) queueEndLine("voice.cleanSweep", END_LINE_STING.final, firstLine);
+    if (outcome !== "draw" && isPhotoFinish(placings ? [placings.mine, placings.theirs] : [myTotal, opponentTotal], !!placings)) queueEndLine("voice.photoFinish", END_LINE_STING.final, firstLine);
+    else if (breakdown.length >= 2 && (breakdown.every((r) => leadOf(r) > 0) || breakdown.every((r) => leadOf(r) < 0))) queueEndLine("voice.cleanSweep", END_LINE_STING.final, firstLine);
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when neither speaks; silent until recorded.
     else if (outcome !== "draw") sayCommentary(duelMoment(breakdown, myTotal, opponentTotal), `duel|${myTotal}:${opponentTotal}`, 1400);
     // Haptics (lib/haptics.ts): the winner's celebrate moved to the winner reveal, as their name drops (stage 8 PR 3).
@@ -217,9 +220,9 @@ export function FinalResult({
               <span className="rs-name min-w-0 flex-1 jz-text-caption" data-wrap-ok="">{puzzleName(type)}</span>
               {/* The winning score bright, the losing one grey. */}
               <span className="jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums">
-                <span className={row.mine >= row.theirs ? "text-foreground" : "jz-em-detail"}>{row.mine}</span>
+                <span className={leadOf(row) >= 0 ? "text-foreground" : "jz-em-detail"}>{row.mine}</span>
                 <span className="mx-2 jz-em-detail">–</span>
-                <span className={row.theirs >= row.mine ? "text-foreground" : "jz-em-detail"}>{row.theirs}</span>
+                <span className={leadOf(row) <= 0 ? "text-foreground" : "jz-em-detail"}>{row.theirs}</span>
               </span>
             </li>
           );
