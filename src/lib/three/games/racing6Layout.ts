@@ -137,7 +137,7 @@ export interface End6 {
  * with the chequers just behind its rear wheels and its dial at the speed it crossed at; out of time it brakes to a stop in
  * a straight line. Same camera behind it, no turn, no zoom.
  */
-export const RACING6_OVER_M = 3.5;
+export const RACING6_OVER_M = 3.3;
 export function end6Pose(end: Pick<RacingState, "s" | "x" | "v">, win: boolean, t: number): End6 {
   const v0 = speedMs(end.v);
   if (win) return { s: end.s + (RACING6_OVER_M * (1 - Math.exp(-t / 0.5))) / S_M, x: end.x, speed: v0 };
@@ -158,6 +158,6 @@ export function end6Rival(end: Pick<RacingState, "x">, how: "win" | "clock" | "o
 const RIVAL6_BESIDE = 2.5;
 
 export const RACING6_CAR_HALF_LAT = RACING_CAR_HALF;
-/** How deep the chequered line is painted, in both views (m): two rows of 32 squares, from the sim's line on. */
-export const RACING6_LINE = 0.4;
+/** How deep the chequered line is painted, in both views (m): two rows of RACING6_SQUARES, from the sim's line on. */
+export const RACING6_LINE = 0.3, RACING6_SQUARES = 48;
 export { LAT_M };

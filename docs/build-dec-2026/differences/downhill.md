@@ -1,9 +1,9 @@
 # Downhill (`downhill`): built against signed
 
-Sheets: `docs/design/build-sheets-dec-2026/downhill/`, made by `bun scripts/shots/signed-compare.ts downhill` from real play.
-The top level is what players get today, the flat view, because the 3D switch is off for every arcade game
-(`src/config/threeConfig.ts`); its Captain, chalets, spruces, church, people and peaks are pictures cut from the 3D view.
-`3d/` holds the 3D view, switched on for the shot. Built on downhillRev 3, view only: no stamp, input or score changed.
+Sheets: `docs/design/build-sheets-dec-2026/downhill/`, made by `bun scripts/shots/signed-compare.ts downhill --3d` from real play. The top
+level is the 3D view, which is what players see since the 3D switch came on (`src/config/threeConfig.ts`). `2d/` holds the flat
+view, for reduced motion, Battery saver and weak phones; its Captain, chalets, spruces, church, people and peaks are pictures cut from the 3D view.
+Built on downhillRev 3, view only: no stamp, input or score changed.
 
 The tool lays the easy sheet beside the signed start. Ours is about a second out of the gate there, the earliest the tool can
 hold a live run, so the start gate itself is already behind the camera; it stands round him for the first second of every run.
@@ -29,25 +29,27 @@ Most visible first.
 ## Finishes
 
 9. **Win: the two striped flag poles are off the sides of the picture.** They stand on the nets, 27 m apart, because that whole
-   width is the finish line in the game. The gold beams come in from the sides without them.
-10. **Win: the chequered line is about 50 px deep** at 390x844 against 25 px signed, and runs the full width of the picture.
-11. **Win: he crosses where he skied**, so the arch can be left or right of the middle; the signed one is always centred.
+   width is the finish line in the game. The gold light comes in from the sides without them.
+10. **Win: he crosses where he skied**, so the arch can be left or right of the middle, and on the sheets it is about 40% wider
+    than signed and cut by the left edge at 390x844. The signed one is always centred.
+11. **Win: the thrown snow is finer and fainter**, a haze of small grains where the signed one is a burst of round white flakes.
 12. **Out of time: the village foot is not in the picture**, because time runs out up the course. The lit pool round him, the darkened
     slope and the last puff of snow are as signed.
 13. **Penalty: up the course, not at the finish line.** Crossing the line is always 150 or more, so it is always the win. The red
     flag beside him is the signed one.
 14. **Slower** plays when time runs out with his last split behind par: that is how the shared `downhillSetback` reads it. The
     signed picture has him at the line behind another skier's time, which the game does not store.
-15. **The header keeps the shared clock (0) and the score.** The signed win shows the game's sign and "1st 51.28" there.
+15. **The header keeps the shared clock, held where play ended, and the score.** The signed win shows "1st 51.28" there.
 
 ## Box
 
 16. **The part names are the stored ones**: "Course" and "Time" for "Course completed" or "Course progress" and "Adjusted time" or
     "Finish time". They take one line where the signed ones take two.
-17. **The result line is the stored one**: "finished" or "22% of the course" for "1st place, 51.28 s" and "Time ran out on the slope".
+17. **The result line has the time but no place**, which is not stored. "Time ran out on the slope" is as signed, also on the
+    slower loss, where the signed line is "Second place · 53.41 s".
 18. **The figures are Archivo**, not the picture's typewriter face (one font for the app).
-19. **The gantry starts 10 to 15 px higher** than signed. Its width is the same to 3 px.
-20. **The snow on its roof is a little flatter** and its icicles hang inside the board, not over its red edge.
+19. **The snow on its roof is a little flatter** and its icicles hang inside the board, not over its red edge. The gantry's
+    place and size match to 3 px at both sizes.
 
 Taken off the play screen because the look carries no text or labels: the GATES, TIME and KM/H pills, the hint chips, the words
 (CLEAN, TUCK, PERFECT PUSH, MISSED), the lean bar, the finger ghosts, the tuck's turn arcs and the speed streaks. The tilt

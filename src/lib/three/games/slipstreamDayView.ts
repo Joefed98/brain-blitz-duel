@@ -140,7 +140,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
 
     const crank = ss3dCrank(s);
     const rush = over ? 0.35 : Math.min(1, Math.max(0, (v - 6) / 10));
-    this.you?.pose(crank, s / 0.335, this.ease.sprint, over ? smooth(0.15, 1.1, t) : 0, clock * (4 + 5 * rush));
+    this.you?.pose(crank, s / 0.335, this.ease.sprint, 0, clock * (4 + 5 * rush));
     if (this.you) stand(this.you.g, s, e, Math.sin(crank) * 0.07 * this.ease.sprint);
 
     const pose = dayPose(s, e, W / H, over ? { ...this.ease, end: smooth(0, 1.1, t) } : this.ease), cam = cameraMatrices(pose, W, H);

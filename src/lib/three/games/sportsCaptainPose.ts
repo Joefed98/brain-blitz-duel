@@ -84,7 +84,7 @@ const TUCK = even({ pelvis: [0, 0.63, -0.2], hips: 46, chest: 70, head: 12, half
 const PLANT = even({ pelvis: [0, 0.88, -0.12], hips: 22, chest: 36, head: 4, half: 0.14, hand: [0.27, 1.22, 0.62], tip: [0.33, 0.02, 0.36], f: [-0.3, 0, 1], elbow: [0.5, -0.3, -0.7], cape: cape([[0, 1.14, -0.46], [0, 0.86, -0.74], [0.01, 0.62, -1.0]], 0.2, 0.8, [1, 0, 0]) });
 const DRIVE = even({ pelvis: [0, 0.78, -0.24], hips: 38, chest: 60, head: 10, half: 0.14, hand: [0.28, 0.78, -0.42], tip: [0.34, 0.08, -1.2], f: [-0.2, -0.6, 0.4], elbow: [0.4, 0.5, -0.8], cape: cape([[0, 1.06, -0.4], [0, 0.94, -0.76], [0.01, 0.84, -1.12]], 0.9, 1.4, [1, 0, 0]) });
 /** Stopped at the end: upright, his poles hanging at his sides. */
-const REST = even({ pelvis: [0, 0.9, -0.04], hips: 8, chest: 10, head: 8, half: 0.14, hand: [0.3, 0.92, 0.2], tip: [0.34, 0.05, -0.6], f: [-0.2, -0.2, 1], elbow: [0.5, -0.2, -0.9], cape: cape([[0, 1.2, -0.4], [0, 1.02, -0.68], [0.01, 0.9, -0.94]], 0.4, 0.8, [1, 0, 0]) });
+const REST = even({ pelvis: [0, 0.9, -0.04], hips: 8, chest: 10, head: 8, half: 0.14, hand: [0.3, 0.92, 0.2], tip: [0.34, 0.05, -0.6], f: [-0.2, -0.2, 1], elbow: [0.5, -0.2, -0.9], cape: cape([[0, 1.2, -0.4], [-0.03, 1.09, -0.66], [-0.08, 1.03, -0.9]], 0.4, 0.8, [1, 0, 0]) });
 /** Leaned hard into a turn to his left, the outside leg long, the inside hand brushing the snow. */
 const LEFT: SkiPlan = (() => {
   const t = 38, up = spin([0, 0, t], [0, 1, 0]), sd = spin([0, 0, t], [1, 0, 0]);

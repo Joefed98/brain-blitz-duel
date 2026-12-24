@@ -18,7 +18,7 @@ import {
   CHUNK, cornerSideAt, FAR_PIECE, headingAt, LAT_M, NODE_LAST, NODES_BEFORE, onOwnGround, otherPartWithin, outfieldReach, pointAt, racingCornerFurniture, racingLanes, racingLineAt, SEG_M,
   type CornerFurniture, type RacingLanes, type RacingPath,
 } from "./racing3dLayout";
-import { RACING6_LINE } from "./racing6Layout";
+import { RACING6_LINE, RACING6_SQUARES } from "./racing6Layout";
 
 const N = noise2(11);
 const RED = "#c8102e", GOLD = "#e2b04a", NAVY = "#14265e", CREAM = "#f4ecdc"; // design-lint-ignore: 3D game art (circuit paint)
@@ -366,10 +366,10 @@ export class Racing6World {
       const k = 0.78 + N(x * 2, y * 2) * 0.3 + (N(x + 40, y + 9) - 0.5) * 0.25;
       return sand.map((v) => v * k);
     }, { repeat: [1, 1] });
-    const chequer = canvasTex(512, 32, (g) => {
-      for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) {
+    const chequer = canvasTex(RACING6_SQUARES * 32, 64, (g) => {
+      for (let i = 0; i < RACING6_SQUARES; i++) for (let j = 0; j < 2; j++) {
         g.fillStyle = (i + j) % 2 ? "#15171f" : "#f6f3ec"; // design-lint-ignore: 3D game art (chequered line)
-        g.fillRect(i * 16, j * 16, 16, 16);
+        g.fillRect(i * 32, j * 32, 32, 32);
       }
     }, { repeat: [1, 1] });
     const worn = paint(64, 256, (x, y) => {

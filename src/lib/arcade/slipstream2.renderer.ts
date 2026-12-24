@@ -184,7 +184,7 @@ function photo(L: Lens, s: number, e: number, eye: Vec3, no: number, crank: numb
   const f = ss3dFrame(s, e), o = dayOn(s, e, 0), to = (v: Vec3, k: number): P3 => [o[0] + v[0] * k, o[1] + v[1] * k, o[2] + v[2] * k];
   const at = L.at(o), top = L.at(to(f.normal, 0.5));
   if (!at || !top || at.k < 2) return true;
-  let name = sit > 0.35 ? "meSat" : `me${up > 0.5 ? 1 : 0}${turnOf(crank, SS_CRANKS)}`;
+  let name = `me${up > 0.5 ? 1 : 0}${turnOf(crank, SS_CRANKS)}`;
   if (no >= 0) {
     const v = [o[0] - eye[0], o[2] - eye[2]] as const, turn = Math.atan2(v[1] * f.fwd[0] - v[0] * f.fwd[2], v[0] * f.fwd[0] + v[1] * f.fwd[2]);
     if (Math.abs(turn) > 0.95) return false;
@@ -539,7 +539,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   });
   const mine = near(dayOn(s, e));
   riders.push({ z: mine, mine: true, gap: 0, x: 0, draw: () => {
-    if (!photo(L, s, e, eye, -1, ss3dCrank(s), sprint, over ? smooth(0.2, 1, fin.t) : 0)) rider(L, s, e, { suit: "", ink: "", skin: "", no: "", me: true }, ss3dCrank(s), sprint, over ? smooth(0.2, 1, fin.t) * 0.5 : 0, clock);
+    if (!photo(L, s, e, eye, -1, ss3dCrank(s), sprint, 0)) rider(L, s, e, { suit: "", ink: "", skin: "", no: "", me: true }, ss3dCrank(s), sprint, 0, clock);
   } });
   // Each rider's shadow on the boards, back and down the banking from the roof's sun.
   const fall = (at: number, u: number) => {

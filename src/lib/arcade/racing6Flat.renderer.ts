@@ -16,7 +16,7 @@ import {
 import {
   cornerSideAt, headingAt, LAT_M, onOwnGround, otherPartWithin, outfieldReach, pointAt, racingCamera, racingCornerFurniture, racingLanes, racingLineAt, racingPath, S_M, SEG_M, speedMs, type RacingPath,
 } from "@/lib/three/games/racing3dLayout";
-import { CAR6_SCALE, CAR6_YAW_MAX, car6Attitude, chase6Pose, RACING6_LINE } from "@/lib/three/games/racing6Layout";
+import { CAR6_SCALE, CAR6_YAW_MAX, car6Attitude, chase6Pose, RACING6_LINE, RACING6_SQUARES } from "@/lib/three/games/racing6Layout";
 import { project, type CameraMatrices } from "@/lib/three/projection";
 import type { CarPaint } from "./skins/racing.skins";
 
@@ -557,8 +557,8 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     const across = [0, 1, 2].map((j) => rowAt(i0 + (j * RACING6_LINE) / 2 / SEG_M)), a = across[0]!, b = across[2]!;
     if (hidden(a)) continue;
     quad(a, b, -road, road, -road, road, T([246, 243, 236], a.c[2]), 0.03, 0.03);
-    for (let c = 0; c < 32; c++) for (const j of [0, 1]) if ((c + j) & 1) {
-      const x = -road + (c * road) / 16, x1 = x + road / 16;
+    for (let c = 0; c < RACING6_SQUARES; c++) for (const j of [0, 1]) if ((c + j) & 1) {
+      const w = (2 * road) / RACING6_SQUARES, x = -road + c * w, x1 = x + w;
       quad(across[j]!, across[j + 1]!, x, x1, x, x1, T([21, 23, 31], a.c[2]), 0.032, 0.032);
     }
   }

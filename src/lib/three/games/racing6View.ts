@@ -117,7 +117,8 @@ export class Racing6View implements ThreeView<RacingState> {
     this.flare = glow("#fff0b4", 1, 0); // design-lint-ignore: 3D game art (the line's flash)
     (this.flare.material as SpriteMaterial).depthTest = false;
     for (const [x, turn] of [[-3.2, 2.6], [1.8, -3.4], [5.4, -5]] as const) {
-      const b = beam([x, 7.5, -26], [x + turn, 0, -2], 0.3, 2.6, "#ffd76a", 0); // design-lint-ignore: 3D game art (the line's lights)
+      const b = beam([x, 7.5, -26], [x + turn, 0, 1], 0.3, 2.6, "#ffd76a", 0); // design-lint-ignore: 3D game art (the line's lights)
+      (b.material as ShaderMaterial).depthTest = false; // light in the air: the road never cuts it to an edge
       this.beams.push(b);
       this.shine.add(b);
     }

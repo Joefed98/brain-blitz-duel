@@ -42,7 +42,7 @@ view.world.sun.target.position.set(0, y, -S);
 view.world.sun.target.updateMatrixWorld();
 const cuts: Cut[] = [];
 function man(name: string, p: Partial<SkierPose>, yaw: number): void {
-  view.cap.pose({ lean: 0, tuck: 0, plant: 0, drive: 0, rest: 0, ...p }, 0.35, 0.5);
+  view.cap.pose({ lean: 0, tuck: 0, plant: 0, drive: 0, rest: 0, ...p }, 0.35, 0.5, Math.atan(hill.slope(S)) * (Math.cos(yaw) - 0.6));
   view.cap.rotation.set(-Math.atan(hill.slope(S)) * 0.6, -yaw, 0, "YXZ");
   view.cap.position.set(0, y, -S);
   host.setCamera(cam);

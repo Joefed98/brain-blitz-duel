@@ -160,8 +160,9 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     const last = [...state.pops].reverse().find((p) => p.k === 7 || p.k === 8), pushAge = last && !over ? (state.tick - last.t) / 60 : 9;
     this.ease.push = Math.max(0, 1 - Math.abs(pushAge - 0.35) / 0.6) * (last?.k === 8 ? 0.7 : 1);
 
-    this.cap.pose({ ...this.pose(state, pushAge, last?.k === 8), lean, rest: home ? smooth(0.2, 1.1, t) : 0 }, over ? state.tick / 60 + t : state.tick / 60, Math.min(1, v / 32));
-    this.cap.rotation.set(-Math.atan(hill.slope(s)) * 0.6, -h, 0, "YXZ");
+    const fall = Math.atan(hill.slope(s));
+    this.cap.pose({ ...this.pose(state, pushAge, last?.k === 8), lean, rest: home ? smooth(0.2, 1.1, t) : 0 }, over ? state.tick / 60 + t : state.tick / 60, Math.min(1, v / 32), fall * (Math.cos(h) - 0.6));
+    this.cap.rotation.set(-fall * 0.6, -h, 0, "YXZ");
     this.cap.position.set(x, hill.y(s), -s);
 
     // His way down, a point every other tick; at the end his last metres.

@@ -81,15 +81,15 @@ export class SkiCaptain extends Group {
     this.poles = [0, 1].map(() => ({ shaft: add(rod, white, "pole"), grip: add(top, dark, "pole"), basket: add(cup, white, "pole") }));
     this.pose({ lean: 0, tuck: 0, plant: 0, drive: 0, rest: 0 }, 0);
   }
-  /** `t` seconds, for the cape: it ripples with `speed` (0…1). */
-  pose(p: SkierPose, t: number, speed = 0): void {
+  /** `t` seconds, for the cape: it ripples with `speed` (0…1). `lie`: how much steeper the snow is than he is pitched (radians): his skis lie flat on it. */
+  pose(p: SkierPose, t: number, speed = 0, lie = 0): void {
     const q = skierPose(p);
     this.him?.pose(q.pose, Math.sin(t * 9) * 0.5 * (0.2 + speed) + t * 3 * speed);
     q.ankle.forEach((a, i) => {
       const m = rigRot(q.boot[i as 0]), at = (v: V3): V3 => [a[0] + m[0] * v[0] + m[1] * v[1] + m[2] * v[2], a[1] + m[3] * v[0] + m[4] * v[1] + m[5] * v[2], a[2] + m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
       const s = this.skis[i]!;
       s.position.set(...at([0, -SOLE, 0.053]));
-      s.rotation.set(0, 0, (-q.boot[i as 0][2] * Math.PI) / 180);
+      s.rotation.set(lie, 0, (-q.boot[i as 0][2] * Math.PI) / 180);
       const h = q.hand[i as 0], e = q.tip[i as 0], pole = this.poles[i]!;
       D.set(e[0] - h[0], e[1] - h[1], e[2] - h[2]);
       const long = D.length();

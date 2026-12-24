@@ -57,8 +57,6 @@ for (let i = 0; i < SS_CRANKS; i++) for (const up of [0, 1]) {
   view.you!.pose(a, a, up, 0, i * 0.8);
   shot(`me${up}${i}`, view.you!.g, S, E, 0, 1.6);
 }
-view.you!.pose(0.6, 0.6, 0, 1, 1);
-shot("meSat", view.you!.g, S, E, 0, 1.6);
 view.rivals.forEach((r, n) => SS_SEEN.forEach(({ gap, yaw }, v) => {
   for (let i = 0; i < SS_RIVAL_CRANKS; i++) {
     const a = (i / SS_RIVAL_CRANKS) * Math.PI * 2;
