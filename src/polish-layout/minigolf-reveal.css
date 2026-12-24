@@ -61,9 +61,9 @@
 }
 [data-minigolf-reveal] canvas[data-hole-map] {
   /* The whole hole, tee to flag, with its result line under it: as wide as the panel, or as the height left allows
-     (306 px: the header, the score row, the scorecard, the line and the buttons). --hole-aspect: minigolfReveal.tsx. */
+     (340 px: the header, the score row, the scorecard, the line, its key and the buttons). --hole-aspect: minigolfReveal.tsx. */
   display: block;
-  width: min(100%, max(180px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 306px) * var(--hole-aspect, 0.7))));
+  width: min(100%, max(180px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 340px) * var(--hole-aspect, 0.7))));
   margin-inline: auto;
   border-radius: var(--jz-radius-md);
 }
