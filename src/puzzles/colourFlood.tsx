@@ -30,7 +30,10 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { dealsAgreed } from "@/lib/duel/agreed/deals";
 import { FLOOD_WIDE_COLS, floodWideDealt, isFloodWide } from "@/lib/duel/floodWide";
-import { PlayCount, useLookFinish } from "@/components/puzzles/looksA/play";
+import { squareBoard } from "@/lib/gameFrame/placement";
+import { PlayCount } from "@/components/frame/Placement";
+import { floodLine } from "@/components/puzzles/looksA/lines";
+import { useLookFinish } from "@/components/puzzles/looksA/play";
 import { FloodArt, FloodStill } from "@/components/puzzles/flood/FloodBoard";
 import { FloodLoss, FloodWin } from "@/components/puzzles/flood/FloodFinish";
 import { FloodPool } from "@/components/puzzles/flood/FloodPool";
@@ -328,6 +331,8 @@ function LegacyStage({
 
 /** Boards up to this many rows (Easy) keep square squares and stand on the ground; taller ones fill the space. */
 const SQUARE_ROWS = 10;
+/** The largest square (px): the Easy board on a wide screen. */
+const MAX_SQUARE = 56;
 /** The tray's rim round the paint: left and right together, top and foot together (px; flood.css .fld-tray). */
 const TRAY_X = 6;
 const TRAY_Y = 10;
@@ -340,8 +345,8 @@ export function floodPaintBox(cols: number, rows: number, width: number, height:
   const w = Math.max(cols * 8, width - TRAY_X);
   const h = Math.max(rows * 8, height - TRAY_Y);
   if (rows <= SQUARE_ROWS) {
-    const cell = Math.min(w / cols, h / rows);
-    return { w: cell * cols, h: cell * rows };
+    const board = squareBoard(cols, rows, { width: w, height: h }, MAX_SQUARE);
+    return { w: board.width, h: board.height };
   }
   return { w: Math.min(w, (h / rows) * WIDEST * cols), h: Math.min(h, (w / cols) * TALLEST * rows) };
 }
@@ -632,7 +637,10 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
 
   return (
     <div data-logic-stage="flood" data-look-a="flood" data-square={rows <= SQUARE_ROWS ? "" : undefined} data-stage-column="2" className="fld-stage relative flex min-h-0 w-full flex-1 flex-col" style={end?.style}>
-      <PlayCount parts={[<span key="m" data-move-limit={moveLimit ?? undefined}>{countWords}</span>, ...(data.par ? [<span key="p" data-flood-par="">Par {data.par}</span>] : [])]} label={`${countWords} moves${data.par ? `, par ${data.par}` : ""}`} />
+      <PlayCount>
+        <span data-move-limit={moveLimit ?? undefined}>{countWords}</span>
+        {data.par ? <span data-flood-par="">Par {data.par}</span> : null}
+      </PlayCount>
       {joined ? null : row(0)}
       <div ref={arenaRef} data-game-arena="logic" className="fld-arena min-h-0 w-full flex-1">
         {art && paint ? (
@@ -814,5 +822,5 @@ export const colourFloodPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3_800, loss: 3_800 }, Box: FloodPool, outcome: floodOutcome }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3_800, loss: 3_800 }, Box: FloodPool, line: floodLine, outcome: floodOutcome }),
 };

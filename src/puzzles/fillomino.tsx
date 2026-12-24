@@ -4,7 +4,9 @@ import { FillominoBoard, regionsOnBoard, type Tone } from "@/components/puzzles/
 import { RegionBlock } from "@/components/puzzles/fillomino/RegionBlock";
 import { RegionHaze, shortDress, useRegionWave, winDress } from "@/components/puzzles/fillomino/RegionFinish";
 import { useGridPointer } from "@/components/puzzles/GridDrag";
-import { PlayActions, PlayButton, PlayCount, useLookFinish } from "@/components/puzzles/looksA/play";
+import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
+import { fillominoLine } from "@/components/puzzles/looksA/lines";
+import { useLookFinish } from "@/components/puzzles/looksA/play";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useStageState } from "@/lib/duel/stageState";
 import {
@@ -332,7 +334,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       className="rgn-stage relative flex min-h-0 flex-1 flex-col"
       style={end?.style}
     >
-      <PlayCount parts={[moveWords]} label={moveWords} />
+      <PlayCount>{moveWords}</PlayCount>
       <div data-game-arena="logic" className="rgn-arena relative min-h-0 w-full flex-1">
         <div ref={frameRef} className="rgn-frame fillomino-frame">
           {end?.win ? <RegionHaze size={size} values={values} /> : null}
@@ -361,11 +363,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         {pad.map((digit) => tool0(digit, String(digit), digit))}
         {tool0(ERASER, "Eraser", <EraserIcon />)}
       </div>
-      <PlayActions className="rgn-controls">
-        <PlayButton disabled={!canUndo} onClick={undo}>
+      <PlayActions>
+        <PlayButton tone="teal" className="la-btn" data-puzzle-label="" disabled={!canUndo} onClick={undo}>
           Undo
         </PlayButton>
-        <PlayButton disabled={!active || !anyEntry} onClick={reset}>
+        <PlayButton tone="teal" className="la-btn" data-puzzle-label="" disabled={!active || !anyEntry} onClick={reset}>
           Reset
         </PlayButton>
       </PlayActions>
@@ -452,5 +454,5 @@ export const fillominoPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3_900, loss: 3_200 }, Box: RegionBlock }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3_900, loss: 3_200 }, Box: RegionBlock, line: fillominoLine }),
 };

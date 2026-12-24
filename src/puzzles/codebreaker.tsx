@@ -24,7 +24,9 @@ import { CB_GLASS, CodeBoard, codeGeometry, pegX, rowMid, TrayPeg, type CodeGeom
 import { CodebreakerBox } from "@/components/puzzles/codebreaker/CodebreakerBox";
 import { CodeFinish } from "@/components/puzzles/codebreaker/CodeFinish";
 import { setLastRow } from "@/components/puzzles/codebreaker/lastRow";
-import { PlayActions, PlayButton, PlayCount, useLookFinish } from "@/components/puzzles/looksA/play";
+import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
+import { codebreakerLine } from "@/components/puzzles/looksA/lines";
+import { useLookFinish } from "@/components/puzzles/looksA/play";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
 import { serverNow } from "@/lib/duel/clock";
@@ -329,7 +331,12 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
       data-cb-marks={used}
       style={end?.style}
     >
-      <PlayCount parts={[`${used} / ${deal.tries} tries`, `Target ${deal.par}`]} label={`${used} of ${deal.tries} tries used, target ${deal.par}`} />
+      <PlayCount>
+        <span>
+          {used} / {deal.tries} tries
+        </span>
+        <span>Target {deal.par}</span>
+      </PlayCount>
       <div ref={space} data-game-arena="codebreaker" className="cb-space">
         {g ? (
           <CodeBoard g={g} rows={rows} drop finish={end ? (id) => <CodeFinish id={id} g={g} rows={rows} win={end.win} /> : undefined}>
@@ -368,13 +375,13 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
         </div>
       </div>
       <PlayActions>
-        <PlayButton data-cb-lift-last="" disabled={!playing || empty} onClick={liftLast}>
+        <PlayButton tone="steel" className="la-btn" data-cb-lift-last="" disabled={!playing || empty} onClick={liftLast}>
           Lift
         </PlayButton>
-        <PlayButton data-cb-clear="" disabled={!playing || empty} onClick={clear}>
+        <PlayButton tone="steel" className="la-btn" data-cb-clear="" disabled={!playing || empty} onClick={clear}>
           Clear
         </PlayButton>
-        <PlayButton tone="gold" data-cb-check="" disabled={!playing || !full || waiting || tried} onClick={check}>
+        <PlayButton tone="gold" className="la-btn" data-cb-check="" disabled={!playing || !full || waiting || tried} onClick={check}>
           {tried ? "Tried" : "Check"}
         </PlayButton>
       </PlayActions>
@@ -514,6 +521,7 @@ export const codebreakerPuzzle: PuzzleDefinition = {
     },
     finishMs: { win: 3_700, loss: 3_800 },
     Box: CodebreakerBox,
+    line: codebreakerLine,
   }),
 };
 

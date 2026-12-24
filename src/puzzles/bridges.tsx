@@ -5,7 +5,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type SVGProps } 
 import { BridgesBoard, ISLE_R } from "@/components/puzzles/bridges/IslandBoard";
 import { IslandLinkBox } from "@/components/puzzles/bridges/IslandLinkBox";
 import type { IslandFinishState } from "@/components/puzzles/bridges/IslandFinish";
-import { PlayActions, PlayButton, PlayCount, useLookFinish } from "@/components/puzzles/looksA/play";
+import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
+import { bridgesLine } from "@/components/puzzles/looksA/lines";
+import { useLookFinish } from "@/components/puzzles/looksA/play";
 import "@/polish-logic/bridges.css";
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
@@ -446,8 +448,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   const moveWords = `${moves} move${moves === 1 ? "" : "s"}`;
   return (
-    <div data-logic-stage="bridges" data-look-a="bridges" data-stage-column="" className="il-stage relative flex min-h-0 flex-1 flex-col" style={end?.style}>
-      <PlayCount parts={[moveWords]} label={moveWords} />
+    <div data-logic-stage="bridges" data-look-a="bridges" data-end-lit={end ? "" : undefined} data-stage-column="" className="il-stage relative flex min-h-0 flex-1 flex-col" style={end?.style}>
+      <PlayCount>{moveWords}</PlayCount>
       <div ref={arena} data-game-arena="logic" className="il-arena relative min-h-0 w-full flex-1">
         <div className="absolute" style={{ left: fit.left, top: fit.top, width: fit.px * size, height: fit.py * size }}>
           <BridgesBoard
@@ -468,11 +470,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           />
         </div>
       </div>
-      <PlayActions className="il-controls">
-        <PlayButton disabled={!canUndo} onClick={undo}>
+      <PlayActions>
+        <PlayButton tone="teal" className="la-btn" data-puzzle-label="" disabled={!canUndo} onClick={undo}>
           Undo
         </PlayButton>
-        <PlayButton disabled={!canReset} onClick={reset}>
+        <PlayButton tone="teal" className="la-btn" data-puzzle-label="" disabled={!canReset} onClick={reset}>
           Reset
         </PlayButton>
       </PlayActions>
@@ -549,5 +551,5 @@ export const bridgesPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3_900, loss: 3_800 }, Box: IslandLinkBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3_900, loss: 3_800 }, Box: IslandLinkBox, line: bridgesLine }),
 };

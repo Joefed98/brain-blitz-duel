@@ -74,13 +74,18 @@
   --a: bt-rail;
   --t: 2600ms;
   --d: 760ms;
-  opacity: 0.4;
+  opacity: 0.85;
+  stroke-width: calc(var(--gap) * 0.3px);
 }
 .bt-fin-ring {
   --a: bt-ring;
   --t: 1500ms;
   --d: calc(820ms + var(--k) * 160ms);
   opacity: 0;
+}
+/* The light adds to the board, so a gold rail in it goes pale and never grey. (On the clipped group: a clip isolates.) */
+.bt-fin-light {
+  mix-blend-mode: screen;
 }
 .bt-fin-beams {
   --a: bt-beams;
@@ -111,6 +116,7 @@
   10%,
   45% {
     opacity: 0.95;
+    stroke-width: calc(var(--gap) * 0.8px);
   }
 }
 @keyframes bt-ring {
@@ -144,12 +150,17 @@
   color: #ffe08e; /* design-lint-ignore: game art (the tray's gilt words) */
   font: 800 14px/17px var(--jz-font);
 }
+.bt-tray-line,
+.bt-tray-name {
+  font-stretch: 108%;
+}
 .bt-tray-title {
   white-space: nowrap;
 }
 .bt-tray-score {
   color: #fff3c9; /* design-lint-ignore: game art (the tray's figure) */
-  font: 800 44px/44px var(--jz-font);
+  font: 800 50px/50px var(--jz-font);
+  font-stretch: var(--jz-width-title);
 }
 .bt-tray-wait {
   font-size: 17px;
@@ -157,10 +168,18 @@
 .bt-tray-points {
   font: 800 18px/20px var(--jz-font);
 }
+.bt-tray-fact {
+  font: 800 12px/12px var(--jz-font);
+  white-space: pre;
+}
 .bt-tray-name {
   color: #fff3c9; /* design-lint-ignore: game art (the tray's words) */
   font: 800 13px/16px var(--jz-font);
   text-shadow: 0 1px 2px rgb(40 12 6 / 0.8); /* design-lint-ignore: game art (words on walnut) */
+}
+.bt-tray .bt-tray-button {
+  font-size: 16.5px;
+  font-stretch: var(--jz-width-title);
 }
 .bt-tray-button {
   border-radius: 999px;
@@ -169,13 +188,13 @@
   box-shadow: 0 0 0 1.5px #6b3512, 0 3px 5px 1px rgb(30 8 2 / 0.5); /* design-lint-ignore: game art (the tray's button) */
 }
 .bt-tray:not([data-still]) .bt-tray-roll-x {
-  animation: bt-roll-x 620ms ease-in-out calc(420ms + var(--k) * 130ms) both;
+  animation: bt-roll-x 560ms ease-in-out calc(140ms + var(--k) * 110ms) both;
 }
 .bt-tray:not([data-still]) .bt-tray-roll-y {
-  animation: bt-roll-y 620ms cubic-bezier(0.5, 0, 0.8, 0.7) calc(420ms + var(--k) * 130ms) both;
+  animation: bt-roll-y 560ms cubic-bezier(0.5, 0, 0.8, 0.7) calc(140ms + var(--k) * 110ms) both;
 }
 .bt-tray:not([data-still]) .bt-tray-points {
-  animation: la-in 200ms ease-out calc(960ms + var(--k) * 130ms) both;
+  animation: la-in 160ms ease-out calc(620ms + var(--k) * 110ms) both;
 }
 @keyframes bt-roll-x {
   from {

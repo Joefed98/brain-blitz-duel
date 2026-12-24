@@ -9,7 +9,8 @@
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { PlayActions, PlayButton, PlayCount, useLookFinish } from "@/components/puzzles/looksA/play";
+import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
+import { useLookFinish } from "@/components/puzzles/looksA/play";
 import { serverNow } from "@/lib/duel/clock";
 import { useStageState } from "@/lib/duel/stageState";
 import { useGameKeys } from "@/lib/desktop";
@@ -211,20 +212,23 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
 
   return (
     <div data-logic-stage="balltrack" data-look-a="balltrack" data-stage-column="" className="bt-stage relative flex min-h-0 flex-1 flex-col" style={end?.style}>
-      <PlayCount parts={[changeWords, `Par ${deal.par}`]} label={`${changeWords}, par ${deal.par}`} />
+      <PlayCount>
+        <span>{changeWords}</span>
+        <span>Par {deal.par}</span>
+      </PlayCount>
       <div ref={arena} data-game-arena="logic" className="bt-arena relative flex min-h-0 flex-1 flex-col items-center justify-center">
         <div className="bt-board-wrap" style={{ width: layout.width, height: layout.height }}>
           <BallTrackBoard board={board} layout={layout} pose={pose} onTap={busy ? undefined : tap} stray={!end && stray >= 0 && lastRun ? { cup: lastRun.runs[stray]!.cup, marble: stray + 1 } : null} finish={boardFinish} ids={ids} />
         </div>
       </div>
-      <PlayActions className="bt-controls">
-        <PlayButton disabled={busy || !actions.some((a) => a.k === "t")} onClick={undo}>
+      <PlayActions>
+        <PlayButton tone="brown" className="la-btn" data-puzzle-label="" disabled={busy || !actions.some((a) => a.k === "t")} onClick={undo}>
           Undo
         </PlayButton>
-        <PlayButton disabled={busy || replay.changedFromDeal.length === 0} onClick={reset}>
+        <PlayButton tone="brown" className="la-btn" data-puzzle-label="" disabled={busy || replay.changedFromDeal.length === 0} onClick={reset}>
           Reset
         </PlayButton>
-        <PlayButton tone="gold" className="bt-go" disabled={busy} onClick={go} aria-label={running ? "Running" : "Go"}>
+        <PlayButton tone="gold" className="la-btn bt-go" disabled={busy} onClick={go} aria-label={running ? "Running" : "Go"}>
           Go
         </PlayButton>
       </PlayActions>

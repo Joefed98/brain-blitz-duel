@@ -28,9 +28,9 @@
   --la-btn-foot: #126b81; /* design-lint-ignore: game art (sea-glass buttons) */
   --la-btn-ledge: #0d5266; /* design-lint-ignore: game art (sea-glass buttons) */
   --la-btn-w: 108px;
+  --la-actions-between: 16px;
 }
-.la-actions.il-controls {
-  gap: 16px;
+[data-logic-stage="bridges"] > .play-actions {
   position: relative;
   z-index: 1;
 }
@@ -237,7 +237,7 @@
 .il-rings ellipse {
   fill: none;
   stroke: #a6dbe6; /* design-lint-ignore: game art (rings on the water) */
-  stroke-opacity: 0.5;
+  stroke-opacity: 0.34;
   stroke-width: 1.1;
 }
 .il-dusk {
@@ -415,6 +415,10 @@
   font-weight: 800;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
+}
+.il-box-part b[data-fact] {
+  font-size: 16px;
+  white-space: nowrap;
 }
 .il-box-line {
   color: #ffe9b8; /* design-lint-ignore: game art (painted letters) */

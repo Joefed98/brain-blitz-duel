@@ -7,8 +7,9 @@
 import { memo, useId, useMemo, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import "@/polish-logic/fences.css";
-import { FENCES_CROSS, FENCES_LINE, cellLineCount, edgeDots, fencesEdgeCount } from "@/lib/duel/fences";
+import { FENCES_CROSS, FENCES_LINE, cellLineCount, edgeDots, fencesEdgeCount, vEdge } from "@/lib/duel/fences";
 import { loopTieBroken, type LoopTie } from "@/lib/duel/agreed/loopTies";
+import { squareBoard } from "@/lib/gameFrame/placement";
 
 /** The panel's size in px, its first peg and its cells. */
 export interface LoopGeo {
@@ -26,11 +27,14 @@ const SIDE = 9.5;
 const TOP = 17.5;
 const FOOT = 16.5;
 
+/** The largest square cell (px): the Easy board on a wide screen. */
+const MAX_SQUARE = 110;
+
 /** A panel filling a box, or (square) as wide as the box with square cells, never taller than it. */
 export function panelGeo(size: number, w: number, h: number, square: boolean): LoopGeo {
   let cw = (w - 2 * SIDE) / size;
   let ch = (h - TOP - FOOT) / size;
-  if (square) cw = ch = Math.max(1, Math.min(cw, ch));
+  if (square) cw = ch = squareBoard(size, size, { width: w - 2 * SIDE, height: h - TOP - FOOT }, MAX_SQUARE).cell;
   return { size, w: size * cw + 2 * SIDE, h: size * ch + TOP + FOOT, x0: SIDE, y0: TOP, cw, ch };
 }
 
@@ -44,6 +48,14 @@ export function smallGeo(size: number, small: boolean): LoopGeo {
 export const dotXY = (g: LoopGeo, dot: number): [number, number] => {
   const w = g.size + 1;
   return [g.x0 + (dot % w) * g.cw, g.y0 + Math.floor(dot / w) * g.ch];
+};
+
+/** Whether a cell lies inside the closed loop: an odd number of upright lines to its left. */
+const insideLoop = (size: number, cell: number, lines: ReadonlySet<number>): boolean => {
+  const row = Math.floor(cell / size);
+  let crossed = 0;
+  for (let c = 0; c <= cell % size; c++) if (lines.has(vEdge(size, row, c))) crossed++;
+  return crossed % 2 === 1;
 };
 
 /** How many lines meet at each dot. */
@@ -251,13 +263,15 @@ export function FencesBoard({
       {clues.map((n, cell) => {
         if (n < 0) return null;
         const k = cellLineCount(size, cell, lines);
+        const inside = finish === "win" && insideLoop(size, cell, lines);
         const tone = k === n ? "met" : k > n ? "over" : "open";
         return (
           <text
             key={`n${cell}`}
-            className="fences-clue"
+            className={inside ? "fences-clue la-fin" : "fences-clue"}
             data-clue={cell}
             data-tone={tone}
+            data-in={inside ? "" : undefined}
             data-unmet={clash && tone !== "met" ? "" : undefined}
             x={g.x0 + (cell % size) * g.cw + g.cw / 2}
             y={g.y0 + Math.floor(cell / size) * g.ch + g.ch / 2 + font * 0.32}

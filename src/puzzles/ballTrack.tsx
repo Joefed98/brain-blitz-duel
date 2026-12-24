@@ -40,6 +40,7 @@ import { BT_REV_LOGIC, BTL_TIME_MS, btlBoard, btlDealOf, replayBtl } from "@/lib
 import { BallTrackLogicStage } from "@/components/puzzles/balltrack/BallTrackLogicStage";
 import { usesBallTrackAgreed } from "@/lib/duel/agreed/ballTrack";
 import { BallTrackLogicReveal } from "@/components/puzzles/balltrack/BallTrackLogicReveal";
+import { ballTrackLine } from "@/components/puzzles/looksA/lines";
 import { BallTrackBox } from "@/components/puzzles/balltrack/BallTrackBox";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { puzzleRoundEnd, verdictOutcome } from "@/lib/roundEnd/types";
@@ -518,5 +519,6 @@ export const ballTrackPuzzle: PuzzleDefinition = {
     },
     finishMs: { win: 3_800, loss: 3_800 },
     Box: BallTrackBox,
+    line: ballTrackLine,
   }),
 };

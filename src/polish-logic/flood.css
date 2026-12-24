@@ -33,11 +33,11 @@
 .fld-stage.fld-stage > .fld-row + .fld-arena.fld-arena.fld-arena {
   margin-top: 4px !important;
 }
-.fld-stage.fld-stage > .la-count + .fld-arena.fld-arena.fld-arena {
+.fld-stage.fld-stage:not(:has(> .fld-row)) > .fld-arena.fld-arena.fld-arena {
   margin-top: -2px !important;
 }
 /* Easy: the board keeps its place when the first front's row goes. */
-.fld-stage.fld-stage[data-square] > .la-count + .fld-arena.fld-arena.fld-arena {
+.fld-stage.fld-stage[data-square]:not(:has(> .fld-row)) > .fld-arena.fld-arena.fld-arena {
   margin-top: 52px !important;
 }
 
@@ -696,6 +696,10 @@
   font-size: 20px;
   font-weight: 700;
 }
+.fld-pool-part > b[data-fact] {
+  font-size: 15.5px;
+  white-space: nowrap;
+}
 .fld-pool-result {
   font-size: 14.5px;
   font-weight: 700;
@@ -716,4 +720,8 @@
   height: 30%;
   border-top: 2.5px solid rgb(255 255 255 / 0.36); /* design-lint-ignore: game art (the button's shine) */
   border-radius: 50%;
+}
+
+.fld-pool {
+  --la-box-up: -8.5%;
 }

@@ -37,12 +37,12 @@ export const BT_CUP_COLOURS = [
   "#FFE300", // design-lint-ignore: game art (gold)
 ] as const;
 
-/** The empty cups' glass, in cup order: its tint and how strongly it stands over the walnut. */
+/** The cups' glass, in cup order: its tint (also its light at the finish), how strongly it stands over the walnut, and lit. */
 export const BT_CUP_GLASS = [
-  { tint: "#FF1E1E", alpha: 0.44 }, // design-lint-ignore: game art (red glass)
-  { tint: "#2A60FF", alpha: 0.36 }, // design-lint-ignore: game art (blue glass)
-  { tint: "#00F030", alpha: 0.29 }, // design-lint-ignore: game art (green glass)
-  { tint: "#FFC000", alpha: 0.34 }, // design-lint-ignore: game art (gold glass)
+  { tint: "#FF1E1E", alpha: 0.44, lit: "#FF304E" }, // design-lint-ignore: game art (red glass)
+  { tint: "#2A60FF", alpha: 0.36, lit: "#2478FF" }, // design-lint-ignore: game art (blue glass)
+  { tint: "#00F030", alpha: 0.29, lit: "#00FF63" }, // design-lint-ignore: game art (green glass)
+  { tint: "#FFC000", alpha: 0.34, lit: "#FFE300" }, // design-lint-ignore: game art (gold glass)
 ] as const;
 
 /** Linked pairs' lines and nodes, in link order: cyan, then violet. */

@@ -7,7 +7,7 @@
 import { useState } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { BoxAt, BoxButton, partFigure } from "@/components/puzzles/looksA/box";
+import { BoxAt, BoxButton, factOf, partsOf } from "@/components/puzzles/looksA/box";
 import { CB_GLASS, CodeDefs, CodePeg } from "./CodeBoard";
 import { lastRow } from "./lastRow";
 
@@ -37,7 +37,8 @@ export function CodebreakerBox() {
   const shown = pins + rings;
   const gap = Math.min(26, 92 / Math.max(1, shown));
   const pinR = Math.min(8, gap * 0.36);
-  const n = Math.max(1, box.parts.length);
+  const parts = partsOf(box);
+  const n = Math.max(1, parts.length);
   // Two parts stand further apart, as the picture has them.
   const pitch = n === 2 ? 73 : Math.min(48, 144 / n);
   const high = Math.min(41, pitch - 7);
@@ -77,7 +78,7 @@ export function CodebreakerBox() {
             const x = 74 + (i - (shown - 1) / 2) * gap;
             return i < pins ? <Pin key={i} x={x} y={141} r={pinR} fill="#f21f45" /> : <circle key={i} cx={x} cy="141" r={pinR} fill="none" stroke="#ffe36a" strokeWidth={pinR * 0.34} />; // design-lint-ignore: game art (the last row's marks)
           })}
-          {box.parts.map((part, k) => (
+          {parts.map((part, k) => (
             <g key={part.name}>
               <rect x="131" y={y0 + (k + 0.5) * pitch - high / 2} width="148" height={high} rx="7" fill="#113a5a" fillOpacity="0.85" />{/* design-lint-ignore: game art (the reader's screen) */}
               <Pin x={147} y={y0 + (k + 0.5) * pitch} r={Math.min(10, pitch * 0.26)} fill={PINS[k % PINS.length]!} />
@@ -111,10 +112,10 @@ export function CodebreakerBox() {
         <BoxAt x={74} y={91} w={100} className={`cbx-score${box.score.pending ? " cbx-wait" : ""}`}>
           {box.score.text}
         </BoxAt>
-        {box.parts.map((part, k) => (
+        {parts.map((part, k) => (
           <p key={part.name} className="cbx-part" style={{ top: y0 + k * pitch, height: pitch }}>
             <span>{part.name}</span>
-            <b>{partFigure(part.shown)}</b>
+            <b data-fact={factOf(part)}>{part.text}</b>
           </p>
         ))}
         <BoxAt x={W / 2} y={194} w={W - 40} className="cbx-line">

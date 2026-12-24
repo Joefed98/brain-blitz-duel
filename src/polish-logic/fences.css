@@ -22,9 +22,7 @@
   --la-btn-foot: #335882; /* design-lint-ignore: game art (steel-blue buttons) */
   --la-btn-ledge: #1f3855; /* design-lint-ignore: game art (steel-blue buttons) */
   --la-btn-w: 108px;
-}
-.la-actions.ll-controls {
-  gap: 16px;
+  --la-actions-between: 16px;
 }
 .ll-stage > .ll-arena.ll-arena.ll-arena {
   display: flex;
@@ -212,7 +210,15 @@
   to { stroke-dashoffset: -0.98; opacity: 0; }
 }
 .ll-gold-peg { fill: #f4fffb; stroke: #ffdc74; stroke-width: 2; } /* design-lint-ignore: game art (a lit peg) */
-.ll-board[data-ll-finish="win"] .fences-clue { fill: #fff3dc; } /* design-lint-ignore: game art (numbers on the lit ground) */
+.ll-board .fences-clue[data-in] {
+  --a: ll-clue;
+  --t: 630ms;
+  --d: 1700ms;
+  fill: #f9deb5; /* design-lint-ignore: game art (numbers on the lit ground) */
+}
+@keyframes ll-clue {
+  from { fill: #fff; } /* design-lint-ignore: game art (the numbers as played) */
+}
 
 .ll-flare-glow { fill: url(#ll-flare); transform: scale(0.52); }
 .ll-flare-ring { fill: none; stroke: #ffdf7e; stroke-width: 2; } /* design-lint-ignore: game art (a flare) */
@@ -302,6 +308,7 @@
   font-weight: 800;
   line-height: 24px;
 }
+.ll-sign-figure.ll-sign-fact { display: grid; place-items: center; white-space: pre; font-size: 11px; line-height: 11px; }
 .ll-sign-line { color: #fff; font-size: 17.5px; font-weight: 700; line-height: 18px; } /* design-lint-ignore: game art (words on the enamel) */
 .la-box-button.ll-sign-button {
   color: #101a2c; /* design-lint-ignore: game art (words on the button) */

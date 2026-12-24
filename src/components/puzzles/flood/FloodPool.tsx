@@ -6,7 +6,7 @@
 import { useMemo, type CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { BoxAt, BoxButton, partFigure } from "@/components/puzzles/looksA/box";
+import { BoxAt, BoxButton, factOf, partsOf } from "@/components/puzzles/looksA/box";
 import { lastPaint } from "./paints";
 
 const W = 312;
@@ -42,7 +42,7 @@ const DROPS = [[10, 22, 11], [55, 14, 5], [290, 12, 6.6], [27, 249, 12.4], [279,
 export function FloodPool() {
   const box = usePerformanceBox();
   const colour = lastPaint.current ?? (box.outcome.result === "win" ? 3 : 1);
-  const parts = box.parts.slice(0, 4);
+  const parts = partsOf(box).slice(0, 4);
   const deep = 97 / Math.max(1, parts.length);
   const lines = useMemo(() => Array.from({ length: parts.length + 1 }, (_, i) => 109 + i * deep), [parts.length, deep]);
   // The names sway with the waves, as drawn.
@@ -100,7 +100,7 @@ export function FloodPool() {
         {parts.map((part, i) => (
           <div key={part.name} className="fld-pool-part" style={{ top: lines[i]! + deep / 2 - 0.5 } as CSSProperties}>
             <span style={{ left: 113 + (sway[i] ?? 0) }}>{part.name}</span>
-            <b>{partFigure(part.shown)}</b>
+            <b data-fact={factOf(part)}>{part.text}</b>
           </div>
         ))}
         <BoxAt x={155} y={221} w={200} className="fld-pool-result">

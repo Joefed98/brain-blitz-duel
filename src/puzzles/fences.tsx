@@ -30,7 +30,9 @@ import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { FencesBoard, dotXY, fencesDotDegrees, panelGeo, tieLabel, type FencesFresh, type LoopGeo } from "@/components/puzzles/fences/LoopBoard";
 import { LoopFinish, LoopGround } from "@/components/puzzles/fences/LoopFinish";
 import { LoopSign } from "@/components/puzzles/fences/LoopSign";
-import { PlayActions, PlayButton, PlayCount, useLookFinish } from "@/components/puzzles/looksA/play";
+import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
+import { fencesLine } from "@/components/puzzles/looksA/lines";
+import { useLookFinish } from "@/components/puzzles/looksA/play";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { prefersReducedMotion } from "@/lib/motion";
 import { usesLooplineAgreed } from "@/lib/duel/agreed/loopline";
@@ -478,7 +480,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const last = fresh?.drawn.at(-1) ?? null;
   return (
     <div data-logic-stage="fences" data-look-a="fences" data-square={square ? "" : undefined} data-end-lit={end ? "" : undefined} data-stage-column="2" className="ll-stage relative flex min-h-0 flex-1 flex-col" style={end?.style}>
-      <PlayCount parts={[moveWords]} label={moveWords} />
+      <PlayCount>{moveWords}</PlayCount>
       <div ref={arenaRef} data-game-arena="logic" className="ll-arena relative min-h-0 w-full flex-1">
         <div ref={frameRef} className="ll-frame" data-loop-wrong={loopWrong ? "" : undefined} style={{ width: geo.w, height: geo.h }}>
           <FencesBoard
@@ -499,11 +501,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           </FencesBoard>
         </div>
       </div>
-      <PlayActions className="ll-controls">
-        <PlayButton disabled={!canUndo} onClick={undo}>
+      <PlayActions>
+        <PlayButton tone="blue" className="la-btn" data-puzzle-label="" disabled={!canUndo} onClick={undo}>
           Undo
         </PlayButton>
-        <PlayButton disabled={!canReset} onClick={reset}>
+        <PlayButton tone="blue" className="la-btn" data-puzzle-label="" disabled={!canReset} onClick={reset}>
           Reset
         </PlayButton>
       </PlayActions>
@@ -583,5 +585,5 @@ export const fencesPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3_800, loss: 3_200 }, Box: LoopSign }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3_800, loss: 3_200 }, Box: LoopSign, line: fencesLine }),
 };

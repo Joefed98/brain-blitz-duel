@@ -6,7 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { BoxAt, partFigure } from "@/components/puzzles/looksA/box";
+import { BoxAt, factOf } from "@/components/puzzles/looksA/box";
 
 const W = 292;
 const H = 282;
@@ -62,7 +62,7 @@ export function RegionBlock() {
       {first ? (
         <Piece tone="coral" x={183} y={1} w={109} h={91} dx={0} dy={0}>
           <span className="rgn-part">{first.name}</span>
-          <b>{partFigure(first.shown)}</b>
+          <b data-fact={factOf(first)}>{first.text}</b>
         </Piece>
       ) : (
         <Piece tone="coral" x={183} y={1} w={109} h={91} dx={0} dy={0}>
@@ -74,7 +74,7 @@ export function RegionBlock() {
       {row.map(({ part, x: left, w, tone }, i) => (
         <Piece key={part.name} tone={tone} x={left} y={99} w={w} h={82} dx={0} dy={7 + i}>
           <span className="rgn-part">{part.name}</span>
-          <b>{partFigure(part.shown)}</b>
+          <b data-fact={factOf(part)}>{part.text}</b>
         </Piece>
       ))}
       <Piece tone="pink" x={0} y={187} w={45} h={44} dx={0} dy={17}>

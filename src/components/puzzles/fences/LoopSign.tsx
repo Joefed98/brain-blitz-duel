@@ -5,7 +5,7 @@
  * figure is the stored one from usePerformanceBox(). Look: src/polish-logic/fences.css.
  */
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { BoxAt, BoxButton, partFigure } from "@/components/puzzles/looksA/box";
+import { BoxAt, BoxButton, factLines, factOf } from "@/components/puzzles/looksA/box";
 
 const W = 300;
 const H = 303;
@@ -112,8 +112,8 @@ export function LoopSign() {
             <BoxAt x={150} y={rows[i]!} w={118} className="ll-sign-part">
               {part.name}
             </BoxAt>
-            <BoxAt x={i % 2 ? RIGHT : LEFT} y={rows[i]!} w={46} className="ll-sign-figure">
-              {partFigure(part.shown) || "–"}
+            <BoxAt x={i % 2 ? RIGHT : LEFT} y={rows[i]!} w={46} className={`ll-sign-figure${factOf(part) === undefined ? "" : " ll-sign-fact"}`}>
+              {factOf(part) === undefined ? part.text : factLines(part.text)}
             </BoxAt>
           </div>
         ))}

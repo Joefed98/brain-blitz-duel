@@ -6,7 +6,7 @@
 import type { CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { BoxAt, BoxButton, partFigure } from "@/components/puzzles/looksA/box";
+import { BoxAt, BoxButton, factLines, factOf } from "@/components/puzzles/looksA/box";
 
 const W = 300;
 const H = 295;
@@ -110,8 +110,8 @@ export function BallTrackBox() {
       </BoxAt>
       {box.parts.map((part, k) => (
         <div key={part.name}>
-          <BoxAt x={xs[k]!} y={POCKET_Y + 3} className="bt-tray-points" style={{ color: MARBLES[k % 4]!.ink, "--k": k } as CSSProperties}>
-            {partFigure(part.shown)}
+          <BoxAt x={xs[k]!} y={POCKET_Y + (factOf(part) === undefined ? 3 : 6)} w={r * 2 - 10} className={`bt-tray-points${factOf(part) === undefined ? "" : " bt-tray-fact"}`} style={{ color: MARBLES[k % 4]!.ink, "--k": k } as CSSProperties}>
+            {factOf(part) === undefined ? part.text : factLines(part.text)}
           </BoxAt>
           <BoxAt x={xs[k]!} y={186} w={xs.length > 3 ? 70 : xs.length === 3 ? 86 : 116} className="bt-tray-name">
             {part.name}

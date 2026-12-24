@@ -120,12 +120,12 @@ function FinishLight({ layout: l, finish, ids }: { layout: BtBoardLayout; finish
   return (
     <>
       <defs>
-        {BT_CUP_COLOURS.map((c, k) => (
+        {BT_CUP_COLOURS.map((tint, k) => (
           <linearGradient key={k} id={`${ids}-beam${k}`} x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stopColor={c} stopOpacity="0.6" />
-            <stop offset="0.35" stopColor={mixWhite(c)} stopOpacity="0.42" />
-            <stop offset="0.7" stopColor={mixWhite(c)} stopOpacity="0.26" />
-            <stop offset="1" stopColor={mixWhite(c)} stopOpacity="0" />
+            <stop offset="0" stopColor={tint} stopOpacity="0.95" />
+            <stop offset="0.4" stopColor={tint} stopOpacity="0.5" />
+            <stop offset="0.75" stopColor={tint} stopOpacity="0.24" />
+            <stop offset="1" stopColor={tint} stopOpacity="0" />
           </linearGradient>
         ))}
       </defs>
@@ -136,17 +136,17 @@ function FinishLight({ layout: l, finish, ids }: { layout: BtBoardLayout; finish
           ))}
         </g>
       ) : null}
-      <g clipPath={`url(#${ids}-inner)`}>
+      <g clipPath={`url(#${ids}-inner)`} className="bt-fin-light">
         {l.cups.map((c, k) => {
           if (!finish.lit[k]) return null;
           const top = y + 0.05 * h;
           const fan = (from: number, to: number, at = top) => `${f1(c.x)},${f1(c.rimY)} ${f1(from)},${f1(at)} ${f1(to)},${f1(at)}`;
           return (
             <g key={k} className="la-fin bt-fin-beams" style={{ transformOrigin: `${f1(c.x)}px ${f1(c.rimY)}px` }}>
-              <circle cx={c.x} cy={c.rimY} r={1.7 * s} fill={`url(#${ids}-cg${k})`} opacity={0.6} />
-              <polygon points={fan(x - 0.02 * w, x + 1.02 * w)} fill={`url(#${ids}-beam${k})`} opacity={0.42} />
-              <polygon points={fan(c.x - 0.2 * w, c.x + 0.2 * w)} fill={`url(#${ids}-beam${k})`} opacity={0.7} />
-              <polygon points={fan(c.x - 0.03 * w, c.x + 0.09 * w)} fill={`url(#${ids}-beam${k})`} opacity={0.8} />
+              <circle cx={c.x} cy={c.rimY} r={1.3 * s} fill={`url(#${ids}-cg${k})`} opacity={0.4} />
+              <polygon points={fan(x - 0.2 * w, x + 1.2 * w)} fill={`url(#${ids}-beam${k})`} opacity={0.45} />
+              <polygon points={fan(c.x - 0.2 * w, c.x + 0.2 * w)} fill={`url(#${ids}-beam${k})`} opacity={0.2} />
+              <polygon points={fan(c.x - 0.03 * w, c.x + 0.09 * w)} fill={`url(#${ids}-beam${k})`} opacity={0.45} />
             </g>
           );
         })}
@@ -168,12 +168,6 @@ function FinishLight({ layout: l, finish, ids }: { layout: BtBoardLayout; finish
 
 /** A four-point spark, taller than wide. */
 const STAR = "M0 -20Q1.4 -1.6 13 0Q1.4 1.6 0 20Q-1.4 1.6 -13 0Q-1.4 -1.6 0 -20Z";
-
-/** A cup's colour half way to white: its beams' light. */
-function mixWhite(hex: string): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgb(${[16, 8, 0].map((sh) => Math.round((((n >> sh) & 255) + 255) / 2)).join(" ")})`;
-}
 
 function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids, children }: BallTrackBoardProps) {
   const s = l.s;
@@ -273,7 +267,7 @@ function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids,
           );
         })}
         {/* The finish: the last drop's rail lights cream. */}
-        {finish?.last ? <path d={cubicPath(l.rails.find((r) => r.key === finish.last!.rail)!.curve)} className="la-fin bt-fin-rail" stroke={BT_ART.spark} strokeWidth={railGap} fill="none" strokeLinecap="round" /> : null}
+        {finish?.last ? <path d={cubicPath(l.rails.find((r) => r.key === finish.last!.rail)!.curve)} className="la-fin bt-fin-rail" stroke={BT_ART.spark} style={{ "--gap": f1(railGap) } as CSSProperties} fill="none" strokeLinecap="round" /> : null}
         {/* Cups: glass with an enamel foot and a brass rim. A lit cup fills with its colour. */}
         {l.cups.map((c, k) => {
           const col = BT_CUP_COLOURS[k]!;
@@ -284,7 +278,7 @@ function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids,
             <g key={`cup${k}`} data-bt-cup={k} data-bt-lit={lit || undefined}>
               {lit ? <circle className={`la-fin ${late}`} opacity={finish?.mixed[k] ? 0.45 : 1} cx={c.x} cy={(c.rimY + c.footY) / 2} r={c.rimR * 2} fill={g(`cg${k}`)} /> : null}
               <path d={body} fill={BT_CUP_GLASS[k]!.tint} fillOpacity={BT_CUP_GLASS[k]!.alpha} stroke={col} strokeOpacity={0.85} strokeWidth={1.2} />
-              {lit && !finish?.mixed[k] ? <path className={`la-fin ${late}`} d={body} fill={col} fillOpacity={0.72} /> : null}
+              {lit && !finish?.mixed[k] ? <path className={`la-fin ${late}`} d={body} fill={BT_CUP_GLASS[k]!.lit} fillOpacity={0.8} /> : null}
               <rect x={c.x - c.footR - 1} y={c.footY - 0.13 * s} width={c.footR * 2 + 2} height={0.13 * s} fill={col} />
               <path d={`M${f1(c.x - c.rimR * 0.62)} ${f1(c.rimY + 0.17 * s)}L${f1(c.x - c.footR * 0.64)} ${f1(c.footY - 0.17 * s)}`} stroke={BT_ART.white} strokeOpacity={0.42} strokeWidth={Math.max(1.5, 0.05 * s)} strokeLinecap="round" />
               <ellipse cx={c.x} cy={c.rimY} rx={c.rimR} ry={Math.max(2.5, 0.075 * s)} fill={col} fillOpacity={0.25} stroke={g("brass")} strokeWidth={Math.max(2, 0.06 * s)} />

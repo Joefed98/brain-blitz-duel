@@ -7,7 +7,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { BoxAt, BoxButton, partFigure } from "@/components/puzzles/looksA/box";
+import { BoxAt, BoxButton, factOf } from "@/components/puzzles/looksA/box";
 
 const W = 298;
 const ROW = 33;
@@ -164,7 +164,7 @@ export function IslandLinkBox() {
       {box.parts.map((part, k) => (
         <p key={part.name} className="il-box-part" style={{ top: HEAD + k * ROW, height: ROW }}>
           <span>{part.name}</span>
-          <b>{partFigure(part.shown)}</b>
+          <b data-fact={factOf(part)}>{part.text}</b>
         </p>
       ))}
       <BoxAt x={W / 2} y={lineY + 17.5} w={W - 44} className="il-box-line">
