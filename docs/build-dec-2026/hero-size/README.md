@@ -21,7 +21,8 @@ Heights are the man's standing height in that pose, on the screen. He is at most
 
 ## Check lines and fixtures that need changing (not changed)
 
-`check-lines.patch` holds every line, before and after. Applied to a scratch copy, each of those checks passes. Until Joe says
+`check-lines.patch` holds every line, before and after. Applied to a scratch copy, each of those checks passes, but for `deal-identity-check`: it also fails on
+the batch without this branch (83 lines), and with these lines this branch adds none. Until Joe says
 yes they fail, only on these lines:
 
 | File | Before | After |
@@ -37,7 +38,8 @@ yes they fail, only on these lines:
 | `scripts/ricochet-overhaul-check.ts` 399 | `LIVE_BANDS.ricochet!.rev === 9 && … .std === MOON_RACE_STD_SPEC` | `=== 10 && … MOON_HERO_STD_SPEC` |
 | `scripts/ricochet-overhaul-check.ts` 400 | `ARCADE_STANDARD.ricochet!.spec === MOON_RACE_STD_SPEC` | `MOON_HERO_STD_SPEC` |
 | `scripts/ricochet-overhaul-check.ts` 401 | `/ricochet": "[^"]*ricoRev=9/` | `ricoRev=10` |
-| `scripts/deal-identity-lib.ts` 157 | `… "pinballPreTall", "goldrushPreDeep"]` | `… "goldrushPreDeep", "swingPreHero", "ricoPreHero"]` |
+| `scripts/deal-identity-lib.ts` 157 | the last pin in the list | `… , "swingPreHero", "ricoPreHero"]` |
+| `scripts/deal-identity-check.ts` 184 | `names.size === 215`, "215 era switches" | `names.size === 217`, "217 era switches" |
 
 **The two intro demos** also need Joe's yes. `action-demos-check` fails because rooms deal 22 and 10 and the recorded demos are
 on 21 and 9. The change: `ACTION_DEMO_REVS` in `src/lib/duel/introDemo.functions.ts` to `swing: SWING_REV_HERO` and
