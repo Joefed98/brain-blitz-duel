@@ -19,6 +19,8 @@
 
 /** The figure slot's height (px): a 13 px label, the 38 px figure line and an 18 px working line. */
 export const FIGURE_SLOT_H = 72;
+/** The height (px) of the strip a game's count stands in (components/frame/Placement.tsx; placement.css uses the same). */
+export const PLAY_COUNT_H = 36;
 /** The least gap (px) kept between the slot, the board and the controls. */
 export const FIGURE_GAP = 8;
 /** The tray's padding round a board (GameFrame useBoardTray's TRAY_PAD): what is centred is the tray, not bare pieces. */
