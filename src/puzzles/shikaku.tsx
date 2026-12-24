@@ -32,9 +32,10 @@ import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 
 /** The four jewel panes, by main's fill index (the Logic overhaul, 15 Nov 2026). */
 export const SHIKAKU_JEWELS = ["sapphire", "emerald", "amber", "ruby"] as const;
-import { LiveSummary, SummaryItem } from "@/components/puzzles/batchP/LiveSummary";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
+import { LookButton, LookStage, useLookEnd } from "./logicC/LookStage";
+import { ShikakuBox } from "./logicC/ShikakuBox";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import "@/polish-logic/shikaku-dec24.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -45,7 +46,7 @@ function previewFits(rect: ShikakuRect, clues: readonly ShikakuClue[], size: num
   return inside.length === 1 && inside[0]!.n === (rect.r1 - rect.r0 + 1) * (rect.c1 - rect.c0 + 1);
 }
 
-const PASTEL_COUNT = 6;
+const PASTEL_COUNT = 7;
 
 /** True when two rectangles share part of a side. */
 export function shikakuRectsTouch(a: ShikakuRect, b: ShikakuRect): boolean {
@@ -55,7 +56,7 @@ export function shikakuRectsTouch(a: ShikakuRect, b: ShikakuRect): boolean {
 }
 
 /**
- * Keep the four-colour assignment available for older boards. With the six live
+ * Keep the four-colour assignment available for older boards. With the seven live
  * pastels, rotate the starting shade in placement order, then skip colours
  * already used by neighbours. Adding a card keeps earlier colours stable.
  */
@@ -130,9 +131,21 @@ export function shikakuShownCell(cell: number, size: number, rows: number, turn:
   return c * rows + (rows - 1 - r);
 }
 
-/** The card's gold turn on a win, in a ripple from the top-left of the drawn board (ms after the win starts). */
-export const SHIKAKU_RIPPLE_STEP_MS = 40;
-export const SHIKAKU_RIPPLE_MAX_MS = 640;
+/** The win (3.9 s): a wave turns every tile over onto its polished face, from the last one laid to the farthest. */
+export const SHIKAKU_WIN_MS = 3900;
+/** The loss (3.1 s): the light skims the laid tiles and stops at the bare paper. */
+export const SHIKAKU_LOSS_MS = 3100;
+const FLIP_SPREAD_MS = 2000;
+
+/** When each tile starts to turn (ms), by its distance from the last one laid, both in drawn squares. */
+export function shikakuFlipTimes(shown: readonly ShikakuRect[]): number[] {
+  const mid = (r: ShikakuRect) => [(r.r0 + r.r1) / 2, (r.c0 + r.c1) / 2] as const;
+  if (!shown.length) return [];
+  const [y, x] = mid(shown[shown.length - 1]!);
+  const far = shown.map((r) => Math.hypot(mid(r)[0] - y, mid(r)[1] - x));
+  const most = Math.max(1, ...far);
+  return far.map((d) => Math.round((d / most) * FLIP_SPREAD_MS));
+}
 
 export function Board({
   size,
@@ -164,7 +177,7 @@ export function Board({
   bad?: ShikakuRect | null | undefined;
   /** Drawn a quarter turn clockwise (display only; shikakuTurns). */
   turn?: boolean;
-  /** The round's finish on the board: the cards turn gold (win), the gaps outlined in red dashes (loss). */
+  /** The round's finish on the board: the tiles turn over onto their polished faces (win), a light skims them (loss). */
   finish?: "win" | "loss" | null;
   /** A card just taken off, drawn lifting away for a moment (display only). */
   leaving?: { rect: ShikakuRect; trim: number } | null;
@@ -178,9 +191,7 @@ export function Board({
   rects.forEach((r, i) => {
     for (const clue of clues) if (rectHas(r, clue.cell, size)) cardOf.set(clue.cell, i);
   });
-  const covered = new Set<number>();
-  for (const r of rects) for (let row = r.r0; row <= r.r1; row++) for (let col = r.c0; col <= r.c1; col++) covered.add(row * size + col);
-  const goldAt = (r: ShikakuRect) => Math.min(SHIKAKU_RIPPLE_MAX_MS, (r.r0 + r.c0) * SHIKAKU_RIPPLE_STEP_MS);
+  const flips = finish === "win" ? shikakuFlipTimes(shown) : [];
   const place = (r: ShikakuRect) => {
     const s = shikakuShownRect(r, rows, turn);
     return { gridRow: `${s.r0 + 1} / ${s.r1 + 2}`, gridColumn: `${s.c0 + 1} / ${s.c1 + 2}` };
@@ -199,53 +210,32 @@ export function Board({
         gridTemplateColumns: `repeat(${shownCols}, minmax(0, 1fr))`,
         gridTemplateRows: `repeat(${shownRows}, minmax(0, 1fr))`,
         aspectRatio: `${shownCols} / ${shownRows}`,
-        gap: small ? 1 : 2,
+        gap: 0,
         containerType: "inline-size",
         "--shk-cols": shownCols,
       } as CSSProperties}
     >
-      {Array.from({ length: size * rows }, (_, at) => {
-        const R = Math.floor(at / shownCols);
-        const C = at % shownCols;
-        // At the buzzer the uncovered squares are outlined as regions: a dashed edge only where a gap meets a card or
-        // the board's edge.
-        const gapAt = (r: number, c: number) =>
-          r >= 0 && c >= 0 && r < shownRows && c < shownCols && !covered.has(shikakuCellFromShown(r * shownCols + c, size, rows, turn));
-        const gap = finish === "loss" && gapAt(R, C);
-        const edge = (r: number, c: number) => (gapAt(r, c) ? "0px" : "2px");
-        return (
-          <div
-            key={at}
-            className="shikaku-sq rounded-sm min-h-0 min-w-0"
-            data-gap={gap ? "" : undefined}
-            style={{
-              gridRow: R + 1,
-              gridColumn: C + 1,
-              ...(gap ? { "--shk-gt": edge(R - 1, C), "--shk-gr": edge(R, C + 1), "--shk-gb": edge(R + 1, C), "--shk-gl": edge(R, C - 1) } : {}),
-            } as CSSProperties}
-          />
-        );
-      })}
-      {rects.map((r, i) => {
-        const s = shown[i]!;
-        // The pip top-left, on cards two squares or more each way, unless the card's number sits in that corner.
-        const corner = s.r0 * shownCols + s.c0;
-        const pip = s.r1 > s.r0 && s.c1 > s.c0 && !clues.some((clue) => rectHas(r, clue.cell, size) && shikakuShownCell(clue.cell, size, rows, turn) === corner);
-        return (
-          <div
-            key={`r${r.r0}-${r.c0}-${r.r1}-${r.c1}`}
-            className="shk-card pointer-events-none"
-            data-fill={fills[i]}
-            data-trim={fills[i]}
-            data-wrong={wrong?.has(i) ? "" : undefined}
-            data-rect={`${r.r0},${r.c0},${r.r1},${r.c1}`}
-            style={{ ...place(r), zIndex: 1, "--shk-gold-at": `${goldAt(s)}ms` } as CSSProperties}
-          >
-            {pip ? <span aria-hidden="true" className="shk-pip" /> : null}
-            {wrong?.has(i) ? <span aria-hidden="true" className="shk-cross" /> : null}
-          </div>
-        );
-      })}
+      {Array.from({ length: size * rows }, (_, at) => (
+        <div
+          key={at}
+          className="shikaku-sq rounded-sm min-h-0 min-w-0"
+          data-last-col={at % shownCols === shownCols - 1 ? "" : undefined}
+          style={{ gridRow: Math.floor(at / shownCols) + 1, gridColumn: (at % shownCols) + 1 }}
+        />
+      ))}
+      {rects.map((r, i) => (
+        <div
+          key={`r${r.r0}-${r.c0}-${r.r1}-${r.c1}`}
+          className="shk-card pointer-events-none"
+          data-fill={fills[i]}
+          data-trim={fills[i]}
+          data-wrong={wrong?.has(i) ? "" : undefined}
+          data-rect={`${r.r0},${r.c0},${r.r1},${r.c1}`}
+          style={{ ...place(r), zIndex: 1 } as CSSProperties}
+        >
+          {wrong?.has(i) ? <span aria-hidden="true" className="shk-cross" /> : null}
+        </div>
+      ))}
       {leaving ? (
         <div data-leaving-rect="" data-trim={leaving.trim} className="shk-card shk-card-leaving pointer-events-none" style={{ ...place(leaving.rect), zIndex: 1 }} />
       ) : null}
@@ -268,14 +258,12 @@ export function Board({
       {[...clueAt].map(([cell, n]) => {
         const at = shikakuShownCell(cell, size, rows, turn);
         const card = cardOf.get(cell);
-        const r = card === undefined ? null : shown[card]!;
         return (
           <span
             key={`n${cell}`}
             className="shikaku-clue logic2-num pointer-events-none flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden text-center leading-none"
             data-trim={card === undefined ? undefined : fills[card]}
             style={{ gridRow: Math.floor(at / shownCols) + 1, gridColumn: (at % shownCols) + 1, zIndex: 3,
-              "--shk-gold-at": `${r ? goldAt(r) : 0}ms`,
               fontSize: small ? `clamp(${n >= 10 ? 12 : 13}px, calc((100cqw - ${shownCols - 1}px) / ${shownCols} * ${n >= 10 ? 0.62 : 0.88}), 22px)` : undefined,
             } as CSSProperties}
           >
@@ -283,6 +271,75 @@ export function Board({
           </span>
         );
       })}
+      {finish
+        ? shown.map((s, i) => {
+            const clue = clues.find((c) => rectHas(rects[i]!, c.cell, size));
+            const at = clue ? shikakuShownCell(clue.cell, size, rows, turn) : 0;
+            return (
+              <FinishTile
+                key={`f${i}`}
+                finish={finish}
+                fill={fills[i]!}
+                rect={s}
+                at={flips[i] ?? 0}
+                n={clue?.n}
+                nRow={Math.floor(at / shownCols) - s.r0}
+                nCol={(at % shownCols) - s.c0}
+                style={place(rects[i]!)}
+              />
+            );
+          })
+        : null}
+    </div>
+  );
+}
+
+/**
+ * One tile in the finish, drawn over its card. A win: a slab that turns over where it lies (a tall one about its upright
+ * middle, a wide one about its level middle) from the pastel face to a polished one in a gold bevel, its thick gold side
+ * seen on the way. A loss: a light that skims down the tile with a star at its tip. Look in src/polish-logic/shikaku-dec24.css.
+ */
+function FinishTile({ finish, fill, rect, at, n, nRow, nCol, style }: { finish: "win" | "loss"; fill: number; rect: ShikakuRect; at: number; n: number | undefined; nRow: number; nCol: number; style: CSSProperties }) {
+  const h = rect.r1 - rect.r0 + 1;
+  const w = rect.c1 - rect.c0 + 1;
+  if (finish === "loss")
+    return (
+      <div aria-hidden="true" className="shk-skim pointer-events-none" style={{ ...style, zIndex: 5 }}>
+        <span className="shk-skim-clip">
+          <i className="shk-skim-light" />
+        </span>
+        <span className="shk-skim-run">
+          <i className="shk-star" />
+        </span>
+      </div>
+    );
+  const number =
+    n === undefined ? null : (
+      <b className="shk-tile-n" style={{ left: `${(nCol / w) * 100}%`, top: `${(nRow / h) * 100}%`, width: `${100 / w}%`, height: `${100 / h}%` }}>
+        {n}
+      </b>
+    );
+  return (
+    <div
+      aria-hidden="true"
+      className="shk-tile pointer-events-none"
+      data-trim={fill}
+      data-axis={h > w ? "y" : "x"}
+      style={{ ...style, zIndex: 5, "--shk-at": `${at}ms` } as CSSProperties}
+    >
+      <i className="shk-tile-bed" />
+      <span className="shk-tile-slab">
+        <span className="shk-tile-face" data-side="old">
+          {number}
+        </span>
+        <span className="shk-tile-face" data-side="new">
+          {number}
+          <i className="shk-tile-glass" />
+        </span>
+        <i className="shk-tile-edge" data-edge="a" />
+        <i className="shk-tile-edge" data-edge="b" />
+      </span>
+      <i className="shk-star" />
     </div>
   );
 }
@@ -354,11 +411,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const liftCard = (index: number) => {
     setLeaving({ rect: rects[index]!, trim: shikakuFills(rects, PASTEL_COUNT)[index]! });
   };
-  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   /** The cards before each change (a card laid, one taken off, a reset), newest last; device memory only. */
   const [history, setHistory] = useState<ShikakuRect[][]>([]);
   const boardRef = useRef<HTMLDivElement | null>(null);
-  const burstRef = useRef<HTMLSpanElement | null>(null);
   const placedFx = useRef<ShikakuRect | null>(null);
   // Effects (the kit): a laid card drops in; a refused outline shakes (a short fade under reduced motion); a card
   // taken off lifts away.
@@ -388,22 +443,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const solving = useSolveFx("shikaku", solved);
   const cells = size * height;
   const coveredNow = shikakuCovered(rects, clues, size);
-  const figureShown = useLogicCounter(`Covered ${coveredNow}/${cells}`);
-  // The finish on the board: a win turns every card gold in a ripple with a burst of sparks; at the buzzer the squares
-  // still uncovered are outlined in red dashes. Both stay drawn until the round's screen goes.
-  useBoardFinish({
-    win: ({ reduced }) => {
-      setFinish("win");
-      if (!reduced) soundCue("shikaku.cardsGold");
-      gameFx("win", burstRef.current, { silent: true, noHaptic: true });
-      return reduced ? 240 : SHIKAKU_RIPPLE_MAX_MS + 420;
-    },
-    loss: ({ reduced }) => {
-      setFinish("loss");
-      soundCue("shikaku.gapsShown");
-      return reduced ? 240 : 800;
-    },
-  });
+  useLogicCounter(`Covered ${coveredNow}/${cells}`);
+  const end = useLookEnd(
+    "shikaku",
+    { win: SHIKAKU_WIN_MS, loss: SHIKAKU_LOSS_MS },
+    { onWin: () => soundCue("shikaku.cardsGold"), onLoss: () => soundCue("shikaku.gapsShown") },
+  );
 
   useEffect(() => {
     onDraftAnswer?.(encoded);
@@ -506,48 +551,42 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const shownCols = turn ? height : size;
 
   return (
-    <div data-logic-stage="shikaku" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
-      <span aria-hidden="true" className="logic-calm-glow" />
-      <div data-game-arena="logic" className="px-3">
-        <div
-          ref={boardRef}
-          className="shk-fit shk-table"
-          data-shk-gold={solved || finish === "win" ? "" : undefined}
-          data-shk-summary={figureShown ? undefined : ""}
-          style={{ "--board-aspect": shownRows / shownCols } as CSSProperties}
-        >
-          <Board
-            size={size}
-            rows={height}
-            clues={clues}
-            rects={rects}
-            preview={preview}
-            pointer={pointer}
-            bad={bad?.rect ?? null}
-            turn={turn}
-            finish={finish ?? (solved ? "win" : null)}
-            leaving={leaving}
-          />
-          <span ref={burstRef} aria-hidden="true" className="shk-burst" />
-          {finish === "win" ? (
-            <span className="shk-banner" data-shk-banner="win" aria-hidden="true">
-              Grid cleared
-            </span>
-          ) : finish === "loss" ? (
-            <span className="shk-banner" data-shk-banner="loss" aria-hidden="true">
-              Time
-              <small>The gaps, outlined</small>
-            </span>
-          ) : null}
-        </div>
-        {figureShown ? null : (
-          <LiveSummary inArena className="logic-status" items={[<SummaryItem key="covered" label="Covered" value={`${coveredNow} / ${cells}`} />]} />
-        )}
+    <LookStage
+      game="shikaku"
+      solved={solving}
+      end={end}
+      count={`Covered ${coveredNow} / ${cells}`}
+      actions={
+        <>
+          <LookButton disabled={!canUndo} onPress={undo}>
+            Undo
+          </LookButton>
+          <LookButton disabled={!canReset} onPress={reset}>
+            Reset
+          </LookButton>
+        </>
+      }
+    >
+      <div
+        ref={boardRef}
+        className="shk-fit"
+        data-shk-easy={turn ? "" : undefined}
+        style={{ "--board-aspect": shownRows / shownCols } as CSSProperties}
+      >
+        <Board
+          size={size}
+          rows={height}
+          clues={clues}
+          rects={rects}
+          preview={preview}
+          pointer={pointer}
+          bad={bad?.rect ?? null}
+          turn={turn}
+          finish={end?.result ?? null}
+          leaving={leaving}
+        />
       </div>
-      <div data-game-controls="actions" data-logic-dock="shikaku" className={LOGIC_DOCK_CLASS}>
-        <LogicDock canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} />
-      </div>
-    </div>
+    </LookStage>
   );
 }
 
@@ -611,4 +650,5 @@ export const shikakuPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: SHIKAKU_WIN_MS, loss: SHIKAKU_LOSS_MS }, Box: ShikakuBox }),
 };

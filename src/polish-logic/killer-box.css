@@ -1,0 +1,159 @@
+/* Box Six's performance box (src/puzzles/logicC/KillerBox.tsx): a plum case with a gold rim, dark sockets, gold coins.
+   Game art: the signed box's own colours. */
+.kbox {
+  box-sizing: border-box;
+  width: 292px;
+  padding: 10px 10px 16px;
+  border-radius: 24px;
+  border: 4px solid transparent;
+  background:
+    linear-gradient(#46222e, #46222e) padding-box,
+    linear-gradient(135deg, #e8b04a, #ffe9a0 16%, #c17a1e 42%, #f1be5a 60%, #ffe08a 74%, #8a4310) border-box; /* design-lint-ignore: game art */
+  box-shadow: 0 12px 26px rgb(30 12 20 / 0.6);
+  font-family: var(--jz-font, inherit);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  animation: kbox-in 260ms ease-out 1 both;
+}
+@keyframes kbox-in {
+  0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+}
+.kbox-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 3px;
+}
+.kbox-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 92px;
+  border-radius: 11px;
+  border: 1.5px solid #8c5c4c; /* design-lint-ignore: game art */
+  background:
+    radial-gradient(circle at 50% 50%, #17304c 0 36px, #0d1626 37px 38px, transparent 39px),
+    #221a2a; /* design-lint-ignore: game art */
+}
+.kbox-coin {
+  --size: 78px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  color: #552404; /* design-lint-ignore: game art */
+  background:
+    radial-gradient(circle, transparent 0 78%, rgb(90 40 0 / 0.0) 78%),
+    linear-gradient(135deg, #f6a81e, #ffdf73 34%, #ffeb95 44%, #fdb92f 62%, #ee9412) content-box,
+    linear-gradient(160deg, #f0bf4d, #a9640f 40%, #d99a2c 60%, #7a3f07) border-box; /* design-lint-ignore: game art */
+  background-clip: content-box, content-box, border-box;
+  padding: 7px;
+  box-shadow:
+    0 1px 0 #8a4a08,
+    0 3px 0 #6f3906,
+    0 6px 8px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art */
+  animation: kbox-drop 420ms cubic-bezier(0.3, 0.7, 0.4, 1) calc(120ms + var(--i, 0) * 150ms) 1 both;
+}
+.kbox-coin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  /* The milled dots round the rim, and the line inside it. */
+  background: repeating-conic-gradient(rgb(74 34 2 / 0.75) 0deg 2deg, transparent 2deg 12deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 90%, black 91% 94%, transparent 95%);
+  mask: radial-gradient(closest-side, transparent 90%, black 91% 94%, transparent 95%);
+}
+.kbox-coin {
+  isolation: isolate;
+}
+.kbox-coin-big {
+  --size: 85px;
+}
+.kbox-coin-big > b {
+  font-size: 47px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgb(255 240 170 / 0.8);
+}
+.kbox-coin:not(.kbox-coin-big) > b {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 23px;
+}
+.kbox-name {
+  max-width: 66px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 15px;
+}
+.kbox-name[data-long] {
+  max-width: 50px;
+  font-size: 12px;
+  line-height: 12px;
+}
+[data-slots="4"] .kbox-coin {
+  --size: 62px;
+}
+[data-slots="4"] .kbox-name {
+  max-width: 54px;
+  font-size: 12px;
+  line-height: 12px;
+}
+.kbox-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffdb84; /* design-lint-ignore: game art */
+  font-size: 20px;
+  font-weight: 800;
+}
+@keyframes kbox-drop {
+  0% { opacity: 0; transform: translateY(-64px) scale(1.06); }
+  30% { opacity: 1; }
+  72% { transform: translateY(2px) scale(1); }
+  86% { transform: translateY(-3px); }
+  100% { opacity: 1; transform: none; }
+}
+.kbox-line {
+  min-height: 20px;
+  margin: 7px 4px 11px;
+  color: #ffdb84; /* design-lint-ignore: game art */
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 20px;
+  animation: kbox-in 260ms ease-out 1050ms 1 both;
+}
+.kbox-go {
+  width: 172px;
+  height: 47px;
+  border: 1.5px solid #f0bf62; /* design-lint-ignore: game art */
+  border-radius: 10px;
+  background: linear-gradient(180deg, #964a5e, #6a2a3e); /* design-lint-ignore: game art */
+  box-shadow: 0 3px 0 rgb(30 10 18 / 0.5);
+  color: var(--jz-white);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 900;
+  animation: kbox-in 260ms ease-out 1150ms 1 both;
+}
+.kbox-go:active {
+  transform: translateY(2px);
+}
+.kbox[data-still],
+.kbox[data-still] * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kbox,
+  .kbox * {
+    animation: none;
+  }
+}
