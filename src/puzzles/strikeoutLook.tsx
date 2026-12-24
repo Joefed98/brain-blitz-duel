@@ -1,5 +1,6 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, Ref } from "react";
 
+import { PlayCount } from "@/components/frame/Placement";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { Burst } from "@/components/puzzles/wordScene/Burst";
 import { between } from "@/components/puzzles/wordScene/WordScene";
@@ -44,16 +45,16 @@ export function strikeoutPlace(w: number, h: number, rows: number, cols: number)
   return { top, pitch, panel, tileH: panel - 10.6, tileW, gap, letter: Math.round(Math.min(tileW * 0.72, panel * 0.52)), buttons, keyH, keyGap: keyPitch - keyH, keys, w, h };
 }
 
-/** The strikes left: half the pips, the number, the other half; the spent ones dark. */
-export function StrikePips({ left, max }: { left: number; max: number }) {
+/** The strikes left, in the shared count: half the pips, the number, the other half; the spent ones dark. */
+export function StrikePips({ left, max, pips }: { left: number; max: number; pips?: Ref<HTMLDivElement> }) {
   const half = Math.ceil(max / 2);
   const pip = (i: number) => <i key={i} data-off={i >= left ? "" : undefined} />;
   return (
-    <div data-scene-count="" className="so-pips" role="img" aria-label={`${left} of ${max} strikes left`} data-warn={left <= 2 ? "" : undefined}>
+    <PlayCount size="large"><div ref={pips} data-scene-count="" className="so-pips" role="img" aria-label={`${left} of ${max} strikes left`} data-warn={left <= 2 ? "" : undefined}>
       <span>{Array.from({ length: half }, (_, i) => pip(i))}</span>
       <b>{left}</b>
       <span>{Array.from({ length: max - half }, (_, i) => pip(half + i))}</span>
-    </div>
+    </div></PlayCount>
   );
 }
 
@@ -99,6 +100,7 @@ export function StrikeoutRow({ row, w, place, maxVowels, onTap, ended }: { row: 
               {lost ? Array.from({ length: 5 }, (_, k) => <i key={k} data-t="" className="so-shutter" style={timed(250 + w * 110 + i * 40 + k * 90, 2300 - k * 90, { top: `${18 + k * 14}%` })} />) : null}
             </span>
           )}
+          {won ? <i aria-hidden="true" data-t="" className="so-glint" style={timed(flipAt(w, i) + 150, 340)} /> : null}
         </span>
       ))}
       {row.state === "open" ? (
@@ -166,7 +168,7 @@ function WinFinish({ rows, place }: { rows: readonly number[]; place: StrikeoutP
 export function StrikeoutFinish({ end, rows, place }: { end: SceneEnd; rows: readonly number[]; place: StrikeoutPlace }) {
   return end.result === "win" ? <WinFinish rows={rows} place={place} /> : (
     <>
-      <span aria-hidden="true" data-t="" className="so-dusk" style={timed(0, 1000)} />
+      <span aria-hidden="true" data-t="" className="so-dusk" style={timed(0, 1000, { top: Math.min(56, place.top - 5) })} />
       <span aria-hidden="true" data-t="" className="so-dark" style={timed(200, 1200, { top: place.buttons - 6 })} />
     </>
   );
@@ -197,12 +199,12 @@ export function StrikeoutPlateBox() {
             <div className="so-plate-top">
               <strong data-words={digits ? undefined : ""}>{box.score.text}</strong>
               <span aria-hidden="true" className="so-lamps">
-                {Array.from({ length: lamps.of }, (_, i) => <i key={i} data-on={i < lamps.on ? "" : undefined} style={{ "--lamp": LAMP_TONES[i % 5], animationDelay: `${650 + i * 130}ms` } as CSSProperties} />)}
+                {Array.from({ length: lamps.of }, (_, i) => <i key={i} data-on={i < lamps.on ? "" : undefined} style={{ "--lamp": LAMP_TONES[i % 5], "--lit": `${450 + i * 90}ms` } as CSSProperties} />)}
               </span>
             </div>
             <dl className="so-parts" style={{ gridTemplateColumns: `repeat(${Math.max(1, box.parts.length)}, minmax(0, 1fr))` }}>
               {box.parts.map((part, i) => (
-                <div key={part.name} style={{ "--part": PART_TONES[i % 4] } as CSSProperties}><dt>{part.name}</dt><dd>{part.shown ?? ""}</dd></div>
+                <div key={part.name} style={{ "--part": PART_TONES[i % 4] } as CSSProperties}><dt>{part.name}</dt><dd data-words={/^\d+$/.test(part.text) ? undefined : ""}>{part.text}</dd></div>
               ))}
             </dl>
             <p className="so-plate-line">{box.line}</p>

@@ -35,6 +35,7 @@ import { StrikeoutPlayStage } from "./strikeoutPlay";
 import { StrikeoutPlateBox, STRIKEOUT_FINISH_MS, StrikePips, StrikeoutRevealRows } from "./strikeoutLook";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
+import { wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
 import { count, type Achieved } from "@/lib/finish/achieved";
 
 /** One strike marker per strike allowed (five, ten from rev 3 or twelve from rev 4, drawn smaller); used ones are filled red. */
@@ -1006,5 +1007,5 @@ export const strikeoutPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: STRIKEOUT_FINISH_MS, Box: StrikeoutPlateBox }),
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome("strikes"), finishMs: STRIKEOUT_FINISH_MS, Box: StrikeoutPlateBox }),
 };

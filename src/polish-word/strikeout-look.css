@@ -5,7 +5,7 @@
 [data-puzzle-play][data-puzzle-surface="strikeout"]:has([data-word-scene="strikeout"]) > .screen-background {
   background: radial-gradient(130% 70% at 14% 6%, #254568 0%, #203d60 24%, #1a3356 52%, transparent 100%), linear-gradient(180deg, #1c385b 0%, #182f50 50%, #0c1c35 100%);
 }
-.so-pips { position: absolute; inset-inline: 0; top: 26px; display: flex; height: 24px; translate: 0 -50%; align-items: center; justify-content: center; gap: 8px; }
+.so-pips { position: absolute; inset-inline: 0; top: 26px; color: #fff; display: flex; height: 24px; translate: 0 -50%; align-items: center; justify-content: center; gap: 8px; }
 .so-pips > span { display: flex; width: 101px; gap: 4px; }
 .so-pips > span:first-child { justify-content: flex-end; }
 .so-pips i { width: 11px; height: 8px; flex: none; border-radius: 4px; background: #e4eaf8; }
@@ -24,10 +24,10 @@
 .so-vowels i { width: 12.5px; height: 12.5px; border-radius: 50%; background: #fff3dc; }
 .so-vowels i[data-off] { background: #14263f; box-shadow: inset 0 0 0 1.5px #5b7893; }
 
-.so-actions { position: absolute; inset-inline: 0; display: flex; justify-content: center; gap: 12px; }
-.so-actions .scene-button { --sb-top: #425a7c; --sb-foot: #2c4263; --sb-edge: #6d85a4; min-width: 98px; height: 41px; border-width: 1px; }
-.so-actions .scene-button[data-face="cream"] { --sb-top: #f7ebd0; --sb-foot: #ded0b0; --sb-edge: #f6ecd4; --sb-ink: #0f2037; min-width: 113px; box-shadow: 0 3px 0 #a18a62, 0 6px 6px rgb(0 0 0 / 0.35) !important; }
-.so-actions .scene-button:disabled { opacity: 0.55; }
+.so-actions { position: absolute; inset-inline: 0; }
+/* The signed pair on the shared button: steel blue Cancel, cream Share. */
+.so-actions .play-button { --pb-top: #425a7c; --pb-foot: #2c4263; --pb-lip: #1a2b45; min-width: 98px; }
+.so-actions .play-button[data-face="cream"] { --pb-top: #f7ebd0; --pb-foot: #ded0b0; --pb-lip: #a18a62; --pb-ink: #0f2037; min-width: 113px; }
 .so-note { position: absolute; z-index: 6; left: 50%; top: 20px; translate: -50% -50%; padding: 10px 14px; border-radius: 9px; background: #0b1b33; box-shadow: 0 0 0 1px #ff9d8a, 0 4px 10px rgb(0 0 0 / 0.5); color: #ffb9aa; font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 
 /* The keypad: navy keycaps, a spent letter struck through, the picked consonant cream. */
@@ -75,10 +75,11 @@
   min-width: 0 !important;
   padding: 0;
   border: 0;
-  border-image: none !important;
+  /* word-look.css sits in a layer, so its !important picture and ink win: hand them its own variables. */
+  --wa-img: none;
+  --wa-champagne: #c9d6ea;
   background: none !important;
   box-shadow: none !important;
-  color: #c9d6ea !important;
   opacity: 1;
 }
 [data-word-scene="strikeout"] [data-word-keypad] button[data-key-action][data-wa-btn="gold"][data-wa-btn][data-wa-btn][data-wa-btn] {
@@ -87,7 +88,7 @@
   border-radius: 7px !important;
   background: linear-gradient(180deg, #ffe49a, #f7ce72 48%, #e7b853) !important;
   box-shadow: inset 0 1px 0 #fff2c4, inset 0 0 0 1px rgb(255 236 176 / 0.6), 0 3px 0 #9c6b27, 0 7px 6px rgb(3 14 32 / 0.6) !important;
-  color: #1c1a14 !important;
+  --wa-ink-gold: #1c1a14;
   font-family: var(--jz-font);
   font-size: 15.5px !important;
   font-weight: 800;
@@ -95,6 +96,7 @@
   text-transform: none !important;
 }
 [data-word-scene="strikeout"] [data-word-keypad] button[data-key-action][data-wa-btn="gold"]:disabled { filter: saturate(0.6) brightness(0.72); }
+[data-word-scene="strikeout"][data-end] [data-word-keypad] button[data-key-action][data-wa-btn="gold"]:disabled { filter: none; -webkit-text-fill-color: #1c1a14; }
 [data-word-scene="strikeout"] .key-preview { background: linear-gradient(180deg, #48658a, #2c4767); box-shadow: inset 0 0 0 1px #7d9abb, 0 8px 16px rgb(0 0 0 / 0.5); }
 
 /* ---- The finish (signed: final-3). */
@@ -105,11 +107,14 @@
 .so-row:has(.word-cap[data-t]) .so-slot::before { content: ""; position: absolute; inset: 1px; border-radius: 7px; background: #081527; }
 @keyframes so-flip {
   0% { transform: none; }
-  46% { transform: perspective(400px) translateY(-6%) rotateX(88deg); }
-  54% { transform: perspective(400px) translateY(6%) rotateX(-80deg); }
-  86% { transform: perspective(400px) rotateX(9deg); }
+  46% { transform: translateY(-14%) scaleY(0.1); }
+  54% { transform: translateY(4%) scaleY(0.1); }
+  86% { transform: translateY(-3%) scaleY(0.94); }
   100% { transform: none; }
 }
+.so-glint { position: absolute; z-index: 2; right: -3px; top: 4px; width: 18px; height: 18px; background: radial-gradient(circle, #fffdf0 0 12%, rgb(255 226 150 / 0.7) 20%, transparent 46%), linear-gradient(90deg, transparent, #fff3c8, transparent) center / 100% 1.5px no-repeat, linear-gradient(transparent, #fff3c8, transparent) center / 1.5px 100% no-repeat; opacity: 0; }
+.so-glint[data-t] { animation-name: so-glint; }
+@keyframes so-glint { 0%, 100% { opacity: 0; transform: scale(0.3); } 40% { opacity: 1; transform: none; } }
 .so-socket, .so-lamp { position: absolute; width: 14px; height: 14px; translate: -50% -50%; border-radius: 50%; }
 .so-socket { background: #3d5571; box-shadow: 0 0 0 4.5px #0b1a2e; }
 .so-lamp { background: #fff8e4; box-shadow: 0 0 9px 4px rgb(255 226 150 / 0.6), 0 0 24px 12px rgb(255 220 140 / 0.26); }
@@ -136,7 +141,7 @@
 [data-word-scene="strikeout"][data-end-boxed][data-end="win"] [data-word-keypad] > div:first-child { opacity: 1; }
 
 /* ---- The performance box (signed: performance-box-2): the signal plate, riding in on the lamp rail. */
-.so-plate-host { position: relative; width: min(390px, 100vw); height: 300px; color: #fffaf0; }
+.so-plate-host { position: relative; width: min(390px, 100vw); margin-inline: -20px; height: 300px; color: #fffaf0; }
 .so-plate-rail { position: absolute; left: 9px; right: 9px; bottom: 10px; height: 19px; border-radius: 4px; background: linear-gradient(180deg, #a9bed3 0, #28456f 30%, #0a2560 55%, #1c4f97 82%, #0c1d3c); }
 .so-plate-rail i { position: absolute; top: -8px; width: 16px; height: 33px; border-radius: 3px; background: #142a63; }
 .so-plate-rail i::after { content: ""; position: absolute; left: 3px; top: 11px; width: 10px; height: 10px; border-radius: 50%; background: #ffeeb0; }
@@ -160,15 +165,16 @@
 .so-plate-top strong { font-size: 60px; font-weight: 900; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .so-plate-top strong[data-words] { max-width: 130px; font-size: 22px; letter-spacing: 0; line-height: 1.1; }
 .so-lamps { display: flex; width: 86px; flex-wrap: wrap; justify-content: center; gap: 7px; }
-.so-lamps i { width: 23px; height: 23px; border-radius: 50%; background: #081447; box-shadow: inset 0 0 0 1px #4c6fd0; }
-.so-lamps i[data-on] { background: radial-gradient(circle at 36% 32%, #fff 0 9%, var(--lamp) 26% 64%, #10204a 68%); box-shadow: 0 0 0 1px #6f9bea, 0 0 12px 3px color-mix(in srgb, var(--lamp) 45%, transparent); animation: scene-in 160ms ease-out both; }
+.so-lamps i { position: relative; width: 23px; height: 23px; border-radius: 50%; background: #081447; box-shadow: inset 0 0 0 1px #4c6fd0; }
+.so-lamps i[data-on]::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff 0 9%, var(--lamp) 26% 64%, #10204a 68%); box-shadow: 0 0 0 1px #6f9bea, 0 0 12px 3px color-mix(in srgb, var(--lamp) 45%, transparent); animation: scene-in 160ms var(--lit) ease-out both; }
 .so-parts { position: absolute; inset: 100px 22px auto; display: grid; margin: 0; gap: 6px; }
 .so-parts > div { height: 67px; border-top: 5px solid var(--part); border-radius: 3px; background: #0c1c33; text-align: center; }
 .so-parts dt { padding: 7px 2px 0; font-size: 13.5px; font-weight: 800; line-height: 16px; white-space: nowrap; }
-.so-parts dd { height: 24px; margin: 4px 0 0; color: var(--part); font-size: 24px; font-weight: 900; line-height: 24px; font-variant-numeric: tabular-nums; }
+.so-parts dd { white-space: nowrap; height: 24px; margin: 4px 0 0; color: var(--part); font-size: 24px; font-weight: 900; line-height: 24px; font-variant-numeric: tabular-nums; }
+.so-parts dd[data-words] { font-size: 16.5px; }
 .so-plate-line { position: absolute; inset: 176px 32px auto; display: grid; height: 38px; place-items: center; margin: 0; border-top: 2px solid #47709f; font-size: 14.5px; font-weight: 800; line-height: 1.2; text-align: center; text-wrap: balance; }
-.so-plate-button { position: absolute; left: 50%; top: 215px; min-width: 150px; height: 42px; translate: -50% 0; padding-inline: 16px; border: 0; border-radius: 9px; background: linear-gradient(180deg, #ffeaa6, #ffd577 50%, #f4b951); box-shadow: inset 0 1px 0 #fff6d4, 0 4px 0 #a2601d, 0 8px 9px rgb(0 0 0 / 0.4); color: #1f2430; font-size: 17px; font-weight: 800; animation: scene-in 260ms 900ms ease-out both; }
-.so-plate-host[data-still] * { animation: none !important; }
+.so-plate-button { position: absolute; left: 50%; top: 215px; min-width: 150px; height: 42px; translate: -50% 0; padding-inline: 16px; border: 0; border-radius: 9px; background: linear-gradient(180deg, #ffeaa6, #ffd577 50%, #f4b951); box-shadow: inset 0 1px 0 #fff6d4, 0 4px 0 #a2601d, 0 8px 9px rgb(0 0 0 / 0.4); color: #1f2430; font-size: 17px; font-weight: 800; animation: scene-in 240ms 600ms ease-out both; }
+.so-plate-host[data-still] :is(*, *::after) { animation: none !important; }
 
 /* ---- The answer reveal. */
 .so-reveal-pips { position: relative; width: 100%; height: 28px; }

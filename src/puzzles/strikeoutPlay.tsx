@@ -12,6 +12,7 @@ import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
 import { useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import { effectCue, wordFx } from "@/components/puzzles/wordFx";
+import { PlayActions, WordButton } from "@/components/frame/Placement";
 import { WordScene } from "@/components/puzzles/wordScene/WordScene";
 import { useSceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
 import { useStageState } from "@/lib/duel/stageState";
@@ -209,14 +210,14 @@ export function StrikeoutPlayStage({ data, locked, onSubmit, onDraftAnswer, chec
     <WordScene
       game="strikeout"
       rootRef={root}
-      attrs={{ "data-strikeout-rev": String(data.strikeoutRev), "data-so-exhausted": view?.over && !view.done ? "" : undefined, "data-so-sharing": sharing !== null && !scene.end ? "" : undefined, ...scene.attrs }}
+      attrs={{ "data-strikeout-rev": String(data.strikeoutRev), "data-so-sharing": sharing !== null && !scene.end ? "" : undefined, ...scene.attrs }}
       style={{ ...NO_SCROLL_STYLE, touchAction: "manipulation", ...scene.style }}
     >
       {({ w: sceneW, h: sceneH }) => {
         const place = strikeoutPlace(sceneW, sceneH, rows.length, Math.max(...rows.map((r) => r.length)));
         return (
           <>
-            <div ref={strikeRef}><StrikePips left={left} max={rules.maxStrikes} /></div>
+            <StrikePips pips={strikeRef} left={left} max={rules.maxStrikes} />
             <div
               ref={board}
               data-game-arena="strikeout"
@@ -248,22 +249,23 @@ export function StrikeoutPlayStage({ data, locked, onSubmit, onDraftAnswer, chec
                 );
               })}
             </div>
-            <div data-game-controls="status" className="so-actions" style={{ top: place.buttons }}>
+            <div className="so-actions" style={{ top: place.buttons }}>
+              <PlayActions>
               {sharing ? (
-                <button type="button" data-so-share-cancel="" className="scene-button" disabled={done} onClick={() => setSharing(null)}>Cancel</button>
+                <WordButton tone="steel" data-so-share-cancel="" disabled={done} onClick={() => setSharing(null)}>Cancel</WordButton>
               ) : null}
-              <button
-                type="button"
+              <WordButton
+                tone={sharing === "" ? "steel" : "honey"}
                 data-so-share=""
                 data-face={sharing === "" ? undefined : "cream"}
-                className="scene-button"
                 disabled={done || sharesLeft < 1}
                 aria-pressed={sharing !== null}
                 aria-label={sharing ? `Share ${sharing} with ${target.length} ${target.length === 1 ? "word" : "words"}` : undefined}
                 onClick={share}
               >
                 {sharing ? `Share ${sharing}` : sharing === "" ? "Cancel" : sharesLeft < 1 ? "Shared" : "Share a letter"}
-              </button>
+              </WordButton>
+              </PlayActions>
               {note ? <span role="status" className="so-note">{note}</span> : null}
               <div className="pointer-events-none absolute inset-x-0" style={{ top: -30 }}>
                 <FoundWordMoment value={accepted} />
