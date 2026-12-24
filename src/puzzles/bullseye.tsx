@@ -51,14 +51,19 @@ import { ARCADE_CRASH_FREEZE_MS, type BullseyePuzzleData } from "@/lib/duel/type
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { SceneFoot } from "@/components/puzzles/SceneFoot";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
+import { FlightpathBox } from "@/components/puzzles/boxes/FlightpathBox";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { puzzleLevel } from "@/lib/levels/levels";
 import {
   BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, FP_AIM_MAX, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_DRAW, FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_MIN_SHOT, FP_PER_END, FP_READY,
   fpCheckpoint, fpInit, fpLevelOf, type FpState,
 } from "@/lib/arcade/flight10";
-import { drawFlightWorld, flightArtGame, fpBarHeight, fpNewView } from "@/lib/arcade/flight10.renderer";
+import { flightArtGame, fpBarHeight, fpNewView, fpSignedLook } from "@/lib/arcade/flight10.renderer";
+import { drawFlightLook, FLIGHT_LOOK_ART, FP_FINISH_MS, fpOutcome, fpResultLine, fpWon } from "@/lib/arcade/flightLook.renderer";
+import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { fpDrawPx, FP_AIM_DEADZONE, FP_AIM_GAIN } from "@/lib/arcade/flightLayout";
 import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
 import { flight10Sounds } from "@/lib/fx/gameSounds";
@@ -68,15 +73,18 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 /** Flightpath bullRev 10's world box for the pointer (the stage maps a touch to this box; the renderer fills the real slot). */
 const FP_BOX_W = 390;
 const FP_BOX_H = 792;
+/** The signed look's pictures (public/sports/flightpath/). */
+const FLIGHT_ART = { game: "flightpath", names: FLIGHT_LOOK_ART } as const;
 
-/** The comeback's intro still: arrow 1 of a Normal deal on the lit range (the world alone, no words at card size). */
+/** The intro still: arrow 1 of a Normal deal on the signed field, the bow at rest and the target near. */
 function IntroExample() {
   const view = useRef(fpNewView("normal")).current;
   return (
     <CardStill
       width={FP_BOX_W}
       height={FP_BOX_H}
-      draw={(ctx, size) => drawFlightWorld(ctx, { ...fpInit(2, "normal", BULLSEYE_REV_SETS), tick: 60 }, { width: size.width, height: size.height + fpBarHeight(size.height) }, view)}
+      art={FLIGHT_ART}
+      draw={(ctx, size) => drawFlightLook(ctx, { ...fpInit(2, "normal", BULLSEYE_REV_SETS), tick: 60 }, size, view)}
       caption="Pull down to draw, hold still to steady your breath, let go: twelve arrows at the gold, wind and all."
     />
   );
@@ -97,16 +105,23 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
   const game = useRef(flightArtGame(view, data?.bullRev)).current;
   const pull = useRef<{ from: { x: number; y: number }; fullY: number | null; draw: number; baseX: number; baseY: number; sent: { x: number; y: number }; aimX: number; aimY: number } | null>(null);
   const keyAim = useRef<{ x: number; y: number; on: boolean }>({ x: 0, y: 0, on: false });
-  const toScreen = (x: number, y: number) => ({ x: (x * view.size.width) / FP_BOX_W, y: (y * view.size.height) / FP_BOX_H });
+  useEffect(() => preloadSportsSprites(FLIGHT_ART.game, FLIGHT_ART.names), []);
+  const signed = (data?.bullRev ?? 0) >= BULLSEYE_REV_SETS;
+  // The signed look fills the slot at its own size; the pointer keeps the box the 2D stage always measured it in, so a
+  // pull and an aim ask for exactly the finger they always did.
+  const box = () => (signed ? { width: FP_BOX_W, height: FP_BOX_H } : view.size);
+  // (that box ends at the home bar; the scenery goes on under it)
+  const tall = () => view.size.height / (view.size.height - (view.foot ?? 0));
+  const toScreen = (x: number, y: number) => ({ x: (x * box().width) / FP_BOX_W, y: ((y * box().height) / FP_BOX_H) * tall() });
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const p = toScreen(x, y);
     const s = view.last;
-    const wh = view.size.height - fpBarHeight(view.size.height);
+    const wh = box().height - fpBarHeight(box().height);
     if (kind === "down") {
       pull.current = null;
       view.finger = null;
-      if (!s || s.ended || (s.phase !== FP_READY && s.phase !== FP_DRAW) || p.y >= wh) return null;
+      if (!s || s.ended || (s.phase !== FP_READY && s.phase !== FP_DRAW) || (p.y >= wh && !signed)) return null;
       const st = s.phase === FP_DRAW ? s : null;
       pull.current = { from: p, fullY: null, draw: st?.drawV ?? 0, baseX: st?.aimX ?? 0, baseY: st?.aimY ?? 0, sent: p, aimX: st?.aimX ?? 0, aimY: st?.aimY ?? 0 };
       view.finger = { from: p, to: p };
@@ -134,60 +149,64 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
   };
 
   return (
-    <ArcadeCanvasStage
-      diagKey="bullseye"
-      // The in-world finish (gold edge on a win, red on a loss, and its words) plays out before the reveal.
-      endHoldMs={() => ACTION_HOLD}
-      label={`${gameDisplayName("bullseye")}: pull down to draw, hold still, let go`}
-      background="#2a3a1c"
-      fitWorld
-      portraitFill
-      fillSlot
-      seed={data?.seed ?? 1}
-      enabled={data !== null}
-      locked={locked}
-      worldW={FP_BOX_W}
-      worldH={FP_BOX_H}
-      game={game as never}
-      view3d="bullseye"
-      sounds={flight10Sounds}
-      checkpoint={fpCheckpoint as never}
-      interval={FP_CHECKPOINT_INTERVAL}
-      encodeRun={encodeFlight10Run}
-      inputKind={FP_INPUT_HOLD}
-      pointer={pointer}
-      cancelPointer={() => {
-        pull.current = null;
-        view.finger = null;
-      }}
-      keys={(kind, key, send, state) => {
-        // Space held draws in full and lifting it shoots; the arrow keys move the aim while it is held.
-        const s = state as unknown as FpState;
-        const k = keyAim.current;
-        const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, 16], ArrowDown: [0, -16] }[key as "ArrowLeft"];
-        if (step) {
-          if (kind === "down" && k.on) {
-            k.x = clampAim(k.x + step[0]!);
-            k.y = clampAim(k.y + step[1]!);
+    <>
+      {signed ? <SceneFoot view={view} /> : null}
+      <ArcadeCanvasStage
+        diagKey="bullseye"
+        // The finish plays out on the field before the reveal (the shared round end takes this hold over once it runs).
+        endHoldMs={(s) => (fpSignedLook(s as unknown as FpState) ? (fpWon(s as unknown as FpState) ? FP_FINISH_MS.win : FP_FINISH_MS.loss) : ACTION_HOLD)}
+        label={`${gameDisplayName("bullseye")}: pull down to draw, hold still, let go`}
+        background="#2a3a1c"
+        fitWorld
+        portraitFill
+        fillSlot
+        renderAtCanvasSize={signed}
+        seed={data?.seed ?? 1}
+        enabled={data !== null}
+        locked={locked}
+        worldW={FP_BOX_W}
+        worldH={FP_BOX_H}
+        game={game as never}
+        view3d="bullseye"
+        sounds={flight10Sounds}
+        checkpoint={fpCheckpoint as never}
+        interval={FP_CHECKPOINT_INTERVAL}
+        encodeRun={encodeFlight10Run}
+        inputKind={FP_INPUT_HOLD}
+        pointer={pointer}
+        cancelPointer={() => {
+          pull.current = null;
+          view.finger = null;
+        }}
+        keys={(kind, key, send, state) => {
+          // Space held draws in full and lifting it shoots; the arrow keys move the aim while it is held.
+          const s = state as unknown as FpState;
+          const k = keyAim.current;
+          const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, 16], ArrowDown: [0, -16] }[key as "ArrowLeft"];
+          if (step) {
+            if (kind === "down" && k.on) {
+              k.x = clampAim(k.x + step[0]!);
+              k.y = clampAim(k.y + step[1]!);
+              send({ k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: k.x, c: k.y });
+            }
+            return true;
+          }
+          if (key !== " ") return false;
+          if (kind === "down" && !k.on && !s.ended && (s.phase === FP_READY || s.phase === FP_DRAW)) {
+            k.on = true;
+            k.x = s.phase === FP_DRAW ? s.aimX : 0;
+            k.y = s.phase === FP_DRAW ? s.aimY : 0;
             send({ k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: k.x, c: k.y });
+          } else if (kind === "up" && k.on) {
+            k.on = false;
+            send({ k: FP_INPUT_RELEASE, a: FP_DRAW_MAX, b: k.x, c: k.y });
           }
           return true;
-        }
-        if (key !== " ") return false;
-        if (kind === "down" && !k.on && !s.ended && (s.phase === FP_READY || s.phase === FP_DRAW)) {
-          k.on = true;
-          k.x = s.phase === FP_DRAW ? s.aimX : 0;
-          k.y = s.phase === FP_DRAW ? s.aimY : 0;
-          send({ k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: k.x, c: k.y });
-        } else if (kind === "up" && k.on) {
-          k.on = false;
-          send({ k: FP_INPUT_RELEASE, a: FP_DRAW_MAX, b: k.x, c: k.y });
-        }
-        return true;
-      }}
-      onSubmit={(answer) => onSubmit(answer)}
-      onDraftAnswer={onDraftAnswer}
-    />
+        }}
+        onSubmit={(answer) => onSubmit(answer)}
+        onDraftAnswer={onDraftAnswer}
+      />
+    </>
   );
 }
 
@@ -586,4 +605,11 @@ export const bullseyePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  // The page names no goal, so 150 of the stored 200 is the win; a loss is the quiver spent ("wide") or the clock.
+  roundEnd: arcadeRoundEnd<FpState>({
+    outcome: (s) => (fpSignedLook(s) ? fpOutcome(s) : null),
+    finishMs: FP_FINISH_MS,
+    line: (run) => fpResultLine(run.extra),
+    Box: FlightpathBox,
+  }),
 };

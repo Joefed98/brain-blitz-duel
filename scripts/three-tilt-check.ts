@@ -383,7 +383,7 @@ function fakeHost(): ThreeHost {
 
 // --------------------------------------------------------------------------------------- 4. the switch and loading
 {
-  const SIGNED_3D = ["tilt", "minigolf", "pool", "downhill", "freekick", "racing", "slipstream", "curling", "homerun", "bastion", "orbit", "vertigo", "flip"];
+  const SIGNED_3D = ["tilt", "minigolf", "pool", "downhill", "freekick", "racing", "slipstream", "curling", "homerun", "bastion", "orbit", "vertigo", "flip", "bullseye", "bintoss", "alleyroll", "puckrush"];
   if (JSON.stringify(THREE_ENGINE_GAMES) === JSON.stringify(SIGNED_3D)) pass(`switch: THREE_ENGINE_GAMES is the games signed for 3D (Joe, 24 Dec 2026), no more and no fewer: ${SIGNED_3D.join(", ")}`);
   else fail(`switch: THREE_ENGINE_GAMES is ${JSON.stringify(THREE_ENGINE_GAMES)}, not ${JSON.stringify(SIGNED_3D)}`);
   // The phone-test URL flag (?3d=tilt): a development build honours it, a production build only for listed games.
