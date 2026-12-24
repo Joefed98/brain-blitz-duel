@@ -30,7 +30,7 @@ import { GAME_DISPLAY_NAMES } from "../src/lib/duel/gameNames";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
-import { START_HOLD_MAX_MS } from "../src/components/moments/startGate";
+import { START_GIVE_UP_MS, START_HOLD_MAX_MS } from "../src/components/moments/startGate";
 import { INTRO_COUNTDOWN_MS, INTRO_MS, type PuzzleData, type PuzzleType } from "../src/lib/duel/types";
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -243,12 +243,14 @@ function judge(name: string, looks: Look[], opts: { quick?: boolean; picture?: b
   const before = looks.slice(0, goes);
   const counted = looks.slice(begun, goes);
   // The still over a board that isn't ready comes off after START_HOLD_MAX_MS by design (startGate.ts). A machine stuck that
-  // long can so show the board before GO: named in the output, and a failure if the still comes off any sooner.
+  // long can so show the board before GO, and one stuck for START_GIVE_UP_MS gets no GO at all: named in the output, and a
+  // failure if either comes any sooner.
   const covered = looks.findIndex((l, i) => i > begun && i < goes && l.held);
   const waited = covered > 0 ? looks[goes]!.at - looks[covered - 1]!.at : 0;
   const goAfter = looks.slice(goes).find((l) => l.go);
-  const stuckOpen = !looks[goes]!.go && waited >= START_HOLD_MAX_MS && !!goAfter;
-  if (stuckOpen) uncovered.push(`${name}: the page was stuck, the still came off after ${waited} ms and the board was there ${goAfter.at - looks[goes]!.at} ms before GO`);
+  const gaveUp = !goAfter && covered > 0 && looks.at(-1)!.at - looks[covered - 1]!.at >= START_GIVE_UP_MS;
+  const stuckOpen = !looks[goes]!.go && waited >= START_HOLD_MAX_MS && (!!goAfter || gaveUp);
+  if (stuckOpen) uncovered.push(`${name}: the page was stuck, the still came off after ${waited} ms and ${goAfter ? `the board was there ${goAfter.at - looks[goes]!.at} ms before GO` : "there was no GO"}`);
   ok(looks[goes]!.go || stuckOpen, `${name}: the live board is never seen before GO${looks[goes]!.go ? "" : ` (${line(Math.max(0, goes - 15))})`}`);
   const thin = before.filter((l) => l.held && !l.solid).length;
   ok(thin === 0, `${name}: a still held over the app hides all of it (${thin} looks it did not)`);
@@ -440,10 +442,8 @@ try {
   const jobs = [...WAYS_GAMES.flatMap((type) => SIZES.map((size) => () => ways(browser, size, type))), () => Promise.all(SIZES.map((size) => solo(browser, size)))];
   for (const [i, job] of jobs.entries()) if (!only && i % parts === part - 1) await job();
   for (const s of spans) console.log(`  ${s}`);
-  await Promise.all(SIZES.flatMap((size) => {
-    const queue = [...TYPES];
-    return [games(browser, size, queue), games(browser, size, queue)];
-  }));
+  // One page a size: more at once and the 3D games stall each other for longer than the still is held.
+  await Promise.all(SIZES.map((size) => games(browser, size, [...TYPES])));
 } finally {
   await browser.close();
   await server.close();
