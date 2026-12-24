@@ -6,8 +6,8 @@ to load) the game draws today's code-drawn picture, so files can land one scene 
 | Game | Files | Status |
 | --- | --- | --- |
 | Double Take (`spotdiff`) | 3 scenes: 3 bases + 36 patches | **needed**, spec below; the game is built and takes them as they land |
-| Matchmaker (`pairmatch`) | 32 card pictures | being painted |
-| Common Ground (`commonground`) | 91 objects | being painted |
+| Matchmaker (`pairmatch`) | 32 card pictures | painted, on Codex's branch |
+| Common Ground (`commonground`) | 91 objects | painted, on Codex's branch |
 
 # Double Take: three painted scenes
 
@@ -179,21 +179,20 @@ the win, and all text. The bases stay calm so these read on top.
 # Matchmaker: 32 card pictures
 
 - `public/attention/pairmatch/pictures/<name>.webp`, 256 x 256, transparent, 32 files, as already briefed.
-- Signed picture: `pairmatch/look/pairmatch.png`. **The 28 file names the game asks for** (`src/puzzles/pairPictures.ts`):
-  `cherries`, `strawberry`, `cupcake`, `pineapple`, `watermelon`, `grapes`, `ice-cream`, `sweet`, `egg`, `octopus`, `flower`,
-  `apple`, `carrot`, `butterfly`, `mug`, `rabbit`, `pizza`, `pear`, `doughnut`, `cheese`, `lemon`, `lollipop`, `acorn`, `owl`,
-  `banana`, `ladybird`, `mushroom`, `fish`. The other four pictures join the list once their names are known (a line each).
+- **Delivered** on `codex/painted-art-dec24` (ba54d0e06), all 32, right size and clear ground; the list in
+  `src/puzzles/pairPictures.ts` names the same 32. Tried in the game from a local copy: they load and draw as signed.
+- `back-dec24.webp` and `face-dec24.webp` (180 x 384) came with them and are not used: the game draws the same card back and
+  face itself at whatever size a level's cards are.
 - Painted pictures show only when every file on the list loads; until then the whole board uses the drawn symbols.
 - Shown from about 40 px (Expert, 375 x 667) to 75 px (Easy), so no two may be told apart by colour or a small detail only;
   the ice cream and the carrot (both tall and pointed) need clearly different outlines.
 - No card, shadow plate or white sticker border in the file: the game draws the cream card. The picture fills about 90% of
   the square, centred.
-- If a file on the branch has another name, the list in `pairPictures.ts` is changed to match it; nothing stored names a picture.
 
 # Common Ground: 91 objects
 
 - `public/attention/commonground/<two-digit id>-<name>.webp`, 320 x 320, transparent, 91 files, ids and names from
-  `src/lib/duel/commonGroundSymbols.ts`, as already briefed: lower case, a space becomes a hyphen (`06-water-drop`, `64-t-shirt`).
+  `src/lib/duel/commonGroundSymbols.ts`; **delivered** on the same branch, every name right and tried in the game: lower case, a space becomes a hyphen (`06-water-drop`, `64-t-shirt`).
 - Signed picture: `commonground/look/commonground.png`. One painted set, **no white sticker border** (build note).
 - The game turns each picture to any angle and shows it between small and large on one card, so centre it on its visual
   middle, keep it inside a circle of 300 px, and give it no ground shadow.

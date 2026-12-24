@@ -68,6 +68,7 @@ import { directionOf, useGameKeys } from "@/lib/desktop";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
 import { useLooksEnd } from "@/components/puzzles/attention/looksEnd";
+import { clockLoss } from "@/components/puzzles/attention/clockLoss";
 import { MazeBox } from "./mazeBox";
 import { MAZE_FINISH_MS, type GardenMaze } from "./labyrinthGarden";
 import { GardenBoard } from "./labyrinthGardenBoard";
@@ -931,5 +932,5 @@ export const mazeDashPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: MAZE_FINISH_MS, Box: MazeBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: MAZE_FINISH_MS, outcome: clockLoss, Box: MazeBox }),
 };

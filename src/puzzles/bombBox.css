@@ -165,9 +165,6 @@
   background: radial-gradient(circle, #fff, var(--lamp) 45%, transparent 72%);
   transition: opacity 160ms ease-out;
 }
-.module-face li[data-empty]::after {
-  opacity: 0;
-}
 .module-face li span {
   position: relative;
   display: grid;
@@ -188,8 +185,18 @@
   font-style: normal;
   transition: opacity 160ms ease-out;
 }
+.module-face li[data-empty]::after,
 .module-face li[data-empty] em {
   opacity: 0;
+}
+/* A stored fact in words ("53 s of 90"): a wider slot, smaller letters. */
+.module-face li[data-fact] {
+  grid-template-columns: 34px 94px 10px 102px 1fr;
+}
+.module-face li[data-fact] b {
+  font-size: 14px;
+  font-stretch: 100%;
+  white-space: nowrap;
 }
 .module-face li b {
   position: relative;

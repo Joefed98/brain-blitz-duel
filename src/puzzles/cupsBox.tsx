@@ -3,6 +3,7 @@
  * edge, hooked in from the side by a cane. Each stored part stands in a cup's own outline, and the run's twelve shuffles
  * stand as lamps either side of the score. Every figure comes from `usePerformanceBox()`; nothing is worked out here.
  */
+import { boxFigure, boxRow } from "@/components/puzzles/attention/boxFigure";
 import { useEffect, useState } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
@@ -101,7 +102,6 @@ function Cane() {
   );
 }
 
-const figure = (n: number | null) => (n === null ? "" : n < 0 ? `−${Math.abs(n)}` : `${n}`);
 
 export function CupsBox() {
   const box = usePerformanceBox();
@@ -134,7 +134,7 @@ export function CupsBox() {
         <ul className="cups-slate-parts">
           {box.parts.map((part) => (
             <li key={part.name}>
-              <span className="cups-slate-cup" data-empty={part.shown === null ? "" : undefined}>
+              <span className="cups-slate-cup" {...boxRow(part, box.stage)}>
                 <svg viewBox="0 0 76 36" preserveAspectRatio="none" aria-hidden="true">
                   <defs>
                     <linearGradient id="cups-slate-silver" x1="0" y1="0" x2="1" y2="0">
@@ -147,7 +147,7 @@ export function CupsBox() {
                   <path d="M7 1.2h62l6 33.6H1z" fill="url(#cups-slate-silver)" stroke="#FFF6E4" strokeWidth="1.4" strokeLinejoin="round" />
                   <path d="M2.4 30h71.2" stroke="#B9AFCB" strokeWidth="1.1" />
                 </svg>
-                <b>{figure(part.shown)}</b>
+                <b>{boxFigure(part, box.stage)}</b>
               </span>
               <span className="cups-slate-name">{part.name}</span>
             </li>

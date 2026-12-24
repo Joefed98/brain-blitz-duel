@@ -3,6 +3,7 @@
  * together into one brass telescope lens and the score comes into focus in it. Every figure comes from
  * `usePerformanceBox()`; nothing is worked out here.
  */
+import { boxFigure, boxRow } from "@/components/puzzles/attention/boxFigure";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
@@ -97,10 +98,10 @@ export function SpotBox() {
           <strong data-words={words ? "" : undefined}>{box.score.text}</strong>
           <ul data-parts={box.parts.length}>
             {box.parts.map((part) => (
-              <li key={part.name} data-empty={part.shown === null ? "" : undefined}>
+              <li key={part.name} {...boxRow(part, box.stage)}>
                 <i />
                 <span>{part.name}</span>
-                <b>{part.shown === null ? "" : part.shown < 0 ? `−${Math.abs(part.shown)}` : part.shown}</b>
+                <b>{boxFigure(part, box.stage)}</b>
               </li>
             ))}
           </ul>

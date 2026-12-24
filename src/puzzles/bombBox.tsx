@@ -2,6 +2,7 @@
  * Bomb Defusal's performance box, the signed "timer module" (Dec 2026): the case lets its timer module down, and each wire
  * plugged through it powers one part of the score. Every figure comes from `usePerformanceBox()`; nothing is worked out here.
  */
+import { boxFigure, boxRow } from "@/components/puzzles/attention/boxFigure";
 import { useEffect, useState } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
@@ -53,11 +54,11 @@ export function BombBox() {
           </div>
           <ul data-parts={n}>
             {box.parts.map((part, i) => (
-              <li key={part.name} data-wire={i % 4} data-empty={part.shown === null ? "" : undefined}>
+              <li key={part.name} data-wire={i % 4} {...boxRow(part, box.stage)}>
                 <span>
                   <em>{part.name}</em>
                 </span>
-                <b>{part.shown === null ? "" : part.shown < 0 ? `−${Math.abs(part.shown)}` : part.shown}</b>
+                <b>{boxFigure(part, box.stage)}</b>
                 <i />
                 <i />
               </li>

@@ -136,6 +136,15 @@
 .radar-box li[data-empty] {
   visibility: hidden;
 }
+/* A stored fact in words: no lamps, smaller letters. */
+.radar-box li[data-fact] {
+  grid-template-columns: 1fr 0 auto;
+}
+.radar-box li[data-fact] b {
+  font-size: 15px;
+  font-stretch: 105%;
+  white-space: nowrap;
+}
 /* The line of light under the figure it is leaving, while the score counts. */
 .radar-box[data-counting] li[data-last]::after {
   position: absolute;

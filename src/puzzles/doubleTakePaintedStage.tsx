@@ -27,7 +27,7 @@ import {
   paintCellAt,
   paintCellsOf,
   paintDiff,
-  paintTapR,
+  usesPaintedSpot,
   type PaintDiff,
   type PaintedPicture,
 } from "@/lib/duel/doubleTakePainted";
@@ -59,6 +59,13 @@ export function paintedPictures(p: SpotPuzzleData): PictureInfo[] {
     const all = pic.changes.map((id) => paintDiff(pic.scene, id)).filter((d): d is PaintDiff => !!d);
     return { pic, counted: all.filter((d) => d.id !== pic.hidden), hidden: all.find((d) => d.id === pic.hidden) ?? null };
   });
+}
+
+/** Whether an answer holds every counted difference of both pictures (which ended the round; the verdict is the server's). */
+export function paintedAllFound(puzzle: unknown, answer: string | null | undefined): boolean {
+  if (!usesPaintedSpot(puzzle)) return false;
+  const taps = parseSpotTaps(answer, 2);
+  return paintedPictures(puzzle).every((p, i) => p.counted.every((d) => paintCellsOf(d).some((c) => taps[i]?.includes(c))));
 }
 
 /** Panel size for a box: both panels full width, never shorter than 1.6 : 1, grown up and down into the space. */

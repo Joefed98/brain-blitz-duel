@@ -121,6 +121,14 @@
   font-variant-numeric: tabular-nums;
   color: #ffda82;
 }
+/* A stored fact in words ("53 s of 120"): two short lines inside the cup. */
+.cups-slate-cup[data-fact] b {
+  max-width: 48px;
+  font-size: 13px;
+  font-stretch: 100%;
+  line-height: 14px;
+  text-align: center;
+}
 .cups-slate-name {
   margin-top: 4px;
   font-size: 12px;

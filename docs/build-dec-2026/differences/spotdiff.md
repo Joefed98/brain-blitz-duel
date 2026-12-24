@@ -16,7 +16,9 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 5. **Every missed difference is lit.** The picture has one; the lamp visits each in turn and rests on the last.
 6. **With nine finds** the numbered lamps stand 41 px apart instead of 46, to fit a 375 px screen.
 7. **A miss past the allowance** (possible in the game, not in the picture) shows "+1" beside the full row of red dots.
-8. **The box's words are the stored ones**, and it hangs where the shared layer puts it, a little higher than drawn.
+8. **The dots are the picture's own.** The game allows its misses in each picture, so the row starts empty on the second one.
+   A round lost by misses on the first picture ends with everything ringed and an empty row; the reveal gives the wrong taps.
+9. **The box's words are the stored ones**, and it hangs where the shared layer puts it, a little higher than drawn.
 
 Removed, as the pictures ask: the "Misses" and "Found" chips and the bottom row, the "Picture 1/2" goal line, the panels'
 rounded corners and dark edges, the old win flash. No band under the count or the dots. Old rounds with a hidden bonus or a

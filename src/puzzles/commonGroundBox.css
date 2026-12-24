@@ -112,6 +112,12 @@
   font-variant-numeric: tabular-nums;
   line-height: 20px;
 }
+.ground-box li[data-fact] b {
+  max-width: 42px;
+  font-size: 13px;
+  font-stretch: 100%;
+  line-height: 14px;
+}
 .ground-box li[data-empty] {
   border-color: #48b9ac;
   background: #07505c;

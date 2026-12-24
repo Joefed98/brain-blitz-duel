@@ -12,14 +12,13 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
    clock at 0 with one plane still up. The same finish plays on the two planes that touched, ringed red, with the lamps on the
    runways they never reached. The planes already landed stay on the apron, as many as the run landed.
 4. **The box's words are the stored ones**: "Landings", "Survive", "Clean". The picture says "Safe time" and "Clean flying",
-   and on a loss shows "Unfinished cap −63"; no such part is stored for this game, so it is not shown.
+   and on a loss shows "Unfinished cap −63"; no such part is stored for this game, so it is not shown. A run that
+   ends with no points has no paid parts: the box then shows the stored facts "Low fuel" and "Close calls". The line under
+   them is the shared layer's "Finished" (the picture: "All 18 aircraft landed"), on a loss too.
 5. **The count** is bold white on the field with no box, as the build note asks.
 6. **The field ends 16 px above the bottom of the screen**, the rule every arcade screen keeps (`arcade-device-bottom-check`);
    the picture runs to the edge.
 7. **A plane on the lower row of the win** leans a little less far out than in the picture.
-
-Until the shared round end lands (the foundations' stage 2), two shared things still show: the small pink ring of dots at the
-top of the field as a run ends (the old shared end beat), and a stage that draws once a second from 2 s after the end.
 
 Not in the pictures, so chosen here: the reveal's traffic map stands on the same night field; on a computer the grass runs on
 past the road to the panel and rail; an arrival fades in where the play area runs on past the field; under reduced motion the

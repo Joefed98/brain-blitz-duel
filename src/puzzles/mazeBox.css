@@ -62,15 +62,20 @@
   font-weight: 600;
   transition: opacity 160ms ease-out;
 }
-.sign-face li[data-empty] {
-  opacity: 0;
-}
 .sign-face li b {
   color: #ffe78e;
   font-size: 18.5px;
   font-stretch: 112%;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+.sign-face li[data-empty] {
+  opacity: 0;
+}
+.sign-face li[data-fact] b {
+  font-size: 16px;
+  font-stretch: 100%;
+  white-space: nowrap;
 }
 .sign-face p {
   display: grid;

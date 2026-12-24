@@ -107,6 +107,8 @@ export function GardenBoard({ maze, w, h, path, taken = [], exitShown = true, cl
   }, [path, taken, exitShown, end, ghost, live, w, h]);
   useEffect(() => () => {
     if (frame.current !== null) cancelAnimationFrame(frame.current);
+    // Cleared too: a remount would wait for ever on the frame it cancelled.
+    frame.current = null;
   }, []);
   useEffect(() => {
     if (!live || (!maze.gates.length && !knocked)) return;

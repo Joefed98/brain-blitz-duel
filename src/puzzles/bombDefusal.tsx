@@ -6,6 +6,7 @@ import { useOwnClock } from "@/lib/gameFrame/frameTimer";
 import { bombClueCards, bombClueDone, type BombClue } from "@/lib/duel/bombClues";
 import { bombPlay, decodeBombLog, replayBombPlay } from "@/lib/duel/attentionPlay/bombDefusal";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { clockLoss } from "@/components/puzzles/attention/clockLoss";
 import { BombBox } from "./bombBox";
 import { BombCase } from "./bombCase";
 import { PhraseCard } from "./bombPhrases";
@@ -795,5 +796,5 @@ export const bombDefusalPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: BOMB_FINISH_MS, Box: BombBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: BOMB_FINISH_MS, outcome: clockLoss, Box: BombBox }),
 };

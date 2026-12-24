@@ -4,7 +4,8 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 `bun scripts/shots/attention-looks.ts commonground` (pictures cut from the signed sheet stood in for painted ones). Most
 visible first.
 
-1. **The painted pictures are not in the repo yet.** Until every picture on a round's cards loads, that round shows today's
+1. **The painted pictures are on Codex's branch, not in this one.** All 91 were tried here with their real files and draw as
+   signed. Until that branch is merged, and until every picture on a round's cards loads, that round shows today's
    drawn pictures, without the white sticker edge.
 2. **The discs' sheen** is softer than the brushed light in the picture.
 3. **The matched picture in the win** is a little smaller where the picture is tall and narrow (a snowman, a candle).

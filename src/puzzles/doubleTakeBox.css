@@ -177,9 +177,6 @@
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
   transition: opacity 180ms;
 }
-.lens-face li[data-empty] {
-  opacity: 0;
-}
 .lens-face ul[data-parts="4"] li {
   height: 19px;
   font-size: 13px;
@@ -198,6 +195,14 @@
   font-weight: 900;
   font-stretch: 118%;
   font-variant-numeric: tabular-nums;
+}
+.lens-face li[data-empty] {
+  opacity: 0;
+}
+.lens-face li[data-fact] b {
+  font-size: 14px;
+  font-stretch: 100%;
+  white-space: nowrap;
 }
 .lens-face p {
   position: absolute;

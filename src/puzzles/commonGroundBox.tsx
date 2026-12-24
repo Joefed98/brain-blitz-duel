@@ -3,6 +3,7 @@
  * between the two on the table and the matched picture carries each figure into its socket. Every figure comes from
  * `usePerformanceBox()`; nothing is worked out here.
  */
+import { boxFigure, boxRow } from "@/components/puzzles/attention/boxFigure";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
@@ -48,13 +49,13 @@ export function GroundBoxView() {
         </strong>
         <ul>
           {box.parts.map((part) => (
-            <li key={part.name} data-empty={part.shown === null ? "" : undefined}>
-              {part.shown === null ? (
+            <li key={part.name} {...boxRow(part, box.stage)}>
+              {box.stage === "arriving" ? (
                 art(38)
               ) : (
                 <>
                   <span>{part.name}</span>
-                  <b>{part.shown < 0 ? `−${Math.abs(part.shown)}` : part.shown}</b>
+                  <b>{boxFigure(part, box.stage)}</b>
                 </>
               )}
             </li>

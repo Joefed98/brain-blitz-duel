@@ -8,6 +8,7 @@ import { prefersReducedMotion } from "@/lib/motion";
 import "@/polish-attention/attention-redesign.css";
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
 import { useLooksEnd } from "@/components/puzzles/attention/looksEnd";
+import { clockLoss } from "@/components/puzzles/attention/clockLoss";
 import { usePaintedSet, type PaintedKind } from "@/components/puzzles/attention/paintedSet";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { PairBox, showPairMedallion } from "./pairBox";
@@ -258,7 +259,7 @@ const EXAMPLE_CARDS: PairCard[] = [
 /** Fixed intro example: a 2×2 with one pair already matched. */
 function IntroExample() {
   const kind = usePaintedSet(pairPictureSet);
-  const faces = useMemo(() => (["strawberry", "cherries", "strawberry", "pineapple"] as const).map((picture, i): PairFace => ({ picture, kind, drawn: <CardFace card={EXAMPLE_CARDS[i]!} size={64} clear /> })), [kind]);
+  const faces = useMemo(() => (["strawberry", "cherry", "strawberry", "pineapple"] as const).map((picture, i): PairFace => ({ picture, kind, drawn: <CardFace card={EXAMPLE_CARDS[i]!} size={64} clear /> })), [kind]);
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <PairStill cols={2} faces={faces} found={EXAMPLE_FOUND} width={150} />
@@ -701,5 +702,5 @@ export const pairMatchPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: PAIR_FINISH_MS, Box: PairBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: PAIR_FINISH_MS, outcome: clockLoss, Box: PairBox }),
 };

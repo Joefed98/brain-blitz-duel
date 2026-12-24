@@ -8,8 +8,9 @@ import type { PairCard } from "@/lib/duel/types";
 
 /** The files in public/attention/pairmatch/pictures/<name>.webp. An Expert board needs 28. */
 export const PAIR_PICTURES = [
-  "cherries", "strawberry", "cupcake", "pineapple", "watermelon", "grapes", "ice-cream", "sweet", "egg", "octopus", "flower", "apple", "carrot", "butterfly",
+  "cherry", "strawberry", "cupcake", "pineapple", "watermelon", "grapes", "icecream", "sweet", "egg", "octopus", "flower", "apple", "carrot", "butterfly",
   "mug", "rabbit", "pizza", "pear", "doughnut", "cheese", "lemon", "lollipop", "acorn", "owl", "banana", "ladybird", "mushroom", "fish",
+  "croissant", "popsicle", "pretzel", "soda",
 ] as const;
 
 export type PairPicture = (typeof PAIR_PICTURES)[number];

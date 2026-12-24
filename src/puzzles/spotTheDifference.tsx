@@ -36,7 +36,7 @@ import { reefLabel } from "./doubleTakeReef";
 import { usesPaintedSpot, paintCellsOf } from "@/lib/duel/doubleTakePainted";
 import { SpotBox } from "./doubleTakeBox";
 import { SPOT_FINISH_MS } from "./doubleTakeEnd";
-import { PaintedIntroExample, PaintedReveal, PaintedStage, paintedPictures } from "./doubleTakePaintedStage";
+import { PaintedIntroExample, PaintedReveal, PaintedStage, paintedAllFound, paintedPictures } from "./doubleTakePaintedStage";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { BEAT_CLEAR_MS, FinishTally, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
@@ -1063,5 +1063,10 @@ export const spotDifferencePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: SPOT_FINISH_MS, Box: SpotBox }),
+  roundEnd: puzzleRoundEnd({
+    finishMs: SPOT_FINISH_MS,
+    Box: SpotBox,
+    // Everything found and still not a finish: too many misses. The verdict stays the server's.
+    outcome: (end) => (end.correct === false ? { result: "loss", cause: paintedAllFound(end.puzzle, end.answer) ? "misses" : "clock" } : null),
+  }),
 };

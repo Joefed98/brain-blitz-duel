@@ -3,6 +3,7 @@
  * sign between them and come into bloom round its frame. Every figure comes from `usePerformanceBox()`; nothing is worked
  * out here.
  */
+import { boxFigure, boxRow } from "@/components/puzzles/attention/boxFigure";
 import { useEffect, useState } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
@@ -122,9 +123,9 @@ export function MazeBox() {
         <strong data-words={words ? "" : undefined}>{box.score.text}</strong>
         <ul data-parts={box.parts.length}>
           {box.parts.map((part) => (
-            <li key={part.name} data-empty={part.shown === null ? "" : undefined}>
+            <li key={part.name} {...boxRow(part, box.stage)}>
               <span>{part.name}</span>
-              <b>{part.shown === null ? "" : part.shown < 0 ? `−${Math.abs(part.shown)}` : part.shown}</b>
+              <b>{boxFigure(part, box.stage)}</b>
             </li>
           ))}
         </ul>

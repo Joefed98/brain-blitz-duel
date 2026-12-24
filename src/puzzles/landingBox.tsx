@@ -3,6 +3,7 @@
  * scope sweeps large on arrival, then draws into the corner while a line of light runs down the pane and leaves each figure
  * behind it. Every figure comes from `usePerformanceBox()`; nothing is worked out here.
  */
+import { boxFigure, boxRow } from "@/components/puzzles/attention/boxFigure";
 import { useEffect, useState } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
@@ -64,10 +65,10 @@ export function LandingBoxView() {
             {box.parts.map((part, i) => {
               const lit = part.shown !== null && part.max ? Math.round((CELLS * Math.max(0, part.shown)) / part.max) : 0;
               return (
-                <li key={part.name} data-empty={part.shown === null ? "" : undefined} data-last={i === counted - 1 ? "" : undefined}>
+                <li key={part.name} {...boxRow(part, box.stage)} data-last={i === counted - 1 ? "" : undefined}>
                   <span>{part.name}</span>
                   {part.max ? <em aria-hidden="true">{Array.from({ length: CELLS }, (_, n) => <i key={n} data-lit={n < lit ? "" : undefined} />)}</em> : <em />}
-                  <b>{part.shown === null ? "" : part.shown < 0 ? `−${Math.abs(part.shown)}` : part.shown}</b>
+                  <b>{boxFigure(part, box.stage)}</b>
                 </li>
               );
             })}

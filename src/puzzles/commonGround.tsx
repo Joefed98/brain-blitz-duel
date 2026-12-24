@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
 import { useLooksEnd } from "@/components/puzzles/attention/looksEnd";
+import { clockLoss } from "@/components/puzzles/attention/clockLoss";
 import { usePaintedSet } from "@/components/puzzles/attention/paintedSet";
 import { serverNow } from "@/lib/duel/clock";
 import {
@@ -246,5 +247,5 @@ export const commonGroundPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: GROUND_FINISH_MS, Box: GroundBoxView }),
+  roundEnd: puzzleRoundEnd({ finishMs: GROUND_FINISH_MS, outcome: clockLoss, Box: GroundBoxView }),
 };

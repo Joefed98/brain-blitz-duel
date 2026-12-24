@@ -105,6 +105,14 @@
 .pair-tile li[data-empty] > * {
   visibility: hidden;
 }
+/* A stored fact in words ("53 s of 90"): a wider tab, smaller letters. */
+.pair-tile li[data-fact] b {
+  width: auto;
+  padding: 0 10px;
+  font-size: 14px;
+  font-stretch: 100%;
+  white-space: nowrap;
+}
 .pair-tile p {
   display: grid;
   min-height: 28px;
