@@ -18,5 +18,5 @@ The compare tool steps a stopped page clock, which CSS motion does not follow. S
 can be caught part-way in. `live.webp` has the same rounds played and photographed in real time
 (`bun scripts/shots/looks-word-b-live.ts`): the finish at 1.0 s and 3.3 s, the box at 0.3 s and 2.4 s, then the answer reveal.
 
-- `play.webp`: signed beside built, Easy and Expert, both sizes.  `levels.webp`: all four levels.
+- `play.webp`: signed beside built, Easy and Expert, both sizes.  `levels.webp`: all four levels.  `refill.webp`: the refill bead full, then used.
 - `finish.webp`: signed frames beside each finish and box, at the signed moments.  `reveal.webp`: the reveal and the intro still.

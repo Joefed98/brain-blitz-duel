@@ -13,8 +13,8 @@ The rest are open only for the reason named. None needs painted art.
    refused word would vanish with no reason given.
 4. Tapping the count opens the list of banked words. **A state the picture does not show**.
 5. When no word is left to play, Clear becomes Bank (the code's own rule). **Needed control**.
-6. Nothing on the play screen says whether the one refill is still to come. The picture has no sign of it; the rules page
-   (`docs/gameplay/games/wordsmith.md`, line 31) asks for one. **Joe's call**.
+6. ~~Nothing on the play screen said whether the one refill was still to come.~~ A single bead stands beside the count and empties
+   once the refill is used, with no words. The signed picture has no such mark. **Decided** (Joe, 24 December).
 
 ## Win
 7. ~~Every disc turns gold, the spent ones too.~~ Not a difference: every disc in the picture is gold.

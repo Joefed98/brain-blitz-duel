@@ -40,10 +40,13 @@
 .nu { position: relative; display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; align-items: center; font-family: var(--jz-font); }
 .nu > * { z-index: 1; }
 .nu-top { position: relative; z-index: 3; display: flex; height: 52px; flex: none; align-items: center; justify-content: center; }
-:is(#wk, .nu-count).nu-count { display: flex; height: 44px; min-height: 44px !important; padding: 0 14px !important; align-items: center; gap: 11px; border: 0 !important; background: none !important; box-shadow: none !important; color: white !important; }
+:is(#wk, .nu-count).nu-count { position: relative; display: flex; height: 44px; min-height: 44px !important; padding: 0 14px !important; align-items: center; gap: 11px; border: 0 !important; background: none !important; box-shadow: none !important; color: white !important; }
 .nu-count svg { width: 26px; height: 26px; fill: none; stroke: #f0c98a; stroke-width: 1.7; }
 .nu-count svg .nu-count-dot { fill: #f0c98a; stroke: none; }
 .nu-count strong { font-size: 20.5px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+/* The one refill still to come: a charge bead beside the count, which empties once it is used. Off the row, so the count stays centred. */
+.nu-refill { position: absolute; left: calc(100% - 3px); top: 50%; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #d9bdff 0 9%, transparent 15%), radial-gradient(circle at 45% 40%, #9a53fb, #7d33e2); box-shadow: 0 0 0 1px #3a1f6e, 0 0 0 2px #cdb2f5; translate: 0 -50%; }
+.nu-refill[data-ws-refill="used"] { background: #221e30; box-shadow: 0 0 0 1.2px #a89cc0; }
 .nu-scrim { position: fixed; z-index: 1; inset: 0; }
 .nu-words { position: absolute; z-index: 2; top: 48px; left: 50%; width: 220px; max-height: 260px; margin: 0; padding: 12px 16px; overflow-y: auto; list-style: none; border-radius: 14px; background: #150f25; box-shadow: inset 0 0 0 1px #6b5a94, 0 8px 20px color-mix(in srgb, black 50%, transparent); translate: -50% 0; }
 .nu-words li { display: flex; padding: 3px 0; justify-content: space-between; color: #f4eee2; font-size: 15px; font-weight: 650; }

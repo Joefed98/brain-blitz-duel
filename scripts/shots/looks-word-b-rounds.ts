@@ -176,9 +176,12 @@ function nucleus(level: Level, seed: number): LooksShot[] {
   const value = runNucleus(p, lost).value;
   const part = Math.round((130 * value) / target);
   const uses = runNucleus(p, win).uses;
+  // The every-tile word on its own: the refill used, the bead beside the count empty.
+  const every = pool.find((w) => w.length === p.letters.length && !runNucleus(p, [w]).reached);
   return [
     { name: "play-start", round: { ...base, state: state([]) } },
     { name: "play-mid", round: base, act: pick(mid) },
+    ...(every ? [{ name: "play-refilled", round: { ...base, state: state([every]) } }] : []),
     ...endings(base, { state: state(win), msLeft: limitMs * 0.4 }, { state: state(lost), msLeft: 900 }, { win: 3700, loss: 3400 }, {
       win: { score: 185, parts: [["Finish", 150, 150], ["Speed", 15, 30], ["Letters", 20, 20]], line: `Target met in ${uses} charges` },
       loss: { score: part, parts: [["Progress", part, 130], ["Time", `${limitMs / 1000} s of ${limitMs / 1000}`, null]], line: `${value} of ${target} banked` },

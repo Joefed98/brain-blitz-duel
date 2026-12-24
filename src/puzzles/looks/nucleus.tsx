@@ -106,6 +106,8 @@ export interface NucleusLookProps {
   order: readonly number[];
   selected: readonly number[];
   charges: readonly number[];
+  /** The one refill (the first every-tile word) has been used. */
+  refilled: boolean;
   target: number;
   value: number;
   word: string;
@@ -142,11 +144,12 @@ export function NucleusLook(p: NucleusLookProps) {
             {RAYS.map((ray, k) => <path key={k} d={ray.d} data-broad={ray.broad ? "" : undefined} />)}
           </svg>
         ) : null}
-        {/* The target left to reach; a tap lists the words banked so far. */}
+        {/* The target left to reach, with the one refill as a bead beside it; a tap lists the words banked so far. */}
         <div className="nu-top">
-          <button type="button" className="nu-count" data-ws-target={left} aria-label={`${left} of ${p.target} points still to reach. Words banked`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <button type="button" className="nu-count" data-ws-target={left} aria-label={`${left} of ${p.target} points still to reach. ${p.refilled ? "Refill used" : "Refill still to come"}. Words banked`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             <svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6" /><circle cx="13" cy="13" r="6.9" /><circle cx="13" cy="13" r="2.2" className="nu-count-dot" /></svg>
             <strong>{left}</strong>
+            <i className="nu-refill" data-ws-refill={p.refilled ? "used" : "ready"} aria-hidden="true" />
           </button>
           {open ? (
             <>
