@@ -41,6 +41,7 @@ import { reducedMotion } from "./art.renderer";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 import { pierWin } from "./minigolfPier.renderer";
 import { drawMinigolfCourse, withMinigolfHoleScale, type MinigolfCamera } from "./minigolf.renderer";
+import { type GameLook, NO_LOOK } from "./skins/look";
 
 /** The play view's height (world px) on golfRev 5 (the same as golfRev 3's). */
 export const MG5_VIEW_H = 720;
@@ -1084,9 +1085,9 @@ export function mg5OnMapButton(x: number, y: number): boolean {
 /**
  * golfRev 5 in 2D (the 3D view off: reduced motion, Battery saver, a low-end device, no WebGL): golfRev 3's course art
  * under its fixed camera with the landing pads and the signed aim preview, then the signed HUD with the plan drawn
- * from the same art.
+ * from the same art. `look`: the player's own ball and course theme (display only).
  */
-export function drawMinigolfV5(ctx: CanvasRenderingContext2D, s: MinigolfState, nowMs: number, drawScene: () => void, viewH = MG5_VIEW_H): void {
+export function drawMinigolfV5(ctx: CanvasRenderingContext2D, s: MinigolfState, nowMs: number, drawScene: () => void, viewH = MG5_VIEW_H, look: GameLook = NO_LOOK): void {
   MG_PRESENT.three = false;
   const cam: MinigolfCamera = mg5Camera2D(s, viewH);
   const h = mg5Hole(s);
@@ -1099,7 +1100,7 @@ export function drawMinigolfV5(ctx: CanvasRenderingContext2D, s: MinigolfState, 
   // As in 3D: the sails spin up from where they stopped and their bulbs come on.
   pierWin.lit = smooth((won - 0.25) / 0.65) * (1 - 0.3 * smooth((won - 2.2) / 1));
   pierWin.turn = won > 0 ? 5.2 * (won - (1 - Math.exp(-won * 1.6)) / 1.6) : 0;
-  drawMinigolfCourse(ctx, s, null);
+  drawMinigolfCourse(ctx, s, null, look);
   pierWin.lit = pierWin.turn = 0;
   const aim = s.phase === MG_AIM && !s.over ? MG_PRESENT.aim : null;
   if (aim && s.rev >= MINIGOLF_REV_CLUB) drawAimLine2D(ctx, s, aim, mg5Preview(s, aim), cam.k);

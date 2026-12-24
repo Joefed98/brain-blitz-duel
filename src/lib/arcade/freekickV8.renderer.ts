@@ -45,6 +45,9 @@ import {
 import { FK8_W, fk8Camera, fk8Depth, fk8Px, fk8PxPerMetre, fk8RingShare, fk8View } from "./freekickV8.view";
 import { fk10Hero, fk10KeeperJoints, fk10Trace, type Fk10Joint, type Fk10Joints } from "./freekickV10.pose";
 import type { CameraMatrices } from "@/lib/three/projection";
+import { type BallArt, paintBallArt } from "./skins/ballArt";
+import { freekickBallArt } from "./skins/freekick.skins";
+import { type GameLook, NO_LOOK } from "./skins/look";
 
 export const FK8_ART = {
   night: "#05070B",
@@ -518,6 +521,9 @@ function drawJoints(ctx: CanvasRenderingContext2D, cam: CameraMatrices, j: Fk10J
   ctx.lineCap = "butt";
 }
 
+/** The player's own football for this draw (the wave 2 skins; display only): set by drawFreekickV8 for its length. */
+let fk8Ball: { art: BallArt; spin: number } | null = null;
+
 function drawBall(ctx: CanvasRenderingContext2D, cam: CameraMatrices, x: number, y: number, z: number): void {
   const sh = P(cam, x, 0, z);
   const c = P(cam, x, y, z);
@@ -526,6 +532,11 @@ function drawBall(ctx: CanvasRenderingContext2D, cam: CameraMatrices, x: number,
   ctx.beginPath();
   ctx.ellipse(sh.x, sh.y, r, r * 0.35, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (fk8Ball) {
+    // The same circle, in its skin.
+    paintBallArt(ctx, fk8Ball.art, c.x, c.y, r, fk8Ball.spin);
+    return;
+  }
   ctx.fillStyle = FK8_ART.ball;
   ctx.beginPath();
   ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
@@ -754,7 +765,17 @@ export function fk8Pose(s: Readonly<Fk8State>): Fk8Pose {
   return { t, k0, kx, reads, ghost, lean, lift, runner, defender, ball };
 }
 
-export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?: CanvasSize, nowMs = 0): void {
+export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?: CanvasSize, nowMs = 0, look: GameLook = NO_LOOK): void {
+  const art = freekickBallArt(look);
+  fk8Ball = art ? { art, spin: s.fly ? (s.tick - s.kickTick) * s.fly.spin * 0.0006 : 0 } : null;
+  try {
+    drawFreekickV8Looked(ctx, s, size, nowMs);
+  } finally {
+    fk8Ball = null;
+  }
+}
+
+function drawFreekickV8Looked(ctx: CanvasRenderingContext2D, s: Fk8State, size: CanvasSize | undefined, nowMs: number): void {
   ctx.save();
   // The world is 390 wide and as tall as the canvas allows (the stage fills its slot; display only).
   if (size && size.width > 0 && size.height > 0) {

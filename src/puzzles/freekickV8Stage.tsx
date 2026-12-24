@@ -46,7 +46,7 @@ type Mode = "direct" | "pass";
 export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: FreekickPuzzleData | null = puzzle.type === "freekick" ? puzzle : null;
   const latest = useRef<Fk8State | null>(null);
-  // The player's own equipped football, drawn by the 3D view (display only, src/lib/skins/equipped.ts).
+  // The player's own equipped football, drawn by both views (display only, src/lib/skins/equipped.ts).
   const [, lookRef] = useGameLookRef("freekick");
   const [mode, setMode] = useState<Mode>("direct");
   const [over, setOver] = useState(false);
@@ -70,10 +70,10 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
           overSeen.current = true;
           setTimeout(() => setOver(true), 0);
         }
-        drawingLive(() => drawFreekickV8(ctx, s, size, typeof performance === "undefined" ? 0 : performance.now()));
+        drawingLive(() => drawFreekickV8(ctx, s, size, typeof performance === "undefined" ? 0 : performance.now(), lookRef.current));
       },
     };
-  }, [data?.level, data?.freekickRev]);
+  }, [data?.level, data?.freekickRev, lookRef]);
 
   const pick = (next: Mode) => {
     want.current = next;
