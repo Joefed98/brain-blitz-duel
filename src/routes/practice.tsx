@@ -1171,7 +1171,8 @@ function PracticeScreen() {
             phaseStartedAt={startedAt}
             roundNow={Date.now}
             now={now}
-            locked={roundEnded && puzzleDef(puzzle.type).category === "word"}
+            // As in a room: a line or a piece still in hand at the buzzer never changes the board the finish plays over.
+            locked={roundEnded && !isArcadeScreenType(puzzle.type)}
             onSubmit={(answer, meta) => void grade(answer, meta)}
             onDraftAnswer={(answer) => {
               draftAnswer.current = answer;
