@@ -197,7 +197,7 @@ const lay = (rows: string[], hold?: [string, number]) => async (p: Page) => {
 const TG_E = ["......", "..M...", ".CAT..", "..P...", "..L...", "..EAST"];
 const TG_N = [".......", "..M..P.", ".CAT.I.", "..P..R.", "..L..A.", "..EAST.", ".....E."];
 const TG_X = ["........", "..M.P...", "KHAKI...", "..P.R...", "..L.A...", "..EAT...", "....E...", "TREASURE"];
-const tgEasy = interlock(6, "MAPLEASTCT", TG_E, [{ cell: 14 }]);
+const tgEasy = interlock(6, "MAPLEASTCT", TG_E, [{ cell: 14 }], { level: "easy" });
 const tgNormal = interlock(7, "MAPLECTASTPIRAE", TG_N, [{ cell: 16 }, { cell: 40 }]);
 const tgHard = interlock(8, "TREASUREMAPLEKHKIPI", TG_X, [{ cell: 18, letter: "A" }, { cell: 60, letter: "S" }]);
 const tgExpert = interlock(8, "KHAKIMPLEATPIRESTREAURE", TG_X, [{ cell: 18 }, { cell: 42 }, { cell: 44 }, { cell: 60 }], { lightsOnDone: true });

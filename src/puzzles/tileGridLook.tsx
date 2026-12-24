@@ -3,6 +3,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, Ref }
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { between } from "@/components/puzzles/wordScene/WordScene";
 import { timed, type SceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
+import { squareBoard } from "@/lib/gameFrame/placement";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { TileRun } from "@/lib/duel/tileGrid";
 import type { Crossing } from "@/lib/duel/wordPlay/interlock";
@@ -15,15 +16,24 @@ import "@/polish-word/interlock-look.css";
  */
 
 /** Where the bench's pieces stand (signed at 390 × 844 and 375 × 667; two rows of tiles in the rack, or three). */
-export function interlockPlace(w: number, h: number, tiles: number) {
+export function interlockPlace(w: number, h: number, tiles: number, easy?: number) {
   const rackH = between(h, 103, 115) + (tiles > 16 ? 40 : 0);
   const buttons = h - 54;
   const rack = buttons - 12 - rackH;
   const width = w - 6;
   const top = 13;
   const boardH = Math.min(rack - 13 - top, width * 1.6);
-  return { x: 3, w: width, top, boardH, rack: Math.min(rack, top + boardH + 40), rackH, buttons };
+  if (easy) {
+    // Easy keeps square cells (the rule for Easy boards; its picture stretches them): the grid and the board's own frame.
+    const { cell } = squareBoard(easy, easy, { width: width - FRAME.x, height: rack - 13 - top - FRAME.y }, EASY_CELL);
+    const board = { width: cell * easy + FRAME.x, height: cell * easy + FRAME.y };
+    return { x: 3, w: width, top: top + Math.max(0, rack - 13 - top - board.height) / 2, boardX: (w - board.width) / 2, boardW: board.width, boardH: board.height, rack, rackH, buttons };
+  }
+  return { x: 3, w: width, top, boardX: 3, boardW: width, boardH, rack: Math.min(rack, top + boardH + 40), rackH, buttons };
 }
+/** The board's wooden frame round its squares (interlock-look.css `.il-board` padding). */
+const FRAME = { x: 10, y: 15 };
+const EASY_CELL = 72;
 export type InterlockPlace = ReturnType<typeof interlockPlace>;
 
 const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
@@ -191,7 +201,7 @@ export function KeystoneDominoBox() {
       <span aria-hidden="true" className="il-hinge"><i /></span>
       <span aria-hidden="true" className="il-domino-six">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</span>
       <dl style={{ gridTemplateColumns: `repeat(${Math.max(1, box.parts.length)}, minmax(0, 1fr))` }}>
-        {box.parts.map((part) => <div key={part.name}><dt>{part.name}</dt><dd>{part.shown ?? ""}</dd></div>)}
+        {box.parts.map((part) => <div key={part.name}><dt>{part.name}</dt><dd data-words={/^\d+$/.test(part.text) ? undefined : ""}>{part.text}</dd></div>)}
       </dl>
       <p>{box.line}</p>
       <button type="button" onClick={box.button.onPress}>{box.button.label}</button>

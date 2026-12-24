@@ -43,8 +43,9 @@ import { HudPills } from "@/components/puzzles/HudPills";
 import { Cross } from "lucide-react";
 import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
 import { encodeInterlock, filledCrossings, INTERLOCK_PLAY_MISS, type Crossing } from "@/lib/duel/wordPlay/interlock";
-import { WordScene } from "@/components/puzzles/wordScene/WordScene";
-import { timed, useSceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
+import { PlayActions, WordButton } from "@/components/frame/Placement";
+import { easyDeal, WordScene } from "@/components/puzzles/wordScene/WordScene";
+import { timed, useSceneEnd, wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { INTERLOCK_FINISH_MS, InterlockBoard, interlockPlace, KeystoneDominoBox, RackFront, rackLayout } from "./tileGridLook";
 
@@ -447,11 +448,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     return (
       <WordScene game="tilegrid" attrs={scene.attrs} style={scene.style}>
         {({ w, h }) => {
-          const at = interlockPlace(w, h, tileGridTiles(data));
+          const at = interlockPlace(w, h, tileGridTiles(data), easyDeal(puzzle) ? size : undefined);
           const rack = rackLayout(at.w, at.rackH, inTray.length);
           return (
             <>
-              <div ref={boardSpace} data-game-arena="board" data-tg-finished={finished ? "" : undefined} className="absolute" style={{ left: at.x, top: at.top, width: at.w, height: at.boardH }}>
+              <div ref={boardSpace} data-game-arena="board" data-tg-finished={finished ? "" : undefined} className="absolute" style={{ left: at.boardX, top: at.top, width: at.boardW, height: at.boardH }}>
                 <InterlockBoard
                   cells={cells}
                   size={size}
@@ -497,9 +498,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
                   ))}
                 </RackFront>
               </div>
-              <div data-game-controls="actions" className="il-actions" style={{ top: at.buttons }}>
-                <button type="button" className="scene-button il-clear" disabled={frozen || placedCount(cells) === 0} onClick={clearAll}>Clear</button>
-                <button type="button" className="scene-button il-done" disabled={frozen || checking || !allPlaced} title={allPlaced ? undefined : `Place all ${tileGridTiles(data)} tiles`} onClick={() => void done()}>Done</button>
+              <div className="il-actions" style={{ top: at.buttons }}>
+                <PlayActions>
+                  <WordButton tone="walnut" disabled={frozen || placedCount(cells) === 0} onClick={clearAll}>Clear</WordButton>
+                  <WordButton tone="amber" data-face="amber" disabled={frozen || checking || !allPlaced} title={allPlaced ? undefined : `Place all ${tileGridTiles(data)} tiles`} onClick={() => void done()}>Done</WordButton>
+                </PlayActions>
                 {scene.end && (scene.end.result === "loss" || scene.end.boxed) ? <span aria-hidden="true" data-t="" className="il-dusk" style={timed(300, 700)} /> : null}
               </div>
             </>
@@ -729,6 +732,6 @@ export const tileGridPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: INTERLOCK_FINISH_MS, Box: KeystoneDominoBox }),
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), finishMs: INTERLOCK_FINISH_MS, Box: KeystoneDominoBox }),
 };
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;
