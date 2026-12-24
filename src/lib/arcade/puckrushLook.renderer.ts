@@ -677,16 +677,17 @@ function drawWin(ctx: Ctx, sc: PlScene, t: number, k: number, over = false): voi
   const burst = ramp(t, 60, 260) * (1 - ramp(t, 500, 1500));
   lightAt(ctx, goal.x, goal.y, 1.5 * px, "255,196,120", 0.6 * burst);
   if (!over) pool(ctx, sc, 0, HL - 0.5, 1.3, "255,186,130", plWinPool(t));
-  // two shafts sweep the hall from the goal
-  const sweep = ramp(t, 420, 800) * (1 - ramp(t, 2050, 2900));
+  // One fan swings across the back wall while the other two meet on the glass.
+  const sweep = ramp(t, 420, 800) * mix(1, 0.16, ramp(t, 2050, 2900));
   if (sweep > 0) {
     ctx.save();
-    for (const side of [-1, 1]) {
-      const a = side * mix(1.5, 0.12, smooth((t - 420) / 2600)) + Math.PI / 2;
+    const turn = smooth((t - 420) / 2600);
+    for (const side of [-1, 0, 1]) {
+      const a = side === 0 ? mix(-2.8, -0.35, turn) : side * mix(1.5, 0.12, turn) + Math.PI / 2;
       const far = Math.max(sc.w, sc.h);
       const g = ctx.createLinearGradient(goal.x, goal.y, goal.x + Math.cos(a) * far * 0.8, goal.y + Math.sin(a) * far * 0.8);
       g.addColorStop(0, `rgba(255,214,132,${0.52 * sweep})`);
-      g.addColorStop(1, "rgba(255,206,130,0.08)");
+      g.addColorStop(1, `rgba(255,206,130,${0.08 * sweep})`);
       ctx.fillStyle = g;
       for (const w of [0.15, 0.09]) {
         path(ctx, [goal, { x: goal.x + Math.cos(a - w) * far, y: goal.y + Math.sin(a - w) * far }, { x: goal.x + Math.cos(a + w) * far, y: goal.y + Math.sin(a + w) * far }]);
@@ -714,6 +715,12 @@ function drawWin(ctx: Ctx, sc: PlScene, t: number, k: number, over = false): voi
     }
     ctx.restore();
     for (const x of [-HW, HW]) {
+      const middle = prAt(sc.cam, x, 0, TUBE);
+      const near = prAt(sc.cam, x, -HL, TUBE);
+      // The stick camera crops the corners. Pool the light where the near rail meets the frame.
+      const edge = Math.max(0, Math.min(sc.w, near.x));
+      lightAt(ctx, middle.x, middle.y, 78 * k, "255,184,88", 0.65 * stay * ramp(run, 0.42, 0.58));
+      lightAt(ctx, edge, near.y, 108 * k, "255,208,108", 0.84 * stay * ramp(run, 0.88, 1));
       const p = prAt(sc.cam, x, foot, TUBE);
       lightAt(ctx, p.x, p.y, 64 * k, "255,196,120", 0.6 * (1 - ramp(t, 900, 1700)));
     }

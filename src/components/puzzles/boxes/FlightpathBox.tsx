@@ -10,6 +10,8 @@ import { BULLSEYE_REV_SETS } from "@/lib/arcade/flight10";
 
 import { scoreSize, useArrival, type Arrival } from "./arrive";
 
+import "./flightpath-box.css";
+
 const W = 315;
 const H = 268;
 const EDGE = "84.5,1.5 177,1.5 177,18.5 313,18.5 313,221 200,221 200,266.5 45,266.5 45,220 1.5,173.5 1.5,85.5 32,29";
@@ -61,7 +63,7 @@ export function FlightpathBox() {
         <Pin x={281.5} y={32} />
       </svg>
       <div data-arrive="tab" style={at(49, 224, 147, 39.5)}>
-        <button type="button" onClick={box.button.onPress} style={{ ...at(0, -3, 147, 44), background: "transparent", border: 0, padding: "3px 0 1.5px", cursor: "pointer", borderRadius: 0 }}>
+        <button type="button" onClick={box.button.onPress} style={{ ...at(0, -5, 147, 48), background: "transparent", border: 0, padding: "5px 0 3.5px", cursor: "pointer", borderRadius: 0 }}>
           <span style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", background: INK, boxShadow: "inset 0 -2px 0 #6f7568", color: "#fdf0cf", fontWeight: 800, fontSize: 16, letterSpacing: "0.01em", textTransform: "uppercase" }}>{box.button.label}</span>
         </button>
       </div>
@@ -69,11 +71,11 @@ export function FlightpathBox() {
         <svg width="169.4" height="169.4" viewBox="-84.7 -84.7 169.4 169.4" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
           {FACE.map(([r, fill]) => <circle key={r} r={r} fill={fill} />)}
         </svg>
-        <strong style={{ ...at(42, 42, 85.4, 85.4), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontWeight: 800, fontSize: scoreSize(box.score.text, 40, 14), lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>{box.score.text}</strong>
+        <strong style={{ ...at(42, 42, 85.4, 85.4), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", letterSpacing: "0.04em", fontWeight: 700, fontSize: scoreSize(box.score.text, 38, 14), lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>{box.score.text}</strong>
       </div>
       {parts.map((part, i) => (
         <div key={part.name} data-arrive="panel" style={{ ...at(191.5, PARTS_AT[i]![0], 110.5, 64), background: PARTS_AT[i]![1], display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, textAlign: "center" }}>
-          <span style={{ color: "#8c1d1c", fontSize: 25, lineHeight: 1, fontWeight: 800, minHeight: 25, fontVariantNumeric: "tabular-nums" }}>{part.text}</span>
+          <span style={{ color: "#8c1d1c", fontSize: 24, letterSpacing: "0.06em", lineHeight: 1, fontWeight: 700, minHeight: 25, fontVariantNumeric: "tabular-nums" }}>{part.text}</span>
           <span style={{ fontSize: 14, lineHeight: 1.05 }}>{under[i] ?? part.name}</span>
         </div>
       ))}

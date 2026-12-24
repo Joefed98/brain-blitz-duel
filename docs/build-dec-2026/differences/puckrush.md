@@ -32,3 +32,9 @@ The look is the newest set (`round-2`), the finishes `final-3`, the box the newe
 18. **Box: the score's figures** are the app's Archivo in outline, wider than the signed rounded ones.
 19. **A 4 px red dot** passes near the top centre as a clock loss settles. It is the app's own small result effect, shown in
     every Sports game, not part of this look.
+
+## Polish after the 3D handoff
+
+The short 3D view brings the screens forward behind the hood (3) and softens the near rail (13). A third shaft now swings over the hall in both views. A trace lingers, the rail centres bloom as the wave reaches them, and gold pools at the near corners (8–9). The scoreboard scales to about 292 px with condensed Archivo figures and a soft focus over the held table (14, 16, 18).
+
+The stick camera and colliding shapes stay aligned to the thumb and the sim (1–2). The pillars, bar, lamp count, serve and final puck position still show the actual run (4–7, 10). There is no conceded goal in this mode (11). The save flash remains tied to a real save (12). The fallback uses the existing painted hall. The board retains the stored names and result line, the held scene keeps its position and the shared effect stays (15–19). No new image or model bytes.

@@ -510,7 +510,7 @@ function drawCalledLine(ctx: Ctx, img: CanvasImageSource, f: Frame, it: SwItem, 
 }
 
 /** Where a called object wears its number: its middle, the way across it, one sim px and its radius in those. */
-export function swNumberAt(f: Frame, it: SwItem, tick: number): { c: Pt; ax: Pt; one: number; r: number } {
+export function swNumberAt(f: Frame, it: SwItem, tick: number): { c: Pt; ax: Pt; one: number; r: number; skew: number } {
   const p = swItemAt(it, tick);
   const x = px(p.x);
   const z = px(p.z);
@@ -539,10 +539,13 @@ export function swNumberAt(f: Frame, it: SwItem, tick: number): { c: Pt; ax: Pt;
       const sg = e.x >= o.x ? 1 : -1;
       c = o;
       ax = { x: ((e.x - o.x) * sg) / one, y: ((e.y - o.y) * sg) / one };
-      r = 12.5;
+      r = it.kind === SW_PAD ? 18 : 14;
     }
   }
-  return { c, ax, one, r };
+  // A printed, slightly slanted badge. Keep the number legible even on a receding face.
+  const wide = Math.max(0.84, ax.x);
+  const radius = Math.min(26 * f.u, Math.max(14 * f.u, one * r));
+  return { c, ax: { x: wide, y: ax.y }, one, r: radius / one, skew: 0.14 };
 }
 
 /** The gold disc and its number, `r` round, about (0, 0). */
@@ -565,10 +568,10 @@ export function swNumber(ctx: Ctx, n: number, r: number): void {
 
 function drawNumber(ctx: Ctx, f: Frame, it: SwItem, tick: number, n: number, a: number): void {
   if (a <= 0) return;
-  const { c, ax, one, r } = swNumberAt(f, it, tick);
+  const { c, ax, one, r, skew } = swNumberAt(f, it, tick);
   ctx.save();
   ctx.globalAlpha = a;
-  ctx.transform(ax.x * one, ax.y * one, 0, one, c.x, c.y);
+  ctx.transform(ax.x * one, ax.y * one, -skew * one, one, c.x, c.y);
   swNumber(ctx, n, r);
   ctx.restore();
 }
@@ -751,10 +754,12 @@ function looseShade(ctx: Ctx, f: Frame, b: Loose): void {
   if (b.z < 5 || sh.y < f.desk) shadeAt(ctx, sh.x + r * 0.18, sh.y, r * (1.25 + up), r * (0.36 + 0.2 * up), 0.62 * (1 - 0.72 * up));
 }
 
-function drawLoose(ctx: Ctx, img: CanvasImageSource | null, f: Frame, b: Loose, seed: number): void {
+const returnScale = (fin: SwFinish | null) => fin?.cause === "rim" ? 1 + 0.14 * ramp(fin.t, 0, 900) : 1;
+
+function drawLoose(ctx: Ctx, img: CanvasImageSource | null, f: Frame, b: Loose, seed: number, scale = 1): void {
   looseShade(ctx, f, b);
   const c = pt(f, b.x, b.z, b.h);
-  drawPaper(ctx, img, tumble(b.spin + seed * 0.3), c.x, c.y, pxAt(f, b.x, b.z, b.h, SW_BALL_R));
+  drawPaper(ctx, img, tumble(b.spin + seed * 0.3), c.x, c.y, pxAt(f, b.x, b.z, b.h, SW_BALL_R) * scale);
 }
 
 /** The short pale wake behind a flying paper: where it has just been, never where it is going. */
@@ -840,7 +845,8 @@ export const swFinishNow = (s: SwState, view: object): SwFinish | null => lookFi
 
 /** The papers a win throws up out of the bin: across (bin radii), how high (sim px over the rim), when, how long. */
 const FOUNTAIN: readonly (readonly [number, number, number, number])[] = [
-  [-1.5, 88, 330, 1180], [1.35, 100, 380, 1240], [-0.55, 121, 430, 1330], [0.6, 135, 340, 1290], [-2.5, 70, 460, 1180], [2.45, 76, 440, 1230], [0.05, 162, 540, 1420], [-1.0, 62, 610, 1120], [1.0, 58, 660, 1130],
+  [-1.5, 88, 330, 2020], [1.35, 100, 380, 2090], [-0.55, 121, 430, 2180], [0.6, 135, 340, 2270],
+  [-2.5, 70, 460, 1830], [2.45, 76, 440, 1890], [0.05, 162, 540, 2300],
 ];
 /** Where the heap settles over the rim: across, back, up (sim px). */
 const HEAP: readonly (readonly [number, number, number])[] = [[-13, 6, 3], [13, 5, 3], [0, 10, 5], [-6, -5, 6], [8, -7, 5], [1, 1, 13]];
@@ -870,8 +876,10 @@ function winPapers(b: Bin, t: number): { at: { x: number; z: number; h: number }
   FOUNTAIN.forEach(([dx, up, at, ms], i) => {
     const k = (t - at) / ms;
     if (k <= 0 || k >= 1) return;
-    const x = dx * SW_RIM_R * Math.sin(Math.PI * Math.min(1, k * 1.02)) * 0.92;
-    out.push({ at: { x: b.x + x, z: b.z, h: SW_RIM_H + 4 * k * (1 - k) * up - 6 }, k: 1 + 0.1 * Math.sin(Math.PI * k), turns: k * 2.2 * (i % 2 ? 1 : -1) + i * 0.3, turn: 0 });
+    // Fan the seven tumbling sheets apart, opening to full size at the crest.
+    const lift = 4 * k * (1 - k);
+    const x = dx * SW_RIM_R * Math.sin(Math.PI * k) * 1.28;
+    out.push({ at: { x: b.x + x, z: b.z, h: SW_RIM_H + lift * up - 6 }, k: 1 + 1.32 * lift * lift, turns: k * 2.2 * (i % 2 ? 1 : -1) + i * 0.3, turn: 0 });
   });
   return out;
 }
@@ -912,6 +920,23 @@ function drawRoom(ctx: Ctx, f: Frame, only?: "desk"): void {
     ctx.drawImage(img, x, y, w, h);
   }
   ctx.restore();
+}
+
+/** Continue the blue mat over the near edge, leaving a strip of walnut for the spare papers. */
+function drawMat(ctx: Ctx, f: Frame): void {
+  const edge = f.floor - Math.max(86 * f.u, f.floor * 0.124);
+  if (edge <= f.desk) return;
+  const top = f.desk - 2;
+  const blue = ctx.createLinearGradient(0, top, 0, edge);
+  blue.addColorStop(0, "#193858");
+  blue.addColorStop(0.18, "#113456");
+  blue.addColorStop(1, "#062343");
+  ctx.fillStyle = blue;
+  ctx.fillRect(0, top, f.w, edge - top);
+  ctx.fillStyle = "#ba8643";
+  ctx.fillRect(0, edge - 2, f.w, 1);
+  ctx.fillStyle = "#301508";
+  ctx.fillRect(0, edge, f.w, 3);
 }
 
 /** The papers still to throw, in a row on the desk before you. */
@@ -1018,6 +1043,7 @@ export function drawSwishLook(ctx: Ctx, s: SwState, size: Size, view: SwView, re
   const img = sportsSprite("swish", "kit");
 
   drawRoom(ctx, f);
+  drawMat(ctx, f);
 
   const things: { z: number; draw: () => void }[] = [];
   setup.items.forEach((it, i) => {
@@ -1076,14 +1102,17 @@ export function drawSwishLook(ctx: Ctx, s: SwState, size: Size, view: SwView, re
     things.push({ z: z - 0.01, draw: paint });
   } else if (showing && !sunk && from) {
     const at = missedAt(now);
-    if (at.z < 5) desk = () => drawLoose(ctx, img, f, at, s.throwIndex);
+    if (at.z < 5) desk = () => drawLoose(ctx, img, f, at, s.throwIndex, returnScale(fin));
     else things.push({ z: at.z, draw: () => drawLoose(ctx, img, f, at, s.throwIndex) });
   }
   things.sort((a, b) => b.z - a.z);
   for (const t of things) t.draw();
   // a paper that falls short goes behind the desk
   const low = from && (flying ? from.z > 4 && from.h < DESK_H + 12 : false);
-  if (low || (showing && !sunk && !desk)) drawRoom(ctx, f, "desk");
+  if (low || (showing && !sunk && !desk)) {
+    drawRoom(ctx, f, "desk");
+    drawMat(ctx, f);
+  }
 
   if (fin && !reveal) drawLight(ctx, f, fin, bin);
 
@@ -1174,7 +1203,7 @@ export function swPapersNow(now: SwNow): SwPaper[] {
   if (flying) out.push({ at: { x: from!.x, z: from!.z, h: from!.h }, r: 1, turns: flightTurns(now), turn: 0 });
   else if (showing && !sunk && from) {
     const p = missedAt(now);
-    out.push({ at: { x: p.x, z: p.z, h: p.h }, r: 1, turns: p.spin + s.throwIndex * 0.3, turn: 0 });
+    out.push({ at: { x: p.x, z: p.z, h: p.h }, r: returnScale(fin), turns: p.spin + s.throwIndex * 0.3, turn: 0 });
   }
   leftAt(f, rest, fresh).forEach((p, i) => out.push({ on: p, r: p.r, left: i % 3, turn: p.turn }));
   if (inHand) {
@@ -1207,6 +1236,7 @@ export const swMouthLit = ({ dropIn, fin }: SwNow) => 0.2 + 0.75 * Math.max(drop
 
 /** What lies on the floor and the desk under everything: each thing's soft shade, and a called one's warm pool. */
 export function drawSwishLookUnder(ctx: Ctx, now: SwNow): void {
+  drawMat(ctx, now.f);
   const { f, setup, tick, called, bin, fin, flying, showing, sunk, from, inHand, rest, fresh, s } = now;
   setup.items.forEach((it, i) => {
     const b = boxOf(f, it, tick);

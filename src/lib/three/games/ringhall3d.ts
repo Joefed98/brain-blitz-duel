@@ -13,7 +13,7 @@ import type { CanvasSize } from "@/lib/arcade/engine";
 import { clamp01, footed, mix, ramp, smooth } from "@/lib/arcade/lookKit.renderer";
 import { RINGER_BULBS, RINGER_LAMPS } from "@/lib/arcade/ringerLookPlan.data";
 import {
-  RL_BURST, RL_MODEL, drawRingerLookOver, rlBallsNow, drawRingerLookGlow, rlBoard, rlBulb, rlCamera, rlChevrons, rlCupsNow, rlFacts, rlFrame, rlGateUp, rlLane, rlPocketLit, type RlFacts,
+  RL_BURST, RL_GATE_SCALE, RL_MODEL, drawRingerLookOver, rlBallsNow, drawRingerLookGlow, rlBoard, rlBulb, rlCamera, rlChevrons, rlCupsNow, rlFacts, rlFrame, rlGateUp, rlLane, rlPocketLit, type RlFacts,
 } from "@/lib/arcade/ringerLook.renderer";
 import { r3NewView } from "@/lib/arcade/ringer3.renderer";
 import { AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_PIN_Y, AR3_RING_CY, AR3_RING_CUPS, AR3_RING_H, ar3LaneLit, type Ar3State } from "@/lib/arcade/ringer3";
@@ -92,7 +92,7 @@ class RingHall implements ThreeView<ArState> {
     const { scene } = host;
     kit.panorama(parts.pictures["env"], ENV_SCALE, 1.05);
     const [room, ring] = [kit.light(parts.pictures["light"]), kit.light(parts.pictures["ring"])];
-    const gain = { value: 1.02 };
+    const gain = { value: 0.94 };
     const share: Readonly<Record<string, number>> = { dais: 0.3, face: 0.45, navy: 0.35, s1: 0.45, s2: 0.45, s3: 0.45, s4: 0.45, maple: 0.6 };
     const lit = (name: string, light: typeof room) =>
       kit.prop(name, (m, n) => {
@@ -261,7 +261,7 @@ class RingHall implements ThreeView<ArState> {
         g.fillRect(0, 0, 256, 768);
         for (let i = 0; i < 5; i++) {
           const y = 686 - i * 151;
-          const a = lit ? 0.45 + 0.55 * (i / 4) : 0.22;
+          const a = lit ? 0.62 + 0.38 * (i / 4) : 0.19;
           g.strokeStyle = lit ? `rgba(${70 + 80 * (i / 4)},235,255,${a})` : `rgba(40,160,190,${a})`;
           g.lineWidth = 46;
           g.beginPath();
@@ -324,6 +324,8 @@ class RingHall implements ThreeView<ArState> {
     under.rotation.x = -Math.PI / 2;
     under.position.set(0, 0.004, 0.07);
     under.scale.set(lh * 1.1, 0.11, 1);
+    // The shutter spans the cabinet after play, including the two trim strips.
+    this.gate.scale.x = RL_GATE_SCALE;
     this.gate.add(under);
     this.gateShade = under;
     const h = 0.44;
@@ -411,7 +413,8 @@ class RingHall implements ThreeView<ArState> {
       const [y, z, w, cx] = [0.42 - i * 0.11, 0.035 + i * 0.012, 0.4 + 0.06 * Math.sin(i * 2.1), 0.04 * Math.sin(i * 1.7)];
       way.push(b(cx + d * w * 0.55, y + 0.05, z + 0.05), b(cx + d * w, y - 0.01, z + 0.13 + 0.03 * Math.cos(i)), b(cx + d * w * 0.8, y - 0.08, z + 0.2), b(cx + d * w * 0.1, y - 0.09, z + 0.07));
     }
-    way.push(b(-0.25, -0.72, 0.12), b(-0.42, -0.98, 0.05), b(-0.38, -1.3, 0.03));
+    // Curl the end back onto the folded tickets instead of trailing off the machine.
+    way.push(b(-0.19, -0.51, 0.28), b(-0.25, -0.39, 0.34), b(-0.09, -0.31, 0.32));
     const curve = new CatmullRomCurve3(way, false, "centripetal");
     const n = 420;
     const long = curve.getLength();
@@ -538,13 +541,13 @@ class RingHall implements ThreeView<ArState> {
       const on = i < AR_BALLS - s.balls.length;
       ball.material = on ? this.lampMats.on : this.lampMats.off;
       glow.visible = on;
-      glow.material.opacity = 0.75 * (1 - 0.6 * dim);
+      glow.material.opacity = 0.58 * (1 - 0.6 * dim);
     });
     this.strips.forEach((q, i) => {
       const a = ar3LaneLit(s.r3, i, s.tick) ? 1 - (lost ? ramp(lost.t, 150, 500) : 0) : 0;
       for (const m of q.mesh) m.visible = a > 0.01;
       q.lit.emissiveIntensity = 1.35 * a;
-      q.pool.opacity = 0.42 * a;
+      q.pool.opacity = 0.56 * a;
     });
     for (const p of this.pockets) {
       const a = rlPocketLit(s, p.side, f);

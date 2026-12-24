@@ -29,3 +29,9 @@ pictures, so `look-newest.jpg` puts the newest picture beside the build.
     outer ring" are not stored: built, "200 ring points from 9 balls".
 16. **Box: the figures** are the app's Archivo, about a fifth wider than the signed condensed ones.
 17. **Box: size and place.** About 312 px wide, signed about 303 at 375x667; its top is 6 px higher there, level at 390x844.
+
+## Polish after the 3D handoff
+
+The cabinet has less glare, the live strip casts more cyan light and the nine lamps have a softer halo. On a win the ribbon folds back on the pile in 3D, with the matching pile pose in the fallback (10). On both losses the shutter reaches across the trim, about 325 px at 390 wide (13). The tickets have condensed Archivo figures and the compact strip scales to about 303 px (16–17).
+
+The ball, cups, wheel, lane widths and boost areas follow the actual deal and collision bounds (1–5, 8). The short screen keeps the whole ball visible (6). Only earned pockets light up (7). The current sign stays (9), the final ball and lamp count reflect the run (11–12), and the ticket parts and last line use the stored breakdown (14–15). No new image or model bytes.

@@ -470,26 +470,24 @@ function sightArcs(ctx: Ctx, x: number, y: number, r: number, s: number): void {
 }
 
 /** Where the quiver's foot stands on the canvas and how large it is: it keeps to the bottom left corner. */
-function quiverAt(f: FpLookFrame): { x: number; y: number; k: number } {
+function quiverAt(f: FpLookFrame, fin: FpFinish | null = null): { x: number; y: number; k: number } {
   const t = clamp01((f.h - 640) / 152);
   // the picture's foot, not the stand's line
   const foot = f.h > 792 ? 895 + (f.h - 792) : f.h < 640 ? 757 + (f.h - 640) : mix(757, 895, t);
-  return { x: f.ox + (mix(61, 65, t) - f.edge) * f.s, y: foot * f.s, k: mix(0.712, 1, t) * f.s };
+  return { x: f.ox + (mix(61, 65, t) - f.edge) * f.s, y: (foot + (fin ? 340 * smooth(fin.t / 420) : 0)) * f.s, k: mix(0.712, 1, t) * f.s };
 }
 
-/** The quiver: every arrow still to shoot stands in it; the next one lifts out as it is nocked. */
-function drawQuiver(ctx: Ctx, f: FpLookFrame, left: number, lift: number): void {
+/** Show the front row only. As an arrow lifts, the next reserve fills its seat. */
+function drawQuiver(ctx: Ctx, { f, left, lift, fin }: FpNow): void {
+  if (fin && fin.t >= 420) return;
   const kit = sportsSprite("flightpath", "kit");
   if (!kit) return;
-  const { x, y, k } = quiverAt(f);
+  const { x, y, k } = quiverAt(f, fin);
   const arrow = piece("qarrow");
-  const seat = (i: number): { x: number; y: number; k: number } => {
-    const set = Math.floor(i / 3);
-    return { x: x + (((i % 3) - 1) * mix(24, 22.3, set / 3) - 3.7 + (set % 2 ? 12.1 - set * 0.3 : -set * -2.2)) * k, y: y + (-47 - set * 8.7) * k, k: k * (1 - set * 0.017) };
-  };
+  const seat = (i: number) => ({ x: x + ((i - 1) * 24 - 3.7) * k, y: y - 47 * k, k });
   kitDraw(ctx, kit, piece("quiversh"), x, y, k);
   const DISC = -196;
-  const rows = Array.from({ length: left }, (_, i) => i).reverse();
+  const rows = Array.from({ length: Math.min(left, FP_PER_END) }, (_, i) => i);
   for (const i of rows) {
     const q = seat(i);
     kitRows(ctx, kit, arrow, q.x, q.y, q.k, (DISC * k + y - q.y) / q.k, 999);
@@ -497,11 +495,10 @@ function drawQuiver(ctx: Ctx, f: FpLookFrame, left: number, lift: number): void 
   kitDraw(ctx, kit, piece("quiver"), x, y, k);
   for (const i of rows) {
     const q = seat(i);
-    const set = Math.floor(i / 3);
-    kitRows(ctx, kit, arrow, q.x, q.y, q.k, -999, ((DISC - 8 + (1.5 - set) * 5) * k + y - q.y) / q.k);
+    kitRows(ctx, kit, arrow, q.x, q.y, q.k, -999, ((DISC - 0.5) * k + y - q.y) / q.k);
   }
   if (lift > 0 && lift < 1) {
-    const q = seat(left);
+    const q = seat(left % FP_PER_END);
     ctx.save();
     ctx.globalAlpha = 1 - lift;
     kitRows(ctx, kit, arrow, q.x + 30 * lift * k, q.y - 90 * lift * lift * k, q.k, -999, -120);
@@ -619,8 +616,9 @@ export interface FpNow {
   bow: BowNow;
 }
 export function fpLookNow(s: FpState, size: Size, view: { foot?: number }, f = fpLookFrame(footed(size, view))): FpNow {
-  const pct = fpStandNow(s);
   const fin = fpFinishNow(s, view);
+  // Only after play ends, bring the stand and its strikes together to the signed 228 px finish framing.
+  const pct = mix(fpStandNow(s), 85, fin ? ramp(fin.t, 0, 620) : 0);
   const index = Math.min(FP_ARROWS - 1, s.arrowIndex);
   const from = Math.floor(index / FP_PER_END) * FP_PER_END;
   const shown = s.phase === FP_SHOW ? s.tick - s.phaseTick : 99;
@@ -690,14 +688,21 @@ export function drawFlightLook(ctx: Ctx, s: FpState, size: Size, view: { foot?: 
   for (const l of now.landed) {
     ctx.save();
     ctx.globalAlpha = l.alpha;
-    if (l.stuck) drawStuck(ctx, f, pct, shift, l.a, l.i, l.since);
+    if (l.stuck && fin?.win) {
+      // Keep the point fixed at the actual strike as the coloured flights fan out.
+      const at = fpFacePoint(pct, shift.x + l.a.lx / P, shift.y + l.a.ly / P);
+      const tip = { x: f.ox + at.x * f.s, y: f.oy + at.y * f.s };
+      const side = l.i % FP_PER_END - 1;
+      const length = mix(15, 53, ramp(fin.t, 0, 420)) * f.s;
+      arrowBody(ctx, tip, { x: tip.x + length * (side || 0.7), y: tip.y + length * (side ? -0.65 : 0.85) }, 2.2 * f.s, 0);
+    } else if (l.stuck) drawStuck(ctx, f, pct, shift, l.a, l.i, l.since);
     else drawFallen(ctx, f, missedAt(pct, shift, l.a), Math.sign(l.a.lx) || 1, (pct / FP_NEAR) * f.s, l.since);
     drawStrike(ctx, now, l);
     ctx.restore();
   }
   if (now.flying) drawFlight(ctx, f, s, pct, now.trail);
   if (now.sight) drawSight(ctx, f, pct, s);
-  drawQuiver(ctx, f, now.left, now.lift);
+  drawQuiver(ctx, now);
   drawBow(ctx, f, now.bow, s.tick);
   if (fin) {
     drawFinishOver(ctx, now, size);
@@ -763,18 +768,15 @@ function drawFinishLight(ctx: Ctx, now: FpNow): void {
   lightAt(ctx, cx, f.oy + 520 * u, 150 * u, "255,235,150", 0.2 * ramp(t, 300, 900) * fade, 60 * u);
 }
 
-/** A win's two gold rings opening round the target, blended over the picture as signed (added light would turn green on the grass). */
+/** The signed single gold wave settles into a faint rim behind the score. */
 function drawFinishRings(ctx: Ctx, now: FpNow): void {
   const { fin, f } = now;
   if (!fin?.win) return;
-  const { x: cx, y: cy, r } = faceNow(now);
-  const u = f.s;
-  const t = fin.t;
-  for (const [from, a] of [[520, 0.6], [760, 0.3]] as const) {
-    const k = clamp01((t - from) / 1750);
-    const open = 1 - (1 - k) ** 2.2;
-    lightRing(ctx, cx, cy, mix(r * 0.7, 158 * u, open), "255,208,116", a * ramp(t, from, from + 180) * (1 - 0.72 * ramp(k, 0.3, 1)), 4.2 * u);
-  }
+  const { x, y, r } = faceNow(now);
+  const k = clamp01((fin.t - 520) / 1750);
+  const radius = mix(r * 0.7, 158 * f.s, 1 - (1 - k) ** 2.2);
+  const alpha = ramp(fin.t, 520, 700) * mix(0.84, 0.18, ramp(k, 0.3, 1));
+  lightRing(ctx, x, y, radius, "255,208,116", alpha, 8 * f.s);
 }
 
 /** Over a loss's dusk: the arrow never shot slips from the string and drops to the turf, or a miss's splinters fly. */
@@ -810,7 +812,7 @@ export function drawFlightLookUnder(ctx: Ctx, now: FpNow): void {
   const { f, pct, shift } = now;
   const face = fpFaceAt(pct);
   kitDraw(ctx, kit, piece("ground"), f.ox + (face.x + (shift.x * face.r) / FP_FACE_R) * f.s, f.oy + face.y * f.s, (pct / FP_NEAR) * f.s);
-  const q = quiverAt(f);
+  const q = quiverAt(f, now.fin);
   kitDraw(ctx, kit, piece("quiversh"), q.x, q.y, q.k);
 }
 /** What lies on the butt under the arrows: their long shadows. False when none stand in it. */

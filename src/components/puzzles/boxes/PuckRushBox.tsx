@@ -8,6 +8,7 @@ import { useRef, type ReactNode } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
+import "./puckrush-box.css";
 import { scoreSize, useArrival, type Arrival } from "./arrive";
 
 const W = 324;
@@ -25,7 +26,7 @@ const ARRIVE: Readonly<Record<string, Arrival>> = {
 
 const at = (left: number, top: number, width: number, height: number) => ({ position: "absolute" as const, left, top, width, height });
 const middle = { display: "flex", flexDirection: "column" as const, alignItems: "center", justifyContent: "center", textAlign: "center" as const };
-const figure = { color: CYAN, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums" as const, textShadow: "0 0 9px rgba(90,240,240,0.5)" };
+const figure = { fontStretch: "84%", color: CYAN, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums" as const, textShadow: "0 0 9px rgba(90,240,240,0.5)" };
 
 function Part({ part, side }: { part: { name: string; text: string } | undefined; side: "left" | "right" }) {
   if (!part) return null;
