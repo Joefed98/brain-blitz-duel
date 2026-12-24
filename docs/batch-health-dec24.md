@@ -167,7 +167,7 @@ If Joe wants the goals to follow today's speed points, the lines tried earlier w
 
 ### For the desktop sessions: `desktop-fairness-check`
 
-Left failing and unchanged. On the batch at `c7c07e7ad` it has seven failures, from two causes.
+Left failing on Cue Ball, whose part is unchanged. On the batch at `c7c07e7ad` it had seven failures, from two causes. The Free Cell one is now fixed, below; the six for Cue Ball remain.
 
 **Cue Ball, six failures: what does a desktop player see?**
 
@@ -179,11 +179,24 @@ Left failing and unchanged. On the batch at `c7c07e7ad` it has seven failures, f
 - With Cue Ball's 3D switched off, every Cue Ball proof passed (tried on the batch at `de1baace9`, then put back).
 - `docs/gameplay/games/pool.md` still says the view behind the white is off for players until Joe's phone test. The 24 December switch overtook that line.
 
-**Free Cell, one failure, new since the Cards looks joined.** On the 414 x 896 home-screen app, the check's presses pick up different cards from the ones they pick up on a computer. It is the same every time (4 of 4 runs with Free Cell alone).
+**Free Cell, fixed (approved 24 December).** Since `c6199461b` the signed table is drawn at each screen's own shape, so its rows sit at different heights, and the check's fixed points landed on different cards on the 414 x 896 app. Its gestures now name cards, and each screen presses the middle of that card's visible face.
 
-- Since `c6199461b` the signed table is drawn at each screen's own shape, so its rows sit at different heights. `src/puzzles/freecell.tsx:58` matches a press to the table as drawn on that screen.
-- The check presses the same fixed points on every screen and expects the same card.
-- From the code, a press takes the card under the finger, so a player should notice nothing. The owner is the Cards session. The likely answer is a check that presses cards, not fixed points, and that needs a yes.
+| | Before | After |
+| --- | --- | --- |
+| What it presses | seven strokes (four taps, three drags) at fixed points of the table | seven strokes (four taps, three drags, 23 points as before) at named cards: taps on 3:4, 2:2, 6:4 and 7:3 (pile:card), drags of 4:4 to column 3, 2:1 to column 5 and 0:4 to the first free cell |
+| Moves queued | 5 on a computer, 4 on the 414 x 896 app, 6 on 375 x 667 | the same 7 on all four screens |
+
+What it asserts, all kept:
+
+| Assertion | Before | After |
+| --- | --- | --- |
+| The stage receives the script's points, in order, none invented | yes | yes, against that screen's own points |
+| The same moves are queued on every screen | yes | yes, the same line |
+| The same points reach every screen | compared as numbers | compared by which point of the script each one is, since the numbers now differ by design |
+| At least four points, some move queued, the layout mode, the same end state, score and checksum | yes | yes, the same lines |
+| Every screen sends the very cards that were pressed | not checked | new, and it covers the 375 x 667 phone, which the comparison between screens leaves out |
+
+To prove it can still fail, Free Cell's touch mapping was broken on purpose in a throwaway copy: the check failed on both phone sizes. Cue Ball and Apex press exactly what they pressed before.
 
 ## Causes with no line proposed
 
@@ -372,7 +385,7 @@ Last merge of the batch: `8bfc4c21d`. After it, every check changed in the secon
 
 | Check | Clean batch | Now | Cause |
 | --- | --- | --- | --- |
-| desktop-fairness | fail (Vertigo) | fail, 7 lines | Vertigo is fixed: its device test moved to `src/lib/heldDevice.ts`. Cue Ball and Free Cell are for the desktop and Cards sessions, above |
+| desktop-fairness | fail (Vertigo) | fail, 6 lines, all Cue Ball | Vertigo and Free Cell are fixed (Free Cell clean in 10 of 10). Cue Ball is for the desktop sessions, above |
 | number-depth, scoring-rev3, pattern-logic-oct14 | fail | fail | old wording or stamps, above |
 | score-bug | fail | pass, once | PR 881 is in, and settled Gemstone's line |
 | practice-challenges | fail (4) | fail, 2 lines | Box Six's and Exact's speed goals wait for Joe, above |
