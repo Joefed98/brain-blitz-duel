@@ -6,8 +6,6 @@
  */
 export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   balance: { hard: 120000, expert: 120000 },
-  balltrack: { easy: 60000, normal: 60000, hard: 60000, expert: 60000 },
-  bullseye: { easy: 63000, normal: 63000, hard: 63000, expert: 63000 },
   fivehands: { easy: 123000, hard: 78000, expert: 63000 },
   flood: { expert: 75000 },
   mahjong: { expert: 113000 },

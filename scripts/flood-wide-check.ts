@@ -82,7 +82,9 @@ let dealt = 0;
 for (const d of legacy) {
   const live = floodLegacyDeal(d.level, d.seed);
   if (d.level === "easy") {
-    if (!same(live, d.puzzle)) fail(`easy seed ${d.seed}: Easy's deal changed`);
+    // The full-duration input window's stamp (floodDeadlineRev 1) came after the fixture; everything else is the fixture's.
+    const { level: dealtLevel, ...rest } = d.puzzle;
+    if (!same(live, { ...rest, floodDeadlineRev: 1, level: dealtLevel })) fail(`easy seed ${d.seed}: Easy's deal changed`);
     continue;
   }
   const level = d.level as FloodWideLevel;

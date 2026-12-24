@@ -567,7 +567,7 @@ export async function settleArenaDuel(client: Db, duel: ArenaDuelRow, nowMs: num
   const puzzles = pubs.map((p, i) => mergePuzzle(p, priv?.[i]));
   const games = arenaGames(puzzles, results ?? []);
   const { matchOutcome } = await import("@/lib/rated/matchmaking");
-  const outcome = matchOutcome(games);
+  const outcome = matchOutcome(await placedGames(games, results ?? []));
   // Flagged runs (Joe, 11 Nov 2026): only the server's own flag on the stored grades, logged for Joe's review.
   const flagged = await logDuelFlags(client, duel, puzzles, results ?? []);
   const { data, error } = await arenaSettleRpc(client, {
@@ -631,6 +631,13 @@ export function arenaGames(puzzles: readonly PuzzleData[], results: readonly Rou
     const rb = results.find((r) => r.player_slot === 2 && r.round_number === i + 1);
     return { a: ra?.score ?? 0, b: rb?.score ?? 0, aTimeMs: timeUsed(ra, puzzle), bTimeMs: timeUsed(rb, puzzle) };
   });
+}
+
+/** The played games with each side's placing fact (duel/placeRule.ts), for the duel's own winner; nothing on older rooms. */
+async function placedGames(games: ReturnType<typeof arenaGames>, results: readonly RoundResultRow[]) {
+  const { gamePlaces } = await import("@/lib/rated/matchmaking");
+  const extra = (slot: number, i: number) => results.find((r) => r.player_slot === slot && r.round_number === i + 1)?.extra;
+  return games.map((g, i) => ({ ...g, ...gamePlaces(extra(1, i), extra(2, i)) }));
 }
 
 let timeUsedFn: ((row: RoundResultRow | undefined, puzzle: PuzzleData) => number) | null = null;
@@ -782,7 +789,7 @@ export async function arenaDuelClinched(client: Db, room: { id: string; round_co
     const pubs = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
     const { matchClinched } = await import("@/lib/rated/matchmaking");
     const games = arenaGames(pubs.slice(0, round), (results ?? []).filter((r) => r.round_number <= round));
-    return games.length === round && matchClinched(games, room.round_count);
+    return games.length === round && matchClinched(await placedGames(games, results ?? []), room.round_count);
   } catch {
     return false;
   }

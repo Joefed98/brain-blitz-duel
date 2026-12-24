@@ -3,8 +3,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { TermsScreen } from "@/components/beta/TermsScreen";
-import { Dots } from "@/components/duel/Dots";
-import { Button, CodeInput, Icon, Input, Panel, SectionHeader } from "@/design/components";
+import { Button, CodeInput, Icon, Input, LoadingMark, Panel, SectionHeader } from "@/design/components";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { PublicGameCard } from "@/components/app/PublicGameCard";
 import { ChallengeCard } from "@/components/challenge/ChallengeCard";
@@ -170,7 +169,7 @@ function Rooms() {
             {room.busy === "create" ? (
               <>
                 <span>Making your room</span>
-                <Dots className="bg-primary-foreground" />
+                <LoadingMark />
               </>
             ) : (
               <span>Create a room</span>
@@ -207,7 +206,7 @@ function Rooms() {
                 disabled={room.busy !== null}
                 className="w-22 shrink-0"
               >
-                {room.busy === "join" ? <Dots className="bg-foreground" /> : "Join"}
+                {room.busy === "join" ? <LoadingMark label="Loading" /> : "Join"}
               </Button>
             </div>
           </div>

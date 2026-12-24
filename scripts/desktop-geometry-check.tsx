@@ -83,7 +83,7 @@ const PUZZLE_MAX_H = 1100;
 const ARCADE_MAX_W = { tall: 640, wide: 960, rotate: 1000 } as const;
 /** Changed with Joe's approval, 3 Dec 2026 (Tilt bigger on a computer): a `wideColumn` game (desktopModes.ts, Tilt) has a 960px column, every other game its mode's width. */
 const arcadeMaxW = (type: string | undefined, mode: keyof typeof ARCADE_MAX_W) => (type && DESKTOP_MODES[type].wideColumn ? 960 : ARCADE_MAX_W[mode]);
-const PUZZLES: PuzzleType[] = ["sudoku", "codeword", "wordsmith", "maze"];
+const PUZZLES: PuzzleType[] = ["sudoku", "strikeout", "wordsmith", "maze"];
 const ARCADE: PuzzleType[] = ["breaker", "bubble", "tilt", "matchup", "burst", "orbit"];
 /** Also drawn at DPR 2 (a high-DPI laptop screen). */
 const HIGH_DPI: PuzzleType[] = ["breaker", "tilt", "matchup"];

@@ -135,7 +135,7 @@ export const NORMAL_NUMBERS = {
   tubes: { flasks: 10, capacity: 5, colours: 8 },
   safe: { dials: SAFE_DIALS, tries: SAFE_TRIES },
   nonogram: { cols: 8, rows: 8 },
-  flood: { cols: FLOOD_SIZE, get rows() { return dealsAgreed("flood") ? FLOOD_AGREED.levels.normal.rows : FLOOD_SIZE; }, colours: 5 },
+  flood: { get cols() { return dealsAgreed("flood") ? FLOOD_AGREED.cols : FLOOD_SIZE; }, get rows() { return dealsAgreed("flood") ? FLOOD_AGREED.levels.normal.rows : FLOOD_SIZE; }, colours: 5 },
   minesweeper: { cols: 10, rows: 16, mines: 16 },
   tents: { rows: 9, trees: 12 },
   shikaku: { rows: 11, rects: 17 },

@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Keep exact-position beads and misplaced rings with no position labels. Score exact matches first, then match each remaining occurrence at most once. Preserve the whole attempt history.
+**Agreed** · Keep a red pin for each peg in the right place and a yellow ring for each right colour in the wrong place, with no position labels. Score exact matches first, then match each remaining occurrence at most once. Preserve the whole attempt history.
 
 ## Cut
 
@@ -32,7 +32,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 120 seconds on Normal. Select coloured, symbol-marked pegs or use number keys. Lift, clear, make private notes and submit a complete row with Check.
+**Trial** · 120 seconds on Normal. Select coloured pegs or use number keys. Colour alone tells the pegs apart: no symbols or marks on them. Lift, clear, make private notes with the key under each colour and submit a complete row with Check.
 
 ## Levels
 

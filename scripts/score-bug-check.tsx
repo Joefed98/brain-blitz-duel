@@ -59,7 +59,8 @@ check(/left:\s*\[\{\s*label:\s*"SCORE",\s*value:\s*String\(flipGame\.score\(stat
 check(/drawChip\(ctx, 10, 9, "POINTS"/.test(read("src/lib/arcade/cards/fiveHands.renderer.ts")), "Five Hands' HUD draws POINTS");
 check(/retroHud\(ctx, PIN_WORLD_W, \{ text: state\.points\./.test(read("src/lib/arcade/pinball.renderer.ts")), "Pinball's HUD draws its points as the main count");
 const allowedScoreHud = new Set([
-  "matchup.renderer.ts",
+  "rallyCourt.renderer.ts", // the end panel on rallyRev 16 (POINTS, BEST STREAK), never during play
+  "pinball4.renderer.ts", // the end panel on the tables before pinRev 13 (POINTS, RAMPS, TARGETS), never during play
   "flipArt.renderer.ts",
   "cards/fiveHands.renderer.ts",
   "cards/pokerSquares.renderer.ts", // retired to practice

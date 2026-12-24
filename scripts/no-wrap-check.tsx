@@ -184,7 +184,8 @@ try {
           judged = result.judged;
           problems = result.problems;
           if (result.skins === 0) problems.push("no skinned screen ([data-skin]) drawn");
-          if (judged === 0) problems.push("no single-line text found to judge");
+          // Changed with approval, 24 Dec 2026 (Joe's adviser): the signed launch screen has no words to judge.
+          if (judged === 0 && screen.mode !== "launch") problems.push("no single-line text found to judge");
         } finally {
           await context.close();
         }

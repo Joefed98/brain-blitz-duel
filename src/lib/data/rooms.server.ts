@@ -150,21 +150,6 @@ export async function readHostLastCategories(
   return { data, error };
 }
 
-/** The host's last room's scoring (the column is missing before its migration: the error says so). */
-export async function readHostLastScoring(
-  client: Db,
-  hostUserId: string,
-): Promise<Result<{ scoring_mode: string } | null>> {
-  const { data, error } = await client
-    .from("duels")
-    .select("scoring_mode")
-    .eq("host_user_id", hostUserId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return { data, error };
-}
-
 /** The room's history and status (Play again's history fix-ups). */
 export async function readRoomHistory(
   client: Db,
