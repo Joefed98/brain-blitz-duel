@@ -1202,11 +1202,13 @@ export function drawLandingTraffic(
   for (const r of landingRunways(level)) {
     const hex = LL_COLOURS[r.c]!.hex;
     const hz = r.dx !== 0;
-    const bx = hz ? r.x + r.dx * r.len * 0.62 : Math.min(r.x + 50, LL_W - 38);
+    const at = hz ? r.x + r.dx * r.len * 0.62 : r.x + 50;
     const by = hz ? r.y - 36 : r.y + (r.dy * r.len) / 2;
     const text = `${counts.get(r.c) ?? 0} down`;
-    ctx.font = `800 15px ${HUD_PILL_FONT}`;
-    const w = Math.max(68, ctx.measureText(text).width + 22);
+    // Drawn at about half size in the 375 px reveal: 19 px there is 10.
+    ctx.font = `800 19px ${HUD_PILL_FONT}`;
+    const w = Math.max(68, ctx.measureText(text).width + 20);
+    const bx = Math.min(at, LL_W - w / 2 - 2);
     ctx.fillStyle = "rgba(4,6,12,0.86)";
     roundRect(ctx, bx - w / 2, by - 14, w, 28, 14);
     ctx.fill();
@@ -1221,8 +1223,8 @@ export function drawLandingTraffic(
   if (landingLevelSpec(level).heliEvery > 0) {
     const n = counts.get(LL_HELI_C) ?? 0;
     const text = `${n} down`;
-    ctx.font = `800 15px ${HUD_PILL_FONT}`;
-    const w = Math.max(68, ctx.measureText(text).width + 22);
+    ctx.font = `800 19px ${HUD_PILL_FONT}`;
+    const w = Math.max(68, ctx.measureText(text).width + 20);
     const bx = LL_HELIPAD.x + 14;
     const by = LL_HELIPAD.y - 46;
     ctx.fillStyle = "rgba(4,6,12,0.86)";
