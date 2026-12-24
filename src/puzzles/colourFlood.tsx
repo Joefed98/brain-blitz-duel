@@ -1,9 +1,8 @@
 import { flushSync } from "react-dom";
 import { useLogicDeadline } from "./useLogicDeadline";
-import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solvedMovesText } from "@/lib/duel/scoring";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { decodeFloodMoves, encodeFloodMoves, FLOOD_BLOCKED, floodApply, floodColoursOf, floodColsOf, floodPlayable, floodSolved, regionCells, replayFlood } from "@/lib/duel/flood";
 import { floodContact, floodHeld, floodMoveOf, floodPaint, floodFrontStart, floodRefusal, floodTouching, FLOOD_FRONT_STEP, type FloodFront, type FloodFrontBoard } from "@/lib/duel/agreed/floodFronts";
@@ -21,7 +20,6 @@ import { playLock } from "@/lib/sound";
 import { useGameKeys } from "@/lib/desktop";
 
 import { soundCue, useSolveFx } from "./logicFx";
-import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/polish-nov3-logic.css";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
@@ -31,10 +29,17 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { dealsAgreed } from "@/lib/duel/agreed/deals";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { FLOOD_WIDE_COLS, floodWideDealt, isFloodWide } from "@/lib/duel/floodWide";
-import "@/polish-logic/flood-redesign.css";
+import { PlayCount, useLookFinish } from "@/components/puzzles/looksA/play";
+import { FloodArt, FloodStill } from "@/components/puzzles/flood/FloodBoard";
+import { FloodLoss, FloodWin } from "@/components/puzzles/flood/FloodFinish";
+import { FloodPool } from "@/components/puzzles/flood/FloodPool";
+import { FloodPot } from "@/components/puzzles/flood/FloodPots";
+import { floodPlan } from "@/components/puzzles/flood/floodPatches";
+import { lastPaint } from "@/components/puzzles/flood/paints";
+import { useFrameProgress, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { puzzleRoundEnd, verdictOutcome, type PuzzleRoundEnd, type RoundOutcome } from "@/lib/roundEnd/types";
+import "@/polish-logic/flood.css";
 
 /** Wet-paint display colours for stored indices 0–4 (red, blue, green, yellow, orange), chosen to stay distinct with red-green colour blindness. */
 const FLOOD_FILLS = ["var(--flood-a)", "var(--flood-b)", "var(--flood-c)", "var(--flood-d)", "var(--flood-e)", "var(--flood-f)"];
@@ -136,14 +141,12 @@ function IntroExample() {
   if (dealsAgreed("flood")) {
     const p = { type: "flood", grid: FRONTS_GRID, par: 0, cols: 4, colours: 4, floodRev: 4, fronts: { lock: true, match: false } } satisfies FloodPuzzleData;
     return (
-      <div data-flood-look="" className="flex flex-col items-center gap-2">
+      <div className="flex flex-col items-center gap-2">
         <div className="flex items-center gap-2">
           {[[], [1, 12]].map((moves, i) => {
             const v = viewOf(p, moves);
             return (
-              <div key={i} className="fw-tray">
-                <PaintBoard grid={v.grid} cols={4} cell={24} pool={v.pool} pour={null} pourKey={0} fronts={{ owner: v.fronts!.owner, contact: [] }} />
-              </div>
+              <FloodStill key={i} grid={v.grid} cols={4} cell={26} owner={v.fronts!.owner} corners="letters" />
             );
           })}
         </div>
@@ -154,12 +157,10 @@ function IntroExample() {
   if (floodWideDealt()) {
     const after = replayFlood(EXAMPLE_GRID, [1, 3], 4).grid;
     return (
-      <div data-flood-look="" className="flex flex-col items-center gap-2">
+      <div className="flex flex-col items-center gap-2">
         <div className="flex items-center gap-2">
           {[EXAMPLE_GRID, after].map((grid, i) => (
-            <div key={i} className="fw-tray">
-              <PaintBoard grid={grid} cols={4} cell={24} pool={poolOf(grid, 4)} pour={null} pourKey={0} />
-            </div>
+            <FloodStill key={i} grid={grid} cols={4} cell={26} corners="first" />
           ))}
         </div>
         <p className="text-center text-xs text-muted-foreground">Two taps spread the paint from the top left.</p>
@@ -323,23 +324,27 @@ function LegacyStage({
   );
 }
 
-/* ===================================================================== the 10-wide boards (the Logic redesign) */
+/* ===================================================================== the 10-wide boards (the signed December look) */
 
-/** The paint drop's id prefix is unique per mount (SVG gradient ids are document-wide). */
-let dropSeq = 0;
+/** Boards up to this many rows (Easy) keep square squares and stand on the ground; taller ones fill the space. */
+const SQUARE_ROWS = 10;
+/** The tray's rim round the paint: left and right together, top and foot together (px; flood.css .fld-tray). */
+const TRAY_X = 6;
+const TRAY_Y = 10;
+/** How far a square may stretch from its own shape on a tall board: wider than high, higher than wide. */
+const WIDEST = 2.1;
+const TALLEST = 1.75;
 
-/** The board's own finishes (the redesign, 14 Dec 2026): how long each runs before the shared tally and the reveal. */
-export const FLOOD_WIN_MS = 1_500;
-export const FLOOD_LOSS_MS = 1_100;
-/** Cell size for the larger, pannable fallback. The full view may use shorter rows. */
-export const FLOOD_MIN_CELL = 34;
-const FLOOD_MAX_CELL = 44;
-const FULL_BOARD_MIN_ROW = 20;
-/** The tray's padding and the rail beside a window (px). */
-const TRAY_PAD = 4;
-const RAIL_W = 12;
-/** A pour's paint reaches a square this many ms after the square before it (by distance from the old pool). */
-const POUR_STEP_MS = 45;
+/** The paint's size (px) in the space the frame leaves the board: whole, whatever its rows. */
+export function floodPaintBox(cols: number, rows: number, width: number, height: number): { w: number; h: number } {
+  const w = Math.max(cols * 8, width - TRAY_X);
+  const h = Math.max(rows * 8, height - TRAY_Y);
+  if (rows <= SQUARE_ROWS) {
+    const cell = Math.min(w / cols, h / rows);
+    return { w: cell * cols, h: cell * rows };
+  }
+  return { w: Math.min(w, (h / rows) * WIDEST * cols), h: Math.min(h, (w / cols) * TALLEST * rows) };
+}
 
 /** Every square in the pool, as a 0/1 array (the same flood as regionCells). */
 function poolOf(grid: readonly number[], cols: number): Uint8Array {
@@ -367,198 +372,6 @@ function pourDistance(from: Uint8Array, to: Uint8Array, cols: number): Int16Arra
   return dist;
 }
 
-/**
- * The board's geometry in the space the frame leaves it: square size, and how many rows show. A board whose rows fit at
- * 20 px or more shows whole (as large as fits, up to 44 px); otherwise it is a window onto the board with a rail.
- */
-export function floodWideBox(cols: number, rows: number, width: number, height: number): { cell: number; vis: number; windowed: boolean } {
-  const fit = Math.min(FLOOD_MAX_CELL, Math.floor((width - 2 * TRAY_PAD) / cols));
-  const byHeight = Math.floor((height - 2 * TRAY_PAD) / rows);
-  if (Math.min(fit, byHeight) >= FULL_BOARD_MIN_ROW) return { cell: Math.min(fit, byHeight), vis: rows, windowed: false };
-  const cell = Math.max(FLOOD_MIN_CELL, Math.min(FLOOD_MAX_CELL, Math.floor((width - 2 * TRAY_PAD - RAIL_W) / cols)));
-  const vis = Math.max(4, Math.min(rows, Math.floor((height - 2 * TRAY_PAD) / cell)));
-  return { cell, vis, windowed: vis < rows };
-}
-
-/** The window's top row: it follows the pool's lowest row, keeping about two thirds of the window below it. */
-export function floodWindowTop(pool: Uint8Array, cols: number, rows: number, vis: number): number {
-  if (vis >= rows) return 0;
-  let low = 0;
-  for (let c = 0; c < pool.length; c++) if (pool[c]) low = Math.max(low, Math.floor(c / cols));
-  return Math.max(0, Math.min(rows - vis, low - Math.floor(vis * 0.35)));
-}
-
-/** One square of paint as an SVG path: joined to its same-paint neighbours, rounded where its patch turns. */
-function pillPath(px: number, py: number, c: number, up: boolean, dn: boolean, lf: boolean, rt: boolean): string {
-  const gp = c * 0.07;
-  const pr = c * 0.3;
-  const x0 = px + (lf ? -0.5 : gp), y0 = py + (up ? -0.5 : gp), x1 = px + c + (rt ? 0.5 : -gp), y1 = py + c + (dn ? 0.5 : -gp);
-  const tl = !up && !lf ? pr : 0, tr = !up && !rt ? pr : 0, br = !dn && !rt ? pr : 0, bl = !dn && !lf ? pr : 0;
-  const f = (n: number) => Math.round(n * 10) / 10;
-  return (
-    `M${f(x0 + tl)} ${f(y0)}H${f(x1 - tr)}${tr ? `A${f(tr)} ${f(tr)} 0 0 1 ${f(x1)} ${f(y0 + tr)}` : ""}` +
-    `V${f(y1 - br)}${br ? `A${f(br)} ${f(br)} 0 0 1 ${f(x1 - br)} ${f(y1)}` : ""}` +
-    `H${f(x0 + bl)}${bl ? `A${f(bl)} ${f(bl)} 0 0 1 ${f(x0)} ${f(y1 - bl)}` : ""}` +
-    `V${f(y0 + tl)}${tl ? `A${f(tl)} ${f(tl)} 0 0 1 ${f(x0 + tl)} ${f(y0)}` : ""}Z`
-  );
-}
-
-/**
- * The liquid paint board (the gallery's round 2): glossy pills joined into patches, the pool's white rim, the last
- * pour running in, stones, and the board's own win (a wave of the last colour) and loss (the dry pools drain).
- * Display only: every number it draws comes from the replay.
- */
-function PaintBoard({
-  grid,
-  cols,
-  cell: c,
-  pool,
-  pour,
-  pourKey,
-  fronts,
-}: {
-  grid: readonly number[];
-  cols: number;
-  cell: number;
-  pool: Uint8Array;
-  /** Steps from the old pool to each square the last move took in (-1 elsewhere), or null. */
-  pour: Int16Array | null;
-  pourKey: number;
-  /** floodRev 4: which front holds each square and the squares along their shared edge. */
-  fronts?: { owner: Uint8Array; contact: readonly number[] } | undefined;
-}) {
-  const rows = grid.length / cols;
-  const W = cols * c;
-  const H = rows * c;
-  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= cols || y >= rows ? -2 : grid[y * cols + x]!);
-  const inPool = (x: number, y: number) => x >= 0 && y >= 0 && x < cols && y < rows && pool[y * cols + x] === 1;
-  /** Two squares held by different fronts. */
-  const between = (x: number, y: number, xx: number, yy: number) => {
-    if (!fronts || !inPool(x, y) || !inPool(xx, yy)) return false;
-    return fronts.owner[y * cols + x] !== fronts.owner[yy * cols + xx];
-  };
-  const cells: React.ReactNode[] = [];
-  const shine: React.ReactNode[] = [];
-  const flows: React.ReactNode[] = [];
-  const rim: string[] = [];
-  const dry: string[] = [];
-  const cracks: string[] = [];
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const i = y * cols + x;
-      const col = grid[i]!;
-      const px = x * c;
-      const py = y * c;
-      if (col === FLOOD_BLOCKED) {
-        cells.push(
-          <g key={`s${i}`} data-flood-blocked="">
-            <rect className="fw-stone" x={px + 2} y={py + 2} width={c - 4} height={c - 4} rx={7} />
-            <rect className="fw-stone-dark" x={px + 2} y={py + c * 0.62} width={c - 4} height={c * 0.36} rx={6} />
-            <path className="fw-stone-lit" d={`M${px + 4} ${py + c * 0.45}Q${px + c / 2} ${py + 3} ${px + c - 4} ${py + c * 0.4}`} />
-          </g>,
-        );
-        continue;
-      }
-      const mine = inPool(x, y);
-      const same = (xx: number, yy: number) => at(xx, yy) === col && inPool(xx, yy) === mine && !between(x, y, xx, yy);
-      const up = same(x, y - 1), dn = same(x, y + 1), lf = same(x - 1, y), rt = same(x + 1, y);
-      const k = col % 6;
-      const fresh = pour && pour[i]! > 0;
-      const wave = x + y;
-      cells.push(
-        <path
-          key={fresh ? `p${i}-${pourKey}` : `p${i}`}
-          className={`fw-cell fw-c${k}`}
-          data-fresh={fresh ? "" : undefined}
-          data-dry={!mine ? "" : undefined}
-          style={{ "--fd": fresh ? (pour![i]! - 1) * POUR_STEP_MS : 0, "--wd": wave * 22 } as CSSProperties}
-          d={pillPath(px, py, c, up, dn, lf, rt)}
-        />,
-      );
-      // Wet paint: a bright lip along a patch's top, a deep shade along its foot, a glint at its top-left corner.
-      const ins = (open: boolean) => (open ? c * 0.2 : 0);
-      const gp = c * 0.07;
-      if (!up)
-        shine.push(<rect key={`u${i}`} className={`fw-lip fw-h${k}`} data-dry-shine={!mine ? "" : undefined} x={px + ins(!lf)} y={py + gp + 2} width={c - ins(!lf) - ins(!rt)} height={c * 0.17} rx={c * 0.085} />);
-      if (!dn)
-        shine.push(<rect key={`d${i}`} className={`fw-foot fw-l${k}`} data-dry-shine={!mine ? "" : undefined} x={px + ins(!lf)} y={py + c - gp - c * 0.15 - 1} width={c - ins(!lf) - ins(!rt)} height={c * 0.15} rx={c * 0.075} />);
-      if (!up && !lf)
-        shine.push(<ellipse key={`g${i}`} className="fw-glint" data-dry-shine={!mine ? "" : undefined} cx={px + c * 0.34} cy={py + c * 0.36} rx={c * 0.1} ry={c * 0.06} transform={`rotate(-35 ${px + c * 0.34} ${py + c * 0.36})`} />);
-      if (!mine) {
-        cracks.push(`M${px + c * 0.3} ${py + c * 0.28}l${c * 0.14} ${c * 0.16}l${-c * 0.06} ${c * 0.12}l${c * 0.16} ${c * 0.18}`);
-        const out = (xx: number, yy: number) => at(xx, yy) === -2 || at(xx, yy) === FLOOD_BLOCKED || inPool(xx, yy);
-        if (out(x, y - 1)) dry.push(`M${px} ${py}h${c}`);
-        if (out(x, y + 1)) dry.push(`M${px} ${py + c}h${c}`);
-        if (out(x - 1, y)) dry.push(`M${px} ${py}v${c}`);
-        if (out(x + 1, y)) dry.push(`M${px + c} ${py}v${c}`);
-      } else {
-        if (!inPool(x, y - 1) || between(x, y, x, y - 1)) rim.push(`M${px} ${py}h${c}`);
-        if (!inPool(x, y + 1) || between(x, y, x, y + 1)) rim.push(`M${px} ${py + c}h${c}`);
-        if (!inPool(x - 1, y) || between(x, y, x - 1, y)) rim.push(`M${px} ${py}v${c}`);
-        if (!inPool(x + 1, y) || between(x, y, x + 1, y)) rim.push(`M${px + c} ${py}v${c}`);
-      }
-      // The pour: paint flowing in from the old pool to a square it took (one neck, from its nearest older neighbour).
-      if (fresh) {
-        for (const [dx, dy] of [[-1, 0], [0, -1], [1, 0], [0, 1]] as const) {
-          const ax = x + dx, ay = y + dy;
-          if (ax < 0 || ay < 0 || ax >= cols || ay >= rows) continue;
-          const d = pour![ay * cols + ax]!;
-          if (d < 0 || d !== pour![i]! - 1) continue;
-          const sx = px + c / 2 + dx * c * 0.5, sy = py + c / 2 + dy * c * 0.5;
-          flows.push(
-            <path
-              key={`f${i}-${pourKey}`}
-              className={`fw-flow fw-h${k}`}
-              data-fresh=""
-              pathLength={1}
-              strokeDasharray="1"
-              style={{ "--fd": (pour![i]! - 1) * POUR_STEP_MS, strokeWidth: c * 0.14 } as CSSProperties}
-              d={`M${sx} ${sy}L${px + c / 2 - dx * c * 0.05} ${py + c / 2 - dy * c * 0.05}`}
-            />,
-          );
-          break;
-        }
-      }
-    }
-  }
-  return (
-    <svg className="fw-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-      {cells}
-      {shine}
-      {flows}
-      <path className="fw-crack" d={cracks.join("")} />
-      <path className="fw-rimline" d={rim.join("")} />
-      <path className="fw-dryline" d={dry.join("")} />
-      <circle className="fw-start" cx={c * 0.5} cy={c * 0.5} r={c * 0.16} />
-      {fronts ? <circle className="fw-start" cx={W - c * 0.5} cy={H - c * 0.5} r={c * 0.16} /> : null}
-      {/* Expert's join marker: a dot on every square along the shared edge until the fronts join. */}
-      {fronts?.contact.map((i) => (
-        <circle key={`j${i}`} data-flood-join="" className="fw-start" cx={((i % cols) + 0.5) * c} cy={(Math.floor(i / cols) + 0.5) * c} r={c * 0.24} />
-      ))}
-    </svg>
-  );
-}
-
-/** Today's glossy paint pot: a wet ball of paint with a highlight (the mockup's pot; the colour you're on sits back). */
-function PaintDrop({ colour, uid }: { colour: number; uid: string }) {
-  const k = colour % 6;
-  const id = `${uid}-${k}`;
-  return (
-    <svg viewBox="0 0 34 34" aria-hidden="true">
-      <defs>
-        <radialGradient id={id} cx="38%" cy="32%" r="70%">
-          <stop offset="0" style={{ stopColor: `var(--fw-hi-${k})` }} />
-          <stop offset="0.45" style={{ stopColor: `var(--fw-base-${k})` }} />
-          <stop offset="1" style={{ stopColor: `var(--fw-lo-${k})` }} />
-        </radialGradient>
-      </defs>
-      <ellipse className="fw-drop-shadow" cx="17" cy="30" rx="11" ry="3" />
-      <circle cx="17" cy="16" r="13" fill={`url(#${id})`} />
-      <ellipse className="fw-pot-glint" cx="12.5" cy="10.5" rx="5" ry="3" transform="rotate(-30 12.5 10.5)" />
-    </svg>
-  );
-}
-
 /** A 1-step look-ahead player for the review frames (development only): the colour whose best follow-up grows most. */
 function lookaheadRoute(start: number[], cols: number, colours: number, cap: number): number[] {
   let g = start;
@@ -583,9 +396,9 @@ function lookaheadRoute(start: number[], cols: number, colours: number, cap: num
   return out;
 }
 
-/** The fronts in words and as arrows, top-left then bottom-right (floodRev 4). */
+/** The fronts in words, and the letters their corners and rows carry (floodRev 4). */
 const FRONT_NAMES = ["Top left", "Bottom right"] as const;
-const FRONT_ARROWS = ["↖", "↘"] as const;
+const FRONT_LETTERS = ["A", "B"] as const;
 /** Desktop keys for the bottom-right front's row, left to right. */
 const FRONT_TWO_KEYS = ["q", "w", "e", "r", "t", "y"];
 
@@ -631,9 +444,9 @@ function viewOf(data: FloodPuzzleData, moves: readonly number[]): FloodView {
 }
 
 /**
- * The live round on a 10-wide board (the Logic redesign, 14 Dec 2026): the liquid paint board, sized in the space the
- * frame leaves it (whole board down to 20 px rows, then a window with a rail), the paint drops, the frame's
- * one counter with moves, limit and par and the board's own win and loss.
+ * The live round on a 10-wide board (the signed December look, docs/design/signed-dec-2026/flood): the count on the ground,
+ * the first front's paints over the board and the second's under it (one row under it once the fronts are one), the whole
+ * board in the space between, and the board's own finishes.
  */
 function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey = "flood" }: PuzzleStageProps) {
   const data = puzzle.type === "flood" ? puzzle : null;
@@ -641,79 +454,45 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
   const submitted = useRef(false);
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const trayRef = useRef<HTMLDivElement | null>(null);
-  const bannerRef = useRef<HTMLDivElement | null>(null);
-  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const [space, setSpace] = useState<{ w: number; h: number } | null>(null);
-  /** A pan the player dragged the window to (rows), until their next move. */
-  const [pan, setPan] = useState<number | null>(null);
-  const drag = useRef<{ y: number; top: number } | null>(null);
-  const [uid] = useState(() => `fw-drop-${++dropSeq}`);
+  const inFrame = useInFrame();
+  const end = useLookFinish("flood");
 
   const moveLimit = data ? floodMoveLimit(data) : null;
   const cols = floodColsOf(data);
   const colours = floodColoursOf(data);
-  const grid = data?.grid ?? [];
-  const rows = Math.max(1, Math.round(grid.length / cols));
+  const rows = Math.max(1, Math.round((data?.grid.length ?? 0) / cols));
   const replay = useMemo(() => (data ? viewOf(data, moves) : null), [data, moves]);
-  useSolveFx("flood", Boolean(replay?.solved && moves.length));
   const pool = useMemo(() => replay?.pool ?? new Uint8Array(0), [replay]);
-  // The last move's pour: steps from the pool before it to each square it took.
+  // The last move's pour: the board before it, and the steps from its paint to each square the move took.
+  const before = useMemo(() => (data && moves.length ? viewOf(data, moves.slice(0, -1)) : null), [data, moves]);
   const pour = useMemo(() => {
-    if (!data || !moves.length) return null;
-    const before = viewOf(data, moves.slice(0, -1)).pool;
-    const dist = pourDistance(before, pool, cols);
+    if (!before) return null;
+    const dist = pourDistance(before.pool, pool, cols);
     return dist.some((d) => d > 0) ? dist : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, moves.length, pool]);
+  }, [before, pool, cols]);
 
-  const inFrame = useLogicCounter(`Moves ${replay?.moves ?? 0}${moveLimit === null ? "" : `/${moveLimit}`}${data?.par ? ` | Par ${data.par}` : ""}`);
-
-  useBoardFinish({
-    win: ({ reduced }) => {
-      setFinish("win");
-      setPan(null);
-      soundCue("flood.pourWave");
-      // Particles off the word as it lands (the kit's payoff burst; a fade under reduced motion).
-      window.setTimeout(() => gameFx("win", bannerRef.current, { silent: true }), reduced ? 0 : 600);
-      return reduced ? BOARD_FINISH_REDUCED_MS : FLOOD_WIN_MS;
-    },
-    loss: ({ reduced }) => {
-      setFinish("loss");
-      soundCue("flood.paintDrain");
-      return reduced ? BOARD_FINISH_REDUCED_MS : FLOOD_LOSS_MS;
-    },
-  });
-
-  // The space the frame leaves the board: the stage column's top to 12 px above the controls (as Loopline measures it).
+  // The space the frame leaves the board; a late safe-area change commits its new size in the same paint.
   useLayoutEffect(() => {
     const arena = arenaRef.current;
     if (!arena) return;
-    const column = arena.parentElement;
-    const controls = column?.querySelector<HTMLElement>(":scope > [data-game-controls]") ?? null;
     const measure = () => {
       const w = arena.clientWidth;
-      let h = arena.clientHeight;
-      if (column) {
-        const ccs = getComputedStyle(column);
-        const gap = Math.max(parseFloat(ccs.rowGap) || 0, 12);
-        const c = column.getBoundingClientRect();
-        const top = c.top + (parseFloat(ccs.paddingTop) || 0);
-        const foot = controls ? controls.getBoundingClientRect().top - gap : c.bottom - (parseFloat(ccs.paddingBottom) || 0);
-        if (foot - top > 0) h = foot - top;
-      }
-      if (w <= 0 || h <= 0) return;
-      setSpace((s) => (s && s.w === w && s.h === Math.floor(h) ? s : { w, h: Math.floor(h) }));
+      const h = arena.clientHeight;
+      if (w > 0 && h > 0) setSpace((s) => (s && s.w === w && s.h === h ? s : { w, h }));
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    // Late safe-area changes can resize the arena between layout and paint.
-    // Commit the matching grid in that same paint, before the old height can show.
     const ro = new ResizeObserver(inFrame ? () => flushSync(measure) : measure);
     ro.observe(arena);
-    if (column) ro.observe(column);
-    if (controls) ro.observe(controls);
     return () => ro.disconnect();
   }, [inFrame]);
+
+  // The performance box is a pool of the colour the board ended in.
+  const lastColour = replay ? (moves.length ? moves[moves.length - 1]! % FLOOD_FRONT_STEP : replay.grid[0]!) : null;
+  useEffect(() => {
+    lastPaint.current = lastColour;
+  }, [lastColour]);
 
   const deadline = useLogicDeadline({ puzzle, phaseStartedAt, now, stateKey, onDraftAnswer }, moves, setMoves, encodeFloodMoves);
 
@@ -741,7 +520,7 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
   }, [data, cols, colours, moveLimit]);
 
   const rules = data && replay?.fronts ? floodRulesOf(data) : null;
-  // Desktop keys: 1–6 tap the paint drop in that place, left to right; Q–Y the second front's (floodRev 4).
+  // Desktop keys: 1–6 tap the paint in that place, left to right; Q–Y the second front's (floodRev 4).
   useGameKeys((kind, key, event) => {
     if (!data || !replay) return false;
     const colour = /^[1-9]$/.test(key) && Number(key) <= colours ? Number(key) - 1 : null;
@@ -757,7 +536,7 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
 
   if (!data || !replay) return null;
 
-  const potOf = (colour: number, front: FloodFront = 0) => document.querySelector(`[data-game-stage] [data-flood-look] ${rules ? `[data-front="${front}"] ` : ""}[data-pot="${colour}"]`);
+  const potOf = (colour: number, front: FloodFront = 0) => document.querySelector(`[data-game-stage] [data-logic-stage="flood"] ${rules ? `[data-front="${front}"] ` : ""}[data-pot="${colour}"]`);
   /** floodRev 4: why this front may not pick this colour now, or null. */
   const refusalOf = (front: FloodFront, colour: number) => (rules && replay.fronts ? floodRefusal(replay.fronts, cols, rules, front, colour) : null);
   const touching = Boolean(rules?.match && replay.fronts && floodTouching(replay.fronts, cols));
@@ -769,14 +548,13 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
       ? floodRefusal((prior === moves ? replay : viewOf(data, prior)).fronts!, cols, rules, front, colour) !== null
       : (prior === moves ? replay.grid[0] : prior.at(-1)) === colour;
     if (refused) {
-      // The drop already in use (or locked): it shakes, so a tap that changes nothing still answers.
+      // The paint already in use (or locked): it shakes, so a tap that changes nothing still answers.
       gameFx("wrong", potOf(colour, front), { silent: true });
       soundCue("flood.reject");
       return;
     }
     const next = [...prior, floodMoveOf(front, colour)];
     deadline.update(next);
-    setPan(null);
     gameFx("tap", potOf(colour, front), { silent: true });
     soundCue("flood.potPress");
     const after = viewOf(data, next);
@@ -787,7 +565,7 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
       soundCue("flood.wastedMove");
     } else if (taken >= FLOOD_COMBO_SQUARES) {
       soundCue("flood.combo");
-      gameFx("combo", trayRef.current, { count: Math.min(8, Math.floor(taken / 10)), silent: true });
+      if (!after.solved) gameFx("combo", trayRef.current, { count: Math.min(8, Math.floor(taken / 10)), silent: true });
     } else {
       soundCue("flood.spread", Math.max(0.7, 1.2 - taken / 90));
     }
@@ -808,143 +586,84 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
     }
   };
 
-  const box = space ? floodWideBox(cols, rows, space.w, space.h) : null;
-  const c = box?.cell ?? FLOOD_MIN_CELL;
-  // Only pots are touch targets. Let paint fill the available width even when rows are short.
-  const paintW = space && box && !box.windowed ? Math.min(space.w - TRAY_PAD * 2, cols * c * 1.59) : cols * c;
-  const paintH = space && box && !box.windowed ? Math.min(space.h - TRAY_PAD * 2, rows * c * 1.50) : rows * c;
-  const vis = box?.vis ?? rows;
-  const windowed = Boolean(box?.windowed);
-  const auto = finish === "win" ? Math.max(0, rows - vis) : rules && replay.fronts && !replay.fronts.joined && (moves.at(-1) ?? 0) >= FLOOD_FRONT_STEP
-    ? rows - vis - floodWindowTop(replay.fronts.owner.map((o) => (o === 2 ? 1 : 0)).reverse(), cols, rows, vis)
-    : floodWindowTop(rules && replay.fronts && !replay.fronts.joined ? replay.fronts.owner.map((o) => (o === 1 ? 1 : 0)) : pool, cols, rows, vis);
-  const top = windowed ? Math.max(0, Math.min(rows - vis, pan ?? auto)) : 0;
-  const out = replay.outOfMoves;
+  const paint = space ? floodPaintBox(cols, rows, space.w, space.h) : null;
+  const joined = !replay.fronts || replay.fronts.joined;
+  const corners = !replay.fronts ? "first" : joined ? "joined" : "letters";
+  const art = paint ? { cols, w: paint.w, h: paint.h } : null;
+  // The win: the last colour runs out from the last square it reached.
+  const won = Boolean(replay.solved && before && art);
+  const heart = ((): [number, number] => {
+    if (!paint) return [0, 0];
+    let far = 0;
+    pour?.forEach((d, i) => {
+      if (d > (pour[far] ?? -1)) far = i;
+    });
+    const plan = floodPlan(cols, rows, paint.w, paint.h);
+    return [(far % cols) * plan.px + plan.tw / 2, Math.floor(far / cols) * plan.py + plan.th / 2];
+  })();
+  const countWords = `${replay.moves}${moveLimit !== null ? ` / ${moveLimit}` : ""}`;
 
-  // Dragging the window (where it is one): any row of the board can be looked at; the next move follows the flood again.
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!windowed) return;
-    drag.current = { y: e.clientY, top };
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-  };
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!drag.current) return;
-    const rowsMoved = Math.round((drag.current.y - e.clientY) / c);
-    setPan(Math.max(0, Math.min(rows - vis, drag.current.top + rowsMoved)));
-  };
-  const onPointerUp = () => {
-    drag.current = null;
-  };
+  const row = (front: FloodFront) => (
+    <div className="fld-row" data-front={rules ? front : undefined}>
+      {joined ? null : (
+        <span aria-hidden="true" className="fld-letter">
+          {FRONT_LETTERS[front]}
+        </span>
+      )}
+      {Array.from({ length: colours }, (_, colour) => {
+        const why = refusalOf(front, colour);
+        const held = rules ? why === "held" : replay.grid[0] === colour;
+        const joins = touching && why === null && floodHeld(replay.fronts!, front === 0 ? 1 : 0) === colour;
+        const where = !rules ? "" : joined ? ", joined" : `, ${FRONT_NAMES[front].toLowerCase()}`;
+        return (
+          <FloodPot
+            key={colour}
+            colour={colour}
+            label={`${FLOOD_NAMES[colour]}${where}${held ? ", in use" : why ? ", locked" : joins ? ", join" : ""}`}
+            state={held ? "held" : why ? "locked" : joins ? "join" : null}
+            pressed={rules ? undefined : held}
+            ownKey={front === 1 ? FRONT_TWO_KEYS[colour]!.toUpperCase() : undefined}
+            onTap={() => tap(colour, front)}
+          />
+        );
+      })}
+    </div>
+  );
 
   return (
-    <div data-logic-stage="flood" data-flood-look="" data-stage-column="2" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2">
-      <span aria-hidden="true" className="logic-calm-glow" />
-      {/* Register the arena for centring only after the layout effect has measured
-          the dock. The provisional 34px grid otherwise reserves a figure slot. */}
-      <div ref={arenaRef} data-game-arena={inFrame && !space ? undefined : "logic"} className="-mx-2 flex min-h-0 flex-1 items-center justify-center" style={{ width: "calc(100% + 16px)", maxWidth: "none" }}>
-        <div
-          className="fw-board"
-          data-fw-finish={finish ?? undefined}
-          data-fw-window={windowed ? "" : undefined}
-          aria-label={`${gameDisplayName("flood")} board, ${replay.solved ? floodPlayable(replay.grid) : replay.region} of ${floodPlayable(data.grid)} squares flooded`}
-          role="img"
-        >
+    <div data-logic-stage="flood" data-look-a="flood" data-square={rows <= SQUARE_ROWS ? "" : undefined} data-stage-column="2" className="fld-stage relative flex min-h-0 w-full flex-1 flex-col" style={end?.style}>
+      <PlayCount parts={[<span key="m" data-move-limit={moveLimit ?? undefined}>{countWords}</span>, ...(data.par ? [<span key="p" data-flood-par="">Par {data.par}</span>] : [])]} label={`${countWords} moves${data.par ? `, par ${data.par}` : ""}`} />
+      {joined ? null : row(0)}
+      <div ref={arenaRef} data-game-arena="logic" className="fld-arena min-h-0 w-full flex-1">
+        {art && paint ? (
           <div
             ref={trayRef}
-            className="fw-tray"
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            style={{ touchAction: windowed ? "none" : undefined }}
+            className="fld-tray"
+            role="img"
+            aria-label={`${gameDisplayName("flood")} board, ${replay.solved ? floodPlayable(replay.grid) : replay.region} of ${floodPlayable(data.grid)} squares flooded`}
           >
-            <div className="fw-clip" style={{ width: paintW, height: windowed ? vis * c : paintH }}>
-              {/* Animate window panning only. A measured fit must not tween from the provisional scale. */}
-              <div className="fw-pan" style={{ transitionProperty: inFrame && !windowed ? "none" : undefined, width: cols * c, transformOrigin: "top left", transform: windowed ? `translateY(${-top * c}px)` : `scale(${paintW / (cols * c)}, ${paintH / (rows * c)})` }}>
-                <PaintBoard grid={replay.grid} cols={cols} cell={c} pool={pool} pour={pour} pourKey={moves.length} fronts={replay.fronts ? { owner: replay.fronts.owner, contact: touching ? floodContact(replay.fronts, cols) : [] } : undefined} />
-              </div>
-              {windowed && top + vis < rows ? <span aria-hidden="true" className="fw-fadeout" /> : null}
-              {finish === "win" ? <span aria-hidden="true" className="fw-sheen" /> : null}
+            {won ? <FloodArt {...art} grid={before!.grid} owner={before!.fronts?.owner ?? before!.pool} corners={corners} /> : null}
+            <div className={won ? "fld-spread" : undefined} style={{ "--hx": `${heart[0]}px`, "--hy": `${heart[1]}px`, "--far": `${Math.hypot(paint.w, paint.h) * 1.3}px` } as CSSProperties}>
+              <FloodArt
+                {...art}
+                grid={replay.grid}
+                owner={replay.fronts?.owner ?? replay.pool}
+                fresh={won ? null : pour}
+                freshKey={moves.length}
+                corners={won ? undefined : corners}
+                contact={touching ? floodContact(replay.fronts!, cols) : undefined}
+              />
             </div>
-            {finish ? (
-              <div ref={bannerRef} className="fw-banner" data-kind={finish}>
-                {finish === "win" ? "Flooded" : "Paint ran dry"}
-              </div>
-            ) : null}
+            {end?.win ? <FloodWin w={paint.w} h={paint.h} heart={heart} /> : null}
+            {end && !end.win ? <FloodLoss w={paint.w} h={paint.h} cols={cols} grid={replay.grid} held={replay.pool} /> : null}
           </div>
-          {windowed ? (
-            <div className="fw-rail" aria-hidden="true" data-flood-rail="">
-              <i className="fw-thumb" style={{ top: `${(100 * top) / rows}%`, height: `${(100 * vis) / rows}%` }} />
-            </div>
-          ) : null}
-        </div>
+        ) : null}
       </div>
-      <div data-game-controls="colours" className="fw-dock flood-colours shrink-0">
-        {inFrame ? null : (
-          <div className="fw-moves" data-testid="flood-moves" data-move-limit={moveLimit ?? undefined} data-out={out ? "" : undefined}>
-            <span className="fw-moves-label">Moves</span>
-            <span className="fw-moves-value">
-              {replay.moves}
-              {moveLimit !== null ? <span className="fw-moves-of"> / {moveLimit}</span> : null}
-            </span>
-            {data.par ? <span className="fw-moves-par" data-flood-par="">par {data.par}</span> : null}
-          </div>
-        )}
-        {rules && replay.fronts ? (
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            {(replay.fronts.joined ? ([0] as const) : ([0, 1] as const)).map((front) => (
-              <div key={front} data-front={front}>
-                <p className="mb-1 text-xs font-semibold leading-none text-foreground">
-                  {replay.fronts!.joined ? "Joined" : `${FRONT_ARROWS[front]} ${FRONT_NAMES[front]}`}
-                </p>
-                <div className="fw-pots">
-                  {Array.from({ length: colours }, (_, colour) => {
-                    const why = refusalOf(front, colour);
-                    const joins = touching && why === null && floodHeld(replay.fronts!, front === 0 ? 1 : 0) === colour;
-                    return (
-                      <button
-                        key={colour}
-                        type="button"
-                        aria-label={`${FLOOD_NAMES[colour]}, ${replay.fronts!.joined ? "joined" : FRONT_NAMES[front].toLowerCase()}${why === "held" ? ", in use" : why ? ", locked" : joins ? ", join" : ""}`}
-                        aria-disabled={why !== null}
-                        data-pot={colour}
-                        data-own-key={front === 1 ? FRONT_TWO_KEYS[colour]!.toUpperCase() : undefined}
-                        data-current={why === "held" ? "" : undefined}
-                        data-locked={why === "locked" ? "" : undefined}
-                        data-join={joins ? "" : undefined}
-                        onPointerDown={() => tap(colour, front)}
-                        className="fw-pot relative"
-                      >
-                        <span className={why === "locked" ? "opacity-30" : undefined}>
-                          <PaintDrop colour={colour} uid={`${uid}-${front}`} />
-                        </span>
-                        {why === "locked" || joins ? <span className="absolute inset-x-0 bottom-0 text-center text-[11px] font-bold leading-tight text-foreground">{joins ? "Join" : "Locked"}</span> : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-        <div className="fw-pots">
-          {Array.from({ length: colours }, (_, colour) => (
-            <button
-              key={colour}
-              type="button"
-              data-pot={colour}
-              aria-label={FLOOD_NAMES[colour]}
-              aria-pressed={replay.grid[0] === colour}
-              data-current={replay.grid[0] === colour ? "" : undefined}
-              onPointerDown={() => tap(colour)}
-              className="fw-pot"
-            >
-              <PaintDrop colour={colour} uid={uid} />
-            </button>
-          ))}
-        </div>
-        )}
+      <div data-game-controls="colours" className="fld-dock">
+        {row(joined ? 0 : 1)}
       </div>
+      {end && !end.win ? <span aria-hidden="true" className="fld-dim la-fin" /> : null}
+      <span aria-hidden="true" className="logic-calm-glow" />
     </div>
   );
 }
@@ -1005,7 +724,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const played = fronts ? floodFrontsPlayed(puzzle, decoded) : null;
   const replay = viewOf(puzzle, decoded);
   const made = played ? played.gains.map((g) => decoded[g.at]!) : countedMoves(puzzle.grid, decoded, moveLimit, cols, colours);
-  /** The step the fronts joined on, so later swatches carry no front's arrow. */
+  /** The step the fronts joined on, so later swatches carry no front's letter. */
   const joinOf = (moves: readonly number[]) => (fronts ? moves.findIndex((_, i) => floodFrontsPlayed(puzzle, moves.slice(0, i + 1)).board.joined) : -1);
   const nameOf = (m: number) => `${FLOOD_NAMES[m % FLOOD_FRONT_STEP] ?? ""}${fronts ? ` ${FRONT_NAMES[m >= FLOOD_FRONT_STEP ? 1 : 0].toLowerCase()}` : ""}`;
   const par = puzzle.par;
@@ -1021,12 +740,12 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         aria-label={FLOOD_NAMES[colour] ?? ""}
         style={{ backgroundColor: fillOf(colour) }}
       >
-        {fronts && (joinAt < 0 || i <= joinAt) ? <span className="block text-center text-xs font-bold not-italic leading-none text-foreground">{FRONT_ARROWS[move >= FLOOD_FRONT_STEP ? 1 : 0]}</span> : null}
+        {fronts && (joinAt < 0 || i <= joinAt) ? <span className="block text-center text-xs font-bold not-italic leading-none text-foreground">{FRONT_LETTERS[move >= FLOOD_FRONT_STEP ? 1 : 0]}</span> : null}
       </i>
     ));
 
   return (
-    <div className="logic-reveal">
+    <div className="logic-reveal" data-flood-paint={cols === FLOOD_WIDE_COLS ? "" : undefined}>
       {/* A bounded holder keeps the reveal fitter from enlarging a tall board over the move totals. */}
       <div className="logic-reveal-board flex flex-col items-center gap-3" style={isFloodWide(puzzle) ? { overflow: "clip" } : undefined}>
         <div
@@ -1035,7 +754,18 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           data-flood-tall={puzzle.grid.length !== cols * cols ? "" : undefined}
           style={puzzle.grid.length !== cols * cols ? ({ "--flood-aspect": cols / (puzzle.grid.length / cols) } as CSSProperties) : undefined}
         >
-          <Board grid={replay.grid} size={cols} fluid {...(fronts ? { held: new Set([...replay.pool.keys()].filter((i) => replay.pool[i])) } : {})} />
+          {cols === FLOOD_WIDE_COLS ? (
+            <FloodStill grid={replay.grid} cols={cols} cell={34} square owner={replay.fronts?.owner ?? replay.pool} corners={replay.fronts ? (replay.fronts.joined ? "joined" : "letters") : "first"}>
+              {/* The squares themselves, over the drawing (display only). */}
+              <div className="logic-flood fld-squares" data-flood-tall={puzzle.grid.length !== cols * cols ? "" : undefined} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-label={`${gameDisplayName("flood")} board`}>
+                {replay.grid.map((_, i) => (
+                  <span key={i} className="flood-tile" />
+                ))}
+              </div>
+            </FloodStill>
+          ) : (
+            <Board grid={replay.grid} size={cols} fluid />
+          )}
         </div>
       </div>
       <RevealFacts
@@ -1061,6 +791,15 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
+/** The verdict's outcome; a loss with the moves spent is by its moves, whoever sent it. */
+function floodOutcome(end: PuzzleRoundEnd): RoundOutcome | null {
+  const seen = verdictOutcome(end);
+  if (!seen || seen.result === "win" || end.puzzle.type !== "flood") return seen;
+  const p = end.puzzle;
+  const played = viewOf(p, usesFloodAgreed(p) ? decodeFloodFronts(end.answer) : decodeFloodMoves(end.answer, floodColoursOf(p)));
+  return { result: "loss", cause: played.outOfMoves ? "moves" : "clock" };
+}
+
 /** The grid and par are public; one par-length route stays in the secrets row. */
 export const colourFloodPuzzle: PuzzleDefinition = {
   key: "flood",
@@ -1075,4 +814,5 @@ export const colourFloodPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3_800, loss: 3_800 }, Box: FloodPool, outcome: floodOutcome }),
 };

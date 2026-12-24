@@ -1,0 +1,719 @@
+/* Colour Flood (flood), the signed look of December 2026: moulded patches of glossy paint on a dark tray over the violet
+   night, the first front's paints above the board and the second's below. Loaded with the game (src/puzzles/colourFlood.tsx,
+   components/puzzles/flood/); the shared pieces are look-a.css. The 14-wide boards of old deals keep their own board
+   (logic.css, logic-overhaul-1.css). Colours here are the board's own art (DESIGN.md section 9); the paints are paints.ts. */
+
+/* The stones of an old deal's board. */
+.logic-flood-stone {
+  --fw-stone: #a4522d; /* design-lint-ignore: game art (a stone) */
+  --fw-stone-lit: #e49a65; /* design-lint-ignore: game art (a stone) */
+  --fw-stone-dark: #71331f; /* design-lint-ignore: game art (a stone) */
+}
+
+/* ------------------------------------------------------------------ the screen */
+[data-puzzle-play]:has([data-look-a="flood"]) > .screen-background {
+  --la-foot: #130f28; /* design-lint-ignore: game art (the violet night) */
+  background: var(--la-edges), #130f28; /* design-lint-ignore: game art (the violet night) */
+}
+
+/* The Easy board stands on the ground instead of filling it: faint patches of the paints, edge to edge. */
+[data-puzzle-play]:has([data-look-a="flood"][data-square]) > .screen-background {
+  background:
+    var(--la-edges),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg stroke-width='8' stroke-linejoin='round' opacity='.065'%3E%3Cpath fill='%23ff4b89' stroke='%23ff4b89' d='M10 0H70V30H40V60H10Z'/%3E%3Cpath fill='%23446dfb' stroke='%23446dfb' d='M80 0H140V60H110V30H80Z'/%3E%3Cpath fill='%231dc7a0' stroke='%231dc7a0' d='M150 10H210V40H180V100H150Z'/%3E%3Cpath fill='%23ffcb31' stroke='%23ffcb31' d='M10 70H40V130H70V160H10Z'/%3E%3Cpath fill='%231dc7a0' stroke='%231dc7a0' d='M50 70H140V100H80V120H50Z'/%3E%3Cpath fill='%23ff4b89' stroke='%23ff4b89' d='M80 110H140V170H110V200H80Z'/%3E%3Cpath fill='%23446dfb' stroke='%23446dfb' d='M150 110H210V170H150Z'/%3E%3Cpath fill='%23ffcb31' stroke='%23ffcb31' d='M120 180H210V210H120Z'/%3E%3Cpath fill='%23446dfb' stroke='%23446dfb' d='M10 170H70V210H10Z'/%3E%3C/g%3E%3C/svg%3E") 50% var(--la-top, 0) / 220px 220px, /* design-lint-ignore: game art (the ground's faint paint) */
+    linear-gradient(180deg, #1a1436, #130f28 70%); /* design-lint-ignore: game art (the violet night) */
+}
+
+.fld-stage > .fld-arena.fld-arena.fld-arena {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.fld-stage.fld-stage > .fld-row + .fld-arena.fld-arena.fld-arena {
+  margin-top: 4px !important;
+}
+.fld-stage.fld-stage > .la-count + .fld-arena.fld-arena.fld-arena {
+  margin-top: -2px !important;
+}
+/* Easy: the board keeps its place when the first front's row goes. */
+.fld-stage.fld-stage[data-square] > .la-count + .fld-arena.fld-arena.fld-arena {
+  margin-top: 52px !important;
+}
+
+/* ------------------------------------------------------------------ the board */
+.fld-stage {
+  container-type: inline-size;
+}
+.fld-tray {
+  position: relative;
+  flex: none;
+  padding: 4px 3px 6px;
+  border-radius: 10px;
+  background: #081525; /* design-lint-ignore: game art (the tray) */
+}
+.fld-tray > * > .fld-art,
+.fld-tray > .fld-art {
+  display: block;
+}
+/* The board before the last pour, under it while the last colour runs out. */
+.fld-stage .fld-tray > .fld-art {
+  position: absolute;
+  left: 3px;
+  top: 4px;
+}
+.fld-spread {
+  position: relative;
+  animation: fld-spread 1000ms cubic-bezier(0.35, 0, 0.6, 1) both;
+}
+@keyframes fld-spread {
+  from {
+    clip-path: ellipse(8px 6px at var(--hx) var(--hy));
+  }
+  to {
+    clip-path: ellipse(var(--far) var(--far) at var(--hx) var(--hy));
+  }
+}
+.fld-lit > stop {
+  stop-color: #fffcee; /* design-lint-ignore: game art (light on the paint) */
+}
+.fld-shade > stop {
+  stop-color: #061028; /* design-lint-ignore: game art (shade on the paint) */
+}
+.fld-slate > stop:nth-child(1) { stop-color: #5c6470; } /* design-lint-ignore: game art (a stone) */
+.fld-slate > stop:nth-child(2) { stop-color: #394351; } /* design-lint-ignore: game art (a stone) */
+.fld-slate > stop:nth-child(3) { stop-color: #3c4654; } /* design-lint-ignore: game art (a stone) */
+.fld-slate > stop:nth-child(4) { stop-color: #2a3443; } /* design-lint-ignore: game art (a stone) */
+.fld-slate > stop:nth-child(5) { stop-color: #1e2836; } /* design-lint-ignore: game art (a stone) */
+.fld-stone-lit {
+  fill: none;
+  stroke: #9aa0a8; /* design-lint-ignore: game art (a stone's lit cut) */
+  stroke-width: 1.3;
+  stroke-opacity: 0.8;
+}
+.fld-bolt {
+  fill: #c3c7cb; /* design-lint-ignore: game art (a bolt) */
+  stroke: #1b2430; /* design-lint-ignore: game art (a bolt) */
+  stroke-width: 0.8;
+}
+.fld-slot {
+  stroke: #26303c; /* design-lint-ignore: game art (a bolt) */
+  stroke-width: 1.2;
+}
+.fld-glints {
+  fill: #fff; /* design-lint-ignore: game art (a glint) */
+  fill-opacity: 0.78;
+}
+.fld-badge > circle {
+  fill: #101c30; /* design-lint-ignore: game art (a front's letter) */
+}
+.fld-badge > text {
+  fill: #fff; /* design-lint-ignore: game art (a front's letter) */
+  font-family: var(--jz-font);
+  font-weight: 800;
+  text-anchor: middle;
+}
+.fld-hollow > circle {
+  fill: #0a1c50; /* design-lint-ignore: game art (where a letter stood) */
+  fill-opacity: 0.1;
+}
+.fld-hollow > path {
+  fill: none;
+  stroke: #0a1c50; /* design-lint-ignore: game art (where a letter stood) */
+  stroke-opacity: 0.6;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.fld-join {
+  fill: #fff; /* design-lint-ignore: game art (the edge the fronts share) */
+  stroke: #101c30; /* design-lint-ignore: game art (the edge the fronts share) */
+  stroke-width: 1.5;
+}
+/* New squares light as the paint reaches them. */
+.fld-fresh > rect {
+  fill: #fff; /* design-lint-ignore: game art (wet paint arriving) */
+  opacity: 0;
+  animation: fld-fresh 340ms ease-out backwards;
+}
+@keyframes fld-fresh {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* The intro still and the answer: the same board, drawn to the size it is given. */
+.fld-tray[data-still] {
+  padding: 3px 3px 4px;
+  border-radius: 8px;
+}
+.fld-tray[data-still="fluid"] {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 4px;
+  box-shadow: 0 0 0 4px #081525; /* design-lint-ignore: game art (the tray) */
+}
+.fld-tray[data-still="fluid"] > .fld-art {
+  width: 100%;
+  height: 100%;
+}
+.fld-tray > .logic-flood.fld-squares {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 0;
+  width: 100%;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.fld-tray > .logic-flood.fld-squares > .flood-tile {
+  background: none !important;
+  box-shadow: none !important;
+  border: 0;
+}
+[data-flood-paint] {
+  --flood-a: #ff4b89; /* design-lint-ignore: game art (a paint) */
+  --flood-b: #446dfb; /* design-lint-ignore: game art (a paint) */
+  --flood-c: #1dc7a0; /* design-lint-ignore: game art (a paint) */
+  --flood-d: #ffcb31; /* design-lint-ignore: game art (a paint) */
+  --flood-e: #ff8a27; /* design-lint-ignore: game art (a paint) */
+  --flood-f: #a55fff; /* design-lint-ignore: game art (a paint) */
+}
+
+[data-flood-paint] .flood-reveal-swatch {
+  display: grid;
+  place-items: center;
+}
+
+/* ------------------------------------------------------------------ the paints */
+.fld-row {
+  --gap: 10px;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: var(--gap);
+  height: 48px;
+}
+.fld-row:has(> .fw-pot:nth-of-type(6)) {
+  --gap: min(10px, calc((100cqw - 332px) / 5));
+}
+/* A front's letter stands left of its paints, which move over for it, as drawn. */
+.fld-row:has(> .fld-letter) {
+  padding-left: 30px;
+}
+.fld-letter {
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 48px;
+  margin-right: calc(var(--gap) * -1);
+  color: #fff; /* design-lint-ignore: game art (a front's letter) */
+  font: 800 15px/1 var(--jz-font);
+  translate: -24.5px 0;
+}
+[data-puzzle-play] .fld-dock.fld-dock.fld-dock {
+  flex: none;
+  width: 100%;
+  margin: 4px 0 0 !important;
+  padding: 0 !important;
+}
+[data-puzzle-play] .fld-stage:has(> .fld-row) > .fld-dock.fld-dock.fld-dock {
+  margin-block: 3px !important;
+}
+.fld-pot.fld-pot.fld-pot {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px !important;
+  min-width: 0;
+  min-height: 48px !important;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  opacity: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fld-pot > svg {
+  display: block;
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+}
+.fld-pot-ring {
+  fill: none;
+  stroke: #fff; /* design-lint-ignore: game art (the paint in use) */
+  stroke-width: 2.4;
+  opacity: 0;
+}
+.fld-pot[data-current] .fld-pot-ring {
+  opacity: 1;
+}
+.fld-pot-seat {
+  fill: #11182c; /* design-lint-ignore: game art (the steel seat) */
+  stroke: #a9c1cc; /* design-lint-ignore: game art (the steel seat) */
+  stroke-width: 1.1;
+}
+.fld-pot-under {
+  fill: #11182c; /* design-lint-ignore: game art (the steel seat) */
+  stroke: #6b8897; /* design-lint-ignore: game art (the steel seat) */
+  stroke-width: 1.6;
+}
+.fld-pot-rim {
+  fill: none;
+  stroke-width: 1.7;
+}
+.fld-pot-rim-lit {
+  stroke: #d8e9ef; /* design-lint-ignore: game art (the steel seat) */
+  stroke-linecap: round;
+}
+.fld-pot-lip {
+  fill: none;
+  stroke: #3f5a6b; /* design-lint-ignore: game art (the steel seat) */
+  stroke-width: 0.9;
+}
+.fld-pot-edge {
+  fill: none;
+  stroke: #fff; /* design-lint-ignore: game art (the paint's edge) */
+  stroke-opacity: 0.42;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.fld-pot-shine {
+  fill: #fff; /* design-lint-ignore: game art (the paint's shine) */
+  fill-opacity: 0.72;
+}
+.fld-pot-lock > circle:first-child {
+  fill: #101a2e; /* design-lint-ignore: game art (the padlock) */
+}
+.fld-pot-lock > path {
+  fill: none;
+  stroke: #fff; /* design-lint-ignore: game art (the padlock) */
+  stroke-width: 2;
+}
+.fld-pot-lock > rect {
+  fill: #fff; /* design-lint-ignore: game art (the padlock) */
+}
+.fld-pot-hole {
+  fill: #101a2e; /* design-lint-ignore: game art (the padlock) */
+}
+.fld-pot-join {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  translate: -50% 0;
+  padding: 2px 5px;
+  border-radius: 7px;
+  color: #fff; /* design-lint-ignore: game art (the paint that joins the fronts) */
+  background: #101a2e; /* design-lint-ignore: game art (the paint that joins the fronts) */
+  font: 800 11px/1 var(--jz-font);
+}
+.fld-pot:active:not([aria-disabled]) > svg {
+  translate: 0 1.5px;
+  filter: brightness(0.93);
+}
+.fld-pot:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------------ the finishes */
+.fld-finish {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 4px;
+  bottom: 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.fld-finish > * {
+  position: absolute;
+  inset: 0;
+}
+.fld-waves > path {
+  fill: none;
+  stroke: #fff6da; /* design-lint-ignore: game art (ripples) */
+  stroke-opacity: 0.46;
+  stroke-width: 3;
+}
+.fld-ebb ~ svg .fld-waves > path {
+  stroke: #c9d9f2; /* design-lint-ignore: game art (the wave ebbing) */
+  stroke-opacity: 0.42;
+}
+@keyframes fld-wave {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+.fld-ring {
+  fill: none;
+  stroke: #fff; /* design-lint-ignore: game art (a ring) */
+  stroke-opacity: 0.8;
+  stroke-width: 2.8;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes fld-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  20% {
+    opacity: 1;
+  }
+  74% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+.fld-pools > ellipse {
+  fill: none;
+  stroke: #fff; /* design-lint-ignore: game art (still rings) */
+  stroke-opacity: 0.42;
+  stroke-width: 2;
+}
+.fld-finish > .fld-glow {
+  inset: auto;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.52), rgb(255 255 255 / 0.2) 52%, transparent); /* design-lint-ignore: game art (light on the paint) */
+}
+.fld-finish > .fld-ebb {
+  background: radial-gradient(closest-side, rgb(206 222 238 / 0.42), rgb(206 222 238 / 0.16) 52%, transparent); /* design-lint-ignore: game art (light on the paint) */
+}
+.fld-band {
+  background: linear-gradient(110deg, transparent 37%, rgb(255 255 255 / 0.13) 45%, rgb(255 255 255 / 0.4) 49.4%, rgb(255 255 255 / 0.16) 50.6%, transparent 60%); /* design-lint-ignore: game art (the band of light) */
+}
+@keyframes fld-band {
+  from {
+    opacity: 0;
+    transform: translateX(-70%);
+  }
+}
+@keyframes fld-flash {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.fld-halo {
+  fill: #fff; /* design-lint-ignore: game art (a ringed drop) */
+  fill-opacity: 0.16;
+}
+.fld-bead-seat {
+  fill: #05101f; /* design-lint-ignore: game art (a drop's shade) */
+  fill-opacity: 0.5;
+}
+.fld-bead > circle:nth-child(2) {
+  stroke: #fff; /* design-lint-ignore: game art (a drop) */
+  stroke-opacity: 0.35;
+  stroke-width: 0.8;
+}
+.fld-bead-lit {
+  fill: #fff; /* design-lint-ignore: game art (a drop) */
+  fill-opacity: 0.8;
+}
+.fld-bead,
+.fld-bead-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes fld-bead {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+.fld-bead-ring {
+  fill: none;
+  stroke: #e3ebf5; /* design-lint-ignore: game art (a ringed drop) */
+  stroke-width: 1.6;
+}
+@keyframes fld-bead-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  18%,
+  60% {
+    opacity: 1;
+    transform: scale(1.32);
+  }
+}
+.fld-dim {
+  --a: la-in;
+  --d: 900ms;
+  --t: 1800ms;
+  position: absolute;
+  z-index: 3;
+  inset: 0 -20px -60px;
+  background: #0b0e1c; /* design-lint-ignore: game art (the light going down) */
+  opacity: 0.13;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fld-spread,
+  .fld-fresh > rect {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ the performance box: the flood pool */
+
+.fld-pool[data-pool="0"] {
+  --f1: #ff8ab6; /* design-lint-ignore: game art (the pool) */
+  --f2: #e0306d; /* design-lint-ignore: game art (the pool) */
+  --f3: #f04a86; /* design-lint-ignore: game art (the pool) */
+  --f4: #c81f5c; /* design-lint-ignore: game art (the pool) */
+  --b0: #e53a78; /* design-lint-ignore: game art (the pool) */
+  --b1: #d42866; /* design-lint-ignore: game art (the pool) */
+  --b2: #c01c58; /* design-lint-ignore: game art (the pool) */
+  --b3: #b01550; /* design-lint-ignore: game art (the pool) */
+  --out: #6d0a35; /* design-lint-ignore: game art (the pool) */
+  --rim: #ffc3da; /* design-lint-ignore: game art (the pool) */
+  --ink: #fff; /* design-lint-ignore: game art (words on the pool) */
+  --go: linear-gradient(180deg, #ffd934, #ffdb38); /* design-lint-ignore: game art (the button) */
+  --go-ink: #14203a; /* design-lint-ignore: game art (the button) */
+}
+.fld-pool[data-pool="1"] {
+  --f1: #4f6df0; /* design-lint-ignore: game art (the pool) */
+  --f2: #1f38b0; /* design-lint-ignore: game art (the pool) */
+  --f3: #2d49c6; /* design-lint-ignore: game art (the pool) */
+  --f4: #2743c4; /* design-lint-ignore: game art (the pool) */
+  --b0: #4a6eea; /* design-lint-ignore: game art (the pool) */
+  --b1: #1a43c4; /* design-lint-ignore: game art (the pool) */
+  --b2: #2f55d8; /* design-lint-ignore: game art (the pool) */
+  --b3: #1d3bb4; /* design-lint-ignore: game art (the pool) */
+  --out: #16258c; /* design-lint-ignore: game art (the pool) */
+  --rim: #8dbffe; /* design-lint-ignore: game art (the pool) */
+  --ink: #fff; /* design-lint-ignore: game art (words on the pool) */
+  --go: linear-gradient(180deg, #ffd934, #ffdb38); /* design-lint-ignore: game art (the button) */
+  --go-ink: #14203a; /* design-lint-ignore: game art (the button) */
+}
+.fld-pool[data-pool="2"] {
+  --f1: #8cf0d8; /* design-lint-ignore: game art (the pool) */
+  --f2: #22cda6; /* design-lint-ignore: game art (the pool) */
+  --f3: #4fdcbc; /* design-lint-ignore: game art (the pool) */
+  --f4: #12b490; /* design-lint-ignore: game art (the pool) */
+  --b0: #7deed2; /* design-lint-ignore: game art (the pool) */
+  --b1: #3fd9b7; /* design-lint-ignore: game art (the pool) */
+  --b2: #22c39e; /* design-lint-ignore: game art (the pool) */
+  --b3: #14b08d; /* design-lint-ignore: game art (the pool) */
+  --out: #0b6652; /* design-lint-ignore: game art (the pool) */
+  --rim: #c9fbec; /* design-lint-ignore: game art (the pool) */
+  --ink: #2e1a05; /* design-lint-ignore: game art (words on the pool) */
+  --go: linear-gradient(90deg, #1e2358, #302f58); /* design-lint-ignore: game art (the button) */
+  --go-ink: #fff; /* design-lint-ignore: game art (the button) */
+}
+.fld-pool[data-pool="3"] {
+  --f1: #ffe983; /* design-lint-ignore: game art (the pool) */
+  --f2: #ffc010; /* design-lint-ignore: game art (the pool) */
+  --f3: #ffd83f; /* design-lint-ignore: game art (the pool) */
+  --f4: #ffa812; /* design-lint-ignore: game art (the pool) */
+  --b0: #ffe469; /* design-lint-ignore: game art (the pool) */
+  --b1: #ffcb29; /* design-lint-ignore: game art (the pool) */
+  --b2: #ffb50d; /* design-lint-ignore: game art (the pool) */
+  --b3: #ffc21c; /* design-lint-ignore: game art (the pool) */
+  --out: #c5660a; /* design-lint-ignore: game art (the pool) */
+  --rim: #ffe98a; /* design-lint-ignore: game art (the pool) */
+  --ink: #2e1a05; /* design-lint-ignore: game art (words on the pool) */
+  --go: linear-gradient(90deg, #1e2358, #302f58); /* design-lint-ignore: game art (the button) */
+  --go-ink: #fff; /* design-lint-ignore: game art (the button) */
+}
+.fld-pool[data-pool="4"] {
+  --f1: #ffc98f; /* design-lint-ignore: game art (the pool) */
+  --f2: #ff9226; /* design-lint-ignore: game art (the pool) */
+  --f3: #ffa94c; /* design-lint-ignore: game art (the pool) */
+  --f4: #f57a10; /* design-lint-ignore: game art (the pool) */
+  --b0: #ffc283; /* design-lint-ignore: game art (the pool) */
+  --b1: #ffa443; /* design-lint-ignore: game art (the pool) */
+  --b2: #ff8f22; /* design-lint-ignore: game art (the pool) */
+  --b3: #ff9a34; /* design-lint-ignore: game art (the pool) */
+  --out: #a6470a; /* design-lint-ignore: game art (the pool) */
+  --rim: #ffdcb5; /* design-lint-ignore: game art (the pool) */
+  --ink: #2e1a05; /* design-lint-ignore: game art (words on the pool) */
+  --go: linear-gradient(90deg, #1e2358, #302f58); /* design-lint-ignore: game art (the button) */
+  --go-ink: #fff; /* design-lint-ignore: game art (the button) */
+}
+.fld-pool[data-pool="5"] {
+  --f1: #b98aff; /* design-lint-ignore: game art (the pool) */
+  --f2: #6f2fd6; /* design-lint-ignore: game art (the pool) */
+  --f3: #8a4bea; /* design-lint-ignore: game art (the pool) */
+  --f4: #5f25c2; /* design-lint-ignore: game art (the pool) */
+  --b0: #8f55ee; /* design-lint-ignore: game art (the pool) */
+  --b1: #7738dc; /* design-lint-ignore: game art (the pool) */
+  --b2: #6829c8; /* design-lint-ignore: game art (the pool) */
+  --b3: #5c20b6; /* design-lint-ignore: game art (the pool) */
+  --out: #3b0f8a; /* design-lint-ignore: game art (the pool) */
+  --rim: #d9bfff; /* design-lint-ignore: game art (the pool) */
+  --ink: #fff; /* design-lint-ignore: game art (words on the pool) */
+  --go: linear-gradient(180deg, #ffd934, #ffdb38); /* design-lint-ignore: game art (the button) */
+  --go-ink: #14203a; /* design-lint-ignore: game art (the button) */
+}
+.fld-pool {
+  color: var(--ink);
+  animation: none;
+}
+.fld-pool-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 49%;
+  animation: fld-pool 520ms cubic-bezier(0.25, 0.8, 0.3, 1.15) both;
+}
+@keyframes fld-pool {
+  from {
+    opacity: 0;
+    transform: scale(0.3, 0.18);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(0.62, 0.44);
+  }
+}
+.fld-pool-words {
+  position: absolute;
+  inset: 0;
+  animation: fld-rise 320ms ease-out 380ms both;
+}
+@keyframes fld-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.fld-pool[data-still] > * {
+  animation: none;
+}
+.fld-pool svg {
+  overflow: visible;
+}
+.fld-s1 { stop-color: var(--f1); }
+.fld-s2 { stop-color: var(--f2); }
+.fld-s3 { stop-color: var(--f3); }
+.fld-s4 { stop-color: var(--f4); }
+.fld-d1 { stop-color: color-mix(in srgb, var(--f1) 75%, #fff); } /* design-lint-ignore: game art (a drop) */
+.fld-d2 { stop-color: var(--b0); }
+.fld-d3 { stop-color: color-mix(in srgb, var(--out) 82%, #101426); } /* design-lint-ignore: game art (a drop) */
+.fld-pool-shadow {
+  fill: #0a0d18; /* design-lint-ignore: game art (the pool's shadow) */
+  fill-opacity: 0.5;
+  transform: translate(3px, 9px);
+  filter: blur(7px);
+}
+.fld-pool-band[data-band="0"] { fill: var(--b0); }
+.fld-pool-band[data-band="1"] { fill: var(--b1); }
+.fld-pool-band[data-band="2"] { fill: var(--b2); }
+.fld-pool-band[data-band="3"] { fill: var(--b3); }
+.fld-pool-line {
+  fill: none;
+  stroke: #fff; /* design-lint-ignore: game art (the pool's waves) */
+  stroke-opacity: 0.6;
+  stroke-width: 1.2;
+}
+.fld-pool-rim {
+  fill: none;
+  stroke: var(--rim);
+  stroke-width: 8;
+}
+.fld-pool-edge {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 2.4;
+}
+.fld-pool-shine {
+  fill: none;
+  stroke: #fff; /* design-lint-ignore: game art (the pool's shine) */
+  stroke-opacity: 0.6;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.fld-pool-under {
+  fill: #0a0d18; /* design-lint-ignore: game art (a drop's shade) */
+  fill-opacity: 0.18;
+}
+.fld-pool-spark {
+  fill: #fff; /* design-lint-ignore: game art (a drop) */
+  fill-opacity: 0.85;
+}
+.fld-pool-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.fld-pool-total {
+  font-size: 60px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+}
+.fld-pool-wait {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+.fld-pool-part {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  font-family: var(--jz-font);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.fld-pool-part > span {
+  position: absolute;
+  translate: -50% -50%;
+  font-size: 15.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.fld-pool-part > b {
+  position: absolute;
+  right: 63px;
+  translate: 0 -50%;
+  font-size: 20px;
+  font-weight: 700;
+}
+.fld-pool-result {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.fld-pool-go {
+  border-radius: 50%;
+  color: var(--go-ink);
+  background: var(--go);
+  font-size: 17px;
+}
+.fld-pool-go::before {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 18%;
+  top: 10%;
+  height: 30%;
+  border-top: 2.5px solid rgb(255 255 255 / 0.36); /* design-lint-ignore: game art (the button's shine) */
+  border-radius: 50%;
+}
