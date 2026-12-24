@@ -5,21 +5,19 @@
  *
  * Observes the ended state only. `p` runs 0 to 1; 1 is the settled last frame, which is all reduced motion shows.
  */
-import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
+import { type FinishLengths, type RoundOutcome, scoreOutcome, WIN_SCORE } from "@/lib/roundEnd/types";
 
 import {
-  BARE, caveCourseShown, caveEye, caveMoment, embers, FAR, HALF, paintCave, paintFoot, paintHim, paintTrail, see, sparks, standAt, turned, turnTo, UNIT, type CaveEye, type Course,
+  BARE, casting, caveCourseShown, caveEye, caveMoment, embers, FAR, HALF, paintCave, paintFoot, paintHim, paintTrail, see, sparks, standAt, turned, turnTo, UNIT, type CaveEye, type Course,
 } from "./flipCave.renderer";
 import { caveScore, type CaveState } from "./flipCave";
 import { cvGlow, cvImage, type CvPose } from "./flipCaveArt.renderer";
 
 type Ctx = CanvasRenderingContext2D;
 export const FLIP_FINISH_MS: FinishLengths = { win: 3400, loss: 3400 };
-/** A run with no finish line: it is won at 150 (docs/build-dec-2026). */
-export const FLIP_WIN = 150;
-export function flipOutcome(s: Readonly<CaveState>): RoundOutcome {
-  return caveScore(s as CaveState) >= FLIP_WIN ? { result: "win" } : { result: "loss", cause: "clock" };
-}
+/** A run with no finish line: it is won on its score (docs/build-dec-2026). */
+export const FLIP_WIN = WIN_SCORE;
+export const flipOutcome = (s: Readonly<CaveState>): RoundOutcome => scoreOutcome(caveScore(s as CaveState), "clock");
 
 const TAU = Math.PI * 2;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -104,16 +102,18 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
   ctx.save();
   const light = (o: CaveEye) => {
     const { ctx } = o;
-    const c = see(o, 0, 0, o.far);
     const one = o.f / o.far;
-    if (mouth <= FAR) {
+    const on3d = casting();
+    // In 3D the day, its light on the floor and the gold along it are the scene's own.
+    if (on3d) on3d.mouth = { d: mouth, day: { white: 1 - open * 0.86, floor: lit * (0.75 + 0.6 * burst), edge: part(p, 0.14, 0.3) } };
+    else if (mouth <= FAR) {
       picture(o, "day", mouth);
       const m = mouthAt(o, mouth);
       ctx.fillStyle = `rgba(255,252,240,${1 - open * 0.86})`;
       ctx.fillRect(m.x, m.y, m.w, m.w);
     }
     ctx.globalCompositeOperation = "lighter";
-    daylight(o, Math.min(mouth, FAR), lit * (0.75 + 0.6 * burst));
+    if (!on3d) daylight(o, Math.min(mouth, FAR), lit * (0.75 + 0.6 * burst));
     // Shafts over the roof, out of the mouth.
     const m = mouthAt(o, o.far);
     for (const [a, w, k] of RAYS) {
@@ -136,7 +136,7 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
     }
     ctx.globalCompositeOperation = "source-over";
     // Gold along the floor's edges, from his heels to the day.
-    const glow = part(p, 0.14, 0.3);
+    const glow = on3d ? 0 : part(p, 0.14, 0.3);
     if (glow > 0) {
       const foot = m.y + m.w;
       const near = o.H * 1.02;
@@ -152,8 +152,6 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
         ctx.stroke();
       }
     }
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalCompositeOperation = "source-over";
   };
   turned(v, (o) => paintCave(o, course, mouth > FAR ? 1 : 0, () => light(o)));
   if (burst > 0 || lit > 0) {
@@ -163,6 +161,16 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
     cvGlow(ctx, "255,236,190", c.x, c.y + 0.4 * one, (5 + 9 * burst) * one, 0.12 * lit + 0.95 * burst);
     cvGlow(ctx, "255,255,246", c.x, c.y + 0.4 * one, (3.4 + 4.4 * burst) * one, 0.95 * burst);
     ctx.globalCompositeOperation = "source-over";
+    if (casting()) {
+      // Over the 3D picture light covers instead of adding, so the opening itself is filled, softer at its rim.
+      const m = mouthAt(v, v.far);
+      for (const [out, a] of [[0.16, 0.16], [0.09, 0.26], [0.035, 0.45], [0, 0.85]] as const) {
+        ctx.fillStyle = `rgba(255,254,244,${a * burst})`;
+        ctx.beginPath();
+        ctx.roundRect(m.x - m.w * out, m.y - m.w * out, m.w * (1 + 2 * out), m.w * (1 + 2 * out), m.w * out);
+        ctx.fill();
+      }
+    }
   }
   embers(v, me, p >= 1, 3);
   paintHim(v, me, p >= 0.86 ? "KEY" : flying ? "TUCK" : run(s.tick + ticks));
@@ -194,6 +202,12 @@ export function paintFlipLoss(ctx: Ctx, s: CaveState, W: number, H: number, p: n
   ctx.save();
   turned(v, (o) =>
     paintCave(o, course, 0, () => {
+      const on3d = casting();
+      if (on3d) {
+        on3d.mouth = { d: mouth, door: { shut, dark } };
+        on3d.night = dark;
+        return;
+      }
       const at = mouthAt(o, mouth);
       const pale = o.ctx.createRadialGradient(at.x + at.w / 2, at.y + at.w / 2, 0, at.x + at.w / 2, at.y + at.w / 2, at.w * 0.72);
       pale.addColorStop(0, "#C4DBF6");

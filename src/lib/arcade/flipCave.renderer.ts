@@ -312,7 +312,7 @@ function corners(v: CaveEye): void {
   }
 }
 /** How far a bed of spikes has sunk: one he has passed on his own face or the one over him, so it never hides the way, or the one he crashed in. */
-function sunk(v: CaveEye, c: Course, h: CaveSpan): number {
+export function sunk(v: CaveEye, c: Course, h: CaveSpan): number {
   const gone = (h.w - c.on) % 2 ? 0 : clamp((v.now - h.b) * UNIT * 0.8);
   return Math.max(gone, h.b <= c.sinkTo ? c.sink : 0);
 }
@@ -625,8 +625,43 @@ export interface Course {
   /** The face he is on, or nearest. */
   on: number;
 }
+/* ---- The 3D view (src/lib/three/games/flipCave3d.ts) ---- */
+
+/** The day past the cave's mouth in a finish: how far off, and what stands in it. */
+export interface CaveMouth {
+  d: number;
+  /** The day (its white light 0 to 1, and how much of it lies on the floor) or the shutting stone (how far down) over pale light (how dark). */
+  day?: { white: number; floor: number; edge: number };
+  door?: { shut: number; dark: number };
+}
+/** What this painter draws for the 3D view: the light, the marks and the trail, with the cave and the Captain noted instead of painted. */
+export interface CaveCast {
+  eye: CaveEye | null;
+  course: Course | null;
+  chamber: number;
+  mouth: CaveMouth | null;
+  him: { me: Stand; pose: CvPose; spin: number } | null;
+  /** How far the night has closed in (0 to 1). */
+  night: number;
+}
+let cast: CaveCast | null = null;
+export const casting = (): CaveCast | null => cast;
+export function castCave(draw: () => void): CaveCast {
+  const list: CaveCast = (cast = { eye: null, course: null, chamber: 0, mouth: null, him: null, night: 0 });
+  try {
+    draw();
+  } finally {
+    cast = null;
+  }
+  return list;
+}
 /** The whole cave as one picture: the four faces, then what stands on them from the far end to the near. */
 export function paintCave(v: CaveEye, c: Course, chamber = 1, between?: () => void): void {
+  if (cast) {
+    Object.assign(cast, { eye: v, course: c, chamber });
+    between?.();
+    return;
+  }
   paintFaces(v, c, chamber);
   between?.();
   const pieces: Piece[] = [];
@@ -642,6 +677,7 @@ export function paintCave(v: CaveEye, c: Course, chamber = 1, between?: () => vo
  */
 const backs = new WeakMap<Ctx, { c: HTMLCanvasElement; g: Ctx }>();
 export function turned(v: CaveEye, paint: (o: CaveEye) => void): void {
+  if (cast) return paint(v);
   const base = Math.round(v.roll);
   const by = v.roll - base;
   let on = backs.get(v.ctx);
@@ -711,6 +747,11 @@ export function paintHim(v: CaveEye, me: Stand, pose: CvPose, spin = 0, near = 0
     ctx.translate(0, -HIM * one);
     ctx.rotate(spin);
     ctx.translate(0, HIM * one);
+  }
+  if (cast) {
+    // He stands in the 3D picture: the light painted so far opens round him.
+    cast.him = { me, pose, spin };
+    ctx.globalCompositeOperation = "destination-out";
   }
   if (sheet) {
     const [x, y, w, h] = poseCell(pose);
@@ -898,6 +939,8 @@ const feet = new WeakMap<Ctx, HTMLCanvasElement>();
 export function paintFoot(v: CaveEye, paint: (low: CaveEye) => void, hold = reducedMotion()): void {
   const edge = actionEdges.get(v.ctx.canvas)?.canvas;
   if (!edge) return;
+  // Under the 3D picture the strip is cut from that picture (three/games/actionFoot3d.ts).
+  if (cast) return;
   if (!hold) feet.delete(v.ctx);
   actionFoot(v.ctx, v.W, v.H, (foot, end) => {
     // Under reduced motion the strip is held still, and laid again if it is ever cleared.

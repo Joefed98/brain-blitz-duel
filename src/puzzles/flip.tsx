@@ -81,6 +81,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeCanvasStage
       // flipRev 16 shows no other runners: where they are would give a gate’s way through away. Only how far along the cave
       // he is goes out, for the header's strip.
+      view3d="flip"
       ghost={data?.flipRev === FLIP_REV_CAVE ? caveProgress : COURSE_GHOSTS.flip.read}
       diagKey="flip"
       label={gameDisplayName("flip")}
