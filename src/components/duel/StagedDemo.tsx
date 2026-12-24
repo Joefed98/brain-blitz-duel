@@ -63,6 +63,17 @@ export function StagedDemo({ demo, onReady, onCaption }: { demo: StagedDemoRow; 
 }
 
 /**
+ * The kept board reply for what the stage sent: the clip's next one. Word Thief also asks on each letter's beat, which
+ * falls between its words by a hair either way, so it is answered by how many words were sent (the last kept such reply:
+ * its board, and the most letters; the stage shows only those its clock has reached).
+ */
+function boardFor(log: StagedDemoLog, clip: StagedDemoLog["clips"][number], sent: string, used: { moves: number }): string | undefined {
+  if (!sent.startsWith("wt1:")) return clip.moves?.[used.moves++];
+  const words = sent.slice(4).split(",").filter(Boolean).length;
+  return log.clips.flatMap((c) => c.moves ?? []).filter((m) => (JSON.parse(m) as { verdicts?: unknown[] }).verdicts?.length === words).at(-1);
+}
+
+/**
  * The server's recorded reply to a word: this clip's next one for that word, else any clip's (a stage that keeps no
  * replies asks again about the words on its board after a cut), else this clip's next (a path's word is not its own).
  */
@@ -242,8 +253,10 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       if (!region) return;
       const at = { x: log.shell.x + x * log.w, y: log.shell.y + y * log.h };
       const page = demoToPage(at.x, at.y);
-      const hit = document.elementFromPoint(page.x, page.y);
-      const under = hit && region.contains(hit) ? hit : null;
+      // The topmost of the stage's own: the intro's still picture lies over the demo until it is ready.
+      const hits = document.elementsFromPoint(page.x, page.y);
+      const hit = hits[0];
+      const under = hits.find((el) => region.contains(el)) ?? null;
       const target = kind === 0 ? under : (held.captured ?? under);
       if (kind === 0) {
         held.captured = null;
@@ -316,6 +329,8 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       }
     };
     const fresh = !engine && !current.on;
+    // Earlier touches played again on a stage that keeps nothing wait for it to have measured itself.
+    const settleAt = current.pre && !current.state ? 2 : 0;
 
     let still = { tick: -1, since: 0 };
     // How long a cut's fresh stage took to draw itself: its touches wait for it.
@@ -330,7 +345,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
           return;
         }
       }
-      if (fresh && frames === 0) {
+      if (fresh && frames === settleAt) {
         late = Math.max(0, Date.now() - turn.start - 60);
         // (A stage that keeps its play under its round's start time, as Triads does, stays where it is.)
         if (late > 0 && !Object.keys(current.state ?? {}).some((name) => /\d{13}/.test(name))) flushSync(() => setSlip({ mount: turn.mount, ms: late }));
@@ -394,7 +409,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
         const v = replyFor(log, clip, word, replies.current);
         return Promise.resolve({ ...(v ?? { valid: false }), points: v?.points ?? 0, word: v?.word ?? word });
       }}
-      checkMoves={() => Promise.resolve(JSON.parse(clip.moves?.[replies.current.moves++] ?? "null") as never)}
+      checkMoves={(sent) => Promise.resolve(JSON.parse(boardFor(log, clip, sent, replies.current) ?? "null") as never)}
     />
   );
   const thumbRow = hasThumbRow(puzzle.type);

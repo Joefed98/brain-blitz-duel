@@ -102,8 +102,10 @@ const page = (p: Spot): Pt => {
   return [at.x, at.y + TOP];
 };
 async function trace(d: Driver, path: readonly Spot[]): Promise<void> {
-  for (const p of path) {
-    await d.move(page(p));
+  // Each spot on its own tick: a step now and then lands a tick early or late.
+  const from = await d.tick();
+  for (let at = 0; at < path.length; at = (await d.tick()) - from) {
+    await d.move(page(path[at]!));
     await d.step();
   }
 }

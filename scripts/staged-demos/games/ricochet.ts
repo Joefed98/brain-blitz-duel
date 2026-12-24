@@ -33,7 +33,7 @@ export default (async (d) => {
     if (!ok(s)) throw new Error(`off the plan: ${what}`);
   };
 
-  await d.clip("Wait to crouch, then tap", () => to(194));
+  await d.clip("Wait to crouch, then tap", () => to(202));
   await check("one leap", (s) => s.hits === 0 && s.leaps === 1);
   await d.clip("Tap to leap across", () => to(354));
   await check("quick leaps", (s) => s.hits === 0 && s.leaps === 5);

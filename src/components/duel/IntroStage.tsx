@@ -87,7 +87,8 @@ export function IntroStage({
             top: (box.h - foot - demoH) / 2,
             width: demoW,
             height: demoH,
-            visibility: playing ? "visible" : "hidden",
+            // A staged demo's first touches land while it gets ready: a hidden element can't be touched, a clear one can.
+            ...(captioned ? { opacity: playing ? 1 : 0 } : { visibility: playing ? "visible" : "hidden" }),
           }}
         >
           {demo!(onReady, setCaption)}

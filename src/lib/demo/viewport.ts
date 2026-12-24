@@ -73,13 +73,16 @@ export function withDemoHits<T>(fire: () => T): T {
   const doc = Document.prototype;
   const one = doc.elementFromPoint;
   const all = doc.elementsFromPoint;
-  doc.elementFromPoint = function (this: Document, x: number, y: number) {
+  // Only the demo's own: the intro's still picture may lie over it until it is ready.
+  const own = (page: Document, x: number, y: number) => {
     const p = demoToPage(x, y);
-    return one.call(this, p.x, p.y);
+    return all.call(page, p.x, p.y).filter(inside);
+  };
+  doc.elementFromPoint = function (this: Document, x: number, y: number) {
+    return own(this, x, y)[0] ?? null;
   };
   doc.elementsFromPoint = function (this: Document, x: number, y: number) {
-    const p = demoToPage(x, y);
-    return all.call(this, p.x, p.y);
+    return own(this, x, y);
   };
   try {
     return fire();
