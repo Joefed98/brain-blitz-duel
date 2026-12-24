@@ -520,7 +520,7 @@ for (const [entry, spec] of [[entryV1, STORM_STD_SPEC], [dealtEntry, STORM_STD_S
     at.length = 0;
     drawStormRunPicture(ctx, { ...summary, hitMarks: Array.from({ length: 5 }, (_, tick) => ({ tick, x, y: 400 })) }, { width: 180, height: 332 });
     ok(at.length === 5, `picture: five hits on one spot (x ${x}) are all numbered`);
-    ok(at.every(([px]) => px >= 20 && px <= STORM_W - 20) && at.every(([px], i) => at.every(([qx], j) => i === j || Math.abs(px - qx) >= 36)), `picture: the five numbers (x ${x}) stand clear of each other inside the arena`);
+    ok(at.every(([px]) => px >= 20 && px <= STORM_W - 20) && at.every(([px, py], i) => at.every(([qx, qy], j) => i === j || Math.abs(px - qx) >= 36 || Math.abs(py - qy) >= 36)), `picture: the five numbers (x ${x}) stand clear of each other inside the arena`);
   }
 }
 

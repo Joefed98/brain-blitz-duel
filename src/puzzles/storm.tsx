@@ -7,6 +7,7 @@
  * keys move the target.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { revealOverflow } from "@/components/duel/revealOverflow";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
@@ -231,7 +232,7 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     if (!box) return;
     const scroller = scrollerOf(card.current);
     if (!scroller) return;
-    const over = scroller.scrollHeight - scroller.clientHeight;
+    const over = revealOverflow(scroller);
     if (over > 0 && box.h > PICTURE_MIN_H) {
       const h = Math.max(PICTURE_MIN_H, box.h - over - 1);
       setBox({ ...box, h, w: Math.round((h * STORM_WORLD_W) / STORM_ARENA_H) });
