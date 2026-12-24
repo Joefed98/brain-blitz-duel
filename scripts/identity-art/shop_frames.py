@@ -436,7 +436,19 @@ def published_name(item, layer=None):
     return f"frame5.{item.removeprefix('frame.')}{'.' + layer if layer else ''}.webp"
 
 
+def publish(item, layer, img):
+    """What the app loads. Nearly all of a frame's weight is its edge (alpha), which needs no more care than its
+    colour; light alone is soft and needs less of both."""
+    q, aq = (88, 80) if layer is None else (70, 70)
+    b = io.BytesIO()
+    img.save(b, "WEBP", quality=q, alpha_quality=aq, method=6)
+    (PUBLISHED / published_name(item, layer)).write_bytes(b.getvalue())
+    print(f"{item}{'.' + layer if layer else ''}: {len(b.getvalue()) / 1024:.1f} KB", flush=True)
+
+
 def main():
+    """shop_frames.py [frames…] [--check | --publish | --samples=N --scale=S --out=<folder>]: --publish writes the app's
+    files again from the masters, with no render."""
     import render_all
     from PIL import Image
 
@@ -450,6 +462,11 @@ def main():
     outdir = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--out=")), None)
     scale = next((float(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--scale=")), 1.0)
     failed = []
+    if "--publish" in sys.argv:
+        for item in args or list(FRAMES):
+            for layer in [None, *FRAMES[item][1]]:
+                publish(item, layer, Image.open(MASTERS / f"{item}{'.' + layer if layer else ''}.webp").convert("RGBA"))
+        return
     for item in args or list(FRAMES):
         base = render(item, samples, None, scale)
         for layer, img in [(None, base)] + [(ly, light(base, render(item, samples, ly, scale))) for ly in FRAMES[item][1]]:
@@ -464,13 +481,7 @@ def main():
                 failed += [] if ok else [key]
                 continue
             mpath.write_bytes(FB.webp(img, 92))
-            q = 88 if layer is None else 72  # light alone is soft: it needs less
-            data = FB.webp(img, q)
-            while len(data) > 78 * 1024 and q > 60:
-                q -= 6
-                data = FB.webp(img, q)
-            (PUBLISHED / published_name(item, layer)).write_bytes(data)
-            print(f"{key}: {len(data) / 1024:.1f} KB, q{q}", flush=True)
+            publish(item, layer, img)
     if check:
         print("shop_frames --check: " + ("FAIL " + ", ".join(failed) if failed else "every frame renders as its master"))
         sys.exit(1 if failed else 0)
