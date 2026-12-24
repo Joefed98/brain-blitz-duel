@@ -15,7 +15,7 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
-import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
+import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
 import { reducedMotion } from "./art.renderer";
 import { polyPath, project, projectPoly, type ChaseCam, type Projected, type V3 } from "./chaseCam";
 import { rivalAt, slipstreamGameFor, slipstreamPlace, SS_DIST, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
@@ -80,6 +80,8 @@ interface Bounds {
   y0: number;
   x1: number;
   y1: number;
+  /** Where the sky starts, while only the strip under the world is painted (y0 is the strip's own top then). */
+  sky?: number;
 }
 
 /** Whether any of a polygon's points could show inside the bounds (a cheap reject). */
@@ -157,7 +159,7 @@ function strip(cam: ChaseCam, s0: number, s1: number, e0: number, e1: number, up
 /** The hall, the infield and the track, far to near (the riders and drafts go on top). */
 function drawHall(ctx: CanvasRenderingContext2D, cam: ChaseCam, b: Bounds, tick: number): void {
   // The roof and the far wall: a dark vault with rows of lamps (flat: it never moves against the stands enough to read).
-  const sky = ctx.createLinearGradient(0, b.y0, 0, cam.cy + 40);
+  const sky = ctx.createLinearGradient(0, b.sky ?? b.y0, 0, cam.cy + 40);
   sky.addColorStop(0, "#05070E");
   sky.addColorStop(1, "#141B30");
   ctx.fillStyle = sky;
@@ -607,11 +609,13 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Sli
   ctx.beginPath();
   // Only round the world (its own canvas covers the rest), overlapping it by SEAM units: the world's canvas is resampled
   // to the screen, so its edge pixels are part see-through and must have the same view under them, not a stale frame.
-  if (view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
-  if (view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
+  const below = onlyBelowShows(view, W);
+  if (!below && view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
+  if (!below && view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
   if (view.bottom > H - SEAM) ctx.rect(view.left, H - SEAM, view.right - view.left, view.bottom - H + SEAM);
   ctx.clip();
-  drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
+  // The strip's own bounds: drawHall leaves out every stretch of the hall that never reaches it.
+  drawView(ctx, s, { x0: view.left, y0: below ? H - SEAM : view.top, x1: view.right, y1: view.bottom, sky: view.top });
   ctx.restore();
 }
 
@@ -622,6 +626,7 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Sli
  */
 export const slipstreamAmbient: ArenaAmbient = {
   region: "all",
+  kept: () => beyondState !== null && beyondState.ended === 0,
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view, clipTop: Math.max(view.top, view.boxTop ?? 0) };
     lastBeyond = null;
@@ -769,7 +774,6 @@ export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number;
   ctx.beginPath();
   ctx.rect(v.left, b.clipTop, v.right - v.left, v.bottom - b.clipTop);
   ctx.clip();
-  slipstreamScene(ctx, v);
   const kx = src.width / (drawn.right - drawn.left);
   const ky = src.height / (drawn.bottom - drawn.top);
   // (sx, sy) in world units, mapped into the canvas that covers `drawn`.
@@ -782,6 +786,7 @@ export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number;
     ctx.restore();
     return;
   }
+  slipstreamScene(ctx, v);
   const down = Math.min(H, v.bottom - H);
   if (down > 0) band(0, H - 2, W, 2, 0, H, W, down);
   const up = Math.min(H, -v.top);
