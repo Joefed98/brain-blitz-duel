@@ -1,6 +1,6 @@
 # Batch health, 24 December 2026
 
-Checks that already failed on `claude/gameplay-batch-dec22` (at `9524cbd68`; its newer commit `de1baace9`, with the looks builds merged by then, is merged in here) before any looks work, found from draft PRs 860 to 881, and the five answers given on 24 December. The exact lines of every changed check are in this branch's diff.
+Checks that already failed on `claude/gameplay-batch-dec22` (at `9524cbd68`; its newer commit `8a7ade251`, with the looks builds merged by then, is merged in here) before any looks work, found from draft PRs 860 to 881, and the five answers given on 24 December. The exact lines of every changed check are in this branch's diff.
 
 ## Done
 
@@ -66,7 +66,7 @@ It breaks the stamping rule on paper and hurts no stored round: a round keeps it
 | `f1569f11d` | before PR 750 | 2,832 | 0 | 0 |
 | `73e2e2bc2`, 22 Dec | `main` today | 2,832 | 0 | 0 |
 
-That is 17,088 plays of the four games, Box Six and Hanoi, on all four levels. As a control, taking 10 s off the clock changed 945 of 2,832 scores, so the test does see a difference. The commits were found by dealing at every 12th merge on `main` since the recording and narrowing down wherever two samples differed. A change that was made and undone between two samples would not show.
+That is 17,088 plays of the four games, Box Six and Hanoi, on all four levels. All 17,088 were graded once more after the last merge of the batch (`8a7ade251`), with no difference. As a control, taking 10 s off the clock changed 945 of 2,832 scores, so the test does see a difference. The commits were found by dealing at every 12th merge on `main` since the recording and narrowing down wherever two samples differed. A change that was made and undone between two samples would not show.
 
 **Proof 2, the recorded runs.** Every check that regrades recorded rounds of these games was run once:
 
@@ -357,7 +357,7 @@ Written before the looks builds started joining the batch. Notes for a PR that i
 | replay-flow | 9 of 10 | 10 of 10 | Heave's looped walk on a random board |
 | game-catalogue | fail | 10 of 10 | skips `.d.ts` files |
 | vertigo-tilt, vertigo-drag | pass | 10 of 10, 10 of 10 | the same move |
-| deal-identity | fail in every part | 11 of 12 parts 10 of 10; part 4 fails 10 of 10 on the whole rooms | 29 missing pins added |
+| deal-identity | fail in every part | 11 of 12 parts 10 of 10; part 4 fails 10 of 10 on the whole rooms | 29 missing pins added; the ten runs were before the last merge, which added three more pins of its own |
 
 ### Changed or re-run because of this work
 
@@ -376,13 +376,15 @@ Written before the looks builds started joining the batch. Notes for a PR that i
 
 ### Still failing, each for a known reason
 
+Last merge of the batch: `8a7ade251`. After it, every check changed in the second round passed once more, and `deal-identity` failed only on the whole rooms. Rows below that name a looks PR were last run before most of those PRs joined the batch, so some may be settled now.
+
 | Check | Clean batch | Now | Cause |
 | --- | --- | --- | --- |
 | beat-hold | pass | fail (crash) | needs a yes, above |
 | desktop-fairness | fail (Vertigo) | passed before the looks builds merged; now 0 of 5 (Cue Ball) | Vertigo is fixed: its device test moved to `src/lib/heldDevice.ts`. Cue Ball is a new cause, above |
 | flood-wide, depth-d6 | fail | fail | need a yes, above |
 | number-depth, scoring-rev3, pattern-logic-oct14 | fail | fail | old wording or stamps, above |
-| score-bug | fail | 0 of 10, one line | Gemstone, L57: PR 881 |
+| score-bug | fail | pass, once | PR 881 is in, and settled Gemstone's line |
 | practice-challenges | fail (4) | 0 of 10, 2 lines | Box Six's and Exact's speed goals: needs a yes |
 | arena-world | fail | fail | the same 12 problems in eight games, above. Mahjong Solitaire is clean |
 | desktop-layout | not run | pass (3 parts, once) | reads the Mahjong band fix |
