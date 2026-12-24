@@ -125,10 +125,10 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
   const [thumbHost, setThumbHost] = useState<HTMLElement | null>(null);
   // Which showing of which clip (`id` grows for good). An arcade game's stage stays up and is cut in place; a puzzle's
   // is mounted afresh on the clip's own board.
-  const [turn, setTurn] = useState(() => ({ id: 1, clip: 0, start: Date.now() }));
+  const [turn, setTurn] = useState(() => ({ id: 1, clip: 0, start: Date.now(), mount: 1 }));
   const [now, setNow] = useState(() => Date.now());
   const clip = log.clips[turn.clip]!;
-  const stateKey = `intro-demo-${puzzle.type}-${engine ? "run" : turn.id}`;
+  const stateKey = `intro-demo-${puzzle.type}-${engine ? "run" : turn.mount}`;
   const filled = useRef("");
   if (!engine && filled.current !== stateKey) {
     filled.current = stateKey;
@@ -137,8 +137,10 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       fillStageState(stateKey, clip.state, (v) => shiftClock(v, by));
     }
   }
-  const phaseStartedAt = useMemo(() => turn.start - (engine ? 0 : (clip.at ?? 0)), [engine ? 0 : turn.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const phaseStartedAt = useMemo(() => turn.start - (engine ? 0 : (clip.at ?? 0)), [engine ? 0 : turn.mount]); // eslint-disable-line react-hooks/exhaustive-deps
   const replies = useRef({ words: 0, moves: 0 });
+  // The recorded finger, kept across clips that follow straight on.
+  const finger = useRef<{ captured: Element | null; pressedOn: Element | null; down: { x: number; y: number } | null }>({ captured: null, pressedOn: null, down: null });
   const callbacks = useRef({ onReady, onCaption });
   callbacks.current = { onReady, onCaption };
 
@@ -197,15 +199,13 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
     if (!shown) return;
     const current: StagedClip = log.clips[turn.clip]!;
     const start = starts[turn.clip];
-    if (start) startDemoFeed(start.feed, structuredClone(start.state), start.tick);
+    if (start && !(current.on && turn.id > 1)) startDemoFeed(start.feed, structuredClone(start.state), start.tick);
     replies.current = { words: 0, moves: 0 };
     callbacks.current.onCaption?.(current.caption);
     let frame = 0;
     let frames = 0;
     let next = 0;
-    let captured: Element | null = null;
-    let down: { x: number; y: number } | null = null;
-    let pressedOn: Element | null = null;
+    const held = finger.current;
     const last = turn.clip === log.clips.length - 1;
 
     const fire = (kind: 0 | 1 | 2, x: number, y: number) => {
@@ -214,22 +214,22 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       const page = demoToPage(region.offsetLeft + x * log.w, region.offsetTop + y * log.h);
       const hit = document.elementFromPoint(page.x, page.y);
       const under = hit && region.contains(hit) ? hit : null;
-      const target = kind === 0 ? under : (captured ?? under);
+      const target = kind === 0 ? under : (held.captured ?? under);
       if (kind === 0) {
-        captured = null;
-        pressedOn = under;
+        held.captured = null;
+        held.pressedOn = under;
       }
       if (!target) return;
       const proto = Element.prototype;
       const saved = [proto.setPointerCapture, proto.releasePointerCapture, proto.hasPointerCapture] as const;
       proto.setPointerCapture = function (this: Element) {
-        captured = this;
+        held.captured = this;
       };
       proto.releasePointerCapture = function () {
-        captured = null;
+        held.captured = null;
       };
       proto.hasPointerCapture = function (this: Element) {
-        return captured === this;
+        return held.captured === this;
       };
       try {
         const at = { x: region.offsetLeft + x * log.w, y: region.offsetTop + y * log.h };
@@ -237,11 +237,12 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
         withDemoHits(() => target.dispatchEvent(new PointerEvent(kind === 0 ? "pointerdown" : kind === 1 ? "pointermove" : "pointerup", init)));
         if (kind === 2) {
           // A browser's own click: on what the press and the release share. detail 1: a finger's, not a key's.
-          let shared: Element | null = captured ?? under;
+          let shared: Element | null = held.captured ?? under;
+          const pressedOn = held.pressedOn;
           while (shared && pressedOn && !shared.contains(pressedOn)) shared = shared.parentElement;
           if (shared && pressedOn && region.contains(shared)) withDemoHits(() => shared!.dispatchEvent(new MouseEvent("click", { ...init, detail: 1 })));
-          captured = null;
-          pressedOn = null;
+          held.captured = null;
+          held.pressedOn = null;
         }
       } finally {
         [proto.setPointerCapture, proto.releasePointerCapture, proto.hasPointerCapture] = saved;
@@ -269,10 +270,10 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
     const loop = () => {
       const tick = demoFeedTick();
       // An arcade clip runs on its sim's own clock (a slow phone's demo plays slower, never out of step with its thumb).
-      const elapsed = start ? (tick === null ? 0 : ((tick - start.tick) * 1000) / TICKS_PER_SECOND) : Date.now() - turn.start;
+      const elapsed = start ? (tick === null ? 0 : ((tick - (current.from ?? start.tick)) * 1000) / TICKS_PER_SECOND) : Date.now() - turn.start;
       while (next < current.touches.length && current.touches[next]![1] <= elapsed) {
         const [kind, , x, y] = current.touches[next++]!;
-        down = kind === 2 ? null : { x, y };
+        held.down = kind === 2 ? null : { x, y };
         try {
           // Each press and release is committed before the next is aimed, however late its frame.
           if (kind === 1) fire(kind, x, y);
@@ -282,13 +283,20 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
         }
       }
       paint(elapsed);
+      // Where the demo is, for the tools that watch it (scripts/staged-demos-watch.ts).
+      boxRef.current?.setAttribute("data-staged-at", `${turn.id}:${turn.clip}:${Math.round(elapsed)}`);
       if (++frames === 4 && turn.id === 1) callbacks.current.onReady?.();
       const wall = Date.now() - turn.start;
       if (elapsed >= current.ms + (last ? STAGED_LOOP_GAP_MS : 0) || wall > current.ms * 3 + 4000) {
-        // A clip cut while the thumb is down (a long drag's best part): lift it, so nothing stays held into the next.
-        if (down) flushSync(() => fire(2, down!.x, down!.y));
-        if (!engine) clearStageState(stateKey);
-        setTurn((t) => ({ id: t.id + 1, clip: last ? 0 : t.clip + 1, start: Date.now() }));
+        const follows = !last && log.clips[turn.clip + 1]!.on === 1;
+        if (!follows) {
+          // A clip cut while the thumb is down (a long drag's best part): lift it, so nothing stays held into the next.
+          const at = held.down;
+          if (at) flushSync(() => fire(2, at.x, at.y));
+          held.down = null;
+          if (!engine) clearStageState(stateKey);
+        }
+        setTurn((t) => ({ id: t.id + 1, clip: last ? 0 : t.clip + 1, start: follows ? t.start + current.ms : Date.now(), mount: follows ? t.mount : t.mount + 1 }));
         return;
       }
       frame = requestAnimationFrame(loop);

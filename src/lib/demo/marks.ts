@@ -7,11 +7,13 @@ import type { StagedLight, StagedTouch } from "./staged";
 type Place = (x: number, y: number) => { x: number; y: number };
 
 /** The thumb glides in this long before a press, and stays this long after its last. */
-const IN_MS = 320;
-const OUT_MS = 420;
+const IN_MS = 460;
+const OUT_MS = 520;
+/** A quick tap still reads as a press for this long. */
+const PRESS_MS = 240;
 const TRAIL_MS = 380;
-const DOWN_R = 10;
-const UP_R = 13;
+const DOWN_R = 11;
+const UP_R = 14;
 
 export interface Thumb {
   x: number;
@@ -43,11 +45,16 @@ export function thumbAt(touches: readonly StagedTouch[], t: number): Thumb | nul
   const near = next && next[0] === 0 ? next : null;
   const wait = near ? near[1] - t : Infinity;
   const gone = last ? t - last[1] : Infinity;
-  if (near && wait < IN_MS) {
+  if (near && wait < IN_MS && gone >= PRESS_MS) {
     const f = 1 - wait / IN_MS;
     const from = last && gone < 1500 ? { x: last[2], y: last[3] } : { x: near[2], y: Math.min(1, near[3] + 0.06) };
     const ease = 1 - (1 - f) * (1 - f);
     return { x: from.x + (near[2] - from.x) * ease, y: from.y + (near[3] - from.y) * ease, pressed: false, since: 0, alpha: last && gone < OUT_MS + IN_MS ? 1 : f, trail: [] };
+  }
+  if (last && at > 0 && touches[at - 1]) {
+    let down = at;
+    while (down > 0 && touches[down]![0] !== 0) down--;
+    if (t - touches[down]![1] < PRESS_MS) return { x: last[2], y: last[3], pressed: true, since: t - touches[down]![1], alpha: 1, trail: [] };
   }
   if (last && gone < OUT_MS) return { x: last[2], y: last[3], pressed: false, since: 0, alpha: near && wait < OUT_MS + IN_MS ? 1 : 1 - gone / OUT_MS, trail: [] };
   return null;
@@ -76,15 +83,15 @@ export function drawThumb(ctx: CanvasRenderingContext2D, thumb: Thumb | null, pl
   if (thumb.pressed && thumb.since < 360) {
     const f = thumb.since / 360;
     ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - f)})`;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(x, y, DOWN_R + 14 * f, 0, Math.PI * 2);
+    ctx.arc(x, y, DOWN_R + 18 * f, 0, Math.PI * 2);
     ctx.stroke();
   }
   // White inside a dark rim, so it reads on every board.
   ctx.beginPath();
   ctx.arc(x, y, thumb.pressed ? DOWN_R : UP_R, 0, Math.PI * 2);
-  ctx.fillStyle = `rgba(255,255,255,${thumb.pressed ? 0.85 : 0.4})`;
+  ctx.fillStyle = `rgba(255,255,255,${thumb.pressed ? 0.92 : 0.55})`;
   ctx.fill();
   ctx.strokeStyle = "rgba(6,8,15,0.75)";
   ctx.lineWidth = 3;

@@ -21,6 +21,10 @@ import type { PuzzleData, PuzzleType } from "../../src/lib/duel/types";
 import type { StagedClip, StagedDemoLog, StagedLight, StagedTouch } from "../../src/lib/demo/staged";
 import { decode, exampleBody } from "../number-demos-record";
 import { exampleFor } from "../shots/examples";
+import { generatePuzzle } from "../../src/lib/duel/generate.server";
+import { INTRO_EXAMPLE_SEED } from "../../src/lib/duel/puzzleDemo";
+import { withSeededRandom } from "../../src/lib/duel/random";
+import { UNBLOCK_BANK } from "../../src/lib/duel/unblockBank.server";
 
 export const FIXTURE_DIR = "scripts/fixtures/staged-demos";
 export const fixturePath = (game: string): string => `${FIXTURE_DIR}/${game}.json`;
@@ -36,6 +40,13 @@ export interface StagedFixture {
 }
 
 export const digestOf = (puzzle: unknown): string => createHash("sha256").update(JSON.stringify(puzzle)).digest("hex").slice(0, 16);
+
+/** The intro example as the dev server deals it (Gridlock's is the bank table's first row, as pattern-demos-serve loads it). */
+export function stagedExample(game: PuzzleType): PuzzleData {
+  if (game !== "unblock") return exampleFor(game);
+  const [layout, min, solution] = UNBLOCK_BANK[0]!.split("|");
+  return withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle("unblock", { unblockRow: { layout: layout!, min_moves: Number(min), solution: solution! } as never })) as PuzzleData;
+}
 
 /** A point on the page, px. */
 export type Pt = [number, number];
@@ -113,6 +124,11 @@ export class Driver {
   private frame: StagedDemoLog["frame"];
   private size = { w: 0, h: 0 };
   private finger: Pt | null = null;
+  private down = false;
+  /** Nothing has happened since the last clip ended: the next one goes straight on. */
+  private idle = false;
+  private inClip = false;
+  private lastEnd = 0;
   /** The whole example, its answers included. */
   readonly puzzle: Loose;
   readonly pub: PuzzleData;
@@ -125,7 +141,7 @@ export class Driver {
     readonly game: PuzzleType,
     private readonly verbose: boolean,
   ) {
-    this.puzzle = exampleFor(game);
+    this.puzzle = stagedExample(game);
     this.pub = splitPuzzle(this.puzzle as PuzzleData).pub as PuzzleData;
     this.engine = usesArcadeClock(game);
   }
@@ -165,16 +181,20 @@ export class Driver {
   /** Opens a fresh round of the example, up to its first live tick. A second call starts another run. */
   async open(): Promise<void> {
     const { page } = this;
+    this.idle = false;
+    this.down = false;
     if (this.size.w && this.engine) await this.closeRun();
     if (this.engine) await page.clock.resume().catch(() => undefined);
     await page.goto(`${this.origin}/practice?game=${encodeURIComponent(this.game)}`, { waitUntil: "domcontentloaded" });
     const start = page.getByRole("button", { name: /^(Ready|Play)$/ }).first();
     await start.waitFor({ timeout: 240_000 });
+    this.log("dealt");
     await page.waitForTimeout(1200);
     await start.click();
     await page.locator("[data-game-stage]").first().waitFor({ timeout: 60_000 });
+    this.log("on the board");
     if (this.engine) {
-      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1));
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 400));
       await page.locator("[data-game-region] canvas, [data-game-region] [data-game-arena]").first().waitFor({ state: "attached", timeout: 60_000 });
     }
     if (JSON.stringify(this.dealt()) !== JSON.stringify(this.pub)) throw new Error(`${this.game}: the page was not dealt this tree's example`);
@@ -227,21 +247,52 @@ export class Driver {
     return this.page.evaluate(() => ((window as Loose).__sd.state()?.tick ?? 0) as number);
   }
 
-  /** Steps an arcade round `n` sim ticks (one at a time, so a touch between two lands on the next). */
+  /** Steps an arcade round `n` sim ticks. */
   async step(n = 1): Promise<void> {
-    for (let i = 0; i < n; i++) {
-      this.debt += TICK_MS;
-      const ms = Math.floor(this.debt);
-      this.debt -= ms;
-      await this.page.clock.runFor(ms);
-    }
+    if (n <= 0) return;
+    this.busy();
+    this.debt += TICK_MS * n;
+    const ms = Math.floor(this.debt);
+    this.debt -= ms;
+    await this.page.clock.runFor(ms);
   }
   private debt = 0;
 
   /** Waits: an arcade round's sim time, a puzzle's real time. */
   async wait(ms: number): Promise<void> {
+    this.busy();
     if (this.engine) return this.step(Math.max(1, Math.round(ms / TICK_MS)));
     await this.page.waitForTimeout(ms);
+  }
+
+  /**
+   * Follows a planned run (a proof's planner: scripts/*-player.ts and the like) with the finger until sim tick `until`:
+   * `at` holds, by the tick an input lands on, what the finger does just before it.
+   */
+  async follow(at: ReadonlyMap<number, () => Promise<void>>, until: number): Promise<void> {
+    const ticks = [...at.keys()].sort((a, b) => a - b);
+    for (let now = await this.tick(); now < until; ) {
+      if (at.has(now + 1)) {
+        await at.get(now + 1)!();
+        await this.step();
+      } else {
+        const next = ticks.find((t) => t > now + 1) ?? until;
+        await this.step(Math.min(next - 1, until) - now);
+      }
+      const was = now;
+      now = await this.tick();
+      if (now <= was) await this.step();
+      if (await this.over()) return;
+    }
+  }
+  /** The round's sim no longer moves (it is over). */
+  private lastTick = -1;
+  private still = 0;
+  private async over(): Promise<boolean> {
+    const t = await this.tick();
+    this.still = t === this.lastTick ? this.still + 1 : 0;
+    this.lastTick = t;
+    return this.still > 40;
   }
 
   /** Steps until `test` holds for the sim's state (at most `max` ticks): true when it did. */
@@ -282,9 +333,14 @@ export class Driver {
     return [a.l + (x / a.ww) * a.w, a.t + (y / a.wh) * a.h];
   }
 
+  private busy(): void {
+    if (!this.inClip) this.idle = false;
+  }
   private async touch(type: "touchStart" | "touchMove" | "touchEnd", at: Pt | null): Promise<void> {
     await this.cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [{ x: at[0], y: at[1], radiusX: 6, radiusY: 6, force: 1, id: 1 }] : [] });
     if (at) this.finger = at;
+    this.down = at !== null;
+    this.busy();
   }
   async press(target: Target, fx?: number, fy?: number): Promise<void> {
     await this.touch("touchStart", await this.pt(target, fx, fy));
@@ -369,9 +425,14 @@ export class Driver {
 
   /** One stage of the demo: what `play` does is recorded under `caption`. */
   async clip(caption: string, play: () => Promise<void>): Promise<void> {
-    const start = await this.page.evaluate(async (engine) => {
+    const on = this.idle;
+    this.inClip = true;
+    // A finger already down shows from the clip's first frame.
+    const r0 = this.down ? await this.region() : null;
+    const held = r0 ? [on ? 1 : 0, 0, Math.round(((this.finger![0] - r0.x) / r0.w) * 1e5) / 1e5, Math.round(((this.finger![1] - r0.y) / r0.h) * 1e5) / 1e5] : null;
+    const start = await this.page.evaluate(async ({ engine, held }) => {
       const sd = (window as Loose).__sd;
-      sd.touches = [];
+      sd.touches = held ? [held] : [];
       const p = sd.props();
       let state: string | undefined;
       if (!engine) {
@@ -381,7 +442,8 @@ export class Driver {
       sd.zero = sd.now();
       sd.on = true;
       return { zero: sd.zero as number, tick: engine ? (sd.state().tick as number) : 0, at: engine ? 0 : Date.now() - (p?.phaseStartedAt ?? Date.now()), state };
-    }, this.engine);
+    }, { engine: this.engine, held });
+    if (on) this.clips[this.clips.length - 1]!.ms += Math.round(start.zero - this.lastEnd);
     this.clipZero = start.zero;
     this.lights = [];
     const words = this.words.length;
@@ -393,18 +455,24 @@ export class Driver {
     const end = await this.page.evaluate(() => {
       const sd = (window as Loose).__sd;
       sd.on = false;
-      return { ms: sd.now() - sd.zero, touches: sd.touches as StagedTouch[] };
+      const now = sd.now();
+      return { now, ms: now - sd.zero, touches: sd.touches as StagedTouch[] };
     });
     await this.noteCrop();
     const clip: StagedClip = { caption, ms: Math.round(end.ms), touches: end.touches };
     if (this.lights.length) clip.lights = this.lights;
+    this.inClip = false;
+    this.idle = true;
+    this.lastEnd = end.now;
+    if (on) clip.on = 1;
     if (this.engine) Object.assign(clip, { run, from: start.tick });
     else {
       clip.at = Math.round(start.at);
-      if (start.state) clip.state = this.shift ? await this.shiftBack(start.state) : start.state;
+      if (start.state && !on) clip.state = this.shift ? await this.shiftBack(start.state) : start.state;
       if (this.words.length > words) clip.verdicts = this.words.slice(words) as never;
       if (this.moves.length > moves) clip.moves = this.moves.slice(moves).map((m) => JSON.stringify(m ?? null));
     }
+    if (!this.engine && !on && start.state === "{}" && this.clips.length && start.at > 3000) console.log(`  NOTE ${this.game}: clip "${caption}" starts on a cut, and the stage keeps no state to cut to`);
     this.clips.push(clip);
     this.log(`clip "${caption}" ${(clip.ms / 1000).toFixed(1)} s, ${clip.touches.length} touches${this.engine ? `, tick ${start.tick}` : ""}`);
   }
@@ -422,6 +490,35 @@ export class Driver {
       },
       { state, by: -this.shift },
     );
+  }
+
+  /** What there is to touch and read on the board now (--look): a script's first questions. */
+  async look(path: string): Promise<void> {
+    await this.wait(600);
+    await this.page.screenshot({ path });
+    const lines = await this.page.evaluate(() => {
+      const sd = (window as Loose).__sd;
+      const out: string[] = [];
+      const seen = new Map<string, number>();
+      for (const el of sd.region.querySelectorAll("*") as NodeListOf<HTMLElement>) {
+        const attrs = [...el.attributes].filter((a) => /^(aria-label|role|data-(?!fx|testid|tsd))/.test(a.name)).map((a) => (a.value && a.value.length < 60 ? `${a.name}="${a.value}"` : a.name));
+        const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent!.trim()).join(" ").trim();
+        if (!attrs.length && !own && el.tagName !== "BUTTON") continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) continue;
+        const kind = `${el.tagName} ${attrs.map((a) => a.split("=")[0]).join(" ")}`;
+        const n = (seen.get(kind) ?? 0) + 1;
+        seen.set(kind, n);
+        if (n > 5) continue;
+        out.push(`${el.tagName.toLowerCase()} ${attrs.join(" ")} ${own ? `"${own.slice(0, 40)}"` : ""} [${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}]`);
+      }
+      for (const [k, n] of seen) if (n > 5) out.push(`  (${n} of: ${k})`);
+      return out;
+    });
+    console.log(lines.join("\n"));
+    const text = JSON.stringify(await this.state(), (_k, v) => (Array.isArray(v) && v.length > 6 ? [...v.slice(0, 3), `…${v.length}`] : v));
+    console.log(`state ${text?.slice(0, 2500)}`);
+    console.log(`puzzle ${JSON.stringify(this.puzzle, (_k, v) => (Array.isArray(v) && v.length > 40 ? [...v.slice(0, 10), `…${v.length}`] : v)).slice(0, 2500)}`);
   }
 
   async finish(): Promise<StagedFixture> {

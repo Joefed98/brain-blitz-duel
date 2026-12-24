@@ -39,6 +39,8 @@ export interface StagedClip {
   /** Arcade: which of `runs`, and the sim tick the clip starts from (its state after that tick). */
   run?: number;
   from?: number;
+  /** Puzzle: this clip goes straight on from the one before, on the same board (no cut, no fresh mount). */
+  on?: 1;
   /** Puzzle: the round's clock at the clip's start, and the stage's kept inputs then (stageState.ts, encoded). */
   at?: number;
   state?: string;

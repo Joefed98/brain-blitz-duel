@@ -2,7 +2,9 @@
  * Records staged intro demos (scripts/staged-demos/lib.ts) into scripts/fixtures/staged-demos/<game>.json. A tool, not a
  * check.
  *
- *   bun scripts/staged-demos-record.ts <game ...> [--url=http://127.0.0.1:5397] [--verbose] [--shots=<dir>]
+ *   bun scripts/staged-demos-record.ts <game ...> [--url=http://127.0.0.1:5397] [--verbose] [--look [--shots=<dir>]]
+ *
+ * `--look` records nothing: it opens the round, saves a screenshot and prints what there is to touch and the state.
  *
  * The dev server is one already running (bun scripts/pattern-demos-serve.ts [port]: a throwaway local database); it never
  * starts its own. Then watch it: bun scripts/staged-demos-watch.ts <game ...>.
@@ -16,6 +18,7 @@ import { describe, Driver, FIXTURE_DIR, fixturePath, VIEW, type Play } from "./s
 
 const args = process.argv.slice(2);
 const url = (args.find((a) => a.startsWith("--url="))?.slice(6) ?? process.env["DEMOS_URL"] ?? "http://127.0.0.1:5397").replace(/\/+$/, "");
+const look = args.includes("--look");
 const verbose = args.includes("--verbose");
 const games = args.filter((a) => !a.startsWith("--"));
 if (!games.length) throw new Error("name the games to record");
@@ -25,7 +28,7 @@ const browser = await chromium.launch({ executablePath: process.env["CHROMIUM"] 
 let failed = 0;
 try {
   for (const game of games) {
-    const { default: play } = (await import(`./staged-demos/games/${game}.ts`)) as { default: Play };
+    const { default: play } = look ? { default: async () => undefined } : ((await import(`./staged-demos/games/${game}.ts`)) as { default: Play });
     const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
     await context.addInitScript((key) => {
       try {
@@ -44,6 +47,10 @@ try {
       if (driver.engine) await page.clock.install();
       await driver.wire();
       await driver.open();
+      if (look) {
+        await driver.look(`${args.find((a) => a.startsWith("--shots="))?.slice(8) ?? "/tmp"}/look-${game}.png`);
+        continue;
+      }
       await play(driver);
       const fixture = await driver.finish();
       writeFileSync(fixturePath(game), `${JSON.stringify(fixture)}\n`);

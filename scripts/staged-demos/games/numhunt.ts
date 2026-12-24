@@ -1,27 +1,30 @@
 import type { Play } from "../lib";
 
+/** Played straight through (the discs move 15 s in): the stage keeps no state a cut could start from. */
 export default (async (d) => {
   const order = (d.puzzle.spots as { n: number }[]).map((s) => s.n);
   const disc = (i: number) => `[aria-label="Circle ${order[i]}"]`;
-  await d.wait(300);
+  const left = () =>
+    d.page.evaluate(() => {
+      const p = (window as never as { __sd: { props(): { phaseStartedAt: number } } }).__sd.props();
+      return 15_000 - (Date.now() - p.phaseStartedAt);
+    });
   await d.clip("Lowest first, then the next", async () => {
-    await d.wait(700);
-    for (let i = 0; i < 3; i++) await d.tap(disc(i), { after: 1000 });
+    await d.light("pulse", ["[data-ascend-hud] svg"], 1200, { pad: 5 });
+    await d.wait(1300);
+    for (let i = 0; i < 3; i++) await d.tap(disc(i), { after: 950 });
   });
   await d.clip("Too high costs 5 points", async () => {
-    await d.wait(400);
+    await d.wait(500);
     await d.tap(disc(7), { after: 1300 });
-    await d.tap(disc(3), { after: 1000 });
+    await d.tap(disc(3), { after: 900 });
+    await d.tap(disc(4), { after: 700 });
   });
-  for (let i = 4; i < 7; i++) await d.tap(disc(i), { after: 250 });
-  // The discs move 15 s into the round.
-  const left = await d.page.evaluate(() => {
-    const p = (window as never as { __sd: { props(): { phaseStartedAt: number } } }).__sd.props();
-    return 15_000 - (Date.now() - p.phaseStartedAt);
-  });
-  await d.wait(Math.max(0, left - 2600));
   await d.clip("Dial empty? They all move", async () => {
-    await d.wait(4100);
-    await d.tap(disc(7), { after: 1100 });
+    await d.wait(500);
+    await d.tap(disc(5), { after: 600 });
+    await d.wait((await left()) + 1700);
+    await d.tap(disc(6), { after: 1000 });
+    await d.tap(disc(7), { after: 900 });
   });
 }) satisfies Play;

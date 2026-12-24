@@ -3,6 +3,9 @@ import { RALLY_REV_ATTACK } from "../../../src/lib/arcade/rallyAttack";
 import { playAttack } from "../../rally-attack-player";
 import type { Play } from "../lib";
 
+/** The finger rides under the paddle, clear of it. */
+const PAD_Y = 730;
+
 /** The proof's own planner plays the example's round (rally-attack-player.ts); the finger follows its slides. */
 export default (async (d) => {
   const seed = d.puzzle.seed as number;
@@ -18,7 +21,9 @@ export default (async (d) => {
     for (let t = Math.max(1, from); t < trace.length; t++) if (test(trace[t]!, trace[t - 1]!)) return t;
     return -1;
   };
-  const hit = first(1, (a, b) => a.hits > b.hits);
+  // A return the finger really had to go for.
+  const slid = (t: number) => Math.abs(trace[t]!.paddleX - trace[Math.max(0, t - 60)]!.paddleX);
+  const hit = first(1, (a, b) => a.hits > b.hits && slid(a.tick) > 70);
   const wide = first(hit + 1, (a, b) => a.hits > b.hits && Math.abs(a.vx) > Math.abs(a.vy) * 0.55);
   const setup = first(wide + 1, (a, b) => a.atk!.setups > b.atk!.setups);
   const difficult = first(setup + 1, (a, b) => a.atk!.difficults > b.atk!.difficults);
@@ -27,15 +32,9 @@ export default (async (d) => {
     return t;
   };
   d.log({ hit, wide, setup, difficult, end: trace.length });
-  await d.press(await d.world(trace[1]!.paddleX, 640));
-  let on = true;
-  const to = async (tick: number) => {
-    while ((await d.tick()) < tick) {
-      const e = on ? by.get((await d.tick()) + 1) : undefined;
-      if (e) await d.move(await d.world(e.a, 640));
-      await d.step();
-    }
-  };
+  await d.press(await d.world(trace[1]!.paddleX, PAD_Y));
+  const slides = new Map(plan.events.map((e) => [e.t, async () => d.move(await d.world(e.a, PAD_Y))]));
+  const to = (tick: number) => d.follow(slides, tick);
   await to(Math.max(1, hit - 110));
   await d.clip("Keep the blue ball alive", () => to(hit + 60));
   await to(wide - 80);
@@ -45,9 +44,8 @@ export default (async (d) => {
   await to(goldReturn(difficult) - 110);
   await d.clip("Then hit a finish panel", () => to(difficult + 70));
   // Now blue is let past: the finger stays where it is not wanted.
-  on = false;
   await d.skipTo((s) => s.vy > 0 && s.y > 330 * 256 && Math.abs(s.x / 256 - s.paddleX) > 90, 900, async (s) => {
-    if (s.vy > 0) await d.move(await d.world(s.x / 256 > 210 ? 70 : 350, 640));
+    if (s.vy > 0) await d.move(await d.world(s.x / 256 > 210 ? 70 : 350, PAD_Y));
   });
   const lives = (await d.state()).lives;
   await d.clip("Missing blue costs a life", async () => {
