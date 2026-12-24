@@ -2,7 +2,8 @@
 
 Compared with `docs/design/signed-dec-2026/tilt/` at 390x844 and 375x667, second pass, 24 Dec 2026.
 Sheets: `docs/design/build-sheets-dec-2026/tilt/` (`look-*.jpg`, `finish-*.jpg`, `box-*.jpg` made by
-`bun scripts/shots/signed-compare.ts tilt` on a played run; `3d-view-390x844.jpg` is the 3D view). Drawing code:
+`bun scripts/shots/signed-compare.ts tilt --3d` on a played run, so they show the 3D table; without `--3d` a computer with
+no graphics card falls back to the 2D one). Drawing code:
 `src/lib/arcade/tiltTable.ts` (layout and motion), `tiltTable.renderer.ts` (2D), `src/lib/three/games/tiltTable3d.ts` (3D),
 `src/puzzles/tiltBox.tsx`. New look for `tiltRev` 15 only; older rounds keep their disc.
 
@@ -14,8 +15,8 @@ Sheets: `docs/design/build-sheets-dec-2026/tilt/` (`look-*.jpg`, `finish-*.jpg`,
    - marbles are 20 to 27 px, signed about 31 (the same share of a cell);
    - holes and the green plate are about half a cell, signed nearly a whole one. That is where the sim catches a marble, so a
      bigger drawn hole would show a marble rolling over it.
-2. **3D or 2D.** The 3D table is built from the mockup's own scene and models. Joe switched 3D on across the app on 24 Dec;
-   the foundations session flips it (`src/config/threeConfig.ts`), and until then players see the 2D table.
+2. **3D or 2D.** Since 24 Dec players see the 3D table, built from the mockup's own scene and models. The 2D table is what a
+   weak phone, Battery saver, reduced motion or a phone without WebGL gets. Both carry the look and the finishes.
 
 ## Left, because the game or a shared rule sets it
 
@@ -43,6 +44,9 @@ Nothing here needs painted art.
 - ~~A faint line across the bench under the pad~~, where two layers met.
 - ~~375x667: a bright strip along the foot in the loss finish and the boxes~~, where the dimming stopped short.
 - ~~390x844: the pad too low.~~
+- ~~The dusk over a lost table darker than signed, in 3D above all; no veil at all on a won one.~~ Both are now the signed
+  picture's even veil, measured from it, the same in 2D and 3D.
+- ~~Header timer at 0 after a win.~~ It now holds the time left, as signed (the shared round end, 24 Dec).
 
 Also fixed: in the 3D view the pad did not answer a touch, because only the 2D view recorded the stage's size.
 
