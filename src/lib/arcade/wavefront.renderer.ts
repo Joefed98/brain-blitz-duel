@@ -1,4 +1,5 @@
 import { drawFleet } from "./wavefrontRetro.renderer";
+import { drawSignedFleet } from "./wavefrontSigned.renderer";
 import { WAV_REV_RETRO } from "./wavefront";
 import { WAV_REV_FLEET } from "./wavefrontFleet";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
@@ -1154,6 +1155,7 @@ const motion = { tick: -1, shipX: 0, movedTick: -100 };
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawWavefrontArt(ctx: CanvasRenderingContext2D, state: WavState, size: CanvasSize): void {
+  if (state.fleet) return drawSignedFleet(ctx, state, size);
   if (state.retro) return drawFleet(ctx,state,size);
   // The on-screen text floor for this world (the Retro overhaul, retroScale.ts).
   withRetroTextFloor(WAV_WORLD_W, wavWorldH(state), () => arcadeFx(ctx, wavefrontFxFor(state), state, () => drawWavefrontArtWorld(ctx, state, size), size));

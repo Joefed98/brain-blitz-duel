@@ -5,24 +5,11 @@
  */
 import { usePerformanceBox } from "../performanceBox";
 import { RALLY_BOX_INK } from "./boxInk.data";
-import { boxCount, useBoxOpen } from "./boxKit";
+import { boxCount, LAMP_DIGITS as DIGITS, useBoxOpen } from "./boxKit";
 
 const { CYAN, GOLD, PLATE, CELL, RIB, EDGE, LAMP, DARK_LAMP, PINK, WHITE, SHADOW } = RALLY_BOX_INK;
 const W = 315;
 const H = 308;
-/** The lamp panel's numerals, five lamps by seven. */
-const DIGITS = [
-  "11111 10001 10001 10001 10001 10001 11111",
-  "00110 01110 00110 00110 00110 00110 01111",
-  "11111 00001 00001 11111 10000 10000 11111",
-  "11111 00001 00001 01111 00001 00001 11111",
-  "10001 10001 10001 11111 00001 00001 00001",
-  "11111 10000 10000 11111 00001 00001 11111",
-  "11111 10000 10000 11111 10001 10001 11111",
-  "11111 00001 00001 00010 00100 00100 00100",
-  "11111 10001 10001 11111 10001 10001 11111",
-  "11111 10001 10001 11111 00001 00001 11111",
-].map((d) => d.split(" "));
 const HEX = "M20 0H73L93 36.5L73 73H20L0 36.5Z";
 /** Where the stored parts stand: blue returns and setups on the left board, gold returns and finishes on the right. */
 const SEATS = [
