@@ -8,12 +8,13 @@
  * mouth. A lamp lights for each goal, as many as the level asks for. The stick's black ring lights with its speed; a puck that
  * has come back into play glows. There are no words, numbers or aim guide. Older stamps keep puckrush.renderer.ts.
  */
-import { roundEndNow } from "@/lib/roundEnd/moment";
+import { puckrushSetback } from "@/lib/roundEnd/setbacks";
+import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { CameraMatrices } from "@/lib/three/projection";
-import { reducedMotion } from "./art.renderer";
 import type { CanvasSize } from "./engine";
 import { clamp01, kitDraw, lightAt, mix, ramp, shadeAt, smooth, spareCanvas, type KitPiece } from "./lookKit.renderer";
+import { lookFinishNow, type LookFinish } from "./lookFinish";
 import {
   PR3_TRIAL, PR_HL, PR_HW, PR_KY, PR_LIVE, PR_OUT_GOAL, PR_OUT_SAVE, PR_PILLAR_R, PR_PR, PR_SERVE, PR_U, prBarX, prCanShoot, prDealOf, prMouth, PUCKRUSH_REV_STICK, type PrState,
 } from "./puckrush";
@@ -492,7 +493,6 @@ interface Memory {
   turn: number;
   power: number;
   hot: number;
-  end: number | null;
   tick: number;
 }
 const memories = new WeakMap<object, Memory>();
@@ -504,10 +504,9 @@ const returned = (s: PrState) => prCanShoot(s) && s.struck !== 1 && (s.hitTick ?
 function remember(view: object, s: PrState): Memory {
   let m = memories.get(view);
   if (!m || m.seed !== s.seed || s.tick < m.tick) {
-    m = { seed: s.seed, last: null, trail: [], hits: [], turn: 0, power: 0, hot: 0, end: null, tick: 0 };
+    m = { seed: s.seed, last: null, trail: [], hits: [], turn: 0, power: 0, hot: 0, tick: 0 };
     memories.set(view, m);
   }
-  if (!s.ended) m.end = null;
   if (s.tick === m.tick) return m;
   const ticks = Math.min(20, s.tick - m.tick);
   m.tick = s.tick;
@@ -549,35 +548,12 @@ export type PlCause = "clock" | "save" | "conceded";
 export const plWon = (s: Pick<PrState, "ended">) => s.ended === 1;
 
 /**
- * What last set the player back, for the loss's picture (nothing here ends a run: the clock does). The last shot saved is
- * "save"; if what came back off the keeper has since run past the stick to the player's own end it is "conceded"; a run whose
- * last shot was not saved just ran out of time.
+ * The round's outcome: the goals the level asks for, or the clock, whose picture is what last set the player back (any shot
+ * the keeper stopped: setbacks.ts). "conceded" is the live match's alone, where a puck can be scored against you.
  */
-export function plLossCause(s: PrState): PlCause {
-  const last = s.log[s.log.length - 1];
-  if (!last || last.out !== PR_OUT_SAVE) return "clock";
-  const past = (s.hitTick ?? -1) > s.readyTick && s.y < (s.my ?? 0) - PR3_TRIAL.stickR;
-  return past ? "conceded" : "save";
-}
-
-export interface PlFinish {
-  /** Ms into the finish, held at its end. */
-  t: number;
-  win: boolean;
-  cause: PlCause;
-}
-export function plFinishNow(s: PrState, view: object): PlFinish | null {
-  if (!s.ended) return null;
-  const now = typeof performance === "undefined" ? 0 : performance.now();
-  const m = roundEndNow("puckrush");
-  const win = m ? m.outcome.result === "win" : plWon(s);
-  const cause = plLossCause(s);
-  const all = win ? PL_FINISH_MS.win : PL_FINISH_MS.loss;
-  if (m) return { t: m.still || m.phase !== "finish" ? all : Math.min(all, now - m.startedAt), win, cause };
-  const mem = remember(view, s);
-  mem.end ??= now;
-  return { t: reducedMotion() ? all : Math.min(all, now - mem.end), win, cause };
-}
+export const plOutcome = (s: Pick<PrState, "ended" | "saves">): RoundOutcome => (plWon(s) ? { result: "win" } : { result: "loss", cause: puckrushSetback(s) });
+export type PlFinish = LookFinish<PlCause>;
+export const plFinishNow = (s: PrState, view: object): PlFinish | null => lookFinishNow("puckrush", view, !!s.ended, () => plOutcome(s), PL_FINISH_MS);
 
 /** Where the puck runs on to after the last tick, one place a sixtieth of a second (table units; the picture's alone). */
 const glides = new WeakMap<object, Pt[]>();

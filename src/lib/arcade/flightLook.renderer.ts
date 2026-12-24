@@ -9,14 +9,14 @@
  * the draw; the flags are the wind and the gusts. The stand is walked further down the field after every arrow (Joe's build
  * note): only the picture's scale, never the sim's range. Older stamps keep flight10.renderer.ts's world.
  */
-import { roundEndNow } from "@/lib/roundEnd/moment";
+import { scoreOutcome, WIN_SCORE, type RoundOutcome } from "@/lib/roundEnd/types";
 import {
   FP_ARROWS, FP_CH, FP_DRAW, FP_DRAW_MAX, FP_EYE, FP_FACE_R, FP_FLY, FP_PER_END, FP_READY, FP_SHOW,
   fpBossAt, fpFlightPoint, fpGustAt, fpLevelName, fpScore, fpSettings, fpSight, fpSway, type FpArrow, type FpState,
 } from "./flight10";
 import { FLIGHT_KIT } from "./flightLook.data";
-import { reducedMotion } from "./art.renderer";
 import { beam, clamp01, dusk, kitDraw, kitRows, lightAt, lightRing, mix, ramp, smooth, type KitPiece } from "./lookKit.renderer";
+import { lookFinishNow, type LookFinish } from "./lookFinish";
 import { sportsSprite } from "./sportsSprites";
 
 type Ctx = CanvasRenderingContext2D;
@@ -29,8 +29,6 @@ interface Size {
 const P = 256;
 /** public/sports/flightpath/: the pictures this look draws. */
 export const FLIGHT_LOOK_ART = ["field", "kit"] as const;
-/** Flightpath is won at this score (the build's rule for a game with no finish line). */
-export const FP_WIN_SCORE = 150;
 
 /* ------------------------------------------------------------------ the camera */
 
@@ -123,36 +121,19 @@ export function fpSetArrows(s: FpState): FpArrow[] {
   return s.arrows.slice(Math.floor(i / FP_PER_END) * FP_PER_END);
 }
 
-/** Whether the run is won as it stands (the stored score's own sum). */
-export const fpWon = (s: FpState) => fpScore(s) >= FP_WIN_SCORE;
+/** Whether the run is won as it stands (150 or more: Joe, 24 Dec 2026). */
+export const fpWon = (s: FpState) => fpScore(s) >= WIN_SCORE;
 
 /* ------------------------------------------------------------------ the finish's clock */
 
-export interface FpFinish {
-  /** ms into the finish, 0 while the round is played. */
-  t: number;
-  win: boolean;
-  cause: "clock" | "wide";
-}
+export type FpFinish = LookFinish<"clock" | "wide">;
 /** The finishes' lengths, ms. The last arrow's flight is the round's own; each finish starts where it struck. */
 export const FP_FINISH_MS = { win: 3400, loss: 3200 } as const;
 
-const ends = new WeakMap<object, number>();
-/** The finish as the shared sequence has it; where none runs (a replay, an old stage) it plays from the last tick. */
-export function fpFinishNow(s: FpState, view: object): FpFinish | null {
-  if (!s.ended) {
-    ends.delete(view);
-    return null;
-  }
-  const now = typeof performance === "undefined" ? 0 : performance.now();
-  const m = roundEndNow("bullseye");
-  const win = m ? m.outcome.result === "win" : fpWon(s);
-  const cause = s.ended === 2 ? "clock" : "wide";
-  const all = win ? FP_FINISH_MS.win : FP_FINISH_MS.loss;
-  if (m) return { t: m.still || m.phase !== "finish" ? all : Math.min(all, now - m.startedAt), win, cause };
-  if (!ends.has(view)) ends.set(view, now);
-  return { t: reducedMotion() ? all : Math.min(all, now - ends.get(view)!), win, cause };
-}
+/** The round's outcome as Joe's rule reads it: 150 or more is a win; else the clock, or a twelfth arrow that was not enough. */
+export const fpOutcome = (s: FpState): RoundOutcome => scoreOutcome(fpScore(s), s.ended === 2 ? "clock" : "wide");
+/** The finish as the shared sequence has it (lookFinish.ts). */
+export const fpFinishNow = (s: FpState, view: object): FpFinish | null => lookFinishNow("bullseye", view, !!s.ended, () => fpOutcome(s), FP_FINISH_MS);
 
 /* ------------------------------------------------------------------ the field */
 

@@ -27,11 +27,11 @@ const at = (left: number, top: number, width: number, height: number) => ({ posi
 const middle = { display: "flex", flexDirection: "column" as const, alignItems: "center", justifyContent: "center", textAlign: "center" as const };
 const figure = { color: CYAN, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums" as const, textShadow: "0 0 9px rgba(90,240,240,0.5)" };
 
-function Part({ part, side }: { part: { name: string; shown: number | null } | undefined; side: "left" | "right" }) {
+function Part({ part, side }: { part: { name: string; text: string } | undefined; side: "left" | "right" }) {
   if (!part) return null;
   return (
     <div data-arrive={side} style={{ ...at(side === "left" ? 15 : W - 79, 62, 64, 82), ...middle, gap: 7 }}>
-      <span style={{ ...figure, fontSize: 25, minHeight: 25 }}>{part.shown ?? ""}</span>
+      <span style={{ ...figure, fontSize: 25, minHeight: 25 }}>{part.text}</span>
       <span style={{ fontSize: 12, lineHeight: 1.05, letterSpacing: "-0.01em" }}>{part.name}</span>
     </div>
   );
@@ -107,7 +107,7 @@ export function PuckRushBox() {
         {under ? (
           <div style={{ ...at(84, 108, W - 168, 60), ...middle, gap: 5 }}>
             <span style={{ fontSize: 14, lineHeight: 1.05 }}>{under.name}</span>
-            <span style={{ ...figure, fontSize: 23, minHeight: 23 }}>{under.shown ?? ""}</span>
+            <span style={{ ...figure, fontSize: 23, minHeight: 23 }}>{under.text}</span>
           </div>
         ) : null}
         <p data-arrive="words" style={{ ...at(28, 175, W - 56, 32), ...middle, margin: 0, fontSize: 14, lineHeight: 1.05 }}>{box.line}</p>

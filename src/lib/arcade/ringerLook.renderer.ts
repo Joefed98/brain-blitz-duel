@@ -9,15 +9,15 @@
  * through one camera (`rlLane`, `rlBoard`). The wheel's chevrons run the way it turns, amber just before it turns back. There
  * are no words, numbers or aim guide. Older stamps keep ringer3.renderer.ts and alleyroll.renderer.ts.
  */
-import { roundEndNow } from "@/lib/roundEnd/moment";
+import { scoreOutcome, WIN_SCORE, type RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { cameraMatrices, project, unproject, type Vec3 } from "@/lib/three/projection";
-import { reducedMotion } from "./art.renderer";
 import { AR2_POCKETS, AR_BALLS, AR_BALL_R, AR_BOARD_HALF, AR_FLY, AR_LANE_HALF, AR_RAMP_Y, AR_RELEASE_MAX, AR_ROLL, AR_SHOW, AR_WAIT, type ArBall, type ArState } from "./alleyroll";
 import { clamp01, dusk, kitDraw, lightAt, lightRing, mix, ramp, shadeAt, smooth, type KitPiece } from "./lookKit.renderer";
+import { lookFinishNow, type LookFinish } from "./lookFinish";
 import {
   ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, AR3_CUP_POINTS, AR3_F_BOOST, AR3_F_CALLED, AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_PIN_Y, AR3_RING_CX, AR3_RING_CY,
-  AR3_RING_CUPS, AR3_RING_H, ar3CalledCup, ar3Cups, ar3LaneLit, ar3RingDir, ar3RingTurn, ar3Totals, arBoardPoints, type Ar3State,
+  AR3_RING_CUPS, AR3_RING_H, ar3CalledCup, ar3Cups, ar3LaneLit, ar3RingDir, ar3RingTurn, ar3Score, arBoardPoints, type Ar3State,
 } from "./ringer3";
 import { sportsSprite } from "./sportsSprites";
 import type { R3View } from "./ringer3.renderer";
@@ -34,9 +34,8 @@ const KIT = RINGER_KIT as unknown as Record<string, KitPiece>;
 
 /** public/sports/ringer/: the pictures this look draws. */
 export const RINGER_LOOK_ART = ["cabinet", "kit"] as const;
-/** Ringer is won at this score (the build's rule for a game with no finish line). */
-export const RL_WIN_SCORE = 150;
-export const rlWon = (s: Pick<ArState, "balls" | "phase" | "rev">) => ar3Totals(s).rings >= RL_WIN_SCORE;
+/** Whether the run is won as it stands (150 or more: Joe, 24 Dec 2026). */
+export const rlWon = (s: ArState) => ar3Score(s) >= WIN_SCORE;
 /** Today's stamp wears the signed look; every older one keeps its own. */
 export const rlSignedLook = (s: { rev?: number }) => (s.rev ?? 0) >= ALLEYROLL_REV_SUM;
 
@@ -226,7 +225,6 @@ function wake(ctx: Ctx, pts: Pt[], r: number, rgb: string, alpha: number): void 
 interface Memory {
   /** The cup each ball so far dropped into (−1: none), by ball. */
   cup: number[];
-  end: number | null;
   seed: number;
 }
 const memories = new WeakMap<object, Memory>();
@@ -237,10 +235,9 @@ const isPocket = (s: Ar3State, b: ArBall) => b.points === arBoardPoints(s.rev, 1
 function remember(view: object, s: Ar3State): Memory {
   let m = memories.get(view);
   if (!m || m.seed !== s.r3.seed || m.cup.length > s.balls.length) {
-    m = { cup: [], end: null, seed: s.r3.seed };
+    m = { cup: [], seed: s.r3.seed };
     memories.set(view, m);
   }
-  if (!s.ended) m.end = null;
   const landed = s.phase === AR_ROLL || s.phase === AR_FLY ? s.balls.length - 1 : s.balls.length;
   for (let i = m.cup.length; i < landed; i++) {
     const b = s.balls[i]!;
@@ -264,25 +261,11 @@ function remember(view: object, s: Ar3State): Memory {
 /* ------------------------------------------------------------------ the finish */
 
 export const RL_FINISH_MS = { win: 3500, loss: 3200 } as const;
-export interface RlFinish {
-  /** Ms into the finish, held at its end. */
-  t: number;
-  win: boolean;
-  cause: "clock" | "last-ball";
-}
+export type RlFinish = LookFinish<"clock" | "last-ball">;
 
-export function rlFinishNow(s: Ar3State, view: object): RlFinish | null {
-  if (!s.ended) return null;
-  const now = typeof performance === "undefined" ? 0 : performance.now();
-  const m = roundEndNow("alleyroll");
-  const win = m ? m.outcome.result === "win" : rlWon(s);
-  const cause = s.ended === 2 ? "clock" : "last-ball";
-  const all = win ? RL_FINISH_MS.win : RL_FINISH_MS.loss;
-  if (m) return { t: m.still || m.phase !== "finish" ? all : Math.min(all, now - m.startedAt), win, cause };
-  const mem = remember(view, s);
-  mem.end ??= now;
-  return { t: reducedMotion() ? all : Math.min(all, now - mem.end), win, cause };
-}
+/** The round's outcome as Joe's rule reads it: 150 or more is a win; else the clock, or a last ball that was not enough. */
+export const rlOutcome = (s: Ar3State): RoundOutcome => scoreOutcome(ar3Score(s), s.ended === 2 ? "clock" : "last-ball");
+export const rlFinishNow = (s: Ar3State, view: object): RlFinish | null => lookFinishNow("alleyroll", view, !!s.ended, () => rlOutcome(s), RL_FINISH_MS);
 
 /** The tickets a win throws out of the slot: across and up (signed px at the slot), turns, when. */
 const BURST: readonly (readonly [number, number, number, number])[] = [

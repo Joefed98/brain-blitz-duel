@@ -10,15 +10,15 @@
  * ball meets. What the player has called wears the gold line, and on a two-object call its number is painted on it; there are
  * no words, tags, aim line or power bar. Older stamps keep swish10.renderer.ts's boardwalk.
  */
-import { roundEndNow } from "@/lib/roundEnd/moment";
+import { scoreOutcome, WIN_SCORE, type RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { CameraMatrices } from "@/lib/three/projection";
-import { reducedMotion } from "./art.renderer";
 import { beam, clamp01, dusk, kitDraw, lightAt, mix, ramp, shadeAt, smooth, spareCanvas, type KitPiece } from "./lookKit.renderer";
+import { lookFinishNow, type LookFinish } from "./lookFinish";
 import { sportsSprite } from "./sportsSprites";
 import {
   BINTOSS_REV_FLICK, SW_BALL_R, SW_BOOKS, SW_CRATE, SW_FAN, SW_FAN_HALF, SW_FAN_LEN, SW_FLY, SW_GLASS, SW_GLASS_MID, SW_GLASS_RISE, SW_GLASS_T, SW_H0,
-  SW_ITEMS, SW_PAD, SW_RAIL_Z, SW_READY, SW_RIM_H, SW_RIM_R, SW_SHOW, SW_SWING_AMP, SW_THROWS, sw11Points, swBucketAt, swItemAt, type SwItem, type SwState,
+  SW_ITEMS, SW_PAD, SW_RAIL_Z, SW_READY, SW_RIM_H, SW_RIM_R, SW_SHOW, SW_SWING_AMP, SW_THROWS, swBucketAt, swItemAt, swScore, type SwItem, type SwState,
 } from "./swish10";
 import { SW_EYE, SW_FIT_ASPECT, SW_FOV, swCamera, swPx, swScene, swScreen } from "./swishLayout";
 import { swSetupNow, swSyncCall, type SwView } from "./swish10.renderer";
@@ -37,9 +37,8 @@ const P = 256;
 const px = (v: number) => v / P;
 /** public/sports/swish/: the pictures this look draws. */
 export const SWISH_LOOK_ART = ["room", "kit"] as const;
-/** Swish is won at this score (the build's rule for a game with no finish line). */
-export const SW_WIN_SCORE = 150;
-export const swWon = (s: SwState) => sw11Points(s) >= SW_WIN_SCORE;
+/** Whether the run is won as it stands (150 or more: Joe, 24 Dec 2026). */
+export const swWon = (s: SwState) => swScore(s) >= WIN_SCORE;
 /** Today's stamp wears the signed look; every older one keeps the boardwalk. */
 export const swSignedLook = (s: { rev?: number }) => (s.rev ?? 0) >= BINTOSS_REV_FLICK;
 
@@ -786,16 +785,14 @@ interface Memory {
   struck: Map<number, number>;
   where: Pt | null;
   glass: number;
-  end: number | null;
 }
 const memories = new WeakMap<object, Memory>();
 function remember(view: object, s: SwState): Memory {
   let m = memories.get(view);
   if (!m || m.throwIndex !== s.throwIndex || (s.phase === SW_READY && m.seen)) {
-    m = { throwIndex: s.throwIndex, seen: 0, struck: new Map(), where: null, glass: 0, end: s.ended ? (m?.end ?? null) : null };
+    m = { throwIndex: s.throwIndex, seen: 0, struck: new Map(), where: null, glass: 0 };
     memories.set(view, m);
   }
-  if (!s.ended) m.end = null;
   const on = s.ball?.contact ?? 0;
   if (s.phase === SW_FLY && s.ball) {
     swSetupNow(s).items.forEach((_, i) => {
@@ -809,25 +806,11 @@ function remember(view: object, s: SwState): Memory {
 /* ------------------------------------------------------------------ the finish */
 
 export const SW_FINISH_MS = { win: 3400, loss: 3200 } as const;
-export interface SwFinish {
-  /** Ms into the finish, held at its end. */
-  t: number;
-  win: boolean;
-  cause: "clock" | "rim";
-}
+export type SwFinish = LookFinish<"clock" | "rim">;
 
-export function swFinishNow(s: SwState, view: object): SwFinish | null {
-  if (!s.ended) return null;
-  const now = typeof performance === "undefined" ? 0 : performance.now();
-  const m = roundEndNow("bintoss");
-  const win = m ? m.outcome.result === "win" : swWon(s);
-  const cause = s.ended === 2 ? "clock" : "rim";
-  const all = win ? SW_FINISH_MS.win : SW_FINISH_MS.loss;
-  if (m) return { t: m.still || m.phase !== "finish" ? all : Math.min(all, now - m.startedAt), win, cause };
-  const mem = remember(view, s);
-  mem.end ??= now;
-  return { t: reducedMotion() ? all : Math.min(all, now - mem.end), win, cause };
-}
+/** The round's outcome as Joe's rule reads it: 150 or more is a win; else the clock, or a last throw that was not enough. */
+export const swOutcome = (s: SwState): RoundOutcome => scoreOutcome(swScore(s), s.ended === 2 ? "clock" : "rim");
+export const swFinishNow = (s: SwState, view: object): SwFinish | null => lookFinishNow("bintoss", view, !!s.ended, () => swOutcome(s), SW_FINISH_MS);
 
 /** The papers a win throws up out of the bin: across (bin radii), how high (sim px over the rim), when, how long. */
 const FOUNTAIN: readonly (readonly [number, number, number, number])[] = [

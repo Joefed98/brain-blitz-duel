@@ -18,7 +18,7 @@ import { CardStill } from "@/components/puzzles/CardStill";
 import { puckRushSounds } from "@/lib/fx/gameSounds";
 import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 
-import { plLossCause, plSignedLook, plWon, PL_FINISH_MS, PUCKRUSH_LOOK_ART } from "@/lib/arcade/puckrushLook.renderer";
+import { plOutcome, plSignedLook, plWon, PL_FINISH_MS, PUCKRUSH_LOOK_ART } from "@/lib/arcade/puckrushLook.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { PuckRushBox } from "@/components/puzzles/boxes/PuckRushBox";
@@ -379,7 +379,7 @@ export const puckRushPuzzle: PuzzleDefinition = {
   introLine: (puzzle) => levelNote("puckrush", puzzleLevel(puzzle)),
   // The goal quota is the win; only the clock ends a run without it, so a loss shows what last set the player back.
   roundEnd: arcadeRoundEnd<PrState>({
-    outcome: (s) => (plWon(s) ? { result: "win" } : { result: "loss", cause: plLossCause(s) }),
+    outcome: (s) => (plSignedLook(s) ? plOutcome(s) : null),
     finishMs: PL_FINISH_MS,
     Box: PuckRushBox,
   }),

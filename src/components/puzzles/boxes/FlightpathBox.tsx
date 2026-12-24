@@ -68,7 +68,7 @@ export function FlightpathBox() {
       </div>
       {parts.map((part, i) => (
         <div key={part.name} data-arrive="panel" style={{ ...at(191.5, PARTS_AT[i]![0], 110.5, 64), background: PARTS_AT[i]![1], display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, textAlign: "center" }}>
-          <span style={{ color: "#8c1d1c", fontSize: 25, lineHeight: 1, fontWeight: 800, minHeight: 25, fontVariantNumeric: "tabular-nums" }}>{part.shown ?? ""}</span>
+          <span style={{ color: "#8c1d1c", fontSize: 25, lineHeight: 1, fontWeight: 800, minHeight: 25, fontVariantNumeric: "tabular-nums" }}>{part.text}</span>
           <span style={{ fontSize: 14, lineHeight: 1.05 }}>{part.name}</span>
         </div>
       ))}

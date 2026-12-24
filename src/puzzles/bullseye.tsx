@@ -61,7 +61,7 @@ import {
   fpCheckpoint, fpInit, fpLevelOf, type FpState,
 } from "@/lib/arcade/flight10";
 import { flightArtGame, fpBarHeight, fpNewView, fpSignedLook } from "@/lib/arcade/flight10.renderer";
-import { drawFlightLook, FLIGHT_LOOK_ART, FP_FINISH_MS, fpWon } from "@/lib/arcade/flightLook.renderer";
+import { drawFlightLook, FLIGHT_LOOK_ART, FP_FINISH_MS, fpOutcome, fpWon } from "@/lib/arcade/flightLook.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { fpDrawPx, FP_AIM_DEADZONE, FP_AIM_GAIN } from "@/lib/arcade/flightLayout";
 import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
@@ -601,7 +601,7 @@ export const bullseyePuzzle: PuzzleDefinition = {
   Reveal,
   // The page names no goal, so 150 of the stored 200 is the win; a loss is the quiver spent ("wide") or the clock.
   roundEnd: arcadeRoundEnd<FpState>({
-    outcome: (s) => (fpWon(s) ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? "clock" : "wide" }),
+    outcome: (s) => (fpSignedLook(s) ? fpOutcome(s) : null),
     finishMs: FP_FINISH_MS,
     Box: FlightpathBox,
   }),

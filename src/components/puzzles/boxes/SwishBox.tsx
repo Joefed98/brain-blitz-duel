@@ -60,7 +60,7 @@ export function SwishBox() {
       </svg>
       {parts.map((part, i) => (
         <div key={part.name} data-arrive="badge" style={{ ...at((W - span) / 2 + i * (badge + 8), parts.length === 3 && i !== 1 ? 108 : 116, badge, badge), borderRadius: 999, border: "2px solid #ffb27e", background: "#a5161a", boxShadow: "inset 0 3px 8px rgba(60,2,6,0.7)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center" }}>
-          <span style={{ fontSize: 26, lineHeight: 1, fontWeight: 800, minHeight: 26, color: "#ffffff", fontVariantNumeric: "tabular-nums" }}>{part.shown ?? ""}</span>
+          <span style={{ fontSize: 26, lineHeight: 1, fontWeight: 800, minHeight: 26, color: "#ffffff", fontVariantNumeric: "tabular-nums" }}>{part.text}</span>
           <span style={{ fontSize: 13, lineHeight: 1.05 }}>{part.name}</span>
         </div>
       ))}

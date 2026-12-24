@@ -15,9 +15,9 @@ import {
   AR_BG, AR_LANE_FAR, AR_WORLD_H, AR_WORLD_W, alleyRollArtGame, alleyRollScene, arNewView, drawAlleyRoll, ringerStill,
 } from "@/lib/arcade/alleyroll.renderer";
 import { arReleaseAt, ringer3SwipeInput, ringerSwipeInput } from "@/lib/arcade/alleyrollSwipe";
-import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, arBoardPoints, AR3_CALLED_POINTS, AR3_F_CALLED, ar3CalledCup, ar3Cups, ar3LevelOf, arInitV3 } from "@/lib/arcade/ringer3";
+import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, arBoardPoints, AR3_CALLED_POINTS, AR3_F_CALLED, ar3CalledCup, ar3Cups, ar3LevelOf, arInitV3, type Ar3State } from "@/lib/arcade/ringer3";
 import { r3BarHeight, r3NewView, r3WorldCamera, ringer3ArtGame } from "@/lib/arcade/ringer3.renderer";
-import { drawRingerLook, RINGER_LOOK_ART, RL_FINISH_MS, rlReleaseAt, rlSignedLook, rlWon } from "@/lib/arcade/ringerLook.renderer";
+import { drawRingerLook, RINGER_LOOK_ART, RL_FINISH_MS, rlOutcome, rlReleaseAt, rlSignedLook, rlWon } from "@/lib/arcade/ringerLook.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { RingerBox } from "@/components/puzzles/boxes/RingerBox";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
@@ -359,8 +359,8 @@ export const alleyRollPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   // The page names no goal, so 150 of the stored 200 is the win; a loss is the ninth ball ("last-ball") or the clock.
-  roundEnd: arcadeRoundEnd<ArState>({
-    outcome: (s) => (rlWon(s) ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? "clock" : "last-ball" }),
+  roundEnd: arcadeRoundEnd<Ar3State>({
+    outcome: (s) => (rlSignedLook(s) ? rlOutcome(s) : null),
     finishMs: RL_FINISH_MS,
     Box: RingerBox,
   }),

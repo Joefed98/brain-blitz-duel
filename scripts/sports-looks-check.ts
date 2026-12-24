@@ -340,9 +340,9 @@ export function roundEnd(name: string, def: { roundEnd?: unknown }, cases: reado
   }
   ok(off <= 2, `Puck Rush bounds: ${shots} pucks, sticks, keepers, pillars and bars painted within ${off.toFixed(2)} px of the sim's`);
   const end = won[1]!;
-  const rec = (out: number) => [...end.log.slice(0, 6), { ...end.log[6]!, out }];
-  const lost = (out: number, y: number) => ({ ...end, ended: 2, goals: 6, hitTick: end.readyTick + 5, y: Math.round(y * P.PR_U), my: Math.round(-0.9 * P.PR_U), log: rec(out) }) as S;
-  roundEnd("Puck Rush", puckRushPuzzle, [{ state: end, want: "win" }, { state: lost(P.PR_OUT_GOAL, 0), want: "clock" }, { state: lost(P.PR_OUT_SAVE, 0.6), want: "save" }, { state: lost(P.PR_OUT_SAVE, -1.5), want: "conceded" }]);
+  // The clock's picture is what last set the player back (setbacks.ts): a shot the keeper saved. Nothing concedes here.
+  const lost = (saves: number) => ({ ...end, ended: 2, goals: 6, saves }) as S;
+  roundEnd("Puck Rush", puckRushPuzzle, [{ state: end, want: "win" }, { state: lost(0), want: "clock" }, { state: lost(2), want: "save" }]);
 }
 
 clearSportsSpritesForShots();
