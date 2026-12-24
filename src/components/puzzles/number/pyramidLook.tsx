@@ -6,6 +6,7 @@
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
 import { npIndex } from "@/lib/duel/numberPyramid";
 import type { NpPairBoard, NpPairStones, Side } from "@/lib/duel/pyramidPairs";
 import { span, type FinishClock } from "./looks";
@@ -212,7 +213,7 @@ function goldAt(p: number, rows: number, r: number, c: number) {
     seat: rise < 1,
     transform: top
       ? `translateY(${(-6 * lift).toFixed(1)}px) rotate(${(rows % 2 ? 1 : -1) * 9 * (1 - q)}deg) scale(${(1 + 0.24 * (1 - q)).toFixed(3)})`
-      : `translateY(${(-7 * lift).toFixed(1)}px) rotate(${(lean * 4.5 * (1 - q)).toFixed(2)}deg) scale(${(0.93 + 0.07 * rise).toFixed(3)}, ${(0.76 + 0.24 * rise).toFixed(3)})`,
+      : `translateY(${(-7 * lift).toFixed(1)}px) rotate(${(lean * (4.5 * (1 - q) + 2.6 * q * (1 - rise))).toFixed(2)}deg) scale(${(0.93 + 0.07 * rise).toFixed(3)}, ${(0.76 + 0.24 * rise).toFixed(3)})`,
   };
 }
 
@@ -405,15 +406,17 @@ export function PyramidBox() {
   const box = usePerformanceBox();
   return (
     <div className="npb" data-still={box.still ? "" : undefined}>
-      <div className="npb-cap"><b data-long={box.score.pending || box.score.text.length > 3 ? "" : undefined}>{box.score.text}</b></div>
+      <div className="npb-cap"><b data-long={scoreLength(box.score)}>{box.score.text}</b></div>
       <ul>
         {box.parts.map((part, i) => {
           // Each course is wider than the one above; the last always meets the line's.
           const k = Math.max(0, 3 - box.parts.length) + i;
-          return <li key={part.name} style={{ "--i": i } as CSSProperties}><span style={{ width: 159 + 13 * Math.min(2, k) }}>{part.name}</span><b style={{ width: 62 + 13 * Math.min(2, k) }}>{part.shown ?? ""}</b></li>;
+          // A fact in words ("90 s of 90") takes room from its name's stone.
+          const more = part.text.length > 3 ? 32 : 0;
+          return <li key={part.name} style={{ "--i": i } as CSSProperties}><span style={{ width: 159 + 13 * Math.min(2, k) - more }}>{part.name}</span><b style={{ width: 62 + 13 * Math.min(2, k) + more }}>{part.text}</b></li>;
         })}
       </ul>
-      <p>{box.line}</p>
+      <p data-long={lineLength(box.line)}>{box.line}</p>
       <div className="npb-base"><i /><button type="button" onClick={box.button.onPress}>{box.button.label}</button><i /></div>
     </div>
   );

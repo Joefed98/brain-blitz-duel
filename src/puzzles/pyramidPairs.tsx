@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useGoalProgress, useStageGoal } from "@/components/duel/GameFrame";
+import { NoInstructions, PlayActions, PlayButton } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { soundCue } from "@/components/puzzles/numberPolish";
@@ -334,6 +335,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
     return (
       <div ref={root} data-number-look="" data-pyramid-look="" data-np-pairs="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col" style={NO_TOUCH} onPointerMove={move} onPointerUp={end} onPointerCancel={() => setDrag(null)}>
         <div ref={arena} data-game-arena="board" style={{ "--arena-max": "none" } as CSSProperties}>
+          <NoInstructions />
           <div className="np-room" />
           <SceneUnder board={board} scene={scene} width={stage.width} height={stage.height} clock={clock} gold={golden} />
           {([0, 1] as const).map((side) => (
@@ -352,9 +354,9 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
           <button type="button" className="nps-zoom" aria-label={big === null ? "Enlarge the lower pyramid" : "Show both pyramids alike"} style={zoomAt(board, scene, stage.width)} disabled={busy} onPointerUp={(e) => e.stopPropagation()} onClick={() => { soundCue("numpyramid.pick"); setBig(big === null ? 1 : null); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{big === null ? <path d="M12 2.5H21.5V12M21.5 2.5L2.5 21.5M2.5 12V21.5H12" /> : <path d="M13.5 2.5V10.5H21.5M13.5 10.5L21.5 2.5M2.5 13.5H10.5V21.5M10.5 13.5L2.5 21.5" />}</svg>
           </button>
-          <div data-game-controls="actions">
-            <button type="button" className="nps-check" style={scene.check} disabled={!canCheck} onPointerUp={(e) => { if (!drag?.moved) e.stopPropagation(); }} onClick={check}>Check</button>
-          </div>
+          <PlayActions>
+            <PlayButton tone="gold" className="nps-check" style={scene.check} disabled={!canCheck} onPointerUp={(e) => { if (!drag?.moved) e.stopPropagation(); }} onClick={check}>Check</PlayButton>
+          </PlayActions>
           <p className="sr-only" role="status">{note ? note.text : `Pair ${pair + 1} of ${total}, ${passed ? "built" : left ? `${left} to go` : canCheck ? "ready to check" : "fix the red sums"}${failed ? `, ${failed} failed` : ""}`}</p>
         </div>
         {drag?.moved ? (
