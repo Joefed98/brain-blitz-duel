@@ -336,7 +336,8 @@ async function ways(browser: Browser, size: readonly [number, number], type: Puz
       await page.locator("[data-intro-stage]").waitFor({ timeout: 60_000 });
       // The intro's clock starts once the loading screen's still is off it.
       await page.waitForSelector("[data-start-hold]", { state: "detached" });
-      await page.waitForTimeout(400);
+      // The intro is up long enough for the board's picture to be taken; only the wait after that is skipped.
+      await page.waitForSelector('[data-countdown-preview="done"]', { state: "attached", timeout: 20_000 });
       await page.evaluate((n) => ((window as unknown as W).__shiftPerf += n), INTRO_MS - INTRO_COUNTDOWN_MS - 3_000);
       await shift(page, INTRO_MS - INTRO_COUNTDOWN_MS - 3_000);
       await seenGo(page);
