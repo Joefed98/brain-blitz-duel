@@ -162,7 +162,6 @@ export interface McMoon {
   blaze: number;
 }
 const MOON_R = 100;
-/** The whole night behind the shaft: sky and stars, the moon with its clouds, then the hills and pagodas `low` px down. */
 /** The moon's blue and gold light on the sky, one picture (the frame rate pass, 24 Dec 2026: two of the frame's three widest lights). */
 let lightPic: HTMLCanvasElement | null | undefined;
 function moonLight(g: Ctx, m: McMoon): void {
@@ -181,6 +180,7 @@ function moonLight(g: Ctx, m: McMoon): void {
   g.drawImage(lightPic, m.x - r, m.y - r, r * 2, r * 2);
   g.globalCompositeOperation = was;
 }
+/** The whole night behind the shaft: sky and stars, the moon with its clouds, then the hills and pagodas `low` px down. */
 export function mcNight(g: Ctx, H: number, m: McMoon, low: number): void {
   kept(g, `sky:${Math.round(H)}`, 0, 0, [0, 0, MC_W, H], (q) => {
     q.fillStyle = lin(q, 0, 0, 0, H, [[0, "#060919"], [0.26, "#0D1638"], [0.55, "#1A2C68"], [0.8, "#2A4488"], [1, "#35549C"]]);
