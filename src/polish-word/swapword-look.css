@@ -1,0 +1,109 @@
+/*
+ * Swapword's December 2026 look (puzzles/swapwordLook.tsx; signed: word round 4, "The print shop"): enamel type in dark
+ * sockets on a ribbed green ground. This game keeps its gold. Display only.
+ */
+[data-puzzle-play][data-puzzle-surface="swapword"]:has([data-word-scene="swapword"]) > .screen-background {
+  background:
+    repeating-linear-gradient(90deg, rgb(150 190 160 / 0.09) 0 1px, transparent 1px 3px, rgb(2 26 28 / 0.18) 3px 4px, transparent 4px 7px, rgb(196 178 128 / 0.09) 7px 8px, transparent 8px 13px),
+    repeating-linear-gradient(90deg, rgb(2 26 28 / 0.16) 0 2px, transparent 2px 11px, rgb(170 200 170 / 0.07) 11px 13px, transparent 13px 29px),
+    radial-gradient(130% 60% at 26% 4%, #2f6c62 0%, transparent 100%),
+    linear-gradient(180deg, #29615a 0%, #1c4e4b 45%, #0f3436 100%);
+}
+.sw-count { justify-content: flex-start; gap: 0; }
+.sw-count .scene-count-item { position: absolute; gap: 0; }
+.sw-count .scene-count-item:first-child { left: calc(50% - 80px); }
+.sw-count .scene-count-item:first-child .scene-count-value { width: 38px; text-align: center; margin-left: 4px; }
+.sw-count .scene-count-item:last-child { left: calc(50% + 32px); }
+.sw-count .scene-count-item:last-child .scene-count-value { min-width: 24px; margin-left: 3px; text-align: center; }
+.sw-count::after { content: ""; position: absolute; left: 50%; width: 1.5px; height: 20px; background: rgb(190 220 205 / 0.28); }
+
+.sw-board { position: relative; flex: none; container-type: size; }
+.sw-place, .sw-socket { position: absolute; width: var(--sw-w); height: var(--sw-h); }
+.sw-socket::before { content: ""; position: absolute; inset: -0.5px; border-radius: 6px; background: #061a1c; box-shadow: 0 1px 0 rgb(170 205 185 / 0.25); }
+.sw-place > .word-cap { position: absolute; inset: 2.5px 1.2px 3px 1.2px; font-size: calc(100cqw / var(--sw-cols) * 0.53); }
+.sw-place:has([data-slam]) { z-index: 4; }
+.sw-place[data-lifted] { opacity: 0.3; }
+.sw-place[data-sw-lit] > .word-cap { filter: drop-shadow(0 0 1px #d8fff2) drop-shadow(0 0 5px rgb(122 240 207 / 0.95)); }
+.word-scene[data-word-scene="swapword"] .word-cap, .wr .sw-board .word-cap { --wt-r: 8px; --wt-lip: clamp(5px, calc(100cqh / var(--sw-rows) * 0.085), 10px); }
+.sw-board .word-cap[data-cap="gold"], .sw-ghost.word-cap[data-cap="gold"] { --wt: 240 176 40; --wt-dark: #6f5210; --wt-ledge: #d8a72c; --wt-edge: #ffe99a; }
+.sw-board .word-cap[data-cap="gold"]::before, .sw-ghost.word-cap[data-cap="gold"]::before {
+  background: linear-gradient(180deg, #fff6ae 0, transparent 2.5px), linear-gradient(166deg, #f1c348 0%, #f1cb57 20%, #f0ae24 46%, #eea716 66%, #edc038 94%);
+}
+.sw-ghost { position: fixed; z-index: 40; translate: -50% -58%; pointer-events: none; scale: 1.06; }
+.sw-word { position: absolute; margin: -1px; border-radius: 6px; padding: 1px; box-shadow: inset 0 0 0 2px #74eac9, 0 0 5px rgb(116 234 201 / 0.4); pointer-events: none; }
+.sw-arrow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.sw-arrow polyline { fill: none; stroke: #74eac9; stroke-width: 2.5px; }
+.sw-arrow-head { position: absolute; width: 10px; height: 14px; margin: -7px 0 0 -9px; transform-origin: 9px 7px; fill: none; stroke: #74eac9; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+/* ---- The finish (signed: final-2 "New win"; loss-from-final's loss). */
+.word-scene[data-end="win"] .sw-board .word-cap { background: none; box-shadow: none; }
+.word-scene[data-end="win"] .sw-place { perspective: 900px; }
+.word-scene[data-end="win"] .word-cap:not([data-slam])[data-t] { animation-name: sw-flip; animation-timing-function: linear; }
+.word-scene[data-end="win"] .word-cap[data-slam][data-t] { animation-name: sw-slam; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+@keyframes sw-flip {
+  0% { transform: none; }
+  45% { transform: rotate3d(var(--ax), var(--ay), 0, 84deg) rotate(var(--fz)) scale(1.05); }
+  55% { transform: rotate3d(var(--ax), var(--ay), 0, -84deg) rotate(var(--fz)) scale(1.05); }
+  100% { transform: none; }
+}
+@keyframes sw-slam {
+  0% { transform: translate(var(--fx), var(--fy)); }
+  45% { transform: translate(calc(var(--fx) * 0.5 + var(--ox)), calc(var(--fy) * 0.5 + var(--oy))) rotate(var(--fz)) scale(1.12); }
+  88% { transform: scale(0.95); }
+  100% { transform: none; }
+}
+.word-cap > .word-plate[data-t] { animation-name: scene-in; }
+.word-cap[data-slam] > .word-plate[data-t] { animation-delay: calc(560ms + var(--end-from, 0ms)); }
+.word-scene[data-end-settled] .word-cap[data-slam] > .word-plate[data-t] { animation-delay: 0s; }
+.word-scene[data-end="win"] .word-cap[data-slam] { background: linear-gradient(180deg, #fffaf0, #f3e4bb); box-shadow: 0 0 0 1px #fff, 0 5px 0 #c98422, 0 0 16px 4px rgb(255 226 140 / 0.7); }
+.word-scene[data-end="win"] .word-cap[data-slam]::before { background: linear-gradient(180deg, #fffaf0, #f6ecd2) !important; box-shadow: none; }
+.word-scene[data-end="win"][data-end-settled] .word-cap[data-slam] { background: none; box-shadow: none; }
+.sw-light { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.sw-light .scene-star { width: 52px; height: 44px; }
+.sw-light .scene-star[data-t] { animation-name: scene-glow; }
+.sw-board:has(.sw-warm) { isolation: isolate; }
+.sw-warm { position: absolute; z-index: -1; width: 260%; height: 150%; translate: -50% -50%; opacity: 0.5; background: radial-gradient(closest-side, rgb(255 214 120 / 0.46), transparent); }
+.sw-warm[data-t] { --rest: 0.5; animation-name: scene-glow; }
+.sw-ring { position: absolute; translate: -50% -50%; border: 11px solid #fffdf0; border-radius: 50%; opacity: 0; box-shadow: 0 0 10px rgb(255 214 110 / 0.7); }
+.sw-ring:not([data-ring="0"]) { border-width: 6px; border-color: rgb(255 218 122 / 0.75); box-shadow: none; }
+.sw-ring[data-t] { animation-name: sw-ring; animation-timing-function: linear; }
+.word-scene[data-end-settled] .sw-ring { visibility: hidden; }
+@keyframes sw-ring { 0% { opacity: 0; transform: scale(0.05); } 6%, 74% { opacity: 1; } 100% { opacity: 0; transform: none; } }
+.word-cap[data-loose] { filter: brightness(0.56) saturate(0.7); translate: 0 1.5px; }
+.word-cap[data-loose][data-t] { animation-name: sw-sink; }
+@keyframes sw-sink { 0% { filter: none; translate: 0; } 45% { filter: brightness(0.56) saturate(0.7); translate: 0 9px; } 72% { translate: 0 6px; } 100% { filter: brightness(0.56) saturate(0.7); translate: 0 1.5px; } }
+
+/* ---- The performance box (signed: performance-box): the swap slab. */
+.sw-slab { position: relative; width: 301px; height: 304px; color: #101d42; font-weight: 800; }
+.sw-slab-tile {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border-radius: 8px;
+  background: linear-gradient(158deg, #ffe07a 0%, #ffd252 22%, #ffbf30 44%, #e8961a 53%, #ffb92c 60%, #ffcb45 82%, #ffc136 100%);
+  box-shadow: inset 0 0 0 2px #ffe58d, inset 0 2px 0 1px #fff3c2, 0 0 0 2px #2c2409, 0 4px 0 1px #6b4308, 0 7px 9px rgb(0 0 0 / 0.42);
+}
+.sw-slab-score { left: 1px; top: 31px; width: 160px; height: 84px; font-size: 53px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; animation: sw-lock 260ms 380ms ease-out both; }
+.sw-slab-score[data-words] { padding: 0 8px; font-size: 21px; line-height: 1.1; text-align: center; }
+.sw-slab-letter { top: 1px; width: 62px; height: 114px; font-size: 34px; }
+.sw-slab-letter[data-at="0"] { left: 167px; --from: translate(-128px, 128px) rotate(9deg); animation: sw-trade 620ms cubic-bezier(0.4, 0, 0.5, 1.1) both; }
+.sw-slab-letter[data-at="1"] { left: 236px; --from: translate(-52px, 48px) rotate(-10deg); animation: sw-trade 620ms cubic-bezier(0.4, 0, 0.5, 1.1) both; }
+.sw-slab-letter[data-teal], .sw-slab-button { background: linear-gradient(140deg, #1aa694 0%, #0e7a72 36%, #075550 70%, #0b4642 100%); box-shadow: inset 0 0 0 1.5px #57c9b4, 0 0 0 2px #0a2a2b, 0 4px 0 1px #052224, 0 7px 9px rgb(0 0 0 / 0.42); color: #fffaf0; }
+.sw-slab-star.scene-star { left: 232px; top: 95px; width: 56px; height: 50px; animation: scene-glow 900ms 560ms ease-out both; --rest: 0; }
+.sw-slab-parts { position: absolute; inset: 122px 0 auto; display: grid; margin: 0; gap: 5px; padding: 0 1px; }
+.sw-slab-parts > div { position: relative; display: block; height: 80px; text-align: center; animation: sw-lock 240ms ease-out both; }
+.sw-slab-parts dt { padding: 14px 3px 0; font-size: 14.5px; font-weight: 700; line-height: 17px; white-space: nowrap; }
+.sw-slab-parts dd { margin: 6px 0 0; font-size: 28px; font-weight: 900; line-height: 28px; font-variant-numeric: tabular-nums; }
+.sw-slab-line { left: 32px; top: 208px; width: 236px; height: 40px; padding: 0 8px; font-size: 14.5px; line-height: 1.15; text-align: center; animation: sw-lock 240ms 800ms ease-out both; }
+.sw-slab-button { left: 66px; top: 255px; width: 169px; height: 46px; border: 0; font-size: 18px; animation: sw-lock 240ms 900ms ease-out both; }
+@keyframes sw-lock { from { opacity: 0; transform: translateY(-9px); } }
+@keyframes sw-trade { from { transform: var(--from); } }
+.sw-slab[data-still] * { animation: none !important; }
+.sw-slab[data-still] .scene-star { display: none; }
+
+/* ---- The answer reveal: the same board, the same meanings. */
+.wr .sw-board { margin-inline: auto; }
+.sw-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font: 600 12px/16px var(--jz-font); color: var(--reveal-text-2, var(--jz-text-2)); }
+.sw-key span { display: inline-flex; align-items: center; gap: 5px; }
+.sw-key .word-cap { --wt-lip: 3px; --wt-r: 4px; width: 15px; height: 19px; }

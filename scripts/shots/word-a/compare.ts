@@ -127,9 +127,9 @@ async function shoot(scene: Scene, w: number, h: number): Promise<void> {
     }, probe));
     if (args.includes("--dom")) console.log(await page.evaluate(() => {
       const out: string[] = [];
-      for (let el: Element | null = document.querySelector("[data-stage-column], [data-look-root]"); el && el !== document.body; el = el.parentElement) {
+      for (let el: Element | null = document.querySelector(".word-scene-inner > :last-child"); el && el !== document.body; el = el.parentElement) {
         const r = el.getBoundingClientRect(), c = getComputedStyle(el);
-        out.push(`${el.tagName}.${String(el.className).slice(0, 60)} [${el.getAttributeNames().filter((n) => n.startsWith("data")).join(" ")}] ${r.x},${r.y} ${r.width}x${r.height} pos=${c.position} ov=${c.overflow} pad=${c.padding} cont=${c.contain}/${c.containerType}`);
+        out.push(`${el.tagName}.${String(el.className).slice(0, 60)} [${el.getAttributeNames().filter((n) => n.startsWith("data")).join(" ")}] ${r.x},${r.y} ${r.width}x${r.height} pos=${c.position} ov=${c.overflow} pad=${c.padding} cont=${c.contain}/${c.containerType} m=${c.margin} t=${c.translate} ${c.transform} top=${c.top}`);
       }
       return out.join("\n");
     }));

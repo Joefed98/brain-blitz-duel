@@ -1,6 +1,7 @@
 /** The boards and mid-play states Word part A's review tool captures (compare.ts): the signed pictures' own boards. */
 import type { Page } from "playwright";
 
+import { SW_EXPERT_LATTICE, SW_HARD_LATTICE } from "../../../src/lib/duel/swapword";
 import type { PuzzleData, WordSlidePuzzleData } from "../../../src/lib/duel/types";
 
 export interface Crop { file: string; x: number; y: number; w: number; h: number }
@@ -126,4 +127,52 @@ const STRIKEOUT: Scene[] = [
   { name: "strikeout-reveal", puzzle: midNormal, reveal: { answer: "0Y,1E,2E,3E,3U,2B", correct: false, score: 88 } },
 ];
 
-export const SCENES: Scene[] = [...SLIDER, ...STRIKEOUT];
+/* ------------------------------------------------------------------ Swapword */
+
+const SW_X = [26, 432, 838, 1244] as const;
+/** The round 4 sheet's four phones a row: 390×844 at `tall`, 375×667 (8 px in) at `short`. */
+const SW_LOOK = (col: number, tall: number, short: number): Record<string, Crop> => ({
+  "390x844": { file: "look/sheet.png", x: SW_X[col]!, y: tall, w: 390, h: 844 },
+  "375x667": { file: "look/sheet.png", x: SW_X[col]! + 8, y: short, w: 375, h: 667 },
+});
+const SW_WIN = (col: number): Record<string, Crop> => ({ "390x844": { file: "finish/sheet.png", x: 26 + col * 406, y: 1080, w: 390, h: 844 } });
+const SW_LOSS = (col: number): Record<string, Crop> => ({ "390x844": { file: "finish/loss-from-final/sheet.png", x: SW_X[col]!, y: 1076, w: 390, h: 844 } });
+const SW_BOX = (row: 0 | 1, col: number): Record<string, Crop> => ({ "390x844": { file: "box/sheet.png", x: SW_X[col]!, y: row ? 1054 : 145, w: 390, h: 844 } });
+const swapword = (start: string, solution: string, minSwaps: number, maxSwaps: number, extra: object = {}) =>
+  ({ type: "swapword", swapwordRev: 9, start, solution, minSwaps, maxSwaps, timeLimitMs: 120_000, fullByMs: 60_000, ...extra }) as unknown as PuzzleData;
+const SW_TALL = "STARAAGCRENGINENAAGED";
+const tileMid = async (p: Page, t: number) => { const b = (await p.locator(`[data-sw-tile="${t}"]`).first().boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+/** Drags one tile onto another; `hold` leaves it in hand over the target. */
+async function trade(p: Page, a: number, b: number, hold = false): Promise<void> {
+  const [ax, ay] = await tileMid(p, a), [bx, by] = await tileMid(p, b);
+  if (hold) { await p.locator(`[data-sw-tile="${a}"]`).click(); await p.mouse.move(bx, by); await p.mouse.down(); await p.waitForTimeout(120); return; }
+  await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(bx, by, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(420);
+}
+const swStart = swapword("RESIAAGGRDCNTNENAAGEA", SW_TALL, 8, 20);
+const swMid = swapword("STARAAGGRECNINENAAGED", SW_TALL, 8, 14);
+const swWin = swapword("STARAAGGRENCINENAAGED", SW_TALL, 8, 13);
+const swHard = swapword("OPENAEREALLOTSAOEDSRSTACTSSALT", "OPENAEREALLOTSAOEDSRSTACTSSALT", 9, 17, { lattice: SW_HARD_LATTICE });
+const swExpert = swapword("WSRIUERREEORNGOITOPREHICETSTONTAE", "PRINTERREEOIWCONTOUREHISETSTORAGE", 12, 18, { lattice: SW_EXPERT_LATTICE });
+const swExpertMid = swapword("PRINTERREEORWCOITOUREHISETSTONAGE", "PRINTERREEOIWCONTOUREHISETSTORAGE", 12, 8, { lattice: SW_EXPERT_LATTICE });
+const swWon = async (p: Page) => { await trade(p, 11, 7); };
+const swBox = { score: 190, parts: [["Six words", 150, 150], ["Speed", 20, 30], ["Efficiency", 20, 20]], line: "6 words in 8 swaps" } as const;
+const swLossBox = { score: 91, parts: [["Restored", 91, 130], ["Speed", 0, 30], ["Efficiency", 0, 20]], line: "7 of 10 letters restored" } as const;
+
+const SWAPWORD: Scene[] = [
+  { name: "swapword-start", puzzle: swStart, signed: SW_LOOK(0, 130, 1071) },
+  { name: "swapword-mid", puzzle: swMid, signed: SW_LOOK(1, 130, 1071), play: (p) => trade(p, 10, 7, true) },
+  { name: "swapword-expert", puzzle: swExpert, signed: SW_LOOK(0, 3540, 4481) },
+  { name: "swapword-expert-mid", puzzle: swExpertMid, signed: SW_LOOK(1, 3540, 4481), play: (p) => trade(p, 15, 11, true) },
+  { name: "swapword-hard", puzzle: swHard },
+  { name: "swapword-win-start", puzzle: swWin, play: swWon, end: { win: true, at: 280 }, signed: SW_WIN(1) },
+  { name: "swapword-win-peak", puzzle: swWin, play: swWon, end: { win: true, at: 1050 }, signed: SW_WIN(2) },
+  { name: "swapword-win-follow", puzzle: swWin, play: swWon, end: { win: true, at: 1400 }, signed: SW_WIN(3) },
+  { name: "swapword-win-settle", puzzle: swWin, play: swWon, end: { win: true }, signed: SW_WIN(4) },
+  { name: "swapword-loss-peak", puzzle: swMid, end: { win: false, cause: "clock", at: 760 }, signed: SW_LOSS(1) },
+  { name: "swapword-loss-settle", puzzle: swMid, end: { win: false, cause: "swaps" }, signed: SW_LOSS(2) },
+  { name: "swapword-box-win", puzzle: swWin, play: swWon, end: { win: true, box: swBox }, signed: SW_BOX(0, 2) },
+  { name: "swapword-box-loss", puzzle: swMid, end: { win: false, cause: "clock", box: swLossBox }, signed: SW_BOX(1, 2) },
+  { name: "swapword-reveal", puzzle: { ...swMid, repair: "10-11,11-7" } as PuzzleData, reveal: { answer: "", correct: false, score: 91, yours: true } },
+];
+
+export const SCENES: Scene[] = [...SLIDER, ...STRIKEOUT, ...SWAPWORD];

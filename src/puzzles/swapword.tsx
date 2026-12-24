@@ -38,7 +38,11 @@ import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
+import { WordScene } from "@/components/puzzles/wordScene/WordScene";
+import { useSceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
+import { setSwapPair, SwapBoard, SwapCounts, SwapSlabBox, SWAPWORD_FINISH_MS, swapwordPlace } from "./swapwordLook";
 import { runSwapword, solvedWords } from "@/lib/duel/wordPlay/swapword";
 import { Button } from "@/components/ui/button";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -319,15 +323,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
   // The redesign (Joe's Word gallery, 14 Dec 2026): swaps used of the limit as the frame's one big figure, the warm
   // orange with 6 left and red with 3; par beside it. Display only.
   useFrameFigure(
+    // swapwordRev 9 draws its own count, straight on the ground (the December 2026 look).
     data && play
-      ? {
-          // swapwordRev 9: the swaps left on their own, the swaps used against par beside them.
-          layout: "row" as const,
-          value: left,
-          unit: left === 1 ? "swap left" : "swaps left",
-          side: [{ kind: "big" as const, label: "used / par", value: `${swaps.length} / ${data.minSwaps}`, ...(withinPar ? {} : { tone: "caution" as const }) }],
-          ...(left <= 3 ? { tone: "warn" as const } : left <= 6 ? { tone: "caution" as const } : {}),
-        }
+      ? null
       : data
       ? {
           // The figure row (Joe's Word gallery, round 3): swaps used of the limit at the left, par big on the right.
@@ -351,6 +349,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
     win: () => slotTiles().map(tileEls),
     loss: () => slotTiles().filter((tiles) => tiles.some((t) => latestMarks.current?.[t] !== 2)).map(tileEls),
   });
+
+  const scene = useSceneEnd("swapword");
+  const lastSwap = swaps[swaps.length - 1];
+  const slabBoard = data && play ? replaySwapword(data.start, swaps, data.maxSwaps).board : "";
+  useEffect(() => {
+    if (lastSwap) setSwapPair(slabBoard[lastSwap[0]] ?? "", slabBoard[lastSwap[1]] ?? "");
+    else setSwapPair("", "");
+  }, [lastSwap, slabBoard]);
 
   if (!data) return null;
   const board = replaySwapword(data.start, swaps, data.maxSwaps).board;
@@ -449,6 +455,53 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
       if (t !== null && t !== undefined) for (const s of swGeometry(lattice).tileSlots[t] ?? []) for (const x of swGeometry(lattice).slotTiles[s]!) lit.add(x);
   const ghostLook = drag ? looks[drag.tile] ?? 0 : 0;
 
+  if (play) {
+    const inHand = drag?.tile ?? selected;
+    return (
+      <WordScene game="swapword" rootRef={root} attrs={{ "data-sw-out": left === 0 && !result.solved ? "" : undefined, ...scene.attrs }} style={{ ...NO_SCROLL_STYLE, ...scene.style }}>
+        {({ w, h }) => {
+          const place = swapwordPlace(w, h);
+          return (
+            <>
+              <span ref={counterRef}><SwapCounts left={left} par={data.minSwaps} h={h} /></span>
+              <div
+                data-game-arena="swapword"
+                className="absolute"
+                style={{ left: place.x, top: place.y, width: place.w, height: place.h }}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={() => {
+                  press.current = null;
+                  setDrag(null);
+                  setAim(null);
+                }}
+              >
+                <SwapBoard
+                  letters={board}
+                  looks={looks}
+                  lattice={lattice}
+                  picked={done || scene.end ? null : inHand}
+                  aim={done || scene.end ? null : aim}
+                  lifted={drag?.tile ?? null}
+                  boardRef={boardRef}
+                  onPointerDown={onPointerDown}
+                  style={{ width: place.w, height: place.h, ...NO_SCROLL_STYLE }}
+                  end={scene.end}
+                  last={lastSwap}
+                />
+              </div>
+              {drag ? (
+                <span aria-hidden="true" className="sw-ghost word-cap" data-cap={ghostLook === 2 ? "gold" : ghostLook === 1 ? "mint" : "cream"} style={{ left: drag.x, top: drag.y, width: place.w / lattice.cols - 2.4, height: place.h / lattice.rows - 5.5, fontSize: (place.w / lattice.cols) * 0.53 }}>
+                  <span>{board[drag.tile]}</span>
+                </span>
+              ) : null}
+            </>
+          );
+        }}
+      </WordScene>
+    );
+  }
+
   return (
     <div ref={root} data-stage-column="2" data-word-polish="swapword" data-sw-out={left === 0 && !result.solved ? "" : undefined} className="flex min-h-0 flex-1 flex-col items-center gap-2 py-1" style={NO_SCROLL_STYLE}>
       <div className="flex h-10 shrink-0 items-center gap-2" aria-live="polite" data-figure-twin="">
@@ -542,15 +595,33 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
           { id: "fewest", label: "Fewest possible", value: puzzle.minSwaps },
         ]}
       />
-      <BoardPair
-        solution={<Board letters={solution} looks={marks.map(() => 2)} side={side} lattice={lattice} />}
-        yours={<Board letters={run.board} looks={marks} side={side} lattice={lattice} />}
-      />
-      <RevealKey items={[{ tone: "gold", label: "In place" }, { tone: "teal", label: "In its word" }, { tone: "grey", label: "Neither" }]} />
+      {usesWordPlay(puzzle, "swapword") ? (
+        // The December 2026 look carried into the reveal: the same type in its sockets.
+        <>
+          <BoardPair
+            solution={<SwapBoard letters={solution} looks={marks.map(() => 2)} lattice={lattice} style={revealBox(side)} />}
+            yours={<SwapBoard letters={run.board} looks={marks} lattice={lattice} style={revealBox(side)} />}
+          />
+          <div data-wr-key="" className="sw-key">
+            {([["gold", "In place"], ["mint", "In its word"], ["cream", "Neither"]] as const).map(([cap, label]) => <span key={cap}><i className="word-cap" data-cap={cap} />{label}</span>)}
+          </div>
+        </>
+      ) : (
+        <>
+          <BoardPair
+            solution={<Board letters={solution} looks={marks.map(() => 2)} side={side} lattice={lattice} />}
+            yours={<Board letters={run.board} looks={marks} side={side} lattice={lattice} />}
+          />
+          <RevealKey items={[{ tone: "gold", label: "In place" }, { tone: "teal", label: "In its word" }, { tone: "grey", label: "Neither" }]} />
+        </>
+      )}
       {puzzle.repair ? <Repair puzzle={puzzle} repair={puzzle.repair} side={side} /> : null}
     </div>
   );
 }
+
+/** The reveal's board: the stage's width, its tiles a touch taller than wide. */
+const revealBox = (side: number | string): React.CSSProperties => ({ width: side, aspectRatio: "1 / 1.08" });
 
 /** swapwordRev 9's reveal: one shortest repair, a swap at a time; the next two tiles to swap are ringed. */
 function Repair({ puzzle, repair, side }: { puzzle: SwapwordPuzzleData; repair: string; side: number | string }) {
@@ -564,7 +635,7 @@ function Repair({ puzzle, repair, side }: { puzzle: SwapwordPuzzleData; repair: 
       <p className="text-sm font-semibold text-foreground" aria-live="polite">
         {next ? `Shortest repair, swap ${step + 1} of ${swaps.length}: ${board[next[0]]} and ${board[next[1]]}` : `Mended in ${swaps.length} swaps`}
       </p>
-      <Board letters={board} looks={swapwordMarks(board, puzzle.solution ?? "", lattice)} side={side} lattice={lattice} lit={new Set(next ?? [])} />
+      <SwapBoard letters={board} looks={swapwordMarks(board, puzzle.solution ?? "", lattice)} lattice={lattice} lit={new Set(next ?? [])} style={revealBox(side)} />
       <div className="flex gap-2">
         <Button type="button" variant="secondary" className="h-11 px-4" disabled={step === 0} onClick={() => setStep(step - 1)}>
           Back
@@ -634,4 +705,5 @@ export const swapwordPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: SWAPWORD_FINISH_MS, Box: SwapSlabBox }),
 };
