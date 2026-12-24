@@ -516,13 +516,13 @@ console.log(`witness: ${playSeeds.length} courses cleared by their own planned r
   ok(swingWorldWFor(SWING_REV_SLIDE) === 450 && swingWorldHFor(SWING_REV_SLIDE) === 844, "rev 17 plays in rev 13's 450 × 844 view");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero): the live revision is 18, on rev 17's curve.
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE, "the help's numbers come from the revision rooms deal (swingRev 19, rev 17's curve)");
+  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 2 && LIVE_BANDS.swing.std?.rev === SWING_REV_LADDER + 2, "the help's numbers come from the revision rooms deal (swingRev 21, its own spec)");
   const help = SWING_V20_HELP;
   const text = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
   // The jungle canopy (3 Nov 2026): sliding hooks are shown as swinging vines on the same paths.
   ok(/Swinging vines/.test(text) && /time the grab/.test(text) && /stops where you grab it/.test(text) && /none in the first quarter/.test(text), "the help explains the sliding hooks (swinging vines)");
   ok(/clean-swing streak/i.test(text) && new RegExp(`Every ${SWING_V17_STREAK_BLOCK} in a row`).test(text) && /A miss, or hanging about longer, starts it again/.test(text), "the help explains the streak");
-  ok(!/Gems/.test(text) && !/stars/i.test(text) && /Speed gates/.test(text) && /Par times/.test(text) && /Platform runs are in deep shade/.test(text) && /swinging ones included/.test(text), "no gems or stars; gates, pars and the dark (swinging vines included) kept");
+  ok(!/Gems/.test(text) && !/stars/i.test(text) && /Speed gates/.test(text) && /Par times/.test(text) && !/deep shade|swinging ones included/.test(text), "no gems or stars; gates and pars kept, and no dark (swingRev 20 lit the platform runs)");
   ok(/The run lasts 90 seconds/.test(text) && /last quarter a pterodactyl/.test(text) && /same course, vines, swinging vines, gates and par times/.test(text) && !/lava|dragon/i.test(text), "90 seconds, the pterodactyl's last quarter, the same course for everyone; no lava or dragon left in the help");
   const intro = help.how.filter((h) => !h.helpOnly);
   ok(intro.length === 3 && intro.every((h) => `${h.action} ${h.detail}`.length <= 46) && help.goal.length <= 34, "the intro's goal and three lines fit");
@@ -533,7 +533,7 @@ console.log(`witness: ${playSeeds.length} courses cleared by their own planned r
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the demo rule names swingRev 19.
-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 19");
+  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_RACE\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 21");
   const introSrc = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the call also passes the
   // puzzle's level (swingRev 18's difficulty levels).

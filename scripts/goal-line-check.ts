@@ -2,7 +2,7 @@
  * goal-line-check (look fix G3, Dec 2026; games audit G3): a live puzzle round's goal line (the goal on the left, the
  * game's progress count on the right) is never cut with "…": GoalLine steps the goal down (17, 15 px) and then, where
  * even that is cut, takes two 12 px lines inside the line's own 24 px. The room harness's puzzle round of games that
- * publish a progress count (Counterweight "Scale 1 of 4", Shikaku, Trail, Lookout), at 320x568, 375x667 and 390x844: the goal
+ * publish a progress count (Lamplighter, Shikaku, Trail, Tents and Trees), at 320x568, 375x667 and 390x844: the goal
  * text is whole (its text inside its box, no ellipsis drawn), the line is still 24 px (nothing below moves) and the
  * progress is whole beside it. Run on a build without the wrap step it fails at 320.
  *
@@ -20,7 +20,7 @@ const SIZES: ThemeViewport[] = [
   { name: "375x667", w: 375, h: 667 },
   { name: "390x844", w: 390, h: 844 },
 ];
-const TYPES = ["balance", "shikaku", "trail", "wordsearch"];
+const TYPES = ["lightup", "shikaku", "trail", "tents"];
 
 const CHROMIUM = CHROMIUM_PATHS.find((path): path is string => Boolean(path && existsSync(path)));
 if (!CHROMIUM) {
