@@ -63,6 +63,7 @@ import {
   brkPaddleWOf,
   BRK_RUN_TICKS,
 } from "./breaker";
+import { drawBreakerArc } from "./breakerArc.renderer";
 import { px, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
@@ -780,7 +781,8 @@ function drawBreakerEffects(ctx: CanvasRenderingContext2D, fx: RetroFx, state: B
 }
 
 const breakerArtSmooth = { ...breakerGameFor(BRK_REV_SMOOTH), draw };
-const breakerArtCharge = { ...breakerGameFor(BRK_REV_CHARGE), draw };
+/** brkRev 16: the signed December 2026 look, its own renderer. */
+const breakerArtCharge = { ...breakerGameFor(BRK_REV_CHARGE), draw: drawBreakerArc };
 
 function drawSmoothPad(
   c: CanvasRenderingContext2D,
