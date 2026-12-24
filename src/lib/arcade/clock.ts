@@ -26,6 +26,11 @@ export function arcadeMsRemaining(runMs: number): number {
   return Math.max(0, runMs - tick * TICK_MS);
 }
 
+/** The run clock as the last tick left it, over or not: what a finish holds on the timer (components/roundEnd/). */
+export function arcadeTimeLeft(runMs: number): number {
+  return Math.max(0, runMs - tick * TICK_MS);
+}
+
 /**
  * The run ended with time still on its clock (a crash, a clear, a finished course): more than a quarter of a second of
  * `runMs` left at the last report of the end. The timer shows 0 but says no "Time's up" (TimerBar's `endedEarly`).
