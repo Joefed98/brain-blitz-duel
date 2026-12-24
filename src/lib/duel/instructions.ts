@@ -2264,7 +2264,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     bubble: {
       goal: "Cut coral roots to free treasure.",
       how: [
-        { action: "Drag to aim", detail: "and let go; further is faster." },
+        { action: "Drag to aim;", detail: "drag further for a faster shot." },
         { action: "Pop a root bubble", detail: "and all it holds falls." },
         { action: "Tap the next bubble", detail: "to swap it in." },
         { action: "Three of a colour pop", detail: "when they touch. Bounce shots off the walls to reach round the reef.", helpOnly: true },
@@ -2476,7 +2476,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Five shells.", detail: "Swipe down to reload early; tap in the green to halve the wait." },
         { action: "Shells take a moment to land:", detail: "lead a moving tank, more on a bend, where it turns side-on.", helpOnly: true },
         { action: "Tracks:", detail: "a tank with its tracks cut never moves again, but its cannon still fires. The turret: a silenced tank never fires again, but it can still reach the wall. Only hull hits wear its armour down; a shell on a part that is already broken goes into the hull.", helpOnly: true },
-        { action: "Three tanks:", detail: `Scouts are fast, take ${VALLEY_KINDS.armour[0]} hit and make for the wall. Mediums take ${VALLEY_KINDS.armour[1]} and fire on it. Heavies are slow, take ${VALLEY_KINDS.armour[2]} and hit hardest. A hurt tank smokes, and smokes more with every hull hit.`, helpOnly: true },
+        { action: "Three tanks:", detail: `Scouts are fast, take ${VALLEY_KINDS.armour[0]} hit and make for the wall. Mediums take ${VALLEY_KINDS.armour[1]} and fire on it. Heavies are slow, take ${VALLEY_KINDS.armour[2]} and hit hardest. A hurt tank shows its damage, and more with every hull hit.`, helpOnly: true },
         { action: "An orange ring", detail: "closes in on a tank’s gun as it charges. It turns white, then the gun fires.", helpOnly: true },
         { action: "The base", detail: `starts on ${VALLEY.health} health, shown as five gold plates at the top left, 20 each. A Medium’s shot costs ${VALLEY_KINDS.shot[1]} and a Heavy’s ${VALLEY_KINDS.shot[2]}; a tank that reaches the wall costs ${VALLEY_KINDS.breach[0]} (Scout), ${VALLEY_KINDS.breach[1]} (Medium) or ${VALLEY_KINDS.breach[2]} (Heavy). At none the run ends, and you keep your armour points.`, helpOnly: true },
         { action: "River Valley:", detail: `tanks cross the bridge in single file, so a stopped leader holds up the column. After ${VALLEY.divert / 60} seconds the rest find another way round, so watch the other roads. Roads split at the junction, and the hillside road climbs, so aim higher there.`, helpOnly: true },

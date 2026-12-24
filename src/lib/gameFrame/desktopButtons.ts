@@ -84,7 +84,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   tents: { mode: "keep", hints: [Z, R] },
   trail: { mode: "keep", hints: [Z, R] },
   tubes: { mode: "keep", hints: [Z, R] },
-  checkout: { mode: "keep", hints: [Z, ENTER(/^throw$/i)] },
+  checkout: { mode: "keep", hints: [Z] },
   equation: { mode: "keep", hints: [ENTER(/^(next|submit)$/i)], note: "+ − × ÷ are the labels on their buttons: no hint" },
   kakuro: { mode: "keep", hints: [{ match: /^pencil$/i, key: "P" }, BACK(/^clear$/i)], note: "1–9 are the labels on their buttons: no hint" },
   measure: { mode: "keep", hints: [{ match: /^fill$/i, key: "F" }, { match: /^empty$/i, key: "E" }, R] },

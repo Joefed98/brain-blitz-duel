@@ -80,5 +80,5 @@ for (const level of PLAY_LEVELS) {
   }
 }
 const help = JSON.stringify(ROUNDABOUT_PLAY_INSTRUCTIONS);
-ok(!/jar|bonus word/i.test(help) && /how many unsolved words it crosses/.test(help), "the help says the new rules and no jar");
+ok(!/jar|bonus word/i.test(help) && /which letters it has/.test(help), "the help says the new rules and no jar");
 done();
