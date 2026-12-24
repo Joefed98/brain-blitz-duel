@@ -30,7 +30,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Expand the range of recognisable card illustrations while keeping colour and shape differences readable at the smallest Expert card size.
+**Agreed** · Give each pair its own painted picture, 32 in all, each easy to tell from the others at the smallest Expert card size.
 
 **Agreed** · Show rivals’ remaining pair counts without revealing card positions.
 
@@ -38,7 +38,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · **Turns** — Tap or click two cards. Matching cards share the same colour and shape and stay face up. A mismatch turns back over. Keep the option to tap another card to skip the wait. Finish when all pairs are matched.
+**Agreed** · **Turns** — Tap or click two cards. Matching cards show the same picture and stay face up. A mismatch turns back over. Keep the option to tap another card to skip the wait. Finish when all pairs are matched.
 
 ## Levels
 

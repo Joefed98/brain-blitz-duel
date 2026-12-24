@@ -44,7 +44,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Trial** · A push of 1,000 px a second (2.6 screen widths) is a draw to the tee. 10% faster throws about 2.5% faster. Slower than 350 px a second throws nothing, and the hero goes back.
 
-**Trial** · Turning the push 25° or more as it leaves is a hook. A straighter push keeps the In or Out picked.
+**Trial** · Turning the push 25° or more as it leaves is a hook. A straighter push keeps the turn of the last hook, shown by a small gold arrow at the start.
 
 **Trial** · One brush stroke is 70 px across the ice; a finger's first counts after 24 px.
 

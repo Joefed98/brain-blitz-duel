@@ -44,7 +44,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 | Status | Level | Grid | Difficulty direction |
 |---|---|---|---|
-| **Agreed** | Easy | 10 × 7 | Plenty of immediately recognisable shapes. |
+| **Agreed** | Easy | 10 × 7, drawn 7 across and 10 down | Plenty of immediately recognisable shapes. |
 | **Agreed** | Normal | 10 × 11 | Compare alternative placements against nearby clues. |
 | **Agreed** | Hard | 10 × 13 | More competing rectangles and fewer forced openings. |
 | **Agreed** | Expert | 10 × 15 | Plan several placements ahead using the same area rules. |

@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · **Clues** — Tap a clue to view possible digit combinations. A repeated digit or a run that can no longer reach its sum marks the affected clue and run in red. Keep the green clue grid and cream entry squares.
+**Agreed** · **Clues** — Tap a clue to view possible digit combinations. A repeated digit or a run that can no longer reach its sum turns the affected clue and its squares pink. Keep the green clue grid and cream entry squares.
 
 ## Cut
 
