@@ -256,7 +256,8 @@ export function PodiumCards({
     <ol className="room-podium-cards" aria-label={pair ? "Players" : "Top three"} data-podium-cards={top.length} data-pair={pair ? "" : undefined} data-steps={steps ? "" : undefined}>
       {top.map((p, i) => {
         const player = roomNameplate(p.name, p.look, ctx.seatOf(p.slot));
-        const height = !pair && i === 0 ? 96 : 56;
+        // On the steps joint winners stand equal, at every screen height.
+        const height = !pair && (steps ? p.position === 1 : i === 0) ? 96 : 56;
         const colour = p.look ? PLAYER_COLOURS[p.look.colour]?.hex : undefined;
         const card = steps ? <StepCard player={cardPlayerFromNameplate(player)} height={height} edge={colour} you={p.slot === mySlot} /> : <MiniPlayerCard player={cardPlayerFromNameplate(player)} height={height} />;
         return (
