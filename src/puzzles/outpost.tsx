@@ -8,7 +8,7 @@ import {
 import { OP_BG, OP_STILL, drawOutpost, opNewView, opPadAt, opSetLiveView, opStill, outpostArtGame } from "@/lib/arcade/outpost.renderer";
 import { drawValleyRoundEnd, valleyMeadow, valleyTapCentres, VALLEY_FINISH_MS } from "@/lib/arcade/outpostValley.renderer";
 import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
-import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
@@ -244,6 +244,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const send = () => act(OP_SEND, 0, 0);
   const held = valley && sel.paths && sel.pad >= 0 && stateRef.current ? valleyTapCentres(stateRef.current, view.size)[sel.pad] : undefined;
   const down = useRef<{ pad: number; at: number } | null>(null);
+  const roundEnd = useRoundEnd("outpost");
 
   return (
     <ArcadeCanvasStage
@@ -254,6 +255,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       fillSlot
       renderAtCanvasSize
       wholeSlot={valley}
+      // The grass under the tray, past the canvas, takes the box's dusk with the field.
+      {...(valley && roundEnd ? { ambient: { region: "all" as const, draw: (ctx: CanvasRenderingContext2D) => drawBoxDim(ctx, "outpost", performance.now()) } } : {})}
       scene={valley ? valleyMeadow : noMeadow}
       sceneKey={opMapKeyAt}
       seed={data?.seed ?? 1}

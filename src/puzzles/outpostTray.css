@@ -1,7 +1,7 @@
 /* Outpost's tray and upgrade bubble (outpostTray.tsx), over the foot of the valley. */
 .op-tray {
   position: absolute;
-  inset: auto 0 5px;
+  inset: auto 0 0;
   margin-inline: auto;
   width: 100%;
   max-width: 430px;
@@ -55,9 +55,9 @@
 .op-tray__pic {
   position: absolute;
   left: 50%;
-  top: -3px;
-  width: 44px;
-  height: 44px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
   translate: -50% 0;
 }
 .op-tray__tower > span {
@@ -88,9 +88,12 @@
   font-weight: 800;
   line-height: 1.05;
 }
-.op-tray__send:disabled { filter: saturate(0.7) brightness(0.82); }
-/* The run is over: the tray stands lit in the finish, as signed. */
-.op-tray[data-over] .op-tray__send:disabled { filter: none; }
+.op-tray__send:disabled {
+  border-color: #dcc684;
+  background: linear-gradient(180deg, #e0ca7c, #dcae4e 55%, #c98f38);
+  color: #664c18;
+}
+/* The run is over: the towers stay lit in the finish and Send early rests, as signed. */
 .op-tray[data-over] .op-tray__tower[data-short] > * { opacity: 1; }
 .op-tray > button:not(:disabled):active { translate: 0 1px; }
 .op-tray > button:focus-visible,

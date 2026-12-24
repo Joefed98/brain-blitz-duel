@@ -53,8 +53,8 @@
   inset: -1px;
   border: 2px solid #7fe0ca;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(160, 255, 230, 0.1), transparent 55%);
-  box-shadow: 0 0 5px rgba(110, 240, 205, 0.35), inset 0 0 9px rgba(120, 245, 215, 0.42);
+  background: linear-gradient(180deg, rgba(170, 255, 232, 0.2), rgba(150, 250, 225, 0.04) 60%);
+  box-shadow: 0 0 5px rgba(110, 240, 205, 0.4), inset 0 0 11px rgba(130, 248, 220, 0.6);
   opacity: var(--safe);
   pointer-events: none;
 }
@@ -63,8 +63,8 @@
   inset: -1px;
   border: 2px solid #ffd873;
   border-radius: inherit;
-  background: radial-gradient(60% 46% at 50% 0, rgba(255, 236, 170, 0.75), transparent), linear-gradient(180deg, rgba(222, 170, 70, 0.42), rgba(222, 170, 70, 0.2));
-  box-shadow: 0 0 10px rgba(255, 206, 96, 0.65), inset 0 0 12px rgba(255, 216, 120, 0.5);
+  background: radial-gradient(46% 44% at 50% 0, rgba(255, 240, 190, 0.85), transparent), linear-gradient(180deg, rgba(222, 170, 70, 0.5), rgba(222, 170, 70, 0.1));
+  box-shadow: 0 0 10px rgba(255, 206, 96, 0.6), inset 0 1px 0 rgba(255, 250, 224, 0.95), inset 0 0 12px rgba(255, 216, 120, 0.55);
   opacity: var(--gold);
   pointer-events: none;
 }
@@ -74,8 +74,8 @@
 }
 .bomb-look .bomb-phrase[data-next] .bph-gold {
   border-color: #7fe4ff;
-  background: radial-gradient(60% 50% at 50% 0, rgba(178, 246, 255, 0.85), transparent), linear-gradient(180deg, rgba(98, 190, 226, 0.5), rgba(70, 130, 190, 0.35));
-  box-shadow: 0 0 10px rgba(110, 224, 255, 0.7), inset 0 0 12px rgba(140, 232, 255, 0.5);
+  background: radial-gradient(40% 46% at 50% 0, rgba(190, 248, 255, 0.95), transparent), linear-gradient(180deg, rgba(72, 170, 208, 0.62), rgba(30, 74, 130, 0.42));
+  box-shadow: 0 0 10px rgba(110, 224, 255, 0.7), inset 0 1.5px 0 rgba(226, 252, 255, 0.95), inset 0 0 12px rgba(120, 226, 255, 0.6);
   opacity: var(--dusk);
 }
 
@@ -92,9 +92,9 @@
   min-height: 44px !important;
   flex: none;
   place-items: center;
-  border: 1px solid #a98be0;
+  border: 1px solid #b499ee;
   border-radius: 8px !important;
-  background: linear-gradient(180deg, #7a5cb4, #54408a 55%, #423170) !important;
+  background: linear-gradient(180deg, #8a6dc8, #5f4998 48%, #442f6e) !important;
   box-shadow: 0 2px 0 rgba(6, 4, 16, 0.6) !important;
   color: #fff !important;
   font: 700 13px/1 var(--jz-font);
