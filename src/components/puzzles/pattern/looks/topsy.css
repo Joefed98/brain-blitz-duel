@@ -34,8 +34,8 @@
 .topsy-cup svg { display: block; overflow: visible; }
 
 .look-actions.topsy-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
-@media (max-height: 710px) { .topsy-air { top: -36px; } }
-[data-puzzle-surface] .look-actions.topsy-actions .look-btn svg { width: 30px !important; height: 30px !important; }
+[data-puzzle-surface] .look-actions.topsy-actions .look-btn svg { width: 36px !important; height: 36px !important; }
+[data-puzzle-surface] .look-actions.topsy-actions .look-btn[data-puzzle-icon="reset"] svg { width: 33px !important; height: 33px !important; }
 
 /* Boards cleared so far, beside the count. */
 .topsy-dots { display: inline-flex; gap: 4px; align-self: center; }
@@ -43,7 +43,7 @@
 .topsy-dots i[data-on] { background: #ffcf4f; }
 
 /* ------------------------------------------------------------------ the win: marbles hop home in a chain, the dial turns once and locks in gold */
-.topsy-air { position: absolute; inset: -42px 0 -84px; z-index: -1; pointer-events: none; }
+.topsy-air { position: absolute; inset: -36px 0 -84px; z-index: -1; pointer-events: none; }
 .topsy-air[data-ending="win"] { background: radial-gradient(ellipse 90% 60% at 50% 42%, rgba(255, 214, 190, 0.2), rgba(255, 196, 214, 0.1)); animation: topsy-in 1500ms ease-out; --fx-at: 1500ms; }
 .topsy-air[data-ending="loss"] { background: linear-gradient(180deg, rgba(38, 20, 58, 0.86), rgba(48, 22, 58, 0.62) 50%, rgba(34, 22, 56, 0.86)); animation: topsy-in 1950ms ease-in-out; --fx-at: 350ms; }
 .topsy-arrow-spin { transform: rotate(360deg); animation: topsy-spin 2400ms cubic-bezier(0.45, 0, 0.3, 1); --fx-at: 200ms; }

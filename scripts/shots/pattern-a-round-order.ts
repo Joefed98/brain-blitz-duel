@@ -14,7 +14,7 @@ const id = args.find((a) => !a.startsWith("--")) as PuzzleType, size = (opt("siz
 const recipes = ((await import(`./round-ends/${id}.ts`)) as { default: Record<string, Recipe> }).default;
 const browser = await chromium.launch({ executablePath: process.env["PLAYWRIGHT_CHROMIUM"] ?? "/opt/pw-browsers/chromium" });
 const watch = `(() => { const log = (window.__ends = []); let last = ""; setInterval(() => {
-  const box = document.querySelector("[data-round-end-box]"), reveal = document.querySelector(${JSON.stringify(REVEAL)}), fx = document.querySelector(".look-finish, [data-chroma-ending], [data-skid-ending], [data-light-ending], [data-topsy-ending]");
+  const box = document.querySelector("[data-round-end-box]"), reveal = document.querySelector(${JSON.stringify(REVEAL)}), fx = document.querySelector(".look-finish, [data-chroma-ending], [data-skid-ending], [data-light-ending], .topsy-air[data-ending]");
   const now = reveal ? "reveal" : box ? "box " + box.dataset.stage : fx ? "finish" : document.querySelector("[data-game-stage]") ? "play" : "none";
   if (now !== last) log.push({ at: Math.round(performance.now()), now }); last = now;
 }, 16); })();`;
@@ -29,7 +29,7 @@ await Promise.all(
       if (clock) {
         // To just before the buzzer by the round's own header, then the real clock.
         await page.clock.fastForward(Number(opt("limit") ?? 119) * 1000 - 12_000);
-        for (let i = 0; i < 400 && !(await page.locator(".look-finish, [data-chroma-ending], [data-skid-ending], [data-light-ending], [data-topsy-ending]").count()); i++) await page.clock.runFor(250);
+        for (let i = 0; i < 400 && !(await page.locator(".look-finish, [data-chroma-ending], [data-skid-ending], [data-light-ending], .topsy-air[data-ending]").count()); i++) await page.clock.runFor(250);
       }
       const box = page.locator("[data-round-end-box]");
       for (let i = 0; i < 300 && (await box.getAttribute("data-stage", { timeout: 60 }).catch(() => null)) !== "ready"; i++) await (clock ? page.clock.runFor(50) : page.waitForTimeout(50));

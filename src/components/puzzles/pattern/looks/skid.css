@@ -18,7 +18,8 @@
 .game-column .skid-space.skid-space { position: relative; flex: 1 1 0; align-self: stretch; min-height: 0; max-height: none; aspect-ratio: auto; touch-action: none; }
 .skid-place { position: absolute; inset: 0 -12px; display: grid; place-items: center; }
 .look-actions.skid-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
-[data-puzzle-surface] .look-actions.skid-actions .look-btn svg { width: 30px !important; height: 30px !important; }
+[data-puzzle-surface] .look-actions.skid-actions .look-btn svg { width: 36px !important; height: 36px !important; }
+[data-puzzle-surface] .look-actions.skid-actions .look-btn[data-puzzle-icon="reset"] svg { width: 33px !important; height: 33px !important; }
 .skid-board { position: relative; user-select: none; -webkit-user-select: none; }
 [data-skid-fell] .skid-board { border-radius: 5px; outline: 2px solid var(--destructive); }
 .skid-ice { display: block; overflow: visible; }

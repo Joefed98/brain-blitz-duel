@@ -703,6 +703,13 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     seenStars.current = replay.stars;
   }, [replay.stars]);
   const soundTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // The new look's finish starts in quiet: a tilt still rolling at the buzzer stops sounding.
+  const ending = clock?.outcome.result;
+  useEffect(() => {
+    if (ending !== "loss") return;
+    stopTopsyRumble();
+    for (const t of soundTimers.current) clearTimeout(t);
+  }, [ending]);
   useEffect(
     () => () => {
       for (const t of soundTimers.current) clearTimeout(t);
