@@ -61,7 +61,7 @@ import {
   fpCheckpoint, fpInit, fpLevelOf, type FpState,
 } from "@/lib/arcade/flight10";
 import { flightArtGame, fpBarHeight, fpNewView, fpSignedLook } from "@/lib/arcade/flight10.renderer";
-import { drawFlightLook, FLIGHT_LOOK_ART, FP_FINISH_MS, fpOutcome, fpWon } from "@/lib/arcade/flightLook.renderer";
+import { drawFlightLook, FLIGHT_LOOK_ART, FP_FINISH_MS, fpOutcome, fpResultLine, fpWon } from "@/lib/arcade/flightLook.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { fpDrawPx, FP_AIM_DEADZONE, FP_AIM_GAIN } from "@/lib/arcade/flightLayout";
 import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
@@ -603,6 +603,7 @@ export const bullseyePuzzle: PuzzleDefinition = {
   roundEnd: arcadeRoundEnd<FpState>({
     outcome: (s) => (fpSignedLook(s) ? fpOutcome(s) : null),
     finishMs: FP_FINISH_MS,
+    line: (run) => fpResultLine(run.extra),
     Box: FlightpathBox,
   }),
 };

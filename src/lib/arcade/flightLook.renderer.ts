@@ -130,6 +130,12 @@ export type FpFinish = LookFinish<"clock" | "wide">;
 /** The finishes' lengths, ms. The last arrow's flight is the round's own; each finish starts where it struck. */
 export const FP_FINISH_MS = { win: 3400, loss: 3200 } as const;
 
+/** The box's result line, from what is stored: twelve arrows, all in the inner X. Nothing for any other round. */
+export function fpResultLine(stored: Readonly<Record<string, unknown>>): string | null {
+  const { xs, arrows } = stored;
+  return typeof xs === "number" && xs === FP_ARROWS && arrows === FP_ARROWS ? "Last arrow hit the inner X" : null;
+}
+
 /** The round's outcome as Joe's rule reads it: 150 or more is a win; else the clock, or a twelfth arrow that was not enough. */
 export const fpOutcome = (s: FpState): RoundOutcome => scoreOutcome(fpScore(s), s.ended === 2 ? "clock" : "wide");
 /** The finish as the shared sequence has it (lookFinish.ts). */
@@ -172,8 +178,14 @@ function drawField(ctx: Ctx, f: FpLookFrame, size: Size): void {
 }
 
 const POLES = [67.5, 288];
+/** How stiffly a flag flies and how fast it ripples (ticks an eighth of a wave). */
+function flagOf(wind: number, turn: number): { kind: "no" | "lo" | "hi"; pace: number } {
+  const mag = Math.abs(wind) * turn;
+  const kind = mag < 1 ? "no" : mag < 6 ? "lo" : "hi";
+  return { kind, pace: kind === "hi" ? (mag > 9 ? 2.2 : 3.2) : kind === "lo" ? 5 : 11 };
+}
 /** The two flags: which way they fly is the wind's side, how stiffly its strength. */
-function drawFlags(ctx: Ctx, f: FpLookFrame, wind: number, tick: number, turn: number): void {
+function drawFlags(ctx: Ctx, f: FpLookFrame, { kind, pace, side }: FpNow["flag"], tick: number): void {
   const kit = sportsSprite("flightpath", "kit");
   if (!kit) {
     ctx.fillStyle = "#ff6416";
@@ -181,21 +193,18 @@ function drawFlags(ctx: Ctx, f: FpLookFrame, wind: number, tick: number, turn: n
       const px = f.ox + x * f.s;
       ctx.beginPath();
       ctx.moveTo(px, f.oy + 166 * f.s);
-      ctx.lineTo(px + Math.sign(wind) * 12 * f.s * Math.min(5, Math.abs(wind)), f.oy + 186 * f.s);
+      ctx.lineTo(px + side * { no: 6, lo: 30, hi: 54 }[kind] * f.s, f.oy + 186 * f.s);
       ctx.lineTo(px, f.oy + 208 * f.s);
       ctx.fill();
     }
     return;
   }
-  const mag = Math.abs(wind) * turn;
-  const kind = mag < 1 ? "no" : mag < 6 ? "lo" : "hi";
-  const pace = kind === "hi" ? (mag > 9 ? 2.2 : 3.2) : kind === "lo" ? 5 : 11;
   POLES.forEach((x, i) => {
     const n = Math.floor(tick / pace + i * 3) & 7;
     const p = piece(`flag-${kind}-${n}` as keyof typeof FLIGHT_KIT);
     ctx.save();
     ctx.translate(f.ox + x * f.s, f.oy + 256.1 * f.s);
-    if (wind > 0) ctx.scale(-1, 1);
+    if (side > 0) ctx.scale(-1, 1);
     kitDraw(ctx, kit, p, 0, 0, f.s);
     ctx.restore();
   });
@@ -260,22 +269,30 @@ function drawStuck(ctx: Ctx, f: FpLookFrame, pct: number, shift: Pt, a: FpArrow,
     ctx.stroke();
     return;
   }
+  drawStuckShade(ctx, kit, f, pct, shift, a, i, since);
+  const shake = stuckShake(since);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(shake);
+  // A little larger than life at the far end, so a landed arrow is never lost on the face.
+  kitDraw(ctx, kit, piece(`stuck${n}` as keyof typeof FLIGHT_KIT), 0, 0, large ? k * fpStuckBig(pct) : k);
+  ctx.restore();
+}
+const stuckShake = (since: number) => (since < 40 ? 0.2 * Math.exp(-since / 9) * Math.sin(since * 1.9) : 0);
+export const fpStuckBig = (pct: number) => mix(1.2, 1.5, clamp01((FP_NEAR - pct) / (FP_NEAR - FP_FAR)));
+
+/** Its long shadow over the straw, no further than the butt's edge. */
+function drawStuckShade(ctx: Ctx, kit: CanvasImageSource, f: FpLookFrame, pct: number, shift: Pt, a: FpArrow, i: number, since: number): void {
+  const q = fpFacePoint(pct, shift.x + a.lx / P, shift.y + a.ly / P);
+  const k = (pct / FP_NEAR) * f.s;
   const face = fpFaceAt(pct);
   ctx.save();
   ctx.beginPath();
   ctx.arc(f.ox + (face.x + (shift.x * face.r) / FP_FACE_R) * f.s, f.oy + (face.y - (shift.y * face.r) / FP_FACE_R) * f.s, 137 * k, 0, Math.PI * 2);
   ctx.clip();
-  const shake = since < 40 ? 0.2 * Math.exp(-since / 9) * Math.sin(since * 1.9) : 0;
-  ctx.translate(x, y);
-  ctx.rotate(shake * 0.35);
-  kitDraw(ctx, kit, piece(`stucksh${n}` as keyof typeof FLIGHT_KIT), 0, 0, k);
-  ctx.restore();
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(shake);
-  // A little larger than life at the far end, so a landed arrow is never lost on the face.
-  const big = large ? k * mix(1.2, 1.5, clamp01((FP_NEAR - pct) / (FP_NEAR - FP_FAR))) : k;
-  kitDraw(ctx, kit, piece(`stuck${n}` as keyof typeof FLIGHT_KIT), 0, 0, big);
+  ctx.translate(f.ox + q.x * f.s, f.oy + q.y * f.s);
+  ctx.rotate(stuckShake(since) * 0.35);
+  kitDraw(ctx, kit, piece(`stucksh${i % 5}` as keyof typeof FLIGHT_KIT), 0, 0, k);
   ctx.restore();
 }
 
@@ -390,7 +407,8 @@ function flightAt(s: FpState, pct: number, u: number, back: number): { p: Pt; m:
   return { p: { x: 195 + (X * FOCAL) / d, y: 326.6 + (Y * FOCAL) / d }, m: FOCAL / d };
 }
 
-function drawFlight(ctx: Ctx, f: FpLookFrame, s: FpState, pct: number, trail: string): void {
+/** An arrow on its way: its point and its nock (signed px, and how large a metre is there), how it bows. */
+function flightNow(s: FpState, pct: number): { u: number; since: number; tip: { p: Pt; m: number }; tail: { p: Pt; m: number }; flex: number } {
   const fl = s.flight!;
   const since = s.tick - fl.t0;
   const u = clamp01(since / fl.T);
@@ -400,24 +418,32 @@ function drawFlight(ctx: Ctx, f: FpLookFrame, s: FpState, pct: number, trail: st
   const lean = 24 * smooth(u * 1.6) * mix(0.8, 1, (pct - FP_FAR) / (FP_NEAR - FP_FAR));
   tail.p.x += lean * 0.9;
   tail.p.y += lean * 0.42;
-  const to = (p: Pt): Pt => ({ x: f.ox + p.x * f.s, y: f.oy + p.y * f.s });
-  if (since > 3) {
-    // the air it leaves: a thin ribbon back along its own path
-    for (let i = 0; i < 7; i++) {
-      const a = to(flightAt(s, pct, u, 0.86 + i * 0.55 * (0.4 + u)).p);
-      const b = to(flightAt(s, pct, u, 0.86 + (i + 1) * 0.55 * (0.4 + u)).p);
-      ctx.strokeStyle = `rgba(${trail},${0.34 * (1 - i / 7)})`;
-      ctx.lineWidth = Math.max(1, 3.4 * (1 - i / 8)) * f.s;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    }
-  }
   // the shaft bends and straightens as it goes, most as it leaves the string
+  return { u, since, tip, tail, flex: 0.075 * Math.exp(-since / 11) * Math.sin(since * 1.15 + 0.4) };
+}
+
+/** The air it leaves: a thin ribbon back along its own path. */
+function drawTrail(ctx: Ctx, f: FpLookFrame, s: FpState, pct: number, u: number, since: number, trail: string): void {
+  if (since <= 3) return;
+  const to = (p: Pt): Pt => ({ x: f.ox + p.x * f.s, y: f.oy + p.y * f.s });
+  for (let i = 0; i < 7; i++) {
+    const a = to(flightAt(s, pct, u, 0.86 + i * 0.55 * (0.4 + u)).p);
+    const b = to(flightAt(s, pct, u, 0.86 + (i + 1) * 0.55 * (0.4 + u)).p);
+    ctx.strokeStyle = `rgba(${trail},${0.34 * (1 - i / 7)})`;
+    ctx.lineWidth = Math.max(1, 3.4 * (1 - i / 8)) * f.s;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+}
+
+function drawFlight(ctx: Ctx, f: FpLookFrame, s: FpState, pct: number, trail: string): void {
+  const { u, since, tip, tail, flex } = flightNow(s, pct);
+  drawTrail(ctx, f, s, pct, u, since, trail);
+  const to = (p: Pt): Pt => ({ x: f.ox + p.x * f.s, y: f.oy + p.y * f.s });
   const L = Math.hypot(tail.p.x - tip.p.x, tail.p.y - tip.p.y);
-  const flex = 0.075 * L * f.s * Math.exp(-since / 11) * Math.sin(since * 1.15 + 0.4);
-  arrowBody(ctx, to(tip.p), to(tail.p), Math.max(2.3, 0.0125 * tip.m) * f.s, flex);
+  arrowBody(ctx, to(tip.p), to(tail.p), Math.max(2.3, 0.0125 * tip.m) * f.s, flex * L * f.s);
 }
 
 /* ------------------------------------------------------------------ the archer's end */
@@ -426,12 +452,13 @@ function drawFlight(ctx: Ctx, f: FpLookFrame, s: FpState, pct: number, trail: st
 function drawSight(ctx: Ctx, f: FpLookFrame, pct: number, s: FpState): void {
   const w = fpSight(s);
   const q = fpFacePoint(pct, w.x / P, w.y / P);
-  const x = f.ox + q.x * f.s;
-  const y = f.oy + q.y * f.s;
   const r = fpFaceAt(pct).r * 0.325 * f.s;
+  sightArcs(ctx, f.ox + q.x * f.s, f.oy + q.y * f.s, r, f.s);
+}
+function sightArcs(ctx: Ctx, x: number, y: number, r: number, s: number): void {
   for (const [lw, colour, gap] of [[4, "rgba(10,15,28,0.85)", 0.142], [2, "#ffffff", 0.16]] as const) {
     ctx.strokeStyle = colour;
-    ctx.lineWidth = lw * Math.max(1, f.s);
+    ctx.lineWidth = lw * Math.max(1, s);
     ctx.lineCap = "butt";
     for (let i = 0; i < 4; i++) {
       ctx.beginPath();
@@ -441,16 +468,19 @@ function drawSight(ctx: Ctx, f: FpLookFrame, pct: number, s: FpState): void {
   }
 }
 
+/** Where the quiver's foot stands on the canvas and how large it is: it keeps to the bottom left corner. */
+function quiverAt(f: FpLookFrame): { x: number; y: number; k: number } {
+  const t = clamp01((f.h - 640) / 152);
+  // the picture's foot, not the stand's line
+  const foot = f.h > 792 ? 895 + (f.h - 792) : f.h < 640 ? 757 + (f.h - 640) : mix(757, 895, t);
+  return { x: f.ox + (mix(61, 65, t) - f.edge) * f.s, y: foot * f.s, k: mix(0.712, 1, t) * f.s };
+}
+
 /** The quiver: every arrow still to shoot stands in it; the next one lifts out as it is nocked. */
 function drawQuiver(ctx: Ctx, f: FpLookFrame, left: number, lift: number): void {
   const kit = sportsSprite("flightpath", "kit");
   if (!kit) return;
-  const t = clamp01((f.h - 640) / 152);
-  const k = mix(0.712, 1, t) * f.s;
-  const x = f.ox + (mix(61, 65, t) - f.edge) * f.s;
-  const foot = f.h > 792 ? 895 + (f.h - 792) : f.h < 640 ? 757 + (f.h - 640) : mix(757, 895, t);
-  // the picture's foot, not the stand's line: the quiver keeps to the bottom left corner
-  const y = foot * f.s;
+  const { x, y, k } = quiverAt(f);
   const arrow = piece("qarrow");
   const seat = (i: number): { x: number; y: number; k: number } => {
     const set = Math.floor(i / 3);
@@ -494,6 +524,23 @@ interface BowNow {
   arrow: number;
 }
 
+/** The strips as they are lit: from and to (signed px down the bow) and how brightly. A spent breath flickers low before it goes. */
+function litStrips(b: BowNow, tick: number): [number, number, number][] {
+  const top = mix(BREATH_STRIP[1], BREATH_STRIP[0], clamp01(b.breath));
+  const foot = mix(DRAW_STRIP[0], DRAW_STRIP[1], clamp01(b.pull));
+  const out: [number, number, number][] = [];
+  if (b.breath > 0.01) out.push([top, BREATH_STRIP[1], b.breath < 0.3 ? 0.6 + 0.4 * Math.sin(tick * 0.5) : 1]);
+  if (b.pull > 0.01) out.push([DRAW_STRIP[0], foot, 0.75 + 0.25 * b.pull]);
+  return out.filter(([from, to]) => to - from >= 1);
+}
+function drawHalo(ctx: Ctx, kit: CanvasImageSource, x: number, y: number, s: number, from: number, to: number, a: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = a;
+  kitRows(ctx, kit, piece("halos"), x, y, s, from - 9, to + 9);
+  ctx.restore();
+}
+
 function drawBow(ctx: Ctx, f: FpLookFrame, b: BowNow, tick: number): void {
   const kit = sportsSprite("flightpath", "kit");
   const x = f.ox + (f.edge + b.dx) * f.s;
@@ -516,22 +563,10 @@ function drawBow(ctx: Ctx, f: FpLookFrame, b: BowNow, tick: number): void {
   for (let e = TOP; e > -100; e -= STEP) kitRows(ctx, kit, bow, x, y, f.s, e - STEP, e + 0.6, -rest * 13 * ((TOP - e + STEP / 2) / 190) ** 1.7);
   for (let e = FOOT; e < 895; e += STEP) kitRows(ctx, kit, bow, x, y, f.s, e - 0.6, e + STEP, -rest * 13 * ((e - FOOT + STEP / 2) / 190) ** 1.7);
   kitRows(ctx, kit, bow, x, y, f.s, TOP, FOOT);
-  const strips = piece("strips");
-  const halos = piece("halos");
-  const top = mix(BREATH_STRIP[1], BREATH_STRIP[0], clamp01(b.breath));
-  const foot = mix(DRAW_STRIP[0], DRAW_STRIP[1], clamp01(b.pull));
-  const lit = (from: number, to: number, a: number) => {
-    if (to - from < 1) return;
-    kitRows(ctx, kit, strips, x, y, f.s, from, to);
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = a;
-    kitRows(ctx, kit, halos, x, y, f.s, from - 9, to + 9);
-    ctx.restore();
-  };
-  // a spent breath flickers low before it goes
-  if (b.breath > 0.01) lit(top, BREATH_STRIP[1], b.breath < 0.3 ? 0.6 + 0.4 * Math.sin(tick * 0.5) : 1);
-  if (b.pull > 0.01) lit(DRAW_STRIP[0], foot, 0.75 + 0.25 * b.pull);
+  for (const [from, to, a] of litStrips(b, tick)) {
+    kitRows(ctx, kit, piece("strips"), x, y, f.s, from, to);
+    drawHalo(ctx, kit, x, y, f.s, from, to, a);
+  }
   if (b.arrow > 0) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, b.arrow * 1.6);
@@ -562,54 +597,48 @@ function drawChips(ctx: Ctx, x: number, y: number, k: number, since: number, n: 
   ctx.globalAlpha = 1;
 }
 
-/** The field and the stand with everything in it (what the 3D view draws for itself). */
-export function drawFlightLookWorld(ctx: Ctx, s: FpState, size: Size, f = fpLookFrame(size)): void {
-  drawField(ctx, f, size);
-  const turning = s.phase === FP_READY && s.arrowIndex > 0 ? smooth((s.tick - s.phaseTick) / 16) : 1;
-  drawFlags(ctx, f, fpWindNow(s), s.tick, turning);
-  const since = s.phase === FP_SHOW ? s.tick - s.phaseTick : 99;
-  const last = s.arrows.at(-1);
-  const jolt = since < 24 && last && isStuck(last) ? Math.exp(-since / 5) * Math.cos(since * 0.9) : 0;
-  drawStand(ctx, f, fpStandNow(s), fpStandShift(s), jolt);
+/** What this moment of the round is, for either view. */
+export interface FpNow {
+  s: FpState;
+  f: FpLookFrame;
+  pct: number;
+  shift: Pt;
+  fin: FpFinish | null;
+  /** The butt knocked back by a hit (1 at the strike). */
+  jolt: number;
+  flag: { kind: "no" | "lo" | "hi"; pace: number; side: number };
+  /** The arrows that have landed and still stand: where, which of the round's, ticks since it struck, how solid it is. */
+  landed: { a: FpArrow; i: number; since: number; alpha: number; stuck: boolean; newest: boolean }[];
+  flying: ReturnType<typeof flightNow> | null;
+  trail: string;
+  sight: boolean;
+  /** The quiver: how many stand in it, and the next one lifting out. */
+  left: number;
+  lift: number;
+  bow: BowNow;
 }
-
-/** Everything in front of the stand: the arrows in it, the one in flight, the sight, the quiver and the bow. */
-export function drawFlightLookNear(ctx: Ctx, s: FpState, size: Size, view: object, f = fpLookFrame(size)): void {
+export function fpLookNow(s: FpState, size: Size, view: object, f = fpLookFrame(size)): FpNow {
   const pct = fpStandNow(s);
-  const shift = fpStandShift(s);
   const fin = fpFinishNow(s, view);
   const index = Math.min(FP_ARROWS - 1, s.arrowIndex);
   const from = Math.floor(index / FP_PER_END) * FP_PER_END;
-  const since = s.phase === FP_SHOW ? s.tick - s.phaseTick : fin ? 40 + fin.t * 0.06 : 99;
-  const kScale = (pct / FP_NEAR) * f.s;
+  const shown = s.phase === FP_SHOW ? s.tick - s.phaseTick : 99;
+  const last = s.arrows.at(-1);
+  const since = s.phase === FP_SHOW ? shown : fin ? 40 + fin.t * 0.06 : 99;
+  const wind = fpWindNow(s);
+  const turning = s.phase === FP_READY && s.arrowIndex > 0 ? smooth((s.tick - s.phaseTick) / 16) : 1;
   // the set just finished is drawn out of the straw as the next begins
   const fresh = s.phase === FP_READY && index > 0 && index % FP_PER_END === 0 ? 1 - ramp(s.tick - s.phaseTick, 2, 14) : 0;
-  const groups: { arrows: FpArrow[]; at: number; a: number }[] = [];
-  if (fresh > 0) groups.push({ arrows: s.arrows.slice(index - FP_PER_END, index), at: index - FP_PER_END, a: fresh });
-  groups.push({ arrows: fpSetArrows(s), at: from, a: 1 });
-  for (const g of groups) {
-    ctx.save();
-    ctx.globalAlpha = g.a;
-    g.arrows.forEach((a, j) => {
-      const newest = g.at + j === s.arrows.length - 1;
-      const old = newest ? since : 99;
-      if (isStuck(a)) drawStuck(ctx, f, pct, shift, a, g.at + j, old);
-      else drawFallen(ctx, f, missedAt(pct, shift, a), Math.sign(a.lx) || 1, kScale, old);
-      if (newest && old < 46) {
-        const q = isStuck(a) ? fpFacePoint(pct, shift.x + a.lx / P, shift.y + a.ly / P) : missedAt(pct, shift, a);
-        drawChips(ctx, f.ox + q.x * f.s, f.oy + q.y * f.s, kScale, old, isStuck(a) ? 6 : 10, isStuck(a) ? ["#e9c069", "#d7a13f", "#f4dc9a"] : ["#c98a4a", "#e0a868", "#8f5a2a"]);
-      }
+  const landed: FpNow["landed"] = [];
+  const stand = (arrows: FpArrow[], at: number, alpha: number) =>
+    arrows.forEach((a, j) => {
+      const newest = at + j === s.arrows.length - 1;
+      landed.push({ a, i: at + j, since: newest ? since : 99, alpha, stuck: isStuck(a), newest });
     });
-    ctx.restore();
-  }
-  if (s.phase === FP_FLY && s.flight) {
-    const final = index === FP_ARROWS - 1;
-    drawFlight(ctx, f, s, pct, final && fpWon(s) ? "255,214,120" : "255,255,255");
-  }
-  if (!s.ended && (s.phase === FP_READY || s.phase === FP_DRAW)) drawSight(ctx, f, pct, s);
+  if (fresh > 0) stand(s.arrows.slice(index - FP_PER_END, index), index - FP_PER_END, fresh);
+  stand(fpSetArrows(s), from, 1);
   const ready = s.phase === FP_READY || s.phase === FP_DRAW;
   const nock = s.phase === FP_READY && s.arrowIndex > 0 ? clamp01((s.tick - s.phaseTick) / 16) : ready ? 1 : 0;
-  drawQuiver(ctx, f, Math.max(0, FP_ARROWS - 1 - index), s.phase === FP_READY && s.arrowIndex > 0 ? nock : 0);
   const gone = s.flight && (s.phase === FP_FLY || s.phase === FP_SHOW) ? s.tick - s.flight.t0 : 99;
   const pull = s.phase === FP_DRAW ? clamp01(s.drawV / FP_DRAW_MAX) : 0;
   const L = fpSettings(s);
@@ -617,83 +646,192 @@ export function drawFlightLookNear(ctx: Ctx, s: FpState, size: Size, view: objec
   // the hand: it follows the sway, and trembles the longer it holds past its breath
   const tired = s.phase === FP_DRAW && !s.ended ? clamp01((s.over ?? 0) / 90) : 0;
   const kick = gone < 20 ? Math.exp(-gone / 5) : 0;
-  const dropped = fin && fin.cause === "clock" && !fin.win;
-  drawBow(ctx, f, {
-    draw: gone < 40 ? -0.42 * Math.exp(-gone / 6) * Math.sin(gone * 1.4 + 1.2) : pull,
-    breath: fin ? ramp(fin.t, 0, 260) : s.phase === FP_READY ? nock : s.phase === FP_DRAW ? 1 - s.breathUsed / L.breath : 0,
-    pull,
-    dx: ((sway.x / P) * 0.5 + tired * 1.6 * Math.sin(s.tick * 1.9)) + kick * 5,
-    dy: ((-sway.y / P) * 0.5 + tired * 1.4 * Math.cos(s.tick * 2.3)) - kick * 6,
-    arrow: s.ended ? (fin && fin.cause === "clock" && !dropped ? 1 : 0) : nock,
-  }, s.tick);
-  if (fin) drawFinish(ctx, f, s, size, fin, pct, shift);
+  return {
+    s, f, pct, shift: fpStandShift(s), fin, landed,
+    jolt: shown < 24 && last && isStuck(last) ? Math.exp(-shown / 5) * Math.cos(shown * 0.9) : 0,
+    flag: { ...flagOf(wind, turning), side: wind > 0 ? 1 : -1 },
+    flying: s.phase === FP_FLY && s.flight ? flightNow(s, pct) : null,
+    trail: index === FP_ARROWS - 1 && fpWon(s) ? "255,214,120" : "255,255,255",
+    sight: !s.ended && ready,
+    left: Math.max(0, FP_ARROWS - 1 - index),
+    lift: s.phase === FP_READY && s.arrowIndex > 0 ? nock : 0,
+    bow: {
+      draw: gone < 40 ? -0.42 * Math.exp(-gone / 6) * Math.sin(gone * 1.4 + 1.2) : pull,
+      breath: fin ? ramp(fin.t, 0, 260) : s.phase === FP_READY ? nock : s.phase === FP_DRAW ? 1 - s.breathUsed / L.breath : 0,
+      pull,
+      dx: ((sway.x / P) * 0.5 + tired * 1.6 * Math.sin(s.tick * 1.9)) + kick * 5,
+      dy: ((-sway.y / P) * 0.5 + tired * 1.4 * Math.cos(s.tick * 2.3)) - kick * 6,
+      // a win on the clock keeps the arrow it never needed on the string; a loss drops it
+      arrow: s.ended ? (fin?.win && s.arrows.length < FP_ARROWS ? 1 : 0) : nock,
+    },
+  };
 }
 
-/** The finishes, on the same picture: gold light on a win; the light going on a loss. */
-function drawFinish(ctx: Ctx, f: FpLookFrame, s: FpState, size: Size, fin: FpFinish, pct: number, shift: Pt): void {
-  const W = size.width;
-  const H = size.height;
-  const face = fpFaceAt(pct);
-  const cx = f.ox + (face.x + (shift.x * face.r) / FP_FACE_R) * f.s;
-  const cy = f.oy + (face.y - (shift.y * face.r) / FP_FACE_R) * f.s;
-  const u = f.s;
-  const t = fin.t;
-  const last = s.arrows.at(-1);
-  if (fin.win) {
-    const at = last && isStuck(last) ? fpFacePoint(pct, shift.x + last.lx / P, shift.y + last.ly / P) : { x: face.x, y: face.y };
-    const hit = { x: f.ox + at.x * u, y: f.oy + at.y * u };
-    const up = ramp(t, 0, 420);
-    const fade = 1 - ramp(t, 1500, 2900);
-    // the whole field comes up warmer, and stays a little brighter
-    ctx.fillStyle = `rgba(255,236,190,${0.04 * up + 0.07 * up * fade})`;
-    ctx.fillRect(0, 0, W, H);
-    lightAt(ctx, hit.x, hit.y, 74 * u, "255,220,130", 0.6 * ramp(t, 0, 90) * (1 - ramp(t, 260, 1100)) + 0.1);
-    lightAt(ctx, cx, cy, face.r * 1.9 * u, "255,205,110", 0.3 * up * (0.35 + 0.65 * fade));
-    for (const x of POLES) {
-      const px = f.ox + x * u;
-      const py = f.oy + 166 * u;
-      lightAt(ctx, px, py, 62 * u, "255,212,120", 0.6 * ramp(t, 250, 800) * (0.18 + 0.82 * fade));
-      beam(ctx, px, f.oy - 40 * u, px + (x < 180 ? 34 : -34) * u, f.oy + 300 * u, 10 * u, 78 * u, "255,232,176", 0.13 * ramp(t, 200, 900) * (0.1 + 0.9 * fade));
-    }
-    lightAt(ctx, f.ox + (f.edge + 356) * u, f.oy + 400 * u, 120 * u, "120,220,255", 0.3 * ramp(t, 300, 900) * (0.2 + 0.8 * fade), 230 * u);
-    lightAt(ctx, cx, f.oy + 520 * u, 150 * u, "255,235,150", 0.2 * ramp(t, 300, 900) * fade, 60 * u);
-    for (const [from, a] of [[520, 0.7], [760, 0.36]] as const) {
-      const k = clamp01((t - from) / 1750);
-      const open = 1 - (1 - k) ** 2.2;
-      lightRing(ctx, cx, cy, mix(face.r * 0.7, 158, open) * u, "255,212,122", a * ramp(t, from, from + 180) * (1 - 0.72 * ramp(k, 0.3, 1)), 2.4 * u);
-    }
-    return;
-  }
-  const k = ramp(t, 120, 1250);
-  // the target keeps the last of the light (the straw's edge is 1.245 of the face)
-  dusk(ctx, W, H, k, { x: cx, y: cy, r: face.r * 1.245 * u, ry: face.r * 1.235 * u });
-  if (fin.cause === "clock") {
-    // the arrow that was never shot slips from the string and drops to the turf
-    const v = clamp01((t - 160) / 1500);
-    const fall = v * v;
-    const x = f.ox + (f.edge + mix(318, 262, v)) * u;
-    const y = f.oy + mix(405, (H - f.oy) / u + 130, fall) * u;
-    if (y < H + 90 * u) {
-      const a = mix(-0.09, -0.42, v);
-      const len = 98 * u;
-      arrowBody(ctx, { x: x + Math.sin(a) * len * 0.5, y: y - Math.cos(a) * len * 0.5 }, { x: x - Math.sin(a) * len * 0.5, y: y + Math.cos(a) * len * 0.5 }, 3 * u, 0);
-    }
-    return;
-  }
-  if (last) {
-    const at = isStuck(last) ? fpFacePoint(pct, shift.x + last.lx / P, shift.y + last.ly / P) : missedAt(pct, shift, last);
-    const x = f.ox + at.x * u;
-    const y = f.oy + at.y * u;
-    lightAt(ctx, x, y, 40 * u, "255,214,160", 0.8 * ramp(t, 0, 60) * (1 - ramp(t, 150, 700)));
-    drawChips(ctx, x, y, (pct / FP_NEAR) * u * 1.7, t * 0.045, 18, ["#d9a86a", "#f0d09a", "#b98646"]);
-  }
+/** Straw or turf thrown up where the newest arrow has just come down. */
+function drawStrike(ctx: Ctx, { f, pct, shift }: FpNow, { a, since, stuck, newest }: FpNow["landed"][number]): void {
+  if (!newest || since >= 46) return;
+  const q = stuck ? fpFacePoint(pct, shift.x + a.lx / P, shift.y + a.ly / P) : missedAt(pct, shift, a);
+  drawChips(ctx, f.ox + q.x * f.s, f.oy + q.y * f.s, (pct / FP_NEAR) * f.s, since, stuck ? 6 : 10, stuck ? ["#e9c069", "#d7a13f", "#f4dc9a"] : ["#c98a4a", "#e0a868", "#8f5a2a"]);
+}
+
+/** The field, the flags and the stand, with nothing in it. */
+export function drawFlightLookWorld(ctx: Ctx, s: FpState, size: Size, now = fpLookNow(s, size, {})): void {
+  drawField(ctx, now.f, size);
+  drawFlags(ctx, now.f, now.flag, s.tick);
+  drawStand(ctx, now.f, now.pct, now.shift, now.jolt);
 }
 
 /** Flightpath's whole picture on today's stamp. */
 export function drawFlightLook(ctx: Ctx, s: FpState, size: Size, view: object): void {
-  const f = fpLookFrame(size);
-  drawFlightLookWorld(ctx, s, size, f);
-  drawFlightLookNear(ctx, s, size, view, f);
+  const now = fpLookNow(s, size, view);
+  const { f, pct, shift, fin } = now;
+  drawFlightLookWorld(ctx, s, size, now);
+  for (const l of now.landed) {
+    ctx.save();
+    ctx.globalAlpha = l.alpha;
+    if (l.stuck) drawStuck(ctx, f, pct, shift, l.a, l.i, l.since);
+    else drawFallen(ctx, f, missedAt(pct, shift, l.a), Math.sign(l.a.lx) || 1, (pct / FP_NEAR) * f.s, l.since);
+    drawStrike(ctx, now, l);
+    ctx.restore();
+  }
+  if (now.flying) drawFlight(ctx, f, s, pct, now.trail);
+  if (now.sight) drawSight(ctx, f, pct, s);
+  drawQuiver(ctx, f, now.left, now.lift);
+  drawBow(ctx, f, now.bow, s.tick);
+  if (fin) {
+    drawFinishOver(ctx, now, size);
+    drawFinishLight(ctx, now);
+    drawFinishLast(ctx, now, size);
+  }
+}
+
+/** Where the face's centre is on the canvas now. */
+function faceNow({ f, pct, shift }: FpNow): { x: number; y: number; r: number } {
+  const face = fpFaceAt(pct);
+  return { x: f.ox + (face.x + (shift.x * face.r) / FP_FACE_R) * f.s, y: f.oy + (face.y - (shift.y * face.r) / FP_FACE_R) * f.s, r: face.r * f.s };
+}
+/** Where the last arrow came down, on the canvas. */
+function lastNow({ s, f, pct, shift }: FpNow): Pt | null {
+  const a = s.arrows.at(-1);
+  if (!a) return null;
+  const at = isStuck(a) ? fpFacePoint(pct, shift.x + a.lx / P, shift.y + a.ly / P) : missedAt(pct, shift, a);
+  return { x: f.ox + at.x * f.s, y: f.oy + at.y * f.s };
+}
+
+/** The finishes, on the same picture: the whole field comes up warmer on a win; a loss's light goes, all but the target's. */
+function drawFinishOver(ctx: Ctx, now: FpNow, size: Size): void {
+  const { fin } = now;
+  if (!fin) return;
+  if (fin.win) {
+    const up = ramp(fin.t, 0, 420);
+    ctx.fillStyle = `rgba(255,236,190,${0.04 * up + 0.07 * up * (1 - ramp(fin.t, 1500, 2900))})`;
+    ctx.fillRect(0, 0, size.width, size.height);
+    return;
+  }
+  // the target keeps the last of the light (the straw's edge is 1.245 of the face)
+  const c = faceNow(now);
+  dusk(ctx, size.width, size.height, ramp(fin.t, 120, 1250), { x: c.x, y: c.y, r: c.r * 1.245, ry: c.r * 1.235 });
+}
+
+/** The light a finish adds: gold on the target, the flags and the bow, and two rings opening; a miss's last flash. */
+function drawFinishLight(ctx: Ctx, now: FpNow): void {
+  const { fin, f } = now;
+  if (!fin) return;
+  const u = f.s;
+  const t = fin.t;
+  if (!fin.win) {
+    const at = fin.cause === "clock" ? null : lastNow(now);
+    if (at) lightAt(ctx, at.x, at.y, 40 * u, "255,214,160", 0.8 * ramp(t, 0, 60) * (1 - ramp(t, 150, 700)));
+    return;
+  }
+  const { x: cx, y: cy, r } = faceNow(now);
+  const last = now.s.arrows.at(-1);
+  const hit = last && isStuck(last) ? lastNow(now)! : { x: f.ox + fpFaceAt(now.pct).x * u, y: f.oy + fpFaceAt(now.pct).y * u };
+  const up = ramp(t, 0, 420);
+  const fade = 1 - ramp(t, 1500, 2900);
+  lightAt(ctx, hit.x, hit.y, 74 * u, "255,220,130", 0.6 * ramp(t, 0, 90) * (1 - ramp(t, 260, 1100)) + 0.1);
+  lightAt(ctx, cx, cy, r * 1.9, "255,205,110", 0.3 * up * (0.35 + 0.65 * fade));
+  for (const x of POLES) {
+    const px = f.ox + x * u;
+    const py = f.oy + 166 * u;
+    lightAt(ctx, px, py, 62 * u, "255,212,120", 0.6 * ramp(t, 250, 800) * (0.18 + 0.82 * fade));
+    beam(ctx, px, f.oy - 40 * u, px + (x < 180 ? 34 : -34) * u, f.oy + 300 * u, 10 * u, 78 * u, "255,232,176", 0.13 * ramp(t, 200, 900) * (0.1 + 0.9 * fade));
+  }
+  lightAt(ctx, f.ox + (f.edge + 356) * u, f.oy + 400 * u, 120 * u, "120,220,255", 0.3 * ramp(t, 300, 900) * (0.2 + 0.8 * fade), 230 * u);
+  lightAt(ctx, cx, f.oy + 520 * u, 150 * u, "255,235,150", 0.2 * ramp(t, 300, 900) * fade, 60 * u);
+  for (const [from, a] of [[520, 0.7], [760, 0.36]] as const) {
+    const k = clamp01((t - from) / 1750);
+    const open = 1 - (1 - k) ** 2.2;
+    lightRing(ctx, cx, cy, mix(r * 0.7, 158 * u, open), "255,212,122", a * ramp(t, from, from + 180) * (1 - 0.72 * ramp(k, 0.3, 1)), 2.4 * u);
+  }
+}
+
+/** Over a loss's dusk: the arrow never shot slips from the string and drops to the turf, or a miss's splinters fly. */
+function drawFinishLast(ctx: Ctx, now: FpNow, size: Size): void {
+  const { fin, f } = now;
+  if (!fin || fin.win) return;
+  const u = f.s;
+  if (fin.cause !== "clock") {
+    const at = lastNow(now);
+    if (at) drawChips(ctx, at.x, at.y, (now.pct / FP_NEAR) * u * 1.7, fin.t * 0.045, 18, ["#d9a86a", "#f0d09a", "#b98646"]);
+    return;
+  }
+  const v = clamp01((fin.t - 160) / 1500);
+  const x = f.ox + (f.edge + mix(318, 262, v)) * u;
+  const y = f.oy + mix(405, (size.height - f.oy) / u + 130, v * v) * u;
+  if (y >= size.height + 90 * u) return;
+  const a = mix(-0.09, -0.42, v);
+  const len = 98 * u;
+  arrowBody(ctx, { x: x + Math.sin(a) * len * 0.5, y: y - Math.cos(a) * len * 0.5 }, { x: x - Math.sin(a) * len * 0.5, y: y + Math.cos(a) * len * 0.5 }, 3 * u, 0);
+}
+
+/* ------------------------------------------------------------------ for the 3D field (three/games/field3d.ts) */
+
+export { flightAt as fpFlightAt, missedAt as fpMissedAt, quiverAt as fpQuiverAt, sightArcs as fpSightArcs, stuckShake as fpStuckShake };
+
+/** The picture of the field itself, where it lies on the canvas (css px). */
+export const fpFieldAt = (f: FpLookFrame) => ({ x: f.ox - 125 * f.s, y: f.oy - 154 * f.s, w: 640 * f.s, h: 1100 * f.s });
+
+/** What lies on the grass under everything: the stand's shade and the quiver's. */
+export function drawFlightLookUnder(ctx: Ctx, now: FpNow): void {
+  const kit = sportsSprite("flightpath", "kit");
+  if (!kit) return;
+  const { f, pct, shift } = now;
+  const face = fpFaceAt(pct);
+  kitDraw(ctx, kit, piece("ground"), f.ox + (face.x + (shift.x * face.r) / FP_FACE_R) * f.s, f.oy + face.y * f.s, (pct / FP_NEAR) * f.s);
+  const q = quiverAt(f);
+  kitDraw(ctx, kit, piece("quiversh"), q.x, q.y, q.k);
+}
+/** What lies on the butt under the arrows: their long shadows. False when none stand in it. */
+export function drawFlightLookShades(ctx: Ctx, now: FpNow): boolean {
+  const kit = sportsSprite("flightpath", "kit");
+  if (!kit || !now.landed.some((l) => l.stuck)) return false;
+  for (const l of now.landed) {
+    ctx.globalAlpha = l.alpha;
+    if (l.stuck) drawStuckShade(ctx, kit, now.f, now.pct, now.shift, l.a, l.i, l.since);
+  }
+  ctx.globalAlpha = 1;
+  return true;
+}
+/** Behind the arrow in flight and the archer's own things: a strike's chips and the air an arrow leaves. False when there is none. */
+export function drawFlightLookAir(ctx: Ctx, now: FpNow): boolean {
+  const struck = now.landed.filter((l) => l.newest && l.since < 46);
+  if (!now.flying && !struck.length) return false;
+  for (const l of struck) drawStrike(ctx, now, l);
+  if (now.flying) drawTrail(ctx, now.f, now.s, now.pct, now.flying.u, now.flying.since, now.trail);
+  return true;
+}
+/** The light the look adds over everything: the strips' glow and a finish's. */
+export function drawFlightLookGlow(ctx: Ctx, now: FpNow): void {
+  const kit = sportsSprite("flightpath", "kit");
+  const { f, bow } = now;
+  if (kit) for (const [from, to, a] of litStrips(bow, now.s.tick)) drawHalo(ctx, kit, f.ox + (f.edge + bow.dx) * f.s, f.oy + bow.dy * f.s, f.s, from, to, a);
+  drawFinishLight(ctx, now);
+}
+/** Over the 3D field: a finish's warmth or dusk, and what falls last. */
+export function drawFlightLookOver(ctx: Ctx, now: FpNow, size: Size): void {
+  drawFinishOver(ctx, now, size);
+  drawFinishLast(ctx, now, size);
 }
 
 /** The reveal's picture of the run: the same field and target close up, every arrow where it struck the face. */
@@ -706,7 +844,7 @@ export function drawFlightLookReveal(ctx: Ctx, s: FpState, size: Size): void {
   const u = Math.min(W / 300, H / 420);
   const f: FpLookFrame = { s: u, ox: W / 2 - face.x * u, oy: H * 0.46 - face.y * u, w: W / u, h: H / u, edge: 0 };
   drawField(ctx, f, size);
-  drawFlags(ctx, f, 2, 12, 1);
+  drawFlags(ctx, f, { ...flagOf(2, 1), side: 1 }, 12);
   drawStand(ctx, f, pct, { x: 0, y: 0 }, 0);
   s.arrows.forEach((a, i) => {
     if (isStuck(a)) drawStuck(ctx, f, pct, { x: 0, y: 0 }, a, i, 99, false);
