@@ -22,5 +22,9 @@ own textures, and a Python with numpy, scipy, Pillow and opencv:
    - blasts `mode=fx&x0=75&x1=315&y0=236&y1=476&ss=1&fx=boom|puff|flame|flash&t=…`; bits `mode=fx&fx=bits&x0=-105&x1=495&y0=351&y1=441&ss=2`
    - breach `mode=breach&x0=-85&x1=475&y0=300&y1=900&ss=2&show=heavy|heap`
 5. `python pack.py <repo>/public/action/bastion/` then `python data.py <repo>`.
+6. The finishes' own pieces and light (24 Dec 2026): `bun turret.ts <repo> <a dev server's address> out` renders the turrets side on
+   from the game's own models, `python ends.py out <repo>/public/action/bastion/ends.webp` packs them with the torn bags and flames
+   (places in `BASTION_ENDS`), and `python ends.py grade <pack.py's breach.webp> <repo>/public/action/bastion/breach.webp` gives the
+   breach the signed finish's grey light (once, on pack.py's own output).
 
 Everything is seeded: the same inputs give the same pictures.
