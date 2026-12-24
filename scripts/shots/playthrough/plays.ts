@@ -343,7 +343,8 @@ export const PLAYS: Record<string, Play> = {
   // Expert's target is two long words, so its half is one.
   wordsmith: { half: async (c) => (await import("../round-ends/wordsmith")).play(ctxOf(c), (a, b) => b.length - a.length || (a < b ? -1 : 1), c.level === "expert" ? 1 : 2), win: recipe("wordsmith", "win"), winMs: 22_000 },
   wordthief: { half: async (c) => (await import("../round-ends/wordthief")).play(ctxOf(c), 2), win: thief, live: {} },
-  minesweeper: { half: recipe("minesweeper", "easy"), win: async (c) => clearField(c), winMs: 12_000 },
+  // Its field runs on its own ticks, which a jump of the page's clock does not move: its time-out is waited for.
+  minesweeper: { half: async (c) => (await recipe("minesweeper", "easy")(c), waitOut(c)), win: async (c) => clearField(c), winMs: 12_000 },
   blockparty: { half: async (c) => (await import("../round-ends/blockparty")).lay(c.page, c.level, half, true), win: async (c) => (await import("../round-ends/blockparty")).lay(c.page, c.level, none), winMs: 16_000 },
   flow: { half: async (c) => (await import("../round-ends/flow")).draw(c.page, c.level, half, true), win: async (c) => (await import("../round-ends/flow")).draw(c.page, c.level, none) },
   gravity: { half: async (c) => (await import("../round-ends/gravity")).tip(c.page, c.level, half, c.level === "easy" ? 0 : 1), win: async (c) => (await import("../round-ends/gravity")).tip(c.page, c.level, none), winMs: 25_000 },
@@ -362,6 +363,10 @@ export const PLAYS: Record<string, Play> = {
       .map((g) => [g, ready(g, 14_000)]),
   ),
 };
+
+async function waitOut(c: PlayCtx) {
+  for (let i = 0; i < 400 && !(await c.ended()); i++) await c.wait(500);
+}
 
 async function clearField(c: PlayCtx) {
   const { clear } = await import("../round-ends/minesweeper");
