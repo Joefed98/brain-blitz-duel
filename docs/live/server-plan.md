@@ -543,3 +543,74 @@ Section 3 guessed 530 messages a second out for sixteen. Sending one frame to ev
    record, because one seat's log means nothing alone.
 3. Prove it with `scripts/live-crowd-sim.ts`: `playCrowd` and `proveCrowd` give it late phones, drops, restarts and a TV.
    `scripts/live-crowd-toy.ts` is a small example in which players do collide.
+
+## 13. The show channel
+
+Designed first, on 24 December 2026, then built as below. Off (`SHOW_CHANNEL_ENABLED` in the app, `LIVE_SHOW` in the Worker).
+
+Today a TV asks the app for the whole room every 2 seconds, and gets live scores on a second connection to Supabase. A change
+reaches the room's biggest screen up to 2 seconds late, and most of the asking brings nothing. The show channel is one
+connection for the TV. Everything arrives on it as it happens.
+
+### How it works
+
+One Cloudflare object a room, `LiveShow`, in the same Worker. It has no rules of its own about what a TV may see: **the app
+still builds the view**, with `buildTvView` and every rule in it. The object asks for it when there is a reason to, keeps the
+last one, and sends it on when it has changed.
+
+| | Who says it | What the object does |
+|---|---|---|
+| **The phase, places, scores, who has finished** | Each phone says "the room moved" when it sees it move or its own answer is in. The object also knows when the phase is due | Asks the app once, however many phones say it, and sends the TV the new view |
+| **Live scores** | Each phone, at the rate it already sends to the race strip | Sends the TV the newest of each, twice a second at most, only while the app's view says live scores may be shown |
+| **A room's match on one field** | The match object beside it | Points, places and finishes, once a second and at each finish |
+| **Moments** (a combo, a finish) | With the scores | Sends them on at once, under the same rule |
+| **Reactions** | The phone, after the app has let the reaction through | Checks the code against the ones in that phone's ticket, one a second a player, never from a player the host has muted; sends it on at once |
+
+**Why phones say "it moved" and not the app.** The app can't call the live Worker: Cloudflare doesn't let a Worker fetch a route
+on its own zone without a binding. The Worker can call the app. A binding would change how the app is deployed, and about 30
+places in the app write to a room. A phone's word is only ever a reason to look, so a tampered phone can't put anything on the
+TV that way. It can fake its own live score, as it can on the race strip today; stored scores never come from here.
+
+**Phones connect only while a TV is attached.** The room's heartbeat tells them. A room without a TV costs nothing.
+
+**What never goes on it**: answers; a picture of a live puzzle, or live points in one; anything live in a dark last round, or in a
+rated or tournament room. The object drops what the app's view doesn't allow, whoever sends it.
+
+### What a 45-minute show costs
+
+Sixteen phones and a TV, twelve rounds. At most, and past what the $5 plan includes:
+
+| | Now, asking every 2 s | The show channel |
+|---|---|---|
+| Asks to the app | about 1,350, and more at each hand-over | about 400: one a change, and one each 30 s |
+| Database reads | about 7,000 | about 2,000 |
+| Messages in | 0 | about 7,000, billed as 350 requests |
+| Time the object is awake | 0 | 2,700 s, 338 GB-s |
+| **Cost** | about $0.0004, and the database's work | **about $0.0045** |
+
+So 1,000 shows a month cost about $4.50 at most, nearly all of it for being awake. The plan's included time covers about 1,180
+shows if nothing else uses it. A second TV in the room adds almost nothing.
+
+### What a cheap TV must handle
+
+A browser in a television is often years old, short of memory, and slow. So:
+
+- **One connection and plain JSON.** Nothing newer than `WebSocket`, `JSON` and `setTimeout`.
+- **At most about five messages and 8 KB a second.** A view is about 4 KB for sixteen players and comes only when something has
+  changed. The object joins scores together, so sixteen players cost the TV no more messages than three.
+- **Nothing to work out.** Places, ties and names come ready. The one exception is a room's match on one field, where the TV runs
+  the game to draw it (section 12): Hundred Metres takes well under a millisecond a tick here. A cheap TV is untested.
+- **It may fall behind.** Each view is whole and each score is the newest, so a TV that was busy skips to now.
+- **It can miss anything.** No message depends on an earlier one.
+
+### When the TV drops
+
+1. The TV notices within 25 seconds even if nobody tells it: it sends a ping every 10 and expects an answer. A closed connection it
+   notices at once.
+2. It tries again after 1, 2, 4 and then every 8 seconds. From the first moment it also asks every 2 seconds as it does today, so the
+   picture goes on. If the channel never works on that TV or network, it is today's TV.
+3. When it is back it gets the whole view first. There is nothing to catch up on. It joins the show where the show is.
+4. The object tells the phones at once: "no TV". They take their sounds back, and show what the TV would have, until it says
+   "TV" again. When the TV goes silent without closing, the object finds out after 25 seconds.
+5. If the object restarts, every connection drops and comes back the same way. It asks the app afresh. Nothing is stored in it that
+   the room doesn't have.
