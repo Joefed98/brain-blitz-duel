@@ -195,7 +195,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
 const SIGNED_REVEAL_H = 640;
 
 /** The reveal's own height round the picture: its header, the score row, the facts and the buttons. The whole table shows, down to the stock. */
-const AROUND_PX = 262;
+const AROUND_PX = 286;
 
 /** The final table, cropped to the play area, filling the column's width. */
 function TableCanvas({ picture }: { picture: Picture }) {

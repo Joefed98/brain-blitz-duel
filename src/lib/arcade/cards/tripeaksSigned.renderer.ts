@@ -413,7 +413,8 @@ function counts(
   const s = 1 + (bump ? 0.28 * Math.sin(Math.PI * bump.k) : 0);
   ctx.translate(x, y + (broke ? 5 * Math.sin(Math.PI * broke.k) : 0));
   ctx.scale(s, s);
-  signedCount(ctx, `Run ${state.run}`, 0, 0, 16, t.slot.x - from - 6);
+  // The reveal draws the table smaller (no view): 17 stays 10 px there.
+  signedCount(ctx, `Run ${state.run}`, 0, 0, view ? 15 : 17, t.slot.x - from - 6);
   ctx.restore();
 }
 
