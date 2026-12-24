@@ -1,7 +1,7 @@
 /**
  * High Rise's performance box (December 2026): the site's own crane sign, yellow and black, which swings in along its jib and
  * stops. The mast's windows light with the count, one a floor. The same sign for a win and a loss; every figure is the
- * stored one (`usePerformanceBox`): the floors are the stored Floors points at five a floor, as the rules score them.
+ * stored one (`usePerformanceBox`): the server records each placed floor in blocks.
  */
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { SKY15 } from "@/lib/arcade/skyline";
@@ -51,13 +51,12 @@ export function SkylineBox() {
   const digits = digitsOf(box.score.text);
   const cells = digits ? digits.padStart(3, "0").split("") : [" ", " ", " "];
   const part = box.parts[0];
-  const points = part?.shown ?? null;
-  const floors = points === null ? null : Math.floor(points / SKY15.points);
+  const floors = box.count("blocks");
   // The stored line counts the floors, which the sign has already; the signed base says how it ended. Any other line is said as it is.
   const how = box.outcome.result === "win" ? "Tower complete" : box.outcome.cause === "lives" ? "Last floor fell" : "Time ran out";
   const lines = twoRows(/^\d+ of \d+ floors$/i.test(box.line) ? how : box.line, 20);
   return (
-    <div ref={ref} data-box="skyline" style={{ position: "relative", width: "min(321px, 87vw)", aspectRatio: "321 / 342" }}>
+    <div ref={ref} data-box="skyline" style={{ position: "relative", width: "min(321px, 82.3vw, 45.2dvh)", top: "min(8px, 1dvh)", aspectRatio: "321 / 342" }}>
       <svg viewBox="0 0 321 342" width="100%" height="100%" style={{ display: "block", overflow: "visible", filter: "drop-shadow(0 5px 7px rgba(6,4,20,.55))" }}>
         <defs>
           <filter id="skb-soft" x="-.2" y="-.3" width="1.4" height="1.6">
@@ -79,7 +78,7 @@ export function SkylineBox() {
         <rect x="197" y="5" width="87.5" height="75" fill={YELLOW} />
         <path d="M202 10l77 26M279 10l-77 26M202 36l77 27M279 36l-77 27M202 63l50 17M279 63l-50 17" stroke={INK} strokeWidth="4" fill="none" />
         <rect x="10" y="94" width="301.5" height="70" fill={YELLOW} />
-        <rect x="10" y="94" width="301.5" height="70" filter="url(#skb-grain)" opacity=".3" />
+        <rect x="10" y="94" width="301.5" height="70" filter="url(#skb-grain)" opacity=".18" />
         <rect x="10" y="95" width="301.5" height="5" fill="#241500" opacity=".5" filter="url(#skb-soft)" />
         <path d="M23 98.500h160l4 4v53l-4 4H23l-4-4v-53z" fill="#101826" />
         {cells.map((c, i) => (
@@ -110,7 +109,7 @@ export function SkylineBox() {
         {Array.from({ length: SKY15.floors }, (_, n) => (
           <rect key={n} x={207.5 + (n % 4) * 17.1} y={285 - Math.floor(n / 4) * 11} width="13" height="8" fill={floors !== null && n < floors ? "#fff9a0" : "#4a443c"} />
         ))}
-        <path d="M36 206.500h114l7 7v43l-7 7H36l-7-7v-43z" filter="url(#skb-grain)" opacity=".3" />
+        <path d="M36 206.500h114l7 7v43l-7 7H36l-7-7v-43z" filter="url(#skb-grain)" opacity=".18" />
         <rect x="4" y="172" width="313" height="13" fill="#060414" opacity=".62" filter="url(#skb-soft)" />
         <Rail y={78.5} />
         <Rail y={162.5} />
@@ -126,7 +125,7 @@ export function SkylineBox() {
         onClick={box.button.onPress}
         style={{ position: "absolute", left: "55.8%", top: "86%", width: "38%", height: "13%", minHeight: 44, border: 0, padding: 0, background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
       >
-        <span style={{ display: "flex", width: "100%", height: 32, alignItems: "center", justifyContent: "center", background: "#ffd226", color: "#2a1a10", fontFamily: "Archivo, system-ui, sans-serif", fontWeight: 800, fontSize: 19 }}>{box.button.label}</span>
+        <span style={{ display: "flex", width: "100%", height: 32, alignItems: "center", justifyContent: "center", background: "#ffd226", color: "#2a1a10", fontFamily: "Archivo, system-ui, sans-serif", fontWeight: 800, fontSize: 18 }}>{box.button.label}</span>
       </button>
     </div>
   );
