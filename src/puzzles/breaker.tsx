@@ -55,6 +55,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still (brkRev 9; text brkRev 11): the wall with its gold bricks behind armour, a shot up a cleared lane (combos pay nothing since brkRev 11). */
 /**
@@ -261,7 +262,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
-          endHold = retroFinishHoldMs("breaker");
+          endHold = holdRoundEnd(state.current, retroFinishHoldMs("breaker"));
           if (!submitted.current) draftRef.current?.(encode());
         }
         // Stage 12 F4: every run holds for its payoff (WALL CLEARED! on a clear, the RUN BANKED marquee otherwise).

@@ -11,16 +11,20 @@ import type { RoundOutcome } from "@/lib/roundEnd/types";
 export interface BoxPart {
   /** The part's stored name ("Speed"). */
   name: string;
-  /** The figure to draw now: it counts up to `value`. Null while the score has not arrived. */
+  /** The figure now: it counts up to `value`. Null for a fact in words, and while the score has not arrived. */
   shown: number | null;
   /** The stored figure, or null while it has not arrived. */
   value: number | null;
   /** The part's stored maximum, or null for a part with none. */
   max: number | null;
+  /** What to draw: the counting figure, or a stored fact in words ("53 s of 120") for a round with too few scored parts. */
+  text: string;
 }
 
 export interface PerformanceBox {
   outcome: RoundOutcome;
+  /** "arriving" as the object lands, "counting" while figures rise (or are awaited), "ready" once everything is in. */
+  stage: "arriving" | "counting" | "ready";
   /** `text` is what to draw: the counting score, or the app's waiting words ("Scoring…", offline "Score pending"). */
   score: {
     shown: number | null;
@@ -32,7 +36,7 @@ export interface PerformanceBox {
   parts: readonly BoxPart[];
   /** The one result line, in words the app already uses. Empty while the verdict has not arrived. */
   line: string;
-  /** The one button, on to the answer reveal. */
+  /** The one button, on to the answer reveal. Draw it from the start: a press before the score is in still counts. */
   button: { label: string; onPress: () => void };
   /** Reduced motion: the object in place at once, no movement. */
   still: boolean;

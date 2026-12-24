@@ -48,6 +48,7 @@ import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
 import { HoverRaceIntroExample, hoverRoundEnd, HoverRaceStage } from "./hoverRace";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** hoverRev 16 (22 Dec 2026, the flight race) plays on its own stage, hoverRace.tsx; the older stamps on the one below. */
 function Stage(props: PuzzleStageProps) {
@@ -224,7 +225,7 @@ function HoverStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
           // the RUN BANKED marquee have played (RETRO_PAYOFF_MS; display only).
           if (crashedAt.current === null) {
             crashedAt.current = time;
-            endHold = retroFinishHoldMs("hover");
+            endHold = holdRoundEnd(state.current, retroFinishHoldMs("hover"));
             draftRef.current?.(encode());
           } else if (time - crashedAt.current >= Math.max(HOVER_CRASH_FREEZE_MS, endHold)) {
             finish();
@@ -234,7 +235,7 @@ function HoverStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
           // the fly-off has played (stage 3 of the Retro overhaul, RETRO_PAYOFF_MS; display only).
           if (crashedAt.current === null) {
             crashedAt.current = time;
-            endHold = retroFinishHoldMs("hover");
+            endHold = holdRoundEnd(state.current, retroFinishHoldMs("hover"));
             draftRef.current?.(encode());
           } else if (time - crashedAt.current >= endHold) {
             finish();

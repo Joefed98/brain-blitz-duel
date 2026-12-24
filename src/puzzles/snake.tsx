@@ -57,6 +57,7 @@ import { arenaDelta, arenaSize } from "@/components/puzzles/tapMapping";
 import { snakeTurnOfDirection, snakeTurnOfSwipe, type SnakeTurn } from "@/lib/arcade/snakeTurns";
 import { UPRIGHT_ON_TURNED, withUprightText } from "@/lib/arcade/uprightText";
 import { withUprightSprites } from "@/lib/arcade/uprightSprites";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still: a short trail about to reach the star, and a rock's shadow. */
 /**
@@ -234,7 +235,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (snakeGame.isOver(state.current) && !submitted.current) {
         if (deadAt.current === null) {
           deadAt.current = time;
-          endHold = retroFinishHoldMs("snake");
+          endHold = holdRoundEnd(state.current, retroFinishHoldMs("snake"));
           draftRef.current?.(encode());
         } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
           finish();
