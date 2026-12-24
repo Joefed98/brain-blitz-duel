@@ -1,25 +1,29 @@
 # Swish (`bintoss`): differences from the signed picture
 
-Sheets: `docs/design/build-sheets-dec-2026/bintoss/` (signed above, built below, 375x667 and 390x844). Most visible first.
+Read off the sheets of `bun scripts/shots/signed-compare.ts bintoss` in `docs/design/build-sheets-dec-2026/bintoss/`
+(the 3D view; the same names with `-2d` are the 2D view a weak phone gets). Both sizes unless one is named. Most visible first.
 
-1. **The bin and objects are smaller and further off.** The signed camera stands close, with the bin about 118 px wide at
-   390x844; built it is about 80. A flick's direction and speed are read through the sim's camera, so a closer camera would
-   change every throw. The window and sky fill the room this leaves above.
-2. **One floor.** Signed, the bin stands on a raised step with objects in front of and below it. The sim has one floor, so
-   the step is a carpet and the blue rug meets the desk.
-3. **The bounce pad stands upright.** Signed it lies flat on its legs like a small trampoline; the sim's pad is a standing
-   block 8 px deep, so it is the same pad (green ring, springs, brown bed) stood on its edge.
-4. **Boxes and books are taller and squarer.** Two boxes of one size, not a small one on a large one; books on a taller stool.
-   Both fill the sim's block, to within 2 px.
-5. **No glass partition behind the bin.** The signed one is part of the room and nothing in the sim answers to it. Glass that
-   is dealt is a tilted pane on a brass stand, and it cracks.
-6. **Fan is small,** the sim's size, on a tall stool.
-7. **Finish and box, the room behind them.** The signed ones show an older daylight office; the newest look wins, so both play
-   in the dusk office. The win lights the three hanging lamps in turn, in place of the strip lights.
-8. **Loss "rim": where the last paper goes.** Built, it comes back from wherever the sim left it and rests on the desk at that
-   side, so not always from the rim. Any ten-throw round under 150 is this loss.
-9. **Box: one part, not three.** Signed "Pair", "Call" and "Direct"; the server stores one part, Baskets.
-10. **Box: the result line.** Signed "Last toss bounced off the rim"; built, the stored line ("5 in, 5 called").
-11. **Box: height on the screen.** The bin is 312 px wide and sits about 10 px lower at 375x667 than the signed one.
-12. **The number on a called object** stands upright, not tilted, and is smaller, as the objects are.
-13. **At 375x667 the hanging lamps are above the top edge;** only their glow shows.
+1. **The bin and objects are smaller and further off.** The bin is about 84 px wide at 390x844, signed about 118. A flick is
+   read through the round's own camera, so a closer one would change every throw. More window and sky show above.
+2. **One floor.** Signed, the bin stands on a raised step with objects below it. The round has one floor, so the step is carpet
+   and the blue rug, about 45 px deep, meets the desk.
+3. **The bounce pad stands upright,** about 60 by 170 px at 390x844 in the win. Signed it lies flat on its legs. The pad in the round is a standing
+   block, so it is the same pad (green ring, springs, brown bed) on its edge.
+4. **Boxes** are two of one size, one on the other. Signed, a small box on a larger one. **Books** stand on a stool; no signed
+   mid-play picture has them.
+5. **No glass partition behind the bin.** Nothing in the round answers to the signed one. Glass that is dealt is a tilted pane
+   on a brass stand, and it cracks.
+6. **The fan is about 26 px wide,** signed about 88, on a tall stool.
+7. **Finish and box: the room.** The signed ones have an older daylight office with strip lights. The newest look wins, so
+   both play in the office at dusk, lit by its three hanging lamps.
+8. **Win: the papers** leap about as high as signed, nine of them against seven, each about 25 px wide against 60.
+9. **Loss "rim": the last paper** comes to rest on the desk at the right or left, by where the throw ended, 65 px wide as
+   signed (74). Joe's rule makes every full round under 150 this loss, so the paper does not always come off the rim.
+10. **At 375x667 the hanging lamps are above the top edge;** only their light shows, as in the signed picture.
+11. **Box: the parts.** Signed "Pair", "Call" and "Direct" with counts. The server stores "Baskets" and the buckets hit.
+12. **Box: the result line.** "Six throws before the buzzer" is built as signed. "Both calls made on the last toss" and "Last
+    toss bounced off the rim" are not stored: built, "10 in, 10 called".
+13. **Box: size and place.** About 312 px wide, signed about 297 at 375x667; its top is 8 px higher there, level at 390x844.
+14. **The number on a called object** stands upright and is about 26 px wide, signed tilted and about 52.
+15. **A 4 px red dot** passes near the top centre as a clock loss settles. It is the app's own small result effect, shown in
+    every Sports game, not part of this look.
