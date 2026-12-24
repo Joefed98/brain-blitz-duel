@@ -40,7 +40,7 @@ Verdicts:
 
 | Item | Verdict | Shown by, or why |
 |---|---|---|
-| Practice challenges: Ball Tracker, Three Cups, Free Kick, Rings | fixed | 6b419edca: four kits (`scripts/puzzle-fairness/kits-comebacks.ts`), ten recorded runs added, `CHALLENGE_POOL_HELD` is empty; `challenge-kits-check` proves all 11 challenges |
+| Practice challenges: Ball Tracker, Three Cups, Free Kick, Rings | rebuilt | done on `claude/batch-health-dec24` (its `scripts/challenge-kits.ts`): the four games are back in the pool with recorded runs, along with 23 more games. This sweep had built its own (6b419edca) and took it out again, because both change the same recorded-runs file |
 | Desktop frame times for flip, slipstream, downhill | rebuilt | the drawing is on `claude/looks-action-3d-dec24` (flip) and `claude/looks-sports-c-dec24` (downhill, slipstream). Cause for the last two: every frame draws the scene twice, once in the box and again across the whole screen behind it (`paintBeyond`); without the second drawing they run at 17.5 and 18.0 ms. The sports branch already draws it once (`onePicture.renderer.ts`). `arcade-play-desktop-check` today, limit 18.3 ms, here then on their branch: flip 28.2 then 20.2, downhill 36.6 then 38.6, slipstream 40.2 then 49.3. Their slipstream (and perhaps downhill) is now 3D, which this machine draws without a graphics card, so theirs needs a real computer to judge |
 | Round music: Swerve, Touchdown, Downhill, Slipstream, Gold Rush | Joe's decision | `src/lib/fx/theme.ts:164-168` still borrows other games' beds; needs new tracks, report only |
 
@@ -94,7 +94,7 @@ Verdicts:
 | The Reactor: surround, slim pill | rebuilt | `looks-joulz`; the generous scores are Joe's tuning |
 | Reveal strip: no room for the Joulz figure | rebuilt | the performance box, `claude/looks-foundations-dec24` |
 | Outpost: spires, lightning, rock, road end | rebuilt | `looks-strategy` |
-| Practice challenge kits | fixed | 6b419edca: four kits (`scripts/puzzle-fairness/kits-comebacks.ts`), ten recorded runs added, `CHALLENGE_POOL_HELD` is empty; `challenge-kits-check` proves all 11 challenges |
+| Practice challenge kits | rebuilt | done on `claude/batch-health-dec24` (its `scripts/challenge-kits.ts`): the four games are back in the pool with recorded runs, along with 23 more games. This sweep had built its own (6b419edca) and took it out again, because both change the same recorded-runs file |
 | Round music | Joe's decision | as above |
 | Fill look seams (tilt, curling, beat) | rebuilt | `looks-strategy`, `looks-sports-b`, `looks-retro-b` |
 | Desktop frame times | rebuilt | as above |
