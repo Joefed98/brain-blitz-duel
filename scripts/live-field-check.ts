@@ -140,6 +140,13 @@ const eventsOf = (out: FieldServerMessage[]): number[][] => (out.find((m) => m.m
   check(changed.every((parts) => flagged(parts.join("|"))), "record: a changed record is flagged and never throws");
 }
 
+/* A point is stored before anybody hears of it: restarts all through a match that scores all the time never take one back. */
+for (const seed of [41, 42, 43]) {
+  const events = Array.from({ length: 9 }, (_, i) => ({ at: 6_000 + i * 4_700 + seed * 37, forMs: 300 }));
+  const r = await playSim({ game: toyBoards, bots: [new DigitBot(seed), new DigitBot(seed + 9)], seed, links: [{ ms: 8 }, { ms: 8 }], events });
+  check(r.undone.join() === "0,0" && r.phones.every((p) => p.done?.record === r.row.done!.record), `restarts: nine in one match undo no score (${r.undone.join()})`);
+}
+
 /* ------------------------------ 5. Off ------------------------------ */
 
 check(LIVE_FIELD_ENABLED === false, "switch: the app's is off");

@@ -330,13 +330,13 @@ nothing in them. Things to know:
 
 - `init(seed, setup)`: `setup` has the level and whether this is a **decider**. Level at the end of a decider must play on until
   the next point. `runTicks` includes that time.
-- `standing(state)` is the match: the points, and who is ahead. Every change of points is stored before anyone hears of it.
+- `standing(state)` is the match: the points, and who is ahead. Points may go down if your rules say so (a foul). Every change of points is stored before anyone hears of it.
 - `score(result, seat)` is the round's score, a whole number from 0 to 200. The match decides the winner, not the score.
 - `sums(state)` lists every number that decides play. Leave one out and two copies can drift apart unseen.
 - Seats are 0 and 1. If the ends of the field differ, prove the turned match is the same match, as `live-rally-check` does.
 - Leaving, no-shows, restarts and watching are not yours to handle.
 
-**3. Register it**: one line in `src/lib/live/field/games.ts`, appended. It is the only framework file you touch. Tickets, storing the
+**3. Register it**: one line in `src/lib/live/field/games.ts`, appended. Two games' branches meet there: keep both lines. It is the only framework file you touch. Tickets, storing the
 match, and who won the round then work for your game with no more code.
 
 **4. Draw it** from `FieldPhone` (`field/phone.ts`):

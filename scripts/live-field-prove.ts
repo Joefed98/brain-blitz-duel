@@ -8,7 +8,7 @@
  *   check.report();
  *
  * What it proves: both phones, the server's stored row and the replay agree on one record, whatever the lines do;
- * neither phone's settled game ever differs; no point is undone; every number is whole; scores are 0 to 200; tampered
+ * neither phone's settled game ever differs; no score a phone showed is ever undone; every number is whole; scores are 0 to 200; tampered
  * times and values, dropped phones, restarts, leaving, no-shows and watching all end as the framework says.
  */
 import { FIELD_SETUP, type FieldGame, type FieldSetup } from "../src/lib/live/field/game";
@@ -69,7 +69,7 @@ export function proveMatch<S extends { tick: number }>(check: Checker, name: str
     const phone = r.phones[seat]!;
     check(phone.done?.record === done.record && same(phone.done.result, done.result), `${name}: seat ${seat}'s phone was told the stored record`);
     check(phone.desyncs === 0, `${name}: seat ${seat}'s settled game never differed (${phone.desyncs})`);
-    check(r.undone[seat] === 0, `${name}: seat ${seat} never saw a point undone`);
+    check(r.undone[seat] === 0, `${name}: seat ${seat} never showed a score that was undone (${r.undone[seat]})`);
   }
 }
 

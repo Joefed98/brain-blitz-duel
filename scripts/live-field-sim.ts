@@ -77,7 +77,10 @@ export interface SimResult<S extends { tick: number }> {
   row: FieldRow;
   store: MemoryRow;
   phones: readonly [FieldPhone<S>, FieldPhone<S>];
-  /** How often the settled points a phone held went down (a point undone). */
+  /**
+   * How often a score a phone showed was undone: the match went back (a restart) to other points, or the stored match has
+   * other points on that tick. Points a game takes away itself, as a foul does, are not undone.
+   */
   undone: [number, number];
   watcher: FieldPhone<S> | null;
   /** Messages in and out, alarms run, connections made, and ms from the first hello to the end. */
@@ -101,7 +104,9 @@ export async function playSim<S extends { tick: number }>(m: SimMatch<S>): Promi
   const watcher = m.watchAt === undefined ? null : new FieldPhone(m.game);
   const counts = { in: 0, out: 0, outChars: 0, alarms: 0, joins: 0, ms: 0 };
   const undone: [number, number] = [0, 0];
-  const total = [0, 0];
+  /** The settled points each phone has shown, by tick, and the last tick. */
+  const shown = [new Map<number, string>(), new Map<number, string>()];
+  const showing = [0, 0];
   /** Each seat's connection number (0: none), and when it may next connect. */
   const conn = [0, 0];
   const openAt = [0, 400];
@@ -185,9 +190,17 @@ export async function playSim<S extends { tick: number }>(m: SimMatch<S>): Promi
       for (let mail = down[seat]![0]; mail && mail.at <= now; mail = down[seat]![0]) {
         down[seat]!.shift();
         sayUp(seat, phone.receive(mail.body, local), now);
-        const points = phone.settled ? m.game.standing(phone.settled).points.reduce((a, b) => a + b, 0) : 0;
-        if (points < total[seat]!) undone[seat]++;
-        total[seat] = points;
+        if (phone.settled) {
+          const { tick } = phone.settled;
+          const points = m.game.standing(phone.settled).points.join();
+          const seen = shown[seat]!;
+          if (tick <= showing[seat]! && seen.size) {
+            if (seen.get(showing[seat]!) !== points) undone[seat]++;
+            for (const t of seen.keys()) if (t > tick) seen.delete(t);
+          }
+          seen.set(tick, points);
+          showing[seat] = tick;
+        }
       }
       // Drawing is 60 frames a second, and the two phones' frames and sends don't line up.
       if ((ms + seat * 7) % 50 % 17 === 0) sayUp(seat, bots[seat].frame(local, 50 / 3), now);
@@ -201,5 +214,16 @@ export async function playSim<S extends { tick: number }>(m: SimMatch<S>): Promi
     if (host.done && down.every((box) => !box.length) && events.length === 0 && openAt.every((t, seat) => conn[seat] || t > ms + 60_000)) break;
   }
   counts.ms = ms;
-  return { row: store.load()!, store, phones: [bots[0].phone, bots[1].phone], undone, watcher, counts };
+  const row = store.load()!;
+  // The stored match, played once more: what it says on each tick is what the phones must have shown.
+  const inputs = row.logs.map((log) => new Map(log.map((e) => [e.t, e])));
+  let truth = m.game.init(row.seed, row.setup);
+  for (const seat of [0, 1] as const) if (shown[seat]!.has(0) && shown[seat]!.get(0) !== m.game.standing(truth).points.join()) undone[seat]++;
+  while (truth.tick < row.through) {
+    const t = truth.tick + 1;
+    truth = m.game.step(truth, inputs.map((log) => log.get(t) ?? null));
+    const points = m.game.standing(truth).points.join();
+    for (const seat of [0, 1] as const) if ((shown[seat]!.get(t) ?? points) !== points) undone[seat]++;
+  }
+  return { row, store, phones: [bots[0].phone, bots[1].phone], undone, watcher, counts };
 }
