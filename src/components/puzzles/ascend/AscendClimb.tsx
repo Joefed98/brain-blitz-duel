@@ -141,7 +141,7 @@ export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, move
     <div data-polish="numhunt" data-stage-column="3" data-independent="" data-ascend-climb="" className="flex min-h-0 flex-1 flex-col">
       <p className="sr-only" data-ascend-count="">{`Found ${next}/${spots.length}`}</p>
       <div ref={arenaRef} data-game-arena="tall" data-end={result ?? undefined} data-lined={lined ? "" : undefined} data-landed={landed && !end ? "" : undefined} className="ascend-field">
-        <canvas ref={back} hidden={!result} />
+        <canvas ref={back} aria-hidden="true" hidden={!result} />
         {field?.dial ? <Dial at={field.dial} seconds={Math.ceil(left / 1000)} left={Math.ceil((left / moveMs) * 120) / 120} down={down} /> : null}
         {field ? order.map((index) => (
           <button
@@ -157,7 +157,7 @@ export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, move
             <AscendCoin n={spots[index]!.n} state={flash === index ? "wrong" : index < found ? "done" : "todo"} size={field.size} />
           </button>
         )) : null}
-        <canvas ref={front} hidden={!result} />
+        <canvas ref={front} aria-hidden="true" hidden={!result} />
       </div>
     </div>
   );
