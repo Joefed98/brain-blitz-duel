@@ -3959,6 +3959,7 @@ export interface SlipstreamPuzzleData {
  * seed is one of the level's proved deal seeds (goldrushDeal.server.ts); the server replays the move log on it.
  * goldrushRev 2 (22 Dec 2026, the gameplay record): one cave under a surface depot, only banked value scores
  * (src/lib/arcade/goldrush2.ts; seeds from goldrushDealV2.server.ts). Rev 1 rounds replay on their own sim.
+ * goldrushRev 3 (23 Dec 2026, the deep dig): the same sim on its own rules (GOLDRUSH3_RULES; goldrushDealV3.server.ts).
  */
 /** Gold Rush's round clock: the 90 s run + 3 s. */
 export const GOLDRUSH_TIME_MS = 93_000;
@@ -3966,7 +3967,7 @@ export const GOLDRUSH_TIME_MS = 93_000;
 export interface GoldrushPuzzleData {
   type: "goldrush";
   seed: number;
-  goldrushRev: 1 | 2;
+  goldrushRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

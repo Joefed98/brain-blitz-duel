@@ -2,7 +2,8 @@
  * Gold Rush goldrushRev 2 (22 Dec 2026, the surface depot; docs/arcade-standard/goldrush.md "goldrushRev 2"):
  *
  *  1. the deal: every seed of every level's list (goldrushDealV2.server.ts) banks exactly 200 through the server replay
- *     with six seconds to spare, one input a tick; rooms deal their level's list on goldrushRev 2;
+ *     with six seconds to spare, one input a tick; under the pin goldrushPreDeep rooms deal their level's list on
+ *     goldrushRev 2 (goldrushRev 3, the deep dig, has its own check: goldrush3-check);
  *  2. the caves: nothing is loose at the start, the depot opens a route, every cave holds more than 200, the shallow half
  *     never does (a shallow loop cannot win), the vaults are shut;
  *  3. the rules: dig, tunnel and damaged speeds, tap and hold, the queued turn, gems, the depot's bank and repair, fuse,
@@ -22,6 +23,7 @@ import {
   GR2_RIGHT, GR2_ROCK, GR2_RUN_TICKS, GR2_SOIL, GR2_TNT, GR2_UP, GR2_WALK_TICKS, GR2_WOBBLE_TICKS, type Goldrush2State,
 } from "../src/lib/arcade/goldrush2";
 import { decodeGoldrush2Run, encodeGoldrush2Run, replayGoldrush2Run } from "../src/lib/duel/goldrush2";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { goldrushDealOf } from "../src/lib/duel/goldrush";
 import { generateGoldrush } from "../src/lib/duel/goldrush.server";
 import { GOLDRUSH2_DEALS, goldrush2DealSeed } from "../src/lib/duel/goldrushDealV2.server";
@@ -59,7 +61,7 @@ for (const level of LEVELS) {
   }
   console.log(`  ${level}: ${list.length} deal seeds, every one 200 through the server replay, the slowest at ${(last / 60).toFixed(1)} s`);
   for (const room of [0, 1, 7, 12345, 0x7fffffff, -5]) {
-    const d = generateGoldrush(room, level);
+    const d = withDealOptions({ pins: ["goldrushPreDeep"] }, () => generateGoldrush(room, level));
     ok(list.includes(d.seed) && d.seed === goldrush2DealSeed(room, level) && d.goldrushRev === 2, `${level}: room seed ${room} deals one of the level's proved seeds on goldrushRev 2`);
     ok(level === "normal" ? d.level === undefined : d.level === level, `${level}: the level is stored only off Normal`);
     ok(goldrushDealOf(d)?.goldrushRev === 2, `${level}: the stored puzzle reads back`);

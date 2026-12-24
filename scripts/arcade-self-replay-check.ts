@@ -268,7 +268,7 @@ import { slipstreamCheckpoint, slipstreamGameFor } from "@/lib/arcade/slipstream
 import { encodeSlipstreamRun, replaySlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { goldrush2Checkpoint, goldrush2GameFor } from "@/lib/arcade/goldrush2";
-import { encodeGoldrush2Run, replayGoldrush2Run } from "@/lib/duel/goldrush2";
+import { encodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "@/lib/duel/goldrush2";
 import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
 import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { touchdownCheckpoint, touchdownGameFor } from "@/lib/arcade/touchdown";
@@ -1783,6 +1783,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/v12/${lv}`, game: pinball12For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 12, lv) })),
   // Vertigo vertigoRev 3 (drag from anywhere, 23 Dec 2026) at every level on its proved courses, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `vertigo/drag-${lv}`, game: vertigoGameFor(lv, 3), checkpoint: vgCheckpoint, mode: "events" as const, rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 3, lv), seedFor: (n: number) => VERTIGO_V3_DEAL[lv][n % VERTIGO_V3_DEAL[lv].length]! })),
+  // Gold Rush goldrushRev 3 (23 Dec 2026, the deep dig): move, TNT and recovery logs at each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `goldrush/deep-${lv}`, game: goldrush2GameFor(lv, 3), checkpoint: goldrush2Checkpoint, mode: "events" as const, rate: 20, encode: encodeGoldrush2Run, replay: (seed: number, raw: string) => replayGoldrush3Run(seed, raw, lv) })),
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */

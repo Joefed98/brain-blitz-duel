@@ -1,5 +1,6 @@
 /**
- * goldrushRev 2 (22 Dec 2026, the surface depot) plays on its own stage, goldrush2.tsx; the rest of this file is rev 1's.
+ * goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (23 Dec 2026, the deep dig) play on their own stage, goldrush2.tsx;
+ * the rest of this file is rev 1's.
  *
  * Gold Rush's stage, reveal and intro example (goldrushRev 1, Retro, Dec 2026; docs/arcade-standard/goldrush.md), to
  * the signed round-3 mockup (docs/mockups/new-games-dec-2026/games/goldrush.md).
@@ -35,10 +36,10 @@ import {
   type GoldrushState,
 } from "@/lib/arcade/goldrush";
 import { drawGoldrush, GOLDRUSH_BG, GOLDRUSH_PROP_ICON, GOLDRUSH_TNT_SPRITE, GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushPlayGame, goldrushScene } from "@/lib/arcade/goldrush.renderer";
-import { GOLDRUSH_REV_DEPOT } from "@/lib/arcade/goldrush2";
+import { GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT } from "@/lib/arcade/goldrush2";
 import { goldrushSounds } from "@/lib/fx/gameSounds";
 import { goldrushDealOf, GOLDRUSH_TIME_MS, encodeGoldrushRun, replayGoldrushRun, type GoldrushResult } from "@/lib/duel/goldrush";
-import { replayGoldrush2Run, type Goldrush2Result } from "@/lib/duel/goldrush2";
+import { replayGoldrush2Run, replayGoldrush3Run, type Goldrush2Result } from "@/lib/duel/goldrush2";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { GoldrushPuzzleData } from "@/lib/duel/types";
@@ -295,7 +296,7 @@ const KEY_DIRS: Record<string, number> = {
 
 function GoldrushStage(props: PuzzleStageProps) {
   const data = goldrushDealOf(props.puzzle);
-  if (data?.goldrushRev === GOLDRUSH_REV_DEPOT) return <Goldrush2Stage data={data} stage={props} />;
+  if (data?.goldrushRev === GOLDRUSH_REV_DEPOT || data?.goldrushRev === GOLDRUSH_REV_DEEP) return <Goldrush2Stage data={data} stage={props} />;
   return <GoldrushStage1 {...props} />;
 }
 
@@ -402,7 +403,7 @@ export function goldrushLine(r: Pick<GoldrushResult, "escaped" | "gemsOut" | "pa
   return `${how} at depth ${r.reached}${r.pack ? `: a pack of ${r.pack} lost` : ""}`;
 }
 
-/** goldrushRev 2's: the value banked and what was lost with it. */
+/** goldrushRev 2's and 3's: the value banked and what was lost with it. */
 export function goldrush2Line(r: Pick<Goldrush2Result, "banked" | "trips" | "aboard" | "lostValue">): string {
   const gone = r.aboard + r.lostValue;
   return `${r.banked} banked in ${r.trips} ${r.trips === 1 ? "trip" : "trips"}${gone ? `, ${gone} lost on the way` : ""}`;
@@ -411,7 +412,8 @@ export function goldrush2Line(r: Pick<Goldrush2Result, "banked" | "trips" | "abo
 function GoldrushReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = goldrushDealOf(puzzle);
   if (!data || !myAnswer) return null;
-  const line = data.goldrushRev === GOLDRUSH_REV_DEPOT ? goldrush2Line(replayGoldrush2Run(data.seed, myAnswer, data.level ?? null)) : goldrushLine(replayGoldrushRun(data.seed, myAnswer, data.level ?? null));
+  const depot = data.goldrushRev === GOLDRUSH_REV_DEEP ? replayGoldrush3Run : data.goldrushRev === GOLDRUSH_REV_DEPOT ? replayGoldrush2Run : null;
+  const line = depot ? goldrush2Line(depot(data.seed, myAnswer, data.level ?? null)) : goldrushLine(replayGoldrushRun(data.seed, myAnswer, data.level ?? null));
   return <p className="text-center text-sm font-bold" style={{ color: "var(--jz-text-2)" }}>{line}</p>;
 }
 
@@ -429,10 +431,10 @@ export const goldrushPuzzleParts = {
   instructions: {
     goal: "Bring the most valuable haul back to the depot before time runs out.",
     how: [
-      { action: "Hold the pad", detail: "to move; moving into soil digs it. Tap for one tile. Tunnels stay open and are quicker." },
-      { action: "Gems", detail: "are worth 1, 3, 5 or 10, more the deeper they lie. They score only once you drive back to the depot." },
+      { action: "Flick anywhere", detail: "to dig one tile that way; keep your finger down to keep going. Deeper layers dig slower, open tunnels are quicker." },
+      { action: "Gems", detail: "are worth 2, 6, 15 or 30, more the deeper they lie. They score only once you drive back to the depot." },
       { action: "TNT", detail: "goes off three seconds after you tap, and clears soil and rock one tile each way. Get out of the square." },
-      { action: "Rocks", detail: "shake when nothing holds them up, then fall. One landing on you destroys the vehicle." },
+      { action: "Rocks", detail: "shake when nothing holds them up, then fall. One landing on you destroys the digger." },
     ],
     score: "Banked: a point for every point of gem value you bring back to the depot, up to 200. Total 200.",
   } satisfies PuzzleInstructions,
@@ -449,5 +451,5 @@ export const goldrushPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...goldrushPuzzleParts,
   name: gameDisplayName("goldrush"),
-  generate: () => ({ type: "goldrush", seed: 1, goldrushRev: 2 }) satisfies GoldrushPuzzleData,
+  generate: () => ({ type: "goldrush", seed: 1, goldrushRev: 3 }) satisfies GoldrushPuzzleData,
 };

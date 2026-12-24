@@ -1,23 +1,27 @@
 /**
- * Gold Rush's stage and intro example for goldrushRev 2 (docs/arcade-standard/goldrush.md "goldrushRev 2"), plain until
- * the look is built. The controls (kind 10, one event a tick, the sim's own input format):
- *  - the four-way pad under the left thumb: a tap is one tile, held it keeps moving and digs; a press during a move is
- *    the queued turn; lifting it stops after the current tile (0);
- *  - TNT under the right thumb: one tap places one charge at the vehicle's tile (5);
- *  - Recover: held two seconds, back to the depot without the load (6 pressed, 7 let go);
- *  - keys: arrows / WASD, Space, R held.
+ * Gold Rush's stage and intro example for goldrushRev 2 and 3 (docs/arcade-standard/goldrush.md), plain until the look is
+ * built; the round's own revision picks the rules. The controls (kind 10, one event a tick, the sim's own input format):
+ *  - a flick anywhere on the mine (lib/arcade/goldrushSwipe.ts): one tile that way, or the queued turn during a move; the
+ *    finger kept down keeps digging until it lifts (0) or the digger is blocked;
+ *  - TNT, bottom right, a dot a charge: one tap places one charge at the vehicle's tile (5);
+ *  - Recover, bottom left: held two seconds, back to the depot without the load (6 pressed, 7 let go);
+ *  - keys: arrows / WASD, Space, R held;
+ *  - the four-way pad, where Settings → Game controls asks for it (off by default), in a band under the mine: a tap is one
+ *    tile, held it keeps going. It sends the same directions as a flick.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeGame, ArcadeInputEvent } from "@/lib/arcade/engine";
 import { withArcadeFx, type ArcadeFxSpec } from "@/lib/arcade/arcadeFx.renderer";
 import { GOLDRUSH_BG, GOLDRUSH_FX, goldrushScene } from "@/lib/arcade/goldrush.renderer";
 import {
-  goldrush2Checkpoint, GR2_CHECKPOINT_INTERVAL, GR2_DOWN, GR2_INPUT, GR2_LEFT, GR2_RECOVER, GR2_RECOVER_OFF, GR2_RELEASE, GR2_RIGHT, GR2_TNT, GR2_UP,
+  goldrush2Checkpoint, GR2_CHECKPOINT_INTERVAL, GR2_DOWN, GR2_INPUT, GR2_LEFT, GR2_RECOVER, GR2_RECOVER_OFF, GR2_RELEASE, GR2_RIGHT, GR2_TNT, GR2_UP, GOLDRUSH2_LEVELS, GOLDRUSH3_LEVELS, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT,
   type Goldrush2State,
 } from "@/lib/arcade/goldrush2";
 import { goldrush2ArtGame, GOLDRUSH2_WORLD_H, GOLDRUSH2_WORLD_W } from "@/lib/arcade/goldrush2.renderer";
+import { GoldrushSwipe, goldrushHoldBlocked, useGoldrushPad } from "@/lib/arcade/goldrushSwipe";
 import { goldrushSounds } from "@/lib/fx/gameSounds";
 import { encodeGoldrush2Run } from "@/lib/duel/goldrush2";
 import type { GoldrushPuzzleData } from "@/lib/duel/types";
@@ -71,7 +75,8 @@ interface BandView {
   out: boolean;
 }
 
-function ControlBand({ live, push, heldRef }: { live: { current: Goldrush2State | null }; push: (p: PointerPayload) => void; heldRef: { current: number } }) {
+/** What the controls show of the run, looked at ten times a second (display only). */
+function useBandView(live: { current: Goldrush2State | null }, heldRef: { current: number }): BandView {
   const read = (): BandView => {
     const s = live.current;
     return { tnt: s?.tnt ?? 0, held: heldRef.current, recovering: Boolean(s?.recover), out: Boolean(s?.out || s?.ended) };
@@ -85,6 +90,39 @@ function ControlBand({ live, push, heldRef }: { live: { current: Goldrush2State 
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  return view;
+}
+
+/** Recover's hold: pressed once, let go once. */
+function useRecoverHold(push: (p: PointerPayload) => void) {
+  const recovering = useRef(false);
+  const recover = (on: boolean) => {
+    if (recovering.current === on) return;
+    recovering.current = on;
+    push(send(on ? GR2_RECOVER : GR2_RECOVER_OFF));
+  };
+  return {
+    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      recover(true);
+    },
+    onPointerUp: () => recover(false),
+    onPointerCancel: () => recover(false),
+    onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
+  };
+}
+
+interface ControlsProps {
+  live: { current: Goldrush2State | null };
+  push: (p: PointerPayload) => void;
+  heldRef: { current: number };
+}
+
+/** The four-way pad's band under the mine (Settings → Game controls). */
+function PadBand({ live, push, heldRef }: ControlsProps) {
+  const view = useBandView(live, heldRef);
+  const recoverHold = useRecoverHold(push);
 
   // One finger a key: the key it went down on is held until that finger lifts.
   const fingers = useRef(new Map<number, number>());
@@ -117,12 +155,6 @@ function ControlBand({ live, push, heldRef }: { live: { current: Goldrush2State 
       </svg>
     </button>
   );
-  const recovering = useRef(false);
-  const recover = (on: boolean) => {
-    if (recovering.current === on) return;
-    recovering.current = on;
-    push(send(on ? GR2_RECOVER : GR2_RECOVER_OFF));
-  };
   const wide = { borderRadius: 14, padding: "0 12px", touchAction: "none", border: "2px solid var(--jz-line)", color: "var(--jz-text)", fontWeight: 800 } as const;
   return (
     <div data-goldrush-band="" className="flex w-full shrink-0 items-end justify-between" style={{ height: 158, padding: "0 12px", gap: 16, opacity: view.out ? 0.6 : 1 }}>
@@ -150,19 +182,115 @@ function ControlBand({ live, push, heldRef }: { live: { current: Goldrush2State 
           type="button"
           data-goldrush-tool="recover"
           aria-label="Hold for two seconds to go back to the depot without the load"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            e.currentTarget.setPointerCapture?.(e.pointerId);
-            recover(true);
-          }}
-          onPointerUp={() => recover(false)}
-          onPointerCancel={() => recover(false)}
-          onContextMenu={(e) => e.preventDefault()}
+          {...recoverHold}
           style={{ ...wide, height: 48, fontSize: 14, background: view.recovering ? "var(--jz-raised)" : "var(--jz-surface)" }}
         >
           Hold to recover
         </button>
       </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── flicks and the two round buttons ───────────────────────── */
+
+/**
+ * Flicks and the round buttons, on the arena slot itself: the mine and the ground beside and below it out to the screen's
+ * edges, never the header. The slot listens (nothing is laid over the mine) and holds the buttons at its bottom corners.
+ */
+function SwipeControls({ swipe, locked, ...controls }: ControlsProps & { swipe: GoldrushSwipe; locked: boolean; start: number }) {
+  const mark = useRef<HTMLSpanElement | null>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const now = useRef({ locked, push: controls.push });
+  now.current = { locked, push: controls.push };
+  const { heldRef } = controls;
+  useEffect(() => setSlot(mark.current?.closest<HTMLElement>("[data-arena-slot]") ?? null), []);
+  useEffect(() => {
+    if (!slot) return;
+    const out = (inputs: number[]) => {
+      heldRef.current = swipe.held();
+      for (const a of inputs) now.current.push(send(a));
+    };
+    const down = (e: PointerEvent) => {
+      if ((e.target as Element | null)?.closest?.("button")) return;
+      e.preventDefault();
+      slot.setPointerCapture?.(e.pointerId);
+      swipe.down(e.pointerId, e.clientX, e.clientY);
+    };
+    const move = (e: PointerEvent) => {
+      if (!swipe.has(e.pointerId)) return;
+      // Before the start a flick is measured from where the finger is now: nothing waits in the queue.
+      if (now.current.locked) swipe.down(e.pointerId, e.clientX, e.clientY);
+      else out(swipe.move(e.pointerId, e.clientX, e.clientY));
+    };
+    const up = (e: PointerEvent) => out(now.current.locked ? swipe.cancel(e.pointerId) : swipe.up(e.pointerId, e.clientX, e.clientY));
+    const cancel = (e: PointerEvent) => out(swipe.cancel(e.pointerId));
+    const touch = slot.style.touchAction;
+    slot.style.touchAction = "none";
+    slot.addEventListener("pointerdown", down);
+    slot.addEventListener("pointermove", move);
+    slot.addEventListener("pointerup", up);
+    slot.addEventListener("pointercancel", cancel);
+    return () => {
+      slot.style.touchAction = touch;
+      slot.removeEventListener("pointerdown", down);
+      slot.removeEventListener("pointermove", move);
+      slot.removeEventListener("pointerup", up);
+      slot.removeEventListener("pointercancel", cancel);
+    };
+  }, [slot, swipe, heldRef]);
+  return (
+    <>
+      <span ref={mark} hidden />
+      {slot ? createPortal(<RoundButtons {...controls} />, slot) : null}
+    </>
+  );
+}
+
+const TNT_R = 30;
+const DOT_R = 3.5;
+
+/** TNT at the bottom right with a dot a charge (hollow: used), Recover small at the bottom left; both over the mine. */
+function RoundButtons({ live, push, heldRef, start }: ControlsProps & { start: number }) {
+  const view = useBandView(live, heldRef);
+  const recoverHold = useRecoverHold(push);
+  const dots = Math.max(start, view.tnt);
+  // Along the button's lower edge, 16 px apart, closer once there are many.
+  const step = Math.min(0.42, 3 / Math.max(1, dots - 1));
+  const round = { position: "absolute", borderRadius: "50%", display: "grid", placeItems: "center", padding: 0, touchAction: "none", border: "2px solid var(--jz-line)", color: "var(--jz-text)", fontWeight: 800 } as const;
+  return (
+    <div data-goldrush-round="" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 0, zIndex: 2, opacity: view.out ? 0.6 : 1 }}>
+      <button
+        type="button"
+        data-goldrush-tool="recover"
+        aria-label="Hold for two seconds to go back to the depot without the load"
+        {...recoverHold}
+        style={{ ...round, left: 12, bottom: 4, width: 44, height: 44, background: view.recovering ? "var(--jz-raised)" : "var(--jz-surface)" }}
+      >
+        <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12l7-7 7 7M12 20v-9M8 15l4-4 4 4" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        data-goldrush-tool="tnt"
+        aria-label={`TNT: ${view.tnt} left`}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          push(send(GR2_TNT));
+        }}
+        onContextMenu={(e) => e.preventDefault()}
+        style={{ ...round, right: 20, bottom: 13, width: TNT_R * 2, height: TNT_R * 2, fontSize: 17, background: "var(--jz-surface)" }}
+      >
+        <span style={{ opacity: view.tnt ? 1 : 0.5 }}>TNT</span>
+      </button>
+      <svg aria-hidden="true" data-goldrush-dots={view.tnt} width={96} height={96} viewBox="-48 -48 96 96" style={{ position: "absolute", right: 20 + TNT_R - 48, bottom: 13 + TNT_R - 48, pointerEvents: "none", overflow: "visible" }}>
+        {Array.from({ length: dots }, (_, i) => {
+          const q = Math.PI / 2 + ((dots - 1) / 2 - i) * step;
+          const on = i < view.tnt;
+          return <circle key={i} cx={Math.cos(q) * (TNT_R + 8)} cy={Math.sin(q) * (TNT_R + 8)} r={DOT_R} fill={on ? "var(--jz-text)" : "var(--jz-surface)"} stroke="var(--jz-text)" strokeWidth={1.5} />;
+        })}
+      </svg>
     </div>
   );
 }
@@ -179,24 +307,29 @@ const KEY_DIRS: Record<string, number> = {
 export function Goldrush2Stage({ data, stage }: { data: GoldrushPuzzleData; stage: PuzzleStageProps }) {
   const { locked, onSubmit, onDraftAnswer } = stage;
   const level = data.level ?? null;
+  const rev = data.goldrushRev === GOLDRUSH_REV_DEEP ? GOLDRUSH_REV_DEEP : GOLDRUSH_REV_DEPOT;
   // The latest state, read by the control band (display only; the stage's own loop owns the run).
   const live = useRef<Goldrush2State | null>(null);
   const held = useRef(0);
+  const pad = useGoldrushPad();
+  const swipe = useRef(new GoldrushSwipe()).current;
   const keysHeld = useRef<string[]>([]);
   const game = useMemo((): ArcadeGame<Goldrush2State, ArcadeInputEvent | null> => {
-    const g = goldrush2ArtGame(level);
+    const g = goldrush2ArtGame(level, rev);
     return {
       ...g,
       draw: withArcadeFx(GOLDRUSH_FX as unknown as ArcadeFxSpec<Goldrush2State>, g.draw),
       init: (seed) => (live.current = g.init(seed)),
       step: (s, input) => (live.current = g.step(s, input)),
     };
-  }, [level]);
+  }, [level, rev]);
+
+  const startTnt = (rev === GOLDRUSH_REV_DEEP ? GOLDRUSH3_LEVELS : GOLDRUSH2_LEVELS)[level ?? "normal"].tnt;
 
   return (
     <ArcadeCanvasStage
       diagKey="goldrush"
-      label="Gold Rush: hold the pad to dig for gems, blast rock with TNT, and drive back to the depot to bank them"
+      label="Gold Rush: flick to dig for gems, blast rock with TNT, and drive back to the depot to bank them"
       background={GOLDRUSH_BG}
       fitWorld
       renderAtCanvasSize
@@ -215,6 +348,14 @@ export function Goldrush2Stage({ data, stage }: { data: GoldrushPuzzleData; stag
       inputKind={GR2_INPUT}
       discrete
       pointer={() => null}
+      overlay={pad ? undefined : (push) => <SwipeControls swipe={swipe} locked={Boolean(locked)} live={live} push={push} heldRef={held} start={startTnt} />}
+      discreteTick={(state) => {
+        // A held flick ends where the digger is blocked; going on takes a new one.
+        const dir = swipe.held();
+        if (!dir || !goldrushHoldBlocked(state, dir)) return null;
+        held.current = 0;
+        return send(swipe.stop()[0]!);
+      }}
       keys={(kind, key, push, _state, event) => {
         const dir = KEY_DIRS[key];
         if (dir) {
@@ -236,7 +377,7 @@ export function Goldrush2Stage({ data, stage }: { data: GoldrushPuzzleData; stag
         }
         return false;
       }}
-      footer={(push) => <ControlBand live={live} push={push} heldRef={held} />}
+      footer={pad ? (push) => <PadBand live={live} push={push} heldRef={held} /> : undefined}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
