@@ -10,8 +10,8 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { useRoundEnd, type RoundEndMoment } from "@/lib/roundEnd/moment";
 import { finishLength, type FinishLengths, type RoundOutcome } from "@/lib/roundEnd/types";
 
-/** The moment to draw, or null while the round is played. `onLocal` hears a finish the frame started. */
-export function useLooksEnd(type: PuzzleType, lengths: FinishLengths, onLocal?: (outcome: RoundOutcome) => void, lossCause = "clock"): RoundEndMoment | null {
+/** The moment to draw, or null while the round is played. `onLocal` hears a finish the frame started; `on` false: an old stamp, which keeps its own finish. */
+export function useLooksEnd(type: PuzzleType, lengths: FinishLengths, onLocal?: (outcome: RoundOutcome) => void, lossCause = "clock", on = true): RoundEndMoment | null {
   const shared = useRoundEnd(type);
   const [local, setLocal] = useState<RoundEndMoment | null>(null);
   const start = (outcome: RoundOutcome, still: boolean) => {
@@ -20,10 +20,14 @@ export function useLooksEnd(type: PuzzleType, lengths: FinishLengths, onLocal?: 
     onLocal?.(outcome);
     return still ? 240 : ms;
   };
-  useBoardFinish({
-    win: (fin) => start({ result: "win" }, fin.reduced),
-    loss: (fin) => start({ result: "loss", cause: lossCause }, fin.reduced),
-  });
+  useBoardFinish(
+    on
+      ? {
+          win: (fin) => start({ result: "win" }, fin.reduced),
+          loss: (fin) => start({ result: "loss", cause: lossCause }, fin.reduced),
+        }
+      : {},
+  );
   return shared ?? local;
 }
 

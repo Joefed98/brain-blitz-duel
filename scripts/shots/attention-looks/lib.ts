@@ -81,6 +81,11 @@ export async function openLooks(o: OpenOptions): Promise<Looks> {
   await page.addInitScript((s: unknown) => {
     (window as unknown as { __looks: unknown }).__looks = s;
   }, { puzzle: o.puzzle, startAt: START - o.agoMs, limitMs: puzzleTimeLimitMs(o.puzzle), view: o.view ?? "stage", answer: o.answer ?? "", extra: o.extra ?? null });
+  // Painted pictures not in the repo yet may be stood in for, for a comparison only (.shots is not committed).
+  await page.route("**/attention/**/*.webp", (route) => {
+    const file = `.shots/stand-in${new URL(route.request().url()).pathname}`;
+    return existsSync(file) && !process.argv.includes("--drawn") ? route.fulfill({ path: file, contentType: "image/webp" }) : route.continue();
+  });
   await page.goto(`${origin}/attention-looks.html`, { waitUntil: "load", timeout: 120_000 });
   await page.waitForSelector(o.view === "reveal" ? "[data-reveal-screen] > *" : o.view === "intro" ? "[data-intro-shot] > *" : "[data-game-stage] > *", { timeout: 60_000, state: "attached" });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -92,8 +97,10 @@ export async function openLooks(o: OpenOptions): Promise<Looks> {
   await run(120);
   const api = (name: string, ...args: unknown[]) =>
     page.evaluate(([n, a]) => (window as unknown as { __looksApi: Record<string, (...x: unknown[]) => void> }).__looksApi[n as string]!(...(a as unknown[])), [name, args] as const);
+  const settle = () => page.evaluate(() => { for (const a of document.getAnimations()) if (a.effect?.getTiming().iterations !== Infinity) a.finish(); });
   return {
     page,
+    settle,
     puzzle: o.puzzle,
     size: o.size,
     run,
@@ -115,8 +122,7 @@ export async function openLooks(o: OpenOptions): Promise<Looks> {
         still: false,
       });
       await run(1_200);
-      // The box's own arrival is a CSS animation, which the paused clock does not drive.
-      await page.evaluate(() => { for (const a of document.getAnimations()) if (a.effect?.getTiming().iterations !== Infinity) a.finish(); });
+      await settle();
     },
     shot: async (name) => {
       const file = `${o.out}/${name}-${w}x${h}.png`;

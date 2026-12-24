@@ -1,0 +1,210 @@
+/* Matchmaker's December 2026 look (pairTable.tsx). */
+.pairs-stage {
+  background:
+    radial-gradient(120% 60% at 20% 0%, rgba(150, 84, 116, 0.85), rgba(150, 84, 116, 0) 70%),
+    linear-gradient(180deg, #6b3452 0%, #4b1637 45%, #34122f 78%, #24102a 100%);
+}
+.pairs-table {
+  position: relative;
+  overflow: hidden;
+}
+.pairs-grid {
+  display: grid;
+  justify-content: center;
+}
+.pairs-table > .pairs-grid {
+  height: 100%;
+  align-content: center;
+  /* 5.5 px under the header, 8 above the foot. */
+  padding: 5.5px 0 8px;
+}
+.pairs-place {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  perspective: 700px;
+  -webkit-tap-highlight-color: transparent;
+}
+button.pairs-place {
+  cursor: pointer;
+}
+.pairs-place:focus-visible {
+  outline: 2px solid var(--jz-white);
+  outline-offset: 1px;
+  border-radius: calc(var(--pairs-w) * 0.1);
+}
+.pairs-card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.3, 0.1, 0.3, 1);
+}
+.pairs-card[data-state="down"] {
+  transform: rotateY(180deg);
+}
+.pairs-back,
+.pairs-face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  border-radius: calc(var(--pairs-w) * 0.105);
+  backface-visibility: hidden;
+}
+/* Cream card: a pale edge, a fine brown line and a diamond in two corners. */
+.pairs-face {
+  border: max(1px, calc(var(--pairs-w) * 0.02)) solid #fff8e6;
+  background: linear-gradient(168deg, #fffbe9 0%, #fdefd0 48%, #f3cd9d 100%);
+  box-shadow: 0 1.5px 0 #c9a06f, 0 3px 6px rgba(20, 2, 18, 0.35);
+}
+.pairs-face::before {
+  position: absolute;
+  inset: calc(var(--pairs-w) * 0.025 + 1px);
+  border: 1px solid #c98a58;
+  border-radius: calc(var(--pairs-w) * 0.075);
+  content: "";
+}
+.pairs-face::after {
+  position: absolute;
+  inset: calc(var(--pairs-w) * 0.055 + 1px);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9'%3E%3Cpath d='M3 0 6 4.5 3 9 0 4.5Z' fill='%23B26B45'/%3E%3C/svg%3E") left top / calc(var(--pairs-w) * 0.066) auto no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 9'%3E%3Cpath d='M3 0 6 4.5 3 9 0 4.5Z' fill='%23B26B45'/%3E%3C/svg%3E") right bottom / calc(var(--pairs-w) * 0.066) auto no-repeat;
+  content: "";
+}
+.pairs-art {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: min(calc(var(--pairs-w) * 0.84), calc(var(--pairs-h) * 0.8));
+  aspect-ratio: 1;
+  place-items: center;
+  filter: drop-shadow(0.4px 1.4px 0 rgba(150, 100, 50, 0.7));
+}
+.pairs-art[data-pair-art="drawn"] {
+  width: min(calc(var(--pairs-w) * 0.66), calc(var(--pairs-h) * 0.66));
+}
+.pairs-art > :is(img, svg) {
+  width: 100% !important;
+  height: 100% !important;
+  user-select: none;
+  pointer-events: none;
+}
+/* Plum back: the lattice, two fine pink lines and the bolt. */
+.pairs-back {
+  --cell: max(9px, calc(var(--pairs-w) * 0.15));
+  border: max(1px, calc(var(--pairs-w) * 0.014)) solid #eda3d6;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 196, 236, 0.42) 0 0.9px, rgba(74, 16, 56, 0.3) 0.9px 1.7px, transparent 1.7px var(--cell)),
+    repeating-linear-gradient(-45deg, rgba(255, 196, 236, 0.42) 0 0.9px, rgba(74, 16, 56, 0.3) 0.9px 1.7px, transparent 1.7px var(--cell)),
+    linear-gradient(160deg, #d271b2 0%, #a63f88 48%, #6d1f58 100%);
+  box-shadow: 0 2px 5px rgba(20, 2, 18, 0.4);
+  transform: rotateY(180deg);
+}
+.pairs-back::before {
+  position: absolute;
+  inset: calc(var(--pairs-w) * 0.018 + 0.5px);
+  border: 1px solid rgba(255, 196, 236, 0.55);
+  border-radius: calc(var(--pairs-w) * 0.08);
+  content: "";
+}
+.pairs-badge {
+  position: relative;
+  width: calc(var(--pairs-w) * 0.415);
+}
+/* The card just turned: a teal edge. A found pair: gold, with a soft glow. */
+.pairs-place[data-picked] .pairs-face {
+  border-color: #5ff5c8;
+  box-shadow: 0 0 0 max(2px, calc(var(--pairs-w) * 0.028)) #5ff5c8, 0 3px 7px rgba(20, 2, 18, 0.4);
+}
+.pairs-card[data-state="found"] .pairs-face {
+  border-color: #fff0b8;
+  background:
+    linear-gradient(168deg, #fffbe9 0%, #fdefd0 48%, #f3cd9d 100%) padding-box,
+    #fff0b8 border-box;
+  box-shadow:
+    inset 0 0 0 calc(var(--pairs-w) * 0.026 + 0.6px) #f9c763,
+    inset 0 0 calc(var(--pairs-w) * 0.12) calc(var(--pairs-w) * 0.03) rgba(255, 186, 60, 0.55),
+    0 0 calc(var(--pairs-w) * 0.1 + 3px) rgba(255, 176, 62, 0.85);
+}
+.pairs-card[data-state="found"] .pairs-face::before {
+  border-color: #cf8f32;
+}
+/* The finish lifts the glow off: the light is the fan's. */
+.pairs-table[data-pair-finish] .pairs-card[data-state="found"] .pairs-face {
+  border-color: #fff8e6;
+  box-shadow: 0 1.5px 0 #c9a06f, 0 3px 6px rgba(20, 2, 18, 0.35);
+}
+.pairs-table[data-pair-finish] .pairs-card[data-state="found"] .pairs-face::before {
+  border-color: #c98a58;
+}
+/* A card turning edge on leaves its place empty, and shows its thickness. */
+.pairs-place[data-turning]::before {
+  position: absolute;
+  inset: -1px;
+  border-radius: calc(var(--pairs-w) * 0.105);
+  background: rgba(52, 14, 40, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(90, 40, 70, 0.6);
+  content: "";
+}
+.pairs-place[data-turning] .pairs-face {
+  box-shadow: 2px 0 0 #d8b384, 4px 0 0 #f7e3bd, 7px 3px 8px rgba(20, 2, 18, 0.5);
+}
+/* The loss: a card never found goes dark; a found one waits in the dim for the light. */
+.pairs-card .pairs-back::after {
+  position: absolute;
+  inset: 0;
+  background: #2c1a3e;
+  opacity: 0;
+  transition: opacity 700ms ease 300ms;
+  content: "";
+}
+.pairs-card[data-cold] .pairs-back::after {
+  opacity: 0.8;
+}
+.pairs-table[data-pair-finish="loss"] .pairs-place::after {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--pairs-w) * 0.105);
+  background: #3c3444;
+  opacity: var(--pairs-dim, 0);
+  content: "";
+  pointer-events: none;
+}
+.pairs-fan {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.pairs-look {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1.6px solid #ffd977;
+  border-radius: 50%;
+  background: #131224;
+  font-size: 15px;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.pairs-still .pairs-place[data-pair-unmatched] {
+  opacity: 0.42;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pairs-card {
+    transition: none;
+  }
+}

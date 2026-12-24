@@ -179,14 +179,16 @@ the win, and all text. The bases stay calm so these read on top.
 # Matchmaker: 32 card pictures
 
 - `public/attention/pairmatch/pictures/<name>.webp`, 256 x 256, transparent, 32 files, as already briefed.
-- Signed picture: `pairmatch/look/pairmatch.png`. The 28 it shows: cherries, strawberry, cupcake, pineapple, watermelon,
-  grapes, ice cream scoop, wrapped sweet, fried egg, octopus, flower, apple, ice cream cone, butterfly, mug, rabbit, pizza,
-  pear, doughnut, cheese, lemon, lollipop, acorn, owl, banana, ladybird, mushroom, fish.
-- Shown from about 26 px (Expert, 375 x 667) to 70 px (Easy), so no two may be told apart by colour or a small detail only;
-  the two ice creams need clearly different outlines.
+- Signed picture: `pairmatch/look/pairmatch.png`. **The 28 file names the game asks for** (`src/puzzles/pairPictures.ts`):
+  `cherries`, `strawberry`, `cupcake`, `pineapple`, `watermelon`, `grapes`, `ice-cream`, `sweet`, `egg`, `octopus`, `flower`,
+  `apple`, `carrot`, `butterfly`, `mug`, `rabbit`, `pizza`, `pear`, `doughnut`, `cheese`, `lemon`, `lollipop`, `acorn`, `owl`,
+  `banana`, `ladybird`, `mushroom`, `fish`. The other four pictures join the list once their names are known (a line each).
+- Painted pictures show only when every file on the list loads; until then the whole board uses the drawn symbols.
+- Shown from about 40 px (Expert, 375 x 667) to 75 px (Easy), so no two may be told apart by colour or a small detail only;
+  the ice cream and the carrot (both tall and pointed) need clearly different outlines.
 - No card, shadow plate or white sticker border in the file: the game draws the cream card. The picture fills about 90% of
   the square, centred.
-- The game takes the names from the files on the branch; tell this session if one is renamed after it has landed.
+- If a file on the branch has another name, the list in `pairPictures.ts` is changed to match it; nothing stored names a picture.
 
 # Common Ground: 91 objects
 

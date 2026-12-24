@@ -35,7 +35,7 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 /* The world is as tall as the play area: the shared cap on an arena's height is for boards. */
-[data-looks-stage][data-looks-stage] > [data-game-arena][data-game-arena] {
+.game-column [data-looks-stage][data-looks-stage] [data-game-arena][data-game-arena] {
   max-width: none;
   max-height: none;
 }
