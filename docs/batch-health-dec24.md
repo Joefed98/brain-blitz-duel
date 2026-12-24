@@ -162,6 +162,8 @@ Each was tested in a throwaway copy, where the check passes.
 ```
 
 - `room-practice-grade-check` L238 looks for two calls to `activeAnsweredCount`. One is now written out in place (`duel.functions.ts:1123`) and still counts active players only. Proposed: one call, and that line.
+- `offline-check`: everything passes but one line. The app keeps 64.5 MB offline and the limit is 64 MB; it is 64.5 MB on the batch without this branch too, and the looks art will add to it. Trim what is kept offline, or set a new limit. Nothing is proposed here.
+- `sports-demos-check`: Curl Champ's recorded demo is on curlRev 6 and rooms deal 7, so its intro shows a still. It needs a new demo recorded on curlRev 7, which replaces an existing game's fixture.
 - `replay-flow-check` fails now and then by chance (1 run in 10 here). It walks Heave's pusher round a closed loop (`LLUURRDDLURD`) on an unseeded board, so a walk that moves no crate ends where it began and reads as "no change". Proposed: deal its boards from fixed seeds (`withSeededRandom`).
 - `score-row-other-check` L91 wants at least 11 games with more than four score parts; the agreed gameplay leaves 3. That is a limit, so it is your call.
 - `attention-overhaul-check` names Double Take spotRev 4 and Matchmaker pairRev 4 (5 are dealt), and wants the challenges of Tally, which is retired.
@@ -271,11 +273,12 @@ Totals: 341 challenges over 120 games; 283 Classic, 256 of them live; 41 Hard; 1
 | The owner of each game | `puzzle-frame-check` | With the retired game swapped the check runs to its end and reports 40 problems: win and loss effects, and board centring, on Sudoku, Tents and Trees, Kakuro, Integer Pyramid, Exact, Lookout, Strikeout, Slider, Labyrinth, Chroma Lines, Mosaic, Gridlock and Ascend. Run it again after the looks merge. |
 - **`desktop-buttons-check`** (new here): `src/lib/gameFrame/desktopButtons.ts` needs a line for Blueprint, Hundred Metres, Untangle and Vertigo, whose buttons `thumbRow.ts` lists. PR 875 already adds Codebreaker's. PRs 863 (Blueprint), 866 (Hundred Metres), 867 (Vertigo) and 872 (Untangle) should each add theirs once their buttons are final.
 - **`arcade-review-fixes-check`** (new here): Hover's HUD shows GOLD STARS and the count, but no longer the total. `hoverGoldHudText` in `src/lib/arcade/hover.renderer.ts` is written and unused. PR 868 owns it: put "4/10" back, or propose a new line.
+- **`arena-world-check`** (new here): on a phone, Meteor, Breaker (PR 868), Wavefront, Fission and Spacewalk (PR 865) draw a picture that isn't their world's shape. Minefield (PR 877) draws a taller world on a phone than on a computer. Bonk (PR 869) and Tenfall (PR 866) report no world to the check at all.
 - **`game-page-poster-check`** (new here): Swerve, Swish, Ringer and Flightpath show their tile because they have no poster picture yet. PRs 862 and 873 own them.
 
 ## Every check, before and after
 
-"10 of 10" is `repeat-check` on this branch. "fail" on the clean batch means the check failed at `9524cbd68`.
+"10 of 10" is `repeat-check` on this branch. `landscape` and `desktop-geometry` ran with the runner's time limit doubled (`JOULZ_TIMEOUT_SCALE=2`): one run takes 260 to 350 s on this small container and the limit is 300 s. "fail" on the clean batch means the check failed at `9524cbd68`.
 
 ### Now passing
 
@@ -293,8 +296,8 @@ Totals: 341 challenges over 120 games; 283 Classic, 256 of them live; 41 Hard; 1
 | wordsearch-levels, wordsmith-levels, standard-word | fail | 10 of 10 | the Word redesign's pin was missing |
 | sound-review-fixes | fail | 10 of 10 | four retired games, and eight slots waiting for recordings |
 | goal-line | fail | 10 of 10 | two of its games hide the goal line on purpose |
-| landscape | fail | @landscape | a PhoneShell line gained `&& !upright` |
-| desktop-geometry | fail | @desktop-geometry | opened Cryptogrid, which is retired |
+| landscape | fail | 10 of 10 | a PhoneShell line gained `&& !upright` |
+| desktop-geometry | fail | 10 of 10 | opened Cryptogrid, which is retired |
 | live-feed | fail | 10 of 10 | Landing Lights was missing from the live-score list |
 | follow | fail | 10 of 10 | eight games had no replay source or stored run |
 | practice-goals | fail (crash) | 10 of 10 | 23 games without challenges, old totals |
@@ -327,6 +330,10 @@ Totals: 341 challenges over 120 games; 283 Classic, 256 of them live; 41 Hard; 1
 | practice-challenges | fail (4) | 0 of 10, 2 lines | Box Six's and Exact's speed goals: needs a yes |
 | classic-clock, challenge, daily, room-practice-grade | fail | fail | need a yes, above |
 | d3-speed-ladder, ink-v13, ink-v14, number-batch, pattern-overhaul-gravity, practice-receipt, puzzle-score-rev, removed-games | fail | fail | need a yes, above; each passes with its lines |
+| arena-world | fail | fail | the same 12 problems in eight games, above. Mahjong Solitaire is clean |
+| desktop-layout | not run | pass (3 parts, once) | reads the Mahjong band fix |
+| offline | fail | fail | offline storage is 64.5 MB, limit 64 MB, with and without this branch |
+| sports-demos | fail | fail | Curl Champ's demo is on the stamp before the one dealt |
 | arcade-review-fixes | fail | fail | Hover's HUD no longer shows the star total: PR 868 |
 | e4-expansion | fail | pass | fixed on the batch in `096165ac2`, merged here |
 | scoring-bands, score-row-other, attention-overhaul, round-engine-parity, security-rooms | fail | fail | above |
@@ -347,4 +354,4 @@ Totals: 341 challenges over 120 games; 283 Classic, 256 of them live; 41 Hard; 1
 
 ### Passed once
 
-action-gameplay-legacy, apex-overhaul, app-moments, app-update, arcade-help-bands, brag, burst18, careless-play, clock-round, codebreaker, cosmetic-redraws, cosmetics-art, cosmetics-motion, cups-server, depth-flash, difficulty, economy, flip-cave, game-controls, game-guide, hills, instant-replay, intro-score-text, leaderboards, level-clocks, live-reactions, migrations, move-limits, orbit-levels, orbit-overhaul, pass, pinball-standard, player-looks, practice-bests, practice-switch, race-lanes, race-strip, rated-stakes, rated-week-change, rated-win-count, ratings, replay-board, results-meter, reveal-palette, reveal-reduced-fit, reveal-score, room-formats, room-late-run, room-rounds, round-max, round-time, score-chips-fit, scoring-batch2, seasons, security-fixes, server-input, share, six-game-scoring, skins-replay, snap, sound-manifest, sound-moments, sound-on-demand, speed-levels, speed-oct14, speed-overhaul, speed-pipes-nov7, speed-redesign, speed-redesign-ladder, standard-attention, standard-scoring, success-effects, tap-log, tie-break, topsy-line, trio, wordthief, you-page.
+action-gameplay-legacy, apex-overhaul, app-moments, app-update, arcade-help-bands, brag, burst18, careless-play, clock-round, codebreaker, cosmetic-redraws, cosmetics-art, cosmetics-motion, cups-server, curling, d6-normal-stamps, d6-sports-levels, depth-flash, difficulty, economy, expansion-e5, flip-cave, freekick-layered, game-controls, game-guide, hills, home-run-top-bins-demos, instant-replay, intro-score-text, leaderboards, level-clocks, live-reactions, migrations, move-limits, orbit-levels, orbit-overhaul, overcharge-o2, pass, pinball-standard, player-looks, pool-v9, practice-bests, practice-switch, race-lanes, race-strip, rated-stakes, rated-week-change, rated-win-count, ratings, replay-board, results-meter, reveal-beat, reveal-fold, reveal-palette, reveal-reduced-fit, reveal-score, room-formats, room-late-run, room-rounds, round-max, round-time, score-chips-fit, scoring-batch2, seasons, security-fixes, server-input, share, six-game-scoring, skins-replay, snap, sound-manifest, sound-moments, sound-on-demand, speed-levels, speed-oct14, speed-overhaul, speed-pipes-nov7, speed-redesign, speed-redesign-ladder, standard-attention, standard-scoring, standings-reveal, strip-fit, success-effects, swish10, tap-log, tie-break, topsy-line, trio, wordthief, you-page.
