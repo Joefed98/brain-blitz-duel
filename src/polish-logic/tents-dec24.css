@@ -497,7 +497,7 @@
 [data-puzzle-play]:has([data-look="tents"][data-look-end]) > .screen-background {
   filter: none;
 }
-[data-look="tents"][data-look-end="win"] .look-actions .look-btn {
+[data-look="tents"][data-look-end="win"] .lc-actions .lc-btn {
   filter: brightness(0.62);
   transition: filter 500ms ease-out;
 }

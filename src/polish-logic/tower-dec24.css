@@ -321,10 +321,10 @@
   0% { opacity: 0; }
   100% { opacity: 1; }
 }
-[data-puzzle-surface] .look-stage[data-look="tower"][data-look-end] > .look-actions .look-btn {
+[data-puzzle-surface] .look-stage[data-look="tower"][data-look-end] > .lc-actions .lc-btn {
   filter: brightness(0.52) saturate(0.72) hue-rotate(-18deg);
 }
-[data-look="tower"][data-look-end] > .look-actions .look-btn > .look-btn-face {
+[data-look="tower"][data-look-end] > .lc-actions .lc-btn > .lc-btn-face {
   opacity: 0.72;
 }
 .tw[data-tw-end="win"] :is(.tw-beam, .tw-plinth, .tw-peg:not([data-target]) > .tw-post) {

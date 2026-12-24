@@ -206,6 +206,8 @@ export const SHARDS: Record<string, string[]> = {
     "regions-agreed-check.ts@1/4",
     // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
     "flood-agreed-check.ts@1/4",
+    // overcharge-o2-check (24 Dec 2026): Spacewalk's 800 opening courses took ~4.5 min whole, in quarters of about a minute.
+    "overcharge-o2-check.ts@1/4",
     "logic-levels-check.ts@1/4",
     "logic-dec22-check.ts@1/4", // the Logic gameplay build (22 Dec 2026): under 3 min a part on a busy 4-core machine
     // From g's catch-all (7 Nov 2026 rebalance, docs/audit-nov-2026/build-health.md item 10; ~188 s on Checks run
@@ -236,7 +238,9 @@ export const SHARDS: Record<string, string[]> = {
     "tap-log-check.tsx",
     "tiles-rings-check.ts",
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
-    "arcade-self-replay-check.ts@1/4",
+    // In eighths since 24 Dec 2026 (629 entries, about 354 when it went to quarters: a quarter ran past 300 s).
+    "arcade-self-replay-check.ts@1/8",
+    "arcade-self-replay-check.ts@5/8",
     // Ball Tracker btRev 8's deal list: every dealt course reaches 200 (a sample at quick depth, all ~4.5 min at full), in halves.
     "balltrack-deal-check.ts@1/2",
     "puzzle-bank-check.ts@3/4",
@@ -267,6 +271,7 @@ export const SHARDS: Record<string, string[]> = {
     "regions-agreed-check.ts@2/4",
     // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
     "flood-agreed-check.ts@2/4",
+    "overcharge-o2-check.ts@2/4",
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.
     "deal-identity-check.ts@1/4",
     // From g's catch-all (7 Nov 2026 rebalance; ~10 s on run 42372376743).
@@ -309,7 +314,8 @@ export const SHARDS: Record<string, string[]> = {
     "tuning-b-check.ts",
     "word-game-tuning-check.ts",
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
-    "arcade-self-replay-check.ts@2/4",
+    "arcade-self-replay-check.ts@2/8",
+    "arcade-self-replay-check.ts@6/8",
     // The agreed Arcade · Sports gameplay (22 Dec 2026): two games a part, the parts together the whole check.
     "sports-gameplay-check.ts@1/3",
     // Full-depth split (10 Nov 2026): at CHECKS_FULL=1 these ran ~340 s (swing-assault), ~540 s (cards) and ~400 s
@@ -345,6 +351,7 @@ export const SHARDS: Record<string, string[]> = {
     "regions-agreed-check.ts@3/4",
     // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
     "flood-agreed-check.ts@3/4",
+    "overcharge-o2-check.ts@3/4",
     "logic-levels-check.ts@2/4",
     "arcade-standard-check.ts@2/2",
     "logic-dec22-check.ts@2/4", // the Logic gameplay build (22 Dec 2026): under 3 min a part on a busy 4-core machine
@@ -419,10 +426,12 @@ export const SHARDS: Record<string, string[]> = {
     "regions-agreed-check.ts@4/4",
     // Colour Flood floodRev 4 (22 Dec 2026): every board's exact par proved again, ~4 min whole, in quarters.
     "flood-agreed-check.ts@4/4",
+    "overcharge-o2-check.ts@4/4",
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.
     "deal-identity-check.ts@3/4",
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
-    "arcade-self-replay-check.ts@3/4",
+    "arcade-self-replay-check.ts@3/8",
+    "arcade-self-replay-check.ts@7/8",
     "sports-gameplay-check.ts@2/3",
     // From g's catch-all (3 Nov 2026 rebalance; ~360 s on PR #253's CI times): g ran ~31 min, d-f 6-10.
     "arcade-room-identity-check.ts",
@@ -477,7 +486,8 @@ export const SHARDS: Record<string, string[]> = {
   // ~282 s of checks on run 38608375501's times.
   e: [
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
-    "arcade-self-replay-check.ts@4/4",
+    "arcade-self-replay-check.ts@4/8",
+    "arcade-self-replay-check.ts@8/8",
     "sports-gameplay-check.ts@3/3",
     // The natural controls of four Sports games (23 Dec 2026): Downhill ~80 s locally, Swish ~35 s, Top Bins ~40 s, Curl Champ ~20 s.
     "sports-controls-check.ts@1/4",

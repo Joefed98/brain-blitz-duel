@@ -78,8 +78,8 @@
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.45); /* design-lint-ignore: the count over a game's background */
 }
-.game-column .look-stage[data-stage-column] > [data-game-arena="logic"].look-arena,
-.look-arena {
+.game-column .look-stage[data-stage-column] > [data-game-arena="logic"].lc-arena,
+.lc-arena {
   position: absolute;
   top: var(--look-arena-top, 36px);
   bottom: var(--look-arena-bottom, 56px);
@@ -98,8 +98,8 @@
   justify-content: center;
   container-type: size;
 }
-.game-column .look-stage[data-stage-column] > .look-actions,
-.look-actions {
+.game-column .look-stage[data-stage-column] > .lc-actions,
+.lc-actions {
   position: absolute;
   left: 0;
   right: 0;
@@ -108,7 +108,7 @@
   margin: 0;
   padding: 0;
 }
-.look-actions > .play-actions {
+.lc-actions > .play-actions {
   height: 100%;
   flex-wrap: nowrap;
   align-items: stretch;
@@ -116,14 +116,14 @@
   padding-inline: 0;
 }
 /* The shared button's own colours, from the game's tokens; its amber is the shared gold. */
-.look-actions .look-btn {
+.lc-actions .lc-btn {
   --pb-top: var(--look-btn-top);
   --pb-foot: var(--look-btn-foot);
   --pb-lip: var(--look-btn-ledge);
   --pb-ink: var(--look-btn-ink, #ffffff); /* design-lint-ignore: game art */
 }
-.look-actions .look-btn,
-[data-puzzle-surface] .look-actions .look-btn[data-puzzle-action] {
+.lc-actions .lc-btn,
+[data-puzzle-surface] .lc-actions .lc-btn[data-puzzle-action] {
   position: relative;
   flex: 0 0 auto;
   width: var(--look-btn-w, 108px);
@@ -157,7 +157,7 @@
   transition: opacity 200ms ease-out, transform 80ms ease-out;
 }
 /* A mode switched on: the same button in amber with dark words. */
-.look-actions .look-btn[data-on] {
+.lc-actions .lc-btn[data-on] {
   --look-btn-top: #ffdb84; /* design-lint-ignore: game art (the signed amber button) */
   --look-btn-mid: #ffd26e; /* design-lint-ignore: game art */
   --look-btn-foot: #edc567; /* design-lint-ignore: game art */
@@ -165,7 +165,7 @@
   --look-btn-rim: #ffe9b8; /* design-lint-ignore: game art */
   --look-btn-ink: #16213a; /* design-lint-ignore: game art */
 }
-.look-btn > .look-btn-face {
+.lc-btn > .lc-btn-face {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -173,31 +173,31 @@
   gap: 7px;
 }
 /* The words stay words (the shared puzzle surface draws Undo and Reset as icons). */
-[data-puzzle-surface] .look-btn[data-puzzle-action][data-puzzle-icon] {
+[data-puzzle-surface] .lc-btn[data-puzzle-action][data-puzzle-icon] {
   -webkit-text-fill-color: currentColor;
 }
-[data-puzzle-surface] .look-btn[data-puzzle-action][data-puzzle-icon]::before {
+[data-puzzle-surface] .lc-btn[data-puzzle-action][data-puzzle-icon]::before {
   display: none;
 }
-.look-actions .look-btn:active:not(:disabled) {
+.lc-actions .lc-btn:active:not(:disabled) {
   transform: translateY(2px);
 }
 /* Nothing to undo yet: the same button in full white, as the signed start pictures draw it; it is quieter only under a loss. */
-.look-actions .look-btn:disabled {
+.lc-actions .lc-btn:disabled {
   cursor: default;
   opacity: 1;
 }
-[data-look-end="loss"] .look-actions .look-btn:disabled > .look-btn-face {
+[data-look-end="loss"] .lc-actions .lc-btn:disabled > .lc-btn-face {
   opacity: 0.62;
 }
-[data-look-end="loss"] .look-actions .look-btn {
+[data-look-end="loss"] .lc-actions .lc-btn {
   filter: brightness(0.56);
 }
-[data-look-end="win"] .look-actions .look-btn > .look-btn-face {
+[data-look-end="win"] .lc-actions .lc-btn > .lc-btn-face {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  .look-actions .look-btn,
+  .lc-actions .lc-btn,
   [data-puzzle-play]:has([data-look]) > .screen-background {
     transition: none;
   }

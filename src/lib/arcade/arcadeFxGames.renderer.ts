@@ -1982,8 +1982,13 @@ export const PINBALL_FX: ArcadeFxSpec<PinState> = {
  */
 export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { width: number; height: number }>> = {
   blockfall: BF_VIEW,
-  bintoss: { width: 430, height: 792 },
-  bullseye: { width: 390, height: 800 },
+  // The signed December looks (24 Dec 2026): Swish and Flightpath fill a phone's own height (before: 430 × 792 and
+  // 390 × 800), and Ringer, Touchdown and Grappler draw a taller view than their effects world.
+  bintoss: { width: 390, height: 792 },
+  bullseye: { width: 390, height: 792 },
+  alleyroll: { width: 390, height: 792 },
+  touchdown: { width: 390, height: 610 },
+  swing: { width: 480, height: 844 },
   swerve: { width: 390, height: 792 },
   minigolf: { width: 390, height: 720 },
   matchup: { width: 390, height: 760 },

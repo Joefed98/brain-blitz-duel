@@ -25,7 +25,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "playwright";
+import type { BrowserContext, Page } from "playwright";
 
 import { rotatePoint, unrotatePoint, arenaDelta, type TapBox } from "../src/components/puzzles/tapMapping";
 import { rotatedKey } from "../src/lib/desktopPresentation";
@@ -34,11 +34,19 @@ import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, VIEWPORTS, fixThemeClock, openThemeScreen, type ThemeViewport } from "./theme-screens";
 import { roomRound } from "./desktop-layout-screens";
 import { poolGameForPuzzle } from "../src/lib/arcade/pool";
+import { FC_COLS, freecellGameAt, type FcState } from "../src/lib/arcade/cards/freecell";
+import { fcDropPile, fcHit } from "../src/lib/arcade/cards/freecell.renderer";
+import { fcSignedLayout } from "../src/lib/arcade/cards/freecellSigned.renderer";
+import { SIGNED_H, SIGNED_W } from "../src/lib/arcade/cards/signedDeck.renderer";
+import type { Level } from "../src/lib/levels/levels";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 /** The layout the harness's Cue Ball round deals (theme-screens.ts room()). */
 const POOL_DEAL = splitPuzzle(withSeededRandom(41, () => generatePuzzle("pool"))).pub as { seed: number; poolRev?: number; level?: unknown };
+
+/** The deal the harness's Free Cell round plays (roomRound, as Cue Ball's). */
+const FREECELL_DEAL = splitPuzzle(withSeededRandom(41, () => generatePuzzle("freecell"))).pub as { seed: number; freecellRev?: number; level?: Level };
 
 const VERBOSE = process.argv.includes("--verbose");
 const failures: string[] = [];
@@ -189,7 +197,38 @@ function gestures(W: number, H: number): { x: number; y: number }[][] {
   return out;
 }
 
-async function play(page: Page): Promise<Captured> {
+/**
+ * Changed 24 Dec 2026 (Joe's standing rule): Free Cell's signed table (freecellRev 8) fills its slot, so a taller phone shows more of
+ * each card and the same world point lies on another card. Its gestures therefore press the same spot of the same card on
+ * every table, and drop on the same column; the payloads must still be the same everywhere. Before: the same world points
+ * as the fixed tables, on every table.
+ */
+function onTable(state: FcState, p: { x: number; y: number }, tableH: number, unit: number): { x: number; y: number } {
+  const from = fcSignedLayout(state, SIGNED_H, 1);
+  const to = fcSignedLayout(state, tableH, unit);
+  const hit = fcHit(state, p.x, p.y, from);
+  // Bare felt: the same share of the way from the column's last card down to the table's foot.
+  const col = Math.max(0, Math.min(FC_COLS - 1, Math.floor((p.x - from.signed!.colX(0)) / (from.signed!.colX(1) - from.signed!.colX(0)))));
+  const foot = (l: typeof from) => Math.min(l.signed!.bottom, l.top + (state.cols[col]!.length - 1) * l.signed!.step + l.h);
+  const share = (p.y - foot(from)) / Math.max(1, from.signed!.bottom - foot(from));
+  let y = foot(to) + share * (to.signed!.bottom - foot(to));
+  if (hit && hit.pile < FC_COLS) {
+    const into = p.y - (from.top + hit.index * from.signed!.step);
+    const last = hit.index === state.cols[hit.pile]!.length - 1;
+    y = to.top + hit.index * to.signed!.step + (last ? into : (into * to.signed!.step) / from.signed!.step);
+  }
+  return { x: p.x, y: Math.round((y * SIGNED_H) / tableH) };
+}
+
+/** What a world point lies on: the card (pile.index), or the column over bare felt. */
+function spotOn(state: FcState, p: { x: number; y: number }, tableH: number, unit: number): string {
+  const layout = fcSignedLayout(state, tableH, unit);
+  const y = (p.y * tableH) / SIGNED_H;
+  const hit = fcHit(state, p.x, y, layout);
+  return hit ? `${hit.pile}.${hit.index}` : `felt ${fcDropPile(state, p.x, y, layout)}`;
+}
+
+async function play(page: Page, type: string): Promise<Captured> {
   // Where each presentation draws the world: its arena's screen box, turned or not.
   const geo = await page.evaluate(() => {
     const arena = document.querySelector("[data-arcade-play] [data-game-arena]") as HTMLElement;
@@ -216,7 +255,15 @@ async function play(page: Page): Promise<Captured> {
     }
     return { x: geo.rect.left + lx, y: geo.rect.top + ly };
   };
-  for (const stroke of gestures(geo.W, geo.H)) {
+  const script: { x: number; y: number }[][] = [];
+  const spots: string[] = [];
+  const table = freecellGameAt(FREECELL_DEAL.freecellRev, FREECELL_DEAL.level);
+  let cards = table.init(FREECELL_DEAL.seed) as FcState;
+  let read = 0;
+  for (const planned of gestures(geo.W, geo.H)) {
+    const stroke = type === "freecell" ? planned.map((p) => onTable(cards, p, (own.h * SIGNED_W) / own.w, SIGNED_W / own.w)) : planned;
+    script.push(stroke);
+    if (type === "freecell") spots.push(...stroke.map((p) => spotOn(cards, p, (own.h * SIGNED_W) / own.w, SIGNED_W / own.w)));
     const [first, ...rest] = stroke;
     const a = toScreen(first!);
     await page.mouse.move(a.x, a.y);
@@ -227,6 +274,11 @@ async function play(page: Page): Promise<Captured> {
     }
     await page.mouse.up();
     await page.waitForTimeout(120);
+    if (type === "freecell") {
+      // The table as the page now has it: every payload so far played on the same deal.
+      const sent = (await page.evaluate(() => (window as unknown as { __duelzPayloads: unknown[] }).__duelzPayloads)) as { k: number; a: number; b: number; c: number }[];
+      for (; read < sent.length; read++) cards = table.step(cards as never, { t: cards.tick + 1, ...sent[read]! } as never) as FcState;
+    }
   }
   // Cue Ball: the aim the strokes set is shot with the power control (upright, under the table): pulled half its
   // own pull length, so the same shot leaves every presentation; its payload carries the aimed angle into the sim.
@@ -270,12 +322,23 @@ async function play(page: Page): Promise<Captured> {
     const w = window as unknown as { __duelzWorldPoints: ({ x: number; y: number } | null)[]; __duelzPayloads: unknown[] };
     return { points: w.__duelzWorldPoints, payloads: w.__duelzPayloads };
   });
-  return { ...got, cue, rotated: geo.rotated, mode: geo.mode, scale: own.w / geo.W, ...{ W: geo.W, H: geo.H } } as Captured;
+  return { ...got, cue, script, spots, rotated: geo.rotated, mode: geo.mode, scale: own.w / geo.W, ...{ W: geo.W, H: geo.H } } as Captured;
 }
 
 /** The world points each gesture should reach the stage as: down, every move, then up at the last point. */
-function expected(W: number, H: number): { x: number; y: number }[] {
-  return gestures(W, H).flatMap((stroke) => [...stroke, stroke[stroke.length - 1]!]);
+function expected(script: { x: number; y: number }[][]): { x: number; y: number }[] {
+  return script.flatMap((stroke) => [...stroke, stroke[stroke.length - 1]!]);
+}
+
+/**
+ * Changed 24 Dec 2026 (Joe's standing rule): since poolRev 9 (23 Dec 2026) Cue Ball's 3D view stands upright behind the white and is not
+ * turned, so the turned table is the flat one a device without 3D gets; the check plays that, and section 3b proves the 3D round
+ * stands upright. Before: whichever view the browser drew.
+ */
+async function flatTable(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    (window as unknown as { __DUELZ_3D__: string[] }).__DUELZ_3D__ = [];
+  });
 }
 
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-desktop-fairness", buildId: "desktop-fairness-check" });
@@ -288,16 +351,16 @@ try {
     recorded[game.type] = [];
     for (const viewport of [...DESKTOPS, ...PHONES]) {
       const at = `${game.type} ${viewport.name}`;
-      const { context, page } = await openThemeScreen(browser, server.origin, roomRound(game.type, true), viewport);
+      const { context, page } = await openThemeScreen(browser, server.origin, roomRound(game.type, true), viewport, game.type === "pool" ? flatTable : undefined);
       page.on("pageerror", (e) => fail(`${at}: page error: ${String(e.message ?? e).slice(0, 160)}`));
       try {
         await page.locator("[data-arcade-play] [data-game-arena]").first().waitFor({ timeout: 30_000 });
-        const got = (await play(page)) as Captured & { W: number; H: number; cue: { x: number; y: number }[] };
+        const got = (await play(page, game.type)) as Captured & { W: number; H: number; script: { x: number; y: number }[][]; spots: string[]; cue: { x: number; y: number }[] };
         const desktop = Boolean(viewport.desktop);
         if (desktop && got.mode !== game.mode) fail(`${at}: desktop mode ${got.mode}, want ${game.mode}`);
         if (!desktop && got.mode !== null) fail(`${at}: a phone shows desktop mode ${got.mode}`);
         if (got.rotated !== (desktop && game.mode === "rotate")) fail(`${at}: ${got.rotated ? "turned" : "upright"}, want ${desktop && game.mode === "rotate" ? "turned" : "upright"}`);
-        const want = [...expected(got.W, got.H), ...got.cue];
+        const want = [...expected(got.script), ...got.cue];
         const points = got.points.map((p) => (p ? `${p.x},${p.y}` : "null")).join(" ");
         const wanted = want.map((p) => `${p.x},${p.y}`).join(" ");
         // A phone draws the world at under 1 CSS px a unit in places; there a pressed point may land a unit off
@@ -321,7 +384,7 @@ try {
         })))
           fail(`${at}: the stage received world points ${points.slice(0, 160)}… that are not the scripted ${wanted.slice(0, 160)}… in order`);
         if (got.points.length < 4) fail(`${at}: only ${got.points.length} pointer positions mapped`);
-        recorded[game.type]!.push({ at, payloads: got.payloads, points, scale: got.scale });
+        recorded[game.type]!.push({ at, payloads: got.payloads, points: game.type === "freecell" ? `${got.points.length} points on ${got.spots.join(" ")}` : points, scale: got.scale });
         if (VERBOSE) console.log(`${at}: ${got.points.length} points, ${got.payloads.length} payloads, scale ${got.scale.toFixed(2)}${got.rotated ? ", turned" : ""}`);
         proofs++;
       } catch (e) {
@@ -341,6 +404,18 @@ try {
       if (run.points !== runs[0]!.points) fail(`${run.at}: world points differ from ${runs[0]!.at}`);
     }
     if (!runs[0]?.payloads.length) fail(`${game.type}: the gestures queued no input payload to compare`);
+  }
+  /* 3b. Cue Ball's 3D round on a desktop: upright, not turned */
+  const { context, page } = await openThemeScreen(browser, server.origin, roomRound("pool", true), DESKTOPS[0]!);
+  try {
+    await page.locator("[data-arcade-play] [data-game-arena]").first().waitFor({ timeout: 30_000 });
+    const three = await page.evaluate(() => ({ mode: document.querySelector("[data-arcade-play]")?.getAttribute("data-desktop-mode"), turned: Boolean(document.querySelector("[data-arena-rotor]")) }));
+    if (three.mode !== "tall" || three.turned) fail(`pool in 3D: desktop mode ${three.mode}${three.turned ? ", turned" : ""}, want tall and upright`);
+    proofs++;
+  } catch (e) {
+    fail(`pool in 3D: harness: ${String((e as Error).message ?? e).split("\n")[0]}`);
+  } finally {
+    await context.close();
   }
 } finally {
   await browser.close();

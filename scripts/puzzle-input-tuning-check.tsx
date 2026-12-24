@@ -108,7 +108,12 @@ for (const key of keys) {
         assert.equal(root.querySelectorAll("input").length, 0);
         assert.equal(root.querySelectorAll("[data-wordsmith-tile][data-puzzle-cell]").length, 0);
       }
-      if (["maze", "rings", "flood"].includes(key) && phase === "live") assert.equal(root.querySelectorAll('[data-puzzle-action="secondary"]').length, 0);
+      // Changed 24 Dec 2026 (Joe's standing rule): Turntable's agreed rules (docs/gameplay/games/rings.md, 22 Dec 2026) allow a free Undo and
+      // Reset; before: Turntable, like Labyrinth and Colour Flood, had no secondary control.
+      if (key === "rings" && phase === "live") {
+        assert.deepEqual([...root.querySelectorAll('[data-puzzle-action="secondary"]')].map((b) => b.getAttribute("aria-label")), ["Undo", "Reset"]);
+      }
+      if (["maze", "flood"].includes(key) && phase === "live") assert.equal(root.querySelectorAll('[data-puzzle-action="secondary"]').length, 0);
       // Changed 24 Dec 2026 (Joe's standing rule): the signed Exact's Undo and Clear are word keys on its pad, at least 43 px high; before: the
       // same two svg icon buttons as Blackout (Undo, Reset).
       if (key === "target" && phase === "live") {

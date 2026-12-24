@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Window } from "happy-dom";
 import { GameLayout, PhoneShell, isArcadeScreenType } from "../src/components/duel/PhoneShell";
-import { FrameScore } from "../src/components/duel/GameFrame";
+import { FrameScore, NO_GOAL_LINE_GAMES } from "../src/components/duel/GameFrame";
 import { TimerBar } from "../src/components/duel/TimerBar";
 import { PuzzleHelpButton } from "../src/components/duel/PuzzleInstructions";
 import { RoundPips } from "../src/components/duel/RoundPips";
@@ -45,7 +45,8 @@ const PICTURE_CONTROLS: Record<string, string[]> = {
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
   outpost: ["Bolt", "Frost", "Mortar", "Send early"],
-  inkbridge: ["Colour", "Undo", "Reset", "Release"],
+  inkbridge: ["Undo", "Reset", "Release"],
+  hover: ["Swipe right to boost"],
   chargebank: ["Charge", "Bank"],
   circuit: ["Hold for overdrive"],
 };
@@ -57,8 +58,12 @@ for (const [key, definition] of active) {
   const puzzle = splitPuzzle(withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type))).pub;
   const stage = renderToStaticMarkup(<definition.Stage puzzle={puzzle} phaseStartedAt={0} now={0} locked={false} onSubmit={() => {}} stateKey={`parity-${type}`} />);
   assert.ok(stage.length, `${key}: empty stage`);
+  // Changed 24 Dec 2026 (Joe's standing rule): Ball Tracker is a Logic puzzle since 22 Dec 2026 (its effects world is kept for
+  // older rounds), so it has no arena slot; every other game with a world still must. Before: if (world).
   const world = ARCADE_WORLDS[key];
-  if (world) {
+  if (key === "balltrack") {
+    assert.ok(!isArcadeScreenType(type) && !stage.includes("data-arena-slot"), `${key}: a puzzle board, no arena slot`);
+  } else if (world) {
     // Arcade: exactly one arena slot (carrying the world size; no per-game fill since 15 Oct 2026)
     // whose only arena child is the world rectangle; controls follow the slot, never inside it.
     const host = window.document.createElement("div");
@@ -86,6 +91,11 @@ for (const [key, definition] of active) {
       assert.ok(` ${buttons[0]!.getAttribute("class") ?? ""} `.includes(" h-11 "), `${key}: the corner button is 44px tall`);
       assert.deepEqual(inSlot, [row, buttons[0]], `${key}: nothing else in the slot but the corner row and its button`);
       assert.equal(host.querySelectorAll("[data-game-controls]").length, 1, `${key}: no row below the world on orbitRev 12`);
+    } else if (key === "curling" && ((puzzle as { curlRev?: number }).curlRev ?? 1) >= 7) {
+      // Changed 24 Dec 2026 (Joe's standing rule): curlRev 7 (natural controls, 23 Dec 2026) has no buttons: the push throws and the
+      // hook at its end picks the turn. Before: every curlRev from 4 held the In, Out and Throw row, as the branch below.
+      assert.equal(inSlot.length, 0, `${key}: no controls over the sheet on curlRev 7`);
+      assert.equal(host.querySelectorAll("[data-game-controls]").length, 0, `${key}: no row below the world on curlRev 7`);
     } else if (key === "curling" && ((puzzle as { curlRev?: number }).curlRev ?? 1) >= 4) {
       // Curl Champ curlRev 4 (Joe's approval, 3 Nov 2026): In, Out and Throw sit over the bottom of the sheet, below the near
       // hog line (between it and the near house since 3 Nov 2026), so the world reaches the screen's bottom; they clear the start point, the aim line and every stone at rest
@@ -181,7 +191,10 @@ for (const [key, definition] of active) {
       } else {
         assert.ok(!heading?.hasAttribute("data-arcade-header"), `${key}: not the arcade header`);
         assert.ok(!root.querySelector("[data-arcade-play]"), `${key}: not an arcade play screen`);
-        assert.ok(root.querySelector("[data-puzzle-play] [data-goal-line]"), `${key}: the goal line`);
+        // Changed 24 Dec 2026 (Joe's standing rule): Hundred Metres shows no goal line (Joe, 18 Dec 2026, NO_GOAL_LINE_GAMES): the stadium fills that
+        // room. Only it; before: every puzzle had the line.
+        assert.equal([...NO_GOAL_LINE_GAMES].join(), "sprint");
+        assert.equal(Boolean(root.querySelector("[data-puzzle-play] [data-goal-line]")), !NO_GOAL_LINE_GAMES.has(type), `${key}: the goal line`);
       }
       assert.equal(root.querySelectorAll(".pad-game-safe").length, 1);
       // Single safe-area owner; equal available height for any inset value.

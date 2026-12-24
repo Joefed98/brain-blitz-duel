@@ -22,7 +22,7 @@
 [data-frame="puzzle"]:has([data-look="sudoku"][data-look-end="win"]) .look-count {
   opacity: 0;
 }
-.look-stage[data-look="sudoku"] .look-actions:has([data-sudoku-check]) {
+.look-stage[data-look="sudoku"] .lc-actions:has([data-sudoku-check]) {
   --look-actions-gap: 12px;
 }
 

@@ -32,7 +32,7 @@
   --look-btn-rim: #a295c5; /* design-lint-ignore: game art */
 }
 
-[data-look="trail"] > .look-actions .look-btn > .look-btn-face {
+[data-look="trail"] > .lc-actions .lc-btn > .lc-btn-face {
   position: relative;
   top: 1px;
   font-size: 15.5px;
@@ -410,10 +410,10 @@
   --look-btn-ledge: #1c1d3d; /* design-lint-ignore: game art */
   --look-btn-rim: #6a6590; /* design-lint-ignore: game art */
 }
-[data-puzzle-surface] .look-stage[data-look="trail"][data-look-end] > .look-actions .look-btn {
+[data-puzzle-surface] .look-stage[data-look="trail"][data-look-end] > .lc-actions .lc-btn {
   filter: none;
 }
-[data-look="trail"][data-look-end] > .look-actions .look-btn > .look-btn-face {
+[data-look="trail"][data-look-end] > .lc-actions .lc-btn > .lc-btn-face {
   opacity: 0.42;
 }
 [data-look="trail"][data-look-still] .trb :is(.trb-halos > circle, .trb-stone, .trb-stone > b, .trb-spark) {
