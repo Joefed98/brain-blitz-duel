@@ -204,7 +204,7 @@ Run on this branch in the cloud, not on a phone. The full suite was not run.
 | game-catalogue-check | pass |
 | TypeScript | pass |
 | help-scroll-check, intro-category-line-check, onboarding-check, practice-challenge-fit-check, score-chips-fit-check | pass |
-| moments-intro-check | 4 fail, the same four on the base: Puck Rush and Vertigo box height, Swerve’s chips, the Sudoku demo's bottom band |
+| moments-intro-check | 4 fail, the same four on the base: Puck Rush and Vertigo box height, Swerve’s chips, Box Six’s demo's bottom band |
 | small-text-check | 2 fail, the same on the base: Matchmaker's reveal times out |
 | goal-line-check | 3 fail, the same on the base: Lamplighter draws no goal line. The other 6 pass |
 
