@@ -185,6 +185,89 @@ export function roundEnd(name: string, def: { roundEnd?: unknown }, cases: reado
   roundEnd("Swish", binTossPuzzle, [{ state: run(10, 1), want: "win" }, { state: run(7, 1), want: "rim" }, { state: run(7, 2), want: "clock" }]);
 }
 
+/* ---------------------------------------------------------------- Ringer */
+{
+  const A = await import("../src/lib/arcade/alleyroll");
+  const W = await import("../src/lib/arcade/ringer3");
+  const { drawRinger3, r3NewView } = await import("../src/lib/arcade/ringer3.renderer");
+  const L = await import("../src/lib/arcade/ringerLook.renderer");
+  const { alleyRollPuzzle } = await import("../src/puzzles/alleyroll");
+  type S = import("../src/lib/arcade/ringer3").Ar3State;
+  const LEVELS = ["easy", "normal", "hard", "expert"] as const;
+  const at = (l: (typeof LEVELS)[number], seed: number, tick: number) => ({ ...(W.arInitV3(seed, l, W.ALLEYROLL_REV_SUM) as S), acted: 1, tick }) as S;
+  const waiting = LEVELS.flatMap((l, i) => [at(l, i + 1, 40), at(l, i + 11, 700)]);
+  const ball = (points: number, x = 0, y = 180, f = 0) => ({ release: 0, points, x, y, f });
+  const over = (n: number, ended: 1 | 2) => ({ ...waiting[2]!, ended, balls: Array.from({ length: n }, (_, i) => ball(i % 2 ? 20 : 24, i % 2 ? 114 : 0, 252, i % 2 ? W.AR3_F_BANK : W.AR3_F_CALLED)) }) as S;
+  const rolling = { ...waiting[5]!, phase: A.AR_ROLL, phaseTick: 690, x: 40 * 256, y: 300 * 256, vx: 10, vy: 2000, bf: W.AR3_F_BOOST, balls: [ball(0)] } as S;
+  const flying = { ...rolling, phase: A.AR_FLY, y: 150 * 256, z: 40 * 256, vz: 100 } as S;
+  const states = [...waiting, rolling, flying, over(9, 1), over(5, 1), over(4, 2)];
+  const view = r3NewView("normal", W.ALLEYROLL_REV_SUM);
+  pure("Ringer before its art", states, (ctx, s, size) => drawRinger3(ctx, s, size, view));
+  await art("ringer", 340_000);
+  pure("Ringer", states, (ctx, s, size) => drawRinger3(ctx, s, size, view));
+  let off = 0;
+  let shots = 0;
+  let kept = true;
+  for (const size of SCREENS) {
+    const f = L.rlFrame(size);
+    const seen = (s: S, what: Parameters<typeof L.rlLookAlone>[3]) => {
+      const c = createCanvas(size.width * 2, size.height * 2);
+      const g = c.getContext("2d");
+      g.scale(2, 2);
+      L.rlLookAlone(g as unknown as Ctx, s, size, what);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3]! > 127) { b.x0 = Math.min(b.x0, x / 2); b.x1 = Math.max(b.x1, (x + 1) / 2); b.y0 = Math.min(b.y0, y / 2); b.y1 = Math.max(b.y1, (y + 1) / 2); }
+      return b;
+    };
+    const judge = (...pairs: [number, number][]) => { for (const [a, b] of pairs) off = Math.max(off, Math.abs(a - b)); shots++; };
+    for (const s of waiting) {
+      W.ar3Cups(s.r3, s.tick).forEach((q, i) => {
+        // the sim's catch circle and the ball's own radius round it, at the rims' height on the leaning board
+        const ring = Array.from({ length: 48 }, (_, k) => L.rlAt(f, L.rlBoard(q.x / 256 + (s.r3.catchR + A.AR_BALL_R) * Math.cos((k * Math.PI) / 24), q.y / 256 + (s.r3.catchR + A.AR_BALL_R) * Math.sin((k * Math.PI) / 24), W.AR3_RING_H)));
+        const b = seen(s, i);
+        judge([b.x0, Math.min(...ring.map((p) => p.x))], [b.x1, Math.max(...ring.map((p) => p.x))], [b.y0, Math.min(...ring.map((p) => p.y))]);
+      });
+      if (s.r3.pinX !== null) {
+        const b = seen(s, "pin");
+        judge([b.x0, L.rlAt(f, L.rlLane(s.r3.pinX - W.AR3_PIN_R, W.AR3_PIN_Y)).x], [b.x1, L.rlAt(f, L.rlLane(s.r3.pinX + W.AR3_PIN_R, W.AR3_PIN_Y)).x]);
+      }
+    }
+    const s = waiting[2]!;
+    const c = L.rlBall(f, 0, 0);
+    const b = seen(s, "ball");
+    const r = L.rlPx(f, L.rlLane(0, 0, A.AR_BALL_R / 132), A.AR_BALL_R / 132);
+    judge([b.x0, c.x - r], [b.x1, c.x + r], [b.y0, c.y - r]);
+    // Joe's note: the ball is never cut off, at rest or anywhere on its lane
+    for (const x of [-A.AR_RELEASE_MAX, 0, A.AR_RELEASE_MAX]) { const q = L.rlBall(f, x, 0); if (q.y + q.r > size.height - 2 || q.x - q.r < 2 || q.x + q.r > size.width - 2) kept = false; }
+    W.AR3_LANES.forEach((l, i) => {
+      const got = seen(s, i ? "lane1" : "lane0");
+      const [near, far] = [W.AR3_LANE_Y0, W.AR3_LANE_Y1].map((y) => [L.rlAt(f, L.rlLane(l.x0, y)), L.rlAt(f, L.rlLane(l.x1, y))]);
+      judge([got.y0, far![0]!.y], [got.y1, near![0]!.y], [got.x0, Math.min(near![0]!.x, far![0]!.x)], [got.x1, Math.max(near![1]!.x, far![1]!.x)]);
+    });
+    // the corner pockets are painted on the cabinet: their dark mouths run to the catch radius plus the ball's
+    // (read up and down the middle: the side neon's glow lies over their outer edges)
+    const cab = paint(size, (ctx) => drawRinger3(ctx, at("easy", 1, 40), size, view));
+    for (const p of A.AR2_POCKETS) {
+      const m = L.rlAt(f, L.rlBoard(p.x, p.y));
+      const dark = (y: number) => { const [r2, g2, b2] = cab.at(m.x, y); return r2 + g2 + b2 < 260; };
+      let [y0, y1] = [Math.round(m.y), Math.round(m.y)];
+      while (dark(y0 - 1) && m.y - y0 < 60) y0--;
+      while (dark(y1 + 1) && y1 - m.y < 60) y1++;
+      const R = A.AR2_POCKET_R + A.AR_BALL_R;
+      judge([y0, L.rlAt(f, L.rlBoard(p.x, p.y + R)).y], [y1 + 1, L.rlAt(f, L.rlBoard(p.x, p.y - R)).y]);
+    }
+  }
+  ok(off <= 2, `Ringer bounds: ${shots} cups, pockets, lanes, pins and balls painted within ${off.toFixed(2)} px of the sim's`);
+  ok(kept, "Ringer: the waiting ball is whole on screen from one side of the lane to the other, 375x667 included");
+  // a finger on the lane lines the ball up under itself
+  let slip = 0;
+  for (const size of SCREENS) for (const x of [-80, -30, 0, 55, 80]) { const q = L.rlBall(L.rlFrame(size), x, 40); slip = Math.max(slip, Math.abs((L.rlReleaseAt(size, q.x, q.y) ?? 999) - x)); }
+  ok(slip <= 1, `Ringer touch: a finger on the lane puts the ball under it, within ${slip} of the sim's px`);
+  // Nine balls of 24 and 20 are 200; five are 112.
+  roundEnd("Ringer", alleyRollPuzzle, [{ state: over(9, 1), want: "win" }, { state: over(5, 1), want: "last-ball" }, { state: over(5, 2), want: "clock" }]);
+}
+
 clearSportsSpritesForShots();
 console.log(failed ? `FAIL sports-looks: ${failed} failed` : "PASS sports-looks");
 process.exit(failed ? 1 : 0);

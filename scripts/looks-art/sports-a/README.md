@@ -16,6 +16,10 @@ Rebuild: build the models (the mock-up source's `blender/build.sh`), start its s
 Swish only: export `swishprops.py` with `export_vertex_color="ACTIVE"` in `blender/bk.py`, or the paper comes out dark (its
 shading is in vertex colours).
 
+Ringer only: `blender/ringerapp.py` is the signed cabinet at the sim's own sizes (132 of its px to a unit); it also writes
+`ringerapp.json`, whose bulbs and lamps are copied into `src/lib/arcade/ringerLookPlan.data.ts`. Run `blender/lmfix.py` on
+`ringerapp-lm.png` and `ringerapp-ring-lm.png`. Cut `plate` and `kit` at 620x900 and `tops` at 200x200, all at 2 dpr.
+
 Licences: every model, texture and light is made by the mock-up's own Blender scripts, and nothing is AI-generated. Outside
 data, by game: Flightpath, none but the app's own Archivo typeface (SIL Open Font Licence 1.1);
-Swish, the same.
+Swish, the same; Ringer, the same.

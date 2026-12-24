@@ -11,6 +11,449 @@ Binary files orig/blender/__pycache__/tx.cpython-313.pyc and mock/source-a/blend
      os.path.join(os.path.dirname(__file__), *[".."] * 7, "public/fonts/archivo-var-latin.woff2")
  )
  os.makedirs(OUT, exist_ok=True)
+--- a/blender/ringerapp.py
++++ b/blender/ringerapp.py
+@@ -0,0 +1,440 @@
++import sys
++from bk import *
++import tx, json
++from PIL import Image, ImageDraw
++
++Q = len(sys.argv) > 1 and sys.argv[1] == "draft"
++tx.wood("r_maple.png", 1024, 2048, 14, "#ffdfae", "#dba164", 3, grain=0.8, gap=0.3, tone=0.05)
++
++
++# the board's enamel: a sunburst of two creams from under the ring, with fine gold rules
++def sun(n, s, c0, c1, rays, cx, cy, rule=None):
++    im = Image.new("RGB", (s * 2, s * 2), c0)
++    d = ImageDraw.Draw(im)
++    for i in range(rays):
++        a0 = 2 * math.pi * i / rays
++        a1 = a0 + math.pi / rays
++        R = s * 4
++        d.polygon(
++            [
++                (cx * s * 2, cy * s * 2),
++                (cx * s * 2 + R * math.cos(a0), cy * s * 2 + R * math.sin(a0)),
++                (cx * s * 2 + R * math.cos(a1), cy * s * 2 + R * math.sin(a1)),
++            ],
++            fill=c1,
++        )
++        if rule:
++            for a in (a0, a1):
++                d.line(
++                    [
++                        (cx * s * 2, cy * s * 2),
++                        (cx * s * 2 + R * math.cos(a), cy * s * 2 + R * math.sin(a)),
++                    ],
++                    fill=rule,
++                    width=5,
++                )
++    im.resize((s, s), Image.LANCZOS).save(tx.OUT + n)
++
++
++P = 132.0  # the sim's px to a scene unit
++V = 300 / P + 0.07
++LH = 100 / P  # the lane's half width
++UP = 0.10  # the lamp bar and the marquee stand this much higher, clear of the wheel
++WC = 254 / P  # the wheel's centre up the board
++HW = 0.985
++sun("ra_face.png", 1024, "#fff1d2", "#f7d9a4", 20, 0.5, 1 - WC / V, "#d79a34")
++sun("ra_dais.png", 1024, "#c4102f", "#8a0a2a", 12, 0.5, 0.5, "#ffc45a")
++reset()
++world("#0a0614", 1)
++mt = dict(
++    maple=M("maple", rough=0.22, coat=0.6, coatr=0.08, tex="r_maple.png"),
++    lac=M("lac", "#b0102e", 0.32, 0.0, coat=1.0, coatr=0.04),
++    lacd=M("lacd", "#4a0818", 0.35, 0.0, coat=1.0),
++    face=M("face", rough=0.25, coat=0.7, tex="ra_face.png"),
++    cream=M("cream", "#ffeccb", 0.28, coat=0.6),
++    gold=M("gold", "#ffb93c", 0.18, 1.0),
++    chrome=M("chrome", "#e8ecf4", 0.12, 1.0),
++    dais=M("dais", rough=0.25, coat=1.0, tex="ra_dais.png"),
++    black=M("black", "#050308", 0.6),
++    pink=M("pink", "#ff5f86", 0.5, coat=0.3),
++    navy=M("navy", "#141034", 0.35, coat=0.8),
++    step1=M("s1", "#ffdc9a", 0.3, coat=0.6),
++    step2=M("s2", "#ffb03a", 0.3, coat=0.6),
++    step3=M("s3", "#ff7030", 0.3, coat=0.6),
++    step4=M("s4", "#e51f48", 0.3, coat=0.6),
++    warm=M("warm", emit="#ffc878", power=7),
++    cy=M("cy", emit="#2fe2ff", power=7),
++    mg=M("mg", emit="#ff3fa0", power=7),
++    wht=M("wht", emit="#fff3dc", power=6),
++    signglow=M("signglow", emit="#ff7a3c", power=5),
++)
++TH = D(52)
++O = Vector((0, 1.22, 0.10))
++RX = Matrix.Rotation(TH, 4, "X")
++
++
++def bd(o):  # an object built in board space (x, up the board, off the board) → the world
++    o.matrix_world = Matrix.Translation(O) @ RX @ o.matrix_basis
++    return o
++
++
++st = []
++A = st.append
++# lane, gutter rails
++A(
++    boxuv(
++        box("lane", (2 * LH, 4.4, 0.08), (0, -1.14, -0.04), mt["maple"], 0), 1 / (2 * LH), 2, off=(0.5, 0)
++    )
++)
++for s in (-1, 1):
++    A(box("rail", (0.13, 4.5, 0.20), (s * (LH + 0.065), -1.15, 0.06), mt["lac"], 0.025))
++    A(box("ledge", (0.15, 4.5, 0.12), (s * (LH + 0.2), -1.15, 0.05), mt["lacd"], 0.02))
++    A(tube("rt2", [(s * (LH + 0.2), -3.4, 0.115), (s * (LH + 0.2), 1.05, 0.115)], 0.018, mt["gold"], smooth=False))
++    A(
++        tube(
++            "rt",
++            [(s * (LH + 0.065), -3.4, 0.175), (s * (LH + 0.065), 1.05, 0.175)],
++            0.022,
++            mt["chrome"],
++            smooth=False,
++        )
++    )
++    A(box("wall", (0.16, 7.0, 0.9), (s * 1.10, -0.2, -0.28), mt["lac"], 0.03))
++    A(box("wt", (0.05, 4.5, 0.03), (s * 1.10, -1.2, 0.18), mt["gold"], 0.008))
++hump = lathe(
++    "hump",
++    [(0, -LH), (0.13, -LH), (0.13, LH), (0, LH)],
++    (0, 1.06, -0.03),
++    mt["lac"],
++    48,
++    (0, D(90), 0),
++)
++A(hump)
++A(box("slot", (2 * LH, 0.34, 0.05), (0, 1.19, 0.0), mt["lacd"], 0.01))
++A(box("lip", (2 * LH, 0.03, 0.03), (0, 0.925, 0.03), mt["gold"], 0.008))
++
++
++# board and its steps
++def bx(n, s, l, m, b=0.01):
++    return A(bd(box(n, s, l, m, b))) or st[-1]
++
++
++f = grid("face", 2, 2, lambda u, v: ((u - 0.5) * 2 * HW, v * V, 0), mt["face"])
++bd(f)
++A(f)
++
++
++def step(n, r, cv, h0, h1, m, lip):
++    A(
++        bd(
++            lathe(
++                n,
++                [(r + 0.004, h0), (r + 0.004, h1 - 0.012), (r - 0.012, h1), (0, h1)],
++                (0, cv, 0),
++                m,
++                96,
++            )
++        )
++    )
++    A(bd(torus(n + "l", r, 0.011, (0, cv, h1 - 0.002), lip, seg=96)))
++
++
++KR, KC = 108 / P, 168 / P
++A(
++    bd(
++        lathe(
++            "curb",
++            [(KR + 0.027, 0), (KR + 0.027, 0.045), (KR + 0.014, 0.058), (KR - 0.014, 0.058), (KR - 0.027, 0.045), (KR - 0.027, 0)],
++            (0, KC, 0),
++            mt["lac"],
++            96,
++        )
++    )
++)
++A(bd(torus("curbl", KR, 0.011, (0, KC, 0.06), mt["gold"], seg=96)))
++for i, (r, c, m) in enumerate(
++    [(66 / P, 172 / P, "step1"), (46 / P, 184 / P, "step2"), (29 / P, 196 / P, "step3"), (17 / P, 206 / P, "step4")]
++):
++    step(f"st{i}", r, c, [0, 3, 5, 7][i] * 3 / P, [3, 5, 7, 9][i] * 3 / P, mt[m], mt["gold"])
++# pockets: a well with a fat chrome and gold mouth
++for s in (-1, 1):
++    A(
++        bd(
++            lathe(
++                "pk",
++                [(0.144, 0.03), (0.140, -0.10), (0.13, -0.22), (0, -0.22)],
++                (s * 114 / P, 252 / P, 0.004),
++                mt["black"],
++                64,
++            )
++        )
++    )
++    A(
++        bd(
++            lathe(
++                "pkm",
++                [
++                    (0.178, 0),
++                    (0.176, 0.03),
++                    (0.17, 0.045),
++                    (0.158, 0.045),
++                    (0.146, 0.03),
++                    (0.144, 0.0),
++                ],
++                (s * 114 / P, 252 / P, 0),
++                mt["gold"],
++                72,
++            )
++        )
++    )
++for s in (-1, 1):
++    A(
++        bd(
++            lathe(
++                "pkd",
++                [(0.146, 0.012), (0.12, 0.008), (0, 0.006)],
++                (s * 114 / P, 252 / P, 0),
++                mt["black"],
++                48,
++            )
++        )
++    )
++# back cushion, cabinet sides up the board
++A(bd(box("cush", (1.96, 0.13, 0.16), (0, 300 / P + 0.065, 0.08), mt["pink"], 0.05)))
++A(bd(box("cushb", (2.02, 0.06, 0.22), (0, V + 0.09, 0.09), mt["gold"], 0.015)))
++for s in (-1, 1):
++    A(bd(box("side", (0.15, 2.95 + UP, 0.62), (s * 1.075, 1.28 + UP / 2, 0.02), mt["lac"], 0.035)))
++    A(bd(box("sidet", (0.055, 2.9 + UP, 0.03), (s * 1.075, 1.28 + UP / 2, 0.335), mt["gold"], 0.01)))
++    A(
++        bd(
++            tube(
++                "neon",
++                [(s * 1.0, 0.05, 0.27), (s * 1.0, 2.26, 0.27)],
++                0.020,
++                mt["cy"],
++                smooth=False,
++            )
++        )
++    )
++    A(
++        tube(
++            "neonl",
++            [(s * (LH - 0.008), -3.3, 0.05), (s * (LH - 0.008), 0.9, 0.05)],
++            0.016,
++            mt["mg"],
++            smooth=False,
++        )
++    )
++# the lamp bar (nine balls) and the marquee
++A(bd(box("bar", (2.3, 0.27, 0.16), (0, 2.56 + UP, 0.12), mt["navy"], 0.04)))
++A(bd(box("barl", (2.3, 0.02, 0.02), (0, 2.43 + UP, 0.21), mt["gold"], 0.006)))
++A(bd(box("barl2", (2.3, 0.02, 0.02), (0, 2.69 + UP, 0.21), mt["gold"], 0.006)))
++LX = [(i - 4) * 0.222 for i in range(9)]
++for x in LX:
++    A(
++        bd(
++            lathe(
++                "soc",
++                [
++                    (0.098, 0),
++                    (0.098, 0.02),
++                    (0.088, 0.035),
++                    (0.078, 0.035),
++                    (0.074, 0.01),
++                    (0.06, -0.01),
++                    (0, -0.012),
++                ],
++                (x, 2.56 + UP, 0.20),
++                mt["chrome"],
++                40,
++            )
++        )
++    )
++
++
++def arch(w, h, r, n=28, lift=0.16):
++    p = [(-w, 0), (w, 0), (w, h)]
++    for i in range(1, n):
++        t = i / n
++        x = w - 2 * w * t
++        p.append((x, h + lift * math.sin(math.pi * t)))
++    p.append((-w, h))
++    return p
++
++
++mq = lambda o: (
++    setattr(
++        o,
++        "matrix_world",
++        Matrix.Translation(O)
++        @ RX
++        @ Matrix.Translation((0, 2.72 + UP, 0.02))
++        @ Matrix.Rotation(D(8), 4, "X")
++        @ o.matrix_basis,
++    ),
++    o,
++)[1]
++A(mq(poly("mqb", arch(1.15, 0.337, 0, lift=0.10), 0.22, mt["lac"], 0.03)))
++A(mq(poly("mqg", arch(1.09, 0.302, 0, lift=0.094), 0.03, mt["gold"], 0.01, loc=(0, 0.02, 0.205))))
++A(mq(poly("mqf", arch(1.0, 0.237, 0, lift=0.085), 0.03, mt["navy"], 0.01, loc=(0, 0.055, 0.222))))
++WORD = 1.732  # the lettering, edge to edge, in a panel 2.0 wide
++sign = mq(
++    glyph_text(
++        "sign",
++        "RINGER",
++        0.157,
++        0.05,
++        mt["wht"],
++        0.005,
++        (0.006, 0.162, 0.27),
++        shear=0.14,
++        grow=-0.003,
++        width=WORD - 0.028,
++    )
++)
++signb = mq(
++    glyph_text(
++        "signb",
++        "RINGER",
++        0.157,
++        0.03,
++        mt["mg"],
++        0.005,
++        (0.006, 0.162, 0.252),
++        shear=0.14,
++        grow=0.011,
++        width=WORD,
++    )
++)
++for o in (sign, signb):
++    o["angle"] = 50
++A(sign)
++A(signb)
++# bulbs (drawn live; here as soft emitters so their light is in the bake)
++bulbs = []
++
++
++def bulb(M4, grp):
++    p = (M4) @ Vector((0, 0, 0))
++    bulbs.append([round(p.x, 4), round(p.y, 4), round(p.z, 4), grp])
++
++
++B = Matrix.Translation(O) @ RX
++MQ = B @ Matrix.Translation((0, 2.72 + UP, 0.02)) @ Matrix.Rotation(D(8), 4, "X")
++ar = arch(1.045, 0.269, 0, n=60, lift=0.090)
++per = [Vector((x, y)) for x, y in [(-1.045, 0.0)] + [(1.045, 0.0)] + ar[2:]]
++per = per + [per[0]]
++L = [0]
++[L.append(L[-1] + (per[i + 1] - per[i]).length) for i in range(len(per) - 1)]
++n = 40
++for k in range(n):
++    s = L[-1] * k / n
++    i = max(j for j in range(len(L)) if L[j] <= s + 1e-9)
++    i = min(i, len(per) - 2)
++    t = (s - L[i]) / max(1e-9, L[i + 1] - L[i])
++    p = per[i].lerp(per[i + 1], t)
++    bulb(MQ @ Matrix.Translation((p.x, p.y + 0.02, 0.245)), "m")
++for s in (-1, 1):
++    for k in range(17):
++        bulb(B @ Matrix.Translation((s * 1.075, 0.0 + k * 0.16, 0.365)), "s")
++    for k in range(18):
++        bulb(Matrix.Translation((s * 1.10, 0.75 - k * 0.2, 0.215)), "l")
++em = []
++for x, y, z, g in bulbs:
++    em.append(sph("b", 0.024, (x, y, z), mt["warm"], 8))
++json.dump(
++    dict(
++        bulbs=bulbs,
++        O=list(O),
++        th=TH,
++        lamps=[list(B @ Vector((x, 2.56 + UP, 0.232))) for x in LX],
++        pk=[list(B @ Vector((s * 114 / P, 252 / P, 0))) for s in (-1, 1)],
++        dais=[0, WC], P=P,
++    ),
++    open(OUT + "/ringerapp.json", "w"),
++)
++# surroundings: floor and dim neighbours
++A(box("fl", (14, 14, 0.02), (0, 0, -0.75), M("carpet", "#1a1030", 0.9), 0))
++for s in (-1, 1):
++    A(box("nb", (1.7, 4.2, 2.6), (s * 2.35, 1.6, 0.5), mt["navy"], 0.05))
++    A(
++        tube(
++            "nbn",
++            [(s * 1.45, -0.5, 0.5), (s * 1.45, -0.5, 1.82), (s * 1.45, 3.6, 1.82)],
++            0.02,
++            mt["mg"],
++            smooth=False,
++        )
++    )
++    A(
++        tube(
++            "nbc",
++            [(s * 1.62, -0.52, 0.5), (s * 1.62, -0.52, 1.70), (s * 3.0, -0.52, 1.70)],
++            0.02,
++            mt["cy"],
++            smooth=False,
++        )
++    )
++# room lights: a soft top light so the enamel reads, cool kicks from the sides
++area((0, 1.2, 5.2), 2.4, 105, "#fff0dc", (0, 1.7, 1.0))
++area((0, -1.6, 2.2), 1.2, 42, "#ffe9cc", (0, -0.6, 0), spread=100)
++area((-3, -1, 3.4), 1.2, 60, "#ff5fb0", (0, 1.5, 1))
++area((3, -1, 3.4), 1.2, 60, "#3fd0ff", (0, 1.5, 1))
++if Q:
++    shot(S + "/out/ringer-bl.png", (0, -3.75, 5.75), (0, 1.70, 1.28), 35.5, 390, 792, 24)
++    shot(S + "/out/ringer-bl2.png", (0, -3.75, 5.75), (0, 1.72, 1.32), 30, 375, 615, 24)
++    sys.exit()
++probe("ringerapp", (0, 0.35, 1.15), 512, 64)
++lightmap("ringerapp", st, 2048, 26, extra_uv_scale={"fl": 0.12})
++# the wheel's parts: the outer wheel, the inner one, the hub, a cup and a gold cup, in board space about its centre
++DC = B @ Matrix.Translation((0, WC, 0))
++ring = []
++
++
++def rg(o):
++    o.matrix_world = DC @ o.matrix_basis
++    ring.append(o)
++    return o
++
++
++def disc(n, R, z, zb):
++    rg(lathe(n + "s", [(R, zb), (R, z - 0.02), (R - 0.02, z), (R - 0.05, z)], (0, 0, 0), mt["lac"], 96)).name = n + "rim1"
++    rg(torus(n + "l", R - 0.03, 0.02, (0, 0, z + 0.001), mt["gold"], seg=96)).name = n + "rim2"
++    q = R - 0.045
++    rg(grid(n + "t", 48, 1, lambda u, v: (q * (1 - v) * math.cos(2 * math.pi * u), q * (1 - v) * math.sin(2 * math.pi * u), z + 0.0025), mt["dais"],
++            uv=lambda u, v: (0.5 + 0.5 * (1 - v) * math.cos(2 * math.pi * u), 0.5 + 0.5 * (1 - v) * math.sin(2 * math.pi * u)))).name = n + "top"
++
++
++disc("a", 79 / P, 0.27, 0.0)
++disc("b", 38 / P, 0.305, 0.25)
++rg(lathe("hub", [(0.15, 0.30), (0.15, 0.33), (0.12, 0.352), (0.06, 0.362), (0, 0.364)], (0, 0, 0), mt["gold"], 64)).name = "hub"
++r = 17 / P / 1.05
++CZ = 60 / P - 0.15
++gin = M("goldin", "#ffb52e", 0.3, 0.35, coat=0.5)
++cin = M("cupin", "#fff4e0", 0.4, coat=0.4)
++for n, a in (("gold", D(90)), ("plain", D(210))):
++    g = n == "gold"
++    c = (58 / P * math.cos(a), 58 / P * math.sin(a), CZ)
++    k = 0.15 / 0.202
++    z = lambda l: [(q * r, h * k) for q, h in l]
++    rg(lathe(n + "o", z([(0.80, 0), (0.86, 0.07), (0.97, 0.15), (1.0, 0.165)]), c, mt["gold"] if g else mt["cream"], 56)).name = n + "cup1"
++    rg(lathe(n + "l", z([(1.0, 0.160), (1.05, 0.172), (1.05, 0.190), (1.0, 0.202), (0.92, 0.202), (0.88, 0.188), (0.88, 0.165)]), c, mt["gold"] if g else mt["chrome"], 64)).name = n + "cup2"
++    rg(lathe(n + "i", z([(0.885, 0.185), (0.80, 0.09), (0.70, 0.025), (0.4, 0.014), (0, 0.012)]), c, gin if g else cin, 56)).name = n + "cup3"
++lightmap("ringerapp-ring", ring, 1024, 40)
++
++
++def named(name, obs):
++    return join(name, obs)
++
++
++sg = [o for o in st if o.name.startswith("sign")]
++rest = [o for o in st if o not in sg]
++nb = [o for o in rest if o.name.startswith("neon")]
++rest = [o for o in rest if o not in nb]
++S1 = join("cab", rest)
++S2 = join("sign", sg)
++S3 = join("neon", nb)
++NM = ("arim", "atop", "brim", "btop", "hub", "goldcup", "plaincup")
++GR = {n: [o for o in ring if o.name.split(".")[0].rstrip("123") == n] for n in NM}
++W = [join(n, GR[n]) for n in NM]
++export("ringerapp", [S1, S2, S3] + W)
 --- a/blender/swishapp.py
 +++ b/blender/swishapp.py
 @@ -0,0 +1,203 @@
@@ -428,6 +871,275 @@ Binary files orig/blender/__pycache__/tx.cpython-313.pyc and mock/source-a/blend
 +    this.put(name, a);
 +  }
 +  px(v: T.Vector3) { const p = this.c.at(v); return [p.x, p.y]; }
++}
+--- a/scenes/ringerapp.ts
++++ b/scenes/ringerapp.ts
+@@ -0,0 +1,266 @@
++import * as K from "./kit";
++import { T, b, D } from "./kit";
++import { Cutter } from "./layers";
++/** Ringer's signed cabinet for the app, its board, wheel, cups, lanes and ball at the sim's own sizes (P sim px to a unit). */
++const BLUE = "#1257ff", GOLD = "#ffb52e", WARM = "#ffcf87", CY = "#2fe2ff", MG = "#ff3fa0";
++const F = 396 / Math.tan(16.9 * D); // the signed 390 x 792 frame's focal length, css px
++export async function draw(c: K.Ctx, what: string) {
++  const G = await (await fetch("/ringerapp.json")).json();
++  const th = G.th as number, P = G.P as number, WC = 254 / P;
++  const bd = (x: number, v: number, n: number) => b(x, G.O[1] + v * Math.cos(th) - n * Math.sin(th), G.O[2] + v * Math.sin(th) + n * Math.cos(th));
++  const N = bd(0, 0, 1).sub(bd(0, 0, 0)), VV = bd(0, 1, 0).sub(bd(0, 0, 0));
++  await K.env(c, "ringerapp", 1.05);
++  const gain = { value: 1.02 }, tint = { value: new T.Color("#ffffff") };
++  const fix = (m: T.MeshStandardMaterial, node: string) => {
++    const p = m as T.MeshPhysicalMaterial;
++    const e: { [k: string]: number } = { dais: 0.3, face: 0.45, navy: 0.35, s1: 0.45, s2: 0.45, s3: 0.45, s4: 0.45, maple: 0.6 };
++    if (e[m.name] !== undefined) p.envMapIntensity = e[m.name]!;
++    if (m.name === "cupin") m.userData.floor = 1.5;
++    if (m.name === "signglow" || node === "sign") m.emissiveIntensity = Math.min(m.emissiveIntensity, 1.05);
++    if (m.emissiveIntensity > 1) m.emissiveIntensity = Math.min(m.emissiveIntensity, 1.6);
++    return p;
++  };
++  const s = await K.stage(c, "ringerapp", { gain, tint, fix, dyn: 1 });
++  const rl = await K.tex("ringerapp-ring-lm.png", { flip: false });
++  rl.channel = 1;
++  const sets: Record<string, T.Object3D[]> = {};
++  const put = (n: string, ...o: T.Object3D[]) => { for (const q of o) { (sets[n] ??= []).push(q); c.scene.add(q); } };
++  for (const n of ["arim", "atop", "brim", "btop", "hub", "goldcup", "plaincup"]) {
++    const m = s.get(n)!;
++    const one = (z: T.Material) => { const q = (z as T.MeshStandardMaterial).clone(); q.onBeforeCompile = () => {}; K.baked(q, rl, { gain, tint }); return q; };
++    m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material);
++    put(n, m);
++  }
++  // the cups come off the wheel's edge to its centre, so one picture of each serves every place
++  const mid: Record<string, number> = { goldcup: 90, plaincup: 210 };
++  for (const [n, a] of Object.entries(mid)) sets[n]![0]!.position.copy(bd(0, 0, 0).sub(bd((58 / P) * Math.cos(a * D), (58 / P) * Math.sin(a * D), 0)));
++  const RIM = 60 / P;
++  const at = (n: number) => bd(0, WC, n);
++  // bulbs: plain ones in the plate, one lit
++  const bg = new T.SphereGeometry(0.027, 16, 12);
++  (G.bulbs as [number, number, number, string][]).forEach(([x, y, z]) => {
++    const m = new T.Mesh(bg, K.lit(new T.Color("#ffd694").multiplyScalar(0.42)));
++    m.position.copy(b(x, y, z)); c.scene.add(m);
++  });
++  const BP = b(...((G.bulbs as [number, number, number, string][]).find((q) => q[3] === "m" && Math.abs(q[0]) < 0.06)!.slice(0, 3) as [number, number, number]));
++  { const m = new T.Mesh(bg, K.lit(new T.Color("#ffd694").multiplyScalar(1.23))); m.position.copy(BP); put("bulb", m); put("bulbglow", K.glow(BP, 0.27, WARM, 0.8)); }
++  // the nine ball lamps
++  const lampMat = (k: number) => k === 2 ? K.std("#ff9d12", 0.1, 0, { emissive: "#ff8a00", emissiveIntensity: 1.0, clearcoat: 1 }) : k ? K.std("#1050ff", 0.08, 0, { emissive: "#1a62ff", emissiveIntensity: 1.25, clearcoat: 1 }) : K.std("#0b1230", 0.1, 0, { clearcoat: 1 });
++  const lp = (l: number[]) => b(l[0]!, l[1]!, l[2]!);
++  const L4 = lp(G.lamps[4]);
++  const lamp = (k: number, p: T.Vector3) => { const m = new T.Mesh(new T.SphereGeometry(0.071, 32, 24), lampMat(k)); m.position.copy(p); return m; };
++  (G.lamps as number[][]).forEach((l) => put("lamps0", lamp(0, lp(l))));
++  put("lamp1", lamp(1, L4)); put("lamp1glow", K.glow(L4.clone().addScaledVector(N, 0.05), 0.42, "#3a7bff", 0.75));
++  put("lamp2", lamp(2, L4)); put("lamp2glow", K.glow(L4.clone().addScaledVector(N, 0.05), 0.42, GOLD, 0.4));
++  // neon halos
++  const LH = 100 / P;
++  for (const x of [-1, 1]) {
++    c.scene.add(K.halo(c, bd(x, 0.05, 0.27), bd(x, 2.26, 0.27), 0.11, CY, 0.75));
++    c.scene.add(K.halo(c, b(x * (LH - 0.008), -3.3, 0.05), b(x * (LH - 0.008), 0.9, 0.05), 0.13, MG, 0.7));
++  }
++  c.scene.add(K.glow(b(0, G.O[1] + 3.08 * Math.cos(th), G.O[2] + 3.1 * Math.sin(th) + 0.18), 2.3, "#ff4f9a", 0.32, false));
++  // the speed lanes, where the sim has them
++  const Y0 = -0.5, KY = (0.93 - Y0) / 590, ly = (y: number) => Y0 + y * KY;
++  const chev = (lit: boolean) => K.canvas(256, 768, (g) => {
++    g.fillStyle = "#04161f"; g.fillRect(0, 0, 256, 768); g.lineJoin = "miter";
++    for (let i = 0; i < 5; i++) {
++      const y = 768 - 82 - i * 151, a = lit ? 0.45 + 0.55 * (i / 4) : 0.22;
++      g.strokeStyle = lit ? `rgba(${70 + 80 * (i / 4)},235,255,${a})` : `rgba(40,160,190,${a})`;
++      g.lineWidth = 46; g.beginPath(); g.moveTo(26, y + 52); g.lineTo(128, y - 38); g.lineTo(230, y + 52); g.stroke();
++    }
++  });
++  for (const x of [-50 / P, 50 / P]) {
++    const y0 = ly(200), y1 = ly(470), w = 32 / P;
++    for (const lit of [false, true]) {
++      const mt = new T.MeshPhysicalMaterial({ color: "#02080c", roughness: 0.25, emissive: "#ffffff", emissiveMap: chev(lit), emissiveIntensity: lit ? 1.35 : 0.85 });
++      K.dim(c, mt, 0.12);
++      const p = new T.Mesh(new T.PlaneGeometry(w, y1 - y0), mt);
++      p.rotation.x = -Math.PI / 2; p.position.copy(b(x, (y0 + y1) / 2, lit ? 0.0035 : 0.003));
++      if (lit) put(x < 0 ? "stripl" : "stripr", p); else c.scene.add(p);
++    }
++    const fr = K.std("#ffb93c", 0.2, 1);
++    for (const [fw, h, dx, dy] of [[0.018, y1 - y0 + 0.036, -w / 2 - 0.009, 0], [0.018, y1 - y0 + 0.036, w / 2 + 0.009, 0], [w + 0.036, 0.018, 0, (y1 - y0) / 2 + 0.009], [w + 0.036, 0.018, 0, -(y1 - y0) / 2 - 0.009]] as const) {
++      const e = new T.Mesh(new T.BoxGeometry(fw, 0.012, h), fr); e.position.copy(b(x + dx, (y0 + y1) / 2 + dy, 0.005)); c.scene.add(e);
++    }
++    const g = K.pool(b(x, (y0 + y1) / 2 + 0.06, 0.012), 0.62, CY, 0.42); g.scale.y = 1.7;
++    put(x < 0 ? "stripl" : "stripr", g);
++  }
++  // lit cups and pockets
++  const k17 = 0.129 / 0.198;
++  for (const [n, g] of [["litgold", true], ["litplain", false]] as const) {
++    const p = at(RIM - 0.13);
++    put(n, K.pool(p, 0.36 * k17, g ? "#ffb020" : "#ffcf6a", 1, N), K.pool(p, 0.3 * k17, g ? GOLD : "#ffd98a", 0.6, N), K.glow(at(RIM + 0.02), 0.62 * k17, g ? GOLD : "#ffcf6a", 0.42));
++  }
++  for (const i of [0, 1]) { const x = ((i ? 1 : -1) * 114) / P, v = 252 / P; put(i ? "pockr" : "pockl", K.pool(bd(x, v, 0.02), 0.4, "#23ffb0", 1, N), K.glow(bd(x, v, 0.12), 0.58, "#23ffb0", 0.5)); }
++  // the ball, big, to be drawn at the sim's size
++  const prop = await K.kitOf("ringer-props");
++  const ball = prop("ball"); ball.material = K.std(BLUE, 0.07, 0, { clearcoat: 1, clearcoatRoughness: 0.02, emissive: "#0a3cff", emissiveIntensity: 0.22, envMapIntensity: 1.5 });
++  ball.scale.setScalar(0.172); ball.position.copy(b(0, ly(120), 0.172)); put("ball", ball);
++  // Expert's brass pin
++  const pin = new T.Group(), brass = K.std("#ffb93c", 0.16, 1), pb = K.std("#ffe6ae", 0.2, 1);
++  { const r = 5 / P, h = 0.17; const q = new T.Mesh(new T.CylinderGeometry(r, r, h, 32), pb); q.position.y = h / 2; const t = new T.Mesh(new T.SphereGeometry(r * 1.02, 32, 20), pb); t.position.y = h; pin.add(q, t); pin.position.copy(b(0, ly(380), 0)); put("pin", pin); }
++  // the shutter
++  { const h = 0.44, g = new T.Group(), ch = K.std("#eef2fa", 0.12, 1), lac = K.std("#c01034", 0.25, 0, { clearcoat: 1 }), go = brass, sp = (2 * LH - 0.1) / 8;
++    for (let i = 0; i < 9; i++) { const m = new T.Mesh(new T.CylinderGeometry(0.019, 0.019, h, 20), ch); m.position.set(-LH + 0.05 + i * sp, h / 2, 0); g.add(m); }
++    const top = new T.Mesh(new T.CapsuleGeometry(0.05, 2 * LH - 0.1, 12, 32), lac); top.rotation.z = Math.PI / 2; top.position.y = h + 0.02; g.add(top);
++    for (const x of [-LH + 0.05, LH - 0.05]) { const e = new T.Mesh(new T.TorusGeometry(0.053, 0.011, 12, 32), go); e.rotation.y = Math.PI / 2; e.position.set(x, h + 0.02, 0); g.add(e); }
++    g.position.copy(b(0, 0.8, 0)); put("gate", g); }
++  // the ticket slot, and the long ribbon folding down the lane
++  for (const [w, h, d, m] of [[0.42, 0.13, 0.1, brass], [0.32, 0.045, 0.102, K.std("#120408", 0.6)]] as const) { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.copy(b(-0.05, 1.36, 0.335)); put("slot", q); }
++  const tk = await tickets(c); tk.made.forEach((m) => (sets["tickets"] ??= []).push(m));
++  const single = tk.made[0]!.clone() as T.Mesh; single.geometry = new T.PlaneGeometry(0.25, 0.25); { const uv = single.geometry.getAttribute("uv") as T.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.25); } single.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), N); single.position.copy(bd(0, 0.5, 0.2)); put("ticket", single);
++  const H = c.H, eye: K.V3 = [0, -5.1, 4.6], aim: K.V3 = [0, 1.36, 0.94];
++  c.setPose(K.pose(eye, aim, (Math.atan(H / 2 / F) * 2) / D));
++  c.render();
++  const inSet = (o: T.Object3D, names: string[]) => names.some((n) => (sets[n] ?? []).some((q) => { let h = false; q.traverse((z) => { if (z === o) h = true; }); return h; }));
++  const all = Object.keys(sets), k = new Cutter(c);
++  const px = (p: T.Vector3) => { const q = c.at(p); return [q.x, q.y]; };
++  k.meta["at"] = { wheel: px(at(0)), rim: px(at(RIM)), hub: px(at(0.3)), bulb: px(BP), lamp: px(L4), ball: px(b(0, ly(120), 0.172)), pin: px(b(0, ly(380), 0)), gate: px(b(0, 0.8, 0)), slot: px(b(-0.05, 1.36, 0.335)), ticket: px(bd(0, 0.5, 0.2)), top: px(bd(0, WC, 0.2725)), topx: px(bd(0.3, WC, 0.2725)), topy: px(bd(0, WC + 0.3, 0.2725)), pl: px(bd(-114 / P, 252 / P, 0)), sl: px(b(-50 / P, ly(200), 0)), ballr: 0.172 };
++  if (what === "all") {
++    const hide = (c.q.get("hide") ?? "brim,btop,lamp1,lamp1glow,lamp2,lamp2glow,litgold,litplain,pockl,gate,slot,tickets,ticket,ball").split(",");
++    k.only((o) => o.visible && !inSet(o, hide), undefined, () => k.put("all", k.frame(null)));
++  } else if (what === "plate") {
++    const keep = all.filter((n) => n !== "lamps0");
++    k.only((o) => o.visible && !inSet(o, keep), undefined, () => k.put("plate", k.frame(null)));
++  } else if (what === "tops") {
++    // the wheel's faces square on, to be turned and laid back on the board
++    const cen = at(0.3), e = cen.clone().addScaledVector(N, 40);
++    c.setPose({ eye: [e.x, e.y, e.z], target: [cen.x, cen.y, cen.z], up: [VV.x, VV.y, VV.z], fovY: (2 * Math.atan(0.65 / 40)) / D, near: 1, far: 80 } as never);
++    // square on they would mirror the ceiling: only their own lacquer is wanted
++    for (const n of ["atop", "btop"]) for (const q of [(sets[n]![0]! as T.Mesh).material].flat() as T.MeshPhysicalMaterial[]) { q.envMapIntensity = 0; q.clearcoat = 0; q.roughness = 1; }
++    for (const n of ["atop", "btop"]) k.alpha(n, (o) => inSet(o, [n]));
++    k.meta["at"] = { c: px(at(0.2725)), x: px(bd(0.3, WC, 0.2725)) };
++  } else {
++    const want = c.q.get("only")?.split(",") ?? ["arim", "brim", "hub", "goldcup", "plaincup", "bulb", "lamp1", "lamp2", "ball", "pin", "gate", "slot", "tickets", "ticket", "stripl", "stripr"];
++    const light = c.q.get("light")?.split(",") ?? ["bulbglow", "lamp1glow", "lamp2glow", "litgold", "litplain", "pockl", "pockr"];
++    for (const n of want) {
++      if (n === "tickets") {
++        const g = tk.g, tot = g.index!.count, st = [0.12, 0.26, 0.42, 0.6, 0.8, 1];
++        st.forEach((f, i) => { g.setDrawRange(0, Math.round((tot / 6) * f) * 6); k.alpha("tickets" + i, (o) => inSet(o, ["tickets"])); });
++        g.setDrawRange(0, tot);
++      } else k.alpha(n, (o) => inSet(o, [n]));
++    }
++    for (const n of light) k.light(n, (o) => inSet(o, [n]));
++  }
++  (window as unknown as { __out: unknown }).__out = { pics: k.out, meta: k.meta };
++}
++async function tickets(c: K.Ctx) {
++  const made: T.Object3D[] = [];
++  const tx = K.canvas(1024, 256, (g) => {
++    const n = 4;
++    for (let i = 0; i < n; i++) {
++      const x = i * 256;
++      g.fillStyle = "#ffb21e";
++      g.fillRect(x, 0, 256, 256);
++      g.strokeStyle = "#c2182e";
++      g.lineWidth = 9;
++      g.strokeRect(x + 20, 22, 216, 212);
++      g.fillStyle = "#c2182e";
++      g.beginPath();
++      for (let k = 0; k < 10; k++) {
++        const r = k % 2 ? 34 : 78,
++          a = -Math.PI / 2 + (k * Math.PI) / 5;
++        g.lineTo(x + 128 + r * Math.cos(a), 128 + r * Math.sin(a));
++      }
++      g.fill();
++      g.fillStyle = "#8a5200";
++      for (let k = 0; k < 12; k++) g.fillRect(x - 2, 6 + k * 21, 4, 12);
++    }
++  });
++  tx.wrapS = T.RepeatWrapping;
++  // falls from the slot under the board, over the hump, and folds down the lane
++  const P: T.Vector3[] = [];
++  const add = (x: number, y: number, z: number) => P.push(b(x, y, z));
++  add(-0.05, 1.36, 0.3);
++  add(-0.05, 1.2, 0.36);
++  add(-0.05, 1.02, 0.22);
++  add(-0.04, 0.86, 0.09);
++  add(-0.02, 0.62, 0.03);
++  const folds = 9;
++  for (let i = 0; i < folds; i++) {
++    const d = i % 2 ? -1 : 1;
++    const y = 0.42 - i * 0.11;
++    const z = 0.035 + i * 0.012;
++    const w = 0.4 + 0.06 * Math.sin(i * 2.1);
++    const cx = 0.04 * Math.sin(i * 1.7);
++    add(cx + d * w * 0.55, y + 0.05, z + 0.05);
++    add(cx + d * w, y - 0.01, z + 0.13 + 0.03 * Math.cos(i));
++    add(cx + d * w * 0.8, y - 0.08, z + 0.2);
++    add(cx + d * w * 0.1, y - 0.09, z + 0.07);
++  }
++  add(-0.25, -0.72, 0.12);
++  add(-0.42, -0.98, 0.05);
++  add(-0.38, -1.3, 0.03);
++  const cu = new T.CatmullRomCurve3(P, false, "centripetal");
++  const n = 900,
++    L = cu.getLength(),
++    hw = 0.125;
++  const pos: number[] = [],
++    uv: number[] = [],
++    ix: number[] = [];
++  const side = new T.Vector3(1, 0, 0);
++  for (let i = 0; i <= n; i++) {
++    const t = i / n;
++    const p = cu.getPointAt(t),
++      tan = cu.getTangentAt(t);
++    // the ribbon's width stays near level: across the lane while it falls, up the lane where it folds
++    const hor = Math.abs(tan.x);
++    const want = new T.Vector3(1 - hor, 0, -hor * Math.sign(tan.x || 1)).normalize();
++    const w = want.sub(tan.clone().multiplyScalar(want.dot(tan))).normalize();
++    if (w.dot(side) < 0) w.negate();
++    side.lerp(w, 0.1).normalize();
++    const sd = side
++      .clone()
++      .sub(tan.clone().multiplyScalar(side.dot(tan)))
++      .normalize();
++    for (const q of [-1, 1]) {
++      const v = p.clone().addScaledVector(sd, q * hw);
++      v.y = Math.max(v.y, 0.012);
++      pos.push(v.x, v.y, v.z);
++      uv.push((t * L) / (hw * 2) / 4, q < 0 ? 0 : 1);
++    }
++    if (i < n) {
++      const a = i * 2;
++      ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
++    }
++  }
++  const g = new T.BufferGeometry();
++  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
++  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
++  g.setIndex(ix);
++  g.computeVertexNormals();
++  const m = new T.Mesh(
++    g,
++    new T.MeshPhysicalMaterial({ map: tx, side: T.DoubleSide, roughness: 0.45, clearcoat: 0.3 }),
++  );
++  m.castShadow = m.receiveShadow = true;
++  m.name = "tickets";
++  c.scene.add(m);
++  made.push(m);
++  const l = new T.DirectionalLight("#fff0d8", 2.0);
++  l.position.copy(b(-0.9, -0.6, 3));
++  l.target.position.copy(b(0, 0, 0));
++  l.castShadow = true;
++  l.shadow.mapSize.set(2048, 2048);
++  Object.assign(l.shadow.camera, {
++    left: -1.6,
++    right: 1.6,
++    top: 1.6,
++    bottom: -1.6,
++    near: 0.1,
++    far: 6,
++  });
++  l.shadow.radius = 5;
++  l.shadow.bias = -0.0008;
++  l.shadow.normalBias = 0.01;
++  c.scene.add(l, l.target);
++  const f = new T.Mesh(new T.PlaneGeometry(1.74, 3), new T.ShadowMaterial({ opacity: 0.42 }));
++  f.rotation.x = -Math.PI / 2;
++  f.position.copy(b(0, -0.5, 0.01));
++  f.receiveShadow = true;
++  f.renderOrder = 5;
++  f.name = "ticketsh";
++  c.scene.add(f);
++  made.push(f);
++  return { made, g, L, n };
 +}
 --- a/scenes/swishapp.ts
 +++ b/scenes/swishapp.ts

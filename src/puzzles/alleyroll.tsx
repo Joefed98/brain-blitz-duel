@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 // First: the stage loads the arcade effects table (arcadeFxGames.renderer) before alleyroll.renderer, which that table
 // imports back through arenaFills → wavefront; the other way round ALLEYROLL_FX is read before it exists (a page that
@@ -16,7 +16,11 @@ import {
 } from "@/lib/arcade/alleyroll.renderer";
 import { arReleaseAt, ringer3SwipeInput, ringerSwipeInput } from "@/lib/arcade/alleyrollSwipe";
 import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, arBoardPoints, AR3_CALLED_POINTS, AR3_F_CALLED, ar3CalledCup, ar3Cups, ar3LevelOf, arInitV3 } from "@/lib/arcade/ringer3";
-import { drawRinger3World, r3BarHeight, r3NewView, r3WorldCamera, ringer3ArtGame } from "@/lib/arcade/ringer3.renderer";
+import { r3BarHeight, r3NewView, r3WorldCamera, ringer3ArtGame } from "@/lib/arcade/ringer3.renderer";
+import { drawRingerLook, RINGER_LOOK_ART, RL_FINISH_MS, rlReleaseAt, rlSignedLook, rlWon } from "@/lib/arcade/ringerLook.renderer";
+import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
+import { RingerBox } from "@/components/puzzles/boxes/RingerBox";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { r3LaneAt } from "@/lib/arcade/ringer3Layout";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
@@ -30,6 +34,9 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 /** Ringer rev 3's world box for the pointer (the stage maps a touch to this box; the renderer fills the real slot). */
 const R3_BOX_W = 390;
 const R3_BOX_H = 792;
+
+/** The signed look's pictures (public/sports/ringer/). */
+const RINGER_ART = { game: "ringer", names: RINGER_LOOK_ART } as const;
 
 /** The intro still (alleyRollRev 4): ball 3 waiting, two down (a gold cup and the tower's top), the ring turning. */
 function introState(): ArState {
@@ -55,8 +62,8 @@ function IntroExample() {
     <CardStill
       width={R3_BOX_W}
       height={R3_BOX_H}
-      // The world alone (no pills or controls bar: a card this small would cut their words).
-      draw={(ctx, size) => drawRinger3World(ctx, introState(), { width: size.width, height: size.height + r3BarHeight(size.height) }, view)}
+      art={RINGER_ART}
+      draw={(ctx, size) => drawRingerLook(ctx, introState(), size, view)}
       caption="Swipe up the lane: where you start lines it up, a curve spins it, a faster swipe rolls further."
     />
   );
@@ -87,20 +94,27 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
   const level = ar3LevelOf(puzzleLevel(puzzle));
   const rev = data?.alleyRollRev ?? ALLEYROLL_REV_COMEBACK;
   const view = useMemo(() => r3NewView(level, rev), [level, rev]);
+  const signed = rlSignedLook({ rev });
+  useEffect(() => {
+    if (signed) preloadSportsSprites(RINGER_ART.game, RINGER_ART.names);
+  }, [signed]);
   const game = useMemo(() => ringer3ArtGame(view), [view]);
   const g = useRef<{ trail: { x: number; y: number; at: number }[]; path: { x: number; y: number }[]; release: number } | null>(null);
   const charge = useRef<{ from: number } | null>(null);
 
   /** A touch (stage box units) as canvas px, and the lane point under it. */
   const toScreen = (x: number, y: number) => ({ x: (x * view.size.width) / R3_BOX_W, y: (y * view.size.height) / R3_BOX_H });
-  const laneX = (p: { x: number; y: number }) => r3LaneAt(r3WorldCamera(view.size), p.x, p.y)?.x ?? null;
+  const laneX = (p: { x: number; y: number }) => (signed ? rlReleaseAt(view.size, p.x, p.y) : (r3LaneAt(r3WorldCamera(view.size), p.x, p.y)?.x ?? null));
+  /** A swipe's own path: in the box the stage has always measured it in, so no screen's swipe changed with the look. */
+  const toPath = (x: number, y: number) => (signed ? { x, y } : toScreen(x, y));
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const now = performance.now();
-    const p = toScreen(x, y);
+    const at = toScreen(x, y);
+    const p = toPath(x, y);
     if (kind === "down") {
-      // On the lane (below the board, above the controls bar): the ball comes across to the finger.
-      const lx = p.y < view.size.height - r3BarHeight(view.size.height) && p.y > view.size.height * 0.45 ? laneX(p) : null;
+      // On the lane (below the board, and on alleyRollRev 3 above its controls bar): the ball comes across to the finger.
+      const lx = at.y < view.size.height - (signed ? 0 : r3BarHeight(view.size.height)) && at.y > view.size.height * 0.45 ? laneX(at) : null;
       if (lx === null) {
         g.current = null;
         return null;
@@ -117,7 +131,7 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
     const start = s.path[0]!;
     if (s.path.length === 1 && start.y - p.y <= SWIPE_START) {
       // Not yet climbing: the start slides with the finger, so the swipe starts where it really starts.
-      const lx = laneX(p);
+      const lx = laneX(at);
       if (lx !== null) view.release = s.release = Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, Math.round(lx)));
       s.path[0] = p;
     } else s.path.push(p);
@@ -135,8 +149,10 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
   return (
     <ArcadeCanvasStage
       diagKey="alleyroll"
-      // The in-world finish (gold edge on a win, red on a loss, and its words) plays out before the reveal.
-      endHoldMs={() => ACTION_HOLD}
+      // The finish plays out on the cabinet before the reveal (the shared round end takes this hold over once it runs);
+      // alleyRollRev 3 keeps its own.
+      endHoldMs={(s) => (!signed ? ACTION_HOLD : rlWon(s) ? RL_FINISH_MS.win : RL_FINISH_MS.loss)}
+      renderAtCanvasSize={signed}
       label={`${gameDisplayName("alleyroll")}: swipe up the lane to roll`}
       background="#0b0716"
       fitWorld
@@ -342,4 +358,10 @@ export const alleyRollPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  // The page names no goal, so 150 of the stored 200 is the win; a loss is the ninth ball ("last-ball") or the clock.
+  roundEnd: arcadeRoundEnd<ArState>({
+    outcome: (s) => (rlWon(s) ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? "clock" : "last-ball" }),
+    finishMs: RL_FINISH_MS,
+    Box: RingerBox,
+  }),
 };

@@ -14,6 +14,7 @@
  * pockets at their catch radius, each ring cup's rim at the level's catch radius plus the ball's (a cup takes a ball
  * that comes down inside it whole), the ball at its radius and height (CLAUDE.md rule 3).
  */
+import { drawRingerLook, rlSignedLook } from "./ringerLook.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
   AR2_CUPS, AR2_POCKETS, AR2_POCKET_R, AR_BALLS, AR_BALL_R, AR_BOARD_D, AR_BOARD_HALF, AR_FLY, AR_LANE_HALF, AR_RAMP_Y, AR_ROLL, AR_SHOW,
@@ -728,6 +729,8 @@ export function r3Hint(s: Ar3State, view: R3View): string {
 
 /** The whole picture in 2D (the fallback): the world, the success layer and the overlay. */
 export function drawRinger3(ctx: CanvasRenderingContext2D, state: ArState, size: CanvasSize, view: R3View): void {
+  // Today's stamp wears the signed look (December 2026); alleyRollRev 3 keeps this machine.
+  if (rlSignedLook(state)) return drawRingerLook(ctx, state, size, view);
   drawRinger3World(ctx, state, size, view);
   drawRinger3Overlay(ctx, state, size, view);
 }

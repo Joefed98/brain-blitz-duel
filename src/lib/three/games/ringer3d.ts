@@ -40,7 +40,7 @@ import {
 } from "@/lib/arcade/alleyroll";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import {
-  ALLEYROLL_REV_COMEBACK, arBoardPoints, AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_PANEL_EDGE, AR3_PIN_R, AR3_PIN_Y, AR3_RING_CUPS, AR3_RING_CX,
+  ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, arBoardPoints, AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_PANEL_EDGE, AR3_PIN_R, AR3_PIN_Y, AR3_RING_CUPS, AR3_RING_CX,
   AR3_RING_CY, AR3_RING_H, ar3Cups, ar3LaneLit, type Ar3State,
 } from "@/lib/arcade/ringer3";
 import { drawNight, drawRinger3Overlay, r3BallPoint, r3BarHeight, r3Live, r3NewView, r3WorldCamera } from "@/lib/arcade/ringer3.renderer";
@@ -453,7 +453,9 @@ class Ringer3dView implements ThreeView<ArState> {
 }
 
 export const threeView: ThreeViewModule<ArState> = {
-  supports: (state) => (state.rev ?? 1) >= ALLEYROLL_REV_COMEBACK,
+  // Today's stamp wears the signed look (December 2026): the mock-up's own 3D scene, rendered to pieces that
+  // ringerLook.renderer.ts draws, so this cabinet is only for alleyRollRev 3.
+  supports: (state) => (state.rev ?? 1) >= ALLEYROLL_REV_COMEBACK && (state.rev ?? 1) < ALLEYROLL_REV_SUM,
   preload: () => Promise.resolve(),
   async create(canvas, state, onLost) {
     if ((state.rev ?? 1) < ALLEYROLL_REV_COMEBACK) return null;

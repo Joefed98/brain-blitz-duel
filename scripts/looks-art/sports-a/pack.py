@@ -26,6 +26,15 @@ def additive(im):
     return out
 
 
+def steady(im, n):
+    """The middle value of a square picture and itself turned n times round."""
+    import numpy as np
+
+    pre = im.convert("RGBa")
+    a = np.stack([np.asarray(pre.rotate(360 * i / n, Image.BICUBIC)) for i in range(n)])
+    return Image.fromarray(np.median(a, axis=0).round().astype(np.uint8), "RGBa").convert("RGBA")
+
+
 def main():
     spec = json.load(open(sys.argv[1]))
     src, repo = sys.argv[2], sys.argv[3]
@@ -34,6 +43,8 @@ def main():
     for p in spec["pieces"]:
         im = Image.open(f"{src}/{p.get('src', p['name'])}.png")
         im = additive(im) if p.get("light") else im.convert("RGBA")
+        if p.get("turns"):  # a wheel's face that repeats: the shade baked on one side taken out by its own other turns
+            im = steady(im, p["turns"])
         if p.get("clip"):  # css px of the picture to keep
             x0, y0, x1, y1 = (round(v * dpr) for v in p["clip"])
             keep = Image.new("RGBA", im.size)
