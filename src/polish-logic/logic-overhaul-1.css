@@ -341,11 +341,11 @@
   font-variant-numeric: tabular-nums;
   color: #f2efe8;
 }
-:is(#logic-overhaul-1, html) .logic-reveal-fact dt {
 /* A name, not a number: at 26 px "Leaning" ran out of its tile. */
 :is(#logic-overhaul-1, html) .logic-reveal-fact[data-words] dd { font-size: 15px; line-height: 1.1; text-align: center; }
 :is(#logic-overhaul-1, html) .logic-reveal-fact[data-words="long"] dd { font-size: 13px; }
   font-size: 12px;
+:is(#logic-overhaul-1, html) .logic-reveal-fact dt {
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -458,6 +458,8 @@
 :is(#logic-overhaul-1, html) .logic-hanoi-reveal { width: min(100cqw, 380px); height: min(100cqh, 260px); }
 :is(#logic-overhaul-1, html) .logic-potions-reveal { width: min(100cqw, 340px); height: min(100cqh, 280px); }
 /* The arcade reveal's picture of the run (ArcadeRunSummary): the board as large as the column allows, never cropped. */
+/* The rack grows inside its own space (the reveal's fit keeps a board in a box that clips): its lower shelf was drawn over the figures. */
+:is(#logic-overhaul-1, html) .logic-reveal-board:has(> .logic-potions-reveal) { overflow: clip; padding-top: 8px; }
 :is(#logic-overhaul-1, html) .arcade-run-summary {
   width: min(100%, 340px);
   flex: none;
