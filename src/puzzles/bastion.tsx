@@ -210,8 +210,8 @@ function IntroExample() {
   const art = useFieldArt();
   return (
     <ArtStill
-      key={art}
       game={bastionValleyArtGames.normal}
+      key={art}
       worldW={BT2_WORLD_W}
       worldH={BT2_WORLD_H}
       seed={7}

@@ -1,7 +1,7 @@
 import { matchupFill } from "@/lib/arcade/arenaFills.renderer";
 import { matchupCutFill } from "@/lib/arcade/matchupCut.renderer";
 import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
-import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { MatchupBox, MATCHUP_BOX_PARTS } from "./matchupBox";
@@ -114,7 +114,11 @@ function IntroExample() {
   return <FrameStill type="matchup" ratio={1.8452} caption="Match gems for the colour goals; bring the treasure chest down." />;
 }
 
+/** The velvet round the board, past its canvas, takes the box's dusk with it. */
+const BOX_DUSK = { region: "all" as const, draw: (ctx: CanvasRenderingContext2D) => drawBoxDim(ctx, "matchup", performance.now()) };
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const ended = useRoundEnd("matchup") !== null;
   const hudDraw = useArenaHudDraw();
   const data: MatchupPuzzleData | null = puzzle.type === "matchup" ? puzzle : null;
   const seed = data?.seed ?? 1;
@@ -488,7 +492,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={MATCHUP_WORLD_W} height={six ? 760 : MATCHUP_WORLD_H} scene={cut ? matchupCutFill : matchupFill} playCentre={!fills} sceneUnderHeader>
+    <ArcadeArenaSlot width={MATCHUP_WORLD_W} height={six ? 760 : MATCHUP_WORLD_H} scene={cut ? matchupCutFill : matchupFill} ambient={cut && ended ? BOX_DUSK : undefined} playCentre={!fills} sceneUnderHeader>
       <div ref={wrap} data-fill-slot={fills ? "" : undefined} data-small-callout={cut ? GEM_CALLOUT_AT : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-xl">
         <canvas role="img"
           ref={canvas}

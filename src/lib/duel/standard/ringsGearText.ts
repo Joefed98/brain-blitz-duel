@@ -12,7 +12,7 @@ import type { PuzzleInstructionLine } from "../instructions";
 export const RINGS_GEAR_GOAL = "Turn the rings until every jewel meets its mark.";
 
 export const RINGS_GEAR_HOW: [PuzzleInstructionLine, PuzzleInstructionLine, ...PuzzleInstructionLine[]] = [
-  { action: "Tap a ring,", detail: "then turn it with Left or Right." },
+  { action: "Tap a ring,", detail: "then turn it with the two arrows beside it." },
   { action: "Only the rings it touches", detail: "(dashed) turn, the other way." },
   { action: "A small pinion", detail: "turns twice as far." },
   { action: "Solved", detail: "when every jewel is on the mark of its colour.", helpOnly: true },
