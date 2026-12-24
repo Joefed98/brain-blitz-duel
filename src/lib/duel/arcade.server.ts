@@ -83,7 +83,7 @@ import { WHACK_REV_DEPTH, WHACK_REV_NOTES } from "@/lib/arcade/whack";
 import { dealtNotesRev } from "./phoneNotes";
 import { WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_KEEP, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE, WAV_REV_RETRO } from "@/lib/arcade/wavefront";
 import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RALLY_REV_LADDER, RALLY_REV_OVERCHARGE, RALLY_REV_PLACE } from "@/lib/arcade/rally";
-import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE } from "@/lib/arcade/orbit";
+import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
 import { rallyRedesignDealSeed } from "./rallyRedesignDeals.server";
 import { BEAT_REV_SONG } from "@/lib/arcade/beatSong";
@@ -92,6 +92,7 @@ import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES, BEAT_REV
 import { beatDealSeedV13 } from "./beatDealV13.server";
 import { orbitRaceLevelOf } from "@/lib/arcade/orbitRace";
 import { orbitRaceCourseForSeed } from "./orbitRaceBank.server";
+import { orbitCraftCourseForSeed } from "./orbitCraftBank.server";
 import { SWING_REV_HERO, SWING_REV_RACE, swingRaceLevelOf } from "@/lib/arcade/swingRace";
 import { swingDealSeedV21 } from "./swingDealV21.server";
 import { swingDealSeedV22 } from "./swingDealV22.server";
@@ -1049,6 +1050,11 @@ export function generateBurst(level?: Level): BurstPuzzleData {
   return { type: "burst", seed: burstDealSeedV14(arcadeSeed(), level), burstRev: dealPinned("burstPreOvercharge") ? BURST_REV_SMALL : BURST_REV_OVERCHARGE };
 }
 
+/** Checks written for orbitRev 20: deal Orbit as before the bigger craft (returns the previous setting). */
+export function pinOrbitPreCraft(on: boolean): boolean {
+  return setDealPin("orbitPreCraft", on);
+}
+
 /** Checks written for orbitRev 19 and before: deal Orbit as before the race to the sun (returns the previous setting). */
 export function pinOrbitPreRace(on: boolean): boolean {
   return setDealPin("orbitPreRace", on);
@@ -1116,8 +1122,10 @@ export function generateOrbit(level?: Level): OrbitPuzzleData {
   // orbitRev 20 (22 Dec 2026, docs/gameplay/games/orbit.md): the race to the sun, from its own proved courses (orbitRaceBank.server.ts).
   if (!(["orbitPreRace", "orbitPreChase", "orbitPreOvercharge", "orbitPreLost", "orbitPreBig", "orbitPreGrace", "orbitPreFuel"] as const).some((p) => dealPinned(p))) {
     const seed = arcadeSeed();
-    const course = orbitRaceCourseForSeed(seed, orbitRaceLevelOf(level));
-    return { type: "orbit", seed, orbitRev: ORBIT_REV_RACE, planets: course.p, holes: course.h, extras: course.x };
+    // orbitRev 21 (24 Dec 2026): the same course with the bigger craft (orbitCraftBank.server.ts); orbitPreCraft: orbitRev 20.
+    const craft = !dealPinned("orbitPreCraft");
+    const course = (craft ? orbitCraftCourseForSeed : orbitRaceCourseForSeed)(seed, orbitRaceLevelOf(level));
+    return { type: "orbit", seed, orbitRev: craft ? ORBIT_REV_CRAFT : ORBIT_REV_RACE, planets: course.p, holes: course.h, extras: course.x };
   }
   const seed = arcadeSeed();
   // Levels (docs/arcade-standard/orbit.md "Levels"): Easy, Hard and Expert deal orbitRev 16 on a course from the

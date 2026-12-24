@@ -351,14 +351,14 @@ export class PoolLights {
     for (const s of [this.glow, this.star, ...this.far, ...this.rails]) s.visible = lit;
     if (!lit) return;
     const p = pool3dPoint(l.pocket.x, l.pocket.y, POOL3D_RAIL_TOP);
-    const size = l.win ? 0.95 : 0.55;
+    const size = l.win ? 2.1 : 0.78;
     this.glow.position.set(p[0], p[1], p[2]);
     this.glow.scale.setScalar(size * (0.8 + 0.2 * k.flare));
     this.glow.material.opacity = Math.min(1, k.flare);
     this.star.position.copy(this.glow.position);
     const star = l.win ? Math.max(0, (k.flare - 0.4) / 0.6) : 0;
     this.star.visible = star > 0.01;
-    this.star.scale.setScalar(0.62 * (0.5 + 0.5 * star));
+    this.star.scale.setScalar(0.86 * (0.5 + 0.5 * star));
     this.star.material.opacity = star;
     poolRailRuns(l.pocket).forEach((run, i) => {
       const a = pool3dPoint(run.x0, run.y0, POOL3D_RAIL_TOP + 0.004);

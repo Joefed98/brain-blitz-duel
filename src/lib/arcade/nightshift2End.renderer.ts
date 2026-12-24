@@ -96,7 +96,8 @@ function win(c: Ctx, s: NsState, size: CanvasSize, t: number): void {
       for (const x of [ex - 38, ex + 38]) {
         const g2 = q.createLinearGradient(0, van, 0, back);
         g2.addColorStop(0, "rgba(255,40,48,1)");
-        g2.addColorStop(1, "rgba(255,40,48,0.55)");
+        g2.addColorStop(0.45, "rgba(255,56,40,0.72)");
+        g2.addColorStop(1, "rgba(255,40,48,0)");
         for (const [w, a] of [[7, 0.34], [3, 1]] as const) {
           q.globalAlpha = a;
           q.fillStyle = g2;
@@ -119,11 +120,11 @@ function win(c: Ctx, s: NsState, size: CanvasSize, t: number): void {
       const age = t - 1.15 - up * 0.6;
       if (age <= 0) continue;
       const n = Math.min(1, age / 1.7);
-      const wide = mix(26, 12, up);
+      const wide = mix(31, 14, up);
       const x = ex + side * (46 + (actionHash(i, 3) - 0.5) * wide * (0.6 + n) + 6 * n);
       const py = NS2_VAN_Y - 18 - up * 116 + n * 10 - actionHash(i, 5) * 14;
       const r = (mix(27, 12, up) * (0.45 + 0.55 * n) + actionHash(i, 6) * 8) * 1.15;
-      q.globalAlpha = was * 0.46 * Math.min(1, age / 0.2) * (1 - 0.3 * n);
+      q.globalAlpha = was * 0.42 * Math.min(1, age / 0.2) * (1 - 0.55 * n);
       q.save();
       q.translate(x, py);
       q.rotate(actionHash(i, 7) * 6.3 + n * 0.7 * side);
@@ -277,8 +278,8 @@ function loss(c: Ctx, s: NsState, size: CanvasSize, t: number, caught: boolean):
         const y1 = Math.min(cam.y + g.H + 40, (foot + 1) * Q);
         const grad = q.createLinearGradient(0, y0, 0, y1);
         grad.addColorStop(0, "rgba(96,18,30,0)");
-        grad.addColorStop(0.14, `rgba(96,18,30,${0.66 * wash})`);
-        grad.addColorStop(0.86, `rgba(96,18,30,${0.66 * wash})`);
+        grad.addColorStop(0.14, `rgba(96,18,30,${0.78 * wash})`);
+        grad.addColorStop(0.86, `rgba(96,18,30,${0.78 * wash})`);
         grad.addColorStop(1, "rgba(96,18,30,0)");
         q.fillStyle = grad;
         q.fillRect(cam.x, y0, 390, Math.max(0, y1 - y0));
@@ -291,7 +292,7 @@ function loss(c: Ctx, s: NsState, size: CanvasSize, t: number, caught: boolean):
           const lock = ramp(0.25, 0.85, t);
           const turn = Math.atan2(Math.sin(to - free), Math.cos(to - free));
           const reach = Math.hypot(hx - x, hy - y) + 26;
-          const a = mix(1, 0.62, ramp(2, 3, t));
+          const a = mix(1, 0.74, ramp(2, 3, t));
           alarmBeam(q, x, y, free + turn * lock, 0.3, mix(230, reach + 40, lock), 0.34 * a);
           alarmBeam(q, x, y, free + turn * lock, 0.16, mix(230, reach + 40, lock), 0.72 * a);
           return;

@@ -405,6 +405,11 @@ export function caveStdParts(s: CaveState): StdPart[] {
     stdPart(CAVE_STD_SPEC, "gold", stdEach(golds, CV.hard, CV.hardCap * CV.hard), `${golds} of ${CV.choices}, ${CV.hardCap} pay`),
   ];
 }
+/** How far along the cave he is, 0 to 1: the last gate's end is 1 (the header's strip; display only). */
+export const caveCourseShare = (s: CaveState): number => {
+  const end = s.cave?.gates.at(-1)?.until;
+  return end ? Math.min(1, Math.max(0, s.tick / end)) : 0;
+};
 export const caveScore = (s: CaveState): number => stdScore(caveStdParts(s), !!s.acted);
 
 const make = (level: CaveLevel): ArcadeGame<FlipState, ArcadeInputEvent | null> => ({
