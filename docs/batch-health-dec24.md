@@ -8,7 +8,6 @@ Checks that already failed on `claude/gameplay-batch-dec22` (at `9524cbd68`) bef
 
 | File | Change | Why |
 | --- | --- | --- |
-| `src/lib/gameFrame/scoreBug.ts` | `landing` joins `LIVE_SCORE_GAMES` | Landing Lights publishes a live score, but the header didn't know it. Its live points now show in the header (and on the TV view), as for the other arcade games. Display only. |
 | `src/lib/gameFrame/hudBands.ts` | Mahjong's band is stamped `mahjongRev` 6 (was 4) | Measured again on today's deal: the highest draw is still 42.3, so the band stays 39. |
 
 ## Needs Joe's yes
@@ -31,7 +30,8 @@ Checks that already failed on `claude/gameplay-batch-dec22` (at `9524cbd68`) bef
    - "Reach the target." (Nucleus) is a score goal, so the check wants its number, 150, in the text.
    - Reef raider, Pot of gold, No falls and Marble madness read a game's main score part. That needs a place on Joe's allow-list.
 3. **Gridlock in `puzzle-frame-check`**: its signed layout drops the tray (PR 872 says the same).
-4. **Meteor's bottom-edge pass** in `arcade-device-bottom-check` (parts 6, 7 and 8): see PR 868 below.
+4. **Live score and Follow for eight games.** Rooms offer "follow a player" for every game in `LIVE_SCORE_GAMES`, but Touchdown, Downhill, Slipstream, Gold Rush, Charge & Bank, Circuit Duel and The Divide have no source in `src/lib/replay/steppers.ts`. The view never starts (`src/lib/live/follow/useFollow.ts:41`). `follow-check` fails for the same games, which have no stored run. Landing Lights publishes a live score but is missing from the list, which is `score-bug-check`'s third failure. Listing it alone would give it the same dead end, so it was left out. The fix is a replay source and one stored run for all eight, then `landing` in the list.
+5. **Meteor's bottom-edge pass** in `arcade-device-bottom-check` (parts 6, 7 and 8): see PR 868 below.
 
 ## For the looks sessions
 
@@ -52,7 +52,7 @@ Checks that already failed on `claude/gameplay-batch-dec22` (at `9524cbd68`) bef
 
 ## Every check, before and after
 
-"With the lines" means run in the scratch copy with the proposed lines below (and `declare` for `game-catalogue`). On this branch alone, every check in this table still gives its "before" result, because its fix waits for Joe or for a looks session.
+"With the lines" means run in the scratch copy with the proposed lines below (plus `declare` for `game-catalogue` and `landing` for `score-bug`). On this branch alone, every check in this table still gives its "before" result, because its fix waits for Joe or for a looks session.
 
 | Check | Clean batch | With the lines | Cause |
 | --- | --- | --- | --- |
@@ -73,7 +73,8 @@ Checks that already failed on `claude/gameplay-batch-dec22` (at `9524cbd68`) bef
 | sound-review-fixes | fail | pass | four retired games and eight slots waiting for recordings |
 | desktop-geometry | fail | pass | opens Cryptogrid, which is retired |
 | puzzle-frame | fail | fail | opened Operator, which is retired; now 40 looks problems show |
-| score-bug | fail | pass | Landing Lights (fixed here) and two out-of-date lines |
+| score-bug | fail | pass only with `landing` listed as well | two out-of-date lines, and Landing Lights missing from the live-score list (decision 4) |
+| follow | fail | fail | eight games have no replay source or stored run (decision 4); no session had listed it |
 | game-catalogue | fail | pass | three `.d.ts` files lack `declare` |
 | practice-goals | fail (crash) | fail (26 left) | stale sources, then catalogue decisions |
 | hud-bands | fail | fail | Breaker's and Tilt's stamps, then Blockzone's Speed (Mahjong fixed here) |
