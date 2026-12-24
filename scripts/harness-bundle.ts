@@ -26,6 +26,7 @@ import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { HARNESS_ENTRY, harnessEdge, harnessPage } from "./safe-area-server";
 
+/** The checks that draw the bundled page in a shared shard: each proved there 10 times (docs/checks/suite-speed-dec24.md). */
 export const SHARED_HARNESS: readonly string[] = [
   "theme-check.tsx",
   "no-wrap-check.tsx",
@@ -51,6 +52,9 @@ export const SHARED_HARNESS: readonly string[] = [
   "intro-category-line-check.ts",
   "winner-name-fit-check.ts",
 ];
+
+/** Of those, the ones that take well over 1 GB: a shard with one of them never runs beside another shard on a small machine. */
+export const HUNGRY_HARNESS: readonly string[] = ["demo-intro-check.ts"];
 
 const CACHE = "node_modules/.joulz-harness";
 type Chunk = { file: string; css?: string[] };

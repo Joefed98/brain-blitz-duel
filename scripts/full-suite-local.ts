@@ -33,7 +33,7 @@
  *  - each shard runs under scripts/full-suite-local/share.ts, so its checks share one warm app dev server and one bundled
  *    harness page instead of starting their own (JOULZ_SHARE_SERVERS=off: as before). A re-run and --checks never share.
  *  - a shard that passed on this same commit is not run again (scripts/full-suite-local/progress.ts); --fresh runs all.
- *  - the page shards (play-theme-*, play-nowrap-*: still screens, drawn and measured, mostly waiting) run last, --page-jobs
+ *  - the page shards (play-theme-*, play-nowrap-*, play-page-*: every check draws the one bundled page, mostly waiting) run last, --page-jobs
  *    at a time: without a Vite each they are small. Every other shard runs --jobs at a time, before them, as ever.
  *
  * Called by the shell script; not meant to be run by hand:
@@ -249,9 +249,11 @@ if (!fresh && checks.length === 0)
     if (before) carried.set(p.shard, before);
   }
 const share = (process.env["JOULZ_SHARE_SERVERS"] ?? "on") !== "off";
-/** Shards of still pages only: small enough to run several at a time, once they share the bundled page (this commit has it). */
-const isPageShard = (p: Planned) => p.entries.every((e) => /^(theme|no-wrap)-check\.tsx@/.test(e));
-const pageJobs = share && existsSync(join(first, "scripts/harness-bundle.ts")) ? (dry ? wantedPageJobs : Math.min(wantedPageJobs, slots.length || 1)) : jobs;
+/** Page shards: every check in them draws the bundled page (this commit's own list) and stays small, so several run at a time. */
+const bundle = existsSync(join(first, "scripts/harness-bundle.ts")) ? ((await import(join(first, "scripts/harness-bundle.ts"))) as { SHARED_HARNESS: readonly string[]; HUNGRY_HARNESS: readonly string[] }) : null;
+const isPageShard = (p: Planned) =>
+  !!bundle && p.entries.every((e) => bundle.SHARED_HARNESS.includes(e.split("@")[0]!) && !bundle.HUNGRY_HARNESS.includes(e.split("@")[0]!));
+const pageJobs = share && bundle ? (dry ? wantedPageJobs : Math.min(wantedPageJobs, slots.length || 1)) : jobs;
 // Heaviest first (most checks), so the long ones don't start last.
 const waiting = toRun.filter((p) => !carried.has(p.shard)).sort((a, b) => b.entries.length - a.entries.length);
 const queue = waiting.filter((p) => !isPageShard(p));

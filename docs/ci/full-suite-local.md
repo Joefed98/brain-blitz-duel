@@ -191,7 +191,7 @@ A shard with only these two failing is not a reason to re-run it: the standing r
 | --- | --- |
 | `--dry-run` | Lists the shards and checks that would run. Installs and runs nothing. |
 | `--fresh` | Runs every shard again, also the ones that already passed on this commit ("Carrying on after a crash"). |
-| `--page-jobs N` | How many of the **page shards** (`play-theme-*`, `play-nowrap-*`) run at once. They need no dev server and little memory, so the default is higher than `--jobs`: one per 2 cores and per 1.5 GB (after 1 GB kept free), at most 8. |
+| `--page-jobs N` | How many of the **page shards** (`play-theme-*`, `play-nowrap-*`, `play-page-*`: every check in them draws the bundled test page) run at once. They need no dev server and little memory, so the default is higher than `--jobs`: one per 2 cores and per 1.25 GB (after 1 GB kept free), at most 8. |
 | `--jobs N` | How many shards run at once. The default is chosen from the computer's cores and memory (one per 2 cores and 4 GB). More is faster but may fail the frame-rate checks from load. |
 | `--only play5,play6` | Runs only those shards (to re-try one that failed). The result then says SUBSET, never FULL SUITE. |
 | `--full` | Full depth for the slow checks, as the workflow's manual "full" box (much slower). |

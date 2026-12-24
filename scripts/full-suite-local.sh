@@ -15,7 +15,7 @@
 #                   as the re-run rule runs one; the result says SUBSET, never FULL SUITE PASSED
 #   --fresh         run every shard again, also those that already passed on this same commit (normally they are left out,
 #                   so a run that crashed carries on where it stopped: just give the same command again)
-#   --page-jobs N   page shards (play-theme-*, play-nowrap-*) at a time, after the others (default: from cores and memory)
+#   --page-jobs N   page shards (play-theme-*, play-nowrap-*, play-page-*) at a time, after the others (default: from cores and memory)
 #   --keep          keep the worktrees afterwards (to look at a failure)
 #
 # The commit is checked out into separate git worktrees under ~/.joulz/full-suite/work (your own working tree is never
@@ -162,9 +162,9 @@ AUTO=$(( CORES / 2 )); MEM_JOBS=$(( MEM_MB / 4096 ))
 [ "$AUTO" -gt 8 ] && AUTO=8
 echo "This machine: $CORES cores, $((MEM_MB / 1024)) GB memory available to Linux. Safe default: $AUTO shard(s) at a time."
 [ -n "$JOBS" ] || JOBS="$AUTO"
-# Page shards (still screens, drawn and measured) share one bundled page and start no Vite, so a small machine holds
+# Page shards (every check draws the one bundled page) start no Vite, so a small machine holds
 # several: one per two cores and per PAGE_SHARD_MB, after 1 GB for the rest (measured: docs/checks/suite-speed-dec24.md).
-PAGE_SHARD_MB=1536
+PAGE_SHARD_MB=1280
 if [ -z "$PAGE_JOBS" ]; then
   PAGE_JOBS=$(( CORES / 2 )); PAGE_MEM=$(( (MEM_MB - 1024) / PAGE_SHARD_MB ))
   [ "$PAGE_MEM" -lt "$PAGE_JOBS" ] && PAGE_JOBS="$PAGE_MEM"
@@ -172,7 +172,7 @@ if [ -z "$PAGE_JOBS" ]; then
 fi
 [ "$PAGE_JOBS" -lt "$JOBS" ] && PAGE_JOBS="$JOBS"
 # Only page shards use the extra worktrees: none are made when this run has no page shard.
-if [ -n "$CHECKS" ] || { [ -n "$ONLY" ] && [[ "$ONLY" != *play-theme-* ]] && [[ "$ONLY" != *play-nowrap-* ]]; }; then PAGE_JOBS="$JOBS"; fi
+if [ -n "$CHECKS" ] || { [ -n "$ONLY" ] && [[ "$ONLY" != *play-theme-* ]] && [[ "$ONLY" != *play-nowrap-* ]] && [[ "$ONLY" != *play-page-* ]]; }; then PAGE_JOBS="$JOBS"; fi
 # --checks runs one entry at a time, alone, so one worktree is all it needs.
 if [ -n "$CHECKS" ]; then JOBS=1; PAGE_JOBS=1; echo "--checks: one check at a time, each alone (one worktree)."; fi
 if [ "$JOBS" -gt "$AUTO" ]; then echo "Note: --jobs $JOBS is more than the safe default ($AUTO); frame-rate checks may fail from load alone."; fi
