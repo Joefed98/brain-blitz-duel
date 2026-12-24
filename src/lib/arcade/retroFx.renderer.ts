@@ -16,6 +16,7 @@ import { reducedMotion } from "./art.renderer";
 import { arcadeFxMomentUntil, arcadeFxNow } from "./arcadeFx.renderer";
 import { retroText, retroTextFloor } from "./retro.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { roundEndMarqueeAge } from "@/lib/roundEnd/run";
 
 export interface RetroFxEvent {
   kind: string;
@@ -508,9 +509,12 @@ export function retroRunBanked(
   stats: readonly RetroMarqueeStat[],
   look: RetroMarqueeLook & { title?: string; delayMs?: number },
 ): boolean {
-  const age = retroEndAge(key, `${game}-banked`, ended, tick);
+  // A game whose own finish is registered plays that first; the marquee comes when its turn does (lib/roundEnd/run.ts).
+  const turn = ended ? roundEndMarqueeAge(arcadeFxNow()) : undefined;
+  if (turn === null) return false;
+  const age = turn ?? retroEndAge(key, `${game}-banked`, ended, tick);
   if (age === null) return false;
-  retroMarquee(ctx, width, height, look.title ?? RETRO_RUN_BANKED, stats, age - retroFinishWait(game, age, look.delayMs ?? 0), look);
+  retroMarquee(ctx, width, height, look.title ?? RETRO_RUN_BANKED, stats, turn ?? age - retroFinishWait(game, age, look.delayMs ?? 0), look);
   return true;
 }
 
