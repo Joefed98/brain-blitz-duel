@@ -104,6 +104,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   wordsmith: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
   // Word Thief (Dec 2026): as Nucleus, Clear / Done / Enter.
   wordthief: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
+  codebreaker: { mode: "keep", hints: [BACK(/^lift$/i), ENTER(/^check$/i)], note: "1–8 pick a colour on the tray, which is not a pad: no hint" },
 };
 
 export function desktopButtonsOf(type: string | undefined): DesktopButtons | null {
