@@ -6,8 +6,10 @@
  */
 import { memo, useMemo, type CSSProperties, type ReactNode } from "react";
 
+import { ColourMark } from "@/components/puzzles/ColourMark";
 import type { BtlBoard } from "@/lib/duel/ballTrackLogic";
 import { cubicPath, type BtBoardLayout, type BtBoardPose, type Pt } from "@/lib/three/ballTrackBoard";
+import { useMoreContrast } from "@/lib/motion";
 import { BT_ART, BT_CUP_COLOURS, BT_CUP_GLASS, BT_LINK_COLOURS } from "./art";
 
 /** The lever's swing either side of straight down (the gallery's 0.62 rad). */
@@ -171,6 +173,7 @@ const STAR = "M0 -20Q1.4 -1.6 13 0Q1.4 1.6 0 20Q-1.4 1.6 -13 0Q-1.4 -1.6 0 -20Z"
 
 function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids, children }: BallTrackBoardProps) {
   const s = l.s;
+  const marked = useMoreContrast();
   const grainLines = useMemo(() => grain(l.inner.w, l.inner.h), [l.inner.w, l.inner.h]);
   const paddle = useMemo(() => paddlePath(s), [s]);
   const arrow = useMemo(() => arrowPath(s), [s]);
@@ -282,6 +285,7 @@ function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids,
               <rect x={c.x - c.footR - 1} y={c.footY - 0.13 * s} width={c.footR * 2 + 2} height={0.13 * s} fill={col} />
               <path d={`M${f1(c.x - c.rimR * 0.62)} ${f1(c.rimY + 0.17 * s)}L${f1(c.x - c.footR * 0.64)} ${f1(c.footY - 0.17 * s)}`} stroke={BT_ART.white} strokeOpacity={0.42} strokeWidth={Math.max(1.5, 0.05 * s)} strokeLinecap="round" />
               <ellipse cx={c.x} cy={c.rimY} rx={c.rimR} ry={Math.max(2.5, 0.075 * s)} fill={col} fillOpacity={0.25} stroke={g("brass")} strokeWidth={Math.max(2, 0.06 * s)} />
+              {marked ? <ColourMark of={k} x={c.x} y={(c.rimY + c.footY) / 2 + 0.06 * s} size={c.footR * 0.95} /> : null}
               {stray?.cup === k ? <ellipse cx={c.x} cy={c.rimY} rx={c.rimR + 0.07 * s} ry={Math.max(2.5, 0.075 * s) + 0.07 * s} fill="none" stroke={BT_ART.stray} strokeWidth={Math.max(2.5, 0.07 * s)} data-bt-stray="" /> : null}
             </g>
           );
@@ -332,6 +336,7 @@ function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids,
               <circle r={m.r} fill={BT_CUP_COLOURS[m.colour]} />
               <path d={crescent(m.r)} fill={BT_ART.seam} opacity={0.2} />
               <circle cx={-m.r * 0.28} cy={-m.r * 0.34} r={m.r * 0.21} fill={BT_ART.white} />
+              {marked ? <ColourMark of={m.colour} size={m.r * 1.15} /> : null}
               {m.order !== undefined && finish && !finish.last ? <circle r={m.r + 0.3} fill={BT_ART.badge} className="la-fin bt-fin-out" style={{ "--k": m.order } as CSSProperties} /> : null}
             </g>
             {m.order !== undefined && showOrder ? (
