@@ -160,7 +160,7 @@ function Emblem({ tier }: { tier: string }) {
 function Pill({ rank, playerNumber }: { rank: CardPlayer["rank"]; playerNumber: number | null | undefined }) {
   const label = rank ? tierLabel(rank.tier) : null;
   return (
-    <span className="jzcard-pill" data-card-pill="">
+    <span className="jzcard-pill" data-card-pill={!(rank && label) && playerNumber ? "number" : ""}>
       {rank && label ? (
         <>
           <span className="jzcard-pill-label">{label}</span>

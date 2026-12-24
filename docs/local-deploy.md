@@ -143,6 +143,13 @@ Cloudflare → Workers & Pages → **joulz** → **Deployments** → the previou
 
 A rollback changes only the Worker. Migrations are never rolled back; a migration fix is a new file, as always.
 
+## Before a deploy: moved or renamed server functions
+
+A `createServerFn` is called by an id made from its file and its name. A phone that opened the app before the deploy keeps
+the old ids, so a function that was **moved to another file, renamed or deleted** fails for it until it reloads (audit item
+L24). Keep the old export in place (it can simply call the new one) for one deploy, then remove it in the next; or deploy
+when no rooms are open.
+
 ## Step table (the workflow's production job → this script)
 
 | Workflow step | Script | Notes |
