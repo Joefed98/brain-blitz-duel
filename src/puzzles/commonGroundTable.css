@@ -1,8 +1,9 @@
 /* Common Ground's December 2026 look: two cream discs with gold rims (commonGroundTable.tsx). --u is a disc's radius / 188. */
 .ground-stage {
   background:
-    repeating-linear-gradient(135deg, rgba(255, 190, 220, 0.028) 0 1px, transparent 1px 3px),
-    linear-gradient(162deg, #94456a 0%, #6b2647 30%, #451232 62%, #260c2e 100%);
+    repeating-linear-gradient(135deg, rgba(255, 190, 220, 0.045) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(45deg, rgba(20, 0, 16, 0.09) 0 1px, transparent 1px 3px),
+    linear-gradient(155deg, #904363 0%, #6b2743 24%, #4f1836 50%, #37102f 74%, #1f0a28 100%);
 }
 .ground-pair {
   position: relative;
@@ -20,13 +21,13 @@
 .ground-disc {
   position: absolute;
   border-radius: 50%;
+  /* Brushed metal light: the turn's bright and dull streaks as measured off the signed disc, softened towards the middle. */
   background:
-    radial-gradient(circle at 50% 48%, #ecdcc6 0%, rgba(239, 225, 205, 0.86) 22%, rgba(243, 232, 216, 0) 58%),
-    conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0deg, rgba(214, 178, 138, 0.28) 38deg, rgba(255, 255, 255, 0.2) 80deg, rgba(255, 255, 255, 0.85) 112deg, rgba(210, 180, 146, 0.32) 146deg, rgba(228, 198, 164, 0.24) 176deg, rgba(255, 255, 255, 0.9) 216deg, rgba(222, 190, 154, 0.2) 262deg, rgba(255, 252, 244, 0.5) 318deg, rgba(255, 255, 255, 0) 360deg),
-    radial-gradient(circle at 50% 46%, #ecdac3 0%, #f0e2cf 38%, #f7efe2 66%, #efe5d6 100%);
+    radial-gradient(circle at 50% 50%, #eadac3 0%, rgba(234, 218, 195, 0.86) 16%, rgba(236, 221, 200, 0.4) 34%, rgba(240, 228, 210, 0) 54%),
+    conic-gradient(from 0deg, #f1e3cd 0deg, #e4d0b6 20deg, #ebdcc7 36deg, #f7efe2 52deg, #fdf9f2 64deg, #fbf6ed 82deg, #eee3d3 100deg, #dccbb3 122deg, #d6c4aa 142deg, #dac9b0 162deg, #dbcab1 180deg, #e2d2bb 196deg, #eee4d4 212deg, #fcf8f0 226deg, #f9f3e8 240deg, #eddfcb 256deg, #e2ceb3 276deg, #e6d3ba 288deg, #f1e3cd 304deg, #f9efdd 322deg, #fbf2e0 334deg, #f8ecd9 346deg, #f1e3cd 360deg);
   box-shadow:
-    inset 0 0 0 calc(3.2px * var(--u)) #e6c283,
-    inset 0 calc(-3px * var(--u)) calc(2px * var(--u)) calc(2px * var(--u)) rgba(150, 100, 48, 0.4),
+    inset 0 0 0 calc(3.2px * var(--u)) #e9c98c,
+    inset 0 calc(-4px * var(--u)) calc(3px * var(--u)) calc(2px * var(--u)) rgba(150, 100, 48, 0.42),
     0 calc(5px * var(--u)) 0 #a07450,
     0 calc(16px * var(--u)) calc(18px * var(--u)) rgba(10, 0, 12, 0.5);
 }
@@ -36,7 +37,7 @@
   inset: calc(14px * var(--u));
   border: max(0.8px, calc(1.5px * var(--u))) solid #a87444;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 max(0.8px, calc(1.6px * var(--u))) #fff0c9;
+  box-shadow: inset 0 0 0 max(1px, calc(2.6px * var(--u))) #fdf0cf;
   content: "";
 }
 /* The finish brightens the faces. */
@@ -44,7 +45,7 @@
   position: absolute;
   inset: calc(17px * var(--u));
   border-radius: 50%;
-  background: radial-gradient(circle, #efe2cb 0%, #f3e8d6 44%, #fffaf0 62%, #fbf3e4 100%);
+  background: radial-gradient(circle, #eee0c8 0%, #f1e4cf 40%, #f8efde 54%, #fffaf0 66%, #fbf3e4 84%, #f6ead7 100%);
   opacity: var(--lit, 0);
   content: "";
 }

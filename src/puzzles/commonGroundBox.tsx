@@ -35,9 +35,19 @@ export function GroundBoxView() {
   return (
     <div className="ground-box" data-ground-box="" data-arriving={arrived ? undefined : ""} data-still={box.still ? "" : undefined} data-parts={box.parts.length}>
       <svg className="ground-box-rim" viewBox="-150 -150 300 300" aria-hidden="true">
+        <radialGradient id="ground-box-lamp">
+          <stop offset="0.2" stopColor="#FFDC84" stopOpacity="0.8" />
+          <stop offset="1" stopColor="#FFDC84" stopOpacity="0" />
+        </radialGradient>
         {Array.from({ length: LAMPS }, (_, i) => {
           const a = (i / LAMPS) * 2 * Math.PI - Math.PI / 2;
-          return <circle key={i} cx={Math.cos(a) * 143.5} cy={Math.sin(a) * 143.5} r={3.2} fill="#FFF3C4" stroke="#8A5A1C" strokeWidth={1.4} />;
+          const [cx, cy] = [Math.cos(a) * 142.6, Math.sin(a) * 142.6];
+          return (
+            <g key={i}>
+              <circle cx={cx} cy={cy} r={9} fill="url(#ground-box-lamp)" />
+              <circle cx={cx} cy={cy} r={3} fill="#FFF3C4" stroke="#C08A3C" strokeWidth={1.2} />
+            </g>
+          );
         })}
       </svg>
       <span className="ground-box-match" aria-hidden="true">

@@ -272,7 +272,7 @@ export function GroundPair({
   const { r, centres } = box;
   const u = r / 188;
   const result = end?.outcome.result ?? null;
-  const lit = result === "win" ? step(s, 0.1, 0.8) : 0;
+  const lit = result === "win" ? step(s, 0.1, 0.8) : result === "loss" ? 0.75 * step(s, 0.4, 0.8) : 0;
   return (
     <div className="ground-pair" style={{ width: w, height: h }} role="group" aria-label={label} data-pair={index}>
       {centres.map(([cx, cy], i) => (
@@ -361,7 +361,7 @@ function Beams({ w, h, box, s, win, puzzle, index, shared }: { w: number; h: num
     <g pointerEvents="none" data-ground-beams={win ? "win" : "loss"}>
       <defs>
         {at.map(([x, y], i) => (
-          <radialGradient key={i} id={`ground-dark-${i}`} gradientUnits="userSpaceOnUse" cx={x} cy={y} r={r * (1.2 + 0.16 * settle)}>
+          <radialGradient key={i} id={`ground-dark-${i}`} gradientUnits="userSpaceOnUse" cx={x} cy={y} r={r * (1.08 + 0.14 * settle)}>
             <stop offset="0" stopColor="#201A4A" stopOpacity="0" />
             <stop offset="0.34" stopColor="#201A4A" stopOpacity="0.04" />
             <stop offset="0.68" stopColor="#1E1842" stopOpacity="0.62" />
@@ -376,8 +376,8 @@ function Beams({ w, h, box, s, win, puzzle, index, shared }: { w: number; h: num
           </radialGradient>
         ))}
         <linearGradient id="ground-felt" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#24123C" stopOpacity="0.8" />
-          <stop offset="1" stopColor="#170B45" stopOpacity="0.82" />
+          <stop offset="0" stopColor="#190E33" stopOpacity="0.84" />
+          <stop offset="1" stopColor="#0E0A33" stopOpacity="0.86" />
         </linearGradient>
       </defs>
       {win ? centres.map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r={r * 0.34} fill="url(#ground-glow)" opacity={step(s, 0.1, 0.4) * (1 - step(s, 0.7, 0.5))} />) : null}
@@ -399,7 +399,7 @@ function Beams({ w, h, box, s, win, puzzle, index, shared }: { w: number; h: num
         ? at.map(([x, y], d) => (
             <g key={d} transform={`translate(${x} ${y})`} fill="none" stroke="#62D2F2" data-ripples="">
               {sweep.map(({ out, i }) => {
-                const rx = r * (0.16 + (0.13 + 0.095 * (2 - i)) * out) * (1 - 0.18 * settle);
+                const rx = r * (0.16 + (0.125 + 0.08 * (2 - i)) * out) * (1 - 0.18 * settle);
                 return out ? <ellipse key={i} rx={rx} ry={rx * 0.77} strokeWidth={(2.6 - 0.8 * settle) * (r / 188)} opacity={out * (0.95 - 0.35 * settle)} /> : null;
               })}
             </g>

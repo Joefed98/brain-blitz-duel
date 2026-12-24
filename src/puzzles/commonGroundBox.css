@@ -4,18 +4,18 @@
   width: 300px;
   height: 300px;
   border-radius: 50%;
-  background: linear-gradient(140deg, #ffe39a 0%, #f2b548 26%, #a8651f 52%, #e9b355 78%, #b8742c 100%);
-  box-shadow: 0 4px 0 #6d3f16, 0 14px 18px rgba(8, 2, 14, 0.6);
+  background: conic-gradient(from 0deg, #ffe9ac 0deg, #e2ab55 38deg, #c9843a 66deg, #fff0c4 98deg, #e0a854 128deg, #b06a2a 160deg, #d8983f 186deg, #ffe7a4 226deg, #fff3cf 262deg, #d59a45 292deg, #f0c06a 326deg, #ffe9ac 360deg);
+  box-shadow: 0 4px 0 #7a4524, 0 14px 18px rgba(8, 2, 14, 0.6);
   font-family: var(--jz-font);
   color: var(--jz-white);
 }
 .ground-box::before {
   position: absolute;
-  inset: 11px;
-  border: 1.6px solid #f4ead0;
+  inset: 7px;
+  border: 1.4px solid #fff0c0;
   border-radius: 50%;
-  background: radial-gradient(circle at 26% 26%, #22b8a2 0%, #0b8580 24%, #06505c 58%, #04323f 100%);
-  box-shadow: 0 0 0 2px #07343c;
+  background: radial-gradient(circle 215px at 37% 37%, #16b09a 0%, #0c9085 20%, #076a6c 42%, #044552 66%, #02303f 84%, #022a3a 100%);
+  box-shadow: inset 0 0 0 3px #04303c, inset 0 0 0 4.5px #fbeecb;
   content: "";
 }
 .ground-box-rim {
@@ -42,12 +42,12 @@
   height: 68px;
   flex: none;
   place-items: center;
-  border: 1.6px solid #4fdcc4;
+  border: 1.6px solid #6fe6d0;
   border-radius: 50%;
-  background: rgba(3, 52, 64, 0.5);
-  box-shadow: 0 5px 5px rgba(2, 26, 36, 0.45);
-  color: #fff6cf;
-  font-size: 41px;
+  background: #02414f;
+  box-shadow: 0 4px 2px rgba(2, 26, 36, 0.6);
+  color: #fff3cc;
+  font-size: 38px;
   font-stretch: 125%;
   font-weight: var(--jz-weight-black);
   font-variant-numeric: tabular-nums;
@@ -75,11 +75,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 2px solid #ffe7a6;
+  border: 2.4px solid #fff0b8;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 28%, #ffe08c 0%, #ffbf58 48%, #ef9434 100%);
-  box-shadow: 0 0 0 1.6px #8a5a1c, 0 5px 5px rgba(2, 26, 36, 0.5);
-  color: #35160c;
+  background: radial-gradient(circle at 36% 30%, #ffe794 0%, #ffd070 26%, #f9b34e 62%, #ec9640 100%);
+  box-shadow: 0 4px 2px rgba(2, 26, 36, 0.55);
+  color: #41202a;
   text-align: center;
 }
 .ground-box li:nth-child(2) {
@@ -135,6 +135,7 @@
   font-weight: var(--jz-weight-bold);
   line-height: 15px;
   text-align: center;
+  text-wrap: balance;
   color: #fff6df;
 }
 .ground-box p i {
@@ -152,15 +153,15 @@
 .ground-box button {
   height: 44px;
   flex: none;
-  padding: 0 24px;
+  padding: 0 23px;
   border: 0;
-  border-radius: 22px;
-  background: linear-gradient(180deg, #a6f7de 0%, #5fe0c0 55%, #37bfa2 100%);
-  box-shadow: inset 0 1px 0 #d8fff2, 0 2px 0 #0b6157;
-  color: #06303a;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #9ffbdf 0%, #6fe9c8 50%, #3fd0ac 100%);
+  box-shadow: 0 2px 0 #04303c;
+  color: #053b4a;
   font: inherit;
-  font-size: 16px;
-  font-stretch: 120%;
+  font-size: 15px;
+  font-stretch: 118%;
   font-weight: var(--jz-weight-black);
 }
 .ground-box button:active {
