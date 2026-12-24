@@ -3,8 +3,7 @@
 Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/chain/` and on
 `scripts/shots/signed-compare.ts`'s sheets (`docs/design/build-sheets-dec-2026/chain/`). The Normal board was the same deal as the picture. Most visible first.
 
-1. **Performance box, loss parts.** Picture: "Chain", "Speed" and "Accuracy" on both outcomes. Built: "Links made" and "Time" on a
-   loss ("45 s of 45"). The rounds dealt today store one figure for an unfinished chain, so the shared box adds the time.
+1. **Performance box, loss parts.** Picture: "Links made" and "Early links". Built: "Links made" and "Time" ("45 s of 45"). The rounds dealt today store one figure for an unfinished chain, so the shared box adds the time.
 2. **Performance box, result line.** Picture: "40 links without a break". Built: the shared stored line
    (`usePerformanceBox().line`), as the build guide asks.
 3. **Win, the necklace's links.** The picture's links interlock with splayed ends down both sides. Built: flat links under each
