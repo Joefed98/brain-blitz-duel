@@ -10,6 +10,7 @@
  *
  * `win@0.5` holds the finish half way through (roundEnd/moment.ts, the shared field every game draws from).
  */
+import { DRIVERS } from "./drivers";
 import { existsSync, mkdirSync } from "node:fs";
 import type { Browser, Page } from "playwright";
 
@@ -85,7 +86,7 @@ async function shot(level: string, state: string, w: number, h: number): Promise
   const { page, close } = await open(reveal ? full : splitPuzzle(full).pub, w, h, reveal);
   try {
     const [kind, at] = state.split("@") as [string, string | undefined];
-    const values = play!.seed(full, kind === "reveal" || kind === "yours" ? "win" : kind);
+    const values = play!.seed(full, kind === "reveal" || kind === "yours" ? "win" : kind === "solve" ? "start" : kind);
     await page.evaluate(async (v) => {
       const seed = (await import(/* @vite-ignore */ "/scripts/shots/seed.tsx")) as { seedStageState: (k: string[], v: Record<string, unknown>) => void };
       seed.seedStageState(["practice-1", "practice-2", "practice-3"], v);
@@ -93,7 +94,12 @@ async function shot(level: string, state: string, w: number, h: number): Promise
     await page.locator("[data-game-page-play]").first().click({ timeout: 30_000 });
     await page.locator("[data-game-stage] [data-stage-column]").first().waitFor({ timeout: 60_000 });
     await page.waitForTimeout(900);
-    await play!.after?.(page, full, kind);
+    // "solve": the game's own driver plays the whole answer on the screen.
+    if (kind === "solve") {
+      await (play!.solve?.(page, full) ?? DRIVERS[GAME as keyof typeof DRIVERS]!.solve!({ page, puzzle: full } as never));
+      await page.waitForTimeout(700);
+      console.log(`${GAME} ${level} ${w}x${h} solved:`, (await page.locator("[data-play-count]").first().innerText().catch(() => "no count")).replace(/\n/g, "  "), "|", await page.locator("[data-game-stage] button:enabled").count(), "buttons live");
+    } else await play!.after?.(page, full, kind);
     if (reveal) {
       if (reveal === "loss") await page.clock.fastForward(300_000);
       await page.locator("[data-reveal-score]").first().waitFor({ timeout: 30_000 });

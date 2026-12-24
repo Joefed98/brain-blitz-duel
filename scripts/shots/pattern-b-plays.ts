@@ -25,6 +25,8 @@ export interface LooksPlay {
   answer: (full: never, state: string) => string;
   /** Anything more to do on the page once the board is up. */
   after?: (page: Page, full: never, state: string) => Promise<void>;
+  /** The whole answer played on the screen by real input, where scripts/shots/drivers has no driver for today's rules. */
+  solve?: (page: Page, full: never) => Promise<void>;
   winMs: number;
   lossMs: number;
   winBox: LooksBox;
@@ -113,6 +115,18 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
       const full = raw as PipesPuzzleData, events = LOOKS_PLAYS.pipes!.seed(raw, state.startsWith("loss") ? "loss" : "win")["pipeEvents"] as PipesEvent[];
       return encodePipesLog(runPipes(full, events, 120_000).sides, events);
     },
+    // Each turn a tap on the side of the pipe it goes, then the source for the valve.
+    solve: async (page, raw) => {
+      const full = raw as PipesPuzzleData;
+      const tap = async (cell: number, at: number) => {
+        const box = (await page.locator(`[data-game-stage] [data-pipe-index="${cell}"]`).first().boundingBox())!;
+        await page.mouse.click(box.x + box.width * at, box.y + box.height / 2);
+      };
+      for (const e of pipesTurns(full, new Set())) await tap(e.cell, e.dir > 0 ? 0.75 : 0.25);
+      await tap(full.source, 0.5);
+      // The water runs one layer at a time: long enough for the longest way round.
+      await page.waitForTimeout(Math.min(28_000, (full.layerMs ?? 1000) * 24));
+    },
     winBox: { score: 194, shown: 194, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 24, shown: 24, max: 30 }, { name: "Turns", value: 20, shown: 20, max: 20 }], line: "Solved in 53.2 s" },
     lossBox: { score: 116, shown: 116, parts: [{ name: "Progress", value: 116, shown: 116, max: 149 }], line: "22 of 25 tiles joined" },
   },
@@ -121,6 +135,23 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
     lossMs: 3200,
     seed: (raw, state) => (state === "start" || state === "intro" ? {} : { pushMoves: heaveMoves(raw as PushPuzzleData, state) }),
     answer: (raw, state) => encodePushMoves(heaveMoves(raw as PushPuzzleData, state.startsWith("loss") ? "loss" : "win")),
+    // Swipes on a phone, the arrow keys with a mouse (a touch screen takes no keys).
+    solve: async (page, raw) => {
+      const keys: Record<SlideDir, [string, number, number]> = { U: ["ArrowUp", 0, -1], D: ["ArrowDown", 0, 1], L: ["ArrowLeft", -1, 0], R: ["ArrowRight", 1, 0] };
+      const mouse = await page.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches);
+      const box = (await page.locator(".hv-play").first().boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
+      for (const dir of heaveMoves(raw as PushPuzzleData, "win")) {
+        const [key, dx, dy] = keys[dir];
+        if (mouse) await page.keyboard.press(key);
+        else {
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x + dx * 60, y + dy * 60, { steps: 4 });
+          await page.mouse.up();
+        }
+        await page.waitForTimeout(150);
+      }
+    },
     winBox: { score: 194, shown: 194, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 24, shown: 24, max: 30 }, { name: "Moves", value: 20, shown: 20, max: 20 }], line: "Solved in 71.4 s" },
     lossBox: { score: 118, shown: 118, parts: [{ name: "Progress", value: 118, shown: 118, max: 149 }], line: "4 of 5 crates home" },
   },
@@ -203,6 +234,18 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
       if (state !== "carry") await page.mouse.up();
       await page.waitForTimeout(250);
       console.log(state, await page.locator("[data-ut-stage] .look-count").first().innerText().catch(() => "no count"));
+    },
+    // Every proved bead dragged home.
+    solve: async (page, raw) => {
+      const full = raw as UntanglePuzzleData, box = (await page.locator("[data-ut-board]").first().boundingBox())!;
+      const at = (q: readonly number[]) => utToPx({ bw: box.width, bh: box.height, pad: 26 }, q).map((v, i) => v + (i ? box.y : box.x)) as [number, number];
+      for (const d of full.order!) {
+        await page.mouse.move(...at(full.dots[d]!));
+        await page.mouse.down();
+        await page.mouse.move(...at(full.home![d]!), { steps: 6 });
+        await page.mouse.up();
+        await page.waitForTimeout(200);
+      }
     },
     winBox: { score: 196, shown: 196, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 26, shown: 26, max: 30 }, { name: "Moves", value: 20, shown: 20, max: 20 }], line: "2 moves, on par" },
     lossBox: { score: 82, shown: 82, parts: [{ name: "Progress", value: 82, shown: 82, max: 130 }], line: "6 of 8 crossings gone" },
