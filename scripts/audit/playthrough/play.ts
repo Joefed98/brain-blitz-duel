@@ -186,8 +186,9 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
     if (again) {
       await page.evaluate(() => Object.assign((window as any).__pt, { draw: true, gl: true, cues: [], texts: {} }));
       await page.getByRole("button", { name: "Play again" }).first().evaluate((el) => (el as HTMLElement).click());
-      for (let i = 0; i < 300 && !(await ready.count()); i++) {
-        await run(50);
+      // Play again opens in its 3-2-1, which starts the round by itself: small steps, or a slow page passes Ready by.
+      for (let i = 0; i < 900 && !(await ready.count()); i++) {
+        await run(i < 40 ? 4 : 17);
         await wait(40);
       }
     } else {
@@ -195,7 +196,7 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
       if (bar) await (await ctx.newCDPSession(page)).send("Emulation.setSafeAreaInsetsOverride" as any, { insets: { top: 47, bottom: bar, left: 0, right: 0, topMax: 47, bottomMax: bar, leftMax: 0, rightMax: 0 } } as any);
       await page.goto(practiceGameUrl(URL_, game as never), { waitUntil: "domcontentloaded" });
     }
-    await ready.waitFor({ timeout: 150_000 });
+    await ready.waitFor({ timeout: again ? 40_000 : 150_000 });
     mark("ready");
     const deal = deals.get(game, level)!;
     const plan = deal.plans.find((p) => p.kind === kind)!;
@@ -357,6 +358,7 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
     Object.assign(rec, { graded: graded && { ...graded, extra: undefined }, gradeCount, parts: graded?.extra ? Object.fromEntries(Object.entries(JSON.parse(graded.extra)).filter(([k]) => /^part_/.test(k))) : null, answer: typeof sent === "string" ? Bun.hash(sent.replace(/#c?diag.*$/, "")).toString(36) : null, claimed: typeof sent === "string" ? sent.slice(0, 60) : null });
   } catch (e) {
     rec.errors.push(`tool: ${String((e as Error).message).split("\n").slice(0, 2).join(" ")}`);
+    rec.stuck = await page.evaluate(() => document.body.innerText.replace(/\n+/g, " / ").slice(0, 600)).catch(() => "");
     await page.screenshot({ path: `${dir}/${level}-${size[0]}-${view}-${kind}-99-stuck.jpg`, type: "jpeg", quality: 70 }).catch(() => {});
   }
   rec.marks = marks;
@@ -372,7 +374,7 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
 function done(game: string, level: string, size: [number, number], view: string, kind: string): boolean {
   const file = `${OUT}/${game}/runs.jsonl`;
   if (!args.includes("--resume") || !existsSync(file)) return false;
-  return readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l)).some((r) => r.level === level && r.size === size.join("x") && r.view === view && r.run === kind && !r.errors.some((e: string) => e.startsWith("tool:")));
+  return readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).some((r) => r.level === level && r.size === size.join("x") && r.view === view && r.run === kind && !r.errors.some((e: string) => e.startsWith("tool:")));
 }
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });

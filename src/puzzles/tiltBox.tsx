@@ -49,12 +49,14 @@ export function TiltBox() {
   );
   const jewel = (x: number, y: number, tone: string) => (
     <g transform={`translate(${x} ${y})`}>
-      <circle r="21.4" fill="#4A220A" />
-      <circle r="19.6" fill={`url(#${id}-ring)`} />
-      <circle r="16.4" fill="#3A1D0A" />
-      <circle r="14.6" fill={`url(#${id}-${tone})`} />
-      <ellipse cx="-4.6" cy="-6.4" rx="4.4" ry="2.8" fill="#FFFFFF" fillOpacity=".9" transform="rotate(-14)" />
-      <path d="M3 11.2A11.6 11.6 0 0 0 11 3.6" fill="none" stroke="#FFFFFF" strokeOpacity=".75" strokeWidth="1.6" strokeLinecap="round" />
+      <circle r="21" fill="#4A220A" />
+      <circle r="19.4" fill={`url(#${id}-${tone === "blue" ? "lip" : "rim"})`} />
+      <circle r="17.6" fill="none" stroke={tone === "blue" ? "#C98A3C" : "#FFE9A8"} strokeWidth="1.8" strokeOpacity=".8" />
+      <circle r="16.4" fill="#241008" />
+      <circle r="14" fill={`url(#${id}-${tone})`} />
+      <circle r="13.2" fill="none" stroke={tone === "blue" ? "#4FA6FF" : "#FF9A6A"} strokeOpacity=".35" strokeWidth="1" />
+      <ellipse cx="-4.4" cy="-5.6" rx="4.6" ry="3.2" fill="#FFFFFF" fillOpacity=".85" transform="rotate(-20)" filter={`url(#${id}-soft)`} />
+      <path d="M2.4 10.4A10.8 10.8 0 0 0 10.2 3.2" fill="none" stroke="#FFFFFF" strokeOpacity=".62" strokeWidth="1.5" strokeLinecap="round" />
     </g>
   );
   return (
@@ -62,14 +64,15 @@ export function TiltBox() {
       <div className="tilt-box__plate">
         <svg viewBox="-2 -2 334 226" className="tilt-box__art" aria-hidden="true">
           <defs>
+            <filter id={`${id}-soft`} x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation=".7" /></filter>
             <linearGradient id={`${id}-gold`} x1="0" y1=".1" x2="1" y2=".9">
               <stop offset="0" stopColor="#FFE48E" />
-              <stop offset=".2" stopColor="#E7A84A" />
-              <stop offset=".44" stopColor="#FFDC78" />
-              <stop offset=".6" stopColor="#DE9A3A" />
-              <stop offset=".72" stopColor="#BE7422" />
-              <stop offset=".86" stopColor="#FFD773" />
-              <stop offset="1" stopColor="#D48E32" />
+              <stop offset=".2" stopColor="#E9AC4E" />
+              <stop offset=".46" stopColor="#FFDC78" />
+              <stop offset=".6" stopColor="#E3A344" />
+              <stop offset=".71" stopColor="#B87024" />
+              <stop offset=".84" stopColor="#FFDC7C" />
+              <stop offset="1" stopColor="#D8943A" />
             </linearGradient>
             <linearGradient id={`${id}-dial`} x1=".1" y1="0" x2=".8" y2="1">
               <stop offset="0" stopColor="#F2BE62" />
@@ -82,25 +85,43 @@ export function TiltBox() {
               <stop offset=".5" stopColor="#D7A048" />
               <stop offset="1" stopColor="#9C5A1C" />
             </linearGradient>
+            <linearGradient id={`${id}-rim`} x1=".3" y1="0" x2=".6" y2="1">
+              <stop offset="0" stopColor="#FFF0B0" />
+              <stop offset=".1" stopColor="#F7CC74" />
+              <stop offset=".5" stopColor="#D9983F" />
+              <stop offset=".8" stopColor="#A9591C" />
+              <stop offset="1" stopColor="#D58A38" />
+            </linearGradient>
+            <linearGradient id={`${id}-lip`} x1=".3" y1="0" x2=".6" y2="1">
+              <stop offset="0" stopColor="#8A541C" />
+              <stop offset=".3" stopColor="#C88A38" />
+              <stop offset=".75" stopColor="#F3C268" />
+              <stop offset="1" stopColor="#FFE9A8" />
+            </linearGradient>
             <radialGradient id={`${id}-rivet`} cx=".36" cy=".3" r=".8">
-              <stop offset="0" stopColor="#F3BC84" />
-              <stop offset=".4" stopColor="#A85E26" />
-              <stop offset="1" stopColor="#4C1F08" />
+              <stop offset="0" stopColor="#F6C48A" />
+              <stop offset=".34" stopColor="#A4561E" />
+              <stop offset=".8" stopColor="#4A1C06" />
+              <stop offset="1" stopColor="#2C0F03" />
             </radialGradient>
             <radialGradient id={`${id}-blue`} cx=".36" cy=".3" r=".85">
-              <stop offset="0" stopColor="#6CC4FF" />
-              <stop offset=".45" stopColor="#1C62F2" />
-              <stop offset="1" stopColor="#04176E" />
+              <stop offset="0" stopColor="#7FD2FF" />
+              <stop offset=".34" stopColor="#1E7CFA" />
+              <stop offset=".62" stopColor="#0B3BD6" />
+              <stop offset="1" stopColor="#020F58" />
             </radialGradient>
             <radialGradient id={`${id}-amber`} cx=".36" cy=".3" r=".85">
-              <stop offset="0" stopColor="#FFC07A" />
-              <stop offset=".45" stopColor="#FF7A1C" />
-              <stop offset="1" stopColor="#9E2C02" />
+              <stop offset="0" stopColor="#FFCB92" />
+              <stop offset=".34" stopColor="#FF8636" />
+              <stop offset=".64" stopColor="#F05A12" />
+              <stop offset="1" stopColor="#8C1E04" />
             </radialGradient>
-            <radialGradient id={`${id}-on`} cx=".36" cy=".32" r=".8">
+            <radialGradient id={`${id}-on`} cx=".42" cy=".38" r=".62">
               <stop offset="0" stopColor="#FFFDE4" />
-              <stop offset=".45" stopColor="#FFD257" />
-              <stop offset="1" stopColor="#1D6A6C" />
+              <stop offset=".3" stopColor="#FFDF70" />
+              <stop offset=".52" stopColor="#B79A3E" />
+              <stop offset=".72" stopColor="#0F5264" />
+              <stop offset="1" stopColor="#052C3C" />
             </radialGradient>
             <radialGradient id={`${id}-off`} cx=".36" cy=".32" r=".8">
               <stop offset="0" stopColor="#C9D3E0" />
@@ -108,25 +129,28 @@ export function TiltBox() {
               <stop offset="1" stopColor="#2A130A" />
             </radialGradient>
             <pattern id={`${id}-wood`} width="60" height="13" patternUnits="userSpaceOnUse">
-              <rect width="60" height="13" fill="#6E311A" />
-              <path d="M0 3.4Q20 1.6 60 3.8M0 8.6Q34 10.6 60 8.2" stroke="#8E4A2A" strokeWidth="1.1" fill="none" />
-              <path d="M0 12.6H60" stroke="#451A0A" strokeWidth="1" />
+              <rect width="60" height="13" fill="#6A301C" />
+              <path d="M0 3.6Q24 2.8 60 3.8M0 8.4Q34 9.2 60 8.2" stroke="#7C3B22" strokeWidth="1.4" fill="none" />
+              <path d="M0 12.4H60" stroke="#A6643A" strokeWidth=".8" />
+              <path d="M0 11.6H60" stroke="#451A0A" strokeWidth=".8" />
             </pattern>
             <pattern id={`${id}-fleck`} width="43" height="37" patternUnits="userSpaceOnUse">
               <g fill="#FFF4C4" fillOpacity=".5"><circle cx="5" cy="8" r=".6" /><circle cx="22" cy="3" r=".5" /><circle cx="36" cy="19" r=".6" /><circle cx="13" cy="27" r=".5" /></g>
               <g fill="#A8651C" fillOpacity=".35"><circle cx="17" cy="14" r=".6" /><circle cx="31" cy="31" r=".6" /><circle cx="3" cy="21" r=".5" /></g>
             </pattern>
           </defs>
-          <path d={EDGE} fill="#1D0B04" stroke="#1D0B04" strokeWidth="5" strokeLinejoin="round" />
-          <path d={EDGE} fill={`url(#${id}-wood)`} stroke="#F3B95C" strokeWidth="1.6" />
-          <path d={FACE} fill="#FFF3B8" stroke="#8E4C18" strokeWidth="1" transform="translate(-.6 -.6)" />
+          <path d={EDGE} fill="#1D0B04" stroke="#1D0B04" strokeWidth="6" strokeLinejoin="round" />
+          <path d={EDGE} fill={`url(#${id}-wood)`} stroke="#F0B25A" strokeWidth="2" />
+          <path d={FACE} fill="none" stroke="#8E4C18" strokeWidth="3.6" strokeOpacity=".7" />
           <path d={FACE} fill={`url(#${id}-gold)`} />
           <path d={FACE} fill={`url(#${id}-fleck)`} />
+          {/* The face's bevel: a bright cut edge all the way round. */}
+          <path d={FACE} fill="none" stroke="#FFF4BE" strokeWidth="2.2" strokeLinejoin="miter" />
           {/* The dial. */}
-          <circle cx={DX - 11} cy={DY} r="64" fill={`url(#${id}-ring)`} />
-          <circle cx={DX - 11} cy={DY + 0.8} r="59.6" fill="#9A5E1E" />
-          <circle cx={DX - 11} cy={DY + 1.6} r="59" fill={`url(#${id}-dial)`} />
-          <circle cx={DX - 11} cy={DY + 1.6} r="54.6" fill="none" stroke="#6A3A10" strokeWidth="5" strokeDasharray="1.5 7.0265" strokeOpacity=".85" />
+          <circle cx={DX - 11} cy={DY + 0.4} r="64.6" fill={`url(#${id}-rim)`} />
+          <circle cx={DX - 11} cy={DY + 0.8} r="59.6" fill={`url(#${id}-lip)`} />
+          <circle cx={DX - 11} cy={DY + 1.6} r="58" fill={`url(#${id}-dial)`} />
+          <circle cx={DX - 11} cy={DY + 1.6} r="52.6" fill="none" stroke="#5E3210" strokeWidth="5.4" strokeDasharray="1.7 5.1853" strokeOpacity=".9" />
           {/* The channels from the dial to its marbles. */}
           <g fill="none" strokeLinejoin="round">
             {[["#FFE9A6", 11.4], ["#7C3F12", 9.6], ["#3E1C08", 7.4]].map(([tone, w]) => (
@@ -161,9 +185,9 @@ export function TiltBox() {
             <text x={DX - 11} y={DY + 4} textAnchor="middle" className="tilt-box__wait" textLength={score.length > 10 ? 92 : undefined} lengthAdjust="spacingAndGlyphs">{score}</text>
           )}
           {Array.from({ length: all }, (_, n) => (
-            <g key={n} transform={`translate(${DX - 11 + (n - (all - 1) / 2) * 14} 120)`}>
-              <circle r="6" fill="#7A4312" fillOpacity=".55" />
-              <circle r="5.2" fill={`url(#${id}-${n < lit ? "on" : "off"})`} />
+            <g key={n} transform={`translate(${DX - 11 + (n - (all - 1) / 2) * 13.8} 119)`}>
+              <circle r="6.2" fill="#FFF0B4" fillOpacity=".5" cy=".5" />
+              <circle r="5.4" fill={`url(#${id}-${n < lit ? "on" : "off"})`} />
             </g>
           ))}
           {([[maze, 266, 41, 61], [par, 239, 112, 132]] as const).map(([part, x, y, under]) =>
