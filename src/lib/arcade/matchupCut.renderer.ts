@@ -91,21 +91,21 @@ const rgb = (hex: string): Rgb => {
 };
 const mix = (a: string, b: string, t: number): string => {
   const p = rgb(a), q = rgb(b);
-  return `rgb(${p.map((v, i) => Math.round(v + ((q[i] ?? 0) - v) * t)).join(",")})`;
+  return `#${p.map((v, i) => Math.round(v + ((q[i] ?? 0) - v) * t).toString(16).padStart(2, "0")).join("")}`;
 };
 const fade = (hex: string, alpha: number): string => `rgba(${rgb(hex).join(",")},${alpha})`;
 
-interface Stone { lit: string; main: string; low: string; deep: string; edge: string; glow: string }
-/** Each cut's own stone, sampled from the signed picture: its lit crown, its body, its shaded pavilion and its rim. */
+interface Stone { lit: string; main: string; face: string; low: string; deep: string; edge: string; glow: string }
+/** Each cut's own stone, sampled from the signed picture: its lit crown, its body, its table, its two shaded planes and its rim. */
 const STONES: readonly Stone[] = [
-  { lit: "#FFEB7C", main: "#FBC91F", low: "#C07C12", deep: "#5E3305", edge: "#FFF3B0", glow: "#C98A14" },
-  { lit: "#FF7C7E", main: "#EE1F2D", low: "#B00D1E", deep: "#5E0511", edge: "#FFB4B4", glow: "#C01526" },
-  { lit: "#7CC9FF", main: "#2F96F7", low: "#1C5FCB", deep: "#12357F", edge: "#A9F1FF", glow: "#1E63D8" },
-  { lit: "#8CF7B0", main: "#1FD967", low: "#0B9A45", deep: "#054A24", edge: "#B8FFD0", glow: "#12A85A" },
-  { lit: "#E3B4FF", main: "#B45CF2", low: "#7D2FD0", deep: "#43127F", edge: "#F4DBFF", glow: "#8E3BE0" },
-  { lit: "#FF9BF6", main: "#EE38E8", low: "#A9139F", deep: "#5B0560", edge: "#FFC4FB", glow: "#C21FBC" },
-  { lit: "#A6FEFF", main: "#22EBEF", low: "#11AAB6", deep: "#0A5C6B", edge: "#CFFFFF", glow: "#12B9C4" },
-  { lit: "#FFFFFF", main: "#F3EDDF", low: "#C2B6A1", deep: "#857865", edge: "#FFFFFF", glow: "#A79A86" },
+  { lit: "#FFF08A", main: "#FBD030", face: "#F5B512", low: "#9A6310", deep: "#824710", edge: "#FFF3B0", glow: "#C98A14" },
+  { lit: "#FF8791", main: "#F4303F", face: "#EA1527", low: "#BC0E22", deep: "#8E0A1C", edge: "#FFB4B4", glow: "#C01526" },
+  { lit: "#6CC4F4", main: "#1F8CFA", face: "#30A1FC", low: "#1B5DBE", deep: "#1448A0", edge: "#A9F1FF", glow: "#1E63D8" },
+  { lit: "#8CF7B0", main: "#22D662", face: "#08D960", low: "#0B923A", deep: "#0A5C30", edge: "#B8FFD0", glow: "#12A85A" },
+  { lit: "#EFB6FF", main: "#D07AFA", face: "#C873F8", low: "#9340C9", deep: "#6E2FA8", edge: "#F4DBFF", glow: "#8E3BE0" },
+  { lit: "#FFB0FF", main: "#FA58F6", face: "#EE34DE", low: "#A8188D", deep: "#710C59", edge: "#FFC4FB", glow: "#C21FBC" },
+  { lit: "#A6FEFF", main: "#34F2F6", face: "#0CE4E9", low: "#1EA3B1", deep: "#157F90", edge: "#CFFFFF", glow: "#12B9C4" },
+  { lit: "#FFFFFF", main: "#F3EDDF", face: "#EDE5D4", low: "#B9AC96", deep: "#8D7F6B", edge: "#FFFFFF", glow: "#A79A86" },
 ];
 const colourOf = (kind: number): number => (kind >= 0 && kind < 6 ? kind : kind === MATCHUP_KIND7 ? 6 : kind === MATCHUP_KIND8 ? 7 : -1);
 
@@ -116,37 +116,32 @@ const ring = (n: number, turn: number, r: (k: number) => number): Pt[] =>
     const a = turn + (k / n) * TAU;
     return [Math.cos(a) * r(k), Math.sin(a) * r(k)] as const;
   });
+/** The heart's cut: its notch, the left side down to the point, and back up the right. */
 const heart = (): Pt[] => {
-  const out: Pt[] = [];
-  for (let k = 0; k < 16; k++) {
-    const t = (k / 16) * TAU;
-    const x = 16 * Math.sin(t) ** 3;
-    const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-    out.push([(x * 0.95) / 16, ((y - 1) * 0.93) / 16]);
-  }
-  return out;
+  const left: Pt[] = [[-0.2, -0.78], [-0.49, -0.86], [-0.76, -0.73], [-0.94, -0.4], [-0.85, -0.05], [-0.66, 0.2], [-0.36, 0.54]];
+  return [[0, -0.55], ...left.map(([x, y]) => [-x, y] as const), [0, 0.89], ...[...left].reverse()];
 };
 const octagon = (s: number, c: number): Pt[] => [[-s + c, -s], [s - c, -s], [s, -s + c], [s, s - c], [s - c, s], [-s + c, s], [-s, s - c], [-s, -s + c]];
 
 interface Cut { outer: readonly Pt[]; table: readonly Pt[] }
 const scaled = (pts: readonly Pt[], k: number, dy = 0, about = 0): Pt[] => pts.map(([x, y]) => [x * k, about + (y - about) * k + dy] as const);
 const CUTS: readonly Cut[] = (() => {
-  const gold = ring(12, -Math.PI / 2, () => 1);
-  const square = octagon(0.9, 0.29);
-  const tri: Pt[] = [[0, -1], [1, 0.84], [-1, 0.84]];
+  const gold = ring(10, -Math.PI / 2, () => 1.01);
+  const square = octagon(0.89, 0.3);
+  const tri: Pt[] = [[0, -1.01], [0.99, 0.83], [-0.99, 0.83]];
   const diamond: Pt[] = [[0, -1.02], [0.99, 0], [0, 1.02], [-0.99, 0]];
-  const star = ring(10, -Math.PI / 2, (k) => (k % 2 ? 0.49 : 1.02));
+  const star = ring(10, -Math.PI / 2, (k) => (k % 2 ? 0.475 : 1.02));
   const hex = ring(6, -Math.PI / 2, () => 1.01);
   const love = heart();
   const pearl = pearlCutPoints(0, 0, 1) as Pt[];
   return [
-    { outer: gold, table: scaled(gold, 0.56) },
-    { outer: square, table: scaled(square, 0.6, -0.02) },
-    { outer: tri, table: [[0, -0.6], [0.61, 0.5], [-0.61, 0.5]] },
-    { outer: diamond, table: scaled(diamond, 0.54, -0.04) },
-    { outer: star, table: scaled(star, 0.6, -0.02) },
-    { outer: hex, table: scaled(hex, 0.6, -0.02) },
-    { outer: love, table: scaled(love, 0.56, -0.05) },
+    { outer: gold, table: scaled(gold, 0.49) },
+    { outer: square, table: scaled(square, 0.505, -0.06) },
+    { outer: tri, table: [[0, -0.6], [0.56, 0.41], [-0.56, 0.41]] },
+    { outer: diamond, table: scaled(diamond, 0.51, -0.07) },
+    { outer: star, table: scaled(star, 0.62, -0.03) },
+    { outer: hex, table: scaled(hex, 0.515, -0.07) },
+    { outer: love, table: scaled(love, 0.5, -0.08) },
     { outer: pearl, table: scaled(pearl, 0.56, 0.04) },
   ];
 })();
@@ -181,8 +176,8 @@ function underGem(c: Ctx, glow: string, wide = 0.62): void {
   c.translate(0, 0.93);
   c.scale(1, 0.26);
   const pool = c.createRadialGradient(0, 0, 0, 0, 0, wide * 1.35);
-  pool.addColorStop(0, fade(glow, 0.62));
-  pool.addColorStop(0.6, fade(glow, 0.25));
+  pool.addColorStop(0, fade(glow, 0.5));
+  pool.addColorStop(0.6, fade(glow, 0.2));
   pool.addColorStop(1, fade(glow, 0));
   c.fillStyle = pool;
   c.beginPath();
@@ -212,55 +207,52 @@ function paintStone(c: Ctx, colour: number, px: number): void {
   trace(c, outer);
   c.clip();
   c.lineJoin = "round";
-  // The crown and pavilion: one plane to each side, lit from the upper left.
+  // The crown and pavilion: one plane to each side, lit from the upper left. Each plane carries one wedge at its trailing
+  // corner: a shade deeper on a lit plane, a pale glint on a shaded one.
   for (let k = 0; k < n; k++) {
     const a = outer[k]!, b = outer[(k + 1) % n]!, ia = table[k]!, ib = table[(k + 1) % n]!;
     let nx = b[1] - a[1], ny = a[0] - b[0];
     const len = Math.hypot(nx, ny) || 1;
     nx /= len;
     ny /= len;
-    const lit = -(nx * 0.42 + ny * 0.9);
-    const rim = lit > 0 ? mix(s.main, s.lit, 0.25 + 0.6 * lit) : mix(s.low, s.deep, clamp(0.12 - 0.85 * lit));
-    const heel = lit > 0 ? mix(s.main, s.lit, 0.32 * lit) : mix(s.main, s.low, clamp(0.6 - 0.8 * lit));
+    const lit = -(nx * 0.7 + ny * 0.8);
+    const shaded = lit < -0.28;
+    const tone = shaded ? mix(s.low, s.deep, clamp((-lit - 0.45) / 0.6)) : mix(s.main, s.lit, clamp(0.04 + 0.62 * lit));
     const mo = between(a, b, 0.5), mi = between(ia, ib, 0.5);
     const plane = c.createLinearGradient(mo[0], mo[1], mi[0], mi[1]);
-    plane.addColorStop(0, rim);
-    plane.addColorStop(1, heel);
+    plane.addColorStop(0, shaded ? mix(tone, s.deep, 0.3) : mix(tone, s.lit, 0.14));
+    plane.addColorStop(1, shaded ? mix(tone, s.main, 0.14) : mix(tone, s.main, 0.2));
     c.fillStyle = plane;
     trace(c, [a, b, ib, ia]);
     c.fill();
-    // Star facets: a deeper wedge from each girdle corner, and on the shaded side a pale one catching the light.
-    c.fillStyle = lit > 0 ? fade(s.deep, 0.42) : fade(s.deep, 0.72);
-    trace(c, [ia, between(a, ia, 0.1), between(ia, between(a, b, 0.5), 0.46)]);
-    c.fill();
-    if (lit < -0.25) {
-      c.fillStyle = "rgba(255,236,246,.42)";
-      const m = colour === 2 ? 0.32 : 0.6;
-      trace(c, [between(a, b, m - 0.02), between(ia, ib, colour === 2 ? 0.2 : 0.28), between(ia, ib, colour === 2 ? 0.42 : 0.74)]);
+    if (shaded) {
+      c.fillStyle = fade(s.deep, 0.5);
+      trace(c, [a, ia, between(ia, ib, 0.32)]);
+      c.fill();
+      c.fillStyle = "rgba(255,240,246,.36)";
+      trace(c, [between(a, b, 0.7), between(ia, ib, 0.62), between(ia, ib, 0.985)]);
+      c.fill();
+    } else {
+      c.fillStyle = fade(s.deep, lit > 0.45 ? 0.2 : 0.42);
+      trace(c, [b, ib, between(ib, ia, 0.45)]);
       c.fill();
     }
   }
-  // The pavilion falls into its own shadow.
-  const dusk = c.createLinearGradient(0, -0.1, 0.12, 1);
-  dusk.addColorStop(0, fade(s.deep, 0));
-  dusk.addColorStop(1, fade(s.deep, 0.5));
-  c.fillStyle = dusk;
-  c.fillRect(-1.1, -0.1, 2.2, 1.2);
-  // The girdle's inner line and the spokes.
-  c.strokeStyle = fade(s.edge, 0.42);
+  // The spokes, clearer where the planes are dark.
   c.lineWidth = thin;
-  c.beginPath();
   for (let k = 0; k < n; k++) {
     const a = outer[k]!, ia = table[k]!;
+    c.strokeStyle = fade(s.edge, a[0] * 0.7 + a[1] * 0.8 > 0.3 ? 0.62 : 0.28);
+    c.beginPath();
     c.moveTo(a[0], a[1]);
     c.lineTo(ia[0], ia[1]);
+    c.stroke();
   }
-  c.stroke();
-  // The table: brighter at its upper left, with the faintest fan of planes through it.
-  const face = c.createLinearGradient(-0.4, -0.55, 0.4, 0.55);
-  face.addColorStop(0, mix(s.main, s.lit, 0.5));
-  face.addColorStop(0.5, s.main);
-  face.addColorStop(1, mix(s.main, s.low, 0.35));
+  // The table: brighter at its upper left, with a fan of planes through it.
+  const face = c.createLinearGradient(-0.4, -0.55, 0.3, 0.45);
+  face.addColorStop(0, mix(s.face, s.lit, 0.42));
+  face.addColorStop(0.55, s.face);
+  face.addColorStop(1, mix(s.face, s.main, 0.25));
   c.fillStyle = face;
   trace(c, table);
   c.fill();
@@ -268,42 +260,53 @@ function paintStone(c: Ctx, colour: number, px: number): void {
   trace(c, table);
   c.clip();
   const heartY = table.reduce((t, p) => t + p[1], 0) / table.length;
-  for (let k = 0; k < 12; k++) {
-    const a0 = (k / 12) * TAU, a1 = ((k + 1) / 12) * TAU;
-    c.fillStyle = k % 2 ? "rgba(255,255,255,.035)" : fade(s.deep, 0.03);
+  for (let k = 0; k < 10; k++) {
+    const a0 = (k / 10) * TAU, a1 = ((k + 1) / 10) * TAU;
+    c.fillStyle = k % 2 ? "rgba(255,255,255,.07)" : fade(s.low, 0.1);
     trace(c, [[0, heartY], [Math.cos(a0), heartY + Math.sin(a0)], [Math.cos(a1), heartY + Math.sin(a1)]]);
     c.fill();
   }
   c.restore();
-  c.strokeStyle = fade(s.edge, 0.62);
+  c.strokeStyle = fade(s.edge, 0.5);
   c.lineWidth = thin;
   trace(c, table);
   c.stroke();
   // A soft bloom over the crown.
-  const bloom = c.createRadialGradient(-0.32, -0.42, 0, -0.32, -0.42, 0.75);
+  const bloom = c.createRadialGradient(-0.34, -0.42, 0, -0.34, -0.42, 0.62);
   bloom.addColorStop(0, "rgba(255,255,255,.34)");
-  bloom.addColorStop(0.45, "rgba(255,255,255,.12)");
+  bloom.addColorStop(0.45, "rgba(255,255,255,.13)");
   bloom.addColorStop(1, "rgba(255,255,255,0)");
   c.fillStyle = bloom;
   c.fillRect(-1.1, -1.1, 2.2, 2.2);
   // The rim, clipped to its inner half so nothing leaves the cut's outline.
+  const bright = colour === 2 || colour === 4;
   const rim = c.createLinearGradient(-0.4, -1, 0.4, 1);
-  rim.addColorStop(0, fade(s.edge, 1));
-  rim.addColorStop(0.55, fade(s.edge, 0.85));
-  rim.addColorStop(1, fade(s.edge, 0.6));
-  c.strokeStyle = colour === 2 || colour === 4 ? fade(s.edge, 0.95) : rim;
-  c.lineWidth = (colour === 2 || colour === 4 ? 0.13 : 0.085);
+  rim.addColorStop(0, fade(s.edge, 0.9));
+  rim.addColorStop(0.55, fade(s.edge, 0.55));
+  rim.addColorStop(1, fade(s.edge, 0.42));
+  c.strokeStyle = bright ? fade(s.edge, 0.9) : rim;
+  c.lineWidth = bright ? 0.115 : 0.08;
   trace(c, outer);
   c.stroke();
+  // The window's light along the upper left of the wide cuts.
+  const pane = colour === 1 ? [[-0.72, -0.56], [-0.5, -0.78]] : colour === 0 ? [[-0.46, -0.75], [-0.05, -0.89]] : colour === 6 ? [[-0.7, -0.62], [-0.42, -0.76]] : null;
+  if (pane) {
+    c.strokeStyle = "rgba(255,255,255,.72)";
+    c.lineWidth = 0.075;
+    c.beginPath();
+    c.moveTo(pane[0]![0]!, pane[0]![1]!);
+    c.lineTo(pane[1]![0]!, pane[1]![1]!);
+    c.stroke();
+  }
   c.restore();
-  const [gx, gy] = colour === 2 ? [-0.3, -0.26] : colour === 4 ? [-0.24, -0.22] : [-0.3, -0.32];
-  sparkle(c, gx, gy, 0.21);
+  const [gx, gy] = colour === 2 ? [-0.27, -0.3] : colour === 4 ? [-0.26, -0.28] : [-0.28, -0.32];
+  sparkle(c, gx, gy, 0.23);
 }
 
 /** The dead stone: rough granite, split down its face. */
 function paintGranite(c: Ctx, px: number): void {
-  const outer = ring(10, -Math.PI / 2 + 0.16, (k) => [1.0, 0.97, 1.02, 0.98, 1.0, 1.02, 0.97, 1.01, 0.98, 1.0][k] ?? 1);
-  const inner = outer.map(([x, y], k) => [x * (0.6 + 0.08 * ((k * 7) % 3)), y * (0.58 + 0.07 * ((k * 5) % 3))] as const);
+  const outer: Pt[] = [[0.18, -1.03], [0.93, -0.61], [1.02, 0.1], [0.74, 0.8], [0.14, 1.04], [-0.44, 1.0], [-0.92, 0.62], [-1.0, -0.18], [-0.58, -0.92]];
+  const inner: Pt[] = [[0.1, -0.62], [0.52, -0.4], [0.6, 0.2], [0.5, 0.42], [0.1, 0.66], [-0.36, 0.52], [-0.6, 0.4], [-0.62, -0.1], [-0.4, -0.56]];
   c.save();
   c.shadowColor = "rgba(6,2,16,.75)";
   c.shadowBlur = 0.18 * px;
@@ -316,23 +319,23 @@ function paintGranite(c: Ctx, px: number): void {
   c.save();
   trace(c, outer);
   c.clip();
-  for (let k = 0; k < 10; k++) {
-    const a = outer[k]!, b = outer[(k + 1) % 10]!, ia = inner[k]!, ib = inner[(k + 1) % 10]!;
+  for (let k = 0; k < outer.length; k++) {
+    const a = outer[k]!, b = outer[(k + 1) % outer.length]!, ia = inner[k]!, ib = inner[(k + 1) % outer.length]!;
     const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
     const lit = clamp(0.5 - (mx * 0.35 + my * 0.75) * 0.55 + (((k * 13) % 5) - 2) * 0.05);
-    c.fillStyle = mix("#2C2932", "#A09CA6", lit);
+    c.fillStyle = mix("#26233A", "#A39EAE", lit);
     trace(c, [a, b, ib, ia]);
     c.fill();
   }
   const face = c.createLinearGradient(-0.4, -0.5, 0.4, 0.6);
-  face.addColorStop(0, "#908C96");
-  face.addColorStop(1, "#5C5862");
+  face.addColorStop(0, "#8F8A9B");
+  face.addColorStop(1, "#6E697C");
   c.fillStyle = face;
   trace(c, inner);
   c.fill();
   // The one pale chip at its crown.
   c.fillStyle = "rgba(196,188,178,.75)";
-  trace(c, [[-0.42, -0.72], [-0.14, -0.92], [-0.02, -0.62], [-0.28, -0.52]]);
+  trace(c, [[-0.44, -0.8], [-0.12, -0.94], [0.02, -0.56], [-0.24, -0.42]]);
   c.fill();
   // Grain.
   for (let k = 0; k < 900; k++) {
@@ -343,11 +346,11 @@ function paintGranite(c: Ctx, px: number): void {
     c.fillRect(x, y, d, d);
   }
   c.restore();
-  const split: Pt[] = [[-0.04, -0.98], [0.2, -0.42], [-0.08, -0.06], [0.24, 0.32], [0.08, 0.6], [0.06, 0.96]];
-  const branch: Pt[] = [[-0.08, -0.06], [-0.44, 0.12], [-0.92, -0.02]];
+  const split: Pt[] = [[-0.1, -0.98], [0.17, -0.42], [-0.13, -0.05], [0.2, 0.34], [0.16, 0.6], [0.1, 0.99]];
+  const branch: Pt[] = [[-0.13, -0.05], [-0.54, 0.12], [-0.9, 0.0]];
   c.lineJoin = "miter";
   c.lineCap = "round";
-  for (const [style, width, dx] of [["rgba(190,186,196,.45)", 0.05, -0.05], ["#141118", 0.095, 0]] as const) {
+  for (const [style, width, dx] of [["rgba(190,186,196,.45)", 0.05, -0.05], ["#1D1928", 0.125, 0]] as const) {
     c.strokeStyle = style;
     for (const line of [split, branch]) {
       c.lineWidth = line === branch ? width * 0.6 : width;
@@ -457,7 +460,7 @@ function paintStarBlast(c: Ctx, px: number): void {
   glow.addColorStop(1, "rgba(255,180,60,0)");
   c.fillStyle = glow;
   c.fillRect(-1.4, -1.4, 2.8, 2.8);
-  const outer = ring(10, -Math.PI / 2, (k) => (k % 2 ? 0.49 : 1.02));
+  const outer = ring(10, -Math.PI / 2, (k) => (k % 2 ? 0.475 : 1.02));
   const table = scaled(outer, 0.52);
   c.save();
   c.shadowColor = "rgba(255,170,40,.9)";
@@ -585,6 +588,38 @@ function paintChest(c: Ctx, px: number, state: "wood" | "home" | "missing"): voi
       d.globalCompositeOperation = "screen";
       d.fillStyle = "#0C0A1C";
       d.fillRect(0, 0, size, size);
+      // The brass, deepened and gilded as signed: two straps over the lid and down the front, and the lock plate.
+      d.globalCompositeOperation = "source-over";
+      const n = size / 2;
+      const brass = d.createLinearGradient(0, 0.1 * size, 0, 0.92 * size);
+      brass.addColorStop(0, "#7A4408");
+      brass.addColorStop(0.16, "#D79A2C");
+      brass.addColorStop(0.3, "#F6CC3E");
+      brass.addColorStop(0.44, "#C67E12");
+      brass.addColorStop(0.5, "#4E2406");
+      brass.addColorStop(0.53, "#F09A1C");
+      brass.addColorStop(0.7, "#C2700E");
+      brass.addColorStop(1, "#7E4608");
+      d.lineJoin = "round";
+      for (const [x0, wide, path] of [
+        [0, 0.075, [[-0.5, -0.87], [-0.65, -0.76], [-0.75, -0.55], [-0.79, -0.3], [-0.78, 0.0], [-0.73, 0.6]]],
+        [0, 0.105, [[0.62, -0.77], [0.46, -0.68], [0.34, -0.5], [0.28, -0.3], [0.255, 0.04], [0.22, 0.84]]],
+      ] as const) {
+        for (const [style, extra] of [["rgba(70,26,6,.75)", 0.07], [null, 0]] as const) {
+          d.strokeStyle = style ?? brass;
+          d.lineWidth = (wide + extra) * n;
+          d.beginPath();
+          path.forEach(([px0, py0], i) => (i ? d.lineTo((1 + x0 + px0) * n, (1 + py0) * n) : d.moveTo((1 + x0 + px0) * n, (1 + py0) * n)));
+          d.stroke();
+        }
+      }
+      d.fillStyle = "#A8780E";
+      d.beginPath();
+      d.moveTo(0.58 * n, 0.8 * n);
+      d.lineTo(0.78 * n, 0.84 * n);
+      d.lineTo(0.78 * n, 1.14 * n);
+      d.lineTo(0.58 * n, 1.08 * n);
+      d.fill();
     }
   }
   // The blends above also paint the clear pixels: keep only the chest's own.
@@ -706,7 +741,7 @@ function napPattern(ctx: Ctx): CanvasPattern | null {
     if (!c) return null;
     for (let k = 0; k < 5200; k++) {
       const h = artHash(k, 77);
-      c.fillStyle = (h >>> 16) % 2 ? "rgba(214,180,255,.05)" : "rgba(10,0,30,.09)";
+      c.fillStyle = (h >>> 16) % 2 ? "rgba(214,180,255,.03)" : "rgba(10,0,30,.055)";
       c.fillRect((h % 1021) % 128, ((h >>> 11) % 1019) % 128, 1, 1);
     }
   }
@@ -823,24 +858,25 @@ function paintBoard(ctx: Ctx, g: CutLayout): void {
     for (let col = 0; col < COLS; col++) {
       const x = g.x + col * g.w, y = g.y + row * g.h;
       const cell = ctx.createLinearGradient(0, y, 0, y + g.h);
-      cell.addColorStop(0, "#2A1942");
-      cell.addColorStop(0.2, "#392554");
-      cell.addColorStop(0.6, "#432D60");
-      cell.addColorStop(1, "#4A3368");
+      cell.addColorStop(0, "#412D5E");
+      cell.addColorStop(0.2, "#493469");
+      cell.addColorStop(0.6, "#4D386A");
+      cell.addColorStop(0.8, "#402F5D");
+      cell.addColorStop(1, "#3C2A58");
       ctx.fillStyle = cell;
       ctx.fillRect(x, y, g.w, g.h);
       const side = ctx.createLinearGradient(x, 0, x + g.w, 0);
-      side.addColorStop(0, "rgba(18,8,36,.5)");
+      side.addColorStop(0, "rgba(18,8,36,.34)");
       side.addColorStop(0.12, "rgba(18,8,36,0)");
       side.addColorStop(0.88, "rgba(18,8,36,0)");
-      side.addColorStop(1, "rgba(18,8,36,.34)");
+      side.addColorStop(1, "rgba(18,8,36,.2)");
       ctx.fillStyle = side;
       ctx.fillRect(x, y, g.w, g.h);
     }
   }
   const dusk = ctx.createLinearGradient(0, g.y, 0, g.y + tall);
   dusk.addColorStop(0, "rgba(20,8,40,0)");
-  dusk.addColorStop(1, "rgba(20,8,40,.26)");
+  dusk.addColorStop(1, "rgba(20,8,40,.08)");
   ctx.fillStyle = dusk;
   ctx.fillRect(g.x, g.y, span, tall);
   const cloth = napPattern(ctx);
@@ -1580,59 +1616,68 @@ export const cutLastChestColumn = (ctx: Ctx): number => memories.get(ctx)?.lastC
 
 /* ================================ The finishes ================================ */
 
-/** The two finishes' lengths (ms); `cutFinish`'s own steps are timed inside them. */
-export const CUT_FINISH_MS = { win: 3800, loss: 3800 } as const;
+/** The two finishes' lengths (ms). The signed clips put the box up at 4.3 s: their clock is run a little quicker to fit. */
+export const CUT_FINISH_MS = { win: 4000, loss: 4000 } as const;
+const CUT_CLIP_MS = 4250;
 
 const span = (ms: number, from: number, to: number): number => clamp((ms - from) / (to - from));
 const ease = (p: number): number => p * p * (3 - 2 * p);
 
-/** The chest thrown open: its lid back, the gems heaped in it, lit from inside. Centred on (x, y), radius r. */
+/** The chest thrown open, front on: the gems heaped to its lip and the light standing in it. Centred on (x, y), radius r. */
 function drawOpenChest(ctx: Ctx, x: number, y: number, r: number, open: number): void {
   if (open <= 0) return;
   ctx.save();
   ctx.translate(x, y);
-  const light = ctx.createRadialGradient(0, -r * 0.1, 0, 0, -r * 0.1, r * 2.1);
-  light.addColorStop(0, `rgba(255,232,160,${0.8 * open})`);
-  light.addColorStop(0.4, `rgba(255,206,110,${0.36 * open})`);
+  const light = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2);
+  light.addColorStop(0, `rgba(255,226,160,${0.5 * open})`);
+  light.addColorStop(0.45, `rgba(255,206,130,${0.26 * open})`);
   light.addColorStop(1, "rgba(255,190,90,0)");
   ctx.fillStyle = light;
-  ctx.fillRect(-r * 2.1, -r * 2.2, r * 4.2, r * 4.2);
+  ctx.fillRect(-r * 2, -r * 2, r * 4, r * 4);
   ctx.globalAlpha = open;
-  // The lid, tipped back.
-  const lid = ctx.createLinearGradient(0, -r * 0.95, 0, -r * 0.15);
-  lid.addColorStop(0, "#C8823C");
-  lid.addColorStop(1, "#6A2E16");
+  // The lid stands open behind the heap.
+  const lid = ctx.createLinearGradient(0, -r * 0.86, 0, -r * 0.1);
+  lid.addColorStop(0, "#E8BE74");
+  lid.addColorStop(0.3, "#A9743A");
+  lid.addColorStop(1, "#5C3017");
   ctx.fillStyle = lid;
   ctx.beginPath();
-  ctx.moveTo(-r * 0.86, -r * 0.05);
-  ctx.lineTo(-r * 0.8, -r * 0.55);
-  ctx.quadraticCurveTo(0, -r * 1.2, r * 0.8, -r * 0.55);
-  ctx.lineTo(r * 0.86, -r * 0.05);
+  ctx.moveTo(-r * 0.9, r * 0.02);
+  ctx.lineTo(-r * 0.9, -r * 0.56);
+  ctx.quadraticCurveTo(0, -r * 0.98, r * 0.9, -r * 0.56);
+  ctx.lineTo(r * 0.9, r * 0.02);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = "#F6C968";
-  ctx.lineWidth = r * 0.07;
+  ctx.strokeStyle = "#F3D08A";
+  ctx.lineWidth = r * 0.06;
   ctx.stroke();
-  ([[2, -0.06, -0.46], [0, -0.56, -0.24], [1, -0.3, -0.34], [4, 0.24, -0.36], [6, 0.58, -0.22], [5, 0.02, -0.16], [3, 0.36, -0.12], [0, -0.3, -0.06]] as const)
-    .forEach(([colour, gx, gy]) => drawCutGem(ctx, matchupKindOfColour(colour), gx * r, gy * r, r * 0.27));
-  // The box.
-  const wood = ctx.createLinearGradient(0, 0, 0, r * 0.86);
-  wood.addColorStop(0, "#D07A3A");
-  wood.addColorStop(0.35, "#A8501F");
-  wood.addColorStop(1, "#6B2A12");
+  // The hollow under the heap, then the heap itself.
+  ctx.fillStyle = "rgba(36,16,20,.7)";
+  ctx.fillRect(-r * 0.8, -r * 0.4, r * 1.6, r * 0.5);
+  ([[3, 0, -0.6, 0.32], [1, -0.34, -0.46, 0.34], [5, 0.34, -0.48, 0.32], [0, -0.66, -0.34, 0.31], [0, 0.66, -0.34, 0.33], [2, 0.02, -0.24, 0.26]] as const)
+    .forEach(([colour, gx, gy, size]) => drawCutGem(ctx, matchupKindOfColour(colour), gx * r, gy * r, size * r));
+  // The light at the lip, and the box.
+  const lip = ctx.createLinearGradient(0, -r * 0.22, 0, r * 0.24);
+  lip.addColorStop(0, "rgba(255,252,240,0)");
+  lip.addColorStop(0.45, "rgba(255,250,236,.92)");
+  lip.addColorStop(1, "#FFE6AE");
+  ctx.fillStyle = lip;
+  ctx.fillRect(-r * 0.9, -r * 0.22, r * 1.8, r * 0.46);
+  const wood = ctx.createLinearGradient(0, r * 0.2, 0, r * 0.86);
+  wood.addColorStop(0, "#F6CB82");
+  wood.addColorStop(0.3, "#D6964C");
+  wood.addColorStop(1, "#A8682E");
   ctx.fillStyle = wood;
-  ctx.beginPath();
-  ctx.roundRect(-r * 0.92, 0, r * 1.84, r * 0.84, r * 0.08);
-  ctx.fill();
-  ctx.fillStyle = "#FFE7A4";
-  ctx.fillRect(-r * 0.92, 0, r * 1.84, r * 0.13);
-  const strap = ctx.createLinearGradient(0, 0, 0, r * 0.84);
-  strap.addColorStop(0, "#FFE08A");
-  strap.addColorStop(1, "#B8741E");
+  ctx.fillRect(-r * 0.9, r * 0.22, r * 1.8, r * 0.64);
+  const strap = ctx.createLinearGradient(0, r * 0.2, 0, r * 0.86);
+  strap.addColorStop(0, "#FFE9AE");
+  strap.addColorStop(1, "#CF9444");
   ctx.fillStyle = strap;
-  for (const sx of [-0.66, 0.5]) ctx.fillRect(sx * r, 0, r * 0.16, r * 0.84);
-  ctx.fillRect(-r * 0.13, r * 0.16, r * 0.26, r * 0.28);
-  sparkle(ctx, r * 0.62, -r * 0.44, r * 0.3);
+  for (const sx of [-0.74, 0.58]) ctx.fillRect(sx * r, r * 0.22, r * 0.16, r * 0.64);
+  ctx.fillRect(-r * 0.15, r * 0.24, r * 0.3, r * 0.3);
+  ctx.fillStyle = "rgba(120,70,24,.6)";
+  ctx.fillRect(-r * 0.07, r * 0.32, r * 0.14, r * 0.14);
+  sparkle(ctx, r * 0.68, -r * 0.62, r * 0.27);
   ctx.restore();
 }
 
@@ -1642,19 +1687,19 @@ function goldBeam(ctx: Ctx, x: number, top: number, foot: number, u: number, alp
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.globalCompositeOperation = "lighter";
-  const wide = ctx.createLinearGradient(x - 13 * u, 0, x + 13 * u, 0);
+  const wide = ctx.createLinearGradient(x - 19 * u, 0, x + 19 * u, 0);
   wide.addColorStop(0, "rgba(255,190,60,0)");
-  wide.addColorStop(0.5, "rgba(255,196,80,.5)");
+  wide.addColorStop(0.5, "rgba(255,196,80,.42)");
   wide.addColorStop(1, "rgba(255,190,60,0)");
   ctx.fillStyle = wide;
-  ctx.fillRect(x - 13 * u, top, 26 * u, foot - top);
+  ctx.fillRect(x - 19 * u, top, 38 * u, foot - top);
   ctx.globalCompositeOperation = "source-over";
-  const core = ctx.createLinearGradient(x - 3 * u, 0, x + 3 * u, 0);
+  const core = ctx.createLinearGradient(x - 5 * u, 0, x + 5 * u, 0);
   core.addColorStop(0, "rgba(255,206,96,.75)");
   core.addColorStop(0.5, "#FFF6D0");
   core.addColorStop(1, "rgba(255,206,96,.75)");
   ctx.fillStyle = core;
-  ctx.fillRect(x - 2.4 * u, top, 4.8 * u, foot - top);
+  ctx.fillRect(x - 4.4 * u, top, 8.8 * u, foot - top);
   sparkle(ctx, x, top, 8 * u);
   ctx.restore();
 }
@@ -1662,10 +1707,11 @@ function goldBeam(ctx: Ctx, x: number, top: number, foot: number, u: number, alp
 /** The arc the gold runs along from the chest to one chest of the row. */
 function goldArc(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, head: number, alpha: number, u: number): void {
   if (alpha <= 0 || head <= 0) return;
-  const cx = lerp(x0, x1, 0.62), cy = Math.min(y0, y1) - 8 * u;
+  // Up out of the chest, over its neighbour, down to the row.
+  const top = Math.min(y0, y1), ax = lerp(x0, x1, 0.25), ay = top - 46 * u, bx = lerp(x0, x1, 0.68), by = top - 30 * u;
   const point = (t: number): Pt => {
-    const q = 1 - t;
-    return [q * q * x0 + 2 * q * t * cx + t * t * x1, q * q * y0 + 2 * q * t * cy + t * t * y1];
+    const q = 1 - t, a = q * q * q, b = 3 * q * q * t, c = 3 * q * t * t, d = t * t * t;
+    return [a * x0 + b * ax + c * bx + d * x1, a * y0 + b * ay + c * by + d * y1];
   };
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -1694,104 +1740,193 @@ function litChest(ctx: Ctx, spot: { x: number; y: number; r: number }, amount: n
   ctx.globalAlpha = Math.min(1, amount);
   const { x, y, r } = spot;
   const halo = ctx.createRadialGradient(x, y, r * 0.3, x, y, r * 1.75);
-  halo.addColorStop(0, "rgba(255,206,110,.7)");
-  halo.addColorStop(0.6, "rgba(255,176,60,.38)");
-  halo.addColorStop(1, "rgba(255,160,40,0)");
+  halo.addColorStop(0, "rgba(236,204,120,.62)");
+  halo.addColorStop(0.6, "rgba(214,176,92,.42)");
+  halo.addColorStop(1, "rgba(200,160,80,0)");
   ctx.fillStyle = halo;
   ctx.fillRect(x - r * 1.75, y - r * 1.75, r * 3.5, r * 3.5);
   drawCutGem(ctx, "home", x, y, r);
   ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  ctx.globalAlpha *= 0.34;
-  drawCutGem(ctx, "home", x, y, r);
+  ctx.globalAlpha *= 0.5;
+  const gilt = ctx.createRadialGradient(x, y, 0, x, y, r * 1.15);
+  gilt.addColorStop(0, "#FFF0A0");
+  gilt.addColorStop(0.7, "#F6D870");
+  gilt.addColorStop(1, "rgba(220,180,90,0)");
+  ctx.fillStyle = gilt;
+  ctx.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
   ctx.restore();
-  sparkle(ctx, x + r * 0.62, y - r * 0.62, r * (0.52 + 0.3 * Math.max(0, amount - 1)));
+  // The burst as the gold lands, gone again a moment later.
+  const burst = Math.max(0, amount - 1);
+  if (burst > 0) {
+    const flare = ctx.createRadialGradient(x, y, 0, x, y, r * 3);
+    flare.addColorStop(0, `rgba(255,226,140,${0.85 * burst})`);
+    flare.addColorStop(0.5, `rgba(255,190,80,${0.35 * burst})`);
+    flare.addColorStop(1, "rgba(255,170,50,0)");
+    ctx.fillStyle = flare;
+    ctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6);
+  }
+  sparkle(ctx, x + r * 0.62, y - r * 0.62, r * (0.46 + 0.4 * burst));
   ctx.restore();
 }
 
 const outlineOf = (kind: number): readonly Pt[] =>
   CUTS[colourOf(kind)]?.outer ?? (kind === MATCHUP_CROSS ? octagon(0.9, 0.27) : kind === MATCHUP_STAR ? (CUTS[4]?.outer ?? []) : ring(12, 0, () => 0.92));
 
-/** The time-out's cold light crossing one gem: two white planes, held inside its outline. */
-function glare(ctx: Ctx, kind: number, x: number, y: number, r: number, amount: number): void {
+/** The time-out's cold light crossing one gem: a pale wash and one bright sheet slid across it, `at` from its upper left (0) to its lower right (1). */
+function glare(ctx: Ctx, kind: number, x: number, y: number, r: number, amount: number, at: number): void {
   if (amount <= 0.02 || kind < 0 || kind === MATCHUP_STONE || kind === MATCHUP_TREASURE) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(r, r);
-  trace(ctx, outlineOf(kind));
+  const cut = outlineOf(kind);
+  trace(ctx, cut);
   ctx.clip();
   ctx.globalAlpha = Math.min(1, amount);
-  const sheet = ctx.createLinearGradient(-0.75, -0.55, 0.55, 0.75);
+  ctx.fillStyle = "rgba(255,255,255,.14)";
+  ctx.fillRect(-1.1, -1.1, 2.2, 2.2);
+  const s = lerp(-1.3, 1.1, at);
+  const sheet = ctx.createLinearGradient(s * 0.82, s * 0.57, (s + 0.8) * 0.82, (s + 0.8) * 0.57);
   sheet.addColorStop(0, "rgba(255,255,255,0)");
-  sheet.addColorStop(0.18, "rgba(255,255,255,.7)");
-  sheet.addColorStop(0.4, "rgba(255,255,255,.88)");
-  sheet.addColorStop(0.42, "rgba(255,255,255,.16)");
-  sheet.addColorStop(0.55, "rgba(255,255,255,.1)");
-  sheet.addColorStop(0.57, "rgba(255,255,255,.6)");
-  sheet.addColorStop(0.68, "rgba(255,255,255,.3)");
-  sheet.addColorStop(0.8, "rgba(255,255,255,0)");
+  sheet.addColorStop(0.1, "rgba(255,255,255,.68)");
+  sheet.addColorStop(0.62, "rgba(255,255,255,.52)");
+  sheet.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = sheet;
   ctx.fillRect(-1.1, -1.1, 2.2, 2.2);
+  ctx.strokeStyle = "rgba(255,255,255,.6)";
+  ctx.lineWidth = 0.08;
+  trace(ctx, cut);
+  ctx.stroke();
   ctx.restore();
+}
+
+/** A cleared line's light across one row, wall to wall. */
+function rowBeam(ctx: Ctx, g: CutLayout, row: number, tone: string, alpha: number): void {
+  if (alpha <= 0) return;
+  const y = g.y + (row + 0.5) * g.h, u = g.u, w = g.w * COLS;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(g.x + 2 * u, y);
+  ctx.lineTo(g.x + w - 2 * u, y);
+  for (const [style, width] of [[fade(tone, 0.28), 13], [fade(tone, 0.6), 7], ["#FFFFFF", 3]] as const) {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width * u;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** The plain gem that stands for the last line: the foot gem of the chest's column, or the nearest plain one. */
+function lineGem(cells: readonly number[], foot: number): number {
+  for (const i of [foot, foot - 1, foot + 1, foot - COLS]) {
+    const colour = colourOf(cells[i] ?? -1);
+    if (colour >= 0) return matchupKindOfColour(colour);
+  }
+  return matchupKindOfColour(2);
+}
+
+/**
+ * The win: the last line plays (the chest drops a row as the gem under it completes three across, and the three columns
+ * fall one place onto the board as it was stored), gold climbs the column, the chest opens and gold runs to each chest home.
+ */
+function drawCutWin(ctx: Ctx, g: CutLayout, state: MatchupState, m: Memory, ms: number, inWorld: boolean): void {
+  const u = g.u, home = state.treasures ?? 0;
+  const col = m.lastCol >= 0 ? m.lastCol : 3;
+  const foot = (MATCHUP_ROWS - 1) * COLS + col, row = MATCHUP_ROWS - 2;
+  const from = Math.max(0, Math.min(COLS - 3, col - 1));
+  const c = at(g, foot);
+  const cells = state.cells;
+  const swap = ease(span(ms, 90, 330));
+  const line = span(ms, 330, 400) * (1 - span(ms, 620, 700));
+  const drop = ease(span(ms, 640, 940));
+  const x3 = lineGem(cells, foot);
+  // Everything the last line leaves alone.
+  const moved = new Set<number>([foot]);
+  if (drop < 1) for (let k = from; k < from + 3; k++) for (let r = 0; r <= row; r++) moved.add(r * COLS + k);
+  drawPieces(ctx, g, cells, moved);
+  if (drop < 1) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(g.x, g.y, g.w * COLS, g.h * MATCHUP_ROWS);
+    ctx.clip();
+    for (let k = from; k < from + 3; k++) {
+      for (let r = 0; r <= row; r++) {
+        const p = at(g, r * COLS + k);
+        drawCutGem(ctx, cells[r * COLS + k] ?? 0, p.x, p.y - (1 - drop) * g.h, g.r);
+      }
+    }
+    ctx.restore();
+    // The line itself: the two waiting gems, and the third that comes up from under the chest.
+    const gone = span(ms, 480, 640);
+    for (let k = from; k < from + 3; k++) {
+      const p = at(g, row * COLS + k);
+      if (k === col) drawCutGem(ctx, x3, p.x + Math.sin(swap * Math.PI) * g.w * 0.16, lerp(c.y, p.y, swap), g.r * (1 - gone));
+      else drawCutGem(ctx, x3, p.x, p.y, g.r * (1 - gone));
+    }
+  }
+  drawIce(ctx, g, { ...state, ice: (state.ice ?? []).map((v, i) => (i === foot && swap > 0.5 ? 0 : v)) });
+  if (drop < 1) rowBeam(ctx, g, row, "#5FE9F5", line);
+  rowBeam(ctx, g, row, "#FFFFFF", span(ms, 2100, 2160) * (1 - span(ms, 2230, 2330)));
+  // The gold up the column, and the chest at its foot.
+  const opened = ease(span(ms, 1360, 1580));
+  const tip = lerp(c.y - g.r * 0.6, g.y + g.h * 0.12, span(ms, 520, 1180));
+  goldBeam(ctx, c.x, tip, c.y - g.r * 0.5, u, span(ms, 480, 580) * (1 - span(ms, 1380, 1760)));
+  const glow = ctx.createRadialGradient(c.x, c.y, g.r * 0.3, c.x, c.y, g.r * 2.5);
+  glow.addColorStop(0, `rgba(255,206,150,${0.34 * swap})`);
+  glow.addColorStop(1, "rgba(255,190,120,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(c.x - g.r * 2.5, c.y - g.r * 2.5, g.r * 5, g.r * 5);
+  if (opened < 1) {
+    ctx.globalAlpha = 1 - opened;
+    drawCutGem(ctx, MATCHUP_TREASURE, c.x - Math.sin(swap * Math.PI) * g.w * 0.16, c.y - (1 - swap) * g.h, g.r * 1.02);
+    ctx.globalAlpha = 1;
+  }
+  drawOpenChest(ctx, c.x, c.y, g.r, opened);
+  if (!inWorld) return;
+  const spots = chestSpots(g, matchupTreasuresOf(state));
+  drawGoals(ctx, g, state, Math.max(0, home - (ms < 1540 ? 1 : 0)), true);
+  // The gold runs to each recovered chest in turn, the last landing just before the finish settles.
+  const first = 1980, last = 3780, run = 300;
+  for (let k = 0; k < home; k++) {
+    const spot = spots[k];
+    if (!spot) continue;
+    const lands = home > 1 ? lerp(first, last, k / (home - 1)) : first;
+    const lit = span(ms, lands - 40, lands + 30);
+    litChest(ctx, spot, lit ? lit + (1 - span(ms, lands + 60, lands + 420)) : 0);
+    goldArc(ctx, c.x, c.y + g.r * 0.4, spot.x, spot.y - spot.r * 0.3, ease(span(ms, lands - run, lands)), ms > lands - run ? 1 - span(ms, lands + 60, lands + 300) : 0, u);
+  }
 }
 
 /** The finish, `p` from 0 to 1 (1: the settled last frame, also reduced motion's). Reads the ended state only. */
 export function drawCutFinish(ctx: Ctx, state: MatchupState, size: CanvasSize, won: boolean, p: number): void {
   const g = cutLayout(size), u = g.u;
-  const ms = clamp(p) * (won ? CUT_FINISH_MS.win : CUT_FINISH_MS.loss);
+  const ms = clamp(p) * CUT_CLIP_MS;
   const inWorld = hudInWorld();
   const home = state.treasures ?? 0;
   const spots = chestSpots(g, matchupTreasuresOf(state));
   const m = remember(ctx, state);
   ctx.save();
   drawTable(ctx, size, g, inWorld);
-  drawTray(ctx, g, state, false);
+  if (!won || ms >= 790) drawTray(ctx, g, state, false);
   if (won) {
-    const col = m.lastCol >= 0 ? m.lastCol : 3;
-    const cell = (MATCHUP_ROWS - 1) * COLS + col;
-    const down = ease(span(ms, 0, 420));
-    drawPieces(ctx, g, state.cells, new Set([cell]));
-    const under = state.cells[cell] ?? -1;
-    const c = at(g, cell);
-    if (under >= 0 && down < 1) {
-      ctx.globalAlpha = 1 - down;
-      drawCutGem(ctx, under, c.x, c.y, g.r);
-      ctx.globalAlpha = 1;
+    if (ms < 790) {
+      // Before the last line fell, its three columns' next gems were the ones now at the top of the board.
+      const from = Math.max(0, Math.min(COLS - 3, (m.lastCol >= 0 ? m.lastCol : 3) - 1));
+      const queues = state.queues.map((queue, col) => {
+        if (col < from || col > from + 2) return queue;
+        const head = (state.heads[col] ?? 0) % MATCHUP_QUEUE_LEN, before = queue.slice();
+        for (let k = 1; k < 3; k++) before[(head + k) % MATCHUP_QUEUE_LEN] = queue[(head + k - 1) % MATCHUP_QUEUE_LEN] ?? 0;
+        before[head] = state.cells[col] ?? 0;
+        return before;
+      });
+      drawTray(ctx, g, { ...state, queues }, false);
     }
-    drawIce(ctx, g, { ...state, ice: (state.ice ?? []).map((v, i) => (i === cell && down > 0.5 ? 0 : v)) });
-    const opened = ease(span(ms, 1450, 1750));
-    const tip = lerp(c.y - g.r * 0.6, g.y + g.h * 0.08, ease(span(ms, 420, 1150)));
-    goldBeam(ctx, c.x, tip, c.y - g.r * 0.5, u, span(ms, 400, 480) * (1 - span(ms, 1450, 1900)));
-    if (opened < 1) {
-      const lifted = Math.min(1, span(ms, 0, 160) * 1.5) * (1 - opened);
-      ctx.globalAlpha = lifted;
-      const glow = ctx.createRadialGradient(c.x, c.y, g.r * 0.4, c.x, c.y, g.r * 2.2);
-      glow.addColorStop(0, `rgba(255,210,120,${0.5 * down})`);
-      glow.addColorStop(1, "rgba(255,190,90,0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(c.x - g.r * 2.2, c.y - g.r * 2.2, g.r * 4.4, g.r * 4.4);
-      drawCutGem(ctx, MATCHUP_TREASURE, c.x, c.y - (1 - down) * g.h, g.r * 1.02);
-      ctx.globalAlpha = 1;
-    }
-    drawOpenChest(ctx, c.x, c.y, g.r, opened);
-    if (inWorld) {
-      drawGoals(ctx, g, state, Math.max(0, home - (ms < 1450 ? 1 : 0)), true);
-      // The gold runs to each recovered chest in turn.
-      const first = 1800, last = 3300, each = Math.min(420, (last - first) / Math.max(1, home) + 160);
-      for (let k = 0; k < home; k++) {
-        const spot = spots[k];
-        if (!spot) continue;
-        const start = first + (home > 1 ? (k / (home - 1)) * (last - each - first) : 0);
-        const run = span(ms, start, start + each);
-        const lit = span(ms, start + each * 0.86, start + each * 1.1);
-        litChest(ctx, spot, lit ? lit + (1 - span(ms, start + each, start + each + 260)) : 0);
-        goldArc(ctx, c.x + g.r * 0.4, c.y - g.r * 0.2, spot.x, spot.y - spot.r * 0.3, ease(run), run > 0 ? 1 - span(ms, start + each, start + each + 280) : 0, u);
-      }
-    }
+    drawCutWin(ctx, g, state, m, ms, inWorld);
     ctx.restore();
     return;
   }
-  // Time: the light goes out of the board, foot to head, and one last glare runs back down it.
+  // Time: a cold sheet of light climbs the board and the light goes out behind it; one more runs back down.
   let chest = -1;
   state.cells.forEach((kind, i) => {
     if (kind === MATCHUP_TREASURE) chest = i;
@@ -1800,32 +1935,41 @@ export function drawCutFinish(ctx: Ctx, state: MatchupState, size: CanvasSize, w
   drawPieces(ctx, g, state.cells);
   drawIce(ctx, g, state);
   const dark = (amount: number): string => `rgba(17,9,38,${amount})`;
-  const tray = ease(span(ms, 80, 620));
+  const tray = span(ms, 60, 980);
   if (tray > 0) {
-    ctx.fillStyle = dark(0.58 * tray);
+    ctx.fillStyle = dark(0.55 * tray);
     ctx.beginPath();
     ctx.roundRect(g.tray.x, g.tray.y, g.tray.w, g.tray.h, 10 * u);
     ctx.fill();
   }
-  const up = lerp(-1.5, MATCHUP_ROWS + 3.5, span(ms, 100, 2050));
-  const back = lerp(-3, MATCHUP_ROWS + 3, span(ms, 1950, 3700));
   for (let row = 0; row < MATCHUP_ROWS; row++) {
-    const fromFoot = MATCHUP_ROWS - 1 - row;
-    const gone = ease(span(up, fromFoot + 1.2, fromFoot + 3.4));
-    if (gone > 0) {
-      ctx.fillStyle = dark(0.62 * gone);
-      ctx.fillRect(g.x, g.y + row * g.h, g.w * COLS, g.h + 0.5);
-    }
-    const first = Math.max(0, 1 - Math.abs(up - fromFoot - 0.6) / 1.9);
-    const second = Math.max(0, 1 - Math.abs(back - row) / 2.1);
-    const shine = Math.max(first * 0.95, second * 0.85);
-    if (shine > 0.02 && p < 1) {
-      for (let col = 0; col < COLS; col++) {
-        const i = row * COLS + col;
-        if (i === chest || i === below) continue;
-        const c = at(g, i);
-        glare(ctx, state.cells[i] ?? -1, c.x, c.y, g.r, clamp(shine * 1.2 - Math.abs(col - 3) * 0.03));
+    const up = MATCHUP_ROWS - 1 - row;
+    for (let col = 0; col < COLS; col++) {
+      const i = row * COLS + col;
+      const x0 = g.x + col * g.w, y0 = g.y + row * g.h;
+      // It leaves the middle of the board first and its right side last.
+      const late = Math.abs(col - 2.6) * (col > 2.6 ? 75 : 45);
+      const on = 230 + 170 * up + late * 0.4;
+      const gone = ease(span(ms, on + 380, on + 1000));
+      if (gone > 0) {
+        ctx.fillStyle = dark(0.62 * gone);
+        ctx.fillRect(x0, y0, g.w + 0.5, g.h + 0.5);
       }
+      if (i === chest || i === below || p >= 1) continue;
+      const c = at(g, i);
+      const kind = state.cells[i] ?? -1;
+      const first = span(ms, on, on + 860);
+      if (first > 0 && first < 1) glare(ctx, kind, c.x, c.y, g.r, clamp(Math.min(first * 5, (1 - first) * 3.2)), first);
+      const back = 2080 + 80 * row + late * 0.3;
+      const second = span(ms, back, back + 950 + 20 * row);
+      if (second > 0 && second < 1) {
+        // The gem takes its own colour back while the light is on it.
+        ctx.save();
+        ctx.globalAlpha = 0.72 * clamp(Math.min(second * 5, (1 - second) * 3.2));
+        if (kind !== MATCHUP_STONE) drawCutGem(ctx, kind, c.x, c.y, g.r);
+        ctx.restore();
+      }
+      if (second > 0 && second < 1) glare(ctx, kind, c.x, c.y, g.r, 0.94 * clamp(Math.min(second * 5, (1 - second) * 3.2)), 1 - second);
     }
   }
   // The chest that never got home, and the gem under it, keep their light.
@@ -1861,7 +2005,7 @@ export function drawCutFinish(ctx: Ctx, state: MatchupState, size: CanvasSize, w
   }
   if (inWorld) {
     drawGoals(ctx, g, state, home, true);
-    const lit = ease(span(ms, 3050, 3500));
+    const lit = ease(span(ms, 3080, 3420));
     for (let k = 0; k < home; k++) if (spots[k]) litChest(ctx, spots[k]!, lit);
   }
   ctx.restore();

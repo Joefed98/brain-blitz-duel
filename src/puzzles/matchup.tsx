@@ -1,6 +1,8 @@
 import { matchupFill } from "@/lib/arcade/arenaFills.renderer";
 import { matchupCutFill } from "@/lib/arcade/matchupCut.renderer";
+import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { MatchupBox, MATCHUP_BOX_PARTS } from "./matchupBox";
 import { FrameStill } from "@/components/puzzles/FrameStill";
@@ -82,6 +84,15 @@ import { holdRoundEnd } from "@/lib/roundEnd/run";
 // The goals' ticks after the buzzer: the renderer's plaque counts on the same steps.
 const GOAL_TICK_FROM_MS = MATCHUP_GOAL_TICK_FROM_MS;
 const GOAL_TICK_STEP_MS = MATCHUP_GOAL_TICK_STEP_MS;
+
+/** The box's signed line, from the stored reveal's own chest count (six are dealt in every round). */
+function chestLine(run: StoredRun): string | null {
+  const tiles = (run.extra["reveal"] as { tiles?: readonly { label: string; value: string }[] } | undefined)?.tiles;
+  const home = parseInt(tiles?.find((tile) => tile.label === "Treasure")?.value ?? "", 10);
+  if (!Number.isFinite(home)) return null;
+  if (home >= 6) return "All 6 chests recovered.";
+  return home === 0 ? "No chests recovered." : `${home} chest${home === 1 ? "" : "s"} recovered.`;
+}
 
 /** The treasure cells within three rows of home (the renderer's "↓ n" chip, drawTreasureTrail). */
 function treasuresNearHome(cells: readonly number[]): number[] {
@@ -354,6 +365,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             (!tween || elapsed >= swapDuration)) {
             drawMatchupArtSelection(ctx, size, pick.row, pick.col);
           }
+          if (end) drawBoxDim(ctx, "matchup", time);
         }
       }
 
@@ -593,6 +605,7 @@ export const matchupPuzzle: PuzzleDefinition = {
     finishMs: MATCHUP_FINISH_MS,
     Box: MatchupBox,
     boxParts: MATCHUP_BOX_PARTS,
+    line: chestLine,
   }),
   IntroExample,
   Stage,

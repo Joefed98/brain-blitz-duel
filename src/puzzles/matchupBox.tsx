@@ -19,9 +19,9 @@ const FACES: readonly (readonly [string, string, string])[] = [
   ["246,26 289,91 251,81", "#9A55FF", "#A86EFF"],
   ["251,81 289,91 265.5,110", "#B884FF", "#F0D8FF"],
   ["289,91 272,106 281,141 288,140", "#7FE6F6", "#D7A8FA"],
-  ["289,91 327,215 297.5,211 281,141", "#FFC2F6", "#FFA6EE"],
+  ["289,91 327,215 297.5,211 281,141", "#FFA9EE", "#FFE2FB"],
   ["327,215 297.5,211 304,212.5 292.5,240", "#8C62FF", "#6E4BF2"],
-  ["327,215 292.5,240 307,285", "#49C8F6", "#6A45F3"],
+  ["327,215 292.5,240 307,285", "#37D8FA", "#6A35F3"],
   ["292.5,240 307,285 280,267.5", "#7B4DF6", "#9A62FF"],
   ["307,285 286,272.5 255,285", "#8466FF", "#7C6BFF"],
   ["307,285 255,285 249,304 235,337.5", "#6D86FF", "#7C5BF7"],
@@ -35,12 +35,12 @@ const FACES: readonly (readonly [string, string, string])[] = [
   ["84,285 104,301 91,304", "#8D51F4", "#A05CFF"],
   ["13,170 42.5,172.5 45,220", "#6FF3F3", "#A9C6FA"],
   ["13,170 45,220 29,280", "#E7A9FF", "#FFADF0"],
-  ["29,280 45,220 49,269", "#FFC9F6", "#FF9FEB"],
+  ["29,280 45,220 49,269", "#FFE0FB", "#E58BEE"],
   ["13,170 56,135 36,172", "#5E8BFF", "#6C45F6"],
-  ["13,170 58,71 56,135", "#6A43F4", "#A779F6"],
+  ["13,170 58,71 56,135", "#5A3BF2", "#C39BFF"],
   ["58,71 76,91 56,135", "#4FD9F8", "#4E86F6"],
   ["58,71 118,86 126,106 76,91", "#7E73FF", "#8D97FF"],
-  ["132,61 168,11 169,46.5 145,75", "#FFFFFF", "#E2D3FF"],
+  ["132,61 168,11 169,46.5 145,75", "#FFFFFF", "#CDB6FF"],
   ["132,61 145,75 126,106 118,86", "#D9D6FF", "#8F8BF8"],
 ];
 const SHELL = "168,11 246,26 289,91 327,215 307,285 170,385 29,280 13,170 58,71 118,86 132,61";
@@ -67,25 +67,29 @@ const DARK: Tone = ["#77718C", "#4A465C", "#332F44", "#211E2E"];
 /** A bronze-rimmed octagonal jewel, centred on the origin. */
 function Jewel({ tone, rx, ry, rim }: { tone: Tone; rx: number; ry: number; rim: string }) {
   const [lit, main, low, deep] = tone;
-  const fills = [lit, main, main, low, main, lit, low, main];
+  // Each side's two planes (at the rim, then inward), lit from the upper left with a pale flash at the foot.
+  const planes: readonly (readonly [string, number, string, number])[] = [
+    [lit, 0.42, main, 1], [main, 1, low, 1], [low, 1, low, 0.7], [lit, 0.5, main, 0.8],
+    [lit, 0.62, lit, 0.46], [low, 1, main, 1], [main, 1, lit, 0.34], [lit, 0.92, lit, 0.6],
+  ];
   const ix = rx * 0.86, iy = ry * 0.87;
   return (
     <>
       <polygon points={points(rx, ry)} fill={`url(#${rim})`} />
       <polygon points={points(rx * 0.91, ry * 0.92)} fill={deep} />
-      {fills.map((fill, k) => {
-        const a0 = -Math.PI / 2 + (k * Math.PI) / 4, a1 = a0 + Math.PI / 4;
-        const m = a0 + Math.PI / 8;
-        const p = (a: number, r: number): string => `${(Math.cos(a) * ix * r).toFixed(2)},${(Math.sin(a) * iy * r).toFixed(2)}`;
+      <polygon points={points(ix, iy)} fill={main} />
+      {planes.map(([rimTone, rimOn, inTone, inOn], k) => {
+        const a = -Math.PI / 2 + (k * Math.PI) / 4, b = a + Math.PI / 4, m = a + Math.PI / 8;
+        const p = (at: number, r: number): string => `${(Math.cos(at) * ix * r).toFixed(2)},${(Math.sin(at) * iy * r).toFixed(2)}`;
         return (
           <g key={k}>
-            <polygon points={`${p(a0, 1)} ${p(a1, 1)} ${p(m, 0.6)}`} fill={fill} />
-            <polygon points={`${p(a1, 1)} ${p(m, 0.6)} ${p(m + Math.PI / 4, 0.6)}`} fill={fills[(k + 3) % 8]} />
+            <polygon points={`${p(a, 1)} ${p(b, 1)} ${p(m, 0.6)}`} fill={rimTone} fillOpacity={rimOn} />
+            <polygon points={`${p(b, 1)} ${p(m, 0.6)} ${p(m + Math.PI / 4, 0.6)}`} fill={inTone} fillOpacity={inOn} />
           </g>
         );
       })}
-      <polygon points={points(ix * 0.62, iy * 0.62, Math.PI / 8)} fill={main} stroke={lit} strokeOpacity=".6" strokeWidth=".5" />
-      <path d={`M${-ix * 0.62} ${-iy * 0.42}l${rx * 0.07} ${-ry * 0.2} ${rx * 0.07} ${ry * 0.2} ${rx * 0.2} ${ry * 0.07} ${-rx * 0.2} ${ry * 0.07} ${-rx * 0.07} ${ry * 0.2} ${-rx * 0.07} ${-ry * 0.2} ${-rx * 0.2} ${-ry * 0.07}Z`} fill="#fff" opacity=".7" />
+      <polygon points={points(ix * 0.61, iy * 0.61, Math.PI / 8)} fill={main} />
+      <polygon points={`${-ix * 0.5},${iy * 0.3} ${ix * 0.12},${iy * 0.56} ${-ix * 0.34},${iy * 0.94} ${-ix * 0.68},${iy * 0.7}`} fill={lit} fillOpacity=".5" />
     </>
   );
 }
