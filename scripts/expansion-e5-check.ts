@@ -40,7 +40,7 @@ import { playRevOf } from "./scoring-targets-revs";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { pinBinTossPreComeback, pinBullseyePreComeback } from "../src/lib/duel/arcade.server";
 import { BULLSEYE_REV_SETS } from "../src/lib/arcade/flight10";
-import { BINTOSS_REV_ROUTE } from "../src/lib/arcade/swish10";
+import { BINTOSS_REV_FLICK } from "../src/lib/arcade/swish10";
 import { ROUND_MAX, roundMaxFor } from "../src/lib/duel/roundMax";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -150,7 +150,7 @@ for (const type of TYPES) {
   const dealt = (generatePuzzle(type as PuzzleType) as unknown as Record<string, unknown>)[live.field];
   if (type === "bintoss") pinBinTossPreComeback(false);
   // Slice sliceRev 11 (the arcade scoring standard, 29 Oct 2026) re-scores sliceRev 10's play: playRevOf maps it back (slice-standard-check covers it).
-  ok(playRevOf(type, dealt as number) === DEALT[type] && (type === "bintoss" ? LIVE_BANDS.bintoss.rev === BINTOSS_REV_ROUTE : playRevOf(type, LIVE_BANDS[type].rev) === DEALT[type]), `${type}: rooms deal ${live.field} ${DEALT[type]} (got ${String(dealt)})${type === "bintoss" ? `, then the comeback's binRev 10 and the agreed gameplay's ${BINTOSS_REV_ROUTE} (LIVE_BANDS)` : ""}`);
+  ok(playRevOf(type, dealt as number) === DEALT[type] && (type === "bintoss" ? LIVE_BANDS.bintoss.rev === BINTOSS_REV_FLICK : playRevOf(type, LIVE_BANDS[type].rev) === DEALT[type]), `${type}: rooms deal ${live.field} ${DEALT[type]} (got ${String(dealt)})${type === "bintoss" ? `, then the comeback's binRev 10 and the agreed gameplay's ${BINTOSS_REV_FLICK} (LIVE_BANDS)` : ""}`);
   ok(ROUND_MAX[type] === 200 && roundMaxFor(type) === 200, `${type}: ROUND_MAX is 200`);
   ok(fillMax(INTRO_SCORE[type], type).includes("200"), `${type}: the intro states 200: ${fillMax(INTRO_SCORE[type], type)}`);
   // A game on the arcade scoring standard states its 200 in the standard's words (arcade-help-bands-check proves them).

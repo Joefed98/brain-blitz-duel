@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import "../src/lib/duel/wordfallDict.server";
 import { binTossGameFor, BINTOSS_REV_STD } from "../src/lib/arcade/binToss";
 import {
-  BINTOSS_REV_COMEBACK, BINTOSS_REV_ROUTE, SW11_LEVELS, SW_BANK_FULL, SW_FAN, SW_GLASS, SW_GLASS_MIN, SW_INPUT_RANGES, SW_ITEMS, SW_LEVELS, SW_LEVEL_NAMES, SW_PAD,
+  BINTOSS_REV_COMEBACK, BINTOSS_REV_FLICK, SW12_LEVELS, SW_BANK_FULL, SW_FAN, SW_GLASS, SW_GLASS_MIN, SW_INPUT_RANGES, SW_ITEMS, SW_LEVELS, SW_LEVEL_NAMES, SW_PAD,
   SW_THROWS, SW_V_MAX, SW_VZ_MIN, swBankPoints, swCallMet, swInit, swishGame, swItemAt, swSetup, type SwLevel,
 } from "../src/lib/arcade/swish10";
 import { swCamera, swDragThrow, swScene, swScreen } from "../src/lib/arcade/swishLayout";
@@ -58,7 +58,7 @@ function ok(cond: boolean, label: string): void {
   const before = generateBinToss("hard");
   pinBinTossPreComeback(false);
   ok(before.binRev === BINTOSS_REV_STD && before.level === undefined, "rooms: before the comeback's pin, binRev 9 exactly as before (no level)");
-  ok(LIVE_BANDS.bintoss.rev === BINTOSS_REV_ROUTE && LIVE_BANDS.bintoss.std?.rev === BINTOSS_REV_ROUTE, "LIVE_BANDS carries the stamp and spec rooms deal since 22 Dec 2026 (rev 11; sports-gameplay-check)");
+  ok(LIVE_BANDS.bintoss.rev === BINTOSS_REV_FLICK && LIVE_BANDS.bintoss.std?.rev === BINTOSS_REV_FLICK, "LIVE_BANDS carries the stamp and spec rooms deal since 23 Dec 2026 (rev 12; sports-controls-check)"); // Changed under Joe's rule of 24 Dec 2026 (binRev 12 is dealt; was BINTOSS_REV_ROUTE)
   const kept = SW_LEVEL_NAMES.map((l) => SWISH_V10_DEAL[l].length);
   ok(kept.every((n) => n >= 250), `the proved deal keeps at least 250 of the 260 candidates at every level (${kept.join(" / ")})`);
 }
@@ -67,7 +67,7 @@ function ok(cond: boolean, label: string): void {
 {
   const mirror = GAME_LEVELS["bintoss"]?.levels as Record<string, { settings: unknown }> | undefined;
   for (const level of ["easy", "hard", "expert"] as const)
-    ok(JSON.stringify(mirror?.[level]?.settings) === JSON.stringify(SW11_LEVELS[level]), `levels: GAME_LEVELS mirrors SW11_LEVELS.${level}, the dealt stamp's`);
+    ok(JSON.stringify(mirror?.[level]?.settings) === JSON.stringify(SW12_LEVELS[level]), `levels: GAME_LEVELS mirrors SW12_LEVELS.${level}, the dealt stamp's`); // Changed under Joe's rule of 24 Dec 2026 (binRev 12 is dealt; was SW11_LEVELS)
   const sample = (level: SwLevel) => Array.from({ length: 40 }, (_, s) => Array.from({ length: SW_THROWS }, (_, n) => swSetup(s * 7919 + 3, n, level))).flat();
   const E = sample("easy"), N = sample("normal"), H = sample("hard"), X = sample("expert");
   ok(E.every((s) => s.items.length === 1 && s.items.every((i) => i.mv === 0 && i.kind !== SW_GLASS) && s.per === 0), "levels: Easy deals one still item a throw, never glass, the bucket still");
@@ -164,7 +164,7 @@ function ok(cond: boolean, label: string): void {
 {
   const help = PUZZLE_INSTRUCTIONS.bintoss!;
   const how = JSON.stringify(help.how);
-  ok(/Drag back/.test(how) && /bank off/.test(how) && /Call/.test(how) && /Glass/.test(how) && /Levels/.test(how), "help: the drag, banks, the call, glass and the levels are named");
+  ok(/Flick the ball/.test(how) && /bank off/.test(how) && /Call/.test(how) && /Glass/.test(how) && /Levels/.test(how), "help: the flick, banks, the call, glass and the levels are named");
   ok(/Baskets/.test(help.score) && !/Bank points|Called shots|All ten/.test(help.score) && /200/.test(help.score), `help: rev 11's one part and 200, no part rev 11 has not: ${help.score}`);
   const intro = INTRO_SCORE.bintoss ?? "";
   ok(intro.replace("{max}", "200").length <= 90 && /off the one you call 20/.test(intro) && /off two 25/.test(intro), `intro: the score line names the one-item and two-item calls within 90 characters (${intro})`);
