@@ -10,6 +10,7 @@ there, at 0.7 of the size, so they look softer in these pictures than on a real 
 - A room of 2 and a room of 16 through a whole match (lobby, prepare, title, intro, round, reveal, result, standings, held scores, winner, podium), all three sizes.
 - All 108 active games as a live room round, all three sizes, with a mouse layout. No page errors.
 - The keyboard: every key pressed once in a live round of every game, at 1440×900. No listed key is dead; the few that did nothing depend on the moment or the deal (Colour Flood's sixth colour is Hard and Expert only).
+- The computer's intro screen only through the room screens (finding 17), not for every game: that sweep caught only the loading picture on a busy machine.
 - Every game's result screen at 1440×900 only. The puzzles' boards and the arcade race track are sound there.
 - The TV: every moment of a match with 2, 6 and 16 players at three sizes; all 108 intros; all 108 "winner's replay" panels; a dropped connection.
 
@@ -198,22 +199,33 @@ The row scrolls sideways, so nothing is lost. Noted only.
 - No control was found that only works by touch.
 - **Free Cell** sends different cards from a phone and a computer for the same touch points in `desktop-fairness-check`. That is not unfair: the new table lays its cards out for the
   screen, and the game is told which card was picked, not where. Both computer sizes agree.
-- **Cue Ball** gives a different shot at two computer sizes there. That is this machine being slow, not the game: the new cue reads a hand held still for 120 ms as a new power, and
-  the check's moves arrived later than that. Fed straight to the cue's own code (`poolCue.ts`), the same stroke gives the same full-power shot at all four sizes up to 90 ms a move, and exactly the
-  check's 394 at 130 ms.
+- **Cue Ball**: `desktop-fairness-check` gets a full-power shot at phone sizes and a weak one, or none, at computer sizes. **The power is fair; the aim could not be compared.** The new cue reads a
+  hand held still for 120 ms as a new, softer power, by the time stamped on each move. This container, with no graphics card, took 150 to 225 ms between moves at computer size and 85 to 115 at
+  phone size. Sent to the real game with moves 40 ms apart, the same stroke gave full power (1000) at 1440×900 and 1920×1080, and 986 at 375×667; the 414×896 run failed in the test itself.
+  A computer that can only draw the table at under about 8 pictures a second would lose power the same way.
+  The aim differed between sizes and between runs, because the check's earlier drags turn it by their speed. So the check can't prove the new Cue Ball's aim either way, even with its line below changed.
 
-## Checks on the batch as it stood, before any change
+## Checks, before and after
 
-| Check | Result |
-| --- | --- |
-| tv-check | pass, 193 |
-| tv-connect-check | pass |
-| rooms-tv-fixes-check | pass, 50 |
-| desktop-buttons-check | **fail**, 1 of 258: no line for Blueprint, Hundred Metres, Untangle, Vertigo |
-| desktop-layout-check, part 1 of 3 | **fail**, 10: all Cue Ball |
-| desktop-layout-check, part 2 of 3 | **fail**, 2: Tilt and Downhill canvas width |
-| desktop-layout-check, part 3 of 3 | **fail**, 12: Cue Ball; canvas width of Bomb Defusal, Top Bins, Touchdown, Slipstream |
-| desktop-fairness-check | **fail**, 8: Cue Ball (6), Free Cell (1), `vertigoSteer.ts` (1) |
+Before is the batch as audited (`8a7ade251`); after is this branch with the batch merged in at `17dc4ee19`. Every failure left is the batch's own: each was compared with the batch's code or comes from its
+newest looks.
+
+| Check | Before | After |
+| --- | --- | --- |
+| tv-check | pass, 193 | pass |
+| tv-connect-check | pass | pass |
+| rooms-tv-fixes-check | pass, 50 | pass |
+| desktop-buttons-check | **fail**, 1 of 258 | **pass**, 261 |
+| desktop-layout-check, part 1 of 3 | **fail**, 10: Cue Ball | **fail**, the same 10 |
+| desktop-layout-check, part 2 of 3 | **fail**, 2: Tilt, Downhill | **fail**, 4: the same 2, and the batch's new Vertigo and Iron Wall |
+| desktop-layout-check, part 3 of 3 | **fail**, 12: Cue Ball; canvas width of Bomb Defusal, Top Bins, Touchdown, Slipstream | **fail**, 14: the same 12, and the batch's new Orbit and Roofbound |
+| desktop-fairness-check | **fail**, 8: Cue Ball (6), Free Cell (1), `vertigoSteer.ts` (1) | **fail**, 7: the batch fixed the last |
+| desktop-geometry-check | not run | **fail**, 20: line for line the same on the untouched batch (Mirror Maze's column, Breaker at 1920, canvas width of Tilt and Orbit) |
+| arena-world-check, parts 1 to 3 of 4 | not run | **fail**, 5, 8 and 2: all 15 the same on the untouched batch |
+| arena-world-check, part 4 of 4 | not run | pass |
+| theme-check, the screens touched only | not run | **fail**, 6: all one old style name (`--th-rail`) in Word Thief's `thief.css`, the same on the untouched batch |
+| no-wrap-check, the screens touched only | not run | pass, 63 |
+| design-lint, game-controls, score-bug, header-line, instant-replay, three-racing, replay-board, hud-bands, nav, leaderboards-ui, desktop-no-cut (1 and 2 of 2) checks | not run | pass |
 
 ## Check lines that would need changing (none has been changed)
 
@@ -221,14 +233,14 @@ The row scrolls sideways, so nothing is lost. Noted only.
    - `scripts/desktop-layout-check.ts`, in `judgeGame`
      - before: `const want = DESKTOP_MODES[type].mode;`
      - after: `const want = type === "pool" ? "tall" : DESKTOP_MODES[type].mode;`
-   - `scripts/desktop-fairness-check.ts`, in `GAMES`
+   - `scripts/desktop-fairness-check.ts`, in `GAMES` (its comparison of Cue Ball's shots would still fail here, see above)
      - before: `{ type: "pool", mode: "rotate" },`
      - after: `{ type: "pool", mode: "tall" },`
 2. **3D canvases are drawn at 0.7 without a graphics card.** The check allows it for three canvases only.
    - `scripts/desktop-layout-check.ts`
      - before: `if (c.matches("canvas.sc-canvas, canvas.rg-3d, canvas.bt-3d")) {`
      - after: `if (c.matches("canvas.sc-canvas, canvas.rg-3d, canvas.bt-3d, canvas[data-three-view]")) {`
-   - This covers Cue Ball, Tilt, Downhill, Top Bins and Slipstream. Bomb Defusal (603 for 402) and Touchdown (41 for 62) are a different ratio and are not explained yet.
+   - This covers Cue Ball, Tilt, Downhill, Top Bins, Slipstream, Vertigo, Iron Wall, Orbit and Roofbound. Bomb Defusal (603 for 402) and Touchdown (41 for 62) are a different ratio and are not explained yet.
 3. **Island Link and Loopline do take Z and R.**
    - `scripts/desktop-buttons-check.tsx`, line 118
      - before: `check(hintFor("bridges", "Undo", "actions", 0) === null && hintFor("fences", "Reset", "actions", 1) === null, "buttons with no key get no hint (Island Link, Loopline)");`
