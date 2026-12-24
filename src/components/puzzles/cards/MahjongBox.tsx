@@ -324,7 +324,7 @@ export function MahjongBox() {
                     y={24.6}
                     max={52}
                     size={22}
-                    text={part.shown === null ? "" : String(part.shown)}
+                    text={part.text}
                     fill="#FFF6DF"
                     weight={900}
                     stretch={110}

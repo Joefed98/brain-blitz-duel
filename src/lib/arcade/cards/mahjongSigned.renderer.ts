@@ -948,8 +948,8 @@ function drawEndLight(ctx: CanvasRenderingContext2D, end: SignedEnd, h: number):
   ctx.save();
   ctx.globalCompositeOperation = "screen";
   const g = ctx.createRadialGradient(SIGNED_W / 2, y, 0, SIGNED_W / 2, y, h * 0.46);
-  g.addColorStop(0, end.win ? `rgba(84,112,58,${0.55 * a})` : `rgba(60,150,112,${0.62 * a})`);
-  g.addColorStop(0.55, end.win ? `rgba(42,78,46,${0.4 * a})` : `rgba(34,104,76,${0.4 * a})`);
+  g.addColorStop(0, end.win ? `rgba(84,112,58,${0.4 * a})` : `rgba(60,150,112,${0.3 * a})`);
+  g.addColorStop(0.55, end.win ? `rgba(42,78,46,${0.12 * a})` : `rgba(34,104,76,${0.07 * a})`);
   g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, SIGNED_W, h);
@@ -1006,7 +1006,7 @@ function drawWin(
   const open = beat(ms, SLAM - 380, 560);
   if (open > 0) {
     const flare = 0.5 + 0.5 * (1 - beat(ms, SLAM + 250, 900));
-    const reach = Math.min(262, h * 0.34) * (0.55 + 0.45 * open);
+    const reach = Math.min(247, h * 0.32) * (0.55 + 0.45 * open);
     const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, reach);
     g.addColorStop(0, `rgba(240,214,120,${0.85 * open * flare})`);
     g.addColorStop(0.55, `rgba(214,196,108,${0.55 * open * flare})`);
