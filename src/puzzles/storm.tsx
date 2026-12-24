@@ -17,6 +17,9 @@ import {
   drawStormRunPicture, drawStormTimeline, STORM_ARENA_H, STORM_BG, STORM_RUN_COLOURS, STORM_STAGE_PATH, STORM_TIMELINE_H, STORM_WORLD_H, STORM_WORLD_W, stormArtGame, stormEndHoldMs, stormScene,
   stormSceneKey,
 } from "@/lib/arcade/storm.renderer";
+import { STORM_FINISH_LOSS_MS, STORM_FINISH_WIN_MS, stormKiller, stormThreatCause } from "@/lib/arcade/storm2.renderer";
+import { StormBox } from "@/components/joulz/StormBox";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { stormSounds } from "@/lib/fx/gameSounds";
 import { encodeStormRun, stormDealOf, stormRunSummary, STORM_TIME_MS, type StormResult } from "@/lib/duel/storm";
@@ -56,7 +59,7 @@ function introInput(state: StormState): ArcadeInputEvent | null {
 }
 
 function StormIntroExample() {
-  const game = useMemo(() => stormArtGame(), []);
+  const game = useMemo(() => stormArtGame(null, STORM_REV_SURVIVAL), []);
   return (
     <ArtStill
       game={game}
@@ -119,6 +122,7 @@ function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       label={`${STORM_NAME}: drag anywhere to move your spark; dodge the bolts, sparks, rings and walls`}
       background={STORM_BG}
       fitWorld
+      fillSlot={rev === STORM_REV_SURVIVAL}
       scene={stormScene}
       sceneKey={stormSceneKey}
       seed={data?.seed ?? 1}
@@ -180,6 +184,12 @@ function StormLegend({ name, label, children }: { name: string; label: string; c
       {label}
     </span>
   );
+}
+
+/** What struck the last hit, by the names of the signed finishes. */
+function stormLossCause(s: StormState): string {
+  const by = stormKiller(s);
+  return by ? stormThreatCause(by.th) : "struck";
 }
 
 /** The nearest ancestor that scrolls (the reveal's body column), else the page. */
@@ -356,6 +366,12 @@ export const stormPuzzleParts = {
   /** Graded by the server's replay, never by the phone. */
   check: () => false,
   revealHeading: "Your run",
+  /** The finish is drawn by storm2.renderer.ts on the round end's moment; stormRev 1's rounds end as they did. */
+  roundEnd: arcadeRoundEnd<StormState>({
+    outcome: (s) => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? stormLossCause(s) : "clock" }),
+    finishMs: { win: STORM_FINISH_WIN_MS, loss: STORM_FINISH_LOSS_MS },
+    Box: StormBox,
+  }),
   IntroExample: StormIntroExample,
   Stage: StormStage,
   Reveal: StormReveal,
