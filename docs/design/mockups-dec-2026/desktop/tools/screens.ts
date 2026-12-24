@@ -494,6 +494,29 @@ ${rows.map((p, i) => `<div class="rw ${p.n === "Maya" ? "me" : ""}">${place(i + 
   );
 }
 
+/** Round 2: no top bar from the first round to the last, so the code and the buttons sit where a round's right board has them. */
+function standingsMix(): string {
+  const page = standings();
+  const at = page.indexOf("<nav"),
+    end = page.indexOf("</nav>") + 6;
+  const icons = [...page.slice(at, end).matchAll(/<svg class="ic".*?<\/svg>/g)].map((m) => m[0]);
+  return (page.slice(0, at) + page.slice(end))
+    .replace(
+      "</style>",
+      `.rw.me{gap:0}main{height:100vh!important;padding-top:calc(86*var(--u))!important;grid-template-columns:1fr calc(470*var(--u))!important}
+.rw{height:calc(110*var(--u))!important}.rw.h{height:calc(112*var(--u))!important;font-size:max(var(--fl),calc(18*var(--u)))!important}.rw.h img{width:calc(56*var(--u))!important}
+.rw>span{font-size:calc(25*var(--u))!important}.rw .nm{font-size:calc(27*var(--u))!important}.rw .nm>span{font-size:max(var(--fl),calc(18*var(--u)))!important}.rw strong{font-size:calc(44*var(--u))!important}
+.pl{width:calc(32*var(--u))!important;height:calc(32*var(--u))!important;font-size:max(var(--fl),calc(18*var(--u)))!important}
+.s,.lit .find,.lit [style*="font-weight:600"]{font-size:max(var(--fl),calc(19*var(--u)))!important}
+.nx{height:calc(560*var(--u))!important}.ft{display:flex;align-items:center;justify-content:space-between;padding:calc(4*var(--u)) calc(10*var(--u)) 0 calc(22*var(--u))}.ft .code{margin:0;font-size:calc(26*var(--u))}
+</style>`,
+    )
+    .replace(
+      /<\/div><\/main>$/,
+      `<div class="ft"><span class="code">SAFE</span><span>${icons.join("")}</span></div></div></main>`,
+    );
+}
+
 function winner(): string {
   const last = { Maya: 185, Kit: 185, Jo: 168, Sol: 168, Bea: 177, Finn: 151 } as const;
   const rows = R6.map(([n, r]) => ({
@@ -537,6 +560,7 @@ const SCREENS: Record<string, () => string> = {
   you,
   lobby,
   standings,
+  standingsMix,
   winner,
 };
 const browser = await chromium.launch({
@@ -549,7 +573,7 @@ for (const size of sizes.split(",")) {
     const html = `${out}/${s}-${size}.html`;
     writeFileSync(
       html,
-      `<!doctype html><meta charset="utf-8"><style>${BASE}</style><body style="--u:${H / 1080}px">${SCREENS[s]!()}`.replace(
+      `<!doctype html><meta charset="utf-8"><style>${BASE}</style><body style="--u:${H / 1080}px;--fl:${H <= 900 ? 20 : 18}px">${SCREENS[s]!()}`.replace(
         /font-size:(calc\([^;}"]+\))(?=[;}"])/g,
         "font-size:max(10px,$1)",
       ),

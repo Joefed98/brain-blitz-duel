@@ -11,15 +11,14 @@ import { CHROMIUM_PATHS } from "../../../../../scripts/theme-screens";
 import { gameDisplayName } from "../../../../../src/lib/duel/gameNames";
 
 const ROOT = resolve(import.meta.dir, "../../../../..");
-const ASSETS = resolve(process.env.ASSETS ?? "");
+export const ASSETS = resolve(process.env.ASSETS ?? "");
 const [out, sizes, dirs = "A,B,C", games = "wordsmith,tubes,snake,ricochet,minigolf,pool"] =
   process.argv.slice(2) as [string, string, string?, string?];
-mkdirSync(out, { recursive: true });
-const file = (p: string) => `file://${p}`;
-const pub = (p: string) => file(`${ROOT}/public/${p}`);
+export const file = (p: string) => `file://${p}`;
+export const pub = (p: string) => file(`${ROOT}/public/${p}`);
 
 type Stat = readonly [string, string];
-interface Game {
+export interface Game {
   /** The board's own shape, w / h, never changed. */ ratio: number;
   board: string;
   crop?: boolean;
@@ -36,7 +35,7 @@ interface Game {
   race?: Record<string, number>;
   done?: string[];
 }
-const G: Record<string, Game> = {
+export const G: Record<string, Game> = {
   wordsmith: {
     ratio: 390 / 620,
     board: "wordsmith",
@@ -166,7 +165,7 @@ const G: Record<string, Game> = {
     race: { Maya: 0, Kit: 0.07, Jo: 0, Sol: 0, Bea: 0.07, Finn: 0 },
   },
 };
-const ROOM = [
+export const ROOM = [
   { n: "Kit", t: 467, a: "meteor/comic-ink", d: 0 },
   { n: "Maya", t: 459, a: "nucleus/lightning-core", d: 1, me: true },
   { n: "Jo", t: 441, a: "home-run/gem-ruby", d: -1 },
@@ -174,22 +173,22 @@ const ROOM = [
   { n: "Bea", t: 402, a: "gemstone/gem-jade", d: 1 },
   { n: "Finn", t: 377, a: "hover/gem-amethyst", d: -1 },
 ];
-const av = (a: string, s: number) =>
+export const av = (a: string, s: number) =>
   `<i class="av" style="--s:${s};background-image:url(${pub(`identity/avatars/${a}.webp`)})"></i>`;
-const place = (i: number) => `<b class="pl p${i + 1}">${i + 1}</b>`;
-const segs = `<span class="segs">${["#4D8CFF", "#36E2F5", "#3DDC84"].map((c) => `<i style="background:${c}"></i>`).join("")}<i class="now"></i><i></i><i></i></span>`;
-const kcap = (k: string) =>
+export const place = (i: number) => `<b class="pl p${i + 1}">${i + 1}</b>`;
+export const segs = `<span class="segs">${["#4D8CFF", "#36E2F5", "#3DDC84"].map((c) => `<i style="background:${c}"></i>`).join("")}<i class="now"></i><i></i><i></i></span>`;
+export const kcap = (k: string) =>
   k === "–" ? `<em>to</em>` : `<kbd class="${k.length > 1 ? "w" : ""}">${k}</kbd>`;
-const keys = (g: Game) =>
+export const keys = (g: Game) =>
   `<div class="keys">${g.keys.map(([k, t]) => `<p><span>${k.map(kcap).join("")}</span><small>${t}</small></p>`).join("")}</div>`;
-const chev = (d: number) =>
+export const chev = (d: number) =>
   d ? `<i class="mv ${d > 0 ? "up" : "dn"}"></i>` : `<i class="mv"></i>`;
 const rows = (g: Game, o: { s: number; status?: boolean }) =>
   ROOM.map(
     (p, i) =>
       `<li class="${p.me ? "me" : ""}">${place(i)}${chev(p.d)}${av(p.a, o.s)}<span class="nm">${p.n}${p.me ? "<em>You</em>" : ""}</span>${o.status ? (g.done?.includes(p.n) ? `<span class="st ok">finished</span>` : `<span class="st">playing</span>`) : ""}<strong>${p.t}</strong></li>`,
   ).join("");
-const lanes = (g: Game) =>
+export const lanes = (g: Game) =>
   g.race
     ? `<div class="lanes">${[...ROOM]
         .sort((a, b) => g.race![b.n]! - g.race![a.n]!)
@@ -200,17 +199,17 @@ const lanes = (g: Game) =>
         .join("")}</div>`
     : `<div class="fin">${ROOM.map((p) => `<span class="${g.done?.includes(p.n) ? "ok" : ""}">${av(p.a, 34)}</span>`).join("")}<p>${g.done?.length ? `${g.done.length} of 6 finished` : "All six still playing"}</p></div>`;
 const bolt = `<svg class="bolt" viewBox="0 0 24 24"><path d="M14 1 4 13.5h6.2L8.5 23 20 9.6h-6.6z"/></svg>`;
-const icon = {
+export const icon = {
   menu: `<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
   sound: `<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>`,
   full: `<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`,
 };
 const icons = `<div class="icons">${icon.sound}${icon.full}${icon.menu}</div>`;
-const boardImg = (g: Game) =>
+export const boardImg = (g: Game) =>
   `<div class="screen" style="${g.ground ? `background:${g.ground}` : ""}"><img class="${g.crop ? "crop" : "fit"}" src="${file(`${ASSETS}/boards/${g.board}.png`)}"></div>`;
-const worldUrl = (g: Game) => file(`${ASSETS}/worlds/${g.world}.png`);
+export const worldUrl = (g: Game) => file(`${ASSETS}/worlds/${g.world}.png`);
 
-const BASE = `
+export const BASE = `
 @font-face{font-family:Archivo;src:url(${pub("fonts/archivo-var-latin.woff2")}) format("woff2");font-weight:100 900;font-stretch:62% 125%}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#06080F;color:#EEF2FF;font-family:Archivo;font-size:calc(16*var(--u));font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -391,42 +390,45 @@ h1{font-size:calc(${gameDisplayName(t as never).length > 10 ? 33 : 38}*var(--u))
 <div class="icons menu">${icon.menu}</div>`;
 }
 
-const browser = await chromium.launch({
-  executablePath: CHROMIUM_PATHS.find((p) => p && existsSync(p))!,
-});
-for (const size of sizes.split(",")) {
-  const [W, H] = size.split("x").map(Number) as [number, number];
-  const page = await (
-    await browser.newContext({
-      viewport: { width: W, height: H },
-      deviceScaleFactor: Number(process.env.DPR ?? 1),
-    })
-  ).newPage();
-  for (const d of dirs.split(","))
-    for (const t of games.split(",")) {
-      const g = G[t]!;
-      if (d === "C" && !existsSync(`${ASSETS}/cabinets/${g.cab}-${W}.json`)) {
-        console.log(`no cabinet for ${t} ${W}`);
-        continue;
+if (import.meta.main) {
+  mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch({
+    executablePath: CHROMIUM_PATHS.find((p) => p && existsSync(p))!,
+  });
+  for (const size of sizes.split(",")) {
+    const [W, H] = size.split("x").map(Number) as [number, number];
+    const page = await (
+      await browser.newContext({
+        viewport: { width: W, height: H },
+        deviceScaleFactor: Number(process.env.DPR ?? 1),
+      })
+    ).newPage();
+    for (const d of dirs.split(","))
+      for (const t of games.split(",")) {
+        const g = G[t]!;
+        if (d === "C" && !existsSync(`${ASSETS}/cabinets/${g.cab}-${W}.json`)) {
+          console.log(`no cabinet for ${t} ${W}`);
+          continue;
+        }
+        const body = (d === "A" ? dirA : d === "B" ? dirB : dirC)(g, t, W, H);
+        const html = `${out}/${d}-${t}-${size}.html`;
+        writeFileSync(
+          html,
+          `<!doctype html><meta charset="utf-8"><body style="--u:${H / 1080}px;--tint:${g.tint}">${body}`.replace(
+            /font-size:(calc\([^;}]+\))(?=[;}])/g,
+            "font-size:max(10px,$1)",
+          ),
+        );
+        await page.goto(file(resolve(html)), { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll("h1,li,.keys p,.stats,.stats p,.bar>div")]
+            .filter((e) => e.scrollWidth > e.clientWidth + 1)
+            .map((e) => (e.textContent ?? "").slice(0, 40)),
+        );
+        await page.screenshot({ path: `${out}/${d}-${t}-${size}.png` });
+        console.log(`${d}-${t}-${size}`, cut.length ? `TOO WIDE: ${cut.join(" | ")}` : "ok");
       }
-      const body = (d === "A" ? dirA : d === "B" ? dirB : dirC)(g, t, W, H);
-      const html = `${out}/${d}-${t}-${size}.html`;
-      writeFileSync(
-        html,
-        `<!doctype html><meta charset="utf-8"><body style="--u:${H / 1080}px;--tint:${g.tint}">${body}`.replace(
-          /font-size:(calc\([^;}]+\))(?=[;}])/g,
-          "font-size:max(10px,$1)",
-        ),
-      );
-      await page.goto(file(resolve(html)), { waitUntil: "load" });
-      await page.evaluate(() => document.fonts.ready);
-      const cut = await page.evaluate(() =>
-        [...document.querySelectorAll("h1,li,.keys p,.stats,.stats p,.bar>div")]
-          .filter((e) => e.scrollWidth > e.clientWidth + 1)
-          .map((e) => (e.textContent ?? "").slice(0, 40)),
-      );
-      await page.screenshot({ path: `${out}/${d}-${t}-${size}.png` });
-      console.log(`${d}-${t}-${size}`, cut.length ? `TOO WIDE: ${cut.join(" | ")}` : "ok");
-    }
+  }
+  await browser.close();
 }
-await browser.close();

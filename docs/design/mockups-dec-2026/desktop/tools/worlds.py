@@ -148,10 +148,10 @@ def pool():
         tx, ty = 2.6 * sgn, 3.9; lathe(tx, ty, 0, [(0.2, 0), (0.2, 0.03), (0.04, 0.08), (0.035, 0.6), (0.3, 0.63), (0.3, 0.67), (0, 0.67)], wood)
         lathe(tx, ty, 0.67, [(0.09, 0), (0.09, 0.02), (0.02, 0.05), (0.018, 0.34)], brass); lathe(tx, ty, 0.98, [(0.17, 0), (0.15, 0.08), (0.05, 0.13)], glass); sph(tx, ty, 1.0, 0.04, inner, seg=16); point(tx, ty - 0.05, 0.93, 16, "#ffc878", 0.05)
         # Lamps hung on a brass bar.
-        for k, (lx, ly) in enumerate(((3.0, 2.3), (4.35, 2.3), (5.7, 2.3))):
+        for k, (lx, ly) in enumerate(((3.0, 2.3), (4.35, 2.3), (5.7, 2.3)) if not os.environ.get("ROUND2") else ()):   # round 2: the lamps are on the side boards
             lx *= sgn; tube([(lx, ly, 6), (lx, ly, 3.62)], 0.012, brass); lathe(lx, ly, 3.26, [(0.36, 0), (0.33, 0.1), (0.2, 0.25), (0.07, 0.33), (0.05, 0.4)], glass); lathe(lx, ly, 3.255, [(0.365, 0), (0.365, 0.02)], brass); sph(lx, ly, 3.3, 0.085, inner); point(lx, ly, 3.12, 70, "#ffcf86", 0.12)
-        tube([(2.5 * sgn, 2.3, 4.05), (6.3 * sgn, 2.3, 4.05)], 0.022, brass)
-        area(3.5 * sgn, 4.8, 5.0, 60, "#ffcf8a", 1.6, (3.6 * sgn, 6.4, 2.4))
+        if not os.environ.get("ROUND2"): tube([(2.5 * sgn, 2.3, 4.05), (6.3 * sgn, 2.3, 4.05)], 0.022, brass)
+        area(3.5 * sgn, 4.8, 5.0, 150 if os.environ.get("ROUND2") else 60, "#ffcf8a", 1.6, (3.6 * sgn, 6.4, 2.4))
         area(6.5 * sgn, -2, 4, 130, "#ffb878", 2.5, (3.6 * sgn, 3.4, 0.8))
     area(0, 3, 5.4, 110, "#ffe0a8", 1.6, (0, 5, 0))
     cam((0, -3.9, 1.85), (0, 3, 1.8), 27)

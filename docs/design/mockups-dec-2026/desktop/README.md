@@ -2,6 +2,8 @@
 
 Pictures only: no app code is changed. Joe picks a direction, or a mix, before anything is built.
 
+**Joe picked a mix of A and C. It is drawn in [round 2](round-2/README.md).** What follows is round 1.
+
 | Sheet | What it shows |
 | --- | --- |
 | [Today](sheets/1-today.webp) | 15 screens as they are, at 1280×720, 1440×900 and 1920×1080 |
