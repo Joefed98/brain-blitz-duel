@@ -418,7 +418,7 @@ function paintValley(v: Scene, o: { x: number; y: number }, roll: number): void 
 
 /* ================================ The islands ================================ */
 
-interface Isle {
+export interface Isle {
   w: V3;
   /** Which of the four, its size against the model's, and its real radius. */
   i: number;
@@ -426,7 +426,7 @@ interface Isle {
   R: number;
   flip: boolean;
 }
-const ISLE_R = [6, 5, 4, 3] as const;
+export const ISLE_R = [6, 5, 4, 3] as const;
 const isles = new WeakMap<VgLayout, Isle[]>();
 /** The islands beside and below the road: the same for everyone (drawing only), clear of every deck and of the view to the gate. */
 export function islesOf(L: VgLayout): Isle[] {
@@ -582,7 +582,7 @@ function paintMound(v: Scene, s: number, u: number, R: number, lift: number, see
 
 /* ================================ The road ================================ */
 
-const solid = (p: VgPiece) => p.kind !== VG_GAP && p.kind !== VG_MOVER && p.kind !== VG_GLASS && p.kind !== VG_TILES;
+export const solid = (p: VgPiece) => p.kind !== VG_GAP && p.kind !== VG_MOVER && p.kind !== VG_GLASS && p.kind !== VG_TILES;
 
 /** The cuts along a stretch, each about `px` tall on screen, near to far. */
 function cuts(v: Scene, L: VgLayout, a: number, b: number, px: number): number[] {
@@ -1024,16 +1024,21 @@ function paintMover(v: Scene, i: number, a: number, b: number): void {
   }
 }
 
-/** Piers under the road, down to the island that carries it. */
-function paintPiers(v: Scene, q: Isle): void {
-  const { ctx, L } = v;
+/** Where on the road an island that carries it has its piers, or null. */
+export function pierAt(L: VgLayout, q: Isle): number | null {
   let best = -1;
   for (let s = 6; s < sim(L.course.gate); s += 0.5) {
     const w = vgPt(L, s, 0);
     if (Math.hypot(w[0] - q.w[0], w[1] - q.w[1]) < 0.4) best = s;
   }
   const p = best < 0 ? null : L.course.pieces.find((z) => !z.route && sim(z.s1) <= best && sim(z.s2) > best);
-  if (!p || !solid(p)) return;
+  return p && solid(p) ? best : null;
+}
+/** Piers under the road, down to the island that carries it. */
+function paintPiers(v: Scene, q: Isle): void {
+  const { ctx, L } = v;
+  const best = pierAt(L, q);
+  if (best === null) return;
   for (const u of [-0.5, 0.5]) {
     const top = vgPt(L, best, u, -0.4);
     const a = see(v, top);
@@ -1086,6 +1091,17 @@ export function paintGate(v: Scene, g: GateAt): void {
     ctx.stroke();
   }
   ctx.restore();
+  lampLight(v, g);
+}
+/**
+ * How much more of a light to lay when the 3D picture is under it. The layer is clear there, so light only covers what is
+ * beneath by its own strength, where on the painted picture it adds to it.
+ */
+export const overClear = (): number => (cast ? 2.2 : 1);
+/** The light its lamps throw. */
+function lampLight(v: Scene, g: GateAt): void {
+  const { ctx } = v;
+  const at = (x: number, y: number) => on(v, g.L, g.s, x, y + g.lift);
   const k = v.lamps;
   if (k <= 0.05) return;
   ctx.save();
@@ -1098,6 +1114,7 @@ export function paintGate(v: Scene, g: GateAt): void {
     if (k > 1) {
       vgGlow(ctx, "255,150,40", q.x, q.y, r * 1.5 * k, 0.75 * (k - 1));
       vgGlow(ctx, "255,244,214", q.x, q.y, r * 0.75, k - 1);
+      if (cast) vgGlow(ctx, "255,226,130", q.x, q.y, r * 2.4 * k, 0.6 * (k - 1), r * 0.9 * k);
     }
   }
   ctx.restore();
@@ -1106,7 +1123,7 @@ export function paintGate(v: Scene, g: GateAt): void {
 /* ================================ The ball ================================ */
 
 export function paintShadow(v: Scene, L: VgLayout, pose: VgBallPose, s: number, u: number, hw: number, cx: number): void {
-  if (pose.shadow === null) return;
+  if (pose.shadow === null || (cast && castShade)) return;
   const { ctx } = v;
   const r = VG_BALL.r;
   const k = clamp(pose.height / 0.8);
@@ -1144,6 +1161,18 @@ export function paintBall(v: Scene, pose: VgBallPose, lit: number, dark = 0): vo
   const w = Math.max(...xs) - x0;
   const h = Math.max(...ys) - y0;
   const px = w / 2;
+  if (cast) {
+    cast.ball = { pose, alpha: ctx.globalAlpha };
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = VG_STEEL;
+    ctx.fill();
+    ctx.clip();
+    ctx.globalCompositeOperation = "lighter";
+    if (lit > 0) vgGlow(ctx, "255,196,70", x0 + w / 2, y0 + h * 1.05, w * 0.75, Math.min(1, lit * 1.8));
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.fillStyle = VG_STEEL;
   ctx.fill();
@@ -1267,6 +1296,10 @@ function paintBoost(v: Scene, L: VgLayout, s: number, u: number, k: number): voi
 /** The cut stones that mark the fast line, at the sim's own size and place. */
 function paintGuides(v: Scene, from: number, to: number): void {
   const { ctx, s: st } = v;
+  if (cast) {
+    cast.guides = st.gi;
+    return;
+  }
   const c = v.L.course;
   const r = sim(VG_GEM_R);
   for (let i = c.gems.length - 1; i >= st.gi; i--) {
@@ -1293,11 +1326,50 @@ function paintGuides(v: Scene, from: number, to: number): void {
 
 /* ================================ The picture ================================ */
 
+/**
+ * One frame as the 3D view needs it (three/games/vertigoStone3d.ts): this painter draws only its light, its marks and its
+ * figures, and says where the solid things stand and from where they are seen. The 3D canvas under it shows them.
+ */
+export interface StoneCast {
+  scene: Scene | null;
+  gate: GateAt | null;
+  /** The stretch of course drawn, and which of its pieces. */
+  from: number;
+  to: number;
+  shown: ((p: VgPiece) => boolean) | null;
+  ball: { pose: VgBallPose; alpha: number } | null;
+  /** The cut stones still ahead are drawn from this one on; null draws none. */
+  guides: number | null;
+}
+let cast: StoneCast | null = null;
+/** Whether its real shadow lies under the ball (a phone with a GPU). */
+let castShade = false;
+export function castStone(draw: () => void, shades: boolean): StoneCast {
+  const list: StoneCast = (cast = { scene: null, gate: null, from: 0, to: 0, shown: null, ball: null, guides: null });
+  castShade = shades;
+  try {
+    draw();
+  } finally {
+    cast = null;
+  }
+  return list;
+}
+
 /** The gate where the course has it. */
 export const gateOf = (v: Scene): GateAt => ({ L: v.L, s: sim(v.L.course.gate), lift: 0, grille: null });
 
 /** The world from the far end in: islands, decks, tiles, platforms and the gate, each behind what is nearer. */
 export function paintWorld(v: Scene, gate: GateAt = gateOf(v), from = v.at - 5, to = v.at + 62, shown?: (p: VgPiece) => boolean): void {
+  if (cast && v.low === v.H) {
+    const list = cast;
+    Object.assign(list, { scene: v, gate, from, to, shown: shown ?? null });
+    lampLight(v, gate);
+    // The strip under the stage is a canvas of its own: painted here as ever.
+    cast = null;
+    paintFoot(v, gate, shown);
+    cast = list;
+    return;
+  }
   if (v.low === v.H) paintBack(v);
   const c = v.L.course;
   const ahead = (w: V3) => (w[0] - v.eye[0]) * v.fwd[0] + (w[1] - v.eye[1]) * v.fwd[1];
@@ -1334,7 +1406,8 @@ export function paintWorld(v: Scene, gate: GateAt = gateOf(v), from = v.at - 5, 
 }
 /** The strip under the stage on a phone with a home bar: the road and the valley run on through it. */
 function paintFoot(v: Scene, gate: GateAt, shown?: (p: VgPiece) => boolean): void {
-  if (!v.ctx.canvas) return;
+  // Under the 3D picture the strip is cut from that picture (three/games/actionFoot3d.ts).
+  if (!v.ctx.canvas || cast) return;
   actionFoot(v.ctx, v.W, v.H, (ctx, low) => {
     ctx.fillStyle = "#5C7A62";
     ctx.fillRect(0, v.H, v.W, low - v.H);
@@ -1445,7 +1518,7 @@ export function drawVertigoStone(ctx: Ctx, s: VgState, size: CanvasSize, memory:
   paintWorld(v);
   paintGuides(v, v.at - 0.2, v.at + 46);
   paintRun(v, memory);
-  if (v.dpr > 1.4) vignette(v);
+  if (v.dpr > 1.4 || cast) vignette(v);
   paintCells(v);
 }
 
