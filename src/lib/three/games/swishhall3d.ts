@@ -21,7 +21,7 @@ import type { BinTossState } from "@/lib/arcade/binToss";
 import type { ThreeHost } from "../host";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import type { ThreeView } from "../view";
-import { b, LookKit, PaintLayer, ScreenCard, type LookParts } from "./lookKit3d";
+import { b, framed, LookKit, PaintLayer, ScreenCard, type LookParts } from "./lookKit3d";
 
 /** One sim px in the mock-up's units. */
 const U = 0.46 / 24;
@@ -455,13 +455,13 @@ export class SwishHall implements ThreeView<BinTossState> {
     this.dolly.visible = now.setup.per > 0;
     this.dolly.position.copy(this.bin.position);
     this.mouth.opacity = swMouthLit(now);
-    this.placePapers(swPapersNow(now), size);
+    this.placePapers(swPapersNow(now), { width: size.width, height: now.f.floor });
   }
 
   draw(state: Readonly<BinTossState>, size: CanvasSize, ratio: number): void {
     const now = (this.now = swLookNow(state as SwState, size, (swLive.view ??= swNewView())));
     this.place(now, size);
-    this.kit.look(now.f.cam, SW_EYE);
+    this.kit.look(framed(now.f.cam, { x: 0, y: 0, k: 1 }, size), SW_EYE);
     this.under.lay(size, (g) => drawSwishLookUnder(g, now));
     this.behind.lay(size, (g) => drawSwishLookBehind(g, now));
     this.glow.lay(size, (g) => drawSwishLookGlow(g, now));

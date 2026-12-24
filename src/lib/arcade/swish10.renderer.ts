@@ -45,7 +45,9 @@ export interface SwView {
   drag: { from: { x: number; y: number }; to: { x: number; y: number } } | null;
   /** The drag's throw (sim units), for the aim guide. */
   aim: { vx: number; vz: number } | null;
-  size: { width: number; height: number };
+  size: { width: number; height: number; foot?: number };
+  /** How much of the canvas's foot lies under the phone's home bar (px; SceneFoot). */
+  foot?: number;
   level: SwLevel;
   /** binRev 12: the objects tapped for the throw in hand, in order; the last one tapped that can't be called; a finger on the ball. */
   pick: number[];

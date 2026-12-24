@@ -13,7 +13,7 @@
 import { scoreOutcome, WIN_SCORE, type RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { CameraMatrices } from "@/lib/three/projection";
-import { beam, clamp01, dusk, kitDraw, lightAt, mix, ramp, shadeAt, smooth, spareCanvas, type KitPiece } from "./lookKit.renderer";
+import { beam, clamp01, dusk, footed, kitDraw, lightAt, mix, ramp, shadeAt, smooth, spareCanvas, type KitPiece, type LookSize } from "./lookKit.renderer";
 import { countWord, lookFinishNow, type LookFinish } from "./lookFinish";
 import { sportsSprite } from "./sportsSprites";
 import {
@@ -26,10 +26,7 @@ import { SWISH_KIT } from "./swishLook.data";
 
 type Ctx = CanvasRenderingContext2D;
 type Pt = { x: number; y: number };
-interface Size {
-  width: number;
-  height: number;
-}
+type Size = LookSize;
 type Pieces = Record<string, KitPiece>;
 const KIT = SWISH_KIT as unknown as Pieces;
 
@@ -45,7 +42,7 @@ export const swSignedLook = (s: { rev?: number }) => (s.rev ?? 0) >= BINTOSS_REV
 /* ------------------------------------------------------------------ the camera */
 
 /** The booth's own camera over the whole play area (the signed screen has no bar under it). */
-export const swLookCamera = (size: Size): CameraMatrices => swCamera(size.width, size.height);
+export const swLookCamera = (size: Size): CameraMatrices => swCamera(size.width, size.height - (size.foot ?? 0));
 
 /** The signed 390 px screen's focal length, and the room picture's size and centre in its px. */
 const TAN = Math.tan((SW_FOV * Math.PI) / 360);
@@ -62,13 +59,16 @@ interface Frame {
   cy: number;
   w: number;
   h: number;
+  /** Where the play area ends: above the phone's home bar, the picture's foot without one. */
+  floor: number;
   desk: number;
 }
 
 export function swLookFrame(size: Size): Frame {
-  const { width: w, height: h } = size;
+  const { width: w } = size;
+  const h = size.height - (size.foot ?? 0);
   const u = (w / h >= SW_FIT_ASPECT ? h / 2 / TAN : w / 2 / (TAN * SW_FIT_ASPECT)) / FOCAL;
-  return { cam: swLookCamera(size), u, cx: w / 2, cy: h / 2, w, h, desk: h / 2 + DESK * u };
+  return { cam: swLookCamera(size), u, cx: w / 2, cy: h / 2, w, h: size.height, floor: h, desk: h / 2 + DESK * u };
 }
 
 const pt = (f: Frame, x: number, z: number, h: number): Pt => swScreen(f.cam, swScene(x, z, h));
@@ -465,7 +465,7 @@ function lineOf(img: CanvasImageSource, f: Frame, it: SwItem, tick: number, k: n
   const b = boxOf(f, it, tick);
   const ang = swItemAt(it, tick).ang;
   const glow = !arcadeReducedEffects();
-  const key = `${f.w} ${f.h} ${k} ${first} ${glow}`;
+  const key = `${f.w} ${f.h} ${f.floor} ${k} ${first} ${glow}`;
   const had = lines.get(it);
   const turn = had ? Math.abs((((ang - had.ang) % 65536) + 98304) % 65536 - 32768) : 0;
   if (had && had.key === key && turn < 180 && Math.abs(b.w - had.w) < 0.4 && Math.abs(b.h - had.h) < 0.4) return { line: had, x: b.x + had.dx, y: b.y + had.dy };
@@ -923,8 +923,8 @@ function drawLeft(ctx: Ctx, img: CanvasImageSource | null, f: Frame, n: number, 
 }
 const leftShade = (ctx: Ctx, x: number, y: number, r: number) => shadeAt(ctx, x + r * 0.16, y + r * 0.78, r * 1.35, r * 0.5, 0.62);
 function leftAt(f: Frame, n: number, slide: number): { x: number; y: number; r: number; turn: number }[] {
-  const r = Math.min(17 * f.u, (f.h - f.desk) * 0.15);
-  const y = Math.min(f.h - r * 1.7, f.h - f.h * 0.0745);
+  const r = Math.min(17 * f.u, (f.floor - f.desk) * 0.15);
+  const y = Math.min(f.floor - r * 1.7, f.floor - f.floor * 0.0745);
   const step = Math.min(r * 2.3, (f.w - r * 3) / Math.max(1, SW_THROWS - 1));
   return Array.from({ length: n }, (_, i) => ({ x: f.w / 2 + (i - (n - 1) / 2 + slide / 2) * step, y, r, turn: (i * 2.4) % 6.28 }));
 }
@@ -934,10 +934,10 @@ const LAMPS = [-89.7, 0, 89.7] as const;
 /** What both pictures of a state share, the 2D one below and the 3D office (three/games/swishhall3d.ts). */
 export type SwNow = ReturnType<typeof swLookNow>;
 export function swLookNow(s: SwState, size: Size, view: SwView, reveal = false) {
-  view.size = { width: size.width, height: size.height };
+  view.size = footed(size, view);
   view.last = s;
   swSyncCall(s, view);
-  const f = swLookFrame(size);
+  const f = swLookFrame(view.size);
   const mem = remember(view, s);
   const fin: SwFinish | null = reveal && s.ended ? { t: 9999, win: swWon(s), cause: s.ended === 2 ? "clock" : "rim" } : swFinishNow(s, view);
   const setup = swSetupNow(s);
@@ -1117,7 +1117,7 @@ const droppedShade = (ctx: Ctx, { x, y, r }: { x: number; y: number; r: number }
 /** The paper in hand: picked up from the row, lifted a little while it is held. */
 function handAt({ f, view, fresh }: SwNow): { x: number; y: number; r: number; k: number; fresh: number; c: Pt } {
   const c = pt(f, 0, 0, SW_H0);
-  return { x: c.x, y: mix(c.y, f.h - f.h * 0.0745, fresh) - (view.held ? 1.5 * f.u : 0), r: pxAt(f, 0, 0, SW_H0, SW_BALL_R), k: mix(1, 0.62, fresh), fresh, c };
+  return { x: c.x, y: mix(c.y, f.floor - f.floor * 0.0745, fresh) - (view.held ? 1.5 * f.u : 0), r: pxAt(f, 0, 0, SW_H0, SW_BALL_R), k: mix(1, 0.62, fresh), fresh, c };
 }
 const handShade = (ctx: Ctx, { c, r, fresh }: ReturnType<typeof handAt>) => shadeAt(ctx, c.x + r * 0.2, c.y + r * 0.9, r * 1.35, r * 0.42, 0.66 * (1 - fresh));
 function handLight(ctx: Ctx, { view }: SwNow, { c, r }: ReturnType<typeof handAt>): void {

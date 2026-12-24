@@ -52,6 +52,7 @@ import { binTossSounds } from "@/lib/fx/gameSounds";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { SceneFoot } from "@/components/puzzles/SceneFoot";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -225,60 +226,63 @@ function SwishFlickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
     if (!flick) return null;
     const dir = flickAngle(flick.vx, flick.vy);
     // Speed in play-area widths, so the same flick throws the same on every phone.
-    // (The pace is read in the box the stage has always measured it in, so no screen's flick changed with the look.)
-    const pace = Math.hypot((flick.vx * SW_BOX_W) / view.size.width, (flick.vy * SW_BOX_H) / view.size.height);
+    // (The pace is read in the box the stage has always measured it in, so no screen's flick changed with the look: down to the home bar, not under it.)
+    const pace = Math.hypot((flick.vx * SW_BOX_W) / view.size.width, (flick.vy * SW_BOX_H) / (view.size.height - (view.foot ?? 0)));
     const speed = Math.round((pace / SW_BOX_W) * 1000);
     if (speed < SW12_SPEED_MIN || Math.abs(dir) > SW12_DIR_MAX) return null;
     return { k: SW_INPUT_FLICK, a: dir, b: Math.min(SW12_SPEED_MAX, speed), c: view.call, d: 0 };
   };
 
   return (
-    <ArcadeCanvasStage
-      diagKey="bintoss"
-      // The finish plays out in the office before the reveal (the shared round end takes this hold over once it runs).
-      endHoldMs={(s) => (swWon(s as SwState) ? SW_FINISH_MS.win : SW_FINISH_MS.loss)}
-      renderAtCanvasSize
-      label={`${gameDisplayName("bintoss")}: tap an object to call it, then flick the ball`}
-      background="#1a1020"
-      fitWorld
-      portraitFill
-      fillSlot
-      seed={data?.seed ?? 1}
-      enabled={data !== null}
-      locked={locked}
-      worldW={SW_BOX_W}
-      worldH={SW_BOX_H}
-      game={game}
-      view3d="bintoss"
-      sounds={swish10Sounds}
-      checkpoint={binTossCheckpoint}
-      interval={BINTOSS_CHECKPOINT_INTERVAL}
-      encodeRun={encodeBinTossRun}
-      discrete
-      inputKind={SW_INPUT_FLICK}
-      pointer={pointer}
-      cancelPointer={() => {
-        down.current = null;
-        view.held = false;
-      }}
-      keys={(kind, key, send, state) => {
-        // Number keys tap the objects, left to right; Space flicks straight on at a middle speed.
-        const s = state as SwState;
-        if (/^[1-3]$/.test(key)) {
-          if (kind === "down" && s.phase === SW_READY && !s.ended) {
-            const order = swSetupNow(s).items.map((it, i) => ({ i, x: it.x })).sort((a, b) => a.x - b.x);
-            const item = order[Number(key) - 1];
-            if (item) swTapItem(s, view, item.i);
+    <>
+      <SceneFoot view={view} />
+      <ArcadeCanvasStage
+        diagKey="bintoss"
+        // The finish plays out in the office before the reveal (the shared round end takes this hold over once it runs).
+        endHoldMs={(s) => (swWon(s as SwState) ? SW_FINISH_MS.win : SW_FINISH_MS.loss)}
+        renderAtCanvasSize
+        label={`${gameDisplayName("bintoss")}: tap an object to call it, then flick the ball`}
+        background="#1a1020"
+        fitWorld
+        portraitFill
+        fillSlot
+        seed={data?.seed ?? 1}
+        enabled={data !== null}
+        locked={locked}
+        worldW={SW_BOX_W}
+        worldH={SW_BOX_H}
+        game={game}
+        view3d="bintoss"
+        sounds={swish10Sounds}
+        checkpoint={binTossCheckpoint}
+        interval={BINTOSS_CHECKPOINT_INTERVAL}
+        encodeRun={encodeBinTossRun}
+        discrete
+        inputKind={SW_INPUT_FLICK}
+        pointer={pointer}
+        cancelPointer={() => {
+          down.current = null;
+          view.held = false;
+        }}
+        keys={(kind, key, send, state) => {
+          // Number keys tap the objects, left to right; Space flicks straight on at a middle speed.
+          const s = state as SwState;
+          if (/^[1-3]$/.test(key)) {
+            if (kind === "down" && s.phase === SW_READY && !s.ended) {
+              const order = swSetupNow(s).items.map((it, i) => ({ i, x: it.x })).sort((a, b) => a.x - b.x);
+              const item = order[Number(key) - 1];
+              if (item) swTapItem(s, view, item.i);
+            }
+            return true;
           }
+          if (key !== " ") return false;
+          if (kind === "down" && s.phase === SW_READY && !s.ended) send({ k: SW_INPUT_FLICK, a: 0, b: 4000, c: view.call, d: 0 });
           return true;
-        }
-        if (key !== " ") return false;
-        if (kind === "down" && s.phase === SW_READY && !s.ended) send({ k: SW_INPUT_FLICK, a: 0, b: 4000, c: view.call, d: 0 });
-        return true;
-      }}
-      onSubmit={(answer) => onSubmit(answer)}
-      onDraftAnswer={onDraftAnswer}
-    />
+        }}
+        onSubmit={(answer) => onSubmit(answer)}
+        onDraftAnswer={onDraftAnswer}
+      />
+    </>
   );
 }
 
