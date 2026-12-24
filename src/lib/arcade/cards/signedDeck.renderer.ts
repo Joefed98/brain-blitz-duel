@@ -119,24 +119,45 @@ export function signedCached(
 
 /* ================================ Card faces ================================ */
 
-/** The signed suits, `s` tall, centred on (0, 0): hearts and diamonds the deck's own, a solid club and flared black stems. */
+/** The signed suits, `s` tall, centred on (0, 0): a broad heart, the deck's own diamond, a solid club and flared black stems. */
 export function signedSuit(ctx: CanvasRenderingContext2D, suit: number, s: number): void {
-  if (suit === 1 || suit === 2) {
+  if (suit === 2) {
     suitPath(ctx, suit, 0, 0, s);
     ctx.fill();
     return;
   }
   const h = s / 2;
   ctx.beginPath();
+  if (suit === 1) {
+    // Broad and round-shouldered, as wide as it is tall.
+    ctx.moveTo(0, h * 0.95);
+    for (const m of [-1, 1] as const) {
+      const up = m < 0;
+      const a = [m * 0.32, 0.55, m * 1.02, 0.18, m * 1.02, -0.36] as const;
+      const b = [m * 1.02, -0.72, m * 0.8, -0.95, m * 0.53, -0.95] as const;
+      const c = [m * 0.29, -0.95, m * 0.08, -0.82, 0, -0.56] as const;
+      if (up) {
+        ctx.bezierCurveTo(a[0] * h, a[1] * h, a[2] * h, a[3] * h, a[4] * h, a[5] * h);
+        ctx.bezierCurveTo(b[0] * h, b[1] * h, b[2] * h, b[3] * h, b[4] * h, b[5] * h);
+        ctx.bezierCurveTo(c[0] * h, c[1] * h, c[2] * h, c[3] * h, c[4] * h, c[5] * h);
+      } else {
+        ctx.bezierCurveTo(c[2] * h, c[3] * h, c[0] * h, c[1] * h, b[4] * h, b[5] * h);
+        ctx.bezierCurveTo(b[2] * h, b[3] * h, b[0] * h, b[1] * h, a[4] * h, a[5] * h);
+        ctx.bezierCurveTo(a[2] * h, a[3] * h, a[0] * h, a[1] * h, 0, h * 0.95);
+      }
+    }
+    ctx.fill();
+    return;
+  }
   if (suit === 0) {
     ctx.moveTo(0, -h);
-    ctx.bezierCurveTo(h * 0.18, -h * 0.62, h * 0.98, -h * 0.28, h * 0.94, h * 0.24);
-    ctx.bezierCurveTo(h * 0.9, h * 0.68, h * 0.36, h * 0.74, h * 0.1, h * 0.42);
+    ctx.bezierCurveTo(h * 0.18, -h * 0.62, h * 0.94, -h * 0.24, h * 0.92, h * 0.26);
+    ctx.bezierCurveTo(h * 0.9, h * 0.76, h * 0.36, h * 0.8, h * 0.1, h * 0.46);
     ctx.quadraticCurveTo(h * 0.14, h * 0.82, h * 0.42, h);
     ctx.lineTo(-h * 0.42, h);
-    ctx.quadraticCurveTo(-h * 0.14, h * 0.82, -h * 0.1, h * 0.42);
-    ctx.bezierCurveTo(-h * 0.36, h * 0.74, -h * 0.9, h * 0.68, -h * 0.94, h * 0.24);
-    ctx.bezierCurveTo(-h * 0.98, -h * 0.28, -h * 0.18, -h * 0.62, 0, -h);
+    ctx.quadraticCurveTo(-h * 0.14, h * 0.82, -h * 0.1, h * 0.46);
+    ctx.bezierCurveTo(-h * 0.36, h * 0.8, -h * 0.9, h * 0.76, -h * 0.92, h * 0.26);
+    ctx.bezierCurveTo(-h * 0.94, -h * 0.24, -h * 0.18, -h * 0.62, 0, -h);
     ctx.fill();
     return;
   }
@@ -181,8 +202,14 @@ function pip(
   ctx.restore();
 }
 
+/** The ace's own pip, a share of the width. */
+const ACE_PIP = [0.45, 0.38, 0.4, 0.42] as const;
+
+/** Hearts and the black suits stand a hair larger than diamonds on the signed faces. */
+const PIP_FIT = [0.99, 1.02, 1, 1.01] as const;
+
 /** Pip places: [across −1/0/1, down] as shares of the height from the middle. */
-const T = 0.345;
+const T = 0.349;
 const PIPS: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
   2: [
     [0, -T],
@@ -269,7 +296,7 @@ function cornerIndex(
   const label = RANK_LABELS[rankOf(card)]!;
   const suit = suitOf(card);
   const left = w * (big ? 0.05 : 0.063);
-  const top = w * (big ? 0.078 : 0.066);
+  const top = w * (big ? 0.087 : 0.066);
   ctx.save();
   ctx.fillStyle = suitInk(suit);
   // Archivo's capitals stand 0.686 em tall.
@@ -277,36 +304,40 @@ function cornerIndex(
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   const natural = Math.max(1, ctx.measureText(label).width);
-  const widest = label.length > 1 ? cap * 0.95 : cap * (big ? 0.76 : 0.86);
-  const squeeze = Math.min(label.length > 1 ? 1 : big ? 0.86 : 0.96, widest / natural);
-  // Every rank is centred over its suit, on the width of a plain digit.
-  const cx = left + cap * (big ? 0.38 : 0.4);
-  const at = Math.max(cx, left * 0.6 + (natural * squeeze) / 2);
+  const widest = label.length > 1 ? cap * (big ? 0.88 : 0.95) : cap * (big ? 0.735 : 0.86);
+  const squeeze = Math.min(label.length > 1 ? 1 : big ? 0.84 : 0.96, widest / natural);
+  // Every rank is centred over its suit, on the width of a plain digit; the big index's suit sits a hair to its left.
+  const cx = big ? w * 0.14 : left + cap * 0.4;
+  const at = Math.max(cx, left * (big ? 0.15 : 0.6) + (natural * squeeze) / 2);
   ctx.translate(at, top + cap);
   ctx.scale(squeeze, 1);
   ctx.fillText(label, 0, 0);
   ctx.restore();
-  const s = cap * (big ? 0.68 : 0.76);
-  pip(ctx, suit, cx, top + cap * 1.2 + s / 2, s);
+  const s = cap * (big ? 0.65 : 0.76);
+  pip(ctx, suit, big ? w * 0.124 : cx, top + cap * (big ? 1.105 : 1.2) + s / 2, s);
 }
 
-/** The card stock: warm white, lit from the top left, a bright inner edge and a darker lip along the foot. */
+/** The corner's radius as a share of the width. */
+const CARD_R = 0.085;
+/** How far the card's own thickness shows under its face, in units: the face is `h` less this. */
+const LIP = 1;
+
+/** The card stock: warm white, lit from the top left, a crisp white rim all round and the card's thickness under its foot. */
 function stock(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  const r = w * 0.065;
-  roundRect(ctx, 0, 0, w, h, r);
-  ctx.fillStyle = "#CFC5AC";
+  const r = w * CARD_R;
+  roundRect(ctx, 0, LIP, w, h - LIP, r);
+  ctx.fillStyle = "#F3E4C2";
   ctx.fill();
-  const lip = Math.max(0.6, w * 0.013);
-  roundRect(ctx, 0, 0, w, h - lip, r);
+  roundRect(ctx, 0, 0, w, h - LIP, r);
   const face = ctx.createLinearGradient(0, 0, w * 0.55, h);
-  face.addColorStop(0, "#FFFDF7");
-  face.addColorStop(0.5, "#FDF9EE");
-  face.addColorStop(1, "#F3E9D5");
+  face.addColorStop(0, "#FFFEF9");
+  face.addColorStop(0.5, "#FEFAF0");
+  face.addColorStop(1, "#F3E9D4");
   ctx.fillStyle = face;
   ctx.fill();
-  roundRect(ctx, 0.5, 0.5, w - 1, h - lip - 1, r);
-  ctx.strokeStyle = "rgba(255,255,255,0.85)";
-  ctx.lineWidth = Math.max(0.7, w * 0.012);
+  roundRect(ctx, 0.5, 0.5, w - 1, h - LIP - 1, r - 0.5);
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = 1;
   ctx.stroke();
 }
 
@@ -323,16 +354,18 @@ export function paintSignedFace(
   const suit = suitOf(card);
   const big = index > 0.205;
   const cap = w * index;
-  if (rank === 1) pip(ctx, suit, w / 2, h / 2, w * 0.4);
-  else if (rank >= 11) signedCourt(ctx, rank, suit, w * 0.25, h * 0.083, w * 0.5, h * 0.832);
+  // The face stops above the card's own thickness, and everything on it is centred on the face.
+  const fh = h - LIP;
+  if (rank === 1) pip(ctx, suit, w / 2, fh / 2, w * ACE_PIP[suit]!);
+  else if (rank >= 11) signedCourt(ctx, rank, suit, w * 0.25, fh * 0.083, w * 0.5, fh * 0.832);
   else {
-    const dx = w * (big ? 0.143 : 0.124);
-    const s = w * (rank >= 9 ? 0.135 : 0.148);
-    for (const [ux, uy] of PIPS[rank]!) pip(ctx, suit, w / 2 + ux * dx, h * (0.5 + uy), s, uy > 0);
+    const dx = w * (big ? (rank === 10 ? 0.136 : 0.14) : 0.124);
+    const s = w * (rank === 10 ? 0.126 : rank === 9 ? 0.135 : 0.148) * PIP_FIT[suit]!;
+    for (const [ux, uy] of PIPS[rank]!) pip(ctx, suit, w / 2 + ux * dx, fh * (0.5 + uy), s, uy > 0);
   }
   cornerIndex(ctx, card, w, cap, big);
   ctx.save();
-  ctx.translate(w, h);
+  ctx.translate(w, fh);
   ctx.rotate(Math.PI);
   cornerIndex(ctx, card, w, cap, big);
   ctx.restore();
@@ -832,24 +865,27 @@ function lightCard(
   h: number,
   a: number,
   rgb: string,
-  wash: string,
+  wash: string | null,
 ): void {
-  const r = w * 0.065;
+  const r = w * CARD_R;
   ctx.save();
   roundRect(ctx, x, y, w, h, r);
-  // Multiplied, so the ink stays as dark as it was.
-  ctx.globalCompositeOperation = "multiply";
-  ctx.globalAlpha *= a;
-  ctx.fillStyle = `rgb(${wash})`;
-  ctx.fill();
-  ctx.globalAlpha /= a;
-  ctx.globalCompositeOperation = "source-over";
-  const lw = Math.max(1.6, w * 0.035);
-  ctx.shadowColor = `rgba(${rgb},${0.75 * a})`;
-  ctx.shadowBlur = 11 * scaleOf(ctx);
+  if (wash) {
+    // Multiplied, so the ink stays as dark as it was.
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha *= a;
+    ctx.fillStyle = `rgb(${wash})`;
+    ctx.fill();
+    ctx.globalAlpha /= a;
+    ctx.globalCompositeOperation = "source-over";
+  }
+  // One line on the card's edge; its light falls both ways, on to the cloth and in over the card's rim.
+  const lw = Math.max(1.6, w * 0.037);
+  ctx.shadowColor = `rgba(${rgb},${0.8 * a})`;
+  ctx.shadowBlur = 8 * scaleOf(ctx);
   ctx.strokeStyle = `rgba(${rgb},${a})`;
   ctx.lineWidth = lw;
-  roundRect(ctx, x + lw / 2 - 0.5, y + lw / 2 - 0.5, w - lw + 1, h - lw + 1, r);
+  roundRect(ctx, x + lw / 2 - 0.4, y + lw / 2 - 0.4, w - lw + 0.8, h - lw + 0.8, r);
   ctx.stroke();
   ctx.restore();
 }
@@ -882,16 +918,18 @@ export function drawSignedCard(
       c.shadowColor = "rgba(0,0,0,0.5)";
       c.shadowBlur = 9 * scaleOf(c);
       c.fillStyle = "rgba(0,0,0,0.55)";
-      roundRect(c, 2, 2, w - 4, h - 4, w * 0.065);
+      roundRect(c, 2, 2, w - 4, h - 4, w * CARD_R);
       c.fill();
     });
   const key = down ? (skin ? `skin-${skin}` : "back") : `f${card}-${index}${fontReady ? "" : "s"}`;
   signedCached(ctx, key, x, y, w, h, PAD, (c) => {
     c.save();
-    c.shadowColor = "rgba(0,12,8,0.5)";
-    c.shadowBlur = 4.5 * scaleOf(c);
-    c.shadowOffsetY = 2 * scaleOf(c);
-    roundRect(c, 0.5, 0.5, w - 1, h - 1, w * 0.065);
+    // Lit from the top left: the shadow falls right and down, dark where the card meets the cloth.
+    c.shadowColor = "rgba(0,8,6,0.84)";
+    c.shadowBlur = 5 * scaleOf(c);
+    c.shadowOffsetX = 1.3 * scaleOf(c);
+    c.shadowOffsetY = 1.8 * scaleOf(c);
+    roundRect(c, 0.5, 0.5, w - 1, h - 1, w * CARD_R);
     c.fillStyle = "#000";
     c.fill();
     c.restore();
@@ -909,17 +947,17 @@ export function drawSignedCard(
     ctx.globalCompositeOperation = "multiply";
     ctx.globalAlpha *= look.shade;
     ctx.fillStyle = g;
-    roundRect(ctx, x, y, w, h, w * 0.065);
+    roundRect(ctx, x, y, w, h, w * CARD_R);
     ctx.fill();
     ctx.restore();
   }
   if (look.dim) {
     ctx.fillStyle = `rgba(3,22,17,${Math.min(0.75, look.dim)})`;
-    roundRect(ctx, x, y, w, h, w * 0.065);
+    roundRect(ctx, x, y, w, h, w * CARD_R);
     ctx.fill();
   }
   if (look.glow && look.glow > 0)
-    lightCard(ctx, x, y, w, h, Math.min(1, look.glow), "255,207,104", "255,253,244");
+    lightCard(ctx, x, y, w, h, Math.min(1, look.glow), "255,207,104", null);
   if (look.mint && look.mint > 0)
     lightCard(ctx, x, y, w, h, Math.min(1, look.mint), "140,240,192", "236,253,243");
   ctx.restore();
@@ -938,28 +976,29 @@ const BAIZE: readonly (readonly [number, string])[] = [
   [1, "#051814"],
 ];
 
-/** The cloth's grain: a small tile of fixed noise (a hash of each pixel's place, the same on every phone). */
+/** The cloth's grain, a unit a texel: a fine twill (a thread every three units, up to the right) under soft fixed noise (a hash of each texel's place, the same on every phone). */
+const GRAIN = 192;
 let grain: Surface | null = null;
 function grainTile(): Surface {
   if (grain) return grain;
-  const n = 128;
+  const n = GRAIN;
   grain = signedSurface(n, n);
   const c = grain.getContext("2d") as CanvasRenderingContext2D | null;
   if (!c || typeof c.createImageData !== "function") return grain;
   const img = c.createImageData(n, n);
   let seed = 0x2f6b;
-  for (let i = 0; i < n * n; i++) {
+  const next = () => {
     seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
-    const v = (seed >> 16) & 255;
-    // A faint twill: every other diagonal a touch darker.
-    const twill = ((i % n) + Math.floor(i / n)) % 4 < 2 ? 0 : 26;
-    const light = v > 128;
-    img.data[i * 4] = light ? 214 : 0;
-    img.data[i * 4 + 1] = light ? 255 : 10;
-    img.data[i * 4 + 2] = light ? 226 : 6;
-    img.data[i * 4 + 3] = Math.round(
-      (Math.abs(v - 128) / 128) * (light ? 13 : 30) + (light ? 0 : twill * 0.35),
-    );
+    return ((seed >> 16) & 255) / 255;
+  };
+  for (let i = 0; i < n * n; i++) {
+    const thread = ((i % n) + Math.floor(i / n)) % 3 === 0 ? -1 : 0.5;
+    const v = (next() + next() + next() - 1.5) * 0.8 + thread * 0.26;
+    const light = v > 0;
+    img.data[i * 4] = light ? 150 : 0;
+    img.data[i * 4 + 1] = light ? 230 : 8;
+    img.data[i * 4 + 2] = light ? 180 : 5;
+    img.data[i * 4 + 3] = Math.round(Math.min(1, Math.abs(v)) * (light ? 9 : 26));
   }
   c.putImageData(img, 0, 0);
   return grain;
@@ -992,9 +1031,11 @@ export function drawBaize(ctx: CanvasRenderingContext2D, w: number, h: number): 
     const weave = c.createPattern(grainTile() as CanvasImageSource, "repeat");
     if (weave) {
       c.save();
-      c.setTransform(1, 0, 0, 1, 0, 0);
+      // A whole number of pixels a thread, so the twill never beats against the screen.
+      const px = Math.max(1, Math.round(scale));
+      c.setTransform(px, 0, 0, px, 0, 0);
       c.fillStyle = weave;
-      c.fillRect(0, 0, Math.ceil(w * scale), Math.ceil(h * scale));
+      c.fillRect(0, 0, Math.ceil((w * scale) / px), Math.ceil((h * scale) / px));
       c.restore();
     }
   });
@@ -1014,10 +1055,14 @@ export function signedSlot(
   const tone = opts.warn ? "255,124,104" : "255,207,104";
   ctx.save();
   roundRect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r);
-  ctx.fillStyle = "rgba(2,22,17,0.46)";
+  // Sunk into the cloth: darkest under its top edge, where the light can't reach.
+  const well = ctx.createLinearGradient(0, y, 0, y + h);
+  well.addColorStop(0, "rgba(0,14,11,0.6)");
+  well.addColorStop(1, "rgba(2,24,18,0.34)");
+  ctx.fillStyle = well;
   ctx.fill();
-  ctx.strokeStyle = "rgba(140,190,165,0.26)";
-  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = "rgba(140,190,165,0.36)";
+  ctx.lineWidth = 1.2;
   ctx.stroke();
   if (lit > 0 && opts.fine) {
     ctx.shadowColor = `rgba(${tone},${0.5 * lit})`;
@@ -1027,23 +1072,16 @@ export function signedSlot(
     ctx.stroke();
     ctx.shadowBlur = 0;
   } else if (lit > 0) {
-    ctx.save();
-    ctx.clip();
-    ctx.shadowColor = `rgba(${tone},${0.55 * lit})`;
-    ctx.shadowBlur = 10 * scaleOf(ctx);
-    ctx.strokeStyle = `rgba(${tone},${lit})`;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.restore();
-    ctx.shadowColor = `rgba(${tone},${0.6 * lit})`;
-    ctx.shadowBlur = 8 * scaleOf(ctx);
+    roundRect(ctx, x + 1.2, y + 1.2, w - 2.4, h - 2.4, r);
+    ctx.shadowColor = `rgba(${tone},${0.9 * lit})`;
+    ctx.shadowBlur = 9 * scaleOf(ctx);
     ctx.strokeStyle = `rgba(${tone},${lit})`;
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.shadowBlur = 0;
   }
   if (opts.suit !== undefined && opts.suit >= 0)
-    pip(ctx, opts.suit, x + w / 2, y + h / 2, w * 0.42, false, "rgba(118,160,138,0.55)");
+    pip(ctx, opts.suit, x + w / 2, y + h / 2, w * 0.45, false, "rgba(118,160,138,0.55)");
   ctx.restore();
 }
 
