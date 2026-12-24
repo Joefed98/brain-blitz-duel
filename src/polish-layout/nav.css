@@ -884,10 +884,11 @@
   }
 }
 /* Reduce motion (opening-calm): the bolt stands still and the gold and the arc arrive in four steps, no shake, no sparks;
-   a 120 ms cross-fade to Home. Steps, not movement, so they keep their time (!important, over the global cut). */
+   a 120 ms cross-fade to Home. Steps, not movement, so they keep their time (!important, and .jz-nav.jz-launch to outrank the app-wide
+   reduced-motion cut in styles.css). */
 @media (prefers-reduced-motion: reduce) {
   /* Its steps are its calm charge: not the header mark's fade (celebrations.css, [data-logo-charge]). */
-  .jz-launch .jz-launch-bolt {
+  .jz-nav.jz-launch .jz-launch-bolt {
     animation: none;
   }
   .jz-launch-bolt,
@@ -901,45 +902,68 @@
   .jz-launch-bolt-fill {
     display: none;
   }
-  .jz-launch :is(.jz-launch-sweep, .jz-launch-unsweep) {
+  .jz-nav.jz-launch :is(.jz-launch-sweep, .jz-launch-unsweep) {
     animation-duration: calc(var(--launch-charge) / 2) !important;
     animation-timing-function: steps(2, end) !important;
   }
-  .jz-launch .jz-launch-half[data-half="left"] :is(.jz-launch-sweep, .jz-launch-unsweep) {
+  .jz-nav.jz-launch .jz-launch-half[data-half="left"] :is(.jz-launch-sweep, .jz-launch-unsweep) {
     animation-delay: calc(var(--launch-charge) / 2) !important;
   }
-  .jz-launch .jz-launch-head {
+  .jz-nav.jz-launch .jz-launch-head {
     animation-duration: var(--launch-charge) !important;
     animation-timing-function: steps(4, end) !important;
   }
-  .jz-launch .jz-launch-step {
+  .jz-nav.jz-launch .jz-launch-step {
     position: absolute;
     inset: 0;
     display: block;
     animation: jz-launch-step 1ms linear both !important;
   }
-  .jz-launch .jz-launch-step[data-step="1"] {
+  /* The bright line at the gold's top. */
+  .jz-launch-step::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 75%;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--jz-white);
+  }
+  .jz-launch-step[data-step="2"]::before {
+    top: 50%;
+  }
+  .jz-launch-step[data-step="3"]::before {
+    top: 25%;
+  }
+  .jz-launch-step[data-step="4"]::before {
+    content: none;
+  }
+  .jz-nav.jz-launch .jz-launch-step[data-step="1"] {
     clip-path: inset(75% 0 0 0);
     animation-delay: calc(var(--launch-charge) / 4) !important;
   }
-  .jz-launch .jz-launch-step[data-step="2"] {
+  .jz-nav.jz-launch .jz-launch-step[data-step="2"] {
     clip-path: inset(50% 0 0 0);
     animation-delay: calc(var(--launch-charge) / 2) !important;
   }
-  .jz-launch .jz-launch-step[data-step="3"] {
+  .jz-nav.jz-launch .jz-launch-step[data-step="3"] {
     clip-path: inset(25% 0 0 0);
     animation-delay: calc(var(--launch-charge) * 0.75) !important;
   }
-  .jz-launch .jz-launch-step[data-step="4"] {
+  .jz-nav.jz-launch .jz-launch-step[data-step="4"] {
     animation-delay: var(--launch-charge) !important;
   }
-  .jz-launch[data-leaving] .jz-launch-dial,
-  .jz-launch[data-leaving] .jz-launch-stage::before {
+  .jz-nav.jz-launch[data-leaving] .jz-launch-dial,
+  .jz-nav.jz-launch[data-leaving] .jz-launch-stage::before {
     transition: opacity 120ms linear !important;
   }
-  .jz-launch[data-to-avatar][data-leaving] .jz-launch-dial {
+  .jz-nav.jz-launch[data-to-avatar][data-leaving] .jz-launch-dial {
     transform: none;
     transition: opacity 120ms linear !important;
+  }
+  .jz-nav.jz-launch[data-to-avatar][data-leaving] .jz-launch-meter {
+    opacity: 1;
   }
 }
 /* No script, no app to wait for: never show it. */

@@ -18,7 +18,8 @@
   place-items: center;
   --dial: min(86vw, 50vh, 24rem);
   width: var(--dial);
-  aspect-ratio: 1;
+  /* Not aspect-ratio: the shade is wider than the dial and would stretch it. */
+  height: var(--dial);
   /* The stage is decoration; the number below it announces itself (aria-live on the parent). */
   pointer-events: none;
 }

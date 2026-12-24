@@ -195,10 +195,11 @@
     display: block;
   }
   /* Disabled: no ledge, the face surface 2, the label in the caption colour. */
-  .jz-btn[data-variant="gold"]:is(:disabled, [aria-disabled="true"]) {
+  /* A gold button that is working keeps its gold with the loading mark on it (signed, Dec 2026). */
+  .jz-btn[data-variant="gold"]:is(:disabled, [aria-disabled="true"]):not(:has(> .jz-load)) {
     color: var(--jz-text-3);
   }
-  .jz-btn[data-variant="gold"]:is(:disabled, [aria-disabled="true"])::before {
+  .jz-btn[data-variant="gold"]:is(:disabled, [aria-disabled="true"]):not(:has(> .jz-load))::before {
     background: linear-gradient(var(--jz-surface-2), var(--jz-surface-2)) top / 100% calc(100% - var(--jz-ledge)) no-repeat;
   }
 

@@ -92,11 +92,11 @@ function DialFace({ lit = false }: { lit?: boolean }) {
   );
 }
 
-/** One bolt, face over edge: `gold`, or the empty slate one under it. */
+/** One bolt, face over edge: `gold`, or the empty slate one under it (always drawn, so it carries the gold's gradient). */
 function Bolt({ gold = false }: { gold?: boolean }) {
   return (
     <svg className="jz-launch-bolt-art" data-gold={gold ? "" : undefined} viewBox={`0 0 ${LOGO_BOX.w} ${LOGO_BOX.h}`} focusable="false" data-launch-bolt={gold ? "gold" : "empty"}>
-      {gold ? (
+      {gold ? null : (
         <defs>
           <linearGradient id="jz-launch-metal" x1="0.7" y1="0" x2="0.3" y2="1">
             <stop offset="0" className="jz-launch-metal-1" />
@@ -104,7 +104,7 @@ function Bolt({ gold = false }: { gold?: boolean }) {
             <stop offset="1" className="jz-launch-metal-3" />
           </linearGradient>
         </defs>
-      ) : null}
+      )}
       <path d={LOGO_PATHS.bolt} className="jz-launch-bolt-edge" />
       <path d={LOGO_PATHS.bolt} transform={`translate(${BOLT_FACE_SHIFT.join(" ")})`} className="jz-launch-bolt-face" />
       {gold ? <path d="M20 14.9 8 32.8" className="jz-launch-bolt-shine" /> : null}
