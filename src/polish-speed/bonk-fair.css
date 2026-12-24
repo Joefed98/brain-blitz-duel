@@ -1,0 +1,88 @@
+/*
+ * Bonk's signed fairground look (whackRev 8, December 2026): the Now / Next banner, the lawn from edge to edge under it, and
+ * the mallet of the performance box. Older Bonk rounds keep speed-redesign.css.
+ */
+/* The column keeps its foot (bottom.css); the lawn alone runs through it to the edge of the screen. */
+[data-arcade-play] [data-game-region]:has([data-bonk-fair]) { margin-bottom: -16px; }
+.game-column [data-stage-column][data-bonk-fair] { --stage-gap: 0px; gap: 0; }
+
+/* One unit is a pixel of the 390 px picture; the banner's height never changes. */
+.bonk-fair-banner { --u: min(calc(100cqw / 390), 1.2px); flex: none; position: relative; z-index: 3; display: flex; height: 64px; font-family: var(--jz-font); white-space: nowrap; }
+.bonk-fair-bar { flex: none; container-type: inline-size; }
+.bonk-fair-now, .bonk-fair-next { display: flex; align-items: center; }
+.bonk-fair-now { flex: 1 1 45%; padding: 0 0 0 calc(18 * var(--u)); gap: calc(5 * var(--u)); font-size: calc(22.5 * var(--u)); font-weight: 800; }
+.bonk-fair-now.is-gold { background: #302815; color: #ffda61; }
+.bonk-fair-now.is-red { background: #331519; color: #ff8b86; }
+.bonk-fair-now:not(:only-child) { max-width: 45%; }
+.bonk-fair-now.is-gold:not(:only-child) { box-shadow: inset 0 -3px 0 #ffce37; }
+.bonk-fair-now.is-red:not(:only-child) { box-shadow: inset 0 -3px 0 #ff6056; }
+.bonk-fair-now:only-child { justify-content: center; padding: 0; }
+.bonk-fair-now canvas { width: calc(92 * var(--u)); flex: none; }
+.bonk-fair-now.is-red canvas { width: calc(97 * var(--u)); margin-left: calc(-3 * var(--u)); }
+.bonk-fair-next { flex: 1 1 55%; background: #131b21; color: var(--jz-text); padding: 0 calc(11 * var(--u)) 0 calc(17.5 * var(--u)); gap: calc(8 * var(--u)); font-size: calc(20.5 * var(--u)); font-weight: 750; }
+.bonk-fair-next canvas { width: calc(76 * var(--u)); flex: none; }
+.bonk-fair-ring { position: relative; width: 46px; height: 46px; flex: none; margin-left: auto; display: grid; place-items: center; }
+.bonk-fair-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bonk-fair-ring circle { fill: none; stroke: #425159; stroke-width: 3.75; }
+.bonk-fair-next.is-red .bonk-fair-ring circle + circle { stroke: #ff6056; }
+.bonk-fair-next.is-gold .bonk-fair-ring circle + circle { stroke: #ffce37; }
+.bonk-fair-ring b { position: relative; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* The finish's lights warm the banner's foot. */
+.bonk-fair-banner::after { content: ""; position: absolute; inset: auto 0 0; height: 14px; opacity: 0; background: linear-gradient(0deg, rgb(246 190 84 / 0.3), rgb(246 190 84 / 0)); transition: opacity 700ms ease-out 500ms; pointer-events: none; }
+.bonk-fair-banner[data-glow="win"]::after { opacity: 1; }
+.bonk-fair-banner[data-slam] > * { animation: bonk-lawn-slam 500ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+.game-column [data-stage-column][data-bonk-fair] > [data-arena-slot] > [data-game-arena] > .puzzle-board { border-radius: 0; box-shadow: none; }
+.bonk-fair-slot { flex: 1 1 0; min-height: 0; position: relative; container-type: size; display: flex; }
+
+/* The intro's still. */
+.bonk-fair-still { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; width: 210px; padding: 8px 10px 10px; border-radius: 14px; background: linear-gradient(180deg, #2f573e, #336b4d 55%, #21503e); }
+.bonk-fair-still canvas { width: 100%; }
+
+/* The performance box: 294 x 320, the mallet's own size. */
+.bonk-box { position: relative; top: 11px; width: 294px; height: 320px; font-family: var(--jz-font); text-align: center; }
+.bonk-box-mallet, .bonk-box-mallet > span { position: absolute; }
+.bonk-box-mallet { inset: 0; transform-origin: 50% 32%; filter: drop-shadow(0 3px 4px rgb(6 20 16 / 0.5)); }
+.bonk-box-handle { left: 122px; top: 174px; width: 50px; height: 145px; border-radius: 0 0 8px 8px; background: linear-gradient(180deg, rgb(20 8 4 / 0.55), rgb(20 8 4 / 0) 18px), linear-gradient(90deg, #87451d, #ffb958 50%, #a35522); }
+.bonk-box-head {
+  inset: 4px 0 auto;
+  height: 174px;
+  border-radius: 20px / 30px;
+  background:
+    repeating-linear-gradient(180deg, rgb(110 48 10 / 0) 0 4.4px, rgb(110 48 10 / 0.2) 4.4px 6px),
+    linear-gradient(180deg, #ffd17a, #e9a24c 16%, #d2721f 38%, #8f3c0f 56%, #54200a 78%, #b1500f 90%, #d06711);
+}
+.bonk-box-band { left: 8px; top: 0; width: 35px; height: 182px; border-radius: 9px; background: linear-gradient(90deg, transparent 7px, rgb(255 238 150 / 0.3) 7px 12px, transparent 12px), linear-gradient(180deg, #fff6a4, #ffdc63 18%, #ffaf22 38%, #e08410 54%, #bd5200 68%, #dd8a14 82%, #ffb52a); }
+.bonk-box-band.is-right { left: 251px; }
+.bonk-box-score { position: absolute; inset: 14px 44px auto; font-size: 70px; line-height: 70px; font-weight: 900; color: #2b120a; font-variant-numeric: tabular-nums; }
+.bonk-box-score[data-words] { font-size: 28px; }
+.bonk-box-hole { left: 11px; top: 123px; width: 136px; height: 56px; border-radius: 50%; background: #3d180b; }
+.bonk-box-hole.is-right { left: 147px; }
+.bonk-box-hat { position: absolute; left: 21px; top: 91px; width: 116px; height: 115px; border-radius: 50%; background: linear-gradient(180deg, #fff08a, #ffd84a 24%, #ffbb22 48%, #ee8c10 70%, #d96400); color: #3c170c; }
+.bonk-box-hat.is-right { left: 157px; }
+.bonk-box-hat::before { content: ""; position: absolute; left: 45px; top: -2px; width: 26px; height: 42px; border-radius: 7px; background: linear-gradient(180deg, #fff193, rgb(255 226 104 / 0.9) 60%, rgb(255 210 80 / 0)); }
+.bonk-box-hat b, .bonk-box-hat span { position: absolute; display: block; }
+.bonk-box-hat b { inset: 18px 0 auto; font-size: 34px; line-height: 38px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.bonk-box-hat b[data-words] { font-size: 16px; }
+.bonk-box-hat span { left: -6px; top: 57px; width: 128px; height: 31px; border-radius: 13px; background: linear-gradient(180deg, #ffe067, #ffbe35 55%, #f79a16); font-size: 15.5px; line-height: 29px; font-weight: 800; }
+.bonk-box-line { position: absolute; left: 13px; top: 182px; width: 268px; height: 66px; margin: 0; padding: 0 26px 4px; display: grid; place-items: center; border: 5px solid #744224; border-radius: 50%; background: linear-gradient(180deg, #231513, #55330f); color: #ffd15c; font-size: 18px; line-height: 20px; font-weight: 800; text-wrap: balance; }
+.bonk-box-line[data-long] { padding: 0 8px 4px; font-size: 17px; }
+.bonk-box-button { position: absolute; left: 66px; top: 252px; width: 162px; height: 44px; border-radius: 22px; background: linear-gradient(180deg, #2f8b4d, #13473a); box-shadow: inset 0 1.5px 0 rgb(190 235 190 / 0.55), 0 4px 0 #2c1508; color: #fffbd8; font-size: 18px; font-weight: 800; }
+.bonk-box-button:active { transform: translateY(2px); }
+/* The shared count begins 350 ms after the box arrives (BOX_ARRIVE_MS), so the object is in place by then. */
+.bonk-box:not([data-still]) .bonk-box-mallet { animation: bonk-box-swing 400ms cubic-bezier(0.3, 0.1, 0.3, 1) both; }
+.bonk-box:not([data-still]) .bonk-box-hat { animation: bonk-box-pop 320ms cubic-bezier(0.2, 1.5, 0.4, 1) 340ms both; }
+.bonk-box:not([data-still]) .bonk-box-hat.is-right { animation-delay: 430ms; }
+.bonk-box[data-counting] :is(.bonk-box-line, .bonk-box-button) { visibility: hidden; }
+@keyframes bonk-box-swing {
+  0% { transform: translate(-60px, -420px) rotate(-84deg); }
+  42% { transform: translate(6px, 14px) rotate(-39deg); }
+  58% { transform: translate(6px, 10px) rotate(-37deg); }
+  88% { transform: rotate(3deg); }
+  100% { transform: none; }
+}
+@keyframes bonk-box-pop { 0% { transform: translateY(40px) scale(0.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .bonk-fair-banner[data-slam] > *, .bonk-box .bonk-box-mallet, .bonk-box .bonk-box-hat { animation: none; }
+  .bonk-fair-banner::after { transition: none; }
+}

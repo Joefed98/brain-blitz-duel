@@ -32,7 +32,7 @@ import type {
   RoundResultRow,
   RoundRevealData,
 } from "./types";
-import { dbError } from "./dbError";
+import { dbError, orThrow } from "./dbError";
 import type { Db } from "@/lib/data/db.server";
 import { readPrivatePuzzles } from "@/lib/data/rooms.server";
 import { readRoundResults } from "@/lib/data/results.server";
@@ -81,7 +81,7 @@ export async function loadRoundReveal(
       },
     };
   }
-  const priv = (await readPrivatePuzzles(client, room.id)).data[roundNumber - 1];
+  const priv = orThrow(await readPrivatePuzzles(client, room.id), "reveal answers")[roundNumber - 1];
   const puzzle = mergePuzzle(pub, priv);
   const shown = open ? rows : rows.filter((row) => row.player_slot === mySlot);
   // A deleted game (removedGames.ts): its name and each stored score, nothing recomputed.

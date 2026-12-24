@@ -195,6 +195,8 @@ will judge it on his phone; room timing stays as it is, so do not change it.
 - **Puzzle count** (moves, par or progress): `<PlayCount>30 moves</PlayCount>`, or a `<span>` a fact ("30 moves", "Par 64").
   Bold white, straight on the background, in its own 36 px strip above the board; `size="large"` is the Word sheet's 20 px. It
   takes the place of the frame's big figure and default figures and hides the goal line, so remove the game's own copies.
+- **Art behind the count**: the checks let ground art run behind the count strip only if it has no words, takes no touches
+  (`pointer-events: none`) and is marked `aria-hidden="true"`. A canvas is never let through.
 - **No instructions** on a play screen: `<PlayCount>` sees to it; a game with no count puts `<NoInstructions />` in its Stage. A
   screen reader still has the goal.
 - **Easy boards** keep square cells and are never stretched: `squareBoard(cols, rows, room, maxCell, gap)`, `maxCell` read off

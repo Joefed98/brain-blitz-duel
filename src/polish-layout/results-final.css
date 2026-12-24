@@ -1,0 +1,914 @@
+/*
+ * The results screens (24 Dec 2026, the signed mockups docs/design/room-finish/final): round standings, head to head,
+ * the match finish, on the one slate background (.jz-results-bg, src/design/backdrop.css). Presentation only: every
+ * place, point and winner is the stored result's.
+ */
+
+/* The page: 14 px sides, the head at the screen's top, the footer 16 px over the bottom. */
+[data-results-screen] {
+  --results-edge: var(--jz-results-bottom);
+}
+[data-results-screen] > [data-shell-column="page"]:has(.rsx) {
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+[data-results-screen] .room-footer {
+  background: var(--results-edge);
+}
+/* The next round's card sits on the foot. */
+[data-results-screen] .rsx-next-dock + .room-footer {
+  margin-top: 2px;
+}
+[data-results-screen] .room-footer::before {
+  background: linear-gradient(to top, var(--results-edge), transparent);
+}
+/* Nothing scrolls under the foot where the page fits: the next round's card sits on it whole. */
+[data-results-screen] .rsx:not([data-compact]) > .room-footer::before {
+  display: none;
+}
+[data-results-screen] .rs-chat-btn {
+  border-color: var(--jz-line);
+  background: var(--jz-surface);
+  color: var(--jz-text);
+}
+
+/* ------------------------------------------------------------------ the head */
+.rsx-head {
+  display: flex;
+  min-height: 44px;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+.rsx-head-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.rsx-title {
+  color: var(--jz-text);
+  font-size: var(--jz-size-title);
+  font-weight: 800;
+  font-stretch: var(--jz-width-title);
+  line-height: 28px;
+}
+.rsx-title-small {
+  font-size: var(--jz-size-body);
+}
+.rsx-kicker {
+  color: var(--jz-cyan);
+  font-size: var(--jz-size-label);
+  font-weight: 700;
+  line-height: 18px;
+}
+.rsx-meta {
+  flex: none;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rsx-action {
+  flex: none;
+}
+.rsx-action .rs-menu-btn {
+  border: 1px solid var(--jz-line);
+  background: var(--jz-surface);
+  color: var(--jz-text);
+}
+/* The signed mockup's three lines, drawn over the button's dots. */
+.rsx-action .rs-menu-btn > svg {
+  display: none;
+}
+.rsx-action .rs-menu-btn::before {
+  content: "";
+  width: 16px;
+  height: 14px;
+  border-block: 2px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
+.rsx-tag {
+  display: inline-flex;
+  height: 34px;
+  flex: none;
+  align-items: center;
+  padding: 0 24px 0 16px;
+  background: var(--jz-cyan);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+  color: var(--jz-bg);
+  font-size: var(--jz-size-label);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rsx-progress {
+  display: flex;
+  height: 6px;
+  flex: none;
+  gap: 2px;
+  margin-top: 9px;
+}
+.rsx-progress > span {
+  flex: 1;
+  background: var(--jz-line);
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+.rsx-progress > span[data-on] {
+  background: var(--jz-cyan);
+}
+
+/* ------------------------------------------------------------------ the line about you */
+.rsx-you {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 0 14px;
+  text-align: center;
+}
+.rsx-headline {
+  max-width: 100%;
+  color: var(--jz-text);
+  font-size: 26px; /* off the scale: the signed mockup's line about you */
+  font-weight: 800;
+  font-stretch: var(--jz-width-title);
+  line-height: 32px;
+}
+.rsx-you-sub {
+  display: flex;
+  min-height: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+}
+.rsx-sub-line {
+  color: var(--jz-gold-ink);
+  font-size: var(--jz-size-label);
+  font-weight: 700;
+  line-height: 20px;
+}
+.rsx-sub-line[data-tone="live"] {
+  color: var(--jz-cyan);
+}
+
+/* ------------------------------------------------------------------ the table */
+.rsx {
+  --rsx-row: 46px;
+  --rsx-gap: 4px;
+  --rsx-place: 22px;
+  --rsx-move: 26px;
+  --rsx-gain: 48px;
+  --rsx-total: 60px;
+}
+.rsx-cols,
+.rsx-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: var(--rsx-place) var(--rsx-move) minmax(0, 1fr) var(--rsx-gain) var(--rsx-total);
+  align-items: center;
+  column-gap: 7px;
+}
+.rsx-cols {
+  flex: none;
+  padding: 0 10px;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: 700;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.rsx-cols > :first-child {
+  text-align: center;
+}
+.rsx-cols > :nth-child(n + 4) {
+  text-align: right;
+}
+.rsx .rsx-list,
+.rsx .rsx-list:has(.jzcard-band) {
+  overflow: visible;
+  gap: var(--rsx-gap);
+  border-radius: 0;
+  background: none;
+}
+.rsx .rsx-list[data-more] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.rsx .rsx-list > .rs-row {
+  min-height: var(--rsx-row);
+  padding: 0 10px;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+}
+.rsx .rsx-list > .rs-row::before {
+  display: none;
+}
+/* My own row: the raised navy, a gold edge and the gold total. */
+.rsx .rsx-list > .rs-row[data-you],
+[data-skin]:not([data-tab-screen]) .rsx .rsx-list > .rs-row[data-you] {
+  background: var(--jz-surface-2);
+  box-shadow: inset 3px 0 0 var(--jz-gold);
+}
+.rsx .rs-row[data-you] .rs-total {
+  color: var(--jz-gold-ink);
+}
+.rsx .rsx-row > .jz-medal {
+  justify-self: center;
+}
+.rsx .rsx-row > .jz-medal:not([data-medal]) {
+  background: none;
+  color: var(--jz-text);
+  font-size: var(--jz-size-label);
+}
+.rsx .rs-move {
+  width: auto;
+  font-size: var(--jz-size-caption);
+}
+.rsx .rs-move:is([data-move="down"], [data-move="same"]) {
+  color: var(--jz-text-2);
+}
+.rsx .rs-total {
+  min-width: 0;
+  font-size: var(--jz-size-heading);
+  font-stretch: var(--jz-width-score);
+  text-align: right;
+}
+.rsx-gain {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.rsx-gain > :first-child {
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-label);
+  font-weight: 700;
+  line-height: 18px;
+}
+.rsx-gain > * {
+  white-space: nowrap;
+}
+/* A Placings room's gain names the round's place too ("4th +4"). */
+.rsx[data-placings] {
+  --rsx-gain: 64px;
+}
+.rsx-gain[data-best] > * {
+  color: var(--jz-cyan);
+}
+.rsx-best {
+  font-size: 11px; /* off the scale: the signed mockup's "Best" under the gain */
+  font-weight: 800;
+  line-height: 12px;
+}
+
+/* A player in a results row: the avatar ringed in their colour, the name, and the small line under it. The card's art
+   stays on their card (a tap on the row opens it). */
+.rsx .rsx-row .room-player {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+}
+.rsx .rsx-row :is(.room-player-open, .room-player > .jzcard-band, .room-player > .jzcard-chip) {
+  min-height: 0;
+  flex: none;
+}
+/* The name's button keeps a full 44 px touch target without making the row taller. */
+.rsx .rsx-row .room-player-open {
+  margin-block: -15px;
+  padding-block: 15px;
+}
+.rsx .rsx-row .jzcard-band {
+  position: static;
+  height: auto !important;
+  overflow: visible;
+  background: none;
+}
+.rsx .rsx-row .jzcard-band > :not(.jzcard-band-row),
+.rsx .rsx-row :is(.jzcard-band-you, .jzcard-emblem, .jzcard-guest-tag) {
+  display: none;
+}
+.rsx .rsx-row .jzcard-band-row {
+  position: static;
+  align-items: center;
+  gap: 0;
+  padding: 0 0 0 38px;
+}
+.rsx .rsx-row .jzcard-chip {
+  gap: 0;
+  padding-left: 38px;
+}
+.rsx .rsx-row .jzcard-band-plate {
+  height: auto;
+}
+.rsx .rsx-row .jzcard-band-shade {
+  background: none;
+  box-shadow: none;
+}
+.rsx .rsx-row :is(.jzcard-band-row > .jzcard-ring, .jzcard-chip > .jzcard-disc) {
+  --jzcard-acc: var(--you, var(--jz-text-3));
+  position: absolute;
+  top: 50%;
+  margin-left: -38px;
+  transform: translateY(-50%);
+}
+.rsx .rsx-row .jzcard-ring {
+  width: 30px !important;
+  height: 30px !important;
+}
+/* The page's own ink, read at the row: a card band inside it takes the dark tokens in every theme (data-skin-off). */
+.rsx .rsx-row {
+  --rsx-ink: var(--jz-text);
+}
+.rsx .rsx-row .jz-name,
+[data-skin]:not([data-tab-screen]) .rsx .rsx-row .jz-name:not([data-skin-off] *) {
+  color: var(--rsx-ink);
+  font-size: var(--jz-size-label);
+  font-weight: 700;
+  line-height: 18px;
+  text-shadow: none;
+}
+.rsx .rsx-row .jz-name[data-name-lines="2"] {
+  line-height: 1.1;
+}
+.rsx-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-left: 38px;
+  color: var(--jz-text-2);
+  font-size: 12px; /* off the scale: the signed mockup's line under the name */
+  font-weight: 600;
+  line-height: 14px;
+}
+.rsx-note > * + *::before {
+  content: "·";
+  margin: 0 3px;
+}
+.rsx .rs-row[data-you] .rsx-note {
+  color: var(--jz-gold-ink);
+  font-weight: 700;
+}
+.rsx-note > [data-left-tag] {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+/* ------------------------------------------------------------------ the next round */
+.rsx-next-dock {
+  flex: none;
+  padding-top: 10px;
+}
+.rsx-next-dock .rs-list {
+  border-radius: var(--jz-radius-lg);
+}
+.rsx .rsx-next {
+  min-height: 52px;
+  padding: 4px 12px 4px 10px;
+}
+.rsx-next .rs-name {
+  color: var(--jz-text);
+  font-size: var(--jz-size-body);
+  font-weight: 800;
+  line-height: 22px;
+}
+.rsx-next .rs-sub {
+  color: var(--jz-text-2);
+}
+.rsx-next-cat {
+  flex: none;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ rooms of 11 and more */
+/* The page scrolls under a still head and over a still foot; my own row stays in view between them. */
+.rsx[data-compact] .rsx-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+/* The page's own background again behind the still head, laid from the screen's top so it meets it, and rows pass under
+   it unseen. */
+.rsx[data-compact] .rsx-top {
+  --head-top: max(12px, env(safe-area-inset-top));
+  margin: calc(-1 * var(--head-top)) -14px 0;
+  padding: var(--head-top) 14px 0;
+  background:
+    radial-gradient(ellipse 100% 60% at 50% 0%, var(--jz-results-sheen), transparent 78%) center top / 100vw 100dvh no-repeat,
+    linear-gradient(180deg, var(--jz-results-top), var(--jz-results-bottom) 88%) center top / 100vw 100dvh no-repeat;
+}
+/* The next round's card stays over the foot, my pinned row over it. */
+.rsx[data-compact] {
+  --dock-h: 62px;
+}
+.rsx[data-compact] .rsx-next-dock {
+  position: sticky;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 60px);
+  z-index: 4;
+  padding-bottom: 16px;
+  background: var(--results-edge);
+}
+.rsx .rsx-row .jzcard-disc > * {
+  width: 30px !important;
+  height: 30px !important;
+}
+.rsx[data-compact] .rsx-list > [data-pinned] {
+  top: 180px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 76px + var(--dock-h));
+  z-index: 3;
+}
+
+/* ------------------------------------------------------------------ head to head */
+.rsx-duel {
+  --rsx-gap: 6px;
+}
+.rsx-place {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+}
+.rsx-place-tile {
+  position: relative;
+  display: flex;
+  width: 70px;
+  height: 68px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface-2);
+  color: var(--jz-gold-ink);
+  font-size: 28px; /* off the scale: the signed mockup's place tile */
+  font-weight: 800;
+  font-stretch: var(--jz-width-score);
+}
+.rsx-place-tile::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 3px;
+  border-radius: var(--jz-round);
+  background: var(--jz-gold);
+}
+.rsx-place-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.rsx-place-text .rsx-headline {
+  font-size: var(--jz-size-title);
+  line-height: 29px;
+}
+.rsx-place-sub {
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-label);
+  font-weight: 700;
+}
+/* Each row's edge in the player's own colour; mine has the gold one outside it. */
+.rsx .rsx-duel-table .rsx-list > .rs-row,
+[data-skin]:not([data-tab-screen]) .rsx .rsx-duel-table .rsx-list > .rs-row[data-you] {
+  padding: 0 10px 0 14px;
+  box-shadow: none;
+}
+.rsx-duel-table .rs-row::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: 3px;
+  border-radius: var(--jz-round);
+  background: var(--you, var(--jz-text-3));
+}
+.rsx-duel-table .rs-row[data-you]::after {
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: 7px;
+  border-radius: 0;
+  background: linear-gradient(to right, var(--jz-gold) 3px, transparent 3px 4px, var(--you, var(--jz-text-3)) 4px);
+}
+.rsx-line {
+  position: absolute;
+  right: 12px;
+  bottom: 5px;
+  left: 12px;
+  height: 4px;
+  border-radius: var(--jz-round);
+  background: var(--jz-bg);
+}
+.rsx-line > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--you, var(--jz-text-3));
+}
+/* The whole height is used: the rows take most of the room to spare, the share card the rest. */
+.rsx-duel-table {
+  display: flex;
+  min-height: 0;
+  flex: 5 1 auto;
+  flex-direction: column;
+}
+.rsx-duel-table .rsx-list {
+  min-height: 0;
+  flex: 1;
+}
+.rsx .rsx-duel-table .rsx-list > .rs-row {
+  min-height: 72px;
+  flex: 1 1 0;
+}
+.rsx-duel > .rsx-place {
+  margin: 14px 0 10px;
+}
+.rsx-share {
+  display: flex;
+  min-height: 80px;
+  flex: 2 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+}
+.rsx-share-figure {
+  color: var(--jz-text);
+  font-size: var(--jz-size-body);
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+.rsx-share-bar {
+  display: flex;
+  height: 8px;
+  gap: 4px;
+}
+.rsx-share-bar > span {
+  min-width: 8px;
+  flex: 1 1 0;
+  border-radius: var(--jz-round);
+  background: var(--you, var(--jz-text-3));
+}
+.rsx-share-names {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: 700;
+}
+.rsx-share-names > :last-child {
+  text-align: right;
+}
+
+/* ------------------------------------------------------------------ the match finish */
+.rsx-finish,
+.jz-scene-rows {
+  --rsx-row: 45px;
+  --rsx-place: 28px;
+  --rsx-gain: 46px;
+  --rsx-total: 60px;
+}
+.rsx-cols[data-final],
+.rsx-final-row {
+  grid-template-columns: var(--rsx-place) minmax(0, 1fr) var(--rsx-gain) var(--rsx-total) 20px;
+}
+.jz-scene-rows :is(.rsx-cols, .rsx-row) {
+  grid-template-columns: var(--rsx-place) minmax(0, 1fr) var(--rsx-gain) var(--rsx-total);
+}
+.jz-scene-rows :is(.rsx-cols, .rsx-row) > :last-child {
+  display: none;
+}
+.rsx-cols[data-final] > :nth-child(3) {
+  text-align: right;
+}
+/* The cards stand on their steps: the blocks and the cards share one place, each card over a space its block's size. */
+.rsx-podium {
+  display: grid;
+  flex: none;
+  margin-top: 4px;
+}
+.rsx-podium > * {
+  grid-area: 1 / 1;
+}
+.rsx-plinths {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.rsx-podium[data-steps] .pod-column {
+  padding-top: 0;
+}
+.rsx-podium[data-steps] .pod-block {
+  margin-top: 0;
+}
+.rsx-podium .room-podium-cards[data-steps] {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0;
+}
+.rsx-podium .room-podium-card {
+  position: relative;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+.rsx-podium .room-podium-card::after {
+  content: "";
+  aspect-ratio: var(--step-ratio, auto);
+}
+/* Joint winners stand equal, in the same light. 2nd and 3rd stand nearly as tall as 1st: their steps are lower. */
+.rsx-podium .room-podium-card:nth-child(2):not([data-place="1"]) .jzcard-step {
+  height: 88px;
+}
+.rsx-podium .room-podium-card:nth-child(3):not([data-place="1"]) .jzcard-step {
+  height: 78px;
+}
+.rsx-podium .room-podium-card:nth-child(n + 2):not([data-place="1"]) .jzcard-step {
+  --step-av: 48px;
+}
+.rsx-podium .room-podium-card:nth-child(1) {
+  order: 2;
+}
+.rsx-podium .room-podium-card:nth-child(2) {
+  order: 1;
+}
+.rsx-podium .room-podium-card:nth-child(3) {
+  order: 3;
+}
+.rsx-podium :is(.room-podium-open, .room-podium-plain, .room-podium-box) {
+  position: relative;
+  width: 100%;
+}
+/* The winner's light: a glow behind the card that settles, and one sweep across it. */
+.rsx-podium .room-podium-card[data-place="1"]::before {
+  content: "";
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: 210%;
+  aspect-ratio: 1.5;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--jz-gold) 34%, transparent), transparent);
+  opacity: 0.6;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: rsx-glow-settle 1500ms var(--jz-ease) both;
+}
+.rsx-podium .room-podium-card[data-place="1"] .jzcard-step-window::after {
+  content: "";
+  position: absolute;
+  inset: -10% auto -10% 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--jz-glow) 80%, transparent) 50%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: rsx-card-sweep 800ms ease-in-out 500ms both;
+}
+@keyframes rsx-glow-settle {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+@keyframes rsx-card-sweep {
+  0% { opacity: 0; transform: translateX(-140%) skewX(-12deg); }
+  20% { opacity: 1; }
+  100% { opacity: 1; transform: translateX(340%) skewX(-12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rsx-podium .room-podium-card::before,
+  .rsx-podium .jzcard-step-window::after {
+    animation: none !important;
+  }
+}
+[data-battery-saver] .rsx-podium .room-podium-card::before,
+[data-battery-saver] .rsx-podium .jzcard-step-window::after {
+  animation: none !important;
+}
+/* The table: one navy sheet, a line between places. */
+.rsx .rsx-table,
+.rsx .rsx-table:has(.jzcard-band) {
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--jz-radius-sm);
+  background: var(--jz-surface);
+}
+.rsx-finish > .rsx-cols {
+  margin-top: 6px;
+}
+.rsx .rsx-table > .rs-row {
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+.rsx .rsx-table:has(.jzcard-band) > .rs-row + .rs-row::before,
+.rsx .rsx-table > .rs-row + .rs-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  display: block;
+  height: 1px;
+  background: var(--jz-line);
+  pointer-events: none;
+  right: 0;
+  left: 0;
+}
+.rsx .rsx-table > .rs-row[data-you],
+[data-skin]:not([data-tab-screen]) .rsx .rsx-table > .rs-row[data-you] {
+  background: var(--jz-surface-2);
+  box-shadow: inset 3px 0 0 var(--jz-gold);
+}
+.rsx .rsx-table > [data-podium-place-line] {
+  padding: 4px 12px;
+}
+.rsx-final-row {
+  min-height: var(--rsx-row);
+  padding: 0 10px;
+  text-align: left;
+}
+.rsx-final-row:has(> .jz-medal[data-medal="1"]) .rs-total {
+  color: var(--jz-gold-ink);
+}
+/* The medals land with their sound: bronze, silver, gold. */
+.rsx-finish[data-in-room] .rsx-final-row > .jz-medal[data-medal] {
+  animation: podium-medal-drop 380ms var(--jz-ease) both;
+}
+.rsx-finish[data-in-room] .rsx-final-row > .jz-medal[data-medal="3"] {
+  animation-delay: 250ms;
+}
+.rsx-finish[data-in-room] .rsx-final-row > .jz-medal[data-medal="2"] {
+  animation-delay: 550ms;
+}
+.rsx-finish[data-in-room] .rsx-final-row > .jz-medal[data-medal="1"] {
+  animation-delay: 850ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rsx-finish[data-in-room] .rsx-final-row > .jz-medal[data-medal] {
+    animation: none;
+  }
+}
+.rsx-finish > :is([data-podium-awards], [data-room-challenge]) {
+  margin-top: 14px;
+}
+
+/* ---- two players: the order, every round, my three figures */
+.rsx-duel-finish .rsx-duel-table {
+  flex: 4 1 auto;
+}
+.rsx-rounds {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.rsx-rounds table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: var(--jz-text);
+  font-size: var(--jz-size-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.rsx-rounds th {
+  color: var(--jz-text-2);
+  font-weight: 700;
+}
+.rsx-rounds tr > :first-child {
+  width: 22%;
+  padding-left: 10px;
+  text-align: left;
+}
+.rsx-rounds tbody th {
+  color: var(--jz-text);
+}
+.rsx-rounds tr {
+  height: 26px;
+}
+.rsx-rounds tbody tr {
+  border-top: 1px solid var(--jz-line);
+}
+.rsx-rounds td {
+  font-weight: 700;
+}
+.rsx-rounds td[data-best] {
+  color: var(--jz-cyan);
+}
+.rsx-stats {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 10px 0 0;
+  padding: 8px 0;
+  border-block: 1px solid var(--jz-line);
+  text-align: center;
+}
+.rsx-stats dt {
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: 700;
+}
+.rsx-stats dd {
+  margin: 0;
+  color: var(--jz-text);
+  font-size: var(--jz-size-heading);
+  font-weight: 800;
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ tall phones */
+@media (min-height: 740px) {
+  .rsx {
+    --rsx-row: 57px;
+    --rsx-gap: 6px;
+  }
+  .rsx[data-compact] {
+    --dock-h: 76px;
+  }
+  .rsx .rsx-you {
+    padding: 46px 0 22px;
+  }
+  .rsx .rsx-next {
+    min-height: 66px;
+  }
+  .rsx-duel > .rsx-place {
+    margin: 26px 0 20px;
+  }
+  .rsx-finish,
+  .jz-scene-rows {
+    --rsx-row: 58px;
+  }
+  .rsx-podium {
+    margin-top: 16px;
+  }
+  .rsx-podium .room-podium-card .jzcard-step {
+    --step-av: 52px;
+  }
+  .rsx-podium .room-podium-card[data-place="1"] .jzcard-step {
+    height: 118px;
+  }
+  .rsx-podium .room-podium-card:nth-child(2):not([data-place="1"]) .jzcard-step {
+    height: 110px;
+  }
+  .rsx-podium .room-podium-card:nth-child(3):not([data-place="1"]) .jzcard-step {
+    height: 98px;
+  }
+  .rsx-finish > .rsx-cols {
+    margin-top: 12px;
+  }
+  .rsx-rounds tr {
+    height: 36px;
+  }
+  .rsx-stats {
+    margin-top: 16px;
+    padding: 14px 0;
+  }
+  .rsx-duel {
+    --rsx-gain: 56px;
+    --rsx-total: 74px;
+  }
+  .rsx-duel .rsx-row :is(.jz-name, .rsx-gain > :first-child) {
+    font-size: var(--jz-size-body);
+    line-height: 22px;
+  }
+  .rsx-duel .rs-total {
+    font-size: var(--jz-size-title);
+  }
+  .rsx-duel .rsx-row :is(.rsx-note, .rsx-best) {
+    font-size: var(--jz-size-caption);
+    line-height: 17px;
+  }
+  .rsx-share-figure {
+    font-size: var(--jz-size-heading);
+  }
+  .rsx-share-bar {
+    height: 12px;
+  }
+  .rsx-share {
+    margin-top: 14px;
+    gap: 14px;
+  }
+}

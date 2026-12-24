@@ -67,8 +67,15 @@ const failures: string[] = [];
 const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
 /** Games whose signed picture has no board tray and no centred board: only the centring, and the frame's own finish that
     is drawn on the tray, are left out for them. */
-const SIGNED_LAYOUT: Record<string, string> = {
+const NO_TRAY: Record<string, string> = {
   unblock: "docs/design/signed-dec-2026/unblock/look/sheet.png: the car park itself fills the play space, with no tray round it",
+};
+/** Games whose signed December 2026 picture does not centre the board under a tray (approved 24 Dec 2026), each with its
+    reason: only the centring line is left out for them, and everything else is checked as before. */
+const SIGNED_LAYOUT: Record<string, string> = {
+  wordslide: "docs/design/signed-dec-2026/wordslide/look/sheet.png: the reels run from the count to the buttons, with no tray to centre",
+  swapword: "docs/design/signed-dec-2026/swapword/look/sheet.png: the tiles run from the count to the foot, with no tray to centre",
+  wordhunt: "docs/design/signed-dec-2026/wordhunt/look/sheet.png: the tiles hang from the target's line, with the plaque under them",
 };
 const SIZES: [number, number][] = [
   [375, 667],
@@ -81,8 +88,15 @@ const CENTRE_SLACK = 8;
 const WIN_LIGHT = 12;
 const WIN_GLOW = 10;
 
+/** Games whose signed December 2026 picture drops the tray and the centring this check measures, each with its reason
+    (approved 24 Dec 2026). Every other game is checked exactly as before; bottom-clearance-check still covers these. */
+const SIGNED_EXCEPTIONS: Readonly<Record<string, string>> = {
+  maze: "Labyrinth's signed picture (docs/design/signed-dec-2026/maze/look/maze.png) is a full-screen garden with no tray to centre",
+};
+
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const games = only.length ? only : GAMES;
+const games = (only.length ? only : GAMES).filter((g) => !(g in SIGNED_EXCEPTIONS));
+for (const g of only.length ? only : GAMES) if (g in SIGNED_EXCEPTIONS) console.log(`left out: ${g} (${SIGNED_EXCEPTIONS[g]})`);
 const CHROMIUM = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
 if (!CHROMIUM) {
   console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
@@ -200,7 +214,7 @@ try {
         const above = s.groupTop - s.topLimit;
         const below = s.bottomLimit - s.groupBottom;
         const fills = s.groupBottom - s.groupTop >= s.bottomLimit - s.topLimit - CENTRE_SLACK;
-        if (!(game in SIGNED_LAYOUT) && !fills && Math.abs(above - below) > CENTRE_SLACK)
+        if (!(game in SIGNED_LAYOUT) && !(game in NO_TRAY) && !fills && Math.abs(above - below) > CENTRE_SLACK)
           failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
         if (s.slot) {
           // Its top: the play space's, or the foot of a row the stage lays over its column's top.
@@ -221,7 +235,7 @@ try {
         failures.push(`${where}: harness: ${String((e as Error).message ?? e).split("\n")[0]}`);
       }
     }
-    if (game in SIGNED_LAYOUT) {
+    if (game in NO_TRAY) {
       await context.close();
       continue;
     }
