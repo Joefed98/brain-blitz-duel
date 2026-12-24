@@ -5,9 +5,9 @@ Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/whac
 
 ## Left, each with who decides
 
-1. **Header, during the finish and the box (Joe).** The finish and box pictures leave the running score out; the shared
+1. **Header, during the finish and the box (settled: the brief keeps the shared header as built).** The finish and box pictures leave the running score out; the shared
    header keeps it, as the look's own pictures do in play.
-2. **Mistakes are not in the box (Joe).** The picture has two hats only. Wrong hats, hedgehogs and empty taps cost points the
+2. **Mistakes are not in the box (settled: Joe, 24 Dec, only what the signed box shows and the server stores).** The picture has two hats only. Wrong hats, hedgehogs and empty taps cost points the
    box doesn't show, so its two figures can add up to more than the score. The answer reveal lists them.
 3. **Expert at 375x667, the rows.** The last row's rim ends 16 px above the screen's foot, not 11 as in the picture, by the
    24 Dec rule that nothing a player taps sits in the last 16 px. The rows above it move up by 5 px or less.

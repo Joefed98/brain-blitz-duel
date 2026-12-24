@@ -50,25 +50,49 @@ export function rangeImage(): HTMLImageElement | null {
 /** The sky and the grass alone, until the painting has loaded. */
 function paintPlainRange(c: Ctx, w: number, h: number): void {
   const sky = c.createLinearGradient(0, 0, 0, h * 0.61);
-  for (const [at, colour] of [[0, "#2670c9"], [0.2, "#1f79d8"], [0.4, "#57a0ec"], [0.58, "#80b6ef"], [0.7, "#b5cae5"], [1, "#e4c4b0"]] as const) sky.addColorStop(at, colour);
+  for (const [at, colour] of [[0, "#005ab2"], [0.35, "#508bcb"], [0.62, "#a0b4ce"], [0.8, "#bdbfc1"], [1, "#e4c4b0"]] as const) sky.addColorStop(at, colour);
   c.fillStyle = sky;
   c.fillRect(0, 0, w, h * 0.61);
   const grass = c.createLinearGradient(0, h * 0.6, 0, h);
-  for (const [at, colour] of [[0, "#9cc350"], [0.27, "#94bd50"], [0.4, "#82ae42"], [0.55, "#6a9a31"], [0.7, "#568624"], [0.85, "#417218"], [1, "#295a0f"]] as const) grass.addColorStop(at, colour);
+  for (const [at, colour] of [[0, "#92b660"], [0.35, "#83a75f"], [0.56, "#6f934d"], [0.7, "#5e8242"], [0.83, "#4a6c34"], [1, "#37572e"]] as const) grass.addColorStop(at, colour);
   c.fillStyle = grass;
   c.fillRect(0, h * 0.603, w, h * 0.4);
 }
+
+/** The painting is brighter than the signed range: this soft wash, px of 792 down, brings its sky and lawn to the picture's colours. */
+const RANGE_WASH: Grade = [
+  [0, [16, 86, 153], 0.32], [60, [45, 94, 147], 0.32], [130, [84, 111, 140], 0.32], [200, [120, 130, 152], 0.32], [270, [171, 162, 152], 0.32], [330, [165, 158, 145], 0.32], [390, [156, 156, 143], 0.32], [440, [110, 93, 106], 0.32],
+  [478, [147, 92, 104], 0.32], [500, [156, 141, 146], 0.32], [560, [138, 156, 152], 0.32], [620, [133, 144, 146], 0.32], [680, [120, 129, 129], 0.32], [740, [78, 85, 96], 0.32], [792, [61, 65, 88], 0.32],
+];
 
 /** The widest the painting is stretched, its width over its height; a wider screen runs the range on to both sides. */
 const RANGE_WIDEST = 0.72;
 const RANGE_SHAPE = 390 / 792;
 
+let washed: { of: HTMLImageElement; canvas: HTMLCanvasElement } | null = null;
+/** The painting with its wash laid on, for a wide screen, where the grass beside it is already in the picture's colours. */
+function washedRange(painting: HTMLImageElement): HTMLImageElement | HTMLCanvasElement {
+  if (washed?.of === painting) return washed.canvas;
+  const canvas = document.createElement("canvas");
+  canvas.width = painting.naturalWidth;
+  canvas.height = painting.naturalHeight;
+  const c = canvas.getContext("2d");
+  if (!c) return painting;
+  c.drawImage(painting, 0, 0);
+  lay(c, RANGE_WASH, canvas.width, canvas.height, 1);
+  washed = { of: painting, canvas };
+  return canvas;
+}
+
 /** The range over a play area of any shape: the painting itself on a phone, with more sky, trees and grass beside it on a desk. */
 export function paintRangeAcross(c: Ctx, w: number, h: number): void {
-  const art = rangeImage();
-  if (!art) return paintPlainRange(c, w, h);
-  if (w / h <= RANGE_WIDEST) return void c.drawImage(art, 0, 0, w, h);
-  const iw = art.naturalWidth, ih = art.naturalHeight, aw = h * RANGE_SHAPE, left = (w - aw) / 2, k = aw / 390;
+  const painting = rangeImage();
+  if (!painting) return paintPlainRange(c, w, h);
+  if (w / h <= RANGE_WIDEST) {
+    c.drawImage(painting, 0, 0, w, h);
+    return lay(c, RANGE_WASH, w, h, 1);
+  }
+  const art = washedRange(painting), iw = painting.naturalWidth, ih = painting.naturalHeight, aw = h * RANGE_SHAPE, left = (w - aw) / 2, k = aw / 390;
   paintPlainRange(c, w, h);
   // The mowing runs on to the sides from the same point on the horizon.
   c.save();
@@ -97,9 +121,9 @@ export function paintRangeAcross(c: Ctx, w: number, h: number): void {
   };
   for (const side of [-1, 1]) {
     // The sky mirrored out, then the trees between the two traps, over and over.
-    for (let i = 0, x = side < 0 ? left - aw : left + aw; side < 0 ? x > -aw : x < w; i++, x += side * aw) slice(0, 1, 0, 0.482, x, i % 2 === 0);
-    const from = 136 / 390, wide = 128 / 390, step = wide * aw, tuck = 0.045 * aw;
-    for (let i = 0, x = side < 0 ? left - step + tuck : left + aw - tuck; side < 0 ? x > -step : x < w; i++, x += side * step) slice(from, wide, 0.482, 0.126, x, i % 2 === 0);
+    for (let i = 0, x = side < 0 ? left - aw : left + aw; side < 0 ? x > -aw : x < w; i++, x += side * aw) slice(0, 1, 0, 0.468, x, i % 2 === 0);
+    const from = 136 / 390, wide = 121 / 390, step = wide * aw, tuck = 0.045 * aw;
+    for (let i = 0, x = side < 0 ? left - step + tuck : left + aw - tuck; side < 0 ? x > -step : x < w; i++, x += side * step) slice(from, wide, 0.468, 0.14, x, i % 2 === 0);
   }
   // The painting's grass melts into the grass beside it, and its trees into the trees.
   const middle = document.createElement("canvas");
@@ -120,7 +144,7 @@ export function paintRangeAcross(c: Ctx, w: number, h: number): void {
     edge.addColorStop(0, "#000");
     edge.addColorStop(1, "transparent");
     m.fillStyle = edge;
-    m.fillRect(from ? 0.955 * iw : 0, ih * 0.482, 0.045 * iw, ih * 0.186);
+    m.fillRect(from ? 0.955 * iw : 0, ih * 0.468, 0.045 * iw, ih * 0.2);
   }
   c.drawImage(middle, left, 0, aw, h);
 }
@@ -579,8 +603,10 @@ export function drawPullStill(c: Ctx, w: number, h: number, ratio: number): void
   c.save();
   c.scale(k, k);
   c.translate(0, h / k - 540);
-  if (art) c.drawImage(art, 0, 0, 390, 792);
-  else paintPlainRange(c, 390, 792);
+  if (art) {
+    c.drawImage(art, 0, 0, 390, 792);
+    lay(c, RANGE_WASH, 390, 792, 1);
+  } else paintPlainRange(c, 390, 792);
   const px = k * ratio;
   clayAt(c, 252, 268, 84, -0.32, false, px);
   for (let q = 0; q < 4; q++) {
@@ -606,11 +632,11 @@ export function drawPullStill(c: Ctx, w: number, h: number, ratio: number): void
 type Grade = readonly (readonly [number, Rgb, number])[];
 const GOLDEN: Grade = [
   [0, [92, 47, 126], 0.61], [72, [117, 64, 118], 0.58], [120, [147, 86, 108], 0.6], [168, [200, 117, 91], 0.6], [216, [215, 155, 120], 0.6], [264, [242, 184, 121], 0.6], [312, [250, 190, 118], 0.6],
-  [360, [247, 169, 86], 0.6], [408, [247, 165, 81], 0.56], [456, [234, 148, 74], 0.51], [504, [214, 129, 64], 0.5], [552, [188, 71, 59], 0.4], [600, [185, 62, 72], 0.38], [696, [132, 53, 59], 0.46], [744, [107, 50, 58], 0.56], [792, [102, 39, 41], 0.5],
+  [360, [247, 169, 86], 0.6], [408, [247, 165, 81], 0.56], [456, [234, 148, 74], 0.51], [504, [214, 129, 64], 0.5], [552, [205, 96, 42], 0.4], [600, [188, 78, 33], 0.38], [696, [139, 68, 35], 0.46], [744, [109, 62, 40], 0.56], [792, [100, 50, 30], 0.5],
 ];
 const DUSK: Grade = [
   [0, [28, 25, 56], 0.89], [72, [53, 39, 62], 0.84], [120, [76, 55, 73], 0.83], [168, [99, 73, 89], 0.83], [216, [122, 94, 105], 0.85], [264, [156, 98, 92], 0.7], [312, [190, 116, 98], 0.68], [360, [212, 122, 88], 0.62],
-  [408, [222, 136, 96], 0.62], [456, [196, 134, 92], 0.68], [504, [172, 118, 90], 0.68], [552, [153, 90, 82], 0.62], [600, [122, 62, 76], 0.56], [648, [80, 36, 73], 0.57], [696, [44, 23, 66], 0.66], [744, [18, 14, 56], 0.76], [792, [6, 12, 52], 0.8],
+  [408, [222, 136, 96], 0.62], [456, [196, 134, 92], 0.68], [504, [172, 118, 90], 0.68], [552, [153, 90, 82], 0.62], [600, [122, 62, 76], 0.56], [648, [92, 50, 70], 0.57], [696, [62, 45, 66], 0.66], [744, [35, 32, 54], 0.76], [792, [15, 21, 51], 0.8],
 ];
 function lay(c: Ctx, grade: Grade, w: number, h: number, on: number): void {
   const g = c.createLinearGradient(0, 0, 0, h);

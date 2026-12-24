@@ -10,7 +10,7 @@ first.
 1. **Clay size, partly closed (Joe).** Picture: 104, 82 and 62 px across at 390x844. Built on clayRev 15: every clay 74 px (65
    before), 61 px at 375x667 (54). It is the largest that leaves the game playing the same: each further pixel on the radius is
    worth about 2 points of 200 to a weaker player. The picture's three sizes show depth, which the flat game doesn't have.
-2. **Header, during the finish and the box (Joe).** The pictures leave the running score out; the shared header keeps it.
+2. **Header, during the finish and the box (settled: the brief keeps the shared header as built).** The pictures leave the running score out; the shared header keeps it.
 3. **Finishes, the shells.** The picture shows both spent on a win and one left on a loss. Built: what the gun really held.
 4. **Performance box, pips.** The picture has 25. Built: one for each clay the level dealt.
 5. **The gun is a little higher at the foot,** by the 24 Dec rule that nothing a player needs to see sits in the last 16 px: its
@@ -20,9 +20,11 @@ first.
 
 ## Closed on the second pass (the sheet shows them matching)
 
-- The range is Codex's painting (`public/pull/range.webp`); the lit windows, marks, clays and gull sit right on it.
+- The range is Codex's painting (`public/pull/range.webp`); the lit windows, marks, clays and gull sit right on it. The painting is
+  brighter than the signed range, so a soft wash in code (`RANGE_WASH`) brings its sky and lawn to the picture's colours.
 - The box's result line is in the picture's own words, from stored figures only (`roundEnd.line`): "25 of 25 clays
-  broken" on a win (its own count when some got past), "18 hits, 7 clays flew past" on a loss.
+  broken" on a win (its own count when some got past), "18 hits, 7 clays flew past" on a loss. A run cut short before every clay
+  has flown says "2 of 25 clays broken".
 - The gull is 89 px across at 390x844, the picture's own size (37 before), and redrawn from the picture: the dark wing tip, the
   far wing, the white head and the forked tail, with a clean down-beat.
 - The gun's steel has the picture's fine grain.
