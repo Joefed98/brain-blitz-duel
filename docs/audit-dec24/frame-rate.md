@@ -16,7 +16,8 @@ Measured on the batch at `8a7ade251` (the merges up to `8bfc4c21d` change no arc
    shows round it on a phone, but the whole view was painted again for it, and then once more by the layer's own timer.
 3. **Wavefront, Tempo, Rally, Spacewalk and Fission share one costly step**: two layers of light stretched over the whole
    canvas each frame, about half to nearly all of what they paint.
-4. **The switch from 3D to 2D jumps in five of the nine games**: Crazy Golf, Cue Ball, Downhill, Apex and Slipstream.
+4. **The switch from 3D to 2D jumps in five of the 13 games**: Crazy Golf, Cue Ball, Downhill, Apex and Slipstream. In Roofbound
+   and Vertigo the view holds, but the scenery and light change.
 5. **Memory:** so far every game measured grows by about 2 to 3 MB of page data over ten rounds, and none runs away.
 
 ## What was changed
@@ -53,8 +54,36 @@ at two moments at full effects. Curl Champ, Downhill and Hover are the same to t
 of 255 levels on the five sharing the light, 4 or 5 on Apex, 2 on Moon Climb, 14 on a few edge pixels of Slipstream's strip, and
 28 on 0.02 % of Puck Rush's pixels, along the edges of the table. Nothing moved, so the art stays where it was against the collision bounds. No sim was touched.
 
-**Left alone.** Vertigo and Roofbound are rebuilt in the open #867, so work on them here would be thrown away; the step-down now
-reaches them. High Rise was tried (painting the moving sky straight on) and gained nothing, so that was taken out.
+**Tried and taken out.** High Rise (painting the moving sky straight on) and Vertigo (leaving hidden road pieces out of the strip,
+and the clear middle out of the vignette) gained nothing that could be told from noise.
+
+### Four games were rebuilt while this ran
+
+#867 joined the batch after the ranking was made. It gives Roofbound, Vertigo, Orbit and Iron Wall new looks and 3D views, so
+they were measured again on the merged branch. **Roofbound and Vertigo are now the slowest two games in 2D.** The tables further
+down still show their old looks.
+
+| Game | Painting ms a frame | 1x mean ms | 4x mean ms | 6x mean ms | Worst at 6x | 4x after stepping down | 6x after stepping down |
+|---|---|---|---|---|---|---|---|
+| Roofbound 2D | 35 | 32 | 185 | 253 | 333 | 70 | 136 |
+| Vertigo 2D | 35 | 34 | 137 | 196 | 283 | 84 | 91 |
+| Orbit 2D | 14 | 18 | 90 | 132 | 183 | 24 | 38 |
+| Iron Wall 2D | 5 | 17 | 23 | 34 | 83 | 17 | 26 |
+| Roofbound 3D | – | 137 | 187 | 230 | 267 | 37 | 96 |
+| Vertigo 3D | – | 122 | 167 | 205 | 267 | 53 | 134 |
+| Orbit 3D | – | 61 | 114 | 149 | 200 | 29 | 41 |
+| Iron Wall 3D | – | 30 | 52 | 63 | 83 | 18 | 20 |
+
+All eight now step down, the first step 1.6 to 6.2 s after the slow-down. All four also carry a guard of
+their own (`slowFrames.ts`) that can leave 3D sooner; Orbit left it at once.
+
+- **Roofbound** lays the cave as about 530 picture strips a frame: rock in bands, and rows of spikes over one another. Nothing is
+  painted twice, so making it cheaper means fewer rows of spikes, which would show. That is a choice about the look.
+- **Vertigo** fills about 250 leaning pieces of road, each with its own stone pattern, over a sky, valley and islands that all move.
+- **The switch from 3D to 2D** is clean in Orbit and Iron Wall. Vertigo and Roofbound keep the same view, but the scenery and the
+  light visibly change. The game ran on for 17 to 41 ticks between each pair of pictures.
+
+![Roofbound, Vertigo, Orbit, Iron Wall](switch-3.jpg)
 
 ### The step-down, before and after
 
@@ -279,27 +308,45 @@ open look builds redo Downhill, Apex, Slipstream and Top Bins (#876).
 
 ## Memory over ten rounds
 
-Ten rounds in a row in one page (17 games and views), read after a forced clean-up. "Heap" is the page's own data;
+Ten rounds in a row in one page (35 games and views), read after a forced clean-up. "Heap" is the page's own data;
 "process" is the whole browser, and moves with whatever it is caching.
 
 | Game | Heap MB, round 1 → 10 | Process MB, round 1 → 10 | Page nodes |
 |---|---|---|---|
 | Orbit 2D | 30.1 → 33.5 | 424 → 478 | 871 → 911 |
+| Vertigo 2D | 31.0 → 34.3 | 448 → 466 | 798 → 809 |
+| Puck Rush 2D | 29.0 → 32.2 | 414 → 408 | 816 → 784 |
+| Cue Ball 2D | 29.5 → 32.7 | 391 → 406 | 879 → 960 |
+| The Reactor 2D | 29.5 → 32.6 | 389 → 401 | 787 → 783 |
+| Crazy Golf 2D | 30.0 → 33.1 | 414 → 423 | 904 → 894 |
+| Gold Rush 2D | 30.0 → 33.1 | 403 → 580 | 814 → 1118 |
 | Wavefront 2D | 30.3 → 33.4 | 393 → 405 | 788 → 812 |
 | Tilt 2D | 30.1 → 33.1 | 400 → 446 | 852 → 817 |
+| Top Bins 2D | 29.5 → 32.5 | 471 → 402 | 974 → 942 |
 | Fission 2D | 29.3 → 32.2 | 410 → 409 | 760 → 779 |
 | Gemstone 2D | 29.8 → 32.7 | 380 → 431 | 828 → 817 |
+| Moon Climb 2D | 29.7 → 32.6 | 460 → 483 | 915 → 918 |
+| Mahjong Solitaire 2D | 29.2 → 32.1 | 408 → 425 | 836 → 874 |
 | Swish 2D | 29.0 → 31.9 | 380 → 400 | 776 → 785 |
 | Grappler 2D | 30.0 → 32.9 | 449 → 468 | 947 → 938 |
+| Curl Champ 2D | 30.4 → 33.3 | 432 → 447 | 834 → 835 |
+| Pinball 2D | 30.0 → 32.9 | 389 → 407 | 826 → 826 |
 | Rally 2D | 29.9 → 32.7 | 398 → 430 | 967 → 1000 |
+| Outpost 2D | 31.9 → 34.7 | 418 → 448 | 875 → 834 |
 | Meteor 2D | 29.7 → 32.5 | 390 → 402 | 810 → 810 |
 | Rainbow Bridge 2D | 30.3 → 33.1 | 395 → 444 | 825 → 858 |
+| Swerve 2D | 29.5 → 32.3 | 439 → 470 | 890 → 891 |
+| Downhill 2D | 29.5 → 32.3 | 387 → 432 | 924 → 928 |
 | Flightpath 2D | 28.9 → 31.6 | 384 → 401 | 781 → 774 |
 | Breaker 2D | 30.1 → 32.8 | 418 → 447 | 863 → 861 |
 | High Rise 2D | 29.6 → 32.3 | 484 → 475 | 980 → 969 |
 | Tempo 2D | 30.1 → 32.7 | 373 → 393 | 783 → 1083 |
 | Coral Pop 2D | 29.5 → 32.1 | 399 → 474 | 842 → 803 |
 | Roofbound 2D | 29.8 → 32.4 | 392 → 410 | 859 → 896 |
+| Iron Wall 2D | 29.3 → 31.9 | 386 → 395 | 785 → 834 |
 | Spacewalk 2D | 29.6 → 32.1 | 386 → 400 | 806 → 842 |
+| Rummy Rush 2D | 29.2 → 31.7 | 411 → 514 | 810 → 810 |
+| Apex 2D | 30.5 → 32.8 | 427 → 438 | 987 → 901 |
+| Ringer 2D | 28.9 → 31.0 | 386 → 403 | 767 → 774 |
 
 The ten-round pass is still running; the remaining games are added here as it finishes.
