@@ -10,6 +10,18 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 5. ~~The loss's lamp was small and its beam narrow.~~ Fixed 24 Dec.
 6. ~~The line under the parts was the stored one.~~ It is the signed one: "All 8 differences found", "7 of 8 differences found".
 
+**The polish pass, 24 Dec** (fresh eyes; signed, before and after in `docs/design/build-sheets-dec-2026/spotdiff/390x844.jpg` and
+`375x667.jpg`):
+
+7. ~~The harbour's resting beam was two hard-edged wedges.~~ A lamp glow with soft edges that fade along their length.
+8. ~~The loss's beam burned white and its lamp's halo was pink.~~ Pale blue, laid over the scene, the halo over its root.
+9. ~~The loss had no pool of light round the difference, and thin dashes.~~ The pool and a round dashed ring on a dark line.
+10. ~~The win dimmed the scene too much and its sun was small and cold.~~ The signed dim, a wide warm sun, rays that draw in.
+11. ~~The rings sat tight on small differences.~~ A 16 px smallest radius, 4 px clear of the change.
+12. ~~The light shafts whitened the picture; the medals were pale.~~ Shafts keep the scene's colour; medals dark, as signed.
+13. ~~The box's lenses arrived without their twinkle, on a grey glass.~~ Each lens glints as it lands, on plum glass.
+14. ~~The count was a weight too heavy.~~ 800, as signed.
+
 **Left, for Codex:** 17 of the 36 changes need repainting: 7 for an edge or leftover line, 10 because they look pasted on. The
 three base scenes stay (Joe, 24 Dec). Each with its spot and fault in `docs/build-dec-2026/assets-needed/attention.md`, "Back to
 Codex". The game plays with them meanwhile.

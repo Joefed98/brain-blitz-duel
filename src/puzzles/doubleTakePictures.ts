@@ -60,6 +60,29 @@ export function wedge(g: Ctx, from: Point, angle: number, spread: number, length
   g.restore();
 }
 
+/** The same wedge with a soft edge: a narrow heart and wider, fainter ones round it. `falls`: its strength at 0, a third, two thirds and the end. */
+export function softWedge(g: Ctx, from: Point, angle: number, spread: number, length: number, rgb: string, alpha: number, falls: readonly [number, number, number, number], start = 2): void {
+  if (alpha <= 0) return;
+  g.save();
+  g.translate(from.x, from.y);
+  g.rotate(angle);
+  const layers = 6;
+  const fill = g.createLinearGradient(0, 0, length, 0);
+  falls.forEach((f, i) => fill.addColorStop(i / 3, `rgba(${rgb},${1 - Math.pow(1 - Math.min(0.98, f * alpha), 1 / layers)})`));
+  g.fillStyle = fill;
+  for (let i = 0; i < layers; i++) {
+    const end = length * Math.tan(spread * (0.62 + (0.6 * i) / (layers - 1)));
+    g.beginPath();
+    g.moveTo(0, -start);
+    g.lineTo(length, -end);
+    g.lineTo(length, end);
+    g.lineTo(0, start);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+}
+
 export function glow(g: Ctx, x: number, y: number, r: number, rgb: string, alpha: number): void {
   if (alpha <= 0) return;
   const fill = g.createRadialGradient(x, y, 0, x, y, r);
@@ -89,7 +112,8 @@ export function drawScene(g: Ctx, scene: PaintSceneId, changes: readonly string[
   // The painted lighthouse is lit but throws no beam of its own: the game's soft one, at rest.
   if (scene === "harbour") {
     const { lamp } = SCENE_LIGHTS.harbour;
-    wedge(g, lamp, -0.17, 0.09, 290, "255,236,200", 0.55);
-    wedge(g, lamp, Math.PI + 0.1, 0.07, 90, "255,236,200", 0.3);
+    glow(g, lamp.x, lamp.y, 30, "255,226,170", 0.42);
+    softWedge(g, lamp, -0.17, 0.082, 300, "255,232,204", 0.62, [1, 0.62, 0.3, 0]);
+    softWedge(g, lamp, Math.PI + 0.1, 0.07, 100, "255,232,204", 0.34, [1, 0.7, 0.4, 0]);
   }
 }
