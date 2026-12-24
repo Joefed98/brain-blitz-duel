@@ -47,10 +47,14 @@ interface View {
   r: number;
   at: (cell: number) => Point;
 }
-/** The board over a picture `W` by `H`: each square's own box, and the round things that stand in it. */
-export function meteorBoard(W: number, H: number): View {
+/**
+ * The board over a picture `W` by `H`: each square's own box, and the round things that stand in it. The picture's last `foot` px
+ * (the screen's bottom strip) are sky alone: every square, so the comet on the last row too, stands above them, with 2 px more
+ * for the art that passes its square.
+ */
+export function meteorBoard(W: number, H: number, foot = 0): View {
   const cx = W / COLS;
-  const cy = H / ROWS;
+  const cy = (H - (foot ? foot + 2 : 0)) / ROWS;
   return { W, H, u: W / 390, cx, cy, r: Math.min(cx, cy) * 0.52, at: (cell) => ({ x: ((cell % COLS) + 0.5) * cx, y: (Math.trunc(cell / COLS) + 0.5) * cy }) };
 }
 /** The widest a round thing may be drawn: 1.9 px past its square where the square is narrowest. */
@@ -873,7 +877,7 @@ function timeFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
 
 export function drawMeteorLoops(ctx: Ctx, state: SnakeState, size: FootSize): void {
   const s = state as SnakeLoopsState;
-  const v = meteorBoard(size.width, size.height + (size.foot ?? 0));
+  const v = meteorBoard(size.width, size.height + (size.foot ?? 0), size.foot);
   const { W, H, u } = v;
   const over = s.dead || s.tick >= SNAKE_RUN_TICKS || Boolean(s.lp.done);
   const end = endClock("snake", over, FINISH_S);
