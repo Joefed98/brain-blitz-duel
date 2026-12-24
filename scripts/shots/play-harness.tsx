@@ -20,6 +20,7 @@ const BOXES: Record<string, () => Promise<ComponentType>> = {
   freekick: async () => (await import("../../src/puzzles/freekickBox")).FreekickBox,
   downhill: async () => (await import("../../src/puzzles/downhillBox")).DownhillBox,
   racing: async () => (await import("../../src/puzzles/racingBox")).RacingBox,
+  slipstream: async () => (await import("../../src/puzzles/slipstreamBox")).SlipstreamBox,
 };
 function BoxOver() {
   const [b, set] = useState<{ B: ComponentType; v: BoxStill } | null>(null);
@@ -59,6 +60,11 @@ const STAGES: Record<string, () => Promise<ComponentType<PuzzleStageProps>>> = {
   freekick: async () => (await import("../../src/puzzles/freekick")).freekickPuzzle.Stage,
   "freekick-reveal": async () => revealOf((await import("../../src/puzzles/freekick")).freekickPuzzle),
   racing: async () => (await import("../../src/puzzles/racing")).racingPuzzle.Stage,
+  slipstream: async () => (await import("../../src/puzzles/slipstream")).slipstreamPuzzle.Stage,
+  "slipstream-reveal": async () => {
+    const { SlipstreamRunPicture } = await import("../../src/puzzles/slipstreamRunPicture");
+    return ({ puzzle }) => <SlipstreamRunPicture puzzle={puzzle} myAnswer={(puzzle as unknown as { __answer: string }).__answer} />;
+  },
   "racing-reveal": async () => revealOf((await import("../../src/puzzles/racing")).racingPuzzle),
   // The reveal's picture of a run (the puzzle carries the answer as __answer).
   "downhill-reveal": async () => {

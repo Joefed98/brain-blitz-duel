@@ -16,52 +16,32 @@
  * only, as Apex's ghost cars); the rivals stay scripted and the sim never sees another player.
  */
 import { useMemo, useRef } from "react";
-import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
-import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  rivalAt, slipstreamCheckpoint, slipstreamPlace, slipstreamSeconds, SS_CHECKPOINT_INTERVAL, SS_DIST, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_M, SS_RIVALS, SS_SWIPE_DOWN, SS_SWIPE_LEFT,
-  SLIPSTREAM_REV_DEALT, SS_SWIPE_RIGHT, SS_SWIPE_UP, type SlipstreamState,
+  slipstreamCheckpoint, slipstreamPlace, slipstreamSeconds, SS_CHECKPOINT_INTERVAL, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_SWIPE_DOWN, SS_SWIPE_LEFT,
+  SLIPSTREAM_REV_2, SLIPSTREAM_REV_DEALT, SS_SWIPE_RIGHT, SS_SWIPE_UP, type SlipstreamState,
 } from "@/lib/arcade/slipstream";
 import { slipstreamSounds } from "@/lib/fx/gameSounds";
-import { ordinal, SLIPSTREAM_BG, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamAmbient, slipstreamArtGame, slipstreamPlayGame, slipstreamScene } from "@/lib/arcade/slipstream.renderer";
+import { ordinal, SLIPSTREAM_BG, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamAmbient, slipstreamDayGround, slipstreamPlayGame, slipstreamScene } from "@/lib/arcade/slipstream.renderer";
 import { encodeSlipstreamRun, slipstreamDealOf, SLIPSTREAM_TIME_MS, type SlipstreamResult } from "@/lib/duel/slipstream";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { SlipstreamPuzzleData } from "@/lib/duel/types";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { slipstream2HoldMs } from "@/lib/arcade/slipstream2End";
+import { slipstreamRoundEnd } from "./slipstreamBox";
 import { SlipstreamRunPicture } from "./slipstreamRunPicture";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 export const SLIPSTREAM_NAME = "Slipstream";
 
-/** The intro still's autopilot: sit on the wheel ahead, jump out of it once rested (a picture only, never a run). */
-function introInput(state: SlipstreamState): ArcadeInputEvent | null {
-  let lane = state.lane;
-  let sprint = 0;
-  if (state.draft >= 0) {
-    const o = rivalAt(state.rivals, state.draft, state.tick);
-    lane = o.lat >= 128 ? 1 : 0;
-    if (state.tick > 300 && state.energy > 500) {
-      lane = 1 - lane;
-      sprint = 1;
-    }
-  } else if (state.lat >= 128) sprint = 1;
-  if (SS_DIST - state.pos < 120 * SS_M) sprint = 1;
-  return sprint === state.sprint && lane === state.lane ? null : { t: state.tick + 1, k: SS_INPUT_RIDE, a: sprint, b: lane, c: 0, d: 0 };
-}
-
+/** The intro's still: a real frame of today's game (slipstreamRev 2, the pack on the first straight; scripts/shots/looks-stills.ts). */
 function SlipstreamIntroExample() {
-  const game = useMemo(() => slipstreamArtGame(null, SLIPSTREAM_REV_DEALT), []);
   return (
-    <ArtStill
-      game={game}
-      worldW={SLIPSTREAM_WORLD_W}
-      worldH={SLIPSTREAM_WORLD_H}
-      seed={11}
-      ticks={420}
-      input={introInput}
-      caption="Sit in a rival's slipstream to save energy, then swing out and sprint past. Be first to the line."
-    />
+    <div className="flex w-full flex-col items-center gap-2">
+      <img src="/intro/slipstream-v2.webp" width={210} height={280} alt="" aria-hidden="true" decoding="async" style={{ width: 210, height: 280, borderRadius: 10, display: "block" }} />
+      <p className="text-center text-xs text-muted-foreground">Sit in a rival&apos;s slipstream to save energy, then swing out and sprint past. Be first to the line.</p>
+    </div>
   );
 }
 
@@ -80,6 +60,8 @@ export const SLIPSTREAM_LOSS_HOLD_MS = 3000;
 function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = slipstreamDealOf(puzzle);
   const level = data?.level ?? null;
+  // slipstreamRev 2 has the signed look (the daylight hall); the first stamp keeps its night one.
+  const day = (data?.slipstreamRev ?? 1) >= SLIPSTREAM_REV_2;
   const game = useMemo(() => slipstreamPlayGame(level, data?.slipstreamRev), [level, data?.slipstreamRev]);
   const started = useRef(false);
   const tickNow = useRef(0);
@@ -140,12 +122,12 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       label={`${SLIPSTREAM_NAME}: hold the lower half to sprint; swipe left or right to change lane or cover an attack, up in a bend to climb, down to dive`}
       background={SLIPSTREAM_BG}
       fitWorld
-      scene={slipstreamScene}
+      scene={day ? slipstreamDayGround : slipstreamScene}
       ambient={slipstreamAmbient}
       sounds={slipstreamSounds}
       // The finishes play out in the world before the reveal (the gallery: FIRST OVER THE LINE and the gold lights on a
       // win; the lights dimming blue on a loss). Display only: the answer is the run as it ended.
-      endHoldMs={(state: SlipstreamState) => (state.ended === 1 && slipstreamPlace(state) === 1 ? SLIPSTREAM_WIN_HOLD_MS : state.ended ? SLIPSTREAM_LOSS_HOLD_MS : 0)}
+      endHoldMs={(state: SlipstreamState) => (day && state.ended ? slipstream2HoldMs(state) : state.ended === 1 && slipstreamPlace(state) === 1 ? SLIPSTREAM_WIN_HOLD_MS : state.ended ? SLIPSTREAM_LOSS_HOLD_MS : 0)}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -158,6 +140,7 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       pointer={(kind, x, y) => pointer(kind, x, y)}
       tickInput={tickInput}
       view3d="slipstream"
+      view3dFill={day}
       keys={(kind, key) => {
         const k = key === "Space" || key === "Spacebar" ? " " : key;
         if (k === " " || k === "ArrowUp") {
@@ -223,5 +206,6 @@ export const slipstreamPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...slipstreamPuzzleParts,
   name: gameDisplayName("slipstream"),
+  roundEnd: arcadeRoundEnd(slipstreamRoundEnd),
   generate: () => ({ type: "slipstream", seed: 1, slipstreamRev: SLIPSTREAM_REV_DEALT }) satisfies SlipstreamPuzzleData,
 };

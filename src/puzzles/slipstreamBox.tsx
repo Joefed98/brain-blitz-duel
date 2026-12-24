@@ -1,0 +1,51 @@
+/**
+ * Slipstream's performance box (signed, December 2026): the judges' photo-finish screen. The strip at the top is the
+ * picture taken on the line, over its ruler; under it the score, a row for each stored part, the result line, and the
+ * button in the screen's own foot. The same screen won or lost.
+ */
+import "./slipstreamBox.css";
+
+import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import type { SlipstreamState } from "@/lib/arcade/slipstream";
+import { SLIPSTREAM2_FINISH_MS, slipstreamOutcome } from "@/lib/arcade/slipstream2End";
+import type { ArcadeRoundEnd } from "@/lib/roundEnd/types";
+
+export function SlipstreamBox() {
+  const box = usePerformanceBox();
+  const figures = /^\d{1,3}$/.test(box.score.text), end = box.outcome.result === "win" ? "win" : box.outcome.cause === "clock" ? "clock" : "out";
+  return (
+    <section className="ss-box" data-still={box.still || undefined} aria-label="Photo finish">
+      <div className="ss-box-screen">
+        <span className="ss-box-frame" aria-hidden="true" />
+        <span className="ss-box-photo" data-end={end} aria-hidden="true" />
+        <span className="ss-box-ruler" aria-hidden="true" />
+        <div className="ss-box-read">
+          <b className="ss-box-score" data-wait={figures ? undefined : ""}>
+            {box.score.text}
+          </b>
+          <div className="ss-box-parts">
+            {box.parts.map((part) => (
+              <p key={part.name}>
+                <span>{part.name}</span>
+                <b>{part.shown ?? ""}</b>
+              </p>
+            ))}
+          </div>
+        </div>
+        <p className="ss-box-line">{box.line}</p>
+      </div>
+      <div className="ss-box-foot">
+        <button type="button" className="ss-box-go" onClick={box.button.onPress}>
+          {box.button.label}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** The finish is drawn by the 3D view (slipstreamDayView.ts) and by the 2D renderer's own ending, on the race's own camera. */
+export const slipstreamRoundEnd: Omit<ArcadeRoundEnd<SlipstreamState>, "kind"> = {
+  outcome: slipstreamOutcome,
+  finishMs: { win: SLIPSTREAM2_FINISH_MS.win, loss: { clock: SLIPSTREAM2_FINISH_MS.clock, outsprinted: SLIPSTREAM2_FINISH_MS.outsprinted } },
+  Box: SlipstreamBox,
+};

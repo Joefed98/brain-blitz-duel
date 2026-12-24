@@ -24,6 +24,9 @@ import { loadProps, type PropSet } from "../loader";
 import { cameraMatrices, project, type CameraMatrices, type CameraPose } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
 import { SLIPSTREAM_3D_URL } from "./slipstream3d.data";
+import { SlipstreamDayView } from "./slipstreamDayView";
+import { loadSuits } from "./slipstreamRiders";
+import { SLIPSTREAM_RIDERS_URL } from "./slipstreamRiders3d.data";
 import { easeK, ss3dCoast, ss3dCrank, ss3dDraftBound, ss3dLossPose, ss3dMps, ss3dP, ss3dPlayPose, ss3dRing, ss3dWinPose, SS3D_REVEAL_POSE, type SlipstreamCamEase } from "./slipstream3dLayout";
 import {
   buildRevealLine,
@@ -428,18 +431,23 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
   }
 }
 
-/** Slipstream was born with its 3D look: every rev-1 race has it. */
+/** Slipstream was born with its 3D look; slipstreamRev 2 has its signed one, and the first stamp keeps the view it was played in. */
 export const threeView: ThreeViewModule<SlipstreamState> = {
   supports: (state) => state.rev === SLIPSTREAM_REV || state.rev === SLIPSTREAM_REV_2,
   preload: () =>
-    loadProps(SLIPSTREAM_3D_URL).then(
+    // The riders are slipstreamRev 2's, which every new race is.
+    Promise.all([loadProps(SLIPSTREAM_3D_URL), loadProps(SLIPSTREAM_RIDERS_URL), loadSuits()]).then(
       () => undefined,
       () => undefined,
     ),
   async create(canvas, state, onLost) {
-    const props = await loadProps(SLIPSTREAM_3D_URL).catch(() => null);
+    const day = state.rev >= SLIPSTREAM_REV_2;
+    const [props, riders, suits] = await Promise.all([loadProps(SLIPSTREAM_3D_URL).catch(() => null), day ? loadProps(SLIPSTREAM_RIDERS_URL).catch(() => null) : null, day ? loadSuits().catch(() => []) : []]);
+    // Without its riders the race can't be drawn in 3D: the flat view takes it.
+    if (day && !riders) return null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
+    if (day) return new SlipstreamDayView(host, canvas, riders, props, suits, state);
     return new SlipstreamView(host, props, state);
   },
 };

@@ -1,0 +1,207 @@
+/* Slipstream's photo-finish screen: the signed picture's own colours and sizes. */
+.ss-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 316px;
+  max-width: calc(100vw - 16px);
+  font-family: Archivo, system-ui, sans-serif;
+  filter: drop-shadow(0 7px 9px rgba(4, 10, 34, 0.5));
+  animation: ss-box-open 420ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+.ss-box-screen {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px 14px 22px;
+  color: #f4fbff; /* design-lint-ignore: game art (screen text) */
+}
+/* The cut-cornered frame: a pale edge, dark hatching, then the lit panel inside its cyan line. */
+.ss-box-screen::before,
+.ss-box-screen::after,
+.ss-box-frame {
+  content: "";
+  position: absolute;
+  clip-path: polygon(var(--a) 0, 100% 0, 100% calc(100% - var(--b)), calc(100% - var(--b)) 100%, 0 100%, 0 var(--a));
+}
+.ss-box-screen::before {
+  --a: 76px;
+  --b: 46px;
+  inset: 0;
+  background: #9fb0bf; /* design-lint-ignore: game art (frame edge) */
+}
+.ss-box-screen::after {
+  --a: 75.1px;
+  --b: 45.1px;
+  inset: 1.5px;
+  background: repeating-linear-gradient(-52deg, #232c35 0 5px, #39454f 5px 9px); /* design-lint-ignore: game art (hatched frame) */
+}
+.ss-box-frame {
+  --a: 69px;
+  --b: 39px;
+  z-index: 1;
+  inset: 12px;
+  background: #5fe6ee; /* design-lint-ignore: game art (cyan line) */
+}
+.ss-box-frame::before {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  clip-path: polygon(68px 0, 100% 0, 100% calc(100% - 38px), calc(100% - 38px) 100%, 0 100%, 0 68px);
+  background: linear-gradient(180deg, #1d425c 26%, #11293e 52%, #081522); /* design-lint-ignore: game art (screen) */
+}
+.ss-box-photo,
+.ss-box-ruler,
+.ss-box-read,
+.ss-box-line {
+  position: relative;
+  z-index: 2;
+}
+.ss-box-photo {
+  display: block;
+  height: 66px;
+  clip-path: polygon(68px 0, 100% 0, 100% 100%, 0 100%, 0 68px);
+  background:
+    linear-gradient(90deg, transparent calc(50% - 2px), #fff 0 calc(50% - 1px), #c01832 0 calc(50% + 1px), #fff 0 calc(50% + 2px), transparent 0),
+    url("/3d/slipstream/photo.webp") 0 0 / 100% 300%; /* design-lint-ignore: game art (the line in the photograph) */
+  animation: ss-box-scan 700ms linear 260ms both;
+}
+.ss-box-photo[data-end="out"] {
+  background-position:
+    0 0,
+    0 50%;
+}
+.ss-box-photo[data-end="clock"] {
+  background-position:
+    0 0,
+    0 100%;
+}
+.ss-box-ruler {
+  display: block;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, #f4fbff 0 1px, transparent 1px 8px); /* design-lint-ignore: game art (ruler) */
+}
+.ss-box-read {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 78px;
+  padding: 2px 14px 0 12px;
+}
+.ss-box-score {
+  flex: 0 0 116px;
+  color: #6df3f0; /* design-lint-ignore: game art (lit figures) */
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 10px rgba(60, 230, 240, 0.7); /* design-lint-ignore: game art (lit figures) */
+  transform: skewX(-10deg);
+}
+.ss-box-score[data-wait] {
+  font-size: 18px;
+  transform: none;
+}
+.ss-box-parts {
+  flex: 1;
+  min-width: 0;
+}
+.ss-box-parts p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 2px 4px;
+  border-bottom: 1px solid #5fe6ee; /* design-lint-ignore: game art (cyan line) */
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  animation: ss-box-rise 260ms ease-out 420ms both;
+}
+.ss-box-parts p:nth-child(2) {
+  animation-delay: 500ms;
+}
+.ss-box-parts p b {
+  color: #6df3f0; /* design-lint-ignore: game art (lit figures) */
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  transform: skewX(-10deg);
+}
+.ss-box-line {
+  min-height: 20px;
+  margin: 12px 40px 0 26px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  text-wrap: balance;
+  animation: ss-box-rise 260ms ease-out 560ms both;
+}
+.ss-box-foot {
+  position: relative;
+  z-index: 3;
+  margin-top: -2px;
+  padding: 0 11px 10px;
+  background: repeating-linear-gradient(-52deg, #232c35 0 5px, #39454f 5px 9px); /* design-lint-ignore: game art (hatched frame) */
+  border: 1.5px solid #9fb0bf; /* design-lint-ignore: game art (frame edge) */
+  border-top: 0;
+}
+.ss-box-go {
+  position: relative;
+  display: block;
+  min-width: 166px;
+  min-height: 38px;
+  padding: 0 18px;
+  border: 0;
+  background: #74f6ee; /* design-lint-ignore: game art (lit button) */
+  color: #0a1c2e; /* design-lint-ignore: game art (lit button) */
+  font: 800 15px/1 Archivo, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+/* A full thumb's reach round the button. */
+.ss-box-go::after {
+  content: "";
+  position: absolute;
+  inset: -3px -11px -11px;
+}
+.ss-box-go:focus-visible {
+  outline: 3px solid #ffffff; /* design-lint-ignore: game art (lit button) */
+  outline-offset: -5px;
+}
+/* The screen opens from a bright line; its photograph is scanned across. */
+@keyframes ss-box-open {
+  0% {
+    opacity: 0;
+    transform: scale(0.9, 0.02);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1, 0.05);
+  }
+}
+@keyframes ss-box-scan {
+  from {
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%, 0 68px);
+  }
+}
+@keyframes ss-box-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ss-box[data-still],
+.ss-box[data-still] * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-box,
+  .ss-box * {
+    animation: none;
+  }
+}

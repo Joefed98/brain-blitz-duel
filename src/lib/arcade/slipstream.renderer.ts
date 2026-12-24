@@ -18,7 +18,8 @@ import type { Level } from "@/lib/levels/levels";
 import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
 import { reducedMotion } from "./art.renderer";
 import { polyPath, project, projectPoly, type ChaseCam, type Projected, type V3 } from "./chaseCam";
-import { rivalAt, slipstreamGameFor, slipstreamPlace, SS_DIST, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
+import { rivalAt, slipstreamGameFor, slipstreamPlace, SLIPSTREAM_REV_2, SS_DIST, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
+import { drawSlipstreamDay, slipstreamDayScene } from "./slipstream2.renderer";
 import { drawSlipstreamHud, slipstreamOpenAttack, SS_HUD_H, SS_HUD_W } from "./slipstreamHud.renderer";
 import { bankAt, lineAt, slipstreamCam, slipstreamRideE, SV_BAND, SV_LAP, SV_TRACK_E, trackE, trackPoint } from "./slipstreamView";
 
@@ -542,13 +543,26 @@ function drawFinish(ctx: CanvasRenderingContext2D, s: SlipstreamState, t: number
   }
 }
 
+/** Whether a race has the signed look (slipstreamRev 2, the daylight hall); the first stamp keeps the one it was played in. */
+const dayLook = (s: Readonly<SlipstreamState>): boolean => s.rev >= SLIPSTREAM_REV_2;
+/** The signed look's whole picture: the play screen when it runs past the box, else the box. */
+const dayBounds = (): Bounds => {
+  const r = slipstreamBeyondRect();
+  return r ? { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom } : { x0: 0, y0: 0, x1: W, y1: H };
+};
+
 /** The whole frame (the world's box). */
-export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize): void {
+export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize, whole: Bounds = { x0: 0, y0: 0, x1: W, y1: H }): void {
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
+  if (dayLook(s)) {
+    drawSlipstreamDay(ctx, s, whole);
+    ctx.restore();
+    return;
+  }
   drawView(ctx, s, { x0: 0, y0: 0, x1: W, y1: H });
   const t = finishSeconds(s);
   drawFinish(ctx, s, t);
@@ -566,7 +580,7 @@ export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState
 
 /** The play screen's frame: the world, then the view carried on past its edges (slipstreamAmbient). */
 export function drawSlipstreamPlay(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize): void {
-  drawSlipstream(ctx, s, size);
+  drawSlipstream(ctx, s, size, dayBounds());
   repaintBeyond(s);
 }
 
@@ -611,8 +625,14 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Sli
   if (view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
   if (view.bottom > H - SEAM) ctx.rect(view.left, H - SEAM, view.right - view.left, view.bottom - H + SEAM);
   ctx.clip();
-  drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
+  if (dayLook(s)) drawSlipstreamDay(ctx, s, dayBounds());
+  else drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
   ctx.restore();
+}
+
+/** The signed look's first paint and its reduced-motion ground (slipstreamScene is the first stamp's). */
+export function slipstreamDayGround(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  slipstreamDayScene(ctx, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
 }
 
 /**
@@ -656,6 +676,8 @@ function repaintBeyond(s: SlipstreamState): void {
 
 /** The race's line for the reveal: where you rode (m raced, m up the banking) and what you were doing, and each pass. */
 export interface SlipstreamRaceLine {
+  /** The signed look's daylight colours (slipstreamRev 2). */
+  day?: boolean;
   line: readonly { s: number; e: number; kind: 0 | 1 | 2 }[];
   passes: readonly { s: number; e: number }[];
 }
@@ -666,7 +688,8 @@ export interface SlipstreamRaceLine {
  * at each pass, and the finish line. The 3D view paints the same from above (slipstream3d.ts paintSlipstreamReveal).
  */
 export function paintSlipstreamRevealFlat(ctx: CanvasRenderingContext2D, race: SlipstreamRaceLine, w: number, h: number): void {
-  ctx.fillStyle = "#07070A";
+  const day = race.day === true;
+  ctx.fillStyle = day ? "#33426e" : "#07070A"; // design-lint-ignore: game art (the stands)
   ctx.fillRect(0, 0, w, h);
   // The oval stands upright (its straights run up the picture), fitted with a margin.
   const spanX = 2 * (24 + SV_TRACK_E + 4);
@@ -688,6 +711,17 @@ export function paintSlipstreamRevealFlat(ctx: CanvasRenderingContext2D, race: S
     ctx.fillStyle = fill;
     ctx.fill("evenodd");
   };
+  if (day) {
+    // The crowd round it, the navy boards, the grey infield.
+    for (let r = 0; r < 5; r++) for (let i = 0; i < 170; i++) {
+      const l = lineAt((i + (r % 2) / 2) * (SV_LAP / 170));
+      const q = at({ x: l.x + Math.sin(l.h) * (8.6 + r * 1.5), y: 0, z: l.z - Math.cos(l.h) * (8.6 + r * 1.5) });
+      ctx.fillStyle = ["#1b3f9c", "#eef1f7", "#c23342", "#e0a93a", "#27a0b6", "#7fb2ea"][(i * 7 + r * 11 + ((i * i) % 5)) % 6]!; // design-lint-ignore: game art (the crowd)
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, k * 0.62, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   // The infield, the blue band, the boards, the fence.
   ctx.beginPath();
   for (let i = 0; i <= 250; i++) {
@@ -696,12 +730,13 @@ export function paintSlipstreamRevealFlat(ctx: CanvasRenderingContext2D, race: S
     else ctx.lineTo(q.x, q.y);
   }
   ctx.closePath();
-  ctx.fillStyle = "#26304A";
+  ctx.fillStyle = day ? "#94a2b8" : "#26304A"; // design-lint-ignore: game art (the infield)
   ctx.fill();
-  band(-SV_BAND, 0, BAND);
-  band(0, SV_TRACK_E, WOOD_A);
+  band(-SV_BAND, 0, day ? "#2a72d2" : BAND); // design-lint-ignore: game art (the band)
+  band(0, SV_TRACK_E, day ? "#e1ad74" : WOOD_A); // design-lint-ignore: game art (pine)
   band(0.82, 0.9, RED);
-  band(SV_TRACK_E, SV_TRACK_E + 0.4, GOLD);
+  if (day) band(2.36, 2.44, "#1f5fd6"); // design-lint-ignore: game art (the stayers' line)
+  band(SV_TRACK_E, SV_TRACK_E + (day ? 0.9 : 0.4), day ? "#14265e" : GOLD); // design-lint-ignore: game art (the boards)
   // The finish line.
   const f0 = at(trackPoint(0, 0));
   const f1 = at(trackPoint(0, SV_TRACK_E));
@@ -712,9 +747,21 @@ export function paintSlipstreamRevealFlat(ctx: CanvasRenderingContext2D, race: S
   ctx.lineTo(f1.x, f1.y);
   ctx.stroke();
   // Your line, by what you were doing.
-  const colours = ["rgba(245,245,247,0.75)", CYAN, GOLD];
+  const colours = [day ? "#FFFFFF" : "rgba(245,245,247,0.75)", CYAN, GOLD]; // design-lint-ignore: game art (your line)
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  if (day) {
+    // An edge under it, so white and gold read on the pine.
+    ctx.strokeStyle = "rgba(16,22,48,.8)"; // design-lint-ignore: game art (your line's edge)
+    ctx.lineWidth = Math.max(2.5, k * 1.1) + 2.5;
+    ctx.beginPath();
+    race.line.forEach((q, i) => {
+      const p = at(trackPoint(q.s, q.e));
+      if (i) ctx.lineTo(p.x, p.y);
+      else ctx.moveTo(p.x, p.y);
+    });
+    ctx.stroke();
+  }
   ctx.lineWidth = Math.max(2.5, k * 1.1);
   for (let i = 1; i < race.line.length; i++) {
     const a = race.line[i - 1]!;
