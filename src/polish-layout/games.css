@@ -21,10 +21,10 @@
   white-space: nowrap;
 }
 .gm-star-icon {
-  color: var(--jz-gold-ink);
+  color: var(--jz-cyan);
 }
 .gm-star-earned {
-  color: var(--jz-text);
+  color: var(--jz-cyan);
   font-weight: var(--jz-weight-bold);
 }
 
@@ -35,36 +35,6 @@
   flex-direction: column;
   gap: var(--jz-space-16);
   padding-bottom: var(--jz-space-24);
-}
-/*
- * The chips: on a phone one row that scrolls sideways inside itself (the page never does), its right edge fading
- * out, so the hero shows on the first screen; a tablet or a computer (PhoneShell's data-layout) wraps them.
- */
-.gm-chips {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: var(--jz-space-8);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  margin: 0 calc(-1 * var(--jz-space-4));
-  padding: var(--jz-space-4) var(--jz-space-32) var(--jz-space-4) var(--jz-space-4);
-  scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--jz-space-32)), transparent);
-  mask-image: linear-gradient(to right, black calc(100% - var(--jz-space-32)), transparent);
-}
-.gm-chips::-webkit-scrollbar {
-  display: none;
-}
-.gm-chips > .jz-chip {
-  flex: 0 0 auto;
-}
-[data-layout] .gm-chips {
-  flex-wrap: wrap;
-  overflow-x: visible;
-  margin: 0;
-  padding: 0;
-  -webkit-mask-image: none;
-  mask-image: none;
 }
 .gm-grid {
   display: grid;
@@ -136,25 +106,7 @@
   text-align: center;
 }
 
-/* ------------------------------------------------------------------ Shelves · All (P2, 22 Nov 2026) */
-/* The switch and the count on one row (games-mixed-phone.webp): the switch on the left, "11 families" on the right. */
-.gm-view-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--jz-space-12);
-}
-.gm-view {
-  flex: 0 0 auto;
-  min-width: 200px;
-}
-.gm-view-count {
-  color: var(--jz-text-2);
-  font: var(--jz-type-label);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.gm-shelf,
+/* ------------------------------------------------------------------ the front, All and one list (24 Dec 2026) */
 .gm-group {
   display: flex;
   min-width: 0;
@@ -184,81 +136,66 @@
 .gm-shelf-title > .gm-dot {
   border-radius: 2px;
 }
-/* Stage 10 PR 10.3: a mood's (or personal shelf's) title over its one line, "All n" or the count beside them. */
-.gm-shelf-titles {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
 .gm-shelf-line {
   margin: 0;
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
 }
-/* All's Puzzles | Arcade switch, under the Shelves · All row. */
+/* Puzzles | Arcade, across the page. */
 .gm-side {
+  width: 100%;
+}
+.gm-back {
   align-self: flex-start;
-  min-width: 220px;
+  margin-block: 0;
+}
+/* The pills: two across (three on a computer), each lit in its family's colour. An odd last one takes the row. */
+.gm-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jz-space-8);
+}
+.gm-pill {
+  --lit: var(--cat, var(--jz-navy-edge));
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 var(--jz-space-8);
+  border-radius: var(--jz-radius-md);
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
+}
+.gm-pill:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.gm-pill > .jz-icon {
+  flex: none;
+  color: var(--jz-text-2);
+}
+.gm-pill:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 2px;
+}
+@container (min-width: 640px) {
+  .gm-pills {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gm-pill:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
 }
 .gm-shelf-count {
   color: var(--jz-text-2);
   font: var(--jz-type-label);
   font-variant-numeric: tabular-nums;
-}
-.gm-shelf-all {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 2px;
-  margin-right: calc(-1 * var(--jz-space-8));
-  padding: 0 var(--jz-space-8);
-  border: 0;
-  background: none;
-  color: var(--jz-text-2);
-  font: var(--jz-type-label);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.gm-shelf-all:focus-visible {
-  outline: 3px solid var(--jz-focus-ring);
-  outline-offset: 2px;
-}
-/*
- * A shelf on a phone: one row of 132 px tiles (the name and stars inside each, stage 12 T1) that scrolls sideways inside itself,
- * its right edge fading out; a tablet or a computer (PhoneShell's data-layout) wraps it to the grid, five across at most.
- */
-.gm-shelf-row {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: var(--jz-space-12);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  margin-right: calc(-1 * var(--jz-space-16));
-  padding-right: var(--jz-space-16);
-  scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--jz-space-24)), transparent);
-  mask-image: linear-gradient(to right, black calc(100% - var(--jz-space-24)), transparent);
-}
-.gm-shelf-row::-webkit-scrollbar {
-  display: none;
-}
-.gm-shelf-row > .gm-tile-wrap {
-  flex: 0 0 132px;
-  scroll-snap-align: start;
-}
-[data-layout] .gm-shelf-row {
-  display: grid;
-  overflow-x: visible;
-  margin: 0;
-  padding: 0;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-[data-layout] .gm-shelf-row > .gm-tile-wrap {
-  flex: none;
 }
 /* The catalogue's tiles (stage 12 T1): GameTile's v5 card, the name, stars and motif inside the tile; the card carries
    the tile's shadow. */
@@ -271,27 +208,29 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* The hero card: the game of the day on its family's colour, the angled cut (a key element), a gold Play. */
+/* The hero card: the game of the week, lit in its family's colour, its tile on the right, a full-width gold Play. */
 .gm-hero {
+  --lit: var(--cat, var(--jz-navy-edge));
   position: relative;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--jz-space-12);
   overflow: hidden;
-  padding: var(--jz-space-12) var(--jz-space-16) var(--jz-space-12) var(--jz-space-12);
-  border: 1px solid color-mix(in oklab, var(--cat, var(--jz-line)) 45%, var(--jz-line));
-  background: linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--cat, var(--jz-surface-3)) 30%, var(--jz-surface)) 0%,
-    var(--jz-surface) 80%
-  );
+  padding: var(--jz-space-16);
   color: var(--jz-text);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--jz-cut-lg)), calc(100% - var(--jz-cut-lg)) 100%, 0 100%);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - var(--jz-cut-lg)), calc(100% - var(--jz-cut-lg)) 100%, 0 100%, 0 12px);
+}
+.gm-hero.gm-hero[data-lit] {
+  background:
+    linear-gradient(116deg, transparent 0 46%, var(--jz-slate-sheen) 46.2% 62%, transparent 62.2%),
+    radial-gradient(90% 130% at 88% 12%, color-mix(in srgb, var(--lit) 46%, transparent), transparent 74%),
+    radial-gradient(80% 120% at 0% 100%, color-mix(in srgb, var(--jz-navy-edge) 60%, transparent), transparent 70%),
+    linear-gradient(168deg, var(--jz-lit-1), var(--jz-lit-2));
 }
 .gm-hero-open {
   display: flex;
+  width: 100%;
   min-width: 0;
-  flex: 1 1 auto;
   align-items: center;
   gap: var(--jz-space-12);
   border: 0;
@@ -314,63 +253,26 @@
   gap: var(--jz-space-4);
 }
 .gm-hero-kicker {
-  color: var(--jz-gold-ink);
-  font: var(--jz-type-caption);
+  color: var(--jz-cyan);
+  font: var(--jz-type-label);
   font-weight: var(--jz-weight-bold);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 .gm-hero-name {
   max-width: 100%;
   font: var(--jz-type-title);
   font-stretch: var(--jz-width-title);
-  /* A phone's column is narrow: the title steps down with the page (to 18 px), so a long word breaks at its hyphen. */
-  font-size: clamp(18px, 6cqi, var(--jz-size-title));
-  line-height: 1.15;
-  /* Never under Play: a long word breaks at its soft hyphen (softBreaks), anywhere only as a last resort. */
+  font-weight: var(--jz-weight-black);
+  /* A phone's column is narrow: the title steps down with the page (to 20 px), so a long word breaks at its hyphen. */
+  font-size: clamp(20px, 7.4cqi, var(--jz-size-title));
+  line-height: 1.12;
+  /* Never under the tile: a long word breaks at its soft hyphen (softBreaks), anywhere only as a last resort. */
   hyphens: manual;
   overflow-wrap: anywhere;
 }
-.gm-hero-goal {
-  color: var(--jz-text-2);
+.gm-hero-family {
   font: var(--jz-type-label);
-}
-.gm-hero-play {
-  flex: 0 0 auto;
-}
-/*
- * Stage 10 PR 10.3: Play sits under the name and best, beside the art, so the text column keeps the card's width less
- * the art (a long name such as "Counterweight" and the wider "Game of the week" kicker never run under Play). The
- * open button stays one box (art and text); Play is laid over the space its text column leaves at the bottom.
- */
-.gm-hero {
-  --gm-hero-art: 96px;
-  align-items: flex-start;
-}
-.gm-hero-open {
-  align-items: flex-start;
-}
-.gm-hero-text {
-  padding-bottom: calc(48px + var(--jz-space-8));
-}
-.gm-hero-play.gm-hero-play {
-  position: absolute;
-  bottom: var(--jz-space-12);
-  left: calc(var(--jz-space-12) + var(--gm-hero-art) + var(--jz-space-12));
-}
-.gm-hero-name {
-  overflow-wrap: anywhere;
-}
-/* The hero's best beside its stars. */
-.gm-hero-best {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--jz-space-8);
-  color: var(--jz-text-2);
-  font: var(--jz-type-label);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  font-weight: var(--jz-weight-bold);
 }
 .gm-dot {
   width: 10px;
@@ -381,24 +283,19 @@
 }
 .gm-hero-art {
   display: block;
-  width: var(--gm-hero-art, 96px);
+  width: 104px;
   flex: 0 0 auto;
 }
 .gm-hero-art > .game-icon {
-  border: 2px solid var(--cat, var(--jz-line));
   border-radius: var(--jz-radius-lg);
+  box-shadow: 0 8px 20px -6px var(--jz-lit-drop), 0 0 0 1px color-mix(in srgb, var(--lit) 60%, transparent);
 }
-@container (min-width: 560px) {
-  .gm-hero {
-    --gm-hero-art: 120px;
-  }
-}
-@container (min-width: 760px) {
-  .gm-hero {
-    padding: var(--jz-space-16) var(--jz-space-24);
-  }
+@container (min-width: 640px) {
   .gm-hero-art {
     width: 140px;
+  }
+  .gm-hero-play.gm-hero-play {
+    max-width: 360px;
   }
 }
 

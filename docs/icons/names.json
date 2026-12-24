@@ -46,5 +46,10 @@
  "announce": "Announcement",
  "rejoin": "Rejoin",
  "external": "External link",
- "offline": "Offline"
+ "offline": "Offline",
+ "add": "Add",
+ "hash": "Room code",
+ "match": "Find a match",
+ "shuffle": "Mixed",
+ "sparkles": "Try on"
 }

@@ -54,6 +54,20 @@
   /* The scrim behind sheets and dialogs. */
   --jz-scrim: rgb(3 4 8 / 0.72);
 
+  /* ------------------------------------------------ the slate page and its lit cards (Joe, 24 Dec 2026) */
+  /* Behind every tab (src/design/slate.css): the page's three slates from the top down, its sheen, and the panels' face
+     (top and bottom), light edge and drop shadow. */
+  --jz-slate-1: #28324D;
+  --jz-slate-2: #171F36;
+  --jz-slate-3: #0C1222;
+  --jz-slate-sheen: rgb(196 214 255 / 0.07);
+  --jz-lit-1: #22305A;
+  --jz-lit-2: #121B38;
+  --jz-lit-line: #344674;
+  --jz-lit-edge: rgb(214 226 255 / 0.2);
+  --jz-lit-drop: rgb(2 4 12 / 0.45);
+  --jz-lit-glow: 34%; /* how much of a card's own colour lights its corner */
+
   /* ------------------------------------------------ accents (section 2) */
   --jz-gold: #E2C07A;
   --jz-gold-metal: linear-gradient(165deg, #FBEDC4 0%, #E6C67E 34%, #D2AC5E 68%, #EED79C 100%);
@@ -446,6 +460,16 @@
   /* The reward art follows the light panels, as it did when it read --jz-surface (21 Nov 2026). */
   --jz-art-surface: #FFFFFF;
   --jz-art-surface-2: #E4E7F0;
+  --jz-slate-1: #DDE4F2;
+  --jz-slate-2: #E9EDF6;
+  --jz-slate-3: #F3F4F8;
+  --jz-slate-sheen: rgb(255 255 255 / 0.55);
+  --jz-lit-1: #FFFFFF;
+  --jz-lit-2: #F3F6FC;
+  --jz-lit-line: #D0D8E8;
+  --jz-lit-edge: rgb(255 255 255 / 0.9);
+  --jz-lit-drop: rgb(24 36 72 / 0.14);
+  --jz-lit-glow: 16%;
   --jz-line: #DCE0EA;
   --jz-ledge-2: #BFC6D6;
   --jz-text: #0B1020;

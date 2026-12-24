@@ -1,0 +1,110 @@
+/*
+ * The slate page (Joe, 24 Dec 2026): one lighter slate gradient with a soft sheen behind every tab, and the lit cards that
+ * sit on it. Tokens only (tokens.css "the slate page"); still, so an idle page draws nothing.
+ *
+ * - `.jz-slate`: the background itself. PhoneShell puts it on the tab pages' .screen-background; any other page's
+ *   background can take the class. Fixed lengths, never per cent: the background is as tall as its page.
+ * - `.jz-lit`: a box with a gradient, a light top edge, a hairline and a drop shadow. `--lit` is its own colour, which
+ *   lights one corner and tints the hairline (`data-lit`, or `data-lit="own"` with --lit set by
+ *   the box). On a tab page every Panel and segmented switch is lit, at no specificity, so a box with its own look keeps it.
+ */
+.jz-slate.jz-slate {
+  background:
+    linear-gradient(to top, var(--screen-edge) calc(env(safe-area-inset-bottom, 0px) + 16px), transparent calc(env(safe-area-inset-bottom, 0px) + 16px)),
+    linear-gradient(112deg, transparent 0 18%, var(--jz-slate-sheen) 34%, transparent 52%) 0 0 / 100% 760px no-repeat,
+    radial-gradient(120% 420px at 72% 0, var(--jz-slate-sheen), transparent 70%),
+    linear-gradient(180deg, var(--jz-slate-1) 0, var(--jz-slate-2) 420px, var(--jz-slate-3) 1200px);
+}
+
+/* The tab pages' column: the style guide's 16 px gutter, and the header nearer the top. */
+[data-app-page]:not(:has(.gm-poster-page)) {
+  --jz-page-pad: 16px; /* design-lint-ignore: the page column's own gutter, read by its full-bleed rows */
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-left: max(1rem, env(safe-area-inset-left));
+}
+
+/* ------------------------------------------------------------------ lit boxes */
+:where(.jz-lit, [data-tab-screen] .jz-panel:not([data-tone="cyan"]), [data-tab-screen] .jz-seg) {
+  --lit-face: linear-gradient(168deg, var(--jz-lit-1) 0%, var(--jz-lit-2) 100%);
+  background: var(--lit-face);
+  box-shadow:
+    inset 0 1px 0 var(--jz-lit-edge),
+    inset 0 0 0 1px color-mix(in srgb, var(--jz-lit-line) 70%, transparent),
+    0 8px 18px -6px var(--jz-lit-drop);
+}
+.jz-lit[data-lit] {
+  background:
+    radial-gradient(95% 120% at 100% 100%, color-mix(in srgb, var(--lit) var(--jz-lit-glow), transparent), transparent 72%),
+    var(--lit-face);
+  box-shadow:
+    inset 0 1px 0 var(--jz-lit-edge),
+    inset 0 0 0 1px color-mix(in srgb, var(--lit) 42%, var(--jz-lit-line)),
+    0 8px 18px -6px var(--jz-lit-drop);
+}
+.jz-lit[data-lit="gold"] { --lit: var(--jz-gold); }
+.jz-lit[data-lit="cyan"] { --lit: var(--jz-cyan); }
+.jz-lit[data-lit="win"] { --lit: var(--jz-win); }
+
+/* A switch's chosen part and a pill: raised off their track. */
+[data-tab-screen] .jz-seg {
+  background: linear-gradient(180deg, var(--jz-lit-2), var(--jz-lit-1));
+}
+[data-tab-screen] .jz-seg > button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-navy-edge) 88%, var(--jz-art-sheen)), var(--jz-navy));
+  box-shadow:
+    inset 0 1px 0 var(--jz-lit-edge),
+    inset 0 0 0 1px var(--jz-navy-edge),
+    0 3px 8px -2px var(--jz-lit-drop);
+  color: var(--jz-art-sheen);
+}
+[data-tab-screen] .jz-chip:not([data-tint], [aria-pressed="true"], [aria-checked="true"]) {
+  background: linear-gradient(180deg, var(--jz-lit-1), var(--jz-lit-2));
+  box-shadow:
+    inset 0 1px 0 var(--jz-lit-edge),
+    inset 0 0 0 1px var(--jz-lit-line);
+  color: var(--jz-text);
+}
+
+/* ------------------------------------------------------------------ the gold button's metal */
+/* On the tab pages the one gold button takes the metal face over its ledge, as the Final draws it. */
+[data-tab-screen] .jz-btn[data-variant="gold"]:not(:disabled, [aria-disabled="true"])::before {
+  background:
+    var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
+    var(--jz-gold-ledge);
+}
+[data-tab-screen] .jz-btn[data-variant="gold"]:is(:active, [data-jz-state="pressed"]):not(:disabled, [aria-disabled="true"])::before {
+  background: var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat;
+}
+
+/* ------------------------------------------------------------------ headings and links */
+[data-tab-screen] .jz-section-head.jz-section-head > h2 {
+  font-size: 21px;
+  font-stretch: var(--jz-width-title);
+  font-weight: var(--jz-weight-black);
+}
+[data-tab-screen] [data-page-title].jz-page-title {
+  font-weight: var(--jz-weight-black);
+}
+/* A section's way onward: a cyan word and its chevron (MoreLink). */
+.jz-more-link {
+  display: inline-flex;
+  min-height: 44px;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-block: -10px;
+  color: var(--jz-cyan);
+  font: var(--jz-type-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.jz-more-link:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 3px;
+}
+.jz-section-head > .jz-more-link.jz-more-link {
+  color: var(--jz-cyan);
+  font-weight: 700;
+}

@@ -1,4 +1,3 @@
-import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
@@ -8,20 +7,21 @@ import { TermsScreen } from "@/components/beta/TermsScreen";
 import { goToTab } from "@/components/app/AppTabBar";
 import { shownDailyStatus, useDailyStatus } from "@/components/daily/DailyCard";
 import { PlaySlot } from "@/components/app/PlaySlot";
+import { SaveProgressOffer } from "@/components/account/SaveProgress";
 import { ShareWelcomeCard } from "@/components/share/ShareWelcomeCard";
 import { WeekPanel } from "@/components/app/PageAside";
 import { HeaderLead } from "@/components/app/AppHeader";
 import { useClock } from "@/components/app/useClock";
 import { BATTERY_SAVER_KEY } from "@/lib/battery";
 import { useNavPlacement } from "@/components/nav/navigation";
-import { DailyHero, FriendsRow, PlayFriends, RecentlyPlayed, WeeklyCard, openFromHome } from "@/components/home/HomeSections";
-import { PlayerBanner, RatingChips, useHero } from "@/components/home/PlayerBanner";
+import { DailyHero, FriendsRow, HomeRow, PlayFriends, RecentlyPlayed, WeeklyCard, openFromHome } from "@/components/home/HomeSections";
+import { PlayerBanner, useHero } from "@/components/home/PlayerBanner";
 import { RivalLine } from "@/components/home/RivalLine";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { markOnboardingSeen, onboardingSeen } from "@/lib/onboarding";
 import { isShareRef } from "@/lib/share/shareRef";
 import { isPlayable } from "@/lib/duel/catalogue";
-import { recentPracticeTypes, warmUpTypes } from "@/lib/duel/practiceRecent";
+import { WARM_UP_DEFAULTS, recentPracticeTypes, warmUpTypes } from "@/lib/duel/practiceRecent";
 import { useLayoutMode } from "@/lib/layoutMode";
 import { useDailyRecord } from "@/lib/badges/badgesApi";
 import { dailyStreak, readDailyRecord } from "@/lib/duel/dailyRecord";
@@ -29,6 +29,7 @@ import { ukDayKey } from "@/lib/duel/daily";
 import { scheduledGames, upcomingGames, type PublicGame } from "@/lib/publicSchedule";
 import { screenMusic, unlockAudio } from "@/lib/sound";
 import type { PuzzleType } from "@/lib/duel/types";
+import type { CachedHero } from "@/lib/playCards";
 import { APP_DESCRIPTION, APP_TITLE } from "@/lib/brand";
 import { useHomeBed } from "@/lib/useScreenMusic";
 import { useAccount, useAccountName } from "@/lib/account/accountApi";
@@ -83,9 +84,15 @@ const HOME_BATTERY_BOOT = {
 
 const slotState = (settled: boolean, show: boolean) => (!settled ? "pending" : show ? "show" : "hide");
 
-/** How many games Jump back in shows: 4 on phones and tablets, a row of 6 on a computer (P4, Joe 22 Nov 2026). */
-const RECENT_MAX = 4;
+/** How many games Jump back in shows: three across on phones and tablets (the Final, 24 Dec 2026), a row of 6 on a computer. */
+const RECENT_MAX = 3;
 const RECENT_MAX_DESKTOP = 6;
+
+/** With nothing played but the banner's game: the three to try (warmUpTypes' fixed ones), never the banner's again. */
+const exploreTypes = (hero: CachedHero | null): PuzzleType[] => {
+  const shown = hero?.state === "back" || hero?.state === "new" ? hero.type : null;
+  return WARM_UP_DEFAULTS.filter((t) => t !== shown && isPlayable(t)).slice(0, 3);
+};
 
 /**
  * Home (phase 2 step 3, 14 Nov 2026; P1, 21 Nov 2026: Joe's mix of H1 and H2, plan sections 2.1 and 3.3, mockups
@@ -96,11 +103,11 @@ const RECENT_MAX_DESKTOP = 6;
  * 2. the player banner (PlayerBanner.tsx), the page's one hero and its one gold button, every state one height: since
  *    stage 10 PR 10.2 the adaptive hero (a room playing, a friend's challenge, a live event entered, ranked play, pick
  *    up where you left off, a new player's first game; src/lib/home/heroPriority.ts);
- * 3. placed players only: the Puzzles and Arcade ratings as two small chips (each opens Compete);
- *    then, for accounts, the rival line (stage 10 PR 10.7): the player just above you and the gap to pass them;
- * 4. Today: Daily Puzzle, Daily Arcade and Featured (the game of the day), with the streak's flame (stage 10 PR 10.1);
- * 5. Play friends: Create and Join, one tap each;
- * 6. Jump back in: this device's last four games (after the hero's, when it shows the last one).
+ * 3. Rooms: Create and Join, one tap each (under the banner since the Final platform design, 24 Dec 2026; the two rating
+ *    chips went to Compete then); after it, for accounts, the rival line (stage 10 PR 10.7);
+ * 4. Today: Daily Puzzle, Daily Arcade and Featured (the game of the day), with the streak (stage 10 PR 10.1);
+ * 5. Jump back in: this device's last three games (after the hero's, when it shows the last one), or games to explore;
+ * 6. one closing row: Friends, or a guest's Save your progress.
  *
  * The share welcome and the Add to Home Screen hint keep their PlaySlots (playCards.ts); every section is reserved
  * before the first paint (the banner from its record, the chips' slot by the boot script, the dailies' slot as before,
@@ -125,6 +132,7 @@ function Home() {
   const [featured, setFeatured] = useState<{ day: string; type: PuzzleType | null } | null>(null);
   const { hero, status } = useHero();
   const room = useRoomStart();
+  const [offer, setOffer] = useState(false);
   const layoutMode = useLayoutMode();
 
   useBeforePaint(() => {
@@ -161,6 +169,7 @@ function Home() {
   const progress = usePracticeProgress();
   const featuredAnswer = useFeaturedToday();
   const name = accountName ?? guestName;
+  const recentShown = recent.filter((t) => !(hero?.state === "back" && hero.type === t)).slice(0, layoutMode === "desktop" ? RECENT_MAX_DESKTOP : RECENT_MAX);
 
   if (room.termsFor) return <TermsScreen onAgree={room.agree} />;
 
@@ -179,10 +188,11 @@ function Home() {
   };
 
   // The streak's flame sits on the Today line (stage 10 PR 10.1), so the top line carries the name alone.
-  const lead = name ? (
-    <FitText className="hp-name" data-hp-name="">
-      {name}
-    </FitText>
+  const shownName = name || (account.kind === "guest" ? "Guest" : "");
+  const lead = shownName ? (
+    <span className="hp-name" data-hp-name="" style={{ fontSize: Math.max(10, Math.min(14, Math.floor(104 / (shownName.length * 0.58)))) }}>
+      {shownName}
+    </span>
   ) : null;
 
   return (
@@ -200,11 +210,9 @@ function Home() {
     >
       <script dangerouslySetInnerHTML={HOME_BATTERY_BOOT} />
       <div className="jz-page-stack hp-home" data-home>
-        <PlayerBanner hero={hero} status={status} />
+        <PlayerBanner hero={hero} status={status} firstGame={account.kind === "guest" && recent.length === 1} />
 
-        <PlaySlot id="chips" state={hero === null ? "pending" : hero.state === "placed" ? "show" : "hide"}>
-          <RatingChips hero={hero} />
-        </PlaySlot>
+        <PlayFriends onCreate={createRoom} onJoin={() => openFromHome(router, "/rooms")} busy={room.busy === "create"} error={room.error} />
 
         {/* The rival line (stage 10 PR 10.7): reserved when the last answer had one, so it never pops in. */}
         <PlaySlot id="rival" state={!rival.settled ? "pending" : rival.line ? "show" : "hide"}>
@@ -232,10 +240,17 @@ function Home() {
           />
         </PlaySlot>
 
-        <PlayFriends onCreate={createRoom} onJoin={() => openFromHome(router, "/rooms")} busy={room.busy === "create"} error={room.error} />
-
         {/* The hero's last-played game isn't shown twice (stage 10 PR 10.2): Jump back in starts after it. */}
-        <RecentlyPlayed types={recent.filter((t) => !(hero?.state === "back" && hero.type === t)).slice(0, layoutMode === "desktop" ? RECENT_MAX_DESKTOP : RECENT_MAX)} />
+        <RecentlyPlayed types={recentShown} bests={progress} />
+        {mounted && !recentShown.length ? <RecentlyPlayed types={exploreTypes(hero)} explore /> : null}
+
+        {/* The closing row: a guest's progress to keep, else a friend to play. */}
+        {account.kind === "guest" ? (
+          <HomeRow icon="star" title="Save your progress" line="Keep your stars across devices" onClick={() => setOffer(true)} data-hp-save="" />
+        ) : account.kind === "account" && layoutMode !== "desktop" ? (
+          <HomeRow icon="friends" title="Friends" line={friends.length ? "See who’s playing" : "Invite a friend to play"} onClick={() => openFromHome(router, "/friends")} data-hp-friends-row="" />
+        ) : null}
+        {offer ? <SaveProgressOffer onClose={() => setOffer(false)} /> : null}
 
         <PlaySlot id="homescreen" state={homeHint}>
           <HomeScreenHint onDismiss={() => setHomeHint("hide")} />

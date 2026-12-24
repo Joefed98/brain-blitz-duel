@@ -19,7 +19,7 @@ import {
 } from "@/components/practice/practiceRound";
 import { Button, Icon } from "@/design/components";
 import { CatalogueHeaderTools, GamesCatalogue, tileDescriptionId } from "@/components/games/GamesCatalogue";
-import { readGamesView, rememberGamesView, type GamesView } from "@/components/games/gamesView";
+import type { GamesView } from "@/components/games/gamesView";
 import { FIRST_GAME, FIRST_GAME_COACH } from "@/lib/firstOpen";
 import { GamePage } from "@/components/games/GamePage";
 import { TrackRow } from "@/components/games/TrackRow";
@@ -269,14 +269,9 @@ function practiceVerdict(graded: Graded) {
 
 function PracticeScreen() {
   const [stage, setStage] = useState<Stage>("list");
-  // The catalogue's Shelves · All switch (P2, 22 Nov 2026): remembered on the device, read after the first paint so
-  // the server's render and the phone's agree. The level is chosen on each game's page (levelChoice.ts).
+  // The catalogue's view (24 Dec 2026): the front, All or one list, kept here so Back from a game's page returns to it.
+  // The level is chosen on each game's page (levelChoice.ts).
   const [gamesView, setGamesView] = useState<GamesView>("shelves");
-  useEffect(() => setGamesView(readGamesView()), []);
-  const chooseGamesView = useCallback((next: GamesView) => {
-    rememberGamesView(next);
-    setGamesView(next);
-  }, []);
   const levelChoice = useLevelChoice();
   // Tempo's track in Practice (beatRev 16): null shuffles.
   const [track, setTrack] = useState<SongKey | null>(null);
@@ -884,7 +879,7 @@ function PracticeScreen() {
           onQuery={setQuery}
           searchOpen={searchOpen}
           view={gamesView}
-          onView={chooseGamesView}
+          onView={setGamesView}
           hidden={heldBack}
           tileStyle={myTileStyle}
           onOpen={openPage}

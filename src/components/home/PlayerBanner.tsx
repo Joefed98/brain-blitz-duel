@@ -39,7 +39,7 @@ import { GameIcon } from "@/components/app/GameIcon";
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { KIND_ART, TournamentArt } from "@/components/tournaments/TournamentArt";
 import { Emblem } from "@/design/art/Art";
-import { Button, LiveTag, Skeleton } from "@/design/components";
+import { Button, Icon, LiveTag, Skeleton, type IconName } from "@/design/components";
 import { MiniCard, type CardLook } from "@/design/identity";
 import { useAccount } from "@/lib/account/accountApi";
 import { isPlayable, puzzleName } from "@/lib/duel/catalogue";
@@ -49,7 +49,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { useFriendsOverview } from "@/lib/home/homeData";
 import { backOf, challengeOf, closesIn, eventOf, firstGameFor, leftIn, pickHero, roomOf, type HeroEvent } from "@/lib/home/heroPriority";
 import { useLastOpenRoom } from "@/lib/home/lastRoom";
-import { bestOf } from "@/lib/practice/progress";
+import { bestOf, type PracticeProgressView } from "@/lib/practice/progress";
 import { usePracticeProgress } from "@/lib/practice/useProgress";
 import { readPlayCards, writePlayCards, type CachedHero } from "@/lib/playCards";
 import type { TournamentKind } from "@/lib/tournaments/rules";
@@ -293,16 +293,26 @@ const LOOK_OF = (look: unknown): CardLook | null => {
 };
 
 /** The banner's gold button, with its one slow sheen (plan section 1.3; none under Reduce motion). */
-function HeroButton({ label, onClick, data }: { label: string; onClick: () => void; data: Record<string, string> }) {
+function HeroButton({ label, icon = "play", onClick, data }: { label: string; icon?: IconName; onClick: () => void; data: Record<string, string> }) {
   return (
-    <Button variant="gold" size={60} block onClick={onClick} className="hp-banner-play" {...data}>
+    <Button variant="gold" size={52} block onClick={onClick} className="hp-banner-play" {...data}>
       <span className="hp-sheen" aria-hidden="true" />
       {label}
+      <Icon name={icon} size={20} />
     </Button>
   );
 }
 
-export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status: RatedStatus | null }) {
+/** The player's best on a game and its level: Classic's (what rooms deal) when there is one, else Easy's, else Hard's. */
+function bestShown(progress: PracticeProgressView | null, type: string): { best: number | null; level: string } {
+  for (const [level, name] of [["classic", "Classic"], ["easy", "Easy"], ["hard", "Hard"]] as const) {
+    const best = bestOf(progress, type, level);
+    if (best !== null) return { best, level: name };
+  }
+  return { best: null, level: "" };
+}
+
+export function PlayerBanner({ hero, status, firstGame = false }: { hero: CachedHero | null; status: RatedStatus | null; firstGame?: boolean }) {
   const router = useRouter();
   const game = useGameOfTheDay();
   const week = useWeekChange(hero?.state === "placed");
@@ -330,7 +340,7 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
         <div className="hp-banner-top">
           <div className="hp-banner-text">
             <FitText as="p" className="hp-banner-eyebrow">
-              {hero.label}
+              Ranked · {hero.label}
             </FitText>
             <p className="hp-banner-rating" data-hp-rating>
               <span className="sr-only">Joulz Rating </span>
@@ -355,11 +365,11 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
           <FitText>{hero.next}</FitText>
           {week !== null ? (
             <span className={week > 0 ? "hp-banner-up" : "hp-banner-down"} data-hp-week-change={week}>
-              {week > 0 ? "▲" : "▼"} {Math.abs(week)} this week
+              {week > 0 ? "↑" : "↓"} {Math.abs(week)} this week
             </span>
           ) : null}
         </div>
-        <HeroButton label="Find a match" onClick={start} data={{ "data-hp-hero": "match" }} />
+        <HeroButton label="Find a match" icon="match" onClick={start} data={{ "data-hp-hero": "match" }} />
       </section>
     );
   }
@@ -385,7 +395,7 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
             {played} of {PLACEMENT_MATCHES} played
           </span>
         </div>
-        <HeroButton label="Find a match" onClick={start} data={{ "data-hp-hero": "placement" }} />
+        <HeroButton label="Find a match" icon="match" onClick={start} data={{ "data-hp-hero": "placement" }} />
       </section>
     );
   }
@@ -463,24 +473,24 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
 
   if (hero.state === "back" || hero.state === "new") {
     const back = hero.state === "back";
-    const best = bestOf(progress, hero.type);
+    const { best, level } = bestShown(progress, hero.type);
     return (
       <section aria-label={back ? "Pick up where you left off" : "Your first game"} className="hp-banner jz-cut-lg" data-hp-banner={hero.state} data-hp-game={hero.type}>
         <div className="hp-banner-top">
           <div className="hp-banner-text">
-            <p className="hp-banner-eyebrow">{back ? "Last played" : "New here"}</p>
+            <p className="hp-banner-eyebrow">{back ? (firstGame ? "First game complete" : "Return to practice") : "New here"}</p>
             <FitText as="h2" className="hp-banner-title hp-banner-game" data-wrap-ok="">
               {puzzleName(hero.type)}
             </FitText>
             <FitText as="p" className="hp-banner-sub" data-hp-best={best ?? undefined}>
-              {best !== null ? `Your best ${best}` : back ? "No best yet" : "A quick first game"}
+              {best !== null ? `${level} · Best ${best}` : back ? "No best yet" : "A quick first game"}
             </FitText>
           </div>
           <span className="hp-banner-tile">
             <GameIcon type={hero.type} size={96} />
           </span>
         </div>
-        <HeroButton label="Play" onClick={start} data={{ "data-hp-hero": "play" }} />
+        <HeroButton label={back ? "Play again" : "Play"} onClick={start} data={{ "data-hp-hero": "play" }} />
       </section>
     );
   }
@@ -501,42 +511,5 @@ export function PlayerBanner({ hero, status }: { hero: CachedHero | null; status
       </div>
       <HeroButton label="Play" onClick={start} data={{ "data-hp-hero": "play" }} />
     </section>
-  );
-}
-
-/** Puzzles and Arcade, placed players only: two small chips under the banner, each opening Compete. */
-export function RatingChips({ hero }: { hero: CachedHero | null }) {
-  const router = useRouter();
-  const chips = useMemo(
-    () =>
-      hero?.state === "placed"
-        ? [
-            { key: "puzzles", art: "puzzles" as const, label: "Puzzles", value: hero.puzzles },
-            { key: "arcade", art: "arcade" as const, label: "Arcade", value: hero.arcade },
-          ]
-        : [],
-    [hero],
-  );
-  if (!chips.length) return null;
-  return (
-    <div className="hp-chips" data-hp-chips>
-      {chips.map((c) => (
-        <button
-          key={c.key}
-          type="button"
-          className="hp-chip jz-panel press"
-          data-rating-chip={c.key}
-          onClick={() => {
-            unlockAudio();
-            void router.navigate({ to: "/tournaments", state: { fromPlayTab: true } as never });
-          }}
-          aria-label={`${c.label} rating ${c.value === null ? "not played" : ratingText(c.value)}: open Compete`}
-        >
-          <HomeArt name={c.art} width={24} />
-          <FitText className="hp-chip-label">{c.label}</FitText>
-          <span className="hp-chip-value">{c.value === null ? "–" : ratingText(c.value)}</span>
-        </button>
-      ))}
-    </div>
   );
 }
