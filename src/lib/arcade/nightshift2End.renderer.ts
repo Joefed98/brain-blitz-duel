@@ -177,7 +177,7 @@ function closeIn(s: NsState): Close[] {
   return of;
 }
 
-/** The alarm lamps: on the walls above and below his room, either side of him. */
+/** The alarm lamps, six as signed: on the walls above and below his room, either side of him, then on the next wall on. */
 function lampsFor(s: NsState): [number, number][] {
   const f = s.floors[s.fi]!;
   const row = nsRow(s.pos);
@@ -186,8 +186,11 @@ function lampsFor(s: NsState): [number, number][] {
   while (up > 0 && !ns2WallRow(f, up)) up--;
   let down = row;
   while (down < NS_ROWS - 1 && !ns2WallRow(f, down)) down++;
+  // The next wall beyond, on the side with more of the bank: the lamps there sweep on.
+  let far = row > NS_ROWS / 2 ? up - 1 : down + 1;
+  while (far > 0 && far < NS_ROWS - 1 && !ns2WallRow(f, far)) far += row > NS_ROWS / 2 ? -1 : 1;
   const out: [number, number][] = [];
-  for (const [r, reach] of [[up, 3], [down, 2]] as const)
+  for (const [r, reach] of [[up, 3], [down, 2], [Math.max(0, Math.min(NS_ROWS - 1, far)), 3]] as const)
     for (const d of [-reach, reach]) {
       // On the wall itself, never in a gate.
       let c = col + d;
@@ -282,7 +285,7 @@ function loss(c: Ctx, s: NsState, size: CanvasSize, t: number, caught: boolean):
       }
       lamps.forEach(([x, y], i) => {
         const free = 0.5 + i * 0.9 + spin * 1.5;
-        if (caught) {
+        if (caught && i < 4) {
           // Each lamp's beam swings to him and stays.
           const to = Math.atan2(hy - y, hx - x);
           const lock = ramp(0.25, 0.85, t);
