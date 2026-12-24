@@ -13,7 +13,7 @@
 import { actionGlow, actionHash, actionImage, clamp01, mix, ramp } from "./actionArt";
 import { actionEndNow, type ActionEnd } from "./actionEnd";
 import type { CanvasSize } from "./engine";
-import type { RoundOutcome } from "@/lib/roundEnd/types";
+import { scoreOutcome, type RoundOutcome } from "@/lib/roundEnd/types";
 import {
   drawSkyline15Play, sk15Backdrop, sk15BackOf, sk15Cam, sk15Cone, sk15Dust, sk15Floor, sk15Folded, sk15Hanging, sk15Haze, sk15Jib, sk15Memory, sk15Moon, sk15Next, sk15Sock, sk15Sparks,
   sk15Spreader, sk15Stage, sk15Street, sk15Tower, sk15Trolley, SK15_FLOOR, SK15_SOCK_X, SK15_W, type Sk15Cam, type Sk15Frame,
@@ -26,9 +26,7 @@ export const SKYLINE_WIN_MS = 3_800;
 export const SKYLINE_LOSS_MS = { clock: 3_200, lives: 3_900 } as const;
 
 /** Joe's rule for a game with no finish line (24 Dec 2026): won at 150 or more, which is 30 floors here. */
-export const SKYLINE_WIN_FLOORS = 150 / SKY15.points;
-export const skylineOutcome = (s: Readonly<SkylineState>): RoundOutcome =>
-  s.placed >= SKYLINE_WIN_FLOORS ? { result: "win" } : { result: "loss", cause: s.missed ? "lives" : "clock" };
+export const skylineOutcome = (s: Readonly<SkylineState>): RoundOutcome => scoreOutcome(Math.min(SKY15.floors, s.placed) * SKY15.points, s.missed ? "lives" : "clock");
 export const skylineFinishMs = (s: Readonly<SkylineState>): number => {
   const o = skylineOutcome(s);
   return o.result === "win" ? SKYLINE_WIN_MS : SKYLINE_LOSS_MS[o.cause as keyof typeof SKYLINE_LOSS_MS];

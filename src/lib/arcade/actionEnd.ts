@@ -24,8 +24,8 @@ export function actionEndNow(type: string, key: string, outcome: RoundOutcome | 
   const now = performance.now();
   const moment = roundEndNow(type);
   if (moment) {
-    const p = moment.phase === "finish" ? roundEndProgress(moment, now) : 1;
-    return { outcome: moment.outcome, p, t: (p * finishMs) / 1000, still: moment.still };
+    const p = moment.phase === "finish" && !moment.still ? roundEndProgress(moment, now) : 1;
+    return { outcome: moment.outcome, p, t: moment.phase === "finish" && !moment.still ? Math.min(moment.ms, now - moment.startedAt) / 1000 : finishMs / 1000, still: moment.still };
   }
   if (local?.key !== key) local = { key, start: now };
   const still = reducedMotion();
