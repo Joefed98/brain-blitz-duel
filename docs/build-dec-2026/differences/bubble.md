@@ -30,7 +30,14 @@ Nothing here needs painted art or a decision, unless Joe wants a new stamp for 1
 Dropped on purpose, because a build note beats the picture or the brief asks for no words: the swap arrows, the "Fast ×2"
 badge, the "n pop · n fall" words, the "BIG POP" and "n DROPPED!" pop-ups, and the Bubbles and Treasure strip above the water.
 
-## Struck on this pass (the sheets show they match)
+## Struck on the polish pass (third pass, 24 Dec; the sheets show they match)
+
+- ~~Performance box 10 px too high, and too wide at 375x667.~~
+- ~~Performance box wood, gold, coins and button flatter than signed.~~ Grained planks, a planked lid, ridged coin stacks, softer rivets and spark, a glint over the button.
+- ~~Win light too faint on the open water.~~
+- ~~Light from the opened chests crossed in hard grey wedges over the launcher.~~ A soft haze on the win; one warm cone from each on the loss.
+
+## Struck on the second pass (the sheets show they match)
 
 - ~~Rescued chests stand on the launcher's foot.~~ They stand clear of it, in the signed six places.
 - ~~Win finish: chests rise, drift, land and open off the signed clip's beats.~~
