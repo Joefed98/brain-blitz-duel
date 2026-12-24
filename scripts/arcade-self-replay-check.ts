@@ -1806,6 +1806,9 @@ const GAMES: Game[] = [
   ...(["normal", "expert"] as const).map((level) => ({ key: `freekick/flick-${level}`, interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(10, level), checkpoint: freekickCheckpoint, mode: "events" as const, rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, 10, level) })),
   // Curl Champ curlRev 7 (23 Dec 2026, one flowing delivery) at Normal and Expert, appended last.
   ...(["normal", "expert"] as const).map((level) => ({ key: `curling/delivery-${level}`, game: curlingGameFor(7, level), checkpoint: curlingCheckpoint, mode: "events" as const, rate: 30, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 7, level) })),
+  // Grappler swingRev 22 and Moon Climb ricoRev 10 (24 Dec 2026, the bigger Captain) at every level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swing/hero-${level}`, game: swingGameFor(22, level), checkpoint: swingCheckpoint, mode: "events" as const, rate: 30, encode: encodeSwingRun, replay: (seed: number, raw: string) => replaySwingRun(seed, raw, 22, undefined, level) })),
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `ricochet/hero-${level}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonRaceGameFor(level, 10), checkpoint: moonCheckpoint, mode: "events" as const, rate: 20, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 10, level) })),
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */

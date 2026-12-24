@@ -15,7 +15,7 @@ import { clayTapWorld } from "@/components/puzzles/tapMapping";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters, devDiagnosticsOn } from "@/lib/arcade/diagnostics";
 import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import {
   inputAt,
@@ -37,7 +37,6 @@ import {
   CLAY_LOG_ESCAPED,
   CLAY_LOG_HIT,
   CLAY_MISSED,
-  CLAY_ORANGE,
   CLAY_W,
   clayWorldHFor,
   clayDoublesHit,
@@ -46,7 +45,6 @@ import {
   CLAY_REV_DEPTH,
   CLAY_REV_WIDE,
   CLAY_AGREED,
-  CLAY_REV_AGREED,
   CLAY_REV_BARREL,
   clayNextGroup,
   clayOffShots,
@@ -54,9 +52,18 @@ import {
   CLAY_RELOAD_TICKS,
   CLAY_SHELLS,
   clayBarrelOf,
+  clayIsAgreed,
   type ClayState,
 } from "@/lib/arcade/clayShoot";
 import { CLAY_GUN_ZONE, ClayGun, ClayShell } from "@/components/puzzles/ClayGun";
+import { PullBox, pullRound } from "@/components/puzzles/pull/PullBox";
+import { RangeFore } from "@/components/puzzles/pull/RangeFore";
+import { RangeEnd } from "@/components/puzzles/pull/RangeEnd";
+import { RangeGun, RangeMarks, RangeShells } from "@/components/puzzles/pull/RangeGun";
+import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
+import { drawClayRange, rangeSizes, drawPullStill, lastClayAt, onRangeLoad, rangeArenaScene } from "@/lib/arcade/clayRange.renderer";
+import { roundEndNow, useRoundEnd } from "@/lib/roundEnd/moment";
+import { puzzleRoundEnd, runScoreOutcome, WIN_SCORE } from "@/lib/roundEnd/types";
 import { gameFx } from "@/lib/fx/kit";
 import { CLAY_WAITING, CLAY_EMPTY_SHOTS_PER_POINT, CLAY_FREE_EMPTY_SHOTS, CLAY_REV, clayWorldH } from "@/lib/arcade/clayShoot";
 import { FinishTally, RUN_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
@@ -166,70 +173,31 @@ function fireClayFinale(board: HTMLElement | null): void {
   });
 }
 
-function IntroBird({ x, y, up }: { x: number; y: number; up: boolean }) {
-  const tipY = up ? -9 : 8;
-  return (
-    <g transform={`translate(${x} ${y})`} stroke="rgba(14,20,32,0.85)" strokeWidth="1" strokeLinejoin="round">
-      <path d={`M2 -1 Q0 ${tipY * 0.7} -6 ${tipY} Q-3 ${tipY * 0.45} -3 0Z`} fill="#C9D0DA" transform="translate(1.5 -0.5)" />
-      <path d="M-6 -1.5 L-13 -3.2 L-11.2 0.5 L-13 3.5 L-6 2.2Z" fill="#F8F9FB" />
-      <ellipse cx="0" cy="0.5" rx="7.5" ry="3.8" fill="#F8F9FB" />
-      <circle cx="7.4" cy="-1.3" r="3.1" fill="#F8F9FB" />
-      <path d="M10 -2.3 L13.6 -0.8 L10 0.2Z" fill="#EFA531" strokeWidth="0.6" />
-      <circle cx="8.2" cy="-2.1" r="0.9" fill="#0B0B0F" stroke="none" />
-      <path d={`M2 -1 Q0 ${tipY * 0.7} -6 ${tipY} Q-3 ${tipY * 0.45} -3 0Z`} fill="#FFFFFF" />
-    </g>
-  );
+/** Intro (Joe, 24 Dec 2026: a still until the demo pass): a pair over the range, one just hit, the gull and the next mark. */
+function IntroExample() {
+  const canvas = useRef<HTMLCanvasElement | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => onRangeLoad(() => setReady(true)), []);
+  useBeforePaint(() => {
+    const node = canvas.current, c = node?.getContext("2d");
+    if (!node || !c) return;
+    const ratio = arcadeCanvasRatio();
+    node.width = Math.round(210 * ratio);
+    node.height = Math.round(200 * ratio);
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    drawPullStill(c, 210, 200, ratio);
+  }, [ready]);
+  return <canvas ref={canvas} className="pull-still" aria-hidden="true" />;
 }
 
-/** Intro: one clay crosses, one tap shatters it. */
-function IntroExample() {
-  const [t, setT] = useState(0);
-  useEffect(() => {
-    if (t >= 60) return;
-    const id = window.setTimeout(() => setT((v) => v + 1), 33);
-    return () => window.clearTimeout(id);
-  }, [t]);
-  const p = Math.min(t, 40) / 60;
-  const x = 10 + p * 180;
-  const y = 100 - 320 * p * (1 - p);
-  const shot = t >= 40;
-  return (
-    <svg viewBox="0 0 200 110" width={300} height={165} aria-hidden="true" className="rounded-lg">
-      <defs>
-        <linearGradient id="clay-intro-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1C4774" />
-          <stop offset="0.6" stopColor="#3A78AE" />
-          <stop offset="0.9" stopColor="#9CC4E0" />
-        </linearGradient>
-        <linearGradient id="clay-intro-clay" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFA766" />
-          <stop offset="0.5" stopColor={CLAY_ORANGE} />
-          <stop offset="1" stopColor="#A9481A" />
-        </linearGradient>
-      </defs>
-      <rect width={200} height={110} fill="url(#clay-intro-sky)" />
-      <circle cx={172} cy={18} r={18} fill="rgba(255,236,190,0.22)" />
-      <circle cx={172} cy={18} r={7} fill="#FFF6DE" opacity={0.9} />
-      <path d="M0 98 Q20 92 40 96 T80 95 T120 96 T160 94 T200 96 V110 H0Z" fill="#2D573B" />
-      <rect y={101} width={200} height={9} fill="#4A7436" />
-      <path d="M10 100 Q100 -60 190 100" fill="none" stroke="rgba(255,255,255,0.3)" strokeDasharray="4 4" />
-      {!shot ? (
-        <g>
-          <ellipse cx={x} cy={y} rx={9} ry={5} fill="url(#clay-intro-clay)" stroke="rgba(90,30,5,0.55)" strokeWidth={0.7} />
-          <ellipse cx={x - 2.5} cy={y - 1.7} rx={3.6} ry={1.3} fill="rgba(255,255,255,0.55)" />
-        </g>
-      ) : (
-        [0, 1, 2, 3, 4, 5].map((k) => {
-          const a = (k * Math.PI) / 3;
-          const d = 4 + (t - 40) * 1.2;
-          return <rect key={k} x={x + Math.cos(a) * d - 2} y={y + Math.sin(a) * d - 1} width={4} height={3} fill={CLAY_ORANGE} opacity={1 - (t - 40) / 20} />;
-        })
-      )}
-      {t >= 36 ? <circle cx={x} cy={y} r={14} fill="none" stroke="#F5B82E" strokeWidth={2} opacity={shot ? 1 - (t - 40) / 20 : 1} /> : null}
-      <IntroBird x={154} y={32} up={t % 8 < 4} />
-      <IntroBird x={130} y={50} up={(t + 3) % 8 < 4} />
-    </svg>
-  );
+/**
+ * The signed range's world on the screen: the sky's own box, less what would put a clay's path in the screen's last 16 px (a
+ * short phone's sky reaches the foot). The range behind still runs to the edge. Display and taps only.
+ */
+function signedSky(board: HTMLElement): { left: number; top: number; width: number; height: number } {
+  const box = board.getBoundingClientRect(), foot = board.closest("[data-arcade-play]")?.getBoundingClientRect().bottom ?? Infinity;
+  const k = Math.max(0.9, 1 - Math.max(0, box.bottom - (foot - 16)) / Math.max(1, box.height));
+  return { left: box.left + (box.width * (1 - k)) / 2, top: box.top, width: box.width * k, height: box.height * k };
 }
 
 /** clayRev 14: the next launch in words, its size and the side each clay comes from; never its path. */
@@ -271,7 +239,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // clayRev 13 (the Speed redesign): the double barrel, two shells and the swipe down on the gun to reload.
   const barrel = (data?.clayRev ?? 0) >= CLAY_REV_BARREL;
   // clayRev 14 (the agreed gameplay): the next-group sign beside the shells, and the accuracy points in place of the streak.
-  const agreed = data?.clayRev === CLAY_REV_AGREED;
+  const agreed = clayIsAgreed(data?.clayRev);
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const board = useRef<HTMLDivElement | null>(null);
@@ -296,9 +264,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const [skyReady, setSkyReady] = useState(false);
   const [runOver, setRunOver] = useState(false);
   useEffect(() => onSpeedArtLoad("pull-sky", () => setSkyReady(true)), []);
+  // The signed range (clayRev 14, December 2026): its painting behind the sky, and the play area under the header, which the
+  // gun, the shells, the marks and the finishes share.
+  const end = useRoundEnd("clayshoot");
+  const [rangeReady, setRangeReady] = useState(false);
+  useEffect(() => (agreed ? onRangeLoad(() => setRangeReady(true)) : undefined), [agreed]);
+  const fore = useRef<HTMLDivElement | null>(null);
+  const [field, setField] = useState({ top: 0, h: 0, marks: 0, soft: false });
+  useEffect(() => { pullRound.clays = clayTotal; }, [clayTotal]);
 
   // clayRev 13: the first-person 3D view (the 3D engine; off unless its switch is on), under the 2D canvas.
-  const three = useArenaThreeView<ClayState>(barrel ? "clayshoot" : undefined, !!data, state);
+  const three = useArenaThreeView<ClayState>(barrel && !agreed ? "clayshoot" : undefined, !!data, state);
   const threeRef = useRef(three);
   threeRef.current = three;
   const lockedRef = useRef(locked);
@@ -355,6 +331,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // clayRev 13: the barrels as last shown.
     let seenGun = { sh: CLAY_SHELLS, reloadFrom: -1, kick: 0, w: 0, h: 0 };
     let seenDry = 0;
+    let seenField = { top: 0, h: 0, marks: 0, soft: false };
 
     const loop = (time: number) => {
       frameTiming.begin(time);
@@ -365,6 +342,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
         if (ticks > MAX_CATCH_UP_TICKS) ticks = MAX_CATCH_UP_TICKS;
+        // The round's clock can end first: its answer has gone, so the board holds still under the finish and the box.
+        if (agreed && roundEndNow("clayshoot")) ticks = 0;
         accumulator -= ticks * TICK_MS;
         for (let i = 0; i < ticks; i++) {
           const queued = pending.current.shift() ?? null;
@@ -461,6 +440,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const next = { sh: b.sh, reloadFrom, kick: s.shots, w: Math.round(box?.width ?? 0), h: Math.round(box?.height ?? 0) };
         if (next.sh !== seenGun.sh || next.reloadFrom !== seenGun.reloadFrom || next.kick !== seenGun.kick || next.w !== seenGun.w || next.h !== seenGun.h) setGun(next);
         seenGun = next;
+        const w = agreed ? wrap.current?.getBoundingClientRect() : null, f = fore.current?.getBoundingClientRect();
+        if (w && f && box) {
+          const top = Math.round(w.top - f.top), h = Math.round(f.bottom - w.top), marks = Math.round(h * 0.494), soft = f.width - box.width > 6;
+          if (top !== seenField.top || h !== seenField.h || soft !== seenField.soft) setField((seenField = { top, h, marks, soft }));
+        }
       }
       reportArcadeTick(s.tick, game.isOver(s));
       feedback(s, game.isOver(s));
@@ -493,7 +477,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               view3d = null;
             }
           }
-          if (!view3d) game.draw(ctx, s, { width, height });
+          if (agreed) {
+            const sky = signedSky(board.current!);
+            ctx.clearRect(0, 0, width, height);
+            ctx.translate(sky.left - box.left, 0);
+            drawClayRange(ctx, s, { width: sky.width, height: sky.height }, { bare: true, past: seenField.soft });
+          } else if (!view3d) game.draw(ctx, s, { width, height });
         }
       }
 
@@ -507,6 +496,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         submitted.current = true;
         submitRef.current(encode());
         setRunOver(true);
+        // The signed look's finish is registered (roundEnd below), so its rounds have no older end beat.
+        if (agreed) return void frameTiming.end();
         // Presentation only, after the run is submitted: never delays or alters it.
         if (game.score(s) >= END_OF_RUN_FX_SCORE) {
           fireClayFinale(board.current);
@@ -532,20 +523,58 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Stage 12 F2: every run ends on its sky of shots: a gold shard where each clay was hit, a hollow ring where one got
   // away, counted, with Double stamped when a double was shot.
   // Joe's rule (5 Dec 2026): a run strong enough for Pull!'s own final burst (120+) keeps it untouched.
-  const tally = useFamilyFinish((runOver || locked) && game.score(state.current) < END_OF_RUN_FX_SCORE, "clayshoot", RUN_FINISH_MS, true, OWN_END_MS["clayshoot"] ?? 0);
+  const tally = useFamilyFinish(!agreed && (runOver || locked) && game.score(state.current) < END_OF_RUN_FX_SCORE, "clayshoot", RUN_FINISH_MS, true, OWN_END_MS["clayshoot"] ?? 0);
 
   if (!data) return null;
 
+  const moveGun = (event: ReactPointerEvent) => {
+    const g = gesture.current;
+    if (!g || g.id !== event.pointerId || g.reloaded) return;
+    if (event.clientY - g.y >= 16) {
+      g.reloaded = true;
+      if (!locked && !submitted.current && !game.isOver(state.current)) pending.current.push({ t: 0, k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0, d: 0 });
+    }
+  };
+  const endGun = (event: ReactPointerEvent) => {
+    const g = gesture.current;
+    gesture.current = null;
+    if (!g || g.id !== event.pointerId || g.reloaded) return;
+    if (Math.hypot(event.clientX - g.x, event.clientY - g.y) > 12 || locked || submitted.current || game.isOver(state.current)) return;
+    const box = board.current ? (agreed ? signedSky(board.current) : board.current.getBoundingClientRect()) : null;
+    const shot = box ? clayTapWorld(box, g.x, g.y, clayWorldHFor(data?.clayRev)) : null;
+    if (shot) pending.current.push({ t: 0, k: CLAY_INPUT_SHOT, a: shot.wx, b: shot.wy, c: 0, d: 0 });
+  };
+
+  // clayRev 14: the swipe down on the gun may start anywhere on it, and the gun runs on under the sky to the screen's foot.
+  const footGesture = agreed ? {
+    onPointerDown: (event: ReactPointerEvent) => {
+      const box = board.current?.getBoundingClientRect();
+      if (!box || locked || board.current?.contains(event.target as Node) || event.clientY - box.top < box.height * CLAY_GUN_ZONE) return;
+      gesture.current = { x: event.clientX, y: event.clientY, id: event.pointerId, reloaded: false };
+    },
+    onPointerMove: moveGun,
+    onPointerUp: endGun,
+    onPointerCancel: () => void (gesture.current = null),
+  } : {};
+
   return (
-    <div ref={wrap} data-stage-column="1" data-polish="clayshoot" className="relative flex min-h-0 w-full flex-1 flex-col gap-1 select-none" style={GAME_ROOT_STYLE}>
-      {barrel ? (
+    <div ref={wrap} data-stage-column="1" data-polish="clayshoot" {...(agreed ? { "data-pull-range": "" } : {})} className="relative flex min-h-0 w-full flex-1 flex-col gap-1 select-none" style={GAME_ROOT_STYLE} {...footGesture}>
+      {agreed ? (
+        // The signed screen has no words or counts on the range; a screen reader still hears them.
+        <div className="sr-only">
+          <span data-clay-figure="">Clays {hud.hits}/{clayTotal}</span>
+          <span>Accuracy {hud.accuracy}/{CLAY_AGREED.accuracy}</span>
+          <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS} shells`}</span>
+          {runOver ? null : <span data-clay-next="">{hud.next}</span>}
+        </div>
+      ) : barrel ? (
         // clayRev 13: the clays' pips and the hit streak on the same 22 px row (the count is the big figure on the sky).
         <div className="clay-hud-row">
           <div className="clay-hud-pips"><Pips status={hud.status} kind={state.current.schedule.kind} /></div>
           <HudPills
             testId="clayshoot-streak"
             className="clay-hud-pills"
-            items={[agreed ? { id: "accuracy", label: "Accuracy", value: `${hud.accuracy}/${CLAY_AGREED.accuracy}` } : { id: "streak", label: "Streak", value: `×${hud.streak}`, ...(hud.streak > 1 ? { tone: "gold" as const } : {}) }]}
+            items={[{ id: "streak", label: "Streak", value: `×${hud.streak}`, ...(hud.streak > 1 ? { tone: "gold" as const } : {}) }]}
           />
         </div>
       ) : data.clayRev === CLAY_REV_DEPTH || data.clayRev === CLAY_REV_WIDE ? (
@@ -570,49 +599,36 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         </>
       )}
       {/* The sky at its own aspect, largest fit, top-anchored (15 Oct 2026, display only; clayTapWorld maps through this box). */}
-      <ArcadeArenaSlot width={CLAY_W} height={clayWorldHFor(data?.clayRev)} scene={barrel ? clay3dArenaScene : clayArenaScene} sceneKey={barrel ? "range" : skyReady ? "sky" : "drawn"}>
+      <ArcadeArenaSlot width={CLAY_W} height={clayWorldHFor(data?.clayRev)} scene={agreed ? rangeArenaScene : barrel ? clay3dArenaScene : clayArenaScene} sceneKey={agreed ? `signed-${rangeReady}` : barrel ? "range" : skyReady ? "sky" : "drawn"}>
       <div
         ref={board}
         data-play-area
-        data-game-arena="canvas" className="relative min-h-0 w-full flex-1"
+        data-game-arena="canvas" className={`relative min-h-0 w-full flex-1${agreed ? " pull-sky" : ""}`}
+        {...(agreed && field.soft ? { "data-soft": "" } : {})}
         style={{ touchAction: "none" }}
         aria-label={`${gameDisplayName("clayshoot")} sky`}
         onPointerDown={(event) => {
           event.preventDefault();
           if (locked || submitted.current || game.isOver(state.current)) return;
-          const box = board.current?.getBoundingClientRect();
-          if (!box) return;
+          const slot = board.current?.getBoundingClientRect();
+          if (!slot) return;
           // clayRev 13: a touch on the gun starts the reload gesture (a swipe down reloads; a tap there still shoots).
-          if (barrel && event.clientY - box.top >= box.height * CLAY_GUN_ZONE) {
+          if (barrel && event.clientY - slot.top >= slot.height * CLAY_GUN_ZONE) {
             gesture.current = { x: event.clientX, y: event.clientY, id: event.pointerId, reloaded: false };
             return;
           }
+          const box = agreed ? signedSky(board.current!) : slot;
           const shot = clayTapWorld(box, event.clientX, event.clientY, clayWorldHFor(data?.clayRev));
           if (!shot) return;
           pending.current.push({ t: 0, k: CLAY_INPUT_SHOT, a: shot.wx, b: shot.wy, c: 0, d: 0 });
         }}
-        onPointerMove={(event) => {
-          const g = gesture.current;
-          if (!g || g.id !== event.pointerId || g.reloaded) return;
-          if (event.clientY - g.y >= 16) {
-            g.reloaded = true;
-            if (!locked && !submitted.current && !game.isOver(state.current)) pending.current.push({ t: 0, k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0, d: 0 });
-          }
-        }}
-        onPointerUp={(event) => {
-          const g = gesture.current;
-          gesture.current = null;
-          if (!g || g.id !== event.pointerId || g.reloaded) return;
-          if (Math.hypot(event.clientX - g.x, event.clientY - g.y) > 12 || locked || submitted.current || game.isOver(state.current)) return;
-          const box = board.current?.getBoundingClientRect();
-          const shot = box ? clayTapWorld(box, g.x, g.y, clayWorldHFor(data?.clayRev)) : null;
-          if (shot) pending.current.push({ t: 0, k: CLAY_INPUT_SHOT, a: shot.wx, b: shot.wy, c: 0, d: 0 });
-        }}
+        onPointerMove={moveGun}
+        onPointerUp={endGun}
         onPointerCancel={() => (gesture.current = null)}
       >
         {three.canvas ? <canvas ref={three.canvas} data-arena-3d="" className="pointer-events-none absolute inset-0 h-full w-full" /> : null}
         <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
-        {barrel ? (
+        {barrel && !agreed ? (
           <>
             {/* The one big live figure, on the sky (the gallery's round 4). */}
             <div data-clay-figure="" className="clay-figure">
@@ -625,14 +641,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             )}
             <div data-clay-shells={gun.sh} className="clay-shells">
               {Array.from({ length: CLAY_SHELLS }, (_, i) => <ClayShell key={i} full={i < gun.sh && gun.reloadFrom < 0} />)}
-              {agreed ? (
-                <div className="flex flex-col">
-                  <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS}`}</span>
-                  {runOver ? null : hud.next.split(": ").map((line, i) => (
-                    <span key={i} data-clay-next={i} style={{ fontSize: 11, lineHeight: "13px" }}>{line}</span>
-                  ))}
-                </div>
-              ) : <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS}`}</span>}
+              <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS}`}</span>
             </div>
             {!runOver && gun.sh === 0 && gun.reloadFrom < 0 ? (
               <div data-clay-reload-cue="" className="clay-reload-cue" aria-hidden="true">
@@ -648,7 +657,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         ) : null}
       </div>
       </ArcadeArenaSlot>
-      {barrel && <SpeedFoot><div className="range-foreground" aria-hidden="true">
+      {agreed ? (
+        <RangeFore><div ref={fore} className="pull-fore">
+          <div style={{ top: field.top }}>
+            {field.h ? <>
+              <RangeMarks sides={runOver || end ? "0" : !hud.next.includes(": ") ? "" : hud.next.split(": ")[1]!.split(", ").map((side) => (side === "left" ? 0 : 1)).join("")} top={field.marks} />
+              <RangeGun height={field.h} open={gun.reloadFrom >= 0} kick={gun.kick} empty={!runOver && gun.sh === 0} />
+              <RangeShells loaded={gun.reloadFrom >= 0 ? 0 : gun.sh} count={CLAY_SHELLS} height={field.h} />
+            </> : null}
+            {end ? <RangeEnd from={() => {
+              const at = lastClayAt(state.current), box = board.current ? signedSky(board.current) : null;
+              return at && box ? { x: box.left + (at.x / CLAY_W) * box.width, y: box.top + (at.y / clayWorldHFor(data.clayRev)) * box.height, w: (rangeSizes(state.current).clay * box.width) / CLAY_W } : null;
+            }} /> : null}
+          </div>
+        </div></RangeFore>
+      ) : barrel && <SpeedFoot><div className="range-foreground" aria-hidden="true">
         <ClayGun width={gun.w} height={gun.h} open={gun.reloadFrom >= 0} kick={gun.kick} />
       </div></SpeedFoot>}
       {tally ? (
@@ -755,4 +778,15 @@ export const clayShootPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The signed round end (December 2026). Pull! has no finish line, so a round is won at 150 or more (Joe, 24 Dec 2026).
+  roundEnd: puzzleRoundEnd({
+    outcome: runScoreOutcome,
+    finishMs: { win: 3_600, loss: 3_400 },
+    Box: PullBox,
+    boxParts: ["Clays", "Reactions", "Accuracy"],
+    line: ({ score, extra: { hits, missed, total } }) => {
+      if (typeof hits !== "number" || typeof missed !== "number" || typeof total !== "number") return null;
+      return score >= WIN_SCORE || hits + missed < total ? `${hits} of ${total} clays broken` : `${hits} ${hits === 1 ? "hit" : "hits"}, ${missed} ${missed === 1 ? "clay" : "clays"} flew past`;
+    },
+  }),
 };

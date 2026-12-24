@@ -1,0 +1,47 @@
+/*
+ * The Attention games' December 2026 looks (docs/build-dec-2026/puzzle-finals.md): on a phone or tablet the game's own
+ * world fills the whole play area under the header, edge to edge, so the shared goal line, figure slot and board tray are
+ * not drawn for it. The computer's layout keeps its panels; there the world fills the arena's column.
+ */
+[data-looks-stage] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  touch-action: manipulation;
+  font-family: var(--jz-font);
+  color: var(--jz-white);
+}
+[data-puzzle-play]:has([data-looks-stage]) .game-goal-line,
+[data-puzzle-play]:has([data-looks-stage]) .game-tray,
+[data-puzzle-play]:has([data-looks-stage]) [data-figure-slot-box] {
+  display: none;
+}
+[data-puzzle-play]:has([data-looks-stage]) > [data-game-column] {
+  padding-inline: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+[data-puzzle-play]:has([data-looks-stage]) .game-frame-header[class] {
+  padding-inline: 8px;
+}
+[data-puzzle-play]:has([data-looks-stage]) [data-game-region] {
+  padding: 0;
+}
+/* A count or word on the world itself: bold white, no pill, box or band. */
+.looks-count {
+  font-weight: var(--jz-weight-black);
+  color: var(--jz-white);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+/* The world is as tall as the play area: the shared cap on an arena's height is for boards. */
+.game-column [data-looks-stage][data-looks-stage] [data-game-arena][data-game-arena] {
+  max-width: none;
+  max-height: none;
+}
+/* On a computer the world runs to the panel's edge and the rail, not to a board's column. */
+[data-layout="desktop"].game-screen[data-puzzle-play] > [data-shell-column="game"]:has([data-looks-stage]),
+[data-arena].game-screen[data-puzzle-play] > [data-shell-column="game"]:has([data-looks-stage]) {
+  max-width: none;
+  max-height: none;
+}

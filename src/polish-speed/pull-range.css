@@ -1,0 +1,72 @@
+/*
+ * Pull!'s signed range (clayRev 14, December 2026): the sky from edge to edge, the double barrel and its two shells over it,
+ * and the scoreboard of the performance box. Older Pull! rounds keep speed-redesign.css.
+ */
+[data-arcade-play] [data-game-region]:has([data-pull-range]) { margin-bottom: -16px; }
+.game-column [data-stage-column][data-pull-range] { --stage-gap: 0px; gap: 0; }
+/* The two sides of the sky fade where the arena is narrower than the screen, so a clay never meets a hard edge. */
+.pull-sky[data-soft] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9px calc(100% - 9px), transparent); mask-image: linear-gradient(90deg, transparent, #000 9px calc(100% - 9px), transparent); }
+.pull-fore { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.pull-fore > div { position: absolute; inset: 0; }
+/* On a computer a finish's evening covers the whole scene, so the column stops clipping while one plays. */
+[data-arcade-play][data-layout] :is(.pull-fore, [data-game-region], [data-game-column]):has(.pull-end) { overflow: visible; }
+.pull-end { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.pull-gun { position: absolute; left: 50%; bottom: 0; translate: -50% 0; }
+.pull-gun svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pull-kick { animation: pull-kick 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both; transform-origin: 50% 100%; }
+@keyframes pull-kick { 0% { transform: none; } 22% { transform: translateY(5%) scale(1.03); } 100% { transform: none; } }
+.pull-barrels { transform-origin: 70px 122px; }
+[data-open] .pull-barrels { transform: translateY(9px) scaleY(0.36); animation: pull-break 600ms ease-in-out both; }
+@keyframes pull-break { 0%, 100% { transform: none; } 24%, 74% { transform: translateY(9px) scaleY(0.36); } }
+.pull-chambers { animation: pull-chambers 600ms linear both; }
+@keyframes pull-chambers { 0%, 12% { opacity: 0; } 24%, 76% { opacity: 1; } 88%, 100% { opacity: 0; } }
+.pull-gun .pull-load { animation: pull-load 420ms ease-in 90ms both; }
+@keyframes pull-load { from { transform: translateY(-34px); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+.pull-gun[data-open] .pull-chevrons { opacity: 0; }
+.pull-chevrons[data-empty] { animation: pull-swipe 800ms ease-in-out infinite; }
+@keyframes pull-swipe { 0%, 100% { transform: translateY(-9px); } 50% { transform: none; } }
+
+.pull-shells { position: absolute; left: max(19px, calc(50% - 300px)); display: flex; gap: 5.5px; filter: drop-shadow(0 2px 2px rgb(14 34 10 / 0.6)); }
+.pull-marks { position: absolute; left: 0; display: flex; flex-direction: column-reverse; translate: 0 -100%; margin-top: 21px; }
+.pull-marks[data-side="right"] { left: auto; right: 0; }
+.pull-marks canvas { width: 50px; height: 50px; margin-top: -12px; }
+
+/* The intro's still. */
+.pull-still { width: 210px; height: 200px; border-radius: 14px; display: block; }
+
+/* The performance box: 330 x 363 with the roof and the posts, the scoreboard's own size. */
+.pull-box { position: relative; width: 330px; height: 363px; font-family: var(--jz-font); text-align: center; filter: drop-shadow(0 4px 6px rgb(40 20 6 / 0.45)); }
+.pull-roof { position: absolute; left: 0; top: 0; width: 330px; height: 46px; }
+.pull-board { position: absolute; left: 15px; top: 33px; width: 300px; height: 286px; padding: 7px 8px 13px; background: linear-gradient(180deg, #ffc884, #d98a57 26%, #a8432d 58%, #6c2420 88%, #541c20); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px)); }
+.pull-slats { position: relative; height: 100%; border-radius: 4px; overflow: hidden; background: repeating-linear-gradient(180deg, #1d2836 0 2.9px, #344050 2.9px 4px); }
+.pull-slats::before, .pull-slats::after { content: ""; position: absolute; top: 5px; left: 3.5px; width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, transparent 43%, #1c2532 43% 57%, transparent 57%), radial-gradient(circle at 35% 30%, #c3cede, #5b6a80); }
+.pull-slats::after { left: auto; right: 3.5px; }
+.pull-lamp { position: absolute; left: -12px; top: -1px; width: 98px; height: 72px; background: linear-gradient(180deg, rgb(255 226 130 / 0.5), rgb(255 226 130 / 0.14) 60%, rgb(255 226 130 / 0)); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); }
+.pull-lamp.is-right { left: auto; right: -12px; }
+.pull-box::before, .pull-box::after { content: ""; position: absolute; z-index: 1; left: 43px; top: 34px; width: 34px; height: 6.5px; border-radius: 2px; background: linear-gradient(#fffbe0, #ffeaa0); box-shadow: 0 0 9px 4px rgb(255 200 80 / 0.55); }
+.pull-box::after { left: auto; right: 43px; }
+.pull-post { position: absolute; left: 26px; top: 312px; width: 24px; height: 42px; background: linear-gradient(90deg, rgb(60 8 8 / 0.5), rgb(60 8 8 / 0) 45% 60%, rgb(60 8 8 / 0.45)), linear-gradient(180deg, #8b817c 0 13px, #c33b26 13px 27px, #ffefcf 27px 39px, #c33b26 39px); }
+.pull-post::after { content: ""; position: absolute; left: -9px; bottom: -9px; width: 42px; height: 9px; border-radius: 2px; background: #3d2f34; }
+.pull-post.is-right { left: auto; right: 26px; }
+.pull-score { position: absolute; inset: 2px 0 auto; font-size: 62px; line-height: 66px; font-weight: 850; font-stretch: 104%; letter-spacing: -0.02em; color: #ffcf6b; font-variant-numeric: tabular-nums; }
+.pull-score[data-words] { font-size: 26px; }
+.pull-parts { position: absolute; inset: 79px 9px auto; display: flex; justify-content: space-between; }
+.pull-parts span { width: 80px; flex: none; margin: 0 1px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 16.2px; line-height: 20px; font-weight: 750; color: #f1f3ff; white-space: nowrap; }
+.pull-parts b { width: 69px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(closest-side, transparent 85%, #ffa04a 85.5% 88.5%, transparent 89%), linear-gradient(180deg, #ff9b34, #f2440a 42%, #a82a06); box-shadow: 0 3.500px 0 #5a1d0e; font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pull-parts b[data-words] { font-size: 12.5px; }
+.pull-pips { position: absolute; inset: 171px 17px auto; height: 11px; display: flex; justify-content: space-between; }
+.pull-pips i { flex: 0 1 8.5px; margin: 0 0.6px; height: 10px; border-radius: 50%; background: #4f5a6c; box-shadow: 0 1px 0 #0b111b; }
+.pull-pips i[data-lit] { background: radial-gradient(circle at 45% 28%, #ffb04a, #ff7a12 60%, #d94c04); }
+.pull-line { position: absolute; inset: 188px 8px auto; height: 32px; margin: 0; display: grid; place-items: center; font-size: 16.2px; line-height: 16px; font-weight: 750; color: #ffefc8; text-wrap: balance; }
+.pull-button { position: absolute; left: 44px; bottom: 7px; width: 196px; height: 36px; border: 0; border-radius: 4px; background: linear-gradient(180deg, #ff9f3e, #f97018); box-shadow: 0 3.500px 0 #97310f, inset 0 1px 0 #ffd092; color: #2b1409; font-size: 17.5px; font-weight: 750; }
+.pull-button::after { content: ""; position: absolute; inset: -6px -20px -5px; }
+/* The shared count begins 350 ms after the box arrives (BOX_ARRIVE_MS), so the object is in place by then. */
+.pull-box:not([data-still]) { animation: pull-rise 380ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes pull-rise { from { transform: translateY(150px) scaleY(0.5); opacity: 0; clip-path: inset(-20px -20px 60% -20px); } 45% { opacity: 1; } to { transform: none; clip-path: inset(-20px); } }
+.pull-box:not([data-still])::before, .pull-box:not([data-still])::after, .pull-box:not([data-still]) .pull-lamp { animation: pull-lamp 420ms linear 380ms both; }
+.pull-box[data-counting] :is(.pull-line, .pull-button) { visibility: hidden; }
+@keyframes pull-lamp { 0%, 24%, 46% { opacity: 0; } 25%, 45%, 60%, 100% { opacity: 1; } 52% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  .pull-kick, [data-open] .pull-barrels, .pull-chambers, .pull-gun .pull-load, .pull-chevrons[data-empty], .pull-box, .pull-box::before, .pull-box::after, .pull-box .pull-lamp { animation: none; }
+}

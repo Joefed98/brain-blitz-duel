@@ -90,6 +90,7 @@ import { gameDisplayName } from "../src/lib/duel/gameNames";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
 import { DEVICE_INIT, IPHONE11_APP, emulateDevice, type Clip, type DeviceConfig } from "./device-emulation";
+import { columnFoot } from "./full-table-lib";
 import { practiceGameUrl, showPracticeSide } from "./practice-side-lib";
 
 const args = process.argv.slice(2);
@@ -270,6 +271,13 @@ const METEOR_INIT = `(() => {
     if (p && !over && !s.dead) {
       if (p.t0 == null) p.t0 = s.tick;
       const rel = s.tick - p.t0;
+      // snakeRev 18 (the loops): rocks and showers fall from one timed list. The board's own rocks are cleared off the bot's way.
+      if (s.lp && !p.rock) {
+        const at = (land, cell) => ({ tick: s.tick + land + p.warn, cell });
+        s.rocks = []; s.rockSlot = 0;
+        s.rockSlots = [at(p.rockAt, p.rockCell), ...p.showerCells.map((cell) => at(p.showerAt, cell))];
+        p.rock = p.shower = s.tick;
+      }
       if (!p.rock && rel >= p.rockAt) { s.rockWarn = p.rockCell; s.rockLandTick = s.tick + p.warn; p.rock = s.tick; }
       if (!p.shower && rel >= p.showerAt) {
         s.showerCells = p.showerCells.slice(); s.showerWarn = p.showerCells.slice();
@@ -283,7 +291,7 @@ const METEOR_INIT = `(() => {
     const fxKey = (s.showerDone ?? 0) + ":" + Math.floor((s.eaten ?? 0) / 10) + ":" + dodged;
     if (window.__meteorFxKey !== undefined && window.__meteorFxKey !== fxKey) window.__meteorFxAt = performance.now();
     window.__meteorFxKey = fxKey;
-    window.__meteor = { tick: s.tick, head: s.body[0], nextDir: s.nextDir, rows: s.rows ?? 20, cols: s.cols ?? 15, rocks: (s.rocks ?? []).length, dead: !!s.dead, over: !!over, t0: p ? p.t0 : null, fxAt: window.__meteorFxAt ?? null };
+    window.__meteor = { tick: s.tick, head: s.body[0], nextDir: s.nextDir, rows: s.rows ?? 20, cols: s.cols ?? 15, rocks: (s.rocks ?? []).length, dead: !!s.dead, over: !!over, loops: !!s.lp, t0: p ? p.t0 : null, fxAt: window.__meteorFxAt ?? null };
   };
 })();`;
 const METEOR_DPR = 2;
@@ -435,12 +443,14 @@ async function meteorEdgePass(browser: import("playwright").Browser, origin: str
     await freezeClock(page);
     const step = () => page.clock.runFor(16);
     for (let i = 0; i < 6; i++) await step();
-    const start = await page.evaluate(() => (window as unknown as { __meteor: { tick: number; rows: number; cols: number } | null }).__meteor);
+    const start = await page.evaluate(() => (window as unknown as { __meteor: { tick: number; rows: number; cols: number; loops: boolean } | null }).__meteor);
     if (!start) {
       failures.push(`${where}: the run never reported a tick`);
       return;
     }
     const rows = start.rows;
+    // snakeRev 18 (the loops) fills the screen and has no border: its bottom rows are judged for blinks and for being painted.
+    const loops = start.loops;
     // snakeRev 9 (expansion E2): the wider grid's columns, world width and board edge.
     const SNAKE_COLS = start.cols;
     const SNAKE_WORLD_W = snakeWorldWOf({ cols: SNAKE_COLS === 15 ? undefined : SNAKE_COLS });
@@ -527,8 +537,15 @@ async function meteorEdgePass(browser: import("playwright").Browser, origin: str
       const dpr = f.dpr;
       // The border and the margin under it, from the canvas's own pixels (see the header).
       const r = meteorBorderRect(f.canvas.w / SNAKE_WORLD_W, f.canvas.h / snakeWorldHFor(rows), 0, 0, rows, SNAKE_COLS, boardX);
-      const bf = await page.evaluate(meteorBorderFrame, { k: BORDER_ROWS, top: r.y0, x0: r.x0, x1: r.x1 });
-      if (bf) {
+      const bf = await page.evaluate(meteorBorderFrame, { k: BORDER_ROWS, top: r.y0, x0: loops ? 0 : r.x0, x1: loops ? f.canvas.w : r.x1 });
+      if (bf && loops) {
+        for (let y = 0; y < BORDER_ROWS; y++) {
+          const row = `device row ${f.canvas.h - BORDER_ROWS + y}`;
+          if (prevBorder && bf.changed[y]! >= WIDE_CHANGE) note(`frame ${frames} (t ${Math.round(bf.now)} ms): ${row} changed across ${Math.round(bf.changed[y]! * 100)} % of its width: a blink`);
+          if (bf.lit[y]! < WIDE_CHANGE) note(`frame ${frames}: ${row} is painted across only ${Math.round(bf.lit[y]! * 100)} % of its width (want the sky to the edge)`);
+        }
+        prevBorder = bf;
+      } else if (bf) {
         const top = f.canvas.h - BORDER_ROWS;
         const border = [r.y1 - r.w - top, r.y1 - top];
         const pulse = !hold && (inPulse(bf.now) || inPulse(bf.now - 16));
@@ -626,12 +643,14 @@ async function meteorEdgePass(browser: import("playwright").Browser, origin: str
     if (ticks < METEOR_PLAY_TICKS && !failures.some((f) => f.startsWith(where))) failures.push(`${where}: only ${ticks} ticks played`);
     if (rocksBefore < 0 || rocksMax < rocksBefore + 4) failures.push(`${where}: the scripted rock and shower did not both land (${rocksBefore < 0 ? "never started" : `${rocksMax - rocksBefore} of 4 rocks`})`);
     if (bad) failures.push(`${where}: ${bad} bottom-edge finding(s) in ${affected.size} of ${attempted} attempted sample(s), ${frames} readable frame(s); first: ${firstBad}`);
-    if (hold && (pulseFrames || restColours.size !== 1 || !restColours.has(METEOR_BORDER_COLOURS[0])))
+    if (!loops && hold && (pulseFrames || restColours.size !== 1 || !restColours.has(METEOR_BORDER_COLOURS[0])))
       failures.push(`${where}: the border did not hold ${METEOR_BORDER_COLOURS[0]} (${[...restColours].join(", ") || "none"} seen at rest, ${pulseFrames} pulse frame(s))`);
-    if (!hold && (!glowFrames || restColours.size < 2))
+    if (!loops && !hold && (!glowFrames || restColours.size < 2))
       failures.push(`${where}: the border did not pulse and step colour (${glowFrames} glowing frame(s) of ${pulseFrames} in a pulse; ${[...restColours].join(", ") || "none"} seen at rest)`);
     for (const e of errors) failures.push(`${where}: page error: ${e}`);
-    const borderNote = hold
+    const borderNote = loops
+      ? "no border (snakeRev 18): the sky painted to the last row"
+      : hold
       ? `the border held ${[...restColours].join(", ")} with no pulse`
       : `the border stepped ${[...restColours].join(" → ")} with ${glowFrames} glowing pulse frame(s)`;
     console.log(`${failures.some((f) => f.startsWith(where)) ? "FAIL" : "PASS"} ${where.replace(" iphone11-app", "")} (iPhone 11 home-screen app, DPR ${METEOR_DPR}): ${frames} frames over ${ticks} ticks, ${Math.max(0, rocksMax - rocksBefore)} rock(s) landed (1 rock, 3-rock shower); ${bad ? `${bad} finding(s) across ${affected.size} affected sample(s)` : `${composited ? "the bottom edge matched what the canvas painted every frame (opaque, whole pixels, 1:1, only the gap's black below); " : ""}no bottom row blinked across the width (margin, border, inside it) outside a border pulse`}; ${borderNote}; ${edgeFxFrames} frame(s) under the success layer's edge effects (streak, SHOWER DODGED!) not judged`);
@@ -781,9 +800,12 @@ async function main() {
           const above = Math.round((g.world.top - g.slot.top) * 10) / 10;
           const below = Math.round((g.slot.bottom - g.world.bottom) * 10) / 10;
           rows.push({ game, config: config.key, box: fmt(g.slot), world: fmt(g.world), bottomGap, columnGap, above, below });
-          if (Math.abs(columnGap - BOTTOM_PX) > 0.5) failures.push(`${where}: play column ends ${columnGap}px above the bottom of the screen (want ${BOTTOM_PX})`);
-          if (Math.abs(bottomGap - BOTTOM_PX) > 0.5)
-            failures.push(`${where}: ${g.lowestControl != null ? "lowest control" : "arena box"} ends ${bottomGap}px above the bottom of the screen (want ${BOTTOM_PX})`);
+          const foot = columnFoot(game, BOTTOM_PX, config.bottom); // Changed with Joe's approval, 24 Dec 2026 (the card tables run to the bottom edge)
+          if (Math.abs(columnGap - foot) > 0.5) failures.push(`${where}: play column ends ${columnGap}px above the bottom of the screen (want ${foot})`);
+          // Bonk's signed lawn (Dec 2026) runs through the column's 16 px foot to the very edge.
+          const wantBottom = (game === "whack" || game === "clayshoot") && g.lowestControl == null ? 0 : foot;
+          if (Math.abs(bottomGap - wantBottom) > 0.5)
+            failures.push(`${where}: ${g.lowestControl != null ? "lowest control" : "arena box"} ends ${bottomGap}px above the bottom of the screen (want ${wantBottom})`);
           // The game frame's header (Polish 2, 24 Oct 2026) starts at the top inset, or 0 (4px down before).
           const headerTop = config.top;
           if (Math.abs(g.header.top - headerTop) > 0.5) failures.push(`${where}: header starts ${g.header.top}px down (want ${headerTop})`);
@@ -810,7 +832,7 @@ async function main() {
         await context.close();
       }
       const mine = failures.length - before;
-      console.log(`${mine ? "FAIL" : "PASS"} ${game} (${gameDisplayName(game)}): ${mine ? `${mine} problem(s)` : `column and lowest control (or box) ${BOTTOM_PX}px above the bottom of the screen, nothing clipped, in all ${CONFIGS.length} configurations; stable for ${STABLE_MS / 1000} s as an iPhone 11 home-screen app`}`);
+      console.log(`${mine ? "FAIL" : "PASS"} ${game} (${gameDisplayName(game)}): ${mine ? `${mine} problem(s)` : `column and lowest control (or box) ${columnFoot(game, BOTTOM_PX)}px above the bottom of the screen, nothing clipped, in all ${CONFIGS.length} configurations; stable for ${STABLE_MS / 1000} s as an iPhone 11 home-screen app`}`);
     }
     for (const mode of meteorModes) {
       phase = `Meteor's bottom-edge pass (${mode})`;
@@ -829,7 +851,7 @@ async function main() {
     console.log(`FAIL: ${failures.length} problem(s) (${measured}/${games.length} games measured)`);
     process.exit(1);
   }
-  if (games.length) console.log(`PASS: ${measured} arcade play screens end ${BOTTOM_PX}px above the bottom of the screen with nothing clipped: ${CONFIGS.map((c) => c.key).join(", ")}`);
+  if (games.length) console.log(`PASS: ${measured} arcade play screens end ${BOTTOM_PX}px above the bottom of the screen (the full-height card tables at it, or at the home bar) with nothing clipped: ${CONFIGS.map((c) => c.key).join(", ")}`);
   if (meteorModes.length) console.log(`PASS: Meteor's bottom edge held on the iPhone 11 home-screen app (${meteorModes.join(", ")})`);
 }
 
