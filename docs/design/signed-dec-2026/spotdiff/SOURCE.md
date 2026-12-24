@@ -27,6 +27,10 @@
 - Copied (1):
   - `box/performance.png` from `performance.png`
 
+## Notes from the packing session (not part of the block)
+
+- **Count:** the boxed or banded count in the picture is out of date. The count is bold white on the background, with no pill or band (rule 2).
+
 ## The block from `docs/build-dec-2026/puzzle-finals.md`, word for word
 
 The rules for every puzzle at the top of that file apply too.

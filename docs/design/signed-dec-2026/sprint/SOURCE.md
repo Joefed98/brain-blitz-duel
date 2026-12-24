@@ -29,6 +29,7 @@
 ## Notes from the packing session (not part of the block)
 
 - **Look:** some sheets in `look/` put a Before column beside an After column. Build the After.
+- **Count:** the boxed or banded count in the picture is out of date. The count is bold white on the background, with no pill or band (rule 2).
 
 ## The block from `docs/build-dec-2026/puzzle-finals.md`, word for word
 
