@@ -11,8 +11,6 @@
   padding: 0 !important;
 }
 [data-puzzle-play] [data-game-stage]:has([data-number-look]) { padding: 0 !important; margin: 0 !important; max-width: none; }
-/* No instructions on a play screen (puzzle-finals.md rule 5): the goal line is kept for a screen reader only. */
-[data-puzzle-play]:has([data-number-look]) .game-goal-line { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [data-game-region]:has([data-game-stage] [data-number-look]) > .game-tray { visibility: hidden; }
 /* The scene fills the band, so the frame's own progress figure has no room of its own. */
 [data-puzzle-play]:has([data-number-look]) .figure-slot { display: none; }
@@ -21,13 +19,7 @@
 /* Past the scene (the home-bar strip) the screen carries the scene's own foot. */
 [data-puzzle-play]:has([data-number-look]) > .screen-background { background: var(--nl-foot, var(--jz-bg)); }
 
-/* The count: bold white on the background, a tight dark edge of its own so it reads on a light sky too. */
-.nl-counts {
-  position: absolute; left: 0; right: 0; z-index: 4; display: flex; align-items: baseline; justify-content: center; gap: 28px;
-  font-family: var(--jz-font); font-weight: 800; font-size: 17px; line-height: 24px; font-variant-numeric: tabular-nums;
-  color: var(--jz-white); white-space: nowrap; pointer-events: none;
-}
-.nl-counts b { font-weight: 900; font-size: 22px; }
+[data-puzzle-play]:has([data-balance-look]) .play-count b { font-weight: 900; font-size: 22px; }
 .nl-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 /* A control over the drawing: the drawing is the button's face. */
 .nl-hit { position: absolute; padding: 0; margin: 0; border: 0; background: none; border-radius: 12px; -webkit-tap-highlight-color: transparent; touch-action: none; }
@@ -44,7 +36,9 @@
     radial-gradient(ellipse 58% 31% at 46% 35.6%, rgb(253 233 170 / 0.95), rgb(251 223 160 / 0.6) 45%, transparent),
     linear-gradient(#ffd89c, #ffc784 10.4%, #fec17c 15.4%, #f3b67a 25.5%, #efb078 30.5%, #e09f71 40.7%, #c38063 50.7%, #9e5850 60.8%, #7f4246 71%, #733c44 76%, #673641 81%, #4e2b3c 91%, #392237);
 }
-[data-balance-look] .nl-counts { gap: 78px; text-shadow: 0 1px 2px rgb(74 32 12 / 0.75), 0 0 5px rgb(96 44 16 / 0.55); }
+/* The shared count (PlayCount) in the picture's own sizes, with a tight dark edge so white reads on the light sky. */
+[data-balance-look] .play-count { position: absolute; top: 0; left: 0; right: 0; z-index: 4; pointer-events: none; }
+[data-puzzle-play]:has([data-balance-look]) .play-count { align-items: baseline; align-content: center; padding-top: 7px; column-gap: 78px; font-size: 17px; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 2px rgb(74 32 12 / 0.75), 0 0 5px rgb(96 44 16 / 0.55); }
 .nl-tip { transition: transform 420ms cubic-bezier(0.3, 1.45, 0.5, 1); }
 .nl-force { transition: x 260ms ease-out, width 260ms ease-out; }
 @keyframes nl-hang { 0% { transform: translateY(-16px) rotate(0); } 34% { transform: rotate(5deg); } 60% { transform: rotate(-3.2deg); } 82% { transform: rotate(1.4deg); } 100% { transform: none; } }
@@ -63,14 +57,17 @@
 .blb-body { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .blb-score { position: absolute; left: 0; right: 0; top: 47px; height: 48px; display: grid; place-items: center; font-size: 52px; line-height: 48px; font-weight: 900; font-variant-numeric: tabular-nums; color: #1a4a3c; text-shadow: 0 1px 0 #cbffdf; }
 .blb-score[data-long] { font-size: 25px; }
+.blb-score[data-long="2"] { text-align: center; padding: 5px calc(50% - 72px) 0; font-size: 19px; line-height: 21px; }
 .blb-parts { position: absolute; left: 43px; right: 43px; top: 98px; margin: 0; padding: 0; list-style: none; display: flex; justify-content: space-around; }
 .blb-parts li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
 .blb-parts[data-count="2"] { left: 58px; right: 58px; }
 .blb-bell { position: relative; width: 48px; height: 56px; display: block; }
 .blb-bell svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .blb-bell b { position: absolute; left: 0; right: 0; top: 21px; text-align: center; font-size: 17px; line-height: 21px; font-weight: 900; font-variant-numeric: tabular-nums; color: #4a2a0c; }
+.blb-bell b[data-words] { left: 5px; right: 5px; top: 17px; font-size: 12px; line-height: 14px; }
 .blb-parts em { font-style: normal; font-size: 12px; line-height: 15px; margin-top: 3px; font-weight: 700; white-space: nowrap; color: #123a30; }
 .blb-line { position: absolute; left: 24px; right: 24px; top: 187px; margin: 0; text-align: center; font-size: 15px; line-height: 20px; font-weight: 700; color: #123f33; white-space: nowrap; }
+.blb-line[data-long] { font-size: 13px; }
 .blb-go { position: absolute; left: 60px; top: 211px; width: 178px; height: 45px; border-radius: 14px; border: 2px solid #173a30; background: linear-gradient(#ffeaa2, #efbf62 60%, #dba046); box-shadow: 0 2px 0 #173a30, inset 0 1px 0 #fff8d6; font: 800 18px/1 var(--jz-font); color: #33210a; }
 .blb-go:active { translate: 0 1px; box-shadow: 0 1px 0 #173a30, inset 0 1px 0 #fff8d6; }
 .blb-go:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 2px; }

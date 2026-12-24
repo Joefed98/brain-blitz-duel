@@ -14,6 +14,8 @@ export interface BoxSample {
   score: number;
   parts: [name: string, value: number, max: number | null][];
   line: string;
+  /** No score yet: the app's waiting words ("Scoring…", "Score pending"), with no parts. */
+  waiting?: string;
 }
 
 const LOADERS: Record<string, () => Promise<PuzzleDefinition>> = {
@@ -45,8 +47,9 @@ export async function showRoundEnd(type: string, result: "win" | "loss", box: bo
   const share = boxAt === null ? 1 : Math.max(0, Math.min(1, (boxAt - 500) / 900));
   const value: PerformanceBox = {
     outcome,
-    score: { shown: Math.round(sample.score * share), value: sample.score, max: 200, text: String(Math.round(sample.score * share)), pending: false },
-    parts: sample.parts.map(([name, v, max]) => ({ name, value: v, shown: Math.round(v * share), max })),
+    stage: boxAt === null ? "ready" : share > 0 ? "counting" : "arriving",
+    score: { shown: Math.round(sample.score * share), value: sample.score, max: 200, text: sample.waiting ?? String(Math.round(sample.score * share)), pending: Boolean(sample.waiting) },
+    parts: sample.parts.map(([name, v, max]) => ({ name, value: v, shown: Math.round(v * share), max, text: max === null ? `${v} s of ${v}` : String(Math.round(v * share)) })),
     line: share < 1 ? "" : sample.line,
     button: { label: "Continue", onPress: () => undefined },
     still: false,

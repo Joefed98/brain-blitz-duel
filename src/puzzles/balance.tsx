@@ -34,6 +34,7 @@ import {
 } from "@/lib/duel/balance";
 import { BalanceBox } from "@/components/puzzles/number/balanceLook";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { balanceLine } from "@/components/puzzles/number/resultLines";
 import { balanceSharedDealt, balanceSharedLevel, replayBalanceShared } from "@/lib/duel/balanceShared";
 import { BalanceSharedReveal, BalanceSharedStage } from "./balanceShared";
 import { useStageState } from "@/lib/duel/stageState";
@@ -940,7 +941,7 @@ export const balancePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3800, loss: 3500 }, Box: BalanceBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3800, loss: 3500 }, Box: BalanceBox, line: balanceLine }),
 };
 
 const SCALE_WORDS = ["no", "one", "two", "three", "four", "five", "six"] as const;

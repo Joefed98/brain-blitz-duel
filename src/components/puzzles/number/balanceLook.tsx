@@ -9,6 +9,7 @@ import { memo, useId, useRef, useState, type CSSProperties, type ReactNode } fro
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { numberArt } from "@/components/puzzles/number/overhaul";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
 import { pegDistance } from "@/lib/duel/balance";
 import { span, useFinishClock } from "./looks";
 
@@ -48,7 +49,6 @@ export interface BalanceLayout {
   height: number;
   k: number;
   cx: number;
-  countY: number;
   bars: { y: number; h: number }[];
   scales: ScaleGeometry[];
   tray: { y: number; h: number; x: number; w: number };
@@ -106,7 +106,6 @@ export function balanceLayout(width: number, height: number, n: number, pegs: re
     height,
     k,
     cx,
-    countY: 9,
     bars: tops.map((t) => ({ y: t, h: barH })),
     scales: tops.map((t, i) => geometry(pegs[i]!, cx, k, t, zone)),
     tray: { y: trayY, h: trayH, x: cx - 186 * k, w: 372 * k },
@@ -439,7 +438,12 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
         if (!level) {
           return won ? null : <rect key={i} x="0" y={layout.bars[i]!.y - 8} width={width} height={g.footY - layout.bars[i]!.y + (i === views.length - 1 ? height : 12)} fill={`url(#${id}-dark)`} opacity={0.46 * span(p, 0.1, 0.4)} />;
         }
-        return <Rays key={i} id={id} x={g.cx} y={g.beamY} reach={420 * k * (0.35 + 0.65 * burst)} turn={i * 7 + p * 9} opacity={burst * (0.5 - 0.18 * settle)} />;
+        return (
+          <g key={i}>
+            <circle cx={g.cx} cy={g.beamY} r={190 * k * (0.4 + 0.6 * burst)} fill={`url(#${id}-burst)`} opacity={burst * (0.72 - 0.2 * settle)} />
+            <Rays id={id} x={g.cx} y={g.beamY} reach={420 * k * (0.35 + 0.65 * burst)} turn={i * 7 + p * 9} opacity={burst * (0.44 - 0.2 * settle)} />
+          </g>
+        );
       })}
       {views.map((view, i) => {
         const g = layout.scales[i]!;
@@ -461,6 +465,8 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
                   <rect x={x - 2.6} y={g.beamY + 4} width="5.2" height={Math.max(0, run)} rx="2" fill="#ffe071" opacity={0.85 * (1 - settle)} />
                   <circle cx={x} cy={y} r={g.r * 1.5} fill={`url(#${id}-mint)`} opacity={glow * (1 - settle)} />
                   <circle cx={x} cy={y} r={g.r} fill="none" stroke="#5dffdc" strokeWidth="2.4" opacity={glow * (1 - settle)} />
+                  <circle cx={x} cy={y} r={g.r - 1} fill="#fff0b4" opacity={0.36 * settle} />
+                  <circle cx={x} cy={y} r={g.r + 4} fill="none" stroke="#ffd35c" strokeWidth="8" opacity={0.26 * settle} />
                   <circle cx={x} cy={y} r={g.r} fill="none" stroke="#ffdc73" strokeWidth="2.8" opacity={settle} />
                 </g>
               );
@@ -474,16 +480,16 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
         return (
           <g key={w} opacity={on}>
             <circle cx={s.x} cy={s.y} r={layout.trayR + 7} fill="none" stroke="#fff3c9" strokeOpacity="0.32" strokeWidth="10" />
-            <circle cx={s.x} cy={s.y} r={layout.trayR + 3} fill="none" stroke="#fffdf2" strokeWidth="2" />
+            <circle cx={s.x} cy={s.y} r={layout.trayR + 3} fill="none" stroke="#fffdf2" strokeWidth="2.2" strokeDasharray="3.6 1.6" />
           </g>
         );
       })}
-      {hang ? <LossLine layout={layout} views={views} hang={hang} run={line} fade={span(p, 0.8, 1)} /> : null}
+      {hang ? <LossLine glow={`${id}-burst`} layout={layout} views={views} hang={hang} run={line} fade={span(p, 0.8, 1)} /> : null}
     </svg>
   );
 }
 
-function LossLine({ layout, views, hang, run, fade }: { layout: BalanceLayout; views: readonly ScaleView[]; hang: { scale: number; peg: number; w: number }; run: number; fade: number }) {
+function LossLine({ glow, layout, views, hang, run, fade }: { glow: string; layout: BalanceLayout; views: readonly ScaleView[]; hang: { scale: number; peg: number; w: number }; run: number; fade: number }) {
   const from = layout.slot(hang.w);
   const to = holeAt(layout.scales[hang.scale]!, views[hang.scale]!, hang.peg);
   const up = to.y < layout.tray.y;
@@ -520,7 +526,7 @@ function LossLine({ layout, views, hang, run, fade }: { layout: BalanceLayout; v
       ) : null}
       {there ? (
         <g>
-          <circle cx={to.x} cy={to.y} r="17" fill="#ffdc7a" opacity="0.28" />
+          <circle cx={to.x} cy={to.y} r="34" fill={`url(#${glow})`} opacity="0.8" />
           <circle cx={to.x} cy={to.y} r="10" fill="#ffe9ad" fillOpacity="0.3" stroke="#fffdf2" strokeWidth="2.2" />
         </g>
       ) : null}
@@ -589,7 +595,6 @@ export function BalanceBox() {
     const gap = Math.round(top - pin.getBoundingClientRect().top);
     if (gap > 8) setChain(gap);
   }, []);
-  const waiting = box.score.pending;
   return (
     <div ref={ref} className="blb" data-still={box.still ? "" : undefined} style={{ "--chain": `${chain}px` } as CSSProperties}>
       <svg className="blb-body" viewBox="0 0 298 282" aria-hidden="true">
@@ -624,19 +629,19 @@ export function BalanceBox() {
         <path d="M48 96.4H250" stroke="#fff0b0" strokeWidth="1.6" /><path d="M48 98H250" stroke="#2f7a5f" strokeWidth="1.2" />
         <path d="M41 181H257" stroke="#2c6a56" strokeOpacity="0.75" strokeWidth="1.2" />
       </svg>
-      <div className="blb-score" data-long={waiting || box.score.text.length > 3 ? "" : undefined}>{box.score.text}</div>
+      <div className="blb-score" data-long={scoreLength(box.score)}>{box.score.text}</div>
       <ul className="blb-parts" data-count={box.parts.length}>
         {box.parts.map((part) => (
           <li key={part.name}>
             <span className="blb-bell"><svg viewBox="0 0 48 56" aria-hidden="true">
               <circle cx="24" cy="6.5" r="5" fill="none" stroke="#7a4b1c" strokeWidth="4.6" /><circle cx="24" cy="6.5" r="5" fill="none" stroke="#f3cd72" strokeWidth="2.6" />
               <circle cx="24" cy="32.6" r="22.6" fill="#7a4b1c" /><circle cx="24" cy="31.4" r="21.4" fill={`url(#${id}-gold)`} /><circle cx="24" cy="31.4" r="20.6" fill="none" stroke="#fff3bf" strokeOpacity="0.75" strokeWidth="1.1" />
-            </svg><b>{part.shown ?? ""}</b></span>
+            </svg><b data-words={part.text.length > 3 ? "" : undefined}>{part.text}</b></span>
             <em>{part.name}</em>
           </li>
         ))}
       </ul>
-      <p className="blb-line">{box.line}</p>
+      <p className="blb-line" data-long={lineLength(box.line)}>{box.line}</p>
       <button type="button" className="blb-go" onClick={box.button.onPress}>{box.button.label}</button>
     </div>
   );

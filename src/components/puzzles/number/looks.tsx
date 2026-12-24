@@ -3,7 +3,6 @@
  * writes an answer, a log or a score.
  *
  * - `NumberScene`: a game's own world, drawn edge to edge from under the header to the foot (src/polish-number/looks.css).
- * - `PlayCounts`: the moves and par, bold white straight on the background.
  * - `useFinishClock`: how far the round's finish has run, frame by frame, for a finish drawn as one function of time.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
@@ -36,15 +35,6 @@ export function useSceneSize<T extends HTMLElement>(first: SceneSize = { width: 
     return () => observer.disconnect();
   }, []);
   return { ref, size };
-}
-
-/** The moves, the allowance and par: bold white text on the background, no pill (puzzle-finals.md rule 2). */
-export function PlayCounts({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
-  return (
-    <div data-play-counts="" className={`nl-counts${className ? ` ${className}` : ""}`} style={style}>
-      {children}
-    </div>
-  );
 }
 
 export interface FinishClock {

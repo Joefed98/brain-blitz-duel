@@ -162,28 +162,28 @@ export const LOOK_DRIVERS: Record<string, LookDriver> = { target, balance, check
 
 export const BOX_SAMPLES: Record<string, Record<"win" | "loss", BoxSample>> = {
   balance: {
-    win: { score: 193, parts: [["Completion", 150, 150], ["Speed", 23, 30], ["Par hangs", 20, 20]], line: "Solved in 53.2 s" },
-    loss: { score: 94, parts: [["Level scales", 90, 120], ["Early", 4, 10]], line: "3 of 4 scales" },
+    win: { score: 193, parts: [["Finish", 150, 150], ["Par", 20, 20], ["Speed", 23, 30]], line: "Both beams level in 5 hangs" },
+    loss: { score: 94, parts: [["Progress", 94, 130], ["Time", 90, null]], line: "Beam B still tips" },
   },
   kakuro: {
-    win: { score: 197, parts: [["Completion", 150, 150], ["Speed", 27, 30], ["Accuracy", 20, 20]], line: "Solved in 74.2 s" },
-    loss: { score: 101, parts: [["Squares right", 97, 120], ["Early", 4, 8]], line: "15 of 19 squares" },
+    win: { score: 197, parts: [["Finish", 150, 150], ["Clean", 20, 20], ["Speed", 27, 30]], line: "All runs complete" },
+    loss: { score: 101, parts: [["Progress", 101, 130], ["Time", 120, null]], line: "15 of 19 squares" },
   },
   target: {
-    win: { score: 195, parts: [["Completion", 150, 150], ["Speed", 25, 30], ["Par", 20, 20]], line: "Solved in 41.6 s" },
-    loss: { score: 96, parts: [["Not exact", 96, 130]], line: "25 away from 175" },
+    win: { score: 195, parts: [["Finish", 150, 150], ["Par", 20, 20], ["Speed", 25, 30]], line: "175 in 2 steps" },
+    loss: { score: 96, parts: [["Progress", 96, 130], ["Time", 75, null]], line: "150 was 25 short" },
   },
   numpyramid: {
-    win: { score: 195, parts: [["Completion", 150, 150], ["Speed", 25, 30], ["Clean Checks", 20, 20]], line: "Solved in 81.3 s" },
-    loss: { score: 119, parts: [["Stones right", 119, 130]], line: "1 of 2 pairs" },
+    win: { score: 195, parts: [["Finish", 150, 150], ["Clean", 20, 20], ["Speed", 25, 30]], line: "Solved in 81.3 s" },
+    loss: { score: 119, parts: [["Progress", 119, 130], ["Time", 120, null]], line: "1 of 2 pairs" },
   },
   numline: {
-    win: { score: 200, parts: [["Accuracy", 150, 150], ["Speed", 30, 30], ["Consistency", 20, 20]], line: "Solved in 58.1 s" },
-    loss: { score: 102, parts: [["Placed", 97, 120], ["Early", 5, 10]], line: "14 of 15 numbers" },
+    win: { score: 200, parts: [["Finish", 150, 150], ["Consistency", 20, 20], ["Speed", 30, 30]], line: "All 15 inside the band" },
+    loss: { score: 102, parts: [["Progress", 102, 130], ["Time", 90, null]], line: "Placed 14 of 15 numbers" },
   },
   checkout: {
-    win: { score: 194, parts: [["Completion", 150, 150], ["Speed", 24, 30], ["Fewest darts", 15, 15], ["No busts", 5, 5]], line: "Solved in 47.8 s" },
-    loss: { score: 100, parts: [["Targets", 96, 120], ["Early", 4, 8]], line: "4 of 5 targets" },
+    win: { score: 194, parts: [["Finish", 150, 150], ["Bonus", 20, 20], ["Speed", 24, 30]], line: "5 targets in 7 darts" },
+    loss: { score: 100, parts: [["Progress", 100, 130], ["Time", 90, null]], line: "4 of 5 checkouts" },
   },
 };
 

@@ -36,6 +36,8 @@ const OUT = opt("out") ?? ".shots/number-looks";
 const SEED = Number(opt("seed") ?? 41);
 const DPR = Number(opt("dpr") ?? 2);
 const LEVEL = opt("level") ?? "normal";
+// --waiting="Score pending": the boxes as they stand with no score yet.
+const WAITING = opt("waiting");
 const STATES = (opt("states") ?? "easy,normal,hard,expert").split(",");
 const named = args.filter((a) => !a.startsWith("--"));
 const GAMES = named.length ? named : Object.keys(LOOK_DRIVERS);
@@ -125,7 +127,7 @@ async function shoot(game: string, state: string, w: number, h: number): Promise
           const preview = (await import(/* @vite-ignore */ url)) as typeof import("./number-looks/preview");
           await preview.showRoundEnd(type, result, box, p, sample, boxAt);
         },
-        [game, end[1] as "win" | "loss", Boolean(end[2]), share, BOX_SAMPLES[game]![end[1] as "win" | "loss"], end[2] && at ? Number(at) : null] as const,
+        [game, end[1] as "win" | "loss", Boolean(end[2]), share, WAITING ? { score: 0, parts: [], line: opt("line") ?? "", waiting: WAITING } : BOX_SAMPLES[game]![end[1] as "win" | "loss"], end[2] && at ? Number(at) : null] as const,
       );
       await page.waitForTimeout(350);
     }

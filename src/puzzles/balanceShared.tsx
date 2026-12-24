@@ -6,13 +6,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { useGoalProgress, useStageGoal } from "@/components/duel/GameFrame";
+import { PlayCount } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { soundCue } from "@/components/puzzles/numberPolish";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { BalanceFinish, BalanceRevealScene, BalanceScene, BalanceSky, balanceLayout, holeAt, weightAt, type HungWeight, type ScaleView } from "@/components/puzzles/number/balanceLook";
-import { inIntroDemo, PlayCounts } from "@/components/puzzles/number/looks";
+import { inIntroDemo } from "@/components/puzzles/number/looks";
 import { pegDistance, pegIsLeft, scalePegs } from "@/lib/duel/balance";
 import {
   balanceGroupPar,
@@ -195,10 +196,10 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
     <div ref={root} data-polish="balance" data-balance-shared="" data-number-look="" data-balance-look="" data-still={reduced ? "" : undefined} data-stage-column="3" className="flex min-h-0 w-full flex-1 flex-col" style={NO_SCROLL_STYLE}>
       <div ref={arena} data-game-arena="balance" style={{ "--arena-max": "none" } as CSSProperties}>
         <BalanceSky />
-        <PlayCounts style={{ top: layout.countY }}>
+        <PlayCount size="large">
           <b key={note?.n ?? 0} className={note && !reduced ? "nl-refused" : undefined} data-move-limit={group.limit}>{hangs} / {group.limit}</b>
           <span>Par {balanceGroupPar(group)}</span>
-        </PlayCounts>
+        </PlayCount>
         <span className="sr-only" role="status">{said}</span>
         <BalanceScene key={g} layout={layout} views={views} tray={rack} picked={picked} dropped={dropped} still={reduced} />
         {scales.map((scale, i) => {
