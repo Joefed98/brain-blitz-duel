@@ -2,13 +2,15 @@
  * three-switch-check (24 Dec 2026, Joe's decision to switch the 3D view on; headless Chromium): every game in
  * THREE_ENGINE_GAMES on the real practice screen at 390x844, with the shipped switch and no override.
  *
- *  1. Each listed game has a 3D view (THREE_VIEWS), and its 3D canvas shows with no page error.
+ *  1. Each listed game has a 3D view (THREE_VIEWS); its 3D canvas shows with no page error and paints a picture of its own
+ *     (the play screen loses it when that canvas alone is hidden). Nothing here is a claim about speed.
  *  2. Each falls back to its 2D renderer with reduced motion, with Battery saver, on a phone the low-end step-down has
  *     lowered, without WebGL, and after a lost WebGL context.
  *
  *   bun scripts/three-switch-check.ts [<id> ...] [--url=<origin>] [--shots=<folder>]
  */
 import { mkdirSync } from "node:fs";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import type { Browser, Page } from "playwright";
 import { THREE_ENGINE_GAMES } from "../src/config/threeConfig";
 import { THREE_VIEWS } from "../src/lib/three/gate";
@@ -41,6 +43,47 @@ const shown = (page: Page) =>
         !!document.querySelector("[data-three-shown]"),
     };
   });
+
+/** How much of the 3D canvas's place on screen it paints (0 to 1), and in how many colours: the screen with and without it. */
+async function painted(page: Page): Promise<{ share: number; colours: number }> {
+  const clip = await page.evaluate(() => {
+    const b = document.querySelector("canvas[data-three-view]")!.getBoundingClientRect();
+    const [x, y] = [Math.max(0, b.x), Math.max(0, b.y)];
+    return {
+      x,
+      y,
+      width: Math.min(innerWidth, b.right) - x,
+      height: Math.min(innerHeight, b.bottom) - y,
+    };
+  });
+  const pixels = async () => {
+    const img = await loadImage(await page.screenshot({ clip }));
+    const g = createCanvas(img.width, img.height).getContext("2d");
+    g.drawImage(img, 0, 0);
+    return g.getImageData(0, 0, img.width, img.height).data;
+  };
+  const hide = (value: string) =>
+    page.evaluate((v) => {
+      const c = document.querySelector<HTMLCanvasElement>("canvas[data-three-view]");
+      if (c) c.style.opacity = v;
+    }, value);
+  const on = await pixels();
+  await hide("0");
+  const off = await pixels();
+  await hide("");
+  let changed = 0;
+  const colours = new Set<number>();
+  for (let i = 0; i < on.length; i += 4) {
+    const far =
+      Math.abs(on[i]! - off[i]!) +
+      Math.abs(on[i + 1]! - off[i + 1]!) +
+      Math.abs(on[i + 2]! - off[i + 2]!);
+    if (far <= 12) continue;
+    changed++;
+    colours.add(((on[i]! >> 4) << 8) | ((on[i + 1]! >> 4) << 4) | (on[i + 2]! >> 4));
+  }
+  return { share: changed / (on.length / 4), colours: colours.size };
+}
 
 async function open(browser: Browser, origin: string, game: string, mode: Mode) {
   const context = await browser.newContext({
@@ -81,6 +124,7 @@ async function open(browser: Browser, origin: string, game: string, mode: Mode) 
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${SHOTS}/${game}.png` });
     }
+    const paint = mode === "3D" && before.three ? await painted(page) : { share: 0, colours: 0 };
     const lost = { stage: false, three: true };
     if (mode === "3D" && before.three) {
       // The phone takes the picture away mid-round: the same round carries on in 2D.
@@ -91,7 +135,7 @@ async function open(browser: Browser, origin: string, game: string, mode: Mode) 
       for (let i = 0; i < 20 && (await shown(page)).three; i++) await page.waitForTimeout(300);
       Object.assign(lost, await shown(page));
     }
-    return { ...before, lost, errors };
+    return { ...before, paint, lost, errors };
   } finally {
     await context.close();
   }
@@ -116,7 +160,11 @@ try {
     const errs = (e: string[]) => (e.length ? ` (errors: ${e.slice(0, 2).join("; ")})` : "");
     ok(
       on.three && !on.errors.length,
-      `${game}: the 3D view draws with the shipped switch${errs(on.errors)}`,
+      `${game}: the 3D view starts with the shipped switch${errs(on.errors)}`,
+    );
+    ok(
+      on.paint.share > 0.25 && on.paint.colours > 16,
+      `${game}: the 3D view draws (${Math.round(on.paint.share * 100)}% of its place on screen, ${on.paint.colours} colours)`,
     );
     ok(on.lost.stage && !on.lost.three, `${game}: a lost WebGL context carries on in 2D`);
     // One page at a time: several at once run the dev server out of memory.
