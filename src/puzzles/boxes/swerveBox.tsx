@@ -13,13 +13,13 @@ const MINT = "#b6fff0";
 
 /** The seven bars of a digit in a 30 × 60 cell, cut at the corners as the console's are. */
 const SEGMENTS: readonly string[] = [
-  "M5 1h20l-5 6H10z",
-  "M27 3l-5 6v14l3 4 3-3V6z",
-  "M27 57l-5-6V37l3-4 3 3v18z",
-  "M5 59h20l-5-6H10z",
-  "M3 57l5-6V37l-3-4-3 3v18z",
-  "M3 3l5 6v14l-3 4-3-3V6z",
-  "M7 30l4-3.5h8l4 3.5-4 3.5h-8z",
+  "M6 1h18l4 4-3 3H5L2 5z",
+  "M29 6l-6 4v14l3 4 3-3z",
+  "M29 54l-6-4V36l3-4 3 3z",
+  "M6 59h18l4-4-3-3H5l-3 3z",
+  "M1 54l6-4V36l-3-4-3 3z",
+  "M1 6l6 4v14l-3 4-3-3z",
+  "M5 30l3-3.5h14l3 3.5-3 3.5H8z",
 ];
 const LIT: Readonly<Record<string, string>> = { "0": "012345", "1": "12", "2": "01346", "3": "01236", "4": "1256", "5": "02356", "6": "023456", "7": "012", "8": "0123456", "9": "012356" };
 
@@ -82,18 +82,18 @@ export function SwerveBox() {
           </filter>
         </defs>
         <path d="M0 18L101 52l31-16L173 2l41 34 31 16L346 18l-34 128-33 0-39 74-67 62-67-62-39-74-33 0z" fill="url(#swb-hull)" stroke={GOLD} strokeWidth="3" strokeLinejoin="round" />
-        <path d="M8 26L101 58l34-17L173 9l38 32 34 17L338 26l-30 114-33 0-39 76-63 58-63-58-39-76-33 0z" fill="none" stroke="#24548c" strokeWidth="2.4" strokeLinejoin="round" />
+        <path d="M8 26L101 58l34-17L173 9l38 32 34 17L338 26l-30 114-33 0-39 76-63 58-63-58-39-76-33 0z" fill="none" stroke="#24548c" strokeWidth="1.6" strokeLinejoin="round" />
         <path d="M14 33L101 63l36-18L173 15l36 30 36 18L332 33l-27 102" fill="none" stroke="#071229" strokeWidth="2" />
         <path d="M10 28L101 58l34-17L173 10l38 31 34 17L336 28l-30 112-33 0-39 76-61 57-61-57-39-76-33 0z" fill="#fff" filter="url(#swb-grain)" opacity=".34" />
         <ellipse cx="173" cy="108" rx="96" ry="62" fill="url(#swb-glow)" />
-        <path d="M152 38l21-17 21 17M158 42l15-12 15 12" fill="none" stroke={CYAN} strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M152 38l21-17 21 17M158 42l15-12 15 12" fill="none" stroke={CYAN} strokeWidth="1.2" strokeLinecap="round" />
         {PLATES.map((p, i) => (
-          <path key={i} d={p.d} fill="url(#swb-plate)" stroke={p.colour} strokeWidth="1.2" strokeLinejoin="round" />
+          <path key={i} d={p.d} fill="url(#swb-plate)" stroke={p.colour} strokeWidth="0.9" strokeLinejoin="round" />
         ))}
         {cells.map((c, i) => (
-          <g key={i} transform={`translate(${108 + i * 44} 70) skewX(-2) scale(1.38 1.05)`}>
+          <g key={i} transform={`translate(${107 + i * 44} 70) scale(1.44 1.05)`}>
             {SEGMENTS.map((d, k) => (
-              <path key={k} d={d} fill={LIT[c]?.includes(String(k)) ? MINT : "#1d4a4c"} opacity={LIT[c]?.includes(String(k)) ? 1 : 0.55} />
+              <path key={k} d={d} fill={LIT[c]?.includes(String(k)) ? MINT : "#1d4a4c"} opacity={LIT[c]?.includes(String(k)) ? 1 : 0.78} />
             ))}
           </g>
         ))}

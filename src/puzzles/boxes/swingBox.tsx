@@ -46,8 +46,8 @@ export function SwingBox() {
             <stop offset="1" stopColor="#6A361B" />
           </radialGradient>
           <linearGradient id="swb-leaf" x1="0" y1="0" x2="0.3" y2="1">
-            <stop offset="0" stopColor="#BFDC55" />
-            <stop offset="1" stopColor="#7DB43C" />
+            <stop offset="0" stopColor="#CFEC65" />
+            <stop offset="1" stopColor="#84C342" />
           </linearGradient>
           <filter id="swb-wood" x="0" y="0" width="1" height="1">
             <feTurbulence type="fractalNoise" baseFrequency=".035 .55" numOctaves="3" seed="9" />
@@ -88,7 +88,7 @@ export function SwingBox() {
         <path d="M6 66L18 36L106 7L92 34L72 46L78 32L62 50L66 37L46 53L52 40L32 57L39 44L20 61L25 49z" fill="url(#swb-leaf)" stroke="#3E6B22" strokeWidth="1.2" strokeLinejoin="round" />
         <text x="87.500" y="67.500" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 700, fontSize: 13.5, fill: "#C4EE78" }}>TRAIL</text>
         {digits ? (
-          <text x="87.500" y="119" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 800, fontSize: 54, fill: "#FFE58C", stroke: "#4A230F", strokeWidth: 2.4, paintOrder: "stroke", fontVariantNumeric: "tabular-nums" }}>{digits}</text>
+          <text x="87.500" y="121" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 800, fontSize: 58, fill: "#FFE58C", stroke: "#4A230F", strokeWidth: 2.4, paintOrder: "stroke", fontVariantNumeric: "tabular-nums" }}>{digits}</text>
         ) : (
           <FitText x={87.5} y={108} size={20} max={116} style={{ fill: "#FFE58C", fontWeight: 800 }}>{box.score.text}</FitText>
         )}

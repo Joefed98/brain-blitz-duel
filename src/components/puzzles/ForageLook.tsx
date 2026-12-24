@@ -5,6 +5,7 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { wordHuntCols, wordHuntRows } from "@/lib/duel/types";
 import { forageTileValue } from "@/lib/duel/wordRedesign";
 import { squareBoard } from "@/lib/gameFrame/placement";
+import { Burst } from "./wordScene/Burst";
 import { between } from "./wordScene/WordScene";
 import { timed, type SceneEnd } from "./wordScene/sceneEnd";
 import "@/polish-word/forage-look.css";
@@ -35,14 +36,14 @@ const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 /** One leafy spray for the ground's corners, drawn once: leaves in pairs along a bowed stem. */
 const SPRAY = (() => {
   const leaves: string[] = [];
-  for (let i = 0; i < 8; i++) {
-    const t = 0.1 + i * 0.12;
+  for (let i = 0; i < 7; i++) {
+    const t = 0.05 + i * 0.145;
     const x = 100 * t, y = 62 * t * (1.55 - 0.55 * t);
     const lean = 40 - 22 * t;
     for (const side of [-1, 1]) {
       const a = ((lean + side * 48) * Math.PI) / 180;
-      const l = 28 - 9 * t;
-      const tip = [x + Math.cos(a) * l, y + Math.sin(a) * l], nx = -Math.sin(a) * 11, ny = Math.cos(a) * 11;
+      const l = 33 - 10 * t;
+      const tip = [x + Math.cos(a) * l, y + Math.sin(a) * l], nx = -Math.sin(a) * 13, ny = Math.cos(a) * 13;
       const mx = (x + tip[0]!) / 2, my = (y + tip[1]!) / 2;
       leaves.push(`M${x.toFixed(1)} ${y.toFixed(1)}Q${(mx + nx).toFixed(1)} ${(my + ny).toFixed(1)} ${tip[0]!.toFixed(1)} ${tip[1]!.toFixed(1)}Q${(mx - nx).toFixed(1)} ${(my - ny).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`);
     }
@@ -53,21 +54,21 @@ const SPRAY = (() => {
 export function WoodlandGround({ end }: { end: SceneEnd | null }) {
   return (
     <>
-      {end?.result === "loss" ? <span aria-hidden="true" data-t="" className="fg-night" style={timed(200, 1400)} /> : null}
       {[0, 1, 2, 3].map((i) => (
         <svg key={i} aria-hidden="true" className="fg-spray" data-at={i} viewBox="0 0 112 76"><path d="M0 0Q48 46 104 62" fill="none" stroke="currentColor" strokeWidth="1.2" /><path d={SPRAY} fill="currentColor" /></svg>
       ))}
+      {end?.result === "loss" ? <span aria-hidden="true" data-t="" className="fg-night" style={timed(200, 1400)} /> : null}
     </>
   );
 }
 
 /** The word value against the target: bold white on the ground, its bar, and the target's own seed at the end. */
-export function ForageTarget({ value, target, y, className }: { value: number; target: number; y: number; className?: string }) {
+export function ForageTarget({ value, target, y, ended, className }: { value: number; target: number; y: number; ended?: boolean; className?: string }) {
   const share = target > 0 ? Math.min(1, value / target) : 0;
   return (
     <PlayCount size="large"><div className={`fg-target ${className ?? ""}`} style={{ top: y }} data-reached={share >= 1 ? "" : undefined}>
       <span className="fg-target-count"><span className="sr-only">Points </span>{value} / {target}</span>
-      <span aria-hidden="true" className="fg-bar"><i style={{ width: pct(share) }} /><b className="fg-bar-end" /></span>
+      <span aria-hidden="true" className="fg-bar" data-end={ended ? "" : undefined}><i style={{ width: pct(share) }} /><b className="fg-bar-end" /></span>
     </div></PlayCount>
   );
 }
@@ -122,11 +123,12 @@ export function ForageBoard({ grid, path = [], pointer, golden, lit, gridRef, on
               style={{ left: pct((cell % N) / N), top: pct(Math.floor(cell / N) / rows), zIndex: at !== undefined ? 2 : undefined }}
               onPointerDown={onPathStart ? (event) => onPathStart(cell, event) : undefined}
             >
-              <span className={look === "dark" ? "fg-dark" : "word-cap"} data-cap={look === "dark" || look === "cream" ? undefined : look} {...(at !== undefined ? { "data-t": "", style: timed(at, FLARE, { "--lean": `${cell % 2 ? 8 : -5}deg` } as CSSProperties) } : {})}>
-                {at !== undefined ? <span aria-hidden="true" data-t="" className="fg-gold" style={timed(at + FLARE * 0.35, 160)} /> : null}
+              {at !== undefined ? <span aria-hidden="true" data-t="" className="fg-bed" style={timed(at, FLARE)} /> : null}
+              <span className={look === "dark" ? "fg-dark" : "word-cap"} data-cap={look === "dark" || look === "cream" ? undefined : look} {...(at !== undefined ? { "data-t": "", style: timed(at, FLARE, { "--lean": `${cell % 2 ? 8 : -6}deg` } as CSSProperties) } : {})}>
+                {at !== undefined ? <span aria-hidden="true" data-t="" className="fg-gold" style={timed(at + FLARE * 0.3, 130)} /> : null}
                 <span>{letter === "QU" ? "Qu" : letter}</span>
                 <i data-fg-value="" data-left={crossed.has(cell) ? "" : undefined} aria-hidden="true">{forageTileValue(letter)}</i>
-                {at !== undefined ? <span aria-hidden="true" data-t="" className="fg-spark" style={timed(at + FLARE * 0.2, FLARE * 0.9)} /> : null}
+                {at !== undefined ? <Burst style={timed(at + FLARE * 0.28, 230, { left: "50%", top: "26%", width: "150%", zIndex: 2 })} /> : null}
               </span>
             </div>
           );
@@ -138,8 +140,8 @@ export function ForageBoard({ grid, path = [], pointer, golden, lit, gridRef, on
         {end?.result === "loss" ? path.slice(1).map((cell, i) => <Link key={`${path[i]}-${cell}`} line={link(path[i]!, cell)} time={timed(500 + (path.length - 2 - i) * 260, 420)} />) : null}
         {fuse?.links.map(([a, b, t]) => <Link key={`${a}-${b}`} line={link(a, b)} gold time={timed(t, 180)} />)}
       </svg>
-      {won ? [traces[0]?.[0], traces[1]?.[0], traces[2]?.[0]].map((cell, i) => cell === undefined ? null : (
-        <span key={i} aria-hidden="true" data-t="" className="scene-star" style={timed(2700 + i * 200, 900, { left: pct(((cell % N) + 0.8) / N), top: pct((Math.floor(cell / N) + 0.05) / rows), "--rest": 1 } as CSSProperties)} />
+      {won ? [0, 1, 2, 3, 4, 5].map((i) => traces[i]?.[0]).map((cell, i) => cell === undefined ? null : (
+        <span key={i} aria-hidden="true" data-t="" className="scene-star" style={timed(2700 + i * 110, 900, { left: pct(((cell % N) + (i % 2 ? 0.1 : 0.85)) / N), top: pct((Math.floor(cell / N) + 0.05) / rows), "--rest": 1 } as CSSProperties)} />
       )) : null}
     </div>
   );
@@ -216,8 +218,11 @@ function fuseOf(traces: readonly Trace[]) {
 let keystone = "";
 export const setForageKeystone = (letter: string) => { keystone = letter; };
 
-const BODY = "95,15 80,47 22,61 5,100 1,179 30,232 71,245 80,297 230,297 240,245 280,232 309,179 305,100 288,61 230,47 215,15";
-const LEAVES = [[28, 92, -5], [39, 85, 7], [52, 78, 12], [65, 72, 16], [78, 66, 20], [90, 60, 25]] as const;
+const BODY = "96,0 83,42 23,60 4,99 0,180 29,233 70,247 80,297 230,297 240,247 281,233 310,180 306,99 287,60 227,42 214,0";
+const LEAVES = [[27, 91, -4], [39, 84, 4], [52.5, 77, 9], [65, 70, 16], [77, 63, 22], [88, 57, 28]] as const;
+
+/** Pale flecks in the rosette's wood, drawn once. */
+const FLECKS = Array.from({ length: 130 }, (_, i) => `M${(20 + ((i * 97.3) % 270)).toFixed(1)} ${(104 + ((i * 41.7) % 100)).toFixed(1)}h${i % 3 ? 0.8 : 1.4}`).join("");
 
 /** The woodland rosette: the gold tile rises from the board and wooden leaves open around its seed counters. */
 export function WoodlandRosetteBox() {
@@ -230,13 +235,14 @@ export function WoodlandRosetteBox() {
     <div data-woodland-rosette="" data-still={box.still ? "" : undefined} className="fg-rosette">
       <svg aria-hidden="true" viewBox="0 0 310 300">
         <defs>
-          <linearGradient id="fg-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#47705a" /><stop offset="0.32" stopColor="#1f4c3f" /><stop offset="0.55" stopColor="#133a31" /><stop offset="0.8" stopColor="#2a5a48" /><stop offset="1" stopColor="#143a33" /></linearGradient>
-          <linearGradient id="fg-leaf"><stop offset="0" stopColor="#3f8a55" /><stop offset="0.5" stopColor="#a5d98c" /><stop offset="1" stopColor="#4b985d" /></linearGradient>
+          <linearGradient id="fg-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#66835a" /><stop offset="0.22" stopColor="#4a6b4c" /><stop offset="0.4" stopColor="#1f4838" /><stop offset="0.55" stopColor="#173f34" /><stop offset="0.8" stopColor="#33593f" /><stop offset="1" stopColor="#2a4f3b" /></linearGradient>
+          <linearGradient id="fg-leaf"><stop offset="0" stopColor="#4a9461" /><stop offset="0.45" stopColor="#7dbb72" /><stop offset="0.55" stopColor="#8cc87e" /><stop offset="1" stopColor="#6fae79" /></linearGradient>
         </defs>
-        <polygon points={BODY} fill="url(#fg-body)" stroke="#8aa86f" strokeWidth="1.5" strokeLinejoin="round" />
+        <polygon points={BODY} fill="url(#fg-body)" stroke="#b0b079" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d={FLECKS} stroke="#b9d3b4" strokeOpacity="0.3" strokeWidth="0.8" />
         {[1, -1].map((side) => (
           <g key={side} transform={side < 0 ? "translate(310 0) scale(-1 1)" : undefined}>
-            {LEAVES.map(([x, y, turn], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${turn})`}><ellipse className="fg-leaf" style={{ animationDelay: `${240 + i * 45}ms` }} rx="7" ry="21" fill="url(#fg-leaf)" stroke="#2f6b45" strokeWidth="0.8" /></g>)}
+            {LEAVES.map(([x, y, turn], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${turn})`}><g className="fg-leaf" style={{ animationDelay: `${240 + i * 45}ms` }}><ellipse rx="8.7" ry="22" fill="url(#fg-leaf)" /><path d="M0 -20Q1.6 0 0 20" fill="none" stroke="#c4ec9c" strokeWidth="1" /></g></g>)}
           </g>
         ))}
       </svg>
@@ -246,7 +252,7 @@ export function WoodlandRosetteBox() {
       </div>
       <dl>
         {box.parts.map((part, i) => (
-          <div key={part.name} style={{ left: 155 + (i - mid) * pitch, top: 148 - (Math.abs(i - mid) < 0.6 && n > 2 ? 12 : 0), width: n > 3 ? 70 : n === 2 ? 92 : 82, height: n > 3 ? 70 : n === 2 ? 92 : 82, animationDelay: `${420 + i * 90}ms` }}>
+          <div key={part.name} style={{ left: 155 + (i - mid) * pitch, top: 148 - (Math.abs(i - mid) < 0.6 && n > 2 ? 13.5 : 0), width: n > 3 ? 70 : n === 2 ? 92 : 82, height: n > 3 ? 70 : n === 2 ? 92 : 82, animationDelay: `${420 + i * 90}ms` }}>
             <dt>{part.name}</dt><dd data-words={/^\d+$/.test(part.text) ? undefined : ""}>{part.text.replace(/ (?=(s|of)\b.*\d)/, "\u00a0")}</dd>
           </div>
         ))}

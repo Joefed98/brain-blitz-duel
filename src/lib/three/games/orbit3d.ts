@@ -839,6 +839,8 @@ export const threeView: ThreeViewModule<OrbitRev3State> = {
     if (!orbit3dSupports(state)) return null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
+    // The race to the sun (orbitRev 20 on) has its own signed look, in a chunk only its rounds load.
+    if (isRaceState(state)) return (await import("./orbitSun3d")).createOrbitSunView(host) as never;
     return new OrbitView(host, state);
   },
 };

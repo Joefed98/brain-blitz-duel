@@ -40,13 +40,13 @@ export function BlockzoneBox() {
             {piece.plain.map(([x, y]) => square(x, y, piece.col))}
             {part ? (
               <div style={{ position: "absolute", left: piece.x, top: piece.y, width: 116, height: 89, background: piece.col, boxShadow: BEVEL, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, lineHeight: 1.05 }}>
-                <span style={{ fontWeight: 600, fontSize: 30, lineHeight: 1, minHeight: 30, fontVariantNumeric: "tabular-nums" }}>{part.text}</span>
+                <span style={{ fontWeight: 700, fontSize: 31, transform: "scaleX(0.91)", lineHeight: 1, minHeight: 30, fontVariantNumeric: "tabular-nums" }}>{part.text}</span>
                 <span style={{ width: 100, textAlign: "center", fontWeight: 800, textTransform: "uppercase" }}>
                   <FitText px={15}>{part.name}</FitText>
                 </span>
               </div>
             ) : (
-              [0, 1, 2, 3].map((k) => square(piece.x + (k % 2) * 59, piece.y + Math.floor(k / 2) * 47.5, piece.col))
+              <span aria-hidden="true" style={{ position: "absolute", left: piece.x, top: piece.y, width: 116, height: 89, background: piece.col, boxShadow: BEVEL }} />
             )}
           </div>
         );

@@ -540,7 +540,7 @@ export function mcStar(g: Ctx, x: number, y: number, r: number, dir: number, tur
     const pts: Pt[] = [];
     for (let i = 0; i < 8; i++) {
       const a = (i * TAU) / 8;
-      const e = i % 2 ? 6.4 : 18;
+      const e = i % 2 ? 7.2 : 18;
       pts.push([Math.cos(a) * e, Math.sin(a) * e]);
     }
     shape(q, pts, "#E9F0FF", INK, 1.8);
@@ -548,7 +548,7 @@ export function mcStar(g: Ctx, x: number, y: number, r: number, dir: number, tur
       const a = (i * TAU) / 4;
       shape(q, [[0, 0], [Math.cos(a) * 17, Math.sin(a) * 17], [Math.cos(a + TAU / 8) * 6, Math.sin(a + TAU / 8) * 6]], "#7F8FB2");
     }
-    disc(q, 0, 0, 5.6, "#D92B3C", INK, 1.4);
+    disc(q, 0, 0, 6, "#FF3544", INK, 1.4);
     disc(q, 0, 0, 2, "#FFE9C8");
   });
   g.restore();
@@ -578,16 +578,19 @@ export function mcLedge(g: Ctx, x: number, y0: number, y1: number, half: number)
     g.fillRect(-half, 0, half * 2, L);
     for (let i = 0; i < n; i++) {
       rr(g, -w, i * h + 1, w * 2, h - 2, 2.5, "#333C5A");
-      rr(g, -w, i * h + 1, w * 2, h - 5, 2.5, i % 2 ? "#59658E" : "#525E86");
+      rr(g, -w, i * h + 1, w * 2, h - 5, 2.5, i % 2 ? "#485682" : "#39456D");
       g.fillStyle = "rgba(226,234,255,0.55)";
       g.fillRect(-w + 2, i * h + 1, w * 2 - 3, 1.2);
     }
     g.fillStyle = "rgba(255,244,214,0.75)";
     g.fillRect(w - 1, 0, 1.6, L);
+    g.fillStyle = "rgba(13,19,48,0.6)";
+    g.fillRect(-half, 0, 1.8, L);
     for (const y of [0, L - 9]) {
-      rr(g, -half - 2, y, half * 2 + 4, 9, 2.5, "#C98A22", INK, 1.4);
+      rr(g, -half - 1, y, half * 2 + 2, 9, 2.5, "#C98A22", INK, 1.4);
       rr(g, -half - 1, y + 1, half * 2 + 2, 4, 2, "#FFD766");
-      for (const q of [-8, 0, 8]) disc(g, q, y + 4.6, 1.3, "#7A4C0E");
+      // Place the rivets inside even the narrowest dealt cap.
+      for (const q of [-half * 0.68, 0, half * 0.68]) disc(g, q, y + 4.6, 1.3, "#7A4C0E");
     }
   });
 }

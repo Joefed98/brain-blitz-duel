@@ -65,7 +65,7 @@ const LEFT = 8;
 const TOP = 12.6;
 const BTN_H = 44;
 /** A tile's jade underside below its face, and the space a row of tiles takes past its last top edge. */
-const BODY = 5.6;
+const BODY = 6.2;
 
 export interface MahjongTable {
   h: number;
@@ -78,7 +78,7 @@ export interface MahjongTable {
 
 /** The stack fills the table between the header and the buttons; the tiles get shorter on a shorter phone, never their faces. */
 export function mahjongSignedTable(h: number, u: number): MahjongTable {
-  const room = h - (TAP_FOOT + BTN_H + 22) * u - TOP;
+  const room = h - (TAP_FOOT + BTN_H + 18) * u - TOP;
   const halfY = Math.min(46, (room - 6) / 15.744);
   return { h, u, halfY, tileH: halfY * 1.744, liftY: 3 + 0.04 * halfY };
 }
@@ -179,9 +179,9 @@ const SPOTS: readonly (readonly (readonly [number, number])[])[] = [
     [0.5, 0.71],
   ],
   [
-    [0.27, 0.24],
-    [0.5, 0.5],
-    [0.73, 0.76],
+    [0.29, 0.26],
+    [0.48, 0.5],
+    [0.67, 0.74],
   ],
   [
     [0.32, 0.29],
@@ -190,11 +190,11 @@ const SPOTS: readonly (readonly (readonly [number, number])[])[] = [
     [0.68, 0.71],
   ],
   [
-    [0.3, 0.24],
-    [0.7, 0.24],
-    [0.5, 0.5],
-    [0.3, 0.76],
-    [0.7, 0.76],
+    [0.31, 0.255],
+    [0.68, 0.255],
+    [0.495, 0.5],
+    [0.31, 0.745],
+    [0.68, 0.745],
   ],
   [
     [0.32, 0.23],
@@ -274,7 +274,7 @@ function stick(
   ctx.fill();
   ctx.fillStyle = "rgba(255,255,255,0.22)";
   ctx.fillRect(x - w * 0.09, y - h * 0.42, w * 0.18, h * 0.84);
-  ctx.fillStyle = "rgba(255,253,244,0.72)";
+  ctx.fillStyle = "rgba(255,253,244,0.9)";
   ctx.fillRect(x - w / 2, y - 0.6, w, 1.2);
 }
 
@@ -316,14 +316,27 @@ function paintFace(ctx: CanvasRenderingContext2D, face: number): void {
       return;
     }
     const r = n <= 2 ? 8.6 : n <= 4 ? 8 : n <= 6 ? 7 : 6;
-    const tall = n <= 3 ? 20 : n === 4 ? 21 : n <= 6 ? 16.5 : n === 9 ? 15.5 : 14.4;
+    const tall =
+      n === 3
+        ? 25
+        : n === 2
+          ? 20
+          : n === 4
+            ? 21
+            : n === 5
+              ? 19
+              : n <= 6
+                ? 16.5
+                : n === 9
+                  ? 15.5
+                  : 14.4;
     spots.forEach(([fx, fy], i) => {
       if (face < 9) {
         ring(ctx, fx * w, fy * h, r, RINGS[(i + n) % 3]!);
         return;
       }
       const red = (n === 5 && i === 2) || (n === 7 && i === 0) || (n === 9 && i % 3 === 1);
-      stick(ctx, fx * w, fy * h, 7.8, tall, red ? RED : n === 8 && i % 2 ? BLUE : GREEN);
+      stick(ctx, fx * w, fy * h, 8.2, tall, red ? RED : n === 8 && i % 2 ? BLUE : GREEN);
     });
     return;
   }
@@ -346,7 +359,14 @@ function paintFace(ctx: CanvasRenderingContext2D, face: number): void {
 }
 
 /** The mark that ties a keystone to its bridge: the first is a diamond. */
-function mark(ctx: CanvasRenderingContext2D, kind: number, x: number, y: number, r: number): void {
+function mark(
+  ctx: CanvasRenderingContext2D,
+  kind: number,
+  x: number,
+  y: number,
+  r: number,
+  colour = "#7A4F12",
+): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.beginPath();
@@ -380,7 +400,7 @@ function mark(ctx: CanvasRenderingContext2D, kind: number, x: number, y: number,
   ctx.strokeStyle = "rgba(255,240,196,0.9)";
   ctx.lineWidth = 1.2;
   ctx.stroke();
-  ctx.fillStyle = "#7A4F12";
+  ctx.fillStyle = colour;
   ctx.fill();
   ctx.restore();
 }
@@ -395,6 +415,8 @@ interface TileLook {
   gold?: number;
   glow?: number;
   back?: boolean;
+  /** Three layers up or more: its shadow falls past its neighbours on to the tiles below. */
+  high?: boolean;
 }
 
 function tileFace(
@@ -418,8 +440,8 @@ function tileFace(
   ctx.fillStyle = "#167250";
   roundRect(ctx, 2.4, 4, w, h + BODY - 4, 6);
   ctx.fill();
-  ctx.fillStyle = "#D9C89E";
-  roundRect(ctx, 1.3, 1.6, w, h + 0.9, 6);
+  ctx.fillStyle = "#DDCBA0";
+  roundRect(ctx, 1.4, 1.8, w, h + 1.8, 6);
   ctx.fill();
   const r = 5;
   const ivory = ctx.createLinearGradient(0, 0, w * 0.75, h);
@@ -429,10 +451,10 @@ function tileFace(
   ctx.fillStyle = ivory;
   roundRect(ctx, 0, 0, w, h, r);
   ctx.fill();
-  const cap = caps.length ? Math.round(h * 0.215) : 0;
+  const cap = caps.length ? Math.round(h * 0.205) : 0;
   const room = h - cap;
   // Under a cap the face gives up its margins first.
-  const k = Math.min(w / 58, room / (cap ? 68 : 77));
+  const k = Math.min(w / 58, room / (cap ? 74 : 77));
   ctx.save();
   ctx.translate((w - 58 * k) / 2, cap + (room - 77 * k) / 2);
   ctx.scale(k, k);
@@ -444,12 +466,12 @@ function tileFace(
     ctx.clip();
     ctx.globalCompositeOperation = "multiply";
     const down = ctx.createLinearGradient(0, 0, 0, h);
-    const top = shade === 1 ? "#FBF0CB" : "#D0CEB5";
+    const top = shade === 1 ? "#FFF6D8" : "#EFEAD2";
     down.addColorStop(0, top);
-    down.addColorStop(0.45, shade === 1 ? "#E9DCB6" : "#BFBBA1");
-    down.addColorStop(0.7, shade === 1 ? "#C6BB96" : "#A3A18A");
-    down.addColorStop(0.88, shade === 1 ? "#78785C" : "#6B6E5E");
-    down.addColorStop(1, shade === 1 ? "#42493A" : "#363F38");
+    down.addColorStop(0.45, shade === 1 ? "#F0E5C4" : "#DDD6BB");
+    down.addColorStop(0.7, shade === 1 ? "#CDC4A4" : "#BDB9A0");
+    down.addColorStop(0.88, shade === 1 ? "#7E7E68" : "#76796A");
+    down.addColorStop(1, shade === 1 ? "#464D42" : "#3A443D");
     ctx.fillStyle = down;
     ctx.fillRect(0, 0, w, h);
     const side = ctx.createLinearGradient(0, 0, w, 0);
@@ -459,10 +481,12 @@ function tileFace(
       side.addColorStop(0.72, "#C9C4B4");
       side.addColorStop(1, "#8A8A74");
     } else {
-      side.addColorStop(0, "#C4C2B4");
-      side.addColorStop(0.22, "#FAF8F0");
-      side.addColorStop(0.8, "#FFFFFF");
-      side.addColorStop(1, "#E4E0D2");
+      side.addColorStop(0, "#ABA99C");
+      side.addColorStop(0.12, "#DAD6CA");
+      side.addColorStop(0.36, "#FFFFFF");
+      side.addColorStop(0.64, "#FFFFFF");
+      side.addColorStop(0.86, "#E0DCCE");
+      side.addColorStop(1, "#D6D2C4");
     }
     ctx.fillStyle = side;
     ctx.fillRect(0, 0, w, h);
@@ -573,6 +597,15 @@ export function drawSignedTile(
     ctx.fill();
     ctx.restore();
   }
+  if (look.high)
+    signedCached(ctx, "mjHigh", x, y, w, h, 30, (c) => {
+      c.shadowColor = "rgba(0,12,8,0.9)";
+      c.shadowBlur = 16 * (c.getTransform().a || 1);
+      c.shadowOffsetY = 14 * (c.getTransform().a || 1);
+      c.fillStyle = "#04140E";
+      roundRect(c, 1, 2, w - 2, h - 2, 6);
+      c.fill();
+    });
   if (look.back) {
     signedCached(ctx, "mjBack", x, y, w, h, pad, (c) => tileBack(c, w, h));
     return;
@@ -616,7 +649,7 @@ function drawBar(
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.shadowColor = light ? `rgba(255,207,104,${light})` : "rgba(0,10,6,0.8)";
-  ctx.shadowBlur = light ? 12 : 6;
+  ctx.shadowBlur = light ? 12 : 8;
   ctx.shadowOffsetY = light ? 0 : 3;
   const bar = ctx.createLinearGradient(0, y - 3.6, 0, y + 3.6);
   bar.addColorStop(0, "#8A5A1C");
@@ -630,16 +663,16 @@ function drawBar(
   ctx.shadowOffsetY = 0;
   for (const x of [x0, x1]) {
     const clasp = ctx.createLinearGradient(x - 6, y - 6, x + 6, y + 6);
-    clasp.addColorStop(0, "#FFF3CB");
-    clasp.addColorStop(0.55, "#E3B65C");
-    clasp.addColorStop(1, "#9A6A24");
+    clasp.addColorStop(0, "#FFF8DC");
+    clasp.addColorStop(0.5, "#F6DFA4");
+    clasp.addColorStop(1, "#C08F3C");
     ctx.fillStyle = clasp;
     roundRect(ctx, x - 6, y - 6, 12, 12, 2);
     ctx.fill();
     ctx.strokeStyle = "#7A4B14";
     ctx.lineWidth = 0.9;
     ctx.stroke();
-    mark(ctx, kind, x, y, 3.3);
+    mark(ctx, kind, x, y, 2.9, "#4A2E0A");
   }
   ctx.restore();
 }
@@ -748,10 +781,15 @@ function draw(
     shade: free(slot) ? 0 : 1,
     lit: lay.slots[slot]!.x2 <= 5,
     caps: capsOf(s, slot, lay),
+    high: lay.slots[slot]!.z >= 3,
   });
   const moving = Boolean(
     wrong || opened || back || (s.sel >= 0 && view) || freed || (end && !end.win),
   );
+  const ys = end && !end.win ? lay.slots.flatMap((p, i) => (s.face[i]! >= 0 ? [p.y2] : [])) : [];
+  const rowsLeft = ys.length
+    ? ([Math.min(...ys), Math.max(...ys) - Math.min(...ys)] as const)
+    : ([0, 0] as const);
   const stack = (c: CanvasRenderingContext2D, live: boolean) => {
     for (const slot of orderOf(lay)) {
       const face = s.face[slot]!;
@@ -773,7 +811,7 @@ function draw(
       if (freed) {
         if (slot === view!.hold!.b) {
           l.gold = 1;
-          l.glow = 0.75;
+          l.glow = 0.4;
         }
         if (freed.tiles.includes(slot)) {
           l.shade = 0;
@@ -781,7 +819,7 @@ function draw(
         }
       }
       if (end && !end.win) {
-        turnDown(c, end, slot, face, x, y, r, l, lay);
+        turnDown(c, end, slot, face, x, y, r, l, lay, rowsLeft);
         continue;
       }
       if (back?.data.includes(slot)) {
@@ -805,13 +843,13 @@ function draw(
         bar.y,
         b,
         end && !end.win ? 1 - 0.5 * beat(end.ms, 200, 800) : 1,
-        freed?.bridges.includes(b) ? 0.95 : 0,
+        0,
       );
     });
   };
   if (moving || end) {
     drawBaize(ctx, SIGNED_W, h);
-    if (end) drawEndLight(ctx, end, h);
+    if (end && !end.win) drawLossLight(ctx, end.ms, h);
     if (!end?.win) stack(ctx, true);
   } else {
     deviceLayer(ctx, `mahjongSigned|${s.seed}|${h}|${s.face.join(",")}`, (c) => {
@@ -941,15 +979,15 @@ function outline(ctx: CanvasRenderingContext2D, boxes: readonly SignedBox[], alp
 
 /* ================================ The finishes ================================ */
 
-/** The table's light as the round ends: gold cloth for a win, mint behind the stack for a loss. */
-function drawEndLight(ctx: CanvasRenderingContext2D, end: SignedEnd, h: number): void {
-  const a = beat(end.ms, end.win ? 300 : 200, 900);
-  const y = h * (end.win ? 0.42 : 0.45);
+/** Mint light behind the stack as a lost round ends. */
+function drawLossLight(ctx: CanvasRenderingContext2D, ms: number, h: number): void {
+  const a = beat(ms, 200, 900);
+  const y = h * 0.45;
   ctx.save();
   ctx.globalCompositeOperation = "screen";
   const g = ctx.createRadialGradient(SIGNED_W / 2, y, 0, SIGNED_W / 2, y, h * 0.46);
-  g.addColorStop(0, end.win ? `rgba(84,112,58,${0.4 * a})` : `rgba(60,150,112,${0.3 * a})`);
-  g.addColorStop(0.55, end.win ? `rgba(42,78,46,${0.12 * a})` : `rgba(34,104,76,${0.07 * a})`);
+  g.addColorStop(0, `rgba(60,150,112,${0.3 * a})`);
+  g.addColorStop(0.55, `rgba(34,104,76,${0.07 * a})`);
   g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, SIGNED_W, h);
@@ -967,9 +1005,15 @@ function turnDown(
   r: SignedBox,
   look: TileLook,
   lay: MahjongLayout,
+  rowsLeft: readonly [top: number, rows: number],
 ): void {
   const place = lay.slots[slot]!;
-  const from = (look.shade >= 1 ? 350 : 1150) + place.y2 * 34 + place.x2 * 14;
+  // Row by row from the top one left; a tall stack's rows follow closer, so it is all down in the same time.
+  const [top, rows] = rowsLeft;
+  const from =
+    (look.shade >= 1 ? 270 : 1080) +
+    (place.y2 - top) * Math.min(100, 700 / Math.max(1, rows)) +
+    place.x2 * 16;
   const k = Math.max(0, Math.min(1, (end.ms - from) / 300));
   if (k <= 0) {
     drawSignedTile(ctx, face, x, y, r.w, r.h, look);
@@ -996,20 +1040,23 @@ function drawWin(
   const face = before && s.lastA >= 0 ? before[s.lastA]! : 29;
   const ra = s.lastA >= 0 ? at(s.lastA) : { x: 60, y: h * 0.4, w: TILE_W, h: table.tileH };
   const rb = s.lastB >= 0 ? at(s.lastB) : { ...ra, x: 270 };
-  const SLAM = 720;
+  const SLAM = 800;
   const w = 83;
   const tall = 111;
-  const rise = beat(ms, 1500, 700);
+  const rise = easeInOut(Math.max(0, Math.min(1, (ms - 1480) / 850)));
   const cx = SIGNED_W / 2;
   const cy = h * 0.439 + (h * 0.357 - h * 0.439) * rise;
+  // The cloth sinks a little so the light reads.
+  ctx.fillStyle = `rgba(0,10,6,${0.16 * beat(ms, 0, 500)})`;
+  ctx.fillRect(0, 0, SIGNED_W, h);
   // The rays open as the tiles meet, flare, then settle.
-  const open = beat(ms, SLAM - 380, 560);
+  const open = Math.max(0, Math.min(1, (ms - 150) / 850)) ** 1.3;
   if (open > 0) {
     const flare = 0.5 + 0.5 * (1 - beat(ms, SLAM + 250, 900));
-    const reach = Math.min(247, h * 0.32) * (0.55 + 0.45 * open);
+    const reach = Math.min(247, h * 0.32) * (0.86 + 0.14 * open);
     const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, reach);
-    g.addColorStop(0, `rgba(240,214,120,${0.85 * open * flare})`);
-    g.addColorStop(0.55, `rgba(214,196,108,${0.55 * open * flare})`);
+    g.addColorStop(0, `rgba(244,208,116,${0.95 * open * flare})`);
+    g.addColorStop(0.55, `rgba(214,188,102,${0.52 * open * flare})`);
     g.addColorStop(1, "rgba(190,186,104,0)");
     ctx.save();
     ctx.translate(cx, cy);
@@ -1020,19 +1067,16 @@ function drawWin(
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
       ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, reach, a, a + Math.PI / 16);
+      ctx.arc(cx, cy, reach, a, a + Math.PI / 14.6);
       ctx.closePath();
     }
     ctx.fill();
     ctx.restore();
   }
   const k = Math.min(1, ms / SLAM);
-  // Back a little first, then in with weight, and one small knock as they meet.
-  const go =
-    k < 0.32
-      ? -0.1 * Math.sin((k / 0.32) * (Math.PI / 2))
-      : -0.1 + 1.1 * ((k - 0.32) / 0.68) ** 2.6;
-  const knock = ms > SLAM ? Math.exp(-(ms - SLAM) / 90) * Math.cos((ms - SLAM) / 38) * 5 : 0;
+  // In with a swing, growing and tilting as they come, and one small knock as they meet.
+  const go = 0.5 - 0.5 * Math.cos(Math.PI * k);
+  const knock = ms > SLAM ? Math.exp(-(ms - SLAM) / 90) * Math.cos((ms - SLAM) / 38) * 3 : 0;
   const left = ra.x <= rb.x ? ra : rb;
   const right = left === ra ? rb : ra;
   const grown = Math.max(0, Math.min(1, go));
@@ -1058,14 +1102,17 @@ function drawWin(
     ctx.scale(tw / w, th / tall);
     drawSignedTile(ctx, face, -w / 2, -tall / 2, w, tall, {
       shade: 0,
-      gold: beat(ms, SLAM - 200, 300),
+      gold: beat(ms, 250, 300),
       glow: 0.5 * beat(ms, SLAM - 60, 300),
     });
     // The tiles take the light they stand in.
-    const warm = beat(ms, SLAM - 40, 260) * 0.52;
+    const warm = beat(ms, 150, 700);
     if (warm > 0) {
-      ctx.fillStyle = `rgba(233,209,150,${warm})`;
       roundRect(ctx, -w / 2, -tall / 2, w, tall, 5);
+      ctx.fillStyle = `rgba(236,224,190,${0.3 * warm})`;
+      ctx.fill();
+      ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = `rgba(243,229,194,${warm})`;
       ctx.fill();
     }
     ctx.restore();
