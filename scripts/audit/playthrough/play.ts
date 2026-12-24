@@ -152,7 +152,7 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
   const mark = (name: string) => (marks[name] = Math.round(performance.now() - began) / 1000);
   const run = (ms: number) => page.clock.runFor(Math.max(1, Math.round(ms)));
   const read = () => page.evaluate(READ) as Promise<any>;
-  const gate = (draw: boolean, gl = draw) => page.evaluate(([d, g]) => void Object.assign((window as any).__pt, { draw: d, gl: g }), [draw, gl]);
+  const gate = (draw: boolean, gl = draw) => args.includes("--draw-all") ? Promise.resolve() : page.evaluate(([d, g]) => void Object.assign((window as any).__pt, { draw: d, gl: g }), [draw, gl]);
   const shot = async (name: string, measure = true) => {
     const file = `${level}-${size[0]}-${view}-${kind}-${String(n.i++).padStart(2, "0")}-${name}.jpg`;
     await page.screenshot({ path: `${dir}/${file}`, type: "jpeg", quality: 78 });
@@ -279,7 +279,7 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
       }
       s = await read();
     }
-    await gate(true, false);
+    await gate(true);
     for (let i = 0; i < 200 && s.moment?.phase !== "box" && !s.reveal; i++) {
       if (s.moment?.phase === "marquee" && !rec.marquee) {
         rec.marquee = true;
@@ -287,7 +287,7 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
         await gate(true);
         await run(34);
         await shot("marquee");
-        await gate(true, false);
+        await gate(true);
       }
       await run(100);
       await wait(20);
@@ -312,6 +312,11 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
       s = await read();
       rec.box = s.box;
       await shot("box");
+      if (args.includes("--draw-all")) for (const n of [2, 3]) {
+        await run(200);
+        await wait(300);
+        await shot(`box${n}`);
+      }
       const go = page.locator("[data-round-end-box] button").last();
       rec.button = await go.innerText().catch(() => null);
       // A real tap (Playwright's own click waits for frames the held clock never gives).
