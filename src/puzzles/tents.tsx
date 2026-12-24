@@ -477,7 +477,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encoded, locked]);
 
-  const end = useLookEnd("tents", { win: TENTS_WIN_MS, loss: TENTS_LOSS_MS }, { onLoss: () => soundCue("tents.campLost") });
+  const end = useLookEnd("tents");
   // The finish the board draws: the win's light walks to the player's own tents; the loss shows the ways and the places of
   // the deal's layout, worked out on the phone from the public half.
   const ending = end?.result ?? null;
@@ -569,12 +569,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       solved={solving}
       end={end}
       count={`${moves} ${moves === 1 ? "move" : "moves"}`}
+      easy={height < size ? { cols: size, rows: height, maxCell: 44, around: [38, 55] } : undefined}
       actions={
-        <LookActions data-game-controls="actions" data-logic-dock="tents">
-          <LookButton attrs={{ "data-tents-undo": "" }} disabled={!canUndo} onPress={undo}>
+        <LookActions dock="tents">
+          <LookButton tone="green" attrs={{ "data-tents-undo": "" }} disabled={!canUndo} onPress={undo}>
             Undo
           </LookButton>
-          <LookButton attrs={{ "data-tents-reset": "" }} disabled={!canReset} onPress={reset}>
+          <LookButton tone="green" attrs={{ "data-tents-reset": "" }} disabled={!canReset} onPress={reset}>
             Reset
           </LookButton>
         </LookActions>

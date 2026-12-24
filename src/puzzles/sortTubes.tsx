@@ -165,11 +165,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   // The signed finishes. Win: the flask filled last pops its cork and the others follow in turn. Loss (the clock, or the
   // pours running out): the unfinished layers glint and fall still, and light pools under every sealed flask. All of it is
   // css on `data-tubes-finish`.
-  const end = useLookEnd(
-    "tubes",
-    { win: TUBES_WIN_MS, loss: TUBES_LOSS_MS },
-    { cause: replay.outOfPours ? "pours" : "clock", onWin: () => soundCue("tubes.allGlow"), onLoss: () => soundCue("tubes.cloudOver") },
-  );
+  const end = useLookEnd("tubes");
   const ending = end?.result ?? null;
   const finishWait = useMemo(() => (ending === "win" ? Math.round(Math.min(700, Math.max(0, landsAt.current - performance.now()))) : 0), [ending]);
   // Each cork's own soft ting as it pops, in the rack's order (PotionRack's `--d`).
@@ -379,11 +375,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
         </span>
       }
       actions={
-        <LookActions data-game-controls="actions" data-logic-dock="tubes" className="gap-3">
-          <LookButton disabled={!canEdit || Boolean(end)} on={stuck} onPress={undo}>
+        <LookActions dock="tubes" className="gap-3">
+          <LookButton tone="indigo" disabled={!canEdit || Boolean(end)} on={stuck} onPress={undo}>
             Undo
           </LookButton>
-          <LookButton disabled={!canEdit || Boolean(end)} onPress={reset}>
+          <LookButton tone="indigo" disabled={!canEdit || Boolean(end)} onPress={reset}>
             Reset
           </LookButton>
         </LookActions>

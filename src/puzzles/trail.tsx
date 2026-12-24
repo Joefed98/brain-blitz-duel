@@ -182,7 +182,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   // The signed finishes: a pulse runs back along the path from its last number and lifts each stone; at the buzzer the
   // hills darken and the path stays lit to its last step. All of it is css on `data-trail-finish`.
-  const end = useLookEnd("trail", { win: TRAIL_WIN_MS, loss: TRAIL_LOSS_MS }, { onWin: () => soundCue("trail.goldCrown"), onLoss: () => soundCue("trail.pathBreak") });
+  const end = useLookEnd("trail");
 
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the deal's path on the board, worked
   // out from the public half by the shared solver, without sending it.
@@ -327,15 +327,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     <LookStage
       game="trail"
       end={end}
+      easy={side === 5 ? { cols: side, rows: side, maxCell: 76, around: [8, 0] } : undefined}
       attrs={{ "data-polish": "trail", "data-play-area": "" }}
       style={NO_TOUCH}
       count={rules ? <CrossingCounts rules={rules} path={slots} preview={end ? null : preview} /> : `Path ${dragLength} / ${total}`}
       actions={
-        <LookActions data-game-controls="actions" data-logic-dock="trail" className="gap-3">
-          <LookButton disabled={idle} onPress={undo}>
+        <LookActions dock="trail" className="gap-3">
+          <LookButton tone="violet" disabled={idle} onPress={undo}>
             Undo
           </LookButton>
-          <LookButton disabled={idle} onPress={reset}>
+          <LookButton tone="violet" disabled={idle} onPress={reset}>
             Reset
           </LookButton>
         </LookActions>

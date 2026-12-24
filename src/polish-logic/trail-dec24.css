@@ -32,7 +32,7 @@
   --look-btn-rim: #a295c5; /* design-lint-ignore: game art */
 }
 
-[data-look="trail"] > .look-actions > .look-btn > .look-btn-face {
+[data-look="trail"] > .look-actions .look-btn > .look-btn-face {
   position: relative;
   top: 1px;
   font-size: 15.5px;
@@ -80,7 +80,7 @@
 
 /* ---------------------------------------------------------------- the board */
 .trb-touch {
-  --b: min(100cqw - 8px, 100cqh, 620px);
+  --b: min(var(--look-board-w, 100cqw - 8px), 100cqh, 620px);
   flex: none;
   width: var(--b);
   height: var(--b);
@@ -410,10 +410,10 @@
   --look-btn-ledge: #1c1d3d; /* design-lint-ignore: game art */
   --look-btn-rim: #6a6590; /* design-lint-ignore: game art */
 }
-[data-puzzle-surface] .look-stage[data-look="trail"][data-look-end] > .look-actions > .look-btn {
+[data-puzzle-surface] .look-stage[data-look="trail"][data-look-end] > .look-actions .look-btn {
   filter: none;
 }
-[data-look="trail"][data-look-end] > .look-actions > .look-btn > .look-btn-face {
+[data-look="trail"][data-look-end] > .look-actions .look-btn > .look-btn-face {
   opacity: 0.42;
 }
 [data-look="trail"][data-look-still] .trb :is(.trb-halos > circle, .trb-stone, .trb-stone > b, .trb-spark) {

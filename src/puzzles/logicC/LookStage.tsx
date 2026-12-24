@@ -1,9 +1,9 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-import { PlayCount } from "@/components/frame/Placement";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { PlayActions, PlayButton, PlayCount, type PlayTone } from "@/components/frame/Placement";
+import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
+import { squareBoard } from "@/lib/gameFrame/placement";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
-import type { RoundOutcome } from "@/lib/roundEnd/types";
 import "@/polish-logic/looks-logic-c.css";
 
 /**
@@ -22,37 +22,46 @@ export interface LookEnd {
   still: boolean;
 }
 
-const endOf = (outcome: RoundOutcome, still: boolean): LookEnd =>
-  outcome.result === "win" ? { result: "win", cause: "", still } : { result: "loss", cause: outcome.cause, still };
-
-/**
- * The finish a stage draws: the shared round-end moment (src/lib/roundEnd/moment.ts), and until its sequence calls it, the
- * puzzle frame's own finish call on the verdict or the buzzer, so the same finish plays in both. `cause` names a loss that
- * is not the clock's.
- */
-export function useLookEnd(
-  type: string,
-  ms: { win: number; loss: number },
-  extra: { cause?: string | undefined; onWin?: () => void; onLoss?: () => void } = {},
-): LookEnd | null {
+/** The finish a stage draws: the shared round-end moment (src/lib/roundEnd/moment.ts), held on its last frame under the box. */
+export function useLookEnd(type: string): LookEnd | null {
   const moment = useRoundEnd(type);
-  const [local, setLocal] = useState<LookEnd | null>(null);
-  const latest = useRef(extra);
-  latest.current = extra;
-  useBoardFinish({
-    win: ({ reduced }) => {
-      setLocal({ result: "win", cause: "", still: reduced });
-      latest.current.onWin?.();
-      return reduced ? 240 : ms.win;
-    },
-    loss: ({ reduced }) => {
-      setLocal({ result: "loss", cause: latest.current.cause ?? "clock", still: reduced });
-      latest.current.onLoss?.();
-      return reduced ? 240 : ms.loss;
-    },
-  });
-  if (!moment) return local;
-  return endOf(moment.outcome, moment.still);
+  if (!moment) return null;
+  const { outcome, still } = moment;
+  return outcome.result === "win" ? { result: "win", cause: "", still } : { result: "loss", cause: outcome.cause, still };
+}
+
+/** An Easy board of square cells: its shape, the signed Easy picture's own cell, and what its frame takes of the room (CSS px). */
+export interface EasyBoard {
+  cols: number;
+  rows: number;
+  maxCell: number;
+  around: readonly [number, number];
+}
+
+/** A play area this wide is a computer's or a TV's: the board fills it as it always has, still in square cells. */
+const PHONE_MAX = 480;
+
+/** The shared `squareBoard` for the room the stage gives, as css lengths (`--look-cell`, `--look-board-w`, `--look-board-h`). */
+function useEasyBoard(easy: EasyBoard | undefined) {
+  const arena = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
+  const on = easy !== undefined;
+  useBeforePaint(() => {
+    const el = arena.current;
+    if (!on || !el) return;
+    const measure = () => {
+      const { clientWidth: width, clientHeight: height } = el;
+      if (width && height) setRoom((was) => (was?.width === width && was.height === height ? was : { width, height }));
+    };
+    measure();
+    const seen = new ResizeObserver(measure);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [on]);
+  if (!easy || !room) return { arena, vars: undefined };
+  const { cols, rows, maxCell, around } = easy;
+  const board = squareBoard(cols, rows, { width: room.width - around[0], height: room.height - around[1] }, room.width > PHONE_MAX ? Infinity : maxCell);
+  return { arena, vars: { "--look-cell": `${board.cell}px`, "--look-board-w": `${board.width}px`, "--look-board-h": `${board.height}px` } as CSSProperties };
 }
 
 export function LookStage({
@@ -67,6 +76,7 @@ export function LookStage({
   actions,
   scenery,
   style,
+  easy,
   arena,
   attrs,
 }: {
@@ -86,11 +96,14 @@ export function LookStage({
   /** Drawn behind everything, the whole play space (the game's own background art). */
   scenery?: ReactNode;
   style?: CSSProperties;
+  /** Easy's square board; other levels size themselves in css. */
+  easy?: EasyBoard | undefined;
   /** Extra attributes for the board's box. */
   arena?: Record<string, unknown>;
   /** Extra attributes for the stage. */
   attrs?: Record<string, unknown>;
 }) {
+  const board = useEasyBoard(easy);
   return (
     <div
       {...attrs}
@@ -115,7 +128,7 @@ export function LookStage({
           {count}
         </span>
       </PlayCount>
-      <div {...arena} data-game-arena="logic" className="look-arena">
+      <div {...arena} ref={board.arena} data-game-arena="logic" className="look-arena" style={board.vars}>
         {children}
       </div>
       {pad}
@@ -124,17 +137,18 @@ export function LookStage({
   );
 }
 
-/** The buttons' row under the board: a `LookStage`'s `actions`. */
-export function LookActions({ children, className = "", ...rest }: { children: ReactNode; className?: string; "data-game-controls": string; "data-logic-dock": string }) {
+/** The shared bottom buttons' row (components/frame/Placement.tsx), in its place under the board: a `LookStage`'s `actions`. */
+export function LookActions({ dock, children, className = "" }: { dock: string; children: ReactNode; className?: string }) {
   return (
-    <div {...rest} className={`look-actions ${className}`}>
-      {children}
+    <div data-logic-dock={dock} className={`look-actions ${className}`}>
+      <PlayActions>{children}</PlayActions>
     </div>
   );
 }
 
-/** One of the buttons under the board: its words, the game's own colour (the `--look-btn-*` tokens). */
+/** One shared `PlayButton`, at the signed Logic buttons' size and in the game's own paint (the `--look-btn-*` tokens). */
 export function LookButton({
+  tone,
   children,
   disabled,
   onPress,
@@ -143,6 +157,7 @@ export function LookButton({
   className,
   attrs,
 }: {
+  tone: PlayTone;
   children: ReactNode;
   disabled?: boolean;
   onPress: () => void;
@@ -153,9 +168,9 @@ export function LookButton({
   attrs?: Record<string, unknown>;
 }) {
   return (
-    <button
-      type="button"
+    <PlayButton
       {...attrs}
+      tone={on ? "gold" : tone}
       className={`look-btn${className ? ` ${className}` : ""}`}
       disabled={disabled}
       onClick={onPress}
@@ -164,6 +179,6 @@ export function LookButton({
       data-on={on ? "" : undefined}
     >
       <span className="look-btn-face">{children}</span>
-    </button>
+    </PlayButton>
   );
 }

@@ -444,11 +444,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const cells = size * height;
   const coveredNow = shikakuCovered(rects, clues, size);
   useLogicCounter(`Covered ${coveredNow}/${cells}`);
-  const end = useLookEnd(
-    "shikaku",
-    { win: SHIKAKU_WIN_MS, loss: SHIKAKU_LOSS_MS },
-    { onWin: () => soundCue("shikaku.cardsGold"), onLoss: () => soundCue("shikaku.gapsShown") },
-  );
+  const end = useLookEnd("shikaku");
 
   useEffect(() => {
     onDraftAnswer?.(encoded);
@@ -556,12 +552,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       solved={solving}
       end={end}
       count={`Covered ${coveredNow} / ${cells}`}
+      easy={turn ? { cols: shownCols, rows: shownRows, maxCell: 54, around: [2, 1] } : undefined}
       actions={
-        <LookActions data-game-controls="actions" data-logic-dock="shikaku">
-          <LookButton disabled={!canUndo} onPress={undo}>
+        <LookActions dock="shikaku">
+          <LookButton tone="steel" disabled={!canUndo} onPress={undo}>
             Undo
           </LookButton>
-          <LookButton disabled={!canReset} onPress={reset}>
+          <LookButton tone="steel" disabled={!canReset} onPress={reset}>
             Reset
           </LookButton>
         </LookActions>

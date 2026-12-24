@@ -22,7 +22,7 @@
 }
 /* A square is as wide as the field allows; the plaques, the frame and the gate's posts keep their own room. */
 .camp-fit {
-  --camp-cell: min((100cqw - 38px) / var(--camp-cols, 8), (100cqh - 55px) / var(--camp-rows, 8));
+  --camp-cell: var(--look-cell, min((100cqw - 38px) / var(--camp-cols, 8), (100cqh - 55px) / var(--camp-rows, 8)));
   flex: none;
   padding: 0 4px 23px 0;
 }
@@ -497,7 +497,7 @@
 [data-puzzle-play]:has([data-look="tents"][data-look-end]) > .screen-background {
   filter: none;
 }
-[data-look="tents"][data-look-end="win"] .look-actions > .look-btn {
+[data-look="tents"][data-look-end="win"] .look-actions .look-btn {
   filter: brightness(0.62);
   transition: filter 500ms ease-out;
 }
