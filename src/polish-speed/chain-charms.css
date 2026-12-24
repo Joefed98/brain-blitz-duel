@@ -56,6 +56,11 @@
 
 /* The performance box: a locket 303 px across, its chain hanging above it. */
 .chain-box { position: relative; width: 303px; height: 303px; font-family: var(--jz-font); filter: drop-shadow(0 12px 12px rgb(1 4 12 / 0.55)); }
+/* The upper left of the bevel catches the same light as the pendant. */
+.chain-box-inside::before {
+  content: ""; position: absolute; left: 2px; top: 25px; width: 80px; height: 48px; pointer-events: none;
+  background: radial-gradient(ellipse 50% 4%, #fff6cf, transparent), radial-gradient(closest-side, rgb(255 208 98 / 0.65), transparent);
+}
 .chain-box-gold { position: absolute; inset: 0; overflow: visible; }
 .chain-box-inside { position: absolute; inset: 0; }
 .chain-box-score { position: absolute; left: 34px; right: 34px; top: 31px; text-align: center; font-size: 61px; line-height: 66px; font-weight: 900; color: #ffdf80; font-variant-numeric: tabular-nums; }
@@ -69,10 +74,10 @@
 .chain-box[data-parts="2"] .chain-box-part[data-at="1"] { left: 209.5px; }
 .chain-box-part > b { position: absolute; top: 0; height: 64px; display: grid; place-items: center; font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .chain-box-part > b[data-words] { width: 34px; font-size: 12px; line-height: 13px; text-align: center; }
-.chain-box-part > span { margin-top: 6px; font-size: 15.5px; line-height: 18px; font-weight: 800; white-space: nowrap; }
-.chain-box-line { position: absolute; left: 38px; right: 38px; top: 199px; height: 26px; margin: 0; display: grid; place-items: center; font-size: 15.5px; line-height: 14px; font-weight: 800; text-align: center; color: #ffd062; }
+.chain-box-part > span { margin-top: 6px; font-size: 16px; line-height: 18px; font-weight: 800; white-space: nowrap; }
+.chain-box-line { position: absolute; left: 38px; right: 38px; top: 199px; height: 26px; margin: 0; display: grid; place-items: center; font-size: 16px; line-height: 14px; font-weight: 850; text-align: center; color: #ffd062; }
 .chain-box-button {
-  position: absolute; left: 82.5px; top: 231px; width: 138px; height: 44px; padding: 0 0 6px; border: 0; font: 800 17px/1 var(--jz-font); color: #17213a;
+  position: absolute; left: 82.5px; top: 231px; width: 138px; height: 44px; padding: 0 0 6px; border: 0; font: 900 17px/1 var(--jz-font); color: #17213a;
   background: linear-gradient(180deg, #faeab2, #d3a068) 0 0 / 100% 38px no-repeat, linear-gradient(#8e4f22, #8e4f22); border-radius: 21px;
 }
 .chain-box-lid { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
@@ -84,6 +89,7 @@
 @keyframes chain-box-swing { 0% { transform: translateY(-560px) rotate(0); } 34% { transform: translateY(12px) rotate(5deg); } 70% { transform: rotate(-3deg); } 100% { transform: none; } }
 @keyframes chain-box-lid { 0% { transform: perspective(700px); opacity: 1; } 85% { opacity: 1; } 100% { transform: perspective(700px) rotateY(-96deg); opacity: 0; } }
 @keyframes chain-box-ink { 0% { opacity: 0; } 100% { opacity: 1; } }
+:is([data-battery-saver], [data-reduced-effects]) :is(.chain-stage, .chain-box, .chain-stage *, .chain-box *) { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .chain-stage *, .chain-box, .chain-box * { animation: none !important; transition: none !important; }
 }

@@ -13,15 +13,17 @@
  *  7. Scoring: 160 + 40, ten gold landings pay, an untouched run is 0.
  *  8. The replay is deterministic and tamper-proof, and the state stays in whole numbers.
  *  9. The picture: every stretch drawn where it is touched, the crossing drawn over its real ticks, the reveal's figures.
+ *  10. The signed look (24 Dec 2026): hazards drawn within 2 px of the ticks they are touched on, his boots on the face, no words, the finishes.
  */
 import { readFileSync } from "node:fs";
 import { flipCheckpoint, flipGameFor, FLIP_RUN_TICKS } from "../src/lib/arcade/flip";
 import {
   caveCourse, caveInit, CAVE_LEVELS, caveScore, CAVE_STD_SPEC, caveStdParts, caveStep, caveSurface, caveTouches, CAVE_CRUMBLE, CAVE_CRYSTAL, CAVE_ROUGH, CAVE_STONE, CV, FLIP_REV_CAVE,
   GATE_BED, GATE_CHOICE, GATE_CHOICE_FAST, GATE_CRUMBLE, GATE_LAVA, GATE_ROW, GATE_STEP, GATE_TRIPLE, type CaveSpan, type CaveState,
-  caveAir,
+  caveAir, caveCourseShare,
 } from "../src/lib/arcade/flipCave";
-import { CAVE_VIEW } from "../src/lib/arcade/flipCave.renderer";
+import { CAVE_VIEW, caveCourseShown, caveEye, caveMoment, HALF, reach } from "../src/lib/arcade/flipCave.renderer";
+import { FLIP_FINISH_MS, FLIP_WIN, flipOutcome } from "../src/lib/arcade/flipFinish.renderer";
 import { revealStdParts } from "../src/lib/arcade/revealStdParts";
 import { generateFlip, pinFlipPreCave } from "../src/lib/duel/arcade.server";
 import { FLIP_V16_DEAL } from "../src/lib/duel/flipDealV16.server";
@@ -253,6 +255,52 @@ for (const level of ACTION_LEVELS) {
   const src = readFileSync("src/lib/arcade/flipCave.renderer.ts", "utf8");
   ok(CAVE_VIEW > 0 && CAVE_VIEW < 1 && /const at = \(t: number\) => sc\.zw\(\(t \/ 60\) \* CAVE_VIEW\);/.test(src) && /a: \(h\.a \/ 60\) \* CAVE_VIEW, b: \(h\.b \/ 60\) \* CAVE_VIEW/.test(src), "picture: spikes, lava, surfaces and gold are drawn from their first tick to their last");
   ok(flipGameFor(16, "hard") === flipGameFor(16, "hard") && flipGameFor(16).runTicks === FLIP_RUN_TICKS, "stage: one game object a level, over the same minute");
+}
+
+/* 10. The signed look (24 Dec 2026): drawn where the run touches it, and read only. */
+{
+  const seed = FLIP_V16_DEAL.expert[0]!;
+  const events = caveSolve(seed, "expert")!.events;
+  const eye = (now: number, roll = 0) => caveEye({} as CanvasRenderingContext2D, 390, 792, now, roll);
+  let s = caveInit(seed, "expert");
+  let k = 0;
+  let worst = 0;
+  let ahead = 0;
+  let feet = 0;
+  let turned = 0;
+  let rolls = 0;
+  while (!s.ended) {
+    s = caveStep(s, events[k]?.t === s.tick + 1 ? events[k++]! : null);
+    const v = eye(s.tick);
+    const at = caveMoment(s);
+    // A stretch's near edge is under his boots on the tick it begins, and its far edge on the tick it ends.
+    for (const h of caveCourseShown(s).haz) {
+      const r = reach(v, h);
+      const px = v.f * (HALF + v.over);
+      if (h.a === s.tick) worst = Math.max(worst, Math.abs(px / r.a - px / v.back));
+      if (h.b === s.tick) worst = Math.max(worst, Math.abs(px / r.b - px / v.back));
+      if (!s.cave.lost && h.a > s.tick && r.a <= v.back) ahead++;
+    }
+    // On a face his boots are on it, and only then.
+    const on = caveAir(s) <= 0 || caveAir(s) >= 1;
+    const out = Math.max(Math.abs(at.me.x), Math.abs(at.me.y));
+    if (on) feet = Math.max(feet, Math.abs(out - HALF));
+    if (!s.flipT) turned = Math.max(turned, Math.abs(at.roll - s.side));
+    rolls = Math.max(rolls, Math.abs(at.roll - at.me.q));
+  }
+  ok(worst < 2, `look: a hazard's two edges are drawn at his boots on its first and last ticks (${worst.toFixed(3)} px off at most)`);
+  ok(ahead === 0, "look: nothing he has yet to reach is drawn behind him");
+  ok(feet < 1e-9, "look: his boots are on the face whenever he touches one");
+  ok(turned === 0 && rolls < 1, "look: the camera rolls with him, and the face he runs on is square and down");
+  const before = JSON.stringify(s);
+  caveCourseShown(s);
+  caveMoment(s);
+  ok(JSON.stringify(s) === before, "look: the picture reads the run and changes nothing in it");
+  ok(s.cave.clean === CV.gates && flipOutcome(s).result === "win" && caveCourseShare(s) === 1 && caveCourseShare(caveInit(seed, "expert")) === 0, "finish: a clean run is a win, at the end of the header's strip");
+  const poor = { ...s, cave: { ...s.cave, clean: 20, golds: 0 } };
+  ok(caveScore(poor) < FLIP_WIN && flipOutcome(poor).result === "loss" && [FLIP_FINISH_MS.win, FLIP_FINISH_MS.loss].every((ms) => typeof ms === "number" && ms >= 2500 && ms <= 4000), "finish: under 150 is lost, and each finish lasts 2.5 to 4 seconds");
+  const drawn = ["flipCave", "flipFinish"].map((n) => readFileSync(`src/lib/arcade/${n}.renderer.ts`, "utf8")).join("");
+  ok(!/fillText|strokeText/.test(drawn), "look: no words on the play screen or its finishes");
 }
 
 if (failures.length) {

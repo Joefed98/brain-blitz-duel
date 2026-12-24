@@ -173,8 +173,8 @@ export function swRiver(g: Ctx, shift: number, ry: number, H: number): void {
     const q = rng(14);
     for (let i = 0; i < 52; i++) {
       const v = q() ** 1.3;
-      const w = 8 + v * 26;
-      rr(c, q() * SW_TILE - w, ry + 8 + v * (deep - 12), w * 2, 1.3 + v * 1.1, 1, `rgba(206,255,240,${0.62 - 0.36 * v})`);
+      const w = 5 + v * 18;
+      rr(c, q() * SW_TILE - w, ry + 8 + v * (deep - 12), w * 2, 1 + v * 0.7, 1, `rgba(206,255,240,${0.55 - 0.34 * v})`);
     }
     for (const x of [280, 670]) {
       c.save();
@@ -677,7 +677,15 @@ export function swSplash(g: Ctx, x: number, y: number, t: number, size: number):
       const tall = size * (wide ? 0.95 - 0.3 * Math.abs(s) : 1.2 - 0.55 * Math.abs(s)) * (0.7 + 0.5 * q()) * Math.sin(Math.PI * Math.min(1, up * 0.9 + 0.1));
       const lean = s * size * (0.5 + (wide ? 0.6 : 0.9) * up);
       const w = wide ? 3 + 6 * q() : 2 + size * 0.05;
-      shape(g, [[x + s * size * 0.32 - w, y + 2], [x + s * size * 0.32 + lean, y - tall], [x + s * size * 0.32 + w, y + 2]], `rgba(196,250,238,${((wide ? 0.5 : 0.72) * a).toFixed(3)})`);
+      const base = x + s * size * 0.32;
+      const tip = base + lean;
+      g.beginPath();
+      g.moveTo(base - w, y + 2);
+      g.quadraticCurveTo(base + lean * 0.32 - w, y - tall * 0.65, tip, y - tall);
+      g.quadraticCurveTo(base + lean * 0.32 + w, y - tall * 0.65, base + w, y + 2);
+      g.fillStyle = `rgba(196,250,238,${((wide ? 0.5 : 0.72) * a).toFixed(3)})`;
+      g.fill();
+      if (wide) disc(g, tip + lean * 0.06, y - tall * 1.04, w * 0.35, rgba("#E0FFF6", 0.85 * a));
     }
     for (let i = 0; i < 18; i++) {
       const s = q() * 2 - 1;

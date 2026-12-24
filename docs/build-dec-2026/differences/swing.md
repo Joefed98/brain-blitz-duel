@@ -27,3 +27,9 @@ Built 24 December 2026, now on swingRev 22 (the bigger Captain), second pass the
 
 The splash, as wide as the view and as tall as signed; the river loss ending on the flag, the sky and the brown tree when they
 are within a view of him; the clock loss's Captain at the left; the box's wood grain, rings and thin edge on the green arrow.
+
+## Codex polish
+
+The rope carries the hanging vine's weight and leaves down to the hand. More of the real approach stays in gold on a win. Shorter glints separate the bands of water. Curved jets and drops break up the splash, and its resting rings fit the visible river. More light shows through the closing canopy. The score is larger and the green arrow brighter.
+
+The grip still turns at the ring. The Captain, waterline, course, chase and landing view keep the limits above. The score remains in Archivo.

@@ -5,6 +5,7 @@
   --board-wood: repeating-linear-gradient(180deg, rgb(24 8 2 / 0.42) 0 1px, transparent 1px 5px), repeating-linear-gradient(180deg, rgb(255 170 96 / 0.13) 0 1px, transparent 2px 7px), repeating-linear-gradient(180deg, rgb(20 6 0 / 0.34) 0 2px, transparent 3px 17px), linear-gradient(180deg, #6d3c20, #54301b 22%, #40230f 45%, #5a3019 60%, #82462a 78%, #6d3a1f 88%, #5b3019); /* design-lint-ignore: game art (the scoreboard) */
   --board-brass: linear-gradient(180deg, #b26c1e, #ffe9a4 26%, #e1a03a 46%, #fff0b4 56%, #b8691c 78%, #f0c25c); /* design-lint-ignore: game art (the scoreboard) */
   position: relative;
+  top: 9px;
   width: calc(var(--u) * 324);
   height: calc(var(--u) * 249);
   font-family: var(--jz-font);
@@ -53,7 +54,7 @@
   z-index: 1;
   max-width: calc(var(--u) * 104);
   color: #fbd98a; /* design-lint-ignore: game art (the scoreboard) */
-  font-size: calc(var(--u) * 44);
+  font-size: calc(var(--u) * 46);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -154,7 +155,7 @@ li[data-side="right"] .pool-board-rings {
   height: calc(var(--u) * 40);
   margin: 0;
   color: #fdf0c0; /* design-lint-ignore: game art (the scoreboard) */
-  font-size: max(12px, calc(var(--u) * 14.5));
+  font-size: max(12px, calc(var(--u) * 15));
   font-weight: 800;
   line-height: 1.15;
   text-align: center;

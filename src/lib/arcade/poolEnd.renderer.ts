@@ -119,8 +119,8 @@ export function paintPoolLight(ctx: CanvasRenderingContext2D, l: PoolLight, k: R
     const to = Math.atan2(POOL_MID_Y + (y < POOL_MID_Y ? 160 : y > POOL_MID_Y + 20 ? -160 : 0) - y, POOL_W / 2 - x);
     const far = 640;
     const b = ctx.createRadialGradient(x, y, 6, x, y, far);
-    b.addColorStop(0, `rgba(255,214,186,${0.042 * k.beam})`);
-    b.addColorStop(0.3, `rgba(232,190,160,${0.04 * k.beam})`);
+    b.addColorStop(0, `rgba(255,214,186,${0.058 * k.beam})`);
+    b.addColorStop(0.3, `rgba(232,190,160,${0.055 * k.beam})`);
     b.addColorStop(1, "rgba(210,170,140,0)");
     // Many thin leaves, so its sides fall away softly.
     for (let i = 0; i < 9; i++) {
@@ -137,8 +137,8 @@ export function paintPoolLight(ctx: CanvasRenderingContext2D, l: PoolLight, k: R
       const R = k.ringAt;
       const g = ctx.createRadialGradient(x, y, Math.max(0, R - 190), x, y, R + 6);
       g.addColorStop(0, "rgba(230,196,160,0)");
-      g.addColorStop(0.9, `rgba(232,196,164,${0.09 * k.ring})`);
-      g.addColorStop(0.965, `rgba(250,220,190,${0.13 * k.ring})`);
+      g.addColorStop(0.9, `rgba(232,196,164,${0.14 * k.ring})`);
+      g.addColorStop(0.965, `rgba(250,220,190,${0.21 * k.ring})`);
       g.addColorStop(1, "rgba(230,196,160,0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, POOL_W, POOL_H);
@@ -148,8 +148,8 @@ export function paintPoolLight(ctx: CanvasRenderingContext2D, l: PoolLight, k: R
   if (l.win) {
     // The whole near cloth takes the light.
     const wash = ctx.createRadialGradient(x, y, 40, x, y, 520);
-    wash.addColorStop(0, `rgba(246,208,160,${0.36 * k.flare})`);
-    wash.addColorStop(0.5, `rgba(226,184,150,${0.24 * k.flare})`);
+    wash.addColorStop(0, `rgba(246,208,160,${0.46 * k.flare})`);
+    wash.addColorStop(0.5, `rgba(226,184,150,${0.30 * k.flare})`);
     wash.addColorStop(1, "rgba(220,180,140,0)");
     ctx.fillStyle = wash;
     ctx.fillRect(POOL_CL, POOL_CT, POOL_CR - POOL_CL, POOL_CB - POOL_CT);

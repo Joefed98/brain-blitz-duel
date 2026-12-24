@@ -75,6 +75,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   vertigo: () => import("@/lib/three/games/vertigo3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Orbit (the Action redesign build, 18 Dec 2026): the chase camera on orbitRev 19 (orbit3d.ts).
   orbit: () => import("@/lib/three/games/orbit3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Roofbound (the December 2026 looks): the lava cave, and the one Captain running it (flipCave3d.ts, flipRev 16).
+  flip: () => import("@/lib/three/games/flipCave3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Iron Wall (the Action redesign build, 18 Dec 2026): first person from the wall (bastion3d.ts), display only.
   bastion: () => import("@/lib/three/games/bastion3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Ringer's comeback cabinet (alleyRollRev 3, 18 Dec 2026): behind the switch like the others (src/config/threeConfig.ts).

@@ -23,7 +23,7 @@ import { BAND_STRICT_MARK, bandStrict, bandRetarget, bandCurveOf, BAND_TARGET_MA
 import { speedBonusCurve } from "../duel/speedPar";
 import { stdBandParts, stdCore, stdLine, stdPartLine, stdSpecPart, stdSpeed, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
 import { ANG_QUARTER } from "./trig";
-import { isOrbitRace, isRaceState, orbitRaceLevelOf, ORBIT_RACE_STD_SPEC, raceBreakdown, raceCourseFrom, raceInit, raceStep, type OrbitRaceFields } from "./orbitRace";
+import { isOrbitRace, isRaceState, ORBIT_CRAFT_BODY, orbitRaceLevelOf, ORBIT_RACE_STD_SPEC, raceBreakdown, raceCourseFrom, raceInit, raceStep, type OrbitRaceFields } from "./orbitRace";
 import { ocBonus, ocExtraOf, ocWindow, type OcWindow } from "./overcharge";
 import {
   FP,
@@ -36,6 +36,7 @@ import {
   ORBIT_INPUT_CHECKPOINT,
   ORBIT_INPUT_TAP,
   ORBIT_LOOKAHEAD,
+  ORBIT_REV_CRAFT,
   ORBIT_ROCKET_DIAMETER,
   ORBIT_SAFE_RUN,
   ORBIT_TOTAL,
@@ -1729,7 +1730,7 @@ export function orbitStartForPuzzle(p: { orbitRev?: number | undefined; planets?
     if (!p.planets || p.planets.length === 0) return null;
     const level = orbitRaceLevelOf(p.level);
     const extras = decodeOrbitExtras(p.extras);
-    const course = raceCourseFrom(p.planets, decodeOrbitHoles(p.holes ?? []), extras.moons, extras.fields, level);
+    const course = raceCourseFrom(p.planets, decodeOrbitHoles(p.holes ?? []), extras.moons, extras.fields, level, (p.orbitRev ?? 0) >= ORBIT_REV_CRAFT ? ORBIT_CRAFT_BODY : undefined);
     return () => raceInit(course, level);
   }
   const start = orbitRev3StartFor(p.orbitRev, orbitXpRev(p.orbitRev) ? decodeOrbitExtras(p.extras) : null, p.level);
