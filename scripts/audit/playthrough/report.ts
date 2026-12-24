@@ -9,7 +9,7 @@ const [dir, ...only] = process.argv.slice(2);
 const said = new Map<string, Map<string, string[]>>();
 for (const game of only.length ? only : readdirSync(dir!).sort()) {
   const file = `${dir}/${game}/runs.jsonl`;
-  if (!existsSync(file)) continue;
+  if (!existsSync(file) || !readFileSync(file, "utf8").trim()) continue;
   // A run played again replaces the first.
   const runs = new Map<string, any>();
   for (const line of readFileSync(file, "utf8").trim().split("\n")) {
@@ -22,6 +22,7 @@ for (const game of only.length ? only : readdirSync(dir!).sort()) {
   for (const [at, r] of runs) {
     for (const e of new Set<string>(r.errors)) say(e.replace(/\s+/g, " ").slice(0, 330), at);
     for (const [screen, m] of Object.entries(r.screens as Record<string, Record<string, string[]>>)) for (const [kind, list] of Object.entries(m)) for (const t of list) if (!/ 9\.9px( \(10\.0px\))?$/.test(t)) say(`${kind}: ${t}`, `${at}/${screen}`);
+    for (const t of r.revealText ?? []) say(`reveal text: ${t}`, at);
     for (const t of r.canvasText ?? []) say(`canvas text: ${t.replace(/ x\d+$/, "")}`, at);
     if (r.graded && r.endTick !== r.sim.ticks) say(`TOOL: the page ended at tick ${r.endTick}, the sim at ${r.sim.ticks}`, at);
     if (!r.graded) continue;

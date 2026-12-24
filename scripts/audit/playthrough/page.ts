@@ -25,6 +25,10 @@ export const PAGE_INIT = `(() => {
   for (const name of ["fillText", "strokeText"]) {
     const real = C[name];
     C[name] = function (text, x, y, w) {
+      if (this.canvas.isConnected && this.globalAlpha > 0.15 && String(text).trim()) {
+        const m = this.getTransform();
+        (this.canvas.__texts || (this.canvas.__texts = {}))[String(text)] = (Number((size.exec(this.font) || [])[1]) || 0) * Math.hypot(m.a, m.b);
+      }
       if (live(this) && this.globalAlpha > 0.15) {
         const c = this.canvas, m = this.getTransform(), css = c.clientWidth ? c.clientWidth / c.width : 1;
         const px = (Number((size.exec(this.font) || [])[1]) || 0) * Math.hypot(m.a, m.b) * css;
@@ -48,6 +52,27 @@ export const PAGE_INIT = `(() => {
       if (real) G.prototype[name] = function (...a) { if (P.gl) return real.apply(this, a); };
     }
 })();`;
+
+/**
+ * Words under 10 px on the answer reveal, measured as shown: the reveal's own fit scales a picture after the game has
+ * drawn it, so its labels' size is the drawn one times the canvas's size on the page.
+ */
+export const REVEAL_TEXT = `(() => {
+  const out = [], see = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(el).visibility !== "hidden" ? r : null; };
+  for (const c of document.querySelectorAll("canvas")) {
+    const r = see(c);
+    if (!r || !c.__texts) continue;
+    for (const [t, px] of Object.entries(c.__texts)) { const at = (px * r.width) / c.width; if (at < 9.95) out.push('"' + t + '" ' + at.toFixed(1) + "px"); }
+  }
+  for (const el of document.querySelectorAll("body *")) {
+    if (!(el instanceof HTMLElement) || el.closest(".sr-only") || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const r = see(el);
+    if (!r || !el.offsetWidth) continue;
+    const at = parseFloat(getComputedStyle(el).fontSize) * (r.width / el.offsetWidth);
+    if (at < 9.95) out.push('"' + el.textContent.trim().slice(0, 40) + '" ' + at.toFixed(1) + "px (page)");
+  }
+  return [...new Set(out)].slice(0, 12);
+})()`;
 
 /** The React props of the first ancestor whose props carry `field`. */
 const FIBER = `(el, field) => { const k = el && Object.keys(el).find((x) => x.startsWith("__reactFiber$")); for (let f = k ? el[k] : null; f; f = f.return) if (f.memoizedProps && f.memoizedProps[field] !== undefined) return f.memoizedProps[field]; return null; }`;

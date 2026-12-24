@@ -21,7 +21,7 @@ import { fromCrossJSON, fromJSON } from "seroval";
 import type { PuzzleData } from "../../../src/lib/duel/types";
 import { THREE_ENGINE_GAMES } from "../../../src/config/threeConfig";
 import { practiceGameUrl } from "../../practice-side-lib";
-import { measureScreen, PAGE_INIT, READ } from "./page";
+import { measureScreen, PAGE_INIT, READ, REVEAL_TEXT } from "./page";
 import { planRuns, STRONG_TYPES, type PlannedRun } from "./runs";
 
 const args = process.argv.slice(2);
@@ -351,6 +351,7 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
     await shot("reveal");
     s = await read();
     rec.reveal = s.reveal;
+    rec.revealText = await page.evaluate(REVEAL_TEXT);
     const pt = await page.evaluate(() => (window as any).__pt);
     if (rec.errors.length && pt.from?.length) rec.from = pt.from;
     rec.cues = pt.cues.map((c: any) => c[1]).filter((c: string) => /finish|box|end|over|lost|won|win|complete|fail|crash|time|marquee|bank/i.test(c));
