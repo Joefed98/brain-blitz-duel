@@ -46,6 +46,11 @@ export function TcPaints({ id }: { id: string }) {
         <stop offset="0.8" stopColor="#f3bb52" />
         <stop offset="1" stopColor="#ffd263" />
       </linearGradient>
+      <linearGradient id={`${id}mouth`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#1c0030" stopOpacity="0.86" />
+        <stop offset="0.45" stopColor="#25003e" stopOpacity="0.66" />
+        <stop offset="1" stopColor="#25003e" stopOpacity="0.12" />
+      </linearGradient>
       <radialGradient id={`${id}face`} cx="0.4" cy="0.2" r="0.85">
         <stop offset="0" stopColor="#7c4456" />
         <stop offset="0.55" stopColor="#4c2338" />
@@ -62,7 +67,7 @@ const SHAPES: readonly { body: readonly string[]; mid: readonly [number, number]
   { body: ["M37.6 47.6A25.6 25.6 0 1 1 60.6 47.6V60.6H80V72.6H64.5V82H76V96H37.6Z M49 14.6A8.6 8.6 0 1 0 49 31.8A8.6 8.6 0 1 0 49 14.6Z"], mid: [54, 47] },
   { body: ["M22.6 6.5H76.8L93 58H7.4Z", "M43 57.5H57.4V82H70.5L76 92H24L30 82H43Z"], mid: [50, 50] },
   { body: ["M31 84.5 5 57C1 45 2 35 10 30C10.5 19 21 12 33 15C38 5.5 61 5.5 67 15C79 12 89.5 19 90 30C98 35 99 45 95 57L69 84.5 75.5 94H24.5Z"], mid: [50, 50] },
-  { body: ["M71 29C97 25 108 38 104 50C100 62 86 70 69 71V59.5C80 58 89 52.5 91 47C92 41 83 38 71 40Z", "M9.5 21V67C9.5 80 22 87.5 41 87.5C60 87.5 72.5 80 72.5 67V21Z", "M9.5 21C9.5 15.5 23 12 41 12C59 12 72.5 15.5 72.5 21C72.5 26.5 59 30 41 30C23 30 9.5 26.5 9.5 21Z"], mid: [57, 49] },
+  { body: ["M71 24C95 20 105.5 34 101.5 47.5C97.5 60 85 68.5 68.5 69.5V60C78.5 58.5 88.5 51 90 44C90.3 36.5 82 32.5 71 33.3Z", "M9.5 21L11.5 65C11.8 78 23 85 41 85C59 85 70.2 78 70.5 65L72.5 21Z", "M9.5 21C9.5 15.5 23 12 41 12C59 12 72.5 15.5 72.5 20.6C72.5 25.6 59 28.7 41 28.7C23 28.7 9.5 26 9.5 21Z"], mid: [53.6, 46.3] },
   { body: ["M39 8H62V32L92 80C93 85 91 88 86 88H14C9 88 7 85 8.5 80L39 32Z"], mid: [50, 46] },
 ];
 export const tcMiddle = (o: number) => SHAPES[o]!.mid;
@@ -71,7 +76,7 @@ const shine = { stroke: "#fff", strokeLinecap: "round" as const, strokeLinejoin:
 const line = { stroke: TC_NAVY, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
 
 /** What lies on the shapes: seams, bands and the light on the enamel. */
-function details(o: number, fill: string): ReactNode {
+function details(o: number, fill: string, mouth: string): ReactNode {
   switch (o) {
     case 0:
       return (
@@ -118,13 +123,14 @@ function details(o: number, fill: string): ReactNode {
     case 5:
       return (
         <>
-          <path d="M12.5 68C23 78 58 78 70 69V66C70 80 58 85.5 41 85.5C24 85.5 12.5 80 12.5 68Z" fill="#30004f" fillOpacity="0.42" />
-          <path d="M12 72C22 81 58 82 69 74.5" {...line} strokeWidth="2.9" />
-          <ellipse cx="41" cy="21.3" rx="26" ry="5" fill="#25003e" fillOpacity="0.72" stroke={TC_NAVY} strokeWidth="1.9" />
-          <path d="M16.5 18.5C22 16.2 32 15.3 41 15.3" {...shine} strokeWidth="3" opacity="0.85" />
-          <path d="M18 36V61Q18.5 66 22 68.5" {...shine} strokeWidth="3.4" opacity="0.8" />
-          <path d="M24.5 37V46" {...shine} strokeWidth="2.2" opacity="0.5" />
-          <path d="M76 38C88 36 95 41 93 47C92 50 90 53 87 55" {...shine} strokeWidth="2.6" opacity="0.66" />
+          <path d="M13.5 65C23 75 58 75.5 68.5 66.5V65C68.2 77 58 82.8 41 82.8C24 82.8 13.8 77 13.5 65Z" fill="#30004f" fillOpacity="0.42" />
+          <path d="M13.8 70C23 78.5 58 79.5 68.2 72.5" {...line} strokeWidth="2.3" />
+          <path d="M11.9 21C11.9 24.6 24 26.6 41 26.6C58 26.6 70.1 24.4 70.1 20.7C70.1 17 58 14 41 14C24 14 11.9 17 11.9 21Z" {...line} strokeWidth="1.7" />
+          <ellipse cx="41" cy="20" rx="26.4" ry="4.7" fill={mouth} stroke={TC_NAVY} strokeWidth="1.3" />
+          <path d="M16.5 17.6C22 15.3 32 14.4 41 14.4" {...shine} strokeWidth="2.9" opacity="0.82" />
+          <path d="M18 32.5V57Q18.5 62 22 64.5" {...shine} strokeWidth="3" opacity="0.8" />
+          <path d="M24.5 33.5V42.5" {...shine} strokeWidth="1.7" opacity="0.5" />
+          <path d="M75.5 31.6C86 30.4 93.5 35 92.3 41C91.8 43.5 91 45.5 89 47.5" {...shine} strokeWidth="2.4" opacity="0.66" />
         </>
       );
     default:
@@ -157,21 +163,47 @@ export const TcObject = memo(function TcObject({ o, c, id, flat = false }: { o: 
       )}
       {body.map((d, i) => (
         <g key={i} strokeLinejoin="round" fillRule="evenodd">
-          <path d={d} fill={fill} stroke={tcPaint(id, "gold")} strokeWidth="5.2" />
-          <path d={d} fill="none" stroke={TC_NAVY} strokeWidth="2.9" />
+          <path d={d} fill={fill} stroke={tcPaint(id, "gold")} strokeWidth={o === 5 ? 4.5 : 5.2} />
+          <path d={d} fill="none" stroke={TC_NAVY} strokeWidth={o === 5 ? 2 : 2.9} />
         </g>
       ))}
-      {details(o, tcPaint(id, `d${c}`))}
+      {details(o, tcPaint(id, `d${c}`), tcPaint(id, "mouth"))}
+    </>
+  );
+});
+
+/** The same object as a gilt piece with a thick edge under it: how the finish throws and locks them. */
+const TcPiece = memo(function TcPiece({ o, c, id }: { o: number; c: number; id: string }) {
+  const { body } = SHAPES[o]!;
+  const whole = body.join("");
+  return (
+    <>
+      <g fill="#04050d" stroke="#04050d" strokeLinejoin="round" fillRule="evenodd">
+        <path d={whole} transform="translate(1.5 11)" strokeWidth="9" opacity="0.2" />
+        <path d={whole} transform="translate(1 8.5)" strokeWidth="6" opacity="0.3" />
+      </g>
+      <g stroke="#4a2d1c" fill="#4a2d1c" strokeWidth="5.6" strokeLinejoin="round" fillRule="evenodd">
+        <path d={whole} transform="translate(0 5)" />
+        <path d={whole} transform="translate(0 2.6)" stroke="#a87c48" />
+      </g>
+      {body.map((d, i) => (
+        <g key={i} strokeLinejoin="round" fillRule="evenodd">
+          <path d={d} fill={tcPaint(id, `c${c}`)} stroke="#5d3a20" strokeWidth="6" />
+          <path d={d} fill="none" stroke="#dcae66" strokeWidth="3.8" />
+          <path d={d} fill="none" stroke={TC_NAVY} strokeWidth="1.5" />
+        </g>
+      ))}
+      {details(o, tcPaint(id, `d${c}`), tcPaint(id, "mouth"))}
     </>
   );
 });
 
 /** An object with its middle on (x, y): `size` units to its 100, turned by `turn` degrees. */
-export function TcPlaced({ o, c, x, y, size, turn = 0, id, flat }: { o: number; c: number; x: number; y: number; size: number; turn?: number; id: string; flat?: boolean | undefined }) {
+export function TcPlaced({ o, c, x, y, size, turn = 0, id, flat, gilt }: { o: number; c: number; x: number; y: number; size: number; turn?: number; id: string; flat?: boolean | undefined; gilt?: boolean }) {
   const [mx, my] = tcMiddle(o);
   return (
     <g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${turn.toFixed(2)}) scale(${(size / 100).toFixed(4)}) translate(${-mx} ${-my})`}>
-      <TcObject o={o} c={c} id={id} flat={flat} />
+      {gilt ? <TcPiece o={o} c={c} id={id} /> : <TcObject o={o} c={c} id={id} flat={flat} />}
     </g>
   );
 }

@@ -6,7 +6,7 @@ import { TC_FIRST_MS, TC_FLIP_MS, TC_AGREED_MISS_MS, tcAnswers, trueColoursRule,
 
 import type { DriverCtx } from "../driver";
 import type { Recipe, Recipes } from "./recipe";
-import { letItEnd, stageDeal } from "./stageDeal";
+import { cssOnTheHeldClock, letItEnd, letTimeCatchUp, stageDeal } from "./stageDeal";
 
 const REACT_MS = 640;
 /** The taps for a round: "ok" grabs the answer, "late" lets the card go, "wrong" grabs another. */
@@ -28,6 +28,8 @@ const run = (how: (i: number) => "ok" | "late" | "wrong"): Recipe => ({
   play: async ({ page }) => {
     const list = taps(await stageDeal<TrueColoursPuzzleData>(page, "[data-true-colours-stage]"), how);
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 400);
+    await cssOnTheHeldClock(page);
+    await letTimeCatchUp(page, list.at(-1)!.at);
     for (let i = 0; i < 400 && (await card(page).getAttribute("data-tc-face")) !== "up"; i++) await page.clock.runFor(20);
     let at = TC_FIRST_MS;
     for (const tap of list) {

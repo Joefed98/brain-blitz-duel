@@ -1142,6 +1142,7 @@ function TrayStage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmi
         {TC_OBJECTS.slice(0, rule.n).map((o, i) => {
           const [x, y] = discs.at[i]!;
           const top = v.Y(642);
+          // The tray runs to the foot of the screen; the thumbs' areas end above the 16 px every control keeps clear.
           return (
             <button
               key={o.id}
@@ -1154,7 +1155,7 @@ function TrayStage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmi
                 e.preventDefault();
                 grab(i);
               }}
-              style={{ left: x - discs.pitch / 2, width: discs.pitch, top, height: (y - top) * 2 }}
+              style={{ left: x - discs.pitch / 2, width: discs.pitch, top, height: Math.min((y - top) * 2, v.h - 16 - top) }}
             />
           );
         })}

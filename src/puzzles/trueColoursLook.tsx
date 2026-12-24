@@ -8,6 +8,7 @@ import { memo, useEffect, useId, useState, type CSSProperties } from "react";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { TC_CARDS, TC_OBJECTS, type TrueColoursItem } from "@/lib/duel/trueColours";
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { roundEndProgress, type RoundEndMoment } from "@/lib/roundEnd/moment";
 
 import { TC_GLOW, TC_WORD_INK, TcObject, TcPaints, TcPlaced, tcMiddle, tcPaint } from "./trueColoursObjects";
@@ -106,15 +107,15 @@ function Defs({ id }: { id: string }) {
       </linearGradient>
       {TC_GLOW.map((colour, i) => (
         <radialGradient key={i} id={`${id}g${i}`}>
-          <stop offset="0" stopColor={colour} stopOpacity="0.56" />
-          <stop offset="0.45" stopColor={colour} stopOpacity="0.25" />
+          <stop offset="0" stopColor={colour} stopOpacity="0.68" />
+          <stop offset="0.45" stopColor={colour} stopOpacity="0.3" />
           <stop offset="1" stopColor={colour} stopOpacity="0" />
         </radialGradient>
       ))}
       <radialGradient id={`${id}haze`} cx="0.5" cy="0.5" r="0.72">
-        <stop offset="0" stopColor="#75506f" />
-        <stop offset="0.5" stopColor="#5f4366" />
-        <stop offset="1" stopColor="#30244f" />
+        <stop offset="0" stopColor="#925f80" />
+        <stop offset="0.5" stopColor="#76507a" />
+        <stop offset="1" stopColor="#33264f" />
       </radialGradient>
       <linearGradient id={`${id}cone`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#ffe6c8" stopOpacity="0.42" />
@@ -154,7 +155,7 @@ function Marks({ id, v, marks, wave = null, held = 0 }: { id: string; v: TcView;
         const x = v.X(markX(i));
         return (
           <g key={i}>
-            {m && held > 0 ? <rect x={x - 3} y={y - 3} width={w + 6} height={h + 6} rx={7} fill="#ffc552" opacity={0.1 * held} /> : null}
+            {m && held > 0 ? <rect x={x - 3} y={y - 3} width={w + 6} height={h + 6} rx={7} fill="#ffc552" opacity={0.2 * held} /> : null}
             <rect x={x} y={y + h - tall} width={w} height={tall} rx={3.6 * v.s} fill={m ? tcPaint(id, "lit") : "#524152"} stroke={m ? "#ffe9a6" : "#756179"} strokeWidth="1" />
           </g>
         );
@@ -317,26 +318,31 @@ const LOCK: readonly [number, number, number][] = [
   [330.5, 561, -5], [264, 579, 6], [196, 583, 3], [127, 580, -3], [62, 560, 3], [53.7, 484, 5], [43.7, 414, -4], [41, 339, 4], [44, 265, -3], [52.6, 190, 5],
 ];
 
-/** One of the twenty at `p`: ten fly out large and settle, ten follow them. */
+/** Half way through, the ten large ones fly round the card here: x, y and turn, each to the lock of twice its number. */
+const PEAK: readonly [number, number, number][] = [
+  [79, 170, 22], [186, 118, 8], [296, 156, 27], [330, 264, 42], [326, 396, -20], [306, 514, 24], [202, 562, 24], [94, 532, -28], [64, 422, -10], [60, 296, -12],
+];
+
+/** One of the twenty at `p`: ten fly out large round the card, then draw in to their locks as the other ten follow. */
 function flight(i: number, p: number) {
   const [lx, ly, lt] = LOCK[i]!;
   const late = i % 2 === 1;
-  const from = late ? 0.42 + (i >> 1) * 0.008 : [0, 0.17, 0.01, 0.18, 0.02, 0.19, 0.03, 0.2, 0.04, 0.21][i >> 1]!;
+  const from = late ? 0.51 + (i >> 1) * 0.008 : [0, 0.17, 0.01, 0.18, 0.02, 0.19, 0.03, 0.2, 0.04, 0.21][i >> 1]!;
   const fly = out(ramp(p, from, from + 0.2));
-  const lock = ease(ramp(p, late ? 0.6 : 0.46, late ? 0.86 : 0.68));
-  const [dx, dy] = [lx - 195, ly - 337];
-  const swing = (1 - fly) * -1.3 + (1 - lock) * (late ? 0.06 : 0.16);
-  const reach = fly * mix(late ? 1 : 0.86, 1, lock);
+  const lock = ease(ramp(p, late ? 0.64 : 0.5, late ? 0.88 : 0.72));
+  const [px, py, pt] = late ? [lx, ly, lt + 14] : PEAK[i >> 1]!;
+  const [dx, dy] = [mix(px, lx, lock) - 195, mix(py, ly, lock) - 337];
+  const swing = (1 - fly) * -1.3 + (late ? (1 - lock) * 0.06 : 0);
   // The ring is taller than wide: turn on a circle, then stretch it.
   const [cx, cy] = [dx / 150, dy / 235];
   const [c, s] = [Math.cos(swing), Math.sin(swing)];
   return {
-    x: 195 + (cx * c - cy * s) * 150 * reach,
-    y: 337 + (cx * s + cy * c) * 235 * reach,
-    size: mix(late ? 50 : 84, 53.5, lock) * mix(0.55, 1, fly),
-    turn: lt + (1 - lock) * (late ? 14 : 24) * (i % 4 < 2 ? 1 : -1) + (1 - fly) * -140,
+    x: 195 + (cx * c - cy * s) * 150 * fly,
+    y: 337 + (cx * s + cy * c) * 235 * fly,
+    size: mix(late ? 50 : 90, 53.5, lock) * mix(0.55, 1, fly),
+    turn: mix(pt, lt, lock) + (1 - fly) * -140,
     show: ramp(p, from, from + 0.03),
-    trail: ease(ramp(fly, 0.35, 0.8)) * (1 - ease(ramp(p, late ? 0.76 : 0.66, late ? 0.94 : 0.84))),
+    trail: ease(ramp(fly, 0.35, 0.8)) * (1 - ease(ramp(p, late ? 0.8 : 0.72, late ? 0.95 : 0.86))),
   };
 }
 
@@ -350,10 +356,10 @@ function Win({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number }
   const turn = 9 * Math.sin((spin * 1.55 - 0.02) * Math.PI * 2 * 0.72 + Math.PI) * (1 - settle);
   const flights = end.answers.map((_, i) => flight(i, p));
   const at = places(end.card);
-  const last = at[at.length - 1]!;
+  const last = at.filter((_, i) => !end.card[i]!.word).at(-1) ?? at[0]!;
   const spot = at.find((_, i) => !end.card[i]!.word) ?? at[0]!;
   const near = (x: number, y: number): [number, number] => [v.X(CARD.x + (x - CARD.x) * kx), v.Y(CARD.y + (y - CARD.y) * ky)];
-  const [ax, ay] = near(last.x, last.y + 6);
+  const [ax, ay] = near(last.x, last.y - 6);
   const foot = v.Y(CARD.y + (CARD.h / 2 - 12) * ky);
   const [bx, by] = near(spot.x - 30, spot.y - 66);
   const lens = ease(ramp(p, 0.5, 0.7));
@@ -370,27 +376,33 @@ function Win({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number }
         {flights.map((f, i) => {
           if (f.trail <= 0.01 || !end.marks[i]) return null;
           const [x0, y0] = [195 + (f.x - 195) * 0.42, 337 + (f.y - 337) * 0.42];
-          const [mx, my] = [(x0 + f.x) / 2 - (f.y - y0) * 0.24, (y0 + f.y) / 2 + (f.x - x0) * 0.24];
+          const [mx, my] = [(x0 + f.x) / 2 - (f.y - y0) * 0.4, (y0 + f.y) / 2 + (f.x - x0) * 0.4];
           const d = `M${v.X(x0)} ${v.Y(y0)}Q${v.X(mx)} ${v.Y(my)} ${v.X(f.x)} ${v.Y(f.y)}`;
           const colour = TC_GLOW[end.answers[i]!];
           return (
             <g key={i} fill="none" stroke={colour} opacity={f.trail}>
-              <path d={d} strokeWidth={12 * v.s} strokeOpacity="0.3" />
-              <path d={d} strokeWidth={3 * v.s} strokeOpacity="0.5" />
+              <path d={d} strokeWidth={15 * v.s} strokeOpacity="0.5" />
+              <path d={d} stroke="#fff" strokeWidth={9 * v.s} strokeOpacity="0.16" />
             </g>
           );
         })}
       </g>
       <CardAt id={id} v={v} items={end.card} turn={turn} kx={kx} ky={ky} />
       <path d={`M${ax - 4} ${ay}L${ax + 4} ${ay}L${ax + 30 * v.s} ${foot}L${ax - 58 * v.s} ${foot}Z`} fill={tcPaint(id, "cone")} opacity={haze} />
-      <Flare id={id} x={ax} y={ay} r={24 * v.s} wide={26 * v.s} o={lens * 0.55} />
-      <Flare id={id} x={bx} y={by} r={20 * v.s} wide={24 * v.s} o={lens * 0.42} />
-      {flights.map((f, i) => (
-        <g key={i} opacity={f.show * (end.marks[i] ? 1 : 0.28)}>
-          <TcPlaced o={end.answers[i]!} c={end.answers[i]!} x={v.X(f.x)} y={v.Y(f.y)} size={f.size * v.s} turn={f.turn} id={id} />
-        </g>
-      ))}
-      <Marks id={id} v={v} marks={end.marks} wave={p < 0.8 ? ramp(p, 0.02, 0.78) : null} held={ease(ramp(p, 0.76, 0.9))} />
+      <Flare id={id} x={ax} y={ay} r={24 * v.s} wide={26 * v.s} o={lens * 0.85} />
+      <Flare id={id} x={bx} y={by} r={20 * v.s} wide={24 * v.s} o={lens * 0.7} />
+      <filter id={`${id}soft`} x="-5%" y="-5%" width="110%" height="110%">
+        <feGaussianBlur stdDeviation={0.65 * v.s} />
+      </filter>
+      {/* The large ones are a touch soft while they fly. */}
+      <g filter={p < 0.62 && !arcadeReducedEffects() ? tcPaint(id, "soft") : undefined}>
+        {flights.map((f, i) => (
+          <g key={i} opacity={f.show * (end.marks[i] ? 1 : 0.28)}>
+            <TcPlaced o={end.answers[i]!} c={end.answers[i]!} x={v.X(f.x)} y={v.Y(f.y)} size={f.size * v.s} turn={f.turn} id={id} gilt />
+          </g>
+        ))}
+      </g>
+      <Marks id={id} v={v} marks={end.marks} wave={p < 0.88 ? ramp(p, 0.165, 0.88) : null} held={ease(ramp(p, 0.84, 0.95))} />
       <Bar v={v} share={1} tone="mint" />
       {discs.at.map(([x, y], i) => <circle key={i} cx={x} cy={y - discs.r * 1.1} r={discs.r * 1.35} fill={tcPaint(id, `g${i}`)} opacity={0.4 * haze} />)}
       <Discs id={id} v={v} n={end.n} />
@@ -406,7 +418,7 @@ function Loss({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number 
   const [x, y] = discs.at[end.answer] ?? discs.at[0]!;
   const top = v.Y(338);
   const [l, r] = [Math.max(v.X(20), x - 178 * v.sx), Math.min(v.X(372), x + 62 * v.sx)];
-  const beam = dark * mix(1, 0.4, settle);
+  const beam = dark * mix(1, 0.52, settle);
   return (
     <>
       <CardAt id={id} v={v} items={end.card} />

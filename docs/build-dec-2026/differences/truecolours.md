@@ -3,20 +3,27 @@
 Compared with `signed-compare.ts` in the real app (win and both losses by real play, Easy and Expert mid-play) and with
 the pictures' own states at 390 x 844 and 375 x 667, on every level, most visible first.
 
-| Where | What | By how much |
-| --- | --- | --- |
-| Red object | A cut gem, as the build note says. The pictures still draw a kite with a bow and write "Kite" | the bow at its foot; one word |
-| Header, finish and box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure (shared code, `practice.tsx`) |
-| Box, part names, figures and line | The box shows the stored parts, not the picture's: Finish, Clean and Speed (a loss: Progress and Time) and "20 of 20 cards right" | words and figures |
-| Box, count | Arrives in about 1.05 s, the shared box's own count | about 0.4 s quicker |
-| Tray, foot | The app keeps 16 px clear at the foot of the screen, so the tray is that much shorter | 2% of its height |
-| Finish, first half | The answers' places on their way out, and the card's tilt while it turns | up to 40 px, for part of a second |
-| Finish, objects | The picture blurs the flying objects slightly; here they stay sharp | softness |
-| Play, mug | Mouth and body | 2 to 4 px |
-| Play, card edges | The stack's fan of pages | 1 to 2 px |
-| Finish, light | Haze, cone and lens flares | about 5% tone |
-| Phones with a notch or a home bar | The table stops clear of both, on the app's plain black (an app rule, bottom-clearance-check). With neither it runs to the edges, as drawn | the inset and 18 px at the foot |
-| 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the play area | not compared |
+| Where | What | By how much | Waits for |
+| --- | --- | --- | --- |
+| Red object | A cut gem, as the build note says. The pictures still draw a kite with a bow and write "Kite" | one object, one word | nothing: the note beats the picture |
+| Box, loss | "Wrong grabs 0" is stored, but the shared box does not hand a game that figure. The stored time takes its row | one row | the shared box (foundations): pass the stored count on |
+| Header, finish and box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure | Joe: shared header (`practice.tsx`) |
+| Box, count | Arrives in about 1.05 s, the shared box's own count | about 0.4 s quicker | Joe: one timing for every game's box |
+| Phones with a notch or a home bar | The table stops clear of both, on the app's plain black (an app rule, bottom-clearance-check). With neither it runs to the edges, as drawn | the insets | nothing |
+| Finish, light | The haze has no faint sector rays, and its tone is within about 5% | tone | nothing visible at arm's length |
+| 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the play area | not compared | nothing |
+
+Struck on 24 December, each seen to match on the new sheets:
+
+- ~~Tray, foot~~: it runs to the picture's foot, which also puts the bar, the discs and the box where they are drawn.
+- ~~Box, part names, figures and line~~: Deck, Reaction, Accuracy and "20 of 20 colours found"; a loss Correct and "17 correct,
+  3 expired". All from the stored result.
+- ~~Finish, first half~~: ten large answers at the picture's own places round the card, the other ten only after it; the card's
+  tilt and the spark along the marks.
+- ~~Finish, objects~~: gilt with a thick edge under them, and a touch soft while they fly (left sharp on a slow phone).
+- ~~Finish, light on the card~~: it sits on the last object, never on a word, and the haze and trails are as bright as drawn.
+- ~~Play, mug~~: the tapered body, thin lines, slim handle and lit mouth.
+- ~~Play, card edges~~.
 
 Not in any picture, so built to the same look:
 
