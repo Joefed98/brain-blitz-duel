@@ -10,6 +10,9 @@
 /* Wave 1's look (10 Nov 2026, the X1 offline mockup's palette): a toast-like strip, the surface with a 3 px red
    edge and a red mark, the line in the secondary text colour. Its place and height are as before. */
 html[data-offline] [data-offline-banner] {
+  /* Over a game page's picture, which starts under the banner's last few pixels (24 Dec 2026). */
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
