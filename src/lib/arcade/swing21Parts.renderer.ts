@@ -669,12 +669,15 @@ export function swSplash(g: Ctx, x: number, y: number, t: number, size: number):
   const up = clamp01(t / 0.9);
   const a = 1 - up ** 2;
   if (a > 0.01) {
-    for (let i = 0; i < 13; i++) {
-      const s = (i / 12) * 2 - 1;
-      const tall = size * (1.2 - 0.55 * Math.abs(s)) * (0.7 + 0.5 * q()) * Math.sin(Math.PI * Math.min(1, up * 0.9 + 0.1));
-      const lean = s * size * (0.5 + 0.9 * up);
-      const w = 2 + size * 0.05;
-      shape(g, [[x + s * size * 0.32 - w, y + 2], [x + s * size * 0.32 + lean, y - tall], [x + s * size * 0.32 + w, y + 2]], `rgba(196,250,238,${(0.72 * a).toFixed(3)})`);
+    // A great one is thrown wide in long clear blades, a small one stands up.
+    const wide = size > 100;
+    const n = wide ? 23 : 13;
+    for (let i = 0; i < n; i++) {
+      const s = (i / (n - 1)) * 2 - 1;
+      const tall = size * (wide ? 0.95 - 0.3 * Math.abs(s) : 1.2 - 0.55 * Math.abs(s)) * (0.7 + 0.5 * q()) * Math.sin(Math.PI * Math.min(1, up * 0.9 + 0.1));
+      const lean = s * size * (0.5 + (wide ? 0.6 : 0.9) * up);
+      const w = wide ? 3 + 6 * q() : 2 + size * 0.05;
+      shape(g, [[x + s * size * 0.32 - w, y + 2], [x + s * size * 0.32 + lean, y - tall], [x + s * size * 0.32 + w, y + 2]], `rgba(196,250,238,${((wide ? 0.5 : 0.72) * a).toFixed(3)})`);
     }
     for (let i = 0; i < 18; i++) {
       const s = q() * 2 - 1;

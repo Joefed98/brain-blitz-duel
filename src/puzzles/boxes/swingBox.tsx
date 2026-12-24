@@ -49,6 +49,16 @@ export function SwingBox() {
             <stop offset="0" stopColor="#BFDC55" />
             <stop offset="1" stopColor="#7DB43C" />
           </linearGradient>
+          <filter id="swb-wood" x="0" y="0" width="1" height="1">
+            <feTurbulence type="fractalNoise" baseFrequency=".035 .55" numOctaves="3" seed="9" />
+            <feColorMatrix values="0 0 0 0 .2  0 0 0 0 .07  0 0 0 0 .02  0 0 0 2.4 -1.05" />
+            <feComposite operator="in" in2="SourceGraphic" />
+          </filter>
+          <filter id="swb-paint" x="0" y="0" width="1" height="1">
+            <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="3" />
+            <feColorMatrix values="0 0 0 0 .16  0 0 0 0 .32  0 0 0 0 .1  0 0 0 1.3 -.55" />
+            <feComposite operator="in" in2="SourceGraphic" />
+          </filter>
           <pattern id="swb-rope" width="12" height="9" patternUnits="userSpaceOnUse">
             <rect width="12" height="9" fill="#C98645" />
             <path d="M-2 1L14 7.500" stroke="#5E3417" strokeWidth="3" />
@@ -61,7 +71,8 @@ export function SwingBox() {
           <g key={d}>
             <path d={d} fill={EDGE} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
             <path d={d} fill={FACE} stroke={EDGE} strokeWidth="2.200" strokeLinejoin="round" />
-            <path d={GRAIN[i]} stroke="#9A5630" strokeOpacity="0.75" strokeWidth="1.2" />
+            <path d={d} filter="url(#swb-wood)" opacity="0.55" />
+            <path d={GRAIN[i]} stroke="#9A5630" strokeOpacity="0.4" strokeWidth="1" />
           </g>
         ))}
         {[[251, 76], [285, 140], [121, 208], [295, 208], [70, 276], [257, 276]].map(([x, y]) => (
@@ -70,8 +81,9 @@ export function SwingBox() {
         <circle cx="87.500" cy="90" r="77.500" fill={INK} />
         <circle cx="87.500" cy="90" r="75.300" fill={EDGE} />
         <circle cx="87.500" cy="90" r="70.300" fill="url(#swb-log)" stroke="#A85A2A" strokeWidth="1.2" />
-        {[62, 55, 47].map((r) => (
-          <circle key={r} cx="87.500" cy="90" r={r} fill="none" stroke="#A35A30" strokeOpacity="0.55" strokeWidth="1.1" />
+        <circle cx="87.500" cy="90" r="69.700" filter="url(#swb-wood)" opacity="0.4" />
+        {[64, 58, 53, 46, 41, 34, 27, 19, 11].map((r) => (
+          <circle key={r} cx="87.500" cy="90" r={r} fill="none" stroke="#A35A30" strokeOpacity="0.5" strokeWidth="1" />
         ))}
         <path d="M6 66L18 36L106 7L92 34L72 46L78 32L62 50L66 37L46 53L52 40L32 57L39 44L20 61L25 49z" fill="url(#swb-leaf)" stroke="#3E6B22" strokeWidth="1.2" strokeLinejoin="round" />
         <text x="87.500" y="67.500" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 700, fontSize: 13.5, fill: "#C4EE78" }}>TRAIL</text>
@@ -99,7 +111,8 @@ export function SwingBox() {
         style={{ position: "absolute", left: "20.200%", top: "78.600%", width: "61%", height: "19.200%", minHeight: 48, border: 0, padding: 0, background: "transparent", cursor: "pointer" }}
       >
         <svg viewBox="0 0 207 65" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-          <path d="M1 1H162L206 32.500L162 64H1z" fill="#86C75C" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+          <path d="M1 1H162L206 32.500L162 64H1z" fill="#86C75C" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M2 2H161.500L205 32.500L161.500 63H2z" filter="url(#swb-paint)" opacity="0.4" />
           <path d="M3.500 3.500H161L202 32.500L161 61.500H3.500z" fill="none" stroke="#C9F08C" strokeWidth="1.4" strokeLinejoin="round" />
         </svg>
         <span style={{ position: "relative", left: "-7%", color: "#123026", fontFamily: FONT, fontWeight: 700, fontSize: 17.5 }}>{box.button.label}</span>

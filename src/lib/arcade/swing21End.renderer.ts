@@ -151,9 +151,26 @@ function win(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
 
 /* ---------------------------------------------------------------- the losses */
 
-/** The ring he goes for: the nearest one ahead of him in the view, never the one he hangs on. */
-function reachFor(s: SwingRaceState, f: SwFrame, x: number, y: number): Pt | null {
-  let best: Pt | null = null;
+/**
+ * How far the view slides on once the run is over (the sim's px): he rests towards the left as signed, `left` design px in,
+ * so the way he had left shows, and the flag at its own signed place when it is that near.
+ */
+function slideOn(s: SwingRaceState, left: number): number {
+  const cam = s.camX / 256;
+  const last = swLast(s);
+  const room = Math.max(0, s.x / 256 - cam - left / SW_X);
+  const flag = (last.x - last.half) / 256 - cam - 278 / SW_X;
+  return Math.max(0, Math.min(room, flag));
+}
+/** And once he is in the river: on to the flag he did not reach, when it is within a view of him (the sim's px). */
+function flagOn(s: SwingRaceState, cam: number): number {
+  const last = swLast(s);
+  const more = (last.x - last.half) / 256 - cam - 278 / SW_X;
+  return more > 0 && more < SR.viewW * 1.1 ? more : 0;
+}
+/** The ring he goes for, by its number: the nearest one ahead of him in the view, never the one he hangs on. */
+function reachFor(s: SwingRaceState, f: SwFrame, x: number, y: number): number {
+  let best = -1;
   let cost = 1e9;
   for (let i = 0; i < s.anchors.length; i++) {
     if (i === s.rope) continue;
@@ -161,7 +178,7 @@ function reachFor(s: SwingRaceState, f: SwFrame, x: number, y: number): Pt | nul
     const [rx, ry] = [swX(f, a.x), swY(f, a.y)];
     if (rx < x + 46 || rx > SW_W - 26) continue;
     const c = Math.hypot(rx - x, (ry - y) * 0.5);
-    if (c < cost) [cost, best] = [c, [rx, ry]];
+    if (c < cost) [cost, best] = [c, i];
   }
   return best;
 }
@@ -171,11 +188,17 @@ const WET = 1.2;
 
 function grip(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
   const m = swMemory(c, s);
-  swStage(c, size, s, s.camX / 256, (g, f) => {
+  const rest = s.camX / 256 + slideOn(s, 84);
+  const on = flagOn(s, rest) * ramp(1.75, 3, t);
+  swStage(c, size, s, mix(s.camX / 256, rest, ramp(0, 1.1, t)) + on, (g, f) => {
     const x0 = swX(f, s.x);
     const y0 = swY(f, s.y);
     const r = swBody(f);
-    const ring = reachFor(s, f, x0, y0);
+    // Chosen in the view as it comes to rest, so it is the same ring all the way.
+    const there = { ...f, cam: rest };
+    const want = reachFor(s, there, swX(there, s.x), y0);
+    const at = want < 0 ? null : raceRingAt(s, want, s.tick);
+    const ring: Pt | null = at && [swX(f, at.x), swY(f, at.y)];
     // A hand short of it, a little under.
     const miss: Pt = ring ? [Math.max(x0 + 20, ring[0] - 54), Math.max(ring[1] + 34, y0 - 90)] : [Math.min(SW_W - 90, x0 + 110), y0 - 24];
     // He comes down where the river is open, not on a rock.
@@ -213,13 +236,14 @@ function grip(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
         if (ring && t > MISS - 0.05 && t < MISS + 0.4) actionGlow(q, ring[0] - 12, ring[1] + 8, 34, "#FFE9A8", 0.8 * (1 - ramp(MISS, MISS + 0.4, t)));
         if (pose) swDraw(q, pose);
         if (t >= WET) {
-          swSplash(q, into, f.ry, Math.min(t, 4) - WET, 128);
+          swSplash(q, into, f.ry, Math.min(t, 4) - WET, 210);
+          if (t < WET + 0.7) actionGlow(q, into, f.ry, 150, "#D8FFF4", 0.5 * (1 - ramp(WET, WET + 0.7, t)), 2);
           // What is left of it when all is settled: three quiet rings.
           const still = ramp(WET + 0.5, WET + 1.5, t);
           if (still > 0)
-            for (const k of [0.62, 0.82, 1]) {
+            for (const k of [0.74, 0.86, 1]) {
               q.beginPath();
-              q.ellipse(into, f.ry + 20, 128 * k * mix(0.6, 1, still), 14 * k * mix(0.6, 1, still), 0, 0, Math.PI * 2);
+              q.ellipse(into, f.ry + 20, 190 * k * mix(0.6, 1, still), 15 * k * mix(0.6, 1, still), 0, 0, Math.PI * 2);
               q.strokeStyle = `rgba(206,255,244,${(0.62 * still).toFixed(3)})`;
               q.lineWidth = 1.4;
               q.stroke();
@@ -232,7 +256,10 @@ function grip(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
 
 function clock(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
   const start = swPlayPose(s);
-  swStage(c, size, s, s.camX / 256, (g, f) => {
+  const rest = s.camX / 256 + slideOn(s, start === "held" ? 62 : 110);
+  swStage(c, size, s, mix(s.camX / 256, rest, ramp(0, 1, t)), (g, f) => {
+    // Still to slide (design px): what is chosen by the view is chosen as it comes to rest.
+    const off = (rest - f.cam) * SW_X;
     const x0 = swX(f, s.x);
     const y0 = swY(f, s.y);
     const r = swBody(f);
@@ -254,7 +281,7 @@ function clock(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
         const p = raceRingAt(s, i, s.tick);
         const q: Pt = [swX(f, p.x), swY(f, p.y)];
         const d = Math.hypot(q[0] - x0, q[1] - y0);
-        if (d < cost && q[0] > 20 && q[0] < SW_W - 40) [cost, near] = [d, q];
+        if (d < cost && q[0] - off > 20 && q[0] - off < SW_W - 40) [cost, near] = [d, q];
       }
       if (near) {
         const q = ramp(0, 0.45, t);
@@ -274,10 +301,12 @@ function clock(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
       pose = { ...pose, x: pose.x + hand[0] - now[0], y: pose.y + hand[1] - now[1] };
       rope = [rope[0], hand, rope[2]];
     }
-    const end = swX(f, swLast(s).x - swLast(s).half);
+    const end = swX(f, swLast(s).x - swLast(s).half) - off;
+    const hung = pose.x - off;
     // The way on: from past him to the view's edge, or the gap itself when it is in sight.
-    const from = end < SW_W - 40 ? Math.max(pose.x + 64, end - 34) : Math.min(SW_W - 130, Math.max(pose.x + 74, 190));
-    const n = Math.ceil((SW_W + 10 - from) / 22);
+    const near = end < SW_W - 40 ? Math.max(hung + 64, end - 34) : Math.min(SW_W - 130, Math.max(hung + 74, 190));
+    const n = Math.ceil((SW_W + 10 - near) / 22);
+    const from = near + off;
     const shut = (i: number) => ramp(0.45 + 0.07 * ((i * 5) % n), 1.75 + 0.07 * ((i * 5) % n), t);
     const dark = ramp(0.5, 2.3, t);
     swScene(g, s, {
