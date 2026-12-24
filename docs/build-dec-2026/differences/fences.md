@@ -24,3 +24,9 @@ the picture's. Most visible first.
 - **The line above Undo** that explained the pairs is off the play screen (no instructions there) and kept for screen readers.
 - **Loss with nothing drawn, or a loop closed on the wrong edges** has no open end to flare, so the numbers still unmet are
   ringed in gold instead.
+
+## Box: what the server stores
+
+- **A loss** shows "Correct edges" and "Early progress" in the picture. The server stores one part for an unfinished round (its progress), so
+  unless the shared hook finds a second figure the box shows one. It was drawn with one and with two parts; both fill it.
+- **A win** stores 150, the speed part and the bonus part, so three parts as drawn. The names shown are the stored ones.

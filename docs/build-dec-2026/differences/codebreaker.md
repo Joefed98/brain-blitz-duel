@@ -23,3 +23,7 @@ deals differ from the picture's, so colours and marks were checked shelf by shel
 - **Out of time**: the shelf being filled goes dark with the rest; the last answered row stays clear.
 - **The reveal** adds the code on a gold shelf at the top; a peg in its right place sits in the brass clasps and one that is
   not in the code is faded. Deals from before the free row draw the same board without it.
+
+## Box: what the server stores
+
+- **A loss** stores one part (its progress), a win three. The box was drawn with one, two and three; all fill it.

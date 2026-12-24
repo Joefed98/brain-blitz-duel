@@ -26,3 +26,9 @@ Most visible first.
   over its number (no picture) turns coral and shows how many too many.
 - **A reef down the screen** (no picture) has its count at the top of its line and stops with the last row's islands.
 - **A loss with no missing pair free to build** has no rings: the boat's own rings and the moonlight carry it.
+
+## Box: what the server stores
+
+- **A loss** shows "Correct bridges" and "Early progress" in the picture. The server stores one part for an unfinished round (its progress), so
+  unless the shared hook finds a second figure the box shows one. It was drawn with one and with two parts; both fill it.
+- **A win** stores 150, the speed part and the bonus part, so three parts as drawn. The names shown are the stored ones.

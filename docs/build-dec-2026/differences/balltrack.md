@@ -23,3 +23,9 @@ Compared at 390x844 and 375x667 on the signed deal (seed 41), Easy and Expert, m
 - **A round lost with no Go pressed** has no run to show: the marbles go dark one by one where they wait, the cups stay
   unlit and the board dims.
 - **Easy, Normal and Hard** use the same drawing; Normal and Hard have no signed picture.
+
+## Box: what the server stores
+
+- **A loss** shows "Improvement" and "Completion" in the picture. The server stores one part for an unfinished round (its progress), so
+  unless the shared hook finds a second figure the box shows one. It was drawn with one and with two parts; both fill it.
+- **A win** stores 150, the speed part and the bonus part, so three parts as drawn. The names shown are the stored ones.

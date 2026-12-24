@@ -24,7 +24,10 @@ const TONES = ["coral", "gold", "blue", "lilac"];
 
 export function RegionBlock() {
   const box = usePerformanceBox();
-  const [first, ...rest] = box.parts.slice(0, 5);
+  // An unfinished round stores one part: it takes the whole second row and the coral tile stays plain, so no gap shows.
+  const parts = box.parts.slice(0, 5);
+  const first = parts.length > 1 ? parts[0] : undefined;
+  const rest = parts.length > 1 ? parts.slice(1) : parts;
   // The second row: the parts left, the first a narrow tile and the last the widest, as signed.
   const gap = 6;
   const widths = rest.length === 2 ? [103, 183] : rest.map(() => (W - gap * (rest.length - 1)) / rest.length);
@@ -61,7 +64,13 @@ export function RegionBlock() {
           <span className="rgn-part">{first.name}</span>
           <b>{partFigure(first.shown)}</b>
         </Piece>
-      ) : null}
+      ) : (
+        <Piece tone="coral" x={183} y={1} w={109} h={91} dx={0} dy={0}>
+          <i />
+          <i />
+        </Piece>
+      )}
+      {row.length === 0 ? <Piece tone="gold" x={0} y={99} w={W} h={82} dx={0} dy={7} /> : null}
       {row.map(({ part, x: left, w, tone }, i) => (
         <Piece key={part.name} tone={tone} x={left} y={99} w={w} h={82} dx={0} dy={7 + i}>
           <span className="rgn-part">{part.name}</span>

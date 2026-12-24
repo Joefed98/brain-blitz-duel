@@ -25,3 +25,9 @@ the picture's. Most visible first.
 - **Loss with no square blank** (every square numbered, some wrongly): the shadow and hatch fall on the wrong-size regions.
 - **The win's wave** starts from the square numbered last, wherever that is.
 - Older stamps' pad (1 to 9 and the eraser) keeps its two rows of five in the same keys.
+
+## Box: what the server stores
+
+- **A loss** shows "Correct cells" and "Early progress" in the picture. The server stores one part for an unfinished round (its progress), so
+  unless the shared hook finds a second figure the box shows one. It was drawn with one and with two parts; both fill it.
+- **A win** stores 150, the speed part and the bonus part, so three parts as drawn. The names shown are the stored ones.

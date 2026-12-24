@@ -28,3 +28,9 @@ the picture's: ours deal par 14 and 20 moves on Expert where the picture has 19 
 - **Win**: the last colour runs out from the last square it reached, which is where the rings start.
 - **Old deals**: the 10-wide boards before the two fronts draw on the same board with one row of paints; the 14-wide boards
   keep their own board and buttons, in play and in the answer.
+
+## Box: what the server stores
+
+- **A loss** shows "New territory" and "Early progress" in the picture. The server stores one part for an unfinished round (its progress), so
+  unless the shared hook finds a second figure the box shows one. It was drawn with one and with two parts; both fill it.
+- **A win** stores 150, the speed part and the bonus part, so three parts as drawn. The names shown are the stored ones.
