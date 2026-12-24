@@ -54,6 +54,10 @@ import { BoardPair, RevealKey, RevealNumbers, cellCss, cellFont, stageCell, type
 import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 import "@/polish-layout/polish-nov3-word.css";
 import { HudPills } from "@/components/puzzles/HudPills";
+import { SceneCount, WordScene } from "@/components/puzzles/wordScene/WordScene";
+import { useSceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { DrumBoard, DrumFinish, DrumLocks, PadlockArt, ParIcon, SLIDER_FINISH_MS, SliderTokenBox, SlidesIcon, drumGeometry, drumPlace, sagOf, RevealDrum } from "./wordSlideLook";
 
 // The Word overhaul: tiles as large as the width allows down to 44 px, so the board and its padlock column fit a
 // 375 px phone (a 56 px floor ran past its edge).
@@ -245,6 +249,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const root = useRef<HTMLDivElement | null>(null);
   const lastShift = useRef<SlideShift | null>(null);
   const lastSwap = useRef<[number, number, number] | null>(null);
+  // The December 2026 look (wordSlideRev 8): the drum's own step from tile to tile, for the slide animations.
+  const drumStep = useRef<{ x: number; y: number } | null>(null);
   // wordSlideRev 4: the tile picked in the last row, waiting for the tile to swap with (display state only).
   const [picked, setPicked] = useState<number | null>(null);
   // The Word overhaul: Reset asks first. The first tap arms it ("Reset?") for 3 s; a second tap resets.
@@ -368,14 +374,14 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     lastSwap.current = null;
     if (swap && board.current && !prefersReducedMotion()) {
       const [row, a, b] = swap;
-      const step = (cell + GAP) * (b - a);
+      const step = (drumStep.current?.x ?? cell + GAP) * (b - a);
       board.current.querySelector<HTMLElement>(`[data-cell="${row * wordSlideSize(data) + a}"]`)?.animate([{ transform: `translateX(${step}px)` }, { transform: "none" }], { duration: WS_SHIFT_MS + 60, easing: "ease-out" });
       board.current.querySelector<HTMLElement>(`[data-cell="${row * wordSlideSize(data) + b}"]`)?.animate([{ transform: `translateX(${-step}px)` }, { transform: "none" }], { duration: WS_SHIFT_MS + 60, easing: "ease-out" });
     }
     const shift = lastShift.current;
     lastShift.current = null;
     if (!shift || !board.current || prefersReducedMotion()) return;
-    const offset = -(shift.axis === "c" ? tileHeight + rowGap : cell + GAP) * shift.dir;
+    const offset = -(shift.axis === "c" ? (drumStep.current?.y ?? tileHeight + rowGap) : (drumStep.current?.x ?? cell + GAP)) * shift.dir;
     for (let k = 0; k < wordSlideSize(data); k++) {
       if (shift.axis === "c" && lockedRows.has(k)) continue;
       const from = shift.axis === "r" ? `translateX(${offset}px)` : `translateY(${offset}px)`;
@@ -431,7 +437,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const frameOn = usePuzzleFrameOn();
   useFrameFigure(
     // The figure row (Joe's Word gallery, round 3): moves at the left, par big on the right (red once past it).
-    data && replay
+    // The December 2026 look draws its own count row over the drum.
+    data && replay && !play
       ? {
           layout: "row",
           value: replay.moves,
@@ -475,6 +482,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     return true;
   });
 
+  const scene = useSceneEnd("wordslide");
   const cancelDrag = useRef<(() => void) | null>(null);
   useEffect(() => () => cancelDrag.current?.(), [locked, tokens]);
   if (!data || !replay) return null;
@@ -564,6 +572,54 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
   };
+
+  if (play) {
+    return (
+      <WordScene game="wordslide" rootRef={root} attrs={scene.attrs} style={{ ...NO_SCROLL_STYLE, ...scene.style }}>
+        {({ w, h }) => {
+          const place = drumPlace(w, h, !!data.links?.length);
+          const g = drumGeometry(wordSlideSize(data), place.frameW, place.frameH);
+          drumStep.current = { x: g.tileW + g.gapX, y: g.tileH + g.gapY };
+          return (
+            <>
+              <SceneCount
+                y={26}
+                className="slider-count"
+                items={[
+                  { id: "moves", label: "Moves", icon: <SlidesIcon />, value: replay.moves },
+                  { id: "par", label: "Par", icon: <ParIcon />, value: sliderParLine(data).full },
+                  { id: "locks", label: "Padlocks left", icon: <PadlockArt shut size={20} />, value: Number.isFinite(locksLeft) ? locksLeft : <span className="font-medium">∞</span> },
+                ]}
+              />
+              <div data-game-arena="fixed" data-word-first="" className="absolute" style={{ left: place.x, top: place.y, width: place.frameW, height: place.frameH }}>
+                <DrumBoard grid={replay.grid} g={g} good={good} locked={lockedRows} boardRef={board} onPointerDown={onPointerDown} swapRow={frozen ? null : swapRow} picked={picked} links={data.links} sag={scene.end?.result === "loss" ? sagOf(g.n, good) : undefined} />
+                <DrumLocks won={scene.end?.result === "win"} g={g} good={good} locked={lockedRows} canLock={locksLeft > 0} disabled={frozen} onLock={(row) => { playSound("pz_padlock"); push(`L${row}`); }} />
+                {scene.end ? <DrumFinish end={scene.end} grid={replay.grid} g={g} lit={good} place={place} scene={{ w, h }} /> : null}
+              </div>
+              <div data-game-controls="actions" className="absolute inset-x-0" style={{ top: h - 64 }}>
+                <div className="word-moment-float top-0">
+                  <FoundWordMoment value={accepted} />
+                </div>
+                <button
+                  type="button"
+                  data-slide-action="reset"
+                  data-slide-reset-armed={resetArmed ? "" : undefined}
+                  aria-label={resetArmed ? "Tap again to reset the board" : "Reset the board for one move"}
+                  title="Reset the board"
+                  disabled={frozen || !canUndo}
+                  onClick={() => push("X")}
+                  data-puzzle-label=""
+                  className="scene-button slider-reset"
+                >
+                  {resetArmed ? "Reset?" : "Reset"}
+                </button>
+              </div>
+            </>
+          );
+        }}
+      </WordScene>
+    );
+  }
 
   return (
     <div ref={root} data-polish="wordslide" data-word-polish="wordslide" data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3" style={NO_SCROLL_STYLE}>
@@ -680,7 +736,21 @@ function RevealOverhaul({ puzzle, myAnswer, myCorrect, validRows }: PuzzleReveal
           { id: "par", label: "Par (fewest)", value: puzzle.par },
         ]}
       />
-      <BoardPair
+      {usesWordPlay(puzzle) ? (
+        // The December 2026 look carried into the reveal: the same drum, words mint.
+        <BoardPair
+          solution={<RevealDrum grid={[...words.join("")]} n={wordSlideSize(puzzle)} good={new Set(wsRows(wordSlideSize(puzzle)).map((_, i) => i))} links={puzzle.links} />}
+          yours={
+            <>
+              <RevealDrum grid={replay.grid} n={wordSlideSize(puzzle)} good={good} links={puzzle.links} />
+              <div data-wr-key="" className="wr-key">
+                <span className="wr-key-item"><span className="reel-tile reveal-drum-key" data-reel-tone="mint" />A real word</span>
+                <span className="wr-key-item"><span className="reel-tile reveal-drum-key" data-reel-tone="cream" />Not a word</span>
+              </div>
+            </>
+          }
+        />
+      ) : <BoardPair
         solution={<Board grid={[...words.join("")]} cell={cell} good={new Set()} shut />}
         // Joe (15 Nov 2026): the key belongs to Yours only (the solution is all locked gold).
         yours={
@@ -689,7 +759,7 @@ function RevealOverhaul({ puzzle, myAnswer, myCorrect, validRows }: PuzzleReveal
             <RevealKey items={[{ tone: "teal", label: "A real word" }, { tone: "black", label: "Not a word" }]} />
           </>
         }
-      />
+      />}
     </div>
   );
 }
@@ -741,5 +811,7 @@ export const wordSlidePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The December 2026 looks build: the drum's own finish (wordSlideLook.tsx) and its brass token. The stored verdict decides.
+  roundEnd: puzzleRoundEnd({ finishMs: SLIDER_FINISH_MS, Box: SliderTokenBox }),
 };
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;

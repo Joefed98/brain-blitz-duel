@@ -1,0 +1,125 @@
+/*
+ * The December 2026 word look's shared scene (components/puzzles/wordScene/WordScene.tsx): the five games of Word part A
+ * draw edge to edge under the header, each on its own ground. Only a play area holding a scene is touched, so every older
+ * stamp and every other game keeps its layout. Display only.
+ */
+[data-game-region]:has(> [data-game-stage] [data-word-scene]) { overflow: visible; }
+/* The signed grounds run even to the edges: the two black strips stay (bottom.css), the shared vignette does not. */
+[data-puzzle-screen]:has([data-word-scene]) > .screen-background::after {
+  background:
+    linear-gradient(to bottom, var(--screen-edge) env(safe-area-inset-top, 0px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) + 0.25rem) no-repeat,
+    linear-gradient(to top, var(--screen-edge), transparent) bottom / 100% calc(env(safe-area-inset-bottom, 0px) + 16px) no-repeat;
+}
+[data-puzzle-screen]:has([data-word-scene]) > .screen-background > .screen-drift { display: none; }
+.word-scene {
+  position: absolute;
+  /* The region stands 4 px inside the phone's edges and 16 px above the foot. */
+  inset: 0 -4px -16px;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #fff;
+}
+.word-scene-inner {
+  position: relative;
+  height: 100%;
+  margin-inline: auto;
+}
+.scene-count {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  height: 24px;
+  translate: 0 -50%;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 3px rgb(0 0 0 / 0.45);
+}
+.scene-count-item { display: flex; align-items: center; }
+.scene-count-item[data-warn] .scene-count-value { color: #ff9d8a; }
+
+/* One clean button for the five (signed): its colours are the game's own, `--sb-*`. */
+.scene-button {
+  --sb-top: #23868a;
+  --sb-foot: #1a757b;
+  --sb-edge: #51b3b0;
+  --sb-ink: #fff;
+  height: 43px;
+  padding-inline: 18px;
+  border: 1.5px solid var(--sb-edge);
+  border-radius: 11px;
+  background: linear-gradient(180deg, var(--sb-top), var(--sb-foot));
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.4);
+  color: var(--sb-ink);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* The signed buttons are 43 px tall, their touch area the shared 44 px halo; the shared action skin does not repaint them. */
+[data-puzzle-surface] .word-scene.word-scene [data-game-controls] .scene-button { min-height: 0; background: linear-gradient(180deg, var(--sb-top), var(--sb-foot)) !important; border-radius: 11px !important; color: var(--sb-ink) !important; }
+.scene-button:disabled { cursor: default; }
+.scene-button:active:not(:disabled) { transform: translateY(1px); }
+
+/* A finish's timeline: every moving part names its start (--t0) and length (--t); --end-from joins it part-way. */
+.word-scene [data-t] {
+  animation-duration: var(--t, 400ms);
+  animation-delay: calc(var(--t0, 0ms) + var(--end-from, 0ms));
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+.word-scene[data-end-settled] [data-t] { animation-duration: 0s; animation-delay: 0s; }
+@keyframes scene-in { from { opacity: 0; } }
+@keyframes scene-out { to { opacity: 0; } }
+/* A finish's light: up to full, then down to what stays. */
+@keyframes scene-glow { 0% { opacity: 0; } 18%, 62% { opacity: 1; } 100% { opacity: var(--rest, 0.35); } }
+.scene-star {
+  position: absolute;
+  width: 42px;
+  height: 34px;
+  translate: -50% -50%;
+  background:
+    radial-gradient(50% 1.4px at 50% 50%, #fffbe8, transparent),
+    radial-gradient(1.4px 50% at 50% 50%, #fffbe8, transparent),
+    radial-gradient(6px 6px at 50% 50%, #fff6cf, transparent);
+  pointer-events: none;
+}
+
+/* A letter keycap: a glazed face standing on its darker ledge. `--wt-*` is the tone; the meanings are the word games' own
+   (mint solved, cyan selected, coral misplaced; Swapword keeps gold). */
+.word-cap {
+  --wt: 245 235 211;
+  --wt-dark: #67502d;
+  --wt-ledge: #b59156;
+  --wt-edge: #fffaea;
+  --wt-lip: 7px;
+  --wt-r: 7px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: var(--wt-r);
+  background: linear-gradient(180deg, rgb(var(--wt)) 0, rgb(var(--wt)) 50%, var(--wt-dark) calc(100% - var(--wt-lip)), var(--wt-dark) calc(100% - var(--wt-lip) + 1px), var(--wt-ledge) calc(100% - var(--wt-lip) + 3px), var(--wt-ledge) 100%);
+  box-shadow: inset 0 0 0 1px var(--wt-edge), 0 3px 4px rgb(0 0 0 / 0.3);
+  color: #101d42;
+  font-weight: 800;
+  line-height: 1;
+}
+.word-cap::before {
+  content: "";
+  position: absolute;
+  inset: 0 1px var(--wt-lip) 0.5px;
+  border-radius: var(--wt-r) calc(var(--wt-r) * 1.2) calc(var(--wt-r) * 1.45) calc(var(--wt-r) * 1.45);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.22) 0, transparent 5%, transparent 92%, rgb(0 0 0 / 0.05) 100%), rgb(var(--wt));
+  box-shadow: 0 1.5px 1px var(--wt-dark), inset -1px 0 1px rgb(255 255 255 / 0.35);
+}
+.word-cap > span { position: relative; }
+.word-cap[data-cap="mint"] { --wt: 164 239 211; --wt-dark: #0c5d49; --wt-ledge: #33957a; --wt-edge: #a9f3d9; }
+.word-cap[data-cap="cyan"] { --wt: 142 228 247; --wt-dark: #14556c; --wt-ledge: #3a93b0; --wt-edge: #d2f7ff; }
+.word-cap[data-cap="coral"] { --wt: 255 158 138; --wt-dark: #7c2f22; --wt-ledge: #c25d48; --wt-edge: #ffd3c8; }
+.word-cap[data-cap="gold"] { --wt: 250 208 105; --wt-dark: #7a4f12; --wt-ledge: #b98025; --wt-edge: #ffeeb4; }
+.scene-burst { position: absolute; translate: -50% -50%; overflow: visible; pointer-events: none; }
+.scene-burst[data-t] { animation-name: scene-burst; }
+@keyframes scene-burst { 0% { opacity: 0; transform: scale(0.2); } 35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25) rotate(16deg); } }
