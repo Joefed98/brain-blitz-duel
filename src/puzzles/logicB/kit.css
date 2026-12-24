@@ -6,8 +6,12 @@
 
 /* The goal line, the figure slot and the board's tray are the older frame's: this look has one count and no plate. */
 [data-frame="puzzle"]:has([data-lb]) > [data-goal-line],
-[data-game-region]:has([data-lb]) > :is(.figure-slot, .game-tray) {
+[data-game-region]:has([data-lb]) > .figure-slot {
   display: none;
+}
+/* Still laid out, so the frame's own readings stand; only never drawn. */
+[data-game-region]:has([data-lb]) > .game-tray {
+  visibility: hidden;
 }
 [data-puzzle-play] [data-game-region]:has([data-lb]),
 [data-frame="puzzle"]:has([data-lb]) {
