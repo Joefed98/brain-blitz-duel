@@ -2,6 +2,7 @@ import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { burstOutcome, BURST_FINISH_MS } from "@/lib/arcade/burstChamber.renderer";
 import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
 import { BurstBox } from "@/components/roundEnd/retro/BurstBox";
+import { burstBoxLine } from "@/components/roundEnd/retro/lines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { burstControls } from "@/lib/arcade/burstControls";
 import { heldHorizontal, horizontalOf } from "@/lib/desktop";
@@ -315,5 +316,5 @@ export const burstPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
-  roundEnd: arcadeRoundEnd<BurstState>({ outcome: (s) => (s.fu ? burstOutcome(s) : null), finishMs: BURST_FINISH_MS, Box: BurstBox, marquee: true }),
+  roundEnd: arcadeRoundEnd<BurstState>({ outcome: (s) => (s.fu ? burstOutcome(s) : null), finishMs: BURST_FINISH_MS, Box: BurstBox, marquee: true, line: burstBoxLine }),
 };

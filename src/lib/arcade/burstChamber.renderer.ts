@@ -5,6 +5,8 @@
  * Display only: everything is read from the state. Atoms and the cannon are drawn at the size the sim collides with, and
  * the camera is burstRev 17's (a view taller than the chamber opens its empty air, never an atom or the last 100 px).
  */
+import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
+import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { BURST_PLAYER_H, BURST_SHORT_LEN, burstCeilingOf, burstRadius, type BurstBall, type BurstState } from "./burst";
@@ -214,12 +216,14 @@ function cannon(c: Ctx, g: number, x: number, floor: number, hot: number): void 
 }
 
 const HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
-function hud(c: Ctx, g: number, s: BurstState): void {
+function hud(c: Ctx, g: number, s: BurstState, unit: number): void {
   const at = (n: number) => Math.round(n / g) * g;
-  const y = at(12);
+  const y = at(12 * unit);
   const lives = Math.max(s.lives, s.fu!.lv.lives);
-  for (let i = 0; i < lives; i++) {
-    const x = at(12 + i * 18);
+  const shown = livesOnCanvas(s.lives) ? lives : 0;
+  for (let i = 0; i < shown; i++) {
+    const slot = livesSlot(i, { unit, size: (7 * g) / unit, gap: 4 / unit });
+    const x = at(slot.x - slot.size / 2);
     const on = i < s.lives;
     HEART.forEach((row, r) => {
       for (let k = 0; k < 7; k++) {
@@ -461,23 +465,42 @@ function winNeon(c: Ctx, e: SignedEnd, v: Scene): void {
     c.globalAlpha = 1;
     fireball(c, ax, ay, 46 * ease(blow), fade, 0.2);
   }
+  // The chamber's core answers it, wherever the last atom broke, and keeps the spokes.
+  const core = from(t, 380, 760) * (1 - from(t, 1700, 2350));
+  if (core > 0) {
+    halo(c, cx, cy, 120, GREEN, 0.8 * core);
+    halo(c, cx, cy, 58, "#FFF6B0", core);
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * TAU + 0.1;
+      const len = (50 + ((i * 31) % 46)) * core;
+      c.globalAlpha = core * (i % 3 ? 0.45 : 0.75);
+      c.fillStyle = i % 3 ? "#50F0C0" : "#FFF2A0";
+      c.beginPath();
+      c.moveTo(cx + Math.cos(a - 0.05) * 8, cy + Math.sin(a - 0.05) * 8);
+      c.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+      c.lineTo(cx + Math.cos(a + 0.05) * 8, cy + Math.sin(a + 0.05) * 8);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+    halo(c, cx, cy, 26, "#FFFFFF", core);
+  }
   const spokes = from(t, 1500, 2000);
   for (let i = 0; i < 12 && spokes > 0; i++) {
     const a = (i / 12) * TAU;
     const len = i % 3 === 0 ? 24 : 15 + ((i * 5) % 6);
     neon(c, "#E8E04A", spokes * 0.8, 1.7, () => {
-      c.moveTo(ax + Math.cos(a) * 5, ay + Math.sin(a) * 5);
-      c.lineTo(ax + Math.cos(a) * len, ay + Math.sin(a) * len);
+      c.moveTo(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5);
+      c.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
     });
   }
 
   // Sparks ride out on the shells.
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 18; i++) {
     const age = from(t, 620 + (i % 5) * 160, 2500 + (i % 4) * 140);
     if (age <= 0 || age >= 1) continue;
     const a = i * 2.4 + 0.5;
     const d = 50 + 190 * ease(age);
-    star(c, ax + Math.cos(a) * d * 0.92, ay + Math.sin(a) * d * 1.18, 25 * (0.7 + ((i * 3) % 4) * 0.12), i % 3 ? "#8CFFF0" : GOLD, Math.min(1, age * 6) * (1 - from(age, 0.7, 1)));
+    star(c, (i % 3 ? cx : ax) + Math.cos(a) * d * 0.92, (i % 3 ? cy : ay) + Math.sin(a) * d * 1.18, 25 * (0.7 + ((i * 3) % 4) * 0.12), i % 3 ? "#8CFFF0" : GOLD, Math.min(1, age * 6) * (1 - from(age, 0.7, 1)));
   }
   halo(c, x, top, 74, GOLD, 0.6 * from(t, 120, 500));
   halo(c, x, top, 22, "#FFFFFF", from(t, 120, 500) * (1 - from(t, 2500, 3000) * 0.4));
@@ -485,8 +508,8 @@ function winNeon(c: Ctx, e: SignedEnd, v: Scene): void {
 
 /** The cracks: a bearing (from straight up), a length and a colour each. */
 const CRACKS: readonly (readonly [number, number, string])[] = [
-  [-1.02, 460, ORANGE], [-0.86, 470, PINK], [-0.68, 460, ORANGE], [-0.5, 470, ORANGE], [-0.2, 400, PINK], [-0.02, 400, ORANGE],
-  [0.24, 350, PINK], [0.42, 480, ORANGE], [0.6, 480, PINK], [0.86, 460, ORANGE], [1.08, 480, PINK],
+  [-1.02, 460, ORANGE], [-0.86, 470, PINK], [-0.68, 460, ORANGE], [-0.5, 470, ORANGE], [-0.2, 500, PINK], [-0.02, 505, ORANGE],
+  [0.24, 435, PINK], [0.42, 590, ORANGE], [0.6, 480, PINK], [0.86, 460, ORANGE], [1.08, 480, PINK],
 ];
 function crackPoints(i: number, x: number, y: number, short: number): [number, number][] {
   const [a, len] = CRACKS[i]!;
@@ -526,14 +549,14 @@ function impactNeon(c: Ctx, e: SignedEnd, v: Scene): void {
 
   // The blast.
   const blow = from(t, 140, 760);
-  const fade = 1 - from(t, 1150, 1850);
+  const fade = 1 - from(t, 1500, 2300);
   if (blow > 0) {
-    halo(c, x, y, 150 * ease(blow), "#FF7A2E", 0.85 * Math.max(0.34, fade));
-    c.globalAlpha = Math.max(0.16, fade);
+    halo(c, x, y, 160 * ease(blow), "#FF7A2E", 0.9 * Math.max(0.6, fade));
+    c.globalAlpha = Math.max(0.7, fade);
     for (let i = 0; i < 40; i++) {
       const a = (i / 40) * TAU + 0.03;
-      const len = (60 + ((i * 41) % 96)) * ease(blow);
-      c.fillStyle = i % 2 ? "rgba(255,150,70,0.34)" : "rgba(255,206,130,0.44)";
+      const len = (60 + ((i * 41) % 96)) * ease(blow) * (0.5 + 0.5 * fade);
+      c.fillStyle = i % 2 ? "rgba(255,160,80,0.5)" : "rgba(255,220,150,0.7)";
       c.beginPath();
       c.moveTo(x + Math.cos(a - 0.05) * 16, y + Math.sin(a - 0.05) * 16);
       c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
@@ -541,9 +564,10 @@ function impactNeon(c: Ctx, e: SignedEnd, v: Scene): void {
       c.fill();
     }
     c.globalAlpha = 1;
-    fireball(c, x, y, 60 * ease(blow), fade, 0.1);
-    halo(c, x, y - 4, 34, "#FFFFFF", 0.35 + 0.6 * fade);
-    halo(c, x, y, 74, "#FFB24A", 0.25 + 0.55 * fade);
+    fireball(c, x, y, 66 * ease(blow), fade, 0.1);
+    halo(c, x, y, 84, "#FFC04A", 0.6 + 0.4 * fade);
+    halo(c, x, y - 2, 48, "#FFFFFF", 1);
+    halo(c, x, y - 2, 30, "#FFFFFF", 0.7 + 0.3 * fade);
   }
   for (const start of [180, 420]) {
     const age = from(t, start, start + 1300);
@@ -649,7 +673,9 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     return [b.y / FP - r, b.y / FP + r];
   }));
   const x = s.x / FP;
-  const top = floor - BURST_PLAYER_H;
+  // Nothing strikes the cannon once the run is over: under the finish's flash it grows to the signed finish's size.
+  const grown = end ? 1 + 1.2 * ease(from(end.ms, 140, 460)) : 1;
+  const top = floor - BURST_PLAYER_H * grown;
   const turn = still ? 0.6 : s.tick / 17;
 
   // The atom the clock's finish is about: the nearest to the middle of the chamber.
@@ -665,6 +691,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     ay: kept ? mid(kept) : end?.won ? y((wasFused ? s.fu!.fuseY : s.popY) / FP) : coreY(h),
   };
 
+  noteHud({ label: "Wave", value: `${s.wave} of ${FUSION_WAVES}`, main: true });
   ctx.save();
   ctx.scale(u, u);
   pixelStage(ctx, "burst", W, h, 0.3, (pass) => {
@@ -733,7 +760,13 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     const hot = s.shots.length || (end && end.won) ? 1 : 0;
     const blink = s.invuln > 0 && !end && !still && Math.floor(s.tick / 5) % 2 === 1;
     c.globalAlpha = blink ? 0.42 : 1;
-    cannon(c, grid.g, x, floor, hot);
+    if (grown > 1) {
+      c.save();
+      c.translate(x, floor);
+      c.scale(grown, grown);
+      cannon(c, grid.g, 0, 0, hot);
+      c.restore();
+    } else cannon(c, grid.g, x, floor, hot);
     c.globalAlpha = 1;
     const broke = m.broke ? (s.tick - m.broke.tick) / 26 : 1;
     if (m.broke && broke < 1 && !end) dome(c, m.broke.x, floor, 42 + (still ? 0 : 34 * ease(broke)), 1 - broke);
@@ -758,7 +791,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
       c.globalAlpha = 1;
     }
     floorLine(c, floor);
-    hud(c, grid.g, s);
+    hud(c, grid.g, s, 1 / u);
   });
 
   if (end) {
