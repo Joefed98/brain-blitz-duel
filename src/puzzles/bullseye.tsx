@@ -51,6 +51,7 @@ import { ARCADE_CRASH_FREEZE_MS, type BullseyePuzzleData } from "@/lib/duel/type
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { SceneFoot } from "@/components/puzzles/SceneFoot";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { FlightpathBox } from "@/components/puzzles/boxes/FlightpathBox";
@@ -109,7 +110,9 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
   // The signed look fills the slot at its own size; the pointer keeps the box the 2D stage always measured it in, so a
   // pull and an aim ask for exactly the finger they always did.
   const box = () => (signed ? { width: FP_BOX_W, height: FP_BOX_H } : view.size);
-  const toScreen = (x: number, y: number) => ({ x: (x * box().width) / FP_BOX_W, y: (y * box().height) / FP_BOX_H });
+  // (that box ends at the home bar; the scenery goes on under it)
+  const tall = () => view.size.height / (view.size.height - (view.foot ?? 0));
+  const toScreen = (x: number, y: number) => ({ x: (x * box().width) / FP_BOX_W, y: ((y * box().height) / FP_BOX_H) * tall() });
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const p = toScreen(x, y);
@@ -146,61 +149,64 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
   };
 
   return (
-    <ArcadeCanvasStage
-      diagKey="bullseye"
-      // The finish plays out on the field before the reveal (the shared round end takes this hold over once it runs).
-      endHoldMs={(s) => (fpSignedLook(s as unknown as FpState) ? (fpWon(s as unknown as FpState) ? FP_FINISH_MS.win : FP_FINISH_MS.loss) : ACTION_HOLD)}
-      label={`${gameDisplayName("bullseye")}: pull down to draw, hold still, let go`}
-      background="#2a3a1c"
-      fitWorld
-      portraitFill
-      fillSlot
-      renderAtCanvasSize={signed}
-      seed={data?.seed ?? 1}
-      enabled={data !== null}
-      locked={locked}
-      worldW={FP_BOX_W}
-      worldH={FP_BOX_H}
-      game={game as never}
-      view3d="bullseye"
-      sounds={flight10Sounds}
-      checkpoint={fpCheckpoint as never}
-      interval={FP_CHECKPOINT_INTERVAL}
-      encodeRun={encodeFlight10Run}
-      inputKind={FP_INPUT_HOLD}
-      pointer={pointer}
-      cancelPointer={() => {
-        pull.current = null;
-        view.finger = null;
-      }}
-      keys={(kind, key, send, state) => {
-        // Space held draws in full and lifting it shoots; the arrow keys move the aim while it is held.
-        const s = state as unknown as FpState;
-        const k = keyAim.current;
-        const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, 16], ArrowDown: [0, -16] }[key as "ArrowLeft"];
-        if (step) {
-          if (kind === "down" && k.on) {
-            k.x = clampAim(k.x + step[0]!);
-            k.y = clampAim(k.y + step[1]!);
+    <>
+      {signed ? <SceneFoot view={view} /> : null}
+      <ArcadeCanvasStage
+        diagKey="bullseye"
+        // The finish plays out on the field before the reveal (the shared round end takes this hold over once it runs).
+        endHoldMs={(s) => (fpSignedLook(s as unknown as FpState) ? (fpWon(s as unknown as FpState) ? FP_FINISH_MS.win : FP_FINISH_MS.loss) : ACTION_HOLD)}
+        label={`${gameDisplayName("bullseye")}: pull down to draw, hold still, let go`}
+        background="#2a3a1c"
+        fitWorld
+        portraitFill
+        fillSlot
+        renderAtCanvasSize={signed}
+        seed={data?.seed ?? 1}
+        enabled={data !== null}
+        locked={locked}
+        worldW={FP_BOX_W}
+        worldH={FP_BOX_H}
+        game={game as never}
+        view3d="bullseye"
+        sounds={flight10Sounds}
+        checkpoint={fpCheckpoint as never}
+        interval={FP_CHECKPOINT_INTERVAL}
+        encodeRun={encodeFlight10Run}
+        inputKind={FP_INPUT_HOLD}
+        pointer={pointer}
+        cancelPointer={() => {
+          pull.current = null;
+          view.finger = null;
+        }}
+        keys={(kind, key, send, state) => {
+          // Space held draws in full and lifting it shoots; the arrow keys move the aim while it is held.
+          const s = state as unknown as FpState;
+          const k = keyAim.current;
+          const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, 16], ArrowDown: [0, -16] }[key as "ArrowLeft"];
+          if (step) {
+            if (kind === "down" && k.on) {
+              k.x = clampAim(k.x + step[0]!);
+              k.y = clampAim(k.y + step[1]!);
+              send({ k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: k.x, c: k.y });
+            }
+            return true;
+          }
+          if (key !== " ") return false;
+          if (kind === "down" && !k.on && !s.ended && (s.phase === FP_READY || s.phase === FP_DRAW)) {
+            k.on = true;
+            k.x = s.phase === FP_DRAW ? s.aimX : 0;
+            k.y = s.phase === FP_DRAW ? s.aimY : 0;
             send({ k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: k.x, c: k.y });
+          } else if (kind === "up" && k.on) {
+            k.on = false;
+            send({ k: FP_INPUT_RELEASE, a: FP_DRAW_MAX, b: k.x, c: k.y });
           }
           return true;
-        }
-        if (key !== " ") return false;
-        if (kind === "down" && !k.on && !s.ended && (s.phase === FP_READY || s.phase === FP_DRAW)) {
-          k.on = true;
-          k.x = s.phase === FP_DRAW ? s.aimX : 0;
-          k.y = s.phase === FP_DRAW ? s.aimY : 0;
-          send({ k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: k.x, c: k.y });
-        } else if (kind === "up" && k.on) {
-          k.on = false;
-          send({ k: FP_INPUT_RELEASE, a: FP_DRAW_MAX, b: k.x, c: k.y });
-        }
-        return true;
-      }}
-      onSubmit={(answer) => onSubmit(answer)}
-      onDraftAnswer={onDraftAnswer}
-    />
+        }}
+        onSubmit={(answer) => onSubmit(answer)}
+        onDraftAnswer={onDraftAnswer}
+      />
+    </>
   );
 }
 

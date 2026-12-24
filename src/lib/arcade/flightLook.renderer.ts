@@ -15,16 +15,13 @@ import {
   fpBossAt, fpFlightPoint, fpGustAt, fpLevelName, fpScore, fpSettings, fpSight, fpSway, type FpArrow, type FpState,
 } from "./flight10";
 import { FLIGHT_KIT } from "./flightLook.data";
-import { beam, clamp01, dusk, kitDraw, kitRows, lightAt, lightRing, mix, ramp, smooth, type KitPiece } from "./lookKit.renderer";
+import { beam, clamp01, dusk, footed, kitDraw, kitRows, lightAt, lightRing, mix, ramp, smooth, type KitPiece, type LookSize } from "./lookKit.renderer";
 import { lookFinishNow, type LookFinish } from "./lookFinish";
 import { sportsSprite } from "./sportsSprites";
 
 type Ctx = CanvasRenderingContext2D;
 type Pt = { x: number; y: number };
-interface Size {
-  width: number;
-  height: number;
-}
+type Size = LookSize;
 
 const P = 256;
 /** public/sports/flightpath/: the pictures this look draws. */
@@ -47,7 +44,7 @@ export interface FpLookFrame {
   s: number;
   ox: number;
   oy: number;
-  /** The canvas in signed px. */
+  /** The play area in signed px (the canvas, less what the phone's home bar covers). */
   w: number;
   h: number;
   /** The bow keeps to the right edge and the quiver to the left on a wider canvas. */
@@ -56,9 +53,9 @@ export interface FpLookFrame {
 
 /** The signed picture laid on a canvas: 390 across on every phone; a squat canvas (a computer, a card) sees more to the sides. */
 export function fpLookFrame(size: Size): FpLookFrame {
-  const s = Math.max(size.width / 640, Math.min(size.width / 390, size.height / 600));
+  const s = Math.max(size.width / 640, Math.min(size.width / 390, (size.height - (size.foot ?? 0)) / 600));
   const w = size.width / s;
-  const h = size.height / s;
+  const h = (size.height - (size.foot ?? 0)) / s;
   const line = LINE_Y + ((h - 792) * 59) / 152;
   return { s, ox: ((w - 390) / 2) * s, oy: (line - LINE_Y) * s, w, h, edge: (w - 390) / 2 };
 }
@@ -621,7 +618,7 @@ export interface FpNow {
   lift: number;
   bow: BowNow;
 }
-export function fpLookNow(s: FpState, size: Size, view: object, f = fpLookFrame(size)): FpNow {
+export function fpLookNow(s: FpState, size: Size, view: { foot?: number }, f = fpLookFrame(footed(size, view))): FpNow {
   const pct = fpStandNow(s);
   const fin = fpFinishNow(s, view);
   const index = Math.min(FP_ARROWS - 1, s.arrowIndex);
@@ -686,7 +683,7 @@ export function drawFlightLookWorld(ctx: Ctx, s: FpState, size: Size, now = fpLo
 }
 
 /** Flightpath's whole picture on today's stamp. */
-export function drawFlightLook(ctx: Ctx, s: FpState, size: Size, view: object): void {
+export function drawFlightLook(ctx: Ctx, s: FpState, size: Size, view: { foot?: number }): void {
   const now = fpLookNow(s, size, view);
   const { f, pct, shift, fin } = now;
   drawFlightLookWorld(ctx, s, size, now);

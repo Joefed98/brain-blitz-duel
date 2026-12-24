@@ -40,7 +40,9 @@ export function fpBarHeight(h: number): number {
 /** The view state the stage shares with the renderer. */
 export interface FpView {
   level: FpLevel;
-  size: { width: number; height: number };
+  size: { width: number; height: number; foot?: number };
+  /** How much of the canvas's foot lies under the phone's home bar (px; SceneFoot). */
+  foot?: number;
   /** The state last drawn (the stage reads the phase from it). */
   last: FpState | null;
   /** The finger while it holds the bow (canvas px): where it went down and where it is. */

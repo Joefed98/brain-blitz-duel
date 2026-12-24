@@ -422,7 +422,11 @@ export class ArcheryField implements ThreeView<BullseyeState> {
   }
 
   private facts(state: Readonly<BullseyeState>, size: CanvasSize): FpNow {
-    return (this.now = fpLookNow(state as unknown as FpState, size, (fpLive.view ??= fpNewView())));
+    const view = (fpLive.view ??= fpNewView());
+    // the finger reads both (bullseye.tsx), whichever view drew them
+    view.last = state as unknown as FpState;
+    view.size = { width: size.width, height: size.height };
+    return (this.now = fpLookNow(view.last, size, view));
   }
 
   draw(state: Readonly<BullseyeState>, size: CanvasSize, ratio: number): void {
