@@ -603,7 +603,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: prePatternDec22Pinned() ? "Slide the gold car out through the exit." : "Bring every marked car to its gate at the same time.",
       how: [
         { action: "Drag a car", detail: "along its own direction." },
-        prePatternDec22Pinned() ? { action: "Clear a path", detail: "for the gold car." } : { action: "Match the signs:", detail: "each marked car has a gate with its own sign." },
+        prePatternDec22Pinned() ? { action: "Clear a path", detail: "for the gold car." } : { action: "Match the colours:", detail: "each marked car has a gate in its own colour." },
         // Pattern review fixes (15 Nov 2026): the screen shows Moves and Par pills, and Undo keeps the move counted.
         { action: "Par", detail: "is the fewest moves, shown beside your moves." },
         // The Pattern overhaul (15 Nov 2026, unblockRev 4): Undo and Reset give the move back.
@@ -813,14 +813,13 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The gold crate", detail: "on the gold plate holds a shutter open." },
         { action: "Send crates through", detail: "before you move the gold one." },
         { action: "Finish", detail: "with every crate on a mark; any mark will do." },
-        { action: "Swipe or use the arrows", detail: "to walk one square at a time. Walking is free; you push one crate at a time.", helpOnly: true },
+        { action: "Swipe", detail: "to walk one square at a time (arrow keys on a computer). Walking is free; you push one crate at a time.", helpOnly: true },
         { action: "Shutters", detail: "are floor while their plate is held (green) and a wall when it isn’t (red bars). A dashed line joins each plate to its shutter.", helpOnly: true },
         { action: "A push that would shut one on a crate", detail: "is refused, and what is in the way is ringed: move it first.", helpOnly: true },
         { action: "A crate on a mark", detail: "gets a gold ring, and can be pushed off again to open a way.", helpOnly: true },
         { action: "Moves", detail: "count each push left on the board and each Undo; par is the fewest pushes, shown above the board.", helpOnly: true },
         { action: "Undo", detail: "puts the last step back and counts as a move, so a push you undo costs the same as one you keep. Reset starts the room again and keeps the count.", helpOnly: true },
         { action: "A crate cornered", detail: "off every mark gets an amber ring and a “!”: it can never leave, so undo it.", helpOnly: true },
-        { action: "Arrows or swipe:", detail: "choose in the game menu (⋮) or Settings → Game controls.", helpOnly: true },
         { action: "Levels:", detail: "Easy has 3 crates and one guarded mark; Normal 5 and two sections; Hard 6, and the gold crate has to open the shutter twice; Expert 7, with a second shutter whose steel plate any crate can hold.", helpOnly: true },
       ],
       score: PATTERN_DEC22_HELP.push,
@@ -3151,7 +3150,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   numhunt: { how: "Find the smallest left and tap it." },
   countup: { how: "A shape, a colour, or both." },
   iceslide: { how: "Swipe or tap arrows to slide." },
-  pipes: { how: "Tap to turn. Hold to reverse." },
+  pipes: { how: "Tap its right side to turn, left to turn back." },
   flow: { how: "Drag between dots. Follow arrows." },
   blockparty: { how: "Tap to turn. Double-tap to flip." },
   tower: { how: "Tap a post to lift its ring." },
