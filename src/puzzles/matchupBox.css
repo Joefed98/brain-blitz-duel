@@ -1,7 +1,9 @@
 /* Gemstone's performance box (matchupBox.tsx): the crystal's layout and its one arrival. Every animation ends as drawn. */
 .gem-box {
   position: relative;
-  width: min(350px, 92vw);
+  width: min(350px, 49.2vh, 92vw);
+  /* The crystal stands on the screen's own middle (the box layer stops 16px short of the foot). */
+  translate: 1.6% 5px;
   aspect-ratio: 350 / 390;
   margin-inline: auto;
   color: #fff;
@@ -34,6 +36,13 @@
 .gem-box__figure {
   font-size: 19px;
   font-weight: 800;
+  font-stretch: 112%;
+}
+.gem-box__line {
+  font-stretch: 106%;
+}
+.gem-box__spark {
+  filter: drop-shadow(0 0 4px #ffc861);
 }
 .gem-box__label,
 .gem-box__line {
@@ -61,16 +70,18 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  filter: drop-shadow(0 6px 5px rgb(18 4 44 / 0.62));
 }
 .gem-box__button > span {
   position: absolute;
   inset: 0 0 12%;
   display: grid;
   place-items: center;
-  color: #fff;
+  color: #fffbea;
   font-family: Archivo, sans-serif;
   font-size: 17px;
   font-weight: 800;
+  font-stretch: 107%;
   text-shadow: 0 1.5px 0 #2a0a52;
 }
 .gem-box__button:active > * {

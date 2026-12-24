@@ -31,7 +31,17 @@ Sheets: `docs/design/build-sheets-dec-2026/outpost/` (`look-*.jpg`, `finish-*.jp
 5. **375x667:** the field keeps its width and is 23 % shorter, so roads are flatter and towers 4 % smaller.
 6. **Desktop:** no signed picture. The grass, river and roads run on to both sides.
 
-## Struck on this pass (the sheets show they match)
+## Struck on the polish pass (third pass, 24 Dec; the sheets show they match)
+
+- ~~Grass darker and flatter, its flecks too faint.~~ Smaller, limier patches and pale flecks.
+- ~~River bluer, without foam at its banks.~~
+- ~~Road kerbs in a heavy dark verge; drawn joints between the slabs.~~ Softer verge, cream and taupe kerb stones, slabs told apart by tone only.
+- ~~Tray too high, its towers cropped by their buttons.~~ 5 px lower, the least that keeps every button out of the bottom 16 px, and each tower stands whole.
+- ~~Send early grey while it cannot be used, and lit in the finish.~~ It rests in the signed muted gold in both.
+- ~~A bright strip of grass under the tray behind the box.~~ It takes the box's dusk with the field.
+- ~~Performance box 6 % too big at 375x667 and 6 px too high at both sizes; corners, dial, side grilles, strap edge and button heavier than signed.~~
+
+## Struck on the second pass (the sheets show they match)
 
 - ~~Waves coming: up to three pills with two kinds each.~~ Four pills, one raider kind in each.
 - ~~Win finish: no white shot from the Frost tower.~~ Added at 2.0 s when the round has a Frost tower.
@@ -43,7 +53,7 @@ Sheets: `docs/design/build-sheets-dec-2026/outpost/` (`look-*.jpg`, `finish-*.jp
   gold-edged bowl, faceted crystal, hull and hearts; the lifted crystal in the win and the dark, cracked dome in the loss.
 - ~~Raiders and towers plainer than signed.~~ Painted, on the field, in the wave strip and in the tray. Until a picture has
   loaded, and for good if it fails, the code shape stands there.
-- ~~Send early and the towers dimmed in the finish.~~ They stay lit, as signed.
+- ~~The towers dimmed in the finish.~~ They stay lit, as signed.
 - ~~Wave strip dimmer than signed; tray figures white, tower buttons round, barrels facing left.~~
 - ~~Grass and paving flatter than signed; field behind the box not dimmed.~~
 - ~~Header timer at 0 after a win.~~ It now holds the time left, as signed (the shared round end, 24 Dec).
