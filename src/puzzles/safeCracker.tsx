@@ -407,6 +407,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey =
   const cells = own.length + order.indexOf(linked);
   return (
     <LbStage
+      data-game-controls="actions"
       game="safe"
       count={
         !slipsPuzzle ? (

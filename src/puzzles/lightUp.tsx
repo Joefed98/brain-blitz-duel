@@ -409,6 +409,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const dark = status.whites - status.lit.size;
   return (
     <LbStage
+      data-game-controls="actions"
       game="lightup"
       count={bulbs.length > 0 && dark > 0 && dark <= LIGHTUP_DARK_HINT ? `${dark} still dark` : `${moves} ${moves === 1 ? "move" : "moves"}`}
       scene={paintTown}

@@ -631,6 +631,7 @@ function Stage({
   if (live) {
     return (
       <LbStage
+        data-game-controls="actions"
         game="nonogram"
         count={`Lines ${linesDone}\u2009/\u2009${W + H}`}
         scene={paintMosaicWall}

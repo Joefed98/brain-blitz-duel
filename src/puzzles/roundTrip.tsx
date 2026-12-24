@@ -638,6 +638,7 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
   const again = armed && closed && playing ? armed : null;
   return (
     <LbStage
+      data-game-controls="actions"
       game="roundtrip"
       count={
         again ? (

@@ -281,6 +281,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   return (
     <LbStage
+      data-game-controls="actions"
       game="queens"
       count={`${moves} ${moves === 1 ? "move" : "moves"}`}
       scene={paintCourt}

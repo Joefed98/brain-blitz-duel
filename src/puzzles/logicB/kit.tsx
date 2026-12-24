@@ -179,6 +179,7 @@ export function LbStage({
   children,
   rootRef,
   attrs,
+  "data-game-controls": dock,
 }: {
   game: string;
   count: ReactNode;
@@ -191,6 +192,8 @@ export function LbStage({
   /** Room kept over the board for the count (px from the header's foot). */
   top?: number;
   controls: ReactNode;
+  /** What the bottom row is, named by the game itself (the frame and the thumb row's table read it). */
+  "data-game-controls": "actions";
   /** One line over the buttons (Crowns' quota). */
   note?: ReactNode;
   /** The game sizes its own board inside the whole space (Mosaic, with its numbers beside the squares). */
@@ -214,7 +217,7 @@ export function LbStage({
           </div>
         </div>
       </div>
-      <div data-game-controls="actions" data-lb-controls="" className="lb-foot">
+      <div data-game-controls={dock} data-lb-controls="" className="lb-foot">
         {note ? <p className="lb-note">{note}</p> : null}
         <div className="lb-dock">{controls}</div>
       </div>
