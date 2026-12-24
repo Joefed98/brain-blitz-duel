@@ -174,14 +174,16 @@ async function inRooms(db: LocalDb): Promise<void> {
   rate(rooms["rated party"].id);
   q(`UPDATE public.room_tv_codes SET watcher_user_id = '${watcher}', last_seen_at = now();
      INSERT INTO public.round_results (duel_id, player_slot, round_number, score, is_correct) SELECT id, 2, 3, 100, true FROM public.duels WHERE status = 'in_progress'`);
+  // Asked in one go for each player, with the TV just seen: the rule only counts a TV that was there moments ago.
   const answers = (id: string): Record<string, [string, string]> => {
     const out: Record<string, [string, string]> = {};
-    for (const [who, user] of Object.entries({ playing: one, finished: two, outsider, TV: watcher }))
-      for (const topic of [1, 2, 3, 4].flatMap((r) => [`room-live-${id}:${r}`, `room-watch-${id}:${r}`, `room-follow-${id}:${r}:1`, `room-follow-${id}:${r}:2`]).concat(`room-chat-${id}`, `race-ghosts-${id}:3`))
-        for (const write of [false, true]) {
-          const line = q(`SELECT set_config('request.jwt.claims', '{"sub":"${user}","role":"authenticated"}', false); SELECT public.room_topic_before('${topic}', ${write}) || ' ' || public.room_topic_allowed('${topic}', ${write})`).trim().split("\n").at(-1)!;
-          out[`${who} ${write ? "sends on" : "reads"} ${topic.replace(`-${id}`, "")}`] = line.split(" ") as [string, string];
-        }
+    const topics = [1, 2, 3, 4].flatMap((r) => [`room-live-${id}:${r}`, `room-watch-${id}:${r}`, `room-follow-${id}:${r}:1`, `room-follow-${id}:${r}:2`]).concat(`room-chat-${id}`, `race-ghosts-${id}:3`);
+    q("UPDATE public.room_tv_codes SET last_seen_at = now()");
+    for (const [who, user] of Object.entries({ playing: one, finished: two, outsider, TV: watcher })) {
+      const asked = topics.flatMap((topic) => [false, true].map((write) => ({ topic, write })));
+      const lines = q(`SELECT set_config('request.jwt.claims', '{"sub":"${user}","role":"authenticated"}', false); ${asked.map(({ topic, write }) => `SELECT public.room_topic_before('${topic}', ${write}) || ' ' || public.room_topic_allowed('${topic}', ${write});`).join(" ")}`).trim().split("\n").slice(-asked.length);
+      asked.forEach(({ topic, write }, n) => (out[`${who} ${write ? "sends on" : "reads"} ${topic.replace(`-${id}`, "")}`] = lines[n]!.split(" ") as [string, string]));
+    }
     return out;
   };
   for (const [name, { id }] of Object.entries(rooms)) {

@@ -3,7 +3,7 @@
  * asks for. The app keeps every rule about what a TV may see: the answer is the TV's own view (`tvReadFor`), and whether
  * anything live may go with it.
  */
-import { LIVE_CROWD_ENABLED } from "@/config/liveFieldConfig";
+import { LIVE_CROWD_ENABLED } from "@/config/liveRoomConfig";
 import { adminDb, type Db } from "@/lib/data/db.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readTvCode, readTvCodeForRoom } from "@/lib/data/tv.server";

@@ -1,6 +1,6 @@
 /** The TV's and the phones' tickets to the show channel (app.server.ts). "off" while it is off, so nobody keeps asking. */
 import { createServerFn } from "@tanstack/react-start";
-import { SHOW_CHANNEL_ENABLED } from "@/config/liveFieldConfig";
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { optionalSupabaseAuth } from "@/lib/tv/optionalAuth";
 import { normaliseTvCode } from "@/lib/tv/tv";

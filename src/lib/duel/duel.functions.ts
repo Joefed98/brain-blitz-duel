@@ -21,7 +21,7 @@ import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/kno
 import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
-import { SHOW_CHANNEL_ENABLED } from "@/config/liveFieldConfig";
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { crowdFieldOf } from "@/lib/live/crowd/round";
 import { liveFieldOf } from "@/lib/live/field/round";
 import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";

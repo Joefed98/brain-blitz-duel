@@ -3,7 +3,7 @@
  * their room's messages but never insert them.
  */
 
-import { SHOW_CHANNEL_ENABLED } from "@/config/liveFieldConfig";
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { CHAT_MAX, COUNT_MAX, ID_MAX, SHORT_MAX } from "./inputLimits";
 import { createServerFn } from "@tanstack/react-start";
 

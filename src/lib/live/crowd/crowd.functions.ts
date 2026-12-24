@@ -1,6 +1,6 @@
 /** A phone's and a TV's way to ask for a ticket to the room's match (ticket.server.ts). Called by nothing yet, and refused while these games are off. */
 import { createServerFn } from "@tanstack/react-start";
-import { LIVE_CROWD_ENABLED } from "@/config/liveFieldConfig";
+import { LIVE_CROWD_ENABLED } from "@/config/liveRoomConfig";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { record, uuid, whole } from "@/lib/validate";
 import type { CrowdTicketAnswer } from "./ticket.server";

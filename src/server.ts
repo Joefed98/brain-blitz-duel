@@ -8,7 +8,8 @@ import { withSecurityHeaders } from "./lib/securityHeaders";
 import { CSP_REPORT_PATH, cspReportOnlyHeaders } from "./lib/security/csp";
 import { installServerCrashReporting, reportServerError } from "./lib/serverCrash.server";
 import { HEALTH_PATH, handleHealth } from "./lib/health.server";
-import { LIVE_CROWD_ENABLED, LIVE_FIELD_ENABLED, SHOW_CHANNEL_ENABLED } from "./config/liveFieldConfig";
+import { LIVE_FIELD_ENABLED } from "./config/liveFieldConfig";
+import { LIVE_CROWD_ENABLED, SHOW_CHANNEL_ENABLED } from "./config/liveRoomConfig";
 import { serverTaskOf } from "./lib/serverTask";
 import { answerServerTask } from "./lib/serverTaskAnswer";
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { TvScreen } from "@/components/tv/TvScreen";
 import { Button, CodeInput } from "@/design/components";
-import { SHOW_CHANNEL_ENABLED } from "@/config/liveFieldConfig";
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { APP_NAME } from "@/lib/brand";
 import { checkOverride } from "@/lib/checkOverride";
 import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
