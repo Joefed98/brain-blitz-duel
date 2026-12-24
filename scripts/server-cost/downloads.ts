@@ -105,6 +105,6 @@ try {
   writeFileSync(target!, JSON.stringify({ common: { files: common.length, ...sum(common), list: common }, rows }));
   console.log(`${rows.length} games, ${rows.filter((r) => r.error).length} errors, common ${common.length} files ${JSON.stringify(sum(common))}`);
 } finally {
-  server.kill();
+  server.kill("SIGKILL"); // the built server does not stop on a plain kill while a browser held it open
 }
 process.exit(0);
