@@ -20,7 +20,16 @@ Sheets: `docs/design/build-sheets-dec-2026/matchup/` (`look-*.jpg`, `finish-*.jp
    signed swap, cyan beam and fall are drawn over the stored last board, and the board returns to exactly that.
 5. **Expert's eighth colour (pearl drop)** and the **desktop arena** are in no signed picture. Drawn in the same style.
 
-## Struck on this pass (the sheets show they match)
+## Struck on the polish pass (third pass, 24 Dec; the sheets show they match)
+
+- ~~Board frame flat and square cornered.~~ Rounded, bevelled gold on a dark base, with a faceted stud at each corner.
+- ~~Velvet almost black at the foot at 375x667.~~ It is lit as signed: brightest at the upper left, falling away to the right and the foot.
+- ~~Gem rims and facet lines soft.~~
+- ~~Colour targets small and high over their counts.~~
+- ~~Performance box 5 px too high and narrower; crystal faces, jewels, bezels and button flatter than signed.~~
+- ~~A faint undimmed strip of velvet under the board behind the box.~~
+
+## Struck on the second pass (the sheets show they match)
 
 - ~~Win finish: the column under the chest does not move.~~
 - ~~Win finish: gold arcs later than signed.~~

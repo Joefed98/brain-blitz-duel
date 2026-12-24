@@ -1,8 +1,9 @@
 /* Matchmaker's December 2026 look (pairTable.tsx). */
 .pairs-stage {
   background:
-    radial-gradient(120% 60% at 20% 0%, rgba(150, 84, 116, 0.85), rgba(150, 84, 116, 0) 70%),
-    linear-gradient(180deg, #6b3452 0%, #4b1637 45%, #34122f 78%, #24102a 100%);
+    var(--attention-grain),
+    radial-gradient(95% 78% at 16% 6%, rgba(146, 84, 108, 0.86), rgba(146, 72, 96, 0.5) 46%, rgba(140, 60, 80, 0) 100%),
+    linear-gradient(180deg, #521a3f 0%, #481637 42%, #40182f 70%, #28122a 100%);
 }
 .pairs-table {
   position: relative;
@@ -59,8 +60,8 @@ button.pairs-place {
 /* Cream card: a pale edge, a fine brown line and a diamond in two corners. */
 .pairs-face {
   border: max(1px, calc(var(--pairs-w) * 0.02)) solid #fff8e6;
-  background: linear-gradient(168deg, #fffbe9 0%, #fdefd0 48%, #f3cd9d 100%);
-  box-shadow: 0 1.5px 0 #c9a06f, 0 3px 6px rgba(20, 2, 18, 0.35);
+  background: var(--attention-grain), linear-gradient(168deg, #fffbe9 0%, #fdefd0 48%, #f3cd9d 100%);
+  box-shadow: 0 1px 0 #c9a06f, 0 2.5px 5px rgba(20, 2, 18, 0.38);
 }
 .pairs-face::before {
   position: absolute;
@@ -84,7 +85,7 @@ button.pairs-place {
   width: min(calc(var(--pairs-w) * 0.84), calc(var(--pairs-h) * 0.8));
   aspect-ratio: 1;
   place-items: center;
-  filter: drop-shadow(0.4px 1.4px 0 rgba(150, 100, 50, 0.7));
+  filter: drop-shadow(1px 1.8px 0 rgba(134, 98, 58, 0.52));
 }
 .pairs-art[data-pair-art="drawn"] {
   width: min(calc(var(--pairs-w) * 0.66), calc(var(--pairs-h) * 0.66));
@@ -100,10 +101,11 @@ button.pairs-place {
   --cell: max(5px, calc(var(--pairs-w) * 0.098));
   border: max(1px, calc(var(--pairs-w) * 0.014)) solid #eda3d6;
   background:
+    var(--attention-grain),
     repeating-linear-gradient(45deg, rgba(255, 196, 236, 0.36) 0 0.7px, rgba(74, 16, 56, 0.24) 0.7px 1.3px, transparent 1.3px var(--cell)),
     repeating-linear-gradient(-45deg, rgba(255, 196, 236, 0.36) 0 0.7px, rgba(74, 16, 56, 0.24) 0.7px 1.3px, transparent 1.3px var(--cell)),
     radial-gradient(110% 55% at 22% 12%, rgba(255, 206, 238, 0.26), rgba(255, 206, 238, 0)),
-    linear-gradient(160deg, #d06fb0 0%, #a53e87 50%, #7a2563 100%);
+    linear-gradient(160deg, #cd6dad 0%, #a03b83 50%, #701f5a 100%);
   box-shadow: 0 2px 5px rgba(20, 2, 18, 0.4);
   transform: rotateY(180deg);
 }
@@ -126,12 +128,13 @@ button.pairs-place {
 .pairs-card[data-state="found"] .pairs-face {
   border-color: #fff0b8;
   background:
+    var(--attention-grain),
     linear-gradient(168deg, #fffbe9 0%, #fdefd0 48%, #f3cd9d 100%) padding-box,
     #fff0b8 border-box;
   box-shadow:
     inset 0 0 0 calc(var(--pairs-w) * 0.018 + 0.7px) #f9c763,
     inset 0 0 calc(var(--pairs-w) * 0.12) calc(var(--pairs-w) * 0.03) rgba(255, 186, 60, 0.55),
-    0 0 calc(var(--pairs-w) * 0.08 + 3px) rgba(255, 176, 62, 0.7);
+    0 0 calc(var(--pairs-w) * 0.05 + 2px) rgba(255, 176, 62, 0.62);
 }
 .pairs-card[data-state="found"] .pairs-face::before {
   border-color: #cf8f32;
@@ -139,7 +142,7 @@ button.pairs-place {
 /* The finish lifts the glow off: the light is the fan's. */
 .pairs-table[data-pair-finish] .pairs-card[data-state="found"] .pairs-face {
   border-color: #fff8e6;
-  box-shadow: 0 1.5px 0 #c9a06f, 0 3px 6px rgba(20, 2, 18, 0.35);
+  box-shadow: 0 1px 0 #c9a06f, 0 2.5px 5px rgba(20, 2, 18, 0.38);
 }
 .pairs-table[data-pair-finish] .pairs-card[data-state="found"] .pairs-face::before {
   border-color: #c98a58;
@@ -157,16 +160,22 @@ button.pairs-place {
   box-shadow: 2px 0 0 #d8b384, 4px 0 0 #f7e3bd, 7px 3px 8px rgba(20, 2, 18, 0.5);
 }
 /* The loss: a card never found goes dark; a found one waits in the dim for the light. */
+.pairs-back {
+  transition: border-color 700ms ease 300ms;
+}
+.pairs-card[data-cold] .pairs-back {
+  border-color: #92608a;
+}
 .pairs-card .pairs-back::after {
   position: absolute;
   inset: 0;
-  background: #2c1a3e;
+  background: #291739;
   opacity: 0;
   transition: opacity 700ms ease 300ms;
   content: "";
 }
 .pairs-card[data-cold] .pairs-back::after {
-  opacity: 0.74;
+  opacity: 0.79;
 }
 .pairs-table[data-pair-finish="loss"] .pairs-place::after {
   position: absolute;
