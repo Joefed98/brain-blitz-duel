@@ -1792,7 +1792,7 @@ export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState,
       const down = state.spans.filter((sp) => sp[0] === 2).reduce((n, sp) => n + Math.max(0, (sp[2]! > sp[1]! ? sp[2]! : state.finishTick || state.tick) - sp[1]!), 0);
       const trips = state.spans.filter((sp) => sp[0] === 2).length;
       const note = trips ? `Tripped ${trips}×, down ${(down / 60).toFixed(1)} s` : "Ran the whole run";
-      text(ctx, w - padR - 70, y0 + 15, note, 11, 800, "#eef2ff", "center");
+      text(ctx, w - padR - 70, y0 + 15, note, REVEAL_LABEL, 800, "#eef2ff", "center");
       ctx.restore();
       continue;
     }
