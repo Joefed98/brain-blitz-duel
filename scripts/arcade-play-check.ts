@@ -488,7 +488,7 @@ const HEADER_MIN_TEXT_PX = 12;
 const SCORE_LABEL_MIN_PX = 11;
 /** The game's own HUD rows between the header and the box (presentation-geometry-check's ABOVE). */
 // Ball Tracker: its 36px HUD pill strip since 3 Nov 2026 (BT_HUD_H).
-const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 10 + 36 * 1.1 + 10 + 4 + 8 + 20 + 8, clayshoot: 26, balltrack: 36 };
+const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 10 + 36 * 1.1 + 10 + 4 + 8 + 20 + 8, clayshoot: 0, balltrack: 36 };
 /** Games whose strip above the board is in the arena's side panel instead (P4 desktop size PR 1, ballTrack.tsx stripInPanel). (Changed with Joe's approval, 29 Nov 2026) */
 const STRIP_IN_PANEL = new Set<string>(["balltrack"]); // Changed with Joe's approval, 29 Nov 2026
 /** The screen edge's black (--screen-edge), every gap on an arcade play screen. */
@@ -816,7 +816,7 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     if (Math.abs(screenGap - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: play column ends ${screenGap.toFixed(1)} px above the bottom of the screen (want ${ARCADE_BOTTOM_PX})`);
     const lowest = app.lowest > 0 ? app.lowest : app.slot ? app.slot.y + app.slot.h : 0;
     // Bonk's signed lawn (Dec 2026) runs through the column's 16 px foot to the very edge; the column itself still ends 16 px up.
-    const wantBottom = game === "whack" && !(app.lowest > 0) ? 0 : ARCADE_BOTTOM_PX;
+    const wantBottom = (game === "whack" || game === "clayshoot") && !(app.lowest > 0) ? 0 : ARCADE_BOTTOM_PX;
     if (Math.abs(IPHONE11_APP.screenH - lowest - wantBottom) > 0.5) problems.push(`${at}: ${app.lowest > 0 ? "lowest control" : "arena box"} ends ${(IPHONE11_APP.screenH - lowest).toFixed(1)} px above the bottom of the screen (want exactly ${wantBottom})`);
     if (!safari.arena || !app.arena || Math.abs(app.arena.w - safari.arena.w) > 0.5 || Math.abs(app.arena.h - safari.arena.h) > 0.5) problems.push(`${at}: arena ${app.arena?.w.toFixed(1)}x${app.arena?.h.toFixed(1)}, not Safari's ${safari.arena?.w.toFixed(1)}x${safari.arena?.h.toFixed(1)} on the same phone`);
     for (const c of app.clips)

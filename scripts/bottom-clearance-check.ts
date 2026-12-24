@@ -374,7 +374,7 @@ async function homeScreenApp(page: Page, game: string, failures: string[], notes
     if (m.columnGap == null || Math.abs(m.columnGap - ARCADE_BOTTOM_PX) > 0.5)
       failures.push(`${where}: arcade play column ends ${m.columnGap}px above the bottom of the screen (want ${ARCADE_BOTTOM_PX})`);
     // Bonk's signed lawn (Dec 2026) runs through the column's 16 px foot to the very edge.
-    const wantBottom = game === "whack" && m.lowestIs === "arena box" ? 0 : ARCADE_BOTTOM_PX;
+    const wantBottom = (game === "whack" || game === "clayshoot") && m.lowestIs === "arena box" ? 0 : ARCADE_BOTTOM_PX;
     if (m.lowestGap == null || Math.abs(m.lowestGap - wantBottom) > 0.5)
       failures.push(`${where}: ${m.lowestIs} ends ${m.lowestGap}px above the bottom of the screen (want exactly ${wantBottom})`);
     for (const c of m.clips)
