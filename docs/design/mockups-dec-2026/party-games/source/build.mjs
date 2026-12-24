@@ -38,6 +38,7 @@ const html = `<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Joulz party games</title><link rel="stylesheet" href="source/page.css"></head><body>
 <nav aria-label="Sections"><div>${nav.map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</div></nav><main>
 <header><h1>Party games for Joulz</h1><p>Games where the fun comes from the other people in the room. ${LIST.length} ideas, ${mine} of them new, six worked up in full, and one evening that ties them together. December 2026, mockups only: nothing here is built.</p></header>
+<section class="moved"><h2>Round 2 has moved on from this</h2><p>Joe wants action games on the TV, not talking games. Tall Story, Big Talk, Loudspeller and Same Boat are dropped, and so is the ranking below. Join the Storm and Ring Out carry on.</p><p><a href="round-2/index.html"><b>See the eight arena games in round 2</b></a></p></section>
 <section id="rank" style="padding-top:12px"><h2>The ranking</h2><p>Build Tall Story first, then Join the Storm. Keep Ring Out, but not as the pilot.</p>
 <ol class="rank">${RANK.order.map(([n, w], i) => `<li><span class="n">${i + 1}</span><a href="#${GAMES[i].id}">${n}</a><p>${w}</p></li>`).join("")}</ol>
 <div class="two"><div><h3>Ring Out as the pilot</h3>${RANK.pilot.map((p) => `<p style="margin-bottom:12px">${p}</p>`).join("")}</div><div><h3>The two to prototype first</h3>${RANK.first.map(([n, w]) => `<p style="margin-bottom:12px"><b>${n}.</b> ${w}</p>`).join("")}<p>${RANK.plumbing}</p></div></div></section>
@@ -50,6 +51,8 @@ ${GAMES.map(game).join("\n")}
 </main></body></html>\n`;
 fs.writeFileSync(`${home}/index.html`, html);
 fs.writeFileSync(`${home}/README.md`, `# Party games, December 2026
+
+**Round 2 replaces this: [the eight arena games](round-2/README.md).** Joe wants action games on the TV. Tall Story, Big Talk, Loudspeller and Same Boat are dropped; Join the Storm and Ring Out carry on. What follows is round 1, kept as it was.
 
 Ideas and mockups only: no app code. Open \`index.html\` for everything (all ${LIST.length} ideas, the six concepts, storyboards, the Party Night, the live-server list).
 

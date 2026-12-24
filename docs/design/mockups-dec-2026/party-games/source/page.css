@@ -26,3 +26,4 @@ table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 16px
 .v { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 99px; background: var(--jz-surface-2); font-size: 14px; font-weight: 700; color: var(--jz-text); }
 .night { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 28px; margin-top: 28px; } .night .p img { width: 46%; margin: 0 auto; }
 @media (max-width: 760px) { .phones, .phones.six, .phones.five { grid-template-columns: 1fr 1fr; } .story, .night { grid-template-columns: 1fr; } .idea { grid-template-columns: 1fr; } main { padding: 0 16px 60px; } }
+.moved { background: var(--jz-surface); border-radius: 14px; padding: 24px 26px; margin-bottom: 20px; } .moved h2 { font-size: 28px; } .moved p + p { margin-top: 12px; font-size: 19px; }
