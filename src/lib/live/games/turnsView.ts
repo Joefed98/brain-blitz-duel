@@ -53,7 +53,8 @@ export class TurnsCamera<O, T> {
     const rolling = opened(theirs) && theirs.play.turn !== phone.seat && theirs.play.moving;
     const behind = theirTurn || rolling;
     this.shown = behind ? past : time;
-    const state = behind ? theirs : live;
+    // The same whole tick either way, so the picture never steps back as a turn passes.
+    const state = behind ? theirs : phone.at(time, now)!;
     const { play } = state;
     const left = this.turnTicks - this.graceTicks - (play.tick - play.since);
     return {

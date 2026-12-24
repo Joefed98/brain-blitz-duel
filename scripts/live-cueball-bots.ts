@@ -144,7 +144,10 @@ export class CueBallSimBot implements SimBot<CueBallLiveState> {
   frame(now: number): FieldClientMessage | null {
     const { phone } = this;
     const v = phone.phase === "playing" ? this.camera.view(now) : null;
-    if (!v) return void (this.last = null) ?? null;
+    if (!v) {
+      this.last = null;
+      return null;
+    }
     const live = phone.at(Infinity, now)!;
     const was = this.last;
     this.last = { drawn: v.state, plain: live };
