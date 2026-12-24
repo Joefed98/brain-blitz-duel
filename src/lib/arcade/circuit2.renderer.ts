@@ -523,22 +523,28 @@ function brokenPlate(c: Ctx, L: CtLayout, x: number, y: number, k: number, a: nu
   c.globalAlpha *= a;
   glow(c, cx, cy, L.ch * 1.25, RED, 0.45);
   tint(c, L, x, y, radial(c, cx, cy, 2, L.ch * 0.62, [[0, "#D0143A"], [0.55, "#7C0C24"], [1, "#4A0A18"]]));
-  frame(c, L, x, y, RED, "#FF6A84", 2, 1, 5, false);
-  // Black cracks run out past the plate.
+  // As it cracks it burns down to a dark ember.
+  if (cracks > 0) tint(c, L, x, y, `rgba(26,4,10,${(0.72 * cracks).toFixed(3)})`);
+  frame(c, L, x, y, RED, "#FF6A84", 2, 1 - 0.45 * cracks, 5, false);
+  // Black cracks run out past the plate, wide at the heart and red along both sides.
   if (cracks > 0) {
-    for (let i = 0; i < 9; i++) {
-      const ang = (i / 9) * TAU + hash(seed, i) * 0.6;
-      const far = L.c * (0.6 + 0.62 * hash(seed, i + 30)) * cracks;
-      const pts = boltPath(cx, cy, cx + Math.cos(ang) * far * 1.2, cy + Math.sin(ang) * far * 1.2, far * 0.4, seed + i, 7);
-      trace(c, pts);
-      c.lineJoin = "miter";
-      c.strokeStyle = "#E22A4E";
-      c.lineWidth = 3.4;
-      c.stroke();
-      c.strokeStyle = "#0B0406";
-      c.lineWidth = 2;
-      c.stroke();
-    }
+    const paths = Array.from({ length: 12 }, (_, i) => {
+      const ang = (i / 12) * TAU + hash(seed, i) * 0.5;
+      const far = L.c * (0.55 + 0.95 * hash(seed, i + 30)) * cracks;
+      return boltPath(cx, cy, cx + Math.cos(ang) * far, cy + Math.sin(ang) * far, far * 0.42, seed + i, 7);
+    });
+    c.lineJoin = "miter";
+    c.lineCap = "butt";
+    for (const [outer, near, col] of [[2.9, 6.4, "#E62C52"], [1.1, 4.4, "#0A0306"]] as const)
+      for (const pts of paths) {
+        c.strokeStyle = col;
+        trace(c, pts);
+        c.lineWidth = outer;
+        c.stroke();
+        trace(c, pts.slice(0, Math.max(2, Math.ceil(pts.length * 0.42))));
+        c.lineWidth = near;
+        c.stroke();
+      }
   }
   const lit = 1 - cracks * 0.75;
   if (lit > 0.05) {
@@ -771,7 +777,8 @@ function play(c: Ctx, L: CtLayout, s: CtState, cursor: { x: number; y: number } 
 
 /* ============================== The finishes ============================== */
 
-export type Circuit2End = "win" | "break" | "exit" | "time";
+/** There is no "out of time": reaching the buzzer is a win (Joe, 24 December). */
+export type Circuit2End = "win" | "break" | "exit";
 
 /** Which finish an ended run plays: still live at the buzzer is the win; a burn-out by how it burnt. */
 export function circuit2End(s: Pick<CtState, "ended" | "burnCause">): Circuit2End {
@@ -878,10 +885,21 @@ function orb(c: Ctx, x: number, y: number, warm: boolean): void {
 }
 function star(c: Ctx, x: number, y: number, r: number, rgb: Rgb, core: string, a: number): void {
   if (a <= 0.01) return;
-  glow(c, x, y, r * 1.3, rgb, 0.95 * a);
-  flare(c, x, y, r * 1.6, r * 0.22, r * 0.14, core, a);
-  flare(c, x, y, r * 0.55, r * 1.15, r * 0.26, core, a);
-  flare(c, x, y, r * 0.6, r * 0.6, r * 0.12, core, 0.6 * a);
+  glow(c, x, y, r * 1.15, rgb, 0.8 * a);
+  glow(c, x, y, r * 0.5, [255, 255, 248], a);
+  flare(c, x, y, r * 1.35, r * 0.1, r * 0.1, core, a);
+  flare(c, x, y, r * 0.24, r, r * 0.2, core, a);
+  const was = c.globalAlpha;
+  c.globalAlpha = was * a * 0.7;
+  c.strokeStyle = core;
+  c.lineWidth = 0.9;
+  c.beginPath();
+  for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+    c.moveTo(x, y);
+    c.lineTo(x + dx * r * 0.5, y + dy * r * 0.5);
+  }
+  c.stroke();
+  c.globalAlpha = was;
 }
 
 /** A point some way round the board and its bar. */
@@ -916,14 +934,10 @@ function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, lo
   const beat = Math.floor(p * 40);
   const lossSeed = s.endTick + 11;
 
-  // The lights go out: at once from a break, behind the buzzer's line as it comes down.
-  const sweep = how === "time" ? lerp(-0.06, 1.12, span(p, 0.05, 0.8)) : 0;
+  // The lights go out from a break.
   if (lost) {
     c.fillStyle = `rgba(2,3,6,${(0.62 * easeInOut(span(p, 0.12, 0.6))).toFixed(3)})`;
     c.fillRect(0, 0, L.W, L.by + L.bh + 3);
-  } else if (how === "time") {
-    c.fillStyle = `rgba(2,3,6,${(0.62 * span(p, 0.08, 0.7)).toFixed(3)})`;
-    c.fillRect(0, 0, L.W, L.by + L.bh * clamp01(sweep));
   }
 
   // The win's gold wave opens over the plates.
@@ -932,8 +946,8 @@ function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, lo
     for (let y = 0; y < CT_ROWS; y++)
       for (let x = 0; x < CT_COLS; x++) {
         const d = Math.hypot(L.bx + (x + 0.5) * L.cw - sx, L.by + (y + 0.5) * L.ch - sy) / L.c;
-        const a = 0.55 * hump(front - d, 0, 1, 2.6, 4.4);
-        if (a > 0.02) frame(c, L, x, y, GOLD, "#E8C67C", 1.6, a, 5, true);
+        const a = 0.42 * hump(front - d, 0, 1, 2.6, 4.4);
+        if (a > 0.02) frame(c, L, x, y, [226, 196, 130], "#D8C08C", 1.2, a, 3, true);
       }
   }
 
@@ -944,7 +958,7 @@ function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, lo
     const back = (route.length - 1 - k) / Math.max(1, route.length - 1);
     const at = how === "win" ? lerp(0.12, 0.42, 1 - back) : lerp(0.24, 0.72, back);
     const a = easeOut(span(p, at, at + 0.14));
-    if (how === "win") frame(c, L, st.x, st.y, GOLD, "#FFE7A2", 2.2, Math.max(0.35 * span(p, 0.02, 0.1), a), 9, true);
+    if (how === "win") frame(c, L, st.x, st.y, [255, 228, 128], "#FFF2A6", 1.9, Math.max(0.35 * span(p, 0.02, 0.1), a), 5, true);
     else {
       if (a > 0) tint(c, L, st.x, st.y, `rgba(2,10,16,${(0.4 * a).toFixed(3)})`);
       frame(c, L, st.x, st.y, CYAN, "#36E9FB", 2, Math.max(0.16, a), 8, true);
@@ -954,6 +968,12 @@ function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, lo
 
   // The burst where the run ended.
   if (how === "win") {
+    // The joints between its tiles shine.
+    route.forEach((st, k) => {
+      if (!k) return;
+      const [x, y] = ctPulsePoint(L, st.from | st.to, st.x, st.y, st.from, st.to, 0);
+      glow(c, x, y, 13, [226, 252, 255], 0.95 * easeOut(span(p, 0.24, 0.42)));
+    });
     shards(c, sx, sy, low ? 26 : 60, L.c * 2.3, span(p, 0.03, 0.4) * 0.999, lossSeed, ["#FFE9A8", "#FFD064", "#FFF8DE"], 1.35, 26);
     orb(c, sx, sy, true);
     star(c, sx, sy, 46, GOLD, "#FFFDF0", hump(p, 0.01, 0.06, 0.12, 0.26));
@@ -964,38 +984,26 @@ function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, lo
         star(c, x, y, 30, [255, 246, 214], "#FFFFFF", hump(p, 0.3, 0.36, 0.76, 0.84));
       }
     }
-    const turn = span(p, 0.5, 0.86);
-    for (const side of [0, 0.5]) {
-      const [x, y] = rim(L, 0.42 + side - turn * 0.5);
-      for (let j = low ? 3 : 7; j > 0; j--) {
-        const [tx, ty] = rim(L, 0.42 + side - turn * 0.5 + j * 0.011);
-        glow(c, tx, ty, 17 - j, GOLD, 0.7 * (1 - j / 8) * hump(p, 0.5, 0.55, 0.8, 0.86));
+    // Two stars run the board's edge from its right side: one home to the three sparks, one to the middle of the bar.
+    const turn = easeInOut(span(p, 0.48, 0.74));
+    const w = L.bw - 6;
+    const h = L.od.y + L.od.h / 2 - (L.by + 6);
+    const round = 2 * (w + h);
+    const from = (w + h * 0.5) / round;
+    const seen = hump(p, 0.48, 0.53, 0.78, 0.86);
+    for (const to of [(L.bx + 5 + 15 * s.lv.sparks) / round, (w + h + w / 2) / round]) {
+      const at = lerp(from, to, turn);
+      const back = Math.sign(from - to);
+      for (let j = low ? 3 : 7; j > 0 && turn < 1; j--) {
+        const [tx, ty] = rim(L, at + back * j * 0.011);
+        glow(c, tx, ty, 15 - j, GOLD, 0.6 * (1 - j / 8) * seen);
       }
-      star(c, x, y, 36, GOLD, "#FFFBE8", hump(p, 0.5, 0.55, 0.8, 0.86));
+      const [x, y] = rim(L, at);
+      star(c, x, y, 34, GOLD, "#FFFDF2", seen);
     }
-  } else if (how === "time") {
-    shards(c, sx, sy, low ? 18 : 44, L.c * 1.5, span(p, 0.02, 0.5) * 0.999, lossSeed, ["#2FE6FA", "#8FF5FF"], 1.2, 16);
-    star(c, sx, sy, 34, CYAN, "#E8FDFF", hump(p, 0.01, 0.05, 0.1, 0.22));
-    orb(c, sx, sy, false);
-    const y = L.by + (L.bh + 6) * sweep;
-    const a = hump(p, 0.04, 0.09, 0.76, 0.84);
-    if (a > 0.01) {
-      c.beginPath();
-      c.moveTo(0, y);
-      c.lineTo(L.W, y);
-      strokeLight(c, RED, "#FF7C9C", 2, a, 6);
-      for (let x = 0; x < CT_COLS; x++) {
-        const cx = L.bx + (x + 0.5) * L.cw;
-        const f = 0.85 + 0.3 * hash(beat, x);
-        glow(c, cx, y, 34, RED, 0.9 * a);
-        flare(c, cx, y, 15, 34 * f, 8, "#FF5F9A", a);
-        flare(c, cx, y, 21, 5, 5, "#FFC4DA", a);
-        c.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
-        c.beginPath();
-        c.arc(cx, y, 6, 0, TAU);
-        c.fill();
-      }
-    }
+    // The sparks still held blaze as it reaches them.
+    const blaze = hump(p, 0.7, 0.76, 0.8, 0.9);
+    if (s.sparks > 0) for (let i = 0; i < s.sparks; i++) glow(c, Math.max(8, L.bx + 5) + 11.5 + i * 15, L.by + 8, 17, [255, 250, 226], blaze);
   } else {
     const ix = clamp(sx, 2, L.W - 2);
     const bang = hump(p, 0, 0.03, 0.34, 0.66);
@@ -1012,7 +1020,8 @@ function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, lo
         strokeLight(c, RED, "#FFE6EE", 2.2, bolts, 6);
       });
     }
-    flare(c, ix, sy, 12, L.ch * 0.92, 9, "#FF7EB0", Math.max(bang, 0) * (1 - span(p, 0.5, 0.66)));
+    flare(c, ix, sy, L.ch * 0.6, 3.4, 4, "#FFD0E0", 0.8 * Math.max(bang, 0) * (1 - span(p, 0.4, 0.55)));
+    flare(c, ix, sy, 8, L.ch * 0.98, 7, "#FF8FBE", Math.max(bang, 0) * (1 - span(p, 0.5, 0.66)));
     // The light runs home along the dead route.
     if (pts.length > 1) {
       const [x, y] = along(pts, 1 - span(p, 0.24, 0.8));
@@ -1039,8 +1048,7 @@ export function drawCircuit2(ctx: CanvasRenderingContext2D, s: CtState, size: Ca
   }
   const now = roundEndNow("circuit");
   const p = progress(c, s, reducedMotion() || Boolean(now?.still));
-  // A round lost at the buzzer (its objective not met) plays the time-out; everything else by how the run ended.
-  const how: Circuit2End = s.ended === 1 && now?.outcome.result === "loss" ? "time" : circuit2End(s);
+  const how = circuit2End(s);
   play(c, L, s, null, low, { bare: true });
   lives(c, L, s);
   bar(c, L, false, s.tick, how === "break" || how === "exit" ? easeOut(span(p, 0, 0.1)) : 0);
