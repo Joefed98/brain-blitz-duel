@@ -104,7 +104,10 @@ export function ChallengeAFriendButton({
                 Challenge<span className="sr-only"> a friend</span>
               </>
             ) : (
-              "Challenge a friend"
+              // One label to screen readers; the reveal's head keeps only the words it has room for on a phone (reveal-strip.css).
+              <span className="challenge-friend-label">
+                Challenge<span className="challenge-friend-rest"> a friend</span>
+              </span>
             )}
           </>
         )}
