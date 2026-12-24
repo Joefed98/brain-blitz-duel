@@ -74,7 +74,7 @@
 [data-game-region]:has(.look-actions) { overflow: visible; }
 
 /* A swipe game's arrows stay for the keys and for a screen reader; the signed screens show none. */
-.look-pad { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.look-pad { position: absolute; top: 40%; left: 40%; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* A look with its own ground paints it on the screen's own background, so the notch and home-bar strips stay the app's.
    Over a home bar only (the ease has no height without one) the ground starts to darken above the black strip, so the
