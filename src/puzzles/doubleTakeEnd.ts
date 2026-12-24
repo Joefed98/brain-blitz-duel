@@ -37,11 +37,12 @@ export function drawFound(g: Ctx, at: Point, r: number, pop = 1, tick = 1): void
   g.save();
   g.globalAlpha *= Math.min(1, pop * 1.5);
   g.strokeStyle = EDGE;
-  g.lineWidth = 6.5;
+  // The finishes draw it finer than play does, as signed.
+  g.lineWidth = tick > 0 ? 6 : 4.8;
   circle(g, at.x, at.y, r * k);
   g.stroke();
   g.strokeStyle = RING;
-  g.lineWidth = 4;
+  g.lineWidth = tick > 0 ? 3.7 : 2.9;
   circle(g, at.x, at.y, r * k);
   g.stroke();
   if (tick > 0) {
@@ -115,7 +116,7 @@ function drawSmallLights(g: Ctx, p: EndPanel, a: number): void {
     const u = i / (n - 1);
     const d =
       scene === "harbour"
-        ? { x: 224 + u * 172, y: 134 + (i % 2) * 5 - u * 9 + at01(i, 1) * 4 }
+        ? { x: 224 + u * 172, y: 142 + (i % 2) * 5 - u * 9 + at01(i, 1) * 4 }
         : scene === "market"
           ? { x: -10 + ((Math.floor(i / 2) + 0.5) / 12) * 420, y: 0 }
           : { x: 30 + at01(i, 2) * 340, y: 70 + at01(i, 3) * 120 };
@@ -147,10 +148,10 @@ export function drawWin(g: Ctx, p: EndPanel, s: number): void {
 
   dim(g, fit, "10,12,38", 0.34 * step(s, 0.2, 0.9));
   g.save();
-  g.globalCompositeOperation = "lighter";
+  g.globalCompositeOperation = "screen";
   // The light comes up behind the scene and fans out over the sky.
   const o = placeOf(sun, fit, p.mirrored);
-  const rays = rise * (1 - 0.5 * rest);
+  const rays = rise * (1 - 0.32 * rest);
   g.save();
   g.beginPath();
   g.rect(0, 0, fit.w, o.y + 1);
@@ -158,11 +159,12 @@ export function drawWin(g: Ctx, p: EndPanel, s: number): void {
   const reach = Math.hypot(fit.w, fit.h) * (0.3 + 0.7 * rise);
   for (let i = 0; i < 13; i++) {
     const angle = Math.PI + (Math.PI * (i + 0.5)) / 13;
-    wedge(g, o, angle, 0.062, reach, "255,226,160", 0.35 * rays, 1);
+    wedge(g, o, angle, 0.062, reach, "255,222,150", 0.4 * rays, 1);
   }
   g.restore();
-  glow(g, o.x, o.y, 120 * k, "255,214,120", 0.6 * rays);
-  glow(g, o.x, o.y, 22 * k, "255,250,225", 0.95 * rays);
+  glow(g, o.x, o.y, 230 * k, "255,204,110", 0.42 * rays);
+  glow(g, o.x, o.y, 120 * k, "255,214,120", 0.5 * rays);
+  glow(g, o.x, o.y, 17 * k, "255,250,225", 0.95 * rays);
   if (p.scene === "harbour") {
     // The lamp's beam opens over the bay, and the sun lays its path on the water.
     const l = placeOf(lamp, fit, p.mirrored);
@@ -201,7 +203,7 @@ export function drawWin(g: Ctx, p: EndPanel, s: number): void {
     const py = Math.cos(angle);
     const fill = g.createLinearGradient(f.at.x, f.at.y, to.x, to.y);
     fill.addColorStop(0, `rgba(${GOLD},${a})`);
-    fill.addColorStop(1, `rgba(${GOLD},${a * 0.45})`);
+    fill.addColorStop(1, `rgba(${GOLD},${a * 0.3})`);
     g.fillStyle = fill;
     const e = length * fall;
     const ex = f.at.x + Math.cos(angle) * e;
@@ -309,11 +311,12 @@ export function drawLoss(g: Ctx, p: EndPanel, s: number, found: readonly PaintDi
   });
   g.save();
   g.globalCompositeOperation = "lighter";
-  glow(g, l.x, l.y, 46 * k, "255,240,205", 0.95 * on);
+  glow(g, l.x, l.y, 74 * k, "255,236,200", 0.8 * on);
+  glow(g, l.x, l.y, 26 * k, "255,248,226", 0.7 * on);
   const angle = Math.atan2(aim.y - l.y, aim.x - l.x);
   const length = Math.max(90 * k, Math.hypot(aim.x - l.x, aim.y - l.y) + 34 * k);
-  wedge(g, l, angle, Math.min(0.16, Math.atan((30 * k) / length)), length, "170,214,255", (0.85 - 0.2 * rest) * on, 4);
-  wedge(g, l, angle, Math.min(0.1, Math.atan((18 * k) / length)), length, "255,240,220", 0.35 * on, 2);
+  wedge(g, l, angle, Math.min(0.2, Math.atan((40 * k) / length)), length, "170,206,250", (0.62 - 0.12 * rest) * on, 4);
+  wedge(g, l, angle, Math.min(0.12, Math.atan((24 * k) / length)), length, "236,236,250", 0.26 * on, 2);
   g.restore();
 
   found.forEach((d) => drawFound(g, placeOf(d, fit, p.mirrored), ringR(d, fit), 1, 0));
@@ -329,7 +332,7 @@ export function drawLoss(g: Ctx, p: EndPanel, s: number, found: readonly PaintDi
     // Rings spread out over the water, then lie close.
     for (let j = 0; j < 3; j++) {
       const spread = step(since, j * 0.08, 0.45) * (1 - 0.72 * step(since, 0.9, 0.7));
-      circle(g, at.x, at.y, r + (6 + j * 14 * spread + j * 3) * Math.min(1, 0.35 + spread));
+      circle(g, at.x, at.y, r + (8 + j * 17 * spread + j * 3) * Math.min(1, 0.35 + spread));
       g.strokeStyle = `rgba(${CYAN},${lit * (0.62 - j * 0.12)})`;
       g.lineWidth = 1.6;
       g.stroke();

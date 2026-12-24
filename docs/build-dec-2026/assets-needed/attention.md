@@ -5,7 +5,7 @@ to load) the game draws today's code-drawn picture, so files can land one scene 
 
 | Game | Files | Status |
 | --- | --- | --- |
-| Double Take (`spotdiff`) | 3 scenes: 3 bases + 36 patches | **needed**, spec below; the game is built and takes them as they land |
+| Double Take (`spotdiff`) | 3 scenes: 3 bases + 36 patches | painted, merged (24 Dec); nothing more needed. The spec below is kept for repainting |
 | Matchmaker (`pairmatch`) | 32 card pictures | painted, merged |
 | Common Ground (`commonground`) | 91 objects | painted, merged |
 

@@ -34,7 +34,7 @@ export function patchRect(scene: PaintSceneId, d: PaintDiff): { x: number; y: nu
 
 /** The lights the finishes throw: the lamp that looks for what was missed, and the one that rises over a win. */
 export const SCENE_LIGHTS: Readonly<Record<PaintSceneId, { lamp: Point; sun: Point; horizon: number }>> = {
-  harbour: { lamp: { x: 52, y: 52 }, sun: { x: 288, y: 130 }, horizon: 140 },
+  harbour: { lamp: { x: 52, y: 52 }, sun: { x: 288, y: 121 }, horizon: 149 },
   market: { lamp: { x: 214, y: 92 }, sun: { x: 214, y: 92 }, horizon: 150 },
   camp: { lamp: { x: 232, y: 184 }, sun: { x: 232, y: 184 }, horizon: 150 },
 };
