@@ -191,7 +191,7 @@ function ball(ctx: Ctx, value: number, x: number, y: number, r: number, a = 1, t
 }
 
 /** A rescued chest standing on `foot`, `w` px wide; `open` 0 (shut) to 1 (open, its light standing up out of it). */
-function chest(ctx: Ctx, x: number, foot: number, w: number, open = 0, flip = false, light = 1): void {
+function chest(ctx: Ctx, x: number, foot: number, w: number, open = 0, flip = false, light = 1, cone = false): void {
   shade(ctx, x, foot - w * 0.08, w * 0.62, w * 0.2, 0.5);
   const shut = strategyImage("reef-chest");
   const wide = strategyImage("reef-chest-open");
@@ -215,20 +215,30 @@ function chest(ctx: Ctx, x: number, foot: number, w: number, open = 0, flip = fa
   // The lid goes up in one swing: the shut chest gives way to the open one as its light comes out.
   if (light > 0) {
     ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    ctx.translate(x, foot - w * 0.8);
-    for (const [near, far, k] of [[0.3, 0.86, 0.28], [0.22, 0.5, 0.3]] as const) {
-      const beam = ctx.createLinearGradient(0, 0, 0, -w * 2.9);
-      beam.addColorStop(0, rgba("#fff0c4", 0.34 * open * light * k));
-      beam.addColorStop(0.5, rgba("#fff0cc", 0.17 * open * light * k));
-      beam.addColorStop(1, rgba("#fff2d0", 0));
+    // Its light stands up out of it: a soft haze with no edge, or, off a lost board, a warm cone up the launcher.
+    if (cone) {
+      ctx.globalCompositeOperation = "screen";
+      ctx.translate(x, foot - w * 0.8);
+      const beam = ctx.createLinearGradient(0, 0, 0, -w * 3.4);
+      beam.addColorStop(0, rgba("#ffd68a", 0.13 * open * light));
+      beam.addColorStop(0.5, rgba("#ffe0a4", 0.07 * open * light));
+      beam.addColorStop(1, rgba("#ffeac0", 0));
       ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(-w * near, 0);
-      ctx.lineTo(-w * far, -w * 2.9);
-      ctx.lineTo(w * far, -w * 2.9);
-      ctx.lineTo(w * near, 0);
-      ctx.fill();
+      // Three cones inside one another, so its edge is soft.
+      for (const wide of [1.02, 0.94, 0.86]) {
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.4, 0);
+        ctx.lineTo(-w * 1.15 * wide, -w * 3.4);
+        ctx.lineTo(w * 1.15 * wide, -w * 3.4);
+        ctx.lineTo(w * 0.4, 0);
+        ctx.fill();
+      }
+      glow(ctx, 0, -w * 0.1, w * 1.1, "#ffd890", 0.2 * open * light);
+    } else {
+      ctx.translate(x, foot - w * 0.75);
+      ctx.scale(1, 1.55);
+      glow(ctx, 0, -w * 0.62, w * 1.25, "#ffe9c4", 0.2 * open * light);
+      glow(ctx, 0, -w * 0.2, w * 0.8, "#ffdfa6", 0.16 * open * light);
     }
     ctx.restore();
     glow(ctx, x, foot - w * 0.7, w * 1.1, "#ffc060", 0.14 * open * light);
@@ -300,11 +310,12 @@ function finishLight(ctx: Ctx, w: number, h: number, won: boolean, p: number): v
     ctx.fillRect(0, 0, w, h);
     return;
   }
-  const a = 0.16 * smooth(0.04, 0.24, p) + 0.1 * smooth(0.6, 0.9, p);
-  const sun = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+  const a = 0.2 * smooth(0.04, 0.24, p) + 0.12 * smooth(0.6, 0.9, p);
+  const sun = ctx.createLinearGradient(0, 0, 0, h);
   sun.addColorStop(0, `rgba(214,250,255,${a})`);
-  sun.addColorStop(0.5, `rgba(150,236,250,${a * 0.42})`);
-  sun.addColorStop(1, "rgba(150,236,250,0)");
+  sun.addColorStop(0.36, `rgba(190,238,250,${a * 0.58})`);
+  sun.addColorStop(0.62, `rgba(170,220,240,${a * 0.14})`);
+  sun.addColorStop(1, `rgba(206,232,240,${a * 0.1})`);
   ctx.fillStyle = sun;
   ctx.fillRect(0, 0, w, h);
 }
@@ -968,7 +979,7 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
   }
   for (let i = 0; i < Math.min(BUB_V8_CHESTS, state.chests ?? 0); i++) {
     const open = last ? 1 : clamp((p - 0.515 - i * 0.05) / 0.06);
-    chest(ctx, at.gx + slotX(i) * u, at.foot, (CHEST_W + 5 * open) * u, open, i % 2 === 1, 1);
+    chest(ctx, at.gx + slotX(i) * u, at.foot, (CHEST_W + 5 * open) * u, open, i % 2 === 1, 1, true);
   }
 }
 

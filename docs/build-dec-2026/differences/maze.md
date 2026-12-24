@@ -10,6 +10,26 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 5. ~~The box's sign lacked its vine, flowers and gold frame.~~ Fixed 24 Dec.
 6. ~~The win's line was the stored one.~~ The box now says "Flag reached in 58 steps", from the stored steps.
 
+**The polish pass, 24 Dec** (fresh eyes; signed, before and after in `docs/design/build-sheets-dec-2026/maze/390x844.jpg` and
+`375x667.jpg`):
+
+7. ~~The hedges were too light, with few large leaves.~~ Darker leaf with a fine grain; pale leaves gather along the
+   crown, dark ones along the foot.
+8. ~~The sand was coarse and its wooden lip dark.~~ A fine even grain, a lighter lip that catches the light at the top
+   left; the ground outside has its own grain.
+9. ~~The keys were a third small, square-toothed and edged in brown.~~ Full size with a wide dark bow, round teeth and
+   a soft shadow.
+10. ~~The marble's halo died away too soon.~~ An even cyan halo with a soft rim.
+11. ~~The win's opened gate kept its dark ring and post.~~ Its posts melt to pale gold and its bars lose the dark
+    edge.
+12. ~~The win's gold route was pale.~~ An amber edge, a yellower body, a round bead on every turn and larger stars.
+13. ~~The blossom was round, flat and all one way up.~~ Slimmer petals, a pale eye, a soft shadow, each leaning its
+    own way.
+14. ~~The loss left the sand light, the flag bright and the glow round the marble small.~~ Deeper dusk, the flag lost
+    in its warm light, a wider and stronger cyan glow.
+15. ~~The box's score was low and wide, its letters light, its grain a dotted grid.~~ A taller, narrower score,
+    heavier names, figures and line, a thicker rule, boards with scattered flecks, blades behind the flower.
+
 **Left, each by a rule already settled:**
 - **A gate stands across the middle of its cell**, on the hedges either side of the way through; where the way turns inside
   the cell its bar runs from the turn's inner corner to the outer one, so some bars slant. The picture puts every bar on the

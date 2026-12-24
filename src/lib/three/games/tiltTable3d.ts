@@ -149,6 +149,8 @@ interface GateParts {
   leaves: [Mesh, Mesh];
   mark: Mesh;
   ring: Mesh;
+  /** The brass bolts that pin a gate's doors back once it stays open. */
+  bolts: Mesh[];
   posts: Mesh;
   hue: string;
 }
@@ -312,11 +314,11 @@ export class TiltTableView implements ThreeView<TiltState> {
     if (this.walnut) wood.map = this.walnut;
     lay(ground, wood, 0, -0.12, 0).receiveShadow = true;
     // Past the maze's own edge the floor is a step darker, so the way the marbles can go reads at a glance.
-    const dim = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: "#180400", transparent: true, opacity: 0.34, depthWrite: false }), t.beyond.length);
+    const dim = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: "#180400", transparent: true, opacity: 0.12, depthWrite: false }), t.beyond.length);
     t.beyond.forEach(([x0, z0, x1, z1], i) => dim.setMatrixAt(i, new Matrix4().makeScale(x1 - x0, 1, z1 - z0).setPosition((x0 + x1) / 2, 0.004, (z0 + z1) / 2)));
     dim.frustumCulled = false;
     g.add(dim);
-    const iceM = new MeshPhysicalMaterial({ map: frost(), color: "#789FBC", roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.3, metalness: 0.05, envMapIntensity: 0.5 });
+    const iceM = new MeshPhysicalMaterial({ map: frost(), color: "#789FBC", roughness: 0.62, clearcoat: 0, metalness: 0, envMapIntensity: 0.5, specularIntensity: 0.45 });
     for (const [x, z] of t.ice) box(0.99 * q, 0.03 * q, 0.99 * q, iceM, x, 0.012 * q, z).castShadow = false;
     // The walls: tall and brass, the top edge brightest, never the loudest thing on the board.
     const side = new MeshStandardMaterial({ color: WALL_SIDE, roughness: 0.7, metalness: 0.2 });
@@ -399,7 +401,8 @@ export class TiltTableView implements ThreeView<TiltState> {
       mark.rotation.y = -group.rotation.y;
       // Locked open: a broad gold ring closes round the mark, and stays.
       const ring = flat(0.29, 0.385, gold, 0, 0.032, 0, group);
-      this.gates.push({ group, bar, posts, leaves: [leaf(-1), leaf(1)], mark, ring, hue });
+      const bolts = [-1, 1].map((s) => box(0.2, 0.14, 0.16, gold, s * 0.4, 0.66, 0.36, group));
+      this.gates.push({ group, bar, bolts, posts, leaves: [leaf(-1), leaf(1)], mark, ring, hue });
     }
     /* design-lint-ignore-end */
   }
@@ -416,6 +419,7 @@ export class TiltTableView implements ThreeView<TiltState> {
     p.mark.position.y = 0.78 - 0.75 * e;
     p.mark.scale.setScalar(1 + 0.08 * e);
     p.ring.visible = locked && open > 0.8;
+    for (const b of p.bolts) b.visible = p.ring.visible;
     const mats = Array.isArray(p.posts.material) ? p.posts.material : [p.posts.material];
     const pair = mats.find((x) => x.name === "pair") as MeshPhysicalMaterial | undefined;
     if (pair) tint(locked && open > 0.8 ? LIT : p.hue, locked ? 0.9 : 0.35 + 0.85 * e)(pair);

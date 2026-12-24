@@ -29,7 +29,14 @@ Dropped on purpose, because a build note beats the picture or the brief asks for
 "LIVE" and "LINE LIMIT" words, the first-time hint, the "Too close" label (still read out by screen readers), and the
 "LEVEL n!" pop-up.
 
-## Struck on this pass (the sheets show they match)
+## Struck on the polish pass (third pass, 24 Dec; the sheets show they match)
+
+- ~~Round buttons: dark edge, no pale ring, reset arrow a different shape.~~ Ring, icons and their weight are the signed mockup's own drawing.
+- ~~Finish ink bar as bright and bordered as in play.~~ Once the round is over it is the quiet navy trough with the ink left in it and one white par tick.
+- ~~Captain Joulz about 7 % taller than signed beside the pot.~~
+- ~~Performance box 5 px too high; coin sockets and rim heavier; closing line narrower; sparks bigger.~~
+
+## Struck on the second pass (the sheets show they match)
 
 - ~~Performance box numerals in the app's font.~~ They are now the signed serif figures, stored as cut outlines (no font
   file is loaded): Liberation Serif Bold, SIL Open Font License 1.1.

@@ -40,6 +40,10 @@ import {
 } from "@/lib/arcade/swish10";
 import { SW_BOOK_STACK, SW_FAN_HEAD_R, SW_FAN_HEAD_Y, SW_FAN_STAND_H, SW_STOOL_H, drawSwishBackdrop, drawSwishOverlay, drawSwishStreams, swBallPoint, swBarHeight, swLive, swNewView, swWorldCamera } from "@/lib/arcade/swish10.renderer";
 import { createHost, type ThreeHost } from "../host";
+import { loadLook } from "./lookKit3d";
+import { SWISHHALL_3D } from "./swishhall3d.data";
+import { swishHallOn } from "./swishhall3d";
+import { swSignedLook } from "@/lib/arcade/swishLook.renderer";
 import { applyLighting } from "../lighting";
 import { mul, type CameraMatrices } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
@@ -374,12 +378,19 @@ class Swish3dView implements ThreeView<BinTossState> {
 }
 
 export const threeView: ThreeViewModule<BinTossState> = {
+  // Today's stamp plays in the signed office (swishhall3d.ts); binRev 10 and 11 keep the boardwalk above.
   supports: (state) => (state.rev ?? 0) >= BINTOSS_REV_COMEBACK,
-  preload: () => Promise.resolve(),
+  preload: () =>
+    loadLook(SWISHHALL_3D).then(
+      () => undefined,
+      () => undefined,
+    ),
   async create(canvas, state, onLost) {
     if ((state.rev ?? 0) < BINTOSS_REV_COMEBACK) return null;
+    const signed = swSignedLook(state);
+    const parts = signed ? await loadLook(SWISHHALL_3D) : null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
-    return new Swish3dView(host);
+    return parts ? swishHallOn(host, parts) : new Swish3dView(host);
   },
 };
