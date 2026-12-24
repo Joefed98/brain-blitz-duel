@@ -49,7 +49,9 @@ export interface R3View {
   /** The live swipe (world-box px), for Easy's aim guide and the coach's line. */
   swipe: { x: number; y: number }[] | null;
   /** The canvas size last drawn (px): the pointer maps through the same camera. */
-  size: { width: number; height: number };
+  size: { width: number; height: number; foot?: number };
+  /** How much of the canvas's foot lies under the phone's home bar (px; SceneFoot). */
+  foot?: number;
   /** The level the round was dealt at (display only: the aim guide). */
   level: Ar3Level;
   /** The round's alleyRollRev (3, or 4: the values a fifth of the size). */

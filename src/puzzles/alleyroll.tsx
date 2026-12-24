@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 // imports back through arenaFills → wavefront; the other way round ALLEYROLL_FX is read before it exists (a page that
 // opens Ringer first, as practice's ?game= link does, stalled on "Making a puzzle").
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { SceneFoot } from "@/components/puzzles/SceneFoot";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -105,8 +106,10 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
   /** A touch (stage box units) as canvas px, and the lane point under it. */
   const toScreen = (x: number, y: number) => ({ x: (x * view.size.width) / R3_BOX_W, y: (y * view.size.height) / R3_BOX_H });
   const laneX = (p: { x: number; y: number }) => (signed ? rlReleaseAt(view.size, p.x, p.y) : (r3LaneAt(r3WorldCamera(view.size), p.x, p.y)?.x ?? null));
+  /** The play area's height: down to the home bar, not the scenery under it. */
+  const playH = () => view.size.height - (view.foot ?? 0);
   /** A swipe's own path: in the box the stage has always measured it in, so no screen's swipe changed with the look. */
-  const toPath = (x: number, y: number) => (signed ? { x, y } : toScreen(x, y));
+  const toPath = (x: number, y: number) => (signed ? { x, y: (y * view.size.height) / playH() } : toScreen(x, y));
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const now = performance.now();
@@ -114,7 +117,7 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
     const p = toPath(x, y);
     if (kind === "down") {
       // On the lane (below the board, and on alleyRollRev 3 above its controls bar): the ball comes across to the finger.
-      const lx = at.y < view.size.height - (signed ? 0 : r3BarHeight(view.size.height)) && at.y > view.size.height * 0.45 ? laneX(at) : null;
+      const lx = at.y < view.size.height - (signed ? 0 : r3BarHeight(view.size.height)) && at.y > playH() * 0.45 ? laneX(at) : null;
       if (lx === null) {
         g.current = null;
         return null;
@@ -147,55 +150,58 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
   };
 
   return (
-    <ArcadeCanvasStage
-      diagKey="alleyroll"
-      // The finish plays out on the cabinet before the reveal (the shared round end takes this hold over once it runs);
-      // alleyRollRev 3 keeps its own.
-      endHoldMs={(s) => (!signed ? ACTION_HOLD : rlWon(s) ? RL_FINISH_MS.win : RL_FINISH_MS.loss)}
-      renderAtCanvasSize={signed}
-      label={`${gameDisplayName("alleyroll")}: swipe up the lane to roll`}
-      background="#0b0716"
-      fitWorld
-      portraitFill
-      fillSlot
-      seed={data?.seed ?? 1}
-      enabled={data !== null}
-      locked={locked}
-      worldW={R3_BOX_W}
-      worldH={R3_BOX_H}
-      game={game}
-      view3d="alleyroll"
-      sounds={alleyRollSounds}
-      checkpoint={arCheckpoint}
-      interval={AR_CHECKPOINT_INTERVAL}
-      encodeRun={encodeAlleyRollRun}
-      discrete
-      inputKind={AR_INPUT_ROLL}
-      pointer={pointer}
-      cancelPointer={() => {
-        g.current = null;
-        view.swipe = null;
-      }}
-      keys={(kind, key, send, state) => {
-        if (!["ArrowLeft", "ArrowRight", " "].includes(key)) return false;
-        const waiting = state.phase === AR_WAIT && state.balls.length < AR_BALLS && !state.ended;
-        if (key === " ") {
-          // Hold Space to charge, let go to roll straight with no spin: a longer hold (up to 1.2 s) rolls harder.
-          if (kind === "down" && !charge.current && waiting) charge.current = { from: performance.now() };
-          if (kind === "up" && charge.current) {
-            const power = Math.min(1, (performance.now() - charge.current.from) / 1200);
-            charge.current = null;
-            if (waiting) send({ k: AR_INPUT_ROLL, a: Math.round(view.release), b: 0, c: Math.round(AR2_VMIN + power * (AR2_VMAX - AR2_VMIN)), d: 0 });
+    <>
+      {signed ? <SceneFoot view={view} /> : null}
+      <ArcadeCanvasStage
+        diagKey="alleyroll"
+        // The finish plays out on the cabinet before the reveal (the shared round end takes this hold over once it runs);
+        // alleyRollRev 3 keeps its own.
+        endHoldMs={(s) => (!signed ? ACTION_HOLD : rlWon(s) ? RL_FINISH_MS.win : RL_FINISH_MS.loss)}
+        renderAtCanvasSize={signed}
+        label={`${gameDisplayName("alleyroll")}: swipe up the lane to roll`}
+        background="#0b0716"
+        fitWorld
+        portraitFill
+        fillSlot
+        seed={data?.seed ?? 1}
+        enabled={data !== null}
+        locked={locked}
+        worldW={R3_BOX_W}
+        worldH={R3_BOX_H}
+        game={game}
+        view3d="alleyroll"
+        sounds={alleyRollSounds}
+        checkpoint={arCheckpoint}
+        interval={AR_CHECKPOINT_INTERVAL}
+        encodeRun={encodeAlleyRollRun}
+        discrete
+        inputKind={AR_INPUT_ROLL}
+        pointer={pointer}
+        cancelPointer={() => {
+          g.current = null;
+          view.swipe = null;
+        }}
+        keys={(kind, key, send, state) => {
+          if (!["ArrowLeft", "ArrowRight", " "].includes(key)) return false;
+          const waiting = state.phase === AR_WAIT && state.balls.length < AR_BALLS && !state.ended;
+          if (key === " ") {
+            // Hold Space to charge, let go to roll straight with no spin: a longer hold (up to 1.2 s) rolls harder.
+            if (kind === "down" && !charge.current && waiting) charge.current = { from: performance.now() };
+            if (kind === "up" && charge.current) {
+              const power = Math.min(1, (performance.now() - charge.current.from) / 1200);
+              charge.current = null;
+              if (waiting) send({ k: AR_INPUT_ROLL, a: Math.round(view.release), b: 0, c: Math.round(AR2_VMIN + power * (AR2_VMAX - AR2_VMIN)), d: 0 });
+            }
+            return true;
           }
+          if (kind !== "down") return true;
+          view.release = Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, view.release + (key === "ArrowLeft" ? -6 : 6)));
           return true;
-        }
-        if (kind !== "down") return true;
-        view.release = Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, view.release + (key === "ArrowLeft" ? -6 : 6)));
-        return true;
-      }}
-      onSubmit={(answer) => onSubmit(answer)}
-      onDraftAnswer={onDraftAnswer}
-    />
+        }}
+        onSubmit={(answer) => onSubmit(answer)}
+        onDraftAnswer={onDraftAnswer}
+      />
+    </>
   );
 }
 

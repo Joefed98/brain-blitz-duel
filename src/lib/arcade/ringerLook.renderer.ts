@@ -13,7 +13,7 @@ import { scoreOutcome, WIN_SCORE, type RoundOutcome } from "@/lib/roundEnd/types
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { cameraMatrices, project, unproject, type Vec3 } from "@/lib/three/projection";
 import { AR2_POCKETS, AR_BALLS, AR_BALL_R, AR_BOARD_HALF, AR_FLY, AR_LANE_HALF, AR_RAMP_Y, AR_RELEASE_MAX, AR_ROLL, AR_SHOW, AR_WAIT, type ArBall, type ArState } from "./alleyroll";
-import { clamp01, dusk, kitDraw, lightAt, lightRing, mix, ramp, shadeAt, smooth, type KitPiece } from "./lookKit.renderer";
+import { clamp01, dusk, footed, kitDraw, lightAt, lightRing, mix, ramp, shadeAt, smooth, type KitPiece, type LookSize } from "./lookKit.renderer";
 import { lookFinishNow, type LookFinish } from "./lookFinish";
 import {
   ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, AR3_CUP_POINTS, AR3_F_BOOST, AR3_F_CALLED, AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_PIN_Y, AR3_RING_CX, AR3_RING_CY,
@@ -26,10 +26,7 @@ import { RINGER_BULBS, RINGER_FACE_PX, RINGER_LAMPS } from "./ringerLookPlan.dat
 
 type Ctx = CanvasRenderingContext2D;
 type Pt = { x: number; y: number };
-interface Size {
-  width: number;
-  height: number;
-}
+type Size = LookSize;
 const KIT = RINGER_KIT as unknown as Record<string, KitPiece>;
 
 /** public/sports/ringer/: the pictures this look draws. */
@@ -95,8 +92,9 @@ export interface RlFrame {
 
 /** The whole machine always shows: a shorter screen has the fair's dark at its sides, as signed at 375 x 667. */
 export function rlFrame(size: Size): RlFrame {
-  const k = Math.min(size.width / W0, size.height / H0);
-  return { k, x: (size.width - W0 * k) / 2, y: (size.height - H0 * k) * 0.4 + DROP * k, w: size.width, h: size.height };
+  const h = size.height - (size.foot ?? 0);
+  const k = Math.min(size.width / W0, h / H0);
+  return { k, x: (size.width - W0 * k) / 2, y: (h - H0 * k) * 0.4 + DROP * k, w: size.width, h: size.height };
 }
 
 export function rlAt(f: RlFrame, p: Vec3): Pt {
@@ -591,8 +589,8 @@ const RUNBACK = 34;
 /** Ringer's whole picture on today's stamp. `reveal`: the run's last picture, settled, in the fair's own light. */
 export function drawRingerLook(ctx: Ctx, state: ArState, size: Size, view: R3View, reveal = false): void {
   const s = state as Ar3State;
-  view.size = { width: size.width, height: size.height };
-  const f = rlFrame(size);
+  view.size = footed(size, view);
+  const f = rlFrame(view.size);
   const img = sportsSprite("ringer", "kit");
   const now = rlFacts(s, view, reveal);
   const { mem, fin, on, turned, last, showing, after, cup, ninth } = now;
@@ -660,8 +658,8 @@ function lastDusk(ctx: Ctx, f: RlFrame, fin: RlFinish): void {
 /** Over the 3D cabinet (ringhall3d.ts): only light, the breathing gold cup, the chevrons' shine and each finish's. */
 export function drawRingerLookOver(ctx: Ctx, state: ArState, size: Size, view: R3View): void {
   const s = state as Ar3State;
-  view.size = { width: size.width, height: size.height };
-  const f = rlFrame(size);
+  view.size = footed(size, view);
+  const f = rlFrame(view.size);
   const now = rlFacts(s, view, false);
   const { fin, turned } = now;
   const lit = fin && !fin.win ? 1 - ramp(fin.t, 150, 900) : 1;

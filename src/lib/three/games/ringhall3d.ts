@@ -10,7 +10,7 @@ import {
 } from "three";
 import { AR2_POCKETS, AR_BALLS, AR_BALL_R, AR_BOARD_HALF, AR_LANE_HALF, type ArState } from "@/lib/arcade/alleyroll";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { clamp01, mix, ramp, smooth } from "@/lib/arcade/lookKit.renderer";
+import { clamp01, footed, mix, ramp, smooth } from "@/lib/arcade/lookKit.renderer";
 import { RINGER_BULBS, RINGER_LAMPS } from "@/lib/arcade/ringerLookPlan.data";
 import {
   RL_BURST, RL_MODEL, drawRingerLookOver, rlBallsNow, drawRingerLookGlow, rlBoard, rlBulb, rlCamera, rlChevrons, rlCupsNow, rlFacts, rlFrame, rlGateUp, rlLane, rlPocketLit, type RlFacts,
@@ -598,9 +598,11 @@ class RingHall implements ThreeView<ArState> {
 
   draw(state: Readonly<ArState>, size: CanvasSize, ratio: number): void {
     const s = state as Ar3State;
-    const f = this.place(s, (r3Live.view ??= r3NewView()));
-    this.kit.look(framed(rlCamera(), rlFrame(size), size), rlCamera().pose.eye);
-    this.glow.lay(size, (g) => !!f.fin && drawRingerLookGlow(g, s, f, rlFrame(size)));
+    const view = (r3Live.view ??= r3NewView());
+    const f = this.place(s, view);
+    const at = rlFrame(footed(size, view));
+    this.kit.look(framed(rlCamera(), at, size), rlCamera().pose.eye);
+    this.glow.lay(size, (g) => !!f.fin && drawRingerLookGlow(g, s, f, at));
     this.host.render(size.width, size.height, ratio);
   }
 
