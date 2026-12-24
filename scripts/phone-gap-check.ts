@@ -51,6 +51,10 @@ const SIZES: [number, number][] = [
   [390, 844],
   [430, 932],
 ];
+/** Games whose signed picture has no board tray and no centred board: only those two lines are left out for them. */
+const SIGNED_LAYOUT: Record<string, string> = {
+  unblock: "docs/design/signed-dec-2026/unblock/look/sheet.png: the car park itself fills the play space, with no tray round it",
+};
 const MAX_BAND = 24;
 const MAX_FOOT = 40;
 
@@ -245,11 +249,12 @@ try {
           await page.waitForTimeout(800);
         }
         const s = await page.evaluate(probe);
-        if (!s.region || !s.tray || s.tray.bottom <= s.tray.top) {
+        const signed = game in SIGNED_LAYOUT;
+        if (!s.region || (!signed && (!s.tray || s.tray.bottom <= s.tray.top))) {
           failures.push(`${where}: no board placed`);
           continue;
         }
-        if (s.tray.top < s.region.top - 0.5 || s.tray.bottom > s.region.bottom + 0.5)
+        if (s.tray && !signed && (s.tray.top < s.region.top - 0.5 || s.tray.bottom > s.region.bottom + 0.5))
           failures.push(`${where}: the board runs out of the game region`);
         // Joe (14 Dec 2026): the board's group centred in its space (puzzle-frame-lib, the frame's own reading).
         const f = await page.evaluate(probeFrame);
@@ -279,20 +284,20 @@ try {
         const below = f.bottomLimit - f.groupBottom;
         const fills = f.groupBottom - f.groupTop >= f.bottomLimit - f.topLimit - MAX_BAND;
         if (s.dockTop !== null && s.dockBottom !== null) {
-          if (s.tray.bottom > s.dockTop + 0.5)
+          if (s.tray && s.tray.bottom > s.dockTop + 0.5)
             failures.push(`${where}: the board runs under the controls`);
           const foot = s.inner - s.dockBottom;
           if (foot > MAX_FOOT)
             failures.push(
               `${where}: the controls end ${foot.toFixed(0)} px above the bottom (at most ${MAX_FOOT}: thumb reach)`,
             );
-          if (!fills && Math.abs(above - below) > MAX_BAND)
+          if (!signed && !fills && Math.abs(above - below) > MAX_BAND)
             failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(
             `${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, foot ${foot.toFixed(0)}`,
           );
         } else {
-          if (!fills && Math.abs(above - below) > MAX_BAND)
+          if (!signed && !fills && Math.abs(above - below) > MAX_BAND)
             failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(`${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, no controls below`);
         }

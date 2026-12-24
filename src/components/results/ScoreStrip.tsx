@@ -1,8 +1,7 @@
 import type { ReactNode, Ref } from "react";
 
 import { FitText } from "@/components/app/FitText";
-import { WaitingLine } from "@/components/duel/Dots";
-import { Icon } from "@/design/components";
+import { Icon, LoadingLine } from "@/design/components";
 
 import "./reveal-strip.css";
 
@@ -61,7 +60,7 @@ export function ScoreStrip({
   const number =
     score === null ? (
       <div data-reveal-score="pending" className="reveal-strip-pending">
-        <WaitingLine label="Scoring…" />
+        <LoadingLine label="Scoring…" size={24} />
       </div>
     ) : (
       <span className={`reveal-strip-plate${perfect ? " is-perfect" : ""}`}>

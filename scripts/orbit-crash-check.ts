@@ -27,7 +27,7 @@ let clockMs = 10_000;
 Object.defineProperty(globalThis, "performance", { configurable: true, value: { now: () => clockMs } });
 const g = globalThis as Record<string, unknown>;
 let reduce = false;
-g.document = { createElement: () => createCanvas(1, 1), fonts: { load: async () => [], check: () => true }, documentElement: { dataset: {}, classList: { contains: () => false } }, hidden: false, addEventListener() {} };
+g.document = { head: { appendChild() {} }, createTextNode: () => ({}), getElementsByTagName: () => [], createElement: () => Object.assign(createCanvas(1, 1), { appendChild() {} }), fonts: { load: async () => [], check: () => true }, documentElement: { dataset: {}, classList: { contains: () => false } }, hidden: false, addEventListener() {} };
 g.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 g.window = { matchMedia: (q: string) => ({ matches: q.includes("reduce") ? reduce : false, addEventListener() {}, removeEventListener() {} }), devicePixelRatio: 1, location: { pathname: "/", search: "", href: "http://localhost/" }, addEventListener() {}, removeEventListener() {} };
 g.matchMedia = (g.window as { matchMedia: unknown }).matchMedia;
@@ -35,6 +35,7 @@ GlobalFonts.registerFromPath("public/fonts/archivo-var-latin.woff2", "Archivo");
 
 const O = await import("../src/lib/arcade/orbit");
 const R3 = await import("../src/lib/arcade/orbitRev3");
+(await import("../src/lib/duel/dealEra")).setDealPin("orbitPreOvercharge", true); // orbitRev 17, the deal this check names; orbitRev 20 (the race, 22 Dec 2026) has its own courses and slips
 const art = await import("../src/lib/arcade/orbit.renderer");
 const cam = await import("../src/lib/arcade/orbitCamera");
 const slips = await import("../src/lib/arcade/orbitSlips");

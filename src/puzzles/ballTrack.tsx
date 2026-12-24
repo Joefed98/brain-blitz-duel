@@ -40,7 +40,10 @@ import { BT_REV_LOGIC, BTL_TIME_MS, btlBoard, btlDealOf, replayBtl } from "@/lib
 import { BallTrackLogicStage } from "@/components/puzzles/balltrack/BallTrackLogicStage";
 import { usesBallTrackAgreed } from "@/lib/duel/agreed/ballTrack";
 import { BallTrackLogicReveal } from "@/components/puzzles/balltrack/BallTrackLogicReveal";
+import { ballTrackLine } from "@/components/puzzles/looksA/lines";
+import { BallTrackBox } from "@/components/puzzles/balltrack/BallTrackBox";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { puzzleRoundEnd, verdictOutcome } from "@/lib/roundEnd/types";
 import type { PuzzleData } from "@/lib/duel/types";
 import { BallTrackBoard } from "@/components/puzzles/balltrack/BallTrackBoard";
 import { btBoardLayout, btPose } from "@/lib/three/ballTrackBoard";
@@ -507,4 +510,15 @@ export const ballTrackPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The round's end (December 2026 looks): the last drop and the light over the cups (BallTrackBoard.tsx), then the
+  // marble tray. The board knows a solve at the Go; anything else waits for the stored verdict.
+  roundEnd: puzzleRoundEnd({
+    outcome: (end) => {
+      const deal = btlDealOf(end.puzzle.type === "balltrack" ? end.puzzle : null);
+      return deal && replayBtl(deal, end.answer).solvedAt >= 0 ? { result: "win" } : verdictOutcome(end);
+    },
+    finishMs: { win: 3_800, loss: 3_800 },
+    Box: BallTrackBox,
+    line: ballTrackLine,
+  }),
 };

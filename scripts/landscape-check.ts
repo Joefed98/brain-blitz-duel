@@ -117,7 +117,7 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
   assert.equal(landscapeChosen("snake"), false, "and off again");
   const shell = readFileSync("src/components/duel/PhoneShell.tsx", "utf8");
   assert.match(shell, /const landscape = Boolean\(desktop && gameScreen && landscapeChoice && modeInfo\?\.landscape\);/, "a computer's game screen only, where the game offers it");
-  assert.match(shell, /const turnedPlay = Boolean\(presented && play && \(modeInfo\?\.mode === "rotate" \|\| landscape\)\);/, "turned only while the round is live");
+  assert.match(shell, /const turnedPlay = Boolean\(presented && play && \(\(modeInfo\?\.mode === "rotate" && !upright\) \|\| landscape\)\);/, "turned only while the round is live");
   assert.match(shell, /landscape \? \(modeInfo\?\.landscape\?\.keys \?\? null\)/, "its keys turn as the entry says");
   assert.match(shell, /hudBand: arena && arcadePlay && !turnedPlay \? hudBandFor\(gameType\) : undefined,/, "a turned board has no HUD band");
   const hud = readFileSync("src/lib/gameFrame/arenaHud.ts", "utf8");

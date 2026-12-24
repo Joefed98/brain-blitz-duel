@@ -1,0 +1,35 @@
+/**
+ * The sim behind a dealt arcade puzzle, for the server-cost tool (cases.ts): the replay steppers' own source where
+ * there is one, else the game the server's grade replays (grade.ts) for the eight types the steppers leave out.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { ArcadeGame } from "../../src/lib/arcade/engine";
+import { chargebankGameOf } from "../../src/lib/arcade/chargebank2";
+import { circuitGameFor } from "../../src/lib/arcade/circuit";
+import { divideGameFor } from "../../src/lib/arcade/divide";
+import { downhillGameFor } from "../../src/lib/arcade/downhill";
+import { goldrush2GameFor } from "../../src/lib/arcade/goldrush2";
+import { landingGameFor } from "../../src/lib/arcade/landing";
+import { slipstreamGameFor } from "../../src/lib/arcade/slipstream";
+import { touchdownGameFor } from "../../src/lib/arcade/touchdown";
+import type { PuzzleData } from "../../src/lib/duel/types";
+import { puzzleLevel } from "../../src/lib/levels/levels";
+import { followSourceFor } from "../../src/lib/replay/steppers";
+
+const OTHERS: Record<string, (p: any) => ArcadeGame<any, any>> = {
+  chargebank: (p) => chargebankGameOf(puzzleLevel(p), p.bankRev),
+  circuit: (p) => circuitGameFor(puzzleLevel(p), p.circuitRev),
+  divide: (p) => divideGameFor(puzzleLevel(p), p.divideRev),
+  downhill: (p) => downhillGameFor(p.level ?? null, p.downhillRev),
+  slipstream: (p) => slipstreamGameFor(p.level ?? null, p.slipstreamRev),
+  goldrush: (p) => goldrush2GameFor(p.level ?? null, p.goldrushRev),
+  touchdown: (p) => touchdownGameFor(p.level ?? null, p.touchdownRev),
+  landing: (p) => landingGameFor(puzzleLevel(p), p.arrivals, p.landingRev),
+};
+
+export function simFor(puzzle: PuzzleData): { game: ArcadeGame<any, any>; taps: boolean } | null {
+  // Marble Run is a Logic puzzle since btRev 11: it has no sim to step (its stepper serves the older arcade rounds).
+  if (puzzle.type === "balltrack") return null;
+  const other = OTHERS[puzzle.type];
+  return other ? { game: other(puzzle), taps: false } : followSourceFor(puzzle);
+}

@@ -36,7 +36,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · Swipe on the board or the gold strip, or use desktop arrow keys. Travel at ten cells per second and turn at cell centres. Tap to stop on owned land. The outer edge stops movement. Out in the field you cannot park, reverse straight back or turn into your own wire.
+**Agreed** · Swipe anywhere on the play area, or use desktop arrow keys. Travel at ten cells per second and turn at cell centres. Tap to stop on owned land, or press Space on desktop. The outer edge stops movement. Out in the field you cannot park, reverse straight back or turn into your own wire.
 
 ## Levels
 
@@ -68,7 +68,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Agreed** · **Details to test** — Measure depth from the nearest land owned at launch, so running alongside the rail cannot fake depth. Confirm the grid distance convention and whether an intervening shallow capture immediately resets the chain or simply leaves its timer running. Make it clear when depth has been reached and how long remains to close the next loop.
+**Agreed** · **Depth as built** — Depth is measured from the nearest land owned at launch, corners included, so running alongside the rail cannot fake it. A shallow capture leaves the chain and its timer as they were. The wire turns gold when depth is reached, and the ring round the spark shows how long remains to close the next loop.
 
 **Trial** · **Reason for changing the chain** — In the development report’s first 12 Hard deals, a bot repeating 24–32-cell captures earned the full chain on 12 of 12 and a median score of 180. Another bot staying within two cells of any owned land filled the chain on 11 of 12. Tiny captures still reached the land target on all 12. The depth rule tackles the chain advantage. The wider value of safe play still needs testing.
 

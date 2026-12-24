@@ -146,7 +146,7 @@ function check(ok: boolean, label: string): void {
   const game = (type: string, over: Partial<RecordedGame> = {}): RecordedGame => ({ type, signature: live(type), score: 120, finishMs: 40_000, timeline: null, ...over });
   const run = (key: string, over: Partial<RecordedCandidate> = {}): RecordedCandidate => ({
     key, source: "rated", ownerId: `owner-${key}`, ownerRating: 1000, format: "bo3", choice: "mixed",
-    games: [game("flood"), game("breaker"), game("reaction")], recordedAtMs: now - 2 * 60 * 60 * 1000, usesToday: 0, ...over,
+    games: [game("flood"), game("breaker"), game("numhunt")], recordedAtMs: now - 2 * 60 * 60 * 1000, usesToday: 0, ...over,
   });
   const ctx: RecordedContext = { viewerId: "me", rating: 1000, format: "bo3", choice: "mixed", lastOwnerId: null, nowMs: now, liveSignature: live };
   check(recordedRefusal(run("ok"), ctx) === null, "recorded: an ordinary run is eligible");
@@ -155,7 +155,7 @@ function check(ok: boolean, label: string): void {
   check(recordedRefusal(run("old", { recordedAtMs: now - RECORDED_WINDOW_MS - 1 }), ctx) === "too_old" && recordedRefusal(run("edge", { recordedAtMs: now - 14 * DAY }), ctx) === null, "recorded: the last 14 days");
   check(recordedRefusal(run("used", { usesToday: RECORDED_DAILY_USES }), ctx) === "used_up" && recordedRefusal(run("four", { usesToday: 4 }), ctx) === null && RECORDED_DAILY_USES === 5, "recorded: 5 uses a day");
   check(recordedRefusal(run("fmt", { format: "bo5" }), ctx) === "other_format" && recordedRefusal(run("ch", { choice: "puzzles" }), ctx) === "other_format", "recorded: same format and choice");
-  check(recordedRefusal(run("ver", { games: [game("flood", { signature: "old" }), game("breaker"), game("reaction")] }), ctx) === "old_version", "recorded: same game version");
+  check(recordedRefusal(run("ver", { games: [game("flood", { signature: "old" }), game("breaker"), game("numhunt")] }), ctx) === "old_version", "recorded: same game version");
   check(recordedRefusal(run("len", { games: [game("flood"), game("breaker")] }), ctx) === "wrong_length", "recorded: exactly the format's games");
   check(recordedRefusal(run("arc", { source: "room", format: null, choice: null }), { ...ctx, choice: "puzzles" }) === "other_choice", "recorded: a fallback run's games must fit the choice");
   check(recordedRefusal(run("ver2"), { ...ctx, liveSignature: dealtSignature }) === "old_version", "recorded: checked against today's live deal by default");
@@ -210,11 +210,11 @@ function check(ok: boolean, label: string): void {
   check(ratedAccessFor({ account: false, tester: false }, everyone) && ratedAccessFor({ account: true, tester: false }, everyone), "access: with rated play for everyone, guests and accounts alike");
   const now = Date.UTC(2026, 10, 20, 12);
   const g = (type: string, flagged = false): RecordedGame => ({ type, signature: `v:${type}`, score: 100, finishMs: 1000, timeline: null, flagged });
-  const run: RecordedCandidate = { key: "f", source: "room", ownerId: "o", ownerRating: null, format: null, choice: null, games: [g("flood"), g("breaker", true), g("reaction")], recordedAtMs: now - 1000, usesToday: 0 };
+  const run: RecordedCandidate = { key: "f", source: "room", ownerId: "o", ownerRating: null, format: null, choice: null, games: [g("flood"), g("breaker", true), g("numhunt")], recordedAtMs: now - 1000, usesToday: 0 };
   const ctx: RecordedContext = { viewerId: "me", rating: 1000, format: "bo3", choice: "mixed", lastOwnerId: null, nowMs: now, liveSignature: (t) => `v:${t}` };
   check(recordedRefusal(run, ctx) === "flagged", "recorded: a run with a game the server's replay flagged is never used");
   check(chooseRecordedRun([run, { ...run, key: "r", source: "rated", format: "bo3", choice: "mixed", ownerRating: 1000 }], ctx, 1000) === null, "recorded: flagged runs are never chosen, rated or fallback");
-  check(recordedRefusal({ ...run, games: [g("flood"), g("breaker"), g("reaction")] }, ctx) === null, "recorded: the same run unflagged is eligible");
+  check(recordedRefusal({ ...run, games: [g("flood"), g("breaker"), g("numhunt")] }, ctx) === null, "recorded: the same run unflagged is eligible");
   const W = (a: number, b: number) => ({ a, b, aTimeMs: 1, bTimeMs: 1 });
   check(matchClinched([W(150, 100), W(140, 90)], 3) && !matchClinched([W(150, 100)], 3) && !matchClinched([W(150, 100), W(90, 140)], 3), "early finish: best of 3 stops at 2–0, never at 1–0 or 1–1");
   check(!matchClinched([W(150, 100), W(100, 100)], 3), "early finish: 1–0 with a drawn game still goes to game 3 (it can be levelled)");

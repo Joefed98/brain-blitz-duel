@@ -53,8 +53,8 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   tilt: { top: 118, bottom: 175, hidden: true, stamp: ["tiltRev", 13] },
   // Mahjong: a matched pair lifting to 42.3.
   // mahjongRev 4 (Overcharge, stage 12 O4) draws mahjongRev 2's and 3's worlds exactly (the window is the DOM feel layer)
-  // and every level deals it, so its band is theirs.
-  mahjong: { top: 39, stamp: ["mahjongRev", 4] },
+  // and every level dealt it, so its band is theirs. mahjongRev 6 (the bridges, 22 Dec 2026): the same highest draw, 42.3.
+  mahjong: { top: 39, stamp: ["mahjongRev", 6] },
 };
 
 /**

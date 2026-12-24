@@ -369,11 +369,11 @@ export function RatingBoardsScreen({
                   variant="quiet"
                   block
                   size={48}
-                  disabled={more}
+                  loading={more}
                   onClick={() => void loadMore()}
                   data-board-more
                 >
-                  {more ? "Loading…" : "Show more"}
+                  {more ? "Loading" : "Show more"}
                 </Button>
               ) : null
             }

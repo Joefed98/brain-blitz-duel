@@ -1,215 +1,407 @@
-/*
- * Codebreaker's own look (Dec 2026, codebreakerRev 1; Joe's signed round-3 mockup, PR 752). The board is drawn on a
- * canvas (3D: src/lib/three/games/codebreaker3d.ts; 2D: codebreakerScene.ts); this file places it, its DOM words and tap
- * targets, and the glass-peg tray. Tokens only; imported by codebreaker.tsx alone.
- */
+/* Codebreaker, the signed look of December 2026: a blue cabinet of shelves, glass pegs told apart by colour alone, a key
+   to pencil a note under each colour, and Lift, Clear and Check. The board is src/components/puzzles/codebreaker/CodeBoard.tsx;
+   the shared pieces are polish-logic/look-a.css. Colours here are the board's own art. Imported by codebreaker.tsx alone. */
+
+[data-puzzle-play]:has([data-look-a="codebreaker"]) > .screen-background {
+  --la-foot: #0c0f20; /* design-lint-ignore: game art (the room) */
+  background: var(--la-edges), linear-gradient(180deg, #101529 40%, #0c0f20); /* design-lint-ignore: game art (the room) */
+}
 .cb-stage {
+  --la-btn-top: #4c6880; /* design-lint-ignore: game art (slate buttons) */
+  --la-btn-mid: #254663; /* design-lint-ignore: game art (slate buttons) */
+  --la-btn-foot: #2b4a68; /* design-lint-ignore: game art (slate buttons) */
+  --la-btn-ledge: #16293d; /* design-lint-ignore: game art (slate buttons) */
+  --la-actions-gap: 8px;
   position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--jz-space-8);
-  width: 100%;
-  min-height: 0;
-  user-select: none;
-  -webkit-user-select: none;
+  height: 100%;
   touch-action: manipulation;
 }
 .cb-space {
   display: flex;
   flex: 1;
   min-height: 0;
-  width: 100%;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
 }
-.cb-board {
+.cbx-board {
   position: relative;
-  flex: none;
-  font-family: var(--jz-font);
+  flex: none !important;
 }
-/* The board's box is its drawn size (X.bw × X.bh, taller than wide): not the shared arena's square cap (styles.css
-   `.game-column [data-game-arena]`, max-height 100cqw), which left the canvas hanging out of a shorter box, so the frame
-   measured and centred a board shorter than the one drawn. */
-.game-column .cb-board[data-game-arena] {
-  flex: none;
-  max-height: none;
+.cb-space > .cbx-board {
+  margin-top: 2.5px;
 }
-.cb-canvas {
+.cbx-board > svg {
   position: absolute;
   inset: 0;
+  overflow: visible;
+}
+.cbx-num {
+  font-family: var(--jz-font);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+.cbx-peg {
   display: block;
-  border-radius: var(--jz-radius-lg);
-  box-shadow: var(--jz-shadow-tile);
-}
-.cb-canvas[hidden] {
-  display: none;
-}
-/* The engraved row numbers: dark in the brass; the lit row's number in ink with a cream glow inside its light outline
-   (gold on the win), so it reads under the brass's hot spot. */
-.cb-rownum {
-  position: absolute;
-  transform: translateY(-50%);
-  text-align: center;
-  font-size: var(--cb-fs);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--jz-ink-gold);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--jz-brass-1) 55%, transparent);
-  pointer-events: none;
-}
-.cb-rownum[data-lit] {
-  font-weight: 900;
-  color: var(--jz-on-gold);
-  text-shadow: 0 0 6px color-mix(in srgb, var(--jz-brass-1) 90%, transparent);
-}
-.cb-rownum[data-lit="win"] {
-  text-shadow: 0 0 6px color-mix(in srgb, var(--jz-game-gold) 90%, transparent);
-}
-.cb-lidmark {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  font-size: var(--cb-fs);
-  font-weight: 800;
-  line-height: 1;
-  color: color-mix(in srgb, var(--jz-brass-1) 80%, transparent);
-  pointer-events: none;
-}
-.cb-codeword {
-  position: absolute;
-  transform: translateY(-50%);
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 1px;
-  color: var(--jz-brass-1);
-  pointer-events: none;
-}
-.cb-codeword[data-tone="warn"] {
-  color: var(--jz-loss-text);
-}
-.cb-keyword {
-  position: absolute;
-  transform: translateY(-50%);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--jz-brass-1);
-  pointer-events: none;
+  overflow: visible;
 }
 .cb-lift {
   position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ------------------------------------------------------------------ the tray */
+.cb-tray.cb-tray {
+  flex: none;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0;
+}
+.cb-tray-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  justify-items: center;
+}
+.cb-key,
+.cb-note {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin: 0;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* Keys keep the frame's 52 px to press; the pictures stand closer than that. */
+.cb-key.cb-key.cb-key {
+  height: 52px;
+  margin-block: -2px;
+}
+.cb-key:active:not(:disabled) > svg {
+  scale: 0.94;
+}
+.cb-key:disabled,
+.cb-note:disabled {
+  cursor: default;
+}
+.cb-rule {
+  height: 1px;
+  margin: 8px 10px 10px;
+  background: #434a62; /* design-lint-ignore: game art (the tray's line) */
+}
+.cb-note.cb-note.cb-note {
+  height: 52px;
+  margin-block: -3.5px;
+}
+.cb-note > span {
+  display: grid;
+  place-items: center;
+  width: min(45px, calc(100% - 2px));
+  height: 45px;
+  box-sizing: border-box;
+  border: 1px solid #6d87a3; /* design-lint-ignore: game art (a note key) */
+  border-radius: 7px;
+  background: #22608c; /* design-lint-ignore: game art (a note key) */
+}
+.cb-note:active:not(:disabled) > span {
+  filter: brightness(1.16);
+}
+.cb-key:focus-visible,
+.cb-note:focus-visible,
 .cb-lift:focus-visible {
-  outline: 2px solid var(--category-logic);
-  outline-offset: -2px;
-  border-radius: var(--jz-radius-md);
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 1px;
+}
+.cb-stage .la-btn[data-tone="gold"][data-tone] {
+  --la-btn-top: #ffeda3; /* design-lint-ignore: game art (the gold button) */
+  --la-btn-mid: #ffc95a; /* design-lint-ignore: game art (the gold button) */
+  --la-btn-foot: #f0ab2e; /* design-lint-ignore: game art (the gold button) */
+  --la-btn-ledge: #a9701c; /* design-lint-ignore: game art (the gold button) */
+}
+.cb-stage .la-btn:disabled {
+  filter: none;
+}
+/* Check waits for a full row. */
+.cb-stage:not([data-cb-finish]) .la-btn[data-tone="gold"][data-tone]:disabled {
+  --la-btn-top: #4a4753; /* design-lint-ignore: game art (Check, waiting) */
+  --la-btn-mid: #3b3642; /* design-lint-ignore: game art (Check, waiting) */
+  --la-btn-foot: #38333f; /* design-lint-ignore: game art (Check, waiting) */
+  --la-btn-ledge: #232029; /* design-lint-ignore: game art (Check, waiting) */
+  --la-btn-ink: #a3a1ab; /* design-lint-ignore: game art (Check, waiting) */
+}
+.cb-stage[data-cb-finish] .la-btn.la-btn {
+  filter: brightness(0.68);
+}
+.cb-stage[data-cb-finish="loss"] .cb-key > svg,
+.cb-stage[data-cb-finish="loss"] .cb-note > span {
+  opacity: 0.88;
 }
 
-/* The tray: glass-peg keys (one row up to 7 colours; two rows of 4 at 8, Clear and Check at their ends). */
-.cb-tray {
+/* ------------------------------------------------------------------ play */
+.cbx-drop {
+  animation: cbx-drop 200ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+.cbx-mark {
+  animation: cbx-drop 180ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+@keyframes cbx-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cbx-drop,
+  .cbx-mark {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ the finish (CodeFinish.tsx) */
+@keyframes cbx-squash {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  12%,
+  66% {
+    transform: scaleY(var(--k));
+  }
+}
+@keyframes cbx-grow {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  12%,
+  66% {
+    transform: scaleY(var(--k));
+  }
+}
+@keyframes cbx-sweep {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes cbx-pop {
+  0% {
+    transform: none;
+  }
+  34%,
+  58% {
+    transform: translateY(var(--p)) rotate(-45deg);
+  }
+  86% {
+    transform: scale(0.82);
+  }
+}
+@keyframes cbx-empty {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes cbx-spring {
+  0%,
+  92% {
+    transform: scaleY(0);
+  }
+  36%,
+  62% {
+    transform: scaleY(1);
+  }
+}
+@keyframes cbx-star {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  40% {
+    opacity: 1;
+    scale: 1.35;
+  }
+}
+@keyframes cbx-flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35%,
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes cbx-line {
+  0%,
+  60% {
+    fill-opacity: 1;
+  }
+}
+@keyframes cbx-beam {
+  from {
+    opacity: 0;
+    transform: scaleY(0.1);
+  }
+}
+@keyframes cbx-pool {
+  from {
+    opacity: 0;
+    transform: scaleY(0.15);
+  }
+}
+@keyframes cbx-close {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes cbx-flare {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.5);
+    filter: brightness(1.6);
+  }
+}
+
+/* ------------------------------------------------------------------ the peg reader (CodebreakerBox.tsx) */
+.la-box.cbx-reader {
+  animation: cbx-read 640ms linear both;
+}
+.la-box.cbx-reader[data-still] {
+  animation: none;
+}
+.cbx-reader .cbx-lit {
+  animation: la-in 260ms ease-out 600ms both;
+}
+.cbx-reader .cbx-ticks {
+  opacity: 0;
+  animation: cbx-ticks 760ms linear both;
+}
+.cbx-reader .cbx-scan {
+  opacity: 0;
+  transform: translateX(286px);
+  animation: cbx-scan 1050ms linear both;
+}
+.cbx-reader[data-still] :is(.cbx-lit, .cbx-ticks, .cbx-scan) {
+  animation: none;
+}
+@keyframes cbx-read {
+  from {
+    clip-path: inset(-24px 100% -30px -10px);
+  }
+  to {
+    clip-path: inset(-24px -10px -30px -10px);
+  }
+}
+@keyframes cbx-scan {
+  0% {
+    opacity: 1;
+    transform: translateX(8px);
+  }
+  61%,
+  80% {
+    opacity: 1;
+    transform: translateX(286px);
+  }
+}
+@keyframes cbx-ticks {
+  0%,
+  75% {
+    opacity: 1;
+  }
+}
+.cbx-title {
+  color: #a5eeff; /* design-lint-ignore: game art (the reader's words) */
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.cbx-score {
+  color: #fff3b0; /* design-lint-ignore: game art (the reader's figure) */
+  font-size: 45px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+.cbx-score.cbx-wait {
+  font-size: 18px;
+  letter-spacing: 0;
+}
+.cbx-part {
+  position: absolute;
+  left: 131px;
+  width: 148px;
+  margin: 0;
   display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  gap: var(--jz-space-8);
-  width: 100%;
+  align-items: center;
+  padding: 0 9px 0 32px;
+  box-sizing: border-box;
+  color: #fff; /* design-lint-ignore: game art (the reader's words) */
+  font: 700 15px/16px var(--jz-font);
+  font-variant-numeric: tabular-nums;
 }
-.cb-tray-row,
-.cb-tray-actions {
-  display: flex;
-  gap: var(--jz-space-8);
-  justify-content: center;
-}
-.cb-tray-actions .cb-clear {
-  flex: 1 1 0;
-}
-.cb-tray-actions .cb-check {
-  flex: 2 1 0;
-}
-.cb-tray[data-two-rows] .cb-clear,
-.cb-tray[data-two-rows] .cb-check {
-  flex: 1.1 1 0;
+.cbx-part > span {
+  flex: 1;
   min-width: 0;
+  text-align: center;
+  text-wrap: balance;
 }
-.cb-key {
-  position: relative;
-  display: grid;
-  flex: 1 1 0;
-  min-width: 44px;
-  max-width: 78px;
-  height: 50px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--jz-brass-1) 28%, transparent);
-  border-radius: var(--jz-radius-md);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-oak-3) 55%, var(--jz-bg)), var(--jz-bg));
-  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 color-mix(in srgb, var(--jz-brass-1) 16%, transparent);
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
-  transition: transform var(--jz-dur-press) var(--jz-ease-out);
+.cbx-part > b {
+  min-width: 30px;
+  text-align: right;
+  color: #ffe58f; /* design-lint-ignore: game art (the reader's figures) */
+  font-size: 17px;
+  font-weight: 800;
 }
-.cb-tray[data-two-rows] .cb-key {
-  max-width: none;
+.cbx-part > b[data-fact] {
+  font-size: 13px;
+  white-space: nowrap;
 }
-.cb-key:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 0 0 2px var(--jz-cyan), 0 2px 0 var(--jz-ledge-2);
+.cbx-line {
+  color: #7feaf8; /* design-lint-ignore: game art (the reader's words) */
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-wrap: balance;
 }
-.cb-key:disabled {
-  cursor: default;
-  opacity: 0.45;
+.cbx-continue {
+  border-radius: 3px;
+  color: #17202e; /* design-lint-ignore: game art (words on the brass) */
+  font-size: 18.5px;
+  background:
+    repeating-linear-gradient(90deg, #8a4f12 0 1px, transparent 1px 4px) 8px 50% / 9px 17px no-repeat,
+    repeating-linear-gradient(90deg, #8a4f12 0 1px, transparent 1px 4px) calc(100% - 8px) 50% / 9px 17px no-repeat,
+    linear-gradient(180deg, #ffe58a, #f0a526 48%, #ffd45e 90%, #b8791a); /* design-lint-ignore: game art (the brass button) */
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art (the brass button) */
 }
-.cb-key:focus-visible {
-  outline: 3px solid var(--jz-focus-ring);
-  outline-offset: 2px;
-}
-.cb-peg-pic {
-  display: block;
-}
-.cb-peg-pic[data-dim] {
-  opacity: 0.3;
-}
-.cb-note-out {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-.cb-note-out path {
-  stroke: var(--jz-loss);
-  stroke-width: 3.2;
-  stroke-linecap: round;
-}
-.cb-note-in {
-  position: absolute;
-  right: 3px;
-  top: 3px;
-  width: 18px;
-  height: 18px;
-  pointer-events: none;
-}
-.cb-note-in circle {
-  fill: var(--jz-gold-ink);
-  stroke: var(--jz-brass-3);
-}
-.cb-note-in path {
-  fill: none;
-  stroke: var(--jz-on-gold);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+
+/* ------------------------------------------------------------------ the reveal and the intro still */
 .cb-example,
 .cb-reveal-board {
   display: flex;
@@ -217,91 +409,6 @@
   width: 100%;
 }
 
-/* The finish (Joe's review of PR 773): the board's own edge, gold round a win and red round a loss, and the result pill
-   over the board ("Cracked on try 5 / level with par +196"; "Out of tries / the code was under the lid +38"). The pill
-   is part of the world, dark glass on the brass in every theme. Its figure is the server's stored score from the verdict. */
-.cb-board[data-cb-edge]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: var(--jz-radius-lg);
-  pointer-events: none;
-}
-.cb-board[data-cb-edge="win"]::after {
-  box-shadow:
-    0 0 0 3px var(--jz-gold),
-    0 0 26px 6px color-mix(in srgb, var(--jz-game-gold) 55%, transparent);
-}
-.cb-board[data-cb-edge="loss"]::after {
-  box-shadow:
-    0 0 0 3px var(--jz-loss),
-    0 0 18px 3px color-mix(in srgb, var(--jz-loss) 45%, transparent);
-}
-.cb-result {
-  position: absolute;
-  left: 50%;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: var(--jz-space-12);
-  width: calc(100% - 2 * var(--jz-space-24));
-  max-width: 320px;
-  box-sizing: border-box;
-  padding: var(--jz-space-8) var(--jz-space-16) var(--jz-space-8) var(--jz-space-12);
-  border: 1px solid color-mix(in srgb, var(--jz-game-teal) 55%, transparent);
-  border-radius: var(--jz-radius-md);
-  background: color-mix(in srgb, var(--jz-on-gold) 86%, transparent);
-  box-shadow: 0 8px 22px -6px color-mix(in srgb, var(--jz-on-gold) 90%, transparent);
-  color: var(--jz-text);
-  pointer-events: none;
-}
-.cb-result[data-cb-result="loss"] {
-  border-color: color-mix(in srgb, var(--jz-loss) 60%, transparent);
-}
-.cb-result-badge {
-  display: grid;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--jz-win);
-}
-.cb-result[data-cb-result="loss"] .cb-result-badge {
-  background: var(--jz-loss);
-}
-.cb-result-badge svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: var(--jz-text);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.cb-result-words {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.15;
-}
-.cb-result-words b {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--jz-text);
-}
-.cb-result-words small {
-  font-size: 12px;
-  font-weight: 600;
-  color: color-mix(in srgb, var(--jz-text) 72%, transparent);
-}
-.cb-result-score {
-  flex: none;
-  font-size: 28px;
-  font-weight: 900;
-  font-stretch: var(--jz-width-score);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--jz-gold);
+.cbx-reader {
+  --la-box-up: -7.5%;
 }

@@ -1,0 +1,151 @@
+/* Curl Champ's curling stone (src/puzzles/curlingBox.tsx): the round's performance box, drawn as the signed picture (317 units across). */
+.curl-stone {
+  --u: min(1px, calc(81vw / 317));
+  position: relative;
+  width: calc(var(--u) * 317);
+  height: calc(var(--u) * 317);
+  font-family: var(--jz-font);
+}
+.curl-stone-body {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 20deg, #6d7178, #2f323a 8%, #8f9298 14%, #f3f1ee 21%, #767a82 27%, #3b3d48 40%, #6a6c78 50%, #f0eeec 60%, #8d8f96 66%, #45464f 74%, #a9abb0 82%, #ffffff 90%, #b8bcc2 96%, #6d7178); /* design-lint-ignore: game art (the curling stone) */
+  box-shadow: 0 0 0 1px #14171d, 0 10px 18px rgb(8 16 44 / 0.5); /* design-lint-ignore: game art (the curling stone) */
+}
+.curl-stone-body svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.curl-stone-score {
+  position: absolute;
+  left: calc(var(--u) * 96);
+  top: calc(var(--u) * 33);
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 126);
+  height: calc(var(--u) * 126);
+  color: #f9eccb; /* design-lint-ignore: game art (the curling stone) */
+  font-size: calc(var(--u) * 58);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-shadow: 0 -2px 1px rgb(0 0 0 / 0.75); /* design-lint-ignore: game art (the curling stone) */
+  font-variant-numeric: tabular-nums;
+}
+.curl-stone-score[data-words] {
+  font-size: max(15px, calc(var(--u) * 19));
+  letter-spacing: 0;
+}
+/* A part to a house: its figure on the button, its name under it. */
+.curl-stone-parts {
+  position: absolute;
+  inset: calc(var(--u) * 107) calc(var(--u) * 8) auto;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.curl-stone-parts li {
+  display: grid;
+  justify-items: center;
+  width: calc(var(--u) * 116);
+}
+.curl-stone-parts b {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 75);
+  height: calc(var(--u) * 75);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fdfbf5 0 calc(var(--u) * 20), #cc2036 calc(var(--u) * 20.6) calc(var(--u) * 25.4), #fdfbf5 calc(var(--u) * 26) calc(var(--u) * 30.6), #2b6bc6 calc(var(--u) * 31.2)); /* design-lint-ignore: game art (the curling stone) */
+  box-shadow: 0 0 0 1.5px #0b1830; /* design-lint-ignore: game art (the curling stone) */
+  color: #0f1c33; /* design-lint-ignore: game art (the curling stone) */
+  font-size: calc(var(--u) * 20);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.curl-stone-parts span {
+  margin-top: calc(var(--u) * 9);
+  color: #fff; /* design-lint-ignore: game art (the curling stone) */
+  font-size: max(12px, calc(var(--u) * 13));
+  font-weight: 800;
+  line-height: 1.15;
+  text-shadow: 0 1px 2px #000; /* design-lint-ignore: game art (the curling stone) */
+  white-space: nowrap;
+}
+.curl-stone-line {
+  position: absolute;
+  inset: calc(var(--u) * 210) calc(var(--u) * 40) auto;
+  display: grid;
+  place-items: center;
+  height: calc(var(--u) * 33);
+  margin: 0;
+  color: #f8e9bd; /* design-lint-ignore: game art (the curling stone) */
+  font-size: max(12px, calc(var(--u) * 13.5));
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 1px 2px #000; /* design-lint-ignore: game art (the curling stone) */
+}
+/* The handle: its two mounts, and the grip over them. */
+.curl-stone-go {
+  position: absolute;
+  left: calc(var(--u) * 73);
+  top: calc(var(--u) * 241);
+  width: calc(var(--u) * 170);
+  height: calc(var(--u) * 39);
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+}
+.curl-stone-go::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--u) * 34);
+  border-radius: calc(var(--u) * 17);
+  background:
+    radial-gradient(circle at calc(var(--u) * 17) 50%, #fbe3ad 0 28%, #b87a22 62%, #4a2a06 72%, transparent 74%) 0 0 / calc(var(--u) * 34) 100% no-repeat,
+    radial-gradient(circle at calc(var(--u) * 17) 50%, #fbe3ad 0 28%, #b87a22 62%, #4a2a06 72%, transparent 74%) 100% 0 / calc(var(--u) * 34) 100% no-repeat; /* design-lint-ignore: game art (the curling stone) */
+}
+.curl-stone-go span {
+  position: absolute;
+  inset: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 1);
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--u) * 14);
+  background: linear-gradient(180deg, #a8660a, #f7c437 14%, #ffe873 28%, #ffb81c 56%, #f79c08 78%, #b5670a); /* design-lint-ignore: game art (the curling stone) */
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.6); /* design-lint-ignore: game art (the curling stone) */
+  color: #3c1f04; /* design-lint-ignore: game art (the curling stone) */
+  font: 800 max(14px, calc(var(--u) * 15)) / 1 var(--jz-font);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+/* A finger's reach round the handle's drawn 39 px. */
+.curl-stone-go::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+@keyframes curl-stone-in {
+  0% {
+    opacity: 0;
+    transform: translate(-34px, 150px) rotate(-74deg) scale(0.72);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .curl-stone:not([data-still]) {
+    animation: curl-stone-in 0.62s cubic-bezier(0.16, 0.72, 0.3, 1) both;
+  }
+}
