@@ -92,15 +92,15 @@
   background: linear-gradient(172deg, #d2fff5, #a6f9e6 26%, #82efd6 44%, #38ba97 74%, #6fe3c1 90%, #8df5d5) !important;
   box-shadow: inset 0 1.2px 0 #f0fffb, 0 4.5px 0 #2c8f77, 0 6px 4px rgb(3 8 14 / 0.5);
 }
-/* Words: the surface dresses an "Undo" as its own action, so these outrank it; its ::after stays the touch halo. */
+/* Words: the shared PlayButton with this game's paint; its ::after stays the touch halo. */
 [data-puzzle-surface] [data-exact-look] .nex-word {
-  min-width: 0; max-width: none; padding: 6px 0 0; position: absolute; min-height: 0 !important; border-radius: 12px !important; font-weight: 700; color: #f1fbfb !important; text-shadow: 0 1.5px 2px rgb(6 26 36 / 0.75);
-  background: url("/number/target/brush.webp") 0 0 / 200px 100px, linear-gradient(170deg, #5fb3b5, #2f8d95 24%, #1d6f7d 48%, #17606f 62%, #2a7f88 88%) !important;
-  box-shadow: inset 0 1.2px 0 rgb(180 236 232 / 0.55), 0 5px 0 #083e4b, 0 7px 4px rgb(3 8 14 / 0.5) !important;
+  min-width: 0; max-width: none; padding: 6px 0 0; position: absolute; min-height: 0; border-radius: 12px; font-weight: 700; color: #f1fbfb; text-shadow: 0 1.5px 2px rgb(6 26 36 / 0.75);
+  background: url("/number/target/brush.webp") 0 0 / 200px 100px, linear-gradient(170deg, #5fb3b5, #2f8d95 24%, #1d6f7d 48%, #17606f 62%, #2a7f88 88%);
+  box-shadow: inset 0 1.2px 0 rgb(180 236 232 / 0.55), 0 5px 0 #083e4b, 0 7px 4px rgb(3 8 14 / 0.5);
 }
 [data-puzzle-surface] [data-exact-look] .nex-word[data-tone="blue"] {
-  background: url("/number/target/brush.webp") 40px 30px / 200px 100px, linear-gradient(170deg, #6b90b8, #4a7099 24%, #375a82 48%, #315077 62%, #44668e 88%) !important;
-  box-shadow: inset 0 1.2px 0 rgb(190 212 238 / 0.5), 0 5px 0 #18335a, 0 7px 4px rgb(3 8 14 / 0.5) !important;
+  background: url("/number/target/brush.webp") 40px 30px / 200px 100px, linear-gradient(170deg, #6b90b8, #4a7099 24%, #375a82 48%, #315077 62%, #44668e 88%);
+  box-shadow: inset 0 1.2px 0 rgb(190 212 238 / 0.5), 0 5px 0 #18335a, 0 7px 4px rgb(3 8 14 / 0.5);
 }
 :is(.nex-key, .nex-sign):is(button):active:not(:disabled) { translate: 0 2px; }
 :is(.nex-key, .nex-sign, .nex-word):disabled { opacity: 1 !important; }

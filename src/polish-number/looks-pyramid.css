@@ -53,8 +53,8 @@
 .npt-row .nps-at { top: 1.5px; }
 .nps[data-tray] { border-radius: 6px; }
 
-[data-pyramid-look] [data-game-controls] .nps-check.nps-check { min-width: 0; max-width: none; position: absolute; z-index: 3; border: 0; padding: 0; border-radius: 10px; background: #ffd978 !important; color: #161d2a !important; opacity: 1 !important; font: 800 20px/1 var(--jz-font); box-shadow: 0 1px 2px rgb(40 14 20 / 0.35); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-[data-pyramid-look] [data-game-controls] .nps-check.nps-check:active:not(:disabled) { background: #f7c95c !important; }
+[data-pyramid-look] .play-button.nps-check { min-width: 0; max-width: none; position: absolute; z-index: 3; border: 0; padding: 0; border-radius: 10px; background: #ffd978; color: #161d2a; opacity: 1; font: 800 20px/1 var(--jz-font); box-shadow: 0 1px 2px rgb(40 14 20 / 0.35); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+[data-pyramid-look] .play-button.nps-check:active:not(:disabled) { background: #f7c95c; }
 .nps-check:focus-visible, .nps-zoom:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 2px; }
 .nps-zoom { position: absolute; z-index: 6; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff2d4; display: grid; place-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .nps-zoom svg { width: 24px; height: 24px; filter: drop-shadow(0 1px 1px rgb(30 10 40 / 0.6)); }
