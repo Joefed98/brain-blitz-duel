@@ -113,7 +113,7 @@ export const LOOKOUT_PLAY_INTRO = "Find every word; bonuses for speed and for sp
 
 /** The "?" help and the round intro (wordSearchRev 8). */
 export const LOOKOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
-  goal: `Find the hidden theme words (${N.words} on Normal), then read the message their unused letters spell.`,
+  goal: "Find every hidden word, then read the leftover message.",
   how: [
     { action: "Drag in a straight line", detail: "through a word, from either end." },
     { action: "Find every word", detail: "to finish. The letters no word used then light up." },
@@ -130,7 +130,7 @@ export const LOOKOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "find every listed word",
-    fullByMs: N.fullByMs,
+    levels: LOOKOUT_PLAY,
     what: "find the last word",
     skill: { label: "Message", how: `space it right, less ${LOOKOUT_PLAY_MISS} for each wrong Check` },
     unfinished: "the share of listed words found",

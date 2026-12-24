@@ -116,7 +116,7 @@ export const INTERLOCK_PLAY_INSTRUCTIONS: PuzzleInstructions = {
     { action: "Each hollow cross", detail: "needs a word across and a word down through it. It fills when both are real." },
     { action: "Tap Done", detail: "when every tile is down. All of them must connect, in words of 3+ letters." },
     { action: "Moving tiles is free.", detail: "Drag a placed tile back to the rack, or double-tap it, to take it back. Clear empties the grid.", helpOnly: true },
-    { action: "After Done,", detail: `wrong or loose tiles flash red. A Done that fails costs ${INTERLOCK_PLAY_MISS} accuracy points; fix it and tap Done again.`, helpOnly: true },
+    { action: "Tiles in a real word", detail: `have mint edges; a run that isn’t a word turns coral (on Expert, only after Done). A Done that fails costs ${INTERLOCK_PLAY_MISS} accuracy points; fix it and tap Done again.`, helpOnly: true },
     { action: "Any crossword counts", detail: "if every tile is used and every cross is filled; it need not be ours.", helpOnly: true },
     { action: "Words are checked", detail: "against a standard British English dictionary.", helpOnly: true },
     {
@@ -127,7 +127,7 @@ export const INTERLOCK_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "use every tile in one crossword with every cross filled",
-    fullByMs: N.fullByMs,
+    levels: INTERLOCK_PLAY,
     skill: { label: "Accuracy", how: `all of it, less ${INTERLOCK_PLAY_MISS} for each Done that fails` },
     unfinished: "your largest connected group of real words: mostly its tiles, then the crosses it fills",
   }),

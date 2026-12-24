@@ -185,10 +185,12 @@ export function mazePlayHelp(level: Level, total: number, levelsLine: boolean) {
   const row = MAZE_PLAY_LEVELS[level];
   const keys = "keys" in row ? (row.keys ?? 0) : 0;
   return {
-    goal: keys ? `Collect all ${keys} keys and reach the exit.` : "Draw a path from the start to the exit.",
+    goal: keys ? `Collect all ${keys} keys and reach the exit.` : "Lead the marble through the maze to the flag.",
     how: [
-      { action: "Drag along the path and the marble follows.", detail: "Let go to stop; the clock runs on." },
+      { action: "Drag along the path.", detail: "The marble follows." },
+      { action: "Let go to stop;", detail: "the clock runs on." },
       { action: "Gates", detail: `open for ${secs(GATE_OPEN_MS)}, then shut for ${secs(GATE_BEAT_MS - GATE_OPEN_MS)}. Wait, or take the longer way round.` },
+      { action: "Hold your finger past a shut gate", detail: "and the marble goes in as soon as it opens.", helpOnly: true },
       { action: "The ring on a gate’s post", detail: "runs down to its next change, open or shut.", helpOnly: true },
       { action: "A gate", detail: "only stops you going in. It never traps you once you are through.", helpOnly: true },
       { action: "Steps", detail: "count both ways, steps back too. Waiting costs time, never steps.", helpOnly: true },
@@ -201,7 +203,7 @@ export function mazePlayHelp(level: Level, total: number, levelsLine: boolean) {
     score: puzzleScoreList({
       finish: keys ? "reach the exit with every key" : "reach the exit",
       speed: { max: MAZE_PLAY_STD.speed, fullByS: row.fullByS },
-      bonuses: [{ label: "Steps", how: "all of it at par or fewer", max: MAZE_PLAY_STD.steps }],
+      bonuses: [{ label: "Steps", how: "all of it with no more steps than the fastest way out", max: MAZE_PLAY_STD.steps }],
       unfinished: "how much of the way you have covered, keys included",
       total,
     }),

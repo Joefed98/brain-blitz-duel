@@ -11,7 +11,7 @@ import { landscapeChosen } from "@/lib/gameFrame/landscape";
  */
 export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string, string])[]>> = {
   // Arcade
-  balltrack: [["← → ↑ ↓", "move"], ["Space", "turn tile"]],
+  balltrack: [["Click a paddle", "flip it"], ["Space", "Go"], ["Z", "undo"], ["R", "reset"]],
   // Cue Ball (Joe, 21 Nov 2026): the aim, the power and the spin from the keys, the shot on Space.
   pool: [["← →", "aim (Shift: fine)"], ["↑ ↓", "power"], ["W A S D", "spin"], ["Space", "shoot"]],
   bintoss: [["1–3", "call an object"], ["Space", "flick straight ahead"], ["Mouse", "tap the objects, then flick the ball"]],

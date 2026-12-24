@@ -104,7 +104,7 @@ export const ROUNDABOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
     { action: "Other real words", detail: "and words you already have cost nothing but time.", helpOnly: true },
     { action: "A word that isn’t real", detail: `costs ${ROUNDABOUT_PLAY_MISS} accuracy points each time you enter one.`, helpOnly: true },
     { action: "Lift off the wheel to drop", detail: "a word you are dragging, or tap × to clear one you are tapping. Both are free.", helpOnly: true },
-    { action: "Or tap letters", detail: "then Submit.", helpOnly: true },
+    { action: "Or tap letters", detail: "then tap the middle of the wheel.", helpOnly: true },
     { action: "A slot with every letter showing", detail: "counts as filled.", helpOnly: true },
     { action: "Shuffle", detail: "rearranges the wheel without changing the crossword.", helpOnly: true },
     {
@@ -115,7 +115,7 @@ export const ROUNDABOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "fill every slot",
-    fullByMs: N.fullByMs,
+    levels: ROUNDABOUT_PLAY,
     skill: { label: "Accuracy", how: `all of it, less ${ROUNDABOUT_PLAY_MISS} for each word you enter that isn’t real` },
     unfinished: "the share of slots filled",
   }),

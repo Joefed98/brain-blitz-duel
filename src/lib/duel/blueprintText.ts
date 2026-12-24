@@ -14,6 +14,7 @@ export function blueprintInstructions(): PuzzleInstructions {
     how: [
       { action: "Tap a column", detail: "to add a cube to it; Remove takes the picked column's top cube off." },
       { action: "Front, Side and Top", detail: "are the shadows to match. Yours fill them in: bright is right, hatched is missing, coral is too many." },
+      ...(prePatternDec22Pinned() ? [] : [{ action: "Swipe the platform", detail: "or tap a turn arrow to see its other sides. It only turns your view.", helpOnly: true }]),
       { action: "Press Check", detail: "when every shadow matches. Many stacks work: fewer cubes score more." },
       prePatternDec22Pinned()
         ? { action: "From Normal up", detail: `your shadows update only on Check, and a Check that misses costs ${BLUEPRINT_MISSED_CHECK}.`, helpOnly: true }

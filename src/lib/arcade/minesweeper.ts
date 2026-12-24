@@ -709,9 +709,13 @@ function accuracySpec(rev: number): StdSpec {
     parts: [
       { key: "core", label: "Safe squares", max: MINES_CORE_MAX, item: "safe square", how: "reveal every safe square before time runs out" },
       { key: "clean", label: "Accuracy", max: MINES_CLEAN_MAX, how: `${MINES_HIT_COST} less for each mine hit on a cleared board` },
-      levelSpec(rev).parts[2]!,
+      { key: "speed", label: "Speed", max: MINES_SPEED_MAX, how: `clear the board within ${accuracyFullS(MINES_REV_NORMAL_ACC)} s for all of it, falling to 0 at the buzzer (Easy ${accuracyFullS(MINES_REV_EASY_ACC)} s, Hard ${accuracyFullS(MINES_REV_HARD_ACC)} s, Expert ${accuracyFullS(MINES_REV_EXPERT_ACC)} s)` },
     ],
   };
+}
+/** A level's "full by" time in seconds. */
+function accuracyFullS(rev: number): number {
+  return minesGeoFor(rev).speedFullTicks / TICKS_PER_SECOND;
 }
 export const MINES_STD_SPEC_ACC = ACC_SPECS.get(MINES_REV_NORMAL_ACC)!;
 

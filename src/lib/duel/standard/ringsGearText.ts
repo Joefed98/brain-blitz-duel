@@ -13,8 +13,8 @@ export const RINGS_GEAR_GOAL = "Turn the rings until every jewel meets its mark.
 
 export const RINGS_GEAR_HOW: [PuzzleInstructionLine, PuzzleInstructionLine, ...PuzzleInstructionLine[]] = [
   { action: "Tap a ring,", detail: "then turn it with the two arrows beside it." },
-  { action: "Only the rings it touches", detail: "(dashed) turn, the other way." },
-  { action: "A small pinion", detail: "turns twice as far." },
+  { action: "Only the rings it touches", detail: "(lit blue) turn, the other way." },
+  { action: "A small ring marked ×2", detail: "turns twice as far." },
   { action: "Solved", detail: "when every jewel is on the mark of its colour.", helpOnly: true },
   { action: "Par", detail: "is the fewest turns that line it up; the figure counts your turns against it. Undo and Reset are free, and a turn undone isn’t counted.", helpOnly: true },
   { action: "Rings further along", detail: "slip on their clutches and stay put.", helpOnly: true },

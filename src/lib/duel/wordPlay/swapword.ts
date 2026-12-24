@@ -73,7 +73,7 @@ const H = SWAPWORD_PLAY.hard;
 const X = SWAPWORD_PLAY.expert;
 
 /** The round intro's score line. */
-export const SWAPWORD_PLAY_INTRO = "Mend all six words; bonuses for speed and for few swaps. Up to {max}.";
+export const SWAPWORD_PLAY_INTRO = "Mend every word; bonuses for speed and for few swaps. Up to {max}.";
 
 /** The "?" help and the round intro (swapwordRev 9). */
 export const SWAPWORD_PLAY_INSTRUCTIONS: PuzzleInstructions = {
@@ -81,12 +81,12 @@ export const SWAPWORD_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   how: [
     { action: "Drag a tile onto another", detail: "to swap them. The words they belong to light up first." },
     { action: "Gold", detail: "is in place; mint belongs elsewhere in its word; cream fits neither of its words." },
-    { action: "The", detail: "flag shows the fewest swaps that mend the board. The arrows show how many you have left." },
+    { action: "The flag", detail: "shows the fewest swaps that mend the board. The arrows show how many you have left." },
     { action: "Or tap one tile", detail: "then the other.", helpOnly: true },
-    { action: "Teal tiles", detail: "belong elsewhere in a word through them; grey tiles fit neither word. A letter shows teal only as often as it is still needed.", helpOnly: true },
+    { action: "Mint tiles", detail: "belong elsewhere in a word through them; cream tiles fit neither word. A letter shows mint only as often as it is still needed.", helpOnly: true },
     { action: "Every swap counts,", detail: "a swap back too. Two tiles with the same letter can’t be swapped, and trying costs nothing.", helpOnly: true },
     { action: "Tiles are out of place in loops.", detail: "If three squares hold B, C, A and need A, B, C, two swaps mend them.", helpOnly: true },
-    { action: "The limit", detail: `is ${N.spare} more than par on Normal. The round ends when it is spent, after your last swap is counted.`, helpOnly: true },
+    { action: "Spare swaps", detail: `over the fewest: ${E.spare} on Easy, ${N.spare} on Normal, ${H.spare} on Hard, ${X.spare} on Expert. The round ends when they are spent, after your last swap is counted.`, helpOnly: true },
     {
       action: "Levels:",
       detail: `Easy has fewer tiles out of place and ${E.spare} spare swaps, ${E.timeLimitMs / 1000} seconds; Hard three loops of words, 30 tiles on a bigger board and ${H.spare} spare swaps, ${H.timeLimitMs / 1000} seconds; Expert six 7-letter words, 33 tiles and ${X.spare} spare swaps, ${X.timeLimitMs / 1000} seconds.`,
@@ -95,8 +95,8 @@ export const SWAPWORD_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "mend every word",
-    fullByMs: N.fullByMs,
-    skill: { label: "Swaps", how: "all of it at par, then evenly down to 0 at the swap limit" },
+    levels: SWAPWORD_PLAY,
+    skill: { label: "Swaps", how: "all of it at the fewest swaps, then evenly down to 0 at the swap limit" },
     unfinished: "tiles put in place, less any moved out of place",
   }),
 };

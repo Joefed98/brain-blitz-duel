@@ -82,8 +82,8 @@ export const NUCLEUS_PLAY_INTRO = "Reach the target; bonuses for speed and for u
 export const NUCLEUS_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   goal: "Reach the target with words that use the centre letter.",
   how: [
-    { action: "Tap or type letters,", detail: `then Enter. ${N.minLength}+ letters a word, each tile once, no plurals.` },
-    { action: `Each outer letter has ${NUCLEUS_CHARGES} uses,`, detail: "then goes dark. The centre never runs out." },
+    { action: "Tap or type letters,", detail: `then Enter. ${N.minLength}+ letters a word (${E.minLength}+ on Easy, ${H.minLength}+ on Hard and Expert), each tile once, no plurals.` },
+    { action: `Each outer letter has ${NUCLEUS_CHARGES} uses,`, detail: "the beads under it, then goes dark. The centre never runs out." },
     { action: "Longer words", detail: "are worth much more for each letter used. The box shows a word’s worth, and the beads it will use turn blue." },
     { action: "The every-tile word", detail: "is always free, even with dark letters. The first one refills every letter, but takes no uses off your count.", helpOnly: true },
     { action: "Words are worth", detail: "1 for 4 letters, 2 for 5, 4 for 6, 7 for 7, 11 for 8 and 15 for 9 or more. On Easy each counts as two letters longer.", helpOnly: true },
@@ -100,9 +100,9 @@ export const NUCLEUS_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "reach the target",
-    fullByMs: N.fullByMs,
+    levels: NUCLEUS_PLAY,
     what: "reach it",
-    skill: { label: "Letter uses", how: "all of it at par or fewer outer uses, nothing at twice par" },
+    skill: { label: "Letter uses", how: "each board has a low count of outer letter uses to match, all of it at that count or fewer, nothing at twice as many" },
     unfinished: "your word value against the target",
   }),
 };

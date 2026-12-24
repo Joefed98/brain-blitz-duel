@@ -73,7 +73,7 @@ function IntroExample() {
       worldH={brkWorldH(start)}
       ticks={215}
       input={null}
-      caption="Clear the wall. Each special brick shows the power it drops; the dots are the hits a brick has left."
+      caption="Clear the wall. Each special brick shows the power it drops; a brick cracks more with each hit."
     />
   );
 }
