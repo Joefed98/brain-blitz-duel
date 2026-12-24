@@ -28,14 +28,15 @@ With them, `src/lib/duel/introDemo.functions.ts:366` (and its import): `p.clayRe
 `p.clayRev !== CLAY_REV_BODY`. The demo saved in the app today is on clayRev 14, so Pull!'s intro shows its still picture until
 the new row is saved ("Save intro demos", run by hand).
 
-## `scripts/deal-identity-lib.ts`
+## `scripts/deal-identity-lib.ts` and `scripts/deal-identity-check.ts`
 
 | Line | Before | After |
 | --- | --- | --- |
-| 157, the end of `POST_RECORDING_PINS` | `"pinballPreTall", "goldrushPreDeep"];` | `"pinballPreTall", "goldrushPreDeep", "clayPreBody"];` |
+| lib 157, the end of `POST_RECORDING_PINS` | `"poolPreCue", "sportsPreControls"];` | `"poolPreCue", "sportsPreControls", "clayPreBody"];` |
+| check 184 | `ok(names.size === 215, ...215 era switches` | `ok(names.size === 216, ...216 era switches` |
 
-The new pin is newer than the check's recording, like the others in that list. With it the check fails the same 88 lines as the
-base branch, none of them this change's; without it, 89.
+The new pin is newer than the check's recording, like the others in that list, and it makes one more era switch (changed under
+Joe's rule of 24 Dec for a count). The check then fails only the lines its base branch fails.
 
 ## `scripts/fixtures/speed-demos.json`, Pull!'s row only
 
