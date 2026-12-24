@@ -5,6 +5,7 @@
  * Display only: everything is read from the state. A ship is drawn from its nose to its tail over exactly the span the sim
  * collides with, and the astronaut is 44 px wide against the sim's 40.
  */
+import { cutSince } from "./demoFeed";
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
@@ -640,7 +641,7 @@ function standing(s: CrossState, p: Plan): Spot {
 }
 function remember(ctx: object, s: CrossState, p: Plan, at: Spot): Memo {
   let m = memos.get(ctx);
-  if (!m || s.tick < m.tick || m.rows !== p.h) memos.set(ctx, (m = { tick: s.tick, lives: s.lives, x: at.x, y: at.y, rows: p.h, carrying: s.cargo!.carrying, lost: null }));
+  if (!m || cutSince(m) || s.tick < m.tick || m.rows !== p.h) memos.set(ctx, (m = { tick: s.tick, lives: s.lives, x: at.x, y: at.y, rows: p.h, carrying: s.cargo!.carrying, lost: null }));
   if (s.lives < m.lives) {
     const middle = p.row[5]! + p.belt / 2;
     const y = s.dead ? at.y : m.y;

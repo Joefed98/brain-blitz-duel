@@ -5,6 +5,7 @@
  * Display only: everything is read from the state. Atoms and the cannon are drawn at the size the sim collides with, and
  * the camera is burstRev 17's (a view taller than the chamber opens its empty air, never an atom or the last 100 px).
  */
+import { cutSince } from "./demoFeed";
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
@@ -299,7 +300,7 @@ interface Memo {
 const memos = new WeakMap<object, Memo>();
 function remember(ctx: object, s: BurstState): Memo {
   let m = memos.get(ctx);
-  if (!m || s.tick < m.tick) memos.set(ctx, (m = { tick: s.tick, beamX: s.x / FP, hits: s.hits, lives: s.lives, shield: s.shield, strike: null, lost: null, broke: null }));
+  if (!m || cutSince(m) || s.tick < m.tick) memos.set(ctx, (m = { tick: s.tick, beamX: s.x / FP, hits: s.hits, lives: s.lives, shield: s.shield, strike: null, lost: null, broke: null }));
   if (s.shots[0]) m.beamX = s.shots[0].x / FP;
   if (s.hits > m.hits) {
     const fused = s.fu!.fuseAt > m.tick;

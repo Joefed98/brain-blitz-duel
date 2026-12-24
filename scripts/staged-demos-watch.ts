@@ -163,6 +163,8 @@ try {
       const path = `${out}/${game}${vw === 390 ? "" : `-${vw}`}.jpg`;
       writeFileSync(path, await sheet.screenshot({ fullPage: true, type: "jpeg", quality: 78 }));
       await sheet.close();
+      const missed = await page.evaluate(() => document.querySelector("[data-staged-missed]")?.getAttribute("data-staged-missed") ?? "").catch(() => "");
+      if (missed) console.log(`  presses that met nothing (showing:clip:what was there):${missed}`);
       if (different.length) console.log(`  ${different.length} boxes differ from the play screen: ${different.slice(0, Number(opt("diffs") ?? 8)).join(" | ")}`);
       console.log(`watched ${game}: ${path}${errors.length ? ` ERRORS ${[...new Set(errors)].slice(0, 3).join(" | ")}` : ""}`);
     } catch (error) {

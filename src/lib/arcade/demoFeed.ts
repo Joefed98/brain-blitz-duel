@@ -53,6 +53,17 @@ let cuts = 0;
 /** How many cuts have been made: the effects layer starts its memory afresh at each, so nothing the cut skips fires as if it had just happened. */
 export const demoCuts = (): number => cuts;
 
+const seenAt = new WeakMap<object, number>();
+/**
+ * Whether a cut was made since a renderer's kept memory was first asked about: it starts afresh then, as it does when the
+ * tick goes back. Never true in a live round.
+ */
+export function cutSince(memory: object): boolean {
+  const at = seenAt.get(memory);
+  if (at === undefined) seenAt.set(memory, cuts);
+  return at !== undefined && at !== cuts;
+}
+
 /** The recorded run's event on tick `t`; undefined with no feed on. */
 export function demoEventAt(t: number): ArcadeInputEvent | null | undefined {
   if (!feed) return undefined;

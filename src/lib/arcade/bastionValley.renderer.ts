@@ -7,6 +7,7 @@
  *
  * Display only: drawn from the state, never read by the sim or the server replay.
  */
+import { cutSince } from "./demoFeed";
 import { reducedMotion } from "./art.renderer";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
@@ -384,7 +385,7 @@ const now = () => (typeof performance !== "undefined" ? performance.now() : 0);
 
 function look(ctx: Ctx, state: ValleyState): Seen {
   let s = seen.get(ctx);
-  if (!s || s.seed !== state.seed || state.tick < s.tick) seen.set(ctx, (s = { seed: state.seed, tick: state.tick, last: new Map(), wrecks: [], end: -1 }));
+  if (!s || cutSince(s) || s.seed !== state.seed || state.tick < s.tick) seen.set(ctx, (s = { seed: state.seed, tick: state.tick, last: new Map(), wrecks: [], end: -1 }));
   const here = new Set(state.tanks.map((t) => t.i));
   for (const [i, t] of s.last) {
     if (here.has(i)) continue;

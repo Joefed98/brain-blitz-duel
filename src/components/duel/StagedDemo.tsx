@@ -248,6 +248,8 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       if (kind === 0) {
         held.captured = null;
         held.pressedOn = under;
+        // A press that met nothing: for the watcher (scripts/staged-demos-watch.ts), which reports it.
+        if (!under) boxRef.current?.setAttribute("data-staged-missed", `${boxRef.current.getAttribute("data-staged-missed") ?? ""} ${turn.id}:${turn.clip}:${hit ? `${hit.tagName}.${hit.getAttribute("class") ?? ""}`.slice(0, 60).replace(/ /g, "_") : "off-page"}`);
       }
       if (!target) return;
       const proto = Element.prototype;
