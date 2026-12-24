@@ -1,3 +1,4 @@
+import { drawReefAim, drawReefPlay, reefFill } from "./bubbleReef.renderer";
 import { banked, progress, strategyStats } from "./strategyFrame.renderer";
 /**
  * Bubble Pop art: an underwater reef in the High Seas world. Render only.
@@ -1091,6 +1092,14 @@ function lagoonCamera(ctx:CanvasRenderingContext2D,size:CanvasSize) {
 }
 
 export function drawBubbleArt(ctx: CanvasRenderingContext2D, state: BubState, size: CanvasSize, intro = false): void {
+  // bubbleRev 16 (coral roots): the December 2026 look, its water and sand drawn here only where no arena is behind.
+  if (state.roots) {
+    if (intro || !ctx.canvas?.closest?.("[data-arcade-play]")) reefFill(ctx, { left: 0, right: size.width, bottom: size.height });
+    else ctx.clearRect(0, 0, size.width, size.height);
+    // Its own pops replace the shared layer's words and rings (no labels over the play).
+    drawReefPlay(ctx, state, size);
+    return;
+  }
   if(state.danger && !state.cleared) lastReef.set(ctx,state);
   const lagoon=state.worldH===BUB_LAGOON_H;
   const world=lagoon?{width:BUB_WORLD_W,height:BUB_LAGOON_H}:size;
@@ -1729,6 +1738,7 @@ export function drawBubbleAimTrail(
   shot: { vx: number; vy: number; fast?: number } | null,
   state: BubState,
 ): void {
+  if (state.roots) return drawReefAim(ctx, size, shot, state);
   if (!shot || state.flightColour !== 0) return;
   const lagoon=state.worldH===BUB_LAGOON_H;
   if (lagoon) {

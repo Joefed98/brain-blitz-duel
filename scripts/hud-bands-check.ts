@@ -144,7 +144,7 @@ const pixels = (w: number, h: number, paint: (ctx: Ctx) => void): Buffer => {
   const off = takeHud();
   const goals = off.filter((i) => /^(Circle|Square|Triangle|Diamond|Star|Hexagon|Heart|Pearl|Gem)$/.test(i.label));
   assert.ok(goals.length >= 5, `Gemstone: out of the world every goal is noted for the panel (${goals.length})`);
-  for (const label of ["Ice", "Treasure", "Big lines"]) assert.ok(off.some((i) => i.label === label), `Gemstone: the panel's ${label} noted`);
+  for (const label of ["Chests", "Gems", "Refills"]) assert.ok(off.some((i) => i.label === label), `Gemstone: the panel's ${label} noted`);
   // The foot the band gives back (shown below 625) holds nothing of the panel once it is out of the world.
   const footRow = (buf: Buffer, y: number) => buf.subarray(y * W * 4, (y + 1) * W * 4);
   let changed = 0;
@@ -188,6 +188,12 @@ async function seenFor(type: string, band: { top: number; bottom?: number; stamp
       const canvases = new Map();
       for (const state of run.states) {
         const tick = (state as { tick: number }).tick;
+        // Native pixel reads are only freed between turns: give them one now and then, or a game of many sprites runs out of memory.
+        if (seen.frames % 40 === 39) {
+          await new Promise((next) => setImmediate(next));
+          Bun.gc(true);
+          await new Promise((next) => setImmediate(next));
+        }
         const r = await measureState(type, art, state, layout, band, canvases, clockFor(n, tick));
         seen.frames++;
         seen.wide += r.wide;
