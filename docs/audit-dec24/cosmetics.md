@@ -7,6 +7,35 @@ A test account wearing every kind of item was looked for in every place it shoul
 - **Avatar finishes, the Neon Bolt and Neon Captain Joulz:** only their owner ever sees them.
 - **Card arts, badges and trophies:** show everywhere they are meant to.
 
+## Fixed on this branch
+
+The findings below describe what was there before. Each fix is its own commit and changes only what is drawn.
+
+| Finding | What shows now |
+|---|---|
+| 1. Skins in 3D | 10 of 17: Neon Glow, Plasma, Galaxy, Neon 8-ball, Neon ball set, Neon Football, Molten Gold, Neon paint, Aurora, Neon stones. The other 7 are already made in #915. |
+| 2. Skins in 2D | All 4 Crazy Golf balls and all 3 footballs |
+| 3. World themes | Neon Course is complete in 2D. All 4 still need art for 3D. |
+| 4. Avatar finishes, Neon Captain Joulz | Everywhere other players appear, and in rated. The Neon Bolt shows on the large card in rated; smaller sizes still cut it off. |
+| 5. Celebrations | Three sit side by side inside the margins, clear of the heading |
+| 7. Name colours | Show in rooms of 11 or more |
+
+![Ten skins in 3D, after](cosmetics/11-after-3d.jpg)
+
+![Crazy Golf and Top Bins in 2D, after](cosmetics/12-after-2d.jpg)
+
+![Player cards, after](cosmetics/13-after-cards.jpg)
+
+![Three celebrations, after](cosmetics/14-after-strip.jpg)
+
+The 3D skins use the approved 2D pictures or the skin's own colours on the piece the game already draws, at the same size and place. Galaxy, the neon pool sets and the two car paints had no 3D picture to copy, so the shop art session should look at those.
+
+## Questions for Joe
+
+1. **Podium and winner cards:** should they show the frame and the name colour? The signed design leaves both out.
+2. **Card backs:** they now show only in Summit. Should Five Hands get a face-down deck, or should the shop say "Summit"?
+3. **World themes:** until 3D versions exist, a player who equips one sees it only in 2D. Should the shop say so?
+
 ## How it was looked at
 
 The pictures come from the app's own screens in a browser, not from a phone. Each player's card was built by the app's own server code from database rows, so it shows what other players are really sent. The games are live practice rounds. Three tools retake them:
@@ -91,33 +120,33 @@ Only the avatar disc and a plain white name.
 
 ## Every kind of item against every place
 
-**Yes** shows. **No** is a fault above (its number). **Off** means the place isn't designed to show it. **-** means it doesn't apply.
+This is the state after the fixes; **Fixed** was No before. **Yes** shows. **No** is a fault above (its number). **Off** means the place isn't designed to show it. **-** means it doesn't apply.
 
 | Item | Own card (You, Customise) | Home | Lobby to 10 | Lobby 11+ | Answer reveal | Standings | Winner reveal | Podium | Rated match found | TV |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Card art (32) | Yes | Off (11) | Yes | Off | Yes | Off | Yes | Yes | Yes | Yes |
 | Frame (17) | Yes | Off (11) | Edge colour | Ring colour | Edge colour | Off | No (6) | No (6) | Yes | Yes; winner a line (9) |
-| Name colour (11) | Yes | Off (11) | Yes | No (7) | Yes | Yes; 11+ No (7) | List yes, steps No (6) | List yes, steps No (6) | Yes | Yes |
+| Name colour (11) | Yes | Off (11) | Yes | Fixed (7) | Yes | Yes; 11+ Fixed (7) | List yes, steps No (6) | List yes, steps No (6) | Yes | Yes |
 | Avatar, colour, gem | Yes | Yes | Yes | Yes; long names No (7) | Yes | Yes | Yes | Yes | Yes | Yes |
-| Avatar finish (7) | Yes | Yes | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) |
-| Neon Captain Joulz (1) | Yes | Yes | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) |
-| Neon Bolt (1) | Yes | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) |
+| Avatar finish (7) | Yes | Yes | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) |
+| Neon Captain Joulz (1) | Yes | Yes | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) |
+| Neon Bolt (1) | Yes | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | Fixed (4) | No (4) |
 | Badges | Yes | Off | Off | Off | Off | Off | Off | Off | Yes | Winner yes |
 | Trophies | Yes, You | Off | Off | Off | Off | Off | Off | Off | Off | Off |
-| Win celebration (6), entrance (1) | - | - | - | - | - | - | Off (5) | Yes, overlaps (5) | - | Off (5) |
+| Win celebration (6), entrance (1) | - | - | - | - | - | - | Off (5) | Yes, overlap Fixed (5) | - | Off (5) |
 
 Three places draw no bought item at all: the performance box, rated's rank change and rated's result. Tile styles (6) show on the player's own tiles in Games, as designed. Reactions (9) were not photographed; `cosmetics-screens-check` covers them in room chat.
 
 | Game item | 2D | 3D |
 |---|---|---|
-| Crazy Golf balls (4) | No (2) | No (1) |
-| Crazy Golf: Neon Course | Half (3) | No (3) |
-| Cue Ball sets (4) | Yes | No (1) |
+| Crazy Golf balls (4) | Fixed (2) | 2 Fixed (1), 2 in #915 |
+| Crazy Golf: Neon Course | Fixed (3) | No (3) |
+| Cue Ball sets (4) | Yes | 3 Fixed (1), 1 in #915 |
 | Cue Ball: Neon Table | Yes | No (3) |
-| Top Bins balls (3) | No (2) | No (1) |
-| Apex paints (3) | Yes | No (1) |
+| Top Bins balls (3) | Fixed (2) | 1 Fixed (1), 2 in #915 |
+| Apex paints (3) | Yes | 2 Fixed (1), 1 in #915 |
 | Apex: Neon Night | Yes | No (3) |
-| Curl Champ stones (3) | Yes | No (1) |
+| Curl Champ stones (3) | Yes | 2 Fixed (1), 1 in #915 |
 | Curl Champ: Neon Rink | Yes | No (3) |
 | Card backs (3) | Summit yes, Five Hands No (8) | - |
 | Full House felts (3) | Game retired, not sold | - |
@@ -126,12 +155,12 @@ Three places draw no bought item at all: the performance box, rated's rank chang
 
 **Shop art (#915)**
 
-- It already puts seven skins into 3D: Watermelon, Disco, Retro Leather, Comet, Pixel Pool, Glacier and Racing Stripes. This branch leaves those seven to it.
+- It already puts seven skins into 3D: Watermelon, Disco, Retro Leather, Comet, Pixel Pool, Glacier and Racing Stripes. This branch leaves those seven to it. Both branches add the same lines to pass the look to the 3D views; the five game views will need a small hand merge, keeping both.
 - Art to make: 3D versions of the four world themes; portrait frames for the full card; a Neon Glow finish that can be told from no finish.
 - Art to look at: Neon Red, Neon Pink and Neon Cyan on the darkest rows; names over Neon City's windows.
 
 **Home and tabs (#894):** show the player card, or at least the name colour, on Home. Take the shop pictures from the item in use.
 
-**Rooms and lobby:** name colours in rooms of 11 or more, and long names keeping their avatar there.
+**Rooms and lobby:** in the lobby of a room of 11 or more, a long name still loses its avatar.
 
-**Sports looks C (#876):** its new Top Bins and Apex 3D views have no way to take the player's look, so both games' skins would disappear there again when it merges.
+**Sports looks C (#876):** its new Top Bins and Apex 3D views have no way to take the player's look, so both games' skins would disappear there again when it merges. `src/lib/three/games/skins3dWorn.ts` has the pieces to reuse.
