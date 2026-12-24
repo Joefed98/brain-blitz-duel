@@ -4,10 +4,13 @@
  * only), which the server replays on the room's own deal, so the stored score is that log's true score there.
  */
 import { readFileSync } from "node:fs";
+import type { Page } from "playwright";
 
+import type { CheckoutDart } from "../../src/lib/duel/checkout";
 import { gradeAnswer } from "../../src/lib/duel/generate.server";
 import { puzzleTimeLimitMs } from "../../src/lib/duel/registry";
 import type { PuzzleData, PuzzleType } from "../../src/lib/duel/types";
+import { dartSpot } from "../../src/puzzles/checkout";
 import { makeRng, type Skill, type Step } from "../puzzle-fairness/kit";
 import { KITS } from "../puzzle-fairness/kits";
 import { DRIVERS } from "../shots/drivers";
@@ -61,4 +64,19 @@ export function planFor(puzzle: PuzzleData, pick: number): Plan {
     if (g.isCorrect) break;
   }
   return best?.plan ?? { steps: [], answer: "", source: "none" };
+}
+
+/**
+ * Checkout's darts, thrown on the real board. Its winning finish is drawn from the darts on the board, and every other way
+ * to submit (the stage's own prop, as the other puzzles use) leaves the board empty, which no player can do.
+ */
+export async function throwDarts(page: Page, answer: string, gapMs: number): Promise<void> {
+  for (const [n, dart] of answer.split(",").entries()) {
+    const [wedge, ring] = dart.split(":").map(Number) as [number, number];
+    const spot = dartSpot({ wedge, ring } as CheckoutDart, false, 1);
+    const box = await page.locator("svg[data-checkout-tap]").first().boundingBox();
+    if (!box) throw new Error(`no board for dart ${n + 1}`);
+    await page.mouse.click(box.x + (spot.x / 200) * box.width, box.y + (spot.y / 200) * box.height);
+    await page.waitForTimeout(Math.max(1600, gapMs));
+  }
 }

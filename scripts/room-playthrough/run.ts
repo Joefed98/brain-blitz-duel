@@ -17,7 +17,7 @@ import { puzzleTimeLimitMs } from "../../src/lib/duel/registry";
 import type { PuzzleData } from "../../src/lib/duel/types";
 import { ANON_KEY, callServerFn, installServerFnPlugin, SERVICE_KEY, userToken } from "../server-fn-harness";
 import { DRIVERS } from "../shots/drivers";
-import { planFor } from "./answers";
+import { planFor, throwDarts } from "./answers";
 import { ROOMS, type Bot, type Play } from "./rooms";
 import { pageSampler } from "./sampler";
 
@@ -278,6 +278,7 @@ async function playRound(f: Followed, how: Play, round: number, game: number, se
   const { steps, answer } = planFor(puzzle, seed);
   const end = how === "fast" || how === "solve" ? limit * 0.15 : limit * 0.8;
   const drafts = how === "half" ? steps.slice(0, Math.ceil(steps.length / 2)) : steps;
+  if (puzzle.type === "checkout") return throwDarts(f.page, how === "half" ? answer.split(",").slice(0, 2).join(",") : answer, (end * 0.8) / answer.split(",").length);
   const gap = Math.max(150, Math.min(4000, (end * 0.8) / Math.max(1, drafts.length)));
   for (const d of drafts) {
     if (!still()) return;
