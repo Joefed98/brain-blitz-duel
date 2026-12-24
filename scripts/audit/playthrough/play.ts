@@ -114,7 +114,7 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
   // The recorded log is the whole run: a stage's own held-key reading (Fission's "nothing held, so stop") must not add to it.
   if (!again)
     await page.route("**/src/components/puzzles/ArcadeCanvasStage.tsx*", async (route) => {
-      const r = await route.fetch({ timeout: 60_000 });
+      const r = await route.fetch({ timeout: 180_000 });
       const code = await r.text();
       const quiet = code.replace(/propsRef\.current\.(tickInput|discreteTick)\?\.\(state\.current\)/g, "(window.__DUELZ_AUDIT_INPUT__ ? null : $&)");
       if (quiet === code) rec.errors.push("tool: the stage's own input was not found");
@@ -139,7 +139,7 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
     if (/practiceGrade/.test(name)) {
       gradeCount++;
       sent = find(decode(route.request().postData() ?? ""), "answer");
-      const r = await route.fetch({ timeout: 60_000 });
+      const r = await route.fetch({ timeout: 180_000 });
       const body = await r.text();
       const d = decode(body);
       graded = { score: find(d, "score"), isCorrect: find(d, "isCorrect"), status: r.status(), extra: find(d, "extraJson") };
@@ -268,7 +268,17 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
         await shot(`finish${Math.round(p * 100)}`, p > 0.4);
       }
       s = await read();
-    } else rec.errors.push("no finish moment");
+    } else {
+      rec.errors.push("no finish moment");
+      // A game with no round end of its own yet ends the older way: its plaque on the board, then the reveal.
+      for (const [name, ms] of [["end1", 250], ["end2", 700], ["end3", 900]] as const) {
+        if ((await read()).reveal) break;
+        await gate(true);
+        await run(ms);
+        await shot(name, name === "end3");
+      }
+      s = await read();
+    }
     await gate(true, false);
     for (let i = 0; i < 200 && s.moment?.phase !== "box" && !s.reveal; i++) {
       if (s.moment?.phase === "marquee" && !rec.marquee) {
@@ -292,6 +302,14 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
       }
       await gate(true);
       await run(300);
+      // The box opens on CSS time, which the held clock does not hold: wait until its own animations are done.
+      for (let i = 0; i < 60; i++) {
+        const busy = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity && (a.effect as KeyframeEffect).target?.closest("[data-round-end-box]")).length);
+        if (!busy) break;
+        await run(34);
+        await wait(60);
+      }
+      s = await read();
       rec.box = s.box;
       await shot("box");
       const go = page.locator("[data-round-end-box] button").last();
