@@ -6,11 +6,11 @@
  */
 export const FRAME_WINDOWS: Record<string, { art: readonly [number, number, number, number]; content: readonly [number, number, number, number] }> = {
   "frame.plain": { art: [8.5, 9, 10, 9.5], content: [8.5, 9, 10, 9.5] },
-  "frame.bronze": { art: [10.5, 10.5, 10.5, 10.5], content: [17.5, 10.5, 11.5, 10.5] },
-  "frame.silver": { art: [10.5, 10.5, 10.5, 10.5], content: [17, 10.5, 12, 10.5] },
-  "frame.gold": { art: [10.5, 12, 10.5, 12], content: [17, 12, 11.5, 12] },
-  "frame.obsidian": { art: [11.5, 13, 11.5, 13], content: [18.5, 13, 11.5, 13] },
-  "frame.diamond": { art: [11, 11, 11, 11.5], content: [17, 11, 12.5, 11.5] },
+  "frame.bronze": { art: [10.5, 10.5, 10.5, 10.5], content: [15.5, 10.5, 11.5, 10.5] },
+  "frame.silver": { art: [10.5, 10.5, 10.5, 10.5], content: [15.5, 10.5, 12, 10.5] },
+  "frame.gold": { art: [10.5, 12, 10.5, 12], content: [15.5, 12, 11.5, 12] },
+  "frame.obsidian": { art: [11.5, 13, 11.5, 13], content: [16.5, 13, 11.5, 13] },
+  "frame.diamond": { art: [11, 11, 11.5, 11.5], content: [15.5, 11, 12.5, 11.5] },
   "frame.founding": { art: [12, 12, 14, 14], content: [26, 12, 16.5, 14] },
   "frame.top-500": { art: [15, 15, 15, 16], content: [27.5, 15, 15.5, 16] },
   "frame.neon-circuit": { art: [10.5, 11, 10.5, 11], content: [15, 11, 11.5, 11] },

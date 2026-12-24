@@ -319,11 +319,11 @@ def tuck(pts, corner, top, foot):
 ON_RAIL = ("splinter", "trace")  # pieces that lie on a rail and stay there with it
 # How deep the middle crests may hang into the card, top and foot. A match's card drops its title, then the player's
 # number, when a frame leaves too little height (rules.ts miniLayers): 28 units between the two costs it nothing.
-DEPTH = {"frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (25, None)}
+DEPTH = {"frame.obsidian": (14.4, 10.8), "frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (25, None)}
 CORNER = {"frame.neon-circuit": 4.5}  # the furthest a frame's corners come in (13 where it isn't said)
 
 
-def fit(before, casing=False, corner=13, depth=(16.5, 10.8)):
+def fit(before, casing=False, corner=13, depth=(15.0, 10.8)):
     """Everything modelled since `before`, stood inside the card: a match's card is cut off at its own edge, so a crest
     or a wing past it would lose its head there. The rails stay where they are, on the card's edge; the corners and the
     crests come in, and then any leaf or splinter still past the edge comes in by itself. A `casing` (Bronze) covers the
@@ -369,7 +369,7 @@ def fit(before, casing=False, corner=13, depth=(16.5, 10.8)):
         k = 1.0
         if g[0] == "crest":  # hung from the card's edge at its middle
             limit = depth[1 if g[2] else 0]
-            deep = y[np.abs(co[:, 0] - W / 2) < 34].max()
+            deep = y[np.abs(co[:, 0] - W / 2) < (42 if casing else 34)].max()
             k = 1.0 if limit is None else min(1.0, (limit - EDGE) / (deep - EDGE))
             pin = (W / 2, EDGE)
         else:  # shortened towards its corner until the rails are clear a third of the way down and a quarter across
@@ -410,7 +410,7 @@ def render(item, samples, layer=None, scale=1.0):
     st.render.resolution_x, st.render.resolution_y = round(960 * scale), round(396 * scale)
     before = {o.name for o in bpy.context.scene.objects}
     FRAMES[item][0](layer)
-    fit(before, item == "frame.bronze", CORNER.get(item, 13), DEPTH.get(item, (16.5, 10.8)))
+    fit(before, item == "frame.bronze", CORNER.get(item, 13), DEPTH.get(item, (15.0, 10.8)))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "f.png"
         studio.render(out)
