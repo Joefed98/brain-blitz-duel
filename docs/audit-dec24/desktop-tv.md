@@ -255,3 +255,8 @@ newest looks.
    - `scripts/replay-access-check.ts`, all 13 places
      - before: `"r1"`
      - after: `"00000000-0000-4000-8000-000000000001"`
+6. **`replay-sound-check` stops before it checks anything**, the same on the batch without this branch: its stand-in browser has no `requestAnimationFrame`, which the maze's garden board now uses. With the line below on a
+   throwaway copy, all 43 pass.
+   - `scripts/replay-sound-check.tsx`, after line 26
+     - before: nothing there
+     - after: `g["requestAnimationFrame"] ??= win.requestAnimationFrame.bind(win); g["cancelAnimationFrame"] ??= win.cancelAnimationFrame.bind(win);`
