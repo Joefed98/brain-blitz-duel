@@ -3150,7 +3150,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   numhunt: { how: "Find the smallest left and tap it." },
   countup: { how: "A shape, a colour, or both." },
   iceslide: { how: "Swipe or tap arrows to slide." },
-  pipes: { how: "Tap to turn. Hold to reverse." },
+  pipes: { how: "Tap a pipe’s left or right half to turn." },
   flow: { how: "Drag between dots. Follow arrows." },
   blockparty: { how: "Tap to turn. Double-tap to flip." },
   tower: { how: "Tap a post to lift its ring." },
