@@ -10,7 +10,7 @@ import { swingFillFor } from "@/lib/arcade/arenaFills.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef } from "react";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
-import { isSwingRace, isSwingRaceState, SWING_REV_RACE, SWING_V21_INTRO_SEED, swingRaceCount, type SwingRaceState } from "@/lib/arcade/swingRace";
+import { isSwingRace, isSwingRaceState, SWING_REV_HERO, SWING_V21_INTRO_SEED, swingRaceCount, type SwingRaceState } from "@/lib/arcade/swingRace";
 import { noteSwingPress } from "@/lib/arcade/swingPress";
 import { SWING_END_HOLD_MS } from "@/lib/arcade/swingEffects.renderer";
 import { traceSwingRun } from "@/lib/duel/swingRunTrace";
@@ -52,9 +52,9 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureP
 function IntroExample() {
   return (
     <ArtStill
-      game={swingArtGameFor(SWING_REV_RACE)}
-      worldW={swingWorldWFor(SWING_REV_RACE)}
-      worldH={swingWorldHFor(SWING_REV_RACE)}
+      game={swingArtGameFor(SWING_REV_HERO)}
+      worldW={swingWorldWFor(SWING_REV_HERO)}
+      worldH={swingWorldHFor(SWING_REV_HERO)}
       seed={SWING_V21_INTRO_SEED}
       ticks={90}
       input={null}

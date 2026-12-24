@@ -19,11 +19,11 @@ Sheets, both sizes, Normal, the same course and tick: `swing-before-after-signed
 Heights are the man's standing height in that pose, on the screen. He is at most 1.9 px past the body in any pose
 (`action-hero-check --sizes`). His cape flies past it, as before.
 
-## Check lines and fixtures that need changing (not changed)
+## Check lines and fixtures (approved and applied, 24 December 2026)
 
-`check-lines.patch` holds every line, before and after. Applied to a scratch copy, each of those checks passes, but for `deal-identity-check`: it also fails on
-the batch without this branch (83 lines), and with these lines this branch adds none. Until Joe says
-yes they fail, only on these lines:
+Joe's yes covered both patches and the two intro demos. `check-lines.patch` and `check-lines-batch-health.patch` are the record of
+what was applied, before and after. `deal-identity-check` also fails on the batch without this branch (83 lines); with these lines
+this branch adds none.
 
 | File | Before | After |
 |---|---|---|
@@ -41,19 +41,25 @@ yes they fail, only on these lines:
 | `scripts/deal-identity-lib.ts` 157 | the last pin in the list | `… , "swingPreHero", "ricoPreHero"]` |
 | `scripts/deal-identity-check.ts` 184 | `names.size === 215`, "215 era switches" | `names.size === 217`, "217 era switches" |
 
-**The two intro demos** also need Joe's yes. `action-demos-check` fails because rooms deal 22 and 10 and the recorded demos are
-on 21 and 9. The change: `ACTION_DEMO_REVS` in `src/lib/duel/introDemo.functions.ts` to `swing: SWING_REV_HERO` and
-`ricochet: MOON_REV_HERO`, the two stop rules under it the same, then `bun scripts/action-demos-record.ts swing ricochet`, which
-re-records two runs in `scripts/fixtures/action-demos.json`. With them go one line each in `swing-x200-check.ts` (343) and
-`swing-overhaul-check.ts` (222), which name `SWING_REV_RACE` for the demo and the still. Until then the intro shows the Captain
-at his old size.
+**The two intro demos** are recorded on swingRev 22 and ricoRev 10 (`bun scripts/action-demos-record.ts swing ricochet`), 200 each through
+the server replay; the other four entries of `scripts/fixtures/action-demos.json` are as they were. The swingRev 21 and ricoRev 9 runs are kept in
+`scripts/fixtures/archive/dec-2026/action-demos-swing21-ricochet9.json`. `ACTION_DEMO_REVS`, the two stop rules and Grappler's intro still moved with
+them. The live app shows the still until the demos are saved (`scripts/action-demos-save.ts`, `docs/demo-replay-audit.md`). Lines that moved with them:
+
+| File | Before | After |
+|---|---|---|
+| `scripts/swing-x200-check.ts` 343 | `SWING_REV_RACE`, "swingRev 21 ... 13 to 20" | `SWING_REV_HERO`, "swingRev 22 ... 13 to 21" |
+| `scripts/swing-overhaul-check.ts` 28, 222 | `SWING_REV_RACE`, "swingRev 21" | `SWING_REV_HERO`, "swingRev 22" |
+| `scripts/swing-dark-check.ts` 580, `swing-rework-check.ts` 543, `swing-slide-check.ts` 536 (the demo line, over the patch) | `SWING_REV_RACE`, "swingRev 21" | `SWING_REV_HERO`, "swingRev 22" |
+| `scripts/ricochet-mid-check.ts` 188 (the demo line, over the patch) | `MOON_REV_RACE`, "ricoRev 9" | `MOON_REV_HERO`, "ricoRev 10" |
+| `scripts/action-demos-check.ts`, the stamps whose demos stay stopped | from 20 and from 8 | 21 and 9 added |
 
 ## The batch health report's lines, on these stamps
 
 `docs/batch-health-dec24.md` (branch `claude/batch-health-dec24`) proposes new lines for five Grappler checks and `ricochet-mid-check`.
 It was written against the batch, which deals swingRev 21 and ricoRev 9. With this branch merged, use
 `check-lines-batch-health.patch` for those files instead: the same lines, naming 22 and 10. `swing-rev8-check` is the same in both.
-Tried in a scratch copy of this branch, not changed here:
+Tried in a scratch copy first, then applied:
 
 | Check | The report's lines as written | This patch |
 |---|---|---|
@@ -64,5 +70,4 @@ Tried in a scratch copy of this branch, not changed here:
 | `ricochet-mid-check` | not tried | pass (90) |
 | `swing-rev8-check` | pass | pass |
 
-The report's High Rise lines (`skyline-rev12`, `-levels`, `-ladder`, `-overhaul`) pass here as written. If the intro demos are
-re-recorded, the demo lines in `swing-dark`, `swing-rework` and `swing-slide` name `SWING_REV_HERO` and `ricochet-mid`'s 2l names `MOON_REV_HERO`.
+The report's High Rise lines (`skyline-rev12`, `-levels`, `-ladder`, `-overhaul`) pass here as written.
