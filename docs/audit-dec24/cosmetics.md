@@ -1,0 +1,137 @@
+# Do bought items still show? (24 December 2026)
+
+A test account wearing every kind of item was looked for in every place it should appear, on the gameplay batch (`claude/gameplay-batch-dec22`, 70772f0c6), at 375 x 667 and 390 x 844. The rebuilt games lost most of what they sell.
+
+- **Game skins:** all 17 skins for the five rebuilt games show the default in the 3D view, which is what players get. Seven of them (Crazy Golf, Top Bins) show the default in 2D as well.
+- **World themes:** all 4 show nothing in 3D, and Crazy Golf's is only half drawn in 2D.
+- **Avatar finishes, the Neon Bolt and Neon Captain Joulz:** only their owner ever sees them.
+- **Card arts, badges and trophies:** show everywhere they are meant to.
+
+## How it was looked at
+
+The pictures come from the app's own screens in a browser, not from a phone. Each player's card was built by the app's own server code from database rows, so it shows what other players are really sent. The games are live practice rounds. Three tools retake them:
+
+- `scripts/shots/cosmetics-places.ts`: the screens and the TV.
+- `scripts/shots/cosmetics-skins.ts`: the games.
+- `scripts/shots/cosmetics-items.tsx`: every item beside its shop picture.
+
+Screens were taken at 390 x 844, and the main ones at 375 x 667 too. Games were taken at 375 x 667 for every look, and at 390 x 844 for one look in each of three games.
+
+## Findings, most serious first
+
+### 1. Game skins are ignored in the 3D views
+
+Crazy Golf, Cue Ball, Top Bins, Apex and Curl Champ: 17 skins at 1,000 to 2,800 coins or from the pass. The 3D views are never told what the player has equipped.
+
+![Each skin: its shop picture, then the 3D and 2D game with it equipped](cosmetics/01-game-skins.jpg)
+
+### 2. Crazy Golf's and Top Bins' balls are ignored in 2D too
+
+Same picture, "2D, wearing it". Players on Battery saver, Reduce Motion or an older phone see 2D. Crazy Golf's rebuilt 2D drawing drops the look, and Top Bins' rebuilt screen never asks for it.
+
+### 3. World themes do nothing in 3D
+
+Neon Course, Neon Table, Neon Night and Neon Rink: Elite and Legendary pass rewards. In 2D three of them work. Crazy Golf's changes only the surround and leaves the course as standard, which is the same missing look as finding 2.
+
+![The four world themes](cosmetics/02-world-themes.jpg)
+
+### 4. Avatar finishes, the Neon Bolt and Neon Captain Joulz are seen only by their owner
+
+The same player on their own page and then everywhere else. Rooms, standings, podium, TV, leaderboards, friends and rated are sent only the avatar, its colour and its gem. In rated even the player's own card loses them.
+
+![One player's avatar, on their own page and in five other places](cosmetics/03-avatar-finish.jpg)
+
+The Neon Bolt also sits above the avatar's circle, so every size except the large player card cuts it off.
+
+### 5. Celebrations overlap on the podium
+
+All six win celebrations and the Circuit Overload entrance play, and nothing covers them. With three on screen each picture is wider than its slot, so they overlap and run past the page margins. The strip also touches the heading.
+
+![The celebration strip with three scenes and with one](cosmetics/04-celebration-strip.jpg)
+
+They play only on the final screen, never on the winner reveal or the TV.
+
+### 6. Winner and podium cards leave out the frame and the name colour
+
+The three step cards show the card art and avatar only. This follows the signed design, so it is a question for Joe.
+
+![Step cards beside the same players in the lobby](cosmetics/05-step-cards.jpg)
+
+### 7. Name colours
+
+- **Missing** in rooms of 11 or more (lobby and standings). There, a long name also loses its avatar in the lobby.
+- **Hard to read:** a long name over the lit windows of Neon City on the large card.
+- **Below 4.5 contrast** on the lobby row: Neon Red (3.6, on all 32 card arts), Neon Pink (4.4, on 18) and Neon Cyan (4.4, on 5). None is below 3. Electric Orange is drawn as a picture, so it could not be measured this way.
+
+![A long name on Neon City; sixteen and six players in the lobby](cosmetics/07-names.jpg)
+
+### 8. A card back can't be seen in Five Hands
+
+The rebuilt table has no face-down card. The backs still show in Summit. The other two games that used them, Full House and Thirteen, are retired, so a card back now shows in one game.
+
+![The Holo Foil back in Summit, and Five Hands with it equipped](cosmetics/10-five-hands.jpg)
+
+### 9. The opened full card shows a thin line for a frame
+
+Diamond, Obsidian and Silver look alike there and on the TV winner's card. The portrait frame art was never made.
+
+![Diamond on the opened card and on the player card](cosmetics/06-full-card-frame.jpg)
+
+### 10. Shop pictures don't match the item
+
+The card arts are sold as flat drawings and worn as rendered scenes; Diamond Plate, Crimson, Lava and Emerald differ most. Obsidian's frame is sold as purple neon and is dark metal; Diamond is sold as a rainbow and is icy silver. The Neon Glow finish is sold pink and is hard to tell from no finish. #894 and #915 both replace these pictures.
+
+![Shop picture beside the item in use](cosmetics/08-previews.jpg)
+
+### 11. Home shows no player card
+
+Only the avatar disc and a plain white name.
+
+![Home's header](cosmetics/09-home.jpg)
+
+## Every kind of item against every place
+
+**Yes** shows. **No** is a fault above (its number). **Off** means the place isn't designed to show it. **-** means it doesn't apply.
+
+| Item | Own card (You, Customise) | Home | Lobby to 10 | Lobby 11+ | Answer reveal | Standings | Winner reveal | Podium | Rated match found | TV |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Card art (32) | Yes | Off (11) | Yes | Off | Yes | Off | Yes | Yes | Yes | Yes |
+| Frame (17) | Yes | Off (11) | Edge colour | Ring colour | Edge colour | Off | No (6) | No (6) | Yes | Yes; winner a line (9) |
+| Name colour (11) | Yes | Off (11) | Yes | No (7) | Yes | Yes; 11+ No (7) | List yes, steps No (6) | List yes, steps No (6) | Yes | Yes |
+| Avatar, colour, gem | Yes | Yes | Yes | Yes; long names No (7) | Yes | Yes | Yes | Yes | Yes | Yes |
+| Avatar finish (7) | Yes | Yes | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) |
+| Neon Captain Joulz (1) | Yes | Yes | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) |
+| Neon Bolt (1) | Yes | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) | No (4) |
+| Badges | Yes | Off | Off | Off | Off | Off | Off | Off | Yes | Winner yes |
+| Trophies | Yes, You | Off | Off | Off | Off | Off | Off | Off | Off | Off |
+| Win celebration (6), entrance (1) | - | - | - | - | - | - | Off (5) | Yes, overlaps (5) | - | Off (5) |
+
+Three places draw no bought item at all: the performance box, rated's rank change and rated's result. Tile styles (6) show on the player's own tiles in Games, as designed. Reactions (9) were not photographed; `cosmetics-screens-check` covers them in room chat.
+
+| Game item | 2D | 3D |
+|---|---|---|
+| Crazy Golf balls (4) | No (2) | No (1) |
+| Crazy Golf: Neon Course | Half (3) | No (3) |
+| Cue Ball sets (4) | Yes | No (1) |
+| Cue Ball: Neon Table | Yes | No (3) |
+| Top Bins balls (3) | No (2) | No (1) |
+| Apex paints (3) | Yes | No (1) |
+| Apex: Neon Night | Yes | No (3) |
+| Curl Champ stones (3) | Yes | No (1) |
+| Curl Champ: Neon Rink | Yes | No (3) |
+| Card backs (3) | Summit yes, Five Hands No (8) | - |
+| Full House felts (3) | Game retired, not sold | - |
+
+## For other sessions
+
+**Shop art (#915)**
+
+- It already puts seven skins into 3D: Watermelon, Disco, Retro Leather, Comet, Pixel Pool, Glacier and Racing Stripes. This branch leaves those seven to it.
+- Art to make: 3D versions of the four world themes; portrait frames for the full card; a Neon Glow finish that can be told from no finish.
+- Art to look at: Neon Red, Neon Pink and Neon Cyan on the darkest rows; names over Neon City's windows.
+
+**Home and tabs (#894):** show the player card, or at least the name colour, on Home. Take the shop pictures from the item in use.
+
+**Rooms and lobby:** name colours in rooms of 11 or more, and long names keeping their avatar there.
+
+**Sports looks C (#876):** its new Top Bins and Apex 3D views have no way to take the player's look, so both games' skins would disappear there again when it merges.
