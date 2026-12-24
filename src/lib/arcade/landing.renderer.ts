@@ -1,6 +1,6 @@
 /**
  * Landing Lights' art: the signed December 2026 night airfield (docs/build-dec-2026/puzzle-finals.md), drawn on a canvas
- * in world px (360 × 640). Every runway, plane and arrow is told apart by its colour alone. The field keeps the sim's own
+ * in world px (360 × 640). Every runway, plane and arrow is told apart by its colour alone (and its shape with the phone's Increase Contrast). The field keeps the sim's own
  * places at one even scale; the perimeter road and the grass run out to the edges of the play area (`LandingView`).
  *
  * Display only: it reads the sim's state (lib/arcade/landing.ts) and never writes to it. The ground, runways, lamps and
@@ -8,6 +8,8 @@
  * drawn each frame. Plane bodies fit the sim's touch radius (LL_R, 18 px; the bounds rule): each outline's farthest point
  * and a helicopter's rotor reach 18 px from the centre.
  */
+import { COLOUR_MARK_PATH, drawColourMark } from "@/lib/colourMark";
+import { prefersMoreContrast } from "@/lib/motion";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { deviceLayer } from "./cache.renderer";
@@ -43,6 +45,8 @@ export const LL_COLOURS: readonly { name: string; hex: string }[] = [
   { name: "Lime", hex: "#74ff24" },
   { name: "Violet", hex: "#ee62ff" },
 ];
+/** The phone's Increase Contrast: each colour's own shape, on its planes and at the head of its runway. */
+const MARKS = [COLOUR_MARK_PATH.YELLOW, COLOUR_MARK_PATH.BLUE, COLOUR_MARK_PATH.RED, COLOUR_MARK_PATH.GREEN] as const;
 const HELI_HEX = "#f2f4ff";
 const WARN = "#ff4662";
 const EDGE = "#ffe9bd";
@@ -425,6 +429,7 @@ export function paintRunway(ctx: CanvasRenderingContext2D, r: LandingRunway, lit
   for (let i = -3; i <= 3; i++) ls.push([...rwPt(r, 1, i * 5), 1.35, hex, 0.95]);
   for (const sy of [-1, -0.33, 0.33, 1]) ls.push([...rwPt(r, L - 1.5, sy * 14), 1.4, END, 0.95]);
   lights(ctx, ls);
+  if (prefersMoreContrast()) drawColourMark(ctx, MARKS[r.c]!, ...rwPt(r, 36, 0), 24);
 }
 
 /** The way in to a runway: a bold arrow in its colour, a row of approach lamps across it. */
@@ -654,6 +659,7 @@ export function drawLandingPlane(ctx: CanvasRenderingContext2D, pl: LandingPlane
   const strobe = (t * 1.25 + ((pl.x * 7) % 7) / 7) % 1 < 0.18 ? 1 : 0.45;
   const [bx, span] = jet ? [-9.6, 12] : [-5.2, 14.6];
   lights(ctx, [[...wt(bx, -span), 1.3, "#ff4040", 1], [...wt(bx, span), 1.3, "#40ff7a", 1], [...wt(-14.6, 0), 1.3, "#ffffff", strobe]], 0);
+  if (MARKS[pl.c] && prefersMoreContrast()) drawColourMark(ctx, MARKS[pl.c]!, 0, 0, 15 * m);
   ctx.restore();
 }
 
@@ -1095,7 +1101,7 @@ export function drawLanding(ctx: CanvasRenderingContext2D, s: LandingState, opts
   const view = opts.view ?? LANDING_WORLD;
   const over = s.crash !== null || s.tick >= LL_RUN_TICKS;
   const runways = landingRunways(s.level);
-  deviceLayer(ctx, `landing:${s.level}`, (c) => paintGround(c, s.level, view));
+  deviceLayer(ctx, `landing:${s.level}${prefersMoreContrast() ? ":marks" : ""}`, (c) => paintGround(c, s.level, view));
   if (over) {
     const { outcome, s: e } = opts.end ?? { outcome: landingOutcome(s).result, s: 9 };
     if (outcome === "win") drawWin(ctx, s, runways, e, t, view);
