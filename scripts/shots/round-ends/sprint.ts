@@ -4,10 +4,12 @@
  * a hurdle, with its strip in the lane.
  */
 import { sprintDealOf } from "../../../src/lib/duel/sprint";
+import type { PuzzleData } from "../../../src/lib/duel/types";
 import { sprintKitInputs, type SprintKitLevel } from "../../sprint-kits";
 
 import type { DriverCtx } from "../driver";
 import type { Recipe, Recipes } from "./recipe";
+import { letItEnd, stageDeal } from "./stageDeal";
 
 const KEYS = { L: "f", R: "j", J: " ", D: "ArrowDown" } as const;
 
@@ -27,12 +29,14 @@ const race = (kit: SprintKitLevel) => async ({ page, puzzle }: DriverCtx) => {
     await page.evaluate((key) => void window.dispatchEvent(new KeyboardEvent("keydown", { key })), KEYS[k]);
   }
   for (let s = 0; s < 120 && !(await over.count()); s++) await page.clock.runFor(100);
+  await letItEnd(page);
 };
 
 /** Mid-play, in real time: the race runs on, and the picture is asked for as he comes up to a hurdle near half way. */
-const mid: Recipe = {
-  play: async ({ page, puzzle }) => {
-    const inputs = sprintKitInputs(sprintDealOf(puzzle)!, "great", 4242);
+const mid = (level: NonNullable<Recipe["level"]>): Recipe => ({
+  level,
+  play: async ({ page }) => {
+    const inputs = sprintKitInputs(sprintDealOf(await stageDeal<PuzzleData>(page, "[data-sprint-stage]"))!, "great", 4242);
     const jumps = inputs.filter((x) => x.k === "J");
     await page.evaluate((list) => {
       let next = 0;
@@ -47,7 +51,7 @@ const mid: Recipe = {
     const shot = jumps[Math.floor(jumps.length / 2)]!.t - 450 - 1500;
     for (let i = 0; i < 600 && (await now(page)) < shot; i++) await page.waitForTimeout(40);
   },
-};
+});
 
-const recipes: Recipes = { easy: mid, expert: mid, win: { play: race("great") }, "loss-clock": { play: race("weak") } };
+const recipes: Recipes = { easy: mid("easy"), expert: mid("expert"), win: { play: race("great") }, "loss-clock": { play: race("weak") } };
 export default recipes;

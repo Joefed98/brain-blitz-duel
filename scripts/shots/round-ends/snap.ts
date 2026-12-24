@@ -6,6 +6,7 @@ import { snapDealOf, snapMatches } from "../../../src/lib/duel/snap";
 
 import type { DriverCtx } from "../driver";
 import type { Recipes } from "./recipe";
+import { letItEnd } from "./stageDeal";
 
 const REACT_MS = 260;
 
@@ -28,6 +29,7 @@ const run = (keep: (n: number) => boolean) => async ({ page, puzzle }: DriverCtx
     requestAnimationFrame(step);
   }, times);
   for (let s = 0; s < 80 && !(await page.locator("[data-snap-outcome=win], [data-snap-outcome=loss]").count()); s++) await page.clock.runFor(1000);
+  await letItEnd(page);
 };
 const MISSED = [3, 7, 11, 14, 20];
 const loss = { play: run((n) => !MISSED.includes(n)) };

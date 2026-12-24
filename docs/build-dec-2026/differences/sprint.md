@@ -9,6 +9,7 @@ Compared with `signed-compare.ts` in the real app (win and loss by real play) an
 | Captain Joulz | Drawn from the shared model in its canonical suit; the look picture shows an older one with grey plates | suit plates; a slightly shorter cape |
 | Box, part names, figures and line | The box shows the stored parts, not the picture's: Finish, Clean and Speed (a loss: Progress and Time), "Finished the race" and "87 of 100 metres" | words and figures |
 | Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.6 s written on the picture | 0.55 s quicker |
+| Header, finish and box | The shared header shows 0 while a finished board is held | one figure (shared code, `practice.tsx`) |
 | Play, distance | Plain bold white figures: the picture has it in a pill (an app rule beats the picture) | no pill |
 | Play, boards along the track | They move with the track, so which colour stands where depends on the distance | up to 32 px at 52 m |
 | Play, cross lines | Every 10 m, where they really are: the picture shows one | one more line at the right edge |

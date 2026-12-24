@@ -7,6 +7,7 @@ Compared with `signed-compare.ts` in the real app (win and both losses by real p
 | --- | --- | --- |
 | Box, part names, figures and line | The box shows the stored parts, not the picture's: Finish, Clean and Speed (a loss: Progress and Time) and "21 of 21 matches" | words and figures |
 | Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.4 s written on the picture | 0.35 s quicker |
+| Header, finish and box | The shared header shows 0 while a finished board is held | one figure (shared code, `practice.tsx`) |
 | Finish, strip at the foot | Missed matches keep the look's red stroke; the finish picture shows them as grey gaps | colour of up to five cells |
 | Finish, table | Keeps the look's gold line round the table; the finish picture has none | one 2 px line |
 | Box, top of the screen | The picture's thin green line above the table is left out (the banner has dropped into the box) | one 2 px line |

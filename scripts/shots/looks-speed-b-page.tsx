@@ -12,6 +12,7 @@ import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { sprintScene } from "./looks-speed-b/sprint";
 import { snapScene } from "./looks-speed-b/snap";
 import { tendropScene } from "./looks-speed-b/tendrop";
+import { truecoloursScene } from "./looks-speed-b/truecolours";
 
 export interface SceneArgs {
   level: string;
@@ -26,7 +27,7 @@ export interface Scene {
   line?: { win: string; loss: string };
 }
 
-const SCENES: Record<string, (args: SceneArgs) => Scene> = { tendrop: tendropScene, snap: snapScene, sprint: sprintScene };
+const SCENES: Record<string, (args: SceneArgs) => Scene> = { tendrop: tendropScene, snap: snapScene, sprint: sprintScene, truecolours: truecoloursScene };
 
 const q = new URLSearchParams(location.search);
 const view = (q.get("view") ?? "play") as SceneArgs["view"];
