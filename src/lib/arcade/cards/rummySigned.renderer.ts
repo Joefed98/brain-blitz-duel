@@ -38,6 +38,7 @@ import {
   signedStar,
   signedView,
   SIGNED_H,
+  TAP_FOOT,
   SIGNED_W,
   type SignedBox,
   type SignedCardLook,
@@ -67,16 +68,22 @@ export interface RummySignedPlaces {
 
 /** Measured off the signed pictures at 792 (390 × 844) and 639.6 (375 × 667); every height between is in proportion. */
 export function rummyPlaces(h: number): RummySignedPlaces {
-  const t = Math.max(-0.4, Math.min(1, (h - 639.6) / 152.4));
+  const t = Math.max(0, Math.min(1, (h - 639.6) / 152.4));
   const mix = (small: number, big: number) => small + (big - small) * t;
   const spare = Math.max(0, h - SIGNED_H);
-  const top = mix(28.6, 55.5) + spare * 0.3;
+  // A shorter table (a browser's bar showing) shares what is left over the three rows of cards, its foot kept clear of taps.
+  const foot = Math.max(39.1 * Math.min(1, (h - CARD_H * 3) / 153.6), (TAP_FOOT * SIGNED_W) / 320);
+  const short = h < 639.6 ? Math.min(1, (h - CARD_H * 3 - foot) / 114.5) : 1;
+  const top = mix(28.6, 55.5) * short + spare * 0.3;
   const card = (x: number): SignedBox => ({ x, y: top, w: CARD_W, h: CARD_H });
   return {
     h,
     stock: card(102),
     pile: card(231),
-    rows: [mix(235, 306) + spare * 0.45, mix(438.5, 552) + spare * 0.6],
+    rows:
+      short < 1
+        ? [top + CARD_H + 44.4 * short, top + CARD_H * 2 + 85.9 * short]
+        : [mix(235, 306) + spare * 0.45, mix(438.5, 552) + spare * 0.6],
     count: { x: 67, turn: top + 70, par: top + 98.5 },
   };
 }

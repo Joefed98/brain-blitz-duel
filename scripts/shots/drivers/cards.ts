@@ -131,8 +131,8 @@ async function draftLine({ page, puzzle, wait }: DriverCtx, turns: number, name:
   let state = fhDraftInit(puzzle.seed, fhDraftLevelOf(puzzle.level));
   const box = await page.locator("[data-play-area]").first().boundingBox();
   if (!box) throw new Error("no play area");
-  const { h, k } = signedView(box);
-  const t = fiveHandsTable(h);
+  const { h, k, u } = signedView(box);
+  const t = fiveHandsTable(h, u);
   const mid = (b: { x: number; y: number; w: number; h: number }) => ({ x: box.x + (b.x + b.w / 2) * k, y: box.y + (b.y + b.h / 2) * k });
   const choose = (n: number): [number, number] => {
     if (line) return line[n]!;

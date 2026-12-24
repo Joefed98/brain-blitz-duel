@@ -90,6 +90,7 @@ import { gameDisplayName } from "../src/lib/duel/gameNames";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
 import { DEVICE_INIT, IPHONE11_APP, emulateDevice, type Clip, type DeviceConfig } from "./device-emulation";
+import { columnFoot } from "./full-table-lib";
 import { practiceGameUrl, showPracticeSide } from "./practice-side-lib";
 
 const args = process.argv.slice(2);
@@ -781,9 +782,10 @@ async function main() {
           const above = Math.round((g.world.top - g.slot.top) * 10) / 10;
           const below = Math.round((g.slot.bottom - g.world.bottom) * 10) / 10;
           rows.push({ game, config: config.key, box: fmt(g.slot), world: fmt(g.world), bottomGap, columnGap, above, below });
-          if (Math.abs(columnGap - BOTTOM_PX) > 0.5) failures.push(`${where}: play column ends ${columnGap}px above the bottom of the screen (want ${BOTTOM_PX})`);
-          if (Math.abs(bottomGap - BOTTOM_PX) > 0.5)
-            failures.push(`${where}: ${g.lowestControl != null ? "lowest control" : "arena box"} ends ${bottomGap}px above the bottom of the screen (want ${BOTTOM_PX})`);
+          const foot = columnFoot(game, BOTTOM_PX, config.bottom); // Changed with Joe's approval, 24 Dec 2026 (the card tables run to the bottom edge)
+          if (Math.abs(columnGap - foot) > 0.5) failures.push(`${where}: play column ends ${columnGap}px above the bottom of the screen (want ${foot})`);
+          if (Math.abs(bottomGap - foot) > 0.5)
+            failures.push(`${where}: ${g.lowestControl != null ? "lowest control" : "arena box"} ends ${bottomGap}px above the bottom of the screen (want ${foot})`);
           // The game frame's header (Polish 2, 24 Oct 2026) starts at the top inset, or 0 (4px down before).
           const headerTop = config.top;
           if (Math.abs(g.header.top - headerTop) > 0.5) failures.push(`${where}: header starts ${g.header.top}px down (want ${headerTop})`);
@@ -810,7 +812,7 @@ async function main() {
         await context.close();
       }
       const mine = failures.length - before;
-      console.log(`${mine ? "FAIL" : "PASS"} ${game} (${gameDisplayName(game)}): ${mine ? `${mine} problem(s)` : `column and lowest control (or box) ${BOTTOM_PX}px above the bottom of the screen, nothing clipped, in all ${CONFIGS.length} configurations; stable for ${STABLE_MS / 1000} s as an iPhone 11 home-screen app`}`);
+      console.log(`${mine ? "FAIL" : "PASS"} ${game} (${gameDisplayName(game)}): ${mine ? `${mine} problem(s)` : `column and lowest control (or box) ${columnFoot(game, BOTTOM_PX)}px above the bottom of the screen, nothing clipped, in all ${CONFIGS.length} configurations; stable for ${STABLE_MS / 1000} s as an iPhone 11 home-screen app`}`);
     }
     for (const mode of meteorModes) {
       phase = `Meteor's bottom-edge pass (${mode})`;
@@ -829,7 +831,7 @@ async function main() {
     console.log(`FAIL: ${failures.length} problem(s) (${measured}/${games.length} games measured)`);
     process.exit(1);
   }
-  if (games.length) console.log(`PASS: ${measured} arcade play screens end ${BOTTOM_PX}px above the bottom of the screen with nothing clipped: ${CONFIGS.map((c) => c.key).join(", ")}`);
+  if (games.length) console.log(`PASS: ${measured} arcade play screens end ${BOTTOM_PX}px above the bottom of the screen (the full-height card tables at it, or at the home bar) with nothing clipped: ${CONFIGS.map((c) => c.key).join(", ")}`);
   if (meteorModes.length) console.log(`PASS: Meteor's bottom edge held on the iPhone 11 home-screen app (${meteorModes.join(", ")})`);
 }
 

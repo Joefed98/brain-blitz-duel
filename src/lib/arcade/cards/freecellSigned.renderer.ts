@@ -52,6 +52,7 @@ import {
   signedSlot,
   signedView,
   SIGNED_W,
+  TAP_FOOT,
   type SignedBox,
   type SignedCardLook,
   type SignedEnd,
@@ -70,7 +71,6 @@ const STEP_MAX = 78.6;
 const TOP_INDEX = 0.23;
 const COL_INDEX = 0.253;
 const BTN_H = 44;
-const FOOT = 12;
 
 /** The table for a canvas `h` units tall (`u`: units a CSS px, so a button is never under 44 px). */
 export function fcSignedLayout(state: FcState, h: number, u: number): FcLayout {
@@ -82,7 +82,7 @@ export function fcSignedLayout(state: FcState, h: number, u: number): FcLayout {
   const pitch = wide ? Math.min(46 * u, (384 - w) / 7) : 386 / (cells + 4);
   const left = wide ? (SIGNED_W - 7 * pitch - w) / 2 : 3;
   const right = SIGNED_W - left;
-  const btnTop = h - (FOOT + BTN_H) * u;
+  const btnTop = h - (TAP_FOOT + BTN_H) * u;
   const longest = Math.max(2, ...state.cols.map((c) => c.length));
   return {
     w: COL_W,
@@ -119,7 +119,7 @@ export function fcSignedButtons(
   u: number,
   practice = false,
 ): { buttons: FcSignedButton[]; count: { x: number; w: number } } {
-  const y = h - (FOOT + BTN_H) * u;
+  const y = h - (TAP_FOOT + BTN_H) * u;
   const box = (x: number, w: number): SignedBox => ({ x, y, w, h: BTN_H * u });
   if (practice) {
     return {
@@ -153,7 +153,7 @@ export function fcSignedButtonHit(
       x >= b.box.x - 4 &&
       x <= b.box.x + b.box.w + 4 &&
       y >= b.box.y - 6 &&
-      y <= b.box.y + b.box.h + FOOT
+      y <= b.box.y + b.box.h + TAP_FOOT
     )
       return b.kind;
   }

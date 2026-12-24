@@ -48,6 +48,7 @@ import {
   signedStar,
   signedView,
   SIGNED_W,
+  TAP_FOOT,
   type SignedBox,
   type SignedEnd,
 } from "./signedDeck.renderer";
@@ -63,7 +64,6 @@ const HALF_X = 31;
 const LEFT = 8;
 const TOP = 12.6;
 const BTN_H = 44;
-const FOOT = 12;
 /** A tile's jade underside below its face, and the space a row of tiles takes past its last top edge. */
 const BODY = 5.6;
 
@@ -78,7 +78,7 @@ export interface MahjongTable {
 
 /** The stack fills the table between the header and the buttons; the tiles get shorter on a shorter phone, never their faces. */
 export function mahjongSignedTable(h: number, u: number): MahjongTable {
-  const room = h - (FOOT + BTN_H + 22) * u - TOP;
+  const room = h - (TAP_FOOT + BTN_H + 22) * u - TOP;
   const halfY = Math.min(46, (room - 6) / 15.744);
   return { h, u, halfY, tileH: halfY * 1.744, liftY: 3 + 0.04 * halfY };
 }
@@ -130,7 +130,7 @@ export function mahjongSignedButtons(
   h: number,
   u: number,
 ): { button: number; box: SignedBox; label: string }[] {
-  const y = h - (FOOT + BTN_H) * u;
+  const y = h - (TAP_FOOT + BTN_H) * u;
   const box = (x: number, w = 112): SignedBox => ({ x, y, w, h: BTN_H * u });
   if (s.lv === MAHJONG_LV_EASY)
     return [
@@ -156,7 +156,7 @@ export function mahjongSignedButtonHit(
       x >= b.box.x - 5 &&
       x <= b.box.x + b.box.w + 5 &&
       y >= b.box.y - 6 &&
-      y <= b.box.y + b.box.h + FOOT
+      y <= b.box.y + b.box.h + TAP_FOOT
     )
       return b.button;
   return -1;

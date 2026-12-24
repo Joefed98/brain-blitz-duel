@@ -69,7 +69,10 @@ export interface SummitTable {
   lift: number;
 }
 
-/** Measured off the signed pictures at 792 (390 × 844) and 639.6 (375 × 667); every height between is in proportion. */
+/**
+ * Measured off the signed pictures at 792 (390 × 844) and 639.6 (375 × 667); every height between is in proportion, and a
+ * shorter table (a browser's bar showing) closes the peaks' rows up, so their top cards stay on it.
+ */
 export function summitTable(h: number): SummitTable {
   const t = Math.max(-0.5, Math.min(1, (h - 639.6) / 152.4));
   const mix = (small: number, big: number) => small + (big - small) * t;
@@ -78,8 +81,12 @@ export function summitTable(h: number): SummitTable {
   const pw = mix(77.5, 87);
   const ph = pw * 1.4;
   const pileY = h - mix(151, 162.4) - spare * 0.35;
-  const top = mix(16.6, 60) + spare * 0.25;
-  const pitch = mix(91.6, 105) + spare * 0.08;
+  const lift = mix(76.5, 107.5);
+  const top = Math.max(2, mix(16.6, 60)) + spare * 0.25;
+  const pitch = Math.min(
+    mix(91.6, 105) + spare * 0.08,
+    h < 639.6 ? (pileY - lift - 15.1 - top - w * 1.4) / 3 : Infinity,
+  );
   return {
     h,
     w,
@@ -89,7 +96,7 @@ export function summitTable(h: number): SummitTable {
     waste: { x: mix(137, 132.3), y: pileY, w: pw, h: ph },
     slot: { x: mix(290, 286.4), y: pileY, w: pw, h: ph },
     peek: mix(52, 57.5),
-    lift: mix(76.5, 107.5),
+    lift,
   };
 }
 

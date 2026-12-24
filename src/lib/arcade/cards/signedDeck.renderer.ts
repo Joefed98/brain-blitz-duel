@@ -22,6 +22,8 @@ import type { RealCardLook } from "./realArt.renderer";
 /** The signed table's width in units, and its height at the 390 × 844 phone (844 less the 52 px header). */
 export const SIGNED_W = 390;
 export const SIGNED_H = 792;
+/** The felt runs to the screen's bottom edge; nothing a player taps is drawn in its last 16 CSS px (Joe, 24 Dec 2026). */
+export const TAP_FOOT = 16;
 export const SIGNED_BG = "#08231c";
 /** Width over height of the signed card. */
 export const SIGNED_ASPECT = 0.71;

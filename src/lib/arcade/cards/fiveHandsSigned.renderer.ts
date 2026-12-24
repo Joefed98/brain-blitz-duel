@@ -31,6 +31,7 @@ import {
   drawBaize,
   drawSignedCard,
   SIGNED_H,
+  TAP_FOOT,
   SIGNED_W,
   signedButton,
   signedCached,
@@ -68,22 +69,28 @@ export interface FiveHandsTable {
   chips: number;
 }
 
-/** Measured off the signed pictures at 792 (390 × 844) and 639.6 (375 × 667); every height between is in proportion. */
-export function fiveHandsTable(h: number): FiveHandsTable {
+/**
+ * Measured off the signed pictures at 792 (390 × 844) and 639.6 (375 × 667); every height between is in proportion, and a
+ * shorter table (a browser's bar showing) closes the grid up. `u`: units a CSS px, for the foot no card is tapped in.
+ */
+export function fiveHandsTable(h: number, u = 1): FiveHandsTable {
   const t = Math.max(-0.5, Math.min(1, (h - 639.6) / 152.4));
   const mix = (small: number, big: number) => small + (big - small) * t;
   const spare = Math.max(0, h - SIGNED_H);
-  const w = mix(57.6, 73);
-  const tall = w * 1.41;
+  const foot16 = TAP_FOOT * u;
+  const pairW = mix(108.4, 122);
+  const pairY = Math.min(h - mix(163.6, 182) - spare * 0.4, h - foot16 - pairW * 1.41);
+  // The next pair's corners stay in sight over this one's.
+  const nextY = Math.min(h - mix(194.8, 224) - spare * 0.4, pairY - 25);
   const top = mix(31, 30) + spare * 0.2;
+  const room = nextY - 1 - top;
+  const tall = Math.min(mix(57.6, 73) * 1.41, room / 5.08);
+  const w = tall / 1.41;
   const left = mix(5, 4);
   const across = (SIGNED_W - left * 2 - w) / (FH_SLOTS - 1);
-  const down = mix(82.8, 106) + spare * 0.06;
+  const down = Math.min(mix(82.8, 106) + spare * 0.06, (room - tall) / (FH_ROWS - 1));
   const foot = top + down * (FH_ROWS - 1) + tall;
   const nextW = mix(52.6, 60);
-  const nextY = h - mix(194.8, 224) - spare * 0.4;
-  const pairW = mix(108.4, 122);
-  const pairY = h - mix(163.6, 182) - spare * 0.4;
   const card = (x: number, y: number, cw: number): SignedBox => ({ x, y, w: cw, h: cw * 1.41 });
   const discard = card(mix(287.5, 295), pairY + 1, mix(56.6, 63));
   const bw = mix(86, 84);
@@ -101,7 +108,12 @@ export function fiveHandsTable(h: number): FiveHandsTable {
     next: [card(mix(37, 38), nextY, nextW), card(mix(155, 169), nextY, nextW)],
     pair: [card(mix(9, 7), pairY, pairW), card(mix(126.6, 138), pairY, pairW)],
     discard,
-    button: { x: mix(272, 286), y: h - mix(58, 55) - spare * 0.4, w: bw, h: bh },
+    button: {
+      x: mix(272, 286),
+      y: Math.min(h - mix(58, 55) - spare * 0.4, h - foot16 - bh),
+      w: bw,
+      h: bh,
+    },
     chips: h - mix(72, 86) - spare * 0.4,
   };
 }
@@ -160,8 +172,8 @@ function table(
   size: CanvasSize,
   view?: FhView,
 ): void {
-  const { k, h } = signedView(size);
-  const t = fiveHandsTable(h);
+  const { k, h, u } = signedView(size);
+  const t = fiveHandsTable(h, u);
   if (view) view.layout = t;
   view?.motion?.fit(t.h);
   const won = fhWon(state);
