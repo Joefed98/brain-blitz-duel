@@ -731,7 +731,7 @@ export function signedBolt(ctx: CanvasRenderingContext2D, s: number, colour: str
 export function paintSignedBack(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   stock(ctx, w, h);
   const m = w * 0.04;
-  const line = "#7FB0B8";
+  const line = "#8CBCC2";
   roundRect(ctx, m, m, w - 2 * m, h - 2 * m - w * 0.01, w * 0.045);
   const field = ctx.createLinearGradient(0, 0, w, h);
   field.addColorStop(0, "#17395A");
@@ -898,12 +898,18 @@ export function drawSignedCard(
     else paintSignedFace(c, card, w, h, index);
   });
   if (look.shade) {
-    const g = ctx.createLinearGradient(0, y, w * 0.25, y + h);
-    g.addColorStop(0, `rgba(66,66,34,${0.36 * look.shade})`);
-    g.addColorStop(1, `rgba(24,36,20,${0.72 * look.shade})`);
+    // Multiplied, so the ink and the courts' colours stay readable under the khaki.
+    const g = ctx.createLinearGradient(0, y, w * 0.18, y + h);
+    g.addColorStop(0, "rgb(200,196,174)");
+    g.addColorStop(0.45, "rgb(143,141,117)");
+    g.addColorStop(1, "rgb(82,88,70)");
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha *= look.shade;
     ctx.fillStyle = g;
     roundRect(ctx, x, y, w, h, w * 0.065);
     ctx.fill();
+    ctx.restore();
   }
   if (look.dim) {
     ctx.fillStyle = `rgba(3,22,17,${Math.min(0.75, look.dim)})`;
@@ -992,14 +998,14 @@ export function drawBaize(ctx: CanvasRenderingContext2D, w: number, h: number): 
   });
 }
 
-/** An empty place on the table: a dark well with a fine light edge, its suit faint inside; lit gold while it can take a card. */
+/** An empty place on the table: a dark well with a fine light edge, its suit faint inside; lit gold while it can take a card (`fine`: a thin gold line). */
 export function signedSlot(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
-  opts: { suit?: number; lit?: number; warn?: boolean } = {},
+  opts: { suit?: number; lit?: number; warn?: boolean; fine?: boolean } = {},
 ): void {
   const r = Math.max(4, w * 0.08);
   const lit = opts.lit ?? 0;
@@ -1011,7 +1017,14 @@ export function signedSlot(
   ctx.strokeStyle = "rgba(140,190,165,0.26)";
   ctx.lineWidth = 1.1;
   ctx.stroke();
-  if (lit > 0) {
+  if (lit > 0 && opts.fine) {
+    ctx.shadowColor = `rgba(${tone},${0.5 * lit})`;
+    ctx.shadowBlur = 5 * scaleOf(ctx);
+    ctx.strokeStyle = `rgba(${tone},${lit})`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  } else if (lit > 0) {
     ctx.save();
     ctx.clip();
     ctx.shadowColor = `rgba(${tone},${0.55 * lit})`;

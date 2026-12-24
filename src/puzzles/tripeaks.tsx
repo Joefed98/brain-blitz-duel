@@ -14,6 +14,12 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import { CardStill } from "@/components/puzzles/CardStill";
 import { tripeaksSounds } from "@/lib/fx/cardSounds";
 
+import { SummitBox } from "@/components/puzzles/cards/SummitBox";
+import { SIGNED_BG, SIGNED_H, SIGNED_W } from "@/lib/arcade/cards/signedDeck.renderer";
+import { signedFill } from "@/lib/arcade/cards/signedFill.renderer";
+import { TP_FINISH_MS } from "@/lib/arcade/cards/tripeaksSigned.renderer";
+import { summitSignedPointer } from "@/lib/arcade/cards/tripeaksSignedInput";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { levelOfPuzzle } from "@/lib/levels/levels";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { preloadRealArt } from "@/lib/arcade/cards/realArt.renderer";
@@ -22,7 +28,7 @@ import { preloadRealArt } from "@/lib/arcade/cards/realArt.renderer";
 if (typeof window !== "undefined") preloadRealArt(["cards", "felt"]);
 
 function IntroExample() {
-  return <CardStill width={TP_WORLD_W} height={TP_WORLD_H} draw={(ctx, size) => drawTripeaks(ctx, tripeaksArtGame(undefined, TP_REV_PARK).init(0), size)} caption="Play a card one higher or lower than the discard; draw from the stock when stuck. Park one card a game." />;
+  return <CardStill width={SIGNED_W} height={SIGNED_H} draw={(ctx, size) => drawTripeaks(ctx, tripeaksArtGame(undefined, TP_REV_PARK).init(0), size)} caption="Play a card one higher or lower than the discard; draw from the stock when stuck. Park one card a game." />;
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -38,9 +44,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return { ...art, draw: (ctx: CanvasRenderingContext2D, state: TpState, size: { width: number; height: number }) => { latest.current = state; withCardsLook(lookRef.current, () => art.draw(ctx, state, size)); } };
   }, [view, rev, level, lookRef]);
 
+  // tripeaksRev 8 is the signed table (24 Dec 2026): it fills the play space.
+  const signed = rev === TP_REV_PARK;
+
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const state = latest.current;
     if (!state) return null;
+    if (signed) return view.table ? summitSignedPointer(state, view, view.table, kind, x, (y * view.table.h) / SIGNED_H) : null;
     // The difficulty levels' Undo and Hint, and tripeaksRev 8's park: a press and release on the same button.
     if ((state.lv || summitPark(state)) && (view.button || kind === "down")) {
       const button = tpButtonHit(state, x, y);
@@ -64,16 +74,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeCanvasStage
       diagKey="tripeaks"
       label={`${gameDisplayName("tripeaks")}: tap a card one higher or lower than the discard, or the stock`}
-      background={TP_BG}
+      background={signed ? SIGNED_BG : TP_BG}
       fitWorld
-      scene={tableFill}
+      portraitFill={signed}
+      renderAtCanvasSize={signed}
+      scene={signed ? signedFill : tableFill}
       seed={data?.seed ?? 0}
       enabled={data !== null}
       locked={locked}
-      worldW={TP_WORLD_W}
-      worldH={TP_WORLD_H}
+      worldW={signed ? SIGNED_W : TP_WORLD_W}
+      worldH={signed ? SIGNED_H : TP_WORLD_H}
       game={game}
-      endHoldMs={(state: TpState) => (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : state.ended === 2 || state.ended === 3 ? finishPlaqueHoldMs("tripeaks") : 0)}
+      endHoldMs={(state: TpState) => signed ? (state.ended === 1 ? TP_FINISH_MS.win : state.ended ? TP_FINISH_MS.loss : 0) : (state.ended === 1 ? CARDS_CLEAR_HOLD_MS : state.ended === 2 || state.ended === 3 ? finishPlaqueHoldMs("tripeaks") : 0)}
       sounds={tripeaksSounds}
       checkpoint={tpCheckpoint}
       interval={TP_CHECKPOINT_INTERVAL}
@@ -133,4 +145,10 @@ export const tripeaksPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  // Every card cleared, the parked one too, is the win; a run ends lost on the clock or with nothing left to do (outcomes.data.ts).
+  roundEnd: arcadeRoundEnd<TpState>({
+    outcome: (s) => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 3 ? "stuck" : "clock" }),
+    finishMs: TP_FINISH_MS,
+    Box: SummitBox,
+  }),
 };

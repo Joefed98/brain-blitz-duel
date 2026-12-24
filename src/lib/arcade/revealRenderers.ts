@@ -114,6 +114,7 @@ import { replayFiveHandsRun, replayFreecellRun, replayGolfSolRun, replayMugginsR
 import { FC_REV_COSTS } from "./cards/freecell";
 import { signedHeightFor } from "./cards/signedDeck.renderer";
 import { freecellArt, FC_WORLD_H, FC_WORLD_W } from "./cards/freecell.renderer";
+import { TP_REV_PARK } from "./cards/tripeaks";
 import { tripeaksArt, TP_WORLD_H, TP_WORLD_W } from "./cards/tripeaks.renderer";
 import { drawRummy, RUMMY_WORLD_H, RUMMY_WORLD_W } from "./cards/rummy.renderer";
 import { replayRummyRun } from "@/lib/duel/rummy";
@@ -287,7 +288,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   racing: simple(GOLD, RACING_WORLD_W, RACING_WORLD_H, racingArtGame, (p, a) => replayRacingRun(seedOf(p), a, p.type === "racing" ? p.racingRev : undefined, p.type === "racing" ? p.racingLevel : undefined)),
   // Cards & Board: the final table, drawn by the game's own art.
   freecell: simple(GOLD, FC_WORLD_W, FC_WORLD_H, freecellArt, (p, a) => replayFreecellRun(seedOf(p), a, p.type === "freecell" ? p.freecellRev : undefined, levelOfPuzzle(p)), undefined, freecellArt, (p) => (p.type === "freecell" && p.freecellRev === FC_REV_COSTS ? signedHeightFor(FC_WORLD_W) : FC_WORLD_H)),
-  tripeaks: simple(GOLD, TP_WORLD_W, TP_WORLD_H, tripeaksArt, (p, a) => replayTripeaksRun(seedOf(p), a, undefined, levelOfPuzzle(p))),
+  tripeaks: simple(GOLD, TP_WORLD_W, TP_WORLD_H, tripeaksArt, (p, a) => replayTripeaksRun(seedOf(p), a, p.type === "tripeaks" ? p.tripeaksRev : undefined, levelOfPuzzle(p)), undefined, undefined, (p) => (p.type === "tripeaks" && p.tripeaksRev === TP_REV_PARK ? signedHeightFor(TP_WORLD_W) : TP_WORLD_H)),
   pokersquares: simple(GOLD, PS_WORLD_W, PS_WORLD_H, pokerSquaresArt, (p, a) => replayPokerSquaresRun(seedOf(p), a, p.type === "pokersquares" ? p.pokerSquaresRev : undefined)),
   // Ricochet: Moon Climb's (ricoRev 3) or the ninja wall-climb's (ricoRev 2) final frame; an unstamped round draws the original shaft.
   ricochet: {

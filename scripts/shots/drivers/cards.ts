@@ -5,6 +5,9 @@ import { fcApply, freecellGameAt, FC_COLS, FC_PILE_HOME } from "../../../src/lib
 import { fcCardBox } from "../../../src/lib/arcade/cards/freecell.renderer";
 import { fcSignedLayout } from "../../../src/lib/arcade/cards/freecellSigned.renderer";
 import { signedView } from "../../../src/lib/arcade/cards/signedDeck.renderer";
+import { summitApply, summitDeal, summitInit, summitLevelOf, TP_INPUT_PARK, TP_PARK_PILE, TP_STOCK_PILE } from "../../../src/lib/arcade/cards/tripeaks";
+import { summitCardBox, summitParkBox, summitTable } from "../../../src/lib/arcade/cards/tripeaksSigned.renderer";
+import { summitLineAct } from "../../cards/summitParkBots";
 import { drag, type Driver, type DriverCtx } from "../driver";
 
 /**
@@ -69,11 +72,35 @@ const freecell: Driver = {
   solveShotsMs: [500, 1100, 1700, 2500, 3300],
 };
 
-/** TriPeaks: across the face-up bottom row, then the stock, twice. */
+/** Summit (tripeaksRev 8, the signed table): the deal's own clearing line, tapped card by card (the park slot, then its card). */
+async function summitLine({ page, puzzle, wait }: DriverCtx, part: number, gapMs: number): Promise<void> {
+  const level = summitLevelOf(puzzle.level);
+  const lines = JSON.parse(readFileSync(new URL("../../fixtures/summit-park-deals.json", import.meta.url), "utf8")) as Record<string, { line: string }[]>;
+  const deal = summitDeal(level, puzzle.seed);
+  const line = lines[level]![deal.index]!.line.split(",").map(Number);
+  let state = summitInit(level, deal.dealSeed, deal.par, deal.index);
+  const box = await page.locator("[data-play-area]").first().boundingBox();
+  if (!box) throw new Error("no play area");
+  const { h, k } = signedView(box);
+  const t = summitTable(h);
+  const tap = async (b: { x: number; y: number; w: number; h: number }) => page.mouse.click(box.x + (b.x + 8) * k, box.y + (b.y + b.h - 10) * k);
+  for (const a of line.slice(0, Math.ceil(line.length * part))) {
+    const act = summitLineAct(a);
+    if (act.k === TP_INPUT_PARK) {
+      await tap(t.slot);
+      await wait(220);
+    }
+    await tap(act.a === TP_STOCK_PILE ? t.stock : act.a === TP_PARK_PILE ? summitParkBox(state, t) : summitCardBox(act.a, t));
+    state = summitApply(state, act.k, act.a) ?? state;
+    await wait(gapMs);
+  }
+}
 const tripeaks: Driver = {
   board: "[data-play-area]",
-  // The bottom row's ten cards (39 × 70, 40.8 apart from x 4, at y 346) and the stock (74 × 104 at 84, 636).
-  partial: (ctx) => taps(ctx, [...Array.from({ length: 10 }, (_, j) => [4 + j * 40.78 + 19.5, 380] as const), [121, 688], ...Array.from({ length: 10 }, (_, j) => [4 + j * 40.78 + 19.5, 380] as const), [121, 688]], 350),
+  partial: (ctx) => summitLine(ctx, 0.45, 350),
+  solveFromStart: true,
+  solve: (ctx) => summitLine(ctx, 1, 520),
+  solveShotsMs: [400, 900, 1300, 2000, 2900],
 };
 
 /** Poker Squares: twelve cards placed across the top rows. */
