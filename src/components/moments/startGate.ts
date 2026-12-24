@@ -32,6 +32,9 @@ let gate: Gate | null = null;
 
 const liveStage = (): HTMLElement | null => screenOnShow()?.querySelector<HTMLElement>("[data-game-stage]") ?? null;
 
+/** An installed app's play screen is hidden until the phone's geometry has settled (PhoneShell useGeometryHold): no GO over that. */
+const settling = (stage: HTMLElement): boolean => stage.closest("[data-geometry-hold]") !== null;
+
 function open(ready: boolean): void {
   const g = gate;
   if (!g) return;
@@ -72,7 +75,8 @@ export function armStart(from: Element, { arena, counted }: { arena: boolean; co
     // The frame is drawn in the same callback that reports it, so GO and the arena are painted together.
     if (!arena) return;
     drew = true;
-    if (liveStage()) open(true);
+    const stage = liveStage();
+    if (stage && !settling(stage)) open(true);
   });
   const g: Gate = {
     hold: holdScreen(source, "intro"),
@@ -92,7 +96,7 @@ export function armStart(from: Element, { arena, counted }: { arena: boolean; co
     if (gate !== g) return;
     const stage = liveStage();
     if (!stage) return cancel();
-    if (!stage.querySelector("[data-game-loading]")) {
+    if (!settling(stage) && !stage.querySelector("[data-game-loading]")) {
       seen++;
       // A board made of elements is on this frame; one drawn on a canvas by an effect gets one frame to draw it.
       if (arena ? drew : seen > (stage.querySelector("canvas") ? 1 : 0)) return open(true);

@@ -533,7 +533,7 @@ function useStandaloneShortfall(active: boolean) {
  * live round is held hidden (data-geometry-hold: the game column invisible, its entrance fade
  * paused) from before its first paint until the geometry is known: the safe-area insets have
  * arrived (a home-screen app always has one) and the layout viewport, 100dvh and the insets
- * have read the same for three frames in a row, at most 400 ms. On a settled launch that is
+ * have read the same for three frames in a row, at most 400 ms from the round's first frame. On a settled launch that is
  * three frames under the fade's transparent start. Safari and every other browser never hold.
  * first-paint-check's standalone pass proves it.
  */
@@ -559,10 +559,12 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
     const el = ref.current;
     if (!active || !el || (navigator as Navigator & { standalone?: boolean }).standalone !== true) return;
     el.dataset["geometryHold"] = "";
-    const started = performance.now();
+    // Counted from the round's first frame, not from here: on a slow phone that frame alone could use the time up.
+    let started: number | null = null;
     let last = geometryReading().key;
     let stable = 0;
     let frame = requestAnimationFrame(function check() {
+      started ??= performance.now();
       const reading = geometryReading();
       if (reading.key === last) stable++;
       else {

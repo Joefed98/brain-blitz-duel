@@ -3,7 +3,7 @@
  * what is on screen frame by frame (scripts/round-flow/trace.ts) while the server's answers are held back.
  *
  *   start    Play: the loader stays until a full 3, 2, 1, never the instructions or an empty screen; GO on the arena's first frame.
- *   calm     the same with Reduce Motion, and with Battery saver.
+ *   calm     the same with Reduce Motion, with Battery saver, and in an installed app (its board is hidden while the phone settles).
  *   intro    the full intro: Ready starts at once, left alone it ends in the whole count; a first game opens straight on its board.
  *   stale    a deal that comes back after Back and another game changes nothing.
  *   loader   "Making a puzzle" offers Back and Try again, and both work.
@@ -155,16 +155,21 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
       await p.context.close();
     }
   },
-  /** The same promise in the calm modes, from a link's full intro, and for a phone's first game. */
+  /** The same promise in the calm modes, and in an installed app. */
   async calm(o, tag) {
-    for (const mode of [{ reducedMotion: true }, { batterySaver: true }] as PhoneOptions[]) {
-      const p = await phone("/practice?page=chain", { ...o, ...mode });
-      await hydrated(p.page, playButton("chain"));
+    const modes: [string, string, PhoneOptions][] = [
+      ["Reduce Motion", "chain", { reducedMotion: true }],
+      ["Battery saver", "chain", { batterySaver: true }],
+      ["installed app", PAGE_GAME, { installed: true }],
+    ];
+    for (const [what, game, mode] of modes) {
+      const p = await phone(`/practice?page=${game}`, { ...o, ...mode });
+      await hydrated(p.page, playButton(game));
       await p.page.waitForTimeout(500);
       await clearFlow(p.page);
-      await play(p.page, "chain");
+      await play(p.page, game);
       await p.page.waitForTimeout(300);
-      startFrames(await flowFrames(p.page), `${tag} ${mode.reducedMotion ? "Reduce Motion" : "Battery saver"}`, { word: !mode.batterySaver });
+      startFrames(await flowFrames(p.page), `${tag} ${what}`, { word: !mode.batterySaver });
       await p.context.close();
     }
   },
@@ -367,7 +372,7 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
 };
 
 /** The games each scenario opens (warmed before it, and no others: Practice's page alone takes the dev server near 4 GB). */
-const GAMES: Record<string, string[]> = { start: ["flip"], calm: ["chain"], intro: ["chain", "numhunt"], stale: [PAGE_GAME, OTHER_GAME], grade: [PAGE_GAME, "hover"] };
+const GAMES: Record<string, string[]> = { start: ["flip"], calm: ["chain", PAGE_GAME], intro: ["chain", "numhunt"], stale: [PAGE_GAME, OTHER_GAME], grade: [PAGE_GAME, "hover"] };
 /** Longest first, so the parts (every n-th) are even; every scenario is here once. */
 const ORDER = ["start", "grade", "calm", "intro", "stale", "loader", "offline", "back", "memory"];
 ok(ORDER.length === Object.keys(scenarios).length && ORDER.every((n) => scenarios[n]), "every scenario is in a part");

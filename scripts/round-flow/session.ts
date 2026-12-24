@@ -20,6 +20,8 @@ export interface PhoneOptions {
   reducedMotion?: boolean;
   batterySaver?: boolean;
   offline?: boolean;
+  /** Opened from the Home Screen (navigator.standalone): a puzzle's board stays hidden until the phone's geometry settles. */
+  installed?: boolean;
   /** The picture behind the 3-2-1, off under automation unless asked for. */
   preview?: boolean;
 }
@@ -44,9 +46,10 @@ export async function openPhone(browser: Browser, url: string, o: PhoneOptions):
       } catch {
         /* no storage */
       }
+      if (s.installed) Object.defineProperty(navigator, "standalone", { value: true });
       if (s.preview) Object.assign(window, { __DUELZ_ALLOW_COUNTDOWN_PREVIEW__: true });
     },
-    { saver: Boolean(o.batterySaver), preview: o.preview !== false },
+    { saver: Boolean(o.batterySaver), preview: o.preview !== false, installed: Boolean(o.installed) },
   );
   const page = await context.newPage();
   const errors: string[] = [];
