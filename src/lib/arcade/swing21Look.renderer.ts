@@ -219,7 +219,7 @@ export function swRope(g: Ctx, ring: Pt, hand: Pt, sway: number, tail = 5): void
   const n: Pt = [-dy / d, dx / d];
   const lag = sway * Math.min(9, d * 0.09);
   const mid = (t: number): Pt => [ring[0] + dx * t + n[0] * lag * Math.sin(Math.PI * t ** 0.9), ring[1] + dy * t + n[1] * lag * Math.sin(Math.PI * t ** 0.9)];
-  swVine(g, [ring, mid(0.28), mid(0.58), mid(0.84), hand, [hand[0] - 2 - sway * 2, hand[1] + tail]], 5, 2.8, 0.66);
+  swVine(g, [ring, mid(0.28), mid(0.58), mid(0.84), hand, [hand[0] - 2 - sway * 2, hand[1] + tail]], 5, 4.1, 0.88);
 }
 
 /* ---------------------------------------------------------------- the course */
@@ -356,15 +356,18 @@ export function swMemory(c: object, s: SwingRaceState): Memory {
     } else if ((s.ledgeOn ?? -1) >= 0 && (p.ledgeOn ?? -1) < 0) m.events.push({ kind: "land", t: s.tick, x: s.x, y: s.ledges![s.ledgeOn!]!.top });
     if (p.rope >= 0 && s.rope !== p.rope && !(s.respawn ?? 0)) m.events.push({ kind: "loose", t: s.tick, x: p.x, y: p.y, ring: p.rope });
     m.events = m.events.filter((e) => s.tick - e.t < 90);
-    m.path = m.path.filter((q) => s.tick - q.t < 26);
+    // Keep the longer approach for the finish only near the last deck.
+    const history = s.race.finishX - s.x < 600 * 256 ? 72 : 26;
+    m.path = m.path.filter((q) => s.tick - q.t < history);
     m.prev = s;
   }
   if (m.path[m.path.length - 1]?.t !== s.tick) m.path.push({ x: s.x, y: s.y, t: s.tick });
   return m;
 }
 /** The way he came, on the screen: remembered, or on a canvas drawn once worked back along the vine he holds. */
-export function swCame(f: SwFrame, s: SwingRaceState, m: Memory): Pt[] {
-  if (m.path.length > 5) return m.path.map((q) => [swX(f, q.x), swY(f, q.y)] as Pt);
+export function swCame(f: SwFrame, s: SwingRaceState, m: Memory, finish = false): Pt[] {
+  const recent = finish || m.path.length === 0 || s.tick - m.path[0]!.t < 26 ? m.path : m.path.filter((q) => s.tick - q.t < 26);
+  if (recent.length > 5) return recent.map((q) => [swX(f, q.x), swY(f, q.y)] as Pt);
   if (s.rope < 0 || Math.abs(s.om) < 900) return [];
   const a = raceRingAt(s, s.rope, s.tick);
   const th = s.th / 16 / ANG_PER_RAD;
