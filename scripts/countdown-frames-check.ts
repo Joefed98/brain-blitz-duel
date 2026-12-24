@@ -16,7 +16,7 @@
  * a quick start), the board behind the count is at 10 % or less and at nothing before the count, the screen it is copied
  * from is at nothing, and nothing a game draws outside its own box (on the page's body) is there either.
  *
- *   bun scripts/countdown-frames-check.ts [--part=1/8] [--only=swerve,cups] [--ways] (the ways in only)
+ *   bun scripts/countdown-frames-check.ts [--part=1/12] [--only=swerve,cups] [--ways] (the ways in only)
  */
 import { existsSync } from "node:fs";
 import { chromium, type Browser, type Page } from "playwright";
