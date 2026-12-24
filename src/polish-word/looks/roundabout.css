@@ -313,3 +313,10 @@
 /* The answer reveal's night is as wide as the crossword: a margin round it would make the answer board smaller. */
 .wr > .rb-plate { padding: 6px 0; border-radius: 8px; }
 .rb-plate > div { display: flex; align-items: center; justify-content: center; }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .rb[data-fin="win"] .rb-wheel::before { animation: none; visibility: hidden; }
+  .rb-beams path,
+  .rb-burst { animation: none; }
+}
