@@ -12,7 +12,7 @@ played by hand in the running app at 375x667 and 390x844. Most visible first.
    tiles never share one; in the picture some touching tiles do (Easy's two purples).
 4. **The box's words.** The picture: "Covered / Speed / Clean", "50 of 70 / Early", "All 70 squares enclosed.", "20 squares still
    open.". Built: the stored parts and the reveal's own line ("Finish / Clean / Speed", "Progress / Time 90 s of 90", "Solved in
-   3.3 s", "60 of 70 squares covered"). "Time" is told in words, so it takes two 12 px lines where the picture has one number.
+   N s", "N of 70 squares covered"). "Time" is told in words, so it takes two 12 px lines where the picture has one number.
 5. **The box's height on screen, 390.** 10 px lower than drawn (its top at 291 px against 281): the shared host centres it.
 6. **Win, corner stars.** About three quarters of the drawn brightness, and one or two show at a time where the picture's middle
    frames show up to five.

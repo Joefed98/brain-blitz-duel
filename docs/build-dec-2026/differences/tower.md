@@ -7,7 +7,7 @@ played by hand in the running app at 375x667 and 390x844. Most visible first.
    on the phone while the finish plays.
 2. **The box's words.** The picture: "Gold post filled / Speed / Par moves", "14 moves closer / Move penalty", "Seven rings in 19
    moves.", "Five moves from home.". Built: the stored parts and the reveal's own line ("Finish / Par / Speed", "Progress / Time
-   90 s of 90", "Solved in 9.0 s", "4 of 7 rings on gold"). "Time" is told in words, at 13 px beside the name.
+   90 s of 90", "Solved in N s", "N of 7 rings on gold"). "Time" is told in words, at 13 px beside the name.
 3. **Finish and box, top strip.** The picture keeps a 40 px strip of undarkened sky behind the count, with a hard edge. The build
    carries the light and the dusk up to the header.
 4. **Posts in the finish pictures** step from 18 px to 12 px wide halfway down (y 440 at 390). The build's keep 18 px, as in the

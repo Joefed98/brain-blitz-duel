@@ -7,7 +7,7 @@ played by hand in the running app at 375x667 and 390x844. Most visible first.
    cells" wins: 62 px cells at 390, so a 372 px square board with about 135 px of plain background above and below it, and 60 px
    cells at 375, with about 40 px above and below. Easy's finish and the board behind its box are the same.
 2. **The box's words.** The picture: "Solved / Speed / Clean", "All six rows filled.". Built: the stored parts and the reveal's own
-   line ("Finish / Clean / Speed", "Progress / Time 120 s of 120", "Solved in 4.5 s", "24 of 28 squares right"). "Time" is told in
+   line ("Finish / Clean / Speed", "Progress / Time 120 s of 120", "Solved in N s", "N of 28 squares right"). "Time" is told in
    words, so its coin holds two small lines. A loss has two parts, so two sockets stand centred where the picture always has three.
 3. **The box's height on screen, 390.** 34 px lower than drawn (its top at 290 px against 256): the shared host centres it.
 4. **Pencil and Clear** stand together in the middle, as in the look picture; the finish and box pictures put them at the two edges.

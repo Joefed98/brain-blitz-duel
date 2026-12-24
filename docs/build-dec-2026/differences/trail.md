@@ -4,8 +4,8 @@ Read off the compare sheets in `docs/design/build-sheets-dec-2026/trail/` (24 De
 played by hand in the running app at 375x667 and 390x844. Most visible first.
 
 1. **The box's words.** The picture: "Path / Speed / Clean", "13 tiles / Early", "The route reaches 25.", "The trail ends at 20.".
-   Built: the stored parts and the reveal's own line ("Finish / Clean / Speed", "Progress / Time 120 s of 120", "Solved in 2.7 s",
-   "13 of 16 squares right"). "Time" is told in words, so its tile holds two small lines where the picture has one number.
+   Built: the stored parts and the reveal's own line ("Finish / Clean / Speed", "Progress / Time 120 s of 120", "Solved in N s",
+   "N of 16 squares right"). "Time" is told in words, so its tile holds two small lines where the picture has one number.
 2. **Win, half way.** The last stone's jump and rays are over by the build's half-way frame; the picture shows them in that frame.
    The rays are the same length and count, a shade fainter.
 3. **Win, the numbers.** The picture's number breaks up as its stone lights ("1" in the half-way frame); the build's fades and returns.

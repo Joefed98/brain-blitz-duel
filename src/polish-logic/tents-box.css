@@ -251,6 +251,7 @@
 .tbox-lace[data-side="r"] > svg { scale: -1 1; }
 @media (prefers-reduced-motion: reduce) {
   .tbox-lace { animation: none !important; }
+  .tbox-pleats { animation: none; }
 }
 /* A part told in words ("67 s of 120"): two short lines on the tent. */
 .tbox-tent > b[data-words] {

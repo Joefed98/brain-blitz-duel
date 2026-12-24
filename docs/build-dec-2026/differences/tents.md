@@ -5,7 +5,7 @@ played by hand in the running app at 375x667 and 390x844. Most visible first.
 
 1. **The box's words.** The picture: "Camp / Speed / Clean", "Pitched / Early", "All eight tents pitched.", "Two tents still to
    pitch.". Built: the stored parts and the reveal's own line ("Finish / Clean / Speed", "Progress / Time 90 s of 90", "Solved in
-   2.2 s", "6 of 8 tents right"). "Time" is told in words, so its tent holds two small lines where the picture has one number.
+   N s", "N of 8 tents right"). "Time" is told in words, so its tent holds two small lines where the picture has one number.
 2. **Gates on the other three sides.** The pictures only draw one in the bottom edge. Real deals put it on any side, and Hard has two.
    The top, left and right gates are the same gate turned, standing just inside their square.
 3. **Hidden counts** show "?" on a plain wooden plaque; the pictures give every count.
