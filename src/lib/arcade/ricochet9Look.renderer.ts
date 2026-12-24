@@ -189,7 +189,12 @@ export function mcScene(g: Ctx, s: MoonState, o: McScene): void {
         if (q < 0.4) mcSmoke(g, x, y + 32, 0.9 * (1 - q * 2.5), x);
       }
   }
-  if (o.gold) mcGold(g, H, top, o.gold);
+  if (o.gold) {
+    // The niches and the bridge's row blaze up with it.
+    for (const [wall, y] of mcNiches(s)) if (seen(y)) actionGlow(g, wall ? 358 : 32, sy(y), 78, "#FF9A52", 0.8 * o.gold, 2);
+    for (const x of [40, 100, 160, 230, 290, 350]) actionGlow(g, x, top + 48, 84, "#FF9A52", 0.34 * o.gold, 2);
+    mcGold(g, H, top, o.gold);
+  }
   for (const k of t.katanas) if (seen(k.y)) mcBlade(g, k.wall, sy(k.y), KATANA_LEN * MC_Z, KATANA_HALF * MC_Z, o.blades ?? 1);
   t.sky.forEach((l, i) => {
     if (s.gotSky[i]) return;
@@ -325,17 +330,18 @@ function eventsOf(c: object, s: MoonState): readonly McEvent[] {
 }
 const TONE = ["206,218,250", "190,232,150", "236,250,255", "190,232,150"];
 
-/** A soft burst of steel light where a blade has him. `t` 0 to 1. */
-export function mcBurst(g: Ctx, x: number, y: number, t: number): void {
+/** A soft burst of steel light where a blade has him. `t` 0 to 1; `k` its size, the finish's own is larger. */
+export function mcBurst(g: Ctx, x: number, y: number, t: number, k = 1): void {
   if (t >= 1) return;
   const a = 1 - t;
-  actionGlow(g, x, y, 46 + 30 * t, "#FFD9A0", 0.9 * a, 3);
-  actionGlow(g, x, y, 16, "#FFFFFF", a, 3);
+  actionGlow(g, x, y, (46 + 30 * t) * k, k > 1 ? "#FFB27A" : "#FFD9A0", 0.9 * a, 3);
+  actionGlow(g, x, y, 16 * k, "#FFFFFF", a, 3);
   g.lineCap = "round";
-  for (let i = 0; i < 14; i++) {
-    const q = (i / 14) * Math.PI * 2 + actionHash(i, 31) * 0.4;
-    const r0 = 6 + 26 * t * (0.5 + actionHash(i, 32));
-    const r1 = r0 + (6 + 12 * actionHash(i, 33)) * a;
+  const n = k > 1 ? 26 : 14;
+  for (let i = 0; i < n; i++) {
+    const q = (i / n) * Math.PI * 2 + actionHash(i, 31) * 0.4;
+    const r0 = (6 + 26 * t * (0.5 + actionHash(i, 32))) * k;
+    const r1 = r0 + (6 + 12 * actionHash(i, 33)) * a * k;
     g.beginPath();
     g.moveTo(x + Math.cos(q) * r0, y + Math.sin(q) * r0);
     g.lineTo(x + Math.cos(q) * r1, y + Math.sin(q) * r1);

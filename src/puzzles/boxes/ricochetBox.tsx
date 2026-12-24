@@ -49,6 +49,11 @@ export function RicochetBox() {
             <stop offset="0" stopColor="#ffdc78" />
             <stop offset="1" stopColor="#f8cd60" />
           </linearGradient>
+          <filter id="rcb-grain" x="0" y="0" width="1" height="1">
+            <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="5" />
+            <feColorMatrix values="0 0 0 0 .22  0 0 0 0 .02  0 0 0 0 .08  0 0 0 1.2 -.5" />
+            <feComposite operator="in" in2="SourceGraphic" />
+          </filter>
           <clipPath id="rcb-in">
             <rect x="80" y="60" width="230" height="212" />
           </clipPath>
@@ -62,6 +67,7 @@ export function RicochetBox() {
           {[98, 92, 76].map((rx) => (
             <ellipse key={rx} cx="195" cy="166" rx={rx} ry={rx === 76 ? 128 : 120} fill="none" stroke={DEEP} strokeOpacity="0.7" strokeWidth="1.1" />
           ))}
+          <ellipse cx="195" cy="166" rx="104" ry="116.500" filter="url(#rcb-grain)" opacity=".4" />
         </g>
         {[37, 268].map((y) => (
           <g key={y}>

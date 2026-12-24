@@ -61,11 +61,10 @@ const APEX = 1.5;
 const DOWN = 2.0;
 const BRIDGE_X = 196;
 
-/** The lanterns let go: where each comes to rest over the bridge, of the picture's width and the height above the boards. */
-const RISE = Array.from({ length: 26 }, (_, i) => {
+/** The lanterns let go: where each comes to rest over the bridge as signed, of the picture's width and height, and its size. */
+const RISE = ([[39, 0.068, 12], [68, 0.053, 14], [293, 0.062, 12], [93, 0.163, 16], [322, 0.157, 14], [352, 0.169, 16.5], [35, 0.273, 11.5], [64, 0.259, 14], [297, 0.266, 12.5], [89, 0.366, 14.5], [275, 0.374, 16.5], [326, 0.361, 12]] as const).map(([x, y, r], i) => {
   const q = (n: number) => actionHash(i, 90 + n);
-  const lane = (i * 0.618 + 0.1) % 1;
-  return { x: 10 + lane * 370, y: 0.03 + 0.5 * ((i + 0.2 + q(1) * 0.6) / 26), r: 7.5 + 8 * q(2), wait: q(3) * 0.7, sway: q(4) - 0.5 };
+  return { x, y, r, wait: q(3) * 0.12, sway: q(4) - 0.5 };
 });
 
 function win(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number): void {
@@ -106,12 +105,12 @@ function win(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number): void {
         const air = ramp(SPRING, SPRING + 0.15, t) * (1 - 0.75 * ramp(DOWN - 0.1, DOWN + 0.6, t));
         if (air > 0) actionGlow(q, BRIDGE_X, y - 10, 74, "#FFC24A", 0.4 * air, 2);
         for (const l of RISE) {
-          const go = (t - 0.85 - l.wait) / 1.9;
+          const go = (t - 0.4 - l.wait) / 2.5;
           if (go <= 0) continue;
           const e = 1 - (1 - clamp01(go)) ** 2.2;
-          const x = l.x + l.sway * 26 * (1 - e);
+          const x = l.x + l.sway * 20 * (1 - e);
           const to = f.H * l.y;
-          const at = mix(f.H + 60, to, e);
+          const at = mix(f.H * (l.y + 0.92), to, e);
           // They keep clear of him.
           const near = Math.hypot((x - BRIDGE_X) / 62, (at - (y - 56)) / 96);
           mcLantern(q, near < 1 ? BRIDGE_X + (x < BRIDGE_X ? -1 : 1) * 62 * Math.sqrt(Math.max(0, 1 - ((at - (y - 56)) / 96) ** 2)) : x, at, l.r, clamp01(go * 5), { sway: l.sway * 0.4 });
@@ -165,15 +164,19 @@ function loss(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number, cut: boolea
     const slip = 14 * ramp(CATCH + 0.25, CATCH + 1.3, t);
     const tall = mix(mcTall(s), NEAR, ramp(0.05, 0.9, t));
     const more = tall / MC_TALL;
+    /** Where he is on the way down from the blade, or from where the clock caught him. */
+    const fall = (q: number): readonly [number, number] => {
+      const from = tip ?? { x: start.x, h: h0 };
+      return [mix(from.x, face + inward * 16 * more, q) + (tip ? inward * 46 * Math.sin(Math.PI * q) : 0), mix(from.h, grip - 24, q * q) + (tip ? 10 * Math.sin(Math.PI * q) : 0)];
+    };
     let pose: McPose;
     if (tip && t < HIT) {
       const q = t / HIT;
       pose = mcFlying(celebrate, mix(start.x, tip.x, q), mix(h0, tip.h, q) + 34 * Math.sin(Math.PI * q), start.x > tip.x, (start.x > tip.x ? -1 : 1) * 0.2, tall);
     } else if (t < CATCH) {
       const q = (t - HIT) / (CATCH - HIT);
-      const from = tip ?? { x: start.x, h: h0 };
-      const out = tip ? inward * 46 * Math.sin(Math.PI * q) : 0;
-      pose = mcFlying(coil, mix(from.x, face + inward * 16 * more, q) + out, mix(from.h, grip - 24, q * q) + (tip ? 10 * Math.sin(Math.PI * q) : 0), wall === 0, inward * (tip ? Math.PI * 2 : 0.5) * q, tall);
+      const [x, h] = fall(q);
+      pose = mcFlying(coil, x, h, wall === 0, inward * (tip ? Math.PI * 2 : 0.5) * q, tall);
     } else if (!tip && onWall && t < 0.35) pose = start;
     else {
       const low = ramp(CATCH + 0.9, CATCH + 1.2, t);
@@ -186,7 +189,11 @@ function loss(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number, cut: boolea
     // He settles seven tenths down the picture, so more of the climb he had left shows over him.
     const foot = Math.max(0.845 * f.H, mix(foot0, HANG * f.H + (grip - slip - 40) * MC_Z, view));
     const moon = mcMoon(f, s);
-    moon.y = mix(moon.y, moon.y + (foot - foot0) * 0.12, view);
+    // The moon goes down with the lights, to the low left as signed.
+    const set = ramp(0.2, 2.2, t);
+    moon.x = mix(moon.x, 114, set);
+    moon.y = mix(moon.y + (foot - foot0) * 0.12 * view, 0.555 * f.H, set);
+    moon.r = mix(moon.r, 62, set);
     const dying = clamp01((t - (CATCH + 0.1)) / 1.5);
     const top = Math.min((s.race.top >> 8) + 40, foot / MC_Z + 30);
     const line = mix(top + 60, grip + KEPT, dying);
@@ -213,8 +220,25 @@ function loss(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number, cut: boolea
         }
       },
       him: (q, sy) => {
+        // His way down from the blade, drawn out behind him and gone again.
+        const line = tip && t >= HIT ? 1 - ramp(CATCH, CATCH + 0.6, t) : 0;
+        if (line > 0) {
+          const upto = clamp01((t - HIT) / (CATCH - HIT));
+          for (const [w, a] of [[5, 0.25], [2.2, 0.8]] as const) {
+            q.beginPath();
+            for (let i = 0; i <= 14; i++) {
+              const [x, h] = fall((upto * i) / 14);
+              if (i) q.lineTo(x, sy(h));
+              else q.moveTo(x, sy(h));
+            }
+            q.strokeStyle = `rgba(236,170,124,${(a * line).toFixed(3)})`;
+            q.lineWidth = w;
+            q.lineCap = q.lineJoin = "round";
+            q.stroke();
+          }
+        }
         mcDraw(q, sy, moon, pose);
-        if (tip && t >= HIT && t < HIT + 0.7) mcBurst(q, tip.x + inward * 4, sy(blade!.y), (t - HIT) / 0.7);
+        if (tip && t >= HIT && t < HIT + 0.8) mcBurst(q, tip.x + inward * 4, sy(blade!.y), (t - HIT) / 0.8, 1.9);
       },
     });
   });
