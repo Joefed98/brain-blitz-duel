@@ -1,0 +1,23 @@
+/** Top Bins' two plates on the pitch: how the next kick is taken (signed look, December 2026). */
+import "./freekickPlates.css";
+
+import { useRoundEnd } from "@/lib/roundEnd/moment";
+
+const KICKS = [
+  { id: "direct", label: "Direct" },
+  { id: "pass", label: "Short pass" },
+] as const;
+
+export function FreekickPlates({ mode, onPick }: { mode: "direct" | "pass"; onPick: (mode: "direct" | "pass") => void }) {
+  const end = useRoundEnd("freekick");
+  const lost = end?.outcome.result === "loss";
+  return (
+    <div data-game-controls="shot" className="fk-plates" role="radiogroup" aria-label="Kick" data-end={lost ? "lost" : undefined}>
+      {KICKS.map((k) => (
+        <button key={k.id} type="button" role="radio" aria-checked={mode === k.id} data-mode={k.id} className="fk-plate" onClick={() => onPick(k.id)}>
+          <span>{k.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,54 @@
+/* Top Bins' plates: two slanted enamel plates on the grass, the lit one the kick that will be taken. */
+.fk-plates {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none;
+  transition: opacity 600ms ease, filter 600ms ease;
+}
+.fk-plates[data-end="lost"] {
+  filter: brightness(0.55) saturate(0.7);
+}
+.fk-plates .fk-plate[data-mode] {
+  pointer-events: auto;
+  width: 118px;
+  height: 44px;
+  transform: skewX(-14deg);
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #1b2f78, #0b1644); /* design-lint-ignore: game art (the plates) */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -3px 0 rgba(63, 116, 255, 0.55),
+    0 5px 12px rgba(0, 0, 0, 0.45);
+  color: #cfdcff; /* design-lint-ignore: game art (the plates) */
+  font: 800 15px/1 Archivo, system-ui, sans-serif;
+  font-stretch: 108%;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.fk-plate > span {
+  display: block;
+  transform: skewX(14deg);
+}
+.fk-plates .fk-plate[aria-checked="true"][data-mode] {
+  background: linear-gradient(180deg, #d9fbff, #5fe3fb 46%, #27bfee); /* design-lint-ignore: game art (the lit plate) */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -3px 0 rgba(255, 255, 255, 0.95),
+    0 0 18px rgba(39, 191, 238, 0.45),
+    0 5px 12px rgba(0, 0, 0, 0.45);
+  color: #04102e; /* design-lint-ignore: game art (the lit plate) */
+}
+.fk-plate:focus-visible {
+  outline: 2px solid var(--jz-text, #fff); /* design-lint-ignore: focus ring over game art */
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fk-plates {
+    transition: none;
+  }
+}
