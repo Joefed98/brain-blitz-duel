@@ -41,7 +41,7 @@ export function BastionBox() {
   const show = (delay: number) => ({ opacity: open ? 1 : 0, transition: box.still ? "none" : `opacity 200ms ease-out ${delay}ms` });
   const line = box.score.pending ? box.line : box.outcome.result === "win" ? "Five waves held" : "Wall breached";
   return (
-    <div data-bastion-box="" style={{ position: "relative", width: W, height: H, color: CREAM, transform: open ? "none" : "scaleY(0.6)", opacity: open ? 1 : 0, transition: move }}>
+    <div data-bastion-box="" className="max-[389px]:scale-[0.94]" style={{ position: "relative", width: W, height: H, color: CREAM, transform: open ? "none" : "scaleY(0.6)", opacity: open ? 1 : 0, transition: move }}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", filter: "drop-shadow(0 7px 7px rgba(6,8,6,0.55))" }}>
         <defs>
           <linearGradient id="bastion-box-steel" x1="0" y1="0" x2="0.35" y2="1">

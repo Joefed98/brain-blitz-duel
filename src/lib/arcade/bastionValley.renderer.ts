@@ -647,16 +647,18 @@ function drawWorld(ctx: Ctx, state: ValleyState): void {
 
 /** The finish's fire and smoke thin out at the world's sides, where the play screen carries the same field on past them. */
 function softenSides(ctx: Ctx): void {
-  const node = (ctx as { canvas?: { closest?: (q: string) => unknown } }).canvas;
-  if (!node?.closest?.("[data-arcade-play]")) return;
+  const node = (ctx as { canvas?: { clientWidth?: number; closest?: (q: string) => { clientWidth: number } | null } }).canvas;
+  const play = node?.closest?.("[data-arcade-play]");
+  // Nothing past them where the world is as wide as the screen.
+  if (!play || (node?.clientWidth ?? 0) >= play.clientWidth - 2) return;
   ctx.save();
   ctx.globalCompositeOperation = "destination-out";
-  for (const [x0, x1] of [[0, 26], [W, W - 26]] as const) {
+  for (const [x0, x1] of [[0, 44], [W, W - 44]] as const) {
     const g = ctx.createLinearGradient(x0, 0, x1, 0);
     g.addColorStop(0, "rgba(0,0,0,1)");
     g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g;
-    ctx.fillRect(Math.min(x0, x1), 0, 26, H);
+    ctx.fillRect(Math.min(x0, x1), 0, 44, H);
   }
   ctx.restore();
 }

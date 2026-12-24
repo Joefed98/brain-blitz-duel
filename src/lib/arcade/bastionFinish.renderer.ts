@@ -107,7 +107,7 @@ function paintHeld(ctx: Ctx, ms: number, view: FinishView): boolean {
       const ww = (w * p[2]!) / BASTION_KIT[`h${t.kind}0`]![2]!;
       kitPiece(ctx, `w${t.kind}`, r.cx - ww / 2, r.ground - (ww * p[3]!) / p[2]!, ww, (ww * p[3]!) / p[2]!, r.dir < 0);
     }
-    smoke(ctx, r.cx, r.hull[1] - 6 * k, age, { r: 50 * k, rise: 330 * k, every: 5, life: 130, alpha: 0.95 * grow, soot: 0.62, lean: 0.06 });
+    smoke(ctx, r.cx, r.hull[1] - 6 * k, age, { r: 78 * Math.max(0.72, k), rise: 430 * Math.max(0.72, k), every: 5, life: 150, alpha: grow, soot: 0.95, lean: 0.06 });
     flame(ctx, r.cx, r.hull[1] + 9 * k, 112 * k * (0.5 + 0.5 * grow), age + n * 13, grow);
     boom(ctx, r.cx, r.ground - 6 * k, w * (n === 0 ? 2.4 : 2), u);
     if (!view.still) {
@@ -124,7 +124,7 @@ function paintHeld(ctx: Ctx, ms: number, view: FinishView): boolean {
     const side = r.cx > VALLEY_W / 2 ? -1 : 1;
     const y0 = r.turret[1] + 8;
     const y1 = r.ground + 26 * k;
-    const size = (r.turret[2] - r.turret[0]) * 1.35;
+    const size = (r.turret[2] - r.turret[0]) * 1.35 * (1 + 0.45 * Math.sin(Math.PI * Math.min(1, fly * 1.1)) ** 2 + 0.2 * fly);
     kitSpin(ctx, `d${kind}`, r.cx + side * 66 * k * fly, y0 + (y1 - y0) * fly - 4 * 150 * k * fly * (1 - fly), size, side * (fly < 1 ? fly * 6.9 : 6.9), 1);
   }
   const aim = { x: first.r.cx, y: (first.r.turret[1] + first.r.ground) / 2 };
@@ -142,7 +142,7 @@ function paintHeld(ctx: Ctx, ms: number, view: FinishView): boolean {
       ctx.stroke();
     }
   }
-  if (shot >= 0) smoke(ctx, m.x, m.y - 2, view.still ? 300 : ticks(shot), { r: 21, rise: 150, every: 3, life: 66, alpha: 0.85, dark: false, lean: -0.3 });
+  if (shot >= 0) smoke(ctx, m.x, m.y - 2, view.still ? 300 : ticks(shot), { r: 33, rise: 205, every: 3, life: 76, alpha: 0.95, dark: false, lean: -0.3 });
   if (!view.still && shot >= 0) paintFieldFlash(ctx, m, shot / 190, 1.25);
   view.gun?.(aim, view.still || shot < 0 ? 0 : 16 * Math.max(0, 1 - shot / 320) ** 2);
   return true;
@@ -167,13 +167,19 @@ function paintBreach(ctx: Ctx, state: ValleyState, ms: number, view: FinishView)
     paintFieldBreach(ctx, view.still ? 1 : ease((since - 70) / 1250));
   } else view.gun?.({ x: state.aimX, y: state.aimY }, 0);
   const lit = view.still ? 1 : Math.max(0, Math.min(1, (since - 500) / 900));
-  for (const [x, y, h, n] of [[94, 600, 58, 0], [322, 594, 74, 1]] as const) {
+  for (const [x, y, h, n] of [[94, 600, 44, 0], [322, 594, 56, 1]] as const) {
     if (lit <= 0) continue;
     const t = view.still ? 400 + n * 20 : ticks(since) + n * 20;
     glow(ctx, x, y, 90, "255,110,34", 0.4 * lit);
-    smoke(ctx, x, y - 20, t, { r: 38, rise: 260, every: 5, life: 124, alpha: 0.9 * lit, soot: 0.6, lean: n ? -0.16 : -0.1 });
+    smoke(ctx, x, y - 20, t, { r: 56, rise: 350, every: 5, life: 140, alpha: lit, soot: 0.9, lean: n ? -0.16 : -0.1 });
     flame(ctx, x, y, h * (0.5 + 0.5 * lit), t, lit);
   }
+  // The day darkens under the smoke.
+  const dusk = ctx.createLinearGradient(0, 420, 0, 716);
+  dusk.addColorStop(0, `rgba(20,14,12,${0.2 * lit})`);
+  dusk.addColorStop(1, "rgba(20,14,12,0)");
+  ctx.fillStyle = dusk;
+  ctx.fillRect(0, 0, VALLEY_W, 716);
   // Bags thrown down over the gun.
   const fall = view.still ? 1 : Math.min(1, since / 1300);
   if (fall > 0)
