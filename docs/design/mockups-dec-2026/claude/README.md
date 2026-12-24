@@ -17,7 +17,7 @@ Older and replaced: `captain-joulz/final/`, `captain-joulz/captain-joulz-sheet.p
 
 `action/<id>/review-fix/` is current for all four games: start, mid-play, win and loss at both phone sizes, one sheet (`<id>-sheet.jpg`), and mid-play beside the picture it replaces (`mid-current-beside-new.jpg`).
 
-- **Roofbound** (`flip`): he stands in the cave's own light with his weight on the stone. He is a third smaller and lower, so the next three gates open above his head. The roof is solid blocks cut like the floor's. Magenta marks everything that hurts, spikes and lava pools alike, and nothing else.
+- **Roofbound** (`flip`): he stands in the cave's own light with his weight on the stone. He is a third smaller and lower, so the next three gates open above his head. The roof is solid blocks cut like the floor's. Everything that hurts is part of the cave and the hottest thing in it: black obsidian spikes with red-hot edges and tips, and open molten lava. The walls are broad, dull stone, the safe path is dark cooled rock and the side rivers have skinned over, so nothing else burns. `magenta/` keeps the mid-play it replaced.
 - **Moon Climb** (`ricochet`): the full cape hangs from both shoulders while he clings to the wall.
 - **Grappler** (`swing`): the corrected Captain.
 - **Night Shift** (`nightshift`): the window beams and floor cracks are gone, so the only lit floor is floor where he is caught. The Captain has a thin cyan edge.
@@ -51,6 +51,6 @@ The labelled number pills are gone from all four.
 - `helmets_soldier.py` (`s2`) is the final helmet. `helmet2d.js` and `soldier2d.js` are the earlier drawing of it, and `helmet_final.py` is the one Joe turned down.
 - `captain-joulz/source/render_ab.py` and `sheet_soldier.mjs` made the sheet of three helmets he picked from.
 - `action/round-final/source/`: the flat 2D screens (`draw.mjs`, then `compose.py` puts them under the header and `sheet_sets.mjs` lays out the sheets). The level data comes from the first sets. `round-final/*-2d-or-3d.jpg` are the pictures Joe picked from.
-- `action/flip/source/runner3d.ts` stands the 3D master in the cave with his contact shadow, and `lava.py <out> roof` builds the roof. `action/round-final/source/beside.mjs` makes the before-and-after pictures.
+- `action/flip/source/runner3d.ts` stands the 3D master in the cave with his contact shadow, and `lava.py <out> roof` builds the roof, the walls and the obsidian. A shot with `mask: true` draws what kills in white and the rest in black. `action/round-final/source/beside.mjs` makes the before-and-after pictures.
 - `action/header.mjs` photographs the app's own header. Only its state is set: time left, place on the line, score.
 - `action/source/sheet.mjs` lays out the sheets.

@@ -1,6 +1,6 @@
 """
-Roofbound's lava cave (round 2), modelled in Blender to the course in mid-play.json: basalt that glows through its
-cracks, a causeway over the lava, boulders in the corners, and each dealt surface and row of spikes at its own length.
+Roofbound's lava cave (round 2), modelled in Blender to the course in mid-play.json: broad dull walls,
+a dark causeway over cooled lava, boulders in the corners, each dealt surface at its own length, and jagged obsidian.
 
     python -I lava.py <out dir> [start mid choice last]
 """
@@ -18,25 +18,6 @@ from cave import HEX, H, Geo, cells, inset, lift, mix, resample, rings, slab
 
 TICK = 9 / 60 * 0.5 * H / 1.6  # the built game's metres a tick (CAVE_VIEW 0.5, speed 9, half width 1.6), at this tunnel's size
 LANE = H - 0.78  # the floor's half width between the two rivers
-
-
-def rock(g, P, rng, h, gap, pal, depth=0.34, chip=0.02, step=0.34, lean=0.22):
-    """One block of basalt: broken facets up to an off-centre crown, worn edges a tone lighter."""
-    dark, body, worn = pal
-    k = resample(P, step, rng, chip, 0.08)
-    n = len(k)
-    if n < 5:
-        return
-    r = np.linalg.norm(k - k.mean(0), axis=1).mean()
-    tc = k.mean(0) + rng.uniform(-0.28, 0.28, 2) * r
-    tone = rng.uniform(0.80, 1.18)
-    til = rng.uniform(-lean, lean, 2)
-    jit = rng.uniform(-1, 1, n)
-    p0 = inset(k, gap)
-    a, b = tc * 0.13 + p0 * 0.87, tc * 0.50 + p0 * 0.50
-    loops = [lift(p0, -depth), lift(p0, h * 0.10 + 0.015 * jit), lift(a, h * 0.62 + (a - tc) @ til + 0.02 * jit), lift(b, h * 0.94 + (b - tc) @ til + 0.03 * np.roll(jit, 1))]
-    cols = [dark * 0.7, mix(dark, body, 0.6) * tone, np.clip(np.outer(1 + 0.10 * jit, mix(body, worn, 0.62)) * tone, 0, 1), np.clip(np.outer(1 + 0.12 * np.roll(jit, 2), body) * tone, 0, 1)]
-    rings(g, loops, cols, np.append(tc, h * 1.02), body * tone * 1.04)
 
 
 BASALT = (HEX("#120D14"), HEX("#3E3236"), HEX("#7C6A68"))
@@ -71,14 +52,16 @@ def floor():
     return g.object("floor", angle=34)
 
 
-def wall(name, seed, relief, crack):
+DULL = (HEX("#383236"), HEX("#544B4E"), HEX("#161114"))  # the walls: face, worn edge, joint
+
+
+def wall(name, seed):
+    """Broad smooth stones, cold and close-set: nothing on a bare wall catches the eye, so what is on it does."""
     rng, g = np.random.default_rng(seed), Geo()
-    for P in cells(rng, 4, 7, stretch=1.15, relax=1, jitter=1.0):
-        for Q in split(P, rng) if rng.random() < 0.45 else [P]:
-            c = Q.mean(0)
-            v = abs(c[0] - 1.4 * math.sin(c[1] * 2 * math.pi / K.LEN + seed))
-            rock(g, Q, rng, rng.uniform(0.35, 1.0) * relief, 0.008 + crack * math.exp(-((v / 0.40) ** 2)), BASALT)
-    return g.object(name, angle=17)
+    for P in cells(rng, 3, 6, stretch=1.1, relax=2, jitter=0.8):
+        t = rng.uniform(0.86, 1.10)
+        slab(g, resample(P, 0.13, rng, 0.014, 0.12), rng.uniform(0.02, 0.10), 0.09, 0.012, DULL[0] * t, DULL[1] * t, DULL[2], tilt=rng.uniform(-0.025, 0.025, 2), depth=0.42)
+    return g.object(name, angle=34)
 
 
 STONE = (HEX("#4C3C3E"), HEX("#A08478"), HEX("#1C0D10"))  # the floor's own: face, worn edge, joint
@@ -143,37 +126,50 @@ def boulders(name, seed, size):
 
 
 def spikes(rows, name):
-    """`rows` staggered rows of spikes: hot red faces inside dark edges, on a dark sill. No orange: that is the lava's."""
+    """`rows` staggered rows of obsidian: jagged black shards, no two alike, split off a broken black bed.
+    A shard's colours are data for the engine: red its facet's tone, green how far from the nearest edge, blue how high."""
     rng, s = np.random.default_rng(2 + rows), Geo()
+    data = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.clip(c, 0, 1) ** (1 / 2.4) - 0.055)  # undone by the paint's own curve
     pitch, W = 0.56, H - 0.55
-    base, body, hot, tip = HEX("#22040C"), HEX("#6E0514"), HEX("#FF1030"), HEX("#FF5A66")
+
+    def shard(x, y, h, w):
+        n = 5
+        a = (np.arange(n) + rng.uniform(-0.24, 0.24, n)) * 2 * math.pi / n + rng.uniform(0, 6.28)
+        r0 = rng.uniform(0.82, 1.18, n)
+        lean, kink = rng.uniform(-0.10, 0.10, 2) * h, rng.uniform(-0.07, 0.07, 2)
+        at = lambda t, k, o: np.array([x, y]) + lean * t + o + np.stack([np.cos(a), np.sin(a) * 0.9], 1) * (r0 * w * k)[:, None]
+        t1, t2 = 0.30 + rng.uniform(-0.09, 0.09, n), 0.66 + rng.uniform(-0.09, 0.09, n)
+        tip = np.append(np.array([x, y]) + lean + rng.uniform(-0.03, 0.03, 2), h)
+        L = [(at(0, 1.0, 0), np.zeros(n)), (at(0.3, 0.80, kink), t1), (at(0.66, 0.44, kink * 0.4), t2)]
+        for j in range(n):
+            k, tone = (j + 1) % n, rng.uniform(0.35, 1.0)
+            V, C = [], []
+            for q, t in L:
+                A, B = np.append(q[j], 0.02 + t[j] * h), np.append(q[k], 0.02 + t[k] * h)
+                V += [A, (A + B) / 2, B]
+                C += [[tone, 0, t[j]], [tone, 1, (t[j] + t[k]) / 2], [tone, 0, t[k]]]
+            V.append(tip)
+            C.append([tone, 0, 1])
+            F = [(3 * u + v, 3 * u + v + 1, 3 * u + v + 4, 3 * u + v + 3) for u in range(2) for v in range(2)] + [(6, 7, 9), (7, 8, 9)]
+            s.add(np.array(V), F, data(np.array(C, float)))
+
     for r in range(rows):
         y, n = pitch * (r + 0.5), 6 if r % 2 == 0 else 5
         for i in range(n):
             x = (-(n - 1) / 2 + i) * (2 * W / 6.0)
-            h, w = 1.22 * (1 + 0.10 * rng.uniform(-1, 1)), 0.33
-            bend = rng.uniform(-0.05, 0.05, 2)
-            cs = np.array([(-1, -0.8), (1, -0.8), (1, 0.8), (-1, 0.8)])
-            hs = [(0.0, 1.0, base), (0.34, 0.70, body), (0.66, 0.37, hot * 0.80), (0.86, 0.17, hot), (0.95, 0.07, mix(hot, tip, 0.6)), (1.0, 0.015, tip)]
-            for f in range(4):
-                a, b = cs[f], cs[(f + 1) % 4]
-                k_ = (0.95, 0.62, 1.0, 0.70)[f]
-                v, c = [], []
-                for t, k, col in hs:
-                    o = np.array([x, y]) + bend * t
-                    v += [[*(o + a * w * k), 0.02 + t * h], [*(o + b * w * k), 0.02 + t * h]]
-                    c += [np.clip(col * k_, 0, 1)] * 2
-                s.add(v, [(2 * q, 2 * q + 1, 2 * q + 3, 2 * q + 2) for q in range(len(hs) - 1)], np.array(c))
-                e = np.array([[*(np.array([x, y]) + bend * t + a * w * k * 1.01), 0.02 + t * h] for t, k, _ in hs])
-                nx = np.array([-a[1], a[0], 0]) * 0.021
-                m = len(hs)
-                s.add(np.vstack([e - nx, e + nx]), [(q, q + 1, m + q + 1, m + q) for q in range(m - 1)] + [(m + q, m + q + 1, q + 1, q) for q in range(m - 1)],
-                      np.vstack([np.stack([HEX("#0A0206")] * 5 + [tip])] * 2))
-    L = pitch * rows
-    sill = Geo()
-    P = np.array([[-H + 0.30, -0.10], [H - 0.30, -0.10], [H - 0.30, L + 0.10], [-H + 0.30, L + 0.10]])
-    slab(sill, resample(P, 0.5, None, 0, 0.14), 0.06, 0.04, 0.0, HEX("#1A0A12"), HEX("#B00A24"), HEX("#0A0408"), depth=0.4)
-    return [s.object(name), sill.object("sill_" + name, angle=40)]
+            shard(x + rng.uniform(-0.05, 0.05), y + rng.uniform(-0.05, 0.05), 1.24 * rng.choice([0.80, 0.92, 1.0, 1.08]), 0.33)
+            if rng.random() < 0.75:  # a splinter at its foot
+                shard(x + rng.choice([-1, 1]) * rng.uniform(0.26, 0.36), y + rng.uniform(-0.2, 0.2), rng.uniform(0.38, 0.66), 0.17)
+    L, bed = pitch * rows, Geo()
+    for x0, x1, y0, y1 in ((-H + 0.28, H - 0.28, -0.16, 0.05), (-H + 0.28, H - 0.28, L - 0.05, L + 0.16), (-H + 0.24, -H + 0.44, 0, L), (H - 0.44, H - 0.24, 0, L)):  # the black lip the shards broke through
+        m = max(1, round(max(x1 - x0, y1 - y0) / 0.62))
+        for q in range(m):
+            if x1 - x0 > y1 - y0:
+                a, b, c, d = x0 + (x1 - x0) * q / m, x0 + (x1 - x0) * (q + 1) / m, y0, y1
+            else:
+                a, b, c, d = x0, x1, y0 + (y1 - y0) * q / m, y0 + (y1 - y0) * (q + 1) / m
+            slab(bed, resample(np.array([[a, c], [b, c], [b, d], [a, d]]) + rng.uniform(-0.035, 0.035, (4, 2)), 0.2, None, 0, 0.05), rng.uniform(0.10, 0.20), 0.05, 0.008, HEX("#17131A"), HEX("#3A3036"), HEX("#0A0608"), tilt=rng.uniform(-0.05, 0.05, 2), depth=0.5)
+    return [s.object(name), bed.object("sill_" + name, angle=34)]
 
 
 def kerb(name, L, a, b):
@@ -240,9 +236,9 @@ if __name__ == "__main__":
     out, only = sys.argv[1], sys.argv[2:]
     SPANS = {"mid": ("course", 900, 1400), "start": ("course-start", -60, 460), "last": ("course", 3130, 3400), "choice": ("course-mid", 760, 1240)}
     keep_len = K.LEN
-    if only == ["roof"]:  # the roof by itself (roof.glb), for both scenes
+    if only == ["roof"]:  # what every scene shares (roof.glb): the roof, the walls and the spikes
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        K.export(os.path.join(out, "roof.glb"), [ceiling(), haunch()])
+        K.export(os.path.join(out, "roof.glb"), [ceiling(), haunch(), wall("wallA", 13), wall("wallB", 14), boulders("bank", 3, 0.36)] + [o for n in (2, 3, 4, 9, 12) for o in spikes(n, f"spikes{n}")])
         sys.exit()
     for name, (deal, lo, hi) in SPANS.items():
         if only and name not in only:
@@ -250,13 +246,7 @@ if __name__ == "__main__":
         c = dealt(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), deal + ".json"))), lo, hi)
         bpy.ops.wm.read_factory_settings(use_empty=True)
         K.LEN = keep_len
-        obs = [floor(), wall("wallA", 13, 0.42, 0.075), wall("wallB", 14, 0.42, 0.075), wall("roof", 17, 0.50, 0.050), boulders("bank", 3, 0.42), boulders("crown", 9, 0.95), K.cluster(5, 7, 0.75), K.cluster(6, 5, 0.95), K.cluster(7, 8, 0.6)]
-        done = set()
-        for h in c["haz"]:
-            n = max(2, round((h["b"] - h["a"]) * TICK / 0.56))
-            if not h["k"] and n not in done:
-                done.add(n)
-                obs += spikes(n, f"spikes{n}")
+        obs = [floor(), K.cluster(5, 7, 0.75), K.cluster(6, 5, 0.95), K.cluster(7, 8, 0.6)]
         for i, p in enumerate(c["patches"]):
             L, g_ = (p["b"] - p["a"]) * TICK, p["gold"]
             obs.append(stretch(p["k"], L, f"patch{i}", g_))

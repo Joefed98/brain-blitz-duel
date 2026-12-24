@@ -27,7 +27,7 @@ export interface Shot {
   /** The camera behind him: height over the face he runs on, distance back; or a free one (eye, target). */
   camUp: number; camBack: number; centre: number; fov: number; eye?: Vec3; target?: Vec3; roll?: number;
   /** His light trail, 0 to 1, and how many ticks of it show. */
-  streak: number; tail?: number; trail?: Vec3[];
+  streak: number; mask?: boolean; tail?: number; trail?: Vec3[];
   /** The tick of the cave's mouth; how far the stone has come down over it (0 to 1); dust at its foot; which side we watch from. */
   mouth?: number; door?: number; dust?: number; view?: "in" | "front" | "out";
   /** Sparks where he struck. */
@@ -56,26 +56,29 @@ const lit = (m: MeshStandardMaterial, own: number) => {
   return m;
 };
 
-const DANGER = "#FF1FB8"; // everything that hurts, and nothing else in the cave
-/** Spikes and sills: the danger colour over the model's own light and dark, so the edges stay sharp in any light. */
-const danger = (m: MeshStandardMaterial, own: number) => {
+const DANGER = "#FF4A12"; // red heat: the light of everything that hurts
+/** Obsidian: black glass whose every edge is red-hot, hotter to the tip and at the foot. Edges never fall under a pixel and a half, so a far row still reads. */
+const obsidian = (m: MeshStandardMaterial) => {
   m.onBeforeCompile = (g) => {
     g.fragmentShader = g.fragmentShader
-      .replace("#include <color_fragment>", `#include <color_fragment>
-        float tone = clamp(max(vColor.r, max(vColor.g, vColor.b)), 0.0, 1.0);
-        vec3 hurt = mix(vec3(0.012, 0.0, 0.020), vec3(1.0, 0.014, 0.48), smoothstep(0.05, 0.62, tone)) + vec3(0.0, 0.50, 0.36) * smoothstep(0.86, 1.0, tone);
-        diffuseColor.rgb = hurt * 0.5; // mostly its own light, so no lamp turns it
-      `)
-      .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance += hurt * ${own.toFixed(2)};`);
+      .replace("#include <color_fragment>", `diffuseColor.rgb = vec3(0.012, 0.009, 0.013) * (0.4 + vColor.r);`)
+      .replace("#include <emissivemap_fragment>", `
+        float wide = fwidth(vColor.g), up = clamp(vColor.b, 0.0, 1.0);
+        float d = vColor.g / clamp(2.1 * wide, 0.22 + 0.20 * up, 0.80);
+        float core = 1.0 - smoothstep(0.30, 0.75, d), bleed = 1.0 - smoothstep(0.30, 2.1, d);
+        float tip = smoothstep(0.58, 0.97, up);
+        vec3 red = vec3(0.62, 0.012, 0.0), orange = vec3(0.92, 0.135, 0.0), yellow = vec3(1.02, 0.33, 0.012);
+        vec3 blade = mix(mix(red, orange, smoothstep(0.05, 0.55, up)), yellow, smoothstep(0.62, 0.98, up));
+        totalEmissiveRadiance += blade * max(core, tip * 0.80) + red * 0.34 * bleed * (0.35 + 0.65 * up);`);
   };
-  m.customProgramCacheKey = () => `danger${own}`;
+  m.customProgramCacheKey = () => "obsidian";
   return m;
 };
 
-const MELT: [number, number[]][] = [[0, [96, 12, 4]], [0.30, [190, 30, 4]], [0.52, [255, 84, 8]], [0.74, [255, 158, 30]], [0.90, [255, 222, 110]], [1, [255, 250, 205]]];
-const BURN: [number, number[]][] = [[0, [40, 0, 40]], [0.30, [128, 0, 96]], [0.52, [232, 12, 150]], [0.74, [255, 60, 190]], [0.90, [255, 150, 226]], [1, [255, 236, 250]]]; // the pools across his way
+const CRUST: [number, number[]][] = [[0, [16, 9, 10]], [0.45, [30, 15, 14]], [0.68, [58, 18, 10]], [0.86, [122, 34, 10]], [1, [176, 66, 18]]]; // the rivers, skinned over: scenery
+const BURN: [number, number[]][] = [[0, [214, 26, 2]], [0.28, [255, 62, 4]], [0.50, [255, 122, 12]], [0.70, [255, 190, 48]], [0.88, [255, 236, 140]], [1, [255, 252, 220]]]; // open melt: it kills
 /** Molten rock: slow folds of bright melt between darker skins, drawn out along the flow. */
-function lavaTexture(stops: [number, number[]][] = MELT) {
+function lavaTexture(stops: [number, number[]][] = CRUST) {
   const W = 512, hash = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
   const noise = (x: number, y: number, p: number) => {
     const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), m = (a: number) => ((a % p) + p) % p;
@@ -151,7 +154,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
   const pm = new PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.16;
-  scene.add(new HemisphereLight("#8C9CC8", "#C8703A", 0.75));
+  scene.add(new HemisphereLight("#8C9CC8", "#8A5A48", 0.70));
   const upq = new Vector3(0, 0, 1);
   const key = new DirectionalLight("#E4E8FF", 2.1);
   key.position.set(-5, 11, 13).applyAxisAngle(upq, view === "in" ? roll : 0);
@@ -163,38 +166,30 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
   key.shadow.bias = -0.0006;
   key.shadow.normalBias = 0.03;
   scene.add(key, key.target);
-  const bounce = new DirectionalLight("#FF9A66", 1.15); // the lake's light coming up: it shows the roof's stone
+  const bounce = new DirectionalLight("#D89078", 0.70); // the lake's light coming up: it shows the roof's stone
   bounce.position.set(0, -10, 7);
   scene.add(bounce);
   const deep = new DirectionalLight(outside ? "#FFF0D6" : "#BFE2FF", outside ? 0.5 + 2.4 * open : 0.9);
   deep.position.set(0, 0.5, -20);
   scene.add(deep);
   for (let i = 0; i < 7; i++) for (const sx of [-1, 1]) {
-    const l = new PointLight("#FF7A2A", i === 0 ? 7 : 10, 8, 1.8);
+    const l = new PointLight("#FF7A3A", i === 0 ? 4 : 3.5, 7, 1.8);
     l.position.set(sx * (H - 0.40), -H + 0.55, 1.6 - i * 5.2);
     if (l.position.z > zm) scene.add(l);
   }
 
   const rock = new MeshStandardMaterial({ vertexColors: true, roughness: 0.74, metalness: 0, envMapIntensity: 0.8 });
-  const heap = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true, side: DoubleSide });
-  // Basalt lit from inside: along wandering veins the joints between the blocks run with lava.
-  const veined = new MeshStandardMaterial({ vertexColors: true, roughness: 0.74, metalness: 0, envMapIntensity: 0.8 });
-  veined.onBeforeCompile = (g) => {
-    g.vertexShader = "varying vec3 vL;\n" + g.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = position;");
-    g.fragmentShader = "varying vec3 vL;\n" + g.fragmentShader.replace("#include <emissivemap_fragment>", `
-      float vein = min(abs(vL.x - 1.3 * sin(vL.z * 0.5712 * 2.0 + 0.8)), abs(vL.x + 0.9 - 1.5 * sin(vL.z * 0.5712 + 2.2)));
-      float hot = smoothstep(0.20, -0.02, vL.y) * smoothstep(0.62, 0.10, vein);
-      totalEmissiveRadiance += mix(vec3(0.85, 0.10, 0.01), vec3(1.6, 0.78, 0.16), smoothstep(0.35, 0.95, hot)) * hot * 1.5;`);
-  };
-  veined.customProgramCacheKey = () => "veined";
+  const cooled = new MeshStandardMaterial({ vertexColors: true, color: "#8A8488", roughness: 0.85, metalness: 0, envMapIntensity: 0.6 }); // cooled stone: dark, so open melt beside it blazes
+  const heap = new MeshStandardMaterial({ vertexColors: true, color: "#8C8688", roughness: 0.95, flatShading: true, side: DoubleSide });
+  const dull = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.45 }); // the walls: no shine, no light of their own
   const mats: Record<number, Material> = {
     1: lit(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.2, flatShading: true }), 0.62),
     2: lit(new MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 0.26),
-    3: lit(new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 0.20),
+    3: lit(new MeshStandardMaterial({ vertexColors: true, color: "#B4ACA4", roughness: 0.9 }), 0.09),
   };
-  const spikeMat = danger(new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, envMapIntensity: 0.5, side: DoubleSide, fog: false }), 1.0);
+  const spikeMat = obsidian(new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0, envMapIntensity: 0.35, side: DoubleSide, fog: false, flatShading: true }));
   spikeMat.transparent = true; // drawn after the shafts of light, so gold never washes over them
-  const sillMat = danger(new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 0.45);
+  const sillMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.35, envMapIntensity: 1.0 });
   const goldMat = lit(new MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.55, envMapIntensity: 2.6 }), 0.50);
   const kerbMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
   const clusterMat = lit(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.2, flatShading: true }), 0.55);
@@ -204,7 +199,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
     t.repeat.set(rx, ry);
     t.offset.set(rx * 0.37, ry * 0.21 + s.tick * 0.0021);
     t.needsUpdate = true;
-    return new MeshBasicMaterial({ map: t, color: new Color(k, k, k), toneMapped: false });
+    return new MeshBasicMaterial({ map: t, color: new Color(k, k, k), toneMapped: false, fog: of === lava });
   };
 
   const put = (name: string, mat: Material, m: Matrix4, cast = false): Mesh => {
@@ -226,7 +221,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
     return sp;
   };
 
-  // The cave: a causeway of slabs over a lake of lava, walls and roof of basalt lit from inside its cracks.
+  // The cave: a causeway of slabs over a lake of lava, its skin cooled dark; plain stone walls and roof, so only what hurts burns.
   const lake = new Mesh(new PlaneGeometry(2 * H + 0.4, 110), melt(1.7, 29, 1.25));
   lake.geometry.rotateX(-Math.PI / 2);
   lake.position.set(0, -H - 0.17, -30);
@@ -242,15 +237,15 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
   for (let i = -1; i < 9; i++) {
     const z = LEN - 1.5 + slide - i * LEN, odd = (i + 2) % 2, f = odd ? turned : new Matrix4();
     if (z < zm || z - LEN > 24) continue;
-    put("floor", rock, sideMatrix(0, z).multiply(f));
-    put(odd ? "wallB" : "wallA", veined, sideMatrix(1, z).multiply(f));
-    put(odd ? "wallA" : "wallB", veined, sideMatrix(3, z).multiply(f));
+    put("floor", cooled, sideMatrix(0, z).multiply(f));
+    put(odd ? "wallB" : "wallA", dull, sideMatrix(1, z).multiply(f));
+    put(odd ? "wallA" : "wallB", dull, sideMatrix(3, z).multiply(f));
     put("roof", rock, sideMatrix(2, z).multiply(f));
     // boulders: low banks in the rivers at the foot of each wall, great blocks where the walls meet the roof
     for (const [n, sx, sy] of [["bank", 1, -1], ["bank", -1, -1], ["crown", 1, 1], ["crown", -1, 1]] as const)
       put(n, n === "crown" ? rock : heap, new Matrix4().makeTranslation(sx * (H + 0.05), sy * (H + 0.05), z).multiply(new Matrix4().makeScale(-sx, -sy, 1)));
   }
-  for (let i = 0; i < 16; i++) for (const sx of [-1, 1]) if (2.5 - i * 2.4 > zm + 1) halo(new Vector3(sx * (H - 0.42), -H + 0.10, 2.5 - i * 2.4), 2.2, 1.2, "#FF6A1A", 0.13);
+  for (let i = 0; i < 16; i++) for (const sx of [-1, 1]) if (2.5 - i * 2.4 > zm + 1) halo(new Vector3(sx * (H - 0.42), -H + 0.10, 2.5 - i * 2.4), 2.2, 1.2, "#FF5A1A", 0.045);
 
   // The course, as dealt.
   const near = view === "in" ? 2.2 : 30;
@@ -260,6 +255,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
     if (!h.k && view === "in" && z - L > 0.4 && ((Math.round(now.q) % 4) + 4) % 4 === h.w) continue; // a row he has cleared on his own wall sinks away, so it never hides him
     if (h.k) {
       const pl = new Mesh(new PlaneGeometry(2 * H - 0.3, L), melt(1.5, L / 3.6, 1.15, burn));
+      (pl.material as Material).userData.kills = true;
       pl.geometry.rotateX(-Math.PI / 2);
       pl.applyMatrix4(sideMatrix(h.w, 0).multiply(new Matrix4().makeTranslation(0, 0.10, z - L / 2)));
       scene.add(pl);
@@ -273,7 +269,11 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
     const m = sideMatrix(h.w, z);
     put(`spikes${rows}`, spikeMat, m.clone().multiply(new Matrix4().makeTranslation(0, 0.10, 0)), true).renderOrder = 1.6;
     put(`sill_spikes${rows}`, sillMat, m.clone().multiply(new Matrix4().makeTranslation(0, 0.10, 0)), true);
-    for (let q = 0; q < rows; q += 3) halo(new Vector3(0, -H + 0.35, z - 0.1 - q * 0.56).applyMatrix4(sideTurn(h.w)), h.w % 2 ? 2.2 : 6, h.w % 2 ? 6 : 2.2, DANGER, 0.07);
+    const bed = new Mesh(new PlaneGeometry(2 * H - 0.75, rows * 0.56), melt(1.4, rows * 0.16, 0.9, burn)); // the melt they broke out of, seen between them
+    bed.geometry.rotateX(-Math.PI / 2);
+    bed.applyMatrix4(m.clone().multiply(new Matrix4().makeTranslation(0, 0.16, -rows * 0.28)));
+    scene.add(bed);
+    for (let q = 0; q < rows; q += 3) halo(new Vector3(0, -H + 0.35, z - 0.1 - q * 0.56).applyMatrix4(sideTurn(h.w)), h.w % 2 ? 2.2 : 6, h.w % 2 ? 6 : 2.2, DANGER, 0.035);
   }
   // A stretch he is already on, or that has slid by overhead, no longer calls to him: its light goes out.
   const under = (w: number, z: number) => z > 0 && ((((Math.round(now.q) - w) % 4) + 4) % 4) === 0; // the face he stands on, once he is on that stretch
@@ -289,7 +289,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
     scene.add(bed);
     put(`patch${i}`, p.gold ? goldMat : mats[p.k]!, m);
     const mid = z0 - L / 2;
-    if (p.gold && mid < -5.6) for (const [k, o] of [[4.6, 0.55], [2.2, 0.6]] as const) halo(new Vector3(0, -H + 0.7, mid).applyMatrix4(sideTurn(p.w)), p.w % 2 ? k * 0.6 : k, p.w % 2 ? k : k * 0.6, "#FFC02E", o * ease(-5.6, -8.4, mid));
+    if (p.gold && mid < -5.6) for (const [k, o] of [[4.6, 0.26], [2.2, 0.36]] as const) halo(new Vector3(0, -H + 0.7, mid).applyMatrix4(sideTurn(p.w)), p.w % 2 ? k * 0.6 : k, p.w % 2 ? k : k * 0.6, "#FFC02E", o * ease(-5.6, -8.4, mid));
     put(`kerb${i}`, p.gold ? goldMat : kerbMat, m, true);
     if (p.k === 1 || p.gold) {
       const l = new PointLight(p.gold ? "#FFC24A" : "#3FA8FF", p.gold ? (under(p.w, z0) ? 5 : 30) : 14, 7, 1.6);
@@ -333,7 +333,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
     if (course.haz.some((h) => h.a < a && h.b > a)) continue; // the far row of a gold way
     for (let w = 0; w < 4; w++) if (shut < 4 && !course.haz.some((h) => h.w === w && h.a < b && h.b > a)) rails(w, course.patches.find((p) => p.w === w && p.k === 1 && p.a < b && p.b > a)?.a ?? a, b, "#E4F8FF", "#7CCBFF", course.patches.some((p) => p.w === w && p.k === 1 && p.a < b && p.b > a) ? 0.05 : course.patches.some((p) => p.w === w && p.k === 3 && p.a < b && p.b > a) ? 0.04 : 0.16, 0.9, 0.05);
   }
-  for (const p of course.patches) if (p.gold) rails(p.w, p.a, p.b, "#FFD43A", "#FFB21E", 0.20, 2.3, 0.16);
+  for (const p of course.patches) if (p.gold) rails(p.w, p.a, p.b, "#FFD43A", "#FFB21E", 0.12, 1.5, 0.08);
   // The crumbling rock comes apart: grit shaken loose, dust along the cracks.
   let gs = 5;
   const gr = () => ((gs = (gs * 16807) % 2147483647) / 2147483647);
@@ -389,7 +389,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
     halo(p, r * 5, r * 5, hot > 0.5 ? "#FFF0B0" : "#FFB850", 1, to);
   };
   const me = foot(s.tick);
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 70; i++) {
     const z = 3.6 - Math.pow(rnd(), 0.8) * 26, sx = rnd() < 0.5 ? -1 : 1;
     const p = new Vector3(sx * (H - 0.2 - Math.pow(rnd(), 1.6) * 2.6), -H + 0.3 + Math.pow(rnd(), 1.3) * 4.9, z);
     if (z < zm + 0.5 || (z > -1 && Math.hypot(p.x - me.x * 0.5, p.y - me.y * 0.5) < 1.5)) continue;
@@ -489,7 +489,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
       dm.applyMatrix4(new Matrix4().makeTranslation(0, 2 * H * open, zm + 0.75).multiply(new Matrix4().makeRotationX(Math.PI / 2)));
       dm.castShadow = dm.receiveShadow = true;
       scene.add(dm);
-      const l = new PointLight("#FFB884", 60, 14, 1.4); // lava light on the carved face
+      const l = new PointLight("#FFB884", 36, 14, 1.4); // lava light on the carved face
       l.position.set(0, -0.6, zm + 4.2);
       scene.add(l);
       if (s.door >= 1) { // the day still shows as a thread round it
@@ -520,7 +520,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
   him.add(runner(cap, { at: feet, quarter: s.at ? 0 : now.q, scale: s.scale, turn: s.turn, grounded: now.air < 0.02 && s.pose !== "CELEBRATE" && s.pose !== "TUMBLE", sun: view !== "in" }));
   if (view === "in") {
     const by = (x: number, y: number, z: number) => new Vector3(x, y, 0).applyAxisAngle(upq, (now.q * Math.PI) / 2).add(feet).setZ(feet.z + z);
-    him.add(lamp("#FF7A24", 9, 5.5, by(-2.1, 0.35, 0.9)), lamp("#FF7A24", 9, 5.5, by(2.1, 0.35, 0.9)), lamp("#FF9A48", 7, 6, by(-1.6, 0.5, -2.2)), lamp("#FF9A48", 7, 6, by(1.6, 0.5, -2.2)));
+    him.add(lamp("#FF7A24", 7, 4.2, by(-2.1, 0.55, 0.6)), lamp("#FF7A24", 7, 4.2, by(2.1, 0.55, 0.6)), lamp("#FF9A48", 7, 6, by(-1.6, 0.5, -2.2)), lamp("#FF9A48", 7, 6, by(1.6, 0.5, -2.2)));
     const ice = course.patches.filter((p) => p.k === 1 && zAt(p.a) > -14 && zAt(p.b) < 2).map((p) => ({ w: p.w, z: Math.min(-0.4, (zAt(p.a) + Math.max(zAt(p.b), -14)) / 2) }))[0];
     if (ice) him.add(lamp("#58B4FF", 26, 9, new Vector3(0, -H + 1.4, Math.max(ice.z, -2.6)).applyMatrix4(sideTurn(ice.w))));
   }
@@ -582,6 +582,12 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
       const d = new Vector3(rnd() - 0.5, rnd() - 0.5, (rnd() - 0.3) * 0.6).normalize().add(n.clone().multiplyScalar(0.5)).normalize();
       ember(p.clone().addScaledVector(d, 0.5 + Math.pow(rnd(), 0.8) * 2.0), 0.016 + rnd() * 0.022, d.clone().negate(), scene);
     }
+  }
+
+  if (s.mask) { // the glance test: what kills in white, all else in black
+    const kills = new Set<unknown>([spikeMat]), white = new MeshBasicMaterial({ color: "#fff", fog: false, toneMapped: false, side: DoubleSide }), black = new MeshBasicMaterial({ color: "#000", fog: false, side: DoubleSide });
+    scene.background = new Color("#000");
+    scene.traverse((o) => { const m = o as Mesh; if ((o as { isSprite?: boolean }).isSprite) o.visible = false; else if (m.isMesh) { const k = kills.has(m.material) || (m.material as Material).userData.kills; if (!k && (m.material as Material).transparent) o.visible = false; else m.material = k ? white : black; } });
   }
 
   const target: Vec3 = s.target ?? [eyeV.x, eyeV.y, eyeV.z - 1];
