@@ -1,14 +1,10 @@
+import { all, at, but, half, trail } from "./_logicC";
 import type { Recipes } from "./recipe";
 
-type Deal = { solution: number[] };
-
+/** The path by a tap on each square in turn; the loss stops six squares short as the clock runs out. */
 export default {
-  // The intro example's own path, all but its last square already drawn; the last is tapped.
-  win: {
-    seed: (puzzle) => ({ trailPath: (puzzle as unknown as Deal).solution.slice(0, -1) }),
-    play: async ({ page, puzzle }) => {
-      const goal = (puzzle as unknown as Deal).solution.at(-1)!;
-      await page.locator(`[data-puzzle-play] [data-trail-cell="${goal}"]`).click({ force: true });
-    },
-  },
+  easy: at("easy", trail, half),
+  expert: at("expert", trail, half),
+  win: at("easy", trail, all),
+  "loss-clock": at("easy", trail, but(6)),
 } satisfies Recipes;
