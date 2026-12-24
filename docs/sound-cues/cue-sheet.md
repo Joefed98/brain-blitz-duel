@@ -1389,7 +1389,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Bang On | speed | practice only | music_speed_1 (shared) | `music_speed_stopwatch` |
 | Bonk | speed | yes | music_speed_3 (shared) | `music_speed_whack` |
 | Don’t Break the Chain | speed | yes | music_speed_2 (shared) | `music_speed_chain` |
-| Flash | speed | yes | music_speed_1 (shared) | `music_speed_reaction` |
+| Flash | speed | practice only | music_speed_1 (shared) | `music_speed_reaction` |
 | Hundred Metres | speed | yes | music_speed_2 (shared) | `music_speed_sprint` |
 | Pull! | speed | yes | music_speed_3 (shared) | `music_speed_clayshoot` |
 | Snap | speed | yes | music_speed_2 (shared) | `music_speed_snap` |
@@ -2255,7 +2255,7 @@ Grouped by game or screen.
 | `reaction.goldBurst` | The stage bursts into gold (once per gold) [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.goldBurst` | 80 | UI tap | `reaction.goldBurst` |
 | `reaction.lightning` | The clean run's finish: the lightning strike with the average [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.lightning` | 80 | UI tap | `reaction.lightning` |
 | `reaction.freeze` | The false-start loss: the screen freezes red [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.freeze` | 80 | UI tap | `reaction.freeze` |
-| `music.reaction` | Flash round bed: music_speed_1 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_1` (shared) | 60000 | music | `music_speed_reaction` |
+| `music.reaction` | Flash round bed (retired, practice): music_speed_1 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_1` (shared) | 60000 | music | `music_speed_reaction` |
 
 ### Hundred Metres
 
