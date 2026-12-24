@@ -3,7 +3,8 @@ import type { Page } from "playwright";
 
 import { encodePipesLog, quarterTurns, runPipes, type PipesEvent } from "../../src/lib/duel/pipesValve";
 import { rotateMask, tileOpenings } from "../../src/lib/duel/logic";
-import type { PipesPuzzleData, PushPuzzleData, SlideDir } from "../../src/lib/duel/types";
+import { encodeGear, gearDealOf, gearSolution, gearTrain, type GearAction } from "../../src/lib/duel/ringsGear";
+import type { PipesPuzzleData, PushPuzzleData, RingsPuzzleData, SlideDir } from "../../src/lib/duel/types";
 import { decodePushSolution, encodePushMoves, pushShutters, walkPushSolution } from "../../src/lib/duel/push";
 
 export interface LooksBox {
@@ -43,6 +44,13 @@ function heaveMoves(full: PushPuzzleData, state: string): SlideDir[] {
   const pushes = decodePushSolution(full.solution ?? ""), n = pushes.length;
   const upTo = state === "mid" ? Math.round(n * 0.55) : state.startsWith("loss") ? Math.max(0, n - 2) : n;
   return walkPushSolution(full.walls, full.pusher, full.crates, pushes.slice(0, upTo), pushShutters(full));
+}
+
+/** Turntable's shortest solution, whole for a win, two turns short for a loss, half for "mid". */
+function gearPlay(full: RingsPuzzleData, state: string): GearAction[] {
+  const deal = gearDealOf(full)!, all = gearSolution(gearTrain(deal.level), deal.start) ?? [], n = all.length;
+  const upTo = state === "mid" ? Math.floor(n / 2) : state.startsWith("loss") ? Math.max(0, n - 1) : n;
+  return all.slice(0, upTo).map((m, i) => ({ k: m.dir > 0 ? "r" : "l", i: m.ring, t: 4_000 + i * 2_500 }));
 }
 
 export const LOOKS_PLAYS: Record<string, LooksPlay> = {
@@ -105,5 +113,20 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
     answer: (raw, state) => encodePushMoves(heaveMoves(raw as PushPuzzleData, state.startsWith("loss") ? "loss" : "win")),
     winBox: { score: 194, shown: 194, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 24, shown: 24, max: 30 }, { name: "Moves", value: 20, shown: 20, max: 20 }], line: "Solved in 71.4 s" },
     lossBox: { score: 118, shown: 118, parts: [{ name: "Progress", value: 118, shown: 118, max: 149 }], line: "4 of 5 crates home" },
+  },
+  rings: {
+    winMs: 3600,
+    lossMs: 3500,
+    seed: (raw, state) => (state === "start" || state === "intro" ? {} : { gearActions: gearPlay(raw as RingsPuzzleData, state) }),
+    answer: (raw, state) => encodeGear(gearPlay(raw as RingsPuzzleData, state.startsWith("loss") ? "loss" : "win")),
+    after: async (page, raw, state) => {
+      // Mid-play stands with a wheel picked: the small one where there is one, as signed.
+      if (state !== "mid") return;
+      const deal = gearDealOf(raw as RingsPuzzleData)!, small = gearTrain(deal.level).rings.findIndex(([k]) => k === "P");
+      const box = await page.locator(`[data-game-stage] [data-rg-ring="${Math.max(0, small)}"]`).first().boundingBox();
+      if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    },
+    winBox: { score: 196, shown: 196, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 26, shown: 26, max: 30 }, { name: "Turns", value: 20, shown: 20, max: 20 }], line: "Solved in 31.8 s" },
+    lossBox: { score: 98, shown: 98, parts: [{ name: "Progress", value: 98, shown: 98, max: 130 }], line: "2 of 4 jewels placed" },
   },
 };

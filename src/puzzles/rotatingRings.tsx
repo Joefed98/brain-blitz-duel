@@ -34,6 +34,12 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { RingsGearPlate } from "@/components/puzzles/rings/RingsGearPlate";
 import { RingsGearStage } from "@/components/puzzles/rings/RingsGearStage";
 import { RingsGearReveal } from "@/components/puzzles/rings/RingsGearReveal";
+import { TurntableBoard } from "@/components/puzzles/pattern/looks/TurntableBoard";
+import { TurntableBox } from "@/components/puzzles/pattern/looks/TurntableBox";
+import { TurntableReveal } from "@/components/puzzles/pattern/looks/TurntableReveal";
+import { TURNTABLE_FINISH_MS, TurntableStage } from "@/components/puzzles/pattern/looks/TurntableStage";
+import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import "@/polish-pattern/rings-gear.css";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -92,10 +98,21 @@ const EXAMPLE_SEGMENTS = [0, 1, 0, 7, 0].map((offset) =>
  */
 const GEAR_EXAMPLE_TRAIN = gearTrain("easy");
 const GEAR_EXAMPLE_LAYOUT = gearPlateLayout(GEAR_EXAMPLE_TRAIN, 300, 260, 0);
-const GEAR_EXAMPLE_POSE = gearPose(GEAR_EXAMPLE_TRAIN, [1, 7, 0], { picked: 1 });
+const GEAR_EXAMPLE_POS = [1, 7, 0];
+const GEAR_EXAMPLE_POSE = gearPose(GEAR_EXAMPLE_TRAIN, GEAR_EXAMPLE_POS, { picked: 1 });
 
 function IntroExample() {
   if (dealPinned("ringsPreGears")) return <LegacyIntroExample />;
+  // ringsRev 6 (the December 2026 looks build): the same three wheels as they are played.
+  if (!prePatternDec22Pinned())
+    return (
+      <div className="rg-example" data-rg-example="">
+        <div className="tt-example">
+          <TurntableBoard train={GEAR_EXAMPLE_TRAIN} level="easy" pos={GEAR_EXAMPLE_POS} picked={1} />
+        </div>
+        <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (blue) turn, the other way.</p>
+      </div>
+    );
   return (
     <div className="rg-example" data-rg-example="">
       <RingsGearPlate train={GEAR_EXAMPLE_TRAIN} layout={GEAR_EXAMPLE_LAYOUT} pose={GEAR_EXAMPLE_POSE} artHidden={false} tags={[]} ids="rg-example" />
@@ -127,6 +144,7 @@ function LegacyIntroExample() {
  */
 function Stage(props: PuzzleStageProps) {
   const deal = useMemo(() => gearDealOf(props.puzzle.type === "rings" ? props.puzzle : null), [props.puzzle]);
+  if (deal && usesPatternDec22(props.puzzle, "rings")) return <TurntableStage {...props} deal={deal} />;
   if (deal) return <RingsGearStage {...props} deal={deal} />;
   return <LegacyStage {...props} />;
 }
@@ -248,6 +266,7 @@ function LegacyStage({
 
 function Reveal(props: PuzzleRevealProps) {
   const deal = gearDealOf(props.puzzle.type === "rings" ? props.puzzle : null);
+  if (deal && usesPatternDec22(props.puzzle, "rings")) return <TurntableReveal deal={deal} answer={props.myAnswer ?? ""} />;
   if (deal) return <RingsGearReveal deal={deal} answer={props.myAnswer ?? ""} />;
   return <LegacyReveal {...props} />;
 }
@@ -331,4 +350,5 @@ export const rotatingRingsPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: TURNTABLE_FINISH_MS, Box: TurntableBox }),
 };

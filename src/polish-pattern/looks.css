@@ -659,3 +659,264 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ Turntable: brass wheels on a brown metal deck. */
+.look[data-look="rings"] {
+  --look-button-top: #96552a;
+  --look-button-foot: #6a3617;
+  --look-button-line: #d08e52;
+}
+.tt-deck {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(75% 52% at 26% 24%, rgb(134 82 48 / 0.85), transparent),
+    linear-gradient(118deg, #6a3f27 0%, #5a2f20 42%, #3c1a13 82%, #331610);
+}
+.tt-deck::before,
+.tt-deck::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.6s ease-in-out;
+}
+.tt-deck::before {
+  background: radial-gradient(90% 70% at 40% 40%, #96602f, #5a3519);
+}
+.tt-deck::after {
+  background: linear-gradient(140deg, #3a2323, #21111a);
+  transition-duration: 0.5s;
+}
+.tt-deck[data-mood="win"]::before {
+  opacity: 0.86;
+}
+.tt-deck[data-mood="loss"]::after {
+  opacity: 0.55;
+}
+.tt-reveal {
+  position: relative;
+}
+.tt-reveal .tt-board {
+  position: absolute;
+  inset: 0;
+}
+.tt-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+.tt-board canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-family: inherit;
+}
+.tt-board .tt-wheel {
+  position: absolute;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  touch-action: manipulation;
+}
+.tt-board .tt-wheel:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.tt-link {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tt-turn {
+  position: absolute;
+  z-index: 2;
+  width: 103px;
+  height: 50px;
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  transform: translate(-50%, -50%);
+  border-radius: 14px;
+  background: #4a2410;
+  box-shadow: 0 0 0 1.5px #ffe6a6 inset, 0 0 0 1px #4a2410, 0 3px 6px rgb(0 0 0 / 0.4);
+}
+.tt-turn button {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(160deg, #ffeeb6, #fbcf78 48%, #efa945);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  transition: transform 90ms ease-out;
+}
+/* The pair stands 50 px tall; each half presses over 52 x 56. */
+.tt-turn button::after {
+  content: "";
+  position: absolute;
+  inset: -6px -1px;
+}
+.tt-turn button:active {
+  transform: scale(0.95);
+}
+.tt-turn svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #54280f;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tt-reveal,
+.tt-example {
+  border-radius: 14px;
+  overflow: hidden;
+  background:
+    radial-gradient(75% 52% at 26% 24%, rgb(134 82 48 / 0.85), transparent),
+    linear-gradient(118deg, #6a3f27 0%, #5a2f20 42%, #3c1a13 82%, #331610);
+}
+.tt-example {
+  width: 300px;
+  max-width: 100%;
+  height: 300px;
+}
+.tt-box {
+  position: relative;
+  width: 316px;
+  max-width: calc(100vw - 12px);
+  aspect-ratio: 1;
+  color: #ffe7a6;
+  filter: drop-shadow(0 9px 10px rgb(20 6 0 / 0.5));
+  animation: tt-box-mesh 900ms cubic-bezier(0.3, 0.75, 0.35, 1) both;
+}
+.tt-box[data-still] {
+  animation: none;
+}
+@keyframes tt-box-mesh {
+  0% {
+    opacity: 0;
+    transform: translate(46px, -14px) rotate(-74deg) scale(0.3);
+  }
+  18% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(28px, -4px) rotate(-45deg) scale(0.64);
+  }
+  78% {
+    transform: translate(4px, 0) rotate(-12deg) scale(0.92);
+  }
+  100% {
+    transform: none;
+  }
+}
+.tt-box > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tt-box-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tt-box-score {
+  margin-top: 60px;
+  height: 48px;
+  font-size: 41px;
+  line-height: 48px;
+  font-weight: 900;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.tt-box-score[data-pending] {
+  font-size: 18px;
+}
+.tt-box-rule {
+  width: 96px;
+  height: 1px;
+  margin-top: 2px;
+  background: #c98f45;
+}
+.tt-box-parts {
+  display: flex;
+  justify-content: center;
+  height: 82px;
+  gap: 4px;
+}
+.tt-box-parts p {
+  width: 68px;
+  padding-top: var(--drop);
+  text-align: center;
+}
+.tt-box[data-parts="4"] .tt-box-parts p {
+  width: 58px;
+}
+.tt-box-parts b {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 1.5px solid #a8662b;
+  box-shadow: inset 0 0 0 2px #31150a, inset 0 0 0 3px #8a4f20;
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.tt-box-parts span {
+  display: block;
+  font-size: 12.5px;
+  line-height: 14px;
+  font-weight: 600;
+  color: #fff4d4;
+}
+.tt-box-line {
+  display: grid;
+  place-items: center;
+  min-height: 26px;
+  max-width: 200px;
+  margin-top: 6px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 15px;
+  font-weight: 700;
+}
+.tt-box-button {
+  position: relative;
+  width: 147px;
+  height: 40px;
+  min-height: 40px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 20px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #3b1a0a;
+  background: linear-gradient(180deg, #ffdc8c, #ffc968);
+}
+.tt-box-button::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-box {
+    animation: none;
+  }
+}
