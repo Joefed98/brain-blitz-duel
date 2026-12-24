@@ -1,5 +1,7 @@
 # The combined show: round 2 (24 December 2026)
 
+**Joe has passed this as the direction.** Timings, data and what ships first are in [BUILD-NOTES.md](../BUILD-NOTES.md). Where the two differ, the notes are right.
+
 Mockups only; no app code. **A's broadcast, built out of B's stacks.** Your stack rises as you score: tall is winning, bright is right now. The pictures, the director's cuts and the crisp panels are A's.
 
 Open the [gallery](../index.html), or the sheets: [the twelve frames](contact-show.webp), [2, 6 and 16 players](contact-key.webp), [the extras](contact-extras.webp), [A, B and combined](three-way.webp), [the Captain's poses](poses.webp).

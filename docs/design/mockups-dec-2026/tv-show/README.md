@@ -1,6 +1,6 @@
 # The TV show: mockups (24 December 2026)
 
-**Round 2 is the live one:** A and B combined, in [round-2/README.md](round-2/README.md). What follows is round 1, kept as it was written, with Joe's answers added.
+**Round 2 is the show.** Joe has passed it: A and B combined, in [round-2/README.md](round-2/README.md). **To build it, start with [BUILD-NOTES.md](BUILD-NOTES.md).** What follows is round 1, kept as it was written, with Joe's answers added.
 
 Mockups only; no app code. Open [index.html](index.html) for every frame in order, or the contact sheets: [A](contact-a.webp), [B](contact-b.webp), [C](contact-c.webp), [B's key screens](contact-key.webp), [the phones](contact-phones.webp). The Captain's round, line by line, is in [host.md](host.md).
 
@@ -25,7 +25,7 @@ Mockups only; no app code. Open [index.html](index.html) for every frame in orde
 3. **Pictures.** One live picture, then the best moment. Head-to-head tables once a room of more than two can be paired up on the live server.
 4. **Party Night.** The vote, teams and the strip under a party game, once the party games are agreed.
 
-The voice can join at any step once it is recorded. Today's 28 commentary lines have no recordings yet.
+The voice can join at any step once it is recorded. Of today's 28 commentary lines, 25 are recorded, in the announcer's voice rather than the Captain's. (Corrected: this first said none were.)
 
 ## What I would cut
 
@@ -54,7 +54,7 @@ If the TV drops, the round carries on and the phones show the title, standings a
 - Players, scores and history are invented, and they add up from frame to frame. Game names and goal lines are from the code. Game pictures are the signed looks, so the score painted inside a picture's world may not match the caption beside it.
 - The Puck Rush frames use the server plan's Rally rule, first to five at 40 points each. I haven't checked Puck Rush's own live build.
 - Underdog's pick already exists in the code and is switched off.
-- "Best moment" needs each game to say what a good moment is. Most don't yet.
+- "Best moment" needs each game to say what a good moment is. (Corrected: about 50 arcade games already do. Near misses and fast starts are what's missing.)
 - I couldn't open Master Plan V2.1, so the pairing and party screens follow your summary of section 6.
 - Nothing has been seen on a real TV. The smallest text is 28 px at 1080p, measured on every frame (words painted inside a game picture aside).
 
