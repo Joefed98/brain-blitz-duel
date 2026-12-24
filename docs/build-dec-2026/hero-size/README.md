@@ -45,3 +45,22 @@ on 21 and 9. The change: `ACTION_DEMO_REVS` in `src/lib/duel/introDemo.functions
 re-records two runs in `scripts/fixtures/action-demos.json`. With them go one line each in `swing-x200-check.ts` (343) and
 `swing-overhaul-check.ts` (222), which name `SWING_REV_RACE` for the demo and the still. Until then the intro shows the Captain
 at his old size.
+
+## The batch health report's lines, on these stamps
+
+`docs/batch-health-dec24.md` (branch `claude/batch-health-dec24`) proposes new lines for five Grappler checks and `ricochet-mid-check`.
+It was written against the batch, which deals swingRev 21 and ricoRev 9. With this branch merged, use
+`check-lines-batch-health.patch` for those files instead: the same lines, naming 22 and 10. `swing-rev8-check` is the same in both.
+Tried in a scratch copy of this branch, not changed here:
+
+| Check | The report's lines as written | This patch |
+|---|---|---|
+| `swing-dark-check` | fail (1 of 16,579) | pass |
+| `swing-rework-check` | fail (1 of 2,926) | pass |
+| `swing-slide-check` | fail (1 of 996) | pass |
+| `swing-ladder-check` | not finished | pass (100) |
+| `ricochet-mid-check` | not tried | pass (90) |
+| `swing-rev8-check` | pass | pass |
+
+The report's High Rise lines (`skyline-rev12`, `-levels`, `-ladder`, `-overhaul`) pass here as written. If the intro demos are
+re-recorded, the demo lines in `swing-dark`, `swing-rework` and `swing-slide` name `SWING_REV_HERO` and `ricochet-mid`'s 2l names `MOON_REV_HERO`.
