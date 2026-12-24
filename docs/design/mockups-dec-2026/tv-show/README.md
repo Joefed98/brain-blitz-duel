@@ -1,5 +1,7 @@
 # The TV show: mockups (24 December 2026)
 
+**Round 2 is the live one:** A and B combined, in [round-2/README.md](round-2/README.md). What follows is round 1, kept as it was written, with Joe's answers added.
+
 Mockups only; no app code. Open [index.html](index.html) for every frame in order, or the contact sheets: [A](contact-a.webp), [B](contact-b.webp), [C](contact-c.webp), [B's key screens](contact-key.webp), [the phones](contact-phones.webp). The Captain's round, line by line, is in [host.md](host.md).
 
 **Recommendation: B, Full Charge, with the Captain on stage between rounds and a lit visor in the corner during play.** You can read it from the sofa in a second: tall is winning, bright is right now. It is also the lightest of the three for a cheap TV, and it looks the same whether the round is a puzzle, an arcade game or a party game.
@@ -39,12 +41,13 @@ The show is a list of slots, and an empty slot is skipped. **Classic** uses the 
 
 If the TV drops, the round carries on and the phones show the title, standings and winner themselves. The TV rejoins at the next round title, never mid-round. A room with no TV gets that phone version from the start.
 
-## Decisions for Joe
+## Joe's answers
 
-1. **Live numbers in puzzles.** Phones send only progress for puzzles today, never points. The puzzle frames show points and "a seven-letter word", which needs a new, display-only message. Without it the columns still rise, with no number on them. I'd start without it.
-2. **Showing a picture while others are still playing.** Everyone has the same deal, so a picture can give the course away. My rule: never show puzzles, and hold an arcade picture back until everybody still playing has passed that point. Head to head is safe to show live.
-3. **The final stays dark**, as it is now. Should a Party room be allowed to light it?
-4. **The Captain's twelve poses** are mine, made on his signed model. They need your yes before anyone builds them.
+1. **Live numbers in puzzles:** none to start with. The round 1 puzzle frames still show points; the round 2 ones don't.
+2. **Pictures while others are playing:** never a live puzzle. An arcade picture is held back until it can help nobody.
+3. **The final stays dark.** A Party room may choose to light it.
+4. **The Captain's twelve poses:** shown large on [one sheet](round-2/poses.webp), waiting for Joe's yes.
+5. **The direction:** A is the base, with B's stacks and colour. That is round 2.
 
 ## What to know about these frames
 

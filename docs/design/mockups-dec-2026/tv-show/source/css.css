@@ -10,3 +10,4 @@
 .row{display:flex;align-items:center}.c{text-align:center}.nw{white-space:nowrap}
 .cap{position:absolute;display:flex;align-items:center;gap:20px;padding:8px 32px 8px 14px;background:rgb(6 8 15/.92);border-radius:16px;border:2px solid var(--jz-line)}
 .cap img{width:68px;height:68px;object-fit:contain}.cap p{font-size:38px;line-height:46px;font-weight:700}
+.dsc{display:inline-block;border-radius:50%;overflow:visible;flex:none}.dsc img{border-radius:50%}
