@@ -1,21 +1,24 @@
 # Swerve: differences left from the signed pictures
 
-Built 24 December 2026. Sheets: `../sheets/swerve.jpg` (signed over built, 390×844 and 375×667), `../sheets/swerve-levels.jpg`
-(Easy, Hard, Expert). Most visible first. Files: `src/lib/arcade/swerve4Look.renderer.ts`, `swerve4End.renderer.ts`,
+Built 24 December 2026, second pass the same day. Sheets: `../../design/build-sheets-dec-2026/swerve/` (the compare tool's, built
+beside signed, both sizes). Most visible first. Files: `src/lib/arcade/swerve4Look.renderer.ts`, `swerve4End.renderer.ts`,
 `src/puzzles/boxes/swerveBox.tsx`, art `public/action/swerve/`.
 
-1. **Rocks are rounder.** Signed: ragged outlines, dents to about 12 % of the radius. Built: the outline is at most 2 px off
-   the sim's circle at the size drawn (the bounds rule), so a rock over 40 px in radius reads as a ball. The finishes' own
-   rocks, which the sim does not hold, are cut ragged (17 %). Closing this in play would need the sim's collision shape to change.
-2. **The teal rocks' veins cover less of the face** at sizes under 30 px: the signed ones are drawn with 2 to 3 px veins,
-   built about 1.5 px.
-3. **Loss: the planet stays where play had it** (top right, 236 px wide). The signed loss frames have it top left and about
-   300 px wide. Kept so nothing jumps when the finish starts.
-4. **Loss: what hit her is the rock that really did**, at its real side and size, so it is often a teal rock and not the
-   signed 230 px iron one at the right.
-5. **Loss, last frame: no cyan haze or drifting teal pieces at the left** (signed: seven pieces round (110, 420)).
-6. **Win: the wakes are blue white**, signed cream inside pale teal, and about 3 px narrower each.
-7. **Win: teal pieces left at the end are fewer** (built 6 to 8, signed about 14) and most are crystals, not cubes of stone.
-8. **Box: the line is the app's own wording** ("171 shards"; signed "Storm cleared") and takes two rows when it is over 18
-   letters. The plates carry the signed short names (Lance, Near miss, Shields).
-9. **Box: the hull's inner blue edge is about 1.5 px heavier** than signed, and the shell has no leather-like grain.
+## Needs Joe's decision
+
+1. **Big rocks are still a little rounder in play.** Signed: outlines dented to about 12 % of the radius. A rock may be drawn no
+   more than 2 px off the circle the sim collides, so built: corners 2 px out, dents 2 px in, and deeper shaded dents inside
+   the outline that read as a ragged edge. Going all the way needs a new collision shape on a new stamp.
+
+## Follows from the run itself (nothing to paint)
+
+2. **Loss: the rock at the end is the one that really hit her**, at its real side, so it is often a teal one at the left. Signed:
+   an iron one at the right that rolls out of the picture.
+3. **Win: the pink light behind the ship is the look picture's soft cloud**; the signed finish has a cloud of flat angular
+   facets, which came from its older sky.
+
+## Struck in the second pass
+
+Teal veins on small rocks; the loss's planet, top left at the signed size; the blue haze with eight teal pieces; the wreck
+pointing right over a dark sky; the win's cream wakes in pale teal and their width; about 14 pieces of stone left hanging;
+the box's words ("Storm cleared", "Last shield lost"); the box's inner blue edge and its grain.

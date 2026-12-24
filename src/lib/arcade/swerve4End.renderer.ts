@@ -10,7 +10,7 @@
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { actionGlow, actionHash as h01, actionImage, actionSprite, clamp01, mix, ramp } from "./actionArt";
 import { SV_BIG, SV_BLAST, SV_IRON, type SvState } from "./swerve2";
-import { sv4Burst, sv4Eye, sv4Frag, sv4Gem, sv4Lance, sv4Point, sv4Rock, sv4Ship, sv4SkyOf, SV4_VP_Y, SV4_W, type Sv4Draw, type Sv4Frame, type Sv4Sky } from "./swerve4Look.renderer";
+import { sv4Burst, sv4Eye, sv4Frag, sv4Gem, sv4Stone, sv4Lance, sv4Point, sv4Rock, sv4Ship, sv4SkyOf, SV4_VP_Y, SV4_W, type Sv4Draw, type Sv4Frame, type Sv4Sky } from "./swerve4Look.renderer";
 
 export const SWERVE_WIN_MS = 3600;
 export const SWERVE_LOSS_MS = 3400;
@@ -22,9 +22,10 @@ export const swerveOutcome = (s: Readonly<SvState>): RoundOutcome => (s.ended ==
 export function swerveFinishWorld(s: SvState, win: boolean, p: number, t: number): NonNullable<Sv4Draw["finish"]> {
   const from = sv4SkyOf(s);
   const sky: Sv4Sky = win
-    ? { storm: mix(from.storm, 0.55, ramp(0, 0.2, p)), dawn: mix(from.dawn, 1, ramp(0, 0.75, p)), planet: from.planet * (1 - ramp(0, 0.2, p)), grit: from.grit * (1 - ramp(0, 0.3, p)) }
-    : { ...from, storm: Math.max(from.storm, 0.4 * ramp(0.4, 1, p)) };
-  return { fade: win ? 1 - ramp(0.02, 0.2, p) : mix(1, 0.75, ramp(0.3, 1, p)), sky, noShip: true, t };
+    ? { storm: mix(from.storm, 0.55, ramp(0, 0.2, p)), dawn: mix(from.dawn, 1, ramp(0, 0.75, p)), planet: from.planet * (1 - ramp(0, 0.2, p)), grit: from.grit * (1 - ramp(0, 0.3, p)), plum: ramp(0, 0.35, p) }
+    : // The blow throws the camera round: the planet comes across to the signed place, top left.
+      { ...from, storm: Math.max(from.storm, 0.4 * ramp(0.4, 1, p)), swing: ramp(0.02, 0.42, p) };
+  return { fade: win ? 1 - ramp(0.02, 0.2, p) : mix(1, 0.75, ramp(0.3, 1, p)), sky, noShip: true, t, near: win ? 0 : ramp(0, 0.3, p) };
 }
 
 /** The storm's last wall: kind, where it stands (frame px), size across, turn, when the Lance opens it (seconds; none: it parts). */
@@ -41,7 +42,7 @@ const WALL: readonly { kind: number; x: number; y: number; d: number; rot: numbe
 function drawWin(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t: number): void {
   const vp = { x: SV4_W / 2, y: SV4_VP_Y };
   const start = sv4Point(sv4Eye(s), s.x / 256, s.y / 256, 0);
-  const come = ramp(0, 0.55, t);
+  const come = ramp(0, 0.3, t);
   const beam = ramp(0.55, 0.68, t) * (1 - ramp(1.55, 1.95, t));
   // The wall comes on, slow and heavy, and slides past on either side.
   const slide = t * 62 + t * t * 9;
@@ -52,14 +53,17 @@ function drawWin(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t: 
     if (r.open !== undefined && t >= r.open) {
       const dt = t - r.open;
       sv4Burst(ctx, x, y, r.d * 0.62, "#38f5df", clamp01(dt / 0.42), i * 9 + 2, 26);
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2 + h01(i * 11 + k, 3);
-        const d = r.d * (0.3 + (1 - Math.exp(-dt * 2.1)) * (1.5 + h01(i * 11 + k, 4) * 1.4));
-        const size = r.d * (0.3 + h01(i * 11 + k, 5) * 0.2);
-        const fx = x + Math.cos(a) * d;
-        const fy = y + Math.sin(a) * d + dt * dt * 5;
-        if (k % 3 === 0) sv4Frag(ctx, i + k, fx, fy, size, a + dt * (k % 2 ? 1.1 : -1.3));
-        else sv4Gem(ctx, i + k, fx, fy, size * 1.15, a + dt * (k % 2 ? 1.6 : -1.2));
+      // Cubes of its own stone, their veins alight, that hang in the air she leaves; a chip or two of crystal goes out quicker.
+      const bx = vp.x + (r.x - vp.x) + r.drift * r.open * 34;
+      const by = vp.y + (r.y - vp.y) + (r.open * 62 + r.open * r.open * 9) * (0.55 + r.d / 110);
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * Math.PI * 2 + h01(i * 11 + k, 3);
+        const d = r.d * (0.3 + (1 - Math.exp(-dt * 2.1)) * (1.3 + h01(i * 11 + k, 4) * 2.2));
+        const size = r.d * (0.34 + h01(i * 11 + k, 5) * 0.24);
+        const fx = bx + Math.cos(a) * d;
+        const fy = by + Math.sin(a) * d * 1.25 + dt * 16;
+        if (k === 6) sv4Gem(ctx, i + k, fx, fy, size, a + dt * 1.6, clamp01(1.6 - dt));
+        else sv4Stone(ctx, i * 5 + k, fx, fy, size, a + dt * (k % 2 ? 0.5 : -0.6));
       }
       return;
     }
@@ -78,14 +82,14 @@ function drawWin(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t: 
   // Her wakes run down out of the frame, parting a little, as straight as the beam was.
   const foot = frame.top + frame.H + 20;
   ctx.save();
-  ctx.globalCompositeOperation = "lighter";
   const long = ramp(0, 0.6, t);
   for (const side of [-1, 1]) {
     const x0 = x + side * 19 * scale;
     const y0 = y + 22 * scale;
     const y1 = mix(y0 + 150, foot, long);
     const x1 = x0 + side * (4 + (y1 - y0) * 0.02);
-    for (const [w, c, a] of [[21, "31,125,255", 0.3], [13, "60,200,255", 0.55], [5.2, "240,253,255", 1]] as const) {
+    // The signed wakes: cream inside pale teal glass, laid on, not added.
+    for (const [w, c, a] of [[27, "86,158,176", 0.5], [17, "128,216,236", 0.62], [8.6, "255,247,226", 1]] as const) {
       const g = ctx.createLinearGradient(0, y0, 0, y1);
       g.addColorStop(0, `rgba(${c},${a})`);
       g.addColorStop(0.7, `rgba(${c},${a * mix(0.25, 0.8, long)})`);
@@ -111,20 +115,41 @@ function drawWin(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t: 
   sv4Ship(ctx, x, y, { bank: (1 - ramp(0, 0.45, t)) * Math.sign(202 - start.x) * 0.4, scale, thrust: 1.2 + 0.9 * ramp(1.6, 2, t), lit: { colour: "#ffe0a0", a: 0.35 + 0.4 * go } });
 }
 
+/** What the field has left at the left of the loss (frame px): eight pieces of teal stone in their own blue haze. */
+const DEBRIS = [[45, 365, 26], [84, 353, 25], [57, 396, 24], [93, 380, 20], [102, 426, 21], [127, 405, 17], [111, 444, 20], [142, 431, 13]] as const;
+function drawDebris(ctx: CanvasRenderingContext2D, t: number): void {
+  const a = ramp(0, 0.45, t);
+  actionGlow(ctx, 76, 373 + t * 2, 78, "#2b7dff", 0.75 * a, 1.5);
+  actionGlow(ctx, 121, 428 + t * 2, 56, "#2b7dff", 0.7 * a, 1.5);
+  DEBRIS.forEach(([x, y, s], i) => sv4Frag(ctx, i, x - t * (1 + (i % 3)), y + t * 2, s * 1.2, i * 1.3 + t * (i % 2 ? 0.25 : -0.2), a));
+}
+
 function drawLoss(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t: number): void {
   const eye = sv4Eye(s);
   const ship = sv4Point(eye, s.x / 256, s.y / 256, 0);
   const hit = s.lastHit;
   const h = hit ? sv4Point(eye, hit.x / 256, hit.y / 256, 0) : { x: ship.x + 120, y: ship.y - 40, u: ship.u };
   const side = h.x >= ship.x ? 1 : -1;
+  // The light goes out of the sky behind the wreck, most at its foot.
+  const night = ramp(0.35, 2, t);
+  if (night > 0) {
+    const sky = ctx.createLinearGradient(0, frame.top, 0, frame.top + frame.H);
+    for (const [at, a] of [[0, 0.4], [0.35, 0.54], [0.62, 0.66], [1, 0.62]] as const) sky.addColorStop(at, `rgba(12,4,24,${(a * night).toFixed(3)})`);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, frame.top, frame.W, frame.H);
+  }
+  drawDebris(ctx, t);
   // The pieces settle where the signed picture has them, wherever she was hit.
   const foot = frame.top + frame.H;
   const C = { x: mix(ship.x, h.x, 0.32), y: mix(ship.y, h.y, 0.32) };
   // What hit her goes on through and past.
   const r = hit ? hit.r * h.u : 60;
   const iron = !hit || s.setup.rocks.some((q) => q.kind === SV_IRON && q.r === hit.r && Math.abs(q.z - hit.z) < 24);
-  const go = t * 60 + t * t * 26;
-  sv4Rock(ctx, h.x + side * go * 0.75, h.y + go * 1.15, r * (1 + t * 0.12), { kind: iron ? SV_IRON : SV_BIG, seed: 1, rot: 2.4 + t * 0.7 * side, k: frame.k, ragged: true, alpha: 1 - ramp(2.6, 3.4, t) * 0.6, light: { x: C.x, y: C.y, colour: "#ffb36b", a: 0.95 * (1 - ramp(0.5, 1.6, t)) } });
+  // It rolls up close to the camera and stops at the frame's edge, as large as the signed one.
+  const near = 1 - Math.exp(-t * 2.4);
+  const rx = mix(h.x, side > 0 ? 348 : 42, near);
+  const ry = mix(h.y, Math.min(foot - 235, 520) + t * 5, near);
+  sv4Rock(ctx, rx, ry, mix(r, 112, near), { kind: iron ? SV_IRON : SV_BIG, seed: 1, rot: 2.4 + t * 0.7 * side, k: frame.k, ragged: true, light: { x: C.x, y: C.y, colour: "#ffb36b", a: 0.95 * (1 - ramp(0.5, 1.6, t)) } });
   const fire = actionImage("swerve/fire0");
   const smoke = actionImage("swerve/burn0");
   const boom = ramp(0.06, 0.3, t);
@@ -160,7 +185,7 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t:
     const down = ramp(0.75, 2.7, t);
     const x = mix(mix(ship.x, mix(ship.x, 200, 0.4), up), 176, down);
     const y = mix(mix(ship.y, Math.max(frame.top + 250, ship.y - 150), up), foot - 172, down) + ramp(2.4, 3.4, t) * 5;
-    actionSprite(ctx, core, x, y, mix(110, 128, up) - 10 * down, mix(-0.55 + 0.45 * up, -2.25, down));
+    actionSprite(ctx, core, x, y, mix(110, 128, up) - 10 * down, mix(-0.55 + 0.45 * up, 0.93, down));
     actionGlow(ctx, x, y + 40 * (1 - down), 34, "#ff9a3c", 0.7 * (1 - ramp(1.2, 2.6, t)), 2);
   }
   sv4Burst(ctx, C.x, C.y, 86, "#ffb45a", clamp01((t - 0.05) / 0.75), 17, t > 0.05 ? 44 : 0);
@@ -213,9 +238,6 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t:
       ctx.stroke();
     }
   ctx.restore();
-  // The light goes.
-  ctx.fillStyle = `rgba(6,2,20,${0.16 * ramp(1, 3, t)})`;
-  ctx.fillRect(0, frame.top, frame.W, frame.H);
 }
 
 /** The finish over the field `drawSwerve4World` drew (the same frame and camera). `t` seconds in. */

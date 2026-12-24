@@ -132,13 +132,16 @@ const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(
 /* ================================ Rock sprites ================================ */
 
 /**
- * The outline cuts: the baked asteroid's outline is within 1.2 % of a circle; a smaller drawing takes deeper facets, never
- * deeper than 2 px at the largest radius it is drawn at (`upTo`, screen px).
+ * The outline cuts: dents never deeper than 2 px inside the sim's circle at the largest radius a cut is drawn at (`upTo`,
+ * screen px), and the corners between them stand up to `SV4_OVER` outside it, so the outline is as ragged as the 2 px rule
+ * lets it be: twice what the inside alone would give.
  */
+export const SV4_OVER = 1.8;
 export const SV4_CUTS: readonly { upTo: number; cut: number }[] = [
   { upTo: 16, cut: 0.11 },
   { upTo: 34, cut: 0.056 },
   { upTo: 76, cut: 0.025 },
+  { upTo: 150, cut: 0.0125 },
   { upTo: 400, cut: 0.012 },
 ];
 /** The level's facets: twelve corners at the full radius, each side between them cut in by up to `cut` of it. */
@@ -160,22 +163,50 @@ interface RockArt {
   haze: HTMLCanvasElement;
 }
 const rocks = new Map<string, RockArt | null>();
+/** How far a facet stands out of the sim's circle (0 to 1 of the 2 px outside it): the corners, not the dents. */
+const cornerOf = (k: number, cut: number): number => clamp01(1 - (1 - k) / Math.max(1e-6, cut * 0.55));
 const HAZE = "#3b1f74";
 const TEAL_ROCKS = ["swerve/teal0", "swerve/teal1", "swerve/teal2"] as const;
 const IRON_ROCKS = ["swerve/iron0", "swerve/iron1"] as const;
 const rockName = (kind: number, seed: number): ActionArtName =>
   kind === SV_IRON ? IRON_ROCKS[seed % 2]! : kind === SV_BLAST ? "swerve/orange0" : TEAL_ROCKS[seed % 3]!;
 
+/** The room outside the sim's circle at a cut, as a share of the radius: 1.8 px at the largest radius the cut is drawn at. */
+const overOf = (L: number): number => SV4_OVER / SV4_CUTS[L]!.upTo;
+const levelOf = (screenR: number): number => {
+  const level = SV4_CUTS.findIndex((c) => screenR <= c.upTo);
+  return level < 0 ? SV4_CUTS.length - 1 : level;
+};
+
+/** Teal veins read 2 to 3 px wide however small the rock is drawn: the picture's own veins, thickened in its light. */
+function thicken(body: CanvasRenderingContext2D, px: number, by: number): void {
+  const veins = actionCanvas(px, px);
+  if (!veins) return;
+  veins.ctx.drawImage(body.canvas, 0, 0);
+  const d = veins.ctx.getImageData(0, 0, px, px);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const glow = Math.min(d.data[i + 1]!, d.data[i + 2]!) - d.data[i]!;
+    d.data[i + 3] = (d.data[i + 3]! * Math.max(0, Math.min(255, (glow - 84) * 6))) / 255;
+    d.data[i] = 92;
+    d.data[i + 1] = 246;
+    d.data[i + 2] = 222;
+  }
+  veins.ctx.putImageData(d, 0, 0);
+  body.save();
+  body.globalCompositeOperation = "source-atop";
+  for (let i = 0; i < 8; i++) body.drawImage(veins.canvas, Math.cos((i / 8) * TAU) * by, Math.sin((i / 8) * TAU) * by);
+  body.restore();
+}
+
 /** The rock's picture at a size (screen px radius), cut and hazed once and kept. */
 function rockArt(name: ActionArtName, screenR: number, ragged = false): RockArt | null {
-  const level = SV4_CUTS.findIndex((c) => screenR <= c.upTo);
-  const L = level < 0 ? SV4_CUTS.length - 1 : level;
+  const L = levelOf(screenR);
   const key = `${name}:${ragged ? "r" : L}`;
   const known = rocks.get(key);
   if (known !== undefined) return known;
   const img = actionImage(name);
   if (!img) return null;
-  const px = ragged ? 384 : [64, 136, 304, 384][L]!;
+  const px = ragged ? 384 : [64, 136, 304, 384, 384][L]!;
   const body = actionCanvas(px, px);
   const haze = actionCanvas(Math.min(px, 136), Math.min(px, 136));
   if (!body || !haze) {
@@ -183,14 +214,37 @@ function rockArt(name: ActionArtName, screenR: number, ragged = false): RockArt 
     return null;
   }
   body.ctx.imageSmoothingQuality = "high";
-  if (ragged || L < SV4_CUTS.length - 1) {
+  {
     const seed = name.length * 13 + name.charCodeAt(name.length - 1);
     body.ctx.beginPath();
-    for (const q of sv4Facets(seed, ragged ? 0.17 : SV4_CUTS[L]!.cut)) body.ctx.lineTo(px / 2 + Math.cos(q.a) * q.k * (px / 2 - 0.5), px / 2 + Math.sin(q.a) * q.k * (px / 2 - 0.5));
+    const cut = ragged ? 0.17 : SV4_CUTS[L]!.cut;
+    const over = ragged ? 0 : overOf(L);
+    for (const q of sv4Facets(seed, cut)) {
+      const k = (q.k + over * cornerOf(q.k, cut)) / (1 + over);
+      body.ctx.lineTo(px / 2 + Math.cos(q.a) * k * (px / 2 - 0.5), px / 2 + Math.sin(q.a) * k * (px / 2 - 0.5));
+    }
     body.ctx.closePath();
     body.ctx.clip();
   }
   body.ctx.drawImage(img, 0, 0, px, px);
+  if (!ragged && L < 2 && name.startsWith("swerve/teal")) thicken(body.ctx, px, L === 0 ? 0.9 : 1.1);
+  if (!ragged) {
+    // The signed dents, 12 % deep, as stone in its own shade: the outline keeps to the sim's circle, the light does not.
+    body.ctx.save();
+    body.ctx.beginPath();
+    body.ctx.rect(0, 0, px, px);
+    const seed = name.length * 7 + name.charCodeAt(name.length - 1) * 3;
+    sv4Facets(seed, L === 0 ? 0.24 : 0.19).forEach((q, i) => {
+      const x = px / 2 + Math.cos(q.a) * q.k * (px / 2);
+      const y = px / 2 + Math.sin(q.a) * q.k * (px / 2);
+      if (i) body.ctx.lineTo(x, y);
+      else body.ctx.moveTo(x, y);
+    });
+    body.ctx.closePath();
+    body.ctx.fillStyle = "rgba(20,12,36,0.76)";
+    body.ctx.fill("evenodd");
+    body.ctx.restore();
+  }
   const h = haze.canvas.width;
   haze.ctx.drawImage(body.canvas, 0, 0, h, h);
   haze.ctx.globalCompositeOperation = "source-in";
@@ -246,8 +300,9 @@ export function sv4Rock(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
     ctx.globalAlpha = 1;
     return;
   }
-  actionSprite(ctx, art.body, x, y, r * 2, o.rot, alpha);
-  if (fog > 0.02) actionSprite(ctx, art.haze, x, y, r * 2, o.rot, alpha * fog);
+  const w = r * 2 * (o.ragged ? 1 : 1 + overOf(levelOf(r * o.k)));
+  actionSprite(ctx, art.body, x, y, w, o.rot, alpha);
+  if (fog > 0.02) actionSprite(ctx, art.haze, x, y, w, o.rot, alpha * fog);
   if (o.light && r > 5) litFace(ctx, x, y, r, { ...o.light, a: o.light.a * alpha }, o.ragged ? 0.84 : 0.975);
   if (o.flare) actionGlow(ctx, x, y, r * 1.02, "#7dffe6", 0.5 * o.flare * alpha, 1.5);
 }
@@ -363,6 +418,10 @@ export interface Sv4Sky {
   planet: number;
   /** Expert's debris storm: grit in the air. */
   grit: number;
+  /** A finish's own place for the planet, 0 where play has it to 1. */
+  swing?: number;
+  /** The light of open space, warm over the whole sky (the win). */
+  plum?: number;
 }
 
 function drawSky(ctx: CanvasRenderingContext2D, frame: Sv4Frame, ratio: number, eye: Sv4Eye, tick: number, sk: Sv4Sky, still: boolean, planetAt = { x: 268, y: 96, w: 236 }): void {
@@ -378,10 +437,12 @@ function drawSky(ctx: CanvasRenderingContext2D, frame: Sv4Frame, ratio: number, 
   const py = eye.y * 0.08;
   if (sk.planet > 0.01) {
     const img = actionImage("swerve/planet");
-    const x = planetAt.x + px;
-    const y = planetAt.y + py;
-    actionGlow(ctx, x, y, planetAt.w * 0.42, "#8a4dff", 0.3 * sk.planet, 1.5);
-    if (img) actionSprite(ctx, img, x, y, planetAt.w, 0.02, sk.planet);
+    const go = sk.swing ?? 0;
+    const w = mix(planetAt.w, 300, go);
+    const x = mix(planetAt.x, 93, go) + px * (1 - go);
+    const y = mix(planetAt.y, 112, go) + py * (1 - go);
+    actionGlow(ctx, x, y, w * 0.42, "#8a4dff", 0.3 * sk.planet, 1.5);
+    if (img) actionSprite(ctx, img, x, y, w, 0.02, sk.planet);
   }
   if (sk.storm > 0.01) {
     const g = ctx.createRadialGradient(SV4_W / 2, SV4_VP_Y, 40, SV4_W / 2, SV4_VP_Y, 520);
@@ -389,6 +450,10 @@ function drawSky(ctx: CanvasRenderingContext2D, frame: Sv4Frame, ratio: number, 
     g.addColorStop(0.45, `rgba(6,2,26,${0.42 * sk.storm})`);
     g.addColorStop(1, `rgba(4,1,18,${0.58 * sk.storm})`);
     ctx.fillStyle = g;
+    ctx.fillRect(0, frame.top, frame.W, frame.H);
+  }
+  if (sk.plum) {
+    ctx.fillStyle = `rgba(78,28,64,${0.4 * sk.plum})`;
     ctx.fillRect(0, frame.top, frame.W, frame.H);
   }
   if (sk.dawn > 0.005) sv4Dawn(ctx, SV4_W / 2, SV4_VP_Y, 6 + 46 * sk.dawn, Math.min(1, 0.3 + sk.dawn));
@@ -466,6 +531,53 @@ export function sv4Gem(ctx: CanvasRenderingContext2D, n: number, x: number, y: n
 export function sv4Frag(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, s: number, rot: number, alpha = 1): void {
   const img = actionImage(FRAGS[Math.abs(n) % 4]!);
   if (img) actionSprite(ctx, img, x, y, s, rot, alpha);
+}
+
+const STONES: readonly (readonly (readonly [number, number])[])[] = [
+  [[8, 30], [46, 6], [90, 22], [84, 72], [48, 92], [12, 70]],
+  [[14, 14], [82, 8], [92, 58], [60, 90], [10, 78]],
+  [[20, 8], [74, 16], [94, 50], [70, 88], [18, 84], [4, 44]],
+];
+const stones = new Map<number, HTMLCanvasElement | null>();
+/** A cube of teal-veined stone (the win's), `s` px across: two lit faces and one in shade. */
+export function sv4Stone(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, s: number, rot: number, alpha = 1): void {
+  const v = Math.abs(n) % STONES.length;
+  if (!stones.has(v)) {
+    const img = actionImage(TEAL_ROCKS[v]!);
+    if (!img) return;
+    const made = actionCanvas(96, 96);
+    if (made) {
+      const g = made.ctx;
+      const pts = STONES[v]!;
+      g.beginPath();
+      for (const [px, py] of pts) g.lineTo(px, py);
+      g.closePath();
+      g.save();
+      g.clip();
+      g.drawImage(img, -36, -30, 176, 176);
+      thicken(g, 96, 1);
+      const face = (i: number, j: number, fill: string) => {
+        g.fillStyle = fill;
+        g.beginPath();
+        g.moveTo(50, 46);
+        for (let k = i; k <= j; k++) g.lineTo(pts[k % pts.length]![0], pts[k % pts.length]![1]);
+        g.closePath();
+        g.fill();
+      };
+      face(0, 2, "rgba(176,206,214,0.16)");
+      face(2, 3, "rgba(120,160,170,0.05)");
+      face(3, pts.length, "rgba(8,10,28,0.3)");
+      g.restore();
+      g.strokeStyle = "rgba(176,214,218,0.55)";
+      g.lineWidth = 2;
+      g.stroke();
+    }
+    stones.set(v, made?.canvas ?? null);
+  }
+  const art = stones.get(v);
+  if (!art) return;
+  actionGlow(ctx, x, y, s * 0.9, "#1fead6", 0.22 * alpha, 2);
+  actionSprite(ctx, art, x, y, s, rot, alpha);
 }
 
 /** Broken rock: its own stone flung out, open faces alight, `t` seconds after the break. `R` is the rock's drawn radius. */
@@ -705,7 +817,7 @@ export interface Sv4Draw {
   /** The picture's foot (px): below the canvas where the scenery runs on under it. */
   foot?: number;
   /** The finish has the ship and the sky (swerve4End.renderer.ts): the field alone is drawn, `fade` of it left. */
-  finish?: { fade: number; sky: Sv4Sky; noShip: boolean; t: number };
+  finish?: { fade: number; sky: Sv4Sky; noShip: boolean; t: number; /** How much of the near field is gone (the loss keeps the far one). */ near?: number };
 }
 
 export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size: CanvasSize, o: Sv4Draw): void {
@@ -744,6 +856,7 @@ export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size
         const come = clamp01((SEE - q.ahead) / 120);
         const id = q.rock.id * 7 + (q.rock.vx > 0 ? 3 : 0);
         // The storm's grit hides the far field, never the next second and a half.
+        const near = o.finish?.near ? 1 - o.finish.near * ramp(860, 640, q.ahead) : 1;
         const dust = grit && q.ahead > 90 * SV_V ? Math.max(0.12, 1 - (q.ahead - 90 * SV_V) / 240) : 1;
         const spin = (h01(id, 81) - 0.5) * 0.03;
         let light: RockLook["light"] = null;
@@ -775,7 +888,7 @@ export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size
           ctx.restore();
         }
         sv4Rock(ctx, p.x, p.y, r, {
-          kind: q.rock.kind, seed: id, rot: h01(id, 84) * TAU + (still ? 0 : s.tick * spin), fog: Math.pow(far, 1.2) * 0.62, alpha: pass * come * dust * fade, light, k: frame.k,
+          kind: q.rock.kind, seed: id, rot: h01(id, 84) * TAU + (still ? 0 : s.tick * spin), fog: Math.pow(far, 1.2) * 0.62, alpha: pass * come * dust * fade * near, light, k: frame.k,
           flare: lock && lock.rock === q.rock ? 0.75 + 0.25 * Math.sin(s.tick * 0.25) : 0,
         });
       },

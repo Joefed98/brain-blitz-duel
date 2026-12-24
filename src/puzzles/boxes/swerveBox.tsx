@@ -37,6 +37,8 @@ const PLACE: Readonly<Record<string, number>> = { Shards: 0, "Lance breaks": 1, 
 
 export function SwerveBox() {
   const box = usePerformanceBox();
+  // The stored line counts the shards, which the first plate has; the signed shield says how it ended. Any other line is said as it is.
+  const line = /^\d+ shards?$/i.test(box.line) ? (box.outcome.result === "win" ? "Storm cleared" : "Last shield lost") : box.line;
   const ref = useArrival<HTMLDivElement>(
     box.still,
     [
@@ -73,10 +75,16 @@ export function SwerveBox() {
             <stop stopColor="#1b3a66" />
             <stop offset="1" stopColor="#0d213f" />
           </linearGradient>
+          <filter id="swb-grain" x="0" y="0" width="1" height="1">
+            <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" />
+            <feColorMatrix values="0 0 0 0 .5  0 0 0 0 .66  0 0 0 0 .86  0 0 0 .9 -.36" />
+            <feComposite operator="in" in2="SourceGraphic" />
+          </filter>
         </defs>
         <path d="M0 18L101 52l31-16L173 2l41 34 31 16L346 18l-34 128-33 0-39 74-67 62-67-62-39-74-33 0z" fill="url(#swb-hull)" stroke={GOLD} strokeWidth="3" strokeLinejoin="round" />
-        <path d="M8 26L101 58l34-17L173 9l38 32 34 17L338 26l-30 114-33 0-39 76-63 58-63-58-39-76-33 0z" fill="none" stroke="#2f66a8" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M8 26L101 58l34-17L173 9l38 32 34 17L338 26l-30 114-33 0-39 76-63 58-63-58-39-76-33 0z" fill="none" stroke="#24548c" strokeWidth="2.4" strokeLinejoin="round" />
         <path d="M14 33L101 63l36-18L173 15l36 30 36 18L332 33l-27 102" fill="none" stroke="#071229" strokeWidth="2" />
+        <path d="M10 28L101 58l34-17L173 10l38 31 34 17L336 28l-30 112-33 0-39 76-61 57-61-57-39-76-33 0z" fill="#fff" filter="url(#swb-grain)" opacity=".34" />
         <ellipse cx="173" cy="108" rx="96" ry="62" fill="url(#swb-glow)" />
         <path d="M152 38l21-17 21 17M158 42l15-12 15 12" fill="none" stroke={CYAN} strokeWidth="1.8" strokeLinecap="round" />
         {PLATES.map((p, i) => (
@@ -98,7 +106,7 @@ export function SwerveBox() {
           </g>
         ))}
         {digits === null && box.score.text ? <FitText x={173} y={152} size={15} max={92} style={{ fill: MINT, fontWeight: 800 }}>{box.score.text}</FitText> : null}
-        {twoRows(box.line).map((row, i, all) => (
+        {twoRows(line).map((row, i, all) => (
           <FitText key={i} x={173} y={204 - (all.length - 1 - i) * 17} size={15} max={all.length > 1 && i === 0 ? 100 : 128} style={{ fill: CYAN, fontWeight: 800 }}>{row}</FitText>
         ))}
       </svg>
