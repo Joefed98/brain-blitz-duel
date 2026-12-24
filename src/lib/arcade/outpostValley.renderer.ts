@@ -1647,7 +1647,7 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
   }
   if (S.look.crack) {
     // Only the crystal's crack stands over the dusk; the base stays dark under it.
-    crystal(c, cx, cy - 15.5 * SEE_Z * k - 2 * k, 1.12 * k, 1, S.look.crack, 0);
+    crystal(c, cx, cy - 15.5 * SEE_Z * k - 2 * k, 1.12 * k, 0, 1, S.look.crack, 0);
   }
   c.restore();
   const beat = t >= 2 && early > 0 ? clamp((t - 2) / 1.3) : -1;
