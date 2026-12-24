@@ -20,7 +20,7 @@ From `docs/gameplay/games/curling.md`. Rooms deal curlRev 7 at every level; curl
 - **The finger** (`src/lib/arcade/curlingHand.ts`, input only): above row 440 it holds the target, below it the stone; sideways
   first is the start slide, up first the push. The power is the push's speed over its last 80 ms (`curlPushWeight`), the same
   figure the bar shows as it lifts.
-- **Deal:** curlRev 6's (`curlingDealV6.server.ts`), 60 seeds a level, its perfect plans played with push-offs.
+- **Deal:** curlRev 6's (`curlingDealV6.server.ts`), 56, 55, 50 and 55 seeds from Easy to Expert, its perfect plans played with push-offs.
 
 ## The agreed gameplay (curlRev 6, 22 Dec 2026)
 
