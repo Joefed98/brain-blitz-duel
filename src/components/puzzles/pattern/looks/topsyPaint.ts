@@ -4,11 +4,15 @@
  *
  * Units are squares. The tray's middle is (0, 0), x to the right, y towards the player, z up out of the floor.
  */
+import { COLOUR_MARK_PATH, drawColourMark } from "@/lib/colourMark";
 import type { TopsyBoard } from "@/lib/duel/topsy";
 import { TOPSY_SIZE, topsyBarCells } from "@/lib/duel/topsy";
+import { prefersMoreContrast } from "@/lib/motion";
 
 /** The marbles and their cups, in ball order. */
 export const TOPSY_HUES = ["#f6d20a", "#10cfa2", "#b98cf7", "#f9307c", "#2489f4", "#f7570f", "#93d615", "#f3eff4"] as const; // design-lint-ignore (marble art)
+/** The phone's Increase Contrast: each marble's own shape, on it and in its cup, in the same order. */
+export const TOPSY_MARKS = (["YELLOW", "GREEN", "PURPLE", "PINK", "BLUE", "RED", "LIME", "SILVER"] as const).map((c) => COLOUR_MARK_PATH[c]);
 
 const HALF = TOPSY_SIZE / 2;
 /** The rim's width and height, how deep the tray's side goes, and a stone's height. */
@@ -112,6 +116,7 @@ function path(ctx: CanvasRenderingContext2D, pts: readonly Pt[]) {
 
 /** Paints the whole tray. The context is scaled to CSS px already. */
 export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyScene, ratio: number): void {
+  const marks = prefersMoreContrast();
   const { cell } = g, a = s.angle, night = "#120a1c";
   const at = (x: number, y: number, z: number) => topsyPoint(g, x, y, z, a);
   /** How far towards the player a place on the tray is: what is drawn later. */
@@ -278,6 +283,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
     ctx.ellipse(px - r * 0.12, py + r * 0.24, r * 0.2, r * 0.09, -0.3, 0, 7);
     ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
     ctx.fill();
+    if (marks) drawColourMark(ctx, TOPSY_MARKS[i]!, px, py, r * 1.05);
     if (lost) ring(px, py, r * 1.12);
   });
   ctx.restore(); // the floor's clip
@@ -340,6 +346,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
     mark([[-1.1 * d, 0], [0.98 * d, 0]], pale, 0.16);
     mark([[-1.06 * d, 0], [0.86 * d, 0]], mix(TOPSY_HUES[spin.ball]!, "#ffffff", 0.08), 0.09);
     mark([[0.66 * d, -0.24], [1.08 * d, 0], [0.66 * d, 0.24]], pale, 0.12);
+    if (marks) drawColourMark(ctx, TOPSY_MARKS[spin.ball]!, ...at(x, y + 0.02, up), cell * 0.5);
     ctx.restore();
   };
 
@@ -414,6 +421,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
         ctx.arc(px, py, r * 0.26, 0, 7);
         ctx.fillStyle = dim(TOPSY_HUES[bar.ball]!, 0.3);
         ctx.fill();
+        if (marks) drawColourMark(ctx, TOPSY_MARKS[bar.ball]!, px, py, r * 0.8);
       },
     });
   }
@@ -458,6 +466,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
         ctx.beginPath();
         ctx.ellipse(px + r * 0.3, py + r * 0.2, r * 0.16, r * 0.045, 0.62, 0, 7);
         ctx.fill();
+        if (marks) drawColourMark(ctx, TOPSY_MARKS[i]!, px, py, r * 1.15);
         // Home: the cup's rim holds it, a bright line under it.
         if (ball.home) {
           ctx.beginPath();

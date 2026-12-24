@@ -4,14 +4,16 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 
+import { ColourMark } from "@/components/puzzles/ColourMark";
 import { usePrefersReducedMotion } from "@/components/puzzles/GridDrag";
 import { canvasRatio } from "@/lib/battery";
 import { TOPSY_HOME, TOPSY_SIZE, type TopsyBoard, type TopsyState } from "@/lib/duel/topsy";
 import type { GravityDir } from "@/lib/duel/types";
+import { useMoreContrast } from "@/lib/motion";
 import { TOPSY_BAR_MS, TOPSY_SPIN_MS } from "@/lib/levels/pattern/gravity.levels";
 
 import type { FinishClock } from "./lookKit";
-import { TOPSY_HUES, paintTopsy, squareAt, topsyGeo, topsyPoint, topsyTall } from "./topsyPaint";
+import { TOPSY_HUES, TOPSY_MARKS, paintTopsy, squareAt, topsyGeo, topsyPoint, topsyTall } from "./topsyPaint";
 import "./topsy.css";
 
 export const TOPSY_LOOK_FINISH_MS = { win: 3800, loss: 3500 } as const;
@@ -241,6 +243,7 @@ export function TopsyCups({ state, size, gap, rows, clock }: { state: TopsyState
   const id = useId().replace(/[^A-Za-z0-9_-]/g, "");
   const n = state.balls.length, home = state.balls.filter((b) => b === TOPSY_HOME).length;
   const won = clock?.outcome.result === "win", lost = clock?.outcome.result === "loss";
+  const marks = useMoreContrast();
   return (
     <div className="topsy-cups" data-topsy-rings="" role="img" aria-label={`${home} of ${n} marbles home`} data-ending={clock?.outcome.result} style={{ gridTemplateColumns: `repeat(${Math.ceil(n / rows)}, ${size}px)`, gap: `${rows > 1 ? 13 : 0}px ${gap}px`, ...clock?.style } as CSSProperties}>
       {state.balls.map((cell, i) => {
@@ -269,6 +272,7 @@ export function TopsyCups({ state, size, gap, rows, clock }: { state: TopsyState
                   </g>
                 </>
               ) : null}
+              {marks ? <ColourMark of={TOPSY_MARKS[i]!} x={24} y={24} size={20} /> : null}
             </svg>
             {won || (lost && !full) ? <i data-fx="" className="topsy-cup-ring" /> : null}
           </span>
