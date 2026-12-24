@@ -454,6 +454,11 @@ export const goldrushRoundEnd = arcadeRoundEnd<Goldrush2State>({
   outcome: (s) => (s.rev === GOLDRUSH_REV_DEEP ? scoreOutcome(goldrush2Score(s)) : null),
   finishMs: { win: GOLDRUSH_FINISH_MS, loss: GOLDRUSH_FINISH_MS },
   marquee: true,
+  // The signed result lines, where the load stored as still aboard bears them out; else the reveal's own line.
+  line: ({ extra, score }) =>
+    typeof extra["aboard"] !== "number" ? null
+    : score >= 150 ? (extra["aboard"] === 0 ? "Last haul banked" : null)
+    : extra["aboard"] > 0 ? "Cargo lost at zero" : null,
   Box: GoldrushBox,
 });
 

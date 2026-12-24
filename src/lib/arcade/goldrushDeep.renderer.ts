@@ -17,7 +17,7 @@ import {
 import { bakeCell, bodyArt, charge, depot, DRILL_AT, DRILL_REST, drillArt, dusk, GEM_LIGHT, N, objectArt, STRATA } from "./goldrushArt.renderer";
 import { banked, endClock, type EndClock } from "./retroEnd.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
-import type { FootSize } from "./retroFoot.renderer";
+import { sidePanel, type FootSize } from "./retroFoot.renderer";
 import { bits, clamp, crisp, css, easeIn, easeOut, glow, hash, lerp, mix, neon, pixelArt, puff, sheet, smooth, spark, starburst, TAU, type Ctx } from "./retroGlow.renderer";
 
 /** The finish's length (ms), win or loss. */
@@ -171,8 +171,10 @@ function bake(view: View, s: Goldrush2State, AH: number, all: boolean): void {
     return nowMs() < until;
   };
   for (let j = top; j <= end; j++) for (let i = 0; i < WIDE; i++) if (view.stale[j * WIDE + i] === 2 && !one(j, i)) return;
-  for (let j = top; j <= end; j++) for (let i = 0; i < WIDE; i++) if (view.stale[j * WIDE + i] && !one(j, i)) return;
-  if (all) return;
+  // The ground in view is finished whatever it takes once play is on: a jump of the camera never shows it bare.
+  const must = s.tick > 0;
+  for (let j = top; j <= end; j++) for (let i = 0; i < WIDE; i++) if (view.stale[j * WIDE + i] && !one(j, i) && !must) return;
+  if (all || nowMs() >= until) return;
   for (let r = 1; r < view.rows + FLOOR; r++) {
     for (const j of [end + r, top - r]) {
       if (j < 1 || j >= view.rows + FLOOR) continue;
@@ -182,16 +184,39 @@ function bake(view: View, s: Goldrush2State, AH: number, all: boolean): void {
 }
 
 /* ── the pieces ── */
+/** Which rock each cell shows, brown or grey. Kept from frame to frame, so a rock that falls keeps its own look. */
+const looks = new WeakMap<View, Map<number, number>>();
+/** A rock as the lamp lights it: pale stone needs far less added light than the dark ground, or it burns out to white. */
+const dims = new WeakMap<object, ArtCanvas>();
+function dimmed(art: ArtCanvas): ArtCanvas {
+  const had = dims.get(art);
+  if (had) return had;
+  const out = artCanvas(art.width, art.height);
+  const c = out && (artContext(out) as Ctx | null);
+  if (!out || !c) return art;
+  c.drawImage(art, 0, 0);
+  c.globalCompositeOperation = "source-atop";
+  c.fillStyle = "rgba(0,0,0,0.76)";
+  c.fillRect(0, 0, art.width, art.height);
+  dims.set(art, out);
+  return out;
+}
 /** Everything standing in the cells between two rows, in art px from (ox, oy). */
-function things(ctx: Ctx, s: Goldrush2State, r0: number, r1: number, ox: number, oy: number, eaten: number): void {
+function things(ctx: Ctx, view: View, s: Goldrush2State, r0: number, r1: number, ox: number, oy: number, eaten: number, lamplit = false): void {
   const moving = new Map(s.loose.map((l) => [l.c, l]));
-  for (let j = Math.max(1, r0); j <= Math.min(s.rows - 1, r1); j++) {
+  const look = looks.get(view) ?? new Map<number, number>();
+  looks.set(view, look);
+  // From the bottom up, so a rock that has just fallen still finds its look in the cell it left.
+  for (let j = Math.min(s.rows - 1, r1); j >= Math.max(1, r0); j--) {
     for (let i = 0; i < GR2_COLS; i++) {
       const c = j * GR2_COLS + i;
       const cell = s.grid[c]!;
+      if (cell !== GR2_ROCK) look.delete(c);
       if ((cell !== GR2_ROCK && cell < GR2_GEM) || c === eaten) continue;
-      const art = objectArt(cell, i);
-      if (!art) continue;
+      if (cell === GR2_ROCK && !look.has(c)) look.set(c, (moving.get(c)?.st === 2 ? look.get(c - GR2_COLS) : undefined) ?? c);
+      const own = objectArt(cell, look.get(c) ?? c);
+      if (!own) continue;
+      const art = lamplit && cell === GR2_ROCK ? dimmed(own) : own;
       const l = moving.get(c);
       let dx = 0;
       let dy = 0;
@@ -246,7 +271,7 @@ function lamp(ctx: Ctx, s: Goldrush2State, view: View, d: Digger, ox: number, oy
   L.fillStyle = "#000000";
   L.fillRect(0, 0, LAMP, LAMP);
   L.drawImage(view.cave, x0 + N, y0, LAMP, LAMP, 0, 0, LAMP, LAMP);
-  things(L, s, Math.floor(y0 / N), Math.floor((y0 + LAMP) / N) + 1, x0, y0, -1);
+  things(L, view, s, Math.floor(y0 / N), Math.floor((y0 + LAMP) / N) + 1, x0, y0, -1, true);
   L.globalCompositeOperation = "multiply";
   L.drawImage(mask, 0, 0);
   const was = ctx.globalAlpha;
@@ -561,17 +586,30 @@ function lossFinish(ctx: Ctx, view: View, s: Goldrush2State, d: Digger, at: Plac
   const size = K / 1.97;
   const r = tunnels(view, s, s.at);
   const [near, far] = reach(r, at);
-  const run = lit(r, lerp(near, far, clamp((t - 0.25) / 1.75)), at);
+  // The shaft under and over the digger stays dark: only the tunnels off it are lit.
+  let roof = s.at;
+  while (roof - GR2_COLS > 0 && s.grid[roof - GR2_COLS] === GR2_EMPTY) roof -= GR2_COLS;
+  let floor = s.at;
+  while (floor + GR2_COLS < s.grid.length && s.grid[floor + GR2_COLS] === GR2_EMPTY) floor += GR2_COLS;
+  const inShaft = (c: number) => colOf(c) === colOf(s.at) && c >= roof && c <= floor;
+  const arms = { ...r, list: r.list.filter((q) => !(inShaft(q.c) && inShaft(q.from))) };
+  const run = lit(arms, lerp(near, far, clamp((t - 0.25) / 1.75)), at);
   if (run.any) neon(ctx, run.path, CYAN, 3.4 * size, { a: 0.9, bloom: 0.9 });
   if (!done) for (const [x, y] of run.ends) starburst(ctx, x, y, 24, 0.95, CYAN);
   const [X, Y] = [at.px(0)[0] + d.x * N * K, at.px(0)[1] + d.y * N * K];
   if (!s.out) neon(ctx, (c) => c.arc(X, Y, 52 * size * easeOut(t / 0.35), 0, TAU), CYAN, 1.8, { a: 0.85 * smooth(0, 0.2, t) });
   // The load, back down the shaft as far as it is open.
-  let floor = s.at;
-  while (floor + GR2_COLS < s.grid.length && s.grid[floor + GR2_COLS] === GR2_EMPTY) floor += GR2_COLS;
   const drop = (rowOf(floor) - d.y) * N * K + N * K * 0.32;
   const many = Math.min(16, Math.ceil(s.load / 3));
   const rows = Math.floor(drop / (N * K * 1.8));
+  // Short cyan dashes run down the dark shaft ahead of the coins, and go out before they land.
+  const dash = done ? 0 : smooth(0.05, 0.25, t) * (1 - smooth(1.1, 1.6, t));
+  if (dash > 0.01) neon(ctx, (c) => {
+    for (let y = 58 * size; y < Math.min(drop, at.H - Y + 20); y += 50 * size) {
+      c.moveTo(X, Y + y);
+      c.lineTo(X, Y + Math.min(drop, y + 13 * size));
+    }
+  }, CYAN, 2.4 * size, { a: 0.8 * dash });
   for (let i = 1; i <= rows; i++) {
     const y = Y + i * N * K * 1.8;
     if (y > at.H + 20) break;
@@ -723,6 +761,13 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
   const H = size.height + (size.foot ?? 0);
   const K = W / AW;
   const AH = H / K;
+  sidePanel(size, () => [
+    ["Banked", s.banked],
+    ["Aboard", s.load],
+    ["Depth", `${Math.floor(s.at / GR2_COLS)} of ${s.rows}`],
+    ["TNT", s.tnt],
+    s.out ? ["Back in", `${Math.ceil((s.out - s.tick) / 60)} s`] : ["Digger", s.hull < 2 ? "Damaged" : "Sound"],
+  ]);
   const d = goldrushDigger(s);
   const view = size.strip ? latest : follow(ctx, s, d, AH);
   if (!view) return;
@@ -775,7 +820,7 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
   }
   const r0 = Math.floor(cy / N);
   const r1 = Math.floor((cy + AH) / N) + 1;
-  things(ctx, s, r0, r1, cx, cy, -1);
+  things(ctx, view, s, r0, r1, cx, cy, -1);
   const dark = clock && !clock.won ? smooth(0, 0.5, clock.t) : 0;
   if (!s.out) lamp(ctx, s, view, d, cx, cy, 1 - dark);
   if (cy < N) {
@@ -804,7 +849,13 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
     }, "#FFD23A", 2, { bloom: 1.3 });
     glow(ctx, hx, hy - 4, 80 * (W / 390) + (pay ? 50 * (1 - (s.tick - pay.t) / 40) : 0), "#FFC24A", 0.6 * (1 - 0.5 * dark), 0.7);
     // The buzzer closes the depot.
-    if (clock && !clock.won) shutter(ctx, hx, eave + 3, K, easeOut(clock.t / 0.8));
+    if (clock && !clock.won) {
+      shutter(ctx, hx, eave + 3, K, easeOut(clock.t / 0.8));
+      // Its roof lamp stays lit over the closed door.
+      const on = smooth(0, 0.4, clock.t);
+      glow(ctx, hx, eave - 13 * K, 58 * (W / 390), "#FFD23A", 1.25 * on, 0.8);
+      glow(ctx, hx, eave + 10, 34 * (W / 390), "#FFF1B0", 0.85 * on, 1.1);
+    }
   }
   placed(ctx, s, at);
 
@@ -853,7 +904,14 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
   }
   if (clock?.won) winFinish(ctx, view, s, d, at, clock);
 
-  if (!size.strip) depthGauge(ctx, s, lookAt(s, d).y, H);
+  // The finish pictures have no gauge: it goes as the round ends.
+  const gauge = clock ? 1 - smooth(0, 0.35, clock.t) : 1;
+  if (!size.strip && gauge > 0.01) {
+    ctx.save();
+    ctx.globalAlpha *= gauge;
+    depthGauge(ctx, s, lookAt(s, d).y, H);
+    ctx.restore();
+  }
   if (clock) banked(ctx, W, H, clock, H * 0.862);
   ctx.imageSmoothingEnabled = smoothing;
   ctx.restore();
