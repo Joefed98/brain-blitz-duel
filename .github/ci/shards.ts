@@ -119,7 +119,8 @@ export const SHARDS: Record<string, string[]> = {
   // aiming at ~5 min on a 2-core runner plus setup). It was in thirds (~25 games) before.
   // touch-highlight-check (18 Oct 2026: no tap highlight, touch focus ring or selection on game and room screens,
   // ~1 min with its dev server) rides beside screen-bottom-check, through the same harness.
-  play6: ["bottom-clearance-check.ts@1/8", "screen-bottom-check.tsx", "touch-highlight-check.tsx"],
+  // desktop-no-cut-check (24 Dec 2026: no text cut with "…" on a computer, ~1.5 min a half with its dev server) in halves.
+  play6: ["bottom-clearance-check.ts@1/8", "screen-bottom-check.tsx", "touch-highlight-check.tsx", "desktop-no-cut-check.ts@1/2", "desktop-no-cut-check.ts@2/2"],
   // arcade-room-practice-check's other two thirds (25 Oct 2026, see play15) ride on the two lightest of these jobs.
   play7: ["bottom-clearance-check.ts@2/8", "arcade-device-bottom-check.ts@6/8", "arcade-room-practice-check.ts@2/3"],
   play8: ["bottom-clearance-check.ts@3/8", "arcade-device-bottom-check.ts@7/8", "arcade-room-practice-check.ts@3/3"],

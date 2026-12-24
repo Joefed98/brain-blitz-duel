@@ -14,7 +14,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { allThemeScreens } from "./area-screens";
 import { roomRound } from "./desktop-layout-screens";
 import { startSafeAreaServer } from "./safe-area-server";
-import { CHROMIUM_PATHS, openThemeScreen, partOf, type ThemeViewport } from "./theme-screens";
+import { CHROMIUM_PATHS, openThemeScreen, partOf, type ThemeScreen, type ThemeViewport } from "./theme-screens";
 
 const args = process.argv.slice(2);
 /** The default screens: where names, titles and the panels round a round meet the least room. */
@@ -52,7 +52,19 @@ const FIRST: ThemeViewport = { name: "1440x900", w: 1440, h: 900, desktop: true 
 const SIZES = [FIRST, { name: "1024x768", w: 1024, h: 768 }];
 
 const FULL = args.includes("--full") || process.env.CHECKS_FULL === "1";
-const live = [roomRound("racing", true), roomRound("pool", true), roomRound("freecell", true), roomRound("sudoku", false)];
+/** A practice round being played: its side panel names the category, which it once cut ("Arcade, Pra…"). */
+const practiceRound = (type: string): ThemeScreen => ({
+  name: `practice round, ${type}`,
+  mode: "practice",
+  plain: true,
+  search: { game: type },
+  go: async (page) => {
+    await page.getByRole("button", { name: /^Ready/ }).first().click({ timeout: 45_000 });
+    await page.locator(".game-frame-context-text").first().waitFor({ timeout: 20_000 });
+    await page.waitForTimeout(600);
+  },
+});
+const live = [practiceRound("sudoku"), roomRound("racing", true), roomRound("pool", true), roomRound("freecell", true), roomRound("sudoku", false)];
 const all = [...(await allThemeScreens()), ...live];
 const missing = CORE.filter((name) => !all.some((s) => s.name === name));
 if (missing.length) {
@@ -109,6 +121,15 @@ const failures: { where: string; cut: Cut }[] = [];
 let judged = 0;
 let drawn = 0;
 try {
+  // The probe itself: a line cut by width and one cut by a clamp are both caught, one that fits is not.
+  const proof = await browser.newPage();
+  const css = "display:block;width:60px;overflow:hidden;font:16px sans-serif";
+  await proof.setContent(
+    `<b style="${css};white-space:nowrap;text-overflow:ellipsis">Arcade, Practice</b><i style="${css};display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1">Arcade, Practice</i><u style="${css};white-space:nowrap;text-overflow:ellipsis">Arc</u>`,
+  );
+  const caught = (await proof.evaluate(cutProbe)).cuts.map((c) => c.who).join(",");
+  await proof.close();
+  if (caught !== "b,i") failures.push({ where: "the probe", cut: { who: "probe", text: `caught ${caught || "nothing"}, not b,i`, by: "proof", over: 0 } });
   for (const screen of draws) {
     if (++drawn % 10 === 0) console.log(`  ${drawn} of ${draws.length} screens drawn, ${failures.length} cut`);
     try {
@@ -143,7 +164,7 @@ if (jsonPath) writeFileSync(jsonPath, JSON.stringify(failures, null, 1));
 if (draws.length === 0) failures.push({ where: "the filter", cut: { who: "", text: "no screens", by: "", over: 0 } });
 console.log(
   failures.length
-    ? `FAIL desktop-no-cut-check: ${failures.length} cut texts on ${draws.length} screens at two sizes`
+    ? `${failures.some((f) => f.where === "the probe") ? "the probe no longer sees a cut line\n" : ""}FAIL desktop-no-cut-check: ${failures.length} cut texts on ${draws.length} screens at two sizes`
     : `PASS desktop-no-cut-check: nothing cut with "…" on ${draws.length} screens at two sizes (${judged} texts that could be)`,
 );
 process.exit(failures.length ? 1 : 0);
