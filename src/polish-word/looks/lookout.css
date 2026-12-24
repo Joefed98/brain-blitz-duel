@@ -291,6 +291,7 @@
 
 /* Loss: the routes hold their light and the chips of the missed words go dark. Expert has no chips, so there everything off
    the traced routes dims instead. */
+.lk[data-fin="loss"] .lk-letters > span { transition: color 400ms; }
 .lk[data-fin="loss"]:not([data-known]):not([data-chips]) .lk-letters > span:not([data-ws-found]) { color: #8d8bbb; animation: lk-fade 1300ms calc(var(--fin) + 200ms) ease-in-out both; }
 @keyframes lk-fade { from { color: white; } }
 .lk[data-fin="loss"] .lk-chips > [data-ws-chip="open"] { opacity: 0.6; animation: lk-chip-off 1300ms calc(var(--fin) + 300ms) ease-in-out both; }

@@ -16,7 +16,7 @@ import { PerformanceBoxContext, type PerformanceBox } from "@/components/roundEn
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useStageState } from "@/lib/duel/stageState";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
-import { setRoundEndMoment, type RoundEndMoment } from "@/lib/roundEnd/moment";
+import { setRoundEndMoment, setRoundEndRevealed, type RoundEndMoment } from "@/lib/roundEnd/moment";
 import { letterWheelPuzzle } from "@/puzzles/letterWheel";
 import { wordSearchPuzzle } from "@/puzzles/wordSearch";
 import { wordsmithPuzzle } from "@/puzzles/wordsmith";
@@ -27,8 +27,9 @@ const DEFS: Partial<Record<PuzzleType, PuzzleDefinition>> = { wordsearch: wordSe
 
 export interface LookRound {
   type: PuzzleType;
-  /** The answers are on the phone, as once Practice or the Daily has graded the round. */
+  /** The finish has the answers, as once Practice or the Daily has graded the round (looks-word-b.ts fills them in). */
   knows?: boolean;
+  answers?: PuzzleData;
   view: "play" | "reveal" | "intro";
   puzzle: PuzzleData;
   /** Stage state by name; an array tagged {$set: []} becomes a Set. */
@@ -143,6 +144,7 @@ if (round.moment) {
   }
   // A held frame: every animation stands at the finish's own time (its negative delays), never running on.
   if (!m.live) document.head.insertAdjacentHTML("beforeend", "<style>[data-look] *,[data-look] *::before,[data-look] *::after{animation-play-state:paused!important}</style>");
+  setRoundEndRevealed(round.answers ?? null);
   setRoundEndMoment({ type: round.type, phase: m.phase, outcome: m.outcome, startedAt: performance.now() - m.at * m.ms, ms: m.ms, still: Boolean(m.still) });
 }
 

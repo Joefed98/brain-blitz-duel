@@ -13,7 +13,7 @@ import { fx } from "@/lib/fx";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
 import { effectCue, stagger, stepCue, wordFx } from "@/components/puzzles/wordFx";
-import { useRoundEnd } from "@/lib/roundEnd/moment";
+import { useRoundEnd, useRoundEndRevealed } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { lookFinish } from "./looks/kit";
 import { LookoutBoard, LookoutLook, RouteChart, routeLine } from "./looks/lookout";
@@ -207,6 +207,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   const [cursor, setCursor] = useStageState<number | null>(key, "wsCursor", () => null);
   const [read, setRead] = useStageState<boolean>(key, "wsRead", () => false);
   const fin = lookFinish(useRoundEnd("wordsearch"));
+  // Where the words lie, for the loss finish: Practice, the Daily and a challenge only (null in every room, moment.ts).
+  const answers = useRoundEndRevealed("wordsearch")?.placements;
   const encoded = play ? encodeLookout(selections, checks) : wsEncode(selections);
 
   useEffect(() => {
@@ -424,7 +426,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
           setCursor(gap);
           setGaps((g) => (g.includes(gap) ? g.filter((x) => x !== gap) : [...g, gap]));
         }}
-        read={read} missed={data.placements ? data.placements.filter((x) => !foundWords.has(x.word)).map((x) => x.cells) : null}
+        read={read} missed={answers ? answers.filter((x) => !foundWords.has(x.word)).map((x) => x.cells) : null}
         done={done} checking={checking} notYet={notYet} worth={worth} onCheck={checkMessage} onDone={finish}
         onCancel={() => {
           // GridPointer also releases on cancellation. Discard the interrupted line before that callback.

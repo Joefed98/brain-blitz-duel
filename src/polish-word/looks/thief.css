@@ -66,7 +66,7 @@
 .th-note[data-alone] { flex: 1; text-align: center; font-size: 15px; }
 .th-note[data-tone="warn"] { color: #ffb68a; }
 .th-actions { display: flex; flex: none; justify-content: center; gap: 18px; margin-top: clamp(14px, calc(7.3cqh - 29px), 29px); padding-bottom: 2px; }
-:is(#wk, .th-actions) .wk-btn.wk-btn { min-width: 91px; height: 44px !important; }
+:is(#wk, .th-actions) .wk-btn.wk-btn { min-width: 91px; }
 
 /* ---------------------------------------------------------------- the win: gold bars and the rail of lights */
 .th-lights { display: flex; width: calc(100% - 26px); height: 21px; padding: 0 20px; align-items: center; }

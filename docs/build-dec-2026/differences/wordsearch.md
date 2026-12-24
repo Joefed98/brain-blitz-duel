@@ -22,11 +22,10 @@ The rest are open only for the reason named. None needs painted art.
    edge. **Deal**.
 
 ## Loss
-10. The picture's dark bands over the missed words are drawn, to match (`bands.webp`), as soon as the finish has the answers.
-    **Decided** (Joe, 24 December): they show on a loss in Practice and the Daily; in a room the finish plays without them and the
-    answer reveal shows what was missed. **Foundations**: the finish is not handed the revealed puzzle yet, so for now no mode
-    shows them.
-    Letters off a route now stay white, as signed; only Expert, which has no chips to darken, dims them.
+10. ~~The picture's dark bands over the missed words were not drawn.~~ They show on a loss in Practice, the Daily and a challenge
+    (`live.webp`, `bands.webp`). In a room the finish plays without them, because the answers never reach a phone early, and the
+    answer reveal shows what was missed. **Decided** (Joe, 24 December).
+    Letters off a route now stay white, as signed; only Expert in a room, with no chips to darken and no bands, dims them.
 
 ## Performance box
 11. ~~Part names and the result line were the app's own.~~ Now "All six words / Speed / Hidden message", "6 routes · Message read"
@@ -34,6 +33,6 @@ The rest are open only for the reason named. None needs painted art.
 12. A loss shows its one stored part and the stored time, where the picture has Speed and the third part at 0. **Decided** (Joe, 24
     December midday: only the parts the server stores).
 
-## Shared, not this game's to change
-- In Practice the header clock drops to a red 0 as soon as a finish is held, on a win too (`src/routes/practice.tsx`,
-  `msRemaining={holding ? 0 : …}`). The pictures keep the time that was left. **Foundations.**
+## Shared
+- ~~In Practice the header clock dropped to a red 0 as soon as a finish was held, on a win too.~~ Foundations holds it now: the
+  time that was left, and 0 only when the clock ended the round.

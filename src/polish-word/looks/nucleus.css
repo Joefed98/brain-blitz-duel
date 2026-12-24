@@ -104,7 +104,7 @@
 .nu-word[data-message] { justify-content: center; padding: 0 12px; }
 .nu-word[data-message] > span { color: #ffc27a; font-size: 15px; }
 .nu-actions { display: flex; flex: none; justify-content: center; gap: 14px; margin-top: clamp(10px, calc(11.9cqh - 52px), 44px); padding-bottom: 2px; }
-:is(#wk, .nu-actions) .wk-btn.wk-btn { width: 93px; height: 44px !important; padding-inline: 0; }
+:is(#wk, .nu-actions) .wk-btn.wk-btn { width: 93px; padding-inline: 0; }
 :is(#wk, .nu-actions) .wk-btn.wk-btn:nth-child(2) { width: 89px; }
 
 /* ---------------------------------------------------------------- the finish */

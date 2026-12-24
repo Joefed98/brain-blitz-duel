@@ -28,6 +28,6 @@ The rest are open only for the reason named. None needs painted art.
 10. A loss shows its one stored part and the stored time, where the picture has Speed and the third part at 0. **Decided** (Joe, 24
     December midday: only the parts the server stores).
 
-## Shared, not this game's to change
-- In Practice the header clock drops to a red 0 as soon as a finish is held, on a win too (`src/routes/practice.tsx`,
-  `msRemaining={holding ? 0 : …}`). The pictures keep the time that was left. **Foundations.**
+## Shared
+- ~~In Practice the header clock dropped to a red 0 as soon as a finish was held, on a win too.~~ Foundations holds it now: the
+  time that was left, and 0 only when the clock ended the round.

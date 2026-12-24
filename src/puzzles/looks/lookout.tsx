@@ -230,7 +230,7 @@ export interface LookoutLookProps {
   words?: number | undefined;
   /** The message has been read right (the finish's reading light follows it). */
   read: boolean;
-  /** Where the words not found lie, once the phone has been told (never before the verdict); else null. */
+  /** Where the words not found lie, once the finish has the answers (never in a room); else null. */
   missed: readonly Path[] | null;
   done: boolean;
   checking: boolean;
