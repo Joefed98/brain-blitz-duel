@@ -67,25 +67,31 @@ export function installFrameTrace(): void {
   }
   const probe = document.createElement("canvas");
   probe.width = probe.height = 12;
-  const drawn = (stage: Element | null): boolean => {
-    if (!stage || stage.querySelector("[data-game-loading]")) return false;
-    const canvases = [...stage.querySelectorAll("canvas")].filter((c) => c.getBoundingClientRect().height > 60);
-    if (canvases.length === 0) return stage.getElementsByTagName("*").length > 6;
-    return canvases.some((c) => {
-      if (canvasDrawn.get(c) || glDrawn.has(c)) return true;
-      const g = probe.getContext("2d", { willReadFrequently: true })!;
-      g.clearRect(0, 0, 12, 12);
-      try {
-        if (c.width && c.height) g.drawImage(c, 0, 0, 12, 12);
-      } catch {
-        return false;
-      }
-      const d = g.getImageData(0, 0, 12, 12).data;
-      let any = false;
-      for (let i = 3; i < d.length && !any; i += 4) any = d[i]! > 0;
-      if (any) canvasDrawn.set(c, true);
-      return any;
-    });
+  const hasPixels = (c: HTMLCanvasElement): boolean => {
+    if (canvasDrawn.get(c) || glDrawn.has(c)) return true;
+    const g = probe.getContext("2d", { willReadFrequently: true })!;
+    g.clearRect(0, 0, 12, 12);
+    try {
+      if (c.width && c.height) g.drawImage(c, 0, 0, 12, 12);
+    } catch {
+      return false;
+    }
+    const d = g.getImageData(0, 0, 12, 12).data;
+    let any = false;
+    for (let i = 3; i < d.length && !any; i += 4) any = d[i]! > 0;
+    if (any) canvasDrawn.set(c, true);
+    return any;
+  };
+  const big = (c: Element) => c.getBoundingClientRect().height > 60;
+  const drawn = (stage: Element): boolean => {
+    if (stage.querySelector("[data-game-loading]")) return false;
+    const own = [...stage.querySelectorAll("canvas")].filter(big);
+    if (own.length === 0) return stage.getElementsByTagName("*").length > 6;
+    if (own.some(hasPixels)) return true;
+    // A world painted on the screen's own canvas, behind the game's (Pull!'s range, a 3D view). The game's canvas may have nothing
+    // on it yet (no clay in the air), so its first draw must have sized it and the painting behind must be there.
+    const behind = [...(stage.closest("[data-particle-shape]") ?? stage).querySelectorAll("canvas")].filter((c) => !stage.contains(c) && !c.closest("[data-start-hold],[data-countdown-preview]") && big(c));
+    return behind.some((c) => glDrawn.has(c)) || (own.every((c) => c.width !== 300 || c.height !== 150) && behind.some(hasPixels));
   };
   const live = (sel: string) => [...document.querySelectorAll(sel)].find((e) => !e.closest("[data-start-hold],[data-countdown-preview]")) ?? null;
   const look = (): Out => {
@@ -107,8 +113,7 @@ export function installFrameTrace(): void {
       go: seen(document.querySelector("[data-go-release] .go-release-word")) || Boolean(document.querySelector("[data-go-release]")),
       held: Boolean(hold),
       play,
-      // A 3D world can sit behind the stage, in the screen itself.
-      drawn: play && (drawn(stage) || [...(stage!.closest("[data-particle-shape]") ?? stage!).querySelectorAll("canvas")].some((c) => glDrawn.has(c))),
+      drawn: play && drawn(stage!),
       takesInput: Boolean(play && hit && stage!.contains(hit)),
       reveal: seen(document.querySelector("[data-answer-reveal], [data-reveal-screen], [data-offline-result]")),
       list: seen(document.querySelector("[data-games-catalogue], [data-game-page]")),
