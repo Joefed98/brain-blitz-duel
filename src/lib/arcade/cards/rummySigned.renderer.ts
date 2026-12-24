@@ -124,7 +124,8 @@ export function rummySignedLayout(state: RummyState, h: number): RummySignedLayo
   rows.forEach((row, r) => {
     const n = row.length;
     if (!n) return;
-    const lone = apart && r === 0 && n < 4;
+    // Going out leaves the first group where it stood beside the last card.
+    const lone = (apart || state.ended === RUMMY_OUT) && r === 0 && n < 4;
     const step = lone
       ? 83
       : Math.min(n === 4 ? 86.33 : 87.5, (SIGNED_W - EDGE * 2 - CARD_W) / Math.max(1, n - 1));
@@ -201,7 +202,7 @@ function stamp(view: RummyView, key: string, value: string | number, now: number
 let endedGroups: readonly number[][] = [];
 export const rummyEndedGroups = (): readonly number[][] => endedGroups;
 
-const LEAN = [-0.03, 0.036];
+const LEAN = [-0.062, 0.046];
 
 function table(
   ctx: CanvasRenderingContext2D,
@@ -234,7 +235,7 @@ function table(
   const still = !view || reducedMotion();
   const live = state.ended === 0;
   const lost = end && !end.win ? beat(end.ms, 150, 700) : 0;
-  const open = end?.win ? beat(end.ms, 480, 850) : 0;
+  const open = end?.win ? opening(end.ms) : 0;
 
   ctx.save();
   ctx.scale(k, k);
@@ -253,7 +254,8 @@ function table(
   const turned = (card: number): number => {
     const i = loose.indexOf(card);
     if (!end || end.win || !view || i < 0) return 0;
-    return beat(end.ms, 520 + (loose.length - 1 - i) * 170, 360);
+    const apart = Math.min(340, 2000 / Math.max(1, loose.length - 1));
+    return beat(end.ms, 480 + (loose.length - 1 - i) * apart, 360);
   };
   const cards = new CardLayer<SignedCardLook>(
     ctx,
@@ -267,7 +269,8 @@ function table(
           ? {
               down: over >= 0.5,
               flipW: Math.max(0.04, Math.abs(Math.cos(Math.PI * over))),
-              dim: 0.34 * Math.max(0, over * 2 - 1),
+              dim: 0.4 * Math.max(0, over * 2 - 1),
+              cold: true,
             }
           : {}),
       });
@@ -283,18 +286,20 @@ function table(
     ctx.save();
     ctx.globalAlpha *= 1 - gone;
     if (top < 0) signedSlot(ctx, pile.x, pile.y, pile.w, pile.h);
-    for (let i = Math.max(0, top - 2); i < top; i++) {
+    for (let i = Math.max(0, top - 2); i < top && !gone; i++) {
       const lean = LEAN[i % 2]! * (i === top - 1 && !still ? beat(now, piled, 260) : 1);
       drawSignedCard(ctx, state.pile[i]!, pile.x + 0.5, pile.y + 3.5, pile.w, pile.h, {
         index: INDEX,
         turn: lean,
         dim,
+        cold: true,
       });
     }
     if (top >= 0) {
       const held = pressed?.kind === "discard" && rummyCanDraw(state, RUMMY_FROM_DISCARD);
       cards.card(state.pile[top]!, state.pile[top]!, pile.x, pile.y, pile.w, pile.h, {
         dim,
+        cold: true,
         glow: held ? 1 : ask * 0.8,
         lift: held ? 1 : 0,
       });
@@ -303,12 +308,19 @@ function table(
   }
 
   const left = state.stock.length - state.stockPos;
-  if (open > 0) fan(ctx, t, Math.max(1, left), open);
+  if (open > 0 && open < 0.2) {
+    ctx.save();
+    ctx.globalAlpha *= 1 - open * 5;
+    depth(ctx, stock, Math.min(3, left - 1), dim);
+    ctx.restore();
+  }
+  if (open > 0) fan(ctx, t, Math.max(1, left), open, bend(end!.ms));
   else if (left > 0) {
     depth(ctx, stock, Math.min(3, left - 1), dim);
     const held = pressed?.kind === "stock" && rummyCanDraw(state, RUMMY_FROM_STOCK);
     drawSignedCard(ctx, -1, stock.x, stock.y, stock.w, stock.h, {
       dim,
+      cold: true,
       glow: held ? 1 : ask * 0.8,
     });
     // The next card waits face down on the stock, so a draw slides it from there and turns it.
@@ -318,16 +330,31 @@ function table(
   counts(ctx, state, t, lost, gone, live);
 
   // The hand: a light round each group, then its cards.
-  if (!end?.win)
+  if (!open || end!.ms < 600)
     t.groups.forEach((group, g) => {
       const on = t.spots.filter((s) => s.meld === g);
       const first = on[0]!;
       const lastX = on[on.length - 1]!.x;
       const met = view ? stamp(view, `group${g}`, group.join(), now) : 0;
       const a = still ? 1 : beat(now, met + 140, 320);
-      signedHalo(ctx, first.x, t.rows[g]!, lastX - first.x + CARD_W, CARD_H, 0.95 * a * (1 - lost));
+      signedHalo(
+        ctx,
+        first.x,
+        t.rows[g]!,
+        lastX - first.x + CARD_W,
+        CARD_H,
+        0.95 * a * (1 - lost) * (1 - beat(end?.win ? end.ms : 0, 400, 180)),
+      );
       if (lost > 0)
-        signedHalo(ctx, first.x, t.rows[g]!, lastX - first.x + CARD_W, CARD_H, 0.95 * lost, true);
+        signedHalo(
+          ctx,
+          first.x + 2.5,
+          t.rows[g]! + 2.5,
+          lastX - first.x + CARD_W - 5,
+          CARD_H - 5,
+          0.9 * lost,
+          true,
+        );
     });
   if (end?.win && open > 0) goldFans(ctx, t, end, open);
   else
@@ -342,7 +369,13 @@ function table(
         s.y,
         s.w,
         s.h,
-        { glow: held ? 1 : 0, lift: held ? 1 : 0, mint: s.meld >= 0 ? 0.42 * lost : 0 },
+        {
+          glow: held ? 1 : 0,
+          lift: held ? 1 : 0,
+          mint: s.meld >= 0 ? 0.95 * lost : 0,
+          rim: 1.7,
+          spill: ["mint", s.meld >= 0 && t.groups[s.meld]!.at(-1) !== s.card ? lost : 0],
+        },
         nudged !== 0,
       );
     }
@@ -354,6 +387,17 @@ function table(
   }
   ctx.restore();
   if (view) view.drawn = true;
+}
+
+/** How far apart the fans are, 0–1: slow off the mark, there by 1.3 s. */
+function opening(ms: number): number {
+  return 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, (ms - 560) / 720)));
+}
+
+/** How far they bend: with the opening, a quarter past it at 1.2 s, settled by 1.9 s. */
+function bend(ms: number): number {
+  const u = Math.max(0, Math.min(1, (ms - 760) / 1140));
+  return opening(ms) * (1 + 0.25 * Math.sin(Math.PI * u ** 0.72) ** 2);
 }
 
 /** A star that opens and closes over 420 ms. */
@@ -369,17 +413,19 @@ function depth(ctx: CanvasRenderingContext2D, b: SignedBox, n: number, dim: numb
   signedCached(ctx, `stock${n}`, b.x, b.y, b.w, b.h, 12, (c) => {
     for (let i = n; i > 0; i--) {
       c.beginPath();
-      c.roundRect(0.4, i * 2.5, b.w - 0.8, b.h, b.w * 0.065);
-      c.fillStyle = i % 2 ? "#FFFAEC" : "#EFE6CF";
+      c.roundRect(0.2, i * 2.6 + 0.4, b.w - 0.4, b.h, b.w * 0.085);
+      c.fillStyle = i % 2 ? "#FBF1DC" : "#F1E6CD";
       c.fill();
-      c.strokeStyle = "rgba(60,48,26,0.5)";
+      c.strokeStyle = "rgba(92,74,44,0.55)";
       c.lineWidth = 0.7;
       c.stroke();
     }
   });
   if (dim <= 0) return;
-  ctx.fillStyle = `rgba(3,22,17,${dim})`;
-  ctx.fillRect(b.x + 2, b.y + b.h, b.w - 4, n * 2.5);
+  ctx.fillStyle = `rgba(4,21,34,${dim})`;
+  ctx.beginPath();
+  ctx.roundRect(b.x, b.y + 3, b.w, b.h + n * 2.6 - 2.6, b.w * 0.085);
+  ctx.fill();
 }
 
 /** The turn being played over the deal's par, bold white on the baize. */
@@ -417,9 +463,9 @@ function mood(
   lost: number,
   open: number,
 ): void {
-  const pool = (y: number, a: number, rgb: string) => {
+  const pool = (y: number, a: number, rgb: string, r = 235) => {
     if (a <= 0) return;
-    const g = ctx.createRadialGradient(SIGNED_W / 2, y, 30, SIGNED_W / 2, y, 235);
+    const g = ctx.createRadialGradient(SIGNED_W / 2, y, 30, SIGNED_W / 2, y, r);
     g.addColorStop(0, `rgba(${rgb},${a})`);
     g.addColorStop(1, `rgba(${rgb},0)`);
     ctx.fillStyle = g;
@@ -427,36 +473,51 @@ function mood(
   };
   const lit = t.groups.map((_, g) => t.rows[g]! + CARD_H / 2);
   if (end.win) {
-    for (const y of lit) pool(y - 12, 0.09 * open, "196,176,72");
+    // The cloth falls back a little so the gold light tells.
+    ctx.fillStyle = `rgba(2,22,17,${0.3 * open})`;
+    ctx.fillRect(0, 0, SIGNED_W, t.h);
+    for (const y of lit) pool(y - 6, 0.1 * open, "196,176,72");
     return;
   }
   const g = ctx.createLinearGradient(0, 0, 0, t.h);
   const foot = (t.rows[0] - 14) / t.h;
   g.addColorStop(0, `rgba(1,20,28,${0.62 * lost})`);
   g.addColorStop(Math.max(0, foot - 0.09), `rgba(1,20,28,${0.6 * lost})`);
-  g.addColorStop(foot, `rgba(1,20,28,${0.2 * lost})`);
-  g.addColorStop(1, `rgba(1,20,28,${0.42 * lost})`);
+  g.addColorStop(foot, `rgba(1,20,28,${0.3 * lost})`);
+  g.addColorStop(1, `rgba(1,20,28,${0.5 * lost})`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, SIGNED_W, t.h);
-  for (const y of lit) pool(y, 0.26 * lost, "88,206,160");
+  for (const y of lit) pool(y, 0.26 * lost, "70,205,125", 190);
 }
 
 /** The stock opening into its fan, a back for every card left in it. */
-function fan(ctx: CanvasRenderingContext2D, t: RummySignedLayout, n: number, open: number): void {
+function fan(
+  ctx: CanvasRenderingContext2D,
+  t: RummySignedLayout,
+  n: number,
+  open: number,
+  bent: number,
+): void {
   const b = t.stock;
   const cx = b.x + b.w / 2;
   const cy = b.y + b.h / 2;
-  const spread = 1.12 - 0.12 * beat(open, 0.82, 0.18);
   for (let i = 0; i < n; i++) {
     const u = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
     const x = cx + (194.7 + u * 113.9 - cx) * open;
-    const y = cy + (cy - 16.6 + 21 * u * u - cy) * open;
+    const y = cy - 16.6 * open + 21 * u * u * bent;
     drawSignedCard(ctx, -1, x - b.w / 2, y - b.h / 2, b.w, b.h, {
-      turn: u * 0.162 * open * spread,
+      turn: u * 0.162 * bent,
+      flat: i > 0,
     });
   }
   if (open < 1)
-    signedStar(ctx, cx + 60 + 90 * open, b.y - 8, 15 * Math.sin(Math.PI * open), 1 - open);
+    signedStar(
+      ctx,
+      cx + 60 + 90 * open,
+      b.y - 8,
+      15 * Math.max(0, Math.sin(Math.PI * open)),
+      1 - open,
+    );
 }
 
 /** Each group fanned in the hand, gold at every edge. */
@@ -468,6 +529,7 @@ function goldFans(
 ): void {
   const small = Math.max(0, Math.min(1, (SIGNED_H - t.h) / 152.4));
   let seen = 0;
+  const bent = bend(end.ms);
   t.groups.forEach((group, g) => {
     const n = group.length;
     const half = n === 3 ? 90.2 : Math.min(119, 108.5 + (n - 4) * 6);
@@ -477,12 +539,27 @@ function goldFans(
       const u = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
       const from = t.spots.find((s) => s.card === card)!;
       const x = from.x + (SIGNED_W / 2 + u * half - CARD_W / 2 - from.x) * open;
-      const y = from.y + (mid + sag * u * u - CARD_H / 2 - from.y) * open;
+      const y = from.y + (mid - CARD_H / 2 - from.y) * open + sag * u * u * bent;
       const a = beat(end.ms, 420 + seen * 70, 420);
+      // A gold light on the cloth behind each card.
+      ctx.save();
+      ctx.globalAlpha *= 0.34 * a;
+      ctx.translate(x + CARD_W / 2, y + CARD_H / 2);
+      ctx.rotate(u * 0.157 * bent);
+      signedCached(ctx, "fanlight", -CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 34, (c) => {
+        const scale = c.getTransform?.().a ?? 1;
+        c.shadowColor = "rgba(255,190,76,0.9)";
+        c.shadowBlur = 34 * scale;
+        c.fillStyle = "#FFC858";
+        c.fillRect(4, 4, CARD_W - 8, CARD_H - 8);
+      });
+      ctx.restore();
       drawSignedCard(ctx, card, x, y, CARD_W, CARD_H, {
         index: INDEX,
-        turn: u * 0.157 * open,
-        glow: 0.62 * a,
+        turn: u * 0.157 * bent,
+        spill: ["gold", i < n - 1 ? 0.5 * a : 0],
+        glow: a,
+        rim: 1.8,
         lift: 0.35 * open,
       });
       glint(ctx, x + 26 + u * 10, y + 3 - u * 6, end.ms - 900 - seen * 150);
