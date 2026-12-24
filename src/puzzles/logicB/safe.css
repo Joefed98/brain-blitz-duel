@@ -317,6 +317,8 @@ button.sf-clue[data-opening] .sf-key > svg { rotate: 90deg; transition: rotate 1
 .sf-card[data-still][data-cols="2"] { grid-auto-rows: 27px; padding: 5px 8px 7px; --sf-ring: 22px; --sf-type: 16px; --sf-grid: 28px 22px 28px 1fr; }
 ul.sf-card { width: 100%; max-width: 340px; margin: 0 auto; list-style: none; }
 .sf-clue[data-sealed] > * { opacity: 0.45; }
+/* The code, the tries and the clues are as tall as they are: held to the space left, they ran over the figures below. */
+.logic-reveal > .sf-reveal { flex: 1 0 auto; container-type: normal; }
 .sf-note { margin: 0; color: var(--jz-text-2, var(--jz-text)); font-size: 13px; font-weight: 600; text-align: center; }
 
 /* ------------------------------------------------------------------ the box: the lock's brass record behind its shutters */
