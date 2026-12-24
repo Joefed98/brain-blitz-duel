@@ -191,6 +191,7 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
   spikeMat.transparent = true; // drawn after the shafts of light, so gold never washes over them
   const sillMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.35, envMapIntensity: 1.0 });
   const goldMat = lit(new MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.55, envMapIntensity: 2.6 }), 0.50);
+  const goldWon = lit(new MeshStandardMaterial({ vertexColors: true, color: "#A89A80", roughness: 0.4, metalness: 0.4, envMapIntensity: 0.9 }), 0.12); // the same gold once he stands on it: it has done its calling
   const kerbMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
   const clusterMat = lit(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.2, flatShading: true }), 0.55);
   const lava = lavaTexture(), burn = lavaTexture(BURN);
@@ -287,10 +288,10 @@ export async function shoot(canvas: HTMLCanvasElement, s: Shot, base: string): P
     bed.geometry.rotateX(-Math.PI / 2);
     bed.applyMatrix4(m.clone().multiply(new Matrix4().makeTranslation(0, 0.06, -L / 2)));
     scene.add(bed);
-    put(`patch${i}`, p.gold ? goldMat : mats[p.k]!, m);
+    put(`patch${i}`, p.gold ? (under(p.w, z0) ? goldWon : goldMat) : mats[p.k]!, m);
     const mid = z0 - L / 2;
     if (p.gold && mid < -5.6) for (const [k, o] of [[4.6, 0.26], [2.2, 0.36]] as const) halo(new Vector3(0, -H + 0.7, mid).applyMatrix4(sideTurn(p.w)), p.w % 2 ? k * 0.6 : k, p.w % 2 ? k : k * 0.6, "#FFC02E", o * ease(-5.6, -8.4, mid));
-    put(`kerb${i}`, p.gold ? goldMat : kerbMat, m, true);
+    put(`kerb${i}`, p.gold ? (under(p.w, z0) ? goldWon : goldMat) : kerbMat, m, true);
     if (p.k === 1 || p.gold) {
       const l = new PointLight(p.gold ? "#FFC24A" : "#3FA8FF", p.gold ? (under(p.w, z0) ? 5 : 30) : 14, 7, 1.6);
       l.position.set(0, -H + 1.2, mid).applyMatrix4(sideTurn(p.w));
