@@ -1,18 +1,16 @@
 # Loopline (`fences`): differences left from the signed pictures
 
-Compared at 390x844 and 375x667 on Easy and Expert, and by eye on Normal and Hard (no signed picture). Deals differ from
-the picture's. Most visible first.
+Read from the compare tool's sheets (`docs/design/build-sheets-dec-2026/fences/`, 375x667 and 390x844) and from real rounds played to
+every end in the running app, Easy and Expert. Most visible first.
 
-1. **Easy board (Joe's note).** The picture's cells are tall (72 x 137); ours are square (72.6 px at 390, 69.6 at 375) and
-   the panel stands in the middle of the screen. The background it stands on (faint loops drawn from peg to peg) has no
-   signed picture: it is our drawing in the board's own colours.
+1. **Easy board (Joe's note).** The picture's cells are tall (72 x 137); ours are square (72 px at 390, 69 at 375) and the
+   panel stands in the middle of the screen. The background it stands on (faint loops drawn from peg to peg) has no signed
+   picture: it is our drawing in the board's own colours.
 2. **Pair tags.** Easy's "=" and Expert's "≠" are as drawn. Normal and Hard deal two and three pairs, so their tags carry
    the game's letters (A, B, C) in the same gold ring, or nobody could tell which edge matches which.
-3. **Finish, win: the settled wire** keeps a thin mint edge on its upright lines too; the picture has it on the level
-   ones only.
+3. **Finish, win: the settled wire** keeps a thin mint edge all round; the picture has it on some sides only.
 4. **Finish, win: the raised ground.** The picture has a brighter strip, about 14 px, down its left side; ours is even.
-5. **Fence sign's place** is the shared host's: ours was compared in a plain centred stand-in, about 27 px lower than drawn.
-6. **Fence sign, arriving**: the two wires sag about 4 px less than the picture's.
+5. **Fence sign, arriving**: the two wires sag about 4 px less than the picture's.
 
 ## Decided while building
 
@@ -27,6 +25,7 @@ the picture's. Most visible first.
 
 ## Box: what the server stores
 
-- **A loss** shows "Correct edges" and "Early progress" in the picture. The server stores one part for an unfinished round (its progress), so
-  unless the shared hook finds a second figure the box shows one. It was drawn with one and with two parts; both fill it.
-- **A win** stores 150, the speed part and the bonus part, so three parts as drawn. The names shown are the stored ones.
+- **Names.** Win: Finish, Clean, Speed (picture: Closed loop, Speed, Accuracy). Loss: Progress and Time (picture: Correct
+  edges, Early progress).
+- **Line.** Win as signed: "16 edges in one loop". Loss: "One edge still open" when the stored count is one short with none
+  wrong, else the reveal's own ("20 of 22 lines right"); "2 edges still open" is a figure the server does not store.
