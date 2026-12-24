@@ -95,7 +95,7 @@ export async function playSim<S extends { tick: number }>(m: SimMatch<S>): Promi
   const below = simRandom(m.seed ^ 0x5bd1e995);
   const { bots } = m;
   const setup = m.setup ?? FIELD_SETUP;
-  const mine: Partial<LiveTicket> = { type: m.game.id, rev: m.game.rev, seed: m.seed, level: setup.level, field: { decider: setup.decider, ranked: m.ranked ?? false } };
+  const mine: Partial<LiveTicket> = { type: m.game.id, rev: m.game.rev, seed: m.seed, level: setup.level, field: { decider: setup.decider, ranked: m.ranked ?? false, slots: [1, 2] } };
   const tickets = await Promise.all([1, 2].map((seat) => simTicket({ ...mine, seat })));
   const watchTicket = await simTicket({ ...mine, seat: 3, role: "watch" });
   const watcher = m.watchAt === undefined ? null : new FieldPhone(m.game);

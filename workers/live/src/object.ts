@@ -17,6 +17,9 @@ import { LIVE_SIGNATURE_HEADER, signBody } from "./sign";
 
 export interface Env {
   LIVE_ROOM: DurableObjectNamespace;
+  LIVE_FIELD_MATCH: DurableObjectNamespace;
+  /** "on" lets live games in (field.ts); anything else refuses every match. */
+  LIVE_FIELD?: string;
   LIVE_HMAC_KEY?: string;
   APP_SETTLE_URL?: string;
 }

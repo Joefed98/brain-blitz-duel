@@ -30,6 +30,7 @@ import { RATED_CATEGORIES, RATED_CHOICES, RATED_POOLS, RATED_VERSIONS, RATING_KE
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
 import { ARCADE_CATEGORY, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
 import { ukDayKey } from "@/lib/duel/daily";
+import { liveSide } from "@/lib/duel/roundRank";
 
 import {
   GAME_WEIGHT,
@@ -142,8 +143,9 @@ export function checkMatch(input: unknown, nowMs: number): Checked {
     for (let i = 0; i < games.length; i++) {
       if (wa >= need || wb >= need) return { ok: false, reason: "bad_games" };
       const g = (games as RatedGame[])[i]!;
-      if (g.scores[a]! > g.scores[b]!) wa++;
-      else if (g.scores[a]! < g.scores[b]!) wb++;
+      const won = gameScore(g, a, b);
+      if (won === 1) wa++;
+      else if (won === 0) wb++;
     }
     if (wa < need && wb < need && games.length < f.bestOf && !forfeitIds) return { ok: false, reason: "bad_games" };
   }
@@ -371,8 +373,12 @@ interface Side {
   frozenWhy: FrozenReason | null;
 }
 
-/** A game's result for a against b: 1, ½ or 0 from the stored scores. */
-const gameScore = (g: RatedGame, a: string, b: string) => (g.scores[a]! > g.scores[b]! ? 1 : g.scores[a]! < g.scores[b]! ? 0 : 0.5);
+/** A game's result for a against b: 1, ½ or 0 from the stored scores, or from the match itself when it was played live. */
+const gameScore = (g: RatedGame, a: string, b: string) => {
+  const live = liveSide(g.gradeExtras?.[a], g.gradeExtras?.[b]);
+  if (live) return live === "a" ? 1 : live === "b" ? 0 : 0.5;
+  return g.scores[a]! > g.scores[b]! ? 1 : g.scores[a]! < g.scores[b]! ? 0 : 0.5;
+};
 
 /** Works out the whole match (see the file's comment). `checked` comes from checkMatch. */
 export function applyMatch(match: RatedMatchResult, finishedMs: number, pre: Record<string, PlayerPre>, ctx: MatchContext): MatchAfter {

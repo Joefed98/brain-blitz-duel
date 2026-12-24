@@ -7,7 +7,8 @@
  *  2. Unfair inputs, a message at a time: a settled tick never changes, and "latest" and "queue" do what they say.
  *  3. An object put to sleep, a flood, tickets, watching, and hostile messages.
  *  4. A changed record is flagged. The messages and rows of a match stay inside the plan's cost table.
- *  5. The switches are off, and nothing in the app imports the field code.
+ *  5. The switches are off, and the app reaches the field code only through the stamp (round.ts) and the switched-off settle
+ *     address: no game's sim is in it.
  *
  *   bun scripts/live-field-check.ts
  */
@@ -115,7 +116,7 @@ const eventsOf = (out: FieldServerMessage[]): number[][] => (out.find((m) => m.m
   check((await why(await simTicket({ seat: 3, role: "tv" }))) === "role tv is not open yet", "tickets: the other roles are refused");
   check((await why(await simTicket())) === "ok" && (await why(await simTicket({ seat: 2 }))) === "ok", "tickets: both players' are taken");
   check((await why(await simTicket({ seat: 2, seed: 9 }))) === "another match", "tickets: one with another seed is refused once the match is set up");
-  check((await why(await simTicket({ seat: 2, field: { decider: true, ranked: false } }))) === "another match", "tickets: or with other terms");
+  check((await why(await simTicket({ seat: 2, field: { decider: true, ranked: false, slots: [1, 2] } }))) === "another match", "tickets: or with other terms");
   check((await why(await simTicket({ seat: 3, role: "watch" }))) === "ok", "watching: someone else in the room may");
   const last = new FieldHost({ secret: SIM_SECRET, store: new MemoryRow() });
   await last.admit(await simTicket({ dark: true }), name, now);
@@ -142,12 +143,16 @@ const eventsOf = (out: FieldServerMessage[]): number[][] => (out.find((m) => m.m
 /* ------------------------------ 5. Off ------------------------------ */
 
 check(LIVE_FIELD_ENABLED === false, "switch: the app's is off");
-check(/"LIVE_FIELD": "off"/.test(readFileSync(join(ROOT, "workers/live-field/wrangler.jsonc"), "utf8")), "switch: the Worker's is off");
+check(/"LIVE_FIELD": "off"/.test(readFileSync(join(ROOT, "workers/live/wrangler.jsonc"), "utf8")), "switch: the Worker's is off");
 const users = readdirSync(join(ROOT, "src"), { recursive: true, encoding: "utf8" })
   .map((f) => f.replaceAll("\\", "/"))
   .filter((f) => /\.tsx?$/.test(f) && !f.startsWith("lib/live/field/") && !f.startsWith("lib/live/games/") && f !== "config/liveFieldConfig.ts")
-  .filter((f) => /live\/(field|games)\/|liveFieldConfig/.test(readFileSync(join(ROOT, "src", f), "utf8")));
-check(users.length === 0, `switch: nothing in the app imports the field code (${users.join(", ")})`);
-const plumbing = ["index.ts", "object.ts"].map((f) => readFileSync(join(ROOT, "workers/live-field/src", f), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "")).join("\n");
+  .flatMap((f) => [...readFileSync(join(ROOT, "src", f), "utf8").matchAll(/(?:live\/(?:field|games)\/|config\/liveFieldConfig)[\w./-]*(?=")/g)].map((m) => `${f}: ${m[0]}`))
+  .sort();
+const ALLOWED = ["lib/duel/duel.functions.ts: live/field/round", "lib/rated/rated.server.ts: live/field/round", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
+check(users.join() === ALLOWED.join(), `switch: the app reaches the field code only by the stamp and the switched-off settle address (${users.join(", ")})`);
+const server = readFileSync(join(ROOT, "src/server.ts"), "utf8");
+check(/if \(LIVE_FIELD_ENABLED && [^\n]*"\/api\/live\/settle"\) \{\n[^\n]*await import\("\.\/lib\/live\/field\/settle\.server"\)/.test(server), "switch: the settle address is there only while live games are on");
+const plumbing = ["index.ts", "field.ts"].map((f) => readFileSync(join(ROOT, "workers/live/src", f), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "")).join("\n");
 check(!/setTimeout|setInterval|\.accept\(/.test(plumbing), "cost: the Worker has no timer and never holds its object awake");
 check.report();
