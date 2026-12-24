@@ -15,6 +15,8 @@ if [ "${1:-}" = "vite" ] && [ "${2:-}" = "dev" ]; then
     # server); vite gets them back, with the heap limit capped.
     export JOULZ_GUARD_NODE_OPTIONS="${NODE_OPTIONS:-}"
     unset NODE_OPTIONS
+    # In a shared shard (24 Dec 2026, share.ts) the check's port is passed on to the shard's one app server.
+    if [ -n "${JOULZ_SHARE:-}" ]; then exec node "$here/share-forward.cjs" "$dir/node_modules/.bin/vite" "$@"; fi
     exec node "$here/vite-guard.cjs" "$dir/node_modules/.bin/vite" "$@"
   fi
 fi
