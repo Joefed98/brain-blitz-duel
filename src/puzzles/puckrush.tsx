@@ -18,7 +18,7 @@ import { CardStill } from "@/components/puzzles/CardStill";
 import { puckRushSounds } from "@/lib/fx/gameSounds";
 import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 
-import { plOutcome, plSignedLook, plWon, PL_FINISH_MS, PUCKRUSH_LOOK_ART } from "@/lib/arcade/puckrushLook.renderer";
+import { plOutcome, plResultLine, plSignedLook, plWon, PL_FINISH_MS, PUCKRUSH_LOOK_ART } from "@/lib/arcade/puckrushLook.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { PuckRushBox } from "@/components/puzzles/boxes/PuckRushBox";
@@ -382,6 +382,7 @@ export const puckRushPuzzle: PuzzleDefinition = {
     outcome: (s) => (plSignedLook(s) ? plOutcome(s) : null),
     finishMs: PL_FINISH_MS,
     Box: PuckRushBox,
+    line: (run) => plResultLine(run.extra),
   }),
 };
 

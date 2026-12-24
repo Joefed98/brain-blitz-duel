@@ -8,7 +8,7 @@
  * table (x, y) at height h is scene (x, h, −y), in table units. Blender's z-up camera (loc, at) becomes scene
  * (loc.x, loc.z, −loc.y). A 36 mm sensor fitted horizontally: the vertical field of view follows the field's aspect.
  */
-import { cameraMatrices, project, unproject, type CameraMatrices, type Vec3 } from "@/lib/three/projection";
+import { cameraMatrices, project, unproject, type CameraMatrices, type CameraPose, type Vec3 } from "@/lib/three/projection";
 import { PR3_TRIAL, PR_LIVE, PR_READY, PR_SERVE, PR_SERVE_TICKS, PR_U, PUCKRUSH_REV_STICK, type PrState } from "./puckrush";
 
 export interface PrCamSpec {
@@ -34,16 +34,21 @@ export function prCamSpec(width: number, height: number, view: boolean | PrCam =
 
 const cache = new Map<string, CameraMatrices>();
 
+/** The camera in the scene's own frame. */
+export function prCamPose(width: number, height: number, view: boolean | PrCam = false): CameraPose {
+  const c = prCamSpec(width, height, view);
+  const fovY = (2 * Math.atan((18 / c.lens) * (height / width)) * 180) / Math.PI;
+  const eye: Vec3 = [c.loc[0], c.loc[2], -c.loc[1]];
+  const target: Vec3 = [c.at[0], c.at[2], -c.at[1]];
+  return { eye, target, up: [0, 1, 0], fovY, near: 0.05, far: 40 };
+}
+
 /** The camera's matrices for a field of `width` × `height` CSS px. */
 export function prCamera(width: number, height: number, view: boolean | PrCam = false): CameraMatrices {
   const key = `${width}x${height}:${camOf(view)}`;
   let cam = cache.get(key);
   if (!cam) {
-    const c = prCamSpec(width, height, view);
-    const fovY = (2 * Math.atan((18 / c.lens) * (height / width)) * 180) / Math.PI;
-    const eye: Vec3 = [c.loc[0], c.loc[2], -c.loc[1]];
-    const target: Vec3 = [c.at[0], c.at[2], -c.at[1]];
-    cam = cameraMatrices({ eye, target, up: [0, 1, 0], fovY, near: 0.05, far: 40 }, width, height);
+    cam = cameraMatrices(prCamPose(width, height, view), width, height);
     if (cache.size > 32) cache.clear();
     cache.set(key, cam);
   }

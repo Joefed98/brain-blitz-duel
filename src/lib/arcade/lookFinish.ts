@@ -40,3 +40,10 @@ export function lookFinishNow<C extends string>(
   const settled = m ? m.still || m.phase !== "finish" : reducedMotion();
   return { t: settled ? all : Math.min(all, now - mine.from), win, cause: (mine.outcome.result === "win" ? "clock" : mine.outcome.cause) as C };
 }
+
+/** A stored count in words for a signed result line ("Seven goals at the buzzer"). */
+const COUNTS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const PLACES = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
+const capital = (w: string | undefined) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : null);
+export const countWord = (n: unknown): string | null => (typeof n === "number" ? capital(COUNTS[n]) : null);
+export const placeWord = (n: unknown): string | null => (typeof n === "number" ? capital(PLACES[n]) : null);

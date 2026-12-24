@@ -14,7 +14,7 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { CameraMatrices } from "@/lib/three/projection";
 import type { CanvasSize } from "./engine";
 import { clamp01, kitDraw, lightAt, mix, ramp, shadeAt, smooth, spareCanvas, type KitPiece } from "./lookKit.renderer";
-import { lookFinishNow, type LookFinish } from "./lookFinish";
+import { countWord, placeWord, lookFinishNow, type LookFinish } from "./lookFinish";
 import {
   PR3_TRIAL, PR_HL, PR_HW, PR_KY, PR_LIVE, PR_OUT_GOAL, PR_OUT_SAVE, PR_PILLAR_R, PR_PR, PR_SERVE, PR_U, prBarX, prCanShoot, prDealOf, prMouth, PUCKRUSH_REV_STICK, type PrState,
 } from "./puckrush";
@@ -218,7 +218,15 @@ function drawTable(ctx: Ctx, sc: PlScene, s: PrState): void {
   }
 }
 
-/** The hood's lamps: one for each goal the level asks for, lit as they go in; each new one flares. */
+/** How bright the hood's lamp `i` burns: 0 unlit; a new one flares, and the win runs along them all. */
+export function plLampGlow(s: PrState, fin: PlFinish | null, i: number): number {
+  if (i >= s.goals) return 0;
+  const since = s.out === PR_OUT_GOAL ? s.tick - s.outTick + (fin ? (fin.t * 60) / 1000 : 0) : 999;
+  const flare = i === s.goals - 1 && since < 40 ? 0.5 * (1 - since / 40) : 0;
+  return 0.24 + flare + (fin?.win ? 0.4 * Math.max(0, Math.sin(fin.t / 130 - i * 0.7)) * (1 - ramp(fin.t, 2100, 2900)) + 0.1 : 0);
+}
+
+/** The hood's lamps: one for each goal the level asks for, lit as they go in. */
 function drawLamps(ctx: Ctx, img: Img, sc: PlScene, s: PrState, fin: PlFinish | null): void {
   if (!img) return;
   const n = prDealOf(s).rules.target;
@@ -226,16 +234,12 @@ function drawLamps(ctx: Ctx, img: Img, sc: PlScene, s: PrState, fin: PlFinish | 
   const k = Math.min(1, (gap / HOOD.gap) * 1.04);
   const px = prScaleAt(sc.cam, 0, HOOD.y, HOOD.z);
   const s0 = px / prScaleAt(CUT, 0, HOOD.y, HOOD.z);
-  const since = s.out === PR_OUT_GOAL ? s.tick - s.outTick + (fin ? (fin.t * 60) / 1000 : 0) : 999;
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * gap;
     const p = prAt(sc.cam, x, HOOD.y, HOOD.z);
-    const on = i < s.goals;
-    kitDraw(ctx, img, KIT[on ? "lamp1" : "lamp0"]!, p.x, p.y, s0 * k);
-    if (!on) continue;
-    let glow = 0.24;
-    if (i === s.goals - 1 && since < 40) glow += 0.5 * (1 - since / 40);
-    if (fin?.win) glow += 0.4 * Math.max(0, Math.sin(fin.t / 130 - i * 0.7)) * (1 - ramp(fin.t, 2100, 2900)) + 0.1;
+    const glow = plLampGlow(s, fin, i);
+    kitDraw(ctx, img, KIT[glow > 0 ? "lamp1" : "lamp0"]!, p.x, p.y, s0 * k);
+    if (glow <= 0) continue;
     lightAt(ctx, p.x, p.y, 0.22 * px, "255,132,20", glow);
     // and in the table's shine
     const m = prAt(sc.cam, x, HOOD.y, -HOOD.z);
@@ -324,6 +328,15 @@ function drawPuck(ctx: Ctx, img: Img, sc: PlScene, x: number, y: number, lift: n
   flat(ctx, img, sc.cam, `hot${i}`, TAKEN["puck"]![i]!, x, y, 0.0145, lift, hot);
 }
 
+/** The knob flexes on the strike: back against the way the puck goes, and settles (table x, y; at most 1 long). */
+export function plKnobFlex(s: PrState): Pt {
+  const age = s.tick - (s.hitTick ?? -999);
+  if (s.ended || age < 0 || age >= 26 || s.hvx === undefined) return { x: 0, y: 0 };
+  const v0 = Math.hypot(s.hvx, s.hvy!) || 1;
+  const k = clamp01((s.hitV ?? 0) / PR3_TRIAL.puckMax) * Math.exp(-age / 6) * Math.cos(age / 2.1);
+  return { x: (-s.hvx / v0) * k, y: (-s.hvy! / v0) * k };
+}
+
 /** The stick: its dish, the ring of light its speed fills, then the knob, which whips back as it meets the puck. */
 function drawStick(ctx: Ctx, img: Img, sc: PlScene, s: PrState, power: number): void {
   const [x, y] = [tu(s.mx ?? 0), tu(s.my ?? 0)];
@@ -368,27 +381,21 @@ function drawStick(ctx: Ctx, img: Img, sc: PlScene, s: PrState, power: number): 
     ctx.stroke();
     ctx.restore();
   }
-  // the knob flexes on the strike: back against the way the puck goes, and settles
-  const age = s.tick - (s.hitTick ?? -999);
-  const lean = { x: 0, y: 0 };
-  if (!s.ended && age >= 0 && age < 26 && s.hvx !== undefined) {
-    const v0 = Math.hypot(s.hvx, s.hvy!) || 1;
-    const k = clamp01((s.hitV ?? 0) / PR3_TRIAL.puckMax) * Math.exp(-age / 6) * Math.cos(age / 2.1) * prScaleAt(sc.cam, x, y) * 0.05;
-    lean.x = (-s.hvx / v0) * k;
-    lean.y = (s.hvy! / v0) * k * 0.6;
-  }
+  const flex = plKnobFlex(s);
+  const bend = prScaleAt(sc.cam, x, y) * 0.05;
+  const lean = { x: flex.x * bend, y: -flex.y * bend * 0.6 };
   both((i, a) => stand(ctx, img, sc.cam, `knob${i}`, 0, TAKEN["dish"]![i]!, x, y, 0.024, 0.14, 1, lean, false, a));
 }
 
-function drawKeeper(ctx: Ctx, img: Img, sc: PlScene, s: PrState, turn: number, fin: PlFinish | null): void {
+/** Where the keeper stands and how it leans: its own place in play; knocked aside once the last goal is in. */
+export function plKeeper(s: PrState, fin: PlFinish | null): { x: number; y: number; tip: number; hop: number; rock: number } {
   const r = tu(prDealOf(s).rules.keeperR);
-  const k = r / 0.15;
   let x = tu(s.kx);
   let y = KY;
   let tip = 0;
   let hop = 0;
   if (fin?.win) {
-    // knocked aside by the last goal, away from the puck: over against the rail, tipped on its edge
+    // away from the puck: over against the rail, tipped on its edge
     const side = x >= tu(s.x) ? 1 : -1;
     const go = 1 - Math.exp(-Math.max(0, fin.t - 60) / 260);
     x = mix(x, side * (HW - r * 0.72), go);
@@ -397,6 +404,25 @@ function drawKeeper(ctx: Ctx, img: Img, sc: PlScene, s: PrState, turn: number, f
     hop = Math.sin(b * Math.PI) * 0.11 + (fin.t > 960 ? 0.02 * Math.abs(Math.sin((fin.t - 960) / 110)) * Math.exp(-(fin.t - 960) / 200) : 0);
     tip = side * 0.6 * smooth(clamp01((fin.t - 60) / 620)) * (1 + 0.14 * Math.exp(-Math.max(0, fin.t - 700) / 220) * Math.sin(Math.max(0, fin.t - 700) / 70));
   }
+  // a save: it rocks back off the puck it has just met
+  const age = keeperSaved(s, fin);
+  return { x, y, tip, hop, rock: age < 30 && !s.ended ? Math.exp(-age / 7) * Math.cos(age / 3) : 0 };
+}
+/** Ticks since the keeper's last save (999: none), the clock running on through the finish. */
+const keeperSaved = (s: PrState, fin: PlFinish | null) => (s.out === PR_OUT_SAVE ? s.tick - s.outTick + (fin ? (fin.t * 60) / 1000 : 0) : 999);
+/** ... and its light flares. */
+function keeperFlare(ctx: Ctx, sc: PlScene, s: PrState, fin: PlFinish | null): void {
+  const age = keeperSaved(s, fin);
+  if (age >= 24) return;
+  const { x, y } = plKeeper(s, fin);
+  const p = prAt(sc.cam, x, y);
+  lightAt(ctx, p.x, p.y, 0.3 * prScaleAt(sc.cam, x, y), "255,140,190", 0.8 * (1 - age / 24) ** 2);
+}
+
+function drawKeeper(ctx: Ctx, img: Img, sc: PlScene, s: PrState, turn: number, fin: PlFinish | null): void {
+  const r = tu(prDealOf(s).rules.keeperR);
+  const k = r / 0.15;
+  const { x, y, tip, hop, rock } = plKeeper(s, fin);
   const p = prAt(sc.cam, x, y);
   const px = prScaleAt(sc.cam, x, y);
   shade(ctx, sc, x, y, r * 1.42, 0.62 * (1 - hop * 3));
@@ -407,9 +433,6 @@ function drawKeeper(ctx: Ctx, img: Img, sc: PlScene, s: PrState, turn: number, f
     ctx.fill();
     return;
   }
-  // a save: it rocks back off the puck it has just met, and its light flares
-  const age = s.out === PR_OUT_SAVE ? s.tick - s.outTick + (fin ? (fin.t * 60) / 1000 : 0) : 999;
-  const rock = age < 30 && !s.ended ? Math.exp(-age / 7) * Math.cos(age / 3) : 0;
   ctx.save();
   ctx.translate(0, footDrop(sc, x, y, r, KY));
   if (tip || hop) {
@@ -420,7 +443,7 @@ function drawKeeper(ctx: Ctx, img: Img, sc: PlScene, s: PrState, turn: number, f
   const lean = { x: Math.sign(tu(s.kx) - tu(s.x)) * 3 * rock, y: -1.5 * Math.abs(rock) };
   stand(ctx, img, sc.cam, Math.abs(turn) > 0.5 ? "keep1" : "keep0", 0, KY, x, y, 0, 0.18, k, lean, turn < 0);
   ctx.restore();
-  if (age < 24) lightAt(ctx, p.x, p.y, 0.3 * px, "255,140,190", 0.8 * (1 - age / 24) ** 2);
+  keeperFlare(ctx, sc, s, fin);
 }
 
 function drawPillars(ctx: Ctx, img: Img, sc: PlScene, s: PrState, fin: PlFinish | null): void {
@@ -543,6 +566,13 @@ function remember(view: object, s: PrState): Memory {
 
 /* ------------------------------------------------------------------ the finish */
 
+/** The box's signed line from what the server stored: the goal that won it, or the goals in when the clock ran out. */
+export function plResultLine(stored: Readonly<Record<string, unknown>>): string | null {
+  const { goals, finished } = stored;
+  if (finished === true) return placeWord(goals) && `${placeWord(goals)} goal past the keeper`;
+  return countWord(goals) && `${countWord(goals)} ${goals === 1 ? "goal" : "goals"} at the buzzer`;
+}
+
 export const PL_FINISH_MS = { win: 3500, loss: 3000 } as const;
 export type PlCause = "clock" | "save" | "conceded";
 export const plWon = (s: Pick<PrState, "ended">) => s.ended === 1;
@@ -630,13 +660,23 @@ function arc(ctx: Ctx, sc: PlScene, x: number, y: number, r: number, rgb: string
   ctx.restore();
 }
 
+const plWinPool = (t: number) => 0.36 * ramp(t, 160, 600) * (1 - 0.55 * ramp(t, 1500, 3000));
+/** The win's rings on the glass about the goal: three roll down to the player, one stays. */
+function plWinRings(t: number): { r: number; a: number; rgb: string; w: number }[] {
+  const out = [420, 900, 1380].flatMap((from) => {
+    const q = clamp01((t - from) / 1500);
+    return q > 0 && q < 1 ? [{ r: 0.3 + 3.2 * q, a: Math.sin(q * Math.PI) ** 0.6 * 0.8, rgb: "150,236,255", w: 3 }] : [];
+  });
+  return [...out, { r: 3.02, a: 0.42 * ramp(t, 2000, 2700), rgb: "130,226,255", w: 2.6 }];
+}
+
 /** The win: light bursts from the goal, runs gold down both rails, and rings roll down the glass to the player. */
-function drawWin(ctx: Ctx, sc: PlScene, t: number, k: number): void {
+function drawWin(ctx: Ctx, sc: PlScene, t: number, k: number, over = false): void {
   const goal = prAt(sc.cam, 0, HL + 0.1, 0.1);
   const px = prScaleAt(sc.cam, 0, HL, 0.1);
   const burst = ramp(t, 60, 260) * (1 - ramp(t, 500, 1500));
   lightAt(ctx, goal.x, goal.y, 1.5 * px, "255,196,120", 0.6 * burst);
-  pool(ctx, sc, 0, HL - 0.5, 1.3, "255,186,130", 0.36 * ramp(t, 160, 600) * (1 - 0.55 * ramp(t, 1500, 3000)));
+  if (!over) pool(ctx, sc, 0, HL - 0.5, 1.3, "255,186,130", plWinPool(t));
   // two shafts sweep the hall from the goal
   const sweep = ramp(t, 420, 800) * (1 - ramp(t, 2050, 2900));
   if (sweep > 0) {
@@ -678,11 +718,7 @@ function drawWin(ctx: Ctx, sc: PlScene, t: number, k: number): void {
       lightAt(ctx, p.x, p.y, 64 * k, "255,196,120", 0.6 * (1 - ramp(t, 900, 1700)));
     }
   }
-  for (const from of [420, 900, 1380]) {
-    const q = clamp01((t - from) / 1500);
-    if (q > 0 && q < 1) arc(ctx, sc, 0, HL, 0.3 + 3.2 * q, "150,236,255", Math.sin(q * Math.PI) ** 0.6 * 0.8, 3 * k);
-  }
-  arc(ctx, sc, 0, HL, 3.02, "130,226,255", 0.42 * ramp(t, 2000, 2700), 2.6 * k);
+  if (!over) for (const r of plWinRings(t)) arc(ctx, sc, 0, HL, r.r, r.rgb, r.a, r.w * k);
 }
 
 /** A loss: the hall's light goes, and one soft lamp stays on the puck where it stops. */
@@ -726,27 +762,25 @@ function drawLoss(ctx: Ctx, sc: PlScene, s: PrState, fin: PlFinish, at: Pt, k: n
 /* ------------------------------------------------------------------ the picture */
 
 const alone = {};
-/**
- * The whole picture. `view` is what holds the picture's own memory between frames (null: a still, with no streaks);
- * `reveal` draws the whole table through the reveal's camera, settled, with no finish over it.
- */
-export function drawPuckLook(ctx: Ctx, s: PrState, size: CanvasSize, view: object | null, reveal = false): void {
-  const sc = plScene(size, reveal);
-  const k = sc.w / 390;
-  const img = sportsSprite("puckrush", "kit") as Img;
+/** Everything one frame shows that the sim's state alone does not say: the same for the 2D picture and the 3D view. */
+export interface PlFrame {
+  fin: PlFinish | null;
+  mem: Memory | null;
+  puck: Pt;
+  /** The puck glows (0–1): back in your half and not yet struck, or the finish's own. */
+  hot: number;
+  trail: readonly Step[];
+  /** The stick's ring of light, 0–1. */
+  power: number;
+  /** Ticks since the goal just scored (999: none). */
+  goal: number;
+}
+export function plFrame(s: PrState, view: object | null, reveal = false): PlFrame {
   const mem = view ? remember(view, s) : null;
   const fin = reveal ? null : plFinishNow(s, view ?? alone);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, sc.w, sc.h);
-  ctx.clip();
-  drawTable(ctx, sc, s);
-  drawLamps(ctx, img, sc, s, fin);
-
-  const serving = s.phase === PR_SERVE;
   let puck: Pt = { x: tu(s.x), y: tu(s.y) };
   let hot = mem ? mem.hot : returned(s) ? 1 : 0;
-  let glide: Step[] | null = null;
+  let trail: readonly Step[] = mem && s.phase === PR_LIVE && !fin ? mem.trail : [];
   if (fin?.win) {
     // on over the line and into the back of the goal
     const go = 1 - Math.exp(-fin.t / 110);
@@ -756,33 +790,38 @@ export function drawPuckLook(ctx: Ctx, s: PrState, size: CanvasSize, view: objec
   } else if (fin) {
     const g = plGlide(s);
     puck = glideAt(g, fin.t);
-    glide = Array.from({ length: TRAIL }, (_, i) => ({ t: i, ...glideAt(g, fin.t - (TRAIL - i) * 17), back: tu(s.vy) < 0 }));
+    trail = Array.from({ length: TRAIL }, (_, i) => ({ t: i, ...glideAt(g, fin.t - (TRAIL - i) * 17), back: tu(s.vy) < 0 }));
     hot = Math.max(hot, ramp(fin.t, 0, 260));
   }
-  // a goal: the mouth flares
-  const since = s.out === PR_OUT_GOAL && !fin ? s.tick - s.outTick : 999;
-  if (since < 34) {
-    const g = prAt(sc.cam, 0, HL + 0.12, 0.1);
-    const px = prScaleAt(sc.cam, 0, HL, 0.1);
-    lightAt(ctx, g.x, g.y, 0.75 * px, "255,196,224", 0.9 * (1 - since / 34) ** 1.5);
-    pool(ctx, sc, 0, HL - 0.25, 0.8, "255,120,190", 0.5 * (1 - since / 34));
+  return { fin, mem, puck, hot, trail, power: mem ? mem.power * (fin && !fin.win ? 1 - ramp(fin.t, 200, 900) : 1) : 0, goal: s.out === PR_OUT_GOAL && !fin ? s.tick - s.outTick : 999 };
+}
+/** Whether the puck is on the table to be drawn (not in the first moment of a serve). */
+export const plPuckShown = (s: PrState) => !(s.phase === PR_SERVE && s.tick - s.phaseTick < 2);
+
+/** Light and shade on the glass under the pieces, for the 3D table (`rgb` null: shade; `ring`: a ring this wide). */
+export function plGlassLights(s: PrState, f: PlFrame): { x: number; y: number; r: number; rgb: readonly [number, number, number] | null; a: number; ring?: number }[] {
+  const { fin, puck, hot } = f;
+  const [mx, my] = [tu(s.mx ?? 0), tu(s.my ?? 0)];
+  const lift = prPuckLift(s);
+  const kp = plKeeper(s, fin);
+  const out: ReturnType<typeof plGlassLights> = [];
+  if (plPuckShown(s)) out.push({ ...puck, r: R.puck * (1.45 + lift), rgb: null, a: (0.72 - lift * 0.8) * (1 - hot * 0.7) });
+  out.push({ x: mx, y: my, r: R.stick * 1.42, rgb: null, a: 0.78 }, { x: kp.x, y: kp.y, r: tu(prDealOf(s).rules.keeperR) * 1.42, rgb: null, a: 0.62 * (1 - kp.hop * 3) });
+  const gold = fin?.win ? ramp(fin.t, 500, 1100) : 0;
+  for (const [px, py] of prDealOf(s).rules.pillars) out.push({ x: tu(px), y: tu(py), r: 0.13, rgb: null, a: 0.55 }, { x: tu(px), y: tu(py), r: 0.25, rgb: gold > 0.5 ? [255, 185, 58] : [47, 216, 255], a: 0.6 });
+  if (hot > 0 && plPuckShown(s)) out.push({ ...puck, r: 0.27, rgb: [255, 150, 70], a: 0.75 * hot }, { ...puck, r: 0.17, rgb: [255, 226, 170], a: 0.6 * hot });
+  out.push({ x: mx, y: my - R.stick * 1.12, r: R.stick * 0.6, rgb: [255, 170, 70], a: 0.26 });
+  if (f.goal < 34) out.push({ x: 0, y: HL - 0.25, r: 0.8, rgb: [255, 120, 190], a: 0.5 * (1 - f.goal / 34) });
+  if (fin?.win) {
+    out.push({ x: 0, y: HL - 0.5, r: 1.3, rgb: [255, 186, 130], a: plWinPool(fin.t) });
+    for (const q of plWinRings(fin.t)) out.push({ x: 0, y: HL, r: q.r, rgb: q.rgb.split(",").map(Number) as [number, number, number], a: q.a, ring: 0.006 * q.w });
   }
-  const past = fin ? (fin.t * 60) / 1000 : 0; // the clock has stopped, the lights go on fading
-  if (mem && !arcadeReducedEffects()) for (const h of mem.hits) railLight(ctx, sc, h, s.tick - h.t + past);
-  else if (mem) for (const h of mem.hits.slice(-1)) railLight(ctx, sc, h, s.tick - h.t + past);
-  if (mem && !serving && !fin && s.phase === PR_LIVE) streak(ctx, sc, mem.trail, puck.x, puck.y);
-  if (glide) streak(ctx, sc, glide, puck.x, puck.y);
-  if (fin?.win) drawWin(ctx, sc, fin.t, k);
+  return out;
+}
 
-  const list: [number, () => void][] = [
-    [KY, () => drawKeeper(ctx, img, sc, s, mem?.turn ?? 0, fin)],
-    [prDealOf(s).rules.pillars[0] ? tu(prDealOf(s).rules.pillars[0]![1]) : 9, () => drawPillars(ctx, img, sc, s, fin)],
-    [prDealOf(s).rules.bar ? tu(prDealOf(s).rules.bar!.y) : 9, () => drawBar(ctx, img, sc, s)],
-    [tu(s.my ?? 0), () => drawStick(ctx, img, sc, s, mem ? mem.power * (fin && !fin.win ? 1 - ramp(fin.t, 200, 900) : 1) : 0)],
-  ];
-  if (!(serving && s.tick - s.phaseTick < 2)) list.push([puck.y, () => drawPuck(ctx, img, sc, puck.x, puck.y, prPuckLift(s), hot)]);
-  list.sort((a, b) => b[0] - a[0]).forEach(([, draw]) => draw());
-
+/** What lies over everything: struck rails, flares, the finish. */
+function drawAbove(ctx: Ctx, sc: PlScene, s: PrState, f: PlFrame, k: number): void {
+  const { fin } = f;
   // the strike: a spark where the stick met the puck
   const age = s.tick - (s.hitTick ?? -999);
   if (age >= 0 && age < 9 && !fin && s.hx !== undefined) {
@@ -790,7 +829,65 @@ export function drawPuckLook(ctx: Ctx, s: PrState, size: CanvasSize, view: objec
     const p = prAt(sc.cam, tu(s.hx) - (s.hvx! / v0) * R.puck, tu(s.hy!) - (s.hvy! / v0) * R.puck, 0.03);
     lightAt(ctx, p.x, p.y, 0.2 * prScaleAt(sc.cam, tu(s.hx), tu(s.hy!)), "255,244,214", 0.9 * clamp01((s.hitV ?? 0) / PR3_TRIAL.puckMax) * (1 - age / 9));
   }
-  if (fin && !fin.win) drawLoss(ctx, sc, s, fin, puck, k);
+  if (fin && !fin.win) drawLoss(ctx, sc, s, fin, f.puck, k);
+}
+
+/** Struck rails and a goal's flare. */
+function drawFlares(ctx: Ctx, sc: PlScene, s: PrState, f: PlFrame, over: boolean): void {
+  if (f.goal < 34) {
+    const g = prAt(sc.cam, 0, HL + 0.12, 0.1);
+    lightAt(ctx, g.x, g.y, 0.75 * prScaleAt(sc.cam, 0, HL, 0.1), "255,196,224", 0.9 * (1 - f.goal / 34) ** 1.5);
+    if (!over) pool(ctx, sc, 0, HL - 0.25, 0.8, "255,120,190", 0.5 * (1 - f.goal / 34));
+  }
+  const past = f.fin ? (f.fin.t * 60) / 1000 : 0; // the clock has stopped, the lights go on fading
+  const hits = f.mem ? (arcadeReducedEffects() ? f.mem.hits.slice(-1) : f.mem.hits) : [];
+  for (const h of hits) railLight(ctx, sc, h, s.tick - h.t + past);
+}
+
+/** The lights laid over the 3D table (puckhall3d.ts), which draws the hall, the pieces and what lies on the glass. */
+export function drawPuckLookOver(ctx: Ctx, s: PrState, size: CanvasSize, view: object): void {
+  const sc = plScene(size);
+  const f = plFrame(s, view);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, sc.w, sc.h);
+  ctx.clip();
+  drawFlares(ctx, sc, s, f, true);
+  if (f.fin?.win) drawWin(ctx, sc, f.fin.t, sc.w / 390, true);
+  keeperFlare(ctx, sc, s, f.fin);
+  drawAbove(ctx, sc, s, f, sc.w / 390);
+  ctx.restore();
+}
+
+/**
+ * The whole picture. `view` is what holds the picture's own memory between frames (null: a still, with no streaks);
+ * `reveal` draws the whole table through the reveal's camera, settled, with no finish over it.
+ */
+export function drawPuckLook(ctx: Ctx, s: PrState, size: CanvasSize, view: object | null, reveal = false): void {
+  const sc = plScene(size, reveal);
+  const k = sc.w / 390;
+  const img = sportsSprite("puckrush", "kit") as Img;
+  const f = plFrame(s, view, reveal);
+  const { fin, puck } = f;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, sc.w, sc.h);
+  ctx.clip();
+  drawTable(ctx, sc, s);
+  drawLamps(ctx, img, sc, s, fin);
+  drawFlares(ctx, sc, s, f, false);
+  if (f.trail.length) streak(ctx, sc, f.trail, puck.x, puck.y);
+  if (fin?.win) drawWin(ctx, sc, fin.t, k);
+
+  const list: [number, () => void][] = [
+    [KY, () => drawKeeper(ctx, img, sc, s, f.mem?.turn ?? 0, fin)],
+    [prDealOf(s).rules.pillars[0] ? tu(prDealOf(s).rules.pillars[0]![1]) : 9, () => drawPillars(ctx, img, sc, s, fin)],
+    [prDealOf(s).rules.bar ? tu(prDealOf(s).rules.bar!.y) : 9, () => drawBar(ctx, img, sc, s)],
+    [tu(s.my ?? 0), () => drawStick(ctx, img, sc, s, f.power)],
+  ];
+  if (plPuckShown(s)) list.push([puck.y, () => drawPuck(ctx, img, sc, puck.x, puck.y, prPuckLift(s), f.hot)]);
+  list.sort((a, b) => b[0] - a[0]).forEach(([, draw]) => draw());
+  drawAbove(ctx, sc, s, f, k);
   ctx.restore();
 }
 

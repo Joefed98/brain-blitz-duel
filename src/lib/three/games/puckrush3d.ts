@@ -36,6 +36,9 @@ import { createHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import { loadProps, type PropSet } from "../loader";
 import type { ThreeView, ThreeViewModule } from "../view";
+import { loadLook } from "./lookKit3d";
+import { PUCKHALL_3D } from "./puckhall3d.data";
+import { puckHallOn } from "./puckhall3d";
 import { PUCKRUSH_3D_URL } from "./puckrush3d.data";
 
 const tu = (v: number) => v / PR_U;
@@ -296,14 +299,20 @@ export function puckRushViewOn(host: NonNullable<ReturnType<typeof createHost>>,
 }
 
 export const threeView: ThreeViewModule<PrState> = {
-  // Today's stamp wears the signed look (puckrushLook.renderer.ts); this view keeps the stamps before it.
-  supports: (state) => !plSignedLook(state),
+  // Today's stamp plays in the signed hall (puckhall3d.ts); the stamps before it keep the arena above.
+  supports: () => true,
   preload: () =>
-    loadProps(PUCKRUSH_3D_URL).then(
+    loadLook(PUCKHALL_3D).then(
       () => undefined,
       () => undefined,
     ),
   async create(canvas, state, onLost) {
+    if (plSignedLook(state)) {
+      const parts = await loadLook(PUCKHALL_3D);
+      const host = createHost(canvas, onLost);
+      if (!host) return null;
+      return puckHallOn(host, parts, state);
+    }
     const props = await loadProps(PUCKRUSH_3D_URL);
     const host = createHost(canvas, onLost);
     if (!host) return null;
