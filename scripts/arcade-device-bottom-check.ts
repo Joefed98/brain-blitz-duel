@@ -22,7 +22,8 @@
  *
  * For every arcade game and engine game on the arcade stage (the live round in practice, its
  * run frozen), at each of those configurations it fails unless:
- *  - the play column ends exactly 16 px above the physical bottom (inset or not);
+ *  - the play column ends exactly 16 px above the physical bottom (inset or not; 0 for the games
+ *    whose scenery runs to the edge, arcade-bottom-lib.ts, and so for their arena box below);
  *  - the lowest control under the arena box ends exactly 16 px above it, or, with no controls,
  *    the arena box does;
  *  - the header row starts max(4 px, top inset) down;
@@ -82,6 +83,7 @@
  *
  *   bun scripts/arcade-device-bottom-check.ts [games…] [--part=k/n] [--url=<origin>] [--json=<path>] [--verbose]
  */
+import { ARCADE_BOTTOM_PX, columnBottomPx } from "./arcade-bottom-lib";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 
@@ -108,7 +110,7 @@ const WATCHDOG_MS = Number(opt("watchdog-ms") ?? 270_000);
 /** The step the check is on, for the watchdog's message. */
 let phase = "starting the dev server";
 /** The play column and its lowest control end exactly this far above the physical bottom. */
-const BOTTOM_PX = 16;
+const BOTTOM_PX = ARCADE_BOTTOM_PX;
 
 export const CONFIGS: DeviceConfig[] = [
   IPHONE11_APP,
@@ -781,9 +783,11 @@ async function main() {
           const above = Math.round((g.world.top - g.slot.top) * 10) / 10;
           const below = Math.round((g.slot.bottom - g.world.bottom) * 10) / 10;
           rows.push({ game, config: config.key, box: fmt(g.slot), world: fmt(g.world), bottomGap, columnGap, above, below });
-          if (Math.abs(columnGap - BOTTOM_PX) > 0.5) failures.push(`${where}: play column ends ${columnGap}px above the bottom of the screen (want ${BOTTOM_PX})`);
-          if (Math.abs(bottomGap - BOTTOM_PX) > 0.5)
-            failures.push(`${where}: ${g.lowestControl != null ? "lowest control" : "arena box"} ends ${bottomGap}px above the bottom of the screen (want ${BOTTOM_PX})`);
+          const columnPx = columnBottomPx(game);
+          const lowestPx = g.lowestControl != null ? BOTTOM_PX : columnPx;
+          if (Math.abs(columnGap - columnPx) > 0.5) failures.push(`${where}: play column ends ${columnGap}px above the bottom of the screen (want ${columnPx})`);
+          if (Math.abs(bottomGap - lowestPx) > 0.5)
+            failures.push(`${where}: ${g.lowestControl != null ? "lowest control" : "arena box"} ends ${bottomGap}px above the bottom of the screen (want ${lowestPx})`);
           // The game frame's header (Polish 2, 24 Oct 2026) starts at the top inset, or 0 (4px down before).
           const headerTop = config.top;
           if (Math.abs(g.header.top - headerTop) > 0.5) failures.push(`${where}: header starts ${g.header.top}px down (want ${headerTop})`);
@@ -829,7 +833,7 @@ async function main() {
     console.log(`FAIL: ${failures.length} problem(s) (${measured}/${games.length} games measured)`);
     process.exit(1);
   }
-  if (games.length) console.log(`PASS: ${measured} arcade play screens end ${BOTTOM_PX}px above the bottom of the screen with nothing clipped: ${CONFIGS.map((c) => c.key).join(", ")}`);
+  if (games.length) console.log(`PASS: ${measured} arcade play screens end ${BOTTOM_PX}px above the bottom of the screen (0 where the scenery runs to the edge) with nothing clipped: ${CONFIGS.map((c) => c.key).join(", ")}`);
   if (meteorModes.length) console.log(`PASS: Meteor's bottom edge held on the iPhone 11 home-screen app (${meteorModes.join(", ")})`);
 }
 

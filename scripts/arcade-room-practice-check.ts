@@ -24,6 +24,7 @@
  */
 import { chromium } from "playwright";
 
+import { columnBottomPx } from "./arcade-bottom-lib";
 import { freezeClock } from "./browser-load";
 import { startSafeAreaServer } from "./safe-area-server";
 import { chromiumPath, harnessPage, judge, layoutViewport, measure, puzzleFor, sameBoxes, startPractice, startRoom, type Geometry } from "./arcade-viewport-lib";
@@ -70,7 +71,7 @@ async function run(type: string, mode: "practice" | "room"): Promise<Geometry[] 
       if (out.length) await layoutViewport(page, height);
       const g = await measure(page);
       measured++;
-      for (const problem of judge(g)) failures.push(`${type} ${mode}, ${label}: ${problem}`);
+      for (const problem of judge(g, columnBottomPx(type))) failures.push(`${type} ${mode}, ${label}: ${problem}`);
       out.push(g);
     }
     if (errors.length) failures.push(`${type} ${mode}: page error ${errors[0]}`);

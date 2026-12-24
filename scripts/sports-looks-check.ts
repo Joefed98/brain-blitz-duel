@@ -5,9 +5,11 @@
  *   bounds     what is drawn stands where the sim says it is, within 2 px (CLAUDE.md rule 3), at 375x667 and 390x844;
  *   pure       drawing a state never changes it, art in or not (a phone whose pictures have not arrived still plays);
  *   round end  the registered outcome (150 of 200, or Puck Rush's goals), its finishes 2.5 to 4 s, and one box;
+ *   foot       what a player taps or watches in Flightpath, Swish and Ringer stands at least 16 px above the bottom of the
+ *              screen, and of the home bar where there is one, though their scenery runs to the screen's edge (Joe, 24 Dec 2026);
  *   size       each game's pictures stay inside their budget.
  *
- *   bun scripts/sports-looks-check.ts
+ *   bun scripts/sports-looks-check.ts [game ids...]
  */
 import { createCanvas, loadImage, type Canvas } from "@napi-rs/canvas";
 import { readdirSync, statSync } from "node:fs";
@@ -16,12 +18,23 @@ import { setSportsSpriteForShots, clearSportsSpritesForShots } from "../src/lib/
 import { finishLength, type ArcadeRoundEnd } from "../src/lib/roundEnd/types";
 import { ROUND_END_FINISH_MAX_MS, ROUND_END_FINISH_MIN_MS } from "../src/lib/roundEnd/timing";
 
+const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const wanted = (id: string) => !only.length || only.includes(id);
+
 let failed = 0;
 export const ok = (pass: boolean, text: string) => {
   console.log(`${pass ? "PASS" : "FAIL"} ${text}`);
   if (!pass) failed++;
 };
 export const SCREENS = [{ width: 375, height: 615 }, { width: 390, height: 792 }] as const;
+/** The play areas of the phones the layout checks use, the smallest first; `foot` is what a home bar covers. */
+const FEET = [
+  { width: 320, height: 516, foot: 0 }, { width: 375, height: 535, foot: 0 }, { width: 375, height: 615, foot: 0 }, { width: 390, height: 648, foot: 0 }, { width: 390, height: 792, foot: 0 },
+  { width: 430, height: 880, foot: 0 }, { width: 390, height: 745, foot: 34 }, { width: 390, height: 792, foot: 34 }, { width: 414, height: 796, foot: 34 },
+] as const;
+const FOOT_PX = 16;
+/** How much of the picture's last row nothing was painted on. */
+const unpainted = ({ canvas: c }: Shot) => c.getContext("2d").getImageData(0, c.height - 1, c.width, 1).data.filter((v, i) => i % 4 === 3 && v < 255).length;
 type Ctx = CanvasRenderingContext2D;
 export interface Shot {
   at: (x: number, y: number) => [number, number, number];
@@ -62,7 +75,7 @@ export function roundEnd(name: string, def: { roundEnd?: unknown }, cases: reado
 }
 
 /* ---------------------------------------------------------------- Flightpath */
-{
+if (wanted("bullseye")) {
   const F = await import("../src/lib/arcade/flight10");
   const { drawFlight, fpNewView } = await import("../src/lib/arcade/flight10.renderer");
   const L = await import("../src/lib/arcade/flightLook.renderer");
@@ -100,13 +113,25 @@ export function roundEnd(name: string, def: { roundEnd?: unknown }, cases: reado
         }
     }
   ok(worst <= 2, `Flightpath bounds: ${rings} ring edges, near to far, sliding and bobbing: the drawn ring within ${worst.toFixed(2)} px of the sim's`);
+  // The arrows left stand out of the quiver's mouth, and the bow's draw light ends, clear of the bottom; the field goes on under both.
+  let low = Infinity;
+  let bare = 0;
+  for (const size of FEET) {
+    const f = L.fpLookFrame(size);
+    const q = L.fpQuiverAt(f);
+    const end = size.height - size.foot;
+    low = Math.min(low, end - (q.y - 196 * q.k), end - (f.oy + 641 * f.s));
+    const shot = paint(size, (ctx) => drawFlight(ctx, states[1]!, size, { ...view, foot: size.foot }));
+    bare += unpainted(shot);
+  }
+  ok(low >= FOOT_PX && bare === 0, `Flightpath foot: the arrows left and the draw light end ${low.toFixed(1)} px or more above the bottom on ${FEET.length} screens, the field painted to the edge`);
   // Twelve tens and no X is 180; eight rings an arrow is 144.
   const run = (ring: number, ended: number) => ({ ...start, ended, arrowIndex: 11, acted: 1, total: ring * 12, arrows: Array.from({ length: 12 }, () => ({ ring, x10: 0, hoopOn: 0, hoop: 0, lx: 0, ly: 0, drawV: 1024, gust: 0 })) });
   roundEnd("Flightpath", bullseyePuzzle, [{ state: run(10, 1), want: "win" }, { state: run(8, 1), want: "wide" }, { state: run(8, 2), want: "clock" }]);
 }
 
 /* ---------------------------------------------------------------- Swish */
-{
+if (wanted("bintoss")) {
   const W = await import("../src/lib/arcade/swish10");
   const { SWISH12_DEAL } = await import("../src/lib/duel/swishDealV12.server");
   const { drawSwish, swNewView } = await import("../src/lib/arcade/swish10.renderer");
@@ -178,6 +203,23 @@ export function roundEnd(name: string, def: { roundEnd?: unknown }, cases: reado
     judge(box(s, "paper"), c.x - pr, c.x + pr, c.y - pr);
   }
   ok(off <= 2, `Swish pictures: ${shots} objects, the bin and the paper painted within ${off.toFixed(2)} px of their sides and tops`);
+  // The paper in hand, the papers left and every object that can be tapped, clear of the bottom; the desk goes on under them.
+  let low = Infinity;
+  let bare = 0;
+  let tapped = 0;
+  for (const size of FEET) {
+    const end = size.height - size.foot;
+    for (const s of ready) {
+      const at = { ...view, foot: size.foot };
+      const shot = paint(size, (ctx) => drawSwish(ctx, s, size, at));
+      bare += unpainted(shot);
+      for (const p of L.swPapersNow(L.swLookNow(s, size, at))) if (p.on) low = Math.min(low, end - p.on.y - p.r);
+      const c = swScreen(L.swLookCamera(size), swScene(0, 0, W.SW_H0));
+      low = Math.min(low, end - c.y - swPx(L.swLookCamera(size), swScene(0, 0, W.SW_H0), W.SW_BALL_R));
+      for (let y = end - FOOT_PX; y <= size.height; y += 2) for (let x = 0; x <= size.width; x += 5) if (L.swLookItemUnder(s, size, x, y) !== null) tapped++;
+    }
+  }
+  ok(low >= FOOT_PX && bare === 0 && tapped === 0, `Swish foot: the paper in hand and the papers left end ${low.toFixed(1)} px or more above the bottom on ${FEET.length} screens, nothing to tap below, the desk painted to the edge`);
   // Ten called shots are 200; seven of them 140.
   const full = deal("normal", 0);
   const call = full.setups.map((q) => q.calls.findIndex((c) => c.length === 1) + 1);
@@ -186,7 +228,7 @@ export function roundEnd(name: string, def: { roundEnd?: unknown }, cases: reado
 }
 
 /* ---------------------------------------------------------------- Ringer */
-{
+if (wanted("alleyroll")) {
   const A = await import("../src/lib/arcade/alleyroll");
   const W = await import("../src/lib/arcade/ringer3");
   const { drawRinger3, r3NewView } = await import("../src/lib/arcade/ringer3.renderer");
@@ -264,12 +306,22 @@ export function roundEnd(name: string, def: { roundEnd?: unknown }, cases: reado
   let slip = 0;
   for (const size of SCREENS) for (const x of [-80, -30, 0, 55, 80]) { const q = L.rlBall(L.rlFrame(size), x, 40); slip = Math.max(slip, Math.abs((L.rlReleaseAt(size, q.x, q.y) ?? 999) - x)); }
   ok(slip <= 1, `Ringer touch: a finger on the lane puts the ball under it, within ${slip} of the sim's px`);
+  // The ball waiting on the lane, clear of the bottom wherever it is lined up; the cabinet goes on under it.
+  let low = Infinity;
+  let bare = 0;
+  for (const size of FEET) {
+    const f = L.rlFrame(size);
+    for (const x of [-A.AR_RELEASE_MAX, 0, A.AR_RELEASE_MAX]) { const b = L.rlBall(f, x, 0); low = Math.min(low, size.height - size.foot - b.y - b.r); }
+    const shot = paint(size, (ctx) => drawRinger3(ctx, waiting[0]!, size, { ...view, foot: size.foot }));
+    bare += unpainted(shot);
+  }
+  ok(low >= FOOT_PX && bare === 0, `Ringer foot: the waiting ball ends ${low.toFixed(1)} px or more above the bottom on ${FEET.length} screens, the cabinet painted to the edge`);
   // Nine balls of 24 and 20 are 200; five are 112.
   roundEnd("Ringer", alleyRollPuzzle, [{ state: over(9, 1), want: "win" }, { state: over(5, 1), want: "last-ball" }, { state: over(5, 2), want: "clock" }]);
 }
 
 /* ---------------------------------------------------------------- Puck Rush */
-{
+if (wanted("puckrush")) {
   const P = await import("../src/lib/arcade/puckrush");
   const { drawPuckRush, prNewView } = await import("../src/lib/arcade/puckrush.renderer");
   const { prAt } = await import("../src/lib/arcade/puckrushView");

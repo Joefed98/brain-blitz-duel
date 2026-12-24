@@ -36,7 +36,7 @@
  *    centred vertically, data-arena-centred) and centred across, or its top moving between
  *    sizes (centred worlds excepted); the box or the space below the arena not the screen edge's
  *    black (#070709), or the page behind not that black; the column not ending 16 px
- *    above the bottom, or the lowest control not exactly 16 px above it, whatever the
+ *    (0 where the scenery runs to the edge, arcade-bottom-lib.ts) above the bottom, or the lowest control not exactly 16 px above it, whatever the
  *    home-bar inset (at 390x844 also with a 34 px home bar emulated, where the arena must
  *    keep its no-inset size, and with a 47 px notch, where the header must sit just under
  *    the inset and the arena directly under it); a control below the arena under 44 px or
@@ -73,6 +73,7 @@
  * Needs the pre-installed Chromium (/opt/pw-browsers/chromium, or PLAYWRIGHT_CHROMIUM);
  * a missing browser is an environment problem, reported as such.
  */
+import { ARCADE_BOTTOM_PX, columnBottomPx } from "./arcade-bottom-lib";
 import { DESKTOP_MODES } from "../src/lib/duel/desktopModes";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"; // readdirSync: Changed with Joe's approval, 13 Nov 2026, vite's memory (viteRssMb)
@@ -474,8 +475,6 @@ async function main() {
   console.log(`Arcade play: ${results.length} of ${results.length} games covered 15 s of live play, advanced, timed, error-free, within frame-time and movement limits`);
 }
 
-/** Px from the bottom of the visible screen to the end of an arcade play column and its lowest control (15 Oct 2026). */
-const ARCADE_BOTTOM_PX = 16;
 /**
  * The game frame's header (Polish 2, 24 Oct 2026): at the top (or the notch's inset), 52 px, the box // Changed with Joe's approval, 1 Dec 2026 (52 px header)
  * directly under it. Until then one 44 px row 4 px down with 4 px to the box.
@@ -764,7 +763,8 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
         problems.push(`${at}: ${where} painted ${colour}, not the screen edge's black ${EDGE_RGB}${sceneGame ? " (or see-through over the scene)" : ""}`);
     if (!m.speedSurface && Math.abs(m.fillW - arena.w) > 1) problems.push(`${at}: black below the arena is ${m.fillW.toFixed(1)} px wide, not the arena's ${arena.w.toFixed(1)}`);
     const gap = h - m.columnEnd;
-    if (Math.abs(gap - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: play column ends ${gap.toFixed(1)} px above the bottom (want ${ARCADE_BOTTOM_PX})`);
+    const columnPx = inArena ? ARCADE_BOTTOM_PX : columnBottomPx(game); // on a computer every column keeps the strip
+    if (Math.abs(gap - columnPx) > 0.5) problems.push(`${at}: play column ends ${gap.toFixed(1)} px above the bottom (want ${columnPx})`);
     if (m.lowest > 0 && Math.abs(h - m.lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: lowest control ends ${(h - m.lowest).toFixed(1)} px above the bottom (want exactly ${ARCADE_BOTTOM_PX})`);
     for (const c of m.controls) {
       if (Math.min(c.w, c.h) < 44) problems.push(`${at}: control ${c.w.toFixed(0)}x${c.h.toFixed(0)} under 44 px`);
@@ -785,7 +785,7 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     await nextFrames(page);
     const inset = await page.evaluate(playScreen);
     if (!plain.arena || !inset.arena || Math.abs(inset.arena.w - plain.arena.w) > 0.5 || Math.abs(inset.arena.h - plain.arena.h) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: arena ${inset.arena?.w.toFixed(1)}x${inset.arena?.h.toFixed(1)}, not its no-inset ${plain.arena?.w.toFixed(1)}x${plain.arena?.h.toFixed(1)}`);
-    if (Math.abs(inset.pad - ARCADE_BOTTOM_PX) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: play column padded ${inset.pad} px at the bottom (want ${ARCADE_BOTTOM_PX})`);
+    if (Math.abs(inset.pad - columnBottomPx(game)) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: play column padded ${inset.pad} px at the bottom (want ${columnBottomPx(game)})`);
     if (inset.lowest > 0 && Math.abs(844 - inset.lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: lowest control ${(844 - inset.lowest).toFixed(1)} px above the bottom (want ${ARCADE_BOTTOM_PX})`);
     await cdp.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top: 47, bottom: 34, left: 0, right: 0 } } as never);
     await nextFrames(page);
@@ -820,9 +820,10 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     if (app.scrolled) problems.push(`${at}: page scrolled by ${app.scrolled} px`);
     if (!app.header || Math.abs(app.header.y - IPHONE11_APP.top) > 0.5) problems.push(`${at}: header at ${app.header?.y.toFixed(1)} px, want just under the inset (${IPHONE11_APP.top})`);
     const screenGap = IPHONE11_APP.screenH - app.columnEnd;
-    if (Math.abs(screenGap - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: play column ends ${screenGap.toFixed(1)} px above the bottom of the screen (want ${ARCADE_BOTTOM_PX})`);
+    if (Math.abs(screenGap - columnBottomPx(game)) > 0.5) problems.push(`${at}: play column ends ${screenGap.toFixed(1)} px above the bottom of the screen (want ${columnBottomPx(game)})`);
     const lowest = app.lowest > 0 ? app.lowest : app.slot ? app.slot.y + app.slot.h : 0;
-    if (Math.abs(IPHONE11_APP.screenH - lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: ${app.lowest > 0 ? "lowest control" : "arena box"} ends ${(IPHONE11_APP.screenH - lowest).toFixed(1)} px above the bottom of the screen (want exactly ${ARCADE_BOTTOM_PX})`);
+    const lowestPx = app.lowest > 0 ? ARCADE_BOTTOM_PX : columnBottomPx(game);
+    if (Math.abs(IPHONE11_APP.screenH - lowest - lowestPx) > 0.5) problems.push(`${at}: ${app.lowest > 0 ? "lowest control" : "arena box"} ends ${(IPHONE11_APP.screenH - lowest).toFixed(1)} px above the bottom of the screen (want exactly ${lowestPx})`);
     if (!safari.arena || !app.arena || Math.abs(app.arena.w - safari.arena.w) > 0.5 || Math.abs(app.arena.h - safari.arena.h) > 0.5) problems.push(`${at}: arena ${app.arena?.w.toFixed(1)}x${app.arena?.h.toFixed(1)}, not Safari's ${safari.arena?.w.toFixed(1)}x${safari.arena?.h.toFixed(1)} on the same phone`);
     for (const c of app.clips)
       if (c.clip.bottom < c.bottom - 0.5) problems.push(`${at}: ${c.what} (ends ${c.bottom.toFixed(1)} px down) is cut ${(c.bottom - c.clip.bottom).toFixed(1)} px short by ${c.clip.by} (ends ${c.clip.bottom.toFixed(1)} px down)`);

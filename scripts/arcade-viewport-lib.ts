@@ -183,17 +183,18 @@ export function measure(page: Page): Promise<Geometry> {
   });
 }
 
-/** What is wrong with a play screen's geometry on the iPhone 11 app (empty when nothing). */
-export function judge(g: Geometry): string[] {
+/** What is wrong with a play screen's geometry on the iPhone 11 app (empty when nothing); `columnGap`: arcade-bottom-lib.ts. */
+export function judge(g: Geometry, columnGap = BOTTOM_GAP): string[] {
   const out: string[] = [];
   const want = SCREEN_H - BOTTOM_GAP;
+  const end = SCREEN_H - columnGap;
   if (Math.abs(g.html - SCREEN_H) > 0.5) out.push(`html is ${g.html}px, not the screen's ${SCREEN_H}px`);
   if (Math.abs(g.body - SCREEN_H) > 0.5) out.push(`body is ${g.body}px, not ${SCREEN_H}px`);
   if (Math.abs(g.shell - SCREEN_H) > 0.5) out.push(`the play screen is ${g.shell}px, not ${SCREEN_H}px`);
-  if (Math.abs(g.column - want) > 0.5) out.push(`the column ends at ${g.column}, not ${want}`);
+  if (Math.abs(g.column - end) > 0.5) out.push(`the column ends at ${g.column}, not ${end}`);
   if (g.lowest !== null && Math.abs(g.lowest - want) > 0.5) out.push(`the lowest control ends at ${g.lowest}, not ${want} (16px above the bottom)`);
   if (g.clip && g.lowest !== null && g.clip.bottom < g.lowest - 0.5) out.push(`the lowest control is cut at ${g.clip.bottom} by ${g.clip.by}`);
-  if (g.clip && g.clip.bottom < want - 0.5) out.push(`clipped at ${g.clip.bottom} by ${g.clip.by}, above ${want}`);
+  if (g.clip && g.clip.bottom < end - 0.5) out.push(`clipped at ${g.clip.bottom} by ${g.clip.by}, above ${end}`);
   return out;
 }
 

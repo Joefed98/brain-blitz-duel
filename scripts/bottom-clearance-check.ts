@@ -51,6 +51,7 @@
  *
  *   bun scripts/bottom-clearance-check.ts [games…] [--part=k/n] [--url=<origin>] [--verbose]
  */
+import { ARCADE_BOTTOM_PX, columnBottomPx } from "./arcade-bottom-lib";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 
@@ -75,7 +76,7 @@ const PORT = 5195;
 export const CLEARANCE_PX = 12;
 export const TOOLBAR_PX = 80;
 /** Arcade play screens and their lowest control end exactly this far above the visible bottom (15 Oct 2026). */
-export const ARCADE_BOTTOM_PX = 16;
+export { ARCADE_BOTTOM_PX };
 /** The screen edge's black (--screen-edge): every gap on an arcade play screen. */
 const SCREEN_EDGE: [number, number, number] = [7, 7, 9];
 /** The emulated notch and home bar (an iPhone 14 in portrait), as safe-area-screens-check. */
@@ -259,9 +260,9 @@ async function measureAll(
     if (scope === "stage" && m.shellBottom != null && Math.abs(m.shellBottom - m.dvh) > 1)
       failures.push(`${where}: shell ends at ${m.shellBottom}px, dynamic viewport at ${m.dvh}px`);
     if (scope === "stage" && m.arcade) {
-      if (m.columnGap == null || Math.abs(m.columnGap - ARCADE_BOTTOM_PX) > 0.5)
+      if (m.columnGap == null || Math.abs(m.columnGap - columnBottomPx(game)) > 0.5)
         failures.push(
-          `${where}: arcade play column ends ${m.columnGap}px above the bottom (want ${ARCADE_BOTTOM_PX})`,
+          `${where}: arcade play column ends ${m.columnGap}px above the bottom (want ${columnBottomPx(game)})`,
         );
       if (m.lowestGap != null && Math.abs(m.lowestGap - ARCADE_BOTTOM_PX) > 0.5)
         failures.push(`${where}: lowest control ends ${m.lowestGap}px above the bottom (want exactly ${ARCADE_BOTTOM_PX})`);
@@ -371,10 +372,11 @@ async function homeScreenApp(page: Page, game: string, failures: string[], notes
     if (m.innerHeight !== IPHONE11_APP.h) failures.push(`${where}: viewport ${m.innerHeight}px tall (want ${IPHONE11_APP.h})`);
     if (!m.standalone || m.displayMode !== "standalone") failures.push(`${where}: home-screen app emulation not applied (standalone ${m.standalone}, display-mode ${m.displayMode})`);
     if (m.scrolled) failures.push(`${where}: page scrolled by ${m.scrolled}px`);
-    if (m.columnGap == null || Math.abs(m.columnGap - ARCADE_BOTTOM_PX) > 0.5)
-      failures.push(`${where}: arcade play column ends ${m.columnGap}px above the bottom of the screen (want ${ARCADE_BOTTOM_PX})`);
-    if (m.lowestGap == null || Math.abs(m.lowestGap - ARCADE_BOTTOM_PX) > 0.5)
-      failures.push(`${where}: ${m.lowestIs} ends ${m.lowestGap}px above the bottom of the screen (want exactly ${ARCADE_BOTTOM_PX})`);
+    if (m.columnGap == null || Math.abs(m.columnGap - columnBottomPx(game)) > 0.5)
+      failures.push(`${where}: arcade play column ends ${m.columnGap}px above the bottom of the screen (want ${columnBottomPx(game)})`);
+    const lowestPx = m.lowestIs === "arena box" ? columnBottomPx(game) : ARCADE_BOTTOM_PX;
+    if (m.lowestGap == null || Math.abs(m.lowestGap - lowestPx) > 0.5)
+      failures.push(`${where}: ${m.lowestIs} ends ${m.lowestGap}px above the bottom of the screen (want exactly ${lowestPx})`);
     for (const c of m.clips)
       if (c.clip.bottom < c.bottom - 0.5)
         failures.push(`${where}: ${c.what} (ends ${c.bottom.toFixed(1)}px down) is cut ${(c.bottom - c.clip.bottom).toFixed(1)}px short by ${c.clip.by} (ends ${c.clip.bottom.toFixed(1)}px down)`);
@@ -400,8 +402,8 @@ async function homeBar(page: Page, game: string, failures: string[], notes: stri
       const m = await page.evaluate(measure, "stage" as const);
       const where = `${game} stage ${w}x${h} with a ${INSETS.bottom}px home bar`;
       if (m.inset !== INSETS.bottom) failures.push(`${where}: inset emulation not applied (${m.inset})`);
-      if (m.columnGap == null || Math.abs(m.columnGap - ARCADE_BOTTOM_PX) > 0.5)
-        failures.push(`${where}: arcade play column ends ${m.columnGap}px above the bottom (want ${ARCADE_BOTTOM_PX})`);
+      if (m.columnGap == null || Math.abs(m.columnGap - columnBottomPx(game)) > 0.5)
+        failures.push(`${where}: arcade play column ends ${m.columnGap}px above the bottom (want ${columnBottomPx(game)})`);
       if (m.lowestGap != null && Math.abs(m.lowestGap - ARCADE_BOTTOM_PX) > 0.5)
         failures.push(`${where}: lowest control ends ${m.lowestGap}px above the bottom (want exactly ${ARCADE_BOTTOM_PX})`);
       for (const b of m.bad)
@@ -790,7 +792,7 @@ async function main() {
           mine
             ? `${mine} problem(s)`
             : arcade
-              ? `play column and lowest control end ${ARCADE_BOTTOM_PX}px up with and without a home bar and as an iPhone 11 home-screen app (nothing clipped), every gap #070709 (notch and home bar emulated), intro Ready ≥ ${CLEARANCE_PX}px clear`
+              ? `play column ends ${columnBottomPx(game)}px up and any control under it ${ARCADE_BOTTOM_PX}px up, with and without a home bar and as an iPhone 11 home-screen app (nothing clipped), every gap #070709 (notch and home bar emulated), intro Ready ≥ ${CLEARANCE_PX}px clear`
               : `every control ≥ ${CLEARANCE_PX}px clear at 4 viewports; no seam on intro, stage or reveal`
         }`,
       );
@@ -815,7 +817,7 @@ async function main() {
     process.exit(1);
   }
   console.log(
-    `PASS: ${measured} games: puzzle controls at least ${CLEARANCE_PX}px above the visible bottom and no seam (notch and home bar emulated); arcade play columns and their lowest controls ${ARCADE_BOTTOM_PX}px up, nothing clipped as an iPhone 11 home-screen app, every gap the screen edge's black (${notes.length} control(s) noted inside the ${INSETS.bottom}px home-bar zone); at 375x667, 390x844 and both with an ${TOOLBAR_PX}px toolbar`,
+    `PASS: ${measured} games: puzzle controls at least ${CLEARANCE_PX}px above the visible bottom and no seam (notch and home bar emulated); arcade play columns and their lowest controls ${ARCADE_BOTTOM_PX}px up (0 for a column whose scenery runs to the edge), nothing clipped as an iPhone 11 home-screen app, every gap the screen edge's black (${notes.length} control(s) noted inside the ${INSETS.bottom}px home-bar zone); at 375x667, 390x844 and both with an ${TOOLBAR_PX}px toolbar`,
   );
 }
 

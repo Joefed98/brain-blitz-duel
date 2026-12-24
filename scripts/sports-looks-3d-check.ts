@@ -24,6 +24,8 @@ export const ok = (pass: boolean, text: string) => {
   if (!pass) failed++;
 };
 export const SCREENS = [{ width: 375, height: 615 }, { width: 390, height: 792 }] as const;
+/** And a phone whose home bar covers the scenery's foot (Flightpath, Swish and Ringer run on under it; SceneFoot.tsx). */
+const FEET = [...SCREENS.map((s) => ({ ...s, foot: 0 })), { width: 390, height: 779, foot: 34 }] as const;
 
 /** The packed file's models, geometry and material names (its pictures are not needed here). */
 export function models(path: string): LookParts {
@@ -133,6 +135,7 @@ if (wanted("bullseye")) {
   const F = await import("../src/lib/arcade/flight10");
   const { default: recipes } = await import("./shots/round-ends/bullseye");
   const L = await import("../src/lib/arcade/flightLook.renderer");
+  const { fpLive } = await import("../src/lib/arcade/flight10.renderer");
   const { archeryFieldOn } = await import("../src/lib/three/games/field3d");
   const { FIELD_3D_BOUNDS, FIELD_3D_BYTES } = await import("../src/lib/three/games/field3d.data");
   const { threeView } = await import("../src/lib/three/games/flight3d");
@@ -150,12 +153,13 @@ if (wanted("bullseye")) {
     while (!G.isOver(s)) {
       s = G.step(s, at.get(s.tick + 1) ?? null);
       const before = JSON.stringify(s);
-      const size = SCREENS[Math.floor(s.tick / 37) % 2]!;
+      const size = FEET[Math.floor(s.tick / 37) % 3]!;
+      if (fpLive.view) fpLive.view.foot = size.foot;
       view.draw(s, size, 1);
       drawn++;
       if (JSON.stringify(s) !== before) same = false;
       if (s.tick % 37 || G.isOver(s)) continue;
-      const now = L.fpLookNow(s, size, {});
+      const now = L.fpLookNow(s, size, { foot: size.foot });
       const { f, pct, shift } = now;
       // the ten rings' edge, round the sim's face
       const groups = view.butt.geometry.groups;
@@ -249,6 +253,7 @@ if (wanted("alleyroll")) {
   const A = await import("../src/lib/arcade/alleyroll");
   const W = await import("../src/lib/arcade/ringer3");
   const L = await import("../src/lib/arcade/ringerLook.renderer");
+  const { r3Live } = await import("../src/lib/arcade/ringer3.renderer");
   const { ringer3OracleEvents } = await import("./ringer3-oracle");
   const { ringHallOn } = await import("../src/lib/three/games/ringhall3d");
   const { RINGHALL_3D_BOUNDS, RINGHALL_3D_BYTES } = await import("../src/lib/three/games/ringhall3d.data");
@@ -268,7 +273,8 @@ if (wanted("alleyroll")) {
     while (!G.isOver(s)) {
       s = G.step(s, at.get(s.tick + 1) ?? null) as S;
       const before = JSON.stringify(s);
-      const size = SCREENS[Math.floor(s.tick / 151) % 2]!;
+      const size = FEET[Math.floor(s.tick / 151) % 3]!;
+      if (r3Live.view) r3Live.view.foot = size.foot;
       view.draw(s, size, 1);
       drawn++;
       if (JSON.stringify(s) !== before) same = false;
@@ -308,6 +314,7 @@ if (wanted("bintoss")) {
   const { SWISH12_DEAL } = await import("../src/lib/duel/swishDealV12.server");
   const { sw12OracleEvents } = await import("./sports-controls/swish-routes");
   const L = await import("../src/lib/arcade/swishLook.renderer");
+  const { swLive } = await import("../src/lib/arcade/swish10.renderer");
   const { swPx, swScene, swScreen } = await import("../src/lib/arcade/swishLayout");
   const { swishHallOn } = await import("../src/lib/three/games/swishhall3d");
   const { SWISHHALL_3D_BOUNDS, SWISHHALL_3D_BYTES } = await import("../src/lib/three/games/swishhall3d.data");
@@ -325,7 +332,8 @@ if (wanted("bintoss")) {
     while (!G.isOver(s)) {
       s = G.step(s, at.get(s.tick + 1) ?? null);
       const before = JSON.stringify(s);
-      const size = SCREENS[Math.floor(s.tick / 53) % 2]!;
+      const size = FEET[Math.floor(s.tick / 53) % 3]!;
+      if (swLive.view) swLive.view.foot = size.foot;
       view.draw(s, size, 1);
       drawn++;
       if (JSON.stringify(s) !== before) same = false;
