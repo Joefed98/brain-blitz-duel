@@ -30,7 +30,7 @@ fs.writeFileSync(`${home}/index.html`, `<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Joulz party games, round 2</title><link rel="stylesheet" href="source/page.css"></head><body>
 <nav aria-label="Sections"><div>${nav.map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</div></nav><main>
 <header><h1>Eight party games for the TV</h1><p>Everyone on one screen at the same moment, phones as controllers, and always somebody to shout at. Round 2, December 2026. Mockups only: nothing here is built. <a href="../index.html">Round 1 is here.</a></p></header>
-<section id="rank" style="padding-top:12px"><h2>The ranking</h2><div class="moved" style="margin-top:20px"><h2>${DECIDED}</h2></div><p class="lead">${RANK.lead}</p><ol class="rank">${RANK.why.map(([id, w], i) => `<li><span class="n">${i + 1}</span><a href="#${id}">${G[id].name}</a><p>${w}</p></li>`).join("")}</ol>
+<section id="rank" style="padding-top:12px"><h2>The ranking</h2><div class="moved" style="margin-top:20px"><h2>${DECIDED}</h2><p><a href="../round-3/index.html"><b>See round 3</b></a></p></div><p class="lead">${RANK.lead}</p><ol class="rank">${RANK.why.map(([id, w], i) => `<li><span class="n">${i + 1}</span><a href="#${id}">${G[id].name}</a><p>${w}</p></li>`).join("")}</ol>
 <div class="two"><div><h3>Why Off Balance goes first</h3>${RANK.first.map((p) => `<p style="margin-bottom:12px">${p}</p>`).join("")}</div><div><h3>Fun against difficulty</h3>${table}<p style="margin-top:14px">${RANK.other}</p></div></div>
 <p style="margin-top:24px"><a href="sheets/best-four.jpg">The best four side by side</a> and <a href="sheets/all-eight.jpg">all eight on one sheet</a></p></section>
 <section class="game" id="find"><h2>Finding yourself in a second</h2><div class="wide">${fig("show/everyone", "Sixteen players", "Colour, initial, frame and card art, all at once")}</div><div style="margin-top:20px">${list(FIND)}</div>
@@ -45,7 +45,7 @@ fs.writeFileSync(`${home}/README.md`, `# Party games, round 2: the arena games
 
 Mockups only: no app code. Open \`index.html\` for the eight concepts, or the sheets: [the best four](sheets/best-four.jpg), [all eight](sheets/all-eight.jpg).
 
-**${DECIDED}** ${RANK.lead}
+**${DECIDED}** [See round 3](../round-3/README.md). ${RANK.lead}
 
 | Fun | Game | In a line | Live server | 150 ms delay |
 |---|---|---|---|---|

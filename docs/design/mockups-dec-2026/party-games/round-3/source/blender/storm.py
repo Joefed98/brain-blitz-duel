@@ -50,11 +50,11 @@ def tv4():
 def tv16():
     setting(); lane(-1.0, 2.5); zone(6.6, -2.9, 1.5); zone(-8.0, .4, 1.4); cell(3.0, -5.0); cell(-5.6, -5.0); strike((8.9, 2.2), 5, c="#8A65F0")
     ms = Q([("sam", -5.0, -1.2, .4, "run", "fierce"), ("jo", -.6, -3.6, 1.1, "run2", "scream"), ("nkechi", 2.6, .4, -.4, "run", "worry"), ("kit", -4.0, 3.2, .7, "run2", "fierce"), ("rowan", 5.6, 1.2, -.7, "run", "scream"), ("hana", 8.6, -4.6, -.6, "run2", "worry"), ("bart", -9.0, 3.8, .7, "run", "shock"), ("oskar", -8.2, -4.4, .5, "run2", "worry"), ("freya", .9, 4.3, .2, "run", "shout"), ("lu", 4.9, 4.7, -.4, "run2", "grin"), ("tamsin", 3.9, -3.0, .4, "reach", "grin")], 1.24)
-    ms += [caught("priya", -8.8, 8.6, 1.9, .2, "roar", 1.15, w=.8), caught("dev", -4.4, 9.2, 2.5, .1, "smug", 1.15, w=.8), caught("bilal", .2, 9.2, 2.5, 0, "roar", 1.15, w=.8), caught("ali", 4.8, 9.2, 2.5, -.1, "happy", 1.15, w=.8), caught("marcus", 9.4, 8.6, 1.9, -.2, "grin", 1.15, w=.8)]; aim("priya", (-8.4, 7.6, 1.9), (-6.4, 1.2, .08)); aim("bilal", (.3, 8.2, 2.4), (1.2, -1.6, .08)); rain(360); camera((0, -24.4, 13.6), (0, 1.5, 1.75), 47); return ms
+    ms += [caught("priya", -8.8, 8.6, 1.9, .2, "roar", 1.15, w=.8), caught("dev", -4.4, 9.2, 2.5, .1, "smug", 1.15, w=.8), caught("bilal", .2, 9.2, 2.5, 0, "roar", 1.15, w=.8), caught("ali", 4.8, 9.2, 2.5, -.1, "happy", 1.15, w=.8), caught("marcus", 9.4, 8.6, 1.9, -.2, "grin", 1.15, w=.8)]; aim("priya", (-8.4, 7.6, 1.9), (-6.4, 1.2, .08)); aim("bilal", (.3, 8.2, 2.4), (1.2, -1.6, .08)); rain(360); camera((0, -25.8, 14.2), (0, 1.5, 2.35), 47); return ms
 def moment():
     setting(); ms = Q([("sam", -.2, -1.4, .15, "cheer", "scream")], 1.75); ms[0]["root"].location.z += .5
     for id, x, y, z, b, sd in (("priya", -6.6, 3.8, 3.5, (-2.9, -1.0), 1), ("jo", .8, 7.4, 4.1, (1.2, 2.2), 4), ("nkechi", 6.9, 3.6, 3.5, (3.0, -2.2), 7)): ms.append(caught(id, x, y, z, -.10 * x, "roar", 1.55, w=1.1)); c = CAST[id]["c"]; boltp((x * .86, y - 1.4, z - .3), (*b, .05), sd, .12, halo=c, k=26); light("POINT", (*b, 1.0), e=700, c=c, size=.4); [obj(torus(k, .06, 64, 6), glow(c, 8), (*b, .06), s=(1, 1, .4)) for k in (.7, 1.25)]
-    rain(300); camera((0, -18.4, 6.6), (0, .8, 3.05), 46); return ms
+    rain(300); camera((0, -20.0, 7.0), (0, .8, 3.35), 46); return ms
 def phone():
     setting(); zone(2.2, 1.6, 1.4); cell(-2.6, -.6); ms = Q([("sam", 0, -3.0, .12, "run", "fierce")], 1.6) + [caught("priya", .6, 6.4, 6.2, 0, "roar", 1.5)]; rain(200); camera((0, -14.0, 5.0), (0, 0, 2.2), 27, 780, 1688, fstop=1.8, focus=10.6, shift=(0, -.42)); return ms
 FRAMES = {"tv-4": tv4, "tv-16": tv16, "moment": moment, "phone": phone}

@@ -107,7 +107,7 @@ export const GAMES = [
     legal: "Tiles that fall away under a crowd are well known from other party games. Breaking them from below is what makes this one ours. The name needs a check." },
 ];
 export const BEST = ["ring", "balance", "roll", "storm"];
-export const DECIDED = "Joe chose Off Balance as the pilot on 24 December 2026.";
+export const DECIDED = "Round 3 redraws all eight. Joe likes them all and isn’t choosing between them yet.";
 export const RANK = {
   lead: "Ring Out is the most fun. Build Off Balance first, then turn contact on and it becomes Ring Out.",
   why: [

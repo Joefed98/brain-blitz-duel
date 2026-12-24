@@ -2,7 +2,7 @@
 
 Mockups only: no app code. Open `index.html` for the eight concepts, or the sheets: [the best four](sheets/best-four.jpg), [all eight](sheets/all-eight.jpg).
 
-**Joe chose Off Balance as the pilot on 24 December 2026.** Ring Out is the most fun. Build Off Balance first, then turn contact on and it becomes Ring Out.
+**Round 3 redraws all eight. Joe likes them all and isn’t choosing between them yet.** [See round 3](../round-3/README.md). Ring Out is the most fun. Build Off Balance first, then turn contact on and it becomes Ring Out.
 
 | Fun | Game | In a line | Live server | 150 ms delay |
 |---|---|---|---|---|
