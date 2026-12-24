@@ -14,3 +14,6 @@ replaced by the later finish sheet ("The ripple shuffle", "Last light"), which i
 
 Not in the pictures, so chosen here: the answer reveal shows the whole board on the same cards, pairs never found dimmed;
 on a computer the cards keep a card's shape and stand in the middle of the table.
+
+The last row stops 12 px above the foot of the play area, not the picture's 8 px: `bottom-clearance-check` keeps every
+control at least 12 px clear.

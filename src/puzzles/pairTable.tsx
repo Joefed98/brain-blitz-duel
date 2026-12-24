@@ -25,13 +25,13 @@ export interface PairGrid {
   gapY: number;
 }
 
-/** The cards at their largest in a `w` × `h` play area: 8 px in from the sides and the foot, 5.5 from the header. */
+/** The cards at their largest in a `w` × `h` play area: 8 px in from the sides, 5.5 from the header, 12 clear of the foot (bottom-clearance-check). */
 export function pairGrid(w: number, h: number, count: number, cols: number): PairGrid {
   const rows = Math.ceil(count / cols);
   const gapX = cols >= 6 ? 3 : 5;
   const gapY = 5;
   let cw = (w - 16 - gapX * (cols - 1)) / cols;
-  let ch = (h - 13.5 - gapY * (rows - 1)) / rows;
+  let ch = (h - 17.9 - gapY * (rows - 1)) / rows;
   // A card is a card: never wider than 0.8 of its height nor taller than 2.2 widths.
   cw = Math.min(cw, ch * 0.8);
   ch = Math.min(ch, cw * 2.2);

@@ -1,0 +1,94 @@
+/* Common Ground's December 2026 look: two cream discs with gold rims (commonGroundTable.tsx). --u is a disc's radius / 188. */
+.ground-stage {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 190, 220, 0.028) 0 1px, transparent 1px 3px),
+    linear-gradient(162deg, #94456a 0%, #6b2647 30%, #451232 62%, #260c2e 100%);
+}
+.ground-pair {
+  position: relative;
+  flex: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.ground-pair > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.ground-disc {
+  position: absolute;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 48%, #ecdcc6 0%, rgba(239, 225, 205, 0.86) 22%, rgba(243, 232, 216, 0) 58%),
+    conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0deg, rgba(214, 178, 138, 0.28) 38deg, rgba(255, 255, 255, 0.2) 80deg, rgba(255, 255, 255, 0.85) 112deg, rgba(210, 180, 146, 0.32) 146deg, rgba(228, 198, 164, 0.24) 176deg, rgba(255, 255, 255, 0.9) 216deg, rgba(222, 190, 154, 0.2) 262deg, rgba(255, 252, 244, 0.5) 318deg, rgba(255, 255, 255, 0) 360deg),
+    radial-gradient(circle at 50% 46%, #ecdac3 0%, #f0e2cf 38%, #f7efe2 66%, #efe5d6 100%);
+  box-shadow:
+    inset 0 0 0 calc(3.2px * var(--u)) #e6c283,
+    inset 0 calc(-3px * var(--u)) calc(2px * var(--u)) calc(2px * var(--u)) rgba(150, 100, 48, 0.4),
+    0 calc(5px * var(--u)) 0 #a07450,
+    0 calc(16px * var(--u)) calc(18px * var(--u)) rgba(10, 0, 12, 0.5);
+}
+/* The rim's inner lines. */
+.ground-disc::before {
+  position: absolute;
+  inset: calc(14px * var(--u));
+  border: max(0.8px, calc(1.5px * var(--u))) solid #a87444;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 max(0.8px, calc(1.6px * var(--u))) #fff0c9;
+  content: "";
+}
+/* The finish brightens the faces. */
+.ground-disc::after {
+  position: absolute;
+  inset: calc(17px * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(circle, #efe2cb 0%, #f3e8d6 44%, #fffaf0 62%, #fbf3e4 100%);
+  opacity: var(--lit, 0);
+  content: "";
+}
+.ground-place[role="button"] {
+  cursor: pointer;
+}
+.ground-place:focus-visible {
+  outline: none;
+}
+.ground-place:focus-visible > .ground-focus {
+  stroke: var(--jz-white);
+}
+.ground-count {
+  position: absolute;
+  top: 12px;
+  left: 18px;
+  z-index: 2;
+  font-size: 15px;
+  line-height: 18px;
+}
+/* The lock's time left, between the discs. */
+.ground-lock {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 34%, #a01f3c 0%, #5d1029 44%, #2a0b20 100%);
+  box-shadow: 0 0 0 1.5px #26081c, 0 4px 9px rgba(10, 0, 12, 0.55);
+  color: var(--jz-white);
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.ground-lock svg {
+  position: absolute;
+  inset: 0;
+}
+.ground-reveal,
+.ground-intro {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.ground-line {
+  margin: 0;
+  font-weight: var(--jz-weight-bold);
+}

@@ -16,7 +16,7 @@
   height: 100%;
   align-content: center;
   /* 5.5 px under the header, 8 above the foot. */
-  padding: 5.5px 0 8px;
+  padding: 5.5px 0 12.4px;
 }
 .pairs-place {
   position: relative;
