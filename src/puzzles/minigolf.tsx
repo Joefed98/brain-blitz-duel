@@ -25,7 +25,9 @@ import {
   MINIGOLF_W,
   type MinigolfState,
 } from "@/lib/arcade/minigolf";
-import { MG5_END_HOLD_MS, MG5_SHOT_CSS, MG_PRESENT, MG_PRESENT_TIP, drawMinigolfV5, mg5OnMapButton, mg5PlanRect, mg5Reset } from "@/lib/arcade/minigolfV5.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import type { ArenaSceneView } from "@/lib/arcade/arenaScene.renderer";
+import { MG5_END_HOLD_MS, MG5_FINISH_MS, MG_PRESENT, MG_PRESENT_TIP, drawMinigolfV5, mg5OnMapButton, mg5Outcome, mg5PlanRect, mg5Reset, mg5SceneDusk, mg5SkipSweep, mg5SweepHolds } from "@/lib/arcade/minigolfV5.renderer";
 import { drawMinigolfCourse, drawMinigolfFinish, drawMinigolfPlay, minigolfShowsFinish, minigolfCamera, minigolfSceneFor, noteMinigolfHud, MINIGOLF_BG, MINIGOLF_VIEW_H, type MinigolfAim } from "@/lib/arcade/minigolf.renderer";
 import { courseArtKey } from "@/lib/arcade/skins/minigolfCourse";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
@@ -41,39 +43,53 @@ import { golfAimOfKey, golfPull, golfShotFields } from "@/lib/arcade/golfAim";
 import { UPRIGHT_ON_TURNED, withUprightText } from "@/lib/arcade/uprightText";
 import { withUprightSprites } from "@/lib/arcade/uprightSprites";
 
+import { MinigolfBox } from "./minigolfBox";
+import { GolfControls } from "./minigolfSigns";
 import { MinigolfReveal } from "./minigolfReveal";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /**
- * Fixed intro still (golfRev 3, the Crazy Golf overhaul): a hole's turf with its mowing stripes bending over a mound,
- * a stone-edged pond and a raked bunker in natural shapes, the ball with its rubber band pulled back, a chip's dotted
- * arc over the pond to its landing ring, and the cup with its flag.
+ * Fixed intro still, in the signed pier look from above (Dec 2026): the hole's striped felt in its cream kerb on the
+ * pier's boards, the windmill with its red and navy sails, a stone-edged pond, the flag, and the ball in the gold power
+ * ring with the short white line ahead and the steel putter behind.
  */
 function IntroExample() {
+  const sail = (turn: number, fill: string) => (
+    <g key={turn} transform={`rotate(${turn} 104 44)`}>
+      <rect x="101" y="20" width="6" height="21" fill={fill} stroke="#FFF0D6" strokeWidth="1" />
+      <path d="M101 27 H107 M101 34 H107" stroke="#FFF0D6" strokeWidth="0.8" />
+    </g>
+  );
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="0 0 195 110" width={195} height={110} aria-hidden="true" style={{ background: "#1A1714", borderRadius: 10 }}>
-        <rect x="14" y="8" width="167" height="94" rx="12" fill="#2F7A3A" stroke="#8A7A62" strokeWidth="4" />
-        {/* Mowing stripes, bending up over a mound on the right (lit on its top-left face). */}
-        <path d="M16 30 C 70 30, 110 30, 125 24 S 160 30, 179 30 L179 44 C 160 44, 140 36, 125 38 S 70 44, 16 44 Z" fill="#2A6F35" />
-        <path d="M16 62 C 70 62, 110 62, 128 56 S 160 62, 179 62 L179 76 C 160 76, 140 68, 128 70 S 70 76, 16 76 Z" fill="#2A6F35" />
-        <ellipse cx="140" cy="54" rx="24" ry="18" fill="#FFF6C8" opacity="0.12" />
-        {/* A pond with a stone edge and a bunker, in natural shapes. */}
-        <path d="M70 46 c 8 -10 26 -8 30 0 c 6 10 -4 20 -16 18 c -10 0 -20 -8 -14 -18 z" fill="#9A8C74" />
-        <path d="M72 47 c 7 -8 23 -6 26 0 c 5 9 -4 16 -14 15 c -9 0 -17 -7 -12 -15 z" fill="#1B6A86" />
-        <path d="M118 78 c 6 -6 18 -5 22 0 c 3 6 -6 10 -12 9 c -7 0 -14 -3 -10 -9 z" fill="#DCC07E" />
-        {/* The cup and flag. */}
-        <circle cx="152" cy="30" r="5" fill="#111" stroke="#E9EDE6" strokeWidth="1.4" />
-        <line x1="152" y1="30" x2="154" y2="12" stroke="#E8E2D2" strokeWidth="1.4" />
-        <path d="M154 12 L166 15 L154 19 Z" fill="#C8283A" />
-        {/* The ball, its rubber band pulled back, and a chip's dotted arc over the pond to its landing ring. */}
-        <line x1="42" y1="82" x2="28" y2="94" stroke="#5FD3E8" strokeWidth="2" />
-        <circle cx="28" cy="94" r="3" fill="#5FD3E8" />
-        <circle cx="44" cy="80" r="4" fill="#F4F6F8" />
-        {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-          <circle key={i} cx={52 + i * 9} cy={74 - i * 7 + i * i * 0.55} r="1.4" fill="#C8F5FF" opacity={0.95 - i * 0.07} />
-        ))}
-        <ellipse cx="128" cy="46" rx="6" ry="4.6" fill="none" stroke="#C8F5FF" strokeWidth="1.2" />
+      <svg viewBox="0 0 195 110" width={195} height={110} aria-hidden="true" style={{ background: "#7C4F40", borderRadius: 10 }}>
+        <path d="M0 14 H195 M0 32 H195 M0 50 H195 M0 68 H195 M0 86 H195 M0 104 H195" stroke="#4A2622" strokeWidth="1.2" />
+        <rect x="12" y="8" width="171" height="94" rx="12" fill="#3C9A3A" stroke="#F2D9C0" strokeWidth="5" />
+        <path d="M38 11 H64 V99 H38 Z M90 11 H116 V99 H90 Z M142 11 H168 V99 H142 Z" fill="#2F8431" />
+        {/* The pond in its ring of stones. */}
+        <ellipse cx="134" cy="80" rx="19" ry="12" fill="#CDA08C" />
+        <ellipse cx="134" cy="80" rx="15" ry="8.6" fill="#2A5F9A" />
+        <path d="M125 78 q 5 -3 10 0 t 9 0" fill="none" stroke="#A9D3F2" strokeWidth="1" />
+        {/* The windmill, seen from above, and its red-capped wall. */}
+        <rect x="102" y="58" width="4" height="42" rx="2" fill="#C32A38" stroke="#FFF0D6" strokeWidth="0.8" />
+        <rect x="92" y="32" width="24" height="24" rx="3" fill="#F5E2CC" />
+        <path d="M94 32 h5 v24 h-5 z M109 32 h5 v24 h-5 z" fill="#C32A38" />
+        {[24, 204].map((a) => sail(a, "#C32A38"))}
+        {[114, 294].map((a) => sail(a, "#22346F"))}
+        <circle cx="104" cy="44" r="4" fill="#B8742C" stroke="#7A4614" strokeWidth="1" />
+        {/* The cup and its navy flag. */}
+        <circle cx="160" cy="34" r="5" fill="#0B0E14" stroke="#FFFFFF" strokeWidth="1.4" />
+        <line x1="160" y1="34" x2="163" y2="15" stroke="#FFF6E4" strokeWidth="1.6" />
+        <path d="M163 14 L177 17 L163 23 Z" fill="#1D2A5C" />
+        {/* The ball in its power ring, the line ahead of it and the putter behind. */}
+        <path d="M47.6 61.6 L82 44 L49.6 65.6 Z" fill="#FFFFFF" />
+        <circle cx="38" cy="68" r="11" fill="none" stroke="#1F5A24" strokeWidth="3.4" />
+        <path d="M41.8 78.3 A11 11 0 1 1 33.4 58" fill="none" stroke="#F2C24A" strokeWidth="3.4" />
+        <circle cx="38" cy="68" r="5" fill="#FFFFFF" />
+        <g transform="rotate(-29 38 68)">
+          <rect x="20" y="58" width="6" height="20" rx="3" fill="#B9C0CC" stroke="#6F7787" strokeWidth="0.8" />
+          <rect x="21.6" y="62" width="2.6" height="12" rx="1.3" fill="#1D2A5C" />
+        </g>
       </svg>
     </div>
   );
@@ -107,7 +123,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   turnedRef.current = rotate;
   // The player's own equipped skin and world theme (wave 2; display only, src/lib/skins/equipped.ts).
   const [look, lookRef] = useGameLookRef("minigolf");
-  const scene = useMemo(() => minigolfSceneFor(look), [look]);
+  // `deck` is drawn under the 2D world too, which takes a loss's dusk itself; the scene beside it takes the same.
+  const deck = useMemo(() => minigolfSceneFor(look, v5), [look, v5]);
+  const scene = useMemo(
+    () => (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => {
+      deck(ctx, view);
+      if (v5) mg5SceneDusk(ctx, view.left, view.top, view.right, view.bottom);
+    },
+    [deck, v5],
+  );
   // The game the stage runs: the stored pars' sim, drawn with the aim the finger is holding (presentation only).
   const game = useMemo<ArcadeGame<MinigolfState, ArcadeInputEvent | null>>(() => {
     // devWarp: development only (review shots, scripts/shots/minigolf-v5-shots.ts); production plays the game as is.
@@ -132,7 +156,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           noteMinigolfHud(s);
           withUprightSprites(turned ? UPRIGHT_ON_TURNED : 0, () =>
             withUprightText(ctx, turned ? UPRIGHT_ON_TURNED : 0, () =>
-              drawMinigolfV5(ctx, s, performance.now(), () => scene(ctx, { worldW: MINIGOLF_W, worldH: MINIGOLF_VIEW_H, left: 0, top: 0, right: MINIGOLF_W, bottom: MINIGOLF_VIEW_H, scale: 1 }), MINIGOLF_VIEW_H),
+              drawMinigolfV5(ctx, s, performance.now(), () => deck(ctx, { worldW: MINIGOLF_W, worldH: MINIGOLF_VIEW_H, left: 0, top: 0, right: MINIGOLF_W, bottom: MINIGOLF_VIEW_H, scale: 1 }), MINIGOLF_VIEW_H),
             ),
           );
         },
@@ -199,7 +223,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         setMap(false);
         return null;
       }
-      if (v5 && st && mg5OnMapButton(x, y) && mg5PlanRect(st)?.mode === "button") {
+      // A touch on the hole ends its opening sweep, and is the start of the pull.
+      if (v5 && st && MG_PRESENT.three) mg5SkipSweep(st);
+      if (v5 && st && !MG_PRESENT.three && mg5OnMapButton(x, y) && mg5PlanRect(st)?.mode === "button") {
         setMap(true);
         return null;
       }
@@ -230,7 +256,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         background={MINIGOLF_BG}
         fitWorld
         scene={scene}
-        sceneKey={() => lookKey(lookRef.current) + courseArtKey()}
+        sceneKey={() => `${lookKey(lookRef.current)}${courseArtKey()}:${MG_PRESENT.dusk}`}
         seed={data?.seed ?? 1}
         enabled={data !== null}
         locked={locked}
@@ -238,7 +264,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldH={MINIGOLF_VIEW_H}
         game={game}
         view3d={v5 ? "minigolf" : undefined}
+        view3dFill={v5 && !rotate}
         overlayBelowWorld={v5}
+        startHold={v5 ? (s) => mg5SweepHolds(s, performance.now()) : undefined}
         endHoldMs={() => (v5 ? MG5_END_HOLD_MS : finishPlaqueHoldMs("minigolf"))}
         sounds={minigolfSounds}
         checkpoint={minigolfCheckpoint}
@@ -271,25 +299,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         }}
         overlay={
           v5 && !rotate ? (
-            // golfRev 5 (the signed mockup): the Putt / Chip switch on the world's foot, dimmed under the open map (the
-            // landscape board keeps it under the board, upright, as golfRev 3).
-            <div ref={(el) => void (MG_PRESENT.shotEl = el)} data-game-controls="shot" className="pointer-events-none absolute inset-x-0 flex justify-center px-3" style={{ bottom: MG5_SHOT_CSS.bottom, opacity: mapOpen ? 0.45 : 1 }}>
-              <div className="pointer-events-auto">
-                <Segmented
-                  label="Shot"
-                  radio
-                  value={shotKind}
-                  onChange={(v) => {
-                    setShotKind(v);
-                    chipRef.current = v === "chip";
-                  }}
-                  options={[
-                    { value: "putt", label: "Putt", data: { "data-shot": "putt" } },
-                    { value: "chip", label: "Chip", data: { "data-shot": "chip" } },
-                  ]}
-                />
-              </div>
-            </div>
+            // The signed look: a sign for each shot in the bottom corners and the round map button (the landscape board
+            // keeps its switch under the board, upright, as golfRev 3).
+            <GolfControls
+              shot={shotKind}
+              onShot={(v) => {
+                setShotKind(v);
+                chipRef.current = v === "chip";
+              }}
+              mapOpen={mapOpen}
+              onMap={setMap}
+            />
           ) : undefined
         }
         footer={
@@ -340,4 +360,13 @@ export const minigolfPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  // The round's end (December 2026): the finish plays on the last hole itself, then the scorecard.
+  roundEnd: arcadeRoundEnd<MinigolfState>({
+    outcome: (s) => {
+      const out = mg5Outcome(s);
+      return out.win ? { result: "win" } : { result: "loss", cause: out.limit ? "strokes" : "clock" };
+    },
+    finishMs: MG5_FINISH_MS,
+    Box: MinigolfBox,
+  }),
 };

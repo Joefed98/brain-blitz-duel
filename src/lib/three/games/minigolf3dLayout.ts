@@ -7,18 +7,20 @@
  * sim's radius, the fence's inner face on the fairway's edge, walls and buildings on their segments and boxes, towers,
  * boulders and planters at their circles.
  *
- * The cameras follow the gallery's (golfPage.js), chosen from the sim's state alone (observe only):
- *  - aim: low behind the ball (1.9 m back, 0.95 m up), looking along the hole's way on from the ball (`mg3dViewDir`:
- *    towards the opening of the first wall between the ball and the cup, else the cup), so the next prop is in view;
- *  - roll: from the low view swinging up over 1.3 s to high behind the ball (about 50°), following it;
- *  - plan: high behind the tee, its field of view fitted so the whole hole shows in any box (the map button, the open
- *    map, the hole's start);
- *  - win: low by the cup, easing round, the big numbered flag facing it; loss: high behind where the ball stopped,
- *    turned and drawn back until the ball, the cup, the flag and the bunker nearest the cup are all in the frame.
+ * The cameras are the signed December 2026 look's (docs/design/signed-dec-2026/minigolf), chosen from the sim's state
+ * alone (observe only):
+ *  - sweep: a hole's opening, a second from above and to one side with the whole hole in the picture, then down behind
+ *    the ball by 1.6 s (`mg3dSweepPose`);
+ *  - aim: close behind the ball and low (1.6 m back, 0.94 m up), looking along the hole's way on from the ball
+ *    (`mg3dViewDir`: towards the opening of the first wall between the ball and the cup, else the cup);
+ *  - roll: low behind the ball as it runs, rising over a windmill or a castle that stands between the camera and the ball;
+ *  - plan: the whole hole from behind the tee (the map button), its field of view fitted to the box;
+ *  - win and loss: the same low camera behind the ball, looking on to the cup. At a loss it draws back only as far as it
+ *    must for the ball, the cup, the flag and the bunker by the cup to be in the picture.
  *
- * Joe's review of #764 (the ball is never hidden): the aim camera is pitched just enough that the ball's foot stands
- * MG5_TIP_GAP clear above the tip's top (and so above the Putt / Chip switch under it) on the canvas it is drawn on
- * (`Mg3dFit`: where the world box sits in the canvas), and the roll starts from that same view.
+ * Joe's review of #764 (the ball is never hidden): with the 2D HUD's tip at the foot, the aim camera is pitched just
+ * enough that the ball's foot stands MG5_TIP_GAP clear above it on the canvas it is drawn on (`Mg3dFit`: where the world
+ * box sits in the canvas). With the signed corner signs (`signs`) there is no tip, and the ball stands above the signs.
  */
 import { MG_AIM, MG_BALL_R, MG_CHIP_PEAK_PX, MG_DONE, MG_PAUSE, MG_ROLL, MG_SWING, MINIGOLF_HOLES, MINIGOLF_W, type MgHole, type MinigolfState } from "@/lib/arcade/minigolf";
 import { MG5_TIP_FOOT, MG5_TIP_GAP, MG5_VIEW_H } from "@/lib/arcade/minigolfV5.renderer";
@@ -48,6 +50,8 @@ const smooth = (k: number) => {
   return t * t * (3 - 2 * t);
 };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+/** The furthest drawn (m): the sky's dome over the sea. */
+const FAR = 900;
 
 /** The hole in play (the last one once the run is over). */
 export function mg3dHole(s: Pick<MinigolfState, "course" | "hole">): MgHole {
@@ -106,21 +110,29 @@ export function mg3dShot(s: MinigolfState): Mg3dShot {
   return "roll";
 }
 
-/** The low camera's pitch (radians down from level) as the gallery has it: 1.9 m back and 0.95 m up, looking 4.2 m on. */
-const LOW_PITCH = Math.atan2(0.95, 1.9 + 4.2);
+/** A tall phone's picture (the mockup's 390 × 844) or a short one's (375 × 667): each has its own signed camera. */
+const tallShape = (aspect: number) => aspect < 1 / 1.8;
+/** The signed strike camera: how far behind the ball and how high it stands (m), and its field of view. */
+const strike = (aspect: number) => (tallShape(aspect) ? { back: 1.62, up: 0.94, dip: 0.3, fov: 58 } : { back: 1.66, up: 0.92, dip: 0.42, fov: 50 });
+/** Its pitch (radians down from level): it looks 4.2 m past the ball, a little under the felt. */
+const lowPitch = (aspect: number) => {
+  const c = strike(aspect);
+  return Math.atan2(c.up + c.dip, c.back + 4.2);
+};
 
 /** The low camera behind a point (world units), looking along `f` (world px direction), pitched `pitch` down. */
-function lowPose(x: number, y: number, f: { x: number; y: number }, aspect: number, pitch = LOW_PITCH): CameraPose {
+function lowPose(x: number, y: number, f: { x: number; y: number }, aspect: number, pitch = lowPitch(aspect)): CameraPose {
   const q = mg3dUnits(x, y);
-  const eye: Vec3 = [q[0] - f.x * 1.9, 0.95, q[2] - f.y * 1.9];
+  const k = strike(aspect);
+  const eye: Vec3 = [q[0] - f.x * k.back, k.up, q[2] - f.y * k.back];
   const c = Math.cos(pitch) * 6;
   return {
     eye,
     target: [eye[0] + f.x * c, eye[1] - Math.sin(pitch) * 6, eye[2] + f.y * c],
     up: [0, 1, 0],
-    fovY: aspect < 0.5 ? 58 : 52,
+    fovY: k.fov,
     near: 0.05,
-    far: 120,
+    far: FAR,
   };
 }
 
@@ -128,6 +140,8 @@ function lowPose(x: number, y: number, f: { x: number; y: number }, aspect: numb
 export interface Mg3dFit {
   oy: number;
   k: number;
+  /** The signed corner signs stand at the canvas's foot, no tip over them: the foot (px) the ball must stay above. */
+  signs?: number;
 }
 
 /** The canvas is the world box itself (the checks' default). */
@@ -137,7 +151,7 @@ export function mg3dFitOf(width: number): Mg3dFit {
 
 /** The tip's top on the canvas (px), less the gap the ball's foot keeps above it. */
 export function mg3dAimLimit(fit: Mg3dFit): number {
-  return fit.oy + (MG5_VIEW_H - MG5_TIP_FOOT - MG5_TIP_GAP) * fit.k;
+  return fit.signs ?? fit.oy + (MG5_VIEW_H - MG5_TIP_FOOT - MG5_TIP_GAP) * fit.k;
 }
 
 /** The drawn ball's screen box under the low camera, for a pitch, on a canvas (a ball at the origin aiming up +z). */
@@ -148,18 +162,19 @@ function lowBallBox(pitch: number, width: number, height: number): Box {
 
 const pitches = new Map<string, number>();
 /**
- * The aim camera's pitch on a canvas: the gallery's, unless that puts the ball's foot lower than the tip's top less the
+ * The aim camera's pitch on a canvas: the signed one, unless that puts the ball's foot lower than the tip's top less the
  * gap; then pitched down just enough (solved on the drawn sphere's own screen box) that it clears.
  */
 export function mg3dAimPitch(width: number, height: number, fit: Mg3dFit = mg3dFitOf(width)): number {
-  const key = `${width}x${height}:${fit.oy}:${fit.k.toFixed(4)}`;
+  const key = `${width}x${height}:${fit.oy}:${fit.k.toFixed(4)}:${fit.signs ?? 0}`;
   const known = pitches.get(key);
   if (known !== undefined) return known;
   const limit = mg3dAimLimit(fit);
-  let pitch = LOW_PITCH;
+  const base = lowPitch(width / height);
+  let pitch = base;
   if (lowBallBox(pitch, width, height).bottom > limit) {
-    let lo = LOW_PITCH;
-    let hi = LOW_PITCH + 0.6;
+    let lo = base;
+    let hi = base + 0.6;
     for (let i = 0; i < 30; i++) {
       const mid = (lo + hi) / 2;
       if (lowBallBox(mid, width, height).bottom > limit) lo = mid;
@@ -171,7 +186,7 @@ export function mg3dAimPitch(width: number, height: number, fit: Mg3dFit = mg3dF
   return pitch;
 }
 
-/** The high camera behind a point, looking along `f`. */
+/** The high camera behind a point, looking along `f`: over a building the low one can't see past. */
 function overPose(x: number, y: number, f: { x: number; y: number }, aspect: number): CameraPose {
   const q = mg3dUnits(x, y);
   const hgt = aspect < 0.5 ? 5.9 : 5.4;
@@ -181,21 +196,61 @@ function overPose(x: number, y: number, f: { x: number; y: number }, aspect: num
     up: [0, 1, 0],
     fovY: 48,
     near: 0.1,
-    far: 120,
+    far: FAR,
   };
 }
 
-const mixPose = (a: CameraPose, b: CameraPose, k: number): CameraPose => ({
+/** The camera that runs behind a rolling ball (the mockup's): 2.67 m back and 1.5 m up, the ball a little below middle. */
+const CHASE_BACK = 2.67;
+function chasePose(x: number, y: number, f: { x: number; y: number }, aspect: number): CameraPose {
+  const q = mg3dUnits(x, y);
+  const tall = tallShape(aspect);
+  return {
+    eye: [q[0] - f.x * CHASE_BACK, 1.5, q[2] - f.y * CHASE_BACK],
+    target: [q[0] + f.x * 1.18, tall ? 0.3 : 0.24, q[2] + f.y * 1.18],
+    up: [0, 1, 0],
+    fovY: tall ? 60 : 52,
+    near: 0.05,
+    far: FAR,
+  };
+}
+
+/**
+ * How far (0 to 1) the camera behind a rolling ball must rise: a windmill or a castle it has just run through stands
+ * between them, until the camera is through it too.
+ */
+export function mg3dRise(h: MgHole, x: number, y: number, f: { x: number; y: number }): number {
+  let up = 0;
+  for (const g of h.gates ?? []) {
+    const along = g.across ? f.y : f.x;
+    if (Math.abs(along) < 0.2) continue;
+    // How far past the wall the ball is, along the camera's line (m), and where that line meets the wall.
+    const past = (g.across ? (y - g.cy) / along : (x - g.cx) / along) / 256;
+    const m = past * MG3D_M;
+    if (m <= 0 || m > CHASE_BACK + 1.4) continue;
+    const at = g.across ? x - f.x * past * 256 : y - f.y * past * 256;
+    const lo = g.across ? Math.min(g.ax, g.bx) : Math.min(g.ay, g.by);
+    const hi = g.across ? Math.max(g.ax, g.bx) : Math.max(g.ay, g.by);
+    if (at < lo || at > hi) continue;
+    const far = g.kind === "mill" ? CHASE_BACK : 1.4;
+    up = Math.max(up, smooth(m / 0.55) * (1 - smooth((m - far) / 1.1)));
+  }
+  return up;
+}
+
+/** Between two cameras (0 to 1). */
+export const mg3dMixPose = (a: CameraPose, b: CameraPose, k: number): CameraPose => ({
   eye: [lerp(a.eye[0], b.eye[0], k), lerp(a.eye[1], b.eye[1], k), lerp(a.eye[2], b.eye[2], k)],
   target: [lerp(a.target[0], b.target[0], k), lerp(a.target[1], b.target[1], k), lerp(a.target[2], b.target[2], k)],
   up: [0, 1, 0],
   fovY: lerp(a.fovY, b.fovY, k),
   near: Math.min(a.near ?? 0.05, b.near ?? 0.05),
-  far: 120,
+  far: FAR,
 });
 
-/** The win camera's distance from the cup (m): the gallery's 2.7 m, a little nearer for the smaller hole. */
-const WIN_D = 2.5;
+/** The win camera's distance from the cup (m) and its height: the strike camera, stood off the cup itself. */
+const WIN_D = 3.2;
+const WIN_UP = 0.98;
 const winAngles = new WeakMap<MgHole, number>();
 /** The win camera's turn from straight behind the ball's approach: the first that stands on the felt clear of the walls. */
 function winAngle(h: MgHole, c: Vec3, f: { x: number; y: number }): number {
@@ -227,8 +282,8 @@ function winAngle(h: MgHole, c: Vec3, f: { x: number; y: number }): number {
       return Math.hypot(x - (w.ax + dx * t), z - (w.az + dz * t)) > w.r + 0.25;
     });
   };
-  let pick = -0.3;
-  for (const a of [-0.3, 0.3, -0.8, 0.8, -1.3, 1.3, -1.9, 1.9, -2.5, 2.5, Math.PI]) {
+  let pick = 0;
+  for (const a of [0, -0.3, 0.3, -0.8, 0.8, -1.3, 1.3, -1.9, 1.9, -2.5, 2.5, Math.PI]) {
     const bx = -f.x * Math.cos(a) + f.y * Math.sin(a);
     const bz = -f.y * Math.cos(a) - f.x * Math.sin(a);
     // The eye and the line to the cup clear (three points along it).
@@ -241,16 +296,15 @@ function winAngle(h: MgHole, c: Vec3, f: { x: number; y: number }): number {
   return pick;
 }
 
-/** The flag's top (m): the gallery's 1.5 m pin, the cloth's top edge at 1.5 m. */
-export const MG3D_PIN_H = 1.5;
+/** The flag's top (m): the signed look's 1.32 m pin. */
+export const MG3D_PIN_H = 1.32;
 
 /**
- * The loss camera (the gallery's loss frame: the ball stopped short, the flag, the cup and the bunker by it all in
- * view): high behind the ball, looking on to the cup at about 50°, drawn back (and its aim set between them) until the
+ * The loss camera at its furthest back: high behind the ball, looking on to the cup at about 50°, drawn back (and its aim set between them) until the
  * ball, the cup, the flag's top and the nearest bunker by the cup all stand inside ±0.8 of the frame across and ±0.6 up
- * and down (clear of the chips over the top and the RUN BANKED pill at the foot).
+ * and down.
  */
-function lossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: number): CameraPose {
+function wideLossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: number): CameraPose {
   const ball = mg3dUnits(s.x, s.y);
   const cup = mg3dUnits(h.cup.x, h.cup.y);
   let dx = cup[0] - ball[0];
@@ -287,13 +341,12 @@ function lossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: number):
     up: [0, 1, 0],
     fovY: fov,
     near: 0.1,
-    far: 160,
+    far: FAR,
   });
   const fits = (d: number) => {
     const cam = cameraMatrices(pose(d), 100 * aspect, 100);
     return pts.every((p) => {
       const q = project(cam, p);
-      // Clear of the chips and STROKE LIMIT over the top and of the RUN BANKED pill at the foot.
       const y = q.y / 50 - 1;
       return q.depth > -1 && q.depth < 1 && Math.abs(q.x / (50 * aspect) - 1) <= 0.8 && y >= -0.6 && y <= 0.6;
     });
@@ -310,33 +363,116 @@ function lossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: number):
   return pose(hi);
 }
 
+/** Whether a building on the hole stands between an eye and a point (m). */
+function hidden(h: MgHole, eye: Vec3, p: Vec3): boolean {
+  for (const g of h.gates ?? []) {
+    const i = g.across ? 2 : 0;
+    const j = g.across ? 0 : 2;
+    const at = ((g.across ? g.cy : g.cx) / 256) * MG3D_M;
+    const d = p[i]! - eye[i]!;
+    if (Math.abs(d) < 1e-6) continue;
+    const t = (at - eye[i]!) / d;
+    if (t <= 0.02 || t >= 0.98) continue;
+    const lo = ((g.across ? Math.min(g.ax, g.bx) : Math.min(g.ay, g.by)) / 256) * MG3D_M;
+    const hi = ((g.across ? Math.max(g.ax, g.bx) : Math.max(g.ay, g.by)) / 256) * MG3D_M;
+    const side = eye[j]! + (p[j]! - eye[j]!) * t;
+    if (side < lo || side > hi) continue;
+    if (lerp(eye[1], p[1], t) < (g.kind === "mill" ? 2 : 0.8)) return true;
+  }
+  return false;
+}
+
+const lossKeys = new Map<string, CameraPose>();
+/**
+ * The loss: the strike camera behind the ball where it stopped, turned to the cup. It draws back towards the wide view
+ * only until the ball, the cup, the flag's top and the bunker by the cup are all in the picture and no building hides
+ * the cup.
+ */
+function lossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: number): CameraPose {
+  const key = `${h.holeId ?? 0}:${h.index}:${s.x}:${s.y}:${aspect.toFixed(4)}`;
+  const known = lossKeys.get(key);
+  if (known) return known;
+  const dx = h.cup.x - s.x;
+  const dy = h.cup.y - s.y;
+  const l = Math.hypot(dx, dy);
+  const low = lowPose(s.x, s.y, l < 800 ? mg3dViewDir(h, s.x, s.y) : { x: dx / l, y: dy / l }, aspect);
+  const wide = wideLossPose(h, s, aspect);
+  const cup = mg3dUnits(h.cup.x, h.cup.y, 0.2);
+  const pts: Vec3[] = [mg3dUnits(s.x, s.y), mg3dUnits(s.x, s.y, MG3D_BALL_R * 2), cup, [cup[0], MG3D_PIN_H, cup[2]]];
+  const sands = (h.sands ?? []).map((sd) => mg3dUnits(sd.x, sd.y)).filter((c) => Math.hypot(c[0] - cup[0], c[2] - cup[2]) < 3);
+  sands.sort((a, b) => Math.hypot(a[0] - cup[0], a[2] - cup[2]) - Math.hypot(b[0] - cup[0], b[2] - cup[2]));
+  if (sands[0]) pts.push(sands[0]);
+  let pose = wide;
+  for (let i = 0; i < 20; i++) {
+    const p = mg3dMixPose(low, wide, i / 20);
+    const cam = cameraMatrices(p, 100 * aspect, 100);
+    const inside = pts.every((q) => {
+      const o = project(cam, q);
+      const y = o.y / 50 - 1;
+      return o.depth > -1 && o.depth < 1 && Math.abs(o.x / (50 * aspect) - 1) <= 0.9 && y >= -0.92 && y <= 0.62;
+    });
+    if (inside && !hidden(h, p.eye, cup) && !hidden(h, p.eye, pts[0]!)) {
+      pose = p;
+      break;
+    }
+  }
+  if (lossKeys.size > 24) lossKeys.clear();
+  lossKeys.set(key, pose);
+  return pose;
+}
+
+/** The hole's own frame: its middle, its way (up or down the world) and its size against the mockup's 10.4 × 5.2 m. */
+function holeFrame(h: MgHole): { c: Vec3; f: number; k: number } {
+  const c = mg3dPoint(h.box.x + h.box.w / 2, h.box.y + h.box.h / 2);
+  return { c, f: h.cup.y > h.tee.y ? 1 : -1, k: Math.max((h.box.h * MG3D_M) / 10.4, (h.box.w * MG3D_M) / 5.2) };
+}
+
+/** The opening sweep's length (s): a second above the hole, 0.6 s down behind the ball. */
+export const MG3D_SWEEP_DROP = 1;
+/**
+ * The sweep over a hole, `t` seconds in (0 to MG5_SWEEP_S): a slow drift from high on the player's right round towards
+ * the tee, then down to the strike camera (`low`), where it is settled and the hole is ready to play.
+ */
+export function mg3dSweepPose(h: MgHole, aspect: number, t: number, low: CameraPose): CameraPose {
+  const { c, f, k } = holeFrame(h);
+  const tall = tallShape(aspect);
+  const u = clamp01(t / MG3D_SWEEP_DROP);
+  // In the mockup's frame the hole's middle is 3.9 m down it; x runs to the player's right.
+  const at = (x: number, y: number, z: number): Vec3 => [c[0] - f * x * k, y * k, c[2] - f * (z + 3.9) * k];
+  const high: CameraPose = {
+    eye: tall ? at(lerp(1.7, 0.95, u), lerp(7.6, 6.7, u), lerp(5.3, 5.6, u)) : at(lerp(1.8, 1.0, u), lerp(7.2, 6.4, u), lerp(5.2, 5.5, u)),
+    target: at(lerp(-0.22, -0.12, u), 0, tall ? -3.6 : -3.55),
+    up: [0, 1, 0],
+    fovY: tall ? 60 : 50.5,
+    near: 0.05,
+    far: FAR,
+  };
+  return mg3dMixPose(high, low, smooth((t - MG3D_SWEEP_DROP) / 0.6));
+}
+
 /**
  * The camera's pose for a state on a box of aspect `aspect`; `endS` the seconds since the run ended (finishes); `pitch`
  * the aim camera's (mg3dAimPitch, for the canvas it is drawn on).
  */
-export function mg3dPose(s: MinigolfState, aspect: number, endS = 0, pitch = LOW_PITCH): CameraPose {
+export function mg3dPose(s: MinigolfState, aspect: number, endS = 0, pitch = lowPitch(aspect)): CameraPose {
   const h = mg3dHole(s);
   const shot = mg3dShot(s);
   if (shot === "aim") return lowPose(s.x, s.y, mg3dViewDir(h, s.x, s.y), aspect, pitch);
   if (shot === "win") {
     const c = mg3dUnits(h.cup.x, h.cup.y);
     const f = mg3dViewDir(h, s.fromX, s.fromY);
-    // Close and low by the cup on the side the ball came from, turned to the first side whose eye stands on the felt
-    // clear of every wall (so no wall fills the view), easing a little round.
-    const a = winAngle(h, c, f) + smooth(endS / 3.4) * 0.3;
+    // Low behind the cup on the side the ball came from, turned to the first side whose eye stands on the felt clear of
+    // every wall (so no wall fills the view). It doesn't move: the finish plays in it.
+    const a = winAngle(h, c, f);
     const bx = -f.x * Math.cos(a) + f.y * Math.sin(a);
     const bz = -f.y * Math.cos(a) - f.x * Math.sin(a);
-    // Aimed a little to the camera's right of the pin, where the cloth flies (it faces this camera), so the whole
-    // numbered flag stands in the frame as the gallery's win.
-    return { eye: [c[0] + bx * WIN_D, 1.0 - smooth(endS / 2) * 0.1, c[2] + bz * WIN_D], target: [c[0] + bz * 0.24, 0.66, c[2] - bx * 0.24], up: [0, 1, 0], fovY: 50, near: 0.05, far: 120 };
+    return { eye: [c[0] + bx * WIN_D, WIN_UP, c[2] + bz * WIN_D], target: [c[0] - bx * 2.8, -0.03, c[2] - bz * 2.8], up: [0, 1, 0], fovY: strike(aspect).fov, near: 0.05, far: FAR };
   }
-  // The loss: high behind where the ball stopped, the cup, its flag and the bunker by it in the frame (the mockup's).
   if (s.over) return lossPose(h, s, aspect);
   const f = mg3dViewDir(h, s.fromX, s.fromY);
-  if (shot === "rest") return overPose(s.x, s.y, f, aspect);
-  const t = rollSeconds(s);
-  const k = smooth((t - 0.05) / 1.3);
-  return mixPose(lowPose(s.fromX, s.fromY, f, aspect, pitch), overPose(s.x, s.y, f, aspect), k);
+  const run = mg3dMixPose(chasePose(s.x, s.y, f, aspect), overPose(s.x, s.y, f, aspect), mg3dRise(h, s.x, s.y, f));
+  if (shot === "rest") return run;
+  return mg3dMixPose(lowPose(s.fromX, s.fromY, f, aspect, pitch), run, smooth(rollSeconds(s) / 0.9));
 }
 
 /**
@@ -348,32 +484,23 @@ export function mg3dCamera(s: MinigolfState, width: number, height: number, endS
 }
 
 /**
- * The plan camera: high behind the tee, looking down the hole, its field of view the smallest that fits the whole hole
- * (its outline at the felt and 0.6 m up: the walls, the towers' feet) inside ±0.95 of the box.
+ * The plan camera (the map button): the whole hole from behind and above the tee, its field of view the smallest that
+ * fits all of it (its outline at the felt and 0.6 m up: the walls, the towers' feet) inside ±0.95 of the box.
  */
 export function mg3dPlanCamera(h: MgHole, width: number, height: number): CameraMatrices {
+  return cameraMatrices(mg3dPlanPose(h, width, height), width, height);
+}
+export function mg3dPlanPose(h: MgHole, width: number, height: number): CameraPose {
   const pts: Vec3[] = [];
   for (let i = 0; i < h.poly.length; i += 2) for (const y of [0, 0.6]) pts.push(mg3dUnits(h.poly[i]!, h.poly[i + 1]!, y));
-  let cx = 0;
-  let cz = 0;
-  for (const p of pts) {
-    cx += p[0];
-    cz += p[2];
-  }
-  cx /= pts.length;
-  cz /= pts.length;
-  const ax = h.cup.x - h.tee.x;
-  const ay = h.cup.y - h.tee.y;
-  // Square to the hole's box (the mockup's plan runs straight up the screen), from the tee's end of its long side.
-  const f = h.box.h >= h.box.w ? { x: 0, y: ay > 0 ? 1 : -1 } : { x: ax > 0 ? 1 : -1, y: 0 };
-  const span = Math.max(...pts.map((p) => Math.hypot(p[0] - cx, p[2] - cz)));
+  const { c, f, k } = holeFrame(h);
   const pose = (fov: number): CameraPose => ({
-    eye: [cx - f.x * span * 1.25, span * 2.2, cz - f.y * span * 1.25],
-    target: [cx, 0, cz],
+    eye: [c[0], 5.25 * k, c[2] - f * 9.25 * k],
+    target: [c[0], 0, c[2] + f * 0.25 * k],
     up: [0, 1, 0],
     fovY: fov,
     near: 0.2,
-    far: 160,
+    far: FAR,
   });
   let lo = 8;
   let hi = 100;
@@ -387,7 +514,7 @@ export function mg3dPlanCamera(h: MgHole, width: number, height: number): Camera
     if (fits) hi = fov;
     else lo = fov;
   }
-  return cameraMatrices(pose(hi), width, height);
+  return pose(hi);
 }
 
 /** Seconds since the hole in play started (its first aim), from the sim's ticks (display only). */
@@ -461,7 +588,7 @@ export interface Mg3dWall {
 
 /** The fence's thickness (px), laid outside the fairway's edge, and the walls' heights (m). */
 export const MG3D_FENCE_T = 5;
-const WALL_H: Record<Mg3dWall["kind"], number> = { fence: 0.2, log: 0.12, tall: 0.26, castle: 0.55, mill: 0.3 };
+const WALL_H: Record<Mg3dWall["kind"], number> = { fence: 0.14, log: 0.12, tall: 0.26, castle: 0.55, mill: 0.3 };
 
 function inPoly(poly: readonly number[], x: number, y: number): boolean {
   let inside = false;

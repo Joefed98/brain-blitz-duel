@@ -4,14 +4,12 @@
  * (src/lib/three/games/minigolf3d.ts, which draws the world) and the 2D renderer (which draws golfRev 3's course art
  * from above with the landing pads, when the 3D view is off). Everything here is in world px of the 390 × 720 play view.
  *
- * The signed HUD (golfPage.js): "HOLE n OF 5 PAR p" top left, "STROKE n of N" top right, the 44 px MAP button under it
- * (a live mini-map of the hole in a gold frame; tapped, the overhead plan opens the width of the screen over the dimmed
- * view, a cross in the button, TAP OUTSIDE TO CLOSE), the POWER meter on the right while a putt is drawn back (green to
- * red, the share as a number, a white tick at the last putt's power), DRAG BACK · LET GO TO PUTT under the ball, the
- * Putt / Chip switch at the foot (the stage's own DOM control). At each hole's start the plan shows alone for 2 s, then
- * shrinks into the map button; between holes the score card. The finishes: a win (the fifth hole holed) IN!, the
- * hole's name and strokes in a gold chip, RUN BANKED; a loss (the stroke limit or the clock) the ball greyed, the stroke
- * chip red, STROKE LIMIT, RUN BANKED.
+ * What the 2D view writes on the canvas: "HOLE n OF 5 PAR p" top left, "STROKE n of N" top right, the 44 px map button
+ * under it (tapped, the overhead plan opens the width of the screen over the dimmed view, a cross in the button), the
+ * signed power ring round the ball while a putt is drawn back (a tick at the last putt's power) and the score card
+ * between holes. The 3D view writes none of the pills: the signed screen has only the scorecard button and the two
+ * Putt / Chip bulb signs, the stage's own DOM controls (src/puzzles/minigolfSigns.tsx). A run opens with a sweep down
+ * the first hole, before the clock (mg5Sweep); its finish (mg5Finish) plays on the hole itself with nothing written.
  */
 import {
   MG7_STRIKE_TICKS,
@@ -40,6 +38,7 @@ import {
 import { golfClubPose, type GolfClubPose } from "./golfClub";
 import { px } from "./engine";
 import { reducedMotion } from "./art.renderer";
+import { roundEndNow } from "@/lib/roundEnd/moment";
 import { drawMinigolfCourse, withMinigolfHoleScale, type MinigolfCamera } from "./minigolf.renderer";
 
 /** The play view's height (world px) on golfRev 5 (the same as golfRev 3's). */
@@ -73,6 +72,12 @@ export const MG5_MAP_BTN: MgRect = { x: MINIGOLF_W - 12 - 44, y: 66, w: 44, h: 4
 export const MG5_TIP_FOOT = 106;
 export const MG5_TIP_H = 28;
 export const MG5_SHOT_CSS = { bottom: 16, h: 52 };
+/** The signed Putt and Chip signs (minigolfSigns.tsx, css px): one in each bottom corner of the play area. */
+export const MG5_SIGN_CSS = { w: 80, h: 54, side: 10, bottom: 1 };
+/** The clear strip under the arena slot at the screen's foot (css px; the shared bottom clearance), which the 3D picture fills. */
+export const MG5_FOOT_CSS = 16;
+/** The signed round map button in its top right corner (css px); shown with the 3D view. */
+export const MG5_MAP_CSS = { size: 44, top: 12, right: 12 };
 /** World px kept clear above the tip (the ball's foot never comes lower than the tip's top less this). */
 export const MG5_TIP_GAP = 8;
 /** The band at the view's foot the 2D hole is fitted above (world px). */
@@ -140,15 +145,24 @@ export const MG_PRESENT = {
   endKey: "",
   /** The stage's Putt / Chip switch (a DOM node), shown only while a stroke can be played (set by the stage). */
   shotEl: null as HTMLElement | null,
+  /** The stage's map button (a DOM node): the 3D view's; the 2D view draws its own. */
+  mapEl: null as HTMLElement | null,
+  /** The opening sweep over a hole (3D view): the first hole's start (ms) and the hole whose sweep is over. */
+  sweep: { at: 0, over: -1 },
+  /** How far the light has gone at a loss in the 2D view, 0 to 12 (the scene beside the world follows it). */
+  dusk: 0,
 };
 
-/** Shows the stage's Putt / Chip switch only while the player can aim (not over the hole-start plan, the card or a finish). */
-function showShot(s: MinigolfState): void {
-  const el = MG_PRESENT.shotEl;
-  if (!el) return;
-  const on = s.phase === MG_AIM && !s.over && mg5StartShrink(s) >= 1 && mg5CardAge(s) < 0;
-  const v = on ? "visible" : "hidden";
-  if (el.style.visibility !== v) el.style.visibility = v;
+/** Shows the stage's signs only while the player can aim, and the 3D view's map button while the hole is played. */
+function showShot(s: MinigolfState, nowMs: number): void {
+  const three = MG_PRESENT.three;
+  const ready = three ? mg5Sweep(s, nowMs) < 0 : mg5StartShrink(s) >= 1 && mg5CardAge(s) < 0;
+  const set = (el: HTMLElement | null, on: boolean) => {
+    const v = on ? "visible" : "hidden";
+    if (el && el.style.visibility !== v) el.style.visibility = v;
+  };
+  set(MG_PRESENT.shotEl, s.phase === MG_AIM && !s.over && ready && !(three && MG_PRESENT.mapOpen));
+  set(MG_PRESENT.mapEl, three && !s.over && ready && s.phase !== MG_PAUSE);
 }
 
 /** Resets the shared state for a new stage (a new run). */
@@ -165,6 +179,8 @@ export function mg5Reset(): void {
   MG_PRESENT.state = null;
   MG_PRESENT.endAt = 0;
   MG_PRESENT.endKey = "";
+  MG_PRESENT.sweep = { at: 0, over: -1 };
+  MG_PRESENT.dusk = 0;
 }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -219,6 +235,53 @@ export function mg5PlanRect(s: MinigolfState, viewH = MG5_VIEW_H): { rect: MgRec
   }
   if (MG_PRESENT.mapOpen) return { rect: mg5MapPanel(viewH), mode: "open" };
   return { rect: MG5_MAP_BTN, mode: "button" };
+}
+
+/** The opening sweep over a hole (s): a second above it, 0.6 s down behind the ball. */
+export const MG5_SWEEP_S = 1.6;
+/** The first hole's second above it is drawn out to this (s): the Captain makes his stroke at the tee. */
+export const MG5_OPENING_S = 1.9;
+/**
+ * How far into its opening sweep a hole is (s), or -1 once it is settled (the 3D view only; display only). The first
+ * hole's plays before the run's first tick, on the screen's own clock, while the stage waits (`mg5SweepHolds`); every
+ * later hole's plays on its own first ticks, and the ball can be played at any moment of it.
+ */
+export function mg5Sweep(s: MinigolfState, nowMs: number): number {
+  const w = MG_PRESENT.sweep;
+  if (s.over || s.phase !== MG_AIM || s.strokes > 0 || w.over === s.hole || reducedMotion()) return -1;
+  let t: number;
+  if (s.hole === 0) {
+    // A run picked up part way through has had its sweep.
+    if (!w.at && s.tick > 0) return -1;
+    w.at ||= nowMs;
+    t = (nowMs - w.at) / 1000;
+    t = t < MG5_OPENING_S ? t / MG5_OPENING_S : t - MG5_OPENING_S + 1;
+  } else t = mg5HoleSeconds(s);
+  if (t < MG5_SWEEP_S) return Math.max(0, t);
+  w.over = s.hole;
+  return -1;
+}
+/** Ends the sweep at once (a touch on the hole). */
+export function mg5SkipSweep(s: MinigolfState): void {
+  MG_PRESENT.sweep.over = s.hole;
+}
+/** Whether the run waits for its first tick: the first hole's sweep is playing. */
+export function mg5SweepHolds(s: MinigolfState, nowMs: number): boolean {
+  return s.tick === 0 && MG_PRESENT.three && mg5Sweep(s, nowMs) >= 0;
+}
+
+/* ============================== The finish's clock ============================== */
+
+/** How long the finish plays (ms): the last ball holed, the strokes run out, the clock. */
+export const MG5_FINISH_MS = { win: 3400, loss: { clock: 3000, strokes: 3000 } };
+/** The finish's state for either view: which way it went and how far in it is (s); settled at once under reduced motion. */
+export function mg5Finish(s: MinigolfState, nowMs: number): { win: boolean; t: number; still: boolean } | null {
+  if (!s.over) return null;
+  const end = roundEndNow("minigolf");
+  const still = end?.still || reducedMotion();
+  const from = end?.phase === "finish" ? end.startedAt : MG_PRESENT.endAt;
+  const t = still || (end && end.phase !== "finish") ? 9 : from ? Math.max(0, nowMs - from) / 1000 : 0;
+  return { win: mg5Outcome(s).win, t, still };
 }
 
 /* ============================== The aim preview ============================== */
@@ -308,7 +371,7 @@ export function mg5Track(s: MinigolfState, ball: { x: number; y: number } | null
     MG_PRESENT.seen.run = run;
   }
   MG_PRESENT.state = s;
-  showShot(s);
+  showShot(s, nowMs);
   const seen = MG_PRESENT.seen;
   if (seen.hole !== s.hole) {
     seen.hole = s.hole;
@@ -393,8 +456,10 @@ export function mg5Outcome(s: MinigolfState): { win: boolean; limit: boolean; ho
   const hole = Math.min(s.hole, MINIGOLF_HOLES - 1);
   const par = s.pars[hole]!;
   const strokes = s.taken[hole] ?? s.strokes;
-  const limit = s.holed[hole] !== 1 && s.strokes >= mgStrokeLimit(s.rev, par, s.level);
-  return { win: s.holed[MINIGOLF_HOLES - 1] === 1, limit, hole, strokes, par };
+  // Every hole holed is the round won. A course played right through with a hole missed was lost on its strokes; else on the clock.
+  const win = s.holed.every((v) => v === 1);
+  const limit = !win && (s.holed[MINIGOLF_HOLES - 1] === 1 || (hole === MINIGOLF_HOLES - 1 && s.strokes >= mgStrokeLimit(s.rev, par, s.level)));
+  return { win, limit, hole, strokes, par };
 }
 
 /** A hole's name for its strokes against par. */
@@ -426,58 +491,47 @@ function strokeOf(s: MinigolfState): { n: number; limit: number } {
   return { n: Math.max(1, Math.min(strokes + (s.phase === MG_AIM && !s.over ? 1 : 0), limit)), limit };
 }
 
-/** The power meter (right, vertically centred): the share drawn back, green to red, the last putt's power a white tick. */
-function drawPower(ctx: CanvasRenderingContext2D, power: number, last: number | null, viewH: number): void {
-  const bw = 26;
-  const bh = 210;
-  const cx = MINIGOLF_W - 14 - 22;
-  const top = viewH / 2 - 58;
-  const x = cx - bw / 2;
-  const y = top + 18;
+/**
+ * The signed power ring round the ball (the 3D view's PowerRing from above): it fills from behind the ball both ways,
+ * pale, then amber, then red, a white arrowhead on the line and, for a putt, the last putt's power as two small ticks.
+ */
+function drawPower(ctx: CanvasRenderingContext2D, aim: { dx: number; dy: number; power: number }, last: number | null): void {
+  const at = MG_PRESENT.ballAt;
+  if (!at) return;
+  const r = 21;
+  const all = 2.7;
+  const p = clamp01(aim.power);
   ctx.save();
-  ctx.font = FONT(11, 800);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.shadowColor = "rgba(0,0,0,0.9)";
-  ctx.shadowBlur = 3;
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillText("POWER", cx, top + 6);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = HUD_BG;
-  ctx.strokeStyle = "rgba(255,255,255,0.22)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(x, y, bw, bh, 13);
-  ctx.fill();
-  ctx.stroke();
-  const inner = bh - 6;
-  const fh = Math.round(clamp01(power) * inner);
-  if (fh > 0) {
-    const g = ctx.createLinearGradient(0, y + bh - 3, 0, y + 3);
-    g.addColorStop(0, "#4CC24A");
-    g.addColorStop(0.4, "#B9E04A");
-    g.addColorStop(0.62, "#F2C75C");
-    g.addColorStop(0.82, "#FF8A3A");
-    g.addColorStop(1, BAD);
-    ctx.fillStyle = g;
+  ctx.translate(at.x, at.y);
+  // 0 is straight behind the ball.
+  ctx.rotate(Math.atan2(aim.dy, aim.dx) + Math.PI);
+  const arc = (to: number, w: number, colour: string) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = w;
     ctx.beginPath();
-    ctx.roundRect(x + 3, y + bh - 3 - fh, bw - 6, fh, 10);
-    ctx.fill();
-  }
-  ctx.fillStyle = "rgba(4,6,12,0.75)";
-  for (let i = 1; i < 10; i++) ctx.fillRect(x, y + bh - 3 - (i * inner) / 10 - 1, bw, 2);
+    ctx.arc(0, 0, r, -to, to);
+    ctx.stroke();
+  };
+  arc(Math.PI, 7, "rgba(2,8,4,0.4)");
+  arc(all, 4.6, "rgba(255,255,255,0.3)");
+  if (p > 0.002) arc(all * p, 4.6, p > 0.85 ? "#FF4A2E" : p > 0.55 ? "#FFC04A" : "#FFFFFF");
   if (last !== null) {
-    ctx.fillStyle = "#FFFFFF";
-    ctx.shadowColor = "#FFFFFF";
-    ctx.shadowBlur = 6;
-    ctx.fillRect(x - 2, y + bh - 3 - clamp01(last) * inner - 1.5, bw + 4, 3);
-    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 1.6;
+    for (const k of [-1, 1]) {
+      const a = k * all * clamp01(last);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (r - 4), Math.sin(a) * (r - 4));
+      ctx.lineTo(Math.cos(a) * (r + 4), Math.sin(a) * (r + 4));
+      ctx.stroke();
+    }
   }
-  ctx.font = FONT(15, 900);
-  ctx.shadowColor = "rgba(0,0,0,0.9)";
-  ctx.shadowBlur = 3;
   ctx.fillStyle = "#FFFFFF";
-  ctx.fillText(`${Math.round(clamp01(power) * 100)}%`, cx, y + bh + 16);
+  ctx.beginPath();
+  ctx.moveTo(-r - 13, 0);
+  ctx.lineTo(-r - 1, -6.5);
+  ctx.lineTo(-r - 1, 6.5);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -574,63 +628,9 @@ export function mg5DrawPlan2D(ctx: CanvasRenderingContext2D, s: MinigolfState, r
   ctx.scale(k, k);
   // The picture painted once at a fixed scale (sharp in the open map), not again at each size of the shrink.
   withMinigolfHoleScale(3, () => drawMinigolfCourse(ctx, s, null));
-  mg5DrawPads2D(ctx, h);
   ctx.restore();
   if (rect.w > 60) mg5PlanMarks(ctx, s, (x, y) => ({ x: ox + x * k, y: oy + y * k }), nowMs, Math.max(1, k));
   ctx.restore();
-}
-
-/** The landing pads from above (2D: the plan and the 2D course), each exactly its sim circle (the bounds rule). */
-export function mg5DrawPads2D(ctx: CanvasRenderingContext2D, h: MgHole): void {
-  for (const p of h.pads ?? []) {
-    const x = px(p.x);
-    const y = px(p.y);
-    const r = px(p.r);
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    if (p.kind === MG_PAD_ABSORB) {
-      ctx.fillStyle = "#2B2F4A";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(160,170,230,0.55)";
-      ctx.lineWidth = 1.2;
-      for (const rr of [r - 1, r * 0.66, r * 0.33]) {
-        ctx.beginPath();
-        ctx.arc(x, y, rr, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    } else if (p.kind === MG_PAD_SPRING) {
-      const g = ctx.createRadialGradient(x, y, 1, x, y, r);
-      g.addColorStop(0, "#FFD27A");
-      g.addColorStop(1, "#E2562E");
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.85)";
-      ctx.lineWidth = 1.5;
-      for (const rr of [r * 0.8, r * 0.55, r * 0.3]) {
-        ctx.beginPath();
-        ctx.arc(x, y, rr, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    } else {
-      ctx.fillStyle = "#E8B53A";
-      ctx.fill();
-      const dx = p.dx / 4096;
-      const dy = p.dy / 4096;
-      ctx.strokeStyle = "#3A2A08";
-      ctx.lineWidth = 2.4;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(x - dx * r * 0.6, y - dy * r * 0.6);
-      ctx.lineTo(x + dx * r * 0.6, y + dy * r * 0.6);
-      ctx.moveTo(x + dx * r * 0.6 - (dx * 0.5 - dy * 0.45) * r * 0.6, y + dy * r * 0.6 - (dy * 0.5 + dx * 0.45) * r * 0.6);
-      ctx.lineTo(x + dx * r * 0.6, y + dy * r * 0.6);
-      ctx.lineTo(x + dx * r * 0.6 - (dx * 0.5 + dy * 0.45) * r * 0.6, y + dy * r * 0.6 - (dy * 0.5 - dx * 0.45) * r * 0.6);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
 }
 
 /** The aim preview in 2D under the hole's camera (world px). */
@@ -818,82 +818,66 @@ function drawJuice(ctx: CanvasRenderingContext2D, nowMs: number): void {
   }
 }
 
-/**
- * The finish: the status chip, the IN! word (a win), then the RUN BANKED pill. Joe's review of #764 (a blank pill in
- * the 3D win): the pill comes at 1.9 s (a win) or 1.3 s (a loss) and fades in over 120 ms with its words, so it is
- * whole for most of the hold even when a slow frame starts the finish's clock late, and is never seen as an empty
- * outline.
- */
-export const MG5_BANK_WIN_MS = 1900;
-export const MG5_BANK_LOSS_MS = 1300;
-export const MG5_BANK_FADE_MS = 120;
-/** How long the stage holds a finished golfRev 5 run on screen before submitting it. */
-export const MG5_END_HOLD_MS = 3400;
+/** How long the stage holds a finished run on screen before it is sent (until the round's end is played by the shared sequence). */
+export const MG5_END_HOLD_MS = MG5_FINISH_MS.win;
 
-function drawFinish(ctx: CanvasRenderingContext2D, s: MinigolfState, nowMs: number, viewH: number): void {
-  const t = MG_PRESENT.endAt ? nowMs - MG_PRESENT.endAt : 0;
-  const still = reducedMotion();
-  const fade = (a: number, b: number) => (still ? 1 : clamp01((t - a) / (b - a)));
-  const out = mg5Outcome(s);
-  if (out.win) {
-    const k = fade(600, 900);
-    if (k > 0) pill(ctx, MINIGOLF_W / 2, 52, `${mg5ScoreName(out.strokes, out.par)} · ${out.strokes}`, { small: `HOLE ${out.hole + 1}`, tone: "gold", align: "center", alpha: k });
-    const cup = MG_PRESENT.cupAt;
-    if (cup && t > 200 && t < 3200) {
-      const a = still ? 1 : fade(200, 400) * (1 - clamp01((t - 2800) / 400));
-      ctx.save();
-      ctx.globalAlpha = a;
-      ctx.font = `italic ${FONT(22, 900)}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.shadowColor = "rgba(255,200,90,0.6)";
-      ctx.shadowBlur = 14;
-      ctx.fillStyle = "rgba(0,0,0,0.45)";
-      ctx.fillText("IN!", cup.x, Math.max(90, cup.y - 64) + 2);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillText("IN!", cup.x, Math.max(90, cup.y - 64));
-      ctx.restore();
+/**
+ * The finish in 2D (the 3D view off), the 3D one's own story from above: a win's ball drops into the last cup and a gold
+ * ring runs out across the green; at a loss the evening goes out round a soft light on the cup the ball never reached.
+ */
+function drawFinish(ctx: CanvasRenderingContext2D, s: MinigolfState, nowMs: number): void {
+  const end = mg5Finish(s, nowMs);
+  const cup = MG_PRESENT.cupAt;
+  if (!end || !cup) return;
+  const x0 = -400;
+  const y0 = -400;
+  const w = MINIGOLF_W + 800;
+  const h = MG5_VIEW_H + 800;
+  ctx.save();
+  if (end.win) {
+    // On the felt alone, inside its boards: the ring dies at the hole's own edge, never at the world box's.
+    const cam = mg5Camera2D(s);
+    const poly = mg5Hole(s).poly;
+    ctx.beginPath();
+    for (let i = 0; i < poly.length; i += 2) ctx.lineTo(cam.x + px(poly[i]!) * cam.k, cam.y + px(poly[i + 1]!) * cam.k);
+    ctx.closePath();
+    ctx.clip();
+    const k = smooth((end.t - 0.28) / 0.32) * (1 - 0.72 * smooth((end.t - 1.3) / 1.7));
+    const r = 14 + 150 * (1 - Math.exp(-Math.max(0, end.t - 0.3) * 1.5));
+    const pool = ctx.createRadialGradient(cup.x, cup.y, 0, cup.x, cup.y, 130);
+    pool.addColorStop(0, `rgba(246,190,84,${(0.4 * k).toFixed(3)})`);
+    pool.addColorStop(1, "rgba(246,190,84,0)");
+    ctx.fillStyle = pool;
+    ctx.fillRect(x0, y0, w, h);
+    for (const [dr, a, lw] of [[0, 0.95, 3], [-10, 0.4, 2], [0, 0.22, 12]] as const) {
+      if (r + dr < 4) continue;
+      ctx.strokeStyle = `rgba(250,206,104,${(a * k).toFixed(3)})`;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.arc(cup.x, cup.y, r + dr, 0, Math.PI * 2);
+      ctx.stroke();
     }
   } else {
-    const k = fade(300, 600);
-    if (k > 0) pill(ctx, MINIGOLF_W / 2, 52, out.limit ? "STROKE LIMIT" : "TIME UP", { tone: "bad", align: "center", alpha: k });
+    const k = smooth((end.t - 0.3) / 1.2);
+    MG_PRESENT.dusk = Math.round(k * 12);
+    paintDusk(ctx, cup, k, x0, y0, w, h);
   }
-  const bankAt = out.win ? MG5_BANK_WIN_MS : MG5_BANK_LOSS_MS;
-  const bankA = fade(bankAt, bankAt + MG5_BANK_FADE_MS);
-  if (bankA <= 0) return;
-  const holed = s.holed.filter((v) => v === 1).length;
-  const line = `${holed} of ${MINIGOLF_HOLES} holed · ${toParText(s, MINIGOLF_HOLES - 1)}`;
-  ctx.save();
-  ctx.globalAlpha = bankA;
-  ctx.font = FONT(12);
-  const kw = ctx.measureText("RUN BANKED").width + 12 * 0.12 * 10;
-  ctx.font = FONT(12, 700);
-  const lw = ctx.measureText(line).width;
-  const w = 32 + kw + 10 + lw;
-  const h = 34;
-  const x = MINIGOLF_W / 2 - w / 2;
-  const y = viewH - 22 - h;
-  ctx.fillStyle = "rgba(9,13,26,0.86)";
-  ctx.strokeStyle = "rgba(226,192,122,0.55)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, h / 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "left";
-  ctx.font = FONT(12);
-  ctx.fillStyle = "#E8B53A";
-  let cx = x + 16;
-  for (const ch of "RUN BANKED") {
-    ctx.fillText(ch, cx, y + h / 2 + 0.5);
-    cx += ctx.measureText(ch).width + 1.44;
-  }
-  ctx.font = FONT(12, 700);
-  ctx.fillStyle = HUD_INK_2;
-  ctx.fillText(line, x + 16 + kw + 10, y + h / 2 + 0.5);
   ctx.restore();
+}
+
+/** The light going at a loss, round the cup: over the 2D world, and over the scene beside it (`mg5SceneDusk`). */
+function paintDusk(ctx: CanvasRenderingContext2D, cup: { x: number; y: number }, k: number, x0: number, y0: number, w: number, h: number): void {
+  const dark = ctx.createRadialGradient(cup.x, cup.y, 20, cup.x, cup.y, 330);
+  dark.addColorStop(0, `rgba(6,6,16,${(0.06 * k).toFixed(3)})`);
+  dark.addColorStop(0.45, `rgba(6,6,16,${(0.4 * k).toFixed(3)})`);
+  dark.addColorStop(1, `rgba(6,6,16,${(0.66 * k).toFixed(3)})`);
+  ctx.fillStyle = dark;
+  ctx.fillRect(x0, y0, w, h);
+}
+
+/** The same light on the 2D view's scene, in twelve steps (`MG_PRESENT.dusk`, part of the stage's sceneKey). */
+export function mg5SceneDusk(ctx: CanvasRenderingContext2D, left: number, top: number, right: number, bottom: number): void {
+  if (MG_PRESENT.dusk > 0 && MG_PRESENT.cupAt) paintDusk(ctx, MG_PRESENT.cupAt, MG_PRESENT.dusk / 12, left, top, right - left, bottom - top);
 }
 
 /**
@@ -905,7 +889,6 @@ export function drawMinigolfHudV5(ctx: CanvasRenderingContext2D, s: MinigolfStat
   const par = s.pars[hole]!;
   const plan = mg5PlanRect(s, viewH);
   const card = mg5CardAge(s);
-  const out = s.over ? mg5Outcome(s) : null;
   // The plan alone at the hole's start (its picture fills the view, shrinking into the button).
   if (plan?.mode === "start") {
     if (plan2D) mg5DrawPlan2D(ctx, s, plan.rect, nowMs);
@@ -915,14 +898,14 @@ export function drawMinigolfHudV5(ctx: CanvasRenderingContext2D, s: MinigolfStat
     pill(ctx, 12, 12, `PAR ${par}`, { small: `HOLE ${hole + 1} OF ${MINIGOLF_HOLES}` });
     return;
   }
-  pill(ctx, 12, 12, `PAR ${par}`, { small: `HOLE ${hole + 1} OF ${MINIGOLF_HOLES}` });
-  const st = strokeOf(s);
-  pill(ctx, MINIGOLF_W - 12, 12, `${st.n} of ${st.limit}`, { small: "STROKE", align: "right", tone: out && !out.win && out.limit ? "bad" : "dark" });
-  if (out) {
-    drawJuice(ctx, nowMs);
-    drawFinish(ctx, s, nowMs, viewH);
+  // The finish plays on the hole itself: nothing is written over it.
+  if (s.over) {
+    drawFinish(ctx, s, nowMs);
     return;
   }
+  pill(ctx, 12, 12, `PAR ${par}`, { small: `HOLE ${hole + 1} OF ${MINIGOLF_HOLES}` });
+  const st = strokeOf(s);
+  pill(ctx, MINIGOLF_W - 12, 12, `${st.n} of ${st.limit}`, { small: "STROKE", align: "right", tone: "dark" });
   if (card >= 0) {
     drawCard(ctx, s, card, viewH);
     return;
@@ -932,10 +915,7 @@ export function drawMinigolfHudV5(ctx: CanvasRenderingContext2D, s: MinigolfStat
     drawMapButton(ctx, false, 1);
   }
   const aim = s.phase === MG_AIM ? MG_PRESENT.aim : null;
-  if (aim && !aim.chip) drawPower(ctx, aim.power, MG_PRESENT.lastPower, viewH);
-  else if (aim && aim.chip) drawPower(ctx, aim.power, null, viewH);
-  // The tip stays up while the shot is drawn back (as the mockup's aim frame), once the hole-start plan has gone.
-  if (s.phase === MG_AIM && !s.over && !MG_PRESENT.mapOpen && mg5StartShrink(s) >= 1 && mg5CardAge(s) < 0) pill(ctx, MINIGOLF_W / 2, viewH - MG5_TIP_FOOT, (aim ? aim.chip : MG_PRESENT_TIP.chip) ? "DRAG BACK · LET GO TO CHIP" : "DRAG BACK · LET GO TO PUTT", { align: "center", size: 12 });
+  if (aim) drawPower(ctx, aim, aim.chip ? null : MG_PRESENT.lastPower);
   drawJuice(ctx, nowMs);
   if (plan?.mode === "open") {
     const r = plan.rect;
@@ -956,12 +936,11 @@ export function drawMinigolfHudV5(ctx: CanvasRenderingContext2D, s: MinigolfStat
     ctx.stroke();
     ctx.restore();
     drawMapButton(ctx, true, 1);
-    pill(ctx, MINIGOLF_W / 2, r.y + r.h + 4, "TAP OUTSIDE TO CLOSE", { align: "center", size: 11 });
   }
 }
 
 /**
- * golfRev 7's club from above (display only, golfClub.ts): a gold putter, or a steel wedge for a chip, its face square to
+ * golfRev 7's club from above (display only, golfClub.ts): the steel mallet putter with its navy plate, or a steel wedge for a chip, its face square to
  * the line and on the ball's edge at the strike. The shaft runs to the player's side of the ball; its shadow parts from it
  * as it lifts.
  */
@@ -981,7 +960,7 @@ export function drawGolfClub2D(ctx: CanvasRenderingContext2D, c: GolfClubPose): 
     ctx.moveTo(-12.4, -32);
     ctx.lineTo(-17, -46);
     ctx.stroke();
-    ctx.fillStyle = shade ? "#000" : c.chip ? "#AEB6C4" : "#E2B450";
+    ctx.fillStyle = shade ? "#000" : "#AEB6C4";
     ctx.beginPath();
     if (c.chip) {
       // The wedge: a wide toe, a curved sole and a lofted face.
@@ -990,15 +969,23 @@ export function drawGolfClub2D(ctx: CanvasRenderingContext2D, c: GolfClubPose): 
       ctx.quadraticCurveTo(-8, 8, -7, 1);
       ctx.lineTo(-4.5, -6);
       ctx.closePath();
-    } else ctx.roundRect(-4.5, -7, 4.5, 14, 1.4);
+    } else {
+      ctx.moveTo(0, -8.5);
+      ctx.lineTo(0, 8.5);
+      ctx.bezierCurveTo(-11, 8.5, -11, -8.5, 0, -8.5);
+    }
     ctx.fill();
     if (shade) return;
+    if (!c.chip) {
+      ctx.fillStyle = "#1A2350";
+      ctx.fillRect(-3.4, -6, 2.2, 12);
+    }
     // The face, lit.
-    ctx.strokeStyle = c.chip ? "#F4F6FA" : "#FFE9AE";
+    ctx.strokeStyle = "#F4F6FA";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(-0.6, c.chip ? -4.4 : -6);
-    ctx.lineTo(-0.6, c.chip ? 6.2 : 6);
+    ctx.moveTo(-0.6, c.chip ? -4.4 : -7.6);
+    ctx.lineTo(-0.6, c.chip ? 6.2 : 7.6);
     ctx.stroke();
   };
   const at = (dx: number, dy: number, k: number, alpha: number, shade: boolean) => {
@@ -1038,19 +1025,11 @@ export function drawMinigolfV5(ctx: CanvasRenderingContext2D, s: MinigolfState, 
   ctx.save();
   ctx.translate(cam.x, cam.y);
   ctx.scale(cam.k, cam.k);
-  mg5DrawPads2D(ctx, h);
   drawMinigolfCourse(ctx, s, null);
   const aim = s.phase === MG_AIM && !s.over ? MG_PRESENT.aim : null;
   if (aim) mg5DrawPreview2D(ctx, mg5Preview(s, aim));
   const club = mg5CardAge(s) < 0 && mg5StartShrink(s) >= 1 ? golfClubPose(s, aim, MG_PRESENT_TIP.chip) : null;
   if (club) drawGolfClub2D(ctx, club);
-  if (s.over && !mg5Outcome(s).win) {
-    // The loss: the ball greyed where it stopped.
-    ctx.fillStyle = "#5D626C";
-    ctx.beginPath();
-    ctx.arc(px(s.x), px(s.y), 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
   ctx.restore();
   const ball = { x: cam.x + px(s.x) * cam.k, y: cam.y + px(s.y) * cam.k };
   MG_PRESENT.ballAt = ball;
