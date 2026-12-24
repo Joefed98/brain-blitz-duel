@@ -29,8 +29,8 @@ Verdicts:
 | Realtime wall and heartbeat | still open | waits for the live server (`claude/live-server-stage1-dec24`); L7 and L14 below |
 | Home's heavy first screen (S-F3) | rebuilt | `claude/home-tabs-build-dec24` |
 | Room items F6 and F8 | still open | F6 and F8 below |
-| TV polish | still open | this sweep: F13, F14, F20 and F21 below |
-| TV view on old smart-TV browsers | still open | this sweep reports options and cost only |
+| TV polish | fixed | 30c3eff31; F13, F14, F20 and F21 below |
+| TV view on old smart-TV browsers | Joe's decision | options and cost in `old-smart-tvs.md` |
 | Coin farming and rated abuse | Joe's decision | both switches are off (`TOURNAMENTS_FOR_EVERYONE`, `RATED_PLAY_FOR_EVERYONE`); L16 and L17 below |
 | Retention and under-18 chat | Joe's decision | report only; L5 and L10 below |
 | Level figures | Joe's decision | his tuning, report only; G7 to G10 and G12 to G14 below |
@@ -40,22 +40,22 @@ Verdicts:
 
 | Item | Verdict | Shown by, or why |
 |---|---|---|
-| Practice challenges: Ball Tracker, Three Cups, Free Kick, Rings | still open | this sweep; `CHALLENGE_POOL_HELD` in `src/lib/duel/practiceChallenges.ts` still holds all four |
-| Desktop frame times for flip, slipstream, downhill | still open | this sweep; measured today: flip 28.2 ms, downhill 36.6 ms, slipstream 40.2 ms against a limit of 18.3 ms |
+| Practice challenges: Ball Tracker, Three Cups, Free Kick, Rings | fixed | 6b419edca: four kits (`scripts/puzzle-fairness/kits-comebacks.ts`), ten recorded runs added, `CHALLENGE_POOL_HELD` is empty; `challenge-kits-check` proves all 11 challenges |
+| Desktop frame times for flip, slipstream, downhill | rebuilt | the drawing is on `claude/looks-action-3d-dec24` (flip) and `claude/looks-sports-c-dec24` (downhill, slipstream). Cause for the last two: every frame draws the scene twice, once in the box and again across the whole screen behind it (`paintBeyond`); without the second drawing they run at 17.5 and 18.0 ms. The sports branch already draws it once (`onePicture.renderer.ts`). `arcade-play-desktop-check` today, limit 18.3 ms, here then on their branch: flip 28.2 then 20.2, downhill 36.6 then 38.6, slipstream 40.2 then 49.3. Their slipstream (and perhaps downhill) is now 3D, which this machine draws without a graphics card, so theirs needs a real computer to judge |
 | Round music: Swerve, Touchdown, Downhill, Slipstream, Gold Rush | Joe's decision | `src/lib/fx/theme.ts:164-168` still borrows other games' beds; needs new tracks, report only |
 
 ### Polish list, 4 to 7 December
 
 | Item | Verdict | Shown by, or why |
 |---|---|---|
-| Desktop side panel cuts the category line | still open | this sweep, with a scan of every desktop screen for text cut with "…" |
+| Desktop side panel cuts the category line | fixed | 30c3eff31: the line shrinks to fit (`PhoneShell.tsx`), with eight other "…" cuts; `desktop-no-cut-check` holds it |
 | Desktop "Game menu" button 28×20 | fixed | `src/polish-layout/game-frame.css:270` gives it a 44 × 44 press area; the drawn icon is smaller on purpose |
 | Arcade reveal leaves the lower half empty on a computer | still open | not on a rebuilt list by name; needs its own layout and a mockup |
 | You page's empty column on a computer | rebuilt | `claude/home-tabs-build-dec24` |
-| TV: code-entry screen small and plain | still open | this sweep (F21) |
-| TV: names small against the bands with about six players | still open | this sweep, measured first |
-| TV: winner's card shows the player number twice | still open | this sweep (F13) |
-| TV: replay panel names the player twice, picture narrow | still open | this sweep (F14) |
+| TV: code-entry screen small and plain | fixed | 30c3eff31: a two-column entry with steps, scaled to the screen (`tv.css` `.tv-entry`) |
+| TV: names small against the bands with about six players | fixed | 30c3eff31: 22 px before the TV's scale on one-column boards, up to eight players |
+| TV: winner's card shows the player number twice | fixed | 30c3eff31: the number pill, empty signature and "Earn stars" line are off on the TV |
+| TV: replay panel names the player twice, picture narrow | fixed | 30c3eff31: one name, and the picture is drawn larger |
 | Share cards: real card art and frame | still open | `src/lib/share/cards/frame.ts` draws its own card; needs a design from Joe |
 | "Your turn" share card's game tile small | still open | `src/lib/share/cards/back.ts:52` draws the tiles at 130 px |
 | Rated result title cuts the opponent's name | fixed | `src/components/rated/RatedMatchScreens.tsx:275` fits the whole title |
@@ -66,7 +66,7 @@ Verdicts:
 | Leaderboard and row card arts dark at phone size | rebuilt | `claude/results-build-dec24` |
 | King of the Hill row breaks a 16-letter name | rebuilt | `claude/results-build-dec24` |
 | Draft and lineup screens use only the top half | still open | `DraftScreens.tsx`; the formats are switched off (`ROOM_FORMATS_ON`), see F16 |
-| `scripts/shots/hero-icons-shots.ts` is broken | still open | this sweep; it looks for `[data-practice-shelf='arcade']`, which nothing in `src` draws |
+| `scripts/shots/hero-icons-shots.ts` is broken | fixed | 56c1e18f2: it uses the catalogue's own selectors and draws its pictures again |
 | Motion controls beyond Vertigo and Downhill | Joe's decision | to discuss, report only |
 
 ## 2. small-fixes-dec19.md
@@ -94,10 +94,10 @@ Verdicts:
 | The Reactor: surround, slim pill | rebuilt | `looks-joulz`; the generous scores are Joe's tuning |
 | Reveal strip: no room for the Joulz figure | rebuilt | the performance box, `claude/looks-foundations-dec24` |
 | Outpost: spires, lightning, rock, road end | rebuilt | `looks-strategy` |
-| Practice challenge kits | still open | this sweep, as above |
+| Practice challenge kits | fixed | 6b419edca: four kits (`scripts/puzzle-fairness/kits-comebacks.ts`), ten recorded runs added, `CHALLENGE_POOL_HELD` is empty; `challenge-kits-check` proves all 11 challenges |
 | Round music | Joe's decision | as above |
 | Fill look seams (tilt, curling, beat) | rebuilt | `looks-strategy`, `looks-sports-b`, `looks-retro-b` |
-| Desktop frame times | still open | this sweep, as above |
+| Desktop frame times | rebuilt | as above |
 | Black strip or border line at the bottom, 11 games | rebuilt | `looks-sports-a` (Ringer, Swish, Flightpath), `looks-sports-c` (Top Bins), `looks-joulz` (Circuit Duel, Reactor, Storm), `looks-action-2d` (Night Shift, Swerve), `looks-strategy` (Outpost), `looks-cards` (Rummy Rush) |
 | Hanoi: progress line cut at both edges | rebuilt | `looks-logic-c` |
 
@@ -117,15 +117,15 @@ Verdicts:
 | F10 a player who has gone keeps a place | fixed | 11957cc97, 883883719: kept and marked Left, Joe's option |
 | F11 TV final shows three only | fixed | d947cdb6d |
 | F12 a TV can only be added in the lobby | fixed | d947cdb6d |
-| F13 winner's card repeats itself | still open | this sweep |
-| F14 replay named three times, narrow | still open | this sweep |
-| F15 old TV browsers | still open | this sweep, report only |
+| F13 winner's card repeats itself | fixed | 30c3eff31, as above |
+| F14 replay named three times, narrow | fixed | 30c3eff31, as above |
+| F15 old TV browsers | Joe's decision | options and cost in `old-smart-tvs.md`; the build target is untouched |
 | F16 Draft and Underdog screens | still open | formats off; the header line is `ExtraScreens.tsx:144` |
 | F17 two menu buttons on the intro | rebuilt | `claude/app-screens-dec24` (round intro) |
 | F18 cut lines on room screens | rebuilt | the boxes and Flash: `claude/looks-foundations-dec24`, `looks-speed-a` |
 | F19 hand-overs run 0.2 s long | rebuilt | `claude/app-speed-flow-dec24` |
-| F20 TV title and intro repeat themselves | still open | this sweep for the repeated words; a demo or race on the TV is new work |
-| F21 TV code entry plain | still open | this sweep |
+| F20 TV title and intro repeat themselves | fixed | 30c3eff31: each word once, and the intro picture is whole; a demo or a race on the TV is new work |
+| F21 TV code entry plain | fixed | 30c3eff31, as above |
 | F22 phones and TV both play the bed | still open | phones still learn of the TV from the heartbeat reply (`api.ts:282`) |
 | F23 two tabs play the same seat | still open | no lease on a room round; no score is doubled |
 | F24 word checks wait on the server | rebuilt | `claude/app-speed-flow-dec24` |
@@ -152,7 +152,7 @@ Verdicts:
 | F17 sounds decoded again each round | still open | `KEPT_GAMES = 2` in `src/lib/sound.ts`; keeping more costs phone memory |
 | F18 four puzzles over 100 ms a tap | rebuilt | the games' own looks branches |
 | F19 Back during a practice round | fixed | 720d55c65 |
-| F20 offline worker's poll never stops | still open | this sweep; `src/lib/offline/serviceWorker.ts` |
+| F20 offline worker's poll never stops | fixed | 56c1e18f2: it rests when nothing is waiting |
 
 ## 5. Motion (PR 678)
 
@@ -198,14 +198,14 @@ Verdicts:
 | B15 category line cut on the intro | fixed | c6ac9eb87 |
 | B16 a Daily in two tabs | fixed | 7349af4be |
 | B17, B26 offline page | fixed | 406ddb23d |
-| B18 Daily errors stay after the signal returns | still open | this sweep; nothing in `daily.tsx` listens for the signal |
+| B18 Daily errors stay after the signal returns | fixed | 56c1e18f2: a failed first load runs again when the signal returns |
 | B19 "‹ Play" back buttons | fixed | 420ed2417 |
 | B20 a lost session becomes a new guest | Joe's decision | the audit asks Joe to judge it on a phone |
 | B21 "Room's full" with no next step | rebuilt | `claude/rooms-lobby-build-dec24` (join) |
-| B22 rail lists Notifications when they are off | still open | this sweep; `AppRail.tsx` always lists it |
+| B22 rail lists Notifications when they are off | Joe's decision | `nav-check.ts:382` pins the six rows, so the line needs his yes; the old and new lines are in the sweep's report |
 | B23 "Challenge" button, nameless guest | still open | on the reveal; the name half is `claude/home-tabs-build-dec24` |
-| B24 Pull! at 0 says "Finished" | still open | this sweep; `FINISH_ONLY_TYPES` in `AnswerReveal.tsx:618` |
-| B25 "Room" tab on a Daily's reveal | still open | this sweep; `ArcadeReveal.tsx:569` |
+| B24 Pull! at 0 says "Finished" | fixed | 56c1e18f2 |
+| B25 "Room" tab on a Daily's reveal | fixed | 56c1e18f2 |
 
 ## 7. Load and safety (PR 680)
 
@@ -232,7 +232,7 @@ Verdicts:
 | L19, L21, L23 addresses, jobs, reports | fixed | 225964440, 32df37616 |
 | L20 Google Fonts | fixed | fb19e6721 |
 | L22 point-in-time recovery | Joe's decision | a Supabase setting with a monthly cost |
-| L24 moved server functions break old phones | still open | a deploy habit to write down, no code on this branch |
+| L24 moved server functions break old phones | fixed | written down in `docs/local-deploy.md`, "Before a deploy" |
 | L25 `pass_activity` is slow | still open | no migration since touches it; the pass is off |
 
 ## 8. Games (PR 681)
