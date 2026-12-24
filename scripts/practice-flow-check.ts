@@ -99,6 +99,17 @@ async function play(page: Page, game: string): Promise<void> {
   await tap(page, playButton(game));
   await page.waitForFunction(() => (window as never as { __flow: { frames: FlowFrame[] } }).__flow.frames.at(-1)?.takesInput === true, undefined, { timeout: 60_000 });
 }
+/** To the result screen, tapping on through the game's own finish and performance box where it has one. */
+const toReveal = (page: Page) =>
+  page.waitForFunction(
+    () => {
+      if (document.querySelector("[data-reveal-screen]")) return true;
+      document.querySelector<HTMLElement>("[data-round-end-box] button:not([disabled])")?.click();
+      return false;
+    },
+    undefined,
+    { timeout: 30_000, polling: 100 },
+  );
 const timeUp = (page: Page) => page.evaluate(() => void ((window as unknown as { __skew: number }).__skew += 3_600_000));
 
 /* ------------------------------------------------------------------ the scenarios */
@@ -268,7 +279,7 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
     const p = await gamePage(PAGE_GAME, o);
     await play(p.page, PAGE_GAME);
     await timeUp(p.page);
-    await p.page.waitForSelector("[data-reveal-screen]", { timeout: 20_000 });
+    await toReveal(p.page);
     ok(!/First go/.test(await heading(p.page)), `${tag}: "First go" is never said of a player whose past isn't known`, await heading(p.page));
     await shot(p.page, tag, "reveal");
     const url = p.page.url();
@@ -300,7 +311,8 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
     ok(/saved for offline play yet/.test(await p.page.evaluate(() => document.body.innerText)), `${tag}: …and says why`);
     await p.context.close();
     const rooms = await phone("/rooms", o);
-    await rooms.page.waitForTimeout(1_500);
+    await hydrated(rooms.page, "button");
+    await rooms.page.waitForTimeout(500);
     await rooms.context.setOffline(true);
     await rooms.page.waitForFunction(() => /No Practice games are saved/.test(document.querySelector("[data-offline-state]")?.textContent ?? ""), undefined, { timeout: 10_000 }).catch(() => undefined);
     const said = await rooms.page.evaluate(() => document.querySelector("[data-offline-state]")?.textContent ?? "");
@@ -322,7 +334,7 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
       await p.page.waitForFunction(() => document.querySelector("[data-game-stage]") !== null && !document.querySelector("[data-start-hold], .round-intro"), undefined, { timeout: 30_000 });
       await p.page.waitForTimeout(300);
       await timeUp(p.page);
-      await p.page.waitForFunction(() => document.querySelector("[data-reveal-screen]") !== null, undefined, { timeout: 20_000 });
+      await toReveal(p.page);
       await p.page.waitForTimeout(1_500);
       for (let i = 0; i < 3; i++) await p.cdp.send("HeapProfiler.collectGarbage");
       const { metrics } = await p.cdp.send("Performance.getMetrics");
