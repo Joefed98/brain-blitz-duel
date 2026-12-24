@@ -53,8 +53,8 @@ export interface CaseProps {
   /** The December 2026 look: the deck stays on top on a short phone (caseGeometry), and the board carries its plate. */
   snug?: boolean;
   serial?: string;
-  /** The power down: the case at dusk, but for its display, these wires and these keys. */
-  dusk?: { wires: readonly number[]; keys: readonly ("A" | "B")[] } | null;
+  /** The power down: the case at dusk, but for its display, these wires and these keys (and the switch, if it moved). */
+  dusk?: { wires: readonly number[]; keys: readonly ("A" | "B")[]; gate?: boolean } | null;
 }
 
 export interface Geo {
@@ -808,7 +808,7 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(b.label, k.x, k.y + 2 + dy);
-    if (down && !p.snug) glow(ctx, k.x, k.y, 34, "rgba(255,240,200,0.8)", 0.45);
+    if (down) glow(ctx, k.x, k.y, 34, "rgba(255,240,200,0.8)", 0.45);
   };
   p.buttons.forEach(key);
   // a lamp above: warm light from the top left
@@ -823,10 +823,15 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
     ctx.save();
     ctx.globalCompositeOperation = "source-atop";
     ctx.fillStyle = "rgba(5, 9, 22, 0.56)";
-    ctx.fillRect(0, 0, W, H);
+    const { wires, keys, gate } = p.dusk;
+    // Dusk everywhere but the display, the kept wires' rows and a switch that moved.
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.roundRect(disp.x, disp.y, disp.w, disp.h, 6);
+    if (gate) ctx.roundRect(lx - 21, sy - 15, 42, 23, 6);
+    for (const i of wires) ctx.rect(tl - 14, g.wireY(i) - 11, tr - tl + 28, 25);
+    ctx.fill("evenodd");
     ctx.restore();
-    digits();
-    const { wires, keys } = p.dusk;
     wires.forEach(wire);
     p.buttons.filter((b) => keys.includes(b.label)).forEach(key);
   }
