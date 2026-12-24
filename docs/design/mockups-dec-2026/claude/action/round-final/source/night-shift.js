@@ -2,7 +2,7 @@
 import { TAU, clamp, mix, ease, rng, rgba, hash, glow, lin, rad, path, at, soft, sheet, hero } from "/source/kit.js";
 import { SHOTS as LEVEL } from "/nightshift/source/scene.js";
 import { shape, rr, disc, clip, tint, ribbon } from "/round-final/source/flat.js";
-import { topCaptain, topGuard, sack, cast } from "/captain-joulz/source/top2d.js";
+import { topCaptain, topGuard, sack, cast, edged } from "/captain-joulz/source/top2d.js";
 export const SPRITES = {};
 export const SHOTS = Object.fromEntries(["start", "mid", "win-1", "win-2", "win-3", "loss-1", "loss-2", "loss-3"].map((n) => [n, { moon: [], beats: [], beams: [], next: [], ...LEVEL[n] }]));
 const TURN = { n: 0, e: Math.PI / 2, s: Math.PI, w: -Math.PI / 2 }, LAMPS = [[34, 10.2], [356, 13.3], [34, 15.4], [34, 18.6]], BEACONS = [[1.02, 3.5], [6.98, 3.5], [2.62, 7.3], [5.38, 7.3]], STREET = 8;
@@ -42,7 +42,7 @@ export function draw(g, S, s, w, h) {
 
   // ------------------------------------------------------------------ the floor
   g.fillStyle = hue("#2B3C76", "#8CA2DA"); g.fillRect(0, 0, 390, H);
-  each((k, c, r, x, y) => { if (wall(c, r) || k === "%") return; g.fillStyle = (c + r) & 1 ? hue("#141E3E", "#8194C6") : hue("#101935", "#7387BC"); g.fillRect(x, y, Q, Q); g.fillStyle = "rgba(150,176,240,0.09)"; g.fillRect(x, y, Q, 1.4); g.fillRect(x, y, 1.4, Q); if (hash(c, r) > 0.62) { g.strokeStyle = "rgba(150,176,240,0.10)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + 8, y + 40 * hash(r, c) + 8); g.lineTo(x + 26, y + 20); g.lineTo(x + 50, y + 34 * hash(c + 3, r) + 4); g.stroke(); } });
+  each((k, c, r, x, y) => { if (wall(c, r) || k === "%") return; g.fillStyle = (c + r) & 1 ? hue("#141E3E", "#8194C6") : hue("#101935", "#7387BC"); g.fillRect(x, y, Q, Q); g.fillStyle = "rgba(150,176,240,0.09)"; g.fillRect(x, y, Q, 1.4); g.fillRect(x, y, 1.4, Q); });
   for (const [a, b, c1] of s.beats) { const x = X(a) + 5, y = Y(b) + 9, W = (c1 - a + 1) * Q - 10; rr(g, x, y, W, Q - 18, 3, hue("#1C2C66", "#3E57B0")); rr(g, x + 3.5, y + 3.5, W - 7, Q - 25, 2, null, "#8B7440", 1.6); for (let i = 0; i < 12; i++) shape(g, [[x + 16 + i * 29.2, y + 20 - 6], [x + 22 + i * 29.2, y + 20], [x + 16 + i * 29.2, y + 26], [x + 10 + i * 29.2, y + 20]], "rgba(98,124,206,0.38)"); }
 
   if (dock) { // the street behind the bank
@@ -50,18 +50,11 @@ export function draw(g, S, s, w, h) {
     for (const x of [0, 329]) { g.fillStyle = L; g.fillRect(x, y, 61, H - y); for (let r = STREET; Y(r) < H; r += 0.5) for (const d of [0, 1]) { g.fillStyle = (r * 2 + d) & 1 ? "#2F4180" : "#2A3A74"; g.fillRect(x + 1 + d * 30, Y(r) + 1, 28.6, Q / 2 - 2); } const e = x ? x - 1 : 58; g.fillStyle = "#0B1026"; g.fillRect(x ? e - 5 : e + 4, y, 5, H - y); g.fillStyle = "#8FA7EA"; g.fillRect(e, y, 4, H - y); g.fillStyle = "rgba(214,226,255,0.55)"; g.fillRect(x ? 316 : 72, y, 2.4, H - y); }
     for (let i = 0; i < 8; i++) if (Y(15.75) < H) rr(g, 79 + i * 29.6, Y(15.75), 19, 62, 1.5, "#B9C6EC"); // the crossing
     g.fillStyle = "rgba(3,6,20,0.50)"; g.fillRect(0, y, 390, 13);
-    for (const [x, r] of LAMPS) { const Y0 = Y(r); if (Y0 > H + 60) continue; for (const [R, a] of [[92, 0.10], [62, 0.13], [36, 0.20]]) disc(g, x, Y0, R, `rgba(150,190,255,${a})`); }
   }
-  if (him) glow(g, ...him, 128, "#7CC6FF", 0.62 * (1 - 0.6 * on)); if (vault) glow(g, ...P(3, 3), 118, "#FFB93A", 0.62); // his own pool of light, and the gold's
   // hard shadows, all one way
   each((k, c, r, x, y) => { if (!(solid(c, r)) || "dsG".includes(k)) return; const i = k === "C" ? 3 : k === "T" ? 2 : 0; g.save(); g.beginPath(); m.forEach((row, b) => [...row].forEach((_, a) => { if (!wall(a, b)) g.rect(X(a), Y(b), Q, Q); })); g.clip(); shape(g, [[x + i, y + Q - i], [x + i + SX, y + Q - i + SY], [x + Q - i + SX, y + Q - i + SY], [x + Q - i + SX, y + i + SY], [x + Q - i, y + i], [x + i, y + i]], `rgba(3,6,20,${0.62 - 0.28 * on})`); g.restore(); });
 
-  // the moon through the windows: hard-edged panes, cut by whatever stands in them
-  const x0 = X(1), L = sheet(390, H, 2), im = L.createImageData(780, Math.round(H * 2)), D = im.data;
-  for (let j = 0; j < H * 2; j++) for (let i = Math.round(x0 * 2); i < 780; i++) { const x = i / 2, y = j / 2, yy = y - (x - x0) * 0.42; let lit_ = false; for (const r of s.moon) { const v = (yy - Y(r)) / Q; if (v > 0 && v < 1.12 && Math.abs(v - 0.56) > 0.035) lit_ = true; } if (!lit_) continue; const c0 = Math.floor((x - OX) / Q), r1 = Math.floor(y / Q + r0); if (wall(c0, r1) || get(c0, r1) === "%") continue; let ok = true; for (let t = 2; t < x - x0; t += 2) { const c = Math.floor((x - t - OX) / Q), r = Math.floor((y - t * 0.42) / Q + r0); if (c > 0 && solid(c, r)) { ok = false; break; } } if (!ok) continue; const p = (j * 780 + i) * 4; D[p] = 98; D[p + 1] = 142; D[p + 2] = 255; D[p + 3] = 150 * (1 - on) * Math.pow(1 - clamp((x - x0) / 430), 0.9); }
-  L.putImageData(im, 0, 0); g.save(); g.filter = "blur(0.9px)"; g.drawImage(L.canvas, 0, 0, 390, H); g.restore();
-
-
+  // Nothing else lights the floor: a lit tile is always a tile where he is caught.
   const men = []; s.beams.forEach(([c, r, f, n, who]) => { if (who === "guard" || who === "sentry") men.push([...P(c, r), f, who === "guard" ? 1 : 0, 1]); }); (s.men ?? []).forEach(([n, c, r, flip]) => men.push([...P(c, r), flip ? "w" : n.at(-1), n.startsWith("guard") ? 1 : 0, 0]));
   const K = 0.92, lens = ([x, y, f]) => { const t = TURN[f], a = 10 * K, b = -43 * K; return [x - 10 * DIR[f][0] + a * Math.cos(t) - b * Math.sin(t), y - 10 * DIR[f][1] + a * Math.sin(t) + b * Math.cos(t)]; };
   // ------------------------------------------------------------------ the light he must not stand in
@@ -82,7 +75,7 @@ export function draw(g, S, s, w, h) {
   if (vault) for (let i = 0; i < 8; i++) { g.fillStyle = "rgba(10,18,48,0.42)"; g.fillRect(X(i) - 1.5, 0, 3, Y(2) - 11); g.fillStyle = "rgba(126,154,232,0.22)"; g.fillRect(X(i) + 1.5, 0, 1.4, Y(2) - 11); } // steel plates round the vault
   if (vault) { const [x, y, R] = [X(4), Y(0) + 54, 56]; disc(g, x + 6, y + 6, R + 1, "rgba(3,6,20,0.55)"); disc(g, x, y, R, "#5F78BE", LINE, 2); disc(g, x, y, R * 0.92, "#3B5096"); disc(g, x, y, R * 0.70, "#5069B2", "#22326A", 2.4); disc(g, x, y, R * 0.60, "#45599E"); for (let i = 0; i < 16; i++) { const a = ((i + 0.5) * TAU) / 16; disc(g, x + Math.cos(a) * R * 0.81, y + Math.sin(a) * R * 0.81, 3.4, "#C89434"); disc(g, x + Math.cos(a) * R * 0.81 - 0.8, y + Math.sin(a) * R * 0.81 - 0.8, 1.7, "#FFE08A"); }
     g.lineCap = "round"; for (const [W, col] of [[8, LINE], [5, "#D89C32"], [1.6, "#FFE08A"]]) { g.strokeStyle = col; g.lineWidth = W; for (let i = 0; i < 5; i++) { const a = (i * TAU) / 5 - TAU / 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 30, y + Math.sin(a) * 30); g.stroke(); } g.beginPath(); g.arc(x, y, 26, 0, TAU); g.stroke(); } disc(g, x, y, 8.5, "#E9AE3E", LINE, 2); disc(g, x - 2, y - 2.4, 3.4, "#FFF0B4"); g.beginPath(); g.arc(x, y, R - 3, Math.PI * 1.05, Math.PI * 1.45); g.strokeStyle = "rgba(206,222,255,0.85)"; g.lineWidth = 2.4; g.stroke(); }
-  for (const r of s.moon) { const y = Y(r); rr(g, 6, y + 2, 15, Q - 2, 2, "#0B1430"); for (const d of [5, Q / 2 + 3]) rr(g, 9.5, y + d, 8, Q / 2 - 8, 1.5, "#D6E6FF"); glow(g, 20, y + Q / 2, 46, "#7FA8FF", 0.62 * (1 - 0.7 * on)); }
+  for (const r of s.moon) { const y = Y(r); rr(g, 6, y + 2, 15, Q - 2, 2, "#0B1430"); for (const d of [5, Q / 2 + 3]) rr(g, 9.5, y + d, 8, Q / 2 - 8, 1.5, "#D6E6FF");  }
   const FLAT = {
     C: (x, y) => { rr(g, x + 3, y + 3, 52, 52, 3, "#4A2D17", LINE, 2); rr(g, x + 4, y + 4, 50, 44, 2.5, "#9C6A38"); for (let i = 1; i < 5; i++) { g.fillStyle = "rgba(70,40,16,0.55)"; g.fillRect(x + 10, y + 4 + i * 8.8, 38, 1.4); } g.save(); g.beginPath(); g.rect(x + 10, y + 10, 38, 32); g.clip(); g.strokeStyle = "#5E3A1B"; g.lineWidth = 9.5; g.beginPath(); g.moveTo(x + 6, y + 6); g.lineTo(x + 52, y + 46); g.stroke(); g.strokeStyle = "#B9854B"; g.lineWidth = 6.5; g.stroke(); g.restore(); g.strokeStyle = "#5E3A1B"; g.lineWidth = 1.4; g.strokeRect(x + 10, y + 10, 38, 32); g.fillStyle = "rgba(255,220,160,0.55)"; g.fillRect(x + 6, y + 4, 46, 1.6); for (const a of [7, 51]) for (const b of [7, 45]) disc(g, x + a, y + b, 1.4, "#E8C48C"); },
     T: (x, y) => { rr(g, x + 2, y + 4, 54, 50, 4, "#3A1F14", LINE, 2); rr(g, x + 3, y + 5, 52, 42, 3, "#7A4528"); rr(g, x + 9, y + 10, 40, 31, 2, "#17523F"); g.fillStyle = "rgba(255,214,170,0.45)"; g.fillRect(x + 6, y + 5, 46, 1.5); g.save(); g.translate(x + 21, y + 26); g.rotate(-0.12); rr(g, -8, -10, 16, 20, 1, "#D8E2F8"); g.fillStyle = "#6C7CA8"; for (let i = 0; i < 4; i++) g.fillRect(-5.5, -7 + i * 4, 10 - (i % 2) * 3, 1.3); g.restore(); disc(g, x + 41, y + 22, 9, "#1E8A62", LINE, 1.4, 0.72); disc(g, x + 40, y + 20.6, 6, "#6BD8A2", null, 1, 0.6); },
@@ -118,7 +111,7 @@ export function draw(g, S, s, w, h) {
   // everyone, from straight above
   for (const [x, y, f, step, beam] of men) { const [dx, dy] = DIR[f], put = (q) => topGuard(q, x - 10 * dx, y - 10 * dy, TURN[f], K, { step }); cast(g, put, 7, 6, 0.55 - 0.2 * on); const t = put(g); if (beam) glow(g, ...t, 36, "#FFF0C0", 1); }
   if (s.sack) { const [x, y] = P(...s.sack), put = (q) => sack(q, x, y, 24, undefined, 1); cast(g, put, 7, 6, 0.36); put(g); glow(g, x, y, 40, "#FFC24A", 0.5); }
-  if (him) { const n = s.him[0], f = n.endsWith("-n") ? "n" : "s", loot = +(n.match(/loot(\d)/)?.[1] ?? 0), spent = n.includes("spent"), put = (q) => topCaptain(q, him[0], him[1] + (f === "n" ? -4 : 0), TURN[f], spent ? 0.98 : 1.0, { loot, spent, step: n.includes("loot3") && s.on === 1 ? -1 : 1 }); cast(g, put, 7, 6, 0.55 - 0.2 * on); put(g); if (loot > 1) glow(g, him[0] - 4, him[1] - 24, 34, "#FFC24A", 0.42); }
+  if (him) { const n = s.him[0], f = n.endsWith("-n") ? "n" : "s", loot = +(n.match(/loot(\d)/)?.[1] ?? 0), spent = n.includes("spent"), put = (q) => topCaptain(q, him[0], him[1] + (f === "n" ? -4 : 0), TURN[f], 1.0, S.C.drawing(S.D, spent ? "above-spent" : loot ? `above-sack-${loot}` : "above-walk", 2), { loot }); cast(g, put, 7, 6, 0.55 - 0.2 * on); edged(g, put, him); if (loot > 1) glow(g, him[0] - 4, him[1] - 24, 34, "#FFC24A", 0.42); }
   if (on < 0.5) { g.fillStyle = rad(g, 195, H * 0.52, H * 0.36, H * 0.80, [[0, "rgba(2,4,16,0)"], [1, "rgba(2,4,16,0.46)"]]); g.fillRect(0, 0, 390, H); }
   g.restore();
 }

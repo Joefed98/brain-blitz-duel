@@ -9,7 +9,7 @@ const FIN = (n, t) => [[`${n}-1`, `${t}, beginning`], [`${n}-2`, `${t}, peak`], 
 const GAMES = {
   flip: { name: "Roofbound", rows: [[["start", "Start"], ["mid", "Mid-play"], ["crash-1", "Crash, 1: too late"], ["crash-2", "Crash, 2: he tumbles"], ["crash-3", "Crash, 3: back on a wall, running"]], [...FIN("win", "Win"), ...FIN("loss", "Loss")]],
     strips: [["Jump to the wall beside him", "wall"], ["Flip to the opposite wall", "over"]],
-    why: "Changed from today: the cave now glows with lava through every crack, and the runner is far bigger. Spikes are red, the safe way through is lit cool and the richer way gold, so the route reads at full speed. The number pills are gone: the line in the header shows progress and his trail shows a clean streak." },
+    why: "Changed from today: the cave glows with lava, and the runner is small and low so the next three gates stand open above his head. Magenta marks everything that hurts, spikes and lava pools alike, and nothing else in the cave is magenta. The safe way is lit cool and the richer way gold. The number pills are gone." },
   ricochet: { name: "Moon Climb", rows: [[["start", "Start"], ["mid", "Mid-play: coiled to spring"], ["leap", "Mid-play: a clean streak lights his trail"], ["vine", "Mid-play: up the vine"], ["hit", "A hit knocks him down"]], [...FIN("win", "Win"), ...FIN("loss", "Loss")]],
     why: "Changed from today: the flat brick is now lit stone, with ice, moss and vines you can tell apart at a glance, because the surface decides the next jump. The pagodas sink into mist so blades and stars stand out, the Captain is twice the size, and the number pills are gone." },
   swing: { name: "Grappler", rows: [[["start", "Start"], ["mid", "Safe ring, or the long flight"], ["high", "High catch over the rock"], ["tunnel", "Low tunnel under the trunk"], ["chase", "The chase"], ["fall", "Into the river, back to his last vine"]], [...FIN("win", "Win"), ...FIN("loss", "Loss")]],
@@ -19,7 +19,7 @@ const GAMES = {
 };
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 for (const id of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(GAMES)) {
-  const G = GAMES[id], src = (n, s) => { for (const e of ["png", "jpg"]) { const f = join(root, id, `${n}-${s}.${e}`); if (existsSync(f)) return `data:image/${e === "jpg" ? "jpeg" : e};base64,${readFileSync(f).toString("base64")}`; } throw new Error(`${id}/${n}-${s} is missing`); };
+  const G = GAMES[id], dir = id === "flip" ? "flip/review-fix" : id, src = (n, s) => { for (const e of ["png", "jpg"]) { const f = join(root, dir, `${n}-${s}.${e}`); if (existsSync(f)) return `data:image/${e === "jpg" ? "jpeg" : e};base64,${readFileSync(f).toString("base64")}`; } throw new Error(`${id}/${n}-${s} is missing`); };
   const fig = (n, t, w, h) => `<figure><img width=${w} height=${h} src="${src(n, `${w}x${h}`)}"><figcaption>${t}</figcaption></figure>`;
   const set = (w, h) => G.rows.map((r) => `<div class=r>${r.map(([n, t]) => fig(n, t, w, h)).join("")}</div>`).join("");
   const html = `<style>@font-face{font-family:A;src:url(data:font/woff2;base64,${readFileSync(join(repo, "public/fonts/archivo-var-latin.woff2")).toString("base64")});font-weight:100 900;font-stretch:62% 125%}
@@ -31,7 +31,7 @@ ${(G.strips ?? []).map(([t, n]) => `<h2>${t}</h2><div class=r>${["Running", "Pus
 <h2>375 × 667, play area 375 × 615 px</h2>${set(375, 667)}`;
   const p = await b.newPage({ viewport: { width: 2660, height: 1000 }, deviceScaleFactor: 1 });
   await p.setContent(html); await p.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode())); });
-  await p.screenshot({ path: join(root, id, `${id}-sheet.jpg`), type: "jpeg", quality: 93, fullPage: true });
+  await p.screenshot({ path: join(root, dir, `${id}-sheet.jpg`), type: "jpeg", quality: 93, fullPage: true });
   await p.close(); console.log(id, "sheet");
 }
 await b.close();

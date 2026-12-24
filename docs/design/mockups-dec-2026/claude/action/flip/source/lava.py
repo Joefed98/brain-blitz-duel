@@ -81,6 +81,37 @@ def wall(name, seed, relief, crack):
     return g.object(name, angle=17)
 
 
+STONE = (HEX("#4C3C3E"), HEX("#A08478"), HEX("#1C0D10"))  # the floor's own: face, worn edge, joint
+
+
+def ceiling():
+    """The roof: the floor's stones again, thicker and hung at uneven depths, shut tight but for one crack that shows the melt above."""
+    rng, g = np.random.default_rng(21), Geo()
+    for P in cells(rng, 3, 6, relax=2, jitter=0.85):
+        for Q in split(P, rng) if rng.random() < 0.22 else [P]:
+            c, t = Q.mean(0), rng.uniform(0.80, 1.12)
+            vein = abs(c[0] - 1.1 * math.sin(c[1] * 2 * math.pi / K.LEN + 2.4))
+            slab(g, resample(Q, 0.13, rng, 0.022, 0.07), rng.uniform(0.06, 0.30), 0.075, 0.010 + 0.034 * math.exp(-((vein / 0.40) ** 2)), STONE[0] * t, STONE[1] * t, STONE[2], tilt=rng.uniform(-0.05, 0.05, 2), depth=0.75)
+    return g.object("roof", angle=34)
+
+
+def haunch():
+    """Great blocks across the corner between a wall and the roof, cut like the floor's. In boulders()' axes: x and z run away from the corner."""
+    rng, g = np.random.default_rng(8), Geo()
+    y, n, reach = 0.0, 6, 1.02
+    cuts = np.linspace(0, K.LEN, n + 1) + np.append(np.insert(rng.uniform(-0.25, 0.25, n - 1), 0, 0), 0)
+    for a, b in zip(cuts[:-1], cuts[1:]):
+        split_ = rng.uniform(-0.18, 0.18)
+        for lo, hi in ((-0.86, split_), (split_, 0.86)):
+            Q = np.array([[lo, a], [hi, a + rng.uniform(-0.08, 0.08)], [hi, b + rng.uniform(-0.08, 0.08)], [lo, b]])
+            t, k = rng.uniform(0.80, 1.12), len(g.v)
+            slab(g, resample(Q, 0.13, rng, 0.022, 0.10), rng.uniform(-0.05, 0.13), 0.085, 0.016, STONE[0] * t, STONE[1] * t, STONE[2], tilt=rng.uniform(-0.07, 0.07, 2), depth=0.70)
+            for i in range(k, len(g.v)):
+                u, w = g.v[i][:, 0].copy(), g.v[i][:, 2].copy()
+                g.v[i] = np.stack([reach / 2 + (u + w) / math.sqrt(2), g.v[i][:, 1], reach / 2 + (w - u) / math.sqrt(2)], 1)
+    return g.object("crown", angle=34)
+
+
 def boulders(name, seed, size):
     """Rocks heaped into a corner: x and z run away from the corner, y along the run."""
     rng, g = np.random.default_rng(seed), Geo()
@@ -209,6 +240,10 @@ if __name__ == "__main__":
     out, only = sys.argv[1], sys.argv[2:]
     SPANS = {"mid": ("course", 900, 1400), "start": ("course-start", -60, 460), "last": ("course", 3130, 3400), "choice": ("course-mid", 760, 1240)}
     keep_len = K.LEN
+    if only == ["roof"]:  # the roof by itself (roof.glb), for both scenes
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        K.export(os.path.join(out, "roof.glb"), [ceiling(), haunch()])
+        sys.exit()
     for name, (deal, lo, hi) in SPANS.items():
         if only and name not in only:
             continue

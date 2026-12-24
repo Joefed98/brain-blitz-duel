@@ -240,6 +240,19 @@ def cape_mesh(J, c, nu=121, nv=101):
     Rc = J["Rc"]
     top = J["chs"] + Rc @ V(*c.get("top", (-0.128, 0, 0.105)))
     pts = [top + Rc @ V(*c.get("tuck", (0.045, 0, 0.035))), top] + [V(*q) for q in c["pts"]]
+    if c.get("length"):  # one cape: the pose's line gives only the way it hangs or flies; its length is the cloth's own
+        fall = lambda k: [pts[0], top] + [top + (q - top) * k for q in pts[2:]]
+        def long(k):
+            q = fall(k)
+            q = [2 * q[0] - q[1]] + q + [2 * q[-1] - q[-2]]
+            f = np.linspace(0, 1, 40)[:, None]
+            run = [0.5 * (2 * q[i + 1] + (q[i + 2] - q[i]) * f + (2 * q[i] - 5 * q[i + 1] + 4 * q[i + 2] - q[i + 3]) * f**2 + (3 * q[i + 1] - q[i] - 3 * q[i + 2] + q[i + 3]) * f**3) for i in range(1, len(q) - 3)]
+            return np.linalg.norm(np.diff(np.concatenate(run), axis=0), axis=1).sum()
+        lo, hi = 0.3, 4.0
+        for _ in range(30):
+            k = (lo + hi) / 2
+            lo, hi = (k, hi) if long(k) < c["length"] else (lo, k)
+        pts = fall(k)
     pts = [2 * pts[0] - pts[1]] + pts + [2 * pts[-1] - pts[-2]]
     seg = len(pts) - 3
     vs = np.linspace(0, 1, nv)

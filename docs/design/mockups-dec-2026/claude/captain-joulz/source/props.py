@@ -74,7 +74,7 @@ def mask1(J, fine):
     return out
 
 
-def sack(n):
+def sack(n, back=0.0):
     def f(J, fine):
         Rc = J["Rc"]
         big = "skull" in J
@@ -82,7 +82,7 @@ def sack(n):
         hand = J["wrR"] + J["RhandR"][:, 0] * 0.06
         neck = J["chs"] + Rc @ V(-0.20 - 0.02 * n, -0.10, 0.085)
         if big:
-            neck = J["chs"] + Rc @ V(-0.27 - 0.02 * n, -0.15, 0.200)
+            neck = J["chs"] + Rc @ V(-0.27 - 0.02 * n, -0.15, 0.200) + V(-0.75, 0, 0.35) * back
         c = neck + V(-0.10 - 0.55 * r, 0.05, -0.95 * r - 0.02)
         ax = norm(neck - c)
         R = frame(ax, V(-1, 0, 0))
@@ -151,7 +151,7 @@ def with_props(p):
     if p.get("mask"):
         ex.append(mask)
     if p.get("sack"):
-        ex.append(sack(p["sack"]))
+        ex.append(sack(p["sack"], p.get("sackback", 0.0)))
     if p.get("vine") and not p.get("novine"):
         ex.append(tube(p["vine"], 0.024, "vine", leaves=7))
     p["extra"] = ex

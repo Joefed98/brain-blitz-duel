@@ -185,6 +185,22 @@ def hand(P, w, R, s, shape):
     return smin(d, cone(P, g(0.056, sy * 0.050, -0.026), g(0.088, sy * 0.046, -0.036), 0.0155, 0.0130), 0.004)
 
 
+def fingers(P, w, R, s, shape):
+    """Which part of the hand each point of the glove is on: 0 the palm, 1 to 4 the fingers, 5 the thumb. The drawn Captain has a line between them (drawn2d.py)."""
+    q = (P - w) / 0.98 @ R
+    sy = 1 if s == "R" else -1
+    y0 = 0.0215 if shape == "rest" else 0.0235 if shape == "fist" else 0.0245
+    spread = {"open": 0.186, "rest": 0.0}.get(shape, 0.0 if shape == "fist" else 0.062)
+    ahead = np.maximum(q[..., 0] - 0.090, 0)
+    i = np.clip(np.floor((q[..., 1] - 0) / (y0 * (1 + ahead * spread / y0)) + 2), 0, 3).astype(int)
+    knuckle = 0.080 if shape != "fist" else 0.070
+    f = np.where((q[..., 0] > knuckle) | ((q[..., 2] < -0.018) & (shape in ("fist", "rest"))), i + 1, 0)
+    a, b, c = {"fist": (V(0.040, sy * 0.050, -0.012), V(0.092, sy * 0.034, -0.038), V(0.092, sy * 0.034, -0.038)), "rest": (V(0.018, sy * 0.028, -0.008), V(0.056, sy * 0.050, -0.026), V(0.088, sy * 0.046, -0.036))}.get(
+        shape, (V(0.022, sy * 0.036, -0.004), V(0.062, sy * 0.082, -0.012), V(0.094, sy * 0.092, -0.018)))
+    d = np.minimum(cone(q, a, b, 0.020, 0.0165), cone(q, b, c, 0.0165, 0.015) if (b != c).any() else 9)
+    return np.where((d < 0.0045) & ((f != 0) | (q[..., 0] > 0.045)), 5, f)
+
+
 # ---------------------------------------------------------------------------------------------------- the head
 
 def head(P, J):
@@ -305,6 +321,18 @@ def first_helmets(out, p, J, face, fine, seam):
         return smax(smax(cap(P, J, 0.0075), np.abs(q[..., 1]) - np.interp(a_, [28, 60, 120, 190], [0.003, 0.0075, 0.0085, 0.003]), 0.003), smax(28 - a_, a_ - 190) * 0.0022, 0.003)
 
     out["trimcrest"] = mesh(crest, hl, hh, 0.0032 * fine)
+
+
+# His one cape: from his shoulders to mid-calf, 0.86 across at the hem, the same folds and the same three points in every pose.
+CAPE = dict(top=(-0.166, 0, 0.140), tuck=(0.060, 0, 0.042), shoulder=0.196, length=1.22, width=0.43, folds=5, amp=0.055, hem=0.055, points=3, bolt=1.0, boltz=1.0, boltup=0.0, calm=0.8, rise=0.02)
+
+
+def the_cape(p):
+    """The cape in this pose: only its line, the way it is turned and where its folds fall belong to the pose."""
+    c = dict(CAPE, **{k: v for k, v in p["cape"].items() if k in ("pts", "across", "phase", "twist", "cup", "wrap")})
+    if p["cape"].get("behind"):  # seen from behind and above (Roofbound): his folds start lower and the bolt is drawn out along the cloth, so it still reads as a bolt
+        c.update(folds=4, calm=2.4, boltz=1.45, boltup=-0.05, rise=0.0)
+    return c
 
 
 def build(p, fine=1.0, cape=True, face=False, plain=False, helmet="s2"):
@@ -431,7 +459,8 @@ def build(p, fine=1.0, cape=True, face=False, plain=False, helmet="s2"):
 
     # ---------------------------------------------------------------------------------------------- the cape
     if cape and p.get("cape"):
-        outer, inner, em = C.cape_mesh(J, dict(top=(-0.166, 0, 0.140), tuck=(0.060, 0, 0.042), shoulder=0.196, hem=0.055, points=3, **{k: v for k, v in p["cape"].items() if k != "points"}))
+        outer, inner, em = C.cape_mesh(J, the_cape(p))
+        J["capebolt"] = poly2(em[1], em[2], np.array(BOLT) * 1.75).ravel()  # how far each corner of the cape is from the bolt's outline
         out["cape"], out["capein"] = outer, inner
         e = emblem_mesh(*em, np.array(BOLT) * 1.75)
         if e:

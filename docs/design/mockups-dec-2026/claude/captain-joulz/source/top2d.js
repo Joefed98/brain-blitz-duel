@@ -1,5 +1,5 @@
 // Captain Joulz and the bank's guards from straight above, drawn in the same flat way as captain2d.js. Each stands at 0, 0 looking up the screen; the shoulders are about 56 across.
-import { cel, poly, curve, SUIT, ARMOUR, GLOVE, GOLD, CYAN, INK } from "./captain2d.js";
+import { cel, poly, curve, drawCaptain, ARMOUR, GLOVE, GOLD, INK } from "./captain2d.js";
 const TAU = Math.PI * 2, BOLT = [[0.036, 0.150], [-0.084, -0.018], [-0.016, -0.018], [-0.052, -0.158], [0.086, 0.036], [0.018, 0.036], [0.082, 0.150]], M = (p) => p.map(([x, y, c]) => [-x, y, c]);
 const line = (g, p, w, c) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.lineWidth = w; g.strokeStyle = c; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(); };
 const tube = (g, a, b, r0, r1, c, o) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / d, (b[0] - a[0]) / d], P = (q, r) => [q[0] + n[0] * r, q[1] + n[1] * r]; const e = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; cel(g, curve([P(a, r0), P(b, r1), [b[0] + e[0] * r1, b[1] + e[1] * r1], P(b, -r1), P(a, -r0), [a[0] - e[0] * r0, a[1] - e[1] * r0]]), c, o); };
@@ -17,31 +17,12 @@ export function sack(g, x, y, r, L = [-0.55, -0.83], bars = 0, b = 1) {
   if (bars) for (const [a, b2, t] of [[-0.26, 0.12, -0.5], [0.24, 0.10, 0.45], [0, -0.16, 0.1]]) { g.save(); g.translate(x + a * r, y + b2 * r); g.rotate(t); const w = r * 0.52, h2 = r * 0.27; g.fillStyle = INK; g.fillRect(-w / 2 - 1, -h2 / 2 - 1, w + 2, h2 + 2); g.fillStyle = "#F0A91E"; g.fillRect(-w / 2, -h2 / 2, w, h2); g.fillStyle = "#FFE68C"; g.fillRect(-w / 2, -h2 / 2, w, h2 * 0.42); g.restore(); }
   else line(g, [[x - r * 0.4, y - r * 0.05], [x + r * 0.4, y + r * 0.05]], 2, "#E2B05C");
 }
-/** step: 1 or -1, which boot is ahead. loot: 0 to 3. spent: down on his knees, hands on the floor. */
-export function topCaptain(g, x, y, rot, k, { step = 1, loot = 0, spent = false, b = 1 } = {}) {
+/** Him from straight above: his layers from drawn2d.py ("above-…"), turned to face the way he goes, his shoulders 40 across, so he fits the gaps he runs through. The sack is drawn here, so its gold can show. */
+export function topCaptain(g, x, y, rot, k, layers, { loot = 0, b = 1 } = {}) {
+  const at = layers.find((l) => l.chs).chs, s = layers.find((l) => l.sack)?.sack, q = 0.33;
   turned(g, x, y, rot, k, (L) => {
-    const o = (i = 1.8, ds = 3, dl = 1.4) => ({ L, ink: i * b, ds, dl }), hy = spent ? -17 : -8;
-    if (!spent) { boot(g, -9 * step, -22, L, b); boot(g, 9 * step, 30, L, b); tube(g, [-9 * step, -2], [-9 * step, -14], 9, 7.4, SUIT, o()); cel(g, poly([[-9 * step - 7, -8], [-9 * step - 5.5, -16], [-9 * step, -20], [-9 * step + 5.5, -16], [-9 * step + 7, -8]]), ARMOUR, o(1.6, 2.4)); }
-    else for (const s of [-1, 1]) { tube(g, [s * 11, 4], [s * 13, -14], 9, 8, SUIT, o()); }
-    // the cape, fanned out behind him
-    const hem = spent ? 34 : 45, wide = spent ? 32 : 27, sway = spent ? 0 : 3 * step, n = 5, P = [[-14, -1], [-wide * 0.82, hem * 0.42]]; for (let i = 0; i <= n; i++) { const u = -1 + (2 * i) / n; P.push([u * wide + sway, hem - Math.abs(u) * 7]); if (i < n) P.push([(u + 1 / n) * wide + sway, hem - 7 - Math.abs(u + 1 / n) * 7]); } P.push([wide * 0.82, hem * 0.42], [14, -1]);
-    const cape = poly(P); g.lineWidth = 3.8 * b; g.lineJoin = "round"; g.strokeStyle = INK; g.stroke(cape); g.fillStyle = "#FFB225"; g.fill(cape); g.save(); g.clip(cape);
-    for (let i = 0; i < n; i++) { const u = -1 + (2 * i) / n; g.fillStyle = "#DB8412"; g.fill(poly([[u * 13 + 3.4, -2], [u * wide + sway + wide * 0.22, hem + 2], [u * wide + sway + wide * 0.40, hem + 2], [u * 13 + 5.4, -2]])); g.fillStyle = "#FFD468"; g.fill(poly([[u * 13 + 0.6, -2], [u * wide + sway + wide * 0.05, hem + 2], [u * wide + sway + wide * 0.10, hem + 2], [u * 13 + 1.4, -2]])); } g.restore();
-    if (loot < 2) bolt(g, sway * 0.5, spent ? 19 : 25, spent ? 70 : 86, "#0B0C11");
-    // arms: one hand on the sack over his shoulder, the other out ahead
-    if (spent) for (const s of [-1, 1]) { tube(g, [s * 20, -4], [s * 22, -20], 7.4, 6, SUIT, o()); tube(g, [s * 22, -18], [s * 15, -33], 6.6, 5.4, ARMOUR, o()); cel(g, curve([[s * 15 - 5, -33], [s * 15 - 4, -41], [s * 15 + 4, -41], [s * 15 + 5, -33]]), GLOVE, o(1.6, 2)); }
-    else { tube(g, [-20, -2], [-25, -16], 7.2, 6, SUIT, o()); tube(g, [-25, -15], [-17, -29], 6.8, 5.2, ARMOUR, o()); cel(g, curve([[-21.5, -30], [-19, -37], [-12, -36], [-12, -29]]), GLOVE, o(1.6, 2)); line(g, [[-21.4, -27], [-13.6, -24.4]], 1.7, GOLD.base);
-      if (loot) { tube(g, [20, -2], [25, 9], 7.2, 6, SUIT, o()); tube(g, [25, 8], [16, 13], 6.4, 5, ARMOUR, o()); } else { tube(g, [20, -2], [27, 9], 7.2, 6, SUIT, o()); tube(g, [27, 8], [25, 22], 6.6, 5.2, ARMOUR, o()); cel(g, curve([[20.6, 23], [21, 31], [28, 31], [29.4, 23]]), GLOVE, o(1.6, 2)); line(g, [[20.4, 20], [29.4, 20.4]], 1.7, GOLD.base); } }
-    line(g, [[-13, 0.5], [0, 3], [13, 0.5]], 5.4 * b, INK); line(g, [[-13, 0.5], [0, 3], [13, 0.5]], 2.8, GOLD.light); // the collar of the cape
-    for (const s of [-1, 1]) { const m = (p) => (s > 0 ? p : M(p)); cel(g, curve(m([[13, -9, 1], [20, -11.6], [27.6, -8], [31, 0], [27, 8.4], [19, 10.4], [13, 7.6, 1], [15.6, -1]])), ARMOUR, o(1.9, 4, 1.8)); g.fillStyle = "#59646F"; g.fill(poly(m([[19.6, -9.4], [26.4, -6.8], [29, -0.6], [21, -1]]))); line(g, m([[17.6, -0.4], [29, 0.4]]), 1, ARMOUR.light); line(g, m([[13.6, -8.4], [16, -1], [13.6, 7]]), 1.8, GOLD.base); }
-    if (loot) { const r = [0, 10.5, 14.5, 19][loot], q = [[0, 0], [9, 19], [6, 22], [4, 25]][loot]; sack(g, q[0], q[1], r, L, loot > 1, b); line(g, [[15, 11], [q[0] + r * 0.3, q[1] - r * 0.3]], 2.2, "#E2B05C"); cel(g, curve([[11, 7], [18, 7.4], [18.4, 14], [11.6, 14.6]]), GLOVE, o(1.5, 2)); }
-    // the helmet: a smooth dome, the level band over the brow, the glass a thin lit edge ahead of it, the bolt let into the forehead
-    g.save(); g.translate(0, hy); const two = (p) => [...p, ...M(p).filter(([x]) => x).reverse()], glass = curve(two([[0, -19.6], [-6.8, -18], [-12, -13], [-12.6, -6, 1], [-9, -7, 1], [0, -12, 1]]));
-    g.lineWidth = 3.4 * b; g.strokeStyle = INK; g.stroke(glass); g.save(); g.shadowColor = CYAN; g.shadowBlur = 16; g.fillStyle = CYAN; g.fill(glass); g.fill(glass); g.restore(); g.fillStyle = "#9CF6FF"; g.fill(curve(two([[0, -18.8], [-6.2, -17.2], [-10.6, -13], [-6, -15.8, 1], [0, -17.2, 1]])));
-    for (const s of [-1, 1]) cel(g, poly((s > 0 ? (p) => p : M)([[11, -5], [14.6, -4.6], [15.2, 4], [13.6, 6.6], [11, 6.8]])), ARMOUR, o(1.6, 2, 1.4));
-    cel(g, curve(two([[0, -14.6], [-7, -13], [-11.8, -7.6], [-13, 0], [-11.8, 8], [-7, 13.6], [0, 15.2]])), { base: "#232831", shade: "#11141A", light: "#A9B5C4" }, o(1.9, 4.6, 1.8)); g.fillStyle = "#59646F"; g.fill(curve([[-8.4, -2], [-6, -6.4], [0, -7], [3, -4.6], [0, 0.6], [-5.6, 3.4]]));
-    for (const s of [-1, 1]) line(g, [[s * 5.2, -9.4], [s * 6, 0], [s * 5, 11.6]], 0.9, INK);
-    cel(g, curve(two([[0, -16], [-7.4, -14.2], [-12.2, -9.2], [-13.4, -4.4, 1], [-11.8, -4.6, 1], [-9.6, -8.4], [-5.8, -11.6], [0, -13]])), { base: "#39424F", shade: "#1D232B", light: "#A9B5C4" }, o(1.5, 1.4, 1.5)); bolt(g, 0, -7.4, 26, CYAN, 4); g.restore();
+    g.save(); g.scale(q, q); g.translate(-at[0], -at[1]); drawCaptain(g, layers); g.restore();
+    if (s && loot) { const r = [0, 9, 12.5, 16.5][loot], p = [(s[0] - at[0]) * q, (s[1] - at[1]) * q]; sack(g, p[0], p[1], r, L, loot > 1, b); }
   });
 }
 const BLUE = { base: "#3C66C8", shade: "#26448F", light: "#84ACFF" }, NAVY = { base: "#20336F", shade: "#142248", light: "#4C6AC0" }, SKIN = { base: "#E3A878", shade: "#B67A4E", light: "#FFD2A8" };
@@ -62,3 +43,19 @@ export function topGuard(g, x, y, rot, k, { step = 1, torch = true, b = 1 } = {}
 }
 /** The same shape, flat black, laid on the floor. */
 export const cast = (g, fn, dx, dy, a) => { const c = document.createElement("canvas"); c.width = g.canvas.width; c.height = g.canvas.height; const q = c.getContext("2d"); q.setTransform(g.getTransform()); fn(q); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = "#030614"; q.fillRect(0, 0, c.width, c.height); const t = g.getTransform(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.drawImage(c, dx * t.a, dy * t.a); g.restore(); };
+/** Him with a thin cyan edge all round, so he is never lost on a dark floor. */
+export function edged(g, put, [x, y], w = 1.3) {
+  const k = 4, R = 90, make = () => { const c = document.createElement("canvas"); c.width = c.height = R * 2 * k; const q = c.getContext("2d"); return q; };
+  const a = make(); a.scale(k, k); a.translate(R - x, R - y); put(a);
+  const b = make(); b.shadowColor = "transparent"; for (let i = 0; i < 24; i++) { const t = (i / 24) * Math.PI * 2; b.drawImage(solidOf(a), Math.cos(t) * w * k, Math.sin(t) * w * k); }
+  b.globalCompositeOperation = "source-in"; b.fillStyle = "#35E6FF"; b.fillRect(0, 0, R * 2 * k, R * 2 * k);
+  g.save(); g.shadowColor = "rgba(53,230,255,0.75)"; g.shadowBlur = 7; g.drawImage(b.canvas, x - R, y - R, R * 2, R * 2); g.restore();
+  g.drawImage(a.canvas, x - R, y - R, R * 2, R * 2);
+}
+/** Only what is solid: the glow round his visor would swell the edge. */
+const cuts = new WeakMap();
+function solidOf(a) {
+  if (cuts.has(a)) return cuts.get(a);
+  const { width: w, height: h } = a.canvas, d = a.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 215 ? 255 : 0;
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").putImageData(d, 0, 0); cuts.set(a, c); return c;
+}
