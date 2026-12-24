@@ -46,6 +46,7 @@ Sheets: `docs/design/build-sheets-dec-2026/outpost/` (`look-*.jpg`, `finish-*.jp
 - ~~Send early and the towers dimmed in the finish.~~ They stay lit, as signed.
 - ~~Wave strip dimmer than signed; tray figures white, tower buttons round, barrels facing left.~~
 - ~~Grass and paving flatter than signed; field behind the box not dimmed.~~
+- ~~Header timer at 0 after a win.~~ It now holds the time left, as signed (the shared round end, 24 Dec).
 
 On purpose: the Arc / Lance bubble shows no price and Send early no longer says what it gives, both as signed; both are still
 read out by screen readers.
