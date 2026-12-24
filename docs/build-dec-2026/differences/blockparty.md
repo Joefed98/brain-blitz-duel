@@ -2,7 +2,7 @@
 
 Read off the compare tool's sheets (`docs/design/build-sheets-dec-2026/blockparty/`), played in the running app at 375×667 and
 390×844. The signed deals are drawn by hand and the build shows real ones, so pieces and brass studs sit elsewhere: not listed.
-The signed finish and box are drawn at 390×844 only.
+The signed finish and box are drawn at 390×844 only; both sides are Normal.
 
 ## Play screen
 1. **The count is above the board** ("Pieces 6 / 11"), not in the bottom row as "6 / 11", as the later note asks. The board
@@ -18,11 +18,11 @@ The signed finish and box are drawn at 390×844 only.
 7. **The rays round the brass studs** are 12 even spikes; the signed ones vary a little in length.
 
 ## Loss finish
-8. **More studs glint:** an Easy deal has up to 16 brass studs, the signed board 5.
+8. **More studs glint:** a real Normal deal has about 17 brass studs, the signed board 5.
 9. **The glint's last strength** is about 55%, signed about 45%.
 
 ## Box
-10. **Win names and line are the stored ones:** "Finish 150 / Clean 20 / Speed 30 / Solved in 9.7 s", signed "Complete fit 150 /
+10. **Win names and line are the stored ones:** "Finish 150 / Clean 20 / Speed 30 / Solved in 14.8 s", signed "Complete fit 150 /
     Speed 30 / Clean drops 20 / All 9 pieces locked in".
-11. **Loss:** "Progress 105 / Time 60 s of 60 / 3 of 4 pieces placed", signed "40 of 44 squares 91 / 1 of 2 joins 15 / Silver T
+11. **Loss:** "Progress 109 / Time 60 s of 60 / 8 of 9 pieces placed", signed "40 of 44 squares 91 / 1 of 2 joins 15 / Silver T
     left in the tray". The split into squares and joins, and which piece is left, are not stored.
