@@ -238,6 +238,10 @@ async function ways(browser: Browser, size: readonly [number, number], type: Puz
       // The round's clock runs out, its answer is shown, and Play again starts the next one the same way.
       await shift(page, 30 * 60_000);
       const again = page.getByRole("button", { name: "Play again", exact: true }).first();
+      // A puzzle's finish screen comes first, with its own Continue.
+      await page.getByRole("button", { name: /^(Continue|Play again)$/ }).first().waitFor({ timeout: 30_000 });
+      const on = page.getByRole("button", { name: "Continue", exact: true });
+      if (await on.count()) await on.first().click();
       await again.waitFor({ timeout: 30_000 });
       await page.evaluate(() => ((window as unknown as W).__looks = []));
       await again.click();
