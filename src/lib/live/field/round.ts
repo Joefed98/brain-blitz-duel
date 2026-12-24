@@ -42,7 +42,18 @@ export interface LiveFieldExtra extends LiveFieldStamp, FieldResult {
   slots: number[];
 }
 
-/** One seat's stored grade. `score` is the game's own (`FieldGame.score`). */
+/**
+ * Every seat's score for the round (Joe, 24 Dec 2026): the match's winner takes the higher of the two scores and the loser
+ * the lower, so nobody wins a match and gets fewer points for it, in any game or scoring mode. A draw keeps each player's
+ * own. The record and `points` stay as played: `game.score(result, seat)` is still what a player scored themselves.
+ */
+export function liveScores(game: Pick<AnyFieldGame, "score">, result: FieldResult): number[] {
+  const own = result.points.map((_, seat) => game.score(result, seat));
+  if (result.winner === null || own.length !== 2) return own;
+  return own.map((_, seat) => (seat === result.winner ? Math.max(...own) : Math.min(...own)));
+}
+
+/** One seat's stored grade. `score` is its score for the round (`liveScores`). */
 export function liveGraded(stamp: LiveFieldStamp, setup: FieldSetup, slots: number[], record: string, result: FieldResult, seat: number, score: number): Graded {
   return {
     answer: record,

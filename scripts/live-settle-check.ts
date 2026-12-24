@@ -9,8 +9,10 @@
  *     stored puzzle; the room moves on; a second call changes nothing; a void match stores nothing.
  *  4. Refused: unsigned, stale, malformed, altered or for another deal, room or round; a failing database is tried again.
  *  5. A phone can't answer a live round, and still answers an ordinary one.
+ *  6. The scores (Joe, 24 Dec 2026): the match's winner is stored with the higher of the two and the loser with the lower, so
+ *     in every scoring mode the winner has no fewer points; level, the match breaks the tie in knockout rooms and ranked groups.
  *
- * Without PostgreSQL's programs parts 2 to 5 print a NOTE locally and fail on CI.
+ * Without PostgreSQL's programs parts 2 to 5, and 6 in a room, print a NOTE locally and fail on CI.
  *
  *   bun scripts/live-settle-check.ts
  */
@@ -20,7 +22,7 @@ import type { PuzzleData, RoundResultRow } from "../src/lib/duel/types";
 import type { AnyFieldGame, FieldResult, FieldSetup } from "../src/lib/live/field/game";
 import { FieldHost, fieldMatchName } from "../src/lib/live/field/host";
 import { decodeFieldRecord, encodeFieldRecord, replayFieldRecord } from "../src/lib/live/field/record";
-import { dealtLive, liveDecider, liveFieldOf, liveGraded, type LiveFieldExtra } from "../src/lib/live/field/round";
+import { dealtLive, liveDecider, liveFieldOf, liveGraded, liveScores, type LiveFieldExtra } from "../src/lib/live/field/round";
 import { settleBody, type FieldSettlement } from "../src/lib/live/field/settle";
 import { rallyLiveGame } from "../src/lib/live/games/rally/game";
 import { LIVE_SIGNATURE_HEADER, signBody } from "../src/lib/live/match/sign";
@@ -99,7 +101,118 @@ const rowOf = (result: FieldResult, seat: number, round = 1, slot = seat + 1) =>
   check(liveFieldOf({ type: "rally", seed: 1 } as unknown as PuzzleData) === null, "stamp: an ordinary Rally round isn't live");
 }
 
-/* 2 to 5. In a room. */
+/* 6. The scores. */
+
+/** A match's two rows as the settle call stores them, on a game that scores what `own` says. */
+const swappedRows = (own: readonly [number, number], winner: number | null, round = 1, slots: readonly [number, number] = [1, 2]): RoundResultRow[] => {
+  const result: FieldResult = { points: [...own], winner, endTick: 1500, left: [] };
+  const scores = liveScores({ score: (r, seat) => r.points[seat]! }, result);
+  return slots.map((slot, seat) => ({ player_slot: slot, round_number: round, ms_remaining: 0, reaction_avg_ms: null, ...liveGraded({ id: "x", rev: 1 }, SETUP, [...slots], "", result, seat, scores[seat]!) }) as unknown as RoundResultRow);
+};
+const scoresOf = (rows: RoundResultRow[]): string => rows.map((r) => r.score).join("-");
+{
+  // The cases put to Joe, seat 0 first: what each player scored, who won, and what is stored.
+  for (const [name, own, winner, want] of [
+    ["Rally, Puck Rush: the leader leaves at 4-0", [160, 0], 1, "0-160"],
+    ["Blockzone: the player with more points goes out first", [142, 85], 1, "85-142"],
+    ["Cue Ball: the leader loses on the black", [150, 20], 1, "20-150"],
+    ["Curl Champ: the leader leaves with five stones counting", [0, 200], 0, "200-0"],
+    ["the winner already ahead", [200, 40], 0, "200-40"],
+    ["level", [200, 200], 1, "200-200"],
+    ["a draw with unequal scores: each keeps their own", [90, 120], null, "90-120"],
+  ] as const) {
+    const rows = swappedRows(own, winner);
+    check(scoresOf(rows) === want, `scores: ${name}: ${own.join("-")} is stored as ${want} (${scoresOf(rows)})`);
+    check(same(rows.map((r) => (r.extra as unknown as { live: LiveFieldExtra }).live.points), [[...own], [...own]]), `scores: ${name}: the row keeps what each scored`);
+  }
+
+  const { standings } = await import("../src/lib/duel/scoring");
+  const { knockoutOut } = await import("../src/lib/duel/roomFormats/rules");
+  const { knockoutTieLine } = await import("../src/lib/duel/roomFormats/knockout");
+  const { gamePlacings, standingsAfter } = await import("../src/lib/rated/multi/rules");
+  const { multiSettlement } = await import("../src/lib/rated/multi/multiQueue.server");
+  const { multiFinalFrom, multiStandingsFrom } = await import("../src/lib/rated/multi/multiView");
+  const { liveVerdict } = await import("../src/lib/duel/roundRank");
+  const people = (n: number) => Array.from({ length: n }, (_, i) => ({ player_slot: i + 1, display_name: `P${i + 1}`, status: "active" })) as never;
+
+  // Every scoring mode, on 2,000 random matches: the winner never has fewer points, nor a lower place.
+  const below = simRandom(91);
+  const bad = { total: 0, placings: 0, ranked: 0, place: 0 };
+  for (let i = 0; i < 2000; i++) {
+    const own = [below(6) * 40, below(6) * 40] as const;
+    const winner = below(2);
+    const rows = swappedRows(own, winner);
+    const [won, lost] = [winner + 1, 2 - winner];
+    const total = standings(people(2), rows, 1);
+    const placings = standings(people(2), rows, 1, new Map(), undefined, "placings");
+    const at = (list: typeof total, slot: number) => list.find((r) => r.slot === slot)!;
+    if (at(total, won).total < at(total, lost).total) bad.total++;
+    if (at(total, won).position > at(total, lost).position || at(placings, won).position !== 1) bad.place++;
+    if (at(placings, won).points! <= at(placings, lost).points!) bad.placings++;
+    const group = gamePlacings(4, ["1", "2"], rows.map((r) => ({ seatId: String(r.player_slot), score: r.score, match: liveVerdict(r.extra) })));
+    if (group[winner]!.points <= group[1 - winner]!.points) bad.ranked++;
+  }
+  check(Object.values(bad).every((n) => n === 0), `modes: Total score, Placings and ranked groups, 2,000 random matches: the winner never has fewer points (${JSON.stringify(bad)})`);
+
+  // Level: a knockout room. Two matches of 200-200, won by slots 2 and 3; and slot 5, who had no match.
+  const four = [...swappedRows([200, 200], 1, 1, [1, 2]), ...swappedRows([200, 200], 0, 1, [3, 4])];
+  const line = four.map((r) => ({ slot: r.player_slot, score: r.score, timeMs: 0, match: liveVerdict(r.extra) }));
+  const seeds = Array.from({ length: 40 }, (_, s) => s);
+  check(seeds.every((s) => same([...knockoutOut(line, 2, s, 1)].sort(), [1, 4])), "knockout, level: the two who lost their matches go out, whatever the draw");
+  check(seeds.every((s) => same(knockoutOut([...line, { slot: 5, score: 200, timeMs: 0 }], 3, s, 1)[2], 5)), "knockout, level: then a player without a match, before the winners");
+  check(seeds.every((s) => knockoutOut([...line, { slot: 5, score: 160, timeMs: 0, match: "win" }], 1, s, 1)[0] === 5), "knockout: a match won doesn't save a lower score");
+  const drawn = swappedRows([200, 200], null).map((r) => ({ slot: r.player_slot, score: r.score, timeMs: 0, match: liveVerdict(r.extra) }));
+  check(new Set(seeds.map((s) => knockoutOut(drawn, 1, s, 1)[0])).size === 2, "knockout, level and the match drawn: the room's draw settles it, as before");
+  for (const winner of [0, 1]) {
+    const rows = swappedRows([200, 200], winner);
+    const table = standings(people(2), rows, 1, new Map(), undefined, "total", new Map([[1, 1], [2, 1]]));
+    check(same(table.map((r) => [r.slot, r.position]), [[winner + 1, 1], [2 - winner, 2]]), `knockout, level: out in the same round, the match's winner (slot ${winner + 1}) places higher`);
+  }
+  const ko = (slot: number, name: string, match: "win" | "loss" | "draw" | null, score = 200) => ({ slot, name, score, total: score, timeMs: 0, match });
+  for (const [want, stayed, went] of [
+    ["Sam and Priya were level on 200 points. Sam won their match and stays.", [ko(1, "Sam", "win")], [ko(2, "Priya", "loss")]],
+    ["Sam, Ali, Priya and Cy were level on 200 points. Sam and Ali won their matches and stay.", [ko(1, "Sam", "win"), ko(3, "Ali", "win")], [ko(2, "Priya", "loss"), ko(4, "Cy", "loss")]],
+    ["Sam and Priya were level on 200 points. Priya lost their match and goes out.", [ko(1, "Sam", null)], [ko(2, "Priya", "loss")]],
+    ["Sam and Priya were level on 200 points. The room’s draw kept Sam.", [ko(3, "Ali", "win"), ko(1, "Sam", "draw")], [ko(2, "Priya", "draw")]],
+  ] as const) {
+    const got = knockoutTieLine(stayed, went);
+    check(got === want, `knockout: the screen says why: "${want}" (${got})`);
+  }
+
+  // Level: a ranked group of four, two matches of 200-200 in game 1 and one of 80-120 won by the 80 in game 2.
+  const users = [1, 2, 3, 4].map((n) => `00000000-0000-4000-8000-00000000010${n}`);
+  const results = [...four, ...swappedRows([80, 120], 0, 2, [1, 2]), ...swappedRows([40, 0], 0, 2, [3, 4])];
+  const settled = multiSettlement({
+    match: { id: "00000000-0000-4000-8000-0000000000ab", format: "ffa4", choice: "mixed", rematch_of: null } as never,
+    players: users.map((user_id, i) => ({ user_id, slot: i + 1, rating_before: 1200, placement: false })) as never,
+    puzzles: [{ type: "rally" }, { type: "rally" }] as never, results, finishedAt: "2026-12-24T12:00:00.000Z",
+  });
+  // Game 1: slots 2 and 3 share first (5 each), 1 and 4 share third (1 each). Game 2: 1 (120), 2 (80), 3 (40), 4 (0): 5, 3, 1, 0.
+  check(same(users.map((u) => settled.placings?.[u]), [2, 1, 3, 4]), `ranked group: the server's places after two games are 2, 1, 3, 4 (${users.map((u) => settled.placings?.[u]).join(", ")})`);
+  const view = users.map((userId, i) => ({ userId, slot: i + 1, displayName: `P${i + 1}`, guest: false }));
+  const final = multiFinalFrom({ ...settled, players: settled.players.map((p) => ({ ...p })), ratings: null } as never, view, users[0]!)!;
+  const between = multiStandingsFrom({ format: "ffa4", players: view, gameTypes: ["rally", "rally"], results, meId: users[0]! })!;
+  const points = (rows: readonly { seatId: string; points: number }[]) => [1, 2, 3, 4].map((n) => rows.find((r) => r.seatId === `slot:${n}`)!.points);
+  check(same(points(final.rows), [6, 8, 6, 1]) && same(points(between.rows), [6, 8, 6, 1]), `ranked group: the phones' two screens count the same points (${points(final.rows).join(", ")}; ${points(between.rows).join(", ")})`);
+  const first = multiStandingsFrom({ format: "ffa4", players: view, gameTypes: ["rally", "rally"], results: four, meId: users[0]! })!;
+  check(same([1, 2, 3, 4].map((n) => first.rows.find((r) => r.seatId === `slot:${n}`)!.gamePlace), [3, 1, 1, 3]), "ranked group, level: the two winners share first, the two losers third");
+
+  // Every round without a live match: knockout drops and group places as they were, on random rows.
+  let kept = 0;
+  for (let i = 0; i < 2000; i++) {
+    const rows = Array.from({ length: 4 }, (_, k) => ({ slot: k + 1, score: below(3) * 50, timeMs: i * 4 + k * (1 + below(3)) }));
+    const plain = knockoutOut(rows, 2, i, 1);
+    const marked = knockoutOut(rows.map((r) => ({ ...r, match: liveVerdict({ parts: {} }) })), 2, i, 1);
+    const old = [...rows].sort((a, b) => a.score - b.score || b.timeMs - a.timeMs);
+    const clear = new Set(rows.map((r) => `${r.score}:${r.timeMs}`)).size === 4;
+    const places = standingsAfter(4, ["1", "2", "3", "4"], [rows.map((r) => ({ seatId: String(r.slot), score: r.score, match: liveVerdict(null) }))]);
+    const right = rows.every((r) => places.find((p) => p.seatId === String(r.slot))!.gamePlace === 1 + rows.filter((o) => o.score > r.score).length);
+    if (same(plain, marked) && (!clear || same(plain, old.slice(0, 2).map((r) => r.slot))) && right) kept++;
+  }
+  check(kept === 2000, `every other round: knockout drops and group places as before (${kept} of 2000)`);
+}
+
+/* 2 to 6. In a room. */
 
 const quiet = { log: console.log, warn: console.warn, error: console.error };
 let db: LocalDb | null = null;
@@ -265,6 +378,40 @@ async function inRooms(db: LocalDb): Promise<void> {
   const racing = await room(1);
   const race = await Promise.all([1, 2, 3].map(() => post(settleBody({ ...mine, room: racing }, now))));
   check(rows(racing, 1).length === 2 && race.filter((r) => r === "200 stored").length === 1 && race.every((r) => /stored|again|over/.test(r)), `stored: three calls at once store it once (${race.join(", ")})`);
+
+  /* 6. The scores, stored. */
+  // Seat 0 leads and leaves for good: the match goes to seat 1, and so does the higher score.
+  const quitter = await (async () => {
+    for (const at of [20_000, 26_000, 32_000, 38_000, 44_000]) {
+      const sim = await playSim({ game: rallyLiveGame, bots: [new RallyBot(5, { speed: 14, error: 45 }), new RallyBot(6, { speed: 3, error: 45 })], seed: seedOf(1), links: [{ ms: 20 }, { ms: 30 }], events: [{ at, seat: 0, forMs: 500_000 }] });
+      const end = sim.row.done?.result;
+      if (end?.left.join() === "0" && end.points[0]! > end.points[1]!) return sim;
+    }
+    return null;
+  })();
+  check(quitter !== null, "scores: a scripted player leaves while ahead");
+  if (quitter) {
+    const won = await room(1);
+    const own = quitter.row.done!.result!.points.map((p) => 40 * p);
+    const said = await post(settleBody({ ...new FieldHost({ secret: SIM_SECRET, store: quitter.store }).settlement()!, gi: 0, round: 1, room: won }, now));
+    const [left, stayed] = rows(won, 1) as [RoundResultRow, RoundResultRow];
+    check(said === "200 stored" && left.score === own[1] && stayed.score === own[0] && stayed.is_correct === true && left.is_correct === false, `scores: a leaver ahead ${own.join("-")} is stored as ${own[1]}-${own[0]} (${said}, ${left.score}-${stayed.score})`);
+    const replay = replayFieldRecord(rally, seedOf(1), SETUP, stayed.answer!);
+    check(!replay.flagged && left.answer === stayed.answer && same(replay.result.points.map((p) => 40 * p), own) && same(liveScores(rally, replay.result), [left.score, stayed.score]), "scores: the record still says what each scored, and replays to the stored scores");
+  }
+
+  // Level in a knockout room: the drop the server writes, from the stored rows.
+  const { knockoutDropAfter } = await import("../src/lib/duel/roomFormats/extras.server");
+  const dropped = async (winner: number | null): Promise<string> => {
+    const id = await room(3);
+    for (const r of swappedRows([200, 200], winner, 3))
+      q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, answer, score, is_correct, extra) VALUES ('${id}', ${r.player_slot}, 3, '', ${r.score}, true, $J$${JSON.stringify(r.extra)}$J$::jsonb)`);
+    q(`UPDATE public.duels SET phase = 'result', format_state = '{"knockout":{"out":[]}}'::jsonb WHERE id = '${id}'`);
+    const wrote = await knockoutDropAfter(client, id, 3);
+    return wrote ? q(`SELECT format_state -> 'knockout' -> 'out' -> 0 ->> 'slot' FROM public.duels WHERE id = '${id}'`) : "nothing";
+  };
+  const drops = [await dropped(0), await dropped(1)];
+  check(same(drops, ["2", "1"]), `knockout, level, in a room: the match's loser goes out, whichever seat (${drops.join(", ")})`);
 
   const empty = await room(1);
   check(/^200 void/.test(await post(settleBody({ ...mine, room: empty, record: null, result: null }, now))) && rows(empty, 1).length === 0 && phase(empty) === "1 reveal", "void: nobody scores, and the room moves on");
