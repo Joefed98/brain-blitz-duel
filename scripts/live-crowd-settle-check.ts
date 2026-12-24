@@ -1,0 +1,183 @@
+/**
+ * live-crowd-settle-check (docs/live/server-plan.md section 12): a room's match as a round, on a local PostgreSQL 16 with
+ * every migration (server-fn-harness.ts) and the app's own server functions.
+ *
+ *  1. Tickets: every player and the TV get the same terms, each their own seat; none for an outsider, another round, or (the
+ *     TV) a dark last round. A party room that shows its last round lets the TV in; a rated one never does.
+ *  2. The call: a race run by four scripted players is stored once, one row each, graded as ordinary Hundred Metres answers;
+ *     the room moves on; a second call changes nothing; a void match stores nothing.
+ *  3. Refused: unsigned, stale, malformed, altered, or for another deal, room or round. A failing database is tried again.
+ *  4. A phone can't answer such a round itself.
+ *
+ * Without PostgreSQL's programs this prints a NOTE locally and fails on CI.
+ *
+ *   bun scripts/live-crowd-settle-check.ts
+ */
+import type { PuzzleData, RoundResultRow } from "../src/lib/duel/types";
+import type { SprintPuzzleData } from "../src/lib/duel/sprint";
+import { generateSprintLive } from "../src/lib/duel/sprint.server";
+import { decodeCrowdRecord, encodeCrowdRecord, type AnyCrowdGame } from "../src/lib/live/crowd/game";
+import { CrowdHost, type CrowdRow } from "../src/lib/live/crowd/host";
+import { verifyCrowdTicket } from "../src/lib/live/crowd/protocol";
+import { dealtCrowd } from "../src/lib/live/crowd/round";
+import { crowdSettleBody } from "../src/lib/live/crowd/settle";
+import type { CrowdExtra } from "../src/lib/live/crowd/settle.server";
+import { sprintDeal, sprintLiveGame, type RaceState } from "../src/lib/live/games/sprint/race";
+import { LIVE_SIGNATURE_HEADER, signBody } from "../src/lib/live/match/sign";
+import { MemoryCrowd, playCrowd, type SimCrowd } from "./live-crowd-sim";
+import { checker, same } from "./live-field-prove";
+import { SIM_SECRET } from "./live-field-sim";
+import { sprintField } from "./live-sprint-bot";
+import { ANON_KEY, callServerFn, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, userToken, type LocalDb } from "./server-fn-harness";
+
+const check = checker("live-crowd-settle-check");
+const game = sprintLiveGame as unknown as AnyCrowdGame;
+const quiet = { log: console.log, warn: console.warn, error: console.error };
+if (!postgresBin()) {
+  if (process.env["CI"]) check(false, "no PostgreSQL programs on the CI runner");
+  else console.log("  NOTE no PostgreSQL programs found: nothing run (CI runs it)");
+} else {
+  const db = startLocalDb("live-crowd-");
+  let rest: Awaited<ReturnType<typeof startRestServer>> | null = null;
+  try {
+    check(db.failed === null, `every migration applies (${db.failed?.file ?? "ok"})`);
+    rest = await startRestServer(db.socketDir);
+    Object.assign(process.env, { SUPABASE_URL: rest.url, SUPABASE_PUBLISHABLE_KEY: ANON_KEY, SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY });
+    await installServerFnPlugin();
+    console.log = console.warn = console.error = () => {};
+    await inRooms(db);
+  } catch (error) {
+    check(false, `threw ${error instanceof Error ? error.stack?.split("\n").slice(0, 3).join(" | ") : String(error)}`);
+  } finally {
+    Object.assign(console, quiet);
+    await rest?.stop();
+    db.stop();
+  }
+}
+check.report();
+process.exit(0);
+
+async function inRooms(db: LocalDb): Promise<void> {
+  const duel = await import("../src/lib/duel/duel.functions");
+  const { crowdTicketFn } = await import("../src/lib/live/crowd/crowd.functions");
+  const { crowdTicketFor } = await import("../src/lib/live/crowd/ticket.server");
+  const { handleCrowdSettle } = await import("../src/lib/live/crowd/settle.server");
+  const { adminDb } = await import("../src/lib/data/db.server");
+  const { splitPuzzle } = await import("../src/lib/duel/secrets");
+  const { createClient } = await import("@supabase/supabase-js");
+  const client = await adminDb();
+  const uid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const users = [1, 2, 3, 4].map(uid);
+  const q = (sql: string): string => {
+    const out = db.psql(sql);
+    if (!out.ok) throw new Error(`psql: ${out.err}`);
+    return out.out;
+  };
+  q(`INSERT INTO auth.users (id) VALUES ${[...users, uid(9)].map((u) => `('${u}')`).join(", ")}`);
+  const rows = (room: string, round: number) =>
+    JSON.parse(q(`SELECT coalesce(json_agg(r ORDER BY r.player_slot), '[]') FROM public.round_results r WHERE duel_id = '${room}' AND round_number = ${round}`)) as RoundResultRow[];
+  const phase = (room: string): string => q(`SELECT current_round || ' ' || phase FROM public.duels WHERE id = '${room}'`);
+  const dealt = [1, 2, 3].map((n) => generateSprintLive(4100 + n));
+
+  /** A room of four in the play of `round`: three rounds of Hundred Metres, those in `live` run together. */
+  async function room(round: number, live = [1, 2, 3], extra: string[] = []): Promise<string> {
+    const made = await callServerFn(duel.createRoomFn, { displayName: "P1" }, userToken(users[0]!));
+    for (const [i, user] of users.slice(1).entries()) {
+      const joined = await callServerFn(duel.joinRoomFn, { roomCode: made.roomCode, displayName: `P${i + 2}` }, userToken(user));
+      if (!joined.ok) throw new Error(`join: ${JSON.stringify(joined)}`);
+    }
+    const halves = dealt.map((p, i) => splitPuzzle(live.includes(i + 1) ? dealtCrowd(p as unknown as PuzzleData, game) : (p as unknown as PuzzleData)));
+    const json = (v: unknown): string => `$J$${JSON.stringify(v)}$J$::jsonb`;
+    q(`UPDATE public.duels SET status = 'in_progress', phase = 'puzzle', current_round = ${round}, round_count = 3, puzzles_public = ${json(halves.map((h) => h.pub))}, phase_started_at = now(), round_started_at = now(), selected_categories = selected_categories || ${json(extra)} WHERE id = '${made.roomId}';
+       INSERT INTO public.duel_secrets (duel_id, puzzles_private) VALUES ('${made.roomId}', ${json(halves.map((h) => h.priv))}) ON CONFLICT (duel_id) DO UPDATE SET puzzles_private = EXCLUDED.puzzles_private`);
+    return made.roomId as string;
+  }
+  const open = async (id: string, who: { userId: string } | "tv", round: number, match = false) => {
+    const out = await crowdTicketFor(client, who, id, round, { secret: SIM_SECRET, match, now: Date.now() });
+    if (!out.ok) return out.message;
+    const read = await verifyCrowdTicket(out.ticket, SIM_SECRET, Date.now());
+    return read.ok ? { token: out.ticket, ...read.ticket } : read.why;
+  };
+
+  /* 1. Tickets */
+  const first = await room(1);
+  const tickets = await Promise.all([...users.map((userId) => open(first, { userId }, 1)), open(first, "tv", 1)]);
+  const host = new CrowdHost({ secret: SIM_SECRET, store: new MemoryCrowd(), games: () => game, now: Date.now() });
+  const seats: unknown[] = [];
+  for (const t of tickets) seats.push(typeof t === "string" ? t : await host.admit(t.token, `${first}:0:1`, Date.now()).then((a) => (a.ok ? a.seat : a.why)));
+  check(same(seats, [0, 1, 2, 3, -1]), `tickets: the live server lets all four and the TV into one match, each in their own seat (${JSON.stringify(seats)})`);
+  const one = tickets[0]!;
+  check(typeof one !== "string" && same(one.deal, sprintDeal(dealt[0]!)) && one.exp - one.t0 > 60_000 && same(one.slots, [1, 2, 3, 4]) && !one.dark, "tickets: on the stored deal, good for the whole round");
+  const none = [await open(first, { userId: uid(9) }, 1), await open(first, { userId: users[0]! }, 2), await open(await room(1, [2]), { userId: users[0]! }, 1)];
+  check(none.every((t) => typeof t === "string"), `tickets: none for an outsider, another round or an ordinary round (${none.filter((t) => typeof t === "string").join(" / ")})`);
+  check(same(await callServerFn(crowdTicketFn, { roomId: first, round: 1 }, userToken(users[0]!)), { ok: false, message: "Live games are off." }), "tickets: the phone's own way to ask is off");
+  const looks = async (extra: string[], match = false): Promise<string> => {
+    const id = await room(3, [1, 2, 3], extra);
+    const [tv, phone] = [await open(id, "tv", 3, match), await open(id, { userId: users[1]! }, 3, match)];
+    return `${typeof tv === "string" ? "no TV" : "TV"}, ${typeof phone === "string" ? "no phone" : phone.dark ? "dark" : "lit"}`;
+  };
+  check((await looks([])) === "no TV, dark", "last round: nobody may look on in an ordinary room");
+  check((await looks(["party:room"])) === "no TV, dark" && (await looks(["party:final"])) === "no TV, dark", "last round: nor in a party room that didn't choose to show it, nor in a room that isn't one");
+  check((await looks(["party:room", "party:final"])) === "TV, lit", "last round: a party room that chose to show it lets the TV in");
+  check((await looks(["party:room", "party:final"], true)) === "no TV, dark", "last round: never in a rated or tournament room");
+
+  /* 2. Stored */
+  const m: SimCrowd<RaceState> = { game: sprintLiveGame, setup: { level: "normal", deal: sprintDeal(dealt[0]!) }, seed: 0, bots: sprintField(4, 3), links: [1, 2, 3, 4].map((i) => ({ ms: 15 * i, jitter: 5 })), arrive: [0, 40, 80, Infinity] };
+  const played = await playCrowd(m);
+  const now = Date.now();
+  const mine: CrowdRow = { ...played.row, room: first, gi: 0, round: 1 };
+  const post = async (body: string, { signature, ...options }: { signature?: string; client?: typeof client; now?: number } = {}): Promise<string> => {
+    const request = new Request("https://joulz.uk/api/live/crowd", { method: "POST", body, headers: { [LIVE_SIGNATURE_HEADER]: signature ?? (await signBody(body, SIM_SECRET)) } });
+    const response = await handleCrowdSettle(request, { secret: SIM_SECRET, client, ...options });
+    const out = (await response.json()) as { stored: boolean; again?: boolean; why?: string };
+    return `${response.status} ${out.stored ? (out.again ? "again" : "stored") : out.why}`;
+  };
+
+  /* 3. Refused */
+  const good = crowdSettleBody(mine, now);
+  const plain = await room(1, [2]);
+  const parts = decodeCrowdRecord(mine.done!.record!)!;
+  const cut = encodeCrowdRecord({ ...parts, logs: parts.logs.map((log, seat) => (seat === 1 ? log.slice(0, 20) : log)) });
+  for (const [want, got] of [
+    ["401 not signed", post(good, { signature: "x" })],
+    ["401 an old call", post(crowdSettleBody(mine, now - 6 * 60_000))],
+    ["400 not a live match", post("{}")],
+    ["400 not a live match", post(JSON.stringify({ ...JSON.parse(good), setup: { level: "normal", deal: ["x"] } }))],
+    ["200 no such room", post(crowdSettleBody({ ...mine, room: uid(77) }, now))],
+    ["200 the round is over", post(crowdSettleBody({ ...mine, round: 2 }, now))],
+    ["200 the round is over", post(crowdSettleBody({ ...mine, gi: 1 }, now))],
+    ["200 another deal", post(crowdSettleBody({ ...mine, seed: 1 }, now))],
+    ["200 another deal", post(crowdSettleBody({ ...mine, setup: { ...mine.setup, level: "hard" } }, now))],
+    ["200 another deal", post(crowdSettleBody({ ...mine, setup: { ...mine.setup, deal: sprintDeal(generateSprintLive(9, "easy")) } }, now))],
+    ["200 not that live game's round", post(crowdSettleBody({ ...mine, rev: 2 }, now))],
+    ["200 not that live game's round", post(crowdSettleBody({ ...mine, room: plain }, now))],
+  ] as const) check((await got) === want, `refused: "${want}" (${await got})`);
+  check(/^200 the record does not replay/.test(await post(crowdSettleBody({ ...mine, done: { ...mine.done!, record: cut } }, now))), "refused: a record with a runner's steps taken out");
+  const down = createClient("http://127.0.0.1:1", SERVICE_KEY, { auth: { persistSession: false } }) as unknown as typeof client;
+  check((await post(good, { client: down })) === "500 try again", "refused: a database that doesn't answer is worth another call");
+  check(rows(first, 1).length === 0 && phase(first) === "1 puzzle", "refused: none of them stored or moved anything");
+
+  check((await post(good)) === "200 stored", "stored: the match is taken");
+  const kept = rows(first, 1);
+  check(same(kept.map((r) => r.player_slot), [1, 2, 3]), "stored: a row for each who ran, and none for the one who never came");
+  const { gradeAnswer } = await import("../src/lib/duel/gradeAnswer.server");
+  const solo = kept.map((r) => gradeAnswer(dealt[0] as unknown as PuzzleData, r.answer!, 0));
+  check(same(kept.map((r) => [r.score, r.is_correct, r.ms_remaining]), solo.map((g) => [g.score, g.isCorrect, g.storedMs])), `stored: each row is an ordinary Hundred Metres answer and grades to its own score (${kept.map((r) => r.score).join(", ")})`);
+  const facts = kept.map((r) => (r.extra as unknown as { crowd: CrowdExtra; raceMs: number }));
+  check(same(facts.map((f) => f.crowd.place), kept.map((r) => played.row.done!.result!.places[r.player_slot - 1])) && facts.every((f) => f.crowd.id === "sprintlive" && f.raceMs > 0), `stored: with the place each came in (${facts.map((f) => f.crowd.place).join(", ")})`);
+  check(phase(first) === "1 reveal" && q(`SELECT reason FROM public.room_events WHERE duel_id = '${first}' AND event = 'round_ended'`) === "all_answered", `stored: the room moves on (${phase(first)})`);
+  const [replayed] = [(await import("../src/lib/duel/sprint")).replaySprint(dealt[0] as SprintPuzzleData, (await import("../src/lib/duel/sprint")).decodeSprintLog(kept[0]!.answer!, 25_000).inputs)];
+  check(replayed.raceMs === (played.row.state as RaceState).lanes[0]!.time, "stored: and replays to the time everybody saw");
+  check((await post(good)) === "200 again" && same(rows(first, 1), kept), "stored: a second call changes nothing");
+  const racing = await room(1);
+  const race = await Promise.all([1, 2, 3].map(() => post(crowdSettleBody({ ...mine, room: racing }, now))));
+  check(rows(racing, 1).length === 3 && race.filter((r) => r === "200 stored").length === 1, `stored: three calls at once store it once (${race.join(", ")})`);
+  const empty = await room(1);
+  check((await post(crowdSettleBody({ ...mine, room: empty, done: { record: null, result: null } }, now))) === "200 void: nobody came to play against" && rows(empty, 1).length === 0 && phase(empty) === "1 reveal", "void: nothing is stored and the room moves on");
+
+  /* 4. Phones */
+  const answer = (id: string) => callServerFn(duel.submitAnswerFn, { roomId: id, roundNumber: 1, answer: kept[0]!.answer!, msRemaining: 0 }, userToken(users[0]!));
+  const together = await room(1);
+  check((await answer(together)).ok === false && rows(together, 1).length === 0, "phones: an answer to a round run together is refused");
+  check((await answer(plain)).ok === true && rows(plain, 1).length === 1, "phones: an ordinary one is taken as ever");
+}

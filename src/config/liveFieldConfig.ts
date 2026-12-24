@@ -4,3 +4,9 @@
  * its own switch, `LIVE_FIELD`, also off, and has never been deployed. Both are Joe's to turn on.
  */
 export const LIVE_FIELD_ENABLED: boolean = false;
+
+/**
+ * The same for a whole room's match on one field (docs/live/server-plan.md section 12): no ticket and no settle address while
+ * it is off. The Worker's own switch is `LIVE_CROWD`.
+ */
+export const LIVE_CROWD_ENABLED: boolean = false;

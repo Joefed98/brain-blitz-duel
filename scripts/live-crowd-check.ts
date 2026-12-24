@@ -29,7 +29,7 @@ const SPRINT: Kit<never> = { game: sprintLiveGame, bots: sprintField, setup: rac
 const SCRAMBLE: Kit<never> = { game: scrambleGame, bots: (n: number, seed: number) => Array.from({ length: n }, (_, i) => new ScrambleBot(seed * 50 + i)), setup: () => ({ level: "normal", deal: [] }) } as never;
 
 type Sim = SimCrowd<{ tick: number }>;
-async function play(kit: Kit<never>, name: string, n: number, seed: number, more: Partial<Sim> = {}, told?: number[]): Promise<CrowdSimResult<{ tick: number }>> {
+async function play(kit: Kit<never>, name: string, n: number, seed: number, more: { [K in keyof Sim]?: Sim[K] | undefined } = {}, told?: number[]): Promise<CrowdSimResult<{ tick: number }>> {
   const m = { game: kit.game, setup: kit.setup(seed), seed, bots: kit.bots(n, seed), links: Array.from({ length: n }, (_, i) => line(12 + ((i * 11) % 60))), tvAt: 1_000, ...more } as unknown as Sim;
   const r = await playCrowd(m);
   if (r.row.done?.record !== null) proveCrowd(check, `${m.game.id}, ${name}`, m, r, told);
@@ -67,7 +67,7 @@ for (const [kit, name] of [[SPRINT, "Hundred Metres"], [SCRAMBLE, "coins"]] as c
   check(moves(missed, 3) === "" && !missed.phones[3]!.playing && missed.phones[3]!.seat === 3, "after the cut-off a new player watches");
 }
 for (const kit of [SPRINT, SCRAMBLE]) {
-  const id = (kit.game as AnyCrowdGame).id;
+  const { id } = kit.game as { id: string };
   const short = await play(kit, "short drops", 6, 81, { events: [{ at: 7_000, seat: 1, forMs: 2_500 }, { at: 8_000, seat: 4, forMs: 900 }, { at: 9_000, tv: true, forMs: 2_000 }] });
   check(moves(short, 1) === "1" && moves(short, 4) === "1", `${id}: a short drop never takes anybody out of the field`);
   check(short.counts.joins === 6 + 1 + 3, `${id}: all three came back (${short.counts.joins} connections)`);

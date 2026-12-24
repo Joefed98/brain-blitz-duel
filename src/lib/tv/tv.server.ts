@@ -104,7 +104,8 @@ export async function tvViewFor(client: Db, code: string, nowMs: number, sound =
   return buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room));
 }
 
-async function isMatchRoom(client: Db, roomId: string): Promise<boolean> {
+/** A rated or tournament room. Unknown (the read failed): counted as one, so nothing is shown that might not be. */
+export async function isMatchRoom(client: Db, roomId: string): Promise<boolean> {
   const { isRatedRoom } = await import("@/lib/rated/rated.server");
   const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
   try {
