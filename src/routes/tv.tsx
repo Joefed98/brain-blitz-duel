@@ -5,6 +5,7 @@ import { TvScreen } from "@/components/tv/TvScreen";
 import { Button, CodeInput } from "@/design/components";
 import { SHOW_CHANNEL_ENABLED } from "@/config/liveFieldConfig";
 import { APP_NAME } from "@/lib/brand";
+import { checkOverride } from "@/lib/checkOverride";
 import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
 import type { openShowLine } from "@/lib/live/show/client";
 import { showFeedHealth, takeShowMessage } from "@/lib/live/show/tvFeed";
@@ -97,7 +98,7 @@ function TvPage() {
     // The show channel (docs/live/server-plan.md section 13; off): while its line is up nothing is asked for. When it isn't, or
     // never comes up, the polls below go on as ever.
     let pushed = false;
-    if (SHOW_CHANNEL_ENABLED)
+    if (checkOverride<boolean>("__DUELZ_SHOW_CHANNEL__") ?? SHOW_CHANNEL_ENABLED)
       void Promise.all([import("@/lib/live/show/browserLine"), import("@/lib/live/show/show.functions")])
         .then(([{ openBrowserLine }, { tvShowTicketFn }]) => {
           if (!live) return;
