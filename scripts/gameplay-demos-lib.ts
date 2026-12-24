@@ -64,22 +64,13 @@ const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
     },
   },
   curling: { field: "curlRev", rev: 6, run: (seed, puzzle) => sportsProof("curling", seed, puzzle) },
-  // freekickRev 10 (the flick, 23 Dec 2026): its own oracle; rev 9's stays in sports-gameplay/freekick.ts.
-  freekick: { field: "freekickRev", rev: 10, run: (seed, puzzle) => controlsProof("freekick", seed, puzzle) },
+  freekick: { field: "freekickRev", rev: 9, run: (seed, puzzle) => sportsProof("freekick", seed, puzzle) },
   bintoss: { field: "binRev", rev: 11, run: (seed, puzzle) => sportsProof("bintoss", seed, puzzle) },
 };
 
 async function sportsProof(type: string, seed: number, puzzle: PuzzleData): Promise<string | null> {
   const { phoneAnswer, proofFor } = await import("./sports-gameplay/proof");
   const proof = await proofFor(type);
-  const events = proof.oracle("normal", seed);
-  return events ? phoneAnswer(proof, "normal", puzzle, events).raw : null;
-}
-
-/** The proof player of a game whose stamp came with the new controls of 23 Dec 2026 (scripts/sports-controls). */
-async function controlsProof(type: "freekick", seed: number, puzzle: PuzzleData): Promise<string | null> {
-  const { phoneAnswer } = await import("./sports-gameplay/proof");
-  const { proof } = await import(`./sports-controls/${type}`) as { proof: import("./sports-gameplay/proof").GameplayProof };
   const events = proof.oracle("normal", seed);
   return events ? phoneAnswer(proof, "normal", puzzle, events).raw : null;
 }

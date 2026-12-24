@@ -14,8 +14,7 @@ import { kakuroKit } from "./kits-kakuro";
 import { codebreakerKit } from "./kits-codebreaker";
 import { blueprintKit } from "./kits-blueprint";
 import { untangleKit } from "./kits-untangle";
-import { balltrackKit, cupsKit } from "./kits-comebacks";
 
 export const KITS: Partial<Record<PuzzleType, PuzzleKit>> = Object.fromEntries(
-  [...KITS_WORD, ...KITS_NUMBER, ...KITS_SPEED, ...KITS_PATTERN, ...KITS_LOGIC, ...KITS_ENGINE, fencesKit, fillominoKit, bridgesKit, kakuroKit, codebreakerKit, blueprintKit, untangleKit, balltrackKit, cupsKit].map((k) => [k.type, k]),
+  [...KITS_WORD, ...KITS_NUMBER, ...KITS_SPEED, ...KITS_PATTERN, ...KITS_LOGIC, ...KITS_ENGINE, fencesKit, fillominoKit, bridgesKit, kakuroKit, codebreakerKit, blueprintKit, untangleKit].map((k) => [k.type, k]),
 );
