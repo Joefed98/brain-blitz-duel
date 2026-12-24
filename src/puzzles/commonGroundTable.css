@@ -1,9 +1,11 @@
 /* Common Ground's December 2026 look: two cream discs with gold rims (commonGroundTable.tsx). --u is a disc's radius / 188. */
 .ground-stage {
   background:
-    repeating-linear-gradient(135deg, rgba(255, 190, 220, 0.045) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(45deg, rgba(20, 0, 16, 0.09) 0 1px, transparent 1px 3px),
-    linear-gradient(155deg, #904363 0%, #6b2743 24%, #4f1836 50%, #37102f 74%, #1f0a28 100%);
+    var(--attention-grain),
+    repeating-linear-gradient(135deg, rgba(255, 190, 220, 0.05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(45deg, rgba(20, 0, 16, 0.14) 0 1px, transparent 1px 3px),
+    radial-gradient(130% 62% at 0% 0%, #8e4060 0%, rgba(140, 62, 88, 0.74) 24%, rgba(112, 40, 66, 0.32) 60%, rgba(90, 28, 58, 0) 100%),
+    linear-gradient(168deg, #5a1a36 0%, #4f1731 30%, #3a1130 62%, #14081f 100%);
 }
 .ground-pair {
   position: relative;
@@ -21,21 +23,29 @@
 .ground-disc {
   position: absolute;
   border-radius: 50%;
-  /* Brushed metal light: the turn's bright and dull streaks as measured off the signed disc, softened towards the middle. */
+  /* One soft light over the upper left, as measured off the signed disc: pale, warm, pale and warm again outwards. The band
+     outside the inner lines catches it as a turned metal rim does. */
   background:
-    radial-gradient(circle at 50% 50%, #eadac3 0%, rgba(234, 218, 195, 0.86) 16%, rgba(236, 221, 200, 0.4) 34%, rgba(240, 228, 210, 0) 54%),
-    conic-gradient(from 0deg, #f1e3cd 0deg, #e4d0b6 20deg, #ebdcc7 36deg, #f7efe2 52deg, #fdf9f2 64deg, #fbf6ed 82deg, #eee3d3 100deg, #dccbb3 122deg, #d6c4aa 142deg, #dac9b0 162deg, #dbcab1 180deg, #e2d2bb 196deg, #eee4d4 212deg, #fcf8f0 226deg, #f9f3e8 240deg, #eddfcb 256deg, #e2ceb3 276deg, #e6d3ba 288deg, #f1e3cd 304deg, #f9efdd 322deg, #fbf2e0 334deg, #f8ecd9 346deg, #f1e3cd 360deg);
+    var(--attention-grain),
+    radial-gradient(circle calc(376px * var(--u)) at 38% 30%, #fdfbf3 0%, #fdf8ee 4%, #fbf2e3 11%, #f9eddb 16%, #f4e5d1 21%, #ead8c0 28.5%, #e3cfb5 34%, #e2ceb4 36%, #eadbc6 41%, #f2e8d9 46%, #fbf6ec 51%, #fcf9f1 53.6%, #f6f0e5 56%, #eee5d7 59%, #dfd1bc 64%, #d8c7af 66%, #cfbc9f 72%);
   box-shadow:
-    inset 0 0 0 calc(3.2px * var(--u)) #e9c98c,
-    inset 0 calc(-4px * var(--u)) calc(3px * var(--u)) calc(2px * var(--u)) rgba(150, 100, 48, 0.42),
-    0 calc(5px * var(--u)) 0 #a07450,
-    0 calc(16px * var(--u)) calc(18px * var(--u)) rgba(10, 0, 12, 0.5);
+    0 calc(5px * var(--u)) 0 #966a4e,
+    0 calc(14px * var(--u)) calc(16px * var(--u)) rgba(10, 0, 12, 0.55);
+}
+/* The rim: a gold edge with its bright and brown turns over a band of pale metal, each colour as measured round the signed disc. */
+.ground-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #f8e6b2 0deg, #f5e1aa 20deg, #dab67a 40deg, #b67a33 60deg, #e1b46e 80deg, #d4a76e 100deg, #8e502f 120deg, #c69869 140deg, #edc991 160deg, #eccb96 180deg, #efca93 200deg, #c7986a 220deg, #8e5030 240deg, #d6a86f 260deg, #e4b770 280deg, #b67a33 300deg, #dab77a 320deg, #f5e1ab 340deg, #f8e6b2 360deg);
+  -webkit-mask-image: radial-gradient(circle closest-side, transparent calc(100% - 3.9px * var(--u)), #000 calc(100% - 3.2px * var(--u)));
+  mask-image: radial-gradient(circle closest-side, transparent calc(100% - 3.9px * var(--u)), #000 calc(100% - 3.2px * var(--u)));
 }
 /* The rim's inner lines. */
 .ground-disc::before {
   position: absolute;
   inset: calc(14px * var(--u));
-  border: max(0.8px, calc(1.5px * var(--u))) solid #a87444;
+  border: max(0.8px, calc(1.6px * var(--u))) solid #b98350;
   border-radius: 50%;
   box-shadow: inset 0 0 0 max(1px, calc(2.6px * var(--u))) #fdf0cf;
   content: "";
@@ -45,7 +55,7 @@
   position: absolute;
   inset: calc(17px * var(--u));
   border-radius: 50%;
-  background: radial-gradient(circle, #eee0c8 0%, #f1e4cf 40%, #f8efde 54%, #fffaf0 66%, #fbf3e4 84%, #f6ead7 100%);
+  background: radial-gradient(circle, #eddec8 0%, #eee0cb 42%, #f3e8d6 50%, #fbf5ea 66%, #fdf9f0 74%, #f7eede 88%, #f2e6d2 100%);
   opacity: var(--lit, 0);
   content: "";
 }
@@ -66,6 +76,9 @@
   font-size: 15px;
   line-height: 18px;
 }
+.ground-stage .ground-count {
+  font-weight: 800;
+}
 /* The lock's time left, between the discs. */
 .ground-lock {
   position: absolute;
@@ -73,7 +86,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 42% 34%, #a01f3c 0%, #5d1029 44%, #2a0b20 100%);
+  background: radial-gradient(circle at 42% 30%, #a01f3c 0%, #6a122e 34%, #3a0c24 68%, #22081c 100%);
   box-shadow: 0 0 0 1.5px #26081c, 0 4px 9px rgba(10, 0, 12, 0.55);
   color: var(--jz-white);
   font-weight: var(--jz-weight-bold);

@@ -11,6 +11,7 @@ import type { PaintedKind } from "@/components/puzzles/attention/paintedSet";
 import { PAIR_FLIP_MS, type PairCard } from "@/lib/duel/types";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
 import { pairPictureUrl, type PairPicture } from "./pairPictures";
+import "@/components/puzzles/attention/grain.css";
 import "./pairTable.css";
 
 /** The finishes' lengths (ms): the signed win and loss. */
@@ -90,41 +91,57 @@ const BEAMS = [
   [28, 35],
 ] as const;
 
-/** The fan of light from the foot of the table: a wide soft wedge with eight beams in it, warm for a win and cold for a loss. */
+/** The fan's light: the lamp at its foot, the glow round it and the beams, warm or cold; `wide` is how much reaches the far cards. */
+const LIGHT = {
+  win: { lamp: "#FFEDAC", glow: "#FFC271", beam: "#F6E2AC", wide: 0.06, beams: 1 },
+  loss: { lamp: "#B4F6FF", glow: "#8EEBFF", beam: "#CDEBF8", wide: 0.045, beams: 0.6 },
+} as const;
+
+/** The fan of light from the foot of the table: a lamp's glow, wide over the cards, with eight soft beams in it; warm for a win and cold for a loss. */
 function Fan({ w, h, cold }: { w: number; h: number; cold: boolean }) {
   const { beams, wedge } = useMemo(() => {
     const cx = w / 2;
     const reach = Math.hypot(w, h) * 1.3;
     const at = (d: number) => `${(cx + Math.sin((d * Math.PI) / 180) * reach).toFixed(1)} ${(h - Math.cos((d * Math.PI) / 180) * reach).toFixed(1)}`;
-    const slice = (a: number, b: number) => `M${cx} ${h}L${at(a)}L${at(b)}Z`;
-    return { beams: BEAMS.flatMap(([a, b]) => [slice(a, b), slice(-b, -a)]), wedge: slice(-35, 35) };
+    // Each beam is laid twice, the second a little narrower, so its edges are soft.
+    const slice = (a: number, b: number) => [0, 0.5].map((e) => `M${cx} ${h}L${at(a + e)}L${at(b - e)}Z`);
+    return { beams: BEAMS.flatMap(([a, b]) => [...slice(a, b), ...slice(-b, -a)]), wedge: [24, 27, 30, 33].map((d) => slice(-d, d)[0]!) };
   }, [w, h]);
-  const tint = cold ? "#CDEBF8" : "#F6E2AC";
+  const is = cold ? LIGHT.loss : LIGHT.win;
   const r = Math.min(h, w * 2.1);
   return (
     <svg className="pairs-fan" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
       <defs>
         <radialGradient id="pairs-beam" gradientUnits="userSpaceOnUse" cx={w / 2} cy={h} r={r}>
-          <stop offset="0" stopColor={tint} stopOpacity={cold ? 0.24 : 0.5} />
-          <stop offset="0.35" stopColor={tint} stopOpacity={cold ? 0.15 : 0.36} />
-          <stop offset="0.75" stopColor={tint} stopOpacity={cold ? 0.08 : 0.2} />
-          <stop offset="1" stopColor={tint} stopOpacity={cold ? 0.03 : 0.09} />
+          <stop offset="0" stopColor={is.beam} stopOpacity={0.22 * is.beams} />
+          <stop offset="0.35" stopColor={is.beam} stopOpacity={0.18 * is.beams} />
+          <stop offset="0.75" stopColor={is.beam} stopOpacity={0.12 * is.beams} />
+          <stop offset="1" stopColor={is.beam} stopOpacity={0.06 * is.beams} />
         </radialGradient>
-        <radialGradient id="pairs-wedge" gradientUnits="userSpaceOnUse" cx={w / 2} cy={h} r={r}>
-          <stop offset="0" stopColor={cold ? "#8FE4FA" : "#FFF3BE"} stopOpacity={cold ? 0.85 : 0.95} />
-          <stop offset="0.055" stopColor={cold ? "#8FDDF4" : "#FFF0B8"} stopOpacity={cold ? 0.5 : 0.66} />
-          <stop offset="0.16" stopColor={cold ? "#9ECBE6" : "#FFEBB4"} stopOpacity={cold ? 0.26 : 0.42} />
-          <stop offset="0.4" stopColor={cold ? "#9FB9DA" : "#F2D9A6"} stopOpacity={cold ? 0.15 : 0.2} />
-          <stop offset="1" stopColor={cold ? "#9FB0D6" : "#E9CFA0"} stopOpacity="0.05" />
+        <radialGradient id="pairs-glow" gradientUnits="userSpaceOnUse" cx={w / 2} cy={h} r={r}>
+          <stop offset="0" stopColor={is.glow} stopOpacity="0.42" />
+          <stop offset="0.12" stopColor={is.glow} stopOpacity="0.29" />
+          <stop offset="0.2" stopColor={is.glow} stopOpacity="0.21" />
+          <stop offset="0.34" stopColor={is.glow} stopOpacity={is.wide + 0.02} />
+          <stop offset="1" stopColor={is.glow} stopOpacity={is.wide} />
+        </radialGradient>
+        <radialGradient id="pairs-lamp" gradientUnits="userSpaceOnUse" cx={w / 2} cy={h + 2} r="44">
+          <stop offset="0" stopColor={is.lamp} stopOpacity="0.84" />
+          <stop offset="0.3" stopColor={is.lamp} stopOpacity="0.68" />
+          <stop offset="0.52" stopColor={is.lamp} stopOpacity="0.24" />
+          <stop offset="1" stopColor={is.lamp} stopOpacity="0" />
         </radialGradient>
       </defs>
-      {cold ? null : <rect width={w} height={h} fill="#FFD9A8" fillOpacity="0.1" />}
-      <path d={wedge} fill="url(#pairs-wedge)" />
+      <rect width={w} height={h} fill="url(#pairs-glow)" />
       <g data-fan-beams="">
+        {wedge.map((d) => (
+          <path key={d} d={d} fill={is.glow} fillOpacity={is.wide} />
+        ))}
         {beams.map((d) => (
           <path key={d} d={d} fill="url(#pairs-beam)" />
         ))}
       </g>
+      <circle cx={w / 2} cy={h + 2} r="44" fill="url(#pairs-lamp)" />
     </svg>
   );
 }
@@ -158,10 +175,10 @@ function drawFinish(root: HTMLElement, end: RoundEndMoment, cols: number, found:
   if (!fan) return;
   const up = win ? step(s, 0.45, 0.8) : step(s, 0.7, 0.8);
   const down = win ? step(s, 2.5, 1.1) : step(s, 2.1, 0.9);
-  fan.style.opacity = (up * (1 - (win ? 0.45 : 0.62) * down)).toFixed(3);
+  fan.style.opacity = (up * (1 - (win ? 0.45 : 0.47) * down)).toFixed(3);
   const beams = fan.querySelector<SVGElement>("[data-fan-beams]")!;
   beams.setAttribute("transform", `rotate(${((win ? 5 : 7) * (0.5 - step(s, 0.4, win ? 3 : 2.2))).toFixed(2)} ${fan.clientWidth / 2 || 195} ${fan.clientHeight || 792})`);
-  beams.style.opacity = (1 - 0.6 * down).toFixed(3);
+  beams.style.opacity = (1 - 0.35 * down).toFixed(3);
 }
 
 /** The whole table: the cards in their places, the look's countdown while the board shows, and the finish. */
