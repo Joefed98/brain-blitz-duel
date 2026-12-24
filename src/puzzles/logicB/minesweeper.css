@@ -1,0 +1,231 @@
+/*
+ * Minefield's stage and performance box (the signed look, December 2026; docs/build-dec-2026/). The board is canvas art
+ * (lib/arcade/minesweeper.renderer.ts); here are the count's room, the two buttons and the sweep detector.
+ */
+[data-lb="minesweeper"] {
+  --lb-btn-face: linear-gradient(180deg, #7368a1, #5c5090 42%, #564b8c 62%, #514788); /* design-lint-ignore: game art */
+  --lb-btn-light: #a49ccb; /* design-lint-ignore: game art */
+  --lb-btn-dark: #40386f; /* design-lint-ignore: game art */
+  --lb-btn-edge: rgb(24 18 44 / 0.7); /* design-lint-ignore: game art */
+  --lb-btn-ledge: #352f5a; /* design-lint-ignore: game art */
+  --lb-btn-ink: white;
+}
+[data-lb="minesweeper"] .lb-btn[data-on] {
+  --lb-btn-face: linear-gradient(180deg, #ffda86, #ffd46f 46%, #fbd06b 66%, #f1c868); /* design-lint-ignore: game art */
+  --lb-btn-light: #ffeab8; /* design-lint-ignore: game art */
+  --lb-btn-dark: #c99f49; /* design-lint-ignore: game art */
+  --lb-btn-ledge: #a5834b; /* design-lint-ignore: game art */
+  --lb-btn-ink: #14223a; /* design-lint-ignore: game art */
+}
+[data-puzzle-surface] [data-lb="minesweeper"] .lb-foot.lb-foot,
+[data-lb="minesweeper"] .lb-foot.lb-foot {
+  margin-top: 0 !important;
+  padding: 0 0 6px;
+}
+[data-lb="minesweeper"] .lb-count {
+  z-index: 3;
+  white-space: pre;
+  pointer-events: none;
+}
+[data-lb="minesweeper"] > [data-arena-slot] :is([data-game-arena], canvas) {
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------------ the box: a sweep detector */
+.msb {
+  --msb-mint: #55e8bd; /* design-lint-ignore: game art */
+  position: relative;
+  width: 306px;
+  height: 306px;
+  border-radius: 50%;
+  font-family: var(--jz-font, inherit);
+  filter: drop-shadow(0 5px 9px rgb(4 10 24 / 0.6)); /* design-lint-ignore: game art */
+  animation: msb-in 460ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes msb-in {
+  from { opacity: 0; scale: 0.72; }
+}
+.msb i { display: block; }
+.msb-steel {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, transparent 97.4%, #b9e4f4 97.8% 98.6%, transparent 99%), /* design-lint-ignore: game art */
+    conic-gradient(from 0deg, #305573, #1d3552 18deg, #152b47 45deg, #35525f 72deg, #6d939c 90deg, #5f8290 110deg, #4c6875 135deg, #6f9dab 180deg, #4e7288 205deg, #152b47 225deg, #2a4663 245deg, #4a6e87 270deg, #82a9b8 305deg, #8ab2bf 318deg, #5b8296 340deg, #305573); /* design-lint-ignore: game art */
+}
+/* Twenty-four mint marks and the fine ones between. */
+.msb-ticks {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from -0.5deg, #55f0c4 0deg 1deg, transparent 1deg 15deg), /* design-lint-ignore: game art */
+    repeating-conic-gradient(from 4.7deg, rgb(178 206 218 / 0.5) 0deg 0.6deg, transparent 0.6deg 5deg, rgb(178 206 218 / 0.5) 5deg 5.6deg, transparent 5.6deg 15deg); /* design-lint-ignore: game art */
+  mask: radial-gradient(circle closest-side, transparent 94.4%, black 95% 99%, transparent 99.6%);
+}
+.msb-glass {
+  position: absolute;
+  inset: 11.5px;
+  overflow: hidden;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, transparent 97%, #5fb0c2 97.4% 98.2%, transparent 98.6%), /* design-lint-ignore: game art */
+    radial-gradient(circle closest-side, transparent 94%, #1c5260 94.4% 94.9%, transparent 95.2%), /* design-lint-ignore: game art */
+    linear-gradient(120deg, #04142c 45%, #0c1a30 68%, #1a2331); /* design-lint-ignore: game art */
+}
+.msb-grid {
+  position: absolute;
+  inset: 8.5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 35.3px, #2c7f7c 35.8px 36.5px, transparent 37px), /* design-lint-ignore: game art */
+    radial-gradient(circle at 50% 50%, transparent 71.3px, #2a7674 71.8px 72.5px, transparent 73px), /* design-lint-ignore: game art */
+    radial-gradient(circle at 50% 50%, transparent 107.3px, #286d6e 107.8px 108.5px, transparent 109px), /* design-lint-ignore: game art */
+    repeating-linear-gradient(0deg, rgb(96 150 176 / 0.28) 0 1px, transparent 1px 24px), /* design-lint-ignore: game art */
+    repeating-linear-gradient(90deg, rgb(96 150 176 / 0.13) 0 1px, transparent 1px 24px); /* design-lint-ignore: game art */
+  background-position: center;
+}
+.msb-beam {
+  position: absolute;
+  inset: 8.5px;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 0deg, transparent 275deg, rgb(8 214 150 / 0.08) 280deg, rgb(8 200 142 / 0.75) 358.6deg, #6dffcb 359deg 360deg), /* design-lint-ignore: game art */
+    radial-gradient(circle closest-side, rgb(0 255 160 / 0.4), transparent 45%); /* design-lint-ignore: game art */
+  mask: conic-gradient(transparent 274deg, black 275deg);
+  rotate: 317deg;
+  animation: msb-sweep 2600ms cubic-bezier(0.35, 0.1, 0.35, 1) both;
+}
+@keyframes msb-sweep {
+  from { rotate: 60deg; }
+  to { rotate: 677deg; }
+}
+.msb-blip {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8ffbdc 3.6px, transparent 4.4px 8.4px, #4fd9b4 8.8px 9.6px, transparent 10px), radial-gradient(circle, rgb(60 200 170 / 0.6), transparent 70%); /* design-lint-ignore: game art */
+  opacity: 0;
+  animation: msb-blip 900ms ease-out 120ms both;
+}
+@keyframes msb-blip {
+  0%, 62% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.msb-blip[data-n="0"] { left: 156px; top: 25px; }
+.msb-blip[data-n="1"] { left: 48px; top: 77px; }
+.msb-blip[data-n="2"] { left: 189px; top: 146px; }
+.msb-blip[data-n="3"] { left: 65px; top: 190px; }
+.msb-words {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  white-space: nowrap;
+  animation: msb-words 260ms ease-out 820ms both;
+}
+@keyframes msb-words {
+  from { opacity: 0; }
+}
+.msb-words :is(p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.msb-label {
+  position: absolute;
+  inset: 32px 0 auto;
+  color: var(--msb-mint);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.msb-score {
+  position: absolute;
+  inset: 51px 0 auto;
+  color: #ffda76; /* design-lint-ignore: game art */
+  font-size: 57px;
+  font-weight: 900;
+  line-height: 50px;
+  font-variant-numeric: tabular-nums;
+}
+.msb-score[data-words] { font-size: 27px; }
+.msb-parts {
+  position: absolute;
+  inset: 102px 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 78px;
+}
+.msb-parts > li {
+  display: flex;
+  align-items: center;
+  width: 207px;
+  height: 22px;
+  margin: 0;
+  padding: 0 10px 0 1.5px;
+  border-radius: 11px;
+  background: linear-gradient(90deg, #04142e, #081a3a 45%, #101d38); /* design-lint-ignore: game art */
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.msb-parts > li:nth-child(even) { width: 245px; }
+.msb-parts > li:nth-child(3) { width: 220px; }
+.msb-parts[data-count="4"] > li { height: 18.5px; font-size: 13px; }
+.msb-parts > li > i {
+  width: 18px;
+  height: 18px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #55e8bd 5px, #04142c 5.7px 7.2px, #55e8bd 7.8px 8.5px, transparent 9px); /* design-lint-ignore: game art */
+}
+.msb-parts > li > span { flex: 1 1 auto; text-align: left; }
+.msb-parts > li > b {
+  color: #ffd56f; /* design-lint-ignore: game art */
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.msb-line {
+  position: absolute;
+  inset: 180px 0 auto;
+  width: 238px;
+  height: 25px;
+  margin-inline: auto !important;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #061530, #0d1b30 60%, #1a2331); /* design-lint-ignore: game art */
+  color: var(--msb-mint);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 25px;
+}
+/* The button is the bowl's own foot: a slice of the same circle. */
+.msb-button {
+  position: absolute;
+  left: 50%;
+  top: 225px;
+  width: 172px;
+  height: 48px;
+  margin-left: -86px;
+  padding: 0 0 13px;
+  border: 0;
+  background: linear-gradient(180deg, #98ffe4, #5ce6c0 55%, #2cc7a0); /* design-lint-ignore: game art */
+  clip-path: ellipse(98px 122px at 50% -74px);
+  color: #0b1c33; /* design-lint-ignore: game art */
+  font-family: inherit;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 34px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease-out;
+}
+.msb-button[data-ready] { opacity: 1; visibility: visible; }
+.msb[data-still],
+.msb[data-still] * { animation: none; transition: none; }
+.msb[data-still] .msb-blip { opacity: 0; }
