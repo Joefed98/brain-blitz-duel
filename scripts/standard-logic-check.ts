@@ -36,12 +36,17 @@ import { TIMELINE_MARK } from "../src/lib/duel/standard/timeline";
 import { roomPuzzle } from "./puzzle-fairness/run";
 import { pinPrePartialCredit } from "../src/lib/duel/partialCredit";
 import { pinPreNotesFree } from "../src/lib/duel/notesFree";
+import { setDealPin } from "../src/lib/duel/dealEra";
 
 // Written for the standard's stamps: the partial-credit fixes of 7 Nov 2026 (partialCredit.ts) deal
 // Blackout, Hanoi and Polypotions one stamp above, so new deals here keep the standard's (partial-credit-check proves the new stamps).
 pinPrePartialCredit(true);
 // 22 Dec 2026: the Attention gameplay build deals Bomb Defusal one stamp later (attention-play-check); this check reads the stamps before it.
 pinPreAttentionPlay(true);
+// Colour Flood's 10-wide boards (floodWideRev 1, 14 Dec 2026) and two fronts (floodRev 4, 22 Dec 2026) are flood-wide-check's and
+// flood-agreed-check's; the worked examples here are the board before them.
+setDealPin("floodPreAgreed", true);
+setDealPin("floodPreWide", true);
 
 const PRINT = process.argv.includes("--print");
 const started = performance.now();
