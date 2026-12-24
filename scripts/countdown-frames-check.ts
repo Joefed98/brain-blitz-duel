@@ -113,7 +113,7 @@ const RECORDER = (r: { key: string }) => {
       go: !!document.querySelector("[data-go-release]"),
       intro: most(document.querySelectorAll("[data-intro-stage]")),
       introUp: !!document.querySelector("[data-intro-stage]"),
-      live: [...document.querySelectorAll("[data-game-stage]")].filter((e) => !e.closest("[data-countdown-preview]")).length,
+      live: [...document.querySelectorAll("[data-game-stage]")].filter((e) => !e.closest("[data-countdown-preview]") && !e.hasAttribute("data-last-game")).length,
       still: most(boxAndCanvases("[data-preview-still]")),
       drawing: most(boxAndCanvases("[data-preview-drawing]")),
       loose: loose.join(", "),
@@ -172,7 +172,8 @@ async function open(browser: Browser, size: readonly [number, number], mode: str
 function judge(name: string, looks: Look[], opts: { quick?: boolean; picture?: boolean } = {}) {
   const begun = looks.findIndex((l) => l.count);
   const goes = looks.findIndex((l) => l.go || l.live > 0);
-  ok(begun >= 0 && goes > begun, `${name}: the count was seen, then GO`);
+  const line = () => looks.slice(0, 30).map((l) => [`+${l.at - looks[0]!.at}`, l.introUp && "intro", l.count && "count", l.go && "GO", l.live && "live"].filter(Boolean).join(" ")).join(", ");
+  ok(begun >= 0 && goes > begun, `${name}: the count was seen, then GO${begun >= 0 && goes > begun ? "" : ` (${line()})`}`);
   if (begun < 0 || goes < 0) return;
   const before = looks.slice(0, goes);
   const counted = looks.slice(begun, goes);
@@ -291,12 +292,24 @@ async function games(browser: Browser, size: readonly [number, number], queue: P
   let page: Page | null = null;
   for (let type = queue.shift(); type; type = queue.shift()) {
     const puzzle = deal(type);
-    page ??= await open(browser, size, "room", { room: room(type, puzzle) });
-    await page.locator(".round-intro, [data-game-stage]").first().waitFor({ timeout: 60_000 });
+    if (!page) {
+      page = await open(browser, size, "room", { room: room(type, puzzle) });
+      await page.locator(".round-intro").waitFor({ timeout: 60_000 });
+      // On a busy machine the page's own intro can have run out while it loaded, and leaving it lets its GO off: begin it
+      // again and let that GO go, or it is taken for the first game's.
+      await page.evaluate(() => {
+        const at = new Date(Date.now()).toISOString();
+        (window as unknown as W).__harness.update((r) => Object.assign(r.duel, { phase_started_at: at, round_started_at: at }));
+      });
+      await page.locator("[data-intro-stage]").waitFor({ timeout: 60_000 });
+      await page.waitForTimeout(100);
+    }
     await page.waitForSelector("[data-go-release]", { state: "detached" });
     await page.evaluate(
       ([t, p, ms]) => {
         const w = window as unknown as W;
+        // The game just finished stays up until the page draws the new round: that board is not this round's.
+        document.querySelectorAll("[data-game-stage]").forEach((e) => e.setAttribute("data-last-game", ""));
         w.__harness.update((r) => {
           const at = new Date(Date.now() - ms).toISOString();
           Object.assign(r.duel, { round_order: Array(6).fill(t), puzzles_public: Array(6).fill(p), current_round: r.duel["current_round"] === 1 ? 2 : 1, phase: "intro", phase_started_at: at, round_started_at: at });
