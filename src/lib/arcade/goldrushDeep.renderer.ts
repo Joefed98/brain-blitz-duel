@@ -220,11 +220,18 @@ function things(ctx: Ctx, view: View, s: Goldrush2State, r0: number, r1: number,
       const l = moving.get(c);
       let dx = 0;
       let dy = 0;
-      if (l?.st === 1) dx = Math.floor(s.tick / 3) % 2 ? 1 : -1;
+      const calm = reducedMotion();
+      if (l?.st === 1 && !calm) dx = Math.floor(s.tick / 3) % 2 ? 1 : -1;
       // Falling: it slides down from the cell it has just left.
       else if (l?.st === 2 && !s.pops.some((q) => q.k === 11 && q.c === c && s.tick - q.t <= GR2_WOBBLE_TICKS + GR2_FALL_TICKS)) dy = -(l.t / GR2_FALL_TICKS) * N;
       const w = art.width;
       ctx.drawImage(art, Math.round(i * N + N / 2 - w / 2 + dx - ox), Math.round(j * N + N - art.height + (cell === GR2_ROCK ? 0 : 1) + dy - oy));
+      // Reduce Motion: one about to fall is marked, not shaken.
+      if (l?.st === 1 && calm) {
+        ctx.fillStyle = "#FFB547";
+        ctx.fillRect(Math.round(i * N - ox) + 1, Math.round(j * N + N - oy) - 1, N - 2, 1);
+        ctx.fillRect(Math.round(i * N - ox) + 1, Math.round(j * N - oy), N - 2, 1);
+      }
     }
   }
 }
