@@ -473,8 +473,8 @@ const FLANK = [
 type Points = readonly (readonly [number, number])[];
 function face(ctx: CanvasRenderingContext2D, tall: number, ...runs: Points[]): void {
   ctx.beginPath();
-  for (const [i, [x, y]] of runs.flat().entries())
-    i ? ctx.lineTo(x, y * tall) : ctx.moveTo(x, y * tall);
+  // A path's first lineTo starts it.
+  for (const [x, y] of runs.flat()) ctx.lineTo(x, y * tall);
   ctx.closePath();
   ctx.fill();
 }

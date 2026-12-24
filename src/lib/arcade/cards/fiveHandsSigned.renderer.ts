@@ -269,6 +269,7 @@ function table(
         down: eased > 0.5,
         flipW: Math.max(0.04, Math.abs(Math.cos(Math.PI * eased))),
         dim: 0.5 * beat(end!.ms, from + 120, 400),
+        cold: true,
       });
       continue;
     }

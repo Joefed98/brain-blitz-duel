@@ -373,6 +373,39 @@ export function paintSignedFace(
   ctx.restore();
 }
 
+/**
+ * A tall card standing in a well, only its upper part ever seen (Rummy's performance box): a big corner index, and the
+ * marks small and close beside it, their three rows `row` apart. The courts keep their full face.
+ */
+export function paintSignedStanding(
+  ctx: CanvasRenderingContext2D,
+  card: number,
+  w: number,
+  h: number,
+  row: number,
+): void {
+  const rank = rankOf(card);
+  const suit = suitOf(card);
+  if (rank >= 11) return paintSignedFace(ctx, card, w, h, 0.28);
+  stock(ctx, w, h);
+  if (rank === 1) pip(ctx, suit, w * 0.47, row * 2.6, w * 0.21);
+  else
+    for (const [ux, uy] of PIPS[rank]!)
+      pip(ctx, suit, w * (0.485 + ux * 0.118), row * (1.9 + uy / T), w * 0.128);
+  const label = RANK_LABELS[rank]!;
+  ctx.fillStyle = suitInk(suit);
+  ctx.font = `800 ${(row * 0.74) / 0.686}px ${CARD_FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  const squeeze = Math.min(1, (w * 0.32) / Math.max(1, ctx.measureText(label).width));
+  ctx.save();
+  ctx.translate(w * 0.2, row * 1.06);
+  ctx.scale(squeeze, 1);
+  ctx.fillText(label, 0, 0);
+  ctx.restore();
+  pip(ctx, suit, w * 0.175, row * 1.62, w * 0.22);
+}
+
 /* ---------------- The courts: profile figures, double-ended, in a thin frame ---------------- */
 
 const COURT = {
@@ -778,95 +811,127 @@ export function signedBolt(ctx: CanvasRenderingContext2D, s: number, colour: str
   ctx.fillStyle = colour;
   poly(
     ctx,
-    [0.14, -0.5, -0.27, 0.07, -0.02, 0.05, -0.16, 0.5, 0.27, -0.1, 0.02, -0.08].map((v) => v * s),
+    [0.18, -0.505, -0.21, 0.05, -0.018, 0.05, -0.175, 0.505, 0.253, -0.112, 0.035, -0.112].map(
+      (v) => v * s,
+    ),
   );
   ctx.fill();
   ctx.strokeStyle = colour;
   ctx.lineWidth = Math.max(0.5, s * 0.035);
   ctx.beginPath();
-  ctx.moveTo(-0.4 * s, -0.33 * s);
-  ctx.lineTo(0, -0.33 * s);
-  ctx.moveTo(0, 0.33 * s);
-  ctx.lineTo(0.4 * s, 0.33 * s);
+  ctx.moveTo(-0.4 * s, -0.315 * s);
+  ctx.lineTo(0.03 * s, -0.315 * s);
+  ctx.moveTo(-0.02 * s, 0.32 * s);
+  ctx.lineTo(0.38 * s, 0.32 * s);
   ctx.stroke();
 }
 
+/** How much flatter the back's seal is than it is wide, off the signed picture. */
+const SEAL = 0.945;
+
 export function paintSignedBack(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   stock(ctx, w, h);
-  const m = w * 0.04;
-  const line = "#8CBCC2";
-  roundRect(ctx, m, m, w - 2 * m, h - 2 * m - w * 0.01, w * 0.045);
+  const m = w * 0.037;
+  const line = "#A6CFC9";
+  const ink = "#112E49";
+  const cy = h / 2 - w * 0.001;
   const field = ctx.createLinearGradient(0, 0, w, h);
-  field.addColorStop(0, "#17395A");
-  field.addColorStop(1, "#0F2A42");
+  field.addColorStop(0, "#14344F");
+  field.addColorStop(1, "#0F2A43");
+  ctx.save();
+  roundRect(ctx, m, m, w - 2 * m, h - 2 * m - w * 0.004, w * 0.045);
   ctx.fillStyle = field;
   ctx.fill();
-  ctx.save();
   ctx.clip();
-  const lattice = Math.max(0.35, w / 190);
-  ctx.strokeStyle = "rgba(112,164,178,0.62)";
-  ctx.lineWidth = lattice;
-  const step = w / 10.5;
-  const rise = step * 1.2;
+  // The panel's own rim, a shade greener.
+  ctx.strokeStyle = "rgba(38,84,102,0.7)";
+  ctx.lineWidth = w * 0.026;
+  ctx.stroke();
+  // A diamond lattice, a small chevron inside every diamond.
+  const step = w * 0.0917;
+  const rise = w * 0.1225;
+  ctx.save();
+  roundRect(ctx, w * 0.058, w * 0.058, w * 0.884, h - w * 0.116, w * 0.032);
+  ctx.clip();
+  ctx.translate(w / 2, cy);
+  const cols = Math.ceil(w / step / 2) + 1;
+  const rows = Math.ceil(h / rise / 2) + 1;
+  const reach = rows * 2 + cols;
   ctx.beginPath();
-  // A diamond lattice, a second chevron nested in the top of every diamond.
-  for (let d = -Math.ceil(h / rise) - 1; d < 13; d++) {
-    ctx.moveTo(d * step, 0);
-    ctx.lineTo(d * step + (h / rise) * step, h);
-    ctx.moveTo(d * step + (h / rise) * step, 0);
-    ctx.lineTo(d * step, h);
+  for (let d = -reach; d <= reach; d++) {
+    const x = (d + 0.5) * step;
+    const run = rows * step;
+    ctx.moveTo(x - run, -rows * rise);
+    ctx.lineTo(x + run, rows * rise);
+    ctx.moveTo(x + run, -rows * rise);
+    ctx.lineTo(x - run, rows * rise);
   }
-  const off = (((h / rise) * step) / 2) % step;
-  for (let row = -1; row * (rise / 2) < h + rise; row++) {
-    for (let col = -1; col < 12; col++) {
-      const x = off + col * step + (row % 2 ? step / 2 : 0);
-      const y = h / 2 + (row - Math.ceil(h / rise)) * (rise / 2);
-      ctx.moveTo(x - step * 0.3, y + rise * 0.02);
-      ctx.lineTo(x, y - rise * 0.28);
-      ctx.lineTo(x + step * 0.3, y + rise * 0.02);
+  ctx.strokeStyle = "rgba(116,172,182,0.84)";
+  ctx.lineWidth = Math.max(0.35, w / 165);
+  ctx.stroke();
+  ctx.beginPath();
+  for (let r = -rows * 2; r <= rows * 2; r++) {
+    for (let c = -cols; c <= cols; c++) {
+      const x = (c + (r & 1 ? 0.5 : 0)) * step;
+      const y = (r * rise) / 2;
+      ctx.moveTo(x - step * 0.23, y + rise * 0.06);
+      ctx.lineTo(x, y - rise * 0.17);
+      ctx.lineTo(x + step * 0.23, y + rise * 0.06);
     }
   }
+  ctx.strokeStyle = "rgba(116,172,182,0.68)";
+  ctx.lineWidth = Math.max(0.3, w / 190);
   ctx.stroke();
   ctx.restore();
+  ctx.restore();
   ctx.strokeStyle = line;
-  ctx.lineWidth = Math.max(0.5, w / 120);
-  for (const inset of [0.06, 0.083]) {
-    roundRect(ctx, w * inset, w * inset, w * (1 - 2 * inset), h - w * (2 * inset + 0.01), w * 0.03);
+  ctx.lineWidth = Math.max(0.5, w / 118);
+  for (const inset of [0.058, 0.085]) {
+    roundRect(ctx, w * inset, w * inset, w * (1 - 2 * inset), h - w * 2 * inset, w * 0.032);
     ctx.stroke();
   }
-  // The seal: nested diamonds, a ticked ring and the bolt.
-  ctx.translate(w / 2, h / 2);
-  ctx.lineWidth = Math.max(0.5, w / 105);
+  // The seal: two chevrons over and under it on clear ground, a ticked ring and the bolt.
+  ctx.translate(w / 2, cy);
+  ctx.fillStyle = ink;
+  for (const s of [-1, 1]) {
+    poly(ctx, [0, s * w * 0.506, w * 0.255, s * w * 0.25, -w * 0.255, s * w * 0.25]);
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.scale(1, SEAL);
+  dot(ctx, 0, 0, w * 0.324);
+  ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = Math.max(0.5, w / 118);
   for (const [apex, half] of [
-    [0.47, 0.3],
-    [0.405, 0.24],
+    [0.475, 0.212],
+    [0.421, 0.147],
   ] as const) {
     for (const s of [-1, 1]) {
-      const y0 = s * w * apex;
       ctx.beginPath();
-      ctx.moveTo(-w * half, y0 - s * w * half * 0.96);
-      ctx.lineTo(0, y0);
-      ctx.lineTo(w * half, y0 - s * w * half * 0.96);
+      ctx.moveTo(-w * half, s * w * (apex - half));
+      ctx.lineTo(0, s * w * apex);
+      ctx.lineTo(w * half, s * w * (apex - half));
       ctx.stroke();
     }
   }
-  dot(ctx, 0, 0, w * 0.32);
-  ctx.fillStyle = "#12304B";
-  ctx.fill();
+  ctx.save();
+  ctx.scale(1, SEAL);
+  dot(ctx, 0, 0, w * 0.315);
   ctx.stroke();
-  ctx.lineWidth = Math.max(0.5, w / 90);
+  dot(ctx, 0, 0, w * 0.242);
+  ctx.stroke();
   ctx.beginPath();
   for (let i = 0; i < 48; i++) {
     const a = (i * Math.PI) / 24;
     ctx.moveTo(Math.cos(a) * w * 0.262, Math.sin(a) * w * 0.262);
-    ctx.lineTo(Math.cos(a) * w * 0.298, Math.sin(a) * w * 0.298);
+    ctx.lineTo(Math.cos(a) * w * 0.296, Math.sin(a) * w * 0.296);
   }
   ctx.stroke();
-  dot(ctx, 0, 0, w * 0.242);
-  ctx.stroke();
+  ctx.restore();
   for (const s of [-1, 1]) {
-    dot(ctx, 0, s * w * 0.35, w * 0.016);
-    ctx.fillStyle = "#D8E8E8";
+    dot(ctx, 0, s * w * 0.35, w * 0.0185);
+    ctx.fillStyle = "#C6E8DF";
     ctx.fill();
   }
   signedBolt(ctx, w * 0.31, "#FFF3D6");
@@ -883,6 +948,14 @@ export interface SignedCardLook extends RealCardLook {
   shade?: number;
   /** Turned on the table, radians about its middle. */
   turn?: number;
+  /** The lit edge's width in units (else a share of the card's). */
+  rim?: number;
+  /** The dimming falls blue, not green. */
+  cold?: boolean;
+  /** The light of the card over it, falling on its right side: "gold" or "mint", 0–1. */
+  spill?: readonly ["gold" | "mint", number];
+  /** One of a fan: no shadow of its own, or thirty would add up to a black edge. */
+  flat?: boolean;
 }
 
 function lightCard(
@@ -894,6 +967,7 @@ function lightCard(
   a: number,
   rgb: string,
   wash: string | null,
+  rim?: number,
 ): void {
   const r = w * CARD_R;
   ctx.save();
@@ -908,7 +982,7 @@ function lightCard(
     ctx.globalCompositeOperation = "source-over";
   }
   // One line on the card's edge; its light falls both ways, on to the cloth and in over the card's rim.
-  const lw = Math.max(1.6, w * 0.037);
+  const lw = rim ?? Math.max(1.6, w * 0.037);
   ctx.shadowColor = `rgba(${rgb},${0.8 * a})`;
   ctx.shadowBlur = 8 * scaleOf(ctx);
   ctx.strokeStyle = `rgba(${rgb},${a})`;
@@ -949,7 +1023,9 @@ export function drawSignedCard(
       roundRect(c, 2, 2, w - 4, h - 4, w * CARD_R);
       c.fill();
     });
-  const key = down ? (skin ? `skin-${skin}` : "back") : `f${card}-${index}${fontReady ? "" : "s"}`;
+  const key = down
+    ? (skin ? `skin-${skin}` : "back") + (look.flat ? "-flat" : "")
+    : `f${card}-${index}${fontReady ? "" : "s"}`;
   signedCached(ctx, key, x, y, w, h, PAD, (c) => {
     c.save();
     // Lit from the top left: the shadow falls right and down, dark where the card meets the cloth.
@@ -959,7 +1035,7 @@ export function drawSignedCard(
     c.shadowOffsetY = 1.8 * scaleOf(c);
     roundRect(c, 0.5, 0.5, w - 1, h - 1, w * CARD_R);
     c.fillStyle = "#000";
-    c.fill();
+    if (!look.flat) c.fill();
     c.restore();
     if (skin) paintSkinBack(c, skin, w, h);
     else if (down) paintSignedBack(c, w, h);
@@ -991,14 +1067,46 @@ export function drawSignedCard(
     ctx.restore();
   }
   if (look.dim) {
-    ctx.fillStyle = `rgba(3,22,17,${Math.min(0.75, look.dim)})`;
+    ctx.fillStyle = `rgba(${look.cold ? "4,21,34" : "3,22,17"},${Math.min(0.75, look.dim)})`;
     roundRect(ctx, x, y, w, h, w * CARD_R);
     ctx.fill();
   }
+  if (look.spill && look.spill[1] > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha *= Math.min(1, look.spill[1]);
+    const side = ctx.createLinearGradient(x + w * 0.2, 0, x + w * 0.78, 0);
+    side.addColorStop(0, "#FFFFFF");
+    side.addColorStop(1, look.spill[0] === "gold" ? "#FBE8C6" : "#D9EFDF");
+    ctx.fillStyle = side;
+    roundRect(ctx, x, y, w, h, w * CARD_R);
+    ctx.fill();
+    ctx.restore();
+  }
   if (look.glow && look.glow > 0)
-    lightCard(ctx, x, y, w, h, Math.min(1, look.glow), "255,207,104", null);
+    lightCard(
+      ctx,
+      x,
+      y,
+      w,
+      h,
+      Math.min(1, look.glow),
+      look.rim ? "248,201,92" : "255,207,104",
+      null,
+      look.rim,
+    );
   if (look.mint && look.mint > 0)
-    lightCard(ctx, x, y, w, h, Math.min(1, look.mint), "140,240,192", "236,253,243");
+    lightCard(
+      ctx,
+      x,
+      y,
+      w,
+      h,
+      Math.min(1, look.mint),
+      look.rim ? "118,228,186" : "140,240,192",
+      look.rim ? null : "236,253,243",
+      look.rim,
+    );
   ctx.restore();
 }
 
