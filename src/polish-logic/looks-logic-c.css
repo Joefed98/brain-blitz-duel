@@ -30,8 +30,11 @@
   opacity: 0;
   pointer-events: none;
 }
-[data-game-region]:has([data-look]) > :is([data-game-tray], [data-figure-slot-box]) {
-  display: none;
+/* The board stands on the game's own background: the frame's tray keeps its box (the frame measures it), undrawn. */
+[data-game-region]:has([data-look]) > [data-game-tray][data-game-tray] {
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 /* 3 px lower than other puzzles' play space, for the buttons' ledge (still 13 px clear of the screen's foot). */
 [data-frame="puzzle"]:has([data-look]) > [data-game-region] {
@@ -85,9 +88,10 @@
   position: absolute;
   top: var(--look-arena-top, 36px);
   bottom: var(--look-arena-bottom, 56px);
-  left: 0;
-  right: 0;
+  left: var(--look-arena-x, 0);
+  right: var(--look-arena-x, 0);
   width: auto;
+  min-width: 0;
   max-width: none;
   height: auto;
   max-height: none;
@@ -145,6 +149,15 @@
   white-space: nowrap;
   cursor: pointer;
   transition: opacity 200ms ease-out, transform 80ms ease-out;
+}
+/* A mode switched on: the same button in amber with dark words. */
+.look-actions > .look-btn[data-on] {
+  --look-btn-top: #ffdb84; /* design-lint-ignore: game art (the signed amber button) */
+  --look-btn-mid: #ffd26e; /* design-lint-ignore: game art */
+  --look-btn-foot: #edc567; /* design-lint-ignore: game art */
+  --look-btn-ledge: #a38b4f; /* design-lint-ignore: game art */
+  --look-btn-rim: #ffe9b8; /* design-lint-ignore: game art */
+  --look-btn-ink: #16213a; /* design-lint-ignore: game art */
 }
 .look-btn > .look-btn-face {
   position: relative;

@@ -62,10 +62,12 @@ export function LookStage({
   count,
   countLabel,
   children,
+  pad,
   actions,
   scenery,
   style,
   arena,
+  attrs,
 }: {
   /** The game's id: `data-look` on the stage, which every rule in the css hangs on. */
   game: string;
@@ -77,15 +79,20 @@ export function LookStage({
   count: ReactNode;
   countLabel?: string;
   children: ReactNode;
+  /** A row of keys between the board and the buttons (its place is the game's own css). */
+  pad?: ReactNode;
   actions?: ReactNode;
   /** Drawn behind everything, the whole play space (the game's own background art). */
   scenery?: ReactNode;
   style?: CSSProperties;
   /** Extra attributes for the board's box. */
   arena?: Record<string, unknown>;
+  /** Extra attributes for the stage. */
+  attrs?: Record<string, unknown>;
 }) {
   return (
     <div
+      {...attrs}
       data-logic-stage={game}
       data-look={game}
       data-look-end={end?.result}
@@ -108,19 +115,51 @@ export function LookStage({
       <div {...arena} data-game-arena="logic" className="look-arena">
         {children}
       </div>
-      {actions ? (
-        <div data-game-controls="actions" data-logic-dock={game} className="look-actions">
-          {actions}
-        </div>
-      ) : null}
+      {pad}
+      {actions}
+    </div>
+  );
+}
+
+/** The buttons' row under the board: a `LookStage`'s `actions`. */
+export function LookActions({ children, ...rest }: { children: ReactNode; "data-game-controls": string; "data-logic-dock": string }) {
+  return (
+    <div {...rest} className="look-actions">
+      {children}
     </div>
   );
 }
 
 /** One of the buttons under the board: its words, the game's own colour (the `--look-btn-*` tokens). */
-export function LookButton({ children, disabled, onPress, label }: { children: ReactNode; disabled?: boolean; onPress: () => void; label?: string }) {
+export function LookButton({
+  children,
+  disabled,
+  onPress,
+  label,
+  on,
+  className,
+  attrs,
+}: {
+  children: ReactNode;
+  disabled?: boolean;
+  onPress: () => void;
+  label?: string;
+  /** A mode that is switched on (drawn amber). */
+  on?: boolean;
+  className?: string;
+  attrs?: Record<string, unknown>;
+}) {
   return (
-    <button type="button" className="look-btn" disabled={disabled} onClick={onPress} aria-label={label}>
+    <button
+      type="button"
+      {...attrs}
+      className={`look-btn${className ? ` ${className}` : ""}`}
+      disabled={disabled}
+      onClick={onPress}
+      aria-label={label}
+      aria-pressed={on}
+      data-on={on ? "" : undefined}
+    >
       <span className="look-btn-face">{children}</span>
     </button>
   );

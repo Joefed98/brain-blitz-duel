@@ -32,7 +32,7 @@ import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 
 /** The four jewel panes, by main's fill index (the Logic overhaul, 15 Nov 2026). */
 export const SHIKAKU_JEWELS = ["sapphire", "emerald", "amber", "ruby"] as const;
-import { LookButton, LookStage, useLookEnd } from "./logicC/LookStage";
+import { LookActions, LookButton, LookStage, useLookEnd } from "./logicC/LookStage";
 import { ShikakuBox } from "./logicC/ShikakuBox";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import "@/polish-logic/shikaku-dec24.css";
@@ -557,14 +557,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       end={end}
       count={`Covered ${coveredNow} / ${cells}`}
       actions={
-        <>
+        <LookActions data-game-controls="actions" data-logic-dock="shikaku">
           <LookButton disabled={!canUndo} onPress={undo}>
             Undo
           </LookButton>
           <LookButton disabled={!canReset} onPress={reset}>
             Reset
           </LookButton>
-        </>
+        </LookActions>
       }
     >
       <div
