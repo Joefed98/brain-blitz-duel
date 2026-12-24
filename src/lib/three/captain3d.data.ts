@@ -1,9 +1,9 @@
 /** Captain Joulz's 3D model and signed poses (written by scripts/three-art/captain/bake.py; display only, never read by a sim). */
 import type { CaptainPose } from "./captainPose";
 
-export const CAPTAIN_3D_URL = "/3d/captain/captain.glb?v=b5ffcba2d3";
+export const CAPTAIN_3D_URL = "/3d/captain/captain.glb?v=4ebbf2ea46";
 /** The .glb's size in bytes. */
-export const CAPTAIN_3D_BYTES = 309660;
+export const CAPTAIN_3D_BYTES = 323348;
 /** The joints' order in the model. */
 export const CAPTAIN_BONES = ["pelvis", "waist", "chest", "head", "plateL", "upperL", "foreL", "bracerL", "handL", "thighL", "shinL", "footL", "plateR", "upperR", "foreR", "bracerR", "handR", "thighR", "shinR", "footR"] as const;
 /** The pose the model was built in. */

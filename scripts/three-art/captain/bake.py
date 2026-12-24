@@ -36,7 +36,7 @@ KIND = [("cloth", "cloth"), ("armour", "armour"), ("shellhelm", "armour"), ("hea
         ("trim", "gold"), ("clasp", "gold"), ("buckle", "gold"), ("bolt", "bolt"), ("glove", "glove"), ("shoe", "boot"), ("sole", "dark"), ("collar", "collar"), ("seam", "dark"), ("slot", "dark")]
 # triangles a part keeps
 KEEP = {"cloth": 3000, "armourchest": 700, "trimchest": 260, "armourbelt": 180, "buckle": 60, "bolt": 90, "inset": 60, "armourshoulder": 260, "trimshoulder": 120, "armourfore": 220, "trimfore": 60, "glovecuff": 60,
-        "glove": 460, "armourshin": 280, "trimshin": 110, "shoe": 340, "sole": 90, "shellhelm": 900, "visor": 260, "neckseal": 220, "collar": 260, "clasp": 40, "seam": 70, "slot": 60, "vent": 40, "earlight": 50}
+        "glove": 460, "armourshin": 280, "trimshin": 110, "shoe": 340, "sole": 90, "shellhelm": 900, "visor": 260, "neckseal": 220, "collar": 260, "clasp": 40, "seam": 70, "slot": 60, "vent": 40, "earlight": 50, "armourside": 640, "armourear": 280, "heavybrow": 260, "heavyjaw": 300}
 
 kind = lambda n: next((k for p, k in KIND if n.startswith(p)), "heavy")
 keep = lambda n: KEEP.get(max((k for k in KEEP if n.startswith(k)), key=len, default=""), 180)
