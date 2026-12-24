@@ -1,0 +1,35 @@
+/** Circuit Duel's performance box: the words on its chips (src/lib/arcade/circuit2Box.renderer.ts). */
+import { useCallback, useRef } from "react";
+
+import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { CIRCUIT_BOX as B, paintCircuitBox } from "@/lib/arcade/circuit2Box.renderer";
+import type { JoulzBoxFrame } from "@/lib/arcade/joulzBox.renderer";
+
+import { BoxButton, BoxLine, BoxScore, BoxWords, JoulzBox, partFigure } from "./JoulzBox";
+
+export function CircuitBox() {
+  const now = usePerformanceBox();
+  const figures = useRef<string[]>([]);
+  figures.current = now.parts.slice(0, 3).map(partFigure);
+  const paint = useCallback((c: CanvasRenderingContext2D, frame: JoulzBoxFrame) => paintCircuitBox(c, frame, figures.current), []);
+  return (
+    <JoulzBox game="circuit" width={B.w} height={B.h} paint={paint}>
+      {(box, done) => (
+        <>
+          <BoxScore box={box} x={B.score.x} y={B.score.y} width={140} colour={B.figure} />
+          {box.parts.slice(0, 3).map((part, i) => {
+            const chip = B.chips[i]!;
+            return (
+              <p key={part.name}>
+                <BoxWords x={chip.x + chip.w / 2} y={chip.y + 59} width={chip.w - 14} size={part.name.length > 13 ? 12 : 13} colour={B.figure} hidden={part.shown === null || (!done && !box.score.shown)}>{part.name}</BoxWords>
+                <span className="sr-only">{partFigure(part)}</span>
+              </p>
+            );
+          })}
+          <BoxLine box={box} x={B.line.x} y={B.line.y} width={B.line.w} size={13} colour="#D6F3FA" lit={done} />
+          <BoxButton box={box} x={B.button.x} y={B.button.y - 2} width={B.button.w} height={B.button.h + 4} size={16} colour="#1A1206" lit={done} />
+        </>
+      )}
+    </JoulzBox>
+  );
+}
