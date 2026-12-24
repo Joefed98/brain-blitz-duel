@@ -26,7 +26,8 @@ offers it, and nothing in the app imports it. Blockzone itself, its stamps and i
   goes to points, then the lower stack, then it is a draw.
 - The rules play on when the match's setup says `decider`. **The framework doesn't set that by Joe's rule yet:** it means the
   last round of any room, when the two are level in the room. See "What the framework needs".
-- **The score** is Blockzone's points, 0 to 200. The match decides the winner, so a player who tops out loses even with the higher score.
+- **The score** is Blockzone's points, 0 to 200. The match decides the winner. When the round is stored, the framework gives the
+  winner the higher of the two scores (`liveScores`), so a player who tops out while ahead on points gets the lower one.
 - Every room level plays Normal, as Rally live does.
 
 ## Who decides
