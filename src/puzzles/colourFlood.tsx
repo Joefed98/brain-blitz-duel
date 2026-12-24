@@ -722,6 +722,9 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   return { text: `${share}% flooded` };
 }
 
+/** The most rows the answer's board draws with square squares. */
+const FLOOD_STILL_ROWS = 14;
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "flood") return null;
   const moveLimit = floodMoveLimit(puzzle);
@@ -737,6 +740,9 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const nameOf = (m: number) => `${FLOOD_NAMES[m % FLOOD_FRONT_STEP] ?? ""}${fronts ? ` ${FRONT_NAMES[m >= FLOOD_FRONT_STEP ? 1 : 0].toLowerCase()}` : ""}`;
   const par = puzzle.par;
   const route = puzzle.solution ?? [];
+  const rows = puzzle.grid.length / cols;
+  /** Expert's 24 rows: drawn with wide squares as the live board is, at about their size on the phone (its letters read). */
+  const wide = rows > FLOOD_STILL_ROWS ? 1.9 : 1;
   const tone = par > 0 && replay.solved ? (replay.moves <= par ? "gold" : undefined) : undefined;
   const flooded = Math.round((100 * replay.region) / floodPlayable(puzzle.grid));
   const swatches = (list: readonly number[], over: number, joinAt = joinOf(list)) =>
@@ -760,10 +766,10 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           className="logic-square-bare logic-flood-frame logic-flood-reveal-board"
           data-flood-reveal-board=""
           data-flood-tall={puzzle.grid.length !== cols * cols ? "" : undefined}
-          style={puzzle.grid.length !== cols * cols ? ({ "--flood-aspect": cols / (puzzle.grid.length / cols) } as CSSProperties) : undefined}
+          style={puzzle.grid.length !== cols * cols ? ({ "--flood-aspect": (cols * wide) / rows } as CSSProperties) : undefined}
         >
           {cols === FLOOD_WIDE_COLS ? (
-            <FloodStill grid={replay.grid} cols={cols} cell={34} square owner={replay.fronts?.owner ?? replay.pool} corners={replay.fronts ? (replay.fronts.joined ? "joined" : "letters") : "first"}>
+            <FloodStill grid={replay.grid} cols={cols} cell={wide > 1 ? 11 : rows > cols ? 20 : 27} wide={wide} square owner={replay.fronts?.owner ?? replay.pool} corners={replay.fronts ? (replay.fronts.joined ? "joined" : "letters") : "first"}>
               {/* The squares themselves, over the drawing (display only). */}
               <div className="logic-flood fld-squares" data-flood-tall={puzzle.grid.length !== cols * cols ? "" : undefined} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-label={`${gameDisplayName("flood")} board`}>
                 {replay.grid.map((_, i) => (
