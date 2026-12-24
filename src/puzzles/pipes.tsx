@@ -20,7 +20,7 @@ import { soundCue as soundCueAt } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { Button } from "@/design/components";
+import { Button } from "@/design/components/Button";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
