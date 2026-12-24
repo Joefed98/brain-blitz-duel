@@ -17,11 +17,11 @@
 [data-puzzle-play]:has([data-look="thief"]) :is(.game-tray, .figure-slot) { display: none; }
 
 /* A real length, so it is worked out once from the whole column and reads the same inside the vault. */
-@property --th-rail { syntax: "<length>"; inherits: true; initial-value: 50px; }
+@property --thief-rail { syntax: "<length>"; inherits: true; initial-value: 50px; }
 
 /* ---------------------------------------------------------------- the column */
 .game-column [data-look="thief"].th-root { display: flex; width: calc(100% + 16px); min-height: 0; flex: 1 1 auto; flex-direction: column; margin-inline: -8px; container-type: size; }
-.th { --th-rail: clamp(42px, calc(7.9cqh - 5px), 57px); display: flex; width: 100%; max-width: 460px; min-height: 0; flex: 1 1 auto; flex-direction: column; margin-inline: auto; padding: 0 3px; font-family: var(--jz-font); }
+.th { --thief-rail: clamp(42px, calc(7.9cqh - 5px), 57px); display: flex; width: 100%; max-width: 460px; min-height: 0; flex: 1 1 auto; flex-direction: column; margin-inline: auto; padding: 0 3px; font-family: var(--jz-font); }
 .th-count { display: flex; height: 44px; margin: 0; flex: none; align-items: center; justify-content: center; padding-top: 8px; color: white; font-size: 20.5px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
 .th .th-vault.th-vault { position: relative; display: flex; width: 100%; max-height: none; min-height: 0; flex: 1 1 0; flex-direction: column; container-type: size; }
 .th-bank { position: relative; display: flex; min-height: 0; flex: 1 1 0; flex-direction: column; gap: 1px; padding: 8px 5px 7px; border-radius: 12px; background: linear-gradient(180deg, #182437, #131a27 60%, #171d2b); box-shadow: inset 0 0 0 1px #0b111c, inset 0 0 0 4px #77868f, inset 0 0 0 5px #37434f, 0 4px 6px color-mix(in srgb, #050a14 55%, transparent); }
@@ -40,7 +40,7 @@
 .th-slot[data-selected] .th-worth { color: #7ddcf8; }
 .th-slot[data-pending] .th-bar { opacity: 0.62; }
 
-.th-rail { display: flex; height: var(--th-rail); flex: none; align-items: center; justify-content: center; }
+.th-rail { display: flex; height: var(--thief-rail); flex: none; align-items: center; justify-content: center; }
 .th-next { display: flex; align-items: center; gap: 9px; color: #fff3dc; font-size: 20px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .th-next svg { width: 26px; height: 26px; fill: none; }
 .th-next circle { stroke: #83dcf6; stroke-width: 3; }
@@ -92,11 +92,11 @@
 .th-fall { position: absolute; inset: 0; pointer-events: none; }
 .th-fall > i { position: absolute; left: 0; top: 0; width: 9px; height: 18px; margin: -9px 0 0 -4px; border-radius: 2px; background: linear-gradient(180deg, #d98a1a 0 26%, #fff0a8 28%, #ffd45a); opacity: 0; rotate: 14deg; animation: th-fall 420ms calc(var(--fin) + var(--at) - 380ms) cubic-bezier(.5, 0, .9, .6) both; }
 @keyframes th-fall {
-  0% { opacity: 0; transform: translate(calc(100cqw - 20px), calc((100cqh - var(--th-rail)) * (var(--row) + 0.5) / var(--rows))); }
+  0% { opacity: 0; transform: translate(calc(100cqw - 20px), calc((100cqh - var(--thief-rail)) * (var(--row) + 0.5) / var(--rows))); }
   12%, 96% { opacity: 1; }
-  100% { opacity: 0; transform: translate(calc(33px + (100cqw - 66px) * var(--to)), calc(100cqh - var(--th-rail) / 2)); }
+  100% { opacity: 0; transform: translate(calc(33px + (100cqw - 66px) * var(--to)), calc(100cqh - var(--thief-rail) / 2)); }
 }
-.th-burst { position: absolute; left: calc(33px + (100cqw - 66px) * var(--to)); top: calc(100cqh - var(--th-rail) / 2); opacity: 0; animation: th-burst 900ms calc(var(--fin) + var(--at)) ease-out both; }
+.th-burst { position: absolute; left: calc(33px + (100cqw - 66px) * var(--to)); top: calc(100cqh - var(--thief-rail) / 2); opacity: 0; animation: th-burst 900ms calc(var(--fin) + var(--at)) ease-out both; }
 @keyframes th-burst { 0% { opacity: 0; scale: 0.2; } 22%, 55% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.15; } }
 .th-burst::before { content: ""; position: absolute; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #ffd66e 72%, transparent), transparent); translate: -50% -50%; }
 .th-burst > i { position: absolute; left: -1px; top: 0; width: 2px; height: var(--reach); background: linear-gradient(180deg, #fff6d0, #ffc64a 70%, transparent); transform-origin: 50% 0; }
