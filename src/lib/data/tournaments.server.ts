@@ -93,6 +93,25 @@ export async function readEventsBetween(client: Db, fromIso: string, toIso: stri
 }
 
 /** Events not yet settled whose window has opened (the tick's work list). */
+/** Events finished since `sinceIso` whose paying never completed (migration 20261224100300; the tick pays them). */
+export async function readUnpaidEvents(client: Db, sinceIso: string): Promise<Result<TournamentEventRow[]>> {
+  const { data, error } = await client
+    .from("tournament_events")
+    .select("*")
+    .eq("status", "finished")
+    .is("paid_at", null)
+    .gte("finished_at", sinceIso)
+    .order("finished_at", { ascending: true })
+    .limit(50);
+  return { data: data ?? [], error };
+}
+
+/** Marks a finished event as paid in full (true for the one call that did). */
+export async function markEventPaid(client: Db, eventId: string): Promise<Result<boolean>> {
+  const { data, error } = await client.rpc("tournament_mark_paid", { p_event: eventId });
+  return { data: data === true, error };
+}
+
 export async function readOpenEvents(client: Db, beforeIso: string): Promise<Result<TournamentEventRow[]>> {
   const { data, error } = await client
     .from("tournament_events")

@@ -93,7 +93,8 @@ function TiltSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answer: s
         return (
           <span key={i} className="srs-cell" data-done={done ? "" : undefined} data-under-par={t?.under ? "" : undefined}>
             <span className="srs-disc">
-              <Piece name="tilt-disc" size={56} dim={!done} />
+              {/* tiltRev 15: the walnut table of the December 2026 look. */}
+              <Piece name={puzzle.type === "tilt" && puzzle.tiltRev === 15 ? "tilt-table" : "tilt-disc"} size={56} dim={!done} />
               {done ? (
                 <span className="srs-tick">
                   <Icon name="check" size={18} />
@@ -117,13 +118,17 @@ export const SUMMARY_COLOUR7 = "#2FE3E6"; // design-lint-ignore
 /**
  * One of Gemstone's gems as the game draws it (the polish plan's C2.1, 20 Nov 2026: the flat-cut code gems, no rendered
  * stones), painted once into a small canvas by the game's own painter, loaded on demand so the reveal stays light.
- * `colour` is the goal's colour index (0–5, then 6 for matchupRev 13 Expert's seventh, the heart).
+ * `colour` is the goal's colour index (0–5, then 6 for matchupRev 13 Expert's seventh, the heart); `cut` draws the deep
+ * faceted gems of the December 2026 look (matchupRev 16).
  */
-function GemPiece({ colour, size, dim }: { colour: number; size: number; dim: boolean }) {
+function GemPiece({ colour, size, dim, cut }: { colour: number; size: number; dim: boolean; cut: boolean }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     let live = true;
-    void Promise.all([import("@/lib/arcade/matchup.renderer"), import("@/lib/arcade/matchup")]).then(([art, sim]) => {
+    const painter = cut
+      ? import("@/lib/arcade/matchupCut.renderer").then((art) => art.drawCutGem)
+      : import("@/lib/arcade/matchup.renderer").then((art) => (c: CanvasRenderingContext2D, kind: number, x: number, y: number, r: number) => art.paintMatchupGem(c, kind, x, y, r, 0));
+    void Promise.all([painter, import("@/lib/arcade/matchup")]).then(([paint, sim]) => {
       const canvas = ref.current;
       const ctx = canvas?.getContext("2d");
       if (!live || !canvas || !ctx) return;
@@ -131,12 +136,12 @@ function GemPiece({ colour, size, dim }: { colour: number; size: number; dim: bo
       canvas.width = Math.round(size * k);
       canvas.height = Math.round(size * k);
       ctx.setTransform(k, 0, 0, k, 0, 0);
-      art.paintMatchupGem(ctx, sim.matchupKindOfColour(colour), size / 2, size / 2, size * 0.44, 0);
+      paint(ctx, sim.matchupKindOfColour(colour), size / 2, size / 2, size * 0.44);
     });
     return () => {
       live = false;
     };
-  }, [colour, size]);
+  }, [colour, size, cut]);
   return <canvas ref={ref} width={size} height={size} style={{ width: size, height: size }} aria-hidden="true" className="srs-piece" data-dim={dim ? "" : undefined} data-gem-colour={colour} />;
 }
 
@@ -157,7 +162,7 @@ function GemstoneSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answe
         {(goals ?? Array.from({ length: goalFrac?.[1] ?? 6 }, (_, i) => ({ colour: i, need: 0, left: i < (goalFrac?.[0] ?? 0) ? 0 : 1 }))).map((g) => (
           <span key={g.colour} className="srs-cell" data-done={g.left === 0 ? "" : undefined}>
             <span className="srs-disc">
-              <GemPiece colour={g.colour} size={38} dim={g.left > 0} />
+              <GemPiece colour={g.colour} size={38} dim={g.left > 0} cut={puzzle.type === "matchup" && (puzzle.matchupRev ?? 0) >= 16} />
               {g.left === 0 ? (
                 <span className="srs-tick">
                   <Icon name="check" size={18} />
@@ -201,7 +206,19 @@ export function bubbleReefShown(reveal: ArcadeRevealData): number {
   return reveal.axis.value;
 }
 
-function BubbleSummary({ reveal }: { reveal: ArcadeRevealData }) {
+/** One bubble with its creature (the December 2026 look, bubbleRev 16), cut from the game's own strip of ten. */
+function ReefPiece({ at }: { at: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="srs-piece"
+      style={{ width: 40, height: 40, backgroundImage: `url(${strategyArtUrl("reef-balls")})`, backgroundSize: "400px 40px", backgroundPosition: `${-40 * at}px 0` }}
+    />
+  );
+}
+
+function BubbleSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeRevealData }) {
+  const reef = puzzle.type === "bubble" && (puzzle.bubbleRev ?? 0) >= 16;
   const pct = bubbleReefShown(reveal);
   return (
     <div className="srs-stack" data-strategy-summary="bubble">
@@ -211,15 +228,15 @@ function BubbleSummary({ reveal }: { reveal: ArcadeRevealData }) {
       </div>
       <div className="srs-row">
         <span className="srs-cell" data-done="">
-          <Piece name="bubble-red" size={40} />
+          {reef ? <ReefPiece at={0} /> : <Piece name="bubble-red" size={40} />}
           <Stat label="popped" value={String(num(tile(reveal, "Popped")))} />
         </span>
         <span className="srs-cell" data-done="">
-          <Piece name="bubble-blue" size={40} />
+          {reef ? <ReefPiece at={3} /> : <Piece name="bubble-blue" size={40} />}
           <Stat label="dropped" value={String(num(tile(reveal, "Dropped")))} />
         </span>
         <span className="srs-cell" data-done="">
-          <Piece name="bubble-yellow" size={40} />
+          {reef ? <ReefPiece at={1} /> : <Piece name="bubble-yellow" size={40} />}
           <Stat label="shots" value={String(num(tile(reveal, "Shots")))} />
         </span>
       </div>
@@ -229,7 +246,9 @@ function BubbleSummary({ reveal }: { reveal: ArcadeRevealData }) {
 
 // ------------------------------------------------------------------ Rainbow Bridge
 
-function InkSummary({ reveal }: { reveal: ArcadeRevealData }) {
+function InkSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeRevealData }) {
+  /** inkRev 19 on: the December 2026 look's coin. */
+  const coin: StrategyArtName = puzzle.type === "inkbridge" && (puzzle.inkRev ?? 0) >= 19 ? "bow-coin" : "inkbridge-coin";
   const levels = reveal.axis.value;
   const all = reveal.axis.max ?? 10;
   const par = frac(tile(reveal, "Within ink par"));
@@ -238,7 +257,7 @@ function InkSummary({ reveal }: { reveal: ArcadeRevealData }) {
       <div className="srs-grid srs-grid-5" aria-label={`${levels} of ${all} levels`}>
         {Array.from({ length: all }, (_, i) => (
           <span key={i} className="srs-cell" data-done={i < levels ? "" : undefined}>
-            <Piece name="inkbridge-coin" size={40} dim={i >= levels} />
+            <Piece name={coin} size={40} dim={i >= levels} />
             <span className="srs-caption">{i + 1}</span>
           </span>
         ))}
@@ -311,9 +330,9 @@ export function StrategyRunSummary({ puzzle, myAnswer, reveal }: { puzzle: Puzzl
       ) : puzzle.type === "matchup" ? (
         <GemstoneSummary puzzle={puzzle} answer={myAnswer} reveal={reveal} />
       ) : puzzle.type === "bubble" ? (
-        <BubbleSummary reveal={reveal} />
+        <BubbleSummary puzzle={puzzle} reveal={reveal} />
       ) : puzzle.type === "inkbridge" ? (
-        <InkSummary reveal={reveal} />
+        <InkSummary puzzle={puzzle} reveal={reveal} />
       ) : (
         <BallTrackSummary reveal={reveal} />
       )}

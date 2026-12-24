@@ -22,7 +22,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Heavy.** Slow and heavily armoured with a powerful cannon. Heavies can shield advancing scouts. Destroying or immobilising the lead tank can disrupt the formation.
 
-**Agreed** · **Incoming fire.** Cannons visibly charge before firing so the player has time to respond. Keep moving enemies and the agreed direction of changing lanes. The existing [tank simulation](https://github.com/Joefed98/brain-blitz-duel/blob/591e720f8125e1834546bd2dae8d347b817a8e2f/src/lib/arcade/bastionTank.ts) changes speed within a fixed lane. Actual lane changes would be new behaviour.
+**Agreed** · **Incoming fire.** Cannons visibly charge before firing so the player has time to respond: an orange ring closes in on the gun and whitens as it fires. Tanks move along roads that bend and split, and a held-up column finds another road after four seconds.
 
 ## Cut
 
@@ -41,6 +41,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | **Agreed** | Tracks | Immobilise the tank. | A working cannon can still fire. |
 | **Agreed** | Turret | Disable the weapon permanently. | A mobile tank can still reach the wall. |
 | **Agreed** | Hull | Deal direct damage towards destruction. | The tank remains a threat until destroyed. |
+
+**Trial** · **Armour.** A Scout takes 1 hull hit, a Medium 3 and a Heavy 6. One hit cuts the tracks and one hit silences the turret. A hit on a part already broken counts on the hull.
 
 **Agreed** · **Example** — Two shells remain. A heavy is about to reach the wall and a second tank is charging its cannon. Shoot the heavy’s tracks, disable the second tank’s turret and use the time gained to reload before finishing them off.
 

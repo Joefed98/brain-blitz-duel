@@ -136,7 +136,10 @@ const SIZE_KEYS = ["cols", "rows", "size", "height"] as const;
     const normal = JSON.stringify(LEVER_NUMBERS[game]!("normal"));
     for (const level of levelsOf(game).filter((l): l is Exclude<Level, "normal"> => l !== "normal")) {
       const n: LeverNumbers = LEVER_NUMBERS[game]!(level);
-      const s = (gameLevelSettings<Any>(game, level) ?? {}) as Any;
+      // Colour Flood's agreed boards (floodRev 4, 22 Dec 2026) replace the level settings' size: the board really dealt is read.
+      const s = (game === "flood"
+        ? DEALT.flood!(withSeededRandom(0x5eed, () => generatePuzzle("flood", { level, bankSeed: 0x9e3779b1 } as Any)))
+        : (gameLevelSettings<Any>(game, level) ?? {})) as Any;
       if (n.kind === "board") {
         for (const key of SIZE_KEYS) {
           const v = s[key];

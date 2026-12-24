@@ -1,6 +1,6 @@
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   TOWER_MOVE_MAX,
@@ -20,168 +20,23 @@ import { playCorrect, playWrong } from "@/lib/sound";
 
 import { soundCue, useSolveFx } from "./logicFx";
 import { animateArc } from "./logicMotion";
-import { gameFx } from "@/lib/fx/kit";
+import { gameFx, releaseGameFx } from "@/lib/fx/kit";
 import { MovePicture, MoveStrip, RevealFacts } from "./logicReveal";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { towerScatter, towerScatterDealt } from "@/lib/duel/towerScatter";
 import { scatterCode, scatterFramePeg, scatterRoute } from "@/lib/duel/towerScatterSolve";
-import "@/polish-logic/tower-redesign.css";
-import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { ParMeter } from "@/components/puzzles/depth/ParMeter";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { LookActions, LookButton, LookStage, useLookEnd } from "./logicC/LookStage";
+import { TowerBoard, ringColour } from "./logicC/TowerBoard";
+import { TowerBox } from "./logicC/TowerBox";
+import "@/polish-logic/tower-dec24.css";
 import { usesDepth } from "@/lib/duel/logicDepth";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { usesTowerAgreed } from "@/lib/duel/agreed/tower";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 
-/** Graduated by size, smallest (light yellow) to largest (sky blue); equal sizes share a colour. */
-const HANOI_SHADES = 9;
-
-function discShade(size: number, discs = TOWER_DISCS): number {
-  const step = discs <= 1 ? 1 : Math.round(((size - 1) * (HANOI_SHADES - 1)) / (discs - 1)) + 1;
-  return Math.max(1, Math.min(HANOI_SHADES, step));
-}
-
-function discColour(size: number, discs = TOWER_DISCS): string {
-  return `var(--hanoi-${discShade(size, discs)})`;
-}
-
-/** Three or four wooden posts; the target post stands on a gold plate. */
-export function Pegs({
-  pegs,
-  discs,
-  targetPeg,
-  lifted,
-  shake,
-  onPeg,
-  compact,
-  discHeight,
-  dropped,
-  finish,
-}: {
-  /** The board's own finish (the redesign, 14 Dec 2026): "win" turns the tower on gold gold in a ripple; "loss" dims every
-   *  ring off gold (the banner over the board says how many are still off it). */
-  finish?: "win" | "loss" | null | undefined;
-  pegs: TowerPegs;
-  discs: number;
-  targetPeg: number;
-  lifted?: number | null;
-  shake?: number | null;
-  onPeg?: ((peg: number) => void) | undefined;
-  compact?: boolean;
-  /** CSS length for one ring's thickness (live and reveal boards size it from their box). */
-  discHeight?: string;
-  /** The post whose top ring just landed (it settles with a small bounce); `glint`: it landed on the gold post in order. */
-  dropped?: { peg: number; key: number; glint?: boolean } | null | undefined;
-}) {
-  const liftedDisc =
-    lifted === null || lifted === undefined ? null : (pegs[lifted]?.at(-1) ?? null);
-  const ringH = discHeight ?? (compact ? "5px" : "10px");
-  // Keep the smallest ring visibly broader than its depth. Lifted rings and slots
-  // share the stack's taper so a landing never changes width.
-  const ringWidth = (size: number) => `${(compact ? 30 : 51) + (size / discs) * (compact ? 65 : 47)}%`;
-  const gap = compact ? "2px" : onPeg
-    ? `clamp(4px, calc((100cqh - 58px) / ${discs + 1} - var(--hanoi-ring)), 11px)`
-    : "4px";
-  // The redesign's live board (not the reveal's small one): the landing slot of the lifted ring on every post that
-  // takes it.
-  const live = !compact && Boolean(onPeg);
-
-  return (
-    <div
-      className={`logic-hanoi flex h-full w-full items-end justify-center ${compact ? "gap-1.5" : "gap-3 px-2"}`}
-      data-tower-finish={finish ?? undefined}
-      style={{ "--hanoi-ring": ringH, "--hanoi-gap": gap } as CSSProperties}
-    >
-      {/* One wooden plank under every post (the redesign; display only, behind the posts' buttons). */}
-      {live ? <span aria-hidden="true" className="tower-plank" /> : null}
-      {Array.from({ length: Math.max(3, pegs.length) }, (_, peg) => {
-        const stack = pegs[peg] ?? [];
-        const isLifted = lifted === peg;
-        const target = peg === targetPeg;
-        // The lifted ring may land here: its slot is outlined on top of the stack.
-        const slot = live && lifted !== null && lifted !== undefined && liftedDisc !== null && !isLifted && towerCanMove(pegs, lifted, peg);
-        return (
-          <button
-            key={peg}
-            type="button"
-            disabled={!onPeg}
-            onClick={() => onPeg?.(peg)}
-            aria-label={`Post ${peg + 1}`}
-            className={`relative flex h-full flex-1 flex-col items-center justify-end ${target ? "logic-hanoi-target" : ""}`}
-            data-tower-post={peg}
-          >
-            {live && target ? <span aria-hidden="true" className="tower-gold-light" /> : null}
-            {/* The lifted ring hovers above its post. */}
-            <div
-              className="relative flex w-full flex-col items-center justify-end"
-              style={{ height: `calc(${discs + 1} * (var(--hanoi-ring) + var(--hanoi-gap)) + ${compact ? 8 : 16}px)`, minHeight: live ? "min(78cqh, 510px)" : 0, maxHeight: "100%" }}
-            >
-              {/* The post spans this fixed box below the lift row, so an empty post stands as tall as the others (it
-                  used to take its height from the empty stack column and showed as a short stub in the reveal). */}
-              <div aria-hidden="true" data-hanoi-post="" className="logic-hanoi-post absolute bottom-0 rounded-t-full" style={{ top: `calc(var(--hanoi-ring) + ${compact ? 6 : 12}px)`, height: "auto" }} />
-              {/* The goal: a small gold star over the gold post's tip. */}
-              {live && target ? (
-                <span aria-hidden="true" className="tower-gold-star" style={{ top: `calc(var(--hanoi-ring) + 12px)` }}>
-                  <svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 1.5l2.5 5.4 5.9.7-4.4 4 1.2 5.8L10 14.5l-5.2 2.9 1.2-5.8-4.4-4 5.9-.7z" /></svg>
-                </span>
-              ) : null}
-              <div className="flex w-full shrink-0 items-center justify-center" style={{ height: `calc(var(--hanoi-ring) + ${compact ? 6 : 12}px)` }}>
-                {isLifted && liftedDisc !== null && (
-                  <div
-                    className="hanoi-disc hanoi-lifted logic-hanoi-ring logic-hanoi-hover"
-                    data-shade={discShade(liftedDisc, discs)}
-                    style={{
-                      height: "var(--hanoi-ring)",
-                      width: ringWidth(liftedDisc),
-                      backgroundColor: discColour(liftedDisc, discs),
-                    }}
-                  />
-                )}
-              </div>
-
-              <div className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-end" style={{ gap: "var(--hanoi-gap)" }}>
-                {slot ? (
-                  <div
-                    aria-hidden="true"
-                    className="tower-slot shrink-0"
-                    data-tower-slot={peg}
-                    style={{ height: "var(--hanoi-ring)", width: ringWidth(liftedDisc!) }}
-                  />
-                ) : null}
-                {target && <span aria-hidden="true" className="logic-hanoi-sparkle" style={{ bottom: `calc(${stack.length} * (var(--hanoi-ring) + var(--hanoi-gap)))` }}><i /><i /><i /></span>}
-                {/* The stack is bottom-to-top from index 0, so the column is drawn
-                    in reverse: the smallest disc is the topmost element. */}
-                {[...stack].reverse().map((size, index) => {
-                  const hide = isLifted && index === 0;
-                  const landed = dropped?.peg === peg && index === 0;
-                  return (
-                    <div
-                      key={landed ? `${size}-${dropped?.key}` : size}
-                      className={`hanoi-disc logic-hanoi-ring relative z-10 shrink-0 ${shake === peg ? "animate-shake" : ""} ${landed ? "logic-hanoi-drop" : ""} ${landed && dropped?.glint ? "logic-hanoi-glint" : ""}`}
-                      data-shade={discShade(size, discs)}
-                      data-ring={size}
-                      data-tower-home={target ? "" : undefined}
-                      style={{
-                        height: "var(--hanoi-ring)",
-                        width: ringWidth(size),
-                        backgroundColor: discColour(size, discs),
-                        opacity: hide ? 0.25 : undefined,
-                        "--logic-i": stack.length - 1 - index,
-                      } as CSSProperties}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-            <div className={`logic-hanoi-base mt-1 w-full shrink-0 ${target ? "logic-hanoi-base-gold" : ""}`} style={{ height: compact ? 7 : 12 }} />
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+/** The board the game's tile was drawn from (scripts/shots/tile-scenes/logic.tsx). */
+export { Pegs } from "./logicC/TowerPegs";
 
 /** Fixed intro example — never randomised. */
 function IntroExample() {
@@ -193,8 +48,8 @@ function IntroExample() {
       <p className="text-sm text-muted-foreground">
         Move every ring to the gold-based post, one at a time. Never put a bigger ring on a smaller one.
       </p>
-      <div style={{ width: 190, height: 96 }}>
-        <Pegs pegs={pegs} discs={9} targetPeg={3} compact />
+      <div style={{ width: 230, height: 160 }}>
+        <TowerBoard pegs={pegs} discs={9} targetPeg={3} />
       </div>
       <p className="text-xs text-muted-foreground">
         {scatter
@@ -205,9 +60,9 @@ function IntroExample() {
   );
 }
 
-/** The board's own finishes (the redesign, 14 Dec 2026): how long each runs before the shared tally and the reveal. */
-export const TOWER_WIN_MS = 1_300;
-export const TOWER_LOSS_MS = 1_000;
+/** How long each finish runs (the December 2026 look). */
+export const TOWER_WIN_MS = 3_600;
+export const TOWER_LOSS_MS = 3_600;
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: PuzzleStageProps) {
   const isTower = puzzle.type === "tower";
@@ -221,14 +76,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
   );
   const [moves, setMoves] = useStageState<TowerMove[]>(stateKey, "towerMoves", () => []);
   const [lifted, setLifted] = useStageState<number | null>(stateKey, "towerLifted", () => null);
-  const [shake, setShake] = useStageState<number | null>(stateKey, "towerShake", () => null);
   const [dropped, setDropped] = useState<{ peg: number; key: number; glint?: boolean } | null>(null);
   // Hanoi's moves (logicMotion.ts): where the lifted ring hovered, so the landing can arc from there.
   const liftedFrom = useRef<DOMRect | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!dropped) return;
-    animateArc(stageRef.current?.querySelector<HTMLElement>(".logic-hanoi-drop") ?? null, liftedFrom.current);
+    animateArc(stageRef.current?.querySelector<HTMLElement>(".tw-drop") ?? null, liftedFrom.current);
     liftedFrom.current = null;
   }, [dropped]);
   const submitted = useRef(false);
@@ -240,32 +94,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
   const historyFull = moves.length >= TOWER_MOVE_MAX;
   const canEdit = !locked && !replay.solved && moves.length > 0;
   const solving = useSolveFx("tower", isTower && replay.solved);
-  const inFrame = useInFrame();
-  // The loss banner's small line: how many rings are still off the gold post.
-  const offGold = discs - (replay.pegs[targetPeg]?.length ?? 0);
   const par = isTower && usesDepth(puzzle) && puzzle.minMoves > 0 ? puzzle.minMoves : 0;
-  const figureShown = useLogicCounter(
+  useLogicCounter(
     `Moves ${replay.moves}${par ? ` | Par ${par}` : ""} | On gold ${replay.pegs[targetPeg]?.length ?? 0}/${discs}`,
   );
-  /** The board's own finish (the redesign): "win" turns the tower on gold gold in a ripple; "loss" dims the rest. */
-  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
-  useBoardFinish({
-    win: ({ reduced }) => {
-      setFinish("win");
-      soundCue("tower.goldRipple");
-      if (!reduced) {
-        // Sparks off each ring on gold in turn, bottom to top, as the ripple passes it.
-        const rings = [...(stageRef.current?.querySelectorAll<HTMLElement>("[data-tower-home]") ?? [])].reverse();
-        rings.slice(0, 12).forEach((el, k) => gameFx("combo", el, { silent: true, count: 2 + (k % 3), delayMs: 90 + k * 70 }));
-      }
-      return reduced ? BOARD_FINISH_REDUCED_MS : TOWER_WIN_MS;
-    },
-    loss: ({ reduced }) => {
-      setFinish("loss");
-      soundCue("tower.ringsDim");
-      return reduced ? BOARD_FINISH_REDUCED_MS : TOWER_LOSS_MS;
-    },
-  });
+  /** The finish the board draws: a sunrise behind the tower on gold, or the sky cooling round the rings still off it. */
+  const end = useLookEnd("tower");
 
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): a shortest route worked out on the phone
   // from the public half (the stored route stays on the server), put on the board without sending it.
@@ -298,11 +132,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
     onSubmit(encodeTowerMoves(moves));
   }, [replay.solved, moves, locked, onSubmit]);
 
+  /** The top ring standing on a post (the stack lists its rings from the bottom up). */
+  const topRing = (peg: number) => Array.from(stageRef.current?.querySelectorAll(`[data-tower-post="${peg}"] .tw-stack > .tw-ring`) ?? []).at(-1);
+
   const reject = (peg: number) => {
     // The lifted ring bounces back up (the kit's "wrong" on the ring itself) and stays lifted; the smaller ring that
     // refused it gives a small shake too (both a short fade under reduced motion).
     gameFx("wrong", stageRef.current?.querySelector(".hanoi-lifted"), { silent: true });
-    gameFx("wrong", stageRef.current?.querySelector(`[data-tower-post="${peg}"] .logic-hanoi-ring:not(.hanoi-lifted)`), { silent: true, noHaptic: true });
+    gameFx("wrong", topRing(peg), { silent: true, noHaptic: true });
     playWrong();
     soundCue("tower.illegal");
   };
@@ -313,14 +150,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
       if (!(replay.pegs[peg] ?? []).length) return;
       soundCue("tower.lift");
       setLifted(peg);
-      // A small lift on the post's top ring as it rises (the kit's pickUp; its own sound is the lift above).
-      gameFx("pickUp", stageRef.current?.querySelector(`[data-tower-post="${peg}"] .logic-hanoi-ring`), { silent: true });
+      // A small lift on the ring in hand as it rises (the kit's pickUp; its own sound is the lift above), then its own bob.
+      requestAnimationFrame(() => {
+        const held = stageRef.current?.querySelector(".hanoi-lifted");
+        const rise = gameFx("pickUp", held, { silent: true });
+        const free = () => releaseGameFx(held);
+        rise?.finished.then(free, free);
+      });
       return;
     }
     if (lifted === peg) {
       // The lifted ring lowered back onto its own post (a light tap on the post).
       soundCue("tower.lower");
-      gameFx("tap", stageRef.current?.querySelector(`[data-tower-post="${peg}"] .logic-hanoi-ring:not(.hanoi-lifted)`), { silent: true });
+      gameFx("tap", topRing(peg), { silent: true });
       setLifted(null);
       return;
     }
@@ -377,94 +219,52 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
   if (!isTower) return null;
 
   return (
-    <div ref={stageRef} data-logic-stage="tower" data-tower-look="" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
-      <span aria-hidden="true" className="logic-calm-glow" />
-      <div data-game-arena="logic">
-        {inFrame ? null : (
-          <p className="logic-status text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            moves <span className="text-primary">{replay.moves}</span>
-          </p>
-        )}
-        {historyFull && !replay.solved && <p role="status">Move history full. Undo or reset to continue.</p>}
-        <div className="logic-hanoi-stage">
-          <Pegs
-            pegs={replay.pegs}
-            discs={discs}
-            targetPeg={targetPeg}
-            lifted={lifted}
-            shake={shake}
-            onPeg={historyFull ? undefined : tapPeg}
-            dropped={dropped}
-            finish={finish}
-            discHeight={
-              // Leave one clear lift row above the tallest possible stack.
-              inFrame
-                ? `clamp(12px, calc((100cqh - 58px) / ${discs + 1} - 5px), 34px)`
-                : `clamp(9px, calc(((100cqh - 92px) / ${discs + 1} - 4px) * 0.55), 16px)`
-            }
-          />
-          {finish ? (
-            <span role="status" className={`tower-banner tower-banner-${finish}`} data-tower-banner={finish}>
-              {finish === "win" ? (
-                "Tower complete"
-              ) : (
-                <>
-                  <b>Time</b>
-                  <small>
-                    {offGold} {offGold === 1 ? "ring" : "rings"} still off gold
-                  </small>
-                </>
-              )}
-            </span>
-          ) : null}
-        </div>
-        <LiveSummary
-          inArena
-          className="logic-status"
-          items={[
-            // depthRev 1: the par line (the fewest moves earns the perfect-solve bonus).
-            figureShown ? null : puzzle.type === "tower" && usesDepth(puzzle) && puzzle.minMoves > 0 ? (
-              <ParMeter key="moves" label="Moves" moves={replay.moves} par={puzzle.minMoves} />
-            ) : (
-              <SummaryItem key="moves" label="Moves" value={replay.moves} />
-            ),
-          ]}
+    <LookStage
+      game="tower"
+      solved={solving}
+      end={end}
+      count={
+        <>
+          <span>{`${replay.moves} ${replay.moves === 1 ? "move" : "moves"}`}</span>
+          {/* The fewest moves earns the perfect-solve bonus. */}
+          {par ? <span>{`Par ${par}`}</span> : null}
+        </>
+      }
+      actions={
+        <LookActions dock="tower" data-game-controls="actions" className="gap-3">
+          <LookButton tone="brick" disabled={!canEdit} onPress={undo}>
+            Undo
+            {/* towerRev 3: what an Undo costs (docs/gameplay/shared-puzzle-rules.md); the signed button says only Undo. */}
+            {usesTowerAgreed(puzzle) ? (
+              <span className="sr-only" data-undo-cost="">
+                free
+              </span>
+            ) : null}
+          </LookButton>
+          <LookButton tone="brick" disabled={!canEdit} onPress={reset}>
+            Reset
+          </LookButton>
+        </LookActions>
+      }
+    >
+      <div ref={stageRef} className="tw-fill">
+        <TowerBoard
+          live
+          pegs={replay.pegs}
+          discs={discs}
+          targetPeg={targetPeg}
+          lifted={end ? null : lifted}
+          onPeg={historyFull || end ? undefined : tapPeg}
+          dropped={dropped}
+          end={end?.result}
         />
+        {historyFull && !replay.solved && !end ? (
+          <p role="status" className="tw-full">
+            Move history full. Undo or reset to continue.
+          </p>
+        ) : null}
       </div>
-
-      <div data-game-controls="actions" className="tower-actions flex shrink-0 gap-3 px-3">
-        <button
-          type="button"
-          disabled={!canEdit}
-          onClick={undo}
-          className="tower-action press"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 14 4 9l5-5" />
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-          </svg>
-          Undo
-          {/* towerRev 3: what an Undo costs, said on the button (docs/gameplay/shared-puzzle-rules.md). */}
-          {isTower && usesTowerAgreed(puzzle) ? (
-            <span className="text-xs font-normal" data-undo-cost="">
-              free
-            </span>
-          ) : null}
-        </button>
-        <button
-          type="button"
-          disabled={!canEdit}
-          onClick={reset}
-          className="tower-action press"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
-            <path d="M21 3v5h-5" />
-          </svg>
-          Reset
-        </button>
-      </div>
-    </div>
+    </LookStage>
   );
 }
 
@@ -502,7 +302,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
     const from = pegs[steps[i]!.from] ?? [];
     const ring = from[from.length - 1];
     if (ring === undefined) break;
-    route.push(<MovePicture colour={discColour(ring, puzzle.discs)} from={steps[i]!.from + 1} to={steps[i]!.to + 1} />);
+    route.push(<MovePicture colour={ringColour(ring)} from={steps[i]!.from + 1} to={steps[i]!.to + 1} />);
   }
   const onGold = (mine.moves ? mine.pegs : towerPegsFrom(start))[puzzle.targetPeg]?.length ?? 0;
 
@@ -510,13 +310,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
     <div className="logic-reveal">
       <div className="logic-reveal-board">
         <div className="logic-hanoi-reveal">
-          <Pegs
-            pegs={mine.moves ? mine.pegs : towerPegsFrom(start)}
-            discs={puzzle.discs}
-            targetPeg={puzzle.targetPeg}
-            compact
-            discHeight={`clamp(7px, calc(((100cqh - 40px) / ${puzzle.discs + 1} - 2px) * 0.7), 14px)`}
-          />
+          <TowerBoard pegs={mine.moves ? mine.pegs : towerPegsFrom(start)} discs={puzzle.discs} targetPeg={puzzle.targetPeg} />
         </div>
       </div>
       {!myCorrect && left !== null && left > 0 ? (
@@ -563,4 +357,5 @@ export const towerPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: TOWER_WIN_MS, loss: TOWER_LOSS_MS }, Box: TowerBox }),
 };

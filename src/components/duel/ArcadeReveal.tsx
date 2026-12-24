@@ -566,7 +566,8 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
       <RunSummary puzzle={puzzle} myAnswer={myAnswer} myScore={myScore} practice={practice} />
     </div>
   );
-  const views = !practice ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
+  // No Room side for a run with nobody beside it (a Daily, a challenge's first player; journeys audit B25, 24 Dec 2026).
+  const views = !practice && players.length >= 2 ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
   return (
     // The breakdown's bars fill once the score has landed (PR 4.2), or at once when no sequence plays.
     <BreakdownPlay.Provider value={!seq.plan || seq.landed}>

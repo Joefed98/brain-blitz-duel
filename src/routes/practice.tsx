@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { WaitingLine } from "@/components/duel/Dots";
 // The round's screens load on their own, beside each deal (speed fix F1): the catalogue and a game's page carry none.
 import {
   AnswerReveal,
@@ -17,7 +16,7 @@ import {
   SaveDemoButton,
   TimerBar,
 } from "@/components/practice/practiceRound";
-import { Button, Icon } from "@/design/components";
+import { Button, Icon, LoadingLine } from "@/design/components";
 import { CatalogueHeaderTools, GamesCatalogue, tileDescriptionId } from "@/components/games/GamesCatalogue";
 import { readGamesView, rememberGamesView, type GamesView } from "@/components/games/gamesView";
 import { FIRST_GAME, FIRST_GAME_COACH } from "@/lib/firstOpen";
@@ -384,6 +383,7 @@ function PracticeScreen() {
   }, [stage, progressView]);
   /** Practice goals: the star line this run earned ("Silver star earned"), with the new-best moment. */
   const [earnedStar, setEarnedStar] = useState<string | null>(null);
+  const [stillSaving, setStillSaving] = useState(false);
   // Practice challenges (wave 2 C1b): the server's progress, asked again each time the list comes back.
   const serverChallenges = useServerChallenges(stage === "list");
   const [run, setRun] = useState(0);
@@ -741,6 +741,7 @@ function PracticeScreen() {
         // The device's challenge record (the list reads the server's progress, which wins wherever it has a row).
         recordPracticeGoals(puzzle.type, result.score, extra, record.best, undefined, result.classicClock);
         setEarnedStar(runStarLine(result.progress));
+        setStillSaving(result.progress?.pending === true);
         // The challenges the server completed on this run: their moment waits for the list (never over the reveal).
         queueChallengeMoments((result as { challenges?: unknown }).challenges);
         // This device's first finished round starts its offline packs (lib/offline/packGrowth.ts), not the app's
@@ -1010,7 +1011,7 @@ function PracticeScreen() {
     return (
       <PhoneShell>
         <div className="flex flex-1 items-center justify-center">
-          <WaitingLine label="Making a puzzle" />
+          <LoadingLine label="Making a puzzle" />
         </div>
       </PhoneShell>
     );
@@ -1080,6 +1081,7 @@ function PracticeScreen() {
             myExtra={graded.extra ?? null}
             personalBest={newBest}
             starLine={earnedStar}
+            stillSaving={stillSaving}
             startedAt={startedAt}
             now={now}
             onPlayAgain={() => void (hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true))}
@@ -1204,7 +1206,7 @@ function FirstRunStart({ onStart }: { onStart: () => void }) {
   return (
     <PhoneShell>
       <div className="flex flex-1 items-center justify-center">
-        <WaitingLine label="Making a puzzle" />
+        <LoadingLine label="Making a puzzle" />
       </div>
     </PhoneShell>
   );
@@ -1220,7 +1222,7 @@ function RoundSuspense({ children }: { children: ReactNode }) {
       fallback={
         <PhoneShell>
           <div className="flex flex-1 items-center justify-center">
-            <WaitingLine label="Making a puzzle" />
+            <LoadingLine label="Making a puzzle" />
           </div>
         </PhoneShell>
       }

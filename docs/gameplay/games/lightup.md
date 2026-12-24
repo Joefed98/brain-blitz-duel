@@ -58,9 +58,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | Status | Component | Maximum | Rule |
 |---|---|---:|---|
 | **Agreed** | Completion | 150 | Light every open square with all counts satisfied and no clashes. |
-| **Agreed** | Speed | 30 | Full credit within **Trial** 45 seconds. |
+| **Agreed** | Speed | 30 | Full credit within **Trial** 45 seconds on Easy and Normal, 63 on Hard and 78 on Expert. |
 | **Agreed** | Accuracy | 20 | Deduct 5 per distinct wrong lamp square used, down to zero. Apply both free note rules. |
-| **Agreed** | **Total** | **200** | Solve within **Trial** 45 seconds with no chargeable wrong placements. |
+| **Agreed** | **Total** | **200** | Solve within the level's full-speed time with no chargeable wrong placements. |
 
 ## At time or failure
 

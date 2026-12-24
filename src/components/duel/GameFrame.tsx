@@ -257,9 +257,9 @@ export const FRAME_NAME_MIN_PX = 13;
  * first paint and again when the half changes size or the fonts arrive), never under FRAME_NAME_MIN_PX; a name that
  * still overflows there takes two 15px lines (data-long), and past that steps down to 10 px on two lines (never "…", Joe's rule
  * of 4 Dec 2026; no active name needs it). The CSS estimate from the
- * name's length (--name-len) is what a server-rendered first frame shows.
+ * name's length (--name-len) is what a server-rendered first frame shows. `max` is a larger first size (the round intro's 22 px).
  */
-export function FrameName({ as: Tag = "span", text, className = "", ...rest }: { as?: ElementType; text: string; className?: string } & Record<string, unknown>) {
+export function FrameName({ as: Tag = "span", text, className = "", max = FRAME_NAME_MAX_PX, ...rest }: { as?: ElementType; text: string; className?: string; max?: number } & Record<string, unknown>) {
   const ref = useRef<HTMLElement | null>(null);
   const length = Math.max(6, text.length);
   useIsoLayoutEffect(() => {
@@ -276,11 +276,11 @@ export function FrameName({ as: Tag = "span", text, className = "", ...rest }: {
     const fit = () => {
       el.removeAttribute("data-long");
       el.style.lineHeight = "";
-      el.style.fontSize = `${FRAME_NAME_MAX_PX}px`;
+      el.style.fontSize = `${max}px`;
       const room = el.getBoundingClientRect().width - 1;
       if (room <= 0 || fits()) return;
       // Text width scales with the font size: the size that fits, rounded down to a quarter pixel.
-      let size = Math.floor(((FRAME_NAME_MAX_PX * room) / textWidth()) * 4) / 4;
+      let size = Math.floor(((max * room) / textWidth()) * 4) / 4;
       if (size >= FRAME_NAME_MIN_PX) {
         el.style.fontSize = `${size}px`;
         // Rounding in the browser's text layout: step down until it fits.

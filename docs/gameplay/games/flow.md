@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Keep walls, direction markers, full coverage and bridges with independent horizontal and vertical lanes. A one-way route runs from the bright start to the ringed end.
+**Agreed** · Keep walls, direction markers, full coverage and bridges with independent horizontal and vertical lanes. A one-way route runs from the plain marble to the ringed one. Colour alone tells the pairs apart: no symbols on the marbles.
 
 ## Cut
 

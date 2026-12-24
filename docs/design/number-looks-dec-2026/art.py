@@ -1,0 +1,118 @@
+"""The Number looks' code-made textures (December 2026): `python3 docs/design/number-looks-dec-2026/art.py` writes
+public/number/<game>/*.webp. Nothing here is painted by hand; every value is noise from a fixed seed."""
+import sys
+import numpy as np
+from PIL import Image, ImageFilter
+
+OUT = "public/number/"
+
+
+def smooth(rng, h, w, cells_y, cells_x):
+    """Smooth noise, -1 to 1: a small random grid blown up."""
+    g = rng.random((cells_y + 1, cells_x + 1)).astype("float32")
+    im = Image.fromarray((g * 255).astype("uint8")).resize((w, h), Image.BICUBIC)
+    return np.asarray(im).astype("float32") / 127.5 - 1
+
+
+def ramp(stops, h):
+    ys = np.linspace(0, 1, h)
+    return np.stack([np.interp(ys, [s[0] for s in stops], [s[1][c] for s in stops]) for c in range(3)], axis=1)
+
+
+def oak():
+    """Checkout's wall: four red-brown planks, lit from above, dark at the foot."""
+    w, h = 480, 975
+    rng = np.random.default_rng(24)
+    base = ramp([(0, (88, 47, 29)), (0.02, (104, 56, 34)), (0.11, (140, 77, 48)), (0.2, (148, 83, 52)), (0.27, (152, 87, 54)),
+                 (0.5, (124, 62, 38)), (0.72, (92, 37, 22)), (0.8, (98, 39, 24)), (0.9, (72, 29, 18)), (1, (46, 19, 11))], h)
+    img = np.repeat(base[:, None, :], w, axis=1)
+    light = np.ones((h, w), "float32")
+    x = np.arange(w)
+    plank = 84 * w / 390
+    first = 68 * w / 390
+    warp = smooth(rng, h, w, 9, 14) * 2.6 + smooth(rng, h, w, 3, 5) * 5
+    n = 9000
+    for i in range(-1, 6):
+        lo, hi = first + i * plank, first + (i + 1) * plank
+        inside = (x >= lo) & (x < hi)
+        line = rng.random(n).astype("float32")
+        fine = np.convolve(line, np.ones(4) / 4, "same")
+        broad = np.convolve(line, np.ones(17) / 17, "same")
+        at = np.clip(((x[None, :] + warp) * 1.9 + 1500 + i * 1100).astype(int), 0, n - 1)
+        grain = (fine[at] - 0.5) * 0.34 + (broad[at] - 0.5) * 0.42
+        light[:, inside] *= (1 + grain + rng.uniform(-0.025, 0.025))[:, inside]
+        near = np.abs(x - lo)
+        light *= np.where(near < 0.9, 0.62, np.where((x - lo > 0) & (x - lo < 2.2), 1.1, 1))[None, :]
+    side = 1 - 0.34 * np.clip((x / w - 0.62) / 0.38, 0, 1) - 0.1 * np.clip((0.2 - x / w) / 0.2, 0, 1)
+    img = img * (light * side[None, :])[..., None]
+    Image.fromarray(np.clip(img, 0, 255).astype("uint8")).save(OUT + "checkout/oak.webp", quality=74, method=6)
+
+
+def felt():
+    """Sisal and felt: a tile of fine light and dark specks on nothing."""
+    s = 96
+    rng = np.random.default_rng(7)
+    n = rng.normal(0, 1, (s, s))
+    soft = np.asarray(Image.fromarray(((n - n.min()) / np.ptp(n) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(0.6))).astype("float32")
+    v = (soft - soft.mean()) / soft.std()
+    out = np.zeros((s, s, 4), "uint8")
+    out[..., :3] = np.where(v[..., None] > 0, 255, 0)
+    out[..., 3] = np.clip(np.abs(v) * 13, 0, 46)
+    Image.fromarray(out).save(OUT + "checkout/felt.webp", quality=40, method=6, alpha_quality=60)
+
+
+def steel():
+    """Ballpark's ruler: brushed steel, bright a third of the way across, with fine streaks from side to side."""
+    w, h = 300, 780
+    rng = np.random.default_rng(11)
+    xs = [0, .05, .1, .15, .2, .25, .3, .345, .4, .45, .5, .55, .6, .65, .7, .75, .8, .85, .9, .95, 1]
+    cols = [(150, 168, 179), (158, 175, 185), (180, 195, 203), (201, 212, 220), (217, 226, 232), (225, 232, 237), (228, 234, 238), (243, 247, 249), (223, 232, 236),
+            (205, 217, 224), (186, 202, 211), (178, 194, 203), (172, 188, 197), (165, 181, 191), (164, 180, 189), (178, 191, 201), (193, 205, 213), (198, 209, 218), (181, 195, 204), (163, 180, 192), (150, 168, 180)]
+    base = ramp(list(zip(xs, cols)), w)[None, :, :].repeat(h, axis=0)
+    rows = rng.normal(0, 1, (h, 1)) * 3.2
+    streak = np.zeros((h, w), "float32")
+    for _ in range(2600):
+        y, x, n = rng.integers(0, h), rng.integers(-60, w), rng.integers(30, 190)
+        streak[y, max(0, x):max(0, x + n)] += rng.normal(0, 7.5)
+    img = base + rows[..., None] + np.clip(streak, -26, 26)[..., None]
+    Image.fromarray(np.clip(img, 0, 255).astype("uint8")).save(OUT + "numline/steel.webp", quality=52, method=6)
+
+
+def grain():
+    """Integer Pyramid's stone: fine specks and a few short scratches, light and dark on nothing, for a stone of any colour."""
+    w, h = 176, 144
+    rng = np.random.default_rng(31)
+    def noise(blur):
+        im = Image.fromarray((rng.random((h, w)) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(blur))
+        a = np.asarray(im).astype("float32")
+        return (a - a.mean()) / a.std()
+
+    v = noise(0.7) + smooth(rng, h, w, 5, 6) * 0.35
+    for _ in range(16):
+        y, x, n = rng.uniform(4, h - 4), rng.integers(0, w - 40), rng.integers(12, 46)
+        for i in range(n):
+            v[int(y + 1.6 * np.sin(i / 9)), x + i] -= 1.8
+    out = np.zeros((h, w, 4), "uint8")
+    out[..., :3] = np.where(v[..., None] > 0, (255, 246, 220), (60, 30, 10))
+    out[..., 3] = np.clip(np.abs(v) * 12, 0, 60)
+    Image.fromarray(out).save(OUT + "numpyramid/grain.webp", quality=20, alpha_quality=20, method=6)
+
+
+def brush():
+    """Exact's metal: fine streaks from side to side, light and dark on nothing; it repeats both ways."""
+    w, h = 200, 100
+    rng = np.random.default_rng(17)
+    v = np.zeros((h, w), "float32")
+    for _ in range(420):
+        y, x, n = rng.integers(0, h), rng.integers(0, w), rng.integers(14, 90)
+        v[y, np.arange(x, x + n) % w] += rng.normal(0, 1)
+    v += rng.normal(0, 1, (h, 1)) * 0.5
+    out = np.zeros((h, w, 4), "uint8")
+    out[..., :3] = np.where(v[..., None] > 0, 255, 0)
+    out[..., 3] = np.clip(np.abs(v) * 13, 0, 44)
+    Image.fromarray(out).save(OUT + "target/brush.webp", quality=20, alpha_quality=30, method=6)
+
+
+MAKERS = {"brush": brush, "grain": grain, "oak": oak, "felt": felt, "steel": steel}
+for name in sys.argv[1:] or MAKERS:
+    MAKERS[name]()

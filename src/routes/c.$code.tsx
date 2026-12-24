@@ -8,14 +8,13 @@ import { LoadFailed } from "@/components/app/LoadFailed";
 import { AsyncRun, type ChallengeGhost } from "@/components/async/AsyncRun";
 import { TermsLine, agreeByPlaying } from "@/components/beta/TermsGate";
 import { challengeCard } from "@/components/challenge/ChallengeShare";
-import { Dots } from "@/components/duel/Dots";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { gameSeconds, gameTag } from "@/components/games/gameMeta";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { ShareResultButton } from "@/components/share/ShareResultButton";
 import { APP_URL } from "@/config/appUrl";
-import { Button, GameTile, Icon, LiveWord, Panel, SkeletonPage } from "@/design/components";
+import { Button, GameTile, Icon, LiveWord, LoadingMark, Panel, SkeletonPage } from "@/design/components";
 import { useAccount, useAccountName } from "@/lib/account/accountApi";
 import { APP_NAME } from "@/lib/brand";
 import { puzzleName } from "@/lib/duel/catalogue";
@@ -223,7 +222,7 @@ function OneGameLanding({
         ) : open ? (
           <div className="jz-one-game-play">
             <Button variant="gold" block data-one-game-play disabled={busy} onClick={onPlay}>
-              {busy ? <Dots /> : info.state === "continue" ? `Continue ${game}` : `Play ${game}`}
+              {busy ? <LoadingMark label="Loading" /> : info.state === "continue" ? `Continue ${game}` : `Play ${game}`}
             </Button>
             <TermsLine />
             {error ? (
@@ -348,7 +347,7 @@ function ChallengeBack({ info, mine, me }: { info: Found; mine: number; me: Retu
           );
         }}
       >
-        {state.kind === "busy" ? <Dots /> : `Challenge ${name} back`}
+        {state.kind === "busy" ? <LoadingMark label="Loading" /> : `Challenge ${name} back`}
       </Button>
       {state.kind === "error" ? (
         <p role="alert" className="jz-one-game-error">

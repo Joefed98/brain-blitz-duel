@@ -120,7 +120,7 @@ const moves = (s: FlipState) =>
   ok((generatePuzzle("flip") as any).flipRev === FLIP_REV_FLOW + 1 && flipGameFor(FLIP_REV_FLOW + 1) === flipGameFor(FLIP_REV_FLOW) && FLIP_REV_FLOW === FLIP_REV_STD + 1, "rooms deal flipRev 12, flipRev 11's game (flipRev 10 before 3 Nov 2026; flipRev 13 since 15 Nov 2026)");
   pinFlipPreGrace(was);
 }
-ok(LIVE_BANDS.flip.rev === FLIP_REV_GRACE && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "the help reads flipRev 13's core line (flipRev 11's, dealt as flipRev 12, until 15 Nov 2026)");
+ok(LIVE_BANDS.flip.rev === 16 && LIVE_BANDS.flip.std?.rev === 16, "the help reads flipRev 16's own spec (the cave)");
 ok(JSON.stringify(FLIP_V11_BAND_CURVE.units) === JSON.stringify([0, 120]) && JSON.stringify(FLIP_V11_BAND_CURVE.points) === JSON.stringify([0, 100]), "the help's curve is the straight line 0 → 0, 120 → 100");
 ok(ROUND_MAX.flip === 200, "ROUND_MAX: Roofbound is 200");
 ok(flipWorldHFor(FLIP_REV_FLOW) === FLIP_V8_WORLD_H, "flipRev 11 plays in flipRev 8's 730 px world");
@@ -141,10 +141,10 @@ ok(FLIP_V11.parts.reduce((a, p) => a + p.max, 0) === 200 && FLIP_V11_SAVE_COST =
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the help, intro and demo rule
   // describe the live stamp, flipRev 13 (grace: every crash costs 10 s; clean time full at 55 s, perfect landings at 5).
   ok(score.includes("Clean time: every half second you run counts, less 10 s for each crash; 55 s clean for all of it, up to 100."), `the help states clean time and its line: ${score}`);
-  ok(hasScorePart(score, "Perfect landings", 60) && score.includes("12 for each landing") && hasScorePart(score, "Double flips", 20) && hasScorePart(score, "Flow streak", 20) && score.endsWith("Total 200."), `the help states every feature and the 200: ${score}`);
+  ok(hasScorePart(score, "Perfect landings", 60) && score.includes("12 for each perfect landing") && hasScorePart(score, "Double flips", 20) && hasScorePart(score, "Flow streak", 20) && score.endsWith("Total 200."), `the help states every feature and the 200: ${score}`);
   ok(!/gold star|Star trails up to|Time survived/.test(score), "the help no longer pays stars, trails or time survived");
   const all = help.how.map((l) => `${l.action} ${l.detail}`).join(" ");
-  ok(/PERFECT/.test(all) && /flow streak/i.test(all) && /clean jump is a flip that lands with no crash on the way/.test(all) && /only a guide, a good line/.test(all) && /10 s/.test(all), "the help explains the PERFECT landing, the flow streak, clean jumps, the faint trails and the 10 s");
+  ok(/Gold landings: twelve gates/.test(all) && /The other way is always safe/.test(all) && /A crash loses that gate and your streak/.test(all) && !/PERFECT|flow streak|10 s/.test(all), "the help explains the gold landings, the safe way and what a crash costs (flipRev 16; no PERFECT, flow streak or 10 s)");
   const intro = help.how.filter((l) => !l.helpOnly);
   ok(intro.length === 3 && intro.every((l) => `${l.action} ${l.detail}`.length <= 110), "the intro HOW in three short lines");
   ok(!/Grab gold stars/.test(all), "the intro no longer asks for gold stars");
@@ -152,7 +152,7 @@ ok(FLIP_V11.parts.reduce((a, p) => a + p.max, 0) === 200 && FLIP_V11_SAVE_COST =
   ok(line.length <= 90 && /each clean gate/.test(line) && line.includes("gold landing") && line.endsWith("Up to 200."), `the intro states the parts and the top in ≤ 90 characters: ${line}`);
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
-  ok(demo.includes('demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_GRACE) return null;'), "the intro demo plays only when recorded on flipRev 13 (the stamp rooms deal)");
+  ok(demo.includes('demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_CAVE) return null;'), "the intro demo plays only when recorded on flipRev 16 (the stamp rooms deal)");
   const art = readFileSync("src/lib/arcade/flipArt.renderer.ts", "utf8");
   // The Action HUD (3 Nov 2026): the flow streak as a chip.
   ok(art.includes("if (state.flow) drawFlowHud(ctx, state);") && art.includes('{ label: "FLOW", value: String(streak)'), "the HUD shows the flow streak on flipRev 11");

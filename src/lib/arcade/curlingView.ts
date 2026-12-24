@@ -26,7 +26,9 @@ export interface CurlPose {
 /** The far tee (m from the near hog line). */
 export const CURL_TEE_Z = HOG_NEAR / 100;
 
-export const CURL_CAM_AIM: CurlPose = { eye: { x: 0, h: 5.85, z: CURL_TEE_Z - 11.3 }, at: { x: 0, h: 0, z: CURL_TEE_Z - 3.4 }, fovY: 50.9 };
+/** The aim: curlRev 7's signed framing, and curlRev 5 and 6's own, which sits clear of the buttons they had. */
+export const CURL_CAM_AIM_V5: CurlPose = { eye: { x: 0, h: 5.85, z: CURL_TEE_Z - 11.3 }, at: { x: 0, h: 0, z: CURL_TEE_Z - 3.4 }, fovY: 50.9 };
+export const CURL_CAM_AIM: CurlPose = { eye: { x: 0, h: 5.85, z: CURL_TEE_Z - 11.3 }, at: { x: 0, h: 0, z: CURL_TEE_Z - 2.96 }, fovY: 48.3 };
 /** The start rail's place on the ice while aiming (m from the near hog line). */
 export const CURL_RAIL_Z = CURL_TEE_Z - 7.1;
 /** Behind the thrower, then behind the running stone: offsets from the stone (m). */
@@ -55,9 +57,9 @@ export function curlShot(s: Pick<CurlingState, "phase" | "active" | "live" | "ov
 }
 
 /** The camera for a state. */
-export function curlPose(s: Pick<CurlingState, "phase" | "active" | "live" | "over" | "x" | "y" | "travelTicks" | "swing" | "pushX" | "out">): CurlPose {
+export function curlPose(s: Pick<CurlingState, "phase" | "active" | "live" | "over" | "x" | "y" | "travelTicks" | "swing" | "pushX" | "out"> & { rev?: number }): CurlPose {
   const shot = curlShot(s);
-  if (shot === "aim") return CURL_CAM_AIM;
+  if (shot === "aim") return (s.rev ?? 7) >= 7 ? CURL_CAM_AIM : CURL_CAM_AIM_V5;
   if (shot === "house") return CURL_CAM_HOUSE;
   if (s.phase !== CURL_TRAVEL) {
     // The delivery: from the aim to behind him, then out with him.

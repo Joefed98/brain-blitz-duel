@@ -22,6 +22,8 @@ import {
   GOLDRUSH3_LEVELS, GOLDRUSH3_RULES, GOLDRUSH_REV_DEEP, gr2IsGem, GR2_BED, GR2_CHECKPOINT_INTERVAL, GR2_COLS as W, GR2_CRATE, GR2_DEPOT, GR2_DIG_TICKS, GR2_DOWN,
   GR2_EMPTY, GR2_GEM, GR2_INPUT, GR2_INPUT_RANGES, GR2_LEFT, GR2_RIGHT, GR2_ROCK, GR2_RUN_TICKS, GR2_SOIL, GR2_UP, GR2_VAULT_GEMS, GR2_WALK_TICKS, type Goldrush2State,
 } from "../src/lib/arcade/goldrush2";
+import { DRILL_AT, N } from "../src/lib/arcade/goldrushArt.renderer";
+import { GOLDRUSH_ACROSS, goldrushDepthWords, goldrushDigger } from "../src/lib/arcade/goldrushDeep.renderer";
 import { drawGoldrush2, GOLDRUSH2_CELL, GOLDRUSH2_GAUGE_W, GOLDRUSH2_WORLD_H, GOLDRUSH2_WORLD_W } from "../src/lib/arcade/goldrush2.renderer";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { goldrushDealOf } from "../src/lib/duel/goldrush";
@@ -241,6 +243,35 @@ for (const level of LEVELS) {
     const y1 = Math.max(...mine.map((k) => k.y1));
     ok(mine.length > 8 && mine.every((k) => k.x0 >= x0 - 2 && k.x1 <= x0 + C + 2) && y1 - y0 <= C + 4, `${level}: the digger facing ${dir} is drawn within 2 px of its cell`);
   }
+}
+
+/* 5b. The signed December 2026 look (goldrushDeep.renderer.ts): section 5 measures the plain look it is drawn in place of. */
+for (const level of LEVELS) {
+  const run = goldrush2OracleRun(GOLDRUSH3_DEALS[level][0]!, level, REV);
+  const game = goldrush2GameFor(level, REV);
+  const inputs = new Map(run.events.map((e) => [e.t, e]));
+  let s = game.init(GOLDRUSH3_DEALS[level][0]!) as Goldrush2State;
+  let past = 0;
+  let digs = 0;
+  let words = true;
+  while (!s.ended) {
+    s = game.step(s, inputs.get(s.tick + 1) ?? null) as Goldrush2State;
+    const d = goldrushDigger(s);
+    if (d.digging) digs += 1;
+    // Its nose, its tail and the drill's tip against the cells it moves between, in screen px on a 390 px screen.
+    const px = 390 / (GOLDRUSH_ACROSS * N);
+    const [axis, from, to, way] = d.dy ? [d.y, Math.floor(s.from / W), Math.floor(s.at / W), d.dy] : [d.x, s.from % W, s.at % W, d.dx];
+    const mid = (axis + 0.5) * N;
+    const tip = mid + way * (DRILL_AT + d.drill);
+    const tail = mid - way * 12;
+    const lo = Math.min(from, to) * N;
+    const hi = (Math.max(from, to) + 1) * N;
+    past = Math.max(past, (Math.max(tip, tail) - hi) * px, (lo - Math.min(tip, tail)) * px);
+    const [a, b, c] = goldrushDepthWords(s);
+    if (!s.out && a + b + c !== `Depth ${Math.floor(s.at / W)} of ${ROWS[level]}`) words = false;
+  }
+  ok(digs > 200 && past <= 2, `${level}: in the signed look the digger and its drill stay within 2 px of the cells it moves between (${past.toFixed(2)} px past, over ${digs} digging ticks)`);
+  ok(words, `${level}: the signed look's depth reads the digger's own row of ${ROWS[level]}`);
 }
 
 /* 6. The levels, the help and the stored result. */
