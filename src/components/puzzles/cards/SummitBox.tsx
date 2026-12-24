@@ -183,7 +183,7 @@ export function SummitBox() {
                   y={b.y + 87.5}
                   max={86}
                   size={24}
-                  text={part.shown === null ? "" : String(part.shown)}
+                  text={part.text}
                   fill="#0B4333"
                   weight={900}
                   stretch={118}

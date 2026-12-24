@@ -563,7 +563,7 @@ function warm(ctx: CanvasRenderingContext2D, h: number, a: number): void {
   ctx.save();
   ctx.globalCompositeOperation = "screen";
   const g = ctx.createRadialGradient(SIGNED_W / 2, h * 0.42, 0, SIGNED_W / 2, h * 0.42, h * 0.5);
-  g.addColorStop(0, `rgba(44,62,30,${a})`);
+  g.addColorStop(0, `rgba(20,28,14,${a})`);
   g.addColorStop(1, "rgba(30,50,30,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, SIGNED_W, h);
