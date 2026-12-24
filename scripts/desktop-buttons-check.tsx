@@ -9,7 +9,9 @@
  *  4. every hint key is a key the game really has (its desktopKeys entry, or the stage's own key handler for the two the intro list lacks), and
  *     a game's hints reach only buttons in a `data-game-controls` row (board cells never get one);
  *  5. applying hints works on a real DOM: the right keys on the right buttons, none outside a controls row, removal on `clearKeyHints`;
- *  6. the look: hint and hide rules exist, the hint is a corner badge that does not resize its button, GameLayout wires both.
+ *  6. the look: hint and hide rules exist, the hint is a corner badge that does not resize its button, GameLayout wires both;
+ *  7. Lightbender has no Undo (laserRev 5): no key list, hint or button for it, and Z and Backspace change nothing on the mounted stage (R still
+ *     resets, so the keys are live there; an older round, which has the button, still undoes).
  *
  *   bun scripts/desktop-buttons-check.tsx
  */
@@ -96,7 +98,7 @@ const SAMPLE_TEXT: Record<string, string[]> = {
   bomb: ["Defuse", "Reset"], countup: ["7", "⌫", "Enter"], spotdiff: ["Next picture"], symscan: ["Submit"], fillomino: ["5", "Eraser"],
   minesweeper: ["Reveal", "⚑ Flag"], safe: ["Try"], sudoku: ["4", "Pencil", "Clear"], tower: ["Undo", "Reset"], trail: ["Undo", "Reset"],
   tubes: ["Undo", "Reset"], checkout: ["Undo", "Throw"], equation: ["+", "−", "×", "÷", "Next"], kakuro: ["8", "Pencil", "Clear"],
-  measure: ["Fill", "Empty", "Reset"], numline: ["Place"], blockparty: ["Undo", "Reset"], laser: ["Fire", "Undo", "Reset"], unblock: ["Undo", "Reset"],
+  measure: ["Fill", "Empty", "Reset"], numline: ["Place"], blockparty: ["Undo", "Reset"], laser: ["Fire", "Reset"], unblock: ["Undo", "Reset"],
   letterwheel: ["Submit", "Clear letters", "Shuffle letters"], strikeout: ["Delete", "Solve"], tilegrid: ["Done"], wordhunt: ["Submit"],
   wordsearch: ["Done"], wordslide: ["Undo", "Reset"], wordsmith: ["Enter", "Clear"],
 };
@@ -171,6 +173,72 @@ for (const [t, line] of Object.entries(DESKTOP_BUTTONS)) {
 }
 const shell = read("src/components/duel/PhoneShell.tsx");
 check(/hiddenPadFor\(type, scheme\)/.test(shell) && /useKeyHints\(regionRef, type, /.test(shell) && /data-pad-hidden=\{padHidden \?\? undefined\}/.test(shell), "GameLayout wires the hide attribute and the hints from the control scheme");
+
+// 7. Lightbender has no Undo: the key does nothing. The real stage, on a mouse-and-keyboard device.
+check(!DESKTOP_KEYS.laser!.some(([key, does]) => /\bZ\b|Backspace/.test(key) || /undo/i.test(does)), "laser: the key list has no Undo");
+check(hintFor("laser", "Undo", "actions", 1) === null, "laser: Undo gets no key hint");
+{
+  const g = globalThis as Record<string, unknown>;
+  const page = win as unknown as Record<string, unknown>;
+  g["window"] = win;
+  for (const key of ["document", "navigator", "Node", "Element", "HTMLElement", "SVGElement", "Text", "getComputedStyle", "MutationObserver", "ResizeObserver", "requestAnimationFrame", "cancelAnimationFrame", "KeyboardEvent", "PointerEvent"]) g[key] ??= page[key];
+  for (const key of ["Event", "CustomEvent"]) g[key] = page[key];
+  g["IS_REACT_ACT_ENVIRONMENT"] = true;
+  page["matchMedia"] = (query: string) => ({ matches: /hover: hover/.test(query), media: query, addEventListener() {}, removeEventListener() {} });
+  const SIDE = 400;
+  for (const prop of ["clientWidth", "clientHeight", "offsetWidth", "offsetHeight"]) Object.defineProperty(win.HTMLElement.prototype, prop, { configurable: true, get: () => SIDE });
+  win.Element.prototype.getBoundingClientRect = () => new win.DOMRect(0, 0, SIDE, SIDE);
+  const React = await import("react");
+  const { createRoot } = await import("react-dom/client");
+  const { roomDeal } = await import("./pattern-dec22-lib");
+  const { pinPrePatternDec22 } = await import("../src/lib/duel/patternDec22");
+  const { laserPuzzle } = await import("../src/puzzles/laser");
+  const { act } = React;
+
+  /** Places a mirror, presses `keys`, and gives the mirrors and the answer log before and after. */
+  const play = async (rev: 5 | 4, keys: string[]) => {
+    const was = pinPrePatternDec22(rev === 4);
+    const puzzle = roomDeal("laser", "normal", 7);
+    pinPrePatternDec22(was);
+    if (puzzle.type !== "laser") throw new Error("not a Lightbender deal");
+    const host = doc.createElement("div");
+    doc.body.appendChild(host);
+    const root = createRoot(host as unknown as Element);
+    let log = "";
+    await act(async () => {
+      root.render(React.createElement(laserPuzzle.Stage, { puzzle, locked: false, onSubmit: () => {}, onDraftAnswer: (a: string) => (log = a), stateKey: `buttons-${rev}-${keys.join("")}`, phaseStartedAt: Date.now() } as never));
+    });
+    const fixed = new Set([puzzle.source, ...puzzle.gems, ...puzzle.bombs, ...puzzle.blocks, ...(puzzle.splitters ?? [])]);
+    const cell = Array.from({ length: 100 }, (_, i) => i).find((c) => !fixed.has(c))!;
+    const board = host.querySelector(rev === 5 ? "[data-light-board]" : ".laser-board");
+    await act(async () => {
+      const at = { clientX: ((cell % 10) + 0.5) * (SIDE / 10), clientY: (Math.floor(cell / 10) + 0.5) * (SIDE / 10) };
+      board?.dispatchEvent(new win.PointerEvent("pointerdown", { bubbles: true, cancelable: true, ...at }));
+    });
+    const seen = () => ({ mirrors: [...host.querySelectorAll("[data-mirror]")].map((m) => m.getAttribute("data-mirror")).join(" "), log });
+    const before = seen();
+    for (const key of keys)
+      await act(async () => {
+        const press = new win.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+        // The stage listens only to a real key press.
+        Object.defineProperty(press, "isTrusted", { value: true });
+        win.dispatchEvent(press);
+      });
+    const after = seen();
+    const undoButton = [...host.querySelectorAll("button")].some((b) => /undo/i.test(`${b.textContent} ${b.getAttribute("aria-label")}`));
+    await act(async () => root.unmount());
+    host.remove();
+    return { rev: puzzle.laserRev, before, after, undoButton };
+  };
+  const now = await play(5, ["z", "Backspace"]);
+  check(now.rev === 5 && now.before.mirrors === "/" && now.before.log !== "", `laser: the check's own mirror is placed on a laserRev 5 round (${JSON.stringify(now)})`);
+  check(!now.undoButton, "laser: no Undo button");
+  check(JSON.stringify(now.after) === JSON.stringify(now.before), `laser: Z and Backspace do nothing (${JSON.stringify(now)})`);
+  const reset = await play(5, ["r"]);
+  check(reset.before.mirrors === "/" && reset.after.mirrors === "", `laser: R still resets, so the keys are live (${JSON.stringify(reset)})`);
+  const old = await play(4, ["z"]);
+  check(old.rev === 4 && old.undoButton && old.before.mirrors === "/" && old.after.mirrors === "", `laser: an older round keeps its Undo (${JSON.stringify(old)})`);
+}
 
 if (failures.length) {
   console.error(`FAIL desktop-buttons-check: ${failures.length} failed, ${passes} passed`);

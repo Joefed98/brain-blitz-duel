@@ -90,7 +90,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   measure: { mode: "keep", hints: [{ match: /^fill$/i, key: "F" }, { match: /^empty$/i, key: "E" }, R] },
   numline: { mode: "keep", hints: [ENTER(/^place$/i)] },
   blockparty: { mode: "keep", hints: [Z, R] },
-  laser: { mode: "keep", hints: [{ match: /^fire$/i, key: "Space" }, Z, R] },
+  laser: { mode: "keep", hints: [{ match: /^fire$/i, key: "Space" }, R] },
   // Snap (Dec 2026): the one TAP pad; Space taps (DESKTOP_KEYS, Enter too).
   snap: { mode: "keep", hints: [{ match: /^tap\b/i, key: "Space" }] },
   unblock: { mode: "keep", hints: [Z, R] },
