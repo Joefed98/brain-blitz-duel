@@ -126,7 +126,8 @@
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .reef-box * {
+  .reef-box *,
+  .reef-box__shut {
     animation: none;
   }
 }

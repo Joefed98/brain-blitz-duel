@@ -12,6 +12,7 @@ import type { ArenaSceneView } from "./arenaScene.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { hudInWorld } from "./hudPlacement";
 import { seaClock, seaDeviceScale, seaNow, seaSprite } from "./seas.renderer";
+import { steadyLayer } from "./steadyLayer.renderer";
 import { strategyArtVersion, strategyImage } from "./strategyArt";
 import { strategyStats } from "./strategyFrame.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -706,30 +707,38 @@ function drawReef(ctx: Ctx, state: BubState, size: CanvasSize, mood: ReefMood): 
   const Y = (y: number): number => at.y + (y - drop - mood.above) * k;
   drift(ctx, size, u);
   const row0 = Y(bubCellY(0, state.descents));
-  const nest = nestOf(state, size.width, row0, X, Y);
-  for (const stem of m.stems) {
-    const held = state.roots?.some((cell) => cell % BUB_COLS === stem.col);
+  const stems = m.stems.flatMap((stem) => {
+    const held = state.roots?.some((cell) => cell % BUB_COLS === stem.col) ?? false;
     if (held) {
       const seat = seatOf(state.grid, stem.col), was = stem.seat ?? seat, ease = still ? 1 : 0.16;
-      stem.seat = { x: was.x + (seat.x - was.x) * ease, wide: was.wide + (seat.wide - was.wide) * ease };
+      const x = was.x + (seat.x - was.x) * ease, wide = was.wide + (seat.wide - was.wide) * ease;
+      // Settled once it is within a hundredth of a px, so a reef at rest is the same picture every frame.
+      stem.seat = Math.abs(seat.x - x) < 0.01 && Math.abs(seat.wide - wide) < 0.001 ? seat : { x, wide };
     }
     const { x, wide } = stem.seat ?? { x: bubCellX(0, stem.col), wide: 1 };
-    if (held) root(ctx, X(x), row0, u, wide, stem.col % 2 === 1, nest);
-    else if (!still && stem.broke >= 0) root(ctx, X(x), row0, u, wide, stem.col % 2 === 1, null, clamp((now - stem.broke) / 620));
-  }
+    const broken = held ? 0 : still || stem.broke < 0 ? 1 : clamp((now - stem.broke) / 620);
+    return broken < 1 ? [{ x, wide, broken, flip: stem.col % 2 === 1 }] : [];
+  });
   const r = BUB_R * k;
   const rows = bubRowsOf(state.grid);
-  for (let row = 0; row < rows; row++) for (let col = 0; col < bubRowCols(row); col++)
-    if (state.grid[row * BUB_COLS + col]) shade(ctx, X(bubCellX(row, col)) + 2 * u, Y(bubCellY(row, state.descents)) + 5 * u, 22 * u, 22 * u, 0.32);
   const nudge = still ? 1 : clamp((now - m.stuckAt) / 180);
-  for (let row = 0; row < rows; row++) for (let col = 0; col < bubRowCols(row); col++) {
-    const cell = row * BUB_COLS + col;
-    const value = state.grid[cell];
-    if (!value) continue;
-    // A bubble that has just stuck gives a little against what it met (at most 1.5 world px).
-    const give = cell === m.stuck && nudge < 1 ? -Math.sin(nudge * Math.PI) * 1.5 : 0;
-    ball(ctx, value, X(bubCellX(row, col)), Y(bubCellY(row, state.descents) + give), r);
-  }
+  // A reef at rest is one kept picture (steadyLayer); the drops, the shot and the launcher are drawn over it.
+  const reef = (c: Ctx): void => {
+    const nest = nestOf(state, size.width, row0, X, Y);
+    for (const s of stems) root(c, X(s.x), row0, u, s.wide, s.flip, s.broken > 0 ? null : nest, s.broken);
+    for (let row = 0; row < rows; row++) for (let col = 0; col < bubRowCols(row); col++)
+      if (state.grid[row * BUB_COLS + col]) shade(c, X(bubCellX(row, col)) + 2 * u, Y(bubCellY(row, state.descents)) + 5 * u, 22 * u, 22 * u, 0.32);
+    for (let row = 0; row < rows; row++) for (let col = 0; col < bubRowCols(row); col++) {
+      const cell = row * BUB_COLS + col;
+      const value = state.grid[cell];
+      if (!value) continue;
+      // A bubble that has just stuck gives a little against what it met (at most 1.5 world px).
+      const give = cell === m.stuck && nudge < 1 ? -Math.sin(nudge * Math.PI) * 1.5 : 0;
+      ball(c, value, X(bubCellX(row, col)), Y(bubCellY(row, state.descents) + give), r);
+    }
+  };
+  if (nudge < 1 || drop > 0 || stems.some((s) => s.broken > 0)) reef(ctx);
+  else steadyLayer(ctx, "reef", [strategyArtVersion(), state.descents, mood.above, stems.map((s) => `${s.x},${s.wide}`).join(), state.grid.join()].join("|"), reef);
   if (still) m.gone = [];
   else drawGone(ctx, m, at, now);
   if (state.flightColour) {

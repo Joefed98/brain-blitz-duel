@@ -10,6 +10,7 @@ import type { CanvasSize } from "./engine";
 import { artHash, reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
 import { hudInWorld } from "./hudPlacement";
+import { steadyLayer } from "./steadyLayer.renderer";
 import { pearlCutPoints } from "./matchupPearl.renderer";
 import { strategyFx } from "./strategyFx";
 import { strategyArtVersion, strategyImage } from "./strategyArt";
@@ -1441,7 +1442,7 @@ function drawAnimated(ctx: Ctx, g: CutLayout, state: MatchupState, elapsed: numb
       const p = left / clear;
       drawCredit(ctx, g, refills, clamp((1 - p) * 2.4));
       const shown = step.before.map((_, i) => (cleared.has(i) ? -1 : kindAt(step, i)));
-      drawPieces(ctx, g, shown);
+      steadyLayer(ctx, "cut-rest", `${strategyArtVersion()}|${shown.join()}`, (c) => drawPieces(c, g, shown));
       let budget = 40;
       for (const index of step.cleared) {
         const shards = Math.min(6, budget);
@@ -1454,7 +1455,8 @@ function drawAnimated(ctx: Ctx, g: CutLayout, state: MatchupState, elapsed: numb
     }
     const p = Math.min(1, (left - clear) / drop);
     const moving = new Set(step.moves.map((m) => m.fromRow * COLS + m.fromCol));
-    drawPieces(ctx, g, step.before.map((_, i) => (cleared.has(i) || moving.has(i) ? -1 : kindAt(step, i))));
+    const rest = step.before.map((_, i) => (cleared.has(i) || moving.has(i) ? -1 : kindAt(step, i)));
+    steadyLayer(ctx, "cut-rest", `${strategyArtVersion()}|${rest.join()}`, (c) => drawPieces(c, g, rest));
     ctx.save();
     ctx.beginPath();
     ctx.rect(g.x, g.y - 2 * g.u, g.w * COLS, g.h * MATCHUP_ROWS + 4 * g.u);
@@ -1517,6 +1519,15 @@ export interface CutOptions {
   over?: (g: CutLayout) => void;
 }
 
+/** Everything the tray over the board and the goals under it show. */
+function railsKey(state: MatchupState, goals: boolean, home: number): string {
+  const busy = resolving(state), shown = state.preview ?? 0, heads = busy ? (state.prevHeads ?? state.heads) : state.heads;
+  const next: (number | undefined)[] = [];
+  for (let col = 0; col < COLS; col++) for (let place = 0; place < shown; place++) next.push(state.queues[col]?.[((heads[col] ?? 0) + place) % MATCHUP_QUEUE_LEN]);
+  const text = typeof document === "undefined" ? "" : (document.fonts?.status ?? "");
+  return [strategyArtVersion(), text, shown, next.join(), busy ? state.lastRefills?.join() : "", goals ? `${state.goalLeft?.join()}/${home}/${matchupTreasuresOf(state)}/${matchupGoalsOf(state)}` : ""].join("|");
+}
+
 export function drawCutScene(ctx: Ctx, state: MatchupState, size: CanvasSize, options: CutOptions = {}): void {
   const g = cutLayout(size);
   const goals = hudInWorld();
@@ -1524,15 +1535,24 @@ export function drawCutScene(ctx: Ctx, state: MatchupState, size: CanvasSize, op
   ctx.save();
   drawTable(ctx, size, g, goals);
   const animating = options.animationMs != null && state.lastAnimation.length > 0;
-  drawTray(ctx, g, state, resolving(state));
-  if (animating) drawAnimated(ctx, g, state, options.animationMs ?? 0);
-  else drawPieces(ctx, g, options.cells ?? state.cells, options.skip);
-  drawIce(ctx, g, state);
-  if (!animating && !options.cells && !matchupPending(state) && matchupShowHint(state)) drawHint(ctx, g, state);
-  options.over?.(g);
   // A chest on its way down to the row still counts as missing there until it lands.
   const landing = strategyFx("match") === "reduced" ? 0 : m.homing.filter((h) => state.tick - h.tick < HOMING_TICKS - 1).length;
-  if (goals) drawGoals(ctx, g, state, (state.treasures ?? 0) - landing);
+  const home = (state.treasures ?? 0) - landing;
+  // Everything that is not moving is one kept picture (steadyLayer): the tray and the goals, and between moves the board too.
+  const cells = options.cells ?? state.cells;
+  steadyLayer(ctx, "cut", animating ? railsKey(state, goals, home) : `${railsKey(state, goals, home)}|${cells.join()}|${[...(options.skip ?? [])].join()}|${state.ice?.join()}|${Boolean(state.ice2)}`, (c) => {
+    drawTray(c, g, state, resolving(state));
+    if (goals) drawGoals(c, g, state, home);
+    if (animating) return;
+    drawPieces(c, g, cells, options.skip);
+    drawIce(c, g, state);
+  });
+  if (animating) {
+    drawAnimated(ctx, g, state, options.animationMs ?? 0);
+    drawIce(ctx, g, state);
+  }
+  if (!animating && !options.cells && !matchupPending(state) && matchupShowHint(state)) drawHint(ctx, g, state);
+  options.over?.(g);
   if (!options.cells) drawMotes(ctx, g, state, m);
   ctx.restore();
 }

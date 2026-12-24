@@ -30,7 +30,9 @@ function Coin({ size = 14 }: { size?: number }) {
   );
 }
 
+/** The picture's own units, and the px it takes on the page (outpostTray.css `.op-tray__pic`). */
 const PIC = 58;
+const PIC_CSS = 49;
 /** A tower's own picture, painted once by the game's painter. */
 function TowerPicture({ kind }: { kind: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -39,8 +41,8 @@ function TowerPicture({ kind }: { kind: number }) {
     const x = c?.getContext("2d");
     if (!c || !x) return;
     const k = Math.min(3, canvasRatio());
-    c.width = c.height = Math.round(PIC * k);
-    x.setTransform(k, 0, 0, k, 0, 0);
+    c.width = c.height = Math.round(PIC_CSS * k);
+    x.setTransform((k * PIC_CSS) / PIC, 0, 0, (k * PIC_CSS) / PIC, 0, 0);
     drawValleyTower(x, kind, PIC, PIC);
   }, [kind]);
   return <canvas ref={ref} className="op-tray__pic" aria-hidden="true" />;
