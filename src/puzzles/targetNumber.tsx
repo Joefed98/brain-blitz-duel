@@ -37,6 +37,7 @@ import { joinTargetRounds, splitTargetRounds, targetRoundPuzzle, targetRoundsOf,
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { NoInstructions, PlayActions, PlayButton } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { EXACT_PAR_BONUS, closestExactResult, exactFewestRoute, exactParOf } from "@/lib/duel/numberRedesign";
 import { EXACT_ROUNDS_PAR, exactRoundsDealt } from "@/lib/duel/exactParRounds";
@@ -44,6 +45,7 @@ import { parPoints } from "@/lib/duel/standard/shape";
 import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
 import { ExactBox, exactScene, expressions, ExactLoss, ExactWin, keyFont, lineFont, place, RevealPlates, signFace, TargetPlate, waiting } from "@/components/puzzles/number/exactLook";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { exactLine } from "@/components/puzzles/number/resultLines";
 
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
@@ -672,6 +674,7 @@ function TargetStage({
     return (
       <div ref={rootRef} data-polish="target" data-number-look="" data-exact-look="" data-stage-column="2" data-locked={isLockedNow ? "true" : undefined} data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col">
         <div data-game-arena="fixed" ref={sceneRef} style={{ "--arena-max": "none" } as CSSProperties}>
+          <NoInstructions />
           <div className="nex-col" style={{ left: scene.left, width: scene.width }}>
             <TargetPlate spot={scene.plate} font={scene.font.target} target={target} par={par} done={roundIndex ?? 0} total={total}
               gold={won ? Math.max(0, Math.min(1, (clock.p - 0.3) / 0.1)) : landed ? 1 : 0}
@@ -714,8 +717,10 @@ function TargetStage({
                   <span className="nex-face">{signFace(op)}</span>
                 </button>
               ))}
-              <button type="button" data-puzzle-label="" className="press nex-word" disabled={isLockedNow || history.length === 0} onClick={undo} style={{ ...place(scene.undo), fontSize: scene.font.word }}><span className="nex-face">Undo</span></button>
-              <button type="button" data-puzzle-label="" className="press nex-word" data-tone="clear" disabled={isLockedNow || (history.length === 0 && selectedId === null)} onClick={reset} style={{ ...place(scene.clear), fontSize: scene.font.word }}><span className="nex-face">Clear</span></button>
+              <PlayActions>
+                <PlayButton tone="teal" data-puzzle-label="" className="press nex-word" disabled={isLockedNow || history.length === 0} onClick={undo} style={{ ...place(scene.undo), fontSize: scene.font.word }}><span className="nex-face">Undo</span></PlayButton>
+                <PlayButton tone="blue" data-puzzle-label="" className="press nex-word" disabled={isLockedNow || (history.length === 0 && selectedId === null)} onClick={reset} style={{ ...place(scene.clear), fontSize: scene.font.word }}><span className="nex-face">Clear</span></PlayButton>
+              </PlayActions>
             </div>
             {won && clock && winner ? <ExactWin clock={clock} scene={scene} keys={winner.keys} values={startTiles} text={winner.text} /> : null}
             {lost && clock ? <ExactLoss clock={clock} scene={scene} keys={nearest?.keys ?? []} /> : null}
@@ -871,7 +876,9 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const replay = replayTargetSteps(puzzle.tiles, puzzle.target, decodeSteps(answer ?? ""));
   if (replay.distance === 0) return count(1, 1, "targets");
   if (replay.steps.length === 0 || replay.distance === null) return { text: "No steps made" };
-  return { text: `${replay.distance} away from ${puzzle.target}` };
+  // A round with a par is paid and drawn (the plate, the reveal) on the nearest number made on the way, so its line says that one.
+  const best = exactParOf(puzzle) === null ? null : closestExactResult(replay.steps, puzzle.target);
+  return { text: `${best === null ? replay.distance : Math.abs(best - puzzle.target)} away from ${puzzle.target}` };
 }
 
 function Reveal(props: PuzzleRevealProps) {
@@ -1067,5 +1074,5 @@ export const targetNumberPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3400, loss: 3500 }, Box: ExactBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3400, loss: 3500 }, Box: ExactBox, line: exactLine }),
 };

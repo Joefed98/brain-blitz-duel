@@ -80,7 +80,7 @@
 .nex-warm[data-low] { background: radial-gradient(ellipse 44% 52% at 50% 32%, rgb(196 156 48 / 0.42), transparent); }
 .nex-dusk { position: absolute; left: 0; right: 0; pointer-events: none; background: linear-gradient(rgb(14 20 32 / 0), rgb(14 18 28 / 0.42) 34%, rgb(12 17 26 / 0.62)); }
 .nex-night { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: rgb(6 9 16 / 0.86); }
-.nex-beam { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(113deg, transparent 38%, rgb(118 156 196 / 0.36) 45%, rgb(128 168 206 / 0.4) 52%, rgb(110 146 190 / 0.1) 57%, rgb(140 176 210 / 0.3) 59.5%, transparent 62%); }
+.nex-beam { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(113deg, transparent 38%, rgb(118 156 196 / 0.36) 45%, rgb(128 168 206 / 0.4) 52%, rgb(110 146 190 / 0.1) 57%, rgb(140 176 210 / 0.3) 59.5%, transparent 62%); -webkit-mask-image: linear-gradient(transparent, #000 90px); mask-image: linear-gradient(transparent, #000 90px); }
 
 [data-puzzle-surface] .nex-sign {
   font-weight: 700; color: #fff; text-shadow: 0 2px 3px rgb(8 22 38 / 0.7);
@@ -94,15 +94,15 @@
 }
 /* Words: the surface dresses an "Undo" as its own action, so these outrank it; its ::after stays the touch halo. */
 [data-puzzle-surface] [data-exact-look] .nex-word {
-  position: absolute; min-height: 0 !important; border-radius: 12px !important; font-weight: 700; color: #f1fbfb !important; text-shadow: 0 1.5px 2px rgb(6 26 36 / 0.75);
+  min-width: 0; max-width: none; padding: 6px 0 0; position: absolute; min-height: 0 !important; border-radius: 12px !important; font-weight: 700; color: #f1fbfb !important; text-shadow: 0 1.5px 2px rgb(6 26 36 / 0.75);
   background: url("/number/target/brush.webp") 0 0 / 200px 100px, linear-gradient(170deg, #5fb3b5, #2f8d95 24%, #1d6f7d 48%, #17606f 62%, #2a7f88 88%) !important;
   box-shadow: inset 0 1.2px 0 rgb(180 236 232 / 0.55), 0 5px 0 #083e4b, 0 7px 4px rgb(3 8 14 / 0.5) !important;
 }
-[data-puzzle-surface] [data-exact-look] .nex-word[data-tone="clear"] {
+[data-puzzle-surface] [data-exact-look] .nex-word[data-tone="blue"] {
   background: url("/number/target/brush.webp") 40px 30px / 200px 100px, linear-gradient(170deg, #6b90b8, #4a7099 24%, #375a82 48%, #315077 62%, #44668e 88%) !important;
   box-shadow: inset 0 1.2px 0 rgb(190 212 238 / 0.5), 0 5px 0 #18335a, 0 7px 4px rgb(3 8 14 / 0.5) !important;
 }
-:is(.nex-key, .nex-sign, .nex-word):is(button):active:not(:disabled) { translate: 0 2px; }
+:is(.nex-key, .nex-sign):is(button):active:not(:disabled) { translate: 0 2px; }
 :is(.nex-key, .nex-sign, .nex-word):disabled { opacity: 1 !important; }
 :is(.nex-key, .nex-sign, .nex-word):focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 2px; }
 .nex-face { position: relative; z-index: 1; }
@@ -126,14 +126,16 @@
 .neb-label { position: absolute; left: 0; right: 0; top: 14px; text-align: center; font-size: 14px; line-height: 17px; font-weight: 600; }
 .neb-score { position: absolute; left: 0; right: 0; top: 27px; height: 48px; display: grid; place-items: center; font-size: 53px; line-height: 1; font-weight: 900; text-shadow: 0 1.5px 0 rgb(255 240 190 / 0.8); }
 .neb-score[data-long] { font-size: 24px; }
+.neb-score[data-long="2"] { text-align: center; margin-inline: auto; max-width: 134px; white-space: normal; font-size: 18px; line-height: 20px; }
 .neb ul { position: absolute; left: 38px; right: 38px; top: 87px; margin: 0; padding: 0; list-style: none; border-top: 1.4px solid #a8762c; box-shadow: 0 -1px 0 #ffeab2; }
 .neb li { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 3px; font-size: 17px; font-weight: 600; white-space: nowrap; border-bottom: 1.4px solid #a8762c; box-shadow: 0 1px 0 #ffeab2; text-shadow: 0 1px 0 rgb(255 240 190 / 0.7); }
 .neb ul[data-count="1"] li { height: 84px; }
 .neb ul[data-count="2"] li { height: 42px; }
 .neb ul[data-count="4"] li { height: 23px; font-size: 15px; }
 .neb li b { font-weight: 800; }
-.neb li > * { animation: neb-stamp 240ms calc(560ms + var(--i) * 170ms) cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.neb li > * { animation: neb-stamp 220ms calc(240ms + var(--i) * 130ms) cubic-bezier(0.3, 1.5, 0.5, 1) both; }
 .neb p { position: absolute; left: 16px; right: 16px; top: 181px; margin: 0; text-align: center; font-size: 17px; line-height: 22px; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 0 rgb(255 240 190 / 0.7); }
+.neb p[data-long] { font-size: 15px; }
 .neb button { position: absolute; left: 60px; top: 218px; width: 180px; height: 48px; border: 2.5px solid #0a2733; border-radius: 9px; font: 800 18px/1 var(--jz-font); color: #fff; text-shadow: 0 1.5px 2px rgb(4 30 38 / 0.7); background: linear-gradient(#86d8d3, #3aa3a6 28%, #137082 58%, #0c5364 80%, #1b7d8c); box-shadow: inset 0 1px 0 rgb(220 255 250 / 0.6), 0 1px 0 #ffeab2; }
 .neb button:active { translate: 0 1px; }
 .neb button:focus-visible { outline: 3px solid #0a2733; outline-offset: 3px; }

@@ -7,6 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { span, type FinishClock } from "@/components/puzzles/number/looks";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
 import type { Operator, TargetStep } from "@/lib/duel/types";
 import "@/polish-number/looks-exact.css";
 
@@ -357,11 +358,11 @@ export function ExactBox() {
         {[73, 217].map((x) => [48.5, 53, 57.5].map((y) => <path key={`${x}-${y}`} d={`M${x} ${y}h11`} stroke="#9c6a22" strokeWidth={1.3} />))}
       </svg>
       <span className="neb-label">Round score</span>
-      <b className="neb-score" data-long={box.score.pending || box.score.text.length > 3 ? "" : undefined}>{box.score.text}</b>
+      <b className="neb-score" data-long={scoreLength(box.score)}>{box.score.text}</b>
       <ul data-count={box.parts.length}>
-        {box.parts.map((part, i) => <li key={part.name} style={{ "--i": i } as CSSProperties}><span>{part.name}</span><b>{part.shown ?? ""}</b></li>)}
+        {box.parts.map((part, i) => <li key={part.name} style={{ "--i": i } as CSSProperties}><span>{part.name}</span><b>{part.text}</b></li>)}
       </ul>
-      <p>{box.line}</p>
+      <p data-long={lineLength(box.line)}>{box.line}</p>
       <button type="button" onClick={box.button.onPress}>{box.button.label}</button>
     </div>
   );
