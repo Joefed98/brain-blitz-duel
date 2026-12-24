@@ -715,15 +715,18 @@ export function stroopFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView):
 
 /**
  * Minefield (the signed look, Dec 2026): one violet ground over the whole play screen, under the world too, with the
- * game's hexagons worked into it so faintly that they only show where a small board leaves the ground bare.
+ * game's hexagons worked into it, very faintly, where Easy's square board leaves the ground bare (minesweeperFill).
  */
 export const MINES_STAGE = { ground: "#201A32", hex: "rgba(150,132,214,0.05)" };
+export function minesweeperPlainFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  ctx.fillStyle = MINES_STAGE.ground;
+  ctx.fillRect(view.left, view.top, Math.max(0, view.right - view.left), Math.max(0, view.bottom - view.top));
+}
 export function minesweeperFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
   const r = { x: view.left, y: view.top, w: view.right - view.left, h: view.bottom - view.top };
   if (!(r.w > 0) || !(r.h > 0)) return;
   ctx.save();
-  ctx.fillStyle = MINES_STAGE.ground;
-  ctx.fillRect(r.x, r.y, r.w, r.h);
+  minesweeperPlainFill(ctx, view);
   const side = 14;
   const dx = side * Math.sqrt(3);
   ctx.strokeStyle = MINES_STAGE.hex;

@@ -31,7 +31,7 @@ function sparkle(ctx: Ctx, x: number, y: number, r: number, alpha: number): void
 }
 
 /** A found mine's glint: a fine gold ring round its flag, and a star on the cloth. */
-function glint(ctx: Ctx, r: { x: number; y: number; w: number; h: number }, ring: number, star: number): void {
+function glint(ctx: Ctx, r: { x: number; y: number; w: number; h: number }, ring: number, star: number, size = 0.41): void {
   const cx = r.x + r.w / 2;
   const cy = r.y + r.h / 2;
   const u = Math.min(r.w, r.h * 1.12);
@@ -39,7 +39,9 @@ function glint(ctx: Ctx, r: { x: number; y: number; w: number; h: number }, ring
     ctx.strokeStyle = `rgb(244 200 92 / ${ring})`;
     ctx.lineWidth = u * 0.036;
     ctx.beginPath();
-    ctx.arc(cx, cy, u * 0.41, 0, Math.PI * 2);
+    ctx.arc(cx, cy, u * size, 0, Math.PI * 2);
+    ctx.fillStyle = `rgb(255 236 214 / ${0.24 * ring})`;
+    ctx.fill();
     ctx.stroke();
   }
   if (star > 0) {
@@ -176,9 +178,9 @@ export function minesFinish(state: () => MinesState | null, geo: () => MinesView
         paintMinesMine(ctx, r.x + r.w / 2, r.y + r.h / 2, Math.min(r.w, r.h) * (0.75 + 0.2 * shown));
         ctx.restore();
       }
-      glint(ctx, r, shown * (0.95 - 0.15 * dim), shown * (1 - dim));
+      glint(ctx, r, shown * (0.95 - 0.15 * dim), shown * (1 - dim), 0.41 - 0.075 * dim);
     });
-    ctx.fillStyle = `rgb(24 16 34 / ${0.2 * dim})`;
+    ctx.fillStyle = `rgb(24 16 34 / ${0.15 * dim})`;
     ctx.fillRect(-v.worldW, 0, v.worldW * 3, v.worldH * 2);
   };
 

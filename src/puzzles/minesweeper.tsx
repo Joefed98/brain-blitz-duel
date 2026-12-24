@@ -4,7 +4,7 @@ import "./logicB/minesweeper.css";
 
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
-import { minesweeperFill } from "@/lib/arcade/arenaFills.renderer";
+import { minesweeperFill, minesweeperPlainFill } from "@/lib/arcade/arenaFills.renderer";
 import {
   minesCleared,
   minesNeighbours,
@@ -311,7 +311,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <div ref={columnRef} data-stage-column="2" data-lb="minesweeper" data-minefield="" data-mf-world={`${geo.worldW}x${geo.worldH}`} className="lb-stage w-full">
       <ArcadeCanvasStage
         diagKey="minesweeper"
-        scene={minesweeperFill}
+        scene={level === "easy" ? minesweeperFill : minesweeperPlainFill}
         sceneUnderHeader
         label={`${gameDisplayName("minesweeper")}: tap to reveal, long press to flag`}
         background="transparent"
@@ -428,6 +428,8 @@ export const minesweeperPuzzle: PuzzleDefinition = {
     outcome: (s) => (minesCleared(s) ? { result: "win" } : { result: "loss", cause: "clock" }),
     finishMs: MINEFIELD_FINISH_MS,
     Box: DetectorBox,
+    // The signed line, from the stored safe squares and hits; on a loss the count still covered is not stored, so the reveal's stands.
+    line: ({ correct, extra: { safe, hits } }) => (correct && typeof safe === "number" ? `${safe} safe squares, ${hits === 0 ? "no hits" : hits === 1 ? "1 hit" : `${String(hits)} hits`}` : null),
   }),
 };
 

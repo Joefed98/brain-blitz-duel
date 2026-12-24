@@ -162,91 +162,96 @@ export const MINES_SPRITES = ["mine-raised", "mine-open", "mine-mine", "mine-fla
 
 /** The covers' stone grain, drawn once (the same on every square, as signed). Null where there is no canvas to make it. */
 let grainTile: HTMLCanvasElement | null | undefined;
+/** The stone's mottling, measured from the signed picture: 18 x 20 levels round the tile's own shade (8), a hex digit each. */
+const STONE = [
+  "aba67abaaaa9aaa899",
+  "9898789aa878aa7667",
+  "889989887667797557",
+  "99899a889a8768a747",
+  "9878aa8798a8668768",
+  "787799677886545566",
+  "ab87579b8888555585",
+  "99a9579b9898687686",
+  "75ab679985876a9557",
+  "85568a897688566558",
+  "a88a889b9898779779",
+  "ab8ba7aca8987aa566",
+  "a989babc97867b8466",
+  "9746869dd9a9697679",
+  "8769c98aeb878a9779",
+  "946cbd949765afa897",
+  "b7998c9689bcbc7797",
+  "a8755b8459cda869bb",
+  "98877a9577a846679a",
+  "78ca87559997168502",
+] as const;
 function stoneGrain(): HTMLCanvasElement | null {
   if (grainTile !== undefined) return grainTile;
   grainTile = null;
   if (typeof document === "undefined") return null;
-  const n = 72;
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = n;
+  canvas.width = STONE[0].length;
+  canvas.height = STONE.length;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  let r = 9173;
-  const rnd = () => {
-    r = (Math.imul(r ^ (r >>> 15), 2246822519) + 0x6d2b79f5) >>> 0;
-    return (r % 10000) / 10000;
-  };
-  // Two sizes of soft mottling and a fine speckle: a few levels lighter or darker than the stone.
-  for (const [count, size, alpha] of [[70, 11, 0.03], [190, 5.5, 0.036], [520, 1.8, 0.03]] as const) {
-    for (let i = 0; i < count; i++) {
-      const x = rnd() * n;
-      const y = rnd() * n;
-      const z = size * (0.6 + rnd() * 0.8);
-      const tone = rnd() < 0.5 ? "255 255 246" : "214 198 168";
-      const g = ctx.createRadialGradient(x, y, 0, x, y, z);
-      g.addColorStop(0, `rgb(${tone} / ${alpha * 2})`);
-      g.addColorStop(1, `rgb(${tone} / 0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x - z, y - z, z * 2, z * 2);
+  STONE.forEach((line, y) => {
+    for (let x = 0; x < line.length; x++) {
+      const level = (parseInt(line[x]!, 16) - 8) * 1.2;
+      // A light speck lifts towards white, a dark one sinks towards sand.
+      ctx.fillStyle = level > 0 ? `rgb(255 255 246 / ${Math.min(1, level / 16)})` : `rgb(190 176 148 / ${Math.min(1, -level / 62)})`;
+      ctx.fillRect(x, y, 1, 1);
     }
-  }
+  });
   grainTile = canvas;
   return canvas;
 }
 
 /**
- * A covered square (the signed look, Dec 2026): a pale stone tile with a light rim, dark nicks inside its corners and a cool
- * shade along its foot. `h` defaults to the width (the live board's squares may be a little taller). Inside its own square.
+ * A covered square (the signed look, Dec 2026): a pale stone tile, sand along its left edge and a cool shade along its right
+ * and its foot. `h` defaults to the width (the live board's squares may be a little taller). Inside its own square.
  */
 export function paintMinesCover(ctx: CanvasRenderingContext2D, x: number, y: number, size = MINES_CELL, h = size): void {
   const w = size;
   const u = w / 47.75;
-  const r = 5 * u;
-  const x0 = x + 1.4 * u;
-  const y0 = y + 1.4 * u;
-  const w0 = w - 2.8 * u;
-  const h0 = h - 2.8 * u;
+  const x0 = x + 0.8 * u;
+  const y0 = y + 0.8 * u;
+  const w0 = w - 1.6 * u;
+  const h0 = h - 1.6 * u;
   ctx.save();
-  ctx.fillStyle = MINES_ART.coverRim;
-  roundRect(ctx, x0, y0, w0, h0, r);
-  ctx.fill();
-  const inset = 1.5 * u;
-  const g = ctx.createLinearGradient(0, y0, 0, y0 + h0);
-  g.addColorStop(0, MINES_ART.coverHi);
-  g.addColorStop(0.4, MINES_ART.cover);
-  g.addColorStop(1, MINES_ART.coverLo);
-  roundRect(ctx, x0 + inset, y0 + inset, w0 - 2 * inset, h0 - 2 * inset, r - inset * 0.6);
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.save();
+  roundRect(ctx, x0, y0, w0, h0, 4.6 * u);
   ctx.clip();
+  const g = ctx.createLinearGradient(0, y0, 0, y0 + h0);
+  g.addColorStop(0, "#f6f1e6");
+  g.addColorStop(0.05, MINES_ART.coverHi);
+  g.addColorStop(0.45, MINES_ART.cover);
+  g.addColorStop(1, MINES_ART.coverLo);
+  ctx.fillStyle = g;
+  ctx.fillRect(x0, y0, w0, h0);
   const grain = stoneGrain();
-  if (grain) ctx.drawImage(grain, x0, y0, w0, h0);
-  const foot = ctx.createLinearGradient(0, y0 + h0 - 5.5 * u, 0, y0 + h0 - inset);
-  foot.addColorStop(0, "rgba(120,138,140,0)");
-  foot.addColorStop(1, "rgba(120,138,140,0.5)");
-  ctx.fillStyle = foot;
-  ctx.fillRect(x0, y0 + h0 - 5.5 * u, w0, 5.5 * u);
-  const side = ctx.createLinearGradient(x0 + w0 - 4 * u, 0, x0 + w0 - inset, 0);
-  side.addColorStop(0, "rgba(150,160,160,0)");
-  side.addColorStop(1, "rgba(150,160,160,0.34)");
-  ctx.fillStyle = side;
-  ctx.fillRect(x0 + w0 - 4 * u, y0, 4 * u, h0);
-  ctx.restore();
-  // The nicks: a dark line inside each corner of the rim, the foot's the darker.
-  const q = r - inset * 0.4;
-  ctx.lineWidth = 1.1 * u;
-  for (const [cx, cy, from, dark] of [
-    [x0 + inset + q, y0 + inset + q, Math.PI, 0.42],
-    [x0 + w0 - inset - q, y0 + inset + q, -Math.PI / 2, 0.42],
-    [x0 + w0 - inset - q, y0 + h0 - inset - q, 0, 0.85],
-    [x0 + inset + q, y0 + h0 - inset - q, Math.PI / 2, 0.85],
-  ] as const) {
-    ctx.strokeStyle = `rgba(28,22,44,${dark})`;
-    ctx.beginPath();
-    ctx.arc(cx, cy, q, from + 0.15, from + Math.PI / 2 - 0.15);
-    ctx.stroke();
+  if (grain) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(grain, x + w * 0.09, y + h * 0.083, w * 0.82, h * 0.834);
   }
+  const sand = ctx.createLinearGradient(0, y0, 0, y0 + h0);
+  sand.addColorStop(0.2, "rgba(222,206,176,0)");
+  sand.addColorStop(0.75, "rgba(222,206,176,0.75)");
+  sand.addColorStop(1, "rgba(222,206,176,0.4)");
+  ctx.fillStyle = sand;
+  ctx.fillRect(x0, y0, 2.6 * u, h0);
+  ctx.fillStyle = "rgba(226,218,204,0.9)";
+  ctx.fillRect(x0, y0, 1 * u, h0);
+  const side = ctx.createLinearGradient(x0 + w0 - 4.4 * u, 0, x0 + w0 - 1.6 * u, 0);
+  side.addColorStop(0, "rgba(206,208,204,0)");
+  side.addColorStop(1, "rgba(206,208,204,0.95)");
+  ctx.fillStyle = side;
+  ctx.fillRect(x0 + w0 - 4.4 * u, y0, 4.4 * u, h0);
+  const foot = ctx.createLinearGradient(0, y0 + h0 - 5 * u, 0, y0 + h0 - 1.8 * u);
+  foot.addColorStop(0, "rgba(192,194,190,0)");
+  foot.addColorStop(1, "rgba(192,194,190,1)");
+  ctx.fillStyle = foot;
+  ctx.fillRect(x0, y0 + h0 - 5 * u, w0, 5 * u);
+  ctx.fillStyle = "rgba(214,210,204,0.9)";
+  ctx.fillRect(x0, y0 + h0 - 1 * u, w0, 1 * u);
   ctx.restore();
 }
 
@@ -270,7 +275,7 @@ export function paintMinesNumber(ctx: CanvasRenderingContext2D, n: number, cx: n
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = MINES_NUMBER_COLOURS[n]!;
-  ctx.fillText(String(n), cx, cy + fs * 0.345);
+  ctx.fillText(String(n), cx, cy + fs * 0.332);
   ctx.restore();
 }
 
@@ -282,13 +287,13 @@ export function paintMinesFlag(ctx: CanvasRenderingContext2D, x: number, y: numb
   if (alpha <= 0) return;
   const u = Math.min(size / 47.75, h / 42);
   const left = x + size / 2 - 11.4 * u;
-  const top = y + h / 2 - 15.8 * u + dy;
+  const top = y + h / 2 - 14.8 * u + dy;
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.fillStyle = "rgba(90,70,60,0.22)";
   ctx.fillRect(left + 2.4 * u, top + 17.4 * u, 26 * u, 1.4 * u);
-  ctx.fillStyle = "#231C30";
-  ctx.fillRect(left - 1 * u, top, 2.1 * u, 32 * u);
+  ctx.fillStyle = "#262A3C";
+  ctx.fillRect(left - 1 * u, top, 2.2 * u, 32 * u);
   const cloth = ctx.createLinearGradient(0, top, 0, top + 17.4 * u);
   cloth.addColorStop(0, gold ? "#FFE9A6" : "#F0303A");
   cloth.addColorStop(0.2, gold ? "#F2C75C" : "#EC2432");

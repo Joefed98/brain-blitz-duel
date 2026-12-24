@@ -136,13 +136,13 @@
   align-items: center;
   justify-content: center;
   width: var(--lb-btn-w, 108px);
-  height: 50px;
+  height: var(--lb-btn-h, 50px);
   min-width: 0;
-  max-height: 50px;
-  min-height: 50px !important;
+  max-height: var(--lb-btn-h, 50px);
+  min-height: var(--lb-btn-h, 50px) !important;
   padding: 1px 0 0;
   border: 0 !important;
-  border-radius: 11px !important;
+  border-radius: var(--lb-btn-r, 11px) !important;
   color: var(--lb-btn-ink, white) !important;
   font-family: var(--jz-font, inherit);
   font-size: 16px;

@@ -5,14 +5,13 @@ Compared at 390x844 and 375x667 on Easy and Expert against the "After" columns. 
 
 ## Play screen (`look/mid-play.png`)
 
-1. **Easy's squares are square, the picture's are not.** At 390x844 the picture stretches Easy's squares to 47.8 x 56.4 px to
-   fill the screen; at 375x667 it squashes them to 46 x 41.7. Rule 3 at the top of `puzzle-finals.md` says Easy boards keep
-   square squares and never stretch, so Easy is 47.8 x 47.8 centred at 390x844 and 41.8 x 41.8 at 375x667. Normal, Hard and
-   Expert fill the space as pictured (at most a quarter off square). To go back to the picture, pass `square: false` where
+1. **Easy's squares are square, the picture's are not** (rule 3 at the top of `puzzle-finals.md`: Easy boards never stretch).
+   Normal, Hard and Expert fill the space as pictured. To go back to the picture, pass `square: false` where
    `src/puzzles/minesweeper.tsx` calls `minesViewGeo`.
-2. Where Easy leaves the violet ground bare it carries the game's hexagons very faintly (5% violet). The picture has no bare
-   ground to copy.
-3. The stone's grain is drawn in code, so its mottling falls in different places.
+2. Where Easy leaves the violet ground bare it carries the game's hexagons very faintly (a rule of the brief). The other
+   levels leave none bare and draw none, as pictured.
+3. ~~The stone's grain falls in different places.~~ Matched 24 December: the mottling is the picture's own, read off its
+   covers; so are the stone's edges, the gap between stones, the flag's height, the numbers and the buttons' height.
 4. The count has no pill (the note), and reads "1 mine left" where there is one.
 
 ## Finish (`finish/finishes.png`)
@@ -20,11 +19,12 @@ Compared at 390x844 and 375x667 on Easy and Expert against the "After" columns. 
 1. The board is square on Easy, so the beam and rings start from the same square a little higher or lower on the screen.
 2. A mine never flagged takes a flag on the win, and shows as the iron mine through its cover on the loss. The pictures only
    show boards with every mine flagged.
-3. The finish plays in the arcade stage's end hold (Minefield runs on `ArcadeCanvasStage`), as the guide's table says.
+3. ~~The loss's rings stay as wide as on the glint.~~ Matched 24 December: they draw in and the flags pale, as pictured.
 
 ## Performance box (`box/performance.png`)
 
-1. The fine moire in the beam is a smooth gradient.
+1. ~~The fine moire in the beam is a smooth gradient.~~ Matched 24 December, with the lettering's weight and places.
+2. It sits a few pixels lower: its place on the screen is the shared box host's.
 
 ## On phones with a notch or a home bar
 
@@ -33,8 +33,11 @@ The background fades to the app's black behind the notch and the home bar, as ev
 
 ## With the game's own results (`docs/design/build-sheets-dec-2026/minesweeper/`, 24 December)
 
-1. **The box's words are the stored ones.** Parts read "Safe squares", "Accuracy", "Speed" where the picture writes its own names, and the line is the
-   answer screen's ("Solved in 7.4 s", "57 of 60 safe squares").
-2. A loss shows its three stored parts, Accuracy and Speed at 0 ("57 of 60 safe squares" under them). The picture shows two.
+1. Settled by Joe, 24 December: the parts keep their stored names ("Safe squares", "Accuracy", "Speed"), and a loss shows its
+   three stored parts.
+2. The line is the signed one on a win ("51 safe squares, no hits"), from the stored figures. On a loss the count still
+   covered is not stored, so the line is the answer screen's ("57 of 60 safe squares").
 3. In Practice the header's timer reads a red 0 through the finish, on a win too; the picture keeps the green ring. That is
    the shared Practice screen (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : ...}`), not this game.
+4. In the sheet the chosen button is a brighter yellow because the tool's mouse is resting on it; on a touch screen it is
+   the picture's colour.

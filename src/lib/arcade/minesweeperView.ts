@@ -26,7 +26,7 @@ export interface MinesViewGeo {
 }
 
 /** The play area's margins round the board (CSS px): the sides, the count's row above and the gap to the buttons. */
-export const MINES_PAD = { side: 4, top: 37, foot: 6 } as const;
+export const MINES_PAD = { side: 4, top: 37, foot: 5 } as const;
 /** The furthest a square may leave square, either way, on the boards that fill the space. */
 const STRETCH = 1.25;
 
