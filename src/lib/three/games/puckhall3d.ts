@@ -9,7 +9,7 @@ import {
   AdditiveBlending, SphereGeometry, Vector2, Vector3, type Sprite, type Material, type MeshPhysicalMaterial, type Object3D,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { PR3_TRIAL, PR_PILLAR_R, PR_PR, PR_U, prBarX, prDealOf, type PrState } from "@/lib/arcade/puckrush";
+import { PR2_TRIAL, PR3_TRIAL, PR_PILLAR_R, PR_PR, PR_U, prBarX, prDealOf, prLevelAt, type PrState } from "@/lib/arcade/puckrush";
 import { drawPuckLookOver, plFrame, plGlassLights, plKeeper, plKnobFlex, plLampGlow, plPuckShown, type PlFrame } from "@/lib/arcade/puckrushLook.renderer";
 import { prLiveView } from "@/lib/arcade/puckrush.renderer";
 import { prBarClock, prCamera, prCamPose, prPuckLift } from "@/lib/arcade/puckrushView";
@@ -22,7 +22,6 @@ const tu = (v: number) => v / PR_U;
 const MINT = "#5dffa6";
 const MAGENTA = "#ff3fa0";
 const CYAN = "#2fd8ff";
-const GOLD = "#ffb93a";
 /* design-lint-ignore-end */
 const [HW, HL, RAIL_H] = [1, 1.8, 0.13];
 /** The goal's half width and the hood's front, as modelled; the hood's lamps sit this high, this far apart. */
@@ -55,7 +54,6 @@ class PuckHall implements ThreeView<PrState> {
   private readonly knob = new Group();
   private readonly rings: Mesh[] = [];
   private readonly pillars: Mesh[] = [];
-  private readonly caps: MeshPhysicalMaterial[] = [];
   private readonly bar: Group | null = null;
   private readonly lamps: Lamp[] = [];
   private readonly lampParts: Object3D[] = [];
@@ -120,18 +118,19 @@ class PuckHall implements ThreeView<PrState> {
     });
     this.puck.scale.setScalar(R.puck);
     this.buildStick();
-    for (const [x, y] of rules.pillars) {
+    // Every pillar and the bar the level has: on Normal they come and go from serve to serve (`place`).
+    const course = PR2_TRIAL[prLevelAt(state as PrState)];
+    for (const [x, y] of course.pillars) {
       const p = kit.prop("pillar", (m, name) => {
         if (name !== "cap") return;
         m.emissive.set(CYAN);
         m.emissiveIntensity = 1.5;
-        this.caps.push(m);
       });
       p.scale.set(R.pillar / 1.03, 0.105, R.pillar / 1.03);
       p.position.copy(b(tu(x), tu(y), 0));
       this.pillars.push(p);
     }
-    if (rules.bar) this.bar = this.buildBar(tu(rules.bar.half));
+    if (course.bar) this.bar = this.buildBar(tu(course.bar.half));
     this.streak = this.buildStreak();
     this.glass = new FloorLights(kit, 2 * HW, 2 * HL);
     this.moving = [this.keeper, this.puck, this.stick, ...this.pillars, ...(this.bar ? [this.bar] : []), this.streak, this.glass.mesh];
@@ -383,9 +382,9 @@ class PuckHall implements ThreeView<PrState> {
       r.geometry.setDrawRange(0, lit * 6);
     }
     const deal = prDealOf(s);
+    for (const p of this.pillars) p.visible = deal.rules.pillars.length > 0;
+    if (this.bar) this.bar.visible = !!deal.rules.bar;
     if (this.bar && deal.rules.bar) this.bar.position.copy(b(tu(prBarX(deal, prBarClock(s))), tu(deal.rules.bar.y), 0));
-    const gold = f.fin?.win && f.fin.t > 800;
-    for (const c of this.caps) c.emissive.set(gold ? GOLD : CYAN);
     this.lamps.forEach((l, i) => {
       const a = plLampGlow(s, f.fin, i);
       l.bulb.material = a > 0 ? l.on : l.off;

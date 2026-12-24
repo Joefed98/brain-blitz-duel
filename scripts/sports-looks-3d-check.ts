@@ -199,13 +199,13 @@ if (wanted("puckrush")) {
   const { threeView } = await import("../src/lib/three/games/puckrush3d");
   const tu = (v: number) => v / P.PR_U;
   const parts = models("public/3d/puckrush/puckhall.glb");
+  let course = true, bars = 0;
   let off = 0, seen = 0, drawn = 0, same = true;
   for (const level of P.PR_LEVEL_ORDER)
     for (const seed of [2, 4242]) {
       const at = new Map(P.prOracleEvents(seed, level, 3).map((e) => [e.t, e]));
       let s = P.puckRushGameFor(level, 3).init(seed);
       const view = puckHallOn(blindHost(), parts, s) as unknown as { place(s: unknown, view: object): void; draw(s: unknown, size: object, ratio: number): void; keeper: Object3D; puck: Object3D; stick: Object3D; pillars: Object3D[]; bar: Object3D | null };
-      const rules = P.prDealOf(s).rules;
       while (!s.ended) {
         s = P.prStep(s, at.get(s.tick + 1) ?? null);
         const before = JSON.stringify(s);
@@ -213,6 +213,9 @@ if (wanted("puckrush")) {
         drawn++;
         if (JSON.stringify(s) !== before) same = false;
         if (s.tick % 97 || s.ended) continue;
+        // this serve's own pillars and bar, and no others
+        const rules = P.prDealOf(s).rules;
+        if (view.pillars.filter((p) => p.visible).length !== rules.pillars.length || !!view.bar?.visible !== !!rules.bar) course = false;
         for (const size of SCREENS) {
           const cam = V.prCamera(size.width, size.height, "stick");
           const round = (o: Object3D, x: number, y: number, r: number) => {
@@ -224,6 +227,7 @@ if (wanted("puckrush")) {
           if (s.phase === P.PR_LIVE) round(view.puck, tu(s.x), tu(s.y), tu(P.PR_PR));
           rules.pillars.forEach(([x, y], i) => round(view.pillars[i]!, tu(x), tu(y), tu(P.PR_PILLAR_R)));
           if (rules.bar && view.bar) {
+            bars++;
             const b = box(view.bar);
             const [x, y] = [tu(P.prBarX(P.prDealOf(s), V.prBarClock(s))), tu(rules.bar.y)];
             const px = V.prScaleAt(cam, x, y);
@@ -234,6 +238,7 @@ if (wanted("puckrush")) {
       }
     }
   ok(off <= 2, `Puck Rush 3D bounds: ${seen.toLocaleString("en-GB")} pucks, sticks, keepers, pillars and bars within ${off.toFixed(2)} px of the sim's`);
+  ok(course && bars > 0, `Puck Rush 3D course: each serve shows its own pillars and bar (${bars} bars)`);
   ok(same, `Puck Rush 3D observe: ${drawn.toLocaleString("en-GB")} states of 8 runs drawn, none changed`);
   weight("Puck Rush", "puckrush", "puckhall", PUCKHALL_3D_BYTES, PUCKHALL_3D_BOUNDS, 300_000);
   loading("Puck Rush", "puckrush", threeView.supports({ rev: P.PUCKRUSH_REV_STICK } as never), ["src/lib/arcade/puckrush.ts", "src/lib/arcade/puckrushView.ts", "src/lib/arcade/puckrushLook.renderer.ts", "src/lib/arcade/lookFinish.ts", "src/puzzles/puckrush.tsx"]);
