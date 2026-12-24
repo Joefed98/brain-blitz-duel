@@ -4,6 +4,7 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { rallyOutcome, RALLY_FINISH_MS } from "@/lib/arcade/rallyTable.renderer";
 import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
 import { RallyBox } from "@/components/roundEnd/retro/RallyBox";
+import { rallyBoxLine } from "@/components/roundEnd/retro/lines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { RALLY_REV_PLACE } from "@/lib/arcade/rally";
@@ -384,5 +385,6 @@ export const rallyPuzzle: PuzzleDefinition = {
     Box: RallyBox,
     boxParts: ["Blue returns", "Gold returns", "Setups", "Finishes"],
     marquee: true,
+    line: rallyBoxLine,
   }),
 };

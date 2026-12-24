@@ -5,6 +5,8 @@
  * Display only: everything is read from the state. The court is drawn through rallyCourt.ts's kind of camera, so a ball,
  * a bumper, a target and the paddle stand where the sim has them, at the sim's own widths.
  */
+import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
+import { noteHud } from "./hudPlacement";
 import { scoreOutcome, type FinishLengths, type RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
@@ -589,17 +591,20 @@ function burst(c: Ctx, v: View, h: Hit, age: number): void {
 }
 
 /** The blue balls left, top left. */
-function lives(c: Ctx, left: number, of: number): void {
+function lives(c: Ctx, left: number, of: number, unit: number): void {
+  if (!livesOnCanvas(left)) return;
   const n = Math.max(left, of);
+  // Clear of the far wall, which starts 47 px in: Easy's four stand closer.
+  const k = n > 3 ? 0.8 : 1;
   for (let i = 0; i < n; i++) {
-    const x = 9 + i * 11;
+    const { x, y } = livesSlot(i, { unit, size: (10 * k) / unit, gap: (n > 3 ? 1 : 2) / unit });
     if (i < left) {
-      halo(c, x, 12, 10, BLUE, 0.7);
-      ringAt(c, x, 12, 4.4, "#7CB8FF");
-      ringAt(c, x - 0.6, 11.4, 2.8, "#F0FCFF");
+      halo(c, x, y, 13 * k, BLUE, 0.85);
+      ringAt(c, x, y, 5 * k, "#7CB8FF");
+      ringAt(c, x - 0.6, y - 0.6, 3.3 * k, "#F0FCFF");
     } else {
-      ringAt(c, x, 12, 4.2, "#3A3470");
-      ringAt(c, x, 12, 2.4, "#0C0A2C");
+      ringAt(c, x, y, 4.8 * k, "#3A3470");
+      ringAt(c, x, y, 2.4 * k, "#0C0A2C");
     }
   }
 }
@@ -674,7 +679,7 @@ function winFloor(c: Ctx, n: Scene, e: SignedEnd): void {
   for (let r = 0; r < rows; r++) {
     // They light from the paddle up, and go out the same way.
     const up = 1 - r / rows;
-    const on = from(t, 560 + up * 700, 760 + up * 760) * (1 - from(t, 2050 + up * 420, 2300 + up * 560));
+    const on = from(t, 560 + up * 700, 860 + up * 1100) * (1 - from(t, 1900 + up * 500, 2300 + up * 560));
     if (on <= 0) continue;
     const y0 = cam.yF + (3.4 + r * 1.02) * cell;
     const ink = r % 3 === 0 ? "#FF8A2C" : "#FFD23C";
@@ -682,7 +687,7 @@ function winFloor(c: Ctx, n: Scene, e: SignedEnd): void {
       const edge = Math.abs(i - 6.5) / 6.5;
       const a = on * Math.max(0, 1 - edge * Math.max(0, 1.4 - on * 1.5)) * (0.74 + ((i * 5 + r * 3) % 4) * 0.07);
       if (a <= 0.02) continue;
-      const [p, q, u, w] = [at(RALLY_WALL + i * cell + 3, y0 + 4), at(RALLY_WALL + (i + 1) * cell - 3, y0 + 4), at(RALLY_WALL + (i + 1) * cell - 3, y0 + cell * 0.8), at(RALLY_WALL + i * cell + 3, y0 + cell * 0.8)];
+      const [p, q, u, w] = [at(RALLY_WALL + i * cell + 3, y0 + 4), at(RALLY_WALL + (i + 1) * cell - 3, y0 + 4), at(RALLY_WALL + (i + 1) * cell - 3, y0 + cell * 0.88), at(RALLY_WALL + i * cell + 3, y0 + cell * 0.88)];
       fillShape(c, [[p.x, p.y], [q.x, q.y], [u.x, u.y], [w.x, w.y]], inkAt(ink, a));
     }
   }
@@ -692,7 +697,7 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const t = e.ms;
   const { frame, tx, ty } = n;
   const path = way(n);
-  const settle = 1 - 0.45 * from(t, 2300, 3000);
+  const settle = 1 - 0.1 * from(t, 2300, 3000);
   // Bars of light in off the rails.
   const bars = from(t, 640, 1300) * (1 - from(t, 2500, 3150));
   if (bars > 0)
@@ -706,7 +711,7 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   // The court's frame, drawn on from the near end.
   const draw = from(t, 120, 900);
   const [fl, fr, nr, nl] = frame;
-  for (const [grow, w] of [[0, 2.6], [4, 1.2]] as const) {
+  for (const [grow, w] of [[0, 3.2], [4, 1.6]] as const) {
     const pts: Point[][] = [
       [[W / 2, nr[1] + grow], [nr[0] + grow, nr[1] + grow], [fr[0] + grow, fr[1] - grow], [W / 2, fr[1] - grow]],
       [[W / 2, nl[1] + grow], [nl[0] - grow, nl[1] + grow], [fl[0] - grow, fl[1] - grow], [W / 2, fl[1] - grow]],
@@ -716,7 +721,7 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   // The arcs in front of the paddle.
   const arcs = from(t, 260, 620);
   if (arcs > 0)
-    for (const r of [72, 95, 118]) neon(c, "#FFC83C", arcs * 0.62, 1.4, () => c.ellipse(W / 2, nr[1], r, r, 0, Math.PI, TAU));
+    for (const r of [72, 95, 118]) neon(c, "#FFC83C", arcs * 0.8, 1.6, () => c.ellipse(W / 2, nr[1], r, r, 0, Math.PI, TAU));
   // The wave up the court.
   for (const at of [700, 950, 1250]) {
     const k = from(t, at, at + 1500);
@@ -731,8 +736,8 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     line(c, "#FFD23C", beam * 0.9, 13, path, shot);
     c.restore();
   }
-  line(c, "#FFD23C", 0.95, 2.2, path, shot);
-  line(c, "#FFD23C", 0.95 * from(t, 150, 420), 2.2, [[tx, ty], [fl[0], fl[1] - 1]], from(t, 150, 520));
+  line(c, "#FFD23C", 1, 3, path, shot);
+  line(c, "#FFD23C", from(t, 150, 420), 3, [[tx, ty], [fl[0], fl[1] - 1]], from(t, 150, 520));
   for (let i = 0; i < 7; i++) {
     const k = Math.min(1, shot * 1.05 - i * 0.09);
     if (k <= 0 || beam <= 0) continue;
@@ -795,7 +800,7 @@ function drainNeon(c: Ctx, n: Scene, e: SignedEnd): void {
       const s = n.v.at(0, n.v.cam.yF).s;
       const half = (fr[0] - fl[0]) / 2 + ((nr[0] - nl[0]) / 2 - (fr[0] - fl[0]) / 2) * ((wy - fr[1]) / (nr[1] - fr[1]));
       const far = 1 - Math.max(0, Math.min(1, ((nr[1] - wy) / (nr[1] - fr[1]) - from(t, 160, 1000) * 1.3) * 3));
-      line(c, i % 2 ? "#B060FF" : "#38D8FF", wave * far * (0.4 + ((i * 3) % 4) * 0.16), 1.6, [[W / 2 - half, wy], [W / 2, wy + 44 * s * from(t, 160, 900)], [W / 2 + half, wy]]);
+      line(c, i % 2 ? "#B060FF" : "#38D8FF", wave * far * (0.55 + ((i * 3) % 4) * 0.14), 1.7, [[W / 2 - half, wy], [W / 2, wy + 84 * s * from(t, 160, 900)], [W / 2 + half, wy]]);
     }
   // The rails light to the far end.
   const up = from(t, 700, 2300);
@@ -920,6 +925,8 @@ export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; h
   const still = reducedMotion();
   const waiting = (s.relaunch ?? 0) > s.tick;
 
+  noteHud({ label: "Finishes", value: String(s.atk!.standards + s.atk!.difficults), main: true });
+  noteHud({ label: "Setups", value: String(s.atk!.setups) });
   ctx.save();
   ctx.scale(scale, scale);
   let n: Scene | null = null;
@@ -986,7 +993,7 @@ export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; h
       c.stroke();
     }
     if (!end) for (const q of memo.hits) burst(c, v, q, s.tick - q.tick);
-    lives(c, s.lives ?? 0, s.atk!.lv.lives);
+    lives(c, s.lives ?? 0, s.atk!.lv.lives, 1 / scale);
   });
   if (end && n) {
     if (end.won) winNeon(ctx, n, end);
