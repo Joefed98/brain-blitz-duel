@@ -1,6 +1,10 @@
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { heldHorizontal, useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
+import { rallyOutcome, RALLY_FINISH_MS } from "@/lib/arcade/rallyTable.renderer";
+import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
+import { RallyBox } from "@/components/roundEnd/retro/RallyBox";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { RALLY_REV_PLACE } from "@/lib/arcade/rally";
 import { rallyAttackParts, RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
@@ -92,8 +96,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<RallyState>(rallyGame.init(seed));
   // rallyRev 16 (the Retro redesign): the world fills the slot, and the 3D table draws it where the device allows.
+  // rallyRev 17's signed look (Dec 2026) is drawn in 2D.
   const placing = data?.rallyRev === RALLY_REV_PLACE || data?.rallyRev === RALLY_REV_ATTACK;
-  const three = useArenaThreeView<RallyState>(placing ? "rally" : undefined, !!data, state);
+  const three = useArenaThreeView<RallyState>(data?.rallyRev === RALLY_REV_PLACE ? "rally" : undefined, !!data, state);
   const threeRef = useRef(three);
   threeRef.current = three;
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
@@ -242,7 +247,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (deadAt.current === null) {
           deadAt.current = time;
           // rallyRev 16: its in-world finish plays before the marquee (WORLD_END_MS).
-          endHold = retroFinishHoldMs("rally") + (state.current.place && !reducedMotion() ? WORLD_END_MS : 0);
+          // rallyRev 17: its signed finish, then RUN BANKED.
+          endHold = state.current.atk ? signedEndHoldMs(rallyOutcome(state.current), RALLY_FINISH_MS) : retroFinishHoldMs("rally") + (state.current.place && !reducedMotion() ? WORLD_END_MS : 0);
           draftRef.current?.(encode());
         } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
           finish();
@@ -370,4 +376,11 @@ export const rallyPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: arcadeRoundEnd<RallyState>({
+    outcome: rallyOutcome,
+    finishMs: RALLY_FINISH_MS,
+    Box: RallyBox,
+    boxParts: ["Blue returns", "Gold returns", "Setups", "Finishes"],
+    marquee: true,
+  }),
 };
