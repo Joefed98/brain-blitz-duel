@@ -1,6 +1,10 @@
 /** Three Cups cupsRev 2 (docs/gameplay/games/cups.md): every shuffle played, swaps an eye can follow, honest fakes, and 200 on every deal. */
 import { CUPS_MAX_STEP, CUPS_REV_PLAY, cupsFakeReach, cupsHardestMiss, cupsPlay, cupsSlowed } from "../../src/lib/duel/attentionPlay/threeCups";
-import { CUPS_PICK_MS, CUPS_RESULT_MS, cupsAnswerOf, cupsLimitFor, cupsOpenMs, cupsPoses, cupsShuffleMs, cupsTimeLimitMs, encodeCupsLog, CUPS_INTRO_MS, type CupsPick, type CupsPuzzleData, type CupsRound } from "../../src/lib/duel/cups";
+import { CUPS_PICK_MS, CUPS_RESULT_MS, cupsAnswerOf, cupsLimitFor, cupsOpenMs, cupsPoses, cupsShuffleMs, cupsTimeLimitMs, encodeCupsLog, replayCups, CUPS_INTRO_MS, type CupsPick, type CupsPuzzleData, type CupsRound } from "../../src/lib/duel/cups";
+import { puzzlePrepMs } from "../../src/lib/duel/catalogue";
+import { TIME_CLAIM_TOLERANCE_MS } from "../../src/lib/duel/grade";
+import { practiceReceiptMsRemaining, practiceTrustedMs } from "../../src/lib/duel/practiceReceipt";
+import { gradeRoomAnswer } from "../../src/lib/duel/roomGrade.server";
 import { splitPuzzle } from "../../src/lib/duel/secrets";
 import { LEVELS, dealAt, dealsPerLevel, extraOf, gradeAnswer, norm, type Fail } from "./lib";
 
@@ -39,6 +43,49 @@ function furthestStep(round: CupsRound, fps: number): number {
   return far;
 }
 
+/**
+ * closeRev 1 (24 Dec 2026): the same log sent at the same moment settles the same in a room, however long it took to
+ * arrive within the network allowance, and in Practice with a receipt or without one; proved a millisecond each side of the last window's close.
+ */
+function checkLastClose(p: CupsPuzzleData, tag: string, fail: Fail) {
+  const limit = cupsTimeLimitMs(p);
+  const everywhere = (puzzle: CupsPuzzleData, log: string, sentAt: number) => {
+    const ms = limit - sentAt;
+    const start = 1_000_000;
+    const at = (lag: number) => start + puzzlePrepMs(puzzle as never) + sentAt + lag;
+    const room = (lag: number) => gradeRoomAnswer(puzzle as never, { phase: "puzzle", phaseStartedAt: new Date(start).toISOString(), nowMs: at(lag) }, log, ms).graded;
+    const practice = (lag: number) => {
+      const received = practiceReceiptMsRemaining(puzzle as never, { dealtAt: start - 9_000, startAt: start, nowMs: at(lag) });
+      return gradeAnswer(puzzle, log, practiceTrustedMs(puzzle as never, ms, received).ms, undefined, received);
+    };
+    // Past the network allowance both hold the claim to the server's own receipt: still the same as each other.
+    if (norm(room(4_000)) !== norm(practice(4_000))) fail(`${tag}: a log ${sentAt} ms in, 4 s on its way, grades differently in a room and in Practice`);
+    return [gradeAnswer(puzzle, log, ms), ...[0, 80, 1_200, TIME_CLAIM_TOLERANCE_MS].flatMap((lag) => [room(lag), practice(lag)])];
+  };
+  const missed = (g: { extra?: unknown }) => extraOf(g as never)["missed"];
+  const one = (all: ReturnType<typeof everywhere>, what: string) => {
+    if (new Set(all.map(norm)).size !== 1) fail(`${tag}: ${what} grades differently by path or delay (${all.map((g) => `${g.score}/${String(missed(g))}`).join(" ")})`);
+    return all[0]!;
+  };
+  // Nothing picked: the last window closes at `close`, and a claim is allowed TIME_CLAIM_TOLERANCE_MS.
+  const close = replayCups(p, []).endMs!;
+  const edge = close - TIME_CLAIM_TOLERANCE_MS;
+  const [before, on] = [one(everywhere(p, "", edge - 1), "an empty log 1 ms before the last close"), one(everywhere(p, "", edge), "an empty log at the last close")];
+  if (missed(before) !== 11 || missed(on) !== 12 || before.score !== 0 || on.score !== 0) fail(`${tag}: an empty log misses ${String(missed(before))} before the last close and ${String(missed(on))} at it`);
+  if (missed(one(everywhere(p, "", limit), "an empty log at the buzzer")) !== 12) fail(`${tag}: an empty log at the buzzer misses other than 12`);
+  // Eleven right and the last window left to close: sent as the phone sends it, at the close, it is a finish everywhere.
+  const eleven = run(p, 800, (k) => (k === 11 ? "late" : "right"));
+  const shut = replayCups(p, eleven).endMs!;
+  const done = one(everywhere(p, encodeCupsLog(eleven), shut), "eleven right and a missed last");
+  if (!done.isCorrect || missed(done) !== 1) fail(`${tag}: eleven right and a missed last is no finish (${done.score})`);
+  // A last pick is kept to the millisecond it was made, whatever the time left says.
+  const twelve = run(p, 800);
+  if (one(everywhere(p, encodeCupsLog(twelve), twelve[11]!.t), "twelve right").score !== 200) fail(`${tag}: twelve right, sent on the last pick, is not 200`);
+  // A round stored before closeRev keeps its own rule: Practice walks to the round's end.
+  const older: CupsPuzzleData = { ...p, play: { fullPickMs: p.play!.fullPickMs } };
+  if (missed(gradeAnswer(older, "", limit - edge + 1)) !== 12) fail(`${tag}: a round with no closeRev grades differently from before`);
+}
+
 export function checkCups(fail: Fail): string {
   // A fake: a real swap's own motion at first, never past half way, then all the way back.
   const real: CupsRound = { cups: 3, start: 0, swapMs: 1_000, moves: [[0, 1, 0]] };
@@ -66,6 +113,7 @@ export function checkCups(fail: Fail): string {
       const limit = cupsTimeLimitMs(p);
       if (p.cupsRev !== CUPS_REV_PLAY || !cupsPlay(p)) { fail(`${tag}: rev ${p.cupsRev}`); continue; }
       if (p.rounds.length !== 12 || 12 - p.allowedErrors !== need || limit !== secs * 1000 || cupsLimitFor(p.rounds) > limit) fail(`${tag}: ${p.rounds.length} shuffles, ${limit} ms, slowest ${cupsLimitFor(p.rounds)}`);
+      if (i < 12) checkLastClose(p, tag, fail);
       const swaps = (r: CupsRound) => r.moves.filter((m) => !m[2]).length;
       if (swaps(p.rounds[0]!) !== first || swaps(p.rounds[11]!) !== last || p.rounds.flatMap((r) => r.moves).filter((m) => m[2] === 2).length !== fakes || p.rounds.some((r) => r.moves.some((m) => m[2] === 1))) fail(`${tag}: ${swaps(p.rounds[0]!)} to ${swaps(p.rounds[11]!)} swaps`);
       if (p.rounds.some((r, k) => r.cups !== (k + 1 >= fifth ? 5 : k + 1 >= fourth ? 4 : 3))) fail(`${tag}: cups ${p.rounds.map((r) => r.cups)}`);

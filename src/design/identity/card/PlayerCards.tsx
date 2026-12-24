@@ -160,7 +160,7 @@ function Emblem({ tier }: { tier: string }) {
 function Pill({ rank, playerNumber }: { rank: CardPlayer["rank"]; playerNumber: number | null | undefined }) {
   const label = rank ? tierLabel(rank.tier) : null;
   return (
-    <span className="jzcard-pill" data-card-pill="">
+    <span className="jzcard-pill" data-card-pill={!(rank && label) && playerNumber ? "number" : ""}>
       {rank && label ? (
         <>
           <span className="jzcard-pill-label">{label}</span>
@@ -491,6 +491,66 @@ export function PlayerChip({ player, label, signature = false, size = 34, after 
       </span>
       {player.kind === "card" && player.rank ? <Emblem tier={player.rank.tier} /> : null}
       {after}
+    </span>
+  );
+}
+
+/* ---------------------------------------------------------------- the step card */
+
+/** The art behind a step card's avatar: the whole window filled, whatever its size (`slice`), so one crop fits every phone. */
+function StepArt({ artId, prefix, founder }: { artId: string; prefix: string; founder: string }) {
+  const crop = cropFor(artId, 120, 84);
+  const html = useMemo(() => ({ __html: fill(CARD_ARTS[artId] ?? CARD_ARTS[DEFAULT_CARD_ART]!, `${prefix}a-`, founder) }), [artId, prefix, founder]);
+  const ref = useRef<SVGSVGElement>(null);
+  useArtRest(ref);
+  return <svg ref={ref} className="jzcard-art" viewBox={`${crop.x.toFixed(3)} ${crop.y.toFixed(3)} ${crop.w.toFixed(3)} ${crop.h.toFixed(3)}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={html} />;
+}
+
+/**
+ * A player standing on a podium step (24 Dec 2026, the signed winner reveal and match finish): their card art with the
+ * avatar in the middle, their room colour along the top, their name under it ("(you)" on this phone's own). It fills its
+ * column; `height` is its height on a short phone, which a taller screen's styles may raise. `blank` is the "?" card
+ * before the name drops: nobody's name, art or colour reaches it.
+ */
+export function StepCard({ player, height, edge, you = false, blank = false, landing = false }: { player: CardPlayer; height: number; edge?: string | undefined; you?: boolean; blank?: boolean; landing?: boolean }) {
+  const { prefix, known, avatarHtml, tone } = useCardBits(player, "ps");
+  const style = useMemo(() => ({ ["--jzcard-u" as string]: "1px", ["--pc-u" as string]: "1px", ["--step-h" as string]: `${height}px`, ...(edge && !blank ? { ["--step-edge" as string]: edge } : {}) }), [height, edge, blank]);
+  if (blank)
+    return (
+      <span className="jzcard jzcard-step" style={style} data-tone="neutral" data-card-size="mini" data-card-blank="" role="img" aria-label="Player card, not yet revealed" data-skin-off="">
+        <span className="jzcard-step-mark" aria-hidden="true">?</span>
+        <span className="jzcard-step-bar" aria-hidden="true" />
+      </span>
+    );
+  const card = player.kind === "card";
+  const size = "var(--step-av)";
+  return (
+    <span
+      className={`jzcard jzcard-step${landing ? " jzcard-landing" : ""}`}
+      style={style}
+      data-tone={card ? tone : "neutral"}
+      data-card-size="mini"
+      data-card-kind={player.kind}
+      data-frame={card ? known.frame : undefined}
+      data-card-art={card ? known.cardArt : undefined}
+      data-card-height={height}
+      role="img"
+      aria-label={accessibleName(player)}
+      data-skin-off=""
+    >
+      <span className="jzcard-step-window">
+        {card ? (
+          <span className="jzcard-land-art jzcard-step-art">
+            <StepArt artId={known.cardArt} prefix={prefix} founder={playerNumberLabel(player.playerNumber ?? 0)} />
+          </span>
+        ) : null}
+        <span className="jzcard-land-av">
+          {player.kind === "hidden" ? <HiddenDisc size={size} /> : player.kind === "guest" ? <Initial name={player.name} colour={player.guestColour ?? 0} icon={player.guestIcon} size={size} /> : <Ring html={avatarHtml} size={size} />}
+        </span>
+      </span>
+      <span className="jzcard-step-name jzcard-land-name" data-step-own={you ? "" : undefined}>
+        <FitName text={player.kind === "hidden" ? "Hidden player" : you ? `${player.name} (you)` : player.name} min={10} twoLineMin={10} maxHeight={26} className="jzcard-name" data-card-name="" />
+      </span>
     </span>
   );
 }

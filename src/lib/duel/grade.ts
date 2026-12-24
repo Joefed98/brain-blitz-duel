@@ -53,6 +53,7 @@ import { chainRecovers, chainTimeLimitMs, decodeChainAnswer, replayChain } from 
 import { decodeNonoCells, nonoCellsOf, nonoSizeOf, replayNonogram } from "./nonogram";
 import { decodePairFlips, replayPairs } from "./pairmatch";
 import { decodeCupsLog, replayCups } from "./cups";
+import { cupsSettledTo } from "./attentionPlay/threeCups";
 import { decodeFloodMoves, floodColoursOf, floodColsOf, replayFlood } from "./flood";
 import { decodeTileMoves, replayTiles, tilesLayout } from "./tiles";
 import { decodeRingTaps, replayRings } from "./rings";
@@ -3671,7 +3672,7 @@ function gradeUnderRev(
       // here is its fallback only (right picks less wrong ones, as the standard's unfinished credit).
       const latest = latestTapMs(timeLimitMs, receivedMsRemaining);
       const { picks, diag } = decodeCupsLog(answer, latest);
-      const r = replayCups(puzzle, picks, latest);
+      const r = replayCups(puzzle, picks, cupsSettledTo(puzzle, { limitMs: timeLimitMs, msRemaining: ms, graceMs: TIME_CLAIM_TOLERANCE_MS, latestMs: latest, lastPickMs: picks.at(-1)?.t ?? 0 }));
       isCorrect = r.complete && r.wrong + r.missed <= puzzle.allowedErrors;
       correctCount = r.correct;
       errors = r.wrong + r.missed;

@@ -851,7 +851,7 @@ async function mount(type: string, stub: typeof puzzleStub | null) {
   const { gradeAnswer, generatePuzzle } = await import("../src/lib/duel/generate.server");
   const { withSeededRandom } = await import("../src/lib/duel/random");
   const { standardSpecParts } = await import("../src/lib/duel/arcadeBandStd");
-  const { BOX_PARTS_MAX } = await import("../src/components/roundEnd/boxValues");
+  const { BOX_PARTS_MAX, BOX_PARTS_PLAIN } = await import("../src/components/roundEnd/boxValues");
   const { figuresStored } = await import("../src/lib/roundEnd/storedRun");
   type Graded = { score: number; isCorrect: boolean; extra: Record<string, unknown> | null };
   const quiet = console.warn;
@@ -879,12 +879,12 @@ async function mount(type: string, stub: typeof puzzleStub | null) {
     const names = box.parts.map((p) => p.name);
     ok(box.score === g.score, `${what}: the box's score is the stored one`);
     ok(
-      names.length >= 1 && names.length <= BOX_PARTS_MAX && new Set(names).size === names.length,
+      names.length >= 1 && names.length <= BOX_PARTS_PLAIN && new Set(names).size === names.length,
       `${what}: one to four parts, none twice (${names.join(", ") || "none"})`,
     );
     const want = standardSpecParts(puzzle as never)
       .filter((p) => typeof g.extra?.[`part_${p.key}`] === "number")
-      .slice(0, BOX_PARTS_MAX);
+      .slice(0, BOX_PARTS_PLAIN);
     ok(
       want.every((p) => box.parts.some((b) => b.value === g.extra![`part_${p.key}`])),
       `${what}: every stored part shows its stored figure (${JSON.stringify(box.parts)})`,
@@ -895,6 +895,31 @@ async function mount(type: string, stub: typeof puzzleStub | null) {
     const got = box.parts.map((p) => `${p.name} ${p.value}`).join();
     ok(got === parts, `${type}: its box shows ${parts} (${got})`);
   };
+  // A signed five-part box: a game that names five stored parts gets five, in its order; no sixth.
+  ok(BOX_PARTS_PLAIN === 4 && BOX_PARTS_MAX === 5, "four parts unless a game names five");
+  {
+    const { puzzle, answer } = standard.find((s) => s.puzzle.type === "divide")!;
+    const stored = standardSpecParts(puzzle as never).map((p) => p.label);
+    const g = gradeAnswer(puzzle, answer, 0) as Graded;
+    const result = {
+      correct: g.isCorrect,
+      score: g.score,
+      msRemaining: 0,
+      answer,
+      extra: g.extra,
+    };
+    const named = (names?: string[]) =>
+      boxValues(puzzle, result, undefined, names)
+        .parts.map((p) => p.name)
+        .join();
+    ok(stored.length === 5, `divide stores five parts (${stored.join()})`);
+    ok(named(stored) === stored.join(), `divide: five named, five shown (${named(stored)})`);
+    ok(named() === stored.slice(0, 4).join(), "divide: none named, the first four as before");
+    ok(
+      named([...stored, "Time"]) === stored.join(),
+      `divide: never a sixth (${named([...stored, "Time"])})`,
+    );
+  }
   shows("storm", "Survived 140,Gold cells 40,Untouched 20");
   shows("tendrop", "Targets 150,Speed 30,Efficiency 14");
 
@@ -981,8 +1006,8 @@ for (const type of active) {
     `${type}: each finish runs 2.5 to 4 s (${lengths.join()})`,
   );
   ok(
-    !roundEnd.boxParts || (roundEnd.boxParts.length >= 2 && roundEnd.boxParts.length <= 4),
-    `${type}: the box names two to four parts`,
+    !roundEnd.boxParts || (roundEnd.boxParts.length >= 2 && roundEnd.boxParts.length <= 5),
+    `${type}: the box names two to five parts`,
   );
 }
 const modules = readFileSync("src/lib/duel/gameModules.ts", "utf8");

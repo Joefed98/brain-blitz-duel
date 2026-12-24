@@ -543,12 +543,9 @@
   .dk-rp-label,
   .dk-rp-meta {
     min-width: 0;
-    overflow: hidden;
     font-size: var(--jz-size-caption);
     font-weight: 600;
     color: var(--jz-text-3);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .dk-rp-code {
     font-family: var(--jz-font);
