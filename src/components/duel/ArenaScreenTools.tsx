@@ -52,7 +52,8 @@ function typing(target: EventTarget | null): boolean {
  * Full screen is remembered on this device: a player who left it on is put back by their next click or key here.
  * Presentation only: nothing here reaches the game's input, its clock or its score.
  */
-export function ArenaScreenTools({ turned = false }: { turned?: boolean } = {}) {
+/** `keysOnly` (the framed game screen): F and H still work; the full-screen button is the right side board's. */
+export function ArenaScreenTools({ turned = false, keysOnly = false }: { turned?: boolean; keysOnly?: boolean } = {}) {
   const hidden = useArenaPanelsHidden();
   const full = useFullscreen();
   const [canFull, setCanFull] = useState(false);
@@ -93,6 +94,7 @@ export function ArenaScreenTools({ turned = false }: { turned?: boolean } = {}) 
     return cleanup;
   }, []);
 
+  if (keysOnly) return null;
   return (
     <>
     {hidden && turned ? <FocusHud /> : null}

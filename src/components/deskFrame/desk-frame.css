@@ -1,0 +1,467 @@
+/*
+ * The framed game screen (24 Dec 2026, signed by Joe; docs/desktop-layout.md "The framed game screen"). Drawn on a computer only,
+ * in its own chunk (lazy.ts). The board's own box is in polish-layout/desktop-layout.css. Every place comes from geometry.ts as an
+ * inline style; sizes here are in the side boards' unit (--u), never under the floor (--fl). Nothing is animated or filtered.
+ */
+.desk-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--screen-edge);
+  pointer-events: none;
+}
+.desk-art > * {
+  position: absolute;
+}
+/* The world, a little darker than its picture (a flat veil: no live filter). */
+.desk-world {
+  inset: 0;
+  background-image: linear-gradient(var(--jz-desk-veil), var(--jz-desk-veil)), var(--desk-world);
+  background-position: 50% 50%;
+  background-size: cover;
+}
+.desk-world[data-fit="height"] {
+  background-size: cover, auto 100%;
+}
+.desk-pic {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+.desk-flip {
+  transform: scaleX(-1);
+}
+.desk-jamb {
+  top: 0;
+  height: 100%;
+}
+.desk-rail {
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+}
+.desk-shade {
+  top: 0;
+  bottom: 0;
+  box-shadow: 0 0 calc(46 * var(--desk-u)) calc(10 * var(--desk-u)) var(--jz-desk-shade);
+}
+
+/* ---------------------------------------------------------------- the grooves */
+.desk-groove {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.desk-groove .game-timer[data-timer-look="groove"] {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+.desk-race,
+.desk-done {
+  position: absolute;
+  inset: 0;
+}
+.desk-flag {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(20 * var(--u));
+  background: repeating-conic-gradient(var(--jz-text) 0 25%, var(--jz-bg-raised) 0 50%) 0 0 / calc(10 * var(--u)) calc(10 * var(--u));
+}
+.desk-racer {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--at) * 92% + 3%);
+  width: 100%;
+  height: calc(6 * var(--u));
+  background: color-mix(in srgb, var(--jz-text) 80%, transparent);
+}
+.desk-racer:not([data-tick]) {
+  left: var(--u);
+  z-index: 1;
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  border-radius: var(--jz-round);
+  background: none;
+  box-shadow: 0 0 0 2px var(--jz-bg-raised), 0 0 0 3px color-mix(in srgb, var(--jz-text) 60%, transparent);
+}
+.desk-racer[data-me] {
+  z-index: 2;
+  box-shadow: 0 0 0 calc(3 * var(--u)) var(--jz-cyan);
+}
+.desk-race[data-held] .desk-racer {
+  visibility: hidden;
+}
+.desk-done {
+  display: grid;
+  gap: calc(6 * var(--u));
+}
+.desk-done i {
+  border-radius: calc(2 * var(--u));
+  background: color-mix(in srgb, var(--jz-text) 16%, transparent);
+}
+.desk-done i[data-on] {
+  background: var(--jz-win);
+}
+
+/* ---------------------------------------------------------------- the side boards */
+.desk-board {
+  position: absolute;
+  z-index: 2;
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  font-variant-numeric: tabular-nums;
+}
+.desk-fill,
+.desk-face {
+  width: 100%;
+  height: 100%;
+}
+.desk-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: calc(26 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u));
+}
+.desk-name {
+  flex: none;
+  margin-bottom: calc(10 * var(--u));
+  font-size: calc(48 * var(--u));
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.desk-name[data-long] {
+  font-size: calc(37 * var(--u));
+}
+.desk-sub {
+  flex: none;
+  color: var(--jz-text-2);
+  font-size: max(var(--fl), calc(19 * var(--u)));
+  font-weight: 600;
+  line-height: 1.2;
+}
+.desk-sub b {
+  color: var(--jz-text);
+  font-weight: 700;
+}
+.desk-level {
+  display: inline-block;
+  margin-left: calc(8 * var(--u));
+  vertical-align: middle;
+}
+.desk-rounds:not(:empty) {
+  flex: none;
+  margin-top: calc(16 * var(--u));
+}
+.desk-rounds .dk-rp-progress {
+  gap: calc(5 * var(--u));
+}
+.desk-rounds .dk-rp-seg {
+  height: calc(6 * var(--u));
+  background: color-mix(in srgb, var(--jz-text-2) 22%, transparent);
+  opacity: 1;
+}
+.desk-rounds .dk-rp-seg:is([data-round-state="done"], [data-round-state="now"]) {
+  background: var(--cat, var(--jz-text));
+}
+.desk-rounds .dk-rp-seg[data-round-state="now"] {
+  box-shadow: 0 0 0 calc(2 * var(--u)) var(--jz-bg-raised), 0 0 0 calc(3.5 * var(--u)) var(--cat, var(--jz-text));
+}
+.desk-goal,
+.desk-note {
+  margin-top: calc(16 * var(--u));
+  color: var(--jz-text-2);
+  font-size: max(var(--fl), calc(19 * var(--u)));
+  font-weight: 600;
+  line-height: 1.2;
+}
+.desk-mid {
+  min-width: 0;
+  margin-block: auto;
+}
+
+/* The score: only a live one is drawn here (a room's place and practice's best are on the right board). */
+.desk-score:has([data-score-source="place"], [data-score-source="best"], [data-score-source="versus"], [data-score-empty]) {
+  display: none;
+}
+.desk-score .game-frame-score[data-score-bug][data-score-place="panel"] {
+  position: relative;
+  display: block;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+.desk-score .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-track {
+  display: none;
+}
+.desk-score .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-value {
+  display: block;
+  color: var(--jz-text);
+  font-size: calc(128 * var(--u));
+  font-weight: 900;
+  font-stretch: 120%;
+  letter-spacing: -0.03em;
+  line-height: 0.86;
+  text-align: left;
+}
+.desk-score .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-sub {
+  display: block;
+  margin-top: calc(10 * var(--u));
+  font-size: max(var(--fl), calc(19 * var(--u)));
+}
+
+.desk-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: calc(16 * var(--u)) calc(30 * var(--u));
+  margin: calc(22 * var(--u)) 0 0;
+}
+.desk-stats dt {
+  color: var(--jz-text-2);
+  font-size: max(var(--fl), calc(18 * var(--u)));
+  font-weight: 600;
+  line-height: 1.2;
+}
+.desk-stats dd {
+  margin: 0;
+  font-size: calc(32 * var(--u));
+  font-weight: 900;
+  font-stretch: 112%;
+  line-height: 1.15;
+}
+.desk-stats > [data-wide] {
+  grid-column: 1 / -1;
+}
+.desk-stats[data-many] {
+  gap: calc(8 * var(--u)) calc(24 * var(--u));
+}
+.desk-stats[data-many] dd {
+  font-size: calc(26 * var(--u));
+}
+/* A game without a live score: its one or two figures are the big ones. */
+.desk-mid:not(:has([data-score-source="run"])) .desk-stats[data-big] dd {
+  font-size: calc(76 * var(--u));
+  line-height: 1;
+}
+
+.desk-keys {
+  display: grid;
+  flex: none;
+  gap: calc(11 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.desk-keys[data-many] {
+  gap: calc(7 * var(--u));
+}
+.desk-keys li {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+.desk-keys li > span {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(4 * var(--u));
+}
+.desk-keys small {
+  color: var(--jz-text);
+  font-size: max(var(--fl), calc(19 * var(--u)));
+  font-weight: 650;
+  line-height: 1.12;
+}
+.desk-keys em {
+  color: var(--jz-text-2);
+  font-size: max(var(--fl), calc(18 * var(--u)));
+  font-style: normal;
+}
+.desk-keys kbd {
+  display: inline-grid;
+  min-width: calc(38 * var(--u));
+  height: calc(37 * var(--u));
+  place-items: center;
+  padding: 0 calc(9 * var(--u));
+  border-radius: calc(7 * var(--u));
+  background: linear-gradient(180deg, var(--jz-desk-key-top), var(--jz-desk-key));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-text) 28%, transparent), inset 0 0 0 1px var(--jz-desk-key-edge), 0 calc(3 * var(--u)) 0 var(--jz-desk-key-ledge);
+  color: var(--jz-text);
+  font: 800 max(var(--fl), calc(18 * var(--u))) var(--jz-font);
+  white-space: nowrap;
+}
+.desk-ping {
+  position: absolute;
+  right: calc(16 * var(--u));
+  bottom: calc(14 * var(--u));
+  left: calc(16 * var(--u));
+}
+
+/* ---------------------------------------------------------------- the right board */
+.desk-gap {
+  flex: none;
+  margin-bottom: calc(6 * var(--u));
+  font-size: calc(30 * var(--u));
+  font-weight: 900;
+  font-stretch: 112%;
+  line-height: 1.2;
+}
+.desk-list {
+  --row: min(calc(64 * var(--u)), calc(452 * var(--u) / var(--rows, 6)));
+  display: grid;
+  flex: none;
+  margin: calc(12 * var(--u)) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.desk-list li {
+  display: flex;
+  height: var(--row);
+  align-items: center;
+  gap: calc(9 * var(--u));
+  border-top: 1px solid color-mix(in srgb, var(--jz-text) 15%, transparent);
+  font-size: calc(26 * var(--u));
+  font-weight: 700;
+}
+.desk-list li:first-child {
+  border-color: transparent;
+}
+.desk-list li[data-me] {
+  margin-inline: calc(-12 * var(--u));
+  padding-inline: calc(12 * var(--u));
+  border-color: transparent;
+  background: color-mix(in srgb, var(--jz-cyan) 15%, transparent);
+  box-shadow: inset calc(4 * var(--u)) 0 0 var(--jz-cyan);
+}
+.desk-list li[data-left] {
+  color: var(--jz-text-3);
+}
+.desk-place {
+  display: grid;
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  flex: none;
+  place-items: center;
+  border-radius: var(--jz-round);
+  color: var(--jz-text-2);
+  font-size: max(var(--fl), calc(18 * var(--u)));
+  font-weight: 900;
+}
+.desk-place[data-place="1"] {
+  background: var(--jz-metal-gold);
+  color: var(--jz-ink-gold);
+}
+.desk-place[data-place="2"] {
+  background: var(--jz-metal-silver);
+  color: var(--jz-ink-silver);
+}
+.desk-place[data-place="3"] {
+  background: var(--jz-metal-bronze);
+  color: var(--jz-ink-bronze);
+}
+.desk-move {
+  width: 0;
+  height: 0;
+  flex: none;
+  margin-inline: calc(-2 * var(--u));
+  border: calc(5 * var(--u)) solid transparent;
+}
+.desk-move[data-move="up"] {
+  transform: translateY(calc(-3 * var(--u)));
+  border-bottom-color: var(--jz-win);
+}
+.desk-move[data-move="down"] {
+  transform: translateY(calc(3 * var(--u)));
+  border-top-color: var(--jz-red);
+}
+.desk-avatar {
+  display: grid;
+  width: calc(38 * var(--u));
+  height: calc(38 * var(--u));
+  flex: none;
+  place-items: center;
+}
+/* An avatar is drawn at a fixed size: this scales the finished disc to the board's unit. */
+.desk-avatar > *,
+.desk-racer > * {
+  zoom: calc(var(--u) / 1px);
+}
+.desk-player {
+  min-width: 0;
+  flex: 1;
+}
+.desk-list em {
+  flex: none;
+  color: var(--jz-cyan);
+  font-size: max(var(--fl), calc(18 * var(--u)));
+  font-style: normal;
+}
+.desk-list em[data-quiet] {
+  color: var(--jz-text-3);
+}
+.desk-list strong {
+  flex: none;
+  font-size: calc(29 * var(--u));
+  font-weight: 900;
+  font-stretch: 112%;
+}
+.desk-more {
+  color: var(--jz-text-2);
+  font-size: max(var(--fl), calc(18 * var(--u)));
+  font-weight: 600;
+}
+.desk-foot {
+  margin-top: auto;
+}
+.desk-foot p {
+  color: var(--jz-text);
+  font-size: max(var(--fl), calc(19 * var(--u)));
+  font-weight: 600;
+  line-height: 1.2;
+}
+.desk-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: calc(16 * var(--u));
+  padding-top: calc(12 * var(--u));
+  border-top: 1px solid color-mix(in srgb, var(--jz-text) 18%, transparent);
+}
+.desk-code {
+  font-size: calc(26 * var(--u));
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.desk-tools {
+  display: flex;
+  align-items: center;
+}
+.desk-tools button {
+  display: grid;
+  width: max(44px, calc(44 * var(--u)));
+  height: max(44px, calc(44 * var(--u)));
+  min-width: 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--jz-text);
+}
+.desk-tools svg {
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+}
+.desk-face .arena-game-stars {
+  flex: none;
+}

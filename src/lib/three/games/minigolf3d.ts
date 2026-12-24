@@ -18,6 +18,7 @@
  * button looks at the same scene from above the tee. The canvas fills the play area to the screen's foot (the stage's
  * view3dFill); the pointer keeps the world box's own px.
  */
+import { noteMinigolfHud } from "@/lib/arcade/minigolf.renderer";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -1282,8 +1283,10 @@ class MinigolfView implements ThreeView<MinigolfState> {
     return out;
   }
 
-  /** Nothing is written over the picture: the signs and the map button are the stage's own. */
-  overlay(): void {}
+  /** Nothing is written over the picture (the signs and the map button are the stage's own); the side board has the hole and the stroke. */
+  overlay(_ctx: CanvasRenderingContext2D, s: MinigolfState): void {
+    noteMinigolfHud(s);
+  }
 
   dispose(): void {
     this.captain.dispose();

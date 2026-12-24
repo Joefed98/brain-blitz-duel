@@ -500,6 +500,50 @@
     flex: 0 0 0;
   }
 
+  /* The framed game screen (24 Dec 2026, signed; lib/deskFrame/, components/deskFrame/): the game's column is exactly the
+     board's box, 96 % of the height, between the frame's grooves. The game inside is laid out as it always is in a column of
+     that size; an arcade world is still the largest even scale that fits. */
+  [data-layout="desktop"][data-desk-frame].game-screen {
+    padding: 0;
+  }
+  [data-layout="desktop"][data-desk-frame].game-screen > [data-shell-column="game"][data-game-column] {
+    position: absolute;
+    left: var(--df-x);
+    top: var(--df-y);
+    z-index: 1;
+    width: var(--df-w);
+    height: var(--df-h);
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    background: var(--screen-edge);
+  }
+  /* A 3D view that fills the board (Crazy Golf) is drawn behind the column, in the same box. */
+  [data-layout="desktop"][data-desk-frame].game-screen:has(> canvas[data-three-fill]) > [data-shell-column="game"][data-game-column] {
+    background: none;
+  }
+  /* The app's own background: an arcade world has none beside it; a puzzle's stage colours fill the board's box, with the
+     column's usual margins round the puzzle. */
+  [data-layout="desktop"][data-desk-frame].game-screen > .screen-background {
+    display: none;
+  }
+  [data-layout="desktop"][data-desk-frame][data-puzzle-play].game-screen > .screen-background {
+    display: block;
+    inset: var(--df-y) auto auto var(--df-x);
+    width: var(--df-w);
+    height: var(--df-h);
+  }
+  [data-layout="desktop"][data-desk-frame][data-puzzle-play].game-screen > [data-shell-column="game"][data-game-column] {
+    padding: 8px 8px 16px;
+    background: none;
+  }
+  /* The goal is on the side board (as in the arena), so its hidden line gives its height back to the board. */
+  [data-layout="desktop"][data-desk-frame] .game-goal-line {
+    display: none;
+  }
+
   /* The rotor (rotate mode): the world's own box, W·s × H·s on whole pixels, turned 90° clockwise about
      its top-left corner and moved so its turned footprint (H·s × W·s) is centred in the slot. */
   [data-arena-slot][data-arena-rotate] {

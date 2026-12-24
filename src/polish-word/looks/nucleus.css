@@ -106,6 +106,20 @@
 .nu-actions { display: flex; flex: none; justify-content: center; gap: 14px; margin-top: clamp(10px, calc(11.9cqh - 52px), 44px); padding-bottom: 2px; }
 :is(#wk, .nu-actions) .wk-btn.wk-btn { width: 93px; padding-inline: 0; }
 :is(#wk, .nu-actions) .wk-btn.wk-btn:nth-child(2) { width: 89px; }
+/* The framed game screen on a computer (24 Dec 2026, signed; docs/desktop-layout.md): the stage is the nucleus's own purple, and the
+   word and the buttons grow with the ring, which is half as big again as a phone's. */
+[data-puzzle-play][data-desk-frame="nucleus"]:has([data-look="nucleus"]) > .screen-background { background: linear-gradient(180deg, #221a42, #2b1f50 50%, #1b153b); }
+[data-desk-frame] .nu { --nk: calc(var(--df-w) / 544); }
+[data-desk-frame] .nu .nu-arena.nu-arena { margin-top: calc(8 * var(--nk)); }
+[data-desk-frame] .nu-place { width: min(100cqw - 10px, 100cqh); height: min(100cqw - 10px, 100cqh); }
+[data-desk-frame] .nu-word { width: calc(334 * var(--nk)); height: calc(62 * var(--nk)); margin-top: calc(26 * var(--nk)); padding: 0 calc(36 * var(--nk)); border-radius: calc(31 * var(--nk)); }
+[data-desk-frame] .nu-word > span { font-size: min(calc(27 * var(--nk)), calc(204 * var(--nk) / max(var(--n, 1), 1) * 1.36)); }
+[data-desk-frame] .nu-word > b { font-size: calc(24 * var(--nk)); }
+[data-desk-frame] .nu-word > b[data-out] { font-size: calc(16 * var(--nk)); }
+[data-desk-frame] .nu-word[data-message] { padding: 0 calc(16 * var(--nk)); }
+[data-desk-frame] .nu-word[data-message] > span { font-size: calc(20 * var(--nk)); }
+[data-desk-frame] .nu-actions { gap: calc(19 * var(--nk)); margin-top: calc(28 * var(--nk)); }
+[data-desk-frame] :is(#wk, .nu-actions) .wk-btn.wk-btn.wk-btn { width: calc(126 * var(--nk)); height: calc(58 * var(--nk)); font-size: calc(23 * var(--nk)); }
 
 /* ---------------------------------------------------------------- the finish */
 .nu-rays { position: absolute; z-index: 0; left: 50%; top: calc(50% - 40px); width: 800px; height: 1000px; translate: -50% -50%; overflow: visible; pointer-events: none; mask-image: linear-gradient(180deg, black calc(50% + 50cqh - 72px), transparent calc(50% + 50cqh - 58px)); --ray: #ffd894; opacity: 0.2; animation: nu-rays 3700ms var(--fin) ease-in-out both; }

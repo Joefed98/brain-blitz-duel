@@ -216,7 +216,8 @@
   transform-origin: left center;
 }
 .game-timer-bar-fill.is-smooth,
-.game-timer-chip-fill.is-smooth {
+.game-timer-chip-fill.is-smooth,
+.game-timer-groove-fill.is-smooth {
   transition: transform 100ms linear;
 }
 

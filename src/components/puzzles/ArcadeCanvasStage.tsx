@@ -235,15 +235,21 @@ function placeThreeFill(host: HTMLElement, world: HTMLElement | null): void {
   const slot = world.closest<HTMLElement>("[data-arena-slot]") ?? world;
   const slotBox = slot.getBoundingClientRect();
   const worldBox = world.getBoundingClientRect();
+  // The framed game screen (lib/deskFrame/): the fill is the framed board's own box, never the window behind the frame. The
+  // place is a margin and a greatest width, because the 3D views themselves hold a fill at left 0 and width 100 %.
+  const framed = host.hasAttribute("data-desk-frame");
+  const left = framed ? Math.round(slotBox.left - hostBox.left) : 0;
   const top = Math.round(slotBox.top - hostBox.top);
-  const height = Math.max(1, Math.round(hostBox.bottom - slotBox.top));
-  const css = `${top}|${height}`;
+  const height = Math.max(1, Math.round((framed ? slotBox.bottom : hostBox.bottom) - slotBox.top));
+  const css = framed ? `${top}|${height}|${left}|${Math.round(slotBox.width)}` : `${top}|${height}`;
   if (node.dataset["fillAt"] !== css) {
     node.dataset["fillAt"] = css;
     node.style.top = `${top}px`;
     node.style.height = `${height}px`;
+    node.style.marginLeft = framed ? `${left}px` : "";
+    node.style.maxWidth = framed ? `${Math.round(slotBox.width)}px` : "";
   }
-  const box = `${Math.round(worldBox.left - hostBox.left)},${Math.round(worldBox.top - slotBox.top)}`;
+  const box = `${Math.round(worldBox.left - hostBox.left) - left},${Math.round(worldBox.top - slotBox.top)}`;
   if (node.dataset["box"] !== box) node.dataset["box"] = box;
 }
 

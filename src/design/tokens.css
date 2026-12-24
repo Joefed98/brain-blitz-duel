@@ -174,6 +174,13 @@
   --jz-halo-alert: color-mix(in srgb, var(--jz-red) 11%, transparent);
 
   /* ------------------------------------------------ type (section 3) */
+  /* The framed game screen (24 Dec 2026; components/deskFrame/): the world's veil, the shade round the board, the key caps. */
+  --jz-desk-veil: rgb(0 0 0 / 0.14);
+  --jz-desk-shade: rgb(2 4 12 / 0.8);
+  --jz-desk-key-top: #2A3866;
+  --jz-desk-key: #1A2446;
+  --jz-desk-key-edge: #3B4D80;
+  --jz-desk-key-ledge: #0A0F22;
   --jz-font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --jz-weight-regular: 400;
   --jz-weight-medium: 600;

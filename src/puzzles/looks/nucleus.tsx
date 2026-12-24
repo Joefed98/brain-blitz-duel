@@ -128,6 +128,8 @@ export interface NucleusLookProps {
   /** The last word's discs. */
   lastTiles: readonly number[];
   fin: LookFinish | null;
+  /** How many words are in, for the framed game screen's side board (lib/deskFrame/frames.ts). */
+  wordsPlayed: number;
 }
 
 export function NucleusLook(p: NucleusLookProps) {
@@ -136,7 +138,7 @@ export function NucleusLook(p: NucleusLookProps) {
   const left = Math.max(0, p.target - p.value);
   const off = p.locked || Boolean(fin);
   return (
-    <div data-polish="wordsmith" data-look="nucleus" className="nu-root">
+    <div data-polish="wordsmith" data-look="nucleus" data-words-played={p.wordsPlayed} className="nu-root">
       <NoInstructions />
       <div className="nu" data-fin={fin?.kind} data-boxed={fin?.boxed ? "" : undefined} data-fin-still={fin?.still ? "" : undefined} style={fin?.style}>
         {fin ? (

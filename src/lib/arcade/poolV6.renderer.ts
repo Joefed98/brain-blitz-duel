@@ -16,6 +16,7 @@
  * frame of the shot in play), so nothing is simulated again here. The power bar (drawPoolPowerBarV6) is the footer's.
  */
 import { reducedMotion } from "./art.renderer";
+import { noteHud } from "./hudPlacement";
 import { POOL_FX_FOUL_TICKS } from "./poolFx";
 import {
   POOL_AIM,
@@ -537,6 +538,9 @@ export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs
     const shot = s.over ? s.shots : s.phase === POOL_AIM ? s.shots + 1 : s.shots;
     pill(ctx, POOL_W - 10, 8, String(shot), { small: "SHOT", align: "right", size: 15 });
   }
+  // The computer's side board (hudPlacement.ts's value channel): the tray's count and the fouls, in numbers.
+  noteHud({ label: "Potted", value: String(s.spotsDown) });
+  noteHud({ label: "Fouls", value: String(s.fouls) });
   const still = reducedMotion();
   if (!s.over) {
     // The foul chip under the top row.

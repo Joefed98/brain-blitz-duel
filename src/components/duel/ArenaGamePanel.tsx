@@ -344,7 +344,7 @@ export function ControlsTab({ type, card = false }: { type: PuzzleType; card?: b
  * This game's stars (Easy, Classic, Hard) and, where the score block isn't already the best (a room, the Daily), the
  * best: the account's practice progress (the same as the Games page). Nothing until it has answered.
  */
-function GameStars({ type, withBest }: { type: PuzzleType; withBest: boolean }) {
+export function GameStars({ type, withBest }: { type: PuzzleType; withBest: boolean }) {
   const progress = usePracticeProgress();
   if (!progress) return null;
   const best = withBest ? bestOf(progress, type) : null;
@@ -360,7 +360,7 @@ function GameStars({ type, withBest }: { type: PuzzleType; withBest: boolean }) 
   );
 }
 
-interface Pill {
+export interface Pill {
   id: string;
   label: string;
   value: string;
@@ -379,7 +379,7 @@ const NO_HUD: readonly LiveHudItem[] = [];
  * what the stage's last draw noted (src/lib/rated/liveHud.ts), only while the HUD is drawn in the panel instead of the
  * world (ARENA_HUD_IN_PANEL), so each value shows once.
  */
-function useLiveHud(on: boolean): readonly LiveHudItem[] {
+export function useLiveHud(on: boolean): readonly LiveHudItem[] {
   const items = useSyncExternalStore(subscribeLiveHud, readLiveHud, () => NO_HUD);
   return on && ARENA_HUD_IN_PANEL ? items : NO_HUD;
 }
@@ -408,13 +408,8 @@ export function HudRows({ items }: { items: readonly LiveHudItem[] }) {
   );
 }
 
-export function BoardStatus({
-  className = "arena-game-status",
-  pills: withPills = true,
-  caption,
-  hud: withHud = false,
-}: { className?: string; pills?: boolean; caption?: string; hud?: boolean } = {}) {
-  const hud = useLiveHud(withHud);
+/** The goal line's progress and the board's own status pills, read as a move changes them. */
+export function useBoardStatus(withPills = true): { progress: string | null; pills: Pill[] } {
   const [state, setState] = useState<{ progress: string | null; pills: Pill[] }>({ progress: null, pills: [] });
   useEffect(() => {
     const layout = document.querySelector("[data-round-layout]");
@@ -442,6 +437,17 @@ export function BoardStatus({
       cancelAnimationFrame(frame);
     };
   }, [withPills]);
+  return state;
+}
+
+export function BoardStatus({
+  className = "arena-game-status",
+  pills: withPills = true,
+  caption,
+  hud: withHud = false,
+}: { className?: string; pills?: boolean; caption?: string; hud?: boolean } = {}) {
+  const hud = useLiveHud(withHud);
+  const state = useBoardStatus(withPills);
   if (!state.progress && !state.pills.length && !hud.length) return null;
   const hudRows = hud.length ? <HudRows items={hud} /> : null;
   const rows = (
@@ -491,7 +497,7 @@ export function BoardStatus({
 }
 
 /** Practice: the next one or two of this game's challenges in progress (new ones when none has started), with progress. */
-function NextChallenges({ type, card = false }: { type: PuzzleType; card?: boolean }) {
+export function NextChallenges({ type, card = false }: { type: PuzzleType; card?: boolean }) {
   const server = useServerChallenges(false);
   const states = useChallengeStates(server, type);
   const joules = useChallengeJoules();

@@ -61,7 +61,8 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
   // with the HUD's values in the panel and the panels showing, the world is sized as if its game's HUD band (and
   // Gemstone's goals panel at its foot) were not there and drawn that much higher, the band outside the slot's clip; the
   // world, its drawing and its pointer mapping (the arena element's own box) are unchanged. Everywhere else, all of it.
-  const { arena: arenaOn, hudBand } = useArenaMount();
+  const { arena: arenaOn, hudBand, desk } = useArenaMount();
+  const framed = Boolean(desk);
   const panelsHidden = useArenaPanelsHidden();
   const { top: crop, bottom: cropB } = hudCut(arenaOn && ARENA_HUD_IN_PANEL, hudBand, height, panelsHidden);
   const slot = useRef<HTMLDivElement | null>(null);
@@ -84,7 +85,8 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
   useEffect(() => watchArcadeFrames(), []);
 
   useIsoLayoutEffect(() => {
-    const found = scene ? (slot.current?.closest<HTMLElement>("[data-arcade-play]") ?? null) : null;
+    // The framed game screen (lib/deskFrame/): the window behind the frame is the game's world picture, so no scenery is painted.
+    const found = scene && !framed ? (slot.current?.closest<HTMLElement>("[data-arcade-play]") ?? null) : null;
     if (found !== host) setHost(found);
   });
 
