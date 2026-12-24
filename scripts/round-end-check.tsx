@@ -7,6 +7,8 @@
  *  2. the live hook in a test DOM: the finish, then the box counting up to the stored figures, then done on its button;
  *  3. a game with nothing registered is exactly as it was: no moment, no hold, no layer, no cue, its stage's own hold and
  *     every shared beat (every live game's own code is read for this);
+ *     The box's parts are the stored ones for every game on the arcade standard, on recorded and no-input runs, and a
+ *     game's own result line shows only figures the server stored;
  *  4. every arcade stage holds through the one line, every game has its cue slots, and nothing here writes to a round.
  */
 import { readFileSync } from "node:fs";
@@ -52,6 +54,7 @@ const { OPEN_OUTCOMES, OUTCOMES } = await import("../src/lib/roundEnd/outcomes.d
 const { usePerformanceBox } = await import("../src/components/roundEnd/performanceBox");
 const { useRoundEndSequence } = await import("../src/components/roundEnd/useRoundEndSequence");
 const { boxValues } = await import("../src/components/roundEnd/boxValues");
+const { ARCADE_STANDARD } = await import("../src/lib/arcade/standard");
 const { SOUND_CUE_EVENT } = await import("../src/lib/fx/soundCues");
 const { SOUND_MANIFEST } = await import("../src/lib/fx/manifest");
 const { RETRO_PAYOFF_MS } = await import("../src/lib/arcade/retroFx.renderer");
@@ -699,6 +702,108 @@ async function mount(type: string, stub: typeof puzzleStub | null) {
   );
 }
 
+/* ------------------------------------------------------------------ the stored parts and the game's own line */
+
+{
+  const { gradeAnswer, generatePuzzle } = await import("../src/lib/duel/generate.server");
+  const { withSeededRandom } = await import("../src/lib/duel/random");
+  const { standardSpecParts } = await import("../src/lib/duel/arcadeBandStd");
+  const { BOX_PARTS_MAX } = await import("../src/components/roundEnd/boxValues");
+  const { figuresStored } = await import("../src/lib/roundEnd/storedRun");
+  type Graded = { score: number; isCorrect: boolean; extra: Record<string, unknown> | null };
+  const quiet = console.warn;
+  const quietError = console.error;
+  console.warn = console.error = () => undefined;
+  const boxOf = (puzzle: PuzzleData, answer: string, line?: Parameters<typeof boxValues>[4]) => {
+    const g = gradeAnswer(puzzle, answer, 0) as Graded;
+    const result = { correct: g.isCorrect, score: g.score, msRemaining: 0, answer, extra: g.extra };
+    return { g, box: boxValues(puzzle, result, undefined, undefined, line) };
+  };
+  // The newest recorded run of each game, graded by the server, and a run with no input on every arcade-standard game.
+  const recorded = new Map<string, { puzzle: PuzzleData; answer: string }>();
+  for (const r of JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")).runs)
+    recorded.set(r.type, r);
+  const standard = ACTIVE_PUZZLE_TYPES.filter((t) => t in ARCADE_STANDARD).map((type) => {
+    const puzzle = withSeededRandom(41, () => generatePuzzle(type)) as PuzzleData & {
+      seed: number;
+    };
+    return { puzzle, answer: `${puzzle.seed}|0||60|` };
+  });
+  for (const { puzzle, answer } of [...recorded.values(), ...standard]) {
+    if (!ACTIVE_PUZZLE_TYPES.includes(puzzle.type)) continue;
+    const { g, box } = boxOf(puzzle, answer);
+    const what = `${puzzle.type} at ${g.score}`;
+    const names = box.parts.map((p) => p.name);
+    ok(box.score === g.score, `${what}: the box's score is the stored one`);
+    ok(
+      names.length >= 1 && names.length <= BOX_PARTS_MAX && new Set(names).size === names.length,
+      `${what}: one to four parts, none twice (${names.join(", ") || "none"})`,
+    );
+    const want = standardSpecParts(puzzle as never)
+      .filter((p) => typeof g.extra?.[`part_${p.key}`] === "number")
+      .slice(0, BOX_PARTS_MAX);
+    ok(
+      want.every((p) => box.parts.some((b) => b.value === g.extra![`part_${p.key}`])),
+      `${what}: every stored part shows its stored figure (${JSON.stringify(box.parts)})`,
+    );
+  }
+  const shows = (type: string, parts: string) => {
+    const { box } = boxOf(recorded.get(type)!.puzzle, recorded.get(type)!.answer);
+    const got = box.parts.map((p) => `${p.name} ${p.value}`).join();
+    ok(got === parts, `${type}: its box shows ${parts} (${got})`);
+  };
+  shows("storm", "Survived 140,Gold cells 40,Untouched 20");
+  shows("tendrop", "Targets 150,Speed 30,Efficiency 14");
+
+  // A game's own line, on both kinds of reveal: stored figures show; one the server never stored does not.
+  for (const type of ["storm", "reactor", "sudoku"]) {
+    const { puzzle, answer } = recorded.get(type) ?? {
+      puzzle: withSeededRandom(41, () => generatePuzzle("sudoku")) as PuzzleData,
+      answer: "",
+    };
+    const own = boxOf(puzzle, answer).box.line;
+    const say = (line: Parameters<typeof boxValues>[4]) => boxOf(puzzle, answer, line).box.line;
+    ok(say(() => "Every cell held.") === "Every cell held.", `${type}: its own words show`);
+    ok(
+      say((r) => `Scored ${r.score}.`) === `Scored ${boxOf(puzzle, answer).g.score}.`,
+      `${type}: a stored figure shows`,
+    );
+    ok(say(() => "Won by 98,765.") === own, `${type}: a figure nobody stored never shows`);
+    ok(say(() => null) === own, `${type}: no line of its own is the reveal's`);
+    ok(
+      say(() => {
+        throw new Error("x");
+      }) === own,
+      `${type}: a line that fails is the reveal's`,
+    );
+    ok(
+      say((r) => ("answer" in r ? "answer" : "none")) === "none",
+      `${type}: the line is never handed the answer log`,
+    );
+  }
+  const run = {
+    puzzle: sudoku,
+    score: 180,
+    correct: true,
+    msRemaining: 12_340,
+    extra: { banked: 16000, goldMs: 20529, secs: 62.53 },
+    parts: [],
+    line: "",
+  };
+  ok(
+    ["Took you to 16,000.", "12.3 s left", "Gold in 20.5 s", "62.5 s"].every((l) =>
+      figuresStored(l, run),
+    ),
+    "a stored figure may be written with commas, in seconds or to one decimal",
+  );
+  ok(
+    !figuresStored("16,001 banked", run) && !figuresStored("62.6 s", run),
+    "and no nearby figure passes",
+  );
+  console.warn = quiet;
+  console.error = quietError;
+}
+
 /* ------------------------------------------------------------------ 3 and 4. every live game */
 
 // Flash (`reaction`) is agreed for full retirement (docs/gameplay/games/reaction.md) and has no signed end: today's, always.
@@ -707,6 +812,13 @@ ok(
   Object.keys(OUTCOMES).sort().join() === active.join(),
   "every live game has its win and loss written down",
 );
+// Reaching the buzzer is the win in both (Dec 2026): their signed "time" loss cannot happen.
+for (const type of ["circuit", "reactor"] as const)
+  ok(
+    !(OUTCOMES[type].losses as readonly string[]).includes("clock") &&
+      /^time: /.test(OUTCOMES[type].unreachable),
+    `${type}: no loss on the clock`,
+  );
 for (const type of active) {
   for (const slot of [`${type}.finish.win`, `${type}.finish.loss`, `${type}.box`])
     ok(slot in SOUND_MANIFEST, `${slot} is a cue slot`);
