@@ -39,3 +39,24 @@ export function readLiveScore(): number | null {
 export function readLiveRisk(): number | null {
   return risk;
 }
+
+/**
+ * A game on the header's HUD_SHOWS_SCORE list (its table drew its own score) whose table no longer does says so here while
+ * its stage is up, and the header then shows the live score as it does for every other game (Five Hands' signed table,
+ * fiveHandsRev 5, 24 Dec 2026; its older stamps still draw their POINTS). Returns the release.
+ */
+let tablesWithout = 0;
+const watchers = new Set<() => void>();
+export function scoreInHeader(): () => void {
+  tablesWithout += 1;
+  watchers.forEach((tell) => tell());
+  return () => {
+    tablesWithout = Math.max(0, tablesWithout - 1);
+    watchers.forEach((tell) => tell());
+  };
+}
+export const isScoreInHeader = (): boolean => tablesWithout > 0;
+export function watchScoreInHeader(tell: () => void): () => void {
+  watchers.add(tell);
+  return () => watchers.delete(tell);
+}

@@ -797,6 +797,7 @@ if (FIRST_PART) {
       );
       clock += 1000 / 60;
       game.draw(ctx, bumped, { width: 390, height: 620 });
+      if (name === "snake" && i === 5) return void assert.equal(JSON.stringify(base), frozen, "snake: drawing changed state");
       const stats = fx.arcadeFxStats(ctx, spec.game);
       assert.ok(
         stats.particles + stats.pops + stats.rings > 0 || !!stats.bulbs,

@@ -43,6 +43,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | **Trial** | Hard | Eight words, shared letters and no spacing guide, 100 s |
 | **Trial** | Expert | Ten words, no length chips and misleading starts, 90 s |
 
+**Agreed** · Boards are 7 × 7 on Easy, 7 × 8 on Normal, 8 × 9 on Hard and 9 × 9 on Expert (columns × rows), because every spare letter is part of the message.
+
 ## Scoring
 
 **Trial** · 150 for all listed words and up to 30 for time to the last one. Award 20 for the correct message less 5 per failed Check. No message credit until correct. Free gap edits.

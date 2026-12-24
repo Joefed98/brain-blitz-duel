@@ -686,3 +686,31 @@
   Where no box is 42 × 48 px the lane is empty and no hero is drawn (the whole hero or none). In a narrow lane he
   stands in its middle (`celebrationCanvas` heroShow). Checked on Top Bins, Home Run, Turntable and Ball Tracker at
   375×667 and 390×844: every lane overlaps no word.
+
+- **App screens: the icon, the opening, the loading mark, the round intro and the 3-2-1 (24 Dec 2026, signed by Joe).**
+  View only; no room phase, clock, deal, score or stored data changed.
+  *Icon*: C3, the glowing gold slim bolt on black (`docs/design/app-icon/C3`, copied by `scripts/brand-icons.ts`, new
+  `brand-icons-check`). The files are `app-icon-c3-*` and `favicon-c3-*`: since Chrome 144 an installed app notices a new
+  icon only when its address changes. The slim bolt is the one shape in the app (`CHARGE_BOLT`, `LOGO_PATHS.bolt`).
+  *Opening*: `LaunchSplash.tsx` draws the dial of `boltDial.ts` over the load the app already has; the bolt fills, shakes and
+  sparks for 680 ms and settles into Home's avatar, leaving at the same moment as before (900 ms or when the app has started, then
+  200 ms). Reduce motion: four still steps, a 120 ms fade. `scripts/shots/opening-shots.ts` takes the frames and, with
+  `--time=N`, the time to Home (1.11 s before and after).
+  *Loading mark*: `LoadingMark` / `LoadingLine` replace every spinner and loading line; waits for other players keep `Dots`
+  (battery-check holds the locked room to a few drawn frames a second). A gold button that is working stays gold.
+  *Round intro*: the demo in a category-colour frame, the level, chat button and points parts with no background.
+  *The 3-2-1*: rings with dial marks, a smooth gold bolt, and the game's own board behind at 10 % (`CountdownPreview.tsx`):
+  the real play screen is drawn once unseen and locked, copied to a still picture and taken down again, on phones with full
+  effects only; Matchmaker is held out (`countdownPreviewHeld.ts`). `countdown-preview-check` plays every live game and
+  proves no input, submit, draft or sim tick lands before GO, and that a round is the same with and without the picture.
+  Sheets and what is left: `docs/build-dec-2026/differences/app-screens.md`; `scripts/shots/app-screens-shots.ts` and
+  `loading-mark-shots.ts` take the frames.
+
+- **Results and leaderboards to the signed mockups (24 Dec 2026, branch `claude/results-build-dec24`)**: standings, head
+  to head, the winner reveal, the match finish and the leaderboards rebuilt to `docs/design/room-finish/final` (PR 846)
+  with Joe's changes of 24 Dec. One slate background (`.jz-results-bg`, `PhoneShell results`) behind the whole page. The
+  shared head and column headings are `src/components/results/ResultsHead.tsx`, the words `src/lib/duel/resultsCopy.ts`,
+  the styles `src/polish-layout/results-final.css` and `leaderboards-final.css`, the reveal `WinnerScene.tsx` and
+  `show.css`. The finish for three or more has no lines under 2nd and 3rd and no three statistics. Presentation only:
+  no score, rank, tie-break, timing, stamp or stored value changed. Shots: `scripts/shots/results-final-shots.ts` and
+  `results-final-reveal-shots.ts`; page screens `scripts/screens/results-final.ts`.

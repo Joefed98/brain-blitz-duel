@@ -1,0 +1,240 @@
+/* Crazy Golf's scorecard (src/puzzles/minigolfBox.tsx): the round's performance box, drawn as the signed picture. */
+.golf-card {
+  --card-ink: #114534; /* design-lint-ignore: game art (the scorecard) */
+  --card-red: #8e2a1c; /* design-lint-ignore: game art (the scorecard) */
+  --card-lean: 20px;
+  position: relative;
+  /* The signed card stands a little under the play area's middle. */
+  top: 9px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(318px, calc(100vw - 72px));
+  height: 250px;
+  font-family: var(--jz-font);
+  color: var(--card-ink);
+  filter: drop-shadow(0 10px 12px rgb(10 14 10 / 0.5)); /* design-lint-ignore: game art (the scorecard) */
+  perspective: 900px;
+}
+@media (max-height: 700px) {
+  .golf-card {
+    height: 236px;
+  }
+}
+/* A page: cream board leaning in to the spine, a green rule inside its edge, its fold in shade. */
+.golf-card-page {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0 7px;
+}
+.golf-card-page::before,
+.golf-card-page::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+.golf-card-page[data-page="left"] {
+  --page: polygon(0 0, 100% var(--card-lean), 100% 100%, 0 calc(100% - var(--card-lean)));
+  padding: 0 8px 0 13px;
+  transform-origin: 100% 50%;
+}
+.golf-card-page[data-page="right"] {
+  --page: polygon(0 var(--card-lean), 100% 0, 100% calc(100% - var(--card-lean)), 0 100%);
+  padding: 0 12px 0 11px;
+  transform-origin: 0 50%;
+}
+.golf-card-page::before {
+  clip-path: var(--page);
+  background: #fff6dc; /* design-lint-ignore: game art (the scorecard) */
+}
+.golf-card-page::after {
+  inset: 3px;
+  clip-path: var(--page);
+}
+.golf-card-page[data-page="left"]::after {
+  background: linear-gradient(90deg, #f3e3b9, #fdf4d6 14%, #fffadf 48%, #f0e2b5 78%, #a99667); /* design-lint-ignore: game art (the scorecard) */
+}
+.golf-card-page[data-page="right"]::after {
+  background: linear-gradient(90deg, #a99667, #f0e2b5 20%, #fffadf 55%, #fdf4d6 86%, #f3e3b9); /* design-lint-ignore: game art (the scorecard) */
+}
+.golf-card-rule,
+.golf-card-edge {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.golf-card-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 76px;
+  margin-top: 28px;
+  font-size: 52px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.golf-card-score[data-words] {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-align: center;
+}
+.golf-card-holes {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.golf-card-holes :is(th, td) {
+  height: 24px;
+  padding: 0;
+  border: 1px solid #2e6551; /* design-lint-ignore: game art (the scorecard) */
+  background: #fffaf0; /* design-lint-ignore: game art (the scorecard) */
+}
+.golf-card-holes th {
+  width: 35%;
+  font-size: 12px;
+  font-weight: 800;
+}
+.golf-card-holes [data-row="hole"] :is(th, td) {
+  background: var(--card-ink);
+  color: #fff; /* design-lint-ignore: game art (the scorecard) */
+}
+.golf-card-holes [data-row="taken"] :is(th, td) {
+  color: var(--card-red);
+}
+.golf-card-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 32px;
+  margin: 3px 0 20px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+.golf-card-parts {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  margin: 26px 0 0;
+  padding: 0 2px;
+  list-style: none;
+}
+.golf-card-parts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  border-bottom: 1px solid #7e9a7c; /* design-lint-ignore: game art (the scorecard) */
+}
+.golf-card-parts[data-count="3"] li {
+  height: 41px;
+}
+.golf-card-parts[data-count="4"] li {
+  height: 34px;
+}
+.golf-card-parts b {
+  min-width: 42px;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.golf-card-parts span {
+  min-width: 0;
+  color: var(--card-red);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.golf-card-go {
+  width: 100%;
+  height: 44px;
+  margin-bottom: 24px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--card-ink);
+  color: #fdf3d4; /* design-lint-ignore: game art (the scorecard) */
+  font: 800 15px / 1 var(--jz-font);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 5px rgb(40 30 10 / 0.45); /* design-lint-ignore: game art (the scorecard) */
+  touch-action: manipulation;
+}
+/* The card shut: its front, the flag on it, standing where it will open. */
+.golf-card-cover {
+  position: absolute;
+  inset: 0 25%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(0 0, 100% 6.5%, 100% 100%, 0 93.5%);
+  background: linear-gradient(180deg, #fff8df, #e9cf98); /* design-lint-ignore: game art (the scorecard) */
+  opacity: 0;
+  visibility: hidden;
+}
+@keyframes golf-card-cover {
+  0% {
+    opacity: 0;
+    visibility: visible;
+    transform: translateY(26px) scale(0.94);
+  }
+  30%,
+  52% {
+    opacity: 1;
+    transform: none;
+  }
+  70% {
+    opacity: 1;
+    visibility: visible;
+    transform: rotateY(-78deg);
+  }
+  71%,
+  100% {
+    opacity: 0;
+    visibility: hidden;
+    transform: rotateY(-90deg);
+  }
+}
+@keyframes golf-card-open {
+  0%,
+  66% {
+    opacity: 0;
+    transform: rotateY(var(--shut));
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .golf-card:not([data-still]) .golf-card-cover {
+    animation: golf-card-cover 0.6s ease-out both;
+  }
+  .golf-card:not([data-still]) .golf-card-page {
+    --shut: 70deg;
+    animation: golf-card-open 0.6s ease-out both;
+  }
+  .golf-card:not([data-still]) .golf-card-page[data-page="right"] {
+    --shut: -70deg;
+  }
+}

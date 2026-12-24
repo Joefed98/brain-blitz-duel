@@ -33,6 +33,7 @@ export function chromiumPath(): string {
 export const SCREEN_H = IPHONE11_APP.screenH;
 /** The column and the lowest control end this far above the screen's bottom. */
 export const BOTTOM_GAP = 16;
+export const HOME_BAR = 34;
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -183,7 +184,7 @@ export function measure(page: Page): Promise<Geometry> {
   });
 }
 
-/** What is wrong with a play screen's geometry on the iPhone 11 app (empty when nothing); `columnGap`: arcade-bottom-lib.ts. */
+/** What is wrong with a play screen's geometry on the iPhone 11 app (empty when nothing); `columnGap`: full-table-lib.ts. */
 export function judge(g: Geometry, columnGap = BOTTOM_GAP): string[] {
   const out: string[] = [];
   const want = SCREEN_H - BOTTOM_GAP;

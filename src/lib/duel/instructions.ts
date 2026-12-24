@@ -721,12 +721,12 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           how: [
             { action: "Tap a square,", detail: "then a number." },
             { action: "Use 1–6 once", detail: "in each row, column and box." },
-            { action: "Each dashed cage", detail: "adds up to the sum on its tab, no digit twice." },
-            { action: "The square’s cage", detail: "turns teal, with its running sum shown.", helpOnly: true },
+            { action: "Each outlined cage", detail: "adds up to the sum in its corner, no digit twice." },
+            { action: "The square’s cage", detail: "shows its running sum above the board.", helpOnly: true },
             { action: "A clash turns red:", detail: "a digit repeated in a row, column, box or cage; a cage past its sum is outlined red.", helpOnly: true },
             { action: "Only one grid", detail: "fits the cages and the given digits.", helpOnly: true },
             { action: "Pencil marks", detail: "are for notes; the pad shows how many of each digit are left.", helpOnly: true },
-            { action: "Levels:", detail: "Easy gives 8 digits and small cages, and hides a digit once all six are placed; Normal gives 3; Hard gives 1 and bigger cages; Expert gives none, cages up to 5 squares, and shows clashes only when you press Check. 120 seconds at every level.", helpOnly: true },
+            { action: "Levels:", detail: "Easy gives 8 digits and small cages; Normal gives 3; Hard gives 1 and bigger cages; Expert gives none, cages up to 5 squares, and shows clashes only when you press Check. 120 seconds at every level.", helpOnly: true },
           ],
           score: killerSudokuHelp(),
         },
@@ -1890,7 +1890,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     divide: {
       goal: "Leave your land, loop back and claim the ground you enclose.",
       how: [
-        { action: "Swipe anywhere", detail: "to steer your spark; your thumb can rest on the gold strip under the board." },
+        { action: "Swipe anywhere", detail: "to steer your spark." },
         { action: "Off your land", detail: "you lay a trail. A spark that touches it cuts it: you lose a life and the land it held." },
         { action: "Back on your land", detail: "the loop closes and the ground you cut off is yours, unless a spark is in it." },
         { action: "Claim the land target", detail: "and enclose the three gold beacons. Three lives, 60 seconds." },

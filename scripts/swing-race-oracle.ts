@@ -5,7 +5,7 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  raceBlocked, raceCatch, raceKick, raceLanding, raceLetGo, raceMove, raceReel, raceRingAt, raceTarget, SR, type RaceBody, type SwingRaceState,
+  raceBlocked, raceBodyOf, raceCatch, raceKick, raceLanding, raceLetGo, raceMove, raceReel, raceRingAt, raceRoofOf, raceTarget, SR, type RaceBody, type SwingRaceState,
 } from "../src/lib/arcade/swingRace";
 import { icos, isin, TRIG_ONE } from "../src/lib/arcade/trig";
 
@@ -55,23 +55,23 @@ function flight(s: SwingRaceState, start: RaceBody, t0: number, earliest: number
         const on = { ...b };
         raceCatch(on, j, a.x, a.y);
         raceMove(on, a.x, a.y);
-        if (!raceBlocked(s.race.blocks, on.x, on.y) && on.y + SR.body < SR.river * FP) outs.push({ key: j, tick: t, b: on, ax: a.x, ay: a.y });
+        if (!raceBlocked(s.race.blocks, on.x, on.y, raceBodyOf(s)) && on.y + raceBodyOf(s) < SR.river * FP) outs.push({ key: j, tick: t, b: on, ax: a.x, ay: a.y });
       }
     }
     const py = b.y;
-    raceMove(b, 0, 0);
+    raceMove(b, 0, 0, raceRoofOf(s));
     if (b.x >= s.race.finishX) {
       outs.push({ key: LINE, tick: t, b: { ...b }, ax: 0, ay: 0 });
       break;
     }
     if (b.vy > 0) {
-      const l = raceLanding(s.ledges!, b.x, py, b.y);
+      const l = raceLanding(s.ledges!, b.x, py, b.y, raceBodyOf(s));
       if (l >= 0) {
-        outs.push({ key: LEDGE + l, tick: t, b: { ...b, y: s.ledges![l]!.top - SR.body, vx: 0, vy: 0 }, ax: 0, ay: 0 });
+        outs.push({ key: LEDGE + l, tick: t, b: { ...b, y: s.ledges![l]!.top - raceBodyOf(s), vx: 0, vy: 0 }, ax: 0, ay: 0 });
         break;
       }
     }
-    if (b.y + SR.body >= SR.river * FP || raceBlocked(s.race.blocks, b.x, b.y)) break;
+    if (b.y + raceBodyOf(s) >= SR.river * FP || raceBlocked(s.race.blocks, b.x, b.y, raceBodyOf(s))) break;
   }
   return outs;
 }
@@ -108,7 +108,7 @@ export function swingOptions(s: SwingRaceState, h: Hold, span: number = SWP.swin
       }
       if (reel && t === at) raceReel(b, true);
       raceMove(b, h.ax, h.ay);
-      if (b.y + SR.body >= SR.river * FP || raceBlocked(s.race.blocks, b.x, b.y)) break;
+      if (b.y + raceBodyOf(s) >= SR.river * FP || raceBlocked(s.race.blocks, b.x, b.y, raceBodyOf(s))) break;
     }
     // The room of a release: how many in a row reach the same place.
     const reach = rows.map((r) => new Set(r.outs.map((o) => o.key)));
@@ -135,7 +135,7 @@ export function platformHold(s: SwingRaceState, l: number, x: number, tick: numb
   const walk = Math.ceil(Math.abs(x - mid) / SR.walk);
   // The step that ends the walk can take the press.
   const t = Math.max(free, tick + Math.max(1, walk));
-  const b: RaceBody = { x: mid, y: s.ledges![l]!.top - SR.body, vx: 0, vy: 0, rope: -1, len: SR.minRope, th: 0, om: 0, grabLen: SR.minRope, reelTo: 0, reelLeft: 0, pumps: 0 };
+  const b: RaceBody = { x: mid, y: s.ledges![l]!.top - raceBodyOf(s), vx: 0, vy: 0, rope: -1, len: SR.minRope, th: 0, om: 0, grabLen: SR.minRope, reelTo: 0, reelLeft: 0, pumps: 0 };
   const j = raceTarget(s, b.x, b.y, t - 1);
   if (j < 0) return null;
   const a = raceRingAt(s, j, t - 1);

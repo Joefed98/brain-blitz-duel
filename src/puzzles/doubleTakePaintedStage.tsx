@@ -1,14 +1,16 @@
 /**
- * Double Take spotRev 5's stage and reveal (the Attention redesign, 14 Dec 2026; Joe's gallery, round 3): two painted,
- * lit scenes, each shown as two full-width panels (the lower one with the changes, mirrored on Expert) growing up and
- * down into the play space, every difference tappable over 44 px, a gold ring per find, one found count on the
- * goal line. Win: every ring flashes gold in turn, then the scene comes alive in both panels. Loss: the missed ones circled
- * red. The answer and its grading are today's ("cells|cells" on the tap grid, doubleTakePainted.ts). Display only.
+ * Double Take's painted scenes (spotRev 5 on), in Joe's December 2026 look: two pictures edge to edge, the lower one with
+ * the changes (mirrored on old Expert deals), the count and a dot a miss over them, a gold ring on every find. The finishes
+ * are doubleTakeEnd.ts, the pictures doubleTakePictures.ts. The answer and its grading are unchanged ("cells|cells" on the
+ * tap grid, doubleTakePainted.ts). Display only.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { useGoalProgress, useGoalText } from "@/components/duel/GameFrame";
-import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
+import { PlayActions, PlayButton } from "@/components/frame/Placement";
+import { attnSound } from "@/components/puzzles/attention/attentionFx";
+import { LooksStage, type StageBox } from "@/components/puzzles/attention/LooksStage";
+import { looksEndMoving, looksEndSeconds, useLooksEnd } from "@/components/puzzles/attention/looksEnd";
+import { usePaintedSet, type PaintedKind } from "@/components/puzzles/attention/paintedSet";
 import { RevealLegend, RevealStats } from "@/components/puzzles/attention/RevealParts";
 import { useRevealViews } from "@/components/duel/revealContext";
 import { gameFx } from "@/lib/fx/kit";
@@ -26,19 +28,28 @@ import {
   paintCellAt,
   paintCellsOf,
   paintDiff,
-  paintTapR,
+  usesPaintedSpot,
   type PaintDiff,
   type PaintedPicture,
 } from "@/lib/duel/doubleTakePainted";
-import { SCENE_PAINTERS } from "./doubleTakeScenes";
+import { showSpotPicture } from "./doubleTakeBox";
+import { drawFound, drawLoss, drawWin, drawWrong, placeOf, ringR, SPOT_FINISH_MS, type PanelFit } from "./doubleTakeEnd";
+import { drawScene, SCENE_SETS } from "./doubleTakePictures";
+import "./doubleTakeLook.css";
 import type { PuzzleStageProps } from "./types";
 import type { SpotPuzzleData } from "@/lib/duel/types";
 import "@/polish-attention/attention-redesign.css";
 
 const GAP = 6;
-/** The rings' colours (canvas art; the tokens' gold and red). */
-const GOLD = "#F2C75C";
+/** The line over the pictures, and the seam between them (CSS px). */
+const TOP = 28;
+const SEAM = 8;
+/** The strip under the pictures while a button stands there: 8 px, the 44 px button, 14 px clear of the screen's foot. */
+const FOOT = 66;
+/** The missed ring's red on the reveal (canvas art; the tokens' red). */
 const RED = "#FF4D5E";
+const POP_MS = 260;
+const WRONG_MS = 900;
 
 interface PictureInfo {
   pic: PaintedPicture;
@@ -51,6 +62,13 @@ export function paintedPictures(p: SpotPuzzleData): PictureInfo[] {
     const all = pic.changes.map((id) => paintDiff(pic.scene, id)).filter((d): d is PaintDiff => !!d);
     return { pic, counted: all.filter((d) => d.id !== pic.hidden), hidden: all.find((d) => d.id === pic.hidden) ?? null };
   });
+}
+
+/** Whether an answer holds every counted difference of both pictures (which ended the round; the verdict is the server's). */
+export function paintedAllFound(puzzle: unknown, answer: string | null | undefined): boolean {
+  if (!usesPaintedSpot(puzzle)) return false;
+  const taps = parseSpotTaps(answer, 2);
+  return paintedPictures(puzzle).every((p, i) => p.counted.every((d) => paintCellsOf(d).some((c) => taps[i]?.includes(c))));
 }
 
 /** Panel size for a box: both panels full width, never shorter than 1.6 : 1, grown up and down into the space. */
@@ -70,132 +88,108 @@ export function panelFit(w: number, h: number): { w: number; h: number; y0: numb
   return { w: pw, h: ph, y0, s };
 }
 
-type Ring = { d: PaintDiff; mode: "found" | "missed" | "hidden"; t?: number };
+type Ring = { d: PaintDiff; mode: "found" | "missed" };
 
-function drawRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, mode: Ring["mode"], t = 1): void {
+/** The reveal's ring on a missed difference, with a cross so the colour is never the only signal. */
+function drawMissed(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   ctx.save();
-  if (mode === "missed") {
-    ctx.setLineDash([6, 5]);
-    ctx.strokeStyle = RED;
-    ctx.lineWidth = 3;
-    ctx.shadowColor = "rgba(0,0,0,0.6)";
-    ctx.shadowBlur = 6;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    // A cross badge on the ring, so the colour is never the only signal.
-    const bx = x + r * 0.72;
-    const by = y - r * 0.72;
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = RED;
-    ctx.beginPath();
-    ctx.arc(bx, by, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(bx - 3.5, by - 3.5);
-    ctx.lineTo(bx + 3.5, by + 3.5);
-    ctx.moveTo(bx + 3.5, by - 3.5);
-    ctx.lineTo(bx - 3.5, by + 3.5);
-    ctx.stroke();
-  } else {
-    ctx.globalAlpha = Math.min(1, t * 1.4);
-    const rr = r * (0.75 + 0.25 * Math.min(1, t));
-    ctx.shadowColor = GOLD;
-    ctx.shadowBlur = 14;
-    ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 3.5;
-    if (mode === "hidden") ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.arc(x, y, rr, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = "rgba(255,244,210,0.9)";
-    ctx.beginPath();
-    ctx.arc(x, y, rr - 2.5, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  ctx.setLineDash([6, 5]);
+  ctx.strokeStyle = RED;
+  ctx.lineWidth = 3;
+  ctx.shadowColor = "rgba(0,0,0,0.6)";
+  ctx.shadowBlur = 6;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const bx = x + r * 0.72;
+  const by = y - r * 0.72;
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = RED;
+  ctx.beginPath();
+  ctx.arc(bx, by, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(bx - 3.5, by - 3.5);
+  ctx.lineTo(bx + 3.5, by + 3.5);
+  ctx.moveTo(bx + 3.5, by - 3.5);
+  ctx.lineTo(bx - 3.5, by + 3.5);
+  ctx.stroke();
   ctx.restore();
 }
 
-/** One painted panel: the scene (with `changes` when it is the lower panel), the rings, the win's waking light. */
+/** What is drawn over a picture: `paint` at a frame's time, again each frame while `moving` says so. */
+interface Over {
+  paint: (g: CanvasRenderingContext2D, now: number) => void;
+  moving?: (now: number) => boolean;
+}
+
+function sizeCanvas(c: HTMLCanvasElement | null, fit: PanelFit, ratio: number): CanvasRenderingContext2D | null {
+  if (!c) return null;
+  const w = Math.round(fit.w * ratio);
+  const h = Math.round(fit.h * ratio);
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
+  const g = c.getContext("2d");
+  g?.setTransform(ratio, 0, 0, ratio, 0, 0);
+  g?.clearRect(0, 0, fit.w, fit.h);
+  return g;
+}
+
+/** One painted panel: the scene (with `changes` when it is the lower panel) and, on its own canvas, what lies over it. */
 export function ScenePanel({
   scene,
   changes,
   mirrored,
   fit,
-  rings,
-  alive,
-  wrongAt,
+  kind,
+  over,
   onTap,
   label,
 }: {
   scene: PaintedPicture["scene"];
   changes: readonly string[];
   mirrored: boolean;
-  fit: { w: number; h: number; y0: number; s: number };
-  rings: Ring[];
-  /** The win's waking scene: seconds since it woke and how far its lights have come up. */
-  alive?: { t: number; p: number } | null;
-  wrongAt?: { x: number; y: number } | null;
+  fit: PanelFit;
+  kind: PaintedKind;
+  /** Kept the same while nothing over the picture changes. */
+  over: Over;
   onTap?: (x: number, y: number, el: HTMLElement) => void;
   label: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const top = useRef<HTMLCanvasElement>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
-  const set = useMemo(() => new Set(changes), [changes]);
+  const changeKey = changes.join(",");
+  const { w, h, y0, s } = fit;
   useLayoutEffect(() => {
-    const c = ref.current;
-    if (!c) return;
-    const ratio = canvasRatio();
-    const { w, h, y0, s } = fit;
-    if (c.width !== Math.round(w * ratio) || c.height !== Math.round(h * ratio)) {
-      c.width = Math.round(w * ratio);
-      c.height = Math.round(h * ratio);
-    }
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    ctx.save();
+    const g = kind === "waiting" ? null : sizeCanvas(ref.current, { w, h, y0, s }, canvasRatio());
+    if (!g) return;
+    g.save();
     if (mirrored) {
-      ctx.translate(w, 0);
-      ctx.scale(-1, 1);
+      g.translate(w, 0);
+      g.scale(-1, 1);
     }
-    ctx.scale(s, s);
-    ctx.translate(0, -y0);
-    const painter = SCENE_PAINTERS[scene];
-    painter.paint(ctx, set);
-    if (alive && alive.p > 0) painter.alive?.(ctx, alive.t, alive.p);
-    ctx.restore();
-    // Soft lens light over the painting, lifting as the scene wakes.
-    const vg = ctx.createRadialGradient(w / 2, h * 0.45, h * 0.3, w / 2, h / 2, w * 0.75);
-    vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(1, `rgba(0,0,0,${0.35 - 0.15 * (alive?.p ?? 0)})`);
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
-    for (const ring of rings) {
-      const x = mirrored ? w - ring.d.x * s : ring.d.x * s;
-      drawRing(ctx, x, (ring.d.y - y0) * s, paintTapR(ring.d) * s, ring.mode, ring.t ?? 1);
-    }
-    if (wrongAt) {
-      ctx.save();
-      ctx.strokeStyle = RED;
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(wrongAt.x - 7, wrongAt.y - 7);
-      ctx.lineTo(wrongAt.x + 7, wrongAt.y + 7);
-      ctx.moveTo(wrongAt.x + 7, wrongAt.y - 7);
-      ctx.lineTo(wrongAt.x - 7, wrongAt.y + 7);
-      ctx.stroke();
-      ctx.restore();
-    }
-  });
+    g.scale(s, s);
+    g.translate(0, -y0);
+    drawScene(g, scene, changeKey ? changeKey.split(",") : [], kind);
+    g.restore();
+  }, [scene, changeKey, mirrored, kind, w, h, y0, s]);
+  useLayoutEffect(() => {
+    let raf = 0;
+    const frame = (now: number) => {
+      const g = sizeCanvas(top.current, { w, h, y0, s }, canvasRatio());
+      if (!g) return;
+      over.paint(g, now);
+      if (over.moving?.(now)) raf = requestAnimationFrame(() => frame(performance.now()));
+    };
+    frame(performance.now());
+    return () => cancelAnimationFrame(raf);
+  }, [over, w, h, y0, s]);
   return (
     <div
       className="dt-paint-panel"
@@ -256,6 +250,7 @@ export function ScenePanel({
         />
       ) : null}
       <canvas ref={ref} role="img" aria-label={label} style={{ width: fit.w, height: fit.h, display: "block" }} />
+      <canvas ref={top} aria-hidden="true" className="dt-paint-over" style={{ width: fit.w, height: fit.h }} />
     </div>
   );
 }
@@ -269,9 +264,8 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
   const mirrored = spotMirrored(data);
   const [scene, setScene] = useState(0);
   const [taps, setTaps] = useState<number[][]>(() => pictures.map(() => []));
-  const [wrong, setWrong] = useState<{ panel: number; x: number; y: number } | null>(null);
-  const [finish, setFinish] = useState<{ kind: "win" | "loss"; at: number } | null>(null);
-  const [clock, setClock] = useState(0);
+  const [wrong, setWrong] = useState<{ panel: number; x: number; y: number; at: number } | null>(null);
+  const [foundAt, setFoundAt] = useState<Readonly<Record<string, number>>>({});
   const submitted = useRef("");
   const combo = useRef(0);
   const lastFind = useRef(-Infinity);
@@ -281,7 +275,7 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
     setScene(0);
     setTaps(pictures.map(() => []));
     setWrong(null);
-    setFinish(null);
+    setFoundAt({});
     submitted.current = "";
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -302,7 +296,7 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
 
   // One count leaves the full board height for the painted scenes.
   useGoalText(data ? `Picture ${scene + 1}/${pictures.length}` : null);
-  const goalCount = useGoalProgress({
+  useGoalProgress({
     done: foundDiffs.length,
     total,
     text: `${foundDiffs.length}/${total} found`,
@@ -322,65 +316,54 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
     onSubmit(answer);
   }, [foundDiffs.length, total, locked, now, key, lastScene, lastAll]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Both scenes are fetched from the start; the short wait for one runs only once it is on the screen.
   useEffect(() => {
-    if (!wrong) return;
-    const t = setTimeout(() => setWrong(null), 500);
-    return () => clearTimeout(t);
-  }, [wrong]);
+    void (async () => {
+      for (const p of pictures) await SCENE_SETS[p.pic.scene].load();
+    })();
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = info?.pic.scene;
+  const kinds = { harbour: usePaintedSet(SCENE_SETS.harbour, 450, shown === "harbour"), market: usePaintedSet(SCENE_SETS.market, 450, shown === "market"), camp: usePaintedSet(SCENE_SETS.camp, 450, shown === "camp") };
+  const kind = info ? kinds[info.pic.scene] : "waiting";
 
-  const space = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
-  useLayoutEffect(() => {
-    const el = space.current;
-    if (!el) return;
-    const region = el.closest<HTMLElement>("[data-game-stage]") ?? el;
-    const controls = region.querySelector<HTMLElement>("[data-dt-paint-controls]");
-    const read = () => {
-      const w = el.clientWidth;
-      const h = region.clientHeight - (controls?.offsetHeight ?? 52) - 14;
-      setBox((prev) => (prev?.w === w && prev.h === h ? prev : { w, h }));
+  const end = useLooksEnd("spotdiff", SPOT_FINISH_MS, (outcome) => {
+    if (outcome.result === "loss") attnSound("spotdiff.miss", { volume: 0.4 });
+  });
+  const over = useMemo<[Over, Over] | null>(() => {
+    if (!info) return null;
+    const found = info.counted.filter((d) => cellsOf(d).some((c) => sceneTaps.includes(c)));
+    const rings = info.hidden && hiddenFound ? [...found, info.hidden] : found;
+    const missed = info.counted.filter((d) => !found.includes(d));
+    const still = prefersReduced();
+    const make = (panel: number): Over => {
+      const flip = panel === 1 && mirrored;
+      if (end)
+        return {
+          paint: (g, t) => {
+            const sec = looksEndSeconds(end, SPOT_FINISH_MS, t);
+            const p = { scene: info.pic.scene, fit: fitRef.current, mirrored: flip, all: info.counted, missed };
+            if (end.outcome.result === "win") drawWin(g, p, sec);
+            else drawLoss(g, p, sec, found);
+          },
+          moving: (t) => looksEndMoving(end, t),
+        };
+      const cross = wrong?.panel === panel ? wrong : null;
+      const last = Math.max(cross ? cross.at + WRONG_MS : 0, still ? 0 : Math.max(0, ...rings.map((d) => (foundAt[d.id] ?? -POP_MS) + POP_MS)));
+      return {
+        paint: (g, t) => {
+          const fit = fitRef.current;
+          for (const d of rings) drawFound(g, placeOf(d, fit, flip), ringR(d, fit), still ? 1 : Math.max(0.05, Math.min(1, (t - (foundAt[d.id] ?? -POP_MS)) / POP_MS)));
+          if (cross) drawWrong(g, cross, still ? Number(t < cross.at + WRONG_MS) : Math.max(0, Math.min(1, (cross.at + WRONG_MS - t) / 250)));
+        },
+        moving: (t) => t <= last,
+      };
     };
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(region);
-    ro.observe(el);
-    if (controls) ro.observe(controls);
-    return () => ro.disconnect();
-  }, []);
-  const fit = panelFit(Math.max(200, box?.w ?? 360), Math.max(260, box?.h ?? 480));
-
-  // The win: each ring flashes gold in turn, then the rings fade and the scene wakes (a frame loop for its length only).
+    return [make(0), make(1)];
+  }, [info, sceneTaps, hiddenFound, wrong, foundAt, end, mirrored]);
+  const fitRef = useRef<PanelFit>({ w: 1, h: 1, y0: 0, s: 1 });
   useEffect(() => {
-    if (finish?.kind !== "win" || prefersReduced()) return;
-    let raf = 0;
-    const tick = () => {
-      setClock(performance.now());
-      if (performance.now() - finish.at < 4000) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [finish]);
-
-  useBoardFinish(
-    data
-      ? {
-          win: (fin) => {
-            lightBoardFinish(fin);
-            const { reduced } = fin;
-            setFinish({ kind: "win", at: performance.now() });
-            if (!reduced) gameFx("win", boardRef.current, { silent: true });
-            return reduced ? 240 : 1800;
-          },
-          loss: (fin) => {
-            lightBoardFinish(fin);
-            const { reduced } = fin;
-            setFinish({ kind: "loss", at: performance.now() });
-            attnSound("spotdiff.miss", { volume: 0.4 });
-            return reduced ? 240 : 900;
-          },
-        }
-      : {},
-  );
+    if (end && info) showSpotPicture({ scene: info.pic.scene, changes: info.pic.changes });
+  }, [end, info]);
 
   const skip = () => {
     if (locked || lastScene) return;
@@ -397,8 +380,8 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
   // spotRev 6: the first picture moves on by itself with its last difference; the second ends the run (above).
   const autoAdvance = spotPlay(data) !== null;
   useEffect(() => {
-    if (autoAdvance && sceneFinished && !lastScene && !locked && !finish) skip();
-  }, [autoAdvance, sceneFinished, lastScene, locked, finish]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (autoAdvance && sceneFinished && !lastScene && !locked && !end) skip();
+  }, [autoAdvance, sceneFinished, lastScene, locked, end]); // eslint-disable-line react-hooks/exhaustive-deps
   useGameKeys((kind, pressed, event) => {
     if ((event.target as HTMLElement | null)?.closest?.("[data-dt-paint-panel]")) return false;
     if (!data || (pressed !== "Enter" && pressed !== "n")) return false;
@@ -411,8 +394,8 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
 
   if (!data || !info) return null;
 
-  const tap = (panel: number) => (px: number, py: number, el: HTMLElement) => {
-    if (locked || finish) return;
+  const tap = (panel: number, fit: PanelFit) => (px: number, py: number, el: HTMLElement) => {
+    if (locked || end) return;
     const wx = (panel === 1 && mirrored ? fit.w - px : px) / fit.s;
     const wy = py / fit.s + fit.y0;
     // At a cropped edge the grid can leave less than 44 CSS px of a
@@ -436,6 +419,8 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
     if ((hitDiff && foundDiffs.includes(hitDiff)) || (hitHidden && hiddenFound)) return;
     const add = (prev: number[][]) => prev.map((t, i) => (i === scene && !t.includes(cell) ? [...t, cell] : t));
     setTaps(add);
+    const hit = hitDiff ?? hitHidden;
+    if (hit) setFoundAt((prev) => ({ ...prev, [hit.id]: performance.now() }));
     if (hitHidden) {
       attnSound("spotdiff.hidden");
       gameFx("combo", el, { count: 3, silent: true });
@@ -447,88 +432,91 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
       gameFx("tap", el, { silent: true });
     } else {
       attnSound("spotdiff.miss", { volume: 0.5 });
-      setWrong({ panel, x: px, y: py });
+      setWrong({ panel, x: px, y: py, at: performance.now() });
       combo.current = 0;
       // A small shake on the panel tapped (none under reduced motion: the kit's own rule).
       gameFx("wrong", el, { silent: true });
     }
   };
 
-  // Rings: found gold; the win flashes every one in turn; the loss circles the missed red.
-  const since = finish ? (clock || finish.at) - finish.at : 0;
-  const reduced = prefersReduced();
-  const step = 200;
-  const wake = (foundDiffs.length + 1) * step + 350;
-  const fade = finish?.kind === "win" && !reduced ? Math.max(0, 1 - Math.max(0, since - wake) / 500) : 1;
-  const rings: Ring[] = [
-    ...info.counted.map((d, i): Ring | null => {
-      if (foundDiffs.includes(d) || finish?.kind === "win") return { d, mode: "found", t: finish?.kind === "win" && !reduced ? Math.max(0, Math.min(1, (since - i * step) / 220)) * fade : 1 };
-      return finish?.kind === "loss" ? { d, mode: "missed" } : null;
-    }),
-    info.hidden && hiddenFound ? { d: info.hidden, mode: "hidden" as const, t: fade } : null,
-  ].filter((r): r is Ring => !!r);
-  const alive = finish?.kind === "win" ? (reduced ? { t: 0, p: 1 } : { t: Math.max(0, (since - wake) / 1000), p: Math.max(0, Math.min(1, (since - wake) / 1100)) }) : null;
   const title = PAINT_SCENES[info.pic.scene].title;
-
-  return (
-    <div data-stage-column="2" data-polish="spotdiff" data-dt-painted="" className="spot-difference-stage relative flex min-h-0 flex-1 flex-col items-center gap-2">
-      <div ref={space} className="flex w-full flex-col items-center">
-        <div ref={boardRef} key={scene} data-game-arena="tall" data-dt-paint-board="" data-dt-scene={info.pic.scene} className="dt-paint-board">
-          <ScenePanel scene={info.pic.scene} changes={[]} mirrored={false} fit={fit} rings={rings} alive={alive} wrongAt={wrong?.panel === 0 ? wrong : null} onTap={tap(0)} label={`${title}, the first picture`} />
-          <ScenePanel scene={info.pic.scene} changes={info.pic.changes} mirrored={mirrored} fit={fit} rings={rings} alive={alive} wrongAt={wrong?.panel === 1 ? wrong : null} onTap={tap(1)} label={`${title}, the picture with the differences${mirrored ? ", mirrored" : ""}`} />
-        </div>
-      </div>
-      <div data-game-controls="actions" data-dt-paint-controls="" className="dt-paint-controls">
-        <span className="sr-only" role="status">Picture {scene + 1}, {foundDiffs.length} of {total} found</span>
-        {goalCount ? null : (
-          <span className="dt-paint-chip" data-dt-found={foundDiffs.length}>
-            Found {foundDiffs.length} of {total}
+  const board = (box: StageBox) => {
+    // On to the second picture early; old rounds end the second with Done. A new round's second picture has no button.
+    const button = !lastScene || !autoAdvance;
+    const taken = TOP + SEAM + (button ? FOOT : 0);
+    const fit = panelFit(box.w, Math.max(200, box.h - taken + GAP));
+    fitRef.current = fit;
+    const spare = Math.max(0, box.h - taken - fit.h * 2);
+    return (
+      <div ref={boardRef} key={scene} data-dt-paint-board="" data-dt-scene={info.pic.scene} className="dt-look" style={{ width: fit.w, paddingTop: spare / 2 }}>
+        <div className="dt-top" data-dt-paint-controls="" style={{ height: TOP }}>
+          <span className="sr-only" role="status">
+            Picture {scene + 1}, {foundDiffs.length} of {total} found
           </span>
-        )}
-        {/* The gallery's misses chip: one pip a miss allowed, lit red as they're used (the words for screen readers). */}
-        <span
-          className="dt-paint-chip"
-          data-dt-misses={misses}
-          data-over={misses > limit ? "" : undefined}
-          role="img"
-          aria-label={`Misses ${misses} of ${limit} allowed`}
-        >
-          Misses
-          {/* Use a compact count when the bonus or found chip shares this row. */}
-          {limit <= 12 && goalCount && !info.hidden ? (
-            <span className="dt-paint-pips" aria-hidden="true">
-              {Array.from({ length: limit }, (_, i) => (
-                <i key={i} data-on={i < misses ? "" : undefined} />
-              ))}
+          <b className="looks-count" aria-hidden="true" data-dt-found={foundDiffs.length}>
+            {foundDiffs.length} / {total}
+          </b>
+          {info.hidden ? (
+            <span className="dt-bonus" data-dt-hidden={hiddenFound ? "found" : "open"}>
+              {hiddenFound ? "Bonus found" : "Hidden bonus"}
             </span>
-          ) : (
-            <b aria-hidden="true">
-              {misses} / {limit}
-            </b>
-          )}
-        </span>
-        {info.hidden ? (
-          <span className="dt-paint-chip" data-dt-hidden={hiddenFound ? "found" : "open"}>
-            {hiddenFound ? "Bonus found" : "Hidden bonus"}
+          ) : null}
+          {/* A dot a miss allowed, red once used, the newest ringed. */}
+          <span className="dt-misses" data-dt-misses={misses} data-over={misses > limit ? "" : undefined} role="img" aria-label={`Misses ${misses} of ${limit} allowed`}>
+            {misses > limit ? <b aria-hidden="true">+{misses - limit}</b> : null}
+            {limit <= 12
+              ? Array.from({ length: limit }, (_, i) => <i key={i} data-on={i < misses ? "" : undefined} data-last={i === Math.min(misses, limit) - 1 ? "" : undefined} />)
+              : `${misses} / ${limit}`}
           </span>
+        </div>
+        <ScenePanel scene={info.pic.scene} changes={[]} mirrored={false} fit={fit} kind={kind} over={over![0]} onTap={tap(0, fit)} label={`${title}, the first picture`} />
+        <div style={{ height: SEAM }} />
+        <ScenePanel scene={info.pic.scene} changes={info.pic.changes} mirrored={mirrored} fit={fit} kind={kind} over={over![1]} onTap={tap(1, fit)} label={`${title}, the picture with the differences${mirrored ? ", mirrored" : ""}`} />
+        {button ? (
+          <div className="dt-foot" style={{ height: FOOT }}>
+            <PlayActions>
+              {lastScene ? (
+                <PlayButton tone="violet" onClick={done} disabled={locked || !sceneFinished} data-dt-done="">
+                  Done
+                </PlayButton>
+              ) : (
+                <PlayButton tone="violet" onClick={skip} disabled={locked || !!end}>
+                  Next picture
+                </PlayButton>
+              )}
+            </PlayActions>
+          </div>
         ) : null}
-        {!lastScene ? (
-          <button
-            type="button"
-            onClick={skip}
-            disabled={locked}
-            data-attn-action={sceneFinished ? "primary" : "secondary"}
-            className="dt-picture-next rounded-xl disabled:opacity-40"
-          >
-            <span>Next picture</span>
-          </button>
-        ) : autoAdvance ? null : (
-          <button type="button" onClick={done} disabled={locked || !sceneFinished} data-dt-done="" data-attn-action="primary" className="attn-action dt-paint-next tap-target rounded-xl font-display text-sm font-bold tracking-wide disabled:opacity-40">
-            Done
-          </button>
-        )}
       </div>
-    </div>
+    );
+  };
+  return (
+    <LooksStage data-polish="spotdiff" data-dt-painted="" className="dt-stage">
+      {board}
+    </LooksStage>
+  );
+}
+
+const NOTHING_OVER: Over = { paint: () => undefined };
+/** Rings that stand still, for the reveal and the intro's still. */
+function useRings(rings: readonly Ring[], fit: PanelFit): Over {
+  const key = rings.map((r) => `${r.d.id}:${r.mode}`).join(",");
+  const { w, h, y0, s } = fit;
+  return useMemo(
+    () =>
+      key === ""
+        ? NOTHING_OVER
+        : {
+            paint: (g) => {
+              const at = { w, h, y0, s };
+              for (const { d, mode } of rings) {
+                const c = placeOf(d, at, false);
+                if (mode === "found") drawFound(g, c, ringR(d, at), 1, 1);
+                else drawMissed(g, c.x, c.y, ringR(d, at));
+              }
+            },
+          },
+    [key, w, h, y0, s], // eslint-disable-line react-hooks/exhaustive-deps
   );
 }
 
@@ -562,12 +550,16 @@ export function PaintedReveal({ puzzle, myAnswer }: { puzzle: SpotPuzzleData; my
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  if (!row) return null;
   const fit = panelFit(Math.max(200, width), (width / 1.6) * 2 + GAP);
-  const rings: Ring[] = [
-    ...row.info.counted.map((d): Ring => ({ d, mode: row.found.includes(d) ? "found" : "missed" })),
-    ...(row.info.hidden ? [{ d: row.info.hidden, mode: row.hiddenGot ? ("hidden" as const) : ("missed" as const) }] : []),
-  ];
+  const rings: Ring[] = row
+    ? [
+        ...row.info.counted.map((d): Ring => ({ d, mode: row.found.includes(d) ? "found" : "missed" })),
+        ...(row.info.hidden ? [{ d: row.info.hidden, mode: row.hiddenGot ? ("found" as const) : ("missed" as const) }] : []),
+      ]
+    : [];
+  const over = useRings(rings, fit);
+  const kind = usePaintedSet(SCENE_SETS[row?.info.pic.scene ?? "harbour"], 450);
+  if (!row) return null;
   const totalFound = rows.reduce((n, r) => n + r.found.length, 0);
   const totalDiffs = rows.reduce((n, r) => n + r.info.counted.length, 0);
   const misses = rows.reduce((n, r) => n + r.misses, 0);
@@ -575,7 +567,7 @@ export function PaintedReveal({ puzzle, myAnswer }: { puzzle: SpotPuzzleData; my
   return (
     <div className="attn-rv min-h-0 flex-1" data-attn-reveal="spotdiff" data-dt-painted="">
       <div ref={holder} className="w-full">
-        <ScenePanel scene={row.info.pic.scene} changes={row.info.pic.changes} mirrored={false} fit={fit} rings={rings} label={`${PAINT_SCENES[row.info.pic.scene].title} with its differences ringed`} />
+        <ScenePanel scene={row.info.pic.scene} changes={row.info.pic.changes} mirrored={false} fit={fit} kind={kind} over={over} label={`${PAINT_SCENES[row.info.pic.scene].title} with its differences ringed`} />
       </div>
       <ul className="dt-rv-paint-list" aria-label="The differences" data-dt-diffs="">
         {row.info.counted.map((d) => (
@@ -619,10 +611,16 @@ export function PaintedIntroExample() {
   const market = PAINT_SCENES.market.diffs;
   const changes = ["awning", "apples", "sign", "cat", "lantern2", "barrel"];
   const rings: Ring[] = market.filter((d) => d.id === "awning" || d.id === "sign").map((d) => ({ d, mode: "found" as const }));
+  const over = useRings(rings, fit);
+  const kind = usePaintedSet(SCENE_SETS.market, 450);
+  // The still's own scene first, then the other two: a round deals any two of the three.
+  useEffect(() => {
+    void SCENE_SETS.market.load().then(() => Promise.all([SCENE_SETS.harbour.load(), SCENE_SETS.camp.load()]));
+  }, []);
   return (
     <div ref={ref} className="dt-paint-board w-full" data-dt-painted="">
-      <ScenePanel scene="market" changes={[]} mirrored={false} fit={fit} rings={rings} label="A night market" />
-      <ScenePanel scene="market" changes={changes} mirrored={false} fit={fit} rings={rings} label="The same market with six differences" />
+      <ScenePanel scene="market" changes={[]} mirrored={false} fit={fit} kind={kind} over={over} label="A night market" />
+      <ScenePanel scene="market" changes={changes} mirrored={false} fit={fit} kind={kind} over={over} label="The same market with six differences" />
     </div>
   );
 }

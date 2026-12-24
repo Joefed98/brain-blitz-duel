@@ -19,6 +19,7 @@ import { speedArtImage, speedArtReady, type SpeedArtName } from "@/lib/fx/speedA
 import { sceneBelow, sceneFill, sceneSides, type ArenaSceneView } from "./arenaScene.renderer";
 import type { CanvasSize } from "./engine";
 import { reducedMotion } from "./art.renderer";
+import { drawTenDropLook, type TdLookView } from "./tenDropLook.renderer";
 import { arcadeFx, type ArcadeFxPoint, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import {
   tdKind,
@@ -516,15 +517,16 @@ const PLANKS = new Map<string, ArtCanvas | null>();
  * it) is drawn over the box's whole height, so the lanes run down to the controls on any phone. Taps name the tile the
  * phone drew under the finger (tdLaneTileAt), so every player's run is the sim's.
  */
-export function tdLaneMap(size: CanvasSize): { sx: number; tileH: number; y: (worldY: number) => number } {
+/** `top` (tenRev 9, CSS px): the board starts under a strip that lies over the box's top edge. */
+export function tdLaneMap(size: CanvasSize, top = 0): { sx: number; tileH: number; y: (worldY: number) => number } {
   const sx = size.width / TD_W;
   const tileH = TILE_H * sx;
   const span = TD_H + TILE_H;
-  return { sx, tileH, y: (worldY) => ((worldY + TILE_H) / span) * (size.height + tileH) - tileH };
+  return { sx, tileH, y: (worldY) => top + ((worldY + TILE_H) / span) * (size.height - top + tileH) - tileH };
 }
 /** The tile drawn under a point of a tenRev 8 board (CSS px in the box), the lowest one if two overlap; null if none. */
-export function tdLaneTileAt(s: TenDropState, size: CanvasSize, x: number, y: number): { id: number; col: number } | null {
-  const { sx, tileH, y: Y } = tdLaneMap(size);
+export function tdLaneTileAt(s: TenDropState, size: CanvasSize, x: number, y: number, top = 0): { id: number; col: number } | null {
+  const { sx, tileH, y: Y } = tdLaneMap(size, top);
   const slack = 8 * sx;
   let best: { id: number; col: number; top: number } | null = null;
   for (const t of s.tiles) {
@@ -538,22 +540,22 @@ export function tdLaneTileAt(s: TenDropState, size: CanvasSize, x: number, y: nu
 
 /** Bottom first. Probe the top of each hit area through the pointer resolver, so a clipped
  * or obscured tile is selectable only when a finger could still reach it. */
-export function tdLaneKeyTarget(s: TenDropState, size: CanvasSize, col: number, rank: number) {
-  const map = tdLaneMap(size);
+export function tdLaneKeyTarget(s: TenDropState, size: CanvasSize, col: number, rank: number, top = 0) {
+  const map = tdLaneMap(size, top);
   const x = (col + 0.5) * TD_COL_W * map.sx;
   const column = s.tiles.filter((tile) => tile.col === col).sort((a, b) => b.y - a.y);
   for (const tile of column) {
-    const y = Math.max(0, map.y(tile.y / 256) - 8 * map.sx);
-    if (y >= size.height || tdLaneTileAt(s, size, x, y)?.id !== tile.id) continue;
+    const y = Math.max(top, map.y(tile.y / 256) - 8 * map.sx);
+    if (y >= size.height || tdLaneTileAt(s, size, x, y, top)?.id !== tile.id) continue;
     if (rank-- === 0) return tile;
   }
   return null;
 }
 
-export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSize, ratio: number, now: number, lane = false): void {
+export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSize, ratio: number, now: number, lane = false, look: TdLookView = {}): void {
   const reduced = reducedMotion();
   const view = tdView(size);
-  const laneMap = lane ? tdLaneMap(size) : null;
+  const laneMap = lane ? tdLaneMap(size, look.top) : null;
   const sx = view.scaleX;
   const sy = laneMap ? laneMap.tileH / TILE_H : view.scaleY;
   /** A world y (a tile's top, or a point) on the canvas. */
@@ -563,6 +565,12 @@ export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size
   ctx.save();
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, size.width, size.height);
+  // tenRev 9: the signed December 2026 look, its own file.
+  if (laneMap && s.actions !== undefined) {
+    drawTenDropLook(ctx, s, size, ratio, now, laneMap, m, fontReady, look);
+    ctx.restore();
+    return;
+  }
   // tenRev 8 (Joe's gallery #718 round 3): warm vertical planks, one a lane; older stamps keep the rendered board.
   const bg = laneMap ? plankBoard(size) : boardCanvas(size.width, size.height, ratio);
   if (bg) ctx.drawImage(bg as CanvasImageSource, 0, 0, size.width, size.height);
@@ -746,8 +754,8 @@ export const TENDROP_MISS_FX: ArcadeFxSpec<TenDropState> = {
 };
 
 /** The live round's frame: drawTenDrop unchanged, the shared miss layer on top (device px, stretched as tdView). */
-export function drawTenDropLive(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSize, ratio: number, now: number, lane = false): void {
-  arcadeFx(ctx, TENDROP_MISS_FX, s, () => drawTenDrop(ctx, s, size, ratio, now, lane), { width: size.width * ratio, height: size.height * ratio });
+export function drawTenDropLive(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSize, ratio: number, now: number, lane = false, look: TdLookView = {}): void {
+  arcadeFx(ctx, TENDROP_MISS_FX, s, () => drawTenDrop(ctx, s, size, ratio, now, lane, look), { width: size.width * ratio, height: size.height * ratio });
 }
 
 /**

@@ -241,13 +241,16 @@ export function checkCodebreakerMoves(p: CodebreakerPuzzleData, moves: string, o
   };
 }
 
-/** Every code of a shape, in canonical order (colour index per peg, first peg most significant). */
-export function allCodebreakerCodes(pegs: number, colours: number, repeats: boolean): number[][] {
-  const out: number[][] = [];
+/**
+ * Calls `visit` with every code of a shape, in canonical order (colour index per peg, first peg most significant). The
+ * array is the same one each time: a visitor that keeps a code copies it. Expert's 262,144 codes held at once take 31 MB,
+ * a quarter of a Worker's memory (docs/build-dec-2026/server-cost-size.md), so a count never lists them.
+ */
+export function eachCodebreakerCode(pegs: number, colours: number, repeats: boolean, visit: (code: readonly number[]) => void): void {
   const c = new Array<number>(pegs).fill(0);
   const rec = (i: number) => {
     if (i === pegs) {
-      out.push(c.slice());
+      visit(c);
       return;
     }
     for (let v = 0; v < colours; v++) {
@@ -257,6 +260,12 @@ export function allCodebreakerCodes(pegs: number, colours: number, repeats: bool
     }
   };
   rec(0);
+}
+
+/** Every code of a shape, in canonical order. */
+export function allCodebreakerCodes(pegs: number, colours: number, repeats: boolean): number[][] {
+  const out: number[][] = [];
+  eachCodebreakerCode(pegs, colours, repeats, (code) => out.push(code.slice()));
   return out;
 }
 

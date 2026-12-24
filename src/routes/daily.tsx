@@ -16,7 +16,6 @@ import { DAILY_REF } from "@/lib/share/dailyShare";
 import { noteLinkArrival } from "@/lib/share/shareRef";
 import { sendChallengeFollowup } from "@/lib/duel/challengeApi";
 import { takeChallengeFollowup } from "@/lib/duel/challengeRecord";
-import { Dots, WaitingLine } from "@/components/duel/Dots";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { asyncAttempt, dailyBoard, dailyStatus, startDaily } from "@/lib/duel/asyncApi";
 import type { AsyncAttemptView } from "@/lib/duel/asyncRoom";
@@ -51,7 +50,7 @@ import { getStoredName, setStoredName } from "@/lib/duel/session";
 import { unlockAudio } from "@/lib/sound";
 import { APP_NAME } from "@/lib/brand";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { Button, Icon, Input, Segmented, SectionHeader, SkeletonPage, Panel } from "@/design/components";
+import { Button, Icon, Input, LoadingMark, Panel, SectionHeader, Segmented, SkeletonPage } from "@/design/components";
 import { TournamentArt } from "@/components/tournaments/TournamentArt";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { NameSuggestions } from "@/components/account/AccountParts";
@@ -227,6 +226,13 @@ function DailyScreen() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  // The signal is back: load again without a tap (journeys audit B18, 24 Dec 2026).
+  useEffect(() => {
+    if (!statusFailed) return;
+    const again = () => void refresh();
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [statusFailed, refresh]);
 
   useEffect(() => {
     if (!status?.available || mode.kind !== "board") return;
@@ -511,7 +517,7 @@ function DailyScreen() {
                 disabled={busy}
                 onClick={() => void openResults()}
               >
-                {busy ? <Dots /> : "Your results"}
+                {busy ? <LoadingMark label="Loading" /> : "Your results"}
               </Button>
             ) : (
               <Button
@@ -523,7 +529,7 @@ function DailyScreen() {
                 onClick={() => void play()}
               >
                 {busy ? (
-                  <Dots className="bg-primary-foreground" />
+                  <LoadingMark label="Loading" />
                 ) : state.state === "continue" ? (
                   "Continue"
                 ) : (

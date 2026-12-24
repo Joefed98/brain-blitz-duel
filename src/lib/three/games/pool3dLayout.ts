@@ -234,6 +234,24 @@ export function pool3dSphereBox(cam: CameraMatrices, c: Vec3, r: number): { left
  */
 export const POOL9_VIEW = { back: 0.215, up: 1.1, fov: 78, whiteAt: 0.68, aboveFov: 24, aboveHalfW: 0.75, aboveHalfL: 1.365, margin: 4 } as const;
 
+/** Where a shot's pocket must stand on the screen for the camera to stay as it is (shares of the frame), and where it is turned to. */
+const POOL9_SEEN = { x: 0.03, top: 0.02, foot: 0.72 };
+const POOL9_TURNED = { x: 0.16, top: 0.03, foot: 0.6 };
+/**
+ * How far (radians) the camera behind the white must turn about it for a pocket (world px) to be on the screen: nothing if
+ * it is there already, else the least turn that brings it well in, so the finish plays from behind the white, as signed.
+ */
+export function pool3dTurnTo(frame: { w: number; h: number }, white: { x: number; y: number }, yaw: number, pocket: { x: number; y: number }, ballY: number): number {
+  const p = pool3dPoint(pocket.x, pocket.y, 0);
+  const shows = (turn: number, box: { x: number; top: number; foot: number }) => {
+    const q = project(pool3dCueCamera(frame, white, yaw + turn, 0, ballY), p);
+    return q.x > box.x * frame.w && q.x < (1 - box.x) * frame.w && q.y > box.top * frame.h && q.y < box.foot * frame.h;
+  };
+  if (shows(0, POOL9_SEEN)) return 0;
+  for (let i = 1; i <= 60; i++) for (const side of [1, -1]) if (shows((side * i * Math.PI) / 60, POOL9_TURNED)) return (side * i * Math.PI) / 60;
+  return 0;
+}
+
 /** A view as an orbit about a point: the look-at point, the way it faces (radians, the aim's own angle), how far down it tips. */
 interface Orbit {
   at: Vec3;

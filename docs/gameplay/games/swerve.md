@@ -42,6 +42,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Fire** — Hold Fire with the other thumb or hold Space on desktop. Keep the ordinary straight shots at four per second. Collect shards by flying through the cloud after a rock breaks. The current build gives three shards for a large rock and two for a small one.
 
+**Agreed** · **Lance** — Tap the blue button beside the red Fire button, or press Shift or L on desktop. The ring round it shows the charge, one part for each near miss. A press before it is full does nothing.
+
 ## Levels
 
 | Status | Level | **Trial** · starting behaviour from revision 3 |
@@ -55,9 +57,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 | Status | Component | Maximum | **Trial** · revision 3 targets before recalibration |
 |---|---|---:|---|
-| **Agreed** | Shards collected | 100 | **Trial** Scale proportionally to 60 shards flown through. |
-| **Agreed** | Near misses | 40 | **Trial** Two per close pass, up to 20 passes. |
-| **Agreed** | Lance destruction | 30 | **Trial** Three per teal asteroid broken directly by a beam, up to ten. |
+| **Agreed** | Shards collected | 100 | **Trial** Scale proportionally to 150 shards flown through. |
+| **Agreed** | Near misses | 40 | **Trial** Scale proportionally to 30 close passes. |
+| **Agreed** | Lance destruction | 30 | **Trial** Scale proportionally to 24 teal asteroids broken directly by a beam. |
 | **Agreed** | Remaining shields | 30 | **Trial** Ten per remaining shield, paid only when the ship flies out at 60 seconds. |
 | **Agreed** | **Total** | **200** | **Trial** Meet all three action targets and finish with three shields. |
 

@@ -36,7 +36,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 60 seconds on Normal. Use one labelled row of paint pots per front. Tap or click a pot to grow that corner. Pan the large board without painting.
+**Trial** · 60 seconds on Normal. Use one labelled row of paint pots per front, A above the board and B below it. Tap or click a pot to grow that corner. The whole board shows at every level.
 
 ## Levels
 

@@ -117,7 +117,7 @@ ok(measured > 5000, `enough stones measured (${measured})`);
 // ---------------------------------------------------------------- 3. the switch and loading
 {
   ok(typeof THREE_VIEWS["curling"] === "function" && /curling: \(\) => import\("@\/lib\/three\/games\/curling3d"\)/.test(readFileSync("src/lib/three/gate.ts", "utf8")), "Curl Champ's view is a dynamic import from the engine's gate");
-  ok(!THREE_ENGINE_GAMES.includes("curling"), "Curl Champ's 3D is off by default (THREE_ENGINE_GAMES)");
+  ok(THREE_ENGINE_GAMES.includes("curling"), "Curl Champ's 3D is on (THREE_ENGINE_GAMES)");
   const layout = readFileSync("src/lib/three/games/curling3dLayout.ts", "utf8");
   ok(!/from "three/.test(layout), "the layout module never imports three.js");
   const stage = readFileSync("src/puzzles/curling.tsx", "utf8");
