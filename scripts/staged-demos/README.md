@@ -3,7 +3,7 @@
 The plan for each game is `docs/build-dec-2026/intro-guide/<id>.md`, section 2: the stages, their captions and the total
 time (14 to 24 s). The format is `src/lib/demo/staged.ts`, the player `src/components/duel/StagedDemo.tsx`.
 
-    bun scripts/pattern-demos-serve.ts 5397            the dev server on a throwaway database (one for everybody)
+    bun scripts/staged-demos-serve.ts 5397            the dev server on a throwaway database (one for everybody)
     bun scripts/staged-demos-record.ts <id> --look --shots=<dir>   a screenshot, what there is to touch, the state, the puzzle with its answers
     bun scripts/staged-demos-record.ts <id> --verbose  plays scripts/staged-demos/games/<id>.ts, writes scripts/fixtures/staged-demos/<id>.json
     bun scripts/staged-demos-watch.ts <id> --out=<dir> plays it in the real intro, writes a contact strip <dir>/<id>.jpg
