@@ -6,7 +6,7 @@ import { FitText } from "@/components/app/FitText";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
-import { Button, Chip, Icon } from "@/design/components";
+import { Button, Chip, Icon, LoadingMark } from "@/design/components";
 import { badgeArtUrl } from "@/lib/badges/catalogue";
 import { usernameShapeProblem } from "@/lib/names/username";
 
@@ -157,7 +157,7 @@ export function UsernameState({ check }: { check: UsernameCheck }) {
   if (check.state === "checking")
     return (
       <span className="acct-input-state acct-hint" data-username-state="checking">
-        Checking
+        <LoadingMark size={20} /> Checking
       </span>
     );
   if (check.state === "refused")

@@ -8,7 +8,8 @@ import type { Db } from "@/lib/data/db.server";
 import { asJson } from "@/lib/data/db.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { closeRoomDraft, readFormatPrivate, roomDraftStep } from "@/lib/data/roomChoices.server";
-import { liveSide } from "../roundRank";
+import { placeFactOf } from "../placeRule";
+import { liveSide, roundAhead } from "../roundRank";
 import type { DuelRow } from "../types";
 import { draftStateOf, draftSteps, type DraftRoomState } from "./draft";
 import { DRAFT_STEPS, draftApply, draftGames, draftOpen } from "./rules";
@@ -92,10 +93,12 @@ export async function draftMatchClinched(
     const wins = new Map<number, number>();
     for (let r = 1; r <= round; r++) {
       const [rowA, rowB] = state.seats.map((slot) => rows.find((x) => x.player_slot === slot && x.round_number === r));
-      const [a, b] = [rowA?.score ?? 0, rowB?.score ?? 0];
-      const side = liveSide(rowA?.extra, rowB?.extra) ?? (a === b ? "draw" : a > b ? "a" : "b");
-      if (side === "draw") continue;
-      const winner = side === "a" ? state.seats[0] : state.seats[1];
+      const [a, b] = [rowA, rowB].map((row) => ({ score: row?.score ?? 0, place: placeFactOf(row?.extra) }));
+      // A live round goes to its match's winner; the others are placed as the match's own points place them (roundRank.ts roundAhead).
+      const live = liveSide(rowA?.extra, rowB?.extra);
+      const lead = live ? { a: 1, b: -1, draw: 0 }[live] : roundAhead([a!, b!])(a!, b!);
+      if (lead === 0) continue;
+      const winner = lead > 0 ? state.seats[0] : state.seats[1];
       wins.set(winner, (wins.get(winner) ?? 0) + 1);
     }
     return [...wins.values()].some((w) => w >= 2);

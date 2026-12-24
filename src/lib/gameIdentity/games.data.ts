@@ -25,7 +25,6 @@ export const GAME_IDENTITY_DATA = {
   codebreaker: { finish: "The padlock springs, the lid swings up, the row lights gold", finishGap: null, has: "gold beads and rings pop in one at a time", feel: null, overcharge: "no", note: null },
   blueprint: { finish: "The stack turns to polished gold under a warm light", finishGap: null, has: "each cube drops onto its column", feel: null, overcharge: "no", note: null },
   untangle: { finish: "The velvet warms and the threads bloom amethyst as a light sweeps across", finishGap: null, has: "each crossing a ruby knot that winks out", feel: null, overcharge: "no", note: null },
-  reaction: { finish: "Kit win", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   numhunt: { finish: "Discs pop in order", finishGap: null, has: "feel pilot", feel: "pilot", overcharge: "no", note: null },
   truecolours: { finish: "The card turns to gold foil and every object lights in its true colour", finishGap: null, has: "a lost card marks its right object; a pattern badge for each colour", feel: null, overcharge: "no", note: null },
   chain: { finish: null, finishGap: "a finish (the chain lights)", has: null, feel: null, overcharge: "no", note: null },

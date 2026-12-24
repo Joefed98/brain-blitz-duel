@@ -30,7 +30,8 @@ import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { RoundIntro } from "@/components/duel/RoundIntro";
 import { preloadGameData } from "@/lib/duel/gamePreload";
 import { markOnboardingSeen } from "@/lib/onboarding";
-import { useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
+import { placingFor, useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
+import { roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { DuelStart } from "@/components/duel/DuelStart";
 import { RoundTitle } from "@/components/duel/RoundTitle";
 import {
@@ -374,7 +375,7 @@ function DuelScreen() {
   // Arriving through a room link: no first-time intro now or later (lib/onboarding).
   useEffect(() => markOnboardingSeen(), []);
   // This device's own history (Profile, Tournaments, Play's "Rejoin"): device storage only, nothing drawn here.
-  useDeviceRoomRecord({ duel, players, results, me });
+  useDeviceRoomRecord({ duel, players, results, me, rated: !!ratedMatchId });
 
   const [rematchBusy, setRematchBusy] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -583,8 +584,9 @@ function DuelScreen() {
   );
   // Tie-break clocks for rooms stamped tieRev; null keeps older rooms' ranking.
   const tieRounds = roomTieRounds(duel?.puzzles_public);
-  // The room's scoring (scoringMode.ts): Placings ranks by points by place; a room before the migration is Total.
-  const scoringMode = roomScoringMode(duel);
+  // The room's scoring (scoringMode.ts): Placings ranks by points by place; a room before the migration is Total,
+  // and so is a rated match's room whatever its column says.
+  const scoringMode = roomScoringMode(duel, !!ratedMatchId);
   // Stage 8 PR 3: the winner reveal's length, from the stored results exactly as the server works it out.
   const winnerMs = useMemo(
     () => (duel ? winnerRevealMsFor(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode) : WINNER_REVEAL_MS),
@@ -1230,7 +1232,8 @@ function DuelScreen() {
   }
 
   if (duel.status === "in_progress" && phase === "winner_reveal" && phaseStart !== null) {
-    const sceneData = winnerScene(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode);
+    // Rooms dealt with the placing rule name the podium's own order (its tie-break clocks and knockout stages).
+    const sceneData = winnerScene(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode, roomUsesPlaceRev(duel.puzzles_public) ? { tie: tieRounds, knockout: knockoutMap } : {});
     return (
       <WinnerReveal
         startedAt={phaseStart}
@@ -1271,6 +1274,16 @@ function DuelScreen() {
         absentNames={absent.map((p) => p.display_name)}
         myTotal={myTotal}
         absentTotal={absent.length === 1 ? totalScoreThrough(results, absent[0]!.player_slot, scoredThrough) : null}
+        placing={
+          scoringMode === "placings"
+            ? (() => {
+                // A two-player room's rival may already have left: both still count, as the rounds were placed.
+                const seats = absent.length === 1 && !roomPlayers.includes(absent[0]!) ? [...roomPlayers, absent[0]!] : roomPlayers;
+                const of = (slot: number) => placingFor(results, seats, slot, scoredThrough);
+                return { mine: of(mySlot), absent: absent.length === 1 ? of(absent[0]!.player_slot) : null };
+              })()
+            : undefined
+        }
         onFinish={ratedMatchId ? undefined : handleFinishNow}
         graceText={ratedGrace}
         finishInSeconds={ratedMatchId || canFinishNow(players, myKey, now) ? undefined : finishNowInSeconds(players, myKey, now)}
@@ -1844,6 +1857,8 @@ function DuelScreen() {
           myTime={formatElapsed(roundTimes.get(mySlot) ?? null, roundClock)}
           opponentRoundScore={opponentResult?.score ?? 0}
           opponentRoundSurvived={opponentStanding?.roundSurvived}
+          myRoundFact={myStanding?.roundFact}
+          opponentRoundFact={opponentStanding?.roundFact}
           opponentVerdict={roundVerdict({
             roundCorrect: opponentResult ? opponentResult.is_correct : null,
             roundScore: opponentResult?.score ?? 0,

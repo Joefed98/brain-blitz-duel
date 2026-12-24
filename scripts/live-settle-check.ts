@@ -127,7 +127,9 @@ const scoresOf = (rows: RoundResultRow[]): string => rows.map((r) => r.score).jo
     check(same(rows.map((r) => (r.extra as unknown as { live: LiveFieldExtra }).live.points), [[...own], [...own]]), `scores: ${name}: the row keeps what each scored`);
   }
 
-  const { standings } = await import("../src/lib/duel/scoring");
+  const { roundBreakdown, standings } = await import("../src/lib/duel/scoring");
+  for (const [winner, lead] of [[0, 1], [1, -1], [null, 0]] as const)
+    check(roundBreakdown(swappedRows([200, 200], winner), 1, 2, 1)[0]!.lead === lead, `scores, level: the final screen's round goes to the match's winner (${winner ?? "drawn"})`);
   const { knockoutOut } = await import("../src/lib/duel/roomFormats/rules");
   const { knockoutTieLine } = await import("../src/lib/duel/roomFormats/knockout");
   const { gamePlacings, standingsAfter } = await import("../src/lib/rated/multi/rules");
@@ -324,6 +326,25 @@ async function inRooms(db: LocalDb): Promise<void> {
   check((await terms(false)) === "dark" && (await terms(true)) === "dark ranked", "tickets: not when somebody leads");
   store(last, 2, { points: [1, 5], winner: 0, endTick: 900, left: [1] });
   check((await terms(true)) === "dark decider ranked", `tickets: ranked counts games won, so one each is level (${await terms(true)})`);
+
+  {
+    // Position points: an earlier ordinary round, level on 200 and won on time (placeRule.ts), counts as a round won.
+    const timed = await room(3);
+    const put = (round: number, ats: readonly [number, number]): void => {
+      for (const seat of [0, 1])
+        q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, answer, score, is_correct, extra) VALUES ('${timed}', ${seat + 1}, ${round}, '', 200, true, '{"placeFact":{"by":"score","at":${ats[seat]}}}'::jsonb)`);
+    };
+    const decider = async (mode: string): Promise<string> => {
+      q(`UPDATE public.duels SET scoring_mode = '${mode}' WHERE id = '${timed}'`);
+      const t = await open(timed, ALI, 3);
+      return typeof t === "string" ? t : String(t.field?.decider);
+    };
+    put(1, [9_000, 12_000]);
+    const one = [await decider("placings"), await decider("total")];
+    put(2, [15_000, 11_000]);
+    const each = [await decider("placings"), await decider("total")];
+    check(same([one, each], [["false", "true"], ["true", "true"]]), `tickets: a round won on time counts towards a decider in a position points room (${JSON.stringify([one, each])})`);
+  }
 
   /* A match that must have a winner: every round of a ranked or knockout one, whatever the score; never a friendly room's. */
   const must = async (id: string, round: number, ranked = false): Promise<string> => {

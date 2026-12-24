@@ -1,252 +1,38 @@
-import { useLogicCounter } from "./useLogicCounter";
-import { gameDisplayName } from "@/lib/duel/gameNames";
-import { solutionProgress } from "@/lib/duel/progressFigures";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { FillominoBoard, regionsOnBoard, type Tone } from "@/components/puzzles/fillomino/RegionBoard";
+import { RegionBlock } from "@/components/puzzles/fillomino/RegionBlock";
+import { RegionHaze, shortDress, useRegionWave, winDress } from "@/components/puzzles/fillomino/RegionFinish";
 import { useGridPointer } from "@/components/puzzles/GridDrag";
+import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
+import { fillominoLine } from "@/components/puzzles/looksA/lines";
+import { useLookFinish } from "@/components/puzzles/looksA/play";
+import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useStageState } from "@/lib/duel/stageState";
 import {
   decodeFillomino,
   encodeFillomino,
   fillominoComplete,
   fillominoGroups,
-  fillominoNeighbours,
   fillominoOversized,
   fillominoSolved,
 } from "@/lib/duel/fillomino";
 import { FILLOMINO_SIZE, FILLOMINO_TIME_MS, type FillominoPuzzleData } from "@/lib/duel/types";
 import { directionOf, useGameKeys } from "@/lib/desktop";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { playCorrect } from "@/lib/sound";
-
-import { useSolveFx } from "./logicFx";
 import { soundCue } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
 import { LogicReveal, extraCount } from "./logic2Reveal";
 import { fillominoStrokes } from "@/lib/duel/logicOverhaul2";
-
-import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
-import { fillominoEverySizeGiven, fillominoPadSizes } from "@/lib/duel/regionsSizes";
-import { regionViolations, usesRegionsAgreed } from "@/lib/duel/agreed/regions";
-import { RegionLinkMark, RegionLinkRow } from "./regionLinkMarks";
+import { fillominoPadSizes } from "@/lib/duel/regionsSizes";
+import { usesRegionsAgreed } from "@/lib/duel/agreed/regions";
+import { regionLinkWords } from "./regionLinkMarks";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 
-type Tone = "given" | "entry" | "wrong";
-
-/** The calm shades a finished region can take (display only; never "correct", just "the right size"). */
-export const FILLOMINO_SHADES = 5;
-
-/**
- * Finished regions' shades (display only): `shade[cell]` is 0…FILLOMINO_SHADES−1 for a cell in a group of exactly its
- * number, −1 elsewhere. Touching finished regions always get different shades. Deterministic: the regions are taken in
- * order of their smallest cell, each given the lowest shade its already-shaded neighbours leave free, with backtracking
- * when one is boxed in (the region map is planar, so 4 shades always exist; 5 leaves room). Pure; integers only.
- */
-export function fillominoShades(size: number, values: readonly number[], shades = FILLOMINO_SHADES): number[] {
-  const out = new Array<number>(size * size).fill(-1);
-  const { group, cells } = fillominoGroups(size, values);
-  // Finished groups only, in order of their smallest cell (groups are found scanning cells in order, so already so).
-  const done = cells.flatMap((members, id) => (members.length === values[members[0]!] ? [id] : []));
-  if (!done.length) return out;
-  const index = new Map<number, number>(done.map((id, i) => [id, i]));
-  const adj: number[][] = done.map(() => []);
-  done.forEach((id, i) => {
-    const seen = new Set<number>();
-    for (const c of cells[id]!) {
-      for (const nb of fillominoNeighbours(size, c)) {
-        const j = index.get(group[nb]!);
-        if (j === undefined || j === i || seen.has(j)) continue;
-        seen.add(j);
-        adj[i]!.push(j);
-      }
-    }
-  });
-  const colour = new Array<number>(done.length).fill(-1);
-  const place = (i: number): boolean => {
-    if (i === done.length) return true;
-    for (let k = 0; k < shades; k++) {
-      if (adj[i]!.some((j) => colour[j] === k)) continue;
-      colour[i] = k;
-      if (place(i + 1)) return true;
-    }
-    colour[i] = -1;
-    return false;
-  };
-  if (!place(0)) {
-    // Unreachable on a grid (planar); kept total: fall back to the plain greedy pass, shades cycling.
-    for (let i = 0; i < done.length; i++) {
-      let k = 0;
-      while (k < shades && adj[i]!.some((j) => colour[j] === k)) k++;
-      colour[i] = k % shades;
-    }
-  }
-  done.forEach((id, i) => {
-    for (const c of cells[id]!) out[c] = colour[i]!;
-  });
-  return out;
-}
-
-/** The regions' edges on the board (display only): each group's outline, in cell units, as one SVG path. */
-function outline(size: number, members: readonly number[]): string {
-  const set = new Set(members);
-  let d = "";
-  for (const cell of members) {
-    const r = Math.floor(cell / size);
-    const c = cell % size;
-    if (r === 0 || !set.has(cell - size)) d += `M${c} ${r}H${c + 1}`;
-    if (r === size - 1 || !set.has(cell + size)) d += `M${c} ${r + 1}H${c + 1}`;
-    if (c === 0 || !set.has(cell - 1)) d += `M${c} ${r}V${r + 1}`;
-    if (c === size - 1 || !set.has(cell + 1)) d += `M${c + 1} ${r}V${r + 1}`;
-  }
-  return d;
-}
-
-/** What the board's finish draws (the Logic redesign, 14 Dec 2026): every region's gold edge lighting in turn, or the
- * wrong-size regions ringed red. */
-export type FillominoFinish = "win" | "loss" | null;
-
-/**
- * A group is the wrong size at the buzzer when it is past its number, or short of it with no blank square left to grow
- * into (display only; the phone reads only what is on the board).
- */
-function closedShort(size: number, values: readonly number[], members: readonly number[]): boolean {
-  const n = values[members[0]!]!;
-  if (members.length >= n) return false;
-  return members.every((c) => fillominoNeighbours(size, c).every((nb) => values[nb] !== 0));
-}
-
-/**
- * The board (the Logic redesign, 14 Dec 2026; round 1's look, cleaner): a navy tray holding one lit tile per square,
- * cream while blank and tinted in its number's colour once numbered (the givens in dark ink, the player's numbers in the
- * number's own ink), a gold edge round every region of the right size, groups past their number in red with a red
- * ring. Display only: the cells are the pointer's grid (useGridPointer maps the finger to a cell from the grid's own
- * box; the tray's rim sits outside it).
- */
-export function FillominoBoard({
-  size,
-  values,
-  tones,
-  selected,
-  small = false,
-  pointer,
-  checks = true,
-  ghosts,
-  finish = null,
-  boardRef,
-  links,
-}: {
-  size: number;
-  values: readonly number[];
-  tones: readonly Tone[];
-  selected?: number | null;
-  small?: boolean;
-  pointer?: ReturnType<typeof useGridPointer>;
-  /** Edge finished regions in gold and flag oversized groups (the live board; the reveal colours by the solution). */
-  checks?: boolean;
-  /** Reveal: the solution; a blank square shows its number faintly in a dashed ring. */
-  ghosts?: readonly number[] | undefined;
-  /** The board's own finish, drawn on it. */
-  finish?: FillominoFinish;
-  /** The tray (effects find the cells inside it). */
-  boardRef?: (el: HTMLDivElement | null) => void;
-  /** fillominoRev 4: the linked squares, a shape in the corner of each. */
-  links?: readonly (readonly number[])[] | undefined;
-}) {
-  const linkOf = (cell: number) => (links ? links.findIndex((l) => l.includes(cell)) : -1);
-  const broken = links && checks ? regionViolations({ size, links: links as number[][] }, values).links : null;
-  const shade = checks ? fillominoShades(size, values) : null;
-  const { cells: groups } = fillominoGroups(size, values);
-  const over = new Set<number>();
-  const edges: { d: string; kind: "done" | "over"; order: number }[] = [];
-  if (checks) {
-    // Row by row (by each group's first square), so the win's sweep lights them top to bottom.
-    const ordered = groups.map((members) => ({ members, first: Math.min(...members) })).sort((x, y) => x.first - y.first);
-    let k = 0;
-    for (const { members } of ordered) {
-      const n = values[members[0]!]!;
-      const past = members.length > n;
-      if (past) for (const c of members) over.add(c);
-      if (members.length === n) edges.push({ d: outline(size, members), kind: "done", order: k++ });
-      else if (past || (finish === "loss" && closedShort(size, values, members))) edges.push({ d: outline(size, members), kind: "over", order: 0 });
-    }
-  }
-  return (
-    <div ref={boardRef} data-fillomino-tray="" data-finish={finish ?? undefined} className={`fm-tray ${small ? "fm-tray-small" : ""}`}>
-      <div
-        ref={pointer?.ref}
-        {...(pointer ? pointer.handlers : {})}
-        data-fillomino-board=""
-        className="fm-board grid h-full w-full select-none"
-        data-logic2="fillomino"
-        style={{
-          ...(pointer?.handlers.style ?? {}),
-          gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
-          gridTemplateRows: `repeat(${size}, minmax(0, 1fr))`,
-          aspectRatio: "1",
-          containerType: "inline-size",
-        }}
-      >
-        {values.map((v, cell) => {
-          const r = Math.floor(cell / size);
-          const c = cell % size;
-          const tone = tones[cell] ?? "entry";
-          const wrong = over.has(cell) || tone === "wrong";
-          return (
-            <div
-              key={cell}
-              data-cell={cell}
-              data-fm-cell={cell}
-              data-shade={shade && shade[cell]! >= 0 ? shade[cell] : undefined}
-              data-missed={ghosts && !v && ghosts[cell] ? "" : undefined}
-              data-size={v ? v : undefined}
-              data-given={tone === "given" ? "" : undefined}
-              className={`fm-cell flex min-h-0 min-w-0 items-center justify-center ${shade && shade[cell]! >= 0 ? "fillomino-done" : ""} ${wrong ? "fillomino-over" : ""} ${cell === selected ? "fm-selected" : ""}`}
-              style={{ "--fm-r": r, "--fm-i": (r + c) % 12 } as CSSProperties}
-            >
-              {v ? (
-                <span
-                  className={`fm-num logic2-num leading-none ${tone === "given" ? "fm-given" : "fm-entry"}`}
-                  style={{ fontSize: small ? `max(9px, calc(100cqw / ${size} * 0.5))` : `calc(100cqw / ${size} * 0.52)` }}
-                >
-                  {v}
-                </span>
-              ) : ghosts && ghosts[cell] ? (
-                <span className="fm-num logic2-num fm-ghost leading-none" data-size={ghosts[cell]} style={{ fontSize: `calc(100cqw / ${size} * 0.48)` }}>
-                  {ghosts[cell]}
-                </span>
-              ) : null}
-              {linkOf(cell) >= 0 ? (
-                <RegionLinkMark
-                  link={linkOf(cell)}
-                  className="pointer-events-none absolute"
-                  style={{ top: "8%", right: "8%", width: `calc(100cqw / ${size} * 0.24)`, height: `calc(100cqw / ${size} * 0.24)`, color: broken?.has(linkOf(cell)) ? "var(--jz-red)" : "var(--jz-bg)" }}
-                />
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-      {edges.length ? (
-        <svg aria-hidden="true" className="fm-edges" viewBox={`0 0 ${size} ${size}`} preserveAspectRatio="none">
-          {edges.map((e, i) => (
-            <path
-              key={i}
-              d={e.d}
-              data-fm-edge={e.kind}
-              className={e.kind === "done" ? "fm-edge-done" : "fm-edge-over"}
-              style={{ "--fm-k": e.order } as CSSProperties}
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-        </svg>
-      ) : null}
-    </div>
-  );
-}
+export { FILLOMINO_SHADES, FillominoBoard, fillominoShades } from "@/components/puzzles/fillomino/RegionBoard";
 
 /** Fixed intro example — never randomised: a solved corner and a region being painted. */
 const EXAMPLE_GIVENS = [
@@ -278,31 +64,16 @@ function IntroExample() {
   );
 }
 
+/** Boards up to this size keep square squares on the drawn background; bigger ones fill the screen. */
+const SQUARE_SIZE = 6;
+
 /** The pad's tool: a number to paint (1–9) or the eraser (0). */
 const ERASER = 0;
 
 function EraserIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M16.2 3.8 21 8.6a1.6 1.6 0 0 1 0 2.3L12.4 19.5H7.6L3 14.9a1.6 1.6 0 0 1 0-2.3L13.9 3.8a1.6 1.6 0 0 1 2.3 0Z" />
-      <path d="m9.2 7.6 7.2 7.2" />
-      <path d="M12.4 19.5H21" />
-    </svg>
-  );
-}
-
-/** Undo and Reset's drawn icons (the gallery's kit; their own svg keeps the surface adapter from swapping the label). */
-function UndoIcon() {
-  return (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8" />
-    </svg>
-  );
-}
-function ResetIcon() {
-  return (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" />
+    <svg aria-hidden="true" viewBox="0 0 29 18" fill="none" stroke="currentColor" strokeWidth="2.4">
+      <path d="M9.6 1.7H27.2V16.3H9.6L2.2 9ZM11.6 1.9L23.6 16.1M23.6 1.9L11.6 16.1" />
     </svg>
   );
 }
@@ -336,11 +107,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const values = useMemo(() => givens.map((g, c) => (g ? g : (entries[c] ?? 0))), [givens, entries]);
   const encoded = encodeFillomino(values);
   const solved = data !== null && fillominoSolved(data, encoded);
-  const solving = useSolveFx("fillomino", solved);
-  const blanks = givens.filter((g) => !g).length;
-  const filled = givens.reduce((n, g, c) => n + (!g && values[c] ? 1 : 0), 0);
-  const inFrame = useInFrame();
-  const figureShown = useLogicCounter(`Filled ${filled}/${blanks}`);
+  const end = useLookFinish("fillomino");
+  /** Changes made and still standing: Undo takes one back. Kept with the board, so a reload shows the same count. */
+  const [moves, setMoves] = useStageState<number>(stateKey ?? "fillomino", "fillominoMoves", () => 0);
+  /** The square numbered last: where the win's wave starts. */
+  const lastCell = useRef<number | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  useRegionWave(frameRef, end, size, values, lastCell.current);
   const cellEl = (c: number) => boardRef.current?.querySelector<HTMLElement>(`[data-fm-cell="${c}"]`) ?? null;
 
   // The Logic redesign's feel (14 Dec 2026, the effects kit), after each change: a region newly the right size pops its
@@ -369,38 +142,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [values]);
 
-  // The board's own finish (the Logic redesign, 14 Dec 2026): a win lights every region's gold edge in turn, top to
-  // bottom, then sparks fly off the board; at the buzzer the wrong-size regions are ringed red and shake.
-  const [finish, setFinish] = useState<FillominoFinish>(null);
-  const finishRef = useRef({ size, values });
-  finishRef.current = { size, values };
-  useBoardFinish({
-    win: ({ reduced }) => {
-      setFinish("win");
-      soundCue("fillomino.goldSweep");
-      const { size: n, values: vals } = finishRef.current;
-      const regions = fillominoGroups(n, vals).cells.length;
-      const sweepMs = Math.min(1_100, 60 * regions);
-      if (!reduced) {
-        window.setTimeout(() => {
-          // Sparks off the four corners and the middle, each burst a little bigger (the kit's combo particles).
-          [0, n - 1, Math.floor((n * n) / 2), n * n - n, n * n - 1].forEach((c, i) => gameFx("combo", cellEl(c), { silent: true, noHaptic: true, count: 3 + i, delayMs: i * 90 }));
-        }, sweepMs);
-      }
-      return reduced ? BOARD_FINISH_REDUCED_MS : sweepMs + 700;
-    },
-    loss: ({ reduced }) => {
-      setFinish("loss");
-      const { size: n, values: vals } = finishRef.current;
-      const wrong = fillominoGroups(n, vals).cells.filter((m) => m.length > vals[m[0]!]! || closedShort(n, vals, m)).flat();
-      if (wrong.length) {
-        soundCue("fillomino.wrongSize");
-        if (!reduced) for (const c of wrong) gameFx("wrong", cellEl(c), { silent: true, noHaptic: true, delayMs: 120 });
-      }
-      return reduced ? BOARD_FINISH_REDUCED_MS : 900;
-    },
-  });
-
   // fillominoRev 2 (the Logic overhaul, 15 Nov 2026): the draft is reported once a stroke ends, so one stroke over
   // wrong squares is one mistake; older stamps report every square as before.
   const strokes = fillominoStrokes(data);
@@ -417,7 +158,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encoded, locked]);
 
-  const active = !locked && data !== null;
+  const active = !locked && data !== null && end === null;
   const full = (list: readonly number[]) => givens.map((g, c) => (g ? g : (list[c] ?? 0)));
 
   /** One square under the stroke's rule; one cue for a change. */
@@ -429,6 +170,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (next === now) return;
     const list = [...cur];
     list[cell] = next;
+    lastCell.current = cell;
     // Sounds (the Logic overhaul, 15 Nov 2026): a region completed plays a chord pitched by its size (1 high, 9 low);
     // otherwise the first square of a stroke a block tap and each later one a tick rising a step a square; a square
     // cleared a soft wipe.
@@ -453,11 +195,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     stroke.current = { before: [...live.current], mode, value: tool, last: cell };
     apply(cell, mode, tool);
   };
-  const end = () => {
+  const lift = () => {
     const s = stroke.current;
     stroke.current = null;
     if (s && s.before.some((v, c) => v !== (live.current[c] ?? 0))) {
       setHistory((h) => [...h, s.before]);
+      setMoves((n) => n + 1);
       if (strokes) onDraftAnswer?.(encodeFillomino(full(live.current)));
     }
   };
@@ -474,7 +217,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           apply(cell, s.mode, s.value);
         }
       : undefined,
-    onRelease: end,
+    onRelease: lift,
   });
 
   const canUndo = active && history.length > 0;
@@ -484,6 +227,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     soundCue("fillomino.undo");
     const prev = history[history.length - 1]!;
     setHistory((h) => h.slice(0, -1));
+    setMoves((n) => Math.max(0, n - 1));
     live.current = prev;
     setEntries(prev);
   };
@@ -491,6 +235,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (!active || submitted.current || !anyEntry) return;
     soundCue("fillomino.reset");
     setHistory((h) => [...h, [...live.current]]);
+    setMoves((n) => n + 1);
     const cleared = new Array<number>(size * size).fill(0);
     live.current = cleared;
     setEntries(cleared);
@@ -522,7 +267,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     else if (eraser) setTool(ERASER);
     else if (cursor !== null && !event.repeat) {
       begin(cursor);
-      end();
+      lift();
     }
     return true;
   });
@@ -551,119 +296,94 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   if (!data) return null;
   const tones = givens.map((g) => (g ? "given" : "entry")) as Tone[];
-  // The loss banner's line: the wrong-size regions if any, else the squares still empty (no answer is on the phone).
-  const wrongRegions = finish === "loss" ? fillominoGroups(size, values).cells.filter((m) => m.length > values[m[0]!]! || closedShort(size, values, m)).length : 0;
-  const empty = blanks - filled;
-  const lossLine = wrongRegions
-    ? `${wrongRegions} ${wrongRegions === 1 ? "region" : "regions"} the wrong size`
-    : `${empty} ${empty === 1 ? "square" : "squares"} still empty`;
   // fillominoRev 3 (the Logic redesign): the pad holds only the deal's sizes, in one row with the eraser; older stamps
   // keep 1–9 in two rows of five.
   const pad = fillominoPadSizes(data);
-  const everySize = fillominoEverySizeGiven(data);
   const oneRow = pad.length + 1 <= 8;
-  const keyLook = (on: boolean) => `fm-key press tap-target min-w-0 rounded-lg border px-0 py-0 font-display font-bold disabled:opacity-40 ${on ? "fm-key-on" : ""}`;
+  const square = size <= SQUARE_SIZE;
+  const moveWords = `${moves} move${moves === 1 ? "" : "s"}`;
+  // The loss: shadow falls into the squares still blank, or (none blank) into the regions still the wrong size.
+  const short = end && !end.win ? shortSquares(size, values) : null;
+  const tool0 = (value: number, label: string, body: ReactNode) => (
+    <button
+      key={value}
+      type="button"
+      data-puzzle-label=""
+      data-fillomino-tool={value === ERASER ? "eraser" : value}
+      aria-label={label}
+      aria-pressed={tool === value}
+      onClick={() => {
+        soundCue("fillomino.pick");
+        setTool(value);
+      }}
+      disabled={!active}
+      className="rgn-key"
+    >
+      <span>{body}</span>
+    </button>
+  );
 
   return (
-    <div data-logic-stage="fillomino" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
-      <span aria-hidden="true" className="logic-calm-glow" />
-      <div data-game-arena="logic" className="fm-arena px-3">
-        {inFrame ? null : (
-          <p className="logic-status font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            filled <span className="text-primary">{filled}</span> / {blanks}
-          </p>
-        )}
-        <div className="logic-square fillomino-frame relative">
+    <div
+      data-logic-stage="fillomino"
+      data-look-a="fillomino"
+      data-square={square ? "" : undefined}
+      data-end-lit={end ? "" : undefined}
+      data-won={end?.win ? "" : undefined}
+      data-stage-column="3"
+      className="rgn-stage relative flex min-h-0 flex-1 flex-col"
+      style={end?.style}
+    >
+      <PlayCount>{moveWords}</PlayCount>
+      <div data-game-arena="logic" className="rgn-arena relative min-h-0 w-full flex-1">
+        <div ref={frameRef} className="rgn-frame fillomino-frame">
+          {end?.win ? <RegionHaze size={size} values={values} /> : null}
           <FillominoBoard
+            fill
             size={size}
             values={values}
             tones={tones}
-            selected={locked ? null : cursor}
+            selected={active ? cursor : null}
             pointer={pointer}
-            finish={finish}
+            finish={end ? (end.win ? "win" : "loss") : null}
             links={data.links}
+            dress={end?.win ? winDress : short ? (c) => (short.has(c) ? shortDress(!values[c]) : null) : undefined}
             boardRef={(el) => {
               boardRef.current = el;
             }}
           />
-          {finish ? (
-            <div className="fm-banner" data-kind={finish} aria-hidden="true">
-              {finish === "win" ? "Every region set" : "Time"}
-              {finish === "loss" ? <small>{lossLine}</small> : null}
-            </div>
-          ) : null}
         </div>
-        {inFrame && !figureShown ? <LiveSummary inArena className="logic-status" items={[<SummaryItem key="filled" label="Filled" value={`${filled} / ${blanks}`} />]} /> : null}
       </div>
-      {data.links ? <RegionLinkRow puzzle={data} values={values} /> : null}
       <div
         data-game-controls="numbers"
         data-fm-pad={oneRow ? "row" : "two"}
-        className="fillomino-pad fm-pad grid shrink-0 gap-1.5"
+        className="rgn-pad"
         style={{ gridTemplateColumns: `repeat(${oneRow ? pad.length + 1 : 5}, minmax(0, 1fr))` }}
       >
-        {pad.map((digit) => (
-          <button
-            key={digit}
-            type="button"
-            data-fillomino-tool={digit}
-            data-size={digit}
-            aria-pressed={tool === digit}
-            onClick={() => {
-              soundCue("fillomino.pick");
-              setTool(digit);
-            }}
-            disabled={locked}
-            className={keyLook(tool === digit)}
-          >
-            {digit}
-          </button>
-        ))}
-        <button
-          type="button"
-          data-fillomino-tool="eraser"
-          aria-label="Eraser"
-          aria-pressed={tool === ERASER}
-          onClick={() => {
-            soundCue("fillomino.pick");
-            setTool(ERASER);
-          }}
-          disabled={locked}
-          className={`${keyLook(tool === ERASER)} flex items-center justify-center`}
-        >
-          <EraserIcon />
-        </button>
+        {pad.map((digit) => tool0(digit, String(digit), digit))}
+        {tool0(ERASER, "Eraser", <EraserIcon />)}
       </div>
-      <div data-game-controls="actions" data-logic2-actions="" className="fillomino-actions flex shrink-0 gap-3">
-        <Button
-          variant="outline"
-          type="button"
-          disabled={!canUndo}
-          onClick={undo}
-          className="fm-action h-11 flex-1"
-        >
-          <UndoIcon />
+      <PlayActions>
+        <PlayButton tone="teal" className="la-btn" data-puzzle-label="" disabled={!canUndo} onClick={undo}>
           Undo
-          {/* fillominoRev 4: what an Undo costs, said on the button (docs/gameplay/shared-puzzle-rules.md). */}
-          {usesRegionsAgreed(data) ? (
-            <span className="text-xs font-normal" data-undo-cost="">
-              free
-            </span>
-          ) : null}
-        </Button>
-        <Button
-          variant="outline"
-          type="button"
-          disabled={!active || !anyEntry}
-          onClick={reset}
-          className="fm-action h-11 flex-1"
-        >
-          <ResetIcon />
+        </PlayButton>
+        <PlayButton tone="teal" className="la-btn" data-puzzle-label="" disabled={!active || !anyEntry} onClick={reset}>
           Reset
-        </Button>
-      </div>
+        </PlayButton>
+      </PlayActions>
+      {data.links ? (
+        <p className="sr-only" aria-live="polite">
+          {regionLinkWords(data, values)}
+        </p>
+      ) : null}
     </div>
   );
+}
+
+/** The squares left short when the round ends: the blank ones, or with none blank those of every wrong-size region. */
+function shortSquares(size: number, values: readonly number[]): Set<number> {
+  const blank = values.flatMap((v, c) => (v ? [] : [c]));
+  return new Set(blank.length ? blank : regionsOnBoard(size, values).flatMap((r) => (r.done ? [] : r.members)));
 }
 
 /** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */
@@ -734,4 +454,5 @@ export const fillominoPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3_900, loss: 3_200 }, Box: RegionBlock, line: fillominoLine }),
 };

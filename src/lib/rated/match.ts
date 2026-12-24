@@ -30,6 +30,7 @@ import { RATED_CATEGORIES, RATED_CHOICES, RATED_POOLS, RATED_VERSIONS, RATING_KE
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
 import { ARCADE_CATEGORY, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
 import { ukDayKey } from "@/lib/duel/daily";
+import { placeAhead, placeFactOf, placeRound } from "@/lib/duel/placeRule";
 import { liveSide } from "@/lib/duel/roundRank";
 
 import {
@@ -373,12 +374,19 @@ interface Side {
   frozenWhy: FrozenReason | null;
 }
 
-/** A game's result for a against b: 1, ½ or 0 from the stored scores, or from the match itself when it was played live. */
-const gameScore = (g: RatedGame, a: string, b: string) => {
+/**
+ * A game's result for a against b: 1, ½ or 0 from the match itself when it was played live, by the placing rule where the
+ * stored grades carry its fact (duel/placeRule.ts), else from the stored scores, exactly as matchmaking.ts gameWinner
+ * decides it.
+ */
+function gameScore(g: RatedGame, a: string, b: string): 1 | 0.5 | 0 {
   const live = liveSide(g.gradeExtras?.[a], g.gradeExtras?.[b]);
   if (live) return live === "a" ? 1 : live === "b" ? 0 : 0.5;
-  return g.scores[a]! > g.scores[b]! ? 1 : g.scores[a]! < g.scores[b]! ? 0 : 0.5;
-};
+  const row = (id: string) => ({ score: g.scores[id]!, place: placeFactOf(g.gradeExtras?.[id]) });
+  const [ra, rb] = [row(a), row(b)];
+  const lead = placeRound([ra, rb]) ? placeAhead(ra, rb) : ra.score - rb.score;
+  return lead > 0 ? 1 : lead < 0 ? 0 : 0.5;
+}
 
 /** Works out the whole match (see the file's comment). `checked` comes from checkMatch. */
 export function applyMatch(match: RatedMatchResult, finishedMs: number, pre: Record<string, PlayerPre>, ctx: MatchContext): MatchAfter {

@@ -79,7 +79,7 @@ export function BundleSheet({
                 Get coins
               </Button>
             ) : (
-              <Button variant="gold" size={52} onClick={() => void buy()} disabled={busy} data-shop-buy-bundle>
+              <Button variant="gold" size={52} onClick={() => void buy()} loading={busy} data-shop-buy-bundle>
                 {busy ? "Buying" : "Buy set"}
               </Button>
             )}

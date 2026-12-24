@@ -11,7 +11,8 @@ import { readMatchByRoom } from "@/lib/data/tournamentEvents.server";
 import { gameIndexOf } from "@/lib/duel/betaRecord.server";
 import { puzzleDurationMs } from "@/lib/duel/catalogue";
 import { roomKnockout } from "@/lib/duel/roomFormats/knockout";
-import { liveSide } from "@/lib/duel/roundRank";
+import { placeFactOf } from "@/lib/duel/placeRule";
+import { liveSide, roundAhead, survivalRank } from "@/lib/duel/roundRank";
 import { roomScoringMode } from "@/lib/duel/scoringMode";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
@@ -23,14 +24,22 @@ import { liveDecider, liveFieldOf } from "./round";
 
 export type LiveTicketAnswer = { ok: true; ticket: string } | { ok: false; message: string };
 
-/** How far the first slot leads the second: games won where games count (ranked, Placings), else points in total. */
+/**
+ * How far the first slot leads the second: games won where games count (ranked, Placings), each as the room places it
+ * (roundRank.ts roundAhead: a race's order, the earlier 200), else points in total.
+ */
 function leadOf(rows: readonly RoundResultRow[], [a, b]: readonly number[], round: number, byGames: boolean): number {
   let lead = 0;
   for (let r = 1; r < round; r++) {
     const [x, y] = [a, b].map((slot) => rows.find((row) => row.player_slot === slot && row.round_number === r));
     const margin = (x?.score ?? 0) - (y?.score ?? 0);
     const side = liveSide(x?.extra, y?.extra);
-    lead += !byGames ? margin : side ? { a: 1, b: -1, draw: 0 }[side] : Math.sign(margin);
+    if (!byGames) lead += margin;
+    else if (side) lead += { a: 1, b: -1, draw: 0 }[side];
+    else {
+      const [p, q] = [x, y].map((row) => ({ score: row?.score ?? 0, survived: survivalRank(row), place: placeFactOf(row?.extra) }));
+      lead += Math.sign(roundAhead([p!, q!])(p!, q!));
+    }
   }
   return lead;
 }

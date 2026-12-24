@@ -1,4 +1,9 @@
 import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
+import { burstOutcome, BURST_FINISH_MS } from "@/lib/arcade/burstChamber.renderer";
+import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
+import { BurstBox } from "@/components/roundEnd/retro/BurstBox";
+import { burstBoxLine } from "@/components/roundEnd/retro/lines";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { burstControls } from "@/lib/arcade/burstControls";
 import { heldHorizontal, horizontalOf } from "@/lib/desktop";
 import { useFissionThumb } from "@/lib/arcade/fissionThumb";
@@ -34,6 +39,7 @@ import { burstFusionParts, BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
 import { encodeBurstRun, replayBurstRun } from "@/lib/duel/burst";
 import { BURST_TIME_MS, type BurstPuzzleData } from "@/lib/duel/types";
 import { burstArtGameFor, burstScene } from "@/lib/arcade/burst.renderer";
+import { fissionSides } from "@/lib/arcade/signedSides.renderer";
 import { burstSounds } from "@/lib/fx/gameSounds";
 import { expansionSounds } from "@/lib/fx/expansionSounds";
 
@@ -73,6 +79,25 @@ function IntroExample() {
   );
 }
 
+/** One of burstRev 18's two hold keys: a rounded pane of dark glass on the 2 px grid, brighter while it is held. */
+function GlassKey({ dir }: { dir: -1 | 1 }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 22 22"
+      shapeRendering="crispEdges"
+      className="pointer-events-none absolute size-11 opacity-85 group-active:opacity-100 group-active:brightness-150"
+      style={{ bottom: "calc(3.66cqh + 13px)", ...(dir < 0 ? { left: 8 } : { right: 8 }), width: 44, height: 44 }}
+    >
+      <path d="M4 0H18V1H20V2H21V4H22V18H21V20H20V21H18V22H4V21H2V20H1V18H0V4H1V2H2V1H4Z" fill="#6A9A90" />
+      <path d="M4 1H18V2H20V4H21V18H20V20H18V21H4V20H2V18H1V4H2V2H4Z" fill="#26423F" />
+      <path d="M4 1H18V2H20V4H21V9H1V4H2V2H4Z" fill="#35544F" />
+      <path d="M4 2H18V3H4Z" fill="#5E8078" />
+      <path d={dir < 0 ? "M12 6H14V8H13V9H12V10H11V12H12V13H13V14H14V16H12V15H11V14H10V13H9V12H8V10H9V9H10V8H11V7H12Z" : "M10 6H8V8H9V9H10V10H11V12H10V13H9V14H8V16H10V15H11V14H12V13H13V12H14V10H13V9H12V8H11V7H10Z"} fill="#FFFFFF" />
+    </svg>
+  );
+}
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: BurstPuzzleData | null = puzzle.type === "burst" ? puzzle : null;
   const fireFlip = useRef(0);
@@ -81,6 +106,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const keyMove = useRef(heldHorizontal());
   const retro = isBurstRetro(data?.burstRev);
   const directional = burstDirectional(data?.burstRev);
+  /** burstRev 18: the signed December 2026 look (burstChamber.renderer.ts). */
+  const signed = data?.burstRev === BURST_REV_FUSION;
   const thumb = useFissionThumb() && !retro;
   const controls = useMemo(burstControls, [data?.seed, data?.burstRev, puzzleLevel(data)]);
   useEffect(() => {
@@ -137,7 +164,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }} data-stage-column="2" className="relative flex min-h-0 w-full flex-1 flex-col gap-2" style={retro ? { containerType: "size", gap: 0 } : undefined}>
     <ArcadeCanvasStage
       diagKey="burst"
-      scene={burstScene(burstWorldHFor(data?.burstRev))}
+      scene={data?.burstRev === BURST_REV_FUSION ? fissionSides(burstWorldHFor(data.burstRev)) : burstScene(burstWorldHFor(data?.burstRev))}
       label={gameDisplayName("burst")}
       background="#000000"
       fitWorld
@@ -155,7 +182,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       encodeRun={encodeBurstRun}
       // Stage 12 F4: every run holds for its finish (FLAWLESS! on a complete run, the RUN BANKED marquee otherwise; the
       // answer is fixed and sent first; display only).
-      endHoldMs={() => retroFinishHoldMs("burst") + (retro ? 1050 : 0)}
+      // burstRev 18: its signed finish, then RUN BANKED.
+      endHoldMs={(state) => (signed ? signedEndHoldMs(burstOutcome(state), BURST_FINISH_MS) : retroFinishHoldMs("burst") + (retro ? 1050 : 0))}
       tickInput={tickInput}
       pointer={(kind, x) => {
         if (directional) {
@@ -200,7 +228,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
-    {retro && (
+    {signed && (
+      <div data-game-controls="pad" style={{ marginTop: -44, paddingInline: 0 }} className="relative z-10 grid h-11 shrink-0 touch-none select-none grid-cols-2 bg-transparent">
+        {/* burstRev 17's two holds, touch for touch (half the width each, the bottom 18% of the chamber); each shows as a
+            44 px glass key in its corner, just over the deck. */}
+        {([-1, 1] as const).map((dir) => (
+          <ArcadeControlButton variant="ghost" key={dir} type="button" aria-label={dir < 0 ? "Move left" : "Move right"} disabled={locked}
+            className="group relative h-full w-full rounded-none border-0 bg-transparent p-0 hover:bg-transparent active:bg-transparent disabled:opacity-100 before:absolute before:inset-x-0 before:bottom-full before:h-[max(0px,calc(18cqh-44px))]"
+            onPressStart={holdStart(dir)} onPressEnd={holdEnd}>
+            <GlassKey dir={dir} />
+          </ArcadeControlButton>
+        ))}
+      </div>
+    )}
+    {retro && !signed && (
       <div data-game-controls="pad" style={{marginTop:-44,paddingInline:0}} className="relative z-10 grid h-11 shrink-0 bg-transparent touch-none select-none grid-cols-2 font-['Press_Start_2P',ui-monospace,monospace] text-xs text-[#94ffba]">
         {/* Keep the labels below the cannon. Extend each button's touch surface into the chamber
             so the bottom 18% accepts a hold while another finger taps the glass above it. */}
@@ -275,4 +316,5 @@ export const burstPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: arcadeRoundEnd<BurstState>({ outcome: (s) => (s.fu ? burstOutcome(s) : null), finishMs: BURST_FINISH_MS, Box: BurstBox, marquee: true, line: burstBoxLine }),
 };

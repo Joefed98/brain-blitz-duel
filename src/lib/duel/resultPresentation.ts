@@ -3,7 +3,8 @@ import { usesArcadeClock } from "./catalogue";
 import type { PuzzleType, RoundResultRow, StoredPuzzleType } from "./types";
 import { ordinal } from "./ordinal";
 import type { Standing } from "./scoring";
-import { survivalAhead, survivalRound } from "./roundRank";
+import { placeRound } from "./placeRule";
+import { rankKeyOf, roundAhead, survivalRound } from "./roundRank";
 
 /**
  * The time a player used, ms, on the round's own clock (`clockMs`: an arcade run's length, else the
@@ -39,9 +40,13 @@ export function roundResultOrder<T extends Standing>(
   rows: T[],
   times: ReadonlyMap<number, number | null>,
 ): T[] {
-  // The Storm (roundRank.ts): survival, then the score; the clocks never split a draw.
-  const ranked = (row: T) => ({ survived: row.roundSurvived, score: row.roundScore });
-  if (survivalRound(rows.map(ranked))) return [...rows].sort((a, b) => survivalAhead(ranked(b), ranked(a)) || a.slot - b.slot);
+  // Rooms dealt with the placing rule (placeRule.ts), and The Storm in every room: their own order; the clocks never
+  // split a draw.
+  const ranked = rows.map(rankKeyOf);
+  if (placeRound(ranked) || survivalRound(ranked)) {
+    const ahead = roundAhead(ranked);
+    return [...rows].sort((a, b) => ahead(rankKeyOf(b), rankKeyOf(a)) || a.slot - b.slot);
+  }
   return [...rows].sort(
     (a, b) =>
       b.roundScore - a.roundScore ||
@@ -139,6 +144,9 @@ export function summaryWithoutTime(summary: string): string {
 export function shownTotal(row: Pick<Standing, "total" | "points">): number {
   return row.points ?? row.total;
 }
+
+/** Placing points in words: "18 pts", "1 pt". */
+export const ptsLabel = (points: number): string => `${points} ${points === 1 ? "pt" : "pts"}`;
 
 /** What the round shown added to it. */
 export function shownRound(row: Pick<Standing, "roundScore" | "points" | "roundPoints">): number {

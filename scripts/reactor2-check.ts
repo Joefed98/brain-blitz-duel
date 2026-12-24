@@ -263,8 +263,8 @@ for (const level of LEVELS) {
     reactorArtGame.draw(ctx as unknown as CanvasRenderingContext2D, s, { width: 375, height: 600 });
     return seen;
   };
-  ok(drawn(now("hard", 700)).some((t) => t.startsWith("Peak Demand in")) && drawn(now("hard", 1000)).some((t) => t === "Output ×2"), "picture: the warning, then the double");
-  ok(!drawn(now("hard", 300)).includes("×2") && drawn(now("hard", 700)).includes("×2"), "picture: the stripe's ×2 shows only once Peak Demand is announced");
+  ok(drawn(now("hard", 700)).some((t) => /^Peak in \d\.\d s$/.test(t)) && /(^| )Output \d+% ×2( |$)/.test(drawn(now("hard", 1000)).join(" ")), "picture: Peak in n.n s, then Output nn% ×2");
+  ok(!drawn(now("hard", 300)).includes("×2") && !drawn(now("hard", 700)).includes("×2") && drawn(now("hard", 1000)).includes("×2"), "picture: ×2 shows only while output doubles");
   ok(drawn({ ...now("hard", 300), rev: 1 }).includes("×2"), "picture: a reactorRev 1 round keeps it throughout");
 }
 

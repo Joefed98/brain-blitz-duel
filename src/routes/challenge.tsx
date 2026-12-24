@@ -13,7 +13,6 @@ import { AsyncRun } from "@/components/async/AsyncRun";
 import { rivalLooks, rivalRows, type AsyncRivals } from "@/components/async/rivals";
 import { ChallengeCreate } from "@/components/challenge/ChallengeCreate";
 import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
-import { Dots, WaitingLine } from "@/components/duel/Dots";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { Podium } from "@/components/duel/Podium";
 import { APP_NAME } from "@/lib/brand";
@@ -52,7 +51,7 @@ import type { PuzzleCategory } from "@/lib/duel/types";
 import { noteLinkArrival } from "@/lib/share/shareRef";
 import { unlockAudio } from "@/lib/sound";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { Button, Icon, Input, SkeletonPage, Panel } from "@/design/components";
+import { Button, Icon, Input, LoadingMark, Panel, SkeletonPage } from "@/design/components";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { NameSuggestions } from "@/components/account/AccountParts";
 import { useAccountName } from "@/lib/account/accountApi";
@@ -541,7 +540,7 @@ function ChallengeScreen() {
                     onClick={() => void play(info)}
                   >
                     {busy ? (
-                      <Dots className="bg-primary-foreground" />
+                      <LoadingMark label="Loading" />
                     ) : info.state === "continue" ? (
                       "Continue"
                     ) : (
