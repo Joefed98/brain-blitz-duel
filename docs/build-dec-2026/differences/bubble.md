@@ -38,5 +38,6 @@ badge, the "n pop · n fall" words, the "BIG POP" and "n DROPPED!" pop-ups, and 
 - ~~Loss finish: how fast it dims differs.~~
 - ~~Performance box line.~~ "Reef clear. All 6 chests saved.", from the stored figures.
 - ~~Water behind the box not dimmed.~~
+- ~~Header timer at 0 after a win.~~ It now holds the time left, as signed (the shared round end, 24 Dec).
 
 Not checked here: a live room, and any phone.
