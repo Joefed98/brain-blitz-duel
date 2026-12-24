@@ -6,6 +6,8 @@
  * rules page names (a leader's letter, the volley's lines, the barricade's red bar, the "!" over a diver, the saucer's
  * S or +, the green generators) are all here.
  */
+import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
+import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
@@ -32,6 +34,7 @@ import {
   PART_CORE,
   PART_GENERATOR,
   type FleetPart,
+  fleetWaveOf,
 } from "./wavefrontFleet";
 import { FLEET_TUNING as T } from "./wavefrontFleetTuning";
 import { fleetCamera } from "./wavefrontRetro.renderer";
@@ -431,17 +434,19 @@ function remember(ctx: object, s: WavState): Memo {
 /* ------------------------------------------------------------------ play */
 
 const HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
-function hud(c: Ctx, g: number, s: WavState): void {
+function hud(c: Ctx, g: number, s: WavState, unit: number): void {
   const at = (n: number) => Math.round(n / g) * g;
-  const of = Math.max(s.lives, wavLivesOf(s));
+  const of = livesOnCanvas(s.lives) ? Math.max(s.lives, wavLivesOf(s)) : 0;
   for (let i = 0; i < of; i++) {
     const on = i < s.lives;
-    if (on) halo(c, 19 + i * 18, 18, 16, "#FF3C8C", 0.35);
+    const slot = livesSlot(i, { unit, size: (7 * g) / unit, gap: 4 / unit });
+    const [x, y] = [at(slot.x - slot.size / 2), at(slot.y - slot.size / 2)];
+    if (on) halo(c, slot.x, slot.y - 1, 16, "#FF3C8C", 0.35);
     HEART.forEach((row, r) => {
       for (let k = 0; k < 7; k++) {
         if (row[k] !== "X") continue;
         c.fillStyle = !on ? "#2C3154" : r === 1 && k === 1 ? "#FFE4F0" : r + k > 7 ? "#F03070" : "#FF62A4";
-        c.fillRect(at(12 + i * 18) + k * g, at(12) + r * g, g + 0.05, g + 0.05);
+        c.fillRect(x + k * g, y + r * g, g + 0.05, g + 0.05);
       }
     });
   }
@@ -788,13 +793,13 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   });
   const f = flight(n, t);
   const beams = from(t, 260, 900) * (1 - from(t, 2650, 3150));
-  for (const d of [-1, 1]) pillar(c, [f.x + d * 6, f.y + 22], [W / 2 + d * (W * 0.47), h + 10], 18, 40, "#48D0FF", beams * 1.2, 0.7);
+  for (const d of [-1, 1]) pillar(c, [f.x + d * 6, f.y + 22], [W / 2 + d * (W * 0.47), h + 10], 18, 40, "#5CC8FF", beams * 0.95, 0.35);
   pillar(c, [f.x, f.y + 30], [W / 2, h], 14, 46, "#7C6CFF", from(t, 260, 1000) * 0.75, 0.1);
   // The core goes, then the rest of it, one after another.
   const glare = from(t, 120, 620) * (1 - from(t, 1500, 2300));
   halo(c, bx, by, 210, "#FFB02C", 0.95 * glare);
   if (glare > 0) disc(c, bx, by, 178 * ease(from(t, 60, 620)), inkAt("#FF7A3C", 0.2 * glare));
-  halo(c, bx, by, 120, "#FFF0A0", 0.7 * glare);
+  halo(c, bx, by, 120, "#FFF0A0", 0.8 * glare);
   ring(c, "#FFC8A0", 0.8 * glare, 1.8, bx, by, 178 * ease(from(t, 60, 620)));
   const blasts: readonly (readonly [number, number, number, number])[] = [[0, 10, 62, 120], [-112, -8, 36, 60], [112, -10, 38, 240], [-66, 26, 30, 420], [66, 20, 26, 560], [-20, -22, 40, 760], [128, 30, 24, 900], [-130, 32, 24, 980], [48, 2, 34, 1100]];
   for (const [i, [dx, dy, r, at]] of blasts.entries()) {
@@ -813,12 +818,38 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     ring(c, GOLD, 0.85 * a, 1.8, bx + dx, by + dy, r * (0.9 + 1.2 * ease(k)));
     ring(c, "#FFF2B0", 0.6 * a, 1.2, bx + dx, by + dy, r * (0.6 + 0.8 * ease(k)));
   }
+  // Long spokes and a white heart while it all goes.
+  const spokes = from(t, 420, 1000) * (1 - from(t, 1650, 2350));
+  if (spokes > 0) {
+    for (let i = 0; i < 44; i++) {
+      const an = (i / 44) * TAU + 0.05;
+      const len = (96 + ((i * 29) % 90)) * ease(spokes);
+      c.globalAlpha = spokes * (i % 3 ? 0.34 : 0.6);
+      fillShape(c, [[bx + Math.cos(an - 0.04) * 22, by + Math.sin(an - 0.04) * 22], [bx + Math.cos(an) * len, by + Math.sin(an) * len * 0.8], [bx + Math.cos(an + 0.04) * 22, by + Math.sin(an + 0.04) * 22]], i % 3 ? "#FFD860" : "#FFF6C8");
+    }
+    c.globalAlpha = 1;
+    halo(c, bx, by, 96, "#FFFFFF", 0.7 * spokes);
+  }
   for (const [i, at] of [900, 1150, 1400, 1650].entries()) {
     const k = from(t, at, at + 1500);
     if (k > 0 && k < 1) ring(c, i % 2 ? GOLD : "#48E4FF", Math.min(1, (1 - k) * 1.8), 2, bx, by + 30, 40 + 190 * ease(k), 50 + 310 * ease(k));
   }
   halo(c, f.x, f.y, 90, "#FFF4B0", 0.9 * from(t, 700, 1200) * (1 - from(t, 1800, 2600)));
+  // The hull's middle burns white, with long spokes, and the ship comes up out of it.
+  const hot = from(t, 420, 900) * (1 - from(t, 1650, 2250));
+  if (hot > 0) {
+    halo(c, bx, by, 170, "#FFD860", 0.95 * hot);
+    for (let q = 0; q < 30; q++) {
+      const an = (q / 30) * TAU + 0.08;
+      const len = (84 + ((q * 37) % 90)) * ease(from(t, 420, 1100));
+      c.globalAlpha = 0.6 * hot;
+      fillShape(c, [[bx + Math.cos(an - 0.05) * 14, by + Math.sin(an - 0.05) * 14], [bx + Math.cos(an) * len, by + Math.sin(an) * len], [bx + Math.cos(an + 0.05) * 14, by + Math.sin(an + 0.05) * 14]], q % 3 ? "#FFE48A" : "#FFFFFF");
+    }
+    c.globalAlpha = 1;
+  }
   flagship(c, f.x, f.y, f.k, from(t, 260, 900));
+  halo(c, f.x, f.y + 12, 104, "#FFF6C8", hot);
+  halo(c, f.x, f.y + 12, 62, "#FFFFFF", hot);
 }
 
 const CRACKS: readonly (readonly Point[])[] = [
@@ -991,6 +1022,8 @@ export function drawSignedFleet(ctx: Ctx, s: WavState, size: { width: number; he
   const n: Scene = { s, h, y, sx: s.shipX, sy: y(FLEET_SHIP_Y), bx: s.boss ? s.boss.x + (big ? BOSS_W : 96) / 2 : W / 2, by: y(WAV_BOSS_Y + fleetBossH(f.stage)) - (big ? 78 : 24) };
   const ms = end?.ms ?? 0;
   const marks: Mark[] = [];
+  const wave = fleetWaveOf(f.stage);
+  noteHud({ label: "Wave", value: wave < 0 ? (big ? "Mothership" : "Gunship") : `${wave + 1} of 5`, main: true });
   ctx.save();
   ctx.scale(scale, scale);
   sky(ctx, h, f.stage, s.enter ?? 0, t);
@@ -1067,7 +1100,7 @@ export function drawSignedFleet(ctx: Ctx, s: WavState, size: { width: number; he
         fireball(c, n.sx, n.sy, 26 * (1 - hit / 24), 1 - hit / 20, hit * 0.05);
       }
     }
-    hud(c, grid.g, s);
+    hud(c, grid.g, s, 1 / scale);
   });
   if (!end || !end.box)
     for (const m of marks) {

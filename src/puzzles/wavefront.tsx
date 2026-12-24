@@ -27,6 +27,7 @@ import { wavefrontArtGameFor } from "@/lib/arcade/wavefront.renderer";
 import { wavefrontOutcome, WAVEFRONT_FINISH_MS } from "@/lib/arcade/wavefrontSigned.renderer";
 import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
 import { WavefrontBox } from "@/components/roundEnd/retro/WavefrontBox";
+import { wavefrontBoxLine } from "@/components/roundEnd/retro/lines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { wavefrontSounds } from "@/lib/fx/gameSounds";
 
@@ -156,5 +157,6 @@ export const wavefrontPuzzle: PuzzleDefinition = {
     Box: WavefrontBox,
     boxParts: ["Waves", "Gunship", "Mothership", "Completion speed"],
     marquee: true,
+    line: wavefrontBoxLine,
   }),
 };
