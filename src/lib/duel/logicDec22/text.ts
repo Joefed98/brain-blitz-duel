@@ -52,7 +52,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
       goal: "Pitch one tent beside every tree, each with a way to a gate.",
       how: [
         { action: "Tap a cell", detail: "for a tent; again for grass." },
-        { action: "Signposts", detail: "give each row’s and column’s tents. Tents never touch, even diagonally." },
+        { action: "The", detail: "signs give each row’s and column’s tents. Tents never touch, even diagonally." },
         { action: "Every tent needs a way out:", detail: "open squares, side by side, all the way to a gate. Trees and tents block it." },
         help("A lit lantern", "means the tent has a way to a gate; a dark one is shut in. It doesn’t mean the tent is right."),
         help("Grass", "is your note. You can walk over it."),
@@ -103,7 +103,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
     const s = TRAIL_SCORE;
     const l = TRAIL_LEVELS;
     return {
-      goal: "Draw one path from 1 through every square, crossing each region’s line exactly as often as its count.",
+      goal: "Draw one path through every square and match each count.",
       how: [
         { action: "Tap a neighbour", detail: "of the path’s end, or drag from it. Diagonals count." },
         { action: "Fixed numbers", detail: "must be reached on their own step." },
@@ -129,7 +129,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
     const s = REEF_SCORE;
     const l = REEF_LEVELS;
     return {
-      goal: "Link every island into one network, and meet every reef’s total.",
+      goal: "Link all islands in one network and match every reef.",
       how: [
         { action: "Drag island to island", detail: "for a bridge, again for a double, again to clear." },
         { action: "An island’s number", detail: "is how many bridges touch it. Bridges are straight and never cross." },
@@ -231,7 +231,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
     return {
       goal: "Open the right clues, work out the code and crack the safe.",
       how: [
-        { action: "Tap a sealed clue", detail: "to spend a key and see its number." },
+        { action: "Tap a clue with", detail: "a key on it to spend a key and see its answer." },
         { action: "Pick the clues", detail: "that together leave only one code." },
         { action: "Set the dials", detail: "and press Try." },
         help("Each sealed clue shows its dials", "and what it compares. A clue about ① and ② can’t tell two codes apart that differ only on ④."),

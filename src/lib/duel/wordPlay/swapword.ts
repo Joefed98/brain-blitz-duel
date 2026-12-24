@@ -80,8 +80,8 @@ export const SWAPWORD_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   goal: "Swap tiles until every word reads correctly, in as few swaps as you can.",
   how: [
     { action: "Drag a tile onto another", detail: "to swap them. The words they belong to light up first." },
-    { action: "Gold", detail: "is in place; teal belongs elsewhere in its word." },
-    { action: "Par", detail: "is the fewest swaps that mend the board. Your swaps are limited." },
+    { action: "Gold", detail: "is in place; mint belongs elsewhere in its word; cream fits neither of its words." },
+    { action: "The", detail: "flag shows the fewest swaps that mend the board. The arrows show how many you have left." },
     { action: "Or tap one tile", detail: "then the other.", helpOnly: true },
     { action: "Teal tiles", detail: "belong elsewhere in a word through them; grey tiles fit neither word. A letter shows teal only as often as it is still needed.", helpOnly: true },
     { action: "Every swap counts,", detail: "a swap back too. Two tiles with the same letter can’t be swapped, and trying costs nothing.", helpOnly: true },

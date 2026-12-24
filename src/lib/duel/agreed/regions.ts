@@ -88,12 +88,12 @@ export function regionsAgreedInstructions(): PuzzleInstructions {
   const { easy, normal, hard, expert } = REGIONS_AGREED.levels;
   const s = (ms: number) => `${ms / 1000} seconds`;
   return {
-    goal: "A region of N squares holds the number N in every square.",
+    goal: "Fill the grid so each number is the size of its region.",
     how: [
       { action: "Pick a number,", detail: "then tap or drag through squares." },
-      { action: "Squares with the same shape", detail: "hold the same number, in different regions." },
+      { action: "Squares with the same badge", detail: "hold the same number, in different regions." },
       { action: "Two regions of the same size", detail: "never share an edge. Touching at a corner is fine." },
-      { action: "Gold", detail: "means a region is the right size, not that it is in the right place.", helpOnly: true },
+      { action: "A", detail: "gold line means a region is the right size, not that it is in the right place.", helpOnly: true },
       { action: "Red", detail: `means a region is too big, or two linked squares differ or have joined up. A stroke that causes it costs ${REGIONS_AGREED.perViolation}, once.`, helpOnly: true },
       { action: "Starting numbers", detail: "show every size on the board at least once.", helpOnly: true },
       { action: "Erase, Undo and Reset", detail: "are free, but the clock runs on and a stroke already charged still counts.", helpOnly: true },

@@ -187,13 +187,13 @@ export function mazePlayHelp(level: Level, total: number, levelsLine: boolean) {
   return {
     goal: keys ? `Collect all ${keys} keys and reach the exit.` : "Draw a path from the start to the exit.",
     how: [
-      { action: "Drag, or use the arrows or joystick.", detail: "Let go to stop; the clock runs on." },
+      { action: "Drag along the path and the marble follows.", detail: "Let go to stop; the clock runs on." },
       { action: "Gates", detail: `open for ${secs(GATE_OPEN_MS)}, then shut for ${secs(GATE_BEAT_MS - GATE_OPEN_MS)}. Wait, or take the longer way round.` },
-      { action: "The number on a shut gate", detail: "is the seconds until it opens.", helpOnly: true },
+      { action: "The ring on a gate’s post", detail: "runs down to its next change, open or shut.", helpOnly: true },
       { action: "A gate", detail: "only stops you going in. It never traps you once you are through.", helpOnly: true },
       { action: "Steps", detail: "count both ways, steps back too. Waiting costs time, never steps.", helpOnly: true },
-      { action: "Par", detail: "is the steps of the fastest way out, the same for everyone.", helpOnly: true },
-      { action: "Same speed", detail: "however you move: finger, arrows or joystick (choose in the game menu or in Settings).", helpOnly: true },
+      { action: "All the step points:", detail: "use no more steps than the fastest way out. It is the same for everyone.", helpOnly: true },
+      { action: "On a computer,", detail: "hold the arrows or WASD. The marble moves at the same speed as with a finger.", helpOnly: true },
       ...(levelsLine
         ? [{ action: "Levels:", detail: `Easy one gate; Hard ${MAZE_PLAY_LEVELS.hard.keys} keys, ${secs(MAZE_PLAY_LEVELS.hard.timeLimitMs)}; Expert ${MAZE_PLAY_LEVELS.expert.keys} keys in different corners, ${secs(MAZE_PLAY_LEVELS.expert.timeLimitMs)}.`, helpOnly: true }]
         : []),

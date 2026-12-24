@@ -60,7 +60,7 @@ export function queensAgreedInstructions(): PuzzleInstructions {
       { action: "No two crowns touch,", detail: "not even at a corner." },
       { action: "Crowns that break a rule", detail: "turn red. Placing one that clashes costs 5; a ✕ is only your note.", helpOnly: true },
       { action: "The line under the board", detail: "shows how many crowns each row, column and region needs, and counts them for the square you tapped last.", helpOnly: true },
-      { action: "Borders", detail: "draws the regions’ edges in high contrast.", helpOnly: true },
+      { action: "Pattern", detail: "draws the regions’ edges in high contrast.", helpOnly: true },
       { action: "Undo and Reset", detail: "are free, but the clock runs on and a clash already made still counts.", helpOnly: true },
       { action: "Levels:", detail: `Easy is ${easy.size} × ${easy.size}, ${s(easy.timeLimitMs)}; Normal ${normal.size} × ${normal.size}, ${s(normal.timeLimitMs)}; Hard ${hard.size} × ${hard.size}, ${s(hard.timeLimitMs)}; Expert ${expert.size} × ${expert.size} with two crowns in every row, column and region, ${s(expert.timeLimitMs)}. Two crowns may share a row if they don’t touch.`, helpOnly: true },
     ],

@@ -72,9 +72,9 @@ export function floodAgreedInstructions(): PuzzleInstructions {
   return {
     goal: "Flood the whole board from two corners.",
     how: [
-      { action: "Tap a colour", detail: "in a front’s own row to repaint it; it takes in touching patches of that colour." },
-      { action: "The other front’s colour", detail: "is locked, so choose which corner uses it." },
-      { action: "When the fronts touch,", detail: "they join, and one row paints the whole flood." },
+      { action: "Tap a colour", detail: "in row A for the top left corner or row B for the bottom right. It takes in touching patches of that colour." },
+      { action: "The colour the other", detail: "corner holds is locked. Change that corner to free it." },
+      { action: "When the corners touch,", detail: "they join, and one row paints the whole flood." },
       { action: "Moves are limited:", detail: `par + ${FLOOD_AGREED.spare}. A colour you already hold or a locked one spends no move.`, helpOnly: true },
       { action: "Par", detail: "is the fewest moves that flood the board from both corners.", helpOnly: true },
       { action: "Expert’s join:", detail: "touching is not enough. It opens the other front’s colour, marked Join; pick it to join the two.", helpOnly: true },

@@ -10,10 +10,10 @@ import { blueprintHelpScore } from "./standard/blueprintRules";
 /** A fresh copy each call (instructions.ts fills `{max}` into the copy it keeps). */
 export function blueprintInstructions(): PuzzleInstructions {
   return {
-    goal: "Build a stack of cubes that casts the shadows you are shown.",
+    goal: "Stack cubes to match every shadow.",
     how: [
       { action: "Tap a column", detail: "to add a cube to it; Remove takes the picked column's top cube off." },
-      { action: "Front, Side and Top", detail: "are the goal's shadows. Yours sit beside them." },
+      { action: "Front, Side and Top", detail: "are the shadows to match. Yours fill them in: bright is right, hatched is missing, coral is too many." },
       { action: "Press Check", detail: "when every shadow matches. Many stacks work: fewer cubes score more." },
       prePatternDec22Pinned()
         ? { action: "From Normal up", detail: `your shadows update only on Check, and a Check that misses costs ${BLUEPRINT_MISSED_CHECK}.`, helpOnly: true }

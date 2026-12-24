@@ -60,11 +60,11 @@ export function codebreakerAgreedInstructions(): PuzzleInstructions {
   return {
     goal: "Crack the hidden colour code in as few tries as you can.",
     how: [
-      { action: "Row 0 is free:", detail: "one try already marked, the same for everyone. Start from what it tells you." },
+      { action: "The Free row is already marked,", detail: "the same for everyone, and uses no try. Start from what it tells you." },
       { action: "Tap colours", detail: "from the tray to fill the lit row, then press Check." },
       { action: "A gold bead", detail: "is a right colour in the right place; a gold ring a right colour in the wrong place." },
-      { action: "The marks never say which pegs.", detail: "The code AABC against a try of AAAA shows two beads and no rings.", helpOnly: true },
-      { action: "A row you have tried", detail: "can’t be played again, and row 0 is never the code.", helpOnly: true },
+      { action: "The marks never say which pegs.", detail: "If the code is red, red, blue, green, a row of four reds shows two red pins and no rings.", helpOnly: true },
+      { action: "A row you have tried", detail: "can’t be played again, and the Free row is never the code.", helpOnly: true },
       { action: "Long-press a colour", detail: "in the tray to strike it out, again to tick it as in the code. Notes are yours alone.", helpOnly: true },
       { action: "Tap a placed peg", detail: "to lift it out, or Clear the row. Both are free.", helpOnly: true },
       { action: "Every peg has a shape", detail: "etched in the glass, so colour is never the only clue.", helpOnly: true },

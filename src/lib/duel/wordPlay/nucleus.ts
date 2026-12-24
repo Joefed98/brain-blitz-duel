@@ -84,7 +84,7 @@ export const NUCLEUS_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   how: [
     { action: "Tap or type letters,", detail: `then Enter. ${N.minLength}+ letters a word, each tile once, no plurals.` },
     { action: `Each outer letter has ${NUCLEUS_CHARGES} uses,`, detail: "then goes dark. The centre never runs out." },
-    { action: "Longer words", detail: "are worth much more for each letter used. The box shows a word’s worth and its uses before you Enter." },
+    { action: "Longer words", detail: "are worth much more for each letter used. The box shows a word’s worth, and the beads it will use turn blue." },
     { action: "The every-tile word", detail: "is always free, even with dark letters. The first one refills every letter, but takes no uses off your count.", helpOnly: true },
     { action: "Words are worth", detail: "1 for 4 letters, 2 for 5, 4 for 6, 7 for 7, 11 for 8 and 15 for 9 or more. On Easy each counts as two letters longer.", helpOnly: true },
     { action: "A refused or repeated word", detail: "uses nothing and earns nothing.", helpOnly: true },

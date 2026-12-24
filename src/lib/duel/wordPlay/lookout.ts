@@ -119,7 +119,7 @@ export const LOOKOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
     { action: "Find every word", detail: "to finish. The letters no word used then light up." },
     { action: "Tap the gaps", detail: "between those letters to space the message, then Check." },
     { action: "Words run", detail: "any way, backwards too, and may share letters (Easy: across and down only).", helpOnly: true },
-    { action: "Each chip shows", detail: "a word’s letter count until you find it; the found word turns gold on the grid.", helpOnly: true },
+    { action: "Each chip shows", detail: "a word’s letter count and lights up when you find it. The found word gets a coloured band on the grid.", helpOnly: true },
     { action: "Adding and removing spaces", detail: `is free. A wrong Check costs ${LOOKOUT_PLAY_MISS} of the message’s ${PLAY_SCORE.skill} points; try again while there is time.`, helpOnly: true },
     { action: "Done", detail: "banks your search at once, without the message.", helpOnly: true },
     {

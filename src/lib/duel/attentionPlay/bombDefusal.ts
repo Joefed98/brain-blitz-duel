@@ -289,10 +289,10 @@ export function bombPlayHelp(level: Level, total: number, levelsLine: boolean) {
       { action: "Some cuts change the panel:", detail: "a card shows what moves. Think ahead to the steps that need it." },
       row.checks
         ? { action: "Each step is checked", detail: "as you make it. Tap Defuse when all are done." }
-        : { action: "Tap Defuse", detail: "to test your steps. Reset puts the panel back for free." },
+        : { action: "Tap Defuse", detail: "to test your steps. The round arrow puts the panel back for free." },
       { action: "A failed attempt", detail: `shows the first clue it broke and puts the panel back. It costs ${BOMB_PLAY_STD.perFail} points and ${secs(BOMB_RESTORE_MS)}; the clock keeps running.` },
       { action: "Wires", detail: "are numbered from the top. A wire keeps its number if its colour changes.", helpOnly: true },
-      { action: "Before", detail: "means any earlier step. “The very next step” means nothing in between.", helpOnly: true },
+      { action: "Before", detail: "means any earlier step. “Straight after” means nothing in between.", helpOnly: true },
       ...(levelsLine
         ? [{ action: "Levels:", detail: `Easy ${l.easy.wires} wires, ${l.easy.steps} steps, ${secs(l.easy.timeLimitMs)}; Hard moves the switch twice, ${secs(l.hard.timeLimitMs)}; on Expert a cut turns another wire a new colour and each step is checked as you make it, ${secs(l.expert.timeLimitMs)}.`, helpOnly: true }]
         : []),

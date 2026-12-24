@@ -220,9 +220,9 @@ export const STRIKEOUT_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   goal: `Work out five long words before you run out of strikes (${N.strikes} on Normal).`,
   how: [
     { action: "Tap a word, then a letter", detail: "to show every copy in that word. Switch words whenever you like." },
-    { action: "Share", detail: "tries one consonant on every unfinished word, once a round." },
+    { action: "Share", detail: "a letter tries one consonant on every unfinished word, once a round." },
     { action: "Solve", detail: "to name the whole word. A wrong letter or word is a strike." },
-    { action: "Sharing:", detail: "tap Share, pick a consonant and the words it will be tried on light up; then confirm. A hit in any word is a hit; a miss in all of them is one strike.", helpOnly: true },
+    { action: "Sharing:", detail: "tap Share a letter and pick a consonant. The words it will be tried on light up; tap the button again to confirm, or Cancel. A hit in any word is a hit; a miss in all of them is one strike.", helpOnly: true },
     { action: "Vowels are A E I O U.", detail: `Each word allows ${N.vowels} vowel guesses on Normal, right or wrong. A shared guess never uses one, and Solve stays open with none left.`, helpOnly: true },
     { action: "Letters already tried", detail: "on a word, or showing in it, are switched off.", helpOnly: true },
     { action: "Solve:", detail: "type the missing letters, then Solve. It must be a real word (others are refused for free).", helpOnly: true },
