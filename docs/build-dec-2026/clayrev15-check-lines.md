@@ -1,7 +1,7 @@
 # Pull! `clayRev 15`: the check lines and the fixture that need Joe's yes
 
 Written 24 Dec 2026. Nothing here is changed on the branch: until it is, `clayshoot-agreed-check` and `speed-demos-check` fail
-because rooms deal clayRev 15. Every line was tried on a throwaway copy: clayshoot-agreed-check then passes 6,308 checks (200 on
+because rooms deal clayRev 15, and `deal-identity-check` fails one line more than its base. Every line was tried on a throwaway copy: clayshoot-agreed-check then passes 6,308 checks (200 on
 60 of 60 deals at every level) and speed-demos-check 54 of 54. No limit moves; only the stamp and the body it is measured with.
 
 ## `scripts/clayshoot-agreed-check.ts`
@@ -27,6 +27,15 @@ because rooms deal clayRev 15. Every line was tried on a throwaway copy: claysho
 
 With them, `src/lib/duel/introDemo.functions.ts:366`: `p.clayRev !== CLAY_REV_AGREED` becomes `p.clayRev !== CLAY_REV_BODY` (and its
 import). Until then the intro keeps playing the clayRev 14 demo, with the smaller clays.
+
+## `scripts/deal-identity-lib.ts`
+
+| Line | Before | After |
+| --- | --- | --- |
+| 157, the end of `POST_RECORDING_PINS` | `"pinballPreTall", "goldrushPreDeep"];` | `"pinballPreTall", "goldrushPreDeep", "clayPreBody"];` |
+
+The new pin is newer than the check's recording, like the others in that list. With it the check fails the same 88 lines as the
+base branch, none of them this change's; without it, 89.
 
 ## `scripts/fixtures/speed-demos.json`, Pull!'s row only (`bun scripts/speed-demos-record.ts`)
 
