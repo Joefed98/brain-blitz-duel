@@ -38,16 +38,19 @@ same("ground loss", shown(groundLine, deal("commonground"), false, { pairs: 21, 
 same("ground loss, two wrong", shown(groundLine, deal("commonground"), false, { pairs: 1, wrong: 2 }), "1 pair, 2 wrong picks");
 same("cups", shown(cupsLine, deal("cups"), true, { correct: 11, rounds: 12 }), "11 of 12 shuffles won");
 const landing = deal("landing") as Extract<PuzzleData, { type: "landing" }>;
-same("landing, every arrival down", shown(landingLine, landing, true, { landed: landing.arrivals.length }), `All ${landing.arrivals.length} aircraft landed`);
-same("landing, some still up", shown(landingLine, landing, true, { landed: 15 }), "15 aircraft landed");
-same("landing loss", shown(landingLine, landing, false, { landed: 7 }), "7 aircraft landed");
+same("landing, every arrival down", shown(landingLine, landing, true, { landed: landing.arrivals.length, pts: landing.arrivals.length }), `All ${landing.arrivals.length} aircraft landed`);
+same("landing, some still up", shown(landingLine, landing, true, { landed: 15, pts: 15 }), "15 aircraft landed");
+same("landing loss", shown(landingLine, landing, false, { landed: 7, pts: 7 }), "7 aircraft landed");
+// One number, one meaning: the line's count is the field's (the stored pts), where a low-fuel landing counts 2.
+same("landing, some on low fuel", shown(landingLine, landing, true, { landed: 27, pts: 34 }), "34 landed, low fuel counts 2");
+same("landing, every arrival down, some on low fuel", shown(landingLine, landing, true, { landed: landing.arrivals.length, pts: landing.arrivals.length + 1 }), `${landing.arrivals.length + 1} landed, low fuel counts 2`);
 same("maze win", shown(mazeLine, deal("maze"), true, { steps: 58 }), "Flag reached in 58 steps");
 same("maze loss: not stored", shown(mazeLine, deal("maze"), false, { steps: 40 }), null);
 same("bomb win", shown(bombLine, deal("bomb"), true, {}, 14_320), "Defused with 14.3 seconds left");
 same("bomb loss: not stored", shown(bombLine, deal("bomb"), false, { correctPrefix: 3 }), null);
 
 // The server's own grade of an unplayed round carries the facts the lines read.
-for (const [type, line, keys] of [["spotdiff", spotLine, ["found", "differences"]], ["pairmatch", pairLine, ["pairs"]], ["commonground", groundLine, ["pairs", "wrong"]], ["landing", landingLine, ["landed"]], ["maze", mazeLine, ["steps"]]] as const) {
+for (const [type, line, keys] of [["spotdiff", spotLine, ["found", "differences"]], ["pairmatch", pairLine, ["pairs"]], ["commonground", groundLine, ["pairs", "wrong"]], ["landing", landingLine, ["landed", "pts"]], ["maze", mazeLine, ["steps"]]] as const) {
   const puzzle = deal(type);
   const quiet = { log: console.log, warn: console.warn, error: console.error };
   Object.assign(console, { log: () => {}, warn: () => {}, error: () => {} });

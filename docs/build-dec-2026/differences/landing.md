@@ -7,7 +7,9 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 2. ~~A loss left the grass too light, and a green strip under the field.~~ Fixed 24 Dec: the dark falls over all of it.
 3. ~~A plane on the win's lower row leaned a little less far out.~~ Fixed 24 Dec.
 4. ~~The box's score, rule and rows sat 5 px low; the radar was dull.~~ Fixed 24 Dec.
-5. ~~The line under the parts was the reveal's.~~ It is the signed one: "All 18 aircraft landed", or "17 aircraft landed".
+5. ~~The line under the parts was the reveal's.~~ It is the signed one, with the field's
+   own count (the stored `pts`; Joe, 24 Dec): "All 18 aircraft landed", "17 aircraft landed", and once a low-fuel plane, which
+   counts 2, is among them, "34 landed, low fuel counts 2".
 
 **Left, each by a rule already settled:**
 - **The runways keep the game's own lengths** (144 to 158 across, 108 down, of the 360 × 640 field), so they are about a

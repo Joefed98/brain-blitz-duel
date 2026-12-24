@@ -42,11 +42,16 @@ export function cupsLine(run: StoredRun): string | null {
   return correct === null || rounds === null ? null : `${correct} of ${rounds} shuffles won`;
 }
 
-/** Landing Lights: "All 18 aircraft landed" when every arrival came down, else "17 aircraft landed" (planes still up are not stored). */
+/**
+ * Landing Lights: the field's own count, stored as `pts` (a low-fuel landing counts 2 there, so the line says so): "18
+ * aircraft landed", "34 landed, low fuel counts 2". "All" when every arrival came down. Planes still up are not stored.
+ */
 export function landingLine(run: StoredRun): string | null {
+  const pts = count(run, "pts");
   const landed = count(run, "landed");
-  if (landed === null || run.puzzle.type !== "landing") return null;
-  return `${run.correct && landed === run.puzzle.arrivals.length ? "All " : ""}${landed} aircraft landed`;
+  if (pts === null || landed === null || run.puzzle.type !== "landing") return null;
+  if (pts !== landed) return `${pts} landed, low fuel counts 2`;
+  return `${run.correct && landed === run.puzzle.arrivals.length ? "All " : ""}${pts} aircraft landed`;
 }
 
 /** Labyrinth: "Flag reached in 58 steps". How far a lost run stood from the flag is not stored. */
