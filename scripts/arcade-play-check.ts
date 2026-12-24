@@ -89,6 +89,7 @@ import { isPlayable } from "../src/lib/duel/catalogue";
 import { WORDFALL_META } from "../src/lib/arcade/wordfallWords.meta";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
 import { BROWSER, DEVICE_INIT, IPHONE11_APP, emulateDevice, type Clip } from "./device-emulation";
+import { columnFoot, FULL_TABLES } from "./full-table-lib";
 import { practiceGameUrl, showPracticeSide } from "./practice-side-lib";
 import { allowedCoreCount, procCpu } from "./arcade-perf";
 
@@ -607,6 +608,8 @@ function playScreen() {
     scrolled: doc.scrollTop,
     standalone: (navigator as Navigator & { standalone?: boolean }).standalone === true,
     displayMode: matchMedia("(display-mode: standalone)").matches ? "standalone" : "browser",
+    /** A slot whose world takes all of it (portraitFill; never on the arena beside the side panel). */
+    slotFill: slot?.hasAttribute("data-arena-fill") ?? false,
     fill: arena?.hasAttribute("data-fill-slot") ?? false, // Changed with Joe's approval, 19 Dec 2026 (a [data-fill-slot] arena is judged against its slot)
     // Changed for the full-bleed arenas (21 Dec 2026): the world the slot declares (--arena-w, --arena-h), the one arena-world-check judges.
     declared: (() => { const cs = slot ? getComputedStyle(slot) : null; const w = Number(cs?.getPropertyValue("--arena-w").trim()), h = Number(cs?.getPropertyValue("--arena-h").trim()); return w > 0 && h > 0 ? { w, h } : null; })(),
@@ -734,6 +737,9 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
       // world its slot declares (arena-world-check proves that), which for Tempo, Swish, Ringer and Flightpath is not the effects spec's.
       const aspectOk = Math.abs(arena.h - (arena.w * ah) / aw) <= (m.turned ? 2.5 : 1) || (!!m.declared && Math.abs(arena.h - (arena.w * m.declared.h) / m.declared.w) <= 2.5);
       if (Math.abs(arena.h - slot.h) > 1 || !(fillsWidth || aspectOk)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} does not fill its ${slot.w.toFixed(1)}x${slot.h.toFixed(1)} slot`);
+    } else if (FULL_TABLES.has(game) && m.slotFill) {
+      // Changed with Joe's approval, 24 Dec 2026: a card table runs to the bottom edge as signed, so it is judged against its slot, both ways.
+      if (Math.abs(arena.w - slot.w) > 1 || Math.abs(arena.h - slot.h) > 1) problems.push(`${at}: table ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} does not fill its ${slot.w.toFixed(1)}x${slot.h.toFixed(1)} slot`);
     } else if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
     if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (arena.w < slot.w - 1 && seen.h < slot.h - 1) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the largest fit in ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
@@ -764,7 +770,8 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
         problems.push(`${at}: ${where} painted ${colour}, not the screen edge's black ${EDGE_RGB}${sceneGame ? " (or see-through over the scene)" : ""}`);
     if (!m.speedSurface && Math.abs(m.fillW - arena.w) > 1) problems.push(`${at}: black below the arena is ${m.fillW.toFixed(1)} px wide, not the arena's ${arena.w.toFixed(1)}`);
     const gap = h - m.columnEnd;
-    if (Math.abs(gap - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: play column ends ${gap.toFixed(1)} px above the bottom (want ${ARCADE_BOTTOM_PX})`);
+    const foot = m.slotFill ? columnFoot(game, ARCADE_BOTTOM_PX) : ARCADE_BOTTOM_PX; // Changed with Joe's approval, 24 Dec 2026 (the card tables run to the bottom edge)
+    if (Math.abs(gap - foot) > 0.5) problems.push(`${at}: play column ends ${gap.toFixed(1)} px above the bottom (want ${foot})`);
     if (m.lowest > 0 && Math.abs(h - m.lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: lowest control ends ${(h - m.lowest).toFixed(1)} px above the bottom (want exactly ${ARCADE_BOTTOM_PX})`);
     for (const c of m.controls) {
       if (Math.min(c.w, c.h) < 44) problems.push(`${at}: control ${c.w.toFixed(0)}x${c.h.toFixed(0)} under 44 px`);
@@ -784,8 +791,11 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     await cdp.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top: 0, bottom: 34, left: 0, right: 0 } } as never);
     await nextFrames(page);
     const inset = await page.evaluate(playScreen);
-    if (!plain.arena || !inset.arena || Math.abs(inset.arena.w - plain.arena.w) > 0.5 || Math.abs(inset.arena.h - plain.arena.h) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: arena ${inset.arena?.w.toFixed(1)}x${inset.arena?.h.toFixed(1)}, not its no-inset ${plain.arena?.w.toFixed(1)}x${plain.arena?.h.toFixed(1)}`);
-    if (Math.abs(inset.pad - ARCADE_BOTTOM_PX) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: play column padded ${inset.pad} px at the bottom (want ${ARCADE_BOTTOM_PX})`);
+    // Changed with Joe's approval, 24 Dec 2026: a card table has no strip to give up, so it ends exactly at the home bar.
+    const bar = FULL_TABLES.has(game) ? 34 : 0;
+    const pad = columnFoot(game, ARCADE_BOTTOM_PX, 34);
+    if (!plain.arena || !inset.arena || Math.abs(inset.arena.w - plain.arena.w) > 0.5 || Math.abs(inset.arena.h + bar - plain.arena.h) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: arena ${inset.arena?.w.toFixed(1)}x${inset.arena?.h.toFixed(1)}, not its no-inset ${plain.arena?.w.toFixed(1)}x${plain.arena?.h.toFixed(1)}${bar ? ` less the ${bar} px bar` : ""}`);
+    if (Math.abs(inset.pad - pad) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: play column padded ${inset.pad} px at the bottom (want ${pad})`);
     if (inset.lowest > 0 && Math.abs(844 - inset.lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: lowest control ${(844 - inset.lowest).toFixed(1)} px above the bottom (want ${ARCADE_BOTTOM_PX})`);
     await cdp.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top: 47, bottom: 34, left: 0, right: 0 } } as never);
     await nextFrames(page);
@@ -820,10 +830,11 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     if (app.scrolled) problems.push(`${at}: page scrolled by ${app.scrolled} px`);
     if (!app.header || Math.abs(app.header.y - IPHONE11_APP.top) > 0.5) problems.push(`${at}: header at ${app.header?.y.toFixed(1)} px, want just under the inset (${IPHONE11_APP.top})`);
     const screenGap = IPHONE11_APP.screenH - app.columnEnd;
-    if (Math.abs(screenGap - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: play column ends ${screenGap.toFixed(1)} px above the bottom of the screen (want ${ARCADE_BOTTOM_PX})`);
+    const foot = columnFoot(game, ARCADE_BOTTOM_PX, IPHONE11_APP.bottom); // Changed with Joe's approval, 24 Dec 2026 (the card tables run to the bottom edge)
+    if (Math.abs(screenGap - foot) > 0.5) problems.push(`${at}: play column ends ${screenGap.toFixed(1)} px above the bottom of the screen (want ${foot})`);
     const lowest = app.lowest > 0 ? app.lowest : app.slot ? app.slot.y + app.slot.h : 0;
     // Bonk's signed lawn (Dec 2026) runs through the column's 16 px foot to the very edge; the column itself still ends 16 px up.
-    const wantBottom = (game === "whack" || game === "clayshoot") && !(app.lowest > 0) ? 0 : ARCADE_BOTTOM_PX;
+    const wantBottom = (game === "whack" || game === "clayshoot") && !(app.lowest > 0) ? 0 : foot;
     if (Math.abs(IPHONE11_APP.screenH - lowest - wantBottom) > 0.5) problems.push(`${at}: ${app.lowest > 0 ? "lowest control" : "arena box"} ends ${(IPHONE11_APP.screenH - lowest).toFixed(1)} px above the bottom of the screen (want exactly ${wantBottom})`);
     if (!safari.arena || !app.arena || Math.abs(app.arena.w - safari.arena.w) > 0.5 || Math.abs(app.arena.h - safari.arena.h) > 0.5) problems.push(`${at}: arena ${app.arena?.w.toFixed(1)}x${app.arena?.h.toFixed(1)}, not Safari's ${safari.arena?.w.toFixed(1)}x${safari.arena?.h.toFixed(1)} on the same phone`);
     for (const c of app.clips)
