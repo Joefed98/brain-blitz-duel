@@ -84,7 +84,9 @@ export function PuckRushBox() {
   const box = usePerformanceBox();
   const root = useRef<HTMLDivElement | null>(null);
   useArrival(root, box.still, ARRIVE);
-  const [left, right, under] = box.parts;
+  const [goals, right, under] = box.parts;
+  const n = box.count("goals");
+  const left = goals && n !== null ? { ...goals, name: `${n} ${n === 1 ? "goal" : "goals"}` } : goals;
   const figures = /^\d+$/.test(box.score.text);
   return (
     <div ref={root} data-box="puckrush" style={{ position: "relative", width: W, height: H, color: "#ffffff", fontWeight: 700 }}>

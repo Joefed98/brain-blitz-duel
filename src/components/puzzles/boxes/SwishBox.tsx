@@ -8,7 +8,7 @@ import { useRef } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
-import { scoreSize, useArrival, type Arrival } from "./arrive";
+import { scoreSize, storedCounts, useArrival, type Arrival } from "./arrive";
 
 const W = 312;
 const H = 292;
@@ -27,7 +27,9 @@ export function SwishBox() {
   const box = usePerformanceBox();
   const root = useRef<HTMLDivElement | null>(null);
   useArrival(root, box.still, ARRIVE);
-  const parts = box.parts.slice(0, 3);
+  // The stored part, then the signed counts the result holds: calls met, and the two-item calls among them.
+  const counts = storedCounts(box, [["called", "Called"], ["doubles", "Pairs"]]);
+  const parts = counts.length === 2 ? [...box.parts.slice(0, 1), ...counts] : box.parts.slice(0, 3);
   const badge = 78;
   const span = parts.length * badge + (parts.length - 1) * 8;
   return (

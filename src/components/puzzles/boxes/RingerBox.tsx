@@ -8,7 +8,7 @@ import { useRef, type ReactNode } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
-import { scoreSize, useArrival, type Arrival } from "./arrive";
+import { scoreSize, storedCounts, useArrival, type Arrival } from "./arrive";
 
 const W = 318;
 const H = 330;
@@ -97,7 +97,9 @@ export function RingerBox() {
   const box = usePerformanceBox();
   const root = useRef<HTMLDivElement | null>(null);
   useArrival(root, box.still, ARRIVE);
-  const parts = box.parts.slice(0, 3);
+  // The stored part, then the signed counts the result holds: balls in a gold cup, and balls in off the back cushion.
+  const counts = storedCounts(box, [["called", "Gold cups"], ["banks", "Bank shots"]]);
+  const parts = counts.length === 2 ? [...box.parts.slice(0, 1), ...counts] : box.parts.slice(0, 3);
   return (
     <div ref={root} data-box="alleyroll" style={{ position: "relative", width: W, height: H, color: DARK, fontWeight: 700 }}>
       <Ticket name="one" x={2} y={9} w={238} h={98} turn={5}>

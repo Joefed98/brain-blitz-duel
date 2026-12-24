@@ -6,6 +6,7 @@
 import { useRef } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { BULLSEYE_REV_SETS } from "@/lib/arcade/flight10";
 
 import { scoreSize, useArrival, type Arrival } from "./arrive";
 
@@ -39,6 +40,10 @@ export function FlightpathBox() {
   const box = usePerformanceBox();
   const root = useRef<HTMLDivElement | null>(null);
   useArrival(root, box.still, ARRIVE);
+  // The signed second lines, from the stored rings and inner tens (bullRev 11: a ring counts one and a half times).
+  const { total, xs, bullRev } = box.stored;
+  const sets = typeof bullRev === "number" && bullRev >= BULLSEYE_REV_SETS;
+  const under = [sets && typeof total === "number" ? `${total} × 1.5` : null, sets && typeof xs === "number" ? `${xs} inner X` : null];
   const parts = box.parts.slice(0, 2);
   return (
     <div ref={root} data-box="bullseye" style={{ position: "relative", width: W, height: H, color: INK, fontWeight: 700 }}>
@@ -69,7 +74,7 @@ export function FlightpathBox() {
       {parts.map((part, i) => (
         <div key={part.name} data-arrive="panel" style={{ ...at(191.5, PARTS_AT[i]![0], 110.5, 64), background: PARTS_AT[i]![1], display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, textAlign: "center" }}>
           <span style={{ color: "#8c1d1c", fontSize: 25, lineHeight: 1, fontWeight: 800, minHeight: 25, fontVariantNumeric: "tabular-nums" }}>{part.text}</span>
-          <span style={{ fontSize: 14, lineHeight: 1.05 }}>{part.name}</span>
+          <span style={{ fontSize: 14, lineHeight: 1.05 }}>{under[i] ?? part.name}</span>
         </div>
       ))}
       <p data-arrive="panel" style={{ ...at(38, 200, 268, 19), margin: 0, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 14, lineHeight: 1.1 }}>{box.line}</p>
