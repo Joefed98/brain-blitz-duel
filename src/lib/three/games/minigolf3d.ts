@@ -118,7 +118,7 @@ import { CAPTAIN_3D_URL } from "@/lib/three/captain3d.data";
 import { loadProps } from "@/lib/three/loader";
 import { SweepCaptain } from "./minigolf3dCaptain";
 import { SkinnedBall } from "./skins3d";
-import { MG3D_BALL_R, MG3D_FENCE_T, MG3D_M, MG3D_PIN_H, mg3dAimPitch, mg3dBallLift, mg3dMixPose, mg3dPlanPose, mg3dPoint, mg3dPose, mg3dSweepPose, mg3dUnits, mg3dViewDir, mg3dWalls } from "./minigolf3dLayout";
+import { MG3D_BALL_R, MG3D_FENCE_T, MG3D_M, MG3D_PIN_H, mg3dBallLift, mg3dMixPose, mg3dPlanPose, mg3dPoint, mg3dPose, mg3dStand, mg3dSweepPose, mg3dUnits, mg3dViewDir, mg3dWalls } from "./minigolf3dLayout";
 
 const M = MG3D_M;
 /** The height the club swings about (m), where the hands hold it. */
@@ -1220,8 +1220,8 @@ class MinigolfView implements ThreeView<MinigolfState> {
 
     // The camera: the state's own, down out of the sweep, up to the map; at the end it eases once and then holds.
     const aspect = f.w / f.h;
-    const pitch = mg3dAimPitch(f.w, f.h, { oy: f.oy, k, signs: f.h - MG5_FOOT_CSS - MG5_SIGN_CSS.bottom - MG5_SIGN_CSS.h - 8 });
-    let at = mg3dPose(s, aspect, 0, pitch);
+    const stand = mg3dStand(s, f.w, f.h, { oy: f.oy, k, signs: f.h - MG5_FOOT_CSS - MG5_SIGN_CSS.bottom - MG5_SIGN_CSS.h - 8 });
+    let at = mg3dPose(s, aspect, 0, stand);
     if (sweep >= 0) at = mg3dSweepPose(h, aspect, sweep, at);
     const mode = s.over ? "end" : `${s.hole}`;
     if (this.last && this.last.key !== mode && mode === "end") this.cut = { from: this.last.pose, at: nowMs };

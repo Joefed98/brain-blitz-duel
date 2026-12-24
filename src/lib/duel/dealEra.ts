@@ -385,8 +385,14 @@ export const DEAL_PINS = {
   flipPreCave: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
   orbitPreRace: { texts: false },
+  /** arcade.server.ts: Orbit orbitRev 20, before the bigger craft (orbitRev 21, 24 Dec 2026). */
+  orbitPreCraft: { texts: false },
   /** arcade.server.ts: Grappler swingRev 20 and before, before the race through the jungle (swingRev 21, 22 Dec 2026). */
   swingPreRace: { texts: false },
+  /** arcade.server.ts: Grappler swingRev 21, before the bigger Captain (swingRev 22, 24 Dec 2026). */
+  swingPreHero: { texts: false },
+  /** arcade.server.ts: Moon Climb ricoRev 9, before the bigger Captain (ricoRev 10, 24 Dec 2026). */
+  ricoPreHero: { texts: false },
   hoverPreZoom: { texts: false },
   breakerPreSmooth: { texts: false },
   blockfallPreChain: { texts: false },
@@ -406,6 +412,8 @@ export const DEAL_PINS = {
    * written for the stamps before pin it.
    */
   speedPreAgreed: { texts: true },
+  /** clayDeal.server.ts: Pull! clayRev 14 at every level, before clayRev 15's bigger clays and gulls (24 Dec 2026). */
+  clayPreBody: { texts: false },
   /** wordRedesign.ts: the Word games before Joe's redesign of 14 Dec 2026 (Strikeout strikeoutRev 7, …). */
   preWordRedesign: { texts: true },
   /** regionsSizes.ts: Regions fillominoRev 2, before every region size was given (the Logic redesign, 14 Dec 2026). */

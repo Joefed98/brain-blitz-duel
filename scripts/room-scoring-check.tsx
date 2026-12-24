@@ -442,7 +442,7 @@ for (const withColumn of [false, true]) {
       );
     });
     const shown = $$("[data-scene-total]").map((el) => el.textContent).join(",");
-    const fourth = `${$("[data-scene-row='4'] .jz-show-note")?.textContent} ${$("[data-scene-row='4'] .jz-scene-row-total")?.textContent}`;
+    const fourth = `${$("[data-scene-row='4'] .rsx-gain")?.textContent} ${$("[data-scene-row='4'] .rs-total")?.textContent}`; // Changed under Joe's rule of 24 Dec 2026 (the signed results rows, #891: was .jz-show-note and .jz-scene-row-total)
     check(shown === podium, `winner scene, ${mode}: 2nd, 1st and 3rd show the room's own figure (${shown})`);
     check(fourth === row, `winner scene, ${mode}: 4th's last round and figure (${fourth})`);
     await act(async () => root.unmount());

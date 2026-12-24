@@ -86,7 +86,7 @@ export const TV_LOBBY_BOARD_W = TV_BOARD_W - TV_QR_PANEL_W;
  * room's scores need the whole board.
  */
 export const TV_REPLAY_W = 780;
-export const TV_REPLAY_PX = 580;
+export const TV_REPLAY_PX = 750;
 export const TV_REPLAY_UPTO = 8;
 export const TV_SCORES_BESIDE_REPLAY_W = TV_BOARD_W - TV_REPLAY_W - TV_COL_GAP;
 

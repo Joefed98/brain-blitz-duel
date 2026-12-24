@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useArenaMount } from "@/lib/gameFrame/arena";
@@ -90,9 +91,7 @@ export function RoomPanel({
         <div className="dk-rp-row">
           <h2 className="dk-rp-title">{label}</h2>
           {round > 0 && status !== "finished" && isLiveType(roundOrder[round - 1]) ? (
-            <span data-ellipsis className="dk-rp-meta">
-              {puzzleName(roundOrder[round - 1]!)}
-            </span>
+            <FitText className="dk-rp-meta">{puzzleName(roundOrder[round - 1]!)}</FitText>
           ) : null}
         </div>
         {status === "waiting" ? null : (

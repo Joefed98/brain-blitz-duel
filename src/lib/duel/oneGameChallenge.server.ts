@@ -21,14 +21,16 @@ import { readPrivatePuzzles, readRoom } from "@/lib/data/rooms.server";
 import { readAsyncPrivate } from "@/lib/data/async.server";
 
 import {
-  attemptsIn,
+  attemptFor,
   attemptView,
+  boardAttemptsIn,
   importFinishedAttempt,
   resultsOf,
   retiredClosed,
   roomById,
   type AsyncResultRow,
 } from "./asyncRoom.server";
+import { dbError, orThrow } from "./dbError";
 import { gameIndexOf, recordChallengeEvent } from "./betaRecord.server";
 import { CHALLENGE_MAX_PLAYERS, CHALLENGE_ROOM_KIND } from "./challenge";
 // challenge.server.ts is loaded when needed (as challenge.functions.ts does): it imports generate.server.ts, and a static
@@ -100,14 +102,14 @@ type Loaded = { puzzle: PuzzleData; row: CopiedRow; seed: number } | Fail;
 async function fromRoom(client: Db, userId: string, source: OneGameSource, nowMs: number): Promise<Loaded> {
   const { id, numbers } = oneGameRefParts(source);
   const [game, round] = numbers as [number, number];
-  const { data: duel } = await readRoom(client, id);
+  const duel = orThrow(await readRoom(client, id), "challenge");
   if (!duel) return NOT_YOURS;
   const room: DuelRow = duel;
   if (gameIndexOf(room) !== game || round < 1 || round > (room.round_count || 0)) return NOT_YOURS;
-  const { data: players } = await readPlayers(client, room.id, { ordered: false });
+  const players = orThrow(await readPlayers(client, room.id, { ordered: false }), "challenge");
   const me = (players ?? []).find((p) => p.user_id === userId);
   if (!me) return NOT_YOURS;
-  const { data: rows } = await readRoundResults(client, room.id, round);
+  const rows = orThrow(await readRoundResults(client, room.id, round), "challenge");
   // The round has stopped taking answers: past its reveal, or on its reveal once every player still in the room has a
   // stored answer (one answer a player, so nobody is left to answer; roundAnswersIn in oneGameChallenge.ts).
   const answered = new Set((rows ?? []).map((r) => r.player_slot));
@@ -121,7 +123,8 @@ async function fromRoom(client: Db, userId: string, source: OneGameSource, nowMs
   const mine = (rows ?? []).find((r) => r.player_slot === me.player_slot);
   const pub = (room.puzzles_public ?? [])[round - 1] as PuzzleData | undefined;
   if (!mine || !pub) return NOT_YOURS;
-  const priv = (await readPrivatePuzzles(client, room.id)).data[round - 1];
+  const priv = orThrow(await readPrivatePuzzles(client, room.id), "challenge")[round - 1];
+  if (!priv) throw dbError({ message: `room ${room.id} round ${round} has no private half` }, "challenge");
   const puzzle = mergePuzzle(pub, priv);
   const at = msOf(mine.submitted_at);
   const seed = Number((room as unknown as { seed?: number }).seed) || newRoomSeed();
@@ -130,7 +133,7 @@ async function fromRoom(client: Db, userId: string, source: OneGameSource, nowMs
 
 /** A counted Practice play the caller made (its deal kept 15 days). */
 async function fromPractice(client: Db, userId: string, source: OneGameSource): Promise<Loaded> {
-  const { data } = await readPracticeResult(client, Number(source.ref));
+  const data = orThrow(await readPracticeResult(client, Number(source.ref)), "challenge");
   if (!data || data.deal.user_id !== userId) return { ok: false, message: "That Practice game can’t be turned into a challenge any more." };
   const d = data.deal;
   const puzzle = d.puzzle as unknown as PuzzleData;
@@ -165,12 +168,13 @@ async function fromAsync(client: Db, userId: string, source: OneGameSource, nowM
     const found = await challengeById(client, room.id);
     if (room.kind !== CHALLENGE_ROOM_KIND || found?.meta.source !== "result") return NOT_YOURS;
   }
-  const { data: attempt } = await readAttempt(client, room.id, userId);
+  const attempt = orThrow(await readAttempt(client, room.id, userId), "challenge");
   if (!attempt) return NOT_YOURS;
   const stored = (await resultsOf(client, attempt.id)).find((r) => r.round_number === round);
   const pub = room.puzzles_public[round - 1];
   if (!stored || !stored.answered || stored.missed || !pub) return NOT_YOURS;
-  const priv = (await readAsyncPrivate(client, room.id)).data?.[round - 1];
+  const priv = orThrow(await readAsyncPrivate(client, room.id), "challenge")?.[round - 1];
+  if (!priv) throw dbError({ message: `room ${room.id} round ${round} has no private half` }, "challenge");
   const puzzle = mergePuzzle(pub, priv);
   const at = msOf(stored.answered_at);
   return { puzzle, row: copied(puzzle, stored, Number.isFinite(at) ? at : nowMs), seed: Number(room.seed) || newRoomSeed() };
@@ -187,8 +191,11 @@ export async function createOneGameChallenge(
   who: Who,
   nowMs: number,
 ): Promise<{ ok: true; code: string; roomId: string; created: boolean } | Fail> {
-  const { data: existing } = await readChallengeFromResult(client, userId, source.kind, source.ref);
-  if (existing) return { ok: true, code: existing.code, roomId: existing.room_id, created: false };
+  const existing = orThrow(await readChallengeFromResult(client, userId, source.kind, source.ref), "challenge");
+  // Made already, and whole once the caller's own finished attempt is in it; a call that stopped before that copy is
+  // finished below, from the same stored result.
+  if (existing && (await attemptFor(client, existing.room_id, userId))?.finished_at)
+    return { ok: true, code: existing.code, roomId: existing.room_id, created: false };
   const loaded =
     source.kind === "room"
       ? await fromRoom(client, userId, source, nowMs)
@@ -198,6 +205,13 @@ export async function createOneGameChallenge(
   if ("ok" in loaded) return loaded;
   const { puzzle, row, seed } = loaded;
   if (!isPlayable(puzzle.type) || flagged(row.extra) || !Number.isFinite(row.score)) return NOT_YOURS;
+  if (existing) {
+    const made = await roomById(client, existing.room_id);
+    if (!made) throw dbError({ message: `challenge ${existing.code}: no room` }, "challenge");
+    const stored = Math.max(0, Math.min(200, Math.round(row.score)));
+    await importFinishedAttempt(client, made, { userId, ...who }, [{ ...row, score: stored }], msOf(made.opens_at));
+    return { ok: true, code: existing.code, roomId: existing.room_id, created: false };
+  }
   const { CHALLENGE_CREATE_PER_HOUR, challengesMadeLastHour, storeChallenge } = await challengeServer();
   if ((await challengesMadeLastHour(client, userId, nowMs)) >= CHALLENGE_CREATE_PER_HOUR)
     return { ok: false, message: "That’s a lot of challenges. Try again in a while." };
@@ -231,7 +245,7 @@ export async function oneGameInfo(client: Db, code: string, viewerId: string, no
   const { room, meta } = found as { room: typeof found.room; meta: ChallengeRow };
   const puzzle = room.puzzles_public[0];
   if (!puzzle) return { found: false };
-  const attempts = await attemptsIn(client, room.id);
+  const attempts = await boardAttemptsIn(client, room);
   const theirs = attempts.find((a) => a.user_id === meta.created_by);
   // The challenger as the viewer may see them: a hidden player (an under-18 to anyone else) is "A Joulz player".
   let challenger: { name: string; colour: number | null } | null = null;

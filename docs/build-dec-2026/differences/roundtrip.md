@@ -47,7 +47,8 @@ The background fades to the app's black behind the notch and the home bar, as ev
 3. In Practice the header's timer reads a red 0 through the finish, on a win too; the picture keeps the green ring. That is
    the shared Practice screen (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : ...}`), not this game.
 
-## Left for Joe
+## Settled by Joe
 
-Nothing here needs painted art. One decision: the map fills the space as signed, so up and down looks longer than side to side,
-while the rules page asks for real map distances. It is built as signed.
+Nothing here needs painted art. The signed full-height map stays (Joe, 24 December), provided every control clears the bottom
+of the screen by the existing amount: `bottom-clearance-check` measures Undo, Clear and Finish 16 px up at 375x667 and 390x844,
+with and without a browser toolbar.

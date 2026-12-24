@@ -7,7 +7,7 @@ import { createContext, useContext } from "react";
 
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 
-/** One of the stored parts the box shows (two to four). */
+/** One of the stored parts the box shows (two to five). */
 export interface BoxPart {
   /** The part's stored name ("Speed"). */
   name: string;

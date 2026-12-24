@@ -15,6 +15,7 @@ import {
   CURL_SLIDE,
   CURL_START_MAX,
   CURL_TRAVEL,
+  CURL7_RUNUP,
   CURL7_SWING_TICKS,
   CURLING_H_V5,
   CURLING_STONES,
@@ -104,6 +105,18 @@ export function curlEndView(s: CurlingState): "throw" | "aim" | "house" {
   return s.thrown > 0 && s.live[lastOf(s)] ? "throw" : "house";
 }
 
+// Lift the sightline for the finish so the house stays below the crowd
+// and the red line crosses behind the broom on both portrait layouts.
+const finishCam: CurlPose = { ...CURL_CAM_SWEEP, at: { ...CURL_CAM_SWEEP.at, h: 0.72 } };
+const finishY = HOG_FAR + 65;
+
+/** Ease back to the far hog line once a throw has finished. Only the
+ * sweeper and the lens come back. The stones and their trails stay put. */
+export function curlFinishSweep(run: { x: number; y: number }, endMs: number) {
+  const k = smooth(0, LOWER_MS, endMs);
+  return { x: lerp(run.x, 0, k), y: lerp(run.y, finishY, k) };
+}
+
 /** The camera a state is seen through; `endMs` is how long ago the run ended. */
 export function curlHallView(s: CurlingState, aim: CurlAim | null, endMs: number): CurlView {
   const f = curlHallFixed();
@@ -114,13 +127,17 @@ export function curlHallView(s: CurlingState, aim: CurlAim | null, endMs: number
     if (on === "aim") {
       // The camera eases down behind the stone he never threw, as it does when he pushes off.
       const k = smooth(0, LOWER_MS, endMs);
-      return viewOf(mix(CURL_CAM_AIM, behind(CURL_CAM_SWEEP, (aim?.startX ?? 0) / 100, CURL_RAIL_Z), k), "throw", { swing: k, ease: 1, z: CURL_RAIL_Z });
+      return viewOf(mix(CURL_CAM_AIM, behind(finishCam, (aim?.startX ?? 0) / 100, CURL_RAIL_Z), k), "throw", { swing: k, ease: 1, z: CURL_RAIL_Z });
     }
     t = { ...s, over: 0, phase: CURL_TRAVEL, active: lastOf(s) };
   }
   const shot = curlShot(t);
   if (shot !== "throw") return f[shot];
-  const pose = curlPose(t);
+  let pose = curlPose(t);
+  if (s.over) {
+    const z = (HOG_NEAR - finishY) / 100;
+    pose = mix(pose, behind(finishCam, 0, z), smooth(0, LOWER_MS, endMs));
+  }
   if (t.phase !== CURL_TRAVEL) return viewOf(pose, "throw", { swing: smooth(0, 1, (t.swing ?? 0) / CURL7_SWING_TICKS), ease: 0, z: pose.eye.z - CURL_CAM_RELEASE.eye.z });
   const ease = smooth(CURL_CAM_EASE[0], CURL_CAM_EASE[1], t.travelTicks / 60);
   return viewOf(pose, "throw", { swing: 1, ease, z: pose.eye.z - lerp(CURL_CAM_RELEASE.eye.z, CURL_CAM_SWEEP.eye.z, ease) });
@@ -446,8 +463,40 @@ function stone(ctx: CanvasRenderingContext2D, x: number, y: number, red: boolean
   ctx.restore();
 }
 
-/** How a stone's handle stands: it turns with the way it curls as it runs, and rests where it stopped. */
-export const curlStoneTurn = (s: CurlingState, i: number) => i * 1.3 + 0.4 + (HOG_NEAR - s.y[i]! / CU) * (0.0045 + (i % 3) * 0.0006) * (i % 2 ? 1 : -1);
+/* How a stone's handle stands says which way it will curl, as a real one's does: seen from above it turns clockwise for a
+ * stone that will come round to the right, anticlockwise for one to the left (Joe, 24 Dec 2026: no mark beside it). */
+
+/** The handle as he lets go: straight up the ice. */
+const STRAIGHT = -Math.PI / 2;
+/** Turned back this far before he lets go, so it comes round into the turn as he slides. */
+const COCK = 0.75;
+/** A turn of the waiting stone (ms). */
+const WAIT_TURN_MS = 5200;
+/** 1 for a stone that curls to the right (the sim's In), −1 to the left. */
+const wayOf = (turn: number) => (turn === 0 ? 1 : -1);
+
+/** How far he has slid towards the hog line (0 to 1) with the stone at `y`. */
+export const curlSlid = (y: number) => clamp01(1 - (y - HOG_NEAR) / CURL7_RUNUP);
+
+/** A thrown stone's handle: it turns the way it curls as it runs, and rests where it stopped. */
+export function curlStoneTurn(s: CurlingState, i: number): number {
+  const gone = (HOG_NEAR - s.y[i]! / CU) * (0.0045 + (i % 3) * 0.0006);
+  const mine = s.team[i] === TEAM_MINE;
+  return (mine ? STRAIGHT : i * 1.3 + 0.4) + gone * (seen.ways[i] ?? (mine || i % 2 ? 1 : -1));
+}
+
+/** The next stone's handle: turning on its start ring while the throw is aimed; `slid` (0 to 1) once he has hold of it. */
+export function curlNextTurn(s: CurlingState, aim: CurlAim | null, now: number, slid: number | null): number {
+  const to = wayOf(s.held ? s.held[2]! & 1 : (aim?.turn ?? 0));
+  // A hook that changes the turn brings the handle across, never in one frame.
+  const dt = Math.min(60, Math.max(0, now - seen.turnedAt));
+  seen.lean = reducedMotion() ? to : seen.lean + (to - seen.lean) * (1 - Math.exp(-dt / 70));
+  seen.spun = (seen.spun + (dt / WAIT_TURN_MS) * TAU * to) % TAU;
+  seen.turnedAt = now;
+  if (slid !== null) return STRAIGHT - seen.lean * COCK * (1 - smooth(0.35, 1, slid));
+  // With reduced motion it lies still, leaning the way it will go.
+  return reducedMotion() ? STRAIGHT + to * COCK : STRAIGHT + seen.spun;
+}
 
 /* ------------------------------------ light on the ice ------------------------------------ */
 
@@ -491,8 +540,8 @@ function redRibbon(ctx: CanvasRenderingContext2D, path: readonly { x: number; y:
   }
 }
 
-/** The line of blue light the start is set on, the stone's place burning on it. */
-function rail(ctx: CanvasRenderingContext2D, x: number, turn: number, v: CurlView): void {
+/** The line of blue light the start is set on, the stone's place burning on it (the stone itself is drawn with the others). */
+function rail(ctx: CanvasRenderingContext2D, x: number, v: CurlView): void {
   const y = HOG_NEAR - CURL_RAIL_Z * 100;
   const a = curlProject(-CURL_START_MAX, y, v);
   const b = curlProject(CURL_START_MAX, y, v);
@@ -519,33 +568,11 @@ function rail(ctx: CanvasRenderingContext2D, x: number, turn: number, v: CurlVie
   g.addColorStop(1, "rgba(60,180,255,0)");
   ctx.fillStyle = g;
   ctx.fillRect(p.sx - r * 2.4, p.sy - r * 2.4, r * 4.8, r * 4.8);
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.ellipse(p.sx, p.sy, r * 0.72, r * 0.66, 0, 0, TAU);
-  ctx.fill();
   ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 3.6;
   ctx.beginPath();
   ctx.ellipse(p.sx, p.sy, r * 1.24, r * 1.14, 0, 0, TAU);
   ctx.stroke();
-  // The way it will turn (the last hook's), a small gold arrow round the ring.
-  const d = turn === 0 ? 1 : -1;
-  const a0 = -Math.PI / 2 - d * 0.62;
-  const a1 = -Math.PI / 2 + d * 0.62;
-  const R = r * 1.75;
-  ctx.strokeStyle = ctx.fillStyle = "#ffbe32"; // design-lint-ignore: game art (the turn)
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(p.sx, p.sy, R, a0, a1, d < 0);
-  ctx.stroke();
-  const e = { x: p.sx + Math.cos(a1) * R, y: p.sy + Math.sin(a1) * R };
-  const t = a1 + (d * Math.PI) / 2;
-  ctx.beginPath();
-  ctx.moveTo(e.x + Math.cos(t) * 6, e.y + Math.sin(t) * 6);
-  ctx.lineTo(e.x + Math.cos(t + 2.2) * 5, e.y + Math.sin(t + 2.2) * 5);
-  ctx.lineTo(e.x + Math.cos(t - 2.2) * 5, e.y + Math.sin(t - 2.2) * 5);
-  ctx.closePath();
-  ctx.fill();
 }
 
 /** The same light on the near hog line, where he lets go. */
@@ -608,11 +635,13 @@ function ownPath(ctx: CanvasRenderingContext2D, path: readonly { x: number; y: n
 /* ------------------------------------ the run just seen ------------------------------------ */
 
 /** The way the running stone has come and how hard the ice was brushed there, and where the broom is (display only). */
-const seen: { seed: number; thrown: number; tick: number; way: { x: number; y: number; w: number }[]; broom: number; drawnAt: number; endAt: number } = { seed: -1, thrown: -1, tick: -1, way: [], broom: 0, drawnAt: 0, endAt: 0 };
+const seen: { seed: number; thrown: number; tick: number; way: { x: number; y: number; w: number }[]; broom: number; drawnAt: number; endAt: number; ways: (number | undefined)[]; lean: number; spun: number; turnedAt: number } = { seed: -1, thrown: -1, tick: -1, way: [], broom: 0, drawnAt: 0, endAt: 0, ways: [], lean: 1, spun: 0, turnedAt: 0 };
 
 function note(s: CurlingState, aim: CurlAim | null, v: CurlView, now: number): void {
-  if (s.seed !== seen.seed || s.tick < seen.tick) Object.assign(seen, { seed: s.seed, thrown: -1, way: [], broom: 0 });
+  if (s.seed !== seen.seed || s.tick < seen.tick) Object.assign(seen, { seed: s.seed, thrown: -1, way: [], broom: 0, ways: [] });
   seen.tick = s.tick;
+  // Which way each stone was turned: the sim forgets it as the stone stops, and its handle must not.
+  s.curl.forEach((c, i) => c && (seen.ways[i] = c));
   if (s.phase !== CURL_TRAVEL || s.active < 0) return;
   if (seen.thrown !== s.thrown) Object.assign(seen, { thrown: s.thrown, way: [], broom: 0 });
   const x = s.x[s.active]! / CU;
@@ -685,6 +714,7 @@ export interface CurlHallFrame {
   /** The way the running stone has come (and how hard it was brushed), and where the broom is across it (cm). */
   way: readonly { x: number; y: number; w: number }[];
   broom: number;
+  now: number;
 }
 /** What the frame is painted with: the hall and its sheet (the Neon Rink has its own), and a skinned stone (null: the hall's own). */
 export interface CurlHallPaint {
@@ -699,12 +729,12 @@ export function curlHallFrame(s: CurlingState, aim: CurlAim | null, now: number,
   const endMs = !s.over ? 0 : end?.still || reducedMotion() ? 1e6 : now - seen.endAt;
   const v = curlHallView(s, aim, endMs);
   note(s, aim, v, now);
-  return { s, aim, end, endMs, v, way: seen.way, broom: seen.broom };
+  return { s, aim, end, endMs, v, way: seen.way, broom: seen.broom, now };
 }
 
 /** One frame of the world (2D), from the aim to the settled finish. */
 export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHallFrame, paint: CurlHallPaint): void {
-  const { s, aim, end, endMs, v } = frame;
+  const { s, aim, end, endMs, v, now } = frame;
   const { body } = paint;
   paint.world(ctx, v);
   const startX = aim?.startX ?? 0;
@@ -718,7 +748,7 @@ export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHal
   if (aim && s.phase === CURL_AIM) {
     if (aim.path && v.shot === "aim") ownPath(ctx, aim.path, v);
     target(ctx, aim.broomX, aim.broomY, v);
-    if (v.shot === "aim") rail(ctx, startX, aim.turn, v);
+    if (v.shot === "aim") rail(ctx, startX, v);
   }
   const running = s.phase === CURL_TRAVEL && s.active >= 0 && s.team[s.active] === TEAM_MINE && s.live[s.active] ? s.active : on === "throw" ? lastOf(s) : -1;
   const held = !s.over && aim && v.shot === "throw" && (s.phase === CURL_AIM || s.phase === CURL_SLIDE) ? curlHeldAt(s, aim) : null;
@@ -746,33 +776,36 @@ export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHal
   const items: { y: number; draw: () => void }[] = [];
   const put = (x: number, y: number, mine: boolean, turn: number, i: number) => items.push({ y, draw: () => (body ? body(ctx, x, y, mine, i, v) : stone(ctx, x, y, !mine, turn, v)) });
   for (let i = 0; i < s.x.length; i++) if (s.live[i]) put(s.x[i]! / CU, s.y[i]! / CU, s.team[i] === TEAM_MINE, curlStoneTurn(s, i), i);
+  const next = s.theirs + s.thrown;
+  if (aim && s.phase === CURL_AIM && v.shot === "aim" && !s.over) put(startX, HOG_NEAR - CURL_RAIL_Z * 100, true, curlNextTurn(s, aim, now, null), next);
   if (held) {
     // Held out in front of him: his far hand is on it, so he is drawn over it.
-    put(held.x, held.y, true, (s.theirs + s.thrown) * 1.3 + 0.4, s.theirs + s.thrown);
+    put(held.x, held.y, true, curlNextTurn(s, aim, now, curlSlid(held.y)), next);
     items.push({ y: held.y + 1, draw: () => heroAt(ctx, "slide", held.x, held.y, v) });
   }
   if (wait) {
-    put(wait.x, wait.y, true, (s.theirs + s.thrown) * 1.3 + 0.4, s.theirs + s.thrown);
+    put(wait.x, wait.y, true, curlNextTurn(s, aim, now, 0), next);
     items.push({ y: wait.y - 40, draw: () => heroAt(ctx, "sweepR", wait.x, wait.y, v, smooth(120, LOWER_MS, endMs)) });
   }
   if (run && v.shot === "throw") {
     if (t < THROWER[1]) items.push({ y: run.y + 1, draw: () => heroAt(ctx, "release", run.x, run.y + t * t * 0.11, v, 1 - smooth(THROWER[0], THROWER[1], t)) });
     if (t > SWEEPER[0]) {
       const come = 1 - smooth(SWEEPER[0], SWEEPER[1], t);
-      const x = run.x + 250 * come + (come > 0 ? 0 : seen.broom);
-      items.push({ y: run.y - 40, draw: () => {
-        const b = curlProject(x, run.y - 56, v);
+      const sweep = s.over ? curlFinishSweep(run, endMs) : run;
+      const x = sweep.x + 250 * come + (come > 0 ? 0 : seen.broom);
+      items.push({ y: sweep.y - 40, draw: () => {
+        const b = curlProject(x, sweep.y - 56, v);
         const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 52 * b.k);
         const a = (1 - come) * (0.42 + 0.5 * clamp01(s.sweep / 100));
         g.addColorStop(0, `rgba(242,251,255,${a.toFixed(3)})`);
         g.addColorStop(1, "rgba(242,251,255,0)");
         ctx.save();
-        ctx.translate(curlProject(run.x, run.y - 56, v).sx, b.sy);
-        ctx.scale(1, flatAt(run.y - 56, v));
+        ctx.translate(curlProject(sweep.x, sweep.y - 56, v).sx, b.sy);
+        ctx.scale(1, flatAt(sweep.y - 56, v));
         ctx.fillStyle = g;
         ctx.fillRect(-52 * b.k, -52 * b.k, 104 * b.k, 104 * b.k);
         ctx.restore();
-        heroAt(ctx, "sweepR", x, run.y, v);
+        heroAt(ctx, "sweepR", x, sweep.y, v);
       } });
     }
   }

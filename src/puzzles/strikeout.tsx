@@ -30,9 +30,12 @@ import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoar
 import { usesWordRedesign } from "@/lib/duel/wordRedesign";
 import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
 import { decodeStrikes, replayStrikes, strikeRules } from "@/lib/duel/wordPlay/strikeout";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { StrikeoutPlayStage } from "./strikeoutPlay";
+import { StrikeoutPlateBox, STRIKEOUT_FINISH_MS, StrikePips, StrikeoutRevealRows } from "./strikeoutLook";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
+import { wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
 import { count, type Achieved } from "@/lib/finish/achieved";
 
 /** One strike marker per strike allowed (five, ten from rev 3 or twelve from rev 4, drawn smaller); used ones are filled red. */
@@ -935,14 +938,20 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
           early !== null ? { id: "early", label: "Early-solve points", value: early, tone: early > 0 ? "gold" : undefined } : null,
         ]}
       />
-      <Strikes used={state.strikes} max={rules.maxStrikes} art />
+      {play ? (
+        // The December 2026 look carried into the reveal: the same keycaps, solved words mint.
+        <>
+          <div className="so-reveal-pips"><StrikePips left={Math.max(0, rules.maxStrikes - state.strikes)} max={rules.maxStrikes} /></div>
+          <StrikeoutRevealRows words={words} solved={isSolved} shown={(w, i) => !!state.revealed[w]?.[i]} />
+        </>
+      ) : <><Strikes used={state.strikes} max={rules.maxStrikes} art />
       <div className="flex flex-col items-center gap-1.5">
         {words.map((w, wi) => {
           const solved = isSolved(wi);
           const tones: TileTone[] = [...w].map((_, i) => (solved ? "gold" : isReached(wi) && state.revealed[wi]?.[i] ? "black" : "dim"));
           return <TileRow key={wi} id={`word-${wi}`} letters={[...w]} tones={tones} size={size} />;
         })}
-      </div>
+      </div></>}
     </div>
   );
 }
@@ -998,4 +1007,5 @@ export const strikeoutPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome("strikes"), finishMs: STRIKEOUT_FINISH_MS, Box: StrikeoutPlateBox }),
 };

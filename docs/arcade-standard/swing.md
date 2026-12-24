@@ -1,8 +1,25 @@
-# Grappler: the race through the jungle (swingRev 21, since 22 Dec 2026; swingRev 15 to 20, the swinging course, below)
+# Grappler: the race through the jungle (swingRev 21, since 22 Dec 2026; swingRev 22, the bigger Captain, since 24 Dec; swingRev 15 to 20, the swinging course, below)
+
+## swingRev 22 (the bigger Captain, 24 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`swingRev 22`** (`SWING_REV_HERO`, `src/lib/arcade/swingRace.ts`):
+swingRev 21's race with a bigger body, asked for by Joe so that the Captain can be drawn nearer his signed size.
+
+- **The body** is a box 44 px across and high, 28 on swingRev 21 (`SWING_HERO.body`, 22 half; `raceBodyOf`).
+- **What gives way to it, and nothing else:** a rock or trunk is 8 px narrower each side, a trunk's end 16 px higher (8 for
+  him and 8 for the rings), and rings and falls sit 8 px higher over the same river; the pterodactyl's beak reaches 8 px less.
+  Platforms, gaps, speeds, reach, targets, the clock and the score are swingRev 21's. So the same touches give the same
+  race on both stamps, tick for tick (`action-hero-check`), and level bands and the curve are unchanged.
+- **Why not bigger:** at 22 the narrowest rock is 8 px, the least that still reads as one, and the box is wider than
+  Expert's 40 px platform.
+- **The deal** (`scripts/swing-hero-deal.ts`, `src/lib/duel/swingDealV22.server.ts`): every one of swingRev 21's 779 dealt
+  courses, each proved again for exactly 200 through the server's grade.
+- Pinned (`swingPreHero`), rooms deal swingRev 21, which replays and scores exactly as before
+  (`scripts/fixtures/action-hero-legacy.json.gz`, 96 runs recorded before the change).
 
 ## swingRev 21 (the race through the jungle, 22 Dec 2026)
 
-Rooms, practice, rated play and the Daily deal **`swingRev 21`** (`SWING_REV_RACE`, `src/lib/arcade/swingRace.ts`), built
+Rooms, practice, rated play and the Daily dealt **`swingRev 21`** until 24 Dec 2026 (`SWING_REV_RACE`, `src/lib/arcade/swingRace.ts`), built
 from `docs/gameplay/games/swing.md`. Speed gates, dark runs, stalling vines, pars and the paid streak are gone. Older
 stamps deal (`swingPreRace` and the earlier pins), replay and score exactly as before. All the trial values are in `SR` and
 `SWING_RACE_LEVELS`.

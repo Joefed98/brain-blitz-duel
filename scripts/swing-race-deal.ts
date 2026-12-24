@@ -5,18 +5,18 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { swingCheckpoint, SWING_CHECKPOINT_INTERVAL } from "../src/lib/arcade/swing";
-import { swingRaceGames, swingRaceInit, SWING_RACE_LEVELS, type SwingRaceState } from "../src/lib/arcade/swingRace";
+import { SWING_REV_RACE, swingRaceGameFor, swingRaceInit, SWING_RACE_LEVELS, type SwingRaceState } from "../src/lib/arcade/swingRace";
 import { encodeSwingRun } from "../src/lib/duel/swing";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { asPhone, dealCandidates, graded, runDealScript, type ActionLevel } from "./action-gameplay-lib";
 import { fromRest, shortcutSaves, swingRacePlan } from "./swing-race-oracle";
 
-export const swingRacePuzzle = (seed: number, level: ActionLevel): PuzzleData => ({ type: "swing", seed, swingRev: 21, ...(level === "normal" ? {} : { level }) }) as PuzzleData;
+export const swingRacePuzzle = (seed: number, level: ActionLevel, rev: number = SWING_REV_RACE): PuzzleData => ({ type: "swing", seed, swingRev: rev, ...(level === "normal" ? {} : { level }) }) as PuzzleData;
 
 /** A log as the phone sends it, and the server's grade of it. */
-export function swingRaceProof(seed: number, level: ActionLevel, events: readonly ArcadeInputEvent[]) {
-  const { raw, state } = asPhone({ game: swingRaceGames[level], checkpoint: swingCheckpoint as never, interval: SWING_CHECKPOINT_INTERVAL, encode: encodeSwingRun as never }, seed, events);
-  return { raw, state: state as SwingRaceState, ...graded(swingRacePuzzle(seed, level), raw) };
+export function swingRaceProof(seed: number, level: ActionLevel, events: readonly ArcadeInputEvent[], rev: number = SWING_REV_RACE) {
+  const { raw, state } = asPhone({ game: swingRaceGameFor(level, rev), checkpoint: swingCheckpoint as never, interval: SWING_CHECKPOINT_INTERVAL, encode: encodeSwingRun as never }, seed, events);
+  return { raw, state: state as SwingRaceState, ...graded(swingRacePuzzle(seed, level, rev), raw) };
 }
 /** Ticks the proof has to spare on the target. */
 export const SWING_RACE_SPARE = 90;

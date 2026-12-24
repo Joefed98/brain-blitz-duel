@@ -102,19 +102,22 @@ export async function noteLevelRpc(
   return { data: typeof data === "number" ? data : null, error };
 }
 
-export async function recordClaimRpc(
+/** Pays one reward and records its claim in one transaction (`paid`: what the paying helper answered). */
+export async function claimRewardRpc(
   client: Db,
-  input: { userId: string; seasonId: string; epoch: number; track: string; level: number; reward: unknown },
-): Promise<Result<"claimed" | "duplicate" | "no_account" | null>> {
-  const { data, error } = await client.rpc("pass_record_claim", {
+  input: { userId: string; seasonId: string; epoch: number; track: string; level: number; reward: unknown; reason: string; key: string },
+): Promise<Result<{ status: "claimed" | "duplicate" | "no_account"; paid: string | null } | null>> {
+  const { data, error } = await client.rpc("pass_claim_reward", {
     p_user_id: input.userId,
     p_season: input.seasonId,
     p_epoch: input.epoch,
     p_track: input.track,
     p_level: input.level,
     p_reward: asJson(input.reward),
+    p_reason: input.reason,
+    p_key: input.key,
   });
-  return { data: (data as "claimed" | "duplicate" | "no_account" | null) ?? null, error };
+  return { data: (data as { status: "claimed" | "duplicate" | "no_account"; paid: string | null } | null) ?? null, error };
 }
 
 export async function grantPremiumRpc(
@@ -128,14 +131,6 @@ export async function grantPremiumRpc(
     p_key: input.key,
   });
   return { data: (data as GrantPremiumStatus | null) ?? null, error };
-}
-
-export async function unlockTitleRpc(
-  client: Db,
-  input: { userId: string; title: string; seasonId: string },
-): Promise<Result<"unlocked" | "already" | "no_account" | "unknown_title" | null>> {
-  const { data, error } = await client.rpc("pass_unlock_title", { p_user_id: input.userId, p_title: input.title, p_season: input.seasonId });
-  return { data: (data as "unlocked" | "already" | "no_account" | "unknown_title" | null) ?? null, error };
 }
 
 export async function readPassTitles(client: Db, userId: string): Promise<Result<string[]>> {

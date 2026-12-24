@@ -82,8 +82,8 @@ const loose = (p: unknown) => p as Record<string, any>;
 const hold = (t: number, a: number) => ({ t, k: SWING_INPUT_HOLD, a, b: 0, c: 0, d: 0 });
 
 // Rooms deal swingRev 21 (the race) since 22 Dec 2026; this check is about the stamps before it.
-pinSwingPreRace(true);
 setDealPin("swingPreLight", true); // swingRev 20 (the lit platform runs): swingRev 19 is the deal before it
+pinSwingPreRace(true);
 
 /* 1. swingRev 18 is untouched. */
 {
@@ -137,7 +137,7 @@ lap("1");
 {
   const keys = Object.keys(DEAL_PINS);
   ok(keys.indexOf("swingPreLadder") > keys.indexOf("racingPreCircuits") && keys.indexOf("racingPreCircuits") >= 0 && DEAL_PINS.swingPreLadder.texts === false, "2a: swingPreLadder is a DEAL_PINS entry added at the end (after racingPreCircuits; no text rebuild)");
-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 2 && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 21 (the race), two after the ladder's 19");
+  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 3 && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 22 (the race with the bigger Captain), three after the ladder's 19");
   for (const level of SWING_LADDER_LEVELS) {
     let good = 0;
     for (let n = 0; n < 4; n++) {

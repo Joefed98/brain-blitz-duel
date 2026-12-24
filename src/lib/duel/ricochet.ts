@@ -297,11 +297,11 @@ function moonOcRun(level: MoonLevel | null): typeof moonRun {
 
 const moonRaceRuns = new Map<string, typeof moonRun>();
 /** ricoRev 9's run at a level (moonRace.ts): the race to the summit. */
-function moonRaceRun(level: unknown): typeof moonRun {
-  const key = moonRaceLevelOf(level);
+function moonRaceRun(level: unknown, rev: number): typeof moonRun {
+  const key = `${rev}:${moonRaceLevelOf(level)}`;
   let run = moonRaceRuns.get(key);
   if (!run) {
-    run = makeArcadeRun<MoonState, MoonCheckpoint>({ tag: "ricochet", game: moonRaceGameFor(level) as typeof moonGame, checkpoint: moonCheckpoint, keys: MOON_CHECKPOINT_KEYS, interval: NINJA_CHECKPOINT_INTERVAL, rejectInvalidInputs: true });
+    run = makeArcadeRun<MoonState, MoonCheckpoint>({ tag: "ricochet", game: moonRaceGameFor(level, rev) as typeof moonGame, checkpoint: moonCheckpoint, keys: MOON_CHECKPOINT_KEYS, interval: NINJA_CHECKPOINT_INTERVAL, rejectInvalidInputs: true });
     moonRaceRuns.set(key, run);
   }
   return run;
@@ -313,7 +313,7 @@ export function replayMoonRun(seed: number, raw: string, rev: number | null | un
   const lvl = moonLevelOf(m, level);
   // ricoRev 6 (Overcharge, stage 12 O3): ricoRev 5's run at its level, with the seeded window (moonGameFor wraps it).
   const run = isMoonRace(rev)
-    ? moonRaceRun(level)
+    ? moonRaceRun(level, rev!)
     : moonHasVines(rev)
     ? makeArcadeRun<MoonState, MoonCheckpoint>({
         tag: "ricochet", game: moonGameFor(rev, lvl), checkpoint: moonCheckpoint,

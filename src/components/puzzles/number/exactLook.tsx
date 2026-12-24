@@ -11,7 +11,7 @@ import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
 import type { Operator, TargetStep } from "@/lib/duel/types";
 import "@/polish-number/looks-exact.css";
 
-export const signFace = (op: Operator): string => (op === "-" ? "–" : op);
+export const signFace = (op: Operator): string => (op === "-" ? "−" : op);
 
 /* -------------------------------------------------------------------------- */
 /*  The running expression                                                     */
@@ -138,7 +138,7 @@ export function TargetPlate({ spot, font, target, par, done, total, gold = 0, ga
       {gap ? (
         <div className="nex-gap" style={{ fontSize: both }}>
           <b>{target}</b>
-          <span style={{ opacity: span(gap.p, 0, 0.5) }}><em>{away > 0 ? `+${away}` : `–${Math.abs(away)}`}</em><i style={{ transform: `scaleX(${span(gap.p, 0, 1)})` }} /></span>
+          <span style={{ opacity: span(gap.p, 0, 0.5) }}><em>{away > 0 ? `+${away}` : `−${Math.abs(away)}`}</em><i style={{ transform: `scaleX(${span(gap.p, 0, 1)})` }} /></span>
           <b data-made="" style={{ opacity: span(gap.p, 0.3, 1) }}>{gap.closest}</b>
         </div>
       ) : (

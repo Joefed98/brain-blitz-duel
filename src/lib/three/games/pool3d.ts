@@ -554,7 +554,7 @@ function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolea
   scene.add(table);
 }
 /** poolRev 9's cloth under the lamps. */
-const HALL_CLOTH = "#04742a";
+const HALL_CLOTH = "#056834";
 
 /** The hall: lamps over the table, the floor, the rug and its warm spill, a far wall with the neon. */
 function buildHall(host: ThreeHost, owned: { dispose(): void }[], room: boolean): void {

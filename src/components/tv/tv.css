@@ -273,39 +273,104 @@
     position: absolute;
     bottom: 0;
   }
-  /* The code entry (before a room is shown). */
+  /* The code entry (before a room is shown): the room TV's look on the backdrop. Drawn 640 px wide and zoomed to the
+     screen, so a TV shows the same picture at any size (24 Dec 2026, rooms audit F21): the wordmark and what to do on
+     the phone on one side, the code on the other. */
   .tv-entry {
+    position: relative;
+    isolation: isolate;
     display: flex;
     min-height: 100dvh;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--jz-space-16);
+    gap: var(--jz-space-24);
+    overflow: hidden;
     padding: var(--jz-space-24);
     background: var(--jz-bg);
     color: var(--jz-text);
     text-align: center;
   }
+  .tv-entry-side {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: 100%;
+    max-width: 24rem;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--jz-space-16);
+  }
+  .tv-entry-mark {
+    font-size: 26px;
+  }
   .tv-entry-title {
     font-size: var(--jz-size-title);
     font-weight: 850;
+    line-height: 1.12;
   }
-  .tv-entry-note {
-    max-width: 28rem;
+  .tv-entry-steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--jz-space-8);
     font-size: var(--jz-size-body);
+    font-weight: 650;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .tv-entry-steps li {
+    display: grid;
+    grid-template-columns: 1.4em minmax(0, 1fr);
+    gap: var(--jz-space-8);
+  }
+  .tv-entry-steps b {
+    color: var(--jz-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 850;
+  }
+  .tv-entry-label {
+    font-size: var(--jz-size-body);
+    font-weight: 700;
     color: var(--jz-text-2);
   }
-  /* A TV is read from across the room: the entry grows with the screen. */
+  /* A TV is read from across the room: the entry grows with the screen. A smart TV's browser is often 960 px wide. */
+  @media (min-width: 900px) {
+    .tv-entry {
+      min-height: calc(100dvh / 1.4);
+      flex-direction: row;
+      gap: var(--jz-space-32);
+      zoom: 1.4;
+    }
+    .tv-entry-side {
+      flex: 0 1 17.5rem;
+    }
+    .tv-entry-side[data-side="how"] {
+      align-items: flex-start;
+      text-align: left;
+    }
+  }
   @media (min-width: 1280px) {
     .tv-entry {
       min-height: calc(100dvh / 2);
       zoom: 2;
     }
   }
+  @media (min-width: 1800px) {
+    .tv-entry {
+      min-height: calc(100dvh / 2.9);
+      zoom: 2.9;
+    }
+  }
   @media (min-width: 2400px) {
     .tv-entry {
-      min-height: calc(100dvh / 2.8);
-      zoom: 2.8;
+      min-height: calc(100dvh / 3.8);
+      zoom: 3.8;
+    }
+  }
+  @media (min-width: 3600px) {
+    .tv-entry {
+      min-height: calc(100dvh / 5.8);
+      zoom: 5.8;
     }
   }
   /* The TV code has six wells (the room code's CodeInput draws four a row). */
@@ -433,14 +498,6 @@
     flex: none;
     flex-direction: column;
     gap: 14px;
-  }
-  .tv-replay-head {
-    font-size: 36px;
-    font-weight: 800;
-    color: var(--jz-text-2);
-  }
-  .tv-replay-head b {
-    color: var(--jz-gold);
   }
   .tv-replay-panel {
     overflow: hidden;
@@ -633,6 +690,10 @@
 .tv-screen .jzcard-chip-name {
   font-size: 16px;
 }
+/* Up to eight players a board is one column of wide bands (24 Dec 2026: at six, 16 px names looked lost in them). */
+.tv-screen .tv-board-box[data-cols="1"] :is(.jzcard-band .jzcard-name, .jzcard-chip-name) {
+  font-size: 22px;
+}
 
 /* Read from across a room: the small lines a card or chip carries (a guest's tag, a mini card's title, tier pill and
    signature) would be under 28 px on the TV, so the TV leaves them to the phones; the art, frame, avatar and name stay. */
@@ -675,6 +736,11 @@
 
 /* The round winner's replay on the TV: its heading, Skip, caption, REPLAY strip and final card at a TV's size (the
    phone's own sizes inside a TV-sized world before). Outside the layer: they override the panel's utility classes. */
+/* The strip under the picture already says REPLAY and whose run it is, and nobody taps Skip on a TV (rooms audit F14,
+   24 Dec 2026): the panel's own heading shows only where there is no strip. */
+.tv-replay-panel [data-replay-panel]:has(.replay-broadcast) > header {
+  display: none;
+}
 .tv-replay-panel [data-replay-panel] > header {
   gap: 16px;
   padding: 6px 10px 2px;
@@ -720,4 +786,15 @@
   font-size: 48px;
   line-height: 60px;
   padding: 8px 24px;
+}
+
+/* The winner's card on a shared screen (rooms audit F13, 24 Dec 2026): an unranked player's number is in the card's corner,
+   so not again in the pill, and nothing tells the room to go and practise. */
+.tv-podium .jzcard-full :is([data-card-pill="number"], .jzcard-full-sig[data-none], .jzcard-con-game[data-none]) {
+  visibility: hidden;
+}
+
+/* The intro's still keeps to its picture: its caption says what the steps beside it do, and ran off the panel's foot. */
+.tv-intro-still-in p.text-center.text-xs {
+  display: none;
 }
