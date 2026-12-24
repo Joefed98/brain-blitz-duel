@@ -390,15 +390,13 @@
 }
 .logic2-reveal-board {
   display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
-  /* The board grows inside its own space (the reveal's fit keeps a board in a box that clips): on Expert it was drawn
-     over the top of the bar below. Its shadow and rim still show. */
-  overflow: clip;
-  overflow-clip-margin: 8px;
 }
+/* The board's own height is kept: a tall Expert board was drawn over the bar below it. The reveal's fit shrinks it to the
+   screen while its signs can still be read, and past that the reveal scrolls. */
+.logic-reveal.logic2-reveal { flex-shrink: 0; }
+.logic-reveal-board.logic2-reveal-board { flex: 1 0 auto; container-type: inline-size; }
 .logic2-reveal-board > * {
   width: 100%;
   max-width: 100%;
