@@ -14,6 +14,7 @@ separate worktree and every check there passed.
 | `orbit-fuel-check` | 1 of 45 | pass, 45 |
 | `orbit-lost-check` | 2 of 41 | pass, 41 |
 | `arcade-standard-check` | 3 of 12,216 | pass, 12,216 |
+| `intro-demo-check` | 1 of 26 (Orbit) | pass, 26 |
 | `deal-identity-check` | 89 of 218 | the `orbit` differences go; `flood` and `push` still differ, as they do without this work |
 
 **A stored demo, not a line.** `action-demos-check` fails 8 of 162 because `ACTION_DEMO_REVS.orbit` is 20 and the stored Orbit intro demo
@@ -143,4 +144,12 @@ re-recorded demo, which belongs to the intro demo work. Until then the intro sti
 @@ -217 +217 @@ function sceneBounds(scene: Object3D, s: OrbitRev3State): string[] {
 -  ok(/view3d=\{data\?\.orbitRev === ORBIT_REV_CHASE \|\| data\?\.orbitRev === ORBIT_REV_RACE \? "orbit" : undefined\}/.test(readFileSync("src/puzzles/orbit.tsx", "utf8")) && ORBIT_REV_CHASE === 19 && ORBIT_REV_RACE === 20, "4c: the stage asks for Orbit's view only on orbitRev 19 and 20");
 +  ok(/view3d=\{data\?\.orbitRev === ORBIT_REV_CHASE \|\| race \? "orbit" : undefined\}/.test(readFileSync("src/puzzles/orbit.tsx", "utf8")) && ORBIT_REV_CHASE === 19 && ORBIT_REV_RACE === 20 && ORBIT_REV_CRAFT === 21, "4c: the stage asks for Orbit's view only on orbitRev 19, 20 and 21");
+--- a/scripts/intro-demo-check.ts
++++ b/scripts/intro-demo-check.ts
+-import { orbitGame, ORBIT_REV3, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
++import { orbitGame, ORBIT_REV3, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
+-      if (p.type !== "orbit" || (p.orbitRev !== ORBIT_REV3 && p.orbitRev !== ORBIT_REV_RACE && !start)) return orbitGame as unknown as AnyGame;
++      if (p.type !== "orbit" || (p.orbitRev !== ORBIT_REV3 && p.orbitRev !== ORBIT_REV_RACE && p.orbitRev !== ORBIT_REV_CRAFT && !start)) return orbitGame as unknown as AnyGame;
+-      if ((p.orbitRev === ORBIT_REV_OC || p.orbitRev === ORBIT_REV_CHASE || p.orbitRev === ORBIT_REV_RACE) && p.planets && p.planets.length > 0) return { ...orbitRev3Game, init: orbitStartForPuzzle(p)! } as unknown as AnyGame; // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
++      if ((p.orbitRev === ORBIT_REV_OC || p.orbitRev === ORBIT_REV_CHASE || p.orbitRev === ORBIT_REV_RACE || p.orbitRev === ORBIT_REV_CRAFT) && p.planets && p.planets.length > 0) return { ...orbitRev3Game, init: orbitStartForPuzzle(p)! } as unknown as AnyGame; // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
 ```
