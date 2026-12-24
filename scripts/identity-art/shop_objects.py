@@ -37,6 +37,11 @@ def master(key):
 
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 48
+MORE = {k: 64 for k in ("cel5.spotlight", "emote6.call-0", "emote6.call-1", "emote6.call-2", "emote6.call-3", "acc5.bolt", "tile5.circuit", "card-back.twin-currents")}  # what their masters were made with
+
+
+def samples_of(name):
+    return MORE.get(name, SAMPLES)
 
 
 def point(*a, **k):
@@ -651,10 +656,11 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = lambda k, d=None: next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{k}=")), d)
     check, out = "--check" in sys.argv, opt("out")
-    samples, scale = int(opt("samples", SAMPLES)), float(opt("scale", 1))
+    asked, scale = opt("samples"), float(opt("scale", 1))
     MASTERS.mkdir(parents=True, exist_ok=True)
     failed = []
     for name in args or list(PIECES):
+        samples = int(asked) if asked else samples_of(name)
         base = render(name, samples, scale)
         for layer, img in [(None, base)] + [(ly, ImageChops.subtract(render(name, samples, scale, ly), base)) for ly in PIECES[name][4]]:
             key = f"{name}.{layer}" if layer else name

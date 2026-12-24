@@ -1549,7 +1549,7 @@ def shop_samples(item):
     """The shop art build's scenes (shop_arts.py) are denoised from fewer samples: no difference a phone can show."""
     import shop_arts
 
-    return shop_arts.SAMPLES if item in shop_arts.ARTS or item in shop_arts.NAMES else SAMPLES
+    return shop_arts.MORE.get(item, shop_arts.SAMPLES) if item in shop_arts.ARTS or item in shop_arts.NAMES else SAMPLES
 
 
 def main():

@@ -13,7 +13,7 @@ export const FRAME_WINDOWS: Record<string, { art: readonly [number, number, numb
   "frame.diamond": { art: [11, 11, 11, 11.5], content: [17, 11, 12.5, 11.5] },
   "frame.founding": { art: [12, 12, 14, 14], content: [26, 12, 16.5, 14] },
   "frame.top-500": { art: [15, 15, 15, 16], content: [27.5, 15, 15.5, 16] },
-  "frame.neon-circuit": { art: [10.5, 11, 10.5, 11.5], content: [17, 12.5, 12.5, 13] },
+  "frame.neon-circuit": { art: [10.5, 11, 10.5, 11], content: [15, 11, 11.5, 11] },
   "frame.s1-spark": { art: [10.5, 11, 12.5, 12], content: [23.5, 11, 13, 12] },
   "frame.s1-charge": { art: [11, 11, 12.5, 12.5], content: [23.5, 11, 12.5, 12.5] },
   "frame.s1-volt": { art: [11, 11, 13, 12.5], content: [23.5, 11, 13, 12.5] },

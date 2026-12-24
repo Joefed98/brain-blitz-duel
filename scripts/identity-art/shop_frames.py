@@ -29,6 +29,7 @@ from shop_kit import bolt_outline, bsdf, hexc, lamp, meshw, prism, wire  # noqa:
 
 MASTERS, PUBLISHED = FB.MASTERS, FB.PUBLISHED
 SAMPLES = 32
+MORE = {"frame.gold": 48}  # what its master was made with
 W, H = 300.0, 112.0
 
 
@@ -318,7 +319,7 @@ def tuck(pts, corner, top, foot):
 ON_RAIL = ("splinter", "trace")  # pieces that lie on a rail and stay there with it
 # How deep the middle crests may hang into the card, top and foot. A match's card drops its title, then the player's
 # number, when a frame leaves too little height (rules.ts miniLayers): 28 units between the two costs it nothing.
-DEPTH = {"frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (25, None)}
+DEPTH = {"frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (25, None)}
 CORNER = {"frame.neon-circuit": 4.5}  # the furthest a frame's corners come in (13 where it isn't said)
 
 
@@ -458,7 +459,7 @@ def main():
     SAT.update(shop_rails.RAIL_SAT)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     check = "--check" in sys.argv
-    samples = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--samples=")), SAMPLES)
+    asked = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--samples=")), None)
     outdir = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--out=")), None)
     scale = next((float(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--scale=")), 1.0)
     failed = []
@@ -468,6 +469,7 @@ def main():
                 publish(item, layer, Image.open(MASTERS / f"{item}{'.' + layer if layer else ''}.webp").convert("RGBA"))
         return
     for item in args or list(FRAMES):
+        samples = asked or MORE.get(item, SAMPLES)
         base = render(item, samples, None, scale)
         for layer, img in [(None, base)] + [(ly, light(base, render(item, samples, ly, scale))) for ly in FRAMES[item][1]]:
             key = f"{item}.{layer}" if layer else item

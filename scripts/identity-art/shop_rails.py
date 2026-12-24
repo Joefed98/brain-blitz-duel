@@ -310,9 +310,9 @@ def neon_circuit(layer=None):
             bpy.context.scene.objects[-1].name = "trace"  # it stays on the line it ends
     # The ends: a plate and a pink tube.
     for x, s in ((4.6, 1), (295.4, -1)):
-        plaque([(-6 * s, -13), (3.6 * s, -13), (5.8 * s, -9), (5.8 * s, 9), (3.6 * s, 13), (-6 * s, 13)], x, 56, 0.0, 4.4, g, 0.9)
-        plaque([(-3.6, -9.6), (2.8, -9.6), (2.8, 9.6), (-3.6, 9.6)], x, 56, 4.2, 5.0, dark, 0.3)
-        wire([P(x - 0.4 * s, 47.6, 5.6), P(x - 0.4 * s, 64.4, 5.6)], 1.5, core)
+        plaque([(-6 * s, -13), (3.6 * s, -13), (5.8 * s, -9), (5.8 * s, 9), (3.6 * s, 13), (-6 * s, 13)], x, 56, 0.0, 4.4, g, 0.9, name="trace")
+        plaque([(-3.6, -9.6), (2.8, -9.6), (2.8, 9.6), (-3.6, 9.6)], x, 56, 4.2, 5.0, dark, 0.3, name="trace")
+        wire([P(x - 0.4 * s, 47.6, 5.6), P(x - 0.4 * s, 64.4, 5.6)], 1.5, core, name="trace")
     # The coil over the middle, between two shoulders.
     for cy, s, k in ((5.6, 1, 1.0), (106.8, -1, 0.72)):
         q = lambda pts: [(x * k, y * k * s) for x, y in pts]

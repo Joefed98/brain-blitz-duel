@@ -273,6 +273,8 @@ NAMES = {
 GRADE = {"card-art.grid": (1.35,), "card-art.circuit": (1.25,)}  # K.grade: colour given back after the film look
 
 SAMPLES = 48
+# The masters made first took more: the same count renders the same picture, to the pixel.
+MORE = {k: 64 for k in ("card-art.grid", "card-art.circuit", "card-art.dots", "card-art.static", "name-colour.chrome", "name-colour.sapphire", "name-colour.amethyst", "name-colour.neon-red", "name-colour.electric-orange")}
 ARTS = {
     "card-art.grid": (grid, ["web", "a", "b", "c"]),
     "card-art.circuit": (circuit, ["core", "a", "b", "c"]),
