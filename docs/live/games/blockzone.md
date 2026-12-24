@@ -16,11 +16,12 @@ offers it, and nothing in the app imports it. Blockzone itself, its stamps and i
 - A clear cancels rows waiting for the player who made it, oldest first, before anything is sent. What it cancels comes off
   what it sends. A clear on the last tick of the warning still counts.
 - Rows due while a clear is playing out land when it is done. The falling piece rides up with the stack.
-- A square pushed out of the top, or a blocked entry, is topped out: that player loses. Both on the same tick is a draw.
-- At the buzzer the better board wins: the lower stack, with waiting rows counted as landed, then more rows cleared. Level
-  on both is a draw.
+- A square pushed out of the top, or a blocked entry, is topped out: that player loses at once, whatever the points. Both on the
+  same tick is a draw.
+- At the buzzer more Blockzone points win (Joe, 24 December 2026). Level points go to the lower stack, with waiting rows counted
+  as landed, then to more rows cleared. Level on all three is a draw.
 - **Decider:** level at the buzzer plays on for up to 30 seconds, and the next row cleared wins.
-- **The score** is Blockzone's points, 0 to 200. The match decides the winner, so the winner can have the lower score.
+- **The score** is Blockzone's points, 0 to 200. The match decides the winner, so a player who tops out loses even with the higher score.
 - Every room level plays Normal, as Rally live does.
 
 ## Who decides
@@ -52,7 +53,7 @@ bun scripts/live-blockzone-play.ts
 ```
 
 Open the address it prints on two phones on the same Wi-Fi, or add `?bot=1` for a scripted player and `?lag=80` for a slower
-line. Any number can be changed for a session, for example `--warn=2000 --four=5 --points`. A wrong name prints them all.
+line. Any number can be changed for a session, for example `--warn=2000 --four=5 --stack`. A wrong name prints them all.
 
 ## Tuning numbers (*trial*)
 
@@ -65,7 +66,7 @@ line. Any number can be changed for a session, for example `--warn=2000 --four=5
 | Match length | 90 s (the most) | `--seconds` |
 | Fall speed | Blockzone Normal's | `--fall` (per cent; higher is slower) |
 | Lock delay | 0.5 s | `--lock` (ms) |
-| The buzzer | the lower stack | `--points` |
+| The buzzer | more points, then the lower stack | `--stack` (the lower stack, whatever the points) |
 | Decider's extra time | 30 s at most | in `tuning.ts` |
 | Settling delay | 0.5 s | in `tuning.ts` |
 
@@ -79,5 +80,7 @@ line. Any number can be changed for a session, for example `--warn=2000 --four=5
 | Steady against slow | 0 | 29 of 40 | 40 of 40 |
 | Sharp against sharp | 6 | 24 of 40 (1 drawn) | 24 of 40 (1 drawn) |
 
-Judged by the lower stack, the winner had the lower score in 14 of the 120. Judged by points that only happens after a top out.
+Points are capped at 200, and two sharp players nearly always both get there: 34 of their 40 matches were level at 200 at the
+buzzer, so the lower stack decided them. For sharp against steady it was 12 of 40, and for steady against slow none.
+
 Between two sharp players 19 rows are sent and 12 land on each; between steady and slow, 2 and 2.

@@ -213,6 +213,22 @@ export function checkRules(check: Check, report: string[]): void {
     check(wins(of(3), of(3)) === null, "buzzer: level is a draw");
     if (T.buzzer === "stack") check(wins(of(3, {}, { lines: 9 }), of(3, {}, { lines: 8 })) === 0, "buzzer: level stacks go to more rows cleared");
     else check(wins(of(9, { score: 90 }), of(3, { score: 89 })) === 0, "buzzer: more points win");
+    // Joe's rule (24 Dec 2026): more points win; level points go to the lower stack; topping out loses at once.
+    if (T.buzzer === "points") {
+      check(wins(of(9, { score: 121 }), of(3, { score: 120 })) === 0, "buzzer: more points win, even with the higher stack");
+      check(wins(of(3, { score: 120 }), of(4, { score: 120 })) === 0, "buzzer: level points go to the lower stack");
+      check(wins(of(3, { score: 120 }, { lines: 5 }), of(4, { score: 120 }, { lines: 30 })) === 0, "buzzer: level points go to the lower stack before rows cleared are looked at");
+      check(wins(of(3, { score: 120, waiting: [{ rows: 2, at: 9999 }] }), of(4, { score: 120 })) === 1, "buzzer: on level points, rows still waiting count as landed");
+      check(wins(of(3, { score: BF6_CORE_MAX }), of(4, { score: BF6_CORE_MAX })) === 0, "buzzer: two players at 200 are level on points, and the lower stack wins");
+    }
+    {
+      // Ahead by any margin, a player who tops out loses there and then.
+      const full = { well: { ...start.seats[0].well, board: boardOf(BF_ROWS - 3), piece: { shape: 1, turn: 0, x: 0, y: 0 } }, score: 199, waiting: [{ rows: 4, at: 1 }] };
+      for (const seat of [0, 1] as const) {
+        const end = wait(seat ? withSeats(start, {}, full) : withSeats(start, full), 1);
+        check(game.isOver(end) && end.tick === 1 && resultOf(end).winner === 1 - seat && resultOf(end).points[seat] === 199, `top out: ends the match at once and loses it, even 199 points ahead (seat ${seat})`);
+      }
+    }
     for (const [buzzer, first] of [["stack", 1], ["points", 0]] as const) {
       const on = blockzoneLiveWith({ ...T, buzzer });
       const by = (a: Partial<BlockzoneSeat>, b: Partial<BlockzoneSeat>): number | null => on.standing(withSeats(last, a, b)).winner;

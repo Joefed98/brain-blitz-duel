@@ -2,8 +2,8 @@
  * Blockzone versus, blockzoneLiveRev 1 (24 Dec 2026; docs/live/games/blockzone.md): two players, a well each, the same
  * pieces in the same order from the seed. Clearing rows sends rows to the other player. Sent rows wait in a queue both can
  * see; the receiver's own clears cancel them, and what is left lands when its warning is up. A player whose well tops out
- * loses; if both last to the buzzer, the better board wins (tuning.ts `buzzer`). Level is a draw, except in a decider, which
- * plays on until the next row is cleared.
+ * loses at once; if both last to the buzzer, more points win, and level points go to the lower stack (tuning.ts `buzzer`).
+ * Level on everything is a draw, except in a decider, which plays on until the next row is cleared.
  *
  * A prototype: no room, practice or rated game deals it, and Blockzone itself is untouched. Each well is played by
  * Blockzone's own step (blockfall.ts, blockfallRev 6: cascades, Hold, its kicks, bags and points), imported and unchanged.
@@ -59,7 +59,7 @@ export interface BlockzoneLiveState {
 const zone = blockfallGameFor(BLOCKFALL_REV_CASCADE);
 
 export const waitingRows = (seat: Pick<BlockzoneSeat, "waiting">): number => seat.waiting.reduce((n, w) => n + w.rows, 0);
-/** How high a player's stack stands with what is still waiting for them counted as landed: what the buzzer compares. */
+/** How high a player's stack stands with what is still waiting for them counted as landed: what level points at the buzzer go to. */
 export const blockzoneLiveHeight = (seat: BlockzoneSeat): number => bfStackHeight(seat.well.board) + waitingRows(seat);
 
 const out = (p: BlockzoneSeat): boolean => p.well.ended === 2;

@@ -4,7 +4,8 @@
  *  1. The rules on their own (live-blockzone-rules.ts): sending, the warning, cancelling, landing, topping out, the buzzer,
  *     deciders, the same match whichever seat, and a well nobody attacks is Blockzone's own run, tick for tick.
  *  2. Two scripted players through the real server and phone code, on lines from 10 to 240 ms: one stored result for both,
- *     the server and the replay; tampering, drops, restarts, leaving, no-shows, watching (live-field-prove.ts).
+ *     the server and the replay; tampering, drops, restarts, leaving, no-shows, watching (live-field-prove.ts). Matches that
+ *     end level on points are stored as the lower stack's.
  *  3. Neither phone decides what the other receives: every row that landed came from the replay of the sender's own inputs,
  *     and a player on a fair line never sees their own well corrected, whatever the other's line does.
  *  4. The switches are off, nothing in the app imports it, and the rules have no clock, floats or loose randomness.
@@ -14,10 +15,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LIVE_FIELD_ENABLED } from "../src/config/liveFieldConfig";
+import { BF6_CORE_MAX } from "../src/lib/arcade/blockfall";
 import { FIELD_SETUP } from "../src/lib/live/field/game";
 import { fieldGameFor } from "../src/lib/live/field/games";
 import { replayFieldRecord } from "../src/lib/live/field/record";
-import { BLOCKZONE_LIVE_REV, blockzoneLiveGame as game, blockzoneLiveWith, waitingRows } from "../src/lib/live/games/blockzone/game";
+import { BLOCKZONE_LIVE_REV, blockzoneLiveGame as game, blockzoneLiveHeight, blockzoneLiveWith, waitingRows } from "../src/lib/live/games/blockzone/game";
 import { BLOCKZONE_LIVE_ENABLED } from "../src/lib/live/games/blockzone/switch";
 import { BLOCKZONE_LIVE_TUNING as T } from "../src/lib/live/games/blockzone/tuning";
 import { BlockzoneLiveCamera } from "../src/lib/live/games/blockzone/view.renderer";
@@ -49,6 +51,26 @@ await proveFieldGame(check, { game, bot: (_, seed) => new BlockzoneBot(seed, BOT
     if (r.row.done!.result!.endTick > brief.seconds * 60) extra++;
   }
   check(extra > 0, `a decider: some of these were level and played on, online (${extra} of 6)`);
+}
+
+/* Points level at the buzzer: at 0 in matches too short for a row, and at 200 in full ones between sharp players. */
+for (const [name, seconds, first, want] of [["at 0", 2, BOT_STEADY, 0], ["at 200", T.seconds, BOT_SHARP, BF6_CORE_MAX]] as const) {
+  const tuning = { ...T, seconds };
+  const on = blockzoneLiveWith(tuning);
+  let byStack = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const line = { ms: 40, jitter: 10 };
+    const r = await playSim({ game: on, bots: [new BlockzoneBot(seed, first, tuning), new BlockzoneBot(seed + 50, BOT_SHARP, tuning)], seed, links: [line, line] });
+    proveMatch(check, `level points ${name} (${seed})`, on, FIELD_SETUP, r);
+    const { points, winner } = r.row.done!.result!;
+    const { seats } = replayFieldRecord(on, seed, FIELD_SETUP, r.row.done!.record!).state;
+    const [a, b] = seats.map(blockzoneLiveHeight) as [number, number];
+    if (points.some((p) => p !== want) || seats.some((p) => p.well.ended === 2) || a === b) continue;
+    byStack++;
+    check(winner === (a < b ? 0 : 1), `level points ${name} (${seed}): the stored winner is the lower stack (${a} and ${b} high, seat ${winner})`);
+  }
+  check(byStack >= 2, `level points ${name}: some of these matches were decided by the stack (${byStack} of 6)`);
+  check.note(`level points ${name}: ${byStack} of 6 matches went to the lower stack`);
 }
 
 /* 3. What each player receives, and what each phone shows. */

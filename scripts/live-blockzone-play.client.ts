@@ -78,7 +78,7 @@ function draw(): void {
   if (phone.phase === "done") {
     cover();
     text(!result ? "The other player never came" : result.winner === null ? "Draw" : result.winner === phone.seat ? "You win" : "You lose", 395, 30);
-    const why = !result ? "" : result.left.length ? "A player left" : v.mine.well.ended === 2 || v.theirs.well.ended === 2 ? "Topped out" : tuning.buzzer === "points" ? `${v.points[0]} to ${v.points[1]} points` : `Stacks ${blockzoneLiveHeight(v.mine)} and ${blockzoneLiveHeight(v.theirs)} high`;
+    const why = !result ? "" : result.left.length ? "A player left" : v.mine.well.ended === 2 || v.theirs.well.ended === 2 ? "Topped out" : tuning.buzzer === "points" && v.points[0] !== v.points[1] ? `${v.points[0]} to ${v.points[1]} points` : `Stacks ${blockzoneLiveHeight(v.mine)} and ${blockzoneLiveHeight(v.theirs)} high`;
     text(why, 430, 16);
     text("Tap to play again", 465, 18);
   } else if (count) {
