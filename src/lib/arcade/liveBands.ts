@@ -39,8 +39,8 @@ import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
 import { BRK16_SPEC, BRK_V16_BAND_CURVE, BRK_REV_CHARGE, BRK_REV_STRICT } from "./breaker";
 import { TILT_REV_PLATES, TILT_REV_STRICT } from "./tilt";
 import { TILT_V15_BAND_CURVE, TILT_V15_STD } from "./tiltPlates";
-import { ORBIT_REV_RACE, ORBIT_REV_STRICT } from "./orbit";
-import { ORBIT_RACE_STD_SPEC, ORBIT_V20_BAND_CURVE } from "./orbitRace";
+import { ORBIT_REV_CRAFT, ORBIT_REV_STRICT } from "./orbit";
+import { ORBIT_CRAFT_STD_SPEC, ORBIT_V20_BAND_CURVE } from "./orbitRace";
 import { BEAT_REV_STRICT } from "./beat";
 import { BEAT_REV_SONG, BEAT_SONG_STD, BEAT_V16_BAND_CURVE } from "./beatSong";
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
@@ -208,7 +208,8 @@ export const LIVE_BANDS = {
   // orbitRev 17 (22 Nov 2026, D5 item H4): orbitRev 16's play and parts; a lost flight ends at once.
   // orbitRev 18 (Overcharge, stage 12 O3, 4 Dec 2026): orbitRev 17's play and lines, one seeded 8 s window of double planets.
   // orbitRev 20 (22 Dec 2026): the race to the sun, Course 150 and Speed 50.
-  orbit: { field: "orbitRev", rev: ORBIT_REV_RACE, curve: ORBIT_V20_BAND_CURVE, strictRev: ORBIT_REV_STRICT, std: ORBIT_RACE_STD_SPEC },
+  // orbitRev 21 (24 Dec 2026, the bigger craft): orbitRev 20's race and parts.
+  orbit: { field: "orbitRev", rev: ORBIT_REV_CRAFT, curve: ORBIT_V20_BAND_CURVE, strictRev: ORBIT_REV_STRICT, std: ORBIT_CRAFT_STD_SPEC },
   // beatRev 11 (the arcade scoring standard): beatRev 10's play; accuracy on a straight line to 130, four fixed features.
   // beatRev 12 (the Retro overhaul, 15 Nov 2026): beatRev 11 with a missed note scoring 0 rather than −2.
   // beatRev 13 (D5's ladder, 23 Nov 2026): beatRev 12's play at Normal; golden notes full at 5 in 9, the streak at 70 % of the notes.

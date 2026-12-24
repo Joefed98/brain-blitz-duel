@@ -135,6 +135,7 @@ import { encodeSkylineRun, replaySkylineRun } from "@/lib/duel/skyline";
 import { encodeSliceRun, replaySliceRun } from "@/lib/duel/slice";
 import { FLIP_DEAL } from "@/lib/duel/flipDeal.server";
 import { orbitRaceCourseForSeed } from "../src/lib/duel/orbitRaceBank.server";
+import { orbitCraftCourseForSeed } from "../src/lib/duel/orbitCraftBank.server";
 import { FLIP_V16_DEAL } from "@/lib/duel/flipDealV16.server";
 import { encodeSnakeRun, replaySnakeRun } from "@/lib/duel/snake";
 import { SNAKE18_DEALS } from "@/lib/duel/snakeDealV18.server";
@@ -1806,7 +1807,30 @@ const GAMES: Game[] = [
   ...(["normal", "expert"] as const).map((level) => ({ key: `freekick/flick-${level}`, interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(10, level), checkpoint: freekickCheckpoint, mode: "events" as const, rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, 10, level) })),
   // Curl Champ curlRev 7 (23 Dec 2026, one flowing delivery) at Normal and Expert, appended last.
   ...(["normal", "expert"] as const).map((level) => ({ key: `curling/delivery-${level}`, game: curlingGameFor(7, level), checkpoint: curlingCheckpoint, mode: "events" as const, rate: 30, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 7, level) })),
+  // orbitRev 21 (24 Dec 2026, the bigger craft) at every level on its proved courses, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({
+    key: `orbit/craft-${level}`,
+    game: orbitRev3Game,
+    gameFor: (seed: number) => {
+      const start = orbitStartForPuzzle(orbitCraftPuzzleFor(level, seed))!;
+      return { ...orbitRev3Game, init: () => start(seed) };
+    },
+    checkpoint: orbitCheckpoint,
+    mode: "events" as const,
+    rate: 60,
+    encode: encodeOrbitRun,
+    replay: (seed: number, raw: string) => {
+      const p = orbitCraftPuzzleFor(level, seed);
+      return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level);
+    },
+  })),
 ];
+
+/** The same for orbitRev 21's course. */
+function orbitCraftPuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed: number) {
+  const row = orbitCraftCourseForSeed(seed, level);
+  return { orbitRev: 21 as const, planets: row.p, holes: row.h, extras: row.x, seed, ...(level === "normal" ? {} : { level }) };
+}
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */
 function orbitRacePuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed: number) {

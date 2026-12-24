@@ -9,7 +9,7 @@ import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 
 import { BITS, CRAFT, orbitImage, SMOKE } from "./orbitArt.renderer";
 import type { OrbitRaceState } from "./orbitRace";
-import { CRAFT_LONG, glow, paintBlast, paintCourse, paintCraft, paintPlume, paintRibbon, PICTURE, ringStrength, type Scene, type Sun } from "./orbitSun.renderer";
+import { castLight, CRAFT_UNITS, craftLong, glow, paintBlast, paintCourse, paintCraft, paintPlume, paintRibbon, PICTURE, ringStrength, type Scene, type Sun } from "./orbitSun.renderer";
 
 const FP = 256;
 export const ORBIT_FINISH_MS: FinishLengths = { win: 3400, loss: 3400 };
@@ -35,9 +35,9 @@ export function paintOrbitWin(v: Scene, sun: Sun, p: number, _burn: string, head
     const g = gold(i);
     return { a: Math.max(ringStrength(i, 37), i >= 36 ? 0.8 : 0), pulse: 0.35 * g * (1 - part(p, 0.86, 1) * 0.6) };
   });
-  if (p > 0.44 && p < 0.9) {
+  const a = 1 - part(p, 0.7, 0.9), reach = front - sun.y;
+  if (p > 0.44 && p < 0.9 && !castLight(ctx, "front", "255,170,80", sun.x, sun.y, reach * 1.2, reach * 1.2, 0.3 * a)) {
     ctx.globalCompositeOperation = "lighter";
-    const a = 1 - part(p, 0.7, 0.9), reach = front - sun.y;
     ctx.globalAlpha = 0.3 * a;
     const g = ctx.createRadialGradient(sun.x, sun.y, Math.max(1, reach * 0.45), sun.x, sun.y, reach * 1.2);
     g.addColorStop(0, "rgba(255,150,60,0)");
@@ -57,7 +57,7 @@ export function paintOrbitWin(v: Scene, sun: Sun, p: number, _burn: string, head
   for (let k = 0; k <= 26; k++) line.push({ ...way((go * k) / 26), w: 3.4, a: 1 });
   paintRibbon(ctx, line, "255,190,80", 1);
   const at = way(go), a0 = way(Math.max(0, go - 0.03)), turn = go < 0.02 ? heading : go > 0.97 ? Math.atan2(to.x - way(0.9).x, (way(0.9).y - to.y) / 0.67) : Math.atan2(at.x - a0.x, (a0.y - at.y) / 0.67);
-  const px = lerp(CRAFT_LONG * from.s, 46, go);
+  const px = lerp(craftLong(v.s) * from.s, 46, go);
   if (go < 1) {
     ctx.globalCompositeOperation = "lighter";
     glow(ctx, "255,190,90", a0.x, a0.y, 26, 26, 0.8);
@@ -94,8 +94,8 @@ export function paintOrbitLoss(v: Scene, sun: Sun, p: number, burn: string, head
   paintRibbon(ctx, line, "255,140,60", 6);
   const q = spot(fall), before = spot(Math.max(0, fall - 0.02)), face = fall < 0.02 ? heading : Math.atan2(q.x - before.x, before.y - q.y), at = lens.at(q.x, q.y);
   if (hit <= 0) {
-    paintPlume(v, q.x, q.y, face, burn, 1.2 * (1 - fall), 0.7, 0.8 * (1 - fall * 1.4), CRAFT_LONG * at.s);
-    paintCraft(ctx, at, face, turns * 0.5, CRAFT_LONG * at.s);
+    paintPlume(v, q.x, q.y, face, burn, 1.2 * (1 - fall), 0.7, 0.8 * (1 - fall * 1.4), craftLong(v.s) * at.s);
+    paintCraft(ctx, at, face, turns * 0.5, craftLong(v.s) * at.s);
     return;
   }
   const kit = orbitImage("kit");
@@ -105,7 +105,7 @@ export function paintOrbitLoss(v: Scene, sun: Sun, p: number, burn: string, head
     ctx.globalAlpha = 0.2 * part(hit, 0.1, 0.4);
     ctx.drawImage(kit, sx, sy, sw, sh, at.x - 17 - 4 * rise, at.y - 26 - 14 * rise, 34 + 8 * rise, 34 + 10 * rise);
     ctx.globalAlpha = part(hit, 0.05, 0.12);
-    const d = (BITS.cell * (34 / 2.3)) / CRAFT.unit;
+    const d = (BITS.cell * (34 / CRAFT_UNITS)) / CRAFT.unit;
     for (const [k, x, y, a] of [[1, -9, 2, 0.4], [2, 8, 4, -0.5], [0, 1, -7, 1.1]] as const) {
       ctx.save();
       ctx.translate(at.x + x, at.y + y);

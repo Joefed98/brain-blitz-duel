@@ -15,7 +15,7 @@ import { courseGhostsNow, drawGhostFigure, ghostHeading, nearestCourseGhosts } f
 import { beginWorlds, BITS, BOOMS, CRAFT, dimRocks, glowOf, orbitArtVersion, orbitImage, plumeOf, RIVER, riverStrip, ROCKS, SMOKE, worldSprite, type World } from "./orbitArt.renderer";
 import { ORBIT_BELT_SPAN, ORBIT_EIGHT, ORBIT_TOTAL, orbitBeltOffset, orbitBeltStart, orbitLobes, orbitPos, pathOffset, type Planet } from "./orbit";
 import { paintOrbitLoss, paintOrbitWin } from "./orbitFinish.renderer";
-import { OR, orbitShown, type OrbitRaceState } from "./orbitRace";
+import { OR, orbitShown, raceAssist, raceBeltCut, raceBelted, raceGrow, type OrbitRaceState } from "./orbitRace";
 import { racePower } from "./orbitRace.renderer";
 import { orbitCrossingSegments } from "./orbitSlips";
 import { framesBehind } from "./slowFrames";
@@ -36,6 +36,79 @@ const hash = (a: number, b: number) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
+/* ================================ Live models ================================ */
+
+/** What the 3D view (src/lib/three/games/orbitSun3d.ts) stands in for, in picture px, listed far to near. */
+export type SunPiece =
+  | { is: "world"; key: string; world: World; x: number; y: number; r: number; lean: number; turn: number; dim: number }
+  | { is: "rock"; x: number; y: number; r: number; h: number; spin: number }
+  | { is: "craft"; x: number; y: number; heading: number; bank: number; px: number; alpha: number }
+  | { is: "light"; shape: LightShape; rgb: string; x: number; y: number; rx: number; ry: number; a: number };
+/** Light added on: a soft glow, a flat round (the sun's flare), or the win's front running out from the sun. A shade is laid over. */
+export type LightShape = "glow" | "round" | "front" | "shade";
+export interface SunCast {
+  fit: Fit;
+  /** The sun, how bright it is, and the light round it (R from its middle to the picture's edge). */
+  sun: { x: number; y: number; r: number; light: number; halo: HTMLCanvasElement | null; R: number } | null;
+  pieces: SunPiece[];
+}
+let cast: SunCast | null = null;
+/** The canvas being cast: a ghost's own small layer is drawn as ever. */
+let castOn: Ctx | null = null;
+/**
+ * Draws a frame with the models left out: each is listed for the 3D canvas underneath, and its place on this canvas is
+ * cleared, so a ring behind a world stays behind it. The sky and the sun's disc go to that canvas too.
+ */
+export function castOrbitSun(ctx: Ctx, s: OrbitRaceState, size: CanvasSize): SunCast {
+  const list: SunCast = (cast = { fit: fitOf(size.width, size.height), sun: null, pieces: [] });
+  castOn = ctx;
+  try {
+    drawOrbitSun(ctx, s, size);
+  } finally {
+    cast = castOn = null;
+  }
+  return list;
+}
+const listed = (p: SunPiece): void => void cast!.pieces.push(p);
+/** Light that is added on, given to the 3D canvas when there is one: over a clear canvas it could only cover what is under it. */
+export function castLight(ctx: Ctx, shape: LightShape, rgb: string, x: number, y: number, rx: number, ry: number, a: number): boolean {
+  if (!cast || ctx !== castOn) return false;
+  listed({ is: "light", shape, rgb, x, y, rx, ry, a: Math.min(1, a) * ctx.globalAlpha });
+  return true;
+}
+/** Clears a round place on the canvas. */
+function cleared(ctx: Ctx, x: number, y: number, r: number): void {
+  const was = ctx.globalCompositeOperation;
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = "#000";
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+  ctx.globalCompositeOperation = was;
+}
+
+/** The glow sheet with its black taken out to nothing: the same light on a painted sky, and no dark box on a clear canvas. */
+let lit: { c: HTMLCanvasElement; from: unknown } | null = null;
+function lightSheet(ctx: Ctx): CanvasImageSource | null {
+  const sheet = orbitImage("glow");
+  if (!sheet || lit?.from === sheet) return sheet && lit!.c;
+  const c = (ctx.canvas as HTMLCanvasElement | undefined)?.ownerDocument?.createElement("canvas"), g = c?.getContext("2d", { willReadFrequently: true });
+  if (!c || !g) return sheet;
+  [c.width, c.height] = [sheet.width, sheet.height];
+  g.drawImage(sheet, 0, 0);
+  const pic = g.getImageData?.(0, 0, c.width, c.height);
+  if (!pic) return sheet;
+  const d = pic.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = Math.max(d[i]!, d[i + 1]!, d[i + 2]!);
+    if (a === 0) d[i + 3] = 0;
+    else for (let k = 0; k < 4; k++) d[i + k] = k === 3 ? a : (d[i + k]! * 255) / a;
+  }
+  g.putImageData(pic, 0, 0);
+  lit = { c, from: sheet };
+  return c;
+}
+
 /* ================================ The camera ================================ */
 
 /** The signed picture's play area: 390 across, 792 down. A shorter screen sees the part from `cut` down. */
@@ -47,6 +120,10 @@ const COS = Math.cos(PITCH), SIN = Math.sin(PITCH), BACK = HIGH / Math.tan(PITCH
  * what crashes. The signed picture draws it 61 px long on screen, about three times this; that needs a rule change first.
  */
 export const CRAFT_LONG = 24;
+/** Its length in the model's own units, nose to bell with its dark edge: what `px` long means in paintCraft. */
+export const CRAFT_UNITS = 2.88;
+/** The craft's length on this course: orbitRev 21's body is 30 px, so it is drawn 34 px long. */
+export const craftLong = (s: { race: { body?: number | undefined } }): number => CRAFT_LONG + (2 * raceGrow(s.race)) / FP;
 /** Near the end the camera stops climbing, so the last worlds, the sun's ring and the sun are all in the picture. */
 const LAST_FOCUS = 37;
 
@@ -205,7 +282,7 @@ function crossingOf(p: Planet): ReturnType<typeof orbitCrossingSegments> {
   return segs;
 }
 export function glow(ctx: Ctx, rgb: string, x: number, y: number, rx: number, ry: number, a: number): void {
-  if (a <= 0.004) return;
+  if (a <= 0.004 || castLight(ctx, ctx.globalCompositeOperation === "lighter" ? "glow" : "shade", rgb, x, y, rx, ry, a)) return;
   const g = glowOf(rgb);
   if (!g) return;
   const was = ctx.globalAlpha;
@@ -301,7 +378,7 @@ export function paintRing(v: Scene, i: number, strength: number, pulse: number, 
     }
     // Lit runs of the ring, each as bright as it is clear of the craft.
     let k = 0;
-    const lit = (j: number) => Math.round(6 * smooth(0.4 * CRAFT_LONG * clear.s, 0.95 * CRAFT_LONG * clear.s, Math.hypot(sx[j % n]! - clear.x, (sy[j % n]! - clear.y) * 1.15)));
+    const lit = (j: number) => Math.round(6 * smooth(0.4 * craftLong(v.s) * clear.s, 0.95 * craftLong(v.s) * clear.s, Math.hypot(sx[j % n]! - clear.x, (sy[j % n]! - clear.y) * 1.15)));
     while (k < n) {
       const at = lit(k);
       let e = k + 1;
@@ -394,6 +471,10 @@ function globe(v: Scene, key: string, world: World, i: number, at: Spot, r: numb
     glow(ctx, rgb, at.x, at.y, r * 1.75, r * 1.75, 0.3);
     ctx.globalCompositeOperation = "source-over";
   }
+  if (cast) {
+    listed({ is: "world", key, world, x: at.x, y: at.y, r, lean: i % 3, turn: i * 1.7 + v.sec * 0.25, dim: v.dim });
+    return cleared(ctx, at.x, at.y, r * 0.99);
+  }
   const pic = worldSprite(key, world, i % 3, i * 1.7 + v.sec * 0.25, r * 2 * v.ratio, v.lite);
   if (pic) ctx.drawImage(pic.c, at.x - r * pic.half, at.y - r * pic.half, r * 2 * pic.half, r * 2 * pic.half);
   else {
@@ -439,6 +520,10 @@ function paintRiver(v: Scene, i: number): void {
 
 function rock({ ctx, top, foot, lite }: Scene, at: Spot, r: number, h: number, spin: number): void {
   if (at.y < top - 12 || at.y > foot + 12) return;
+  if (cast && r * at.s > 1) {
+    listed({ is: "rock", x: at.x, y: at.y, r: r * at.s, h, spin });
+    return cleared(ctx, at.x, at.y, r * at.s * 0.8);
+  }
   const kit = orbitImage("kit"), d = (r * at.s * ROCKS.cell) / ROCKS.unit;
   if (!kit) {
     ctx.fillStyle = "#8A7460";
@@ -460,25 +545,27 @@ function rock({ ctx, top, foot, lite }: Scene, at: Spot, r: number, h: number, s
 }
 /** Planet `i`'s belt: a quarter-ring of rocks inside the band the sim crashes in (2 px either side of its line, and 2 px of art). */
 export function paintBelt(v: Scene, i: number): void {
-  const p = v.s.planets[i]!, start = orbitBeltStart(p, v.s.tick);
-  if (start < 0) return;
+  // orbitRev 21's belt stands in a little and is a little shorter, as the sim meets it (orbitRace.ts raceBelted).
+  const p = raceBelted(v.s.planets[i]!, v.s.race), from = orbitBeltStart(p, v.s.tick), cut = raceBeltCut(p, v.s.race);
+  if (from < 0) return;
+  const start = from + cut, span = ORBIT_BELT_SPAN - 2 * cut;
   const mid = v.lens.at(p.x / FP, p.y / FP);
   if (mid.s < 0.12) return;
-  if (mid.s < (v.lite ? 0.5 : 0.28)) return paintFarBelt(v, p, start);
+  if (mid.s < (v.lite ? 0.5 : 0.28)) return paintFarBelt(v, p, start, span);
   const n = mid.s > 0.42 ? 34 : 18;
   for (let k = 0; k <= n; k++) {
-    const o = orbitBeltOffset(p, (start + Math.trunc((ORBIT_BELT_SPAN * k) / n)) & 65535), h = hash(p.x ^ p.y, k * 7 + 1), big = k % 4 === 0 ? 3.5 : 2.2 + h * 1.1;
+    const o = orbitBeltOffset(p, (start + Math.trunc((span * k) / n)) & 65535), h = hash(p.x ^ p.y, k * 7 + 1), big = k % 4 === 0 ? 3.5 : 2.2 + h * 1.1;
     rock(v, v.lens.at((p.x + o.u) / FP, (p.y + o.v) / FP), big, hash(p.x, k * 3), v.still ? 0 : v.sec * 0.7);
   }
 }
 /** A belt too far off to tell one rock's face from another's: the same rocks, each a chip of one shape with its lit side. */
-function paintFarBelt(v: Scene, p: Planet, start: number): void {
+function paintFarBelt(v: Scene, p: Planet, start: number, span: number): void {
   const { ctx, lens } = v, n = 18;
   for (const [fill, up, wide] of [["#4A3A30", 0, 1], ["#A08A74", 0.35, 0.6]] as const) {
     ctx.fillStyle = fill;
     ctx.beginPath();
     for (let k = 0; k <= n; k++) {
-      const o = orbitBeltOffset(p, (start + Math.trunc((ORBIT_BELT_SPAN * k) / n)) & 65535), at = lens.at((p.x + o.u) / FP, (p.y + o.v) / FP), r = (k % 4 ? 2.4 : 3.3) * at.s * wide, y = at.y - r * up;
+      const o = orbitBeltOffset(p, (start + Math.trunc((span * k) / n)) & 65535), at = lens.at((p.x + o.u) / FP, (p.y + o.v) / FP), r = (k % 4 ? 2.4 : 3.3) * at.s * wide, y = at.y - r * up;
       ctx.moveTo(at.x - r, y);
       ctx.lineTo(at.x - r * 0.2, y - r);
       ctx.lineTo(at.x + r, y - r * 0.2);
@@ -492,7 +579,7 @@ function paintField(v: Scene, f: number): void {
 }
 /** A slingshot moon in its pale ring: the reach of its pull. It turns gold once it has slung the craft on. */
 function paintMoon(v: Scene, i: number): void {
-  const { ctx, lens, s } = v, m = s.moons![i]!, x = m.x / FP, y = m.y / FP, at = lens.at(x, y), used = ((s.slung ?? 0) >> i) & 1, reach = OR.assist / FP, r = (OR.moon / FP) * at.s;
+  const { ctx, lens, s } = v, m = s.moons![i]!, x = m.x / FP, y = m.y / FP, at = lens.at(x, y), used = ((s.slung ?? 0) >> i) & 1, reach = raceAssist(s.race) / FP, r = (OR.moon / FP) * at.s;
   if (at.y < v.top - 40 || at.y > v.foot + 60 || at.s < 0.08) return;
   const rgb = used ? "255,209,122" : "206,220,255";
   ctx.globalCompositeOperation = "lighter";
@@ -516,7 +603,7 @@ function paintMoon(v: Scene, i: number): void {
 }
 /** A black hole: a dark heart, the sim's own size, in a bright bent disc. One already passed is spent. */
 function paintHole(v: Scene, i: number): void {
-  const { ctx, lens, s } = v, h = s.holes![i]!, at = lens.at(h.x / FP, h.y / FP), live = h.to > s.cur, sheet = orbitImage("glow"), R = 60 * at.s;
+  const { ctx, lens, s } = v, h = s.holes![i]!, at = lens.at(h.x / FP, h.y / FP), live = h.to > s.cur, sheet = lightSheet(ctx), R = 60 * at.s;
   if (at.y < v.top - R || at.y > v.foot + R || at.s < 0.08) return;
   if (sheet) {
     ctx.save();
@@ -553,6 +640,7 @@ function paintSky(ctx: Ctx, x0: number, y0: number, x1: number, y1: number): voi
 /** The same sky kept at the canvas's own size, so a frame lays it down without scaling it again. */
 const skies = new WeakMap<object, { key: string; c: HTMLCanvasElement }>();
 function laySky(v: Scene, sun: Sun | null): boolean {
+  if (cast) return false;
   const { ctx } = v, node = ctx.canvas as HTMLCanvasElement | undefined, x0 = -v.left, x1 = PICTURE.w + v.left;
   const t = ctx.getTransform?.(), W = Math.round((x1 - x0) * (t?.a ?? 1)), H = Math.round((v.foot - v.top) * (t?.d ?? 1));
   // A picture drawn once, or on a canvas that is no element, is painted straight on.
@@ -596,7 +684,7 @@ export function sunOf(lens: Lens, s: Pick<OrbitRaceState, "planets" | "best">): 
 }
 /** The sun's light round it, its three glows in one picture twelve of its radii across. */
 let halo: { c: HTMLCanvasElement; from: unknown } | null = null;
-function sunHalo(ctx: Ctx, sheet: ReturnType<typeof orbitImage>): HTMLCanvasElement | null {
+function sunHalo(ctx: Ctx, sheet: CanvasImageSource | null): HTMLCanvasElement | null {
   if (halo && halo.from === sheet) return halo.c;
   const c = (ctx.canvas as HTMLCanvasElement | undefined)?.ownerDocument?.createElement("canvas"), g = c?.getContext("2d");
   if (!c || !g) return null;
@@ -613,8 +701,9 @@ function sunHalo(ctx: Ctx, sheet: ReturnType<typeof orbitImage>): HTMLCanvasElem
   return c;
 }
 function paintHalo(ctx: Ctx, sun: Sun, light: number, lite = false): void {
-  const pic = light > 0.02 ? sunHalo(ctx, orbitImage("glow")) : null, R = sun.r * (lite ? 4.4 : 6);
+  const pic = light > 0.02 ? sunHalo(ctx, lightSheet(ctx)) : null, R = sun.r * (lite ? 4.4 : 6);
   if (!pic) return;
+  if (cast) return void (cast.sun = { ...sun, light, halo: pic, R });
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   ctx.globalAlpha = Math.min(1, light);
@@ -623,9 +712,11 @@ function paintHalo(ctx: Ctx, sun: Sun, light: number, lite = false): void {
 }
 /** The sun. `bare`: its light round it is already down (it goes in with the rings' haze). */
 export function paintSun(ctx: Ctx, sun: Sun, light: number, flare: number, bare = false): void {
-  const disc = orbitImage("sun");
+  const disc = orbitImage("sun"), away = cast;
+  if (away) away.sun ??= { ...sun, light, halo: null, R: 0 };
   if (!bare) paintHalo(ctx, sun, light, arcadeReducedEffects());
-  if (disc) {
+  if (away) cleared(ctx, sun.x, sun.y, sun.r * 0.995);
+  else if (disc) {
     const R = sun.r * 1.02;
     ctx.drawImage(disc, sun.x - R, sun.y - R, R * 2, R * 2);
   } else {
@@ -634,7 +725,7 @@ export function paintSun(ctx: Ctx, sun: Sun, light: number, flare: number, bare 
     ctx.arc(sun.x, sun.y, sun.r, 0, TAU);
     ctx.fill();
   }
-  if (light < 1) {
+  if (light < 1 && !away) {
     ctx.fillStyle = `rgba(30,11,3,${((1 - light) * 0.78).toFixed(3)})`;
     ctx.beginPath();
     ctx.arc(sun.x, sun.y, sun.r * 1.005, 0, TAU);
@@ -644,12 +735,14 @@ export function paintSun(ctx: Ctx, sun: Sun, light: number, flare: number, bare 
   ctx.globalCompositeOperation = "lighter";
   glow(ctx, "255,214,140", sun.x, sun.y, sun.r, sun.r, 0.16 * light);
   if (flare > 0) {
-    ctx.globalAlpha = 0.55 * flare;
-    ctx.fillStyle = "#FFC21E";
-    ctx.beginPath();
-    ctx.arc(sun.x, sun.y, sun.r, 0, TAU);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    if (!castLight(ctx, "round", "255,194,30", sun.x, sun.y, sun.r, sun.r, 0.55 * flare)) {
+      ctx.globalAlpha = 0.55 * flare;
+      ctx.fillStyle = "#FFC21E";
+      ctx.beginPath();
+      ctx.arc(sun.x, sun.y, sun.r, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     glow(ctx, "255,214,90", sun.x, sun.y, sun.r * 2.5, sun.r * 2.5, flare);
     glow(ctx, "255,255,230", sun.x, sun.y, sun.r * 1.2, sun.r * 1.2, 0.6 * flare);
   }
@@ -684,8 +777,14 @@ function paintDepths(v: Scene): void {
 /** The bare-metal craft at a spot, pointing `heading` (a turn from up the course) and leaning `bank`. */
 export function paintCraft(ctx: Ctx, at: { x: number; y: number }, heading: number, bank: number, px: number): void {
   const kit = orbitImage("kit"), turn = (((heading / TAU) * CRAFT.headings) % CRAFT.headings + CRAFT.headings) % CRAFT.headings, h = Math.round(turn) % CRAFT.headings;
-  const units = px / 2.3;
+  const units = px / CRAFT_UNITS, away = cast !== null && ctx === castOn;
+  // The 3D view turns the model itself; its picture here only clears its place.
+  if (away) listed({ is: "craft", x: at.x, y: at.y, heading, bank, px, alpha: ctx.globalAlpha });
   ctx.save();
+  if (away) {
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.globalAlpha = 1;
+  }
   ctx.translate(at.x, at.y);
   if (!kit) {
     ctx.rotate(heading);
@@ -704,7 +803,7 @@ export function paintCraft(ctx: Ctx, at: { x: number; y: number }, heading: numb
     const row = bank < -0.3 ? 0 : bank > 0.3 ? 2 : 1, d = (CRAFT.cell * units) / CRAFT.unit;
     ctx.drawImage(kit, (h % 12) * CRAFT.cell, (row * 2 + (h >= 12 ? 1 : 0)) * CRAFT.cell, CRAFT.cell, CRAFT.cell, -d / 2, -d / 2, d, d);
     // Small, its dark metal is lost against the sky: lit again.
-    if (px < 40) {
+    if (px < 40 && !away) {
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha *= 0.85;
       ctx.drawImage(kit, (h % 12) * CRAFT.cell, (row * 2 + (h >= 12 ? 1 : 0)) * CRAFT.cell, CRAFT.cell, CRAFT.cell, -d / 2, -d / 2, d, d);
@@ -755,7 +854,7 @@ function paintWay(v: Scene, m: Memory, rgb: string, head?: Spot): void {
     return { x: at.x, y: at.y, w: (4 + 4.2 * q.e) * (0.35 + 0.65 * u) * at.s, a: Math.max(0, u) ** 1.5 };
   });
   // It ends at the craft's tail, not under its nose.
-  if (head) while (pts.length > 1 && Math.hypot(pts[pts.length - 1]!.x - head.x, pts[pts.length - 1]!.y - head.y) < CRAFT_LONG * head.s * 0.4) pts.pop();
+  if (head) while (pts.length > 1 && Math.hypot(pts[pts.length - 1]!.x - head.x, pts[pts.length - 1]!.y - head.y) < craftLong(v.s) * head.s * 0.4) pts.pop();
   paintRibbon(v.ctx, pts, rgb, v.lite ? 3 : 7, v.lite);
 }
 
@@ -781,7 +880,7 @@ export function paintBlast(v: Pick<Scene, "ctx" | "still">, at: { x: number; y: 
   ctx.globalCompositeOperation = "source-over";
   if (kit && pieces > 0)
     for (const [k, [px, py]] of ([[0.62, -0.78], [-0.8, -0.4], [0.34, 0.7]] as const).entries()) {
-      const go = 1 - (1 - age) ** 2.2, x = at.x + (px * size * 1.5 + drift.x) * go, y = at.y + (py * size * 1.4 + drift.y) * go, d = (BITS.cell * (pieces / 2.3)) / CRAFT.unit;
+      const go = 1 - (1 - age) ** 2.2, x = at.x + (px * size * 1.5 + drift.x) * go, y = at.y + (py * size * 1.4 + drift.y) * go, d = (BITS.cell * (pieces / CRAFT_UNITS)) / CRAFT.unit;
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate((k - 1) * 1.6 * go + k);
@@ -910,18 +1009,18 @@ export function drawOrbitSun(ctx: Ctx, s: OrbitRaceState, size: CanvasSize): voi
 }
 
 function paintPlay(v: Scene, m: Memory, sun: Sun, sunlit: boolean): void {
-  const { ctx, s, lens, still } = v, x = s.x / FP, y = s.y / FP, at = lens.at(x, y), size = CRAFT_LONG * at.s, since = s.tick - s.race.caught, holding = s.hold ?? 0;
+  const { ctx, s, lens, still } = v, x = s.x / FP, y = s.y / FP, at = lens.at(x, y), long = craftLong(s), size = long * at.s, since = s.tick - s.race.caught, holding = s.hold ?? 0;
   const pulse = since >= 0 && since < 26 && s.flying === 0 && !still ? (1 - since / 26) ** 1.6 : 0;
   paintCourse(v, [sun, 1, 0, sunlit], holding ? undefined : at, (i) => ({ a: ringStrength(i, s.cur), pulse: i === s.cur ? pulse : 0 }));
   const rgb = burnOf(worldOf(s.planets[s.cur]!, s.cur).rgb), power = racePower(s);
   if (m.lost) {
     const age = s.tick - m.lost.at, L = m.lost;
-    if (L.why === 1) paintBlast(v, lens.at(L.x, L.y), age / (still ? 40 : 66), 26, { x: L.vx * 5, y: L.vy * 3.4 }, CRAFT_LONG * 1.5 * lens.at(L.x, L.y).s);
+    if (L.why === 1) paintBlast(v, lens.at(L.x, L.y), age / (still ? 40 : 66), 26, { x: L.vx * 5, y: L.vy * 3.4 }, long * 1.5 * lens.at(L.x, L.y).s);
     else if (age < 40 && !still) {
       // Nothing there to catch it: it drifts on into the dark.
       const p = lens.at(L.x + L.vx * age * 0.8, L.y + L.vy * age * 0.8);
       ctx.globalAlpha = 1 - age / 40;
-      paintCraft(ctx, p, Math.atan2(L.vx, -L.vy), 0, CRAFT_LONG * p.s * (1 - age / 160));
+      paintCraft(ctx, p, Math.atan2(L.vx, -L.vy), 0, long * p.s * (1 - age / 160));
       ctx.globalAlpha = 1;
     }
   }
@@ -930,7 +1029,7 @@ function paintPlay(v: Scene, m: Memory, sun: Sun, sunlit: boolean): void {
   const ghosts = courseGhostsNow();
   if (ghosts.length)
     for (const g of nearestCourseGhosts(ghosts, s.x, s.y)) {
-      const p = lens.at(g.gx / FP, g.gy / FP), px = Math.min(28, CRAFT_LONG * p.s);
+      const p = lens.at(g.gx / FP, g.gy / FP), px = Math.min(38, long * p.s);
       if (p.y < v.top - 10 || p.y > v.foot + 10) continue;
       drawGhostFigure(ctx, g, { x: p.x - px / 2, y: p.y - px / 2, w: px, h: px }, (c) => paintCraft(c, p, ghostHeading(g) + Math.PI / 2, 0, px), PICTURE.w);
     }

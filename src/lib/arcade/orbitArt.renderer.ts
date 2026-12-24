@@ -190,7 +190,7 @@ export const SMOKE = [1424, 888, 120, 120] as const;
 
 /* ============================== The worlds, lit ============================== */
 
-interface Look {
+export interface Look {
   air: readonly [number, number, number];
   h: number;
   bump: number;
@@ -198,8 +198,8 @@ interface Look {
   sea?: 1;
   hot?: 1;
 }
-const ORDER: readonly World[] = ["terran", "rose", "ice", "amber", "lava", "violet", "moon"];
-const LOOKS: Record<World, Look> = {
+export const ORDER: readonly World[] = ["terran", "rose", "ice", "amber", "lava", "violet", "moon"];
+export const LOOKS: Record<World, Look> = {
   violet: { air: [167, 123, 255], h: 0.1, bump: 0.5 },
   amber: { air: [255, 194, 122], h: 0.1, bump: 0.5 },
   rose: { air: [255, 143, 192], h: 0.085, bump: 1 },

@@ -37,14 +37,14 @@ import { preloadOrbitPlanetMaps } from "@/lib/arcade/orbitPlanets.renderer";
 import { canvasRatio } from "@/lib/battery";
 import { drawOrbitRunMap, ORBIT_MAP_COLOURS } from "@/lib/arcade/orbitReveal.renderer";
 import { traceOrbitRun, type OrbitRunTrace } from "@/lib/duel/orbitRunTrace";
-import { ORBIT_TOTAL, ORBIT_REV_CHASE, ORBIT_REV_RACE } from "@/lib/arcade/orbit";
+import { ORBIT_TOTAL, ORBIT_REV_CHASE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit";
 
 import { onOrbitArt, orbitArtVersion, preloadOrbitArt } from "@/lib/arcade/orbitArt.renderer";
 import { ORBIT_FINISH_MS, orbitOutcome } from "@/lib/arcade/orbitFinish.renderer";
 import { orbitSunScene, orbitSunSceneKey } from "@/lib/arcade/orbitSun.renderer";
 import { OrbitBox } from "@/components/puzzles/boxes/OrbitBox";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
-import type { OrbitRaceState } from "@/lib/arcade/orbitRace";
+import { isOrbitRace, type OrbitRaceState } from "@/lib/arcade/orbitRace";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 
 // Stage 2: the planet maps load with the game's chunk (rooms and practice preload it for the intro), so the first frame of
@@ -56,7 +56,7 @@ preloadOrbitPlanetMaps();
  * course (ORBIT_INTRO_COURSE), two seconds in, as a round opens.
  */
 const introGame = (() => {
-  const start = orbitStartForPuzzle({ orbitRev: ORBIT_REV_RACE, ...(ORBIT_INTRO_COURSE as unknown as Pick<OrbitPuzzleData, "planets" | "holes" | "extras">) });
+  const start = orbitStartForPuzzle({ orbitRev: ORBIT_REV_CRAFT, ...(ORBIT_INTRO_COURSE as unknown as Pick<OrbitPuzzleData, "planets" | "holes" | "extras">) });
   return { ...orbitRev3ArtGame, init: () => start!() } as unknown as typeof orbitRev3ArtGame;
 })();
 
@@ -73,8 +73,8 @@ function IntroExample() {
     <ArtStill
       key={art}
       game={introGame as never}
-      worldW={orbitWorldWFor(ORBIT_REV_RACE)}
-      worldH={orbitDrawHFor(ORBIT_REV_RACE)}
+      worldW={orbitWorldWFor(ORBIT_REV_CRAFT)}
+      worldH={orbitDrawHFor(ORBIT_REV_CRAFT)}
       ticks={120}
       input={null as never}
       shownW={180}
@@ -189,11 +189,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }),
     [game],
   ) as unknown as typeof game;
-  const race = data?.orbitRev === ORBIT_REV_RACE;
+  const race = isOrbitRace(data?.orbitRev);
   useEffect(() => {
     if (race) preloadOrbitArt();
   }, [race]);
-  const raceH = useRaceHeight(race && !turned, orbitWorldWFor(ORBIT_REV_RACE));
+  const raceH = useRaceHeight(race && !turned, orbitWorldWFor(ORBIT_REV_CRAFT));
   /** Laid over the stage's own height once the play area is measured. */
   const measured: { worldH?: number } = raceH ? { worldH: raceH } : {};
   const belts = useMemo(() => (devPlanet && data ? orbitBeltPlanets(orbitArtGame.init(data.seed)) : []), [devPlanet, data]);
@@ -208,7 +208,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       ghost={COURSE_GHOSTS.orbit.read}
       diagKey="orbit"
       // orbitRev 19 (the Action redesign build, 18 Dec 2026): the 3D chase camera where the 3D engine draws (gate.ts).
-      view3d={data?.orbitRev === ORBIT_REV_CHASE || data?.orbitRev === ORBIT_REV_RACE ? "orbit" : undefined}
+      view3d={data?.orbitRev === ORBIT_REV_CHASE || race ? "orbit" : undefined}
       // orbitRev 20: the signed sky, on the course's own camera; earlier revisions keep their starfield.
       scene={race ? (orbitSunScene as typeof orbitFill) : orbitFill}
       sceneKey={(state) => (race ? orbitSunSceneKey(state as unknown as OrbitRaceState) : 0)}
