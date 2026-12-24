@@ -5,7 +5,7 @@ Made by `bun scripts/shots/signed-compare.ts target`. The full list, most visibl
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | Two rows for three: "Progress", "Time" ("75 s of 75") and "390 away from 790" for "Closeness", "Time", "Par" and "150 was 25 short". the finish and box pictures are 390x844 only: read against that one. | The same; the second row can still be arriving in the shot. |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | Two rows for three: "Progress", "Time" ("75 s of 75") for "Closeness", "Time", "Par". the finish and box pictures are 390x844 only: read against that one. | The same. |
 | [box-win.jpg](box-win.jpg) | "Finish", "Par", "Speed" for "Target hit", "Time", "Par". | The same. |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | Other sum and keys (the deal); the plate's glass is a little plainer on the left. | The same. |
 | [finish-win.jpg](finish-win.jpg) | Five keys leap for three, smaller and closer. Rings about half as bright; no white flash behind the number. | The same. |

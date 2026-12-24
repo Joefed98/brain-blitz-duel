@@ -8,8 +8,8 @@ within 2 px of the pictures. Most visible first.
 
 1. **The box's words are the stored ones.** Win: "Finish", "Par" and "Speed" where the picture has "Target hit", "Time"
    and "Par"; the line is the signed one ("790 in 4 steps") with one target, the reveal's own with two or three. Loss: two ruled
-   rows, "Progress" and "Time" ("75 s of 75"), where it has three (two of them 0). Its line is the signed one ("150 was 25 short")
-   when the last number made is the closest, else the reveal's "390 away from 790". Two rows stand 30 px apart; the picture's three 20 px.
+   rows, "Progress" and "Time" ("75 s of 75"), where it has three (two of them 0). Its line is the signed one ("400 was 390
+   short"), for the closest number made; with nothing made it is the reveal's own. Two rows stand 30 px apart; the picture's three 20 px.
 2. **Today's rounds need more numbers than the pictures show.** Normal's shortest sum takes five, so in the win five or six keys
    leap (the pictures have three). They are smaller and close together at the plate, second row included, and the sum moves down
    onto its cream strip as soon as they rise, so they never cover it.

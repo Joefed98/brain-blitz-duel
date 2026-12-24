@@ -47,17 +47,21 @@ export const ballparkLine: Line = ({ correct, extra }) => {
   return inside === placed ? `All ${placed} inside the band` : `${inside} of ${placed} inside the band`;
 };
 
-/** "175 in 2 steps"; "150 was 25 short" when the number showing is the closest one made. */
+/**
+ * "175 in 2 steps" on one target; "150 was 25 short" for the closest number made, read from the stored steps ("50 × 8 = 400")
+ * by the stored distance, so it is the number the finish shows.
+ */
 export const exactLine: Line = ({ correct, extra, puzzle }) => {
   const rounds = targetRoundsOf(puzzle as TargetNumberPuzzleData);
-  const value = whole(extra["value"]);
-  if (value === null) return null;
+  const steps = Array.isArray(extra["steps"]) ? extra["steps"] : [];
   if (correct) {
-    const steps = Array.isArray(extra["steps"]) ? whole(extra["steps"][0]) : null;
-    return rounds.length === 1 && steps !== null ? `${value} in ${steps} step${steps === 1 ? "" : "s"}` : null;
+    const value = whole(extra["value"]);
+    const taken = whole(steps[0]);
+    return rounds.length === 1 && value !== null && taken !== null ? `${value} in ${taken} step${taken === 1 ? "" : "s"}` : null;
   }
   const away = whole(extra["bestDistance"]);
   const target = rounds[Math.min(whole(extra["targetsDone"]) ?? 0, rounds.length - 1)]?.target;
-  if (!away || target === undefined || Math.abs(value - target) !== away) return null;
-  return `${value} was ${away} ${value < target ? "short" : "over"}`;
+  if (!away || target === undefined) return null;
+  const made = steps.map((step) => Number(/= (\d+)$/.exec(String(step))?.[1])).find((n) => Math.abs(n - target) === away);
+  return made === undefined ? null : `${made} was ${away} ${made < target ? "short" : "over"}`;
 };

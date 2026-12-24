@@ -26,3 +26,6 @@ within 2 px of the pictures. Most visible first.
 11. **"Average error" and the errors by the pins** are worked out on the phone from the numbers on the screen with the server's
     own formula, as this game already did (they are on the finish, not in the box). The server stores the average, not each pin's error.
 12. **The answer reveal** keeps its layout, so its line lies on its side, in the same steel, blue pins and green true spots.
+
+**One more end, played but with no picture of its own:** all 15 placed for a stored score under 150 is a loss. It plays the
+loss finish with "15 placed" and no empty seat; its box has "Finish", "Consistency", "Speed" and "0 of 15 inside the band".
