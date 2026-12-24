@@ -4,6 +4,7 @@ import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { NO_SCROLL_STYLE } from "@/components/puzzles/noScroll";
 import { between, byLevel } from "@/components/puzzles/wordScene/WordScene";
 import { timed, type SceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
+import { squareBoard } from "@/lib/gameFrame/placement";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import "@/polish-word/slider-look.css";
@@ -36,12 +37,27 @@ export function drumGeometry(n: number, frameW: number, frameH: number): DrumGeo
   return { n, frameW, frameH, tileW, tileH, gapX, gapY, letter: Math.round(Math.min(tileW * 0.45, tileH * 0.36, 34) + (n > 4 ? 2 : 0)) };
 }
 
+/** The widest reel in the signed Easy picture, px: an Easy board is square cells of this size at most (Joe, 24 Dec 2026). */
+const EASY_REEL = 72;
+
 /** The drum's place on the play screen: `w` × `h` is the scene (the signed sizes: 390 × 792 and 375 × 615). */
-export function drumPlace(w: number, h: number, linked: boolean): { x: number; y: number; frameW: number; frameH: number } {
+export function drumPlace(w: number, h: number, linked: boolean, easy = 0): { x: number; y: number; frameW: number; frameH: number } {
   const y = Math.max(52, Math.min(100, between(h, 70, 92)));
   const foot = between(h, 74, 96);
-  return { x: Math.max(2, 2 + (390 - w) / 15), y: y + (linked ? 9 : 0), frameW: w - 46, frameH: h - y - Math.max(66, Math.min(112, foot)) };
+  const x = Math.max(2, 2 + (390 - w) / 15);
+  if (easy) {
+    // Easy: square reels in their own drum, in the middle of the room the picture's drum fills.
+    const gap = byLevel(easy, 4, 7, 10, 6);
+    const room = { width: w - 46 - 2 * DRUM_POST, height: h - y - Math.max(66, Math.min(112, foot)) };
+    const board = squareBoard(easy, easy, room, EASY_REEL, gap);
+    const frameH = board.height + 2 * DRUM_CAP;
+    return { x: x + Math.round((room.width - board.width) / 2), y: y + Math.round((room.height - frameH) / 2), frameW: board.width + 2 * DRUM_POST, frameH };
+  }
+  return { x, y: y + (linked ? 9 : 0), frameW: w - 46, frameH: h - y - Math.max(66, Math.min(112, foot)) };
 }
+
+/** A reel's letter, corners and lip at this size: the drum carries them, and so does the finish drawn over it. */
+const reelVars = (g: DrumGeometry) => ({ "--drum-letter": `${g.letter}px`, "--reel-r": `${Math.min(8, 4.5 + (g.tileW - 38) * 0.11).toFixed(1)}px`, "--reel-lip-h": g.tileH < 90 ? "7%" : "8%" }) as CSSProperties;
 
 const rowTop = (g: DrumGeometry, row: number) => DRUM_CAP + row * (g.tileH + g.gapY);
 const colMid = (g: DrumGeometry, col: number) => DRUM_POST + col * (g.tileW + g.gapX) + g.tileW / 2;
@@ -87,7 +103,7 @@ export function DrumBoard({
   /** A lost round's finish: the tiles that did not make it in, and how far each has sagged. */
   sag?: ReadonlyMap<number, number> | undefined;
 }) {
-  const vars = { width: g.frameW, height: g.frameH, "--drum-letter": `${g.letter}px`, "--reel-r": `${Math.min(8, 4.5 + (g.tileW - 38) * 0.11).toFixed(1)}px`, "--reel-lip-h": g.tileH < 90 ? "7%" : "8%" } as CSSProperties;
+  const vars = { width: g.frameW, height: g.frameH, ...reelVars(g) } as CSSProperties;
   return (
     <div data-drum="" className="drum" style={vars}>
       {links?.map(([a, b], i) => (
@@ -220,7 +236,7 @@ function WinFinish({ grid, g, settled }: { grid: readonly string[]; g: DrumGeome
       {settled ? null : Array.from({ length: g.n }, (_, row) => {
         const span = stopAt(g, row) - SPIN_FROM;
         return (
-          <div key={row} aria-hidden="true" className="drum-spin" style={{ left: DRUM_POST, top: rowTop(g, row), width: inner, height: g.tileH }}>
+          <div key={row} aria-hidden="true" className="drum-spin" style={{ ...reelVars(g), left: DRUM_POST, top: rowTop(g, row), width: inner, height: g.tileH }}>
             <div data-t="" className="drum-strip" style={timed(SPIN_FROM, span, { "--spin": `${-(COPIES - 1) * period}px`, gridTemplateColumns: `repeat(${g.n * COPIES}, ${g.tileW}px)`, columnGap: g.gapX } as CSSProperties)}>
               {Array.from({ length: g.n * COPIES }, (__, i) => (
                 <span key={i} data-reel-tone="mint" className="reel-tile"><span data-t="" className="reel-letter" style={timed(SPIN_FROM, span)}>{grid[row * g.n + (i % g.n)]}</span></span>
@@ -267,6 +283,7 @@ function LossFinish({ g, lit, place, scene }: { g: DrumGeometry; lit: ReadonlySe
         return (
           <Fragment key={col}>
             <span data-t="" className="drum-beam" style={timed(300 + col * 40, 3000, { left: colMid(g, col) - w * 0.78, width: w, top: -place.y, height: place.y + beamFoot, clipPath: "polygon(68% 0, 88% 0, 100% 100%, 0 100%)", "--rest": 0.62 } as CSSProperties)} />
+            <span data-t="" className="drum-spill" style={timed(700 + col * 40, 2500, { left: colMid(g, col) - w * 0.7, width: w * 1.4, top: beamFoot + 2, height: Math.min(96, g.tileH), "--rest": 0.45 } as CSSProperties)} />
             <span data-t="" className="scene-star" style={timed(1300 + col * 40, 2000, { left: colMid(g, col), top: beamFoot - 4, "--rest": 0.6 } as CSSProperties)} />
           </Fragment>
         );
@@ -346,7 +363,7 @@ export function SliderTokenBox() {
         <span className="token-rule" />
         <dl className="token-parts">
           {rows.map((part, i) => (
-            <div key={part.name} style={{ "--in": [49, 51, 62, 70][i] } as CSSProperties}><dt>{part.name}</dt><dd>{part.shown ?? ""}</dd></div>
+            <div key={part.name} style={{ "--in": [49, 51, 62, 70][i] } as CSSProperties}><dt>{part.name}</dt><dd>{part.text}</dd></div>
           ))}
         </dl>
         <p className="token-line">{box.line}</p>

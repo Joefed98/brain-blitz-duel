@@ -54,8 +54,9 @@ import { BoardPair, RevealKey, RevealNumbers, cellCss, cellFont, stageCell, type
 import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 import "@/polish-layout/polish-nov3-word.css";
 import { HudPills } from "@/components/puzzles/HudPills";
+import { PlayActions, WordButton } from "@/components/frame/Placement";
 import { SceneCount, WordScene } from "@/components/puzzles/wordScene/WordScene";
-import { useSceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
+import { useSceneEnd, wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { DrumBoard, DrumFinish, DrumLocks, PadlockArt, ParIcon, SLIDER_FINISH_MS, SliderTokenBox, SlidesIcon, drumGeometry, drumPlace, sagOf, RevealDrum } from "./wordSlideLook";
 
@@ -327,6 +328,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       if (word in verdicts) continue;
       void checkWord(word, [])
         .then((v) => {
+          if (v.valid) serverWords.add(word);
           if (lockedNow.current || submitted.current) return;
           setVerdicts((c) => ({ ...c, [word]: v.valid }));
           // Game review fix (15 Nov 2026): a row that already read as a word when the stage opened (a reload) is not
@@ -577,7 +579,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     return (
       <WordScene game="wordslide" rootRef={root} attrs={scene.attrs} style={{ ...NO_SCROLL_STYLE, ...scene.style }}>
         {({ w, h }) => {
-          const place = drumPlace(w, h, !!data.links?.length);
+          const place = drumPlace(w, h, !!data.links?.length, (data as { level?: string }).level === "easy" ? wordSlideSize(data) : 0);
           const g = drumGeometry(wordSlideSize(data), place.frameW, place.frameH);
           drumStep.current = { x: g.tileW + g.gapX, y: g.tileH + g.gapY };
           return (
@@ -585,6 +587,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
               <SceneCount
                 y={26}
                 className="slider-count"
+                end={scene.end}
                 items={[
                   { id: "moves", label: "Moves", icon: <SlidesIcon />, value: replay.moves },
                   { id: "par", label: "Par", icon: <ParIcon />, value: sliderParLine(data).full },
@@ -596,12 +599,13 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
                 <DrumLocks won={scene.end?.result === "win"} g={g} good={good} locked={lockedRows} canLock={locksLeft > 0} disabled={frozen} onLock={(row) => { playSound("pz_padlock"); push(`L${row}`); }} />
                 {scene.end ? <DrumFinish end={scene.end} grid={replay.grid} g={g} lit={good} place={place} scene={{ w, h }} /> : null}
               </div>
-              <div data-game-controls="actions" className="absolute inset-x-0" style={{ top: h - 64 }}>
+              <div className="absolute inset-x-0" style={{ top: h - 64 }}>
                 <div className="word-moment-float top-0">
                   <FoundWordMoment value={accepted} />
                 </div>
-                <button
-                  type="button"
+                <PlayActions>
+                <WordButton
+                  tone="teal"
                   data-slide-action="reset"
                   data-slide-reset-armed={resetArmed ? "" : undefined}
                   aria-label={resetArmed ? "Tap again to reset the board" : "Reset the board for one move"}
@@ -609,10 +613,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
                   disabled={frozen || !canUndo}
                   onClick={() => push("X")}
                   data-puzzle-label=""
-                  className="scene-button slider-reset"
+                  className="slider-reset"
                 >
                   {resetArmed ? "Reset?" : "Reset"}
-                </button>
+                </WordButton>
+                </PlayActions>
               </div>
             </>
           );
@@ -691,6 +696,9 @@ function replayMine(puzzle: WordSlidePuzzleData, answer: string | null | undefin
   return replayOf(puzzle, usesWordPlay(puzzle) ? decodeSliderActions(answer ?? "", size) : decodeSlideTokens(answer ?? "", size));
 }
 
+/** Row words the server has called words on this phone (its dictionary never ships): what a rev 8 result line may count. */
+const serverWords = new Set<string>();
+
 /**
  * Stage 12's shared finish: rows made into the dealt words ("3 of 5 rows"). Without the words (the public half at the
  * buzzer), the slides made.
@@ -706,7 +714,11 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   let made = 0;
   for (const r of rows) {
     const at = left.indexOf(markedRowWord(replay.grid, r, size));
-    if (at < 0) continue;
+    if (at < 0) {
+      // wordSlideRev 8 pays any row that is a word, so the line counts the ones the server called words too.
+      if (usesWordPlay(puzzle) && serverWords.has(markedRowWord(replay.grid, r, size))) made++;
+      continue;
+    }
     left.splice(at, 1);
     made++;
   }
@@ -812,6 +824,6 @@ export const wordSlidePuzzle: PuzzleDefinition = {
   Reveal,
   achieved,
   // The December 2026 looks build: the drum's own finish (wordSlideLook.tsx) and its brass token. The stored verdict decides.
-  roundEnd: puzzleRoundEnd({ finishMs: SLIDER_FINISH_MS, Box: SliderTokenBox }),
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), finishMs: SLIDER_FINISH_MS, Box: SliderTokenBox }),
 };
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;

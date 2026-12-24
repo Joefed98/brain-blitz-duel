@@ -44,28 +44,20 @@
 .scene-count-item { display: flex; align-items: center; }
 .scene-count-item[data-warn] .scene-count-value { color: #ff9d8a; }
 
-/* One clean button for the five (signed): its colours are the game's own, `--sb-*`. */
-.scene-button {
-  --sb-top: #23868a;
-  --sb-foot: #1a757b;
-  --sb-edge: #51b3b0;
-  --sb-ink: #fff;
-  height: 43px;
-  padding-inline: 18px;
-  border: 1.5px solid var(--sb-edge);
-  border-radius: 11px;
-  background: linear-gradient(180deg, var(--sb-top), var(--sb-foot));
-  box-shadow: 0 4px 6px rgb(0 0 0 / 0.4);
-  color: var(--sb-ink);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1;
+/* The shared Word button (components/frame/placement.css), told again over the puzzle surface's own action rules (styles.css
+   [data-puzzle-action]), which carry !important and would take its paint, ink and height. The lip stays inside the 44 px. */
+:is(#ws, .word-scene) .play-button[data-word] {
+  min-height: 44px !important;
+  height: 44px !important;
+  padding-block: 0 3px !important;
+  border: 0 !important;
+  border-radius: var(--jz-radius-md) !important;
+  background: linear-gradient(180deg, var(--pb-top), var(--pb-foot)) !important;
+  color: var(--pb-ink) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, var(--pb-top)), inset 0 -3px 0 var(--pb-lip), 0 2px 4px color-mix(in srgb, black 30%, transparent) !important;
   white-space: nowrap;
 }
-/* The signed buttons are 43 px tall, their touch area the shared 44 px halo; the shared action skin does not repaint them. */
-[data-puzzle-surface] .word-scene.word-scene [data-game-controls] .scene-button { min-height: 0; background: linear-gradient(180deg, var(--sb-top), var(--sb-foot)) !important; border-radius: 11px !important; color: var(--sb-ink) !important; }
-.scene-button:disabled { cursor: default; }
-.scene-button:active:not(:disabled) { transform: translateY(1px); }
+:is(#ws, .word-scene) .play-button[data-word]:active:not(:disabled) { transform: translateY(1px); }
 
 /* A finish's timeline: every moving part names its start (--t0) and length (--t); --end-from joins it part-way. */
 .word-scene [data-t] {

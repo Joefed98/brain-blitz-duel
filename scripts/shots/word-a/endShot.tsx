@@ -25,7 +25,7 @@ export async function endShot(type: string, win: boolean, cause: string | null, 
       value={{
         outcome,
         score: { shown: box.score, value: box.score, max: 200, text: String(box.score), pending: false },
-        parts: box.parts.map(([name, value, max]) => ({ name, shown: value, value, max })),
+        parts: box.parts.map(([name, value, max]) => ({ name, shown: value, value, max, text: String(value) })),
         line: box.line,
         button: { label: "Continue", onPress: () => undefined },
         still: false,

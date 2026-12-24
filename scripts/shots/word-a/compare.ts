@@ -125,7 +125,7 @@ async function shoot(scene: Scene, w: number, h: number): Promise<void> {
     if (css) console.log(await page.evaluate((sel) => [...document.querySelectorAll(sel)].slice(0, 6).map((e) => { const c = getComputedStyle(e); return `${e.outerHTML.slice(0, 160)}\n   ${c.animationName} ${c.animationDuration} ${c.animationDelay} ${c.transform} op=${c.opacity} ${e.getAnimations().map((a) => a.currentTime)}`; }).join("\n"), css));
     const probe = opt("probe")?.split(",").map(Number);
     if (probe) console.log(await page.evaluate(([x, y]) => {
-      const hit = [...document.querySelectorAll("body *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.width < 60 && r.left <= x! && r.right >= x! && r.top <= y! && r.bottom >= y!; });
+      const hit = [...document.querySelectorAll("body *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.width < 60 && r.left <= x! + 2 && r.right >= x! - 2 && r.top <= y! + 2 && r.bottom >= y! - 2; });
       return hit.map((e) => e.outerHTML.slice(0, 200) + " <- " + e.parentElement?.outerHTML.slice(0, 120)).join("\n");
     }, probe));
     if (args.includes("--dom")) console.log(await page.evaluate(() => {

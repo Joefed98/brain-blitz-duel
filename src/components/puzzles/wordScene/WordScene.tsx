@@ -1,6 +1,8 @@
 import { useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
+import type { SceneEnd } from "./sceneEnd";
+import { PlayCount } from "@/components/frame/Placement";
 import "@/polish-word/word-scene.css";
 
 /**
@@ -69,7 +71,7 @@ export const byLevel = (n: number, easyN: number, expertN: number, easy: number,
 /** Absolute placement inside a scene. */
 export const at = (x: number, y: number, w: number, h: number): CSSProperties => ({ position: "absolute", left: x, top: y, width: w, height: h });
 
-/** One figure of the count row: bold white straight on the background (Joe's rule: no pill). */
+/** One figure of the count row. */
 export interface CountItem {
   id: string;
   label: string;
@@ -78,9 +80,13 @@ export interface CountItem {
   warn?: boolean;
 }
 
-export function SceneCount({ items, y, className = "" }: { items: readonly CountItem[]; y: number; className?: string }) {
+/**
+ * The shared count (components/frame/Placement.tsx PlayCount) on this game's signed marks: its strip is the play space's
+ * top 36 px, and `y` is where the picture has the figures' middle.
+ */
+export function SceneCount({ items, y, className = "", end }: { items: readonly CountItem[]; y: number; className?: string; end?: SceneEnd | null }) {
   return (
-    <div data-scene-count="" className={`scene-count ${className}`} style={{ top: y }}>
+    <PlayCount size="large"><div data-scene-count="" data-count-end={end?.result} className={`scene-count ${className}`} style={{ top: y }}>
       {items.map((item) => (
         <span key={item.id} data-count={item.id} data-warn={item.warn ? "" : undefined} className="scene-count-item">
           <span className="sr-only">{item.label} </span>
@@ -88,6 +94,6 @@ export function SceneCount({ items, y, className = "" }: { items: readonly Count
           <span className="scene-count-value">{item.value}</span>
         </span>
       ))}
-    </div>
+    </div></PlayCount>
   );
 }
