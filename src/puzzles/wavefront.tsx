@@ -3,6 +3,7 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { heldHorizontal } from "@/lib/desktop";
 import { wavefrontFill } from "@/lib/arcade/arenaFills.renderer";
+import { fleetSides } from "@/lib/arcade/signedSides.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   type WavState,
@@ -60,7 +61,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   return (
     <ArcadeCanvasStage
       diagKey="wavefront"
-      scene={wavefrontFill}
+      scene={data?.wavRev === WAV_REV_FLEET ? fleetSides : wavefrontFill}
       label={gameDisplayName("wavefront")}
       background={WAV_BG}
       fitWorld

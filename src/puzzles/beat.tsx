@@ -75,6 +75,7 @@ import type { BeatPuzzleData } from "@/lib/duel/types";
 import { beatTrackLoops, beatTrackReady, playBeatStep, songTrackReady, stopBeatTrack, stopSongTrack, syncBeatTrack, syncSongTrack } from "@/lib/sound";
 import type { SoundId } from "@/lib/fx/manifest";
 import { beatArtGame, beatScene, beatStageLanes } from "@/lib/arcade/beat.renderer";
+import { beatSides } from "@/lib/arcade/signedSides.renderer";
 import { beatSounds } from "@/lib/fx/gameSounds";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
@@ -395,7 +396,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot portraitFill={highway} width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
+    <ArcadeArenaSlot portraitFill={highway} width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={data.beatRev === BEAT_REV_SONG ? beatSides : beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
       <div
         ref={wrap}
         data-fill-slot={highway ? "" : undefined}

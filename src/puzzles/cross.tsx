@@ -11,6 +11,7 @@ import { crossSounds } from "@/lib/fx/gameSounds";
 import { crossArenaScene, crossArtGameFor, drawCrossArt } from "@/lib/arcade/cross.renderer";
 import { crossOutcome, CROSS_FINISH_MS } from "@/lib/arcade/crossDocks.renderer";
 import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
+import { spacewalkSides } from "@/lib/arcade/signedSides.renderer";
 import { CrossBox } from "@/components/roundEnd/retro/CrossBox";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -248,7 +249,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot portraitFill={isCrossDockRev(data.crossRev)} width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={crossArenaScene}>
+    <ArcadeArenaSlot portraitFill={isCrossDockRev(data.crossRev)} width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={data.crossRev === CROSS_REV_CARGO ? spacewalkSides(crossArenaScene) : crossArenaScene}>
       <div
         ref={wrap}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"

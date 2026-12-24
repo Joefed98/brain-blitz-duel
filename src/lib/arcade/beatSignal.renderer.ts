@@ -342,7 +342,8 @@ function key(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: LaneInk, 
   const x = Math.round((lane * w + 4) / g) * g;
   const r = Math.round(((lane + 1) * w - 4) / g) * g;
   const y = cam.hit + g;
-  const b = Math.round((cam.h - 2) / g) * g;
+  // Clear of the edge, so the strip under the arena on a phone with a home bar never meets a bright frame.
+  const b = Math.floor((cam.h - 5) / g) * g;
   const wide = r - x;
   const tall = b - y;
   const line = inkMix(ink.line, "#0A0E20", dark * 0.72);

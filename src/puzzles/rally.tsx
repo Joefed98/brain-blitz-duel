@@ -19,6 +19,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { rallyArtGame, rallyScene } from "@/lib/arcade/rally.renderer";
+import { rallySides } from "@/lib/arcade/signedSides.renderer";
 import { rallySounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
@@ -298,7 +299,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot portraitFill={placing} width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
+    <ArcadeArenaSlot portraitFill={placing} width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={data.rallyRev === RALLY_REV_ATTACK ? rallySides : rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
       <div
         ref={wrap}
         data-fill-slot={placing ? "" : undefined}

@@ -38,6 +38,7 @@ import { burstFusionParts, BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
 import { encodeBurstRun, replayBurstRun } from "@/lib/duel/burst";
 import { BURST_TIME_MS, type BurstPuzzleData } from "@/lib/duel/types";
 import { burstArtGameFor, burstScene } from "@/lib/arcade/burst.renderer";
+import { fissionSides } from "@/lib/arcade/signedSides.renderer";
 import { burstSounds } from "@/lib/fx/gameSounds";
 import { expansionSounds } from "@/lib/fx/expansionSounds";
 
@@ -162,7 +163,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }} data-stage-column="2" className="relative flex min-h-0 w-full flex-1 flex-col gap-2" style={retro ? { containerType: "size", gap: 0 } : undefined}>
     <ArcadeCanvasStage
       diagKey="burst"
-      scene={burstScene(burstWorldHFor(data?.burstRev))}
+      scene={data?.burstRev === BURST_REV_FUSION ? fissionSides(burstWorldHFor(data.burstRev)) : burstScene(burstWorldHFor(data?.burstRev))}
       label={gameDisplayName("burst")}
       background="#000000"
       fitWorld
