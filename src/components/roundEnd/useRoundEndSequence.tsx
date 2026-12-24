@@ -17,9 +17,15 @@ import { useGameDef } from "@/lib/duel/gameLoader";
 import type { PuzzleData } from "@/lib/duel/types";
 import { soundCue } from "@/lib/fx/soundCues";
 import { useReducedMotion } from "@/lib/motion";
-import { setRoundEndMoment } from "@/lib/roundEnd/moment";
+import { setRoundEndMoment, setRoundEndRevealed } from "@/lib/roundEnd/moment";
 import type { RoundEndResult } from "@/lib/roundEnd/result";
-import { armRoundEnd, closeRoundEnd, pictureOutcome, roundEndCue, roundEndFacts } from "@/lib/roundEnd/run";
+import {
+  armRoundEnd,
+  closeRoundEnd,
+  pictureOutcome,
+  roundEndCue,
+  roundEndFacts,
+} from "@/lib/roundEnd/run";
 import {
   nextRoundEndAt,
   ROUND_END_START,
@@ -47,6 +53,8 @@ export interface RoundEndInput {
   revealLeftMs?: number | null;
   /** Practice: its reveal needs the grade, so the box's button waits for it. */
   needsResult?: boolean;
+  /** What the round's own clock has left now, ms (`arcadeTimeLeft` for a run): held on the timer through the finish and box. */
+  msLeft?: number;
 }
 
 export interface RoundEndView {
@@ -56,9 +64,14 @@ export interface RoundEndView {
   finished: boolean;
   /** The performance box, for the play area's overlay; null otherwise. */
   layer: ReactNode;
+  /** While held: the time the timer shows, as it stood when play ended (0 when the clock ended it). Null: the screen's own. */
+  clockMs: number | null;
 }
 
-const IDLE: RoundEndView = { holding: false, finished: false, layer: null };
+/** Under this much left the clock ended the round: the timer's own line (arcadeEndedEarly, TimerBar's `endedEarly`). */
+const CLOCK_OUT_MS = 250;
+
+const IDLE: RoundEndView = { holding: false, finished: false, layer: null, clockMs: null };
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
@@ -76,6 +89,10 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
   /** The round whose play screen this phone had up: a reload into the reveal has none, and gets no sequence. */
   const played = useRef<string | null>(null);
   if (key && input.playing) played.current = key;
+  // The clock as it stood: followed while the round is played, and left alone from the moment it ends.
+  const clock = useRef<{ key: string; ms: number } | null>(null);
+  if (key && input.playing && input.msLeft !== undefined && !roundEndFacts(key).ended)
+    clock.current = { key, ms: input.msLeft };
 
   // Armed before the stage can end its run, and disarmed with the round.
   useIsoLayoutEffect(() => {
@@ -115,6 +132,9 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
     });
     const f = facts();
     const next = stepRoundEnd(state, f);
+    // The answers, where this phone already has them for good: its own round is over and stored. Never in a room.
+    const answers = input.revealLeftMs === undefined && result && !offline ? input.answered : null;
+    setRoundEndRevealed(answers && next.phase !== "play" && next.phase !== "done" ? answers : null);
     if (next !== state || round.key !== key) setRound({ key, state: next });
     if (next.phase !== state.phase) {
       const outcome = next.outcome;
@@ -152,8 +172,11 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
 
   if (!live || !definition || !shown) return IDLE;
   const holding = state.phase !== "done" && (state.phase !== "play" || !input.playing);
+  const left = clock.current?.key === key ? clock.current.ms : null;
+  const clockOut = roundEndFacts(key).ended?.by === "clock" || (left ?? 0) <= CLOCK_OUT_MS;
   return {
     holding,
+    clockMs: !holding || left === null ? null : clockOut ? 0 : left,
     finished: state.phase === "done",
     layer:
       state.phase === "box" && state.outcome ? (

@@ -424,6 +424,9 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     msRemaining: graded.storedMs,
     ...(classicClock ? { classicClock } : {}),
     reactionAvgMs: graded.reactionAvgMs,
+    // The stored counts the performance box may show (the play's own row holds the same two).
+    correctCount: graded.correctCount,
+    errors: graded.errors,
     answer: graded.answer,
     // Serialised as JSON text so the RPC boundary sees a plain string.
     extraJson: graded.extra ? JSON.stringify(graded.extra) : null,
