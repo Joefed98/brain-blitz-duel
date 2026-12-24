@@ -85,7 +85,7 @@ export function PipelineBox() {
           <p key={part.name} style={{ "--fill": part.shown === null ? 0 : part.max ? Math.min(1, part.shown / part.max) : part.value ? part.shown / part.value : 0 } as CSSProperties}>
             <i />
             <span>{part.name}</span>
-            <b>{part.shown ?? ""}</b>
+            <b data-words={part.value === null || undefined}>{part.text}</b>
           </p>
         ))}
       </div>

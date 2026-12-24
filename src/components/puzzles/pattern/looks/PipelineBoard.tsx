@@ -428,12 +428,16 @@ class Painter {
     return next !== undefined && by ? { cell: next, bit: by } : { cell: source, bit: ARMS.find((b) => sides[source]! & b) ?? ARMS[0] };
   }
 
-  /** The loss (3.2 s): the lights go down, the water glints at the open joint, the dry pipes stay dark. */
+  /** The loss (3.2 s): the supply stands in every joined pipe, the lights go down, the open joint glints, the rest stay dry. */
   private paintLoss(ctx: CanvasRenderingContext2D, ms: number): void {
-    const { sides, wet, front } = this.props, T = this.tile, dim = clamp(ms / 700);
+    const { sides, wet } = this.props, T = this.tile, dim = clamp(ms / 700), joined = new Set(this.depth.keys());
+    ctx.save();
+    ctx.globalAlpha = clamp(ms / 350);
+    for (const cell of joined) if (!wet.has(cell)) this.pipe(ctx, "wet", cell);
+    ctx.restore();
     ctx.fillStyle = `rgba(16,25,38,${0.46 * dim})`;
     sides.forEach((_, cell) => {
-      if (wet.has(cell) || front?.has(cell)) return;
+      if (joined.has(cell)) return;
       const [x, y] = this.at(cell);
       ctx.fillRect(x, y, T, T);
     });

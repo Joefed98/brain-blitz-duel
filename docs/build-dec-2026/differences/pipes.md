@@ -1,11 +1,14 @@
 # Pipeline (`pipes`): what still differs from the signed pictures
 
-Build sheets: `docs/design/build-sheets-dec-2026/pipes/play.jpg` and `ends.jpg`. Most visible first.
+From the sheets in `docs/design/build-sheets-dec-2026/pipes/`, made at 375x667 and 390x844 by `bun scripts/shots/signed-compare.ts pipes` with the ends played out (`scripts/shots/round-ends/pipes.ts`). Most visible first.
 
-1. **Water countdown and turn costs.** The old screen's visible countdown and its cost labels are gone, as signed; both are still spoken for a screen reader.
-2. **Box words.** The picture's rows read "Network sealed / Fill speed / Minimum turns" and "10 turns without a spill". The box shows the names and the line the stored score carries.
-3. **Grille bars.** The finish sheet draws the wall's grilles with level bars, the look sheet with upright ones. The look wins, so they stay upright in the finish.
-4. **Shut valve.** It has a faint breathing glow in play that a still picture cannot show.
-5. **Notched phones.** The wall fades to the page's black over the notch and home-bar strips (about 64 px past each). The pictures have no strips.
+1. **Size of the finish board.** Signed draws the finishes on a 5 by 5 wall with 78 px cells. The built sheets are Normal's own 7 by 7 deal, with 55 px cells at 390 wide, so pipes, valve and grilles are 30% smaller. Easy (5 by 5) matches the signed cell size.
+2. **Clock after an early win.** The header shows a red 0 through the finish and the box; signed keeps the ring part full. Practice sends 0 once the answer is in (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : …}`), for every game. It is shared code, so it was left and reported.
+3. **Box rows.** Signed reads "Network sealed / Fill speed / Minimum turns" with 150, 24, 20 and "10 turns without a spill". Built reads "Finish / Par / Speed" and "Solved in 14.8 s"; a loss reads "Progress 125", "Time 120 s of 120", "48 of 49 tiles joined" where signed has "Sealed pipe progress", "Completion 0" and "One outlet turned away". Names, figures and line are the stored ones.
+4. **Water on a loss.** Every joined pipe is shown holding water, as signed, even where the last spill had already drained in play.
+5. **Grille bars** are upright in the finish as in play. The finish picture draws them level; the look picture draws them upright, and the look is newer.
 
-Not a difference in the picture, but in the note: "anticlockwise stays long press or swipe". On `pipesRev` 6 the code turns by which half of a cell is tapped (left half anticlockwise, right half clockwise). Controls were left as they are.
+Not in a picture:
+
+- Notched phones: the wall fades to the page's black over the notch and home-bar strips.
+- The shut valve has a faint breathing glow in play.

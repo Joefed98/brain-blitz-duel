@@ -36,7 +36,8 @@ import { usesPatternNov15 } from "@/lib/duel/patternNov15";
 import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { decodePipesLog, encodePipesLog, PIPES_EVENT_CAP, quarterTurns, runPipes, sealedPipes, type PipesEvent } from "@/lib/duel/pipesValve";
 import { serverNow } from "@/lib/duel/clock";
-import { LookStage, PlayActions, PlayButton, PlayCount } from "@/components/puzzles/pattern/looks/LookStage";
+import { PlayActions, PlayCount } from "@/components/frame/Placement";
+import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
 import { PipelineBoard, type PipelineFlow } from "@/components/puzzles/pattern/looks/PipelineBoard";
 import { PipelineBox } from "@/components/puzzles/pattern/looks/PipelineBox";
 import { PipelineWall } from "@/components/puzzles/pattern/looks/PipelineWall";
@@ -560,6 +561,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "pipes" }: 
 
   // The round's in-world finish (the puzzle frame's useBoardFinish; pipesFx.ts). The win starts as the network fills
   // (the solve), so the verdict's call only waits out what is left of it; the loss plays at the buzzer.
+  useLookFinish("pipes", true);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const finishAt = useRef<{ kind: "win" | "loss"; at: number } | null>(null);
   const startFinish = useCallback((kind: "win" | "loss") => {
@@ -979,7 +981,7 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
   useSolveMoment(filled, "pipes.solve");
   useFrameProgress(run.wet.size, cells, "filled");
   const par = puzzle.par ?? 0;
-  const finish = useLookFinish("pipes", PIPELINE_FINISH_MS, (kind) => soundCue(kind === "win" ? "pipes.valve" : "pipes.leak"));
+  const finish = useLookFinish("pipes");
 
   // The water's sounds: each layer it takes in, and a spill.
   const heard = useRef({ wet: run.wet.size, spills: run.spills });
@@ -1003,7 +1005,7 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
   }, [filled, locked, onSubmit, answer]);
 
   const now = useRef<{ act: (cell: number, dir: TurnDir) => void }>({ act: () => {} });
-  const busy = locked || filled || submitted.current;
+  const busy = locked || filled || submitted.current || finish !== null;
   /** Logs one action at this moment; the water moves first, so a pipe that has just gone wet stays as it is. */
   const log = (e: { k: "open" | "reset" } | { k: "turn"; cell: number; dir: 1 | -1 }): boolean => {
     if (busy || eventsRef.current.length >= PIPES_EVENT_CAP) return false;
@@ -1082,8 +1084,8 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
       }
       actions={
         <PlayActions>
-          <PlayButton icon="undo" label="Undo" disabled={busy || undoAt < 0} onClick={undo} data-pipes-undo="" />
-          <PlayButton icon="reset" label="Reset" armed={resetArmed} disabled={busy || (!back && run.water !== "on")} onClick={reset} data-pipes-reset="" />
+          <CornerButton icon="undo" label="Undo" disabled={busy || undoAt < 0} onClick={undo} data-pipes-undo="" />
+          <CornerButton icon="reset" label="Reset" armed={resetArmed} disabled={busy || (!back && run.water !== "on")} onClick={reset} data-pipes-reset="" />
         </PlayActions>
       }
     >
