@@ -134,7 +134,7 @@ function Rooms() {
         </div>
 
         {/* Join with a code: the page's one gold button. */}
-        <Panel as="section" pad aria-label="Join a room" className="rl-panel">
+        <Panel as="section" pad aria-label="Quick play" className="rl-panel">
           <div className="rl-field">
             <label htmlFor="name" className="rl-label">
               {accountName ? "Playing as" : "Display name"}
