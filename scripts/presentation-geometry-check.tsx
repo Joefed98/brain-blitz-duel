@@ -25,6 +25,7 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   minigolf: "minigolf", pool: "pool", curling: "curling", blockfall: "blockfall", alleyroll: "alleyroll", ricochet: "ricochet", bastion: "bastion",
   downhill: "downhill",
   slipstream: "slipstream",
+  outpost: "outpost",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   matchup: "the sparkly purple velvet over the whole screen, behind the header too (world centred)",
@@ -75,6 +76,7 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   bastion: "the dusk sky, the field and the stone wall carried out to the sides, the wall settling darker below",
   downhill: "the piste's snow, its fences and the mountain beyond run on below and beside the world; with 3D on, the 3D frame's own edge carried out",
   slipstream: "the velodrome's hall, banked boards and riders run on beside and below the world; with 3D on, the 3D frame's own edge carried out",
+  outpost: "the valley's meadow runs on to the foot of the screen; on a computer the river and the roads run on to its sides",
 };
 
 // Markup and analytic geometry only: no browser and no simulated layout engine.
