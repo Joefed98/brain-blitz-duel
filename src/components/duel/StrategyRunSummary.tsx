@@ -117,13 +117,17 @@ export const SUMMARY_COLOUR7 = "#2FE3E6"; // design-lint-ignore
 /**
  * One of Gemstone's gems as the game draws it (the polish plan's C2.1, 20 Nov 2026: the flat-cut code gems, no rendered
  * stones), painted once into a small canvas by the game's own painter, loaded on demand so the reveal stays light.
- * `colour` is the goal's colour index (0–5, then 6 for matchupRev 13 Expert's seventh, the heart).
+ * `colour` is the goal's colour index (0–5, then 6 for matchupRev 13 Expert's seventh, the heart); `cut` draws the deep
+ * faceted gems of the December 2026 look (matchupRev 16).
  */
-function GemPiece({ colour, size, dim }: { colour: number; size: number; dim: boolean }) {
+function GemPiece({ colour, size, dim, cut }: { colour: number; size: number; dim: boolean; cut: boolean }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     let live = true;
-    void Promise.all([import("@/lib/arcade/matchup.renderer"), import("@/lib/arcade/matchup")]).then(([art, sim]) => {
+    const painter = cut
+      ? import("@/lib/arcade/matchupCut.renderer").then((art) => art.drawCutGem)
+      : import("@/lib/arcade/matchup.renderer").then((art) => (c: CanvasRenderingContext2D, kind: number, x: number, y: number, r: number) => art.paintMatchupGem(c, kind, x, y, r, 0));
+    void Promise.all([painter, import("@/lib/arcade/matchup")]).then(([paint, sim]) => {
       const canvas = ref.current;
       const ctx = canvas?.getContext("2d");
       if (!live || !canvas || !ctx) return;
@@ -131,12 +135,12 @@ function GemPiece({ colour, size, dim }: { colour: number; size: number; dim: bo
       canvas.width = Math.round(size * k);
       canvas.height = Math.round(size * k);
       ctx.setTransform(k, 0, 0, k, 0, 0);
-      art.paintMatchupGem(ctx, sim.matchupKindOfColour(colour), size / 2, size / 2, size * 0.44, 0);
+      paint(ctx, sim.matchupKindOfColour(colour), size / 2, size / 2, size * 0.44);
     });
     return () => {
       live = false;
     };
-  }, [colour, size]);
+  }, [colour, size, cut]);
   return <canvas ref={ref} width={size} height={size} style={{ width: size, height: size }} aria-hidden="true" className="srs-piece" data-dim={dim ? "" : undefined} data-gem-colour={colour} />;
 }
 
@@ -157,7 +161,7 @@ function GemstoneSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answe
         {(goals ?? Array.from({ length: goalFrac?.[1] ?? 6 }, (_, i) => ({ colour: i, need: 0, left: i < (goalFrac?.[0] ?? 0) ? 0 : 1 }))).map((g) => (
           <span key={g.colour} className="srs-cell" data-done={g.left === 0 ? "" : undefined}>
             <span className="srs-disc">
-              <GemPiece colour={g.colour} size={38} dim={g.left > 0} />
+              <GemPiece colour={g.colour} size={38} dim={g.left > 0} cut={puzzle.type === "matchup" && (puzzle.matchupRev ?? 0) >= 16} />
               {g.left === 0 ? (
                 <span className="srs-tick">
                   <Icon name="check" size={18} />

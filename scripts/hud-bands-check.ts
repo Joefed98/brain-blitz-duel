@@ -188,6 +188,12 @@ async function seenFor(type: string, band: { top: number; bottom?: number; stamp
       const canvases = new Map();
       for (const state of run.states) {
         const tick = (state as { tick: number }).tick;
+        // Native pixel reads are only freed between turns: give them one now and then, or a game of many sprites runs out of memory.
+        if (seen.frames % 40 === 39) {
+          await new Promise((next) => setImmediate(next));
+          Bun.gc(true);
+          await new Promise((next) => setImmediate(next));
+        }
         const r = await measureState(type, art, state, layout, band, canvases, clockFor(n, tick));
         seen.frames++;
         seen.wide += r.wide;

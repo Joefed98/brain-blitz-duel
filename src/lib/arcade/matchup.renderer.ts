@@ -10,6 +10,7 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { fxAmount, fxMemory, strategyFx } from "./strategyFx";
 import { strategyArtVersion, strategyImage } from "./strategyArt";
 import type { CanvasSize } from "./engine";
+import { CUT_FINISH_MS, cutLayout, drawCutFinish, drawCutScene, drawCutSelection, drawCutSwap } from "./matchupCut.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import { MATCHUP_FX, fxSpecAt } from "./arcadeFxGames.renderer";
@@ -58,6 +59,11 @@ function useLayout(state: MatchupState): void {
  * height; matchupRev 16's eight rows sit at its foot, its previews in the two rows above (`rows`).
  */
 export function gemLayout({ width, height }: CanvasSize, rows = 10) {
+  // matchupRev 16's eight rows: the signed look's own layout (matchupCut.renderer.ts).
+  if (rows === MATCHUP_ROWS) {
+    const g = cutLayout({ width, height });
+    return { goalCentre: g.goals.h * 0.4, x: g.x, y: g.y, w: g.w, h: g.h, strip: g.goals.y - (g.y + g.h * MATCHUP_ROWS), goals: g.goals.h };
+  }
   const unit = Math.min(1, width / 320, height / 540);
   const head = 52 * unit,
     strip = 34 * unit,
@@ -1403,14 +1409,30 @@ function drawSceneWorld(ctx: CanvasRenderingContext2D, state: MatchupState, size
 }
 
 export function drawMatchupArt(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize): void {
+  if (state.queue16) return drawCut(ctx, state, size);
   drawScene(ctx, state, size);
   if (matchupShowsFinish(state)) drawMatchupFinish(ctx, state, size);
 }
 
 export function drawMatchupArtAnimated(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize, elapsedMs: number): void {
+  if (state.queue16) return drawCut(ctx, state, size, elapsedMs);
   drawScene(ctx, state, size, { animationMs: elapsedMs });
   if (matchupShowsFinish(state)) drawMatchupFinish(ctx, state, size);
 }
+
+/** matchupRev 16 on (the December 2026 look): its own table, tray, cut gems and goal row; the shared HUD values noted. */
+function drawCut(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize, animationMs?: number): void {
+  useLayout(state);
+  if (!hudInWorld()) noteSixGoals(state);
+  drawCutScene(ctx, state, size, { animationMs: animationMs ?? null });
+}
+/** Its signed finish at `p` (0 to 1), and the finishes' lengths. */
+export function drawMatchupRoundEnd(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize, won: boolean, p: number): void {
+  useLayout(state);
+  if (!hudInWorld()) noteSixGoals(state);
+  drawCutFinish(ctx, state, size, won, p);
+}
+export const MATCHUP_FINISH_MS = CUT_FINISH_MS;
 
 /** Stage 12 F5 (5 Dec 2026): a finished six-goal run (matchupRev 12+) ends on the Strategy family's plaque. */
 export const matchupShowsFinish = (state: MatchupState): boolean => !!state.six && matchupGame.isOver(state);
@@ -1506,6 +1528,7 @@ function drawMatchupFinish(ctx: CanvasRenderingContext2D, state: MatchupState, s
 
 /** Selected gem glows gold. */
 export function drawMatchupArtSelection(ctx: CanvasRenderingContext2D, size: CanvasSize, row: number, col: number): void {
+  if (SIX && L.rows === MATCHUP_ROWS) return drawCutSelection(ctx, size, row, col);
   withSixZoom(ctx, size, () => drawSelection(ctx, size, row, col));
 }
 
@@ -1553,6 +1576,11 @@ export function drawMatchupSwap(
   tween: MatchupSwapTween,
   elapsedMs: number,
 ): void {
+  if (state.queue16) {
+    useLayout(state);
+    if (!hudInWorld()) noteSixGoals(state);
+    return drawCutSwap(ctx, { ...state, heads: tween.before.heads, lastAnimation: [] }, size, tween.before.cells, tween.a, tween.b, matchupSwapProgress(elapsedMs, tween.rejected));
+  }
   const scene = { ...state, heads: tween.before.heads };
   const options = { cells: tween.before.cells, skip: new Set([tween.a, tween.b]) };
   // The two sliding gems are part of the world, so the shared layer's effects (a refused swap's
