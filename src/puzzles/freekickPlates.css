@@ -2,7 +2,7 @@
 .fk-plates {
   position: absolute;
   inset-inline: 0;
-  bottom: 14px;
+  bottom: 16px;
   display: flex;
   justify-content: center;
   gap: 5px;

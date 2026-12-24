@@ -30,6 +30,7 @@ import {
 } from "./downhill";
 import { drawDownhillDay } from "./downhill3.renderer";
 import { drawDownhillHud } from "./downhillHud.renderer";
+import { copyWorld, holdsWorld } from "./onePicture.renderer";
 import { downhillStateCam, dvPoint, dvX, dvZ, DV3_CAM, dv3Skyline, DV_FLAT, DV_HUD_H, DV_PX_PER_M, type HillCam } from "./downhillView";
 
 export const DOWNHILL_WORLD_W = DH_W;
@@ -884,9 +885,18 @@ export function drawDownhill(ctx: CanvasRenderingContext2D, s: DownhillState, si
 
 /** The play screen's frame: the world, then the view carried on past its edges (downhillAmbient). */
 export function drawDownhillPlay(ctx: CanvasRenderingContext2D, s: DownhillState, size: CanvasSize): void {
+  if (s.rev >= DOWNHILL_REV && holdsWorld(beyond, ctx, W, H, size)) {
+    // The signed look is drawn once, behind, and the box copied out of it.
+    onePicture = true;
+    repaintBeyond(s);
+    onePicture = false;
+    copyWorld(beyond, ctx, W, H, size);
+    return;
+  }
   drawDownhill(ctx, s, size);
   repaintBeyond(s);
 }
+let onePicture = false;
 
 /** The sim game with this art (what the stills, reveals and intro draw). */
 export function downhillArtGame(level?: Level | null, rev: number = DOWNHILL_REV_V1): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
@@ -932,6 +942,7 @@ let lastBeyond: DownhillState | null = null;
 const SEAM = 4;
 
 function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: DownhillState): void {
+  if (onePicture) return drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
   ctx.save();
   ctx.beginPath();
   // Only round the world (its own canvas covers the rest), overlapping it by SEAM units: the world's canvas is resampled

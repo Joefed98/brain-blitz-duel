@@ -21,6 +21,7 @@ import { polyPath, project, projectPoly, type ChaseCam, type Projected, type V3 
 import { rivalAt, slipstreamGameFor, slipstreamPlace, SLIPSTREAM_REV_2, SS_DIST, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
 import { drawSlipstreamDay, slipstreamDayScene } from "./slipstream2.renderer";
 import { drawSlipstreamHud, slipstreamOpenAttack, SS_HUD_H, SS_HUD_W } from "./slipstreamHud.renderer";
+import { copyWorld, holdsWorld } from "./onePicture.renderer";
 import { bankAt, lineAt, slipstreamCam, slipstreamRideE, SV_BAND, SV_LAP, SV_TRACK_E, trackE, trackPoint } from "./slipstreamView";
 
 export const SLIPSTREAM_WORLD_W = 390;
@@ -580,9 +581,18 @@ export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState
 
 /** The play screen's frame: the world, then the view carried on past its edges (slipstreamAmbient). */
 export function drawSlipstreamPlay(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize): void {
+  if (dayLook(s) && holdsWorld(beyond, ctx, W, H, size)) {
+    // The signed look is drawn once, behind, and the box copied out of it.
+    onePicture = true;
+    repaintBeyond(s);
+    onePicture = false;
+    copyWorld(beyond, ctx, W, H, size);
+    return;
+  }
   drawSlipstream(ctx, s, size, dayBounds());
   repaintBeyond(s);
 }
+let onePicture = false;
 
 /** The sim game with this art (what the stills, reveals and intro draw). */
 export function slipstreamArtGame(level?: Level | null, rev?: number): ArcadeGame<SlipstreamState, ArcadeInputEvent | null> {
@@ -620,6 +630,10 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Sli
   if (dayLook(s)) {
     // The signed look draws each margin by itself, skipping what lies outside it.
     const whole = dayBounds();
+    if (onePicture) {
+      drawSlipstreamDay(ctx, s, whole);
+      return;
+    }
     for (const m of [{ x0: view.left, y0: view.top, x1: SEAM, y1: view.bottom }, { x0: W - SEAM, y0: view.top, x1: view.right, y1: view.bottom }, { x0: view.left, y0: H - SEAM, x1: view.right, y1: view.bottom }]) {
       if ((m.x1 === SEAM && view.left >= SEAM) || m.x1 <= m.x0 || m.y1 <= m.y0) continue;
       if (m.x1 - m.x0 <= SEAM || m.y1 - m.y0 <= SEAM) continue;
@@ -674,7 +688,7 @@ function repaintBeyond(s: SlipstreamState): void {
     beyondState = null;
     return;
   }
-  if (s === lastBeyond) return;
+  if (s === lastBeyond && !(s.ended && dayLook(s))) return;
   lastBeyond = s;
   const ctx = b.ctx;
   ctx.save();

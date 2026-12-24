@@ -126,21 +126,24 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
     flat(-W, W, za, z + 0.4, mix(SNOW, HAZE, t));
   }
   ctx.lineCap = "butt";
+  // Fainter with distance, each stretch drawn once, and only the lines that show: strokes this long are the dearest thing here.
   for (let i = -40; i <= 40; i++) {
     const x = (i * W) / 40, pass = i % 8 === 0;
-    for (const reach of pass ? [92] : [22, 44, 78]) {
-    ctx.beginPath();
-    let on = false;
-    for (let j = 0; j <= 12; j++) {
-      const z = near + 1.5 + reach * (j / 12) ** 1.7, p = at(x, z);
-      if (!p) continue;
-      if (on) ctx.lineTo(p.x, p.y);
-      else ctx.moveTo(p.x, p.y);
-      on = true;
-    }
-    ctx.strokeStyle = pass ? "rgba(120,146,200,.42)" : "rgba(150,172,218,.1)"; // design-lint-ignore: game art (corduroy)
-    ctx.lineWidth = pass ? 1.5 : 1;
-    ctx.stroke();
+    for (const [from, to, a] of pass ? ([[0, 92, 0.42]] as const) : ([[0, 22, 0.271], [22, 44, 0.19], [44, 78, 0.1]] as const)) {
+      const p0 = at(x, near + 1.5 + from), p1 = at(x, near + 1.5 + to);
+      if (p0 && p1 && (Math.max(p0.x, p1.x) < b.x0 || Math.min(p0.x, p1.x) > b.x1)) continue;
+      ctx.beginPath();
+      let on = false;
+      for (let j = 0, n = pass ? 12 : 5; j <= n; j++) {
+        const p = at(x, near + 1.5 + from + (to - from) * (j / n) ** 1.7);
+        if (!p) continue;
+        if (on) ctx.lineTo(p.x, p.y);
+        else ctx.moveTo(p.x, p.y);
+        on = true;
+      }
+      ctx.strokeStyle = pass ? `rgba(120,146,200,${a})` : `rgba(150,172,218,${a})`; // design-lint-ignore: game art (corduroy)
+      ctx.lineWidth = pass ? 1.5 : 1;
+      ctx.stroke();
     }
   }
 
