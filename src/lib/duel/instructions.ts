@@ -1890,7 +1890,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     divide: {
       goal: "Leave your land, loop back and claim the ground you enclose.",
       how: [
-        { action: "Swipe anywhere", detail: "to steer your spark; your thumb can rest on the gold strip under the board." },
+        { action: "Swipe anywhere", detail: "to steer your spark." },
         { action: "Off your land", detail: "you lay a trail. A spark that touches it cuts it: you lose a life and the land it held." },
         { action: "Back on your land", detail: "the loop closes and the ground you cut off is yours, unless a spark is in it." },
         { action: "Claim the land target", detail: "and enclose the three gold beacons. Three lives, 60 seconds." },
