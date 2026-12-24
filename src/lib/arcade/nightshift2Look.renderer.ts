@@ -11,7 +11,7 @@
  * The bounds rule: every wall, crate, gate and lit tile is drawn on its own tile, so what is seen is what blocks and catches.
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
-import { actionFoot, sceneBottom } from "./actionFoot.renderer";
+import { actionFoot, inActionFoot, sceneBottom } from "./actionFoot.renderer";
 import { actionCanvas, actionGlow, actionHash, clamp01, mix, ramp } from "./actionArt";
 import type { CanvasSize } from "./engine";
 import {
@@ -383,7 +383,7 @@ function still(g: Ctx, f: NsFloor, key: string, scale: number, top: number, heig
     }
     m.set(key, made);
   }
-  if (made) g.drawImage(made.canvas, 0, top, NS_COLS * Q, height);
+  if (made) g.drawImage(made.canvas, 0, top, made.canvas.width / scale, made.canvas.height / scale);
   else paint(g);
 }
 
@@ -778,12 +778,39 @@ export const ns2Loot = (s: NsState): number => Math.min(3, Math.min(s.fi, NS_FLO
 export const NS2_VAN_Y = -0.75 * Q;
 
 let down = 0;
+/** Canvas px to a design px in what is kept: the play canvas's own, used for the strip under it too. */
+let stillScale = 0;
 /** Paints `paint` on the play canvas, then again on the scenery under it, from the one camera. */
 export function ns2Down(c: Ctx, size: CanvasSize, paint: (c: Ctx) => void): void {
   down = sceneBottom(c, size.width, size.height);
   paint(c);
   actionFoot(c, size.width, size.height, paint);
   down = 0;
+}
+
+/** The dark round the edges of the view: soft, so painted once, small, for the view's height, and drawn stretched. */
+let edges: { H: number; canvas: HTMLCanvasElement } | null = null;
+function vignette(c: Ctx, H: number, a: number): void {
+  const paint = (g: Ctx) => {
+    const q = g.createRadialGradient(W / 2, H * 0.52, H * 0.36, W / 2, H * 0.52, H * 0.8);
+    q.addColorStop(0, "rgba(2,4,16,0)");
+    q.addColorStop(1, "rgba(2,4,16,1)");
+    g.fillStyle = q;
+    g.fillRect(0, 0, W, H);
+  };
+  if (edges?.H !== H) {
+    const made = actionCanvas(W / 2, H / 2);
+    if (made) {
+      made.ctx.scale(0.5, 0.5);
+      paint(made.ctx);
+    }
+    edges = made ? { H, canvas: made.canvas } : null;
+  }
+  const was = c.globalAlpha;
+  c.globalAlpha = was * a;
+  if (edges) c.drawImage(edges.canvas, 0, 0, W, H);
+  else paint(c);
+  c.globalAlpha = was;
 }
 
 /** The whole picture: play when `o` holds only a camera and a clock, a finish's frame otherwise. */
@@ -804,7 +831,9 @@ export function ns2Scene(c: Ctx, s: NsState, size: CanvasSize, o: Ns2Scene): voi
   const red = o.alarm === true;
   // One canvas px is one screen px of the still layers, up to two a design px.
   const t0 = c.getTransform?.();
-  const scale = Math.min(2, Math.max(0.5, Math.round(geo.z * Math.abs(t0?.a ?? 1) * 100) / 100));
+  const px = geo.z * Math.abs(t0?.a ?? 1);
+  if (!inActionFoot() || !stillScale) stillScale = Math.min(2, Math.max(0.5, px));
+  const scale = stillScale;
   const low = arcadeReducedEffects();
 
   c.save();
@@ -812,7 +841,8 @@ export function ns2Scene(c: Ctx, s: NsState, size: CanvasSize, o: Ns2Scene): voi
   c.beginPath();
   c.rect(0, 0, W, H);
   c.clip();
-  c.translate(-cam.x, -cam.y);
+  // To the whole canvas px: the still layers go on one for one, which is several times quicker.
+  c.translate(-Math.round(cam.x * px) / px, -Math.round(cam.y * px) / px);
 
   const up = above(fi) * Q;
   const tall = NS_ROWS * Q + up;
@@ -1001,11 +1031,7 @@ export function ns2Scene(c: Ctx, s: NsState, size: CanvasSize, o: Ns2Scene): voi
   if (!s.ended && s.fi > 0 && s.fTick < 26) box(c, 0, 0, W, H, `rgba(2,4,14,${0.9 * (1 - ramp(0, 26, s.fTick))})`);
   const dark = o.on ? 1 - o.on(Math.floor((cam.y + H / 2) / Q)) : 1;
   if (!low && dark > 0) {
-    const q = c.createRadialGradient(W / 2, H * 0.52, H * 0.36, W / 2, H * 0.52, H * 0.8);
-    q.addColorStop(0, "rgba(2,4,16,0)");
-    q.addColorStop(1, `rgba(2,4,16,${0.46 * dark})`);
-    c.fillStyle = q;
-    c.fillRect(0, 0, W, H);
+    vignette(c, H, 0.46 * dark);
   }
   // Out of the picture: the gold's own light, then the open exit's, comes in at the edge it lies past.
   if (!s.ended) {

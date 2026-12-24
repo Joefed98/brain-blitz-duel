@@ -47,7 +47,7 @@ export function swLeaf(g: Ctx, x: number, y: number, a: number, L: number, w: nu
 /* ---------------------------------------------------------------- the layers */
 
 /** `paint` over one turn of a layer, its edges running on into each other, kept and laid across the picture at `shift`. */
-function tiled(g: Ctx, key: string, shift: number, y0: number, h: number, paint: (g: Ctx) => void, base?: (g: Ctx) => void): void {
+function tiled(g: Ctx, key: string, shift: number, y0: number, h: number, paint: (g: Ctx) => void, base?: (g: Ctx) => void, top?: (g: Ctx) => void): void {
   const at = -(((shift % SW_TILE) + SW_TILE) % SW_TILE);
   const all = (q: Ctx) => {
     base?.(q);
@@ -57,6 +57,7 @@ function tiled(g: Ctx, key: string, shift: number, y0: number, h: number, paint:
       paint(q);
       q.restore();
     }
+    top?.(q);
   };
   for (const x of [at, at + SW_TILE]) if (x < SW_W && x > -SW_TILE) kept(g, key, x, 0, [0, y0, SW_TILE, h], all);
 }
@@ -147,9 +148,11 @@ export function swNear(g: Ctx, shift: number, V: number, ry: number): void {
   tiled(g, `sw:near:${Math.round(V)}`, shift, 0, ry + 6, (c) => {
     for (const [x, w] of [[26, 42], [206, 34], [338, 50], [470, 36], [600, 46], [702, 32]] as const) trunk(c, x, w, ry + 2, TEAL, "#7FD0A4");
     for (const [x, n, L, sd] of [[14, 8, 46, 2], [150, 6, 30, 5], [262, 6, 30, 9], [378, 8, 48, 4], [520, 6, 32, 7], [648, 8, 42, 12]] as const) reeds(c, x, ry + 3, n, L, ["#0D4432", "#1C6A4A", "#46A070"], sd);
+  }, undefined, (c) => {
+    // The haze over the ground.
+    c.fillStyle = lin(c, 0, V * 0.6, 0, ry, [[0, "rgba(130,230,190,0)"], [1, "rgba(130,230,190,0.32)"]]);
+    c.fillRect(0, V * 0.6, SW_TILE, ry - V * 0.6);
   });
-  g.fillStyle = lin(g, 0, V * 0.6, 0, ry, [[0, "rgba(130,230,190,0)"], [1, "rgba(130,230,190,0.32)"]]);
-  g.fillRect(0, V * 0.6, SW_W, ry - V * 0.6);
 }
 
 /** Flat bands of water with crisp lines of light on them, from the sim's own line down. */

@@ -9,6 +9,7 @@
  * lives are the crane's three warning lamps. Nothing here is read by the sim, a grader or the server; the memory below holds
  * only what was last drawn.
  */
+import { kept } from "./actionFlat.renderer";
 import { actionArtVersion, actionCanvas, actionGlow, actionHash, actionImage, clamp01, mix, ramp, type ActionArtName } from "./actionArt";
 import { actionFoot, sceneBottom } from "./actionFoot.renderer";
 import { reducedMotion } from "./art.renderer";
@@ -95,6 +96,23 @@ export interface Sk15Back {
   up: number;
   moonLeft: boolean;
 }
+const sheets = new Map<string, HTMLCanvasElement>();
+/** A sheet of city `w` design px wide at (x, y): in play, where its size stays put, from a copy at the canvas's own size. */
+function layCity(g: Ctx, name: string, img: HTMLImageElement, x: number, y: number, w: number, still: boolean): void {
+  const h = (w * img.height) / img.width;
+  const m = g.getTransform();
+  const wide = Math.round(w * m.a);
+  if (!still || wide < 1) return void g.drawImage(img, x, y, w, h);
+  let c = sheets.get(name);
+  if (!c || c.width !== wide) {
+    const made = actionCanvas(wide, h * m.a);
+    if (!made) return void g.drawImage(img, x, y, w, h);
+    made.ctx.imageSmoothingQuality = g.imageSmoothingQuality;
+    made.ctx.drawImage(img, 0, 0, made.canvas.width, made.canvas.height);
+    sheets.set(name, (c = made.canvas));
+  }
+  g.drawImage(c, (Math.round(x * m.a + m.e) - m.e) / m.a, (Math.round(y * m.a + m.f) - m.f) / m.a, c.width / m.a, c.height / m.a);
+}
 function paintBack(g: Ctx, f: Sk15Frame, o: Sk15Back): void {
   const high = clamp01((o.ground / 10 - 60) / 120);
   const lift = mix(-18, 0, f.tall) * (o.back > 0 ? 0 : 1);
@@ -129,7 +147,7 @@ function paintBack(g: Ctx, f: Sk15Frame, o: Sk15Back): void {
     if (img) {
       const w = 430 * size;
       const h = (w * img.height) / img.width;
-      g.drawImage(img, SK15_W / 2 - w / 2, y - h, w, h);
+      layCity(g, name, img, SK15_W / 2 - w / 2, y - h, w, o.back === 0);
       if (y < f.H) {
         g.fillStyle = ["#9c5580", "#7c4678", "#552f70"][i]!;
         g.fillRect(f.left, y - 0.5, f.W, f.H - y + 1);
@@ -154,25 +172,29 @@ interface Layer {
   canvas: HTMLCanvasElement;
   ctx: Ctx;
   key: string;
+  /** Its px to a design px. */
+  px: number;
 }
 const layers = new WeakMap<Ctx, Layer>();
 /** The night behind, painted once and laid down again until the camera moves or a picture arrives. */
 export function sk15Backdrop(ctx: Ctx, f: Sk15Frame, o: Sk15Back, light = 0, home: Ctx = ctx): void {
-  const px = Math.min(2, Math.max(1, Math.round(ctx.getTransform().a * 100) / 100 || 1));
+  const px = Math.min(2, Math.max(1, ctx.getTransform().a || 1));
   const w = Math.ceil(f.W * px);
   const h = Math.ceil(f.H * px);
   let layer = layers.get(home);
+  // At its own size, one of its px to one of the canvas's: several times quicker than stretched by a hair.
+  const lay = (q: Layer) => ctx.drawImage(q.canvas, f.left, 0, q.canvas.width / q.px, q.canvas.height / q.px);
   if (home !== ctx) {
-    if (layer) ctx.drawImage(layer.canvas, f.left, 0, f.W, f.H);
+    if (layer) lay(layer);
     return;
   }
-  if (!layer || layer.canvas.width !== w || layer.canvas.height !== h) {
+  if (!layer || layer.canvas.width !== w || layer.canvas.height !== h || layer.px !== px) {
     const made = actionCanvas(w, h);
     if (!made || made.canvas.width !== w) {
       paintBack(ctx, f, o);
       return;
     }
-    layers.set(ctx, (layer = { ...made, key: "" }));
+    layers.set(ctx, (layer = { ...made, key: "", px }));
   }
   const key = `${o.ground.toFixed(1)}:${o.back.toFixed(3)}:${o.up.toFixed(2)}:${o.moonLeft}:${actionArtVersion()}`;
   if (layer.key !== key) {
@@ -180,12 +202,12 @@ export function sk15Backdrop(ctx: Ctx, f: Sk15Frame, o: Sk15Back, light = 0, hom
     layer.ctx.setTransform(px, 0, 0, px, -f.left * px, 0);
     paintBack(layer.ctx, f, o);
   }
-  ctx.drawImage(layer.canvas, f.left, 0, f.W, f.H);
+  lay(layer);
   if (light > 0.01) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = light;
-    ctx.drawImage(layer.canvas, f.left, 0, f.W, f.H);
+    lay(layer);
     ctx.restore();
   }
 }
@@ -520,9 +542,15 @@ export function sk15Street(ctx: Ctx, f: Sk15Frame, cam: Sk15Cam, wide: number, f
   const near = actionImage(front ? "skyline/streetfront" : "skyline/street");
   const far = actionImage(front ? "skyline/widefront" : "skyline/wide");
   const spread = f.W > SK15_W + 2 ? 1 : wide;
+  const street = (img: HTMLImageElement, up: number) => {
+    const h = (SK15_W * img.height) / img.width;
+    const put = (g: Ctx, x: number, y: number, z: number) => g.drawImage(img, x, y, SK15_W * z, h * z);
+    if (cam.z === 1) kept(ctx, `sk:street:${front}`, 0, cam.ground - up, [0, 0, SK15_W, h], (g) => put(g, 0, 0, 1));
+    else put(ctx, sx(cam, 0), cam.ground - up * cam.z, cam.z);
+  };
   if (front) {
     // The site fence, the street lamps, the trees and the cars, over the tower's foot.
-    if (near && spread < 1) ctx.drawImage(near, sx(cam, 0), cam.ground - 86 * cam.z, SK15_W * cam.z, (SK15_W * cam.z * near.height) / near.width);
+    if (near && spread < 1) street(near, 86);
     if (far && spread > 0) {
       const k = cam.z / 0.66;
       ctx.save();
@@ -533,7 +561,7 @@ export function sk15Street(ctx: Ctx, f: Sk15Frame, cam: Sk15Cam, wide: number, f
     return;
   }
   if (spread < 1) {
-    if (near) ctx.drawImage(near, sx(cam, 0), cam.ground - 286 * cam.z, SK15_W * cam.z, (SK15_W * cam.z * near.height) / near.width);
+    if (near) street(near, 286);
     else {
       ctx.fillStyle = "#1c1a30";
       ctx.fillRect(f.left, cam.ground + 14, f.W, f.H);

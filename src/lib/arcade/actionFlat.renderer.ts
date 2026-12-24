@@ -2,6 +2,7 @@
  * The flat 2D Action games' drawing kit (Moon Climb and Grappler, December 2026; display only): plain shapes, gradients and
  * tints, and pictures kept at the canvas's own scale so a frame costs a few drawImage calls. No game's look lives here.
  */
+import { inActionFoot } from "./actionFoot.renderer";
 import { actionCanvas, clamp01, mix } from "./actionArt";
 
 export type Ctx = CanvasRenderingContext2D;
@@ -100,10 +101,10 @@ const pictures = new Map<string, { image: HTMLCanvasElement; scale: number }>();
  */
 export function kept(g: Ctx, key: string, x: number, y: number, box: readonly [number, number, number, number], paint: (g: Ctx) => void, limit = 90): void {
   const m = g.getTransform();
-  const scale = Math.min(3, Math.max(0.25, Math.round(Math.hypot(m.a, m.b) * 100) / 100));
+  const scale = Math.min(3, Math.max(0.25, Math.hypot(m.a, m.b)));
   const [x0, y0, w, h] = box;
   let made = pictures.get(key);
-  if (!made || Math.abs(made.scale - scale) > 0.005) {
+  if (!made || (Math.abs(made.scale - scale) > 0.0005 && !inActionFoot())) {
     const c = actionCanvas(Math.ceil(w * scale), Math.ceil(h * scale));
     if (!c) {
       g.save();
@@ -119,5 +120,12 @@ export function kept(g: Ctx, key: string, x: number, y: number, box: readonly [n
     if (pictures.size >= limit) pictures.delete(pictures.keys().next().value!);
     pictures.set(key, made);
   }
-  g.drawImage(made.image, x + x0, y + y0, made.image.width / scale, made.image.height / scale);
+  // On whole canvas px where nothing is turned: one of its px to one of the canvas's is several times quicker to draw.
+  let X = x + x0;
+  let Y = y + y0;
+  if (m.b === 0 && m.c === 0 && m.a === m.d && m.a === made.scale) {
+    X = (Math.round(X * scale + m.e) - m.e) / scale;
+    Y = (Math.round(Y * scale + m.f) - m.f) / scale;
+  }
+  g.drawImage(made.image, X, Y, made.image.width / made.scale, made.image.height / made.scale);
 }
