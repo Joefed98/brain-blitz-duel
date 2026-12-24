@@ -53,3 +53,13 @@ export function framesLate(ctx: { canvas?: unknown }): boolean {
   else had.late = gap > LATE ? had.late + 1 : Math.max(0, had.late - 0.25);
   return (late = had.quick >= 5 && had.late >= 5);
 }
+
+/**
+ * Asked by a 3D view as it draws: throws once its frames run far behind, or, on a machine that draws WebGL without a GPU,
+ * once it keeps missing 60. The stage takes the throw as it takes any view that can't draw: 2D from that frame on, in its
+ * light version.
+ */
+export function leave3dIfSlow(host: { software: boolean; renderer?: { domElement: unknown } | null }): void {
+  const canvas = { canvas: host.renderer?.domElement };
+  if (framesBehind(canvas) || (host.software && framesLate(canvas))) throw new Error("too slow for 3D");
+}

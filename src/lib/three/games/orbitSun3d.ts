@@ -15,6 +15,7 @@ import { LOOKS, orbitArtReady, orbitImage, ORDER, type World } from "@/lib/arcad
 import type { CanvasSize } from "@/lib/arcade/engine";
 import type { OrbitRaceState } from "@/lib/arcade/orbitRace";
 import { castOrbitSun, CRAFT_UNITS, type SunCast, type SunPiece } from "@/lib/arcade/orbitSun.renderer";
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import type { ThreeHost } from "../host";
 import { loadProps, type PropSet } from "../loader";
 import type { ThreeView } from "../view";
@@ -380,6 +381,7 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
   }
 
   draw(_state: Readonly<OrbitRaceState>, _size: CanvasSize, ratio: number): void {
+    leave3dIfSlow(this.host);
     this.ratio = ratio;
   }
 

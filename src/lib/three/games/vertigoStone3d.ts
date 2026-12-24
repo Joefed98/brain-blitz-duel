@@ -20,6 +20,7 @@ import { KIT, vertigoArtReady, vgImage } from "@/lib/arcade/vertigoArt.renderer"
 import { VG_BALL, type VgBallPose } from "@/lib/arcade/vertigoBall";
 import { castStone, ISLE_R, islesOf, pierAt, solid, type StoneCast } from "@/lib/arcade/vertigoStone.renderer";
 import { VG_HOVER, vgHeading, vgPieceLayout, vgScenePt, vgStateLayout, type VgLayout } from "@/lib/arcade/vertigoView";
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import type { ThreeHost } from "../host";
 import { loadProps, type PropSet } from "../loader";
 import { foot3d } from "./actionFoot3d";
@@ -906,6 +907,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
   }
 
   draw(_state: Readonly<VgState>, _size: CanvasSize, ratio: number): void {
+    leave3dIfSlow(this.host);
     this.ratio = ratio;
   }
 

@@ -17,6 +17,7 @@ import type { CanvasSize } from "@/lib/arcade/engine";
 import { CAVE_CRUMBLE, CAVE_CRYSTAL, type CaveSpan, type CaveState } from "@/lib/arcade/flipCave";
 import { castCave, type CaveCast, type CaveEye, type Course, drawCave, FAR, HALF, sunk, UNIT } from "@/lib/arcade/flipCave.renderer";
 import { cvImage, flipCaveArtReady, type CvPose } from "@/lib/arcade/flipCaveArt.renderer";
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import { type Captain3D, loadCaptain } from "../captain3d";
 import { CAPTAIN_POSES } from "../captain3d.data";
 import { type CaptainPose, mixPose } from "../captainPose";
@@ -410,6 +411,7 @@ class FlipCaveView implements ThreeView<CaveState> {
   }
 
   draw(_state: Readonly<CaveState>, _size: CanvasSize, ratio: number): void {
+    leave3dIfSlow(this.host);
     this.ratio = ratio;
   }
 

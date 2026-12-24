@@ -19,6 +19,7 @@ import { type CastPiece, castField, type FieldCast, FIELD_GUN, fieldArtReady, fi
 import { VALLEY_H, VALLEY_W, type ValleyState } from "@/lib/arcade/bastionValley";
 import { drawValley } from "@/lib/arcade/bastionValley.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import type { ThreeHost } from "../host";
 import { loadProps, type PropSet } from "../loader";
 import { cameraMatrices } from "../projection";
@@ -468,6 +469,7 @@ export class BastionValleyView implements ThreeView<ValleyState> {
   }
 
   draw(_state: Readonly<ValleyState>, _size: CanvasSize, ratio: number): void {
+    leave3dIfSlow(this.host);
     this.ratio = ratio;
   }
 
