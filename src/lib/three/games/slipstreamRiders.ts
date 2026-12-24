@@ -4,9 +4,11 @@
  * and throw their arms wide by moving their hips, hands and feet; athleteRig.ts solves the rest.
  */
 import { Group, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Skeleton, type Texture } from "three";
+import { captain3D, type Captain3D } from "../captain3d";
 import type { PropSet } from "../loader";
 import { mixPose, Rig, rigMesh, rigPaint, rigRot, rigSkeleton, type Pose, type RigData, type V3 } from "./athleteRig";
 import { contact } from "./nightKit";
+import { CAP_M, ridePoseCaptain } from "./sportsCaptainPose";
 import { SLIPSTREAM_KIT, SLIPSTREAM_RIG, SLIPSTREAM_SUITS } from "./slipstreamRiders3d.data";
 
 /** Skin and socks, by rider (1 to 5: red, blue, green, purple, white), as the mockup cast them. */
@@ -72,34 +74,61 @@ const paintOf = (skin: string, sock: string, more: Readonly<Record<string, strin
   return more[k] ?? (k === "skin" ? skin : k === "sock" ? sock : (KIT[k] ?? null));
 };
 
+/** The track bike's pieces on `g`: its wheels and cranks each turned about their own axle. */
+function trackBike(g: Group, props: PropSet, paint: (i: number) => string | null, steel: MeshStandardMaterial, shadows: boolean): { crank: Mesh; wheels: Mesh[] } {
+  const part = (name: string, y: number, z: number): Mesh => {
+    const x = new Mesh(rigPaint(need(props, `bike_${name}`), paint).translate(0, -y, -z), steel);
+    x.position.set(0, y, z);
+    x.castShadow = shadows;
+    g.add(x);
+    return x;
+  };
+  part("frame", 0, 0);
+  const wheels = [part("rear", BIKE.rear[0], BIKE.rear[1]), part("front", BIKE.front[0], BIKE.front[1])];
+  const c = contact(0.45);
+  c.scale.set(0.6, 1.8, 1);
+  c.position.y = 0.012;
+  g.add(c);
+  return { crank: part("crank", BIKE.bb, 0), wheels };
+}
+
+/** The Captain on his navy bike with gold tape, standing at the origin facing +z: the one final model, in the signed poses. */
+export class CaptainRider {
+  readonly g = new Group();
+  readonly him: Captain3D | null;
+  private readonly bike: { crank: Mesh; wheels: Mesh[] };
+  constructor(props: PropSet, captain: PropSet | null, lite: boolean) {
+    const kit = { frame: "#1b2468", disc: "#10131b", tape: "#f0ac1c", carbon: "#0e1015" }; // design-lint-ignore: 3D game art (his bike)
+    this.bike = trackBike(this.g, props, paintOf("#000000", "#000000", kit), new MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: lite ? 0 : 0.15, envMapIntensity: 0.9 }), !lite); // design-lint-ignore: 3D game art (no skin shows)
+    this.him = captain ? captain3D(captain, { lite, air: 0.15 }) : null;
+    if (this.him) {
+      this.him.root.rotation.y = -Math.PI / 2;
+      this.him.root.scale.setScalar(CAP_M);
+      this.g.add(this.him.root);
+    }
+    this.pose(0, 0, 0, 0, 0);
+  }
+  /** `a` the crank, `roll` the wheels (radians); `up` 0…1 out of the saddle; `sit` 0…1 sat up after the line; `wind` the cape's clock. */
+  pose(a: number, roll: number, up: number, sit: number, wind: number): void {
+    this.him?.pose(ridePoseCaptain(a, up * (1 - sit), sit, wind), Math.sin(wind) * 0.3);
+    this.bike.crank.rotation.x = a;
+    for (const w of this.bike.wheels) w.rotation.x = roll;
+  }
+  dispose(): void {
+    this.him?.dispose();
+  }
+}
+
 /** One rival on their bike, standing at the origin facing +z. */
 export class TrackRider {
   readonly g = new Group();
   private readonly sk: Skeleton = rigSkeleton();
-  private readonly rear: Mesh;
-  private readonly front: Mesh;
-  private readonly crank: Mesh;
+  private readonly bike: { crank: Mesh; wheels: Mesh[] };
   constructor(props: PropSet, suit: Texture | null, i: number, shadows: boolean) {
     const [skin, sock] = CAST[i]!, paint = paintOf(skin, sock);
     const m = (rough: number, map: Texture | null = null, metal = 0) => new MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, map, envMapIntensity: 0.9 });
     this.g.add(rigMesh(rigPaint(need(props, "rider_suit"), () => null), m(0.5, suit), this.sk, shadows), rigMesh(rigPaint(need(props, "rider_kit"), paint), m(0.42), this.sk, shadows));
-    const steel = m(0.34, null, 0.1);
-    const part = (name: string, y: number, z: number): Mesh => {
-      // Turned about its own axle.
-      const x = new Mesh(rigPaint(need(props, `bike_${name}`), paint).translate(0, -y, -z), steel);
-      x.position.set(0, y, z);
-      x.castShadow = shadows;
-      this.g.add(x);
-      return x;
-    };
-    part("frame", 0, 0);
-    this.rear = part("rear", BIKE.rear[0], BIKE.rear[1]);
-    this.front = part("front", BIKE.front[0], BIKE.front[1]);
-    this.crank = part("crank", BIKE.bb, 0);
-    const c = contact(0.45);
-    c.scale.set(0.6, 1.8, 1);
-    c.position.y = 0.012;
-    this.g.add(c);
+    this.bike = trackBike(this.g, props, paint, m(0.34, null, 0.1), shadows);
   }
   /** See-through (1 opaque) while this rider is between the camera and you. */
   fade(k: number): void {
@@ -121,8 +150,8 @@ export class TrackRider {
     // The shoulders work with the pedals, harder out of the saddle.
     const sway = Math.sin(a) * (0.012 + 0.03 * up) * (1 - end);
     RIGS.rider.apply({ ...p, pelvis: [p.pelvis[0] - sway, p.pelvis[1], p.pelvis[2]] }, this.sk);
-    this.crank.rotation.x = a;
-    this.rear.rotation.x = this.front.rotation.x = roll;
+    this.bike.crank.rotation.x = a;
+    for (const w of this.bike.wheels) w.rotation.x = roll;
   }
 }
 

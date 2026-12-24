@@ -4,12 +4,15 @@
  * drawn on a 2D canvas from the state alone through the same signed camera. Players without the 3D engine, or with reduced
  * motion, see this one. The first stamp keeps the night hall (slipstream.renderer.ts).
  */
-import { cameraMatrices, type CameraMatrices } from "@/lib/three/projection";
+import { cameraMatrices, type CameraMatrices, type Vec3 } from "@/lib/three/projection";
 import { ss3dChevronBands, ss3dCrank, ss3dDraftBound, ss3dFrame, ss3dRing, SS3D, SS3D_EXITS } from "@/lib/three/games/slipstream3dLayout";
 import { DAY_BELL, DAY_HALL, DAY_JUDGE, DAY_LINES, DAY_W, dayArch, dayFlat, dayOn, dayPose, daySeat, type P3 } from "@/lib/three/games/slipstreamDayLayout";
 import { artHash, reducedMotion } from "./art.renderer";
 import { rivalAt, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, slipstreamSprintNeed, type SlipstreamState } from "./slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamEnergyBar, slipstreamOutcome, slipstreamShade, SLIPSTREAM2_FINISH_MS, type SlipstreamLossCause } from "./slipstream2End";
+import { drawCut, flatSheet, type FlatCut } from "./flatSheet";
+import { SS_CRANKS, SS_RIVAL_CRANKS, SS_SEEN } from "./slipstreamCuts";
+import { SLIPSTREAM_CUT_LEAN, SLIPSTREAM_FLAT, SLIPSTREAM_FLAT_URL } from "./slipstreamFlat.data";
 import { slipstreamBellTick, slipstreamOpenAttack } from "./slipstreamHud.renderer";
 import { slipstreamRideE, SV_LAP, trackE } from "./slipstreamView";
 
@@ -17,7 +20,7 @@ type Ctx = CanvasRenderingContext2D;
 export interface DayBounds { x0: number; y0: number; x1: number; y1: number }
 interface Dot { x: number; y: number; /** Depth (m), and px a metre there. */ w: number; k: number }
 
-const NAVY = "#14265e", GOLD = "#e2b04a", WHITE = "#f4f7fb", RED = "#d8203a", INK = "#14161f", STEEL = "#e4ebf2"; // design-lint-ignore: game art (the hall's paint)
+const NAVY = "#14265e", GOLD = "#e2b04a", WHITE = "#f4f7fb", RED = "#d8203a", INK = "#14161f", STEEL = "#e4ebf2", RIB = "#b39a7e"; // design-lint-ignore: game art (the hall's paint)
 const SUITS = [["#d8203a", "#ffffff"], ["#1f56d8", "#ffffff"], ["#13924a", "#ffffff"], ["#6a2bc4", "#ffffff"], ["#f1f4f9", "#10131c"]] as const; // design-lint-ignore: game art (the skinsuits)
 const TONES = ["#8a5a3c", "#f0c7a4", "#f0c7a4", "#7c4e34", "#f0c7a4"] as const; // design-lint-ignore: game art (skin)
 const SHIRTS = ["#1b3f9c", "#eef1f7", "#c23342", "#e0a93a", "#27a0b6", "#39415a", "#7fb2ea"] as const; // design-lint-ignore: game art (the crowd)
@@ -38,7 +41,7 @@ function finishOf(s: Readonly<SlipstreamState>, now: number): { t: number; win: 
     ended = null;
     return null;
   }
-  const end = slipstreamEnd(now), o = slipstreamOutcome(s), win = end ? end.win : o.result === "win", cause = end?.cause ?? (o.result === "loss" ? (o.cause as SlipstreamLossCause) : "clock");
+  const end = slipstreamEnd(now), o = slipstreamOutcome(s), win = end ? end.win : o?.result === "win", cause = end?.cause ?? (o?.result === "loss" ? (o.cause as SlipstreamLossCause) : "clock");
   const ms = win ? SLIPSTREAM2_FINISH_MS.win : SLIPSTREAM2_FINISH_MS[cause];
   if (!ended || ended.tick !== s.tick || ended.seed !== s.seed) ended = { tick: s.tick, seed: s.seed, at: now };
   return { t: (end ? end.p * ms : reducedMotion() ? ms : Math.min(ms, now - ended.at)) / 1000, win, cause };
@@ -165,6 +168,57 @@ const segments = () => (hall ??= Array.from({ length: NSEG + 1 }, (_, i) => {
 }));
 const lift = (p: P3, y: number): P3 => [p[0], p[1] + y, p[2]];
 
+/** Asked for as the stage opens, so the riders' pictures are there by the first frame. */
+export const loadSlipstreamFlat = (): void => void flatSheet(SLIPSTREAM_FLAT_URL);
+
+/** Which of a turn's `n` pictures the crank is nearest. */
+const turnOf = (crank: number, n: number): number => ((Math.round((crank / (Math.PI * 2)) * n) % n) + n) % n;
+/**
+ * A rider's picture (the final Captain, or rival `no`), cut from the 3D view by scripts/shots/flat-cuts.ts and stood where
+ * the sim has him, tipped to the banking he is on. False until the pictures have arrived, and for a rival seen from the
+ * side or the front, far round the track, who is drawn from code.
+ */
+function photo(L: Lens, s: number, e: number, eye: Vec3, no: number, crank: number, up: number, sit: number): boolean {
+  const img = flatSheet(SLIPSTREAM_FLAT_URL);
+  if (!img) return false;
+  const f = ss3dFrame(s, e), o = dayOn(s, e, 0), to = (v: Vec3, k: number): P3 => [o[0] + v[0] * k, o[1] + v[1] * k, o[2] + v[2] * k];
+  const at = L.at(o), top = L.at(to(f.normal, 0.5));
+  if (!at || !top || at.k < 2) return true;
+  let name = sit > 0.35 ? "meSat" : `me${up > 0.5 ? 1 : 0}${turnOf(crank, SS_CRANKS)}`;
+  if (no >= 0) {
+    const v = [o[0] - eye[0], o[2] - eye[2]] as const, turn = Math.atan2(v[1] * f.fwd[0] - v[0] * f.fwd[2], v[0] * f.fwd[0] + v[1] * f.fwd[2]);
+    if (Math.abs(turn) > 0.95) return false;
+    name = `r${no}${Math.hypot(...v) < 11 ? 0 : turn > SS_SEEN[2].yaw / 2 ? 2 : 1}${turnOf(crank, SS_RIVAL_CRANKS)}`;
+  }
+  const cut = SLIPSTREAM_FLAT[name as "me00"] as FlatCut, rock = Math.sin(crank) * 0.05 * up * (1 - sit);
+  drawCut(L.ctx, img, cut, at.x, at.y, at.k, Math.atan2(top.x - at.x, at.y - top.y) - SLIPSTREAM_CUT_LEAN[name as "me00"][0] + rock);
+  return true;
+}
+
+/** The bell on its stand and its judge, from the same pictures: `laps` lamps lit, the bell swung, his arm up as it rings. */
+function bellPhoto(L: Lens, img: HTMLCanvasElement, laps: number, swing: number, hail: number, clock: number, waves: (x: number, y: number) => void): void {
+  const o = dayFlat(DAY_BELL.s, DAY_BELL.d), face = dayFlat(-16, 1.4), far = Math.hypot(face[0] - o[0], face[2] - o[2]), f = [(face[0] - o[0]) / far, (face[2] - o[2]) / far] as const;
+  const on = (x: number, y: number, z: number): P3 => [o[0] + f[1] * x + f[0] * z, y, o[2] - f[0] * x + f[1] * z], put = (cut: FlatCut, foot: P3, turn = 0): void => {
+    const at = L.at(foot), up = L.at(lift(foot, 1));
+    if (at && up) drawCut(L.ctx, img, cut, at.x, at.y, at.k, Math.atan2(up.x - at.x, at.y - up.y) + turn);
+  };
+  put(SLIPSTREAM_FLAT.stand, o);
+  put(SLIPSTREAM_FLAT.bell, on(0, 2.28, 0), swing);
+  for (let i = 0; i < laps; i++) {
+    const x = (i - 1) * 0.4, q = L.at(on(x, 0.2, Math.sqrt(0.97 ** 2 - x * x) + 0.1));
+    if (!q) continue;
+    for (const [r, ink] of [[0.24, "rgba(255,178,58,.35)"], [0.1, "#ffd05a"]] as const) { // design-lint-ignore: game art (the lap lamps)
+      L.ctx.fillStyle = ink;
+      L.ctx.beginPath();
+      L.ctx.arc(q.x, q.y, q.k * r, 0, 7);
+      L.ctx.fill();
+    }
+  }
+  put(SLIPSTREAM_FLAT[hail ? (Math.sin(clock * 5) > 0 ? "judge2" : "judge1") : "judge0"], dayFlat(DAY_JUDGE.s, DAY_JUDGE.d));
+  const c = L.at(on(0, 1.75, 0.35));
+  if (c) waves(c.x, c.y);
+}
+
 interface Look { suit: string; ink: string; skin: string; no: string; me: boolean }
 /** A rider from his joints, through the lens: `up` 0…1 out of the saddle, `sit` 0…1 easing up after the line. */
 function rider(L: Lens, s: number, e: number, look: Look, crank: number, up: number, sit: number, t: number): void {
@@ -264,7 +318,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   const run = fin ? slipstreamEndRun(fin.win, fin.cause, fin.t) : { on: 0, ticks: 0 };
   const s = state.pos / SS_M + run.on, e = slipstreamRideE(state.lat, state.height), clock = still ? 0 : state.tick / 60 + (fin?.t ?? 0);
   const w = b.x1 - b.x0, h = b.y1 - b.y0, sprint = !over && state.sprint === 1 && state.energy > 0 ? 1 : 0;
-  const cam = cameraMatrices(dayPose(s, e, w / h), w, h), L = new Lens(cam, b, ctx, see), lap = Math.floor(s / SV_LAP) * SV_LAP, eye = cam.pose.eye;
+  const cam = cameraMatrices(dayPose(s, e, w / h, { sprint: 0, swoop: 0, tow: 0, end: fin ? smooth(0, 1.1, fin.t) : 0 }), w, h), L = new Lens(cam, b, ctx, see), lap = Math.floor(s / SV_LAP) * SV_LAP, eye = cam.pose.eye;
   ctx.save();
   ctx.lineCap = "butt";
 
@@ -285,8 +339,8 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
     }
   }
   const P = segments(), near = (q: P3) => Math.hypot(q[0] - eye[0], q[2] - eye[2]);
-  for (let i = 0; i < NSEG; i += 5) L.line([dayFlat(i * STEP, DAY_HALL.out, 4), ...[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => dayArch(i * STEP, t))], 0.42, STEEL, 1);
-  for (const t of [0, 0.17, 0.34, 0.52, 0.7, 0.86]) L.line(Array.from({ length: 51 }, (_, i) => dayArch(i * 5, t)), t ? 0.2 : 0.5, STEEL, 0.8);
+  for (let i = 0; i < NSEG; i += 5) L.line([dayFlat(i * STEP, DAY_HALL.out, 4), ...[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => dayArch(i * STEP, t))], 0.26, RIB, 1);
+  for (const t of [0, 0.17, 0.34, 0.52, 0.7, 0.86]) L.line(Array.from({ length: 51 }, (_, i) => dayArch(i * 5, t)), t ? 0.13 : 0.4, t ? RIB : STEEL, 0.7);
   for (let q = 3.1, i = 0; q < SV_LAP; q += 12.5, i++) {
     const p = dayArch(q, 0.2), f = ss3dFrame(q, 0).fwd, ink = ["#c23342", NAVY, "#f3f6fb", "#1f8fa8"][i % 4]!, mark = [WHITE, GOLD, NAVY, WHITE][i % 4]!; // design-lint-ignore: game art (banners)
     const X = (x: number, y: number): P3 => [p[0] + f[0] * x, p[1] + y, p[2] + f[2] * x], c = L.at(X(0, -3.6));
@@ -300,7 +354,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   L.fill(P.filter((_, i) => i % 2 === 0).map((q) => q.floor), floor);
 
   /* ---- far to near: seats, boards, track */
-  const order = P.slice(0, NSEG).map((q, i) => ({ i, z: near(q.mid) })).sort((a, c) => c.z - a.z), sheet = fans(), cheer = over ? (fin.win ? 1 : 0.1) : 0.35 + 0.5 * smooth(2.3, 3, state.pos / SS_LAP);
+  const order = P.slice(0, NSEG).map((q, i) => ({ i, z: near(q.mid) })).sort((a, c) => c.z - a.z), sheet = fans(), cast = flatSheet(SLIPSTREAM_FLAT_URL), cheer = over ? (fin.win ? 1 : 0.1) : 0.35 + 0.5 * smooth(2.3, 3, state.pos / SS_LAP);
   for (const { i, z } of order) {
     const A = P[i]!, B = P[i + 1]!, d = A.seat, top = A.top, end = B.top;
     const rows = DAY_HALL.rows, seats: P3[] = [dayFlat(A.s, d.d, d.y - 0.4), dayFlat(B.s, B.seat.d, B.seat.y - 0.4), dayFlat(B.s, B.seat.d + rows * 0.92, B.seat.y + rows * 0.56 + 0.4), dayFlat(A.s, d.d + rows * 0.92, d.y + rows * 0.56 + 0.4)];
@@ -310,7 +364,11 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
         const id = i * 53 + r * 7 + j, q = A.s + ((j + f01(id, 1) * 0.5) * STEP) / 4, c = L.at(dayFlat(q, d.d + r * 0.92 + 0.45, d.y + r * 0.56));
         if (!c || c.x < see.x0 - c.k || c.x > see.x1 + c.k || c.y < see.y0 - 5 || c.y - c.k * 2.4 > see.y1) continue;
         const arms = f01(id, 2) < cheer ? 1 : 0, bob = arms && !still ? Math.abs(Math.sin(clock * (5 + 3 * f01(id, 3)) + id)) * 0.12 : 0, H = c.k * 1.75 * (skip > 1 ? 1.25 : 1), k = artHash(id, 4) % (SHIRTS.length * 3);
-        ctx.drawImage(sheet, k * FAN, arms * FAN * 2, FAN, FAN * 2, c.x - H / 4, c.y - H - bob * c.k, H / 2, H);
+        if (cast) {
+          // Arms up or one up as he cheers; clapping, or on a loss his hands on his head.
+          const pose = arms ? (id % 5 < 3 ? 0 : 2) : over && !fin.win && id % 5 < 2 ? 3 : 1;
+          drawCut(ctx, cast, SLIPSTREAM_FLAT[`f${artHash(id, 4) % 7}${pose}` as "f00"], c.x, c.y - bob * c.k, c.k * (skip > 1 ? 1.25 : 1));
+        } else ctx.drawImage(sheet, k * FAN, arms * FAN * 2, FAN, FAN * 2, c.x - H / 4, c.y - H - bob * c.k, H / 2, H);
       }
     }
     // The track: the blue band, the pine laid along it in planks, its lines. Close by it is cut finer, so its curves stay curves.
@@ -335,6 +393,22 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
       if (c) bolt(ctx, c.x, c.y, c.k * 0.62, i % 2 ? WHITE : GOLD);
     }
   }
+  // The narrow boards the pine is laid in, close by.
+  for (let u = 0.25; u < DAY_W; u += 0.25) {
+    const bold = f01(Math.round(u * 4), 9);
+    for (const [from, to, a] of [[-3, 9, 0.2], [9, 22, 0.1]] as const) {
+      ctx.strokeStyle = `rgba(112,66,30,${(a * (0.5 + bold)).toFixed(3)})`; // design-lint-ignore: game art (pine's seams)
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      for (let i = 0, on = false; i <= 12; i++) {
+        const d = L.at(dayOn(s + from + ((to - from) * i) / 12, u));
+        if (d && on) ctx.lineTo(d.x, d.y);
+        else if (d) ctx.moveTo(d.x, d.y);
+        on = d !== null;
+      }
+      ctx.stroke();
+    }
+  }
   // The finish line across them.
   for (const [a, c, ink] of [[-0.36, 0.36, "#f8f8f4"], [-0.045, 0.045, INK], [-0.62, -0.5, RED], [0.5, 0.62, RED]] as const) L.fill([dayOn(a, 0.02), dayOn(a, 3.5), dayOn(a, DAY_W), dayOn(c, DAY_W), dayOn(c, 3.5), dayOn(c, 0.02)], ink); // design-lint-ignore: game art (the line)
   // The infield's rail.
@@ -346,56 +420,63 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   const BX = (x: number, y: number): P3 => [dayFlat(DAY_BELL.s, DAY_BELL.d)[0] + x, y, dayFlat(DAY_BELL.s, DAY_BELL.d)[2]], base = L.at(BX(0, 0.2));
   if (base && base.k > 4) {
     const K = base.k, laps = state.ended === 1 ? SS_LAPS : Math.min(SS_LAPS, Math.floor(state.pos / SS_LAP));
-    L.line([BX(-0.62, 0.3), BX(-0.62, 2), BX(0.62, 2), BX(0.62, 0.3)], 0.1, WHITE);
-    ctx.fillStyle = NAVY;
-    ctx.beginPath();
-    ctx.ellipse(base.x, base.y, K * 0.8, K * 0.3, 0, 0, 7);
-    ctx.fill();
-    for (let i = 0; i < SS_LAPS; i++) {
-      ctx.fillStyle = i < laps ? "#ffd34a" : "#24377c"; // design-lint-ignore: game art (the lap lamps)
-      ctx.beginPath();
-      ctx.arc(base.x + (i - 1) * K * 0.36, base.y + K * 0.12, K * 0.09, 0, 7);
-      ctx.fill();
-    }
-    const hang = L.at(BX(0, 1.95));
-    if (hang) {
-      ctx.save();
-      ctx.translate(hang.x, hang.y);
-      ctx.rotate(swing);
-      ctx.fillStyle = GOLD;
-      ctx.beginPath();
-      ctx.moveTo(-K * 0.12, K * 0.06);
-      ctx.quadraticCurveTo(-K * 0.24, K * 0.5, -K * 0.4, K * 0.74);
-      ctx.lineTo(K * 0.4, K * 0.74);
-      ctx.quadraticCurveTo(K * 0.24, K * 0.5, K * 0.12, K * 0.06);
-      ctx.fill();
-      ctx.restore();
+    const J = dayFlat(DAY_JUDGE.s, DAY_JUDGE.d), hail = rung ? 1 : 0, waves = (x: number, y: number) => {
       if (rung && !still) for (let i = 0; i < 3; i++) {
         const u = (since * 0.85 + i / 3) % 1;
         if (!over && since > 6) break;
         ctx.strokeStyle = `rgba(255,215,114,${((1 - u) * 0.6).toFixed(2)})`; // design-lint-ignore: game art (the ring's waves)
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(hang.x, hang.y + K * 0.4, K * (0.5 + u * (over ? 3 : 1.6)), 0, 7);
+        ctx.arc(x, y, K * (0.5 + u * (over ? 3 : 1.6)), 0, 7);
         ctx.stroke();
       }
-    }
-    const J = dayFlat(DAY_JUDGE.s, DAY_JUDGE.d), jp = (x: number, y: number): P3 => [J[0] + x, y, J[2]], hail = rung ? 1 : 0, tilt = still ? 0 : 0.12 * Math.sin(clock * 6);
-    for (const r of [-1, 1]) L.line([jp(r * 0.09, 0.9), jp(r * 0.11, 0.05)], 0.16, NAVY);
-    L.line([jp(0, 0.98), jp(0, 1.38)], 0.36, WHITE);
-    L.line([jp(0.2, 1.42), jp(0.33, 1.15), jp(0.2, 0.98)], 0.09, WHITE);
-    L.line(hail ? [jp(-0.2, 1.42), jp(-0.36, 1.68), jp(-0.34 + tilt, 1.98)] : [jp(-0.2, 1.42), jp(-0.28, 1.15), jp(-0.26, 0.9)], 0.09, hail ? TONES[1] : WHITE);
-    const face = L.at(jp(0, 1.68));
-    if (face) {
-      ctx.fillStyle = TONES[1];
+    };
+    const bellDrawn = (): void => {
+      L.line([BX(-0.62, 0.3), BX(-0.62, 2), BX(0.62, 2), BX(0.62, 0.3)], 0.1, WHITE);
+      ctx.fillStyle = NAVY;
       ctx.beginPath();
-      ctx.arc(face.x, face.y, face.k * 0.12, 0, 7);
+      ctx.ellipse(base.x, base.y, K * 0.8, K * 0.3, 0, 0, 7);
       ctx.fill();
-      ctx.fillStyle = "#2a1c14"; // design-lint-ignore: game art (hair)
-      ctx.beginPath();
-      ctx.arc(face.x, face.y - face.k * 0.02, face.k * 0.125, Math.PI * 0.95, Math.PI * 2.05);
-      ctx.fill();
-    }
+      for (let i = 0; i < SS_LAPS; i++) {
+        ctx.fillStyle = i < laps ? "#ffd34a" : "#24377c"; // design-lint-ignore: game art (the lap lamps)
+        ctx.beginPath();
+        ctx.arc(base.x + (i - 1) * K * 0.36, base.y + K * 0.12, K * 0.09, 0, 7);
+        ctx.fill();
+      }
+      const hang = L.at(BX(0, 1.95));
+      if (hang) {
+        ctx.save();
+        ctx.translate(hang.x, hang.y);
+        ctx.rotate(swing);
+        ctx.fillStyle = GOLD;
+        ctx.beginPath();
+        ctx.moveTo(-K * 0.12, K * 0.06);
+        ctx.quadraticCurveTo(-K * 0.24, K * 0.5, -K * 0.4, K * 0.74);
+        ctx.lineTo(K * 0.4, K * 0.74);
+        ctx.quadraticCurveTo(K * 0.24, K * 0.5, K * 0.12, K * 0.06);
+        ctx.fill();
+        ctx.restore();
+        waves(hang.x, hang.y + K * 0.4);
+      }
+      const jp = (x: number, y: number): P3 => [J[0] + x, y, J[2]], tilt = still ? 0 : 0.12 * Math.sin(clock * 6);
+      for (const r of [-1, 1]) L.line([jp(r * 0.09, 0.9), jp(r * 0.11, 0.05)], 0.16, NAVY);
+      L.line([jp(0, 0.98), jp(0, 1.38)], 0.36, WHITE);
+      L.line([jp(0.2, 1.42), jp(0.33, 1.15), jp(0.2, 0.98)], 0.09, WHITE);
+      L.line(hail ? [jp(-0.2, 1.42), jp(-0.36, 1.68), jp(-0.34 + tilt, 1.98)] : [jp(-0.2, 1.42), jp(-0.28, 1.15), jp(-0.26, 0.9)], 0.09, hail ? TONES[1] : WHITE);
+      const face = L.at(jp(0, 1.68));
+      if (face) {
+        ctx.fillStyle = TONES[1];
+        ctx.beginPath();
+        ctx.arc(face.x, face.y, face.k * 0.12, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = "#2a1c14"; // design-lint-ignore: game art (hair)
+        ctx.beginPath();
+        ctx.arc(face.x, face.y - face.k * 0.02, face.k * 0.125, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.fill();
+      }
+    };
+    if (cast) bellPhoto(L, cast, laps, swing, hail, still ? 0 : clock, waves);
+    else bellDrawn();
   }
 
   /* ---- the swoop's arrows and the cover ring, exactly the sim's */
@@ -428,23 +509,52 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
     const gap = o.pos / SS_M - s, on = state.draft === i;
     if (o.pos >= SS_DIST || gap <= 0 || gap > 40) continue;
     const d = ss3dDraftBound(o.pos / SS_M, o.lat, state.lv);
-    ctx.globalAlpha = on ? 0.13 : 0.05;
-    L.fill([dayOn(d.s1, d.e0), dayOn(d.s0, d.e0), dayOn(d.s0, d.e1), dayOn(d.s1, d.e1)], "#5fe0ec"); // design-lint-ignore: game art (the slipstream)
-    ctx.globalAlpha = on ? 0.8 : 0.2;
-    for (let j = 0; j < 9; j++) {
-      // Each thread runs the length of it, flowing back.
-      const u = d.e0 + (d.e1 - d.e0) * (0.06 + (0.88 * j) / 8), amp = (d.e1 - d.e0) * 0.05;
-      L.line(Array.from({ length: 17 }, (_, q) => dayOn(lerp(d.s1, d.s0, q / 16), Math.max(d.e0, Math.min(d.e1, u + amp * Math.sin(q * 0.4 + j * 2.1 + clock * 5))), 0.02)), 0.008 + 0.007 * (j % 3), j % 2 ? "#d8fbff" : "#62dfee", 0.7); // design-lint-ignore: game art (the slipstream)
+    // Its light on the boards, strongest at his wheel, filling exactly what the sim calls his slipstream.
+    for (let q = 0; q < 8; q++) {
+      ctx.globalAlpha = (on ? 0.2 : 0.07) * (1 - q / 9);
+      const a = lerp(d.s1, d.s0, q / 8), c = lerp(d.s1, d.s0, (q + 1) / 8);
+      L.fill([dayOn(a, d.e0), dayOn(c, d.e0), dayOn(c, d.e1), dayOn(a, d.e1)], "#8fe9f2"); // design-lint-ignore: game art (the slipstream)
+    }
+    // Threads of air over it, close together behind him and opening out as they flow back.
+    const mid = (d.e0 + d.e1) / 2, half = (d.e1 - d.e0) / 2, way = (j: number, q: number): P3 => {
+      const v = q / 12, r = ((j / 13) * 2 - 1) * (0.34 + 0.62 * v ** 0.7);
+      return dayOn(lerp(d.s1, d.s0, v), mid + half * Math.max(-1, Math.min(1, r + 0.09 * v * Math.sin(q * 0.5 + j * 2.1 - clock * 5))), 0.02);
+    };
+    for (let j = 0; j < 14; j++) {
+      const pts = Array.from({ length: 13 }, (_, q) => way(j, q)), ink = j % 3 ? "#7fe6f1" : "#e6fdff"; // design-lint-ignore: game art (the slipstream)
+      ctx.globalAlpha = on ? 0.16 : 0.05;
+      L.line(pts, 0.07, ink, 1);
+      ctx.globalAlpha = on ? 0.62 : 0.16;
+      L.line(pts.slice(0, 13 - (j % 4) * 2), 0.012, ink, 0.6);
     }
     ctx.globalAlpha = 1;
   }
   const here = L.at(dayOn(s, e, 0.9)), across = (r: number, u: number) => Math.abs((L.at(dayOn(r, u, 0.9))?.x ?? -1e4) - (here?.x ?? 0));
   const riders = pack.filter(({ o }) => o.pos / SS_M - s > -3.6 && o.pos / SS_M - s < 110).map(({ i, o }) => {
     const at = o.pos / SS_M, fin1 = state.rivals.finish[i]!;
-    return { z: near(dayOn(at, trackE(o.lat))), mine: false, draw: () => rider(L, at, trackE(o.lat), { suit: SUITS[i]![0], ink: SUITS[i]![1], skin: TONES[i]!, no: `${i + 1}`, me: false }, ss3dCrank(at, i * 1.7 + 0.6), o.v > state.lv.cruise && !(fin1 > 0 && tick > fin1) ? 1 : 0, fin1 > 0 && tick > fin1 ? smooth(10, 50, tick - fin1) : 0, clock), gap: at - s, x: across(at, trackE(o.lat)) };
+    return { z: near(dayOn(at, trackE(o.lat))), mine: false, draw: () => {
+      const crank = ss3dCrank(at, i * 1.7 + 0.6), up = o.v > state.lv.cruise && !(fin1 > 0 && tick > fin1) ? 1 : 0, sit = fin1 > 0 && tick > fin1 ? smooth(10, 50, tick - fin1) : 0;
+      if (!photo(L, at, trackE(o.lat), eye, i, crank, up, sit)) rider(L, at, trackE(o.lat), { suit: SUITS[i]![0], ink: SUITS[i]![1], skin: TONES[i]!, no: `${i + 1}`, me: false }, crank, up, sit, clock);
+    }, gap: at - s, x: across(at, trackE(o.lat)) };
   });
   const mine = near(dayOn(s, e));
-  riders.push({ z: mine, mine: true, gap: 0, x: 0, draw: () => rider(L, s, e, { suit: "", ink: "", skin: "", no: "", me: true }, ss3dCrank(s), sprint, over ? smooth(0.2, 1, fin.t) * 0.5 : 0, clock) });
+  riders.push({ z: mine, mine: true, gap: 0, x: 0, draw: () => {
+    if (!photo(L, s, e, eye, -1, ss3dCrank(s), sprint, over ? smooth(0.2, 1, fin.t) : 0)) rider(L, s, e, { suit: "", ink: "", skin: "", no: "", me: true }, ss3dCrank(s), sprint, over ? smooth(0.2, 1, fin.t) * 0.5 : 0, clock);
+  } });
+  // Each rider's shadow on the boards, back and down the banking from the roof's sun.
+  const fall = (at: number, u: number) => {
+    const c = L.at(dayOn(at - 0.7, u - 0.75)), p = L.at(dayOn(at - 1.7, u - 1.5)), q = L.at(dayOn(at - 1.15, u - 0.2));
+    if (!c || !p || !q || c.k < 6) return;
+    const turn = Math.atan2(p.y - c.y, p.x - c.x), long = Math.hypot(p.x - c.x, p.y - c.y), broad = c.k * 0.34;
+    ctx.fillStyle = "rgba(74,40,14,.075)"; // design-lint-ignore: game art (shadow)
+    for (const grow of [1.15, 0.95, 0.75]) {
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, long * grow, broad * grow, turn, 0, 7);
+      ctx.fill();
+    }
+  };
+  fall(s, e);
+  for (const { o } of pack) if (o.pos / SS_M - s > -2 && o.pos / SS_M - s < 45) fall(o.pos / SS_M, trackE(o.lat));
   for (const r of riders.sort((a, c) => c.z - a.z)) {
     // One between the camera and you is thinned, so you are never hidden.
     ctx.globalAlpha = !r.mine && r.gap < -0.4 && r.x < w * 0.2 ? 0.35 : 1;

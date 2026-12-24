@@ -4,7 +4,7 @@
  * slipstream as threads of light air, one energy bar, and the finishes on the same camera. The first stamp keeps the view
  * it was played in (slipstream3d.ts).
  */
-import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, LineSegments, LineBasicMaterial, Matrix4, Mesh, MeshBasicMaterial, RingGeometry, Vector3, type Texture } from "three";
+import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, LineSegments, LineBasicMaterial, type Group, Mesh, MeshBasicMaterial, RingGeometry, Vector3, type Texture } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { rivalAt, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, slipstreamSprintNeed, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamEnergyBar, slipstreamOutcome, slipstreamShade, SLIPSTREAM2_FINISH_MS, type SlipstreamLossCause } from "@/lib/arcade/slipstream2End";
@@ -17,10 +17,9 @@ import type { ThreeView } from "../view";
 import type { V3 } from "./athleteRig";
 import { aimSun, freeTextures, lerp, smooth } from "./nightKit";
 import { ss3dCrank, ss3dDraftBound, ss3dFrame, ss3dMps, ss3dRing, SS3D } from "./slipstream3dLayout";
-import { buildRider, TEAMS, type Rider } from "./slipstream3dWorld";
 import { dayFlat, dayOn, dayPose, type DayEase } from "./slipstreamDayLayout";
 import { Chevrons, DayVelodrome, Threads } from "./slipstreamDayWorld";
-import { TrackRider } from "./slipstreamRiders";
+import { CaptainRider, TrackRider } from "./slipstreamRiders";
 
 const GOLD = "#ffc93f"; // design-lint-ignore: 3D game art (the cover ring)
 
@@ -58,9 +57,16 @@ function rivalNow(s: Readonly<SlipstreamState>, i: number, t: number): { pos: nu
   return { pos: lerp(o.pos, p.pos, k), lat: lerp(o.lat, p.lat, k), v: lerp(o.v, p.v, k) };
 }
 
+/** Stands a rider's group on the boards at `s`, `e`, square to the banking and rocked `rock` radians. */
+export function stand(g: Group, s: number, e: number, rock: number): void {
+  const f = ss3dFrame(s, e), F = new Vector3(...f.fwd), n = new Vector3(...f.normal).applyAxisAngle(F, rock), l = new Vector3().crossVectors(n, F).normalize();
+  g.matrix.makeBasis(l, new Vector3().crossVectors(F, l), F).setPosition(...dayOn(s, e, 0.004));
+  g.matrixWorldNeedsUpdate = true;
+}
+
 export class SlipstreamDayView implements ThreeView<SlipstreamState> {
   readonly world: DayVelodrome;
-  readonly you: Rider;
+  readonly you: CaptainRider | null;
   readonly rivals: TrackRider[];
   readonly drafts = Array.from({ length: SS_RIVALS }, () => new Threads());
   readonly chev: Chevrons;
@@ -85,11 +91,13 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
     this.ring = new Mesh(new RingGeometry(SS3D.ringR0, SS3D.ringR1, 40), new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.95, depthWrite: false, side: 2, fog: false }));
     this.ring.visible = false;
     this.ring.renderOrder = 4;
-    // The Captain is today's until the final one lands with the shared foundations.
-    this.you = buildRider({ ...TEAMS[5], me: true }, captain, host.software);
-    for (const m of this.you.parts) m.castShadow = full;
+    this.you = props ? new CaptainRider(props, captain, host.software) : null;
+    if (this.you) {
+      this.you.g.matrixAutoUpdate = false;
+      s.add(this.you.g);
+    }
     this.rivals = props ? Array.from({ length: SS_RIVALS }, (_, i) => new TrackRider(props, suits[i] ?? null, i, full)) : [];
-    s.add(this.you, this.ring, this.wind.lines, ...this.drafts.map((d) => d.mesh), ...this.rivals.map((r) => r.g));
+    s.add(this.ring, this.wind.lines, ...this.drafts.map((d) => d.mesh), ...this.rivals.map((r) => r.g));
     for (const r of this.rivals) r.g.matrixAutoUpdate = false;
     if (host.renderer) host.renderer.toneMappingExposure = 1;
     // The energy bar and the loss's shade lie on the view's own canvas, over the whole play area.
@@ -108,8 +116,8 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
     this.lastNow = nowMs;
     this.lastTick = state.tick;
     const W = this.canvas?.clientWidth || size.width, H = this.canvas?.clientHeight || size.height;
-    const over = state.ended !== 0, end = slipstreamEnd(nowMs), own = slipstreamOutcome(state), win = over && (end ? end.win : own.result === "win");
-    const cause: SlipstreamLossCause = end?.cause ?? (own.result === "loss" ? (own.cause as SlipstreamLossCause) : "clock");
+    const over = state.ended !== 0, end = slipstreamEnd(nowMs), own = slipstreamOutcome(state), win = over && (end ? end.win : own?.result === "win");
+    const cause: SlipstreamLossCause = end?.cause ?? (own?.result === "loss" ? (own.cause as SlipstreamLossCause) : "clock");
     if (!over) this.endAt = null;
     else this.endAt ??= nowMs;
     // The finish runs on the shared sequence's own clock; before it starts (or with none) it runs from the last tick.
@@ -131,15 +139,15 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
     this.gust = jump || over ? 0 : this.gust * Math.exp(-dt / 420);
 
     const crank = ss3dCrank(s);
-    this.you.pose(crank, this.ease.sprint > 0.02 ? "sprint" : "race", this.ease.sprint > 0.02 ? this.ease.sprint : 1, clock, over ? 0.35 : Math.min(1, Math.max(0, (v - 6) / 10)));
-    this.you.place(s, e, Math.sin(crank) * (0.03 + 0.09 * this.ease.sprint));
+    const rush = over ? 0.35 : Math.min(1, Math.max(0, (v - 6) / 10));
+    this.you?.pose(crank, s / 0.335, this.ease.sprint, over ? smooth(0.15, 1.1, t) : 0, clock * (4 + 5 * rush));
+    if (this.you) stand(this.you.g, s, e, Math.sin(crank) * 0.07 * this.ease.sprint);
 
-    const pose = dayPose(s, e, W / H, this.ease), cam = cameraMatrices(pose, W, H);
+    const pose = dayPose(s, e, W / H, over ? { ...this.ease, end: smooth(0, 1.1, t) } : this.ease), cam = cameraMatrices(pose, W, H);
     this.cam = cam;
     this.host.setCamera(cam);
     const me = project(cam, dayOn(s, e, 0.9) as V3);
 
-    const M = new Matrix4();
     for (let i = 0; i < SS_RIVALS; i++) {
       const o = rivalNow(state, i, tick), rs = o.pos / SS_M, re = trackE(o.lat), gap = rs - s, seen = gap > -4.4 && gap < 130;
       const lit = state.draft === i && !over;
@@ -150,10 +158,8 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
       if (!seen) continue;
       const fin = state.rivals.finish[i]!, up = o.v > state.lv.cruise && !(fin > 0 && tick > fin) ? 1 : 0;
       this.risen[i]! += (up - this.risen[i]!) * k(260);
-      const c = ss3dCrank(rs, i * 1.7 + 0.6), f = ss3dFrame(rs, re), p = dayOn(rs, re, 0.004), rock = Math.sin(c) * 0.07 * this.risen[i]!;
-      const n = new Vector3(...f.normal).applyAxisAngle(new Vector3(...f.fwd), rock), F = new Vector3(...f.fwd), l = new Vector3().crossVectors(n, F).normalize();
-      r.g.matrix.copy(M.makeBasis(l, new Vector3().crossVectors(F, l), F)).setPosition(...p);
-      r.g.matrixWorldNeedsUpdate = true;
+      const c = ss3dCrank(rs, i * 1.7 + 0.6);
+      stand(r.g, rs, re, Math.sin(c) * 0.07 * this.risen[i]!);
       r.pose(c, rs / 0.335, this.risen[i]!, fin > 0 && tick > fin ? smooth(10, 50, tick - fin) * 0.8 : 0);
       // Between the camera and you, he thins so you are never hidden.
       const q = project(cam, dayOn(rs, re, 0.9) as V3), hides = gap < -0.4 && Math.abs(q.x - me.x) < W * 0.2;
@@ -229,6 +235,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
     freeTextures(this.host.scene);
     Threads.free();
     this.world.dispose();
+    this.you?.dispose();
     this.over2d?.remove();
     this.host.dispose();
   }

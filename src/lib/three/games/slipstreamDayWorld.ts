@@ -286,9 +286,9 @@ export class DayVelodrome {
     }
 
     // The hall: ribs from behind the seats to the ridge, hoops between them, and long banners.
-    const steel = both(mat(WHITE, 0.4, 0.15)), ribs: BufferGeometry[] = [], hoops: BufferGeometry[] = [];
-    for (let q = 0; q < LAP - 1; q += 6.25) ribs.push(tube([dayFlat(q, OUT, 0), dayFlat(q, OUT, 6), ...Array.from({ length: 9 }, (_, i) => arch(q, i / 8))], 0.24, 22, 6));
-    for (const t of [0, 0.17, 0.34, 0.52, 0.7, 0.86, 1]) hoops.push(tube(Array.from({ length: 50 }, (_, i) => arch(i * 5, t)), t === 0 ? 0.3 : 0.11, 150, 5, true));
+    const steel = both(mat("#b7936c", 0.6, 0.05)), ribs: BufferGeometry[] = [], hoops: BufferGeometry[] = []; // design-lint-ignore: 3D game art (the timber ribs)
+    for (let q = 0; q < LAP - 1; q += 6.25) ribs.push(tube([dayFlat(q, OUT, 0), dayFlat(q, OUT, 6), ...Array.from({ length: 9 }, (_, i) => arch(q, i / 8))], 0.15, 22, 6));
+    for (const t of [0, 0.17, 0.34, 0.52, 0.7, 0.86, 1]) hoops.push(tube(Array.from({ length: 50 }, (_, i) => arch(i * 5, t)), t === 0 ? 0.3 : 0.075, 150, 5, true));
     for (const y of [4.2, 7.8]) hoops.push(tube(Array.from({ length: 50 }, (_, i) => dayFlat(i * 5, OUT, y)), 0.09, 150, 4, true));
     add(merge(ribs), steel, true);
     add(merge(hoops), steel, true);

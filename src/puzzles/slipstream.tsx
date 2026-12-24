@@ -15,7 +15,7 @@
  * Live racing (later): other players' bikes would be drawn on the track from their stored runs on this seed (display
  * only, as Apex's ghost cars); the rivals stay scripted and the sim never sees another player.
  */
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import {
   slipstreamCheckpoint, slipstreamPlace, slipstreamSeconds, SS_CHECKPOINT_INTERVAL, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_SWIPE_DOWN, SS_SWIPE_LEFT,
@@ -28,6 +28,7 @@ import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { SlipstreamPuzzleData } from "@/lib/duel/types";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { loadSlipstreamFlat } from "@/lib/arcade/slipstream2.renderer";
 import { slipstream2HoldMs } from "@/lib/arcade/slipstream2End";
 import { slipstreamRoundEnd } from "./slipstreamBox";
 import { SlipstreamRunPicture } from "./slipstreamRunPicture";
@@ -63,6 +64,18 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   // slipstreamRev 2 has the signed look (the daylight hall); the first stamp keeps its night one.
   const day = (data?.slipstreamRev ?? 1) >= SLIPSTREAM_REV_2;
   const game = useMemo(() => slipstreamPlayGame(level, data?.slipstreamRev), [level, data?.slipstreamRev]);
+  // Its sheet of pictures for the flat view, asked for as the track opens.
+  useEffect(() => {
+    if (day) loadSlipstreamFlat();
+  }, [day]);
+  const sounds = useMemo(
+    () => (): ReturnType<typeof slipstreamSounds> => {
+      const inner = slipstreamSounds();
+      if (!import.meta.env?.DEV) return inner;
+      return { ...inner, frame: (state, running) => (((window as unknown as { __DUELZ_SLIPSTREAM_STATE__?: SlipstreamState }).__DUELZ_SLIPSTREAM_STATE__ = state), inner.frame(state, running)) };
+    },
+    [],
+  );
   const started = useRef(false);
   const tickNow = useRef(0);
   /** The finger: its recent points (world px, tick), whether it is a hold in the lower half, and whether it swiped. */
@@ -124,7 +137,7 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       fitWorld
       scene={day ? slipstreamDayGround : slipstreamScene}
       ambient={slipstreamAmbient}
-      sounds={slipstreamSounds}
+      sounds={sounds}
       // The finishes play out in the world before the reveal (the gallery: FIRST OVER THE LINE and the gold lights on a
       // win; the lights dimming blue on a loss). Display only: the answer is the run as it ended.
       endHoldMs={(state: SlipstreamState) => (day && state.ended ? slipstream2HoldMs(state) : state.ended === 1 && slipstreamPlace(state) === 1 ? SLIPSTREAM_WIN_HOLD_MS : state.ended ? SLIPSTREAM_LOSS_HOLD_MS : 0)}

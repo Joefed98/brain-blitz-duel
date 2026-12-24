@@ -1,17 +1,19 @@
 /**
  * Slipstream's round end as its drawings read it (slipstreamRev 2; looks build, December 2026; display only: nothing
- * here is stored, scored or replayed). First over the line is the win (outcomes.data.ts); a lower place is outsprinted;
- * a race the clock ends is lost on the clock.
+ * here is stored, scored or replayed). A win is 150 or more (outcomes.data.ts), which every finished race scores, in any
+ * place; one nobody rode scores 0, and he rolls in behind the rest: outsprinted. So is a race the clock ends when a rival
+ * he had passed was back in front at the end; else it is the clock's.
  */
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
-import type { RoundOutcome } from "@/lib/roundEnd/types";
-import { slipstreamPlace, type SlipstreamState } from "./slipstream";
+import { scoreOutcome, type RoundOutcome } from "@/lib/roundEnd/types";
+import { SLIPSTREAM_REV_2, slipstreamScore, type SlipstreamState } from "./slipstream";
 
 export type SlipstreamLossCause = "clock" | "outsprinted";
 
-export function slipstreamOutcome(s: Readonly<SlipstreamState>): RoundOutcome {
-  if (s.ended !== 1) return { result: "loss", cause: "clock" };
-  return slipstreamPlace(s as SlipstreamState) === 1 ? { result: "win" } : { result: "loss", cause: "outsprinted" };
+/** Null for a deal older than slipstreamRev 2: the finish was not made for it, so it keeps its own end. */
+export function slipstreamOutcome(s: Readonly<SlipstreamState>): RoundOutcome | null {
+  if (s.rev < SLIPSTREAM_REV_2) return null;
+  return scoreOutcome(slipstreamScore(s as SlipstreamState), s.ended === 1 || s.passed & ~s.beaten ? "outsprinted" : "clock");
 }
 
 /** How long each finish runs (ms). */
@@ -47,7 +49,7 @@ export function slipstreamEndRun(win: boolean, cause: SlipstreamLossCause, t: nu
 /** The finish's own length for a race that has ended, in either view. */
 export function slipstream2HoldMs(s: Readonly<SlipstreamState>): number {
   const o = slipstreamOutcome(s);
-  return SLIPSTREAM2_FINISH_MS[o.result === "win" ? "win" : (o.cause as SlipstreamLossCause)];
+  return SLIPSTREAM2_FINISH_MS[o?.result === "loss" ? (o.cause as SlipstreamLossCause) : "win"];
 }
 
 /** The dimming both views lay over a loss: dusk at the edges, light left on him. */

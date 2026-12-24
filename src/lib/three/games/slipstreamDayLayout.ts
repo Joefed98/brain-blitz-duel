@@ -45,11 +45,11 @@ export function daySeat(s: number): { d: number; y: number } {
 export const DAY_CAM = {
   back: 4.2, up: 3.6, ahead: 9, fov: 62, short: 0.9, near: 0.1, far: 900,
   /** Signed with him 2.75 m up the banking; the camera follows a climb, and most of a lane change. */
-  at: 2.75, follow: 0.78, look: 0.45, curve: 0.35, x0: 0.68, x1: 0.81,
+  at: 2.75, follow: 0.78, look: 0.45, curve: 0.35, x0: 0.68, x1: 0.81, xEnd: 0.75,
 } as const;
 
 /** What the lens does with his effort (0…1 each, eased by the view): opens a touch as he sprints and as he swoops. */
-export interface DayEase { sprint: number; swoop: number; tow: number }
+export interface DayEase { sprint: number; swoop: number; tow: number; /** The finish drawing him in from the edge. */ end?: number }
 
 /**
  * The signed camera behind a rider at race metres `s`, `e` up the banking, for a picture `aspect` wide. It hangs on his
@@ -64,7 +64,7 @@ export function dayPose(s: number, e: number, aspect: number, ease: DayEase = { 
   const r = 0.12 + 0.36 * bend, n = f.normal;
   const pose: CameraPose = { eye: at(-c.back + ease.tow * 0.25, 0.05, c.up), target, up: [n[0] * r, 1 - r + n[1] * r, n[2] * r], fovY: c.fov * (tall ? 1 : c.short) + 3.5 * ease.sprint + 4 * ease.swoop, near: c.near, far: c.far };
   // He holds his place across the picture: the look turns until he does.
-  const want = c.x0 + (c.x1 - c.x0) * Math.min(1, Math.max(0, (e - SV_IN_E) / (c.at - SV_IN_E))), me = dayOn(s, e, 0.9);
+  const rides = c.x0 + (c.x1 - c.x0) * Math.min(1, Math.max(0, (e - SV_IN_E) / (c.at - SV_IN_E))), want = rides + (Math.min(rides, c.xEnd) - rides) * (ease.end ?? 0), me = dayOn(s, e, 0.9);
   for (let i = 0; i < 3; i++) {
     const miss = project(cameraMatrices(pose, 1000 * aspect, 1000), me).x / (1000 * aspect) - want, turn = miss * 2 * Math.tan((pose.fovY * Math.PI) / 360) * aspect * 13.2;
     for (let j = 0; j < 3; j++) target[j]! += f.across[j]! * turn;

@@ -20,6 +20,7 @@ import { repaintBeyondFrom, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamBe
 import { drawSlipstreamHud, ordinal, slipstreamBellTick, slipstreamLeaderAt, slipstreamOpenAttack, SS_HUD_H, SS_HUD_W } from "@/lib/arcade/slipstreamHud.renderer";
 import { slipstreamRideE, trackE } from "@/lib/arcade/slipstreamView";
 import { createHost, type ThreeHost } from "../host";
+import { CAPTAIN_3D_URL } from "../captain3d.data";
 import { loadProps, type PropSet } from "../loader";
 import { cameraMatrices, project, type CameraMatrices, type CameraPose } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
@@ -435,14 +436,14 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
 export const threeView: ThreeViewModule<SlipstreamState> = {
   supports: (state) => state.rev === SLIPSTREAM_REV || state.rev === SLIPSTREAM_REV_2,
   preload: () =>
-    // The riders are slipstreamRev 2's, which every new race is.
-    Promise.all([loadProps(SLIPSTREAM_3D_URL), loadProps(SLIPSTREAM_RIDERS_URL), loadSuits()]).then(
+    // The Captain and the riders are slipstreamRev 2's, which every new race is.
+    Promise.all([loadProps(CAPTAIN_3D_URL), loadProps(SLIPSTREAM_RIDERS_URL), loadSuits()]).then(
       () => undefined,
       () => undefined,
     ),
   async create(canvas, state, onLost) {
     const day = state.rev >= SLIPSTREAM_REV_2;
-    const [props, riders, suits] = await Promise.all([loadProps(SLIPSTREAM_3D_URL).catch(() => null), day ? loadProps(SLIPSTREAM_RIDERS_URL).catch(() => null) : null, day ? loadSuits().catch(() => []) : []]);
+    const [props, riders, suits] = await Promise.all([loadProps(day ? CAPTAIN_3D_URL : SLIPSTREAM_3D_URL).catch(() => null), day ? loadProps(SLIPSTREAM_RIDERS_URL).catch(() => null) : null, day ? loadSuits().catch(() => []) : []]);
     // Without its riders the race can't be drawn in 3D: the flat view takes it.
     if (day && !riders) return null;
     const host = createHost(canvas, onLost);

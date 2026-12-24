@@ -1,5 +1,7 @@
 /* Slipstream's photo-finish screen: the signed picture's own colours and sizes. */
 .ss-box {
+  /* Signed a little below the middle. */
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -130,6 +132,13 @@
   font-variant-numeric: tabular-nums;
   transform: skewX(-10deg);
 }
+/* A stored fact in words ("71.2 s"), where a figure would stand. */
+.ss-box-parts p b[data-words] {
+  font-size: 14px;
+  transform: none;
+  text-align: right;
+  text-wrap: balance;
+}
 .ss-box-line {
   min-height: 20px;
   margin: 12px 40px 0 26px;
@@ -158,7 +167,10 @@
   border: 0;
   background: #74f6ee; /* design-lint-ignore: game art (lit button) */
   color: #0a1c2e; /* design-lint-ignore: game art (lit button) */
-  font: 800 15px/1 Archivo, system-ui, sans-serif;
+  font-family: Archivo, system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   touch-action: manipulation;
@@ -203,5 +215,11 @@
   .ss-box,
   .ss-box * {
     animation: none;
+  }
+}
+/* The signed picture's size on a narrow phone: the same screen, 5% smaller. */
+@media (max-width: 380px) {
+  .ss-box {
+    zoom: 0.95;
   }
 }

@@ -8,15 +8,16 @@
  *  2. The signed camera, all the way round the lap in either lane and up the banking, at both phone sizes: he stands in
  *     the lower right, whole, and the rider in front of him is in the picture.
  *  3. Observe only (rule 1): the view's own readings leave the state byte-identical.
- *  4. The end: first over the line is the win, a lower place outsprinted, out of time the clock; the finish lengths are
- *     2.5 to 4 seconds; he only rolls forward, over the line and no farther than two metres.
+ *  4. The end: a race finished in any place scores 150 or more and is the win; an unwon one is outsprinted when a rival he
+ *     had passed was back in front at the end, else the clock's; an older deal has no such end; the finish lengths are 2.5
+ *     to 4 seconds; he only rolls forward, over the line and no farther than two metres.
  *  5. The first stamp keeps its night view, and the flat view's files import no three.js.
  *
  *   bun scripts/slipstream-looks-check.ts
  */
 import { readFileSync } from "node:fs";
 import { Scene, type BufferGeometry, type Mesh } from "three";
-import { slipstreamGameFor, slipstreamPlace, SLIPSTREAM_REV_2, SS_M, type SlipstreamState } from "../src/lib/arcade/slipstream";
+import { slipstreamGameFor, slipstreamPlace, slipstreamScore, SLIPSTREAM_REV_2, SS_M, type SlipstreamState } from "../src/lib/arcade/slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamOutcome, SLIPSTREAM2_FINISH_MS } from "../src/lib/arcade/slipstream2End";
 import { SV_HIGH_E, SV_LAP, trackE, trackPoint } from "../src/lib/arcade/slipstreamView";
 import { ROUND_END_FINISH_MAX_MS, ROUND_END_FINISH_MIN_MS } from "../src/lib/roundEnd/timing";
@@ -104,11 +105,18 @@ for (let i = 0; i < won.length; i += 9) {
 ok(moved === 0, `observe only: ${Math.ceil(won.length / 9)} states byte-identical after every reading`);
 const cause = (s: SlipstreamState) => {
   const o = slipstreamOutcome(s);
-  return o.result === "loss" ? o.cause : "win";
+  return o?.result === "loss" ? o.cause : (o?.result ?? "none");
 };
 ok(last.ended === 1 && slipstreamPlace(last) === 1 && cause(last) === "win", "first over the line is the win");
-ok(second.ended === 1 && slipstreamPlace(second) > 1 && cause(second) === "outsprinted", `place ${slipstreamPlace(second)} at the line is outsprinted`);
-ok(cause({ ...won[2000]!, ended: 2 } as SlipstreamState) === "clock", "out of time is the clock");
+ok(second.ended === 1 && slipstreamPlace(second) > 1 && slipstreamScore(second) >= 150 && cause(second) === "win", `place ${slipstreamPlace(second)} at the line scores ${slipstreamScore(second)} and is the win`);
+const idle = won[0]!, game = slipstreamGameFor(null, SLIPSTREAM_REV_2);
+let left: SlipstreamState = idle;
+while (!game.isOver(left)) left = game.step(left, null);
+ok(slipstreamScore(left) === 0 && cause(left) === "outsprinted", `a race nobody rode scores ${slipstreamScore(left)} and reads as ${cause(left)}`);
+const out = { ...won[2000]!, ended: 2 } as SlipstreamState;
+ok(cause({ ...out, passed: 0, beaten: 0 }) === "clock" && cause({ ...out, passed: 3, beaten: 3 }) === "clock", "out of time with nobody back in front of him is the clock");
+ok(cause({ ...out, passed: 3, beaten: 1 }) === "outsprinted", "out of time with a rival back in front of him is outsprinted");
+ok(cause({ ...last, rev: 1 }) === "none", "a deal older than slipstreamRev 2 keeps its own end");
 const ms = [{ result: "win" } as const, ...(["clock", "outsprinted"] as const).map((k) => ({ result: "loss", cause: k }) as const)].map((o) => finishLength(slipstreamRoundEnd.finishMs, o));
 ok(ms.every((x) => x >= ROUND_END_FINISH_MIN_MS && x <= ROUND_END_FINISH_MAX_MS), `finish lengths ${ms.join(", ")} ms`);
 let forward = true, far = 0;

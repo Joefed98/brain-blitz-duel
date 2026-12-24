@@ -100,6 +100,10 @@ def bike():
             ix = {int(k): i for i, k in enumerate(np.flatnonzero(sel))}
             fs = [[ix[i] for i in f] for f in m.f if root[f[0]] == r]
             groups[g].append(D.M(v, fs, None, np.zeros((len(v), 1)), m.mat))
+    # The rear disc is turned again with fewer sides: thinning the mockup's fine one pulls it off its round rim.
+    groups["rear"] = [m for m in groups["rear"] if m.mat != "disc"] + [
+        G.lathe([(0.0, 0.034 * k), (0.05, 0.026 * k), (0.335 - 0.018, 0.010 * k)], b["rear"], np.array([1.0, 0, 0]), "disc", 30) for k in (1, -1)
+    ]
     budget = dict(frame=dict(frame=900, carbon=520, tape=80, chrome=60), rear=dict(tyre=280, disc=200), front=dict(tyre=280, disc=700, carbon=60), crank=dict(chrome=220, carbon=360))
     for g, parts in groups.items():
         by = {}

@@ -14,7 +14,7 @@ from PIL import Image
 
 W, H = 576, 132
 out = Image.new("RGB", (W, H * 3))
-for i, (name, x, y) in enumerate((("photowin", 128, 600), ("photoout", 126, 622), ("photoclock", 0, 392))):
+for i, (name, x, y) in enumerate((("photowin", 128, 614), ("photoout", 126, 622), ("photoclock", 0, 420))):
     im = Image.open(Path(sys.argv[1]) / f"{name}-390x844.png").convert("RGB")
     out.paste(im.crop((x * 3, y * 3, x * 3 + 780, y * 3 + 179)).resize((W, H), Image.LANCZOS), (0, H * i))
 to = Path(__file__).resolve().parents[2] / "public/3d/slipstream/photo.webp"
