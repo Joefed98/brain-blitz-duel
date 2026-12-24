@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
-  VERTIGO_REV_DEALT, VERTIGO_REV_DRAG, VG_BACK, VG_CHECKPOINT_INTERVAL, VG_INPUT, VG_STEER_MAX, VG_U, vgCheckpoint, vgCourseShare, vgLevelOf, type VgState,
+  VERTIGO_REV_DEALT, VERTIGO_REV_DRAG, VERTIGO_REV_RACE, VG_BACK, VG_CHECKPOINT_INTERVAL, VG_INPUT, VG_STEER_MAX, VG_U, vgCheckpoint, vgCourseShare, vgLevelOf, type VgState,
 } from "@/lib/arcade/vertigo";
 import { VG_BG, drawVertigo, vertigoArtGame, vgNewView, vgSetLiveView, vgStill, type VgView } from "@/lib/arcade/vertigo.renderer";
 import { VgThumbs } from "@/lib/arcade/vertigoDrag";
@@ -16,6 +17,11 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import { CardStill } from "@/components/puzzles/CardStill";
 import { vertigoSounds } from "@/lib/fx/gameSounds";
 import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
+import { onVertigoArt, preloadVertigoArt, vertigoArtVersion } from "@/lib/arcade/vertigoArt.renderer";
+import { VERTIGO_FINISH_MS, vertigoOutcome } from "@/lib/arcade/vertigoFinish.renderer";
+import { vgStoneScene } from "@/lib/arcade/vertigoStone.renderer";
+import { VertigoBox } from "@/components/puzzles/boxes/VertigoBox";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
@@ -29,12 +35,21 @@ const TAP_PX = 10;
 const TAP_MS = 260;
 const SWIPE_PX = 26;
 
+const noArt = () => 0;
+/** The look's pictures: asked for at once; the number changes as they arrive, so a picture drawn once draws again. */
+function useVertigoArt(): number {
+  useEffect(preloadVertigoArt, []);
+  return useSyncExternalStore(onVertigoArt, vertigoArtVersion, noArt);
+}
+
 /** The intro still: the oracle's run a little way in, riding the course. */
 function IntroExample() {
   const state = useMemo(() => vgStill(1, "normal", 260), []);
   const tilts = useVertigoSteer() === "tilt";
+  const art = useVertigoArt();
   return (
     <CardStill
+      key={art}
       width={VG_WORLD_W}
       height={VG_WORLD_H}
       draw={(ctx, size) => drawVertigo(ctx, state, size, null)}
@@ -153,14 +168,11 @@ function TiltTouches({ pending, over }: { pending: React.RefObject<Pending>; ove
   );
 }
 
-/** How long the drag's one line of help stays over the foot of the play area (ticks: three seconds). */
-const HINT_TICKS = 180;
-
 /**
- * vertigoRev 3's drag (vertigoDrag.ts reads it): the whole play area takes the thumbs. Nothing is drawn but the line of help
- * as the run starts, or, all through, that this phone gives no motion for the tilt that was chosen.
+ * vertigoRev 3's drag (vertigoDrag.ts reads it): the whole play area takes the thumbs. Nothing is drawn, but that this phone
+ * gives no motion for the tilt that was chosen.
  */
-function DragTouches({ pending, over, hint, noTilt }: { pending: React.RefObject<Pending>; over: boolean; hint: boolean; noTilt: boolean }) {
+function DragTouches({ pending, over, noTilt }: { pending: React.RefObject<Pending>; over: boolean; noTilt: boolean }) {
   const thumbs = useRef<VgThumbs | null>(null);
   thumbs.current ??= new VgThumbs(pending.current);
   useEffect(() => {
@@ -183,9 +195,9 @@ function DragTouches({ pending, over, hint, noTilt }: { pending: React.RefObject
       onPointerUp={end}
       onPointerCancel={end}
     >
-      {noTilt || hint ? (
+      {noTilt ? (
         <span className="pointer-events-none absolute inset-x-3 bottom-3 text-center text-xs font-semibold text-foreground" style={{ textShadow: "0 1px 3px rgb(0 0 0 / 0.8)" }}>
-          {noTilt ? "No motion from this phone: drag anywhere to steer" : "Drag anywhere to steer · tap to hop · flick up to boost"}
+          No motion from this phone: drag anywhere to steer
         </span>
       ) : null}
     </div>
@@ -196,7 +208,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: VertigoPuzzleData | null = puzzle.type === "vertigo" ? puzzle : null;
   const level = vgLevelOf(data?.level);
   const rev = data?.vertigoRev ?? 1;
+  const race = rev >= VERTIGO_REV_RACE;
   const view = useMemo(() => vgNewView(), []);
+  useEffect(() => (race ? preloadVertigoArt() : undefined), [race]);
   const pending = useRef<Pending>({ a: 0, hop: false, boost: false });
   const game = useMemo(() => {
     const art = vertigoArtGame(view, level, rev);
@@ -204,15 +218,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       drawingLive(() => art.draw(ctx, s, size));
     } };
   }, [view, level, rev]);
-  // The controls' look follows the moment (a few renders a run): the launch pad, the first seconds, and the end.
-  const [moment, setMomentState] = useState<"launch" | "early" | "run" | "over">("launch");
+  // The controls' look follows the moment (a few renders a run): the launch pad and the end.
+  const [moment, setMomentState] = useState<"launch" | "run" | "over">("launch");
   const momentRef = useRef(moment);
   const sounds = useMemo(
     () => () => {
       const inner = vertigoSounds();
       return {
         frame: (s: VgState, running: boolean) => {
-          const m = s.ended ? "over" : s.tick < 40 ? "launch" : s.tick < HINT_TICKS ? "early" : "run";
+          const m = s.ended ? "over" : s.tick < 40 ? "launch" : "run";
           if (m !== momentRef.current) setMomentState((momentRef.current = m));
           inner.frame(s, running);
         },
@@ -251,7 +265,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       background={VG_BG}
       fitWorld
       fillSlot
-      scene={vgArenaScene}
+      scene={race ? vgStoneScene : vgArenaScene}
       renderAtCanvasSize
       seed={data?.seed ?? 1}
       enabled={data !== null}
@@ -261,7 +275,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       endHoldMs={() => finishPlaqueHoldMs("vertigo")}
       game={game}
       view3d="vertigo"
-      {...(rev >= 2 ? { ghost: progressReading } : {})}
+      {...(race ? { ghost: progressReading } : {})}
       sounds={sounds}
       checkpoint={vgCheckpoint}
       interval={VG_CHECKPOINT_INTERVAL}
@@ -290,9 +304,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }}
       overlay={
         tilt.on ? (
-          <TiltTouches pending={pending} over={moment === "over"} />
+          <>
+            <TiltTouches pending={pending} over={moment === "over"} />
+            {race ? <ActionEdge /> : null}
+          </>
         ) : drags ? (
-          <DragTouches pending={pending} over={moment === "over"} hint={moment === "launch" || moment === "early"} noTilt={tilt.lost} />
+          <>
+            <DragTouches pending={pending} over={moment === "over"} noTilt={tilt.lost} />
+            {race ? <ActionEdge /> : null}
+          </>
         ) : undefined
       }
       footer={tilt.on || drags ? undefined : () => <TouchStrip pending={pending} over={moment === "over"} launch={moment === "launch"} noTilt={tilt.lost} />}
@@ -339,4 +359,6 @@ export const vertigoPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   introLine: (puzzle) => levelNote("vertigo", puzzleLevel(puzzle)),
+  // The race (every round dealt now). The first revision is never dealt; its plaque stays.
+  roundEnd: arcadeRoundEnd<VgState>({ outcome: vertigoOutcome, finishMs: VERTIGO_FINISH_MS, Box: VertigoBox, boxParts: ["Course", "Speed"] }),
 };

@@ -1,8 +1,7 @@
 /**
  * Night Shift's performance box (December 2026): the vault's own steel door, which slides in on its two bolts. Its dial turns
  * with the count, a bar drops in its slot for every bar of gold, and its lamps are green for a heist and red for a night in
- * the cells. The same door for both; every figure is the stored one (`usePerformanceBox`). The stored "Gold and escapes"
- * is shown as the signed door shows it, in its two halves: ten a bar and twenty an escape, as the rules score them.
+ * the cells. The same door for both; every figure is the stored one (`usePerformanceBox`).
  */
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
@@ -22,24 +21,16 @@ const TICKS = Array.from({ length: 63 }, (_, i) => {
   return { d: `M${at(big ? 70 : 73)}L${at(78)}`, big };
 });
 
-/** The stored core points in halves: every escape is a bar and a way out (30), a bar in hand is 10 more. */
-export function nightshiftHalves(core: number): { bars: number; gold: number; escapes: number } {
-  const out = Math.floor(core / 30);
-  const bars = Math.min(3, out + (core % 30 >= 10 ? 1 : 0));
-  return { bars, gold: bars * 10, escapes: out * 20 };
-}
-
 export function NightshiftBox() {
   const box = usePerformanceBox();
   const ref = useArrival<HTMLDivElement>(box.still, [{ transform: "translateX(112vw)" }, { transform: "translateX(-7px)", offset: 0.78, easing: "ease-out" }, { transform: "none" }], { duration: 780, easing: "cubic-bezier(.2,.75,.3,1)" });
   const digits = digitsOf(box.score.text);
-  const core = box.parts.find((p) => p.name === "Gold and escapes");
-  const halves = core?.shown != null ? nightshiftHalves(core.shown) : null;
-  const plates: { name: string; text: string }[] = [];
-  for (const part of box.parts) {
-    if (part === core) {
-      plates.push({ name: "Gold", text: halves ? String(halves.gold) : part.text }, { name: "Escapes", text: halves ? String(halves.escapes) : "" });
-    } else plates.push({ name: part.name === "Unseen" && (part.value ?? 0) >= 50 ? "Unseen + perfect" : part.name, text: part.text });
+  // The grade stores one combined award. The slots and escape counter use its separate facts.
+  const bars = box.count("bars");
+  const escapes = box.count("floors");
+  const plates = box.parts.map(({ name, text }) => ({ name, text }));
+  if (escapes !== null && plates.length < 4) {
+    plates.splice(1, 0, { name: "Escapes", text: String(escapes) });
   }
   const lamp = box.outcome.result === "win" ? "#7df2ab" : "#ff453c";
   const words = box.outcome.result === "win" ? "#c4fae6" : "#ffb9ad";
@@ -96,9 +87,9 @@ export function NightshiftBox() {
         <circle cx={CX} cy={CY} r="63.5" fill="none" stroke="#8a9ab2" strokeWidth="3" />
         <circle cx={CX} cy={CY} r="60" fill="none" stroke="#3a475d" strokeWidth="3" />
         <path d="M0 -52V-77" transform={`translate(${CX} ${CY}) rotate(${turn})`} stroke={GOLD} strokeWidth="4.5" />
-        <text x={CX} y="112" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 700, fontSize: 13, letterSpacing: "0.06em", fill: "#a9b8da" }}>VAULT</text>
+        <text x={CX} y="112" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 700, fontSize: 13, fontStretch: "85%", letterSpacing: "0.09em", fill: "#a9b8da" }}>VAULT</text>
         {digits ? (
-          <text x={CX} y="158" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 800, fontSize: 50, fill: "#fff6dc", fontVariantNumeric: "tabular-nums" }}>{digits}</text>
+          <text x={CX} y="158" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 800, fontSize: 51, fontStretch: "90%", letterSpacing: "0.025em", fill: "#fff6dc", fontVariantNumeric: "tabular-nums" }}>{digits}</text>
         ) : (
           <FitText x={CX} y={145} size={17} max={108} style={{ fill: "#fff6dc", fontWeight: 800 }}>{box.score.text}</FitText>
         )}
@@ -126,7 +117,7 @@ export function NightshiftBox() {
           return (
             <g key={i}>
               <rect x={x - 1} y="228" width="70.5" height="19.5" fill="#1a2742" />
-              {halves && i < halves.bars ? (
+              {bars !== null && i < bars ? (
                 <g>
                   <path d={`M${x + 1} 242.500H${x + 67.5}L${x + 68.5} 247.500H${x}z`} fill="#b9761b" />
                   <path d={`M${x + 8} 227H${x + 60.5}L${x + 68.5} 242.500H${x}z`} fill="#ffcf5c" />

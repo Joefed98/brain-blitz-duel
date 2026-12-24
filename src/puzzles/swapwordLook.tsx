@@ -98,6 +98,7 @@ export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, s
       aria-label={`${gameDisplayName("swapword")} board`}
     >
       {cells.map((cell, t) => <span key={cell} aria-hidden="true" className="sw-socket" style={{ left: pct((cell % cols) / cols), top: pct(Math.floor(cell / cols) / rows) }} />)}
+      {end?.result === "win" ? <Rings hub={hub} cols={cols} rows={rows} far={Math.max(...cells.map((_, t) => Math.hypot(cellOf(t).c - hub.c, cellOf(t).r - hub.r)))} /> : null}
       {cells.map((cell, t) => {
         const { c, r } = cellOf(t);
         const dx = c - hub.c;
@@ -108,9 +109,9 @@ export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, s
         const loose = end?.result === "loss" && looks[t] !== 2;
         const move: CSSProperties | undefined = end?.result === "win"
           ? flight
-            ? timed(0, SLAM, { "--fx": `${flight.x * 100}%`, "--fy": `${flight.y * 100}%`, "--ox": `${(-flight.y / (Math.hypot(flight.x, flight.y) || 1)) * 46}%`, "--oy": `${(flight.x / (Math.hypot(flight.x, flight.y) || 1)) * 24}%`, "--fz": pair![0] === t ? "-26deg" : "15deg", zIndex: 4 } as CSSProperties)
+            ? timed(0, SLAM, { "--fx": `${flight.x * 100}%`, "--fy": `${flight.y * 100}%`, "--ox": `${(-flight.y / (Math.hypot(flight.x, flight.y) || 1)) * 102}%`, "--oy": `${(flight.x / (Math.hypot(flight.x, flight.y) || 1)) * 30}%`, "--fz": pair![0] === t ? "-28deg" : "17deg", zIndex: 4 } as CSSProperties)
             : far < 0.9 ? undefined
-            : timed(flipAt(far), 460, { "--ax": Math.abs(dy) >= Math.abs(dx) ? -Math.sign(dy) : 0, "--ay": Math.abs(dy) >= Math.abs(dx) ? 0 : Math.sign(dx), "--fz": `${(dx > 0) === (dy > 0) ? 7 : -7}deg` } as CSSProperties)
+            : timed(flipAt(far), 460, { "--ax": Math.abs(dy) >= Math.abs(dx) ? -1 : 0, "--ay": Math.abs(dy) >= Math.abs(dx) ? 0 : -1, "--fz": `${Math.abs(dy) >= Math.abs(dx) || dx > 0 ? 6 : -6}deg` } as CSSProperties)
           : loose ? timed(260 + ((t * 137) % 3) * 90, 900) : undefined;
         return (
           <span
@@ -123,8 +124,9 @@ export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, s
           >
             <span className="word-cap" data-cap={capOf(looks[t])} data-loose={loose ? "" : undefined} data-slam={flight ? "" : undefined} {...(move ? { "data-t": "", style: move } : {})}>
               {end?.result === "win" ? PLATE : null}
+              {end?.result === "win" ? <span aria-hidden="true" data-t="" data-lit="" className="word-plate" style={timed(flipAt(far) + 150, 160)} /> : null}
               {end?.result === "win" && move && !flight ? <><i aria-hidden="true" className="sw-side" data-at={Math.abs(dy) >= Math.abs(dx) ? "top" : "left"} /><i aria-hidden="true" className="sw-side" data-at={Math.abs(dy) >= Math.abs(dx) ? "foot" : "right"} /></> : null}
-              <span>{letters[t]}</span>
+              <span className="sw-letter">{letters[t]}</span>
             </span>
           </span>
         );
@@ -136,7 +138,8 @@ export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, s
       {from && to ? <SwapArrow from={from} to={to} cols={cols} rows={rows} /> : null}
       {end?.result === "win" ? <span aria-hidden="true" data-t="" className="sw-warm" style={timed(SLAM - 120, 2400, { left: pct((hub.c + 0.5) / cols), top: pct((hub.r + 0.5) / rows) })} /> : null}
       {end?.result === "win" ? <Burst style={timed(SLAM - 80, 1500, { left: pct((hub.c + 0.5) / cols), top: pct((hub.r + 0.5) / rows), width: 260, height: 260, zIndex: -1 })} /> : null}
-      {end?.result === "win" ? <WinLight hub={hub} cols={cols} rows={rows} far={Math.max(...cells.map((_, t) => Math.hypot(cellOf(t).c - hub.c, cellOf(t).r - hub.r)))} glints={[0, slots[0]!.len + 4, cells.length - 4].map(cellOf)} /> : null}
+      {pair ? <Trail from={cellOf(pair[0])} to={cellOf(pair[1])} cols={cols} rows={rows} /> : null}
+      {end?.result === "win" ? <WinLight hub={hub} lit={cells.map((_, t) => ({ ...cellOf(t), far: Math.hypot(cellOf(t).c - hub.c, cellOf(t).r - hub.r) }))} cols={cols} rows={rows} glints={[0, slots[0]!.len + 3, cells.length - 7, cells.length - 4].map(cellOf)} /> : null}
     </div>
   );
 }
@@ -171,17 +174,43 @@ const SLAM = 620;
 const PACE = 215;
 const flipAt = (far: number) => SLAM - 60 + far * PACE;
 
+/** The light the last pair leaves behind as they change places. */
+function Trail({ from, to, cols, rows }: { from: { c: number; r: number }; to: { c: number; r: number }; cols: number; rows: number }) {
+  const [ax, ay, bx, by] = [from.c * 100 + 50, from.r * 100 + 50, to.c * 100 + 50, to.r * 100 + 50];
+  const bow = (side: number) => `M${ax} ${ay}Q${(ax + bx) / 2 - side * (by - ay) * 0.45} ${(ay + by) / 2 + side * (bx - ax) * 0.45} ${bx} ${by}`;
+  return <svg data-t="" aria-hidden="true" className="sw-trail" viewBox={`0 0 ${cols * 100} ${rows * 100}`} preserveAspectRatio="none" style={timed(40, 560)}><path d={bow(1) + bow(-1)} vectorEffect="non-scaling-stroke" /></svg>;
+}
+
+/** The slam's sparks: angle, how far out they lie, length, white or gold (px). */
+const SPARKS = Array.from({ length: 26 }, (_, i) => ({ a: Math.round(i * 137.5) % 360, r: 66 + ((i * 47) % 72), l: 7 + ((i * 5) % 14), white: i % 3 === 0 }));
+
+/** The impact running out: a white ring and three of gold, under the tiles they turn. */
+function Rings({ hub, cols, rows, far }: { hub: { c: number; r: number }; cols: number; rows: number; far: number }) {
+  const reach = far + 0.8;
+  const place = { left: pct((hub.c + 0.5) / cols), top: pct((hub.r + 0.5) / rows), width: pct((2 * reach) / cols), height: pct((2 * reach) / rows) };
+  return (
+    <span aria-hidden="true" className="sw-rings">
+      {[0, 38, 72, 104].map((late, i) => <span key={late} data-t="" data-ring={i} className="sw-ring" style={timed(SLAM + 25 + late, reach * PACE + 160, place)} />)}
+    </span>
+  );
+}
+
 /** Won: the last pair slams home and the impact runs outwards in rings of gold, turning each tile to a polished plate. */
-function WinLight({ hub, cols, rows, far, glints }: { hub: { c: number; r: number }; cols: number; rows: number; far: number; glints: readonly { c: number; r: number }[] }) {
+function WinLight({ hub, cols, rows, lit, glints }: { hub: { c: number; r: number }; cols: number; rows: number; lit: readonly { c: number; r: number; far: number }[]; glints: readonly { c: number; r: number }[] }) {
   const left = pct((hub.c + 0.5) / cols);
   const top = pct((hub.r + 0.5) / rows);
-  const reach = far + 0.8;
   return (
     <span aria-hidden="true" className="sw-light">
-      {[0, 70, 130, 190].map((late, i) => (
-        <span key={late} data-t="" data-ring={i} className="sw-ring" style={timed(SLAM + 60 + late, reach * PACE + 160, { left, top, width: pct((2 * reach) / cols), height: pct((2 * reach) / rows) })} />
-      ))}
-      {glints.map(({ c, r }, i) => <span key={i} data-t="" className="scene-star" style={timed(2000 + i * 160, 900, { left: pct((c + 0.75) / cols), top: pct(r / rows), "--rest": 0.9 } as CSSProperties)} />)}
+      <svg data-t="" className="sw-sparks" viewBox="-50 -50 100 100" style={timed(SLAM - 20, 900, { left, top })}>
+        {SPARKS.map(({ a: turn, r, l, white }) => <path key={turn} d={`M0 ${-r}V${-r - l}`} transform={`rotate(${turn})`} stroke={white ? "#fffaf0" : "#ffcf72"} strokeWidth={white ? 2.6 : 1.8} />)}
+      </svg>
+      <svg data-t="" className="sw-flash" viewBox="-125 -65 250 130" style={timed(SLAM - 40, 900, { left, top })}>
+        <path d="M-125 0L0 -2.2L125 0L0 2.2ZM0 -42L1.6 0L0 42L-1.6 0Z" fill="#fffdf0" />
+        {[24, 66, 112, 158, 203, 247, 292, 338].map((turn, i) => <path key={turn} d={`M-2.2 0L0 ${i % 2 ? -34 : -24}L2.2 0Z`} transform={`rotate(${turn})`} fill="#fff6d2" />)}
+        <circle r="4.5" fill="#fffef8" />
+      </svg>
+      {lit.map(({ c, r, far: out }) => <span key={`${c}-${r}`} data-t="" className="scene-star" style={timed(flipAt(out), 620, { left: pct((c + 0.75) / cols), top: pct((r + 0.05) / rows), "--rest": 0 } as CSSProperties)} />)}
+      {glints.map(({ c, r }, i) => <span key={i} data-t="" className="scene-star" style={timed(2000 + i * 160, 900, { left: pct((c + 0.75) / cols), top: pct((r + 0.02) / rows), "--rest": 0.9 } as CSSProperties)} />)}
     </span>
   );
 }

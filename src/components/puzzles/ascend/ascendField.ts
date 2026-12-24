@@ -48,7 +48,7 @@ export function easeApart(places: { x: number; y: number }[], apart: number, box
 export function ascendField(spots: readonly { x: number; y: number }[], w: number, h: number, moves: boolean): AscendField {
   const k = Math.min(1.3, h / TALL_H, w / 340), r = Math.min(46, Math.max(24, 28.5 + (9 * (h - SMALL_H)) / (TALL_H - SMALL_H)));
   const dial = moves ? { x: w / 2 + 14, y: r + 5, r, arrow: w / 2 - 48.5 } : null;
-  const top = dial ? 83 * k - 5 : 22 * k, bottom = h - Math.max(8, 0.045 * h - 16.8);
+  const top = dial ? 83 * k - 5 : 22 * k, bottom = h - Math.max(16, 0.045 * h - 16.8);
   const middle = (top + (dial ? 5 : 0) + bottom) / 2, tall = Math.min(h * 0.9385, (bottom - top) * 1.08);
   let size = pictureSize(spots.length, w, h);
   for (let attempt = 0; ; attempt++) {

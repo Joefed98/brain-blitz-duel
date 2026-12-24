@@ -1,17 +1,20 @@
 # Rummy Rush: what still differs from the signed pictures
 
-Sheets: `docs/design/build-sheets-dec-2026/rummy/`. Most visible first. Positions are CSS px at 390 x 844 unless said. Written from the sheets `bun scripts/shots/signed-compare.ts rummy` made on 24 December 2026: the built side is a real round, played to its end in the app.
+Sheets: `docs/design/build-sheets-dec-2026/rummy/`. Most visible first. Positions are CSS px at 390 x 844 unless said. Updated by the polish pass of 24 December 2026 (`claude/polish-cards-dec24`) from the sheets `bun scripts/shots/signed-compare.ts rummy` made then: the built side is a real round, played to its end in the app.
 
 ## Left to close
-1. **Box, height on the screen.** Signed: centred on the whole screen (y 422, and y 334 at 375 x 667). Built: centred in the play area under the header, 26 px lower (28 px at 375 x 667). The shared host places it (README: "The host centres it in the play area").
-2. **Box, the two ledges.** Signed "Club run, 3 cards 60" over "Diamond run, 4 cards 80". The server stores one part for both, "Combined cards", so the upper ledge shows it and the lower one is a plain brass-screwed ledge, as in the signed loss, even when a second group stands in its well. Joe, 24 December: boxes show only the parts the server stores.
-3. **Box, the green plate** reads "Turn par" (the stored name), signed "Turn efficiency".
-4. **Box, result line.** Signed "Out in 5 turns with two runs." and "One run and four loose cards.". Built: "Out in 5 turns." from the stored turns, without "with two runs"; the loss keeps the reveal's "3 of 7 combined". The server stores the cards combined, not the groups or their kind.
-5. **First 0.4 s of a finish.** Twelve 4 px red dots spread 12 to 32 px from a point near the top centre (x 195, y 101) and fade. The app's shared effects layer draws them on the submit cue (`src/components/duel/FxLayer.tsx`).
-6. **Loss, the group's light.** Settled, the built mint edge keeps a halo about 10 px wide; the signed one has drawn in to a thin line by its fifth frame.
-7. **Box, the cards in the wells.** The suit marks further down each card are spaced for a full card, so the 6 shows two rows of marks above the ledge where the picture squeezes in three.
-8. **Box, the score's figures** have plain bevelled strokes; the picture's have fine facets cut across each stroke.
-9. **The discard pile's under-cards** show about 2 px less to the left and right than the picture's.
+1. **Box, the two ledges.** Signed "Club run, 3 cards 60" over "Diamond run, 4 cards 80". The server stores one part for both, "Combined cards", so the upper ledge shows it and the lower one is a plain brass-screwed ledge, as in the signed loss, even when a second group stands in its well. Joe, 24 December: boxes show only the parts the server stores.
+2. **Box, the green plate** reads "Turn par" (the stored name), signed "Turn efficiency".
+3. **Box, result line.** Signed "Out in 5 turns with two runs." and "One run and four loose cards.". Built: "Out in 5 turns." from the stored turns; the loss keeps the reveal's "3 of 7 combined". The server stores the cards combined, not the groups or their kind.
+4. **First 0.4 s of a finish.** Twelve 4 px red dots spread 12 to 32 px from a point near the top centre (x 195, y 101) and fade. The app's shared effects layer draws them on the submit cue (`src/components/duel/FxLayer.tsx`), for every game, so it is not this branch's to change.
+
+## Closed by the polish pass
+- **Card back:** lattice, seal, rings and bolt redrawn line for line off this game's picture, where it is largest.
+- **Win:** the first group stays where it stood, then the stock and both groups open at the clip's pace, bend a little past and settle; thin gold edges, gold light on the cloth, and no black edge building up under the fanned stock.
+- **Loss:** the group's edge draws in to a thin mint line, the piles dim cold instead of green, and the loose cards turn one at a time at the clip's pace.
+- **Discard pile:** the under-cards show as far as the picture's.
+- **Box:** cards in the wells drawn with the picture's close rows of marks and both sizes, faceted score figures with pointed heads, wood grain, dial, ledges.
+- **Box, height on the screen.** Now centred on the whole screen, as signed.
 
 ## Different on purpose (a note or rule beats the picture)
 1. **The turn count has no dark pill** and is bold white (the brief: a pill behind a count is out of date).

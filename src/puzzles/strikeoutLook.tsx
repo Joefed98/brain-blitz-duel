@@ -42,7 +42,7 @@ export function strikeoutPlace(w: number, h: number, rows: number, cols: number)
   const panel = pitch - 3.6;
   const gap = 3.2;
   const tileW = Math.min(60, (w - 53 - gap * (cols - 1)) / cols);
-  return { top, pitch, panel, tileH: panel - 10.6, tileW, gap, letter: Math.round(Math.min(tileW * 0.72, panel * 0.52)), buttons, keyH, keyGap: keyPitch - keyH, keys, w, h };
+  return { top, pitch, panel, tileH: panel - 10.6, tileW, gap, letter: Math.round(Math.min(tileW * 0.68, panel * 0.5)), buttons, keyH, keyGap: keyPitch - keyH, keys, w, h };
 }
 
 /** The strikes left, in the shared count: half the pips, the number, the other half; the spent ones dark. */
@@ -97,14 +97,14 @@ export function StrikeoutRow({ row, w, place, maxVowels, onTap, ended }: { row: 
             ><span>{ch}</span></span>
           ) : (
             <span data-so-tile={`${w}-${i}`} data-so-look="hidden" className="so-well">
-              {lost ? Array.from({ length: 5 }, (_, k) => <i key={k} data-t="" className="so-shutter" style={timed(250 + w * 110 + i * 40 + k * 90, 2300 - k * 90, { top: `${18 + k * 14}%` })} />) : null}
+              {lost ? Array.from({ length: 5 }, (_, k) => <i key={k} data-t="" className="so-shutter" style={timed(250 + w * 110 + i * 40 + k * 90, 2300 - k * 90, { top: `${18.4 + k * 13.6}%` })} />) : null}
             </span>
           )}
           {won ? <i aria-hidden="true" data-t="" className="so-glint" style={timed(flipAt(w, i) + 150, 340)} /> : null}
         </span>
       ))}
       {row.state === "open" ? (
-        <span aria-hidden="true" className="so-vowels">
+        <span aria-hidden="true" className="so-vowels" style={{ "--so-dot": `${Math.min(12.5, (place.panel / (maxVowels + 0.3)) * 0.8)}px` } as CSSProperties}>
           {Array.from({ length: maxVowels }, (_, k) => <i key={k} data-off={k >= row.vowels ? "" : undefined} />)}
         </span>
       ) : null}
@@ -141,8 +141,9 @@ const landAt = (row: number, cols: number) => flipAt(row, cols - 1) + 330;
 function WinFinish({ rows, place }: { rows: readonly number[]; place: StrikeoutPlace }) {
   const railY = place.buttons + (place.keys - place.buttons) * 0.34;
   const lampX = place.w - 21;
-  const postX = place.w - 6;
   const railW = place.w - 14;
+  // Each landing takes the rail's light one part further, to just past that row's socket; the last one fills it.
+  const tip = (w: number) => (w < 0 ? 7 : w === rows.length - 1 ? 7 + railW : 7 + railW * (0.226 + w * (0.774 / (rows.length - 1))));
   return (
     <div aria-hidden="true" className="so-finish">
       <span data-t="" className="so-lift" style={timed(0, 900)} />
@@ -152,12 +153,12 @@ function WinFinish({ rows, place }: { rows: readonly number[]; place: StrikeoutP
         const y = place.top + w * place.pitch + place.panel / 2;
         return (
           <span key={w}>
-            <span data-t="" className="so-line" style={timed(land - 260, 300, { left: 12, width: place.w - 26, top: y + place.tileH / 2 + 4 })} />
-            <span data-t="" className="so-post" style={timed(land, 420, { left: postX - w * 0.6, top: y, height: railY - y, width: 2 + w * 0.6 })} />
-            <span data-t="" className="so-lamp" style={timed(land - 40, 300, { left: lampX, top: y })} />
-            <Burst style={timed(land - 90, 620, { left: lampX, top: y, width: 76, height: 76 })} />
-            <span data-t="" className="so-rail" style={timed(land - 60, 380, { left: 7 + (railW * w) / rows.length, width: railW / rows.length + 1, top: railY })} />
-            <Burst style={timed(land + 60, 560, { left: 7 + (railW * (w + 1)) / rows.length, top: railY, width: 104, height: 104 })} />
+            <span data-t="" className="so-line" style={timed(land - 420, 300, { left: 14, width: place.w - 36, top: y + place.tileH / 2 + 1.5 })} />
+            <span data-t="" className="so-post" style={timed(land - (w ? 160 : 400), 260, { left: place.w - 7 - 2 * w, top: y - 2, height: railY - y + 2, width: 2 + 2 * w })} />
+            <span data-t="" className="so-lamp" style={timed(land - 200, 300, { left: lampX, top: y - 2 })} />
+            <Burst style={timed(land - 150, 620, { left: lampX - 1, top: y - 2, width: 108, height: 108 })} />
+            <span data-t="" data-end-stop={[w === 0 ? "first" : "", w === rows.length - 1 ? "last" : ""].join(" ").trim() || undefined} className="so-rail" style={timed(land - 160, 160, { left: tip(w - 1), width: tip(w) - tip(w - 1) + 1, top: railY })} />
+            <Burst style={timed(land - 150, 640, { left: tip(w), top: railY, width: 122, height: 122 })} />
           </span>
         );
       })}
@@ -168,8 +169,8 @@ function WinFinish({ rows, place }: { rows: readonly number[]; place: StrikeoutP
 export function StrikeoutFinish({ end, rows, place }: { end: SceneEnd; rows: readonly number[]; place: StrikeoutPlace }) {
   return end.result === "win" ? <WinFinish rows={rows} place={place} /> : (
     <>
-      <span aria-hidden="true" data-t="" className="so-dusk" style={timed(0, 1000, { top: Math.min(56, place.top - 5) })} />
-      <span aria-hidden="true" data-t="" className="so-dark" style={timed(200, 1200, { top: place.buttons - 6 })} />
+      <span aria-hidden="true" data-t="" className="so-dusk" style={timed(0, 1000, { "--dusk": `${Math.min(47, place.top - 8)}px` } as CSSProperties)} />
+      <span aria-hidden="true" data-t="" className="so-dark" style={timed(300, 1900, { top: place.buttons - 6 })} />
     </>
   );
 }
@@ -180,8 +181,8 @@ export function StrikeoutFinish({ end, rows, place }: { end: SceneEnd; rows: rea
 let lamps = { on: 0, of: 5 };
 export const setStrikeoutLamps = (on: number, of: number) => { lamps = { on, of }; };
 
-const PART_TONES = ["#6fe3f2", "#ffd764", "#8fe9c4", "#ffb3a1"] as const;
-const LAMP_TONES = ["#8ff3cb", "#6fd0ff", "#ffe066", "#9af0da", "#9af0da"] as const;
+const PART_TONES = ["#72e6f0", "#ffe06a", "#98ecd0", "#ffb3a1"] as const;
+const LAMP_TONES = ["#90f7d2", "#7ad7ff", "#ffec70", "#9cf0dc", "#9cf0dc"] as const;
 
 /** The signal plate: an enamel sign that rides in on the lamp rail and locks between its end stops. */
 export function StrikeoutPlateBox() {

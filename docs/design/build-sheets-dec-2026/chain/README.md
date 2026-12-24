@@ -1,14 +1,10 @@
-# Don’t Break the Chain (`chain`): build beside its signed pictures
+# Don't Break the Chain comparison
 
-Made by `bun scripts/shots/signed-compare.ts chain`. Every difference, however small, or "none".
+[Review notes and remaining differences](../../../build-dec-2026/differences/chain.md)
 
-The numbers are the items of [`docs/build-dec-2026/differences/chain.md`](../../../build-dec-2026/differences/chain.md), written out there in full.
+Each sheet shows the build at 375×667 and 390×844 with the signed art. The two finish frames show the midpoint and the end. Compare with the same paths on the [looks branch](https://github.com/Joefed98/brain-blitz-duel/tree/claude/looks-speed-a-dec24/docs/design/build-sheets-dec-2026/chain) for the earlier build.
 
-| Sheet | Differences at 375x667 | Differences at 390x844 |
+| Play | Finish | Performance box |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | Items 1, 2, and the strip (9) | Items 1, 2 |
-| [box-win.jpg](box-win.jpg) | Items 2, and the strip (9) | Items 2 |
-| [finish-loss-clock.jpg](finish-loss-clock.jpg) | Items 8, and the strip (9) | Items 8 |
-| [finish-win.jpg](finish-win.jpg) | Items 3, 7, and the strip (9) | Items 3, 7 |
-| [look-easy.jpg](look-easy.jpg) | Items 4, 5, 6, 10, and the strip (9) | Items 4, 5, 6, 10 |
-| [look-expert.jpg](look-expert.jpg) | Items 4, 5, 6, 10, and the strip (9) | Items 4, 5, 6, 10 |
+| [Easy](look-easy.jpg) | [Win](finish-win.jpg) | [Win](box-win.jpg) |
+| [Expert](look-expert.jpg) | [Timeout](finish-loss-clock.jpg) | [Timeout](box-loss-clock.jpg) |

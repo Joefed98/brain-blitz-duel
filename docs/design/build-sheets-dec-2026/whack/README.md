@@ -1,14 +1,10 @@
-# Bonk (`whack`): build beside its signed pictures
+# Bonk comparison
 
-Made by `bun scripts/shots/signed-compare.ts whack`. Every difference, however small, or "none".
+[Review notes and remaining differences](../../../build-dec-2026/differences/whack.md)
 
-The numbers are the items of [`docs/build-dec-2026/differences/whack.md`](../../../build-dec-2026/differences/whack.md), written out there in full.
+Each sheet shows the build at 375×667 and 390×844 with the signed art. The two finish frames show the midpoint and the end. Compare with the same paths on the [looks branch](https://github.com/Joefed98/brain-blitz-duel/tree/claude/looks-speed-a-dec24/docs/design/build-sheets-dec-2026/whack) for the earlier build.
 
-| Sheet | Differences at 375x667 | Differences at 390x844 |
+| Play | Finish | Performance box |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | Items 1, 2, 10, 11 | Items 1, 2, 10, 11 |
-| [box-win.jpg](box-win.jpg) | Items 1, 2, 10, 11 | Items 1, 2, 10, 11 |
-| [finish-loss-clock.jpg](finish-loss-clock.jpg) | Items 9, 11 | Items 9, 11 |
-| [finish-win.jpg](finish-win.jpg) | Items 8, 11 | Items 8, 11 |
-| [look-easy.jpg](look-easy.jpg) | Items 3 to 7, 12 | Items 3 to 7, 12 |
-| [look-expert.jpg](look-expert.jpg) | Items 3 to 7, 12 | Items 3 to 7, 12 |
+| [Easy](look-easy.jpg) | [Win](finish-win.jpg) | [Win](box-win.jpg) |
+| [Expert](look-expert.jpg) | [Timeout](finish-loss-clock.jpg) | [Timeout](box-loss-clock.jpg) |
