@@ -105,6 +105,18 @@ export function curlEndView(s: CurlingState): "throw" | "aim" | "house" {
   return s.thrown > 0 && s.live[lastOf(s)] ? "throw" : "house";
 }
 
+// Lift the sightline for the finish so the house stays below the crowd
+// and the red line crosses behind the broom on both portrait layouts.
+const finishCam: CurlPose = { ...CURL_CAM_SWEEP, at: { ...CURL_CAM_SWEEP.at, h: 0.72 } };
+const finishY = HOG_FAR + 65;
+
+/** Ease back to the far hog line once a throw has finished. Only the
+ * sweeper and the lens come back. The stones and their trails stay put. */
+export function curlFinishSweep(run: { x: number; y: number }, endMs: number) {
+  const k = smooth(0, LOWER_MS, endMs);
+  return { x: lerp(run.x, 0, k), y: lerp(run.y, finishY, k) };
+}
+
 /** The camera a state is seen through; `endMs` is how long ago the run ended. */
 export function curlHallView(s: CurlingState, aim: CurlAim | null, endMs: number): CurlView {
   const f = curlHallFixed();
@@ -115,13 +127,17 @@ export function curlHallView(s: CurlingState, aim: CurlAim | null, endMs: number
     if (on === "aim") {
       // The camera eases down behind the stone he never threw, as it does when he pushes off.
       const k = smooth(0, LOWER_MS, endMs);
-      return viewOf(mix(CURL_CAM_AIM, behind(CURL_CAM_SWEEP, (aim?.startX ?? 0) / 100, CURL_RAIL_Z), k), "throw", { swing: k, ease: 1, z: CURL_RAIL_Z });
+      return viewOf(mix(CURL_CAM_AIM, behind(finishCam, (aim?.startX ?? 0) / 100, CURL_RAIL_Z), k), "throw", { swing: k, ease: 1, z: CURL_RAIL_Z });
     }
     t = { ...s, over: 0, phase: CURL_TRAVEL, active: lastOf(s) };
   }
   const shot = curlShot(t);
   if (shot !== "throw") return f[shot];
-  const pose = curlPose(t);
+  let pose = curlPose(t);
+  if (s.over) {
+    const z = (HOG_NEAR - finishY) / 100;
+    pose = mix(pose, behind(finishCam, 0, z), smooth(0, LOWER_MS, endMs));
+  }
   if (t.phase !== CURL_TRAVEL) return viewOf(pose, "throw", { swing: smooth(0, 1, (t.swing ?? 0) / CURL7_SWING_TICKS), ease: 0, z: pose.eye.z - CURL_CAM_RELEASE.eye.z });
   const ease = smooth(CURL_CAM_EASE[0], CURL_CAM_EASE[1], t.travelTicks / 60);
   return viewOf(pose, "throw", { swing: 1, ease, z: pose.eye.z - lerp(CURL_CAM_RELEASE.eye.z, CURL_CAM_SWEEP.eye.z, ease) });
@@ -775,20 +791,21 @@ export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHal
     if (t < THROWER[1]) items.push({ y: run.y + 1, draw: () => heroAt(ctx, "release", run.x, run.y + t * t * 0.11, v, 1 - smooth(THROWER[0], THROWER[1], t)) });
     if (t > SWEEPER[0]) {
       const come = 1 - smooth(SWEEPER[0], SWEEPER[1], t);
-      const x = run.x + 250 * come + (come > 0 ? 0 : seen.broom);
-      items.push({ y: run.y - 40, draw: () => {
-        const b = curlProject(x, run.y - 56, v);
+      const sweep = s.over ? curlFinishSweep(run, endMs) : run;
+      const x = sweep.x + 250 * come + (come > 0 ? 0 : seen.broom);
+      items.push({ y: sweep.y - 40, draw: () => {
+        const b = curlProject(x, sweep.y - 56, v);
         const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 52 * b.k);
         const a = (1 - come) * (0.42 + 0.5 * clamp01(s.sweep / 100));
         g.addColorStop(0, `rgba(242,251,255,${a.toFixed(3)})`);
         g.addColorStop(1, "rgba(242,251,255,0)");
         ctx.save();
-        ctx.translate(curlProject(run.x, run.y - 56, v).sx, b.sy);
-        ctx.scale(1, flatAt(run.y - 56, v));
+        ctx.translate(curlProject(sweep.x, sweep.y - 56, v).sx, b.sy);
+        ctx.scale(1, flatAt(sweep.y - 56, v));
         ctx.fillStyle = g;
         ctx.fillRect(-52 * b.k, -52 * b.k, 104 * b.k, 104 * b.k);
         ctx.restore();
-        heroAt(ctx, "sweepR", x, run.y, v);
+        heroAt(ctx, "sweepR", x, sweep.y, v);
       } });
     }
   }

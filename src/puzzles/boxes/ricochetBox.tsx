@@ -31,13 +31,13 @@ export function RicochetBox() {
   );
   const digits = digitsOf(box.score.text);
   const win = box.outcome.result === "win";
-  const paper = win ? ["#cf4a1c", "#b32a22", "#a3211f"] : ["#8c2a34", "#7c1f33", "#701a2f"];
+  const paper = win ? ["#ce461e", "#af221c", "#871422"] : ["#922831", "#7c1f33", "#60132a"];
   const small = win ? "#b9252a" : "#7f1f35";
   // The stored line is the climb in metres ("167 of 190 m"); the signed lantern says how it ended. Any other line is said as it is.
   const said = box.outcome.result === "win" ? "Summit reached" : box.outcome.cause === "blade" ? "Blade hit" : "Time ran out";
   const line = twoRows(/^\d+ of \d+|^the summit/i.test(box.line) ? said : box.line, 20);
   return (
-    <div ref={ref} data-box="ricochet" style={{ position: "relative", width: "min(334px, 89vw)", aspectRatio: "334 / 348", transformOrigin: "50% 5%" }}>
+    <div ref={ref} data-box="ricochet" style={{ position: "relative", width: "min(334px, 89vw, 47dvh)", aspectRatio: "334 / 348", transformOrigin: "50% 5%" }}>
       <svg viewBox="28 14 334 348" width="100%" height="100%" style={{ display: "block", overflow: "visible", filter: "drop-shadow(0 6px 7px rgba(4,6,24,.6))" }}>
         <defs>
           <radialGradient id="rcb-paper" cx="0.5" cy="0.52" r="0.56">
@@ -79,7 +79,7 @@ export function RicochetBox() {
         ))}
         <text x="195" y="106" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 700, fontSize: 15, fill: PALE }}>CLIMB</text>
         {digits ? (
-          <text x="195" y="184" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 800, fontSize: 64, fill: "#fff6ae", stroke: "#f6b53c", strokeWidth: 1.4, paintOrder: "stroke", fontVariantNumeric: "tabular-nums" }}>{digits}</text>
+          <text x="195" y="184" textAnchor="middle" style={{ fontFamily: FONT, fontWeight: 800, fontSize: 68, fontStretch: "88%", fill: "#fff6ae", stroke: "#f6b53c", strokeWidth: 1.4, paintOrder: "stroke", fontVariantNumeric: "tabular-nums" }}>{digits}</text>
         ) : (
           <FitText x={195} y={168} size={21} max={150} style={{ fill: "#fff6ae", fontWeight: 800 }}>{box.score.text}</FitText>
         )}

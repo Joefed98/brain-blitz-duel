@@ -217,7 +217,8 @@ ok(
 // No game file takes part.
 // Changed with Joe's approval, 21 Dec 2026 (full-suite fallout): the old `held=` also matched Touchdown's own `held={held}` (its
 // thumb state) and Safe Cracker's `data-held=`; the hold's own prop is `held={holding}`, so match that and nothing broader.
-for (const file of (await import("node:fs")).readdirSync("src/puzzles"))
+// Changed under Joe's rule of 24 Dec 2026: the signed looks' folders inside src/puzzles are read too (a folder's name alone crashed it).
+for (const file of ((await import("node:fs")).readdirSync("src/puzzles", { recursive: true }) as string[]).filter((f) => /\.\w+$/.test(f)))
   ok(!/signatureHoldUntil|useSignatureHold|(?<![\w-])held=\{holding\}/.test(read(`src/puzzles/${file}`)), `${file} untouched`);
 
 if (failures.length) {

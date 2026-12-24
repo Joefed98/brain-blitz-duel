@@ -110,7 +110,11 @@ function drawWin(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t: 
     actionGlow(ctx, x, 380, 150, "#36d8ff", 0.45 * beam, 2);
   }
   // The sun takes the Lance's last light, then hers.
-  sv4Burst(ctx, vp.x, vp.y, 54, "#8fe9ff", clamp01((t - 1.2) / 0.7), 5, t > 1.2 ? 34 : 0);
+  if (t > 1.2) {
+    const flash = clamp01((t - 1.2) / 0.7);
+    sv4Burst(ctx, vp.x, vp.y, 86, "#8fe9ff", flash, 5, 34);
+    actionGlow(ctx, vp.x, 366, 132, "#6ffaff", beam * (1 - flash), 2);
+  }
   actionGlow(ctx, vp.x, vp.y, 190, "#ffd9a0", 0.35 * ramp(2, 3.2, t), 2);
   sv4Ship(ctx, x, y, { bank: (1 - ramp(0, 0.45, t)) * Math.sign(202 - start.x) * 0.4, scale, thrust: 1.2 + 0.9 * ramp(1.6, 2, t), lit: { colour: "#ffe0a0", a: 0.35 + 0.4 * go } });
 }
@@ -145,17 +149,17 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t:
   // What hit her goes on through and past.
   const r = hit ? hit.r * h.u : 60;
   const iron = !hit || s.setup.rocks.some((q) => q.kind === SV_IRON && q.r === hit.r && Math.abs(q.z - hit.z) < 24);
-  // It rolls up close to the camera and stops at the frame's edge, as large as the signed one.
+  // Carry the actual impact rock past the wreck and out below its own side.
   const near = 1 - Math.exp(-t * 2.4);
-  const rx = mix(h.x, side > 0 ? 348 : 42, near);
-  const ry = mix(h.y, Math.min(foot - 235, 520) + t * 5, near);
-  sv4Rock(ctx, rx, ry, mix(r, 112, near), { kind: iron ? SV_IRON : SV_BIG, seed: 1, rot: 2.4 + t * 0.7 * side, k: frame.k, ragged: true, light: { x: C.x, y: C.y, colour: "#ffb36b", a: 0.95 * (1 - ramp(0.5, 1.6, t)) } });
+  const rx = mix(h.x, side > 0 ? frame.W - 78 : 78, near) + side * 55 * ramp(1, 2.5, t);
+  const ry = mix(h.y, foot - 240, near) + 360 * ramp(0.75, 2.55, t);
+  sv4Rock(ctx, rx, ry, mix(r, 70, near), { kind: iron ? SV_IRON : SV_BIG, seed: 1, rot: 2.4 + t * 0.7 * side, k: frame.k, ragged: true, light: { x: C.x, y: C.y, colour: "#ffb36b", a: 0.95 * (1 - ramp(0.5, 1.6, t)) } });
   const fire = actionImage("swerve/fire0");
   const smoke = actionImage("swerve/burn0");
   const boom = ramp(0.06, 0.3, t);
   const smokeA = boom * (1 - ramp(1.2, 3.1, t));
   if (smoke) for (const [dx, dy, w, rot, a] of [[-68, -56, 190, 0.5, 0.75], [78, -44, 180, 2.2, 0.7], [6, 70, 200, 3.6, 0.7]] as const) actionSprite(ctx, smoke, C.x + dx * (0.5 + t * 0.4), C.y + dy * (0.5 + t * 0.35), w * (0.6 + t * 0.35), rot + t * 0.2, a * smokeA);
-  actionGlow(ctx, C.x, C.y, 280, "#ff6a22", 0.62 * boom * (1 - ramp(0.7, 2.4, t)), 2);
+  actionGlow(ctx, C.x, C.y, 280, "#ff6a22", 0.85 * boom * (1 - ramp(1.1, 2.4, t)), 2);
   // She comes apart: the hull turns over slowly, a wing off each side.
   const out = 1 - Math.exp(-Math.max(0, t - 0.16) * 1.7);
   const piece = (name: "swerve/wing-l" | "swerve/wing-r", x0: number, y0: number, x1: number, y1: number, w: number, r0: number, r1: number) => {
@@ -193,7 +197,7 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t:
   const pt = ramp(0.35, 2.5, t);
   if (t > 0.3) {
     const from = { x: ship.x, y: ship.y - 20 };
-    const to = { x: 184, y: 259 - frame.top * 0.4 };
+    const to = { x: 184, y: frame.top + frame.H * 0.33 };
     const bend = { x: mix(ship.x, 184, 0.4) - 60, y: mix(ship.y, to.y, 0.55) };
     const path = (q: number) => ({ x: mix(mix(from.x, bend.x, q), mix(bend.x, to.x, q), q), y: mix(mix(from.y, bend.y, q), mix(bend.y, to.y, q), q) });
     const e = path(pt);

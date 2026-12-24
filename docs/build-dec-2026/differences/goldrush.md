@@ -46,3 +46,9 @@ open item ends with why it is open.
 ## Every finish
 
 1. ~~The header clock read a red 0 at the end of every round.~~ It holds the time left when play ended (the game's icon until the last ten seconds), and shows 0 only when time ran out, as signed.
+
+## Polish pass at both sizes
+
+- The lamp is softer at the drill tip. The finds cast a wider coloured glow with less white clipping. The win tunnels keep a thicker gold core as they settle. A cyan-white glint leads the lost load down an open shaft, except under Reduce Motion or Battery saver.
+- Recut the four cart stones and added angled lamp reflections. Separated the two stored tags and lightened the score weight. Archivo stays in place of the serif figures. No per-gem scores are available.
+- The mine, stratum, depth, cargo, path, roof visibility and fall distance depend on the deal and play. Collision limits still bound the digger, finds and crate.
