@@ -79,9 +79,12 @@
 
 /* ------------------------------------------------------------------ headings and links */
 [data-tab-screen] .jz-section-head.jz-section-head > h2 {
+  overflow: visible;
   font-size: 21px;
   font-stretch: var(--jz-width-title);
   font-weight: var(--jz-weight-black);
+  line-height: 25px;
+  white-space: normal;
 }
 [data-tab-screen] [data-page-title].jz-page-title {
   font-weight: var(--jz-weight-black);
