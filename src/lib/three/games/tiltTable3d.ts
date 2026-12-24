@@ -16,7 +16,7 @@ import type { CanvasSize } from "@/lib/arcade/engine";
 import { strategyArtUrl } from "@/lib/arcade/strategyArt";
 import type { TiltState } from "@/lib/arcade/tilt";
 import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
-import { drawTableOver, TILT_TONES, tableEnd } from "@/lib/arcade/tiltTable.renderer";
+import { drawTableOver, TILT_TONES } from "@/lib/arcade/tiltTable.renderer";
 import { knobAt, mazeNow, noteTableStage, pipAt, TABLE, tableMaze, tableMemory, tableNow, tableStage, tableView, WALL, type TableMaze, type TableNow, type TableView } from "@/lib/arcade/tiltTable";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
@@ -162,8 +162,6 @@ export class TiltTableView implements ThreeView<TiltState> {
   private now: TableNow | null = null;
   private view: TableView | null = null;
   private readonly undoLights: () => void;
-  private readonly sun: { light: { intensity: number }; full: number }[] = [];
-  private readonly env: number;
   private readonly balls: Mesh[] = [];
   private readonly knob: Mesh;
   private readonly pad: Mesh[] = [];
@@ -177,7 +175,7 @@ export class TiltTableView implements ThreeView<TiltState> {
   constructor(private readonly host: ThreeHost, private readonly props: PropSet) {
     const scene = host.scene;
     this.undoLights = applyLighting(host.renderer, scene, "lamp", 60, { centre: [0, 0, 0], half: TABLE.down / 2 + 5, mapSize: 2048, radius: 3.2 });
-    this.env = scene.environmentIntensity = 0.42;
+    scene.environmentIntensity = 0.42;
     scene.traverse((o) => {
       if (o instanceof DirectionalLight) {
         o.shadow.normalBias = 0.012;
@@ -186,17 +184,14 @@ export class TiltTableView implements ThreeView<TiltState> {
         o.position.x *= 0.34;
         o.position.z *= 0.34;
         o.intensity = 2.7;
-        this.sun.push({ light: o, full: o.intensity });
       } else if (o instanceof AmbientLight) {
         o.intensity = 0.35;
-        this.sun.push({ light: o, full: o.intensity });
       }
     });
     const lamp = new SpotLight("#FFE0B0", 430, 0, 0.62, 1, 2); // design-lint-ignore: 3D game art
     lamp.position.set(-4, 25, -5);
     lamp.target.position.set(0, 0, 1);
     scene.add(lamp, lamp.target);
-    this.sun.push({ light: lamp, full: lamp.intensity });
     // The bench itself is the arena's scene: only the table's shadow on it is drawn here.
     const bench = new Mesh(new PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new ShadowMaterial({ color: "#120602", opacity: 0.62 })); // design-lint-ignore: 3D game art
     bench.position.y = TABLE.bench;
@@ -430,7 +425,6 @@ export class TiltTableView implements ThreeView<TiltState> {
     if (!this.walnut) this.loadWalnut();
     noteTableStage(tableStage, size, state);
     const v = (this.view = tableView(size.width, size.height));
-    const end = tableEnd(state);
     const now = (this.now = tableNow(state, this.mem));
     if (now.t !== this.built) this.build(tableMaze(mazeNow(state)));
     const all = state.list.length;
@@ -487,8 +481,6 @@ export class TiltTableView implements ThreeView<TiltState> {
     const [kx, kz] = knobAt(state);
     this.knob.scale.setScalar(r);
     this.knob.position.set(v.padAt[0] + kx * r, TABLE.bench + 0.25, v.padAt[2] + kz * r);
-    for (const l of this.sun) l.light.intensity = l.full * (1 - end.dark * 0.6);
-    this.host.scene.environmentIntensity = this.env * (1 - end.dark * 0.5);
     if (this.host.software) liteMaterials(this.host.scene);
     this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, ratio);

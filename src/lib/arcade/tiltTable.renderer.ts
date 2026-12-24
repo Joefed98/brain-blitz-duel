@@ -74,7 +74,7 @@ export interface TableEnd {
   dark: number;
 }
 const PLAYING: TableEnd = { on: false, won: false, p: 0, dark: 0 };
-export const tableEndAt = (won: boolean, p: number): TableEnd => ({ on: true, won, p, dark: won ? 0 : smooth(0.12, 0.42, p * TILT_CLIP_S) });
+export const tableEndAt = (won: boolean, p: number): TableEnd => ({ on: true, won, p, dark: (won ? 0.2 : 1) * smooth(0.12, 0.42, p * TILT_CLIP_S) });
 /** The live round's own end, from the shared sequence. */
 export function tableEnd(s: Readonly<TiltState>): TableEnd {
   const end = s.ended ? roundEndNow("tilt") : null;
@@ -160,7 +160,7 @@ function benchOf(v: TableView, play: boolean, dpr: number, lite: boolean): HTMLC
   return made.el;
 }
 
-const DUSK = (dark: number): string => `rgba(9,6,16,${(0.56 * dark).toFixed(3)})`; // design-lint-ignore: game art
+const DUSK = (dark: number): string => `rgba(10,10,31,${(0.5 * dark).toFixed(3)})`; // design-lint-ignore: game art
 /** The bench past the canvas darkens with the table: when the clock runs out, and as the box comes up (outside the canvas only). */
 export const tiltDusk: ArenaAmbient = {
   region: "all",
@@ -168,8 +168,8 @@ export const tiltDusk: ArenaAmbient = {
     const end = roundEndNow("tilt");
     if (!end) return;
     const at = performance.now(), dim = boxDim(end, at), { left, right, top, bottom, worldW } = view, foot = stageFoot(view);
-    const lost = end.outcome.result === "win" ? null : DUSK(tableEndAt(false, end.phase === "finish" ? roundEndProgress(end, at) : 1).dark);
-    for (const fill of [lost, dim > 0 ? boxDimFill(dim) : null]) {
+    const dusk = DUSK(tableEndAt(end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, at) : 1).dark);
+    for (const fill of [dusk, dim > 0 ? boxDimFill(dim) : null]) {
       if (!fill) continue;
       c.fillStyle = fill;
       c.fillRect(left, foot, right - left, bottom - foot);
