@@ -9,8 +9,9 @@ const RIGHT = `[data-game-controls="pad"] button[aria-label="Move right"]`;
  * split at 635 whose half in a broken ring joins the other small one at 678, then the two that are left land on the cannon.
  */
 export default (async (d) => {
+  /** Runs the round to exactly `tick`: the last ticks in half steps, since one long step can land a tick past. */
   const to = async (tick: number) => {
-    for (let now = await d.tick(); now < tick; now = await d.tick()) await d.step(tick - now);
+    for (let now = await d.tick(); now < tick; now = await d.tick()) await d.step(tick - now > 3 ? tick - now - 2 : 0.5);
   };
   /** Holds a side from `tick` until the cannon will stop at `x` (it moves on for the tick the button is let go). */
   const hold = async (tick: number, dir: 1 | -1, x: number) => {

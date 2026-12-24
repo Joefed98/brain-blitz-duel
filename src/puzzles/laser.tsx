@@ -464,7 +464,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   const clock = useFinishClock("laser", LIGHT_FINISH_MS);
 
   // Practice starts on the device clock. Room starts include the synchronised offset.
-  const actionNow = stateKey.startsWith("practice-") || stateKey.startsWith("intro-demo-") ? Date.now : serverNow;
+  const actionNow = stateKey.startsWith("practice-") ? Date.now : serverNow;
   const [placed, setPlaced] = useStageState<MirrorPlacement[]>(stateKey, "mirrors", () => []);
   const [history, setHistory] = useStageState<number[]>(stateKey, "history", () => []);
   const [fires, setFires] = useStageState<number>(stateKey, "fires", () => 0);

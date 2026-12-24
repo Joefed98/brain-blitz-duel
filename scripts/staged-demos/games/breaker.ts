@@ -10,8 +10,9 @@ const PAD_Y = 752;
  */
 export default (async (d) => {
   let at = 0;
+  /** Runs the round to exactly `tick`: the last ticks in half steps, since one long step can land a tick past. */
   const to = async (tick: number) => {
-    for (let now = await d.tick(); now < tick; now = await d.tick()) await d.step(tick - now);
+    for (let now = await d.tick(); now < tick; now = await d.tick()) await d.step(tick - now > 3 ? tick - now - 2 : 0.5);
   };
   const spot = (x: number) => d.world(x, PAD_Y);
   const lay = async () => {

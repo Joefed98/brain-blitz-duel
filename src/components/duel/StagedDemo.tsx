@@ -18,6 +18,7 @@ import { demoToPage, openDemoViewport, withDemoHits } from "@/lib/demo/viewport"
 import { GameKeysOff } from "@/lib/desktop";
 import { hasThumbRow } from "@/lib/gameFrame/thumbRow";
 import { puzzleDef, usesArcadeClock } from "@/lib/duel/catalogue";
+import { clockOffsetMs, serverNow } from "@/lib/duel/clock";
 import { useGameDef } from "@/lib/duel/gameLoader";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { preloadGameData } from "@/lib/duel/gamePreload";
@@ -151,11 +152,15 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
   if (!engine && filled.current !== stateKey) {
     filled.current = stateKey;
     if (clip.state) {
-      const by = turn.start - (clip.at ?? 0) - (log.epoch ?? 0);
+      const by = turn.start + clockOffsetMs() - (clip.at ?? 0) - (log.epoch ?? 0);
       fillStageState(stateKey, clip.state, (v) => shiftClock(v, by));
     }
   }
-  const phaseStartedAt = useMemo(() => turn.start - (engine ? 0 : (clip.at ?? 0)), [engine ? 0 : turn.mount]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The stage reads a round's clock (serverNow), as in a room: a phone whose own clock is out shows the same demo.
+  // A mount that drew late starts its round that much later (`slip`), or its board would run ahead of the thumb.
+  const [slip, setSlip] = useState({ mount: 0, ms: 0 });
+  const mountedAt = useMemo(() => turn.start + clockOffsetMs() - (engine ? 0 : (clip.at ?? 0)), [engine ? 0 : turn.mount]); // eslint-disable-line react-hooks/exhaustive-deps
+  const phaseStartedAt = mountedAt + (slip.mount === turn.mount ? slip.ms : 0);
   const replies = useRef({ words: 0, moves: 0 });
   // The recorded finger, kept across clips that follow straight on.
   const finger = useRef<{ captured: Element | null; pressedOn: Element | null; down: { x: number; y: number } | null }>({ captured: null, pressedOn: null, down: null });
@@ -325,6 +330,8 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       }
       if (fresh && frames === 0) {
         late = Math.max(0, Date.now() - turn.start - 60);
+        // (A stage that keeps its play under its round's start time, as Triads does, stays where it is.)
+        if (late > 0 && !Object.keys(current.state ?? {}).some((name) => /\d{13}/.test(name))) flushSync(() => setSlip({ mount: turn.mount, ms: late }));
         settle();
       }
       const tick = demoFeedTick();
@@ -375,8 +382,8 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       stateKey={stateKey}
       puzzle={puzzle}
       phaseStartedAt={phaseStartedAt}
-      roundNow={Date.now}
-      now={now}
+      roundNow={serverNow}
+      now={now + clockOffsetMs()}
       locked={false}
       onSubmit={() => undefined}
       checkWord={(word) => {

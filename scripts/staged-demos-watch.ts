@@ -13,6 +13,7 @@ import { chromium, type Page } from "playwright";
 
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { DEMO_STILL_MS } from "../src/lib/arcade/demoFeed";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
 import { devServerCall } from "./staged-demos/call";
 import { saveStagedDemos } from "./staged-demos-save";
@@ -114,7 +115,8 @@ async function watch(page: Page, f: StagedFixture, errors: string[]): Promise<Sh
     }
     // Gone by before we looked (a slow start): seen on the next loop instead.
     const [turn, , at] = await read();
-    if (w.turn <= n && (turn > w.turn || at > w.ms + 150)) {
+    // (A clip that ends its round stands still for DEMO_STILL_MS and then catches up: that jump is the demo's own.)
+    if (w.turn <= n && (turn > w.turn || at > w.ms + 150 + (w.clip === n - 1 ? DEMO_STILL_MS : 0))) {
       want.push({ ...w, turn: w.turn + n });
       want = [...want.slice(0, i + 1), ...want.slice(i + 1).sort((a, b) => a.turn - b.turn || a.ms - b.ms)];
       continue;

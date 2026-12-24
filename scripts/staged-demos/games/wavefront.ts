@@ -72,32 +72,38 @@ export default (async (d) => {
   const route = [...ROUTE];
   let x = 195;
   let leg = 0;
+  let caught = false;
+  /** Runs the round to exactly `tick`: the last ticks in half steps, since one long step can land a tick past. */
   const step = async (tick: number) => {
-    for (let now = await d.tick(); now < tick; now = await d.tick()) await d.step(tick - now);
+    for (let now = await d.tick(); now < tick; now = await d.tick()) {
+      // The very first step also catches the round up with the time the take-over took: a small one.
+      await d.step(caught && tick - now > 3 ? tick - now - 2 : 0.5);
+      caught = true;
+    }
   };
   /** Follows the route up to `until`. */
   const to = async (until: number) => {
     for (let now = await d.tick(); now < until; now = await d.tick()) {
       while (leg + 1 < route.length && route[leg + 1]![0] <= now) leg++;
       const [from, goal, speed] = route[leg]!;
-      if (now < from) await d.step(Math.min(from, until) - now);
-      else if (x === goal) await d.step(Math.min(route[leg + 1]?.[0] ?? until, until) - now);
+      if (now < from) await step(Math.min(from, until));
+      else if (x === goal) await step(Math.min(route[leg + 1]?.[0] ?? until, until));
       else {
         x += Math.max(-speed, Math.min(speed, goal - x));
         await d.move(await d.world(x, PAD_Y));
-        await d.step();
+        await step(now + 1);
       }
     }
   };
   const press = async (tick: number) => {
     await to(tick);
     await d.press(await d.world(x, PAD_Y));
-    await d.step();
+    await step(tick + 1);
   };
   const lift = async (tick: number) => {
     await to(tick);
     await d.release();
-    await d.step();
+    await step(tick + 1);
   };
   const check = async (what: string, ok: (s: WavState) => boolean) => {
     const s = await d.state<WavState>();
