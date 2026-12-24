@@ -157,8 +157,8 @@ const screen = (props: Record<string, unknown> = {}) => React.createElement(scre
   const me = $("[data-board-around] li[data-me]");
   // Changed with Joe's approval, 4 Dec 2026 (stage 7: the card band on every board row).
   check(!!me && rows.indexOf(me) === 5 && me.textContent?.includes(ME) === true && !!me.querySelector("[data-you-tag]"), "you in the middle, named, with the band's You tag");
-  check($("[data-board-gap]")?.textContent === "13 to pass 8th" && !!me?.querySelector("[data-board-gap]"), "the gap to the next place, in your row");
-  check(rows.filter((r) => r.querySelector("[data-board-gap]")).length === 1, "only your row has a gap line");
+  check($("[data-board-gap]")?.textContent === "13 to pass 8th" && !$("[data-board-around] [data-board-gap]"), "the gap to the next place, over the rows");
+  check($$("[data-board-gap]").length === 1, "one gap line");
   const hidden = rows[2]!;
   check(hidden.hasAttribute("data-hidden-player") && hidden.textContent?.includes("Hidden player") === true && !!hidden.querySelector("[data-hidden-disc]") && !hidden.querySelector("[data-open-card]") && hidden.textContent?.includes("1,301") === true && !hidden.querySelector("[data-row-tier]"), "a hidden player: Hidden player, a plain disc, the rating kept, no tier, nothing to open");
   // Changed with Joe's approval, 4 Dec 2026 (stage 7: the card band on every board row).
@@ -168,7 +168,7 @@ const screen = (props: Record<string, unknown> = {}) => React.createElement(scre
   check(rows.every((r) => !r.querySelector("[data-card-strip]")), "slim rows: no full nameplate strip");
   const top = $$("[data-board-top3] > li");
   check(top.length === 3 && top[1]?.hasAttribute("data-hidden-player") === true && !top[1]?.querySelector("[data-open-card]") && !!top[0]?.querySelector('[data-medal="1"]'), "the small top 3: medals, a hidden player opens nothing");
-  check($("[data-board-meta]")?.textContent === "This season · 4,812 players", `the line over the board (${$("[data-board-meta]")?.textContent})`);
+  check($("[data-board-meta]")?.textContent === "4,812 players" && $("[data-period]")?.textContent === "This season", `the line over the board (${$("[data-board-meta]")?.textContent})`);
   check(!$("[data-board-podium]") && !$("[data-board-list]"), "no full podium or top list while opened on you");
   await click(rows[0]?.querySelector("[data-open-card]") as HTMLElement);
   await settle();
@@ -272,8 +272,8 @@ const screen = (props: Record<string, unknown> = {}) => React.createElement(scre
   let root = await mount(screen({ initial: { board: "logic", scope: "global" } }));
   const lead = $('[data-category-lead="logic"]');
   check(!!lead && (lead.getAttribute("style") ?? "").includes("var(--category-logic)"), "a category board's band takes the category's own token (--category-logic)");
-  check((lead?.querySelector(".lb-catlead-title")?.textContent ?? "") === "Logic · this season", `the band's title reads "Logic · this season" (${lead?.querySelector(".lb-catlead-title")?.textContent})`);
-  check(!!lead?.querySelector("[data-category-first] [data-player-card]") && (lead?.querySelector("[data-category-caption]")?.textContent ?? "") === "1st in Logic · 1,412", `the #1 player's card heads it with "1st in Logic · 1,412" (${lead?.querySelector("[data-category-caption]")?.textContent})`);
+  check((lead?.querySelector(".lb-catlead-title")?.textContent ?? "") === "Top Logic players", `the band's title reads "Top Logic players" (${lead?.querySelector(".lb-catlead-title")?.textContent})`);
+  check(!!lead?.querySelector('[data-category-first] [data-card-size="band"]') && (lead?.querySelector("[data-category-caption]")?.textContent ?? "") === "1st in Logic" && lead?.querySelector(".lb-value")?.textContent === "1,412", `the #1 player's card band heads it with "1st in Logic" and 1,412 (${lead?.querySelector("[data-category-caption]")?.textContent})`);
   check(!$("[data-board-top3]") && $$("[data-board-around] li").length === 11, "opened on you: the card replaces the small top 3, so #1 shows once");
   await click(lead?.querySelector("[data-category-first] [data-open-card]") as HTMLElement | null);
   check(!!$("[data-card-sheet] [data-player-card]"), "a tap on #1's card opens it");

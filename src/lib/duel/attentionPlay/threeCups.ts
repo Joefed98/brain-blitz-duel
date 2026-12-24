@@ -17,7 +17,15 @@ export const CUPS_REV_PLAY = 2;
 export interface CupsPlayRules {
   /** Speed is full when the picks take this long on average after the cups stop. */
   fullPickMs: number;
+  /**
+   * 1 (24 Dec 2026): the misses are counted up to the moment the phone sent the answer (cupsSettledTo), the same moment
+   * in a room and in Practice. Absent: up to the last time a pick may carry, which only a room holds to its receipt.
+   * It moves no score, so it sits here and not in `cupsRev`: a practice best keeps its place.
+   */
+  closeRev?: number;
 }
+
+export const CUPS_CLOSE_REV = 1;
 
 /** All Trial. The shuffles, cups, swaps, swap times, fakes, clocks and allowed misses stay in cupsLevels.ts. */
 export const CUPS_PLAY_STD = {
@@ -43,6 +51,16 @@ export const CUPS_SLOW = 3;
 export function cupsPlay(p: unknown): CupsPlayRules | null {
   const s = p as Partial<CupsPuzzleData> | null | undefined;
   return s && s.type === "cups" && (s.cupsRev ?? 0) >= CUPS_REV_PLAY && s.play ? s.play : null;
+}
+
+/**
+ * How far into the round the server walks a log: a pick window closed by then is a miss, one still open is neither.
+ * With `closeRev` that is when the phone sent the answer (its trusted time left, with the allowance every claim gets),
+ * never past `latestMs` and never before a pick it accepted; without, `latestMs` itself.
+ */
+export function cupsSettledTo(p: unknown, at: { limitMs: number; msRemaining: number; graceMs: number; latestMs: number; lastPickMs: number }): number {
+  if ((cupsPlay(p)?.closeRev ?? 0) < CUPS_CLOSE_REV) return at.latestMs;
+  return Math.min(at.latestMs, Math.max(at.lastPickMs, at.limitMs - at.msRemaining + at.graceMs));
 }
 
 /** How many slots apart two cups may swap at this swap time (the swap's top speed is twice its average). */

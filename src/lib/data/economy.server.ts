@@ -197,6 +197,12 @@ export async function purchaseItemRpc(
   return { data: (data as unknown as CoinOutcome | null) ?? null, error };
 }
 
+/** Whether a coin movement with this key was made (a purchase whose answer never arrived). */
+export async function readCoinLineByKey(client: Db, userId: string, key: string): Promise<Result<boolean>> {
+  const { data, error } = await client.from("coin_ledger").select("id").eq("user_id", userId).eq("idempotency_key", key).limit(1);
+  return { data: (data?.length ?? 0) > 0, error };
+}
+
 /** Grants an item without coins (pass, earned, grant, starter). */
 export async function grantItemRpc(
   client: Db,

@@ -96,22 +96,31 @@
   display: grid;
   place-items: center;
   border-radius: var(--wt-r);
-  background: linear-gradient(180deg, rgb(var(--wt)) 0, rgb(var(--wt)) calc(100% - var(--wt-lip) - 16px), var(--wt-dark) calc(100% - var(--wt-lip) - 8px), var(--wt-dark) calc(100% - var(--wt-lip) + 1px), var(--wt-ledge) calc(100% - var(--wt-lip) + 3px), var(--wt-ledge) 100%);
-  box-shadow: inset 0 0 0 1px var(--wt-edge), 0 3px 4px rgb(0 0 0 / 0.3);
+  background: var(--wt-edge);
+  box-shadow: 0 0 0.5px 0.5px rgb(0 0 0 / 0.22), 0 2px 3px rgb(0 0 0 / 0.38);
   color: #101d42;
   font-weight: 800;
   line-height: 1;
 }
+/* The face, and below it the ledge's own turns: shade, lit body, foot. The cap's bright edge shows round its corners. */
 .word-cap::before {
   content: "";
   position: absolute;
-  inset: 0 1px var(--wt-lip) 0.5px;
-  border-radius: var(--wt-r) calc(var(--wt-r) * 1.2) calc(var(--wt-r) * 1.7) calc(var(--wt-r) * 1.7);
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.22) 0, transparent 5%, transparent 92%, rgb(0 0 0 / 0.05) 100%), rgb(var(--wt));
-  box-shadow: 0 1.5px 1px var(--wt-dark), inset -1px 0 1px rgb(255 255 255 / 0.35);
+  inset: 0 0.5px var(--wt-lip);
+  border-radius: calc(var(--wt-r) * 1.3);
+  background:
+    linear-gradient(158deg, rgb(255 255 255 / 0.12), transparent 26%, transparent 58%, rgb(60 110 80 / 0.07)),
+    rgb(var(--wt));
+  box-shadow:
+    inset -0.5px 0.5px 0.5px rgb(0 0 0 / 0.16),
+    inset 1px 0.5px 0.5px rgb(255 255 255 / 0.3),
+    0.4px 1px 0.5px var(--wt-dark),
+    0.4px calc(var(--wt-lip) * 0.3) 0.5px var(--wt-dark),
+    -0.3px calc(var(--wt-lip) * 0.62) 0.5px var(--wt-ledge),
+    0 calc(var(--wt-lip) - 1px) 0 color-mix(in srgb, var(--wt-dark) 45%, var(--wt-ledge));
 }
-.word-cap > span { position: relative; }
-.word-cap[data-cap="mint"] { --wt: 164 239 211; --wt-dark: #0c5d49; --wt-ledge: #33957a; --wt-edge: #a9f3d9; }
+.word-cap > span { position: relative; top: var(--wt-up, 0px); }
+.word-cap[data-cap="mint"] { --wt: 164 239 211; --wt-dark: #0c5d49; --wt-ledge: #33957a; --wt-edge: #9ff7db; }
 .word-cap[data-cap="cyan"] { --wt: 142 228 247; --wt-dark: #14556c; --wt-ledge: #3a93b0; --wt-edge: #d2f7ff; }
 .word-cap[data-cap="coral"] { --wt: 255 158 138; --wt-dark: #7c2f22; --wt-ledge: #c25d48; --wt-edge: #ffd3c8; }
 .word-cap[data-cap="gold"] { --wt: 250 208 105; --wt-dark: #7a4f12; --wt-ledge: #b98025; --wt-edge: #ffeeb4; }
@@ -125,16 +134,9 @@
   inset: 0;
   border-radius: 5px;
   background:
-    linear-gradient(118deg, transparent 0 17%, rgb(255 255 255 / 0.34) 17% 21%, transparent 21% 25%, rgb(255 255 255 / 0.26) 25% 36%, transparent 36% 62%, rgb(255 255 255 / 0.24) 62% 65%, transparent 65% 69%, rgb(255 255 255 / 0.16) 69% 78%, transparent 78%) padding-box,
-    linear-gradient(168deg, #ffeb95 0%, #ffd85c 30%, #ffc33a 58%, #ffb42a 72%, #ffdb6c 100%) padding-box,
-    linear-gradient(180deg, #fff9d6, #ffeaa0 60%, #b9700c) border-box;
-  border: 1.5px solid transparent;
+    linear-gradient(114deg, transparent 21.2%, rgb(255 255 255 / 0.62) 21.6% 22.6%, transparent 23% 26.5%, rgb(255 255 255 / 0.26) 27% 35.5%, transparent 36% 37.4%, rgb(255 255 255 / 0.62) 37.8% 39.2%, transparent 39.6%) padding-box,
+    linear-gradient(160deg, #fff6b0 0%, #ffeb95 13%, #ffe17c 25%, #fff7b1 33.5%, #ffe889 38%, #ffd45a 43%, #ffbd22 50%, #ffd052 61%, #ffdf79 70%, #ffce54 78%, #ffbc2d 85%, #ffa802) padding-box,
+    linear-gradient(180deg, #fffbd6, #fff7ad 70%, #ffe88f) border-box;
+  border: 1px solid transparent;
   box-shadow: inset 0 0 0 2.5px rgb(255 226 120 / 0.9), inset 0 0 0 3.5px rgb(214 136 20 / 0.55), 0 2px 0 #b5690a, 0 3px 5px rgb(0 0 0 / 0.4);
-}
-.word-cap > .word-plate[data-tone="cream"] {
-  background:
-    linear-gradient(118deg, transparent 0 20%, rgb(255 255 255 / 0.5) 20% 40%, transparent 40% 66%, rgb(255 255 255 / 0.4) 66% 76%, transparent 76%) padding-box,
-    linear-gradient(168deg, #fffdf2 0%, #f8edcd 55%, #f1dfae 100%) padding-box,
-    linear-gradient(180deg, #ffffff, #fff3cf 60%, #c08a3a) border-box;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8), 0 2px 0 #b5690a, 0 3px 5px rgb(0 0 0 / 0.4);
 }

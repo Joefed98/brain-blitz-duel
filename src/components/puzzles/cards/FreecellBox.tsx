@@ -12,8 +12,20 @@ import { BoxFrame, FitText, opening, useOpened } from "./boxText";
 const W = 346;
 const H = 276;
 const INK = "#16294A";
-const LINEN = "#D9C79B";
+const LINEN = "#D2AE72";
 const SUITS = [0, 1, 3, 2] as const;
+
+/** Short flecks over a 64-unit tile: the leather's grain and the score card's fibres, one path, the same each time. */
+const FLECKS = (() => {
+  let d = "";
+  let n = 7;
+  const next = () => (n = (n * 1103 + 12345) % 65536) / 65536;
+  for (let i = 0; i < 95; i++) {
+    const a = next() * 6.3;
+    d += `M${(next() * 64).toFixed(1)} ${(next() * 64).toFixed(1)}l${(Math.cos(a) * 1.5).toFixed(1)} ${(Math.sin(a) * 1.5).toFixed(1)}`;
+  }
+  return d;
+})();
 
 /** The engraved rosette behind the score: thirty turned ellipses, one path. */
 function rosette(cx: number, cy: number, r: number): string {
@@ -35,6 +47,8 @@ function Leather({
   h,
   r = 8,
   fill = "url(#fcw-leather)",
+  grain = false,
+  edge = "#8A6A3E",
 }: {
   x: number;
   y: number;
@@ -42,25 +56,45 @@ function Leather({
   h: number;
   r?: number;
   fill?: string;
+  grain?: boolean;
+  edge?: string;
 }) {
   return (
     <>
-      <rect
-        x={x}
-        y={y}
-        width={w}
-        height={h}
-        rx={r}
-        fill={fill}
-        stroke="#8A6A3E"
-        strokeWidth={0.9}
-      />
+      <rect x={x} y={y} width={w} height={h} rx={r} fill={fill} stroke={edge} strokeWidth={0.9} />
+      {grain && <rect x={x} y={y} width={w} height={h} rx={r} fill="url(#fcw-grain)" />}
       <rect
         x={x + 3.6}
         y={y + 3.6}
         width={w - 7.2}
         height={h - 7.2}
         rx={r - 2.5}
+        fill="none"
+        stroke={LINEN}
+        strokeOpacity={0.85}
+        strokeWidth={0.9}
+        strokeDasharray="4.2 3"
+      />
+    </>
+  );
+}
+
+/** One pocket's front on the right leaf: a stitched lip that runs down under the next. */
+function Pocket() {
+  return (
+    <>
+      <rect
+        x={-4}
+        y={-10}
+        width={164}
+        height={68}
+        rx={5}
+        fill="url(#fcw-pouch)"
+        stroke="#527493"
+        strokeWidth={0.8}
+      />
+      <path
+        d="M-1 55V-3.5Q-1 -7 2.5 -7H153.5Q157 -7 157 -3.5V55"
         fill="none"
         stroke={LINEN}
         strokeOpacity={0.85}
@@ -93,26 +127,37 @@ export function FreecellBox() {
     >
       <defs>
         <linearGradient id="fcw-leather" x1="0" y1="0" x2="0.35" y2="1">
-          <stop offset="0" stopColor="#3D5C86" />
-          <stop offset="0.45" stopColor="#2A4468" />
-          <stop offset="1" stopColor="#1D3352" />
+          <stop offset="0" stopColor="#40618A" />
+          <stop offset="0.4" stopColor="#2C4966" />
+          <stop offset="0.75" stopColor="#1B3148" />
+          <stop offset="1" stopColor="#2F5070" />
+        </linearGradient>
+        <linearGradient id="fcw-pouch" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2C4964" />
+          <stop offset="1" stopColor="#14263A" />
         </linearGradient>
         <linearGradient id="fcw-strap" x1="0" y1="0" x2="1" y2="0.35">
-          <stop offset="0" stopColor="#27405F" />
-          <stop offset="0.5" stopColor="#0E1C38" />
-          <stop offset="1" stopColor="#081128" />
+          <stop offset="0" stopColor="#27435F" />
+          <stop offset="0.5" stopColor="#0B1833" />
+          <stop offset="1" stopColor="#060F28" />
         </linearGradient>
         <linearGradient id="fcw-slip" x1="0" y1="0" x2="0.1" y2="1">
           <stop offset="0" stopColor="#FFF9E6" />
-          <stop offset="0.6" stopColor="#F3E6C6" />
-          <stop offset="1" stopColor="#CDB58A" />
+          <stop offset="0.55" stopColor="#F6E9CB" />
+          <stop offset="1" stopColor="#D9C196" />
         </linearGradient>
+        <pattern id="fcw-grain" width={64} height={64} patternUnits="userSpaceOnUse">
+          <path d={FLECKS} stroke="#A9C6DE" strokeOpacity={0.5} strokeWidth={0.55} />
+        </pattern>
+        <pattern id="fcw-fibre" width={64} height={64} patternUnits="userSpaceOnUse">
+          <path d={FLECKS} stroke="#B99B66" strokeOpacity={0.55} strokeWidth={0.45} />
+        </pattern>
         <linearGradient id="fcw-snap" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#8A5A22" />
-          <stop offset="0.3" stopColor="#FFE9B0" />
-          <stop offset="0.5" stopColor="#9A6428" />
-          <stop offset="0.72" stopColor="#FFE0A0" />
-          <stop offset="1" stopColor="#7A4C1C" />
+          <stop offset="0" stopColor="#D9A24E" />
+          <stop offset="0.24" stopColor="#8A5420" />
+          <stop offset="0.48" stopColor="#FFF0C4" />
+          <stop offset="0.74" stopColor="#8A5420" />
+          <stop offset="1" stopColor="#F2C878" />
         </linearGradient>
         <filter id="fcw-shadow" x="-20%" y="-20%" width="140%" height="150%">
           <feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#000" floodOpacity="0.55" />
@@ -143,15 +188,15 @@ export function FreecellBox() {
           <g transform="translate(20 -1)">
             <rect
               x={0}
-              y={5}
+              y={6}
               width={140}
-              height={241}
+              height={242}
               rx={8}
               fill="#0B142A"
-              stroke="#A8783C"
-              strokeWidth={1.2}
+              stroke="#B07E40"
+              strokeWidth={1.8}
             />
-            <Leather x={0} y={2} w={140} h={240} />
+            <Leather x={0} y={2} w={140} h={240} grain edge="#4A6C92" />
             {SUITS.map((s, i) => (
               <g key={s} transform={`translate(${11 + i * 29.6} 12)`}>
                 <rect width={26} height={34} rx={3} fill="#FFF8E4" />
@@ -173,19 +218,20 @@ export function FreecellBox() {
                   stroke="#0B142A"
                   strokeWidth={1.2}
                 />
+                <rect x={12} y={39} width={116} height={168} fill="url(#fcw-fibre)" />
                 <path
                   d={engraving}
                   fill="none"
                   stroke="#B99B66"
-                  strokeOpacity={0.5}
-                  strokeWidth={0.45}
+                  strokeOpacity={0.75}
+                  strokeWidth={0.5}
                 />
                 <path d="M22 50H118M22 176H118" stroke="#B9824A" strokeWidth={0.9} />
                 <FitText
                   x={70}
                   y={112}
-                  max={98}
-                  size={digits ? 50 : 25}
+                  max={104}
+                  size={digits ? 53 : 25}
                   text={box.score.text}
                   fill={INK}
                   weight={900}
@@ -202,25 +248,15 @@ export function FreecellBox() {
           }}
         >
           <g transform="translate(148 0)">
-            <Leather x={-2} y={2} w={177} h={240} />
+            <Leather x={-2} y={2} w={177} h={240} grain edge="#4A6C92" />
+            {/* Each slip stands in its own pocket, and the next pocket's lip covers its foot. */}
             {box.parts.slice(0, 3).map((part, i) => (
               <g key={part.name} transform={`translate(8 ${14 + i * 53})`}>
-                <rect
-                  x={-4}
-                  y={-5}
-                  width={164}
-                  height={64}
-                  rx={7}
-                  fill="#1D3352"
-                  stroke={LINEN}
-                  strokeOpacity={0.75}
-                  strokeWidth={0.8}
-                  strokeDasharray="4.2 3"
-                />
+                <Pocket />
                 <rect
                   width={155}
-                  height={45}
-                  rx={5}
+                  height={50}
+                  rx={2.5}
                   fill="url(#fcw-slip)"
                   filter="url(#fcw-small)"
                 />
@@ -247,6 +283,9 @@ export function FreecellBox() {
                 />
               </g>
             ))}
+            <g transform={`translate(8 ${14 + 3 * 53})`}>
+              <Pocket />
+            </g>
           </g>
         </g>
         <rect
@@ -255,11 +294,11 @@ export function FreecellBox() {
           width={11}
           height={196}
           rx={5}
-          fill="#1B3557"
+          fill="#14283F"
           stroke="#0A1730"
           strokeWidth={0.8}
         />
-        <rect x={156} y={10} width={2.4} height={190} rx={1.2} fill="#4E719C" opacity={0.7} />
+        <rect x={156} y={10} width={2.4} height={190} rx={1.2} fill="#3E5F80" opacity={0.6} />
       </g>
 
       <g filter="url(#fcw-shadow)">
@@ -268,18 +307,11 @@ export function FreecellBox() {
         <g transform={held ? "translate(0 1.5)" : undefined}>
           <Leather x={156} y={226} w={170} h={47} r={7} fill="url(#fcw-strap)" />
           <FitText x={226} y={249.5} max={116} size={18.5} text={box.button.label} fill="#FFF3D6" />
+          <circle cx={300} cy={249.5} r={12.4} fill="#E3B263" stroke="#5A3A16" strokeWidth={0.8} />
           <circle
             cx={300}
             cy={249.5}
-            r={12}
-            fill="url(#fcw-snap)"
-            stroke="#5A3A16"
-            strokeWidth={0.8}
-          />
-          <circle
-            cx={300}
-            cy={249.5}
-            r={7.6}
+            r={7.8}
             fill="url(#fcw-snap)"
             stroke="#6E4820"
             strokeWidth={0.7}

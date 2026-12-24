@@ -344,7 +344,7 @@ function finishWon(ctx: Ctx, s: TouchdownState, v: MoonView, c: EndClock): void 
     const x = lerp(mid + (i * 0.4 * w) / 2, clamp(mid, v.x0 + 100, v.x0 + TD_WORLD_W - 100) + i * 42, up);
     return [x, lerp(y - 4, lerp(high, base, sink) - arch[n]!, up)];
   });
-  const beat = c.rest || reducedMotion() ? 0 : 1;
+  const beat = c.rest || reducedMotion() || arcadeReducedEffects() ? 0 : 1;
   at.forEach((p, n) => {
     const up = clamp((c.t - 0.35 - 0.13 * n) / 0.75);
     if (up > 0) drawBeacon(ctx, mid + ((n - 2) * 0.4 * w) / 2, y, p[0], p[1], clamp(up * 5), 1 + 0.12 * beat * Math.sin(c.t * 11 + n));
@@ -385,12 +385,14 @@ function finishDry(ctx: Ctx, s: TouchdownState, v: MoonView, c: EndClock, x: num
     const k = clamp((hit - from) / 1.5);
     if (k > 0 && k < 1) drawRing(ctx, x, y + 17, 24 + 170 * easeOut(k), (1 - k) * 0.95, "gold");
   }
+  // Keep the last plume over the court when the final pad is on the left.
+  const drift = x - v.x0 < 118 ? 1 : -1;
   const roll = clamp(hit / 1.6);
-  glow(ctx, x - 130 * easeOut(roll), y + 10, 74, "#FFB070", 1.1 * Math.sin(Math.PI * roll), 0.7);
+  glow(ctx, x + drift * 130 * easeOut(roll), y + 10, 74, "#FFB070", 1.1 * Math.sin(Math.PI * roll), 0.7);
   for (let i = 0; i < 6; i++) {
     const p = clamp((hit - i * 0.1) / 1.6);
     if (p <= 0 || p >= 1) continue;
-    const px = x - 14 - 70 * p + 18 * Math.sin(i * 2.3);
+    const px = x + drift * (14 + 70 * p) + 18 * Math.sin(i * 2.3);
     const py = y - 20 - 215 * easeOut(p) + i * 14;
     glow(ctx, px, py, 34 + 26 * p, "#A45CFF", 0.95 * (1 - p));
     puff(ctx, px, py, 11 + 15 * p, 0.7 * (1 - p), 0.1, i);
@@ -399,9 +401,9 @@ function finishDry(ctx: Ctx, s: TouchdownState, v: MoonView, c: EndClock, x: num
     const p = clamp((hit - 0.1 - i * 0.1) / 1.6);
     if (p <= 0 || p >= 1) continue;
     const up = (300 - 30 * i + 40 * hash(i, 1, 3)) * easeOut(p);
-    const dx = (-22 - 74 * hash(i, 2, 3)) * easeOut(p);
+    const dx = drift * (22 + 74 * hash(i, 2, 3)) * easeOut(p);
     const a = 1 - smooth(0.6, 1, p);
-    const long = Math.min(up, 84) * (1 - 0.35 * p);
+    const long = Math.min(up, 101) * (1 - 0.35 * p);
     const n = Math.max(1, Math.round(long / 3));
     const [hx, hy] = [x + dx, y - 10 - up];
     for (const [w, col, k] of [[7, "#FF8A6A", 0.35], [3, "#FFE3C0", 0.9]] as const) {
@@ -535,7 +537,16 @@ function frame(ctx: Ctx, s: TouchdownState, size: FootSize, o: MoonOpts): void {
     const flight = touchdownPadTick(s);
     // Back at the top of an approach it comes in out of a flash of light.
     if (flight < 16 && s.phase === 0 && s.tick > 16 && !reducedMotion()) glow(ctx, x, y, 90, "#9BEBFF", 0.9 * (1 - flight / 16));
-    drawCraft(ctx, x, y, q, { burn: s.burning && !s.ended ? 0.92 + 0.1 * (Math.floor(s.tick / 2) % 3) : 0, beat: Math.floor(s.tick / 3) });
+    // The plume keeps its full length in open flight. Close to the
+    // surface the dust takes over without a flame through the deck.
+    let burn = 0;
+    const calm = reducedMotion() || arcadeReducedEffects();
+    if (s.burning && !s.ended) {
+      const surface = v.off + touchdownGroundTop(s.deal, Math.floor(s.x / TD_FP / TD_COL_PX));
+      const thrust = calm ? 1.14 : 1.04 + 0.1 * (Math.floor(s.tick / 2) % 3);
+      burn = Math.min(thrust, Math.max(0, surface - y - 13) / 44);
+    }
+    drawCraft(ctx, x, y, q, { burn, beat: calm ? 0 : Math.floor(s.tick / 3) });
     if (s.phase === 1) landing(ctx, s, v, end ? 40 * Math.min(1, end.t / 0.7) : s.tick - (s.holdEnd - TD_HOLD_TICKS));
     if (lost === "clock") finishTime(ctx, s, v, end!, x, y, true);
     if (lost === "fuel") finishDry(ctx, s, v, end!, x, y);

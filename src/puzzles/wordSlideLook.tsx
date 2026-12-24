@@ -34,7 +34,7 @@ export function drumGeometry(n: number, frameW: number, frameH: number): DrumGeo
   const gapY = byLevel(n, 4, 7, 10.5, 6.5);
   const tileW = (frameW - 2 * DRUM_POST - gapX * (n - 1)) / n;
   const tileH = (frameH - 2 * DRUM_CAP - gapY * (n - 1)) / n;
-  return { n, frameW, frameH, tileW, tileH, gapX, gapY, letter: Math.round(Math.min(tileW * 0.45, tileH * 0.36, 34) + (n > 4 ? 2 : 0)) };
+  return { n, frameW, frameH, tileW, tileH, gapX, gapY, letter: Math.round(Math.min(tileW * 0.45, tileH * 0.36, 34) + (n > 4 ? 3 : 0)) };
 }
 
 /** The widest reel in the signed Easy picture, px: an Easy board is square cells of this size at most (Joe, 24 Dec 2026). */
@@ -57,25 +57,34 @@ export function drumPlace(w: number, h: number, linked: boolean, easy = 0): { x:
 }
 
 /** A reel's letter, corners and lip at this size: the drum carries them, and so does the finish drawn over it. */
-const reelVars = (g: DrumGeometry) => ({ "--drum-letter": `${g.letter}px`, "--reel-r": `${Math.min(8, 4.5 + (g.tileW - 38) * 0.11).toFixed(1)}px`, "--reel-lip-h": g.tileH < 90 ? "7%" : "8%" }) as CSSProperties;
+const reelVars = (g: DrumGeometry) => ({ "--drum-letter": `${g.letter}px`, "--reel-r": `${Math.min(8, 4.5 + (g.tileW - 38) * 0.11).toFixed(1)}px`, "--reel-lip-h": g.tileH < 90 ? "7.5%" : "7.2%", "--reel-rim": Math.max(0.3, Math.min(1, 1 - (g.tileW - 40) / 38)).toFixed(2) }) as CSSProperties;
 
 const rowTop = (g: DrumGeometry, row: number) => DRUM_CAP + row * (g.tileH + g.gapY);
 const colMid = (g: DrumGeometry, col: number) => DRUM_POST + col * (g.tileW + g.gapX) + g.tileW / 2;
 
-/** The padlock: brass body, steel shackle. Open stands clear on the left; shut carries its keyhole. */
-export function PadlockArt({ shut, size = 32 }: { shut?: boolean; size?: number }) {
+/** The padlock: brass body, steel shackle. Open stands clear on the left, its other leg over the body; shut carries its
+ *  keyhole; `faint` (a row that cannot be locked) is the same shape in grey glass. */
+export function PadlockArt({ shut, faint = false, size = 32 }: { shut?: boolean; faint?: boolean; size?: number }) {
   const id = useId();
+  const steel = faint ? ["#aab0ba", "#a4abb8", "#7a86a0", "#8c94a8"] : ["#8d97ad", "#fbfdff", "#aebcd8", "#e3ecfb"];
+  const shackle = shut ? "M7.6 20V10.4a8.4 8.4 0 0 1 16.8 0V20" : "M12 13.6V11a8.1 8.1 0 0 1 16.2 0V20";
+  const body = (
+    <>
+      <rect x=".5" y="17" width="31" height="22.4" rx="4" fill={`url(#${id}b)`} />
+      <rect x="1.1" y="17.6" width="29.8" height="21.2" rx="3.6" fill="none" stroke={faint ? "#b9d3d4" : "#ffe9ae"} strokeOpacity={faint ? 0.2 : 0.45} />
+    </>
+  );
   return (
     <svg aria-hidden="true" width={size} height={size * 1.25} viewBox="0 0 32 40" className="slider-padlock-art">
       <defs>
-        <linearGradient id={`${id}s`} x1="0" x2="1"><stop offset="0" stopColor="#7e8aa3" /><stop offset=".3" stopColor="#f3f7ff" /><stop offset=".62" stopColor="#a9b6cf" /><stop offset="1" stopColor="#dfe8f7" /></linearGradient>
-        <linearGradient id={`${id}b`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f0d494" /><stop offset=".16" stopColor="#dfc07c" /><stop offset=".8" stopColor="#cfb06c" /><stop offset="1" stopColor="#8f7238" /></linearGradient>
+        <linearGradient id={`${id}s`} gradientUnits="userSpaceOnUse" x1="5" x2="29"><stop offset="0" stopColor={steel[0]} /><stop offset=".3" stopColor={steel[1]} /><stop offset=".62" stopColor={steel[2]} /><stop offset="1" stopColor={steel[3]} /></linearGradient>
+        <linearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="1">{faint ? <><stop offset="0" stopColor="#b7c3c8" /><stop offset="1" stopColor="#a3b1b7" /></> : <><stop offset="0" stopColor="#e9ca89" /><stop offset=".3" stopColor="#dfc17d" /><stop offset=".85" stopColor="#ccb170" /><stop offset="1" stopColor="#9c8147" /></>}</linearGradient>
       </defs>
-      <path d={shut ? "M7.6 20V10.4a8.4 8.4 0 0 1 16.8 0V20" : "M12 13.6V11a8.1 8.1 0 0 1 16.2 0V21"} fill="none" stroke="#0a1a26" strokeOpacity=".45" strokeWidth="7" strokeLinecap="round" />
-      <path d={shut ? "M7.6 20V10.4a8.4 8.4 0 0 1 16.8 0V20" : "M12 13.6V11a8.1 8.1 0 0 1 16.2 0V21"} fill="none" stroke={`url(#${id}s)`} strokeWidth="5.2" strokeLinecap="round" />
-      <rect x=".5" y="17" width="31" height="22.4" rx="4" fill={`url(#${id}b)`} stroke="#5e4a21" strokeOpacity=".55" />
-      <path d="M3 18.2h26" stroke="#fff3cf" strokeOpacity=".7" strokeLinecap="round" />
-      {shut ? <path d="M16 22.2a3.4 3.4 0 0 1 1.9 6.2l1 5.6h-5.8l1-5.6a3.4 3.4 0 0 1 1.9-6.2Z" fill="#0f1b26" /> : null}
+      <path d={shackle} fill="none" stroke="#14233f" strokeOpacity={faint ? 0.5 : 0.7} strokeWidth="6.8" strokeLinecap="round" />
+      {shut ? null : body}
+      <path d={shackle} fill="none" stroke={`url(#${id}s)`} strokeWidth="5" strokeLinecap="round" />
+      {shut ? body : null}
+      {shut ? <path d="M16 22a3.3 3.3 0 0 1 1.9 6l1 5.6h-5.8l1-5.6a3.3 3.3 0 0 1 1.9-6Z" fill="#0f1b2b" /> : null}
     </svg>
   );
 }
@@ -147,7 +156,8 @@ export function DrumBoard({
               data-slide-swap={swappable ? (isPicked ? "picked" : "open") : undefined}
               data-reel-tone={isPicked ? "cyan" : good.has(row) ? "mint" : "cream"}
               className="reel-tile"
-              {...(sag?.has(i) ? { "data-t": "", "data-sag": "", style: timed(1700, 600, { "--sag": sag.get(i) } as CSSProperties) } : {})}
+              data-top-row={row === 0 ? "" : undefined}
+              {...(sag?.has(i) ? { "data-sag": "", style: { "--sag": sag.get(i) } as CSSProperties } : {})}
             >
               <span className="reel-letter">{letter}</span>
             </span>
@@ -194,7 +204,7 @@ export function DrumLocks({ g, good, locked, canLock, disabled, onLock, won = fa
             className="drum-lock"
             style={{ left: g.frameW, top: rowTop(g, row), height: g.tileH }}
           >
-            <span className="drum-lock-art" {...(won && !shut ? { "data-t": "", style: timed(300, 250, { top: mid - rowTop(g, row) - 20 }) } : { style: { top: mid - rowTop(g, row) - 20 } })}><PadlockArt shut={shut} /></span>
+            <span className="drum-lock-art" {...(won && !shut ? { "data-t": "", style: timed(300, 250, { top: mid - rowTop(g, row) - 21 }) } : { style: { top: mid - rowTop(g, row) - 21 } })}><PadlockArt shut={shut} faint={!can} /></span>
             {won && !shut ? <span data-t="" className="drum-dot" style={timed(300, 350, { top: g.tileH / 2 })} /> : null}
           </button>
         );
@@ -218,7 +228,7 @@ export const SLIDER_FINISH_MS = { win: 3600, loss: 3400 } as const;
 const SPIN_FROM = 300;
 const COPIES = 3;
 /** When a row's reel stops: in order, top to bottom. */
-const stopAt = (g: DrumGeometry, row: number) => 1250 + (row * 1500) / (g.n - 1);
+const stopAt = (g: DrumGeometry, row: number) => 1850 + (row * 1150) / (g.n - 1);
 
 /** The rows left in the dark, and how far the last tiles of the last one have sagged. */
 export function sagOf(n: number, lit: ReadonlySet<number>): ReadonlyMap<number, number> {
@@ -227,8 +237,8 @@ export function sagOf(n: number, lit: ReadonlySet<number>): ReadonlyMap<number, 
   return last < 0 ? new Map() : new Map([[last * n + n - 2, 0.93], [last * n + n - 1, 0.8]]);
 }
 
-/** Won: every reel spins sideways under the light, then they stop in order on the solved words. */
-function WinFinish({ grid, g, settled }: { grid: readonly string[]; g: DrumGeometry; settled: boolean }) {
+/** Won: every reel spins sideways under the light (its glow stands `rise` px over the top rail), then they stop in order. */
+function WinFinish({ grid, g, settled, rise }: { grid: readonly string[]; g: DrumGeometry; settled: boolean; rise: number }) {
   const inner = g.frameW - 2 * DRUM_POST;
   const period = g.n * (g.tileW + g.gapX);
   return (
@@ -242,20 +252,23 @@ function WinFinish({ grid, g, settled }: { grid: readonly string[]; g: DrumGeome
                 <span key={i} data-reel-tone="mint" className="reel-tile"><span data-t="" className="reel-letter" style={timed(SPIN_FROM, span)}>{grid[row * g.n + (i % g.n)]}</span></span>
               ))}
             </div>
+            <span data-t="" className="drum-blur" style={timed(SPIN_FROM, span, { "--step": `${g.tileW + g.gapX}px` } as CSSProperties)} />
             {[0.04, 0.96].map((y, i) => <span key={y} data-t="" className="drum-streak" style={timed(SPIN_FROM + 60 + ((row * 130 + i * 210) % 400), span * 0.72, { top: `${y * 100}%`, left: `${(row * 23 + i * 31) % 62}%`, width: inner * 0.18 })} />)}
           </div>
         );
       })}
+      <div aria-hidden="true" data-behind="" className="drum-light">
+        <span data-t="" className="drum-glow" style={timed(150, 3300, { left: -52, right: -52, top: -rise, height: rise * 2 + 8, "--rest": 0.4 } as CSSProperties)} />
+      </div>
       <div aria-hidden="true" className="drum-light">
-        <span data-t="" className="drum-glow" style={timed(150, 3300, { left: -46, right: -46, top: -100, height: 170, "--rest": 0.3 } as CSSProperties)} />
-        <span data-t="" className="drum-toplit" style={timed(150, 3300, { "--rest": 0.5 } as CSSProperties)} />
+        <span data-t="" className="drum-toplit" style={timed(150, 3300, { "--rest": 0.2 } as CSSProperties)} />
         {Array.from({ length: g.n }, (_, col) => {
           const half = g.tileW * 0.62;
           const w = half * 2;
           return (
             <Fragment key={col}>
               <span data-t="" className="drum-beam" style={timed(150 + col * 40, 3300, { left: colMid(g, col) - half, width: w, top: -39, height: g.frameH + 72, clipPath: `polygon(${50 - 600 / w}% 0, ${50 + 600 / w}% 0, 100% 100%, 0 100%)`, "--rest": 0.36 } as CSSProperties)} />
-              <span data-t="" className="scene-star" style={timed(150 + col * 40, 3300, { left: colMid(g, col), top: 5, "--rest": 0.7 } as CSSProperties)} />
+              <span data-t="" className="scene-star" style={timed(150 + col * 40, 3300, { left: colMid(g, col), top: 3, "--rest": 1 } as CSSProperties)} />
             </Fragment>
           );
         })}
@@ -268,23 +281,25 @@ function WinFinish({ grid, g, settled }: { grid: readonly string[]; g: DrumGeome
 function LossFinish({ g, lit, place, scene }: { g: DrumGeometry; lit: ReadonlySet<number>; place: { x: number; y: number }; scene: { w: number; h: number } }) {
   const lastLit = Math.max(-1, ...lit);
   const beamFoot = lastLit < 0 ? 0 : rowTop(g, lastLit) + g.tileH;
-  const half = g.gapY / 2;
+  // Everything but the completed rows' own strips is in the shade, right across the scene.
+  const shades: { top: number; foot: number }[] = [];
+  let from = -place.y;
+  for (let row = 0; row < g.n; row++) {
+    if (!lit.has(row)) continue;
+    shades.push({ top: from, foot: rowTop(g, row) + (row ? 4 : 3) });
+    from = rowTop(g, row) + g.tileH - 1;
+  }
+  shades.push({ top: from, foot: scene.h - place.y });
   return (
     <div aria-hidden="true" className="drum-light">
-      <span data-t="" className="drum-dusk" style={timed(500, 900, { left: -place.x, width: scene.w, top: -place.y, height: place.y + 6 })} />
-      {Array.from({ length: g.n }, (_, row) => {
-        if (lit.has(row)) return null;
-        const top = row === 0 ? 6 : rowTop(g, row) - half;
-        const foot = row === g.n - 1 ? scene.h - place.y : rowTop(g, row) + g.tileH + half;
-        return <span key={row} data-t="" className="drum-shade" style={timed(700 + row * 130, 620, { left: -place.x, width: scene.w, top, height: foot - top })} />;
-      })}
+      {shades.map(({ top, foot }, i) => <span key={top} data-t="" className="drum-shade" style={timed(600 + i * 130, 760, { left: -place.x, width: scene.w, top, height: foot - top })} />)}
       {lastLit < 0 ? null : Array.from({ length: g.n }, (_, col) => {
         const w = Math.max(44, g.tileW * 1.1);
         return (
           <Fragment key={col}>
-            <span data-t="" className="drum-beam" style={timed(300 + col * 40, 3000, { left: colMid(g, col) - w * 0.78, width: w, top: -place.y, height: place.y + beamFoot, clipPath: "polygon(68% 0, 88% 0, 100% 100%, 0 100%)", "--rest": 0.62 } as CSSProperties)} />
-            <span data-t="" className="drum-spill" style={timed(700 + col * 40, 2500, { left: colMid(g, col) - w * 0.7, width: w * 1.4, top: beamFoot + 2, height: Math.min(96, g.tileH), "--rest": 0.45 } as CSSProperties)} />
-            <span data-t="" className="scene-star" style={timed(1300 + col * 40, 2000, { left: colMid(g, col), top: beamFoot - 4, "--rest": 0.6 } as CSSProperties)} />
+            <span data-t="" className="drum-beam" style={timed(300 + col * 40, 3000, { left: colMid(g, col) - w * 0.78, width: w, top: -place.y, height: place.y + beamFoot, clipPath: "polygon(68% 0, 88% 0, 100% 100%, 0 100%)", "--rest": 0.42 } as CSSProperties)} />
+            <span data-t="" className="drum-spill" style={timed(700 + col * 40, 2500, { left: colMid(g, col) - w * 0.7, width: w * 1.4, top: beamFoot + 2, height: Math.min(96, g.tileH), "--rest": 0.1 } as CSSProperties)} />
+            <span data-t="" className="scene-star" style={timed(1300 + col * 40, 2000, { left: colMid(g, col), top: beamFoot, "--rest": 0.85 } as CSSProperties)} />
           </Fragment>
         );
       })}
@@ -293,7 +308,7 @@ function LossFinish({ g, lit, place, scene }: { g: DrumGeometry; lit: ReadonlySe
 }
 
 export function DrumFinish({ end, grid, g, lit, place, scene }: { end: SceneEnd; grid: readonly string[]; g: DrumGeometry; lit: ReadonlySet<number>; place: { x: number; y: number }; scene: { w: number; h: number } }) {
-  return end.result === "win" ? <WinFinish grid={grid} g={g} settled={end.settled} /> : <LossFinish g={g} lit={lit} place={place} scene={scene} />;
+  return end.result === "win" ? <WinFinish grid={grid} g={g} settled={end.settled} rise={Math.max(40, Math.min(110, place.y))} /> : <LossFinish g={g} lit={lit} place={place} scene={scene} />;
 }
 
 /** A finished drum in the answer reveal, as wide as the reveal's stage allows. */
@@ -321,8 +336,8 @@ export function RevealDrum({ grid, n, good, links }: { grid: readonly string[]; 
 
 /* ------------------------------------------------------------------ The performance box */
 
-const TICKS = Array.from({ length: 68 }, (_, i) => (i * 360) / 68);
-const LEAVES = [[0, 0, -8], [-3, 5, -18], [-6, 10, -28], [-10, 15, -36], [-15, 20, -44]] as const;
+const TICKS = Array.from({ length: 116 }, (_, i) => (i * 360) / 116);
+const LEAVES = [[0, 0, -2], [-3, 5.2, -6], [-6, 10.4, -12], [-9, 15.4, -19], [-13, 20.4, -30]] as const;
 
 /** The brass token the drum strikes: reeded edge, laurel marks, the figures cut into its face. */
 function TokenArt() {
@@ -330,20 +345,20 @@ function TokenArt() {
   return (
     <svg viewBox="0 0 311 311" aria-hidden="true">
       <defs>
-        <linearGradient id={`${id}r`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffe9ab" /><stop offset=".35" stopColor="#e8b45a" /><stop offset=".62" stopColor="#c98a37" /><stop offset=".82" stopColor="#f0c06a" /><stop offset="1" stopColor="#b87930" /></linearGradient>
-        <linearGradient id={`${id}f`} x1=".12" y1=".08" x2=".95" y2=".78"><stop offset="0" stopColor="#f7cf80" /><stop offset=".3" stopColor="#fde3a0" /><stop offset=".52" stopColor="#fde6a6" /><stop offset=".78" stopColor="#f0b956" /><stop offset="1" stopColor="#f4c871" /></linearGradient>
+        <linearGradient id={`${id}r`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffe08e" /><stop offset=".3" stopColor="#f8d27f" /><stop offset=".55" stopColor="#dba24e" /><stop offset=".82" stopColor="#cf8f40" /><stop offset="1" stopColor="#c98a3c" /></linearGradient>
+        <linearGradient id={`${id}f`} x1=".1" y1=".1" x2=".95" y2=".8"><stop offset="0" stopColor="#fbd88f" /><stop offset=".16" stopColor="#fde3a2" /><stop offset=".45" stopColor="#feebae" /><stop offset=".6" stopColor="#f9da90" /><stop offset=".78" stopColor="#f0ba58" /><stop offset="1" stopColor="#f3c369" /></linearGradient>
         <filter id={`${id}n`} x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="7" /><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .34  0 0 0 0 .1  0 0 0 -5 2.3" /><feComposite in2="SourceGraphic" operator="in" /></filter>
       </defs>
-      <circle cx="155.5" cy="157" r="154" fill="#8d5a22" />
-      <circle cx="155.5" cy="155" r="154" fill={`url(#${id}r)`} />
-      {TICKS.map((a, i) => <path key={a} d="M155.5 3.5v7" stroke={i % 2 ? "#fff0bd" : "#8f5a20"} strokeWidth="1.8" transform={`rotate(${a} 155.5 155)`} />)}
-      <circle cx="155.5" cy="155" r="144" fill="#7a4715" />
-      <circle cx="155.5" cy="155" r="142.5" fill="#ffe7a2" />
-      <circle cx="155.5" cy="155" r="139.5" fill="#dda44c" />
-      <circle cx="155.5" cy="155" r="138" fill={`url(#${id}f)`} />
-      <circle cx="155.5" cy="155" r="138" fill="#fff" opacity=".2" filter={`url(#${id}n)`} />
+      <ellipse cx="155.5" cy="159.5" rx="153.5" ry="154.5" fill="#a06a28" />
+      <ellipse cx="155.5" cy="156.5" rx="154.5" ry="156.5" fill={`url(#${id}r)`} />
+      {TICKS.map((a, i) => <path key={a} d="M155.5 4v6.8" stroke={i % 2 ? "#fff3c0" : "#8a5218"} strokeWidth="1.8" transform={`rotate(${a} 155.5 156)`} />)}
+      <circle cx="155.5" cy="154.8" r="143.7" fill="#7d4b17" />
+      <circle cx="155.5" cy="154.5" r="141.8" fill="#fff0a8" />
+      <circle cx="155.5" cy="154.5" r="139.6" fill="#f1c873" />
+      <circle cx="155.5" cy="154.5" r="138" fill={`url(#${id}f)`} />
+      <circle cx="155.5" cy="154.5" r="138" fill="#fff" opacity=".3" filter={`url(#${id}n)`} />
       {[1, -1].map((side) => (
-        <g key={side} transform={`translate(${side > 0 ? 77 : 234} 51) scale(${side} 1)`} fill="#a8672a">
+        <g key={side} transform={`translate(${side > 0 ? 77 : 234} 51) scale(${side} 1)`} fill="#985618">
           {LEAVES.map(([x, y, a]) => <ellipse key={y} cx={x - 5} cy={y} rx="6.5" ry="2" transform={`rotate(${a} ${x - 5} ${y})`} />)}
         </g>
       ))}

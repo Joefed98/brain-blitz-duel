@@ -118,6 +118,10 @@ export function MahjongBox() {
           <stop offset="0.82" stopColor="#E2B461" />
           <stop offset="1" stopColor="#5C3711" />
         </linearGradient>
+        <linearGradient id="mjc-cut" x1="0" y1="0" x2="0.3" y2="1">
+          <stop offset="0" stopColor="#A81A14" />
+          <stop offset="1" stopColor="#BE261B" />
+        </linearGradient>
         <linearGradient id="mjc-jade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2F7D63" />
           <stop offset="0.45" stopColor="#0B4334" />
@@ -205,12 +209,12 @@ export function MahjongBox() {
           <g filter="url(#mjc-small)">
             <path d="M1 88H121V108Q121 115 114 115H8Q1 115 1 108Z" fill="url(#mjc-bamboo)" />
             <path
-              d="M16 104v8M29 103v7M38 105v7M56 103v9M66 105v7M81 103v7M90 104v8M103 103v8"
+              d="M7 104v7M11 105v6M16 104v8M20 105v5M25 104v6M29 103v7M33 105v6M38 105v7M44 104v5M50 104v7M56 103v9M61 105v5M66 105v7M71 104v6M76 104v5M81 103v7M86 105v6M90 104v8M96 104v6M103 103v8M108 105v5M113 104v6"
               stroke="#6B4416"
               strokeOpacity={0.55}
               strokeWidth={0.9}
             />
-            <rect x={0.6} y={8} width={120.8} height={95} rx={8} fill="#D9B679" />
+            <rect x={0.6} y={7} width={120.8} height={94} rx={8} fill="#D9B679" />
           </g>
           <rect
             width={122}
@@ -239,18 +243,29 @@ export function MahjongBox() {
           />
           <Medal y={14.7} />
           <Medal y={83} />
-          <g stroke="#7C120E" strokeWidth={digits ? 1.1 : 0} paintOrder="stroke">
+          {/* Cut into the ivory: its shaded lip above left, the lit one below right, then the red floor. */}
+          {(digits
+            ? ([
+                [-0.9, -1.1, "#4A2411"],
+                [0.9, 1.1, "#FFFDF2"],
+                [0, 0, "#8E1610"],
+                [0.4, 0.7, "url(#mjc-cut)"],
+              ] as const)
+            : ([[0, 0, "#B4231A"]] as const)
+          ).map(([dx, dy, fill]) => (
             <FitText
-              x={61}
-              y={48.6}
+              key={fill}
+              x={61 + dx}
+              y={48.6 + dy}
               max={digits ? 150 : 104}
-              size={digits ? 70 : 26}
+              size={digits ? 67 : 26}
               text={box.score.text}
-              fill="#B4231A"
-              weight={760}
+              fill={fill}
+              weight={digits ? 620 : 760}
               stretch={digits ? 66 : 100}
+              {...(digits ? { style: { letterSpacing: "0.05em" } } : {})}
             />
-          </g>
+          ))}
         </g>
       </g>
 
@@ -370,7 +385,7 @@ export function MahjongBox() {
           strokeOpacity={0.75}
           strokeWidth={0.8}
         />
-        <FitText x={148} y={346.4} max={122} size={19} text={box.button.label} fill="#FFF6DF" />
+        <FitText x={148} y={346.4} max={122} size={18} text={box.button.label} fill="#FFF6DF" />
       </g>
     </BoxFrame>
   );

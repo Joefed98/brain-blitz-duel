@@ -41,3 +41,9 @@ An item struck through was fixed on 24 December and its sheet now matches. Each 
 ## Every finish
 
 1. ~~The header clock read a red 0 at the end of every round.~~ It holds the time left when play ended (the game's icon until the last ten seconds), and shows 0 only when time ran out, as signed.
+
+## Polish pass at both sizes
+
+- The win comet follows a curve from its real crossing to the signed resting position. The softer white light leaves the gold star visible. Rock impacts near a side send more cracks into view while keeping the rock as the origin.
+- The box ring has shaded beads with lit upper edges. The smaller faceted star, lighter italic score and narrower tabular parts keep their spacing inside the circle. The typeface remains Archivo.
+- The 19 by 34 board, marker bounds, tail, loop, shield count and remaining stars still follow the game. Wormholes keep different arm counts. A few cracks can still meet an edge.

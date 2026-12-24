@@ -46,6 +46,26 @@ export async function insertAsyncRoomSecrets(
   return { data: null, error };
 }
 
+/** Whether a room's private half is stored at all (never its content). */
+export async function readAsyncSecretsStored(client: Db, roomId: string): Promise<Result<boolean | null>> {
+  const { data, error } = await client.from("async_room_secrets").select("room_id").eq("room_id", roomId).maybeSingle();
+  return { data: error ? null : !!data, error };
+}
+
+/** Finishes a room that has no private half, from a deal of the same room (20261224100100: complete, repaired, broken, missing). */
+export async function repairAsyncRoomRow(
+  client: Db,
+  input: { roomId: string; puzzlesPublic: Json; roundOrder: Json; puzzlesPrivate: Json },
+): Promise<Result<string | null>> {
+  const { data, error } = await client.rpc("async_room_repair", {
+    p_room_id: input.roomId,
+    p_public: input.puzzlesPublic,
+    p_round_order: input.roundOrder,
+    p_private: input.puzzlesPrivate,
+  });
+  return { data: data as string | null, error };
+}
+
 /** The room's private halves in round order, or null when none are stored. */
 export async function readAsyncPrivate(client: Db, roomId: string): Promise<Result<Record<string, unknown>[] | null>> {
   const { data, error } = await client
@@ -83,19 +103,32 @@ export async function insertAttempt(client: Db, row: AsyncAttemptRow): Promise<R
   return { data: null, error };
 }
 
-/** The attempt's board columns, keyed on the attempt and its own device. */
+/**
+ * The attempt's board columns, keyed on the attempt and its own device, while it still counts `fromRounds` rounds (so
+ * two writers never both move it, nor an older one over a newer). The stored row, or null when nothing was written.
+ */
 export async function updateAttempt(
   client: Db,
   attemptId: string,
   userId: string,
+  fromRounds: number,
   values: Omit<TablesUpdate<"async_attempts">, "round_scores"> & { round_scores?: (number | null)[] },
-): Promise<Result<null>> {
-  const { error } = await client
+): Promise<Result<AsyncAttemptRow | null>> {
+  const { data, error } = await client
     .from("async_attempts")
     .update(values as TablesUpdate<"async_attempts">)
     .eq("id", attemptId)
-    .eq("user_id", userId);
-  return { data: null, error };
+    .eq("user_id", userId)
+    .eq("rounds_done", fromRounds)
+    .select()
+    .maybeSingle();
+  return { data: data as unknown as AsyncAttemptRow | null, error };
+}
+
+/** The attempts in a room whose board line counts fewer rounds than are stored for them (20261224100100). */
+export async function readAttemptsBehind(client: Db, roomId: string): Promise<Result<string[] | null>> {
+  const { data, error } = await client.rpc("async_attempts_behind", { p_room_id: roomId });
+  return { data: data as string[] | null, error };
 }
 
 /* ---------------------------------------------------------------- results */
