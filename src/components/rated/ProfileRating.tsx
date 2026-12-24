@@ -6,9 +6,9 @@
  * drawn without data (strongest categories only once a category has a rated match).
  */
 import { FitText } from "@/components/app/FitText";
+import { MoreLink } from "@/components/app/MoreLink";
 import { useNavigate } from "@tanstack/react-router";
 
-import { ProfileArt } from "@/components/profile/ProfileArt";
 import { Panel, SectionHeader } from "@/design/components";
 import type { RatedStatus, SideRating } from "@/lib/rated/backend";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
@@ -22,7 +22,8 @@ export const STRONGEST_SHOWN = 3;
 
 const matches = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
 
-export function ProfileRating({ status }: { status: RatedStatus }) {
+/** `part`: only the three ratings (You's page) or only the strongest categories (its profiles); both by default. */
+export function ProfileRating({ status, part }: { status: RatedStatus; part?: "ratings" | "strongest" | undefined }) {
   const navigate = useNavigate();
   const s = status.standing;
   const openTiers = () => {
@@ -30,6 +31,7 @@ export function ProfileRating({ status }: { status: RatedStatus }) {
     void navigate({ to: "/tiers" as never });
   };
   if (s.state === "placement") {
+    if (part === "strongest") return null;
     return (
       <section aria-label="Joulz Rating" className="pf-section" data-profile-rating="placement">
         <SectionHeader title="Ratings" />
@@ -52,15 +54,10 @@ export function ProfileRating({ status }: { status: RatedStatus }) {
   const floor = Math.min(...strongest.map((c) => c.rating), top) - 150;
   return (
     <div className="pf-ratings" data-profile-rating="placed">
-      {strongest.length ? (
+      {strongest.length && part !== "ratings" ? (
         <section aria-label="Strongest categories" className="pf-section" data-strongest>
           <SectionHeader
             title="Strongest categories"
-            right={
-              <button type="button" className="pf-see press" onClick={openTiers} data-profile-tiers-link>
-                Tiers
-              </button>
-            }
           />
           <Panel className="pf-bars">
             {strongest.map((c) => (
@@ -79,20 +76,18 @@ export function ProfileRating({ status }: { status: RatedStatus }) {
           </Panel>
         </section>
       ) : null}
+      {part === "strongest" ? null : (
       <section aria-label="Joulz Rating" className="pf-section">
-        {strongest.length ? null : (
-          <SectionHeader
-            title="Ratings"
-            right={
-              <button type="button" className="pf-see press" onClick={openTiers} data-profile-tiers-link>
-                Tiers
-              </button>
-            }
-          />
-        )}
-        <div className="pf-tiles">
+        <SectionHeader
+          title="Ratings"
+          right={
+            <MoreLink onClick={openTiers} data-profile-tiers-link="">
+              Tiers
+            </MoreLink>
+          }
+        />
+        <div className="pf-tiles yu-figures jz-panel">
           <button type="button" className="pf-tile press" data-open-tiers onClick={openTiers} aria-label={`Joulz Rating ${ratingText(s.rank.rating)}, ${s.rank.label}. See the tiers`}>
-            <ProfileArt name="rating" />
             <FitText className="pf-tile-value" data-joulz-rating="" data-one-line="">
               {ratingText(s.rank.rating)}
             </FitText>
@@ -107,6 +102,7 @@ export function ProfileRating({ status }: { status: RatedStatus }) {
           <SideRatingTile side="arcade" rating={s.arcade} />
         </div>
       </section>
+      )}
     </div>
   );
 }
@@ -131,7 +127,6 @@ function SideRatingTile({ side, rating }: { side: "puzzles" | "arcade"; rating: 
   const figure = rating.rating !== null;
   return (
     <div className="pf-tile" data-side={side} data-side-value={figure ? "rating" : "none"}>
-      <ProfileArt name={side} />
       {figure ? (
         <FitText className="pf-tile-value rt-side-value" data-one-line="">
           {ratingText(rating.rating!)}

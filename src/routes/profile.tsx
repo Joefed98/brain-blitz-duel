@@ -19,16 +19,14 @@ import { ordinal } from "@/lib/duel/ordinal";
 import type { PuzzleType } from "@/lib/duel/types";
 import { ukDay } from "@/lib/publicSchedule";
 import { APP_NAME } from "@/lib/brand";
-import { Button, EmptyState, Icon, SectionHeader } from "@/design/components";
+import { Button, EmptyState, Icon, SectionHeader, type IconName } from "@/design/components";
 import { useAccountName } from "@/lib/account/accountApi";
 import { SeasonSection } from "@/components/seasons/SeasonSection";
 import { ProfileCard, ProfileRatings } from "@/components/identity/ProfileCard";
 import { Gauge, bestStreak } from "@/components/profile/ProfileGauges";
 import { SaveProgressOffer } from "@/components/account/SaveProgress";
 import { Onboarding } from "@/components/duel/Onboarding";
-import { NavArt } from "@/components/nav/NavArt";
-import type { NavArtName } from "@/components/nav/navArt.data";
-import { useDailyRecord } from "@/lib/badges/badgesApi";
+import { useDailyRecord, useMyBadges } from "@/lib/badges/badgesApi";
 import { useWaitingRequests } from "@/lib/friends/friendsApi";
 import { useRatedWins } from "@/lib/profile/ratedWins";
 import { useLayoutMode } from "@/lib/layoutMode";
@@ -63,12 +61,15 @@ const ACTIVE_GAMES = (() => {
  * You (the You tab, the Profile route; P3, 22 Nov 2026, Joe's mix of Y2 and Y3, plan section 2.1, mockup
  * you-mixed-phone): Profile and More in one page.
  *
- * An account: the player card large with Customise; the trophy shelf as one row under it; three ring gauges (rated
- * wins, stars, the Daily streak) in place of stat tiles; the badges and stars by game (stage 10 PR 10.5); the strongest categories (with the three ratings, where rated play
- * is open); four quick rows, Friends, Challenges, Badges and Help ("How it works"); then the recent matches, the season
- * and the trophy cabinet; Settings in the header. A guest: one card and one calm "Save your progress" row, nothing
+ * An account (the platform Final, 24 Dec 2026): the player card large with Customise; three figures (rated wins, stars,
+ * the Daily streak); the badges and the medals; stars by game; the three ratings, where rated play is open; then Your
+ * record, Friends and Challenges and a row for each longer section, which opens in this page with a way back (`view`):
+ * the brain and game profiles with the strongest categories, the recent matches, and the medals (the trophy shelf, the
+ * season and the trophy cabinet). Settings in the header. A guest: one card and one calm "Save your progress" row, nothing
  * more (30 words at most; the name a guest plays under is picked in the shared name sheet when it is needed).
  */
+type YouView = "front" | "profiles" | "matches" | "medals";
+
 function ProfileScreen() {
   // The app-wide home bed carries on here from the other tabs (docs/sound-cues/music.md).
   useHomeBed();
@@ -79,6 +80,11 @@ function ProfileScreen() {
   const [loaded, setLoaded] = useState(false);
   const [help, setHelp] = useState(false);
   const [offer, setOffer] = useState(false);
+  const [view, setView] = useState<YouView>("front");
+  const show = (next: YouView) => {
+    setView(next);
+    window.scrollTo(0, 0);
+  };
 
   useEffect(() => {
     setName(getStoredName());
@@ -120,6 +126,10 @@ function ProfileScreen() {
         .map((r) => ({ key: r.key, place: r.place })),
     [history],
   );
+  // Your record's Badges row, only while no badge is earned (the Badges section above opens the collection otherwise).
+  const myBadges = useMyBadges();
+  const noBadges = myBadges.live && !!myBadges.badges?.account && myBadges.badges.earned.length === 0;
+  const medalCount = trophies.length + podiums.length;
   // Get started (an account's only): three steps that tick off from this device's own records, until all are done.
   const steps = [
     { id: "room", title: "Play your first room", sub: "Rooms, wins and podiums start counting", done: history.length > 0 },
@@ -147,21 +157,26 @@ function ProfileScreen() {
   // page's side column (PhoneShell's aside, drawn on the left: polish-layout/profile.css), sticky while the page scrolls.
   const cardColumn = <ProfileCard guestName={shownName} guestColour={loaded ? look.colour : null} onCustomise={openCustomise} />;
 
-  const quickRows: { key: string; art: NavArtName; label: string; open: () => void; count?: number }[] = [
-    { key: "friends", art: "friends", label: "Friends", open: () => push("/friends"), count: waiting },
-    { key: "challenges", art: "challenges", label: "Challenges", open: () => push("/challenges") },
-    { key: "badges", art: "tournaments", label: "Badges", open: () => push("/badges") },
-    { key: "help", art: "support", label: "Help", open: () => setHelp(true) },
+  const records: { key: string; icon: IconName; label: string; sub?: string; open: () => void }[] = [
+    { key: "profiles", icon: "brain", label: "Brain and game profiles", sub: "Compare your strengths", open: () => show("profiles") },
+    ...(showRatedWins && rated
+      ? [{ key: "rated", icon: "tournaments" as const, label: "Rated wins", sub: `${rated.wins} of ${rated.played} matches`, open: () => goToTab(router, "profile", "tournaments") }]
+      : []),
+    { key: "matches", icon: "history", label: "Recent matches", open: () => show("matches") },
+    ...(noBadges ? [{ key: "badges", icon: "star" as const, label: "Badges", open: () => push("/badges") }] : []),
+    { key: "collection", icon: "shirt", label: "Your collection", open: openCustomise },
+    { key: "help", icon: "help", label: "Help and support", open: () => setHelp(true) },
   ];
+  const front = view === "front";
 
   return (
     <PhoneShell
       tabs="profile"
       title="You"
       headerAction={
-        <Button variant="secondary" size={44} data-open-settings onClick={() => push("/settings")}>
+        <button type="button" className="yu-settings press" data-open-settings onClick={() => push("/settings")}>
           <Icon name="settings" size={20} /> Settings
-        </Button>
+        </button>
       }
       aside={
         <aside aria-label="Your card" data-page-aside className="dk-aside pf-aside">
@@ -170,7 +185,14 @@ function ProfileScreen() {
       }
     >
       <div className="jz-page-stack pf-page" data-profile-page={accountName ? "account" : "guest"}>
-        {wide ? null : cardColumn}
+        {front ? (
+          <>{wide ? null : cardColumn}</>
+        ) : (
+          <button type="button" className="jz-more-link yu-back press" onClick={() => show("front")} data-you-back>
+            <Icon name="back" size={18} />
+            <span>Back to You</span>
+          </button>
+        )}
 
         {/* A guest (Joe, 20 Nov 2026: one card and one calm row): where their progress lives, and the beta's Send
             feedback link (nothing while TALLY_URL is empty). None for an account. */}
@@ -193,77 +215,91 @@ function ProfileScreen() {
 
         {accountName ? (
           <>
-            {/* The trophy shelf: the newest season emblems, trophies and podium medals in one row. */}
-            <TrophyShelf trophies={trophies} podiums={podiums} />
+            {/* Medals: the newest season emblems, trophies and podium medals on the lit shelf. */}
+            {view === "medals" ? <TrophyShelf trophies={trophies} podiums={podiums} /> : null}
 
-            {/* Three ring gauges in place of stat tiles: rated wins (the server's count), stars, the Daily streak. */}
-            <div className="pf-gauges" data-profile-gauges data-gauges={showRatedWins ? 3 : 2}>
-              {showRatedWins ? (
-              <Gauge
-                share={rated && rated.played ? rated.wins / rated.played : 0}
-                tone="var(--jz-win)"
-                figure={!rated ? "–" : rated.played ? `${Math.round((rated.wins / rated.played) * 100)}%` : "0"}
-                label="Rated wins"
-                sub={rated ? `${rated.wins} of ${rated.played}` : " "}
-                ariaLabel={rated ? `Rated wins: ${rated.wins} of ${rated.played}` : "Rated wins"}
-                data={{ "data-gauge": "rated-wins", "data-rated-wins": rated ? `${rated.wins}/${rated.played}` : undefined }}
-              />
-              ) : null}
-              {progress ? (
-                <section aria-label="Mastery stars" data-profile-mastery={progress.stars} className="pf-gauge-slot">
-                  <Gauge
-                    share={progress.stars / STAR_TOTAL_MAX}
-                    tone="var(--jz-gold)"
-                    figure={String(progress.stars)}
-                    label="Stars"
-                    sub={`of ${STAR_TOTAL_MAX}`}
-                    ariaLabel={`${starTotalLine(progress)}. Open Games`}
-                    onClick={openGames}
-                    data={{ "data-gauge": "stars", "data-profile-mastery-open": "" }}
-                  />
-                </section>
-              ) : (
-                <Gauge share={0} tone="var(--jz-gold)" figure="0" label="Stars" sub={`of ${STAR_TOTAL_MAX}`} data={{ "data-gauge": "stars" }} />
-              )}
-              <Gauge
-                share={streakBest ? (daily?.streak ?? 0) / streakBest : 0}
-                tone="var(--jz-bronze)"
-                figure={String(daily?.streak ?? 0)}
-                label="Daily streak"
-                sub={`best ${streakBest}`}
-                ariaLabel={`Daily streak ${daily?.streak ?? 0}, best ${streakBest}`}
-                data={{ "data-gauge": "streak" }}
-              />
-            </div>
-
-            {/* Stage 10 PR 10.5: the badges, earned first, four across (the count opens the collection), then stars by
-                game, one started family at a time; PR 10.6's brain profile (radar and bars) between them. */}
-            <YouBadges />
-            <BrainProfile />
-            <YouStars />
-
-            {/* The strongest categories and the three ratings, only where rated play is open (W3c's figures). */}
-            <ProfileRatings />
-
-            {/* Friends, Challenges, Badges and Help ("How it works", the three intro panels). */}
-            <nav aria-label="More" className="pf-quick" data-profile-rows>
-              {quickRows.map((row) => (
-                <button key={row.key} type="button" className="pf-quick-tile press" onClick={row.open} data-profile-row={row.key}>
-                  <NavArt name={row.art} size={36} />
-                  <FitText className="pf-quick-label" data-one-line="">
-                    {row.label}
-                  </FitText>
-                  {row.count ? (
-                    <span className="pf-count pf-quick-count" data-friends-waiting={row.count} aria-label={`${row.count} waiting`}>
-                      {row.count > 99 ? "99+" : row.count}
-                    </span>
+            {front ? (
+              <>
+                {/* Three figures: rated wins (the server's count), stars, the Daily streak. */}
+                <div className="pf-gauges yu-figures jz-panel" data-profile-gauges data-gauges={showRatedWins ? 3 : 2}>
+                  {showRatedWins ? (
+                    <Gauge
+                      figure={!rated ? "–" : rated.played ? `${Math.round((rated.wins / rated.played) * 100)}%` : "0"}
+                      label="Rated wins"
+                      ariaLabel={rated ? `Rated wins: ${rated.wins} of ${rated.played}` : "Rated wins"}
+                      data={{ "data-gauge": "rated-wins", "data-rated-wins": rated ? `${rated.wins}/${rated.played}` : undefined }}
+                    />
                   ) : null}
-                </button>
-              ))}
-            </nav>
+                  <section aria-label="Mastery stars" data-profile-mastery={progress?.stars} className="pf-gauge-slot">
+                    <Gauge
+                      figure={
+                        <>
+                          {progress?.stars ?? 0}
+                          <small>/{STAR_TOTAL_MAX}</small>
+                        </>
+                      }
+                      label="Stars"
+                      ariaLabel={progress ? `${starTotalLine(progress)}. Open Games` : "Stars. Open Games"}
+                      onClick={openGames}
+                      data={{ "data-gauge": "stars", "data-profile-mastery-open": "" }}
+                    />
+                  </section>
+                  <Gauge
+                    figure={String(daily?.streak ?? 0)}
+                    label="Daily streak"
+                    ariaLabel={`Daily streak ${daily?.streak ?? 0}, best ${streakBest}`}
+                    data={{ "data-gauge": "streak" }}
+                  />
+                </div>
+
+                {/* The badges, earned first, four across (the count opens the collection), and the medals under them. */}
+                <YouBadges />
+                {medalCount > 0 ? (
+                  <div className="cp-rows jz-panel yu-medals">
+                    <RecordRow icon="medal" label="Medals" sub={`${medalCount} earned`} onClick={() => show("medals")} name="medals" />
+                  </div>
+                ) : null}
+                <YouStars />
+
+                {/* The three ratings, only where rated play is open (W3c's figures). */}
+                <ProfileRatings part="ratings" />
+
+                {/* Friends, Challenges, and a row for each longer section. */}
+                <section aria-label="Your record" className="pf-section" data-profile-rows>
+                  <SectionHeader title="Your record" />
+                  <div className="yu-pair">
+                    <Button variant="secondary" size={44} onClick={() => push("/friends")} data-profile-row="friends">
+                      Friends
+                      {waiting ? (
+                        <span className="pf-count" data-friends-waiting={waiting} aria-label={`${waiting} waiting`}>
+                          {waiting > 99 ? "99+" : waiting}
+                        </span>
+                      ) : null}
+                    </Button>
+                    <Button variant="secondary" size={44} onClick={() => push("/challenges")} data-profile-row="challenges">
+                      Challenges
+                    </Button>
+                  </div>
+                  <ul className="cp-rows jz-panel">
+                    {records.map((row) => (
+                      <li key={row.key}>
+                        <RecordRow icon={row.icon} label={row.label} sub={row.sub} onClick={row.open} name={row.key} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </>
+            ) : null}
+
+            {view === "profiles" ? (
+              <>
+                <BrainProfile />
+                <ProfileRatings part="strongest" />
+              </>
+            ) : null}
 
             {/* Recent matches: this device's finished rooms (deviceHistory.ts). */}
-            {loaded && history.length === 0 ? (
+            {view === "matches" && loaded && history.length === 0 ? (
               <section aria-label="Recent matches" className="pf-section">
                 <SectionHeader title="Recent matches" />
                 <EmptyState
@@ -276,11 +312,11 @@ function ProfileScreen() {
                 />
               </section>
             ) : null}
-            {history.length > 0 ? (
+            {view === "matches" && history.length > 0 ? (
               <section aria-label="Recent matches" className="pf-section" data-profile-history>
                 <SectionHeader title="Recent matches" />
                 <ul className="jz-panel">
-                  {history.slice(0, 5).map((r) => (
+                  {history.slice(0, 10).map((r) => (
                     <li key={r.key} data-recent-room={r.code} data-icon="place" className="jz-row">
                       {r.place === null ? (
                         <span role="img" aria-label="Left before the end" data-place-disc="n" className="jz-place">
@@ -306,12 +342,16 @@ function ProfileScreen() {
             ) : null}
 
             {/* Wave 4 W4d: the season peak and history with the season emblems (accounts, real data only). */}
-            <SeasonSection />
-            <TrophyCabinet trophies={trophies} />
+            {view === "medals" ? (
+              <>
+                <SeasonSection />
+                <TrophyCabinet trophies={trophies} />
+              </>
+            ) : null}
 
             {/* Get started (T-ProfileNew): three steps that tick off from this device's own records, last on the page
                 and shown only until all three are done. */}
-            {loaded && doneCount < steps.length ? (
+            {front && loaded && doneCount < steps.length ? (
               <section aria-label="Get started" data-get-started className="pf-section">
                 <SectionHeader title="Get started" right={<span className="jz-meta-line">{doneCount} of {steps.length}</span>} />
                 <div className="jz-panel">
@@ -345,5 +385,21 @@ function ProfileScreen() {
         ) : null}
       </div>
     </PhoneShell>
+  );
+}
+
+/** One of Your record's rows: its icon, its name over a quiet line, and the chevron. */
+function RecordRow({ icon, label, sub, name, onClick }: { icon: IconName; label: string; sub?: string | undefined; name: string; onClick: () => void }) {
+  return (
+    <button type="button" className="cp-row press" onClick={onClick} data-profile-row={name}>
+      <span className="cp-row-icon">
+        <Icon name={icon} size={20} />
+      </span>
+      <span className="cp-row-text">
+        <span className="cp-row-title">{label}</span>
+        {sub ? <span className="cp-row-sub">{sub}</span> : null}
+      </span>
+      <Icon name="chevron-right" size={20} />
+    </button>
   );
 }

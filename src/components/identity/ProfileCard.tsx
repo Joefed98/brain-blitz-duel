@@ -110,9 +110,9 @@ export function ProfileCard({
           PLUS
         </span>
       ) : null}
-      {/* Quiet, centred under the card (stage 10 PR 10.5): the page's gold is left for nothing. */}
-      <Button variant="quiet" size={44} className="pf-customise" onClick={customise} data-customise-open>
-        <Icon name="edit" size={20} /> Customise card
+      {/* The full width under the card, navy (the platform Final, 24 Dec 2026): the page's gold is left for nothing. */}
+      <Button variant="secondary" size={44} className="pf-customise" onClick={customise} data-customise-open>
+        Customise card <Icon name="edit" size={20} />
       </Button>
       {offer ? <SaveProgressOffer onClose={() => setOffer(false)} /> : null}
     </section>
@@ -123,10 +123,10 @@ export function ProfileCard({
  * Profile's Ratings (the style guide's three tiles, ProfileRating): an account rated play is open to, from the server's
  * real figures; placement's boxes while placing. Nothing at all (no section, no gap) for anyone else, as Home.
  */
-export function ProfileRatings() {
+export function ProfileRatings({ part }: { part?: "ratings" | "strongest" }) {
   const account = useAccount();
   const rated = useRatedStatus();
   const isAccount = account.kind === "account" || (account.kind === "unknown" && cachedAccount() !== null);
   if (!isAccount || !rated) return null;
-  return <ProfileRating status={rated} />;
+  return <ProfileRating status={rated} part={part} />;
 }

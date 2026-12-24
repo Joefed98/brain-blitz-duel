@@ -61,8 +61,22 @@ export function TABS_FINAL_FRAMES(): Record<string, ThemeScreen> {
     games: { name: "games", mode: "practice", globals: { __harnessProgress: moodsProgressFixture() } },
     compete: byName(compete(), "compete s10: the standing, its wash and the strip"),
     shop: byName(shopS10(), "shop s10: the front, the set, Today and every shelf"),
-    you: { ...byName(youS10(), "you s10: the card, the shelf and the badges"), go: async () => {} },
+    you: youFrame(),
     ...moments(),
+  };
+}
+
+/** You with the Shop on (its coins in the header) and three games near a star, as the Final draws it. */
+function youFrame(): ThemeScreen {
+  const base = byName(youS10(), "you s10: the card, the shelf and the badges");
+  const globals = base.globals as { __harnessProfile: { progress: PracticeProgressView } };
+  const shop = byName(shopS10(), "shop s10: the front, the set, Today and every shelf").globals as Record<string, unknown>;
+  const mine = globals.__harnessProfile.progress;
+  const near = { freecell: { classic: level(171) }, nonogram: { classic: level(168) }, kakuro: { classic: level(162) } };
+  return {
+    ...base,
+    globals: { ...shop, ...globals, __harnessProfile: { ...globals.__harnessProfile, progress: { ...mine, games: { ...mine.games, ...near } } } },
+    go: async () => {},
   };
 }
 
