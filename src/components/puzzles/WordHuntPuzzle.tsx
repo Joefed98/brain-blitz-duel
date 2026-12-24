@@ -35,6 +35,9 @@ import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
 import { forageTally, forageWorth } from "@/lib/duel/wordPlay/forage";
 import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "./wordBoardFinish";
+import { ForageBoard, foragePlace, ForagePlaque, ForageTarget, setForageKeystone, WoodlandGround } from "./ForageLook";
+import { WordScene } from "./wordScene/WordScene";
+import { useSceneEnd } from "./wordScene/sceneEnd";
 import { forageLit, forageTileValue, forageWordValue, scoreForageLit, WORDHUNT_REV_LIT } from "@/lib/duel/wordRedesign";
 
 /** How long Forage's gold trace stays over the grid (inside the beat's 2.6 s finish hold). */
@@ -557,19 +560,10 @@ export function WordHuntPuzzle({
   // right (Misses joins them from the first miss, so the free allowance is still on screen when it matters).
   const missesNow = misses.length;
   const freeNow = free.base + free.perWord * found.length;
+  // wordHuntRev 7 draws no figure: its count, bar and tiles stand on the woodland (the December 2026 look).
   const figureShown = useFrameFigure(
     play
-      ? {
-          // wordHuntRev 7: the word value against the target; the tiles lit, and the banked time once it is reached.
-          layout: "row",
-          value: shownPoints,
-          of: puzzle.target ?? 0,
-          unit: "points",
-          side: [
-            { label: "Lit", value: `${lit?.size ?? 0}/${grid.length}`, ...((lit?.size ?? 0) >= (puzzle.lightFor ?? Infinity) ? { tone: "gold" as const } : {}) },
-            reachedMs === null ? { label: "Words", value: found.length } : { label: "Banked", value: `${Math.round(reachedMs / 1000)}s`, tone: "gold" as const },
-          ],
-        }
+      ? null
       : litRules
       ? {
           layout: "row",
@@ -596,6 +590,12 @@ export function WordHuntPuzzle({
     },
   });
 
+  const scene = useSceneEnd("wordhunt");
+  // The box's keystone is the golden tile (display only).
+  useEffect(() => {
+    if (play) setForageKeystone(grid[golden ?? foundRef.current[0]?.path[0] ?? 0] ?? "");
+  }, [play, grid, golden, scene.end]);
+
   const freeMisses = free.base + free.perWord * found.length;
   // Batch W live summary (display only): what the status line shows when no message is up.
   const best = found.reduce<Found | null>((top, entry) => (!top || valueOf(entry) > valueOf(top) || (valueOf(entry) === valueOf(top) && entry.word.length > top.word.length) ? entry : top), null);
@@ -613,6 +613,55 @@ export function WordHuntPuzzle({
       : [
           { id: "min", label: "Min", value: `${wordHuntMinLength(puzzle)}+` },
         ];
+
+  if (play) {
+    const traced = path.length ? wordOf(path) : "";
+    const banked = traced !== "" && found.some((entry) => entry.word === traced);
+    const last = found[0];
+    return (
+      <WordScene game="wordhunt" attrs={scene.attrs} style={scene.style}>
+        {({ w, h }) => {
+          const at = foragePlace(w, h);
+          return (
+            <>
+              <WoodlandGround end={scene.end} />
+              <ForageTarget value={shownPoints} target={puzzle.target ?? 0} y={at.bar} />
+              <div data-game-arena="word" className="absolute" style={at.board}>
+                <ForageBoard
+                  grid={grid}
+                  path={path}
+                  pointer={dragging.current ? pointer : null}
+                  golden={golden}
+                  lit={lit ?? new Set()}
+                  gridRef={gridRef}
+                  onPathStart={!locked && !runEnded ? startTrace : undefined}
+                  end={scene.end}
+                  traces={found.map((entry) => entry.path)}
+                  style={{ inset: 0 }}
+                />
+              </div>
+              <ForagePlaque y={at.word} end={scene.end} words={found.map((entry) => entry.path)} disabled={locked || runEnded || path.length === 0} onClick={() => void finish()}>
+                {traced ? (
+                  <>
+                    <FitText as="span" className="min-w-0" data-fg-word-text="">{traced}</FitText>
+                    {traced.length >= wordHuntMinLength(puzzle) ? <span data-fg-word-value="" data-tone={banked ? "banked" : undefined}>{banked ? "Banked" : `+${worthOf(path).value}`}</span> : null}
+                  </>
+                ) : message ? (
+                  <FitText as="span" className="min-w-0" data-tone="wrong">{message}</FitText>
+                ) : last ? (
+                  <>
+                    <FitText as="span" className="min-w-0" data-tone="banked">{last.word}</FitText>
+                    <span data-fg-word-value="">+{valueOf(last)}</span>
+                  </>
+                ) : null}
+              </ForagePlaque>
+              <span className="sr-only" role="status" data-live-summary="wordhunt">{traced || message || acceptedWord || ""}</span>
+            </>
+          );
+        }}
+      </WordScene>
+    );
+  }
 
   return (
     <div data-polish="wordhunt" data-stage-column="2" data-fg-row={rowFigure ? "" : undefined} className="flex min-h-0 flex-1 flex-col gap-2">

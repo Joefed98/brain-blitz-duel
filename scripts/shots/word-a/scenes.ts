@@ -221,4 +221,56 @@ const INTERLOCK: Scene[] = [
   { name: "tilegrid-reveal-solution", puzzle: tgNormal, reveal: { answer: ".........M....CAT....P....L....EAST.......", correct: false, score: 82 } },
 ];
 
-export const SCENES: Scene[] = [...SLIDER, ...STRIKEOUT, ...SWAPWORD, ...INTERLOCK];
+/* ------------------------------------------------------------------ Forage */
+
+const wh = (rows: string, target: number, extra: Record<string, unknown> = {}): PuzzleData =>
+  ({ type: "wordhunt", grid: [...rows.replaceAll(" ", "")], golden: 15, wordHuntRev: 7, minLength: 4, target, lightFor: 27, timeLimitMs: 100_000, fullByMs: 45_000, ...extra }) as unknown as PuzzleData;
+const WH_EASY = "STAEEP FLONAL ISOWNT BRREUD ICAROA TKCLSE", WH_EXPERT = "STXZEP FLONAL HQOWNT BRMEUD ICAROY JKCLSV";
+/** Traces words tile by tile, then sends them; the last one can stay in the hand. */
+const forage = (words: number[][], hand: number[] = []) => async (p: Page) => {
+  const tap = (cell: number) => p.locator(`[data-game-stage] [data-cell="${cell}"]`).click();
+  for (const word of words) {
+    for (const cell of word) await tap(cell);
+    await p.locator("[data-fg-submit]").click();
+    await p.waitForTimeout(120);
+  }
+  for (const cell of hand) await tap(cell);
+  await p.waitForTimeout(500);
+};
+const FLOWER = [6, 7, 14, 15, 21, 27];
+/** FLOWER sent, then a finger dragging S, T, O and on towards N. */
+const dragged = async (p: Page) => {
+  await forage([FLOWER])(p);
+  const mid = async (cell: number) => { const b = (await p.locator(`[data-game-stage] [data-cell="${cell}"]`).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+  await p.mouse.move(...(await mid(0)));
+  await p.mouse.down();
+  for (const cell of [1, 8]) await p.mouse.move(...(await mid(cell)), { steps: 6 });
+  const [x, y] = await mid(9);
+  await p.mouse.move(x - 22, y + 8, { steps: 3 });
+  await p.waitForTimeout(300);
+};
+const PLANT = [5, 11, 10, 16, 17], STONE = [0, 1, 8, 9, 4], BRICK = [18, 19, 24, 25, 31], CLOUD = [32, 33, 28, 22, 23], LOUD = [33, 28, 22, 23], SOUR = [34, 28, 22, 27];
+const WH_LIT = [PLANT, STONE, BRICK, CLOUD];
+const WH_WIN = [PLANT, STONE, BRICK, LOUD, SOUR, CLOUD, FLOWER];
+const WH_LOSS = [PLANT, STONE, BRICK, LOUD];
+const whWinBox = { score: 185, parts: [["Target", 150, 150], ["Speed", 15, 30], ["Coverage", 20, 20]], line: "27 of 36 tiles lit" } as const;
+const whLossBox = { score: 71, parts: [["Value", 71, 149], ["Speed", 0, 30], ["Coverage", 0, 20]], line: "19 tiles · 4 words banked" } as const;
+const whNormal = wh(WH_EXPERT, 55, { lightFor: 30 });
+
+const FORAGE: Scene[] = [
+  { name: "wordhunt-easy", puzzle: wh(WH_EASY, 45, { level: "easy", minLength: 3 }), signed: LOOK("easy"), play: forage(WH_LIT, FLOWER) },
+  { name: "wordhunt-expert", puzzle: wh(WH_EXPERT, 80, { level: "expert", minLength: 3 }), signed: LOOK("expert"), play: forage(WH_LIT, FLOWER) },
+  { name: "wordhunt-normal-start", puzzle: whNormal },
+  { name: "wordhunt-hard", puzzle: wh(WH_EXPERT, 70, { level: "hard" }), play: dragged },
+  { name: "wordhunt-win-start", puzzle: whNormal, play: forage(WH_WIN), end: { win: true, at: 700 }, signed: END13(1, 0) },
+  { name: "wordhunt-win-peak", puzzle: whNormal, play: forage(WH_WIN), end: { win: true, at: 1700 }, signed: END13(2, 0) },
+  { name: "wordhunt-win-follow", puzzle: whNormal, play: forage(WH_WIN), end: { win: true, at: 2600 }, signed: END13(3, 0) },
+  { name: "wordhunt-win-settle", puzzle: whNormal, play: forage(WH_WIN), end: { win: true }, signed: END13(4, 0) },
+  { name: "wordhunt-loss-peak", puzzle: whNormal, play: forage(WH_LOSS, FLOWER), end: { win: false, cause: "clock", at: 1000 }, signed: END13(6, 0) },
+  { name: "wordhunt-loss-settle", puzzle: whNormal, play: forage(WH_LOSS, FLOWER), end: { win: false, cause: "clock" }, signed: END13(7, 0) },
+  { name: "wordhunt-box-win", puzzle: whNormal, play: forage(WH_WIN), end: { win: true, box: whWinBox }, signed: END13(3, 1) },
+  { name: "wordhunt-box-loss", puzzle: whNormal, play: forage(WH_LOSS, FLOWER), end: { win: false, cause: "clock", box: whLossBox }, signed: END13(6, 1) },
+  { name: "wordhunt-reveal", puzzle: whNormal, reveal: { answer: "FLOWER,STONE,PLANT", correct: true, score: 185, extra: { value: 88, lit: 27, goldWords: ["FLOWER"], words: ["FLOWER", "STONE", "PLANT"], paths: [FLOWER, STONE, PLANT] } } },
+];
+
+export const SCENES: Scene[] = [...SLIDER, ...STRIKEOUT, ...SWAPWORD, ...INTERLOCK, ...FORAGE];

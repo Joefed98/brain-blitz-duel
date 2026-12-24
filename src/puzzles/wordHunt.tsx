@@ -13,6 +13,8 @@ import { RevealChips, RevealHeadline, RevealLabel, RevealNumbers, type RevealChi
 import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 import { usesWordPlay, wordPlayDealt } from "@/lib/duel/wordPlay/stamps";
 import { forageTally, forageWorth } from "@/lib/duel/wordPlay/forage";
+import { FORAGE_FINISH_MS, ForageBoard, WoodlandRosetteBox } from "@/components/puzzles/ForageLook";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 
 /** Fixed intro example — never randomised: a 6×6 board (wordHuntRev 6) with its golden tile on the A. */
 const EXAMPLE_GRID = "TAPLEDNSROINEMCKUGGBEAHTWYTRSOLINESA".split("");
@@ -155,7 +157,10 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       {/* G2 (21 Nov 2026): the board at the stage's width (was min(84vw, 320px)). */}
       <div className="flex flex-col items-center gap-1" style={{ width: stageWidth(420) }}>
         {best ? <RevealLabel>Your best word: {best}</RevealLabel> : null}
-        <WordHuntBoard grid={puzzle.grid} path={path} golden={puzzle.golden} lit={lit} values={false} />
+        {play ? (
+          // The December 2026 look carried into the reveal: the same woodland tiles, the best word traced in cyan.
+          <div className="fg-reveal"><ForageBoard grid={puzzle.grid} path={path} golden={puzzle.golden} lit={lit ?? new Set()} style={{ inset: "8px 6px" }} /></div>
+        ) : <WordHuntBoard grid={puzzle.grid} path={path} golden={puzzle.golden} lit={lit} values={false} />}
       </div>
       {yours.length > 0 ? (
         <div className="flex w-full flex-col items-center gap-1.5">
@@ -267,4 +272,5 @@ export const wordHuntPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: FORAGE_FINISH_MS, Box: WoodlandRosetteBox }),
 };
