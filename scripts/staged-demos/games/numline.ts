@@ -38,8 +38,10 @@ export default (async (d) => {
   await d.clip("See how close you were", async () => {
     await d.wait(500);
     await d.drag([at(0.3), at(0.13)], 600, { hold: 100, end: 150, after: 400 });
-    await d.tap(place, { after: 1750 });
+    // The true spots stay up 1.5 s in play: the clip ends just before they go.
+    await d.tap(place, { after: 1430 });
   });
+  await d.wait(900);
   await d.clip("New line, new scale", async () => {
     await d.wait(3000);
   });

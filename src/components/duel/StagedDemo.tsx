@@ -18,7 +18,7 @@ import { demoToPage, openDemoViewport, withDemoHits } from "@/lib/demo/viewport"
 import { GameKeysOff } from "@/lib/desktop";
 import { hasThumbRow } from "@/lib/gameFrame/thumbRow";
 import { puzzleDef, usesArcadeClock } from "@/lib/duel/catalogue";
-import { clockOffsetMs, serverNow } from "@/lib/duel/clock";
+import { clockOffsetMs, serverNow, withDemoClock } from "@/lib/duel/clock";
 import { useGameDef } from "@/lib/duel/gameLoader";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { preloadGameData } from "@/lib/duel/gamePreload";
@@ -341,12 +341,14 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       const past = Date.now() - still.since;
       const elapsed = start ? (tick === null ? 0 : ((tick - (current.from ?? start.tick)) * 1000) / TICKS_PER_SECOND + (past > DEMO_STILL_MS ? past : 0)) : Date.now() - turn.start - late;
       while (next < current.touches.length && current.touches[next]![1] <= elapsed) {
-        const [kind, , x, y] = current.touches[next++]!;
+        const [kind, ms, x, y] = current.touches[next++]!;
+        // A puzzle's touch counts at its recorded moment, not at this frame's.
+        const touch = () => (start ? fire(kind, x, y) : withDemoClock(turn.start + late + ms + clockOffsetMs(), () => fire(kind, x, y)));
         held.down = kind === 2 ? null : { x, y };
         try {
           // Each press and release is committed before the next is aimed, however late its frame.
-          if (kind === 1) fire(kind, x, y);
-          else flushSync(() => fire(kind, x, y));
+          if (kind === 1) touch();
+          else flushSync(touch);
         } catch (error) {
           console.error("[intro demo] touch failed", error);
         }

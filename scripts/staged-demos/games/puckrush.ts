@@ -120,6 +120,7 @@ async function strike(d: Driver, s: PrState, x: Strike, down = false): Promise<v
   await d.step(Math.max(1, left));
   const now = await state(d);
   d.log(`strike ${x.deg} deg: ${now.phase === PR_SHOW ? "over" : "on"}, out ${now.out}, goals ${now.goals}, rails ${now.rails}`);
+  if (now.out !== x.end.out) throw new Error("the strike did not go as planned");
 }
 
 /** After the goal: the stick goes back to its place, and the thumb lifts. */
@@ -129,11 +130,16 @@ async function home(d: Driver, after = 0): Promise<void> {
   await d.release();
   await d.step(after);
 }
+/** Those that still score a degree either side, when there are any. */
+const sure = (list: Strike[]) => {
+  const safe = list.filter((x) => [-1, 1].every((by) => list.some((y) => y.deg === x.deg + by && Math.abs(y.ticks - x.ticks) < 12)));
+  return safe.length ? safe : list;
+};
 const clean = (list: Strike[]) => goals(list).filter((x) => x.end.rails === 0);
-export const straight = (s: PrState) => first(clean(strikes(s, range(-4, 4))).sort(by((x) => Math.abs(x.deg) + x.ticks / 100)), "straight");
-export const left = (s: PrState) => first(clean(strikes(s, range(-22, -7))).sort(by((x) => x.deg + x.ticks / 20)), "to the left");
+export const straight = (s: PrState) => first(sure(clean(strikes(s, range(-5, 5)))).sort(by((x) => Math.abs(x.deg) + x.ticks / 100)), "straight");
+export const left = (s: PrState) => first(sure(clean(strikes(s, range(-22, -6)))).sort(by((x) => x.deg + x.ticks / 20)), "to the left");
 export const bank = (s: PrState) =>
-  first(goals(strikes(s, [...range(25, 50), ...range(-50, -25)])).filter((x) => x.end.rails === 1).sort(by((x) => x.ticks)), "off the rail");
+  first(sure(goals(strikes(s, [...range(24, 50), ...range(-50, -24)])).filter((x) => x.end.rails === 1)).sort(by((x) => x.ticks)), "off the rail");
 /** A shot the keeper stops that comes back to be struck in: the soonest. */
 export function twice(s: PrState): { x: Strike; next: { wait: number; strike: Strike } } {
   let best: { x: Strike; next: { wait: number; strike: Strike }; cost: number } | null = null;
