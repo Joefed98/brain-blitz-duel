@@ -15,6 +15,9 @@ const SCREWS = [
 ] as const;
 const TEN = Array.from({ length: 10 }, (_, i) => i);
 
+/** The signed names of the stored parts. */
+const SIGNED: Readonly<Record<string, string>> = { "Your balls": "Colours", Position: "Clear shots" };
+
 export function PoolBox() {
   const box = usePerformanceBox();
   return (
@@ -51,13 +54,13 @@ export function PoolBox() {
           {box.parts.map((part, i) => {
             const none = part.value === 0;
             return (
-              <li key={part.name} data-side={i === 0 ? "right" : "left"} data-none={none || undefined} aria-label={`${part.name}: ${part.text}`}>
+              <li key={part.name} data-side={i === 0 ? "right" : "left"} data-none={none || undefined} aria-label={`${SIGNED[part.name] ?? part.name}: ${part.text}`}>
                 {none ? (
                   <i className="pool-board-missed" />
                 ) : (
                   <>
                     <i className="pool-board-rings" />
-                    <span>{part.name}</span>
+                    <span>{SIGNED[part.name] ?? part.name}</span>
                     <b>{part.text}</b>
                   </>
                 )}

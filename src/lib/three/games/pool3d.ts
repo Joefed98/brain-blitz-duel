@@ -82,7 +82,7 @@ import { POOL9_TRIAL } from "@/lib/arcade/poolCue";
 import { type PoolAim, POOL_TIP_REACH, aimHit, poolAimGuide, poolCushionBounce, poolNextBallShown, poolObjectLine, poolZoneShown } from "@/lib/arcade/pool.renderer";
 import { POOL_PRESENT, drawPoolHudV6, notePoolFrame, poolLeftToPot, poolLossDim, poolReplay, type PoolReplay } from "@/lib/arcade/poolV6.renderer";
 import { POOL_TURNS } from "@/lib/arcade/poolTurn";
-import { poolEndView } from "@/lib/arcade/poolEnd";
+import { poolEndView, poolForBlack, poolShotPocket } from "@/lib/arcade/poolEnd";
 import { poolTrails } from "@/lib/arcade/poolEnd.renderer";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
@@ -100,6 +100,7 @@ import {
   POOL3D_RAIL_W,
   pool3dBallR,
   pool3dCueCamera,
+  pool3dTurnTo,
   pool3dDrawR,
   pool3dPlayCamera,
   pool3dPoint,
@@ -115,6 +116,8 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const px = (u: number) => u / 256;
 /** A potted ball's drop (ticks): into the mouth, then down. */
 const DROP_TICKS = 18;
+/** poolRev 9: how long the camera takes to turn to the pocket the shot for the black is about (ms). */
+const TURN_MS = 900;
 
 /** A seeded random stream (display only: the same grain and weave every time). */
 function rng(seed: number): () => number {
@@ -760,6 +763,8 @@ class PoolView implements ThreeView<PoolState> {
   private stand: { x: number; y: number; yaw: number } | null = null;
   private slide: { x: number; y: number; at: number } | null = null;
   private wasAiming = false;
+  /** poolRev 9: the shot for the black turns the camera about the white until its pocket is on the screen, and back after. */
+  private turn = { shot: -1, from: 0, to: 0, at: 0 };
   private struck: { x: number; y: number; dir: { x: number; y: number }; across: number; high: number } | null = null;
   /** poolRev 9's lines at the balls' height: the white's own path after the hit, its bounce with side; the dot. */
   private readonly pathLine: Mesh;
@@ -1149,7 +1154,14 @@ class PoolView implements ThreeView<PoolState> {
       y = this.slide.y + (y - this.slide.y) * e;
       if (t >= 1) this.slide = null;
     }
-    return pool3dCueCamera(f, { x, y }, at.yaw, up, this.ballY);
+    // The turn: known as the shot is struck (the light at the pocket is part of the signed finish), eased, undone on the next aim.
+    const t = this.turn;
+    const e = clamp01((nowMs - t.at) / TURN_MS);
+    const now = t.from + (t.to - t.from) * e * e * (3 - 2 * e);
+    const pocket = s.phase === POOL_ROLL && !s.over && s.shots !== t.shot && this.stand && poolForBlack(s) ? poolShotPocket(s) : null;
+    if (s.phase === POOL_ROLL && !s.over && s.shots !== t.shot) this.turn = { shot: s.shots, from: now, to: pocket && this.stand ? pool3dTurnTo(f, this.stand, at.yaw, pocket, this.ballY) : 0, at: nowMs };
+    else if (aiming && t.to !== 0) this.turn = { shot: t.shot, from: now, to: 0, at: nowMs };
+    return pool3dCueCamera(f, { x, y }, at.yaw + now, up, this.ballY);
   }
 
   /**

@@ -154,8 +154,8 @@ function rollout(s: PoolState): Rollout | null {
 }
 
 /** Where the shot in play drops the black and the white (display only; null: it stays up), rolled out once a shot. */
-let ahead: { key: string; black: PoolSpot | null; white: PoolSpot | null } | null = null;
-function fate(s: Readonly<PoolState>): { black: PoolSpot | null; white: PoolSpot | null } {
+let ahead: { key: string; black: PoolSpot | null; white: PoolSpot | null; jaw: PoolSpot | null } | null = null;
+function fate(s: Readonly<PoolState>): { black: PoolSpot | null; white: PoolSpot | null; jaw: PoolSpot | null } {
   const key = `${s.seed}:${s.shots}:${s.cueSpots[0]?.x}`;
   if (ahead?.key === key) return ahead;
   const at = (id: number): PoolSpot | null => {
@@ -164,14 +164,25 @@ function fate(s: Readonly<PoolState>): { black: PoolSpot | null; white: PoolSpot
   };
   const balls: PoolBall[] = s.balls.map((b) => ({ ...b }));
   const spin: PoolSpin = { firstHit: s.firstHit, topBack: s.topBack, side: s.side, sideLeft: s.sideLeft, fine: 1, strong: 1 };
-  for (let n = s.shotTicks; n < POOL_SHOT_CAP; n++) if (poolRollTick(balls, spin, n + 1, poolBallRUnits(s.rev)).still) break;
-  ahead = { key, black: at(POOL_BLACK), white: at(POOL_CUE) };
+  let jaw: PoolSpot | null = null;
+  for (let n = s.shotTicks; n < POOL_SHOT_CAP; n++) {
+    const ev = poolRollTick(balls, spin, n + 1, poolBallRUnits(s.rev));
+    if (ev.cushionHits > 0) {
+      const tick = s.tick + n;
+      const hit = poolJawHit({ ...s, balls, tick, cushionTick: tick } as PoolState);
+      if (hit?.id === POOL_BLACK) jaw = pocketBy(hit.x * 256, hit.y * 256);
+    }
+    if (ev.still) break;
+  }
+  ahead = { key, black: at(POOL_BLACK), white: at(POOL_CUE), jaw };
   return ahead;
 }
-/** The pocket the shot for the black is about, for the camera. */
+/** Whether the shot in play was struck with only the black left to pot. */
+export const poolForBlack = (s: Readonly<PoolState>): boolean => s.spotsDown - s.shotSpots >= poolNeedFor(s.rev, s.level);
+/** The pocket the shot for the black is about, for the camera: where the white or the black drops, or the jaws the black rattles in. */
 export function poolShotPocket(s: Readonly<PoolState>): PoolSpot | null {
   const f = fate(s);
-  return f.white ?? f.black;
+  return f.white ?? f.black ?? f.jaw;
 }
 
 export type PoolEndCause = "win" | "clock" | "jaw" | "scratch" | "soon";

@@ -8,8 +8,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { arenaPointer, arenaSize } from "@/components/puzzles/tapMapping";
 import type { PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { POOL9_TRIAL, PoolAimDrag, PoolCueHand, poolWrapAngle } from "@/lib/arcade/poolCue";
-import { POOL_AIM, POOL_CUE, POOL_H, POOL_ROLL, POOL_SPIN_SAFE, POOL_W, poolNeedFor, poolSpinClamp, type PoolState } from "@/lib/arcade/pool";
-import { poolEndView, poolShotPocket } from "@/lib/arcade/poolEnd";
+import { POOL_AIM, POOL_CUE, POOL_ROLL, POOL_SPIN_SAFE, POOL_W, poolSpinClamp, type PoolState } from "@/lib/arcade/pool";
+import { poolEndView, poolForBlack } from "@/lib/arcade/poolEnd";
 import { poolLightNow } from "@/lib/arcade/poolEnd.renderer";
 import { drawPoolGauge, drawPoolMap, drawPoolTray, POOL_MAP_H, POOL_MAP_W } from "@/lib/arcade/poolV9.renderer";
 import { POOL_PRESENT } from "@/lib/arcade/poolV6.renderer";
@@ -305,18 +305,13 @@ export function usePoolCue(refs: CueRefs) {
   };
 
   const watch = useRef({ shot: -1, hold: false });
-  /** Whether a pocket is on the screen from behind the white (nothing to drop: the view as it is will do). */
-  const inSight = (p: { x: number; y: number } | null): boolean => {
-    const q = p && POOL_PRESENT.toView?.(p.x, p.y);
-    return !q || (q.x > 0 && q.x < POOL_W && q.y > 0 && q.y < POOL_H);
-  };
 
   /** Once a drawn frame: the camera follows the table, and the pieces round it are painted. */
   const painted = (s: PoolState, t: number) => {
     // The shot for the black is watched from where it was struck, and the finish stays on that view (the signed finish);
-    // any other shot, and one that ends at a pocket out of sight, lifts the camera to show the roll.
+    // the view turns to its pocket when that is out of sight (pool3d); any other shot lifts the camera to show the roll.
     if (!s.over && cam.behindOk) {
-      if (s.phase === POOL_ROLL && watch.current.shot !== s.shots) watch.current = { shot: s.shots, hold: s.spotsDown - s.shotSpots >= poolNeedFor(s.rev, s.level) && inSight(poolShotPocket(s)) };
+      if (s.phase === POOL_ROLL && watch.current.shot !== s.shots) watch.current = { shot: s.shots, hold: poolForBlack(s) };
       cam.follow(s.phase === POOL_ROLL && !watch.current.hold, t);
     }
     const up = cam.k(t);

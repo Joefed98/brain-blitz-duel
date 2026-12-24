@@ -32,18 +32,19 @@ Most visible first.
 
 9. **From above the beam crosses the table from the pocket** and the ring runs out over the cloth, as signed, seen from
    overhead. The signed light on the dark room behind the corner cannot be seen from there.
-10. **3D: when the black's pocket is out of the picture the camera lifts** to the higher view the player already has on the
-    view button. The signed shot has its pocket in sight. At 390x844 the win on the sheet is one of these.
+10. ~~3D: when the black's pocket is out of the picture the camera lifts.~~ Closed: it stays behind the white, as signed, and
+    turns about it (0.9 s) until the pocket is in the picture. It does so for a pot, a scratch and a black that rattles.
 11. **The jaw loss from above** lights the pocket the black rattled in and leaves the black where it stopped, which can be
     far from the pocket. Signed, it stops beside it.
 12. **The black potted too soon has no signed picture.** It uses the time-out finish with a short light at that pocket.
-13. **The clock ring reads 0** in every finish on the sheets; that is the capture's own clock.
+13. ~~The clock ring reads 0 in every finish.~~ Closed by the foundations: it holds the time left when play ended, and 0 only
+    after a time-out.
 
 ## Performance box
 
 14. **The score is in Archivo**, not the signed serif (one font, DESIGN.md).
-15. **The part names are the stored ones:** "Your balls", "Position", "Black" where the picture says "Colours", "Clear
-    shots", "Black".
+15. ~~The part names are the stored ones.~~ Closed: "Colours", "Clear shots" and "Black", as signed. They are the same three stored
+    parts.
 16. **The scratch loss has no "-10 Scratch" row.** The server stores no penalty row, so the third rail shows its beads
     pushed aside, as the signed jaw loss does.
 17. ~~The result line is the answer reveal's own.~~ Closed as far as the server's stored results go: "Seven down, then the
@@ -53,11 +54,11 @@ Most visible first.
 
 ## What is left, and why
 
-- **Joe's decision:** 10 (the camera lifting when the pocket is out of sight).
+- **Joe's decision:** none.
 - **Only in the weak-phone view from above:** 2, 3, 9 and 11.
 - **To know:** an earlier note kept the view from behind the white off until Joe's phone test. The 3D switch of 24 December
   turned it on; that test is still to do.
-- **By a note or a rule:** 4 (the spin must be seen), 7 (the only place a foul is explained), 13 (the capture's clock), 14
-  (one font), 15 and 16 (only stored parts), 17 (only stored results).
+- **By a note or a rule:** 4 (the spin must be seen), 7 (the only place a foul is explained), 14 (one font), 16 (only
+  stored parts), 17 (only stored results).
 - **The round itself:** 11 (where the black stopped), 12 (no signed picture exists).
 - **Painted art needed:** none.
