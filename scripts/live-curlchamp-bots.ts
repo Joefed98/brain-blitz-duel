@@ -104,6 +104,7 @@ export class CurlBot {
     }
     const { play } = s;
     if (!opened(s) || play.turn !== this.seat) return null;
+    if (play.table.clearAt) return null;
     if (play.moving) return this.brush(play.table.sheet, 0);
     if (play.tick - play.since < this.skill.think) return null;
     return this.once(`t${play.turns}`, () => this.best(play.table.sheet, play.table.owner));
@@ -187,7 +188,7 @@ export class CurlSimBot implements SimBot<CurlChampLiveState> {
       this.worst.plain = Math.max(this.worst.plain, moved(was.plain, live));
     }
     const mine = live.play.turn === phone.seat && opened(live);
-    const may = !opened(live) ? live.openedAt === 0 : live.play.moving ? mine : v.mine && (!this.lastMoment || v.clock === 1);
+    const may = !opened(live) ? live.openedAt === 0 : live.play.moving ? mine : v.mine && !live.play.table.clearAt && (!this.lastMoment || v.clock === 1);
     const press = may ? this.hand.press(this.lastMoment && opened(live) ? { ...live, play: { ...live.play, since: live.play.since - 100_000 } } : live) : null;
     if (press) {
       phone.input(press.k, press.p, now);
@@ -207,6 +208,8 @@ export interface CurlMatch {
   state: CurlChampLiveState;
   logs: ArcadeInputEvent[][];
   taps: number;
+  /** Every stone let go in the match itself, in order. */
+  throws: { seat: number; tick: number }[];
   ms: number;
 }
 
@@ -216,6 +219,7 @@ export function playCurlChamp(seed: number, skills: readonly [CurlSkill, CurlSki
   const bots = skills.map((skill, seat) => new CurlBot(seed, seat, skill));
   let s = game.init(seed, { level, decider });
   const logs: ArcadeInputEvent[][] = [[], []];
+  const throws: CurlMatch["throws"] = [];
   let taps = 0;
   while (!game.isOver(s)) {
     const inputs = bots.map((bot, seat): ArcadeInputEvent | null => {
@@ -225,11 +229,12 @@ export function playCurlChamp(seed: number, skills: readonly [CurlSkill, CurlSki
       const e = { t: s.tick + 1, k: press.k, a, b, c, d };
       logs[seat]!.push(e);
       if (press.k === CURL_INPUT_TAP) taps++;
+      if (press.k === CURL_INPUT_THROW && s.openedAt) throws.push({ seat, tick: s.tick });
       return e;
     });
     s = game.step(s, inputs);
   }
-  return { state: s, logs, taps, ms: performance.now() - began };
+  return { state: s, logs, taps, throws, ms: performance.now() - began };
 }
 
 if (import.meta.main) {
@@ -239,8 +244,8 @@ if (import.meta.main) {
     const over = games.map((m) => ({ ...curlChampLiveGame.standing(m.state), first: m.state.opener.first!, best: m.state.opener.winner! }));
     const count = (f: (o: (typeof over)[number]) => boolean) => over.filter(f).length;
     const secs = games.map((m) => m.state.tick / 60).sort((x, y) => x - y);
-    const ends = [1, 2, 3, 4, 5].map((p) => count((o) => Math.max(...o.points) === p));
-    console.log(`${a} v ${b}: ${Math.round(secs[n >> 1]!)} s in the middle, ${Math.round(secs[Math.floor(n * 0.9)]!)} s at 9 in 10; seat 1 won ${count((o) => o.winner === 0)}, the last stone ${count((o) => o.winner !== null && o.winner !== o.first)}, drawn ${count((o) => o.winner === null)}; ` +
-      `ends of 1 to 5: ${ends.join(" ")}; ${(games.reduce((x, m) => x + m.taps, 0) / n).toFixed(0)} brush strokes; ${(games.reduce((x, m) => x + m.ms, 0) / n).toFixed(0)} ms each`);
+    const by = [1, 2, 3, 4, 5, 6].map((p) => count((o) => Math.abs(o.points[0]! - o.points[1]!) === p));
+    console.log(`${a} v ${b}: ${Math.round(secs[n >> 1]!)} s in the middle, ${Math.round(secs[Math.floor(n * 0.9)]!)} s at 9 in 10; seat 1 won ${count((o) => o.winner === 0)}, the last stone of the first end ${count((o) => o.winner !== null && o.winner !== o.first)}, the best opening stone ${count((o) => o.winner !== null && o.winner === o.best)}, drawn ${count((o) => o.winner === null)}; ` +
+      `won by 1 to 6: ${by.join(" ")}; ${(games.reduce((x, m) => x + m.taps, 0) / n).toFixed(0)} brush strokes; ${(games.reduce((x, m) => x + m.ms, 0) / n).toFixed(0)} ms each`);
   }
 }

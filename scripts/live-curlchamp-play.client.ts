@@ -9,7 +9,7 @@ import { curlChampLiveWith } from "../src/lib/live/games/curlchamp/game";
 import { CURL_CHAMP_INPUT_ORDER } from "../src/lib/live/games/curlchamp/opener";
 import { curlCount } from "../src/lib/live/games/curlchamp/sheet";
 import type { CurlChampLiveTuning } from "../src/lib/live/games/curlchamp/tuning";
-import { CurlAids, curlChampCamera, curlChampSheet, curlChampWords, curlOpenerSheet, curlShow, curlShown } from "../src/lib/live/games/curlchamp/view";
+import { CurlAids, curlChampCamera, curlChampSheet, curlChampWords, curlCounting, curlOpenerSheet, curlShow, curlShown } from "../src/lib/live/games/curlchamp/view";
 import { connectFieldPlay, fieldPlayData } from "./live-play-client";
 
 const tuning = fieldPlayData<CurlChampLiveTuning>();
@@ -50,6 +50,7 @@ function mine(v: View): CurlingState | null {
   if (phone.phase !== "playing" || phone.seat < 0) return null;
   if (v.opening) return v.state.opener.winner === null && v.state.opener.stage[phone.seat]! < 2 && v.state.tick >= v.state.opener.since ? curlOpenerSheet(v.state.opener, phone.seat) : null;
   const { play } = v.state;
+  if (curlCounting(play.table)) return null;
   return v.mine || (play.moving && play.turn === phone.seat) ? curlChampSheet(play.table, phone.seat, play.turn, tuning.stones) : null;
 }
 const choosing = (v: View): boolean => v.opening && v.state.opener.winner === phone.seat && v.state.opener.first === null;
@@ -171,7 +172,7 @@ function draw(): void {
     const theirs = curlShown(phone.shown[v.turn], play.turns);
     if (theirs) theirTarget(theirs);
   }
-  if (table.over && !v.opening) rings(s, curlCount(table.sheet, table.owner).counting);
+  if (curlCounting(table) && !v.opening) rings(s, curlCount(table.sheet, table.owner).counting);
   if (!v.opening && v.turn !== phone.seat && s.phase === CURL_TRAVEL) {
     // Solo asks for the brush under every moving stone; this one isn't ours to brush.
     g.fillStyle = "#3A1216";
@@ -187,7 +188,7 @@ function draw(): void {
   g.fill();
   const mover = v.opening ? me : v.turn;
   const n = tuning.stones - table.left[mover]! + 1;
-  text(v.opening ? "OPENING STONE" : table.over ? "THE END" : `${mover === me ? "YOUR" : "THEIR"} STONE ${Math.min(n, tuning.stones)}/${tuning.stones}`, 68, 26, 11);
+  text(v.opening ? "OPENING STONE" : table.over ? "THE END" : table.clearAt ? `END ${table.ends} OF ${Math.max(tuning.ends, table.ends)}` : table.extras ? "EXTRA STONE" : `${mover === me ? "YOUR" : "THEIR"} STONE ${Math.min(n, tuning.stones)}/${tuning.stones}`, 68, 26, 11);
   g.restore();
 
   const { points } = phone.game.standing(v.state);
@@ -203,7 +204,7 @@ function draw(): void {
     : opener.last ? `${mineAt < 0 ? "Both out" : "Exactly level"}. Once more` : opener.stage[me] === 2 ? "Waiting for their stone" : "Nearest the centre chooses the order";
   text(words, W / 2, 20, words.length > 30 ? 12 : 15);
   const aimLeft = v.opening && opener.winner === null && !opener.stage[me] ? tuning.openerSeconds - Math.floor(Math.max(0, v.state.tick - opener.since) / 60) : v.clock;
-  if (aimLeft !== null && !table.over) {
+  if (aimLeft !== null && !curlCounting(table)) {
     const most = v.opening ? tuning.openerSeconds : tuning.shotSeconds;
     const w = ((W - 150) * Math.max(0, aimLeft)) / most;
     g.fillStyle = "rgba(255,255,255,0.15)";
@@ -216,7 +217,7 @@ function draw(): void {
 
   if (choosing(v)) {
     button("Throw first", 8, false);
-    button("Have the last stone", W / 2 + 4, true);
+    button("Throw second", W / 2 + 4, true);
   } else if (own && s.phase === CURL_AIM) {
     button("In", 8, control.aim.turn === 0);
     button("Out", W / 2 + 4, control.aim.turn === 1);

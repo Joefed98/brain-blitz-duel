@@ -3,6 +3,9 @@
 Built 24 December 2026 on the live framework (`docs/live/server-plan.md`). **Nothing in the app reaches it and nothing is
 deployed.** The agreed design is `docs/gameplay/games/curling.md`, "Live". Solo Curl Champ is unchanged.
 
+Joe, 24 December 2026: **two ends of three stones, so each player has the last stone once** (it was one end of five). No room
+has ever dealt the game, so this is still rev 1.
+
 Two players, one sheet, alternate stones. Each stone runs through solo Curl Champ's own step (`curlRev` 7), so the slide, the
 curl, the brushing and the knocks are the solo game's exactly. Only the delivery and the brush strokes travel; the server and
 both phones each play them out to the same ice.
@@ -13,45 +16,56 @@ both phones each play them out to the same ice.
 |---|---|
 | Opening stone | Both throw one at the same moment, each on clear ice of their own. Neither phone shows the other's until both have stopped. **The nearer to the centre chooses the order.** |
 | Opening stone lost | One not let go in 10 s, or out of play, loses to one in play. Exactly level, or both lost: thrown again once, then a seeded toss. |
-| The choice | 6 s, throw first or have the last stone. No answer: the last stone. |
-| Stones | Five each, one at a time, on one sheet. The thrower brushes their own stone. |
+| The choice | 6 s, throw first or second in the first end. No answer: second. |
+| Ends | Two. The other player throws first in the second, so each has the last stone once. |
+| Stones | Three each in an end, one at a time, on one sheet. The thrower brushes their own stone. |
+| Between ends | The finished end stays up for 3 s with its count, then the ice is cleared. Nobody can throw and no shot clock runs. |
 | Shot clock | 10 s from the ice at rest to letting go. **A missed clock loses that stone and passes the turn.** |
 | Out of play | As solo: short of the hog line, over the back line, or touching a side board. |
 | The end | As curling scores it. The side with the stone nearest the centre gets one for each of its stones in the house nearer than the other side's nearest. The other side gets nothing. |
-| Draw | An empty house, or the two nearest exactly level. |
+| Nobody scores | An empty house, or the two nearest exactly level. |
+| The match | More points over the two ends wins. Level is a draw. |
 | Drawn decider | Clear ice and one more stone each, the other player first; the next side to score wins. After three of those the draw stands. |
 
-**Score.** 40 for each counting stone, so all five is 200. The other player's score is 0.
+**Score.** 40 for each counting stone over both ends, 200 at most: five and six both give 200. Both players can score.
 
 There is no free guard zone and no brushing of the other side's stones.
 
-## The last stone nearly decides it
+## The match clock
 
-Scripted players, 100 matches at each level, equal skill:
+There is no fixed one: a match's longest time is worked out from its ends, stones and shot clock, and the round is given that.
+
+| | One end of five | Two ends of three |
+|---|---|---|
+| Scripted match, middle | 1:49 to 2:16 | 2:12 to 2:44 |
+| Longest an ordinary match can be | 5:28 | 6:25 |
+| Longest a decider can be | 8:08 | 9:13 |
+
+The longest needs every stone let go on the last tick and rolling for the full 15 s solo allows. Cue Ball's longest is 8:06, decider
+included.
+
+## The last stone
+
+Scripted players of equal skill, 100 matches each. With one end the last stone nearly decided it; with two nobody has the edge:
 
 | | casual | club | expert |
 |---|---|---|---|
-| The player with the last stone won | 74 | 90 | 98 |
+| One end of five: the player with the last stone won | 74 | 90 | 98 |
+| Two ends of three: the player with the first end's last stone won, lost, drew | 38, 36, 26 | 29, 33, 38 | 39, 31, 30 |
 
-So with one end, the opening stone settles most matches between good players. The bots play no guards, so people may do better
-against it, but real curling has the same shape and answers it with more ends.
+The price is the draws: about 3 in 10, where one end drew 1 in 240. A decider throws a draw off.
 
-**Two ends, the other player having the last stone in the second,** takes the advantage away. Pairing the same ends up, the
-opening stone's winner won 39 and lost 37 to 40, with 21 to 24 in 100 level. Two ends of three stones is 12 stones against 10,
-so about the same length. It is built and off: try it with `--ends=2 --stones=3`. The most is then 6 points, so 40 a point
-would reach 200 at five; 33 would fit better if this is kept.
+## Scripted matches (100 of each, two ends of three)
 
-## Scripted matches (60 of each, one end of five)
-
-| Players | Middle length | Ends of 1, 2, 3, 4, 5 | Drawn |
+| Players | Middle length | Won by 1, 2, 3, 4, 5, 6 | Drawn |
 |---|---|---|---|
-| casual v casual | 2:16 | 29, 21, 7, 3, 0 | 0 |
-| club v club | 2:03 | 26, 14, 10, 8, 2 | 0 |
-| expert v expert | 1:49 | 24, 11, 21, 3, 1 | 0 |
-| club v casual | 2:10 | 28, 18, 9, 4, 0 | 1 |
+| casual v casual | 2:44 | 36, 22, 11, 4, 1, 0 | 26 |
+| club v club | 2:29 | 32, 16, 9, 4, 1, 0 | 38 |
+| expert v expert | 2:12 | 43, 22, 3, 2, 0, 0 | 30 |
+| club v casual | 2:36 | 25, 18, 11, 13, 3, 2 | 28 |
 
-Neither seat had an edge. A match on the slowest test line sent at most 1,450 messages (88 billed requests) and wrote 71 rows;
-its record is about 900 characters.
+Neither seat had an edge. A match on the slowest test line sent at most 1,722 messages (104 billed requests) and wrote 83 rows;
+its record is about 1,100 characters.
 
 ## What the phones draw
 
@@ -70,7 +84,7 @@ its record is about 900 characters.
 | Drawing and the hand | `src/lib/live/games/curlchamp/view.ts`, `control.ts` |
 | Shared with Cue Ball | `src/lib/live/games/opener.ts` (who goes first), `turnsView.ts` (which moment to draw) |
 | Check | `bun scripts/live-curlchamp-check.ts` |
-| Try it | `bun scripts/live-curlchamp-play.ts` (`?bot=1`, `?lag=80`; `--shot --stones --ends --opener --skill --decider`) |
+| Try it | `bun scripts/live-curlchamp-play.ts` (`?bot=1`, `?lag=80`; `--shot --stones --ends --count --opener --skill --decider`) |
 | Scripted players | `bun scripts/live-curlchamp-bots.ts [matches]` |
 
 ## Not built

@@ -4,7 +4,7 @@
  *
  *  - A stone not let go in time, or out of play, loses to one that is in play.
  *  - Exactly level (or both failed): thrown again. Level again: a seeded toss.
- *  - No choice made in time: the winner throws second, and so has the last stone.
+ *  - No choice made in time: the winner throws second, and so has the first end's last stone.
  */
 import { rngBelow, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { CURL7_SLIDE_TICKS, CURL_TRAVEL_CAP, curlDist, type CurlingState } from "@/lib/arcade/curling";
@@ -12,7 +12,7 @@ import type { OpenerSpec } from "../opener";
 import { clearSheet, handsOff, sheetAtRest, sheetSums, stepSheet } from "./sheet";
 import { CURL_CHAMP_LIVE_TUNING, type CurlChampLiveTuning } from "./tuning";
 
-/** Input kind 5: the opener's winner chooses. a = 0 to throw first, 1 to throw second and have the last stone. */
+/** Input kind 5: the opener's winner chooses. a = 0 to throw first, 1 to throw second and have the first end's last stone. */
 export const CURL_CHAMP_INPUT_ORDER = 5;
 
 export interface CurlOpener {

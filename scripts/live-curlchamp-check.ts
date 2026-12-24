@@ -5,7 +5,7 @@
  *  2. The count, as curling scores an end: one side only, no house stones, an exact tie, a stone just out of the house.
  *  3. The opening stone: nearest wins, one lost to the clock or the boards, a tie thrown again, a toss, the choice of order.
  *  4. Turns: only the thrower is heard, one stone a turn, the brushing, the shot clock, the hog line.
- *  5. The end: after the last stone, a draw, a drawn decider, more ends than one.
+ *  5. The end: after the last stone, a draw, a drawn decider; and two ends, the count between them, the last stone once each.
  *  6. Whole matches by scripted players: the same twice, whole numbers only, never past the longest, no seat ahead.
  *  7. Through the server and two phones on lines from 10 to 240 ms: one record, replayed from the seed; a stone let go at the
  *     last second counts; the other player's stone is drawn without a jump; drops, a restart and a tampering phone.
@@ -17,7 +17,7 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { LEVELS } from "../src/lib/levels/levels";
 import { FIELD_SETUP } from "../src/lib/live/field/game";
 import { decodeFieldRecord } from "../src/lib/live/field/record";
-import { curlChampLiveGame as game, curlChampLiveWith, type CurlChampLiveState, type CurlTable } from "../src/lib/live/games/curlchamp/game";
+import { curlChampLiveGame, curlChampLiveWith, type CurlChampLiveState, type CurlTable } from "../src/lib/live/games/curlchamp/game";
 import { CURL_CHAMP_INPUT_ORDER, curlOpener, type CurlOpener } from "../src/lib/live/games/curlchamp/opener";
 import { clearSheet, curlCount, sheetAtRest, stepSheet } from "../src/lib/live/games/curlchamp/sheet";
 import { CURL_CHAMP_LIVE_TUNING as T } from "../src/lib/live/games/curlchamp/tuning";
@@ -26,6 +26,7 @@ import { checker, proveFieldGame, proveMatch, same } from "./live-field-prove";
 import { playSim, type Link } from "./live-field-sim";
 
 const check = checker("live-curlchamp-check");
+const game = curlChampLiveGame;
 const ev = (k: number, a = 0, b = 0, c = 0, d = 0): ArcadeInputEvent => ({ t: 0, k, a, b, c, d });
 const DRAW = 316;
 const throwAt = (bx: number, weight = DRAW, turn = 0, sx = 0): ArcadeInputEvent => ev(CURL_INPUT_THROW, bx, 0, weight * 2 + turn, sx);
@@ -115,7 +116,7 @@ function at(turn: number, over: Partial<CurlTable> = {}, setup = FIELD_SETUP, g 
 function play(s: CurlChampLiveState, seat: number, e: ArcadeInputEvent | null, g = game): CurlChampLiveState {
   const { turns } = s.play;
   s = g.step(s, [0, 1].map((i) => (i === seat ? e : null)));
-  while (!g.isOver(s) && s.play.turns === turns) s = g.step(s, [null, null]);
+  while (!g.isOver(s) && (s.play.turns === turns || s.play.table.clearAt)) s = g.step(s, [null, null]);
   return s;
 }
 for (const seat of [0, 1]) {
@@ -159,6 +160,8 @@ for (const seat of [0, 1]) {
 
 /* ------------------------------ 5. The end ------------------------------ */
 {
+  // One end of five on its own, and below two of three as they are dealt.
+  const game = curlChampLiveWith({ ...T, ends: 1, stones: 5 });
   const lastOne = (stones: Parameters<typeof lie>[0], setup = FIELD_SETUP, over: Partial<CurlTable> = {}, g = game) => play(at(1, { ...lie(stones), left: [0, 1], began: 0, ...over }, setup, g), 1, null, g);
   const two = lastOne([[0, 10, 0], [0, 40, 0], [1, 0, 90]]);
   check(game.isOver(two) && game.standing(two).points.join() === "2,0" && game.standing(two).winner === 0, "end: after the last stone it is counted");
@@ -175,11 +178,36 @@ for (const seat of [0, 1]) {
   let idle = at(0, {}, decider);
   while (!game.isOver(idle)) idle = game.step(idle, [null, null]);
   check(idle.play.table.extras === T.extras && game.standing(idle).winner === null && idle.play.tick < game.runTicks, `decider: after ${T.extras} more it is a draw`);
-  const pair = curlChampLiveWith({ ...T, ends: 2, stones: 3 });
+  const pair = curlChampLiveGame;
+  check(T.ends === 2 && T.stones === 3, "ends: two, of three stones each");
   const half = lastOne([[0, 10, 0]], FIELD_SETUP, {}, pair);
   check(!pair.isOver(half) && half.play.turn === 1 && half.play.table.left.join() === "3,3" && pair.standing(half).points.join() === "1,0", "ends: with two, the ice is cleared, the points kept and the other player throws first");
   const full = playCurlChamp(4, [CURL_SKILLS.club, CURL_SKILLS.club], "normal", false, pair);
-  check(full.state.play.table.ends === 1 && full.state.play.turns === 12 && full.state.play.tick <= pair.runTicks, "ends: two of three stones play to the finish");
+  check(full.state.play.table.ends === 1 && full.throws.length === 12 && full.state.play.tick <= pair.runTicks, "ends: two of three stones play to the finish");
+  const orders = [1, 2, 3, 4, 5, 6].map((seed) => playCurlChamp(seed, [CURL_SKILLS.club, CURL_SKILLS.club], "normal", false, pair).throws.map((x) => x.seat));
+  check(orders.every((o) => o.length === 12 && o.every((seat, i) => seat === (i < 6 ? o[0]! ^ (i & 1) : 1 ^ o[0]! ^ (i & 1))) && o[5] === 1 - o[11]!), "ends: stones alternate, the other player starts the second, and each has the last stone once");
+
+  // The finished end stays up, its points already counted, and nobody can throw on it.
+  let up = pair.step(at(1, { ...lie([[0, 10, 0]]), left: [0, 1], began: 0 }, FIELD_SETUP, pair), [null, null]);
+  while (!up.play.table.clearAt) up = pair.step(up, [null, null]);
+  const shown = up.play.tick;
+  check(pair.standing(up).points.join() === "1,0" && up.play.table.owner.length === 1 && up.play.table.call!.what === "end", "count: a finished end is counted at once and stays on the ice");
+  while (up.play.table.clearAt) up = pair.step(up, [throwAt(0), throwAt(0)]);
+  const { play: fresh } = up;
+  check(fresh.tick - shown === T.countSeconds * 60 && fresh.table.owner.length === 0 && fresh.table.sheet.x.length === 0 && fresh.table.left.join() === "3,3", `count: it is up for ${T.countSeconds} s, a throw in that time isn't heard, and then the ice is clear`);
+  check(fresh.turn === 1 && !fresh.moving && fresh.since === fresh.tick, "count: the next player's shot clock starts when the ice is clear");
+  const second = pair.step(up, [null, throwAt(0)]);
+  check(second.play.table.sheet.phase !== CURL_AIM, "count: and they can throw at once");
+
+  const both = lastOne([[1, 10, 0]], FIELD_SETUP, { ends: 1, banked: [1, 0] }, pair);
+  check(pair.isOver(both) && pair.standing(both).points.join() === "1,1" && pair.standing(both).winner === null, "ends: the points add up over the two, and level is a draw");
+  const off = lastOne([[1, 10, 0]], decider, { ends: 1, banked: [1, 0] }, pair);
+  check(!pair.isOver(off) && off.play.table.call!.what === "extra" && off.play.table.left.join() === "1,1" && off.play.turn === 1, "ends: a decider level after two is thrown off, one more stone each");
+  const score = (n: number) => pair.score({ points: [n, 1], winner: 0, left: [] } as never, 0);
+  check([1, 2, 3, 4, 5, 6].map(score).join() === "40,80,120,160,200,200", "score: 40 a counting stone over both ends, 200 at most");
+  let slow = pair.init(7, decider);
+  while (!pair.isOver(slow)) slow = pair.step(slow, [null, null]);
+  check(slow.play.table.extras === T.extras && slow.tick < pair.runTicks, "ends: the longest decider ends itself inside the match's longest time");
 }
 
 /* ------------------------------ 6. Whole matches ------------------------------ */
@@ -188,12 +216,19 @@ for (const seat of [0, 1]) {
   let decided = 0;
   let last = 0;
   let sound = true;
+  let one = true;
+  const single = curlChampLiveWith({ ...T, ends: 1, stones: 5 });
   for (let seed = 1; seed <= 60; seed++) {
     const level = LEVELS[seed % 4]!;
     const skill = [CURL_SKILLS.casual, CURL_SKILLS.club, CURL_SKILLS.expert][seed % 3]!;
     const m = playCurlChamp(seed, [skill, skill], level, seed % 5 === 0);
     const { points, winner } = game.standing(m.state);
-    sound &&= m.state.tick <= game.runTicks && (points[0] === 0 || points[1] === 0) && Math.max(...points) <= T.stones && game.sums(m.state).every((n) => Number.isInteger(n) && Math.abs(n) <= 0xffffffff);
+    sound &&= m.state.tick <= game.runTicks && points[0]! + points[1]! <= T.stones * T.ends + 1 && game.sums(m.state).every((n) => Number.isInteger(n) && Math.abs(n) <= 0xffffffff);
+    if (seed <= 30) {
+      const alone = playCurlChamp(seed, [skill, skill], level, seed % 5 === 0, single).state;
+      const p = single.standing(alone).points;
+      one &&= alone.tick <= single.runTicks && (p[0] === 0 || p[1] === 0) && Math.max(...p) <= 5 && single.sums(alone).every((n) => Number.isInteger(n) && Math.abs(n) <= 0xffffffff);
+    }
     if (winner !== null) decided++;
     if (winner === 0) first++;
     if (winner !== null && winner !== m.state.opener.first) last++;
@@ -204,9 +239,10 @@ for (const seat of [0, 1]) {
       check(same(s, m.state), `match: seed ${seed} played again from its two logs is the same match`);
     }
   }
-  check(sound, "match: every one ends in time, with whole numbers and one side scoring at most five");
+  check(sound, "match: every one ends in time, with whole numbers and no more points than stones");
+  check(one, "match: one end of five on its own ends in time, with whole numbers and one side scoring at most five");
   check(first > decided * 0.3 && first < decided * 0.7, `match: neither seat has an edge (seat 1 won ${first} of ${decided})`);
-  check.note(`the player with the last stone won ${last} of ${decided}`);
+  check.note(`the player with the first end's last stone won ${last} of ${decided}`);
 }
 
 /* ------------------------------ 7. The server and two phones ------------------------------ */
@@ -219,7 +255,7 @@ for (const seat of [0, 1]) {
   const hurry = [new CurlSimBot(0, 41, CURL_SKILLS.club, T, true), new CurlSimBot(1, 1041, CURL_SKILLS.club, T, true)] as const;
   const last = await playSim({ game, bots: hurry, seed: 41, links: far });
   proveMatch(check, "stones at the last second", game, FIELD_SETUP, last);
-  check(hurry.every((b) => b.sent === T.stones) && last.phones[0].settled!.play.table.owner.length === 2 * T.stones, `last second: every stone the phones let go was thrown (${hurry.map((b) => b.sent).join()})`);
+  check(hurry.every((b) => b.sent === T.stones * T.ends) && last.phones[0].settled!.play.table.owner.length === 2 * T.stones, `last second: every stone the phones let go was thrown (${hurry.map((b) => b.sent).join()})`);
 
   const eyes = [bot(0, 42), bot(1, 1042)] as const;
   proveMatch(check, "drawn on a slow line", game, FIELD_SETUP, await playSim({ game, bots: eyes, seed: 42, links: far }));

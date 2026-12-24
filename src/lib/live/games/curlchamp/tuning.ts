@@ -4,7 +4,7 @@
  * a room deals the game, a change needs the next curlChampLiveRev.
  */
 export interface CurlChampLiveTuning {
-  /** Stones each in an end, and the ends: after each the ice is cleared and the other player throws first. One end as agreed. */
+  /** Stones each in an end, and the ends: after each the ice is cleared and the other player throws first. So with two, each has the last stone once. */
   stones: number;
   ends: number;
   /** The shot clock, seconds: from the ice at rest to the finger lifting off the stone. */
@@ -18,6 +18,8 @@ export interface CurlChampLiveTuning {
   chooseSeconds: number;
   /** How long an opener's result stays up, seconds: before a retake, or before the first turn. */
   showSeconds: number;
+  /** How long a finished end stays on the ice with its count, seconds, before the ice is cleared for the next. No shot clock runs. */
+  countSeconds: number;
   /** A counting stone's points in the match's 0 to 200 score. */
   stoneScore: number;
   /** A drawn decider: how many times one more stone each is thrown on clear ice before the draw stands. */
@@ -25,14 +27,15 @@ export interface CurlChampLiveTuning {
 }
 
 export const CURL_CHAMP_LIVE_TUNING: CurlChampLiveTuning = {
-  stones: 5,
-  ends: 1,
+  stones: 3,
+  ends: 2,
   shotSeconds: 10,
   graceTicks: 30,
   openerSeconds: 10,
   openerRetakes: 1,
   chooseSeconds: 6,
   showSeconds: 2,
+  countSeconds: 3,
   stoneScore: 40,
   extras: 3,
 };

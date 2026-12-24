@@ -13,19 +13,22 @@ import type { FieldPhone } from "../../field/phone";
 import { TurnsCamera } from "../turnsView";
 import type { CurlOpener } from "./opener";
 import type { CurlChampLiveState, CurlTable } from "./game";
-import { stonesOf } from "./sheet";
+import { curlCount, stonesOf } from "./sheet";
 import { CURL_CHAMP_LIVE_TUNING, type CurlChampLiveTuning } from "./tuning";
 
 export const curlChampCamera = (phone: FieldPhone<CurlChampLiveState>, t: CurlChampLiveTuning = CURL_CHAMP_LIVE_TUNING) => new TurnsCamera(phone, t.shotSeconds * 60 + t.graceTicks, t.graceTicks);
 
 const team = (owner: number, me: number): number => (owner === me ? TEAM_MINE : TEAM_THEIRS);
 
-/** The sheet as `me` sees it. `thrown`: this side's stones let go so far, the one on its way included. */
+/** An end is finished and still on the ice, to be read: nobody can throw. */
+export const curlCounting = (table: CurlTable): boolean => table.over || table.clearAt > 0;
+
+/** The sheet as `me` sees it; a finished end from above. `thrown`: this side's stones let go so far, the one on its way included. */
 export function curlChampSheet(table: CurlTable, me: number, turn: number, stones: number): CurlingState {
-  const { sheet, owner, left, over } = table;
+  const { sheet, owner, left } = table;
   const away = sheet.phase === CURL_TRAVEL ? 1 : 0;
   const s = { ...sheet, team: owner.map((seat) => team(seat, me)), thrown: Math.max(0, stones - left[turn]!) + away };
-  if (over) return { ...s, over: 1, phase: CURL_DONE };
+  if (curlCounting(table)) return { ...s, over: 1, phase: CURL_DONE };
   return turn === me ? s : withHeld(s);
 }
 /** The other player's stone in their hands: solo only ever draws one's own hero, so theirs comes out as a red stone. */
@@ -77,11 +80,13 @@ export function curlShown(d: readonly number[] | undefined, turns: number): Curl
 
 /** What is going on, in a few words, for the player reading it. */
 export function curlChampWords(table: CurlTable, me: number, turn: number): string {
-  if (table.over && table.ends === 0) return table.points[0] === table.points[1] ? "Nobody scores" : `${table.points[me]! > 0 ? "You score" : "They score"} ${Math.max(...table.points)}`;
-  if (table.over) return "That's the end";
+  if (curlCounting(table)) {
+    const end = curlCount(table.sheet, table.owner).points;
+    return end[0] === end[1] ? "Nobody scores" : `${end[me]! > 0 ? "You score" : "They score"} ${Math.max(...end)}`;
+  }
   const mine = turn === me;
   const { call } = table;
-  if (call?.what === "end" && table.owner.length === 0) return `Clear ice. ${mine ? "You" : "They"} throw first`;
+  if (call?.what === "end" && table.owner.length === 0) return `Next end. ${mine ? "You" : "They"} throw first`;
   if (call?.what === "extra" && table.owner.length === 0) return `Level. One more each, ${mine ? "you" : "they"} throw first`;
   const lost = call?.what === "timeout" ? (call.seat === me ? "Out of time. " : "They ran out of time. ") : "";
   const last = table.left[turn] === 1 && table.left[1 - turn] === 0 ? (mine ? "Your last stone" : "Their last stone") : mine ? "Your stone" : "Their stone";
