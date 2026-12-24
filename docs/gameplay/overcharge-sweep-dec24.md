@@ -116,22 +116,188 @@ All of these draw older stamps, so each can go only if those rounds stop being s
 | `src/puzzles/blockfall.tsx`, `matchup.tsx`, `bubble.tsx` | :16 and :255, :22 and :108, :91 | stamp tests that name the Overcharge stamp |
 | `src/components/frame/HeaderLine.tsx`, `src/components/results/BreakdownSheet.tsx` | :10, :8 | comments only |
 
-## What removing it from Thirteen needs
+## Thirteen: Joe's decision, 24 December 2026
 
-Thirteen has no page in the 22 December record, so its gameplay without the window is Joe's decision. The smallest change is `pyramidRev 6`, which is `pyramidRev 4`'s play and scoring with no window:
+Thirteen gets no new stamp. The check covers the games a player can start, and fails the moment a retired game that still deals Overcharge is brought back.
 
-1. The stamp and its game: `src/lib/arcade/cards/pyramid.ts` (`PY_REV_OC` is at :60) and the server's replay, `src/lib/duel/cards.ts:267`–`:276`.
-2. The deal: `src/lib/duel/arcade.server.ts:305`, behind a new era pin in `src/lib/duel/dealEra.ts` so `pyramidRev 5` can still be dealt to checks.
-3. The scoring tables: `src/lib/arcade/liveBands.ts:293` and `src/lib/arcade/standard/pyramid.ts:6`.
-4. The help: `src/lib/duel/instructions.ts:2122` only under the older pin.
-5. `src/lib/duel/practiceStamps.data.ts` regenerated, and the renderer's stamp tests looked at.
-6. Proof of 200 on a legal server replay at every level, a self-replay entry, and changes to existing check lines that name `pyramidRev 5` (`arcade-review-fixes-check` :100, `d6-normal-stamps-check` :233, `cards-nov7-check` :104, `overcharge-o4-check`), each shown to Joe first.
+If Thirteen ever returns it first needs a stamp without the window: the smallest is `pyramidRev 6`, `pyramidRev 4`'s play and scoring. That touches `src/lib/arcade/cards/pyramid.ts`, `src/lib/duel/cards.ts:267`, `src/lib/duel/arcade.server.ts:305` (behind a new pin in `src/lib/duel/dealEra.ts`), `src/lib/arcade/liveBands.ts:293`, `src/lib/arcade/standard/pyramid.ts:6` and the help at `src/lib/duel/instructions.ts:2122`, plus a proof of 200 at every level.
 
 ## The check
 
-`bun scripts/no-overcharge-check.ts` fails if any current stamp deals the window, or if a game without one names Overcharge or Overdrive to a player. Circuit Duel's Overdrive is the one exception. It also proves that it can find the window, on the last Overcharge stamp of 21 games. **It fails today, on Thirteen only.** It is a routine check, so it runs on every push.
+`bun scripts/no-overcharge-check.ts` fails if a game a player can start deals the window, or if a game that doesn't deal it names Overcharge or Overdrive to a player. Circuit Duel's Overdrive is the one exception. It passes today (10 of 10 runs).
+
+- Retired games are still dealt and read. One that deals the window is printed as a note, so Thirteen stays in sight.
+- For each of those, the check takes the game out of `RETIRED_TYPES` for one reading and proves that it would then fail.
+- It also proves that it can find the window, on the last Overcharge stamp of 21 games.
+- It is a routine check, so it runs on every push.
 
 ## Noticed, not changed
 
 - `src/lib/gameIdentity/games.data.ts` still lists Overcharge as planned ("yes") for Bonk :32, Pull! :35, Blockzone :76 and Coral Pop :92, and "done" for Breaker :70 and Gemstone :91. Players never see it.
-- Five older checks already fail on the base branch because newer stamps are dealt: `overcharge-o1-check`, `overcharge-o2-check`, `overcharge-o3-check`, `overcharge-o4-check` and `highrise-overcharge-check`. Their failing lines ask what is dealt today, what the live tables list, or whether a demo of an older stamp still plays. In `overcharge-o4-check`, Pull! and Bonk scoring lines fail too, because it grades old rounds on today's stamp; with `speedPreRedesign` pinned those scoring lines pass.
+
+## The five older checks
+
+They failed on the base branch because they expected older stamps to be dealt today. Joe approved lines that only pin a deal or name a stamp (24 December 2026). Those are made. Each game has exactly one pin that deals its Overcharge stamp at every level.
+
+| Check | Failing before | Failing now | What is left |
+|---|---|---|---|
+| `overcharge-o1-check` | 32 of 491 | 4 of 490 | the old-demo line for Blockzone, Hover, Fission, Wavefront |
+| `overcharge-o2-check` | 8 of 406 | 1 of 406 | the old-demo line for Spacewalk |
+| `overcharge-o3-check` | 7 of 504 | 1 of 505 | the old-demo line for Coral Pop |
+| `overcharge-o4-check` | 51 of 710 | 2 of 701 | the old-demo line for Pull!, Bonk |
+| `highrise-overcharge-check` | 7 of 100 | 1 of 100 | the old-demo line |
+
+No assertion was removed. The totals of o1 and o4 moved because some lines run only for a bot run that scores inside the window, and the runs now play the older deals. The scoring and Undo lines that failed in `overcharge-o4-check` (Mahjong, Pull!, Bonk) pass on the right deals, so the older stamps score as before.
+
+### Waiting for Joe's yes: the old-demo lines
+
+These say that an intro demo recorded before Overcharge "still plays". The intro now accepts only a demo on today's stamp, so the line has to say the opposite. That is more than a pin or a name, so it is not made. With these lines all five checks pass (tried in temporary copies).
+
+**scripts/overcharge-o1-check.ts L335**
+
+```diff
+-    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) !== null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} still plays`);
++    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} or ${c.rev} stays stopped`);
+```
+
+**scripts/overcharge-o2-check.ts L300**
+
+```diff
+-  ok((acceptIntroDemo(c.type, demo(c.before("normal"))) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${c.before("normal")} ${demosPlay ? "still plays" : `stops (${c.field} ${c.later?.rev} accepts only its own)`}`);
++  const oldPlays = demosPlay && LIVE_REV[c.type] === undefined;
++  for (const rev of [c.before("normal"), c.rev]) ok((acceptIntroDemo(c.type, demo(rev)) !== null) === oldPlays, `${T}: a demo recorded on ${c.field} ${rev} ${oldPlays ? "still plays" : `stops (${c.field} ${LIVE_REV[c.type] ?? c.later?.rev} accepts only its own)`}`);
+```
+
+**scripts/overcharge-o3-check.ts L322**
+
+```diff
+-    ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
++    if (c.type === "bubble") ok(acceptIntroDemo(c.type, demo(c.before)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before} or ${c.rev} no longer plays`);
++    else ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
+```
+
+**scripts/overcharge-o4-check.ts L433**
+
+```diff
+-  ok(acceptIntroDemo(c.type, demo(demoBefore)) !== null, `${T}: a demo recorded on ${c.field} ${demoBefore} still plays`);
++  if (c.type === "clayshoot" || c.type === "whack") ok(acceptIntroDemo(c.type, demo(demoBefore)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${demoBefore} or ${c.rev} stays stopped`);
++  else ok(acceptIntroDemo(c.type, demo(demoBefore)) !== null, `${T}: a demo recorded on ${c.field} ${demoBefore} still plays`);
+```
+
+**scripts/highrise-overcharge-check.ts L153**
+
+```diff
+-ok(demoRevAccepted("skyline", 12) && demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 12 (the live one, on its own stamp, with no window) or 13 plays");
++ok(demoRevAccepted("skyline", SKYLINE_REV_PAIRS) && !demoRevAccepted("skyline", 12) && !demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 15 plays; one on 12 or 13 stays stopped");
+```
+
+### Made: before and after
+
+**scripts/overcharge-o1-check.ts**
+
+```diff
+# line 44
+-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
++import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): setDealPin
+
+# line 59
++// Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): rooms deal later stamps now, so the Overcharge stamps' own eras are pinned.
++setDealPin("blockfallPreChain", true); // blockfallRev 4
++setDealPin("hoverPreZoom", true); // hoverRev 13
++setDealPin("burstPreRedesign", true); // burstRev 15
++setDealPin("wavPreRedesign", true); // wavRev 17
++/** The stamps rooms deal today (each has its own check). */
++const LIVE_REV: Partial<Record<string, number>> = { blockfall: 6, hover: 16, burst: 18, wavefront: 19 };
+
+# line 232
+-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.since?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.since?.rev ?? c.rev}`);
+-  ok(new RegExp(`${c.field}=${c.since?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
++  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (LIVE_REV[c.type] ?? c.since?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${LIVE_REV[c.type] ?? c.since?.rev ?? c.rev}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
++  ok(new RegExp(`${c.field}=${LIVE_REV[c.type] ?? c.since?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
+
+# line 329
+-    ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
++    ok(acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
+```
+
+**scripts/overcharge-o2-check.ts**
+
+```diff
+# line 33
+-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
++import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): setDealPin
+
+# line 47
++// Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): rooms deal crossRev 18 now, so the Overcharge stamp's own era is pinned.
++setDealPin("crossPreRedesign", true); // crossRev 15
++/** The stamp rooms deal today, for a game without a `later` line (it has its own check). */
++const LIVE_REV: Partial<Record<string, number>> = { cross: 18 };
+
+# line 203
+-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.later?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.later?.rev ?? c.rev}`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
+-  ok(new RegExp(`${c.field}=${c.later?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
++  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (LIVE_REV[c.type] ?? c.later?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${LIVE_REV[c.type] ?? c.later?.rev ?? c.rev}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
++  ok(new RegExp(`${c.field}=${LIVE_REV[c.type] ?? c.later?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
+
+# line 297
+-  ok((acceptIntroDemo(c.type, demo(c.rev)) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${c.rev} ${demosPlay ? "plays" : "stops"}`);
++  ok((acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} ${demosPlay ? "plays" : "stops"}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
+```
+
+**scripts/overcharge-o3-check.ts**
+
+```diff
+# line 51
++// Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): rooms deal bubbleRev 16 now, so the Overcharge stamp's own era is pinned.
++setDealPin("strategyPreRedesign", true); // bubbleRev 13
+
+# line 223
+-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.after?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.after?.rev ?? c.rev}`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
++  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev)), `${T}: LIVE_BANDS lists ${c.field} ${c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev)}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16 // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+
+# line 321
+-    ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
++    ok(acceptIntroDemo(c.type, demo(c.type === "bubble" ? 16 : c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.type === "bubble" ? 16 : c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16
+```
+
+**scripts/overcharge-o4-check.ts**
+
+```diff
+# line 59
++// Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): one era further back, the Overcharge stamps themselves.
++setDealPin("mahjongPreTurtle", true); // mahjongRev 4
++setDealPin("tripeaksPreTable", true); // tripeaksRev 5
++setDealPin("speedPreRedesign", true); // clayRev 12 and whackRev 6
++/** The stamps dealt today (each has its own check); Thirteen is retired on pyramidRev 5. */
++const LIVE_REV: Partial<Record<string, number>> = { mahjong: 6, tripeaks: 8, clayshoot: 14, whack: 8 };
+
+# line 252
+-  if (band) ok(band.field === c.field && band.rev === c.rev, `${T}: LIVE_BANDS lists ${c.field} ${c.rev}`);
+-  ok(new RegExp(`${c.field}=${c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
++  if (band) ok(band.field === c.field && band.rev === (LIVE_REV[c.type] ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${LIVE_REV[c.type] ?? c.rev}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
++  ok(new RegExp(`${c.field}=${LIVE_REV[c.type] ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
+
+# line 428
+-  ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
++  ok(acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
+```
+
+**scripts/highrise-overcharge-check.ts**
+
+```diff
+# line 28
++  SKYLINE_REV_PAIRS, // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the stamp dealt today
+
+# line 36
+-import { withDealOptions } from "../src/lib/duel/dealEra";
++import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): setDealPin
+
+# line 47
++setDealPin("skylinePreGold", true); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): skylineRev 14 (gold blocks without Overcharge) came between; skylineRev 13 is the deal before it
+
+# line 69
+-ok(LIVE_BANDS.skyline!.rev === SKYLINE_REV_OVERCHARGE && LIVE_BANDS.skyline!.std?.rev === SKYLINE_REV_OVERCHARGE, "LIVE_BANDS lists skylineRev 13 and its spec");
+-ok(/skylineRev=13\b/.test(PRACTICE_STAMPS.skyline ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.skyline})`);
++ok(LIVE_BANDS.skyline!.rev === SKYLINE_REV_PAIRS && LIVE_BANDS.skyline!.std?.rev === SKYLINE_REV_PAIRS, "LIVE_BANDS lists skylineRev 15 and its spec"); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
++ok(/skylineRev=15\b/.test(PRACTICE_STAMPS.skyline ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.skyline})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
+```

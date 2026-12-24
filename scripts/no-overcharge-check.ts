@@ -1,12 +1,14 @@
 /**
  * no-overcharge-check (the Overcharge sweep, 24 Dec 2026; docs/gameplay/platform-rules.md "Remove universal Overcharge";
- * docs/gameplay/overcharge-sweep-dec24.md): no stamp dealt today opens the universal Overcharge window
+ * docs/gameplay/overcharge-sweep-dec24.md): no game a player can start opens the universal Overcharge window
  * (src/lib/arcade/overcharge.ts, 8 s of double points). ~7 s, no browser, no database.
  *
- *  1. Today's deals: every game on the arcade engine (retired ones too: no player can start one, but the generator still
- *     deals its current stamp, and one line in RETIRED_TYPES would bring it back as it stands), at every level, on
- *     three bank seeds, deals the stamp practiceStamps.data.ts names, and its start state, built as the server's replay
- *     builds it, has no window (`oc`, `ocExtra`, `ocHigh`).
+ *  1. Today's deals: every game on the arcade engine, at every level, on three bank seeds, deals the stamp
+ *     practiceStamps.data.ts names, and its start state, built as the server's replay builds it, is read for a window
+ *     (`oc`, `ocExtra`, `ocHigh`). A game a player can start (isPlayable) must have none (Joe, 24 Dec 2026).
+ *  1b. Retired games are dealt and read the same way. One that still deals a window (Thirteen, pyramidRev 5) is only
+ *     named, because nobody can start it; it fails section 1 the moment it leaves RETIRED_TYPES, and this proves so by
+ *     taking it out for one reading.
  *  2. The words: a game that deals no window never names Overcharge to a player (the "?" help and score list, the Games
  *     pages' guide at every level, its perfect moment), nor any double-points window under Overdrive's name. The ONE
  *     exception is Circuit Duel's own Overdrive (EXCEPTION below), a faster pulse that scores nothing itself; it is proved
@@ -34,8 +36,10 @@ import { steadyGame } from "../src/lib/arcade/steady";
 import { touchdownGameFor } from "../src/lib/arcade/touchdown";
 import {
   isPlayable,
+  isRetired,
   PUZZLE_REGISTRY,
   puzzleName,
+  RETIRED_TYPES,
   usesArcadeClock,
 } from "../src/lib/duel/catalogue";
 import type { DealPin } from "../src/lib/duel/dealEra";
@@ -131,7 +135,8 @@ const deal = (type: PuzzleType, level: string, bankSeed: number, pin?: DealPin):
 const arcade = (Object.keys(PUZZLE_REGISTRY) as PuzzleType[]).filter((type) =>
   usesArcadeClock(type),
 );
-const dealing = new Set<string>();
+/** Every game whose stamp deals a window today, retired or not, with what was found. */
+const dealing = new Map<PuzzleType, string>();
 for (const type of arcade) {
   const stamp = PRACTICE_STAMPS[type as keyof typeof PRACTICE_STAMPS] as string;
   const levels = new Set<string>();
@@ -155,11 +160,29 @@ for (const type of arcade) {
       }
     }
   }
-  if (levels.size) dealing.add(type);
+  if (levels.size) dealing.set(type, `${stamp}, at ${[...levels].join(", ")} (${window})`);
+}
+/** The rule: a game a player can start must not deal the window. */
+const breaksRule = (type: PuzzleType): boolean => isPlayable(type) && dealing.has(type);
+for (const type of arcade)
   ok(
-    levels.size === 0,
-    `${puzzleName(type)} (${type}${isPlayable(type) ? "" : ", retired"}): today's stamp still deals Overcharge: ${stamp}, at ${[...levels].join(", ")} (${window})`,
+    !breaksRule(type),
+    `${puzzleName(type)} (${type}): today's stamp still deals Overcharge: ${dealing.get(type)}`,
   );
+
+/* ------------------------------------------------------------------ 1b. Retired games that still deal it */
+for (const type of dealing.keys()) {
+  if (!isRetired(type)) continue;
+  console.log(
+    `  NOTE ${puzzleName(type)} (${type}) is retired and still deals Overcharge: ${dealing.get(type)}. Bringing it back fails this check.`,
+  );
+  RETIRED_TYPES.delete(type);
+  try {
+    ok(breaksRule(type), `${type}: brought back on today's stamp, it would fail this check`);
+  } finally {
+    RETIRED_TYPES.add(type);
+  }
+  ok(!breaksRule(type) && isRetired(type), `${type}: is retired again after the reading`);
 }
 
 /* ------------------------------------------------------------------ 2. The words */
@@ -170,7 +193,7 @@ function strings(value: unknown): string[] {
 }
 const WORDS = /overcharge|overdrive/gi;
 for (const type of Object.keys(PUZZLE_REGISTRY) as PuzzleType[]) {
-  if (dealing.has(type)) continue; // Section 1 already fails it, and its help is right to say so until it stops.
+  if (dealing.has(type)) continue; // Section 1 or 1b names it, and its help is right to say so while its stamp deals it.
   const surfaces: [string, unknown][] = [
     ["help", PUZZLE_INSTRUCTIONS[type]],
     ["guide", GAME_GUIDE[type]],

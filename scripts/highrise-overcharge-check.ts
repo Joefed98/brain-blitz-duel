@@ -26,6 +26,7 @@ import {
   skylineStdParts,
   SKYLINE_REV_FLOORS,
   SKYLINE_REV_OVERCHARGE,
+  SKYLINE_REV_PAIRS, // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the stamp dealt today
   SKYLINE_V9_CORE_MAX,
   type SkylineState,
 } from "../src/lib/arcade/skyline";
@@ -33,7 +34,7 @@ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ocActive, ocWindow, OC_TICKS } from "../src/lib/arcade/overcharge";
 import { encodeSkylineRun, replaySkylineRun } from "../src/lib/duel/skyline";
 import { skylineDealSeedV12 } from "../src/lib/duel/skylineDealV12.server";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): setDealPin
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { demoRevAccepted } from "../src/lib/duel/introDemo.functions";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -45,6 +46,7 @@ import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
 
 // The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
 pinSkylinePrePairs(true);
+setDealPin("skylinePreGold", true); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): skylineRev 14 (gold blocks without Overcharge) came between; skylineRev 13 is the deal before it
 
 let checks = 0;
 const failures: string[] = [];
@@ -66,8 +68,8 @@ for (const level of LEVELS) {
   }
   ok(same === 12, `${level}: 12 of 12 deals are skylineRev 13 on skylineRev 12's seed; skylinePreOvercharge deals skylineRev 12 (${same})`);
 }
-ok(LIVE_BANDS.skyline!.rev === SKYLINE_REV_OVERCHARGE && LIVE_BANDS.skyline!.std?.rev === SKYLINE_REV_OVERCHARGE, "LIVE_BANDS lists skylineRev 13 and its spec");
-ok(/skylineRev=13\b/.test(PRACTICE_STAMPS.skyline ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.skyline})`);
+ok(LIVE_BANDS.skyline!.rev === SKYLINE_REV_PAIRS && LIVE_BANDS.skyline!.std?.rev === SKYLINE_REV_PAIRS, "LIVE_BANDS lists skylineRev 15 and its spec"); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
+ok(/skylineRev=15\b/.test(PRACTICE_STAMPS.skyline ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.skyline})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
 
 /* 2. The window */
 {

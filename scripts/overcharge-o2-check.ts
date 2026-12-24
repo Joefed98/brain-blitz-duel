@@ -30,7 +30,7 @@ import { encodePinballRun, replayPinballRun } from "../src/lib/duel/pinball";
 import { encodeRallyRun, replayRallyRun } from "../src/lib/duel/rally";
 import { encodeBeatRun, replayBeatRun } from "../src/lib/duel/beat";
 import { encodeCrossRun, replayCrossRun } from "../src/lib/duel/cross";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): setDealPin
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { acceptIntroDemo, type IntroDemoRow } from "../src/lib/duel/introDemo.functions";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -45,6 +45,10 @@ import { Human } from "./arcade-skill-bands/human";
 
 /** Games whose dealt stamp has no Overcharge any more. */
 const OVERCHARGE_GONE = new Set<string>(["cross", "rally", "beat", "pinball"]);
+// Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): rooms deal crossRev 18 now, so the Overcharge stamp's own era is pinned.
+setDealPin("crossPreRedesign", true); // crossRev 15
+/** The stamp rooms deal today, for a game without a `later` line (it has its own check). */
+const LIVE_REV: Partial<Record<string, number>> = { cross: 18 };
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: unknown, label: string): void {
@@ -200,8 +204,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     }
     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before(level)}'s seed; ${c.pin} deals ${c.field} ${c.before(level)} (${same})`);
   }
-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.later?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.later?.rev ?? c.rev}`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
-  ok(new RegExp(`${c.field}=${c.later?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
+  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (LIVE_REV[c.type] ?? c.later?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${LIVE_REV[c.type] ?? c.later?.rev ?? c.rev}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
+  ok(new RegExp(`${c.field}=${LIVE_REV[c.type] ?? c.later?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
 
   /* 2. The window */
   {
@@ -294,7 +298,7 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
   const demo = (rev: number): IntroDemoRow => ({ game_type: c.type, seed: 1, puzzle: { type: c.type, seed: 1, [c.field]: rev } as never, input_log: { run: "1|0||0|" }, start_tick: 0, length_ticks: 600 });
   const demosPlay = c.later?.demos ?? true; // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15): Rally's rallyRev 16 stops its older demos (the bigger ball)
   ok((acceptIntroDemo(c.type, demo(c.before("normal"))) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${c.before("normal")} ${demosPlay ? "still plays" : `stops (${c.field} ${c.later?.rev} accepts only its own)`}`);
-  ok((acceptIntroDemo(c.type, demo(c.rev)) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${c.rev} ${demosPlay ? "plays" : "stops"}`);
+  ok((acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} ${demosPlay ? "plays" : "stops"}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
   if (c.later) ok(acceptIntroDemo(c.type, demo(c.later.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.later.rev} plays`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
 
   /* 6. The words */
