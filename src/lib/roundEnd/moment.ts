@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from "react";
 
 import { setArenaAwake } from "@/lib/battery";
+import type { PuzzleData } from "@/lib/duel/types";
 
 import type { RoundOutcome } from "./types";
 
@@ -34,6 +35,37 @@ export function setRoundEndMoment(next: RoundEndMoment | null): void {
 /** For a canvas or 3D draw loop: the moment as it stands, or null while the round is played. */
 export function roundEndNow(type: string): RoundEndMoment | null {
   return current?.type === type ? current : null;
+}
+
+let revealed: PuzzleData | null = null;
+
+/** The shared sequence only (and the checks' stub). */
+export function setRoundEndRevealed(next: PuzzleData | null): void {
+  if (next === revealed) return;
+  revealed = next;
+  for (const listener of listeners) listener();
+}
+
+/**
+ * The round's puzzle with its answers (what the reveal draws), for a finish that shows what was missed. Only where this
+ * phone already holds them: Practice, the Daily and a challenge, once the player's own result is stored. Always null in a
+ * room, offline and while the round is played, so a finish must draw without it too.
+ */
+export function roundEndRevealed<T extends PuzzleData["type"]>(
+  type: T,
+): Extract<PuzzleData, { type: T }> | null {
+  return revealed?.type === type ? (revealed as Extract<PuzzleData, { type: T }>) : null;
+}
+
+/** The same for a puzzle's stage, re-rendering when the answers arrive. */
+export function useRoundEndRevealed<T extends PuzzleData["type"]>(
+  type: T,
+): Extract<PuzzleData, { type: T }> | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => roundEndRevealed(type),
+    () => null,
+  );
 }
 
 /** How far a moment has run, 0 to 1 (1 under reduced motion): one figure for every drawing. */

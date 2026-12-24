@@ -207,7 +207,7 @@ A game is on the list only when its 3D view draws the signed look, both finishes
 - **No 3D view**: every other arcade game. Of those only Roofbound (`flip`) is signed as 3D.
 
 To switch yours on: bring the view to the signed look (`supports` says which stamps it draws), add the id to the list in your
-own branch, and run `bun scripts/three-switch-check.ts <id>` with your game's own `three-*-check`.
+own branch and to the same list in `scripts/three-tilt-check.ts` (`SIGNED_3D`), and run `bun scripts/three-switch-check.ts <id>` with your game's own `three-*-check`.
 
 ## Compare with the signed picture (the one command)
 
