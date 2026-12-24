@@ -94,7 +94,7 @@
 }
 /* Words: the shared PlayButton with this game's paint; its ::after stays the touch halo. */
 [data-puzzle-surface] [data-exact-look] .nex-word {
-  min-width: 0; max-width: none; padding: 6px 0 0; position: absolute; min-height: 0; border-radius: 12px; font-weight: 700; color: #f1fbfb; text-shadow: 0 1.5px 2px rgb(6 26 36 / 0.75);
+  min-width: 0; max-width: none; padding: 6px 0 0; position: absolute; min-height: 0 !important; border-radius: 12px; font-weight: 700; color: #f1fbfb; text-shadow: 0 1.5px 2px rgb(6 26 36 / 0.75);
   background: url("/number/target/brush.webp") 0 0 / 200px 100px, linear-gradient(170deg, #5fb3b5, #2f8d95 24%, #1d6f7d 48%, #17606f 62%, #2a7f88 88%);
   box-shadow: inset 0 1.2px 0 rgb(180 236 232 / 0.55), 0 5px 0 #083e4b, 0 7px 4px rgb(3 8 14 / 0.5);
 }
