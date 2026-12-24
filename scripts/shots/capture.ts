@@ -301,7 +301,7 @@ function serverFnName(url: string): string {
   }
 }
 
-interface Run {
+export interface Run {
   page: Page;
   close: () => Promise<void>;
   cues: string[];
@@ -309,7 +309,7 @@ interface Run {
   holdGrade: boolean;
 }
 
-async function newRun(
+export async function newRun(
   browser: Browser,
   origin: string,
   game: PuzzleType,
@@ -320,9 +320,14 @@ async function newRun(
     seed?: Record<string, unknown>;
     /** A played input log for the arcade-stage games (the dev audit hook, src/lib/arcade/auditInput.ts). */
     audit?: AuditInput | null;
+    /** A difficulty level for this run alone (default: --level). */
+    level?: string | null;
+    /** Page code run before the app loads. */
+    init?: string;
   },
 ): Promise<Run> {
   // --video=<dir>: each run is also recorded as a video (WebM; the gallery's effect clips, 15 Nov 2026).
+  const level = opts.level === undefined ? LEVEL : opts.level;
   const videoDir = opt("video");
   const context = await browser.newContext({
     viewport: { width: size[0], height: size[1] },
@@ -334,7 +339,8 @@ async function newRun(
   if (THEME === "light") await context.addInitScript(`try { localStorage.setItem("duelz-appearance:v1", "light"); } catch {}`);
   if (THREE_D) await context.addInitScript(`window.__DUELZ_3D__ = ${JSON.stringify(Object.keys(GAME_DISPLAY_NAMES))}; window.__DUELZ_3D_FULL__ = true; window.__duelzEffects = "full";`);
   if (opts.audit) await context.addInitScript(`window.__DUELZ_AUDIT_INPUT__ = ${JSON.stringify(opts.audit)};`);
-  if (LEVEL) await context.addInitScript(`try { localStorage.setItem("duelz-levels:v1", JSON.stringify({ catalogue: ${JSON.stringify(LEVEL)}, games: {} })); } catch {}`);
+  if (opts.init) await context.addInitScript(opts.init);
+  if (level) await context.addInitScript(`try { localStorage.setItem("duelz-levels:v1", JSON.stringify({ catalogue: ${JSON.stringify(level)}, games: {} })); } catch {}`);
   const page = await context.newPage();
   const run: Run = { page, close: () => context.close(), cues: [], errors: [], holdGrade: false };
   page.on("pageerror", (e) => run.errors.push(String(e.message ?? e).split("\n")[0]!));
@@ -348,7 +354,7 @@ async function newRun(
     const name = serverFnName(request.url());
     const body = request.postData() ?? "";
     // --level=easy|hard|expert (the difficulty levels): a real deal at that level, not the fixed intro example.
-    if (/practiceGenerate/.test(name) && LEVEL) return route.continue();
+    if (/practiceGenerate/.test(name) && level) return route.continue();
     if (/practiceGenerate/.test(name)) {
       // Seroval: {"t":2,"s":3} is false, {"t":2,"s":2} is true.
       return route.continue({
@@ -393,7 +399,7 @@ async function newRun(
   return run;
 }
 
-async function ready(run: Run) {
+export async function ready(run: Run) {
   await run.page
     .getByRole("button", { name: /^Ready/ })
     .first()
@@ -402,7 +408,7 @@ async function ready(run: Run) {
   await run.page.waitForTimeout(1200);
 }
 
-const REVEAL = "[data-reveal-score], [data-arcade-reveal]";
+export const REVEAL = "[data-reveal-score], [data-arcade-reveal]";
 
 /** Time runs out: jump the page clock past the round, stepping it for games whose loop needs frames. */
 async function timeUp(page: Page) {
@@ -414,7 +420,7 @@ async function timeUp(page: Page) {
   await page.waitForTimeout(600);
 }
 
-async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {
+export async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {
   const url = opt("url");
   if (url) return { origin: url.replace(/\/$/, ""), proc: null };
   const proc = spawn(
@@ -623,4 +629,4 @@ async function main() {
   console.log(`frames and report-${TAG}.json in ${OUT}`);
 }
 
-await main();
+if (import.meta.main) await main();
