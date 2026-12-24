@@ -1,9 +1,10 @@
 """Build the review page for the finish and box sounds from plan.csv and takes.csv.
-Usage: python3 -I scripts/sound-finish-dec24/page.py [standalone.html]
+Usage: python3 -I scripts/sound-finish-dec24/page.py [standalone.html] [--share DIR]
 Writes docs/sound-cues/review-dec24/index.html (plays takes/*.mp3 beside it). With a path, also writes a copy there with
-every take inside the file, for sending on its own.
+every take inside the file, for sending on its own. With --share, also writes DIR/index.html and DIR/t/<row><a|b>.mp3:
+the same page with short file names, for publishing as a private artifact.
 """
-import base64, csv, json, os, re, sys
+import base64, csv, json, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REVIEW = os.path.join(HERE, "..", "..", "docs", "sound-cues", "review-dec24")
@@ -16,7 +17,8 @@ PAGE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Joulz finish and box sounds: pick a take</title>
+<title>Joulz finish and box sounds</title>
+<meta name="claude:search" content="Sound review page for the Joulz games: 137 round-end sounds with two takes each, grouped by slot. Play each take, pick one or neither, add a note, and copy the picks as text. Dark, one column, made for a phone. Also: sound picker, audio takes, win and loss stings.">
 <style>
 :root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
 * { box-sizing: border-box; }
@@ -27,7 +29,8 @@ h2 { font-size:20px; margin:32px 0 10px; }
 p { margin:0 0 10px; color:var(--text2); }
 .row { border-top:1px solid var(--line); padding:14px 0; }
 .name { font-weight:700; }
-.what, .quiet { color:var(--text2); font-size:14px; }
+.what, .quiet, .slot { color:var(--text2); font-size:14px; }
+.slot { font-family:ui-monospace, monospace; font-size:13px; overflow-wrap:anywhere; }
 .takes { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; }
 button, select, input { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:10px; min-height:44px; padding:8px 14px; }
 button { cursor:pointer; }
@@ -64,13 +67,32 @@ const player = new Audio();
 let on = null;
 const stop = () => { player.pause(); if (on) on.classList.remove("playing"); on = null; };
 player.addEventListener("ended", stop);
-function play(btn, src) {
+// On the web each take is fetched whole before it plays, a little ahead of the scroll, so a tap starts it at once.
+const web = location.protocol.startsWith("http");
+const ready = new Map(), loading = new Map();
+function load(src) {
+  if (!web || src.startsWith("data:")) { ready.set(src, src); return Promise.resolve(src); }
+  if (!loading.has(src)) loading.set(src, fetch(src).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then((b) => { const u = URL.createObjectURL(new Blob([b], { type: "audio/mpeg" })); ready.set(src, u); return u; })
+    .catch((e) => { loading.delete(src); throw e; }));
+  return loading.get(src);
+}
+const near = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); for (const k of e.target.takes) load(k.src).catch(() => {}); } }, { rootMargin: "800px" });
+async function play(btn, src) {
   const same = on === btn;
   stop();
   if (same) return;
   on = btn; btn.classList.add("playing");
-  player.src = src;
-  player.play().catch(() => { if (on === btn) stop(); });
+  try {
+    const url = ready.get(src) || await load(src);
+    if (on !== btn) return;
+    player.src = url;
+    await player.play();
+    btn.textContent = btn.dataset.label;
+  } catch (e) {
+    if (on !== btn || e.name === "AbortError") return;
+    stop(); btn.textContent = `${btn.dataset.label}: did not play, tap again`;
+  }
 }
 function tally() {
   const n = SOUNDS.filter((s) => saved[s.id] && saved[s.id].pick).length;
@@ -78,10 +100,12 @@ function tally() {
 }
 function row(s) {
   const r = el("div", "row"); r.dataset.id = s.id;
-  r.append(el("div", "name", s.name), el("div", "what", s.what));
+  r.takes = s.takes; near.observe(r);
+  r.append(el("div", "name", s.name), el("div", "slot", s.slot), el("div", "what", s.what));
   const t = el("div", "takes");
   for (const k of s.takes) {
     const b = el("button", "", `\\u25B6 Take ${k.n}`);
+    b.dataset.label = b.textContent;
     b.setAttribute("aria-label", `Play take ${k.n} of ${s.name}`);
     b.onclick = () => play(b, k.src);
     t.append(b);
@@ -121,14 +145,17 @@ $("copy").onclick = async () => {
   catch { $("out").focus(); $("out").select(); $("copy").textContent = "Select and copy above"; }
   setTimeout(() => { $("copy").textContent = "Copy picks"; }, 2500);
 };
-draw(); tally();
+// A new version of the page reloads it: carry the picks over even where the browser keeps no storage.
+window.claude?.hot?.snapshot(() => saved);
+const start = (d) => { if (d && !Object.keys(saved).length) saved = { ...d }; draw(); tally(); };
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start();
 </script>
 </body>
 </html>
 """
 
 
-def build(embed):
+def build(embed=False, share=None):
     plan = list(csv.DictReader(open(os.path.join(REVIEW, "plan.csv"), newline="")))
     takes = {}
     for t in csv.DictReader(open(os.path.join(REVIEW, "takes.csv"), newline="")):
@@ -137,11 +164,21 @@ def build(embed):
     for i, p in enumerate(plan):
         if p["file"] not in takes:
             continue
-        group = "Every game" if i < 5 else "Category wins and losses" if i < 29 else f"{p['category']} games: wins"
+        slot = p["slots"].strip("()")
+        if i < 5:
+            order, group = 0, "The box and the count: every game"
+            slot += "" if i == 0 else " (new slot)"
+        elif i < 29:
+            order, group = (1, "Win finish: one per category") if ".win" in p["file"] else (2, "Loss finish: one per category")
+        else:
+            order, group = 3, f"Win finish: {p['category']} games"
         ks = []
         for t in takes[p["file"]]:
             path = os.path.join(REVIEW, "takes", t["file"])
             src = "takes/" + t["file"]
+            if share:
+                src = f"t/{i + 1}{'ab'[int(t['take']) - 1]}.mp3"
+                shutil.copyfile(path, os.path.join(share, src))
             if embed:
                 src = "data:audio/mpeg;base64," + base64.b64encode(open(path, "rb").read()).decode()
             ks.append({"n": int(t["take"]), "src": src, "quiet": float(t["lufs"]) < float(t["target_lufs"]) - QUIET_DB})
@@ -151,13 +188,21 @@ def build(embed):
         words = [re.split(r" (?:Emphatic|Quiet|Low|Premium), ", p["prompt"] if t["prompt"] == "first" else again[int(t["prompt"].split()[1]) - 1])[0]
                  for t in takes[p["file"]]]
         what = words[0] if len(set(words)) == 1 else " ".join(f"Take {n}: {w}" for n, w in enumerate(words, 1))
-        sounds.append({"id": p["file"], "group": group, "name": SHARED.get(p["name"], p["name"]), "what": what, "takes": ks})
+        sounds.append({"id": p["file"], "order": order, "group": group, "slot": slot, "name": SHARED.get(p["name"], p["name"]), "what": what, "takes": ks})
+    sounds.sort(key=lambda s: s["order"])
     data = json.dumps(sounds, ensure_ascii=False).replace("</", "<\\/")
     return PAGE.replace("__DATA__", data), sounds
 
 
-html, sounds = build(False)
+args = sys.argv[1:]
+html, sounds = build()
 open(os.path.join(REVIEW, "index.html"), "w").write(html)
-if len(sys.argv) > 1:
-    open(sys.argv[1], "w").write(build(True)[0])
+if "--share" in args:
+    at = args.index("--share")
+    out = args[at + 1]
+    del args[at:at + 2]
+    os.makedirs(os.path.join(out, "t"), exist_ok=True)
+    open(os.path.join(out, "index.html"), "w").write(build(share=out)[0])
+if args:
+    open(args[0], "w").write(build(embed=True)[0])
 print(len(sounds), "sounds,", sum(len(s["takes"]) for s in sounds), "takes on the page")
