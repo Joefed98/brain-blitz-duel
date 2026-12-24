@@ -87,8 +87,15 @@ const CENTRE_SLACK = 8;
 const WIN_LIGHT = 12;
 const WIN_GLOW = 10;
 
+/** Games whose signed December 2026 picture drops the tray and the centring this check measures, each with its reason
+    (approved 24 Dec 2026). Every other game is checked exactly as before; bottom-clearance-check still covers these. */
+const SIGNED_EXCEPTIONS: Readonly<Record<string, string>> = {
+  maze: "Labyrinth's signed picture (docs/design/signed-dec-2026/maze/look/maze.png) is a full-screen garden with no tray to centre",
+};
+
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const games = only.length ? only : GAMES;
+const games = (only.length ? only : GAMES).filter((g) => !(g in SIGNED_EXCEPTIONS));
+for (const g of only.length ? only : GAMES) if (g in SIGNED_EXCEPTIONS) console.log(`left out: ${g} (${SIGNED_EXCEPTIONS[g]})`);
 const CHROMIUM = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
 if (!CHROMIUM) {
   console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
