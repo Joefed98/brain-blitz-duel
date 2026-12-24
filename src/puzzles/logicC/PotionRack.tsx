@@ -77,6 +77,8 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
         const only = collar?.only && index === collar.only.flask ? collar.only : null;
         const note = vial ? `, takes ${collar!.left} more ${collar!.left === 1 ? "pour" : "pours"}` : only ? `, takes ${NAMES[only.colour % NAMES.length]!} only` : "";
         const place = chain.indexOf(index);
+        // A cork in the middle of the top row pops low, clear of the count above it.
+        const low = index < across && Math.abs((index + 0.5) / across - 0.5) < 0.2;
         return (
           <button
             key={index}
@@ -97,7 +99,7 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
               data-corked={sorted ? "" : undefined}
               data-mixed={mixed ? "" : undefined}
               className={`ptn-flask ${shake === index ? "animate-shake" : ""} ${isLifted ? "border-primary" : ""}`}
-              style={{ ...(tube.length ? { "--ink": potionInk(tube[0]!) } : {}), ...(place >= 0 ? { "--d": `${Math.round(finishWait + (place ? 380 + place * step : 60))}ms` } : {}) } as CSSProperties}
+              style={{ ...(tube.length ? { "--ink": potionInk(tube[0]!) } : {}), ...(place >= 0 ? { "--d": `${Math.round(finishWait + (place ? 380 + place * step : 60))}ms` } : {}), ...(low ? { "--pop": 0.2 } : {}) } as CSSProperties}
             >
               {finish && sorted ? <span aria-hidden="true" className="ptn-halo" /> : null}
               <span className="ptn-glass">

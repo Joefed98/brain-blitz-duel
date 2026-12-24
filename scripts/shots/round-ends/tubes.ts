@@ -38,9 +38,8 @@ export default {
       await page.locator(flask(last.to)).click();
     },
   },
-  // Out of pours on a real Easy deal; the round then runs to its clock (Undo stays open).
+  // Every pour of the example's limit spent; the round then runs to its clock (Undo stays open).
   "loss-pours": {
-    level: "easy",
     seed: (puzzle) => ({ tubeMoves: spent(puzzle as unknown as TubesPuzzleData) }),
   },
 } satisfies Recipes;
