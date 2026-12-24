@@ -2375,7 +2375,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           how: [
             { action: "Tap a clay", detail: "to shoot exactly there." },
             { action: "Two shells:", detail: `swipe down on the gun to reload (${CLAY_RELOAD_TICKS / 60} s), from empty or with one left.` },
-            { action: "Read the sign", detail: "beside the shells: how many clays come next, and from which sides. Keep two shells for a pair." },
+            { action: "Watch the two houses:", detail: "the clays waiting there come next, from those sides. Keep two shells for a pair." },
             { action: "Don’t shoot", detail: "the 15 white birds." },
             { action: "Singles and pairs", detail: "come mixed: 11 clays alone and 7 pairs. Shoot a pair in either order.", helpOnly: true },
             { action: "Should you reload?", detail: "Another clay can follow a single at once, too soon to reload. When a pair is next, reload straight away.", helpOnly: true },
