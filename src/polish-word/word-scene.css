@@ -134,16 +134,9 @@
   inset: 0;
   border-radius: 5px;
   background:
-    linear-gradient(118deg, transparent 0 17%, rgb(255 255 255 / 0.34) 17% 21%, transparent 21% 25%, rgb(255 255 255 / 0.26) 25% 36%, transparent 36% 62%, rgb(255 255 255 / 0.24) 62% 65%, transparent 65% 69%, rgb(255 255 255 / 0.16) 69% 78%, transparent 78%) padding-box,
-    linear-gradient(168deg, #ffeb95 0%, #ffd85c 30%, #ffc33a 58%, #ffb42a 72%, #ffdb6c 100%) padding-box,
-    linear-gradient(180deg, #fff9d6, #ffeaa0 60%, #b9700c) border-box;
-  border: 1.5px solid transparent;
+    linear-gradient(114deg, transparent 21.2%, rgb(255 255 255 / 0.62) 21.6% 22.6%, transparent 23% 26.5%, rgb(255 255 255 / 0.26) 27% 35.5%, transparent 36% 37.4%, rgb(255 255 255 / 0.62) 37.8% 39.2%, transparent 39.6%) padding-box,
+    linear-gradient(160deg, #fff6b0 0%, #ffeb95 13%, #ffe17c 25%, #fff7b1 33.5%, #ffe889 38%, #ffd45a 43%, #ffbd22 50%, #ffd052 61%, #ffdf79 70%, #ffce54 78%, #ffbc2d 85%, #ffa802) padding-box,
+    linear-gradient(180deg, #fffbd6, #fff7ad 70%, #ffe88f) border-box;
+  border: 1px solid transparent;
   box-shadow: inset 0 0 0 2.5px rgb(255 226 120 / 0.9), inset 0 0 0 3.5px rgb(214 136 20 / 0.55), 0 2px 0 #b5690a, 0 3px 5px rgb(0 0 0 / 0.4);
-}
-.word-cap > .word-plate[data-tone="cream"] {
-  background:
-    linear-gradient(118deg, transparent 0 20%, rgb(255 255 255 / 0.5) 20% 40%, transparent 40% 66%, rgb(255 255 255 / 0.4) 66% 76%, transparent 76%) padding-box,
-    linear-gradient(168deg, #fffdf2 0%, #f8edcd 55%, #f1dfae 100%) padding-box,
-    linear-gradient(180deg, #ffffff, #fff3cf 60%, #c08a3a) border-box;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8), 0 2px 0 #b5690a, 0 3px 5px rgb(0 0 0 / 0.4);
 }
