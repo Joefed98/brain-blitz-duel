@@ -452,7 +452,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
               { action: "Wrong taps", detail: "cost accuracy points; play carries on." },
               { action: "Just after a shuffle", detail: "the board takes no taps for a third of a second, so a number that moved under your thumb never counts.", helpOnly: true },
             ]),
-        { action: "The edge ring", detail: "empties as the next shuffle approaches.", helpOnly: true },
+        { action: "The dial at the top", detail: "empties as the next shuffle approaches.", helpOnly: true },
         { action: "Levels:", detail: "Easy 16 numbers from 1 to 16 that never move; Hard 32 numbers in 42 seconds, moving every 10 seconds; Expert 40 numbers from highest to lowest in 55 seconds, moving every 8 seconds.", helpOnly: true },
       ],
       // The scoring standard (tapRev 6): standard/attentionTexts.ts.

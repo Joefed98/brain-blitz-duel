@@ -385,15 +385,15 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     expert: { how: { "Wait for gold;": { detail: "it comes 9 times and stays for 0.6 seconds." }, "Only a full gold screen": { detail: "counts: 6 to 8 traps come before each." } } },
   },
   numhunt: {
-    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The edge ring": null, "Just after a shuffle": null } },
-    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The edge ring": { detail: "empties over 10 seconds." } } },
+    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The dial at the top": null, "Just after a shuffle": null } },
+    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The dial at the top": { detail: "empties over 10 seconds." } } },
     expert: {
       goal: "Highest to Lowest: tap all 40 numbers in 55 s, largest first.",
       frameGoal: "Tap the numbers highest to lowest",
       how: {
         "Find the smallest": { action: "Find the largest" },
         "All the numbers": { detail: "move every 8 seconds." },
-        "The edge ring": { detail: "empties over 8 seconds." },
+        "The dial at the top": { detail: "empties over 8 seconds." },
       },
     },
   },

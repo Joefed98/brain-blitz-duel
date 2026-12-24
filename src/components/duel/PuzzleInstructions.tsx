@@ -58,7 +58,8 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
   // A Speed level's own goal and lines (the Speed overhaul), from the round's puzzle.
   const attention = attentionInstructions(type, level ?? puzzleLevel(puzzle));
   const instructions =
-    attention ?? (puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : base);
+    // The help is given the level without the puzzle: Ascend's Expert runs highest to lowest, so Normal's lines are wrong there.
+    attention ?? (puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : overlay && level ? speedLevelInstructions(type, level, base) : base);
   const cardLevel: Exclude<Level, "normal"> | null = level && level !== "normal" ? level : null;
   const levelText = cardLevel ? (CARD_LEVEL_TEXT[type]?.[cardLevel] ?? null) : null;
   // A level's own lines first (marked), then Normal's lines that hold at every level; the intro keeps at most four.
