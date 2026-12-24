@@ -132,7 +132,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   whack: "27c0073dc0",
   wordfall: "8918e6a536",
   wordhunt: "ba7038a9db",
-  wordsearch: "32abdc4e7b",
+  wordsearch: "d01eb6dad2",
   wordslide: "2e137a491e",
   wordsmith: "f0c1eec9aa",
   wordthief: "a5e5dc7050",
