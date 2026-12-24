@@ -20,3 +20,8 @@ Sheets were made with the session's own side-by-side tool; `scripts/shots/signed
 ## Performance box (`box/performance.png`)
 
 1. Its height on the screen is the shared box host's, not the picture's (36 px higher there).
+
+## On phones with a notch or a home bar
+
+The background fades to the app's black behind the notch and the home bar, as every puzzle screen does
+(`bottom-clearance-check`). The pictures have neither, and a phone without them is unchanged.

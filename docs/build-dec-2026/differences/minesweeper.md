@@ -25,3 +25,8 @@ side-by-side tool; `scripts/shots/signed-compare.ts` had not landed when this wa
 ## Performance box (`box/performance.png`)
 
 1. The fine moire in the beam is a smooth gradient.
+
+## On phones with a notch or a home bar
+
+The background fades to the app's black behind the notch and the home bar, as every puzzle screen does
+(`bottom-clearance-check`). The pictures have neither, and a phone without them is unchanged.

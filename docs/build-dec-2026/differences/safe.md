@@ -24,3 +24,8 @@ The drawn 3D vault door is gone: the signed door is flat brass and steel, so its
 ## Performance box (`box/performance.png`)
 
 1. Its place on the screen is the shared box host's (about 14 px higher than the picture).
+
+## On phones with a notch or a home bar
+
+The background fades to the app's black behind the notch and the home bar, as every puzzle screen does
+(`bottom-clearance-check`). The pictures have neither, and a phone without them is unchanged.

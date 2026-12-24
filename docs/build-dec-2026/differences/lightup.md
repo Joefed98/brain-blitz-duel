@@ -23,3 +23,8 @@ made with the session's own side-by-side tool; `scripts/shots/signed-compare.ts`
 
 1. The parts and line come from the score, so names can be longer than the picture's and shrink to fit.
 2. The rivets' slots are left out (under 2 px).
+
+## On phones with a notch or a home bar
+
+The background fades to the app's black behind the notch and the home bar, as every puzzle screen does
+(`bottom-clearance-check`). The pictures have neither, and a phone without them is unchanged.
