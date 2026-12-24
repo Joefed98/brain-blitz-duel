@@ -72,6 +72,10 @@
   - `box/win-375x667.jpg` from `win-375x667.jpg`
   - `box/win-390x844.jpg` from `win-390x844.jpg`
 
+## Notes from the packing session (not part of the block)
+
+- **Buttons:** the `finish/` and `box/` pictures still show the Contact and Power buttons. The block says no buttons, and `look/` has none.
+
 ## The block from `docs/build-dec-2026/arcade-finals.md`, word for word
 
 The rules for every arcade game at the top of that file apply too.

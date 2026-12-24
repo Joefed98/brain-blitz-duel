@@ -7,6 +7,8 @@ Each game has `look/`, `finish/`, `box/` and `SOURCE.md` (where every copy came 
 Before comparing pictures, know that:
 
 - Puzzle `finish/` is usually ONE sheet holding both the win and the loss.
+- **13 puzzles are the exception:** `kakuro numline numpyramid target swapword rings trio bridges lightup queens shikaku sudoku tubes`. Their named finish sheet redid the WIN only. The loss is in `finish/loss-from-final/` (use its loss rows only).
+- Some `SOURCE.md` files have "Notes from the packing session": read them.
 - Some games keep the newer or second final in `look/full-set/` (for example `minigolf`, `slipstream`, `reactor` Expert): read the block.
 - `cups` has no separate box picture: its box is drawn on the finish sheet, copied into both `finish/` and `box/`.
 - `look/` counts include `full-set/`, and the few READMEs and mockup source files that sit in some look folders.
@@ -17,10 +19,10 @@ Counts are files.
 |---|---|---|---|---|---|---|
 | 1 | `balance` | Counterweight | Number | 1 | 1 | 1 |
 | 2 | `checkout` | Checkout | Number | 1 | 1 | 1 |
-| 3 | `kakuro` | Kakuro | Number | 5 | 1 | 1 |
-| 4 | `numline` | Ballpark | Number | 1 | 1 | 1 |
-| 5 | `numpyramid` | Integer Pyramid | Number | 1 | 1 | 1 |
-| 6 | `target` | Exact | Number | 1 | 1 | 1 |
+| 3 | `kakuro` | Kakuro | Number | 5 | 2 | 1 |
+| 4 | `numline` | Ballpark | Number | 1 | 2 | 1 |
+| 5 | `numpyramid` | Integer Pyramid | Number | 1 | 2 | 1 |
+| 6 | `target` | Exact | Number | 1 | 2 | 1 |
 | 7 | `whack` | Bonk | Speed | 14 | 1 | 1 |
 | 8 | `numhunt` | Ascend | Speed | 1 | 1 | 1 |
 | 9 | `chain` | Don't Break the Chain | Speed | 1 | 1 | 1 |
@@ -38,7 +40,7 @@ Counts are files.
 | 21 | `bomb` | Bomb Defusal | Attention | 1 | 1 | 1 |
 | 22 | `wordslide` | Slider | Word | 1 | 1 | 1 |
 | 23 | `strikeout` | Strikeout | Word | 1 | 1 | 1 |
-| 24 | `swapword` | Swapword | Word | 2 | 1 | 1 |
+| 24 | `swapword` | Swapword | Word | 2 | 2 | 1 |
 | 25 | `tilegrid` | Interlock | Word | 1 | 1 | 1 |
 | 26 | `wordhunt` | Forage | Word | 1 | 1 | 1 |
 | 27 | `wordsearch` | Lookout | Word | 1 | 1 | 1 |
@@ -53,28 +55,28 @@ Counts are files.
 | 36 | `laser` | Lightbender | Pattern | 1 | 1 | 1 |
 | 37 | `pipes` | Pipeline | Pattern | 1 | 1 | 1 |
 | 38 | `push` | Heave | Pattern | 1 | 1 | 1 |
-| 39 | `rings` | Turntable | Pattern | 1 | 1 | 1 |
-| 40 | `trio` | Trio | Pattern | 1 | 1 | 1 |
+| 39 | `rings` | Turntable | Pattern | 1 | 2 | 1 |
+| 40 | `trio` | Trio | Pattern | 1 | 2 | 1 |
 | 41 | `unblock` | Gridlock | Pattern | 1 | 1 | 1 |
 | 42 | `untangle` | Untangle | Pattern | 1 | 1 | 1 |
 | 43 | `balltrack` | Ball Tracker | Logic | 1 | 1 | 1 |
-| 44 | `bridges` | Island Link | Logic | 1 | 1 | 1 |
+| 44 | `bridges` | Island Link | Logic | 1 | 2 | 1 |
 | 45 | `codebreaker` | Codebreaker | Logic | 1 | 1 | 1 |
 | 46 | `fences` | Loopline | Logic | 1 | 1 | 1 |
 | 47 | `fillomino` | Regions | Logic | 2 | 1 | 1 |
 | 48 | `flood` | Colour Flood | Logic | 1 | 1 | 1 |
-| 49 | `lightup` | Lamplighter | Logic | 1 | 1 | 1 |
+| 49 | `lightup` | Lamplighter | Logic | 1 | 2 | 1 |
 | 50 | `minesweeper` | Minefield | Logic | 1 | 1 | 1 |
 | 51 | `nonogram` | Mosaic | Logic | 1 | 1 | 1 |
-| 52 | `queens` | Crowns | Logic | 1 | 1 | 1 |
+| 52 | `queens` | Crowns | Logic | 1 | 2 | 1 |
 | 53 | `roundtrip` | Round Trip | Logic | 1 | 1 | 1 |
 | 54 | `safe` | Safe Cracker | Logic | 1 | 1 | 1 |
-| 55 | `shikaku` | Shikaku | Logic | 1 | 1 | 1 |
-| 56 | `sudoku` | Box Six | Logic | 1 | 1 | 1 |
+| 55 | `shikaku` | Shikaku | Logic | 1 | 2 | 1 |
+| 56 | `sudoku` | Box Six | Logic | 1 | 2 | 1 |
 | 57 | `tents` | Tents and Trees | Logic | 1 | 1 | 1 |
 | 58 | `tower` | Hanoi | Logic | 1 | 1 | 1 |
 | 59 | `trail` | Trail | Logic | 1 | 1 | 1 |
-| 60 | `tubes` | Polypotions | Logic | 1 | 1 | 1 |
+| 60 | `tubes` | Polypotions | Logic | 1 | 2 | 1 |
 | 61 | `storm` | The Storm | Joulz | 11 | 24 | 16 |
 | 62 | `chargebank` | Charge & Bank | Joulz | 11 | 9 | 6 |
 | 63 | `circuit` | Circuit Duel | Joulz | 10 | 8 | 8 |

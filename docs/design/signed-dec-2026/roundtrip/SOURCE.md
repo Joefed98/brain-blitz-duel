@@ -26,6 +26,10 @@
 - Copied (1):
   - `box/performance.png` from `performance.png`
 
+## Notes from the packing session (not part of the block)
+
+- **Count:** `look/` was drawn before round 9 and still shows the count in a pill. Build rule 2: bold white text, no pill, as in `../_shared/count-overview-logic/logic.png`.
+
 ## The block from `docs/build-dec-2026/puzzle-finals.md`, word for word
 
 The rules for every puzzle at the top of that file apply too.

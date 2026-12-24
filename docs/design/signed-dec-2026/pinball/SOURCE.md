@@ -52,6 +52,10 @@
   - `box/win-375x667.webp` from `win-375x667.webp`
   - `box/win-390x844.webp` from `win-390x844.webp`
 
+## Notes from the packing session (not part of the block)
+
+- **Look:** where a sheet shows two tables, the RIGHT one, "Revised ramps and arch", is the final.
+
 ## The block from `docs/build-dec-2026/arcade-finals.md`, word for word
 
 The rules for every arcade game at the top of that file apply too.

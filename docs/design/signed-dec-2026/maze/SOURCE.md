@@ -26,6 +26,10 @@
 - Copied (1):
   - `box/performance.png` from `performance.png`
 
+## Notes from the packing session (not part of the block)
+
+- **Look:** some sheets in `look/` put a Before column beside an After column. Build the After.
+
 ## The block from `docs/build-dec-2026/puzzle-finals.md`, word for word
 
 The rules for every puzzle at the top of that file apply too.
