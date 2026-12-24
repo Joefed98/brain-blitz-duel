@@ -7,6 +7,8 @@ every level, win, loss and both boxes), most visible first.
 | --- | --- | --- |
 | Box, part names, figures and line | The shared box reads only Efficiency and Overshoots (a loss: Overshoots and Clears) and the line "Finished" from the stored result, so the picture's Targets and Speed wells and "All 10 targets matched" cannot show yet. The server does store targets and speed points; the box asks for them by name and shows them once the shared reader passes them on | words and figures |
 | Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.7 s written on the picture | 0.65 s quicker |
+| Header, play and finish | The shared header keeps the app's live score at its right; the pictures have none | one gold figure (shared code) |
+| Header, finish and box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure (shared code, `practice.tsx`) |
 | Play, Clear button | Sits higher than drawn: the app keeps every lowest control 16 px above the foot of the screen (arcade-play-check) | 5 to 6 px up |
 | Play, wood | The planks are our own drawn wood: the same four boards, tone and grain, not the same knots | detail only |
 | Play, ghosts of the next tiles | Each stands in the lane its tile will really fall in, so they are not always lanes 2, 3 and 4 as drawn | lane |
