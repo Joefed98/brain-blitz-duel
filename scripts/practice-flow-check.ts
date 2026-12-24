@@ -4,7 +4,7 @@
  *
  *   start    Play: the loader stays until a full 3, 2, 1, never the instructions or an empty screen; GO on the arena's first frame.
  *   calm     the same with Reduce Motion, and with Battery saver.
- *   intro    the same from the full intro's Ready; a phone's first game opens straight on its board.
+ *   intro    the full intro: Ready starts at once, left alone it ends in the whole count; a first game opens straight on its board.
  *   stale    a deal that comes back after Back and another game changes nothing.
  *   loader   "Making a puzzle" offers Back and Try again, and both work.
  *   grade    a slow score is acknowledged at once, gives way to a result screen with a way out, then shows itself.
@@ -169,15 +169,33 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
     }
   },
   async intro(o, tag) {
-    const p = await phone("/practice?game=chain", o);
-    await p.page.waitForSelector("[data-ready-ring], .round-intro button", { timeout: 60_000 });
-    await p.page.waitForFunction(() => !document.querySelector("[data-start-hold]") && [...document.querySelectorAll("button")].some((b) => /^(ready|start)/i.test(b.textContent?.trim() ?? "")), undefined, { timeout: 60_000 });
-    await p.page.waitForTimeout(600);
-    await p.page.evaluate(() => [...document.querySelectorAll("button")].find((b) => /^(ready|start)/i.test(b.textContent?.trim() ?? ""))!.click());
-    await p.page.waitForFunction(() => (window as never as { __flow: { frames: FlowFrame[] } }).__flow.frames.at(-1)?.takesInput === true, undefined, { timeout: 60_000 });
-    await p.page.waitForTimeout(300);
-    startFrames(await flowFrames(p.page), `${tag} full intro`, { intro: true });
-    await p.context.close();
+    const playing = (page: Page) => page.waitForFunction(() => (window as never as { __flow: { frames: FlowFrame[] } }).__flow.frames.at(-1)?.takesInput === true, undefined, { timeout: 90_000 });
+    // Ready starts the round at once, as it always has in Practice: no count, and nothing empty on the way.
+    const ready = async () => {
+      const p = await phone("/practice?game=chain", o);
+      const button = () => [...document.querySelectorAll<HTMLButtonElement>(".round-intro button")].find((b) => b.textContent?.trim() === "Ready" && !b.disabled);
+      await p.page.waitForFunction(`!document.querySelector("[data-start-hold]") && Boolean((${button.toString()})())`, undefined, { timeout: 60_000 });
+      await p.page.waitForTimeout(600);
+      await p.page.evaluate(`(${button.toString()})().click()`);
+      await playing(p.page);
+      await p.page.waitForTimeout(300);
+      const seen = await flowFrames(p.page);
+      const dump = printFlow(seen);
+      const from = seen.findIndex((x) => x.instructions);
+      ok(from >= 0 && !seen.some((x) => x.digit || x.go), `${tag}: Ready starts the round with no part of a count`, dump);
+      ok(!seen.slice(Math.max(0, from)).some((x) => describe({ ...x, held: false }) === "(nothing)" || (x.play && !x.drawn)), `${tag}: Ready goes from the intro to a drawn board with nothing between`, dump);
+      await p.context.close();
+    };
+    // Left alone, the intro ends in the whole count and GO.
+    const left = async () => {
+      const p = await phone("/practice?game=chain", o);
+      await playing(p.page);
+      await p.page.waitForTimeout(300);
+      startFrames(await flowFrames(p.page), `${tag} full intro left to run out`, { intro: true });
+      await p.context.close();
+    };
+    await ready();
+    await left();
     const f = await phone("/practice?game=numhunt&first=1", o);
     await f.page.waitForFunction(() => (window as never as { __flow: { frames: FlowFrame[] } }).__flow.frames.at(-1)?.takesInput === true, undefined, { timeout: 60_000 });
     const frames = await flowFrames(f.page);
