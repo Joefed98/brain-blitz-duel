@@ -90,3 +90,9 @@
 @keyframes nbb-pin { from { opacity: 0; transform: translateX(-70px); } }
 .nbb[data-still] :is(.nbb-tube, .nbb-foot, .nbb-head, li b) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .nbb :is(.nbb-tube, .nbb-foot, .nbb-head, li b), .nbp-in { animation: none !important; } }
+/* The phone's Increase Contrast: the words on it read at 4.5:1 or better. */
+@media (prefers-contrast: more) {
+  [data-number-reveal="numline"][data-ballpark-reveal] .nl-reveal-n {
+    background: #0b5670; /* design-lint-ignore: game art */
+  }
+}
