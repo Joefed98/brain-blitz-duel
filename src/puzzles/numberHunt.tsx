@@ -32,6 +32,10 @@ import {
   type PuzzleData,
 } from "@/lib/duel/types";
 
+import { AscendBox } from "@/components/puzzles/ascend/AscendBox";
+import { AscendClimb, AscendCoin } from "@/components/puzzles/ascend/AscendClimb";
+import { ascendField } from "@/components/puzzles/ascend/ascendField";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { fireAscendFinish } from "@/components/puzzles/numberHuntFx";
 import { playCueSlot, playSound } from "@/lib/sound";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
@@ -255,14 +259,14 @@ function IntroExample({ level }: { level?: Level | null } = {}) {
       <p className="text-center text-sm text-muted-foreground">
         {down ? "Tap the numbers in order, largest to smallest, as fast as you can." : "Tap the numbers in order, smallest to largest, as fast as you can."}
       </p>
-      <div className="relative h-44 w-64 speed-felt">
+      <div className="ascend-field is-picture h-44 w-64">
         {EXAMPLE_SPOTS.map((spot, index) => (
           <span
             key={index}
             className="absolute -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
           >
-            <Circle n={spot.n} done={place(index) < 3} size={38} />
+            <AscendCoin n={spot.n} state={place(index) < 3 ? "done" : "todo"} size={38} />
           </span>
         ))}
         {/* Finger pointing at the next number — drawn inline, never a Unicode glyph. */}
@@ -551,6 +555,13 @@ function MoveTimer({ elapsed, moveMs = NUMHUNT_MOVE_MS }: { elapsed: number; mov
  * clock and sent raw, finished or not; the server checks each one against the
  * layout on screen at that moment. What the phone shows comes from the same replay.
  */
+const NO_SPOTS: readonly HuntSpot[] = [];
+
+/** The rounds that play in the signed look: the ones dealt today. */
+function ascendSigned(puzzle: PuzzleData): boolean {
+  return puzzle.type === "numhunt" && (puzzle.layoutRev ?? 0) >= ASCEND_LAYOUT_REV && ascendAgreed(puzzle);
+}
+
 function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const layouts = puzzle.type === "numhunt" ? puzzle.layouts : [];
   const key = layouts.flat().map((s) => `${s.x}:${s.y}`).join("|");
@@ -595,6 +606,7 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
   const reached = replay?.reached ?? 0;
   const nextN = puzzle.type === "numhunt" && !puzzle.ascendRev ? (layouts[0] ?? puzzle.spots)[Math.min(reached, total - 1)]?.n : undefined;
   const independent = puzzle.type === "numhunt" && (puzzle.ascendRev ?? 0) >= 1;
+  const signed = ascendSigned(puzzle);
   useFrameFigure(
     !gallery || independent
       ? null
@@ -609,7 +621,7 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
   // puzzle-frame-check), and Ascend's own moment plays with it on the board: the numbers ignite in order on the win
   // (set as the last disc lands), the missed disc pulses on the frame's loss.
   useEffect(() => {
-    if (!gallery || typeof MutationObserver === "undefined") return;
+    if (!gallery || signed || typeof MutationObserver === "undefined") return;
     const layout = document.querySelector('[data-round-layout][data-frame="puzzle"]');
     if (!layout) return;
     let played = false;
@@ -623,7 +635,8 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
     watch.observe(layout, { attributes: true, attributeFilter: ["data-board-finish"] });
     seen();
     return () => watch.disconnect();
-  }, [gallery, key]);
+  }, [gallery, signed, key]);
+  useShuffleCues(arenaRef, signed ? spots : NO_SPOTS, Math.max(0, now - phaseStartedAt), signed && puzzle.type === "numhunt" ? ascendMoveMs(puzzle) : 0, signed ? Math.max(0, layouts.length - 1) : 0);
   if (puzzle.type !== "numhunt" || !replay) return null;
 
   // The frame's loss effect can be skipped. Keep the missed disc visible
@@ -652,7 +665,9 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
     } else if (after.reached > replay.reached) ascendRightTap(disc, after.reached);
     if (after.finishedAt !== null && submitted.current !== key) {
       submitted.current = key;
-      if (gallery) {
+      if (signed) {
+        // The registered win finish plays (roundEnd); nothing of the older ones.
+      } else if (gallery) {
         // The Speed redesign: the numbers ignite in order, lowest first (the win, in the world).
         setFinish("win");
         playCueSlot("numhunt.ignite");
@@ -661,6 +676,22 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
     }
   };
 
+  // The signed look (ascendRev 2, December 2026); its finishes are registered below (roundEnd).
+  if (signed)
+    return (
+      <AscendClimb
+        spots={spots}
+        next={replay.reached}
+        flash={flash}
+        locked={locked}
+        elapsed={Math.max(0, now - phaseStartedAt)}
+        limitMs={puzzleTimeLimitMs(puzzle)}
+        moveMs={layouts.length > 1 ? ascendMoveMs(puzzle) : 0}
+        down={puzzle.descending === true}
+        onTap={handleTap}
+        arenaRef={arenaRef}
+      />
+    );
   return (
     <AscendBoard
       spots={spots}
@@ -712,6 +743,27 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   return count(run.reached, puzzle.spots.length, "numbers");
 }
 
+/** The reveal's board in the signed look: the coins reached gold, the one needed next ringed. */
+function RevealField({ spots, reached, next }: { spots: HuntSpot[]; reached: number; next: number }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const { w, h } = useBoardSize(ref);
+  const field = w > 0 ? ascendField(spots, w, h, false) : null;
+  return (
+    <div ref={ref} data-ascend-climb="" className="ascend-field is-picture h-96 w-full">
+      {field ? spots.map((spot, index) => (
+        <span
+          key={index}
+          data-ascend-missed={index === next ? "" : undefined}
+          className="ascend-spot"
+          style={{ transform: `translate(${field.places[index]!.x - field.size / 2}px, ${field.places[index]!.y - field.size / 2}px)` }}
+        >
+          <AscendCoin n={spot.n} state={ascendRevealDone(index, reached) ? "done" : "todo"} size={field.size} />
+        </span>
+      )) : null}
+    </div>
+  );
+}
+
 function Reveal({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "numhunt") return null;
   const flow = usesAscendDepth(puzzle) ? storedFlow(myExtra) : null;
@@ -733,7 +785,7 @@ function Reveal({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   const nextIndex = finished ? -1 : Math.max(reached, 0);
   return (
     <>
-      <div data-ascend-art="" style={ASCEND_ART_STYLE} className="ascend-board relative h-80 w-full rounded-2xl border border-border bg-muted/10">
+      {ascendSigned(puzzle) ? <RevealField spots={puzzle.spots} reached={reached} next={nextIndex} /> : <div data-ascend-art="" style={ASCEND_ART_STYLE} className="ascend-board relative h-80 w-full rounded-2xl border border-border bg-muted/10">
         {puzzle.spots.map((spot, index) => (
           <span
             key={index}
@@ -745,7 +797,7 @@ function Reveal({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
             <Circle n={spot.n} done={ascendRevealDone(index, reached)} size={44} />
           </span>
         ))}
-      </div>
+      </div>}
       {/* The result in one plain line for a screen reader (the board and big figures carry it on screen). */}
       <p className="sr-only" data-ascend-reveal-summary="">{finished ? `Finished with ${errors} ${errors === 1 ? "error" : "errors"}.` : `You reached ${reached} of ${puzzle.spots.length}.`}</p>
       <RevealCaption tone={finished ? "good" : undefined}>
@@ -950,4 +1002,12 @@ export const numberHuntPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The signed round end (December 2026): won when every number is tapped in order; the one loss is the clock.
+  roundEnd: puzzleRoundEnd({
+    outcome: ({ puzzle, answer }) =>
+      puzzle.type !== "numhunt" ? null : numberHuntPuzzle.check(answer, puzzle) ? { result: "win" } : { result: "loss", cause: "clock" },
+    finishMs: { win: 3_500, loss: 3_800 },
+    Box: AscendBox,
+    boxParts: ["Finish", "Speed", "Clean", "Progress"],
+  }),
 };
