@@ -73,3 +73,9 @@
 @keyframes skid-rays { 0% { opacity: 0; } 40%, 62% { opacity: 1; } 100% { opacity: 0.35; } }
 @keyframes skid-pulse { 0% { opacity: 0.2; } 50% { opacity: 1; } }
 @keyframes skid-ring { 0% { opacity: 0; transform: scale(0.85); } 22% { opacity: 0.75; } 48% { opacity: 0.95; transform: scale(1); } 100% { opacity: 0; transform: scale(1.05); } }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .skid-fall,
+  .skid-break { animation: none; visibility: hidden; }
+}
