@@ -14,7 +14,8 @@ When a round ends with no signal, the phone marks it with the server's own marki
 |---|---|---|
 | Arcade, cards, board and sports | 53 | Everything: score, finish, performance box, answer screen, best and star |
 | Puzzles with nothing hidden: Ascend, Don't Break the Chain, Matchmaker, Common Ground, Three Cups, Snap, Trio, Sprint | 8 | The same |
-| Puzzles with a hidden solution | 35 | Score, box, best and star **when the marking never needs the hidden part**. If it does, "Score pending", as today. No answer screen until the server has marked it, because the solution is not on the phone |
+| Puzzles with a hidden solution the marking never asks for: Counterweight, Exact, Pipeline, Lightbender, Hanoi, Polypotions, Colour Flood, Turntable, Ball Tracker, Round Trip, Blueprint, Untangle | 12 | Score, box, best and star. No answer screen until the server has marked it, because the solution is not on the phone |
+| Puzzles whose marking does ask for the hidden solution (Box Six, Mosaic, Labyrinth and others: "Score pending" in the table below) | 23 | "Score pending", as today. See decision 8 |
 | Games that ask the server during play (the word games, Safe Cracker, Bomb Defusal, Codebreaker) | 12 | Online only, as today |
 
 ### How deals reach the phone, and what stays off it
@@ -56,7 +57,7 @@ This does not change. The server deals up to 10 rounds a game in advance. Each h
 
 ### Safe to build now
 
-1. The phone marks rounds of the 53 arcade games and the 8 open puzzles, then the 35 with a hidden part where the marking allows. Off by default, one switch, with a list of games.
+1. The phone marks rounds of the 53 arcade games and the 8 open puzzles, then the 12 hidden-solution puzzles whose marking never needs the solution. Off by default, one switch, with a list of games.
 2. Provisional bests, stars and challenge bars on this phone's screens.
 3. Fixes to the queue that need no switch: a failing round no longer blocks the rest, one sender at a time, a full phone never sticks, and storage protection is asked for.
 4. A check that plays every switched-on game offline, reconnects, and compares the phone's result with the server's stored one.
@@ -68,8 +69,9 @@ This does not change. The server deals up to 10 rounds a game in advance. Each h
 3. **Date of the round.** It is stored as the day it synced. *Proposal:* a new column, `practice_plays.played_offline_at timestamptz null`, the phone's own time, for display only and never for a deadline. This is a migration.
 4. **Challenge coins for offline puzzles.** The time left on an offline puzzle is the phone's word, and time-based challenges pay coins on it today. *I'd leave it*: each challenge pays once.
 5. **More rounds, and other levels.** Only Normal is saved, 3 to 10 deals a game. Saving Easy, Hard and Expert too would be about four times the deals (0.9 MB to 3.6 MB), and storage is 1 MB under its limit.
-6. **The answer screen for the 35 hidden puzzles** could open from the "Played offline" list once the server has marked them. That is a new screen action.
-7. **Turning it on.**
+6. **The answer screen for the 12 hidden puzzles that do score** could open from the "Played offline" list once the server has marked them. That is a new screen action.
+7. **Turning it on.** One line, `OFFLINE_SCORES` in `src/config/offlineScoresConfig.ts`.
+8. **The 23 puzzles that still say "Score pending".** Their marking compares the board with the solution, which the phone does not have. Most have exactly one solution, so the phone could work it out from the board after the round has ended, then mark with the same code. That puts a solution on the phone, though only one the player could have worked out. *I'd allow it for the one-solution puzzles*, after the round only, but it goes against the rule as written, so it is not built.
 
 Measured on `claude/gameplay-batch-dec22` at 70772f0c6, as a production build, in Chromium on a server at 390×844. "Slow" is 1.6 Mbit/s with a 150 ms delay. The older version in the update tests is `main` at 73e2e2bc2. This part was written before anything was fixed; the fixes and the after figures are in "What was fixed" at the end.
 
@@ -98,6 +100,140 @@ Measured on `claude/gameplay-batch-dec22` at 70772f0c6, as a production build, i
 | 11 | **Music is over a third of the first download.** The menu loop and the intro loop are 1.36 MB each. | Every new player |
 
 No fault was found in: the installed icon, names and launch screens; the return visit; what happens when storage is cleared; or old looks being kept for ever (a changed file is spotted by its contents and replaced).
+
+## Offline Practice today, game by game
+
+Measured on 24 December, before any change to it. The production build ran on a server browser at 390×844. The app opened from its own copy with the network cut, then one Normal round of every game was played with random taps and the network put back.
+
+**Every one of the 96 offline games was dealt, played, saved and then marked by the server.** There were no page errors. All 48 arcade games showed exactly the score the server later stored. The other 12 games are online only (Lexicon and the other word games, Safe Cracker, Bomb Defusal and Codebreaker): they say so and will not open.
+
+**What the player sees at the end**
+
+| | Arcade games | Puzzles |
+|---|---|---|
+| The game's own finish | yes | yes |
+| Score | yes, marked "Provisional score" | no: "Score pending" |
+| Performance box | shown, with no parts filled in | shown for some, with no parts |
+| Answer screen and breakdown | no | no |
+| Personal best, star, "New best" | no | no |
+| Practice challenges | bar does not move | bar does not move |
+| Streak | Practice has none; the streak is the Daily's | the same |
+
+**When the signal returns** the rounds go to the server oldest first. It opens each deal, marks the inputs and stores its own score, and bests, stars, challenges and challenge coins then update. The Practice tab lists the round as confirmed for a day.
+
+**What is lost, most serious first**
+
+| | Problem | Now |
+|---|---|---|
+| 1 | With the phone's storage full, the round could not be saved: it was lost and the screen stuck at the end of the game | Fixed |
+| 2 | One round the server kept failing on blocked every later round for good | Fixed |
+| 3 | Two tabs could send the same round, which was stored twice | Fixed |
+| 4 | Puzzle players see no score at all until they reconnect, and nobody sees a best or a star | Built, switched off |
+| 5 | The browser may clear unsent rounds. The app never asked it not to | It now asks |
+| 6 | If the signal drops just after the server stores a round, it is sent and stored again | Needs a new column: decision 2 |
+| 7 | A round is dated the day it synced, not the day it was played | Needs a new column: decision 3 |
+| 8 | Only the Normal level is saved, 3 to 10 rounds a game, and none before the player's first finished round | Decision 5 |
+
+The score and box columns are what this run showed; a score of 0 is only random tapping. "With the switch on" is what the new build does.
+
+| Game | Dealt, played and finished offline | Score shown | Performance box | Server's score | With the switch on |
+|---|---|---|---|---|---|
+| Apex | yes | provisional 2 | no | 2 | full result |
+| Blockzone | yes | provisional 1 | yes, no parts | 1 | full result |
+| Breaker | yes | provisional 6 | yes, no parts | 6 | full result |
+| Charge & Bank | yes | provisional 1 | yes, no parts | 1 | full result |
+| Circuit Duel | yes | provisional 1 | yes, no parts | 1 | full result |
+| Coral Pop | yes | provisional 5 | yes, no parts | 5 | full result |
+| Crazy Golf | yes | provisional 5 | yes, no parts | 5 | full result |
+| Cue Ball | yes | provisional 0 | yes, no parts | 0 | full result |
+| Curl Champ | yes | provisional 1 | yes, no parts | 1 | full result |
+| Downhill | yes | provisional 146 | no | 146 | full result |
+| Fission | yes | provisional 25 | yes, no parts | 25 | full result |
+| Five Hands | yes | provisional 1 | yes, no parts | 1 | full result |
+| Flightpath | yes | provisional 15 | yes, no parts | 15 | full result |
+| Free Cell | yes | provisional 3 | yes, no parts | 3 | full result |
+| Gemstone | yes | provisional 1 | yes, no parts | 1 | full result |
+| Gold Rush | yes | provisional 1 | yes, no parts | 1 | full result |
+| Grappler | yes | provisional 23 | yes, no parts | 23 | full result |
+| High Rise | yes | provisional 20 | yes, no parts | 20 | full result |
+| Home Run | yes | provisional 5 | yes, no parts | 5 | full result |
+| Hover | yes | provisional 113 | yes, no parts | 113 | full result |
+| Iron Wall | yes | provisional 1 | yes, no parts | 1 | full result |
+| Mahjong Solitaire | yes | provisional 1 | yes, no parts | 1 | full result |
+| Meteor | yes | provisional 1 | yes, no parts | 1 | full result |
+| Moon Climb | yes | provisional 12 | yes, no parts | 12 | full result |
+| Night Shift | yes | provisional 1 | yes, no parts | 1 | full result |
+| Orbit | yes | provisional 12 | yes, no parts | 12 | full result |
+| Outpost | yes | provisional 0 | yes, no parts | 0 | full result |
+| Pinball | yes | provisional 19 | yes, no parts | 19 | full result |
+| Puck Rush | yes | provisional 1 | yes, no parts | 1 | full result |
+| Rainbow Bridge | yes | provisional 1 | yes, no parts | 1 | full result |
+| Rally | yes | provisional 10 | yes, no parts | 10 | full result |
+| Ringer | yes | provisional 22 | yes, no parts | 22 | full result |
+| Roofbound | yes | provisional 36 | yes, no parts | 36 | full result |
+| Rummy Rush | yes | provisional 1 | yes, no parts | 1 | full result |
+| Slipstream | yes | provisional 167 | no | 167 | full result |
+| Spacewalk | yes | provisional 1 | yes, no parts | 1 | full result |
+| Summit | yes | provisional 1 | yes, no parts | 1 | full result |
+| Swerve | yes | provisional 1 | yes, no parts | 1 | full result |
+| Swish | yes | provisional 1 | yes, no parts | 1 | full result |
+| Tempo | yes | provisional 13 | yes, no parts | 13 | full result |
+| The Divide | yes | provisional 4 | yes, no parts | 4 | full result |
+| The Reactor | yes | provisional 36 | yes, no parts | 36 | full result |
+| The Storm | yes | provisional 26 | yes, no parts | 26 | full result |
+| Tilt | yes | provisional 8 | yes, no parts | 8 | full result |
+| Top Bins | yes | provisional 1 | no | 1 | full result |
+| Touchdown | yes | provisional 1 | yes, no parts | 1 | full result |
+| Vertigo | yes | provisional 15 | yes, no parts | 15 | full result |
+| Wavefront | yes | provisional 12 | yes, no parts | 12 | full result |
+| Ascend | yes | Score pending | yes, no parts | 22 | full result |
+| Ball Tracker | yes | Score pending | no | 0 | score and box |
+| Ballpark | yes | Score pending | no | 0 | Score pending |
+| Blueprint | yes | Score pending | no | 0 | score and box |
+| Bonk | yes | Score pending | yes, no parts | 0 | full result |
+| Box Six | yes | Score pending | no | 0 | Score pending |
+| Checkout | yes | Score pending | no | 0 | Score pending |
+| Chroma Lines | yes | Score pending | no | 0 | Score pending |
+| Colour Flood | yes | Score pending | no | 0 | score and box |
+| Common Ground | yes | Score pending | no | 0 | full result |
+| Counterweight | yes | Score pending | no | 0 | score and box |
+| Crowns | yes | Score pending | no | 0 | Score pending |
+| Don’t Break the Chain | yes | Score pending | yes, no parts | 0 | full result |
+| Double Take | yes | Score pending | no | 0 | Score pending |
+| Exact | yes | Score pending | no | 0 | score and box |
+| Gridlock | yes | Score pending | no | 0 | Score pending |
+| Hanoi | yes | Score pending | no | 8 | score and box |
+| Heave | yes | Score pending | no | 0 | Score pending |
+| Hundred Metres | yes | Score pending | yes, no parts | 19 | full result |
+| Integer Pyramid | yes | Score pending | no | 0 | Score pending |
+| Island Link | yes | Score pending | no | 0 | Score pending |
+| Kakuro | yes | Score pending | no | 0 | Score pending |
+| Labyrinth | yes | Score pending | no | 0 | Score pending |
+| Lamplighter | yes | Score pending | no | 0 | Score pending |
+| Landing Lights | yes | Score pending | yes, no parts | 0 | full result |
+| Lightbender | yes | Score pending | no | 0 | score and box |
+| Loopline | yes | Score pending | no | 0 | Score pending |
+| Matchmaker | yes | Score pending | no | 9 | full result |
+| Minefield | yes | Score pending | yes, no parts | 70 | full result |
+| Mosaic | yes | Score pending | no | 13 | Score pending |
+| Pipeline | yes | Score pending | no | 0 | score and box |
+| Polypotions | yes | Score pending | no | 7 | score and box |
+| Pull! | yes | Score pending | yes, no parts | 0 | full result |
+| Regions | yes | Score pending | no | 0 | Score pending |
+| Round Trip | yes | Score pending | no | 76 | score and box |
+| Shikaku | yes | Score pending | no | 0 | Score pending |
+| Skid | yes | Score pending | no | 0 | Score pending |
+| Snap | yes | Score pending | yes, no parts | 0 | full result |
+| Tenfall | yes | Score pending | yes, no parts | 0 | full result |
+| Tents and Trees | yes | Score pending | no | 0 | Score pending |
+| Tessellate | yes | Score pending | no | 12 | Score pending |
+| Three Cups | yes | Score pending | no | 0 | full result |
+| Topsy-Turvy | yes | Score pending | no | 0 | Score pending |
+| Trail | yes | Score pending | no | 0 | Score pending |
+| Trio | yes | Score pending | no | 0 | full result |
+| True Colours | yes | Score pending | yes, no parts | 0 | Score pending |
+| Turntable | yes | Score pending | no | 33 | score and box |
+| Untangle | yes | Score pending | no | 0 | score and box |
 
 ## The six journeys
 
