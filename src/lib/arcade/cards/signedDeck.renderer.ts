@@ -1195,7 +1195,7 @@ export function signedSlot(
   y: number,
   w: number,
   h: number,
-  opts: { suit?: number; lit?: number; warn?: boolean; fine?: boolean } = {},
+  opts: { suit?: number; lit?: number; warn?: boolean; fine?: boolean; foot?: number } = {},
 ): void {
   const r = Math.max(4, w * 0.08);
   const lit = opts.lit ?? 0;
@@ -1205,7 +1205,7 @@ export function signedSlot(
   // Sunk into the cloth: darkest under its top edge, where the light can't reach.
   const well = ctx.createLinearGradient(0, y, 0, y + h);
   well.addColorStop(0, "rgba(0,14,11,0.6)");
-  well.addColorStop(1, "rgba(2,24,18,0.34)");
+  well.addColorStop(1, `rgba(2,24,18,${opts.foot ?? 0.34})`);
   ctx.fillStyle = well;
   ctx.fill();
   ctx.strokeStyle = "rgba(140,190,165,0.36)";

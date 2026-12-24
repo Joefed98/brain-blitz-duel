@@ -251,6 +251,7 @@ function table(
     if (card < 0) {
       well(ctx, b);
       signedSlot(ctx, b.x, b.y, b.w, b.h, {
+        foot: 0.22,
         lit: guide.includes(sq) && sq !== aim ? 0.95 : 0,
         fine: true,
       });
