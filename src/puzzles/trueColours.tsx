@@ -1213,7 +1213,7 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
         const isz2 = Math.min(agreed && wrongPick !== undefined ? 17 : 22, gh - chh - 8);
         // A word takes the room its letters need at 10 px (drawn narrow, so none runs over its neighbour); the objects beside it share the rest (trueColoursRev 2).
         const word = agreed && k > 2 ? c.items.find((it) => it.word) : undefined;
-        const wide = word ? TC_OBJECTS[word.o]!.name.length * 7.7 : 0;
+        const wide = word ? TC_OBJECTS[word.o]!.name.length * 7.9 : 0;
         const slots = c.items.map((it) => (!wide ? cw / k : it.word ? wide : (cw - wide - 2) / (k - 1)));
         const mid = (j: number) => slots.slice(0, j).reduce((sum, s) => sum + s, wide ? 1 : 0) + slots[j]! / 2;
         const time = r?.reaction ?? null;
