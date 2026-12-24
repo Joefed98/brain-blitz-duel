@@ -22,8 +22,8 @@
  * enough that the ball's foot stands MG5_TIP_GAP clear above it on the canvas it is drawn on (`Mg3dFit`: where the world
  * box sits in the canvas). With the signed corner signs (`signs`) there is no tip, and the ball stands above the signs.
  */
-import { MG_AIM, MG_BALL_R, MG_CHIP_PEAK_PX, MG_DONE, MG_PAUSE, MG_ROLL, MG_SWING, MINIGOLF_HOLES, MINIGOLF_W, type MgHole, type MinigolfState } from "@/lib/arcade/minigolf";
-import { MG5_TIP_FOOT, MG5_TIP_GAP, MG5_VIEW_H } from "@/lib/arcade/minigolfV5.renderer";
+import { MG_AIM, MG_BALL_R, MG_CHIP_PEAK_PX, MG_DONE, MG_PAUSE, MG_ROLL, MG_SWING, MINIGOLF_HOLES, MINIGOLF_REV_CLUB, MINIGOLF_W, type MgHole, type MinigolfState } from "@/lib/arcade/minigolf";
+import { MG5_TIP_FOOT, MG5_TIP_GAP, MG5_SIGN_CSS, MG5_VIEW_H } from "@/lib/arcade/minigolfV5.renderer";
 import { cameraMatrices, project, type CameraMatrices, type CameraPose, type Vec3 } from "../projection";
 
 /** Scene metres a world px. */
@@ -120,11 +120,24 @@ const lowPitch = (aspect: number) => {
   return Math.atan2(c.up + c.dip, c.back + 4.2);
 };
 
-/** The low camera behind a point (world units), looking along `f` (world px direction), pitched `pitch` down. */
-function lowPose(x: number, y: number, f: { x: number; y: number }, aspect: number, pitch = lowPitch(aspect)): CameraPose {
+/** How the low camera stands to a lie: its pitch, and how far (radians) it is raised round the ball from the signed place. */
+export interface Mg3dStand {
+  pitch: number;
+  rise: number;
+}
+/**
+ * The low camera behind a point (world units), looking along `f` (world px direction), pitched `pitch` down. Raised by
+ * `rise` it swings up over the ball at the same distance, so the ball keeps its place and its size in the picture.
+ */
+function lowPose(x: number, y: number, f: { x: number; y: number }, aspect: number, stand: Mg3dStand = { pitch: lowPitch(aspect), rise: 0 }): CameraPose {
   const q = mg3dUnits(x, y);
   const k = strike(aspect);
-  const eye: Vec3 = [q[0] - f.x * k.back, k.up, q[2] - f.y * k.back];
+  const far = Math.hypot(k.back, k.up - MG3D_BALL_R);
+  const el = Math.atan2(k.up - MG3D_BALL_R, k.back) + stand.rise;
+  const back = stand.rise ? Math.cos(el) * far : k.back;
+  const up = stand.rise ? MG3D_BALL_R + Math.sin(el) * far : k.up;
+  const pitch = stand.pitch + stand.rise;
+  const eye: Vec3 = [q[0] - f.x * back, up, q[2] - f.y * back];
   const c = Math.cos(pitch) * 6;
   return {
     eye,
@@ -156,7 +169,7 @@ export function mg3dAimLimit(fit: Mg3dFit): number {
 
 /** The drawn ball's screen box under the low camera, for a pitch, on a canvas (a ball at the origin aiming up +z). */
 function lowBallBox(pitch: number, width: number, height: number): Box {
-  const pose = lowPose(0, 0, { x: 0, y: 1 }, width / height, pitch);
+  const pose = lowPose(0, 0, { x: 0, y: 1 }, width / height, { pitch, rise: 0 });
   return mg3dBox(cameraMatrices(pose, width, height), mg3dSphere([0, MG3D_BALL_R, 0], MG3D_BALL_R, 12));
 }
 
@@ -184,6 +197,87 @@ export function mg3dAimPitch(width: number, height: number, fit: Mg3dFit = mg3dF
   }
   pitches.set(key, pitch);
   return pitch;
+}
+
+/** The power ring's outer edge round the ball (m): always whole in the picture. */
+const RING_OUT = 0.257;
+/** A corner sign's shoulder, down from its top (px): only its middle stands higher (minigolfSigns.tsx, PLATE). */
+const SIGN_SHOULDER = 14;
+/** The kerb's height (m) over the felt, as the view builds it. */
+const KERB_TOP = 0.14;
+
+/** The furthest the camera rises over the ball to leave a kerb out (radians, 14°). */
+const RISE_MOST = 0.245;
+const STEP = 0.002;
+
+const lies = new Map<string, Mg3dStand>();
+/**
+ * How the aim camera stands to the lie in play (Joe, 24 Dec 2026): where the hole's near edge is close behind the ball its
+ * cream kerb would stand across the foot of the picture, so the camera moves just enough to leave it out. It tips up first
+ * (no further than the ball's foot at its limit and the power ring whole), then rises over the ball. A kerb no such move
+ * clears is left, and the signed camera with it.
+ */
+export function mg3dStand(s: MinigolfState, width: number, height: number, fit: Mg3dFit = mg3dFitOf(width)): Mg3dStand {
+  const base = { pitch: mg3dAimPitch(width, height, fit), rise: 0 };
+  const shot = mg3dShot(s);
+  if (shot !== "aim" && shot !== "roll") return base;
+  const h = mg3dHole(s);
+  const [x, y] = shot === "aim" ? [s.x, s.y] : [s.fromX, s.fromY];
+  const key = `${h.holeId}:${x}:${y}:${width}x${height}:${fit.oy}:${fit.k.toFixed(4)}:${fit.signs ?? 0}`;
+  const known = lies.get(key);
+  if (known) return known;
+  const f = mg3dViewDir(h, x, y);
+  const q = mg3dUnits(x, y);
+  // The kerb's inner top edge behind the ball, every centimetre: what of it stands highest in the picture.
+  const kerb: Vec3[] = [];
+  const n = h.poly.length / 2;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const a = mg3dUnits(h.poly[i * 2]!, h.poly[i * 2 + 1]!);
+    const b = mg3dUnits(h.poly[j * 2]!, h.poly[j * 2 + 1]!);
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.01));
+    for (let k = 0; k < steps; k++) {
+      const p: Vec3 = [lerp(a[0], b[0], k / steps), KERB_TOP, lerp(a[2], b[2], k / steps)];
+      const along = (p[0] - q[0]) * f.x + (p[2] - q[2]) * f.y;
+      const across = (p[2] - q[2]) * f.x - (p[0] - q[0]) * f.y;
+      if (along < 0 && along > -1.2 && Math.abs(across) < 0.8) kerb.push(p);
+    }
+  }
+  const camAt = (at: Mg3dStand) => cameraMatrices(lowPose(x, y, f, width / height, at), width, height);
+  const clear = (at: Mg3dStand) => {
+    const cam = camAt(at);
+    return kerb.every((p) => {
+      const o = project(cam, p);
+      return o.depth <= -1 || o.depth >= 1 || o.x < 0 || o.x > width || o.y > height + 1;
+    });
+  };
+  // The ball above its limit, and every point of the power ring in the picture and clear of the corner signs.
+  const side = fit.signs === undefined ? 0 : MG5_SIGN_CSS.side + MG5_SIGN_CSS.w;
+  const whole = (at: Mg3dStand) => {
+    if (lowBallBox(at.pitch, width, height).bottom > mg3dAimLimit(fit)) return false;
+    const cam = camAt(at);
+    for (let a = 0; a < 48; a++) {
+      const o = project(cam, [q[0] + Math.cos((a * Math.PI) / 24) * RING_OUT, 0.012, q[2] + Math.sin((a * Math.PI) / 24) * RING_OUT]);
+      if (o.y > height - 2 || (fit.signs !== undefined && o.y > fit.signs + 8 + SIGN_SHOULDER && (o.x < side || o.x > width - side))) return false;
+    }
+    return true;
+  };
+  const solve = (): Mg3dStand => {
+    if (clear(base)) return base;
+    const tipped: Mg3dStand[] = [];
+    for (let at = { pitch: base.pitch - STEP, rise: 0 }; whole(at); at = { pitch: at.pitch - STEP, rise: 0 }) {
+      if (clear(at)) return at;
+      tipped.push(at);
+    }
+    // Tipping alone doesn't clear it: the furthest tip that a rise over the ball then clears.
+    for (const { pitch } of [base, ...tipped].reverse())
+      for (let at = { pitch, rise: STEP }; at.rise <= RISE_MOST && whole(at); at = { pitch, rise: at.rise + STEP }) if (clear(at)) return at;
+    return base;
+  };
+  const at = solve();
+  if (lies.size > 400) lies.clear();
+  lies.set(key, at);
+  return at;
 }
 
 /** The high camera behind a point, looking along `f`: over a building the low one can't see past. */
@@ -474,13 +568,13 @@ export function mg3dSweepPose(h: MgHole, aspect: number, t: number, low: CameraP
 }
 
 /**
- * The camera's pose for a state on a box of aspect `aspect`; `endS` the seconds since the run ended (finishes); `pitch`
- * the aim camera's (mg3dAimPitch, for the canvas it is drawn on).
+ * The camera's pose for a state on a box of aspect `aspect`; `endS` the seconds since the run ended (finishes); `stand`
+ * the aim camera's stand (mg3dStand, for the lie and the canvas it is drawn on).
  */
-export function mg3dPose(s: MinigolfState, aspect: number, endS = 0, pitch = lowPitch(aspect)): CameraPose {
+export function mg3dPose(s: MinigolfState, aspect: number, endS = 0, stand: Mg3dStand = { pitch: lowPitch(aspect), rise: 0 }): CameraPose {
   const h = mg3dHole(s);
   const shot = mg3dShot(s);
-  if (shot === "aim") return lowPose(s.x, s.y, mg3dViewDir(h, s.x, s.y), aspect, pitch);
+  if (shot === "aim") return lowPose(s.x, s.y, mg3dViewDir(h, s.x, s.y), aspect, stand);
   if (shot === "win") {
     const c = mg3dUnits(h.cup.x, h.cup.y);
     const f = mg3dViewDir(h, s.fromX, s.fromY);
@@ -489,13 +583,17 @@ export function mg3dPose(s: MinigolfState, aspect: number, endS = 0, pitch = low
     const { turn: a, d } = winStand(h, c, f);
     const bx = -f.x * Math.cos(a) + f.y * Math.sin(a);
     const bz = -f.y * Math.cos(a) - f.x * Math.sin(a);
-    return { eye: [c[0] + bx * d, WIN_UP, c[2] + bz * d], target: [c[0] - bx * 2.8, -0.03, c[2] - bz * 2.8], up: [0, 1, 0], fovY: strike(aspect).fov, near: 0.05, far: FAR };
+    // Where a wall forces the camera forwards, widen the lens by the same ratio.
+    // Keep the cup and pin at their signed scale without moving either on the green.
+    const half = strike(aspect).fov * Math.PI / 360;
+    const fovY = s.rev >= MINIGOLF_REV_CLUB && d < WIN_D ? Math.atan(Math.tan(half) * WIN_D / d) * 360 / Math.PI : strike(aspect).fov;
+    return { eye: [c[0] + bx * d, WIN_UP, c[2] + bz * d], target: [c[0] - bx * 2.8, -0.03, c[2] - bz * 2.8], up: [0, 1, 0], fovY, near: 0.05, far: FAR };
   }
   if (s.over) return lossPose(h, s, aspect);
   const f = mg3dViewDir(h, s.fromX, s.fromY);
   const run = mg3dMixPose(chasePose(s.x, s.y, f, aspect), overPose(s.x, s.y, f, aspect), mg3dRise(h, s.x, s.y, f));
   if (shot === "rest") return run;
-  return mg3dMixPose(lowPose(s.fromX, s.fromY, f, aspect, pitch), run, smooth(rollSeconds(s) / 0.9));
+  return mg3dMixPose(lowPose(s.fromX, s.fromY, f, aspect, stand), run, smooth(rollSeconds(s) / 0.9));
 }
 
 /**
@@ -503,7 +601,7 @@ export function mg3dPose(s: MinigolfState, aspect: number, endS = 0, pitch = low
  * aim camera keeps the ball clear above the tip there).
  */
 export function mg3dCamera(s: MinigolfState, width: number, height: number, endS = 0, fit: Mg3dFit = mg3dFitOf(width)): CameraMatrices {
-  return cameraMatrices(mg3dPose(s, width / height, endS, mg3dAimPitch(width, height, fit)), width, height);
+  return cameraMatrices(mg3dPose(s, width / height, endS, mg3dStand(s, width, height, fit)), width, height);
 }
 
 /**

@@ -10,7 +10,7 @@ import "@/polish-layout/minigolf-box.css";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { storedWords } from "@/lib/roundEnd/storedWords";
 import { MG_PRESENT } from "@/lib/arcade/minigolfV5.renderer";
-import { MINIGOLF_HOLES } from "@/lib/arcade/minigolf";
+import { MINIGOLF_HOLES, MINIGOLF_REV_CLUB } from "@/lib/arcade/minigolf";
 
 /** The green rule just inside a page's edge, leaning with the page. */
 function Rule({ left }: { left: boolean }) {
@@ -35,7 +35,7 @@ export function MinigolfBox() {
   // The card as it was filled in when play ended; it never changes under the box.
   const card = useMemo(() => {
     const s = MG_PRESENT.state;
-    return s ? { par: HOLES.map((i) => String(s.pars[i] ?? "")), taken: HOLES.map((i) => (s.holed[i] ? String(s.taken[i]) : "–")) } : null;
+    return s ? { club: s.rev >= MINIGOLF_REV_CLUB, par: HOLES.map((i) => String(s.pars[i] ?? "")), taken: HOLES.map((i) => (s.holed[i] ? String(s.taken[i]) : "–")) } : null;
   }, []);
   const row = (name: string, cells: readonly string[] | undefined, kind: string) => (
     <tr data-row={kind}>
@@ -46,7 +46,7 @@ export function MinigolfBox() {
     </tr>
   );
   return (
-    <section className="golf-card" data-still={box.still || undefined} aria-label="Scorecard">
+    <section className="golf-card" data-club={card?.club || undefined} data-still={box.still || undefined} aria-label="Scorecard">
       <div className="golf-card-page" data-page="left">
         <Rule left />
         <strong className="golf-card-score" data-words={box.score.shown === null || undefined}>

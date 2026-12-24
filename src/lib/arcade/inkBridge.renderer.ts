@@ -2,6 +2,8 @@ import { banked, progress } from "./strategyFrame.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { INK_FLEX, inkBendDepth, inkFlexGiveAt, inkFlexReach } from "./inkFlex";
 import { INK_REV_FLEX, INK_REV_RIBBON, INK_RIBBON_HALF, INK_RIBBON_BIRD_W, INK_RIBBON_BIRD_H, inkSkyWorld, INK_SKY_H } from "./inkBridge";
+import { bowSky, drawBowPlay } from "./inkRainbow.renderer";
+import { seaDeviceScale, seaLayer } from "./seas.renderer";
 import { island, skyBackdrop, sideBird, skyPot, skyPotDepth, flightBird, cloudBank } from "./inkSky.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
@@ -534,6 +536,16 @@ function drawInkGround(c: CanvasRenderingContext2D, base: number, x: number, H =
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawInkBridgeArt(c: CanvasRenderingContext2D, state: InkState, size: CanvasSize, introDock = 0): void {
+  // inkRev 19 (flexible ink): the December 2026 look, its sky drawn here only where no arena is behind.
+  if (state.rev === INK_REV_FLEX) {
+    if (introDock || !c.canvas?.closest?.("[data-arcade-play]")) {
+      const w = size.width, h = size.height + introDock;
+      seaLayer(c, "bow-sky", w, h, seaDeviceScale(c), (q) => bowSky(q, { left: 0, right: w, bottom: h }));
+    } else c.clearRect(0, 0, size.width, size.height);
+    // Its own moments replace the shared layer's words and rings (no labels over the play).
+    drawBowPlay(c, state, size);
+    return;
+  }
   arcadeFx(c, inkBridgeFxFor(state), state, () => drawInkBridgeArtWorld(c, state, size, introDock), size);
   if (inkShowsFinish(state)) drawInkFinish(c, state, size);
 }

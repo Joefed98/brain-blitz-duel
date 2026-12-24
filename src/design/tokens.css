@@ -354,6 +354,12 @@
   --group-cards: #FF5C93;
   --group-action: var(--category-arcade);
   --group-strategy: #8E80FF;
+  /* The arcade groups' rating boards read their colour by category id (24 Dec 2026: they had none, so drew uncoloured). */
+  --category-retro: var(--group-retro);
+  --category-sports: var(--group-sports);
+  --category-cards: var(--group-cards);
+  --category-action: var(--group-action);
+  --category-strategy: var(--group-strategy);
 
   /* Game motifs (stage 12): each family's motif colour. On dark it is the family colour itself (6.1 : 1 or better on
      --jz-bg); the light theme deepens it below (game-motifs-check holds 3 : 1 on the light page and white). */

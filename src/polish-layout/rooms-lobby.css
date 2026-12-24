@@ -7,17 +7,17 @@
 
 /* ------------------------------------------------------------------ on the slate */
 /* The sticky footer: a panel on the page's own colour, so a roster scrolls away under it. */
-[data-skin="room"][data-results-screen] .room-footer {
+[data-results-screen]:has(.rl-page) .room-footer {
   padding: var(--jz-space-8);
   border-radius: var(--jz-radius-lg);
   background: var(--jz-surface);
   box-shadow: 0 0 0 var(--jz-space-8) var(--jz-results-bottom);
 }
-[data-skin="room"][data-results-screen] .room-footer::before {
+[data-results-screen]:has(.rl-page) .room-footer::before {
   bottom: calc(100% + var(--jz-space-8));
   background: linear-gradient(to top, var(--jz-results-bottom), transparent);
 }
-[data-skin="room"][data-results-screen] .rs-chat-btn {
+[data-results-screen]:has(.rl-page) .rs-chat-btn {
   border-color: transparent;
   background: var(--jz-surface-2);
   color: var(--jz-text);
@@ -533,7 +533,7 @@
   font: var(--jz-type-label);
 }
 /* The panel says it, so the page's own offline strip would say it twice. */
-html[data-offline] [data-skin="room"][data-results-screen] [data-offline-banner] {
+html[data-offline] [data-results-screen]:has(.rl-page) [data-offline-banner] {
   display: none;
 }
 
@@ -544,7 +544,8 @@ html[data-offline] [data-skin="room"][data-results-screen] [data-offline-banner]
   --vs-tint: 46%;
   --vs-wash: 26%;
   position: relative;
-  min-height: 100%;
+  /* The page less the shell's own padding: the two sides spread down it, and a small phone still fits without scrolling. */
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 72px);
   gap: var(--jz-space-12);
   margin: 0;
   padding: 0;

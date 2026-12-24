@@ -1,6 +1,6 @@
 import { useMemo, type CSSProperties } from "react";
 
-import { FullCard, MiniPlayerCard, miniWidthFor, type CardPlayer } from "@/design/identity/card";
+import { FullCard, MiniPlayerCard, StepCard, miniWidthFor, type CardPlayer } from "@/design/identity/card";
 import { FULL_H, FULL_W } from "@/design/identity/card/rules";
 
 /**
@@ -36,6 +36,8 @@ export type CardSlotProps = {
    * and arrival, the slot the full card's portrait shape. `height` is then ignored.
    */
   full?: number;
+  /** The podium step's card (24 Dec 2026, the winner reveal) in place of the mini card: `width` wide, `height` tall. */
+  step?: { width: number; edge?: string | undefined; you?: boolean };
   className?: string;
   style?: CSSProperties;
 };
@@ -43,16 +45,16 @@ export type CardSlotProps = {
 /** The blank card names nobody: no name, avatar or colour reaches it. */
 const NOBODY: CardPlayer = { kind: "guest", name: "" };
 
-export function CardSlot({ player, height = 72, arrive = "none", delayMs = 0, blank = false, nameDrop = false, play = true, label, full, className, style }: CardSlotProps) {
+export function CardSlot({ player, height = 72, arrive = "none", delayMs = 0, blank = false, nameDrop = false, play = true, label, full, step, className, style }: CardSlotProps) {
   const box = useMemo(
     () =>
       ({
         "--show-delay": `${delayMs}ms`,
-        width: `${full ?? miniWidthFor(height)}px`,
+        width: `${full ?? step?.width ?? miniWidthFor(height)}px`,
         height: `${full ? Math.round((full * FULL_H) / FULL_W) : height}px`,
         ...style,
       }) as CSSProperties,
-    [delayMs, height, full, style],
+    [delayMs, height, full, step?.width, style],
   );
   return (
     <div
@@ -65,12 +67,12 @@ export function CardSlot({ player, height = 72, arrive = "none", delayMs = 0, bl
     >
       {blank || nameDrop ? (
         <div className="jz-card-slot-blank" role={blank && label ? "img" : undefined} aria-label={blank && label ? label : undefined} aria-hidden={blank ? undefined : true}>
-          {full ? <FullCard player={NOBODY} width={full} blank /> : <MiniPlayerCard player={NOBODY} height={height} blank />}
+          {full ? <FullCard player={NOBODY} width={full} blank /> : step ? <StepCard player={NOBODY} height={height} blank /> : <MiniPlayerCard player={NOBODY} height={height} blank />}
         </div>
       ) : null}
       {blank || !player ? null : (
         <div className="jz-card-slot-card" data-full-landing={full && nameDrop && play ? "" : undefined}>
-          {full ? <FullCard player={player} width={full} /> : <MiniPlayerCard player={player} height={height} landing={nameDrop && play} />}
+          {full ? <FullCard player={player} width={full} /> : step ? <StepCard player={player} height={height} edge={step.edge} you={step.you ?? false} landing={nameDrop && play} /> : <MiniPlayerCard player={player} height={height} landing={nameDrop && play} />}
         </div>
       )}
     </div>

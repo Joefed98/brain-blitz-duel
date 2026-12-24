@@ -1710,3 +1710,21 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **Two final cameras** (view only, no stamp): Downhill's tips down so the snow line sits in the top quarter and the slope fills
   the middle; Curl Champ's is raised while aiming (the house over half the screen wide), then behind the thrower, then low
   behind the running stone (`docs/arcade-standard/downhill.md`, `docs/arcade-standard/curling.md`).
+
+## The bigger Captain (24 Dec 2026)
+
+- **Grappler, swingRev 22** (`docs/arcade-standard/swing.md`): the body is a 44 px box (28), and rocks, trunks and rings give way
+  by exactly as much, so the same touches give the same race as swingRev 21. Deal pin `swingPreHero`.
+- **Moon Climb, ricoRev 10** (`docs/arcade-standard/ricochet.md`): the body is 44 by 52 px (26 by 52), and shurikens stand further
+  apart by as much. Deal pin `ricoPreHero`.
+- Both only so that he can be drawn nearer his signed size (`docs/build-dec-2026/hero-size/`); no rule, score or target
+  changed. `action-hero-check` proves both, and that the older stamps replay as recorded.
+
+## Orbit's bigger craft and the Action 3D views (24 Dec 2026)
+
+- **Orbit `orbitRev` 21**: the body 20 to 30 px, the craft drawn 24 to 34 px long; asteroids, moons, slingshot rings and belts give
+  way by the same 5 px a side and nothing else changes (`docs/arcade-standard/orbit.md`; pin `orbitPreCraft`; proved by
+  `orbit-craft-check`).
+- **Iron Wall and Orbit in 3D** (view only, no stamp): the signed mockups' own models, cut down (`scripts/three-art/action_models.py`),
+  under the 2D painter's own light layer (`bastionValley3d.ts`, `orbitSun3d.ts`). The painter lists each model's place and size
+  and leaves it out, so both views draw everything where the sim has it.

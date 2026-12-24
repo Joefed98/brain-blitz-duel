@@ -60,7 +60,7 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Brimful (`measure`) | number | fill → F; empty → E; reset → R |  |
 | Ballpark (`numline`) | number | place → Enter |  |
 | Tessellate (`blockparty`) | pattern | undo → Z; reset → R |  |
-| Lightbender (`laser`) | pattern | fire → Space; undo → Z; reset → R |  |
+| Lightbender (`laser`) | pattern | fire → Space; reset → R |  |
 | Pipeline (`pipes`) | pattern | undo → Z; reset → R |  |
 | Gridlock (`unblock`) | pattern | undo → Z; reset → R |  |
 | Snap (`snap`) | speed | tap → Space |  |

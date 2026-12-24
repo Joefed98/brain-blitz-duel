@@ -19,7 +19,7 @@
  */
 import { readFileSync } from "node:fs";
 import { PerspectiveCamera, Scene, InstancedMesh, Matrix4, Vector3, Mesh, type Object3D } from "three";
-import { FP, ORBIT_EIGHT, ORBIT_INPUT_TAP, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_TOTAL, orbitLobes } from "../src/lib/arcade/orbit";
+import { FP, ORBIT_EIGHT, ORBIT_INPUT_TAP, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT, ORBIT_TOTAL, orbitLobes } from "../src/lib/arcade/orbit";
 import { orbitRev3Game, orbitStartForPuzzle, ORBIT_DUST_R, ORBIT_HOLE_R, ORBIT_MOON_R, type OrbitRev3State } from "../src/lib/arcade/orbitRev3";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { ORBIT_LADDER_BANKS } from "../src/lib/duel/orbitRev3Course.server";
@@ -214,7 +214,7 @@ function sceneBounds(scene: Object3D, s: OrbitRev3State): string[] {
   const gate = readFileSync("src/lib/three/gate.ts", "utf8");
   ok(/orbit: \(\) => import\("@\/lib\/three\/games\/orbit3d"\)/.test(gate), "4a: Orbit's view (with three.js) is a dynamic import from gate.ts");
   ok(!/from\s+["']three(\/[^"']*)?["']/.test(readFileSync("src/lib/three/games/orbit3dLayout.ts", "utf8")) && !/from\s+["']three(\/[^"']*)?["']/.test(readFileSync("src/lib/arcade/orbit3dHud.renderer.ts", "utf8")), "4b: orbit3dLayout.ts and the HUD never import three.js");
-  ok(/view3d=\{data\?\.orbitRev === ORBIT_REV_CHASE \|\| data\?\.orbitRev === ORBIT_REV_RACE \? "orbit" : undefined\}/.test(readFileSync("src/puzzles/orbit.tsx", "utf8")) && ORBIT_REV_CHASE === 19 && ORBIT_REV_RACE === 20, "4c: the stage asks for Orbit's view only on orbitRev 19 and 20");
+  ok(/view3d=\{data\?\.orbitRev === ORBIT_REV_CHASE \|\| race \? "orbit" : undefined\}/.test(readFileSync("src/puzzles/orbit.tsx", "utf8")) && ORBIT_REV_CHASE === 19 && ORBIT_REV_RACE === 20 && ORBIT_REV_CRAFT === 21, "4c: the stage asks for Orbit's view only on orbitRev 19, 20 and 21");
 }
 
 console.log(failed ? `FAIL three-orbit-check: ${failed} failed` : "PASS three-orbit-check");

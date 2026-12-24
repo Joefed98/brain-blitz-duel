@@ -664,6 +664,21 @@
   Phones may no longer call `public_profiles`, `economy_public_cards` or `badge_public_cards`, nor read `friendships`,
   `friend_requests` or `player_blocks`. Migration `20261117600000_public_ids_beyond_rooms.sql`. public-ids-check's "beyond
   rooms" section and seat-key-check section 7 prove it.
+- **Server reliability** (24 Dec 2026; no grading, scoring, rating or timing change when nothing fails): fixes for the
+  audit's findings 1 to 6 (`server-and-data.md` on `codex/full-audit-dec24`), all one fault: supabase-js answers
+  `{ data, error }` and never throws, and the server read a failure as "nothing there". The rule now: a failed read or
+  write that decides something goes through `orThrow` (`src/lib/duel/dbError.ts`), so the phone gets an error it retries
+  and nothing stored changes. **Rated**: unread results never settle as zeros; settling takes a 30 s lease
+  (`20261224100000_rated_settle_lease.sql`), so a server that stops halfway is taken over, and the per-player results the
+  first try worked out are what the second one uses. **Async rooms**: an answer is acknowledged only once it is stored, a finished attempt missing
+  from the board is put back by the next look at it, and a room whose private half was never written is
+  dealt again from its own seed (`20261224100100_async_room_repair.sql`). Most games draw fresh content for the same seed, so
+  both halves are replaced, only while nobody has started a round in it (nobody has seen one); otherwise it is refused, never
+  guessed. A round always sends the stored room's puzzle, whatever copy the caller held. **Rooms**: Play again stores a tie-break or forfeit winner in the restart's own transaction
+  (`20261224100200_play_again_with_winner.sql`), and a finished tournament whose prizes failed is paid by the next pass over it
+  (`20261224100300_tournament_paid.sql`). Left open on purpose, since a failure costs a preference and not a result: the host's
+  recent orders, banks and remembered scoring, automatic colours, and the ready marks. reliability-rated-check,
+  reliability-async-check and reliability-rooms-check (~10 s each, PostgreSQL; faults from `scripts/fixtures/dbFaults.ts`).
 - **Rooms and lobby redraw** (24 Dec 2026, Joe's picks of the PR 845 mockups; presentation only: no room, seat, host,
   settings, reconnect, scoring or server change): Rooms (Join a room first, Create a room second, the final Captain on a
   stage of sixteen seats), the lobby (the seat ring with the code inside up to 10 players, the code-first header and

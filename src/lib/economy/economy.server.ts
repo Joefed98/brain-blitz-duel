@@ -239,7 +239,7 @@ export async function equipItem(client: Db, userId: string, slot: unknown, itemI
   if (data === "no_account") return refusal("guest");
   if (data !== "equipped" && data !== "unequipped") return refusal(data);
   if (data === "equipped" && itemId) {
-    const item = (await catalogue(client)).find((i) => i.id === itemId);
+    const item = await itemDetails(client, itemId);
     recordEvents({ event: "item_equipped", playerId: userId, props: { kind: item?.kind ?? null } });
   }
   const loadout = await loadoutFor(client, userId);
@@ -402,22 +402,42 @@ export async function refundCoins(client: Db, userId: string, lineId: number): P
   return data;
 }
 
-/** Buys a shop item at its catalogue price, once per `key`. Records coins_spent and item_granted. */
+/**
+ * An item's details for analytics, or null when they can't be read: asked for after the coins or the item have already
+ * moved, so it never fails what was done (24 Dec 2026: a purchase that had gone through answered as an error).
+ */
+export async function itemDetails(client: Db, itemId: string): Promise<CatalogueItem | null> {
+  try {
+    return (await catalogue(client)).find((i) => i.id === itemId) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const itemProps = (item: CatalogueItem | null) => ({ kind: item?.kind ?? null, rarity: item?.rarity ?? null, source: item?.source ?? null });
+
+/** Records item_granted for an item just granted (never throws). */
+export async function recordItemGranted(client: Db, userId: string, itemId: string): Promise<void> {
+  recordEvents({ event: "item_granted", playerId: userId, props: itemProps(await itemDetails(client, itemId)) });
+}
+
+/**
+ * Buys a shop item at its catalogue price, once per `key`. Records coins_spent and item_granted. An uncertain answer
+ * (the call failed, so the purchase may or may not have gone through) is asked once more under the same key, which
+ * answers `duplicate` for one that had.
+ */
 export async function purchaseItem(
   client: Db,
   input: { userId: string; itemId: string; key: string },
 ): Promise<CoinOutcome> {
-  const { data, error } = await purchaseItemRpc(client, input);
+  let { data, error } = await purchaseItemRpc(client, input);
+  if (error || !data) ({ data, error } = await purchaseItemRpc(client, input));
   if (error || !data) return coinError(error?.message ?? "no answer");
   if (data.status === "purchased") {
-    const item = (await catalogue(client)).find((i) => i.id === input.itemId);
+    const item = await itemDetails(client, input.itemId);
     recordEvents([
       { event: "coins_spent", playerId: input.userId, props: { reason: "shop_purchase", amount: data.price ?? null } },
-      {
-        event: "item_granted",
-        playerId: input.userId,
-        props: { kind: item?.kind ?? null, rarity: item?.rarity ?? null, source: item?.source ?? null },
-      },
+      { event: "item_granted", playerId: input.userId, props: itemProps(item) },
     ]);
   }
   return data;
@@ -430,14 +450,7 @@ export async function grantItem(
 ): Promise<GrantItemStatus> {
   const { data, error } = await grantItemRpc(client, input);
   if (error || !data) throw new Error(`economy: ${error?.message ?? "no answer"}`);
-  if (data === "granted") {
-    const item = (await catalogue(client)).find((i) => i.id === input.itemId);
-    recordEvents({
-      event: "item_granted",
-      playerId: input.userId,
-      props: { kind: item?.kind ?? null, rarity: item?.rarity ?? null, source: item?.source ?? null },
-    });
-  }
+  if (data === "granted") await recordItemGranted(client, input.userId, input.itemId);
   return data;
 }
 

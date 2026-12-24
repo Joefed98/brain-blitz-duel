@@ -41,7 +41,7 @@ import { encodeBlockfallRun, replayBlockfallRun } from "../src/lib/duel/blockfal
 import { encodeHoverRun, replayHoverRun } from "../src/lib/duel/hover";
 import { encodeBurstRun, replayBurstRun } from "../src/lib/duel/burst";
 import { encodeWavefrontRun, replayWavefrontRun } from "../src/lib/duel/wavefront";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): setDealPin
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { acceptIntroDemo, type IntroDemoRow } from "../src/lib/duel/introDemo.functions";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -57,6 +57,13 @@ import { Human } from "./arcade-skill-bands/human";
 
 /** Games whose dealt stamp has no Overcharge any more. */
 const OVERCHARGE_GONE = new Set<string>(["wavefront", "burst"]);
+// Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): rooms deal later stamps now, so the Overcharge stamps' own eras are pinned.
+setDealPin("blockfallPreChain", true); // blockfallRev 4
+setDealPin("hoverPreZoom", true); // hoverRev 13
+setDealPin("burstPreRedesign", true); // burstRev 15
+setDealPin("wavPreRedesign", true); // wavRev 17
+/** The stamps rooms deal today (each has its own check). */
+const LIVE_REV: Partial<Record<string, number>> = { blockfall: 6, hover: 16, burst: 18, wavefront: 19 };
 
 let checks = 0;
 const failures: string[] = [];
@@ -229,8 +236,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     }
     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before(level)}'s seed; ${c.pin} deals ${c.field} ${c.before(level)} (${same})`);
   }
-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.since?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.since?.rev ?? c.rev}`);
-  ok(new RegExp(`${c.field}=${c.since?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
+  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (LIVE_REV[c.type] ?? c.since?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${LIVE_REV[c.type] ?? c.since?.rev ?? c.rev}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
+  ok(new RegExp(`${c.field}=${LIVE_REV[c.type] ?? c.since?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
 
   /* 2. The window */
   {
@@ -325,8 +332,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     ok(acceptIntroDemo(c.type, demo(c.before("normal"))) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} or ${c.rev} stays stopped`);
     ok(acceptIntroDemo(c.type, demo(c.since.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.since.rev} plays`);
   } else {
-    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) !== null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} still plays`);
-    ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
+    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} or ${c.rev} stays stopped`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
+    ok(acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
   }
 
   /* 6. The words */

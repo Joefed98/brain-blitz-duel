@@ -213,3 +213,16 @@ svg[data-art-rest],
 svg[data-art-rest] * {
   animation-play-state: paused !important;
 }
+
+/* The step card (24 Dec 2026): a player on a podium step. Art, avatar and room colour over a dark name strip. */
+.jzcard-step { --step-av: calc(min(var(--step-h) - 34px, 56px)); display: flex; width: 100%; height: var(--step-h); flex-direction: column; border-top: 3px solid var(--step-edge, var(--jz-line)); border-radius: 8px 8px 4px 4px; background: var(--jz-card-base); }
+.jzcard-step[data-card-blank] { align-items: center; justify-content: space-evenly; border-top-color: var(--jz-surface); background: var(--jz-surface); }
+.jzcard-step-mark { color: var(--jz-text-2); font-size: var(--jz-size-title); font-weight: 800; line-height: 1; }
+.jzcard-step-bar { width: 72%; height: 3px; border-radius: 999px; background: var(--jz-text-3); }
+.jzcard-step-window { position: relative; display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; overflow: hidden; }
+.jzcard-step-art { position: absolute; inset: 0; }
+.jzcard-step .jzcard-land-av { position: relative; }
+.jzcard-step .jzcard-ring { --jzcard-acc: var(--step-edge, var(--jz-card-acc-neutral)); padding: 2px; }
+.jzcard-step-name { display: flex; min-height: 21px; flex: none; align-items: center; padding: 1px 5px 2px; }
+.jzcard-step-name > .jzcard-name { flex: 1; color: var(--jz-card-ink); font-size: 14px; font-weight: 700; line-height: 1.15; text-align: center; }
+.jzcard-step-name[data-step-own] > .jzcard-name { color: var(--jz-card-acc-gold); }

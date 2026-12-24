@@ -3,6 +3,7 @@ import { courseGhostsNow, drawGhostFigure, ghostHeading, nearestCourseGhosts } f
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { drawFinishPlaque, finishPlaqueAge, finishPlaqueHoldMs } from "./finishPlaque.renderer";
 import { arcadeFx, drawFxGlow } from "./arcadeFx.renderer";
+import { drawOrbitSun } from "./orbitSun.renderer";
 import { ORBIT_FX, orbit3FxFor } from "./arcadeFxGames.renderer";
 /**
  * Orbit art pass. Render only: reads OrbitState and never mutates it. Every
@@ -1046,6 +1047,8 @@ function rev3GlowLayer(ctx: CanvasRenderingContext2D, state: OrbitRev3State, vis
 }
 
 function drawOrbitRev3Art(ctx: CanvasRenderingContext2D, state: OrbitRev3State, size: CanvasSize): void {
+  // orbitRev 20 (the race to the sun) wears the signed look of December 2026, from above the course, with nothing written on it.
+  if (isRaceState(state)) return drawOrbitSun(ctx, state, size);
   arcadeFx(ctx, orbit3FxFor(state), state, () => drawOrbitRev3ArtWorld(ctx, state, size), size);
 }
 
