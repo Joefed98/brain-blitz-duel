@@ -17,7 +17,7 @@ import { puzzleInfo, puzzleName, puzzlePauseMs, puzzleTimeLimitMs, roomRevealMs 
 import { roomPuzzleCloseMs } from "@/lib/duel/roomClose";
 import { elapsedMs, roundResultOrder } from "@/lib/duel/resultPresentation";
 import { roundClockMs } from "@/lib/duel/buzzer";
-import { placeFactOf } from "@/lib/duel/placeRule";
+import { placeFactOf, roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { survivalRank } from "@/lib/duel/roundRank";
 import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
 import type { Standing } from "@/lib/duel/scoring";
@@ -302,7 +302,14 @@ export function buildTvView(
         }
       : null,
     roundScores: roundOpen
-      ? tvRoundScores(results, round, nameOf, pubs[round - 1], players.filter((p) => p.status !== "left").map((p) => p.player_slot))
+      ? tvRoundScores(
+          results,
+          round,
+          nameOf,
+          pubs[round - 1],
+          // Rooms from before the placing rule read exactly as they did (place-rule-check).
+          roomUsesPlaceRev(pubs) ? players.filter((p) => p.status !== "left").map((p) => p.player_slot) : [],
+        )
       : null,
     finalHeld: playing && round >= 1 && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
     live: match ? null : tvLiveRound(room),
