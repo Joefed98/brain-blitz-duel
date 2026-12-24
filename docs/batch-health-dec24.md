@@ -1,6 +1,6 @@
 # Batch health, 24 December 2026
 
-Checks that already failed on `claude/gameplay-batch-dec22` (at `9524cbd68`) before any looks work, found from draft PRs 860 to 881, and the five answers given on 24 December. The exact lines of every changed check are in this branch's diff.
+Checks that already failed on `claude/gameplay-batch-dec22` (at `9524cbd68`; its newer commit `096165ac2` is merged in here) before any looks work, found from draft PRs 860 to 881, and the five answers given on 24 December. The exact lines of every changed check are in this branch's diff.
 
 ## Done
 
@@ -80,6 +80,15 @@ Each was tested in a throwaway copy, where the check passes.
 
 **Other checks that already failed, found while running everything that reads what this branch touches.** No looks session listed them. The app is right in each; the check names an older stamp or wording.
 
+**`expansion-e3-check`**
+
+```diff
+-  type BrkState, BRK_REV_CLEAR } from "../src/lib/arcade/breaker";
++  type BrkState, BRK_REV_CHARGE } from "../src/lib/arcade/breaker";
+-  ok(playRevOf("breaker", LIVE_BANDS.breaker.rev) === BRK_REV_CLEAR && LIVE_BANDS.breaker.strictRev === BRK_REV_STRICT, "the help reads the new stamp; the score-bands revision is brkRev 8");
++  ok(LIVE_BANDS.breaker.rev === BRK_REV_CHARGE && LIVE_BANDS.breaker.strictRev === BRK_REV_STRICT, "the help reads the new stamp; the score-bands revision is brkRev 8");
+```
+
 **`ink-v13-check`**
 
 ```diff
@@ -153,7 +162,7 @@ Each was tested in a throwaway copy, where the check passes.
 ```
 
 - `room-practice-grade-check` L238 looks for two calls to `activeAnsweredCount`. One is now written out in place (`duel.functions.ts:1123`) and still counts active players only. Proposed: one call, and that line.
-- `e4-expansion-check` L191 and L199 name High Rise skylineRev 13; 15 is dealt. Proposed: the current stamp.
+- `replay-flow-check` fails now and then by chance (1 run in 10 here). It walks Heave's pusher round a closed loop (`LLUURRDDLURD`) on an unseeded board, so a walk that moves no crate ends where it began and reads as "no change". Proposed: deal its boards from fixed seeds (`withSeededRandom`).
 - `score-row-other-check` L91 wants at least 11 games with more than four score parts; the agreed gameplay leaves 3. That is a limit, so it is your call.
 - `attention-overhaul-check` names Double Take spotRev 4 and Matchmaker pairRev 4 (5 are dealt), and wants the challenges of Tally, which is retired.
 - `scoring-bands-check` has one failure left after its two pins: Heave's help moved from pushes to moves.
@@ -260,6 +269,9 @@ Totals: 341 challenges over 120 games; 283 Classic, 256 of them live; 41 Hard; 1
 | 874 (Word a) | `src/polish-word/slider.css:110` and `:112` | `word-overhaul`: two `drop-shadow` glows on Slider, against the no-glows rule. Still in 874's head. |
 | 881 (Strategy) | `src/lib/arcade/matchup.renderer.ts:1332` | `score-bug` L57: Gemstone's score is drawn a new way. If 881 moves it to the header, 881 should settle that line instead of the one proposed here. |
 | The owner of each game | `puzzle-frame-check` | With the retired game swapped the check runs to its end and reports 40 problems: win and loss effects, and board centring, on Sudoku, Tents and Trees, Kakuro, Integer Pyramid, Exact, Lookout, Strikeout, Slider, Labyrinth, Chroma Lines, Mosaic, Gridlock and Ascend. Run it again after the looks merge. |
+- **`desktop-buttons-check`** (new here): `src/lib/gameFrame/desktopButtons.ts` needs a line for Blueprint, Hundred Metres, Untangle and Vertigo, whose buttons `thumbRow.ts` lists. PR 875 already adds Codebreaker's. PRs 863 (Blueprint), 866 (Hundred Metres), 867 (Vertigo) and 872 (Untangle) should each add theirs once their buttons are final.
+- **`arcade-review-fixes-check`** (new here): Hover's HUD shows GOLD STARS and the count, but no longer the total. `hoverGoldHudText` in `src/lib/arcade/hover.renderer.ts` is written and unused. PR 868 owns it: put "4/10" back, or propose a new line.
+- **`game-page-poster-check`** (new here): Swerve, Swish, Ringer and Flightpath show their tile because they have no poster picture yet. PRs 862 and 873 own them.
 
 ## Every check, before and after
 
@@ -280,16 +292,16 @@ Totals: 341 challenges over 120 games; 283 Classic, 256 of them live; 41 Hard; 1
 | orbit-crash | fail | 10 of 10 | Pipeline's import crashed its bare page; it also needed orbitRev 17's deal |
 | wordsearch-levels, wordsmith-levels, standard-word | fail | 10 of 10 | the Word redesign's pin was missing |
 | sound-review-fixes | fail | 10 of 10 | four retired games, and eight slots waiting for recordings |
-| goal-line | fail | @goal-line | two of its games hide the goal line on purpose |
+| goal-line | fail | 10 of 10 | two of its games hide the goal line on purpose |
 | landscape | fail | @landscape | a PhoneShell line gained `&& !upright` |
 | desktop-geometry | fail | @desktop-geometry | opened Cryptogrid, which is retired |
 | live-feed | fail | 10 of 10 | Landing Lights was missing from the live-score list |
-| follow | fail | @follow | eight games had no replay source or stored run |
+| follow | fail | 10 of 10 | eight games had no replay source or stored run |
 | practice-goals | fail (crash) | 10 of 10 | 23 games without challenges, old totals |
 | clock-display | fail | 10 of 10 | Flightpath's and Ball Tracker's shown clocks |
 | badges | fail | 10 of 10 | the badge page said 81 games |
 | brain-profile | fail | 10 of 10 | its sample player used a retired game |
-| results-addup | fail | @results-addup | Tenfall's false +180 row |
+| results-addup | fail | 10 of 10 | Tenfall's false +180 row |
 
 ### Changed or re-run because of this work
 
@@ -301,10 +313,10 @@ Totals: 341 challenges over 120 games; 283 Classic, 256 of them live; 41 Hard; 1
 | accounts, moderation, games-moods, rated-matchmaking | pass | 10 of 10 | Ascend is their sample game |
 | game-motifs, game-identity | pass | 10 of 10 | Flash's motif and identity entry |
 | tile-frame | pass | 10 of 10 | Flash's live tile entry |
-| score-row | pass | @score-row | Flash's score row |
+| score-row | pass | 10 of 10 | Flash's score row |
 | replay | pass | 10 of 10 | the eight new runs |
 | practice-challenge-fit | pass | 10 of 10 | the new goals |
-| retro-summary, ghosts, replay-flow | pass | 10 of 10, 10 of 10, @replay-flow | the new replay sources |
+| retro-summary, ghosts, replay-flow | pass | 10 of 10, 10 of 10, 9 of 10 | the new replay sources. replay-flow's one failure is an old chance one, above |
 
 ### Still failing, each for a known reason
 
@@ -315,7 +327,9 @@ Totals: 341 challenges over 120 games; 283 Classic, 256 of them live; 41 Hard; 1
 | practice-challenges | fail (4) | 0 of 10, 2 lines | Box Six's and Exact's speed goals: needs a yes |
 | classic-clock, challenge, daily, room-practice-grade | fail | fail | need a yes, above |
 | d3-speed-ladder, ink-v13, ink-v14, number-batch, pattern-overhaul-gravity, practice-receipt, puzzle-score-rev, removed-games | fail | fail | need a yes, above; each passes with its lines |
-| scoring-bands, e4-expansion, score-row-other, attention-overhaul, round-engine-parity, security-rooms | fail | fail | above |
+| arcade-review-fixes | fail | fail | Hover's HUD no longer shows the star total: PR 868 |
+| e4-expansion | fail | pass | fixed on the batch in `096165ac2`, merged here |
+| scoring-bands, score-row-other, attention-overhaul, round-engine-parity, security-rooms | fail | fail | above |
 | moments-intro | fail | fail | intro layout on Puck Rush, Swerve, Vertigo and Wavefront: the looks sessions |
 | reveal-views | fail | fail | wants two rows of switches on Double Take; the painted reveal shows both pictures together and needs one |
 | standard-live | fail | fail | its Lamplighter answer leaves out the new lamp brackets; the rest were browser crashes on a busy machine |
@@ -326,8 +340,11 @@ Totals: 341 challenges over 120 games; 283 Classic, 256 of them live; 41 Hard; 1
 | puzzle-frame | fail | fail | 40 looks problems: each game's owner |
 | arcade-device-bottom, parts 6, 7 and 8 | fail | fail | Meteor: waits for PR 868 |
 | answer-board-size | fail | fail | 30 answer boards of the wrong size (Mosaic, Matchmaker, Lookout, Swapword, Checkout and Landing Lights among them): the looks sessions |
+| game-page-poster | fail | fail | Swerve, Swish, Ringer and Flightpath have no poster picture yet: PRs 862 and 873 |
+| desktop-buttons | fail | fail | Blueprint, Codebreaker, Hundred Metres, Untangle and Vertigo have on-screen buttons but no key-hint line for a computer. PR 875 adds Codebreaker's |
+| expansion-e3 | fail | fail | names Breaker's old stamp (12); rooms deal 16 |
 | app-shell | fail | fail | this container can't reach the live database |
 
 ### Passed once
 
-action-gameplay-legacy, apex-overhaul, app-update, arcade-help-bands, brag, burst18, careless-play, clock-round, cosmetic-redraws, cosmetics-art, cosmetics-motion, depth-flash, difficulty, economy, game-controls, game-guide, hills, instant-replay, intro-score-text, leaderboards, level-clocks, live-reactions, migrations, orbit-levels, orbit-overhaul, pinball-standard, player-looks, practice-bests, practice-switch, race-strip, rated-stakes, rated-week-change, rated-win-count, ratings, replay-board, reveal-palette, reveal-score, room-formats, round-max, round-time, score-chips-fit, scoring-batch2, seasons, server-input, share, skins-replay, sound-manifest, sound-moments, sound-on-demand, speed-levels, speed-oct14, speed-overhaul, speed-pipes-nov7, speed-redesign, speed-redesign-ladder, standard-attention, tap-log, tie-break, topsy-line, you-page.
+action-gameplay-legacy, apex-overhaul, app-moments, app-update, arcade-help-bands, brag, burst18, careless-play, clock-round, codebreaker, cosmetic-redraws, cosmetics-art, cosmetics-motion, cups-server, depth-flash, difficulty, economy, flip-cave, game-controls, game-guide, hills, instant-replay, intro-score-text, leaderboards, level-clocks, live-reactions, migrations, move-limits, orbit-levels, orbit-overhaul, pass, pinball-standard, player-looks, practice-bests, practice-switch, race-lanes, race-strip, rated-stakes, rated-week-change, rated-win-count, ratings, replay-board, results-meter, reveal-palette, reveal-reduced-fit, reveal-score, room-formats, room-late-run, room-rounds, round-max, round-time, score-chips-fit, scoring-batch2, seasons, security-fixes, server-input, share, six-game-scoring, skins-replay, snap, sound-manifest, sound-moments, sound-on-demand, speed-levels, speed-oct14, speed-overhaul, speed-pipes-nov7, speed-redesign, speed-redesign-ladder, standard-attention, standard-scoring, success-effects, tap-log, tie-break, topsy-line, trio, wordthief, you-page.

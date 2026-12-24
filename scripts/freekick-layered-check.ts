@@ -68,7 +68,7 @@ import { oracleRunV5 } from "./freekick-oracle";
 import { storedScoreFkV5 } from "./freekick-layered-deal";
 import { Human, HUMAN_LIMITS, type SkillLevel } from "./arcade-skill-bands/human";
 import { botV5, randomBotV5 } from "./arcade-skill-bands/bots/freekick";
-import { FK9_LEVEL_SETTINGS } from "../src/lib/arcade/freekickV8";
+import { FK10_LEVEL_SETTINGS } from "../src/lib/arcade/freekickV8";
 import { setDealPin } from "../src/lib/duel/dealEra";
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Top Bins on freekickRev 8 (freekick-v8-check); this check's
 // Top Bins lines are about the earlier stamps, dealt as rooms did before.
@@ -262,7 +262,7 @@ const fly = (k: FkKick, shot: { x: number; y: number; b: number; st: number }, g
     // Changed with Joe's approval, 16 Nov 2026 (Top Bins Normal eased): the registry mirrors the dealt stamp's (freekickRev 6's) table.
     // Changed with Joe's approval, 27 Nov 2026 (D6): the registry mirrors freekickRev 7's level table and its Targets and Skill shots figures.
     // The agreed gameplay (22 Dec 2026): the registry mirrors the stamp rooms deal, freekickRev 9.
-    const own = { ...FK9_LEVEL_SETTINGS[level], wall: [FK9_LEVEL_SETTINGS[level].wall, FK9_LEVEL_SETTINGS[level].wall] } as unknown as Record<string, unknown>;
+    const own = { ...FK10_LEVEL_SETTINGS[level], wall: [FK10_LEVEL_SETTINGS[level].wall, FK10_LEVEL_SETTINGS[level].wall] } as unknown as Record<string, unknown>;
     for (const key of Object.keys(mirror)) ok(JSON.stringify(mirror[key]) === JSON.stringify(own[key]), `freekick ${level}: the registry's ${key} matches the sim's`);
   }
   ok(FK_LEVEL_SETTINGS.normal.speed === FK_LEVEL_SETTINGS.easy.speed && FK_LEVEL_SETTINGS.normal.react === FK_LEVEL_SETTINGS.easy.react, "Normal's keeper is Easy's (the one-step ease)");
