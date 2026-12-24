@@ -205,11 +205,11 @@ export const SERVER = [
   ["Teams", "A team on each seat, one shared result plus a personal part", "Same Boat, Loudspeller"],
   ["Short versions of existing games", "A 12-second Bonk or a 15-second Ascend inside a match, replayed by the same sim that grades it today", "Tall Story, Big Talk"],
   ["Clocks that agree", "Within about 50 milliseconds across phones. The server already dates inputs; this is stricter", "Same Boat"],
-  ["A measured load at 16", "By my sums about 320 messages a second in, against a soft limit near 1,000. The cost in processing time has not been measured", "Join the Storm first"],
+  ["A measured load at 16", "By the plan’s own figure, about 320 messages a second in, against a soft limit near 1,000. The cost in processing time has not been measured", "Join the Storm first"],
   ["Room in the worker", "The live worker holds 55 of its 60 files and 78.5 of 100 KiB. Two party games will need Joe’s yes to raise it, or a second worker for Party", "The first two"],
 ];
 export const NOTES = [
-  "The app has 109 active games on this branch, not 108 (131 with the retired ones).",
+  "The app has 108 active games (131 with the retired ones), as the brief says. Flash was retired on 24 December.",
   "In a Mixed room use Placings, which new rooms already default to. Party scores spread wider than puzzle scores, and points by place takes that away.",
   "The TV show session (branch claude/tv-show-mockups-dec24) owns the host, the stage and the announcer. The stage, bulbs and Captain captions here are stand-ins; where the two differ, use theirs.",
   "No trade mark register has been searched for any name here. Big Talk, Ring Out, Bluff and Spitfire are the ones I would check first. Joe’s adviser should clear every name before it is used.",

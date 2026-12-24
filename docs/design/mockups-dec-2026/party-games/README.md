@@ -27,7 +27,7 @@ Ideas and mockups only: no app code. Open `index.html` for everything (all 35 id
 
 ## Notes
 
-- The app has 109 active games on this branch, not 108 (131 with the retired ones).
+- The app has 108 active games (131 with the retired ones), as the brief says. Flash was retired on 24 December.
 - In a Mixed room use Placings, which new rooms already default to. Party scores spread wider than puzzle scores, and points by place takes that away.
 - The TV show session (branch claude/tv-show-mockups-dec24) owns the host, the stage and the announcer. The stage, bulbs and Captain captions here are stand-ins; where the two differ, use theirs.
 - No trade mark register has been searched for any name here. Big Talk, Ring Out, Bluff and Spitfire are the ones I would check first. Joe’s adviser should clear every name before it is used.

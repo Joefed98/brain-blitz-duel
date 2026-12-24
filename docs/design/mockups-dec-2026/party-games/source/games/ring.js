@@ -20,7 +20,7 @@ function floor(g, P, { gone = [], next = [], kick = {}, drop = 90 }) {
     if (next.includes(i)) { const r = rand(i * 13 + 5), a = (A(i) + A(i + 1)) / 2; path(g, q, true); g.fillStyle = rgba("#FF8A3D", 0.28); g.fill(); g.strokeStyle = "#FFB27A"; g.lineWidth = 3; for (let k = 0; k < 3; k++) { let u = inner + 0.02, b = a + (r() - 0.5) * 0.26; g.beginPath(); g.moveTo(...P(Math.cos(b) * u, Math.sin(b) * u).slice(0, 2)); while (u < 0.99) { u += 0.07; b += (r() - 0.5) * 0.1; g.lineTo(...P(Math.cos(b) * Math.min(1, u), Math.sin(b) * Math.min(1, u)).slice(0, 2)); } g.stroke(); } } }
   path(g, body, true); g.fillStyle = "#3A4E88"; g.fill();
   for (const [r, c, w] of [[0.64, rgba("#EEF2FF", 0.22), 3], [0.4, rgba("#0A1024", 0.35), 5], [0.16, rgba("#EEF2FF", 0.16), 4]]) { path(g, Array.from({ length: 64 }, (_, i) => P(Math.cos((i / 64) * 6.2832) * r, Math.sin((i / 64) * 6.2832) * r)), true); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }
-  const [bx, by] = P(0, 0); g.save(); g.translate(bx, by); g.scale(1, 0.55); g.fillStyle = rgba("#EEF2FF", 0.1); g.beginPath(); g.moveTo(14, -60); g.lineTo(-34, 14); g.lineTo(-2, 14); g.lineTo(-14, 62); g.lineTo(38, -16); g.lineTo(6, -16); g.closePath(); g.fill(); g.restore();
+  const [bx, by] = P(0, 0); g.save(); g.translate(bx, by); g.scale(1, 0.55); g.fillStyle = rgba("#EEF2FF", 0.1); g.scale(3.8, 3.8); g.translate(-14, -17); g.fill(new Path2D("M19.8 .5 7.2 18.1h6.1L8.4 33.5 20.8 15.1h-5.6z")); g.restore();
 }
 /** A player: a fat round bumper with a rubber skirt. Size matches the sim's round body. */
 function bumper(g, x, y, s, id, { lean = 0, fall } = {}) {

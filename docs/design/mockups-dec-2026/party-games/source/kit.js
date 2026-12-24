@@ -29,7 +29,7 @@ export function disc(id, size, { you = false, out = false, style = "", text } = 
 export const at = (x, y, html, style = "") => `<div class="abs" style="left:${x}px;top:${y}px;${style}">${html}</div>`;
 export const mid = (x, y, html, style = "") => at(x, y, html, `transform:translate(-50%,-50%);${style}`);
 
-export const BOLT = (size, c = "currentColor") => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${c}"><path d="M14.2 1.5 4.5 13.6h6L8.6 22.5 19.5 9.9h-6.6z"/></svg>`;
+export const BOLT = (size, c = "currentColor") => `<svg width="${size}" height="${size}" viewBox="-4 0 34 34" fill="${c}"><path d="M19.8 .5 7.2 18.1h6.1L8.4 33.5 20.8 15.1h-5.6z"/></svg>`;
 export const ICON = {
   tick: (s, c) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c ?? css("--jz-win")}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.8 10 18 19.5 6.8"/></svg>`,
   cross: (s, c) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c ?? css("--jz-loss")}" stroke-width="3.4" stroke-linecap="round"><path d="M6 6 18 18M18 6 6 18"/></svg>`,
