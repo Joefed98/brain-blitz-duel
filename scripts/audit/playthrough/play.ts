@@ -235,14 +235,14 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
     await toTick(Math.floor(plan.ticks / 2));
     await run(34);
     await shot("mid");
-    // Curl Champ's clock is the round's own two minutes, short of its sim's last tick.
-    await toTick(Math.max(1, Math.min(plan.ticks, game === "curling" ? 7200 : Infinity) - 24));
+    // Curl Champ's clock leaves out what follows a stone's release, about 1,000 ticks a run, and stops at two minutes.
+    await toTick(Math.max(1, (game === "curling" ? Math.min(plan.ticks - 1076, 7200) : plan.ticks) - 24));
     await run(34);
     await shot("before-end");
     s = await read();
     mark("end");
     rec.threeAtEnd = s.three;
-    for (let i = 0; i < 200 && !s.over && !s.moment; i++) {
+    for (let i = 0; i < 300 && !s.over && !s.moment; i++) {
       await run(17);
       s = await read();
     }
@@ -378,7 +378,13 @@ for (const game of GAMES)
         if (view === "3d" && !THREE_ENGINE_GAMES.includes(game)) continue; // the views players are given
         const ctx = await openContext(browser, level, size, view === "3d" ? [game] : []);
         kept = null;
-        for (const kind of RUNS) if (!done(game, level, size, view, kind)) await playOne(ctx, game, level, size, view, kind);
+        for (const kind of RUNS) {
+          if (done(game, level, size, view, kind)) continue;
+          // A browser that stops answering ends the tool; --resume plays what is left.
+          const stuck = setTimeout(() => (console.log(`${game} ${level} ${size.join("x")} ${view} ${kind}: the browser stopped answering`), process.exit(3)), 360_000);
+          await playOne(ctx, game, level, size, view, kind);
+          clearTimeout(stuck);
+        }
         await ctx.close();
       }
 await browser.close();
