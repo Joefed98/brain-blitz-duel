@@ -22,7 +22,7 @@ Measured on `claude/gameplay-batch-dec22` at 70772f0c6, as a production build, i
 | 6 | **One failed 3D download turns 3D off for every game** until the app is reopened. The app treats a failed download as "this phone can't draw 3D". | Weak signal |
 | 7 | **Art is kept twice.** Pictures sit in a store that is rebuilt for each version, and the last two versions are kept, so up to 42 MB is held twice. During an update the phone held 96.7 MB. Pictures of avatars and finishes a player has seen are lost at each release and fetched again. | Everyone after a release |
 | 8 | **A nearly full phone gets no offline play and loses the space anyway.** With 30 MB free the download fails, the worker is never installed, and 29 MB of half a download is left behind for good. | Phones short of space |
-| 9 | **62 small sounds are missing offline** (tick, place, correct, combo and the arcade effects; 0.7 MB together). They play only if heard before. | Everyone who plays offline |
+| 9 | **62 small effect sounds are not in the offline download** (tick, place, correct, combo and the arcade effects; 0.7 MB together). Each is kept the first time a game of its kind loads it, so in practice only a kind of game never played online is without them. | Few |
 | 10 | **Letterfall's word list (143 KB) is fetched on the Games list.** Letterfall is retired and can't be opened. | Every new player |
 | 11 | **Music is over a third of the first download.** The menu loop and the intro loop are 1.36 MB each. | Every new player |
 
@@ -126,3 +126,94 @@ This was a browser on a server. Only a real phone can show:
 - Real weak signal: lifts, trains, moving from Wi-Fi to mobile.
 - How fast the 3D games start, and whether they run on a weaker phone. This server draws 3D without a graphics chip.
 - How a phone's own "storage full" behaves. Here the browser was told a limit.
+
+## What was fixed
+
+| # | Fix |
+|---|---|
+| 1 | The offline worker now finds saved art asked for with `?v=`. All 96 games were opened again with the network cut, and all started. Crazy Golf and Roofbound still lacked pictures in that run; that was fixed and those two were opened again with four others. The bottom bar has its pictures. |
+| 2 | If a game's code has gone, Practice goes back to the list with "Couldn't get a Crazy Golf game. Check your signal, then try again." and asks for the new version, which the app then moves to by itself. In the test this took under 30 s with no tap. |
+| 3 | The 3D models, the shop's and tournaments' pictures, what players wear, and sounds only rooms or online-only games play are kept once used, not fetched ahead. |
+| 4 | Saved files are found by one exact look-up. |
+| 5 | A slow page is waited for. The offline page shows only when the request really fails, and it looks for the signal every 5 s. |
+| 6 | A model that didn't download puts that round in 2D and no more; the next round tries 3D again. |
+| 7 | All art lives in one store shared between versions. Art saved by the old version is moved across, not downloaded again. |
+| 8 | With no room, the last whole download stays and nothing is left half stored. If only part fits, code comes first, then pictures, sounds and music. It waits a day, or for the next version, before trying again. |
+| 10 | Letterfall's words are not fetched while it is retired. |
+
+Also fixed: after an update, the oldest saved version's page could open with no signal instead of the newest. Roofbound's running Captain was missing from its flat view offline.
+
+| | Before | After |
+|---|---|---|
+| Total before the first game | 8.95 MB | 8.83 MB |
+| Background download after the first practice round | 68.8 MB | 49.1 MB |
+| Kept on the phone after it (the check's figure) | 83.4 MB | 63.0 MB |
+| Code and pictures stored again for each version | 42.2 MB | 17.4 MB |
+| Reading one saved tile picture | about 650 ms | 5 to 25 ms |
+| Games with pictures or models missing offline | 18 or more | No pictures missing. 14 3D games never opened with a signal play in their flat view |
+| 30 MB free | No offline play, 29 MB lost | Offline play works, with fewer sounds |
+| A room link that takes 5 s to answer | "You're offline" | Opens after 5 s |
+| Tapping a game just after an update | Stuck for good | Notice, then the new version |
+
+A player on today's live version gets the update fixes from the release after this one: the page they have open is still the old code.
+
+## For Joe to decide
+
+1. **3D games offline.** A 3D game that has never been opened with a signal now plays offline in its flat view. (It did before too, because of finding 1.) Once opened with a signal it is in 3D offline as well. Fetching all the models ahead would add 8.7 MB and break the 64 MB limit.
+2. **Room to grow is 1 MB.** The next batch of art will go over 64 MB. About 9 MB of what is fetched ahead is music for single games. Keeping it only once played, as most games' music already is, would free that, at the cost of silence offline in those games until they have been played once with a signal.
+3. **The menu and intro music** are 2.7 MB of the 8.8 MB a new player downloads.
+
+## Check lines that need changing (left as they are)
+
+1. `scripts/offline-check.ts`, three places. A finished round now shows a Continue button that the check never presses. It failed the same way before this work.
+   - Line 434, before:
+     ```
+     await page.locator("[data-offline-result]").waitFor({ timeout: timeoutMs });
+     ```
+     After:
+     ```
+     await page.getByRole("button", { name: "Continue", exact: true }).or(page.locator("[data-offline-result]")).first().waitFor({ timeout: timeoutMs });
+     if (!(await page.locator("[data-offline-result]").count())) await page.getByRole("button", { name: "Continue", exact: true }).click();
+     await page.locator("[data-offline-result]").waitFor({ timeout: 10_000 });
+     ```
+   - Line 483, before:
+     ```
+     await page.locator("[data-practice-reveal-actions]").waitFor({ timeout: 120_000 });
+     ```
+     After:
+     ```
+     await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 120_000 });
+     await page.locator("[data-practice-reveal-actions]").waitFor({ timeout: 30_000 });
+     ```
+   - Line 765, before:
+     ```
+     await page.getByRole("button", { name: "Back", exact: true }).first().waitFor({ timeout: 90_000 });
+     ```
+     After:
+     ```
+     await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 90_000 });
+     await page.getByRole("button", { name: "Back", exact: true }).first().waitFor({ timeout: 10_000 });
+     ```
+2. `scripts/offline-media-refresh-check.ts`, the list of what waits until it is used. This one fails because of fix 3. Before:
+   ```
+   check(realConfig.lazyMedia.length === lazyReal.length + lazyIdentity.length + retiredSports.length,
+     "only archived sounds, identity art and the two named retired sports tracks are lazy");
+   ```
+   After:
+   ```
+   // 24 Dec 2026: and the folders and worn cosmetics assets.ts names (isLazyMedia): 3D models, shop and tournament pictures, Letterfall's words.
+   const lazyArt = realConfig.lazyMedia.filter((p) => !p.startsWith("/identity/") && isLazyMedia(p));
+   check(realConfig.lazyMedia.length === lazyReal.length + lazyIdentity.length + retiredSports.length + lazyArt.length,
+     "only archived sounds, identity art, the two named retired sports tracks and the art assets.ts names are lazy");
+   ```
+   (with `isLazyMedia` added to its import from `../src/lib/offline/assets`)
+3. `scripts/journeys-fixes-check.tsx`, line 336. It failed before this work: the offline page has asked the server first, then reloaded, for some time. Before:
+   ```
+   check(/addEventListener\("online",function\(\)\{location\.reload\(\)\}\)/.test(sw), "the offline page reloads when the signal returns");
+   ```
+   After:
+   ```
+   check(/if\(r\.ok\)location\.reload\(\)/.test(sw) && /addEventListener\("online",back\)/.test(sw), "the offline page reloads when the signal returns");
+   ```
+
+One more thing about `offline-check`: the browser's "offline" switch stops working for the worker once it restarts, so some of its offline steps can reach the network. That is how finding 1 went unseen. The figures here were taken with the network cut at the server instead, and the new `offline-art-check` covers the same ground without a browser.
