@@ -1,7 +1,8 @@
 # Accessibility audit of the new looks, 24 December 2026
 
 What a player who needs less motion, more contrast, bigger text or something other than colour gets from the December looks.
-Branch `claude/accessibility-pass-dec24`, measured on `claude/gameplay-batch-dec22` before any fix.
+Branch `claude/accessibility-pass-dec24`, measured on `claude/gameplay-batch-dec22` before any
+fix; the Now column says where each finding stands on this branch.
 
 ## How it was measured
 
@@ -12,9 +13,9 @@ behind the letters), tap sizes, labels and clipped text. Every picture used belo
 
 | Pass | State |
 | --- | --- |
-| Every playable game (108), Reduce Motion | 85 read, the rest running |
+| Every playable game (108), Reduce Motion | done, both sizes |
 | Every screen (630), Reduce Motion | running |
-| Colour alone, from the same pictures | the 85 games above |
+| Colour alone, from the same pictures | done, the same 108 games |
 | Larger text, games and screens | next |
 | Battery saver, games and screens | next |
 | Settings off, for flashes over three a second | last |
@@ -26,23 +27,25 @@ played.
 
 ## Findings, most serious first
 
-| # | Finding | Where | Plan |
+| # | Finding | Where | Now |
 | --- | --- | --- | --- |
-| 1 | The win crashes to the error page | Charge & Bank, 375x667 | fix |
-| 2 | Finish keeps moving under Reduce Motion | Iron Wall win | fix |
-| 3 | Shakes and blinks in play under Reduce Motion | 8 games | fix |
-| 4 | The score counts up for a second under Reduce Motion | every arcade results page | fix |
-| 5 | 30 finish and box pieces end hidden under Reduce Motion | 17 stylesheets | fix |
-| 6 | Smooth scrolling under Reduce Motion | tab bar, rail, shop, tournaments, lobby | fix |
-| 7 | Pieces told apart by colour alone | Codebreaker, Colour Flood, Chroma Lines, Ball Tracker | fix for phones asking for more contrast; default is Joe's |
-| 8 | Text under 4.5:1 | 13 games | fix for phones asking for more contrast; default is Joe's |
-| 9 | Buttons under 44x44 | 9 games | fix where the look doesn't change |
-| 10 | No label for a screen reader | Pull!, Downhill, Slipstream | fix |
-| 11 | "Breakdown" squeezed or overlapping on the results strip | every results page | Joe |
-| 12 | A part's points squashed into one letter a line | The Divide results | Joe |
-| 13 | Text under 10 px | 5 games' results | Joe |
-| 14 | The end of the results sits below the fold with no hint | 4 games' results | Joe |
-| 15 | Flashes faster than three a second with the settings off | Turntable, launch screen, several arcade games | measured in the settings-off pass |
+| 1 | The win crashes to the error page | Charge & Bank, 375x667 | fixed |
+| 2 | Continue can't be pressed | Hover's box | fixed |
+| 3 | Text is fitted at the wrong size under Reduce Motion | the whole app | fixed |
+| 4 | The results page jumps up and down for ever | Bomb Defusal, 375x667 | fixed |
+| 5 | Finish keeps moving under Reduce Motion | Iron Wall win | fixed |
+| 6 | Shakes and blinks in play under Reduce Motion | 8 games | fixed |
+| 7 | The score counts up for a second under Reduce Motion | every arcade results page | fixed |
+| 8 | 30 finish and box pieces end hidden under Reduce Motion | 17 stylesheets | fixed |
+| 9 | Smooth scrolling under Reduce Motion | tab bar, rail, shop, tournaments, lobby | fixed |
+| 10 | Pieces told apart by colour alone | 9 games, and Downhill's map | fixed with Increase Contrast on; default is Joe's |
+| 11 | Text under 4.5:1 | 13 games | fixed with Increase Contrast on; default is Joe's |
+| 12 | Buttons under 44x44 | 9 games, 2 screens | fixed where the look doesn't change |
+| 13 | No label for a screen reader | Pull!, Downhill, Slipstream | fixed |
+| 14 | A part's points squashed into one letter a line | The Divide results | Joe |
+| 15 | Text under 10 px | 5 games' results | Joe |
+| 16 | The end of the results sits below the fold with no hint | 4 games' results | Joe |
+| 17 | Flashes faster than three a second with the settings off | Turntable, launch screen, several arcade games | settings-off pass |
 
 ### 1. Charge & Bank: winning crashes at 375x667
 
@@ -51,7 +54,32 @@ on us" in place of the box and results. It happens with every setting, so it is 
 
 ![The error page next to the same win at 390x844](accessibility/01-charge-bank-crash.jpg)
 
-### 2. Iron Wall: the win finish keeps moving
+### 2. Hover: Continue can't be pressed
+
+The box's glass dome is drawn over the whole box and takes the tap, so Continue does nothing. Every setting.
+`src/puzzles/hoverBox.tsx`.
+
+![Hover's box](accessibility/25-hover-continue.jpg)
+
+### 3. Text fitted at the wrong size under Reduce Motion
+
+The app's rule that ends every animation at once also gives every element a 0.01 ms transition. A size just set then still reads as the
+old size until the next frame, so everything that measures its own text got it wrong: names cut or running into the chart, words
+broken in two, and the results strip refitting on every frame, which is itself a flicker. One rule in `src/styles.css` fixes it: an
+element with no transition of its own gets none. The first version of this report put the broken "Breakdown" button down to its look;
+it was this, and it doesn't happen with the settings off.
+
+![Before and after, on two results pages](accessibility/21-text-fit.jpg)
+
+### 4. Bomb Defusal: the results page never settles
+
+At 375x667 the results page shrinks a tall picture to fit. The bomb then measured its own shrunken width, redrew at another size, and
+the page fitted it again, on every frame: a quarter of the screen jumps for as long as it is open. Every setting.
+`src/puzzles/bombCaseStage.tsx`, `CaseReveal`.
+
+![Three frames of the same results page](accessibility/22-bomb-results-jump.jpg)
+
+### 5. Iron Wall: the win finish keeps moving
 
 The finish is told Reduce Motion is on but its valley still plays: smoke, fire and the wreck change up to 17% of the screen between
 frames. `src/lib/arcade/bastionValley.renderer.ts`. The other finishes read so far stand still on their end picture. (Gemstone and
@@ -59,11 +87,11 @@ Curl Champ also change between frames, but only because the last in-game word, "
 
 ![Two frames of the finish two seconds apart](accessibility/03-iron-wall-finish.jpg)
 
-### 3. Shakes and blinks in play
+### 6. Shakes and blinks in play
 
 Found by reading every renderer for timed offsets and on-off drawing that never asks about Reduce Motion:
 
-- **Shakes:** Tenfall (a clear), Untangle (a refused drop), Coral Pop (the rows dropping), Gold Rush (TNT and loose rocks).
+- **Shakes:** Tenfall (a refused drop), Untangle (a refused drop), Coral Pop (the rows dropping), Gold Rush (TNT and loose rocks).
 - **Blinks, 3.75 to 6 a second:** Circuit Duel (the lit fuse and the live wire), True Colours (the rule-change banner), Meteor (the
   stunned comet), Apex (the off-track rain light).
 
@@ -72,14 +100,14 @@ motion.
 
 ![The games, in play](accessibility/04-shakes-and-blinks.jpg)
 
-### 4. Results: the score counts up
+### 7. Results: the score counts up
 
 The box shows its full score at once, as it should. The results page after it then counts the same score up from 0 for about a
 second in every arcade game. `src/components/duel/ArcadeReveal.tsx`, `useCountUp`.
 
 ![Orbit's results on the first frame and settled](accessibility/02-results-count-up.jpg)
 
-### 5. Finish and box pieces that end hidden
+### 8. Finish and box pieces that end hidden
 
 `reduced-motion-end-check` fails with 30 lines. Reduce Motion cuts every animation to its last frame, and these pieces' last frame is
 invisible. All 30 are things that leave (sparks, beams, a lid, a falling link), so the end picture is complete without them; the
@@ -91,14 +119,14 @@ Files: `looks/skid.css`, `blueprint.css`, `light.css`; `polish-speed/speed-redes
 `polish-word/looks/roundabout.css`, `thief.css`, `interlock-look.css`, `swapword-look.css`, `word-scene.css`, `slider-look.css`,
 `strikeout-look.css`, `forage-look.css`; `puzzles/doubleTakeBox.css`; `polish-layout/minigolf-box.css`, `pool-box.css`.
 
-### 6. Smooth scrolling
+### 9. Smooth scrolling
 
 Five places scroll with `behavior: "smooth"` whatever the setting: `AppTabBar`, `AppRail`, `ShopFront`, `TournamentHub`,
 `RoomLobby`. Found in the code; the picture is the shop.
 
 ![The shop](accessibility/16-smooth-scroll.jpg)
 
-### 7. Colour alone
+### 10. Colour alone
 
 Each picture is as drawn, as a red-green colour-blind player sees it, and in grey.
 
@@ -106,15 +134,29 @@ Each picture is as drawn, as a red-green colour-blind player sees it, and in gre
 - **Colour Flood:** pink and mint become the same grey, on the board and on the buttons.
 - **Chroma Lines:** orange, brown and yellow close up. Joe asked on 22 Nov to keep the colour-blind symbols; the new look dropped them.
 - **Ball Tracker:** red and blue stay apart for red-green blindness but not in grey, and nothing else marks the cups.
+- **Topsy-Turvy:** eight marbles by colour alone; red, orange and lime close up, as do blue and purple.
+- **Landing Lights:** planes match runways by colour alone; orange and lime become one yellow.
+- **Polypotions:** blue and purple look the same.
+- **Snap:** a "Colour" round asks for the card's colour, and nothing else names it.
+- **Trio:** red and green tiles close up; the shapes don't say which colour.
+- **Downhill:** the results map marks gates made and missed in green and red (minor: the count is written beside it).
+
+With the phone's Increase Contrast on, each colour now carries one shape, the same in every game (Trio uses R, P, G). With it off
+nothing is drawn differently.
 
 ![Codebreaker](accessibility/06-colour-codebreaker.jpg)
 ![Colour Flood](accessibility/07-colour-flood.jpg)
 ![Chroma Lines](accessibility/08-colour-chroma-lines.jpg)
 ![Ball Tracker](accessibility/09-colour-ball-tracker.jpg)
+![Topsy-Turvy, Landing Lights, Polypotions, Snap, Trio](accessibility/23-colour-more-games.jpg)
+
+The shapes, with Increase Contrast on:
+
+![Nine games with their marks](accessibility/24-colour-marks-on.jpg)
 
 Checked and fine, because shape or a mark says the same: Coral Pop, Gemstone, Spacewalk, Tessellate, Roofbound, Crowns.
 
-### 8. Contrast under 4.5:1
+### 11. Contrast under 4.5:1
 
 Measured against the pixels behind the letters. Large text counts the same: DESIGN.md asks 4.5:1 for all of it.
 
@@ -141,7 +183,7 @@ Measured against the pixels behind the letters. Large text counts the same: DESI
 Checkout's ring numbers read well by eye (white on the black ring), so its figure needs a second look before any change. Outlined
 display words ("Lightning") and numbers filled with a gradient (Gold Rush, Home Run, Spacewalk) read as 1.0 by the tool and are not findings.
 
-### 9. Buttons under 44x44
+### 12. Buttons under 44x44
 
 | Control | Size | Fix without changing the look |
 | --- | --- | --- |
@@ -154,45 +196,40 @@ display words ("Lightning") and numbers filled with a gradient (Gold Rush, Home 
 | Topsy-Turvy, Blueprint, Chroma Lines, Loopline, Iron Wall boxes: Continue | 40 to 43 tall | where nothing is beside it |
 | Circuit Duel at 375: the overdrive strip | 367x40 | no: the board is above, the edge below |
 | Bomb Defusal at 375: clue cards | 182x43 | no: they touch each other |
+| Username: colour swatches | 39x40 | no: eight in a row |
+| Room settings and Brain: filter chips | 40 to 42 tall | no: rows 6 px apart |
 
 ![Small buttons](accessibility/18-small-buttons.jpg)
 
-### 10. No label for a screen reader
+### 13. No label for a screen reader
 
 The canvas behind Pull!'s finish and box, and the course maps on Downhill's and Slipstream's results, are neither named nor hidden.
 Every button the tool met has a name.
 
 ![Downhill's results map](accessibility/19-unlabelled.jpg)
 
-### 11. The results strip
-
-"Breakdown" breaks mid-word ("Breakdow / n"), shrinks to 10 px, or lies over the line beside it, depending on the length of that line.
-Seen with the settings off too, so it is a look, and Joe's call. `ScoreStrip.tsx`, `reveal-strip.css`, `FitText.tsx`.
-
-![Four results strips](accessibility/13-strip-breakdown.jpg)
-
-### 12. The Divide's results
+### 14. The Divide's results
 
 "Deep capture chains" leaves no room for "20/20", which falls into one character a line (390) or off the edge (375). Settings on or
 off. The box already calls this part "Deep chains", which fits. `src/puzzles/divide.tsx`.
 
 ![The Divide's parts](accessibility/14-divide-row.jpg)
 
-### 13. Text under 10 px
+### 15. Text under 10 px
 
 Results pictures at 375: The Divide's map (6 px), Bomb Defusal's little bomb (6 to 10 px), Charge & Bank's chart (7.6 px), Curl Champ's
 stone numbers (8.6 px), Codebreaker's "Code" and "Free" (8.9 px). At 390 The Divide and Bomb Defusal stay under 10.
 
 ![Small text on five results pages](accessibility/17-small-text.jpg)
 
-### 14. Results that run below the fold
+### 16. Results that run below the fold
 
 The last line sits under the buttons with nothing to say the page scrolls: Five Hands ("185 + 30 = 200"), Free Cell ("Cards home"),
 Mahjong ("Pairs taken"), Crazy Golf (the map's key).
 
 ![Four results pages](accessibility/15-cut-results.jpg)
 
-### 15. Flashing with the settings off
+### 17. Flashing with the settings off
 
 The code holds loops faster than three a second in Turntable's solved lights, the launch screen's sparks and several arcade games. Size
 matters as well as speed: small lights are safe where a whole screen isn't. The settings-off pass measures how much of the screen
@@ -202,13 +239,14 @@ changes and fills this in.
 
 ## Seen on the way, not accessibility
 
-- The results under the strip are empty in Night Shift, Alley Roll, Bin Toss, Bullseye and Gold Rush in this harness. It may be the
+- The results under the strip are empty in Night Shift, Alley Roll, Bin Toss, Bullseye, Gold Rush, Swerve and
+  Touchdown in this harness. It may be the
   harness's practice answer, not the app; worth one look on a phone.
 
 ## For Joe to decide
 
 1. **Colour marks and stronger contrast for everyone?** The looks are signed off, so both are drawn only when the phone asks for more
    contrast (iOS: Increase Contrast). iOS's own "Differentiate Without Colour" can't be read by a web page. I recommend marks always on
-   in Codebreaker and Chroma Lines, as those can't be played without them.
-2. The strip's Breakdown button (11), The Divide's label (12), small results text (13) and the fold (14) change how things look.
-3. The controls in 9 marked "no" need a layout change.
+   in Codebreaker, Chroma Lines, Topsy-Turvy, Landing Lights and Polypotions, as a colour-blind player can't play those without them.
+2. The Divide's label (14), small results text (15) and the fold (16) change how things look.
+3. The controls in 12 marked "no" need a layout change.
