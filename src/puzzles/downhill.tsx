@@ -37,6 +37,7 @@ import type { DownhillPuzzleData } from "@/lib/duel/types";
 import { DownhillRunPicture } from "./downhillRunPicture";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { downhill3HoldMs } from "@/lib/arcade/downhill3End";
+import { loadDownhillFlat } from "@/lib/arcade/downhill3Skier.renderer";
 import { downhillRoundEnd } from "./downhillBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
@@ -196,6 +197,19 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
     started.current = true;
   });
 
+  // Its three sheets of pictures for the flat view, asked for as the course opens.
+  useEffect(() => {
+    if (long) loadDownhillFlat();
+  }, [long]);
+  const sounds = useMemo(
+    () => (): ReturnType<typeof downhillSounds> => {
+      const inner = downhillSounds();
+      if (!import.meta.env?.DEV) return inner;
+      return { ...inner, frame: (state, running) => (((window as unknown as { __DUELZ_DOWNHILL_STATE__?: DownhillState }).__DUELZ_DOWNHILL_STATE__ = state), inner.frame(state, running)) };
+    },
+    [],
+  );
+
   const tilting = () => tilt.status === "on" && tiltLean.current !== null;
   /** The lean the controls ask for now: a steering finger first, then keys, then tilt, else straight. */
   const wanted = (): number => {
@@ -301,7 +315,7 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
       fitWorld
       scene={long ? downhillDayScene : downhillScene}
       ambient={downhillAmbient}
-      sounds={downhillSounds}
+      sounds={sounds}
       // The finishes play out in the world before the reveal (the gallery: the hockey stop, the bulbs and UNDER PAR on a
       // finish; the floodlights going out and TIME at the buzzer). Display only: the answer is the run as it ended.
       endHoldMs={(state: DownhillState) => (long && state.ended ? downhill3HoldMs(state) : state.ended === 1 ? DOWNHILL_WIN_HOLD_MS : state.ended === 2 ? DOWNHILL_LOSS_HOLD_MS : 0)}

@@ -1,20 +1,19 @@
 /**
  * Downhill's round end as its drawings read it (downhillRev 3; looks build, December 2026; display only: nothing here is
- * stored, scored or replayed). Crossing the finish line is the win (outcomes.data.ts). A run the clock ends is lost: on
- * a penalty when a missed gate was the last thing to set him back, else on the clock.
+ * stored, scored or replayed). Crossing the finish line is the win (outcomes.data.ts). A run the clock ends is lost to
+ * whatever set him back last (downhillSetback): a missed gate, a split behind par, or the clock when neither happened.
  */
+import { downhillSetback } from "@/lib/roundEnd/downhillSetback";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
-import type { DownhillState } from "./downhill";
+import { DOWNHILL_REV, type DownhillState } from "./downhill";
 
-/** `slower` (a rival's better time) is drawn, and never dealt: the run does not know another player's time. */
 export type DownhillLossCause = "clock" | "penalty" | "slower";
 
-export function downhillOutcome(s: Readonly<DownhillState>): RoundOutcome {
-  if (s.ended === 1) return { result: "win" };
-  // The moments that set a skier back: 2 a missed gate, 3 a pole, 5 the fence.
-  const last = [...s.pops].reverse().find((p) => p.k === 2 || p.k === 3 || p.k === 5);
-  return { result: "loss", cause: s.missed > 0 && last?.k === 2 ? "penalty" : "clock" };
+/** Null for a deal older than downhillRev 3: the finish was not made for it, so it keeps its own end. */
+export function downhillOutcome(s: Readonly<DownhillState>): RoundOutcome | null {
+  if (s.rev < DOWNHILL_REV) return null;
+  return s.ended === 1 ? { result: "win" } : { result: "loss", cause: downhillSetback(s) };
 }
 
 /** How long each finish runs (ms). */
@@ -26,7 +25,6 @@ export function mtnEndPlace(s0: number, x0: number, finishS: number, won: boolea
   const run = won ? MTN_STOP.win : MTN_STOP.loss, tau = 0.3, k = Math.exp(-Math.max(0, t) / tau);
   return { s: (won ? finishS : s0) + run * (1 - k), x: x0, v: (run / tau) * k };
 }
-
 
 export interface DownhillEnd {
   win: boolean;
@@ -59,5 +57,5 @@ export function shadeRound(ctx: CanvasRenderingContext2D, w: number, h: number, 
 /** The finish's own length for a run that has ended, in either view. */
 export function downhill3HoldMs(s: Readonly<DownhillState>): number {
   const o = downhillOutcome(s);
-  return DOWNHILL3_FINISH_MS[o.result === "win" ? "win" : (o.cause as DownhillLossCause)];
+  return DOWNHILL3_FINISH_MS[o?.result === "loss" ? (o.cause as DownhillLossCause) : "win"];
 }

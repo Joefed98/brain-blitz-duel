@@ -62,7 +62,7 @@ export function DownhillBox() {
       <div className="dh-box-parts">
         {box.parts.map((part) => (
           <p key={part.name} className="dh-box-part">
-            <b>{part.shown ?? ""}</b>
+            <b data-words={part.value === null || undefined}>{part.text}</b>
             <span>{part.name}</span>
           </p>
         ))}

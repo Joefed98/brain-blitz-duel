@@ -16,7 +16,7 @@ import { cameraMatrices, project } from "../projection";
 import type { ThreeView } from "../view";
 import type { V3 } from "./athleteRig";
 import { dh3dHeading, dh3dMps, dh3dPlayPose, dh3dRing, dh3dS, dh3dWidths, dh3dX, easeK, type DownhillCamEase } from "./downhill3dLayout";
-import { buildCaptain, poseMix, type Captain, type PoseName } from "./downhill3dWorld";
+import { SkiCaptain } from "./downhillCaptain";
 import { mtnFill, mtnHill } from "./downhillMtnLayout";
 import { MountainWorld } from "./downhillMtnWorld";
 import { aimSun, freeTextures, glow, lerp, Puffs, smooth } from "./nightKit";
@@ -63,7 +63,7 @@ class Tracks {
 
 export class DownhillMtnView implements ThreeView<DownhillState> {
   readonly world: MountainWorld;
-  private readonly cap: Captain;
+  readonly cap: SkiCaptain;
   private readonly hill: DvHill;
   private readonly finishS: number;
   private readonly tracks = new Tracks();
@@ -81,12 +81,12 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
   private shade = 0;
   private readonly over2d: HTMLCanvasElement | null;
 
-  constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement | null, props: PropSet | null, state: Readonly<DownhillState>) {
+  constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement | null, captain: PropSet | null, state: Readonly<DownhillState>) {
     const s = host.scene, plan = state.plan;
     this.finishS = dh3dS(plan.finish);
     this.hill = mtnHill(dvHill(plan), this.finishS);
     this.world = new MountainWorld(host, { gates: plan.gates, finish: plan.finish, lv: state.lv }, this.hill, dh3dWidths(state.rev));
-    this.cap = buildCaptain(props);
+    this.cap = new SkiCaptain(captain, host.software);
     const px = () => host.renderer?.domElement.height || 800;
     this.billow = new Puffs("#ffffff", px, { op: 0.9, snow: true }); // design-lint-ignore: 3D game art (thrown snow)
     this.grains = new Puffs("#ffffff", px, { hard: true }); // design-lint-ignore: 3D game art (thrown snow)
@@ -109,15 +109,15 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
   }
 
   /** His pose: standing, folded into the tuck, and his poles swinging to each beat while the skis run flat. */
-  private pose(state: Readonly<DownhillState>, pushAge: number, half: boolean): Partial<Record<PoseName, number>> {
-    const t = this.ease.tuck, w: Partial<Record<PoseName, number>> = { stand: 1 - t, tuck: t };
+  private pose(state: Readonly<DownhillState>, pushAge: number, half: boolean): { tuck: number; plant: number; drive: number } {
+    const w = { tuck: this.ease.tuck, plant: 0, drive: 0 };
     if (pushAge < 0.75) {
       const k = half ? 0.7 : 1, drive = pushAge < 0.24 ? easeK(pushAge, 0, 0.2) : 1 - easeK(pushAge, 0.24, 0.75), plant = 1 - easeK(pushAge, 0, 0.2);
-      return { stand: Math.max(0.05, 1 - (plant + drive) * k), plant: plant * k, drive: drive * k };
+      return { ...w, plant: plant * k, drive: drive * k };
     }
-    if (state.flat > 0 && !state.ended && t < 0.3) {
+    if (state.flat > 0 && !state.ended && w.tuck < 0.3) {
       const { off } = downhillBeat(state.flat), to = off <= 0 ? -off : DH_BEAT - off, reach = (1 - smooth(2, 22, to)) * 0.75;
-      return { stand: 1 - reach, plant: reach };
+      return { ...w, plant: reach };
     }
     return w;
   }
@@ -153,7 +153,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     const last = [...state.pops].reverse().find((p) => p.k === 7 || p.k === 8), pushAge = last && !over ? (state.tick - last.t) / 60 : 9;
     this.ease.push = Math.max(0, 1 - Math.abs(pushAge - 0.35) / 0.6) * (last?.k === 8 ? 0.7 : 1);
 
-    this.cap.pose(poseMix(this.pose(state, pushAge, last?.k === 8)), { lean, speed: Math.min(1, Math.max(win && over ? 0.25 : 0, v / 32)), t: over ? state.tick / 60 + t : state.tick / 60, plough: 0 });
+    this.cap.pose({ ...this.pose(state, pushAge, last?.k === 8), lean, rest: home ? smooth(0.2, 1.1, t) : 0 }, over ? state.tick / 60 + t : state.tick / 60, Math.min(1, v / 32));
     this.cap.rotation.set(-Math.atan(hill.slope(s)) * 0.6, -h, 0, "YXZ");
     this.cap.position.set(x, hill.y(s), -s);
 
@@ -270,6 +270,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
   dispose(): void {
     freeTextures(this.host.scene);
     this.world.dispose();
+    this.cap.dispose();
     this.over2d?.remove();
     this.host.dispose();
   }

@@ -15,7 +15,7 @@ import type { DvHill } from "@/lib/arcade/downhillView";
 import type { ThreeHost } from "../host";
 import type { V3 } from "./athleteRig";
 import { DH3D, dh3dS, dh3dX, type Dh3dWidths } from "./downhill3dLayout";
-import { MTN_ARCH, mtnBeam, MTN_PALE, MTN_SPLIT_AHEAD } from "./downhillMtnLayout";
+import { MTN_ARCH, mtnBeam, MTN_PALE, MTN_SPLIT_AHEAD, MTN_START, MTN_TRUSS } from "./downhillMtnLayout";
 import { canvasTex, clamp, crowd, dome, envFrom, fbm, glow, lerp, lit, merge, noise2, paint, painted, rng, smooth, sun, type Atlas, type Crowd, type Fan } from "./nightKit";
 
 const N = noise2(31);
@@ -363,6 +363,7 @@ export class MountainWorld {
     });
     this.ground(F);
     this.nets(F);
+    this.start();
     course.gates.forEach((g, i) => this.gate(course.lv, g, i));
     for (const k of downhillSplitGates(course.gates.length)) this.arch(dh3dS(course.gates[k - 1]!.y) + MTN_SPLIT_AHEAD);
     this.finish(F);
@@ -373,6 +374,26 @@ export class MountainWorld {
     if (!this.soft) return new MeshStandardMaterial({ envMapIntensity: 0.75, ...p });
     const { roughness: _r, metalness: _m, envMapIntensity: _e, ...rest } = p as Record<string, unknown>;
     return new MeshLambertMaterial(rest);
+  }
+  /** The start gate: a navy post each side with a gold cap and its lamps (the last one still dark), and the red wand he pushes through. */
+  private start(): void {
+    const { x, tall, r, lamps, wand } = MTN_START, y = this.hill.y(0), what: Object3D[] = [];
+    const navy = this.std({ color: "#17235c", roughness: 0.35 }), gold = this.std({ color: "#c79a24", roughness: 0.4 }), red = this.std({ color: "#e0342a", roughness: 0.5 }), on = lit("#ff5a36", 1.25), off = this.std({ color: "#0d1536", roughness: 0.4 }); // design-lint-ignore: 3D game art (the start gate)
+    const put = (g: BufferGeometry, m: Material, at: V3): Mesh => {
+      const q = new Mesh(g, m);
+      q.position.set(...at);
+      q.castShadow = !this.soft;
+      what.push(q);
+      return q;
+    };
+    const post = new CylinderGeometry(r, r, tall, 20), cap = new CylinderGeometry(r * 1.12, r * 1.12, 0.1, 20), bulb = new SphereGeometry(0.07, 14, 10);
+    for (const e of [-1, 1]) {
+      put(post, navy, [e * x, y + tall / 2, 0]);
+      put(cap, gold, [e * x, y + tall, 0]);
+      lamps.forEach((h, i) => put(bulb, i < 2 ? on : off, [e * x, y + h, r]));
+    }
+    put(new CylinderGeometry(0.022, 0.022, x - 0.3, 8).rotateZ(Math.PI / 2), red, [-(x + 0.3) / 2, y + wand, 0.02]);
+    this.keep(-30, 30, ...what);
   }
   /** Paler paint, never see-through: every edge of a later gate stays hard. */
   private pale(m: Material, k: number): Material {
@@ -493,8 +514,8 @@ export class MountainWorld {
   }
 
   /** A timing arch: a white truss higher than the camera rides, the time on its navy board. */
-  private arch(s: number): void {
-    const y = this.hill.y(s), W = this.wide.fence + 0.9, h = mtnBeam(this.hill, s), z = -s, gs: BufferGeometry[] = [];
+  private arch(s: number, last = false): void {
+    const y = this.hill.y(s), W = this.wide.fence + 0.9, h = last ? MTN_TRUSS.tall : mtnBeam(this.hill, s), z = -s, gs: BufferGeometry[] = [];
     for (const e of [-1, 1]) gs.push(bar([e * W, y - 0.5, z], [e * W, y + h, z], 0.16, 10));
     for (const [a, b] of [[0, 0.25], [0, -0.25], [0.62, 0]] as const) gs.push(bar([-W, y + h + a, z + b], [W, y + h + a, z + b], 0.055));
     const n = Math.round((2 * W) / 1.1), d = (2 * W) / n;
@@ -514,6 +535,10 @@ export class MountainWorld {
     this.keep(s, s, truss, board);
     this.splits.push({ s, board, text, said: "-" });
     this.say(this.splits.length - 1, null);
+    if (!last) return;
+    // The one past the finish keeps its bolt: nothing is timed there.
+    this.splits.pop();
+    board.scale.multiplyScalar(MTN_TRUSS.board);
   }
   /** What a split's board says: the bolt until the split is in, then the time and how it stands. */
   say(i: number, words: { time: string; gap: string; good: boolean } | null): void {
@@ -608,6 +633,7 @@ export class MountainWorld {
       bits.push(m, f);
     }
     this.keep(F - 60, s, ...bits);
+    this.arch(s + MTN_TRUSS.past, true);
     for (const c of this.steeples(F)) this.church(c.x, c.s);
   }
 

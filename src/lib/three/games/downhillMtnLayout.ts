@@ -20,6 +20,8 @@ export function mtnHill(hill: DvHill, finishS: number): DvHill {
 
 /** The red arch stands this far past the line; a timing arch this far past its split's gate, so its time can be read. */
 export const MTN_ARCH = 58;
+/** The start gate he leaves: a lamp post each side of him this far out, this tall and this thick (m); its lamps up it, and the red wand's height. */
+export const MTN_START = { x: 1.2, tall: 1.3, r: 0.13, lamps: [1.06, 0.84, 0.62], wand: 0.5 } as const;
 export const MTN_SPLIT_AHEAD = 52;
 /**
  * How high a timing arch's beam stands over the snow at `s` (m): above the chase camera's own path as it rides under, so
@@ -30,6 +32,11 @@ export function mtnBeam(hill: DvHill, s: number): number {
   for (let d = -10; d <= 10; d += 2) eye = Math.max(eye, dh3dPlayPose(0, s + DV3_CAM.back + d, 0, { tuck: 0, push: 0 }, 0.5, hill).eye[1] - hill.y(s));
   return eye + 1.2;
 }
+
+/** The truss past the red arch, in both views: metres past it, how high its beam stands, how big its bolt board is. */
+export const MTN_TRUSS = { past: 14, tall: 10.4, board: 1.6 } as const;
+/** How high up the two flag poles the flat view's gold light stands at the win (m). */
+export const MTN_GOLD = 3;
 
 /** How paint pales with each gate after the next one (0 = the next gate, full colour). */
 export const MTN_PALE = [0, 0.3, 0.46, 0.58, 0.66] as const;

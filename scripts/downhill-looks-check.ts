@@ -4,27 +4,30 @@
  *
  *  1. The bounds rule (CLAUDE.md rule 3), on a dealt course of every level: each gate side's drawn poles and panel reach
  *     within 2 px of the sim's own solid span (downhillPoles, DH_PANEL_W, DH_POLE_R) through the play camera, beside him.
+ *     The Captain, standing or tucked, keeps his joints (shoulders to boots) inside the sim's disc across the hill too.
  *  2. The way is clear: from the start to the line nothing but the gates and the nets stands inside the sim's fences, the
  *     nets stand on them, and every timing arch's beam hangs over the camera's own path.
  *  3. Observe only (rule 1): the end readings, the split boards and the finish places leave the state byte-identical.
- *  4. The end: crossing the line is the win; out of time is the clock, or the penalty when a missed gate came last; the
- *     finish lengths are 2.5 to 4 seconds; he only ever slides forward and stands still at the end.
+ *  4. The end: crossing the line is the win; out of time reads as the shared downhillSetback does: a missed gate, a split
+ *     behind par, or the clock when neither happened; an older deal has no such end; the finish lengths are 2.5 to 4 seconds; he only ever slides forward and stands still at the end.
  *  5. The first two stamps keep their night view, and the flat view's files import no three.js.
  *
  *   bun scripts/downhill-looks-check.ts
  */
 import { readFileSync } from "node:fs";
 import { Box3, InstancedMesh, Matrix4, Mesh, Scene, Vector3, type Object3D } from "three";
-import { downhillGameFor, downhillPoles, DH_PANEL_W, DH_POLE_R, type DownhillLevel, type DownhillState } from "../src/lib/arcade/downhill";
+import { downhillGameFor, downhillPoles, downhillSplitGates, downhillSplitPar, DH_PANEL_W, DH_POLE_R, type DownhillLevel, type DownhillState } from "../src/lib/arcade/downhill";
 import { downhillEnd, downhillOutcome, DOWNHILL3_FINISH_MS, mtnEndPlace } from "../src/lib/arcade/downhill3End";
 import { downhillSplitShown } from "../src/lib/arcade/downhillBest";
 import { DV3_CAM, dvHill, dvX } from "../src/lib/arcade/downhillView";
 import { DOWNHILL3_DEAL } from "../src/lib/duel/downhillDealV3.server";
 import { ROUND_END_FINISH_MAX_MS, ROUND_END_FINISH_MIN_MS } from "../src/lib/roundEnd/timing";
 import { finishLength } from "../src/lib/roundEnd/types";
-import { dh3dPlayPose, dh3dS, dh3dWidths } from "../src/lib/three/games/downhill3dLayout";
+import { DH3D, dh3dPlayPose, dh3dS, dh3dWidths } from "../src/lib/three/games/downhill3dLayout";
 import { mtnHill } from "../src/lib/three/games/downhillMtnLayout";
 import { MountainWorld } from "../src/lib/three/games/downhillMtnWorld";
+import { CAP_M, SKI_POSES } from "../src/lib/three/games/sportsCaptainPose";
+import { captainJoints } from "../src/lib/three/captainPose";
 import type { ThreeHost } from "../src/lib/three/host";
 import { downhillRoundEnd } from "../src/puzzles/downhillBox";
 import { states } from "./shots/stills/downhill";
@@ -83,13 +86,21 @@ for (const level of LEVELS) {
   netOff = Math.max(netOff, Math.abs(net - fence));
 }
 ok(sides > 200 && worst <= 2, `the gates' drawn sides: ${sides}, at most ${worst.toFixed(2)} px off the sim's`);
+// Him: from the poses alone, so no model is needed; the pictures of the flat view are cut from the same poses.
+let wide = 0;
+for (const name of ["stand", "tuck", "rest"] as const) {
+  const j = captainJoints(SKI_POSES[name].pose);
+  for (const s of [j.L, j.R]) for (const p of [s.shoulder, s.elbow, s.hip, s.knee, s.ankle]) wide = Math.max(wide, Math.abs(p[1]) * CAP_M);
+}
+const past = Math.max(0, (wide - DH3D.skierR) * PX);
+ok(past <= 2, `the Captain upright: his joints reach ${wide.toFixed(2)} m to a side, the sim's disc ${DH3D.skierR.toFixed(2)} m (${past.toFixed(2)} px past it)`);
 ok(things > 2000 && inside === 0, `a clear way: ${things} things drawn, ${inside} inside the fences before the line`);
 ok(netOff < 0.01, `the nets stand on the sim's fences (${netOff.toFixed(3)} m off)`);
 ok(low > 0, `the timing arches' boards hang ${low.toFixed(2)} m over the camera's path at least`);
 
 const all = states("normal"), last = all[all.length - 1]!, cause = (s: DownhillState) => {
   const o = downhillOutcome(s);
-  return o.result === "loss" ? o.cause : "win";
+  return o?.result === "loss" ? o.cause : (o?.result ?? "none");
 };
 let moved = 0;
 for (let i = 0; i < all.length; i += 9) {
@@ -102,10 +113,13 @@ for (let i = 0; i < all.length; i += 9) {
 }
 ok(moved === 0, `observe only: ${Math.ceil(all.length / 9)} states byte-identical after every reading`);
 ok(last.ended === 1 && cause(last) === "win", "crossing the line is the win");
-const mid = { ...all[2000]!, ended: 2, missed: 0, pops: [] } as DownhillState, pop = (k: number, t: number) => ({ ...(last.pops[0] ?? {}), k, t }) as DownhillState["pops"][number];
+const mid = { ...all[2000]!, ended: 2, splits: [] } as DownhillState;
 ok(cause(mid) === "clock", `out of time alone reads as ${cause(mid)}`);
-ok(cause({ ...mid, missed: 1, pops: [pop(3, 100), pop(2, 900)] }) === "penalty", "out of time after a missed gate reads as the penalty");
-ok(cause({ ...mid, missed: 1, pops: [pop(2, 100), pop(3, 900)] }) === "clock", "out of time when a pole set him back last reads as the clock");
+ok(cause({ ...mid, gmask: mid.gmask & ~(1 << (mid.next - 1)) }) === "penalty", "out of time after a missed gate reads as the penalty");
+const split = downhillSplitGates(mid.plan.gates.length)[0]!, late = { ...all.find((s) => s.next > split)!, ended: 2, splits: [downhillSplitPar(mid.plan, 0) + 60] } as DownhillState;
+ok(cause(late) === "slower", `out of time with the last split behind par reads as ${cause(late)}`);
+ok(cause({ ...late, gmask: late.gmask & ~1 }) === "slower" && cause({ ...late, gmask: late.gmask & ~(1 << (split - 1)) }) === "penalty", "the one further down the hill counts, the missed gate on a tie");
+ok(cause({ ...mid, rev: 2 }) === "none" && cause({ ...last, rev: 2 }) === "none", "a deal older than downhillRev 3 keeps its own end");
 const ms = [{ result: "win" } as const, ...(["clock", "penalty", "slower"] as const).map((k) => ({ result: "loss", cause: k }) as const)].map((o) => finishLength(downhillRoundEnd.finishMs, o));
 ok(ms.every((x) => x >= ROUND_END_FINISH_MIN_MS && x <= ROUND_END_FINISH_MAX_MS), `finish lengths ${ms.join(", ")} ms`);
 let forward = true;

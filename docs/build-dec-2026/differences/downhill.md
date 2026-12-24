@@ -1,36 +1,54 @@
-# Downhill (`downhill`): what still differs from the signed pictures
+# Downhill (`downhill`): built against signed
 
-Built on downhillRev 3, view only: no stamp, input or score changed. Compared by eye at 390x844 and 375x667 with
-`scripts/shots/looks-stills.ts` (the shared compare tool has not landed yet). Most visible first.
+Sheets: `docs/design/build-sheets-dec-2026/downhill/`, made by `bun scripts/shots/signed-compare.ts downhill` from real play.
+The top level is what players get today, the flat view, because the 3D switch is off for every arcade game
+(`src/config/threeConfig.ts`); its Captain, chalets, spruces, church, people and peaks are pictures cut from the 3D view.
+`3d/` holds the 3D view, switched on for the shot. Built on downhillRev 3, view only: no stamp, input or score changed.
 
-1. **The gates ahead.** Signed: eight or so gates climb the screen close together, the next one about 140 px wide just above
-   the skier. Ours: the dealt course sets them 40 to 60 m apart, so the next gate is usually 80 to 100 px wide near the top
-   third and grows as he reaches it. Closer gates are another course, which needs a stamp.
-2. **The Captain.** Today's model stays until the final 3D Captain lands (stage 2): plain cape, short dark skis, narrower
-   carve, no arm thrown high.
-3. **The skier's size.** Signed: about 120 px tall in a carve at 390 wide. Ours: 80 to 95 px. The camera is the one already
-   built and proved for the signed picture (`DV3_CAM`); it was left alone, as the build note says.
-4. **The village and arch.** Signed: church, arch and crowd in sight on every frame. Ours: the course is 1.7 km, so they come
-   into view at the foot; on the way down each hamlet has its own chalets and church, and the crowd stands at the start and
-   both splits.
-5. **The timing arch.** Signed: it fills two thirds of the width as the time shows. Ours: it stands 52 m past the split's
-   gate so the time can be read coming up to it, about 100 px wide when the time appears and growing until he passes under.
-6. **The finish line's flagged poles.** Signed: a red pole with a chequered flag at each side of the screen. Ours: they stand
-   on the nets, 27 m apart, because the whole width is the finish line in the game; they are off the sides of the screen
-   in the last frame. The snow bursts beside him instead.
-7. **The clock loss.** Signed: he holds his carve beside a red gate. Ours: he stops wherever he was.
-8. **The penalty loss.** Signed: at the finish line. Ours: crossing the line is the win (outcomes.data.ts), so it plays on
-   the slope when time runs out and a missed gate was the last thing to cost him. The red flag is the signed one.
-9. **The slower loss** is drawn and registered, and nothing deals it: the run does not know another player's time.
-10. **The box's words and figures.** The parts carry their stored names ("Finish", "Time") for the signed "Course completed"
-    and "Adjusted time", and the result line is the stored one, with no place in it. The figures are Archivo, not the
-    picture's typewriter face (one font).
-11. **The push beat** stays, as two blue rings pressed into the snow round his boots: the how-to tells players to push as
-    the rings meet, and nothing else shows the beat. No signed picture shows it.
-12. **The tilt button** stays, as a round icon in the play area's top right corner. No signed picture shows it.
-13. **The peaks** show less bare rock and no light rays.
-14. **The flat view** (no 3D, or reduced motion): the same day, gates, arches, finishes and box in flat shapes; its peaks and
-    chalets are simpler, and the church's spire runs off the top at the finish.
+The tool lays the easy sheet beside the signed start. Ours is about a second out of the gate there, the earliest the tool can
+hold a live run, so the start gate itself is already behind the camera; it stands round him for the first second of every run.
 
-Taken off the play area on downhillRev 3: the GATES, TIME and KM/H pills, the hint chips, the words (CLEAN, TUCK, PERFECT
-PUSH, MISSED), the lean bar, the finger ghosts, the tuck's turn arcs and the speed streaks. The first two stamps keep theirs.
+Most visible first.
+
+## The course
+
+1. **The gates are further apart.** Signed: eight or so climb the picture close together, the next one about 140 px wide just
+   above the skier. Ours: the dealt course sets them 40 to 60 m apart, so four or five are in sight and the next one is 90 to
+   150 px across near the top third. Closer gates are another course, which needs a new stamp.
+2. **The arch, the bolt board and the crowd come at the end.** Signed: in sight on every picture. Ours: the course is 1.7 km, so
+   they fill the picture only at the foot. On the way down each hamlet has its chalets and church, and people stand at both splits.
+3. **The skier is smaller**: about 95 px high in a turn at 390x844 against about 118 px signed, and about 85 px against 180 px
+   beside the signed start. The camera is the one already built and proved before this build; the build note says to leave it.
+4. **His lean is what the player asks for.** The signed turn is the full 38 degrees with the cape flung out. The same pose is in
+   the game at full lean; the sheets catch him part way into it.
+5. **Two blue rings round his boots** show the push beat. No signed picture has them; the how-to tells players to push as they meet.
+6. **The nets are a plainer orange weave** and stand further out, because the whole width between them can be skied.
+7. **The peaks are softer**, with less bare rock and no light rays.
+8. **The snow's cut lines are finer and straighter**; the signed ones show a few deep grooves.
+
+## Finishes
+
+9. **Win: the two striped flag poles are off the sides of the picture.** They stand on the nets, 27 m apart, because that whole
+   width is the finish line in the game. The gold beams come in from the sides without them.
+10. **Win: the chequered line is about 50 px deep** at 390x844 against 25 px signed, and runs the full width of the picture.
+11. **Win: he crosses where he skied**, so the arch can be left or right of the middle; the signed one is always centred.
+12. **Out of time: the village foot is not in the picture**, because time runs out up the course. The lit pool round him, the darkened
+    slope and the last puff of snow are as signed.
+13. **Penalty: up the course, not at the finish line.** Crossing the line is always 150 or more, so it is always the win. The red
+    flag beside him is the signed one.
+14. **Slower** plays when time runs out with his last split behind par: that is how the shared `downhillSetback` reads it. The
+    signed picture has him at the line behind another skier's time, which the game does not store.
+15. **The header keeps the shared clock (0) and the score.** The signed win shows the game's sign and "1st 51.28" there.
+
+## Box
+
+16. **The part names are the stored ones**: "Course" and "Time" for "Course completed" or "Course progress" and "Adjusted time" or
+    "Finish time". They take one line where the signed ones take two.
+17. **The result line is the stored one**: "finished" or "22% of the course" for "1st place, 51.28 s" and "Time ran out on the slope".
+18. **The figures are Archivo**, not the picture's typewriter face (one font for the app).
+19. **The gantry starts 10 to 15 px higher** than signed. Its width is the same to 3 px.
+20. **The snow on its roof is a little flatter** and its icicles hang inside the board, not over its red edge.
+
+Taken off the play screen because the look carries no text or labels: the GATES, TIME and KM/H pills, the hint chips, the words
+(CLEAN, TUCK, PERFECT PUSH, MISSED), the lean bar, the finger ghosts, the tuck's turn arcs and the speed streaks. The tilt
+button stays as a round icon at the top right on a phone that can tilt.

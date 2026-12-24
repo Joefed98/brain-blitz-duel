@@ -33,7 +33,7 @@ export function stills(id: string): Record<string, Still> {
   const mid = turn(1, 14), out: DownhillState = { ...mid, ended: 2 };
   const parts = (a: number, b: number): [string, number][] => [["Finish", a], ["Time", b]];
   return {
-    start: { state: all[30]!, settle: 16 },
+    start: { state: all[2]!, settle: 16 },
     turn1: { state: turn(-1, 3), settle: 16 },
     turn2: { state: turn(1, 3), settle: 16 },
     split: { state: gate(Math.floor(gates.length / 3) - 1, -40), settle: 16 },

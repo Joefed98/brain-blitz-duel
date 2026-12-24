@@ -19,6 +19,7 @@ import { DV_FLAT, dvHill, type DvHill } from "@/lib/arcade/downhillView";
 import { repaintBeyondFrom } from "@/lib/arcade/downhill.renderer";
 import { drawDownhillHud, DH_HUD_H, DH_HUD_W, type HudFinish } from "@/lib/arcade/downhillHud.renderer";
 import { createHost, type ThreeHost } from "../host";
+import { CAPTAIN_3D_URL } from "../captain3d.data";
 import { loadProps, type PropSet } from "../loader";
 import { cameraMatrices, project, type CameraMatrices, type CameraPose } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
@@ -337,12 +338,13 @@ class DownhillView implements ThreeView<DownhillState> {
 export const threeView: ThreeViewModule<DownhillState> = {
   supports: (state) => state.plan.gates.length >= DH_GATES,
   preload: () =>
-    loadProps(DOWNHILL_3D_URL).then(
+    loadProps(CAPTAIN_3D_URL).then(
       () => undefined,
       () => undefined,
     ),
   async create(canvas, state, onLost) {
-    const props = await loadProps(DOWNHILL_3D_URL).catch(() => null);
+    // The signed look's skier is the shared Captain; the older view has its own models.
+    const props = await loadProps(state.rev >= DOWNHILL_REV ? CAPTAIN_3D_URL : DOWNHILL_3D_URL).catch(() => null);
     const host = createHost(canvas, onLost);
     if (!host) return null;
     // downhillRev 3 has its signed look; the first two stamps keep the view they were played in.
