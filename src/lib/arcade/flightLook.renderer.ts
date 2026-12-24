@@ -703,6 +703,7 @@ export function drawFlightLook(ctx: Ctx, s: FpState, size: Size, view: object): 
   if (fin) {
     drawFinishOver(ctx, now, size);
     drawFinishLight(ctx, now);
+    drawFinishRings(ctx, now);
     drawFinishLast(ctx, now, size);
   }
 }
@@ -735,7 +736,7 @@ function drawFinishOver(ctx: Ctx, now: FpNow, size: Size): void {
   dusk(ctx, size.width, size.height, ramp(fin.t, 120, 1250), { x: c.x, y: c.y, r: c.r * 1.245, ry: c.r * 1.235 });
 }
 
-/** The light a finish adds: gold on the target, the flags and the bow, and two rings opening; a miss's last flash. */
+/** The light a finish adds: gold on the target, the flags and the bow; a miss's last flash. */
 function drawFinishLight(ctx: Ctx, now: FpNow): void {
   const { fin, f } = now;
   if (!fin) return;
@@ -761,6 +762,15 @@ function drawFinishLight(ctx: Ctx, now: FpNow): void {
   }
   lightAt(ctx, f.ox + (f.edge + 356) * u, f.oy + 400 * u, 120 * u, "120,220,255", 0.3 * ramp(t, 300, 900) * (0.2 + 0.8 * fade), 230 * u);
   lightAt(ctx, cx, f.oy + 520 * u, 150 * u, "255,235,150", 0.2 * ramp(t, 300, 900) * fade, 60 * u);
+}
+
+/** A win's two gold rings opening round the target, blended over the picture as signed (added light would turn green on the grass). */
+function drawFinishRings(ctx: Ctx, now: FpNow): void {
+  const { fin, f } = now;
+  if (!fin?.win) return;
+  const { x: cx, y: cy, r } = faceNow(now);
+  const u = f.s;
+  const t = fin.t;
   for (const [from, a] of [[520, 0.6], [760, 0.3]] as const) {
     const k = clamp01((t - from) / 1750);
     const open = 1 - (1 - k) ** 2.2;
@@ -833,6 +843,7 @@ export function drawFlightLookGlow(ctx: Ctx, now: FpNow): void {
 /** Over the 3D field: a finish's warmth or dusk, and what falls last. */
 export function drawFlightLookOver(ctx: Ctx, now: FpNow, size: Size): void {
   drawFinishOver(ctx, now, size);
+  drawFinishRings(ctx, now);
   drawFinishLast(ctx, now, size);
 }
 
