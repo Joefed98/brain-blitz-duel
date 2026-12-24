@@ -2,6 +2,14 @@
  * The app's own server functions, called over HTTP on a dev server (the staged intro demos' save and watcher). As
  * scripts/action-demos-save.ts calls them.
  */
+import { existsSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+/** The recorder's built app (staged-demos-serve.ts), and its server functions' names by their ids. */
+export const APP_DIR = join(tmpdir(), "staged-demos-app");
+export const FN_NAMES = join(APP_DIR, "server-functions.json");
+
 const MODULES = {
   practiceGenerateFn: "/src/lib/duel/practice.functions.ts",
   saveStagedDemoFn: "/src/lib/duel/practice.functions.ts",
@@ -16,6 +24,15 @@ export type DemoCall = (fn: keyof typeof MODULES, data: Record<string, unknown>)
  */
 async function functionIds(origin: string): Promise<Record<keyof typeof MODULES, string>> {
   const ids: Partial<Record<keyof typeof MODULES, string>> = {};
+  if ((await fetch(`${origin}/@vite/client`)).status !== 200 && existsSync(FN_NAMES)) {
+    const built = Object.entries(JSON.parse(readFileSync(FN_NAMES, "utf8")) as Record<string, string>);
+    for (const name of Object.keys(MODULES) as (keyof typeof MODULES)[]) {
+      const id = built.find(([, n]) => n === name)?.[0];
+      if (!id) throw new Error(`the build has no server function ${name}`);
+      ids[name] = id;
+    }
+    return ids as Record<keyof typeof MODULES, string>;
+  }
   for (const path of new Set(Object.values(MODULES))) {
     const res = await fetch(origin + path);
     if (!res.ok) throw new Error(`${origin}${path}: HTTP ${res.status} (is this a dev server, bun run dev?)`);

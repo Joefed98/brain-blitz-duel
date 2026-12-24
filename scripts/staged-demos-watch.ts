@@ -17,7 +17,7 @@ import type { PuzzleType } from "../src/lib/duel/types";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
 import { devServerCall } from "./staged-demos/call";
 import { saveStagedDemos } from "./staged-demos-save";
-import { BOXES_DIR, fixturePath, PLAY_BOXES, type StagedFixture } from "./staged-demos/lib";
+import { BOXES_DIR, fixturePath, onlyLocal, PLAY_BOXES, type StagedFixture } from "./staged-demos/lib";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -82,6 +82,7 @@ async function watch(page: Page, f: StagedFixture, errors: string[]): Promise<Sh
   const stepped = usesArcadeClock(type);
   await page.addInitScript((key) => localStorage.setItem(key, "1"), ONBOARDING_KEY);
   await page.routeWebSocket(() => true, () => undefined);
+  await onlyLocal(page);
   different = [];
   if (stepped) await page.clock.install();
   await page.goto(`${origin}/practice?game=${encodeURIComponent(type)}`, { waitUntil: "domcontentloaded", timeout: 60_000 });

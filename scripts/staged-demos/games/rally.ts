@@ -23,14 +23,14 @@ export default (async (d) => {
   };
   // A return the finger really had to go for.
   const slid = (t: number) => Math.abs(trace[t]!.paddleX - trace[Math.max(0, t - 60)]!.paddleX);
-  const hit = first(1, (a, b) => a.hits > b.hits && slid(a.tick) > 70);
-  const setup = first(hit + 60, (a, b) => a.atk!.setups > b.atk!.setups);
-  const difficult = first(setup + 1, (a, b) => a.atk!.difficults > b.atk!.difficults);
-  const wide = first(difficult + 100, (a, b) => a.hits > b.hits && Math.abs(a.vx) > Math.abs(a.vy) * 0.5);
+  const hit = first(1, (a, b) => a.hits > b.hits && slid(a.tick) > 50);
   const goldReturn = (t: number) => {
     for (let i = t; i > 0; i--) if (trace[i]!.goldHits > trace[i - 1]!.goldHits) return i;
     return t;
   };
+  const setup = first(hit + 60, (a, b) => a.atk!.setups > b.atk!.setups && goldReturn(a.tick) - 110 > hit + 60);
+  const difficult = first(setup + 1, (a, b) => a.atk!.difficults > b.atk!.difficults);
+  const wide = first(difficult + 100, (a, b) => a.hits > b.hits && Math.abs(a.vx) > Math.abs(a.vy) * 0.5);
   d.log({ hit, wide, setup, difficult, end: trace.length });
   await d.press(await d.world(trace[1]!.paddleX, PAD_Y));
   const slides = new Map(plan.events.map((e) => [e.t, async () => d.move(await d.world(e.a, PAD_Y))]));

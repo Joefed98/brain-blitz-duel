@@ -12,10 +12,11 @@
  * is React and CSS. What is played between clips is part of the run and never shown.
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import type { CDPSession, Locator, Page } from "playwright";
 
+import { FN_NAMES } from "./call";
 import { puzzleDef, usesArcadeClock } from "../../src/lib/duel/catalogue";
 import { dealtSignature, stampSignature } from "../../src/lib/duel/dealSignature";
 import { splitPuzzle } from "../../src/lib/duel/secrets";
@@ -74,8 +75,15 @@ type Loose = any;
 
 const TICK_MS = 1000 / 60;
 
+/** Nothing a recording or a watched demo opens leaves this machine: no live project, no analytics. */
+export async function onlyLocal(page: Page): Promise<void> {
+  await page.route((url) => /^https?:$/.test(url.protocol) && url.hostname !== "127.0.0.1" && url.hostname !== "localhost", (route) => route.abort());
+}
+
+let builtNames: Record<string, string> | null = null;
 function serverFnName(url: string): string {
   const id = url.split("/_serverFn/")[1]?.split("?")[0] ?? "";
+  if (/^[0-9a-f]{64}$/.test(id)) return (builtNames ??= JSON.parse(readFileSync(FN_NAMES, "utf8")) as Record<string, string>)[id] ?? id;
   try {
     return Buffer.from(decodeURIComponent(id), "base64").toString("utf8");
   } catch {
@@ -107,7 +115,7 @@ const PAGE_SIDE = `(async ({ engine }) => {
     return null;
   };
   if (engine) {
-    const mod = await import("/src/lib/arcade/engine.ts");
+    const mod = window.__stagedModules["/src/lib/arcade/engine.ts"];
     sd.encode = mod.encodeInputEvents;
     mod.holdInputsTo({ event: (e, log) => { sd.log = log; return true; }, tap: (t, log) => { sd.taps = log; return true; } });
   }
@@ -189,6 +197,7 @@ export class Driver {
       })().catch((e: Error) => console.log(`  (${name.slice(-60)}: ${e.message})`));
     });
     await page.routeWebSocket(() => true, () => undefined);
+    await onlyLocal(page);
     await page.route("**/_serverFn/**", (route) => {
       const request = route.request();
       if (/practiceGenerate/.test(serverFnName(request.url()))) return route.continue({ postData: exampleBody(request.postData() ?? "") });
@@ -221,7 +230,16 @@ export class Driver {
     }
     if (JSON.stringify(this.dealt()) !== JSON.stringify(this.pub)) throw new Error(`${this.game}: the page was not dealt this tree's example`);
     await page.evaluate(`(${PAGE_SIDE})(${JSON.stringify({ engine: this.engine })})`);
-    if (this.engine) await this.skipTo((s) => s !== null, 300);
+    if (this.engine) {
+      this.followed = -1;
+      // The game's code and pictures may still be on their way: the stopped clock waits for them, a tick at a time.
+      for (let i = 0; (await this.state()) === null; i++) {
+        if (i > 200) throw new Error(`${this.game}: its sim never started`);
+        await page.waitForTimeout(100);
+        if (i % 5 === 4) await this.step();
+      }
+      this.log(`first seen at tick ${await this.tick()}`);
+    }
     const info = await page.evaluate(() => {
       const sd = (window as Loose).__sd;
       const region = sd.region as HTMLElement;
@@ -275,7 +293,7 @@ export class Driver {
   async state<T = Loose>(): Promise<T> {
     if (this.engine) return (await this.page.evaluate(() => (window as Loose).__sd.state())) as T;
     return (await this.page.evaluate(async (key) => {
-      const { captureStageState, decodeStageValue } = (await import(/* @vite-ignore */ "/src/lib/duel/stageState.ts" as string)) as Loose;
+      const { captureStageState, decodeStageValue } = (window as Loose).__stagedModules["/src/lib/duel/stageState.ts"];
       return decodeStageValue(captureStageState(key));
     }, this.stateKey)) as T;
   }
@@ -309,7 +327,12 @@ export class Driver {
   async follow(at: ReadonlyMap<number, () => Promise<void>>, until: number): Promise<void> {
     const ticks = [...at.keys()].sort((a, b) => a - b);
     for (let now = await this.tick(); now < until; ) {
+      // One whose tick went by (the round's first moments, before the recorder takes over): the last of them, now.
+      const missed = ticks.filter((t) => t > this.followed && t <= now).pop();
+      if (missed !== undefined) await at.get(missed)!();
+      this.followed = Math.max(this.followed, now);
       if (at.has(now + 1)) {
+        this.followed = now + 1;
         await at.get(now + 1)!();
         await this.step();
       } else {
@@ -322,6 +345,7 @@ export class Driver {
       if (await this.over()) return;
     }
   }
+  private followed = -1;
   /** The round's sim no longer moves (it is over). */
   private lastTick = -1;
   private still = 0;
@@ -454,7 +478,7 @@ export class Driver {
   private async noteCrop(): Promise<void> {
     if (this.engine) return;
     const b = await this.page.evaluate(async () => {
-      const { paintedBounds } = (await import(/* @vite-ignore */ "/src/components/moments/demoBounds.ts" as string)) as Loose;
+      const { paintedBounds } = (window as Loose).__stagedModules["/src/components/moments/demoBounds.ts"];
       return paintedBounds((window as Loose).__sd.region);
     });
     if (b) this.crops.push(b);
@@ -477,7 +501,7 @@ export class Driver {
       const p = sd.props();
       let state: string | undefined;
       if (!engine) {
-        const { captureStageState } = (await import(/* @vite-ignore */ "/src/lib/duel/stageState.ts" as string)) as Loose;
+        const { captureStageState } = (window as Loose).__stagedModules["/src/lib/duel/stageState.ts"];
         state = captureStageState(p.stateKey);
       }
       const pre = state === "{}" && sd.all.length ? sd.all.slice() : null;
@@ -528,8 +552,8 @@ export class Driver {
   private async shiftBack(state: string): Promise<string> {
     return this.page.evaluate(
       async ({ state, by }) => {
-        const { fillStageState, captureStageState, clearStageState } = (await import(/* @vite-ignore */ "/src/lib/duel/stageState.ts" as string)) as Loose;
-        const { shiftClock } = (await import(/* @vite-ignore */ "/src/lib/demo/staged.ts" as string)) as Loose;
+        const { fillStageState, captureStageState, clearStageState } = (window as Loose).__stagedModules["/src/lib/duel/stageState.ts"];
+        const { shiftClock } = (window as Loose).__stagedModules["/src/lib/demo/staged.ts"];
         fillStageState("staged-shift", state, (v: unknown) => shiftClock(v, by));
         const out = captureStageState("staged-shift");
         clearStageState("staged-shift");

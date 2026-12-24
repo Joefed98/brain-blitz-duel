@@ -714,6 +714,7 @@ export const saveIntroDemoFn = createServerFn({ method: "POST" })
     const run = String(data.answer ?? "");
     if (!run || run.length > DEMO_MAX_CHARS) throw new Error("Run log is empty or too long.");
     const { pub } = await openDealOrThrow(data.sealed, data.puzzle);
+    await refuseOverStaged(type);
     const { adminDb } = await import("@/lib/data/db.server");
     const { upsertIntroDemo } = await import("@/lib/data/practice.server");
     const { error } = await upsertIntroDemo(await adminDb(), {
@@ -728,6 +729,16 @@ export const saveIntroDemoFn = createServerFn({ method: "POST" })
     if (error) throw new Error("Could not save the demo.");
     return { ok: true };
   });
+
+/**
+ * A saved staged demo that still plays is never replaced by a one-take demo: the older save scripts run from the same
+ * places as the staged one, so running them all in any order leaves the staged demos in place.
+ */
+async function refuseOverStaged(type: string): Promise<void> {
+  const [{ adminDb }, { readIntroDemo }, { isStagedDemo, stagedDemoPlays }] = await Promise.all([import("@/lib/data/db.server"), import("@/lib/data/practice.server"), import("@/lib/demo/staged")]);
+  const { data: row } = await readIntroDemo(await adminDb(), type);
+  if (row && isStagedDemo(row.input_log) && stagedDemoPlays(type, row.puzzle)) throw new Error("A staged demo is saved for this game and still plays.");
+}
 
 /**
  * Dev-only save of a puzzle intro demo: the touches from a practice run on the
@@ -753,6 +764,7 @@ export const savePuzzleDemoFn = createServerFn({ method: "POST" })
     if (example !== INTRO_EXAMPLE_ID) throw new Error("Only the fixed intro example can be saved.");
     const log = JSON.parse(text) as { actions: { t: number }[] };
     const lengthMs = Math.max(0, ...log.actions.map((a) => Number(a.t) || 0));
+    await refuseOverStaged(type);
     const { adminDb } = await import("@/lib/data/db.server");
     const { upsertIntroDemo } = await import("@/lib/data/practice.server");
     const { error } = await upsertIntroDemo(await adminDb(), {
