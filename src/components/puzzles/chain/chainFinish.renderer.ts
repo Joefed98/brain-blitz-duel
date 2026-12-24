@@ -25,7 +25,7 @@ export interface ChainFinishScene {
 type Ctx = CanvasRenderingContext2D;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 export const chainRamp = (p: number, a: number, b: number) => { const t = clamp((p - a) / (b - a)); return t * t * (3 - 2 * t); };
-const GOLD = "255, 196, 70", BLUE = "92, 208, 246";
+const GOLD = "255, 196, 70", BLUE = "98, 206, 232";
 const LIGHTS: Record<ChainColour, string> = { BLUE: "70, 130, 255", RED: "255, 90, 100", GREEN: "54, 196, 140", YELLOW: "255, 214, 80" };
 
 const pictures = new Map<string, HTMLImageElement>();
@@ -99,28 +99,34 @@ function shaft(c: Ctx, x: number, y: number, tx: number, ty: number, near: numbe
 export function drawChainWin(c: Ctx, s: ChainFinishScene, p: number) {
   const { w, h, size } = s, ring = chainNecklace(s.nodes, w, h), fly = (i: number) => chainRamp(p, 0.44 + (i % 7) * 0.012, 0.7 + (i % 7) * 0.012);
   const n = s.nodes.length, links = chainRamp(p, 0.6, 0.76), lamp = { x: w / 2, y: s.head };
-  // The necklace's links, flat under each charm and on edge between, longer where the oval runs down its sides.
+  // The necklace's links, flat under each charm and on edge between, through one another: a link on edge lies over the flat
+  // one behind it and under the one ahead.
   if (links > 0) {
     c.save();
     c.globalAlpha = links;
-    for (const face of [false, true]) for (let k = 0; k < n; k++) {
-      const mid = k + (face ? 0 : 0.5), a = ring.at(mid - 0.25), b = ring.at(mid + 0.25), long = Math.hypot(b.x - a.x, b.y - a.y) * 2, at = ring.at(mid);
-      const lw = long * (face ? 1.3 : 1.36), lh = lw * (face ? 0.76 : 0.92);
-      place(c, linkUrl(face), at.x, at.y, lw, lh, lw / 2, lh / 2, Math.atan2(b.y - a.y, b.x - a.x));
-    }
+    const link = (k: number, face: boolean, half = false) => {
+      const mid = k + (face ? 0 : 0.5), a = ring.at(mid - 0.25), b = ring.at(mid + 0.25), pitch = Math.hypot(b.x - a.x, b.y - a.y) * 2, at = ring.at(mid);
+      const lw = pitch * 1.2, lh = pitch, turn = Math.atan2(b.y - a.y, b.x - a.x);
+      if (!half) return place(c, linkUrl(face), at.x, at.y, lw, lh, lw / 2, lh / 2, turn);
+      const img = picture(linkUrl(face)), iw = img.naturalWidth, ih = img.naturalHeight;
+      if (!img.complete || iw === 0) return;
+      c.save();
+      c.translate(at.x, at.y);
+      c.rotate(turn);
+      c.drawImage(img, 0, 0, iw / 2, ih, -lw / 2, -lh / 2, lw / 2, lh);
+      c.restore();
+    };
+    for (let k = 0; k < n; k++) link(k, true);
+    for (let k = 0; k < n; k++) link(k, false);
+    for (let k = 0; k < n; k++) link(k, true, true);
     c.restore();
   }
   // The light over the finished necklace.
   const lit = chainRamp(p, 0.7, 0.86);
   s.nodes.forEach((node, i) => {
     const t = fly(i), from = s.places[i]!, to = ring.places[i]!, lift = Math.sin(Math.PI * t) * h * 0.03;
-    charm(c, node, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - lift, size * (1 - 0.465 * t), s.tilts[i]! * (1 - t));
+    charm(c, node, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - lift, size * (1 - 0.415 * t), s.tilts[i]! * (1 - t));
   });
-  const last = s.path.at(-1), grow = chainRamp(p, 0.5, 0.78);
-  if (last !== undefined && grow > 0) {
-    const from = s.places[last]!, node = s.nodes[last]!;
-    charm(c, node, from.x + (ring.cx - from.x) * grow, from.y + (ring.cy - 2 - from.y) * grow, size + (ring.gem - size) * grow, s.tilts[last]! * (1 - grow));
-  }
   if (lit > 0) {
     const g = c.createLinearGradient(0, lamp.y - 41, 0, h * 0.93), spread = (h * 0.93 - (lamp.y - 41)) * 0.29;
     g.addColorStop(0, `rgba(214, 190, 120, ${0.36 * lit})`);
@@ -134,9 +140,25 @@ export function drawChainWin(c: Ctx, s: ChainFinishScene, p: number) {
     c.lineTo(w / 2 - spread, h * 0.93);
     c.closePath();
     c.fill();
+  }
+  // The charm that closed the chain, in front of the light.
+  const last = s.path.at(-1), grow = chainRamp(p, 0.5, 0.78);
+  if (last !== undefined && grow > 0) {
+    const from = s.places[last]!, node = s.nodes[last]!;
+    c.save();
+    c.globalAlpha = 1 - 0.14 * lit;
+    charm(c, node, from.x + (ring.cx - from.x) * grow, from.y + (ring.cy - 3 - from.y) * grow, size + (ring.gem - size) * grow, s.tilts[last]! * (1 - grow));
+    c.restore();
+  }
+  if (lit > 0) {
+    // The top charm hangs in front of the lamp.
+    c.save();
+    c.globalAlpha = lit;
+    ring.places.forEach((to, i) => { if (to.y < ring.cy && Math.abs(to.x - w / 2) < 1) charm(c, s.nodes[i]!, to.x, to.y, size * 0.585, 0); });
+    c.restore();
     halo(c, w / 2, ring.cy - ring.gem * 0.6, ring.gem * 0.27, GOLD, 0.75 * lit);
     glint(c, w / 2, ring.cy - ring.gem * 0.6, ring.gem * 0.36, 0.55 * lit);
-    halo(c, w / 2 - ring.gem * 0.35, ring.cy - ring.gem * 0.34, ring.gem * 0.28, "220, 255, 240", 0.6 * lit);
+    halo(c, w / 2 - ring.gem * 0.27, ring.cy - ring.gem * 0.34, ring.gem * 0.26, "226, 255, 240", 0.5 * lit);
     glint(c, w / 2 - ring.gem * 0.28, ring.cy - ring.gem * 0.3, ring.gem * 0.38, 0.75 * lit);
   }
   // The light picking out this board's charms, one after another.
@@ -144,34 +166,38 @@ export function drawChainWin(c: Ctx, s: ChainFinishScene, p: number) {
   if (gone > 0) s.path.forEach((id, k) => {
     const at = s.places[id]!, on = chainRamp(p, 0.02 + (k / Math.max(1, count)) * 0.32, 0.08 + (k / Math.max(1, count)) * 0.32) * gone;
     const final = k === count - 1;
-    if (final) shaft(c, w * 0.79, lamp.y - 4, at.x, h, 6, w * 0.27, LIGHTS[s.nodes[id]!.colour], 0.5 * on, 0.25, true);
+    if (final) shaft(c, w * 0.79, lamp.y - 4, at.x, h, 6, w * 0.27, LIGHTS[s.nodes[id]!.colour], 0.54 * on, 0.16, true);
     else shaft(c, lamp.x, lamp.y - 4, at.x, at.y, 2, size * 0.4, GOLD, 0.42 * on, 0.3);
-    halo(c, at.x, at.y, size * 0.95, GOLD, (final ? 0.75 : 0.62) * on);
-    glint(c, at.x, at.y - size * 0.32, size * 0.95, 0.75 * on);
+    halo(c, at.x - size * 0.06, at.y - size * 0.1, size * 1.08, GOLD, (final ? 0.75 : 0.62) * on);
+    glint(c, at.x - size * 0.13, at.y - size * 0.32, size * 0.95, 0.75 * on);
   });
 }
 
 export function drawChainLoss(c: Ctx, s: ChainFinishScene, p: number) {
-  const { w, h, size, head } = s, dim = chainRamp(p, 0, 0.16), on = chainRamp(p, 0.12, 0.34) * (1 - 0.42 * chainRamp(p, 0.62, 0.86));
+  const { w, h, size, head } = s, dim = chainRamp(p, 0, 0.16), on = chainRamp(p, 0.12, 0.34) * (1 - 0.5 * chainRamp(p, 0.62, 0.86));
   const shade = c.createLinearGradient(0, head, 0, h);
-  shade.addColorStop(0, `rgba(1, 4, 12, ${0.24 * dim})`);
-  shade.addColorStop(1, `rgba(1, 4, 12, ${0.4 * dim})`);
+  shade.addColorStop(0, `rgba(1, 4, 12, ${0.26 * dim})`);
+  shade.addColorStop(1, `rgba(1, 4, 12, ${0.52 * dim})`);
   c.fillStyle = shade;
   c.fillRect(0, head, w, h - head);
   for (const id of s.path) {
     const at = s.places[id]!, far = Math.hypot(at.x - w / 2, at.y - head);
-    shaft(c, w / 2, head - 3, at.x, at.y, 2.5, Math.min(size * 0.62, far * 0.16 + 6), BLUE, 0.42 * on, 0.35);
-    halo(c, at.x, at.y, size * 1.05, BLUE, 0.85 * on);
-    halo(c, at.x - size * 0.12, at.y - size * 0.3, size * 0.4, "214, 246, 255", 0.9 * on);
-    glint(c, at.x, at.y - size * 0.32, size * 0.8, 0.8 * on);
+    shaft(c, w / 2, head - 3, at.x, at.y, 2.5, Math.min(size * 0.62, far * 0.16 + 6), "122, 194, 220", 0.38 * on, 0.3);
+    halo(c, at.x - size * 0.06, at.y - size * 0.06, size * 1.05, BLUE, 0.74 * on);
+    halo(c, at.x - size * 0.2, at.y - size * 0.32, size * 0.42, "214, 246, 255", 0.9 * on);
+    glint(c, at.x - size * 0.13, at.y - size * 0.32, size * 0.95, 0.85 * on);
   }
   // Two links come loose where the chain stopped, and drop.
   if (s.made <= 0) return;
-  for (const k of [0, 1]) {
-    const t = clamp((p - 0.06 - k * 0.05) / 0.62), drop = 1 - Math.pow(1 - t, 1.6), x0 = 20 + (w - 40) * s.made - 14 + k * 18;
-    const x = Math.min(w - 26, x0) + (k ? 6 : -30) * drop, y = head * 0.86 + (h * 0.41 + k * 22 - head * 0.3) * drop, lw = (size * 27) / 70;
+  const from = 20 + (w - 40) * s.made, lw = (size * 27) / 70;
+  for (const [start, drift, floor, turn] of [[0.26, -45, 0.59, 0.35], [0.07, -4, 0.616, -0.35]] as const) {
+    const t = clamp((p - start) / (0.78 - start)), top = head * 0.86;
     if (t <= 0) continue;
-    halo(c, x, y, size * 0.6, "196, 140, 40", 0.3 * Math.min(1, t * 4));
-    place(c, looseLinkUrl(), x, y, lw * 1.38, lw * 1.79, lw * 0.69, lw * 0.9, (k ? -0.35 : 0.35) + (1 - drop) * (k ? 2 : -2));
+    const x = Math.max(24, Math.min(w - 24, from) + drift * t), y = top + (h * floor - top) * t * t;
+    halo(c, x, y, size * 0.72, "196, 140, 40", 0.26 * Math.min(1, t * 6));
+    c.save();
+    c.globalAlpha = 0.82;
+    place(c, looseLinkUrl(), x, y, lw * 1.38, lw * 1.79, lw * 0.69, lw * 0.9, turn * Math.min(1, 0.4 + t));
+    c.restore();
   }
 }

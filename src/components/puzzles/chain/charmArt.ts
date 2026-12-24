@@ -15,13 +15,13 @@ const GEMS: Record<ChainColour, readonly [string, string, string, string]> = {
 /** The outline of a shape, `r` from the middle to its edge (a circle's radius). */
 function outline(shape: ChainShape, r: number): string {
   if (shape === "circle") return `<circle r='${r}'`;
-  if (shape === "square") return `<rect x='${-r * 0.97}' y='${-r * 0.97}' width='${r * 1.94}' height='${r * 1.94}' rx='${r * 0.3}'`;
+  if (shape === "square") return `<rect x='${-r * 0.97}' y='${-r * 0.97}' width='${r * 1.94}' height='${r * 1.94}' rx='${r * 0.36}'`;
   return `<path d='M0 ${-r * 1.03}L${r * 1.16} ${r}H${-r * 1.16}Z' stroke-linejoin='round'`;
 }
 const GLINT: Record<ChainShape, string> = {
   circle: "M-23-8C-20-19-12-24 1-23.500C11-23 6-19-3-15C-11-11.500-15-10-23-8Z",
   square: "M-23.500-9C-24-20-22-23-12-23H4C9-23 9-21 3-18L-10-12.500C-15-10-18-9.500-23.500-9Z",
-  triangle: "M-1.500-24L-3 2C-5 9-9 13-15 19Z",
+  triangle: "M-2-20L-5.500 3C-8 10-10.500 14-14.500 19Z",
 };
 
 /** A charm in a 104 x 112 box whose middle is (52, 58); a gem is 70 across with its rim. `hung` adds the loop and shadow. */
@@ -35,8 +35,8 @@ export function charmSvg(shape: ChainShape, colour: ChainColour, hung = true): s
     + `<linearGradient id='w' x1='0' x2='1' y1='.6' y2='.1'><stop stop-color='#fff' stop-opacity='.95'/><stop offset='1' stop-color='#fff' stop-opacity='.5'/></linearGradient></defs>`
     + `<g transform='translate(52 58)'>${hung ? `<ellipse cx='6' cy='8' rx='40' ry='38.500' fill='#01050f' fill-opacity='.56'/>${loop}` : ""}`
     + `${outline(shape, tri ? 32.5 : 34)} fill='#3f2318' stroke='#3f2318' stroke-width='3'/>${outline(shape, tri ? 30.8 : 32.4)} fill='url(#b)' stroke='url(#b)' stroke-width='.800'/>`
-    + `${outline(shape, tri ? 28 : 30)} fill='url(#g)'/>`
-    + (tri ? "<path d='M0-20.500L20 21H-20Z' fill='none' stroke='#fff' stroke-opacity='.42' stroke-width='.900'/>" : `${outline(shape, shape === "circle" ? 23.5 : 22.8)} fill='none' stroke='#fff' stroke-opacity='.42' stroke-width='.900'/>`)
+    + `${outline(shape, tri ? 28.3 : 30.6)} fill='url(#g)'/>`
+    + (tri ? "<path d='M0-23.500L26.300 21H-26.300Z' fill='none' stroke='#fff' stroke-opacity='.42' stroke-width='.900'/>" : `${outline(shape, shape === "circle" ? 23.5 : 22.8)} fill='none' stroke='#fff' stroke-opacity='.42' stroke-width='.900'/>`)
     + `<path d='${GLINT[shape]}' fill='url(#w)' opacity='${tri ? 0.55 : 0.82}'/></g></svg>`;
 }
 /** The box a charm's picture is drawn in, for a gem `size` px across its rim. */
@@ -61,16 +61,18 @@ export function linkMarkup(face: boolean, gold: boolean): string {
     ? `${rect(0, `stroke='#0a0a10' stroke-width='${wide + 11}'`)}${rect(0, `stroke='url(#cg)' stroke-width='${wide}'`)}<path d='M${-w / 2 - 5} ${h * 0.18}V${-h / 2 + rx * 0.8}Q${-w / 2 - 5} ${-h / 2 - 5} ${-w / 2 + rx * 0.8} ${-h / 2 - 5}H${w * 0.12}' fill='none' stroke='#fff3bf' stroke-width='7' stroke-linecap='round' opacity='.8'/>`
     : `${rect(0, `stroke='#050d1c' stroke-width='${wide + 14}'`)}${rect(wide / 2 - 3, "stroke='#536a88' stroke-width='8'")}${rect(-wide / 2 + 3, "stroke='#435875' stroke-width='6'")}`;
 }
-/** A gold link as a picture, 200 x 160 on a pitch of 100, for the finish's canvas. */
+/** A gold link of the win's necklace as a picture, 120 x 100 on a pitch of 100: flat under a charm (`face`) or on its edge between two. */
 export function linkUrl(face: boolean): string {
-  const key = `link-${face}`;
+  const key = `link-${face}`, [w, h, rx, wide] = face ? [73, 54.5, 21, 16.5] : [74, 30, 15, 15.5];
+  const rect = (width: number, stroke: string) => `<rect x='${-w / 2}' y='${-h / 2}' width='${w}' height='${h}' rx='${rx}' fill='none' stroke='${stroke}' stroke-width='${width}'/>`;
+  const shine = "<path d='M-7.500-24.500Q-21-21-28-8' fill='none' stroke='#ffeeaa' stroke-width='4.600'/>";
   let url = made.get(key);
-  if (!url) made.set(key, (url = dataUri(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-100 -80 200 160'><defs>${LINK_GOLD}</defs>${linkMarkup(face, true)}</svg>`)));
+  if (!url) made.set(key, (url = dataUri(`<svg xmlns='http://www.w3.org/2000/svg' width='240' height='200' viewBox='-60 -50 120 100'><defs>${face ? LINK_GOLD : LINK_GOLD.replace("x1='0' x2='1' y1='0' y2='.8'", "gradientUnits='userSpaceOnUse' x1='-12' x2='12' y1='-24' y2='24'")}</defs>${rect(wide + 6, "#04060e")}${rect(wide, "url(#cg)")}${shine}</svg>`)));
   return url;
 }
 /** One of the loose links that fall as the clock runs out (100 x 130). */
 export function looseLinkUrl(): string {
   let url = made.get("loose");
-  if (!url) made.set("loose", (url = dataUri(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -65 100 130'><defs>${LINK_GOLD}</defs><rect x='-31' y='-47' width='62' height='94' rx='31' fill='none' stroke='#0a0a10' stroke-width='20'/><rect x='-31' y='-47' width='62' height='94' rx='31' fill='none' stroke='url(#cg)' stroke-width='14'/></svg>`)));
+  if (!url) made.set("loose", (url = dataUri(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -65 100 130'><defs>${LINK_GOLD}</defs><ellipse rx='31' ry='47' fill='none' stroke='#0a0a10' stroke-width='18'/><ellipse rx='31' ry='47' fill='none' stroke='url(#cg)' stroke-width='11'/></svg>`)));
   return url;
 }

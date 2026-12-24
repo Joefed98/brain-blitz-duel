@@ -32,5 +32,5 @@ export function chainNecklace(nodes: readonly { x: number; y: number }[], w: num
   const slot = new Array<number>(n);
   order.forEach((node, at) => (slot[node] = at));
   const at = (k: number) => ({ x: cx + rx * Math.sin((k / n) * 2 * Math.PI), y: cy - ry * Math.cos((k / n) * 2 * Math.PI) });
-  return { cx, cy, at, places: nodes.map((_, i) => at(slot[i]!)), gem: Math.min(150, 96.3 + 0.0678 * h, w * 0.4) };
+  return { cx, cy, at, places: nodes.map((_, i) => at(slot[i]!)), gem: Math.min(152, 102.8 + 0.0621 * h, w * 0.4) };
 }
