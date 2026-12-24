@@ -38,7 +38,6 @@ import { firstOwnResultMs } from "@/lib/pass/passApi";
 
 import { AnimatedScore } from "./AnimatedScore";
 import { ConfettiBurst } from "./ArcadeCelebration";
-import { Dots } from "./Dots";
 import { Medal } from "./Medal";
 import { PodiumAwards } from "./PodiumAwards";
 import { PodiumCards, RoomMiniCard, RoomPlate, useInRoom, useOpenRoomCard, useRoomNameplate } from "./RoomPlayer";
@@ -47,7 +46,7 @@ import { CommentaryCaption } from "./CommentaryCaption";
 import { RoomFooter } from "./RoomFooter";
 import { isCompactRoom, youStyle } from "./Standings";
 import { PodiumBlock } from "@/design/art";
-import { Button, Icon } from "@/design/components";
+import { Button, Icon, LoadingMark } from "@/design/components";
 import { FitName } from "@/design/identity/card/FitName";
 
 /** Every total on the podium counts up from 0 over this long (celebrations: from the round before). */
@@ -409,7 +408,7 @@ export function Podium({
                 {busy ? (
                   <>
                     <span>Setting up</span>
-                    <Dots className="bg-primary-foreground" />
+                    <LoadingMark />
                   </>
                 ) : (
                   "Play again"

@@ -94,6 +94,11 @@ interface PhoneShellProps {
    */
   play?: boolean;
   /**
+   * A play screen drawn only to be copied (the picture behind the 3-2-1, components/moments/CountdownPreview.tsx): the same
+   * elements and styles with none of the shell's effects on the page (selection lock, status bar, root height, haptics).
+   */
+  still?: boolean;
+  /**
    * One of the app shell's tab screens (Play, Practice's list, Tournaments, Profile; and the Shop with its switch on): the
    * bottom tab bar is drawn and the page leaves room for it. Never set on a room or game screen.
    */
@@ -482,6 +487,13 @@ function applyShortfall() {
   setRootVar("--standalone-screen", want ? `${shortfall.screen}px` : "");
 }
 
+/** The same growth as style properties for one element, the root untouched (a `still` play screen's own height). */
+export function standaloneRoom(): Record<string, string> | undefined {
+  const geometry = standaloneGeometry();
+  const inset = geometry ? Math.round(geometry.inset) : 0;
+  return geometry && inset > 0 ? { "--standalone-short": `${inset}px`, "--standalone-screen": `${screenHeight(geometry.key)}px` } : undefined;
+}
+
 function useStandaloneShortfall(active: boolean) {
   // Before paint (17 Oct 2026, display only): the play screen's first frame already has its full height.
   useIsoLayoutEffect(() => {
@@ -564,8 +576,8 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
 }
 
 /** Mobile-first column, centred on larger screens, with a little depth behind. */
-export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, tabs, skin, backdrop, aside, railTab }: PhoneShellProps) {
-  useRootSelectionLock(gameScreen);
+export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, tabs, skin, backdrop, aside, railTab }: PhoneShellProps) {
+  useRootSelectionLock(gameScreen && !still);
   // Page transitions (15 Nov 2026, the effects pass): a tab page, or a page pushed from one, fades in (opacity only, so
   // nothing moves); with the celebrations on and full effects only (useMomentEnter).
   const pageEnter = Boolean(useMomentEnter("fade")["data-moment-enter"]) && !gameScreen && Boolean(tabs || railTab);
@@ -615,7 +627,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   const arcadeScreen = Boolean(gameScreen && isArcadeScreenType(gameType));
   /** The live round of an arcade play screen: GameLayout owns the one compact header row. */
   const arcadePlay = arcadeScreen && play;
-  useStandaloneShortfall(arcadePlay && constrained);
+  useStandaloneShortfall(arcadePlay && constrained && !still);
   // A turned world (Cue Ball's landscape table, `rotate`) keeps the whole width for itself: one panel, as before.
   // Computers only: a sideways tablet keeps its one panel (its touch screen has the phone's controls on the world).
   const cabinetWanted = cabinetLeftOn() && desktop && arena && !panel && arcadePlay && modeInfo?.mode !== "rotate" && !turnedPlay;
@@ -642,7 +654,10 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   const framePlay = Boolean(gameScreen && play);
   /** A puzzle's game screen, intro or reveal: its edges and the page behind share the screen's own colour (polish-layout/bottom.css). */
   const puzzleScreen = Boolean(definition && !definition.arcadeRun && definition.category !== "arcade");
-  const surfaceRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  // A `still` screen is only copied: its page effects (geometry hold, rejections, haptics) are given no screen to act on.
+  const nowhere = useRef<HTMLDivElement | null>(null);
+  const surfaceRef = still ? nowhere : shellRef;
   useIsoLayoutEffect(() => {
     if (!cabinetWanted) return;
     let found = false;
@@ -675,15 +690,15 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
     };
   }, [cabinetWanted, gameType]); // eslint-disable-line react-hooks/exhaustive-deps
   useGeometryHold(surfaceRef, Boolean(play && constrained && gameScreen && !arcadeScreen));
-  usePuzzleSurfaces(surfaceRef, gameType, puzzleSurface);
+  usePuzzleSurfaces(shellRef, gameType, puzzleSurface);
   usePuzzleRejections(surfaceRef, Boolean(gameScreen && definition && !definition.arcadeRun && definition.category !== "arcade"), gameType);
   usePuzzleHaptics(surfaceRef, Boolean(gameScreen && definition && !definition.arcadeRun && definition.category !== "arcade"));
   // Game screens stay dark in every theme (2b): the status bar over one stays dark too.
-  useEffect(() => (gameScreen ? holdDarkStatusBar() : undefined), [gameScreen]);
+  useEffect(() => (gameScreen && !still ? holdDarkStatusBar() : undefined), [gameScreen, still]);
   return (
     <ArenaMount.Provider value={arenaValue}>
     <div
-      ref={surfaceRef}
+      ref={shellRef}
       className={`relative w-full bg-background ${gameScreen ? "game-screen" : ""}${tabPage && (tabs === "more" || tabs === "you") ? " jz-nav" : ""} ${
         constrained ? "no-overscroll game-viewport overflow-hidden" : "min-h-[100dvh]"
       }`}
@@ -693,6 +708,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       data-arcade-play={arcadePlay ? "" : undefined}
       data-puzzle-screen={puzzleScreen ? "" : undefined}
       data-reveal-screen={reveal && gameScreen ? "" : undefined}
+      data-still-screen={still ? "" : undefined}
       data-puzzle-play={framePlay && puzzleScreen ? "" : undefined}
       data-board-fill={framePlay && puzzleScreen && gameType && BOARD_FILL.has(gameType) ? "" : undefined}
       data-particle-shape={theme?.particleShape ?? "disc"}
