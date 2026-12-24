@@ -22,6 +22,7 @@ import {
   fpSets, fpSettings, fpSight, fpTotals, type FpArrow, type FpLevel, type FpState,
 } from "./flight10";
 import { fpCamera, fpPx, fpScene, fpScreen, FP_EYE_AT } from "./flightLayout";
+import { drawFlightLook, drawFlightLookReveal } from "./flightLook.renderer";
 import type { CameraMatrices, Vec3 } from "@/lib/three/projection";
 
 const FONT = "'Archivo', system-ui, sans-serif";
@@ -39,7 +40,9 @@ export function fpBarHeight(h: number): number {
 /** The view state the stage shares with the renderer. */
 export interface FpView {
   level: FpLevel;
-  size: { width: number; height: number };
+  size: { width: number; height: number; foot?: number };
+  /** How much of the canvas's foot lies under the phone's home bar (px; SceneFoot). */
+  foot?: number;
   /** The state last drawn (the stage reads the phase from it). */
   last: FpState | null;
   /** The finger while it holds the bow (canvas px): where it went down and where it is. */
@@ -1282,8 +1285,17 @@ export function drawFlightOverlay(ctx: CanvasRenderingContext2D, state: FpState,
   ctx.fillText(hint, W / 2, wh + (tall ? 80 : 72));
 }
 
+/** bullRev 11 wears the signed look of December 2026 (flightLook.renderer.ts); an older stamp keeps this file's world. */
+export const fpSignedLook = (state: Pick<FpState, "rev">) => state.rev >= BULLSEYE_REV_SETS;
+
 /** The whole picture in 2D (the fallback): the world and the overlay. */
 export function drawFlight(ctx: CanvasRenderingContext2D, state: FpState, size: CanvasSize, view: FpView): void {
+  if (fpSignedLook(state)) {
+    view.last = state;
+    view.size = { width: size.width, height: size.height };
+    drawFlightLook(ctx, state, size, view);
+    return;
+  }
   drawFlightWorld(ctx, state, size, view);
   drawFlightOverlay(ctx, state, size, view);
 }
@@ -1303,6 +1315,7 @@ export { FP_D, FP_SHOW };
  * its sim point, scaled with the face), the lane card above, the grass below.
  */
 export function drawFlightReveal(ctx: CanvasRenderingContext2D, state: FpState, size: CanvasSize): void {
+  if (fpSignedLook(state)) return drawFlightLookReveal(ctx, state, size);
   const W = size.width;
   const H = size.height;
   const sky = ctx.createLinearGradient(0, 0, 0, H);
