@@ -94,7 +94,6 @@ export interface Sk15Back {
   back: number;
   z: number;
   up: number;
-  moonLeft: boolean;
 }
 const sheets = new Map<string, HTMLCanvasElement>();
 /** A sheet of city `w` design px wide at (x, y): in play, where its size stays put, from a copy at the canvas's own size. */
@@ -165,9 +164,12 @@ function paintBack(g: Ctx, f: Sk15Frame, o: Sk15Back): void {
     if (i === 0) actionGlow(g, 200, base - 60 * size, 420 * size, "#ff9a86", 0.18, 1.5);
   });
 }
+/** The moon goes over as the tower climbs, as in the signed pictures: right of the hook to 17 floors, left of it from 26. */
 export function sk15Moon(o: Sk15Back): { x: number; y: number; r: number } {
-  const y = mix(196 + 2.25 * o.up, 142, o.back);
-  return o.moonLeft ? { x: mix(80 + o.up * 0.3, 60, o.back), y, r: 32 } : { x: mix(318 + o.up * 0.5, 344, o.back), y, r: mix(30 + Math.min(4, o.up * 0.25), 26, o.back) };
+  const over = ramp(17, 26, o.up);
+  const x = mix(318 + o.up * 0.5, 62 + o.up * 0.75, over);
+  const r = mix(30 + Math.min(4, o.up * 0.25), 32 + Math.max(0, o.up - 26) * 0.57, over);
+  return { x: mix(x, over < 0.5 ? 344 : 60, o.back), y: mix(196 + 2.55 * o.up, 142, o.back), r: mix(r, over < 0.5 ? 26 : 32, o.back) };
 }
 
 interface Layer {
@@ -198,7 +200,7 @@ export function sk15Backdrop(ctx: Ctx, f: Sk15Frame, o: Sk15Back, light = 0, hom
     }
     layers.set(ctx, (layer = { ...made, key: "", px }));
   }
-  const key = `${o.ground.toFixed(1)}:${o.back.toFixed(3)}:${o.up.toFixed(2)}:${o.moonLeft}:${actionArtVersion()}`;
+  const key = `${o.ground.toFixed(1)}:${o.back.toFixed(3)}:${o.up.toFixed(2)}:${actionArtVersion()}`;
   if (layer.key !== key) {
     layer.key = key;
     layer.ctx.setTransform(px, 0, 0, px, -f.left * px, 0);
@@ -208,8 +210,12 @@ export function sk15Backdrop(ctx: Ctx, f: Sk15Frame, o: Sk15Back, light = 0, hom
   if (light > 0.01) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = light;
+    ctx.globalAlpha = Math.min(1, light);
     lay(layer);
+    if (light > 1) {
+      ctx.globalAlpha = light - 1;
+      lay(layer);
+    }
     ctx.restore();
   }
 }
@@ -300,6 +306,34 @@ export function sk15Deck(ctx: Ctx, x: number, y: number, w: number, eye: number,
   ctx.lineTo(x + lean, y - rise);
   ctx.moveTo(x + w - 0.7, y);
   ctx.lineTo(x + w - lean, y - rise);
+  ctx.stroke();
+}
+
+/** The roof of a floor in the air, seen from above: its ridge and the seams to it from the four corners. */
+function sk15Tiles(ctx: Ctx, x: number, y: number, w: number, eye: number): void {
+  const rise = (y - eye) * 0.0683;
+  if (rise < 3 || w < 40) return;
+  const lean = Math.min(w * 0.034 + 1, 12);
+  const l = x + w * 0.2;
+  const r = x + w * 0.8;
+  const m = y - rise * 0.52;
+  ctx.fillStyle = "rgba(40,42,72,.34)";
+  ctx.beginPath();
+  ctx.moveTo(l, m);
+  ctx.lineTo(x + lean, y - rise);
+  ctx.lineTo(x + w - lean, y - rise);
+  ctx.lineTo(r, m);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(34,34,60,.62)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (const [e, c, d] of [[l, x, 1], [r, x + w, -1]] as const) {
+    ctx.moveTo(c + d, y - 0.6);
+    ctx.lineTo(e, m);
+    ctx.lineTo(c + d * lean, y - rise);
+  }
+  ctx.moveTo(l, m);
+  ctx.lineTo(r, m);
   ctx.stroke();
 }
 
@@ -531,7 +565,8 @@ export function sk15Hanging(ctx: Ctx, s: SkylineState, index: number, kind: numb
     ctx.lineTo(mid + d * Math.max(1, w / 2 - 4), top);
   }
   ctx.stroke();
-  sk15Deck(ctx, x, top, w, eye, "#7d84ab", "#dfe4f4");
+  sk15Deck(ctx, x, top, w, eye, "#82849a", "#dfe4f4");
+  sk15Tiles(ctx, x, top, w, eye);
   sk15Floor(ctx, index, x, top, w, light);
   sk15Folded(ctx, kind, x, top, w);
 }
@@ -651,7 +686,8 @@ export function sk15Tower(ctx: Ctx, s: SkylineState, f: Sk15Frame, cam: Sk15Cam,
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = Math.min(1, lit);
       sk15Floor(ctx, i, x, top, w);
-      for (let n = 0; n < steel.length; n += 3) if (steel[n] === i) sk15Steel(ctx, steel[n + 1]! / P, top, steel[n + 2]! / P);
+      // The lamp's own faint light is for the rooms: the steel keeps the colour a player aims by.
+      if (lit > 0.15) for (let n = 0; n < steel.length; n += 3) if (steel[n] === i) sk15Steel(ctx, steel[n + 1]! / P, top, steel[n + 2]! / P);
       ctx.restore();
     }
   }
@@ -871,6 +907,8 @@ export function drawSkyline15Play(ctx: Ctx, s: SkylineState, size: CanvasSize): 
   });
 }
 
+/** The crane's lamp lights the rooms under it too: the top two floors, a little. */
+const underLamp = (placed: number) => (i: number): number => (i === placed ? 0.12 : i === placed - 1 ? 0.07 : 0);
 function sk15Scene(ctx: Ctx, s: SkylineState, f: Sk15Frame, cam: Sk15Cam, m: Sk15Memory, still: boolean, home: Ctx): void {
   const t = still ? 0 : s.tick / 60;
   sk15Backdrop(ctx, f, sk15BackOf(s, cam, m.up), 0, home);
@@ -885,7 +923,7 @@ function sk15Scene(ctx: Ctx, s: SkylineState, f: Sk15Frame, cam: Sk15Cam, m: Sk1
   const age = (since - SK15_FALL) / 60;
   const sway = !still && age >= 0 && age < 1 ? 1.7 * sinks(age) : 0;
   const drop = falling ? cam.hang * (1 - (since / SK15_FALL) ** 2) : 0;
-  sk15Tower(ctx, s, f, cam, { fall: drop, open: still ? 1 : falling ? 0 : ramp(0, UNFOLD, since - SK15_FALL + 3), sway });
+  sk15Tower(ctx, s, f, cam, { fall: drop, open: still ? 1 : falling ? 0 : ramp(0, UNFOLD, since - SK15_FALL + 3), sway, bright: underLamp(s.placed) });
   sk15Street(ctx, f, cam, 0, true);
   const top = s.blocks[s.placed]!;
   if (s.placed > 0 && age >= 0 && age < 0.6 && !still) {
@@ -942,8 +980,8 @@ export function sk15Lamps(s: SkylineState, lostAt: number, still: boolean): numb
   if (still || age >= 34) return left;
   return left + ([1, 0.2, 1, 0.9, 0.1, 0.7, 0.3, 0.05][Math.floor(age / 4.3)] ?? 0);
 }
-export function sk15BackOf(s: SkylineState, cam: Sk15Cam, up: number): Sk15Back {
-  return { ground: cam.ground, back: cam.back, z: cam.z, up, moonLeft: ((s.gusts?.[0] ?? 0) & 1) === 1 };
+export function sk15BackOf(_s: SkylineState, cam: Sk15Cam, up: number): Sk15Back {
+  return { ground: cam.ground, back: cam.back, z: cam.z, up };
 }
 /** The evening's weight at the foot of the picture, where the tower goes down out of sight. */
 export function sk15Haze(ctx: Ctx, f: Sk15Frame, cam: Sk15Cam): void {

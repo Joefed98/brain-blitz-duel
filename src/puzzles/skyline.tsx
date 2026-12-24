@@ -230,7 +230,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (missedAt.current === null) {
           missedAt.current = time;
           plaqueHold = holdRoundEnd(state.current, Math.max(SKYLINE_END_HOLD_MS, signed ? skylineFinishMs(state.current) : (data?.skylineRev ?? 0) >= 14 ? ACTION_HOLD : 0, finishPlaqueHoldMs("skyline")));
-        } else if (time - missedAt.current >= Math.max(state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
+        } else if (time - missedAt.current >= Math.max(SKYLINE_END_HOLD_MS, state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
       }
       frameTiming.end();
     };

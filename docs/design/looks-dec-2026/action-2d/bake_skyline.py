@@ -110,7 +110,8 @@ def shaded(name, w, q=74, gain=1.38):
 
 if __name__ == "__main__":
     rooms(); moon()
-    city(2, 640, "#6a4390", 0.50, 40, "#d9708e"); city(1, 760, "#45307c", 0.30, -60, "#b05a8c"); city(0, 900, "#231d58", 0.16, 30, "#6e3f80")
+    # city2 (the far sheet) is far_city.py's since the second pass: run that after this.
+    city(1, 760, "#45307c", 0.30, -60, "#b05a8c"); city(0, 900, "#231d58", 0.16, 30, "#6e3f80")
     plain("brace", 75); plain("fold", 45); plain("jib", 345, gain=1.16); plain("lamps3", 210); plain("lamps0", 210); plain("mast", 64); plain("trolley", 102)
     for w in (240, 200, 160, 140):
         plain(f"lobby{w}", round((w + 20) * 2.6), gain=1.22)

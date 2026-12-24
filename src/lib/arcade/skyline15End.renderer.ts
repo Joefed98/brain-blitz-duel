@@ -58,13 +58,13 @@ function win(ctx: Ctx, s: SkylineState, f: Sk15Frame, up: number, trolley: numbe
   const mid = (top.x + top.w / 2) / P;
   const roof = cam.ground - (s.placed + 1) * SK15_FLOOR;
   const all = ramp(2.0, 2.7, t);
-  sk15Backdrop(ctx, f, sk15BackOf(s, cam, s.placed), 0.62 * all, home);
+  sk15Backdrop(ctx, f, sk15BackOf(s, cam, s.placed), 0.8 * all, home);
+  if (all > 0) pinkNight(ctx, f, mid, roof, all);
   const moon = sk15Moon(sk15BackOf(s, cam, s.placed));
   actionGlow(ctx, moon.x, moon.y, moon.r * 1.4, "#fffaf0", all, 1.5);
   actionGlow(ctx, moon.x, moon.y, moon.r * 3.4, "#b9a8ff", 0.75 * all, 2);
   const hook = landed ? mid : mix(trolley ?? mid, mid, ramp(0, 0.8, t));
-  sk15Cone(ctx, hook, cam.jib + 22, cam.roof - cam.jib + 22, 1 + 0.9 * all);
-  if (all > 0) actionGlow(ctx, hook, roof - 20, 150, "#a07cff", 0.5 * all, 1.5);
+  sk15Cone(ctx, hook, cam.jib + 22, cam.roof - cam.jib + 22, 1 + 0.35 * all);
   sk15Street(ctx, f, cam, 0);
   // The light starts at the pavement (or the foot of the picture) and runs up to the roof.
   const lowest = Math.max(0, (cam.ground - f.H) / SK15_FLOOR - 1);
@@ -122,6 +122,21 @@ function win(ctx: Ctx, s: SkylineState, f: Sk15Frame, up: number, trolley: numbe
   sk15Haze(ctx, f, cam);
 }
 
+/** The city takes the tower's light: the signed pink behind the roof, magenta down the towers either side. */
+function pinkNight(ctx: Ctx, f: Sk15Frame, x: number, roof: number, a: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const g = ctx.createLinearGradient(0, roof - 150, 0, f.H);
+  g.addColorStop(0, "rgba(120,36,92,0)");
+  g.addColorStop(0.4, `rgba(120,36,84,${0.5 * a})`);
+  g.addColorStop(1, `rgba(96,30,78,${0.34 * a})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(f.left, roof - 150, f.W, f.H - roof + 150);
+  ctx.restore();
+  actionGlow(ctx, x, roof - 6, 180, "#f08ac8", 0.4 * a, 1.5);
+  actionGlow(ctx, x, roof + 6, 96, "#ffc4e4", 0.22 * a, 1.5);
+}
+
 function slings(ctx: Ctx, x: number, y: number, bar: number, t: number, tilt = 0): void {
   ctx.save();
   ctx.translate(x, y);
@@ -154,7 +169,7 @@ function fallenBeside(ctx: Ctx, s: SkylineState, cam: Sk15Cam, t: number): void 
 /** The camera that has the whole tower and the street in it. */
 function farCam(f: Sk15Frame, placed: number): Sk15Cam {
   const tall = (placed + 1) * SK15_FLOOR;
-  const z = Math.min(0.66, (f.H - 59 - 104) / tall);
+  const z = Math.min(0.74, (f.H - 59 - 104) / tall);
   const ground = f.H - 59;
   const roof = ground - tall * z;
   return { z, ground, roof, jib: Math.max(19, roof - 110 * z), hang: 60, eye: Math.max(roof - 40, 160), back: 1 };
@@ -163,7 +178,8 @@ function farCam(f: Sk15Frame, placed: number): Sk15Cam {
 function loss(ctx: Ctx, s: SkylineState, f: Sk15Frame, up: number, sock: number, t: number, lives: boolean, home: Ctx): void {
   const near = sk15Cam(f, up);
   const far = farCam(f, s.placed);
-  const q = ramp(0.12, 1.05, t);
+  // The signed strip opens on the whole tower: the camera is back before the floor is a storey down.
+  const q = ramp(0, 0.42, t);
   const z = Math.exp(mix(0, Math.log(far.z), q));
   const top = mix(near.roof, far.roof, q);
   const cam: Sk15Cam = {
@@ -200,7 +216,7 @@ function loss(ctx: Ctx, s: SkylineState, f: Sk15Frame, up: number, sock: number,
   // The crane, at the camera's own size about the jib's middle.
   const x = s.x / P;
   const w = s.w / P;
-  const out = lives ? ramp(0.5, 1.4, t) : ramp(0.25, 0.75, t);
+  const out = lives ? ramp(0.45, 1.1, t) : ramp(0.25, 0.75, t);
   const flick = !lives && t < 0.75 ? (Math.sin(t * 60) > -0.2 ? 1 : 0.25) : 1;
   const light = (1 - out) * flick;
   const gone = (s.lostX ?? s.x) / P + (s.lostW ?? s.w) / P / 2;
@@ -230,7 +246,7 @@ function loss(ctx: Ctx, s: SkylineState, f: Sk15Frame, up: number, sock: number,
   }
   ctx.restore();
   // The city goes dark behind it; the tower keeps its light.
-  const dim = ramp(lives ? 1.2 : 0.6, lives ? 2.5 : 1.9, t);
+  const dim = ramp(lives ? 1.6 : 0.6, lives ? 2.9 : 1.9, t);
   if (dim > 0) {
     ctx.fillStyle = `rgba(12,6,20,${0.64 * dim})`;
     ctx.fillRect(f.left, 0, f.W, f.H);
@@ -258,12 +274,14 @@ function falling(ctx: Ctx, s: SkylineState, cam: Sk15Cam, near: Sk15Cam, t: numb
   const edge = (dir > 0 ? on.x + on.w : on.x) / P;
   const tall = (s.placed + 1) * SK15_FLOOR;
   // Heights over the pavement, in the tower's own px.
-  const start = tall + near.hang + SK15_FLOOR / 2;
+  const start = tall + cam.hang + SK15_FLOOR / 2;
   const TIP = 0.42;
+  // It hangs a moment, slips, and is most of two seconds on the way down.
+  const WAIT = 0.3;
   const rest = 26;
-  const T = Math.max(0.75, Math.min(1.75, Math.sqrt((2 * start) / 900)));
-  const k = clamp01((t - 0.05) / T);
-  const down = t - 0.05 - T;
+  const T = Math.max(1.1, Math.min(2.15, Math.sqrt((2 * start) / 560)));
+  const k = clamp01((t - WAIT) / T);
+  const down = t - WAIT - T;
   let h = mix(start, rest, k * k);
   // It clears the lower, wider floors and the shop fronts, and comes to rest beside the tower.
   let foot = edge;
@@ -272,7 +290,7 @@ function falling(ctx: Ctx, s: SkylineState, cam: Sk15Cam, near: Sk15Cam, t: numb
   const lies = dir > 0 ? Math.max(from, foot + w * 0.5 + 34) : Math.min(from, foot - w * 0.5 - 34);
   const x = mix(from, lies, ramp(0.1, 0.8, k)) + dir * Math.sin(k * Math.PI) * 16;
   const end = 5.75 * dir;
-  let rot = dir * 0.36 * ramp(0, TIP, t) + (end - dir * 0.36) * Math.pow(clamp01((k - 0.2) / 0.8), 1.25);
+  let rot = dir * 0.36 * ramp(WAIT - 0.1, WAIT + TIP, t) + (end - dir * 0.36) * Math.pow(clamp01((k - 0.2) / 0.8), 1.25);
   if (down > 0) {
     const hop = Math.max(0, Math.sin(clamp01(down / 0.32) * Math.PI)) * 16;
     h += hop;
@@ -292,15 +310,23 @@ function falling(ctx: Ctx, s: SkylineState, cam: Sk15Cam, near: Sk15Cam, t: numb
   ctx.restore();
   // Where it clips the roof's edge on its way past, if it is near enough to.
   const gap = Math.abs((dir > 0 ? s.lostX! / P : s.lostX! / P + w) - edge);
-  const clip = Math.sqrt((near.hang - 10) / (start - rest)) * T + 0.05;
-  if (gap < 34 && t > clip) {
-    const a = t - clip;
-    actionGlow(ctx, at(edge), cam.roof + 6, 70, "#ff9a78", 0.8 * (1 - a / 0.45), 2);
-    sk15Sparks(ctx, at(edge) + dir * 6, cam.roof + 4, a, seed, 22, 190, "#fff0d0", 0.2);
+  const clip = Math.sqrt((cam.hang - 10) / (start - rest)) * T + WAIT;
+  // Too far out to touch it, the burst is where the slings let go.
+  const from0 = gap < 34 ? clip : WAIT;
+  if (t > from0) {
+    const a = t - from0;
+    const bx = gap < 34 ? at(edge) + dir * 6 : px;
+    const by = gap < 34 ? cam.roof + 4 : cam.ground - start * cam.z;
+    actionGlow(ctx, bx, by, 96, "#ff9a78", 0.95 * (1 - a / 0.55), 2);
+    actionGlow(ctx, bx, by, 30, "#fff1d8", 0.9 * (1 - a / 0.25), 2);
+    sk15Sparks(ctx, bx, by, a, seed, 30, 250, "#fff0d0", 0.2);
+    sk15Sparks(ctx, bx, by, a * 0.8, seed + 5, 12, 170, "#ff9a4a", 0.1);
   }
   if (down > 0) {
-    actionGlow(ctx, px, hit, 90 * cam.z + 20, "#ffb27a", 0.85 * (1 - down / 0.4), 2);
-    sk15Sparks(ctx, px, hit, down, seed + 1, 30, 240, "#ffe2b0", 0.75);
+    actionGlow(ctx, px, hit, 90 * cam.z + 64, "#ffb27a", 0.95 * (1 - down / 0.7), 2);
+    actionGlow(ctx, px, hit, 46, "#fff1d8", 0.9 * (1 - down / 0.3), 2);
+    sk15Sparks(ctx, px, hit, down, seed + 1, 32, 320, "#ffe2b0", 0.75);
+    sk15Sparks(ctx, px, hit, down * 0.8, seed + 2, 14, 220, "#ff9a4a", 0.6);
     sk15Dust(ctx, px + dir * 12, hit - 10, (60 + down * 30) * cam.z + 12, 0.42 * ramp(0, 0.2, down) * (1 - 0.4 * ramp(0.6, 2, down)), seed + 9, "#c9a59a");
     // Bits of it on the road.
     for (let i = 0; i < 5; i++) {
