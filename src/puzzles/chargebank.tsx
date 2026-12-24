@@ -158,9 +158,12 @@ function RunCanvas({ timeline }: { timeline: ChargebankTimeline }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [fit, setFit] = useState(0);
+  /** Passes this fit has given height back in: one that has not settled in a few goes straight to the least height. */
+  const passes = useRef(0);
   useLayoutEffect(() => {
     const node = box.current;
     if (!node) return;
+    passes.current = 0;
     const w = Math.max(240, Math.round(node.clientWidth || 340));
     setSize({ w, h: Math.round(w * 1.05) });
   }, [fit, timeline]);
@@ -169,7 +172,7 @@ function RunCanvas({ timeline }: { timeline: ChargebankTimeline }) {
     const scroller = scrollerOf(box.current);
     if (!scroller) return;
     const over = scroller.scrollHeight - scroller.clientHeight;
-    if (over > 0 && size.h > CB_RUN_MIN_H) setSize({ ...size, h: Math.max(CB_RUN_MIN_H, size.h - over - 1) });
+    if (over > 0 && size.h > CB_RUN_MIN_H) setSize({ ...size, h: ++passes.current > 8 ? CB_RUN_MIN_H : Math.max(CB_RUN_MIN_H, size.h - over - 1) });
   }, [size]);
   useEffect(() => {
     const scroller = scrollerOf(box.current);
