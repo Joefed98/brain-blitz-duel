@@ -9,6 +9,7 @@
  * the words and the finish), drawn over either.
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
+import { deviceLayer } from "./cache.renderer";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPlaque.renderer";
 import { reducedMotion } from "./art.renderer";
@@ -429,8 +430,14 @@ function drawMallet(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrSta
 /** The world in 2D: the fallback renderer's whole picture under the overlay. */
 export function drawPuckRushWorld(ctx: CanvasRenderingContext2D, s: PrState, size: CanvasSize, view: PrView | null): void {
   const cam = viewCam(size.width, size.height, s.rev);
-  drawArena(ctx, cam, s, size.width, size.height);
-  drawTable(ctx, cam, s, size.width, size.height);
+  // The hall and the table only change with a goal, the finish or a level's own marks: one kept picture until then (the
+  // frame rate pass, 24 Dec 2026: 524 air holes and two blurred glows a frame).
+  const level = prDealOf(s).rules;
+  const shown = revealCam ? "reveal" : s.rev >= PUCKRUSH_REV_STICK ? "stick" : "play";
+  deviceLayer(ctx, `puckrush:${shown}:${size.width}x${size.height}:${s.ended}:${railColour(s)}:${level.reach}:${prMouth(level)}`, (c) => {
+    drawArena(c, cam, s, size.width, size.height);
+    drawTable(c, cam, s, size.width, size.height);
+  });
   drawPieces(ctx, cam, s, view);
   if (s.ended === 2) {
     ctx.fillStyle = "rgba(6,4,12,0.25)";
