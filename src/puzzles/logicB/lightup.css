@@ -396,3 +396,6 @@
 .lub-button[data-ready] { opacity: 1; visibility: visible; }
 .lub[data-still],
 .lub[data-still] * { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lub-flame { animation: none; }
+}

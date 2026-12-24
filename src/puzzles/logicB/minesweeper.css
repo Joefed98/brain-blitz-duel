@@ -229,3 +229,6 @@
 .msb[data-still],
 .msb[data-still] * { animation: none; transition: none; }
 .msb[data-still] .msb-blip { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .msb-blip { animation: none; }
+}

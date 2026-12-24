@@ -1,7 +1,7 @@
 import { useLogicDeadline } from "./useLogicDeadline";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 
 import {
   decodeNonoCells,
@@ -24,11 +24,12 @@ import { RevealFacts } from "./logicReveal";
 import { lightCells } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { prefersReducedMotion } from "@/lib/motion";
-import { mosaicClueKey, mosaicColours } from "./mosaicPicture";
-import { LOGIC_DOCK_CLASS, ResetIcon, UndoIcon } from "@/components/puzzles/LogicDock";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { LbButton, LbStage } from "./logicB/kit";
+import { MosaicBox, mosaicFinish, NONOGRAM_FINISH_MS } from "./logicB/nonogramEnd";
+import { paintMosaicWall } from "./logicB/mosaicScene";
 import "@/polish-layout/polish-nov3-logic.css";
-import "@/polish-logic/mosaic.css";
+import "./logicB/nonogram.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -189,63 +190,49 @@ export function Board({
   );
 }
 
-/* ------------------------------------------------------------------ the live board (the Logic redesign, 14 Dec 2026) */
+/* ------------------------------------------------------------------ the live board (the signed look, Dec 2026) */
 
-/** The live board's sizes (px): square tiles as big as the space allows, a row-clue gutter only as wide as its clues. */
+/** The live board's sizes (px): square tiles as big as the space allows, the numbers' gutters only as wide as they need. */
 export interface MosaicLayout {
   /** A tile's side. */
   c: number;
-  /** The clue numbers' size (11–22 px). */
+  /** The rows' and the columns' number sizes, and a column number's line. */
   fs: number;
-  /** The row clues' gutter and the column clues' band. */
+  colFs: number;
+  line: number;
+  /** The row numbers' gutter and the column numbers' band. */
   leftW: number;
   topH: number;
-  /** The whole board, the tray's lip included. */
+  /** Numbers and tiles together. */
   width: number;
   height: number;
 }
 
-/** The tray's lip round the tiles (px). */
-const MZ_LIP = 5;
-
-/**
- * Fits the board to the space (`w` × `h`, px): the biggest clue size from 22 px down to 11 px whose gutter still leaves
- * tiles at least about twice its height, then the tiles as big as the width and height allow (up to 72 px wide with extra row depth on tall screens).
- */
+/** Fits the numbers and tiles to the space (`w` × `h`, px) as one centred group; the numbers shrink only when they must. */
 export function mosaicLayout(rows: readonly number[][], cols: readonly number[][], w: number, h: number): MosaicLayout {
   const W = cols.length || 1;
   const H = rows.length || 1;
   const runs = (clue: readonly number[]) => (clue.length ? clue : [0]);
-  // A row's clue width in digit widths (a digit ~0.6 em, a gap ~0.4 em).
-  const rowUnits = Math.max(...rows.map((clue) => runs(clue).reduce((sum, n) => sum + String(n).length * 0.6, 0) + (runs(clue).length - 1) * 0.4));
+  // A row's numbers in digit widths (a digit ~0.61 em, a gap ~0.62 em).
+  const rowUnits = Math.max(...rows.map((clue) => runs(clue).reduce((sum, n) => sum + String(n).length * 0.61, 0) + (runs(clue).length - 1) * 0.62));
   const colRuns = Math.max(...cols.map((clue) => runs(clue).length));
   const colDigits = Math.max(...cols.map((clue) => Math.max(...runs(clue).map((n) => String(n).length))));
   let best: MosaicLayout | null = null;
-  for (let fs = 22; fs >= 11; fs--) {
-    const leftW = Math.ceil(rowUnits * fs + 12 + MZ_LIP);
-    const topH = Math.ceil(colRuns * fs * 1.08 + 8 + MZ_LIP);
-    const c = Math.max(12, Math.min(72, Math.floor(4 * Math.min((w - leftW - MZ_LIP - 2) / W, (h - topH - MZ_LIP - 2) / H)) / 4));
-    best = { c, fs, leftW, topH, width: leftW + W * c + MZ_LIP, height: Math.max(topH + H * c + MZ_LIP, Math.min(h - 2, Math.floor(topH + H * c * 1.42 + MZ_LIP))) };
-    if (fs <= c * 0.55 && colDigits * fs * 0.62 <= c - 2) break;
+  for (const [fs, colFs] of [[16, 14], [14, 14], [13, 13], [12, 12], [11, 11]] as const) {
+    const line = colFs + 4;
+    const leftW = Math.max(26, Math.ceil(rowUnits * fs + 8));
+    const topH = colRuns * line + 6;
+    const c = Math.max(12, Math.min((w - leftW - 12) / W, (h - topH) / H));
+    best = { c, fs, colFs, line, leftW, topH, width: leftW + W * c, height: topH + H * c };
+    // The bigger numbers go with Easy's big tiles.
+    if (c >= (fs === 16 ? 56 : 24) && colDigits * colFs * 0.62 <= c - 2) break;
   }
   return best!;
 }
 
-/** The board's own finish on the live board: the picture in colour (a win), or the wrong tiles ringed and the picture faint (a loss). */
-export interface MosaicFinish {
-  kind: "win" | "loss";
-  reduced: boolean;
-  /** Each square's colour (null: empty), for the picture. */
-  paint: (string | null)[];
-  /** The loss: tiles filled that the picture leaves empty. */
-  wrong?: Set<number>;
-  /** The loss: the picture couldn't be worked out, so only tiles in lines over their numbers are ringed. */
-  linesOnly?: boolean;
-}
-
 /**
- * The live round's board: ceramic tiles standing glossy out of sunken cream wells in a wooden tray, the numbers in their
- * gutters, a guide every five squares. The same squares, names and data-* attributes as the plain board.
+ * The live round's board: glazed tiles out of cream wells, the numbers beside and over them. The same squares, names and
+ * data-* attributes as the plain board.
  */
 function LiveBoard({
   rows,
@@ -256,7 +243,7 @@ function LiveBoard({
   onPaint,
   tapped,
   overLines,
-  finish,
+  tilesRef,
 }: {
   rows: number[][];
   cols: number[][];
@@ -266,12 +253,11 @@ function LiveBoard({
   onPaint: (index: number) => void;
   tapped: { index: number; key: number } | null;
   overLines: Set<string>;
-  finish: MosaicFinish | null;
+  tilesRef: RefObject<HTMLDivElement | null>;
 }) {
   const W = cols.length;
   const H = rows.length;
-  const { c, fs, leftW, topH } = layout;
-  const pitch = (layout.height - topH - MZ_LIP) / H;
+  const { c, leftW, topH } = layout;
   const cellsOf = (line: "row" | "col", index: number) =>
     line === "row"
       ? Array.from({ length: W }, (_, other) => marks[index * W + other] === 1)
@@ -290,9 +276,6 @@ function LiveBoard({
     if (at !== undefined) onPaint(Number(at));
   };
   const clueState = (key: string, met: boolean) => (overLines.has(key) ? "over" : met ? "met" : undefined);
-  const guidesX = Array.from({ length: Math.floor((W - 1) / 5) }, (_, i) => (i + 1) * 5);
-  const guidesY = Array.from({ length: Math.floor((H - 1) / 5) }, (_, i) => (i + 1) * 5);
-  const sweep = (row: number, col: number) => Math.round(((row + col) / Math.max(1, W + H - 2)) * 560);
   return (
     <div
       onPointerMove={onMove}
@@ -301,17 +284,16 @@ function LiveBoard({
       className="mz-grid"
       style={{
         gridTemplateColumns: `${leftW}px repeat(${W}, ${c}px)`,
-        gridTemplateRows: `${topH}px repeat(${H}, ${pitch}px)`,
+        gridTemplateRows: `${topH}px repeat(${H}, ${c}px)`,
         width: layout.width,
         height: layout.height,
-        "--mz-fs": `${fs}px`,
+        "--mz-fs": `${layout.fs}px`,
+        "--mz-col-fs": `${layout.colFs}px`,
+        "--mz-line": `${layout.line}px`,
         "--mz-c": `${c}px`,
-        "--mz-lip": `${MZ_LIP}px`,
-        "--mz-left": `${leftW}px`,
-        "--mz-top": `${topH}px`,
       } as CSSProperties}
     >
-      <span aria-hidden="true" className="mz-tray" />
+      <div ref={tilesRef} aria-hidden="true" className="mz-floor" style={{ gridColumn: `2 / span ${W}`, gridRow: `2 / span ${H}` }} />
       {cols.map((clue, col) => (
         <span
           key={`c${col}`}
@@ -331,7 +313,6 @@ function LiveBoard({
             data-clue={`r${row}`}
             data-runs={clue.length}
             data-clue-state={clueState(`r${row}`, lineSatisfied(clue, cellsOf("row", row)))}
-            data-band={row % 2 === 0 ? "" : undefined}
             className="mz-clue mz-clue-row"
             style={{ gridColumn: 1, gridRow: row + 2 }}
           >
@@ -343,44 +324,31 @@ function LiveBoard({
             const index = row * W + col;
             const mark = marks[index] ?? 0;
             const popped = tapped?.index === index;
-            const paint = finish?.paint[index] ?? null;
-            const wrong = finish?.kind === "loss" && finish.wrong?.has(index);
-            const ghost = finish?.kind === "loss" && paint && mark !== 1;
             return (
               <button
                 key={popped ? `${index}-${tapped?.key}` : index}
                 type="button"
-                aria-label={`Row ${row + 1} column ${col + 1}, ${mark === 1 ? "filled" : mark === 2 ? "crossed" : "empty"}${wrong ? ", wrong" : ""}`}
+                aria-label={`Row ${row + 1} column ${col + 1}, ${mark === 1 ? "filled" : mark === 2 ? "crossed" : "empty"}`}
                 data-nono-index={index}
                 data-mark={mark}
-                data-wrong={wrong ? "" : undefined}
-                data-ghost={ghost ? "" : undefined}
-                data-paint={finish?.kind === "win" && paint ? "" : undefined}
                 onPointerDown={(event) => {
                   (event.target as HTMLElement).releasePointerCapture?.(event.pointerId);
                   painting.current = true;
                   onCell(index);
                 }}
-                style={{ gridColumn: col + 2, gridRow: row + 2, ...(paint ? { "--mz-paint": paint } : {}), "--mz-sweep": `${sweep(row, col)}ms` } as CSSProperties}
-                className="mz-cell rounded-sm"
+                style={{ gridColumn: col + 2, gridRow: row + 2 }}
+                className="mz-cell"
               >
                 {mark === 1 ? <span aria-hidden="true" className="mz-tile" /> : null}
                 {mark === 2 ? (
-                  <svg aria-hidden="true" className="mz-x" viewBox="0 0 20 20">
-                    <path d="M5 5L15 15M15 5L5 15" />
+                  <svg aria-hidden="true" className="mz-x" viewBox="0 0 13 13">
+                    <path d="M1.2 1.2L11.8 11.8M11.8 1.2L1.2 11.8" />
                   </svg>
                 ) : null}
-                {ghost ? <span aria-hidden="true" className="mz-ghost" /> : null}
               </button>
             );
           })}
         </Fragment>
-      ))}
-      {guidesX.map((x) => (
-        <span key={`gx${x}`} aria-hidden="true" className="mz-guide" style={{ left: leftW + x * c - 1, top: topH, width: 2, height: H * pitch }} />
-      ))}
-      {guidesY.map((y) => (
-        <span key={`gy${y}`} aria-hidden="true" className="mz-guide" style={{ left: leftW, top: topH + y * pitch - 1, width: W * c, height: 2 }} />
       ))}
     </div>
   );
@@ -496,9 +464,8 @@ function Stage({
     const arena = arenaRef.current;
     if (!live || !arena) return;
     const measure = () => {
-      const cs = getComputedStyle(arena);
-      const w = arena.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-      const h = arena.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+      const w = arena.clientWidth;
+      const h = arena.clientHeight - 4;
       if (w <= 0 || h <= 0) return;
       setSpace((s) => (s && Math.abs(s.w - w) < 0.5 && Math.abs(s.h - h) < 0.5 ? s : { w, h }));
     };
@@ -578,64 +545,11 @@ function Stage({
     onSubmit(encodeNonoCells(deadline.read()));
   }, [deadline, now, phaseStartedAt, locked, data, marks, onSubmit]);
 
-  // The board's own finish (the redesign, 14 Dec 2026), played on top of the frame's (the board lighting with a glow round
-  // it for a win, dimming under a red edge for a loss; puzzle-frame-check holds this game to it). It follows the frame's
-  // mark on this board's arena (lib/frame/boardFinish.ts sets data-board-finished). A win with every line matched: the
-  // picture fills in full colour across the board (colours worked out on the phone from the solved board,
-  // mosaicPicture.ts) and the empty wells darken, with sparks. A loss: the tiles the picture leaves empty are ringed and
-  // the picture shows faintly where it was missed (the one picture the public clues describe, worked out on the phone;
-  // where it can't be, only filled tiles in lines over their numbers are ringed). Both hold until the screen goes.
-  const [finish, setFinish] = useState<MosaicFinish | null>(null);
-  const finishRef = useRef({ data, marks, complete, W, H });
-  finishRef.current = { data, marks, complete, W, H };
-  useEffect(() => {
-    const arena = arenaRef.current;
-    if (!live || !arena || typeof MutationObserver === "undefined") return;
-    const play = () => {
-      const kind = arena.getAttribute("data-board-finished");
-      const { data: deal, marks: mine, complete: done, W: w, H: h } = finishRef.current;
-      if (!deal || (kind !== "win" && kind !== "loss")) return;
-      const reduced = prefersReducedMotion();
-      const key = mosaicClueKey(deal.rows, deal.cols);
-      if (kind === "win") {
-        if (!done) {
-          setFinish(null);
-          return;
-        }
-        const filled = mine.map((m) => m === 1);
-        setFinish({ kind: "win", reduced, paint: mosaicColours(filled, w, h, key) });
-        soundCue("nonogram.pictureColour");
-        if (!reduced) {
-          const tiles = [...(boardRef.current?.querySelectorAll<HTMLElement>(".mz-tile") ?? [])];
-          const step = Math.max(1, Math.floor(tiles.length / 6));
-          tiles.filter((_, i) => i % step === 0).slice(0, 6).forEach((el, i) => gameFx("combo", el, { silent: true, noHaptic: true, count: 2, delayMs: 120 + i * 90 }));
-        }
-        return;
-      }
-      const picture = nonoSolvePicture(deal.rows, deal.cols);
-      const filledAt = mine.flatMap((m, at) => (m === 1 ? [at] : []));
-      let wrong: Set<number>;
-      if (picture) wrong = new Set(filledAt.filter((at) => !picture[at]));
-      else {
-        const over = new Set<number>();
-        deal.rows.forEach((clue, row) => {
-          const cells = Array.from({ length: w }, (_, col) => row * w + col);
-          if (nonoLineOver(clue, cells.map((at) => mine[at] === 1))) for (const at of cells) if (mine[at] === 1) over.add(at);
-        });
-        deal.cols.forEach((clue, col) => {
-          const cells = Array.from({ length: h }, (_, row) => row * w + col);
-          if (nonoLineOver(clue, cells.map((at) => mine[at] === 1))) for (const at of cells) if (mine[at] === 1) over.add(at);
-        });
-        wrong = over;
-      }
-      const paint = picture ? mosaicColours(picture, w, h, key) : Array.from({ length: w * h }, () => null);
-      setFinish({ kind: "loss", reduced, paint, wrong, linesOnly: !picture });
-      soundCue("nonogram.pictureLost");
-    };
-    const watch = new MutationObserver(play);
-    watch.observe(arena, { attributes: true, attributeFilter: ["data-board-finished"] });
-    return () => watch.disconnect();
-  }, [live]);
+  // The signed finish and box (Dec 2026, logicB/nonogramEnd.tsx) are drawn from the board as it was sent in.
+  const tilesRef = useRef<HTMLDivElement>(null);
+  const ended = useRef({ marks, met: lines.met });
+  ended.current = { marks, met: lines.met };
+  const finish = useMemo(() => mosaicFinish(() => ({ ...ended.current, last: painted.current, w: W, h: H })), [W, H]);
 
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the deal's picture on the board, worked
   // out from the public clues on the phone, without sending it.
@@ -711,65 +625,33 @@ function Stage({
 
   if (live) {
     return (
-      <div data-logic-stage="nonogram" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-2">
-        <div ref={arenaRef} data-game-arena="logic" data-mz-arena="" className="-mx-2" style={{ width: "calc(100% + 16px)", maxWidth: "none" }}>
-          <div
-            ref={boardRef}
-            data-mosaic=""
-            data-mz-finish={finish?.kind}
-            data-mz-reduced={finish?.reduced ? "" : undefined}
-            className={`mz-board ${layout ? "" : "mz-board-wait"}`}
-            style={layout ? { width: layout.width, height: layout.height } : undefined}
-          >
+      <LbStage
+        game="nonogram"
+        count={`Lines ${linesDone}\u2009/\u2009${W + H}`}
+        scene={paintMosaicWall}
+        finish={finish}
+        boardRef={tilesRef}
+        cols={W}
+        rows={H}
+        fill
+        attrs={{ "data-logic-solved": solving ? "" : undefined }}
+        controls={
+          <>
+            <LbButton wide={75} on={mode === "fill"} aria-pressed={mode === "fill"} disabled={busy} onPress={() => pickMode("fill")}>Fill</LbButton>
+            <LbButton wide={81} on={mode === "cross"} aria-pressed={mode === "cross"} disabled={busy} onPress={() => pickMode("cross")}>Cross</LbButton>
+            <LbButton wide={76} disabled={busy || !history.length} onPress={undo}>Undo</LbButton>
+            <LbButton wide={79} disabled={busy || !marks.some((m) => m !== 0)} onPress={reset}>Reset</LbButton>
+          </>
+        }
+      >
+        <div ref={arenaRef} className="mz-space">
+          <div ref={boardRef} data-mosaic="" className="mz-board">
             {layout ? (
-              <LiveBoard
-                rows={data.rows}
-                cols={data.cols}
-                marks={marks}
-                layout={layout}
-                onCell={tap}
-                onPaint={paint}
-                tapped={tapped}
-                overLines={lines.over}
-                finish={finish}
-              />
-            ) : null}
-            {finish && (finish.kind === "loss" || finish.paint.some(Boolean)) ? (
-              <span
-                className="mz-caption"
-                data-mz-caption={finish.kind}
-                style={layout ? { top: layout.topH + (layout.height - layout.topH - MZ_LIP) / 2 } : undefined}
-              >
-                {finish.kind === "win" ? "Picture made!" : "Time"}
-                <small>{finish.kind === "win" ? "In full colour" : finish.linesOnly ? "Lines over their numbers" : "The picture, shown faintly"}</small>
-              </span>
+              <LiveBoard rows={data.rows} cols={data.cols} marks={marks} layout={layout} onCell={tap} onPaint={paint} tapped={tapped} overLines={lines.over} tilesRef={tilesRef} />
             ) : null}
           </div>
         </div>
-        <div data-game-controls="actions" data-logic-dock="nonogram" className={`${LOGIC_DOCK_CLASS} mz-dock`}>
-          <button type="button" className="ldock-btn mz-mode" aria-pressed={mode === "fill"} data-on={mode === "fill" ? "" : undefined} disabled={busy} onClick={() => pickMode("fill")}>
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" className="mz-mode-icon mz-mode-fill">
-              <rect x="2" y="4" width="18" height="17" rx="3" className="mz-mi-edge" />
-              <rect x="2" y="2" width="18" height="17" rx="3" className="mz-mi-glaze" />
-              <rect x="4" y="3.5" width="14" height="5" rx="2" className="mz-mi-gloss" />
-            </svg>
-            Fill
-          </button>
-          <button type="button" className="ldock-btn mz-mode" aria-pressed={mode === "cross"} data-on={mode === "cross" ? "" : undefined} disabled={busy} onClick={() => pickMode("cross")}>
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" className="mz-mode-icon mz-mode-cross">
-              <rect x="2" y="2" width="18" height="18" rx="3" className="mz-mi-well" />
-              <path d="M7 7l8 8M15 7l-8 8" className="mz-mi-x" />
-            </svg>
-            Cross
-          </button>
-          <button type="button" className="ldock-btn mz-icon-btn" aria-label="Undo" disabled={busy || !history.length} onClick={undo}>
-            <UndoIcon />
-          </button>
-          <button type="button" className="ldock-btn mz-icon-btn" aria-label="Reset" disabled={busy || !marks.some((m) => m !== 0)} onClick={reset}>
-            <ResetIcon />
-          </button>
-        </div>
-      </div>
+      </LbStage>
     );
   }
 
@@ -873,4 +755,5 @@ export const nonogramPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: NONOGRAM_FINISH_MS, Box: MosaicBox }),
 };

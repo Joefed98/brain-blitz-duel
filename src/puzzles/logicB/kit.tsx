@@ -175,6 +175,7 @@ export function LbStage({
   top = 30,
   controls,
   note,
+  fill,
   children,
   rootRef,
   attrs,
@@ -192,6 +193,8 @@ export function LbStage({
   controls: ReactNode;
   /** One line over the buttons (Crowns' quota). */
   note?: ReactNode;
+  /** The game sizes its own board inside the whole space (Mosaic, with its numbers beside the squares). */
+  fill?: boolean;
   children: ReactNode;
   rootRef?: RefObject<HTMLDivElement | null>;
   attrs?: Record<`data-${string}`, string | undefined>;
@@ -206,7 +209,7 @@ export function LbStage({
           {count}
         </p>
         <div className="lb-space">
-          <div className="lb-fit" style={{ "--lb-cols": cols, "--lb-rows": rows, "--lb-side": `${side}px` } as CSSProperties}>
+          <div className="lb-fit" data-fill={fill ? "" : undefined} style={{ "--lb-cols": cols, "--lb-rows": rows, "--lb-side": `${side}px` } as CSSProperties}>
             {children}
           </div>
         </div>
