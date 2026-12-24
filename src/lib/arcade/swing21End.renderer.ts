@@ -122,12 +122,12 @@ function win(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
           }
         }
         // His way in, then his flight, written in gold.
-        const came = swCame(f, s, m);
+        const came = swCame(f, s, m, true);
         const flown: Pt[] = [];
         const upto = Math.min(1, t / DOWN);
         for (let i = 0; i <= 12; i++) flown.push(at((upto * i) / 12));
         const whole = [...came, ...flown.slice(came.length ? 1 : 0)];
-        swTrail(q, whole, 7, mix(1, 0.4, ramp(DOWN, 3, t)));
+        swTrail(q, whole, 8.5, mix(1, 0.58, ramp(DOWN, 3, t)));
         // The daylight on the deck where he lands.
         if (t >= DOWN) actionGlow(q, to, top - 2, 78, "#FFD98A", 0.75 * mix(1, 0.4, ramp(DOWN, 2.4, t)));
         for (const b of BIRDS) {
@@ -239,11 +239,12 @@ function grip(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
           swSplash(q, into, f.ry, Math.min(t, 4) - WET, 210);
           if (t < WET + 0.7) actionGlow(q, into, f.ry, 150, "#D8FFF4", 0.5 * (1 - ramp(WET, WET + 0.7, t)), 2);
           // What is left of it when all is settled: three quiet rings.
+          const depth = Math.min(40, Math.max(0, f.H - f.ry));
           const still = ramp(WET + 0.5, WET + 1.5, t);
           if (still > 0)
             for (const k of [0.74, 0.86, 1]) {
               q.beginPath();
-              q.ellipse(into, f.ry + 20, 190 * k * mix(0.6, 1, still), 15 * k * mix(0.6, 1, still), 0, 0, Math.PI * 2);
+              q.ellipse(into, f.ry + depth / 2, 190 * k * mix(0.6, 1, still), depth * 0.37 * k * mix(0.6, 1, still), 0, 0, Math.PI * 2);
               q.strokeStyle = `rgba(206,255,244,${(0.62 * still).toFixed(3)})`;
               q.lineWidth = 1.4;
               q.stroke();
@@ -323,7 +324,7 @@ function clock(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
       him: (q) => {
         // The light goes off what is past the leaves.
         if (dark > 0) {
-          q.fillStyle = lin(q, from - 60, 0, from + 40, 0, [[0, "rgba(4,24,20,0)"], [1, `rgba(4,24,20,${(0.5 * dark).toFixed(3)})`]]);
+          q.fillStyle = lin(q, from - 60, 0, from + 40, 0, [[0, "rgba(4,24,20,0)"], [1, `rgba(4,24,20,${(0.36 * dark).toFixed(3)})`]]);
           q.fillRect(from - 60, 0, SW_W - from + 60, f.H);
         }
         swChase(q, f, s, s.tick / 60 + Math.min(t, 4), ramp(0.2, 1.8, t));

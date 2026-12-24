@@ -35,3 +35,11 @@ first.
 Off the screen because the picture has no words on the range (still there for a screen reader): "Clays n/25", the row of pips,
 "Accuracy n/20", "n of 2", "Reloading", "Next 2: left, right". The picture has no reload state: built as the barrels tipping
 open, two shells sliding in and the gun closing over the 0.6 s the reload already takes. With both shells spent the chevrons bob.
+
+## Polish review, 24 December
+
+- The range wash now fades across the treetops and trap houses. The red walls, white frames and dark windows stay distinct. The clay has a less glossy dome, deeper orange edge and stronger ridges at its existing size.
+- On win and timeout the finish supplies the flight. The live target canvas no longer leaves a frozen gull under the sunset. Timeout uses less haze across the traps and the left lamp is centred over its window.
+- The board has heavier numbers and labels, thicker lit rings and two-tone pips. Reduced motion and Battery saver stop the decorative gun and scoreboard animations.
+- The signed After artwork uses different vegetation, fence detail and grass texture from the supplied range painting. These details still differ. Clay widths, live shells, pip counts, shared header, gun clearance and the absence of Normal and Hard references remain as listed above.
+- The comparison captured real flights by waiting for orange on the play canvas. The finish captures needed a longer lead to pause the browser clock. These adjustments were confined to temporary capture scripts.

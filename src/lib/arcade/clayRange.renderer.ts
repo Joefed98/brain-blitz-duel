@@ -59,10 +59,10 @@ function paintPlainRange(c: Ctx, w: number, h: number): void {
   c.fillRect(0, h * 0.603, w, h * 0.4);
 }
 
-/** The painting is brighter than the signed range: this soft wash, px of 792 down, brings its sky and lawn to the picture's colours. */
+/** The painting is brighter than the signed range: this soft wash, px of 792 down, brings its sky and lawn to the picture's colours. Keep the trees and trap houses clear of the haze. */
 const RANGE_WASH: Grade = [
-  [0, [16, 86, 153], 0.32], [60, [45, 94, 147], 0.32], [130, [84, 111, 140], 0.32], [200, [120, 130, 152], 0.32], [270, [171, 162, 152], 0.32], [330, [165, 158, 145], 0.32], [390, [156, 156, 143], 0.32], [440, [110, 93, 106], 0.32],
-  [478, [147, 92, 104], 0.32], [500, [156, 141, 146], 0.32], [560, [138, 156, 152], 0.32], [620, [133, 144, 146], 0.32], [680, [120, 129, 129], 0.32], [740, [78, 85, 96], 0.32], [792, [61, 65, 88], 0.32],
+  [0, [16, 86, 153], 0.32], [60, [45, 94, 147], 0.32], [130, [84, 111, 140], 0.32], [200, [120, 130, 152], 0.32], [270, [171, 162, 152], 0.32], [330, [165, 158, 145], 0.32], [390, [156, 156, 143], 0.12], [440, [110, 93, 106], 0.035],
+  [478, [147, 92, 104], 0.035], [500, [92, 124, 133], 0.16], [560, [138, 156, 152], 0.32], [620, [133, 144, 146], 0.32], [680, [120, 129, 129], 0.32], [740, [78, 85, 96], 0.32], [792, [61, 65, 88], 0.32],
 ];
 
 /** The widest the painting is stretched, its width over its height; a wider screen runs the range on to both sides. */
@@ -161,7 +161,7 @@ export function rangeArenaScene(ctx: Ctx, view: ArenaSceneView): void {
 /* ---------------- the clay ---------------- */
 
 interface ClayInk { under: string; edge: string; deep: string; body: string; lit: string; line: string; shine: string }
-const ORANGE: ClayInk = { under: "#4e1508", edge: "#c73505", deep: "#e84600", body: "#ff6404", lit: "#ff9a2c", line: "#ffc256", shine: "#ffe68a" };
+const ORANGE: ClayInk = { under: "#4e1508", edge: "#a62c08", deep: "#e03600", body: "#ff5900", lit: "#ff9220", line: "#ffd06a", shine: "#ffe68a" };
 const GOLD: ClayInk = { under: "#5a3a04", edge: "#c98a08", deep: "#eab01a", body: "#ffd032", lit: "#ffeb8c", line: "#fff6c8", shine: "#ffffff" };
 
 /** One clay, 100 units wide on the origin: its dark underside, the rim, two steps and the dome, each edged in light. */
@@ -183,7 +183,7 @@ function paintClay(c: Ctx, ink: ClayInk): void {
     disc(x, y, rx, ry);
     c.fill();
     c.strokeStyle = ink.line;
-    c.lineWidth = rx > 45 ? 0.7 : 1.25;
+    c.lineWidth = rx > 45 ? 0.85 : 1.55;
     c.stroke();
     if (rx < 45) {
       c.strokeStyle = ink.edge;
@@ -196,8 +196,8 @@ function paintClay(c: Ctx, ink: ClayInk): void {
     }
   }
   const dome = c.createRadialGradient(-12, -10, 1, -8, -7, 24);
-  dome.addColorStop(0, ink.shine);
-  dome.addColorStop(0.35, ink.lit);
+  dome.addColorStop(0, ink.lit);
+  dome.addColorStop(0.35, ink.body);
   dome.addColorStop(1, "rgba(255, 140, 20, 0)");
   c.save();
   disc(-4, -6, 28, 12.4);
@@ -636,7 +636,7 @@ const GOLDEN: Grade = [
 ];
 const DUSK: Grade = [
   [0, [28, 25, 56], 0.89], [72, [53, 39, 62], 0.84], [120, [76, 55, 73], 0.83], [168, [99, 73, 89], 0.83], [216, [122, 94, 105], 0.85], [264, [156, 98, 92], 0.7], [312, [190, 116, 98], 0.68], [360, [212, 122, 88], 0.62],
-  [408, [222, 136, 96], 0.62], [456, [196, 134, 92], 0.68], [504, [172, 118, 90], 0.68], [552, [153, 90, 82], 0.62], [600, [122, 62, 76], 0.56], [648, [92, 50, 70], 0.57], [696, [62, 45, 66], 0.66], [744, [35, 32, 54], 0.76], [792, [15, 21, 51], 0.8],
+  [408, [222, 136, 96], 0.54], [456, [196, 134, 92], 0.51], [504, [172, 118, 90], 0.54], [552, [153, 90, 82], 0.62], [600, [122, 62, 76], 0.56], [648, [92, 50, 70], 0.57], [696, [62, 45, 66], 0.66], [744, [35, 32, 54], 0.76], [792, [15, 21, 51], 0.8],
 ];
 function lay(c: Ctx, grade: Grade, w: number, h: number, on: number): void {
   const g = c.createLinearGradient(0, 0, 0, h);
@@ -838,7 +838,7 @@ export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome,
   lay(c, DUSK, w, h, ramp(p, 0, 0.3));
   glow(c, X(195), Y(338), 180 * s, "247, 150, 108", 0.52 * ramp(p, 0.04, 0.34));
   // The two traps light up, and their lamps fall down the range.
-  for (const [x, half, left, right] of [[61, 25, -56, 150], [316, 25, 224, 446]] as const) {
+  for (const [x, half, left, right] of [[66, 25, -56, 150], [316, 25, 224, 446]] as const) {
     const y = Y(466), beam = c.createLinearGradient(0, y, 0, h);
     beam.addColorStop(0, `rgba(255, 222, 112, ${0.5 * lit})`);
     beam.addColorStop(0.4, `rgba(250, 206, 104, ${0.22 * lit})`);

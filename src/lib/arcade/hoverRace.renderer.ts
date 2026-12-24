@@ -217,28 +217,31 @@ function paintBrick(c: Ctx, half: number, s: 1 | -1, col: string, hot: number): 
 function paintTube(c: Ctx, half: number, s: 1 | -1, col: string, hot: number): void {
   const lit: string | Rgb = hot ? mix(col, GOLD, 0.12) : col;
   const cap = half + 1.5;
+  // Keep a full-width glass jacket against the collision edges. Only its
+  // luminous inner tube has the narrow bore of the signed level gate.
   const T = half;
+  const bore = T * 0.52;
   c.scale(1, s);
   c.fillStyle = across(c, T, [[0, mix(col, INK, 0.5)], [0.13, mix(col, INK, 0.74)], [0.5, mix(col, INK, 0.7 - 0.12 * hot)], [0.87, mix(col, INK, 0.8)], [1, mix(col, INK, 0.62)]]);
   c.fillRect(-T, 0, T * 2, REACH);
   // The light inside: strongest by the opening, never leaving the glass.
   c.save();
   c.globalCompositeOperation = "lighter";
-  c.fillStyle = across(c, T, [[0, css(lit, 0)], [0.2, css(lit, 0.12)], [0.42, css(lit, 0.62)], [0.52, css(lit, 0.74)], [0.62, css(lit, 0.62)], [0.84, css(lit, 0.12)], [1, css(lit, 0)]]);
-  c.globalAlpha = 0.16 + 0.2 * hot;
+  c.fillStyle = across(c, bore, [[0, css(lit, 0)], [0.2, css(lit, 0.12)], [0.42, css(lit, 0.62)], [0.52, css(lit, 0.74)], [0.62, css(lit, 0.62)], [0.84, css(lit, 0.12)], [1, css(lit, 0)]]);
+  c.globalAlpha = 0.34 + 0.2 * hot;
   c.fillRect(-T, 0, T * 2, REACH);
   const v = c.createLinearGradient(0, 0, 0, 300);
   v.addColorStop(0, css(lit, 0.3));
   v.addColorStop(1, css(lit, 0));
   c.fillStyle = v;
-  c.fillRect(-T * 0.6, 0, T * 1.2, 300);
+  c.fillRect(-bore, 0, bore * 2, 300);
   c.restore();
   c.fillStyle = "rgba(255,255,255,0.66)";
-  c.fillRect(-T + 4.4, 0, 2.6, REACH);
+  c.fillRect(-bore, 0, 2.2, REACH);
   c.fillStyle = "rgba(255,255,255,0.16)";
-  c.fillRect(-T + 9, 0, 3.4, REACH);
+  c.fillRect(-bore + 3.5, 0, 2.8, REACH);
   c.fillStyle = css(mix(col, "#FFFFFF", 0.4), 0.3);
-  c.fillRect(T - 7, 0, 2.2, REACH);
+  c.fillRect(bore - 2, 0, 2, REACH);
   c.save();
   c.scale(1, s);
   edges(c, half, s, col);
@@ -566,7 +569,7 @@ function saucer(ctx: Ctx, { x, y, tilt = 0, shields = 0, dead = false, beam = 1,
     }
     ctx.globalAlpha = was;
     ctx.globalCompositeOperation = "source-over";
-    glow(ctx, 0, 16, 26, "#FFB52E", 0.4 * beam);
+    glow(ctx, 0, 16, 29, "#FF86DA", 0.55 * beam);
   }
   if (ring && !dead) {
     ctx.strokeStyle = "rgba(255,223,118,0.85)";
@@ -581,6 +584,7 @@ function saucer(ctx: Ctx, { x, y, tilt = 0, shields = 0, dead = false, beam = 1,
   });
   if (art) {
     ctx.save();
+    ctx.imageSmoothingEnabled = false;
     ctx.transform(1, Math.tan(tilt * 0.62), 0, 1, 0, 0);
     ctx.drawImage(art, -15, -15, 30, 30);
     ctx.restore();

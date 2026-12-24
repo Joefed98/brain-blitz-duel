@@ -26,3 +26,9 @@ Built 24 December 2026, now on ricoRev 10 (the bigger Captain), second pass the 
 The losses' moon, going down to the low left at the signed size; the blade's flash at the signed size, with his way down drawn
 from it; the win's twelve lanterns at their signed places and sizes, the niches and the bridge's row blazing; the box's grain.
 The bridge rests at .565 of the height as in the signed finish strip (the signed look picture has it at .72; the finish wins).
+
+## Codex polish
+
+The hanging ledge has an inset bevel and rivets, with the painted cap inside the 2 px allowance. A steel hub picks out the throwing star. The win has light on the jump and a little drift in the floating lanterns. Both losses hold the Captain lower against a darker moon. The score lantern has a warmer paper glow and taller Archivo figures, sized for the short screen.
+
+The live Captain, hazards and ledge still follow collision sizes. The dealt tower and stopping height determine the view of the bridge. The one-font and race-strip limits above still apply.
