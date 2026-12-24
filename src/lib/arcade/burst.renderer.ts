@@ -1,3 +1,4 @@
+import { drawBurstChamber } from "./burstChamber.renderer";
 import { drawReactor } from "./burstRetro.renderer";
 import { isBurstRetro } from "./burst";
 import { successFrame, SUCCESS_ACCENTS, SUCCESS_PARTICLES, SUCCESS_TICKS } from "./success.renderer";
@@ -120,6 +121,8 @@ export const SHIP_ROWS = [
 const lifeMemo = new WeakMap<CanvasRenderingContext2D, { tick: number; lives: number }>();
 
 function draw(ctx: CanvasRenderingContext2D, state: BurstState, size: CanvasSize): void {
+  // burstRev 18: the signed December 2026 chamber; burstRev 16 and 17 keep the reactor they were played on.
+  if (state.fu) return drawBurstChamber(ctx, state, size);
   if (state.retro) return drawReactor(ctx,state,size);
   const m = lifeMemo.get(ctx);
   const lost = !!m && state.tick >= m.tick && state.lives < m.lives;
