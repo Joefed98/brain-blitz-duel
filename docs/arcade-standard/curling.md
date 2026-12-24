@@ -5,6 +5,23 @@ The Sports group (30 Oct 2026). Eight stones in 120 s, a broadcast view from beh
 stone sits. Sim `src/lib/arcade/curling.ts` (1/4096 cm units), art `curling.renderer.ts`, stage `src/puzzles/curling.tsx`,
 plumbing `src/lib/duel/curling.ts` on the Sports kit.
 
+
+## Natural controls (curlRev 7, 23 Dec 2026)
+
+From `docs/gameplay/games/curling.md`. Rooms deal curlRev 7 at every level; curlRev 6 and older rounds replay and score as before
+(`sports-controls-legacy-check`). curlRev 6's sheets, seeds, red team, levels, player's clock and scoring, thrown in one delivery.
+
+- **Log:** kind 4, the push-off: `a` how far the hero has slid out so far (cm, 0 when the finger lifts without a throw), `b` the
+  start. It moves the hero, the stone and the camera and changes no result. Kind 1, curlRev 6's throw entry exactly, on the tick
+  the finger lifts. Kind 3, one a brush stroke, exactly curlRev 6's sweep tap.
+- **The slide out** (`CURL_SLIDE`, 60 ticks, off the player's clock) runs from wherever the push took him to the near hog line,
+  arriving at the throw's own release speed. There the stone starts as it did on curlRev 6, so the same throws and strokes leave
+  the same sheet, score and clock (`sports-controls-check` plays 48 rounds on both).
+- **The finger** (`src/lib/arcade/curlingHand.ts`, input only): above row 440 it holds the target, below it the stone; sideways
+  first is the start slide, up first the push. The power is the push's speed over its last 80 ms (`curlPushWeight`), the same
+  figure the bar shows as it lifts.
+- **Deal:** curlRev 6's (`curlingDealV6.server.ts`), 60 seeds a level, its perfect plans played with push-offs.
+
 ## The agreed gameplay (curlRev 6, 22 Dec 2026)
 
 From `docs/gameplay/games/curling.md`. Rooms deal curlRev 6 at every level; curlRev 5 and older rounds replay and score as

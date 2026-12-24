@@ -48,7 +48,9 @@ import {
   CURL_DONE,
   CURL_OPP_SHOW,
   CURL_OPP_TRAVEL,
+  CURL_SLIDE,
   CURL_TRAVEL,
+  curlHeldAt,
   CURLING_H,
   CURLING_H_V5,
   curlNextRed,
@@ -125,13 +127,14 @@ export function curlViewFor(rev: number | null | undefined): CurlView {
 }
 
 const viewOf = (pose: CurlPose, shot: CurlShot): CurlView => ({ ...CURL_VIEW_V5, ...curlGround(pose, CURLING_W, CURLING_H_V5), shot });
-const VIEW_AIM = viewOf(CURL_CAM_AIM, "aim");
+/** The aiming camera, for the stage: a finger on the house is a place on the sheet. */
+export const CURL_VIEW_AIM = viewOf(CURL_CAM_AIM, "aim");
 const VIEW_HOUSE = viewOf(CURL_CAM_HOUSE, "house");
 /** The view a state is drawn through: a fixed one to curlRev 4, curlRev 5's cameras after (curlingView.ts). */
 export function curlStateView(s: CurlingState): CurlView {
   if (s.rev < 5) return curlViewFor(s.rev);
   const shot = curlShot(s);
-  return shot === "aim" ? VIEW_AIM : shot === "house" ? VIEW_HOUSE : viewOf(curlPose(s), "throw");
+  return shot === "aim" ? CURL_VIEW_AIM : shot === "house" ? VIEW_HOUSE : viewOf(curlPose(s), "throw");
 }
 
 /** How flat a circle on the ice looks at y (its height on screen over its width). */
@@ -898,6 +901,9 @@ export interface CurlAim {
    * ms); the stage keeps the last few.
    */
   taps?: { x: number; y: number; at: number }[];
+  /** curlRev 7 (display only): the finger brushing (world px and when it was last there), and the push while it lasts. */
+  brush?: { x: number; y: number; at: number } | null;
+  pushing?: boolean;
 }
 
 /** curlRev 3's weight meter (world px, curlRev 2's 390 × 540 view): a bar on the right, weight 0 at the bottom. */
@@ -1021,10 +1027,28 @@ export interface CurlCaptainPlace {
 /** curlRev 5: he slides out with the stone, lets go at 0.9 s and glides, gone by 1.35 s (the 3D view's timing). */
 export const CURL_CAPTAIN_V5 = { release: 54, gone: 81 } as const;
 
+/** curlRev 7: the hero and the stone in his hands, from the push-off to the hog line. */
+function heldV7(ctx: CanvasRenderingContext2D, s: CurlingState, v: CurlView, aim: CurlAim): void {
+  const at = curlHeldAt(s, aim);
+  stone(ctx, at.x, at.y, true, (s.theirs + s.thrown) * 7919 + s.seed, true, v);
+  const img = sportsSprite("curling", "slide", true);
+  if (!img) return;
+  const spec = CURL_CAPTAIN.slide;
+  const p = curlProject(at.x, at.y, v);
+  const flip = curlCaptainRight(aim.startX ?? 0, aim.broomX);
+  const k = (CAPTAIN_CM * p.k) / spec.h;
+  ctx.save();
+  ctx.translate(p.sx + (flip ? 1 : -1) * STONE_R * p.k * 1.02, p.sy - 5.5 * p.k);
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(img, -spec.hand[0] * k, -spec.hand[1] * k, spec.w * k, spec.h * k);
+  ctx.restore();
+}
+
 /** curlRev 5's delivery: his hand on the stone to the release, then falling behind it as he slows. */
 function captainV5(ctx: CanvasRenderingContext2D, s: CurlingState, v: CurlView, startX: number, broomX: number): void {
-  const t = s.travelTicks;
-  if (s.team[s.active] !== TEAM_MINE || t >= CURL_CAPTAIN_V5.gone) return;
+  // curlRev 7 lets go at the hog line itself: his slide out came before it.
+  const t = s.travelTicks + (s.rev >= 7 ? CURL_CAPTAIN_V5.release : 0);
+  if (s.active < 0 || s.team[s.active] !== TEAM_MINE || t >= CURL_CAPTAIN_V5.gone) return;
   const after = Math.max(0, t - CURL_CAPTAIN_V5.release);
   const spec = CURL_CAPTAIN[after ? "release" : "slide"];
   const img = sportsSprite("curling", after ? "release" : "slide", true);
@@ -1650,6 +1674,55 @@ function powerBarV5(ctx: CanvasRenderingContext2D, aim: CurlAim): void {
   ctx.restore();
 }
 
+/** curlRev 7: the target in the house, the power while the stone is pushed and slides out, and the first stone's prompt. */
+function deliveryHud(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim): void {
+  const aiming = s.phase === CURL_AIM;
+  if (!aiming && s.phase !== CURL_SLIDE) return;
+  broom(ctx, aim.broomX, aim.broomY, curlStateView(s));
+  // Once it is let go the bar only shows the power thrown.
+  if (aim.keyWeight != null) powerBarV5(ctx, aiming ? aim : { ...aim, zone: null });
+  if (aiming && s.thrown === 0 && !aim.pushing) pillV5(ctx, CURLING_W / 2, 512, "PUSH THE STONE UP THE ICE", { align: "center" });
+}
+
+/** curlRev 7: the brush on the ice just ahead of the stone, going across with the finger, and the ice it has rubbed. */
+function brushHead(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, nowMs: number): void {
+  const b = aim?.brush;
+  if (!b || nowMs - b.at > 160 || !s.live[s.active]) return;
+  const v = curlStateView(s);
+  const x = s.x[s.active]! / CU;
+  const y = s.y[s.active]! / CU - CURL7_BRUSH_AHEAD;
+  const mid = curlProject(x, y, v);
+  const off = Math.max(-CURL7_BRUSH_REACH, Math.min(CURL7_BRUSH_REACH, (b.x - mid.sx) / mid.k));
+  const quad = (cx: number, w: number, d: number) => {
+    const at = [[cx - w, y - d], [cx + w, y - d], [cx + w, y + d], [cx - w, y + d]].map(([px, py]) => curlProject(px!, py!, v));
+    ctx.beginPath();
+    at.forEach((p, i) => (i ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy)));
+    ctx.closePath();
+  };
+  ctx.save();
+  ctx.fillStyle = `rgba(255,255,255,${(0.55 * Math.min(1, s.sweep / 100)).toFixed(3)})`;
+  quad(x, CURL7_BRUSH_REACH + 14, 6);
+  ctx.fill();
+  const head = curlProject(x + off, y, v);
+  const side = off >= 0 ? 1 : -1;
+  ctx.lineCap = "round";
+  for (const [w, colour] of [[2.6, "#14181F"], [1.4, "#E8B53A"]] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = w * Math.max(1, head.k);
+    ctx.beginPath();
+    ctx.moveTo(head.sx, head.sy - 2);
+    ctx.lineTo(head.sx + side * 62 * head.k, head.sy - 46 * head.k);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#14181F";
+  quad(x + off, 14, 5);
+  ctx.fill();
+  ctx.restore();
+}
+/** The brush's place ahead of the stone's centre, and how far across it reaches (cm). */
+const CURL7_BRUSH_AHEAD = 56;
+const CURL7_BRUSH_REACH = 34;
+
 /** curlRev 5's sweep taps: a ripple opening where each tap landed (44 px across at full size, 420 ms). */
 function tapRipples(ctx: CanvasRenderingContext2D, aim: CurlAim | null, nowMs: number): void {
   const taps = aim?.taps;
@@ -1682,9 +1755,10 @@ function drawCurlingLookedV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim
   const order = s.x.map((_, k) => k).filter((k) => s.live[k]).sort((a, b) => s.y[a]! - s.y[b]!);
   for (const k of order) stone(ctx, s.x[k]! / CU, s.y[k]! / CU, s.team[k] === TEAM_MINE, k * 7919 + s.seed, s.vx[k] !== 0 || s.vy[k] !== 0, v);
   if (aim && v.shot === "throw") captainV5(ctx, s, v, startX, aim.broomX);
-  if (s.phase === CURL_AIM && aim) {
+  if (aim && v.shot === "throw" && s.phase !== CURL_TRAVEL) heldV7(ctx, s, v, aim);
+  if (s.phase === CURL_AIM && aim && v.shot === "aim") {
     startRail(ctx, startX, aim.turn, v);
-    broom(ctx, aim.broomX, aim.broomY, v);
+    if (s.rev < 7) broom(ctx, aim.broomX, aim.broomY, v);
   }
   drawCurlingHudV5(ctx, s, aim, typeof performance !== "undefined" ? performance.now() : 0);
 }
@@ -1695,12 +1769,13 @@ function drawCurlingLookedV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim
  * throws, and while your stone runs the tap prompt at the bottom, the CARRY chip top right and the taps' ripples.
  */
 export function drawCurlingHudV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, nowMs: number): void {
-  const n = Math.min(CURLING_STONES, s.thrown + (s.phase === CURL_AIM ? 1 : 0));
+  const n = Math.min(CURLING_STONES, s.thrown + (s.phase === CURL_AIM || s.phase === CURL_SLIDE ? 1 : 0));
   pillV5(ctx, 12, 12, `STONE ${Math.max(1, n)}/${CURLING_STONES}`);
   if (s.over) return;
   inset(ctx, s, aim);
   insetRedPath(ctx, s);
-  if (s.phase === CURL_AIM && aim) powerBarV5(ctx, aim);
+  if (s.rev >= 7 && aim) deliveryHud(ctx, s, aim);
+  else if (s.phase === CURL_AIM && aim) powerBarV5(ctx, aim);
   if (s.phase === CURL_AIM && s.rev >= 6) {
     // The red due after this pair, and how many of your stones come before it.
     const next = s.redPlan?.[s.redNext ?? 0];
@@ -1711,8 +1786,9 @@ export function drawCurlingHudV5(ctx: CanvasRenderingContext2D, s: CurlingState,
     pillV5(ctx, CURLING_W / 2 + 30, 12, s.phase === CURL_OPP_SHOW ? "RED TO THROW" : "RED THROWS", { tone: "bad", align: "center", small: left > 1 ? `${left} LEFT` : undefined });
   }
   if (s.phase === CURL_TRAVEL && s.active >= 0) {
-    tapRipples(ctx, aim, nowMs);
-    pillV5(ctx, CURLING_W / 2, CURLING_H_V5 - 16 - 28, "TAP FAST AHEAD OF THE STONE", { align: "center" });
+    if (s.rev >= 7) brushHead(ctx, s, aim, nowMs);
+    else tapRipples(ctx, aim, nowMs);
+    pillV5(ctx, CURLING_W / 2, CURLING_H_V5 - 16 - 28, s.rev >= 7 ? "BRUSH AHEAD OF THE STONE" : "TAP FAST AHEAD OF THE STONE", { align: "center" });
     const gain = (s.gain ?? 0) / CU / 100;
     if (gain >= 0.05) pillV5(ctx, CURLING_W - 12, 12, `+${gain.toFixed(1)} m`, { small: "CARRY", tone: "good", align: "right" });
   }
@@ -1981,7 +2057,7 @@ function drawCurlingEndV5(ctx: CanvasRenderingContext2D, s: CurlingState, fx: Cu
  */
 export function curlingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, rev: number | null = 1, look: GameLook = NO_LOOK): void {
   // curlRev 5's first paint, and the view with reduced motion; curlingAmbient carries the live view on over it.
-  const v = (rev ?? 1) >= 5 ? VIEW_AIM : curlViewFor(rev);
+  const v = (rev ?? 1) >= 5 ? CURL_VIEW_AIM : curlViewFor(rev);
   L = look;
   try {
     ctx.fillStyle = sheetPal().floor;

@@ -1,7 +1,7 @@
 /** Curl Champ, curlRev 6 (docs/gameplay/games/curling.md). */
 import { readFileSync } from "node:fs";
 import {
-  CU, CURL6_EDGE, CURL6_PAUSE_MS, CURL6_RUN_TICKS, CURL_AIM, CURL_INPUT_THROW, CURL_OPP_SHOW, CURL_OPP_TRAVEL, CURL_REDS_V6, CURL_TRAVEL, CURLING_REV, CURLING_RUN_TICKS,
+  CU, CURL6_EDGE, CURL6_PAUSE_MS, CURL6_RUN_TICKS, CURL_AIM, CURL_INPUT_THROW, CURL_OPP_SHOW, CURL_OPP_TRAVEL, CURL_REDS_V6, CURL_TRAVEL, CURLING_REV_V6 as CURLING_REV, CURLING_RUN_TICKS,
   CURLING_STD_SPEC_V6, HOUSE_R, cm, curlDist, curlHouseStones, curlRedIntent, curlStonePointsFor, curlingCheckpoint, curlingGameFor, curlingStdParts, type CurlingState,
 } from "../../src/lib/arcade/curling";
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
@@ -24,6 +24,7 @@ export const proof: GameplayProof = {
   type: "curling",
   field: "curlRev",
   rev: CURLING_REV,
+  laterPin: "sportsPreControls",
   spec: CURLING_STD_SPEC_V6,
   game: (level) => curlingGameFor(CURLING_REV, level),
   checkpoint: curlingCheckpoint,

@@ -59,7 +59,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   rally: [["← →", "paddle"]],
   ricochet: [["Click / Space", "leap, again in the air to double jump"], ["← →", "leap off a lantern that way"]],
   racing: [["← → / A D", "steer"], ["↑ / W", "accelerate"], ["↓ / S", "brake"]],
-  curling: [["Arrows", "target"], ["A D", "slide the stone"], ["I / O", "turn"], ["− / +", "set the power"], ["Enter", "throw"], ["← → (moving)", "brush"]],
+  curling: [["Arrows", "target"], ["A D", "slide the stone"], ["I / O", "turn"], ["− / +", "set the power"], ["Enter", "throw"], ["Space (moving)", "brush"]],
   skyline: [["Space", "drop"]],
   snake: [["← → ↑ ↓", "turn"]],
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): free steering and Fire.

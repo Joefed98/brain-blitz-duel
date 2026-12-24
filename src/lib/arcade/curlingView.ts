@@ -9,9 +9,10 @@
  *    the picture, so a rail across the ice (CURL_RAIL_Z) shows where the stone will start.
  *  - throw: behind the thrower at the release, easing in behind the running stone, then slowing to a stand short of the
  *    house, so the stone runs on into a still picture and nothing that hits it there can jerk the view.
+ *    On curlRev 7 it swings from the aim to behind the hero as he pushes off, and slides out with him to the release.
  *  - house: from overhead, for the red team's turn, a stone out of play and the end.
  */
-import { CU, CURL_AIM, CURL_TRAVEL, HOG_NEAR, type CurlingState } from "./curling";
+import { CU, CURL_AIM, CURL_SLIDE, CURL_TRAVEL, CURL7_RUNUP, CURL7_SWING_TICKS, HOG_NEAR, type CurlingState } from "./curling";
 
 export type CurlShot = "aim" | "throw" | "house";
 
@@ -45,18 +46,29 @@ const smooth = (k: number) => {
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 /** Which camera a state is seen through. */
-export function curlShot(s: Pick<CurlingState, "phase" | "active" | "live" | "over">): CurlShot {
+export function curlShot(s: Pick<CurlingState, "phase" | "active" | "live" | "over" | "swing">): CurlShot {
   if (s.over) return "house";
-  if (s.phase === CURL_AIM) return "aim";
+  if (s.phase === CURL_SLIDE) return "throw";
+  if (s.phase === CURL_AIM) return (s.swing ?? 0) > 0 ? "throw" : "aim";
   if (s.phase === CURL_TRAVEL && s.active >= 0 && s.live[s.active]) return "throw";
   return "house";
 }
 
 /** The camera for a state. */
-export function curlPose(s: Pick<CurlingState, "phase" | "active" | "live" | "over" | "x" | "y" | "travelTicks">): CurlPose {
+export function curlPose(s: Pick<CurlingState, "phase" | "active" | "live" | "over" | "x" | "y" | "travelTicks" | "swing" | "pushX" | "out">): CurlPose {
   const shot = curlShot(s);
   if (shot === "aim") return CURL_CAM_AIM;
   if (shot === "house") return CURL_CAM_HOUSE;
+  if (s.phase !== CURL_TRAVEL) {
+    // The delivery: from the aim to behind him, then out with him.
+    const k = smooth((s.swing ?? 0) / CURL7_SWING_TICKS);
+    const x = (s.pushX ?? 0) / 100;
+    const z = ((s.out ?? 0) / CU - CURL7_RUNUP) / 100;
+    const from = CURL_CAM_AIM;
+    const to = CURL_CAM_RELEASE;
+    const mix = (a: CurlPose["eye"], b: CurlPose["eye"]) => ({ x: lerp(a.x, x + b.x, k), h: lerp(a.h, b.h, k), z: lerp(a.z, z + b.z, k) });
+    return { eye: mix(from.eye, to.eye), at: mix(from.at, to.at), fovY: lerp(from.fovY, to.fovY, k) };
+  }
   const k = smooth((s.travelTicks / 60 - CURL_CAM_EASE[0]) / (CURL_CAM_EASE[1] - CURL_CAM_EASE[0]));
   const sx = s.x[s.active]! / CU / 100;
   const sz = (HOG_NEAR - s.y[s.active]! / CU) / 100;

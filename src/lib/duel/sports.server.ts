@@ -41,7 +41,7 @@ import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { MG_V6_ALL_FEATURES, MINIGOLF_HOLES_BANK_V6, type MinigolfHoleEntryV6 } from "./minigolfHolesBankV6.server";
 import { POOL_REV, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
-import { CURL6_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5 } from "@/lib/arcade/curling";
+import { CURL6_PAUSE_MS, CURL7_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5, CURLING_REV_V6 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
 import { CURLING_BANK_V5 } from "./curlingBankV5.server";
@@ -293,7 +293,10 @@ export function generateCurling(level?: string | null): CurlingPuzzleData {
   // The agreed gameplay (curlRev 6, 22 Dec 2026): seeds proved on it; the red team's turns stop the player's clock.
   if (!dealPinned("sportsPreGameplay")) {
     const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
-    return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL6_PAUSE_MS };
+    // Natural controls (curlRev 7, 23 Dec 2026): the same seeds, since the same throw does the same on both; checks written for
+    // curlRev 6 pin sportsPreControls.
+    if (dealPinned("sportsPreControls")) return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV_V6, pauseMs: CURL6_PAUSE_MS };
+    return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL7_PAUSE_MS };
   }
   // curlRev 5 (the signed Sports redesign, Dec 2026: sweep taps and the red team's throws between yours): Normal deals
   // from its own bank (curlingBankV5.server.ts), Easy, Hard and Expert from theirs (curlingLevelBanksV5.server.ts), every

@@ -1,6 +1,6 @@
 /**
- * arcade-standard-check's entry for `curling` (see ./entry.ts): curlRev 6 (22 Dec 2026, the agreed gameplay) is the dealt stamp
- * (scripts/sports-gameplay/curling.ts); everything below about curlRev 5 is still asserted on it. What it said: Curl Champ curlRev 5 (the signed Sports redesign, Dec 2026;
+ * arcade-standard-check's entry for `curling` (see ./entry.ts): curlRev 7 (23 Dec 2026, one flowing delivery) is the dealt stamp
+ * (scripts/sports-controls/curling.ts), curlRev 6 (scripts/sports-gameplay/curling.ts) is still proved on its own; everything below about curlRev 5 is still asserted on it. What it said: Curl Champ curlRev 5 (the signed Sports redesign, Dec 2026;
  * curlRev 4 since 3 Nov 2026; docs/arcade-standard/curling.md). Stones 150 (closeness of every stone nearer the button than
  * every red, a straight line full at curlCoreFullFor: 95 points, 60 on Easy) + Takeouts 50 (every red of the end out of the
  * house at the end, the thrown reds too, shared evenly) = 200; the red ring and holding shot are cut. Perfect runs are the
@@ -12,7 +12,8 @@ import { witnessRaw, type WitnessV2 } from "../curling-bank";
 import { curlingGameFor, curlingStdParts, CURLING_REV_V5 as CURLING_REV, CURLING_REV_V4, CURLING_STD_SPEC_V5 as CURLING_STD_SPEC, CURLING_STONES, CURL_STONE_PTS, CURL_V4_CORE_FULL, CURL_V5_TAKEOUT_PTS, curlInHouse, type CurlingState } from "../../src/lib/arcade/curling";
 import { replayCurlingRun } from "../../src/lib/duel/curling";
 import { CURLING_BANK_V5 } from "../../src/lib/duel/curlingBankV5.server";
-import { proof } from "../sports-gameplay/curling";
+import { proof as bar } from "../sports-gameplay/curling";
+import { proof } from "../sports-controls/curling";
 import { gameplayEntry } from "../sports-gameplay/entry";
 import type { StdEntry } from "./entry";
 
@@ -75,4 +76,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, before);
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(bar, before));

@@ -1686,6 +1686,9 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **Top Bins `freekickRev` 10**: flick through the ball; where it is struck lifts or bends it. Real flight, a wall that jumps and a
   keeper whose drawn body is what saves, a number 10 who runs up and strikes, and a low camera behind the ball
   (`docs/arcade-standard/freekick.md`).
+- **Curl Champ `curlRev` 7**: one flowing delivery. The push up the ice sets the power and a hook the curl, the hero slides out and
+  lets go at the hog line, and strokes across the ice brush. The same inputs give curlRev 6's results
+  (`docs/arcade-standard/curling.md`).
 - **Two final cameras** (view only, no stamp): Downhill's tips down so the snow line sits in the top quarter and the slope fills
   the middle; Curl Champ's is raised while aiming (the house over half the screen wide), then behind the thrower, then low
   behind the running stone (`docs/arcade-standard/downhill.md`, `docs/arcade-standard/curling.md`).

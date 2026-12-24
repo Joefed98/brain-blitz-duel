@@ -477,10 +477,11 @@ export const SHARDS: Record<string, string[]> = {
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
     "arcade-self-replay-check.ts@4/4",
     "sports-gameplay-check.ts@3/3",
-    // The natural controls of four Sports games (23 Dec 2026): Downhill ~80 s locally, Swish ~35 s, Top Bins ~40 s.
-    "sports-controls-check.ts@1/3",
-    "sports-controls-check.ts@2/3",
-    "sports-controls-check.ts@3/3",
+    // The natural controls of four Sports games (23 Dec 2026): Downhill ~80 s locally, Swish ~35 s, Top Bins ~40 s, Curl Champ ~20 s.
+    "sports-controls-check.ts@1/4",
+    "sports-controls-check.ts@2/4",
+    "sports-controls-check.ts@3/4",
+    "sports-controls-check.ts@4/4",
     // The existing voice and crowd cues on their events (18 Nov 2026, the sound wiring; ~90 s, too slow for the catch-all).
     "voice-cues-check.ts",
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.

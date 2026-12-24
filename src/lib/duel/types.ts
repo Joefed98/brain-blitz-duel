@@ -3776,7 +3776,8 @@ export interface CurlingPuzzleData {
    * curlingBankV5.server.ts): sweep taps ahead of the stone and the red team's throws between yours; two parts,
    * Stones 150 and Takeouts 50 (docs/arcade-standard/curling.md "curlRev 5"). curlRev 6 (22 Dec 2026, the agreed
    * gameplay, dealt from curlingDealV6.server.ts): two reds and three scheduled red throws at every level, the player's
-   * own 120 s, Stones 120 (the best six deliveries) and Final house 80.
+   * own 120 s, Stones 120 (the best six deliveries) and Final house 80. curlRev 7 (23 Dec 2026, natural controls): the same
+   * sheets and scoring, each stone pushed up the ice in one delivery (the slide out is off the player's clock).
    */
   curlRev?: number;
   /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */
