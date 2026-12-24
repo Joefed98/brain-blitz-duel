@@ -22,6 +22,8 @@ export interface PhotoSpec {
   settleMs?: number;
   /** Plays at this canvas ratio all through: for a stage that cannot redraw itself whole on a new one. */
   live?: number;
+  /** Letters, numbers or cards run on below the hero: a deeper fade, so none shows behind the stars and the name. */
+  deep?: true;
   /** The grade (a CSS filter); PHOTO_GRADE when left out. */
   grade?: string;
 }
@@ -31,27 +33,27 @@ export const PHOTO_GRADE = "saturate(1.12) contrast(1.05) brightness(1.06)";
 
 export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   // Word
-  wordsmith: { size: [390, 620], cut: [5, 108, 375] },
-  tilegrid: { shot: "expert", cut: [72, 68, 222] },
-  wordslide: { cut: [2, 280, 345] },
-  wordhunt: { cut: [195, 354, 195] },
-  wordsearch: { cut: [6, 198, 216] },
-  letterwheel: { hideText: "Shuffle.*", cut: [34, 520, 320] },
-  strikeout: { cut: [4, 288, 218] },
-  swapword: { cut: [193, 418, 200] },
+  wordsmith: { size: [390, 620], deep: true, cut: [5, 108, 375] },
+  tilegrid: { shot: "expert", deep: true, cut: [72, 68, 222] },
+  wordslide: { deep: true, cut: [2, 280, 345] },
+  wordhunt: { deep: true, cut: [195, 354, 195] },
+  wordsearch: { deep: true, cut: [6, 198, 216] },
+  letterwheel: { hideText: "Shuffle.*", deep: true, cut: [34, 520, 320] },
+  strikeout: { deep: true, cut: [4, 288, 218] },
+  swapword: { deep: true, cut: [193, 418, 200] },
   wordthief: { shot: "loss-clock", cut: [22, 98, 205] },
   // Number
-  balance: { cut: [0, 140, 390] },
+  balance: { deep: true, cut: [0, 140, 390] },
   target: { shot: "expert", cut: [112, 92, 165] },
-  numpyramid: { cut: [25, 56, 340] },
-  checkout: { cut: [0, 262, 390] },
-  numline: { cut: [66, 432, 316] },
-  kakuro: { cut: [8, 205, 300] },
+  numpyramid: { deep: true, cut: [25, 56, 340] },
+  checkout: { deep: true, cut: [0, 262, 390] },
+  numline: { deep: true, cut: [66, 432, 316] },
+  kakuro: { deep: true, cut: [8, 205, 300] },
   // Speed
-  numhunt: { cut: [82, 226, 280] },
+  numhunt: { deep: true, cut: [82, 226, 280] },
   chain: { cut: [5, 170, 266] },
   whack: { shot: "win", at: 3215, cut: [80, 680, 230] },
-  tendrop: { shot: "expert", hideText: "Clear", cut: [98, 540, 292] },
+  tendrop: { shot: "expert", hideText: "Clear", deep: true, cut: [98, 540, 292] },
   clayshoot: { shot: "win", at: 3215, cut: [145, 335, 235] },
   snap: { size: [390, 600], settleMs: 3600, cut: [5, 112, 380] },
   sprint: { cut: [40, 440, 340] },
@@ -78,21 +80,21 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   blueprint: { hideText: "Turn the platform (left|right)", cut: [22, 325, 335] },
   untangle: { shot: "expert", cut: [50, 130, 290] },
   // Logic
-  sudoku: { cut: [9, 218, 248] },
+  sudoku: { deep: true, cut: [9, 218, 248] },
   tower: { hideText: "(Undo|Reset)[^]*", cut: [0, 555, 290] },
   tubes: { cut: [0, 95, 390] },
   safe: { hideText: "Try|Need another clue", cut: [0, 440, 390] },
   nonogram: { cut: [40, 271, 348] },
   flood: { cut: [5, 278, 385] },
-  minesweeper: { shot: "expert", cut: [194, 258, 195] },
+  minesweeper: { shot: "expert", deep: true, cut: [194, 258, 195] },
   tents: { cut: [124, 302, 176] },
-  shikaku: { cut: [113, 268, 270] },
-  lightup: { cut: [46, 302, 212] },
+  shikaku: { deep: true, cut: [113, 268, 270] },
+  lightup: { deep: true, cut: [46, 302, 212] },
   balltrack: { cut: [85, 94, 235] },
-  trail: { cut: [155, 243, 235] },
-  fences: { cut: [218, 385, 172] },
-  fillomino: { cut: [5, 213, 260] },
-  bridges: { cut: [5, 92, 330] },
+  trail: { deep: true, cut: [155, 243, 235] },
+  fences: { deep: true, cut: [218, 385, 172] },
+  fillomino: { deep: true, cut: [5, 213, 260] },
+  bridges: { deep: true, cut: [5, 92, 330] },
   queens: { cut: [81, 242, 302] },
   roundtrip: { cut: [35, 108, 335] },
   codebreaker: { cut: [55, 110, 250] },
@@ -117,7 +119,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   swing: { shot: "win", at: 900, cut: [35, 370, 150] },
   nightshift: { shot: "win", at: 400, cut: [150, 500, 240] },
   storm: { shot: "win", at: 3000, cut: [72, 452, 150] },
-  chargebank: { shot: "win", at: 1000, live: 3, cut: [35, 240, 320] },
+  chargebank: { shot: "win", at: 1000, live: 3, deep: true, cut: [35, 240, 320] },
   divide: { shot: "win", at: 362, cut: [70, 545, 200] },
   // Strategy
   matchup: { cut: [8, 176, 212] },
@@ -127,11 +129,11 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   tilt: { cut: [108, 262, 165] },
   circuit: { shot: "win", at: 2000, cut: [105, 78, 215] },
   // Cards
-  mahjong: { cut: [60, 325, 260] },
-  freecell: { cut: [184, 150, 205] },
+  mahjong: { deep: true, cut: [60, 325, 260] },
+  freecell: { deep: true, cut: [184, 150, 205] },
   tripeaks: { cut: [0, 305, 225] },
-  fivehands: { cut: [0, 186, 235] },
-  rummy: { cut: [0, 345, 390] },
+  fivehands: { deep: true, cut: [0, 186, 235] },
+  rummy: { deep: true, cut: [0, 345, 390] },
   // Sports
   homerun: { cut: [0, 370, 262] },
   minigolf: { shot: "win", at: 500, cut: [55, 180, 310] },

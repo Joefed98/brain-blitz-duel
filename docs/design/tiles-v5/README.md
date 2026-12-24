@@ -21,7 +21,8 @@ To remake one: `bun scripts/shots/tile-photos.ts <type> --dpr=5`, look at `photo
 `bun scripts/shots/tile-scenes.ts <type>` and `TILE_POSTER=1 bun scripts/shots/tile-scenes.ts <type>`. The rules for a square:
 the hero is large and sits in the top 60 % (the name's dark band covers the rest), no header, clock, move count or button
 in it, nothing important cut at an edge. The rest of this page is the light rig, which the games without a photograph
-still use whole; a photograph gets only a slight lift and the fade into the band.
+still use whole; a photograph gets only a slight lift and the fade into the band (a deeper fade, `deep`, where letters,
+numbers or cards run on below the hero, so none shows behind the stars).
 
 ## The art: one light rig
 

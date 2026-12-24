@@ -42,6 +42,8 @@ export const PHOTO_FIELD: Record<string, string> = {
 
 /** The photograph's fade: whole past the art's area, then soft into the band. */
 export const PHOTO_FADE = "linear-gradient(180deg, #000 0, #000 70px, rgba(0,0,0,.6) 86px, rgba(0,0,0,.2) 104px)";
+/** The same for a photograph whose letters, numbers or cards run on below the hero (`deep`): gone by the stars. */
+export const PHOTO_FADE_DEEP = "linear-gradient(180deg, #000 0, #000 58px, rgba(0,0,0,.3) 70px, rgba(0,0,0,.05) 80px)";
 
 /** The v5 tiles: every active game (T1 the puzzles, T2 the arcade games). */
 export function isV5(type: string): boolean {

@@ -55,7 +55,10 @@ type Page = Awaited<ReturnType<typeof newRun>>["page"];
  * and a held moment. An arcade run plays at ratio 1, to keep to its own speed; `__held` then stops its clocks while the
  * frames go on, so the last moment is drawn again at the photograph's ratio.
  */
-const init = (arcade: boolean, live?: number) => `window.__duelzEffects = "full"; window.__photoRatio = ${live ?? (arcade ? 1 : 0)};
+const init = (
+  arcade: boolean,
+  live?: number,
+) => `window.__duelzEffects = "full"; window.__photoRatio = ${live ?? (arcade ? 1 : 0)};
   { const raf = window.requestAnimationFrame.bind(window), now = performance.now.bind(performance); let at = 0, t0 = 0;
     performance.now = () => (window.__held ? (at ||= now()) : now());
     window.requestAnimationFrame = (fn) => raf((t) => fn(window.__held ? (t0 ||= t) : t)); }`;
@@ -72,7 +75,10 @@ const sharp = (browser: Browser): Browser =>
           const body = await reply.text();
           const cap = "Math.min(dpr, MAX_CANVAS_RATIO)";
           if (!body.includes(cap)) throw new Error("battery.ts: the canvas cap has moved");
-          await route.fulfill({ response: reply, body: body.replace(cap, "(window.__photoRatio || dpr)") });
+          await route.fulfill({
+            response: reply,
+            body: body.replace(cap, "(window.__photoRatio || dpr)"),
+          });
         });
         return context;
       };
@@ -81,27 +87,49 @@ const sharp = (browser: Browser): Browser =>
 
 /** Holds the arcade run where it is and has it drawn at the photograph's ratio. */
 async function hold(page: Page, at?: number, live?: number): Promise<void> {
-  await page.evaluate(async ([at, live]) => {
-    const w = window as { __held?: boolean; __photoRatio?: number };
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    if (at !== undefined) {
-      const clock = (await import(/* @vite-ignore */ "/src/lib/arcade/clock.ts" as string)) as { arcadeMsRemaining: (run: number) => number };
-      for (let i = 0; i < 30_000 && Math.round(((1e7 - clock.arcadeMsRemaining(1e7)) * 60) / 1000) < at; i++) await wait(3);
-    }
-    w.__held = true;
-    if (live) return;
-    w.__photoRatio = 0;
-    window.dispatchEvent(new Event("resize"));
-  }, [at, live] as const);
+  await page.evaluate(
+    async ([at, live]) => {
+      const w = window as { __held?: boolean; __photoRatio?: number };
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      if (at !== undefined) {
+        const clock = (await import(/* @vite-ignore */ "/src/lib/arcade/clock.ts" as string)) as {
+          arcadeMsRemaining: (run: number) => number;
+        };
+        for (
+          let i = 0;
+          i < 30_000 && Math.round(((1e7 - clock.arcadeMsRemaining(1e7)) * 60) / 1000) < at;
+          i++
+        )
+          await wait(3);
+      }
+      w.__held = true;
+      if (live) return;
+      w.__photoRatio = 0;
+      window.dispatchEvent(new Event("resize"));
+    },
+    [at, live] as const,
+  );
   await page.waitForTimeout(2500);
-  const soft = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLCanvasElement>("[data-game-stage] canvas")).filter((c) => c.clientWidth > 200).map((c) => c.width / c.clientWidth));
-  if (soft.some((r) => r < 1.9)) console.log(`  soft canvas: ${soft.map((r) => r.toFixed(1)).join(", ")}`);
+  const soft = await page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLCanvasElement>("[data-game-stage] canvas"))
+      .filter((c) => c.clientWidth > 200)
+      .map((c) => c.width / c.clientWidth),
+  );
+  if (soft.some((r) => r < 1.9))
+    console.log(`  soft canvas: ${soft.map((r) => r.toFixed(1)).join(", ")}`);
 }
 
-async function take(browser: Browser, origin: string, type: PuzzleType, spec: PhotoSpec): Promise<void> {
+async function take(
+  browser: Browser,
+  origin: string,
+  type: PuzzleType,
+  spec: PhotoSpec,
+): Promise<void> {
   const shot = LOOK ?? spec.shot ?? "easy";
   const file = join(import.meta.dir, "round-ends", `${type}.ts`);
-  const recipe = existsSync(file) ? ((await import(file)) as { default: Recipes }).default[shot] : undefined;
+  const recipe = existsSync(file)
+    ? ((await import(file)) as { default: Recipes }).default[shot]
+    : undefined;
   const own = PHOTO_PLAYS[type];
   const driver = own || recipe ? undefined : DRIVERS[type];
   const arcade = puzzleDef(type).category === "arcade" && !STRIP.length;
@@ -129,16 +157,20 @@ async function take(browser: Browser, origin: string, type: PuzzleType, spec: Ph
     }
     if (spec.at === undefined) await run.page.waitForTimeout(spec.settleMs ?? 1500);
     if (arcade && !looking) await hold(run.page, spec.at, spec.live);
-    if (spec.hide) await run.page.addStyleTag({ content: `${spec.hide}{visibility:hidden!important}` });
+    if (spec.hide)
+      await run.page.addStyleTag({ content: `${spec.hide}{visibility:hidden!important}` });
     if (spec.hideText)
       await run.page.evaluate((words) => {
         const re = new RegExp(`^(?:${words})$`);
         for (const el of Array.from(document.querySelectorAll<HTMLElement>("button")))
-          if (re.test((el.innerText ?? "").trim()) || re.test(el.getAttribute("aria-label") ?? "")) el.style.setProperty("visibility", "hidden", "important");
+          if (re.test((el.innerText ?? "").trim()) || re.test(el.getAttribute("aria-label") ?? ""))
+            el.style.setProperty("visibility", "hidden", "important");
       }, spec.hideText);
     await run.page.waitForTimeout(100);
     if (!looking) writeFileSync(join(RAW, `${type}.png`), await run.page.screenshot());
-    else for (let k = 0; k < FRAMES; k++) writeFileSync(join(RAW, `${type}-${shot}-${k}.png`), await run.page.screenshot());
+    else
+      for (let k = 0; k < FRAMES; k++)
+        writeFileSync(join(RAW, `${type}-${shot}-${k}.png`), await run.page.screenshot());
   } finally {
     await run.close();
   }
@@ -153,7 +185,13 @@ async function cut(type: PuzzleType, spec: PhotoSpec): Promise<void> {
   c.imageSmoothingQuality = "high";
   c.fillStyle = "#06080F";
   c.fillRect(0, 0, SIDE, SIDE);
-  c.drawImage(img, -x * (SIDE / side), -y * (SIDE / side), (img.width / k) * (SIDE / side), (img.height / k) * (SIDE / side));
+  c.drawImage(
+    img,
+    -x * (SIDE / side),
+    -y * (SIDE / side),
+    (img.width / k) * (SIDE / side),
+    (img.height / k) * (SIDE / side),
+  );
   // A square that runs past the screen's foot (flippers, a paddle) ends softly, in the dark band.
   const foot = (img.height / k - y) * (SIDE / side);
   if (foot < SIDE) {
@@ -176,13 +214,17 @@ mkdirSync(RAW, { recursive: true });
 mkdirSync(OUT, { recursive: true });
 const missing = looking ? [] : types.filter((t) => !PHOTO_SPECS[t]);
 if (!types.length || missing.length) {
-  console.log(missing.length ? `no spec in photoSpecs.ts for ${missing.join(", ")}` : "name a game id");
+  console.log(
+    missing.length ? `no spec in photoSpecs.ts for ${missing.join(", ")}` : "name a game id",
+  );
   process.exit(1);
 }
 let failed = 0;
 if (!args.includes("--cut")) {
   const { origin, proc } = await startServer();
-  const browser = await chromium.launch({ executablePath: process.env["PLAYWRIGHT_CHROMIUM"] ?? "/opt/pw-browsers/chromium" });
+  const browser = await chromium.launch({
+    executablePath: process.env["PLAYWRIGHT_CHROMIUM"] ?? "/opt/pw-browsers/chromium",
+  });
   const queue = [...types];
   const work = async () => {
     for (let type = queue.shift(); type; type = queue.shift())
