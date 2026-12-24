@@ -291,16 +291,16 @@ export function drawWinFx(g: C, f: FinishScene, order: readonly BombAction[], s:
   const { x: lx, y: ly } = geo.led;
   glow(g, lx, ly, 66, "96,255,160", lamp * 0.95);
   glow(g, lx, ly, 24, "205,255,225", lamp * 0.9);
-  const beam = step(s, 0.15, 0.6) * (0.5 + 0.5 * step(s, 0.9, 0.8)) * (1 - 0.72 * step(s, 2.1, 1.6));
+  const beam = step(s, 0.15, 0.6) * (0.5 + 0.5 * step(s, 0.9, 0.8)) * (1 - 0.67 * step(s, 2.1, 1.6));
   const top = ly + 18;
   const bottom = f.h - f.y;
   const reach = bottom - top;
   const open = 0.4 + 0.6 * step(s, 0.15, 0.8);
   for (const side of [-1, 1]) {
     const fill = g.createLinearGradient(0, top, 0, bottom);
-    fill.addColorStop(0, `rgba(120,255,190,${0.68 * beam})`);
-    fill.addColorStop(0.5, `rgba(92,240,170,${0.36 * beam})`);
-    fill.addColorStop(1, `rgba(92,240,170,${0.12 * beam})`);
+    fill.addColorStop(0, `rgba(120,255,190,${0.62 * beam})`);
+    fill.addColorStop(0.5, `rgba(92,240,170,${0.31 * beam})`);
+    fill.addColorStop(1, `rgba(92,240,170,${0.105 * beam})`);
     g.fillStyle = fill;
     g.beginPath();
     g.moveTo(lx + side * 1.5, top);
@@ -318,7 +318,7 @@ export function drawWinFx(g: C, f: FinishScene, order: readonly BombAction[], s:
     const on = step(s, 0.05, 0.25) * (1 - step(s, 2.5, 0.9));
     glow(g, cx - 8, cy, 17, "120,255,200", 0.55 + 0.4 * on);
     glow(g, cx + 8, cy, 17, "120,255,200", 0.55 + 0.4 * on);
-    const len = 20 + 32 * step(s, 0.4, 1.2) * (1 - 0.6 * step(s, 2, 0.7));
+    const len = 16 + 26 * step(s, 0.4, 1.2) * (1 - 0.6 * step(s, 2, 0.7));
     g.lineCap = "round";
     for (const side of [-1, 1])
       for (let j = 0; j < 7; j++) {

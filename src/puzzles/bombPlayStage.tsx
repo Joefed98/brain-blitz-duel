@@ -321,7 +321,10 @@ function BombBoard({ bomb, clues, buttons, w, h, actions, failed, tapped, onCard
           set(el, "--gold", stepGold(s, at[i] ?? 0, actions.length));
           set(el, "--safe", stepSafe(s, at[i] ?? 0, actions.length));
         });
-        slots.forEach((el, i) => set(el, "--gold", stepGold(s, i, actions.length)));
+        slots.forEach((el, i) => {
+          set(el, "--gold", stepGold(s, i, actions.length));
+          set(el, "--safe", stepSafe(s, i, actions.length));
+        });
         set(go, "--safe", step(s, 0.05, 0.4));
       } else {
         drawLossFx(o, scene, next, s);

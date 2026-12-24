@@ -243,7 +243,7 @@
   width: 100%;
   height: 100%;
   place-items: center;
-  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
   background: linear-gradient(180deg, #6ff5bb, #34cf95 45%, #1f9f73);
 }
 .module-face button:active span {

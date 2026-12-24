@@ -51,8 +51,10 @@
   content: "";
   position: absolute;
   inset: -1px;
-  border: 2px solid #86e0c4;
+  border: 2px solid #7fe0ca;
   border-radius: inherit;
+  background: linear-gradient(180deg, rgba(160, 255, 230, 0.1), transparent 55%);
+  box-shadow: 0 0 5px rgba(110, 240, 205, 0.35), inset 0 0 9px rgba(120, 245, 215, 0.42);
   opacity: var(--safe);
   pointer-events: none;
 }
@@ -171,7 +173,8 @@
   box-sizing: border-box;
 }
 .bomb-steps b::before {
-  box-shadow: 0 0 12px 4px rgba(120, 224, 255, 0.45);
+  background: radial-gradient(circle, rgba(130, 232, 255, 0.36), rgba(110, 214, 245, 0.2) 80%);
+  box-shadow: 0 0 14px 5px rgba(120, 224, 255, 0.34);
   opacity: var(--blue);
 }
 .bomb-steps b::after {
@@ -179,6 +182,10 @@
   background: rgba(230, 176, 84, 0.28);
   box-shadow: 0 0 12px 3px rgba(255, 206, 110, 0.6);
   opacity: var(--gold);
+}
+/* A step kept as the case went safe: a breath of the lamp's green in its slot. */
+.bomb-steps li[data-made] b {
+  background: radial-gradient(circle, rgba(60, 170, 140, calc(var(--safe) * 0.28)), rgba(50, 140, 120, calc(var(--safe) * 0.12)) 80%), #0b0c17;
 }
 .bomb-steps li[data-wrong] b {
   border-color: #ff6f6b;
