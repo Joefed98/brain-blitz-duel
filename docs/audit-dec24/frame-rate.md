@@ -18,7 +18,8 @@ Measured on the batch at `8a7ade251` (the merges up to `8bfc4c21d` change no arc
    canvas each frame, about half to nearly all of what they paint.
 4. **The switch from 3D to 2D jumps in five of the 13 games**: Crazy Golf, Cue Ball, Downhill, Apex and Slipstream. In Roofbound
    and Vertigo the view holds, but the scenery and light change.
-5. **Memory:** so far every game measured grows by about 2 to 3 MB of page data over ten rounds, and none runs away.
+5. **Memory:** over ten rounds the page's own data grows by 1 to 4 MB in every one of the 48 games and 17 3D views; none runs away.
+   Only Gold Rush keeps growing outside that: the whole browser went from 399 to 716 MB over 25 rounds. See the end.
 
 ## What was changed
 
@@ -39,7 +40,7 @@ The tables further down are the state before these changes. One commit a game; t
 
 - **Apex, Downhill, Slipstream**: only the strip that shows is painted, once a frame. In 3D, Downhill and Slipstream no longer
   paint a 2D scene that the 3D picture then covers: 3D mean at 4x, Downhill 277 → 237 ms, Slipstream 176 → 165.
-- **Puck Rush**: the hall and the table are one kept picture until something in them changes.
+- **Puck Rush** (the older look only, see below): the hall and the table are one kept picture until something in them changes.
 - **Wavefront, Tempo, Rally, Spacewalk, Fission**: the two layers of light are joined small and stretched once. This is one
   shared step, so it is one commit.
 - **Moon Climb**: the moon's two widest lights are one picture.
@@ -52,12 +53,13 @@ Before and after were timed back to back in the same way, so the "before" here c
 **Looks.** Each changed game was stepped through its recorded run on a fixed clock, before and after, and the screens compared
 at two moments at full effects. Curl Champ, Downhill and Hover are the same to the pixel. The others differ by rounding: at most 8
 of 255 levels on the five sharing the light, 4 or 5 on Apex, 2 on Moon Climb, 14 on a few edge pixels of Slipstream's strip, and
-28 on 0.02 % of Puck Rush's pixels, along the edges of the table. Nothing moved, so the art stays where it was against the collision bounds. No sim was touched.
+28 on 0.02 % of Puck Rush's pixels, along the edges of the table. One picture differs on purpose: in 3D, Slipstream's strip under the
+world could show a flat tan block until the next frame, and now keeps the track. Nothing moved, so the art stays where it was against the collision bounds. No sim was touched.
 
 **Tried and taken out.** High Rise (painting the moving sky straight on) and Vertigo (leaving hidden road pieces out of the strip,
 and the clear middle out of the vignette) gained nothing that could be told from noise.
 
-### Four games were rebuilt while this ran
+### Eight games were rebuilt while this ran
 
 #867 joined the batch after the ranking was made. It gives Roofbound, Vertigo, Orbit and Iron Wall new looks and 3D views, so
 they were measured again on the merged branch. **Roofbound and Vertigo are now the slowest two games in 2D.** The tables further
@@ -74,7 +76,7 @@ down still show their old looks.
 | Orbit 3D | – | 61 | 114 | 149 | 200 | 29 | 41 |
 | Iron Wall 3D | – | 30 | 52 | 63 | 83 | 18 | 20 |
 
-All eight now step down, the first step 1.6 to 6.2 s after the slow-down. All four also carry a guard of
+All eight views now step down, the first step 1.6 to 6.2 s after the slow-down. All four also carry a guard of
 their own (`slowFrames.ts`) that can leave 3D sooner; Orbit left it at once.
 
 - **Roofbound** lays the cave as about 530 picture strips a frame: rock in bands, and rows of spikes over one another. Nothing is
@@ -84,6 +86,25 @@ their own (`slowFrames.ts`) that can leave 3D sooner; Orbit left it at once.
   light visibly change. The game ran on for 17 to 41 ticks between each pair of pictures.
 
 ![Roofbound, Vertigo, Orbit, Iron Wall](switch-3.jpg)
+
+#862 followed with new looks and 3D views for Flightpath, Swish, Ringer and Puck Rush. In 2D all four are among the light games.
+Painting them in 3D is heavy here, as it is for every 3D view on a server with no graphics chip.
+
+| Game | Painting ms a frame | 1x mean ms | 4x mean ms | 6x mean ms | Worst at 6x | 4x after stepping down | 6x after stepping down |
+|---|---|---|---|---|---|---|---|
+| Flightpath 2D | 5 | 17 | 37 | 63 | 133 | 17 | 17 |
+| Swish 2D | 6 | 17 | 29 | 51 | 150 | 17 | 17 |
+| Ringer 2D | 11 | 17 | 50 | 88 | 150 | 18 | 19 |
+| Puck Rush 2D | 3 | 17 | 21 | 40 | 67 | 17 | 17 |
+| Flightpath 3D | – | 69 | 86 | 97 | 117 | 17 | 18 |
+| Swish 3D | – | 111 | 135 | 151 | 217 | 17 | 17 |
+| Ringer 3D | – | 197 | 220 | 245 | 300 | 17 | 18 |
+| Puck Rush 3D | – | 174 | 196 | 215 | 250 | 17 | 17 |
+
+The Puck Rush saving above was made on the look that #862 replaces, so it now helps only rounds drawn in the older look.
+The switch from 3D to 2D is clean in all four: same view, small changes of light.
+
+![Flightpath, Swish, Ringer, Puck Rush](switch-4.jpg)
 
 ### The step-down, before and after
 
@@ -308,38 +329,44 @@ open look builds redo Downhill, Apex, Slipstream and Top Bins (#876).
 
 ## Memory over ten rounds
 
-Ten rounds in a row in one page (57 games and views), read after a forced clean-up. "Heap" is the page's own data;
+Ten rounds in a row in one page (65 games and views), read after a forced clean-up. "Heap" is the page's own data;
 "process" is the whole browser, and moves with whatever it is caching.
 
 | Game | Heap MB, round 1 → 10 | Process MB, round 1 → 10 | Page nodes |
 |---|---|---|---|
+| Home Run 3D | 33.0 → 37.0 | 448 → 473 | 896 → 894 |
 | Crazy Golf 3D | 34.1 → 37.8 | 446 → 461 | 1087 → 1071 |
 | Downhill 3D | 32.3 → 35.9 | 430 → 478 | 807 → 817 |
+| Vertigo 3D | 33.8 → 37.4 | 476 → 513 | 810 → 806 |
 | Tilt 3D | 33.2 → 36.7 | 430 → 490 | 991 → 952 |
 | Cue Ball 3D | 32.3 → 35.8 | 422 → 445 | 886 → 989 |
-| Orbit 2D | 30.1 → 33.5 | 424 → 478 | 871 → 911 |
+| Roofbound 3D | 32.8 → 36.2 | 559 → 591 | 944 → 942 |
 | Slipstream 3D | 35.3 → 38.6 | 481 → 555 | 805 → 797 |
 | Vertigo 2D | 31.0 → 34.3 | 448 → 466 | 798 → 809 |
 | Top Bins 3D | 31.6 → 34.9 | 415 → 434 | 1005 → 963 |
 | Curl Champ 3D | 33.1 → 36.4 | 460 → 521 | 856 → 859 |
-| Puck Rush 2D | 29.0 → 32.2 | 414 → 408 | 816 → 784 |
+| Iron Wall 3D | 32.5 → 35.8 | 446 → 481 | 813 → 813 |
 | Cue Ball 2D | 29.5 → 32.7 | 391 → 406 | 879 → 960 |
+| Flightpath 3D | 32.2 → 35.4 | 479 → 477 | 803 → 803 |
 | The Reactor 2D | 29.5 → 32.6 | 389 → 401 | 787 → 783 |
 | Crazy Golf 2D | 30.0 → 33.1 | 414 → 423 | 904 → 894 |
 | Gold Rush 2D | 30.0 → 33.1 | 403 → 580 | 814 → 1118 |
+| Orbit 3D | 33.3 → 36.4 | 485 → 517 | 944 → 945 |
+| Puck Rush 3D | 32.6 → 35.7 | 437 → 475 | 807 → 807 |
+| Hover 2D | 30.0 → 33.1 | 538 → 482 | 809 → 863 |
 | Wavefront 2D | 30.3 → 33.4 | 393 → 405 | 788 → 812 |
 | Tilt 2D | 30.1 → 33.1 | 400 → 446 | 852 → 817 |
 | Top Bins 2D | 29.5 → 32.5 | 471 → 402 | 974 → 942 |
 | Free Cell 2D | 29.5 → 32.5 | 427 → 459 | 842 → 842 |
+| Swish 3D | 32.9 → 35.9 | 446 → 476 | 816 → 816 |
 | Charge & Bank 2D | 29.3 → 32.3 | 412 → 450 | 830 → 830 |
 | Fission 2D | 29.3 → 32.2 | 410 → 409 | 760 → 779 |
+| Orbit 2D | 30.7 → 33.6 | 474 → 511 | 952 → 951 |
 | Gemstone 2D | 29.8 → 32.7 | 380 → 431 | 828 → 817 |
 | Moon Climb 2D | 29.7 → 32.6 | 460 → 483 | 915 → 918 |
 | Mahjong Solitaire 2D | 29.2 → 32.1 | 408 → 425 | 836 → 874 |
 | Summit 2D | 29.7 → 32.6 | 446 → 498 | 818 → 820 |
 | Home Run 2D | 29.8 → 32.7 | 437 → 454 | 878 → 924 |
-| Orbit 2D | 30.7 → 33.6 | 474 → 511 | 952 → 951 |
-| Swish 2D | 29.0 → 31.9 | 380 → 400 | 776 → 785 |
 | Grappler 2D | 30.0 → 32.9 | 449 → 468 | 947 → 938 |
 | Curl Champ 2D | 30.4 → 33.3 | 432 → 447 | 834 → 835 |
 | Pinball 2D | 30.0 → 32.9 | 389 → 407 | 826 → 826 |
@@ -352,10 +379,12 @@ Ten rounds in a row in one page (57 games and views), read after a forced clean-
 | Swerve 2D | 29.5 → 32.3 | 439 → 470 | 890 → 891 |
 | Downhill 2D | 29.5 → 32.3 | 387 → 432 | 924 → 928 |
 | Five Hands 2D | 29.6 → 32.4 | 454 → 464 | 823 → 824 |
-| Flightpath 2D | 28.9 → 31.6 | 384 → 401 | 781 → 774 |
+| Roofbound 2D | 29.9 → 32.6 | 682 → 700 | 1011 → 1046 |
+| Puck Rush 2D | 30.0 → 32.7 | 409 → 447 | 798 → 798 |
 | Slipstream 2D | 29.4 → 32.1 | 401 → 418 | 851 → 803 |
 | Night Shift 2D | 29.9 → 32.6 | 412 → 447 | 803 → 805 |
-| Roofbound 2D | 29.9 → 32.6 | 682 → 700 | 1011 → 1046 |
+| Ringer 3D | 32.5 → 35.2 | 458 → 460 | 799 → 799 |
+| Iron Wall 2D | 29.8 → 32.5 | 427 → 429 | 806 → 806 |
 | The Divide 2D | 29.3 → 32.0 | 427 → 470 | 821 → 819 |
 | Breaker 2D | 30.1 → 32.8 | 418 → 447 | 863 → 861 |
 | High Rise 2D | 29.6 → 32.3 | 484 → 475 | 980 → 969 |
@@ -363,12 +392,18 @@ Ten rounds in a row in one page (57 games and views), read after a forced clean-
 | Coral Pop 2D | 29.5 → 32.1 | 399 → 474 | 842 → 803 |
 | Touchdown 2D | 30.5 → 33.1 | 415 → 435 | 801 → 792 |
 | Apex 3D | 33.1 → 35.7 | 451 → 469 | 980 → 921 |
-| Roofbound 2D | 29.8 → 32.4 | 392 → 410 | 859 → 896 |
-| Iron Wall 2D | 29.3 → 31.9 | 386 → 395 | 785 → 834 |
+| Swish 2D | 29.8 → 32.4 | 415 → 430 | 806 → 809 |
 | Spacewalk 2D | 29.6 → 32.1 | 386 → 400 | 806 → 842 |
+| Ringer 2D | 29.5 → 32.0 | 414 → 417 | 826 → 792 |
 | Rummy Rush 2D | 29.2 → 31.7 | 411 → 514 | 810 → 810 |
+| Flightpath 2D | 29.6 → 32.0 | 418 → 436 | 794 → 794 |
 | Apex 2D | 30.5 → 32.8 | 427 → 438 | 987 → 901 |
-| Ringer 2D | 28.9 → 31.0 | 386 → 403 | 767 → 774 |
 | Blockzone 2D | 31.5 → 32.6 | 399 → 409 | 810 → 836 |
 
-The ten-round pass is still running; the remaining games are added here as it finishes.
+**Gold Rush was run again for 25 rounds** because its process kept climbing. The heap levels off at 34 MB, but the process goes from
+399 to 716 MB and the page nodes from 785 to 1,507. A heap snapshot shows why. The router (`scrollRestoration` in `src/router.tsx`)
+remembers every part of the page that has scrolled until the player changes page. Gold Rush's play area scrolls each round, so
+every finished stage, canvases included, stays held. Leaving the page lets go of them. This is not changed here. Rummy
+(+103 MB) and Coral Pop (+75 MB) also grew over ten rounds and were not traced.
+
+The eight rebuilt games are measured in their new looks.

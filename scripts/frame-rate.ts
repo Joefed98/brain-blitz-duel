@@ -402,7 +402,7 @@ async function memory(browser: Browser, pid: number, run: Recorded, three: boole
       const next = page.getByRole("button", { name: /^(Continue|See your score|Next|Skip)/i }).first();
       const until = Date.now() + 90_000;
       while (!(await again.isVisible().catch(() => false)) && Date.now() < until) {
-        if (await next.isVisible().catch(() => false)) await next.click({ timeout: 1000 }).catch(() => {});
+        if (await next.isVisible().catch(() => false)) await next.dispatchEvent("click").catch(() => {}); // not click(): a box that bobs (Hover) never holds still for it
         await page.waitForTimeout(200);
       }
       await fr(page, "(fr.warp(1), 0)");
@@ -413,7 +413,7 @@ async function memory(browser: Browser, pid: number, run: Recorded, three: boole
       out.rssMb.push(rss(pid));
       out.rounds = n;
       if (n === ROUNDS) break;
-      await again.click({ timeout: 10_000 });
+      await again.dispatchEvent("click");
       const ready = page.getByRole("button", { name: /^Ready/ }).first();
       await page.waitForFunction(() => { const f = (window as never as { __fr: { over: boolean } }).__fr; return !f.over && !!document.querySelector("[data-game-stage] canvas"); }, null, { timeout: 15_000 }).catch(async () => { if (await ready.isVisible().catch(() => false)) await ready.click(); });
       await page.waitForFunction(() => !(window as never as { __fr: { over: boolean } }).__fr.over, null, { timeout: 60_000 });
