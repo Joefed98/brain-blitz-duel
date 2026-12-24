@@ -30,7 +30,7 @@ Checks that already failed on `claude/gameplay-batch-dec22` (at `9524cbd68`) bef
    - "Reach the target." (Nucleus) is a score goal, so the check wants its number, 150, in the text.
    - Reef raider, Pot of gold, No falls and Marble madness read a game's main score part. That needs a place on Joe's allow-list.
 3. **Gridlock in `puzzle-frame-check`**: its signed layout drops the tray (PR 872 says the same).
-4. **Live score and Follow for eight games.** Rooms offer "follow a player" for every game in `LIVE_SCORE_GAMES`, but Touchdown, Downhill, Slipstream, Gold Rush, Charge & Bank, Circuit Duel and The Divide have no source in `src/lib/replay/steppers.ts`. The view never starts (`src/lib/live/follow/useFollow.ts:41`). `follow-check` fails for the same games, which have no stored run. Landing Lights publishes a live score but is missing from the list, which is `score-bug-check`'s third failure. Listing it alone would give it the same dead end, so it was left out. The fix is a replay source and one stored run for all eight, then `landing` in the list.
+4. **Live score and Follow for eight games.** Rooms offer "follow a player" for every game in `LIVE_SCORE_GAMES`, but Touchdown, Downhill, Slipstream, Gold Rush, Charge & Bank, Circuit Duel and The Divide have no source in `src/lib/replay/steppers.ts`. The view never starts (`src/lib/live/follow/useFollow.ts:41`). `follow-check` fails for the same games, which have no stored run. Landing Lights publishes a live score but is missing from the list, which is `score-bug-check`'s third failure and `live-feed-check`'s only one. Listing it alone would give it the same dead end, so it was left out. The fix is a replay source and one stored run for all eight, then `landing` in the list.
 5. **Meteor's bottom-edge pass** in `arcade-device-bottom-check` (parts 6, 7 and 8): see PR 868 below.
 
 ## For the looks sessions
@@ -74,6 +74,7 @@ Checks that already failed on `claude/gameplay-batch-dec22` (at `9524cbd68`) bef
 | desktop-geometry | fail | pass | opens Cryptogrid, which is retired |
 | puzzle-frame | fail | fail | opened Operator, which is retired; now 40 looks problems show |
 | score-bug | fail | pass only with `landing` listed as well | two out-of-date lines, and Landing Lights missing from the live-score list (decision 4) |
+| live-feed | fail | pass only with `landing` listed | Landing Lights is missing from the live-score list (decision 4); no session had listed it |
 | follow | fail | fail | eight games have no replay source or stored run (decision 4); no session had listed it |
 | game-catalogue | fail | pass | three `.d.ts` files lack `declare` |
 | practice-goals | fail (crash) | fail (26 left) | stale sources, then catalogue decisions |
