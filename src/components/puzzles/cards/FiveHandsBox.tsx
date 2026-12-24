@@ -107,7 +107,6 @@ export function FiveHandsBox() {
     <BoxFrame
       w={W}
       h={H}
-      tall={51.5}
       button={{
         x: 102.5,
         y: 305,
