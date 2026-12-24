@@ -24,6 +24,8 @@ export function preloadGameArt(type: string): Promise<void> {
   if (type === "minigolf") return Promise.all([art, preloadSceneImages([...COURSE_IMAGES, ...CAPTAIN_IMAGES])]).then(() => undefined);
   // Iron Wall's field (public/action/bastion), from the game's own chunk.
   if (type === "bastion") return Promise.all([art, import("./bastionField.renderer").then((m) => m.fieldArtReady())]).then(() => undefined);
+  // Orbit's worlds, sun and craft (public/action/orbit), from the game's own chunk.
+  if (type === "orbit") return Promise.all([art, import("./orbitArt.renderer").then((m) => m.orbitArtReady())]).then(() => undefined);
   return art;
 }
 

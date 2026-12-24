@@ -1,7 +1,7 @@
 import { orbitFill } from "@/lib/arcade/arenaFills.renderer";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { orbitDevPlanet } from "@/lib/arcade/orbitDevJump";
 import { ORBIT_CHECKPOINT_HOLD_MS } from "@/lib/arcade/orbitCheckpointHold";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
@@ -39,6 +39,12 @@ import { drawOrbitRunMap, ORBIT_MAP_COLOURS } from "@/lib/arcade/orbitReveal.ren
 import { traceOrbitRun, type OrbitRunTrace } from "@/lib/duel/orbitRunTrace";
 import { ORBIT_TOTAL, ORBIT_REV_CHASE, ORBIT_REV_RACE } from "@/lib/arcade/orbit";
 
+import { onOrbitArt, orbitArtVersion, preloadOrbitArt } from "@/lib/arcade/orbitArt.renderer";
+import { ORBIT_FINISH_MS, orbitOutcome } from "@/lib/arcade/orbitFinish.renderer";
+import { orbitSunScene, orbitSunSceneKey } from "@/lib/arcade/orbitSun.renderer";
+import { OrbitBox } from "@/components/puzzles/boxes/OrbitBox";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import type { OrbitRaceState } from "@/lib/arcade/orbitRace";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 
 // Stage 2: the planet maps load with the game's chunk (rooms and practice preload it for the intro), so the first frame of
@@ -54,9 +60,18 @@ const introGame = (() => {
   return { ...orbitRev3ArtGame, init: () => start!() } as unknown as typeof orbitRev3ArtGame;
 })();
 
+const noArt = () => 0;
+/** The look's pictures: asked for at once; the number changes as they arrive, so a picture drawn once draws again. */
+function useOrbitArt(): number {
+  useEffect(preloadOrbitArt, []);
+  return useSyncExternalStore(onOrbitArt, orbitArtVersion, noArt);
+}
+
 function IntroExample() {
+  const art = useOrbitArt();
   return (
     <ArtStill
+      key={art}
       game={introGame as never}
       worldW={orbitWorldWFor(ORBIT_REV_RACE)}
       worldH={orbitDrawHFor(ORBIT_REV_RACE)}
@@ -112,6 +127,28 @@ function CheckpointHoldButton({ onSet, className }: { onSet: () => void; classNa
   );
 }
 
+/**
+ * How tall the race's world is drawn on an upright phone: to the shape of the play area, so the course runs to every edge as
+ * signed. Drawing only: the race reads no point on the board. Null until measured, and wherever the page is wider than tall.
+ */
+function useRaceHeight(on: boolean, worldW: number): number | null {
+  const [height, setHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const slot = on ? document.querySelector<HTMLElement>("[data-arcade-play] [data-arena-slot]") : null;
+    if (!slot) return;
+    const measure = () => {
+      const w = slot.clientWidth, h = slot.clientHeight;
+      setHeight(w > 0 && h > w ? Math.min(1000, Math.max(700, Math.round((worldW * h) / w))) : null);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(slot);
+    return () => ro.disconnect();
+  }, [on, worldW]);
+  return height;
+}
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: OrbitPuzzleData | null = puzzle.type === "orbit" ? puzzle : null;
   const [canSet, setCanSet] = useState(true);
@@ -152,6 +189,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }),
     [game],
   ) as unknown as typeof game;
+  const race = data?.orbitRev === ORBIT_REV_RACE;
+  useEffect(() => {
+    if (race) preloadOrbitArt();
+  }, [race]);
+  const raceH = useRaceHeight(race && !turned, orbitWorldWFor(ORBIT_REV_RACE));
   const belts = useMemo(() => (devPlanet && data ? orbitBeltPlanets(orbitArtGame.init(data.seed)) : []), [devPlanet, data]);
   return (
     <>
@@ -165,7 +207,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       diagKey="orbit"
       // orbitRev 19 (the Action redesign build, 18 Dec 2026): the 3D chase camera where the 3D engine draws (gate.ts).
       view3d={data?.orbitRev === ORBIT_REV_CHASE || data?.orbitRev === ORBIT_REV_RACE ? "orbit" : undefined}
-      scene={orbitFill}
+      // orbitRev 20: the signed sky, on the course's own camera; earlier revisions keep their starfield.
+      scene={race ? (orbitSunScene as typeof orbitFill) : orbitFill}
+      sceneKey={(state) => (race ? orbitSunSceneKey(state as unknown as OrbitRaceState) : 0)}
       label={gameDisplayName("orbit")}
       background="transparent"
       fitWorld
@@ -175,7 +219,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // orbitRev 12 and 13: the 450 × 782 view (390 wide on every earlier revision).
       worldW={orbitXpRev(data?.orbitRev) ? orbitWorldWFor(data?.orbitRev) : ORBIT_WORLD_W}
       // orbitRev 8: the taller view (620 on every earlier revision); orbitRev 12 drawn to the screen's bottom (display only).
-      worldH={orbitDrawHFor(data?.orbitRev)}
+      worldH={raceH ?? orbitDrawHFor(data?.orbitRev)}
+      fillSlot={raceH !== null}
       game={drawn}
       hudOutWhenTurned
       sounds={orbitSounds}
@@ -259,7 +304,8 @@ const MAP_H = 300;
 /**
  * The course map canvas (stage 2): drawn once per size at the device's pixel ratio from the trace (no frame loop).
  */
-function RunMap({ trace }: { trace: OrbitRunTrace }) {
+function RunMap({ trace, race }: { trace: OrbitRunTrace; race: boolean }) {
+  const art = useOrbitArt();
   const ref = useRef<HTMLCanvasElement | null>(null);
   const [width, setWidth] = useState(MAP_W);
   useEffect(() => {
@@ -282,8 +328,8 @@ function RunMap({ trace }: { trace: OrbitRunTrace }) {
     c.height = Math.round(height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    drawOrbitRunMap(ctx, trace, width, height);
-  }, [trace, width, height]);
+    drawOrbitRunMap(ctx, trace, width, height, race);
+  }, [trace, width, height, race, art]);
   return (
     <canvas
       ref={ref}
@@ -350,7 +396,7 @@ function RunView({ trace }: { trace: OrbitRunTrace }) {
         <BigStat label="Slings" value={trace.counts.slings} of={trace.counts.slingsTotal} />
         {race ? <BigStat label="Missed" value={fuel} /> : <BigStat label={trace.slips.length === 1 ? "Slip" : "Slips"} value={trace.slips.length} />}
       </div>
-      <RunMap trace={trace} />
+      <RunMap trace={trace} race={race} />
       <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs font-semibold text-muted-foreground">
         <LegendMark kind="flight" />
         {fuel ? <LegendMark kind="fuel" label={race ? "Missed flight" : undefined} /> : null}
@@ -403,4 +449,6 @@ export const orbitPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   RunPicture: OrbitRunPicture,
+  // The race to the sun (every round dealt now). The older stamps are never dealt, and their states read the same `finished`.
+  roundEnd: arcadeRoundEnd<OrbitRaceState>({ outcome: orbitOutcome, finishMs: ORBIT_FINISH_MS, Box: OrbitBox, boxParts: ["Course", "Speed"] }),
 };
