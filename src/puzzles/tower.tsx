@@ -223,7 +223,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
         </>
       }
       actions={
-        <LookActions data-game-controls="actions" data-logic-dock="tower">
+        <LookActions data-game-controls="actions" data-logic-dock="tower" className="gap-3">
           <LookButton disabled={!canEdit} onPress={undo}>
             Undo
             {/* towerRev 3: what an Undo costs (docs/gameplay/shared-puzzle-rules.md); the signed button says only Undo. */}

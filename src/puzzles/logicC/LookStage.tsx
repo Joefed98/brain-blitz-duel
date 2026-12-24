@@ -125,9 +125,9 @@ export function LookStage({
 }
 
 /** The buttons' row under the board: a `LookStage`'s `actions`. */
-export function LookActions({ children, ...rest }: { children: ReactNode; "data-game-controls": string; "data-logic-dock": string }) {
+export function LookActions({ children, className = "", ...rest }: { children: ReactNode; className?: string; "data-game-controls": string; "data-logic-dock": string }) {
   return (
-    <div {...rest} className="look-actions">
+    <div {...rest} className={`look-actions ${className}`}>
       {children}
     </div>
   );

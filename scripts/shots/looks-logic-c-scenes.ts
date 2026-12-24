@@ -42,5 +42,6 @@ import { shikakuScenes } from "./looks-logic-c/shikaku";
 import { sudokuScenes } from "./looks-logic-c/sudoku";
 import { tentsScenes } from "./looks-logic-c/tents";
 import { towerScenes } from "./looks-logic-c/tower";
+import { trailScenes } from "./looks-logic-c/trail";
 
-export const SCENES: Record<string, Scene[]> = { shikaku: shikakuScenes(), sudoku: sudokuScenes(), tents: tentsScenes(), tower: towerScenes() };
+export const SCENES: Record<string, Scene[]> = { shikaku: shikakuScenes(), sudoku: sudokuScenes(), tents: tentsScenes(), tower: towerScenes(), trail: trailScenes() };

@@ -1,0 +1,189 @@
+/* Trail's performance box (src/puzzles/logicC/TrailBox.tsx): a waymarker cut from the board's own tiles, the lit path running
+   round its edge. Game art: the signed box's own colours. */
+.trs {
+  position: relative;
+  width: 300px;
+  height: 307px;
+  margin-top: -24px;
+  font-family: var(--jz-font, inherit);
+  font-variant-numeric: tabular-nums;
+  color: #ffffff; /* design-lint-ignore: game art */
+  filter: drop-shadow(0 5px 7px rgb(12 14 34 / 0.6)); /* design-lint-ignore: game art */
+  animation: trs-in 200ms ease-out 1 both;
+}
+@keyframes trs-in {
+  0% { opacity: 0; }
+}
+.trs-sign {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+.trs-bed { fill: #1b2242; } /* design-lint-ignore: game art */
+.trs-plum-a { stop-color: #74455d; } /* design-lint-ignore: game art */
+.trs-plum-b { stop-color: #262548; } /* design-lint-ignore: game art */
+.trs-pine-a { stop-color: #2b665f; } /* design-lint-ignore: game art */
+.trs-pine-b { stop-color: #212849; } /* design-lint-ignore: game art */
+.trs-seam {
+  stroke: #8f93ad; /* design-lint-ignore: game art */
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3.4;
+  opacity: 0.8;
+}
+.trs-rim {
+  stroke: #0c1129; /* design-lint-ignore: game art */
+  stroke-width: 2.2;
+}
+.trs-way {
+  stroke: #ffe97e; /* design-lint-ignore: game art */
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100 200;
+  animation: trs-way 1450ms cubic-bezier(0.4, 0.1, 0.5, 1) 1 both;
+}
+.trs-way-glow {
+  stroke: rgb(255 158 20 / 0.32); /* design-lint-ignore: game art */
+  stroke-width: 9;
+}
+.trs-way-near {
+  stroke: #ffab24; /* design-lint-ignore: game art */
+  stroke-width: 4.8;
+}
+.trs[data-result="loss"] .trs-way { stroke: #ffd9a8; } /* design-lint-ignore: game art */
+.trs[data-result="loss"] .trs-way-glow { stroke: rgb(255 110 40 / 0.3); } /* design-lint-ignore: game art */
+.trs[data-result="loss"] .trs-way-near { stroke: #ff9a56; } /* design-lint-ignore: game art */
+@keyframes trs-way {
+  0% { stroke-dashoffset: 76; }
+  100% { stroke-dashoffset: 0; }
+}
+.trs-dot {
+  fill: #ffffff; /* design-lint-ignore: game art */
+  stroke: #1c1c34; /* design-lint-ignore: game art */
+  stroke-width: 2;
+  animation: trs-dot 200ms linear calc(var(--i) * 420ms - 200ms) 1 both;
+}
+@keyframes trs-dot {
+  0% { fill: #6d7896; } /* design-lint-ignore: game art */
+}
+.trs-link {
+  stroke: #fff29c; /* design-lint-ignore: game art */
+  stroke-width: 4.4;
+  animation: trs-in 250ms ease-out 500ms 1 both;
+}
+.trs-link[data-bed] {
+  stroke: #161830; /* design-lint-ignore: game art */
+  stroke-width: 9;
+}
+.trs-score {
+  position: absolute;
+  left: 38px;
+  width: 200px;
+  top: 40px;
+  text-align: center;
+  font-size: 50px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+  color: #ffee8f; /* design-lint-ignore: game art */
+}
+.trs[data-result="loss"] .trs-score { color: #ffcf96; } /* design-lint-ignore: game art */
+.trs-score[data-wait] { font-size: 24px; padding-top: 16px; }
+.trs-part {
+  position: absolute;
+  width: 0;
+  height: 0;
+  animation: trs-land 260ms ease-out calc(380ms + var(--i) * 130ms) 1 both;
+}
+@keyframes trs-land {
+  0% { opacity: 0; transform: translateY(-8px); }
+  100% { opacity: 1; transform: none; }
+}
+.trs-part > span {
+  position: absolute;
+  left: -60px;
+  width: 120px;
+  bottom: 27px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 15px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgb(10 12 32 / 0.8); /* design-lint-ignore: game art */
+}
+.trs-part > b {
+  position: absolute;
+  left: -22px;
+  top: -23px;
+  width: 44px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fff6df, #fff0cf 12%); /* design-lint-ignore: game art */
+  box-shadow: 0 4px 0 #8f6b45, 0 6px 6px rgb(10 12 32 / 0.55); /* design-lint-ignore: game art */
+  font-size: 18px;
+  font-weight: 900;
+  color: #1a1724; /* design-lint-ignore: game art */
+}
+.trs[data-many] .trs-part > span { font-size: 12px; left: -30px; width: 60px; }
+.trs-line {
+  position: absolute;
+  left: 40px;
+  width: 200px;
+  bottom: 97px;
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  line-height: 17px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgb(10 12 32 / 0.8); /* design-lint-ignore: game art */
+  animation: trs-in 300ms ease-out 1250ms 1 both;
+}
+.trs-go {
+  position: absolute;
+  left: 66px;
+  top: 219px;
+  width: 158px;
+  height: 45px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1a1a2c; /* design-lint-ignore: game art */
+  font-family: inherit;
+  font-size: 16.5px;
+  font-weight: 900;
+  cursor: pointer;
+  animation: trs-in 300ms ease-out 1250ms 1 both;
+}
+.trs-go::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 3px;
+  height: 39px;
+  clip-path: polygon(0 0, 86% 0, 100% 50%, 86% 100%, 0 100%, 7.5% 50%);
+  background: #ffb733; /* design-lint-ignore: game art */
+}
+.trs-go > span { position: relative; left: -1px; top: -1px; }
+.trs-go:active { transform: translateY(2px); }
+.trs-go:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; } /* design-lint-ignore: game art */
+.trs[data-still],
+.trs[data-still] * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trs,
+  .trs-way,
+  .trs-dot,
+  .trs-link,
+  .trs-part,
+  .trs-line,
+  .trs-go {
+    animation: none;
+  }
+}
