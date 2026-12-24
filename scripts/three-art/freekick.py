@@ -14,6 +14,10 @@ import os
 import sys
 from pathlib import Path
 
+# The source's ties fall on the order of a set of names, so the build runs on one fixed order.
+if os.environ.get("PYTHONHASHSEED") != "0":
+    os.execve(sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"})
+
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "sports_c")]
 

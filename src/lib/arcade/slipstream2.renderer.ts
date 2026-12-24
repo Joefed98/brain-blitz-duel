@@ -391,6 +391,10 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
       ctx.beginPath();
       ctx.arc(face.x, face.y, face.k * 0.12, 0, 7);
       ctx.fill();
+      ctx.fillStyle = "#2a1c14"; // design-lint-ignore: game art (hair)
+      ctx.beginPath();
+      ctx.arc(face.x, face.y - face.k * 0.02, face.k * 0.125, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.fill();
     }
   }
 
