@@ -337,7 +337,7 @@ export function RummyBox() {
                   y={w.ledge + 20.5}
                   max={46}
                   size={20}
-                  text={part.shown === null ? "" : String(part.shown)}
+                  text={part.text}
                   fill={GOLD}
                   weight={900}
                   stretch={118}
@@ -382,7 +382,7 @@ export function RummyBox() {
             y={210}
             max={34}
             size={17}
-            text={turns.shown === null ? "" : String(turns.shown)}
+            text={turns.text}
             fill={GOLD}
             weight={900}
             stretch={110}

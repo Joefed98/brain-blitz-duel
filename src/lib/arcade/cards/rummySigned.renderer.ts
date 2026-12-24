@@ -420,7 +420,7 @@ function mood(
   };
   const lit = t.groups.map((_, g) => t.rows[g]! + CARD_H / 2);
   if (end.win) {
-    for (const y of lit) pool(y - 12, 0.2 * open, "196,176,72");
+    for (const y of lit) pool(y - 12, 0.09 * open, "196,176,72");
     return;
   }
   const g = ctx.createLinearGradient(0, 0, 0, t.h);
