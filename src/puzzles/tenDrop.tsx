@@ -1,5 +1,4 @@
 import { SpeedFoot } from "@/polish-speed/SpeedFoot";
-import { Button } from "@/design/components/Button";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
@@ -10,7 +9,7 @@ import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming"
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters, devDiagnosticsOn } from "@/lib/arcade/diagnostics";
 import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 
 import {
   inputAt,
@@ -53,7 +52,11 @@ import { TENDROP_TIME_MS, type TenDropPuzzleData } from "@/lib/duel/types";
 import { playCorrect, playRejectWrong, playWrong } from "@/lib/sound";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
-import { drawTenDropLive, tdLaneKeyTarget, tdLaneTileAt, tenDropArenaScene } from "@/lib/arcade/tenDrop.renderer";
+import { drawTenDropLive, tdLaneKeyTarget, tdLaneMap, tdLaneTileAt, tenDropArenaScene } from "@/lib/arcade/tenDrop.renderer";
+import { drawTenDropFoot, tdPlanks, tdSignedLabel, type TdLookView } from "@/lib/arcade/tenDropLook.renderer";
+import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { tdBoxTile, TdClear, TdStrip, TenDropBox } from "./tenDropLook";
 import "@/polish-layout/batch-w-tendrop.css";
 import "@/polish-layout/polish-nov3-number.css";
 import { useGameKeys } from "@/lib/desktop";
@@ -72,6 +75,7 @@ import { OWN_END_MS } from "@/lib/fx/finishMoment";
 
 // The Speed overhaul's Blender sprites start loading with the game's chunk (during the round intro).
 preloadSpeedArt(speedArtFor("tenfall"));
+tdPlanks();
 
 const GAME_ROOT_STYLE = { ...NO_SCROLL_STYLE, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" } as const;
 
@@ -133,7 +137,15 @@ function TenBurst({ cleared }: { cleared: number }) {
  * "Target 25" and the cleared pegs, instead of the plank's "TOTAL 8" beside an unlabelled "25" plaque. The plank
  * keeps its fixed 56 px band above the board (arcade-play-check's ABOVE_PX.tendrop), the pills on one row inside it.
  */
-function Hud({ target, total, cleared, flash, targets = TD_TARGETS }: { target: number; total: number; cleared: number; flash: "" | "red" | "gold"; targets?: number }) {
+function Hud({ target, total, cleared, flash, targets = TD_TARGETS, look }: {
+  target: number;
+  total: number;
+  cleared: number;
+  flash: "" | "red" | "gold";
+  targets?: number;
+  /** tenRev 9: the signed strip, with the target after this one and the next tiles in words. */
+  look?: { nextTarget: number | null; incoming: string; stripRef: Ref<HTMLDivElement> } | null;
+}) {
   // The Speed overhaul (15 Nov 2026; display only): the total counts quickly to its new value, the target glows softly
   // within 5 of it (a sound as it gets close), and a hit throws a "TEN!" burst over the strip.
   const totalRef = useRef<HTMLSpanElement | null>(null);
@@ -152,6 +164,7 @@ function Hud({ target, total, cleared, flash, targets = TD_TARGETS }: { target: 
     if (near && !wasNear.current) soundCue("tendrop.near");
     wasNear.current = near;
   }, [near]);
+  if (look) return <TdStrip total={total} target={target} cleared={cleared} targets={targets} flash={flash} totalRef={totalRef} {...look} />;
   return (
     <div className="td-hud td-hud-v3 td-score" data-near={near ? "" : undefined} data-flash={flash || undefined}>
       {/* The Speed redesign (14 Dec 2026, Joe's gallery): one big scoreboard, the running total → the target, in the
@@ -248,6 +261,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const board = useRef<HTMLDivElement | null>(null);
+  // tenRev 9's look: the strip that lies over the board's first few pixels, and the wood under the play column.
+  const strip = useRef<HTMLDivElement | null>(null);
+  const foot = useRef<HTMLCanvasElement | null>(null);
+  const boardTop = (box: DOMRect) => (stream && strip.current ? Math.max(0, strip.current.getBoundingClientRect().bottom - box.top) : 0);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<TenDropState>(tenDropInit(seed, scoreRev, levelStages));
@@ -288,7 +305,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     if (lane) {
       const box = board.current?.getBoundingClientRect();
       const col = index % 4;
-      const hit = box?.width && box.height ? tdLaneKeyTarget(state.current, box, col, Math.floor(index / 4)) : null;
+      const hit = box?.width && box.height ? tdLaneKeyTarget(state.current, box, col, Math.floor(index / 4), boardTop(box)) : null;
       if (stream) {
         if (hit) held.current.set(key, { col: hit.col, id: hit.id, x: 0, y: 0 });
       } else if (box?.width && box.height) queueTile(col, hit);
@@ -454,7 +471,26 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           node.height = Math.round(height * ratio);
         }
         const ctx = node.getContext("2d");
-        if (ctx) drawTenDropLive(ctx, s, { width, height }, ratio, time, lane);
+        const end = stream ? roundEndNow("tendrop") : null;
+        const look: TdLookView | undefined = stream
+          ? {
+              top: boardTop(box),
+              foot: foot.current?.clientHeight ?? 0,
+              held: holding?.id ?? null,
+              finish: end ? { win: end.outcome.result === "win", progress: end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1 } : null,
+            }
+          : undefined;
+        if (ctx) drawTenDropLive(ctx, s, { width, height }, ratio, time, lane, look);
+        const under = foot.current;
+        const low = look?.foot && under ? under.getContext("2d") : null;
+        if (low && under && look) {
+          const footH = Math.round(look.foot! * ratio);
+          if (under.width !== node.width || under.height !== footH) {
+            under.width = node.width;
+            under.height = footH;
+          }
+          drawTenDropFoot(low, s, { width, height }, ratio, tdLaneMap({ width, height }, look.top), true, look);
+        }
       }
 
       frameTiming.rendered();
@@ -465,6 +501,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }
       if (tenDropGame.isOver(s) && !submitted.current) {
         submitted.current = true;
+        tdBoxTile.target = String(target);
         submitRef.current(encode());
         setRunOver(true);
       }
@@ -479,7 +516,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const solveFx = useSolveFx(hud.cleared >= targetCount, "tendrop.solve");
   // Stage 12 F2: the round's end on every run: the targets in a row, each one made lit gold, Clean ten on a full clear.
   // Joe's rule (5 Dec 2026): a full clear keeps its own gold finish untouched; the targets fill the other runs.
-  const tally = useFamilyFinish((runOver || locked) && hud.cleared < targetCount, "tendrop", RUN_FINISH_MS, true, OWN_END_MS["tendrop"] ?? 0);
+  const tally = useFamilyFinish(!stream && (runOver || locked) && hud.cleared < targetCount, "tendrop", RUN_FINISH_MS, true, OWN_END_MS["tendrop"] ?? 0);
 
   if (!data) return null;
 
@@ -487,7 +524,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <div
       ref={board}
       data-play-area
-      data-game-arena="canvas" className="td-board relative min-h-0 w-full flex-1"
+      data-game-arena="canvas" className={`${stream ? "tdl-board" : "td-board"} relative min-h-0 w-full flex-1`}
       style={{ touchAction: "none" }}
       aria-label={`${gameDisplayName("tendrop")} board`}
       onPointerDown={(event) => {
@@ -497,7 +534,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (!box) return;
         if (lane) {
           // tenRev 8: the tile drawn under the finger, by id (none: a tap on the empty board).
-          const hit = tdLaneTileAt(state.current, { width: box.width, height: box.height }, event.clientX - box.left, event.clientY - box.top);
+          const hit = tdLaneTileAt(state.current, { width: box.width, height: box.height }, event.clientX - box.left, event.clientY - box.top, boardTop(box));
           const col = Math.min(3, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * 4)));
           if (stream && hit) {
             held.current.set(event.pointerId, { ...hit, x: event.clientX, y: event.clientY });
@@ -522,7 +559,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       onPointerCancel={(event) => release(event.pointerId, false)}
     >
       <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
-      {lane && hud.cleared >= targetCount ? (
+      {stream ? (
+        // tenRev 9: the round's finish is drawn on the board itself (tenDropLook.renderer.ts).
+        hud.cleared < targetCount ? <TenBurst cleared={hud.cleared} /> : null
+      ) : lane && hud.cleared >= targetCount ? (
         <>
           <span className="td-last-burst" aria-hidden="true" />
           <span className="speed-verdict" role="status">Every target hit</span>
@@ -533,7 +573,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         </span>
       ) : <TenBurst cleared={hud.cleared} />}
       {hud.landing ? (
-        <span data-td-landing="" role="status" className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-background px-4 py-1.5 text-base font-bold text-foreground">
+        // The board draws it over the pressed tile; these are its words.
+        <span data-td-landing="" role="status" className="tdl-words">
           {hud.landing}
         </span>
       ) : null}
@@ -544,31 +585,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   return (
     <div ref={wrap} data-polish="tendrop" data-solve={solveFx ? "1" : undefined} data-stage-column="0" className="relative flex min-h-0 w-full flex-1 flex-col select-none" style={GAME_ROOT_STYLE}>
       <PolishStyle id="tendrop" css={TD_CSS} />
-      <Hud target={hud.target} total={hud.total} cleared={hud.cleared} flash={hud.flash} targets={targetCount} />
+      <Hud target={hud.target} total={hud.total} cleared={hud.cleared} flash={hud.flash} targets={targetCount} look={stream ? { nextTarget: hud.nextTarget, incoming: `Next tiles ${hud.next.map(tdSignedLabel).join(", ")}`, stripRef: strip } : null} />
       {lane ? (
         // tenRev 8: the board fills the play screen's box, full width and down to the controls.
-        <div data-td-lane="" data-arena-slot="" data-arena-fill="" className="td-lane">{boardEl}</div>
+        <div data-td-lane="" data-td-look={stream ? "" : undefined} data-arena-slot="" data-arena-fill="" className="td-lane">
+          {boardEl}
+          {stream ? <TdClear disabled={hud.total === 0 || locked || runOver} onClear={clearTotal} /> : null}
+        </div>
       ) : (
         /* The world at its own aspect, largest fit, top-anchored (15 Oct 2026, display only; tdView maps through this box). */
         <ArcadeArenaSlot width={TD_W} height={TD_H} scene={tenDropArenaScene}>
           {boardEl}
         </ArcadeArenaSlot>
       )}
-      {stream ? (
-        <div data-td-next="" className="flex shrink-0 items-center gap-2 px-3 pt-1 text-sm font-bold">
-          <span className="flex min-w-0 flex-1 items-center gap-1.5" aria-label={`Next tiles ${hud.next.map(tdLabel).join(", ")}`}>
-            <span className="text-muted-foreground">Next</span>
-            {hud.next.map((tile, i) => (
-              <span key={i} data-td-next-tile="" className="td-intro-tile flex h-8 min-w-9 items-center justify-center rounded-md px-1 text-base">
-                {tdLabel(tile)}
-              </span>
-            ))}
-          </span>
-          {hud.nextTarget !== null ? <span data-td-next-target="" className="whitespace-nowrap">Then {hud.nextTarget}</span> : null}
-          <Button size={44} data-td-clear="" disabled={hud.total === 0 || locked || runOver} onClick={clearTotal}>Clear</Button>
-        </div>
-      ) : null}
-      {lane && <SpeedFoot><div aria-hidden="true" className="td-wood-foot" /></SpeedFoot>}
+      {lane && <SpeedFoot>{stream ? <canvas ref={foot} aria-hidden="true" className="tdl-foot" /> : <div aria-hidden="true" className="td-wood-foot" />}</SpeedFoot>}
       {tally ? (
         <FinishTally
           tone="speed"
@@ -650,4 +680,14 @@ export const tenDropPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({
+    // Every target made is the win; anything less is the clock (the run ends no other way). Read from the run's own replay.
+    outcome: ({ puzzle, answer }) => {
+      if (puzzle.type !== "tendrop") return null;
+      const run = replayTenDropRun(puzzle.seed, answer, puzzle.tenRev, tenStagesOf(puzzle));
+      return run.cleared >= tdTargetsOf(run.state) ? { result: "win" } : { result: "loss", cause: "clock" };
+    },
+    finishMs: { win: 3_800, loss: 3_400 },
+    Box: TenDropBox,
+  }),
 };

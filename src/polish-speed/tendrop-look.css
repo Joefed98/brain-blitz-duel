@@ -1,0 +1,187 @@
+/* Tenfall from tenRev 9: the signed December 2026 look (docs/build-dec-2026). Imported only by src/puzzles/tenDropLook.tsx.
+   The colours are the game's own art: enamel, brass and timber. */
+
+/* ------------------------------------------------------------ The strip */
+/* The board's box starts 56 px under the header on every phone; the strip is as tall as the picture's (57 px at 375 x 667,
+   72 px at 390 x 844) and lies over the box's first few pixels, where the board is drawn from its foot (TdLookView.top). */
+.tdl-strip {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: clamp(57px, calc(57px + (100svh - 667px) * 0.0848), 76px);
+  background: linear-gradient(180deg, #282335 0%, #1a1724 45%, #110f18 100%);
+  font-family: var(--jz-font);
+  overflow: hidden;
+  pointer-events: none;
+}
+/* The play column zeroes its children's margins (styles.css), so this names the board as well. */
+.game-column [data-polish="tendrop"] > .tdl-strip {
+  margin-bottom: calc(56px - clamp(57px, calc(57px + (100svh - 667px) * 0.0848), 76px));
+}
+.tdl-strip::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, #a2682c, #ffdc98 35%, #d69a55 65%, #8f5423);
+}
+.tdl-num {
+  position: absolute;
+  top: 43.5%;
+  translate: -50% -50%;
+  font-weight: 900;
+  font-size: clamp(36.5px, calc(36.5px + (100svh - 667px) * 0.0565), 48px);
+  font-stretch: 92%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.tdl-total { left: 14.9%; color: #fff; }
+.tdl-target { left: 48.2%; color: #ffb950; }
+.tdl-then {
+  left: 81.9%;
+  top: 45%;
+  color: #ccd7f7;
+  font-weight: 800;
+  font-size: clamp(25.5px, calc(25.5px + (100svh - 667px) * 0.026), 31px);
+}
+.tdl-strip svg { position: absolute; top: 44%; translate: -50% -50%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tdl-arrow { left: 31.4%; width: 7.5%; aspect-ratio: 3 / 2; stroke: #f3c878; stroke-width: 3.1; }
+.tdl-chevrons { left: 67.8%; width: 5.9%; aspect-ratio: 4 / 3; stroke: #a08d86; stroke-width: 2.7; }
+.tdl-pips {
+  position: absolute;
+  inset: auto 6.4% 11.2% 4.9%;
+  height: 8.2%;
+  display: flex;
+  gap: 1.55%;
+}
+.tdl-pips i { flex: 1; border-radius: 99px; background: #514a59; }
+.tdl-pips i[data-on] { background: #ffce4a; }
+.tdl-strip[data-flash="red"] .tdl-total { color: #ff6a5c; }
+.tdl-strip[data-flash="gold"] .tdl-target { color: #ffe08c; }
+.tdl-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-height: 740px) {
+  .tdl-num { font-stretch: 101%; }
+}
+
+/* ------------------------------------------------------------ The board */
+[data-polish="tendrop"] .tdl-board { border-radius: 0; box-shadow: none; background: #a8572b; overflow: hidden; }
+/* The older lanes' gold line and vignette do not belong to this board. */
+[data-td-lane][data-td-look]::before { content: none; }
+/* The wood's last 16 px, under the play column, to the foot of the screen. */
+.tdl-foot { position: absolute; bottom: 0; left: 0; z-index: 1; width: 100%; height: 16px; pointer-events: none; }
+[data-polish="tendrop"] .tdl-foot { display: none; }
+
+.tdl-clear {
+  position: absolute;
+  z-index: 2;
+  right: 3.4%;
+  bottom: 0;
+  width: 29.7%;
+  max-width: 150px;
+  height: clamp(54px, calc(54px + (100svh - 667px) * 0.0904), 72px);
+  border: 1.8px solid #ffecc4;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffd49a 0%, #f0b26a 48%, #d08d47 100%);
+  box-shadow: 0 3px 6px rgb(48 14 4 / 0.55);
+  color: #341a10;
+  font: 800 22.5px / 1 var(--jz-font);
+  font-stretch: 102%;
+  touch-action: manipulation;
+}
+.tdl-clear:active { filter: brightness(0.92); translate: 0 1px; }
+.tdl-clear:disabled { filter: saturate(0.75) brightness(0.86); }
+@media (max-height: 740px) {
+  .tdl-clear { font-size: 18px; font-stretch: 122%; }
+}
+
+/* ------------------------------------------------------------ The performance box */
+.tdl-box {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  border-radius: 25px;
+  background:
+    repeating-linear-gradient(90.6deg, rgb(150 82 6 / 0.13) 0 1px, transparent 1px 7px, rgb(255 246 190 / 0.12) 7px 8px, transparent 8px 13px),
+    repeating-linear-gradient(89.3deg, rgb(140 74 4 / 0.12) 0 1.5px, transparent 1.5px 17px),
+    linear-gradient(180deg, #ffeb7c 0%, #ffd23a 22%, #ffb51d 55%, #ee8c10 78%, #ffae1c 100%);
+  box-shadow:
+    inset 0 0 0 3px #ffbf2c,
+    inset 0 0 0 5.5px #fff29c,
+    0 7px 0 #8d4403,
+    0 14px 20px rgb(28 8 2 / 0.55);
+  color: #17203b;
+  font-family: var(--jz-font);
+  text-align: center;
+}
+.tdl-box-was,
+.tdl-box-score {
+  position: absolute;
+  inset: 26px 12px auto;
+  font-weight: 900;
+  font-size: 82px;
+  font-stretch: 97%;
+  line-height: 60px;
+  font-variant-numeric: tabular-nums;
+}
+.tdl-box-was { inset: 0; display: grid; place-items: center; font-size: 118px; opacity: 0; }
+.tdl-box-score[data-words] { font-size: 34px; }
+.tdl-box-wells {
+  position: absolute;
+  inset: 105px 14px auto;
+  height: 91px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tdl-box-wells li { flex: 0 1 122px; min-width: 0; border-radius: 10px; background: #91460a; overflow: hidden; }
+.tdl-box-wells[data-count="4"] li { flex-basis: 66px; }
+.tdl-box-wells li > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  height: 81px;
+  margin: 2px 2px 0;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ffffff 0%, #dde4f1 48%, #aab6cf 100%);
+}
+.tdl-box-wells b { font: 900 33px / 28px var(--jz-font); font-stretch: 100%; font-variant-numeric: tabular-nums; min-height: 30px; }
+.tdl-box-wells small { font: 650 15.5px / 18px var(--jz-font); white-space: nowrap; }
+.tdl-box-wells[data-count="4"] small { font-size: 12px; }
+.tdl-box-line { position: absolute; inset: 206px 10px auto; margin: 0; min-height: 22px; font: 850 18px / 22px var(--jz-font); font-stretch: 98%; }
+.tdl-box-button {
+  position: absolute;
+  inset: 240px 53px auto;
+  height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #4a90f6 0%, #2f6fdf 45%, #1a49b4 100%);
+  box-shadow: inset 0 1px 0 #8dbcff, 0 3px 0 #8d3f05;
+  color: #fff;
+  font: 850 17px / 1 var(--jz-font);
+  padding-bottom: 5px;
+}
+.tdl-box-button:active { translate: 0 1px; }
+
+.tdl-box:not([data-still]) { animation: tdl-box-up 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.tdl-box:not([data-still]) .tdl-box-was { animation: tdl-box-was 700ms linear both; }
+.tdl-box:not([data-still]) :is(.tdl-box-score, .tdl-box-wells, .tdl-box-line, .tdl-box-button) { animation: tdl-box-in 200ms ease-out 520ms both; }
+.tdl-box:not([data-still]) .tdl-box-wells li > span { animation: tdl-box-slot 260ms cubic-bezier(0.2, 0.8, 0.3, 1.1) calc(640ms + var(--tdl-i) * 260ms) both; }
+.tdl-box:not([data-still]) :is(.tdl-box-line, .tdl-box-button) { animation-delay: 1400ms; }
+@keyframes tdl-box-up {
+  0% { transform: translateY(70px) scale(0.3) rotate(-10deg); opacity: 0; }
+  14% { opacity: 1; }
+  52% { transform: translateY(16px) scale(0.55) rotate(8deg); }
+  100% { transform: none; }
+}
+@keyframes tdl-box-was { 0%, 66% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes tdl-box-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tdl-box-slot { from { transform: translateY(-92px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tdl-box, .tdl-box * { animation: none !important; }
+  .tdl-box:not([data-still]) .tdl-box-was { animation: none; }
+}
