@@ -93,7 +93,7 @@ export async function dailyRoom(
 
 /**
  * Today's room for a daily, dealt and stored now if no one has started it yet, and finished first if an earlier call
- * stored it without its private half (the same daily dealt again from the room's own seed; completeAsyncRoom).
+ * stored it without its private half (dealt again from the room's own seed; completeAsyncRoom).
  */
 export async function ensureDailyRoom(
   client: Db,

@@ -225,9 +225,15 @@ await runReliability("reliability-async-check", "an async answer, a finished att
       if (s.ok) check(await throws(() => rooms.startAsyncRound(client, found, s.attempt, 1, at)), `${kind}: no round's clock starts on it`);
       check(q(`SELECT count(*) FROM public.async_results WHERE room_id = '${found.id}'`) === "0", `${kind}: and none is stored`);
       q(`DELETE FROM public.async_attempts WHERE room_id = '${found.id}'`);
+      const opened = fresh();
+      await rooms.startAttempt(client, found, opened, who("Opened"), at);
       const all = await Promise.all([1, 2, 3, 4].map(() => daily.ensureDailyRoom(client, kind, at, null)));
       check(new Set(all.map((x) => JSON.stringify(x.puzzles_public))).size === 1 && all.every((x) => x.id === found.id), `${kind}: four callers at once get one room, the same rounds`);
       check(halfMade(key) === "false", `${kind}: and it is whole`);
+      // Someone who opened the unfinished room, holding a copy of its first rounds, plays the room as it is stored.
+      const stored = (await rooms.roomByKey(client, key))!.puzzles_public[0];
+      const theirs = await rooms.startAsyncRound(client, found, (await rooms.attemptFor(client, found.id, opened))!, 1, at);
+      check(theirs.ok && JSON.stringify(theirs.puzzle) === JSON.stringify(stored), `${kind}: a player with an older copy of it is sent the stored round`);
       const r = all[0]!;
       const u = fresh();
       await rooms.startAttempt(client, r, u, who("After"), at);
@@ -240,7 +246,9 @@ await runReliability("reliability-async-check", "an async answer, a finished att
   await section("a half-made room somebody has started", async () => {
     const same = await room(2);
     const priv = q(`SELECT puzzles_private::text FROM public.async_room_secrets WHERE room_id = '${same.id}'`);
-    await attempt(same, fresh(), "Started");
+    const starter = fresh();
+    await attempt(same, starter, "Started");
+    await rooms.startAsyncRound(client, same, (await rooms.attemptFor(client, same.id, starter))!, 1, NOW);
     q(`DELETE FROM public.async_room_secrets WHERE room_id = '${same.id}'`);
     const seed = Number(same.seed);
     const fixed = await rooms.completeAsyncRoom(client, same, async () => dealRounds(["target", "flow"], { seed }));
@@ -250,14 +258,30 @@ await runReliability("reliability-async-check", "an async answer, a finished att
     check(await throws(() => rooms.completeAsyncRoom(client, same, async () => dealRounds(["target", "flow"], { seed: seed + 1000 }))), "another deal's answers are refused for a room somebody has started");
     check(q(`SELECT md5(puzzles_public::text) FROM public.async_rooms WHERE id = '${same.id}'`) === pub && q(`SELECT count(*) FROM public.async_room_secrets WHERE room_id = '${same.id}'`) === "0", "and nothing stored changes");
     const empty = await room(2);
+    await attempt(empty, fresh(), "Opened only");
     q(`DELETE FROM public.async_room_secrets WHERE room_id = '${empty.id}'`);
     const redealt = await rooms.completeAsyncRoom(client, empty, async () => dealRounds(["target", "flow"], { seed: seed + 2000 }));
-    check(JSON.stringify(redealt.puzzles_public) !== JSON.stringify(empty.puzzles_public) && halfMade(empty.room_key) === "false", "a room nobody has started takes the whole of the new deal, both halves");
+    check(JSON.stringify(redealt.puzzles_public) !== JSON.stringify(empty.puzzles_public) && halfMade(empty.room_key) === "false", "a room where nobody has started a round takes the whole of the new deal, both halves");
+    const late = await rooms.completeAsyncRoom(client, empty, async () => { throw new Error("a whole room is never dealt again"); });
+    check(JSON.stringify(late.puzzles_public) === JSON.stringify(redealt.puzzles_public), "a caller that read it before it was finished gets it as finished");
     const whole = q(`SELECT md5(r.puzzles_public::text || s.puzzles_private::text) FROM public.async_rooms r JOIN public.async_room_secrets s ON s.room_id = r.id WHERE r.id = '${empty.id}'`);
     await rooms.completeAsyncRoom(client, redealt, async () => { throw new Error("a whole room is never dealt again"); });
     check(q(`SELECT md5(r.puzzles_public::text || s.puzzles_private::text) FROM public.async_rooms r JOIN public.async_room_secrets s ON s.room_id = r.id WHERE r.id = '${empty.id}'`) === whole, "a whole room is left alone");
     fault({ on: "async_room_secrets", method: "GET" });
     check(await throws(() => rooms.completeAsyncRoom(client, redealt, async () => dealRounds(["target", "flow"], { seed: 1 }))), "a room whose private half can't be looked for is an error, never dealt again");
+  });
+
+  await section("two callers making one room", async () => {
+    const { withSeededRandom } = await import("../src/lib/duel/random");
+    const input = { kind: "daily_puzzle", key: "race:one", day: null, seed: 5, opensAt: NOW - 1, closesAt: NOW + 86_400_000, createdBy: null };
+    const deal = (seed: number) => withSeededRandom(seed, () => dealRounds(["target", "flow"], { seed }));
+    // The winner's private half never arrives: the loser is never given the room.
+    fault({ on: "async_room_secrets", method: "POST" });
+    const both = await Promise.allSettled([1, 2].map((n) => rooms.createAsyncRoom(client, { ...input, puzzles: deal(n) })));
+    clearFaults();
+    check(both.every((r) => r.status === "rejected") && halfMade(input.key) === "true", "neither is answered with a room that has no private half");
+    const three = await Promise.all([3, 4, 5].map((n) => rooms.createAsyncRoom(client, { ...input, key: "race:two", puzzles: deal(n) })));
+    check(new Set(three.map((r) => r.id)).size === 1 && halfMade("race:two") === "false", "and callers that race get the one room, whole");
   });
 
   await section("only the server may repair", async () => {

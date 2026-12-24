@@ -618,9 +618,10 @@
   and nothing stored changes. **Rated**: unread results never settle as zeros; settling takes a 30 s lease
   (`20261224100000_rated_settle_lease.sql`), so a server that stops halfway is taken over, and the per-player results the
   first try worked out are what the second one uses. **Async rooms**: an answer is acknowledged only once it is stored, a finished attempt missing
-  from the board is put back by the next look at it, and a room whose private half was never written gets it again from the same
-  deal (`20261224100100_async_room_repair.sql`); one that has been played and can't be dealt the same again is refused, never
-  guessed. **Rooms**: Play again stores a tie-break or forfeit winner in the restart's own transaction
+  from the board is put back by the next look at it, and a room whose private half was never written is
+  dealt again from its own seed (`20261224100100_async_room_repair.sql`). Most games draw fresh content for the same seed, so
+  both halves are replaced, only while nobody has started a round in it (nobody has seen one); otherwise it is refused, never
+  guessed. A round always sends the stored room's puzzle, whatever copy the caller held. **Rooms**: Play again stores a tie-break or forfeit winner in the restart's own transaction
   (`20261224100200_play_again_with_winner.sql`), and a finished tournament whose prizes failed is paid by the next pass over it
   (`20261224100300_tournament_paid.sql`). Left open on purpose, since a failure costs a preference and not a result: the host's
   recent orders, banks and remembered scoring, automatic colours, and the ready marks. reliability-rated-check,

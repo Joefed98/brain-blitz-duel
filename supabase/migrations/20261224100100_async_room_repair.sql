@@ -4,8 +4,9 @@
 -- async_room_repair: finishes a room that has no private half, from a fresh deal of the same room.
 --   'complete'  the room already has its private half: nothing is written;
 --   'repaired'  the private half is now stored. The stored rounds are kept when the deal gives exactly those rounds;
---               otherwise they are replaced only when nobody has an attempt in the room;
---   'broken'    the deal differs from the stored rounds and somebody has an attempt: nothing is written, since a
+--               otherwise (most games draw fresh content for the same seed) both halves are replaced, only while
+--               nobody has started a round in the room: a puzzle reaches a phone only when its round starts;
+--   'broken'    the deal differs from the stored rounds and somebody has started one: nothing is written, since a
 --               private half from another deal would grade that board wrongly;
 --   'missing'   no such room.
 -- The room row is locked first, so two callers, or the writer that made the room, never both store one.
@@ -31,7 +32,7 @@ BEGIN
     RETURN 'broken';
   END IF;
   IF v_public IS DISTINCT FROM p_public THEN
-    IF EXISTS (SELECT 1 FROM public.async_attempts a WHERE a.room_id = p_room_id) THEN
+    IF EXISTS (SELECT 1 FROM public.async_results r WHERE r.room_id = p_room_id) THEN
       RETURN 'broken';
     END IF;
     UPDATE public.async_rooms SET puzzles_public = p_public, round_order = p_round_order WHERE id = p_room_id;
