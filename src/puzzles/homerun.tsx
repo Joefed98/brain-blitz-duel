@@ -25,7 +25,7 @@ import {
 } from "@/lib/arcade/homerun";
 import { drawHomerunArt, homerunScene, homerunSceneV4, homerunV4ViewToWorld, homerunV5Ui, hr7View } from "@/lib/arcade/homerun.renderer";
 import { hrSwipeAim, hrSwipeDown, hrSwipeMove, hrSwipeSpeed, type HrSwipe } from "@/lib/arcade/homerunSwipe";
-import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, HR9_INPUT_START, HR9_INPUT_SWING, HR9_TRIAL, HR7_VIEW_H, HR_LEVEL_SETTINGS, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
+import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, HR9_INPUT_START, HR9_INPUT_SWING, HR9_TRIAL, HR7_VIEW_H, HR_LEVEL_SETTINGS, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_RUN_TICKS, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
 import { Dot, LAND_SVG_STYLE, RevealLegend, RevealStats, useLandInTurn } from "@/components/puzzles/SportsRevealParts";
 import { gameFx } from "@/lib/fx/kit";
 import { encodeHomerunRun, replayHomerunRun } from "@/lib/duel/homerun";
@@ -36,7 +36,8 @@ import { homerunSounds } from "@/lib/fx/homerunSounds";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HOMERUN_FINISH_MS, HOMERUN_PARK_PICTURES, homerunParkAmbient, homerunParkBeyond, homerunParkScene, homerunParkStage } from "@/lib/arcade/homerunPark.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
-import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
+import { arcadeRoundEnd, scoreOutcome, WIN_SCORE } from "@/lib/roundEnd/types";
 import { HomerunBox } from "@/puzzles/homerunBox";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -322,6 +323,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       fillSlot={v7}
       renderAtCanvasSize={v7}
       view3d={v7 ? "homerun" : undefined}
+      view3dFill={v9}
       scene={v9 ? homerunParkScene : spotGame ? homerunSceneV4 : homerunScene}
       {...(v9 ? { ambient: homerunParkAmbient } : {})}
       seed={data?.seed ?? 1}
@@ -600,6 +602,14 @@ function inningsLostTo(inn: Hr5Inn): "clock" | "catch" | "strikeout" {
   return out === HR5_OUT_CAUGHT || out === HR5_CHOICE ? "catch" : "strikeout";
 }
 
+/** The box's line, from the stored counts: who made the last out, and how, is not stored. */
+function homerunResultLine({ score, extra }: StoredRun): string | null {
+  if (extra["flagged"]) return null;
+  const homers = Number(extra["homers"]);
+  if (score >= WIN_SCORE) return homers > 0 ? `${homers} over the wall` : null;
+  return Number(extra["endedSeconds"]) >= HR5_RUN_TICKS / 60 ? "Time ran out at the plate" : null;
+}
+
 /** The seed is dealt on the server from the proved deal; every run is replayed there for scoring. */
 export const homerunPuzzle: PuzzleDefinition = {
   key: "homerun",
@@ -619,5 +629,6 @@ export const homerunPuzzle: PuzzleDefinition = {
     finishMs: HOMERUN_FINISH_MS,
     Box: HomerunBox,
     boxParts: ["Runs", "Hits and walks"],
+    line: homerunResultLine,
   }),
 };

@@ -21,6 +21,7 @@ export const THREE_ENGINE_GAMES: readonly string[] = [
   "racing",
   "slipstream",
   "curling",
+  "homerun",
 ];
 
 /**

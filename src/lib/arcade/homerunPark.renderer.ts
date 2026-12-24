@@ -59,6 +59,7 @@ export const HOMERUN_PARK_PICTURES: readonly string[] = [...Object.keys(HOMERUN_
 /** How long each round end plays (ms). */
 export const HOMERUN_FINISH_MS = { win: 3400, loss: { clock: 3000, catch: 3000, strikeout: 3000 } } as const;
 
+export type ParkV3 = V3;
 type V3 = readonly [number, number, number];
 interface Pt {
   x: number;
@@ -70,15 +71,16 @@ interface Pt {
 /* ------------------------------------------------------------------ camera */
 
 const W = 390;
-const EYE: V3 = [-0.2, 2.1, 5];
-const DIR: V3 = [-0.1, -0.6, -8];
+export const HOMERUN_PARK_EYE: V3 = [-0.2, 2.1, 5];
+const EYE = HOMERUN_PARK_EYE;
+export const HOMERUN_PARK_DIR: V3 = [-0.1, -0.6, -8];
 /** The pictures' focal length in their own CSS px (shoot.cjs). */
 const PLATE_F = 956;
 const unit = (v: V3): V3 => {
   const n = Math.hypot(v[0], v[1], v[2]);
   return [v[0] / n, v[1] / n, v[2] / n];
 };
-const FWD = unit(DIR);
+const FWD = unit(HOMERUN_PARK_DIR);
 const RIGHT = unit([-FWD[2], 0, FWD[0]]);
 const UP: V3 = [RIGHT[1] * FWD[2] - RIGHT[2] * FWD[1], RIGHT[2] * FWD[0] - RIGHT[0] * FWD[2], RIGHT[0] * FWD[1] - RIGHT[1] * FWD[0]];
 
@@ -221,6 +223,7 @@ function bands(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, x0: number, x
   }
 }
 
+export type ParkFigure = Figure;
 type Figure = keyof typeof HOMERUN_PARK_FIGURES;
 /** A person standing at `p`, drawn at that depth's size. */
 function person(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, name: Figure, p: V3, flip = false): void {
@@ -249,10 +252,10 @@ function batterPose(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, name: Fi
 
 /* -------------------------------------------------------------- scoreboard */
 
-const BOARD_Z = -66.4;
+export const HOMERUN_PARK_BOARD_Z = -66.4;
 /** Past the play view's edges the park carries on this far at most (view px, a computer's screen). */
 const SIDE = 2000;
-interface BoardState {
+export interface BoardState {
   b: number;
   s: number;
   o: number;
@@ -260,8 +263,8 @@ interface BoardState {
   runs: number;
 }
 const LAMP = { b: "#48e08a", s: "#ffb52e", o: "#ff4a5c", run: "#ffd27a" } as const;
-const boardY = (cam: HomerunParkCam): number => 15.3 + 1.1 * cam.tall;
-const boardPt = (cam: HomerunParkCam, x: number, y: number): Pt => homerunParkPt(cam, [x, boardY(cam) + y, BOARD_Z]);
+export const homerunParkBoardY = (cam: HomerunParkCam): number => 15.3 + 1.1 * cam.tall;
+const boardPt = (cam: HomerunParkCam, x: number, y: number): Pt => homerunParkPt(cam, [x, homerunParkBoardY(cam) + y, HOMERUN_PARK_BOARD_Z]);
 const lampAt = {
   b: (i: number) => [-5.9 + i * 1.5, 2.05] as const,
   s: (i: number) => [-5.9 + i * 1.5, 0.5] as const,
@@ -286,16 +289,20 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, rg
 const RGB: Readonly<Record<string, string>> = { [LAMP.b]: "72,224,138", [LAMP.s]: "255,181,46", [LAMP.o]: "255,74,92", [LAMP.run]: "255,210,122" };
 
 function paintBoard(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, s: BoardState): void {
-  const a = boardPt(cam, -8.7, 3.4);
-  const z = boardPt(cam, 8.7, -3.4);
-  const k = a.k;
-  ctx.save();
   // Two posts down into the seats, then the panel in its steel frame.
   ctx.fillStyle = "#1c2748";
   for (const x of [-6, 6]) {
     const p = boardPt(cam, x, -3.4);
-    ctx.fillRect(p.x - 0.3 * k, p.y, 0.6 * k, 1.1 * k);
+    ctx.fillRect(p.x - 0.3 * p.k, p.y, 0.6 * p.k, 1.1 * p.k);
   }
+  homerunParkBoardFace(ctx, (x, y) => boardPt(cam, x, y), s);
+}
+/** The scoreboard's face, wherever `on` puts a point of it (metres from its middle). */
+export function homerunParkBoardFace(ctx: CanvasRenderingContext2D, on: (x: number, y: number) => Pt, s: BoardState): void {
+  const a = on(-8.7, 3.4);
+  const z = on(8.7, -3.4);
+  const k = a.k;
+  ctx.save();
   ctx.fillStyle = "#1a2444";
   ctx.fillRect(a.x, a.y, z.x - a.x, z.y - a.y);
   const g = ctx.createLinearGradient(0, a.y, 0, z.y);
@@ -303,9 +310,9 @@ function paintBoard(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, s: Board
   g.addColorStop(1, "#050a1c");
   ctx.fillStyle = g;
   ctx.fillRect(a.x + 0.14 * k, a.y + 0.14 * k, z.x - a.x - 0.28 * k, z.y - a.y - 0.28 * k);
-  const lamp = (at: readonly [number, number], r: number, on: boolean, col: string) => {
-    const p = boardPt(cam, at[0], at[1]);
-    if (on) {
+  const lamp = (at: readonly [number, number], r: number, lit: boolean, col: string) => {
+    const p = on(at[0], at[1]);
+    if (lit) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       glow(ctx, p.x, p.y, r * k * 2.6, RGB[col]!, 0.42);
@@ -313,12 +320,12 @@ function paintBoard(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, s: Board
     }
     ctx.beginPath();
     ctx.arc(p.x, p.y, r * k * 1.08, 0, Math.PI * 2);
-    ctx.fillStyle = on ? col : "#0a1633";
+    ctx.fillStyle = lit ? col : "#0a1633";
     ctx.fill();
-    ctx.strokeStyle = on ? col : "#24407c";
+    ctx.strokeStyle = lit ? col : "#24407c";
     ctx.lineWidth = Math.max(0.7, r * k * 0.16);
     ctx.stroke();
-    if (on) glow(ctx, p.x, p.y, r * k, "255,255,255", 0.5);
+    if (lit) glow(ctx, p.x, p.y, r * k, "255,255,255", 0.5);
   };
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -328,15 +335,15 @@ function paintBoard(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, s: Board
     ["S", s.s, 2, "s"],
     ["O", s.o, s.o > 2 ? 3 : 2, "o"],
   ] as const) {
-    const p = boardPt(cam, -7.4, lampAt[key](0)[1]);
+    const p = on(-7.4, lampAt[key](0)[1]);
     ctx.fillStyle = "#EEF2FF";
     ctx.fillText(ch, p.x, p.y + 0.06 * k);
     for (let i = 0; i < of; i++) lamp(lampAt[key](i), 0.52, i < n, LAMP[key]);
   }
   BASE_AT.forEach(([x, y], i) => {
-    const on = (s.bases & (1 << i)) !== 0;
-    const p = boardPt(cam, x, y);
-    if (on) {
+    const held = (s.bases & (1 << i)) !== 0;
+    const p = on(x, y);
+    if (held) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       glow(ctx, p.x, p.y, 2.2 * k, "255,194,77", 0.4);
@@ -345,9 +352,9 @@ function paintBoard(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, s: Board
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = on ? "#e2b04a" : "#2a4482";
+    ctx.fillStyle = held ? "#e2b04a" : "#2a4482";
     ctx.fillRect(-0.81 * k, -0.81 * k, 1.62 * k, 1.62 * k);
-    ctx.fillStyle = on ? "#ffd766" : "#0b1536";
+    ctx.fillStyle = held ? "#ffd766" : "#0b1536";
     ctx.fillRect(-0.67 * k, -0.67 * k, 1.34 * k, 1.34 * k);
     ctx.restore();
   });
@@ -464,7 +471,7 @@ function ball(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, sp
   ctx.restore();
 }
 
-/** A ball's trail: `pts` from its tail to the ball, thin and clear at the tail, as wide as the ball at the ball. */
+/** A ball's trail: `pts` from its tail to the ball, thin and clear at the tail, slimmer than the ball at the ball (signed). */
 function trail(ctx: CanvasRenderingContext2D, pts: readonly { x: number; y: number; r: number }[], rgb: string, a: number): void {
   ctx.save();
   for (let i = 1; i < pts.length; i++) {
@@ -475,8 +482,8 @@ function trail(ctx: CanvasRenderingContext2D, pts: readonly { x: number; y: numb
     const u = i / (pts.length - 1);
     const nx = -(q.y - p.y) / n;
     const ny = (q.x - p.x) / n;
-    const w0 = p.r * (0.25 + 0.6 * ((i - 1) / (pts.length - 1)));
-    const w1 = q.r * (0.25 + 0.6 * u);
+    const w0 = p.r * (0.18 + 0.44 * ((i - 1) / (pts.length - 1)));
+    const w1 = q.r * (0.18 + 0.44 * u);
     // Overlap each piece a touch along the path so no seam shows between them.
     const ox = ((q.x - p.x) / n) * 0.4;
     const oy = ((q.y - p.y) / n) * 0.4;
@@ -494,31 +501,56 @@ function trail(ctx: CanvasRenderingContext2D, pts: readonly { x: number; y: numb
 /** Each pitch kind's light in its trail near the ball and at the pitcher's hand: how it is read without a word. */
 const KIND_RGB: Readonly<Record<number, string>> = { 0: "255,255,255", 1: "255,122,122", 3: "130,240,170", 4: "126,226,255", 5: "250,214,120" };
 
-function paintPitch(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, p: Hr5Pitch, u: number, tick: number, still: boolean, ring: boolean): void {
-  const at = (v: number) => {
-    const q = homerunParkPt(cam, homerunParkPitch(p, v));
-    return { x: q.x, y: q.y, r: BALL_M * q.k };
+/** A ball as it is drawn: where it is in the park, moved on the screen by dx, dy (view px), its radius (view px), and what it leaves behind it. */
+export interface ParkBall {
+  at: V3;
+  dx: number;
+  dy: number;
+  r: number;
+  spin: number;
+  /** From the tail to the ball. */
+  trails: { pts: { at: V3; r: number }[]; rgb: string; a: number }[];
+  /** Easy: a ring closes on the ball as it reaches the plate. */
+  ring: { r: number; a: number } | null;
+}
+function pitchBall(cam: HomerunParkCam, p: Hr5Pitch, u: number, tick: number, still: boolean, ring: boolean): ParkBall | null {
+  const px = (v: number) => {
+    const at = homerunParkPitch(p, v);
+    return { at, r: BALL_M * homerunParkPt(cam, at).k };
   };
-  const b = at(u);
-  if (b.y - b.r > cam.h + 4) return;
+  const b = px(u);
+  if (homerunParkPt(cam, b.at).y - b.r > cam.h + 4) return null;
+  const out: ParkBall = { at: b.at, dx: 0, dy: 0, r: b.r, spin: still ? 0.6 : tick * 0.42, trails: [], ring: null };
   if (!still) {
     const from = Math.max(0, u - (u > 1 ? 0.34 : 0.62));
     const n = 22;
-    const pts = Array.from({ length: n + 1 }, (_, i) => at(from + ((u - from) * i) / n));
-    trail(ctx, pts, "255,255,255", u > 1 ? 0.22 : 0.4);
-    trail(ctx, pts.slice(n - 9), KIND_RGB[p.kind] ?? KIND_RGB[0]!, u > 1 ? 0.12 : 0.3);
-    if (ring && u > 0.15 && u <= 1) {
-      // Easy: a ring closes on the ball as it reaches the plate.
-      ctx.save();
-      ctx.strokeStyle = `rgba(255,255,255,${(0.3 + 0.45 * u).toFixed(3)})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r + 3 + 24 * (1 - u), 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
+    const pts = Array.from({ length: n + 1 }, (_, i) => px(from + ((u - from) * i) / n));
+    out.trails.push({ pts, rgb: "255,255,255", a: u > 1 ? 0.2 : 0.34 }, { pts: pts.slice(n - 13), rgb: KIND_RGB[p.kind] ?? KIND_RGB[0]!, a: u > 1 ? 0.18 : 0.62 });
+    if (ring && u > 0.15 && u <= 1) out.ring = { r: b.r + 3 + 24 * (1 - u), a: 0.3 + 0.45 * u };
   }
-  ball(ctx, b.x, b.y, b.r, still ? 0.6 : tick * 0.42);
+  return out;
+}
+function paintBall(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, b: ParkBall): void {
+  for (const t of b.trails) {
+    trail(
+      ctx,
+      t.pts.map((q) => ({ ...homerunParkPt(cam, q.at), r: q.r })),
+      t.rgb,
+      t.a,
+    );
+  }
+  const at = homerunParkPt(cam, b.at);
+  if (b.ring) paintRing(ctx, at, b.ring);
+  if (b.r > 0) ball(ctx, at.x + b.dx, at.y + b.dy, b.r, b.spin);
+}
+function paintRing(ctx: CanvasRenderingContext2D, at: Pt, ring: { r: number; a: number }): void {
+  ctx.save();
+  ctx.strokeStyle = `rgba(255,255,255,${ring.a.toFixed(3)})`;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, ring.r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** How far past the plate a last strike comes to rest: half in view at the foot of the screen, whatever its height. */
@@ -528,10 +560,11 @@ function restOf(cam: HomerunParkCam, p: Hr5Pitch): number {
   return u;
 }
 
+/** The strike zone as drawn, at the plate: half its width, half its height and its middle's height (m). */
+export const HOMERUN_PARK_ZONE = { hw: ((HOMERUN_ZONE_X1 - HOMERUN_ZONE_X0) / 2) * ZONE_M, hh: ((HOMERUN_ZONE_Y1 - HOMERUN_ZONE_Y0) / 2) * ZONE_M, y: ZONE_Y } as const;
 /** The strike zone: the signed picture's four corners, at the plate. */
 function paintZone(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, bright: boolean): void {
-  const hw = ((HOMERUN_ZONE_X1 - HOMERUN_ZONE_X0) / 2) * ZONE_M;
-  const hh = ((HOMERUN_ZONE_Y1 - HOMERUN_ZONE_Y0) / 2) * ZONE_M;
+  const { hw, hh } = HOMERUN_PARK_ZONE;
   const a = homerunParkPt(cam, [-hw, ZONE_Y + hh, 0]);
   const b = homerunParkPt(cam, [hw, ZONE_Y - hh, 0]);
   const n = 0.11 * a.k;
@@ -575,34 +608,33 @@ function batTip(t: number, share: number): V3 {
   return [0, 1, 2].map((j) => a.at[j]! + (b.at[j]! - a.at[j]!) * u + d[j]! * 0.86 * share) as unknown as V3;
 }
 
-function paintBatter(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, k: number | null, loaded: boolean, still: boolean, low: boolean): void {
-  if (k === null) {
-    batterPose(ctx, cam, loaded ? "bat-load" : "bat-stance");
-    return;
-  }
-  // The barrel's sweep: the band it has just covered, clearest behind it.
-  if (!still && k > 1 && k < HOMERUN_SWING_TICKS + 8) {
-    ctx.save();
-    const n = 9;
-    for (let i = 0; i < n; i++) {
-      const t0 = k - 3 + (3 * i) / n;
-      const t1 = t0 + 3 / n;
-      const at = (t: number, share: number) => {
-        const p = batTip(t, share);
-        // A low pitch drops the barrel: most as the bat crosses the plate.
-        return homerunParkPt(cam, [p[0], p[1] - (low ? 0.42 * Math.max(0, 1 - Math.abs(t - HOMERUN_SWING_TICKS) / 5) : 0), p[2]]);
-      };
-      const q = [at(t0, 1), at(t1, 1), at(t1, 0.45), at(t0, 0.45)];
-      ctx.fillStyle = `rgba(255,226,170,${(0.34 * ((i + 1) / n) ** 2).toFixed(3)})`;
-      ctx.beginPath();
-      q.forEach((p, j) => (j ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-  }
+/** Which of the batter's poses shows `k` ticks into his swing (null: not swinging). */
+function batterAt(k: number | null, loaded: boolean, low: boolean): Figure {
   const c = HOMERUN_SWING_TICKS;
-  batterPose(ctx, cam, k < 1 ? "bat-load" : k < c - 1 ? "bat-drop" : k < c + 2 ? (low ? "bat-low" : "bat-swing") : k < c + 5 ? "bat-wrap" : "bat-follow");
+  if (k === null) return loaded ? "bat-load" : "bat-stance";
+  return k < 1 ? "bat-load" : k < c - 1 ? "bat-drop" : k < c + 2 ? (low ? "bat-low" : "bat-swing") : k < c + 5 ? "bat-wrap" : "bat-follow";
+}
+/** The barrel's sweep: the band it has just covered, clearest behind it. */
+function paintSweep(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, k: number | null, low: boolean): void {
+  if (k === null || k <= 1 || k >= HOMERUN_SWING_TICKS + 8) return;
+  ctx.save();
+  const n = 9;
+  for (let i = 0; i < n; i++) {
+    const t0 = k - 3 + (3 * i) / n;
+    const t1 = t0 + 3 / n;
+    const at = (t: number, share: number) => {
+      const p = batTip(t, share);
+      // A low pitch drops the barrel: most as the bat crosses the plate.
+      return homerunParkPt(cam, [p[0], p[1] - (low ? 0.42 * Math.max(0, 1 - Math.abs(t - HOMERUN_SWING_TICKS) / 5) : 0), p[2]]);
+    };
+    const q = [at(t0, 1), at(t1, 1), at(t1, 0.45), at(t0, 0.45)];
+    ctx.fillStyle = `rgba(255,226,170,${(0.34 * ((i + 1) / n) ** 2).toFixed(3)})`;
+    ctx.beginPath();
+    q.forEach((p, j) => (j ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /** The swing is one swipe: what the finger has just drawn, thin where it began and broad at the finger. */
@@ -713,6 +745,17 @@ function paintWin(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, ms: number
     ctx.scale(1, 0.17);
     glow(ctx, 0, 0, 260, "255,204,120", 0.6 * flare);
     ctx.restore();
+    // And a run of gold light that crosses the stands once, left to right, under the edge of the upper deck.
+    const run = (ms - 260) / 1500;
+    if (run > 0 && run < 1) {
+      const on = Math.min(1, run * 6, (1 - run) * 4);
+      ctx.save();
+      ctx.translate(-30 + (W + 90) * run, homerunParkPt(cam, [0, 8.2, -65]).y + 16);
+      ctx.scale(1, 0.24);
+      glow(ctx, 0, 0, 96, "255,196,110", 0.95 * on);
+      glow(ctx, 18, 0, 54, "255,224,170", 0.7 * on);
+      ctx.restore();
+    }
     for (let i = 0; i < 26; i++) glow(ctx, 8 + i * 15, wall - 12 - (i % 3), 5, "255,218,140", 0.85 * flare);
     for (let i = 0; i < 46; i++) {
       const s = Math.sin(i * 91.7) * 43758.5;
@@ -728,10 +771,9 @@ function paintWin(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, ms: number
   ctx.restore();
 }
 
-/** A loss: dusk over the park, a warm light left under the runs, and the light on what ended it. */
-function paintLoss(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, cause: string, ms: number, still: boolean, spot: Pt | null, runs: number): void {
-  const d = still ? 1 : smooth(120, 1000, ms);
-  ctx.save();
+/** How far a loss's dusk has fallen, 0 to 1. */
+export const homerunParkDusk = (ms: number, still: boolean): number => (still ? 1 : smooth(120, 1000, ms));
+function paintDusk(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, d: number): void {
   ctx.fillStyle = `rgba(6,9,26,${(0.3 * d).toFixed(3)})`;
   ctx.fillRect(-SIDE, -400, W + SIDE * 2, cam.h + 800);
   const v = ctx.createRadialGradient(W * 0.52, cam.h * 0.56, cam.h * 0.16, W * 0.52, cam.h * 0.56, cam.h * 0.62);
@@ -746,6 +788,12 @@ function paintLoss(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, cause: st
   t.addColorStop(1, "rgba(6,9,26,0)");
   ctx.fillStyle = t;
   ctx.fillRect(-SIDE, -400, W + SIDE * 2, wall + 412);
+}
+/** A loss: dusk over the park, a warm light left under the runs, and the light on what ended it. */
+function paintLoss(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, cause: string, ms: number, still: boolean, spot: Pt | null, runs: number, live: boolean): void {
+  const d = homerunParkDusk(ms, still);
+  ctx.save();
+  if (!live) paintDusk(ctx, cam, d);
   ctx.globalCompositeOperation = "lighter";
   const mid = boardPt(cam, 0.6, -2.5);
   ctx.save();
@@ -802,14 +850,14 @@ function paintPark(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, inn: Hr5I
 
 /** On the play screen the field runs on under the world to the screen's edge: this much more to frame (view px). */
 export const homerunParkStage = { foot: 0 };
-const viewCam = () => homerunParkCam(hr7View.h + homerunParkStage.foot);
+export const homerunParkView = () => homerunParkCam(hr7View.h + homerunParkStage.foot);
 
 /** Home Run on its play screen (homerunRev 9): 390 wide, as tall as the slot. */
 export function drawHomerunPark(ctx: CanvasRenderingContext2D, state: HomerunState, size: CanvasSize): void {
   const scale = size.width > 0 ? size.width / W : 1;
   const h = size.height > 0 ? size.height / scale : HR7_VIEW_H;
   hr7View.h = h;
-  const cam = viewCam();
+  const cam = homerunParkView();
   ctx.save();
   ctx.scale(scale, scale);
   try {
@@ -820,10 +868,33 @@ export function drawHomerunPark(ctx: CanvasRenderingContext2D, state: HomerunSta
   }
 }
 
-/** Everything that moves in the park: the count's lamps, the players, both balls, the swipe and the round's end. */
-function paintPlay(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, state: HomerunState): void {
+/** Everything in the park at one moment, in the park's own metres: both views draw this. */
+export interface ParkPlay {
+  end: ReturnType<typeof roundEndNow>;
+  still: boolean;
+  /** Into the round's end (ms). */
+  ms: number;
+  board: BoardState;
+  gaps: { fielders: readonly Hr5Fielder[]; hot: number | null; a: number };
+  people: { name: Figure; p: V3; flip: boolean }[];
+  batter: { pose: Figure; k: number | null; low: boolean };
+  /** The strike zone's corners (true: a pitch is on its way). */
+  zone: boolean | null;
+  /** The light in the pitcher's hand just before he lets go. */
+  hand: { at: V3; rgb: string; a: number } | null;
+  /** The ball meeting the bat. */
+  hit: { at: V3; r: number; a: number } | null;
+  /** Lamps on the board that have just come on. */
+  blooms: { at: readonly [number, number]; r: number; rgb: string; a: number }[];
+  /** Flashes in the seats round a home run. */
+  flashes: { at: V3; t: number } | null;
+  balls: ParkBall[];
+  /** Where a caught ball is held up. */
+  spot: V3 | null;
+}
+
+export function homerunParkPlay(state: HomerunState, cam: HomerunParkCam, now: number): ParkPlay {
   const inn = state.inn!;
-  const now = typeof performance === "undefined" ? 0 : performance.now();
   const end = roundEndNow("homerun");
   const still = reducedMotion() || end?.still === true;
   const plan = homerunInningsPlan(state.seed, inn.level);
@@ -840,175 +911,222 @@ function paintPlay(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, state: Ho
   const justOver = over && !!last && inn.endAt === last.at;
   const hitOut = !!last && last.st >= 0 && last.out !== HR5_WHIFF && last.out !== HR5_BALL && last.out !== HR5_STRIKE_CALLED;
 
+  // The fielders: last pitch's places while its ball is out, then this batter's.
+  const nowAt = plan.fielders[inn.b ?? Math.min(inn.i, HR5_PLAN_PITCHES - 1)]!;
+  const before = last ? plan.fielders[last.fb ?? last.i]! : nowAt;
+  const walk = !last ? 1 : clamp01((since - 90) / 50);
+  const out: ParkPlay = {
+    end,
+    still,
+    ms,
+    board: boardState(inn),
+    gaps: { fielders: over || walk < 0.5 ? before : nowAt, hot: last && last.gap && since < 150 ? last.spray : null, a: over ? 0.9 : 0.35 + 0.65 * Math.abs(walk * 2 - 1) },
+    people: [],
+    batter: { pose: "bat-stance", k: null, low: false },
+    zone: null,
+    hand: null,
+    hit: null,
+    blooms: [],
+    flashes: null,
+    balls: [],
+    spot: null,
+  };
+
+  // Lamps that have just come on: a short bloom, so the count's change is seen.
+  if (last && since < 34 && !still) {
+    const at = last.out === HR5_BALL ? lampAt.b(inn.balls - 1) : last.out === HR5_WHIFF || last.out === HR5_STRIKE_CALLED || last.out === HR5_FOUL ? (inn.strikes > 0 ? lampAt.s(inn.strikes - 1) : lampAt.o(inn.outs - 1)) : last.out === HR5_OUT_CAUGHT || last.out === HR5_CHOICE ? lampAt.o(inn.outs - 1) : null;
+    if (at && at[0] > -7) out.blooms.push({ at, r: 26, rgb: "255,255,255", a: 0.8 * (1 - since / 34) });
+    for (let i = Math.max(0, inn.runs - last.runs); i < Math.min(HR8_RUNS_FULL, inn.runs); i++) out.blooms.push({ at: lampAt.run(i), r: 20, rgb: "255,226,150", a: 0.95 * (1 - since / 34) });
+  }
+
+  const stand = (name: Figure, p: V3, flip = false): void => {
+    out.people.push({ name, p, flip });
+  };
+  const step = Math.floor(tick / 6) % 2 ? "fld-run0" : "fld-run1";
+  nowAt.forEach((f, i) => {
+    const b = before[i]!;
+    const w = over ? 0 : walk * walk * (3 - 2 * walk);
+    const p0 = homerunParkAt(b.spray + (f.spray - b.spray) * w, b.feet + (f.feet - b.feet) * w);
+    const catches = last && last.out === HR5_OUT_CAUGHT && i === last.c && (over || since < 130);
+    if (!catches || !last) {
+      const moving = !over && !still && walk > 0.02 && walk < 0.98 && Math.abs(f.spray - b.spray) > 25;
+      return stand(moving ? step : "fld-ready", p0, moving && f.spray < b.spray);
+    }
+    // The catch: he runs under it, takes it, and holds it up; at the wall he goes up for it.
+    const to = catchAt(last);
+    const T = flightTicks(last);
+    const u = clamp01((since + 4) / T);
+    const e = u * u * (3 - 2 * u);
+    const p: V3 = [p0[0] + (to[0] - p0[0]) * e, 0, p0[2] + (to[2] - p0[2]) * e];
+    const wall = last.feet >= hr5Fence(last.spray) - 12;
+    if (u < 0.86 && Math.abs(to[0] - p0[0]) + Math.abs(to[2] - p0[2]) > 0.7) stand(step, p, to[0] > p0[0]);
+    else if (wall && since < T + 16) stand("fld-leap", p);
+    else stand(u < 0.86 ? "fld-ready" : "fld-hold", p);
+    if (since >= T) out.spot = [p[0] + 0.34, HOLD_UP, p[2]];
+  });
+
+  // The runners: on a decided hit they run from where they were to where it sent them.
+  const runT = last ? clamp01(since / 90) : 1;
+  const seen = (p: V3) => {
+    const q = homerunParkPt(cam, p);
+    return p[2] < -13 && q.x > -40 && q.x < W + 40;
+  };
+  const legs = Math.floor(tick / 5) % 2 ? "run-0" : "run-1";
+  if (last && runT < 1) {
+    for (const m of hr5Moves(hr5BasesBefore(inn, inn.hits.length - 1), last)) {
+      const s = m.from + (m.to - m.from) * (1 - (1 - runT) * (1 - runT));
+      const p = onPath(m.from === 2 && runT < 0.1 ? 2.3 : s);
+      // He runs right to first, and left from there to third.
+      if (seen(p)) stand(still ? "run-0" : legs, p, s < 1);
+    }
+  } else if (out.board.bases & 2) stand("run-stand", onPath(2.3));
+
+  // The pitcher: set, his leg up, the stride, the throw on the release's tick, and his follow-through.
+  let pose: Figure = "pit-after";
+  let tell = 0;
+  if (cur) {
+    const t = tick - inn.release;
+    const w = t / HOMERUN_WINDUP_TICKS;
+    const low = !!cur.slot;
+    pose = w < -0.72 ? "pit-set" : w < -0.34 ? "pit-lift" : t < -4 ? "pit-stride" : t < 12 ? (low ? "pit-low" : "pit-throw") : "pit-after";
+    if (t > 60) pose = "pit-set";
+    tell = t < -16 || t > 5 ? 0 : t < 0 ? smooth(-16, -5, t) : 1 - t / 5;
+  } else if (over && !justOver) pose = "pit-set";
+  // He watches the ball he has just thrown go before he sets himself again.
+  if (pose === "pit-set" && last && since < 44) pose = "pit-after";
+  stand(pose, MOUND);
+  out.people.sort((a, b) => a.p[2] - b.p[2]);
+  if (cur && tell > 0 && !still) out.hand = { at: HANDS[cur.slot ? 1 : 0]!, rgb: KIND_RGB[cur.kind] ?? KIND_RGB[0]!, a: 0.75 * tell };
+
+  if (!(hitOut && since < 150)) out.zone = !!cur && tick >= inn.release - 12;
+
+  // The batter.
+  const st = inn.st >= 0 && cur ? inn.st : last && last.st >= 0 && tick - last.st < 96 ? last.st : null;
+  const swung = justOver && last.st >= 0 ? last.st : st;
+  const gone = swung === null ? 0 : over ? Math.min(tick - swung, 40) : tick - swung;
+  // A ball met holds the bat out over the plate for a few ticks as it flies (signed).
+  const k = swung === null ? null : hitOut && gone > HOMERUN_SWING_TICKS ? Math.max(HOMERUN_SWING_TICKS, gone - 7) : gone;
+  const low = ((cur && inn.st >= 0 ? cur : last ? plan.pitches[last.i] : undefined)?.plateY ?? 0) > ZONE_CY;
+  // The swing that ends the round is held, bat out over the plate (signed).
+  const held = justOver && hitOut && k !== null && k >= HOMERUN_SWING_TICKS - 1;
+  out.batter = { pose: held ? (low ? "bat-low" : "bat-swing") : batterAt(k, !!cur && tick >= inn.release - 10, low), k: held || (k !== null && k < gone) ? null : k, low };
+
+  // The batted ball and its trail.
+  if (hitOut && last && (since < 150 || over)) {
+    const p = plan.pitches[last.i]!;
+    const T = flightTicks(last);
+    const px = (v: number) => {
+      const at = batted(p, last, v);
+      return { at, r: Math.max(2.3, BALL_M * homerunParkPt(cam, at).k) };
+    };
+    if (since < 7 && !still) out.hit = { at: batted(p, last, 0), r: 22 + 44 * (last.q / 1000), a: 0.95 * (1 - since / 7) };
+    const b: ParkBall = { at: batted(p, last, since), dx: 0, dy: 0, r: 0, spin: still ? 0 : tick * 0.3, trails: [], ring: null };
+    const fade = clamp01(1 - (since - T) / 26);
+    if (!still && fade > 0) {
+      const to = Math.min(since, T);
+      const from = Math.max(0, to - 34);
+      b.trails.push({ pts: Array.from({ length: 23 }, (_, i) => px(from + ((to - from) * i) / 22)), rgb: "255,250,244", a: 0.62 * fade });
+    }
+    if (since < T || last.out === HR5_HOMER || last.out === HR5_OUT_CAUGHT) {
+      if (last.out !== HR5_FOUL || since < T) b.r = last.out === HR5_OUT_CAUGHT && since >= T ? 2 : px(since).r;
+      if (last.out === HR5_HOMER && since >= T && since < T + 70 && !still) out.flashes = { at: batted(p, last, T), t: since - T };
+    } else if (last.out !== HR5_FOUL && since < T + 44) {
+      // On the grass it runs on a little and dies.
+      const a = homerunParkPt(cam, batted(p, last, T));
+      const b0 = homerunParkPt(cam, batted(p, last, T - 3));
+      const g = 1 - Math.pow(1 - (since - T) / 44, 2);
+      b.dx = (a.x - b0.x) * 3 * g;
+      b.dy = (a.y - b0.y) * 0.4 * g - Math.abs(Math.sin(g * 9)) * 5 * (1 - g);
+      b.r = px(T).r;
+      b.spin = tick * 0.3;
+    }
+    if (b.r > 0 || b.trails.length) out.balls.push(b);
+  }
+
+  // The pitch coming in, and, let through or missed, on past the plate.
+  if (cur && tick >= inn.release) {
+    const b = pitchBall(cam, cur, (tick - inn.release) / cur.flight, tick, still, L.ring === true);
+    if (b) out.balls.push(b);
+  } else if (last && !hitOut && (since < 60 || justOver)) {
+    // The innings' last strike goes on by the plate and comes to rest at the viewer's feet.
+    const u = (tick - last.rel) / plan.pitches[last.i]!.flight;
+    const rest = over ? restOf(cam, plan.pitches[last.i]!) : 9;
+    const b = pitchBall(cam, plan.pitches[last.i]!, Math.min(rest, u), u > rest ? 7 : tick, false, false);
+    // Past the plate it comes up at the viewer, larger than its flight alone would make it (signed); nothing can meet it now.
+    if (b && over && u > 1 && rest > 1) {
+      const near = 1 + 0.6 * Math.min(1, (u - 1) / (rest - 1));
+      b.r *= near;
+      for (const t of b.trails) t.pts = t.pts.map((q) => ({ ...q, r: q.r * near }));
+    }
+    // Its light goes as it lies there; a trace is left by the ball (signed).
+    if (b && over && u > rest) {
+      const gone = smooth(300, 1300, ms);
+      for (const t of b.trails) {
+        t.a *= 1 - 0.55 * gone;
+        t.pts = t.pts.slice(-Math.round(22 - 12 * gone));
+      }
+    }
+    if (b) out.balls.push(b);
+  }
+  return out;
+}
+
+/**
+ * Everything that moves in the park: the count's lamps, the players, both balls, the swipe and the round's end. Over the
+ * live 3D park (`live`) only the light is painted: the people, the grass, the zone's corners and the balls are its own.
+ */
+function paintPlay(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, state: HomerunState, live = false): void {
+  const now = typeof performance === "undefined" ? 0 : performance.now();
+  const v = homerunParkPlay(state, cam, now);
+  const { still, ms, end } = v;
+  const shine = (at: Pt, r: number, rgb: string, a: number) => {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    glow(ctx, at.x, at.y, r, rgb, a);
+    ctx.restore();
+  };
   ctx.save();
   try {
-    // Lamps that have just come on: a short bloom, so the count's change is seen.
-    if (last && since < 34 && !still) {
-      const at = last.out === HR5_BALL ? lampAt.b(inn.balls - 1) : last.out === HR5_WHIFF || last.out === HR5_STRIKE_CALLED || last.out === HR5_FOUL ? (inn.strikes > 0 ? lampAt.s(inn.strikes - 1) : lampAt.o(inn.outs - 1)) : last.out === HR5_OUT_CAUGHT || last.out === HR5_CHOICE ? lampAt.o(inn.outs - 1) : null;
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      if (at && at[0] > -7) {
-        const p = boardPt(cam, at[0], at[1]);
-        glow(ctx, p.x, p.y, 26, "255,255,255", 0.8 * (1 - since / 34));
-      }
-      for (let i = Math.max(0, inn.runs - last.runs); i < Math.min(HR8_RUNS_FULL, inn.runs); i++) {
-        const p = boardPt(cam, ...lampAt.run(i));
-        glow(ctx, p.x, p.y, 20, "255,226,150", 0.95 * (1 - since / 34));
-      }
-      ctx.restore();
+    for (const b of v.blooms) shine(boardPt(cam, b.at[0], b.at[1]), b.r, b.rgb, b.a);
+    if (!live) {
+      paintGaps(ctx, cam, v.gaps.fielders, v.gaps.hot, v.gaps.a);
+      for (const p of v.people) person(ctx, cam, p.name, p.p, p.flip);
     }
-
-    // The fielders: last pitch's places while its ball is out, then this batter's.
-    const nowAt = plan.fielders[inn.b ?? Math.min(inn.i, HR5_PLAN_PITCHES - 1)]!;
-    const before = last ? plan.fielders[last.fb ?? last.i]! : nowAt;
-    const walk = !last ? 1 : clamp01((since - 90) / 50);
-    const field = over || walk < 0.5 ? before : nowAt;
-    paintGaps(ctx, cam, field, last && last.gap && since < 150 ? last.spray : null, over ? 0.9 : 0.35 + 0.65 * Math.abs(walk * 2 - 1));
-
-    const people: { z: number; draw: () => void }[] = [];
-    const stand = (name: Figure, p: V3, flip = false): void => {
-      people.push({ z: p[2], draw: () => person(ctx, cam, name, p, flip) });
-    };
-    let spot: Pt | null = null;
-    const step = Math.floor(tick / 6) % 2 ? "fld-run0" : "fld-run1";
-    nowAt.forEach((f, i) => {
-      const b = before[i]!;
-      const w = over ? 0 : walk * walk * (3 - 2 * walk);
-      const p0 = homerunParkAt(b.spray + (f.spray - b.spray) * w, b.feet + (f.feet - b.feet) * w);
-      const catches = last && last.out === HR5_OUT_CAUGHT && i === last.c && (over || since < 130);
-      if (!catches || !last) {
-        const moving = !over && !still && walk > 0.02 && walk < 0.98 && Math.abs(f.spray - b.spray) > 25;
-        return stand(moving ? step : "fld-ready", p0, moving && f.spray < b.spray);
-      }
-      // The catch: he runs under it, takes it, and holds it up; at the wall he goes up for it.
-      const to = catchAt(last);
-      const T = flightTicks(last);
-      const u = clamp01((since + 4) / T);
-      const e = u * u * (3 - 2 * u);
-      const p: V3 = [p0[0] + (to[0] - p0[0]) * e, 0, p0[2] + (to[2] - p0[2]) * e];
-      const wall = last.feet >= hr5Fence(last.spray) - 12;
-      if (u < 0.86 && Math.abs(to[0] - p0[0]) + Math.abs(to[2] - p0[2]) > 0.7) stand(step, p, to[0] > p0[0]);
-      else if (wall && since < T + 16) stand("fld-leap", p);
-      else stand(u < 0.86 ? "fld-ready" : "fld-hold", p);
-      if (since >= T) {
-        spot = homerunParkPt(cam, [p[0] + 0.34, HOLD_UP, p[2]]);
-      }
-    });
-
-    // The runners: on a decided hit they run from where they were to where it sent them.
-    const runT = last ? clamp01(since / 90) : 1;
-    const seen = (p: V3) => {
-      const q = homerunParkPt(cam, p);
-      return p[2] < -13 && q.x > -40 && q.x < W + 40;
-    };
-    const legs = Math.floor(tick / 5) % 2 ? "run-0" : "run-1";
-    if (last && runT < 1) {
-      for (const m of hr5Moves(hr5BasesBefore(inn, inn.hits.length - 1), last)) {
-        const s = m.from + (m.to - m.from) * (1 - (1 - runT) * (1 - runT));
-        const p = onPath(m.from === 2 && runT < 0.1 ? 2.3 : s);
-        // He runs right to first, and left from there to third.
-        if (seen(p)) stand(still ? "run-0" : legs, p, s < 1);
-      }
-    } else {
-      const bases = boardState(inn).bases;
-      if (bases & 2) stand("run-stand", onPath(2.3));
+    if (v.hand) shine(homerunParkPt(cam, v.hand.at), 17, v.hand.rgb, v.hand.a);
+    if (v.zone !== null && !live) paintZone(ctx, cam, v.zone);
+    if (!still) paintSweep(ctx, cam, v.batter.k, v.batter.low);
+    if (!live) batterPose(ctx, cam, v.batter.pose);
+    if (v.hit) shine(homerunParkPt(cam, v.hit.at), v.hit.r, "255,250,232", v.hit.a);
+    for (const b of v.balls) {
+      if (!live) paintBall(ctx, cam, b);
+      else if (b.ring) paintRing(ctx, homerunParkPt(cam, b.at), b.ring);
     }
-
-    // The pitcher: set, his leg up, the stride, the throw on the release's tick, and his follow-through.
-    let pose: Figure = "pit-after";
-    let tell = 0;
-    if (cur) {
-      const t = tick - inn.release;
-      const w = t / HOMERUN_WINDUP_TICKS;
-      const low = !!cur.slot;
-      pose = w < -0.72 ? "pit-set" : w < -0.34 ? "pit-lift" : t < -4 ? "pit-stride" : t < 12 ? (low ? "pit-low" : "pit-throw") : "pit-after";
-      if (t > 60) pose = "pit-set";
-      tell = t < -16 || t > 5 ? 0 : t < 0 ? smooth(-16, -5, t) : 1 - t / 5;
-    } else if (over) pose = "pit-set";
-    // He watches the ball he has just thrown go before he sets himself again.
-    if (pose === "pit-set" && last && since < 44) pose = "pit-after";
-    stand(pose, MOUND);
-
-    people.sort((a, b) => a.z - b.z).forEach((p) => p.draw());
-    if (cur && tell > 0 && !still) {
-      const c = homerunParkPt(cam, HANDS[cur.slot ? 1 : 0]!);
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      glow(ctx, c.x, c.y, 17, KIND_RGB[cur.kind] ?? KIND_RGB[0]!, 0.75 * tell);
-      ctx.restore();
-    }
-
-    const flying = hitOut && since < 150;
-    if (!flying) paintZone(ctx, cam, !!cur && tick >= inn.release - 12);
-
-    // The batter.
-    const st = inn.st >= 0 && cur ? inn.st : last && last.st >= 0 && tick - last.st < 96 ? last.st : null;
-    const swung = justOver && last.st >= 0 ? last.st : st;
-    paintBatter(ctx, cam, swung === null ? null : over ? Math.min(tick - swung, 40) : tick - swung, !!cur && tick >= inn.release - 10, still, ((cur && inn.st >= 0 ? cur : last ? plan.pitches[last.i] : undefined)?.plateY ?? 0) > ZONE_CY);
-
-    // The batted ball and its trail.
-    if (hitOut && last && (since < 150 || over)) {
-      const p = plan.pitches[last.i]!;
-      const T = flightTicks(last);
-      const at = (k: number) => {
-        const q = homerunParkPt(cam, batted(p, last, k));
-        return { x: q.x, y: q.y, r: Math.max(2.3, BALL_M * q.k) };
-      };
-      if (since < 7 && !still) {
-        const c = at(0);
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        glow(ctx, c.x, c.y, 22 + 44 * (last.q / 1000), "255,250,232", 0.95 * (1 - since / 7));
-        ctx.restore();
-      }
-      const fade = clamp01(1 - (since - T) / 26);
-      if (!still && fade > 0) {
-        const to = Math.min(since, T);
-        const from = Math.max(0, to - 34);
-        trail(ctx, Array.from({ length: 23 }, (_, i) => at(from + ((to - from) * i) / 22)), "255,250,244", 0.62 * fade);
-      }
-      if (since < T || last.out === HR5_HOMER || last.out === HR5_OUT_CAUGHT) {
-        if (last.out !== HR5_FOUL || since < T) {
-          const b = at(since);
-          ball(ctx, b.x, b.y, last.out === HR5_OUT_CAUGHT && since >= T ? 2 : b.r, still ? 0 : tick * 0.3);
-        }
-        if (last.out === HR5_HOMER && since >= T && since < T + 70 && !still) {
-          // Where it comes down, the seats around it go up with flashes.
-          const b = at(T);
-          ctx.save();
-          ctx.globalCompositeOperation = "lighter";
-          for (let i = 0; i < 14; i++) {
-            const on = Math.max(0, Math.sin((since - T) * 0.45 + i * 1.9)) * (1 - (since - T) / 70);
-            glow(ctx, b.x + Math.sin(i * 7.1) * 44, b.y + Math.cos(i * 4.3) * 17, 7, "255,244,214", 0.95 * on);
-          }
-          ctx.restore();
-        }
-      } else if (last.out !== HR5_FOUL && since < T + 44) {
-        // On the grass it runs on a little and dies.
-        const a = at(T);
-        const b0 = at(T - 3);
-        const g = 1 - Math.pow(1 - (since - T) / 44, 2);
-        ball(ctx, a.x + (a.x - b0.x) * 3 * g, a.y + (a.y - b0.y) * 0.4 * g - Math.abs(Math.sin(g * 9)) * 5 * (1 - g), a.r, tick * 0.3);
+    if (v.flashes) {
+      // Where a home run comes down, the seats around it go up with flashes.
+      const b = homerunParkPt(cam, v.flashes.at);
+      const t = v.flashes.t;
+      for (let i = 0; i < 14; i++) {
+        const on = Math.max(0, Math.sin(t * 0.45 + i * 1.9)) * (1 - t / 70);
+        shine({ ...b, x: b.x + Math.sin(i * 7.1) * 44, y: b.y + Math.cos(i * 4.3) * 17 }, 7, "255,244,214", 0.95 * on);
       }
     }
-
-    // The pitch coming in, and, let through or missed, on past the plate.
-    if (cur && tick >= inn.release) paintPitch(ctx, cam, cur, (tick - inn.release) / cur.flight, tick, still, L.ring === true);
-    else if (last && !hitOut && (since < 60 || justOver)) {
-      // The innings' last strike goes on by the plate and comes to rest at the viewer's feet.
-      const u = (tick - last.rel) / plan.pitches[last.i]!.flight;
-      const rest = over ? restOf(cam, plan.pitches[last.i]!) : 9;
-      paintPitch(ctx, cam, plan.pitches[last.i]!, Math.min(rest, u), u > rest ? 7 : tick, false, false);
-    }
-
     if (!end) paintSwipe(ctx, now);
-
     if (end) {
       if (end.outcome.result === "win") paintWin(ctx, cam, ms, still);
-      else {
-        paintLoss(ctx, cam, end.outcome.cause, ms, still, spot, Math.min(HR8_RUNS_FULL, inn.runs));
-      }
+      else paintLoss(ctx, cam, end.outcome.cause, ms, still, v.spot && homerunParkPt(cam, v.spot), Math.min(HR8_RUNS_FULL, state.inn!.runs), live);
     }
+  } finally {
+    ctx.restore();
+  }
+}
+
+/** The light over the live 3D park (src/lib/three/games/homerun3dPark.ts). */
+export function homerunParkOverlay(ctx: CanvasRenderingContext2D, state: HomerunState, size: CanvasSize): void {
+  const scale = size.width > 0 ? size.width / W : 1;
+  ctx.save();
+  ctx.scale(scale, scale);
+  try {
+    paintPlay(ctx, homerunParkView(), state, true);
   } finally {
     ctx.restore();
   }
@@ -1016,7 +1134,7 @@ function paintPlay(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, state: Ho
 
 /** The park past the play view's edges (a computer, a tablet, behind the header): the same picture, wider. */
 export function homerunParkScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  const cam = viewCam();
+  const cam = homerunParkView();
   bands(ctx, cam, view.left - 2, view.right + 2, Math.min(view.top, 0) - 2, view.bottom + 2);
   plate(ctx, cam, "wide");
 }
@@ -1038,7 +1156,7 @@ function paintBeyond(state: HomerunState | null): void {
   if (view.bottom > hr7View.h) ctx.rect(view.left, hr7View.h - SEAM, view.right - view.left, view.bottom - hr7View.h + SEAM);
   ctx.clip();
   homerunParkScene(ctx, view);
-  if (state?.inn) paintPlay(ctx, viewCam(), state);
+  if (state?.inn) paintPlay(ctx, homerunParkView(), state);
   ctx.restore();
 }
 /** The play screen's layer round the world (ArcadeArenaSlot's ambient). */

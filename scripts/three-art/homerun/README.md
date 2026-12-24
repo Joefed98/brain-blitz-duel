@@ -17,6 +17,19 @@ Everything below runs in a scratch folder outside the repo (`docs/three-engine.m
 3. **Pictures**: `OUT=<png folder>/ node shoot.cjs all` (`jobs.json` holds each picture's shot).
 4. **Pack**: `python3 pack.py <png folder>` crops them to WebP and writes their places.
 
+**The follow-through** (`bat-wrap`, `bat-follow`): run `python3 tidy.py <models> <tidied models>` between steps 1 and 3 and
+take the pictures from the tidied folder. In those two poses his arms bend so far that skin came through the sleeves; it makes the skin the shirt covers part of the shirt.
+
+## Live models
+
+The live park (`src/lib/three/games/homerun3dPark.ts`, homerunRev 9) draws the same scene on the phone.
+
+- **`public/3d/homerun/homerun.glb`** (1.42 MB: seven batters, six pitchers, five fielders, three runners and four
+  supporters): `SRC=<the tidied models> python3 live.py`. It cuts every person's triangles down, dyes their plain kit in the
+  team's colours and packs the numbers small (`../slim.py`). It also writes `src/lib/three/games/homerun3d.data.ts`.
+- Everything else (the ground, the stands, the city, the board, the shirts and the crowd's cards) is built or painted in
+  the browser when the view starts, from the mockup's own scene code.
+
 `intro.webp` is the round's intro still: a 390 px frame of the finished play screen (a pitch on its way), cropped to
 352 × 400 and stored at 370 × 420.
 
