@@ -94,6 +94,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   // Snap (Dec 2026): the one TAP pad; Space taps (DESKTOP_KEYS, Enter too).
   snap: { mode: "keep", hints: [{ match: /^tap\b/i, key: "Space" }] },
   unblock: { mode: "keep", hints: [Z, R] },
+  untangle: { mode: "keep", hints: [Z, R] },
   codeword: { mode: "keep", hints: [], note: "the keypad's keys are the letters themselves" },
   letterwheel: { mode: "keep", hints: [ENTER(/^submit$/i), { match: /^clear/i, key: "Esc" }, { match: /^shuffle/i, key: "Space" }] },
   strikeout: { mode: "keep", hints: [BACK(/^delete$/i), ENTER(/^solve$/i)], note: "the keypad's keys are the letters themselves" },
