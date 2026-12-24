@@ -37,7 +37,7 @@ export function TrioBox() {
             </svg>
             {part ? (
               <p>
-                <b>{part.shown ?? ""}</b>
+                <b data-words={part.value === null || undefined}>{part.value === null ? part.text.replace(" of ", "\nof ") : part.text}</b>
                 <span>{part.name}</span>
               </p>
             ) : null}
@@ -46,7 +46,7 @@ export function TrioBox() {
       })}
       <div className="tr-box-foot">
         <p className="tr-box-line">
-          {more.map((part) => `${part.name} ${part.shown ?? ""} · `)}
+          {more.map((part) => `${part.name} ${part.text} · `)}
           {box.line}
         </p>
         <button type="button" className="tr-box-button" onClick={box.button.onPress}>

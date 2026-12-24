@@ -44,7 +44,8 @@ import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { RevealBars, RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { LookStage, PlayActions, PlayButton, PlayCount } from "@/components/puzzles/pattern/looks/LookStage";
+import { PlayActions, PlayCount } from "@/components/frame/Placement";
+import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
 import { TrioBox } from "@/components/puzzles/pattern/looks/TrioBox";
 import { TrioExtras, TrioRail, TrioTable, trioWhyNot, useStill, type TrioTurn } from "@/components/puzzles/pattern/looks/TrioTable";
 import { useLookFinish, type LookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
@@ -308,15 +309,10 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
   // The finish on the board (the frame's WIN / LOSS): every card lights up, or the table dims round a trio still on it.
   // trioRev 2 plays the signed finish instead (looks/TrioTable.tsx).
   const looks = !!deal && trioShortRules(deal);
-  const lookFinish = useLookFinish(
-    "trio",
-    TRIO_LOOK_MS,
-    (kind) => {
-      setFinish(kind);
-      soundCue(kind === "win" ? "trio.finish" : "trio.fail");
-    },
+  const ending = useLookFinish("trio", !looks);
+  useBoardFinish(
     looks
-      ? undefined
+      ? {}
       : {
           replacesTally: true,
           win: ({ reduced }) => {
@@ -334,26 +330,19 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
 
   const over = deal ? t >= limit || dry : false;
   const reached = foundN >= rule.goal;
-  const outcome: "win" | "loss" | null = finish ?? (over ? (reached ? "win" : "loss") : null);
+  const outcome: "win" | "loss" | null = ending?.kind ?? finish ?? (over ? (reached ? "win" : "loss") : null);
   // A round that runs dry short of the goal draws its loss on the board itself: the round's finish is claimed for it.
   const lossPlayed = useRef("");
-  const [ranDry, setRanDry] = useState<LookFinish | null>(null);
   useEffect(() => {
-    if (outcome !== "loss" || finish || !deal || lossPlayed.current === key) return;
-    // From trioRev 2 the clock's own loss is the shared finish; only a table with no trio left ends itself here.
-    if (looks && !dry) return;
+    if (looks || outcome !== "loss" || finish || !deal || lossPlayed.current === key) return;
     lossPlayed.current = key;
-    claimFinishMoment("trio", looks ? TRIO_LOOK_MS.loss : TRIO_LOSS_MS);
+    claimFinishMoment("trio", TRIO_LOSS_MS);
     soundCue("trio.fail");
-    if (looks) {
-      const at = performance.now();
-      setRanDry({ kind: "loss", progress: (now) => Math.min(1, (now - at) / TRIO_LOOK_MS.loss) });
-    }
   }, [outcome, finish, deal, key]);
 
   const wrong = replay?.wrongAt.length ?? 0;
   const beyond = Math.max(0, foundN - rule.goal);
-  const figure = !deal
+  const figure = !deal || looks
     ? null
     : {
         value: foundN,
@@ -364,7 +353,6 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
       };
   const inSlot = useFrameFigure(figure);
   const frameOn = usePuzzleFrameOn();
-  const ending = lookFinish ?? ranDry;
   const still = useStill(ending);
 
   if (!deal || !replay) return null;
@@ -422,6 +410,7 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
     const idle = locked || over || lockLeft > 0 || !!ending || picked.length === 0;
     return (
       <LookStage
+        data-ending={ending?.kind}
         look="trio"
         data-trio-stage=""
         data-trio-outcome={outcome ?? ""}
@@ -446,8 +435,8 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
             ending.kind === "loss" ? <TrioRail found={foundN} goal={rule.goal} extras={rule.extrasFullAt} still={still} /> : null
           ) : (
             <PlayActions>
-              <PlayButton icon="undo" label="Put back the last tile" disabled={idle} onClick={() => setPicked((p) => p.slice(0, -1))} />
-              <PlayButton icon="reset" label="Put all tiles back" disabled={idle} onClick={() => setPicked([])} />
+              <CornerButton icon="undo" label="Put back the last tile" disabled={idle} onClick={() => setPicked((p) => p.slice(0, -1))} />
+              <CornerButton icon="reset" label="Put all tiles back" disabled={idle} onClick={() => setPicked([])} />
             </PlayActions>
           )
         }
@@ -640,7 +629,12 @@ export const trioPuzzleParts = {
   IntroExample: TrioIntroExample,
   Stage: TrioStage,
   Reveal: TrioReveal,
-  roundEnd: puzzleRoundEnd({ finishMs: TRIO_LOOK_MS, Box: TrioBox }),
+  roundEnd: puzzleRoundEnd({
+    finishMs: TRIO_LOOK_MS,
+    Box: TrioBox,
+    // The claims are handed in as the clock runs out, so a loss here is always the clock's.
+    outcome: (end) => (end.correct === null ? null : end.correct ? { result: "win" } : { result: "loss", cause: "clock" }),
+  }),
 };
 
 /** Trio's registry entry (the second half, Dec 2026). The deal is generate.server.ts's `generateTrio(gameSeed, level)`. */
