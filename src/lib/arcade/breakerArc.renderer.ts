@@ -10,12 +10,13 @@
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import {
-  BRK16_LASER, BRK16_SETTLE_TICKS, BRK16_TRIPLE, brk16Next, BRK_BALL_R, BRK_BRICK_H, BRK_BRICK_W, BRK_CAPSULE_H, BRK_CAPSULE_W, BRK_HUD_H, BRK_PADDLE_H,
-  BRK_ROW_PITCH, BRK_RUN_TICKS, BRK_WALL, BRK_WALL_Y, brkCols, brkIsGold, brkPaddleWOf, brkPaddleY, brkRowOffset, brkWallXOf, brkWorldW, type BrkState,
+  BRK16_LASER, BRK16_SETTLE_TICKS, BRK16_TRIPLE, brk16Bricks, brk16Next, BRK_BALL_R, BRK_BRICK_H, BRK_BRICK_W, BRK_CAPSULE_H, BRK_CAPSULE_W, BRK_HUD_H, BRK_PADDLE_H,
+  BRK_ROW_PITCH, BRK_RUN_TICKS, BRK_WALL, BRK_WALL_Y, brkCols, brkGoldDealt, brkIsGold, brkPaddleWOf, brkPaddleY, brkRowOffset, brkWallXOf, brkWorldW, type BrkState,
 } from "./breaker";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
+import { hudInWorld } from "./hudPlacement";
 import type { CanvasSize } from "./engine";
-import type { FootSize } from "./retroFoot.renderer";
+import { sidePanel, type FootSize } from "./retroFoot.renderer";
 import { banked, endClock, type EndClock } from "./retroEnd.renderer";
 import {
   bakeBloom, clamp, css, easeIn, easeOut, glow, hash, lerp, mix, neon, paintStars, pixelArt, pixelsPerUnit, sheet, shock, smooth, spark, starburst, TAU,
@@ -284,6 +285,8 @@ interface Moment {
   y: number;
   col: string;
   big?: boolean;
+  /** The way a charged ball was going as it struck. */
+  from?: { vx: number; vy: number };
 }
 interface Row {
   key: string;
@@ -303,6 +306,8 @@ interface Memo {
   /** The last brick broken, and where a ball was last seen (world px). */
   last: { x: number; y: number; col: string } | null;
   ball: { x: number; y: number } | null;
+  /** The charged ball a tick ago, if there was one. */
+  charged?: { vx: number; vy: number } | null;
 }
 const memos = new WeakMap<object, Memo>();
 const SLACK = 26;
@@ -481,8 +486,9 @@ function orbs(ctx: Ctx, s: BrkState, x: number, y: number, u: number): void {
 /** A falling power: a small capsule carrying its sign, within 2 px of the sim's own. */
 function capsule(ctx: Ctx, x: number, y: number, power: number, k: number, u: number): void {
   const col = POWER[power]!;
-  const w = Math.round(BRK_CAPSULE_W * k + 3 * u);
-  const h = Math.round(BRK_CAPSULE_H * k + 3 * u);
+  // Drawn 2 px bigger all round than the box that catches, the most the bounds rule allows.
+  const w = Math.round(BRK_CAPSULE_W * k) + 4;
+  const h = Math.round(BRK_CAPSULE_H * k) + 4;
   glow(ctx, x, y, 42 * u, col, 0.85);
   const X = Math.round(x - w / 2);
   const Y = Math.round(y - h / 2);
@@ -528,9 +534,11 @@ function watch(s: BrkState, v: View, m: Memo): void {
       if (left >= was) return;
       const b = brickOf(s, i, v);
       const at = { x: b.x + b.w / 2, y: b.y + b.h / 2, col: b.m === 4 ? GOLD : b.m === 2 ? "#CFE0FF" : b.col };
-      const charged = s.balls.some((q) => (q.c ?? 0) > 0);
+      // Charged as it struck: the hit that spends the charge counts too.
+      const by = m.charged ?? s.balls.find((q) => (q.c ?? 0) > 0);
+      const charged = Boolean(by);
       if (left <= 0) m.last = { x: at.x / v.u, y: at.y / v.u, col: at.col };
-      log({ kind: left <= 0 ? "broken" : "cracked", ...at, big: charged || b.m === 4 });
+      log({ kind: left <= 0 ? "broken" : "cracked", ...at, big: charged || b.m === 4, ...(by ? { from: { vx: by.vx, vy: by.vy } } : {}) });
     });
   }
   const over = s.cleared || s.tick >= BRK_RUN_TICKS || Boolean(s.out);
@@ -552,6 +560,8 @@ function watch(s: BrkState, v: View, m: Memo): void {
   if (s.powerUps > m.powerUps) log({ kind: "caught", x: s.paddleX * v.k, y: v.pad, col: POWER[(s.queue ?? []).at(-1) ?? 0]! });
   m.losses = s.losses;
   m.powerUps = s.powerUps;
+  const hot = s.balls.find((q) => (q.c ?? 0) > 0);
+  m.charged = hot ? { vx: hot.vx, vy: hot.vy } : null;
   m.bricks = s.bricks.slice();
   m.tick = s.tick;
   m.moments = m.moments.filter((e) => s.tick - e.tick < 42).slice(-24);
@@ -572,6 +582,8 @@ function moments(ctx: Ctx, s: BrkState, m: Memo, v: View): void {
   const { u } = v;
   const still = reducedMotion();
   const low = arcadeReducedEffects();
+  // One ring a run of hits: a charged ball breaks brick after brick, and stacked rings would only turn to white.
+  const big = m.moments.filter((e) => e.kind === "broken" && e.big).at(-1);
   for (const e of m.moments) {
     const age = s.tick - e.tick;
     if (e.kind === "broken") {
@@ -579,9 +591,39 @@ function moments(ctx: Ctx, s: BrkState, m: Memo, v: View): void {
       if (t >= 1) continue;
       glow(ctx, e.x, e.y, 46 * u, e.col, 0.75 * (1 - t));
       if (!still) chips(ctx, e, t, u, low ? 4 : 8);
-      if (e.big && !low) {
-        shock(ctx, e.x, e.y + 26 * u, lerp(30, 90, easeOut(t)) * u, CYAN, 2.4 * u, 0.75 * (1 - t));
-        shock(ctx, e.x, e.y + 26 * u, lerp(12, 38, easeOut(t)) * u, "#B96CFF", 2.2 * u, 0.75 * (1 - t));
+      if (e === big && !low) {
+        // The charged hit: warm light over the bricks round it, then a double ring running out.
+        const held = 1 - t * t;
+        const wash = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 70 * u);
+        wash.addColorStop(0, css("#FFF0A0", 0.95 * (1 - t)));
+        wash.addColorStop(0.3, css("#FFD23A", 0.62 * (1 - t)));
+        wash.addColorStop(1, css("#FFB01E", 0));
+        ctx.fillStyle = wash;
+        ctx.fillRect(e.x - 70 * u, e.y - 70 * u, 140 * u, 140 * u);
+        if (e.from) {
+          // The way the ball came, left in gold.
+          const n = Math.hypot(e.from.vx, e.from.vy) || 1;
+          const L = 170 * u * (1 - 0.5 * t);
+          const tx = e.x - (e.from.vx / n) * L;
+          const ty = e.y - (e.from.vy / n) * L;
+          const g = ctx.createLinearGradient(e.x, e.y, tx, ty);
+          g.addColorStop(0, css("#FFE9A0", 0.95 * (1 - t)));
+          g.addColorStop(0.35, css(GOLD, 0.8 * (1 - t)));
+          g.addColorStop(1, css(GOLD, 0));
+          ctx.fillStyle = g;
+          const w = 6.5 * u;
+          ctx.beginPath();
+          ctx.moveTo(e.x - (e.from.vy / n) * w, e.y + (e.from.vx / n) * w);
+          ctx.lineTo(e.x + (e.from.vy / n) * w, e.y - (e.from.vx / n) * w);
+          ctx.lineTo(tx, ty);
+          ctx.fill();
+          glow(ctx, e.x, e.y, 16 * u, "#FFFFFF", 0.8 * (1 - t));
+        }
+        const out = lerp(34, 92, easeOut(t)) * u;
+        shock(ctx, e.x, e.y + 26 * u, out, CYAN, 2.8 * u, 0.95 * held);
+        shock(ctx, e.x, e.y + 26 * u, out - 7 * u, "#9FF4FF", 1.2 * u, 0.7 * held);
+        shock(ctx, e.x, e.y + 26 * u, lerp(14, 40, easeOut(t)) * u, "#B96CFF", 2.4 * u, 0.95 * held);
+        shock(ctx, e.x, e.y + 22 * u, lerp(10, 30, easeOut(t)) * u, "#4AA8FF", 1.8 * u, 0.8 * held);
         glow(ctx, e.x, e.y + 26 * u, 92 * u, "#4A6CFF", 0.45 * (1 - t));
       } else shock(ctx, e.x, e.y, lerp(12, 36, easeOut(t)) * u, e.col, 1.8 * u, 0.7 * (1 - t));
     } else if (e.kind === "cracked") {
@@ -755,9 +797,9 @@ function winFinish(ctx: Ctx, s: BrkState, v: View, m: Memo, { t, rest }: EndCloc
   if (over >= 1) glow(ctx, W / 2, y0, 12 * u, "#FFFFFF", 0.8);
   // The star left where the last brick was.
   if (near > 0) {
-    const r = lerp(82, 50, smooth(0, 0.6, rest)) * u;
-    glow(ctx, cx, cy, 120 * u, "#FFA84A", 0.55 * near);
-    starburst(ctx, cx, cy, r * near, near, "#FFD07A");
+    const r = lerp(82, 40, smooth(0, 0.6, rest)) * u;
+    glow(ctx, cx, cy, 120 * u, "#FFC23A", 0.55 * near);
+    starburst(ctx, cx, cy, r * near, near, "#FFC93A");
   }
   glow(ctx, px, v.pad, 100 * u, GOLD, 0.6 + 0.4 * smooth(1.6, 1.9, t) * (1 - smooth(0, 0.5, rest)), 0.6);
   paddle(ctx, px, v.pad, brkPaddleWOf(s) * k, GOLD, u);
@@ -946,8 +988,12 @@ function drainFinish(ctx: Ctx, s: BrkState, v: View, m: Memo, { t, rest }: EndCl
     ctx.save();
     ctx.translate(ex, ey);
     ctx.rotate(lerp(0, d * (Math.PI * 2 + 0.5), easeOut(f)));
-    ctx.translate((-d * brkPaddleWOf(s) * k) / 4, 0);
-    bars(ctx, brkPaddleWOf(s) * k, 13 * u, CYAN, u, d);
+    // Plain blocks of the paddle's light, as signed: the stripes go out with it.
+    const half = (brkPaddleWOf(s) * k) / 2 - 1.5 * u;
+    ctx.fillStyle = "#58F2F6";
+    ctx.beginPath();
+    ctx.roundRect(-half / 2, -5 * u, half, 10 * u, 2.5 * u);
+    ctx.fill();
     ctx.restore();
     glow(ctx, ex, ey, 40 * u, CYAN, 0.35 * (1 - 0.5 * clamp(rest)));
   }
@@ -975,6 +1021,11 @@ export function drawBreakerArc(ctx: Ctx, s: BrkState, size: FootSize): void {
     else if (!end) paddle(ctx, s.paddleX * k, v.pad, brkPaddleWOf(s) * k, (s.settle ?? 0) >= BRK16_SETTLE_TICKS ? GOLD : CYAN, u);
     return;
   }
+  sidePanel(size, () => {
+    const wall = brk16Bricks(s);
+    const gold = brkGoldDealt(s);
+    return [["BRICKS", `${wall.broken}/${wall.dealt}`, "main"], s.lives === undefined ? null : ["LIVES", s.lives], gold ? ["GOLD", `${s.goldBroken ?? 0}/${gold}`] : null];
+  });
   const key = `${W}x${H}:${pixelsPerUnit(ctx)}`;
   let m = memos.get(ctx);
   if (!m || s.tick < m.tick || m.size !== key || m.bricks.length !== s.bricks.length) {
@@ -990,7 +1041,8 @@ export function drawBreakerArc(ctx: Ctx, s: BrkState, size: FootSize): void {
   ctx.clip();
   court(ctx, v);
   const life = m.moments.find((e) => e.kind === "lost");
-  hearts(ctx, s.lives ?? 0, s.lv16?.lives ?? 3, u, life ? (s.tick - life.tick) / 30 : 1);
+  // A computer lists the lives in its side panel instead.
+  if (hudInWorld()) hearts(ctx, s.lives ?? 0, s.lv16?.lives ?? 3, u, life ? (s.tick - life.tick) / 30 : 1);
   if (end) {
     finish(ctx, s, v, m, end);
     banked(ctx, W, H, end, (H + 52) * 0.717 - 52);

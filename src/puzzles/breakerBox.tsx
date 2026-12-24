@@ -6,6 +6,8 @@
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { BOX_TOP, FitText, settle, useAssembly } from "./retroBoxKit";
 
+/** The signed names of the stored parts. */
+const NAMES: Record<string, string> = { Bricks: "Brick damage", "Wall cleared": "Wall clear", Speed: "Speed bonus" };
 const WALL = [["#FF5064", 4], ["#FF9A47", 3], ["#FFCE54", 2], ["#4DFFB0", 1]] as const;
 const PARTS = [["#FF4FA0", 0], ["#FFCE54", 17], ["#4DF6FF", 0]] as const;
 const STRIP = ["#FF5064", "#FF9A47", "#FFCE54", "#4DFFB0", "#4DF6FF"];
@@ -44,7 +46,7 @@ export function BreakerBox() {
         >
           <span style={{ fontWeight: 700, fontSize: 27, fontVariantNumeric: "tabular-nums", minHeight: 27 }}>{part.text}</span>
           <span style={{ width: 105, textAlign: "center", fontWeight: 800, textTransform: "uppercase" }}>
-            <FitText px={13}>{part.name}</FitText>
+            <FitText px={13}>{NAMES[part.name] ?? part.name}</FitText>
           </span>
         </div>
       ))}
