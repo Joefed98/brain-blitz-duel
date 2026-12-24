@@ -154,7 +154,9 @@ export const SHARDS: Record<string, string[]> = {
   // on CI, and every expansion makes the arcade games heavier. @1/3 here, @2/3 on play7, @3/3 on play8.
   // app-shell-check (18 Oct 2026: the four tabs, icons and the public-games card in the real app plus room screens
   // in the harness, ~2 min with its dev server) rides here too.
-  play15: ["arcade-room-practice-check.ts@1/3", "fission-repeat-check.ts", "app-shell-check.ts", "demo-intro-check.ts@6/6"],
+  // practice-flow-check and room-go-check (24 Dec 2026: Practice's flow round a game frame by frame, and GO on the arena's first frame
+  // in a room on every live game; ~2 min a part with its dev server), a part of each here, on play20 and on play21.
+  play15: ["arcade-room-practice-check.ts@1/3", "fission-repeat-check.ts", "app-shell-check.ts", "demo-intro-check.ts@6/6", "practice-flow-check.ts@1/3", "room-go-check.ts@1/3"],
   // share-check (21 Oct 2026: the podium's Share button, its text, link, clipboard fallback and card in the
   // harness, ~1 min with its dev server) rides here.
   // number-demos-check (16 Nov 2026, the Number overhaul's intro demos, ~105 s whole) in halves, one beside share-check
@@ -174,13 +176,13 @@ export const SHARDS: Record<string, string[]> = {
   // Offline practice (31 Oct 2026): offline-check builds the app for production, installs the service worker, fills
   // every practice pack, plays three games offline, uploads the queue and swaps in a new build's worker (~5 min).
   // arcade-device-bottom-check's fifth layout part (@5/8, 2 Nov 2026) rides here, the lightest play job (~3.5 min).
-  play20: ["offline-check.ts", "arcade-device-bottom-check.ts@5/8", "number-demos-check.ts@2/2"],
+  play20: ["offline-check.ts", "arcade-device-bottom-check.ts@5/8", "number-demos-check.ts@2/2", "practice-flow-check.ts@2/3", "room-go-check.ts@2/3"],
   // Browser checks that used to ride in the fast shards (1 Nov 2026): help-scroll-check (Chromium on a static page,
   // ~110 s, from g), battery-check (~190 s) and practice-switch-check (~60 s), both unlisted in the catch-all
   // before. BROWSER_CATCH_ALL: any browser check no shard lists runs here too.
   // strip-fit-check (1 Dec 2026, stage 3 PR 2): every arcade world with the race strip fed and unfed, normal, Overcharge and
   // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
-  play21: ["help-scroll-check.tsx", "battery-check.ts", "practice-switch-check.ts", "strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
+  play21: ["help-scroll-check.tsx", "battery-check.ts", "practice-switch-check.ts", "strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4", "practice-flow-check.ts@3/3", "room-go-check.ts@3/3"],
   // The computer layout (31 Oct 2026, docs/desktop-layout.md): desktop-layout-check in thirds (part 1 also the tab
   // pages, rooms of 16, phones and a touch screen at three desktop sizes; each part a third of the active games'
   // desktop modes at 1440x900, ~3-4 min each with its dev server), desktop-fairness-check (~2 min), and

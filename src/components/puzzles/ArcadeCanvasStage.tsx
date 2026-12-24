@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import {
   inputAt,
@@ -453,7 +453,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop, keepDrawingMs);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
       if (!game.isOver(state.current) && !propsRef.current.locked) {
         if (runStartedAt === null) runStartedAt = time;

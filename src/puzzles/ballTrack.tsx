@@ -9,7 +9,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { inputAt, MAX_CATCH_UP_TICKS, recordInput, TICK_MS, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
   btCheckpoint,
@@ -180,7 +180,7 @@ function ArcadeStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     let plaqueHold = 0;
     const loop = (time: number) => {
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
       if (!game.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
