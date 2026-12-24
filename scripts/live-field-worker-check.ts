@@ -232,6 +232,10 @@ try {
   watcher.line.send({ v: 1, m: "in", e: 1, tk: 1, ev: [[1, 7, 1, 0, 0, 0]], c: 1 });
   check(await until(() => watcher.line.code === 4400, 5_000), "watching: and may not play in it");
   await quiet;
+  // The call about that match is on its way now. A restart in the middle of it is answered by calling again at once, so let
+  // it fail first: what is tested below is the half minute after a call that failed.
+  await until(() => log.includes("the main app did not take a match"), 10_000);
+  await sleep(500);
   const points = players[0].player.phone.settled!;
   await stopWorker();
   await startWorker(ON);
@@ -239,6 +243,7 @@ try {
   check(ended, "match: it ended for both");
   const [a, b] = players.map((p) => p.player.phone.done);
   await sleep(300);
+  const cameAgain = await until(() => told.filter((t) => t.body?.round === 2).length === 2, 35_000);
   await stopWorker();
   const row = stored();
   check(!!a?.record && a.record === b?.record && JSON.stringify(a.result) === JSON.stringify(b?.result), "match: both players were told the same record and result");
@@ -250,7 +255,7 @@ try {
   }
   check(players.every((p) => p.player.phone.desyncs === 0), "match: no phone ever differed from the server");
   check(players[0].joins >= 3 && players[1].joins >= 2, `match: both came back after the restart (${players.map((p) => p.joins).join(", ")})`);
-  check(await until(() => told.filter((t) => t.body?.round === 2).length === 2, 35_000), "telling: a call the main app could not answer comes again");
+  check(cameAgain, "telling: a call the main app could not answer comes again");
   const [first, ...more] = told.filter((t) => t.body?.round === 1);
   check(!!first?.signed && more.length === 0 && first.body?.record === a?.record && JSON.stringify(first.body?.result) === JSON.stringify(a?.result), `telling: the main app is told of the match once, signed, with the stored record (${told.map((t) => `${t.body?.round}:${t.status}`).join(" ")})`);
   const [failed, again] = told.filter((t) => t.body?.round === 2);
