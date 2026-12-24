@@ -58,9 +58,10 @@ const SIGNED_LAYOUT: Record<string, string> = {
 const MAX_BAND = 24;
 const MAX_FOOT = 40;
 /**
- * A signed December 2026 look that stands where its own picture puts it, agreed figures for that game only (Joe's
+ * Two signed December 2026 looks stand where their own pictures put them, agreed figures for those two games only (Joe's
  * adviser, 24 Dec 2026), read off the signed pictures (claude/signed-pack-dec24, <id>/look/) in CSS px, within SIGNED_PX.
  *  - Forage's word plaque: 252 px wide, centred, its top at 578 of 667 and 737 of 844, on the line between at other heights.
+ *  - Exact's target plate: 8 px from each side; at 390×844 its top at 61 and 159 px tall.
  */
 const SIGNED_PX = 1;
 const foragePlaqueTop = (h: number) => 578 + ((h - 667) * (737 - 578)) / (844 - 667);
@@ -354,6 +355,12 @@ try {
           if (!(await counter.isVisible()) || !(await goal.isVisible()) ||
               (await counter.innerText()).replace(/\s/g, "") !== "Par4" || (await goal.innerText()).trim() !== "464")
             failures.push(`${where}: expected Par 4 and target 464`);
+          // The moves are read out, not shown, and the plate stands at its signed place.
+          const status = ((await page.locator("[data-exact-look] [role=status]").textContent()) ?? "").trim();
+          if (status !== "Moves 0, par 4") failures.push(`${where}: expected "Moves 0, par 4" read out, not ${JSON.stringify(status)}`);
+          const plate = await page.locator("[data-exact-look] .nex-plate").boundingBox();
+          const off = plate ? [plate.x - 8, plate.width - (w - 16), ...(w === 390 && h === 844 ? [plate.y - 61, plate.height - 159] : [])] : [Infinity];
+          if (off.some((d) => Math.abs(d) > SIGNED_PX)) failures.push(`${where}: the target plate is not at its signed place: ${JSON.stringify(plate)}`);
         }
         if (s.panel && !s.panelOwn && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
         if (s.panel) rows.push(`${where}: slot ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);
