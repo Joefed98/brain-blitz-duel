@@ -44,6 +44,12 @@ import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { RevealBars, RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { gameDisplayName } from "@/lib/duel/gameNames";
+import { LookStage, PlayActions, PlayButton, PlayCount } from "@/components/puzzles/pattern/looks/LookStage";
+import { TrioBox } from "@/components/puzzles/pattern/looks/TrioBox";
+import { TrioExtras, TrioRail, TrioTable, trioWhyNot, useStill, type TrioTurn } from "@/components/puzzles/pattern/looks/TrioTable";
+import { useLookFinish, type LookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
+import { prePatternDec22Pinned } from "@/lib/duel/patternDec22";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./trio.css";
 
@@ -51,6 +57,8 @@ export const TRIO_NAME = "Trio";
 /** The in-board finishes' lengths: every card lighting up, or the table dimming round the trio still on it. */
 const TRIO_WIN_MS = 1800;
 const TRIO_LOSS_MS = 2200;
+/** The signed finishes from trioRev 2: the last two trios turn over in a wave; the found marks rise and settle. */
+const TRIO_LOOK_MS = { win: 3900, loss: 3600 };
 /** How long a found trio stays lit gold on the table before its new cards read as new. */
 const TRIO_FOUND_MS = 650;
 
@@ -298,30 +306,49 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
   }, [foundN]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The finish on the board (the frame's WIN / LOSS): every card lights up, or the table dims round a trio still on it.
-  useBoardFinish({
-    replacesTally: true,
-    win: ({ reduced }) => {
-      setFinish("win");
-      soundCue("trio.finish");
-      return reduced ? 240 : TRIO_WIN_MS;
+  // trioRev 2 plays the signed finish instead (looks/TrioTable.tsx).
+  const looks = !!deal && trioShortRules(deal);
+  const lookFinish = useLookFinish(
+    "trio",
+    TRIO_LOOK_MS,
+    (kind) => {
+      setFinish(kind);
+      soundCue(kind === "win" ? "trio.finish" : "trio.fail");
     },
-    loss: ({ reduced }) => {
-      setFinish("loss");
-      soundCue("trio.fail");
-      return reduced ? 240 : TRIO_LOSS_MS;
-    },
-  });
+    looks
+      ? undefined
+      : {
+          replacesTally: true,
+          win: ({ reduced }) => {
+            setFinish("win");
+            soundCue("trio.finish");
+            return reduced ? 240 : TRIO_WIN_MS;
+          },
+          loss: ({ reduced }) => {
+            setFinish("loss");
+            soundCue("trio.fail");
+            return reduced ? 240 : TRIO_LOSS_MS;
+          },
+        },
+  );
 
   const over = deal ? t >= limit || dry : false;
   const reached = foundN >= rule.goal;
   const outcome: "win" | "loss" | null = finish ?? (over ? (reached ? "win" : "loss") : null);
   // A round that runs dry short of the goal draws its loss on the board itself: the round's finish is claimed for it.
   const lossPlayed = useRef("");
+  const [ranDry, setRanDry] = useState<LookFinish | null>(null);
   useEffect(() => {
     if (outcome !== "loss" || finish || !deal || lossPlayed.current === key) return;
+    // From trioRev 2 the clock's own loss is the shared finish; only a table with no trio left ends itself here.
+    if (looks && !dry) return;
     lossPlayed.current = key;
-    claimFinishMoment("trio", TRIO_LOSS_MS);
+    claimFinishMoment("trio", looks ? TRIO_LOOK_MS.loss : TRIO_LOSS_MS);
     soundCue("trio.fail");
+    if (looks) {
+      const at = performance.now();
+      setRanDry({ kind: "loss", progress: (now) => Math.min(1, (now - at) / TRIO_LOOK_MS.loss) });
+    }
   }, [outcome, finish, deal, key]);
 
   const wrong = replay?.wrongAt.length ?? 0;
@@ -337,6 +364,8 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
       };
   const inSlot = useFrameFigure(figure);
   const frameOn = usePuzzleFrameOn();
+  const ending = lookFinish ?? ranDry;
+  const still = useStill(ending);
 
   if (!deal || !replay) return null;
 
@@ -382,6 +411,59 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
     if (picked.includes(slot)) return "sel";
     return undefined;
   };
+
+  if (looks) {
+    // The win turns over the last two trios on the slots they were claimed from, each showing the tile that made it.
+    const turns = new Map<number, TrioTurn>();
+    const [before, last] = [replay.found[replay.found.length - 2], lastFound];
+    if (before) [...before.slots].forEach((slot, k) => turns.set(slot, { card: before.cards[k]!, last: false, k }));
+    if (last) [...last.slots].forEach((slot, k) => turns.set(slot, { card: last.cards[k]!, last: true, k: k + 3 }));
+    const why = lastWrong ? lastClaim!.slots.map((s) => table[s]!) : null;
+    const idle = locked || over || lockLeft > 0 || !!ending || picked.length === 0;
+    return (
+      <LookStage
+        look="trio"
+        data-trio-stage=""
+        data-trio-outcome={outcome ?? ""}
+        data-trio-lock={lockedNow ? "true" : "false"}
+        wall={<div className="tr-felt" data-mood={ending?.kind} />}
+        count={
+          <PlayCount>
+            {why ? (
+              <span>{trioWhyNot(why, trioFailedFeatures(why)[0] ?? 0)}</span>
+            ) : (
+              <>
+                <span aria-label={`${foundN} of ${rule.goal} trios${beyond ? `, ${beyond} extra` : ""}`}>
+                  Trios {Math.min(foundN, rule.goal)} / {rule.goal}
+                </span>
+                <TrioExtras n={beyond} of={rule.extrasFullAt} />
+              </>
+            )}
+          </PlayCount>
+        }
+        actions={
+          ending ? (
+            ending.kind === "loss" ? <TrioRail found={foundN} goal={rule.goal} extras={rule.extrasFullAt} still={still} /> : null
+          ) : (
+            <PlayActions>
+              <PlayButton icon="undo" label="Put back the last tile" disabled={idle} onClick={() => setPicked((p) => p.slice(0, -1))} />
+              <PlayButton icon="reset" label="Put all tiles back" disabled={idle} onClick={() => setPicked([])} />
+            </PlayActions>
+          )
+        }
+      >
+        <TrioTable
+          table={table}
+          easy={easy}
+          turns={turns}
+          finish={ending}
+          still={still}
+          onPick={pick}
+          stateOf={(slot) => (lastWrong?.has(slot) ? "wrong" : picked.includes(slot) ? "picked" : freshFound?.has(slot) ? "new" : undefined)}
+        />
+      </LookStage>
+    );
+  }
 
   // The dock: the picked cards and one status line.
   const dockCards: (number | null)[] = lastWrong
@@ -471,6 +553,15 @@ export const TRIO_EXAMPLE_CARDS: readonly number[] = [0, 12, 24];
 const EXAMPLE_VARS = { "--cw": "72px", "--ch": "90px", "--gap": "10px", "--mg": "2px", "--ms": "26px" } as CSSProperties;
 
 function TrioIntroExample() {
+  if (!prePatternDec22Pinned())
+    return (
+      <div className="trio-example" data-trio-example="">
+        <div className="tr-example">
+          <TrioTable table={TRIO_EXAMPLE_CARDS} easy={false} stateOf={() => "picked"} />
+        </div>
+        <span>A trio: the same shape and fill, all different colours, one, two and three marks.</span>
+      </div>
+    );
   return (
     <div className="trio-example" data-trio-example="">
       <div className="trio-table" style={EXAMPLE_VARS}>
@@ -549,6 +640,7 @@ export const trioPuzzleParts = {
   IntroExample: TrioIntroExample,
   Stage: TrioStage,
   Reveal: TrioReveal,
+  roundEnd: puzzleRoundEnd({ finishMs: TRIO_LOOK_MS, Box: TrioBox }),
 };
 
 /** Trio's registry entry (the second half, Dec 2026). The deal is generate.server.ts's `generateTrio(gameSeed, level)`. */

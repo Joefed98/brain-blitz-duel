@@ -7,6 +7,8 @@ import { encodeGear, gearDealOf, gearSolution, gearTrain, type GearAction } from
 import type { PipesPuzzleData, PushPuzzleData, RingsPuzzleData, SlideDir } from "../../src/lib/duel/types";
 import { decodePushSolution, encodePushMoves, pushShutters, walkPushSolution } from "../../src/lib/duel/push";
 
+import { findTrios, trioClaim, trioDealOf, trioDims, trioStart } from "../../src/lib/duel/trio";
+
 export interface LooksBox {
   score: number;
   shown: number;
@@ -128,5 +130,32 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
     },
     winBox: { score: 196, shown: 196, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 26, shown: 26, max: 30 }, { name: "Turns", value: 20, shown: 20, max: 20 }], line: "Solved in 31.8 s" },
     lossBox: { score: 98, shown: 98, parts: [{ name: "Progress", value: 98, shown: 98, max: 130 }], line: "2 of 4 jewels placed" },
+  },
+  trio: {
+    winMs: 3900,
+    lossMs: 3600,
+    // The claims are kept under the round's own start time, so the tiles are picked on the page.
+    seed: () => ({}),
+    answer: () => "log1:",
+    after: async (page, raw, state) => {
+      if (state === "start" || state === "intro") return;
+      const deal = trioDealOf(raw as never)!, dims = trioDims(deal), goal = deal.level === "easy" ? 6 : deal.level === "hard" ? 12 : 10;
+      const wanted = state.startsWith("win") || state === "box" ? goal + 2 : state === "mid" ? Math.round(goal * 0.6) : state === "wrong" ? 1 : goal - 3;
+      let at = trioStart(deal);
+      const tap = (slot: number) => page.locator(`[data-game-stage] [data-trio-card="${slot}"]`).dispatchEvent("pointerdown");
+      for (let n = 0; n < wanted; n++) {
+        const trio = findTrios(at.table, dims)[0]!;
+        for (const slot of trio) await tap(slot);
+        at = trioClaim(at, trio, dims)!;
+      }
+      if (state === "mid") for (const slot of findTrios(at.table, dims)[0]!.slice(0, 2)) await tap(slot);
+      if (state === "wrong") {
+        const right = findTrios(at.table, dims)[0]!;
+        for (const slot of [right[0]!, right[1]!, at.table.findIndex((_, i) => !right.includes(i))]) await tap(slot);
+        await page.waitForTimeout(350);
+      } else await page.waitForTimeout(800);
+    },
+    winBox: { score: 194, shown: 194, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 24, shown: 24, max: 30 }, { name: "Extra trios", value: 20, shown: 20, max: 20 }], line: "10 of 10 trios" },
+    lossBox: { score: 91, shown: 91, parts: [{ name: "Progress", value: 91, shown: 91, max: 130 }], line: "7 of 10 trios" },
   },
 };
