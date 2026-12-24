@@ -1009,5 +1009,9 @@ export const numberHuntPuzzle: PuzzleDefinition = {
     finishMs: { win: 3_500, loss: 3_800 },
     Box: AscendBox,
     boxParts: ["Finish", "Speed", "Clean", "Progress"],
+    line: ({ puzzle, correct, extra: { reached } }) => {
+      if (puzzle.type !== "numhunt" || typeof reached !== "number") return null;
+      return correct ? `All ${reached} numbers in order` : `${reached} of ${puzzle.spots.length} numbers found`;
+    },
   }),
 };
