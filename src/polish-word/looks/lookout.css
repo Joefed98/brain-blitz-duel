@@ -239,7 +239,7 @@
 .lk-flare { position: absolute; z-index: 1; pointer-events: none; }
 .lk[data-fin] .lk-route { animation: none; }
 /* It peaks on the letter, then settles beside it, so the letter still reads. */
-.lk-flare .wk-spark { width: 24px; height: 24px; color: #dffff0; translate: calc(-50% + 13px) calc(-50% - 13px); animation: lk-flare 3900ms var(--fin) ease-in-out both; }
+.lk-flare .wk-spark { width: 46px; height: 30px; color: #dffff0; translate: calc(-50% + 13px) calc(-50% - 13px); animation: lk-flare 3900ms var(--fin) ease-in-out both; }
 .lk-flare::before {
   content: "";
   position: absolute;
@@ -251,7 +251,8 @@
 }
 .lk-flare[data-kind="loss"]::before { background: radial-gradient(closest-side, color-mix(in srgb, #7fc3ea 60%, transparent), color-mix(in srgb, #4f86b8 26%, transparent) 45%, transparent); }
 .lk-flare[data-kind="loss"] .wk-spark { color: white; animation-duration: 3500ms; }
-@keyframes lk-flare { 0%, 26% { opacity: 0; transform: scale(0.2); translate: -50% -50%; } 44%, 58% { opacity: 1; transform: scale(2.4); translate: -50% -50%; } }
+/* `scale`, not `transform`: the CSS build folds a keyframe's transform and translate into one, and the offset gets scaled. */
+@keyframes lk-flare { 0%, 26% { opacity: 0; scale: 0.2; translate: -50% -50%; } 44%, 58% { opacity: 1; scale: 2.2; translate: calc(-50% + 8px) calc(-50% - 19px); } }
 /* The warm light down the middle of the board while the routes light (win). */
 .lk[data-fin="win"] .lk-board::before {
   content: "";
@@ -339,13 +340,14 @@
 .lk-chart-small { fill: none; stroke: #c9c2f6; stroke-width: 1.4; stroke-linejoin: round; animation: lk-chart-sky 300ms 760ms ease-out both; }
 .lk-chart-node { position: absolute; animation: lk-chart-star 260ms calc(var(--d) * 70ms) ease-out both; }
 .lk-chart-node::before { content: ""; position: absolute; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 80%, white), color-mix(in srgb, var(--tone) 34%, transparent) 40%, transparent); translate: -50% -50%; }
-.lk-chart-node .wk-spark { width: 22px; height: 22px; }
+.lk-chart-node .wk-spark { width: 32px; height: 32px; }
 .lk-chart-node[data-small]::before { width: 14px; height: 14px; --tone: #fff3da; opacity: 0.6; }
 .lk-chart-node[data-small] .wk-spark { width: 14px; height: 14px; }
 @keyframes lk-chart-star { from { opacity: 0; transform: scale(0.2); } }
 .lk-chart-body { position: absolute; inset: 0; animation: lk-chart-sky 260ms 760ms ease-out both; }
 .lk-chart-score { position: absolute; left: 0; right: 0; top: 33px; text-align: center; font-size: 53px; font-weight: 900; font-stretch: 108%; line-height: 60px; font-variant-numeric: tabular-nums; }
 .lk-chart-score[data-pending] { top: 42px; font-size: 25px; line-height: 40px; }
+.lk-chart-parts[data-n="2"] { translate: 0 12px; }
 .lk-chart-parts > p {
   position: absolute;
   left: calc(38px + var(--i) * 20px);

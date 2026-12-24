@@ -10,8 +10,9 @@ import type { useGridPointer } from "@/components/puzzles/GridDrag";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { spaced } from "@/lib/duel/wordPlay/lookout";
 import { prefersReducedMotion } from "@/lib/motion";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import "@/polish-word/looks/lookout.css";
-import { LookButton, NoInstructions, partLabel, resultWords, Spark, type LookFinish } from "./kit";
+import { Flare, LookButton, NoInstructions, partLabel, Spark, storedFigure, type LookFinish } from "./kit";
 
 type Path = readonly number[];
 
@@ -198,7 +199,7 @@ function Sky({ fin, at }: { fin: LookFinish; at: { x: number; y: number } | null
     </div>
       {at ? (
         <span className="lk-flare" aria-hidden="true" data-kind={fin.kind} style={{ left: `${at.x}%`, top: `${at.y}%` }}>
-          <Spark />
+          <Flare />
         </span>
       ) : null}
     </>
@@ -335,11 +336,23 @@ const CHART: readonly (readonly [number, number, string])[] = [
 const DRAWN = [2, 4, 6, 7, 9, 10, 8, 1];
 
 /** The signed chart's words for the stored parts. */
+const COUNTS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const LABELS = { Finish: "All words", Progress: "Words found", Message: "Hidden message" };
+
+/** The signed result line, from the stored counts ("6 routes · Message read", "4 of 6 routes traced"). */
+export function routeLine(run: StoredRun): string | null {
+  const found = storedFigure(run, "found"), total = storedFigure(run, "total");
+  if (!(total > 0) || !(found >= 0)) return null;
+  if (!run.correct) return `${found} of ${total} routes traced`;
+  return run.extra.spaced === true ? `${total} routes · Message read` : `${total} routes traced`;
+}
 
 /** "Route chart": the search paths run on into a constellation that draws a chart round the score. */
 export function RouteChart() {
   const box = usePerformanceBox();
+  // "All six words": the stored count the result line opens with.
+  const words = box.outcome.result === "win" ? COUNTS[Number(/^(\d+) routes/.exec(box.line)?.[1])] : undefined;
+  const labels = words ? { ...LABELS, Finish: `All ${words} words` } : LABELS;
   return (
     <div className="lk-chart" data-fin-still={box.still ? "" : undefined} data-outcome={box.outcome.result}>
       <div className="lk-chart-sky" aria-hidden="true" />
@@ -363,7 +376,7 @@ export function RouteChart() {
       </svg>
       {CHART.map(([x, y, tone], i) => (
         <span key={i} className="lk-chart-node" data-tone={tone} style={{ left: `${x / 3.2}%`, top: `${y / 3.2}%`, ["--d" as string]: DRAWN[i] }}>
-          <Spark />
+          <Flare />
         </span>
       ))}
       {[[37, 57], [45, 79], [90, 49], [230, 49], [275, 79], [283, 57]].map(([x, y], i) => (
@@ -373,17 +386,17 @@ export function RouteChart() {
       ))}
       <div className="lk-chart-body">
         <strong className="lk-chart-score" data-pending={box.score.pending ? "" : undefined}>{box.score.text}</strong>
-        <div className="lk-chart-parts">
+        <div className="lk-chart-parts" data-n={box.parts.length}>
           {box.parts.map((part, i) => (
             <p key={part.name} style={{ ["--i" as string]: i }}>
               <Spark />
-              <span>{partLabel(LABELS, part)}</span>
+              <span>{partLabel(labels, part)}</span>
               <b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b>
             </p>
           ))}
         </div>
         <hr />
-        <p className="lk-chart-verdict">{resultWords(box.line, box.parts.some((part) => part.name === "Message" && part.value) ? "All routes · Message read" : "All routes traced", { unit: "words", words: "routes traced" })}</p>
+        <p className="lk-chart-verdict">{box.line}</p>
         <LookButton tone="gold" className="lk-chart-go" onClick={box.button.onPress}>{box.button.label}</LookButton>
       </div>
     </div>

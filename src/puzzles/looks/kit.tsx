@@ -8,6 +8,7 @@ import type { ButtonHTMLAttributes, CSSProperties } from "react";
 import type { BoxPart } from "@/components/roundEnd/performanceBox";
 import { WordButton, type PlayTone } from "@/components/frame/Placement";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import "@/polish-word/looks/kit.css";
 
 export interface LookFinish {
@@ -42,6 +43,12 @@ export function Spark({ className = "", style }: { className?: string; style?: C
 /** The signed box's own word for a stored part ("Finish" reads "Grid"): the name only, never the figure beside it. */
 export const partLabel = (labels: Readonly<Record<string, string>>, part: BoxPart): string => labels[part.name] ?? part.name;
 
+/** A stored figure of the grade's detail for a result line; NaN when this result does not carry it. */
+export const storedFigure = (run: StoredRun, key: string): number => {
+  const value = run.extra[key];
+  return typeof value === "number" ? value : NaN;
+};
+
 /**
  * The signed result line, from the shared one: a solved round in the picture's words, a short one with its count kept as it
  * came ("4 of 6 words" reads "4 of 6 routes traced"). Anything else ("Provisional score", "Scoring…") stays as it is.
@@ -53,9 +60,9 @@ export function resultWords(line: string, solved: string, short: { unit: string;
 }
 
 /** A thin cross of light, as a lens throws it: fine rays, the level one the longer when the box is wide. */
-export function Flare({ className = "" }: { className?: string }) {
+export function Flare({ className = "", style }: { className?: string; style?: CSSProperties }) {
   return (
-    <svg aria-hidden="true" viewBox="-50 -50 100 100" preserveAspectRatio="none" className={`wk-spark ${className}`}>
+    <svg aria-hidden="true" viewBox="-50 -50 100 100" preserveAspectRatio="none" className={`wk-spark ${className}`} style={style}>
       <path d="M-50 0Q-6 -2 0 -7Q6 -2 50 0Q6 2 0 7Q-6 2 -50 0ZM0 -50Q0.500 -4 3 0Q0.500 4 0 50Q-0.500 4 -3 0Q-0.500 -4 0 -50Z" fill="currentColor" />
     </svg>
   );

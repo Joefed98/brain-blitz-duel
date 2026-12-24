@@ -16,7 +16,7 @@ import { effectCue, stagger, stepCue, wordFx } from "@/components/puzzles/wordFx
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { lookFinish } from "./looks/kit";
-import { LookoutBoard, LookoutLook, RouteChart } from "./looks/lookout";
+import { LookoutBoard, LookoutLook, RouteChart, routeLine } from "./looks/lookout";
 
 /** Stage 2 effects: a found word's chime, pitched by its length (4 letters to 9+). */
 const FOUND_CUES = ["wordsearch.found4", "wordsearch.found5", "wordsearch.found6", "wordsearch.found7", "wordsearch.found8", "wordsearch.found9"] as const;
@@ -665,7 +665,7 @@ export const wordSearchPuzzle: PuzzleDefinition = {
   Reveal,
   achieved,
   // Every listed word found is the win (the stored verdict); the message is a bonus (outcomes.data.ts).
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3500 }, Box: RouteChart, boxParts: ["Finish", "Progress", "Speed", "Message"] }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3500 }, Box: RouteChart, boxParts: ["Finish", "Progress", "Speed", "Message"], line: routeLine }),
 };
 // Game review fix (15 Nov 2026): the stage plays each check's one sound itself (wordSearchVerdictSound).
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = true;
