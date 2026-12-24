@@ -78,6 +78,41 @@ def steel():
     Image.fromarray(np.clip(img, 0, 255).astype("uint8")).save(OUT + "numline/steel.webp", quality=52, method=6)
 
 
-MAKERS = {"oak": oak, "felt": felt, "steel": steel}
+def grain():
+    """Integer Pyramid's stone: fine specks and a few short scratches, light and dark on nothing, for a stone of any colour."""
+    w, h = 176, 144
+    rng = np.random.default_rng(31)
+    def noise(blur):
+        im = Image.fromarray((rng.random((h, w)) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(blur))
+        a = np.asarray(im).astype("float32")
+        return (a - a.mean()) / a.std()
+
+    v = noise(0.7) + smooth(rng, h, w, 5, 6) * 0.35
+    for _ in range(16):
+        y, x, n = rng.uniform(4, h - 4), rng.integers(0, w - 40), rng.integers(12, 46)
+        for i in range(n):
+            v[int(y + 1.6 * np.sin(i / 9)), x + i] -= 1.8
+    out = np.zeros((h, w, 4), "uint8")
+    out[..., :3] = np.where(v[..., None] > 0, (255, 246, 220), (60, 30, 10))
+    out[..., 3] = np.clip(np.abs(v) * 12, 0, 60)
+    Image.fromarray(out).save(OUT + "numpyramid/grain.webp", quality=20, alpha_quality=20, method=6)
+
+
+def brush():
+    """Exact's metal: fine streaks from side to side, light and dark on nothing; it repeats both ways."""
+    w, h = 200, 100
+    rng = np.random.default_rng(17)
+    v = np.zeros((h, w), "float32")
+    for _ in range(420):
+        y, x, n = rng.integers(0, h), rng.integers(0, w), rng.integers(14, 90)
+        v[y, np.arange(x, x + n) % w] += rng.normal(0, 1)
+    v += rng.normal(0, 1, (h, 1)) * 0.5
+    out = np.zeros((h, w, 4), "uint8")
+    out[..., :3] = np.where(v[..., None] > 0, 255, 0)
+    out[..., 3] = np.clip(np.abs(v) * 13, 0, 44)
+    Image.fromarray(out).save(OUT + "target/brush.webp", quality=20, alpha_quality=30, method=6)
+
+
+MAKERS = {"brush": brush, "grain": grain, "oak": oak, "felt": felt, "steel": steel}
 for name in sys.argv[1:] or MAKERS:
     MAKERS[name]()

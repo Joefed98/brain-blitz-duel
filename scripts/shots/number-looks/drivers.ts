@@ -7,9 +7,12 @@ import type { Page } from "playwright";
 import { balanceSharedSolution, type BalanceSharedPuzzle } from "../../../src/lib/duel/balanceShared";
 import { decodeCheckoutDarts, type CheckoutDart } from "../../../src/lib/duel/checkout";
 import { encodeKakuro } from "../../../src/lib/duel/kakuro";
+import { npPairBoard, pyramidPairsSolution, type PyramidPairsPuzzle } from "../../../src/lib/duel/pyramidPairs";
 import { encodeNumline, NUMLINE_SCALE, numlineShare } from "../../../src/lib/duel/numline";
 import { ballparkItemValue } from "../../../src/lib/duel/numberRedesign";
-import type { CheckoutPuzzleData, KakuroPuzzleData, NumlinePuzzleData, PuzzleData } from "../../../src/lib/duel/types";
+import type { CheckoutPuzzleData, KakuroPuzzleData, NumlinePuzzleData, PuzzleData, TargetNumberPuzzleData } from "../../../src/lib/duel/types";
+import { encodeSteps } from "../../../src/lib/duel/target";
+import { joinTargetRounds, targetRoundPuzzle, targetRoundsOf } from "../../../src/lib/duel/targetRounds";
 import { dartSpot } from "../../../src/puzzles/checkout";
 import type { BoxSample } from "./preview";
 
@@ -93,7 +96,69 @@ const numline: LookDriver = async (page, puzzle, kind) => {
   await page.waitForTimeout(400);
 };
 
-export const LOOK_DRIVERS: Record<string, LookDriver> = { balance, checkout, kakuro, numline };
+/** Integer Pyramid: stones by tap, as its solution has them; a loss leaves the last pair's top bricks open. */
+const numpyramid: LookDriver = async (page, puzzle, kind) => {
+  const p = puzzle as PyramidPairsPuzzle;
+  const put = async (events: readonly string[], pair: number) => {
+    const board = npPairBoard(p, pair);
+    for (const event of events) {
+      if (event === "c") {
+        await page.locator(`${STAGE} .nps-check`).click();
+        continue;
+      }
+      const [stone, slot] = event.split(":");
+      const cell = board.givens[0].findIndex((_, c) => board.slot(0, c) === Number(slot));
+      const at = cell >= 0 ? `0:${cell}` : `1:${board.givens[1].findIndex((_, c) => board.slot(1, c) === Number(slot))}`;
+      await page.locator(`${STAGE} [data-np-stone="${stone}"]`).click();
+      await page.locator(`${STAGE} [data-np-pair-cell="${at}"]`).click();
+    }
+  };
+  if (kind === "mid") {
+    const board = npPairBoard(p, 0);
+    const linked = board.slot(0, board.links[0]!.a);
+    const first = [linked, ...board.empty.filter((s) => s !== linked)];
+    await put(pyramidPairsSolution(p, 0, first).slice(0, 2), 0);
+  } else {
+    await put(pyramidPairsSolution(p, 0), 0);
+    await page.waitForTimeout(1200);
+    const all = pyramidPairsSolution(p, 1, [...npPairBoard(p, 1).empty].reverse());
+    await put(kind === "win" ? all : all.slice(0, -4), 1);
+  }
+  await page.waitForTimeout(kind === "win" ? 0 : 400);
+};
+
+/** Exact: each stored shortest route by its own taps; mid-play waits on a sign after two steps, a loss before the last. */
+const target: LookDriver = async (page, puzzle, kind) => {
+  const p = puzzle as TargetNumberPuzzleData;
+  const rounds = targetRoundsOf(p);
+  const last = kind === "mid" ? 0 : rounds.length - 1;
+  const sign = async (op: string) => page.locator(`${STAGE} .nex-sign`).nth(["+", "-", "×", "÷"].indexOf(op)).click({ force: true });
+  for (let k = 0; k <= last; k++) {
+    const route = targetRoundPuzzle(p, k).solution ?? [];
+    const pool = rounds[k]!.tiles.map((value, id) => ({ id, value, on: true }));
+    const n = kind === "mid" ? Math.min(2, route.length - 1) : k === last && kind === "loss" ? route.length - 1 : route.length;
+    let held = -1;
+    const tap = async (id: number) => page.locator(`${STAGE} [data-tile-id="${id}"]`).click({ force: true });
+    for (const step of route.slice(0, n)) {
+      const a = pool.find((t) => t.on && t.value === step.a && t.id === held) ?? pool.find((t) => t.on && t.value === step.a)!;
+      const b = pool.find((t) => t.on && t.value === step.b && t !== a)!;
+      if (a.id !== held) await tap(a.id);
+      await sign(step.operator);
+      await tap(b.id);
+      a.value = step.result;
+      b.on = false;
+      held = a.id;
+      await page.waitForTimeout(60);
+    }
+    if (kind === "mid") {
+      if (n === 0) await tap(pool.find((t) => t.value === route[0]!.a)!.id);
+      await sign(route[n]!.operator);
+    }
+    await page.waitForTimeout(k < last ? 1400 : 300);
+  }
+};
+
+export const LOOK_DRIVERS: Record<string, LookDriver> = { target, balance, checkout, kakuro, numline, numpyramid };
 
 export const BOX_SAMPLES: Record<string, Record<"win" | "loss", BoxSample>> = {
   balance: {
@@ -103,6 +168,14 @@ export const BOX_SAMPLES: Record<string, Record<"win" | "loss", BoxSample>> = {
   kakuro: {
     win: { score: 197, parts: [["Completion", 150, 150], ["Speed", 27, 30], ["Accuracy", 20, 20]], line: "Solved in 74.2 s" },
     loss: { score: 101, parts: [["Squares right", 97, 120], ["Early", 4, 8]], line: "15 of 19 squares" },
+  },
+  target: {
+    win: { score: 195, parts: [["Completion", 150, 150], ["Speed", 25, 30], ["Fewest steps", 20, 20]], line: "Solved in 41.6 s" },
+    loss: { score: 96, parts: [["Closest number", 96, 130]], line: "25 away from 175" },
+  },
+  numpyramid: {
+    win: { score: 195, parts: [["Completion", 150, 150], ["Speed", 25, 30], ["Clean Checks", 20, 20]], line: "Solved in 81.3 s" },
+    loss: { score: 119, parts: [["Stones right", 119, 130]], line: "1 of 2 pairs" },
   },
   numline: {
     win: { score: 200, parts: [["Accuracy", 150, 150], ["Speed", 30, 30], ["Consistency", 20, 20]], line: "Solved in 58.1 s" },
@@ -122,6 +195,16 @@ export const REVEAL_ANSWERS: Record<string, (puzzle: PuzzleData, win: boolean) =
     const all = p.solution!.map((v, c) => (win || p.white.indexOf(c) < p.white.length - 4 ? v : 0));
     if (!win) all[p.white[2]!] = (all[p.white[2]!]! % 9) + 1;
     return encodeKakuro(all);
+  },
+  target: (puzzle, win) => {
+    const p = puzzle as TargetNumberPuzzleData;
+    const rounds = targetRoundsOf(p);
+    return joinTargetRounds(rounds.map((_, i) => encodeSteps((targetRoundPuzzle(p, i).solution ?? []).slice(0, win || i < rounds.length - 1 ? undefined : -1))));
+  },
+  numpyramid: (puzzle, win) => {
+    const p = puzzle as PyramidPairsPuzzle;
+    const [a, b] = [pyramidPairsSolution(p, 0), pyramidPairsSolution(p, 1)];
+    return [...a, ...(win ? b : b.slice(0, -4))].join(",");
   },
   numline: (puzzle, win) => {
     const p = puzzle as NumlinePuzzleData;

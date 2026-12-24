@@ -31,6 +31,8 @@ import {
 import { useStageState } from "@/lib/duel/stageState";
 import { gameFx } from "@/lib/fx/kit";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
+import { inIntroDemo, useFinishClock } from "@/components/puzzles/number/looks";
+import { brickAt, Bricks, brickStates, PairPicture, pyramidScene, SceneOver, SceneUnder, Stone, Trays, zoomAt, type BrickState } from "@/components/puzzles/number/pyramidLook";
 import { Pyramid } from "./numberPyramid";
 import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
 
@@ -156,7 +158,11 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   const data = puzzle as PyramidPairsPuzzle;
   const [log, setLog] = useStageState<string>(stateKey, "pyramidPairsLog", () => "");
   const run = useMemo(() => replayPyramidPairs(data, log), [data, log]);
-  const [big, setBig] = useState<Side>(0);
+  /** The signed look (December 2026: pyramidLook.tsx); the intro's saved demo keeps the pyramids it was recorded on. */
+  const signed = !inIntroDemo(stateKey);
+  const clock = useFinishClock("numpyramid");
+  /** The pyramid enlarged; null for both alike (the signed look's own start). */
+  const [big, setBig] = useState<Side | null>(signed ? null : 0);
   const [picked, setPicked] = useState<number | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   /** The pair just passed, held on the screen for a moment. */
@@ -198,13 +204,13 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   useBoardFinish({
     win: ({ reduced }) => {
       setFinish("win");
-      requestAnimationFrame(() => gameFx("win", root.current?.querySelector(".np-art") ?? null, { silent: true }));
+      if (!signed) requestAnimationFrame(() => gameFx("win", root.current?.querySelector(".np-art") ?? null, { silent: true }));
       return reduced ? 300 : 1200;
     },
     loss: ({ reduced }) => {
       setFinish("loss");
       soundCue("numpyramid.timeUp");
-      requestAnimationFrame(() => gameFx("wrong", root.current?.querySelector(".np-art") ?? null, { silent: true }));
+      if (!signed) requestAnimationFrame(() => gameFx("wrong", root.current?.querySelector(".np-art") ?? null, { silent: true }));
       return reduced ? 300 : 1000;
     },
   });
@@ -234,7 +240,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
     timer.current = setTimeout(() => {
       timer.current = null;
       setHeld(null);
-      setBig(0);
+      setBig(signed ? null : 0);
     }, PASSED_MS);
   };
   const place = (stone: number, slot: number) => {
@@ -296,7 +302,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
       return;
     }
     // A tap. On the smaller pyramid it enlarges it (and keeps the stone picked).
-    if (at && at !== "tray" && at.side !== big) {
+    if (at && at !== "tray" && big !== null && at.side !== big) {
       soundCue("numpyramid.pick");
       return setBig(at.side);
     }
@@ -316,6 +322,49 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
       if (Object.values(stones).includes(picked)) putBack(picked);
     } else if (board.empty.includes(at.slot)) place(picked, at.slot);
   };
+
+  if (signed) {
+    const every = board.stones.map((_, i) => i);
+    const sides = common ? [{ side: null, stones: every }] : ([0, 1] as const).map((side) => ({ side, stones: every.filter((i) => board.stones[i]!.side === side) })).filter((t) => t.stones.length);
+    const scene = pyramidScene(stage.width, stage.height, board.rows, sides, big);
+    const golden = held !== null && !clock;
+    const hide = drag?.moved ? drag.slot : null;
+    const bricks = ([0, 1] as const).map((side) => brickStates(board, stones, side, passed || clock || drag?.moved ? [] : npPairFlags(board, stones, run.checked[pair]!, side), hide)) as [BrickState[], BrickState[]];
+    const left = board.empty.filter((s) => stones[s] === undefined).length;
+    return (
+      <div ref={root} data-number-look="" data-pyramid-look="" data-np-pairs="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col" style={NO_TOUCH} onPointerMove={move} onPointerUp={end} onPointerCancel={() => setDrag(null)}>
+        <div ref={arena} data-game-arena="board" style={{ "--arena-max": "none" } as CSSProperties}>
+          <div className="np-room" />
+          <SceneUnder board={board} scene={scene} width={stage.width} height={stage.height} clock={clock} gold={golden} />
+          {([0, 1] as const).map((side) => (
+            <div key={side} role="group" aria-label={`Pyramid ${LETTER[side]}${big === null || side === big ? "" : ", tap to enlarge"}`} data-np-pyramid={side} data-np-big={side === big ? "" : undefined}>
+              <Bricks spot={scene.spots[side]} side={side} bricks={bricks[side]} picked={picked === null ? null : board.givens[side].findIndex((g, cell) => g == null && stones[board.slot(side, cell)] === picked)} gold={golden} clock={clock} />
+              {board.givens[side].map((g, cell) => {
+                const at = brickAt(scene.spots[side], cell);
+                const slot = board.slot(side, cell);
+                const stone = g == null ? stones[slot] : undefined;
+                return <div key={cell} data-np-pair-cell={`${side}:${cell}`} data-np-picked={stone !== undefined && picked === stone ? "" : undefined} style={{ position: "absolute", zIndex: 5, left: at.x - 1, top: at.y - 1, width: at.w + 2, height: at.h + 2 }} onPointerDown={stone !== undefined ? (e) => start(e, stone, slot) : undefined} />;
+              })}
+            </div>
+          ))}
+          <Trays board={board} scene={scene} stones={stones} picked={picked} dragged={drag?.moved ? drag.stone : null} onDown={(e, stone) => start(e, stone, null)} />
+          {clock ? <SceneOver scene={scene} width={stage.width} height={stage.height} clock={clock} bricks={bricks} /> : null}
+          <button type="button" className="nps-zoom" aria-label={big === null ? "Enlarge the lower pyramid" : "Show both pyramids alike"} style={zoomAt(board, scene, stage.width)} disabled={busy} onPointerUp={(e) => e.stopPropagation()} onClick={() => { soundCue("numpyramid.pick"); setBig(big === null ? 1 : null); }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{big === null ? <path d="M12 2.5H21.5V12M21.5 2.5L2.5 21.5M2.5 12V21.5H12" /> : <path d="M13.5 2.5V10.5H21.5M13.5 10.5L21.5 2.5M2.5 13.5H10.5V21.5M10.5 13.5L2.5 21.5" />}</svg>
+          </button>
+          <div data-game-controls="actions">
+            <button type="button" className="nps-check" style={scene.check} disabled={!canCheck} onPointerUp={(e) => { if (!drag?.moved) e.stopPropagation(); }} onClick={check}>Check</button>
+          </div>
+          <p className="sr-only" role="status">{note ? note.text : `Pair ${pair + 1} of ${total}, ${passed ? "built" : left ? `${left} to go` : canCheck ? "ready to check" : "fix the red sums"}${failed ? `, ${failed} failed` : ""}`}</p>
+        </div>
+        {drag?.moved ? (
+          <div className="pointer-events-none" style={{ position: "fixed", zIndex: 50, width: scene.spots[big ?? 0].w, height: scene.spots[big ?? 0].h, fontSize: scene.spots[big ?? 0].font, left: drag.x - scene.spots[big ?? 0].w / 2, top: drag.y - scene.spots[big ?? 0].h - 12 }}>
+            <Stone tone={board.stones[drag.stone]!.side === 1 ? "clay" : "teal"}><span>{board.stones[drag.stone]!.value}</span></Stone>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   // The trays: A's and B's apart (or the common one), in rows of 44 px stones, their full height kept as stones leave.
   const beside = size.width >= 560 && size.height < 330;
@@ -394,7 +443,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
         <Button type="button" variant="ghost" data-nr-key="" className="np-skip h-12 flex-1" disabled={!canCheck} onClick={check}>Check</Button>
       </div>
       {drag?.moved ? (
-        <div className="np-stone np-loose np-ghost pointer-events-none z-50" style={{ position: "fixed", width: fits[big].w, height: Math.max(36, fits[big].h), fontSize: fits[big].font, left: drag.x - fits[big].w / 2, top: drag.y - Math.max(36, fits[big].h) - 12 }}>{pickedValue}</div>
+        <div className="np-stone np-loose np-ghost pointer-events-none z-50" style={{ position: "fixed", width: fits[big ?? 0].w, height: Math.max(36, fits[big ?? 0].h), fontSize: fits[big ?? 0].font, left: drag.x - fits[big ?? 0].w / 2, top: drag.y - Math.max(36, fits[big ?? 0].h) - 12 }}>{pickedValue}</div>
       ) : null}
     </div>
   );
@@ -416,7 +465,16 @@ export function PyramidPairsReveal({ puzzle, myAnswer, myMsRemaining, timeLimitM
   const stones: NpPairStones = run.stones[index]!;
   const both = marks[index] !== "right" && !!data.solutions;
   const view: RevealSide = both ? side : "yours";
-  const { fits, wide } = fitPair(board.rows, null, space.width - 12, Math.max(80, space.height), 10);
+  const pictures = ([0, 1] as const).map((s) => {
+    const mine = brickStates(board, stones, s, [], null);
+    const solution = solutionValues(data, index, s);
+    return mine.map((b, cell) => {
+      if (b.given || !solution) return b;
+      const off = b.value !== solution[cell];
+      if (view === "solution") return { ...b, value: solution[cell]!, ...(off ? { mark: "fix" as const } : {}) };
+      return { ...b, mark: b.value === null ? ("missed" as const) : off ? ("wrong" as const) : undefined };
+    });
+  }) as [BrickState[], BrickState[]];
   const { right, total } = pyramidPairsRight(data, run);
   const failed = run.failed.reduce((a, b) => a + b, 0);
   const used = myMsRemaining === undefined ? null : Math.max(0, (timeLimitMs - myMsRemaining) / 1000);
@@ -425,25 +483,7 @@ export function PyramidPairsReveal({ puzzle, myAnswer, myMsRemaining, timeLimitM
       <RevealBoards noun="Pair" marks={marks} index={index} onIndex={(i) => { setIndex(i); setSide("solution"); }}>
         {both ? <RevealView value={view} onChange={setSide} /> : null}
         <div ref={host} aria-label={`Pair ${index + 1}, ${view === "solution" ? "solution" : "yours"}`} data-np-reveal-view={view} className="np-rv-slot">
-          <div className={`relative flex items-center justify-center ${wide ? "flex-row" : "flex-col"}`} style={{ gap: 10, isolation: "isolate" }}>
-            <LinkLines board={board} fits={fits} wide={wide} gap={10} />
-            {([0, 1] as const).map((s) => {
-              const mine = npPairValues(board, stones, s);
-              const solution = solutionValues(data, index, s);
-              const holes = board.givens[s].flatMap((g, cell) => (g == null ? [cell] : []));
-              const off = new Set(solution ? holes.filter((cell) => mine[cell] !== solution[cell]) : []);
-              return (
-                <div key={s} className="relative" style={{ width: fits[s].width, height: fits[s].height }}>
-                  {view === "solution" && solution ? (
-                    <Pyramid rows={board.rows[s]} givens={board.givens[s]} values={solution} cellW={fits[s].w} cellH={fits[s].h} fontSize={fits[s].font} gap={GAP} rowGap={3} animate={false} fix={off} />
-                  ) : (
-                    <Pyramid rows={board.rows[s]} givens={board.givens[s]} values={mine} cellW={fits[s].w} cellH={fits[s].h} fontSize={fits[s].font} gap={GAP} rowGap={3} animate={false} gold={marks[index] === "right"} marks={Object.fromEntries(holes.filter((cell) => mine[cell] != null && solution).map((cell) => [cell, !off.has(cell)]))} missed={new Set(holes.filter((cell) => mine[cell] == null))} />
-                  )}
-                  <LinkMarks board={board} side={s} fit={fits[s]} />
-                </div>
-              );
-            })}
-          </div>
+          <PairPicture board={board} width={space.width} height={Math.max(80, space.height)} bricks={pictures} gold={view === "yours" && marks[index] === "right"} />
         </div>
         <p className="np-rv-note" data-mark={view === "yours" ? marks[index] : "right"} data-np-reveal-note>
           {marks[index] === "right" ? "Built" : view === "solution" ? "The solution" : marks[index] === "open" ? "Not reached" : npPairFull(board, stones) ? "Not passed" : "Not finished"}
