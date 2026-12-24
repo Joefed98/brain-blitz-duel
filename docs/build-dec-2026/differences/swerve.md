@@ -16,6 +16,6 @@ Built 24 December 2026. Sheets: `../sheets/swerve.jpg` (signed over built, 390×
 5. **Loss, last frame: no cyan haze or drifting teal pieces at the left** (signed: seven pieces round (110, 420)).
 6. **Win: the wakes are blue white**, signed cream inside pale teal, and about 3 px narrower each.
 7. **Win: teal pieces left at the end are fewer** (built 6 to 8, signed about 14) and most are crystals, not cubes of stone.
-8. **Box: part names are the stored ones**, so "Near misses" stands where the picture says "Near miss" (12 px, squeezed to
-   74 px wide). The line is the app's own wording and takes two rows when it is over 18 letters.
+8. **Box: the line is the app's own wording** ("171 shards"; signed "Storm cleared") and takes two rows when it is over 18
+   letters. The plates carry the signed short names (Lance, Near miss, Shields).
 9. **Box: the hull's inner blue edge is about 1.5 px heavier** than signed, and the shell has no leather-like grain.

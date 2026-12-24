@@ -30,8 +30,10 @@ const PLATES = [
   { d: "M40 135l86 7-8 44-38 21-31-13z", x: 82, y: 167, colour: CYAN },
   { d: "M306 135l-86 7 8 44 38 21 31-13z", x: 264, y: 167, colour: GOLD },
 ] as const;
+/** The signed badges' words for the stored parts, short enough for a badge. "Untouched" is ten points a shield still up. */
+const SHORT: Readonly<Record<string, string>> = { "Lance breaks": "Lance", "Near misses": "Near miss", Untouched: "Shields" };
 /** Which plate a stored part sits on: shards, Lance, near misses, shields (the signed console). */
-const PLACE: Readonly<Record<string, number>> = { Shards: 0, Lance: 1, "Near misses": 2, Shields: 3 };
+const PLACE: Readonly<Record<string, number>> = { Shards: 0, "Lance breaks": 1, "Near misses": 2, Untouched: 3 };
 
 export function SwerveBox() {
   const box = usePerformanceBox();
@@ -92,7 +94,7 @@ export function SwerveBox() {
             <text x={plate.x} y={plate.y} textAnchor="middle" style={{ fontFamily: "Archivo, system-ui, sans-serif", fontWeight: 800, fontSize: 24, fill: plate.colour, fontVariantNumeric: "tabular-nums" }}>
               {part.shown === null ? "" : part.shown}
             </text>
-            <FitText x={plate.x} y={plate.y + 18} size={13} max={74} style={{ fill: "#ffffff" }}>{part.name}</FitText>
+            <FitText x={plate.x} y={plate.y + 18} size={13} max={74} style={{ fill: "#ffffff" }}>{SHORT[part.name] ?? part.name}</FitText>
           </g>
         ))}
         {digits === null && box.score.text ? <FitText x={173} y={152} size={15} max={92} style={{ fill: MINT, fontWeight: 800 }}>{box.score.text}</FitText> : null}

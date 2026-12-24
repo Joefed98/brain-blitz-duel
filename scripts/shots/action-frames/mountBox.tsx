@@ -20,7 +20,7 @@ export function mountBox(Box: React.ComponentType, shot: BoxShot, win: boolean, 
   const value: PerformanceBox = {
     outcome: win ? { result: "win" } : { result: "loss", cause: "clock" },
     score: { shown: shot.score === null ? null : Math.round(shot.score * at), value: shot.score, max: 200, text: shot.score === null ? "Scoring…" : String(Math.round(shot.score * at)), pending: false },
-    parts: shot.parts.map(([name, v, max]) => ({ name, value: shot.score === null ? null : v, shown: shot.score === null ? null : v, max })),
+    parts: shot.parts.map(([name, v, max]) => ({ name, value: shot.score === null ? null : v, shown: shot.score === null ? null : v, max, text: shot.score === null ? "" : String(v) })),
     line: shot.line,
     button: { label: "Continue", onPress: () => {} },
     still: true,

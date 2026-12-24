@@ -10,7 +10,7 @@
  * only what was last drawn.
  */
 import { actionArtVersion, actionCanvas, actionGlow, actionHash, actionImage, clamp01, mix, ramp, type ActionArtName } from "./actionArt";
-import { actionFoot, sceneBottom } from "./action.renderer";
+import { actionFoot, sceneBottom } from "./actionFoot.renderer";
 import { reducedMotion } from "./art.renderer";
 import type { CanvasSize } from "./engine";
 import { SKY15, skylineFlagAt, skylineGustAt, skylinePlanAt, SKYLINE_PLAN_FLOOR, SKYLINE_PLAN_NARROW_L, SKYLINE_PLAN_NARROW_R, type SkylineState } from "./skyline";

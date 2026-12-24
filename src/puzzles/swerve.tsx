@@ -481,7 +481,8 @@ export const swervePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   roundEnd: arcadeRoundEnd<SvState>({
-    outcome: swerveOutcome,
+    // An older deal ends as it did.
+    outcome: (s) => (s.rev >= SWERVE_REV_LANCE ? swerveOutcome(s) : null),
     finishMs: { win: SWERVE_WIN_MS, loss: SWERVE_LOSS_MS },
     Box: SwerveBox,
   }),

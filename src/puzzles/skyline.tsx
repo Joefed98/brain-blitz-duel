@@ -391,7 +391,8 @@ export const skylinePuzzle: PuzzleDefinition = {
   Reveal,
   RunPicture,
   roundEnd: arcadeRoundEnd<SkylineState>({
-    outcome: skylineOutcome,
+    // An older deal ends as it did.
+    outcome: (s) => (s.pairs ? skylineOutcome(s) : null),
     finishMs: { win: SKYLINE_WIN_MS, loss: SKYLINE_LOSS_MS },
     Box: SkylineBox,
   }),
