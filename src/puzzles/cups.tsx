@@ -191,12 +191,12 @@ function CupsLamps({ of, won, w, lit }: { of: number; won: readonly boolean[]; w
 
 /** The pick's own clock: five seconds round a small dial at the table's far edge. */
 function CupsDial({ y, leftMs, ofMs }: { y: number; leftMs: number; ofMs: number }) {
-  const R = 20.8;
+  const R = 21.9;
   const round = 2 * Math.PI * R;
   return (
     <div className="cups-dial" data-cups-dial="" style={{ top: y }} aria-hidden="true">
       <svg viewBox="0 0 46 46">
-        <circle cx="23" cy="23" r="21.5" className="cups-dial-face" />
+        <circle cx="23" cy="23" r="21.8" className="cups-dial-face" />
         <circle cx="23" cy="23" r={R} className="cups-dial-arc" strokeDasharray={`${(round * Math.max(0, Math.min(1, leftMs / ofMs))).toFixed(1)} ${round.toFixed(1)}`} />
       </svg>
       <b>{Math.max(0, Math.ceil(leftMs / 1000))}</b>
@@ -349,8 +349,8 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
       {({ w, h }) => (
         <>
           <CupsBoard w={w} h={h} cups={cups} picture={picture} onPick={picking ? pick : undefined} arena />
-          <CupsLamps of={deal.rounds.length} won={held ? won.slice(0, -1) : won} w={w} lit={end?.outcome.result === "win" && !held} />
-          {picking ? <CupsDial y={135 + 158 * (cupsTable(w, h, cups).k - 1)} leftMs={live.closeMs - now} ofMs={live.closeMs - live.openMs} /> : null}
+          <CupsLamps of={deal.rounds.length} won={held ? won.slice(0, -1) : won} w={w} lit={!!end && !held} />
+          {picking ? <CupsDial y={135.7 + 158 * (cupsTable(w, h, cups).k - 1)} leftMs={live.closeMs - now} ofMs={live.closeMs - live.openMs} /> : null}
           {end?.outcome.result === "win" ? (
             <p className="cups-won" data-cups-won="" style={{ top: cupsWonY(w, h, cups), opacity: step(looksEndSeconds(end, FINISH_MS, performance.now()), 1.4, 0.4) }}>
               {`${replay.correct} / ${deal.rounds.length}`}

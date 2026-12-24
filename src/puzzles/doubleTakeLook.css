@@ -23,6 +23,7 @@
 }
 .dt-top > .looks-count {
   font-size: 15px;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: 0.02em;
 }

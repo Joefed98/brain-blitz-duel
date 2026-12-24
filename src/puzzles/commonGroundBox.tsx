@@ -16,7 +16,7 @@ export function showGroundMatch(art: ReactNode): void {
 }
 
 const ARRIVE_MS = 820;
-const LAMPS = 22;
+const LAMPS = 24;
 
 export function GroundBoxView() {
   const box = usePerformanceBox();
