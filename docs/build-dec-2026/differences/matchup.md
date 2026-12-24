@@ -27,6 +27,7 @@ Sheets: `docs/design/build-sheets-dec-2026/matchup/` (`look-*.jpg`, `finish-*.jp
 - ~~Gem facets do not fall in the same places.~~
 - ~~Performance box: flatter crystal, jewels with fewer facets.~~
 - ~~Board behind the box not dimmed.~~
+- ~~Header timer at 0 after a win.~~ It now holds the time left, as signed (the shared round end, 24 Dec).
 
 Dropped on purpose, because a build note beats the picture: green ticks on matched gems, banners and floating words, and
 the strip above the board. The score is in the header, not in the game.
