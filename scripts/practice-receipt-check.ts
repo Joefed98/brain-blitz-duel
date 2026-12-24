@@ -120,6 +120,7 @@ for (const [path, tags] of [
   ["Same deal", /sealDeal\(pub, priv, (\{ __example: SAME_DEAL_ID[^}]*\})\)/],
 ] as const)
   ok(/__dealtAt: Date\.now\(\)/.test(fns.match(tags)?.[1] ?? ""), `${path} is sealed with the deal's time`);
+ok((fns.match(/__dealtAt: Date\.now\(\)/g) ?? []).length === 3, "live deals, the same deal again and the intro example are sealed with the deal's time");
 ok(!/__pack: seed[^\n]*__dealtAt/.test(fns), "pack deals carry no deal time");
 // Rewritten 24 Dec 2026 (audit finding 14; it read the order openDeal takes its fields in): what openDeal returns.
 {
@@ -130,6 +131,7 @@ ok(!/__pack: seed[^\n]*__dealtAt/.test(fns), "pack deals carry no deal time");
   const undated = await openDeal(await sealDeal(dealt.pub, dealt.priv, {}), dealt.pub);
   ok(undated !== null && undated.dealtAt === undefined, "a deal sealed without a time has none");
 }
+ok(/__dealtAt: at, __classicClockRev: clock, \.\.\.priv \} = raw;/.test(seal) && /dealtAt = typeof at === "number"/.test(seal), "openDeal drops the deal's time from the private half and returns it apart");
 ok(!/unsealRaw\([^)]*\)[^\n]*\.\.\.priv/.test(fns), "practice.functions merges no sealed half but openDeal's");
 ok(/practiceReceiptMsRemaining\(puzzle, \{ dealtAt, startAt, nowMs \}\)/.test(fns) && /startAtFor\(data\.start, /.test(fns), "the grade bounds the claim with the deal's time and the token");
 ok(/raw\["__for"\] !== \(await tokenDigest\(sealed\)\)/.test(seal), "a token from another deal is refused");
