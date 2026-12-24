@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useRef } from "react";
 
 import { awardRender } from "@/design/art/trophyArt";
@@ -65,9 +66,9 @@ export function PodiumAwards({
                 {/* S5 PR C: the award's medallion (a Blender render, Joe's picks of 29 Nov 2026), where there is one. */}
                 {art && <img src={art} alt="" aria-hidden="true" width={36} height={36} decoding="async" draggable={false} data-award-art="" className="shrink-0" />}
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="block truncate font-display jz-text-caption font-bold uppercase tracking-wide text-primary">
+                  <FitText className="font-display jz-text-caption font-bold uppercase tracking-wide text-primary">
                     {award.title}
-                  </span>
+                  </FitText>
                   {/* One identity everywhere (13 Nov 2026): the player's mini card (a guest's colour and initial). */}
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="shrink-0">
@@ -77,7 +78,7 @@ export function PodiumAwards({
                   </span>
                 </span>
               </span>
-              <span className="podium-award-line line-clamp-2 text-left text-foreground/75">{award.line}</span>
+              <span className="podium-award-line text-left text-foreground/75">{award.line}</span>
             </li>
           );
         })}

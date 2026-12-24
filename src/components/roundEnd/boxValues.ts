@@ -38,7 +38,9 @@ export interface BoxValues {
 }
 
 export const BOX_PARTS_MIN = 2;
-export const BOX_PARTS_MAX = 4;
+/** What a box shows when its game names no parts; a game with a signed five-part box names all five (`boxParts`). */
+export const BOX_PARTS_PLAIN = 4;
+export const BOX_PARTS_MAX = 5;
 
 /** A stored part line's own figure: "Distance: 412 ft (3 in Overcharge) → 110 of 130" pays 110, as stored. */
 const LINE_FIGURE = /→ (-?\d+)(?: of (\d+))?$/;
@@ -125,7 +127,7 @@ function timeFact(puzzle: PuzzleData, result: RoundEndResult): StoredPart[] {
   ];
 }
 
-/** Two to four parts: the ones the game named, else the first as stored; too few are made up from the stored facts. */
+/** Two to five parts: the ones the game named, else the first four as stored; too few are made up from the stored facts. */
 function choose(
   parts: StoredPart[],
   facts: StoredPart[],
@@ -133,7 +135,7 @@ function choose(
 ): StoredPart[] {
   const all = [...parts, ...facts];
   const named = (names ?? []).flatMap((name) => all.find((p) => p.name === name) ?? []);
-  const out = (named.length ? named : parts).slice(0, BOX_PARTS_MAX);
+  const out = named.length ? named.slice(0, BOX_PARTS_MAX) : parts.slice(0, BOX_PARTS_PLAIN);
   for (const more of all) {
     if (out.length >= BOX_PARTS_MIN) break;
     if (!out.some((p) => p.name === more.name)) out.push(more);

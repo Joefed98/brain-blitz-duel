@@ -13,9 +13,10 @@ import type { Db } from "@/lib/data/db.server";
 import { readAsyncPrivate } from "@/lib/data/async.server";
 import { recordEvents } from "@/lib/data/events.server";
 import { DAILY_ARCHIVE_KIND } from "@/lib/duel/asyncRoom";
-import { attemptFor, createAsyncRoom, roomByKey, startAttempt } from "@/lib/duel/asyncRoom.server";
+import { attemptFor, completeAsyncRoom, createAsyncRoom, roomByKey, startAttempt, type AsyncRoomRow } from "@/lib/duel/asyncRoom.server";
 import { isPlayable } from "@/lib/duel/catalogue";
 import { DAILY_KINDS, DAILY_ROOM_KIND, dailyRoomKey, isDailyKind, shiftDayKey, ukDayKey, type DailyKind } from "@/lib/duel/daily";
+import { dbError } from "@/lib/duel/dbError";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import type { PuzzleData } from "@/lib/duel/types";
 
@@ -91,16 +92,28 @@ export async function startArchive(
   const day = input.day;
   const key = archiveRoomKey(input.userId, kind, day);
   let room = await roomByKey(client, key);
+  /** The day's own rounds, exactly as stored (rule 5: dealt once, never per device); null when they can't be read. */
+  const dayRounds = async (source: AsyncRoomRow): Promise<PuzzleData[] | null> => {
+    const { data: privates, error } = await readAsyncPrivate(client, source.id);
+    if (error || !privates) return null;
+    return source.puzzles_public.map((pub, i) => mergePuzzle(pub, privates[i]));
+  };
   // A day holding a retired game is out of the archive, a replay already started included.
   if (room && holdsRetiredGame(room.puzzles_public)) return { ok: false, message: "That day isn’t in the archive." };
-  if (!room) {
+  if (room) {
+    // A replay stored without its private half by a call that failed part way: finished from the day's stored rounds.
+    room = await completeAsyncRoom(client, room, async () => {
+      const source = await roomByKey(client, dailyRoomKey(kind, day));
+      const puzzles = source ? await dayRounds(source) : null;
+      if (!puzzles) throw dbError({ message: `archive ${key}: the day's rounds can't be read` }, "archive");
+      return puzzles;
+    });
+  } else {
     const source = await roomByKey(client, dailyRoomKey(kind, day));
     if (!source) return { ok: false, message: "Nobody played that Daily." };
     if (holdsRetiredGame(source.puzzles_public)) return { ok: false, message: "That day isn’t in the archive." };
-    const { data: privates, error } = await readAsyncPrivate(client, source.id);
-    if (error || !privates) return { ok: false, message: "Couldn’t load that Daily. Try again." };
-    // The day's own rounds, exactly as stored (rule 5: dealt once, never per device).
-    const puzzles: PuzzleData[] = source.puzzles_public.map((pub, i) => mergePuzzle(pub, privates[i]));
+    const puzzles = await dayRounds(source);
+    if (!puzzles) return { ok: false, message: "Couldn’t load that Daily. Try again." };
     room = await createAsyncRoom(client, {
       kind: DAILY_ARCHIVE_KIND,
       key,
