@@ -7,6 +7,9 @@ Parallel rounds and every existing game are unchanged. Every number marked *tria
 **Building a game on it? Read "How to add a game" (section 9) first.** One session owns the framework and Rally. If your game
 needs something the framework lacks, ask that session; don't edit its files.
 
+**More than two players, or a TV?** Sections 12 to 15: a whole room on one field, the TV's show channel, the Worker's size, and
+watching a last round.
+
 ## 1. What exists, and what Cloudflare needs
 
 ### 1.1 In the repo
@@ -477,3 +480,66 @@ Cloudflare's documentation, read on 24 December 2026.
    `workers/live/wrangler.jsonc`.
 
 **To undo it:** delete the route in step 7. No phone can then reach the live server, and the app is untouched.
+
+## 12. A whole room on one field
+
+Built 24 December 2026, off. A second kind of match object holds 3 to 16 seats and any number of screens that only watch. The
+two-seat games' files are unchanged and their checks pass as before. It is a separate object because most of the pair's rules
+are wrong for a room: a pair waits for both, ends when one goes, and has one winner.
+
+| File | What it is |
+|---|---|
+| `src/lib/live/crowd/game.ts` | What a game must be: `init`, a pure `step`, `standing`, `marks`. The stored record and its replay |
+| `crowd/protocol.ts`, `host.ts`, `phone.ts` | Messages and ticket; the server's side; the phone's and the TV's side |
+| `crowd/round.ts`, `games.server.ts`, `ticket.server.ts`, `settle.ts`, `settle.server.ts` | The app's side: the round's stamp (`crowdField`), tickets, storing |
+| `workers/live/src/rooms.ts` | `LiveCrowdMatch`, the Cloudflare object. Switch `LIVE_CROWD`, off. The app's is `LIVE_CROWD_ENABLED`, off |
+| `src/lib/live/games/sprint/race.ts` | Hundred Metres, the first game on it |
+
+### The rules
+
+All the times are trials.
+
+| When | What happens |
+|---|---|
+| Before the start | It starts 3 s after everybody is in, or 6 s after the first came if at least two are there. One alone waits 15 s, then the round is void |
+| Somebody comes late or joins the room mid-round | They come in until the game's own cut-off (Hundred Metres: 5 s after GO). Their clock is everybody's. After that they watch |
+| A phone drops | Nothing for 10 s: it comes back to its place. After 10 s silent its seat leaves the field and the match goes on. It can still come back in |
+| Everybody goes | The match ends as it stood and is stored |
+| The server restarts | It goes on from the last stored moment, at most 2 s back, once those who were in are back (or after 6 s) |
+| A TV | It gets what the phones get, draws 0.4 s behind so that it never has to guess, and may say nothing after its ticket: a word closes it. It never delays a start |
+| The last round | A TV gets no ticket (section 15 has the one exception) |
+
+One frame is written once and sent to everybody as it is, ten times a second at most. That is what keeps sixteen cheap. Every
+phone checks its copy against the server's on each frame.
+
+### Hundred Metres
+
+It is the solo game's race walked a step at a time. `live-sprint-check` holds the two to the same time, distance, stumbles and
+hurdles on 768 logs. So a runner's log is an ordinary Hundred Metres answer: the app grades and stores it as one, and
+today's reveal, replay and race placing work on it. The solo game's file isn't changed and no old round is touched.
+
+### What it costs, measured
+
+Sixteen scripted runners and a TV, one 21-second match, in Cloudflare's own runtime on this machine (`live-crowd-worker-check`):
+
+| | 16 runners and a TV |
+|---|---|
+| Messages in | 1,614 (77 a second), billed as 81 requests |
+| Messages out | 3,260 (156 a second), free |
+| To each screen | 2.7 KiB a second |
+| Processor | about 2.9 s, or 14% of one core, nearly all of it sockets. The game's own work is 0.05 s |
+| Rows written | 25, the largest 51 KiB |
+| Duration, at most | 2.8 GB-s |
+| **Cost, at most, past what's included** | **$0.00008** |
+
+Section 3 guessed 530 messages a second out for sixteen. Sending one frame to everybody makes it 156.
+
+### How to add a game to it
+
+1. Write a `CrowdGame` in `src/lib/live/games/<game>/`: whole numbers only, a pure `step`, seats that are null until they enter. A
+   seat can leave and come back. `marks` is what may never be shown and then taken back.
+2. Add it to `crowd/games.ts`, and its app side to `games.server.ts`: what of the puzzle the ticket carries, and what a seat's
+   play is worth. Hundred Metres stores each runner's own log. A game where players touch each other must store the whole
+   record, because one seat's log means nothing alone.
+3. Prove it with `scripts/live-crowd-sim.ts`: `playCrowd` and `proveCrowd` give it late phones, drops, restarts and a TV.
+   `scripts/live-crowd-toy.ts` is a small example in which players do collide.
