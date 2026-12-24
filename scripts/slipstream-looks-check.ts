@@ -17,7 +17,7 @@
  */
 import { readFileSync } from "node:fs";
 import { Scene, type BufferGeometry, type Mesh } from "three";
-import { slipstreamGameFor, slipstreamPlace, slipstreamScore, SLIPSTREAM_REV_2, SS_M, type SlipstreamState } from "../src/lib/arcade/slipstream";
+import { slipstreamGameFor, slipstreamPlace, slipstreamScore, slipstreamStdParts, SLIPSTREAM_REV_2, SS_M, type SlipstreamState } from "../src/lib/arcade/slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamOutcome, SLIPSTREAM2_FINISH_MS } from "../src/lib/arcade/slipstream2End";
 import { SV_HIGH_E, SV_LAP, trackE, trackPoint } from "../src/lib/arcade/slipstreamView";
 import { ROUND_END_FINISH_MAX_MS, ROUND_END_FINISH_MIN_MS } from "../src/lib/roundEnd/timing";
@@ -26,7 +26,9 @@ import { cameraMatrices, project } from "../src/lib/three/projection";
 import { ss3dDraftBound, ss3dFrame, SS3D, SS3D_EXITS } from "../src/lib/three/games/slipstream3dLayout";
 import { dayOn, dayPose } from "../src/lib/three/games/slipstreamDayLayout";
 import { Chevrons, Threads } from "../src/lib/three/games/slipstreamDayWorld";
-import { slipstreamRoundEnd } from "../src/puzzles/slipstreamBox";
+import { slipstreamBoxLine, slipstreamRoundEnd } from "../src/puzzles/slipstreamBox";
+import { figuresStored, type StoredRun } from "../src/lib/roundEnd/storedRun";
+import { stdLines, stdSum } from "../src/lib/arcade/arcadeStandard";
 import { losing, states } from "./shots/stills/slipstream";
 
 let failures = 0;
@@ -128,6 +130,14 @@ for (const [w, c] of [[true, "clock"], [false, "outsprinted"], [false, "clock"]]
 }
 const settle = slipstreamEndRun(true, "clock", SLIPSTREAM2_FINISH_MS.win / 1000).on - slipstreamEndRun(true, "clock", SLIPSTREAM2_FINISH_MS.win / 1000 - 0.1).on;
 ok(forward && far > 0 && far < 2 && settle < 0.01, `he only rolls forward, ${far.toFixed(1)} m past his last place, and stands at the end`);
+
+/** A box line as the stored result would show it: its own words, every figure in them stored. */
+const said = (line: string | null, run: StoredRun): string => (line && figuresStored(line, run) ? line : `not shown (${line})`);
+const lineOf = (s: SlipstreamState): string => {
+  const parts = slipstreamStdParts(s)!, score = slipstreamScore(s), run = { puzzle: {}, score, msRemaining: 0, extra: { finished: s.ended === 1, place: slipstreamPlace(s), reveal: { lines: stdLines(parts, score, score > 0) } }, parts: [], line: parts[0]!.detail } as unknown as StoredRun;
+  return said(slipstreamBoxLine(run), run);
+};
+ok(/^1st place · \d+\.\d s$/.test(lineOf(last)) && /^2nd place · \d+\.\d s$/.test(lineOf(second)) && lineOf(left) === "Outsprinted", `the lines from the stored result: ${lineOf(last)}, ${lineOf(second)}, ${lineOf(left)}`);
 
 const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 ok(["lib/arcade/slipstream2.renderer.ts", "lib/arcade/slipstream2End.ts", "lib/three/games/slipstreamDayLayout.ts", "puzzles/slipstreamBox.tsx"].every((f) => !/^(import|export) .*from ".*(\/three|^three|slipstreamDayWorld|slipstreamDayView|slipstreamRiders|slipstream3d|slipstream3dWorld)"/m.test(read(f)) && !/from "three"/.test(read(f))), "the flat view, the end, the layout and the box load no three.js");

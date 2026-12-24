@@ -16,7 +16,7 @@
  */
 import { readFileSync } from "node:fs";
 import { Box3, InstancedMesh, Matrix4, Mesh, Scene, Vector3, type Object3D } from "three";
-import { downhillGameFor, downhillPoles, downhillSplitGates, downhillSplitPar, DH_PANEL_W, DH_POLE_R, type DownhillLevel, type DownhillState } from "../src/lib/arcade/downhill";
+import { downhillGameFor, downhillPoles, downhillSplitGates, downhillSplitPar, downhillStdParts, DH_PANEL_W, DH_POLE_R, type DownhillLevel, type DownhillState } from "../src/lib/arcade/downhill";
 import { downhillEnd, downhillOutcome, DOWNHILL3_FINISH_MS, mtnEndPlace } from "../src/lib/arcade/downhill3End";
 import { downhillSplitShown } from "../src/lib/arcade/downhillBest";
 import { DV3_CAM, dvHill, dvX } from "../src/lib/arcade/downhillView";
@@ -29,7 +29,9 @@ import { MountainWorld } from "../src/lib/three/games/downhillMtnWorld";
 import { CAP_M, SKI_POSES } from "../src/lib/three/games/sportsCaptainPose";
 import { captainJoints } from "../src/lib/three/captainPose";
 import type { ThreeHost } from "../src/lib/three/host";
-import { downhillRoundEnd } from "../src/puzzles/downhillBox";
+import { downhillBoxLine, downhillRoundEnd } from "../src/puzzles/downhillBox";
+import { figuresStored, type StoredRun } from "../src/lib/roundEnd/storedRun";
+import { stdLines, stdSum } from "../src/lib/arcade/arcadeStandard";
 import { states } from "./shots/stills/downhill";
 
 let failures = 0;
@@ -129,6 +131,16 @@ for (const won of [true, false]) for (let t = 0, was = -1; t < 3.4; t += 0.05) {
   was = e.s;
 }
 ok(forward && mtnEndPlace(500, 0, 500, true, DOWNHILL3_FINISH_MS.win / 1000).v < 0.01, "he only slides forward, and stands at the end");
+
+/** A box line as the stored result would show it: its own words, every figure in them stored. */
+const said = (line: string | null, run: StoredRun): string => (line && figuresStored(line, run) ? line : `not shown (${line})`);
+const lineOf = (s: DownhillState): string => {
+  const parts = downhillStdParts(s)!, run = { puzzle: {}, score: 1, msRemaining: 0, extra: { finished: s.ended === 1, missed: s.missed, reveal: { lines: stdLines(parts, stdSum(parts)) } }, parts: [], line: parts[0]!.detail } as unknown as StoredRun;
+  return said(downhillBoxLine(run), run);
+};
+const home = { ...all[all.length - 1]!, ended: 1 } as DownhillState;
+ok(/^Finished · \d+\.\d s$/.test(lineOf({ ...home, missed: 0 })) && /^Missed gate · \d+\.\d s adjusted$/.test(lineOf({ ...home, missed: 1 })) && /^3 missed gates · \d+\.\d s adjusted$/.test(lineOf({ ...home, missed: 3 })), `a finish's line from the stored result: ${lineOf({ ...home, missed: 0 })}, ${lineOf({ ...home, missed: 1 })}`);
+ok(lineOf(mid) === "Time ran out on the slope", "out of time says so");
 
 const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 ok(["lib/arcade/downhill3.renderer.ts", "lib/arcade/downhill3End.ts", "lib/three/games/downhillMtnLayout.ts", "puzzles/downhillBox.tsx"].every((f) => !/^(import|export) .*from ".*(\/three|^three|downhillMtnWorld|downhillMtnView|downhill3d)"/m.test(read(f)) && !/from "three"/.test(read(f))), "the flat view, the end, the layout and the box load no three.js");

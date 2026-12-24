@@ -8,6 +8,8 @@ import "./downhillBox.css";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import type { DownhillState } from "@/lib/arcade/downhill";
 import { downhillOutcome, DOWNHILL3_FINISH_MS } from "@/lib/arcade/downhill3End";
+import { storedTime } from "@/lib/arcade/storedTime";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import type { ArcadeRoundEnd } from "@/lib/roundEnd/types";
 
 const FLAGS = 26;
@@ -75,9 +77,18 @@ export function DownhillBox() {
   );
 }
 
+/** The signed line, as far as the server stores it: the time, a missed gate, or the clock. No place is stored. */
+export function downhillBoxLine(run: StoredRun): string | null {
+  const { finished, missed } = run.extra, time = storedTime(run, "Time");
+  if (finished === false) return "Time ran out on the slope";
+  if (!time || typeof missed !== "number") return null;
+  return missed ? `${missed === 1 ? "Missed gate" : `${missed} missed gates`} · ${time} adjusted` : `Finished · ${time}`;
+}
+
 /** The finish is drawn by the 3D view (downhillMtnView.ts) and by the 2D renderer's own ending, on the run's own camera. */
 export const downhillRoundEnd: Omit<ArcadeRoundEnd<DownhillState>, "kind"> = {
   outcome: downhillOutcome,
   finishMs: { win: DOWNHILL3_FINISH_MS.win, loss: { clock: DOWNHILL3_FINISH_MS.clock, penalty: DOWNHILL3_FINISH_MS.penalty, slower: DOWNHILL3_FINISH_MS.slower } },
   Box: DownhillBox,
+  line: downhillBoxLine,
 };

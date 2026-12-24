@@ -8,6 +8,8 @@ import "./slipstreamBox.css";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import type { SlipstreamState } from "@/lib/arcade/slipstream";
 import { SLIPSTREAM2_FINISH_MS, slipstreamOutcome } from "@/lib/arcade/slipstream2End";
+import { storedTime } from "@/lib/arcade/storedTime";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import type { ArcadeRoundEnd } from "@/lib/roundEnd/types";
 
 export function SlipstreamBox() {
@@ -43,9 +45,18 @@ export function SlipstreamBox() {
   );
 }
 
+const PLACE = ["", "1st", "2nd", "3rd", "4th", "5th", "6th"];
+/** The signed line from the stored place and time: "Outsprinted" only where the race was lost at the line. */
+export function slipstreamBoxLine(run: StoredRun): string | null {
+  const { finished, place } = run.extra, time = storedTime(run, "Finish time"), at = PLACE[Number(place)];
+  if (finished !== true || !at) return null;
+  return `${place !== 1 && run.score < 150 ? "Outsprinted" : `${at} place`}${time ? ` · ${time}` : ""}`;
+}
+
 /** The finish is drawn by the 3D view (slipstreamDayView.ts) and by the 2D renderer's own ending, on the race's own camera. */
 export const slipstreamRoundEnd: Omit<ArcadeRoundEnd<SlipstreamState>, "kind"> = {
   outcome: slipstreamOutcome,
   finishMs: { win: SLIPSTREAM2_FINISH_MS.win, loss: { clock: SLIPSTREAM2_FINISH_MS.clock, outsprinted: SLIPSTREAM2_FINISH_MS.outsprinted } },
   Box: SlipstreamBox,
+  line: slipstreamBoxLine,
 };

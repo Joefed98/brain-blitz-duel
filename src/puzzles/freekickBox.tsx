@@ -42,6 +42,13 @@ function Lights() {
   );
 }
 
+/** The signed plates' own words, from the stored counts ("10 goals", "1 top corner"); the part's name until they are in. */
+function plate(name: string, stored: Readonly<Record<string, unknown>>): string {
+  const n = name === "Goals" ? stored["goals"] : name === "Top corners" ? stored["corners"] : null;
+  if (typeof n !== "number") return name;
+  return `${n} ${name === "Goals" ? "goal" : "top corner"}${n === 1 ? "" : "s"}`;
+}
+
 export function FreekickBox() {
   const box = usePerformanceBox();
   const figures = /^\d{1,3}$/.test(box.score.text);
@@ -59,7 +66,7 @@ export function FreekickBox() {
           {box.parts.map((part) => (
             <p key={part.name} className="fk-box-part">
               <b data-words={part.value === null || undefined}>{part.text}</b>
-              <span>{part.name}</span>
+              <span>{plate(part.name, box.stored)}</span>
             </p>
           ))}
         </div>

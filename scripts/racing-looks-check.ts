@@ -12,7 +12,7 @@
  *
  *   bun scripts/racing-looks-check.ts
  */
-import { RACING_CAR_HALF, RACING_CIRCUITS, RACING_LAP, racingCircuitOf, racingGameFor, racingIsOver, racingLevelOf, racingTrackOf, type RacingState } from "../src/lib/arcade/racing";
+import { RACING_CAR_HALF, RACING_CIRCUITS, RACING_LAP, racingCircuitOf, racingGameFor, racingIsOver, racingLevelOf, racingStdParts, racingTrackOf, type RacingState } from "../src/lib/arcade/racing";
 import { flat6Camera, flat6Car } from "../src/lib/arcade/racing6Flat.renderer";
 import { racingOutcome } from "../src/lib/arcade/racing6End";
 import { RACING_DEAL_V4 } from "../src/lib/duel/racingDealV4.server";
@@ -22,7 +22,9 @@ import { project } from "../src/lib/three/projection";
 import { headingAt, LAT_M, pointAt, racingCamera, racingPath } from "../src/lib/three/games/racing3dLayout";
 import { CAR6_FOOTPRINT, CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, frontTyres6, RACING6_OVER_M } from "../src/lib/three/games/racing6Layout";
 import { S_M } from "../src/lib/three/games/racing3dLayout";
-import { racingRoundEnd } from "../src/puzzles/racingBox";
+import { racingBoxLine, racingRoundEnd } from "../src/puzzles/racingBox";
+import { figuresStored, type StoredRun } from "../src/lib/roundEnd/storedRun";
+import { stdLines, stdSum } from "../src/lib/arcade/arcadeStandard";
 import { dealAt } from "./level-tune";
 import { racingV6Drive } from "./racing-oracle";
 import type { RacingPuzzleData } from "../src/lib/duel/types";
@@ -100,5 +102,13 @@ for (const win of [true, false]) for (let t = 0, was = short.s; t < 3.4; t += 0.
 ok(forward && end6Pose(short, false, 3).speed === 0, "the finishes only roll forward, and a loss ends at a stand");
 const over = end6Pose(short, true, 3.4), before = end6Pose(short, true, 3.3);
 ok(Math.abs((over.s - short.s) * S_M - RACING6_OVER_M) < 0.05 && (over.s - before.s) * S_M < 0.01, `a win draws to a hold ${((over.s - short.s) * S_M).toFixed(1)} m over the line`);
+/** A box line as the stored result would show it: its own words, every figure in them stored. */
+const said = (line: string | null, run: StoredRun): string => (line && figuresStored(line, run) ? line : `not shown (${line})`);
+const lineOf = (s: RacingState): string => {
+  const parts = racingStdParts(s)!, run = { puzzle: {}, score: 1, msRemaining: 0, extra: { reveal: { lines: stdLines(parts, stdSum(parts)) } }, parts: [], line: parts[0]!.detail } as unknown as StoredRun;
+  return said(racingBoxLine(run), run);
+};
+ok(ends.every((s) => /^Both laps · \d+\.\d s$/.test(lineOf(s))), `the win's line from the stored result: ${lineOf(ends[0]!)}`);
+ok(lineOf(short) === "Time ran out on lap two" && lineOf({ ...short, s: Math.floor(short.s / 2) }) === "Time ran out on lap one", "the losses' line names the lap the clock ran out on");
 console.log(failures ? `racing-looks-check: FAIL (${failures})` : "racing-looks-check: all PASS");
 process.exit(failures ? 1 : 0);
