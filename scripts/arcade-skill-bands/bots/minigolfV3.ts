@@ -17,7 +17,7 @@
  * The bot never looks at the score.
  */
 import { readFileSync } from "node:fs";
-import { MG_AIM, MG_INPUT_CHIP, MG_LEVELS, MG_POWER_MAX, type MinigolfState } from "../../../src/lib/arcade/minigolf";
+import { MG7_STRIKE_TICKS, MG_AIM, MG_INPUT_CHIP, MINIGOLF_REV_CLUB, MG_LEVELS, MG_POWER_MAX, type MinigolfState } from "../../../src/lib/arcade/minigolf";
 import type { SkillLevel } from "../human";
 import { driveEvents, type SkillBot } from "../bot";
 import { angleTo, dirOf, holingShotsV3, leavesV3, millPeriodOf, type Shot } from "../../minigolf-oracle";
@@ -110,9 +110,12 @@ export const botV3: SkillBot = ({ game, seed, human }) => {
         }
         const think = human.thinkTicks(THINK_MS + (shotOnHole === 0 ? TEE_MS : 0));
         readyAt = t + Math.max(REACT_MIN_TICKS, human.reactTicks()) + MOVE_TICKS + think;
-        const p = plan(s, readyAt);
+        // golfRev 7: the club meets the ball a fixed moment after the stroke is let go, and a player who knows it lets go
+        // that much sooner: the shot is planned for the tick of the strike.
+        const lead = s.rev >= MINIGOLF_REV_CLUB ? MG7_STRIKE_TICKS : 0;
+        const p = plan(s, readyAt + lead);
         planned = p.shot;
-        const waits = p.at - readyAt + (p.shot.w ?? 0);
+        const waits = p.at - (readyAt + lead) + (p.shot.w ?? 0);
         if (waits > 0) readyAt = Math.max(t, readyAt + waits + (human.level === "perfect" ? 0 : human.timingTicks(1.5)));
       }
       if (t < readyAt || !planned) return null;

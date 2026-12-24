@@ -88,7 +88,7 @@ console.log("1. Five Hands fiveHandsRev 4: 200 at 112 hand points");
 
 console.log("2. Cue Ball poolRev 5: Speed from the fifth pot");
 {
-  ok(POOL_REV === 8 && poolFullByS(5) === 60 && POOL_FULL_BY_S_V5 === 60 && POOL_V5_SPEED_AT === 5 && poolFullByS(4) === 69, "pool: poolRev 5 (rooms deal poolRev 8 since 22 Dec 2026), Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");
+  ok(POOL_REV === 9 && poolFullByS(5) === 60 && POOL_FULL_BY_S_V5 === 60 && POOL_V5_SPEED_AT === 5 && poolFullByS(4) === 69, "pool: poolRev 5 (rooms deal poolRev 9 since 23 Dec 2026), Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");
   for (let n = 0; n < 8; n++) {
     const p = pinned("poolPreZones", () => deal("pool", n));
     ok(p.poolRev === 5 && POOL_BANK_V3.includes(p.seed), `pool: Normal deal ${n} is poolRev 5 from the poolRev 3 bank`);

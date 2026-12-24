@@ -212,6 +212,14 @@ export const MG_V6_TRIAL: Readonly<Record<MgLevel, MgV6Trial>> = {
   hard: { over: 3, padR: 15 },
   expert: { over: 2, padR: 13 },
 };
+/**
+ * golfRev 7 (23 Dec 2026, Joe: a club strikes the ball on every shot): golfRev 6's holes, levels and scoring with one
+ * change to play. The stroke is let go on one tick (MG_SWING) and the club meets the ball MG7_STRIKE_TICKS later; from
+ * there the ball runs exactly as golfRev 6's struck on that tick. The input log is unchanged. golfRev 1 to 6 replay as before.
+ */
+export const MINIGOLF_REV_CLUB = 7;
+/** Ticks from letting go to the club meeting the ball (0.1 s; TRIAL). */
+export const MG7_STRIKE_TICKS = 6;
 /** The target's points, what each stroke over it costs, and closeness kept in thousandths until the score's one rounding. */
 export const MG_TARGET_PTS = 16;
 export const MG_TARGET_STEP = 4;
@@ -430,6 +438,8 @@ export const MG_AIM = 0;
 export const MG_ROLL = 1;
 export const MG_PAUSE = 2;
 export const MG_DONE = 3;
+/** golfRev 7: the club on its way down to the ball. */
+export const MG_SWING = 4;
 
 /* ============================== The standard ============================== */
 
@@ -1350,6 +1360,8 @@ export interface MinigolfState {
   pads?: number;
   padKind?: number;
   padTick?: number;
+  /** golfRev 7: the stroke let go (its input) and the tick its club meets the ball; it stays until the next (summed). */
+  sw?: { k: number; a: number; b: number; c: number; at: number } | null;
 }
 
 function initState(seed: number, pars: readonly number[], rev: number, holes: readonly number[] = [], level: MgLevel = "normal"): MinigolfState {
@@ -1357,6 +1369,7 @@ function initState(seed: number, pars: readonly number[], rev: number, holes: re
   const first = course[0]!;
   return {
     ...(rev >= MINIGOLF_REV_SIG ? { hop: 0, pads: 0, padKind: 0, padTick: 0 } : null),
+    ...(rev >= MINIGOLF_REV_CLUB ? { sw: null } : null),
     tick: 0,
     rev,
     seed,
@@ -1779,6 +1792,32 @@ function rollStep(s: MinigolfState, h: MgHole): void {
   }
 }
 
+/** The ball leaves on a stroke's input: a putt along the ground, a chip into the air. */
+function strike(s: MinigolfState, input: { k: number; a: number; b: number; c: number }): void {
+  if (s.rev >= MINIGOLF_REV_COURSE && input.k === MG_INPUT_CHIP) {
+    const v = mgChipLaunch(input.a, input.b, input.c);
+    s.vx = v.vx;
+    s.vy = v.vy;
+    s.air = v.air;
+    s.airTotal = v.air;
+    s.chips += 1;
+    s.shot = MG_INPUT_CHIP;
+  } else {
+    const v = mgPuttVelocity(input.a, input.b, input.c, s.rev >= MINIGOLF_REV_COURSE ? 2 : s.rev);
+    s.vx = v.vx;
+    s.vy = v.vy;
+    if (s.rev >= MINIGOLF_REV_COURSE) s.shot = MG_INPUT_PUTT;
+  }
+  s.rollTicks = 0;
+  s.phase = MG_ROLL;
+}
+
+/** One tick of a stroke already let go: the club coming down (golfRev 7), then the ball. */
+function strokeStep(s: MinigolfState, h: MgHole): void {
+  if (s.phase === MG_ROLL) rollStep(s, h);
+  else if (s.phase === MG_SWING && s.sw && s.tick >= s.sw.at) strike(s, s.sw);
+}
+
 function stepState(prev: MinigolfState, input: ArcadeInputEvent | null): MinigolfState {
   if (prev.over) return prev;
   const s: MinigolfState = { ...prev, taken: prev.taken.slice(), holed: prev.holed.slice(), close: prev.close.slice() };
@@ -1799,37 +1838,25 @@ function stepState(prev: MinigolfState, input: ArcadeInputEvent | null): Minigol
   } else if (s.phase === MG_AIM) {
     const chip = s.rev >= MINIGOLF_REV_COURSE && input?.k === MG_INPUT_CHIP;
     if (input && (input.k === MG_INPUT_PUTT || chip) && input.c > 0 && (input.a !== 0 || input.b !== 0)) {
-      if (chip) {
-        const v = mgChipLaunch(input.a, input.b, input.c);
-        s.vx = v.vx;
-        s.vy = v.vy;
-        s.air = v.air;
-        s.airTotal = v.air;
-        s.chips += 1;
-        s.shot = MG_INPUT_CHIP;
-      } else {
-        const v = mgPuttVelocity(input.a, input.b, input.c, s.rev >= MINIGOLF_REV_COURSE ? 2 : s.rev);
-        s.vx = v.vx;
-        s.vy = v.vy;
-        if (s.rev >= MINIGOLF_REV_COURSE) s.shot = MG_INPUT_PUTT;
-      }
+      if (s.rev >= MINIGOLF_REV_CLUB) {
+        s.sw = { k: input.k, a: input.a, b: input.b, c: input.c, at: s.tick + MG7_STRIKE_TICKS };
+        s.phase = MG_SWING;
+      } else strike(s, input);
       s.fromX = s.x;
       s.fromY = s.y;
       s.strokes += 1;
-      s.rollTicks = 0;
-      s.phase = MG_ROLL;
       s.acted = 1;
     }
-  } else if (s.phase === MG_ROLL) rollStep(s, h);
+  } else strokeStep(s, h);
 
   if (!s.over && s.tick >= minigolfRunTicksFor(s.rev)) {
     // golfRev 6 (platform rule "at time"): a stroke already played is finished first, on the same schedule of ticks, then
     // counted once; nothing new can be played. The run still ends on this tick.
-    if (s.rev >= MINIGOLF_REV_AGREED && s.phase === MG_ROLL) {
+    if (s.rev >= MINIGOLF_REV_AGREED && (s.phase === MG_ROLL || s.phase === MG_SWING)) {
       const at = s.tick;
-      while (s.phase === MG_ROLL) {
+      while (s.phase === MG_ROLL || s.phase === MG_SWING) {
         s.tick += 1;
-        rollStep(s, h);
+        strokeStep(s, h);
       }
       s.tick = at;
       // Everything that happened on the way counts as happening at the buzzer (the effects read ages from these).
@@ -1851,7 +1878,7 @@ function stepState(prev: MinigolfState, input: ArcadeInputEvent | null): Minigol
 
 /** Each part of a final (or any) state, the core first. */
 export function minigolfStdParts(s: MinigolfState): StdPart[] | null {
-  if (s.rev === MINIGOLF_REV_AGREED) return minigolfStdPartsV6(s);
+  if (s.rev === MINIGOLF_REV_AGREED || s.rev === MINIGOLF_REV_CLUB) return minigolfStdPartsV6(s);
   if (s.rev === MINIGOLF_REV_SIG) return minigolfStdPartsV5(s);
   if (s.rev !== MINIGOLF_REV_CLASSIC && s.rev !== MINIGOLF_REV && s.rev !== MINIGOLF_REV_COURSE) return null;
   let core = 0;
@@ -1906,7 +1933,7 @@ export function minigolfCheckpoint(s: MinigolfState): SportsCheckpoint & { hole:
     hole: s.hole,
     strokes: s.strokes,
     // golfRev 3 adds the chip's flight (earlier revisions sum exactly as before).
-    checksum: sumInts([s.tick, s.hole, s.phase, s.x, s.y, s.vx, s.vy, s.strokes, ...s.taken, ...s.holed, ...s.close, s.finishTick, ...(s.rev >= MINIGOLF_REV_COURSE ? [s.air, s.airTotal, s.shot, MG_LEVEL_NAMES.indexOf(s.level)] : []), ...(s.rev >= MINIGOLF_REV_SIG ? [s.hop ?? 0] : [])]),
+    checksum: sumInts([s.tick, s.hole, s.phase, s.x, s.y, s.vx, s.vy, s.strokes, ...s.taken, ...s.holed, ...s.close, s.finishTick, ...(s.rev >= MINIGOLF_REV_COURSE ? [s.air, s.airTotal, s.shot, MG_LEVEL_NAMES.indexOf(s.level)] : []), ...(s.rev >= MINIGOLF_REV_SIG ? [s.hop ?? 0] : []), ...(s.rev >= MINIGOLF_REV_CLUB ? (s.sw ? [s.sw.k, s.sw.a, s.sw.b, s.sw.c, s.sw.at] : [0]) : [])]),
   };
 }
 
@@ -1928,8 +1955,9 @@ export function minigolfGameFor(
   // golfRev 3 needs its five hole ids; a golfRev 3 stamp without them (never dealt) plays as golfRev 2.
   const v3 = rev >= MINIGOLF_REV_COURSE && (course.holes?.length ?? 0) === MINIGOLF_HOLES;
   // golfRev 5 (the signed redesign): its own holes (pads, cuts) and parts. golfRev 6 (the agreed gameplay decisions): its
-  // own level build and parts; a stamp past 6 plays as golfRev 6.
-  const r = v3 && rev >= MINIGOLF_REV_AGREED ? MINIGOLF_REV_AGREED : v3 && rev >= MINIGOLF_REV_SIG ? MINIGOLF_REV_SIG : v3 ? MINIGOLF_REV_COURSE : rev >= MINIGOLF_REV ? MINIGOLF_REV : MINIGOLF_REV_CLASSIC;
+  // own level build and parts; golfRev 7 (the club): golfRev 6 struck
+  // MG7_STRIKE_TICKS after the stroke is let go; a stamp past 7 plays as golfRev 7.
+  const r = v3 && rev >= MINIGOLF_REV_CLUB ? MINIGOLF_REV_CLUB : v3 && rev >= MINIGOLF_REV_AGREED ? MINIGOLF_REV_AGREED : v3 && rev >= MINIGOLF_REV_SIG ? MINIGOLF_REV_SIG : v3 ? MINIGOLF_REV_COURSE : rev >= MINIGOLF_REV ? MINIGOLF_REV : MINIGOLF_REV_CLASSIC;
   // golfRev 4 (D6): golfRev 3's world and play exactly, the state marked to score on the level's D6 figures.
   const d6 = v3 && rev === MINIGOLF_REV_D6;
   return {
@@ -2057,6 +2085,9 @@ export const MINIGOLF_STD_SPEC_V6: StdSpec = {
     { key: "par", label: "Par", max: MG_TARGET_PTS * MINIGOLF_HOLES, of: MINIGOLF_HOLES, item: "hole", how: `${MG_TARGET_PTS} for each hole in par or better, ${MG_TARGET_STEP} less for each stroke over` },
   ],
 };
+
+/** golfRev 7: the same two parts and maximums. */
+export const MINIGOLF_STD_SPEC_V7: StdSpec = { ...MINIGOLF_STD_SPEC_V6, rev: MINIGOLF_REV_CLUB };
 
 /** The target's points for a hole holed in `strokes` against `par`. */
 export function mgTargetPoints(strokes: number, par: number): number {

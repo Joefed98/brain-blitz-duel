@@ -3,7 +3,7 @@
  * the tick it reached and its checkpoints; the server replays them on the STORED seed and pars and keeps its own
  * score (sportsKit.ts).
  */
-import { minigolfCheckpoint, minigolfGameFor, minigolfStrokes, mgLevelOf, MG_AIM as MG_AIM_PHASE, MG_DONE as MG_DONE_PHASE, MG_PAUSE as MG_PAUSE_PHASE, MG_ROLL as MG_ROLL_PHASE, MINIGOLF_HOLES, MINIGOLF_RUN_TICKS, type MgLevel, type MinigolfState } from "@/lib/arcade/minigolf";
+import { minigolfCheckpoint, minigolfGameFor, minigolfStrokes, mgLevelOf, MG_AIM as MG_AIM_PHASE, MG_DONE as MG_DONE_PHASE, MG_PAUSE as MG_PAUSE_PHASE, MG_ROLL as MG_ROLL_PHASE, MG_SWING as MG_SWING_PHASE, MINIGOLF_HOLES, MINIGOLF_RUN_TICKS, type MgLevel, type MinigolfState } from "@/lib/arcade/minigolf";
 import type { MinigolfPuzzleData } from "./types";
 import { decodeSportsRun, encodeSportsRun, replaySportsRun, type SportsResult, type SportsRun } from "@/lib/arcade/sportsKit";
 
@@ -98,7 +98,7 @@ export function minigolfShotTrace(p: Pick<MinigolfPuzzleData, "seed" | "pars" | 
   for (let t = 1; t <= endTick && !game.isOver(s); t++) {
     const prev: MinigolfState = s;
     s = game.step(s, events.get(t) ?? null);
-    if (prev.phase === MG_AIM_PHASE && s.phase === MG_ROLL_PHASE) {
+    if ((prev.phase === MG_AIM_PHASE || prev.phase === MG_SWING_PHASE) && s.phase === MG_ROLL_PHASE) {
       cur = { kind: s.shot === 2 ? "chip" : "putt", path: [{ x: px(prev.x), y: px(prev.y), air: false }], end: { x: px(prev.x), y: px(prev.y) }, water: false, holed: false, sand: false };
       curHole = s.hole;
       holes[curHole]!.strokes.push(cur);

@@ -1,9 +1,33 @@
-# Minigolf, shown as Crazy Golf (`minigolf`, `golfRev` 6; `golfRev` 1 to 5 replay)
+# Minigolf, shown as Crazy Golf (`minigolf`, `golfRev` 7; `golfRev` 1 to 6 replay)
 
-Rooms deal **golfRev 6** (the agreed gameplay decisions, 22 Dec 2026; the next section). golfRev 5 (the signed Sports
+Rooms deal **golfRev 7** (the club strikes the ball, 23 Dec 2026; the next section). golfRev 6 (the agreed gameplay
+decisions, 22 Dec 2026), golfRev 5 (the signed Sports
 redesign, Dec 2026; "golfRev 5" below), golfRev 4 (D6,
 27 Nov 2026; "D6 levels" at the end), golfRev 3 (the overhaul, 15 Nov 2026), golfRev 2 (crazy golf, 31 Oct 2026) and
 golfRev 1 (everything from "Play" to "Proofs") still replay and score exactly as before.
+
+## golfRev 7: a club strikes the ball (23 Dec 2026)
+
+Joe: show a golf club striking the ball on each shot, the club only. golfRev 6's holes, routes, levels, parts and stroke
+limits; the pin `minigolfPreClub` deals golfRev 6, which replays and scores exactly as before (sports-controls-legacy-check).
+
+- **The strike.** The stroke is let go on one tick (`MG_SWING`: it is counted, the ball waits) and the club meets the ball
+  `MG7_STRIKE_TICKS` (6 ticks, 0.1 s; Trial) later. From there the ball runs tick for tick as golfRev 6's struck on that
+  tick. Nothing can be played while the club comes down. The input log is golfRev 6's: putt or chip, direction and power on
+  the tick it was let go.
+- **The club** (`src/lib/arcade/golfClub.ts`, display only; the figures in `GOLF_CLUB` are Trial). A gold putter, or a steel
+  wedge for a chip, in both the view from above and the low 3D view: back with the pull, down to the ball's edge exactly on
+  the strike tick, through and away. No golfer. The camera stays low behind the ball until the strike.
+- **Pars.** Only a windmill reads the tick, so only a windmill hole's par can move. `scripts/minigolf-pars-v7.ts` plays every
+  windmill hole again at every level with golfRev 6's own rule (the human-limited elite bot's median), and checks each one
+  that moved with more runs on both stamps; the changed pars are in `src/lib/duel/minigolfParsV7.server.ts`, old and new.
+  Of 712 windmill holes and levels, 16 changed (level, bank hole, old → new):
+  Normal: 613 5 → 6, 617 5 → 4, 1110 4 → 3, 1513 3 → 4.
+  Hard: 1107 5 → 4.
+  Expert: 610 5 → 6, 613 6 → 5, 909 3 → 4, 1000 4 → 5, 1011 3 → 4, 1107 4 → 6, 1108 6 → 5, 1114 5 → 6, 1207 3 → 5, 1211 5 → 4, 1816 4 → 3.
+- **At the buzzer** a stroke already let go is struck, rolls out and counts once, even with the club still coming down.
+- **Proofs**: `minigolf-v7-check` (tick for tick against golfRev 6, every bank hole at every level and 60 deals a level at
+  200 through the server replay, the buzzer, the club shown).
 
 ## golfRev 6: the agreed gameplay decisions (22 Dec 2026)
 

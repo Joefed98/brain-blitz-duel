@@ -18,7 +18,7 @@ import {
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import type { ArenaAmbient, ArenaSceneView } from "@/lib/arcade/arenaScene.renderer";
-import { arcadeWorldPoint, arenaPointer, arenaSize } from "@/components/puzzles/tapMapping";
+import { arcadeWorldPoint, arenaPointer, arenaSize, isRotatedArena } from "@/components/puzzles/tapMapping";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { useGameKeys } from "@/lib/desktop";
@@ -159,7 +159,16 @@ interface Props<S, C> {
   turnedFooter?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
   /** Opt in to discarding an interrupted gesture instead of treating it as a release. */
   cancelPointer?: () => void;
-  pointer: (kind: "down" | "move" | "up", x: number, y: number) => PointerPayload | null;
+  /**
+   * Touches anywhere in the arena slot reach `pointer`, not only those on the world box (Cue Ball, poolRev 9: a view that
+   * fills the slot is aimed and pulled from anywhere in it, and a pull runs on past its foot). Points are then neither
+   * clamped to the world nor rounded to its px, so a slow drag loses nothing. Input mapping only.
+   */
+  wholeSlot?: boolean;
+  /** A second finger while the first is down (Cue Ball's pinch), in the same world points; it never queues an input. */
+  secondPointer?: (kind: "down" | "move" | "up", x: number, y: number, at: number) => void;
+  /** `at` is the touch's own time (ms, on performance.now()'s clock), for a gesture whose speed matters. */
+  pointer: (kind: "down" | "move" | "up", x: number, y: number, at: number) => PointerPayload | null;
   /**
    * A mouse moving over the canvas with no button held (computer layout; Bastion's aim follows the mouse). Never
    * called for touch or pen, and never while a pointer is down (that is `pointer`'s "move").
@@ -232,6 +241,35 @@ function placeThreeFill(host: HTMLElement, world: HTMLElement | null): void {
   if (node.dataset["box"] !== box) node.dataset["box"] = box;
 }
 
+/** The touch layer over the whole arena slot (`wholeSlot`): the same handlers as the canvas, past the world box's edges. */
+function SlotTouch({ touch }: { touch: React.HTMLAttributes<HTMLElement> }) {
+  const node = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = node.current;
+    const arena = el?.parentElement;
+    const slot = el?.closest<HTMLElement>("[data-arena-slot]");
+    if (!el || !arena || !slot) return;
+    const fit = () => {
+      // A turned arena keeps to its own box: the slot's sides are not its sides there.
+      if (isRotatedArena(arena)) {
+        el.style.inset = "0px";
+        return;
+      }
+      const a = arena.getBoundingClientRect();
+      const s = slot.getBoundingClientRect();
+      const out = (d: number) => `${Math.min(0, Math.round(d))}px`;
+      el.style.inset = `${out(s.top - a.top)} ${out(a.right - s.right)} ${out(a.bottom - s.bottom)} ${out(s.left - a.left)}`;
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(fit);
+    seen.observe(arena);
+    seen.observe(slot);
+    return () => seen.disconnect();
+  }, []);
+  return <div ref={node} data-slot-touch="" aria-hidden="true" className="absolute inset-0" style={{ touchAction: "none" }} {...touch} />;
+}
+
 export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   // Game controls (lib/gameControls.ts): "Click and drag" turns hover aiming off; input mapping only.
   const hoverAims = useContext(ControlSchemeContext) !== "drag";
@@ -252,6 +290,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const queue = useRef<PointerPayload[]>([]);
   const sent = useRef<string>("");
   const pointerId = useRef<number | null>(null);
+  const secondId = useRef<number | null>(null);
   const submitted = useRef(false);
   const [, forceRedraw] = useState(0);
   const [sceneKey, setSceneKey] = useState<string | number | undefined>(undefined);
@@ -335,6 +374,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     queue.current = [];
     sent.current = "";
     pointerId.current = null;
+    secondId.current = null;
     submitted.current = false;
     forceRedraw((n) => n + 1);
   }, [game, seed]);
@@ -659,7 +699,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     const { worldW, worldH } = propsRef.current;
     // Through the arena's own box: a rotated arena (desktop rotate mode) maps back through the turn.
     const at = arenaPointer(wrap.current, clientX, clientY);
-    const point = arcadeWorldPoint(at.box, at.x, at.y, worldW, worldH, clamp);
+    const point =
+      propsRef.current.wholeSlot && at.box && at.box.width >= 1
+        ? // To 1/64 of a world px: finer than a screen can say, without the box's own fractions.
+          { x: Math.round(((at.x - at.box.left) / at.box.width) * worldW * 64) / 64, y: Math.round(((at.y - at.box.top) / at.box.height) * worldH * 64) / 64 }
+        : arcadeWorldPoint(at.box, at.x, at.y, worldW, worldH, clamp);
     probeInput(point);
     return point;
   };
@@ -673,13 +717,19 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
 
   const blocked = () => props.locked || submitted.current || game.isOver(state.current);
 
-  const release = (event: React.PointerEvent<HTMLCanvasElement>) => {
+  const release = (event: React.PointerEvent<HTMLElement>) => {
+    if (secondId.current === event.pointerId) {
+      secondId.current = null;
+      const p = worldPoint(event.clientX, event.clientY, true);
+      if (p) props.secondPointer?.("up", p.x, p.y, event.timeStamp);
+      return;
+    }
     if (pointerId.current !== event.pointerId) return;
     pointerId.current = null;
     const cancelled = event.type !== "pointerup" && props.cancelPointer;
     const point = cancelled ? null : worldPoint(event.clientX, event.clientY, true);
     if (point && !blocked()) {
-      const payload = props.pointer("up", point.x, point.y);
+      const payload = props.pointer("up", point.x, point.y, event.timeStamp);
       if (payload) push(payload);
     } else props.cancelPointer?.();
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -692,6 +742,49 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     if (!handler || blocked()) return false;
     return handler(kind, key, push, state.current, event);
   }, enabled && Boolean(props.keys));
+
+  const touch = {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      event.preventDefault();
+      if (!blocked() && pointerId.current !== null && secondId.current === null && props.secondPointer) {
+        const second = worldPoint(event.clientX, event.clientY, true);
+        if (!second) return;
+        secondId.current = event.pointerId;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        props.secondPointer("down", second.x, second.y, event.timeStamp);
+        return;
+      }
+      if (blocked() || pointerId.current !== null || secondId.current !== null) return;
+      const point = worldPoint(event.clientX, event.clientY, false);
+      if (!point) return;
+      const payload = props.pointer("down", point.x, point.y, event.timeStamp);
+      if (!payload && !props.discrete) return;
+      pointerId.current = event.pointerId;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      if (payload) push(payload);
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+      if (secondId.current === event.pointerId) {
+        const second = worldPoint(event.clientX, event.clientY, true);
+        if (second) props.secondPointer?.("move", second.x, second.y, event.timeStamp);
+        return;
+      }
+      if (pointerId.current === null && props.hover && hoverAims && event.pointerType === "mouse" && !blocked()) {
+        const at = worldPoint(event.clientX, event.clientY, false);
+        const payload = at ? props.hover(at.x, at.y) : null;
+        if (payload) push(payload);
+        return;
+      }
+      if (blocked() || pointerId.current !== event.pointerId) return;
+      const point = worldPoint(event.clientX, event.clientY, true);
+      if (!point) return;
+      const payload = props.pointer("move", point.x, point.y, event.timeStamp);
+      if (payload) push(payload);
+    },
+    onPointerUp: release,
+    onPointerCancel: release,
+    onLostPointerCapture: props.cancelPointer ? release : undefined,
+  };
 
   const arena = (
     <div
@@ -736,34 +829,9 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         data-three-shown={three.shown ? "" : undefined}
         style={{ background: three.shown ? "transparent" : props.background, touchAction: "none" }}
         aria-label={props.label}
-        onPointerDown={(event) => {
-          event.preventDefault();
-          if (blocked() || pointerId.current !== null) return;
-          const point = worldPoint(event.clientX, event.clientY, false);
-          if (!point) return;
-          const payload = props.pointer("down", point.x, point.y);
-          if (!payload && !props.discrete) return;
-          pointerId.current = event.pointerId;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          if (payload) push(payload);
-        }}
-        onPointerMove={(event) => {
-          if (pointerId.current === null && props.hover && hoverAims && event.pointerType === "mouse" && !blocked()) {
-            const at = worldPoint(event.clientX, event.clientY, false);
-            const payload = at ? props.hover(at.x, at.y) : null;
-            if (payload) push(payload);
-            return;
-          }
-          if (blocked() || pointerId.current !== event.pointerId) return;
-          const point = worldPoint(event.clientX, event.clientY, true);
-          if (!point) return;
-          const payload = props.pointer("move", point.x, point.y);
-          if (payload) push(payload);
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onLostPointerCapture={props.cancelPointer ? release : undefined}
+        {...touch}
       />
+      {props.wholeSlot ? <SlotTouch touch={touch} /> : null}
       {typeof props.overlay === "function" ? props.overlay(push) : props.overlay}
       {liveScoreHost ? null : <p ref={liveScore} data-arcade-live-score="" className="sr-only" aria-live="polite" />}
       {liveScoreHost ? createPortal(<p ref={liveScore} data-arcade-live-score="" className="sr-only" aria-live="polite" />, liveScoreHost) : null}

@@ -1048,7 +1048,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // Puck Rush (puckRev 2, Dec 2026; docs/arcade-standard/puckrush.md "Levels"): plain data mirroring PR_LEVELS and PR2_TRIAL
   // (puckrush-check proves they agree). Distances in table units (the table is 2 wide, 3.6 long); the keeper's speed in
   // table units a tick, its lag (`delay`) in ticks. Every deal at every level is proved at 200 (the deal re-rolls a
-  // serve until a scoring shot is found on it).
+  // serve until a scoring shot is found on it). `goal` and `spin` are puckRev 1's and 2's: puckRev 3 (the stick) has no spin
+  // and plays every level on one goal width, PR3_TRIAL.goalHalf (0.8 wide).
   puckrush: {
     levels: {
       easy: { settings: { goal: 0.72, keeper: 0.14, reach: 0.08, keeperSpeed: 0.02, delay: 24, spin: 40, target: 8, pillars: 0, bar: false } },

@@ -9,7 +9,7 @@
  * (loc.x, loc.z, −loc.y). A 36 mm sensor fitted horizontally: the vertical field of view follows the field's aspect.
  */
 import { cameraMatrices, project, unproject, type CameraMatrices, type Vec3 } from "@/lib/three/projection";
-import { PR_U } from "./puckrush";
+import { PR3_TRIAL, PR_U } from "./puckrush";
 
 export interface PrCamSpec {
   loc: readonly [number, number, number];
@@ -17,9 +17,16 @@ export interface PrCamSpec {
   lens: number;
 }
 
+/** Which camera: the pull-back game's play view, the reveal's, or puckRev 3's play view (your whole half, for the stick). */
+export type PrCam = "play" | "reveal" | "stick";
+const camOf = (cam: boolean | PrCam): PrCam => (cam === true ? "reveal" : cam === false ? "play" : cam);
+
 /** The mockup's cameras (Blender z up, table units), picked by the field's aspect. */
-export function prCamSpec(width: number, height: number, reveal = false): PrCamSpec {
+export function prCamSpec(width: number, height: number, view: boolean | PrCam = false): PrCamSpec {
   const a = width / height;
+  const reveal = camOf(view) === "reveal";
+  // puckRev 3: higher and further back, so the stick and the thumb behind it stay on the table all over your half.
+  if (camOf(view) === "stick") return a < 0.62 ? { loc: [0, -2.6, 2.2], at: [0, -0.32, 0], lens: 55 } : { loc: [0, -2.6, 2.2], at: [0, -0.3, 0], lens: 50 };
   if (reveal) return a < 0.72 ? { loc: [0, -2.9, 3.6], at: [0, -0.25, 0], lens: 46 } : { loc: [0, -2.9, 3.6], at: [0, -0.1, 0], lens: 42 };
   if (a < 0.56) return { loc: [0, -2, 1.4], at: [0, -0.33, 0], lens: 50 };
   return { loc: [0, -2.05, 1.4], at: [0, -0.38, 0], lens: 50 };
@@ -28,11 +35,11 @@ export function prCamSpec(width: number, height: number, reveal = false): PrCamS
 const cache = new Map<string, CameraMatrices>();
 
 /** The camera's matrices for a field of `width` × `height` CSS px. */
-export function prCamera(width: number, height: number, reveal = false): CameraMatrices {
-  const key = `${width}x${height}:${reveal ? 1 : 0}`;
+export function prCamera(width: number, height: number, view: boolean | PrCam = false): CameraMatrices {
+  const key = `${width}x${height}:${camOf(view)}`;
   let cam = cache.get(key);
   if (!cam) {
-    const c = prCamSpec(width, height, reveal);
+    const c = prCamSpec(width, height, view);
     const fovY = (2 * Math.atan((18 / c.lens) * (height / width)) * 180) / Math.PI;
     const eye: Vec3 = [c.loc[0], c.loc[2], -c.loc[1]];
     const target: Vec3 = [c.at[0], c.at[2], -c.at[1]];
@@ -65,6 +72,18 @@ export function prScaleAt(cam: CameraMatrices, tx: number, ty: number, h = 0): n
 export function prTableAt(cam: CameraMatrices, sx: number, sy: number): { tx: number; ty: number } | null {
   const p = unproject(cam, sx, sy, 0);
   return p ? { tx: p[0], ty: -p[2] } : null;
+}
+
+/** How far ahead of the thumb the stick sits (table units), so the thumb never covers it; a mouse holds it by its centre. */
+export const PR_STICK_AHEAD = 0.2;
+
+/** puckRev 3's touch mapping: the table point (sim units) the stick should go to for a finger or mouse at a screen point. */
+export function prStickTarget(width: number, height: number, sx: number, sy: number, mouse: boolean): { a: number; b: number } | null {
+  const p = prTableAt(prCamera(width, height, "stick"), sx, sy);
+  if (!p) return null;
+  const x = Math.max(-PR3_TRIAL.stickX, Math.min(PR3_TRIAL.stickX, Math.round(p.tx * PR_U)));
+  const y = Math.max(PR3_TRIAL.stickLow, Math.min(PR3_TRIAL.stickHigh, Math.round((p.ty + (mouse ? 0 : PR_STICK_AHEAD)) * PR_U)));
+  return { a: x, b: y };
 }
 
 /** A circle on the table (centre, radius in table units, height h) as screen points (for outlines and rings). */

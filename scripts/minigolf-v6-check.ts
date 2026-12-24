@@ -45,6 +45,7 @@ import type { MinigolfPuzzleData } from "../src/lib/duel/types";
 import type { WitnessFile } from "./minigolf-holes-bank";
 import { FEATURES, featuresOf, HUMAN_PAUSE, playCourseV6, WITNESS_FILE_V6 } from "./minigolf-holes-bank-v6";
 
+setDealPin("minigolfPreClub", true);
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: boolean, label: string) {

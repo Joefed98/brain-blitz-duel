@@ -23,7 +23,7 @@ import { freekickDealSeedV7 } from "./freekickDealV7.server";
 import { freekickDealSeedV8 } from "./freekickDealV8.server";
 import { FREEKICK_REV_8, FREEKICK_REV_9 } from "@/lib/arcade/freekickV8";
 import { freekickDealSeed as freekickDealSeedV9 } from "./freekickDealV9.server";
-import { HOMERUN_REV_6, HOMERUN_REV_7, HOMERUN_REV_8, hrLevelOf } from "@/lib/arcade/homerunInnings";
+import { HOMERUN_REV_6, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, hrLevelOf } from "@/lib/arcade/homerunInnings";
 import { homerunDealSeedV6 } from "./homerunDealV6.server";
 import { homerunDealSeedV7 } from "./homerunDealV7.server";
 import { homerunDealSeedV8 } from "./homerunDealV8.server";
@@ -35,11 +35,12 @@ import { racingDealSeedV4Expert } from "./racingDealV4Expert.server";
 import { racingDealSeedV5Easy } from "./racingDealV5Easy.server";
 import { racingDealSeedV5Hard } from "./racingDealV5Hard.server";
 import { racingDealSeedV5Expert } from "./racingDealV5Expert.server";
-import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_AGREED, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, MG_V5_FIGURES, mgLevelOf, MG_LEVELS, MG_LEVEL_NAMES, type MgLevel } from "@/lib/arcade/minigolf";
+import { MINIGOLF_PARS_V7 } from "./minigolfParsV7.server";
+import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_AGREED, MINIGOLF_REV_CLUB, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, MG_V5_FIGURES, mgLevelOf, MG_LEVELS, MG_LEVEL_NAMES, type MgLevel } from "@/lib/arcade/minigolf";
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { MG_V6_ALL_FEATURES, MINIGOLF_HOLES_BANK_V6, type MinigolfHoleEntryV6 } from "./minigolfHolesBankV6.server";
-import { POOL_REV, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
+import { POOL_REV, POOL_REV_AGREED, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
 import { CURL6_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
@@ -52,7 +53,7 @@ import { POOL_BANK_V6 } from "./poolBankV6.server";
 import { POOL_BANK_V7 } from "./poolBankV7.server";
 import { POOL_BANK_V8 } from "./poolBankV8.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
-import { PUCKRUSH_REV, PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
+import { PUCKRUSH_REV, PUCKRUSH_REV_AGREED, PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
 import type { AlleyRollPuzzleData, PuckRushPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
 import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
 import { ringerDealSeedV3 } from "./ringerDealV3.server";
@@ -69,7 +70,9 @@ export function generateHomerun(level?: string | null): HomerunPuzzleData {
   const l = hrLevelOf(level);
   // homerunRev 8 (22 Dec 2026, the agreed gameplay decisions): runs, hits and walks alone score; every level deals from its
   // own proved deal (homerunDealV8.server.ts). Checks written for homerunRev 7 pin homerunPreV8.
-  if (!dealPinned("homerunPreV7") && !dealPinned("homerunPreV8")) return { type: "homerun", seed: homerunDealSeedV8(arcadeSeed(), l), homerunRev: HOMERUN_REV_8, ...(l !== "normal" ? { level: l } : {}) };
+  // homerunRev 9 (23 Dec 2026, the swipe is the swing): the same innings from the same deal, every seed proved again with
+  // smooth swipes alone and with full swipes alone (homerun-v9-check). Checks written for homerunRev 8 pin homerunPreSwipe.
+  if (!dealPinned("homerunPreV7") && !dealPinned("homerunPreV8")) return { type: "homerun", seed: homerunDealSeedV8(arcadeSeed(), l), homerunRev: dealPinned("homerunPreSwipe") ? HOMERUN_REV_8 : HOMERUN_REV_9, ...(l !== "normal" ? { level: l } : {}) };
   // Comebacks build 2 (18 Dec 2026): Home Run returns on homerunRev 7 at every level (Normal stamped with no `level`
   // field) from its own proved deal (homerunDealV7.server.ts). Checks written for the stamps before pin homerunPreV7.
   if (!dealPinned("homerunPreV7")) return { type: "homerun", seed: homerunDealSeedV7(arcadeSeed(), l), homerunRev: HOMERUN_REV_7, ...(l !== "normal" ? { level: l } : {}) };
@@ -227,6 +230,9 @@ export function generateMinigolf(level: unknown = "normal"): MinigolfPuzzleData 
   // written for golfRev 5 pin minigolfPreAgreed; every earlier era deals as it did.
   if (!dealPinned("minigolfPreAgreed") && !dealPinned("minigolfPreSig") && !dealPinned("minigolfPreD6") && !dealPinned("d6PreLevels")) {
     const v6 = pickMinigolfHolesV6(lv, arcadeSeed);
+    // golfRev 7 (23 Dec 2026, the club strikes the ball 0.1 s after the stroke is let go): the same holes and routes, and
+    // the pars the swing moved at the windmills (minigolfParsV7.server.ts). Checks written for golfRev 6 pin minigolfPreClub.
+    if (!dealPinned("minigolfPreClub")) return { type: "minigolf", seed, golfRev: MINIGOLF_REV_CLUB, holes: v6.map((e) => e.id), pars: v6.map((e) => MINIGOLF_PARS_V7[`${e.id}:${lv}`] ?? e.pars[at]!), ...(lv === "normal" ? {} : { level: lv }) };
     return { type: "minigolf", seed, golfRev: MINIGOLF_REV_AGREED, holes: v6.map((e) => e.id), pars: v6.map((e) => e.pars[at]!), ...(lv === "normal" ? {} : { level: lv }) };
   }
   // golfRev 5 (the signed Sports redesign, Dec 2026): par from a strong human-limit player's score, the landing pads and
@@ -273,8 +279,10 @@ export function generatePool(level?: string | null): PoolPuzzleData {
   // poolRev 8 (22 Dec 2026, the agreed gameplay decisions): a proved bank a level (poolBankV8.server.ts, pool-bank-v8.ts).
   // Checks written for poolRev 7 pin poolPreAgreed (poolRev 7 from its bank, exactly as before).
   if (dealPinned("poolPreAgreed")) return { type: "pool", seed: POOL_BANK_V7[arcadeSeed() % POOL_BANK_V7.length]!, poolRev: POOL_REV_BIG_BALL };
+  // poolRev 9 (23 Dec 2026, the one cue action) deals the same bank: the table is poolRev 8's. Checks written for poolRev 8
+  // pin poolPreCue.
   const bank = POOL_BANK_V8[level === "easy" || level === "hard" || level === "expert" ? level : "normal"];
-  return { type: "pool", seed: bank[arcadeSeed() % bank.length]!, poolRev: POOL_REV };
+  return { type: "pool", seed: bank[arcadeSeed() % bank.length]!, poolRev: dealPinned("poolPreCue") ? POOL_REV_AGREED : POOL_REV };
 }
 
 export function generateCurling(level?: string | null): CurlingPuzzleData {
@@ -328,5 +336,7 @@ export function generatePuckRush(): PuckRushPuzzleData {
   // oracle plays those shots through the server's replay; puckrush-check). The level is stamped by the deal itself.
   // puckRev 2 (22 Dec 2026, the agreed gameplay decisions): the same, each serve proved with its own obstacles by any goal
   // (puckrush-v2-check). Checks written for puckRev 1 pin puckrushPreAgreed.
-  return { type: "puckrush", seed: arcadeSeed(), puckRev: dealPinned("puckrushPreAgreed") ? PUCKRUSH_REV : PUCKRUSH_REV_DEALT };
+  // puckRev 3 (23 Dec 2026, the stick): the same, each serve proved by a plain strike of the stick at a hand's pace, with a
+  // degree and three ticks to spare (puckrush-v3-check). Checks written for puckRev 2 pin puckrushPreStick.
+  return { type: "puckrush", seed: arcadeSeed(), puckRev: dealPinned("puckrushPreAgreed") ? PUCKRUSH_REV : dealPinned("puckrushPreStick") ? PUCKRUSH_REV_AGREED : PUCKRUSH_REV_DEALT };
 }

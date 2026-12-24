@@ -284,7 +284,7 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `alleyroll.goldCup` | Ringer | The ball drops into the moving gold cup, 150 (with a `success` haptic; rev 2) | `arc_fair_bell` (0.9) | 0–9 | 400 ms |
 | `alleyroll.gutter` | Ringer | The ball misses every cup | `arc_fair_thud` (0.7) | 0–9 | 160 ms |
 | `alleyroll.streak` | Ringer | A ball keeps the roll streak going (30 or more after 30 or more; 40 on rev 1) | `combo` (0.6) | 0–8 | 300 ms |
-| `puckrush.shot` | Puck Rush | A shot leaves the mallet | `arc_wood_knock` (0.9, rate 1.2) | 10–25 | 300 ms |
+| `puckrush.shot` | Puck Rush | A shot leaves the mallet; on `puckRev` 3 every hit, louder the harder it is | `arc_wood_knock` (0.9, rate 1.2; `puckRev` 3 0.25–0.9, rate 1–1.2) | 10–25 | 300 ms |
 | `puckrush.rail` | Puck Rush | The puck banks off a side rail (at most one per frame) | `arc_bounce` (0.7, rate 1.1, overlapping) | 0–25 | 200 ms |
 | `puckrush.save` | Puck Rush | The keeper stops the puck (with an `impact` haptic) | `arc_clank` (0.85) | 0–15 | 300 ms |
 | `puckrush.goal` | Puck Rush | A goal (with a `success` haptic) | `arc_fair_sting` (0.95) | 0–12 | 700 ms |

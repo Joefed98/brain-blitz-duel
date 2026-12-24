@@ -2423,7 +2423,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Puck Rush (puckRev 1, Dec 2026): the shots are replayed on the stored seed and level; only that scores.
+    // Puck Rush (puckRev 1 to 3, Dec 2026): the shots, or the stick's path on puckRev 3, are replayed on the stored seed and level; only that scores.
     case "puckrush": {
       const replayStart = performance.now();
       const run = replayPuckRushRun(puzzle.seed, answer, puzzle.puckRev, puzzle.level);

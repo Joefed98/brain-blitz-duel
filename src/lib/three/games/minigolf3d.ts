@@ -73,11 +73,13 @@ import {
   mgInSandV3,
   mgInWaterV3,
   mgMillAngle,
+  MINIGOLF_REV_CLUB,
   type MgHole,
   type MinigolfState,
 } from "@/lib/arcade/minigolf";
+import { golfClubPose } from "@/lib/arcade/golfClub";
 import { V3_SAIL_W } from "@/lib/arcade/minigolfHolesV3";
-import { MG5_MAP_BTN, MG5_VIEW_H, MG_PRESENT, drawMinigolfHudV5, mg5CardAge, mg5Hole, mg5Outcome, mg5PlanMarks, mg5PlanRect, mg5Preview, mg5StartShrink, mg5Track } from "@/lib/arcade/minigolfV5.renderer";
+import { MG5_MAP_BTN, MG5_VIEW_H, MG_PRESENT, drawMinigolfHudV5, mg5CardAge, mg5Hole, mg5Outcome, mg5PlanMarks, mg5PlanRect, mg5Preview, mg5StartShrink, mg5Track, MG_PRESENT_TIP } from "@/lib/arcade/minigolfV5.renderer";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import { project, type CameraMatrices, type Vec3 } from "../projection";
@@ -85,6 +87,8 @@ import type { ThreeView, ThreeViewModule } from "../view";
 import { MG3D_BALL_R, MG3D_M, MG3D_PIN_H, mg3dBallLift, mg3dCamera, mg3dPlanCamera, mg3dPoint, mg3dUnits, mg3dViewDir, mg3dWalls } from "./minigolf3dLayout";
 
 const M = MG3D_M;
+/** golfRev 7: the height the club swings about (m), where the hands hold it. */
+const CLUB_PIVOT = 0.8;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (k: number) => {
   const t = clamp(k, 0, 1);
@@ -901,6 +905,8 @@ class MinigolfView implements ThreeView<MinigolfState> {
   private readonly ball: Mesh;
   private readonly halo: Mesh;
   private readonly putter: Group;
+  /** golfRev 7's club for a chip. */
+  private readonly wedge: Group;
   private readonly dots: Mesh[] = [];
   private readonly shadows: Mesh[] = [];
   private readonly ring: Mesh;
@@ -980,6 +986,15 @@ class MinigolfView implements ThreeView<MinigolfState> {
     grip.quaternion.copy(shaft.quaternion);
     this.putter.add(grip);
     scene.add(this.putter);
+    // golfRev 7's wedge: the putter's shaft and grip on a lofted steel blade.
+    this.wedge = new Group();
+    const blade = new Mesh(new BoxGeometry(0.13, 0.085, 0.016), new MeshStandardMaterial({ color: 0xaeb6c4, metalness: 0.85, roughness: 0.28 }));
+    blade.position.set(-0.05, 0.036, -0.002);
+    blade.rotation.x = -0.85;
+    blade.castShadow = true;
+    this.wedge.add(blade, shaft.clone(), grip.clone());
+    this.wedge.visible = false;
+    scene.add(this.wedge);
     // The aim preview: dots on the felt or in the air (with their shadows), the gold ring.
     const dotGeo = new SphereGeometry(0.022, 10, 8);
     const dotMat = new MeshBasicMaterial({ color: 0xfff1c4, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false });
@@ -1140,7 +1155,25 @@ class MinigolfView implements ThreeView<MinigolfState> {
     const aim = aiming ? MG_PRESENT.aim : null;
     const dir = aim ? { x: aim.dx, y: aim.dy } : fwd;
     this.putter.visible = aiming;
-    if (aiming) {
+    this.wedge.visible = false;
+    if (s.rev >= MINIGOLF_REV_CLUB) {
+      // The club swings about its grip: back with the pull, down to the ball on the strike tick, through and away.
+      const c = mg5CardAge(s) < 0 && mg5StartShrink(s) >= 1 ? golfClubPose(s, aim ? { ...aim } : { dx: fwd.x, dy: fwd.y, power: 0, chip: MG_PRESENT_TIP.chip }, MG_PRESENT_TIP.chip) : null;
+      this.putter.visible = !!c && !c.chip;
+      this.wedge.visible = !!c && c.chip;
+      if (c) {
+        const g = c.chip ? this.wedge : this.putter;
+        const from = mg3dUnits(c.x, c.y);
+        // The head's face (its half depth ahead of the group) sits `back` behind the ball's edge.
+        const reach = MG3D_BALL_R + 0.025;
+        const th = Math.asin(clamp((c.back * M) / CLUB_PIVOT, -0.95, 0.95));
+        const d = reach + CLUB_PIVOT * Math.sin(th);
+        g.position.set(from[0] - c.dx * d, CLUB_PIVOT * (1 - Math.cos(th)) + c.lift * (c.chip ? 0.12 : 0.05) + (1 - c.alpha) * 1.2, from[2] - c.dy * d);
+        g.rotation.order = "YXZ";
+        g.rotation.y = Math.atan2(c.dx, c.dy);
+        g.rotation.x = th;
+      }
+    } else if (aiming) {
       const back = 0.12 + (aim && !aim.chip ? aim.power * 0.1 : 0);
       this.putter.position.set(bp[0] - dir.x * back, 0, bp[2] - dir.y * back);
       this.putter.rotation.y = Math.atan2(dir.x, dir.y);
@@ -1211,6 +1244,7 @@ class MinigolfView implements ThreeView<MinigolfState> {
       if (rw > 4 && rh > 4) {
         const r = this.host.renderer;
         this.putter.visible = false;
+        this.wedge.visible = false;
         for (const d of this.dots) d.visible = false;
         for (const fl of this.shadows) {
           fl.visible = false;

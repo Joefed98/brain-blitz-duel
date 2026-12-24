@@ -1,6 +1,6 @@
 /**
- * Puck Rush round plumbing (puckRev 1 and 2): the phone sends its shots with the sim tick each applied on; the server replays
- * them with the STORED seed and level (makeArcadeRun) and keeps its own score. The level is the stored puzzle's `level`
+ * Puck Rush round plumbing (puckRev 1 to 3): the phone sends its shots (puckRev 3: where the thumb holds the stick, at most
+ * once a tick and only when it changes) with the sim tick each applied on; the server replays them with the STORED seed and level (makeArcadeRun) and keeps its own score. The level is the stored puzzle's `level`
  * (puzzleLevel; none: Normal): its table plays in the sim, never the registry's.
  */
 import {

@@ -46,6 +46,23 @@ export const HOMERUN_REV_7 = 7;
  * timing. Its own settings keys ("easy8" … "expert8").
  */
 export const HOMERUN_REV_8 = 8;
+/**
+ * homerunRev 9 (23 Dec 2026, Joe: the swipe is the swing; docs/gameplay/games/homerun.md): rev 8's innings, pitches,
+ * fielders and scoring with one control. No Contact or Power to pick: the bat starts on the tick the swipe starts
+ * (HR9_INPUT_START) and meets the plate HOMERUN_SWING_TICKS later; the swipe's direction is the aim, its moment the
+ * timing and its speed the strength (HR9_INPUT_SWING, read a moment later, before the bat arrives). Strength blends in a
+ * straight line from rev 8's Contact (a smooth swipe) to its Power (a full one). Its own settings keys ("easy9" …).
+ */
+export const HOMERUN_REV_9 = 9;
+/** homerunRev 9's figures, all for Joe's tuning (Trial). Speeds are in px a second of the 390-wide play view. */
+export const HR9_TRIAL = {
+  /** A swipe this fast or slower is a smooth swing: the widest window, the shortest hits. */
+  smooth: 700,
+  /** A swipe this fast or faster is a full swing: the tightest window, the longest hits. */
+  full: 2000,
+  /** The direction and speed are read this many ticks after the swipe starts (or as the finger lifts, if sooner). */
+  readTicks: 3,
+} as const;
 
 /* ------------------------------------------------------------------ levels */
 
@@ -53,17 +70,19 @@ export const HOMERUN_REV_8 = 8;
 export type HrLevel = "easy" | "normal" | "hard" | "expert";
 export const HR_LEVELS: readonly HrLevel[] = ["easy", "normal", "hard", "expert"];
 /** A settings key: a level, or a D6 level on homerunRev 6 (its own settings). */
-export type HrPlayLevel = HrLevel | "easy6" | "hard6" | "expert6" | "easy7" | "normal7" | "hard7" | "expert7" | "easy8" | "normal8" | "hard8" | "expert8";
+export type HrPlayLevel = HrLevel | "easy6" | "hard6" | "expert6" | "easy7" | "normal7" | "hard7" | "expert7" | "easy8" | "normal8" | "hard8" | "expert8" | "easy9" | "normal9" | "hard9" | "expert9";
 
 /** The settings key a round plays: homerunRev 6's levels their D6 keys, anything else its level (Normal by default). */
 export function hrPlayLevel(level: unknown, rev: number | null | undefined): HrPlayLevel {
   const l = hrLevelOf(level);
+  if ((rev ?? 0) >= HOMERUN_REV_9) return `${l}9`;
   if ((rev ?? 0) >= HOMERUN_REV_8) return `${l}8`;
   if ((rev ?? 0) >= HOMERUN_REV_7) return `${l}7`;
   return (rev ?? 0) >= HOMERUN_REV_6 && l !== "normal" ? `${l}6` : l;
 }
 /** The level a settings key belongs to. */
 export function hrBaseLevel(level: HrPlayLevel): HrLevel {
+  if (level === "easy9" || level === "normal9" || level === "hard9" || level === "expert9") return level.slice(0, -1) as HrLevel;
   if (level === "easy8" || level === "normal8" || level === "hard8" || level === "expert8") return level.slice(0, -1) as HrLevel;
   if (level === "easy7" || level === "normal7" || level === "hard7" || level === "expert7") return level.slice(0, -1) as HrLevel;
   return level === "easy6" ? "easy" : level === "hard6" ? "hard" : level === "expert6" ? "expert" : level;
@@ -96,6 +115,8 @@ export interface HrLevelSettings {
   v7?: true;
   /** homerunRev 8 (always with `v7`: the same plan and swing): its scoring counts hits and walks, and a full innings ends. */
   v8?: true;
+  /** homerunRev 9 (always with `v7` and `v8`): one swipe is the swing, its speed the strength between the two windows. */
+  v9?: true;
   /** homerunRev 7: the pitch kinds dealt (a seeded pick from this list), the shift (0 straight up every batter, 1 pull,
    * straight or oppo per batter, 2 the same deeper), pitches that tunnel (display), the arm slot changing (display),
    * the centre fielder climbing the wall (a home run within his reach and HR7_CLIMB_FT of the wall is caught), and the
@@ -140,6 +161,11 @@ export const HR_LEVEL_SETTINGS: Readonly<Record<HrPlayLevel, HrLevelSettings>> =
   normal8: { v7: true, v8: true, kinds: [0, 0, 1, 3, 4, 5], flight: { 0: [40, 45], 1: [52, 58], 3: [62, 70], 4: [46, 50], 5: [48, 52] }, balls: 7, winContact: 6, winPower: 4, perfect: 1, bend: 1000, reach: 900, ballOff: [8, 26], shift: 1, lens: true, slot: true, climb: true },
   hard8: { v7: true, v8: true, kinds: [0, 0, 1, 3, 4, 5], flight: { 0: [34, 37], 1: [46, 50], 3: [58, 63], 4: [40, 43], 5: [42, 46] }, balls: 8, winContact: 5, winPower: 3, perfect: 1, bend: 1200, reach: 1000, ballOff: [6, 20], shift: 1, tunnel: true, slot: true, climb: true },
   expert8: { v7: true, v8: true, kinds: [0, 1, 3, 4, 5], flight: { 0: [32, 35], 1: [44, 48], 3: [56, 61], 4: [38, 41], 5: [40, 43] }, balls: 8, winContact: 4, winPower: 2, perfect: 1, bend: 1400, reach: 1050, ballOff: [5, 17], shift: 2, tunnel: true, slot: true, climb: true },
+  // homerunRev 9: rev 8's levels exactly; `winContact` is a smooth swipe's window, `winPower` a full one's.
+  easy9: { v7: true, v8: true, v9: true, kinds: [0, 0, 3, 3], flight: { 0: [48, 54], 3: [62, 70] }, balls: 6, winContact: 8, winPower: 6, perfect: 2, bend: 400, reach: 700, ballOff: [10, 30], shift: 0, ring: true, lens: true },
+  normal9: { v7: true, v8: true, v9: true, kinds: [0, 0, 1, 3, 4, 5], flight: { 0: [40, 45], 1: [52, 58], 3: [62, 70], 4: [46, 50], 5: [48, 52] }, balls: 7, winContact: 6, winPower: 4, perfect: 1, bend: 1000, reach: 900, ballOff: [8, 26], shift: 1, lens: true, slot: true, climb: true },
+  hard9: { v7: true, v8: true, v9: true, kinds: [0, 0, 1, 3, 4, 5], flight: { 0: [34, 37], 1: [46, 50], 3: [58, 63], 4: [40, 43], 5: [42, 46] }, balls: 8, winContact: 5, winPower: 3, perfect: 1, bend: 1200, reach: 1000, ballOff: [6, 20], shift: 1, tunnel: true, slot: true, climb: true },
+  expert9: { v7: true, v8: true, v9: true, kinds: [0, 1, 3, 4, 5], flight: { 0: [32, 35], 1: [44, 48], 3: [56, 61], 4: [38, 41], 5: [40, 43] }, balls: 8, winContact: 4, winPower: 2, perfect: 1, bend: 1400, reach: 1050, ballOff: [5, 17], shift: 2, tunnel: true, slot: true, climb: true },
 };
 
 export function hrLevelOf(value: unknown): HrLevel {
@@ -199,6 +225,10 @@ export const HR5_SWING_EARLY = 12;
 /** Input kinds: the swing choice (rev 3's kind 2, a = 0 Contact / 1 Power) and the swing (a = the aim angle). */
 export const HR5_INPUT_MODE = 2;
 export const HR5_INPUT_SWING = 5;
+/** homerunRev 9's inputs: the swipe starts (a = its first direction), then its direction (a) and speed (b, px a second). */
+export const HR9_INPUT_START = 6;
+export const HR9_INPUT_SWING = 8;
+export const HR9_SPEED_MAX = 6000;
 export const HR5_MODE_CONTACT = 0;
 export const HR5_MODE_POWER = 1;
 /** The aim's range (tenths of a degree of swipe, + = up and left = pulled to left field). */
@@ -470,12 +500,19 @@ export interface Hr5Hit {
   /** homerunRev 7: the batter's fielders (plan.fielders index), and a base hit in a lit gap. */
   fb?: number;
   gap?: boolean;
+  /** homerunRev 9: the swing's strength, per mille from a smooth swipe (0) to a full one (1000). */
+  sp?: number;
+}
+
+/** homerunRev 9: a swipe's strength from its speed (px a second), 0 … 1000. */
+export function hr9Strength(speed: number): number {
+  return clampInt(Math.trunc(((speed - HR9_TRIAL.smooth) * 1000) / (HR9_TRIAL.full - HR9_TRIAL.smooth)), 0, 1000);
 }
 
 /** A swing's result against pitch `i`, before the count and the runners. */
-export function hr5Contact(plan: Hr5Plan, level: HrPlayLevel, i: number, release: number, swingTick: number, aim: number, mode: number, fb = i): Omit<Hr5Hit, "runs" | "bases" | "at" | "rel"> & { at: number } {
+export function hr5Contact(plan: Hr5Plan, level: HrPlayLevel, i: number, release: number, swingTick: number, aim: number, mode: number, fb = i, strength = 0): Omit<Hr5Hit, "runs" | "bases" | "at" | "rel"> & { at: number } {
   const L = HR_LEVEL_SETTINGS[level];
-  if (L.v7) return hr7Contact(plan, L, i, release, swingTick, aim, mode, fb);
+  if (L.v7) return hr7Contact(plan, L, i, release, swingTick, aim, mode, fb, strength);
   const p = plan.pitches[i]!;
   const arrive = release + p.flight;
   const contact = swingTick + SWING_TICKS;
@@ -507,24 +544,28 @@ export function hr5Contact(plan: Hr5Plan, level: HrPlayLevel, i: number, release
   return { ...base, out, q, feet, spray, perfect };
 }
 
-/** homerunRev 7's swing: rev 5's timing, carry and fielders, against the batter's shift, with the gap and the climb. */
-function hr7Contact(plan: Hr5Plan, L: HrLevelSettings, i: number, release: number, swingTick: number, aim: number, mode: number, fb: number): Omit<Hr5Hit, "runs" | "bases" | "at" | "rel"> & { at: number } {
+/** homerunRev 7's swing: rev 5's timing, carry and fielders, against the batter's shift, with the gap and the climb.
+ * homerunRev 9: its window, fall-off and carry lie between Contact's and Power's by the swipe's strength (0 is exactly
+ * Contact, 1000 exactly Power). */
+function hr7Contact(plan: Hr5Plan, L: HrLevelSettings, i: number, release: number, swingTick: number, aim: number, mode: number, fb: number, strength: number): Omit<Hr5Hit, "runs" | "bases" | "at" | "rel"> & { at: number } {
   const p = plan.pitches[i]!;
   const arrive = release + p.flight;
   const contact = swingTick + SWING_TICKS;
   const at = Math.max(contact, arrive);
   const dt = contact - arrive;
   const off = Math.abs(dt);
-  const power = mode === HR5_MODE_POWER;
+  const power = L.v9 ? strength >= 500 : mode === HR5_MODE_POWER;
+  /** Between a smooth swipe's figure and a full one's (homerunRev 9). */
+  const mix = (smooth: number, full: number) => smooth + Math.trunc(((full - smooth) * strength) / 1000);
   const win = power ? L.winPower : L.winContact;
-  const base = { i, st: swingTick, aim, m: mode, dt, at, c: -1, fb, gap: false };
-  if (off > win) return { ...base, out: HR5_WHIFF, q: 0, feet: 0, spray: 0, perfect: false };
+  const base = { i, st: swingTick, aim, m: L.v9 ? (power ? HR5_MODE_POWER : HR5_MODE_CONTACT) : mode, dt, at, c: -1, fb, gap: false, ...(L.v9 ? { sp: strength } : {}) };
+  if (L.v9 ? off * 1000 > L.winContact * 1000 - (L.winContact - L.winPower) * strength : off > win) return { ...base, out: HR5_WHIFF, q: 0, feet: 0, spray: 0, perfect: false };
   const past = Math.max(0, off - L.perfect);
-  let q = 1000 - past * (power ? FALL.power : FALL.contact);
+  let q = 1000 - past * (L.v9 ? mix(FALL.contact, FALL.power) : power ? FALL.power : FALL.contact);
   if (!p.zone) q = Math.trunc((q * HR5_CHASE_Q) / 1000);
   const perfect = past === 0 && p.zone;
   const spray = clampInt(aim, -HR5_AIM_MAX, HR5_AIM_MAX) - Math.sign(dt) * past * HR5_DRIFT;
-  const carry = power ? CARRY.power : CARRY.contact;
+  const carry = L.v9 ? [mix(CARRY.contact[0], CARRY.power[0]), mix(CARRY.contact[1], CARRY.power[1])] as const : power ? CARRY.power : CARRY.contact;
   let feet = carry[0] + Math.trunc((carry[1] * q) / 1000);
   if (q < HR5_GROUND_Q) feet = Math.trunc((feet * 40) / 100);
   if (Math.abs(spray) > FOUL_LINE) return { ...base, out: HR5_FOUL, q, feet: 0, spray, perfect: false };
@@ -580,9 +621,13 @@ export interface Hr5Inn {
   phits?: number;
   /** homerunRev 8: the innings' hits and walks so far (a fielder's choice is an out, not a hit). */
   onBase?: number;
+  /** homerunRev 9: the current swing's strength (per mille), and whether its swipe has been read yet. */
+  sp?: number;
+  rd?: number;
 }
 
 export function hr5InitInn(level: HrPlayLevel): Hr5Inn {
+  if (HR_LEVEL_SETTINGS[level].v9) return { ...hr5InitInnBase(level), release: HR7_FIRST_RELEASE, b: 0, gaps: 0, phits: 0, onBase: 0, sp: 0, rd: 0 };
   if (HR_LEVEL_SETTINGS[level].v8) return { ...hr5InitInnBase(level), release: HR7_FIRST_RELEASE, b: 0, gaps: 0, phits: 0, onBase: 0 };
   if (HR_LEVEL_SETTINGS[level].v7) return { ...hr5InitInnBase(level), release: HR7_FIRST_RELEASE, b: 0, gaps: 0, phits: 0 };
   return hr5InitInnBase(level);
@@ -616,7 +661,7 @@ function walk(bases: number): { runs: number; bases: number } {
 
 /** The pitch's result applied to the count, the runners and the totals. */
 function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: number, plan: Hr5Plan): Hr5Inn {
-  const n: Hr5Inn = { ...inn, st: -1, aim: 0, hits: inn.hits };
+  const n: Hr5Inn = { ...inn, st: -1, aim: 0, hits: inn.hits, ...(inn.sp !== undefined ? { sp: 0, rd: 0 } : {}) };
   let runs = 0;
   let endAt = false;
   let out = hit.out;
@@ -702,7 +747,7 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
 }
 
 /** One tick of the innings (the caller has already moved `tick` on). Returns the new innings. */
-export function hr5Step(inn: Hr5Inn, tick: number, seed: number, input: { k: number; a: number } | null): { inn: Hr5Inn; acted: boolean } {
+export function hr5Step(inn: Hr5Inn, tick: number, seed: number, input: { k: number; a: number; b?: number } | null): { inn: Hr5Inn; acted: boolean } {
   let n = inn;
   let acted = false;
   if (n.endAt > 0 || tick >= HR5_RUN_TICKS) {
@@ -713,12 +758,20 @@ export function hr5Step(inn: Hr5Inn, tick: number, seed: number, input: { k: num
   // No new pitch in the clock's last HR5_END_HOLD ticks: the innings ends there (a pitch already thrown plays out), so
   // the end is always seen.
   if (n.st < 0 && tick < n.release - HR5_SWING_EARLY && tick >= HR5_RUN_TICKS - HR5_END_HOLD) return { inn: { ...n, endAt: tick }, acted: input !== null };
-  if (input && input.k === HR5_INPUT_MODE) {
+  const v9 = HR_LEVEL_SETTINGS[n.level].v9 === true;
+  if (v9 && input) {
+    acted = true;
+    const aim = clampInt(Math.trunc(input.a), -HR5_AIM_MAX, HR5_AIM_MAX);
+    if (input.k === HR9_INPUT_START && n.st < 0 && tick >= n.release - HR5_SWING_EARLY && n.i < HR5_PLAN_PITCHES) n = { ...n, st: tick, aim, sp: 0, rd: 0 };
+    // The swipe is read once, before the bat reaches the plate; anything later belongs to no swing.
+    else if (input.k === HR9_INPUT_SWING && n.st >= 0 && !n.rd && tick < n.st + SWING_TICKS) n = { ...n, aim, sp: hr9Strength(Math.trunc(input.b ?? 0)), rd: 1 };
+  }
+  if (!v9 && input && input.k === HR5_INPUT_MODE) {
     acted = true;
     n = { ...n, mode: input.a === HR5_MODE_POWER ? HR5_MODE_POWER : HR5_MODE_CONTACT };
   }
   if (tick === n.release) n = { ...n, pmode: n.mode };
-  if (input && input.k === HR5_INPUT_SWING) {
+  if (!v9 && input && input.k === HR5_INPUT_SWING) {
     acted = true;
     if (n.st < 0 && tick >= n.release - HR5_SWING_EARLY && n.i < HR5_PLAN_PITCHES) n = { ...n, st: tick, aim: clampInt(Math.trunc(input.a), -HR5_AIM_MAX, HR5_AIM_MAX) };
   }
@@ -726,10 +779,10 @@ export function hr5Step(inn: Hr5Inn, tick: number, seed: number, input: { k: num
   const p = plan.pitches[n.i]!;
   const arrive = n.release + p.flight;
   if (n.st >= 0) {
-    const hit = hr5Contact(plan, n.level, n.i, n.release, n.st, n.aim, n.pmode, n.b ?? n.i);
+    const hit = hr5Contact(plan, n.level, n.i, n.release, n.st, n.aim, n.pmode, n.b ?? n.i, n.sp ?? 0);
     if (tick >= hit.at) n = settle(n, hit, tick, plan);
   } else if (tick >= arrive + TAKE_TICKS) {
-    const taken = { i: n.i, st: -1, aim: 0, m: n.pmode, dt: 0, q: 0, feet: 0, spray: 0, c: -1, perfect: false, at: tick, out: p.zone ? HR5_STRIKE_CALLED : HR5_BALL, ...(n.b !== undefined ? { fb: n.b, gap: false } : {}) };
+    const taken = { i: n.i, st: -1, aim: 0, m: n.pmode, dt: 0, q: 0, feet: 0, spray: 0, c: -1, perfect: false, at: tick, out: p.zone ? HR5_STRIKE_CALLED : HR5_BALL, ...(n.b !== undefined ? { fb: n.b, gap: false } : {}), ...(v9 ? { sp: 0 } : {}) };
     n = settle(n, taken, tick, plan);
   }
   return { inn: n, acted };

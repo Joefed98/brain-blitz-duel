@@ -30,6 +30,7 @@ import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import { poolLevelLine } from "../src/puzzles/pool";
 import { lvOf, playV8, POOL_V8_LEVELS, POOL_WITNESS_V8, type PoolLevelName } from "./pool-bank-v8";
 
+setDealPin("poolPreCue", true);
 let passes = 0;
 let failures = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -82,7 +83,7 @@ let cushionSetups = 0;
   const was = setDealPin("poolPreAgreed", true);
   const p = generatePuzzle("pool", {}) as { seed: number; poolRev?: number };
   setDealPin("poolPreAgreed", was);
-  ok(p.poolRev === 7 && POOL_BANK_V7.includes(p.seed) && POOL_REV === 8, "pinned, rooms deal poolRev 7 from its own bank");
+  ok(p.poolRev === 7 && POOL_BANK_V7.includes(p.seed) && POOL_REV === 9, "pinned, rooms deal poolRev 7 from its own bank");
   const spread = POOL_V8_LEVELS.map((level) => {
     let least = Infinity, low = 0;
     for (const seed of POOL_BANK_V8[level]) {

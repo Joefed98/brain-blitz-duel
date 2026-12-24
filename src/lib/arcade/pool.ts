@@ -73,8 +73,14 @@ import { bounceSeg, collideEqual, idiv, ilen, rollFriction, sumInts, type Seg, t
 
 /* ================================ Constants ================================ */
 
-/** The revision rooms deal: poolRev 8 (22 Dec 2026, the agreed gameplay decisions). */
-export const POOL_REV = 8;
+/** The revision rooms deal: poolRev 9 (23 Dec 2026, the one cue action). */
+export const POOL_REV = 9;
+/**
+ * poolRev 9: poolRev 8's table, balls, physics, scoring, levels and input exactly; the cue is pulled back and pushed through
+ * by hand, from behind the white or from above (poolCue.ts: input mapping and camera only). A new stamp because the shot
+ * is made differently; the replay of a shot is poolRev 8's.
+ */
+export const POOL_REV_CUE = 9;
 /** poolRev 8: your balls, the black and position alone, position by the next clear pot (the agreed gameplay decisions). */
 export const POOL_REV_AGREED = 8;
 /** poolRev 7: poolRev 6 with the sim's ball radius raised to the gallery's proportion (Joe's round-2 review of #764). */
@@ -92,7 +98,7 @@ export const POOL_REV_V2 = 2;
 /** The first revision (30 Oct 2026): its encoding, physics and bank are kept exactly for stored rounds. */
 export const POOL_REV_V1 = 1;
 /** A stored revision as the sim reads it: 3 or 2 as stored, else 1 (unstamped rounds were dealt as 1). */
-export const poolRevOf = (rev?: number | null): number => (rev === 8 ? 8 : rev === 7 ? 7 : rev === 6 ? 6 : rev === 5 ? 5 : rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1);
+export const poolRevOf = (rev?: number | null): number => (rev === 9 ? 9 : rev === 8 ? 8 : rev === 7 ? 7 : rev === 6 ? 6 : rev === 5 ? 5 : rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1);
 export const POOL_RUN_S = 120;
 export const POOL_RUN_TICKS = POOL_RUN_S * 60;
 /** poolRev 4's run: 90 s. */
@@ -1040,7 +1046,7 @@ function stepState(prev: PoolState, input: ArcadeInputEvent | null): PoolState {
 
 /** Each part of a state, the core first (fouls are the penalty, outside the parts). */
 export function poolStdParts(s: PoolState): StdPart[] | null {
-  if (s.rev !== 1 && s.rev !== 2 && s.rev !== 3 && s.rev !== 4 && s.rev !== 5 && s.rev !== 6 && s.rev !== 7 && s.rev !== 8) return null;
+  if (s.rev !== 1 && s.rev !== 2 && s.rev !== 3 && s.rev !== 4 && s.rev !== 5 && s.rev !== 6 && s.rev !== 7 && s.rev !== 8 && s.rev !== 9) return null;
   const spec = poolStdSpecFor(s.rev);
   const legal = s.black === 1;
   if (s.rev >= POOL_REV_AGREED) {

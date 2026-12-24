@@ -20,7 +20,7 @@
  * MG5_TIP_GAP clear above the tip's top (and so above the Putt / Chip switch under it) on the canvas it is drawn on
  * (`Mg3dFit`: where the world box sits in the canvas), and the roll starts from that same view.
  */
-import { MG_AIM, MG_BALL_R, MG_CHIP_PEAK_PX, MG_DONE, MG_PAUSE, MG_ROLL, MINIGOLF_HOLES, MINIGOLF_W, type MgHole, type MinigolfState } from "@/lib/arcade/minigolf";
+import { MG_AIM, MG_BALL_R, MG_CHIP_PEAK_PX, MG_DONE, MG_PAUSE, MG_ROLL, MG_SWING, MINIGOLF_HOLES, MINIGOLF_W, type MgHole, type MinigolfState } from "@/lib/arcade/minigolf";
 import { MG5_TIP_FOOT, MG5_TIP_GAP, MG5_VIEW_H } from "@/lib/arcade/minigolfV5.renderer";
 import { cameraMatrices, project, type CameraMatrices, type CameraPose, type Vec3 } from "../projection";
 
@@ -101,7 +101,8 @@ export type Mg3dShot = "aim" | "roll" | "win" | "rest";
 export function mg3dShot(s: MinigolfState): Mg3dShot {
   if (s.over && s.holed[MINIGOLF_HOLES - 1] === 1) return "win";
   if (s.over || s.phase === MG_PAUSE || s.phase === MG_DONE) return "rest";
-  if (s.phase === MG_AIM) return "aim";
+  // golfRev 7: the club comes down in the same low view; the roll starts when it strikes.
+  if (s.phase === MG_AIM || s.phase === MG_SWING) return "aim";
   return "roll";
 }
 

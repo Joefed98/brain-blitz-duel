@@ -41,6 +41,7 @@ import {
   MG_DONE,
   MG_PAUSE,
   MG_ROLL,
+  MINIGOLF_REV_CLUB,
   MINIGOLF_H,
   MINIGOLF_HOLES,
   mgStrokeLimit,
@@ -2207,8 +2208,11 @@ function drawCourseV3(ctx: CanvasRenderingContext2D, s: MinigolfState, aim: Mini
   const by = px(s.y);
   const t = s.tick;
 
-  // The Captain, under the ball and the aim: addressing it while aiming, following through after the strike.
-  if (!holedNow && s.phase === MG_AIM) {
+  // The Captain, under the ball and the aim: addressing it while aiming, following through after the strike. golfRev 7
+  // shows the club alone (Joe, 23 Dec 2026), drawn over the ball by its own view (minigolfV5.renderer.ts drawGolfClub2D).
+  if (s.rev >= MINIGOLF_REV_CLUB) {
+    // No golfer.
+  } else if (!holedNow && s.phase === MG_AIM) {
     let dx = aim?.dx ?? 0;
     let dy = aim?.dy ?? 0;
     if (!aim) {

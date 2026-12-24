@@ -36,9 +36,12 @@ import {
   type PoolBall,
   type PoolState,
   POOL_REV_AGREED,
+  POOL_REV_CUE,
   poolNeedFor,
 } from "./pool";
 import { drawPool, drawPoolBallShadowed, drawPoolCueStick, type PoolAim } from "./pool.renderer";
+import { PoolCamera } from "./poolCue";
+import { POOL_TURNS } from "./poolTurn";
 import type { GameLook } from "./skins/look";
 
 const FONT = (size: number, weight = 800) => `${weight} ${size}px Archivo, system-ui, sans-serif`;
@@ -72,6 +75,11 @@ export const POOL_PRESENT: {
   aim: PoolAim | null;
   /** The stage's: the aim for a state (and the stage notes the state it saw), for the 3D view, which draws without it. */
   aimFor: ((s: PoolState) => PoolAim | null) | null;
+  /** poolRev 9 (poolCue.ts): the camera between the white and the table's plan; the way it faces (radians, the aim's own). */
+  cam: PoolCamera;
+  facing: ((nowMs: number) => number | null) | null;
+  /** poolRev 9: the stage's own paint, once a drawn frame (the corner map, the tray and the gauge). */
+  painted: ((s: PoolState, nowMs: number) => void) | null;
   seed: number;
   lastTick: number;
   shot: number;
@@ -79,7 +87,7 @@ export const POOL_PRESENT: {
   start: TrackFrame | null;
   track: TrackFrame[];
   endAt: number;
-} = { three: false, toView: null, toSim: null, aim: null, aimFor: null, seed: -1, lastTick: -1, shot: -1, still: null, start: null, track: [], endAt: 0 };
+} = { three: false, toView: null, toSim: null, aim: null, aimFor: null, cam: new PoolCamera(), facing: null, painted: null, seed: -1, lastTick: -1, shot: -1, still: null, start: null, track: [], endAt: 0 };
 
 const frameOf = (s: PoolState): TrackFrame => ({ tick: s.tick, balls: s.balls.map((b) => ({ id: b.id, x: b.x, y: b.y, down: b.down, ...(b.downAt !== undefined ? { downAt: b.downAt } : {}) })) });
 
@@ -94,6 +102,8 @@ export function poolV6Reset(): void {
   p.track = [];
   p.endAt = 0;
   p.aim = null;
+  p.cam.reset();
+  POOL_TURNS.reset();
 }
 
 /** Notes a drawn frame (both views call it once a frame, before drawing): the shot's track and the finish's start. */
@@ -515,9 +525,12 @@ export function poolFoulWords(s: PoolState): { small: string; text: string } | n
 
 /** The signed HUD over the world (world px of the table, POOL_W × POOL_H), both views. */
 export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs: number, replay: PoolReplay | null = poolReplay(s, nowMs)): void {
-  drawSetChip(ctx, s);
-  const shot = s.over ? s.shots : s.phase === POOL_AIM ? s.shots + 1 : s.shots;
-  pill(ctx, POOL_W - 10, 8, String(shot), { small: "SHOT", align: "right", size: 15 });
+  // poolRev 9: your set and what is down are in the tray under the table, and nothing sits over the play.
+  if (s.rev < POOL_REV_CUE) {
+    drawSetChip(ctx, s);
+    const shot = s.over ? s.shots : s.phase === POOL_AIM ? s.shots + 1 : s.shots;
+    pill(ctx, POOL_W - 10, 8, String(shot), { small: "SHOT", align: "right", size: 15 });
+  }
   const still = reducedMotion();
   if (!s.over) {
     // The foul chip under the top row.
@@ -656,6 +669,7 @@ export function drawPoolV6(ctx: CanvasRenderingContext2D, s: PoolState, aim: Poo
     }
   }
   if (!turned) drawPoolHudV6(ctx, s, nowMs, replay);
+  POOL_PRESENT.painted?.(s, nowMs);
 }
 
 /* ============================== The power bar ============================== */

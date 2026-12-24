@@ -1,15 +1,42 @@
 # Puck Rush on the arcade scoring standard
 
-**Puck Rush** (`puckrush`, `puckRev` 2; 1 replays; Dec 2026; Sports) is air hockey against a keeper bot, built to Joe's signed
+**Puck Rush** (`puckrush`, `puckRev` 3; 1 and 2 replay; Dec 2026; Sports) is air hockey against a keeper bot, built to Joe's signed
 round-3 mockup (#752: `docs/mockups/new-games-dec-2026/puckrush.html`, `games/puckrush.md`, the Blender scene in
 `src/3d/puckrush.py`). Born on the standard. Sim `src/lib/arcade/puckrush.ts`, camera
 `src/lib/arcade/puckrushView.ts`, 2D art (the fallback and the overlay) `puckrush.renderer.ts`, 3D view
 `src/lib/three/games/puckrush3d.ts` (models `scripts/three-art/puckrush.py`), stage `src/puzzles/puckrush.tsx`, replay
-`replayPuckRushRun(seed, raw, rev, level)`, checks `scripts/puckrush-check.ts` and `scripts/puckrush-v2-check.ts`, oracle `scripts/puckrush-oracle.ts`.
+`replayPuckRushRun(seed, raw, rev, level)`, checks `scripts/puckrush-check.ts`, `scripts/puckrush-v2-check.ts`, `scripts/puckrush-v3-check.ts`, `scripts/three-puckrush-check.ts`
+and `scripts/three-puckrush-stick-check.ts`, oracle `scripts/puckrush-oracle.ts`.
+
+## puckRev 3: the stick (23 Dec 2026)
+
+**Rooms deal puckRev 3** at every level (`PUCKRUSH_REV_DEALT`; `docs/gameplay/games/puckrush.md`): Joe's rule that the control
+is the action the hand would naturally make. Every figure is in `PR3_TRIAL`. Parts, quotas, courses, the keeper's speed, reach
+and delay, the ring and the end are puckRev 2's. puckRev 1 and 2 replay and score exactly as before
+(sports-six-legacy-check, sports-controls-legacy-check). What changed:
+
+- **The input** (k2): `a`, `b` where the thumb asks for the stick (sim units), `c` whether it is touching; at most one a tick
+  and only when it changes. The stick goes there on that very tick, at most 0.115 table units of it, and never leaves its own
+  half. The phone never sends a shot. A round's log can hold a move on all 3,600 ticks (107 kB; the engine's limit is 6,000).
+- **The strike**: the stick (radius 0.15) sweeps to its new place; where it first meets the puck, the puck takes 21/16 of the
+  stick's speed along the line between their centres (a heavy stick, `bounce` 5/16), at most 0.15 a tick. A still stick takes
+  two thirds of the pace off a puck. A squeezed puck slides out along the rail; the two never overlap.
+- **A shot** is a struck puck that crosses halfway going up. Nudges and stops are not shots. The keeper reads the puck
+  `delay` ticks late, as before, so a hit reaches it after its delay and tapping the puck again resets nothing.
+- **The puck** slows by 1/256 a tick in every direction (puckRev 2 braked a returning puck by 1/32). A shot that dies past
+  halfway is put back on a spot after 240 ticks.
+- **The goal is 0.8 wide at every level** (0.72 / 0.60 / 0.56 / 0.54 before) and the serve spots are within ±0.45 of the
+  middle (±0.6). Without curl the keeper's reach covered almost the whole of the old mouths, and some serves had no scoring
+  strike at all.
+- **The deal**: each of the first `target` serves is re-rolled until one plain strike scores on it (stick at 0.11 a tick,
+  within 48° of straight up, 45, 57 or 66 ticks after the serve lands), still scores a degree either side and three ticks
+  early or late, and is a strike a real stick can make. Full Speed is still 3 s a goal.
+- **What you see**: the whole of your half (`puckrushView.ts`, camera "stick"), the stick where the sim has it, the serve
+  dropping onto its spot. A plain dashed ring marks where the thumb goes until the first hit. The art is unchanged.
 
 ## puckRev 2: the agreed gameplay decisions (22 Dec 2026)
 
-**Rooms deal puckRev 2** at every level (`PUCKRUSH_REV_DEALT`; `docs/gameplay/games/puckrush.md`). The table, the shot, the
+`docs/gameplay/games/puckrush.md`; dealt until 23 Dec 2026, now under the pin `puckrushPreStick`. The table, the shot, the
 spin and the keeper are puckRev 1's. puckRev 1 rounds replay and score exactly as before (sports-six-legacy-check: 29 runs
 recorded on main before the change; puckrush-check under the pin `puckrushPreAgreed`). What changed:
 

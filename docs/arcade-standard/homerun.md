@@ -1,8 +1,26 @@
 # Home Run on the arcade scoring standard (homerunRev 1, 30 Oct 2026; homerunRev 2, 31 Oct 2026; homerunRev 3, 1 Nov 2026; homerunRev 4, 3 Nov 2026)
 
+## homerunRev 9: the swipe is the swing (23 Dec 2026)
+
+**Rooms deal homerunRev 9** at every level (`HOMERUN_REV_9`, settings `easy9` … `expert9`; `docs/gameplay/games/homerun.md`):
+Joe's rule that the control is the action the hand would naturally make. Innings, pitches, fielders, windows, parts (runs
+150, hits and walks 50), the end and the proved deal are homerunRev 8's. Rev 1–8 rounds replay and score exactly as before
+(sports-controls-legacy-check, sports-six-legacy-check, comebacks2-legacy-check). What changed:
+
+- **No Contact or Power.** Their two windows, fall-offs and carries are the ends of one straight line, the swing's strength
+  (`sp`, per mille). A smooth swipe (0) is exactly Contact and a full one (1000) exactly Power, result for result.
+- **The input**: two entries a swing. k6 (a = the swipe's first direction) starts the bat on its own tick; k8 (a = the
+  direction, b = the speed in px a second of the 390-wide play view) is read 3 ticks later, or as the finger lifts, and
+  counts once, only before the bat reaches the plate on tick 6. A start never read is a smooth swing. The phone reads the
+  finger in `src/lib/arcade/homerunSwipe.ts`. A pitch left alone logs nothing.
+- **Trial values** in `HR9_TRIAL`: smooth 700, full 2,000, read after 3 ticks.
+- **The deal** (`homerunDealV8.server.ts`, the same 120 seeds a level): each proved again at exactly 200 through the server
+  replay with smooth swipes alone and with full swipes alone. homerun-v9-check; oracle `scripts/homerun-v9-oracle.ts`.
+- **Checks written for homerunRev 8** pin `homerunPreSwipe`. The intro shows its still until a demo is recorded on rev 9.
+
 ## homerunRev 8: runs, hits and walks (22 Dec 2026, the agreed gameplay decisions)
 
-**Rooms deal homerunRev 8** at every level (`HOMERUN_REV_8`, `src/lib/arcade/homerunInnings.ts` `easy8` … `expert8`;
+**homerunRev 8** (`homerunPreSwipe` deals it) at every level (`HOMERUN_REV_8`, `src/lib/arcade/homerunInnings.ts` `easy8` … `expert8`;
 `docs/gameplay/games/homerun.md`). Rev 1–7 rounds replay and score exactly as before (sports-six-legacy-check: 58 stored
 and fresh runs recorded on main before the change; comebacks2-legacy-check; homerun-v7-check under its `homerunPreV8` pin).
 Rev 7's innings, count, grown ball, lit gaps, fielders and controls carry over. What changed:

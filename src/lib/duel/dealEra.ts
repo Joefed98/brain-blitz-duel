@@ -316,10 +316,20 @@ export const DEAL_PINS = {
    */
   minigolfPreAgreed: { texts: true },
   /**
+   * sports.server.ts generateMinigolf: Crazy Golf golfRev 6 (the ball leaves as the stroke is let go), before golfRev 7
+   * (23 Dec 2026, a club strikes it 0.1 s later). Checks written for golfRev 6 pin it; every earlier golf pin wins over it.
+   */
+  minigolfPreClub: { texts: true },
+  /**
    * sports.server.ts generatePuckRush: Puck Rush puckRev 1, before puckRev 2 (22 Dec 2026, the agreed gameplay decisions:
    * goals 150, accuracy by progress 30, speed 20; the pillar and the bar taught apart on Normal). puckrush-check pins it.
    */
   puckrushPreAgreed: { texts: true },
+  /**
+   * sports.server.ts generatePuckRush: Puck Rush puckRev 2 (pull back and let go), before puckRev 3 (23 Dec 2026, the stick
+   * that follows the thumb). Checks written for puckRev 2 pin it; puckrushPreAgreed (puckRev 1) wins over it.
+   */
+  puckrushPreStick: { texts: true },
   /**
    * sports.server.ts generateRacing: Apex racingRev 5, before racingRev 6 (22 Dec 2026, the agreed gameplay decisions: ranked
    * by finish time, push-to-pass, a lane on each circuit). Checks written for racingRev 5 pin it.
@@ -339,6 +349,11 @@ export const DEAL_PINS = {
    * clear pot, no zones, no run of pots, a bank a level). Checks written for poolRev 7 pin it; poolPreBigBall implies it.
    */
   poolPreAgreed: { texts: true },
+  /**
+   * sports.server.ts: Cue Ball poolRev 8, before poolRev 9 (23 Dec 2026, the one cue action; the table, its physics and its
+   * layouts are poolRev 8's). Checks written for poolRev 8 pin it; the older pool pins win over it.
+   */
+  poolPreCue: { texts: true },
   /** sports.server.ts: Curl Champ curlRev 4's banks (Normal curlingBankV4, the levels curlingLevelBanks), before curlRev 5 (the signed Sports redesign, Dec 2026). */
   curlingPreRedesign: { texts: false },
   /**
@@ -470,6 +485,11 @@ export const DEAL_PINS = {
    * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
    */
   homerunPreV8: { texts: true },
+  /**
+   * sports.server.ts generateHomerun: Home Run homerunRev 8 (Contact and Power picked by a button), before homerunRev 9
+   * (23 Dec 2026, the swipe is the swing). Checks written for homerunRev 8 pin it; homerunPreV7 and homerunPreV8 win over it.
+   */
+  homerunPreSwipe: { texts: true },
   /** Charge Bank bankRev 1, Circuit Duel circuitRev 1, Reactor reactorRev 1, Storm stormRev 1 and Divide divideRev 1: the deals before 22 Dec 2026. Added at the batch merge. */
   joulzPreDec22: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 17 (and older, by their own pins), before snakeRev 18's bright tail and loops (22 Dec 2026). */

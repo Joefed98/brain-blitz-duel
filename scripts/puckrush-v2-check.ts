@@ -28,6 +28,7 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { puckRushOracleRun } from "./puckrush-oracle";
 
+setDealPin("puckrushPreStick", true);
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const failures: string[] = [];
 let passes = 0;

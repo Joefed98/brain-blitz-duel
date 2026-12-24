@@ -43,6 +43,7 @@ import { BannerSlot } from "@/components/app/PageAside";
 import { useLayoutMode } from "@/lib/layoutMode";
 import { useHomeBeneath, useNavPlacement, useNavScroll } from "@/components/nav/navigation";
 import { DESKTOP_MODES } from "@/lib/duel/desktopModes";
+import { threeViewWanted } from "@/lib/three/gate";
 import { ControlSchemeContext, useControlScheme } from "@/lib/gameControls";
 import { GameKeysOff } from "@/lib/desktop";
 import { DesktopPresentation, type DesktopPresentationValue } from "@/lib/desktopPresentation";
@@ -597,11 +598,13 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   // side, on a computer only, drawn and keyed as a `rotate` game while the round is live.
   const landscapeChoice = useLandscapeChosen(gameType);
   const landscape = Boolean(desktop && gameScreen && landscapeChoice && modeInfo?.landscape);
-  const turnedPlay = Boolean(presented && play && (modeInfo?.mode === "rotate" || landscape));
+  // Cue Ball's 3D view stands behind the white (poolRev 9, 23 Dec 2026), so its table is not laid on its side.
+  const upright = gameType === "pool" && threeViewWanted("pool");
+  const turnedPlay = Boolean(presented && play && ((modeInfo?.mode === "rotate" && !upright) || landscape));
   const presentation: DesktopPresentationValue = {
-    mode: presented && modeInfo ? (turnedPlay ? "rotate" : modeInfo.mode) : null,
+    mode: presented && modeInfo ? (turnedPlay ? "rotate" : upright ? "tall" : modeInfo.mode) : null,
     rotate: turnedPlay,
-    keys: desktop && gameScreen && play ? (modeInfo?.mode === "rotate" ? (modeInfo.keys ?? null) : landscape ? (modeInfo?.landscape?.keys ?? null) : null) : null,
+    keys: desktop && gameScreen && play ? (modeInfo?.mode === "rotate" && !upright ? (modeInfo.keys ?? null) : landscape ? (modeInfo?.landscape?.keys ?? null) : null) : null,
   };
   const definition = gameType ? puzzleDef(gameType) : undefined;
   const theme = definition?.theme;

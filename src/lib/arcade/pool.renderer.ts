@@ -31,6 +31,7 @@ import {
   poolSideBend,
   poolStrikePoint,
 } from "./poolFx";
+import { POOL_TURNS, poolFace, unturn } from "./poolTurn";
 import { lookKey, NO_LOOK, type GameLook } from "./skins/look";
 import { SPORTS_SPRITES, sportsSprite } from "./sportsSprites";
 import { paintPoolSkinBall, paintNeonTable, drawNeonCue, neonTableLayerKey, poolBallKind, POOL_NEON_SCENE } from "./skins/pool.skins";
@@ -57,6 +58,7 @@ import {
   poolBlackOpen,
   poolZoneFor,
   POOL_REV_AGREED,
+  POOL_REV_CUE,
   POOL_ZONE_R,
   POOL_W,
   type PoolBall,
@@ -101,6 +103,8 @@ export interface PoolAim {
   preview?: PoolPreview;
   /** 0…1, the pull on the meter. */
   power: number;
+  /** poolRev 9: how far back the cue is held (world px, from resting at the white): it goes exactly with the hand. */
+  back?: number;
   /** The spin dot: x side (right +), y top (+) or back (−), each −100…100. */
   spinX: number;
   spinY: number;
@@ -534,6 +538,33 @@ function drawTable(ctx: CanvasRenderingContext2D): void {
 
 /* ================================= Balls ================================= */
 
+/** The light on a ball (the caller keeps it to the ball's circle). */
+function ballLight(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  // Shading from the window light (top left; the Sports overhaul's rendered look): a soft core light, the body
+  // falling into shade towards the bottom right, the felt's green bounced into the lower rim, a sharp window
+  // highlight and a faint secondary glint. All inside the ball's radius.
+  const shade = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.05);
+  shade.addColorStop(0, "rgba(255,248,236,0.34)");
+  shade.addColorStop(0.35, "rgba(255,248,236,0.05)");
+  shade.addColorStop(0.75, "rgba(0,0,0,0.2)");
+  shade.addColorStop(1, "rgba(0,0,0,0.55)");
+  ctx.fillStyle = shade;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  const bounce = ctx.createRadialGradient(x + r * 0.45, y + r * 0.6, 0, x + r * 0.45, y + r * 0.6, r * 0.75);
+  bounce.addColorStop(0, "rgba(60,150,100,0.28)");
+  bounce.addColorStop(1, "rgba(60,150,100,0)");
+  ctx.fillStyle = bounce;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.fillStyle = "rgba(255,252,244,0.92)";
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.38, y - r * 0.42, r * 0.22, r * 0.15, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,252,244,0.35)";
+  ctx.beginPath();
+  ctx.arc(x + r * 0.42, y + r * 0.36, r * 0.07, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function paintBall(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, r: number): void {
   const skinned = poolBallKind(L, id);
   if (skinned) {
@@ -579,29 +610,7 @@ function paintBall(ctx: CanvasRenderingContext2D, id: number, x: number, y: numb
       } else ctx.fillText(String(id), x, y + r * 0.04);
     }
   }
-  // Shading from the window light (top left; the Sports overhaul's rendered look): a soft core light, the body
-  // falling into shade towards the bottom right, the felt's green bounced into the lower rim, a sharp window
-  // highlight and a faint secondary glint. All inside the ball's radius.
-  const shade = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.05);
-  shade.addColorStop(0, "rgba(255,248,236,0.34)");
-  shade.addColorStop(0.35, "rgba(255,248,236,0.05)");
-  shade.addColorStop(0.75, "rgba(0,0,0,0.2)");
-  shade.addColorStop(1, "rgba(0,0,0,0.55)");
-  ctx.fillStyle = shade;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  const bounce = ctx.createRadialGradient(x + r * 0.45, y + r * 0.6, 0, x + r * 0.45, y + r * 0.6, r * 0.75);
-  bounce.addColorStop(0, "rgba(60,150,100,0.28)");
-  bounce.addColorStop(1, "rgba(60,150,100,0)");
-  ctx.fillStyle = bounce;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  ctx.fillStyle = "rgba(255,252,244,0.92)";
-  ctx.beginPath();
-  ctx.ellipse(x - r * 0.38, y - r * 0.42, r * 0.22, r * 0.15, -0.6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,252,244,0.35)";
-  ctx.beginPath();
-  ctx.arc(x + r * 0.42, y + r * 0.36, r * 0.07, 0, Math.PI * 2);
-  ctx.fill();
+  ballLight(ctx, x, y, r);
   ctx.restore();
 }
 
@@ -610,12 +619,16 @@ export function drawPoolBallAt(ctx: CanvasRenderingContext2D, id: number, x: num
   drawBall(ctx, id, x, y, r);
 }
 
-function drawBall(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, r = DRAW_R): void {
-  // Contact shadow.
+/** Contact shadow. */
+function ballShadow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   ctx.fillStyle = "rgba(0,0,0,0.35)";
   ctx.beginPath();
   ctx.ellipse(x + 1.6, y + 2.2, r * 1.02, r * 0.92, 0, 0, Math.PI * 2);
   ctx.fill();
+}
+
+function drawBall(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, r = DRAW_R): void {
+  ballShadow(ctx, x, y, r);
   drawBallSprite(ctx, id, x, y, r);
 }
 
@@ -642,6 +655,95 @@ function drawBallSprite(ctx: CanvasRenderingContext2D, id: number, x: number, y:
   }
   const h = (r + 1) * k;
   ctx.drawImage(sprite, x - h, y - h, h * 2, h * 2);
+}
+
+/** poolRev 9: each ball's face as it has turned (poolTurn.ts), rastered again only when it turns. */
+const turnCache = new Map<number, { key: string; canvas: HTMLCanvasElement }>();
+const numberCache = new Map<string, Uint8ClampedArray>();
+const NUM = 28;
+/** A ball's number, dark on its disc: how dark each of NUM × NUM points is. */
+function numberInk(id: number): Uint8ClampedArray | null {
+  const key = `${id}:${numberTurn}`;
+  let ink = numberCache.get(key);
+  if (ink) return ink;
+  const cc = offscreen(NUM, NUM)?.getContext("2d");
+  if (!cc) return null;
+  cc.fillStyle = "#000";
+  cc.font = `800 ${NUM * (id > 9 ? 0.66 : 0.78)}px ${FONT}`;
+  cc.textAlign = "center";
+  cc.textBaseline = "middle";
+  cc.translate(NUM / 2, NUM / 2);
+  if (numberTurn) cc.rotate(numberTurn);
+  cc.fillText(String(id), 0, NUM * 0.05);
+  const d = cc.getImageData(0, 0, NUM, NUM).data;
+  ink = new Uint8ClampedArray(NUM * NUM);
+  for (let i = 0; i < ink.length; i++) ink[i] = d[i * 4 + 3]!;
+  numberCache.set(key, ink);
+  return ink;
+}
+const rgbOf = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+
+/**
+ * A ball turned as it has rolled (poolRev 9, display only): the same colours, disc, band and light as the still ball, over
+ * the same circle. `slot` keys its cache (the sim's id). False where it cannot be drawn (a skin's own ball, no canvas).
+ */
+function drawTurnedBall(ctx: CanvasRenderingContext2D, slot: number, id: number, x: number, y: number, drawR: number, r = drawR): boolean {
+  if (poolBallKind(L, id)) return false;
+  const q = POOL_TURNS.of(slot);
+  const scale = scaleOf(ctx);
+  const key = `${id}:${r}:${scale.toFixed(2)}:${numberTurn}:${q.map((v) => Math.round(v * 200)).join(",")}`;
+  let had = turnCache.get(slot);
+  if (had?.key !== key) {
+    const size = Math.max(1, Math.ceil((r * 2 + 2) * scale));
+    const c = had?.canvas.width === size ? had.canvas : offscreen(size, size);
+    const cc = c?.getContext("2d", { willReadFrequently: true });
+    const ink = id === POOL_CUE ? null : numberInk(id);
+    if (!c || !cc || (id !== POOL_CUE && !ink)) return false;
+    const img = cc.createImageData(size, size);
+    const px4 = img.data;
+    const base = rgbOf(id === POOL_CUE ? "#F4F1E8" : poolBallColour(id));
+    const white = rgbOf(id === POOL_CUE ? "#F4F1E8" : "#FBFAF5");
+    const mid = (r + 1) * scale;
+    const rad = r * scale;
+    for (let j = 0; j < size; j++)
+      for (let i = 0; i < size; i++) {
+        const nx = (i + 0.5 - mid) / rad;
+        const nz = (j + 0.5 - mid) / rad;
+        const d2 = nx * nx + nz * nz;
+        const edge = (1 - Math.sqrt(d2)) * rad + 0.5;
+        if (edge <= 0) continue;
+        const f = poolFace(unturn(q, [nx, Math.sqrt(Math.max(0, 1 - d2)), nz]), id);
+        const o = (j * size + i) * 4;
+        const col = f.at === 0 ? base : f.at === 3 ? [127, 138, 160] : white;
+        let k = 1;
+        if (f.at === 2 && ink) k = 1 - (ink[Math.min(NUM - 1, Math.max(0, Math.floor((f.v * 0.5 + 0.5) * NUM))) * NUM + Math.min(NUM - 1, Math.max(0, Math.floor((f.u * 0.5 + 0.5) * NUM)))]! / 255) * 0.93;
+        px4[o] = col[0]! * k;
+        px4[o + 1] = col[1]! * k;
+        px4[o + 2] = col[2]! * k;
+        px4[o + 3] = 255 * Math.min(1, edge);
+      }
+    cc.setTransform(1, 0, 0, 1, 0, 0);
+    cc.putImageData(img, 0, 0);
+    cc.save();
+    cc.scale(scale, scale);
+    cc.globalCompositeOperation = "source-atop";
+    ballLight(cc, r + 1, r + 1, r);
+    cc.restore();
+    had = { key, canvas: c };
+    turnCache.set(slot, had);
+  }
+  const h = (had!.canvas.width / scale / 2) * (drawR / r);
+  const m = (r + 1) * (drawR / r);
+  ctx.drawImage(had!.canvas, x - m, y - m, h * 2, h * 2);
+  return true;
+}
+
+/** A sim ball on the table: turned as it rolled on poolRev 9, else the still sprite. */
+function drawTableBall(ctx: CanvasRenderingContext2D, s: PoolState, b: PoolBall, x: number, y: number): void {
+  const id = b.id === POOL_CUE ? POOL_CUE : poolShownId(b.id, s.set ?? POOL_SET_SPOTS);
+  if (s.rev < POOL_REV_CUE) return drawBall(ctx, id, x, y);
+  ballShadow(ctx, x, y, DRAW_R);
+  if (!drawTurnedBall(ctx, b.id, id, x, y, DRAW_R)) drawBallSprite(ctx, id, x, y, DRAW_R);
 }
 
 /* ================================ Aim ================================ */
@@ -769,6 +871,60 @@ function drawAim(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim): voi
   ctx.restore();
 }
 
+/** A line of the aim's guide (world px). */
+export interface PoolGuideLine {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+/**
+ * What the level's aim line shows, as lines (poolRev 9): drawAim's own lengths, so the view behind the white, the view from
+ * above and the 2D table give the same help. `hit` is where the white meets a ball or a cushion; `ball` the ball's line,
+ * `path` the white's own after it, `bend` its bounce with side.
+ */
+export function poolAimGuide(s: PoolState, aim: PoolAim): { hit: ReturnType<typeof aimHit>; ball: PoolGuideLine | null; path: PoolGuideLine | null; bend: PoolGuideLine | null } | null {
+  const cue = s.balls.find((b) => b.id === POOL_CUE && !b.down);
+  const l = Math.hypot(aim.dx, aim.dy);
+  if (!cue || l < 1e-6) return null;
+  const ux = aim.dx / l;
+  const uy = aim.dy / l;
+  const cx = px(cue.x);
+  const cy = px(cue.y);
+  const r = poolBallRFor(s.rev);
+  const hit = aimHit(s.balls, cx, cy, ux, uy, r);
+  const preview = aim.preview ?? "normal";
+  if (preview === "ghost") return { hit, ball: null, path: null, bend: null };
+  const reach = poolAimReach(aim.power);
+  const side = poolAimSide(aim, s.rev);
+  const bendFrom = (x: number, y: number, dx: number, dy: number): PoolGuideLine | null => {
+    const b = poolCushionBounce(x, y, dx, dy, r);
+    if (!Number.isFinite(b.d) || b.d > 260) return null;
+    const v = poolSideBend(b.rx, b.ry, side, s.rev);
+    const n = Math.hypot(v.vx, v.vy) || 1;
+    return { x0: b.x, y0: b.y, x1: b.x + (v.vx / n) * reach * 0.55, y1: b.y + (v.vy / n) * reach * 0.55 };
+  };
+  if (!hit.ball) {
+    if (side !== 0) return { hit, ball: null, path: null, bend: bendFrom(cx, cy, ux, uy) };
+    const upright = Math.abs(hit.x - (POOL_CL + r)) < 0.5 || Math.abs(hit.x - (POOL_CR - r)) < 0.5;
+    return { hit, ball: null, path: { x0: hit.x, y0: hit.y, x1: hit.x + (upright ? -ux : ux) * reach * 0.5, y1: hit.y + (upright ? uy : -uy) * reach * 0.5 }, bend: null };
+  }
+  const bx = px(hit.ball.x);
+  const by = px(hit.ball.y);
+  const nx = (bx - hit.x) / (2 * r);
+  const ny = (by - hit.y) / (2 * r);
+  const run = Math.max(r, preview === "long" ? poolCushionBounce(bx, by, nx, ny, r).d : poolObjectLine(aim.power, preview));
+  const ball = { x0: bx + nx * r, y0: by + ny * r, x1: bx + nx * run, y1: by + ny * run };
+  const dot = ux * nx + uy * ny;
+  const follow = (aim.spinY / 50) * (s.rev >= 3 ? 1.75 : 1) * 0.2;
+  const tx = ux - dot * nx + follow * ux;
+  const ty = uy - dot * ny + follow * uy;
+  const tl = Math.hypot(tx, ty);
+  if (tl <= 0.02) return { hit, ball, path: null, bend: null };
+  const len = reach * (preview === "long" ? 1 : 0.5);
+  return { hit, ball, path: { x0: hit.x, y0: hit.y, x1: hit.x + (tx / tl) * len, y1: hit.y + (ty / tl) * len }, bend: side !== 0 ? bendFrom(hit.x, hit.y, tx / tl, ty / tl) : null };
+}
+
 /** The aim's side spin in the sim's own units (poolRev 2+: the dot's x, −100…100; poolRev 1: −2…2). */
 export function poolAimSide(aim: Pick<PoolAim, "spinX">, rev: number): number {
   const x = Math.max(-100, Math.min(100, Math.round(aim.spinX)));
@@ -813,6 +969,8 @@ function drawSideBend(ctx: CanvasRenderingContext2D, x: number, y: number, ux: n
 
 /* ================================ The cue ================================ */
 
+/** poolRev 9: how far off the white's middle the tip can be set, as a share of its radius (display). */
+export const POOL_TIP_REACH = 0.55;
 /** The cue's length (world px) and how far back a full pull draws it from the ball. */
 const CUE_LEN = 300;
 /** Hard's object-ball line: this share of the reach (today's Normal shows 0.6 of it). */
@@ -823,8 +981,8 @@ const CUE_PULL = 46;
  * The cue stick behind the cue ball, along the aim (ux, uy) and drawn back by the pull: the blue chalked tip, a white
  * ferrule, the maple shaft, a gold joint ring and the dark wrapped butt, over its own soft shadow on the cloth.
  */
-function drawCueStick(ctx: CanvasRenderingContext2D, cx: number, cy: number, ux: number, uy: number, pull: number): void {
-  const gap = R + 3 + CUE_PULL * Math.max(0, Math.min(1, pull));
+function drawCueStick(ctx: CanvasRenderingContext2D, cx: number, cy: number, ux: number, uy: number, pull: number, back = CUE_PULL * Math.max(0, Math.min(1, pull))): void {
+  const gap = R + 3 + back;
   const tipX = cx - ux * gap;
   const tipY = cy - uy * gap;
   const angle = Math.atan2(-uy, -ux);
@@ -968,7 +1126,8 @@ function drawDropping(ctx: CanvasRenderingContext2D, s: PoolState): void {
       ctx.clip();
     }
     ctx.globalAlpha = 1 - 0.35 * t;
-    drawBallSprite(ctx, poolShownId(b.id, s.set ?? POOL_SET_SPOTS), x, y, r, DRAW_R);
+    const shown = poolShownId(b.id, s.set ?? POOL_SET_SPOTS);
+    if (s.rev < POOL_REV_CUE || !drawTurnedBall(ctx, b.id, shown, x, y, r, DRAW_R)) drawBallSprite(ctx, shown, x, y, r, DRAW_R);
     ctx.globalAlpha = 1;
     ctx.fillStyle = `rgba(0,0,0,${(0.85 * t).toFixed(3)})`;
     ctx.beginPath();
@@ -1467,6 +1626,7 @@ export function drawPool(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolA
   // poolRev 7: its bigger ball (the sim's radius and 1.5 px over it); poolRev 1–6 as before.
   R = poolBallRFor(s.rev);
   DRAW_R = poolBallDrawRFor(s.rev);
+  if (s.rev >= POOL_REV_CUE) POOL_TURNS.note(s);
   try {
     drawPoolLooked(ctx, s, aim, turned);
   } finally {
@@ -1589,7 +1749,7 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
     if (b.id === POOL_BLACK && blackStatus === "locked") {
       ctx.save();
       ctx.globalAlpha = POOL_BLACK_LOCKED_ALPHA;
-      drawBall(ctx, poolShownId(b.id, set), bx, by);
+      drawTableBall(ctx, s, b, bx, by);
       ctx.restore();
       drawBlackLock(ctx, bx, by);
       continue;
@@ -1597,9 +1757,9 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
     if (dimmed && dimmed(b.id) < 1) {
       ctx.save();
       ctx.globalAlpha = dimmed(b.id);
-      drawBall(ctx, poolShownId(b.id, set), bx, by);
+      drawTableBall(ctx, s, b, bx, by);
       ctx.restore();
-    } else drawBall(ctx, poolShownId(b.id, set), bx, by);
+    } else drawTableBall(ctx, s, b, bx, by);
     if (b.id === POOL_BLACK && blackStatus === "open") drawBlackOpen(ctx, bx, by);
     if (zone && b.id === zone.ball) drawPoolZoneBall(ctx, bx, by);
   }
@@ -1611,7 +1771,7 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
   if (cue) {
     const sh = poolShiver(s, POOL_CUE);
     drawFoulGlow(ctx, s, px(cue.x) + sh.dx, px(cue.y) + sh.dy);
-    drawBall(ctx, POOL_CUE, px(cue.x) + sh.dx, px(cue.y) + sh.dy);
+    drawTableBall(ctx, s, cue, px(cue.x) + sh.dx, px(cue.y) + sh.dy);
   }
   drawContactFlash(ctx, s);
   drawRattleMarks(ctx, s);
@@ -1621,7 +1781,11 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
     const l = Math.hypot(aim.dx, aim.dy);
     if (l > 1e-6) {
       // The polish plan's C4.4 (Joe, 20 Nov 2026): no arm over the cue (poolArmPlacement stays for its placement check).
-      drawCueStick(ctx, px(cue.x), px(cue.y), aim.dx / l, aim.dy / l, aim.power);
+      const ux = aim.dx / l;
+      const uy = aim.dy / l;
+      // poolRev 9: held as far back as the hand has it, its tip on the side of the white the player set.
+      const across = s.rev >= POOL_REV_CUE ? (aim.spinX / 100) * R * POOL_TIP_REACH : 0;
+      drawCueStick(ctx, px(cue.x) - uy * across, px(cue.y) + ux * across, ux, uy, aim.power, s.rev >= POOL_REV_CUE ? (aim.back ?? 0) : undefined);
     }
   }
   // poolRev 6: the signed HUD (the set chip, the SHOT chip, the small juice words) is drawn over the world by

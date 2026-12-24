@@ -39,7 +39,7 @@ function runV5(level?: string | null, rev: number = HOMERUN_REV_5) {
   const l = hrLevelOf(level);
   // D6: homerunRev 6's level rounds replay on D6's levels (their own settings); rev 5's on the levels before; homerunRev 7
   // (the Dec 2026 comeback) on its own levels at every level, Normal included; homerunRev 8 on its own likewise.
-  const v = rev >= 8 ? 8 : rev >= 7 ? 7 : rev >= 6 && l !== "normal" ? 6 : HOMERUN_REV_5;
+  const v = rev >= 9 ? 9 : rev >= 8 ? 8 : rev >= 7 ? 7 : rev >= 6 && l !== "normal" ? 6 : HOMERUN_REV_5;
   const key = `${l}:${v}`;
   let r = runsV5.get(key);
   if (!r) {
