@@ -218,7 +218,7 @@ function paintStone(c: Ctx, colour: number, px: number): void {
     ny /= len;
     const lit = -(nx * 0.7 + ny * 0.8);
     const shaded = lit < -0.28;
-    const tone = shaded ? mix(s.low, s.deep, clamp((-lit - 0.45) / 0.6)) : mix(s.main, s.lit, clamp(0.04 + 0.62 * lit));
+    const tone = shaded ? mix(s.low, s.deep, clamp((-lit - 0.32) / 0.6)) : mix(s.main, s.lit, clamp(0.04 + 0.62 * lit));
     const mo = between(a, b, 0.5), mi = between(ia, ib, 0.5);
     const plane = c.createLinearGradient(mo[0], mo[1], mi[0], mi[1]);
     plane.addColorStop(0, shaded ? mix(tone, s.deep, 0.3) : mix(tone, s.lit, 0.14));
@@ -227,7 +227,7 @@ function paintStone(c: Ctx, colour: number, px: number): void {
     trace(c, [a, b, ib, ia]);
     c.fill();
     if (shaded) {
-      c.fillStyle = fade(s.deep, 0.5);
+      c.fillStyle = fade(s.deep, 0.66);
       trace(c, [a, ia, between(ia, ib, 0.32)]);
       c.fill();
       c.fillStyle = "rgba(255,240,246,.36)";
@@ -243,7 +243,7 @@ function paintStone(c: Ctx, colour: number, px: number): void {
   c.lineWidth = thin;
   for (let k = 0; k < n; k++) {
     const a = outer[k]!, ia = table[k]!;
-    c.strokeStyle = fade(s.edge, a[0] * 0.7 + a[1] * 0.8 > 0.3 ? 0.62 : 0.28);
+    c.strokeStyle = fade(s.edge, a[0] * 0.7 + a[1] * 0.8 > 0.3 ? 0.8 : 0.42);
     c.beginPath();
     c.moveTo(a[0], a[1]);
     c.lineTo(ia[0], ia[1]);
@@ -268,25 +268,25 @@ function paintStone(c: Ctx, colour: number, px: number): void {
     c.fill();
   }
   c.restore();
-  c.strokeStyle = fade(s.edge, 0.5);
+  c.strokeStyle = fade(s.edge, 0.7);
   c.lineWidth = thin;
   trace(c, table);
   c.stroke();
   // A soft bloom over the crown.
   const bloom = c.createRadialGradient(-0.34, -0.42, 0, -0.34, -0.42, 0.62);
-  bloom.addColorStop(0, "rgba(255,255,255,.34)");
-  bloom.addColorStop(0.45, "rgba(255,255,255,.13)");
+  bloom.addColorStop(0, "rgba(255,255,255,.28)");
+  bloom.addColorStop(0.45, "rgba(255,255,255,.1)");
   bloom.addColorStop(1, "rgba(255,255,255,0)");
   c.fillStyle = bloom;
   c.fillRect(-1.1, -1.1, 2.2, 2.2);
   // The rim, clipped to its inner half so nothing leaves the cut's outline.
   const bright = colour === 2 || colour === 4;
   const rim = c.createLinearGradient(-0.4, -1, 0.4, 1);
-  rim.addColorStop(0, fade(s.edge, 0.9));
-  rim.addColorStop(0.55, fade(s.edge, 0.55));
-  rim.addColorStop(1, fade(s.edge, 0.42));
+  rim.addColorStop(0, fade(s.edge, 1));
+  rim.addColorStop(0.55, fade(s.edge, 0.82));
+  rim.addColorStop(1, fade(s.edge, 0.72));
   c.strokeStyle = bright ? fade(s.edge, 0.9) : rim;
-  c.lineWidth = bright ? 0.115 : 0.08;
+  c.lineWidth = bright ? 0.115 : 0.09;
   trace(c, outer);
   c.stroke();
   // The window's light along the upper left of the wide cuts.
@@ -751,22 +751,31 @@ function napPattern(ctx: Ctx): CanvasPattern | null {
 
 /** The velvet over any rectangle, its light measured from `top` (behind the header) to `foot` (the screen's end). */
 export function paintVelvet(ctx: Ctx, x: number, y: number, w: number, h: number, top: number, foot: number, left: number, right: number): void {
-  const down = ctx.createLinearGradient(0, top, 0, foot);
-  down.addColorStop(0, "#47266A");
-  down.addColorStop(0.1, "#43235F");
-  down.addColorStop(0.32, "#3A1E57");
-  down.addColorStop(0.62, "#2A1644");
-  down.addColorStop(0.9, "#23123B");
-  down.addColorStop(1, "#1A0F30");
+  // A phone sees the one table through a window of its own height: the light keeps its size, and a short phone's foot is
+  // where the lower pool of light lies. A computer's table fits the same pools to the screen.
+  const phone = (right - left) / 390 <= (foot - top) / 667, unit = phone ? (right - left) / 390 : (foot - top) / 844;
+  const tall = 880 * unit, down = ctx.createLinearGradient(0, top, 0, top + tall);
+  for (const [at, tone] of [[0, "#46276A"], [54, "#442566"], [130, "#442467"], [214, "#432064"], [254, "#401D61"], [294, "#391A59"], [334, "#30164E"], [374, "#271243"], [414, "#22103C"], [454, "#1F0F39"], [494, "#23103C"], [534, "#291341"], [574, "#301647"], [634, "#35174C"], [694, "#301747"], [734, "#2A1541"], [774, "#24133C"], [814, "#1E1135"], [844, "#190F31"], [880, "#170E2D"]] as const)
+    down.addColorStop(at / 880, tone);
   ctx.fillStyle = down;
   ctx.fillRect(x, y, w, h);
-  const across = ctx.createLinearGradient(left, 0, right, 0);
-  across.addColorStop(0, "rgba(14,4,30,.16)");
-  across.addColorStop(0.2, "rgba(14,4,30,0)");
-  across.addColorStop(0.8, "rgba(14,4,30,0)");
-  across.addColorStop(1, "rgba(14,4,30,.16)");
-  ctx.fillStyle = across;
-  ctx.fillRect(x, y, w, h);
+  if (phone) {
+    // The lamp hangs at the head's left: the right side falls away from it.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.translate(right, top - 30 * unit);
+    ctx.scale(0.62 * unit, unit);
+    const away = ctx.createRadialGradient(0, 0, 0, 0, 0, 410);
+    away.addColorStop(0, "rgba(14,4,30,.6)");
+    away.addColorStop(0.4, "rgba(14,4,30,.39)");
+    away.addColorStop(0.75, "rgba(14,4,30,.17)");
+    away.addColorStop(1, "rgba(14,4,30,0)");
+    ctx.fillStyle = away;
+    ctx.fillRect(-700, 0, 1400, 420);
+    ctx.restore();
+  }
   const cloth = napPattern(ctx);
   if (cloth) {
     ctx.fillStyle = cloth;
@@ -849,11 +858,11 @@ function paintBoard(ctx: Ctx, g: CutLayout): void {
   ctx.shadowColor = "rgba(8,2,20,.8)";
   ctx.shadowBlur = 10 * u;
   ctx.shadowOffsetY = 5 * u;
-  ctx.fillStyle = "#3A2453";
-  ctx.fillRect(f.x, f.y, f.w, f.h);
+  ctx.fillStyle = "#170D22";
+  ctx.beginPath();
+  ctx.roundRect(f.x, f.y, f.w, f.h + 5.4 * u, 7 * u);
+  ctx.fill();
   ctx.restore();
-  ctx.fillStyle = "#170D28";
-  ctx.fillRect(f.x, f.y + f.h, f.w, 5 * u);
   const span = g.w * COLS, tall = g.h * MATCHUP_ROWS;
   for (let row = 0; row < MATCHUP_ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
@@ -898,33 +907,44 @@ function paintBoard(ctx: Ctx, g: CutLayout): void {
     ctx.fillStyle = "rgba(130,98,170,.26)";
     ctx.fillRect(g.x + col * g.w - 0.9 * u, g.y, 0.9 * u, tall);
   }
-  // The double gold frame.
-  const lip = ctx.createLinearGradient(0, f.y, 0, f.y + f.h);
-  lip.addColorStop(0, "#573A70");
-  lip.addColorStop(1, "#4B3064");
-  ctx.strokeStyle = lip;
-  ctx.lineWidth = 4.6 * u;
-  ctx.strokeRect(f.x + 2.6 * u, f.y + 2.8 * u, f.w - 5.2 * u, f.h - 6.2 * u);
-  ctx.lineWidth = 1.5 * u;
-  ctx.strokeStyle = gold(ctx, f.x, f.y, f.x + f.w, f.y + f.h);
-  ctx.strokeRect(f.x + 0.75 * u, f.y + 0.75 * u, f.w - 1.5 * u, f.h - 1.5 * u);
-  ctx.strokeStyle = gold(ctx, f.x + f.w, f.y, f.x, f.y + f.h);
+  // The frame: a dark band between two gold lines, all lit from the head's left (its far corner catches the light again).
+  const bevel = (stops: readonly (readonly [number, string])[]): CanvasGradient => {
+    // Across the frame's own diagonal, so the two dim corners fall half way whatever its shape.
+    const k = (f.w * f.h) / (f.w * f.w + f.h * f.h), dx = f.h * k, dy = f.w * k, cx = f.x + f.w / 2, cy = f.y + f.h / 2;
+    const line = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+    for (const [p, tone] of stops) line.addColorStop(p, tone);
+    return line;
+  };
+  ctx.strokeStyle = "rgba(16,7,30,.85)";
+  ctx.lineWidth = 1.2 * u;
+  ctx.strokeRect(g.x + 0.6 * u, g.y + 0.4 * u, span - 1.2 * u, tall - 0.8 * u);
+  ctx.strokeStyle = bevel([[0, "#7A4E98"], [0.24, "#6A4488"], [0.42, "#2C1D4C"], [0.58, "#271A44"], [0.8, "#4A3A70"], [1, "#5C4884"]]);
+  ctx.lineWidth = 3.6 * u;
+  ctx.beginPath();
+  ctx.roundRect(f.x + 3 * u, f.y + 3.2 * u, f.w - 6 * u, f.h - 6.6 * u, 4 * u);
+  ctx.stroke();
+  ctx.lineWidth = 1.8 * u;
+  ctx.strokeStyle = bevel([[0, "#FFD29C"], [0.22, "#EDB886"], [0.38, "#A5745A"], [0.5, "#7E5448"], [0.62, "#8A5E50"], [0.82, "#D9A878"], [1, "#F0C88A"]]);
+  ctx.beginPath();
+  ctx.roundRect(f.x + 0.9 * u, f.y + 0.9 * u, f.w - 1.8 * u, f.h - 1.8 * u, 6 * u);
+  ctx.stroke();
+  ctx.strokeStyle = bevel([[0, "#7E4C2A"], [0.25, "#94602F"], [0.45, "#CE9A52"], [0.56, "#C08A48"], [0.78, "#8C5A36"], [1, "#7A4C34"]]);
   ctx.lineWidth = 1.4 * u;
   ctx.strokeRect(g.x - 0.5 * u, g.y - 0.7 * u, span + 1 * u, tall + 1.4 * u);
   for (const [sx, sy] of [[f.x + 4.2 * u, f.y + 5 * u], [f.x + f.w - 4.2 * u, f.y + 5 * u], [f.x + 4.2 * u, f.y + f.h - 6 * u], [f.x + f.w - 4.2 * u, f.y + f.h - 6 * u]] as const) {
     const s = 5.4 * u;
-    ctx.fillStyle = "#6B3F22";
-    trace(ctx, [[sx, sy - s], [sx + s, sy], [sx, sy + s], [sx - s, sy]]);
-    ctx.fill();
-    ctx.fillStyle = "#D9A06A";
-    trace(ctx, [[sx, sy - s], [sx - s, sy], [sx, sy]]);
-    ctx.fill();
-    ctx.fillStyle = "#8E5A36";
-    trace(ctx, [[sx, sy + s], [sx + s, sy], [sx, sy]]);
-    ctx.fill();
-    ctx.fillStyle = "#C98C58";
-    trace(ctx, [[sx, sy - s * 0.5], [sx + s * 0.5, sy], [sx, sy + s * 0.5], [sx - s * 0.5, sy]]);
-    ctx.fill();
+    const facet = (tone: string, pts: readonly Pt[]): void => {
+      ctx.fillStyle = tone;
+      trace(ctx, pts.map(([a, b]) => [sx + a * s, sy + b * s] as const));
+      ctx.fill();
+    };
+    facet("#8A5632", [[0, -1], [1, 0], [0, 1], [-1, 0]]);
+    facet("#EFC892", [[0, -1], [-1, 0], [0, 0]]);
+    facet("#C99462", [[0, -1], [1, 0], [0, 0]]);
+    facet("#6E4124", [[0, 1], [-1, 0], [0, 0]]);
+    facet("#D8A264", [[0, -0.5], [0.5, 0], [0, 0.5], [-0.5, 0]]);
+    facet("#8A552E", [[0.5, 0], [0, 0.5], [-0.5, 0]]);
+    facet("#F6DDA8", [[0.12, 0.08], [0.34, 0.3], [0.06, 0.42]]);
   }
 }
 
@@ -933,10 +953,10 @@ function goalSpots(g: CutLayout, count: number): { x: number; r: number }[] {
   const from = g.frame.x + 4.4 * g.u, room = 246.4 * g.u;
   const pitch = Math.min(44 * g.u, room / count);
   const start = from + (room - pitch * count) / 2;
-  return Array.from({ length: count }, (_, i) => ({ x: start + (i + 0.5) * pitch, r: Math.min(14.6 * g.u, pitch * 0.43) }));
+  return Array.from({ length: count }, (_, i) => ({ x: start + (i + 0.5) * pitch, r: Math.min(14.6 * g.u, pitch * 0.45) }));
 }
-const goalY = (g: CutLayout): number => g.goals.y + g.goals.h * 0.405;
-const countY = (g: CutLayout): number => g.goals.y + g.goals.h * lerp(0.84, 0.79, clamp((g.H / g.u - 599) / 177));
+const goalY = (g: CutLayout): number => g.goals.y + g.goals.h * lerp(0.445, 0.405, clamp((g.H / g.u - 599) / 177));
+const countY = (g: CutLayout): number => g.goals.y + g.goals.h * lerp(0.9, 0.785, clamp((g.H / g.u - 599) / 177));
 function chestSpots(g: CutLayout, count: number): { x: number; y: number; r: number }[] {
   const right = g.frame.x + g.frame.w;
   const cols = Math.max(1, Math.ceil(count / 2));

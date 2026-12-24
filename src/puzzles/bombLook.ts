@@ -129,12 +129,12 @@ function glow(g: C, x: number, y: number, r: number, rgb: string, a: number): vo
   g.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
-function ring(g: C, x: number, y: number, w: number, h: number, r: number, hex: string, rgb: string): void {
+function ring(g: C, x: number, y: number, w: number, h: number, r: number, hex: string, rgb: string, line = 2, blur = 9): void {
   g.save();
   g.shadowColor = `rgba(${rgb},0.85)`;
-  g.shadowBlur = 9;
+  g.shadowBlur = blur;
   g.strokeStyle = hex;
-  g.lineWidth = 2;
+  g.lineWidth = line;
   g.beginPath();
   g.roundRect(x, y, w, h, r);
   g.stroke();
@@ -161,7 +161,8 @@ export function drawCaseMarks(g: C, geo: Geo, m: CaseMarks): void {
   const rgb = m.broken ? "255,96,92" : "96,236,240";
   const { x, y } = geo.sw;
   if (m.from !== m.at) {
-    ring(g, x - 22.5, y - 14.5, 45, 24.5, 7, "#ffe08a", "255,205,96");
+    ring(g, x - 21, y - 15.4, 42, 23, 6, "#ffe08a", "255,205,96", 1.6, m.gate ? 1 : 4);
+    const ay = y - 2.8;
     const dir = SPOT[m.at] > SPOT[m.from] ? 1 : -1;
     const free = m.at === "MID" ? -dir : m.at === "RIGHT" ? -1 : 1;
     const cx = x + free * (m.at === "MID" ? 13 : 7.5);
@@ -172,15 +173,15 @@ export function drawCaseMarks(g: C, geo: Geo, m: CaseMarks): void {
     g.lineCap = "round";
     g.lineJoin = "round";
     g.beginPath();
-    g.moveTo(cx - half * dir, y);
-    g.lineTo(cx + half * dir, y);
-    g.moveTo(cx + (half - 4) * dir, y - 4);
-    g.lineTo(cx + half * dir, y);
-    g.lineTo(cx + (half - 4) * dir, y + 4);
+    g.moveTo(cx - half * dir, ay);
+    g.lineTo(cx + half * dir, ay);
+    g.moveTo(cx + (half - 4.4) * dir, ay - 4.4);
+    g.lineTo(cx + half * dir, ay);
+    g.lineTo(cx + (half - 4.4) * dir, ay + 4.4);
     g.stroke();
     g.restore();
   }
-  if (m.gate) ring(g, x - 24.5, y - 16.5, 49, 28.5, 8, hex, rgb);
+  if (m.gate) ring(g, x - 22.8, y - 16.9, 45.6, 26, 7.5, hex, rgb);
   for (const a of m.lit) {
     if (isCut(a)) {
       const i = Number(a.slice(1));
@@ -190,7 +191,7 @@ export function drawCaseMarks(g: C, geo: Geo, m: CaseMarks): void {
       glow(g, geo.tr - 2, wy - 3, 20, rgb, 0.7);
     } else {
       const k = geo.keys[a.slice(1) as "A" | "B"];
-      ring(g, k.x - geo.kz - 2.5, k.y - geo.kz - 2, geo.kz * 2 + 5, geo.kz * 2 + 4, 11, hex, rgb);
+      ring(g, k.x - geo.kz - 1.4, k.y - geo.kz - 0.3, geo.kz * 2 + 2.8, geo.kz * 2 + 3, 10.5, hex, rgb);
     }
   }
 }
@@ -227,14 +228,14 @@ function current(g: C, geo: Geo, i: number, pitch: number, on: number): void {
   g.globalAlpha = on;
   g.save();
   g.beginPath();
-  g.rect(padRight ? x1 - 34 : x0 - 7, low - 22, 41, 38);
+  g.rect(padRight ? x1 - 28 : x0 - 7, low - 21, 35, 37);
   g.clip();
-  glow(g, padRight ? x1 + 4 : x0 - 4, low - 3, 40, "88,255,176", 0.85);
+  glow(g, padRight ? x1 + 2 : x0 - 2, low - 3, 33, "72,236,150", 0.95);
   g.restore();
-  g.strokeStyle = "#48f0a4";
-  g.shadowColor = "rgba(60,255,170,0.9)";
+  g.strokeStyle = "#76fccb";
+  g.shadowColor = "rgba(30,240,150,0.95)";
   g.shadowBlur = 6;
-  g.lineWidth = 2;
+  g.lineWidth = 1.7;
   g.lineJoin = "round";
   g.beginPath();
   g.moveTo(x0, low);
@@ -248,15 +249,19 @@ function current(g: C, geo: Geo, i: number, pitch: number, on: number): void {
   for (const at of [0.168, 0.335, 0.5, 0.665, 0.832]) {
     const dx = x0 + span * at;
     const dy = at < 0.2 || at > 0.8 ? (low + high) / 2 - 3 : high;
-    glow(g, dx, dy, 13, "70,255,170", 0.8);
-    g.fillStyle = "#eafff4";
+    glow(g, dx, dy, 14, "20,222,132", 1);
+    g.fillStyle = "#ffffff";
     g.beginPath();
-    g.arc(dx, dy, 2.2, 0, TAU);
+    g.arc(dx, dy, 2.7, 0, TAU);
     g.fill();
   }
   g.fillStyle = "#ffffff";
   g.beginPath();
   g.arc(padRight ? x0 : x1, low, 4, 0, TAU);
+  g.fill();
+  g.fillStyle = "#9dffd2";
+  g.beginPath();
+  g.arc(padRight ? x1 : x0, low, 3.8, 0, TAU);
   g.fill();
   g.restore();
 }
@@ -268,6 +273,33 @@ export function drawWinFx(g: C, f: FinishScene, order: readonly BombAction[], s:
   const pitch = geo.wireY(1) - geo.wireY(0);
   g.save();
   g.translate(f.x, f.y);
+  // The lamp and its light down the board: two beams from the lamp, the dark opening between them, under the traces.
+  const lamp = step(s, 0.05, 0.35);
+  const { x: lx, y: ly } = geo.led;
+  const beam = step(s, 0.15, 0.6) * (0.5 + 0.5 * step(s, 0.9, 0.8)) * (1 - 0.67 * step(s, 2.1, 1.6));
+  const bottom = f.h - f.y;
+  const split = ly + 34;
+  const open = 0.4 + 0.6 * step(s, 0.15, 0.8);
+  for (const side of [-1, 1]) {
+    const fill = g.createLinearGradient(0, ly, 0, bottom);
+    fill.addColorStop(0, `rgba(130,255,196,${0.58 * beam})`);
+    fill.addColorStop(0.5, `rgba(92,240,170,${0.31 * beam})`);
+    fill.addColorStop(1, `rgba(92,240,170,${0.105 * beam})`);
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(lx, ly - 3);
+    g.lineTo(lx + side * (bottom - ly) * 0.67 * open, bottom);
+    g.lineTo(lx + side * (bottom - split) * 0.078, bottom);
+    g.lineTo(lx, split);
+    g.closePath();
+    g.fill();
+  }
+  const peak = step(s, 0.3, 0.8) * (1 - step(s, 2.1, 1.6));
+  glow(g, lx, ly, 96, "84,232,164", lamp * (0.2 + 0.3 * peak));
+  const ball = g.createRadialGradient(lx, ly, 0, lx, ly, 48);
+  for (const [at, rgb, a] of [[0, "150,255,200", 0.95], [0.16, "104,250,172", 0.9], [0.5, "80,226,150", 0.4], [0.8, "70,210,140", 0.12], [1, "70,210,140", 0]] as const) ball.addColorStop(at, `rgba(${rgb},${a * lamp})`);
+  g.fillStyle = ball;
+  g.fillRect(lx - 48, ly - 48, 96, 96);
   for (let i = 0; i < f.wires; i++) current(g, geo, i, pitch, step(s, 0.15 + i * 0.09, 0.4));
   for (let i = 0; i < f.wires; i++) {
     const on = step(s, 0.2 + i * 0.09, 0.35) * 0.75;
@@ -286,29 +318,6 @@ export function drawWinFx(g: C, f: FinishScene, order: readonly BombAction[], s:
       glow(g, key.x, key.y, 42, "255,220,150", gold * 0.8);
     }
   });
-  // The lamp and its light down the board: two beams with the dark between them.
-  const lamp = step(s, 0.05, 0.35);
-  const { x: lx, y: ly } = geo.led;
-  glow(g, lx, ly, 66, "96,255,160", lamp * 0.95);
-  glow(g, lx, ly, 24, "205,255,225", lamp * 0.9);
-  const beam = step(s, 0.15, 0.6) * (0.5 + 0.5 * step(s, 0.9, 0.8)) * (1 - 0.67 * step(s, 2.1, 1.6));
-  const top = ly + 18;
-  const bottom = f.h - f.y;
-  const reach = bottom - top;
-  const open = 0.4 + 0.6 * step(s, 0.15, 0.8);
-  for (const side of [-1, 1]) {
-    const fill = g.createLinearGradient(0, top, 0, bottom);
-    fill.addColorStop(0, `rgba(120,255,190,${0.62 * beam})`);
-    fill.addColorStop(0.5, `rgba(92,240,170,${0.31 * beam})`);
-    fill.addColorStop(1, `rgba(92,240,170,${0.105 * beam})`);
-    g.fillStyle = fill;
-    g.beginPath();
-    g.moveTo(lx + side * 1.5, top);
-    g.lineTo(lx + side * reach * 0.68 * open, bottom);
-    g.lineTo(lx + side * reach * 0.075, bottom);
-    g.closePath();
-    g.fill();
-  }
   // Sparks where the last wire parted.
   const last = order.at(-1);
   if (last && isCut(last)) {
@@ -318,15 +327,16 @@ export function drawWinFx(g: C, f: FinishScene, order: readonly BombAction[], s:
     const on = step(s, 0.05, 0.25) * (1 - step(s, 2.5, 0.9));
     glow(g, cx - 8, cy, 17, "120,255,200", 0.55 + 0.4 * on);
     glow(g, cx + 8, cy, 17, "120,255,200", 0.55 + 0.4 * on);
-    const len = 16 + 26 * step(s, 0.4, 1.2) * (1 - 0.6 * step(s, 2, 0.7));
+    glow(g, cx, cy, 64, "70,226,190", 0.5 * on);
+    const len = 14 + 22 * step(s, 0.4, 1.2) * (1 - 0.6 * step(s, 2, 0.7));
     g.lineCap = "round";
     for (const side of [-1, 1])
-      for (let j = 0; j < 7; j++) {
-        const a = -0.62 + j * 0.205;
-        const from = 12 + ((j * 5) % 7);
+      for (let j = 0; j < 6; j++) {
+        const a = -0.48 + j * 0.19;
+        const from = 15 + ((j * 5) % 7);
         const to = from + len * (0.62 + 0.38 * Math.abs(Math.cos(j * 2.1)));
-        g.strokeStyle = `rgba(226,255,240,${0.85 * on})`;
-        g.lineWidth = 1.5;
+        g.strokeStyle = `rgba(214,255,238,${0.75 * on})`;
+        g.lineWidth = 1.3;
         g.beginPath();
         g.moveTo(cx + side * Math.cos(a) * from, cy + Math.sin(a) * from);
         g.lineTo(cx + side * Math.cos(a) * to, cy + Math.sin(a) * to);
@@ -367,8 +377,11 @@ export function drawLossFx(g: C, f: FinishScene, next: BombAction | null, s: num
     g.save();
     g.translate((geo.tl + geo.tr) / 2, y);
     g.scale(1, 0.16);
-    glow(g, 0, 0, (geo.tr - geo.tl) / 2, "190,250,255", 0.6 * on);
+    glow(g, 0, 0, (geo.tr - geo.tl) / 2, "190,250,255", 0.6 * on * (1 - 0.45 * close));
     g.restore();
+    g.restore();
+    g.save();
+    g.translate(f.x, f.y);
     const ends = step(s, 0.2, 0.4) * 0.85;
     glow(g, geo.tl - 2, y, 24, "130,240,250", ends);
     glow(g, geo.tr + 2, y, 24, "130,240,250", ends);
