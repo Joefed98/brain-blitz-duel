@@ -27,6 +27,8 @@ export function BeatBox() {
   const open = useBoxOpen(box);
   const count = boxCount(box);
   const waiting = box.score.value === null;
+  // The line's first row is the readout ("200 perfect   0 misses"), the rest the drawer's words (lines.ts); one row has no readout.
+  const [readout, said] = box.line.includes("\n") ? (box.line.split("\n") as [string, string]) : [null, box.line];
   const slide = box.still ? "none" : "transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1)";
   return (
     <div className="relative select-none" style={{ width: 322, height: 286, filter: `drop-shadow(0 8px 14px ${SHADOW})` }}>
@@ -34,14 +36,19 @@ export function BeatBox() {
       <div className="absolute" style={{ left: 9, top: 187, width: 322 - 9, height: 99, transform: open ? "none" : "translate(36px, -52px) scaleX(0.83)", transition: slide }}>
         <svg className="absolute inset-0" width={313} height={99} viewBox="0 0 313 99" aria-hidden="true">
           <rect x="18" y="0" width="276" height="36" fill={SCREEN} />
-          {Array.from({ length: 23 }, (_, i) => (
+          {(readout === null || !open) && Array.from({ length: 23 }, (_, i) => (
             <rect key={i} x={30 + i * 11} y={14} width="7" height="7" fill={GREEN} opacity={i / 23 < count ? 0.95 : 0.16} />
           ))}
           <path d={cut(0.75, 34, 311, 64, 8)} fill={INK} stroke={RIM} strokeWidth="1.5" />
         </svg>
-        <div className="absolute flex items-center justify-between gap-2" style={{ left: 16, right: 10, top: 43, height: 46, opacity: open ? 1 : 0, transition: box.still ? "none" : "opacity 200ms 120ms" }} inert={!open}>
-          <p className="min-w-0 flex-1 text-center" style={{ color: WHITE, fontSize: box.line.length > 20 ? 12 : 14, lineHeight: "16px", fontWeight: 700, letterSpacing: "0.02em", textTransform: "uppercase", fontStretch: "88%" }}>
-            {box.line}
+        {readout !== null && open ? (
+          <p className="absolute whitespace-pre text-center" style={{ left: 18, top: 8, width: 276, color: GREEN, fontSize: 14, lineHeight: "20px", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", fontStretch: "88%", fontVariantNumeric: "tabular-nums" }}>
+            {readout}
+          </p>
+        ) : null}
+        <div className="absolute flex items-center justify-between gap-2" style={{ left: 16, right: 10, top: 43, height: 46, opacity: open ? 1 : 0, transition: box.still ? "none" : "opacity 90ms" }} inert={!open}>
+          <p className="min-w-0 flex-1 text-center" style={{ color: WHITE, fontSize: said.length > 20 ? 12 : 14, lineHeight: "16px", fontWeight: 700, letterSpacing: "0.02em", textTransform: "uppercase", fontStretch: "88%" }}>
+            {said}
           </p>
           <button
             type="button"
@@ -55,8 +62,8 @@ export function BeatBox() {
         </div>
       </div>
 
-      {/* The deck. */}
-      <svg className="absolute inset-0" width={322} height={286} viewBox="0 0 322 286" aria-hidden="true">
+      {/* The deck, drawn over the drawer: it lets a press through to the button. */}
+      <svg className="pointer-events-none absolute inset-0" width={322} height={286} viewBox="0 0 322 286" aria-hidden="true">
         <path d="M44 30H140V188H40V150" fill={INK} stroke={EDGE} strokeWidth="2" />
         {[CYAN, PINK, GOLD, GREEN].map((ink, i) => (
           <g key={ink}>

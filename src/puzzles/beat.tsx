@@ -12,6 +12,7 @@ import { drawBeatHighwayOverlay } from "@/lib/arcade/beatHighway.renderer";
 import { BEAT_FINISH_MS, beatOutcome } from "@/lib/arcade/beatSignal.renderer";
 import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
 import { BeatBox } from "@/components/roundEnd/retro/BeatBox";
+import { beatBoxLine } from "@/components/roundEnd/retro/lines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -507,5 +508,5 @@ export const beatPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
-  roundEnd: arcadeRoundEnd<BeatState>({ outcome: (s) => (s.song ? beatOutcome(s) : null), finishMs: BEAT_FINISH_MS, Box: BeatBox, marquee: true }),
+  roundEnd: arcadeRoundEnd<BeatState>({ outcome: (s) => (s.song ? beatOutcome(s) : null), finishMs: BEAT_FINISH_MS, Box: BeatBox, marquee: true, line: beatBoxLine }),
 };
