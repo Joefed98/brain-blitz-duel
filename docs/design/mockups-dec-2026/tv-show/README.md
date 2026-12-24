@@ -46,7 +46,7 @@ If the TV drops, the round carries on and the phones show the title, standings a
 1. **Live numbers in puzzles:** none to start with. The round 1 puzzle frames still show points; the round 2 ones don't.
 2. **Pictures while others are playing:** never a live puzzle. An arcade picture is held back until it can help nobody.
 3. **The final stays dark.** A Party room may choose to light it.
-4. **The Captain's twelve poses:** shown large on [one sheet](round-2/poses.webp), waiting for Joe's yes.
+4. **The Captain's twelve poses:** yes to all twelve. They're shown large on [one sheet](round-2/poses.webp).
 5. **The direction:** A is the base, with B's stacks and colour. That is round 2.
 
 ## What to know about these frames

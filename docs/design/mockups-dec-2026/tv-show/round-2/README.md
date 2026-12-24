@@ -57,10 +57,10 @@ The picture rule is the one you agreed: never a live puzzle, and an arcade pictu
 
 ## For Joe
 
-1. Is this the direction to build?
-2. The Captain's twelve poses: yes, or which to change?
-3. The interval: once at half time, or every round?
-4. The tie-break: may a face-off replace the split on time?
+1. Is this the direction to build? **Yes.**
+2. The Captain's twelve poses: yes, or which to change? **Yes to all.**
+3. The interval: once at half time, or every round? *Still open.*
+4. The tie-break: may a face-off replace the split on time? *Still open.*
 
 ## What to know about these frames
 

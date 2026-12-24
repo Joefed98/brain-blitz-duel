@@ -19,7 +19,7 @@
 7. [2, 6 and 16 players](#7-2-6-and-16-players)
 8. [A cheap TV](#8-a-cheap-tv)
 9. [What I need from the show channel](#9-what-i-need-from-the-show-channel)
-10. [Decisions still open](#10-decisions-still-open)
+10. [Decisions](#10-decisions)
 11. [Not drawn, wrong or missing](#11-not-drawn-wrong-or-missing)
 
 ---
@@ -28,7 +28,7 @@
 
 | Build | What it is | Needs |
 |---|---|---|
-| **1. The set** | Every main screen on the new set: waiting, line-up, title, live round, last ten, reveal, standings, dark final, winner. Stacks move in arcade rounds. The Captain in captions. The winner's replay inside the reveal | Today's `tvViewFn`, `tvCardsFn`, `tvReplayFn` and live topic. Nothing from the live server. Three small app changes: stop the phones giving away the result (3.11), tell phones a TV is on even when it's muted, and let only the host skip (decision 9) |
+| **1. The set** | Every main screen on the new set: waiting, line-up, title, live round, last ten, reveal, standings, dark final, winner. Stacks move in arcade rounds. The Captain in captions. The winner's replay inside the reveal | Today's `tvViewFn`, `tvCardsFn`, `tvReplayFn` and live topic. Nothing from the live server. Three small app changes: tell phones a TV is on even when it's muted, let only the host skip (decision 9), and, if Joe says yes, stop the phones giving away the result (decision 3) |
 | **2. The show channel** | Scores and phases as they happen, boxes that fill in puzzles, the brilliant moment, the sofa, the right pairing direction | Section 9 |
 | **3. Pictures** | Live game pictures, head-to-head tables, the best moment on its own screen, the interval | The channel, plus the hold-back rule on the server |
 | **4. Party Night** | The vote, teams and the strip under a party game | The party games themselves |
@@ -670,19 +670,32 @@ Today's limit is a shared budget of about 500 messages a second for every room t
 
 ---
 
-## 10. Decisions still open
+## 10. Decisions
 
-| # | Decision | My recommendation |
+The numbers stay as they were, so references elsewhere in these notes still work.
+
+### Decided
+
+Joe said yes to these six as recommended, on 24 December 2026.
+
+| # | Decision | Joe's answer |
 |---|---|---|
 | **1** | **May the TV have a crowd?** The 5 December rule removed crowd sounds from rooms. The round 2 sound plan has one | **Not in the first build.** Then try it on the TV alone, once, with friends in the room. Real people are the crowd |
 | **2** | **What does the Captain sound like?** Nothing is recorded in his voice. 25 announcer lines exist | **Captions only in the first build.** The announcer keeps the calls the TV already plays, as a voice off stage, and the Captain's caption waits until it has finished. Record his 112 lines once they've been read in a real room. Then the announcer goes quiet |
-| **3** | **May the TV reveal the round while phones show the answer?** Today phones give away the order before the TV has it | **Yes, in build 2.** It fixes the spoiler, makes room for the best moment, and makes no phase longer. For build 1, just stop the phone's slide to "Room" while a TV is attached |
 | **4** | **The Captain's [twelve poses](round-2/poses.webp)** | **Yes to all twelve.** The first build needs seven of them: 2, 4, 6, 7, 8, 10 and 11. Applause waits for the best moment |
 | **5** | **Which screens do we promise will work?** See section 8 | **A laptop, or a stick with an up-to-date browser**, until the light page is proved on a real set |
-| **6** | **May the TV know the game's name 3 seconds before the phones?** | **No. Split the title in two**, as 3.5 describes. A TV page can be opened by anyone |
 | **7** | **May a finished player's stack keep its last live score?** Today the TV shows a tick and no score until the results | **Yes, in ordinary rooms.** Everyone has just watched it climb. Without it, a finished player's stack would fall |
-| **8** | **What does a stack show in a Placings room?** | **The points you'd get if the round ended now.** A block can shrink there. That's the drama of it |
 | **9** | **Does a TV stop people skipping beats?** Results and standings end early when everyone taps Continue | **Yes. With a TV on, only the host can skip.** Otherwise the fastest thumbs cut the show |
+
+**Also settled, so don't reopen:** A's layout with B's stacks and colour. No live points in puzzles. Never a live puzzle picture. The final is dark, and a Party room may light it. The Captain on stage between rounds and a visor in play.
+
+### Still open
+
+| # | Decision | My recommendation |
+|---|---|---|
+| **3** | **May the TV reveal the round while phones show the answer?** Today phones give away the order before the TV has it | **Yes, in build 2.** It fixes the spoiler, makes room for the best moment, and makes no phase longer. For build 1, just stop the phone's slide to "Room" while a TV is attached |
+| **6** | **May the TV know the game's name 3 seconds before the phones?** | **No. Split the title in two**, as 3.5 describes. A TV page can be opened by anyone |
+| **8** | **What does a stack show in a Placings room?** | **The points you'd get if the round ended now.** A block can shrink there. That's the drama of it |
 | **10** | **The interval: once, or every round?** | **Once, after the middle round.** Not in the first build |
 | **11** | **May a face-off replace the split on time?** | **Yes, for first place only**, and only in ordinary rooms. Not in the first build. It changes a rule, so it needs a stamp |
 | **12** | **Who is the sofa?** Only players who've finished or are out, or guests who never joined? | **Players only to start.** Guests need a way in, a limit, and somebody able to remove them |
@@ -690,9 +703,12 @@ Today's limit is a shared budget of about 500 messages a second for every room t
 | **14** | **The poster: whose name and picture may be shared?** | **First names and colours by default, and hidden players as their colour and initial.** Worth a word with your adviser before under-18s' names go on something made to share |
 | **15** | **How do the show and a party game share the screen?** The party session drew stand-ins for the host, stage and captions | **Theirs in the middle, 1920 × 944. Ours in a 136 px strip below**, as in round 1. Their stand-ins give way to these |
 
-**Decide first:** 1, 2, 4, 5, 7 and 9. The first build can't be finished without them. The rest can wait for the build that needs them.
+**Two of these touch the first build:**
 
-**Settled, so don't reopen:** A's layout with B's stacks and colour. No live points in puzzles. Never a live puzzle picture. The final is dark, and a Party room may light it. The Captain on stage between rounds and a visor in play.
+- **3, the phone half only.** Without a yes, the phones go on giving away the order before the TV does.
+- **8.** Without a yes, a Placings room gets the puzzle layout in every round: empty boxes, and a tick when someone's home.
+
+The first build can start without either. The rest can wait for the build that needs them.
 
 ---
 
