@@ -192,6 +192,23 @@ will judge it on his phone; room timing stays as it is, so do not change it.
 - **Word games** share `WORD_MEANING` (mint solved, cyan selected, coral misplaced) and `<WordButton>`. Swapword keeps gold;
   Lookout keeps its own colours (it still takes the button).
 
+## 3D (on for everyone since 24 Dec 2026)
+
+`THREE_ENGINE_GAMES` in `src/config/threeConfig.ts` lists the games players see in 3D: `tilt`, `minigolf`, `pool`,
+`downhill`, `freekick`, `racing`, `slipstream`. Reduced motion, Battery saver, a weak phone, no WebGL or a lost picture still
+draw the 2D view, so both views need the look and the finish.
+
+A game is on the list only when its 3D view draws the signed look, both finishes included. Not on it yet:
+
+- **An older 3D view that would hide the signed 2D look**: `bastion`, `orbit`, `vertigo`, `curling`, `homerun`, `rally`,
+  `beat`, and Pull! (`clayshoot`, a puzzle on the arcade stage).
+- **An older 3D view its session has already turned off for the signed look**: `bullseye`, `bintoss`, `alleyroll`, `puckrush`,
+  `swerve`, `divide`, `outpost`.
+- **No 3D view**: every other arcade game. Of those only Roofbound (`flip`) is signed as 3D.
+
+To switch yours on: bring the view to the signed look (`supports` says which stamps it draws), add the id to the list in your
+own branch, and run `bun scripts/three-switch-check.ts <id>` with your game's own `three-*-check`.
+
 ## Compare with the signed picture (the one command)
 
 ```bash
