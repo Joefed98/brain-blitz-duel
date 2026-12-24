@@ -430,9 +430,9 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     },
   },
   whack: {
-    easy: { how: { "The rule flips": { detail: "twice: watch the banner." }, "The colour changes": { detail: "twice: the next one is counted down above the banner." }, "A gopher can stay up": null } },
-    hard: { how: { "The rule flips": { detail: "5–7 times: watch the banner." }, "The colour changes": { detail: "5–7 times: the next one is counted down above the banner." } } },
-    expert: { how: { "The rule flips": { detail: "7–9 times: watch the banner." }, "The colour changes": { detail: "7–9 times: the next one is counted down above the banner." } } },
+    easy: { how: { "The rule flips": { detail: "twice: watch the banner." }, "The colour changes": { detail: "twice: the banner counts down to the next one." }, "A gopher can stay up": null } },
+    hard: { how: { "The rule flips": { detail: "5–7 times: watch the banner." }, "The colour changes": { detail: "5–7 times: the banner counts down to the next one." } } },
+    expert: { how: { "The rule flips": { detail: "7–9 times: watch the banner." }, "The colour changes": { detail: "7–9 times: the banner counts down to the next one." } } },
   },
   tendrop: {
     easy: { how: { "×2, ÷2 and −N": { action: "−N", detail: "takes away from the total." }, "×2, ÷2, ÷3 and −N": { action: "−N", detail: "takes away from the total." }, "A ÷ that doesn’t divide exactly": null } },
