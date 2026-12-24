@@ -43,9 +43,14 @@ const BOLT = "M14 1 2 19h8l-3 14L22 13h-8l4-12z";
 /** The plum back's bolt in its ring. */
 const BACK_BADGE = (
   <svg className="pairs-badge" viewBox="0 0 40 40" aria-hidden="true">
+    <linearGradient id="pairs-bolt" x1="0.6" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stopColor="#FFF0C4" />
+      <stop offset="0.5" stopColor="#EBCB85" />
+      <stop offset="1" stopColor="#B0863C" />
+    </linearGradient>
     <circle cx="20" cy="20" r="18.4" fill="#170722" stroke="#FF6BD6" strokeWidth="2.6" />
     <circle cx="20" cy="20" r="14.8" fill="none" stroke="#FF6BD6" strokeOpacity="0.34" strokeWidth="0.9" />
-    <path transform="translate(12.4 8.2) scale(.64 .68)" d={BOLT} fill="#EBCB85" stroke="#8C6428" strokeWidth="0.8" />
+    <path transform="translate(12.4 8.2) scale(.64 .68)" d={BOLT} fill="url(#pairs-bolt)" stroke="#8C6428" strokeOpacity="0.55" strokeWidth="0.6" />
   </svg>
 );
 
@@ -77,39 +82,49 @@ export const PairTableCard = memo(function PairTableCard({ state, face, cold }: 
   );
 });
 
-/** The fan of light from the foot of the table: beams over the cards, warm for a win and cold for a loss. */
+/** The fan's beams as signed: degrees off straight up, each side of the middle. */
+const BEAMS = [
+  [2.7, 4.8],
+  [10.4, 13],
+  [17, 20.6],
+  [28, 35],
+] as const;
+
+/** The fan of light from the foot of the table: a wide soft wedge with eight beams in it, warm for a win and cold for a loss. */
 function Fan({ w, h, cold }: { w: number; h: number; cold: boolean }) {
-  const beams = useMemo(() => {
+  const { beams, wedge } = useMemo(() => {
     const cx = w / 2;
-    const foot = h + 14;
-    const reach = Math.hypot(w, h) * 1.05;
-    return [-64, -50, -38, -27, -17, -8, 1, 10, 20, 31, 43, 56].map((deg, i) => {
-      const half = 2.6 + (i % 3) * 0.9;
-      const at = (d: number) => `${(cx + Math.sin((d * Math.PI) / 180) * reach).toFixed(1)} ${(foot - Math.cos((d * Math.PI) / 180) * reach).toFixed(1)}`;
-      return `M${cx} ${foot}L${at(deg - half)}L${at(deg + half)}Z`;
-    });
+    const reach = Math.hypot(w, h) * 1.3;
+    const at = (d: number) => `${(cx + Math.sin((d * Math.PI) / 180) * reach).toFixed(1)} ${(h - Math.cos((d * Math.PI) / 180) * reach).toFixed(1)}`;
+    const slice = (a: number, b: number) => `M${cx} ${h}L${at(a)}L${at(b)}Z`;
+    return { beams: BEAMS.flatMap(([a, b]) => [slice(a, b), slice(-b, -a)]), wedge: slice(-35, 35) };
   }, [w, h]);
-  const tint = cold ? "#CFEFFF" : "#FFF0BE";
+  const tint = cold ? "#CDEBF8" : "#F6E2AC";
+  const r = Math.min(h, w * 2.1);
   return (
     <svg className="pairs-fan" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
       <defs>
-        <radialGradient id="pairs-beam" gradientUnits="userSpaceOnUse" cx={w / 2} cy={h} r={h * 0.98}>
-          <stop offset="0" stopColor={tint} stopOpacity="0.3" />
-          <stop offset="0.4" stopColor={tint} stopOpacity="0.34" />
-          <stop offset="1" stopColor={tint} stopOpacity="0.07" />
+        <radialGradient id="pairs-beam" gradientUnits="userSpaceOnUse" cx={w / 2} cy={h} r={r}>
+          <stop offset="0" stopColor={tint} stopOpacity={cold ? 0.24 : 0.5} />
+          <stop offset="0.35" stopColor={tint} stopOpacity={cold ? 0.15 : 0.36} />
+          <stop offset="0.75" stopColor={tint} stopOpacity={cold ? 0.08 : 0.2} />
+          <stop offset="1" stopColor={tint} stopOpacity={cold ? 0.03 : 0.09} />
         </radialGradient>
-        <radialGradient id="pairs-pool" gradientUnits="userSpaceOnUse" cx={w / 2} cy={h} r={h * 0.36}>
-          <stop offset="0" stopColor={cold ? "#E6FAFF" : "#FFFBE6"} stopOpacity="0.95" />
-          <stop offset="0.3" stopColor={tint} stopOpacity="0.5" />
-          <stop offset="1" stopColor={tint} stopOpacity="0" />
+        <radialGradient id="pairs-wedge" gradientUnits="userSpaceOnUse" cx={w / 2} cy={h} r={r}>
+          <stop offset="0" stopColor={cold ? "#8FE4FA" : "#FFF3BE"} stopOpacity={cold ? 0.85 : 0.95} />
+          <stop offset="0.055" stopColor={cold ? "#8FDDF4" : "#FFF0B8"} stopOpacity={cold ? 0.5 : 0.66} />
+          <stop offset="0.16" stopColor={cold ? "#9ECBE6" : "#FFEBB4"} stopOpacity={cold ? 0.26 : 0.42} />
+          <stop offset="0.4" stopColor={cold ? "#9FB9DA" : "#F2D9A6"} stopOpacity={cold ? 0.15 : 0.2} />
+          <stop offset="1" stopColor={cold ? "#9FB0D6" : "#E9CFA0"} stopOpacity="0.05" />
         </radialGradient>
       </defs>
+      {cold ? null : <rect width={w} height={h} fill="#FFD9A8" fillOpacity="0.1" />}
+      <path d={wedge} fill="url(#pairs-wedge)" />
       <g data-fan-beams="">
         {beams.map((d) => (
           <path key={d} d={d} fill="url(#pairs-beam)" />
         ))}
       </g>
-      <rect width={w} height={h} fill="url(#pairs-pool)" />
     </svg>
   );
 }
@@ -136,17 +151,17 @@ function drawFinish(root: HTMLElement, end: RoundEndMoment, cols: number, found:
     }
     if (!found.has(i)) return;
     // The table dims, then the light swings back over the found cards, right to left.
-    const dim = step(s, 0.25, 0.45) * (1 - step(s, 0.95 + 1.05 * (1 - col / Math.max(1, cols - 1)), 0.45));
+    const dim = step(s, 0.25, 0.45) * (1 - step(s, 0.5 + 1.15 * (1 - col / Math.max(1, cols - 1)), 0.45));
     card.style.setProperty("--pairs-dim", (dim * 0.46).toFixed(3));
   });
   const fan = root.querySelector<SVGElement>(".pairs-fan");
   if (!fan) return;
   const up = win ? step(s, 0.45, 0.8) : step(s, 0.7, 0.8);
   const down = win ? step(s, 2.5, 1.1) : step(s, 2.1, 0.9);
-  fan.style.opacity = (up * (1 - 0.55 * down)).toFixed(3);
+  fan.style.opacity = (up * (1 - (win ? 0.45 : 0.62) * down)).toFixed(3);
   const beams = fan.querySelector<SVGElement>("[data-fan-beams]")!;
-  beams.setAttribute("transform", `rotate(${((win ? 9 : 22) * (0.5 - step(s, 0.4, win ? 3 : 2.2))).toFixed(2)} ${fan.clientWidth / 2 || 195} ${fan.clientHeight || 792})`);
-  beams.style.opacity = (1 - 0.7 * down).toFixed(3);
+  beams.setAttribute("transform", `rotate(${((win ? 5 : 7) * (0.5 - step(s, 0.4, win ? 3 : 2.2))).toFixed(2)} ${fan.clientWidth / 2 || 195} ${fan.clientHeight || 792})`);
+  beams.style.opacity = (1 - 0.6 * down).toFixed(3);
 }
 
 /** The whole table: the cards in their places, the look's countdown while the board shows, and the finish. */

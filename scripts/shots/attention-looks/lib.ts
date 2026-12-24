@@ -92,6 +92,8 @@ export async function openLooks(o: OpenOptions): Promise<Looks> {
   await page.goto(`${origin}/attention-looks.html`, { waitUntil: "load", timeout: 120_000 });
   await page.waitForSelector(o.view === "reveal" ? "[data-reveal-screen] > *" : o.view === "intro" ? "[data-intro-shot] > *" : "[data-game-stage] > *", { timeout: 60_000, state: "attached" });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // The painted pictures are in before the clock is turned by hand, or a round would wait out its 0.9 s and draw the stand-ins.
+  await page.waitForLoadState("networkidle");
   // The clock stands still from here: a scene is at the moment it asks for, however long the page took to load.
   await page.clock.pauseAt(new Date(START));
   const run = async (ms: number) => {

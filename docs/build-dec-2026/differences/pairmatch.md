@@ -1,14 +1,15 @@
 # Matchmaker: differences from the signed pictures
 
 Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the win and loss finishes and the box, using
-`bun scripts/shots/attention-looks.ts pairmatch` (pictures cut from the signed sheet stood in for the painted ones). Most
-visible first.
+`bun scripts/shots/attention-looks.ts pairmatch`, and from real plays with `signed-compare.ts`. Most visible first.
 
-1. **The painted pictures are on Codex's branch, not in this one.** All 32 were tried here with their real files and draw as
-   signed. Until that branch is merged, every card shows today's drawn symbol, as on the build sheets.
-2. **The beams of the fan of light** have slightly harder edges than in the picture, most on the loss.
-3. **The win's settled light** at the foot of the table is a little fainter.
-4. **The loss's dim** still covers part of the second column at the picture's moment; it has lifted from the whole table by 2.5 s.
+1. ~~The painted pictures are on Codex's branch.~~ Merged: all 32 are in and every card is painted.
+2. ~~The beams of the fan of light have harder edges.~~ Redrawn: eight soft beams in a wide faint wedge, as signed.
+3. ~~The win's settled light is fainter.~~ Matches.
+4. ~~The loss's dim still covers part of the second column.~~ Only the first column is dim at the picture's moment.
+5. ~~The card back's diamonds were a third too large, its bolt flat.~~ Not listed before; both match.
+
+**Left: the box's words are the stored ones** ("Finish", "Solved in 16.4 s"), as decided on 24 Dec. Nothing else.
 
 Chosen between two signed pictures: the look sheet's small "Win" and "Loss" frames (two fans of cards; hourglasses) are
 replaced by the later finish sheet ("The ripple shuffle", "Last light"), which is what is built.

@@ -97,12 +97,13 @@ button.pairs-place {
 }
 /* Plum back: the lattice, two fine pink lines and the bolt. */
 .pairs-back {
-  --cell: max(9px, calc(var(--pairs-w) * 0.15));
+  --cell: max(5px, calc(var(--pairs-w) * 0.098));
   border: max(1px, calc(var(--pairs-w) * 0.014)) solid #eda3d6;
   background:
-    repeating-linear-gradient(45deg, rgba(255, 196, 236, 0.42) 0 0.9px, rgba(74, 16, 56, 0.3) 0.9px 1.7px, transparent 1.7px var(--cell)),
-    repeating-linear-gradient(-45deg, rgba(255, 196, 236, 0.42) 0 0.9px, rgba(74, 16, 56, 0.3) 0.9px 1.7px, transparent 1.7px var(--cell)),
-    linear-gradient(160deg, #d271b2 0%, #a63f88 48%, #6d1f58 100%);
+    repeating-linear-gradient(45deg, rgba(255, 196, 236, 0.36) 0 0.7px, rgba(74, 16, 56, 0.24) 0.7px 1.3px, transparent 1.3px var(--cell)),
+    repeating-linear-gradient(-45deg, rgba(255, 196, 236, 0.36) 0 0.7px, rgba(74, 16, 56, 0.24) 0.7px 1.3px, transparent 1.3px var(--cell)),
+    radial-gradient(110% 55% at 22% 12%, rgba(255, 206, 238, 0.26), rgba(255, 206, 238, 0)),
+    linear-gradient(160deg, #d06fb0 0%, #a53e87 50%, #7a2563 100%);
   box-shadow: 0 2px 5px rgba(20, 2, 18, 0.4);
   transform: rotateY(180deg);
 }
@@ -128,9 +129,9 @@ button.pairs-place {
     linear-gradient(168deg, #fffbe9 0%, #fdefd0 48%, #f3cd9d 100%) padding-box,
     #fff0b8 border-box;
   box-shadow:
-    inset 0 0 0 calc(var(--pairs-w) * 0.026 + 0.6px) #f9c763,
+    inset 0 0 0 calc(var(--pairs-w) * 0.018 + 0.7px) #f9c763,
     inset 0 0 calc(var(--pairs-w) * 0.12) calc(var(--pairs-w) * 0.03) rgba(255, 186, 60, 0.55),
-    0 0 calc(var(--pairs-w) * 0.1 + 3px) rgba(255, 176, 62, 0.85);
+    0 0 calc(var(--pairs-w) * 0.08 + 3px) rgba(255, 176, 62, 0.7);
 }
 .pairs-card[data-state="found"] .pairs-face::before {
   border-color: #cf8f32;
@@ -148,7 +149,7 @@ button.pairs-place {
   position: absolute;
   inset: -1px;
   border-radius: calc(var(--pairs-w) * 0.105);
-  background: rgba(52, 14, 40, 0.55);
+  background: rgba(52, 14, 40, 0.28);
   box-shadow: inset 0 0 0 1px rgba(90, 40, 70, 0.6);
   content: "";
 }
@@ -165,7 +166,7 @@ button.pairs-place {
   content: "";
 }
 .pairs-card[data-cold] .pairs-back::after {
-  opacity: 0.8;
+  opacity: 0.74;
 }
 .pairs-table[data-pair-finish="loss"] .pairs-place::after {
   position: absolute;
@@ -180,6 +181,7 @@ button.pairs-place {
   position: absolute;
   inset: 0;
   opacity: 0;
+  mix-blend-mode: screen;
   pointer-events: none;
 }
 .pairs-look {
