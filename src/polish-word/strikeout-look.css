@@ -208,3 +208,8 @@
   .so-lift, .so-dusk, .so-dark { inset-inline: -140px; mask-image: linear-gradient(90deg, transparent, #000 140px, #000 calc(100% - 140px), transparent); }
   .so-dusk, .so-dark { mask-image: linear-gradient(90deg, transparent, #000 140px, #000 calc(100% - 140px), transparent), linear-gradient(180deg, transparent, #000 40px); mask-composite: intersect; }
 }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .so-glint[data-t] { animation: none; visibility: hidden; }
+}
