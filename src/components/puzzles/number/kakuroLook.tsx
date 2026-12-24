@@ -6,8 +6,10 @@
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
 import { kakuroRunBroken, kakuroRuns, kakuroRunState } from "@/lib/duel/kakuro";
 import type { KakuroPuzzleData } from "@/lib/duel/types";
+import { squareBoard } from "@/lib/gameFrame/placement";
 import { span, type FinishClock } from "./looks";
 import "@/polish-number/looks-kakuro.css";
 
@@ -15,6 +17,9 @@ export type KakuroTone = "entry" | "wrong" | "missing" | "missed" | "given";
 type Board = Pick<KakuroPuzzleData, "size" | "white" | "clues" | "rows" | "supply">;
 
 const KEY = 56;
+/** The board's own edge and the line between its cells (looks-kakuro.css .nkk-board). */
+const EDGE = 4;
+const GAP = 2;
 /** The screen's own measures: the board's frame from 8 px under the header to 10 px over the keys, 3 px from each side. */
 export function kakuroLayout(width: number, height: number, cols: number, rows: number) {
   const keys = Math.min(width - 12, 520);
@@ -23,8 +28,9 @@ export function kakuroLayout(width: number, height: number, cols: number, rows: 
   const roomW = width - 6;
   // The 5x5 is square (Joe); a bigger board fills the screen's height, its tiles no taller than the picture's.
   const square = cols <= 5;
-  const w = square ? Math.min(roomW, ((roomH - 10) * cols) / rows + 10) : Math.min(roomW, 640, roomH * 1.05);
-  const h = square ? ((w - 10) * rows) / cols + 10 : Math.min(roomH, (((w - 10) / cols) * 1.7) * rows + 10);
+  const cells = squareBoard(cols, rows, { width: roomW - EDGE * 2, height: roomH - EDGE * 2 }, 160, GAP);
+  const w = square ? cells.width + EDGE * 2 : Math.min(roomW, 640, roomH * 1.05);
+  const h = square ? cells.height + EDGE * 2 : Math.min(roomH, (((w - 10) / cols) * 1.7) * rows + 10);
   return { padTop, keys, board: { left: (width - w) / 2, top: 8 + (roomH - h) / 2, width: w, height: h }, square, open: h < roomH - 24 };
 }
 
@@ -248,7 +254,7 @@ export function KakuroTool({ kind, label, pressed, disabled, onTap }: { kind: "p
   return (
     <button type="button" className={`nkk-key ${kind === "pencil" ? "kakuro-pencil" : "nkk-wide"}`} aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onTap}>
       {kind === "pencil" ? (
-        <svg viewBox="0 0 30 34" width="28" height="32" aria-hidden="true"><path d="M20.4 2.6L27.6 8.1L24.4 12.3L17.2 6.8ZM15.6 8.9L22.8 14.4L11.2 29.4L4 23.9ZM3 25.7L9.2 30.4L2.2 33Z" fill="currentColor" /></svg>
+        <svg viewBox="0 0 30 34" width="32" height="36" aria-hidden="true"><path d="M20.4 2.6L27.6 8.1L24.4 12.3L17.2 6.8ZM15.6 8.9L22.8 14.4L11.2 29.4L4 23.9ZM3 25.7L9.2 30.4L2.2 33Z" fill="currentColor" /></svg>
       ) : (
         <svg viewBox="0 0 38 24" width="37" height="23" aria-hidden="true"><path d="M11.5 0.8H34.5Q37 0.8 37 3.3V20.7Q37 23.2 34.5 23.2H11.5L1 12Z" fill="currentColor" /><path d="M18.5 7.4L27.7 16.6M27.7 7.4L18.5 16.6" stroke="#0d4a43" strokeWidth="3.4" strokeLinecap="round" /></svg>
       )}
@@ -263,14 +269,14 @@ export function KakuroBox() {
     <div className="nkb" data-still={box.still ? "" : undefined}>
       <div className="nkb-total">
         <span>Total</span>
-        <b data-long={box.score.pending || box.score.text.length > 3 ? "" : undefined}>{box.score.text}</b>
+        <b data-long={scoreLength(box.score)}>{box.score.text}</b>
       </div>
       <ul data-count={box.parts.length}>
         {box.parts.map((part, i) => (
-          <li key={part.name} style={{ "--i": i } as CSSProperties}><b>{part.shown ?? ""}</b><em>{part.name}</em></li>
+          <li key={part.name} style={{ "--i": i } as CSSProperties}><b data-words={part.text.length > 3 ? "" : undefined}>{part.text}</b><em>{part.name}</em></li>
         ))}
       </ul>
-      <p>{box.line}</p>
+      <p data-long={lineLength(box.line)}>{box.line}</p>
       <button type="button" onClick={box.button.onPress}>{box.button.label}</button>
     </div>
   );

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { KakuroBox, KakuroDusk, KakuroKey, kakuroLayout, KakuroLookBoard, KakuroSparks, KakuroTool } from "@/components/puzzles/number/kakuroLook";
 import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { kakuroLine } from "@/components/puzzles/number/resultLines";
 import { useStageState } from "@/lib/duel/stageState";
 import { kakuroCopiesLeft, kakuroSetUnsupplied, kakuroSupplyOf } from "@/lib/duel/kakuroSupply";
 import { decodeKakuro, encodeKakuro, kakuroNextEmpty, kakuroRunBroken, kakuroRuns, kakuroRunState, kakuroSolvedGrid, type KakuroRun } from "@/lib/duel/kakuro";
@@ -24,6 +25,7 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
 import "@/polish-number/redesign.css";
+import { NoInstructions } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { kakuroSetOut, kakuroSets } from "@/lib/duel/numberRedesign";
 
@@ -410,6 +412,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     return (
       <div data-kakuro-stage="" data-number-look="" data-stage-column="3" data-kakuro-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col">
         <div ref={arena} data-game-arena="logic" style={{ "--arena-max": "none" } as CSSProperties}>
+          <NoInstructions />
           <div className="nkk-felt" data-open={layout.open ? "" : undefined} />
           <div ref={boardBox} style={{ position: "absolute", left, top, width, height }}>
             <KakuroLookBoard
@@ -660,5 +663,5 @@ export const kakuroPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3600, loss: 3500 }, Box: KakuroBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3600, loss: 3500 }, Box: KakuroBox, line: kakuroLine }),
 };
