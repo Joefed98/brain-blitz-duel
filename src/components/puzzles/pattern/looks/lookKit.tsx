@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 
 import { roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
-import type { BoardFinishHandlers } from "@/lib/frame/puzzleFrame";
+import { BOARD_FINISH_REDUCED_MS, type BoardFinishHandlers } from "@/lib/frame/puzzleFrame";
 
 import "./looks.css";
 
@@ -106,7 +106,7 @@ export function useFinishClock(type: string, lengths: { win: number; loss: numbe
 }
 
 /** Reduced motion's settled frame stands this long (ms) before the round moves on. */
-const STILL_MS = 600;
+const STILL_MS = BOARD_FINISH_REDUCED_MS;
 
 /**
  * The finish on the board, whichever sequence calls it: the shared round end (its clock leads), or, for a round that ends

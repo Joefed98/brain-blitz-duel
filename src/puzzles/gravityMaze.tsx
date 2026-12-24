@@ -24,6 +24,9 @@ import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
+import { TopsyBox } from "@/components/puzzles/pattern/looks/topsyBox";
+import { TOPSY_LOOK_FINISH_MS } from "@/components/puzzles/pattern/looks/topsyLook";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 
 /** Ball colours in fixed order: gold, teal, purple, pink. */
 const BALL_COLOURS = [GLYPH_COLOURS.GOLD, "#2FD4C4", GLYPH_COLOURS.PURPLE, GLYPH_COLOURS.PINK];
@@ -250,4 +253,5 @@ export const gravityMazePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: TOPSY_LOOK_FINISH_MS, Box: TopsyBox }),
 };
