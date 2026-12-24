@@ -20,6 +20,10 @@ export const THREE_ENGINE_GAMES: readonly string[] = [
   "freekick",
   "racing",
   "slipstream",
+  "bastion",
+  "orbit",
+  "vertigo",
+  "flip",
 ];
 
 /**

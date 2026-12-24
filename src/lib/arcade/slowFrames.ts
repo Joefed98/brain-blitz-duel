@@ -4,7 +4,9 @@
  * The shared governor (src/lib/fx/lowEnd.ts) leaves out any frame over 100 ms as a stall, so a phone whose every frame is
  * that slow would never be judged. A picture that asks this drops to its light version after about a second of frames over
  * SLOW_GAP, well clear of a screen held at 30 Hz (33 ms), and stays there while the page lives, as the governor does.
+ * A test or a picture that pins full effects (`window.__duelzEffects = "full"`, as lowEnd.ts reads it) gets the full one.
  */
+const pinnedFull = () => typeof window !== "undefined" && (window as { __duelzEffects?: unknown }).__duelzEffects === "full";
 const SLOW_GAP = 48;
 const STALL = 600;
 const ENOUGH = 14;
@@ -14,7 +16,7 @@ let behind = false;
 /** Called once a frame with the canvas being drawn. */
 export function framesBehind(ctx: { canvas?: unknown }): boolean {
   const node = ctx.canvas as HTMLCanvasElement | undefined;
-  if (behind || !node?.isConnected) return behind;
+  if (behind || !node?.isConnected || pinnedFull()) return behind;
   const at = performance.now(), had = last.get(node);
   if (!had) {
     last.set(node, { at, slow: 0 });
@@ -37,7 +39,7 @@ const misses = new WeakMap<object, { at: number; quick: number; late: number }>(
 let late = false;
 export function framesLate(ctx: { canvas?: unknown }): boolean {
   const node = ctx.canvas as HTMLCanvasElement | undefined;
-  if (late || !node?.isConnected) return late;
+  if (late || !node?.isConnected || pinnedFull()) return late;
   const at = performance.now();
   const had = misses.get(node);
   if (!had) {
