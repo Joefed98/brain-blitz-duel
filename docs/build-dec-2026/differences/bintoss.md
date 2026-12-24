@@ -28,3 +28,9 @@ Read off the sheets of `bun scripts/shots/signed-compare.ts bintoss` in `docs/de
 14. **The number on a called object** stands upright and is about 26 px wide, signed tilted and about 52.
 15. **A 4 px red dot** passes near the top centre as a clock loss settles. It is the app's own small result effect, shown in
     every Sports game, not part of this look.
+
+## Polish after the 3D handoff
+
+In both views the rug continues over the near surface to the walnut strip under the spare papers (2). The pendants have a warmer halo in 3D. Two-call numbers now lean with the printed badge and have a larger minimum size (14). Seven tumbling sheets open up at the crest of the win and shrink into the bin (8). A returned miss grows a further 14% as it rolls to rest (9). The compact performance bin scales to 297 px, with narrower Archivo figures (13).
+
+The projection that measures the flick, one floor, standing pad, stacks, fan and dealt glass keep the round's actual geometry (1–6). No decorative breakable pane was added. The room stays at dusk (7, 10), the final paper follows the throw (9), counts and result text stay limited to stored data (11–12), badge sizes vary with the surface (14), and the shared header effect remains (15). No new image or model bytes.

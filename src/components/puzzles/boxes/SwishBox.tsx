@@ -10,6 +10,8 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
 import { scoreSize, storedCounts, useArrival, type Arrival } from "./arrive";
 
+import "./swish-box.css";
+
 const W = 312;
 const H = 292;
 const CREAM = "#fff3cc";
@@ -67,8 +69,8 @@ export function SwishBox() {
         </div>
       ))}
       <p data-arrive="words" style={{ ...at(43, 198, 226, 28), margin: 0, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 14, lineHeight: 1.05 }}>{box.line}</p>
-      <div data-arrive="words" style={at(68, 231, 176, 44)}>
-        <button type="button" onClick={box.button.onPress} style={{ width: "100%", height: "100%", background: "transparent", border: 0, padding: "4px 3px", cursor: "pointer" }}>
+      <div data-arrive="words" style={at(68, 229, 176, 48)}>
+        <button type="button" onClick={box.button.onPress} style={{ width: "100%", height: "100%", background: "transparent", border: 0, padding: "6px 3px", cursor: "pointer" }}>
           <span style={{ display: "flex", height: "100%", alignItems: "center", justifyContent: "center", borderRadius: 11, background: "linear-gradient(#ffe48c, #f8b62c)", boxShadow: "inset 0 -2px 0 #c9791a, 0 2px 3px rgba(60,6,4,0.5)", color: "#4a1408", fontWeight: 800, fontSize: 16, letterSpacing: "0.02em", textTransform: "uppercase" }}>{box.button.label}</span>
         </button>
       </div>
@@ -95,7 +97,7 @@ export function SwishBox() {
             </g>
           ))}
         </svg>
-        <strong style={{ ...at(64, 14, 184, 86), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontWeight: 800, fontSize: scoreSize(box.score.text, 66, 24), lineHeight: 1, textShadow: "0 2px 0 #5c0a10, 0 4px 7px rgba(50,4,6,0.6)", fontVariantNumeric: "tabular-nums" }}>{box.score.text}</strong>
+        <strong style={{ ...at(64, 14, 184, 86), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontStretch: "90%", fontWeight: 800, fontSize: scoreSize(box.score.text, 66, 24), lineHeight: 1, textShadow: "0 2px 0 #5c0a10, 0 4px 7px rgba(50,4,6,0.6)", fontVariantNumeric: "tabular-nums" }}>{box.score.text}</strong>
       </div>
     </div>
   );

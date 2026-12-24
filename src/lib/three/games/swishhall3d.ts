@@ -120,7 +120,7 @@ export class SwishHall implements ThreeView<BinTossState> {
     const { kit, office } = this;
     const light = kit.light(parts.pictures["light"]);
     const share: Readonly<Record<string, number>> = { floor: 0.14, desk: 0.3, rug: 0.1, wall: 0.2, ceil: 0.1 };
-    const gain = { value: 0.62 };
+    const gain = { value: 0.69 };
     const lit = (name: string) =>
       kit.prop(name, (m, n) => {
         if (share[n] !== undefined) kit.dim(m, share[n]!);
@@ -149,7 +149,7 @@ export class SwishHall implements ThreeView<BinTossState> {
     [-1.72, 0, 1.72].forEach((x, i) => {
       const l = kit.prop(`lamp${i}`, () => bulb);
       l.renderOrder = ROOM;
-      office.add(l, kit.glow(b(x, 6.3, 5.24), 1.35, "#ffb45a", 0.5));
+      office.add(l, kit.glow(b(x, 6.3, 5.24), 1.52, "#ffa752", 0.6));
     });
   }
 
@@ -376,7 +376,7 @@ export class SwishHall implements ThreeView<BinTossState> {
       const n = swNumberAt(now.f, it, now.tick);
       o.number.map.value = this.number(called + 1);
       const p = swItemAt(it, now.tick);
-      o.number.place(size, n.c, { x: n.ax.x * n.one * n.r, y: n.ax.y * n.one * n.r }, { x: 0, y: -n.one * n.r }, this.deep(Math.hypot(p.x / 256 - SW_EYE[0], p.z / 256 + SW_EYE[2]) - 30, 60));
+      o.number.place(size, n.c, { x: n.ax.x * n.one * n.r, y: n.ax.y * n.one * n.r }, { x: n.skew * n.one * n.r, y: -n.one * n.r }, this.deep(Math.hypot(p.x / 256 - SW_EYE[0], p.z / 256 + SW_EYE[2]) - 30, 60));
     });
   }
   /** How deep along the view a point is that stands `along` the floor from under the eye, `h` up. */
