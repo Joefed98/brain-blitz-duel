@@ -373,6 +373,12 @@ export function duelPlacings(
   };
 }
 
+/** The two players' places in one round of a Placings room ("2nd +0" on the final screen; level players share 1st). */
+export function duelRoundPlaces(results: readonly RoundResultRow[], mySlot: number, opponentSlot: number, round: number): { mine: number; theirs: number } {
+  const places = roundPlacingsOf(results, [{ slot: mySlot }, { slot: opponentSlot }], round);
+  return { mine: places.get(mySlot)?.place ?? 1, theirs: places.get(opponentSlot)?.place ?? 1 };
+}
+
 export function roundBreakdown(results: RoundResultRow[], mySlot: number, opponentSlot: number, rounds = TOTAL_ROUNDS) {
   return Array.from({ length: rounds }, (_, i) => {
     const round = i + 1;

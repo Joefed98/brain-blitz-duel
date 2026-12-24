@@ -50,6 +50,8 @@ interface FinalResultProps {
    * the last round's, shown in place of the totals; the rounds list keeps the scores.
    */
   placings?: { mine: number; theirs: number; lastMine: number; lastTheirs: number } | null;
+  /** Placings rooms: each player's place in the last round, printed beside its points. */
+  lastPlaces?: { mine: number; theirs: number } | null;
   roundOrder: StoredPuzzleType[];
   busy: boolean;
   onPlayAgain: () => void;
@@ -94,6 +96,7 @@ export function FinalResult({
   opponentTotal,
   breakdown,
   placings = null,
+  lastPlaces = null,
   roundOrder,
   busy,
   onPlayAgain,
@@ -139,8 +142,8 @@ export function FinalResult({
   }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The two rows, winner first (level: by seat), their figures the stored results'.
-  const mine: Standing = { slot: mySlot, name: myName, status: "active", ...DUEL_ROW, position: outcome === "loss" ? 2 : 1, total: myTotal, roundScore: last?.mine ?? 0, ...(placings ? { points: placings.mine, roundPoints: placings.lastMine } : {}) };
-  const theirs: Standing = { slot: opponentSlot ?? (mySlot === 1 ? 2 : 1), name: opponentName, status: opponentLeft ? "inactive" : "active", ...DUEL_ROW, position: outcome === "win" ? 2 : 1, total: opponentTotal, roundScore: last?.theirs ?? 0, ...(placings ? { points: placings.theirs, roundPoints: placings.lastTheirs } : {}) };
+  const mine: Standing = { slot: mySlot, name: myName, status: "active", ...DUEL_ROW, position: outcome === "loss" ? 2 : 1, total: myTotal, roundScore: last?.mine ?? 0, ...(placings ? { points: placings.mine, roundPoints: placings.lastMine, ...(lastPlaces ? { roundPlace: lastPlaces.mine } : {}) } : {}) };
+  const theirs: Standing = { slot: opponentSlot ?? (mySlot === 1 ? 2 : 1), name: opponentName, status: opponentLeft ? "inactive" : "active", ...DUEL_ROW, position: outcome === "win" ? 2 : 1, total: opponentTotal, roundScore: last?.theirs ?? 0, ...(placings ? { points: placings.theirs, roundPoints: placings.lastTheirs, ...(lastPlaces ? { roundPlace: lastPlaces.theirs } : {}) } : {}) };
   const rows = [mine, theirs].sort((a, b) => a.position - b.position || a.slot - b.slot);
   const line = finishLine(rows, mine, note !== null);
   const best = bestOfRound(rows);
