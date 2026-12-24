@@ -17,6 +17,7 @@ import { ukDayKey } from "@/lib/duel/daily";
 import { dailyStreak, readDailyRecord } from "@/lib/duel/dailyRecord";
 import { useWaitingRequests } from "@/lib/friends/friendsApi";
 import { useShopOn } from "@/lib/identity/shopSwitch";
+import { prefersReducedMotion } from "@/lib/motion";
 import { unlockAudio } from "@/lib/sound";
 import { Icon, Input, TabBar, type IconName } from "@/design/components";
 
@@ -58,7 +59,7 @@ export function AppRail({
     event.preventDefault();
     unlockAudio();
     if (tab === current) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       return;
     }
     if (current) goToTab(router, current, tab);
