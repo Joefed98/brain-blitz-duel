@@ -116,15 +116,23 @@ function paintSpace(c: Ctx, W: number, H: number): void {
 /** The sky: still clouds, and two depths of square stars that slide slowly back as the race goes on. */
 function space(ctx: Ctx, W: number, H: number, flown: number, u: number): void {
   const ratio = pixelsPerUnit(ctx);
-  const sky = sheet(`hover-sky:${Math.round(W)}x${Math.round(H)}`, W, H, Math.min(1, ratio), paintSpace);
+  const tile = Math.max(W, 390 * u);
+  const [far, near] = [[27, 120, 0.03, 0.035], [71, 60, 0.12, 0.1]] as const;
+  const dots = (c: Ctx, w: number, h: number, [seed, n, big]: typeof far | typeof near) => paintStars(c, w, h, n, seed, { big, q: 1.5 * u });
+  // A slow phone has the far stars painted into the sky: a screen's worth of drawing less, twice over, every frame.
+  const slow = arcadeReducedEffects();
+  const sky = sheet(`hover-sky:${Math.round(W)}x${Math.round(H)}:${slow}`, W, H, Math.min(1, ratio), (c, w, h) => {
+    paintSpace(c, w, h);
+    if (slow) dots(c, w, h, far);
+  });
   if (sky) ctx.drawImage(sky, 0, 0, W, H);
   else {
     ctx.fillStyle = "#050618";
     ctx.fillRect(0, 0, W, H);
   }
-  const tile = Math.max(W, 390 * u);
-  for (const [seed, n, big, rate] of [[27, 120, 0.03, 0.035], [71, 60, 0.12, 0.1]] as const) {
-    const stars = sheet(`hover-stars:${seed}:${Math.round(tile)}x${Math.round(H)}`, tile, H, ratio, (c, w, h) => paintStars(c, w, h, n, seed, { big, q: 1.5 * u }));
+  for (const depth of slow ? [near] : [far, near]) {
+    const rate = depth[3];
+    const stars = sheet(`hover-stars:${depth[0]}:${Math.round(tile)}x${Math.round(H)}`, tile, H, ratio, (c, w, h) => dots(c, w, h, depth));
     if (!stars) continue;
     const at = Math.round(((flown * rate * u) % tile) * ratio) / ratio;
     ctx.drawImage(stars, -at, 0, tile, H);
