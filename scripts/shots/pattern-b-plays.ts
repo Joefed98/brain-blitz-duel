@@ -1,0 +1,93 @@
+/** Where each of the Pattern part B games stands in its review pictures (scripts/shots/pattern-b-looks.ts). */
+import type { Page } from "playwright";
+
+import { encodePipesLog, quarterTurns, runPipes, type PipesEvent } from "../../src/lib/duel/pipesValve";
+import { rotateMask, tileOpenings } from "../../src/lib/duel/logic";
+import type { PipesPuzzleData } from "../../src/lib/duel/types";
+
+export interface LooksBox {
+  score: number;
+  shown: number;
+  parts: { name: string; value: number; shown: number; max: number | null }[];
+  line: string;
+}
+export interface LooksPlay {
+  /** Stage-state values that stand the board where the picture is taken ("start", "mid", "win", "loss", "box", "lossbox"). */
+  seed: (full: never, state: string) => Record<string, unknown>;
+  /** The answer such a board sends ("yours": the win, "lossyours": the loss). */
+  answer: (full: never, state: string) => string;
+  /** Anything more to do on the page once the board is up. */
+  after?: (page: Page, full: never, state: string) => Promise<void>;
+  winMs: number;
+  lossMs: number;
+  winBox: LooksBox;
+  lossBox: LooksBox;
+}
+
+/** Every turn to the solution by its shorter way, nearest the source first, one every `gap` ms from `from`. */
+function pipesTurns(full: PipesPuzzleData, skip: ReadonlySet<number>): Omit<PipesEvent & { k: "turn" }, "t">[] {
+  const out: Omit<PipesEvent & { k: "turn" }, "t">[] = [];
+  full.tiles.forEach((tile, cell) => {
+    if (cell === full.source || skip.has(cell)) return;
+    const now = tileOpenings(tile), to = full.solution![cell]! & 15;
+    const n = quarterTurns(now, to);
+    const dir = rotateMask(now, n) === to ? 1 : -1;
+    for (let i = 0; i < n; i++) out.push({ k: "turn", cell, dir });
+  });
+  return out;
+}
+
+export const LOOKS_PLAYS: Record<string, LooksPlay> = {
+  pipes: {
+    winMs: 3700,
+    lossMs: 3200,
+    seed: (raw, state) => {
+      const full = raw as PipesPuzzleData;
+      if (state === "start" || state === "intro") return {};
+      const layer = full.layerMs ?? 1000;
+      const turns = pipesTurns(full, new Set());
+      const events: PipesEvent[] = [];
+      if (state === "mid") {
+        // Six layers of water: the pipes it has met are right, the rest as dealt.
+        const all = pipesTurns(full, new Set()).map((e, i) => ({ ...e, t: 60_000 + i }));
+        const open = 60_000 + all.length;
+        const opened: PipesEvent[] = [...all, { t: open, k: "open" }];
+        const depth = full.tiles.length > 40 ? 6 : 2;
+        const run = runPipes(full, opened, open + depth * layer + 10);
+        const need = new Set([...run.wet.keys(), ...run.front]);
+        const kept = all.filter((e) => need.has(e.cell));
+        events.push(...kept, { t: open, k: "open" });
+        // The seeded log's last event sets the moment: a spare pipe turned once.
+        const spare = full.tiles.findIndex((_, c) => !need.has(c));
+        events.push({ t: open + depth * layer + Math.round(layer * 0.5), k: "turn", cell: spare, dir: 1 });
+        return { pipeEvents: events };
+      }
+      // A loss as signed: one pipe near the water's last layer is never turned.
+      let left = turns;
+      if (state.startsWith("loss") || state === "spill") {
+        const reach = runPipes(full, [...turns.map((e, i) => ({ ...e, t: i })), { t: turns.length, k: "open" }], 119_000).wet;
+        const last = Math.max(...turns.map((e) => reach.get(e.cell) ?? 0));
+        const kept = turns.filter((e) => (reach.get(e.cell) ?? 0) < last).sort((a, b) => reach.get(b.cell)! - reach.get(a.cell)!)[0]!.cell;
+        left = turns.filter((e) => e.cell !== kept);
+      }
+      // Late in the round, so the page's own clock never moves the seeded water on.
+      events.push(...left.map((e, i) => ({ ...e, t: 60_000 + i })));
+      const open = 60_000 + left.length;
+      events.push({ t: open, k: "open" });
+      const end = runPipes(full, events, 119_000);
+      // The moment after the last layer, set by one more (ignored) event.
+      const spill = (() => {
+        for (let t = open; t < 119_000; t += layer) if (runPipes(full, events, t).water === "drain") return state === "spill" ? t + (full.drainMs ?? 3000) * 0.12 : t - layer * 0.5;
+        return open;
+      })();
+      events.push({ t: Math.round(state.startsWith("loss") || state === "spill" ? spill : end.filledAt! + 20), k: "open" });
+      return { pipeEvents: events };
+    },
+    answer: (raw, state) => {
+      const full = raw as PipesPuzzleData, events = LOOKS_PLAYS.pipes!.seed(raw, state.startsWith("loss") ? "loss" : "win")["pipeEvents"] as PipesEvent[];
+      return encodePipesLog(runPipes(full, events, 120_000).sides, events);
+    },
+    winBox: { score: 194, shown: 194, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 24, shown: 24, max: 30 }, { name: "Turns", value: 20, shown: 20, max: 20 }], line: "Solved in 53.2 s" },
+    lossBox: { score: 116, shown: 116, parts: [{ name: "Progress", value: 116, shown: 116, max: 149 }], line: "22 of 25 tiles joined" },
+  },
+};

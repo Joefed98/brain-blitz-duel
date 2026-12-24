@@ -1,0 +1,443 @@
+/* ------------------------------------------------------------------ the Pattern part B looks (Dec 2026 looks build)
+ * Pipeline, Heave, Turntable, Trio, Gridlock and Untangle on the stamps dealt today, from their signed pictures: the
+ * game's wall behind the whole screen, one bold white count, the board, two 44 px corner buttons
+ * (components/puzzles/pattern/looks/LookStage.tsx). Older stamps never use these classes. */
+
+/* The screen gives the look its whole width and height: no goal line, tray, figure or side padding of its own. */
+[data-puzzle-play]:has([data-game-stage] .look) :is(.game-goal-line, [data-game-tray], .figure-slot) {
+  display: none;
+}
+[data-puzzle-play]:has([data-game-stage] .look) [data-game-region] {
+  margin-inline: -4px;
+  padding-inline: 0;
+}
+[data-puzzle-play]:has([data-game-stage] .look) > .screen-background::after {
+  display: none;
+}
+.look-wall-full {
+  position: absolute;
+  inset: 0;
+}
+/* The notch and home-bar strips stay the page's own black (screen-bottom-check), fading
+   into the wall under 2 a row (bottom-clearance-check), the top one behind the header; none without them. */
+.look-wall-full::after {
+  --strip-top: env(safe-area-inset-top, 0px);
+  --strip-foot: env(safe-area-inset-bottom, 0px);
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, #070709 var(--strip-top), transparent) top / 100% calc(var(--strip-top) + min(64px, var(--strip-top) * 9)) no-repeat,
+    linear-gradient(to top, #070709 var(--strip-foot), transparent) bottom / 100% calc(var(--strip-foot) + min(64px, var(--strip-foot) * 9)) no-repeat;
+}
+[data-game-stage]:has(.look) {
+  padding: 0;
+}
+
+.look-column {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+/* Laid over the column, so the puzzle frame leaves it where it is (the look places its own board). */
+.look {
+  position: absolute;
+  inset: 0;
+  --look-top: 39px;
+  --look-foot: 50px;
+  color: #fff;
+}
+.look-wall:not(:empty) {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.look-count {
+  position: absolute;
+  z-index: 2;
+  left: 8px;
+  right: 8px;
+  top: 12px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55);
+  white-space: nowrap;
+}
+.look .look-arena.look-arena.look-arena {
+  height: auto;
+  max-height: none;
+  margin: 0;
+  position: absolute;
+  inset: var(--look-top) 2px var(--look-foot);
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.look .look-actions.look-actions {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  right: 12px;
+  bottom: 2px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  pointer-events: none;
+}
+.look-actions .look-button.look-button {
+  pointer-events: auto;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 1.25px solid var(--look-button-line);
+  border-radius: 13px;
+  background: linear-gradient(180deg, var(--look-button-top), var(--look-button-foot));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: transform 90ms ease-out, filter 90ms ease-out;
+}
+/* The signed corner buttons are 44 px; the frame's dock floor is 52 (game-frame.css), so this one outranks it. */
+:is(#pattern-looks, .look) .look-actions .look-button.look-button.look-button {
+  min-height: 44px;
+}
+.look-button svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.look-button:active:not(:disabled) {
+  transform: scale(0.94);
+  filter: brightness(1.15);
+}
+.look-button:disabled {
+  cursor: default;
+}
+.look-actions .look-button.look-button[data-armed] {
+  border-color: #fff;
+  background: linear-gradient(180deg, #e2453d, #a4182a);
+}
+.look-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* The round's finish owns the screen: the buttons leave it. */
+.look[data-ending] .look-actions {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-button,
+  .look[data-ending] .look-actions {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ Pipeline */
+[data-look="pipes"] {
+  --look-button-top: #1a789a;
+  --look-button-foot: #135371;
+  --look-button-line: #5fc6df;
+}
+.pl-wall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(62% 128% at 50% 50%, transparent 40%, rgb(16 52 82 / 0.62) 100%),
+    linear-gradient(180deg, #2c607b 0%, #2c607b 6%, #3a768f 30%, #3a768f 62%, #2e6681 82%, #2c5a75 100%);
+}
+.pl-wall svg {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+.pl-wall-top {
+  top: 0;
+  height: 520px;
+}
+.pl-wall-foot {
+  bottom: 0;
+  height: 520px;
+}
+/* Wide screens show the wall beside the board, so the upper pipes run on to the floor. */
+@media (min-width: 700px) {
+  .pl-wall-top {
+    overflow: visible;
+  }
+  .pl-wall-foot {
+    display: none;
+  }
+}
+.pl-wall-light {
+  inset: 0;
+  height: 100%;
+}
+.pl-wall-dusk {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(180deg, rgb(9 27 49 / 0.05) 6%, rgb(9 27 49 / 0.62) 24%, rgb(9 27 49 / 0.66) 74%, rgb(9 27 49 / 0.2) 100%);
+  transition: opacity 700ms ease-out;
+}
+.pl-wall[data-mood="loss"] .pl-wall-dusk {
+  opacity: 1;
+}
+.pl-board {
+  position: relative;
+  width: 100%;
+}
+/* Outranks the older boards' width (pipes.css), which reads a size this look does not set. */
+.look .pipes-play-board.pipes-play-board.pipes-play-board {
+  position: static;
+  aspect-ratio: auto;
+  border-radius: 0;
+  width: min(100cqw, 640px, calc(100cqh * var(--look-ar, 1)));
+}
+.pl-board > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pl-tiles {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+.pl-tiles.pl-tiles.pl-tiles.pl-tiles > .pipe-tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+  transform: none;
+  animation: none;
+  touch-action: manipulation;
+}
+.pl-tiles.pl-tiles.pl-tiles.pl-tiles > .pipe-tile::before,
+.pl-tiles.pl-tiles.pl-tiles.pl-tiles > .pipe-tile::after {
+  content: none;
+}
+.pl-tiles.pl-tiles.pl-tiles.pl-tiles > .pipe-tile:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+/* The shut valve breathes once every few seconds: the one thing to press when the pipes are ready. */
+.look[data-water="off"]:not([data-ending]) [data-pipe-source]::after {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(190 255 255 / 0.85), rgb(90 230 255 / 0.35) 55%, transparent 72%);
+  opacity: 0;
+  animation: pl-valve-ready 3.2s ease-in-out infinite;
+}
+@keyframes pl-valve-ready {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+  }
+  75% {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .look[data-water="off"] [data-pipe-source]::after {
+    animation: none !important;
+  }
+  .pl-wall-dusk {
+    transition: none;
+  }
+}
+
+/* Pipeline's gauge: 305 x 264 px as signed, a little taller for a fourth part. */
+.pl-box {
+  position: relative;
+  width: min(305px, calc(100vw - 24px));
+  min-height: 264px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.45));
+  animation: pl-box-rise 620ms cubic-bezier(0.2, 0.9, 0.3, 1.06) both;
+}
+.pl-box[data-still] {
+  animation: none;
+}
+@keyframes pl-box-rise {
+  0% {
+    opacity: 0;
+    transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.18);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+.pl-box-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pl-box > :not(.pl-box-frame, .pl-box-tube) {
+  position: relative;
+}
+.pl-box-tube {
+  position: absolute;
+  top: 11.4%;
+  bottom: 13.4%;
+  width: 13px;
+  border: 1.5px solid #131c27;
+  border-radius: 5px;
+  background: #0b1420;
+  overflow: hidden;
+}
+.pl-box-tube[data-side="left"] {
+  left: 6px;
+}
+.pl-box-tube[data-side="right"] {
+  right: 6px;
+}
+.pl-box-tube i {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--level) * 100%);
+  background: linear-gradient(180deg, #0d74b9, #a5f6ff 26%, #0fc3ff 48%, #0a83e6 74%, #075890);
+  transition: height 160ms linear;
+}
+.pl-box-tube::after {
+  content: "";
+  position: absolute;
+  inset: 5px auto 5px 1px;
+  width: 5px;
+  background: repeating-linear-gradient(180deg, rgb(230 252 255 / 0.85) 0 1.2px, transparent 1.2px 20px);
+}
+.pl-box-score {
+  flex: none;
+  height: 77px;
+  padding-top: 26px;
+  font-size: 39px;
+  line-height: 46px;
+  font-weight: 900;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: #8df4ff;
+  text-shadow: 0 2px 3px rgb(4 20 34 / 0.55);
+}
+.pl-box-score[data-pending] {
+  font-size: 17px;
+}
+.pl-box-parts {
+  align-self: stretch;
+  margin: 0 24px;
+  padding: 7px 8px;
+  min-height: 97px;
+  border-block: 3px solid #cfe0ea;
+  background: linear-gradient(180deg, rgb(8 18 28 / 0.25), rgb(8 18 28 / 0));
+}
+.pl-box-parts p {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 21px;
+  margin: 0;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #2a3342, #0a1220 40%, #0a1220 60%, #232b3a);
+  overflow: hidden;
+}
+.pl-box-parts p + p {
+  margin-top: 7px;
+}
+.pl-box-parts p i {
+  position: absolute;
+  inset: 0.5px auto 0.5px 0;
+  width: calc(var(--fill) * 78.5%);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #17a7da, #0675ab 45%, #065d8f 70%, #0a6c9f);
+  transition: width 160ms linear;
+}
+.pl-box-parts p::after {
+  content: "";
+  position: absolute;
+  left: 78.5%;
+  top: 1px;
+  bottom: 1px;
+  width: 2px;
+  background: #a9bccb;
+}
+.pl-box-parts span {
+  position: relative;
+  flex: 1;
+  padding-left: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 20 40 / 0.8);
+}
+.pl-box-parts b {
+  position: relative;
+  width: 21.5%;
+  padding-right: 19px;
+  text-align: right;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #8df4ff;
+}
+.pl-box-line {
+  margin: 8px 24px 4px;
+  min-height: 20px;
+  padding: 0 6px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+.pl-box-button {
+  flex: none;
+  min-width: 146px;
+  height: 44px;
+  margin-bottom: 18px;
+  padding: 0 20px;
+  border-radius: 6px;
+  background: #79eaff;
+  color: #071826;
+  font-size: 17px;
+  font-weight: 800;
+}
+.pl-box-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
