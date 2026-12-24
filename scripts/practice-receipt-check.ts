@@ -111,9 +111,9 @@ ok((page.match(/beginRound\(\);/g) ?? []).length >= 2, "both ways into the round
 ok(!/setStartedAt\(Date\.now\(\)\);\s*setStage\("puzzle"\)/.test(page.replace(/const beginRound[\s\S]*?\}, \[sealed\]\);/, "")), "no other path starts the round without the token");
 ok(/packSeed\.current === null && sealed/.test(page), "pack runs ask for no token (they are graded on the phone's clock)");
 ok(/\.\.\.\(start \? \{ start \} : \{\}\)/.test(page), "the answer carries the token");
-ok((fns.match(/__dealtAt: Date\.now\(\)/g) ?? []).length === 2, "live deals and the intro example are sealed with the deal's time");
+ok((fns.match(/__dealtAt: Date\.now\(\)/g) ?? []).length === 3, "live deals, the same deal again and the intro example are sealed with the deal's time");
 ok(!/__pack: seed[^\n]*__dealtAt/.test(fns), "pack deals carry no deal time");
-ok(/__dealtAt: at, \.\.\.priv \} = raw;/.test(seal) && /dealtAt = typeof at === "number"/.test(seal), "openDeal drops the deal's time from the private half and returns it apart");
+ok(/__dealtAt: at, __classicClockRev: clock, \.\.\.priv \} = raw;/.test(seal) && /dealtAt = typeof at === "number"/.test(seal), "openDeal drops the deal's time from the private half and returns it apart");
 ok(!/unsealRaw\([^)]*\)[^\n]*\.\.\.priv/.test(fns), "practice.functions merges no sealed half but openDeal's");
 ok(/practiceReceiptMsRemaining\(puzzle, \{ dealtAt, startAt, nowMs \}\)/.test(fns) && /startAtFor\(data\.start, /.test(fns), "the grade bounds the claim with the deal's time and the token");
 ok(/raw\["__for"\] !== \(await tokenDigest\(sealed\)\)/.test(seal), "a token from another deal is refused");

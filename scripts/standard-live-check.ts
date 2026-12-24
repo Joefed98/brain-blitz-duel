@@ -48,6 +48,7 @@ import { decodeSides, rotateMask, tileOpenings } from "../src/lib/duel/logic";
 import { encodePipesTapAnswer, pipesAfterTaps } from "../src/lib/duel/depth4/pipesTaps";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
+import { encodeLamps } from "../src/lib/duel/lightUp";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { encodeGradient } from "../src/lib/duel/jumbled";
 import { gradientRoute } from "../src/lib/duel/jumbled.server";
@@ -182,6 +183,8 @@ function fullAnswer(type: PuzzleType, p: PuzzleData): string | null {
   if (p.type === "gravity" && usesPatternDec22(p, "gravity")) return (p.boardSolutions ?? []).join("");
   if (p.type === "pipes" && usesPatternDec22(p, "pipes")) return pipesValveAnswer(p);
   if (p.type === "gravity" && p.boards) return topsyAnswer(p);
+  // Lamplighter lampRev 1 (22 Dec 2026): a corner lamp is sent with its facing, as the stage sends it.
+  if (p.type === "lightup" && p.brackets) return encodeLamps(p.solution ?? [], []);
   const kit = KITS[type];
   if (!kit) return null;
   const steps = kit.play(p, makeRng(1), PERFECT, puzzleTimeLimitMs(p)).steps;
