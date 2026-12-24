@@ -208,7 +208,7 @@ function floorOf(t: TableMaze, px: number): HTMLCanvasElement | null {
   c.lineCap = "round";
   for (let n = 0; n < 60; n++) {
     const y = top + d() * TS.h, x = left + d() * TS.w - 3, l = 3 + d() * 7, w = 0.1 + d() * 0.42, b = (d() - 0.5) * 0.34;
-    c.strokeStyle = n % 3 ? "rgba(52,14,4,0.042)" : "rgba(196,78,26,0.036)";
+    c.strokeStyle = n % 3 ? "rgba(52,14,4,0.03)" : "rgba(196,78,26,0.036)";
     for (const k of [1, 0.8, 0.6, 0.4, 0.2]) {
       c.lineWidth = w * k;
       c.beginPath();
@@ -220,11 +220,11 @@ function floorOf(t: TableMaze, px: number): HTMLCanvasElement | null {
   const lamp = c.createRadialGradient(-0.8, -1.2, 1, 0, 0, 8);
   lamp.addColorStop(0, "rgba(214,88,30,0.26)");
   lamp.addColorStop(0.6, "rgba(120,40,10,0)");
-  lamp.addColorStop(1, "rgba(30,6,0,0.36)");
+  lamp.addColorStop(1, "rgba(30,6,0,0.2)");
   c.fillStyle = lamp;
   c.fillRect(left, top, TS.w, TS.h);
   // Past the maze's own edge the floor is a step darker, so the way the marbles can go reads at a glance.
-  c.fillStyle = "rgba(24,4,0,0.34)";
+  c.fillStyle = "rgba(24,4,0,0.12)";
   c.beginPath();
   for (const [x0, z0, x1, z1] of t.beyond) c.rect(x0, z0, x1 - x0, z1 - z0);
   c.fill();
@@ -233,8 +233,8 @@ function floorOf(t: TableMaze, px: number): HTMLCanvasElement | null {
   for (const [x, z] of t.ice) {
     const h = q * 0.495;
     const g = c.createLinearGradient(x - h, z - h, x + h, z + h);
-    g.addColorStop(0, "#8FC4DF");
-    g.addColorStop(0.5, "#6FA9C8");
+    g.addColorStop(0, "#86BCD8");
+    g.addColorStop(0.5, "#78B0CE");
     g.addColorStop(1, "#7DB5D3");
     c.fillStyle = g;
     c.fillRect(x - h, z - h, h * 2, h * 2);
@@ -809,13 +809,13 @@ function drawPad(c: Ctx, v: TableView, s: Readonly<TiltState>): void {
   else {
     disc(c, r * 1.04, "rgba(16,5,0,0.5)", x + 3, y + 5);
     const g = c.createLinearGradient(x - r, y - r, x + r, y + r);
-    g.addColorStop(0, "#FFD08A");
-    g.addColorStop(1, "#B06F1E");
+    g.addColorStop(0, "#FFC96E");
+    g.addColorStop(1, "#C07A1E");
     disc(c, r, g, x, y);
     const w = c.createRadialGradient(x, y - r * 0.1, 4, x, y, r * 0.9);
     w.addColorStop(0, "#5A3A22");
     w.addColorStop(1, "#2A1408");
-    disc(c, r * 0.88, w, x, y);
+    disc(c, r * 0.92, w, x, y);
     c.strokeStyle = "#F2B366";
     c.lineWidth = 1.6;
     c.beginPath();
@@ -994,10 +994,37 @@ export function drawTableOver(c: Ctx, s: Readonly<TiltState>, size: CanvasSize, 
   }
   for (let n = 0; n < Math.min(all, s.mazes); n++) {
     const q = pipAt(n, all), g = at(...q), on = won && n === all - 1 ? lastLit : 1;
-    glow(c, g.x, g.y, (13 + (won ? 5 * smooth(1.4, 1.7, sec) : 0)) * k, GOLD, 0.8 * on);
-    if (end.on && on > 0) disc(c, 2.6 * k, `rgba(255,243,196,${0.9 * on})`, g.x, g.y); // design-lint-ignore: game art
+    glow(c, g.x, g.y, (13 + (won ? 5 * smooth(1.4, 1.7, sec) : 0)) * k, end.on ? "#F2DC62" : GOLD, (won ? 0.6 : 0.8) * on); // design-lint-ignore: game art
+    if (!end.on || on <= 0) continue;
+    if (!won) disc(c, 2.6 * k, `rgba(255,243,196,${0.9 * on})`, g.x, g.y); // design-lint-ignore: game art
+    else {
+      // A set jewel: a gold stone in a thin bright ring, with a white star on it.
+      disc(c, 4.2 * k, `rgba(236,190,66,${0.85 * on})`, g.x, g.y); // design-lint-ignore: game art
+      c.strokeStyle = `rgba(255,231,122,${0.85 * on})`; // design-lint-ignore: game art
+      c.lineWidth = 0.9 * k;
+      c.beginPath();
+      c.arc(g.x, g.y, 3.9 * k, 0, TAU);
+      c.stroke();
+      star4(c, g.x, g.y, 3.7 * k, on);
+    }
+  }
+  if (won) {
+    const q = at(0, 0.7, TABLE.down / 2 + TABLE.rail * 0.52);
+    star4(c, q.x, q.y, 6.6 * k, lastLit);
   }
   drawPar(c, at(...PAR_AT), Math.max(0.55, k), parText(s), parText(s) === "—");
+}
+
+/** A soft white four-pointed star. */
+function star4(c: Ctx, x: number, y: number, r: number, a: number): void {
+  c.fillStyle = `rgba(255,253,232,${a})`; // design-lint-ignore: game art
+  c.beginPath();
+  c.moveTo(x, y - r);
+  for (const [px, py] of [[r, 0], [0, r], [-r, 0], [0, -r]] as const) {
+    const last = px ? [Math.sign(px), -Math.sign(px)] : [-Math.sign(py), Math.sign(py)];
+    c.quadraticCurveTo(x + last[0]! * r * 0.16, y + last[1]! * r * 0.16, x + px, y + py);
+  }
+  c.fill();
 }
 
 type At = (x: number, y: number, z: number) => P;
@@ -1018,7 +1045,24 @@ function rimLight(c: Ctx, at: At, k: number, far: number, a: number, sparks: boo
   if (far <= 0) return;
   for (const side of [-1, 1]) {
     const pts = part(rimPath(at, side), 0, far), head = pts[pts.length - 1];
-    beam(c, pts, "#FFCB66", 2.5 * k, Math.min(1, far * 1.6) * a); // design-lint-ignore: game art
+    const on = Math.min(1, far * 1.6);
+    if (pts.length > 1 && on > 0.01) {
+      // The rail warms to gold from edge to edge, with one fine bright line along its middle.
+      c.save();
+      c.lineCap = c.lineJoin = "round";
+      c.beginPath();
+      pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
+      /* design-lint-ignore-start: game art */
+      for (const [tone, w, o] of [["#E0AC3E", 8.6, 0.34 * on], ["#F3CE6A", 4.4, 0.42 * on], ["#FFF1B4", 1.5, 0.94 * on]] as const) {
+        c.strokeStyle = rgba(tone, o);
+        c.lineWidth = w * k;
+        c.stroke();
+      }
+      /* design-lint-ignore-end */
+      c.restore();
+    }
+    // While it runs, and for a moment after, it glows.
+    beam(c, pts, "#FFCB66", 2.5 * k, on * clamp(a * 2 - 1)); // design-lint-ignore: game art
     if (head && far < 1) {
       if (sparks) glow(c, head.x, head.y, 20 * k, GOLD, 0.8);
       spark(c, head.x, head.y, 9 * k, PALE, 1);
