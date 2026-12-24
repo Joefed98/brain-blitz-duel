@@ -1,10 +1,9 @@
 /** Meteor's pictures by real play: the 200 proof's run, and the same run let go of at a moment that ends in each loss. */
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import { SNAKE_INPUT_TURN, type SnakeState } from "../../../src/lib/arcade/snake";
-import { snakeLoopsFor, snakeLoopsScore } from "../../../src/lib/arcade/snakeLoops";
+import { snakeLoopsFor, snakeLoopsScore, type SnakeLoopsState } from "../../../src/lib/arcade/snakeLoops";
 import { loopsProof } from "../../meteor-loops-oracle";
-import { kept, playedOut, press } from "./play";
-import type { DriverCtx } from "../driver";
+import { kept, mid, playedOut, press } from "./play";
 import type { Recipes } from "./recipe";
 
 const game = snakeLoopsFor("normal");
@@ -26,17 +25,21 @@ export function lost(seed: number, cause: string, fits: (score: number) => boole
     }
   return null;
 }
-const turns = (keys: number) => async ({ page, wait }: DriverCtx) => {
-  for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight", "ArrowUp"].slice(0, keys)) {
-    await page.keyboard.press(key);
-    await wait(900);
-  }
-};
+/** The signed moment: a loop just closed round a gold star, some way into the run. */
+const looped = (level: "easy" | "expert") =>
+  mid<SnakeState>(
+    () => snakeLoopsFor(level),
+    (seed) => loopsProof(level, seed)?.events ?? null,
+    (state) => {
+      const s = state as SnakeLoopsState;
+      const mark = s.lp.mark;
+      return mark?.kind === "capture" && mark.golds.length > 0 && s.tick > 600 && s.tick === mark.tick + 10;
+    },
+  );
 
 export default {
-  easy: { level: "easy", play: turns(6) },
-  // One turn: every picture is a fresh expert deal, and one left to six keys can crash before it is taken.
-  expert: { level: "expert", play: turns(1) },
+  easy: { level: "easy", play: looped("easy") },
+  expert: { level: "expert", play: looped("expert") },
   win: { audit: kept(proof) },
   "loss-clock": { audit: kept((seed) => lost(seed, "clock", (n) => n < 150)) },
   "loss-rock": { audit: kept((seed) => lost(seed, "rock", (n) => n < 150)) },

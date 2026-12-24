@@ -7,6 +7,8 @@ import type { CSSProperties } from "react";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { BOX_TOP, FitText, settle, useAssembly } from "./retroBoxKit";
 
+/** The signed name of the stored part that goes by another. */
+const NAMES: Record<string, string> = { "Enclosed stars": "Loop bonus" };
 const SIZE = 330;
 const C = SIZE / 2;
 const RING = 155;
@@ -55,6 +57,13 @@ export function SnakeBox() {
             <stop offset="0.9" stopColor="#B04BFF" stopOpacity="0.45" />
             <stop offset="1" stopColor="#B04BFF" stopOpacity="0" />
           </radialGradient>
+          {ARCS.map((col, i) => (
+            <radialGradient key={col} id={`snake-box-lit-${i}`}>
+              <stop offset="0.3" stopColor={col} stopOpacity="0.42" />
+              <stop offset="0.65" stopColor={col} stopOpacity="0.14" />
+              <stop offset="1" stopColor={col} stopOpacity="0" />
+            </radialGradient>
+          ))}
         </defs>
         <circle cx={C} cy={C} r={RING + 2} fill="url(#snake-box-space)" />
         <circle cx={C} cy={C} r={RING + 18} fill="url(#snake-box-halo)" />
@@ -65,11 +74,11 @@ export function SnakeBox() {
           const q = ((i + 0.5) / BEADS) * Math.PI * 2 - Math.PI / 2;
           const x = round(C + Math.cos(q) * RING);
           const y = round(C + Math.sin(q) * RING);
-          const col = ARCS[Math.floor((i / BEADS) * ARCS.length)]!;
+          const arc = Math.floor((i / BEADS) * ARCS.length);
+          const col = ARCS[arc]!;
           return i < lit ? (
             <g key={i}>
-              <circle cx={x} cy={y} r="20" fill={col} opacity="0.07" />
-              <circle cx={x} cy={y} r="14" fill={col} opacity="0.17" />
+              <circle cx={x} cy={y} r="24" fill={`url(#snake-box-lit-${arc})`} />
               <circle cx={x} cy={y} r="8" fill={col} />
               <ellipse cx={x} cy={y - 2.4} rx="4.6" ry="3.2" fill="#FFFFFF" opacity="0.38" />
             </g>
@@ -99,7 +108,7 @@ export function SnakeBox() {
               <polygon points={points(star(9, 9.6, 8.6))} fill={at.star} />
             </svg>
             <span style={{ marginTop: 1, fontWeight: 700, fontSize: 23, color: at.col, fontVariantNumeric: "tabular-nums", minHeight: 23, textShadow: "0 1px 3px rgba(16,4,40,0.7)" }}>{part.text}</span>
-            <span style={{ marginTop: 3, width: i === 1 ? 128 : 84, color: "#FFFFFF", fontWeight: 800, fontSize: 13, lineHeight: 1.05, textTransform: "uppercase" }}>{part.name}</span>
+            <span style={{ marginTop: 3, width: i === 1 ? 128 : 84, color: "#FFFFFF", fontWeight: 800, fontSize: 13, lineHeight: 1.05, textTransform: "uppercase" }}>{NAMES[part.name] ?? part.name}</span>
           </div>
         );
       })}

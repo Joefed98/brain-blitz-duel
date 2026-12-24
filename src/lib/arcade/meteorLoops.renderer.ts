@@ -10,11 +10,13 @@
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
+import { hudInWorld } from "./hudPlacement";
 import { banked, endClock, type EndClock } from "./retroEnd.renderer";
-import type { FootSize } from "./retroFoot.renderer";
+import { sidePanel, type FootSize } from "./retroFoot.renderer";
 import { bakeBloom, clamp, crisp, css, easeIn, easeOut, fbm, glow, hash, lerp, mix, neon, paintStars, pixelArt, pixelsPerUnit, puff, ramp, rng, sheet, shock, smooth, spark, starburst, TAU, type Ctx, type Rgb } from "./retroGlow.renderer";
 import { SNAKE_RUN_TICKS, snakeStunned, type SnakeState } from "./snake";
 import { snakeLoopAhead, snakeLoopBright, snakeLoopFalling, snakeLoopInside, snakeLoopLv, type SnakeLoopMark, type SnakeLoopsState } from "./snakeLoops";
+import { LOOP_ENCLOSE_POINTS, LOOP_GOLDS_FULL, LOOP_STARS_FULL } from "./snakeLoopsTuning";
 import { uprightSprite } from "./uprightSprites";
 
 const COLS = 19;
@@ -129,7 +131,7 @@ const starPath = (c: Ctx, x: number, y: number, R: number, inner: number) => {
   c.closePath();
 };
 /** Pale ice with a white edge, or gold with a second star set in it. `w` is its width. */
-function star(ctx: Ctx, x: number, y: number, w: number, gold = false, a = 1): void {
+function star(ctx: Ctx, x: number, y: number, w: number, gold = false, a = 1, halo = 1): void {
   if (a <= 0.01) return;
   const n = gold ? 26 : 18;
   const art = pixelArt(gold ? "met-gold" : "met-ice", n, n, 1, (k) => {
@@ -160,7 +162,7 @@ function star(ctx: Ctx, x: number, y: number, w: number, gold = false, a = 1): v
       k.stroke();
     }
   });
-  glow(ctx, x, y, w * (gold ? 1.5 : 1.33), gold ? "#FFB000" : "#8FD0FF", (gold ? 1.1 : 1.05) * a);
+  glow(ctx, x, y, w * (gold ? 1.5 : 1.33), gold ? "#FFB000" : "#8FD0FF", (gold ? 1.1 : 1.05) * a * halo);
   const was = ctx.globalAlpha;
   ctx.globalAlpha = was * a;
   uprightSprite(ctx, x, y, () => crisp(ctx, art, x, y, w, w));
@@ -416,9 +418,9 @@ function loopUnder(ctx: Ctx, mark: SnakeLoopMark, v: View, k: number): void {
     ctx.rect(p.x - v.cx / 2 - 0.3, p.y - v.cy / 2 - 0.3, v.cx + 0.6, v.cy + 0.6);
   }
   ctx.clip();
-  ctx.fillStyle = took ? `rgba(255,176,40,${0.15 * fade})` : `rgba(190,196,230,${0.1 * fade})`;
+  ctx.fillStyle = took ? `rgba(255,140,40,${0.22 * fade})` : `rgba(190,196,230,${0.1 * fade})`;
   ctx.fillRect(0, 0, v.W, v.H);
-  if (took) glow(ctx, m.x, m.y, Math.min(100, 26 + 5 * Math.sqrt(inside.length) * 2) * u, "#FFA52E", 0.42 * fade);
+  if (took) glow(ctx, m.x, m.y, Math.min(100, 26 + 5 * Math.sqrt(inside.length) * 2) * u, "#FF7E2E", 0.6 * fade);
   ctx.restore();
   const n = mark.cells.length;
   if (!took) {
@@ -453,6 +455,8 @@ function loopOver(ctx: Ctx, mark: SnakeLoopMark, v: View, k: number, head: Point
   }
   glow(ctx, cross.x, cross.y, 40 * u, "#FFE9A0", 0.6 * (1 - k));
   shock(ctx, cross.x, cross.y, lerp(12, 30, easeOut(k)) * u, "#FFE08A", 2.2 * u, 0.9 * (1 - k));
+  // They all meet at the comet, so they share one star's light: the loop stays warm, never white.
+  const halo = 1 / (mark.stars.length + mark.golds.length);
   const fly = (cell: number, gold: boolean, i: number) => {
     const p = v.at(cell);
     const t = clamp((k - 0.08 * (i % 5)) / 0.62);
@@ -466,7 +470,7 @@ function loopOver(ctx: Ctx, mark: SnakeLoopMark, v: View, k: number, head: Point
       ctx.fillStyle = css(gold ? mix("#FFF3C0", GOLD, j / 4) : mix("#FFFFFF", "#59C8FF", j / 4), (1 - j / 6) * Math.min(1, t * 4));
       ctx.fillRect(lerp(p.x, head.x, b) - w / 2, lerp(p.y, head.y, b) - w / 2, w, w);
     }
-    star(ctx, x, y, (gold ? 25 : 21) * u * (1 + 0.25 * Math.sin(Math.PI * t)), gold);
+    star(ctx, x, y, (gold ? 25 : 21) * u * (1 + 0.25 * Math.sin(Math.PI * t)), gold, 1, halo);
   };
   mark.stars.forEach((cell, i) => fly(cell, false, i));
   mark.golds.forEach((cell, i) => fly(cell, true, i + 2));
@@ -694,9 +698,16 @@ function rockFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
   const cell = hitCell(s);
   const p = v.at(cell);
   const gone = clamp((t - 0.2) / 1.9) * 4.2;
+  // What is left keeps its run of colour, yellow at the front: the light goes down it as it shortens.
+  const run = 10 * smooth(0.1, 0.7, t);
   tail(ctx, s, v, (i, b) => {
     const k = gone - (i - 1);
-    if (k <= 0) return false;
+    if (k <= 0) {
+      const j = Math.max(0, i - 1 - Math.floor(gone));
+      if (j >= run && i > snakeLoopBright(s)) return false;
+      lit(ctx, b.x, b.y, v.r, freshColour(Math.min(10, j), 10), lerp(1.2, 0.8, Math.min(1, j / 10)), v.u);
+      return true;
+    }
     if (k < 1) {
       lit(ctx, b.x, b.y, v.r * (1 - k * 0.6), "#FFF3C0", 1 - k, u);
     }
@@ -877,7 +888,14 @@ export function drawMeteorLoops(ctx: Ctx, state: SnakeState, size: FootSize): vo
   sky(ctx, v);
   const all = snakeLoopLv(s).recoveries;
   const crashed = mark?.kind === "crash" && !s.dead ? age / 34 : 1;
-  if (!size.strip) shields(ctx, s.grace ?? 0, all, u, reducedMotion() ? 1 : crashed);
+  sidePanel(size, () => [
+    ["STARS", `${Math.min(LOOP_STARS_FULL, s.eaten)}/${LOOP_STARS_FULL}`, "main"],
+    ["GOLD", `${Math.min(LOOP_GOLDS_FULL, s.goldsEaten ?? 0)}/${LOOP_GOLDS_FULL}`],
+    ["LOOP", Math.min(LOOP_ENCLOSE_POINTS, s.lp.enclosed)],
+    ["SAVE", s.grace ?? 0],
+  ]);
+  // A computer lists the shields in its side panel instead.
+  if (!size.strip && hudInWorld()) shields(ctx, s.grace ?? 0, all, u, reducedMotion() ? 1 : crashed);
   board(ctx, s, v, end);
 
   if (end) {
