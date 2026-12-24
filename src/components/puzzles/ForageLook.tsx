@@ -1,8 +1,10 @@
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, Ref } from "react";
 
+import { PlayCount } from "@/components/frame/Placement";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { wordHuntCols, wordHuntRows } from "@/lib/duel/types";
 import { forageTileValue } from "@/lib/duel/wordRedesign";
+import { squareBoard } from "@/lib/gameFrame/placement";
 import { between } from "./wordScene/WordScene";
 import { timed, type SceneEnd } from "./wordScene/sceneEnd";
 import "@/polish-word/forage-look.css";
@@ -14,11 +16,19 @@ import "@/polish-word/forage-look.css";
  */
 
 /** Where the woodland's pieces stand (signed at 390 × 844 and 375 × 667). */
-export function foragePlace(w: number, h: number) {
+export function foragePlace(w: number, h: number, easy?: { cols: number; rows: number }) {
   const top = between(h, 49.5, 80);
+  if (easy) {
+    // Easy keeps square tiles (the rule for Easy boards; its picture stretches them), in the middle of the board's room.
+    const room = { width: w - 10, height: between(h, 526, 685) - 34 - top };
+    const board = squareBoard(easy.cols, easy.rows, room, EASY_TILE);
+    return { bar: between(h, 41, 50), board: { left: (w - board.width) / 2, top: top + (room.height - board.height) / 2, width: board.width, height: board.height }, word: between(h, 526, 685) };
+  }
   const height = Math.min(between(h, 462, 564), (w - 10) * 1.62);
   return { bar: between(h, 41, 50), board: { left: 5, top, width: w - 10, height }, word: Math.min(top + height + 60, between(h, 526, 685)) };
 }
+
+const EASY_TILE = 78;
 
 const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 
@@ -55,10 +65,10 @@ export function WoodlandGround({ end }: { end: SceneEnd | null }) {
 export function ForageTarget({ value, target, y, className }: { value: number; target: number; y: number; className?: string }) {
   const share = target > 0 ? Math.min(1, value / target) : 0;
   return (
-    <div className={`fg-target ${className ?? ""}`} style={{ top: y }} data-reached={share >= 1 ? "" : undefined}>
+    <PlayCount size="large"><div className={`fg-target ${className ?? ""}`} style={{ top: y }} data-reached={share >= 1 ? "" : undefined}>
       <span className="fg-target-count"><span className="sr-only">Points </span>{value} / {target}</span>
       <span aria-hidden="true" className="fg-bar"><i style={{ width: pct(share) }} /><b className="fg-bar-end" /></span>
-    </div>
+    </div></PlayCount>
   );
 }
 
@@ -196,7 +206,7 @@ function fuseOf(traces: readonly Trace[]) {
       links.push([from, cell, Math.max(at.get(from)!, at.get(cell)!) + FLARE * 0.6]);
     });
     return Math.max(...trace.map((cell) => at.get(cell)!)) + FLARE * 0.8;
-  });
+  }).sort((a, b) => a - b);
   return { at, links, ends };
 }
 
@@ -215,7 +225,7 @@ export function WoodlandRosetteBox() {
   const digits = /^\d+$/.test(box.score.text);
   const n = box.parts.length;
   const mid = (n - 1) / 2;
-  const pitch = n > 3 ? 74 : 92;
+  const pitch = n > 3 ? 74 : n === 2 ? 104 : 92;
   return (
     <div data-woodland-rosette="" data-still={box.still ? "" : undefined} className="fg-rosette">
       <svg aria-hidden="true" viewBox="0 0 310 300">
@@ -236,8 +246,8 @@ export function WoodlandRosetteBox() {
       </div>
       <dl>
         {box.parts.map((part, i) => (
-          <div key={part.name} style={{ left: 155 + (i - mid) * pitch, top: 148 - (Math.abs(i - mid) < 0.6 && n > 2 ? 12 : 0), width: n > 3 ? 70 : 82, height: n > 3 ? 70 : 82, animationDelay: `${420 + i * 90}ms` }}>
-            <dt>{part.name}</dt><dd>{part.shown ?? ""}</dd>
+          <div key={part.name} style={{ left: 155 + (i - mid) * pitch, top: 148 - (Math.abs(i - mid) < 0.6 && n > 2 ? 12 : 0), width: n > 3 ? 70 : n === 2 ? 92 : 82, height: n > 3 ? 70 : n === 2 ? 92 : 82, animationDelay: `${420 + i * 90}ms` }}>
+            <dt>{part.name}</dt><dd data-words={/^\d+$/.test(part.text) ? undefined : ""}>{part.text.replace(/ (?=(s|of)\b.*\d)/, "\u00a0")}</dd>
           </div>
         ))}
       </dl>

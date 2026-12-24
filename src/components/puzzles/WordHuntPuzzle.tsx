@@ -36,7 +36,7 @@ import { forageTally, forageWorth } from "@/lib/duel/wordPlay/forage";
 import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "./wordBoardFinish";
 import { ForageBoard, foragePlace, ForagePlaque, ForageTarget, setForageKeystone, WoodlandGround } from "./ForageLook";
-import { WordScene } from "./wordScene/WordScene";
+import { easyDeal, WordScene } from "./wordScene/WordScene";
 import { useSceneEnd } from "./wordScene/sceneEnd";
 import { forageLit, forageTileValue, forageWordValue, scoreForageLit, WORDHUNT_REV_LIT } from "@/lib/duel/wordRedesign";
 
@@ -621,7 +621,7 @@ export function WordHuntPuzzle({
     return (
       <WordScene game="wordhunt" attrs={scene.attrs} style={scene.style}>
         {({ w, h }) => {
-          const at = foragePlace(w, h);
+          const at = foragePlace(w, h, easyDeal(puzzle) ? { cols: wordHuntCols(grid), rows: wordHuntRows(grid) } : undefined);
           return (
             <>
               <WoodlandGround end={scene.end} />

@@ -113,6 +113,7 @@
 .fg-rosette dl > div { position: absolute; display: grid; place-content: center; translate: -50% -50%; box-sizing: border-box; border: 1.5px solid #7fb287; border-radius: 50%; background: linear-gradient(150deg, #5c8a71, #2c5b49 45%, #1d473b); box-shadow: 0 5px 0 #0c2a23, 0 7px 8px rgb(0 0 0 / 0.35); text-align: center; animation: scene-in 240ms ease-out both; }
 .fg-rosette dt { font-size: 14px; font-weight: 800; line-height: 16px; letter-spacing: -0.02em; white-space: nowrap; }
 .fg-rosette dd { margin: 3px 0 0; color: #93f5d6; font-size: 25px; font-weight: 900; line-height: 24px; font-variant-numeric: tabular-nums; }
+.fg-rosette dd[data-words] { width: 66px; font-size: 17px; line-height: 18px; text-align: center; }
 .fg-rosette p { position: absolute; inset: 206px 34px auto; display: grid; min-height: 22px; place-items: center; margin: 0; font-size: 14.5px; font-weight: 800; line-height: 1.15; text-align: center; animation: scene-in 240ms 700ms ease-out both; }
 .fg-rosette button { position: absolute; left: 88px; top: 243px; width: 135px; height: 43px; border: 1.5px solid #3fb0ad; border-radius: 9px; background: linear-gradient(180deg, #16898c, #0a5a61); box-shadow: 0 4px 6px rgb(0 0 0 / 0.45); color: #fff; font-size: 17px; font-weight: 800; animation: scene-in 240ms 780ms ease-out both; }
 .fg-rosette[data-still], .fg-rosette[data-still] * { animation: none !important; }
