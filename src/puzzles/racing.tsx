@@ -284,6 +284,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // filling the play area to the screen's foot; the 2D renderer stays the fallback.
       view3d={data?.racingRev === RACING_REV_5 || data?.racingRev === RACING_REV_6 ? "racing" : undefined}
       view3dFill
+      look3d={lookRef}
       pointer={(kind, x, y) => {
         if (scheme !== "stick") return null;
         if (kind === "down") {

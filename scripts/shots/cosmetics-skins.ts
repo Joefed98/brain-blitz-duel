@@ -19,7 +19,7 @@ const OUT = arg("out") ?? "screenshots/cosmetics-skins";
 const TAG = arg("tag") ?? "before";
 const [W, H] = (arg("size") ?? "390x844").split("x").map(Number) as [number, number];
 const MODES = (arg("modes") ?? "3d,2d").split(",");
-const GAMES = (arg("games") ?? "minigolf,pool,freekick,racing,curling,pokersquares,tripeaks,pyramid,fivehands").split(",");
+const GAMES = (arg("games") ?? "minigolf,pool,freekick,racing,curling,tripeaks,fivehands").split(",");
 const LOOKS = arg("looks")?.split(",");
 const CARDS = ["pokersquares", "tripeaks", "pyramid", "fivehands"];
 /** How long after Ready each game's first still frame is up (software GL draws a 3D frame slowly). */
