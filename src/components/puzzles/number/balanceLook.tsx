@@ -645,7 +645,7 @@ export function BalanceBox() {
             <span className="blb-bell"><svg viewBox="0 0 48 56" aria-hidden="true">
               <circle cx="24" cy="6.5" r="5" fill="none" stroke="#7a4b1c" strokeWidth="4.6" /><circle cx="24" cy="6.5" r="5" fill="none" stroke="#f3cd72" strokeWidth="2.6" />
               <circle cx="24" cy="32.6" r="22.6" fill="#7a4b1c" /><circle cx="24" cy="31.4" r="21.4" fill={`url(#${id}-gold)`} /><circle cx="24" cy="31.4" r="20.6" fill="none" stroke="#fff3bf" strokeOpacity="0.75" strokeWidth="1.1" />
-            </svg><b data-words={part.text.length > 3 ? "" : undefined}>{part.text}</b></span>
+            </svg><b data-words={part.text.length > 11 ? "long" : part.text.length > 3 ? "" : undefined}>{part.text}</b></span>
             <em>{part.name}</em>
           </li>
         ))}

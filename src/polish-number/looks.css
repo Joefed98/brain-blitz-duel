@@ -65,6 +65,8 @@
 .blb-bell svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .blb-bell b { position: absolute; left: 0; right: 0; top: 21px; text-align: center; font-size: 17px; line-height: 21px; font-weight: 900; font-variant-numeric: tabular-nums; color: #4a2a0c; }
 .blb-bell b[data-words] { left: 5px; right: 5px; top: 17px; font-size: 12px; line-height: 14px; }
+/* "120 s of 120" on its two lines inside the disc: "120 s" over "of 120". */
+.blb-bell b[data-words="long"] { left: 0; right: 0; font-size: 11px; text-wrap: balance; }
 .blb-parts em { font-style: normal; font-size: 12px; line-height: 15px; margin-top: 3px; font-weight: 700; white-space: nowrap; color: #123a30; }
 .blb-line { position: absolute; left: 24px; right: 24px; top: 187px; margin: 0; text-align: center; font-size: 15px; line-height: 20px; font-weight: 700; color: #123f33; white-space: nowrap; }
 .blb-line[data-long] { font-size: 13px; }
