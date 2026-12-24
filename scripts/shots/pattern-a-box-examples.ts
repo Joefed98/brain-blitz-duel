@@ -21,4 +21,8 @@ export const BOX_EXAMPLES: Record<string, { win: BoxExample; loss: BoxExample } 
     win: { score: 194, parts: [{ name: "All boards clear", value: 150, max: 150 }, { name: "Speed", value: 24, max: 30 }, { name: "Tilt efficiency", value: 20, max: 20 }], line: "24 marbles home" },
     loss: { score: 120, parts: [{ name: "23 marbles home", value: 115, max: 120 }, { name: "Early placements", value: 5, max: 10 }], line: "White still loose" },
   },
+  iceslide: {
+    win: { score: 197, parts: [{ name: "Exit reached", value: 150, max: 150 }, { name: "Speed", value: 27, max: 30 }, { name: "Minimum slides", value: 20, max: 20 }], line: "27 slides to the exit" },
+    loss: { score: 125, parts: [{ name: "Route progress", value: 125, max: 130 }, { name: "Exit reached", value: 0, max: 150 }], line: "One slide from the exit" },
+  },
 };

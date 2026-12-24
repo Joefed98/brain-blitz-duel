@@ -43,6 +43,10 @@ import { iceBoardFinish, type IceFinishPoint } from "@/components/puzzles/patter
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS, BOARD_LOSS_MS, BOARD_WIN_MS, type BoardFinishKind } from "@/lib/frame/puzzleFrame";
 import { gameFx } from "@/lib/fx/kit";
+import { LookIcon, useLookCount, useLookFinish } from "@/components/puzzles/pattern/looks/lookKit";
+import { SKID_FINISH_MS, SkidBoard, SkidFit } from "@/components/puzzles/pattern/looks/skidLook";
+import { SkidBox } from "@/components/puzzles/pattern/looks/skidBox";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 import { HudPills, type HudPillItem } from "@/components/puzzles/HudPills";
@@ -134,6 +138,7 @@ function Stage({
   onSubmit,
   onDraftAnswer,
   stateKey = "iceslide",
+  phaseStartedAt,
 }: PuzzleStageProps) {
   const data = puzzle.type === "iceslide" ? puzzle : null;
   const board = useMemo(
@@ -233,7 +238,13 @@ function Stage({
   const finishLayer = useRef<HTMLDivElement>(null);
   const movesRef = useRef(moves);
   movesRef.current = moves;
+  // slideRev 6 plays the signed finish (looks/skidLook.tsx).
+  const { clock, handlers: lookFinish } = useLookFinish("iceslide", SKID_FINISH_MS, phaseStartedAt);
   const playFinish = (kind: BoardFinishKind, reduced: boolean): number => {
+    if (saves) {
+      soundCue(kind === "win" ? "iceslide.exitFlare" : "iceslide.lastSlide");
+      return lookFinish[kind]?.({ kind, reduced, board: null }) || 0;
+    }
     const ms = reduced ? BOARD_FINISH_REDUCED_MS : kind === "win" ? BOARD_WIN_MS : BOARD_LOSS_MS;
     const square = squareRef.current;
     const layer = finishLayer.current;
@@ -354,7 +365,61 @@ function Stage({
     return true;
   });
 
+  useEffect(() => {
+    if (!import.meta.env.DEV || !saves) return;
+    // The looks build's own frames (scripts/shots/pattern-a-looks.ts): part way, one slide short, or home.
+    const w = window as unknown as { __joulzLook?: (scene: string, full: { solution?: string }) => void };
+    w.__joulzLook = (scene, full) => {
+      submitted.current = true;
+      const best = (full.solution ?? "").split("") as SlideDir[];
+      setMoves(best.slice(0, scene === "solved" ? best.length : scene === "near" ? best.length - 1 : Math.ceil(best.length * 0.5)));
+    };
+    return () => {
+      delete w.__joulzLook;
+    };
+  }, [saves, setMoves]);
+
+  const lookCount = useLookCount(saves ? [{ label: slidesShown === 1 ? "slide" : "slides", value: slidesShown, after: true }, ...(par !== null ? [{ label: "Par", value: par }] : [])] : null);
+
   if (!data) return null;
+
+  if (saves) {
+    const shut = locked || full || replay.solved || animating || !moves.length;
+    return (
+      <div data-polish="skid" data-skid-look="dec24" data-stage-column="0" className="skid-stage">
+        {lookCount}
+        <div data-game-arena="fixed" className="skid-space" data-skid-fell={flash ? "" : undefined} {...swipe}>
+          <SkidFit
+            data={data}
+            cols={dims.cols}
+            rows={dims.rows}
+            broken={fx.mask}
+            fresh={fx.fresh}
+            flare={fx.flare}
+            fall={fx.fall}
+            trail={fx.trail}
+            ball={visualBall?.cell ?? replay.cell}
+            jump={visualBall?.jump || reducedMotion}
+            sliding={animating}
+            ballFx={ballFx}
+            clock={clock}
+            runs={marks}
+          />
+        </div>
+        <div className="look-pad" data-game-controls="pad">
+          <ArrowPad modeSwitch={false} onPress={slide} disabled={locked || full || replay.solved || animating} />
+        </div>
+        <div className="look-actions skid-actions" data-game-controls="actions" style={clock ? { visibility: "hidden" } : undefined}>
+          <button type="button" className="look-btn" data-puzzle-action="" data-puzzle-icon="undo" data-skid-dock="undo" aria-label="Undo, free" disabled={shut} onClick={undo}>
+            <LookIcon name="undo" size={27} />
+          </button>
+          <button type="button" className="look-btn" data-puzzle-action="" data-puzzle-icon="reset" data-skid-dock="reset" aria-label="Reset, free" disabled={shut} onClick={reset}>
+            <LookIcon name="back" size={27} />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -575,6 +640,9 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
         } as CSSProperties
       }
     >
+      {usesPatternDec22(puzzle, "iceslide") ? (
+        fitWidth ? <SkidBoard w={fitWidth} h={fitWidth / fitAspect} data={puzzle} cols={dims.cols} rows={dims.rows} broken={props.broken ?? 0} ball={props.ball} route={props.route} fallen={props.fallen} /> : null
+      ) : (
       <Board
         {...(dims.cols !== 12 || dims.rows !== 12 ? { cols: dims.cols, cells: dims.cells } : {})}
         walls={puzzle.walls}
@@ -588,8 +656,8 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
         ball={props.ball}
         route={props.route}
         fallen={props.fallen}
-        signs={usesPatternDec22(puzzle, "iceslide")}
       />
+      )}
     </div>
   );
 
@@ -649,4 +717,5 @@ export const iceSlidePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: SKID_FINISH_MS, Box: SkidBox }),
 };

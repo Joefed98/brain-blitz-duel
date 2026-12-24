@@ -72,3 +72,6 @@
 
 /* The looks' boards run to 3px of the screen's edges, past the play space's own padding. */
 [data-game-region]:has(.look-actions) { overflow: visible; }
+
+/* A swipe game's arrows stay for the keys and for a screen reader; the signed screens show none. */
+.look-pad { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

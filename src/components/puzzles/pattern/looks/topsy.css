@@ -38,8 +38,6 @@
 @media (max-height: 710px) { .topsy-air { top: -36px; } }
 [data-round-layout]:has([data-topsy-look]) .look-count { position: relative; z-index: 3; }
 [data-puzzle-surface] .topsy-actions .look-btn svg { width: 30px !important; height: 30px !important; }
-/* The arrows stay for the keys and for a screen reader; the signed screen tips the tray with a swipe. */
-.topsy-pad { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Boards cleared so far, beside the count. */
 .topsy-dots { display: inline-flex; gap: 4px; align-self: center; }

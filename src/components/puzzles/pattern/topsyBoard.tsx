@@ -879,7 +879,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             </div>
           ) : null}
         </div>
-        <div className="topsy-pad" data-game-controls="pad">
+        <div className="look-pad" data-game-controls="pad">
           <ArrowPad modeSwitch={false} onPress={press} disabled={blocked} />
         </div>
         <div className="look-actions topsy-actions" data-game-controls="actions" style={clock ? { visibility: "hidden" } : undefined}>
