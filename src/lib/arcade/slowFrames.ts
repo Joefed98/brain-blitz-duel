@@ -26,3 +26,28 @@ export function framesBehind(ctx: { canvas?: unknown }): boolean {
   else had.slow = gap > SLOW_GAP ? had.slow + 1 : Math.max(0, had.slow - 2);
   return (behind = had.slow >= ENOUGH);
 }
+
+/**
+ * Whether a canvas keeps missing frames on a screen that has shown it can run at 60: the sooner, gentler sign, for a picture
+ * whose light version is hard to tell from its full one. A screen held at 30 Hz never shows 60, so it is never judged late.
+ */
+const ON_TIME = 18;
+const LATE = 21;
+const misses = new WeakMap<object, { at: number; quick: number; late: number }>();
+let late = false;
+export function framesLate(ctx: { canvas?: unknown }): boolean {
+  const node = ctx.canvas as HTMLCanvasElement | undefined;
+  if (late || !node?.isConnected) return late;
+  const at = performance.now();
+  const had = misses.get(node);
+  if (!had) {
+    misses.set(node, { at, quick: 0, late: 0 });
+    return false;
+  }
+  const gap = at - had.at;
+  had.at = at;
+  if (gap < ON_TIME) had.quick++;
+  if (gap > STALL) had.late = 0;
+  else had.late = gap > LATE ? had.late + 1 : Math.max(0, had.late - 0.25);
+  return (late = had.quick >= 5 && had.late >= 5);
+}

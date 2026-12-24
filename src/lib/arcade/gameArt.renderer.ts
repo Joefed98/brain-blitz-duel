@@ -26,6 +26,8 @@ export function preloadGameArt(type: string): Promise<void> {
   if (type === "bastion") return Promise.all([art, import("./bastionField.renderer").then((m) => m.fieldArtReady())]).then(() => undefined);
   // Orbit's worlds, sun and craft (public/action/orbit), from the game's own chunk.
   if (type === "orbit") return Promise.all([art, import("./orbitArt.renderer").then((m) => m.orbitArtReady())]).then(() => undefined);
+  // Vertigo's road, islands, valley and gate (public/action/vertigo), from the game's own chunk.
+  if (type === "vertigo") return Promise.all([art, import("./vertigoArt.renderer").then((m) => m.vertigoArtReady())]).then(() => undefined);
   return art;
 }
 
