@@ -7,7 +7,9 @@ import type { Page } from "playwright";
 import { balanceSharedSolution, type BalanceSharedPuzzle } from "../../../src/lib/duel/balanceShared";
 import { decodeCheckoutDarts, type CheckoutDart } from "../../../src/lib/duel/checkout";
 import { encodeKakuro } from "../../../src/lib/duel/kakuro";
-import type { CheckoutPuzzleData, KakuroPuzzleData, PuzzleData } from "../../../src/lib/duel/types";
+import { encodeNumline, NUMLINE_SCALE, numlineShare } from "../../../src/lib/duel/numline";
+import { ballparkItemValue } from "../../../src/lib/duel/numberRedesign";
+import type { CheckoutPuzzleData, KakuroPuzzleData, NumlinePuzzleData, PuzzleData } from "../../../src/lib/duel/types";
 import { dartSpot } from "../../../src/puzzles/checkout";
 import type { BoxSample } from "./preview";
 
@@ -66,7 +68,32 @@ const kakuro: LookDriver = async (page, puzzle, kind) => {
   await page.waitForTimeout(700);
 };
 
-export const LOOK_DRIVERS: Record<string, LookDriver> = { balance, checkout, kakuro };
+/** Ballpark: each number a little off its true spot; mid-play stops on the third, a loss with the last one held. */
+const numline: LookDriver = async (page, puzzle, kind) => {
+  const p = puzzle as NumlinePuzzleData;
+  const n = kind === "win" ? 15 : kind === "loss" ? 14 : 2;
+  const board = (await page.locator(`${STAGE} [data-numline-board]`).boundingBox())!;
+  const ends = await page.locator(`${STAGE} [data-ruler]`).evaluate((svg) => {
+    const box = svg.getBoundingClientRect();
+    const short = box.height < 700;
+    return { one: box.top + (short ? 88 + 45.5 : 91 + 48), zero: box.bottom - (short ? 71 + 45.5 : 67 + 48) };
+  });
+  const tap = async (i: number) => {
+    const line = p.stages[Math.floor(i / 5)]!;
+    const share = Math.max(0.01, Math.min(0.99, numlineShare(line, ballparkItemValue(line.items[i % 5]!)!) + [0.01, -0.009, 0.004, 0, 0.01][i % 5]!));
+    await page.mouse.click(board.x + board.width / 2, ends.zero - share * (ends.zero - ends.one));
+  };
+  for (let i = 0; i < n; i++) {
+    await tap(i);
+    await page.waitForTimeout(40);
+    await page.locator(`${STAGE} .nbp-place`).click();
+    await page.waitForTimeout(i % 5 === 4 && i < 14 ? 1700 : 40);
+  }
+  if (kind !== "win") await tap(n);
+  await page.waitForTimeout(400);
+};
+
+export const LOOK_DRIVERS: Record<string, LookDriver> = { balance, checkout, kakuro, numline };
 
 export const BOX_SAMPLES: Record<string, Record<"win" | "loss", BoxSample>> = {
   balance: {
@@ -76,6 +103,10 @@ export const BOX_SAMPLES: Record<string, Record<"win" | "loss", BoxSample>> = {
   kakuro: {
     win: { score: 197, parts: [["Completion", 150, 150], ["Speed", 27, 30], ["Accuracy", 20, 20]], line: "Solved in 74.2 s" },
     loss: { score: 101, parts: [["Squares right", 97, 120], ["Early", 4, 8]], line: "15 of 19 squares" },
+  },
+  numline: {
+    win: { score: 200, parts: [["Accuracy", 150, 150], ["Speed", 30, 30], ["Consistency", 20, 20]], line: "Solved in 58.1 s" },
+    loss: { score: 102, parts: [["Placed", 97, 120], ["Early", 5, 10]], line: "14 of 15 numbers" },
   },
   checkout: {
     win: { score: 194, parts: [["Completion", 150, 150], ["Speed", 24, 30], ["Fewest darts", 15, 15], ["No busts", 5, 5]], line: "Solved in 47.8 s" },
@@ -91,6 +122,11 @@ export const REVEAL_ANSWERS: Record<string, (puzzle: PuzzleData, win: boolean) =
     const all = p.solution!.map((v, c) => (win || p.white.indexOf(c) < p.white.length - 4 ? v : 0));
     if (!win) all[p.white[2]!] = (all[p.white[2]!]! % 9) + 1;
     return encodeKakuro(all);
+  },
+  numline: (puzzle, win) => {
+    const p = puzzle as NumlinePuzzleData;
+    const all = p.stages.flatMap((line) => line.items.map((item, i) => Math.round(NUMLINE_SCALE * Math.max(0, Math.min(1, numlineShare(line, ballparkItemValue(item)!) + [0.01, -0.009, 0.05, 0, 0.01][i]!)))));
+    return encodeNumline(all.slice(0, win ? undefined : 14));
   },
   checkout: (puzzle, win) => {
     const p = puzzle as CheckoutPuzzleData;

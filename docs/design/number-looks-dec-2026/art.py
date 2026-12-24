@@ -61,6 +61,23 @@ def felt():
     Image.fromarray(out).save(OUT + "checkout/felt.webp", quality=40, method=6, alpha_quality=60)
 
 
-MAKERS = {"oak": oak, "felt": felt}
+def steel():
+    """Ballpark's ruler: brushed steel, bright a third of the way across, with fine streaks from side to side."""
+    w, h = 300, 780
+    rng = np.random.default_rng(11)
+    xs = [0, .05, .1, .15, .2, .25, .3, .345, .4, .45, .5, .55, .6, .65, .7, .75, .8, .85, .9, .95, 1]
+    cols = [(150, 168, 179), (158, 175, 185), (180, 195, 203), (201, 212, 220), (217, 226, 232), (225, 232, 237), (228, 234, 238), (243, 247, 249), (223, 232, 236),
+            (205, 217, 224), (186, 202, 211), (178, 194, 203), (172, 188, 197), (165, 181, 191), (164, 180, 189), (178, 191, 201), (193, 205, 213), (198, 209, 218), (181, 195, 204), (163, 180, 192), (150, 168, 180)]
+    base = ramp(list(zip(xs, cols)), w)[None, :, :].repeat(h, axis=0)
+    rows = rng.normal(0, 1, (h, 1)) * 3.2
+    streak = np.zeros((h, w), "float32")
+    for _ in range(2600):
+        y, x, n = rng.integers(0, h), rng.integers(-60, w), rng.integers(30, 190)
+        streak[y, max(0, x):max(0, x + n)] += rng.normal(0, 7.5)
+    img = base + rows[..., None] + np.clip(streak, -26, 26)[..., None]
+    Image.fromarray(np.clip(img, 0, 255).astype("uint8")).save(OUT + "numline/steel.webp", quality=52, method=6)
+
+
+MAKERS = {"oak": oak, "felt": felt, "steel": steel}
 for name in sys.argv[1:] or MAKERS:
     MAKERS[name]()
