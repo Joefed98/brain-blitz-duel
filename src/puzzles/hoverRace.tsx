@@ -1,6 +1,6 @@
 /**
- * Hover's stage and intro example for hoverRev 16 (docs/arcade-standard/hover.md "hoverRev 16"), plain until the look is
- * built. The controls (kind 10, one event a tick, the sim's own input format):
+ * Hover's stage and intro example for hoverRev 16 (docs/arcade-standard/hover.md "hoverRev 16"), drawn as the signed
+ * December 2026 pictures (hoverRace.renderer.ts). The controls (kind 10, one event a tick, the sim's own input format):
  *  - a tap on the flight kicks the saucer up (1);
  *  - a swipe right along the energy bar uses the stored boost (2). The bar takes its own finger, so the other thumb
  *    keeps tapping and the swipe never lifts the saucer;
@@ -9,22 +9,30 @@
 import { useMemo, useRef } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
-import { withArcadeFx, type ArcadeFxSpec } from "@/lib/arcade/arcadeFx.renderer";
-import { HOVER_FX_EXPAND } from "@/lib/arcade/arcadeFxGames.renderer";
 import type { ArcadeGame, ArcadeInputEvent } from "@/lib/arcade/engine";
-import { hoverNightFill } from "@/lib/arcade/hover.renderer";
 import {
   hoverRaceCheckpoint, hrPull, HR_BOOST, HR_CHECKPOINT_INTERVAL, HR_FLOOR, HR_INPUT, HR_START_TICKS, HR_TAP, HR_WORLD_H, HR_WORLD_W,
   type HoverRaceState,
 } from "@/lib/arcade/hoverRace";
-import { hoverRaceArtGame } from "@/lib/arcade/hoverRace.renderer";
+import { drawHoverRace, HOVER_FINISH_MS, hoverRaceArtGame, hoverRaceFill } from "@/lib/arcade/hoverRace.renderer";
+import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
 import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { encodeHoverRaceRun } from "@/lib/duel/hoverRace";
 import type { HoverPuzzleData } from "@/lib/duel/types";
 import { hoverSounds } from "@/lib/fx/gameSounds";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { HoverBox } from "./hoverBox";
 import type { PuzzleStageProps } from "./types";
+
+/** The end of a race: across the line, or short of it when the clock runs out. */
+export const hoverRoundEnd = arcadeRoundEnd<HoverRaceState>({
+  outcome: (s) => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: "clock" }),
+  finishMs: { win: HOVER_FINISH_MS, loss: HOVER_FINISH_MS },
+  Box: HoverBox,
+  marquee: true,
+});
 
 const send = (a: number): PointerPayload => ({ k: HR_INPUT, a, b: 0, c: 0 });
 
@@ -90,10 +98,9 @@ function BoostSwipe({ push }: { push: (p: PointerPayload) => void }) {
 export function HoverRaceStage({ data, stage }: { data: HoverPuzzleData; stage: PuzzleStageProps }) {
   const { locked, onSubmit, onDraftAnswer } = stage;
   const level = data.level ?? null;
-  const game = useMemo((): ArcadeGame<HoverRaceState, ArcadeInputEvent | null> => {
-    const g = hoverRaceArtGame(level);
-    return { ...g, draw: withArcadeFx(HOVER_FX_EXPAND as unknown as ArcadeFxSpec<HoverRaceState>, g.draw) };
-  }, [level]);
+  // The signed look draws every one of its own moments, so the shared success layer (pops, borders) is not laid over it.
+  const foot = useMemo(() => retroFoot(drawHoverRace), []);
+  const game = useMemo((): ArcadeGame<HoverRaceState, ArcadeInputEvent | null> => ({ ...hoverRaceArtGame(level), draw: foot.draw }), [level, foot]);
   return (
     <ArcadeCanvasStage
       diagKey="hover"
@@ -101,7 +108,11 @@ export function HoverRaceStage({ data, stage }: { data: HoverPuzzleData; stage: 
       background="#000000"
       fitWorld
       renderAtCanvasSize
-      scene={hoverNightFill(HR_WORLD_H, 0)}
+      fillSlot
+      scene={(ctx, view) => {
+        hoverRaceFill(ctx, view);
+        foot.attach(ctx, view);
+      }}
       sounds={hoverSounds as unknown as () => { frame: (state: HoverRaceState, running: boolean) => void; stop: () => void }}
       ghost={(s: HoverRaceState) => COURSE_GHOSTS.hover.read(s)}
       endHoldMs={(state: HoverRaceState) => (state.ended ? retroFinishHoldMs("hover") : 0)}

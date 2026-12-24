@@ -46,7 +46,7 @@ import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
-import { HoverRaceIntroExample, HoverRaceStage } from "./hoverRace";
+import { HoverRaceIntroExample, hoverRoundEnd, HoverRaceStage } from "./hoverRace";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** hoverRev 16 (22 Dec 2026, the flight race) plays on its own stage, hoverRace.tsx; the older stamps on the one below. */
@@ -351,4 +351,5 @@ export const hoverPuzzle: PuzzleDefinition = {
   IntroExample: HoverRaceIntroExample,
   Stage,
   Reveal,
+  roundEnd: hoverRoundEnd,
 };
