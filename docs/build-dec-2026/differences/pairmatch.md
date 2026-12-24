@@ -9,7 +9,8 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 4. ~~The loss's dim still covers part of the second column.~~ Only the first column is dim at the picture's moment.
 5. ~~The card back's diamonds were a third too large, its bolt flat.~~ Not listed before; both match.
 
-**Left: the box's words are the stored ones** ("Finish", "Solved in 16.4 s"), as decided on 24 Dec. Nothing else.
+**Left: the box's part names are the stored ones**, as decided on 24 Dec. The line under them is the signed one
+("All 8 pairs matched", "7 of 8 pairs matched"). Nothing else.
 
 Chosen between two signed pictures: the look sheet's small "Win" and "Loss" frames (two fans of cards; hourglasses) are
 replaced by the later finish sheet ("The ripple shuffle", "Last light"), which is what is built.

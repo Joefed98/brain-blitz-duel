@@ -8,8 +8,8 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 3. ~~The win's pool of light is a little stronger.~~ Fixed 24 Dec.
 4. ~~The tipped cup on a loss ends about 5 px lower.~~ Fixed 24 Dec: same place, same turn.
 
-**Left, settled by Joe on 24 Dec** (boxes show only what the server stores): the picture says "Decision speed" and "11 of 12
-shuffles won"; the box shows the stored part name "Speed" and the stored line "11 of 12 rounds right".
+**Left, settled by Joe on 24 Dec** (boxes show only what the server stores): the picture says "Decision speed"; the box
+shows the stored part name "Speed". The line under the parts is the signed one, "11 of 12 shuffles won".
 
 Kept on purpose: the deal decides which cup hides the charge, so a level's opening frame need not lift the same cup as the picture.
 

@@ -1,3 +1,4 @@
+import { mazeLine } from "@/components/puzzles/attention/signedLines";
 import { shownPar, usesParMoves } from "@/lib/duel/parMoves";
 import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/polish-nov3-speedatt.css";
@@ -934,5 +935,5 @@ export const mazeDashPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: MAZE_FINISH_MS, outcome: clockLoss, Box: MazeBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: MAZE_FINISH_MS, outcome: clockLoss, Box: MazeBox, line: mazeLine }),
 };

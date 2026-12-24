@@ -37,8 +37,8 @@ const mid = (level: Level) => scene(level, async (l, d) => {
 
 const WIN = { result: "win" } as const;
 const LOSS = { result: "loss", cause: "clock" } as const;
-const WIN_BOX: BoxFigures = { score: 200, parts: [["All pairs", 150, 150], ["Speed", 30, 30], ["Accuracy", 20, 20]], line: "All 24 pairs found, no wrong taps" };
-const LOSS_BOX: BoxFigures = { score: 119, parts: [["Pairs", 124, 130], ["Wrong taps", -5, 0]], line: "23 of 24 pairs found" };
+const WIN_BOX: BoxFigures = { score: 200, parts: [["All pairs", 150, 150], ["Speed", 30, 30], ["Accuracy", 20, 20]], line: "24 pairs found" };
+const LOSS_BOX: BoxFigures = { score: 119, parts: [["Pairs", 124, 130], ["Wrong taps", -5, 0]], line: "23 pairs, 1 wrong pick" };
 const ending = (name: string, level: Level, win: boolean, intoMs: number, box = false): Scene => scene(level, async (l, d) => {
   await pairs(l, d, win ? d.fullAt : d.fullAt - 1);
   await l.moment(box ? "box" : "finish", win ? WIN : LOSS, box ? 5_000 : win ? 3_600 : 3_400, intoMs);

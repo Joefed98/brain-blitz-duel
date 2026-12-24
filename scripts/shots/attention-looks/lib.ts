@@ -84,15 +84,10 @@ export async function openLooks(o: OpenOptions): Promise<Looks> {
     (window as unknown as { __looks: unknown }).__looks = s;
   }, { puzzle: o.puzzle, startAt: START - o.agoMs, limitMs: puzzleTimeLimitMs(o.puzzle), view: o.view ?? "stage", answer: o.answer ?? "", extra: o.extra ?? null });
   if (o.before) await page.addInitScript(o.before);
-  // Painted pictures not in the repo yet may be stood in for, for a comparison only (.shots is not committed).
-  await page.route("**/attention/**/*.webp", (route) => {
-    const file = `.shots/stand-in${new URL(route.request().url()).pathname}`;
-    return existsSync(file) && !process.argv.includes("--drawn") ? route.fulfill({ path: file, contentType: "image/webp" }) : route.continue();
-  });
   await page.goto(`${origin}/attention-looks.html`, { waitUntil: "load", timeout: 120_000 });
   await page.waitForSelector(o.view === "reveal" ? "[data-reveal-screen] > *" : o.view === "intro" ? "[data-intro-shot] > *" : "[data-game-stage] > *", { timeout: 60_000, state: "attached" });
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  // The painted pictures are in before the clock is turned by hand, or a round would wait out its 0.9 s and draw the stand-ins.
+  // The painted pictures are in before the clock is turned by hand, or a round would wait out its 0.9 s and draw today's drawn ones.
   await page.waitForLoadState("networkidle");
   // The clock stands still from here: a scene is at the moment it asks for, however long the page took to load.
   await page.clock.pauseAt(new Date(START));

@@ -8,6 +8,7 @@
  * The phone records every tap on the round clock and sends the whole log as the answer; it walks the same log as the
  * server (replayCommonGround) only to show which pair is up, the lock and the count. It never sends a count.
  */
+import { groundLine } from "@/components/puzzles/attention/signedLines";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
@@ -247,5 +248,5 @@ export const commonGroundPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: GROUND_FINISH_MS, outcome: clockLoss, Box: GroundBoxView }),
+  roundEnd: puzzleRoundEnd({ finishMs: GROUND_FINISH_MS, outcome: clockLoss, Box: GroundBoxView, line: groundLine }),
 };

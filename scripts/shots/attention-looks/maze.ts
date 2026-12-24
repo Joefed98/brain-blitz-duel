@@ -45,7 +45,7 @@ const mid = (level: Level, name = `${level}-mid`, ms = 40): Scene => scene(level
 
 const WIN = { result: "win" } as const;
 const LOSS = { result: "loss", cause: "clock" } as const;
-const WIN_BOX: BoxFigures = { score: 200, parts: [["Escape", 150, 150], ["Speed", 30, 30], ["Step efficiency", 20, 20]], line: "Reached the exit" };
+const WIN_BOX: BoxFigures = { score: 200, parts: [["Escape", 150, 150], ["Speed", 30, 30], ["Step efficiency", 20, 20]], line: "Flag reached in 58 steps" };
 const LOSS_BOX: BoxFigures = { score: 119, parts: [["Route covered", 119, 130], ["Early progress", 0, 20]], line: "91% of the way" };
 const ending = (name: string, level: Level, win: boolean, intoMs: number, box = false): Scene => scene(level, async (l, d) => {
   const last = routeOf(d).length - 1;

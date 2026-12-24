@@ -52,8 +52,8 @@ const EXPERT = [
 const WARNS = [{ a: 2, b: 3, since: 800, counted: 1 }];
 const EASY = [plane(1, 0, 0, 92, 78, 40), plane(2, 1, 0, 160, 340, 205), plane(3, 0, 0, 150, 130, 130, { path: path(110, 160, 60, 190, 50, 212, 80, 218) })];
 
-const WIN: BoxFigures = { score: 200, parts: [["Landings", 120, 120], ["Survive", 50, 50], ["Clean", 30, 30]], line: "18 of 18 landings" };
-const LOSS: BoxFigures = { score: 126, parts: [["Landings", 69, 120], ["Survive", 32, 50], ["Clean", 25, 30]], line: "15 of 26 landings" };
+const WIN: BoxFigures = { score: 200, parts: [["Landings", 120, 120], ["Survive", 50, 50], ["Clean", 30, 30]], line: "All 18 aircraft landed" };
+const LOSS: BoxFigures = { score: 126, parts: [["Landings", 69, 120], ["Survive", 32, 50], ["Clean", 25, 30]], line: "15 aircraft landed" };
 const LAST = [{ id: 40, c: 0, kind: 0, tick: LL_RUN_TICKS - 30, fuel: 0 }];
 const wonAt = (level: LandingLevel): Partial<LandingState> => ({ tick: LL_RUN_TICKS, planes: [], pts: level === "easy" ? 18 : 38, landings: LAST });
 const lostAt: Partial<LandingState> = {

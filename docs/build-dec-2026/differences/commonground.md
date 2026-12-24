@@ -9,8 +9,8 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 4. ~~The loss's pool of light is slightly wider.~~ Fixed 24 Dec, with the ripples and the darker felt.
 5. ~~The box's disc, rim, lamps and coins were flatter than in the picture.~~ Fixed 24 Dec.
 
-**Left, settled by Joe on 24 Dec** (boxes show only what the server stores): "All pairs" for the picture's "Pair goal", and the
-stored line "All 24 pairs found, no wrong taps" on two lines for "24 pairs found".
+**Left, settled by Joe on 24 Dec** (boxes show only what the server stores): "All pairs" for the picture's "Pair goal". The
+line under the parts is the signed one: "24 pairs found", "23 pairs, 1 wrong pick".
 
 Kept from the code, against the picture: the lock runs 0.8 s and its badge counts from 0.8 (the picture is at 0.5). The
 rims carry one lamp for every pair of the level's goal (24, 22, 20, 18), so the last pair always completes them.

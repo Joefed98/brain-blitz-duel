@@ -34,7 +34,7 @@ const mid = (level: Level) => scene(level, async (l, d) => {
 
 const WIN = { result: "win" } as const;
 const LOSS = { result: "loss", cause: "clock" } as const;
-const WIN_BOX: BoxFigures = { score: 177, parts: [["Defusal", 150, 150], ["Speed", 7, 30], ["Clean sequence", 20, 20]], line: "Defused" };
+const WIN_BOX: BoxFigures = { score: 177, parts: [["Defusal", 150, 150], ["Speed", 7, 30], ["Clean sequence", 20, 20]], line: "Defused with 14.3 seconds left" };
 const LOSS_BOX: BoxFigures = { score: 93, parts: [["Correct steps", 90, 130], ["Early actions", 3, 20]], line: "3 of 4 steps right" };
 const ending = (name: string, level: Level, win: boolean, intoMs: number, box = false): Scene => scene(level, async (l, d) => {
   const order = orderOf(d);

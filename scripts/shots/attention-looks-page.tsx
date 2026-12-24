@@ -4,7 +4,7 @@
  * apply), on a deal handed in by the tool. A review tool, never imported by the app and not a check.
  *
  * `window.__looks` holds the deal and when the round began; `window.__looksApi` lets the tool lock the stage,
- * play the round-end moment (src/lib/roundEnd/moment.ts) and mount the game's performance box with figures handed in.
+ * play the round-end moment (src/lib/roundEnd/moment.ts) and mount the game's performance box with figures and its result line handed in.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";

@@ -1,3 +1,4 @@
+import { spotLine } from "@/components/puzzles/attention/signedLines";
 import { SWEET_NAMES } from "@/components/puzzles/refreshIcons";
 import { registerFxPreview, soundCue } from "@/components/puzzles/speedFx";
 import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
@@ -1065,7 +1066,7 @@ export const spotDifferencePuzzle: PuzzleDefinition = {
   achieved,
   roundEnd: puzzleRoundEnd({
     finishMs: SPOT_FINISH_MS,
-    Box: SpotBox,
+    Box: SpotBox, line: spotLine,
     // Everything found and still not a finish: too many misses. The verdict stays the server's.
     outcome: (end) => (end.correct === false ? { result: "loss", cause: paintedAllFound(end.puzzle, end.answer) ? "misses" : "clock" } : null),
   }),

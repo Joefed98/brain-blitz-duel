@@ -1,3 +1,4 @@
+import { bombLine } from "@/components/puzzles/attention/signedLines";
 import { FitText } from "@/components/app/FitText";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -796,5 +797,5 @@ export const bombDefusalPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: BOMB_FINISH_MS, outcome: clockLoss, Box: BombBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: BOMB_FINISH_MS, outcome: clockLoss, Box: BombBox, line: bombLine }),
 };

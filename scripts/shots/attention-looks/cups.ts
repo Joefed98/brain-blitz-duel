@@ -62,8 +62,8 @@ const right = scene("normal", async (l) => {
   await l.shot("normal-right");
 });
 
-const WIN: BoxFigures = { score: 192, parts: [["Finish", 150, 150], ["Speed", 30, 30], ["Accuracy", 12, 20]], line: "11 of 12 rounds right" };
-const LOSS: BoxFigures = { score: 65, parts: [["Correct picks", 98, null], ["Missed picks", -33, null]], line: "9 of 12 rounds right" };
+const WIN: BoxFigures = { score: 192, parts: [["Finish", 150, 150], ["Speed", 30, 30], ["Accuracy", 12, 20]], line: "11 of 12 shuffles won" };
+const LOSS: BoxFigures = { score: 65, parts: [["Correct picks", 98, null], ["Missed picks", -33, null]], line: "9 of 12 shuffles won" };
 const end = (result: "win" | "loss", atMs: number | "box" | "count", name: string) => scene("expert", async (l) => {
   await play(l, 12, result === "win" ? [3] : [3, 7, 11]);
   await l.run(100);

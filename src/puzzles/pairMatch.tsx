@@ -1,3 +1,4 @@
+import { pairLine } from "@/components/puzzles/attention/signedLines";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
 import { useGoalProgress, useGoalText, useLevelGoal } from "@/components/duel/GameFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -703,5 +704,5 @@ export const pairMatchPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: PAIR_FINISH_MS, outcome: clockLoss, Box: PairBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: PAIR_FINISH_MS, outcome: clockLoss, Box: PairBox, line: pairLine }),
 };
