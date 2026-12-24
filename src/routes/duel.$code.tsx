@@ -132,6 +132,7 @@ import { elapsedMs, formatElapsed, roundVerdict, scoreOnlyVerdict } from "@/lib/
 import {
   absentRivals,
   everyoneElseAway,
+  standingsSeats,
   finishNowInSeconds,
   allContinued,
   allIntroReady,
@@ -529,7 +530,10 @@ function DuelScreen() {
   const runMs = phase === "puzzle" ? puzzleRunMs(puzzle) : null;
 
   const mySlot = me?.player_slot ?? 0;
-  const opponentSlot = opponent?.player_slot ?? (mySlot === 1 ? 2 : 1);
+  // The other player in a two-player room, even after they left.
+  const seats = standingsSeats(players, mySlot);
+  const rivalSeat = opponent ?? (seats.length === 2 ? (seats.find((p) => p.player_slot !== mySlot) ?? null) : null);
+  const opponentSlot = rivalSeat?.player_slot ?? (mySlot === 1 ? 2 : 1);
   // The friendly best of 3 (stage 8 PR 10, series.ts): stored on the room; one being played names its game.
   const storedSeries = readSeries(duel?.series);
   const seriesPlaying = storedSeries && storedSeries.state === "active" ? storedSeries : null;
@@ -710,7 +714,7 @@ function DuelScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followLooksKey]);
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
-  const table = standings(roomPlayers, results, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
+  const table = standings(seats, results, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;
     return line ? { ...row, summary: `${row.summary}, ${line}` } : row;
   });
@@ -1334,7 +1338,7 @@ function DuelScreen() {
   const panelRows =
     duel.status === "waiting"
       ? roomPlayers.map((p, i) => ({ slot: p.player_slot, name: p.display_name, total: 0, position: i + 1 }))
-      : (finalHeld ? standings(roomPlayers, results, round - 1, roundDetails, tieRounds, scoringMode) : table).map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position }));
+      : (finalHeld ? standings(seats, results, round - 1, roundDetails, tieRounds, scoringMode) : table).map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position }));
   const roomPanel = (
     <RoomPanel
       roomCode={duel.room_code}
@@ -1858,7 +1862,7 @@ function DuelScreen() {
           roundTitle={roundTitle}
           best={bestLine}
           myName={me.display_name}
-          opponentName={opponent?.display_name ?? "Opponent"}
+          opponentName={rivalSeat?.display_name ?? "Opponent"}
           myLook={looks.get(mySlot)}
           opponentLook={looks.get(opponentSlot)}
           mySlot={mySlot}
@@ -2012,7 +2016,7 @@ function DuelScreen() {
   ) : (
     <FrameScore
       value={myStanding?.points ?? myTotal}
-      note={<span className="text-opponent">{opponent?.display_name ?? "Opponent"} {opponentStanding?.points ?? opponentTotal}</span>}
+      note={<span className="text-opponent">{rivalSeat?.display_name ?? "Opponent"} {opponentStanding?.points ?? opponentTotal}</span>}
       extra={chatDot}
       stored={myResult ? myResult.score : null}
     />
