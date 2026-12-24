@@ -1,0 +1,795 @@
+/**
+ * The round end (the December 2026 looks build; docs/build-dec-2026/README.md): play ends, the game's own finish, its
+ * performance box, then the answer reveal, inside the time each mode already has. Proved with a stub finish and box:
+ *
+ *  1. the order and the times, walked on a virtual clock in every mode (Practice, offline, a room's first and last
+ *     finisher, an arcade run with and without RUN BANKED, a run cut off, reduced motion);
+ *  2. the live hook in a test DOM: the finish, then the box counting up to the stored figures, then done on its button;
+ *  3. a game with nothing registered is exactly as it was: no moment, no hold, no layer, no cue, its stage's own hold and
+ *     every shared beat (every live game's own code is read for this);
+ *  4. every arcade stage holds through the one line, every game has its cue slots, and nothing here writes to a round.
+ */
+import { readFileSync } from "node:fs";
+import { Window } from "happy-dom";
+
+const window = new Window({ width: 390, height: 844 });
+let reduced = false;
+(window as unknown as { matchMedia: (q: string) => unknown }).matchMedia = (q: string) => ({
+  matches: /reduce/.test(q) && reduced,
+  addEventListener() {},
+  removeEventListener() {},
+});
+Object.assign(globalThis, {
+  window,
+  document: window.document,
+  CustomEvent: window.CustomEvent,
+  HTMLElement: window.HTMLElement,
+  requestAnimationFrame: (f: (t: number) => void) => setTimeout(() => f(performance.now()), 16),
+  cancelAnimationFrame: (id: number) => clearTimeout(id),
+  IS_REACT_ACT_ENVIRONMENT: true,
+});
+
+let passes = 0;
+const failures: string[] = [];
+const ok = (cond: boolean, message: string) => {
+  if (cond) passes++;
+  else {
+    failures.push(message);
+    console.log(`FAIL ${message}`);
+  }
+};
+
+const { act, createElement: h } = await import("react");
+const { createRoot } = await import("react-dom/client");
+const run = await import("../src/lib/roundEnd/run");
+const moment = await import("../src/lib/roundEnd/moment");
+const T = await import("../src/lib/roundEnd/timing");
+const { nextRoundEndAt, ROUND_END_START, stepRoundEnd } =
+  await import("../src/lib/roundEnd/sequence");
+const { arcadeRoundEnd, puzzleRoundEnd, runScoreOutcome, scoreOutcome, storedScoreOutcome } =
+  await import("../src/lib/roundEnd/types");
+const { OPEN_OUTCOMES, OUTCOMES } = await import("../src/lib/roundEnd/outcomes.data");
+const { usePerformanceBox } = await import("../src/components/roundEnd/performanceBox");
+const { useRoundEndSequence } = await import("../src/components/roundEnd/useRoundEndSequence");
+const { boxValues } = await import("../src/components/roundEnd/boxValues");
+const { SOUND_CUE_EVENT } = await import("../src/lib/fx/soundCues");
+const { SOUND_MANIFEST } = await import("../src/lib/fx/manifest");
+const { RETRO_PAYOFF_MS } = await import("../src/lib/arcade/retroFx.renderer");
+const { loadGameDef } = await import("../src/lib/duel/gameLoader");
+const { ACTIVE_PUZZLE_TYPES, puzzleDef } = await import("../src/lib/duel/registry");
+const { roomRevealMs } = await import("../src/lib/duel/catalogue");
+const { playTimeoutFinish } = await import("../src/lib/fx/finishMoment");
+type Facts = import("../src/lib/roundEnd/sequence").RoundEndFactsNow;
+type State = import("../src/lib/roundEnd/sequence").RoundEndState;
+type PuzzleData = import("../src/lib/duel/types").PuzzleData;
+type Result = import("../src/lib/roundEnd/result").RoundEndResult;
+
+const cues: string[] = [];
+window.addEventListener(SOUND_CUE_EVENT, (e) =>
+  cues.push((e as unknown as CustomEvent<{ cue: string }>).detail.cue),
+);
+
+/* ------------------------------------------------------------------ 1. order and times */
+
+const Box = () => null;
+const puzzleStub = puzzleRoundEnd({
+  finishMs: { win: 3000, loss: { clock: 2500, answer: 2600 } },
+  Box,
+});
+const arcadeStub = arcadeRoundEnd<{ won: boolean }>({
+  finishMs: { win: 4000, loss: { clock: 3000, crash: 2800 } },
+  outcome: (s) => (s.won ? { result: "win" } : { result: "loss", cause: "crash" }),
+  Box,
+});
+const sudoku = { type: "sudoku" } as unknown as PuzzleData;
+
+/** Walks the stepper on a virtual clock: `at(now)` is what is known then. Returns when each phase began. */
+function walk(
+  at: (now: number) => Partial<Facts>,
+  until = 40_000,
+): { seen: Record<string, number>; end: State } {
+  let s: State = ROUND_END_START;
+  const seen: Record<string, number> = {};
+  for (let now = 0; now <= until && s.phase !== "done"; now += 10) {
+    const facts: Facts = {
+      now,
+      definition: puzzleStub,
+      puzzle: sudoku,
+      still: false,
+      run: null,
+      ended: null,
+      correct: null,
+      score: null,
+      landed: false,
+      offline: false,
+      closesAt: undefined,
+      needsResult: false,
+      tapped: false,
+      ...at(now),
+    };
+    const next = stepRoundEnd(s, facts);
+    if (next.phase !== s.phase) seen[next.phase] = now;
+    s = next;
+    const due = nextRoundEndAt(s, facts);
+    ok(
+      due === null || due > now - 11,
+      `a timer is never set in the past (${s.phase} at ${now}, ${due})`,
+    );
+  }
+  return { seen, end: s };
+}
+const order = (seen: Record<string, number>) => Object.keys(seen).join(" > ");
+const ended = (by: "submit" | "clock" = "submit") => ({ answer: "x", by });
+
+{
+  // Practice, a win: graded 400 ms after the answer, tapped at 9 s.
+  const { seen } = walk((now) => ({
+    ended: now >= 1000 ? ended() : null,
+    correct: now >= 1400 ? true : null,
+    landed: now >= 1400,
+    needsResult: true,
+    tapped: now >= 9000,
+  }));
+  ok(
+    order(seen) === "wait > finish > box > done",
+    `practice plays finish, box, reveal in order (${order(seen)})`,
+  );
+  ok(
+    seen.finish === 1400 && seen.box === 4400 && seen.done === 9000,
+    `practice waits for its tap (${JSON.stringify(seen)})`,
+  );
+  const never = walk(
+    (now) => ({
+      ended: now >= 1000 ? ended() : null,
+      correct: now >= 1000 ? true : null,
+      landed: now >= 1000,
+    }),
+    60_000,
+  );
+  ok(
+    never.end.phase === "box",
+    "Practice, the Daily and a challenge never leave the box by themselves",
+  );
+  const early = walk((now) => ({
+    ended: ended(),
+    correct: true,
+    landed: now >= 12_000,
+    needsResult: true,
+    tapped: now >= 4000,
+  }));
+  ok(early.seen.done === 12_000, "a press before Practice's grade is in counts as soon as it is");
+}
+{
+  const { seen, end } = walk((now) => ({
+    ended: now >= 1000 ? ended("clock") : null,
+    correct: now >= 1300 ? false : null,
+    landed: now >= 1300,
+    tapped: now >= 6000,
+  }));
+  ok(
+    end.outcome?.result === "loss" && end.outcome.cause === "clock" && seen.box === 3800,
+    "a loss on the clock takes its own cause's length",
+  );
+  const wrong = walk((now) => ({
+    ended: ended(),
+    correct: false,
+    landed: true,
+    tapped: now >= 6000,
+  }));
+  ok(
+    wrong.end.outcome?.result === "loss" && wrong.end.outcome.cause === "answer",
+    "a wrong answer is a loss by answer",
+  );
+}
+{
+  // Offline: no verdict comes, so a game that needs one goes to today's screen at once; one that knows its outcome plays.
+  const { seen } = walk((now) => ({
+    ended: now >= 500 ? ended() : null,
+    offline: now >= 600,
+    landed: now >= 600,
+  }));
+  ok(!seen.finish && seen.done === 600, "offline with no outcome known: today's screen, at once");
+  const known = puzzleRoundEnd({
+    finishMs: { win: 3000, loss: 2500 },
+    Box,
+    outcome: () => ({ result: "win" }),
+  });
+  const own = walk((now) => ({
+    definition: known,
+    ended: ended(),
+    offline: true,
+    landed: true,
+    tapped: now >= 5000,
+  }));
+  ok(
+    order(own.seen) === "wait > finish > box > done" || order(own.seen) === "finish > box > done",
+    "offline with its outcome known: the finish and the box",
+  );
+}
+{
+  // A room. First home: the box gives way to the live standings; the reveal is then at once.
+  const waiting = walk((now) => ({
+    closesAt: null,
+    ended: now >= 1000 ? ended() : null,
+    correct: now >= 1300 ? true : null,
+    landed: now >= 1300,
+  }));
+  ok(
+    waiting.seen.done === 4300 + T.ROOM_BOX_WAIT_MS,
+    "in a room still playing, the box leaves by itself after its wait",
+  );
+  // Last home (the reveal phase begins as the answer lands), for every live game's own reveal length and longest finish.
+  let least = Infinity;
+  for (const type of ACTIVE_PUZZLE_TYPES) {
+    const reveal = roomRevealMs({ type } as unknown as PuzzleData);
+    const arcade = puzzleDef(type).category === "arcade";
+    const longest = puzzleRoundEnd({ finishMs: { win: 4000, loss: 4000 }, Box });
+    const { seen } = walk((now) =>
+      arcade
+        ? // Its finish played in the stage's own hold, before the run was sent.
+          {
+            definition: arcadeStub,
+            run: { outcome: { result: "win" }, at: 0, finishMs: 4000, marqueeMs: 1600 },
+            ended: now >= 5600 ? ended() : null,
+            closesAt: now >= 5700 ? 5700 + reveal : null,
+            landed: now >= 6100,
+          }
+        : {
+            definition: longest,
+            ended: ended(),
+            closesAt: now >= 100 ? 100 + reveal : null,
+            correct: now >= 500 ? true : null,
+            landed: now >= 500,
+          },
+    );
+    const from = arcade ? 5700 : 100;
+    const left = from + reveal - seen.done!;
+    ok(
+      seen.box !== undefined &&
+        seen.done! - seen.box >= T.ROOM_BOX_MIN_MS &&
+        left >= T.ROOM_REVEAL_MIN_MS - 10,
+      `${type}: the longest finish, a box and the reveal fit the room's ${reveal} ms (box ${seen.done! - seen.box!} ms, reveal ${left} ms)`,
+    );
+    least = Math.min(least, left);
+  }
+  console.log(
+    `last finisher in a room: at least ${least} ms of the reveal phase is left for the reveal`,
+  );
+  // A verdict that comes too late, and one that never comes: the reveal is never swallowed.
+  for (const correctAt of [4000, Infinity]) {
+    const { seen } = walk((now) => ({
+      closesAt: 9000,
+      ended: ended(),
+      correct: now >= correctAt ? true : null,
+      landed: now >= correctAt,
+    }));
+    ok(
+      !seen.finish && seen.done! <= 9000 - T.ROOM_REVEAL_MIN_MS,
+      `a verdict ${correctAt} ms into the reveal phase: today's reveal, at once`,
+    );
+  }
+  // Answered on another phone, or before a reload.
+  ok(
+    walk(() => ({ closesAt: null, landed: true, correct: true })).seen.done === 0,
+    "a result this phone never sent has no end to draw",
+  );
+}
+{
+  const banked = walk((now) => ({
+    definition: arcadeStub,
+    run:
+      now >= 1000
+        ? { outcome: { result: "loss", cause: "crash" }, at: 1000, finishMs: 2800, marqueeMs: 1600 }
+        : null,
+    landed: now >= 6000,
+    tapped: now >= 8000,
+  }));
+  ok(
+    order(banked.seen) === "finish > marquee > box > done" &&
+      banked.seen.marquee === 3800 &&
+      banked.seen.box === 5400,
+    `Retro: finish, RUN BANKED, box, reveal (${JSON.stringify(banked.seen)})`,
+  );
+  const cut = walk((now) => ({
+    definition: arcadeStub,
+    ended: now >= 1000 ? ended("clock") : null,
+    correct: true,
+    landed: true,
+  }));
+  ok(
+    !cut.seen.finish && cut.end.phase === "done",
+    "a run cut off before its sim ended ends as today",
+  );
+}
+
+/* ------------------------------------------------------------------ win and loss (Joe, 24 Dec 2026) */
+
+{
+  const cause = (o: ReturnType<typeof scoreOutcome> | null) =>
+    o === null ? "wait" : o.result === "win" ? "win" : o.cause;
+  ok(
+    cause(scoreOutcome(150, "rock")) === "win" &&
+      cause(scoreOutcome(149, "rock")) === "rock" &&
+      cause(scoreOutcome(0)) === "clock",
+    "a page with no win: 150 or more, else the ended state's cause",
+  );
+  const end = (answer: string, score: number | null) => ({
+    puzzle: sudoku,
+    answer,
+    by: "submit" as const,
+    correct: null,
+    score,
+  });
+  ok(
+    cause(runScoreOutcome(end("7|150|x|1|y", null))) === "win" &&
+      cause(runScoreOutcome(end("7|149|x|1|y", null))) === "clock",
+    "Bonk and Pull! read their own run's score",
+  );
+  ok(
+    cause(storedScoreOutcome(end("", null))) === "wait" &&
+      cause(storedScoreOutcome(end("", 150))) === "win",
+    "Number Line waits for the stored score",
+  );
+  const numline = puzzleRoundEnd({
+    finishMs: { win: 3000, loss: 2500 },
+    Box,
+    outcome: storedScoreOutcome,
+  });
+  // Its stored verdict and score land together; the score is what decides.
+  const { seen, end: last } = walk((now) => ({
+    definition: numline,
+    ended: ended(),
+    correct: now >= 700 ? true : null,
+    score: now >= 700 ? 140 : null,
+    landed: now >= 700,
+    tapped: now >= 9000,
+  }));
+  ok(
+    seen.finish === 700 && last.outcome?.result === "loss",
+    "the finish waits for that score as the box does",
+  );
+  ok(OPEN_OUTCOMES.length === 0, `nothing is left open (${OPEN_OUTCOMES.join()})`);
+  const rules = Object.entries(
+    OUTCOMES as Record<string, import("../src/lib/roundEnd/outcomes.data").OutcomeRule>,
+  );
+  ok(
+    rules.every(([, r]) => r.win.length > 0 && r.losses.length > 0),
+    "every game has a win and a loss in words",
+  );
+  ok(
+    rules
+      .filter(([, r]) => r.readFrom === "stored score")
+      .map(([t]) => t)
+      .join() === "numline",
+    "only Number Line needs the server for its 150",
+  );
+  // The seven setbacks, on frozen ended states made by each sim's own init: untouched is the clock, and nothing is written.
+  const S = await import("../src/lib/roundEnd/setbacks");
+  const { downhillSetback } = await import("../src/lib/roundEnd/downhillSetback");
+  const D = await import("../src/lib/arcade/downhill");
+  const { racingInit } = await import("../src/lib/arcade/racing");
+  const { nsInit } = await import("../src/lib/arcade/nightshift");
+  const heist = Object.freeze(nsInit(7));
+  const race = Object.freeze(racingInit(7));
+  ok(
+    S.nightshiftSetback(heist) === "clock" && S.nightshiftSetback({ ...heist, seen: 2 }) === "beam",
+    "Night Shift: seen",
+  );
+  ok(
+    S.racingSetback(race) === "clock" && S.racingSetback({ ...race, contacts: 1 }) === "overtaken",
+    "Apex: off the tarmac",
+  );
+  ok(
+    S.ricochetSetback({ hits: 0 }) === "clock" && S.ricochetSetback({ hits: 1 }) === "blade",
+    "Moon Climb: hit",
+  );
+  ok(
+    S.swingSetback({}) === "clock" && S.swingSetback({ restarts: 1 }) === "grip",
+    "Grappler: put back",
+  );
+  ok(
+    S.vertigoSetback({}) === "clock" && S.vertigoSetback({ falls: 1 }) === "edge",
+    "Vertigo: fell",
+  );
+  ok(
+    S.puckrushSetback({ saves: 0 }) === "clock" && S.puckrushSetback({ saves: 3 }) === "save",
+    "Puck Rush: saved",
+  );
+  const hill = Object.freeze(D.downhillInit(7, "normal", D.DOWNHILL_REV));
+  const [first] = D.downhillSplitGates(hill.plan.gates.length);
+  const par = D.downhillSplitPar(hill.plan, 0);
+  const all = (n: number) => ({
+    gmask: n >= 30 ? 0x3fffffff : (1 << n) - 1,
+    gmaskHi: n > 30 ? (1 << (n - 30)) - 1 : 0,
+    next: n,
+  });
+  ok(
+    downhillSetback(hill) === "clock" &&
+      downhillSetback({ ...hill, ...all(first), splits: [par] }) === "clock",
+    "Downhill: clean and on par is the clock",
+  );
+  ok(
+    downhillSetback({ ...hill, ...all(first), splits: [par + 1] }) === "slower",
+    "Downhill: a split behind par",
+  );
+  ok(
+    downhillSetback({
+      ...hill,
+      ...all(first + 2),
+      gmask: all(first + 2).gmask & ~(1 << first),
+      splits: [par + 1],
+    }) === "penalty",
+    "Downhill: a gate missed after it is the later setback",
+  );
+  ok(
+    downhillSetback({ ...hill, ...all(first), gmask: all(first).gmask & ~1, splits: [par + 1] }) ===
+      "slower",
+    "Downhill: a gate missed before it is not",
+  );
+}
+
+/* ------------------------------------------------------------------ 2 and 3. run.ts */
+
+ok(T.ROUND_END_MARQUEE_MS === RETRO_PAYOFF_MS, "the marquee's room is Retro's own payoff");
+ok(
+  T.ROUND_END_FINISH_MAX_MS + T.ROUND_END_MARQUEE_MS <= T.ARCADE_END_HOLD_MAX_MS,
+  "the longest finish and RUN BANKED fit the slack every mode already gives a run",
+);
+for (const today of [0, 1500, 2550])
+  ok(
+    run.holdRoundEnd({ won: true }, today) === today,
+    `nothing armed: the stage's own hold (${today} ms)`,
+  );
+ok(
+  !run.roundEndArmed("sudoku") &&
+    !run.roundEndRunning() &&
+    run.roundEndMarqueeAge(0) === undefined &&
+    moment.roundEndNow("snake") === null,
+  "nothing armed: no moment, plaque or marquee is touched",
+);
+{
+  const state = Object.freeze({ won: false });
+  const out = run.armRoundEnd(
+    "k",
+    "snake",
+    { ...arcadeStub, marquee: true },
+    false,
+    () => undefined,
+  );
+  ok(
+    run.holdRoundEnd(state, 1600) === 2800 + 1600,
+    "armed: the hold is the finish and the marquee",
+  );
+  ok(run.holdRoundEnd(state, 777) === 777, "one finish a run");
+  ok(
+    moment.roundEndNow("snake")?.phase === "finish" && moment.roundEndNow("pinball") === null,
+    "only that game sees its moment",
+  );
+  ok(
+    run.roundEndMarqueeAge(performance.now()) === null && run.roundEndRunning(),
+    "RUN BANKED waits for its turn, and no plaque draws",
+  );
+  ok(cues.join() === "snake.finish.loss", `the loss cue plays once (${cues.join()})`);
+  out();
+  ok(moment.roundEndNow("snake") === null && !run.roundEndRunning(), "disarmed with the round");
+  const broken = arcadeRoundEnd({
+    finishMs: { win: 3000, loss: 3000 },
+    Box,
+    outcome: () => {
+      throw new Error("x");
+    },
+  });
+  const off = run.armRoundEnd("k", "snake", broken, false, () => undefined);
+  ok(
+    run.holdRoundEnd(state, 1234) === 1234,
+    "a finish that cannot read its run leaves today's hold",
+  );
+  off();
+  const still = run.armRoundEnd("k", "snake", arcadeStub, true, () => undefined);
+  ok(
+    run.holdRoundEnd(state, 0) === T.ROUND_END_STILL_MS &&
+      moment.roundEndNow("snake")?.still === true,
+    "reduced motion: the settled frame, briefly",
+  );
+  still();
+}
+
+/* ------------------------------------------------------------------ the live hook */
+
+const view = { holding: false, finished: false, layer: null as unknown };
+let boxSeen: ReturnType<typeof usePerformanceBox>[] = [];
+const StubBox = () => {
+  const box = usePerformanceBox();
+  boxSeen.push(box);
+  return h("button", { type: "button", onClick: box.button.onPress }, box.button.label);
+};
+// One prop: React keeps a prop named `key` for itself.
+const Screen = ({ input }: { input: Parameters<typeof useRoundEndSequence>[0] }) => {
+  const v = useRoundEndSequence(input);
+  Object.assign(view, v);
+  return h("div", { "data-host": "" }, v.layer);
+};
+// In small steps: React draws a test's updates as each act ends, and the count is one update a frame.
+const wait = async (ms: number) => {
+  for (const to = performance.now() + ms; performance.now() < to;)
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+};
+const won: Result = {
+  correct: true,
+  score: 184,
+  msRemaining: 40_000,
+  answer: "x",
+  extra: { parts: { kind: "finish", base: 150, speed: 34 } },
+};
+
+type Input = Parameters<typeof useRoundEndSequence>[0];
+
+const shown = { ...puzzleStub, Box: StubBox };
+
+async function mount(type: string, stub: typeof puzzleStub | null) {
+  const def = (await loadGameDef(type as never)) as { roundEnd?: unknown };
+  const before = def.roundEnd;
+  def.roundEnd = stub ?? undefined;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host as unknown as Element);
+  const base: Input = {
+    key: `check-${type}`,
+    puzzle: { type } as unknown as PuzzleData,
+    playing: true,
+    result: null,
+  };
+  return {
+    host,
+    render: (props: Partial<Input> = {}) =>
+      act(async () => root.render(h(Screen, { input: { ...base, ...props } }))),
+    close: async () => {
+      await act(async () => root.unmount());
+      host.remove();
+      def.roundEnd = before;
+    },
+  };
+}
+
+{
+  // Registered: the finish, the box (its figures ending on the stored ones), then done on its button.
+  cues.length = 0;
+  const game = await mount("sudoku", shown);
+  await game.render();
+  ok(
+    !view.holding && !view.finished && view.layer === null && run.roundEndArmed("sudoku"),
+    "while the round is played: armed, nothing held or drawn",
+  );
+  ok(
+    playTimeoutFinish("sudoku", "", "round-end-check") === false,
+    "a registered finish replaces the buzzer's tally",
+  );
+  await act(async () => run.noteRoundEnded("sudoku", { answer: "x", by: "submit" }));
+  ok(
+    view.holding && moment.roundEndNow("sudoku") === null,
+    "answered: the board is held while the verdict comes",
+  );
+  await game.render({ playing: false, result: won });
+  const at = moment.roundEndNow("sudoku");
+  ok(
+    at?.phase === "finish" && at.outcome.result === "win" && at.ms === 3000,
+    "the verdict starts the win finish",
+  );
+  ok(
+    view.layer === null && game.host.querySelector("[data-round-end-box]") === null,
+    "no box over the finish",
+  );
+  await wait(2600);
+  ok(
+    view.layer === null && moment.roundEndNow("sudoku")?.phase === "finish",
+    "the finish runs its own length",
+  );
+  await wait(700);
+  ok(
+    moment.roundEndNow("sudoku")?.phase === "box" &&
+      game.host.querySelector("[data-round-end-box]") !== null,
+    "then the box",
+  );
+  await wait(1600);
+  const last = boxSeen.at(-1)!;
+  ok(
+    last.stage === "ready" && last.score.shown === 184 && last.score.value === 184,
+    `the count ends on the stored score (${last.score.text})`,
+  );
+  ok(
+    last.parts.map((p) => `${p.name} ${p.shown}`).join() === "Finish 150,Speed 34",
+    `its parts are the stored parts (${last.parts.map((p) => `${p.name} ${p.text}`).join()})`,
+  );
+  ok(
+    boxSeen.every((b, i) => i === 0 || (b.score.shown ?? 0) >= (boxSeen[i - 1]!.score.shown ?? 0)),
+    "the count only rises",
+  );
+  ok(
+    boxSeen[0]!.stage === "arriving" && boxSeen.some((b) => b.stage === "counting"),
+    "arriving, counting, ready",
+  );
+  ok(
+    last.line.length > 0 && last.button.label === "Continue",
+    `one result line and one button (${last.line})`,
+  );
+  ok(view.holding && !view.finished, "the reveal waits for the button");
+  await act(async () =>
+    (game.host.querySelector("button") as unknown as { click(): void }).click(),
+  );
+  ok(
+    view.finished && !view.holding && view.layer === null && moment.roundEndNow("sudoku") === null,
+    "the button leads on to the reveal",
+  );
+  ok(
+    cues.join() === "sudoku.finish.win,sudoku.box",
+    `the finish and the box each play their cue once (${cues.join()})`,
+  );
+  await game.close();
+  ok(!run.roundEndArmed("sudoku"), "nothing is left armed");
+}
+{
+  // A reload into the reveal: this phone never had the play screen, so there is nothing to play.
+  const game = await mount("sudoku", shown);
+  await game.render({ playing: false, result: won, revealLeftMs: 8000 });
+  ok(
+    !view.holding && !view.finished && view.layer === null,
+    "a reload into the reveal shows the reveal",
+  );
+  await game.close();
+}
+{
+  // Nothing registered: the same facts, and nothing happens.
+  cues.length = 0;
+  const game = await mount("sudoku", null);
+  await game.render();
+  await act(async () => run.noteRoundEnded("sudoku", { answer: "x", by: "submit" }));
+  ok(
+    !run.roundEndArmed("sudoku") && run.holdRoundEnd({}, 900) === 900,
+    "unregistered: nothing is armed",
+  );
+  await game.render({ playing: false, result: won, revealLeftMs: 9000 });
+  await wait(100);
+  ok(
+    !view.holding &&
+      !view.finished &&
+      view.layer === null &&
+      game.host.innerHTML === '<div data-host=""></div>',
+    "unregistered: no hold, no layer, the reveal at once",
+  );
+  ok(
+    moment.roundEndNow("sudoku") === null && cues.length === 0,
+    "unregistered: no moment and no cue",
+  );
+  await game.close();
+}
+
+/* ------------------------------------------------------------------ the box's figures */
+
+{
+  const read = (result: Result | null) => boxValues(sudoku, result, undefined);
+  ok(
+    read(null).score === null && read(null).waiting === "Scoring…",
+    "no result yet: the app's own waiting words",
+  );
+  const queued = read({
+    ...won,
+    score: null,
+    extra: null,
+    offline: { status: "queued", score: null },
+  });
+  ok(
+    queued.score === null && queued.waiting === "Score pending" && queued.parts.length === 0,
+    "offline: the score is pending, as today's screen says",
+  );
+  const provisional = read({
+    ...won,
+    score: null,
+    extra: null,
+    offline: { status: "queued", score: 120 },
+  });
+  ok(
+    provisional.score === 120 && provisional.line === "Provisional score",
+    "offline with a provisional score: shown as provisional",
+  );
+  // The stored score stands whatever its parts add up to: the phone never works one out.
+  const odd = read({ ...won, score: 7 });
+  ok(
+    odd.score === 7 && odd.parts.every((p) => [150, 34].includes(p.value ?? -1)),
+    "the score and its parts are shown as stored",
+  );
+}
+
+/* ------------------------------------------------------------------ 3 and 4. every live game */
+
+// Flash (`reaction`) is agreed for full retirement (docs/gameplay/games/reaction.md) and has no signed end: today's, always.
+const active = ACTIVE_PUZZLE_TYPES.filter((t) => t !== "reaction").sort();
+ok(
+  Object.keys(OUTCOMES).sort().join() === active.join(),
+  "every live game has its win and loss written down",
+);
+for (const type of active) {
+  for (const slot of [`${type}.finish.win`, `${type}.finish.loss`, `${type}.box`])
+    ok(slot in SOUND_MANIFEST, `${slot} is a cue slot`);
+  const { roundEnd } = puzzleDef(type) as {
+    roundEnd?: import("../src/lib/roundEnd/types").RoundEndDefinition;
+  };
+  if (!roundEnd) continue;
+  // A game that has landed its own: the shared rules it must keep.
+  const lengths = [
+    roundEnd.finishMs.win,
+    ...(typeof roundEnd.finishMs.loss === "number"
+      ? [roundEnd.finishMs.loss]
+      : Object.values(roundEnd.finishMs.loss)),
+  ];
+  ok(
+    lengths.every((ms) => ms >= T.ROUND_END_FINISH_MIN_MS && ms <= T.ROUND_END_FINISH_MAX_MS),
+    `${type}: each finish runs 2.5 to 4 s (${lengths.join()})`,
+  );
+  ok(
+    !roundEnd.boxParts || (roundEnd.boxParts.length >= 2 && roundEnd.boxParts.length <= 4),
+    `${type}: the box names two to four parts`,
+  );
+}
+const modules = readFileSync("src/lib/duel/gameModules.ts", "utf8");
+for (const type of active.filter((t) => puzzleDef(t).category === "arcade")) {
+  const file = new RegExp(`\\b${type}: \\(\\) => import\\("@/puzzles/([^"]+)"\\)`).exec(
+    modules,
+  )?.[1];
+  const read = (name: string, depth = 0): string => {
+    const text = readFileSync(`src/puzzles/${name}.tsx`, "utf8");
+    if (/ArcadeCanvasStage|holdRoundEnd\(/.test(text) || depth > 1) return text;
+    return (
+      text +
+      [...text.matchAll(/from "\.\/([A-Za-z0-9]+)"/g)]
+        .map((m) => {
+          try {
+            return read(m[1]!, depth + 1);
+          } catch {
+            return "";
+          }
+        })
+        .join("")
+    );
+  };
+  ok(
+    !!file && /ArcadeCanvasStage|holdRoundEnd\(/.test(read(file)),
+    `${type}: its stage holds through holdRoundEnd`,
+  );
+}
+ok(
+  /holdRoundEnd\(state\.current, propsRef\.current\.endHoldMs/.test(
+    readFileSync("src/components/puzzles/ArcadeCanvasStage.tsx", "utf8"),
+  ),
+  "the shared arcade stage holds through holdRoundEnd",
+);
+for (const file of ["run", "sequence", "moment", "timing", "types", "result"]) {
+  const text = readFileSync(`src/lib/roundEnd/${file}.ts`, "utf8").replace(
+    /\/\*[\s\S]*?\*\/|\/\/.*$/gm,
+    "",
+  );
+  ok(
+    !/Math\.random|recordInput|onSubmit|localStorage|supabase|fetch\(/.test(text),
+    `lib/roundEnd/${file}.ts only observes`,
+  );
+}
+for (const file of [
+  "src/routes/practice.tsx",
+  "src/routes/duel.$code.tsx",
+  "src/components/async/AsyncRun.tsx",
+]) {
+  const text = readFileSync(file, "utf8");
+  ok(
+    /useRoundEndSequence\(\{/.test(text) &&
+      /\{roundEnd\.layer\}/.test(text) &&
+      (text.match(/noteRoundEnded\(/g) ?? []).length === 2,
+    `${file} plays the round end from its submit and its time-out`,
+  );
+}
+
+console.log(`round-end-check: ${passes} passed, ${failures.length} failed`);
+if (failures.length) {
+  console.log("FAIL round-end-check");
+  process.exit(1);
+}
+console.log("PASS round-end-check");
+process.exit(0);

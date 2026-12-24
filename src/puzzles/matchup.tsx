@@ -76,6 +76,7 @@ import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useArenaMount } from "@/lib/gameFrame/arena";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** The run's end: the first goal ticks off this long after the buzzer, the rest this far apart. */
 // The goals' ticks after the buzzer: the renderer's plaque counts on the same steps.
@@ -375,7 +376,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         // rule), measured once at the end (display only).
         if (endedAt.current === null) {
           endedAt.current = time;
-          plaqueHold = matchupShowsFinish(state.current) ? finishPlaqueHoldMs("matchup") : 0;
+          plaqueHold = holdRoundEnd(state.current, matchupShowsFinish(state.current) ? finishPlaqueHoldMs("matchup") : 0);
         } else if (time - endedAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, plaqueHold)) finish();
       }
     };
