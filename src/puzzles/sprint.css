@@ -104,7 +104,8 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #03040e;
+  container-type: size;
+  background: #07080d;
 }
 .sprint-canvas {
   position: absolute;
@@ -122,239 +123,23 @@
   margin: 0;
   padding: 0;
 }
-/* The slim HUD: one row of glass chips at the top of the world. */
-.sprint-hud {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 6px;
-  height: 26px;
-  display: flex;
-  gap: 6px;
-  z-index: 3;
-}
-.sprint-chip {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 9px;
-  border-radius: 999px;
-  min-width: 0;
-  background: rgba(6, 8, 20, 0.62);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-}
-.sprint-chipk {
-  font: 800 10px/12px var(--jz-font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--jz-text-2);
-}
-.sprint-chipv {
-  font: 800 14px/16px var(--jz-font);
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-}
-.sprint-chip.sprint-beat {
-  margin-left: auto;
-  gap: 3px;
-  padding: 0 8px;
-}
-.sprint-bd {
-  width: 7px;
-  height: 12px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.18);
-}
-.sprint-bd[data-beat="g"] {
-  background: #3ddc84;
-  box-shadow: 0 0 6px rgba(61, 220, 132, 0.7);
-}
-.sprint-bd[data-beat="a"] {
-  background: #f2c75c;
-}
-.sprint-bd[data-beat="r"] {
-  background: #ff3b5c;
-  box-shadow: 0 0 6px rgba(255, 59, 92, 0.7);
-}
-/* Juice words: CLEAR, STUMBLE, DIP, the starter's pills. */
-.sprint-juice {
-  position: absolute;
-  z-index: 4;
-  font: 900 13px/16px var(--jz-font);
-  letter-spacing: 0.08em;
-  color: #ffe7a6;
-  text-shadow: 0 1px 0 #3a2508, 0 0 10px rgba(255, 200, 90, 0.85);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.sprint-juice[data-tone="red"] {
-  color: #ffd3d9;
-  text-shadow: 0 1px 0 #3a0810, 0 0 10px rgba(255, 70, 90, 0.85);
-}
-.sprint-juice.sprint-pill {
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(6, 8, 20, 0.72);
-  text-shadow: none;
-  font-weight: 800;
-  box-shadow: inset 0 0 0 1px rgba(255, 214, 120, 0.45);
-}
-.sprint-juice.sprint-pill[data-tone="red"] {
-  color: #ffc4cd;
-  box-shadow: inset 0 0 0 1px rgba(255, 100, 120, 0.7);
-}
-/* The video board's lines (its picture is on the canvas). */
-.sprint-board {
-  position: absolute;
-  z-index: 2;
-  overflow: hidden;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 0 24px rgba(120, 160, 255, 0.25);
-  pointer-events: none;
-}
-.sprint-boardt {
-  position: absolute;
-  left: 6px;
-  top: 5px;
-  font: 900 11px/13px var(--jz-font);
-  letter-spacing: 0.1em;
-  color: #fff;
-  text-shadow: 0 1px 2px #000;
-}
-.sprint-boardv {
-  position: absolute;
-  right: 6px;
-  top: 4px;
-  font: 900 22px/24px var(--jz-font);
-  color: #ffe7a6;
-  text-shadow: 0 1px 3px #000, 0 0 10px rgba(255, 200, 90, 0.7);
-  font-variant-numeric: tabular-nums;
-}
-.sprint-boardv[data-at="middle"] {
-  right: auto;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -55%);
-  font-size: 38px;
-  line-height: 40px;
-  color: #fff;
-}
-.sprint-boards {
-  position: absolute;
-  left: 6px;
-  bottom: 7px;
-  font: 800 11px/13px var(--jz-font);
-  letter-spacing: 0.06em;
-  color: #e8ecf5;
-  text-shadow: 0 1px 2px #000;
-}
-.sprint-boards[data-tone="gold"] {
-  color: #ffe7a6;
-}
-.sprint-banked {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 7px 16px;
-  border-radius: 999px;
-  white-space: nowrap;
-  font: 900 13px/16px var(--jz-font);
-  letter-spacing: 0.12em;
-  color: #2a1206;
-  background: linear-gradient(180deg, #ffd3a8, #ff8a3d);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4), 0 0 18px rgba(255, 138, 61, 0.6), 0 4px 10px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
-}
-/* The two thumb pads on the near apron. */
+/* The whole play area takes the thumbs, half each; nothing is drawn for them (the signed look has no buttons). */
 .sprint-pads {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   z-index: 3;
   display: flex;
-  gap: 10px;
-  padding: 10px 10px 16px;
 }
 .sprint-pad {
   flex: 1;
-  position: relative;
   border: 0;
-  border-radius: 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  color: #f2c75c;
+  padding: 0;
+  background: none;
   touch-action: none;
-  background: linear-gradient(180deg, rgba(20, 26, 56, 0.82), rgba(8, 10, 24, 0.9));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1.5px rgba(255, 255, 255, 0.14), 0 6px 14px rgba(0, 0, 0, 0.5);
 }
-.sprint-pad[data-next="true"] {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 0 0 2px #f2c75c, 0 0 18px 2px rgba(242, 199, 92, 0.45), 0 6px 14px rgba(0, 0, 0, 0.5);
-}
-.sprint-pad[data-down="true"] {
-  transform: translateY(3px) scale(0.98);
-  background: linear-gradient(180deg, rgba(60, 46, 14, 0.9), rgba(20, 14, 4, 0.92));
-  box-shadow: inset 0 0 0 2px #f2c75c, 0 0 26px 6px rgba(242, 199, 92, 0.6);
-}
-.sprint-pad[data-swipe="up"]::after,
-.sprint-pad[data-swipe="down"]::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  width: 3px;
-  height: 28px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-}
-.sprint-pad[data-swipe="up"]::after {
-  top: 10px;
-  background: linear-gradient(0deg, rgba(242, 199, 92, 0), #f2c75c);
-}
-.sprint-pad[data-swipe="down"]::after {
-  bottom: 10px;
-  background: linear-gradient(180deg, rgba(242, 199, 92, 0), #f2c75c);
-}
-.sprint-pad[data-off="true"],
-.sprint-pad:disabled {
-  opacity: 0.45;
-}
-.sprint-pad[data-swipe="down"]:disabled {
-  opacity: 1;
-}
-.sprint-padk {
-  font: 900 20px/24px var(--jz-font);
-  letter-spacing: 0.06em;
-  color: #fff;
-}
-.sprint-shoe-wrap {
-  display: block;
-  line-height: 0;
-}
-.sprint-shoe-wrap[data-side="L"] {
-  transform: scaleX(-1);
-}
-.sprint-shoe {
-  width: 26px;
-  height: 26px;
-  opacity: 0.85;
-}
-.sprint-pads-hint {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -22px;
-  text-align: center;
-  font: 800 11px/14px var(--jz-font);
-  letter-spacing: 0.08em;
-  color: rgba(255, 240, 210, 0.85);
-  text-shadow: 0 1px 2px #000;
-  pointer-events: none;
+.sprint-pad:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.5);
+  outline-offset: -4px;
 }
 /* The reveal: a picture of the run above the 10 m bars and the numbers. */
 .sprint-rv {
@@ -489,3 +274,7 @@
 /* The game region clips at its padding box (4 px in from each side of the phone); the stadium bleeds past it to the
    screen's edges, as the signed gallery has it, so the region lets it show for this game only. */
 [data-game-region]:has(> [data-game-stage] > .sprint-stage) { overflow: visible; }
+/* The stadium runs down over the 16 px the frame keeps clear at the foot, as the signed picture has it; the thumbs' own
+   area still ends above them. */
+[data-round-layout] .game-column > .sprint-stage > .sprint-world { margin-bottom: -16px; }
+[data-round-layout] .game-column > .sprint-stage .sprint-pads { bottom: 16px; }
