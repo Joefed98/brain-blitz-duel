@@ -146,7 +146,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   flow: [["← → ↑ ↓", "move"], ["Hold Space + arrows", "draw from a dot"]],
   gravity: [["← → ↑ ↓", "tilt"], ["Z", "undo"], ["R", "reset"]],
   iceslide: [["← → ↑ ↓", "slide"], ["Z", "undo"], ["R", "reset"]],
-  laser: [["M / S", "mirror / splitter"], ["Space", "fire"], ["Z", "undo"], ["R", "reset"]],
+  laser: [["M / S", "mirror / splitter"], ["Space", "fire"], ["R", "reset"]],
   push: [["← → ↑ ↓", "move"], ["Z", "undo"], ["R", "reset"]],
   rings: [["↑ ↓", "ring"], ["← →", "turn"]],
   tiles: [["Mouse", "swap two tiles"], ["Esc", "let go"]],
