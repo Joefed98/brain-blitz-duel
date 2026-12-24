@@ -151,7 +151,7 @@ export function TessellateWin({ clock, placements, blockers, studs, n, cell }: {
 export function TessellateGems({ clock, pieces }: { clock: FinishClock; pieces: number[] }) {
   return (
     <div className="look-finish tess-gems" style={clock.style}>
-      <div className="tess-gem-row">
+      <div className="tess-gem-row" style={{ "--gems": pieces.length } as React.CSSProperties}>
         {pieces.map((piece, i) => (
           <span key={piece} data-fx="" className="tess-gem" style={{ "--fx-at": `${i * 90}ms`, "--gem": gemColour(piece) } as React.CSSProperties} />
         ))}

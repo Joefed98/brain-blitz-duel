@@ -99,7 +99,8 @@
 @keyframes tess-gold { 0% { opacity: 0; } 8% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; } }
 
 .tess-gems { display: grid; place-items: center; }
-.tess-gem-row { display: flex; gap: 16px; padding-top: 14px; }
+/* Expert's eleven gems close up to stay on the screen. */
+.tess-gem-row { display: flex; justify-content: center; width: 100%; gap: min(var(--gem-gap, 16px), calc((100% - 22px * var(--gems, 1)) / var(--gems, 1))); padding-top: 14px; }
 .tess-gem {
   width: 22px;
   height: 22px;
@@ -119,7 +120,7 @@
 }
 .tess-dashes { position: absolute; bottom: -30px; display: flex; gap: 5px; animation: tess-seams 500ms ease-out; }
 .tess-dashes span { width: 27px; height: 6px; border-radius: 3px; }
-@media (max-width: 379px) { .tess-gem-row { gap: 12px; } .tess-dashes span { width: 24px; } }
+@media (max-width: 379px) { .tess-gem-row { --gem-gap: 12px; } .tess-dashes span { width: 24px; } }
 
 .tess-loss { z-index: 3; overflow: hidden; border-radius: 4px; }
 .tess-dark {
