@@ -17,6 +17,7 @@ os.makedirs(out, exist_ok=True)
 # Where each phone sits on the signed sheets: (sheet, x, y, w, h). Overridden per game where its sheet is laid out its own way.
 LOOK = {
     "default": {"easy390": (24, 166, 390, 844), "expert390": (852, 166, 390, 844), "easy375": (31, 1116, 375, 667), "expert375": (859, 1116, 375, 667)},
+    "blueprint": {"easy390": (852, 164, 390, 844), "expert390": (24, 1072, 390, 844), "easy375": (859, 1992, 375, 667), "expert375": (31, 2723, 375, 667)},
     "flow": {"easy390": (24, 166, 390, 844), "expert390": (438, 166, 390, 844), "easy375": (31, 1056, 375, 667), "expert375": (445, 1056, 375, 667)},
 }
 FINISH_X = [28, 431, 834, 1236, 1639]
@@ -65,5 +66,13 @@ if look and os.path.exists(f"{pack}/finish/sheet.png"):
         for kind, y in (("win", WIN_Y), ("loss", LOSS_Y)):
             rows.append(row([(f"signed {kind}: {n}", f.crop((x, y, x + 390, y + 844))) for n, x in zip(["last play", "start", "peak", "follow-through", "settle"], FINISH_X)] + [("signed box", f.crop((BOX_X[2], y, BOX_X[2] + 390, y + 844)))], 520))
             rows.append(row([(f"build {kind} {a}%", mine("normal", "390x844", f"{kind}-{a}")) for a in (3, 15, 40, 65, 100)] + [("build box", mine("normal", "390x844", f"box-{kind}"))], 520))
+        rows.append(row([(f"build 375x667 {k}", mine("normal", "375x667", k)) for k in ("win-40", "win-100", "box-win", "loss-40", "loss-100", "box-loss")], 480))
+        stack(rows, f"{out}/finish.jpg")
+    elif game == "blueprint":
+        b = Image.open(f"{pack}/box/sheet.png").convert("RGB")
+        rows = []
+        for kind, y, by in (("win", 164, 148), ("loss", 1122, 1053)):
+            rows.append(row([(f"signed {kind}: {n}", f.crop((x, y, x + 390, y + 844))) for n, x in (("last play", 24), ("peak", 430), ("settle", 836))] + [("signed box", b.crop((844, by, 1234, by + 844)))], 560))
+            rows.append(row([(f"build {kind} {a}%", mine("normal", "390x844", f"{kind}-{a}")) for a in (3, 40, 100)] + [("build box", mine("normal", "390x844", f"box-{kind}"))], 560))
         rows.append(row([(f"build 375x667 {k}", mine("normal", "375x667", k)) for k in ("win-40", "win-100", "box-win", "loss-40", "loss-100", "box-loss")], 480))
         stack(rows, f"{out}/finish.jpg")

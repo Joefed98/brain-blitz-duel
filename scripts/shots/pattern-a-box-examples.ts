@@ -9,4 +9,8 @@ export const BOX_EXAMPLES: Record<string, { win: BoxExample; loss: BoxExample } 
     win: { score: 200, parts: [{ name: "Complete fit", value: 150, max: 150 }, { name: "Speed", value: 30, max: 30 }, { name: "Clean drops", value: 20, max: 20 }], line: "All 9 pieces locked in" },
     loss: { score: 106, parts: [{ name: "40 of 44 squares", value: 91, max: 100 }, { name: "1 of 2 joins", value: 15, max: 30 }], line: "Silver T left in the tray" },
   },
+  blueprint: {
+    win: { score: 194, parts: [{ name: "Three views matched", value: 150, max: 150 }, { name: "Speed", value: 24, max: 30 }, { name: "Minimum cubes", value: 20, max: 20 }], line: "9 cubes cast all 3 shadows" },
+    loss: { score: 98, parts: [{ name: "Front shadow", value: 31, max: 44 }, { name: "Side shadow", value: 31, max: 43 }, { name: "Top shadow", value: 36, max: 43 }], line: "One stack missing" },
+  },
 };

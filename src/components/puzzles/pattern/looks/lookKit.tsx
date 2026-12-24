@@ -52,6 +52,7 @@ export function useLookCount(items: readonly LookCountItem[] | null, extra?: Rea
 const ICONS = {
   undo: "M9 6 4.5 10.5 9 15M5 10.5h8.2a5 5 0 0 1 0 10H9.5",
   reset: "M14.8 5.6H11a7.4 7.4 0 1 0 7.4 7.6M13.2 1.8l4.1 3.8-4.1 3.8",
+  back: "M9.2 5.6H13a7.4 7.4 0 1 1-7.4 7.6M4.8 1.800v4.200h4.200",
   turn: "M14.8 5.6H11a7.4 7.4 0 1 0 7.4 7.6M13.2 1.8l4.1 3.8-4.1 3.8",
 } as const;
 

@@ -1,0 +1,53 @@
+/* Blueprint's December 2026 look (docs/build-dec-2026/, signed): drafting navy, the view panels, the turning platform,
+   the small blue buttons. Imported by blueprintLook.tsx alone. Display only. */
+[data-game-column]:has([data-blu-look]) { background: #0a2747; }
+[data-game-region]:has([data-blu-look]) .game-tray.game-tray { display: none; }
+.blue-stage {
+  --look-top: #2569b5;
+  --look-foot: #17478a;
+  --look-edge: #7ec1f3;
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.game-column .blue-space.blue-space { position: relative; flex: 1 1 0; max-height: none; aspect-ratio: auto; align-self: stretch; min-height: 0; }
+.blue-place { position: absolute; top: 0; left: 50%; transform: translateX(-50%); }
+.blue-board { position: relative; font-family: var(--jz-font); touch-action: none; }
+.blue-canvas, .blue-over { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.blue-over text { font-family: var(--jz-font); }
+.blue-lamp { position: absolute; border: 0; padding: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.blue-lamp:focus-visible { outline: 3px solid var(--jz-focus-ring); }
+.blue-stage .blue-turn.look-btn.look-btn { position: absolute; z-index: 1; width: 49px; height: 49px; border-radius: 13px !important; box-shadow: inset 0 0 0 1.5px var(--look-edge), 0 4px 8px rgba(0, 0, 0, 0.4) !important; }
+.blue-stage[data-small] .blue-turn.look-btn.look-btn { width: 47px; height: 47px; }
+.blue-actions { width: 100%; gap: 7px; margin-inline: 0; }
+.blue-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
+.blue-actions .look-btn.blue-remove { width: 70px; margin-left: auto; }
+.blue-actions .look-btn.blue-check { width: 65px; color: #14233c !important; -webkit-text-fill-color: #14233c; background: #ffcb3d !important; box-shadow: inset 0 0 0 1px #ffe08a, 0 3px 6px rgba(0, 0, 0, 0.35) !important; }
+
+/* The finish. The panels' gold and the build's gold are drawn once and only fade in. */
+.blue-gold-cells { opacity: 0; }
+.blue-board [data-fx] { animation-delay: calc(var(--fx-at, 0ms) - var(--seek, 0ms)); animation-play-state: var(--look-play, running); animation-fill-mode: both; }
+[data-blue-ending="win"] .blue-gold-cells { --fx-at: 350ms; animation: blue-in 700ms ease-out; animation-fill-mode: both; }
+.blue-gold { --fx-at: 850ms; animation: blue-in 800ms ease-out; }
+@keyframes blue-in { from { opacity: 0; } to { opacity: 1; } }
+.blue-dusk { -webkit-mask-image: linear-gradient(transparent, #000 110px); mask-image: linear-gradient(transparent, #000 110px); position: absolute; inset: 0 -40px -90px; pointer-events: none; background: radial-gradient(ellipse 62% 40% at 50% 66%, rgba(3, 14, 38, 0) 40%, rgba(3, 14, 38, 0.6) 100%); animation: blue-in 900ms ease-out; }
+[data-blue-ending="loss"] .blue-dusk { background: radial-gradient(ellipse 50% 34% at 40% 60%, rgba(3, 12, 32, 0.08) 20%, rgba(3, 12, 32, 0.4) 100%); }
+.blue-beams { z-index: 2; }
+.blue-beam { animation: blue-beam 3100ms ease-in-out; }
+@keyframes blue-beam { 0% { opacity: 0; } 22% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0.5; } }
+.blue-beam--out { animation-name: blue-beam-out; }
+@keyframes blue-beam-out { 0% { opacity: 0; } 22% { opacity: 1; } 48% { opacity: 1; } 72% { opacity: 0; } 100% { opacity: 0; } }
+.blue-line { animation: blue-line 1700ms ease-in-out; }
+@keyframes blue-line { 0% { opacity: 0; } 35% { opacity: 0.9; } 65% { opacity: 0.9; } 100% { opacity: 0; } }
+.blue-flare { animation: blue-beam 3100ms ease-in-out; }
+.blue-flare--out { animation-name: blue-beam-out; }
+[data-puzzle-surface] .blue-actions .look-btn.look-btn { font-size: 16px !important; letter-spacing: -0.2px; }
+[data-puzzle-surface] .blue-actions .look-btn svg { width: 30px !important; height: 30px !important; }
+[data-puzzle-surface] .blue-turn.look-btn svg { width: 38px !important; height: 38px !important; }
