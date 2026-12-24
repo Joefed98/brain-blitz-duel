@@ -182,4 +182,5 @@
 /* Desktop: the finish's grounds fade out either side of the board. */
 @media (min-width: 640px) {
   .so-lift, .so-dusk, .so-dark { inset-inline: -140px; mask-image: linear-gradient(90deg, transparent, #000 140px, #000 calc(100% - 140px), transparent); }
+  .so-dusk, .so-dark { mask-image: linear-gradient(90deg, transparent, #000 140px, #000 calc(100% - 140px), transparent), linear-gradient(180deg, transparent, #000 40px); mask-composite: intersect; }
 }
