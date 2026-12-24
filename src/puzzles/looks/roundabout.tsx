@@ -108,6 +108,9 @@ export function RoundaboutBoard({ cols, rows, slots, letters, missed, picked, si
   );
 }
 
+/** A crossword wider than it is tall stands on its side (across words run down): on the board and on the answer alike. */
+export const standsUp = (cols: number, rows: number) => cols - rows > 1;
+
 const TICKS = Array.from({ length: 72 }, (_, i) => {
   const a = (i / 72) * 2 * Math.PI;
   const inner = i % 3 === 0 ? 46.6 : 47.8;
@@ -266,7 +269,7 @@ export function RoundaboutLook(p: RoundaboutLookProps) {
       <NoInstructions />
       <div className="rb" data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} data-boxed={fin?.boxed ? "" : undefined} style={fin?.style}>
         <div data-game-arena="board" data-word-first="" className="rb-arena">
-          <RoundaboutBoard cols={p.cols} rows={p.rows} slots={p.slots} letters={p.letters} square={p.square} sideways={p.cols - p.rows > 1} picked={fin ? undefined : p.picked} onCell={p.onCell} gold={fin?.kind === "win"} dusk={fin?.kind === "loss"} />
+          <RoundaboutBoard cols={p.cols} rows={p.rows} slots={p.slots} letters={p.letters} square={p.square} sideways={standsUp(p.cols, p.rows)} picked={fin ? undefined : p.picked} onCell={p.onCell} gold={fin?.kind === "win"} dusk={fin?.kind === "loss"} />
         </div>
         <p className="sr-only" role="status">{`${p.filled} of ${p.slots.length} words in`}</p>
         <div data-game-controls="wheel" className="rb-row">
