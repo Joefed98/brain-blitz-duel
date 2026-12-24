@@ -192,7 +192,7 @@ for (const level of HR_LEVELS) for (const style of HR_STYLES) {
   check(generateHomerun("hard").homerunRev === HOMERUN_REV_8 && /Contact or Power/.test(words()), "pin homerunPreSwipe: homerunRev 8 with its own words");
   setDealPin("homerunPreSwipe", was);
   const stage = readFileSync("src/puzzles/homerun.tsx", "utf8");
-  check(/\{v9 \? null : <div className="flex w-\[76px\]/.test(stage) && /discreteTick=\{v9 \? readSwipe : noSwipe\}/.test(stage), "stage: no stroke buttons on homerunRev 9, and every swipe is read");
+  check(/footer=\{[^{}]*v9 \? undefined : v7 \? swingRow7/.test(stage) && /discreteTick=\{v9 \? readSwipe : noSwipe\}/.test(stage), "stage: no stroke buttons on homerunRev 9, and every swipe is read");
 }
 
 console.log(

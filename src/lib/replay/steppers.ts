@@ -66,6 +66,15 @@ import { rallyGameFor } from "@/lib/arcade/rally";
 import { sliceGameFor } from "@/lib/arcade/slice";
 import { reactorGameFor } from "@/lib/arcade/reactor";
 import { stormGameFor, stormRevOf } from "@/lib/arcade/storm";
+import { touchdownGameFor, touchdownRevOf } from "@/lib/arcade/touchdown";
+import { downhillGameFor } from "@/lib/arcade/downhill";
+import { slipstreamGameFor } from "@/lib/arcade/slipstream";
+import { goldrushGameFor } from "@/lib/arcade/goldrush";
+import { goldrush2GameFor, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT } from "@/lib/arcade/goldrush2";
+import { chargebankGameOf } from "@/lib/arcade/chargebank2";
+import { circuitGameFor } from "@/lib/arcade/circuit";
+import { divideGameFor } from "@/lib/arcade/divide";
+import { landingGameFor } from "@/lib/arcade/landing";
 import { bubbleGameFor } from "@/lib/arcade/bubble";
 import { beatGameFor } from "@/lib/arcade/beat";
 import { snakeGameFor } from "@/lib/arcade/snake";
@@ -145,6 +154,8 @@ interface GameSource {
   endAlwaysStops?: boolean;
   /** Letterfall's replay checks words: the dictionary must be loaded first. */
   needsDict?: boolean;
+  /** Landing Lights: a log with any invalid input replays idle, as its server replay does (arcadeRun.ts). */
+  rejectInvalidInputs?: boolean;
 }
 
 const rev = (p: PuzzleData, key: string): number | undefined => {
@@ -252,6 +263,18 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   slice: (p) => ({ game: sliceGameFor(rev(p, "sliceRev")) as AnyGame }),
   // The Storm (22 Dec 2026): Follow, so a struck-down player can watch the ones still in.
   storm: (p) => ({ game: stormGameFor(levelOfPuzzle(p), stormRevOf(rev(p, "stormRev"))) as AnyGame }),
+  // Follow and the highlights for eight more (24 Dec 2026), each on the stored level and stamp as its server replay.
+  touchdown: (p) => ({ game: touchdownGameFor(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))) as AnyGame }),
+  downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev")) as AnyGame }),
+  slipstream: (p) => ({ game: slipstreamGameFor(levelOfPuzzle(p), rev(p, "slipstreamRev")) as AnyGame }),
+  goldrush: (p) => {
+    const r = rev(p, "goldrushRev");
+    return { game: (r === GOLDRUSH_REV_DEPOT || r === GOLDRUSH_REV_DEEP ? goldrush2GameFor(levelOfPuzzle(p), r) : goldrushGameFor(levelOfPuzzle(p))) as AnyGame };
+  },
+  chargebank: (p) => ({ game: chargebankGameOf(levelOfPuzzle(p), rev(p, "bankRev") ?? 1) as AnyGame }),
+  circuit: (p) => ({ game: circuitGameFor(levelOfPuzzle(p), rev(p, "circuitRev")) as AnyGame }),
+  divide: (p) => ({ game: divideGameFor(levelOfPuzzle(p), rev(p, "divideRev")) as AnyGame }),
+  landing: (p) => (p.type === "landing" ? { game: landingGameFor(p.level ?? "normal", p.arrivals, p.landingRev) as AnyGame, rejectInvalidInputs: true } : null),
   reactor: (p) => ({ game: reactorGameFor(levelOfPuzzle(p), rev(p, "reactorRev")) as AnyGame }),
   bubble: (p) => ({ game: bubbleGameFor(rev(p, "bubbleRev"), (p as { level?: unknown }).level) as AnyGame }),
   beat: (p) => ({ game: beatGameFor(rev(p, "beatRev"), puzzleLevel(p)) as AnyGame }),
@@ -353,12 +376,12 @@ export function makeStepper(puzzle: PuzzleData, answer: string): ReplayStepper |
     input = (tick) => taps.has(tick);
   } else {
     const events = new Map<number, ArcadeInputEvent>();
-    for (const event of checkInputEvents(
+    const check = checkInputEvents(
       decodeInputEvents(run.inputField),
       runTicks,
       game.inputRanges ?? [],
-    ).events)
-      events.set(event.t, event);
+    );
+    if (check.ok || !source.rejectInvalidInputs) for (const event of check.events) events.set(event.t, event);
     input = (tick) => events.get(tick) ?? null;
   }
   return {

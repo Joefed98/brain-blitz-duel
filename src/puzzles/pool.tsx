@@ -32,6 +32,10 @@ import {
   poolStdParts,
   POOL_AIM,
   POOL_BLACK,
+  POOL_CB,
+  POOL_CL,
+  POOL_CR,
+  POOL_CT,
   POOL_CUE,
   POOL_H,
   POOL_INPUT_SHOT,
@@ -47,7 +51,8 @@ import {
   POOL_W,
   type PoolState,
 } from "@/lib/arcade/pool";
-import { drawPool, drawPoolFinish, drawPoolHud, poolShowsFinish, drawPoolPowerPanel, poolBallColour, poolSceneFor, POOL_BG, type PoolAim } from "@/lib/arcade/pool.renderer";
+import { drawPool, drawPoolBallAt, drawPoolCueStick, drawPoolFinish, drawPoolHud, poolShowsFinish, drawPoolPowerPanel, poolSceneFor, POOL_BG, type PoolAim } from "@/lib/arcade/pool.renderer";
+import { paintPoolHallTable } from "@/lib/arcade/poolHall.renderer";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { poolSounds } from "@/lib/fx/gameSounds";
@@ -56,6 +61,10 @@ import { usePoolCue } from "@/puzzles/poolCueStage";
 import { poolKey } from "@/lib/gameFrame/stageKeys";
 import type { PoolPuzzleData } from "@/lib/duel/types";
 
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
+import { POOL_FINISH_MS, poolEndCause } from "@/lib/arcade/poolEnd";
+import { PoolBox } from "@/puzzles/poolBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /** A pull shorter than this share of the meter is a cancel. */
@@ -80,41 +89,54 @@ interface Spin {
  * behind the cue ball lined up through the ghost ball, the black dimmed with its lock (not yet: pot your seven first),
  * pulled back, and under it the gauge and the tip's spot.
  */
+/** The intro's still: the table on its side (CSS px). */
+const POOL_INTRO = { w: 216, h: 122 } as const;
+function paintPoolIntro(c: HTMLCanvasElement): void {
+  const ctx = c.getContext("2d");
+  if (!ctx) return;
+  const pad = 30;
+  const k = c.width / (POOL_CB - POOL_CT + pad * 2);
+  ctx.setTransform(0, k, -k, 0, (POOL_CB + pad) * k, (c.height - (POOL_CR - POOL_CL) * k) / 2 - POOL_CL * k);
+  paintPoolHallTable(ctx);
+  // World px: the white to the left-hand red, the red to the corner; the cue behind the white.
+  const white = { x: 262, y: 600 };
+  const ghost = { x: 118, y: 262 };
+  const red = { x: 106, y: 234 };
+  const pocket = { x: POOL_CL + 4, y: POOL_CT + 4 };
+  const line = (from: { x: number; y: number }, to: { x: number; y: number }, colour: string) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  };
+  line(white, ghost, "#FFFFFF");
+  line(red, pocket, "#F2C75C");
+  const d = Math.hypot(ghost.x - white.x, ghost.y - white.y);
+  drawPoolCueStick(ctx, white.x, white.y, (ghost.x - white.x) / d, (ghost.y - white.y) / d, 0.4);
+  for (const [id, at] of [
+    [3, red],
+    [10, { x: 290, y: 330 }],
+    [13, { x: 230, y: 150 }],
+    [POOL_BLACK, { x: 180, y: 470 }],
+    [POOL_CUE, white],
+  ] as const)
+    drawPoolBallAt(ctx, id, at.x, at.y, 17);
+}
+
 function IntroExample() {
-  // The table loads while the intro is up (no Captain's arm since the polish plan's C4.4, 20 Nov 2026).
+  // Today's table (poolRev 9's), painted by the game's own renderer, turned on its side as the reveal shows it.
+  const table = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     preloadSportsSprites("pool", ["table"]);
+    const c = table.current;
+    if (c) paintPoolIntro(c);
   }, []);
   const segs = Array.from({ length: 12 }, (_, i) => i);
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="0 0 196 120" width={196} height={120} aria-hidden="true" style={{ background: POOL_BG, borderRadius: 10 }}>
-        <rect x={4} y={4} width={188} height={112} rx={10} fill="#3E2010" />
-        <rect x={16} y={16} width={164} height={88} fill="#1B6342" />
-        <circle cx={18} cy={18} r={9} fill="#000" stroke="#C99A4E" strokeWidth={2} />
-        <circle cx={178} cy={18} r={9} fill="#000" stroke="#C99A4E" strokeWidth={2} />
-        <line x1={150} y1={16} x2={150} y2={104} stroke="rgba(240,240,230,0.3)" />
-        <line x1={46} y1={46} x2={22} y2={22} stroke="#fff" strokeOpacity={0.8} strokeWidth={1.4} />
-        <circle cx={52} cy={52} r={6} fill={poolBallColour(3)} />
-        <circle cx={60} cy={60} r={6} fill="none" stroke="#fff" strokeOpacity={0.7} />
-        <line x1={66} y1={66} x2={140} y2={84} stroke="#fff" strokeOpacity={0.75} strokeDasharray="2 4" strokeWidth={1.4} />
-        <circle cx={96} cy={36} r={6} fill="#F4F1E8" />
-        <rect x={90} y={33} width={12} height={6} fill={poolBallColour(10)} />
-        {/* The black, dimmed and locked until the seven are down. */}
-        <circle cx={120} cy={60} r={6} fill="#111114" opacity={0.5} />
-        <circle cx={126} cy={54} r={4.6} fill="#0C0906" stroke="#F2C75C" strokeWidth={0.8} />
-        <path d="M124.6 54 v-1 a1.4 1.4 0 0 1 2.8 0 v1" fill="none" stroke="#F2C75C" strokeWidth={0.8} />
-        <rect x={124} y={54} width={4} height={2.8} fill="#F2C75C" />
-        {/* The cue behind the cue ball, along the aim. */}
-        <path d="M170 78l14 4M180 77.4l4 4.6-5.4 2.6" fill="none" stroke="#F2C75C" strokeWidth={1.4} />
-        <g transform="translate(156 89) rotate(16.4)">
-          <rect x={10} y={-1.4} width={60} height={2.8} fill="#E6D1A8" />
-          <rect x={70} y={-1.8} width={2} height={3.6} fill="#E3B341" />
-          <rect x={72} y={-2} width={40} height={4} fill="#3B1D0E" />
-          <rect x={8.6} y={-1.4} width={1.4} height={2.8} fill="#2E6FD8" />
-        </g>
-        <circle cx={146} cy={86} r={6} fill="#F4F1E8" />
-      </svg>
+      <canvas ref={table} width={POOL_INTRO.w * 3} height={POOL_INTRO.h * 3} aria-hidden="true" style={{ width: POOL_INTRO.w, height: POOL_INTRO.h }} />
       {/* poolRev 9: the gauge the pull fills, and the cue ball the tip's spot is set on. */}
       <svg viewBox="0 0 196 34" width={196} height={34} aria-hidden="true">
         <rect x={34} y={9} width={82} height={16} rx={8} fill="#120C0A" stroke="#C99A4E" />
@@ -309,7 +331,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   // The player's own equipped skin and world theme (wave 2; display only, src/lib/skins/equipped.ts).
   const [look, lookRef] = useGameLookRef("pool");
-  const scene = useMemo(() => poolSceneFor(look), [look]);
+  const scene = useMemo(() => poolSceneFor(look, rev), [look, rev]);
   const turnedRef = useRef(false);
   turnedRef.current = useDesktopPresentation().rotate;
   // The sim, with a draw that paints the table, the cue and the aim the player is lining up (presentation only).
@@ -610,6 +632,12 @@ export function poolLevelLine(level: unknown, rev?: unknown): string | null {
   return null;
 }
 
+/** The box's line, from the stored counts: which pocket, and how a black was lost, are not stored. */
+function poolResultLine({ extra }: StoredRun): string | null {
+  if (extra["black"] === 1) return "Seven down, then the black";
+  return extra["spots"] === POOL_SPOTS ? "Seven down, but not the black" : null;
+}
+
 /** The seed is dealt on the server from the proven bank; every run is replayed there for scoring. */
 export const poolPuzzle: PuzzleDefinition = {
   key: "pool",
@@ -626,4 +654,17 @@ export const poolPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  // The round's end (December 2026): the finish plays on the table itself, then the scoreboard. Older rounds end as before.
+  roundEnd: arcadeRoundEnd<PoolState>({
+    outcome: (s) => {
+      if (s.rev < POOL_REV_CUE) return null;
+      const cause = poolEndCause(s);
+      // The black potted too soon has no signed finish of its own: the plain loss, at the pocket it fell in.
+      return cause === "win" ? { result: "win" } : { result: "loss", cause: cause === "soon" ? "clock" : cause };
+    },
+    finishMs: POOL_FINISH_MS,
+    Box: PoolBox,
+    boxParts: ["Your balls", "Position", "Black"],
+    line: poolResultLine,
+  }),
 };

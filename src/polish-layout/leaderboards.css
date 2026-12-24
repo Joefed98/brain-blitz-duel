@@ -718,22 +718,18 @@ button.lb-yest-in {
 }
 
 /* ------------------------------------------------------------------ category boards (Stage 7, PR 4, 4 Dec 2026)
-   Each category board in its own colour: a band of the category's --category-* token fading into the page behind the
-   title and the #1 player's card (CategoryLead). Text sits on the solid surface the band fades from. */
+   Each category board in its own colour (the signed layout of 24 Dec 2026): a panel edged in the category's --category-*
+   token, its title, and the #1 player's card band with "1st in Logic" and the rating (CategoryLead). */
 .lb-catlead {
   display: flex;
+  flex: none;
   flex-direction: column;
-  gap: var(--jz-space-8);
-  padding: var(--jz-space-12);
-  border-radius: var(--jz-radius-sm);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--lb-cat) 22%, var(--jz-surface)) 0%,
-    color-mix(in srgb, var(--lb-cat) 8%, transparent) 70%,
-    transparent 100%
-  );
+  gap: 6px;
+  padding: 9px 12px 9px 13px;
+  border-left: 3px solid var(--lb-cat);
+  border-radius: 2px var(--jz-radius-md) var(--jz-radius-md) 2px;
+  background: var(--jz-surface);
 }
-.lb-catlead-title,
 .lb-category-title {
   display: flex;
   align-items: center;
@@ -741,10 +737,10 @@ button.lb-yest-in {
 }
 .lb-catlead-title {
   margin: 0;
-  color: var(--jz-text-2);
-  font-size: var(--jz-size-caption);
-  font-weight: var(--jz-weight-bold);
-  line-height: 18px;
+  color: color-mix(in srgb, var(--lb-cat) var(--lb-cat-ink), var(--jz-text));
+  font-size: var(--jz-size-body);
+  font-weight: 800;
+  line-height: 22px;
 }
 .lb-catlead-dot {
   width: 10px;
@@ -753,22 +749,44 @@ button.lb-yest-in {
   border-radius: 3px;
   background: var(--lb-cat);
 }
-.lb-catlead-first {
+.lb-catlead-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.lb-catlead-card {
+  cursor: pointer;
+}
+.lb-catlead-plain {
   display: flex;
-  flex-direction: column;
-  gap: var(--jz-space-4);
+  min-height: 56px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 96px 18px 6px;
 }
 .lb-catlead-caption {
-  margin: 0;
-  padding: 0 var(--jz-space-4);
-  color: var(--jz-text-2);
+  position: absolute;
+  bottom: 9px;
+  left: 54px;
+  color: var(--jz-gold-ink);
   font-size: var(--jz-size-caption);
-  font-weight: var(--jz-weight-medium);
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 16px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+.lb-catlead-card > .lb-value {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  color: var(--jz-gold-ink);
+  transform: translateY(-50%);
 }
 
 /* ------------------------------------------------------------------ King of the Hill (Stage 7, PR 6, 4 Dec 2026)

@@ -30,7 +30,8 @@ import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { RoundIntro } from "@/components/duel/RoundIntro";
 import { preloadGameData } from "@/lib/duel/gamePreload";
 import { markOnboardingSeen } from "@/lib/onboarding";
-import { useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
+import { placingFor, useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
+import { roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { DuelStart } from "@/components/duel/DuelStart";
 import { RoundTitle } from "@/components/duel/RoundTitle";
 import {
@@ -60,6 +61,7 @@ import { RoundResultsTable } from "@/components/duel/RoundResultsTable";
 import { ScoresAreIn } from "@/components/duel/ScoresAreIn";
 import { RoomChat, RoundChatDot } from "@/components/duel/RoomChat";
 import { RoomLobby } from "@/components/duel/RoomLobby";
+import { ResultsAction } from "@/components/results/ResultsHead";
 import { RoomChatButton, RoomChatSlot, RoomFooter, RoomMenu, type RoomMenuItem } from "@/components/duel/RoomFooter";
 import { FinishedPingStrip, useFinishedPings } from "@/components/duel/FinishedPings";
 // Loaded on demand: only a finished room shows it, so the room's own screens never wait for it.
@@ -374,7 +376,7 @@ function DuelScreen() {
   // Arriving through a room link: no first-time intro now or later (lib/onboarding).
   useEffect(() => markOnboardingSeen(), []);
   // This device's own history (Profile, Tournaments, Play's "Rejoin"): device storage only, nothing drawn here.
-  useDeviceRoomRecord({ duel, players, results, me });
+  useDeviceRoomRecord({ duel, players, results, me, rated: !!ratedMatchId });
 
   const [rematchBusy, setRematchBusy] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -582,8 +584,9 @@ function DuelScreen() {
   );
   // Tie-break clocks for rooms stamped tieRev; null keeps older rooms' ranking.
   const tieRounds = roomTieRounds(duel?.puzzles_public);
-  // The room's scoring (scoringMode.ts): Placings ranks by points by place; a room before the migration is Total.
-  const scoringMode = roomScoringMode(duel);
+  // The room's scoring (scoringMode.ts): Placings ranks by points by place; a room before the migration is Total,
+  // and so is a rated match's room whatever its column says.
+  const scoringMode = roomScoringMode(duel, !!ratedMatchId);
   // Stage 8 PR 3: the winner reveal's length, from the stored results exactly as the server works it out.
   const winnerMs = useMemo(
     () => (duel ? winnerRevealMsFor(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode) : WINNER_REVEAL_MS),
@@ -1229,12 +1232,20 @@ function DuelScreen() {
   }
 
   if (duel.status === "in_progress" && phase === "winner_reveal" && phaseStart !== null) {
-    const sceneData = winnerScene(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode);
+    // Rooms dealt with the placing rule name the podium's own order (its tie-break clocks and knockout stages).
+    const sceneData = winnerScene(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode, roomUsesPlaceRev(duel.puzzles_public) ? { tie: tieRounds, knockout: knockoutMap } : {});
+    const finalRows = standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap);
     return (
       <WinnerReveal
         startedAt={phaseStart}
         scene={{
-          rows: sceneData.rows,
+          // The finish's own rows (the same standings call), so the reveal and the final table name the same winner.
+          rows: finalRows.length === sceneData.rows.length ? finalRows : sceneData.rows,
+          round: duel.round_count ?? TOTAL_ROUNDS,
+          colourOf: (row) => {
+            const look = looks.get(row.slot);
+            return look ? PLAYER_COLOURS[look.colour]?.hex : undefined;
+          },
           plan: sceneData.plan,
           close: sceneData.close,
           mySlot: me ? me.player_slot : null,
@@ -1270,6 +1281,16 @@ function DuelScreen() {
         absentNames={absent.map((p) => p.display_name)}
         myTotal={myTotal}
         absentTotal={absent.length === 1 ? totalScoreThrough(results, absent[0]!.player_slot, scoredThrough) : null}
+        placing={
+          scoringMode === "placings"
+            ? (() => {
+                // A two-player room's rival may already have left: both still count, as the rounds were placed.
+                const seats = absent.length === 1 && !roomPlayers.includes(absent[0]!) ? [...roomPlayers, absent[0]!] : roomPlayers;
+                const of = (slot: number) => placingFor(results, seats, slot, scoredThrough);
+                return { mine: of(mySlot), absent: absent.length === 1 ? of(absent[0]!.player_slot) : null };
+              })()
+            : undefined
+        }
         onFinish={ratedMatchId ? undefined : handleFinishNow}
         graceText={ratedGrace}
         finishInSeconds={ratedMatchId || canFinishNow(players, myKey, now) ? undefined : finishNowInSeconds(players, myKey, now)}
@@ -1525,7 +1546,8 @@ function DuelScreen() {
     if (isMulti) {
       return withPanel(
         <div ref={podiumShell}>
-          <PhoneShell skin="room" topAction={finalMenu}>
+          <PhoneShell skin="room" results>
+            <ResultsAction.Provider value={finalMenu}>
             <RoomChatSlot.Provider value={chatButton}>
             <Podium
               rows={standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap).map((r) =>
@@ -1546,6 +1568,7 @@ function DuelScreen() {
               celebrations={forfeit ? null : <PodiumCelebrations entries={celebrationEntries(standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap))} />}
             />
             </RoomChatSlot.Provider>
+            </ResultsAction.Provider>
             <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
             <FinishedGameCounter gameKey={roomGameKey(duel)} from="room" />
           </PhoneShell>
@@ -1554,7 +1577,8 @@ function DuelScreen() {
     }
     return withPanel(
       <div ref={podiumShell}>
-        <PhoneShell skin="room" topAction={finalMenu}>
+        <PhoneShell skin="room" results>
+          <ResultsAction.Provider value={finalMenu}>
           <RoomChatSlot.Provider value={chatButton}>
           <FinalResult
             outcome={
@@ -1619,6 +1643,7 @@ function DuelScreen() {
             celebrations={forfeit ? null : <PodiumCelebrations entries={celebrationEntries(standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap)).filter((e) => e.place === 1).map((e) => ({ ...e, cosmetics: { ...e.cosmetics, entrance: null } }))} />}
           />
           </RoomChatSlot.Provider>
+          </ResultsAction.Provider>
           <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
           <FinishedGameCounter gameKey={roomGameKey(duel)} from="room" />
         </PhoneShell>
@@ -1843,6 +1868,8 @@ function DuelScreen() {
           myTime={formatElapsed(roundTimes.get(mySlot) ?? null, roundClock)}
           opponentRoundScore={opponentResult?.score ?? 0}
           opponentRoundSurvived={opponentStanding?.roundSurvived}
+          myRoundFact={myStanding?.roundFact}
+          opponentRoundFact={opponentStanding?.roundFact}
           opponentVerdict={roundVerdict({
             roundCorrect: opponentResult ? opponentResult.is_correct : null,
             roundScore: opponentResult?.score ?? 0,
@@ -1883,10 +1910,11 @@ function DuelScreen() {
       next: round < (duel.round_count ?? TOTAL_ROUNDS) && nextType ? nextType : null,
     };
     return withPanel(
-      <PhoneShell skin="room" backdrop={0.3} gameType={puzzle?.type} topAction={roomAction}>
+      <PhoneShell skin="room" results gameType={puzzle?.type} topAction={ratedBetween || knockout ? roomAction : undefined}>
         {dropout}
         {ratedHeader}
-        {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
+        {puzzle && !ratedBetween && knockout ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
+        <ResultsAction.Provider value={roomAction}>
         <RoomChatSlot.Provider value={chatButton}>
         {ratedBetween ?? (knockout ? (
           <KnockoutStandings
@@ -1940,6 +1968,7 @@ function DuelScreen() {
           />
         ))}
         </RoomChatSlot.Provider>
+        </ResultsAction.Provider>
         <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
       </PhoneShell>
     );

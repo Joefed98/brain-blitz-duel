@@ -1,0 +1,414 @@
+/*
+ * Lamplighter's signed look (Dec 2026, docs/build-dec-2026/; src/puzzles/lightUp.tsx). Display only. One em is one square
+ * of the board, so the live round, the reveal and the summary share every size. Colours are the board's own art
+ * (DESIGN.md section 9).
+ */
+[data-lb="lightup"] {
+  --lb-btn-face: linear-gradient(180deg, #6479a2, #5b719d 18%, #435c8e 52%, #465f92 56%, #40588a); /* design-lint-ignore: game art */
+  --lb-btn-light: #8f9ebd; /* design-lint-ignore: game art */
+  --lb-btn-dark: #2f4168; /* design-lint-ignore: game art */
+  --lb-btn-edge: #1f2d49; /* design-lint-ignore: game art */
+  --lb-btn-ledge: #2b3a5b; /* design-lint-ignore: game art */
+}
+
+.lu-box {
+  width: 100%;
+  translate: 0 0.5px;
+  container-type: inline-size;
+}
+.lu[data-lu] {
+  gap: 0;
+  font-size: calc(100cqw / var(--lu-cols, 9));
+  line-height: 1;
+}
+.lu > .lightup-cell,
+.lu > .lu-wall {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  min-width: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.lu .lu-face {
+  position: absolute;
+  inset: 0.012em;
+  display: block;
+  border-radius: 0.095em;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ the squares */
+.lu > .lightup-cell > .lu-face {
+  background: linear-gradient(180deg, #111a26, #1c2937); /* design-lint-ignore: game art (dark glass) */
+  box-shadow: 0 0 0 0.018em rgb(86 104 130 / 0.32); /* design-lint-ignore: game art */
+}
+.lu > .lightup-cell-lit > .lu-face {
+  background: radial-gradient(circle at 50% 50%, #796846, #67583a 55%, #54472f); /* design-lint-ignore: game art (lit glass) */
+  box-shadow: inset 0 0 0 0.03em #b1914f, 0 0 0 0.012em rgb(190 158 96 / 0.35); /* design-lint-ignore: game art */
+}
+.lu > .lightup-cell-lit[data-lamp] > .lu-face {
+  background: radial-gradient(circle at 50% 50%, #bc9145 40%, #aa8441 47%, #9f7c3f 54%, #8c6e3b 61%, #755e36 74%, #6b5735 88%); /* design-lint-ignore: game art (a lamp's own square) */
+}
+.lu > .lightup-cell-lit[data-lamp]:has([data-clash]) > .lu-face {
+  background: radial-gradient(circle at 50% 50%, #e2483c 22%, #a8382f 45%, #6d2c26 70%, #4a2a22); /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 0.03em var(--jz-loss);
+}
+.lu > .lu-wall > .lu-face {
+  border-radius: 0.1em;
+  background: #040406; /* design-lint-ignore: game art (the wall) */
+  box-shadow: inset 0 0 0 0.03em #7b7a80, 0 0.02em 0.04em rgb(0 0 0 / 0.3); /* design-lint-ignore: game art */
+}
+.lu > .lu-wall {
+  z-index: 1;
+}
+.lu > .lu-wall[data-over] > .lu-face {
+  background: #5b1218; /* design-lint-ignore: game art (one lamp too many) */
+  box-shadow: inset 0 0 0 0.05em var(--jz-loss), 0 0.05em 0.08em rgb(0 0 0 / 0.5); /* design-lint-ignore: game art */
+}
+.lu .lu-num {
+  position: relative;
+  color: white;
+  font-family: var(--jz-font, inherit);
+  font-size: max(10px, 0.55em);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.lu .lu-tick {
+  position: absolute;
+  right: 0.115em;
+  bottom: 0.14em;
+  width: 0.24em;
+  height: 0.24em;
+  color: #f7c64e; /* design-lint-ignore: game art (a met wall) */
+  overflow: visible;
+}
+.lu .lu-tick path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ------------------------------------------------------------------ light */
+.lu .lu-beam {
+  position: absolute;
+  z-index: 1;
+  background: rgb(240 203 132 / 0.66); /* design-lint-ignore: game art (the beam) */
+  box-shadow: 0 0 0.09em rgb(240 203 132 / 0.3); /* design-lint-ignore: game art */
+  pointer-events: none;
+}
+.lu .lu-beam:is([data-dir="left"], [data-dir="right"]) {
+  top: 50%;
+  width: 50%;
+  height: 0.1em;
+  translate: 0 -50%;
+}
+.lu .lu-beam:is([data-dir="up"], [data-dir="down"]) {
+  left: 50%;
+  width: 0.1em;
+  height: 50%;
+  translate: -50% 0;
+}
+.lu .lu-beam[data-dir="left"] { left: 0; }
+.lu .lu-beam[data-dir="right"] { right: 0; }
+.lu .lu-beam[data-dir="up"] { top: 0; }
+.lu .lu-beam[data-dir="down"] { bottom: 0; }
+.lu .lu-beam[data-red] {
+  background: var(--jz-loss);
+}
+.lu .lu-light-in {
+  position: absolute;
+  inset: 0.05em;
+  z-index: 1;
+  border-radius: 0.07em;
+  background: rgb(255 226 150 / 0.5); /* design-lint-ignore: game art */
+  opacity: 0;
+  pointer-events: none;
+  animation: lu-light-in 260ms ease-out both;
+}
+@keyframes lu-light-in {
+  0% { opacity: 0; }
+  35% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ------------------------------------------------------------------ lamps, brackets, notes */
+.lu .lu-lamp {
+  position: relative;
+  z-index: 3;
+  display: block;
+  width: 0.495em;
+  height: 0.495em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 36%, #fffbe0, #fee3a0 20%, #f7c44c 48%, #eba82a 70%, #d08c1f 92%); /* design-lint-ignore: game art (the lamp) */
+}
+.lu .lu-lamp[data-clash] {
+  background: radial-gradient(circle at 40% 36%, #ffe4e0, #ff9a90 26%, #e8433c 60%, #a51d1b); /* design-lint-ignore: game art (two lamps that see each other) */
+}
+.lu .lu-ghost {
+  opacity: 0.42;
+  outline: 0.05em dashed #fbdf8d; /* design-lint-ignore: game art (a lamp not placed) */
+  outline-offset: 0.06em;
+}
+.lu .lu-bracket {
+  position: absolute;
+  inset: 0.02em;
+  z-index: 2;
+  width: 0.96em;
+  height: 0.96em;
+  fill: none;
+  stroke: #f2bd4a; /* design-lint-ignore: game art (an empty bracket) */
+  stroke-width: 2.2;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+.lu .lu-bracket[data-held] {
+  z-index: 4;
+  stroke: #fff6d8; /* design-lint-ignore: game art */
+}
+.lu .lu-bracket[data-bad] { stroke: #ffd3cc; /* design-lint-ignore: game art */ }
+.lu .lu-dot {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 0.17em;
+  height: 0.17em;
+  border-radius: 50%;
+  background: #93a4bd; /* design-lint-ignore: game art (the note) */
+}
+.lu > .lightup-cell-lit > .lu-dot { background: #2c2412; /* design-lint-ignore: game art */ }
+
+/* ------------------------------------------------------------------ the finish (drawn on the finish canvas) */
+[data-lb="lightup"][data-lu-end="win"] .lu :is(.lu-lamp, .lu-beam) { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lu .lu-light-in { display: none; }
+}
+
+/* ------------------------------------------------------------------ the box: a brass lantern */
+.lub {
+  --lub-copper: linear-gradient(90deg, #71331f, #a5552b 10%, #ffbe58 22%, #97471f 41%, #a9602f 46%, #f9df94 60%, #cc7634 78%, #5d2b1c); /* design-lint-ignore: game art */
+  --lub-ink: #44200c; /* design-lint-ignore: game art */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 298px;
+  max-width: calc(100vw - 32px);
+  font-family: var(--jz-font, inherit);
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.5)); /* design-lint-ignore: game art */
+  animation: lub-open 620ms cubic-bezier(0.2, 0.9, 0.3, 1) 480ms both;
+}
+@keyframes lub-open {
+  from { width: 122px; }
+}
+.lub > i,
+.lub-body > i {
+  display: block;
+  flex: none;
+}
+.lub-ring {
+  width: 35px;
+  height: 27px;
+  margin-bottom: -5px;
+  border: 5.5px solid #fbc860; /* design-lint-ignore: game art */
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+}
+.lub-dome {
+  position: relative;
+  width: calc(100% - 14px);
+  height: 27px;
+  margin-bottom: -1px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(180deg, #c4651f, #dc9142 35%, #fbc562 68%, #b27d3c 92%); /* design-lint-ignore: game art */
+}
+.lub-dome::after {
+  content: "";
+  position: absolute;
+  inset: 13.5px auto auto 50%;
+  width: 247px;
+  max-width: 86%;
+  height: 11px;
+  translate: -50% 0;
+  background: radial-gradient(ellipse 3.6px 5.2px at 50% 50%, #3b1c14 90%, transparent) 50% 0 / 13px 11px repeat-x; /* design-lint-ignore: game art */
+}
+.lub-collar {
+  position: absolute;
+  top: 21px;
+  width: 50px;
+  height: 11.5px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #a25428, #bd8049 40%, #eed08d 92%); /* design-lint-ignore: game art */
+}
+.lub-rim {
+  z-index: 1;
+  width: calc(100% - 2px);
+  height: 7px;
+  border-radius: 3px;
+  background: var(--lub-copper);
+}
+.lub-body {
+  position: relative;
+  width: calc(100% - 16px);
+  height: 225px;
+  padding-inline: 14px;
+  background:
+    linear-gradient(135deg, transparent calc(50% - 0.8px), #4a2a14 calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.8px)) 4.6px 2.1px / 4px 4px no-repeat, /* design-lint-ignore: game art (a screw's slot) */
+    linear-gradient(135deg, transparent calc(50% - 0.8px), #4a2a14 calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.8px)) calc(100% - 4.6px) 2.1px / 4px 4px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(135deg, transparent calc(50% - 0.8px), #4a2a14 calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.8px)) 4.6px 212px / 4px 4px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(135deg, transparent calc(50% - 0.8px), #4a2a14 calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.8px)) calc(100% - 4.6px) 212px / 4px 4px no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 6.5px 4px, #ffe27a 0 1.5px, #e39a2a 4px, #3b1f0f 4.6px 5px, transparent 5.6px) 0 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 7.5px 4px, #ffe27a 0 1.5px, #e39a2a 4px, #3b1f0f 4.6px 5px, transparent 5.6px) 100% 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 6.5px 214px, #ffe27a 0 1.5px, #e39a2a 4px, #3b1f0f 4.6px 5px, transparent 5.6px) 0 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 7.5px 214px, #ffe27a 0 1.5px, #e39a2a 4px, #3b1f0f 4.6px 5px, transparent 5.6px) 100% 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(90deg, #a8602a, #f8d473 24%, #d78f3f 52%, #8c4a20 80%, #4c2412) 0 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(90deg, #4c2412, #b86f30 14%, #f8d473 38%, #c7792f 64%, #7d3f1c 92%) 100% 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(90deg, #d8842a, #eab258 11%, #f5d06a 24%, #fae08c 36%, #fef8d8 50%, #fbe59a 66%, #f8da7c 78%, #e8b85c 88%, #ce8230) 14px 0 / calc(100% - 28px) 100% no-repeat; /* design-lint-ignore: game art */
+}
+.lub-base {
+  width: calc(100% - 10px);
+  height: 13px;
+  border-radius: 3px;
+  background: var(--lub-copper);
+}
+.lub-plate {
+  width: 100%;
+  height: 8.5px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ffe58e, #f0ad2e 45%, #ffe28c); /* design-lint-ignore: game art */
+}
+/* The two etched beams, each with its two lamps. */
+.lub-ray {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  background:
+    radial-gradient(circle at 50% 50%, #fffde0 0 3px, #fff0a4 5px, #fbd460 7px, rgb(255 236 150 / 0.55) 7.6px, transparent 13px) 0 23px / 28px 28px no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 50% 50%, #fffde0 0 3px, #fff0a4 5px, #fbd460 7px, rgb(255 236 150 / 0.55) 7.6px, transparent 13px) 0 147px / 28px 28px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(#fffbe0, #fffbe0) 0 36.2px / 100% 1.8px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(#fffbe0, #fffbe0) 0 160.2px / 100% 1.8px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(90deg, transparent 10px, rgb(255 240 170 / 0.55) 12px, #fffbd8 13px 15px, rgb(255 240 170 / 0.55) 16px, transparent 18px); /* design-lint-ignore: game art */
+}
+.lub-ray[data-side="left"] { left: 14px; margin-left: -3px; }
+.lub-ray[data-side="right"] { right: 14px; margin-right: -3px; }
+/* The flame it opens round, gone once the figures stand. */
+.lub-flame {
+  position: absolute;
+  left: 50%;
+  top: 80px;
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  border-radius: 50%;
+  opacity: 0;
+  background:
+    linear-gradient(#fffde8, #fffde8) 50% 50% / 100% 1.6px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(#fffde8, #fffde8) 50% 50% / 1.6px 100% no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 36% 28%, #ffffff, #fff3ae 24%, #fbe184 62%, #eab64c); /* design-lint-ignore: game art */
+  animation: lub-flame 900ms ease-out both;
+}
+@keyframes lub-flame {
+  0%, 55% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1.5; }
+}
+.lub-words {
+  position: absolute;
+  inset: 0 14px;
+  color: var(--lub-ink);
+  text-align: center;
+  white-space: nowrap;
+  animation: lub-in 260ms ease-out 1000ms both;
+}
+@keyframes lub-in {
+  from { opacity: 0; }
+}
+.lub-words :is(p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lub-label {
+  position: absolute;
+  inset: 6px 0 auto;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 16px;
+}
+.lub-score {
+  position: absolute;
+  inset: 21px 0 auto;
+  font-size: 55px;
+  font-weight: 800;
+  line-height: 50px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgb(255 252 230 / 0.9); /* design-lint-ignore: game art */
+}
+.lub-score[data-words] {
+  font-size: 26px;
+}
+.lub-parts {
+  position: absolute;
+  inset: 73px 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 77px;
+}
+.lub-parts > li {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 166px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.lub-parts[data-count="4"] > li { font-size: 13px; line-height: 16px; }
+.lub-parts > li + li { border-top: 1px solid #dd9a35; /* design-lint-ignore: game art */ }
+.lub-parts > li > i { font-style: normal; }
+.lub-parts > li > b { font-weight: 800; }
+.lub-line {
+  position: absolute;
+  inset: 156px 0 auto;
+  min-height: 18px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 18px;
+}
+.lub-button {
+  position: absolute;
+  left: 50%;
+  top: 185px;
+  width: 182px;
+  height: 34px;
+  margin-left: -91px;
+  border: 0;
+  border-radius: 17px;
+  background: linear-gradient(90deg, #44200c, #54300f); /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 1.4px #cc7a2f, 0 -1px 0 1px #a9602c; /* design-lint-ignore: game art */
+  color: #fff0a4; /* design-lint-ignore: game art */
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 34px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease-out;
+}
+.lub-button::after { content: ""; position: absolute; inset: -6px 0; }
+.lub-button[data-ready] { opacity: 1; visibility: visible; }
+.lub[data-still],
+.lub[data-still] * { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lub-flame { animation: none; }
+}

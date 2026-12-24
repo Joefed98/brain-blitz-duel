@@ -43,6 +43,7 @@ import {
   touchdownTenths,
   touchdownWindAt,
   touchdownPerfects,
+  TOUCHDOWN_REV2,
   TD2_CRASH_TICKS,
   TD2_FALL,
   TD2_LEAN,
@@ -51,6 +52,7 @@ import {
   type TouchdownRev,
   type TouchdownState,
 } from "./touchdown";
+import { drawTouchdownWorld } from "./touchdownMoon.renderer";
 import type { Level } from "@/lib/levels/levels";
 
 export const TOUCHDOWN_WORLD_W = TD_WORLD_W;
@@ -1204,15 +1206,15 @@ function drawRevealMarks(ctx: CanvasRenderingContext2D, s: TouchdownState, v: To
 
 /* ───────────────────────── games ───────────────────────── */
 
-/** The play art at a level: the sim with this renderer's draw. */
+/** The play art at a level, in the world's own box: this renderer's draw, or touchdownRev 2's signed look (touchdownMoon). */
 export function touchdownArtGame(level?: Level | null, rev: TouchdownRev = 1): ArcadeGame<TouchdownState, ArcadeInputEvent | null> {
   const g = touchdownGameFor(level, rev);
-  return { ...g, draw: (ctx, state, size) => drawTouchdown(ctx, state, size) };
+  return { ...g, draw: (ctx, state, size) => (state.rev >= TOUCHDOWN_REV2 ? drawTouchdownWorld(ctx, state, size) : drawTouchdown(ctx, state, size)) };
 }
 
 /** The reveal's map (the last pad's flight traced). */
 export const touchdownRevealArt = {
-  draw: (ctx: CanvasRenderingContext2D, state: TouchdownState, size: CanvasSize) => drawTouchdown(ctx, state, size, { reveal: true }),
+  draw: (ctx: CanvasRenderingContext2D, state: TouchdownState, size: CanvasSize) => (state.rev >= TOUCHDOWN_REV2 ? drawTouchdownWorld(ctx, state, size, true) : drawTouchdown(ctx, state, size, { reveal: true })),
 };
 
 /**

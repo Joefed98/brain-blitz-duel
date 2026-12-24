@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { levelOfPuzzle, puzzleLevel } from "@/lib/levels/levels";
 import { AnswerReveal } from "@/components/duel/AnswerReveal";
-import { Dots, WaitingLine } from "@/components/duel/Dots";
 import { GameLayout, PhoneShell, isArcadeScreenType } from "@/components/duel/PhoneShell";
 import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { RoundIntro } from "@/components/duel/RoundIntro";
@@ -68,7 +67,7 @@ import {
   useRivalPings,
   type AsyncRivals,
 } from "./rivals";
-import { Button, SkeletonPage } from "@/design/components";
+import { Button, LoadingMark, SkeletonPage } from "@/design/components";
 
 /**
  * One player's run through an async room (21 Oct 2026; the daily challenge, later friend
@@ -571,7 +570,7 @@ export function AsyncRun({
   if (step.kind === "result" || step.kind === "standings") {
     const { board, puzzle: shown, round } = step;
     return (
-      <PhoneShell skin="room" gameType={shown.type} topAction={leave}>
+      <PhoneShell skin="room" results={step.kind === "standings"} gameType={shown.type} topAction={leave}>
         {step.kind === "result" ? (
           <RivalRoundResults
             key={`result-${round}`}
@@ -681,7 +680,7 @@ export function AsyncRun({
                   Locked
                 </span>
                 <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  Scoring <Dots />
+                  <LoadingMark size={24} /> Scoring
                 </span>
               </div>
             )}

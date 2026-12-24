@@ -1,4 +1,5 @@
 import { drawDock } from "./crossRetro.renderer";
+import { drawCrossDocks } from "./crossDocks.renderer";
 import { CROSS_REV_RETRO } from "./cross";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
@@ -1012,6 +1013,7 @@ function roadLayer(ctx: CanvasRenderingContext2D, course: ReturnType<typeof cros
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawCrossArt(ctx: CanvasRenderingContext2D, state: CrossState, size: CanvasSize, crashIndicator = true, pavedFoot = false): void {
+  if (state.cargo) return drawCrossDocks(ctx, state, size);
   if (state.retro) return drawDock(ctx,state,size);
   // The on-screen text floor for this world (the Retro overhaul, retroScale.ts).
   withRetroTextFloor(CROSS_WORLD_W, crossGeomOf(state).worldH, () => arcadeFx(ctx, crossFxFor(state), state, () => drawCrossArtWorld(ctx, state, size, crashIndicator, pavedFoot), size));

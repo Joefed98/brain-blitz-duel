@@ -476,11 +476,6 @@ html[data-play-cards~="challenge"] [data-play-slot="daily"]:not([data-slot-state
   font-weight: 600;
   white-space: nowrap;
 }
-.jz-next-status > span:last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .jz-next-status > svg {
   width: 16px;
   height: 16px;

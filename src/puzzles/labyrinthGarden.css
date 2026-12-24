@@ -1,0 +1,32 @@
+/* Labyrinth's garden (labyrinthGardenBoard.tsx): the canvas fills its box; the grid over it only says where the cells are. */
+.labyrinth-look {
+  background: #09201a;
+}
+.garden-board {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.garden-board > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.garden-board > [data-maze-board] {
+  position: absolute;
+  pointer-events: none;
+}
+/* The answer reveal's garden: your trail in the marble's cyan, the best route in gold dashes under it. */
+:not(.labyrinth-look) > .garden-board {
+  border-radius: 10px;
+}
+[data-attn-reveal="maze"][data-garden] [data-attn-mark="trail"] .attn-rv-swatch {
+  border-top-color: #16eaff;
+  background: #16eaff;
+}
+[data-attn-reveal="maze"][data-garden] [data-attn-mark="route"] .attn-rv-swatch {
+  border-top: 3px dashed #ffcf33;
+}

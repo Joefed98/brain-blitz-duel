@@ -69,10 +69,18 @@ const STAGES: Record<string, () => Promise<ComponentType<PuzzleStageProps>>> = {
   },
   "racing-reveal": async () => revealOf((await import("../../src/puzzles/racing")).racingPuzzle),
   // The reveal's picture of a run (the puzzle carries the answer as __answer).
+  pool: async () => (await import("../../src/puzzles/pool")).poolPuzzle.Stage,
+  homerun: async () => (await import("../../src/puzzles/homerun")).homerunPuzzle.Stage,
   "downhill-reveal": async () => {
     const { DownhillRunPicture } = await import("../../src/puzzles/downhillRunPicture");
     return ({ puzzle }) => <DownhillRunPicture puzzle={puzzle} myAnswer={(puzzle as unknown as { __answer: string }).__answer} />;
   },
+  hover: async () => (await import("../../src/puzzles/hover")).hoverPuzzle.Stage,
+  breaker: async () => (await import("../../src/puzzles/breaker")).breakerPuzzle.Stage,
+  snake: async () => (await import("../../src/puzzles/snake")).snakePuzzle.Stage,
+  blockfall: async () => (await import("../../src/puzzles/blockfall")).blockfallPuzzle.Stage,
+  goldrush: async () => (await import("../../src/puzzles/goldrush")).goldrushPuzzle.Stage,
+  touchdown: async () => (await import("../../src/puzzles/touchdown")).touchdownPuzzle.Stage,
 };
 
 void STAGES[H.type]!().then((Stage) =>

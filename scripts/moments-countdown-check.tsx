@@ -128,7 +128,8 @@ const goBlock = bare.match(/\.go-release \{[^}]*\}/)?.[0] ?? "";
 check(/pointer-events:\s*none/.test(goBlock) && /position:\s*fixed/.test(goBlock), "the GO layer never takes a tap");
 check(/\.countdown-stage \{[^}]*pointer-events:\s*none/.test(bare) && /\.countdown-block \{[^}]*pointer-events:\s*none/.test(bare), "the block never takes a tap");
 const wordBlock = bare.match(/\.go-release-word \{[^}]*\}/)?.[0] ?? "";
-check(/color:\s*var\(--jz-art-sheen\)/.test(wordBlock) && /-webkit-text-stroke:[^;]*var\(--jz-gold-ink\)/.test(wordBlock), "the word is white (a token that stays white on the light theme) with a gold edge");
+// Changed with approval, 24 Dec 2026 (Joe's adviser): the signed countdown's "GO!" is cream, was white (--jz-art-sheen).
+check(/color:\s*var\(--jz-metal-gold-1\)/.test(wordBlock) && /-webkit-text-stroke:[^;]*var\(--jz-gold-ink\)/.test(wordBlock), "the word is the signed cream (a token that stays cream on the light theme) with a gold edge");
 check(/\.countdown-bolt > \.jz-charge \{[^}]*color:\s*var\(--jz-gold-ink\)/.test(bare), "the bolt is gold-ink: the same gold on dark, darker on light");
 check(/\.countdown-bolt \.jz-charge-outline \{[^}]*fill:\s*currentColor/.test(bare) && !/jz-charge-fill \{[^}]*opacity/.test(bare), "the bolt's fill is solid (no opacity on it); only the empty silhouette is faint");
 check(/\.countdown-block > \.countdown-digit \{[^}]*font-size/.test(bare), "the number is sized small in the block");

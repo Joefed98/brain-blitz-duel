@@ -43,6 +43,8 @@ export function ShopFront({ section }: { section: Section }) {
   const [trying, setTrying] = useState<ShopCard | null>(null);
   const [themed, setThemed] = useState<ShopSetView | null>(null);
   const [bundleRequest, setBundleRequest] = useState<string | null>(null);
+  // The pack being asked for: a second tap after a lost answer repeats the same request.
+  const packRequest = useRef<{ pack: string; requestId: string } | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const lastSection = useRef<Section | null>(null);
   const coinsRef = useRef<HTMLDivElement | null>(null);
@@ -118,8 +120,10 @@ export function ShopFront({ section }: { section: Section }) {
   };
 
   const packBuy = async (pack: CoinPack): Promise<string | null> => {
-    const result = await testPack(pack.id, newRequestId());
+    if (packRequest.current?.pack !== pack.id) packRequest.current = { pack: pack.id, requestId: newRequestId() };
+    const result = await testPack(pack.id, packRequest.current.requestId);
     if (!result.ok) return result.message;
+    packRequest.current = null;
     setSaid(`${formatCoins(pack.coins)} test coins added.`);
     await reload();
     playCueSlot("moment.shop.coinPack");

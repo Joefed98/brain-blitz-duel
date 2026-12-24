@@ -32,7 +32,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 75 seconds on Normal. Select wires and keys in sequence, inspect the effects, then press Defuse. Reset restores the initial panel.
+**Trial** · 75 seconds on Normal. The clues are cards with a short phrase each. Tap a card to light the parts it means. Select wires and buttons in sequence, see the effects, then press Defuse. Reset restores the initial panel.
 
 ## Levels
 

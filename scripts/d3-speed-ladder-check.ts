@@ -29,6 +29,7 @@ setDealPin("clayPreOvercharge", true);
 // The agreed gameplay changes (22 Dec 2026) deal the next stamps of these games; D3's proofs are for the stamps before
 // (each game's own *-agreed-check proves the new one).
 setDealPin("speedPreAgreed", true);
+setDealPin("speedPreRedesign", true); // Flash tapRev 9 (22 Dec 2026): these proofs are for tapRev 8
 import { puzzleLevel, type Level } from "../src/lib/levels/levels";
 import { D3_SPEED_DEALS } from "../src/lib/duel/d3SpeedDeals.server";
 import { dealAt } from "./level-tune";

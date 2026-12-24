@@ -1,8 +1,8 @@
 /**
  * The Season pass on the server (wave 2, train D, session D2; docs/economy/pass.md). Server only; the phone reaches it
  * through pass.functions.ts. Every database access is a typed function in src/lib/data (pass.server.ts,
- * profiles.server.ts, shop.server.ts); coins, items and consumables are paid only through A1's helpers
- * (economy.server.ts), each under the claim's own idempotency key.
+ * profiles.server.ts, shop.server.ts); coins, items and consumables are paid only through A1's helpers,
+ * each under the claim's own idempotency key and in one transaction with the claim (public.pass_claim_reward).
  *
  * Who: the shop's testers (shop.testers, D1's one list) while PASS_FOR_EVERYONE is off, every account once it is on;
  * guests never. Test purchases are testers only, always.
@@ -16,6 +16,7 @@ import { PASS_FOR_EVERYONE } from "@/config/passConfig";
 import type { Db } from "@/lib/data/db.server";
 import { recordEvents } from "@/lib/data/events.server";
 import {
+  claimRewardRpc,
   creditJoulesRpc,
   grantPremiumRpc,
   noteLevelRpc,
@@ -27,9 +28,7 @@ import {
   readPassTitles,
   readPassWeek,
   readSeasons,
-  recordClaimRpc,
   recordPassWeek,
-  unlockTitleRpc,
   type ActivityRow,
   type GrantPremiumStatus,
   type JoulesRow,
@@ -41,7 +40,8 @@ import { readRatedWeekMatches } from "@/lib/data/ratings.server";
 import { readIsTester } from "@/lib/data/shop.server";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
 import { PUZZLE_CATALOGUE, RETIRED_TYPES, type GameInfo } from "@/lib/duel/catalogue";
-import { catalogue, creditCoins, grantConsumable, grantItem } from "@/lib/economy/economy.server";
+import { catalogue, recordItemGranted } from "@/lib/economy/economy.server";
+import { oweReward, payOwedRewards } from "@/lib/economy/owedRewards.server";
 
 import { shiftDay, ukDay, ukMidnight } from "./ukDays";
 import { JOULES, ratedMatchJoules, starJoules, tournamentJoules, WEEKLY_JOULES, type JoulesKind } from "./joules";
@@ -305,6 +305,8 @@ export interface SyncOutcome {
  * completed in any week of the season so far, and records pass_level_reached for each new level. Answers the state.
  */
 export async function syncPass(client: Db, userId: string, season: ActiveSeason, nowMs: number): Promise<SyncOutcome> {
+  // What a failed credit left owed comes first, so the total read below has it.
+  await payOwedRewards(client, { userId, kinds: ["joules"] });
   const until = season.endMs === null ? nowMs : Math.min(nowMs, season.endMs);
   let current: WeekResult | null = null;
   if (until > season.epoch) {
@@ -366,7 +368,10 @@ export async function syncPass(client: Db, userId: string, season: ActiveSeason,
 
 const claimKey = (season: ActiveSeason, track: PassTrack, level: number) => `pass:${season.row.id}:${season.epoch}:${track}:${level}`;
 
-/** Pays one reward through A1's helpers (idempotent under the claim's key) and records the claim once. */
+/**
+ * Pays one reward through A1's helpers (idempotent under the claim's key) and records the claim once, together
+ * (public.pass_claim_reward, 24 Dec 2026): never a reward the pass still offers, nor a claim with nothing paid.
+ */
 async function payAndRecord(
   client: Db,
   userId: string,
@@ -375,40 +380,25 @@ async function payAndRecord(
   level: number,
   reward: PassReward,
 ): Promise<"claimed" | "duplicate"> {
-  const key = claimKey(season, track, level);
-  const ref = { kind: "pass", id: `${season.row.id}:${track}:${level}` };
   // The testers' season pays test rewards (removable in one call by Joe's pass.remove_test_season_rewards).
   const reason = season.test ? "test_pass_reward" : "pass_reward";
-  switch (reward.kind) {
-    case "item": {
-      const status = await grantItem(client, { userId, itemId: reward.item, how: "pass" });
-      if (status !== "granted" && status !== "owned") throw new Error(`pass: item ${reward.item}: ${status}`);
-      break;
-    }
-    case "coins": {
-      const out = await creditCoins(client, { userId, amount: reward.coins, reason, ref, key });
-      if (out.status !== "credited" && out.status !== "duplicate") throw new Error(`pass: coins: ${out.status}`);
-      break;
-    }
-    case "ticket":
-    case "freeze": {
-      const kind = reward.kind === "freeze" ? "streak_freeze" : reward.ticket;
-      const out = await grantConsumable(client, { userId, kind, amount: 1, reason, ref, key });
-      if (out.status !== "granted" && out.status !== "duplicate") throw new Error(`pass: ${kind}: ${out.status}`);
-      break;
-    }
-    case "title": {
-      const out = await unlockTitleRpc(client, { userId, title: reward.title, seasonId: season.row.id });
-      if (out.error || !out.data || (out.data !== "unlocked" && out.data !== "already"))
-        throw new Error(`pass: title: ${out.error?.message ?? out.data}`);
-      break;
-    }
-  }
-  const recorded = await recordClaimRpc(client, { userId, seasonId: season.row.id, epoch: season.epoch, track, level, reward });
-  if (recorded.error || !recorded.data || recorded.data === "no_account") throw new Error(`pass: claim: ${recorded.error?.message ?? recorded.data}`);
-  if (recorded.data === "claimed")
+  const { data, error } = await claimRewardRpc(client, {
+    userId,
+    seasonId: season.row.id,
+    epoch: season.epoch,
+    track,
+    level,
+    reward,
+    reason,
+    key: claimKey(season, track, level),
+  });
+  if (error || !data || data.status === "no_account") throw new Error(`pass: claim: ${error?.message ?? data?.status ?? "no answer"}`);
+  if (reward.kind === "item" && data.paid === "granted") await recordItemGranted(client, userId, reward.item);
+  if (reward.kind === "coins" && data.paid === "credited")
+    recordEvents({ event: "coins_credited", playerId: userId, props: { reason, amount: reward.coins } });
+  if (data.status === "claimed")
     recordEvents({ event: "reward_claimed", playerId: userId, props: { season: season.row.id, track, level, kind: reward.kind } });
-  return recorded.data;
+  return data.status;
 }
 
 /* ------------------------------------------------------------------ the view */
@@ -680,8 +670,8 @@ export async function passTitlesFor(client: Db, userId: string): Promise<{ id: s
 export async function creditRatedMatchJoules(
   client: Db,
   input: { userId: string; matchId: string; won: boolean; long: boolean; atMs: number; key?: string },
-): Promise<number> {
-  return creditHook(client, input.userId, input.key ?? `rated:${input.matchId}`, "rated", ratedMatchJoules(input), input.atMs);
+): Promise<number | null> {
+  return creditHook(client, { userId: input.userId, key: input.key ?? `rated:${input.matchId}`, kind: "rated", base: ratedMatchJoules(input), atMs: input.atMs });
 }
 
 /**
@@ -691,15 +681,39 @@ export async function creditRatedMatchJoules(
 export async function creditTournamentJoules(
   client: Db,
   input: { userId: string; eventId: string; kind: "arena_duel" | "finished"; atMs: number },
-): Promise<number> {
-  return creditHook(client, input.userId, `tournament:${input.eventId}`, "tournament", tournamentJoules(input), input.atMs);
+): Promise<number | null> {
+  return creditHook(client, { userId: input.userId, key: `tournament:${input.eventId}`, kind: "tournament", base: tournamentJoules(input), atMs: input.atMs });
 }
 
-async function creditHook(client: Db, userId: string, key: string, kind: JoulesKind, base: number, atMs: number): Promise<number> {
+/** One credit exactly as it was first asked for (an owed one is kept and made again in this shape). */
+export interface JoulesCredit {
+  userId: string;
+  key: string;
+  kind: JoulesKind;
+  base: number;
+  atMs: number;
+}
+
+/** Credits now, or throws. Answers what was credited: 0 with no pass open for this account, or past the day's cap. */
+export async function creditJoulesNow(client: Db, { userId, key, kind, base, atMs }: JoulesCredit): Promise<number> {
   const access = await passAccess(client, userId);
   const season = await activeSeason(client, userId, access, atMs);
   if (!season || !season.live || atMs < season.epoch) return 0;
   const out = await creditJoulesRpc(client, { userId, seasonId: season.row.id, epoch: season.epoch, rows: [{ key, kind, base, at: new Date(atMs).toISOString() }] });
   if (out.error) throw new Error(`pass: ${out.error.message}`);
   return out.data?.[0]?.amount ?? 0;
+}
+
+/**
+ * Credits a match's or a tournament's Joules. One that fails is kept as owed and paid under the same key before the
+ * player's pass is next read (null here: owed, which is not the 0 of a capped day); throws only when it can't be kept.
+ */
+async function creditHook(client: Db, credit: JoulesCredit): Promise<number | null> {
+  try {
+    return await creditJoulesNow(client, credit);
+  } catch (err) {
+    console.warn(`[pass] owed ${credit.key}: ${err instanceof Error ? err.message : String(err)}`);
+    await oweReward(client, { userId: credit.userId, key: credit.key, kind: "joules", what: credit });
+    return null;
+  }
 }

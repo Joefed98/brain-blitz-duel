@@ -3,7 +3,7 @@
  * from the same free opening row, already marked; a row played before cannot be played again; an uncracked round scores
  * how far its rows narrowed the code down. The marks, the log and the live check are codebreaker.ts's. Pure, shared.
  */
-import { allCodebreakerCodes, codebreakerMarks, type CodebreakerMarks, type CodebreakerPuzzleData } from "../codebreaker";
+import { codebreakerMarks, eachCodebreakerCode, type CodebreakerMarks, type CodebreakerPuzzleData } from "../codebreaker";
 import { CODEBREAKER_LEVELS, type CodebreakerLevelName } from "../codebreakerLevels";
 import type { PuzzleInstructions } from "../instructions";
 import { scoreList } from "../scoreList";
@@ -36,7 +36,7 @@ export function usesCodebreakerAgreed(p: { type?: string; codebreakerRev?: numbe
 export function codebreakerCodesLeft(p: Pick<CodebreakerPuzzleData, "pegs" | "colours" | "repeats">, rows: readonly CodebreakerProbe[]): { afterFirst: number; left: number } {
   let afterFirst = 0;
   let left = 0;
-  for (const code of allCodebreakerCodes(p.pegs, p.colours, p.repeats)) {
+  eachCodebreakerCode(p.pegs, p.colours, p.repeats, (code) => {
     let i = 0;
     for (; i < rows.length; i++) {
       const row = rows[i]!;
@@ -45,7 +45,7 @@ export function codebreakerCodesLeft(p: Pick<CodebreakerPuzzleData, "pegs" | "co
     }
     if (i >= 1) afterFirst++;
     if (i === rows.length) left++;
-  }
+  });
   return { afterFirst, left };
 }
 

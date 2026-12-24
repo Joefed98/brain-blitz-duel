@@ -49,7 +49,7 @@ function DailyBoardRoute() {
   const today = useMemo(() => ukDayKey(Date.now()), []);
   const back = () => backOrHome(router as never, "/daily");
   return (
-    <PhoneShell skin="profile" bare>
+    <PhoneShell skin="profile" bare results>
       {account.kind === "unknown" ? (
         <SkeletonPage label="Loading the board" rows={6} />
       ) : (

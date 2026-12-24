@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
+import { asciiServerOutput } from "./src/lib/build/asciiServerOutput";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
 
 /**
@@ -198,6 +199,9 @@ const SERVER_BUILD = Object.assign(
             const pruned = pruneServerOutput(nitro.options.output.serverDir);
             const what = pruned.skipped ?? `${pruned.removed.length} files, ${(pruned.bytes / 1048576).toFixed(1)} MB`;
             console.log(`[prune-server] unreachable server chunks removed: ${what}`);
+            // 24 Dec 2026: the modules left are written so V8 holds them one byte a character, not two (asciiServerOutput.ts).
+            const wide = asciiServerOutput(nitro.options.output.serverDir);
+            console.log(`[ascii-server] server chunks escaped: ${wide.changed} files, ${(wide.chars / 1048576).toFixed(1)} MB; left as they are: ${wide.left.join(", ") || "none"}`);
           });
         },
       },

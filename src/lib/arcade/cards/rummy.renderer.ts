@@ -23,6 +23,7 @@ import { drawSparks } from "./cardsFx.renderer";
 import { CardLayer, CardMotion, cardHeightFor, drawTableFelt } from "./realArt.renderer";
 import { tableSlot, tableStats } from "./table.renderer";
 import { DECK, rankOf, suitOf } from "./cards";
+import { drawRummySigned } from "./rummySigned.renderer";
 import {
   RUMMY_CORE_MAX,
   RUMMY_FROM_DISCARD,
@@ -285,6 +286,10 @@ export interface RummyView {
   motion?: CardMotion;
   /** The view height last drawn (the live stage maps taps through it). */
   h?: number;
+  /** The signed table's (rummyRev 2): the last tap sent, and when things changed on it. */
+  last?: RummyHit;
+  marks?: Map<string, { value: string | number; at: number }>;
+  drawn?: boolean;
 }
 
 export function rummyNewView(): RummyView {
@@ -467,6 +472,8 @@ export const RUMMY_FX: ArcadeFxSpec<RummyState> = {
 /* ---------------------------------------------------------------- The draw */
 
 export function drawRummy(ctx: CanvasRenderingContext2D, state: RummyState, size: CanvasSize, view?: RummyView): void {
+  // rummyRev 2 is the signed table (24 Dec 2026).
+  if (state.rev >= RUMMY_REV_PAR) return drawRummySigned(ctx, state, size, view);
   if (view) view.h = rummyViewH(size);
   arcadeFx(ctx, RUMMY_FX, state, () => drawRummyWorld(ctx, state, size, view), size);
   if (view && rummyShowsFinish(state)) drawRummyFinish(ctx, state, size);
@@ -482,7 +489,7 @@ function drawRummyWorld(ctx: CanvasRenderingContext2D, state: RummyState, size: 
   const out = state.ended === RUMMY_OUT;
   const hand = shownHand(state);
   const melded = out ? RUMMY_HAND : Math.min(RUMMY_HAND, rummyArrange(state.drew < 0 || state.ended ? hand : state.rest).melded);
-  tableStats(ctx, W, [["TURN", String(state.turns + (live ? 1 : 0))], ...(state.par !== undefined ? [["PAR", String(state.par)] as [string, string]] : []), ["STOCK", String(state.stock.length - state.stockPos)], ["MELDED", `${melded}/${RUMMY_HAND}`]]);
+  tableStats(ctx, W, [["TURN", String(state.turns + (live ? 1 : 0))], ["STOCK", String(state.stock.length - state.stockPos)], ["MELDED", `${melded}/${RUMMY_HAND}`]]);
   const cards = new CardLayer(ctx, view?.motion ?? null);
   const pressed = view?.pressed ?? null;
 
@@ -589,8 +596,6 @@ function drawRummyFinish(ctx: CanvasRenderingContext2D, state: RummyState, size:
     ? parts.map((p) =>
         p.key === "core"
           ? [p.label, `${melded} of ${RUMMY_HAND} · ${p.points}`]
-          : p.key === "par"
-            ? [`Par ${state.par} · ${state.turns} turn${state.turns === 1 ? "" : "s"}`, String(p.points)]
           : p.key === "quick"
             ? [`Quick out · ${state.turns} turns`, String(p.points)]
             : p.key === "speed"
@@ -599,7 +604,7 @@ function drawRummyFinish(ctx: CanvasRenderingContext2D, state: RummyState, size:
       )
     : [
         [parts[0]?.label ?? "Melded", `${melded} of ${RUMMY_HAND} · ${parts[0]?.points ?? Math.floor((RUMMY_CORE_MAX * melded) / RUMMY_HAND)}`],
-        [state.rev >= RUMMY_REV_PAR ? "Turn par" : "Went out", "0"],
+        ["Went out", "0"],
         ["Left in hand", `${left.map(rummyCardName).join(" ")} · ${left.reduce((s, c) => s + rummyCardPoints(c), 0)} pts`],
       ];
   paintBanked(ctx, size.width, size.height, age, reducedMotion(), out ? lineCap : `${state.ended === RUMMY_STOCK_OUT ? "Stock empty" : "The buzzer"} · ${RUMMY_HAND - melded === 1 ? "one card" : `${RUMMY_HAND - melded} cards`} short`, rows, score);

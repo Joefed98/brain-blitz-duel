@@ -12,7 +12,7 @@
  *  6. A Daily streak of 3 or more ("Day 12 streak"), or a star (175 or more) on a Daily game ("A star on Labyrinth").
  *  7. Otherwise the result itself: "194 on Gemstone".
  */
-import { PHOTO_FINISH_POINTS } from "@/lib/fx/roomVoices";
+import { PHOTO_FINISH_PLACING, PHOTO_FINISH_POINTS } from "@/lib/fx/roomVoices";
 import { TIERS, topTier } from "@/lib/results/tiers";
 
 /** A star on a game: 175 or more (practice's star, the Daily grid's ★). */
@@ -22,7 +22,8 @@ const BRAG_TIERS = TIERS.slice(2);
 
 export interface BragFacts {
   /** Who this result beat and by how much (a friend, or a challenger by name). */
-  beat?: { name: string; by: number; challenger?: boolean } | null;
+  /** `placing`: the margin is in placing points (a position points room), where only 1 is a photo finish. */
+  beat?: { name: string; by: number; challenger?: boolean; placing?: boolean } | null;
   /** A new personal best on the game. */
   newBest?: { game: string; score: number } | null;
   /** One game's stored score (rules 3 and 7). */
@@ -39,15 +40,15 @@ export interface BragFacts {
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
 
-/** Whether a margin is worth saying: stage 4's margin rule (1–5). */
-export function marginWorthSaying(by: number): boolean {
-  return by >= 1 && by <= PHOTO_FINISH_POINTS;
+/** Whether a margin is worth saying: stage 4's margin rule (1–5; 1 on placing points). */
+export function marginWorthSaying(by: number, placing = false): boolean {
+  return by >= 1 && by <= (placing ? PHOTO_FINISH_PLACING : PHOTO_FINISH_POINTS);
 }
 
 /** The rule that applies (1–7), with its line. */
 export function bragRule(f: BragFacts): { rule: number; line: string } {
   const beat = f.beat;
-  if (beat && beat.by > 0 && (beat.challenger || marginWorthSaying(beat.by)))
+  if (beat && beat.by > 0 && (beat.challenger || marginWorthSaying(beat.by, beat.placing)))
     return { rule: 1, line: `Beat ${beat.name} by ${fmt(beat.by)}` };
   if (f.newBest) return { rule: 2, line: `New best on ${f.newBest.game}: ${fmt(f.newBest.score)}` };
   const tier = f.game ? topTier(f.game.score) : null;
