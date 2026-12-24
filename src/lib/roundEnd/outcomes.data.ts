@@ -18,6 +18,8 @@ export interface OutcomeRule {
   losses: readonly string[];
   readFrom?: "phone score" | "stored score";
   setback?: string;
+  /** A signed loss picture the game can never reach, and why. Its session draws no finish for it. */
+  unreachable?: string;
   open?: string;
 }
 
@@ -136,13 +138,22 @@ export const OUTCOMES = {
     losses: ["wiped"],
     readFrom: "phone score",
   },
-  circuit: { win: "sparks are left at the buzzer", losses: ["burnout"] },
+  circuit: {
+    win: "sparks are left at the buzzer",
+    losses: ["burnout"],
+    unreachable: "time: a round that reaches the buzzer still has a spark, so it is the win",
+  },
   divide: {
     win: "the run scores 150 or more",
     losses: ["clock", "lives"],
     readFrom: "phone score",
   },
-  reactor: { win: "the buzzer is reached without a meltdown", losses: ["meltdown"] },
+  reactor: {
+    win: "the buzzer is reached without a meltdown",
+    losses: ["meltdown"],
+    unreachable:
+      "time: reaching the buzzer is the win; a meltdown on the last tick is still a meltdown",
+  },
   skyline: {
     win: "the run scores 150 or more",
     losses: ["clock", "lives"],
