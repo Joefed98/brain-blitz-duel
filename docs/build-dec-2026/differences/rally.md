@@ -1,16 +1,18 @@
 # Rally (`rally`): what still differs from the signed pictures
 
-Sheets: `docs/design/build-sheets-dec-2026/rally/` (signed row over build row, both sizes). Most visible first. CSS px at 390 wide.
+Sheets: `docs/design/build-sheets-dec-2026/rally/` (made by `bun scripts/shots/signed-compare.ts rally` in the running app: every finish and box is a played round). Most visible first. CSS px; "at 390" is 390x844, "at 375" is 375x667.
 
-1. **Targets are narrower.** Drawn at the widths the sim scores: on Normal blue 61 px, gold 32 px, pink 32 px. Signed: 93, 50 and 51 px. Wider ones would need a rule stamp.
-2. **Bumpers are smaller.** 26 px across against 39 px signed; the sim's bumper is 28 world px and art stays within 2 px of it. A bigger one would need a stamp.
-3. **Targets are in the dealt places.** Blue and gold stand wherever that wall was dealt (they move after every finish), with dark plates between. The picture has blue far left, two pads, gold far right.
-4. **Lives top left** (Joe's note), in the corner beside the far wall. The picture has them bottom left.
-5. **Finish pictures' older targets.** The signed finishes and boxes show blue and gold as gem bumpers standing on the court. Joe's note says flat panels in the wall, so the win's light lands on the panel that was hit.
-6. **Finishes start from the real place.** The win's beam runs from the paddle, off the nearer side wall, to the target; the last drain's crack starts where the ball went out; other balls stay where they stopped, with their trails.
-7. **The trail is about a third shorter** on slow balls (24 ticks of the real path) and bends with spin. The picture's is straight.
-8. **Bumper notice.** A closing ring for the two seconds before a bumper arrives. No picture shows it; the rule needs it.
-9. **Box, result line.** Stored line ("4 finishes"). Signed: FOURTH ATTACK LANDED, LAST BALL LOST, TIME UP.
-10. **Box, half counted.** The hexagons count with the score. In the picture they are full at 128.
-11. **Box, figures' font.** The app's one font in place of the picture's monospaced one.
-12. **Paddle under the finger.** The court is drawn 376 px wide at the near end while the finger still maps to the full 390, so at the far left and right the paddle is up to 11 px in from the finger. The input rule is unchanged.
+1. **Finish and box pictures' older court.** They show the targets as gem bumpers standing on the court; the final look, and Joe's note, have flat panels in the wall, which are built. The win's light lands on the panel that was hit.
+2. **Targets are narrower. Needs a stamp.** Blue 61 px, gold 32, pink 32 on Normal, the widths the sim scores; signed 93, 50 and 51.
+3. **Bumpers are smaller. Needs a stamp.** 26 px across against 39.
+4. **Paddle.** It narrows with every return by rule, down to 20 to 25 px near the end of a long run; signed about 98 to 110 px.
+5. **Places.** Targets, balls and bumpers stand where the run has them; the win's beam runs off the nearer wall to the target really hit, and the last drain's crack starts where the ball went out.
+6. **Lives top left** (Joe's note), beside the far wall: balls 10 px across, 8 px when Easy has four, against about 14 bottom left.
+7. **Contrast.** The court's side rails and floor lines are slightly softer than signed.
+8. **Trail.** About a third shorter on slow balls (24 ticks of the real path) and bent by spin; signed straight.
+9. **Bumper notice.** A closing ring for the two seconds before a bumper arrives. No picture shows it; the rule needs it.
+10. **Box, a win short of four finishes.** Won at 150, a run can win with fewer; its line is then the reveal's ("3 difficult, 0 standard"). FOURTH ATTACK LANDED, LAST BLUE BALL LOST and TIME RAN OUT are the signed ones otherwise.
+11. **Paddle under the finger.** The court is 376 px wide at its near end while the finger maps to the full 390, so at the far left and right the paddle is up to 11 px in from the finger. The input rule is unchanged.
+12. **Timer after time ran out.** The 0 is red in a dimmed ring; the picture has it white in a bright red ring. Shared header, both sizes. On every other end the ring holds the time left, as signed.
+13. **Behind the box.** The build dims the whole board evenly; the picture leaves the board above RUN BANKED at full strength. Shared stage.
+14. **Box figures' font.** The app's one font in place of the picture's monospaced one.

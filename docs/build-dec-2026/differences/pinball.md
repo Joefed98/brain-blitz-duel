@@ -1,20 +1,21 @@
 # Pinball (`pinball`): what still differs from the signed pictures
 
-Sheets: `docs/design/build-sheets-dec-2026/pinball/` (signed row over build row, both sizes). The signed look is the RIGHT table, "Revised ramps and arch". Most visible first. CSS px at 390 wide.
+Sheets: `docs/design/build-sheets-dec-2026/pinball/` (made by `bun scripts/shots/signed-compare.ts pinball` in the running app: every finish and box is a played round). Most visible first. CSS px; "at 390" is 390x844, "at 375" is 375x667.
 
-1. **Taller table.** The picture is the older table: its arch starts about 50 px under the header. The game's table (pinRev 13) starts its arch 10 px under the header and leaves about 75 px more open field between the drop targets and the slingshots. Every part stands where the sim has it.
-2. **Eight goal lamps.** A row of eight small round lamps (18 px, a ring that fills, gold when finished) sits above the slingshots. The picture has none. The rules page says "The eight lights in the middle of the table show how far each goal has got", so they stay, without their old labels.
-3. **Lane letters by the plunger.** While a ball waits, Z L U O J stand up the shooter lane, the wanted one flashing gold, with a white line at the pull. The picture shows only the spring. The build note says "no meter"; the rules page says "Let go on the flashing letter", so the letters stay and the old zone bar behind them is gone.
-4. **Called ramp's lamp.** The gold triangle under a ramp turns green while that ramp is called, with a bar under it for a combination's time (both named on the rules page). The picture shows both triangles gold.
-5. **Balls left.** Small chrome balls top left under the header, one for each ball still to come. No picture shows any lives.
-6. **Balls in play.** The picture has three; the build has as many as the run has, one outside multiball. A tail is as long as the ball is fast, up to 44 px.
-7. **Slingshots, flippers and bumpers are the sim's sizes.** Flippers 50 to 62 px by level against 66 signed; the lower table is about 25 px lower than the picture's.
-8. **Win, beams.** The bumpers' search-lights are a little pinker than the picture's cream, from the violet they add to.
-9. **Win, last ball.** The picture's ball flies up through the jackpot target first, for about 300 ms. The build starts on the flash at the target: the run can end on any goal, not only that one.
-10. **Win and losses, slingshot light.** One colour runs round each slingshot at a time; the picture blends two along a side.
-11. **Drained.** The fire is pixel fireballs, as the other Retro finishes; the picture's has softer edges. The rings close at the upper bumpers; the picture's close about 60 px higher.
-12. **Drained, the lines.** The pink line follows the guides out to the walls; the picture's leaves the drain at a steeper angle and crosses the flippers.
-13. **Box, bumpers.** Each shows one stored part: GENERAL TABLE, LETTERS, CALLED RAMPS, JACKPOTS. The picture shows pairs added together (TABLE + SKILL, LETTERS + DROPS, RAMP + COMBO, MULTI + JACKPOT). The stored parts are eight single ones and the shared box takes up to four, so the four shown do not add up to the score.
-14. **Box, result line.** The stored line. Signed: FINAL JACKPOT HIT, LAST BALL DRAINED.
-15. **Box, figures' font.** The app's one font in place of the picture's monospaced one.
-16. **375 by 667.** The table is squashed in height, as the game already did; bumpers stay round.
+1. **Finish and box pictures' older table.** They show ribbed ramps; the signed final look is the right hand table, "Revised ramps and arch", whose smooth ramps are built.
+2. **Taller table.** The arch starts 10 px under the header, against about 48 at 390 and 30 at 375, and the parts stand as much higher (the upper bumpers about 55 px at 390). Every part is where the sim has it.
+3. **Goal lamps.** A row of eight 18 px lamps above the slingshots; the picture has none. The rules page names them.
+4. **Shooter lane.** While a ball waits Z L U O J stand up the lane, the wanted one flashing; the picture has only the spring, about twice as long as the built one.
+5. **Under the table.** A plain dark strip of 13 to 16 px at the foot; the picture's table runs to the edge.
+6. **Balls left.** Small chrome balls top left under the header. No picture shows lives.
+7. **Called ramp's lamp.** Green while that ramp is called, with a bar for a combination's time; the picture has both triangles gold.
+8. **Balls in play.** As many as the run has, one outside multiball; the picture has three. Locked balls wait beside LOCK.
+9. **Sizes.** Flippers 50 to 62 px by level against 66. On a clock loss they stay as they were held.
+10. **Win.** The search-lights are a little pinker than cream and the J O U L Z letters dimmer. The build starts on the flash at the target: a run can end on any goal; the picture first flies a ball through the jackpot for about 300 ms.
+11. **Losses.** The pink line follows the guides out to the walls; the picture's leaves the drain steeper and crosses the flippers. The rings close at the upper bumpers, so about 55 px higher or lower with the table.
+12. **Box, bumpers.** One stored part each: GENERAL TABLE, LETTERS, CALLED RAMPS, JACKPOTS (40, 25, 30, 25 at most). The picture adds pairs together (TABLE + SKILL and so on). The server stores eight parts and the box holds four, so they do not add up to the score. The three lines are the signed ones.
+13. **Level pictures.** The tool sets the level sheets beside an older clock picture (a clock face, red side glow), not `look/pinball-*.png`; they were compared with the latter by hand.
+14. **At 375.** The table is squashed in height, as the game already did; bumpers stay round.
+15. **Timer after time ran out.** The 0 is red in a dimmed ring; the picture has it white in a bright red ring. Shared header, both sizes. On every other end the ring holds the time left, as signed.
+16. **Behind the box.** The build dims the whole board evenly; the picture leaves the board above RUN BANKED at full strength. Shared stage.
+17. **Box figures' font.** The app's one font in place of the picture's monospaced one.
