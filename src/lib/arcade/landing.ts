@@ -628,6 +628,9 @@ export function landingStep(s: LandingState, input: ArcadeInputEvent | null): La
 
 /* ---- Scoring: the arcade standard ---- */
 
+/** "Easy 18, Normal 26, Hard 32, Expert 38": each level's goal, for the Landings line. */
+const LANDING_GOALS = (["easy", "normal", "hard", "expert"] as const).map((l) => `${l[0]!.toUpperCase()}${l.slice(1)} ${landingLevelSpec(l).goal}`).join(", ");
+
 const SPECS = new Map<string, StdSpec>();
 
 /** The spec for a level (the core's full count is the level's goal); one object a level. */
@@ -640,7 +643,7 @@ export function landingStdSpec(level: LandingLevel, rev: number = LANDING_REV): 
     field: "landingRev",
     rev,
     parts: [
-      { key: "core", label: "Landings", max: LL_CORE_MAX, of: goal, item: "landing", how: `all of it at ${goal} landed (a low-fuel landing counts 2)` },
+      { key: "core", label: "Landings", max: LL_CORE_MAX, of: goal, item: "landing", how: `all of it at the goal for your level (${LANDING_GOALS}), a low-fuel landing counts 2` },
       { key: "survive", label: "Survive", max: LL_SURVIVE_MAX, of: LL_RUN_TICKS, item: "tick", how: "the share of the 75 s flown without a touch" },
       { key: "clean", label: "Clean", max: LL_CLEAN_MAX, of: 1, how: "less 5 for each close call over 1 s and each low-fuel diversion" },
     ],

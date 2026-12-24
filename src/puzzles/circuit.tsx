@@ -59,7 +59,7 @@ function IntroExample() {
       seed={7}
       ticks={420}
       input={stillPilot}
-      caption="Tap a tile to turn it. Keep the pulse on fresh wire; hold OVERDRIVE to fit more in."
+      caption="Tap a tile to turn it. Keep the pulse on fresh wire; hold Overdrive to fit more in."
     />
   );
 }

@@ -169,9 +169,10 @@ export function roundTripAgreedInstructions(): PuzzleInstructions {
       { action: "Drag from Start", detail: "through every town and back to Start." },
       { action: "The pen rides above your thumb;", detail: "a town joins when the pen reaches it." },
       { action: "Loop closed?", detail: "Press Finish, or Undo and find a shorter one." },
-      { action: "Return is", detail: "what closing the loop from here would add, tolls included; the dashed line shows it.", helpOnly: true },
+      { action: "Return", detail: "is what closing the loop from here would add, tolls included; the dashed line shows it.", helpOnly: true },
       { action: "Undo and Clear", detail: "are free while the loop is open. On a closed loop, press twice to open it again; the speed bonus then counts from your next close.", helpOnly: true },
       { action: "A red ring", detail: "shows where two legs cross. It is a hint to look again, never a rule.", helpOnly: true },
+      { action: "Trust the km on each leg:", detail: "the map is stretched to fill the screen, so lines can look longer or shorter than they are.", helpOnly: true },
       { action: "Lift and carry on", detail: "from the open end whenever you like. If time runs out, a closed loop counts as it stands.", helpOnly: true },
       {
         action: "Levels:",

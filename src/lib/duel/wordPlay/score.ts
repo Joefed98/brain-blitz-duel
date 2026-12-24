@@ -50,11 +50,18 @@ export function playUnfinished(share: number): PlayScore {
   return { score, parts: { kind: "partial", base: score } };
 }
 
-/** The "?" help SCORE text (`{max}` is the round maximum): one line a part; the time named is Normal's. */
-export function playScoreHelp(t: { finish: string; fullByMs: number; what?: string; skill: { label: string; how: string }; unfinished: string; penalties?: readonly string[] }): string {
+/** The "?" help SCORE text (`{max}` is the round maximum): one line a part; the time is Normal's, then each level's that differs. */
+export function playScoreHelp(t: { finish: string; levels: Readonly<Record<"easy" | "normal" | "hard" | "expert", { fullByMs: number }>>; what?: string; skill: { label: string; how: string }; unfinished: string; penalties?: readonly string[] }): string {
+  const at = (level: "easy" | "normal" | "hard" | "expert") => Math.round(t.levels[level].fullByMs / 1000);
+  const [easy, hard, expert] = [at("easy"), at("hard"), at("expert")];
+  // The levels whose time is not Normal's: "(45 s on Easy, 70 s on Hard, 75 s on Expert)".
+  const own = [
+    ...(easy !== at("normal") ? [`${easy} s on Easy`] : []),
+    ...(hard !== at("normal") && hard === expert ? [`${hard} s on Hard and Expert`] : [...(hard !== at("normal") ? [`${hard} s on Hard`] : []), ...(expert !== at("normal") ? [`${expert} s on Expert`] : [])]),
+  ];
   return puzzleScoreList({
     finish: t.finish,
-    speed: { max: PLAY_SCORE.speed, fullByS: Math.round(t.fullByMs / 1000), what: t.what, note: "on Normal" },
+    speed: { max: PLAY_SCORE.speed, fullByS: at("normal"), what: t.what, levels: own.join(", ") || undefined },
     bonuses: [{ label: t.skill.label, how: t.skill.how, max: PLAY_SCORE.skill }],
     unfinished: t.unfinished,
     ...(t.penalties ? { penalties: t.penalties } : {}),

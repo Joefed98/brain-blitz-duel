@@ -641,9 +641,9 @@ export const sprintPuzzleParts = {
   check: () => true,
   revealHeading: "Your race",
   instructions: {
-    goal: "Run 100 metres over the hurdles as fast as you can.",
+    goal: "Run 100 metres over the hurdles, fast.",
     how: [
-      { action: "Tap left, right, left…", detail: "a steady beat is faster than mashing." },
+      { action: "Tap the left and right halves of the screen", detail: "in turn to run. A steady beat beats mashing." },
       { action: "Out of rhythm, or the same thumb twice,", detail: "and you stumble." },
       { action: "Swipe up", detail: "in the gold strip before each hurdle to clear it." },
       { action: "Swipe down", detail: "at the line to dip." },

@@ -42,7 +42,7 @@ function IntroExample() {
   if (!prePatternDec22Pinned())
     return (
       <div className="flex flex-col items-center gap-4">
-        <p className="text-sm text-muted-foreground">Slide the cars. Bring every marked car to the gate in its own colour, all at the same time.</p>
+        <p className="text-sm text-muted-foreground">Slide the cars. Bring every glowing car to the gate in its colour, all at the same time.</p>
         <div className="relative" style={{ width: 190 }}>
           <UnblockBoard yard cols={6} vehicles={JOINT_VEHICLES} size={190} gates={JOINT_GATES} />
         </div>

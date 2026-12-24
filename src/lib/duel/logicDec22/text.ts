@@ -49,16 +49,16 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
     const s = TENTS_CAMP_SCORE;
     const l = TENTS_CAMP_LEVELS;
     return {
-      goal: "Pitch one tent beside every tree, each with a way to a gate.",
+      goal: "Pitch a tent by every tree, each with a way to a gate.",
       how: [
-        { action: "Tap a cell", detail: "for a tent; again for grass." },
-        { action: "The", detail: "signs give each row’s and column’s tents. Tents never touch, even diagonally." },
+        { action: "Tap a square", detail: "for a tent, again for grass." },
+        { action: "The signs", detail: "give each row’s and column’s tents. Tents never touch, even diagonally." },
         { action: "Every tent needs a way out:", detail: "open squares, side by side, all the way to a gate. Trees and tents block it." },
         help("A lit lantern", "means the tent has a way to a gate; a dark one is shut in. It doesn’t mean the tent is right."),
         help("Grass", "is your note. You can walk over it."),
-        help("A tent with no tree beside it", "shows a red ring; every tent needs its own tree next to it (not diagonally)."),
+        help("A red ring", "means the tent has no tree next to it, or touches another tent. Every tent needs its own tree, not diagonally."),
         help("Tap a third time", "to clear the cell."),
-        help("A signpost turns gold", "when its row or column has all its tents. A ? sign hides its count."),
+        help("A sign turns gold", "when its row or column has all its tents. A ? sign hides its count."),
         help("Levels:", `Easy is 8 × ${l.easy.height} with every count shown; Hard 8 × ${l.hard.height} with two gates (either will do) and half the counts hidden; Expert 8 × ${l.expert.height} with hedges between squares: they block the way, but a tent can stand beside them.`),
       ],
       score: puzzleScoreList({
@@ -136,7 +136,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         { action: "A reef’s number", detail: "is exactly how many planks cross its buoys. A double is two." },
         help("A plank past a reef’s total", "is refused: the reef shakes, nothing changes and it costs nothing. Undo or Reset makes room again."),
         help("Tap a bridge", "to change it: one, two, none."),
-        help("The number counts down", "to a gold tick when an island has all its bridges."),
+        help("The number counts down", "as you build. A finished island turns green and shows its full number again."),
         help("A short reef", "counts only the bridges that pass through its buoys. One long bridge can cross two reefs, and counts on both."),
         help("Levels:", `Easy is ${l.easy.size} × ${l.easy.size} with no reef; Normal has one; Hard ${l.hard.size} × ${l.hard.size} has two side by side; Expert has two and a short one.`),
       ],
@@ -162,7 +162,8 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         help("Leave room:", "a rectangle can fit its own number and still leave a neighbour no space. Compare the shapes before you draw."),
         help("The outline turns green", "while you drag once its size matches the one number inside."),
         help("Tap a rectangle", "to remove it. Undo takes back your last change; Reset clears the grid."),
-        help("Levels:", `Easy is 10 × ${l.easy.height} with plenty of clear starts; Normal 10 × ${l.normal.height}; Hard 10 × ${l.hard.height} with more shapes that fit and fewer clear starts; Expert 10 × ${l.expert.height}, planned several rectangles ahead.`),
+        help("A red outline", "means the rectangle was refused: wrong size, not exactly one number, or over another one. It costs nothing."),
+        help("Levels:", `Easy is ${l.easy.height} × 10 with plenty of clear starts; Normal 10 × ${l.normal.height}; Hard 10 × ${l.hard.height} with more shapes that fit and fewer clear starts; Expert 10 × ${l.expert.height}, planned several rectangles ahead.`),
       ],
       score: puzzleScoreList({
         finish: "cut the grid into the right rectangles",
@@ -202,14 +203,14 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
     const s = BOX_SCORE;
     const l = BOX_LEVELS;
     return {
-      goal: "1 to 6 once in every row, column and box; each cage adds to its sum.",
+      goal: "Fill the grid with 1 to 6 so every cage adds to its sum.",
       how: [
         { action: "Tap a square,", detail: "then a number." },
         { action: "Use 1–6 once", detail: "in each row, column and box." },
-        { action: "Each outlined cage", detail: "adds up to the sum in its corner, no digit twice." },
+        { action: "Each outlined cage", detail: "adds up to the small number in its corner, no digit twice." },
         help("Start with small cages:", "a 3 in two squares is 1 and 2; an 11 is 5 and 6."),
         help("Every row, column and box", "adds up to 21, so its cages can tell you the square left over."),
-        help("The square’s cage", "shows its running sum above the board."),
+        help("The count at the top", "shows the chosen square’s cage: its total so far and its sum."),
         help("A clash turns red:", "a digit repeated in a row, column, box or cage; a cage past its sum is outlined red."),
         help("Pencil marks", "are free notes; the pad shows how many of each digit are left. Only one grid fits."),
         help("Levels:", `Easy gives ${l.easy.givens} digits and cages of ${l.easy.sizes.join(" or ")}; Normal gives ${l.normal.givens} and cages up to ${l.normal.sizes[1]}; Hard gives ${l.hard.givens}; Expert gives none, cages up to ${l.expert.sizes[1]}, and shows clashes only when you press Check.`),
@@ -229,16 +230,16 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
     const l = SAFE_SLIP_LEVELS;
     const clocks = `Clock: Easy ${l.easy.timeLimitMs / 1000} s, Normal ${l.normal.timeLimitMs / 1000} s, Hard ${l.hard.timeLimitMs / 1000} s, Expert ${l.expert.timeLimitMs / 1000} s.`;
     return {
-      goal: "Open the right clues, work out the code and crack the safe.",
+      goal: "Open the right clues, work out the code, crack the safe.",
       how: [
-        { action: "Tap a clue with", detail: "a key on it to spend a key and see its answer." },
+        { action: "Tap a clue with a key on it", detail: "to spend a key and see its answer." },
         { action: "Pick the clues", detail: "that together leave only one code." },
         { action: "Set the dials", detail: "and press Try." },
-        help("Each sealed clue shows its dials", "and what it compares. A clue about ① and ② can’t tell two codes apart that differ only on ④."),
-        help("“Differ by”", "gives the gap, not which dial is higher; look for a clue that says which is higher."),
+        help("Each sealed clue shows its dials", "and a sign: + is their sum, − how far apart they are, ? which is higher. A clue about ① and ② can’t tell two codes apart that differ only on ④."),
+        help("“4 apart”", "gives the gap, not which dial is higher; look for a clue with a >. After a minus, “= 4” means the first dial is 4 higher."),
         help("Try works", "once your open clues leave one code. Until then it says “Need another clue”."),
         help("Out of keys?", `You can still open clues, one at a time, for ${s.perExtra} points of the clean crack each.`),
-        help("A wrong try", "marks the open clues it breaks; try as often as you like."),
+        help("A wrong try", `puts a red cross by the open clues it breaks. Try as often as you like, at ${s.perExtra} points each.`),
         help("Levels:", `Easy has ${l.easy.dials} dials of 0 to ${l.easy.max}, ${l.easy.slips} sealed clues and ${l.easy.keys} keys; Normal ${l.normal.dials} dials, ${l.normal.slips} clues and ${l.normal.keys} keys, with one best choice; Hard ${l.hard.dials} dials of 0 to ${l.hard.max}, ${l.hard.slips} clues and ${l.hard.keys} keys; Expert ${l.expert.dials} dials, ${l.expert.slips} clues and ${l.expert.keys} keys, and one clue opens only after another. ${clocks}`),
       ],
       score: puzzleScoreList({
@@ -258,8 +259,8 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
       goal: "Reveal every safe square before time runs out.",
       how: [
         { action: "Tap a square", detail: "to reveal it; the number counts the mines around it." },
-        { action: "Flag a mine", detail: "with the Reveal / Flag switch, or a long press." },
-        { action: "Tap a number", detail: "whose flags are all placed to reveal the rest round it." },
+        { action: "Flag a mine", detail: "by holding its square, or press Flag first and then tap." },
+        { action: "With Reveal on,", detail: "tap a number whose flags are all placed to reveal the rest round it." },
         help("The opening is revealed for you:", "every board can be solved by logic alone, no guessing."),
         help("A mine you hit", "stays marked and counts like a flag; play goes on. A wrong flag can make a tapped number hit a mine."),
         help("Flags", "are optional: only the safe squares need opening. Tap a flag with the switch on Flag to lift it."),

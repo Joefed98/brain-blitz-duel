@@ -93,7 +93,7 @@ export function regionsAgreedInstructions(): PuzzleInstructions {
       { action: "Pick a number,", detail: "then tap or drag through squares." },
       { action: "Squares with the same badge", detail: "hold the same number, in different regions." },
       { action: "Two regions of the same size", detail: "never share an edge. Touching at a corner is fine." },
-      { action: "A", detail: "gold line means a region is the right size, not that it is in the right place.", helpOnly: true },
+      { action: "A gold line", detail: "means a region is the right size, not that it is in the right place.", helpOnly: true },
       { action: "Red", detail: `means a region is too big, or two linked squares differ or have joined up. A stroke that causes it costs ${REGIONS_AGREED.perViolation}, once.`, helpOnly: true },
       { action: "Starting numbers", detail: "show every size on the board at least once.", helpOnly: true },
       { action: "Erase, Undo and Reset", detail: "are free, but the clock runs on and a stroke already charged still counts.", helpOnly: true },
@@ -101,7 +101,7 @@ export function regionsAgreedInstructions(): PuzzleInstructions {
     ],
     score: puzzleScoreList({
       finish: "fill every region correctly",
-      speed: { max: REGIONS_AGREED.speed, fullByS: normal.fullByS },
+      speed: { max: REGIONS_AGREED.speed, fullByS: normal.fullByS, note: `Hard ${hard.fullByS} s, Expert ${expert.fullByS} s` },
       bonuses: [{ label: "Clean fill", how: `no stroke that turns anything red, ${REGIONS_AGREED.perViolation} less for each`, max: REGIONS_AGREED.clean }],
       unfinished: "the share of blank squares numbered right, less those numbered wrong",
       total: 200,

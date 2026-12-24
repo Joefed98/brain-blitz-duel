@@ -64,7 +64,7 @@ export function spotPlayHelp(level: Level, total: number, levelsLine: boolean) {
   return {
     goal: `Find ${n} differences in each of two pictures.`,
     how: [
-      { action: "Compare", detail: "the two panels." },
+      { action: "Compare the two panels.", detail: "Tap what changed." },
       { action: "Tap a difference", detail: "in either panel, in any order." },
       { action: `Find all ${n}`, detail: "and the second picture opens by itself. One clock runs for both." },
       { action: `${N.misses} misses allowed`, detail: "in each picture; one more and the run can’t count as finished.", helpOnly: true },

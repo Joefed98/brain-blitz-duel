@@ -44,9 +44,12 @@ export function scoreList(lines: readonly ScoreLine[], opts: { penalties?: reado
   return out.join(" ");
 }
 
-/** A speed line in plain words: "Speed: finish within 45 s for all of it, falling to 0 at the buzzer, up to 40." */
-export function speedLine(max: number, fullByS: number, what = "finish"): ScoreLine {
-  return { label: "Speed", how: `${what} within ${fullByS} s for all of it, falling to 0 at the buzzer`, max };
+/**
+ * A speed line in plain words: "Speed: finish within 45 s for all of it, falling to 0 at the buzzer, up to 40."
+ * `levels` names the other levels' times, after "for all of it": "60 s on Easy, 75 s on Expert".
+ */
+export function speedLine(max: number, fullByS: number, what = "finish", levels?: string): ScoreLine {
+  return { label: "Speed", how: `${what} within ${fullByS} s for all of it${levels ? ` (${levels})` : ""}, falling to 0 at the buzzer`, max };
 }
 
 /**
@@ -57,7 +60,7 @@ export function puzzleScoreList(o: {
   /** What a finish is, e.g. "solve the whole grid". */
   finish: string;
   finishLabel?: string;
-  speed?: { max: number; fullByS: number; what?: string | undefined; note?: string | undefined };
+  speed?: { max: number; fullByS: number; what?: string | undefined; note?: string | undefined; levels?: string | undefined };
   bonuses?: readonly ScoreLine[];
   /** What counts when unfinished, e.g. "the share of cells right, more for filling them early". */
   unfinished: string;
@@ -66,7 +69,7 @@ export function puzzleScoreList(o: {
 }): string {
   const lines: ScoreLine[] = [{ label: o.finishLabel ?? "Finish", how: o.finish, fixed: STANDARD_FINISH }];
   if (o.speed && o.speed.max > 0) {
-    const sp = speedLine(o.speed.max, o.speed.fullByS, o.speed.what);
+    const sp = speedLine(o.speed.max, o.speed.fullByS, o.speed.what, o.speed.levels);
     lines.push(o.speed.note ? { ...sp, how: `${sp.how} (${o.speed.note})` } : sp);
   }
   lines.push(...(o.bonuses ?? []));

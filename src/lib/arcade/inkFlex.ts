@@ -565,8 +565,8 @@ export const INK_V19_STD: StdSpec = {
   rev: 19,
   parts: [
     { key: "core", label: "Coins potted", max: CORE_MAX, how: "12 for each level’s coin in the pot" },
-    { key: "ink", label: "Ink efficiency", max: INK_MAX, how: "5 for each coin potted within its ink par, less for more ink" },
-    { key: "speed", label: "Completion speed", max: SPEED_MAX, how: `pot all ten with ${INK_FLEX_LEVELS.normal.speedFullLeftS} s left for all of it, falling to 0 at the buzzer` },
+    { key: "ink", label: "Ink efficiency", max: INK_MAX, how: "5 for each coin potted within its ink target, less for more ink" },
+    { key: "speed", label: "Completion speed", max: SPEED_MAX, how: `pot all ten with ${INK_FLEX_LEVELS.normal.speedFullLeftS} s left for all of it (Hard ${INK_FLEX_LEVELS.hard.speedFullLeftS} s, Expert ${INK_FLEX_LEVELS.expert.speedFullLeftS} s), falling to 0 at the buzzer` },
   ],
 };
 
