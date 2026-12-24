@@ -12,6 +12,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
+import { usesArcadeClock } from "../src/lib/duel/catalogue";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
 import { describe, Driver, FIXTURE_DIR, fixturePath, VIEW, type Play } from "./staged-demos/lib";
@@ -39,6 +40,15 @@ try {
       // A touch's own time follows the page's clock, stopped with it (a flick's speed is read from it).
       Object.defineProperty(Event.prototype, "timeStamp", { configurable: true, get: () => performance.now() });
     }, ONBOARDING_KEY);
+    // Nothing looks at an arcade round while it is recorded, and painting it in software is most of the time it takes.
+    if (!look && usesArcadeClock(game as PuzzleType))
+      await context.addInitScript(() => {
+        const off = (proto: object | undefined, names: string[]) => {
+          for (const name of names) if (proto && name in proto) Object.defineProperty(proto, name, { configurable: true, writable: true, value: () => undefined });
+        };
+        off(globalThis.CanvasRenderingContext2D?.prototype, ["drawImage", "fill", "stroke", "fillRect", "strokeRect", "fillText", "strokeText"]);
+        for (const gl of [globalThis.WebGLRenderingContext?.prototype, globalThis.WebGL2RenderingContext?.prototype]) off(gl, ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements"]);
+      });
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e.message).split("\n")[0]!));

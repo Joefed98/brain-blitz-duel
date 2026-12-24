@@ -5,13 +5,12 @@
  *
  *   bun scripts/staged-demos-watch.ts <game ...> [--out=<dir>] [--view=390x844] [--url=http://127.0.0.1:5397]
  *
- * The dev server is one already running on a throwaway local database (bun scripts/pattern-demos-serve.ts [port]); each demo
+ * The server is one already running on a throwaway local database (bun scripts/staged-demos-serve.ts [port]); each demo
  * is saved into it first, through the app's own save (staged-demos-save.ts), so what plays is what Joe's save will show.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "playwright";
 
-import { usesArcadeClock } from "../src/lib/duel/catalogue";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
@@ -79,7 +78,8 @@ async function compareBoxes(page: Page, game: string): Promise<string[]> {
 
 async function watch(page: Page, f: StagedFixture, errors: string[]): Promise<Shot[]> {
   const type = f.game as PuzzleType;
-  const stepped = usesArcadeClock(type);
+  // The clock stands still between looks, so a busy machine misses nothing.
+  const stepped = true;
   await page.addInitScript((key) => localStorage.setItem(key, "1"), ONBOARDING_KEY);
   await page.routeWebSocket(() => true, () => undefined);
   await onlyLocal(page);
@@ -101,8 +101,9 @@ async function watch(page: Page, f: StagedFixture, errors: string[]): Promise<Sh
   const first = await read();
   let want = f.log.clips.flatMap((clip, i) => moments(clip, perClip).map((m) => ({ ...m, clip: i, turn: i + 1 })));
   want = want.map((w) => (w.turn < first[0] || (w.turn === first[0] && w.ms < first[2] + 30) ? { ...w, turn: w.turn + n } : w)).sort((a, b) => a.turn - b.turn || a.ms - b.ms);
-  const deadline = Date.now() + 100_000;
-  for (const w of want) {
+  const deadline = Date.now() + 330_000;
+  for (let i = 0; i < want.length; i++) {
+    const w = want[i]!;
     for (;;) {
       if (Date.now() > deadline) throw new Error("watching took too long");
       const [turn, , ms] = await read();
@@ -110,6 +111,13 @@ async function watch(page: Page, f: StagedFixture, errors: string[]): Promise<Sh
       const left = turn === w.turn ? w.ms - ms : 120;
       if (stepped) await page.clock.runFor(Math.max(16, Math.min(500, Math.floor(left / 16) * 16)));
       else await page.waitForTimeout(Math.max(5, Math.min(120, left - 25)));
+    }
+    // Gone by before we looked (a slow start): seen on the next loop instead.
+    const [turn, , at] = await read();
+    if (w.turn <= n && (turn > w.turn || at > w.ms + 150)) {
+      want.push({ ...w, turn: w.turn + n });
+      want = [...want.slice(0, i + 1), ...want.slice(i + 1).sort((a, b) => a.turn - b.turn || a.ms - b.ms)];
+      continue;
     }
     if (w.clip === 0 && (w.why === "in" || (w.why === "press" && different.length))) {
       // The least that differs of a few looks: an entrance still moving is not a difference.

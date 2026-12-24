@@ -67,7 +67,9 @@ const server = spawn("node", [`${APP_DIR}/server/index.mjs`], {
 });
 console.log(`serving on http://127.0.0.1:${port}`);
 const stop = async () => {
+  setTimeout(() => server.kill("SIGKILL"), 1500);
   server.kill();
+  await new Promise((r) => setTimeout(r, 1600));
   await rest.stop();
   db.stop();
   process.exit(0);

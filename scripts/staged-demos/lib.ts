@@ -124,7 +124,17 @@ const PAGE_SIDE = `(async ({ engine }) => {
     sd.encode = mod.encodeInputEvents;
     mod.holdInputsTo({ event: (e, log) => { sd.log = log; return true; }, tap: (t, log) => { sd.taps = log; return true; } });
   }
-  sd.now = () => (engine ? (sd.state()?.tick ?? 0) * (1000 / 60) : (sd.clock ?? performance.now()));
+  // An arcade round's time is its sim's; once the round is over the sim stands still and the wall's runs on (StagedDemo.tsx,
+  // demoFeed.ts DEMO_STILL_MS).
+  const still = { tick: -1, since: 0 };
+  const simNow = () => {
+    const tick = sd.state()?.tick ?? Math.max(0, still.tick);
+    if (tick !== still.tick) Object.assign(still, { tick, since: performance.now() });
+    const past = performance.now() - still.since;
+    return tick * (1000 / 60) + (past > 400 ? past : 0);
+  };
+  if (engine) setInterval(simNow, 50);
+  sd.now = () => (engine ? simNow() : (sd.clock ?? performance.now()));
   const note = (kind) => (e) => {
     if (!e.isTrusted || !e.isPrimary) return;
     const r = region.getBoundingClientRect();
@@ -286,7 +296,7 @@ export class Driver {
   private async closeRun(): Promise<void> {
     const run = await this.page.evaluate(() => {
       const sd = (window as Loose).__sd;
-      const tick = sd.state()?.tick ?? 0;
+      const tick = sd.state()?.tick ?? Math.max(0, still.tick);
       return { tick, field: sd.taps ? sd.taps.join(",") : sd.log ? sd.encode(sd.log) : "" };
     });
     this.runs.push(`${(this.puzzle as { seed?: number }).seed ?? 0}|0|${run.field}|${run.tick}|`);

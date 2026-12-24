@@ -37,6 +37,9 @@ export const demoFeedOn = (): boolean => feed !== null;
 /** The sim tick the demo has reached (the last one the stage asked an input for), or null with no feed. */
 export const demoFeedTick = (): number | null => (feed && !feed.cut ? feed.tick : null);
 
+/** How long a sim stands on one tick before it counts as over (a hit-stop is far shorter). */
+export const DEMO_STILL_MS = 400;
+
 /** Once per cut: the state to carry on from (the stage then starts an empty log). Null at every other tick. */
 export function demoCut(): { state: unknown } | null {
   if (!feed?.cut) return null;

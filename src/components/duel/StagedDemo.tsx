@@ -8,7 +8,7 @@ import { usePuzzleRejections } from "@/components/puzzles/usePuzzleRejections";
 import { usePuzzleSurfaces } from "@/components/puzzles/usePuzzleSurfaces";
 import { GameColumnLayout } from "@/components/puzzles/gameColumn";
 import { PuzzleFrameHost } from "@/components/frame/PuzzleFrame";
-import { startDemoFeed, stopDemoFeed, demoFeedTick } from "@/lib/arcade/demoFeed";
+import { startDemoFeed, stopDemoFeed, demoFeedTick, DEMO_STILL_MS } from "@/lib/arcade/demoFeed";
 import { TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 import { canvasRatio, setArenaAwake } from "@/lib/battery";
@@ -159,6 +159,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
   const replies = useRef({ words: 0, moves: 0 });
   // The recorded finger, kept across clips that follow straight on.
   const finger = useRef<{ captured: Element | null; pressedOn: Element | null; down: { x: number; y: number } | null }>({ captured: null, pressedOn: null, down: null });
+  const begun = useRef(false);
   const callbacks = useRef({ onReady, onCaption });
   callbacks.current = { onReady, onCaption };
 
@@ -309,11 +310,29 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
     };
     const fresh = !engine && !current.on;
 
+    let still = { tick: -1, since: 0 };
+    // How long a cut's fresh stage took to draw itself: its touches wait for it.
+    let late = 0;
     const loop = () => {
-      if (fresh && frames === 0) settle();
+      // The first showing's clock starts when its screen is really up, or a slow load would swallow the first touches.
+      if (!start && !begun.current) {
+        begun.current = true;
+        if (Date.now() - turn.start > 60) {
+          clearStageState(stateKey);
+          setTurn((t) => ({ ...t, start: Date.now(), mount: t.mount + 1 }));
+          return;
+        }
+      }
+      if (fresh && frames === 0) {
+        late = Math.max(0, Date.now() - turn.start - 60);
+        settle();
+      }
       const tick = demoFeedTick();
       // An arcade clip runs on its sim's own clock (a slow phone's demo plays slower, never out of step with its thumb).
-      const elapsed = start ? (tick === null ? 0 : ((tick - (current.from ?? start.tick)) * 1000) / TICKS_PER_SECOND) : Date.now() - turn.start;
+      // Once its round is over the sim stands still, and the clip's last moments run on the wall's.
+      if (tick !== null && tick !== still.tick) still = { tick, since: Date.now() };
+      const past = Date.now() - still.since;
+      const elapsed = start ? (tick === null ? 0 : ((tick - (current.from ?? start.tick)) * 1000) / TICKS_PER_SECOND + (past > DEMO_STILL_MS ? past : 0)) : Date.now() - turn.start - late;
       while (next < current.touches.length && current.touches[next]![1] <= elapsed) {
         const [kind, , x, y] = current.touches[next++]!;
         held.down = kind === 2 ? null : { x, y };
@@ -339,7 +358,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
           held.down = null;
           if (!engine) clearStageState(stateKey);
         }
-        setTurn((t) => ({ id: t.id + 1, clip: last ? 0 : t.clip + 1, start: follows ? t.start + current.ms : Date.now(), mount: follows ? t.mount : t.mount + 1 }));
+        setTurn((t) => ({ id: t.id + 1, clip: last ? 0 : t.clip + 1, start: follows ? t.start + late + current.ms : Date.now(), mount: follows ? t.mount : t.mount + 1 }));
         return;
       }
       frame = requestAnimationFrame(loop);
