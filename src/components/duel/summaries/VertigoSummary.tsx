@@ -4,12 +4,15 @@
  * and over it the run in plain words. Built by watching the server's own replay of this player's stored log
  * (vgSummaryCollector); nothing is sent or stored.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { RunSummaryProps } from "@/components/duel/runSummary";
 import { canvasRatio } from "@/lib/battery";
 import { drawVertigoSummary, vgSummaryHeight } from "@/lib/arcade/vertigoSummary.renderer";
+import { onVertigoArt, preloadVertigoArt, vertigoArtVersion } from "@/lib/arcade/vertigoArt.renderer";
 import { vgSummaryCollector, vgSummaryWords } from "@/lib/arcade/vertigoSummary";
 import { replayVertigoRun } from "@/lib/duel/vertigo";
+
+const noArt = () => 0;
 
 export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
   const data = puzzle.type === "vertigo" ? puzzle : null;
@@ -24,6 +27,9 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
       return null;
     }
   }, [data, myAnswer]);
+  const race = Boolean(sum?.falls);
+  useEffect(() => (race ? preloadVertigoArt() : undefined), [race]);
+  const art = useSyncExternalStore(onVertigoArt, vertigoArtVersion, noArt);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [w, setW] = useState(0);
@@ -47,7 +53,7 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     drawVertigoSummary(ctx, w, h, sum);
-  }, [sum, w, h]);
+  }, [sum, w, h, art]);
   if (!sum) return null;
   const words = vgSummaryWords(sum);
   const total = sum.got.length;

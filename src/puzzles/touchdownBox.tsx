@@ -13,7 +13,7 @@ const cut = (n: number) => `polygon(${n}px 0, calc(100% - ${n}px) 0, 100% ${n}px
 /** The stored parts' names as they are lettered on the panel (a column is 48 px wide). */
 const LETTERED: Record<string, string> = { Landings: "Pads", Precision: "Aim", Efficiency: "Fuel" };
 const CELLS = 9;
-const SWEEP = 250;
+const SWEEP = 210;
 
 function Gauge({ share, still }: { share: number; still: boolean }) {
   const long = 2 * Math.PI * 20 * (SWEEP / 360);
@@ -21,7 +21,13 @@ function Gauge({ share, still }: { share: number; still: boolean }) {
   const move = still ? undefined : { transition: "transform 700ms cubic-bezier(0.2, 0.8, 0.3, 1), stroke-dashoffset 700ms cubic-bezier(0.2, 0.8, 0.3, 1)" };
   return (
     <svg aria-hidden="true" width={58} height={58} viewBox="-29 -29 58 58" style={{ position: "absolute", left: 207, top: 27 }}>
-      <circle r={27} fill="#120F2C" stroke={MINT} strokeWidth={1.8} />
+      <defs>
+        <radialGradient id="td-gauge-glass" cx="45%" cy="0%" r="85%">
+          <stop stopColor="#4C5F86" />
+          <stop offset="1" stopColor="#120F2C" />
+        </radialGradient>
+      </defs>
+      <circle r={27} fill="url(#td-gauge-glass)" stroke={MINT} strokeWidth={1.8} />
       <g fill="none" strokeWidth={3} transform={`rotate(${90 + (360 - SWEEP) / 2})`}>
         <circle r={20} stroke="#3A3C5C" strokeDasharray={`${long} ${round}`} />
         <circle r={20} stroke={MINT} strokeDasharray={`${long} ${round}`} strokeDashoffset={long * (1 - share)} style={move} />
@@ -66,8 +72,8 @@ export function TouchdownBox() {
       <div style={{ position: "absolute", left: 59, top: 10, width: 216, height: 92, clipPath: cut(13), background: "linear-gradient(180deg, #A9D2E6, #4C5F86 70%, #2E3A60)" }}>
         <div style={{ position: "absolute", inset: 4, clipPath: cut(11), background: "repeating-linear-gradient(180deg, #06251F 0 2px, #0B3A30 2px 4px)" }} />
       </div>
-      <div aria-label={score.text} style={{ position: "absolute", left: 69, top: 18, width: 136, height: 76, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", color: MINT, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", textShadow: "0 0 10px rgba(88,255,176,0.45)" }}>
-        <FitText px={score.pending ? 20 : 58}>{score.text}</FitText>
+      <div aria-label={score.text} style={{ position: "absolute", left: 69, top: 18, width: 136, height: 76, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", color: MINT, fontWeight: 700, lineHeight: 1, fontVariantNumeric: "tabular-nums", textShadow: "0 0 10px rgba(88,255,176,0.2)" }}>
+        <FitText px={score.pending ? 20 : 56} style={score.pending ? undefined : { transform: "scaleX(0.9)" }}>{score.text}</FitText>
       </div>
       <Gauge share={lit ? share : 0} still={still} />
       <div style={{ position: "absolute", left: 69, top: 102, width: 196, display: "flex", justifyContent: "space-evenly" }}>
@@ -83,7 +89,7 @@ export function TouchdownBox() {
                 ))}
               </div>
               <div style={{ width: 49, height: 22, marginTop: 7, display: "grid", placeItems: "center", color: MINT, fontWeight: 800, fontVariantNumeric: "tabular-nums", ...settle(on, still, "none", 200) }}>
-                <FitText px={19}>{part.text}</FitText>
+                <FitText px={20} style={{ transform: "scaleX(0.87)" }}>{part.text}</FitText>
               </div>
               <div style={{ width: 47, height: 20, display: "grid", placeItems: "center", color: "#FFFFFF", fontWeight: 800, textTransform: "uppercase" }}>
                 <FitText px={13.5}>{LETTERED[part.name] ?? part.name}</FitText>
@@ -94,7 +100,7 @@ export function TouchdownBox() {
       </div>
       <div style={{ position: "absolute", left: 56, top: 224, width: 222, height: 42, background: "#06231C", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", color: AMBER, fontWeight: 800, lineHeight: 1.1, textTransform: "uppercase", ...settle(step >= 5, still, "translateY(-8px)") }}>
         <div style={{ width: 208 }}>
-          <FitText px={15.5}>{line}</FitText>
+          <FitText px={15.5} style={{ letterSpacing: "0.04em", transform: "scaleX(0.9)" }}>{line}</FitText>
         </div>
       </div>
       <button
@@ -102,7 +108,7 @@ export function TouchdownBox() {
         onClick={button.onPress}
         style={{ position: "absolute", left: 90, top: 276, width: 154, height: 52, padding: "5px 7px 7px", border: 0, clipPath: cut(9), background: "linear-gradient(180deg, #E08FC6, #8A4A80)", color: "#07211B", fontWeight: 800, fontSize: 17, textTransform: "uppercase", ...settle(step >= 6, still, "translateY(16px)") }}
       >
-        <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", clipPath: cut(6), background: MINT }}>{button.label}</span>
+        <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", clipPath: cut(6), background: MINT }}><FitText px={17} style={{ transform: "scaleX(0.86)" }}>{button.label}</FitText></span>
       </button>
     </div>
   );

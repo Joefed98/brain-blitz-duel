@@ -638,7 +638,7 @@ function winFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
   // The way out: across, then up to a place clear of the box.
   const up = v.H * 0.126;
   const side = from.x < v.W * 0.52 ? 1 : -1;
-  const to = { x: clamp(from.x + side * 84 * u, 90 * u, v.W - 90 * u), y: up };
+  const to = { x: v.W * 0.54, y: up };
   const bend = { x: clamp(from.x + side * 130 * u, 40 * u, v.W - 40 * u), y: lerp(from.y, up, 0.12) };
   const way = (k: number): Point => {
     const q = clamp(k);
@@ -683,7 +683,7 @@ function winFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
   const flare = smooth(0.45, 0.85, t) * (1 - smooth(1.75, 2.35, t));
   glow(ctx, h.x, h.y, 150 * u, "#FFB01E", 0.85 * flare);
   glow(ctx, h.x, h.y, 74 * u, "#FFD96A", 0.9 * ball);
-  glow(ctx, h.x, h.y, 42 * u, "#FFFFFF", lerp(1.9, 1.2, flare) * ball);
+  glow(ctx, h.x, h.y, 42 * u, "#FFFFFF", lerp(0.85, 1.2, flare) * ball);
   if (flare > 0.01) starburst(ctx, h.x, h.y, 118 * u * flare, 0.95 * Math.min(1, flare * 1.5), "#FFD27A");
   star(ctx, h.x, h.y, lerp(32, 86, flare) * u * lerp(0.5, 1, ball), true);
   // The captured star comes to the head.
@@ -724,8 +724,13 @@ function rockFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
   }
   const N = 13;
   const seed = cell + 5;
+  // At a side impact let more of the fracture fan travel into the board.
+  // The two outermost rays still meet the edge at the actual impact.
+  const edge = 1 - smooth(0, 110 * u, Math.min(p.x, v.W - p.x));
+  const inward = p.x < v.W / 2 ? 0 : Math.PI;
   for (let i = 0; i < N; i++) {
-    const q0 = ((i + 0.25 + 0.5 * hash(i, seed)) * TAU) / N;
+    const spoke = (i + 0.25 + 0.5 * hash(i, seed)) / N - 0.5;
+    const q0 = inward + spoke * TAU * (1 - 0.38 * edge);
     const far = (190 + 150 * hash(i, seed + 1)) * u;
     const grown = easeOut((t - 0.5 - 0.12 * hash(i, seed + 2)) / 1.25) * far;
     if (grown < 6 * u) continue;
