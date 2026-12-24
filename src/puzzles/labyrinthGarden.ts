@@ -94,8 +94,8 @@ export function paintGarden(ctx: Ctx, m: GardenMaze, f: GardenFit, ratio: number
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.fillStyle = "#09201a";
   ctx.fillRect(0, 0, f.w, f.h);
-  for (let i = (f.w * f.h) / 60; i > 0; i--) {
-    ctx.fillStyle = rand() < 0.5 ? "rgba(255,255,255,0.025)" : "rgba(0,0,0,0.14)";
+  for (let i = (f.w * f.h) / 9; i > 0; i--) {
+    ctx.fillStyle = rand() < 0.5 ? "rgba(120,200,170,0.05)" : "rgba(0,0,0,0.2)";
     ctx.fillRect(rand() * f.w, rand() * f.h, 1, 1);
   }
   // The sand bed on its wooden edge.
@@ -108,7 +108,12 @@ export function paintGarden(ctx: Ctx, m: GardenMaze, f: GardenFit, ratio: number
   ctx.fillStyle = "#6d4f2a";
   plate(0, 8);
   ctx.fill();
-  ctx.fillStyle = "#a27d4c";
+  // Its lip catches the light along the top and the left.
+  const lip = ctx.createLinearGradient(f.x, f.y, f.x + gw * 0.5, f.y + gh);
+  lip.addColorStop(0, "#c39b67");
+  lip.addColorStop(0.4, "#b08853");
+  lip.addColorStop(1, "#8f6a3c");
+  ctx.fillStyle = lip;
   plate(0.6, 7.5);
   ctx.fill();
   const sand = ctx.createLinearGradient(0, f.y, 0, f.y + gh);
@@ -118,10 +123,17 @@ export function paintGarden(ctx: Ctx, m: GardenMaze, f: GardenFit, ratio: number
   ctx.fillStyle = sand;
   plate(2.4, 6);
   ctx.fill();
+  const shine = ctx.createLinearGradient(f.x - EDGE, f.y - EDGE, f.x + gw * 0.4, f.y + gh * 0.4);
+  shine.addColorStop(0, "rgba(255,240,205,0.95)");
+  shine.addColorStop(1, "rgba(255,240,205,0)");
+  ctx.strokeStyle = shine;
+  ctx.lineWidth = 1.2;
+  plate(3, 5.6);
+  ctx.stroke();
   ctx.save();
   plate(2.4, 6);
   ctx.clip();
-  const specks: [string, number, number][] = [["rgba(255,248,222,0.16)", 9, 1], ["rgba(96,70,34,0.11)", 9, 1], ["rgba(92,66,34,0.42)", 420, 1.5], ["rgba(255,247,220,0.5)", 520, 1.5]];
+  const specks: [string, number, number][] = [["rgba(255,248,222,0.17)", 3, 0.7], ["rgba(96,70,34,0.15)", 3, 0.7], ["rgba(96,68,34,0.36)", 560, 1.15], ["rgba(255,247,220,0.4)", 900, 1.1]];
   for (const [colour, each, size] of specks) {
     ctx.fillStyle = colour;
     for (let i = (gw * gh) / each; i > 0; i--) ctx.fillRect(f.x - EDGE + rand() * (gw + 2 * EDGE), f.y - EDGE + rand() * (gh + 2 * EDGE), size, size * (0.6 + rand() * 0.6));
@@ -150,24 +162,38 @@ export function paintGarden(ctx: Ctx, m: GardenMaze, f: GardenFit, ratio: number
   line("#123e21", wide, 0, 0.3);
   ctx.restore();
   line("#123e21", wide, 0, 0.3);
-  line("#28753a", wide * 0.84, -wide * 0.03, -wide * 0.05);
-  line("#519a43", wide * 0.52, -wide * 0.09, -wide * 0.14);
+  line("#27733a", wide * 0.84, -wide * 0.03, -wide * 0.05);
+  line("#3a8a3e", wide * 0.6, -wide * 0.07, -wide * 0.11);
+  line("#4f9a42", wide * 0.36, -wide * 0.11, -wide * 0.17);
+  // The leaf's fine grain, over the hedges alone.
+  ctx.save();
+  ctx.beginPath();
+  for (const [a, b] of runs) ctx.rect(Math.min(a.x, b.x) - wide * 0.42, Math.min(a.y, b.y) - wide * 0.42, Math.abs(b.x - a.x) + wide * 0.8, Math.abs(b.y - a.y) + wide * 0.8);
+  ctx.clip();
+  const grain: [string, number][] = [["rgba(8,46,22,0.2)", 3], ["rgba(170,220,120,0.13)", 3.6]];
+  for (const [colour, each] of grain) {
+    ctx.fillStyle = colour;
+    for (let i = (gw * gh) / each; i > 0; i--) ctx.fillRect(f.x - wide + rand() * (gw + 2 * wide), f.y - wide + rand() * (gh + 2 * wide), 0.8, 0.8);
+  }
+  ctx.restore();
   const leaf = (p: P, size: number, colour: string) => {
     ctx.fillStyle = colour;
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, size, size * 0.52, rand() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   };
-  const big = 0.7 + wide * 0.09;
+  const big = 0.68 + wide * 0.088;
   for (const [a, b] of runs) {
     const long = Math.hypot(b.x - a.x, b.y - a.y);
     const across = a.x === b.x;
-    for (let i = Math.round((long / wide) * 1.9); i > 0; i--) {
-      const t = rand();
+    let near = rand();
+    for (let i = Math.round((long / wide) * 3.4); i > 0; i--) {
+      // Leaves gather in small clumps: pale ones along the crown, dark ones along the foot.
+      const t = rand() < 0.45 ? clamp(near + ((rand() - 0.5) * wide * 1.6) / long) : (near = rand());
       const lit = rand();
-      const side = lit < 0.62 ? -0.36 + rand() * 0.42 : rand() * 0.42;
+      const side = lit < 0.5 ? -0.42 + rand() * 0.34 : 0.1 + rand() * 0.36;
       const p = { x: a.x + (b.x - a.x) * t + (across ? side * wide : 0), y: a.y + (b.y - a.y) * t + (across ? 0 : side * wide) };
-      leaf(p, big * (0.65 + rand() * 0.7), lit < 0.22 ? "#c0dc74" : lit < 0.62 ? "#86c654" : lit < 0.8 ? "#2a6d34" : "#154927");
+      leaf(p, big * (0.55 + rand() * 0.62), lit < 0.2 ? "#c3dd78" : lit < 0.5 ? "#83c452" : lit < 0.68 ? "#2c7136" : "#134626");
     }
   }
 }
@@ -229,7 +255,7 @@ function bar(ctx: Ctx, from: P, turn: number, long: number, width: number, gold:
   ctx.save();
   ctx.translate(from.x, from.y);
   ctx.rotate(turn);
-  ctx.fillStyle = "#2b1712";
+  ctx.fillStyle = gold ? "#a8721c" : "#2b1712";
   ctx.beginPath();
   ctx.roundRect(-width * 0.2, -width * 0.72, long + width * 0.4, width * 1.44, width * 0.5);
   ctx.fill();
@@ -272,6 +298,22 @@ function gateAt(ctx: Ctx, m: GardenMaze, f: GardenFit, gate: MazeGate, ms: numbe
     // The bar slides out of the ring's post.
     bar(ctx, ring, turn + Math.PI, long * grilleShare(gate, ms), thick, false);
   }
+  // Once it swings open at the win, its posts melt to pale gold.
+  const melt = step(swing, 0.3, 0.9);
+  if (melt > 0) {
+    for (const [p, size] of [[far, 0.42], [ring, 0.42]] as const) {
+      warm(ctx, p, r * 1.8, 0.45 * melt);
+      disc(ctx, p, r * size, `rgba(255,232,160,${melt})`);
+    }
+    ctx.strokeStyle = `rgba(232,164,40,${0.95 * melt})`;
+    ctx.lineWidth = r * 0.28;
+    ctx.beginPath();
+    ctx.arc(ring.x, ring.y, r * 0.74, 0, Math.PI * 2);
+    ctx.stroke();
+    if (melt >= 1) return;
+  }
+  ctx.save();
+  ctx.globalAlpha = 1 - melt;
   ctx.save();
   ctx.shadowColor = "rgba(30,14,4,0.55)";
   ctx.shadowBlur = 5;
@@ -292,6 +334,7 @@ function gateAt(ctx: Ctx, m: GardenMaze, f: GardenFit, gate: MazeGate, ms: numbe
   ctx.stroke();
   disc(ctx, ring, r * 0.48, "#141527");
   disc(ctx, ring, r * 0.18, colour);
+  ctx.restore();
 }
 
 function flag(ctx: Ctx, f: GardenFit, exit: number): void {
@@ -337,26 +380,34 @@ function keyAt(ctx: Ctx, at: P, size: number, colour: string, edge: string, glow
   ctx.scale(size, size);
   const shape = new Path2D();
   shape.arc(-0.27, 0, 0.225, 0, Math.PI * 2);
-  shape.moveTo(-0.06, -0.066);
-  shape.lineTo(0.48, -0.066);
-  shape.lineTo(0.48, 0.2);
-  shape.lineTo(0.38, 0.2);
-  shape.lineTo(0.38, 0.07);
-  shape.lineTo(0.31, 0.07);
-  shape.lineTo(0.31, 0.16);
-  shape.lineTo(0.21, 0.16);
-  shape.lineTo(0.21, 0.066);
-  shape.lineTo(-0.06, 0.066);
+  shape.moveTo(-0.06, -0.068);
+  shape.lineTo(0.44, -0.068);
+  shape.arcTo(0.5, -0.068, 0.5, 0, 0.06);
+  shape.lineTo(0.5, 0.15);
+  shape.arcTo(0.5, 0.21, 0.44, 0.21, 0.055);
+  shape.arcTo(0.38, 0.21, 0.38, 0.15, 0.055);
+  shape.lineTo(0.36, 0.09);
+  shape.lineTo(0.31, 0.09);
+  shape.arcTo(0.31, 0.18, 0.25, 0.18, 0.05);
+  shape.arcTo(0.19, 0.18, 0.19, 0.1, 0.05);
+  shape.lineTo(0.18, 0.068);
+  shape.lineTo(-0.06, 0.068);
   shape.closePath();
   ctx.lineJoin = "round";
   ctx.strokeStyle = edge;
   ctx.lineWidth = 0.1;
+  if (glow) {
+    ctx.shadowColor = "rgba(40,20,4,0.6)";
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 2;
+  }
   ctx.stroke(shape);
+  ctx.shadowColor = "transparent";
   ctx.fillStyle = colour;
   ctx.fill(shape);
   ctx.fillStyle = edge;
   ctx.beginPath();
-  ctx.arc(-0.27, 0, 0.095, 0, Math.PI * 2);
+  ctx.arc(-0.27, 0, 0.112, 0, Math.PI * 2);
   ctx.fill();
   if (glow) {
     ctx.strokeStyle = "rgba(255,255,236,0.85)";
@@ -373,7 +424,7 @@ function keysRow(ctx: Ctx, f: GardenFit, taken: number, all: number): void {
   for (let i = 0; i < all; i++) {
     const at = { x: f.w / 2 + (i - (all - 1) / 2) * 38, y: f.keysY };
     const got = i < taken;
-    disc(ctx, at, 13, "#0b1a17");
+    disc(ctx, at, 13, got ? "#231a0c" : "#0b1a17");
     ctx.strokeStyle = got ? "#f3c04a" : "#5f8c7e";
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -386,6 +437,7 @@ function keysRow(ctx: Ctx, f: GardenFit, taken: number, all: number): void {
 function marble(ctx: Ctx, at: P, r: number, halo: string, wide = 2.3): void {
   const g = ctx.createRadialGradient(at.x, at.y, r * 0.6, at.x, at.y, r * wide);
   g.addColorStop(0, halo);
+  g.addColorStop(0.55, halo.replace(/[\d.]+\)$/, (a) => `${parseFloat(a) * 0.62})`));
   g.addColorStop(1, halo.replace(/[\d.]+\)$/, "0)"));
   ctx.fillStyle = g;
   ctx.fillRect(at.x - r * wide, at.y - r * wide, r * wide * 2, r * wide * 2);
@@ -461,10 +513,10 @@ export function drawGarden(ctx: Ctx, ground: CanvasImageSource, m: GardenMaze, f
   if (won) goldRoute(ctx, m, f, now.path, pts, lit, front, s);
   for (const cell of m.keys) {
     if (now.taken.includes(cell)) continue;
-    const size = Math.min(36, Math.max(28, f.cw * 1.9));
+    const size = Math.min(44, Math.max(32, f.cw * 2.5));
     const c = centre(f, cell);
     const inside = (v: number, from: number, long: number) => Math.max(from + size * 0.36, Math.min(from + long - size * 0.36, v));
-    keyAt(ctx, { x: inside(c.x, f.x, f.cw * f.cols), y: inside(c.y, f.y, f.ch * f.rows) }, size, "#ffe92f", "#3f3006", "rgba(255,226,40,0.62)");
+    keyAt(ctx, { x: inside(c.x, f.x, f.cw * f.cols), y: inside(c.y, f.y, f.ch * f.rows) }, size, "#ffe92f", "#33121a", "rgba(255,226,40,0.66)");
   }
   keysRow(ctx, f, now.taken.length, m.keys.length);
   if (lost) dusk(ctx, m, f, pts, at, r, wide, s, now.exitShown);
@@ -519,12 +571,12 @@ function star(ctx: Ctx, at: P, r: number): void {
 /** The gold's strokes, widest first: a glow that dies away evenly, then the line from amber to white. */
 const GOLD = [
   ...Array.from({ length: 9 }, (_, i) => ["rgba(255,190,10,0.1)", 2.5 - i * 0.17] as const),
-  ["#ffb907", 0.98],
-  ["#ffc820", 0.82],
-  ["#ffd93f", 0.68],
-  ["#ffe86e", 0.54],
-  ["#fff5ac", 0.4],
-  ["#fffee6", 0.26],
+  ["#f7ab00", 1.02],
+  ["#ffba0c", 0.88],
+  ["#ffcf2c", 0.72],
+  ["#ffe05a", 0.58],
+  ["#fff08e", 0.44],
+  ["#fffce0", 0.24],
 ] as const;
 
 /** Gold runs the route from the entrance; blossom opens on the hedges beside it as it passes. */
@@ -545,8 +597,8 @@ function goldRoute(ctx: Ctx, m: GardenMaze, f: GardenFit, path: readonly number[
   ctx.fillStyle = "#fffef0";
   const turns = corners(lit);
   turns.forEach((p, i) => {
-    disc(ctx, p, wide * 0.27, "#fffbd0");
-    if (i % 5 === 0) star(ctx, p, wide * (0.5 + 0.28 * swell));
+    disc(ctx, p, wide * 0.36, "#fff6ae");
+    if (i % 5 === 0) star(ctx, p, wide * (0.62 + 0.3 * swell));
   });
   // Blossom: on a hedge beside every few cells of the route, the same places every time.
   const every = Math.max(3, Math.round(pts.length / 17));
@@ -567,31 +619,39 @@ function goldRoute(ctx: Ctx, m: GardenMaze, f: GardenFit, path: readonly number[
     const at = { x: c.x + (side === MAZE_W ? -f.cw / 2 : side === MAZE_E ? f.cw / 2 : 0), y: c.y + (side === MAZE_N ? -f.ch / 2 : side === MAZE_S ? f.ch / 2 : 0) };
     const born = FRONT_FROM + FRONT_FOR * reach;
     const grow = step(s, born, 0.35);
-    blossom(ctx, at, wideOf * grow * (1 + 0.75 * swell), n % 3 === 0 ? PINK : BUTTER, (cell % 5) * 0.4);
+    // Each leans its own way, a little off the hedge's middle.
+    at.x += (((cell * 13) % 7) - 3) * 0.6;
+    at.y += (((cell * 5) % 7) - 3) * 0.6;
+    blossom(ctx, at, wideOf * grow * (1 + 0.86 * swell), n % 3 === 0 ? PINK : BUTTER, (cell % 7) * 0.33 + 0.25 * swell);
     n++;
   }
 }
 
-const PINK = ["#e04a72", "#ff7a9c", "#ffd98a"] as const;
-const BUTTER = ["#d9a93a", "#ffdf78", "#fff0b8"] as const;
+const PINK = ["#d94a70", "#ff7898", "#fff3b4"] as const;
+const BUTTER = ["#d8b04a", "#ffe07c", "#fff7cc"] as const;
 
 export function blossom(ctx: Ctx, at: P, r: number, [edge, petal, eye]: readonly [string, string, string], turn: number): void {
   if (r < 0.4) return;
   ctx.save();
   ctx.translate(at.x, at.y);
   ctx.rotate(turn);
-  for (const [colour, grow] of [[edge, 1.09], [petal, 1]] as const) {
+  disc(ctx, { x: 0, y: 0 }, r * 0.34, petal);
+  for (const [colour, grow] of [[edge, 1.07], [petal, 1]] as const) {
     ctx.fillStyle = colour;
+    // A soft shadow under the whole flower, with the first pass.
+    ctx.shadowColor = colour === edge ? "rgba(60,34,8,0.6)" : "transparent";
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 1.5;
     for (let i = 0; i < 5; i++) {
       ctx.rotate((Math.PI * 2) / 5);
       ctx.beginPath();
-      ctx.ellipse(0, -r * 0.56, r * 0.36 * grow, r * 0.45 * grow, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -r * 0.6, r * 0.33 * grow, r * 0.46 * grow, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   }
   ctx.restore();
-  disc(ctx, at, r * 0.3, "#a3522a");
-  disc(ctx, { x: at.x + r * 0.03, y: at.y - r * 0.03 }, r * 0.21, eye);
+  disc(ctx, at, r * 0.29, "#b0602e");
+  disc(ctx, { x: at.x + r * 0.03, y: at.y - r * 0.03 }, r * 0.22, eye);
 }
 
 function warm(ctx: Ctx, at: P, r: number, alpha: number): void {
@@ -635,8 +695,8 @@ function flagUp(ctx: Ctx, f: GardenFit, foot: P, s: number): void {
   const open = 0.42 * step(s, 0.7, 0.3) + 0.58 * step(s, 1.7, 0.4);
   const burst = pulse(s, 1.72, 1.6);
   if (burst > 0) {
-    warm(ctx, { x: top.x, y: top.y + 18 }, 74, burst);
-    rays(ctx, { x: top.x, y: top.y + 18 }, 8, 60, 44, burst * 0.75);
+    warm(ctx, { x: top.x, y: top.y + 22 }, 78, burst * 0.85);
+    rays(ctx, { x: top.x, y: top.y + 24 }, 14, 66, 52, burst * 0.8);
   }
   ctx.strokeStyle = "#8a5510";
   ctx.lineWidth = 3;
@@ -695,7 +755,7 @@ function dusk(ctx: Ctx, m: GardenMaze, f: GardenFit, pts: readonly P[], at: P, r
   const shade = (day: number, night: number, low: number) => Math.round(mix(mix(day, night, fall), low, deep * 0.55));
   ctx.save();
   ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = `rgb(${shade(255, 128, 86)},${shade(255, 134, 102)},${shade(255, 146, 134)})`;
+  ctx.fillStyle = `rgb(${shade(255, 121, 80)},${shade(255, 126, 96)},${shade(255, 137, 126)})`;
   ctx.fillRect(0, 0, f.w, f.h);
   // The shadows and the hedges take the night's blue.
   ctx.globalCompositeOperation = "screen";
@@ -704,11 +764,7 @@ function dusk(ctx: Ctx, m: GardenMaze, f: GardenFit, pts: readonly P[], at: P, r
   ctx.restore();
   if (exitShown) {
     const c = centre(f, m.exit);
-    warm(ctx, c, 76, 0.62 * step(s, 0.35, 1));
-    ctx.save();
-    ctx.globalAlpha = 0.28;
-    flag(ctx, f, m.exit);
-    ctx.restore();
+    warm(ctx, c, 78, 0.78 * step(s, 0.35, 1));
   }
   const slim = mix(1, 0.8, fall);
   trail(ctx, pts, wide * slim, [["#0a2140", 1.06], ["#2fb4e2", 0.66], ["#8fe6fd", 0.52], ["#f4fdff", 0.3]]);
@@ -723,10 +779,10 @@ function dusk(ctx: Ctx, m: GardenMaze, f: GardenFit, pts: readonly P[], at: P, r
     });
     ctx.restore();
   }
-  marbleGlow(ctx, at, r * (4 + 2 * deep), 0.45 * fall);
+  marbleGlow(ctx, at, r * (4.4 + 2.6 * deep), 0.62 * fall);
   const ring = (radius: number, alpha: number) => {
     if (alpha <= 0) return;
-    ctx.strokeStyle = `rgba(150,226,255,${alpha})`;
+    ctx.strokeStyle = `rgba(166,234,255,${alpha})`;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(at.x, at.y, radius, 0, Math.PI * 2);
