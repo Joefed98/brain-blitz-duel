@@ -25,9 +25,11 @@ export function AscendBox() {
   return (
     <div className="ascend-box" data-still={box.still ? "" : undefined} data-counting={counting ? "" : undefined} data-result={box.outcome.result}>
       <svg className="ascend-box-flag" viewBox="0 0 48 50" aria-hidden="true">
-        <circle cx="5" cy="4" r="4" fill="#d8fdff" opacity="0.5" />
+        <radialGradient id="ascend-flag-glint"><stop offset="0" stopColor="#f2ffff" stopOpacity="0.95" /><stop offset="0.35" stopColor="#8ff4ff" stopOpacity="0.5" /><stop offset="1" stopColor="#6ff2ff" stopOpacity="0" /></radialGradient>
         <path d="M5 3v47" stroke="#ffd75c" strokeWidth="4" />
         <path d="M7 4.5 48 14 7 25z" fill="#6ff2ff" />
+        <circle cx="5" cy="3" r="17" fill="url(#ascend-flag-glint)" />
+        <ellipse cx="5" cy="3" rx="24" ry="1.1" fill="#e9ffff" opacity="0.75" />
       </svg>
       <div className="ascend-stone s1"><Climb /><strong className="ascend-box-score" data-words={box.score.shown === null ? "" : undefined}>{box.score.text}</strong></div>
       <div className="ascend-stone s2">

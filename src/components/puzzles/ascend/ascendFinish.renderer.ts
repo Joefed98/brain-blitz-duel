@@ -15,6 +15,8 @@ export interface FinishScene {
   h: number;
   /** The coin the light starts from (the last one tapped). */
   last: number;
+  /** The reshuffle dial's strip over the coins, px (0 without one). */
+  strip: number;
 }
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const ramp = (p: number, a: number, b: number) => { const t = clamp((p - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -30,16 +32,15 @@ function halo(c: Ctx, x: number, y: number, r: number, rgb: string, alpha: numbe
   c.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
 
-/** A wedge of light from (x, y) towards `angle` (radians from straight up). */
-function wedge(c: Ctx, x: number, y: number, from: number, to: number, far: number, near: number, away: number) {
+/** Light upwards from (x, y): `half` px either side at its foot, out to the two angles (radians from straight up), gone by `far`. */
+function beam(c: Ctx, x: number, y: number, half: number, from: number, to: number, far: number, alpha: number) {
   const g = c.createRadialGradient(x, y, 0, x, y, far);
-  g.addColorStop(0, `rgba(${GOLD}, ${near})`);
-  g.addColorStop(0.35, `rgba(${GOLD}, ${away + (near - away) * 0.42})`);
-  g.addColorStop(1, `rgba(${GOLD}, ${away * 0.55})`);
+  for (const [at, share] of [[0, 1], [0.25, 0.86], [0.42, 0.55], [0.6, 0.42], [0.78, 0.26], [1, 0]] as const) g.addColorStop(at, `rgba(${GOLD}, ${alpha * share})`);
   c.beginPath();
-  c.moveTo(x, y);
-  c.lineTo(x + Math.sin(from) * far * 1.4, y - Math.cos(from) * far * 1.4);
-  c.lineTo(x + Math.sin(to) * far * 1.4, y - Math.cos(to) * far * 1.4);
+  c.moveTo(x - half, y);
+  c.lineTo(x - half + Math.sin(from) * far * 1.2, y - Math.cos(from) * far * 1.2);
+  c.lineTo(x + half + Math.sin(to) * far * 1.2, y - Math.cos(to) * far * 1.2);
+  c.lineTo(x + half, y);
   c.closePath();
   c.fillStyle = g;
   c.fill();
@@ -50,19 +51,18 @@ function lit(scene: FinishScene, i: number, p: number): number {
   const a = scene.coins[scene.last]!, b = scene.coins[i]!, d = Math.hypot(a.x - b.x, a.y - b.y) / Math.hypot(scene.w, scene.h);
   return ramp(p, 0.05 + d * 0.42, 0.13 + d * 0.42);
 }
-const RAYS: readonly (readonly [number, number])[] = [[-0.67, -0.57], [-0.315, -0.2], [-0.055, 0.045], [0.215, 0.345]];
+/** The four rays' middles, radians either side of straight up. */
+const RAYS = [-0.35, -0.12, 0.12, 0.345] as const;
 
 export function drawAscendWinBack(c: Ctx, scene: FinishScene, p: number) {
   const { w, h, size } = scene, from = scene.coins[scene.last]!, up = from.y > h * 0.4;
-  const light = ramp(p, 0.08, 0.4) * (1 - 0.42 * ramp(p, 0.62, 0.86)), far = Math.hypot(w, h);
-  // The rays lean towards the middle of the field, up from a low coin and down from a high one.
-  const lean = Math.atan2(w / 2 - from.x, up ? from.y : h - from.y);
+  const light = ramp(p, 0.08, 0.4) * (1 - 0.42 * ramp(p, 0.62, 0.86)), far = Math.max(from.y, h - from.y) * 1.03;
+  // The rays stand straight up from a low coin, and hang from a high one.
   c.save();
   c.translate(from.x, from.y);
   if (!up) c.scale(1, -1);
-  const y = -size * 0.2;
-  wedge(c, 0, y, lean - 0.98, lean + 0.5, far, 0.62 * light, 0.24 * light);
-  for (const [a, b] of RAYS) wedge(c, 0, y, lean + a, lean + b, far, 0.5 * light, 0.3 * light);
+  beam(c, 0, 0, size * 0.08, -0.63, 0.6, far, 0.62 * light);
+  for (const at of RAYS) beam(c, 0, 0, size * 0.11, at - 0.026, at + 0.026, far, 0.42 * light);
   c.restore();
   halo(c, from.x, from.y, size * 3, GOLD, 0.62 * light);
   // The ripple's three rings.
@@ -74,7 +74,7 @@ export function drawAscendWinBack(c: Ctx, scene: FinishScene, p: number) {
     c.strokeStyle = `rgba(255, 205, 96, ${alpha * fade})`;
     c.stroke();
   }
-  scene.coins.forEach((coin, i) => halo(c, coin.x, coin.y, size * 0.95, GOLD, 0.62 * lit(scene, i, p) * (1 - 0.25 * ramp(p, 0.62, 0.86)), 0.3));
+  scene.coins.forEach((coin, i) => halo(c, coin.x, coin.y, size * 0.84, GOLD, 0.46 * lit(scene, i, p) * (1 - 0.25 * ramp(p, 0.62, 0.86)), 0.3));
 }
 
 export function drawAscendWinFront(c: Ctx, scene: FinishScene, p: number) {
@@ -88,7 +88,9 @@ export function drawAscendWinFront(c: Ctx, scene: FinishScene, p: number) {
       return;
     }
     const x = coin.x - size * (last ? 0 : 0.06), y = coin.y - size * (last ? 0.42 : 0.41), half = size * (last ? 1.3 : 0.56) * (1 - 0.42 * settle), a = on * (1 - 0.3 * settle);
-    halo(c, x, y - size * 0.06, size * (last ? 0.5 : 0.31) * (1 - 0.35 * settle), "255, 214, 110", (last ? 0.75 : 0.8) * a);
+    // The last coin's light washes over its own number while it is brightest.
+    if (last) halo(c, x, coin.y - size * 0.12, size * 0.72, "255, 210, 100", 0.76 * on * (1 - 0.74 * settle));
+    else halo(c, x, y - size * 0.06, size * 0.31 * (1 - 0.35 * settle), "255, 214, 110", 0.8 * a);
     const g = c.createLinearGradient(x - half, 0, x + half, 0);
     g.addColorStop(0, "rgba(255, 255, 255, 0)");
     g.addColorStop(0.5, `rgba(255, 255, 255, ${0.85 * a})`);
@@ -107,7 +109,8 @@ export function drawAscendLossBack(c: Ctx, scene: FinishScene, p: number) {
   const { w, h, size } = scene, dim = ramp(p, 0, 0.14) * (1 - ramp(p, 0.5, 0.72)), line = ramp(p, 0.55, 0.84);
   if (dim > 0) {
     c.fillStyle = `rgba(3, 7, 15, ${0.46 * dim})`;
-    c.fillRect(0, 0, w, h);
+    // The dial's strip keeps its light (signed).
+    c.fillRect(0, scene.strip, w, h - scene.strip);
   }
   if (line > 0) {
     const g = c.createRadialGradient(w * 0.42, h * 0.42, 0, w * 0.42, h * 0.42, h * 0.62);

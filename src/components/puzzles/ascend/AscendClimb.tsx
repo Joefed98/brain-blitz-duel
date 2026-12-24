@@ -110,7 +110,7 @@ export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, move
         const go = result === "loss" ? ascendLineUp(p, i, spots.length) : 0, to = line[i]!;
         return { x: at.x + (to.x - at.x) * go, y: at.y + (to.y - at.y) * go, found: i < found };
       });
-      const scene: FinishScene = { coins, size: field.size, w, h, last: spots.length - 1 };
+      const scene: FinishScene = { coins, size: field.size, w, h, last: spots.length - 1, strip: field.dial ? Math.round(field.dial.y * 1.98) : 0 };
       if (result === "win") {
         drawAscendWinBack(a, scene, p);
         drawAscendWinFront(b, scene, p);
