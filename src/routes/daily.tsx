@@ -128,7 +128,7 @@ function closesIn(ms: number): string {
  * 2026: one board); a guest's shows the score alone.
  */
 function stateLine(kind: DailyKind, state: DailyState, place: DailyTopPlace | null): string {
-  if (state.state === "play") return `${DAILY_ROUNDS[kind]} rounds, one go`;
+  if (state.state === "play") return `${DAILY_ROUNDS[kind]} rounds, one go. Each round starts when you tap Ready.`;
   if (state.state === "continue")
     return `${state.roundsDone} of ${DAILY_ROUNDS[kind]} rounds played`;
   const points = `${state.total} ${state.total === 1 ? "point" : "points"}`;
