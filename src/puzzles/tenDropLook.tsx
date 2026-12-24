@@ -66,14 +66,14 @@ export const tdBoxTile = { target: "" };
 export function TenDropBox() {
   const box = usePerformanceBox();
   return (
-    <section className="tdl-box" data-still={box.still || undefined} data-result={box.outcome.result} aria-label="Your round">
+    <section className="tdl-box" data-still={box.still || undefined} data-ready={box.stage === "ready" || undefined} data-result={box.outcome.result} aria-label="Your round">
       {box.still ? null : <span className="tdl-box-was" aria-hidden="true">{tdBoxTile.target}</span>}
       <strong className="tdl-box-score" data-words={/^\d*$/.test(box.score.text) ? undefined : ""}>{box.score.text}</strong>
       <ul className="tdl-box-wells" data-count={box.parts.length}>
         {box.parts.map((part, i) => (
-          <li key={part.name} style={{ "--tdl-i": i } as CSSProperties}>
+          <li key={part.name} data-fact={part.max === null && part.value === null && part.text ? "" : undefined} style={{ "--tdl-i": i } as CSSProperties}>
             <span>
-              <b>{part.shown ?? ""}</b>
+              <b>{part.text}</b>
               <small>{part.name}</small>
             </span>
           </li>

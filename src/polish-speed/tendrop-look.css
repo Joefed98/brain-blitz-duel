@@ -150,6 +150,7 @@
   background: linear-gradient(180deg, #ffffff 0%, #dde4f1 48%, #aab6cf 100%);
 }
 .tdl-box-wells b { font: 900 33px / 28px var(--jz-font); font-stretch: 100%; font-variant-numeric: tabular-nums; min-height: 30px; }
+.tdl-box-wells [data-fact] b { font-size: 21px; font-stretch: 90%; }
 .tdl-box-wells small { font: 650 15.5px / 18px var(--jz-font); white-space: nowrap; }
 .tdl-box-wells[data-count="4"] small { font-size: 12px; }
 .tdl-box-line { position: absolute; inset: 206px 10px auto; margin: 0; min-height: 22px; font: 850 18px / 22px var(--jz-font); font-stretch: 98%; }
@@ -167,11 +168,13 @@
 }
 .tdl-box-button:active { translate: 0 1px; }
 
-.tdl-box:not([data-still]) { animation: tdl-box-up 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.tdl-box:not([data-still]) .tdl-box-was { animation: tdl-box-was 700ms linear both; }
-.tdl-box:not([data-still]) :is(.tdl-box-score, .tdl-box-wells, .tdl-box-line, .tdl-box-button) { animation: tdl-box-in 200ms ease-out 520ms both; }
-.tdl-box:not([data-still]) .tdl-box-wells li > span { animation: tdl-box-slot 260ms cubic-bezier(0.2, 0.8, 0.3, 1.1) calc(640ms + var(--tdl-i) * 260ms) both; }
-.tdl-box:not([data-still]) :is(.tdl-box-line, .tdl-box-button) { animation-delay: 1400ms; }
+.tdl-box:not([data-still]) { animation: tdl-box-up 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.tdl-box:not([data-still]) .tdl-box-was { animation: tdl-box-was 560ms linear both; }
+.tdl-box:not([data-still]) :is(.tdl-box-score, .tdl-box-wells, .tdl-box-line, .tdl-box-button) { animation: tdl-box-in 160ms ease-out 440ms both; }
+.tdl-box:not([data-still]) .tdl-box-wells li > span { animation: tdl-box-slot 220ms cubic-bezier(0.2, 0.8, 0.3, 1.1) calc(480ms + var(--tdl-i) * 120ms) both; }
+.tdl-box:not([data-still]) :is(.tdl-box-line, .tdl-box-button) { animation-delay: 860ms; }
+/* Everything is in: whatever a slow frame left behind settles with it. */
+.tdl-box[data-ready], .tdl-box[data-ready] * { animation: none !important; }
 @keyframes tdl-box-up {
   0% { transform: translateY(70px) scale(0.3) rotate(-10deg); opacity: 0; }
   14% { opacity: 1; }

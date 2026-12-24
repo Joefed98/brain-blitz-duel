@@ -54,7 +54,7 @@ import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 import { drawTenDropLive, tdLaneKeyTarget, tdLaneMap, tdLaneTileAt, tenDropArenaScene } from "@/lib/arcade/tenDrop.renderer";
 import { drawTenDropFoot, tdPlanks, tdSignedLabel, type TdLookView } from "@/lib/arcade/tenDropLook.renderer";
-import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { tdBoxTile, TdClear, TdStrip, TenDropBox } from "./tenDropLook";
 import "@/polish-layout/batch-w-tendrop.css";
@@ -277,6 +277,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
   const [runOver, setRunOver] = useState(false);
+  const ended = useRoundEnd("tendrop") !== null;
   const queueTile = (col: number, hit: { col: number; id: number } | null) => {
     pending.current.push({ t: 0, k: TD_INPUT_TAP_TILE, a: hit?.col ?? col, b: hit?.id ?? TD_TILE_ID_MAX, c: 0, d: 0 });
   };
@@ -363,6 +364,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         (s as TenDropState).cleared >= tdTargetsOf(s as TenDropState) ? "tendrop.solve" : null,
     });
     let seenCleared = 0;
+    let endState: TenDropState | null = null;
     let seenResets = 0;
     let seenRefused = 0;
     let seenGold = 0;
@@ -480,7 +482,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               finish: end ? { win: end.outcome.result === "win", progress: end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1 } : null,
             }
           : undefined;
-        if (ctx) drawTenDropLive(ctx, s, { width, height }, ratio, time, lane, look);
+        // The finish is drawn on the board as the round ended: nothing falls on behind it.
+        if (end) endState ??= structuredClone(s);
+        const shown = (end && endState) || s;
+        if (ctx) drawTenDropLive(ctx, shown, { width, height }, ratio, time, lane, look);
         const under = foot.current;
         const low = look?.foot && under ? under.getContext("2d") : null;
         if (low && under && look) {
@@ -489,7 +494,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             under.width = node.width;
             under.height = footH;
           }
-          drawTenDropFoot(low, s, { width, height }, ratio, tdLaneMap({ width, height }, look.top), true, look);
+          drawTenDropFoot(low, shown, { width, height }, ratio, tdLaneMap({ width, height }, look.top), true, look);
         }
       }
 
@@ -590,7 +595,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         // tenRev 8: the board fills the play screen's box, full width and down to the controls.
         <div data-td-lane="" data-td-look={stream ? "" : undefined} data-arena-slot="" data-arena-fill="" className="td-lane">
           {boardEl}
-          {stream ? <TdClear disabled={hud.total === 0 || locked || runOver} onClear={clearTotal} /> : null}
+          {stream && !ended ? <TdClear disabled={hud.total === 0 || locked || runOver} onClear={clearTotal} /> : null}
         </div>
       ) : (
         /* The world at its own aspect, largest fit, top-anchored (15 Oct 2026, display only; tdView maps through this box). */
@@ -689,5 +694,7 @@ export const tenDropPuzzle: PuzzleDefinition = {
     },
     finishMs: { win: 3_800, loss: 3_400 },
     Box: TenDropBox,
+    // The signed wells. The box reads "Speed" once the shared reader does; until then it shows the stored two.
+    boxParts: ["Targets", "Speed", "Efficiency"],
   }),
 };
