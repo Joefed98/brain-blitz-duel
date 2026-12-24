@@ -451,7 +451,7 @@ function drawGold(c: Ctx, at: Isle, a: number): void {
 
 type Pose = "wait" | "cheer" | "soar" | "crouch";
 /** How tall each pose stands on the 390-wide course. */
-const TALL: Record<Pose, number> = { wait: 92, cheer: 98, soar: 90, crouch: 70 };
+const TALL: Record<Pose, number> = { wait: 86, cheer: 92, soar: 84, crouch: 70 };
 /** The shared final Captain's own drawings (captain2d.renderer.ts). */
 const CAPTAIN: Record<Pose, CaptainDrawing> = { wait: threeQuarter, cheer: celebrate, soar, crouch };
 /** The Captain by the middle of his feet. `side` is which side of the pot he is on: he faces it. `turn` is about his middle. */
@@ -525,12 +525,12 @@ function sinkCoin(c: Ctx, x: number, k: number, r: number, foot: number): void {
 
 /* ================================ The ink bar and the levels (canvas px) ================================ */
 
-function drawHud(c: Ctx, state: InkState, width: number, levels: number, now: number, shine = 0): void {
+function drawHud(c: Ctx, state: InkState, width: number, levels: number, now: number, shine = 0, over = false): void {
   if (width < 340) {
     // A small picture (a reveal, a card): the same bar, scaled with it.
     c.save();
     c.scale(width / 340, width / 340);
-    drawHud(c, state, 340, levels, now, shine);
+    drawHud(c, state, 340, levels, now, shine, over);
     c.restore();
     return;
   }
@@ -541,42 +541,70 @@ function drawHud(c: Ctx, state: InkState, width: number, levels: number, now: nu
   const live = inkLiveNow(state) && !state.dropping && !state.ended;
   const capped = live && state.preInkUsed >= (INK_LIVE_PRE_CAP - 2) * FP;
   const d = seaDeviceScale(c);
-  c.save();
-  c.shadowColor = "rgba(10,20,80,0.5)";
-  c.shadowBlur = 10 * d;
-  c.shadowOffsetY = 3 * d;
-  c.fillStyle = capped ? "#D6263B" : NAVY;
-  c.beginPath();
-  c.roundRect(x, y, w, h, h / 2);
-  c.fill();
-  c.restore();
-  c.save();
-  c.beginPath();
-  c.roundRect(x + 2, y + 2, w - 4, h - 4, (h - 4) / 2);
-  c.clip();
-  const g = c.createLinearGradient(x, 0, x + w, 0);
-  INK.forEach((b, i) => g.addColorStop(i / 6, b));
-  c.fillStyle = g;
-  c.fillRect(x, y, w, h);
-  // What is spent keeps its colour, but unlit; what is left is wet.
-  c.fillStyle = "rgba(14,10,60,0.36)";
-  c.fillRect(x + left, y, w - left, h);
-  c.fillStyle = vgrad(c, y + 2, y + h - 2, "rgba(255,255,255,0.5)", "rgba(255,255,255,0)", "rgba(20,0,60,0.22)");
-  c.fillRect(x, y, left, h);
-  c.fillStyle = "#FFFFFF";
-  if (share > 0) c.fillRect(x + left - 1, y, 2, h);
-  // A live level's first line may use only so much: where that ends.
-  if (live) c.fillRect(x + w * (1 - INK_LIVE_PRE_CAP / budget) - 0.75, y + h - 6, 1.5, 6);
-  c.restore();
-  const tx = x + w * (1 - clamp(par / budget));
-  c.fillStyle = NAVY;
-  c.beginPath();
-  c.roundRect(tx - 4, y - 5, 8, h + 10, 4);
-  c.fill();
-  c.fillStyle = vgrad(c, y - 3, y + h + 3, "#FFF6C2", "#FFC72E", "#F09A10");
-  c.beginPath();
-  c.roundRect(tx - 2.2, y - 3.2, 4.4, h + 6.4, 2.2);
-  c.fill();
+  if (over) {
+    // The round is over: a quiet trough, the ink that was left in it, and par as one white tick.
+    c.fillStyle = "rgba(26,34,84,0.82)";
+    c.beginPath();
+    c.roundRect(x, y + 1, w, h - 2, h / 2);
+    c.fill();
+    c.save();
+    c.beginPath();
+    c.roundRect(x + 1.5, y + 2.5, Math.max(0, left - 1.5), h - 5, (h - 5) / 2);
+    c.clip();
+    const ink = c.createLinearGradient(x, 0, x + w, 0);
+    INK.forEach((b, i) => ink.addColorStop(i / 6, b));
+    c.fillStyle = ink;
+    c.fillRect(x, y, left, h);
+    c.fillStyle = vgrad(c, y + 2, y + h - 2, "rgba(255,255,255,0.42)", "rgba(255,255,255,0.08)", "rgba(20,0,60,0.12)");
+    c.fillRect(x, y, left, h);
+    c.restore();
+    const mark = x + w * (1 - clamp(par / budget));
+    c.fillStyle = NAVY;
+    c.beginPath();
+    c.roundRect(mark - 3, y - 3, 6, h + 6, 3);
+    c.fill();
+    c.fillStyle = "#FFFFFF";
+    c.beginPath();
+    c.roundRect(mark - 1.6, y - 1.6, 3.2, h + 3.2, 1.6);
+    c.fill();
+  } else {
+    c.save();
+    c.shadowColor = "rgba(10,20,80,0.5)";
+    c.shadowBlur = 10 * d;
+    c.shadowOffsetY = 3 * d;
+    c.fillStyle = capped ? "#D6263B" : NAVY;
+    c.beginPath();
+    c.roundRect(x, y, w, h, h / 2);
+    c.fill();
+    c.restore();
+    c.save();
+    c.beginPath();
+    c.roundRect(x + 2, y + 2, w - 4, h - 4, (h - 4) / 2);
+    c.clip();
+    const g = c.createLinearGradient(x, 0, x + w, 0);
+    INK.forEach((b, i) => g.addColorStop(i / 6, b));
+    c.fillStyle = g;
+    c.fillRect(x, y, w, h);
+    // What is spent keeps its colour, but unlit; what is left is wet.
+    c.fillStyle = "rgba(14,10,60,0.36)";
+    c.fillRect(x + left, y, w - left, h);
+    c.fillStyle = vgrad(c, y + 2, y + h - 2, "rgba(255,255,255,0.5)", "rgba(255,255,255,0)", "rgba(20,0,60,0.22)");
+    c.fillRect(x, y, left, h);
+    c.fillStyle = "#FFFFFF";
+    if (share > 0) c.fillRect(x + left - 1, y, 2, h);
+    // A live level's first line may use only so much: where that ends.
+    if (live) c.fillRect(x + w * (1 - INK_LIVE_PRE_CAP / budget) - 0.75, y + h - 6, 1.5, 6);
+    c.restore();
+    const tx = x + w * (1 - clamp(par / budget));
+    c.fillStyle = NAVY;
+    c.beginPath();
+    c.roundRect(tx - 4, y - 5, 8, h + 10, 4);
+    c.fill();
+    c.fillStyle = vgrad(c, y - 3, y + h + 3, "#FFF6C2", "#FFC72E", "#F09A10");
+    c.beginPath();
+    c.roundRect(tx - 2.2, y - 3.2, 4.4, h + 6.4, 2.2);
+    c.fill();
+  }
   // The ten levels, on the side the spout is not.
   for (let i = 0; i < INK_LEVELS; i++) {
     const dx = lvl.spoutX < INK_WORLD_W / 2 ? width - 22 - (INK_LEVELS - 1 - i) * 16 : 22 + i * 16, dy = y + h + 14;
@@ -820,7 +848,7 @@ export function drawBowRoundEnd(c: Ctx, ended: InkState, size: CanvasSize, won: 
   else lossPicture(c, state, ended, lvl, isle, mouth, t, size, at);
   c.restore();
   const wave = won ? smooth(1.6, 2.6, t) * (1 - smooth(3.1, 3.8, t)) : 0;
-  if (hudInWorld()) drawHud(c, state, size.width, ended.levels, won ? -1 : ended.levels, wave);
+  if (hudInWorld()) drawHud(c, state, size.width, ended.levels, won ? -1 : ended.levels, wave, true);
 }
 
 function winPicture(c: Ctx, state: InkState, lvl: InkLevel, isle: Isle, mouth: P, m: Memory, t: number, size: CanvasSize, k: number): void {

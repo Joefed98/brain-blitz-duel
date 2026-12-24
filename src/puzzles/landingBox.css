@@ -5,7 +5,7 @@
   position: relative;
   width: 300px;
   max-width: 100%;
-  padding-bottom: 10px;
+  padding-bottom: 13px;
   font-family: var(--jz-font);
   filter: drop-shadow(0 10px 12px rgba(1, 8, 14, 0.5));
 }
@@ -19,12 +19,12 @@
 .radar-glass {
   position: relative;
   padding: 1.6px;
-  background: linear-gradient(160deg, #7ad9bd, #2f8f7a 45%, #4fc2a1);
+  background: linear-gradient(100deg, #6cc9ae, #3f9c86 40%, #2f7f6e);
 }
 .radar-glass::before {
   position: absolute;
   inset: 1.6px;
-  background: #06161b;
+  background: linear-gradient(120deg, #0d2f36, #06191f 30% 70%, #0b2a30);
   clip-path: inherit;
   content: "";
 }
@@ -36,13 +36,14 @@
   min-height: 242px;
   margin: 5px;
   flex-direction: column;
-  padding: 8px 18px 4px;
+  padding: 8px 18px 0;
   background:
-    linear-gradient(106deg, rgba(150, 230, 220, 0.09) 0 33%, transparent 33.3%),
-    repeating-linear-gradient(90deg, rgba(120, 220, 200, 0.08) 0 1px, transparent 1px 19px),
-    repeating-linear-gradient(0deg, rgba(120, 220, 200, 0.1) 0 1px, transparent 1px 17px),
-    radial-gradient(120% 60% at 50% 104%, rgba(70, 200, 170, 0.34), transparent 60%),
-    linear-gradient(120deg, #133f45, #06292f 55%, #052329);
+    linear-gradient(106deg, rgba(150, 230, 220, 0.08) 0 33%, transparent 33.3%),
+    repeating-linear-gradient(90deg, rgba(120, 220, 200, 0.065) 0 1px, transparent 1px 19px),
+    repeating-linear-gradient(0deg, rgba(120, 220, 200, 0.065) 0 1px, transparent 1px 17px),
+    radial-gradient(90% 60% at 8% 0, rgba(60, 130, 130, 0.35), transparent 70%),
+    linear-gradient(120deg, #123c42, #042a32 48%, #04222a);
+  box-shadow: inset 0 0 14px rgba(1, 12, 18, 0.6);
 }
 .radar-ticks {
   position: absolute;
@@ -65,12 +66,12 @@
   align-items: center;
   padding-left: 7px;
   font-size: 58px;
-  font-stretch: 113%;
+  font-stretch: 112%;
   font-weight: var(--jz-weight-black);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.015em;
   line-height: 1;
-  text-shadow: 0 0 9px rgba(90, 255, 200, 0.42);
+  text-shadow: 0 0 10px rgba(70, 235, 180, 0.6), 0 0 3px rgba(90, 255, 200, 0.35);
   color: var(--mint);
 }
 .radar-box strong[data-words] {
@@ -97,7 +98,7 @@
   display: grid;
   margin: 2px 1px 0;
   padding: 4px 5px 0;
-  border-top: 1.6px solid #4fc2a1;
+  border-top: 2px solid #46a78f;
   list-style: none;
 }
 .radar-box li {
@@ -106,9 +107,9 @@
   height: 27px;
   align-items: center;
   grid-template-columns: 1fr 59px 62px;
-  font-size: 15.5px;
-  font-weight: 650;
-  color: #e4fbf5;
+  font-size: 16.2px;
+  font-weight: 690;
+  color: #dcf3ee;
 }
 .radar-box[data-parts="4"] li {
   height: 21px;
@@ -128,7 +129,7 @@
 .radar-box li b {
   justify-self: end;
   font-size: 17px;
-  font-stretch: 122%;
+  font-stretch: 113%;
   font-weight: var(--jz-weight-black);
   font-variant-numeric: tabular-nums;
   color: var(--mint);
@@ -160,13 +161,13 @@
 }
 .radar-box p {
   display: grid;
-  min-height: 38px;
+  min-height: 43px;
   margin: auto 0 0;
-  padding: 2px 0 4px;
+  padding: 2px 0 9px;
   place-items: center;
-  font-size: 15.5px;
-  font-weight: 650;
-  line-height: 17px;
+  font-size: 16.2px;
+  font-weight: 690;
+  line-height: 18px;
   text-align: center;
   color: #fbe9c6;
 }
@@ -178,8 +179,8 @@
   border: 0;
   background: var(--mint);
   font: inherit;
-  font-size: 17px;
-  font-stretch: 122%;
+  font-size: 17.4px;
+  font-stretch: 110%;
   font-weight: var(--jz-weight-black);
   color: #a6ffdc;
   cursor: pointer;
@@ -188,7 +189,7 @@
   --cut: 8.4px;
   position: absolute;
   inset: 1.8px;
-  background: radial-gradient(80% 90% at 50% 110%, #1f7567, transparent), #0b3d42;
+  background: radial-gradient(80% 80% at 50% 115%, #1f7567, transparent), linear-gradient(#0b3a40, #0e464a);
   content: "";
 }
 .radar-box button span {
@@ -202,11 +203,12 @@
   right: -2px;
   bottom: 0;
   left: -2px;
-  height: 11px;
-  border-radius: 3px 3px 5px 5px;
+  height: 15px;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 45%, calc(100% - 3px) 88%, calc(100% - 8px) 100%, 8px 100%, 3px 88%, 0 45%);
   background:
-    linear-gradient(90deg, transparent 4%, #4fc2a1 4.4% 95.6%, transparent 96%) 0 0 / 100% 3px no-repeat,
-    linear-gradient(#3a4452, #1a212b);
+    linear-gradient(90deg, transparent 4%, #3f9c86 4.4% 95.6%, transparent 96%) 0 0 / 100% 3.5px no-repeat,
+    linear-gradient(90deg, rgba(190, 205, 225, 0.22), transparent 7% 93%, rgba(190, 205, 225, 0.22)),
+    linear-gradient(#4a5160, #262d39 45%, #161c26);
 }
 .radar-box[data-arriving] .radar-scope {
   top: 43px;

@@ -9,3 +9,5 @@ Made by `bun scripts/shots/signed-compare.ts bubble` (both sizes on each sheet; 
 Laid out by hand, more frames of the same look: [375-play-finish.jpg](375-play-finish.jpg), [390-play-finish.jpg](390-play-finish.jpg), [box.jpg](box.jpg), [desktop-1280x800.jpg](desktop-1280x800.jpg).
 
 The box sheets can catch the chest before its score and words fade in: see the note at the foot of the differences.
+
+The polish pass of 24 December, before and after beside the signed picture: [polish-before-after.jpg](polish-before-after.jpg).
