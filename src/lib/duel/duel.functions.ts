@@ -15,7 +15,7 @@ import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { stampPlaceRev } from "./placeRule";
 import { scoringModeFor } from "./roomScoring.server";
 import { DEFAULT_SCORING_MODE, roomScoringMode } from "./scoringMode";
-import { roomRevealMs, typesInCategory } from "./catalogue";
+import { typesInCategory } from "./catalogue";
 import { puzzleCloseReason } from "./roomClose";
 import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/knockout";
 import { generateRoomCode } from "./puzzles";
@@ -70,7 +70,8 @@ import {
 } from "./playerLook.server";
 import { acceptsAnswers } from "./answerWindow";
 import { seatFor } from "./roomSeats";
-import { DUEL_START_MS, ROUND_TITLE_MS, WINNER_REVEAL_MS } from "./startPresentation";
+import { leadChange, momentsOf, prepareMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampMoments, titleMs } from "./momentTimings";
+import { WINNER_REVEAL_MS } from "./startPresentation";
 import { winnerRevealMsFor } from "./winnerScene";
 import {
   INACTIVE_AFTER_MISSED,
@@ -121,6 +122,7 @@ import {
   restartRoom,
   restartRoomAs,
   startDealtRoom,
+  writeStartStamp,
   writeRoomCategories,
   writeRoomSeries,
 } from "@/lib/data/rooms.server";
@@ -699,7 +701,19 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       }
     : null;
   const split = puzzles.map(splitPuzzle);
-  const startedAt = nowIso();
+  // Prepare to Duel begins as "Room starting" ends (momentTimings.ts): 1.6 s after the claim every phone saw (0.6 s for
+  // the same people again), or as soon as a slower deal is ready. A room that opens on its veto or draft starts at once.
+  const again = samePeopleAgain(room.tournament_history, players);
+  const startedAt = formatStart && formatStart.phase !== "starting" ? nowIso() : new Date(prepareStartsAtMs(Date.parse(claim.claimed_at), Date.now(), again)).toISOString();
+  // The moments' stamp, written on the claimed room, so the start below (which checks the settings are still the ones the
+  // deal read) takes it with everything else. Not written (the claim was lost, or the settings
+  // changed): the start answers "lost" by itself.
+  const settings = asJson(stampMoments(claim.selected_categories, again ? "again" : "room"));
+  const { error: stampError } = await writeStartStamp(client, room.id, claim, settings);
+  if (stampError) {
+    await releaseRoomDeal(client, room.id, claim.claimed_at);
+    throw dbError(stampError, "duel");
+  }
   // One transaction: the room, and in duel_secrets the private halves and the held public halves (released round
   // by round).
   const { data: outcome, error: startError } = await startDealtRoom(client, {
@@ -711,7 +725,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     startedAt,
     minPlayers: MIN_PLAYERS,
     phase: formatStart ? formatStart.phase : "starting",
-    selectedCategories: claim.selected_categories,
+    selectedCategories: settings,
     ...(formatStart ? { formatState: asJson(formatStart.formatState), formatPrivate: asJson(formatPrivate) } : {}),
   });
   if (startError) {
@@ -996,7 +1010,7 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
 
     const stamp = room.phase_started_at ?? room.round_started_at;
     const phaseStart = stamp ? Date.parse(stamp) : Date.now();
-    const elapsed = Date.now() - phaseStart;
+    let elapsed = Date.now() - phaseStart;
     const puzzle = room.puzzles_public[round - 1];
     const players = await getPlayersSeen(client, room.id);
     const waitingOn = activePlayers(players, room.format_state);
@@ -1082,17 +1096,17 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "starting") {
-      if (elapsed < DUEL_START_MS) return { ok: true };
+      if (elapsed < prepareMs(room)) return { ok: true };
       // Fixed deadlines preserve the same title position after reconnects.
-      const titleAt = new Date(phaseStart + DUEL_START_MS).toISOString();
+      const titleAt = new Date(phaseStart + prepareMs(room)).toISOString();
       const { error } = await moveTimedPhase(client, room.id, round, "starting", stamp, "round_title", titleAt);
       if (error) throw dbError(error, "duel");
       return { ok: true };
     }
 
     if (room.phase === "round_title") {
-      if (elapsed < ROUND_TITLE_MS) return { ok: true };
-      const introAt = new Date(phaseStart + ROUND_TITLE_MS).toISOString();
+      if (elapsed < titleMs(room)) return { ok: true };
+      const introAt = new Date(phaseStart + titleMs(room)).toISOString();
       const { error } = await moveTimedPhase(client, room.id, round, "round_title", stamp, "intro", introAt);
       if (error) throw dbError(error, "duel");
       return { ok: true };
@@ -1152,8 +1166,9 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "reveal") {
-      // The room's own reveal length (Joe, 5 Dec 2026: "Your run", then "Room", neither quick): roomRevealMs.
-      if (elapsed >= roomRevealMs(puzzle)) {
+      // The room's own reveal length (Joe, 5 Dec 2026: "Your run", then "Room", neither quick): roomRevealMs, after
+      // "Round over" in a room with the moments (momentTimings.ts).
+      if (elapsed >= revealPhaseMs(room, puzzle)) {
         await setPhase(client, room.id, round, "reveal", "result");
         await markInactivity(client, room.id, round, room.format_state);
       }
@@ -1181,6 +1196,9 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     // The timer is the most a between-round screen waits; it ends early once
     // every connected active player has tapped Continue.
     const finalRound = room.phase === "result" && round >= (room.round_count ?? TOTAL_ROUNDS);
+    // A lead change plays before the standings (momentTimings.ts), so their timer starts after it.
+    if (room.phase === "standings" && elapsed >= STANDINGS_MS && momentsOf(room.selected_categories))
+      elapsed -= leadChange(room, players, orThrow(await readRoomResults(client, room.id), "lead change results") ?? [])?.ms ?? 0;
     if (!betweenScreenDue(room.phase, elapsed, players, round, Date.now(), hostNext, finalRound))
       return { ok: true };
     // A rated match (wave 3, W3b) stops as soon as it is won (2–0 in a best of 3): its result screen leads to the

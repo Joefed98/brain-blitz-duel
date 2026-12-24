@@ -679,3 +679,14 @@
   (`20261224100300_tournament_paid.sql`). Left open on purpose, since a failure costs a preference and not a result: the host's
   recent orders, banks and remembered scoring, automatic colours, and the ready marks. reliability-rated-check,
   reliability-async-check and reliability-rooms-check (~10 s each, PostgreSQL; faults from `scripts/fixtures/dbFaults.ts`).
+- **The room moments' lengths, `moments:1`** (24 Dec 2026; no deal, grading, scoring or rating change). The signed moments
+  (`docs/design/mockups-dec-2026/room-moments/`) need new phase lengths. They live in one file, `src/lib/duel/momentTimings.ts`,
+  read by the server, the phones and the TV, and apply only to a room stamped as it starts: a token in
+  `selected_categories` (no migration), `moments:1`, `moments:1:again` (played again and nobody has joined since) or
+  `moments:1:match` (rated and tournament rooms). **A room without the token, every one started before, keeps 6 s, 3 s, its
+  reveal and 10 s to the millisecond, for as long as it lives.** Stamped: Prepare to Duel starts 1.6 s after the start claim
+  (0.6 s again) or 0.3 s (83 ms) after a slower deal, and lasts 6 s (2.5 s again); titles 3 s, then 1.2 s, then 4 s for the
+  final; "Round over" adds 1.1 s to the reveal phase in round 1 and the final and 0.6 s between; a lead change adds 2 s to the
+  standings phase, then 0.9 s from the second one; the hidden scores keep 3.5 s; a rated 1v1's Prepare to Duel starts 2.5 s
+  after the match is made (1.8 s for a rematch), and `intro_at` moves with it. No new phase: each beat is timed from its
+  phase's own `phase_started_at`, which can now be up to 2.5 s ahead. room-moment-timings-check (PostgreSQL, ~6 s).

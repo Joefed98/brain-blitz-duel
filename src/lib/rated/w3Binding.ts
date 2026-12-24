@@ -250,6 +250,7 @@ export async function bindW3(): Promise<RatedBackend> {
       placement: mine?.placement && mineR ? Math.min(5, mineR.placement.played + 1) : null,
       // Phase 2 step 3 (Joe, 14 Nov 2026): the server's stakes for this match; none in placement.
       stakes: mine?.placement ? null : await rated.ratedStakesFn({ data: { matchId: view.matchId } }).catch(() => null),
+      opens: view.startsAtMs === null || view.startsAtMs === undefined ? null : { atMs: view.startsAtMs, rematch: view.rematchOf !== null },
     };
   }
 

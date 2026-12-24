@@ -135,6 +135,8 @@ export interface RatedMatch {
    * ratings engine; never on the phone). Null or missing: no line (placement, or no stakes to show).
    */
   stakes?: RatedStakes | null;
+  /** When the room's Prepare to Duel starts (server time), for "Opponent found" before it, and whether this is a rematch. */
+  opens?: { atMs: number; rematch: boolean } | null;
 }
 
 /** The server's stakes (stakes.server.ts): the change for a win (0 or more) and for a loss (0 or less). */

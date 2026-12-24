@@ -34,6 +34,7 @@ import { placingFor, useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
 import { roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { DuelStart } from "@/components/duel/DuelStart";
 import { RoundTitle } from "@/components/duel/RoundTitle";
+import { leadChange, prepareMs, revealPhaseMs, standingsPhaseMs, titleMs } from "@/lib/duel/momentTimings";
 import {
   DUEL_START_MS,
   ROUND_TITLE_MS,
@@ -179,7 +180,6 @@ import {
   INTRO_MS,
   INTRO_WAIT_MS,
   NEXT_ROUND_AUTO_MS,
-  STANDINGS_MS,
   TOTAL_ROUNDS,
   DISCONNECT_MS,
   type PuzzleData,
@@ -587,6 +587,13 @@ function DuelScreen() {
   // The room's scoring (scoringMode.ts): Placings ranks by points by place; a room before the migration is Total,
   // and so is a rated match's room whatever its column says.
   const scoringMode = roomScoringMode(duel, !!ratedMatchId);
+  // The room's own phase lengths (momentTimings.ts), the ones the server moves it on by.
+  const phasePrepareMs = duel ? prepareMs(duel) : DUEL_START_MS;
+  const phaseTitleMs = duel ? titleMs(duel) : ROUND_TITLE_MS;
+  const lead = useMemo(
+    () => (duel && phase === "standings" ? leadChange(duel, players, results) : null),
+    [duel, phase, players, results],
+  );
   // Stage 8 PR 3: the winner reveal's length, from the stored results exactly as the server works it out.
   const winnerMs = useMemo(
     () => (duel ? winnerRevealMsFor(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode) : WINNER_REVEAL_MS),
@@ -773,7 +780,7 @@ function DuelScreen() {
     playing: phase === "puzzle" && !myResult,
     result: roundEndResult,
     msLeft: runMs !== null ? arcadeTimeLeft(runMs) : msRemaining,
-    revealLeftMs: phase === "reveal" && phaseStart !== null ? phaseStart + roomRevealMs(currentReveal?.puzzle ?? puzzle) - now : null,
+    revealLeftMs: phase === "reveal" && phaseStart !== null && duel ? phaseStart + revealPhaseMs(duel, currentReveal?.puzzle ?? puzzle) - now : null,
   });
   // The play screen as it stood, while its finish or box runs on into the reveal phase.
   const lastPlay = useRef<{ key: string; startedAt: number; runMs: number | null } | null>(null);
@@ -825,8 +832,8 @@ function DuelScreen() {
     } else if (phase === "draft_reveal") due = elapsed >= DRAFT_REVEAL_MS;
     else if (phase === "underdog") due = underdogDue(elapsed);
     else if (phase === "underdog_reveal" || phase === "mystery_reveal") due = elapsed >= WHEEL_REVEAL_MS;
-    else if (phase === "starting") due = elapsed >= DUEL_START_MS;
-    else if (phase === "round_title") due = elapsed >= ROUND_TITLE_MS;
+    else if (phase === "starting") due = elapsed >= prepareMs(duel);
+    else if (phase === "round_title") due = elapsed >= titleMs(duel);
     else if (phase === "intro")
       due = elapsed >= INTRO_MS || (elapsed < INTRO_WAIT_MS && allIntroReady(stillInPlayers(roomPlayers, duel.format_state), round, now));
     else if (phase === "puzzle")
@@ -834,14 +841,14 @@ function DuelScreen() {
         answeredThisRound >= activeCount ||
         (closesAt !== null && now > closesAt) ||
         (missingAllAway && awayClosesAt !== null && now > awayClosesAt);
-    else if (phase === "reveal") due = elapsed >= roomRevealMs(puzzle);
+    else if (phase === "reveal") due = elapsed >= revealPhaseMs(duel, puzzle);
     else if (phase === "result")
       due =
         round >= (duel.round_count ?? TOTAL_ROUNDS)
           ? elapsed >= FINAL_SCORES_IN_MS
           : elapsed >= NEXT_ROUND_AUTO_MS || allContinued(roomPlayers, round, phase, now);
     else if (phase === "standings")
-      due = elapsed >= STANDINGS_MS || allContinued(roomPlayers, round, phase, now);
+      due = elapsed >= standingsPhaseMs(lead) || allContinued(roomPlayers, round, phase, now);
     else if (phase === "winner_reveal") due = elapsed >= winnerMs;
 
     if (!due) {
@@ -953,9 +960,9 @@ function DuelScreen() {
     phaseStart === null
       ? null
       : phase === "starting"
-        ? phaseStart + DUEL_START_MS + ROUND_TITLE_MS
+        ? phaseStart + phasePrepareMs + phaseTitleMs
         : phase === "round_title"
-          ? phaseStart + ROUND_TITLE_MS
+          ? phaseStart + phaseTitleMs
           : phaseStart;
   const countdownBegun =
     introPhase && introStartAt !== null && now >= introStartAt + INTRO_MS - INTRO_COUNTDOWN_MS;
@@ -973,7 +980,7 @@ function DuelScreen() {
   const chatSeconds = phaseStart === null ? null :
     phase === "intro" ? Math.max(0, Math.ceil((INTRO_WAIT_MS - (now - phaseStart)) / 1000)) :
     phase === "result" ? Math.max(0, Math.ceil((NEXT_ROUND_AUTO_MS - (now - phaseStart)) / 1000)) :
-    phase === "standings" ? Math.max(0, Math.ceil((STANDINGS_MS - (now - phaseStart)) / 1000)) : null;
+    phase === "standings" ? Math.max(0, Math.ceil((standingsPhaseMs(lead) - (now - phaseStart)) / 1000)) : null;
   const chatScreen = phase === "veto" || phase === "veto_reveal" ? "Veto" : phase === "draft" || phase === "draft_reveal" ? "Draft" : mysteryStateOf(duel?.format_state)?.decider && phase === "mystery_reveal" ? "Decider" : phase === "underdog" || phase === "underdog_reveal" ? "Final pick" : phase === "mystery_reveal" ? "Mystery round" : finishedWatching ? "This round" : phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
   const chatLabel = chatSeconds === null ? chatScreen : `${chatScreen} ${Math.floor(chatSeconds / 60)}:${String(chatSeconds % 60).padStart(2, "0")}`;
   // The room footer's chat button (RoomFooter), beside each screen's main action.
@@ -1183,7 +1190,7 @@ function DuelScreen() {
     duel.status === "in_progress" &&
     phase === "starting" &&
     phaseStart !== null &&
-    now < phaseStart + DUEL_START_MS
+    now < phaseStart + phasePrepareMs
   ) {
     return (
       <DuelStart
@@ -1218,15 +1225,15 @@ function DuelScreen() {
   // While the guarded server write catches up, render the next shared frame,
   // never replay a completed title or expose a shell between the two screens.
   const titleStart = phaseStart === null ? null :
-    phase === "starting" ? phaseStart + DUEL_START_MS :
+    phase === "starting" ? phaseStart + phasePrepareMs :
     phase === "round_title" ? phaseStart : null;
-  if (duel.status === "in_progress" && roundType && titleStart !== null && now < titleStart + ROUND_TITLE_MS) {
+  if (duel.status === "in_progress" && roundType && titleStart !== null && now < titleStart + phaseTitleMs) {
     return <RoundTitle key={`${stateKey}-${titleStart}`} startedAt={titleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} note={knockoutNote} />;
   }
   // Security C1a: the title stays on its last frame until the round's puzzle has arrived (a moment after the intro
   // begins), so the intro opens complete, never without its puzzle's own lines.
   const heldTitleStart =
-    titleStart ?? (phase === "intro" && phaseStart !== null ? phaseStart - ROUND_TITLE_MS : null);
+    titleStart ?? (phase === "intro" && phaseStart !== null ? phaseStart - phaseTitleMs : null);
   if (duel.status === "in_progress" && !puzzle && roundType && heldTitleStart !== null && (phase === "starting" || phase === "round_title" || phase === "intro")) {
     return <RoundTitle key={`${stateKey}-${heldTitleStart}`} startedAt={heldTitleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} note={knockoutNote} />;
   }
@@ -1689,7 +1696,7 @@ function DuelScreen() {
           puzzle={puzzle}
           startedAt={
             titleStart !== null
-              ? titleStart + ROUND_TITLE_MS
+              ? titleStart + phaseTitleMs
               : (phaseStart ?? now)
           }
           now={now}
@@ -1896,7 +1903,7 @@ function DuelScreen() {
   }
 
   if (phase === "standings") {
-    const autoSeconds = Math.max(0, Math.ceil((STANDINGS_MS - (now - (phaseStart ?? now))) / 1000));
+    const autoSeconds = Math.max(0, Math.ceil((standingsPhaseMs(lead) - (now - (phaseStart ?? now))) / 1000));
     // Above Continue: the round's winner (or those level on the top score) and the next round's game.
     const topSlots = roundTopSlots(table);
     const roundWinners = table.filter((row) => topSlots.includes(row.slot));
