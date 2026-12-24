@@ -205,6 +205,8 @@ const WATCH = `(() => {
       for (let i = 0; i < shape.length; i++) hash = (hash * 31 + shape.charCodeAt(i)) | 0;
       html = String(hash);
     }
+    // Topsy-Turvy's own tray, apart from the labels round it (they alone passed for a board).
+    const tray = board && [...board.querySelectorAll(".grav-reveal-square *")].map((el) => el.getBoundingClientRect()).find((r) => r.width >= 60 && r.height >= 60);
     const lapse = document.querySelector("[data-timelapse]");
     const cont = [...document.querySelectorAll("button")].find((b) => /continue/i.test(b.textContent || ""));
     samples.push({
@@ -214,6 +216,7 @@ const WATCH = `(() => {
       counter: (document.querySelector("[data-timelapse-counter]") || document.querySelector("[data-replay-unavailable]") || {}).textContent || null,
       board: boardBox,
       inner,
+      tray: !!tray,
       html,
       continueBottom: cont ? cont.getBoundingClientRect().bottom : null,
     });
@@ -228,6 +231,7 @@ interface Sample {
   counter: string | null;
   board: { x: number; y: number; w: number; h: number } | null;
   inner: number;
+  tray: boolean;
   html: string;
   continueBottom: number | null;
 }
@@ -303,6 +307,7 @@ try {
           const last = frames[frames.length - 1];
           const big = frames.filter((s) => s.board && s.board.w >= 60 && s.board.h >= 60);
           if (big.length < frames.length * 0.9) fails.push(`the board is not drawn (${frames.length - big.length} of ${frames.length} samples under 60 px: ${JSON.stringify(frames[0]?.board)})`);
+          if (c.key === "gravity (as dealt now)" && frames.filter((s) => s.tray).length < frames.length * 0.9) fails.push("Topsy-Turvy's tray is not drawn, only the labels round it");
           if (new Set(frames.map((s) => s.html)).size < 2) fails.push("the board never changes along the moves");
           if (!last || last.frame !== plan!.frames.length - 1) fails.push(`ended on frame ${last?.frame}, want ${plan!.frames.length - 1}`);
           if (!last?.counter?.includes(`${c.score} pts`)) fails.push(`no stored score at the end ("${last?.counter}")`);
