@@ -657,7 +657,8 @@ const REVEAL_SHOWS_PARTS: ReadonlySet<string> = new Set<string>();
  * figure fail (puzzle-finish-check proves every puzzle has one).
  */
 function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string, achieved?: Achieved | null): string {
-  if (type && FINISH_ONLY_TYPES.has(type)) return score === null ? "Scoring…" : "Finished";
+  // A score of 0 says what was done instead ("0 of 25 clays hit"; journeys audit B24, 24 Dec 2026: never "Finished").
+  if (type && FINISH_ONLY_TYPES.has(type)) return score === null ? "Scoring…" : score === 0 && achieved ? achievedText(achieved) : "Finished";
   if (score === null && !correct) return "Scoring…";
   if (correct) {
     const used = Math.max(0, limitMs - (msRemaining ?? 0));
