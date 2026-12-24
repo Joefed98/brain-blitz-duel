@@ -15,9 +15,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useGoalProgress } from "@/components/duel/GameFrame";
-import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
+import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
+import { LookStage, PlayActions, PlayButton, PlayCount } from "@/components/puzzles/pattern/looks/LookStage";
+import { SilkCanvas, UNTANGLE_FINISH_MS } from "@/components/puzzles/pattern/looks/UntangleSilk";
+import { UntangleBox } from "@/components/puzzles/pattern/looks/UntangleBox";
+import { useLookFinish, type LookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { Button } from "@/design/components/Button";
 import { canvasRatio } from "@/lib/battery";
 import { serverNow } from "@/lib/duel/clock";
@@ -39,7 +45,7 @@ import {
 } from "@/lib/duel/untangle";
 import { untangleInstructions } from "@/lib/duel/untangleText";
 import { count, type Achieved } from "@/lib/finish/achieved";
-import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
+import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H, type BoardFinishContext } from "@/lib/frame/puzzleFrame";
 import type { SoundId } from "@/lib/fx/manifest";
 import { playSound } from "@/lib/sound";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -71,9 +77,11 @@ interface BoardProps {
   onMove?: ((e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => void) | undefined;
   onUp?: ((e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => void) | undefined;
   testId?: string;
+  /** untangleRev 2's look (looks/UntangleSilk.tsx), with its finish and the bead moved last. */
+  silk?: { finish?: LookFinish | null; last?: number | undefined } | undefined;
 }
 
-function UntangleBoard({ X, scene, arena, onDown, onMove, onUp, testId }: BoardProps) {
+function UntangleBoard({ X, scene, arena, onDown, onMove, onUp, testId, silk }: BoardProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const ratio = canvasRatio();
   useLayoutEffect(() => {
@@ -97,6 +105,7 @@ function UntangleBoard({ X, scene, arena, onDown, onMove, onUp, testId }: BoardP
       className="ut-board"
       data-game-arena={arena ? "untangle" : undefined}
       data-ut-board={testId ?? ""}
+      data-silk={silk ? "" : undefined}
       data-ut-crossings={crossings}
       data-ut-layout={`${X.bw},${X.bh},${X.pad}`}
       data-ut-dots={scene.dots.map((q) => `${q[0]}.${q[1]}`).join(" ")}
@@ -134,7 +143,7 @@ function UntangleBoard({ X, scene, arena, onDown, onMove, onUp, testId }: BoardP
           : undefined
       }
     >
-      <canvas ref={canvas} className="ut-canvas" style={{ width: X.bw, height: X.bh }} aria-hidden="true" />
+      {silk ? <SilkCanvas X={X} scene={scene} finish={silk.finish} last={silk.last} /> : <canvas ref={canvas} className="ut-canvas" style={{ width: X.bw, height: X.bh }} aria-hidden="true" />}
     </div>
   );
 }
@@ -164,6 +173,7 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
   const [, setTick] = useState(0);
   const submitted = useRef(false);
   const framed = usePuzzleFrameOn();
+  const silk = usesPatternDec22(puzzle, "untangle");
 
   const encoded = encodeUntangleLog(events);
   useEffect(() => {
@@ -178,7 +188,8 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
     onSubmit(encoded);
   }, [won, locked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const playing = !!deal && !locked && !won && !finish;
+  const over = useRef(false);
+  const playing = !!deal && !locked && !won && !finish && !over.current;
   const at = () => Math.max(Math.round(serverNow() - phaseStartedAt), events[events.length - 1]?.t ?? 0);
 
   const space = useRef<HTMLDivElement>(null);
@@ -190,6 +201,11 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
     const controls = region.querySelector<HTMLElement>("[data-ut-dock]");
     const read = () => {
       const w = Math.floor(el.clientWidth) || 360;
+      if (silk) {
+        const tall = Math.floor(el.clientHeight) || 560;
+        setBox((prev) => (prev && prev.w === w && prev.h === tall ? prev : { w, h: tall }));
+        return;
+      }
       const slot = framed ? FIGURE_SLOT_H + 2 * FIGURE_GAP + 2 * BOARD_TRAY_PAD : 0;
       const h = Math.floor(Math.max(MIN_BOARD_H, region.clientHeight - (controls?.offsetHeight ?? 80) - 8 - slot - BOARD_SHADOW));
       setBox((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
@@ -200,8 +216,8 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
     ro.observe(el);
     if (controls) ro.observe(controls);
     return () => ro.disconnect();
-  }, [framed]);
-  const X = useMemo(() => (box ? untangleLayout(box.w, box.h) : null), [box]);
+  }, [framed, silk]);
+  const X = useMemo(() => (box ? (silk ? { ...untangleLayout(box.w + 6, box.h), bh: box.h - 4 } : untangleLayout(box.w, box.h)) : null), [box, silk]);
 
   const dots = rp?.dots ?? [];
   // The carried bead's live spot (units, whole and on the board) and the crossings there.
@@ -309,24 +325,34 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
     return () => cancelAnimationFrame(raf);
   });
 
-  useBoardFinish({
-    win: (fin) => {
+  const olderFinish = {
+    win: (fin: BoardFinishContext) => {
       lightBoardFinish(fin);
       setFinish({ kind: "win", at: performance.now(), reduced: fin.reduced });
       return fin.reduced ? FINISH_REDUCED_MS : WIN_MS;
     },
-    loss: (fin) => {
+    loss: (fin: BoardFinishContext) => {
       lightBoardFinish(fin);
       setFinish({ kind: "loss", at: performance.now(), reduced: fin.reduced });
       return fin.reduced ? FINISH_REDUCED_MS : LOSS_MS;
     },
-  });
+  };
+  const ending = useLookFinish("untangle", UNTANGLE_FINISH_MS, undefined, silk ? undefined : olderFinish);
 
-  const lost = finish?.kind === "loss";
+  over.current = Boolean(ending);
+
+  // The look says a refusal in the count's place for a moment.
+  useEffect(() => {
+    if (!silk || !refused) return;
+    const id = setTimeout(() => setRefused(null), 1_600);
+    return () => clearTimeout(id);
+  }, [silk, refused]);
+
+  const lost = (silk ? ending : finish)?.kind === "loss";
   const left = live ? untangleCount(live.dots, deal?.edges ?? []) : (rp?.crossings ?? 0);
   const moves = rp?.moves ?? 0;
   useFrameFigure(
-    deal
+    deal && !silk
       ? {
           value: left,
           unit: left === 1 ? "crossing" : "crossings",
@@ -338,7 +364,7 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
   );
 
   // The moves against par: a chip in the goal row, as on the mockup (amber once over par, untangle.css).
-  useGoalProgress(deal ? { done: moves, total: deal.par, text: `Moves ${moves} · par ${deal.par}` } : null);
+  useGoalProgress(deal && !silk ? { done: moves, total: deal.par, text: `Moves ${moves} · par ${deal.par}` } : null);
 
   if (!deal || !rp) return null;
   const glow = won ? (finish ? (finish.reduced ? 1 : Math.min(1, (nowMs - finish.at) / WIN_MS)) : 1) : 0;
@@ -353,6 +379,50 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
     shake: shake && shakeK < 1 ? { k: shake.k, t: shakeK } : null,
   };
   const status = won ? "Untangled" : lost ? "Still tangled" : `${left} ${left === 1 ? "crossing" : "crossings"} left, ${moves} ${moves === 1 ? "move" : "moves"}, par ${deal.par}`;
+  if (silk) {
+    const lastMove = [...events].reverse().find((e) => e.k === "m");
+    return (
+      <LookStage
+        look="untangle"
+        polish="untangle"
+        wall={<div className="us-wall" />}
+        data-ut-stage=""
+        data-level={deal.level ?? "normal"}
+        data-ut-finish={ending?.kind ?? (won ? "win" : undefined)}
+        data-ut-moves={String(moves)}
+        count={
+          <PlayCount>
+            {refused ? (
+              <span data-ut-note="refused">{refused}</span>
+            ) : (
+              <>
+                <span>{moves} {moves === 1 ? "move" : "moves"}</span>
+                <span>Par {deal.par}</span>
+                <span>{left} {left === 1 ? "crossing" : "crossings"}</span>
+              </>
+            )}
+          </PlayCount>
+        }
+        spoken={
+          <span className="sr-only" role="status">
+            {status}
+          </span>
+        }
+        actions={
+          ending ? null : (
+            <PlayActions>
+              <PlayButton icon="undo" label="Undo" data-ut-undo="" disabled={!playing || moves === 0} onClick={undo} />
+              <PlayButton icon="reset" label="Reset" data-ut-reset="" disabled={!playing || moves === 0} onClick={reset} />
+            </PlayActions>
+          )
+        }
+      >
+        <div ref={space} className="us-space">
+          {X ? <UntangleBoard X={X} scene={scene} silk={{ finish: ending, last: lastMove?.k === "m" ? lastMove.d : undefined }} onDown={playing ? down : undefined} onMove={carry ? move : undefined} onUp={carry ? up : undefined} /> : null}
+        </div>
+      </LookStage>
+    );
+  }
   return (
     <div className="ut-stage" data-stage-column="2" data-ut-stage="" data-level={deal.level ?? "normal"} data-ut-finish={finish?.kind ?? (won ? "win" : undefined)} data-ut-moves={moves} data-ut-over={moves > deal.par ? "" : undefined}>
       <div ref={space} className="ut-space">
@@ -419,12 +489,15 @@ function UntangleIntroExample() {
   const X = useMemo(() => (w > 0 ? untangleLayout(w, Math.round(Math.min(320, Math.max(240, w * 0.8)))) : null), [w]);
   return (
     <div ref={el} className="ut-example" data-ut-example="">
-      {X ? <UntangleBoard X={X} scene={{ dots: INTRO.dots, edges: INTRO.edges, pins: INTRO.pins }} testId="intro" /> : null}
+      {X ? <UntangleBoard X={X} scene={INTRO} silk={prePatternDec22Pinned() ? undefined : {}} testId="intro" /> : null}
     </div>
   );
 }
 
 /* ================================ The reveal ================================ */
+
+/** A finish that has already run: the reveal's mint threads. */
+const SETTLED: LookFinish = { kind: "win", progress: () => 1 };
 
 function UntangleReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
   const deal = untangleDealOf(stored);
@@ -450,6 +523,7 @@ function UntangleReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
   const order = deal.order ?? [];
   const marks = home ? order.map((k, i) => ({ from: deal.dots[k]!, to: home[k]!, n: i + 1 })) : [];
   const shown: UtScene = home ? { dots: home, edges: deal.edges, pins: deal.pins, finish: "win", glow: 1, marks } : { dots: rp.dots, edges: deal.edges, pins: deal.pins };
+  const silk = usesPatternDec22(stored, "untangle");
   const secs = rp.finishMs != null ? Math.round(rp.finishMs / 1000) : null;
   return (
     <>
@@ -464,7 +538,7 @@ function UntangleReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
       />
       <RevealPanel title={`Untangled in ${deal.par}`} testId="untangle">
         <div ref={el} className="ut-reveal-board" data-ut-reveal="">
-          {X ? <UntangleBoard X={X} scene={shown} testId="reveal" /> : null}
+          {X ? <UntangleBoard X={X} scene={shown} silk={silk ? { finish: home ? SETTLED : null } : undefined} testId="reveal" /> : null}
         </div>
         <RevealCaption>{`Numbered: where each bead started · ${deal.n} beads · par ${deal.par} · same beads for everyone`}</RevealCaption>
       </RevealPanel>
@@ -511,6 +585,7 @@ export const untanglePuzzle: PuzzleDefinition = {
   Stage: UntangleStage,
   Reveal: UntangleReveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: UNTANGLE_FINISH_MS, Box: UntangleBox }),
 };
 
 /** The definition's parts with its help words (untangleText.ts), as the first half's checks read them. */

@@ -1967,3 +1967,181 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ Untangle: violet beads on a deep purple panel. */
+.look[data-look="untangle"] {
+  --look-button-top: #7b459c;
+  --look-button-foot: #57307c;
+  --look-button-line: #bd93da;
+}
+.us-wall {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #24142f, #22122a 60%, #20112a);
+}
+.us-space {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.us-space .ut-board,
+.ut-board[data-silk] {
+  border-radius: 19px;
+  box-shadow: 0 2px 4px rgb(5 2 12 / 0.65);
+}
+.us-box {
+  --net: #6dfacb;
+  --plate: #17504c;
+  --bead: #5ce0b6;
+  position: relative;
+  width: 330px;
+  height: 300px;
+  color: #fff;
+}
+.us-box[data-result="loss"] {
+  --net: #dba9ff;
+  --plate: #4c2763;
+  --bead: #c391ec;
+}
+@media (max-width: 341px) {
+  .us-box {
+    zoom: 0.94;
+  }
+}
+.us-box > * {
+  position: absolute;
+}
+.us-box-net {
+  inset: 0;
+  overflow: visible;
+}
+.us-box-net path {
+  fill: none;
+  stroke: var(--net);
+}
+.us-box-net .us-box-bed {
+  fill: #151029;
+  stroke: none;
+  filter: drop-shadow(0 5px 8px rgb(4 2 12 / 0.6));
+}
+.us-box-net .us-box-weave {
+  stroke-width: 0.8;
+  opacity: 0.26;
+}
+.us-box-net .us-box-weave[data-strong] {
+  stroke-width: 1.2;
+  opacity: 0.3;
+}
+.us-box-net .us-box-tie {
+  stroke-width: 1.4;
+}
+.us-box-net .us-box-hull {
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: us-box-pull 620ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes us-box-pull {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.us-box-ring {
+  fill: #151029;
+  stroke: #f0ae55;
+  stroke-width: 1.5;
+}
+.us-box-bead {
+  fill: var(--bead);
+}
+.us-box-score {
+  left: 0;
+  right: 0;
+  top: 30px;
+  text-align: center;
+  font-size: 49px;
+  line-height: 48px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.us-box-score[data-pending] {
+  font-size: 20px;
+}
+.us-box-part {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.us-box-part span {
+  width: 158px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--plate);
+  text-align: center;
+  font-size: 14px;
+  line-height: 28px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.us-box-part b {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-block: -5px;
+  border: 2px solid var(--net);
+  border-radius: 50%;
+  background: #151029;
+  color: var(--net);
+  font-size: 17px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.us-box-line {
+  left: 58px;
+  top: 194px;
+  width: 214px;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: #1a142a;
+  text-align: center;
+  font-size: 14.5px;
+  line-height: 16px;
+  font-weight: 700;
+}
+.us-box-button {
+  left: 92px;
+  top: 231px;
+  width: 146px;
+  height: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--net);
+  color: #14202c;
+  font-size: 17px;
+  font-weight: 800;
+}
+.us-box > :not(.us-box-net) {
+  animation: gl-in 260ms 420ms ease-out both;
+}
+.us-box[data-still] *,
+.us-box[data-still] .us-box-net .us-box-hull {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .us-box > :not(.us-box-net),
+  .us-box-net .us-box-hull {
+    animation: none;
+  }
+}

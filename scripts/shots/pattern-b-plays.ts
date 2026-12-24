@@ -5,6 +5,8 @@ import { encodePipesLog, quarterTurns, runPipes, type PipesEvent } from "../../s
 import { rotateMask, tileOpenings } from "../../src/lib/duel/logic";
 import { encodeGear, gearDealOf, gearSolution, gearTrain, type GearAction } from "../../src/lib/duel/ringsGear";
 import { decodeMoves, encodeMoves } from "../../src/lib/duel/unblock";
+import { encodeUntangleLog, type UntangleEvent, type UntanglePuzzleData } from "../../src/lib/duel/untangle";
+import { utToPx } from "../../src/puzzles/untangleScene";
 import type { PipesPuzzleData, PushPuzzleData, RingsPuzzleData, SlideDir, UnblockPuzzleData } from "../../src/lib/duel/types";
 import { decodePushSolution, encodePushMoves, pushShutters, walkPushSolution } from "../../src/lib/duel/push";
 
@@ -56,6 +58,11 @@ function gearPlay(full: RingsPuzzleData, state: string): GearAction[] {
   return all.slice(0, upTo).map((m, i) => ({ k: m.dir > 0 ? "r" : "l", i: m.ring, t: 4_000 + i * 2_500 }));
 }
 
+/** The proved drags in their order: about half for "mid", all but the last for a loss. */
+function untangleDrops(full: UntanglePuzzleData, state: string): UntangleEvent[] {
+  const order = full.order ?? [], upTo = ["start", "carry", "drop", "refuse"].includes(state) ? 0 : state === "mid" ? Math.floor(order.length / 2) : state.startsWith("loss") ? order.length - 1 : order.length;
+  return order.slice(0, upTo).map((d, i) => ({ k: "m", d, x: full.home![d]![0]!, y: full.home![d]![1]!, t: 2_000 + i * 2_500 }));
+}
 export const LOOKS_PLAYS: Record<string, LooksPlay> = {
   pipes: {
     winMs: 3700,
@@ -177,5 +184,27 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
     },
     winBox: { score: 191, shown: 191, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 21, shown: 21, max: 30 }, { name: "Moves", value: 20, shown: 20, max: 20 }], line: "Solved in 38.2 s" },
     lossBox: { score: 114, shown: 114, parts: [{ name: "Progress", value: 114, shown: 114, max: 130 }], line: "1 of 2 cars lined up" },
+  },
+  untangle: {
+    winMs: 3900,
+    lossMs: 3600,
+    seed: (raw, state) => ({ utEvents: untangleDrops(raw as UntanglePuzzleData, state) }),
+    answer: (raw, state) => encodeUntangleLog(untangleDrops(raw as UntanglePuzzleData, state)),
+    // "carry" holds the first proved bead over its place; "drop" lets it go; "refuse" lets it go on another bead.
+    after: async (page, raw, state) => {
+      if (!["carry", "drop", "refuse"].includes(state)) return;
+      const full = raw as UntanglePuzzleData, k = full.order![0]!, box = (await page.locator("[data-ut-board]").first().boundingBox())!;
+      const X = { bw: box.width, bh: box.height, pad: 26 };
+      const at = (q: readonly number[]) => utToPx(X, q).map((v, i) => v + (i ? box.y : box.x)) as [number, number];
+      const other = full.dots.findIndex((_, i) => i !== k && !full.pins.includes(i));
+      await page.mouse.move(...at(full.dots[k]!));
+      await page.mouse.down();
+      await page.mouse.move(...at(state === "refuse" ? full.dots[other]! : full.home![k]!), { steps: 8 });
+      if (state !== "carry") await page.mouse.up();
+      await page.waitForTimeout(250);
+      console.log(state, await page.locator("[data-ut-stage] .look-count").first().innerText().catch(() => "no count"));
+    },
+    winBox: { score: 196, shown: 196, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 26, shown: 26, max: 30 }, { name: "Moves", value: 20, shown: 20, max: 20 }], line: "2 moves, on par" },
+    lossBox: { score: 82, shown: 82, parts: [{ name: "Progress", value: 82, shown: 82, max: 130 }], line: "6 of 8 crossings gone" },
   },
 };
