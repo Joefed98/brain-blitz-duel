@@ -7,7 +7,7 @@ How moving around Joulz works now. Joe, 24 December 2026: build the kit; it repl
 - **No page change goes to black any more.** Every arriving page starts part visible and is whole in 140 to 200 ms. Before, it came up from nothing in 220 ms, or did not move at all.
 - **Going in and coming back are now one move and its reverse**, whichever button does it, the phone's own Back included.
 - **The report dialog moves like the sheets, and the confirm dialogs fade.** Both were hard cuts.
-- **Continue and Play again on the first frame** is ready for the Results session as a nine-line patch, tried on their branch (below). It is not on this branch.
+- **Continue and Play again on the first frame** is ready for the Results session as a nine-line patch, tried on their merged screens (below). It is not on this branch.
 - No screen, game, data load, sheet time or existing check was changed.
 
 ## Before and after
@@ -27,7 +27,7 @@ How moving around Joulz works now. Joe, 24 December 2026: build the kit; it repl
 
 ## Continue and Play again from the first frame
 
-**For `claude/results-build-dec24`, after this branch is merged into theirs.** The patch is `results-adoption.patch` beside this file:
+**For the Results session's screens.** Their branch, `claude/results-build-dec24`, merged into `claude/gameplay-batch-dec22` on 24 December (#891), and this branch has it. So the patch, `results-adoption.patch` beside this file, applies to this branch or to that one once this is merged:
 
 ```bash
 git apply docs/page-motion/results-adoption.patch
@@ -46,24 +46,26 @@ The nine: `RoundResult`, `RoundResultsTable`, `Standings`, `DuelOverall`, `Final
 
 Why it works: `animate-phase-in` hides the whole screen, footer included, for 200 ms, and the old stagger brings the footer in last. The kit's settle leaves the room's footer out and has everything else in place within 240 ms.
 
-Measured on `results-build-dec24` at `90e3c9e2`, with and without the patch: time from the server's change to the button being fully visible.
+Measured on this branch at `1c8990d4`, with and without the patch: time from the server's change to the button being fully visible.
 
 | Screen | Button | Before | After | Clips |
 |---|---|---|---|---|
-| Round results, three or more players | Continue | 477 ms | 57 ms | [before](../../screenshots/page-motion-dec24/results/before/room-end-reveal-result.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-end-reveal-result.mp4) |
-| Standings | Continue | 468 ms | 38 ms | [before](../../screenshots/page-motion-dec24/results/before/room-end-result-standings.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-end-result-standings.mp4) |
-| Podium | Play again | 517 ms | 66 ms | [before](../../screenshots/page-motion-dec24/results/before/room-final-winner-podium.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-final-winner-podium.mp4) |
-| Round results, two players | Continue | 344 ms | 60 ms | [before](../../screenshots/page-motion-dec24/results/before/room-duel-reveal-result.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-duel-reveal-result.mp4) |
-| Score so far, two players | Continue | 549 ms | 42 ms | [before](../../screenshots/page-motion-dec24/results/before/room-duel-result-overall.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-duel-result-overall.mp4) |
-| End of the match, two players | Rematch | 603 ms | 52 ms | [before](../../screenshots/page-motion-dec24/results/before/room-duel-winner-final.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-duel-winner-final.mp4) |
+| Round results, three or more players | Continue | 477 ms | 68 ms | [before](../../screenshots/page-motion-dec24/results/before/room-end-reveal-result.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-end-reveal-result.mp4) |
+| Standings | Continue | 480 ms | 35 ms | [before](../../screenshots/page-motion-dec24/results/before/room-end-result-standings.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-end-result-standings.mp4) |
+| Podium | Play again | 518 ms | 70 ms | [before](../../screenshots/page-motion-dec24/results/before/room-final-winner-podium.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-final-winner-podium.mp4) |
+| Round results, two players | Continue | 355 ms | 58 ms | [before](../../screenshots/page-motion-dec24/results/before/room-duel-reveal-result.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-duel-reveal-result.mp4) |
+| Score so far, two players | Continue | 552 ms | 33 ms | [before](../../screenshots/page-motion-dec24/results/before/room-duel-result-overall.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-duel-result-overall.mp4) |
+| End of the match, two players | Rematch | 592 ms | 51 ms | [before](../../screenshots/page-motion-dec24/results/before/room-duel-winner-final.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-duel-winner-final.mp4) |
 
-In every "after" the button is whole in the first frame the screen is drawn. On that branch with the patch, `app-moments-check`, `results-meter-check` and `design-lint-check` pass. `AnswerReveal`, `ScoresAreIn` and `AsyncResults` have the same line, but their buttons were not timed.
+In every "after" the button is whole in the first frame the screen is drawn. With the patch, `app-moments-check`, `results-meter-check` and `design-lint-check` pass. `AnswerReveal`, `ScoresAreIn` and `AsyncResults` have the same line, but their buttons were not timed.
+
+The patch changes the markup that `scripts/fixtures/celebrations-off.json` records for the standings, the end of a two-player match and the reveal. Those entries are already out of date on the base, so whoever re-records them should do it with this patch in.
 
 ## What each session adopts, after the merge
 
 | Session | Where | Change |
 |---|---|---|
-| Results (`results-build-dec24`) | the nine screens above | `git apply docs/page-motion/results-adoption.patch` |
+| Results (`results-build-dec24`, merged as #891) | the nine screens above | `git apply docs/page-motion/results-adoption.patch` |
 | Rooms and lobby (`rooms-lobby-build-dec24`) | the lobby's root (`RoomLobby.tsx`) and Prepare to Duel's backdrop | add `data-motion="fade"` |
 | | the chat's message menu (`RoomChat.tsx`, `data-chat-message-menu`) | move it to its own component with `{...useDialogMotion("rise")}` on the scrim |
 | | the room menu (`RoomMenu` in `RoomFooter.tsx`) | add `data-motion="fade"` to `rs-menu` |
