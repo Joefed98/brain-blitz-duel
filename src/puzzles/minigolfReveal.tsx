@@ -6,7 +6,8 @@
  * the score: strokes against par, holes holed, chips, water. Every revision (golfRev 1–3) draws this way.
  *
  * Its moments are the shared effects kit's (src/lib/fx/kit.ts, #422): each scorecard cell lands with `drop` in turn,
- * a hole under par lands as `match`, and the strokes count up (`FxCountUp`). Silent: the reveal plays its own sounds.
+ * a hole under par pops as `combo` (never `match`, which leaves its piece faded out), and the strokes count up
+ * (`FxCountUp`). Silent: the reveal plays its own sounds.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -52,11 +53,11 @@ export function MinigolfReveal({ puzzle, answer }: { puzzle: MinigolfPuzzleData;
   useEffect(() => setSel(first), [first]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const card = useRef<HTMLOListElement | null>(null);
-  // The scorecard fills hole by hole (the kit's drop; a hole under par its match), once per reveal.
+  // The scorecard fills hole by hole (the kit's drop; a hole under par its pop), once per reveal.
   useEffect(() => {
     const cells = card.current?.querySelectorAll<HTMLButtonElement>("button") ?? [];
     cells.forEach((el, i) => {
-      gameFx(el.dataset["result"] === "under" ? "match" : "drop", el, { delayMs: i * 140, silent: true, inGame: false });
+      gameFx(el.dataset["result"] === "under" ? "combo" : "drop", el, { delayMs: i * 140, silent: true, inGame: false });
     });
   }, [trace]);
   const hole = s.course[sel]!;
@@ -117,7 +118,7 @@ export function MinigolfReveal({ puzzle, answer }: { puzzle: MinigolfPuzzleData;
           );
         })}
       </ol>
-      <canvas ref={canvas} data-hole-map="" aria-label={`Hole ${sel + 1}: ${selStrokes} strokes drawn`} style={{ aspectRatio: `${aspect}` }} />
+      <canvas ref={canvas} data-hole-map="" aria-label={`Hole ${sel + 1}: ${selStrokes} strokes drawn`} style={{ aspectRatio: `${aspect}`, ["--hole-aspect" as string]: aspect }} />
       <p data-hole-line="">
         Hole {sel + 1} · {selWord}
         {selStrokes > 0 ? ` in ${selStrokes}` : ""}

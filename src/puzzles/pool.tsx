@@ -632,10 +632,16 @@ export function poolLevelLine(level: unknown, rev?: unknown): string | null {
   return null;
 }
 
-/** The box's line, from the stored counts: which pocket, and how a black was lost, are not stored. */
-function poolResultLine({ extra }: StoredRun): string | null {
-  if (extra["black"] === 1) return "Seven down, then the black";
-  return extra["spots"] === POOL_SPOTS ? "Seven down, but not the black" : null;
+/**
+ * The box's line, from the stored counts: which pocket, and how a black was lost, are not stored. Fouls take points off
+ * the parts and are no part of their own, so the line counts them: the parts and the score then agree.
+ */
+function poolResultLine({ extra, line }: StoredRun): string | null {
+  // Easy opens the black at five of the seven, so the count is the stored one.
+  const down = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][Number(extra["spots"])];
+  const own = extra["black"] === 1 ? (down ? `${down} down, then the black` : null) : extra["spots"] === POOL_SPOTS ? "Seven down, but not the black" : null;
+  const fouls = Number(extra["fouls"]) || 0;
+  return fouls > 0 ? `${own ?? line}, less ${fouls} ${fouls === 1 ? "foul" : "fouls"}` : own;
 }
 
 /** The seed is dealt on the server from the proven bank; every run is replayed there for scoring. */

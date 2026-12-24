@@ -9,7 +9,7 @@ Sheets: `docs/design/build-sheets-dec-2026/cross/` (made by `bun scripts/shots/s
 5. **Finishes start from the real place.** The astronaut, parcel, fireball and the tear in the rows sit where the run ended. When a time out catches the astronaut on the second deck, the box's row of signs covers it.
 6. **Win, half way.** Of the four container rows one is still leaving; the picture has parts of three. The opening rings are paler.
 7. **Time out.** The lock closes on the bay the carried parcel is for, in that bay's colour (pale green in the sheet); signed pink on the second bay.
-8. **Box, first plate.** SECOND DECK WITH CARGO, 25; signed DECK CROSSINGS, 50. The two decks are stored as 25 each and the box adds nothing up, so the first deck's 25 is not on it. DAMAGE-FREE DELIVERIES and COMPLETION SPEED are the stored names of CLEAN DELIVERIES and SPEED BONUS.
+8. **Box, the decks' plates.** FIRST DECK, 25 and SECOND DECK WITH CARGO, 25, side by side with DELIVERIES; signed one plate, DECK CROSSINGS, 50. The two decks are stored as 25 each and the box adds nothing up. DAMAGE-FREE DELIVERIES and COMPLETION SPEED are the stored names of CLEAN DELIVERIES and SPEED BONUS.
 9. **Box, the line after a last life.** "4 OF 5 DELIVERIES" (the reveal's own). Signed MISSED THE DECK and HIT IN TRAFFIC: which of the two took the last life is not stored. ALL FIVE BAYS SUPPLIED and TIME RAN OUT WITH CARGO are the signed ones.
 10. **Timer after time ran out.** The 0 is red in a dimmed ring; the picture has it white in a bright red ring. Shared header, both sizes. On every other end the ring holds the time left, as signed.
 11. **Behind the box.** The build dims the whole board evenly; the picture leaves the board above RUN BANKED at full strength. Shared stage.

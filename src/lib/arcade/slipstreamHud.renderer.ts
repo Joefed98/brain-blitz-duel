@@ -114,6 +114,9 @@ function unspace(ctx: CanvasRenderingContext2D): void {
   (ctx as unknown as { letterSpacing?: string }).letterSpacing = "0px";
 }
 
+/** The strip's small words, world px: 10 px on a 375 x 667 phone, where the HUD is drawn at 0.83. */
+const SMALL = 12.2;
+
 /** One strip pill: its parts in order (text, size, weight, colour, letter spacing). Returns its width. */
 function stripPill(ctx: CanvasRenderingContext2D, x: number, y: number, parts: readonly [string, number, number, string, number][], right = false): number {
   let w = 20;
@@ -426,16 +429,16 @@ export function drawSlipstreamHud(ctx: CanvasRenderingContext2D, s: Readonly<Sli
   const place = slipstreamPlace(s);
   const w0 = stripPill(ctx, 10, 8, [
     [ordinal(place), 14, 800, place === 1 ? GOLD : TEXT, 0],
-    [`/${SS_RIVALS + 1}`, 11, 700, DIM, 0.66],
+    [`/${SS_RIVALS + 1}`, SMALL, 700, DIM, 0.66],
   ]);
   const lap = Math.min(SS_LAPS, Math.floor(s.pos / SS_LAP) + 1);
   stripPill(ctx, 10 + w0 + 8, 8, [
-    ["LAP", 11, 700, DIM, 0.66],
+    ["LAP", SMALL, 700, DIM, 0.66],
     [`${lap}/${SS_LAPS}`, 14, 800, TEXT, 0],
   ]);
   stripPill(ctx, SS_HUD_W - 10, 8, [
     [String(slipstreamKmh(s.v)), 14, 800, TEXT, 0],
-    ["KM/H", 11, 700, DIM, 0.66],
+    ["KM/H", SMALL, 700, DIM, 0.66],
   ], true);
   // The energy bar.
   const share = Math.max(0, Math.min(1, s.energy / SS_E_MAX));
@@ -464,7 +467,7 @@ export function drawSlipstreamHud(ctx: CanvasRenderingContext2D, s: Readonly<Sli
     }
     // In steps of 5 m, so it reads steadily.
     const metres = Math.floor((Math.floor(s.energy / s.lv.sprintCost) * s.lv.sprint) / (5 * SS_M)) * 5;
-    stripPill(ctx, SS_HUD_W - 10, SS_HUD_SPRINT_Y, [[toLine ? "SPRINT TO THE LINE" : `SPRINT ${metres} M`, 11, 700, toLine ? GOLD : DIM, 0.4]], true);
+    stripPill(ctx, SS_HUD_W - 10, SS_HUD_SPRINT_Y, [[toLine ? "SPRINT TO THE LINE" : `SPRINT ${metres} M`, SMALL, 700, toLine ? GOLD : DIM, 0.4]], true);
   }
 
   // The cover window, for every attack you could cover now.

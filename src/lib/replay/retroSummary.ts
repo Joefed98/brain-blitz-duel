@@ -220,7 +220,7 @@ const PLANS: Record<string, Plan> = {
       { kind: "miss", count: (s) => num(s.lost) },
     ],
     legend: { good: "ramp or lock", gold: "J-O-U-L-Z, multiball or jackpot", miss: "ball drained" },
-    legendFor: (s) => (s.call ? { good: "ramp or lock", gold: "combination, J-O-U-L-Z, multiball or jackpot", miss: "ball drained" } : null),
+    legendFor: (s) => (s.call ? { good: "ramp or lock", gold: "combo or bonus", miss: "ball drained" } : null),
     stats: (s) => s.call ? [
       { label: "Called ramps", value: `${num(s.call.called)}` },
       { label: "Combinations", value: `${num(s.call.lr) + num(s.call.rl)}` },

@@ -336,7 +336,7 @@ export const crossPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.cargo ? crossOutcome(s) : null),
     finishMs: CROSS_FINISH_MS,
     Box: CrossBox,
-    boxParts: ["Second deck with cargo", "Deliveries", "Damage-free deliveries", "Completion speed"],
+    boxParts: ["First deck", "Second deck with cargo", "Deliveries", "Damage-free deliveries", "Completion speed"],
     marquee: true,
     line: crossBoxLine(CROSS_CARGO_RUN_TICKS / TICKS_PER_SECOND),
   }),

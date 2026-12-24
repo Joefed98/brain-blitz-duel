@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { chargebankSounds } from "@/lib/fx/gameSounds";
+import { revealOverflow } from "@/components/duel/revealOverflow";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { ChargebankPads } from "@/components/puzzles/ChargebankPads";
@@ -168,7 +169,7 @@ function RunCanvas({ timeline }: { timeline: ChargebankTimeline }) {
     if (!size) return;
     const scroller = scrollerOf(box.current);
     if (!scroller) return;
-    const over = scroller.scrollHeight - scroller.clientHeight;
+    const over = revealOverflow(scroller);
     if (over > 0 && size.h > CB_RUN_MIN_H) setSize({ ...size, h: Math.max(CB_RUN_MIN_H, size.h - over - 1) });
   }, [size]);
   useEffect(() => {

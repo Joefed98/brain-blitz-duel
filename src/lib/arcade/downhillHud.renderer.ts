@@ -66,9 +66,12 @@ function spaced(ctx: CanvasRenderingContext2D, s: string, size: number, weight: 
   return ctx.measureText(s).width;
 }
 
+/** The strip's small words, world px: 10 px on a 375 x 667 phone, where the HUD is drawn at 0.83. */
+const SMALL = 12.2;
+
 /** One strip pill: a small label and a bold value, in either order. Returns its width. */
 function stripPill(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, value: string, valueColour: string, labelFirst: boolean, right = false): number {
-  const lw = spaced(ctx, label, 11, 700, 0.66);
+  const lw = spaced(ctx, label, SMALL, 700, 0.66);
   const vw = spaced(ctx, value, 14, 800, 0);
   const w = 10 + lw + 5 + vw + 10;
   const x0 = right ? x - w : x;
@@ -76,7 +79,7 @@ function stripPill(ctx: CanvasRenderingContext2D, x: number, y: number, label: s
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left";
   const base = y + 17.5;
-  const parts: [string, number, number, string, number][] = labelFirst ? [[label, 11, 700, DIM, 0.66], [value, 14, 800, valueColour, 0]] : [[value, 14, 800, valueColour, 0], [label, 11, 700, DIM, 0.66]];
+  const parts: [string, number, number, string, number][] = labelFirst ? [[label, SMALL, 700, DIM, 0.66], [value, 14, 800, valueColour, 0]] : [[value, 14, 800, valueColour, 0], [label, SMALL, 700, DIM, 0.66]];
   let cx = x0 + 10;
   for (const [s, size, weight, colour, sp] of parts) {
     const w2 = spaced(ctx, s, size, weight, sp);
@@ -345,7 +348,7 @@ export function drawDownhillHud(ctx: CanvasRenderingContext2D, s: Readonly<Downh
   // The strip.
   // The gallery's strip: GATES in white (a missed gate says MISSED over him), GOLD in gold.
   stripPill(ctx, 10, 8, "GATES", `${s.passed}/${s.plan.gates.length}`, TEXT, true);
-  const gw = spaced(ctx, "GATES", 11, 700, 0.66) + spaced(ctx, `${s.passed}/${s.plan.gates.length}`, 14, 800, 0) + 25;
+  const gw = spaced(ctx, "GATES", SMALL, 700, 0.66) + spaced(ctx, `${s.passed}/${s.plan.gates.length}`, 14, 800, 0) + 25;
   if (downhillRace(s.rev)) stripPill(ctx, 10 + Math.max(gw, 96) + 8, 8, "TIME", downhillClock(downhillTime(s)), s.missed ? BAD : TEXT, true);
   else stripPill(ctx, 10 + Math.max(gw, 96) + 8, 8, "GOLD", `${s.gold}/${DH_GOLD}`, GOLD, true);
   const kmh = Math.round((s.vy * 54) / 1280);

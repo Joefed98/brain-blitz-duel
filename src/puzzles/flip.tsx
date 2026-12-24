@@ -3,6 +3,7 @@ import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { flipAmbient } from "@/lib/arcade/arenaFills.renderer";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { PROGRESS_MAX } from "@/lib/live/packet";
+import { scoreInHeader } from "@/lib/rated/liveScore";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   flipCheckpoint,
@@ -77,6 +78,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Stage 12 N3: start loading Captain Joulz's run sheet with the stage, so the runner has it from the first frames.
   captainRunSheet();
   useCaveArt();
+  // flipRev 16's cave draws no score of its own (the older courses' HUD has a SCORE chip), so the header does.
+  const scoreless = data?.flipRev === FLIP_REV_CAVE;
+  useEffect(() => (scoreless ? scoreInHeader() : undefined), [scoreless]);
   return (
     <ArcadeCanvasStage
       // flipRev 16 shows no other runners: where they are would give a gate’s way through away. Only how far along the cave
