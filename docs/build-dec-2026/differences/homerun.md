@@ -1,5 +1,11 @@
 # Home Run (`homerun`): built against signed
 
+## Polish review, 24 December
+
+The contact finish holds the pitcher at release, with the low slot for low deliveries. The winning floodlights and light along the stands are brighter. A tighter light picks out the glove on a catch. The diamond is wider and sits lower. Actual hit direction, base lamps, low bat angle, fielder size and catch position still depend on the run. Joe still owns the Easy ring decision.
+
+The earlier comparison follows for context.
+
 Sheets: `docs/design/build-sheets-dec-2026/homerun/` (made by `bun scripts/shots/signed-compare.ts homerun`). The tool
 shows the earlier full set beside the build; the final look is `look/frames/` (no buttons), and the camera, the batter
 and the park are matched to that one. `3d/` holds what players get since 24 December, the signed park drawn live. The top
