@@ -756,6 +756,8 @@ export async function arenaBoard(client: Db, userId: string, eventId: unknown, n
   const row = await eventRow(client, id);
   if (!row || row.kind !== "arena") return null;
   const current = await advanceEvent(client, row, nowMs);
+  // A duel just played hands its player back here (24 Dec 2026): their points are in before the board is read.
+  if (current.status === "live") await settleMine(client, id, userId, nowMs);
   const players = orThrow(await readArenaPlayers(client, id), "arena players");
   // A player with a flagged run earns no points in this Arena: off the board, their own result under review.
   const flagged = await flaggedIn(client, id);

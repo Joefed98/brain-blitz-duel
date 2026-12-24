@@ -7,20 +7,21 @@ nothing here was tried on a phone.
 
 **In short.** The Daily, challenges and all four tournament kinds can be played from start to final standings. Everyone
 gets the same deal, the score shown is the stored one, no retired game is dealt, and rewards are given once. Eight things
-go wrong around that, and a ninth needs Joe's decision.
+went wrong around that and are fixed on this branch; a ninth needs Joe's decision. No rule, score or stamp changed, no
+stored round or result is rewritten, and there is no migration.
 
 | # | Finding | Who meets it | State |
 |---|---|---|---|
-| F1 | Word Thief has no letters in the Daily, challenges and Score Attack | Everyone dealt it there | Open |
-| F2 | The winner of a tournament duel can be told they lost, with no way back to the tournament | Arena duels now, Cup and Championship once on | Open |
-| F3 | The host can walk out of a duel they lead and be given the win | Any duel whose host leaves | Open |
-| F4 | A Score Attack settles at midnight without the round still being played | Anyone playing over midnight | Open |
-| F5 | "Your results" after midnight starts the new Daily and shows 0 | Anyone who left the Daily page open | Open |
-| F6 | In a challenge made from a room, a race goes to the wrong player | Every such challenge with a race | Open |
-| F7 | A challenge holding a game retired since leaves its players with no result | Part-played challenges on deploy day | Open |
-| F8 | After midnight cuts a Daily short, the unplayed games say "Loading" for ever | Anyone playing over midnight | Open |
+| F1 | Word Thief has no letters in the Daily, challenges and Score Attack | Everyone dealt it there | Fixed |
+| F2 | The winner of a tournament duel can be told they lost, with no way back to the tournament | Arena duels now, Cup and Championship once on | Fixed |
+| F3 | The host can walk out of a duel they lead and be given the win | Any duel whose host leaves | Fixed |
+| F4 | A Score Attack settles at midnight without the round still being played | Anyone playing over midnight | Fixed |
+| F5 | "Your results" after midnight starts the new Daily and shows 0 | Anyone who left the Daily page open | Fixed |
+| F6 | In a challenge made from a room, a race goes to the wrong player | Challenges from a room that hold a race | Fixed |
+| F7 | A challenge holding a game retired since leaves its players with no result | Part-played challenges on deploy day | Fixed |
+| F8 | After midnight cuts a Daily short, the unplayed games say "Loading" for ever | Anyone playing over midnight | Fixed |
 | F9 | An arcade round sent with no run puts the player under review | Rare on a real phone | **Joe's decision** |
-| F10 | Smaller points | | Report only |
+| F10 | Smaller points | | See below |
 
 **The Weekend Cup isn't built.** It is only a plan (`docs/stage9-rooms-tournaments/README.md`), so there was nothing to
 play. The code offers the Arena and Score Attack (on, for testers) and the Category Cup and the Joulz Championship, which
@@ -58,6 +59,8 @@ in `asyncRoom.functions.ts`, left over from a merge, and the second copy is miss
 - **Reproduce:** meet Word Thief in a Daily. Part: `daily: live server calls`.
 - **Seen:** 20 seconds in, no letters and "0 / 12". Nothing can be tapped.
 
+- **Fixed:** the second copy is gone. The letters arrive as they do in a room (`asyncRoom.functions.ts`).
+
 ![Word Thief 20 seconds into a Daily round, with no letters](daily-tournaments/f1-word-thief.jpg)
 
 ### F2. The winner of a tournament duel is told they lost
@@ -68,6 +71,11 @@ the server refuses for a tournament room, and its only way out is Home, while th
 
 - **Reproduce:** win games 1 and 3 by 150 to 140 and lose game 2 by 0 to 200.
 - **Seen:** the duel is stored as a win for Ali, 2 points; Ali's phone says "Bea_B wins by 180".
+
+- **Fixed:** the winner reveal goes by games won, and the finished room then hands both players back to the tournament,
+  where the points are already in and Next duel is waiting. The room's own last screen is never drawn for one. The phone
+  remembers which event a room belongs to when it opens it (`src/lib/tournaments/tournamentRoom.ts`); the reveal uses the
+  rated audit's `src/lib/rated/roomGames.ts`, the same file, so the two branches merge cleanly there.
 
 ![The last screen of a duel Ali won 2–1](daily-tournaments/f2-duel-last-screen.jpg)
 
@@ -81,6 +89,8 @@ match plays on to its end and a player who has gone scores 0. The Cup and the Ch
 - **Seen:** the opponent is put out with "Room disbanded", and the duel is stored as the host's win, 2 points to 0.
 - **Also:** the request to disband a room does the same. No button offers it in a duel.
 
+- **Fixed:** a tournament's room is never closed early, by Leave or by a disband request. The other player plays on.
+
 ![Bea in game 2, then after the host leaves](daily-tournaments/f3-host-leaves.jpg)
 
 ### F4. A Score Attack settles without the round still being played
@@ -92,6 +102,9 @@ first look after midnight. The final standings, the prize and the Joules miss th
 - **Seen:** the page says Eli is 1st on 800. The final standings have Eli 2nd on 600, and the 300 coins went to Ada on 700.
   In the scripted run the late finisher also got 0 Joules where the others got 150.
 
+- **Fixed:** the event waits while a round begun before midnight can still be answered, then settles once with it in. Each
+  round's own clock ends the wait, so it is minutes at most. The Arena already waits for its last duels this way.
+
 ![Eli shown 1st on 800, after the prize went to Ada](daily-tournaments/f4-score-attack.jpg)
 
 ### F5. The Daily page left open past midnight
@@ -102,6 +115,9 @@ asks the server to start today's Daily, so after midnight it does exactly that.
 - **Reproduce:** finish the Daily, leave the page open past midnight, tap Your results.
 - **Seen:** 626 points becomes a results page of six new games on 0. The new day's go has been started on the account,
   which also counts as a day played for the streak.
+
+- **Fixed:** the page loads the new day when the old one closes, or as the phone wakes. Your results only reads the Daily
+  that was played; it can't start one.
 
 ![The Daily page after midnight, then what Your results shows](daily-tournaments/f5-after-midnight.jpg)
 
@@ -115,6 +131,8 @@ puts its own player first, whatever the times. Level scores aren't split by time
   Part: `challenge: made from a room`.
 - **Seen:** May's phone says "Round won" for May. The scores shown are right; only the order is wrong.
 
+- **Fixed:** the finish time travels with the score, only once the player's own round is over.
+
 ![May's phone gives May the race Kit won](daily-tournaments/f6-race-order.jpg)
 
 ### F7. A part-played challenge whose game has been retired
@@ -126,6 +144,9 @@ then falls back to the page meant for the challenge's maker.
 - **Reproduce:** play round 1 of 3, retire the game in round 3, open the link again. Part: `challenge: one game`.
 - **Seen:** the friend who was sent the challenge reads "Your challenge … Now send it to a friend".
 - **Also:** every friend who finishes an ordinary challenge sees that page for a moment before the comparison loads.
+- **Fixed:** once it is closed, everyone who played gets the comparison on the rounds they did play, and its dead link is no
+  longer offered. A friend waits on a loading screen, never on the maker's page. If the comparison can't be loaded it says
+  so, with Try again.
 
 ![What the friend sees](daily-tournaments/f7-retired-game.jpg)
 
@@ -137,6 +158,8 @@ the day it began. On screen, the games never reached read 0 with no word that th
 puts the new day's date on yesterday's result.
 
 - **Reproduce:** play two of six rounds, let midnight pass, open a game that wasn't played.
+
+- **Fixed:** it reads "Closed at midnight", an unplayed game opens to "Not played", and the Share date is the Daily's own.
 
 ![Integer Pyramid was never played, and never loads](daily-tournaments/f8-run-across-midnight.jpg)
 
@@ -155,8 +178,19 @@ game. It is rare, and it is a scoring rule, so nothing was changed.
 
 ![A player who sent nothing](daily-tournaments/f9-under-review.jpg)
 
-### F10. Smaller points (report only)
+### F10. Smaller points
 
 - A duel won 2–0 goes on to a third game when both players tap Continue. It is the rated audit's F1 and is fixed on
   `claude/rated-audit-dec24` for Arena duels too, so it isn't fixed again here.
-- The Score Attack page says "1st of 3 so far" even after the event has finished.
+- The Score Attack page said "1st of 3 so far" even after the event had finished. The "so far" is dropped then (fixed).
+
+## After the fixes
+
+Word Thief with its letters; Ali named the winner, then back at the Arena; Bea still playing after the host left; the
+Score Attack settled with Eli's last round in.
+
+![After: F1, F2, F2, F3, F4](daily-tournaments/after-1.jpg)
+
+The Daily page after midnight; the race with its real winner; the retired game's challenge; the Daily cut short.
+
+![After: F5, F6, F7, F8](daily-tournaments/after-2.jpg)

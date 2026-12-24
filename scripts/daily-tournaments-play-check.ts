@@ -204,6 +204,14 @@ await section("daily: across midnight", async () => {
   check(rec.streak === 1 && rec.playedToday === false && rec.days.join() === day, `the streak counts the day she started on, not the new one (${rec.streak}, ${rec.days})`);
   const line = (await eve.call(dailyFns.dailyBoardFn, { kind: "arcade", day: "yesterday" })).me;
   check(line?.total === mineRow.total_score, `yesterday's line is her stored total (${line?.total})`);
+  // Your results after midnight: the finished Daily names its room, and reading that room starts nothing new.
+  at(closesAt - MIN);
+  const played = (await noel.call(dailyFns.dailyStatusFn, {})).arcade;
+  check(played.state === "done" && played.roomId === roomId, `a finished Daily says which room it was played in (${played.state})`);
+  at(closesAt + MIN);
+  const reread = await noel.call(asyncFns.asyncAttemptFn, { roomId: played.roomId });
+  check(reread.ok === true && reread.view.finished && reread.view.total === played.total, `its results open after midnight on the stored total (${reread.view?.total} of ${played.total})`);
+  check(num(`SELECT count(*) FROM async_attempts WHERE user_id = '${noel.id}'`) === 1, "and opening them starts no new Daily");
   const fresh = await eve.call(dailyFns.dailyStartFn, { kind: "arcade", displayName: "Eve_E" });
   check(fresh.ok && fresh.roomId !== roomId && json(`SELECT day::text d FROM (SELECT to_json(day::text) AS day FROM async_rooms WHERE id = '${fresh.roomId}') x`) === next, "Play after midnight deals the new day");
   const games = (id: string) => json(`SELECT round_order FROM async_rooms WHERE id = '${id}'`) as string[];
@@ -428,6 +436,7 @@ await section("challenge: one game, and a retired one", async () => {
   check(link.state === "closed", `its link says it is closed (${link.state})`);
   const final = await ned.call(challengeFns.challengeFinalFn, { roomId: made.roomId });
   check(final.ok === true, `its sender, part way through, gets their result (${final.ok ? "yes" : final.message})`);
+  check((typeof final.json === "string" ? JSON.parse(final.json) : final.board)?.closed === true, "and it says the challenge is over, so its link isn't offered again");
 });
 
 /* ================================================================== Score Attack */
@@ -564,6 +573,10 @@ await section("arena: entry to final standings", async () => {
   check(roomGames(one).every((t) => isPlayable(t)), `duel 1: every game is live (${roomGames(one)})`);
   await playDuelRoom(one, [{ p: ali, plays: ["good", "good", "good"] }, { p: bea, plays: ["none", "none", "none"] }]);
   check(await roomDealSame(one, [ali, bea]), "duel 1: both phones were sent the same games");
+  // The finished duel hands its players back to the Arena's page: its first board already has their points.
+  const back = (await boardOf(ali))["me"] as Any | null;
+  const won = q(`SELECT status || ' ' || coalesce(CASE winner WHEN 'a' THEN a_user WHEN 'b' THEN b_user END = '${ali.id}', false) FROM tournament_arena_duels WHERE duel_id = '${one}'`);
+  check(back !== null && back["played"] === 1 && won === `settled ${back["points"] === 2}`, `duel 1: the board Ali comes back to counts it (${JSON.stringify(back && { played: back["played"], points: back["points"] })}, ${won})`);
   for (const p of [ali, bea]) await p.call(cupFns.arenaPollFn, { eventId: id });
   await settled(one, "duel 1");
   // A no-show: Dee is paired and never opens the room.
@@ -595,6 +608,32 @@ await section("arena: entry to final standings", async () => {
   for (let i = 0; i < 3; i++) await tick();
   check((results.find((r) => r["place"] === 1)?.["points"] ?? 0) === 0 || [ali, bea, cal, dee, eva].map(balance).filter((x) => x === 110).length === 1, "one prize: 100 coins to the winner");
   check(same(before, [ali, bea, cal, dee, eva].map((p) => [balance(p), joules(p)])), "more ticks pay nothing more");
+});
+
+/** What the room's screens go by at a duel's end: its event, and the games won. */
+await section("arena: the duel's last screens", async () => {
+  const kept = new Map<string, string>();
+  const real = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) } });
+  try {
+    const { noteTournamentRoom, tournamentForRoom } = await import("../src/lib/tournaments/tournamentRoom");
+    check(tournamentForRoom("ABCD") === null, "a room nobody noted is an ordinary room");
+    noteTournamentRoom("abcd", "arena:2027-01-05:1300");
+    check(tournamentForRoom("ABCD") === "arena:2027-01-05:1300", "a noted room knows its event, whatever the code's case");
+    check(tournamentForRoom("WXYZ") === null, "every other room stays an ordinary one");
+    noteTournamentRoom("WXYZ", "championship:2027-01");
+    check(tournamentForRoom("WXYZ") === "championship:2027-01" && tournamentForRoom("ABCD") === null, "only the last room is kept");
+  } finally {
+    if (real) Object.defineProperty(globalThis, "localStorage", real);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+  const { ratedSceneRows } = await import("../src/lib/rated/roomGames");
+  const scores = [[150, 140], [0, 200], [150, 140]] as const;
+  const rows = scores.flatMap(([a, b], i) => [a, b].map((score, s) => ({ player_slot: s + 1, round_number: i + 1, score, extra: null })));
+  // By points Bea leads 480 to 300; Ali won two of the three games.
+  const byPoints = [{ slot: 2, name: "Bea", total: 480, position: 1 }, { slot: 1, name: "Ali", total: 300, position: 2 }];
+  const scene = ratedSceneRows(byPoints as never, rows as never, 3);
+  check(same(scene.map((r) => [r.name, r.position, r.points]), [["Ali", 1, 2], ["Bea", 2, 1]]), `the winner reveal names the winner of more games (${scene.map((r) => `${r.name} ${r.points}`)})`);
 });
 
 /** Leaving a tournament duel: the player who stays is never thrown out of it, and a leaver never wins by leaving. */
