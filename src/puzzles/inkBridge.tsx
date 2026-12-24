@@ -28,7 +28,9 @@ import { INKBRIDGE_TIME_MS, type InkBridgePuzzleData } from "@/lib/duel/types";
 import { inkRunClosed, drawInkRainbowExample, inkArenaScene, inkBridgeArtGameFor, inkSceneGround, inkShowsFinish, inkSunset, INK_ART_BG } from "@/lib/arcade/inkBridge.renderer";
 import { BOW_FINISH_MS, bowFinishLight, bowPoint, bowSky, drawBowRoundEnd } from "@/lib/arcade/inkRainbow.renderer";
 import { useArenaMount } from "@/lib/gameFrame/arena";
+import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
 import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { InkBridgeBox, INKBRIDGE_BOX_PARTS } from "./inkBridgeBox";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
@@ -60,6 +62,7 @@ function inkBirdsArt(rev?: number, level?: unknown) {
       if (!end) return own.draw(ctx, state, size);
       ctx.clearRect(0, 0, size.width, size.height);
       drawBowRoundEnd(ctx, state, size, end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1);
+      drawBoxDim(ctx, "inkbridge", performance.now(), true);
     } };
     artGames.set(k, g);
   }
@@ -171,7 +174,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         fillSlot={fills}
         renderAtCanvasSize={bow}
         wholeSlot={fills}
-        {...(bow && roundEnd ? { ambient: { region: "all" as const, draw: (ctx, view) => { const end = roundEndNow("inkbridge"); if (end) bowFinishLight(ctx, view, end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1); } } } : {})}
+        {...(bow && roundEnd ? { ambient: { region: "all" as const, draw: (ctx, view) => { const end = roundEndNow("inkbridge"); if (end) { bowFinishLight(ctx, view, end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1); drawBoxDim(ctx, "inkbridge", performance.now()); } } } } : {})}
         scene={(ctx, view, state) => {
           if (state.rev === INK_REV_FLEX) return bowSky(ctx, view);
           inkArenaScene(ctx, view, inkSceneGround(state), inkWorldH(state), inkSunset(state));
@@ -319,6 +322,13 @@ function inkLiveFromOf(puzzle: InkBridgePuzzleData): number {
 }
 
 /** The seed is generated on the server; every run is replayed there for scoring. */
+/** The box's signed line, from the stored coins potted and the round's own number of levels. */
+function potLine({ extra }: StoredRun): string | null {
+  const coins = extra["levels"], total = extra["total"];
+  if (typeof coins !== "number" || typeof total !== "number") return null;
+  return coins >= total ? `All ${total} coins landed in the pot.` : `${coins} of ${total} coins landed in the pot.`;
+}
+
 export const inkBridgePuzzle: PuzzleDefinition = {
   key: "inkbridge",
   name: gameDisplayName("inkbridge"),
@@ -333,6 +343,7 @@ export const inkBridgePuzzle: PuzzleDefinition = {
     // An older deal keeps the end it always had.
     outcome: (state) => (state.rev !== INK_REV_FLEX ? null : state.levels >= INK_LEVELS ? { result: "win" } : { result: "loss", cause: "clock" }),
     finishMs: BOW_FINISH_MS,
+    line: potLine,
     Box: InkBridgeBox,
     boxParts: INKBRIDGE_BOX_PARTS,
   }),

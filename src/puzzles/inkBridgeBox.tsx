@@ -25,14 +25,31 @@ const SLICES = [
   { from: 19, to: 98, x: 74, y: -41 },
 ] as const;
 const NAME_R = 109.5;
-/** The strap's seven colours, laid side by side. */
-const STRAP = ["#FF5E68", "#FFA04A", "#FFE46A", "#74E08A", "#6CC8FF", "#8790FF", "#A56BEF"] as const;
+/** The strap's thin rainbow and its violet edge: how far down each runs, and how wide it is. */
+const STRAP = [["#FF7A8C", 0, 1.2], ["#FFE27A", 1.2, 1.4], ["#6FE0D8", 2.5, 1.3], ["#A56BEF", 6, 5.8]] as const;
+/** The middle's cut figures, 0 to 9, as drawn shapes 100 units tall (outlines of Liberation Serif Bold, SIL Open Font License 1.1). */
+const FIGURES = [
+  "M68.4 -48.8Q68.4 1.4 36.6 1.4Q21.2 1.4 13.4 -11.4Q5.6 -24.3 5.6 -48.8Q5.6 -72.9 13.4 -85.7Q21.2 -98.4 37.1 -98.4Q52.5 -98.4 60.4 -85.8Q68.4 -73.2 68.4 -48.8ZM47.2 -48.8Q47.2 -71.4 44.7 -81.2Q42.1 -91.1 36.7 -91.1Q31.4 -91.1 29.1 -81.6Q26.8 -72 26.8 -48.8Q26.8 -25.3 29.1 -15.5Q31.4 -5.8 36.7 -5.8Q42.1 -5.8 44.6 -15.8Q47.2 -25.8 47.2 -48.8Z",
+  "M49.5 -7.9 66.3 -6.2V0H11.8V-6.2L28.6 -7.9V-81L11.9 -75.5V-81.6L39.2 -97.7H49.5Z",
+  "M67.6 0H6.2V-13.7Q12.4 -20.3 17.7 -25.6Q29.3 -37 34.6 -43.5Q40 -50.1 42.4 -57.1Q44.9 -64.1 44.9 -73Q44.9 -80.9 41.1 -85.8Q37.3 -90.6 30.9 -90.6Q26.4 -90.6 23.8 -89.7Q21.1 -88.7 18.9 -86.8L15.8 -72.8H9.5V-94.9Q15.2 -96.2 20.8 -97.1Q26.3 -98 32.8 -98Q48.8 -98 57.3 -91.4Q65.8 -84.8 65.8 -72.7Q65.8 -65.1 63.2 -58.9Q60.7 -52.7 55.2 -46.9Q49.8 -41 33.5 -27.8Q27.3 -22.8 20.1 -16.3H67.6Z",
+  "M68.9 -26.4Q68.9 -13.2 59.5 -5.9Q50 1.4 33.2 1.4Q19.7 1.4 6.4 -1.4L5.6 -24.9H12.2L16 -9.4Q22.3 -5.9 29.1 -5.9Q37.9 -5.9 42.8 -11.5Q47.7 -17.1 47.7 -27.1Q47.7 -35.8 43.8 -40.5Q39.8 -45.2 31 -45.7L22.6 -46.2V-55L30.7 -55.6Q37.1 -56 40.2 -60.3Q43.3 -64.6 43.3 -73.3Q43.3 -81.4 39.6 -86Q36 -90.6 29.3 -90.6Q25.4 -90.6 22.9 -89.4Q20.4 -88.2 18.1 -86.8L15 -72.8H8.7V-94.9Q16.1 -96.7 21.5 -97.4Q26.8 -98 32 -98Q64.6 -98 64.6 -74.1Q64.6 -64.3 59.4 -58.2Q54.2 -52.2 44.5 -50.7Q68.9 -47.8 68.9 -26.4Z",
+  "M61.6 -19.1V0H42.1V-19.1H2V-30.9L45.7 -97.4H61.6V-34H71.2V-19.1ZM42.1 -62.6Q42.1 -70.7 42.8 -78L14 -34H42.1Z",
+  "M34.7 -57.3Q51.9 -57.3 60.2 -50.2Q68.6 -43.1 68.6 -28.8Q68.6 -14.2 59.5 -6.4Q50.4 1.4 33.5 1.4Q20.1 1.4 6.8 -1.4L5.9 -24.9H12.6L16.3 -9.4Q19.1 -7.8 23.3 -6.8Q27.4 -5.9 30.7 -5.9Q47.3 -5.9 47.3 -28.1Q47.3 -39.7 43.1 -44.8Q38.9 -50 29.6 -50Q24.5 -50 20.2 -48.1L18 -47.2H10.8V-96.9H61.3V-80.8H18.8V-55.3Q27.6 -57.3 34.7 -57.3Z",
+  "M69.7 -30.1Q69.7 -14.8 61.8 -6.7Q53.9 1.4 39.4 1.4Q22.8 1.4 13.9 -11.2Q5.1 -23.8 5.1 -47.8Q5.1 -63.4 9.7 -74.8Q14.4 -86.1 22.8 -92.1Q31.1 -98 42.1 -98Q53.3 -98 63.8 -94.9V-72.8H57.5L54.4 -86.8Q49.4 -90.6 43.5 -90.6Q36.3 -90.6 31.8 -81.4Q27.2 -72.1 26.4 -55.5Q34.3 -58.9 42.1 -58.9Q55.3 -58.9 62.5 -51.4Q69.7 -44 69.7 -30.1ZM39.1 -5.9Q44.4 -5.9 46.4 -11.6Q48.4 -17.3 48.4 -28.7Q48.4 -38.9 45.6 -44.4Q42.8 -49.9 37.2 -49.9Q31.9 -49.9 26.3 -48.2V-47.8Q26.3 -5.9 39.1 -5.9Z",
+  "M14.7 -69.2H8.5V-96.9H70.4V-91.2L32.7 0H15.5L56.3 -80.8H18.1Z",
+  "M66.8 -73Q66.8 -65.1 62.9 -59.5Q59 -53.9 52 -51.4Q60.3 -48.3 64.7 -41.8Q69.1 -35.3 69.1 -26.2Q69.1 -12.4 61.2 -5.5Q53.3 1.4 36.6 1.4Q4.9 1.4 4.9 -26.2Q4.9 -35.4 9.4 -41.9Q13.9 -48.4 21.8 -51.4Q14.8 -54 11 -59.6Q7.2 -65.2 7.2 -73.3Q7.2 -85.1 15 -91.8Q22.8 -98.4 37.1 -98.4Q51.2 -98.4 59 -91.7Q66.8 -84.9 66.8 -73ZM48.6 -26.2Q48.6 -37.3 45.7 -42.3Q42.8 -47.4 36.6 -47.4Q30.6 -47.4 28 -42.5Q25.4 -37.6 25.4 -26.2Q25.4 -15 28.1 -10.4Q30.7 -5.9 36.6 -5.9Q42.8 -5.9 45.7 -10.6Q48.6 -15.4 48.6 -26.2ZM46.3 -73Q46.3 -82.5 43.9 -86.8Q41.5 -91.1 36.7 -91.1Q32.1 -91.1 29.9 -86.8Q27.7 -82.6 27.7 -73Q27.7 -63.2 29.8 -59.2Q32 -55.1 36.7 -55.1Q41.7 -55.1 44 -59.3Q46.3 -63.4 46.3 -73Z",
+  "M4 -67.3Q4 -82.1 12.5 -90Q21 -98 36 -98Q53 -98 60.8 -86.1Q68.6 -74.1 68.6 -48.7Q68.6 -32.4 64.1 -21.2Q59.5 -10 50.9 -4.3Q42.3 1.4 30.2 1.4Q18.2 1.4 7.7 -1.7V-23.7H14L17.1 -9.7Q19.7 -7.9 23.2 -6.9Q26.7 -5.9 29.9 -5.9Q37.7 -5.9 42.1 -14.7Q46.5 -23.6 47.2 -40.3Q39.7 -37.6 32.2 -37.6Q19.1 -37.6 11.6 -45.4Q4 -53.3 4 -67.3ZM25.3 -67.1Q25.3 -46.4 36.6 -46.4Q42.1 -46.4 47.4 -47.7V-48.7Q47.4 -69.6 44.9 -80.1Q42.4 -90.7 36.1 -90.7Q25.3 -90.7 25.3 -67.1Z",
+] as const;
+const FIGURE_K = 0.527, FIGURE_STEP = 38.9;
 
 export function InkBridgeBox() {
   const box = usePerformanceBox();
   const id = `bow${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const coins = Math.max(0, Math.min(LEVELS, Math.round((box.parts[0]?.value ?? 0) / COIN)));
   const figure = /^\d{1,3}$/.test(box.score.text);
+  const cut = figure ? [...box.score.text].map((d, k, all) => (
+    <path key={k} transform={`translate(${((k - all.length / 2) * FIGURE_STEP).toFixed(2)} 0) scale(${FIGURE_K})`} d={FIGURES[Number(d)]} vectorEffect="non-scaling-stroke" />
+  )) : null;
   return (
     <div className="bow-box" data-still={box.still || undefined}>
       <svg viewBox="-166 -190 332 356" className="bow-box__art" aria-hidden="true">
@@ -81,9 +98,10 @@ export function InkBridgeBox() {
         {[-1, 1].map((side) => (
           <g key={side} transform={side > 0 ? "scale(-1 1)" : undefined}>
             <g className="bow-box__strap">
-              <path d="M-106 -168Q-88 -150 -38 -154" fill="none" stroke="#1D1A55" strokeOpacity=".62" strokeWidth="31" strokeLinecap="round" />
-              {STRAP.map((hue, k) => (
-                <path key={hue} d={`M-106 ${-172 + k * 3.4}Q-88 ${-158 + k * 3.4} -38 ${-162 + k * 3.4}`} fill="none" stroke={hue} strokeWidth="3.7" />
+              <path d="M-106 -166Q-88 -156 -38 -157" fill="none" stroke="#1D1A55" strokeOpacity=".66" strokeWidth="34" strokeLinecap="round" />
+              <path d="M-106 -166Q-88 -156 -38 -157" fill="none" stroke="#7C6488" strokeOpacity=".72" strokeWidth="29.6" strokeLinecap="round" />
+              {STRAP.map(([hue, down, wide]) => (
+                <path key={hue} d={`M-106 ${-168 + down}Q-80 ${-163 + down} -38 ${-158 + down}`} fill="none" stroke={hue} strokeWidth={wide} />
               ))}
             </g>
             <circle cx="-106" cy="-168" r="18.4" fill="#3B1A05" />
@@ -142,10 +160,10 @@ export function InkBridgeBox() {
               </g>
             ))}
             {figure ? (
-              <g transform="scale(.76 1)" className="bow-box__score">
-                <text y="21.6" fill="#FFF3B0" stroke="#FFF3B0" strokeWidth="2.6" strokeLinejoin="round">{box.score.text}</text>
-                <text y="19" fill="#7A3208" stroke="#7A3208" strokeWidth="3.4" strokeLinejoin="round">{box.score.text}</text>
-                <text y="17" fill={`url(#${id}-num)`}>{box.score.text}</text>
+              <g strokeLinejoin="round">
+                <g transform="translate(-.6 22.4)" fill="#FFF3B0" stroke="#FFF3B0" strokeWidth="1.6">{cut}</g>
+                <g transform="translate(-2 21)" fill="#7A3208" stroke="#7A3208" strokeWidth="2">{cut}</g>
+                <g transform="translate(0 18.6)" fill={`url(#${id}-num)`}>{cut}</g>
               </g>
             ) : (
               <text y="1" className="bow-box__part" fill="#7A3208">{box.score.text}</text>

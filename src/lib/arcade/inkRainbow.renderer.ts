@@ -40,8 +40,9 @@ const INK = ["#FF1F3D", "#FF7A00", "#FFD400", "#12C94A", "#00A6FF", "#4456FF", "
 const NAVY = "#17143A";
 const RAIL = INK_RIBBON_HALF * 2;
 
-/** The finishes' lengths, ms (the signed clips' own). */
-export const BOW_FINISH_MS = { win: 3800, loss: 3800 } as const;
+/** The finishes' lengths, ms, and the signed clips' own clock at the end of them, s. */
+export const BOW_FINISH_MS = { win: 4000, loss: 4000 } as const;
+const BOW_CLIP_S = 4.25;
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -260,7 +261,7 @@ function dusk(c: Ctx, x: number, w: number, h: number, a: number): void {
 export function bowFinishLight(ctx: Ctx, view: Pick<ArenaSceneView, "left" | "right" | "bottom">, won: boolean, p: number): void {
   if (!won) dusk(ctx, view.left, view.right - view.left, view.bottom, duskAt(p));
 }
-const duskAt = (p: number): number => smooth(0.12, 0.42, p);
+const duskAt = (p: number): number => smooth(0.08, 0.42, p);
 
 /* ================================ Rainbow ribbons ================================ */
 
@@ -783,7 +784,7 @@ function upTo(line: readonly P[], share: number): P[] {
 }
 /** The winning coin's own way down, broken wherever it bounced. */
 function wayDown(path: readonly P[], lvl: InkLevel, pot: P): P[][] {
-  const all = [{ x: lvl.spoutX, y: INK_RIBBON_SPOUT_Y - 12 }, ...path.filter((_, i) => i % 3 === 0), pot];
+  const all = [{ x: lvl.spoutX, y: INK_RIBBON_SPOUT_Y - 17 }, ...path.filter((_, i) => i % 3 === 0), pot];
   const out: P[][] = [[all[0]!]];
   for (let i = 1; i < all.length; i++) {
     const a = all[i - 1]!, b = all[i]!, n = all[i + 1];
@@ -809,7 +810,7 @@ export function drawBowRoundEnd(c: Ctx, ended: InkState, size: CanvasSize, won: 
   const state = won ? ended : last;
   const lvl = state.list[Math.min(state.level, state.list.length - 1)];
   if (!lvl) return;
-  const at = bowLayout(size), t = p * (won ? BOW_FINISH_MS.win : BOW_FINISH_MS.loss) / 1000;
+  const at = bowLayout(size), t = p * BOW_CLIP_S;
   const isle = isleOf(lvl, ended.endedTick);
   const mouth = { x: isle.x, y: isle.lip + 2 };
   c.save();
@@ -818,25 +819,25 @@ export function drawBowRoundEnd(c: Ctx, ended: InkState, size: CanvasSize, won: 
   if (won) winPicture(c, state, lvl, isle, mouth, m, t, size, at.k);
   else lossPicture(c, state, ended, lvl, isle, mouth, t, size, at);
   c.restore();
-  const wave = won ? smooth(1.4, 2.4, t) * (1 - smooth(2.9, 3.6, t)) : 0;
+  const wave = won ? smooth(1.6, 2.6, t) * (1 - smooth(3.1, 3.8, t)) : 0;
   if (hudInWorld()) drawHud(c, state, size.width, ended.levels, won ? -1 : ended.levels, wave);
 }
 
 function winPicture(c: Ctx, state: InkState, lvl: InkLevel, isle: Isle, mouth: P, m: Memory, t: number, size: CanvasSize, k: number): void {
   drawIsland(c, isle, size.height, k);
-  const pour = smooth(0.35, 1.45, t), thin = smooth(1.45, 2.3, t), goal = bowLanding(lvl, state.segs, mouth);
-  const sweep = smooth(1.7, 2.6, t), slim = smooth(2.75, 3.3, t);
+  const pour = clamp((t - 0.45) / 1.15), thin = smooth(1.55, 2.3, t), goal = bowLanding(lvl, state.segs, mouth);
+  const sweep = smooth(1.75, 2.8, t), slim = smooth(3.1, 3.65, t);
   // The Captain: waits, soars under the bow the ink throws back, and comes down cheering.
-  const out = smooth(1.85, 2.75, t), back = smooth(2.75, 3.45, t), feet = isle.foot - 4;
+  const out = smooth(1.85, 2.8, t), back = smooth(2.9, 3.65, t), feet = isle.foot - 4;
   const far = { x: lerp(isle.cx, goal.x, 0.72), y: Math.min(feet - 60, goal.y + 34) };
   const air = out * (1 - back);
   if (air < 0.98) shade(c, isle.cx, isle.foot - 6, 22, 4.5, 0.34 * (1 - air));
   const captain = (): void => {
     if (t < 1.85) drawCaptain(c, "wait", isle.cx, feet, isle.side);
-    else if (t < 2.85) drawCaptain(c, "soar", lerp(isle.cx, far.x, out), lerp(feet, far.y, out) - Math.sin(out * Math.PI) * 26, isle.side);
+    else if (t < 3.08) drawCaptain(c, "soar", lerp(isle.cx, far.x, out), lerp(feet, far.y, out) - Math.sin(out * Math.PI) * 26, isle.side);
     else drawCaptain(c, "cheer", lerp(far.x, isle.cx, back), lerp(far.y, feet, back) - Math.sin(back * Math.PI) * 14, isle.side);
   };
-  if (t < 1.85 || t >= 3.3) captain();
+  if (t < 1.85 || t >= 3.5) captain();
   drawPot(c, isle);
   drawSpout(c, lvl.spoutX);
   const parts = wayDown(m.path.length > 4 ? m.path : state.positions.map((q) => ({ x: q.x / FP, y: q.y / FP })), lvl, mouth);
@@ -871,7 +872,7 @@ function winPicture(c: Ctx, state: InkState, lvl: InkLevel, isle: Isle, mouth: P
     if (sweep < 1) heads.push({ p: line[line.length - 1]!, r: 15, a: 1 });
     else glow(c, goal.x, goal.y, 46, "#FFF6D6", 0.7 * (1 - slim));
   }
-  if (t >= 1.85 && t < 3.3) captain();
+  if (t >= 1.85 && t < 3.5) captain();
   if (t < 0.24) drawBowCoin(c, isle.x, lerp(isle.lip - 40, isle.lip + 2, t / 0.24), INK_RIBBON_COIN, 0, 1 - smooth(0.16, 0.24, t));
   glow(c, isle.x, isle.lip - 8, 70, "#FFF0C0", 0.42 * smooth(0.2, 0.5, t));
   if (t > 0.3) glint(c, isle.x + 26 * (isle.kx / 0.293), isle.lip - 14, 9 + 3 * Math.sin(t * 5), 0.9);
@@ -880,12 +881,12 @@ function winPicture(c: Ctx, state: InkState, lvl: InkLevel, isle: Isle, mouth: P
 }
 
 function lossPicture(c: Ctx, state: InkState, ended: InkState, lvl: InkLevel, isle: Isle, mouth: P, t: number, size: CanvasSize, at: BowLayout): void {
-  const dark = duskAt(t / (BOW_FINISH_MS.loss / 1000)), feet = isle.foot - 4;
+  const dark = duskAt(t / BOW_CLIP_S), feet = isle.foot - 4;
   const lines = strokes(state.segs, state.strokeStarts), anchors = lvl.anchors ?? [];
-  const spent = smooth(0.35, 1, t), lit = smooth(1.5, 2.1, t), held = anchors.filter((q) => heldBy(q, state.segs));
+  const spent = smooth(0.3, 1.2, t), lit = smooth(1.55, 2.05, t), held = anchors.filter((q) => heldBy(q, state.segs));
   drawIsland(c, isle, size.height, at.k);
   shade(c, isle.cx, isle.foot - 6, 22, 4.5, 0.34);
-  if (t < 1.85) drawCaptain(c, "wait", isle.cx, feet, isle.side);
+  if (t < 1.9) drawCaptain(c, "wait", isle.cx, feet, isle.side);
   drawPot(c, isle);
   drawSpout(c, lvl.spoutX);
   drawFlock(c, lvl, ended.endedTick, null);
@@ -955,14 +956,14 @@ function lossPicture(c: Ctx, state: InkState, ended: InkState, lvl: InkLevel, is
     c.strokeStyle = "#FFE07A";
     c.lineWidth = 2;
     c.beginPath();
-    c.arc(q.x, q.y, INK_FLEX.anchor + 4 + 9 * smooth(0.8, 1.2, t) * (1 - smooth(1.4, 1.9, t)), 0, TAU);
+    c.arc(q.x, q.y, INK_FLEX.anchor + 4 + 9 * smooth(0.95, 1.3, t) * (1 - smooth(1.45, 1.8, t)), 0, TAU);
     c.stroke();
     c.restore();
   }
   const goal = anchors.find((q) => !held.includes(q)) ?? null;
   const to = goal ?? { x: mouth.x, y: mouth.y - 10 };
   // The ink sags off the line, lets go, and runs down to the anchor still waiting (or home to the pot).
-  const sag = smooth(0.85, 1.85, t), fall = smooth(2, 3.1, t);
+  const sag = smooth(0.95, 1.95, t), fall = smooth(2.05, 3.25, t);
   if (sag > 0 && fall < 1) for (const line of lines) {
     const a = line[0]!, b = line[line.length - 1]!, wide = Math.hypot(b.x - a.x, b.y - a.y);
     if (wide < 24) continue;
@@ -990,5 +991,5 @@ function lossPicture(c: Ctx, state: InkState, ended: InkState, lvl: InkLevel, is
     drawGold(c, isle, lit);
     glint(c, isle.x - 16 * (isle.kx / 0.293), isle.lip - 10, 8 + 4 * Math.sin(Math.min(t, 3) * 4), 0.9 * lit * (1 - 0.4 * smooth(3, 3.6, t)));
   }
-  if (t >= 1.85) drawCaptain(c, "crouch", isle.cx + isle.side * 6, feet + 2 - 16 * (1 - smooth(1.85, 2.05, t)), isle.side);
+  if (t >= 1.9) drawCaptain(c, "crouch", isle.cx + isle.side * 6, feet + 2 - 16 * (1 - smooth(1.9, 2.1, t)), isle.side);
 }
