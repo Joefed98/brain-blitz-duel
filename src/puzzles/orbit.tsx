@@ -78,7 +78,7 @@ function IntroExample() {
       ticks={120}
       input={null as never}
       shownW={180}
-      caption="Circle to charge up, then tap to launch at the next planet."
+      caption="Tap as the rocket faces the next planet. It flies straight ahead."
     />
   );
 }
