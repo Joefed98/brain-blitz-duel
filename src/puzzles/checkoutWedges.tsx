@@ -3,11 +3,13 @@
  * whose wedges close. The stage keeps the round's log (darts, undos, resets) and draws what replaying it gives, the same
  * replay the server grades. Drawn with Checkout's own board, chips and buttons.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
+import { BrassKey, LampsDip, LOOK_RIM, LookBoard, lookBand, LookDart, TargetStrip, winDartAt, WinOverBoard, type FinishDart, type StripTarget } from "@/components/puzzles/number/checkoutLook";
+import { span, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useGameKeys } from "@/lib/desktop";
 import { CHECKOUT_BULL, checkoutDartAllowed, checkoutDartLabel, decodeCheckoutDarts, type CheckoutDart } from "@/lib/duel/checkout";
@@ -25,10 +27,9 @@ import {
 } from "@/lib/duel/checkoutWedges";
 import { useStageState } from "@/lib/duel/stageState";
 import type { CheckoutPuzzleData, CheckoutStageData } from "@/lib/duel/types";
-import { gameFx } from "@/lib/fx/kit";
 import { playCorrect } from "@/lib/sound";
-import { Board, CHECKOUT_CSS, checkoutHitAt, DartChips, ROOT_STYLE } from "./checkout";
-import { CHECKOUT_FLIGHT_MS } from "./checkoutFx";
+import { CHECKOUT_CSS, checkoutHitAt, dartSpot, DartChips, ROOT_STYLE } from "./checkout";
+import { CHECKOUT_FLIGHT_MS, checkoutFlightKeyframes } from "./checkoutFx";
 import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /** How long a target that checked out shows its darts before the next one, and a bust before its darts drop out. */
@@ -39,25 +40,8 @@ const signed = (v: number) => (v < 0 ? `−${-v}` : String(v));
 const wedgeName = (stage: CheckoutStageData, wedge: number) => (wedge === CHECKOUT_BULL ? "the bull" : signed(stage.wedges[wedge] ?? 0));
 const dartList = (stage: CheckoutStageData, darts: readonly CheckoutDart[]) => darts.map((d) => checkoutDartLabel(stage, d)).join(" and ");
 
-/** Every target in order, each with its darts as dots: done, being thrown at, or to come. */
-function Targets({ stages, at }: { stages: readonly CheckoutStageData[]; at: number }) {
-  return (
-    <ol className="flex w-full shrink-0 justify-center gap-1.5" aria-label="Targets, in order" data-checkout-targets>
-      {stages.map((s, i) => (
-        <li
-          key={i}
-          data-state={i < at ? "done" : i === at ? "now" : "next"}
-          aria-current={i === at ? "step" : undefined}
-          aria-label={`${s.target}, ${s.exactDarts ? "exactly " : ""}${s.maxDarts} ${s.maxDarts === 1 ? "dart" : "darts"}${i < at ? ", checked out" : ""}`}
-          className={`flex min-w-0 flex-1 flex-col items-center rounded-lg border px-1 py-1 leading-none ${i === at ? "border-[var(--jz-gold)] text-[var(--jz-text)]" : "border-transparent text-[var(--jz-text-2)]"} bg-[var(--jz-surface-2)]`}
-        >
-          <span className={`text-base font-extrabold tabular-nums ${i < at ? "line-through" : ""}`}>{s.target}</span>
-          <span className="text-xs" aria-hidden="true">{i < at ? "✓" : "●".repeat(s.maxDarts)}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
+const FLIGHT = { frames: checkoutFlightKeyframes, ms: CHECKOUT_FLIGHT_MS };
+const NONE: { x: number; y: number }[] = [];
 
 interface Shown {
   index: number;
@@ -74,7 +58,7 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
   const total = data.stages.length;
   const all = run.done === total;
   const solvedAtMount = useRef(all);
-  const finale = useSolveFx(all && !solvedAtMount.current, "checkout.solve", 1150);
+  useSolveFx(all && !solvedAtMount.current, "checkout.solve", 1150);
   /** The target just checked out or bust, held on the board for a moment. */
   const [shown, setShown] = useState<Shown | null>(null);
   const [fresh, setFresh] = useState(false);
@@ -90,33 +74,23 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
     onDraftAnswer?.(log);
   }, [log, onDraftAnswer]);
 
-  const box = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState({ width: 340, height: 320 });
-  useBeforePaint(() => {
-    const node = box.current;
-    if (!node) return;
-    const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight });
-    const ro = new ResizeObserver(measure);
-    ro.observe(node);
-    measure();
-    return () => ro.disconnect();
-  }, []);
+  const { ref: arena, size } = useSceneSize<HTMLDivElement>();
+  // The board's own finish only holds play and sounds; the finish is drawn from the round end's clock (`clock`).
   useBoardFinish({
     win: ({ reduced }) => {
       setFinish("win");
       setAim(null);
       soundCue("checkout.gameShot");
-      requestAnimationFrame(() => gameFx("win", box.current?.querySelector("[data-checkout-tap]") ?? null, { silent: true }));
       return reduced ? 300 : 1200;
     },
     loss: ({ reduced }) => {
       setFinish("loss");
       setAim(null);
       soundCue("checkout.timeUp");
-      requestAnimationFrame(() => gameFx("wrong", box.current?.querySelector("[data-checkout-tap]") ?? null, { silent: true }));
       return reduced ? 300 : 1000;
     },
   });
+  const clock = useFinishClock("checkout");
 
   const lastOut = all ? total - 1 : null;
   const index = shown?.index ?? lastOut ?? run.done;
@@ -199,60 +173,87 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
   };
 
   const bust = shown?.end === "bust" && landed;
-  const out = shown?.end === "out" || all;
-  const remaining = stage.maxDarts - darts.length;
-  const rule = stage.anyRing ? "Any finish" : "Double out";
   const stuck = full && !shown && !all;
+  const over = clock !== null || finish !== null;
+  const at = all ? total : index;
+  // The board sits half way between the strip and the keys, as wide as the screen.
+  const { width: W, height: H } = size;
+  const narrow = W < 390;
+  const strip = narrow ? 68 : 70;
+  const keysTop = H - (narrow ? 62 : 65);
+  const rim = Math.max(180, Math.min(W, keysTop - 9 - strip - 28));
+  const cy = (9 + strip + keysTop) / 2;
+  const unit = rim / (2 * LOOK_RIM);
+  const room = keysTop - cy - rim / 2;
+  const place = { left: W / 2 - unit * 100, top: cy - unit * 100 };
+  // Every dart that checked a target out, in order, for the finish.
+  const thrown = useMemo<FinishDart[]>(
+    () => run.outs.flatMap((list, t) => list.map((d, i) => ({ ...dartSpot(d, false, i), wedge: d.wedge, ring: d.ring, target: t, last: i === list.length - 1 }))),
+    [run.outs],
+  );
+  const loose = run.darts.map((d, i) => dartSpot(d, false, i));
+  const won = clock?.outcome.result === "win";
+  const lost = clock !== null && !won;
+  // The winning finish closes each wedge again as its dart lands.
+  const again = won ? thrown.filter((d, i) => d.last && clock.p >= winDartAt(i, thrown.length)).length : 0;
+  const targets: StripTarget[] = data.stages.map((s, i) => {
+    const base = { target: s.target, darts: s.maxDarts, exact: s.exactDarts === true };
+    if (won) {
+      const last = thrown.findIndex((d) => d.target === i && d.last);
+      const t = clock.p - winDartAt(last, thrown.length);
+      if (t >= 0) return { ...base, value: s.target, used: run.outs[i]!.length, state: "gold", turn: span(t, 0, 0.05), names: run.outs[i]!.map((d) => checkoutDartLabel(s, d)).join(" ") };
+    }
+    if (i < at) return { ...base, value: s.target, used: run.outs[i]?.length ?? 0, state: "done" };
+    if (i === at) return { ...base, value: Math.max(0, left), used: darts.length, state: "now" };
+    return { ...base, value: s.target, used: 0, state: "next" };
+  });
   return (
-    <div data-play-area data-stage-column="1" data-checkout-root data-co-redesign="" data-redesign="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 pb-0.5 pt-1" style={ROOT_STYLE}>
-      <PolishStyle id="checkout" css={CHECKOUT_CSS} />
-      <Targets stages={data.stages} at={all ? total : index} />
-      <div className="nr-score" style={{ paddingTop: 0 }} data-outcome={finish ?? undefined} role="status">
-        <span>
-          {finish ? (finish === "win" ? "Game shot" : "Time ran out") : stuck ? "Out of darts: undo one or reset" : <>{stage.exactDarts ? "Exactly " : ""}{remaining} {remaining === 1 ? "dart" : "darts"} | {rule}</>}
-        </span>
-        <strong>{finish === "win" ? `${total}/${total} out` : finish === "loss" ? `${left} left` : bust ? "Bust" : out ? "Out" : left}</strong>
-        {aim && !finish && <span className="nr-aim">{aim.text}</span>}
-      </div>
-      <div ref={box} data-game-arena="board" className="co-arena co-arena-redesign flex min-h-0 w-full flex-1 items-center justify-center" style={{ maxHeight: "none" }}>
-        <Board
-          stage={stage}
-          darts={darts}
-          closed={closed}
-          fresh={fresh ? darts.length - 1 : -1}
-          lit={finale && all ? "final" : out ? "stage" : null}
+    <div data-play-area data-stage-column="1" data-checkout-root data-number-look="" data-checkout-look="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col" style={ROOT_STYLE}>
+      <div ref={arena} data-game-arena="board" style={{ "--arena-max": "none", "--strip": `${strip}px` } as CSSProperties}>
+        <div className="ncl-oak ncl-wall" />
+        <TargetStrip targets={targets} bust={bust} dim={lost ? span(clock.p, 0.04, 0.34) : 0} />
+        {aim && !over ? <p className="ncl-aim" style={{ top: 9 + strip + (narrow ? 8 : 24) }}>{aim.text}</p> : null}
+        <LookBoard
+          wedges={stage.wedges}
+          closed={won && again < total ? run.before[again]! : closed}
+          darts={clock ? NONE : darts.map((d, i) => dartSpot(d, false, i))}
+          size={rim}
+          style={place}
+          glow={!stage.anyRing}
+          warm={won ? clock.p : 0}
           busted={bust}
-          finish={2}
-          flight
+          flying={fresh && !clock ? darts.length - 1 : -1}
+          flight={FLIGHT}
           onLand={() => {
             setLanded(true);
             soundCue(shown?.end === "bust" ? "checkout.bust" : "checkout.thud");
           }}
           onPoint={point}
-          aim={aim}
-          glow={out || finish ? null : stage.anyRing ? "any" : 2}
-          size={Math.max(180, Math.min(size.width + 4, size.height - 4))}
-        />
-      </div>
-      <div data-checkout-darts aria-live="polite" data-checkout-bust={bust ? "" : undefined} className="co-dart-row flex w-full shrink-0 justify-center gap-2">
-        {Array.from({ length: stage.maxDarts }, (_, k) => {
-          const d = darts[k];
-          if (!d) return <span key={k} className="co-chip" data-empty="">Dart {k + 1}</span>;
-          return (
-            <span key={k} className="co-chip" data-fin={out && k === darts.length - 1 ? "" : undefined} data-out={bust ? "" : undefined}>
-              {checkoutDartLabel(stage, d)} <small>{signed(d.value)}</small>
-            </span>
-          );
-        })}
-        <span hidden data-checkout-left>{left}</span>
-      </div>
-      <div data-game-controls="actions" className="flex w-full shrink-0 gap-2">
-        <button type="button" data-nr-key="" className="co-undo h-12 flex-1 rounded-xl" disabled={busy || !darts.length} onClick={undo}>
-          Undo dart
-        </button>
-        <button type="button" data-nr-key="" className="co-next h-12 flex-1 rounded-xl" disabled={busy || (!run.done && !darts.length)} onClick={reset}>
-          Reset round
-        </button>
+          aim={aim && !over ? { x: aim.x, y: aim.y, band: aim.dart ? lookBand(aim.dart) : null } : null}
+        >
+          {won ? <WinOverBoard darts={thrown} p={clock.p} id="ncwin" /> : null}
+        </LookBoard>
+        <div data-game-controls="actions" className="ncl-keys" style={{ top: keysTop }}>
+          <BrassKey sign="undo" label="Undo dart" disabled={busy || !darts.length} nudge={stuck && !over} onClick={undo} />
+          <BrassKey sign="reset" label="Reset round" disabled={busy || (!run.done && !darts.length)} nudge={stuck && !over} onClick={reset} />
+        </div>
+        {lost ? (
+          <>
+            <LampsDip width={W} height={H} top={9 + strip + 1} cx={W / 2} cy={cy} r={rim / 2} p={clock.p} />
+            <svg className="ncl-board" viewBox="0 0 200 200" width={unit * 200} height={unit * 200} style={{ ...place, zIndex: 4, pointerEvents: "none" }} aria-hidden="true">
+              {[...thrown, ...loose].map((d, i) => <LookDart key={i} x={d.x} y={d.y} id="nclost" />)}
+            </svg>
+          </>
+        ) : null}
+        {won ? (
+          <div className="ncl-tally" data-tight={room < 80 ? "" : undefined} style={{ top: cy + rim / 2 + (room < 80 ? room / 2 - 23 : 42), opacity: span(clock.p, 0.76, 0.86) }}>
+            <b>{total} of {total} targets</b>
+            <span>{run.thrown} {run.thrown === 1 ? "dart" : "darts"}</span>
+          </div>
+        ) : null}
+        <p className="sr-only" role="status" data-checkout-darts="" data-checkout-bust={bust ? "" : undefined}>
+          {bust ? "Bust" : stuck ? "Out of darts: undo one or reset" : <><span data-checkout-left="">{left}</span> left</>}
+        </p>
       </div>
     </div>
   );
@@ -285,6 +286,8 @@ export function CheckoutWedgesReveal({ puzzle, myAnswer, myCorrect, myMsRemainin
   const [picked, setPicked] = useState<RevealSide | null>(null);
   const box = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(260);
+  /** The oak round the board: more of it where the reveal has the height. */
+  const [oak, setOak] = useState(14);
   useBeforePaint(() => {
     const el = box.current;
     if (!el) return;
@@ -292,6 +295,7 @@ export function CheckoutWedgesReveal({ puzzle, myAnswer, myCorrect, myMsRemainin
     const measure = () => {
       const tall = stageEl && stageEl.clientHeight > 0 ? stageEl.clientHeight - 280 : 320;
       setWidth(Math.max(120, Math.min(320, Math.floor(el.clientWidth), Math.floor(tall))));
+      setOak(tall > 350 ? 46 : 14);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -342,7 +346,9 @@ export function CheckoutWedgesReveal({ puzzle, myAnswer, myCorrect, myMsRemainin
           {hasBest ? <RevealView value={view} onChange={setPicked} /> : null}
         </div>
         <div ref={box} className="co-rv-board" data-checkout-reveal-side={view}>
-          <Board stage={stage} darts={darts} closed={boards.closed} size={width} finish={2} lit={checkedOut ? "stage" : null} />
+          <div className="ncl-oak ncl-reveal" style={{ height: width + oak }}>
+            <LookBoard wedges={stage.wedges} closed={boards.closed} darts={darts.map((d, i) => dartSpot(d, false, i))} size={width - 4} glow={!stage.anyRing} />
+          </div>
         </div>
         <DartChips stage={stage} darts={darts} finished={checkedOut} />
         <p className="co-rv-verdict" data-mark={view === "solution" ? "right" : marks[index]}>

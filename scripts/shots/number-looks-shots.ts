@@ -22,6 +22,7 @@ import { startSafeAreaServer } from "../safe-area-server";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, room } from "../theme-screens";
 import { BOX_SAMPLES, LOOK_DRIVERS, REVEAL_ANSWERS } from "./number-looks/drivers";
 
+// --css=<selector> prints that element's box settings; --probe and --tree its size and the stage's boxes.
 const args = process.argv.slice(2);
 const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 
@@ -144,6 +145,14 @@ async function shoot(game: string, state: string, w: number, h: number): Promise
               .join("\n"),
           probe,
         ),
+      );
+    const css = opt("css");
+    if (css)
+      console.log(
+        await page.evaluate((sel) => {
+          const c = getComputedStyle(document.querySelector(sel)!);
+          return ["margin", "padding", "maxHeight", "minHeight", "flex", "gap", "transform", "boxSizing"].map((k) => `${k}: ${c[k as never]}`).join("; ");
+        }, css),
       );
     if (args.includes("--tree"))
       console.log(
