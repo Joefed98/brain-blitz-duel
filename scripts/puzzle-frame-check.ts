@@ -64,6 +64,13 @@ const failures: string[] = [];
 // ------------------------------------------------------------------ 2. the live frame
 /** One or more of each category, grid, keypad, pad, drag and no-controls boards. */
 const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "equation", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
+/** Games whose signed December 2026 picture does not centre the board under a tray (approved 24 Dec 2026), each with its
+    reason: only the centring line is left out for them, and everything else is checked as before. */
+const SIGNED_LAYOUT: Record<string, string> = {
+  wordslide: "docs/design/signed-dec-2026/wordslide/look/sheet.png: the reels run from the count to the buttons, with no tray to centre",
+  swapword: "docs/design/signed-dec-2026/swapword/look/sheet.png: the tiles run from the count to the foot, with no tray to centre",
+  wordhunt: "docs/design/signed-dec-2026/wordhunt/look/sheet.png: the tiles hang from the target's line, with the plaque under them",
+};
 const SIZES: [number, number][] = [
   [375, 667],
   [390, 844],
@@ -166,7 +173,7 @@ try {
         const above = s.groupTop - s.topLimit;
         const below = s.bottomLimit - s.groupBottom;
         const fills = s.groupBottom - s.groupTop >= s.bottomLimit - s.topLimit - CENTRE_SLACK;
-        if (!fills && Math.abs(above - below) > CENTRE_SLACK)
+        if (!(game in SIGNED_LAYOUT) && !fills && Math.abs(above - below) > CENTRE_SLACK)
           failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
         if (s.slot) {
           // Its top: the play space's, or the foot of a row the stage lays over its column's top.

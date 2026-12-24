@@ -18,8 +18,8 @@ import "@/polish-word/interlock-look.css";
 /** Where the bench's pieces stand (signed at 390 × 844 and 375 × 667; two rows of tiles in the rack, or three). */
 export function interlockPlace(w: number, h: number, tiles: number, easy?: number) {
   const rackH = between(h, 103, 115) + (tiles > 16 ? 40 : 0);
-  const buttons = h - 54;
-  const rack = buttons - 12 - rackH;
+  const buttons = h - 57;
+  const rack = buttons - 10 - rackH;
   const width = w - 6;
   const top = 13;
   const boardH = Math.min(rack - 13 - top, width * 1.6);

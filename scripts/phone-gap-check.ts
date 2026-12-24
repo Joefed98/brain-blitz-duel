@@ -51,6 +51,16 @@ const SIZES: [number, number][] = [
   [390, 844],
   [430, 932],
 ];
+/** Games whose signed December 2026 picture drops the old tray and its figure slot (approved 24 Dec 2026), each with its
+    reason. Left out for them: the centring, the old slot's figures and Forage's old trace row. Checked in their place: the
+    signed count at the top starts as `count` says (null: the picture has none). The bottom of the screen is as for every game. */
+const SIGNED_LAYOUT: Record<string, { why: string; count: string | null }> = {
+  wordslide: { why: "docs/design/signed-dec-2026/wordslide/look/sheet.png: the count stands on the ground and the reels run from it to the buttons", count: "Moves 0 Par 6 Padlocks left 2" },
+  strikeout: { why: "docs/design/signed-dec-2026/strikeout/look/sheet.png: the strikes are lamps over the words, with no figure slot", count: "12" },
+  swapword: { why: "docs/design/signed-dec-2026/swapword/look/sheet.png: the count stands on the ground and the tiles run from it to the foot", count: "Swaps left 23 Par 11" },
+  tilegrid: { why: "docs/design/signed-dec-2026/tilegrid/look/sheet.png: the plank carries the board and the rack, with no figures at all", count: null },
+  wordhunt: { why: "docs/design/signed-dec-2026/wordhunt/look/sheet.png: the target's line replaces the figure slot, the plaque the trace row", count: "Points 0 / 70" },
+};
 const MAX_BAND = 24;
 const MAX_FOOT = 40;
 
@@ -253,8 +263,9 @@ try {
           failures.push(`${where}: the board runs out of the game region`);
         // Joe (14 Dec 2026): the board's group centred in its space (puzzle-frame-lib, the frame's own reading).
         const f = await page.evaluate(probeFrame);
+        const signed = SIGNED_LAYOUT[game];
         // Forage always reserves a 32 px traced-word status row above its centred artwork.
-        if (game === "wordhunt") {
+        if (game === "wordhunt" && !signed) {
           const fg = await page.evaluate(() => {
             const arena = document.querySelector('[data-polish="wordhunt"][data-fg-row] [data-game-arena]');
             const chip = arena?.querySelector(':scope > [role="status"]')?.getBoundingClientRect();
@@ -286,13 +297,13 @@ try {
             failures.push(
               `${where}: the controls end ${foot.toFixed(0)} px above the bottom (at most ${MAX_FOOT}: thumb reach)`,
             );
-          if (!fills && Math.abs(above - below) > MAX_BAND)
+          if (!signed && !fills && Math.abs(above - below) > MAX_BAND)
             failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(
             `${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, foot ${foot.toFixed(0)}`,
           );
         } else {
-          if (!fills && Math.abs(above - below) > MAX_BAND)
+          if (!signed && !fills && Math.abs(above - below) > MAX_BAND)
             failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(`${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, no controls below`);
         }
@@ -307,7 +318,12 @@ try {
           tilegrid: ["0words", "Placed0/15"],
         };
         const expected = initial[game];
-        if (expected) {
+        if (signed) {
+          const shown = page.locator(".play-count:visible");
+          const count = (await shown.count()) ? (await shown.first().innerText()).replace(/\s+/g, " ").trim() : null;
+          if (count !== signed.count) failures.push(`${where}: the signed count reads ${JSON.stringify(count)}, not ${JSON.stringify(signed.count)}`);
+          if (s.panel) failures.push(`${where}: the old figure slot shows beside the signed layout`);
+        } else if (expected) {
           const actual = await page.locator("[data-figure-own] :is(.figure-line, .figure-side-item)").evaluateAll(els =>
             els.map(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.textContent?.replace(/\s/g, "") : null));
           if (!s.panel || !s.panelOwn || s.panelFigures.join("|") !== "0" || JSON.stringify(actual) !== JSON.stringify(expected))
