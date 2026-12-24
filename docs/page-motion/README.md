@@ -7,8 +7,8 @@ How moving around Joulz works now. Joe, 24 December 2026: build the kit; it repl
 - **No page change goes to black any more.** Every arriving page starts part visible and is whole in 140 to 200 ms. Before, it came up from nothing in 220 ms, or did not move at all.
 - **Going in and coming back are now one move and its reverse**, whichever button does it, the phone's own Back included.
 - **The report dialog moves like the sheets, and the confirm dialogs fade.** Both were hard cuts.
-- **Continue and Play again on the first frame** is ready for the Results session as a nine-line patch, tried on their merged screens (below). It is not on this branch.
-- No screen, game, data load, sheet time or existing check was changed.
+- **Continue, Play again and Rematch are whole on the first frame** of the results screens (below).
+- No game, data load, sheet time, words on screen or check limit was changed.
 
 ## Before and after
 
@@ -27,13 +27,9 @@ How moving around Joulz works now. Joe, 24 December 2026: build the kit; it repl
 
 ## Continue and Play again from the first frame
 
-**For the Results session's screens.** Their branch, `claude/results-build-dec24`, merged into `claude/gameplay-batch-dec22` on 24 December (#891), and this branch has it. So the patch, `results-adoption.patch` beside this file, applies to this branch or to that one once this is merged:
+Applied on 24 December 2026 with Joe's yes, once the Results session's branch had merged (#891). `results-adoption.patch` beside this file is the exact change.
 
-```bash
-git apply docs/page-motion/results-adoption.patch
-```
-
-It is the same one-line change on nine screens. On each screen's root element, take off the class `animate-phase-in` and put `data-motion-settle=""` just before the existing `{...enter}`:
+It is the same one-line change on nine screens. On each screen's root element, the class `animate-phase-in` came off and `data-motion-settle=""` went in just before the existing `{...enter}`:
 
 ```tsx
 // before (src/components/duel/Standings.tsx)
@@ -57,15 +53,15 @@ Measured on this branch at `1c8990d4`, with and without the patch: time from the
 | Score so far, two players | Continue | 552 ms | 33 ms | [before](../../screenshots/page-motion-dec24/results/before/room-duel-result-overall.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-duel-result-overall.mp4) |
 | End of the match, two players | Rematch | 592 ms | 51 ms | [before](../../screenshots/page-motion-dec24/results/before/room-duel-winner-final.mp4) [after](../../screenshots/page-motion-dec24/results/after/room-duel-winner-final.mp4) |
 
-In every "after" the button is whole in the first frame the screen is drawn. With the patch, `app-moments-check`, `results-meter-check` and `design-lint-check` pass. `AnswerReveal`, `ScoresAreIn` and `AsyncResults` have the same line, but their buttons were not timed.
+In every "after" the button is whole in the first frame the screen is drawn. `AnswerReveal`, `ScoresAreIn` and `AsyncResults` have the same line, but their buttons were not timed.
 
-**It needs one fixture re-recorded.** `scripts/fixtures/celebrations-off.json` records the markup of the standings, the podium, the end of a two-player match and the reveal, and all four hold the class the patch takes off. On the base the standings entry passes today and the other three are already out of date, so `celebrations-check` would fail on the standings too until it is re-recorded.
+**Recorded again, with Joe's yes:** the podium, standings, two-player finish and reveal entries of `scripts/fixtures/celebrations-off.json`. "home" and "lobby3" are byte for byte as they were; "home" was already out of date on the base from other work, so `celebrations-check` still fails on it
 
 ## What each session adopts, after the merge
 
 | Session | Where | Change |
 |---|---|---|
-| Results (`results-build-dec24`, merged as #891) | the nine screens above | `git apply docs/page-motion/results-adoption.patch` |
+| Results (`results-build-dec24`, merged as #891) | the nine screens above | done |
 | Rooms and lobby (`rooms-lobby-build-dec24`) | the lobby's root (`RoomLobby.tsx`) and Prepare to Duel's backdrop | add `data-motion="fade"` |
 | | the chat's message menu (`RoomChat.tsx`, `data-chat-message-menu`) | move it to its own component with `{...useDialogMotion("rise")}` on the scrim |
 | | the room menu (`RoomMenu` in `RoomFooter.tsx`) | add `data-motion="fade"` to `rs-menu` |
@@ -77,7 +73,7 @@ In every "after" the button is whole in the first frame the screen is drawn. Wit
 | App speed (`app-speed-flow-dec24`) | the tab bar | move the highlight on the tap, before the page is ready |
 | Any | `SafetyNotices.tsx` | `{...useDialogMotion("fade")}` on the scrim |
 
-Only the Results change has been built and tried. The rest are where to look. On 24 December `rooms-lobby-build-dec24`, `practice-flow-fixes-dec24` and `app-speed-flow-dec24` were not on GitHub.
+Only the Results change has been built. The rest are where to look. On 24 December `rooms-lobby-build-dec24`, `practice-flow-fixes-dec24` and `app-speed-flow-dec24` were not on GitHub.
 
 ## Stage 1: every change of screen, as it was
 

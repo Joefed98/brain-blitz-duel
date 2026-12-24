@@ -203,7 +203,7 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
   const range = useVisibleRange(listRef, compact, rows.length);
 
   return (
-    <div className="rsx flex min-h-0 flex-1 flex-col text-left animate-phase-in" data-compact={compact ? "" : undefined} data-placings={placings ? "" : undefined} {...enter}>
+    <div className="rsx flex min-h-0 flex-1 flex-col text-left" data-compact={compact ? "" : undefined} data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
       <div className="rsx-top">
         <ResultsHead title="Standings" meta={`Round ${round} of ${totalRounds}`} />
         <RoundProgress round={round} totalRounds={totalRounds} />

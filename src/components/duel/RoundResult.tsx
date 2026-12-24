@@ -154,7 +154,7 @@ export function RoundResult({
   useGameFxOnce("win", mine, iWon, { silent: true, noHaptic: true });
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-5 pt-1 animate-phase-in" {...enter}>
+    <div className="flex flex-1 flex-col justify-between gap-5 pt-1" data-motion-settle="" {...enter}>
       <div className="flex flex-col gap-5">
         <header className="flex flex-col gap-0.5 text-left">
           <div className="rs-head">

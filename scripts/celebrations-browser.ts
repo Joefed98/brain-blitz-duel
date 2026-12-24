@@ -120,6 +120,10 @@
  *   bun scripts/celebrations-browser.ts [--shots=<dir>] [--record-off]
  *    Changed with Joe's approval, 7 Dec 2026 (the batch's answer-board fit fix): only "reveal150" re-recorded with
  *    --record-off: its footer's four player-disc spans gain `inline-flex`; nothing else changed, every other entry byte-identical.
+ *    Changed with Joe's approval, 24 Dec 2026 (the results screens of #891 and the page motion kit's settle): only "podium",
+ *    "standings", "final2" and "reveal150" re-recorded: each root holds `data-motion-settle` in place of `animate-phase-in`
+ *    (all that changed on "standings"); the podium's and the two-player finish's award lines are no longer cut; the reveal
+ *    also takes in the merged reveal head and Box Six's new look. "lobby3" and "home" byte-identical.
  *    Changed with approval, 24 Dec 2026 (Joe's adviser, on Joe's delegation: the signed results screens): only "podium",
  *    "standings" and "final2" re-recorded with --record-off; every other entry byte-identical ("reveal150" and "home"
  *    already differed from their recording before this and still do). A room's finish has no Captain,

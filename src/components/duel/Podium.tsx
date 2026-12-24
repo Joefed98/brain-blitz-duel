@@ -266,7 +266,7 @@ export function Podium({
   const sharedAt = (place: number) => rows.filter((r) => r.position === place).length > 1;
 
   return (
-    <div ref={root} className="rsx rsx-finish relative flex flex-1 flex-col text-left animate-phase-in" data-scroll="" data-in-room={inRoom ? "" : undefined} data-placings={placings ? "" : undefined} {...enter}>
+    <div ref={root} className="rsx rsx-finish relative flex flex-1 flex-col text-left" data-scroll="" data-in-room={inRoom ? "" : undefined} data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
       <ResultsHead kicker={`Final results / ${rows.length} players`} title={won ? (sharedFirst ? "Joint first" : "You win!") : `You finished ${ordinal(mine?.position ?? rows.length)}`} />
 
       {celebrations}

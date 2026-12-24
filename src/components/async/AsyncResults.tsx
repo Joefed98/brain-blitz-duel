@@ -194,7 +194,7 @@ export function AsyncResults({
 
   return (
     <PhoneShell skin="play">
-      <div data-async-results className="flex flex-1 flex-col gap-4 animate-phase-in" {...enter}>
+      <div data-async-results className="flex flex-1 flex-col gap-4" data-motion-settle="" {...enter}>
         <header className="flex flex-col items-center gap-1 text-center">
           <p className="jz-kicker">{title}, results</p>
           <p className="jz-score jz-text-moment tabular-nums text-foreground">
