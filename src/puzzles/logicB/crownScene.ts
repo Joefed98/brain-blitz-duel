@@ -8,26 +8,26 @@ const Y = 96;
 function lily(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.save();
   ctx.translate(x, y);
-  ctx.fillStyle = "rgb(150 112 134 / 0.5)"; /* design-lint-ignore: game art */
+  // The two curled side petals sit back; the tall middle petal, the band and the foot stand forward.
+  ctx.fillStyle = "rgb(150 116 134 / 0.48)"; /* design-lint-ignore: game art */
   ctx.beginPath();
-  ctx.moveTo(0, -11);
-  ctx.bezierCurveTo(4.4, -5, 3.4, -1, 1.5, 2.4);
-  ctx.lineTo(-1.5, 2.4);
-  ctx.bezierCurveTo(-3.4, -1, -4.4, -5, 0, -11);
   for (const side of [-1, 1]) {
-    ctx.moveTo(side * 1.8, 2.4);
-    ctx.bezierCurveTo(side * 2.6, -3.6, side * 8.8, -5.4, side * 9.2, -0.6);
-    ctx.bezierCurveTo(side * 9.2, 2, side * 6, 2, side * 6.2, 0);
-    ctx.bezierCurveTo(side * 5, -0.6, side * 4, 0.8, side * 3.8, 2.4);
-    ctx.moveTo(side * 0.9, 4.4);
-    ctx.quadraticCurveTo(side * 3.6, 5.2, side * 3.2, 8);
-    ctx.quadraticCurveTo(side * 1.4, 7, side * 0.9, 4.4);
+    ctx.moveTo(side * 1.4, 2.6);
+    ctx.bezierCurveTo(side * 2.2, -3.4, side * 8.6, -5.6, side * 9.2, -0.8);
+    ctx.bezierCurveTo(side * 9.2, 2.2, side * 6.2, 2.4, side * 6, 0.4);
+    ctx.bezierCurveTo(side * 5, -0.4, side * 4, 0.6, side * 3.4, 2.6);
+    ctx.closePath();
   }
-  ctx.rect(-4.6, 2.6, 9.2, 1.7);
-  ctx.moveTo(0, 4.4);
-  ctx.lineTo(1.6, 7.8);
-  ctx.lineTo(0, 10.6);
-  ctx.lineTo(-1.6, 7.8);
+  ctx.fill();
+  ctx.fillStyle = "rgb(146 106 126 / 0.5)"; /* design-lint-ignore: game art */
+  ctx.beginPath();
+  ctx.moveTo(0, -11.4);
+  ctx.bezierCurveTo(4.2, -6, 3.6, -1.6, 1.3, 2.4);
+  ctx.lineTo(-1.3, 2.4);
+  ctx.bezierCurveTo(-3.6, -1.6, -4.2, -6, 0, -11.4);
+  ctx.rect(-3.8, 2.6, 7.6, 1.5);
+  ctx.moveTo(1.9, 6.6);
+  ctx.ellipse(0, 6.6, 1.9, 2.4, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -38,18 +38,20 @@ export function paintCourt(ctx: CanvasRenderingContext2D, { w, h, head }: SceneS
     head,
     h,
     [
-      [0, "#34245a"],
+      [0, "#342256"],
       [0.05, "#3c2959"],
       [0.12, "#4b3164"],
-      [0.2, "#5f3f75"],
-      [0.27, "#573a70"],
+      [0.17, "#543567"],
+      [0.2, "#58386e"],
+      [0.27, "#51346a"],
       [0.36, "#443068"],
       [0.46, "#392b5f"],
       [0.57, "#332958"],
       [0.67, "#3b2a5b"],
       [0.77, "#4c3062"],
-      [0.84, "#4d3162"],
-      [0.92, "#42295b"],
+      [0.81, "#4e3063"],
+      [0.84, "#492d60"],
+      [0.92, "#3e2759"],
       [1, "#302050"],
     ],
     w,
@@ -64,9 +66,22 @@ export function paintCourt(ctx: CanvasRenderingContext2D, { w, h, head }: SceneS
   ctx.beginPath();
   ctx.rect(0, head, w, h - head);
   ctx.clip();
-  ctx.strokeStyle = "rgb(176 140 172 / 0.2)"; /* design-lint-ignore: game art */
-  ctx.lineWidth = 0.8;
   const top = head + 3;
+  // Every other row of diamonds is a shade lighter.
+  ctx.fillStyle = "rgb(255 232 232 / 0.038)"; /* design-lint-ignore: game art */
+  ctx.beginPath();
+  for (let y = top + Y / 2; y - Y / 2 < h; y += Y) {
+    for (let x = X / 2; x - X / 2 < w; x += X) {
+      ctx.moveTo(x, y - Y / 2);
+      ctx.lineTo(x + X / 2, y);
+      ctx.lineTo(x, y + Y / 2);
+      ctx.lineTo(x - X / 2, y);
+      ctx.closePath();
+    }
+  }
+  ctx.fill();
+  ctx.strokeStyle = "rgb(186 146 180 / 0.3)"; /* design-lint-ignore: game art */
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
   const reach = h + w + Y * 2;
   for (let x = -Math.ceil(reach / X) * X; x < reach; x += X) {

@@ -37,10 +37,11 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { countWord } from "./logicB/boxParts";
 import { CROWN_BAND, CROWN_BODY, CROWN_GLEAM, CROWN_GOLD, CROWN_PEARLS, CROWN_STRIP } from "./logicB/crownArt";
 import { paintCourt } from "./logicB/crownScene";
 import { LbButton, LbStage } from "./logicB/kit";
-import { CROWN_DROP, CROWN_WIDTH, CrownsBox, crownsFinish, type CrownsEnd, QUEENS_FINISH_MS, useCrownsEnd } from "./logicB/queensEnd";
+import { CROWN_DROP, crownWidth, CrownsBox, crownsFinish, type CrownsEnd, QUEENS_FINISH_MS, useCrownsEnd } from "./logicB/queensEnd";
 import "./logicB/queens.css";
 
 /** A region's lit colour class (ten, one a region: a board has at most ten regions). */
@@ -67,7 +68,7 @@ function Crown({ x, y, size, tone, ghost = false }: { x: number; y: number; size
           <path d={CROWN_STRIP} className="cr-crown-strip" />
           <path d={CROWN_GLEAM} className="cr-gleam" />
           {CROWN_PEARLS.map(([cx, cy]) => (
-            <circle key={cx} cx={cx} cy={cy} r={8} className="cr-pearl" />
+            <circle key={cx} cx={cx} cy={cy} r={8} fill="url(#cr-pearl)" className="cr-pearl" />
           ))}
         </>
       )}
@@ -142,6 +143,11 @@ export function Board({
             <stop key={at} offset={at} stopColor={colour} />
           ))}
         </linearGradient>
+        <radialGradient id="cr-pearl" cx="0.36" cy="0.32" r="0.72">
+          <stop offset="0" className="cr-pearl-hi" />
+          <stop offset="0.5" className="cr-pearl-mid" />
+          <stop offset="1" className="cr-pearl-lo" />
+        </radialGradient>
       </defs>
       <rect x={0} y={0} width={bw} height={bh} className="cr-tray" />
       {states.map((s, q) => {
@@ -170,12 +176,12 @@ export function Board({
           <path d={walls} className="cr-walls-dash" strokeWidth={2} />
         </g>
       ) : null}
-      {picked !== null ? <rect x={X(picked % N) + 1.6} y={Y(Math.floor(picked / N)) + 1.6} width={cw - 3.2} height={ch - 3.2} rx={3} className="cr-picked" strokeWidth={Math.max(1.8, Math.min(2.6, c * 0.05))} /> : null}
+      {picked !== null ? <rect x={X(picked % N) + 1.6} y={Y(Math.floor(picked / N)) + 1.6} width={cw - 3.2} height={ch - 3.2} rx={3.6} className="cr-picked" strokeWidth={2.5} /> : null}
       <g pointerEvents="none">
         {states.map((s, q) => {
           const [cx, cy] = centre(q);
           if (s === QUEENS_CROSS) {
-            const m = Math.min(4.3, c * 0.13);
+            const m = Math.min(3.9, c * 0.113);
             return <path key={q} d={`M${cx - m} ${cy - m}L${cx + m} ${cy + m}M${cx + m} ${cy - m}L${cx - m} ${cy + m}`} className="cr-mark" strokeWidth={Math.min(1.9, c * 0.06)} />;
           }
           if (s !== QUEENS_QUEEN) return missed?.has(q) ? <Crown key={q} x={cx} y={cy + c * CROWN_DROP} size={c * 0.62} tone="gold" ghost /> : null;
@@ -183,7 +189,7 @@ export function Board({
           return (
             <g key={q} data-crown={q} data-clash={clash ? "" : undefined}>
               {clash ? <circle cx={cx} cy={cy} r={c * 0.45} className="cr-ring" strokeWidth={Math.max(1.6, c * 0.05)} /> : null}
-              <Crown x={cx} y={cy + c * CROWN_DROP} size={c * CROWN_WIDTH} tone={clash ? "red" : "gold"} />
+              <Crown x={cx} y={cy + c * CROWN_DROP} size={crownWidth(c)} tone={clash ? "red" : "gold"} />
             </g>
           );
         })}
@@ -289,7 +295,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       boardRef={boardRef}
       cols={N}
       rows={N}
-      side={6}
+      side={5.4}
       note={agreed ? quota : undefined}
       attrs={{ "data-level": level, "data-cr-end": end }}
       controls={
@@ -380,7 +386,12 @@ export const queensPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: QUEENS_FINISH_MS, Box: CrownsBox }),
+  roundEnd: puzzleRoundEnd({
+    finishMs: QUEENS_FINISH_MS,
+    Box: CrownsBox,
+    // The signed line on a win, from the deal's own regions; regions left empty on a loss are not stored, so the reveal's line stands.
+    line: ({ correct, puzzle }) => (correct && puzzle.type === "queens" ? `All ${countWord(puzzle.size)} regions crowned.` : null),
+  }),
 };
 
 /** The board's region count (the reveal and checks). */

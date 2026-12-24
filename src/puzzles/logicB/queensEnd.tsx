@@ -8,7 +8,7 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 
 import { partFigure, useBoxReady } from "./boxParts";
-import { CROWN_BAND, CROWN_BODY, CROWN_PEARLS, drawCrown } from "./crownArt";
+import { CROWN_BODY, CROWN_PEARLS, drawCrown } from "./crownArt";
 import { artRandom, easeInOut, easeOut, glow, span, spring } from "./draw";
 import type { FinishFrame, FinishPainter } from "./kit";
 
@@ -28,7 +28,7 @@ export interface CrownsEnd {
 }
 
 /** How wide a crown stands in its square, and how far its middle sits under the square's. */
-export const CROWN_WIDTH = 0.73;
+export const crownWidth = (cell: number): number => cell * 0.686 + 3.4;
 export const CROWN_DROP = 0.005;
 
 function star(ctx: Ctx, x: number, y: number, r: number, alpha: number): void {
@@ -121,7 +121,7 @@ export function crownsFinish(board: () => CrownsEnd | null): FinishPainter {
       const t = span(ms, 60 + i * step, 1_360 + i * step);
       const up = t >= 1 ? 0 : Math.sin(Math.PI * easeOut(t) ** 1.15);
       const lean = (i % 2 ? -1 : 1) * 0.27 * Math.sin(Math.PI * Math.min(1, t * 1.05)) * (t < 1 ? 1 : 0);
-      const size = c * CROWN_WIDTH * (1 + 0.24 * up);
+      const size = crownWidth(c) * (1 + 0.24 * up);
       const y = p.y + c * CROWN_DROP - up * c * 0.52;
       const lit = easeOut(span(ms, 60 + i * step, 330 + i * step));
       if (up > 0.05) {
@@ -145,8 +145,8 @@ export function crownsFinish(board: () => CrownsEnd | null): FinishPainter {
       ctx.save();
       ctx.shadowColor = "rgb(40 24 20 / 0.5)"; /* design-lint-ignore: game art */
       ctx.shadowBlur = 3;
-      ctx.shadowOffsetY = c * 0.05 * (1 + up);
-      drawCrown(ctx, { x: p.x, y, size, turn: lean, ruby: spring(span(ms, 40 + i * step * 0.5, 360 + i * step * 0.5)) });
+      ctx.shadowOffsetY = c * 0.07 * (1 + up);
+      drawCrown(ctx, { x: p.x, y, size, turn: lean, fine: lit, ruby: spring(span(ms, 40 + i * step * 0.5, 360 + i * step * 0.5)) });
       ctx.restore();
       const sx = p.x + Math.sin(lean) * size * 0.44;
       const sy = y - Math.cos(lean) * size * 0.44;
@@ -219,7 +219,7 @@ export function crownsFinish(board: () => CrownsEnd | null): FinishPainter {
       glow(ctx, p.x, p.y, c * 0.98, "255 232 178", 0.62 * shown);
       ctx.save();
       if (clash) ctx.globalAlpha = 1 - 0.45 * night;
-      drawCrown(ctx, { x: p.x, y: p.y + c * CROWN_DROP, size: c * CROWN_WIDTH });
+      drawCrown(ctx, { x: p.x, y: p.y + c * CROWN_DROP, size: crownWidth(c), fine: dusk });
       ctx.restore();
       star(ctx, p.x + c * 0.32, p.y - c * 0.21, c * 0.17, 0.95 * shown);
     }
@@ -243,9 +243,9 @@ const FLECKS = (() => {
 
 function BannerCrown() {
   return (
-    <svg viewBox="-60 -56 120 112" className="cbn-crown" aria-hidden="true">
+    <svg viewBox="-60 -56 120 112" preserveAspectRatio="none" className="cbn-crown" aria-hidden="true">
       <path d={CROWN_BODY} />
-      <path d={CROWN_BAND} />
+      <path d="M-42 28H42V48H-42Z" />
       {CROWN_PEARLS.map(([x, y]) => (
         <circle key={x} cx={x} cy={y} r={9} />
       ))}

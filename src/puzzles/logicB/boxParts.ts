@@ -19,3 +19,8 @@ export function useBoxReady(box: PerformanceBox): boolean {
   if (box.stage === "ready" || (box.stage === "counting" && box.score.pending)) up.current = true;
   return up.current;
 }
+
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+/** A stored count in words, as the signed lines write it ("five"); past twelve, its figures. */
+export const countWord = (n: number): string => WORDS[n] ?? String(n);
+export const capital = (text: string): string => text.slice(0, 1).toUpperCase() + text.slice(1);
