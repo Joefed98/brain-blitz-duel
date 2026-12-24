@@ -13,7 +13,7 @@ if __name__=="__main__":
     s,h=sys.argv[1:]; L=[(p,h+"/frames/"+os.path.relpath(p,s)[:-3]+"webp") for p in glob.glob(s+"/*/*.png")]
     with P(4) as e: list(e.map(f,[a for a in L if not os.path.exists(a[1]) or os.path.getmtime(a[0])>os.path.getmtime(a[1])]))
 `, process.env.FRAMES, home], { stdio: "inherit" });
-const size = (f) => (f.includes("375x667") ? [750, 1334] : f.includes("phone") ? [780, 1688] : f.includes("lineup") ? [1920, 944] : [1920, 1080]);
+const size = (f) => (f.includes("375x667") ? [750, 1334] : f.includes("phone") ? [780, 1688] : f.includes("lineup") ? [1920, 784] : [1920, 1080]);
 const img = (f, alt = "") => { if (!fs.existsSync(`${home}/frames/${f}.webp`)) throw new Error("no frame " + f); const [w, h] = size(f); return `<img src="frames/${f}.webp" width="${w}" height="${h}" alt="${alt}" loading="lazy">`; };
 const fig = (f, cap, sub = "") => `<figure><a href="frames/${f}.webp">${img(f, cap)}</a><figcaption><b>${cap}</b>${sub}</figcaption></figure>`, list = (a) => `<ul>${a.map((x) => `<li>${x}</li>`).join("")}</ul>`;
 const game = (g) => `<section class="game" id="${g.id}"><h2>${g.name}</h2><p class="lead">${g.line}</p><p style="margin-top:14px"><span class="style">${g.style}</span> ${g.place}</p>

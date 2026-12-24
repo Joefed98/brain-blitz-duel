@@ -4,14 +4,14 @@ Mockups only: no app code. The same eight games as [round 2](../round-2/README.m
 
 | Game | Style | Where | Why that style |
 |---|---|---|---|
-| **Off Balance** | Sports | An open-air pool on a hot day | Sports, because falling off should be funny, not frightening. You land in a swimming pool in front of a full stand, so a loss gets a splash and a cheer. Bright daylight also shows the tilt best: you see it in the shadows. |
-| **Ring Out** | Action | A stone ring over a volcano, at night | Action, because the edge has to look like the end of the world. Glowing cracks tell you which stone goes next without a word of explanation. It’s live: everyone runs and shoves at once. |
-| **Roll Over** | Sports | A snow park on a clear winter morning | Sports, because it needs sunshine and big soft shapes. Clean snow means you can see exactly who has eaten what, and the biggest ball is obvious from across the room. |
-| **Not Me** | Sports | A bouncy castle at a summer fair, just after sunset | Sports, because it’s playground tag. Everything is soft, shiny and blown up, so the bomb is the only hard black thing in the picture and nobody ever has to ask where it is. |
-| **Join the Storm** | Action | A wet city rooftop in a thunderstorm | Action, and close to the app’s own The Storm. The roof is blue and dark so that red only ever means one thing: don’t stand there. |
-| **Power Grab** | Action | Inside a power station, at night | Action, because it’s a heist. The hall is heavy grey steel and the cells are the brightest thing in it, so the richest player is also the easiest to spot. |
-| **Live Wire** | Retro | A giant circuit board, from above | Retro, because the whole game is glowing lines. Neon on a dark board makes the wires the brightest thing there is, and flat pixels keep every crossing clear. In 3D, 16 wires would be a tangle. |
-| **Last Floor** | Retro | A tall hotel, cut open like a doll’s house | Retro, because a side view with floors is what pixels are best at. Each floor is one colour, so you know how far you’ve fallen without counting. |
+| **Off Balance** | Sports | An open-air pool on a hot day | Falling off should be funny, not frightening. You land in a swimming pool in front of a full stand, so a loss gets a splash and a cheer. Bright daylight also shows the tilt best: you see it in the shadows. |
+| **Ring Out** | Action | A stone ring over a volcano, at night | The edge has to look like the end of the world. Glowing cracks tell you which stone goes next without a word of explanation. It’s live: everyone runs and shoves at once. |
+| **Roll Over** | Sports | A snow park on a clear winter morning | It needs sunshine and big soft shapes. Clean snow means you can see exactly who has eaten what, and the biggest ball is obvious from across the room. |
+| **Not Me** | Sports | A bouncy castle at a summer fair, just after sunset | It’s playground tag. Everything is soft, shiny and blown up, so the bomb is the only hard black thing in the picture and nobody ever has to ask where it is. |
+| **Join the Storm** | Action | A wet city rooftop in a thunderstorm | It grows out of the app’s own game The Storm, so it should feel like weather. The roof is blue and dark so that red only ever means one thing: don’t stand there. |
+| **Power Grab** | Action | Inside a power station, at night | It’s a heist. The hall is heavy grey steel and the cells are the brightest thing in it, so the richest player is also the easiest to spot. |
+| **Live Wire** | Retro | A giant circuit board, from above | The whole game is glowing lines. Neon on a dark board makes the wires the brightest thing there is, and flat pixels keep every crossing clear. In 3D, 16 wires would be a tangle. |
+| **Last Floor** | Retro | A tall hotel, cut open like a doll’s house | A side view with floors is what pixels are best at. Each floor is one colour, so you know how far you’ve fallen without counting. |
 
 ## Finding yourself among 16
 
@@ -21,7 +21,7 @@ Mockups only: no app code. The same eight games as [round 2](../round-2/README.m
 - **Two colours each, never one.** The main colour is on the body and the ring at your feet, and gloves and boots are a second colour. The closest pair of main colours is now about a fifth further apart than in round 2.
 - **Your phone shows you as you are on the TV,** in the same place and the same light.
 
-- **Off Balance:** The plate is pale and has no colour of its own, so the players are the only colour on it. The camera sits higher with 16, so nobody stands behind anybody.
+- **Off Balance:** The plate is pale and has no colour of its own, so the players are the only colour on it. The camera sits higher with 16, so fewer people hide behind each other.
 - **Ring Out:** The floor is dark and dull, and everyone stands in a glowing ring of their own colour. Knocked-out players ride fans outside the ring, so they never add to the crowd in it.
 - **Roll Over:** A thick band in your colour goes round your ball. Anyone you’ve flattened sticks to the outside, still waving, so they can still find themselves.
 - **Not Me:** Each bomb carries its own number, big enough to read from the sofa. Knocked-out players sit on striped bumpers, so they look like part of the castle.
