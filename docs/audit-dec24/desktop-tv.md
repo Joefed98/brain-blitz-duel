@@ -250,3 +250,8 @@ newest looks.
    - `scripts/hud-bands-lib.ts`, case `"mahjong"`
      - before: `world: () => ({ width: g.MAHJONG_WORLD_W, height: g.MAHJONG_WORLD_H })`
      - after: the signed table's size (`SIGNED_W` × `SIGNED_H`, 390 × 792). The new table is also one full-width layer, which the check takes for a backdrop, so it needs a rule for that too.
+5. **`replay-access-check` uses a room id the server no longer takes.** Four of its 70 lines fail, the same on the batch without this branch. Since the server reliability work the replay loader accepts only a real room id
+   (a UUID); the check's pretend room is `r1`. Real rooms are not affected. With the id changed on a throwaway copy, all 79 pass.
+   - `scripts/replay-access-check.ts`, all 13 places
+     - before: `"r1"`
+     - after: `"00000000-0000-4000-8000-000000000001"`
