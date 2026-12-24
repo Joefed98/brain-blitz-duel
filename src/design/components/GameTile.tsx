@@ -1,4 +1,5 @@
-import { Fragment, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Fragment, cloneElement, isValidElement, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -174,7 +175,43 @@ function flushFits(): void {
   fitScheduled = false;
   const jobs = [...fitQueue];
   fitQueue.clear();
-  fitNames(jobs);
+  if (jobs.length <= FIT_AT_ONCE) return fitNames(jobs);
+  // A whole catalogue's names (speed pass, 24 Dec 2026): the ones on screen before the page is painted, the rest just
+  // after it, a few at a time. Fitting all 109 first held the Games tab back 1.6 s on a slow phone for a dozen in view.
+  const [w, h] = [window.innerWidth * 1.25, window.innerHeight * 1.25];
+  const near = jobs.filter(([el]) => {
+    const at = (el.closest(".jz-tile") ?? el).getBoundingClientRect();
+    return at.top < h && at.bottom > -h / 4 && at.left < w && at.right > -w / 4;
+  });
+  const now = new Set(near);
+  fitNames(near);
+  for (const job of jobs) if (!now.has(job)) laterFits.set(job[0], job[1]);
+  fitLater();
+}
+
+const FIT_AT_ONCE = 24;
+const LATER_BATCH = 12;
+const laterFits = new Map<HTMLElement, boolean>();
+let laterRunning = false;
+
+function fitLater(): void {
+  if (laterRunning || laterFits.size === 0) return;
+  laterRunning = true;
+  const step = () => {
+    const batch = [...laterFits].slice(0, LATER_BATCH);
+    for (const [el] of batch) laterFits.delete(el);
+    const here = batch.filter(([el]) => el.isConnected);
+    // Twice, as every fresh name is: its second fit is the one it keeps (measuredNames).
+    if (here.length) {
+      fitNames(here);
+      fitNames(here);
+    }
+    if (laterFits.size) setTimeout(step, 16);
+    else laterRunning = false;
+  };
+  // Once the fonts are in and the page has been painted.
+  const start = () => requestAnimationFrame(() => setTimeout(step, 0));
+  (document.fonts?.ready ?? Promise.resolve()).then(start, start);
 }
 
 /** Whether the name fits on `lines` at its current step (reads only). */
@@ -220,10 +257,8 @@ function fitNames(jobs: [HTMLElement, boolean][]): void {
       keys.set(el, key);
       continue;
     }
-    const hys = applyStep(el, known.lines, known.scale, known.stretch);
-    hys.forEach((hy, i) => {
-      if (known.hyphens[i]) hy.dataset["on"] = "";
-    });
+    setFitted(el, known);
+    lastFits.set(screenKey(el.textContent ?? ""), { key: key!, fitted: known });
   }
   const settled = new Set(pending.filter(([el]) => measuredNames.has(el)).map(([el]) => el));
   for (const [el] of pending) measuredNames.add(el);
@@ -231,7 +266,9 @@ function fitNames(jobs: [HTMLElement, boolean][]): void {
     const key = keys.get(el);
     if (!remember || !key || !settled.has(el)) return;
     const hyphens = [...el.querySelectorAll<HTMLElement>(".jz-tile-hy")].map((hy) => hy.dataset["on"] !== undefined);
-    fittedNames.set(key, { lines, scale, stretch, hyphens });
+    const fitted: Fitted = { lines, scale, stretch, hyphens };
+    fittedNames.set(key, fitted);
+    lastFits.set(screenKey(el.textContent ?? ""), { key, fitted });
   };
   let last: (typeof TILE_NAME_STEPS)[number] | null = null;
   for (const step of TILE_NAME_STEPS) {
@@ -260,33 +297,91 @@ function fitNames(jobs: [HTMLElement, boolean][]): void {
   if (last) for (const [el] of pending) settle(el, last[0], last[1], last[2]);
 }
 
+/**
+ * The last settled fit of each name on this screen width, with the row it was measured in (speed pass, 24 Dec 2026). A
+ * name drawn again starts on it, before the page is laid out; its row, once laid out, only confirms it. So the Games tab
+ * drawn again costs the one layout any page costs, where it used to force four (0.9 s on a slow phone).
+ */
+const lastFits = new Map<string, { key: string; fitted: Fitted }>();
+/** The screen's width, read once and again after it changes: asking the browser for it lays the whole page out. */
+let screenWidth: number | null = null;
+let widthWatched = false;
+function screenKey(text: string): string {
+  if (!widthWatched) {
+    widthWatched = true;
+    window.addEventListener("resize", () => (screenWidth = null), { capture: true });
+  }
+  screenWidth ??= window.innerWidth;
+  return `${text}|${screenWidth}`;
+}
+
+function setFitted(el: HTMLElement, fitted: Fitted): void {
+  const hys = applyStep(el, fitted.lines, fitted.scale, fitted.stretch);
+  hys.forEach((hy, i) => {
+    if (fitted.hyphens[i]) hy.dataset["on"] = "";
+  });
+}
+
+/** Every name's row, watched by one observer: its reports come after layout and before paint, so reading then is free. */
+interface Row {
+  el: HTMLElement;
+  oneWord: boolean;
+  /** The row's width at the last fit; null until its first report. */
+  width: number | null;
+  frame: number;
+}
+const rows = new Map<Element, Row>();
+let rowObserver: ResizeObserver | null = null;
+
+/** A name not settled in this row yet: fitted now and again once the fonts are in, which is where it ends. */
+function fitTwice(row: Row): void {
+  requestFit(row.el, row.oneWord);
+  document.fonts?.ready.then(() => row.el.isConnected && requestFit(row.el, row.oneWord)).catch(() => {});
+}
+
+function onRows(entries: ResizeObserverEntry[]): void {
+  for (const { target } of entries) {
+    const row = rows.get(target);
+    if (!row) continue;
+    const width = target.clientWidth;
+    if (row.width === width) continue;
+    const first = row.width === null;
+    row.width = width;
+    if (first) {
+      // Already on this very row's settled fit: nothing to do.
+      const last = lastFits.get(screenKey(row.el.textContent ?? ""));
+      if (last && fontsLoaded() && last.key === fitKey(row.el)) continue;
+      fitTwice(row);
+      continue;
+    }
+    cancelAnimationFrame(row.frame);
+    row.frame = requestAnimationFrame(() => requestFit(row.el, row.oneWord));
+  }
+}
+
 /** The card's name in the tile's bottom row: Archivo at its widest and heaviest, in capitals, fitted (TILE_NAME_STEPS). */
 function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
   const plain = nameText(text);
   const ref = useRef<HTMLSpanElement | null>(null);
   useIsoLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const parent = el?.parentElement;
+    if (!el || !parent) return;
     const oneWord = !/\s/.test(plain.trim());
-    const fit = () => requestFit(el, oneWord);
-    fit();
-    let frame = 0;
-    let width = el.parentElement?.clientWidth ?? 0;
-    const resize = new ResizeObserver(() => {
-      const w = el.parentElement?.clientWidth ?? 0;
-      if (w === width) return;
-      width = w;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fit);
-    });
-    if (el.parentElement) resize.observe(el.parentElement);
-    let live = true;
-    document.fonts?.ready.then(() => live && fit()).catch(() => {});
+    // Drawn before on this screen: its settled fit goes on now, with nothing measured.
+    const last = fontsLoaded() ? lastFits.get(screenKey(el.textContent ?? "")) : undefined;
+    const row: Row = { el, oneWord, width: last ? null : parent.clientWidth, frame: 0 };
+    if (last) setFitted(el, last.fitted);
+    else fitTwice(row);
+    rows.set(parent, row);
+    rowObserver ??= new ResizeObserver(onRows);
+    rowObserver.observe(parent);
     return () => {
-      live = false;
-      cancelAnimationFrame(frame);
-      resize.disconnect();
+      cancelAnimationFrame(row.frame);
+      rowObserver?.unobserve(parent);
+      rows.delete(parent);
       fitQueue.delete(el);
+      laterFits.delete(el);
     };
   }, [plain]);
   return (
@@ -297,6 +392,85 @@ function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
         {"\u2060"}
         <GameMotif type={type} size={12} className="jz-tile-motif" />
       </span>
+    </span>
+  );
+}
+
+/* ---- a whole catalogue of tiles drawn at once (speed pass, 24 Dec 2026) */
+
+const FEET_AT_ONCE = 8;
+const FEET_BATCH = 12;
+type Foot = { el: HTMLElement; show: () => void };
+/** Games whose foot has been drawn: its name's fit is known, so it is drawn whole from then on. */
+const footed = new Set<PuzzleType>();
+/** Tiles drawn since the last commit, and when the last one was. */
+let drawn = 0;
+let drawnAt = 0;
+let feet: Foot[] = [];
+let feetAsked = false;
+let feetRunning = false;
+const inBurst = (): boolean => {
+  const now = Date.now();
+  if (now - drawnAt > 1000) drawn = 0;
+  drawnAt = now;
+  return ++drawn > FEET_AT_ONCE;
+};
+const never = () => () => {};
+
+/** The feet on screen now, before the page is painted; the rest a few at a time after it. */
+function showFeet(): void {
+  feetAsked = false;
+  const [w, h] = [window.innerWidth * 1.1, window.innerHeight * 1.1];
+  const near: Foot[] = [];
+  // The tiles a scroll down brings in come before the ones along each shelf.
+  const below: Foot[] = [];
+  const along: Foot[] = [];
+  for (const foot of feet) {
+    const at = (foot.el.parentElement ?? foot.el).getBoundingClientRect();
+    const across = at.left < w && at.right > 0;
+    (across && at.top < h && at.bottom > 0 ? near : across ? below : along).push(foot);
+  }
+  feet = [...below, ...along];
+  if (near.length) flushSync(() => near.forEach((foot) => foot.show()));
+  if (feetRunning || !feet.length) return;
+  feetRunning = true;
+  const step = () => {
+    const batch = feet.splice(0, FEET_BATCH);
+    startTransition(() => batch.forEach((foot) => foot.show()));
+    if (feet.length) setTimeout(step, 16);
+    else feetRunning = false;
+  };
+  requestAnimationFrame(() => setTimeout(step, 0));
+}
+
+/**
+ * A card's stars and name. Where a page draws many tiles in one go (the Games tab: 109, about a dozen in view), a tile
+ * past the first few comes with its picture and its button, and its foot goes on before the paint if the tile is on
+ * screen, else just after it. The foot lies over the picture, so nothing moves. The server's own page, and the first
+ * draw over it, always carry every foot.
+ */
+function CardFoot({ type, children }: { type: PuzzleType; children: ReactNode }) {
+  const hydrating = useSyncExternalStore(never, () => false, () => true);
+  const [shown, setShown] = useState(() => hydrating || footed.has(type) || !inBurst());
+  const ref = useRef<HTMLSpanElement | null>(null);
+  useIsoLayoutEffect(() => {
+    drawn = 0;
+    if (shown) footed.add(type);
+    if (shown || !ref.current) return;
+    const foot: Foot = { el: ref.current, show: () => setShown(true) };
+    feet.push(foot);
+    if (!feetAsked) {
+      feetAsked = true;
+      // After this commit's layout effects, every tile of the page asked by then.
+      queueMicrotask(showFeet);
+    }
+    return () => {
+      feet = feet.filter((f) => f !== foot);
+    };
+  }, [shown, type]);
+  return (
+    <span ref={ref} className="jz-tile-card-foot">
+      {shown ? children : null}
     </span>
   );
 }
@@ -355,14 +529,14 @@ export function GameTile({
       <>
         <GameIcon type={type} size={iconSize ?? 160} tileStyle={tileStyle ?? null} />
         <span aria-hidden="true" className="jz-tile-fade" />
-        <span className="jz-tile-card-foot">
+        <CardFoot type={type}>
           {stars ? <Stars levels={stars} current={starLevel} /> : null}
           {name !== undefined ? (
             <span className="jz-tile-name-row">
               <TileName text={name} type={type} />
             </span>
           ) : null}
-        </span>
+        </CardFoot>
       </>
     );
     if (rest.onClick)

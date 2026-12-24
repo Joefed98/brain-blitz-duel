@@ -6,6 +6,7 @@ import { useArcadeScreenTickMs } from "@/lib/fx/useArcadeScreenTick";
 import { supabase } from "@/integrations/supabase/client";
 
 import { checkHostPresence, fetchDuelByCode, fetchPlayers, fetchReleasedRounds, fetchResults, heartbeat } from "./api";
+import { ownResultFrom, roomHandover } from "./roomHandover";
 import { calibrateServerClock, initServerClock, serverNow } from "./clock";
 import { roomTickMs } from "./roomTick";
 import { applyPlayerUpdate, noteSeen, withSeen, type SeenMap } from "./roomSeen";
@@ -58,6 +59,8 @@ function gameKey(room: DuelRow | null): string {
   return room ? `${room.id}:${room.tournament_history?.length ?? 0}` : "";
 }
 
+const roundPhase = (room: DuelRow) => `${gameKey(room)}:${room.current_round}:${room.phase}`;
+
 export function useDuel(roomCode: string): DuelState {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -91,6 +94,8 @@ export function useDuel(roomCode: string): DuelState {
   const playersRef = useRef<DuelPlayerRow[]>(rows);
   playersRef.current = rows;
   const [results, setResults] = useState<RoundResultRow[]>([]);
+  // The round results screen opens with everyone's scores (roomHandover.ts): the phase whose rows are already in.
+  const resultsReadFor = useRef<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const duelIdRef = useRef<string | null>(null);
   // This device's id and slot: the results refetch fetches only this slot's stored answers (roomResults.ts).
@@ -156,11 +161,14 @@ export function useDuel(roomCode: string): DuelState {
     setNotFound(false);
     void (async () => {
       try {
+        // The clock's three samples need no session: asked while it is made or read, not after it.
+        const clock = initServerClock();
+        clock.catch(() => undefined);
         const id = await ensureSession();
         if (cancelled) return;
         userIdRef.current = id;
         setUserId(id);
-        await initServerClock();
+        await clock;
         if (!cancelled) await load();
       } catch {
         if (!cancelled) {
@@ -192,12 +200,22 @@ export function useDuel(roomCode: string): DuelState {
       const id = duelIdRef.current;
       if (id) void fetchResults(id, mySlotRef.current).then(setResults);
     });
+    // The results screen opens with everyone's scores already in (roomHandover.ts).
+    const handover = roomHandover<DuelRow>({
+      current: () => duelRef.current,
+      show: setDuel,
+      read: (id) => fetchResults(id, mySlotRef.current),
+      results: (list, room, inTime) => {
+        if (inTime) resultsReadFor.current = roundPhase(room);
+        setResults(list);
+      },
+    });
     const channel = supabase
       // A private channel (13 Nov 2026): only the room's players may join it (RLS on realtime.messages).
       .channel(`duel-${roomCode}`, { config: { private: true } })
       .on("postgres_changes", { event: "*", schema: "public", table: "duels", filter: `id=eq.${roomId}` }, (payload) => {
         const row = payload.new as DuelRow | undefined;
-        if (row?.id && row.id === duelIdRef.current) setDuel(row);
+        if (row?.id && row.id === duelIdRef.current) handover.next(row);
       })
       .on(
         "postgres_changes",
@@ -236,6 +254,9 @@ export function useDuel(roomCode: string): DuelState {
         (payload) => {
           const row = (payload.new ?? payload.old) as RoundResultRow | undefined;
           if (!row || row.duel_id !== duelIdRef.current) return;
+          // My own score, straight from the event; the read that follows stands.
+          const own = payload.eventType === "INSERT" ? ownResultFrom(payload.new as Partial<RoundResultRow>, mySlotRef.current) : null;
+          if (own) setResults((prev) => (prev.some((r) => r.id === own.id) ? prev : [...prev, own]));
           results.call();
         },
       )
@@ -247,6 +268,7 @@ export function useDuel(roomCode: string): DuelState {
       });
 
     return () => {
+      handover.stop();
       players.cancel();
       results.cancel();
       setLive(false);
@@ -260,9 +282,13 @@ export function useDuel(roomCode: string): DuelState {
     const duelId = duelIdRef.current;
     if (!userId || !duelId || duel?.status !== "in_progress") return;
     let cancelled = false;
-    void fetchResults(duelId, mySlotRef.current).then((rows) => {
-      if (!cancelled) setResults(rows);
-    });
+    // Already in for this phase: read just before it was shown (roomHandover above).
+    const inHand = duelRef.current !== null && resultsReadFor.current === roundPhase(duelRef.current);
+    resultsReadFor.current = null;
+    if (!inHand)
+      void fetchResults(duelId, mySlotRef.current).then((rows) => {
+        if (!cancelled) setResults(rows);
+      });
     // The round's puzzle is released as its intro begins (Security C1a): ask for it with each phase change.
     const room = duelRef.current;
     if (room && needsReleased(room) && room.phase !== "starting" && room.phase !== "round_title")
@@ -288,8 +314,16 @@ export function useDuel(roomCode: string): DuelState {
       if (document.visibilityState === "visible") void calibrateServerClock();
       if (document.visibilityState === "visible" && duelIdRef.current) void load();
     };
+    // Back on the network (a lift, a dead spot): the room now, not when the live channel notices it was cut off (up to 25 s).
+    const onOnline = () => {
+      if (document.visibilityState === "visible" && duelIdRef.current) void load().catch(() => undefined);
+    };
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onOnline);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onOnline);
+    };
   }, [load]);
 
   const myKey = userId ? keyAmong(players) : null;

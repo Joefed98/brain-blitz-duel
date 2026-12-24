@@ -1,14 +1,12 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
-import { ARCADE_REVEAL_RENDERERS, revealWorldH } from "@/lib/arcade/revealRenderers";
 import { DEMO_LENGTH_TICKS, demoTouches, runAtTick as runFrame } from "@/lib/arcade/introDemo";
-import { strategyDemoBadge } from "@/lib/arcade/strategyIntro.renderer";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
-import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 import { preloadGameData } from "@/lib/duel/gamePreload";
 import { getIntroDemoFn } from "@/lib/duel/introDemo.functions";
+import { INTRO_DEMO_TYPES } from "@/lib/duel/introDemoTypes";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { canvasRatio } from "@/lib/battery";
@@ -17,12 +15,32 @@ const RING_TICKS = 18; // 300 ms at 60 ticks a second
 // Display-only switch for the white touch rings in demo playback.
 const DEMO_SHOW_TOUCHES = false;
 
+type DemoArt = typeof import("./introDemoArt");
+
+let art: DemoArt | null = null;
+let artLoading: Promise<DemoArt> | null = null;
+
+/**
+ * Every game's art for its demo, loaded once there is a demo to play (Dec 2026): the intro used to wait for all of it
+ * before it could show, on a quick start too, which never plays one. A failed load is tried again by the next demo.
+ */
+function loadDemoArt(): Promise<DemoArt> {
+  artLoading ??= import("./introDemoArt").then(
+    (m) => (art = m),
+    (error: unknown) => {
+      artLoading = null;
+      throw error;
+    },
+  );
+  return artLoading;
+}
+
 /**
  * True when this type has an engine renderer, so its intro shows a demo. Ball Tracker is a Logic puzzle from btRev 11
  * (comebacks build 2, 18 Dec 2026): its intro shows its own example, never an arcade run's demo.
  */
 export function hasIntroDemo(type: PuzzleType): boolean {
-  return Boolean(ARCADE_REVEAL_RENDERERS[type]) && type !== "balltrack";
+  return INTRO_DEMO_TYPES.has(type) && type !== "balltrack";
 }
 
 /** A recorded demo the intro can play: its stored puzzle and run. */
@@ -42,17 +60,30 @@ export function useArcadeIntroDemo(type: PuzzleType): ArcadeIntroDemo | "pending
     queryFn: () => fetchDemo({ data: { type } }),
     staleTime: 5 * 60_000,
   });
-  return useMemo(() => {
-    if (demo && demo.puzzle?.type === type && demo.input_log?.run) return { puzzle: demo.puzzle, run: demo.input_log.run };
-    return isPending ? "pending" : null;
-  }, [demo, isPending, type]);
+  const saved = useMemo<ArcadeIntroDemo | null>(() => (demo?.puzzle?.type === type && demo.input_log?.run ? { puzzle: demo.puzzle, run: demo.input_log.run } : null), [demo, type]);
+  // The demo is still pending until the art that draws it is here: the game's still holds the box, as while it loads.
+  const [ready, setReady] = useState(art !== null);
+  const wanted = saved !== null && hasIntroDemo(type);
+  useEffect(() => {
+    if (!wanted || ready) return;
+    let live = true;
+    loadDemoArt().then(
+      () => live && setReady(true),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [wanted, ready]);
+  if (saved) return !wanted || ready ? saved : "pending";
+  return isPending ? "pending" : null;
 }
 
 /** The demo's world shape (width / height), so the intro can reserve its box before it draws. */
 export function introDemoAspect(type: PuzzleType, demo: ArcadeIntroDemo): number | null {
-  const renderer = ARCADE_REVEAL_RENDERERS[type];
-  if (!renderer) return null;
-  const h = revealWorldH(renderer, demo.puzzle);
+  const renderer = art?.ARCADE_REVEAL_RENDERERS[type];
+  if (!art || !renderer) return null;
+  const h = art.revealWorldH(renderer, demo.puzzle);
   return h > 0 ? renderer.worldW / h : null;
 }
 
@@ -63,10 +94,10 @@ export function introDemoAspect(type: PuzzleType, demo: ArcadeIntroDemo): number
  * has drawn its first frame (onReady), never a blank canvas with a DEMO tag.
  */
 export function IntroDemo({ type, demo, onReady }: { type: PuzzleType; demo: ArcadeIntroDemo; onReady?: () => void }) {
-  const renderer = ARCADE_REVEAL_RENDERERS[type];
+  const renderer = art?.ARCADE_REVEAL_RENDERERS[type];
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const worldH = renderer ? revealWorldH(renderer, demo.puzzle) : 0;
+  const worldH = art && renderer ? art.revealWorldH(renderer, demo.puzzle) : 0;
   const readyRef = useRef(onReady);
   readyRef.current = onReady;
 
@@ -112,7 +143,7 @@ export function IntroDemo({ type, demo, onReady }: { type: PuzzleType; demo: Arc
     let cancelled = false;
     let frame = 0;
     // Letterfall's demo replays words, so it also waits for its dictionary.
-    void Promise.all([preloadGameArt(type), preloadGameData(type)]).then(() => {
+    void Promise.all([art?.preloadGameArt(type), preloadGameData(type)]).then(() => {
       if (cancelled) return;
       let lastTick = -1;
       const started = performance.now();
@@ -135,14 +166,14 @@ export function IntroDemo({ type, demo, onReady }: { type: PuzzleType; demo: Arc
     };
   }, [renderer, demo, type, worldH]);
 
-  if (!renderer) return null;
+  if (!art || !renderer) return null;
   return (
     <div
       className="intro-demo relative overflow-hidden rounded-lg border border-border bg-background"
       style={{ aspectRatio: `${renderer.worldW} / ${worldH}` }}
     >
       <canvas role="img" ref={canvasRef} className="block h-full w-full" aria-label={`${gameDisplayName(type)} demo`} />
-      <span style={strategyDemoBadge(demo.puzzle)} className="absolute right-1.5 top-1 font-mono text-xs font-bold uppercase tracking-widest text-muted-foreground">
+      <span style={art.strategyDemoBadge(demo.puzzle)} className="absolute right-1.5 top-1 font-mono text-xs font-bold uppercase tracking-widest text-muted-foreground">
         Demo
       </span>
     </div>

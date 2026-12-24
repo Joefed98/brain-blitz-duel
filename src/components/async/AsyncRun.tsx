@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { levelOfPuzzle, puzzleLevel } from "@/lib/levels/levels";
-import { AnswerReveal } from "@/components/duel/AnswerReveal";
+import { AnswerReveal, useWarmRoomReveal } from "@/components/duel/roomReveal";
 import { Dots, WaitingLine } from "@/components/duel/Dots";
 import { GameLayout, PhoneShell, isArcadeScreenType } from "@/components/duel/PhoneShell";
 import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
@@ -29,7 +29,7 @@ import {
   submitAsyncAnswer,
   type AsyncReveal,
 } from "@/lib/duel/asyncApi";
-import { calibrateServerClock, serverNow } from "@/lib/duel/clock";
+import { calibrateServerClock, clockMeasured, serverNow } from "@/lib/duel/clock";
 import { createDraftKeeper } from "@/lib/duel/roomDraft";
 import { createRoomSender, type RoomSendPayload } from "@/lib/duel/roomSend";
 import {
@@ -167,12 +167,17 @@ export function AsyncRun({
   // The live puzzle round's board inputs are kept on the device, as in a room (never an arcade run).
   persistStageState(puzzle && !isArcadeScreenType(puzzle.type) ? stateKey : "");
 
+  // The reveal's code (every game's art), once the first intro is up.
+  useWarmRoomReveal();
+
   const sync = useCallback(async () => {
     if (syncing.current) return;
     syncing.current = true;
     try {
-      await calibrateServerClock();
-      const next = await asyncAttempt(roomId);
+      // All at once (speed pass, Dec 2026). An intro needs only a clock that was measured since the app opened; a round
+      // already running (below) waits for the fresh one.
+      const fresh = calibrateServerClock();
+      const [next] = await Promise.all([asyncAttempt(roomId), clockMeasured() ? null : fresh]);
       if (!next) {
         setStep({
           kind: "error",
@@ -196,6 +201,7 @@ export function AsyncRun({
         return;
       }
       // A round already started (a reload): the same puzzle, on the clock it started on.
+      await fresh;
       const started = await startAsyncRound(roomId, current.round);
       if (!started.ok) {
         setStep({ kind: "error", message: started.message });

@@ -84,6 +84,9 @@ export async function calibrateServerClock(): Promise<void> {
   }
 }
 
+/** Whether the server's clock has been measured since the app opened. */
+export const clockMeasured = () => calibrated;
+
 /** Calibrates once per page load. */
 export async function initServerClock(): Promise<void> {
   if (calibrated) return;

@@ -56,6 +56,8 @@ import { TournamentArt } from "@/components/tournaments/TournamentArt";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { NameSuggestions } from "@/components/account/AccountParts";
 import { useAccount, useAccountName } from "@/lib/account/accountApi";
+import { initServerClock } from "@/lib/duel/clock";
+import { roundLoadsDone } from "@/lib/loadLane";
 import { dailyTopPlaceLine, useDailyTopPlace, type DailyTopPlace } from "@/lib/leaderboards/dailyPlace";
 
 /** The streak on these counted and freeze-covered days (the server's rule, no new freezes used). */
@@ -67,6 +69,8 @@ const dailyStreak = (played: string[], frozen: string[], today: string): number 
    before its first paint. Until one arrives the page's own loading skeleton shows. */
 const loadRun = () => import("@/components/async/AsyncRun");
 const loadResults = () => import("@/components/async/AsyncResults");
+/** After a run opens, before its results screen is fetched: the first game and its sounds are in by then. */
+const RESULTS_WARM_MS = 8000;
 const AsyncRun = lazy(() => loadRun().then((m) => ({ default: m.AsyncRun })));
 const AsyncResults = lazy(() => loadResults().then((m) => ({ default: m.AsyncResults })));
 function DailyLoading() {
@@ -169,11 +173,26 @@ function DailyScreen() {
   const [mode, setMode] = useState<Mode>({ kind: "board" });
   // Speed fix F12: the round and results screens load once this page has been drawn (idle), not in the tap.
   useEffect(() => {
-    const warm = () => void Promise.all([loadRun(), loadResults()]).catch(() => undefined);
+    // The round alone: the results bring every game's art, and a Play tap would wait behind all of it (24 Dec 2026).
+    const warm = () => void loadRun().catch(() => undefined);
     const idle = (window as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
     if (idle) idle(warm, { timeout: 2000 });
     else window.setTimeout(warm, 800);
   }, []);
+  // The results screen: once a Daily is done (its card offers Results), else while a round is being played.
+  const resultsSoon = status?.puzzle.state === "done" || status?.arcade.state === "done" ? 0 : mode.kind === "run" ? RESULTS_WARM_MS : null;
+  useEffect(() => {
+    if (resultsSoon === null) return;
+    let live = true;
+    const timer = window.setTimeout(async () => {
+      await roundLoadsDone();
+      if (live) void loadResults().catch(() => undefined);
+    }, resultsSoon);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [resultsSoon]);
   /** Celebrations: the streak milestone today's first daily reached, shown on its results. */
   const streakReached = useRef<number | null>(null);
   const [streakShown, setStreakShown] = useState<number | null>(null);
@@ -275,6 +294,9 @@ function DailyScreen() {
     }
     setBusy(true);
     setError(null);
+    // The round's screens, if this tap beat the idle load: fetched while the server starts the run, not after.
+    void loadRun().catch(() => undefined);
+    void initServerClock().catch(() => undefined);
     try {
       const started = await startDaily(kind, trimmed, look);
       if (!started.ok) {

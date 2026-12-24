@@ -258,10 +258,16 @@ export async function dailyStatus(
   const day = ukDayKey(nowMs);
   const { closesAt } = ukDayWindow(day);
   const base = { day, closesAt };
-  // The tables must exist: any read error (no table yet) hides the daily everywhere.
+  // The tables must exist: no table yet hides the daily everywhere; any other read error is a failure to say so.
   const probe = await probeAsyncRoomKey(client, dailyRoomKey("puzzle", day));
   if (probe?.error)
-    return { available: false, ...base, puzzle: { state: "play" }, arcade: { state: "play" } };
+    return {
+      available: false,
+      ...(probe.error.code === "42P01" || probe.error.code === "PGRST205" ? {} : { failed: true }),
+      ...base,
+      puzzle: { state: "play" },
+      arcade: { state: "play" },
+    };
   const { challengesAvailable } = await import("./challenge.server");
   return {
     available: true,

@@ -52,6 +52,8 @@ let db: LocalDb | null = null;
 let rest: RestServer | null = null;
 let proc: ChildProcess | null = null;
 let browser: Browser | null = null;
+/** What the dev server printed. */
+const serverSaid: string[] = [];
 try {
   db = startLocalDb("room-e2e-check-");
   check(db.failed === null, `all migrations apply in order${db.failed ? ` (${db.failed.file}: ${db.failed.error})` : ""}`);
@@ -83,10 +85,23 @@ if (failures.length) {
 console.log("PASS: two phones on the real app get each round's puzzle only from its intro, never a later round's, the whole list once the room finishes, and never the other player's account id.");
 process.exit(0);
 
+/** What a Start that dealt nothing in time was doing, for the report: the host's screen, the calls still open, the last errors. */
+async function stalled(page: Page, status: string, openCalls: ReadonlyMap<object, { url: string; at: number }>, errors: readonly string[]): Promise<string> {
+  const screen = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200)).catch((e: unknown) => `unreadable (${String(e).slice(0, 80)})`);
+  const calls = [...openCalls.values()].map((c) => `${c.url.slice(0, 110)} for ${Math.round((Date.now() - c.at) / 1000)} s`);
+  return [
+    `room status ${status || "none"}`,
+    `the host sees: ${screen}`,
+    `calls not answered: ${calls.length > 0 ? calls.slice(0, 5).join("; ") : "none"}`,
+    `page errors: ${errors.slice(-3).join("; ") || "none"}`,
+    `the server last said: ${serverSaid.slice(-6).join(" | ").slice(0, 700) || "nothing"}`,
+  ].join("\n    ");
+}
+
 async function startDevServer(restUrl: string): Promise<string> {
   const port = 5900 + Math.floor(Math.random() * 300);
   proc = spawn("npx", ["vite", "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort"], {
-    stdio: "ignore",
+    stdio: ["ignore", "pipe", "pipe"],
     detached: true,
     env: {
       ...process.env,
@@ -98,6 +113,7 @@ async function startDevServer(restUrl: string): Promise<string> {
       SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
     },
   });
+  for (const out of [proc.stdout, proc.stderr]) out?.on("data", (d: Buffer) => serverSaid.push(...d.toString().split("\n").filter((l) => l.trim())));
   const origin = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 180; i++) {
     try {
@@ -119,6 +135,9 @@ async function flow(browser: Browser, origin: string, db: LocalDb): Promise<void
   };
   /** Every response body a phone received, with when it arrived (ms since the epoch). */
   const seen: { at: number; who: string; body: string }[] = [];
+  /** The host's calls with no answer yet, and its errors: said only if Start deals nothing in time. */
+  const openCalls = new Map<object, { url: string; at: number }>();
+  const errors: string[] = [];
   const open = async (who: string, path: string): Promise<Page> => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
     await context.addInitScript(() => {
@@ -131,6 +150,12 @@ async function flow(browser: Browser, origin: string, db: LocalDb): Promise<void
       }
     });
     const page = await context.newPage();
+    if (who === "ali") {
+      page.on("request", (r) => void openCalls.set(r, { url: r.url().replace(origin, ""), at: Date.now() }));
+      for (const over of ["requestfinished", "requestfailed"] as const) page.on(over as "requestfinished", (r) => void openCalls.delete(r));
+      page.on("pageerror", (e) => void errors.push(e.message.slice(0, 160)));
+      page.on("console", (m) => void (m.type() === "error" && errors.push(m.text().slice(0, 160))));
+    }
     page.on("response", (r) => {
       const url = r.url();
       if (!url.startsWith(origin) && !url.includes("127.0.0.1")) return;
@@ -185,7 +210,13 @@ async function flow(browser: Browser, origin: string, db: LocalDb): Promise<void
   await ali.getByRole("button", { name: "Start game" }).waitFor({ timeout: 120_000 });
   await ready(ali, "[data-room-settings]", 120_000);
   await ali.getByRole("button", { name: "Start game" }).click();
-  check(await waitFor(() => q(`SELECT status FROM public.duels WHERE id = '${roomId}'`) === "in_progress", 60_000), "the host's Start deals the room");
+  const dealt = await waitFor(() => q(`SELECT status FROM public.duels WHERE id = '${roomId}'`) === "in_progress", 60_000);
+  check(dealt, "the host's Start deals the room");
+  if (!dealt) {
+    // Everything below reads the deal, so it stops here: the failure above stands, with what Start was waiting for.
+    console.log(`  why Start dealt nothing in 60 s:\n    ${await stalled(ali, q(`SELECT status FROM public.duels WHERE id = '${roomId}'`), openCalls, errors)}`);
+    return;
+  }
   const held = JSON.parse(q(`SELECT puzzles_public::text FROM public.duel_secrets WHERE duel_id = '${roomId}'`)) as { seed?: number; type: string }[];
   check(held.length === 3 && held.every((p) => typeof p.seed === "number"), `three dealt rounds, each with its seed (${held.map((p) => p.type).join(", ")})`);
   // A round's seed in any form a response carries it: JSON ("seed":123) or a server function's serialised answer (seed:123).

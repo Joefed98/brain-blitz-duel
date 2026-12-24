@@ -153,6 +153,11 @@ export type DailyState =
 export interface DailyStatus {
   /** False before the async-room migration is applied: the Play card stays hidden. */
   available: boolean;
+  /**
+   * True when the answer is "couldn't tell" (an error, or too many reads from one network), never "there is no Daily":
+   * the phone then says it couldn't load and offers Try again (asyncApi.ts), where it used to say the Daily was coming.
+   */
+  failed?: boolean;
   day: string;
   /** When today's dailies close (UTC ms). */
   closesAt: number;

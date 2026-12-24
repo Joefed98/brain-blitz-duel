@@ -8,9 +8,11 @@ import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { transformWithOxc } from "vite";
 
 import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
+import { splitSharedPlugin } from "./src/lib/build/splitShared";
 
 /**
  * One id per build, baked into the phone bundle and the server bundle alike
@@ -232,5 +234,6 @@ export default defineConfig({
     define: { __DUELZ_BUILD_ID__: JSON.stringify(buildId()) },
   },
   // Offline practice (31 Oct 2026): /sw.js, filled in with this build's id and files (src/lib/offline/swPlugin.ts).
-  plugins: [offlineWorkerPlugin(buildId())],
+  // One game loads without every other game's code (Dec 2026): the shared per-game files, split in the phone build only.
+  plugins: [splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId())],
 });

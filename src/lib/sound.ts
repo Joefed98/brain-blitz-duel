@@ -35,6 +35,7 @@ import {
   SOUND_SETTINGS_EVENT,
 } from "./soundSettings";
 import { installUiSounds } from "./sound/uiSounds";
+import { loadsFirst, codeLoading, roundLoadsDone } from "./loadLane";
 import { finalRoundTrack } from "./sound/finalRound";
 import { COMMENTARY_VOICE_IDS, type CommentaryVoiceId } from "./sound/commentaryLines";
 
@@ -290,30 +291,47 @@ export const onMuteChange = onSoundSettingsChange;
 /** Every URL decoded once: shared by every slot naming it, released when no kept slot names it. */
 const urlBuffers = new Map<string, Promise<{ buffer: AudioBuffer; exact: boolean } | null>>();
 const requested = new Set<string>();
-let decodesRunning = 0;
-const decodeQueue: (() => void)[] = [];
-function decodeSlot(): Promise<() => void> {
-  return new Promise((resolve) => {
-    const start = () => {
-      decodesRunning++;
-      resolve(() => {
-        decodesRunning--;
-        decodeQueue.shift()?.();
-      });
-    };
-    if (decodesRunning < DECODE_CONCURRENCY) start();
-    else decodeQueue.push(start);
-  });
+/** A queue that lets `most()` run at a time: resolves with the turn's own release. */
+function turns(most: () => number): () => Promise<() => void> {
+  let running = 0;
+  const queue: (() => void)[] = [];
+  const next = () => {
+    while (queue.length > 0 && running < most()) {
+      running++;
+      queue.shift()!();
+    }
+  };
+  return () =>
+    new Promise((resolve) => {
+      queue.push(() =>
+        resolve(() => {
+          running--;
+          next();
+        }),
+      );
+      next();
+    });
 }
+const decodeSlot = turns(() => DECODE_CONCURRENCY);
+/**
+ * Files on the line at once (speed pass, Dec 2026). A game's start sounds are many and small (snake: 89 files, 460 KB) and
+ * its intro's Ready waits for them, so once an intro is up they come this many at a time rather than as fast as they
+ * decode; the decoding keeps its own limit (memory). Before that, and while the round's code is still on its way
+ * (loadLane.ts), sounds keep to DECODE_CONCURRENCY and leave the line to it.
+ */
+const FETCHES_AT_ONCE = 16;
+const fetchSlot = turns(() => (keptGames.length > 0 && !codeLoading() ? FETCHES_AT_ONCE : DECODE_CONCURRENCY));
 function fetchDecoded(url: string): Promise<{ buffer: AudioBuffer; exact: boolean } | null> {
   let pending = urlBuffers.get(url);
   if (!pending) {
     pending = (async () => {
-      const done = await decodeSlot();
+      let done = await fetchSlot();
       try {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`${response.status}`);
         const bytes = await response.arrayBuffer();
+        done();
+        done = await decodeSlot();
         const context = ctx;
         if (!context) return null;
         return await decodeExact(context, url, bytes);
@@ -450,6 +468,18 @@ export function loadGameSounds(type: string | null | undefined): void {
   keptGames.push(type);
   while (!keepEverySound && keptGames.length > KEPT_GAMES) releaseGameSounds(keptGames.shift()!);
   if (ctx && unlocked) void loadSlots(gameSoundSlots(type));
+  // The files its first moments play hold back any music asked for from here on (loadLane.ts).
+  if (gameSoundsReady(type)) return;
+  void loadsFirst(
+    new Promise<void>((resolve) => {
+      const off = onSoundsLoaded(() => {
+        if (!gameSoundsReady(type) && keptGames.includes(type)) return;
+        off();
+        resolve();
+      });
+    }),
+    "sounds",
+  );
 }
 
 /**
@@ -2008,7 +2038,15 @@ function loadMusicBuffer(id: SoundId): Promise<void> {
   musicTokens.set(id, token);
   const load = (async () => {
     try {
-      const response = await fetch(url);
+      // Behind whatever a round is waiting for (loadLane.ts), and at a low priority on the line after that.
+      // A screen that asks for both in one go may ask for its music first: looked at once every ask is in.
+      await null;
+      const wait = roundLoadsDone();
+      if (wait) {
+        await wait;
+        if (musicTokens.get(id) !== token) return;
+      }
+      const response = await fetch(url, { priority: "low" });
       if (!response.ok) throw new Error(`${response.status}`);
       const { buffer: decoded, exact } = await decodeExact(context, url, await response.arrayBuffer());
       // Released while decoding (round moved on): drop it.
@@ -2231,6 +2269,9 @@ function applyRoundPlan(): void {
   startRoundTrack(track);
 }
 
+/** How long a round track that arrives mid-round takes to come in. */
+export const ROUND_LATE_FADE_S = 1.2;
+
 function startRoundTrack(id: SoundId): void {
   if (SOUND_MANIFEST[id]?.channel !== "music") return;
   if (roomSoundsOnTv()) return;
@@ -2257,6 +2298,8 @@ function startRoundTrack(id: SoundId): void {
     }
     return;
   }
+  // Its file arrived after the round began: it comes in over ROUND_LATE_FADE_S, never all at once mid-play.
+  const late = wantedRound === id;
   wantedRound = null;
   roundBegan = true;
   const level = roundMusicRamp(roundArcade, plan.remainingMs ?? Infinity);
@@ -2269,10 +2312,9 @@ function startRoundTrack(id: SoundId): void {
   try {
     const source = loopingSource(id, buffer);
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(
-      isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(id),
-      ctx.currentTime,
-    );
+    const target = isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(id);
+    gain.gain.setValueAtTime(late ? 0 : target, ctx.currentTime);
+    if (late) gain.gain.linearRampToValueAtTime(target, ctx.currentTime + ROUND_LATE_FADE_S);
     source.connect(gain).connect(masterGain);
     source.start(0, source.loopStart);
     roundTrack = { id, source, gain };

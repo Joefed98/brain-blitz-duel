@@ -10,7 +10,8 @@ import { LOGO_SOUND_AT_MS, playBrandLogo } from "@/lib/sound/brand";
  * without the speed lines or the caption). The Joulz bolt, the vector mark at 160 px on --jz-bg (the colour of the
  * iPhone launch images, APP_SPLASHES, so the app opens without a jump), fills from the bottom to the top over 0.6 s
  * while gold sparks leave its tip, the wordmark fading in under it. It is drawn with the server-rendered page and
- * stays at least SPLASH_MIN_MS from the page's start, then fades out over SPLASH_FADE_MS; it lets taps through from
+ * stays at least SPLASH_MIN_MS from the page's start and, over Home, until its Play has a game behind it (24 Dec 2026; at
+ * most SPLASH_READY_WAIT_MS more), then fades out over SPLASH_FADE_MS; it lets taps through from
  * the moment it starts fading. Under Reduce motion the bolt is drawn full with no sparks. The charge's sound
  * (`shared.celebrate.logoCharge`) plays only where sound is already unlocked (a re-open); a cold open is silent,
  * since phones block sound before the first tap.
@@ -20,6 +21,10 @@ import { LOGO_SOUND_AT_MS, playBrandLogo } from "@/lib/sound/brand";
  */
 export const SPLASH_MIN_MS = 900;
 export const SPLASH_FADE_MS = 200;
+/** The longest it stays past that for Home's first card (its Play button) to have something to play. */
+export const SPLASH_READY_WAIT_MS = 2500;
+/** Home's first card while it can't be played yet (PlayerBanner.tsx). */
+const NOT_READY = '[data-hp-banner="pending"]';
 /** The sparks: a fixed fan off the bolt's tip (degrees from straight up, distance in px), drawn by CSS. */
 const SPARKS: readonly [number, number][] = Array.from({ length: 24 }, (_, i) => {
   const angle = -150 + (i * 300) / 23;
@@ -51,10 +56,17 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
     const logoTimer = window.setTimeout(playBrandLogo, LOGO_SOUND_AT_MS);
     const since = typeof performance !== "undefined" ? performance.now() : SPLASH_MIN_MS;
     const wait = Math.max(0, SPLASH_MIN_MS - since);
-    let timer = window.setTimeout(() => {
+    const latest = since + wait + SPLASH_READY_WAIT_MS;
+    const lift = () => {
+      // Home behind it is still waiting for what to play: the cover holds a little longer, never past `latest`.
+      if (performance.now() < latest && document.querySelector(NOT_READY)) {
+        timer = window.setTimeout(lift, 50);
+        return;
+      }
       setPhase("leaving");
       timer = window.setTimeout(() => setPhase("done"), SPLASH_FADE_MS);
-    }, wait);
+    };
+    let timer = window.setTimeout(lift, wait);
     return () => {
       window.clearTimeout(logoTimer);
       window.clearTimeout(timer);
