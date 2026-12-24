@@ -45,7 +45,7 @@
   top: 45%;
   color: #ccd7f7;
   font-weight: 800;
-  font-size: clamp(25.5px, calc(25.5px + (100svh - 667px) * 0.026), 31px);
+  font-size: clamp(25.5px, calc(25.5px + (100svh - 667px) * 0.0425), 33px);
 }
 .tdl-strip svg { position: absolute; top: 44%; translate: -50% -50%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .tdl-arrow { left: 31.4%; width: 7.5%; aspect-ratio: 3 / 2; stroke: #f3c878; stroke-width: 3.1; }
@@ -82,19 +82,19 @@
   width: 29.7%;
   max-width: 150px;
   height: clamp(54px, calc(54px + (100svh - 667px) * 0.0904), 72px);
-  border: 1.8px solid #ffecc4;
+  border: 1.8px solid #ffe7b8;
   border-radius: 14px;
-  background: linear-gradient(180deg, #ffd49a 0%, #f0b26a 48%, #d08d47 100%);
-  box-shadow: 0 3px 6px rgb(48 14 4 / 0.55);
+  background: linear-gradient(180deg, #ffd8a0 0%, #f2b66f 48%, #cf8b45 100%);
+  box-shadow: 0 4px 7px rgb(44 10 2 / 0.75);
   color: #341a10;
-  font: 800 22.5px / 1 var(--jz-font);
-  font-stretch: 102%;
+  font: 850 23px / 1 var(--jz-font);
+  font-stretch: 103%;
   touch-action: manipulation;
 }
 .tdl-clear:active { filter: brightness(0.92); translate: 0 1px; }
 .tdl-clear:disabled { filter: saturate(0.75) brightness(0.86); }
 @media (max-height: 740px) {
-  .tdl-clear { font-size: 18px; font-stretch: 122%; }
+  .tdl-clear { font-size: 18.5px; font-stretch: 123%; }
 }
 
 /* ------------------------------------------------------------ The performance box */
@@ -114,7 +114,7 @@
 /* Where the picture has it: a little under the middle of the board. */
 [data-round-end-box] .tdl-box { top: 7px; }
 /* The pale bead just inside the edge, over the grain. */
-.tdl-box::after { content: ""; position: absolute; inset: 3px; border: 3px solid #fff3a0; border-radius: 22px; pointer-events: none; }
+.tdl-box::after { content: ""; position: absolute; inset: 3px; border: 3px solid #fff8a2; border-radius: 22px; pointer-events: none; }
 /* The glint on the top edge's left. */
 .tdl-box::before {
   content: "";
@@ -124,19 +124,19 @@
   width: 80px;
   height: 52px;
   background:
-    radial-gradient(38px 2.2px at 50% 27px, rgb(255 255 255 / 0.95), rgb(255 250 214 / 0.5) 55%, transparent),
+    radial-gradient(40px 2.4px at 50% 27px, rgb(240 243 255 / 0.98), rgb(250 248 226 / 0.55) 50%, transparent),
     radial-gradient(24px 24px at 50% 26px, rgb(255 206 66 / 0.6), rgb(255 190 50 / 0.24) 52%, transparent);
   pointer-events: none;
   z-index: 1;
 }
-.tdl-box-grain { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #a05a06; stroke-width: 1.5; opacity: 0.2; }
+.tdl-box-grain { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #a05a06; stroke-width: 1.1; opacity: 0.17; }
 .tdl-box-was,
 .tdl-box-score {
   position: absolute;
-  inset: 27px 12px auto;
+  inset: 28px 12px auto;
   font-weight: 900;
   font-size: 82px;
-  font-stretch: 97%;
+  font-stretch: 93%;
   line-height: 60px;
   font-variant-numeric: tabular-nums;
 }
@@ -169,18 +169,20 @@
 .tdl-box-wells [data-fact] b { font-size: 21px; font-stretch: 90%; }
 .tdl-box-wells small { font: 650 16px / 18px var(--jz-font); translate: 0 1.5px; white-space: nowrap; }
 .tdl-box-wells[data-count="4"] small { font-size: 12px; }
-.tdl-box-line { position: absolute; inset: 206px 10px auto; margin: 0; min-height: 22px; font: 850 18px / 22px var(--jz-font); font-stretch: 98%; }
+.tdl-box-line { position: absolute; inset: 206px 10px auto; margin: 0; min-height: 22px; font: 850 18px / 22px var(--jz-font); font-stretch: 100%; }
 .tdl-box-button {
   position: absolute;
   inset: 240px 53px auto;
   height: 44px;
   border: 0;
+  border-bottom: 3px solid #8d3f05;
   border-radius: 9px;
-  background: linear-gradient(180deg, #4a90f6 0%, #2f6fdf 45%, #1a49b4 100%);
-  box-shadow: inset 0 1px 0 #8dbcff, 0 3px 0 #8d3f05;
-  color: #fff;
-  font: 850 17px / 1 var(--jz-font);
-  padding-bottom: 3px;
+  background: linear-gradient(180deg, #3f88f8 0%, #2c6be0 45%, #1a48b2 100%);
+  box-shadow: inset 0 1px 0 #7db2ff;
+  color: #e6edff;
+  font: 850 17.5px / 1 var(--jz-font);
+  font-stretch: 103%;
+  padding-bottom: 2px;
 }
 .tdl-box-button:active { translate: 0 1px; }
 
