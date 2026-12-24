@@ -587,7 +587,6 @@ export const matchupPuzzle: PuzzleDefinition = {
   generate: () => ({ type: "matchup", seed: 1 }) satisfies MatchupPuzzleData,
   check: () => false,
   revealHeading: "Your board",
-  // Won when every target is met (the sim's own `full`); any other end is the clock (outcomes.data.ts).
   roundEnd: arcadeRoundEnd<MatchupState>({
     // The page names no win, so 150 or more is one (Joe, 24 Dec 2026). An older deal keeps the end it always had.
     outcome: (state) => (state.queue16 ? scoreOutcome(matchupGameFor(MATCHUP_REV_REFILL).score(state)) : null),
