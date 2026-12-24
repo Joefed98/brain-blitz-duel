@@ -26,6 +26,10 @@ export const THREE_ENGINE_GAMES: readonly string[] = [
   "orbit",
   "vertigo",
   "flip",
+  "bullseye",
+  "bintoss",
+  "alleyroll",
+  "puckrush",
 ];
 
 /**
