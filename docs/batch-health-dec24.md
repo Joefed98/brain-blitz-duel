@@ -126,79 +126,67 @@ The proposed lines are in, except `practice-challenges-check`'s: a later answer 
 | security-rooms | Hover plays its own proof run (`hoverRace-oracle.ts`), Gold Rush and Touchdown play `challenge-kits.ts`. The proposal named `challenge-kits.ts` for all three, but it has no Hover |
 | standard-live | Lamplighter's corner lamps are sent as the game sends them |
 
-## Needs a yes
+## Third answers, 24 December
 
-**The 16 whole rooms in the deal recording.** See the section above.
+**Five checks approved** on the standing rule. None changes a limit or drops an assertion.
 
-**New with the merged looks builds: `follow-check` and `beat-hold-check` crash.** PRs 864, 877 and 879 added folders inside `src/puzzles`, and both checks read every entry there as a file. Nothing is wrong with Follow: it passed 10 of 10 before that merge, and passes all 1,896 checks after it with this line.
+| Check | What changed |
+| --- | --- |
+| follow, beat-hold | Another session had already fixed both on the batch (`dd40e1064`, `bc0c9b50f`), and its lines are kept: they also read the files inside the new folders of `src/puzzles`. The lines proposed here would have skipped those folders |
+| flood-wide | Another session had already fixed it on the batch (`8da6ade66`), and its line is kept: it still proves today's Easy deal, field by field, with the new stamp named |
+| depth-d6 | The line proposed here. Its rebuild of the recorded boards holds off every change made since the recording |
+| reveal-views | The lines proposed here. The painted Double Take gets its own case (one row, its scenes), and the deal before it keeps its two-row proof |
 
-```diff
- scripts/follow-check.tsx L374
--  const scoreStages = readdirSync("src/puzzles").filter((f) => /useLiveScorePublisher\(/.test(readFileSync(`src/puzzles/${f}`, "utf8")));
-+  const scoreStages = readdirSync("src/puzzles").filter((f) => /\.tsx?$/.test(f) && /useLiveScorePublisher\(/.test(readFileSync(`src/puzzles/${f}`, "utf8")));
- scripts/beat-hold-check.tsx L220
--for (const file of (await import("node:fs")).readdirSync("src/puzzles"))
-+for (const file of (await import("node:fs")).readdirSync("src/puzzles").filter((f) => /\.tsx?$/.test(f)))
-```
+**The 16 whole rooms** are re-recorded only when the captain says the batch is final. The values are in the section above.
 
-**Box Six's and Exact's speed challenges.** `practice-challenges-check` still fails 2 lines. Box Six's "Solve it within 45 s" reads full speed points, and today's deal gives all of them until 70 s. Exact's "Make it within 30 s" wants 35 speed points, and today's deal gives 30 at most. The goals themselves can be fixed, but two other checks hold today's goals, so nothing was changed. Tried in a throwaway copy, where all four challenge checks then pass (`practice-goals` once `docs/challenges/catalogue.md` is rebuilt):
+### For Joe, after playing on his phone: Box Six and Exact
 
-```diff
- src/lib/duel/practiceChallenges.data.ts
--  ch("sudoku", "Six by six by speed", "Solve it within 45 s.", "C", "speed", false, speed(40, 45), "sudoku.speed"),
-+  ch("sudoku", "Six by six by speed", "Solve it within 70 s.", "C", "speed", false, speed(40, 70), "sudoku.speed"),
--  ch("target", "Countdown", "Make it within 30 s.", "C", "speed", false, speed(35, 30)),
-+  ch("target", "Countdown", "Make it within 30 s.", "C", "speed", false, speed(30, 30)),
- scripts/classic-clock-check.ts
--  ["sudoku", "sudoku.speed", 45000, 30, false],
-+  ["sudoku", "sudoku.speed", 70000, 30, false],
--    assert.equal(evaluateChallenge(challenge, { ...legacy, extra: JSON.parse(legacy.extraJson) }).met, type === "sudoku" || old);
-+    assert.equal(evaluateChallenge(challenge, { ...legacy, extra: JSON.parse(legacy.extraJson) }).met, true);
- scripts/practice-goals-check.ts
--  sudoku: LOGIC_STANDARD.sudoku,
-+  sudoku: { ...LOGIC_STANDARD.sudoku, fullByS: 70 },
--  target: NUMBER_STANDARD.target,
-+  target: { ...NUMBER_STANDARD.target, speed: 30 },
-```
+`practice-challenges-check` stays failing on these two lines, and neither goal has been changed.
 
-Two effects on players. Box Six's goal gets easier (70 s, not 45 s). A player whose best on Exact's goal is 30 to 34 of 35 gets it ticked off on their next finished run; the current code avoids that on purpose (`docs/release-review/batch3/README.md`).
+- `sudoku.speed` (Box Six, "Solve it within 45 s"). The check wants the speed points to have dropped 2 s after the goal's time. Today's deal gives full speed points until 70 s.
+- `target.countdown` (Exact, "Make it within 30 s"). The goal is written as 35 speed points, and today's deal gives 30 at most.
 
-**Colour Flood and the old Logic boards.** Two checks compare today's deals with old ones without holding the newer changes off. Both pass with these lines:
+In Practice both goals read the server's clock, so a player really does have to finish within 45 s or 30 s. Exact accepts today's 30 points, so it can be won.
 
-```diff
- scripts/flood-wide-check.ts (and an import of withDealOptions)
--    if (!same(live, d.puzzle)) fail(`easy seed ${d.seed}: Easy's deal changed`);
-+    if (!same(withDealOptions({ pins: ["preLogicDeadline"] }, () => floodLegacyDeal(d.level, d.seed)), d.puzzle)) fail(`easy seed ${d.seed}: Easy's deal changed`);
- scripts/depth-d6-check.ts (and imports of withDealOptions and POST_RECORDING_PINS)
--    ok(sorted(legacyRoomPuzzle(r.type, r.seed)) === sorted(r.puzzle), …
-+    ok(sorted(withDealOptions({ pins: [...POST_RECORDING_PINS, "preTopup"] }, () => legacyRoomPuzzle(r.type, r.seed))) === sorted(r.puzzle), …
-```
+What the pace bots reached, on the same 200 Normal deals of each game at each skill:
 
-**`reveal-views-check`.** The painted Double Take shows both pictures together, so it has one row of switches, not two. The old deal keeps its two-row proof and the painted one gets its own. Tested in a throwaway copy: 27 checks pass (25 before).
+| Game | Bot | Finished | Middle time | Fastest | Speed points, middle | Met the goal |
+| --- | --- | --- | --- | --- | --- | --- |
+| Box Six (45 s) | Average | 0 of 200 | none | none | none | 0 |
+| | Good | 17 of 200 | 117 s | 112 s | 2 of 30 | 0 |
+| | Great | 200 of 200 | 92 s | 76 s | 17 of 30 | 0 |
+| | Near-perfect | 200 of 200 | 61 s | 54 s | 30 of 30 | 0 |
+| Exact (30 s) | Average | 133 of 200 | 60 s | 37 s | 10 of 30 | 0 |
+| | Good | 199 of 200 | 37 s | 22 s | 25 of 30 | 31 |
+| | Great | 200 of 200 | 25 s | 14 s | 30 of 30 | 158 |
+| | Near-perfect | 200 of 200 | 17 s | 9 s | 30 of 30 | 200 |
 
-```diff
-+import { setDealPin } from "../src/lib/duel/dealEra";
-+  // The painted Double Take (spotRev 5) shows both pictures together: one row, its scenes.
-+  const painted = deal("spotdiff", 3) as unknown as import("../src/lib/duel/types").SpotPuzzleData;
-+  const { PAINT_SCENES } = await import("../src/lib/duel/doubleTakePainted");
-+  runs.push({
-+    name: "Double Take, painted",
-+    el: React.createElement(spotDifferencePuzzle.Reveal, { puzzle: painted, myAnswer: "", myCorrect: false, timeLimitMs: 60_000 } as never),
-+    expect: (r) => {
-+      if (!painted.painted?.length || r.length !== 1) return `${r.length} rows`;
-+      const opts = [...r[0]!.querySelectorAll("[data-view-tone]")];
-+      if (opts.length !== painted.painted.length || !opts.every((o) => o.getAttribute("data-view-tone") === "bad")) return "an empty answer isn't wrong on every picture";
-+      return checked(r[0]!).startsWith(PAINT_SCENES[painted.painted[0]!.scene].title) ? null : `opens on ${checked(r[0]!)}`;
-+    },
-+  });
-+  // spotRev 4, dealt before it, keeps its two rows.
-+  setDealPin("preAttentionRedesign", true);
-+  setDealPin("preAttentionRedesign", false);
-```
+These are models, not people. Each bot already knows the answer and is given a thinking time per step. Box Six's model does not know about cages (`docs/gameplay/games/sudoku.md`, "Outstanding difficulty review"), so its times are the weaker guide. On that model nobody reaches 45 s, and Exact's 30 s suits a great player.
 
-Causes with no line proposed:
+If Joe wants the goals to follow today's speed points, the lines tried earlier were: Box Six "Solve it within 70 s." with `speed(40, 70)`, and Exact `speed(30, 30)`, with two lines each in `classic-clock-check` and `practice-goals-check`. With Exact's, a player whose best is 30 to 34 would get it ticked off on their next finished run.
 
-- `desktop-fairness-check`: new with the merged looks builds, and the check is unchanged as asked. The looks foundations (`1239a2a11`) switched the 3D view on for everyone in Cue Ball. In 3D the table is not turned on its side on a computer (`src/components/duel/PhoneShell.tsx:616`), and the check still expects it turned. With Cue Ball's 3D off, all 2,029 proofs pass. Someone has to decide whether the check opens Cue Ball in its flat view or learns the 3D one.
+### For the desktop sessions: `desktop-fairness-check`
+
+Left failing and unchanged. On the batch at `c7c07e7ad` it has seven failures, from two causes.
+
+**Cue Ball, six failures: what does a desktop player see?**
+
+- `src/config/threeConfig.ts` has listed `pool` since `1239a2a11` (Joe, 24 December: 3D on for everyone in seven games).
+- `src/components/duel/PhoneShell.tsx:623` keeps the table upright whenever the 3D view is wanted, so a computer shows it in the `tall` layout.
+- `src/lib/duel/desktopModes.ts:178` still says `rotate`: the table turned on its side, from Joe's decision of 31 October. The check reads that.
+- A computer on reduced motion or battery saver, or without WebGL, still gets the turned table. So two desktop players can see Cue Ball in two layouts.
+- The check's scripted shot is aimed at the flat table. In 3D it plays no shot at 1440 x 900 and a different one at 1920 x 1080. That says the script does not fit the 3D view. It does not show that the game is unfair, and nothing here has tested that.
+- With Cue Ball's 3D switched off, every Cue Ball proof passed (tried on the batch at `de1baace9`, then put back).
+- `docs/gameplay/games/pool.md` still says the view behind the white is off for players until Joe's phone test. The 24 December switch overtook that line.
+
+**Free Cell, one failure, new since the Cards looks joined.** On the 414 x 896 home-screen app, the check's presses pick up different cards from the ones they pick up on a computer. It is the same every time (4 of 4 runs with Free Cell alone).
+
+- Since `c6199461b` the signed table is drawn at each screen's own shape, so its rows sit at different heights. `src/puzzles/freecell.tsx:58` matches a press to the table as drawn on that screen.
+- The check presses the same fixed points on every screen and expects the same card.
+- From the code, a press takes the card under the finger, so a player should notice nothing. The owner is the Cards session. The likely answer is a check that presses cards, not fixed points, and that needs a yes.
+
+## Causes with no line proposed
+
 - `number-depth-check`, `pattern-logic-oct14-check` and `scoring-rev3-check` each replay every recorded round exactly. Their last lines look for older wording or stamps: Exact's "Elegance bonus" (now "Par bonus"), Bomb Defusal's version 3, and Heave's and Box Six's help.
 - `offline-check`: the app keeps 64.5 MB offline and the limit is 64 MB. It is the same on the batch without this branch, and the looks art will add to it. Trim what is kept offline, or set a new limit.
 - `sports-demos-check`: Curl Champ's recorded demo is on curlRev 6 and rooms deal 7, so its intro shows a still. It needs a new demo recorded on curlRev 7, which replaces an existing game's fixture.
@@ -334,7 +322,7 @@ Written before the looks builds started joining the batch. Notes for a PR that i
 | landscape | fail | 10 of 10 | a PhoneShell line gained `&& !upright` |
 | desktop-geometry | fail | 10 of 10 | opened Cryptogrid, which is retired |
 | live-feed | fail | 10 of 10 | Landing Lights was missing from the live-score list |
-| follow | fail | 10 of 10, then a crash since the looks builds merged | eight games had no replay source or stored run. The crash needs a yes, above |
+| follow | fail | 10 of 10 | eight games had no replay source or stored run; then the looks' folders crashed it, fixed on the batch |
 | practice-goals | fail (crash) | 10 of 10 | 23 games without challenges, old totals |
 | clock-display | fail | 10 of 10 | Flightpath's and Ball Tracker's shown clocks |
 | badges | fail | 10 of 10 | the badge page said 81 games |
@@ -358,6 +346,10 @@ Written before the looks builds started joining the batch. Notes for a PR that i
 | game-catalogue | fail | 10 of 10 | skips `.d.ts` files |
 | vertigo-tilt, vertigo-drag | pass | 10 of 10, 10 of 10 | the same move |
 | deal-identity | fail in every part | 11 of 12 parts 10 of 10; part 4 fails 10 of 10 on the whole rooms | 29 missing pins added; the ten runs were before the last merge, which added three more pins of its own |
+| beat-hold | pass | 10 of 10 | the looks' folders crashed it for a while, fixed on the batch |
+| flood-wide | fail | 10 of 10 | today's Easy stamp, fixed on the batch |
+| depth-d6 | fail | 10 of 10 | its rebuild dealt today's stamps |
+| reveal-views | fail | 10 of 10 | the painted Double Take shows one row |
 
 ### Changed or re-run because of this work
 
@@ -380,12 +372,10 @@ Last merge of the batch: `8bfc4c21d`. After it, every check changed in the secon
 
 | Check | Clean batch | Now | Cause |
 | --- | --- | --- | --- |
-| beat-hold | pass | fail (crash) | needs a yes, above |
-| desktop-fairness | fail (Vertigo) | passed before the looks builds merged; now 0 of 5 (Cue Ball) | Vertigo is fixed: its device test moved to `src/lib/heldDevice.ts`. Cue Ball is a new cause, above |
-| flood-wide, depth-d6 | fail | fail | need a yes, above |
+| desktop-fairness | fail (Vertigo) | fail, 7 lines | Vertigo is fixed: its device test moved to `src/lib/heldDevice.ts`. Cue Ball and Free Cell are for the desktop and Cards sessions, above |
 | number-depth, scoring-rev3, pattern-logic-oct14 | fail | fail | old wording or stamps, above |
 | score-bug | fail | pass, once | PR 881 is in, and settled Gemstone's line |
-| practice-challenges | fail (4) | 0 of 10, 2 lines | Box Six's and Exact's speed goals: needs a yes |
+| practice-challenges | fail (4) | fail, 2 lines | Box Six's and Exact's speed goals wait for Joe, above |
 | arena-world | fail | fail | the same 12 problems in eight games, above. Mahjong Solitaire is clean |
 | desktop-layout | not run | pass (3 parts, once) | reads the Mahjong band fix |
 | offline | fail | fail | offline storage is 64.5 MB, limit 64 MB, with and without this branch |
@@ -394,7 +384,6 @@ Last merge of the batch: `8bfc4c21d`. After it, every check changed in the secon
 | e4-expansion | fail | pass | fixed on the batch in `096165ac2`, merged here |
 | scoring-bands, score-row-other, attention-overhaul, round-engine-parity | fail | fail | above |
 | moments-intro | fail | fail | intro layout on Puck Rush, Swerve, Vertigo and Wavefront: the looks sessions |
-| reveal-views | fail | fail | wants two rows of switches on Double Take; the painted reveal shows both pictures together and needs one |
 | standard-live | fail | pass, once (575 s, time limit doubled) | Lamplighter sends its corner lamps as the game does |
 | word-overhaul | fail | fail | Slider's two glows: PR 874 |
 | hud-bands | fail | fail | Breaker and Blockzone: PR 868; Tilt and Gemstone: PR 881 |
