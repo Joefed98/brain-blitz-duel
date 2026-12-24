@@ -1,6 +1,7 @@
 # Word Thief (wordthief): differences from the signed pictures
 
-Sheets: `docs/design/build-sheets-dec-2026/wordthief/` (`play.webp`, `levels.webp`, `finish.webp`, `reveal.webp`).
+Sheets: `docs/design/build-sheets-dec-2026/wordthief/` (`play.webp`, `levels.webp`, `finish.webp`,
+`live.webp`, `reveal.webp`, and the compare tool's own).
 Compared at 390 × 844 and 375 × 667. Most visible first.
 
 ## Play

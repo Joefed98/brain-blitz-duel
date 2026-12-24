@@ -1,6 +1,7 @@
 # Lookout (wordsearch): differences from the signed pictures
 
-Sheets: `docs/design/build-sheets-dec-2026/wordsearch/` (`play.webp`, `levels.webp`, `finish.webp`, `reveal.webp`).
+Sheets: `docs/design/build-sheets-dec-2026/wordsearch/` (`play.webp`, `levels.webp`, `finish.webp`,
+`live.webp`, `reveal.webp`, and the compare tool's own).
 Compared at 390 × 844 and 375 × 667. Most visible first. "Decided" lines are not work for Codex.
 
 ## Play
@@ -18,6 +19,7 @@ Compared at 390 × 844 and 375 × 667. Most visible first. "Decided" lines are n
 ## Win
 8. The gold underlines sit 3 px under each length chip. In the picture they run about 28 px to the right of the chips.
 9. The star of light stands on the last word found, so its place changes with the deal. In the picture it is at the right edge.
+   It settles just beside its letter, so the letter still reads.
 
 ## Loss
 10. The phone never holds the missed words' places (they stay on the server until the reveal), so the picture's dark bands over
@@ -25,7 +27,7 @@ Compared at 390 × 844 and 375 × 667. Most visible first. "Decided" lines are n
     darken. The answer reveal then rings the missed words.
 
 ## Performance box
-11. Part names and the result line are the stored ones: "Finish / Speed / Message" and "Solved in 53.2 s"; on a loss
+11. Part names and the result line are the stored ones: "Finish / Speed / Message" and "Solved in 2.9 s"; on a loss
     "Progress / Time" and "4 of 6 words".
     The picture has "All six words / Speed / Hidden message", "6 routes · Message read" and "4 of 6 routes traced".
     A loss has one stored part, so the shared box adds the stored time as its second row where the picture has Speed and the

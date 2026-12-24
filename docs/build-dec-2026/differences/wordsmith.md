@@ -1,6 +1,7 @@
 # Nucleus (wordsmith): differences from the signed pictures
 
-Sheets: `docs/design/build-sheets-dec-2026/wordsmith/` (`play.webp`, `levels.webp`, `finish.webp`, `reveal.webp`).
+Sheets: `docs/design/build-sheets-dec-2026/wordsmith/` (`play.webp`, `levels.webp`, `finish.webp`,
+`live.webp`, `reveal.webp`, and the compare tool's own).
 Compared at 390 × 844 and 375 × 667. Most visible first.
 
 ## Play
@@ -19,6 +20,8 @@ Compared at 390 × 844 and 375 × 667. Most visible first.
 
 ## Loss
 8. A spent disc has two arcs of light round it, the picture three thinner ones. A round with no spent disc has none.
+   Both losses (the clock, and a run banked with nothing left to make) play this one finish, as signed. The second hardly happens: of 252
+   rings sampled at Easy, Normal and Expert, none could be drained to a dead end below its target.
 
 ## Performance box
 9. Part names and the result line are the stored ones: "Finish / Speed / Letters"; on a loss "Progress / Time". The line reads

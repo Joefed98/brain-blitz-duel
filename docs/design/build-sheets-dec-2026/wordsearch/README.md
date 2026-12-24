@@ -1,0 +1,20 @@
+# Lookout (`wordsearch`): build beside its signed pictures
+
+The `.jpg` sheets are made by `bun scripts/shots/signed-compare.ts wordsearch`. Every difference is written out in
+[`docs/build-dec-2026/differences/wordsearch.md`](../../../build-dec-2026/differences/wordsearch.md), numbered; the table says which lines a sheet shows.
+
+| Sheet | Differences at 375x667 | Differences at 390x844 |
+| --- | --- | --- |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | Line 11 of the differences list; caught as the box arrives, see below | The same |
+| [box-win.jpg](box-win.jpg) | Line 11 of the differences list; caught as the box arrives, see below | The same |
+| [finish-loss-clock.jpg](finish-loss-clock.jpg) | Line 10 of the differences list; the half-way frame is the tool's timing, see below | The same |
+| [finish-win.jpg](finish-win.jpg) | Lines 8 and 9 of the differences list; the half-way frame is the tool's timing, see below | The same |
+| [look-easy.jpg](look-easy.jpg) | Lines 1 to 7 of the differences list | The same |
+| [look-expert.jpg](look-expert.jpg) | Lines 1 to 7 of the differences list | The same |
+
+The compare tool steps a stopped page clock, which CSS motion does not follow. So its half-way frame can look settled, and its box
+can be caught part-way in. `live.webp` has the same rounds played and photographed in real time
+(`bun scripts/shots/looks-word-b-live.ts`): the finish at 1.0 s and 3.3 s, the box at 0.3 s and 2.4 s, then the answer reveal.
+
+- `play.webp`: signed beside built, Easy and Expert, both sizes.  `levels.webp`: all four levels.
+- `finish.webp`: signed frames beside each finish and box, at the signed moments.  `reveal.webp`: the reveal and the intro still.

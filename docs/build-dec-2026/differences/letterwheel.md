@@ -1,6 +1,7 @@
 # Roundabout (letterwheel): differences from the signed pictures
 
-Sheets: `docs/design/build-sheets-dec-2026/letterwheel/` (`play.webp`, `levels.webp`, `finish.webp`, `reveal.webp`).
+Sheets: `docs/design/build-sheets-dec-2026/letterwheel/` (`play.webp`, `levels.webp`, `finish.webp`,
+`live.webp`, `reveal.webp`, and the compare tool's own).
 Compared at 390 × 844 and 375 × 667. Most visible first. "Decided" lines are not work for Codex.
 
 ## Play
@@ -22,7 +23,7 @@ Compared at 390 × 844 and 375 × 667. Most visible first. "Decided" lines are n
 8. The light stands over the wheel as a four-pointed star; the picture's is a wide, flat flare at the peak.
 
 ## Performance box
-9. Part names and the result line are the stored ones: "Finish / Speed / Accuracy" and "Solved in 53.2 s"; on a loss
+9. Part names and the result line are the stored ones: "Finish / Speed / Accuracy" and "Solved in 1.7 s"; on a loss
    "Progress / Time" and "9 of 14 words".
    The picture has "Grid" and "Slots", and "All 11 slots filled" / "8 of 11 slots filled".
    A loss has one stored part, so the shared box adds the stored time as its second row where the picture has Speed and the
