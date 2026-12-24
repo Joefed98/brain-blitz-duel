@@ -12,3 +12,4 @@ Not in a picture:
 
 - Notched phones: the wall fades to the page's black over the notch and home-bar strips.
 - The shut valve has a faint breathing glow in play.
+- Cells are whole pixels, so a 7-wide board is 388.5 px of the 390 px screen and 374.5 px of the 375 px one.
