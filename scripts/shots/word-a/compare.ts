@@ -120,6 +120,9 @@ async function shoot(scene: Scene, w: number, h: number): Promise<void> {
       }, [at ?? null, box?.at ?? null] as const);
       await page.waitForTimeout(80);
     }
+    // --css=<selector>: the first few matches' animations and transforms, as the browser has them.
+    const css = opt("css");
+    if (css) console.log(await page.evaluate((sel) => [...document.querySelectorAll(sel)].slice(0, 6).map((e) => { const c = getComputedStyle(e); return `${e.outerHTML.slice(0, 160)}\n   ${c.animationName} ${c.animationDuration} ${c.animationDelay} ${c.transform} op=${c.opacity} ${e.getAnimations().map((a) => a.currentTime)}`; }).join("\n"), css));
     const probe = opt("probe")?.split(",").map(Number);
     if (probe) console.log(await page.evaluate(([x, y]) => {
       const hit = [...document.querySelectorAll("body *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.width < 60 && r.left <= x! && r.right >= x! && r.top <= y! && r.bottom >= y!; });

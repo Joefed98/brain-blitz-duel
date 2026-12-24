@@ -38,8 +38,8 @@
 /* ---- The finish (signed: final-2 "New win"; loss-from-final's loss). */
 .word-scene[data-end="win"] .sw-board .word-cap { background: none; box-shadow: none; }
 .word-scene[data-end="win"] .sw-place { perspective: 900px; }
-.word-scene[data-end="win"] .word-cap:not([data-slam])[data-t] { animation-name: sw-flip; animation-timing-function: linear; }
-.word-scene[data-end="win"] .word-cap[data-slam][data-t] { animation-name: sw-slam; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+.word-scene[data-end="win"] .sw-board .word-cap:not([data-slam])[data-t] { animation-name: sw-flip; animation-timing-function: linear; }
+.word-scene[data-end="win"] .sw-board .word-cap[data-slam][data-t] { animation-name: sw-slam; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
 @keyframes sw-flip {
   0% { transform: none; }
   45% { transform: rotate3d(var(--ax), var(--ay), 0, 84deg) rotate(var(--fz)) scale(1.05); }
@@ -52,11 +52,11 @@
   88% { transform: scale(0.95); }
   100% { transform: none; }
 }
-.word-cap > .word-plate[data-t] { animation-name: scene-in; }
-.word-cap[data-slam] > .word-plate[data-t] { animation-delay: calc(560ms + var(--end-from, 0ms)); }
-.word-scene[data-end-settled] .word-cap[data-slam] > .word-plate[data-t] { animation-delay: 0s; }
-.word-scene[data-end="win"] .word-cap[data-slam] { background: linear-gradient(180deg, #fffaf0, #f3e4bb); box-shadow: 0 0 0 1px #fff, 0 5px 0 #c98422, 0 0 16px 4px rgb(255 226 140 / 0.7); }
-.word-scene[data-end="win"] .word-cap[data-slam]::before { background: linear-gradient(180deg, #fffaf0, #f6ecd2) !important; box-shadow: none; }
+.sw-board .word-plate[data-t] { animation-name: scene-in; }
+.sw-board .word-cap[data-slam] > .word-plate[data-t] { animation-delay: calc(560ms + var(--end-from, 0ms)); }
+.word-scene[data-end-settled] .sw-board .word-cap[data-slam] > .word-plate[data-t] { animation-delay: 0s; }
+.word-scene[data-end="win"] .sw-board .word-cap[data-slam] { background: linear-gradient(180deg, #fffaf0, #f3e4bb); box-shadow: 0 0 0 1px #fff, 0 5px 0 #c98422, 0 0 16px 4px rgb(255 226 140 / 0.7); }
+.word-scene[data-end="win"] .sw-board .word-cap[data-slam]::before { background: linear-gradient(180deg, #fffaf0, #f6ecd2) !important; box-shadow: none; }
 .word-scene[data-end="win"][data-end-settled] .word-cap[data-slam] { background: none; box-shadow: none; }
 .sw-light { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .sw-light .scene-star { width: 52px; height: 44px; }
@@ -69,8 +69,8 @@
 .sw-ring[data-t] { animation-name: sw-ring; animation-timing-function: linear; }
 .word-scene[data-end-settled] .sw-ring { visibility: hidden; }
 @keyframes sw-ring { 0% { opacity: 0; transform: scale(0.05); } 6%, 74% { opacity: 1; } 100% { opacity: 0; transform: none; } }
-.word-cap[data-loose] { filter: brightness(0.56) saturate(0.7); translate: 0 1.5px; }
-.word-cap[data-loose][data-t] { animation-name: sw-sink; }
+.sw-board .word-cap[data-loose] { filter: brightness(0.56) saturate(0.7); translate: 0 1.5px; }
+.sw-board .word-cap[data-loose][data-t] { animation-name: sw-sink; }
 @keyframes sw-sink { 0% { filter: none; translate: 0; } 45% { filter: brightness(0.56) saturate(0.7); translate: 0 9px; } 72% { translate: 0 6px; } 100% { filter: brightness(0.56) saturate(0.7); translate: 0 1.5px; } }
 
 /* ---- The performance box (signed: performance-box): the swap slab. */

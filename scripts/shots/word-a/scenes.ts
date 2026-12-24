@@ -175,4 +175,50 @@ const SWAPWORD: Scene[] = [
   { name: "swapword-reveal", puzzle: { ...swMid, repair: "10-11,11-7" } as PuzzleData, reveal: { answer: "", correct: false, score: 91, yours: true } },
 ];
 
-export const SCENES: Scene[] = [...SLIDER, ...STRIKEOUT, ...SWAPWORD];
+/* ------------------------------------------------------------------ Interlock */
+
+const interlock = (size: number, tray: string, solution: string[], crossings: { cell: number; letter?: string }[], extra: object = {}) =>
+  ({ type: "tilegrid", tileGridRev: 6, size, tiles: tray.length, tray: [...tray], solution: solution.flatMap((row) => [...row].map((c) => (c === "." ? "" : c))), crossings, timeLimitMs: 100_000, fullByMs: 60_000, ...extra }) as unknown as PuzzleData;
+/** Lays tray tiles by letter on squares, in the order given; then picks one up over a square. */
+const lay = (rows: string[], hold?: [string, number]) => async (p: Page) => {
+  const letters = rows.flatMap((row) => [...row]);
+  for (const [cell, letter] of letters.entries()) {
+    if (letter === ".") continue;
+    await p.locator("[data-tg-loose]", { hasText: new RegExp(`^${letter}$`) }).first().click();
+    await p.locator(`[data-tg-cell="${cell}"]`).click({ position: { x: 12, y: 24 } });
+  }
+  await p.waitForTimeout(500);
+  if (hold) {
+    await p.locator("[data-tg-loose]", { hasText: new RegExp(`^${hold[0]}$`) }).first().click();
+    await p.locator(`[data-tg-cell="${hold[1]}"]`).hover();
+  } else await p.mouse.move(2, 2);
+  await p.waitForTimeout(500);
+};
+const TG_E = ["......", "..M...", ".CAT..", "..P...", "..L...", "..EAST"];
+const TG_N = [".......", "..M..P.", ".CAT.I.", "..P..R.", "..L..A.", "..EAST.", ".....E."];
+const TG_X = ["........", "..M.P...", "KHAKI...", "..P.R...", "..L.A...", "..EAT...", "....E...", "TREASURE"];
+const tgEasy = interlock(6, "MAPLEASTCT", TG_E, [{ cell: 14 }]);
+const tgNormal = interlock(7, "MAPLECTASTPIRAE", TG_N, [{ cell: 16 }, { cell: 40 }]);
+const tgHard = interlock(8, "TREASUREMAPLEKHKIPI", TG_X, [{ cell: 18, letter: "A" }, { cell: 60, letter: "S" }]);
+const tgExpert = interlock(8, "KHAKIMPLEATPIRESTREAURE", TG_X, [{ cell: 18 }, { cell: 42 }, { cell: 44 }, { cell: 60 }], { lightsOnDone: true });
+const tgLost = lay([".......", "..M....", ".CAT...", "..P....", "..L....", "..EAST."]);
+const tgBox = { score: 185, parts: [["Linked grid", 150, 150], ["Speed", 15, 30], ["First try", 20, 20]], line: "15 tiles · Both crossings" } as const;
+const tgLossBox = { score: 82, parts: [["Linked tiles", 69, 120], ["Crossings", 13, 30], ["Speed", 0, 30]], line: "10 tiles · 1 of 2 crossings" } as const;
+
+const INTERLOCK: Scene[] = [
+  { name: "tilegrid-easy", puzzle: tgEasy, signed: LOOK("easy"), play: lay(["......", "..M...", "..A...", "..P...", "..L...", "..EAST"], ["C", 13]) },
+  { name: "tilegrid-expert", puzzle: tgExpert, signed: LOOK("expert"), play: lay(["........", "..M.P...", "KHAKI...", "..P.R...", "..L.A...", "..EAT...", "....E...", "....S..."], ["T", 56]) },
+  { name: "tilegrid-normal-start", puzzle: tgNormal },
+  { name: "tilegrid-hard", puzzle: tgHard, play: lay(["........", "..M.....", "........", "..PI....", "..L.....", "..E.....", "........", "........"]) },
+  { name: "tilegrid-win-start", puzzle: tgNormal, play: lay(TG_N), end: { win: true, at: 500 }, signed: END13(1, 0) },
+  { name: "tilegrid-win-peak", puzzle: tgNormal, play: lay(TG_N), end: { win: true, at: 1400 }, signed: END13(2, 0) },
+  { name: "tilegrid-win-follow", puzzle: tgNormal, play: lay(TG_N), end: { win: true, at: 2300 }, signed: END13(3, 0) },
+  { name: "tilegrid-win-settle", puzzle: tgNormal, play: lay(TG_N), end: { win: true }, signed: END13(4, 0) },
+  { name: "tilegrid-loss-peak", puzzle: tgNormal, play: tgLost, end: { win: false, cause: "clock", at: 1000 }, signed: END13(6, 0) },
+  { name: "tilegrid-loss-settle", puzzle: tgNormal, play: tgLost, end: { win: false, cause: "clock" }, signed: END13(7, 0) },
+  { name: "tilegrid-box-win", puzzle: tgNormal, play: lay(TG_N), end: { win: true, box: tgBox }, signed: END13(3, 1) },
+  { name: "tilegrid-box-loss", puzzle: tgNormal, play: tgLost, end: { win: false, cause: "clock", box: tgLossBox }, signed: END13(6, 1) },
+  { name: "tilegrid-reveal-solution", puzzle: tgNormal, reveal: { answer: ".........M....CAT....P....L....EAST.......", correct: false, score: 82 } },
+];
+
+export const SCENES: Scene[] = [...SLIDER, ...STRIKEOUT, ...SWAPWORD, ...INTERLOCK];
