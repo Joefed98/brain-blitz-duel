@@ -7,8 +7,9 @@ import {
   blockfallGameFor, type BfState,
 } from "../src/lib/arcade/blockfall";
 import { rngBelow, type ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { FIELD_SETUP, fieldResult, type FieldGame, type FieldResult, type FieldSetup } from "../src/lib/live/field/game";
 import {
-  BLOCKZONE_LIVE_RUN_TICKS, BLOCKZONE_LIVE_SENT_SQUARE, blockzoneLiveGame as game, blockzoneLiveHeight, blockzoneLiveScores, blockzoneLiveSwap, waitingRows, type BlockzoneLiveState,
+  BLOCKZONE_LIVE_SENT_SQUARE, blockzoneLiveGame as game, blockzoneLiveHeight, blockzoneLiveSwap, blockzoneLiveWith, waitingRows, type BlockzoneLiveState,
   type BlockzoneSeat,
 } from "../src/lib/live/games/blockzone/game";
 import { BLOCKZONE_LIVE_TUNING as T } from "../src/lib/live/games/blockzone/tuning";
@@ -18,9 +19,12 @@ type Check = (ok: boolean, message: string) => void;
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const event = (t: number, k: number, a = 0): ArcadeInputEvent => ({ t, k, a, b: 0, c: 0, d: 0 });
 type Inputs = (ArcadeInputEvent | null)[];
+const FULL = T.seconds * 60;
+const resultOf = (s: BlockzoneLiveState): FieldResult => fieldResult(game, s, []);
+const scoresOf = (s: BlockzoneLiveState): number[] => [0, 1].map((seat) => game.score(resultOf(s), seat));
 
 /** A match of two scripted players, or of random presses (`null`), looked at on every tick. */
-export function playLocal(seed: number, skills: readonly (BotSkill | null)[], look?: (before: BlockzoneLiveState, after: BlockzoneLiveState, inputs: Inputs) => void): BlockzoneLiveState {
+export function playLocal(seed: number, skills: readonly (BotSkill | null)[], look?: (before: BlockzoneLiveState, after: BlockzoneLiveState, inputs: Inputs) => void, on: FieldGame<BlockzoneLiveState> = game, setup: FieldSetup = FIELD_SETUP): BlockzoneLiveState {
   const thumbs = skills.map((skill, i) => (skill ? new BotThumb(seed * 7 + i * 13 + 1, skill) : null));
   let rng = seed;
   const wild = (t: number): ArcadeInputEvent | null => {
@@ -31,15 +35,15 @@ export function playLocal(seed: number, skills: readonly (BotSkill | null)[], lo
     const press = kinds[roll.value];
     return press ? event(t, press[0], press[1]) : null;
   };
-  let s = game.init(seed);
-  while (!game.isOver(s)) {
+  let s = on.init(seed, setup);
+  while (!on.isOver(s)) {
     const t = s.tick + 1;
     const inputs = thumbs.map((thumb, i) => {
       if (!thumb) return wild(t);
       const p = thumb.press(s.seats[i as 0 | 1].well, t);
       return p ? event(t, p.k, p.a) : null;
     });
-    const after = game.step(s, inputs);
+    const after = on.step(s, inputs);
     look?.(s, after, inputs);
     s = after;
   }
@@ -102,14 +106,14 @@ export function checkRules(check: Check, report: string[]): void {
       const n = Math.min(orders[0]!.length, orders[1]!.length);
       check(n > 5 && same(orders[0]!.slice(0, n), orders[1]!.slice(0, n)), `${name} ${seed}: both players get the same pieces in the same order`);
       check(same(end, playLocal(seed * 101, [a, b])), `${name} ${seed}: played twice it is the same match`);
-      const r = game.result(end);
+      const r = resultOf(end);
       const [p, q] = end.seats;
-      if (end.tick < BLOCKZONE_LIVE_RUN_TICKS) {
+      if (end.tick < FULL) {
         sum.out++;
         check([p, q].filter((x) => x.well.ended === 2).length >= 1 && (r.winner === null) === (p.well.ended === 2 && q.well.ended === 2), `${name} ${seed}: a match that ends early ended on a topped-out well`);
         if (r.winner !== null) check(end.seats[r.winner]!.well.ended !== 2, `${name} ${seed}: the one who topped out loses`);
-      } else check(r.endTick === BLOCKZONE_LIVE_RUN_TICKS && !p.well.chain && !q.well.chain, `${name} ${seed}: at the buzzer both wells are settled`);
-      check(blockzoneLiveScores(end).every((n) => Number.isInteger(n) && n >= 0 && n <= 200), `${name} ${seed}: no score above 200`);
+      } else check(r.endTick === FULL && !p.well.chain && !q.well.chain, `${name} ${seed}: at the buzzer both wells are settled`);
+      check(scoresOf(end).every((n) => Number.isInteger(n) && n >= 0 && n <= 200), `${name} ${seed}: no score above 200`);
       sum.won[r.winner ?? 2]!++;
       for (const x of end.seats) {
         sum.sent += x.sent;
@@ -128,7 +132,7 @@ export function checkRules(check: Check, report: string[]): void {
   check(clears > 500 && gapsSeen.size > 5, `the matches above have clears and gaps in many columns (${clears}, ${gapsSeen.size})`);
 
   /* One clear at a time. */
-  const start = game.init(5);
+  const start = game.init(5, FIELD_SETUP);
   for (const n of [1, 2, 3, 4] as const) {
     const sent = drop(withSeats(start, ready(start.seats[0], n)));
     check(waitingRows(sent.seats[1]) === T.sends[n] && sent.seats[0].sent === T.sends[n] && sent.seats[1].waiting.every((w) => w.at === sent.tick + T.warnTicks), `send: ${n} at once sends ${T.sends[n]}, ${T.warnTicks} ticks away`);
@@ -181,25 +185,25 @@ export function checkRules(check: Check, report: string[]): void {
     // Pushed out of the top.
     const high = withSeats(start, { well: { ...start.seats[0].well, board: boardOf(BF_ROWS - 3), piece: { shape: 1, turn: 0, x: 0, y: 0 } }, waiting: [{ rows: 4, at: 1 }] });
     const lost = wait(high, 1);
-    check(game.isOver(lost) && game.result(lost).winner === 1 && game.result(lost).endTick === 1, "top out: squares pushed out of the top end the match, and that player loses");
+    check(game.isOver(lost) && resultOf(lost).winner === 1 && resultOf(lost).endTick === 1, "top out: squares pushed out of the top end the match, and that player loses");
     const both = wait(withSeats(high, {}, { well: high.seats[0].well, waiting: high.seats[0].waiting }), 1);
-    check(game.isOver(both) && game.result(both).winner === null, "top out: both on one tick is a draw");
+    check(game.isOver(both) && resultOf(both).winner === null, "top out: both on one tick is a draw");
   }
   {
     // A blocked entry, as in Blockzone.
     let s = start;
     while (!game.isOver(s)) s = drop(s);
-    check(s.seats[0].well.ended === 2 && game.result(s).winner === 1, "top out: a player who only drops loses");
-    const idle = wait(start, BLOCKZONE_LIVE_RUN_TICKS);
-    check(game.isOver(idle) && game.result(idle).winner === null && same(blockzoneLiveScores(idle), [0, 0]), "nobody plays: a draw, and nobody scores");
+    check(s.seats[0].well.ended === 2 && resultOf(s).winner === 1, "top out: a player who only drops loses");
+    const idle = wait(start, FULL);
+    check(game.isOver(idle) && resultOf(idle).winner === null && same(scoresOf(idle), [0, 0]), "nobody plays: a draw, and nobody scores");
   }
   {
     // The buzzer.
-    const last = { ...start, tick: BLOCKZONE_LIVE_RUN_TICKS };
+    const last = { ...start, tick: FULL };
     const of = (rows: number, over: Partial<BlockzoneSeat> = {}, well: Partial<BfState> = {}): Partial<BlockzoneSeat> => ({ well: { ...start.seats[0].well, board: boardOf(rows), ended: 1, ...well }, ...over });
     const wins = (a: Partial<BlockzoneSeat>, b: Partial<BlockzoneSeat>): number | null => {
-      const one = game.result(withSeats(last, a, b)).winner;
-      const other = game.result(withSeats(last, b, a)).winner;
+      const one = resultOf(withSeats(last, a, b)).winner;
+      const other = resultOf(withSeats(last, b, a)).winner;
       check(one === null ? other === null : other === 1 - one, "buzzer: the same whichever seat");
       return one;
     };
@@ -209,9 +213,47 @@ export function checkRules(check: Check, report: string[]): void {
     check(wins(of(3), of(3)) === null, "buzzer: level is a draw");
     if (T.buzzer === "stack") check(wins(of(3, {}, { lines: 9 }), of(3, {}, { lines: 8 })) === 0, "buzzer: level stacks go to more rows cleared");
     else check(wins(of(9, { score: 90 }), of(3, { score: 89 })) === 0, "buzzer: more points win");
+    for (const [buzzer, first] of [["stack", 1], ["points", 0]] as const) {
+      const on = blockzoneLiveWith({ ...T, buzzer });
+      const by = (a: Partial<BlockzoneSeat>, b: Partial<BlockzoneSeat>): number | null => on.standing(withSeats(last, a, b)).winner;
+      check(by(of(9, { score: 90 }), of(3, { score: 89 })) === first && by(of(3, { score: 200 }), of(4, { score: 200 })) === 0 && by(of(3, {}, { lines: 8 }), of(3, {}, { lines: 9 })) === 1, `buzzer: set to "${buzzer}", it compares that first, then the stack, then rows cleared`);
+    }
     // A clear made on the last tick plays out, scores and sends.
-    const late = drop({ ...withSeats(start, ready(start.seats[0], four)), tick: BLOCKZONE_LIVE_RUN_TICKS - 1, seats: [{ ...ready(start.seats[0], four), well: { ...ready(start.seats[0], four).well, tick: BLOCKZONE_LIVE_RUN_TICKS - 1 } }, start.seats[1]] });
+    const late = drop({ ...withSeats(start, ready(start.seats[0], four)), tick: FULL - 1, seats: [{ ...ready(start.seats[0], four), well: { ...ready(start.seats[0], four).well, tick: FULL - 1 } }, start.seats[1]] });
     check(game.isOver(late) && late.seats[0].well.lines === four && late.seats[0].score > 0 && waitingRows(late.seats[1]) === T.sends[four] && !late.seats[0].well.chain, "buzzer: a clear made on the last tick plays out, scores and sends");
+  }
+
+  {
+    // A decider: level at the buzzer plays on, and the next row cleared wins.
+    const decider = { ...FIELD_SETUP, decider: true };
+    const level = game.init(5, decider);
+    const still = { ...level.seats[0].well, tick: FULL - 1 };
+    const at: BlockzoneLiveState = { ...level, tick: FULL - 1, seats: [{ ...level.seats[0], well: still }, { ...level.seats[1], well: still }] };
+    let s = wait(at, 1);
+    check(!game.isOver(s) && s.extra !== null && s.seats.every((p) => !p.well.ended), "decider: level at the buzzer plays on");
+    check(game.isOver(wait({ ...at, decider: 0 }, 1)), "decider: any other match level at the buzzer is over, a draw");
+    s = wait(s, 700);
+    check(!game.isOver(s), "decider: extra time runs on past Blockzone's own clock");
+    for (const seat of [0, 1] as const) {
+      const seats = [...s.seats] as [BlockzoneSeat, BlockzoneSeat];
+      seats[seat] = ready(seats[seat], 1);
+      const won = game.step({ ...s, seats }, seat ? [null, event(s.tick + 1, BF_INPUT_DROP)] : [event(s.tick + 1, BF_INPUT_DROP), null]);
+      check(game.isOver(won) && resultOf(won).winner === seat, `decider: the next row cleared wins (seat ${seat})`);
+    }
+    const ahead = game.step({ ...at, seats: [at.seats[0], { ...at.seats[1], well: { ...still, board: boardOf(2) } }] }, [null, null]);
+    check(game.isOver(ahead) && resultOf(ahead).winner === 0, "decider: ahead at the buzzer wins at once");
+    // Whole deciders between scripted players, short so that some are level.
+    const brief = blockzoneLiveWith({ ...T, seconds: 2 });
+    let extra = 0;
+    let decided = 0;
+    let fair = true;
+    for (let seed = 1; seed <= 12; seed++) {
+      const end = playLocal(seed, [BOT_SHARP, BOT_SHARP], (before, after, inputs) => (fair &&= same(blockzoneLiveSwap(after), brief.step(blockzoneLiveSwap(before), [inputs[1]!, inputs[0]!]))), brief, decider);
+      if (end.extra) extra++;
+      if (brief.standing(end).winner !== null) decided++;
+    }
+    check(fair && extra > 2 && decided >= 11, `decider: extra time is the same whichever seat, and nearly always finds a winner (${extra} of 12 went to it, ${decided} decided)`);
+    check(game.runTicks === FULL + T.extraSeconds * 60, "decider: the longest match counts extra time");
   }
 
   /* Blockzone itself: with nobody attacking, a well here is Blockzone's own run, tick for tick, to its 200 or its end. */
@@ -222,7 +264,7 @@ export function checkRules(check: Check, report: string[]): void {
     for (const seed of [3, 4, 5]) {
       const thumb = new BotThumb(seed, BOT_SHARP);
       let own = solo.init(seed);
-      let s = game.init(seed);
+      let s = game.init(seed, FIELD_SETUP);
       while (!solo.isOver(own) && !game.isOver(s)) {
         const p = thumb.press(own, own.tick + 1);
         const e = p ? event(own.tick + 1, p.k, p.a) : null;

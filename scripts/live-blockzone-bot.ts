@@ -5,6 +5,10 @@
  */
 import { BF_INPUT_DROP, BF_INPUT_HOLD, BF_INPUT_MOVE, BF_INPUT_TURN, BF_ROWS, BF_W, bf6Resolve, bfApply, type BfState } from "../src/lib/arcade/blockfall";
 import { rngBelow } from "../src/lib/arcade/engine";
+import { FieldPhone } from "../src/lib/live/field/phone";
+import { blockzoneLiveWith, type BlockzoneLiveState, type BlockzoneSeat } from "../src/lib/live/games/blockzone/game";
+import { BLOCKZONE_LIVE_TUNING, type BlockzoneLiveTuning } from "../src/lib/live/games/blockzone/tuning";
+import type { SimBot } from "./live-field-sim";
 
 export interface Press {
   k: number;
@@ -85,5 +89,35 @@ export class BotThumb {
     if (tick < this.next || !this.todo.length) return null;
     this.next = tick + this.skill.gap;
     return this.todo.shift()!;
+  }
+}
+
+/** The scripted player on a phone: it plays the well its own screen shows. */
+export class BlockzoneBot implements SimBot<BlockzoneLiveState> {
+  readonly phone: FieldPhone<BlockzoneLiveState>;
+  /** Frames on which its own well, as drawn, had gone back on a piece placed or a row landed. */
+  corrected = 0;
+  private readonly thumb: BotThumb;
+  private last: BlockzoneSeat | null = null;
+  private tick = 0;
+
+  constructor(seed: number, skill: BotSkill, tuning: BlockzoneLiveTuning = BLOCKZONE_LIVE_TUNING) {
+    this.phone = new FieldPhone(blockzoneLiveWith(tuning));
+    this.thumb = new BotThumb(seed * 7 + 1, skill);
+  }
+
+  frame(now: number): void {
+    const { phone, last } = this;
+    if (phone.phase !== "playing" || phone.seat < 0) return void (this.last = null);
+    const frames = phone.frames(now);
+    const s = frames[frames.length - 1]!;
+    const mine = s.seats[phone.seat as 0 | 1];
+    if (last && s.tick >= this.tick && (mine.well.pieces < last.well.pieces || mine.landed < last.landed || mine.well.lines < last.well.lines)) this.corrected++;
+    this.last = mine;
+    // One look a tick; before tick 0 there is nothing to press.
+    if (s.tick < 1 || s.tick <= this.tick) return;
+    this.tick = s.tick;
+    const p = this.thumb.press(mine.well, s.tick);
+    if (p) phone.input(p.k, [p.a], now);
   }
 }

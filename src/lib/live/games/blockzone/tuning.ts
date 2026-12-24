@@ -1,10 +1,29 @@
 /**
  * Blockzone versus: every number that shapes the feel, in one place for Joe's tuning (docs/live/games/blockzone.md). Plain
- * data. Once a room deals the game, a change here needs the next blockzoneLiveRev.
+ * data. Try others with `bun scripts/live-blockzone-play.ts --warn=2000 --four=5`, then write the ones Joe picks here. Once
+ * a room deals the game, a change here needs the next blockzoneLiveRev.
  */
-export const BLOCKZONE_LIVE_TUNING = {
+type PerRows = readonly [number, number, number, number, number];
+export interface BlockzoneLiveTuning {
+  seconds: number;
+  extraSeconds: number;
+  sends: PerRows;
+  cancels: PerRows;
+  cascadeSends: number;
+  cascadeCancels: number;
+  warnTicks: number;
+  gravityPct: number;
+  lockTicks: number;
+  buzzer: "stack" | "points";
+  previews: number;
+  delayTicks: number;
+}
+
+export const BLOCKZONE_LIVE_TUNING: BlockzoneLiveTuning = {
   /** The match's length, seconds. 90 at most: the well's own clock (blockfallRev 6) stops there. */
   seconds: 90,
+  /** The most a decider that is level at the buzzer plays on: the next row cleared wins it. */
+  extraSeconds: 30,
   /** Rows sent by a placement that clears 0, 1, 2, 3 or 4 rows at once. */
   sends: [0, 0, 1, 2, 4],
   /**
@@ -15,16 +34,21 @@ export const BLOCKZONE_LIVE_TUNING = {
   /** Rows sent, and waiting rows cancelled, by each row a cascade clears (the page: cascades send nothing). */
   cascadeSends: 0,
   cascadeCancels: 0,
-  /** How long sent rows wait in the other player's queue before they land, ticks (60 a second). */
+  /** How long sent rows wait in the other player's queue before they land, ticks (60 a second). At least twice `delayTicks`. */
   warnTicks: 180,
   /** The fall: a share of Blockzone Normal's ticks a row (higher is slower), and the ticks a resting piece waits to lock. */
   gravityPct: 100,
   lockTicks: 30,
   /**
    * What decides it when both are still in at the buzzer: "stack", the lower stack with waiting rows counted, then more
-   * rows cleared; or "points", Blockzone's points out of 200, then the lower stack. Level on both is a draw.
+   * rows cleared; or "points", Blockzone's points out of 200, then the same two. Level on all of it is a draw.
    */
-  buzzer: "stack" as "stack" | "points",
+  buzzer: "stack",
   /** The next pieces shown. */
   previews: 3,
-} as const;
+  /**
+   * How far behind real time the server settles a tick (30 = half a second). A press that arrives this late still counts on
+   * the moment it was made. The warning hides it, so nobody waits for it.
+   */
+  delayTicks: 30,
+};
