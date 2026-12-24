@@ -21,10 +21,19 @@ import {
   decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_AWAY_MS, FIELD_COUNTDOWN_MS, FIELD_FRAME_MS, FIELD_HERE_MS, FIELD_MSG_RATE, FIELD_RESUME_MS, FIELD_STORE_TICKS, FIELD_WAIT_MS,
   type FieldEcho, type FieldSeatEvent, type FieldServerMessage, type FieldWireEvent,
 } from "./protocol";
+import type { FieldSettlement } from "./settle";
 import { encodeFieldRecord, FIELD_CHECKPOINT_TICKS, replayFieldRecord, type FieldCheckpoint } from "./record";
 
+/** Whose match it is: the room, its game, the round, and the room's player slot at each seat. */
+export interface FieldPlace {
+  room: string;
+  gi: number;
+  round: number;
+  slots: number[];
+}
+
 /** The one row. */
-export interface FieldRow {
+export interface FieldRow extends FieldPlace {
   /** The match every ticket must be for (`ticketSetupKey`). */
   key: string;
   game: string;
@@ -127,6 +136,13 @@ export class FieldHost {
     return this.row?.done;
   }
 
+  /** What the main app is told once the match is over (settle.ts), or null before then. */
+  settlement(): FieldSettlement | null {
+    if (!this.row?.done) return null;
+    const { room, gi, round, slots, game, rev, seed, setup, ranked, done } = this.row;
+    return { room, gi, round, slots, game, rev, seed, setup, ranked, ...done };
+  }
+
   /**
    * A phone's ticket. `name` is the match this host is for (`fieldMatchName`), so a ticket opens its own match only. The
    * first valid player's sets the match up; every later one must carry the same setup. Someone watching gets the seat
@@ -144,9 +160,11 @@ export class FieldHost {
     if (this.row && this.row.key !== key) return no("another match");
     if (t.role === "watch") return t.dark ? no("the last round isn't shown") : !this.row ? no("nobody is playing yet") : { ok: true, seat: FIELD_WATCHERS };
     if (t.seat > game.seats) return no("no such seat");
+    const slots = t.field?.slots ?? Array.from({ length: game.seats }, (_, i) => i + 1);
+    if (slots.length !== game.seats) return no("another match");
     if (!this.row) {
       const setup = { level: t.level, decider: t.field?.decider ?? false };
-      this.row = { key, game: t.type, rev: t.rev, seed: t.seed, setup, ranked: t.field?.ranked ?? false, t0: t.t0, through: 0, logs: Array.from({ length: game.seats }, () => []), clock: null };
+      this.row = { room: t.room, gi: t.gi, round: t.round, slots, key, game: t.type, rev: t.rev, seed: t.seed, setup, ranked: t.field?.ranked ?? false, t0: t.t0, through: 0, logs: Array.from({ length: game.seats }, () => []), clock: null };
       this.open(this.row);
       this.store.save(this.row);
     }

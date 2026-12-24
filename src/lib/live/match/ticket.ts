@@ -11,6 +11,12 @@
 import { LEVELS, type Level } from "@/lib/levels/levels";
 import { LIVE_MAX_TICKET_CHARS, LIVE_ROLES, LIVE_ROLES_ON, type LiveRole } from "./protocol";
 
+export interface LiveFieldPart {
+  decider: boolean;
+  ranked: boolean;
+  slots: number[];
+}
+
 export interface LiveTicket {
   /** The room's id (a uuid). */
   room: string;
@@ -32,8 +38,11 @@ export interface LiveTicket {
   quiet: number;
   /** The ticket stops working at this server ms (the round's close). */
   exp: number;
-  /** A shared-field match only (../field/): whether it is a decider, and whether it is ranked (a no-show then loses). */
-  field?: { decider: boolean; ranked: boolean };
+  /**
+   * A shared-field match only (../field/): whether it is a decider, whether it is ranked (a no-show then loses), and the
+   * room's player slot at each of the match's seats (`seat` is then the seat in the match, not the slot).
+   */
+  field?: LiveFieldPart;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -46,9 +55,10 @@ function isInt(value: unknown, low: number, high: number): value is number {
 }
 
 function isFieldPart(value: unknown): boolean {
-  if (typeof value !== "object" || value === null || Object.keys(value).length !== 2) return false;
-  const { decider, ranked } = value as { decider?: unknown; ranked?: unknown };
-  return typeof decider === "boolean" && typeof ranked === "boolean";
+  if (typeof value !== "object" || value === null || Object.keys(value).length !== 3) return false;
+  const { decider, ranked, slots } = value as { [K in keyof LiveFieldPart]?: unknown };
+  const seated = Array.isArray(slots) && slots.length > 0 && slots.length <= 16 && new Set(slots).size === slots.length && slots.every((s) => isInt(s, 1, 16));
+  return typeof decider === "boolean" && typeof ranked === "boolean" && seated;
 }
 
 /** Every field present, of the right kind and inside its range, and nothing else. */
@@ -148,5 +158,5 @@ export async function verifyLiveTicket(token: unknown, secret: string, nowMs: nu
 
 /** The parts of a ticket every ticket for the same round must share (its setup). */
 export function ticketSetupKey(ticket: LiveTicket): string {
-  return [ticket.room, ticket.gi, ticket.round, ticket.type, ticket.seed, ticket.rev, ticket.level, ticket.t0, ticket.dark, ticket.quiet, ...(ticket.field ? [ticket.field.decider, ticket.field.ranked] : [])].join("|");
+  return [ticket.room, ticket.gi, ticket.round, ticket.type, ticket.seed, ticket.rev, ticket.level, ticket.t0, ticket.dark, ticket.quiet, ...(ticket.field ? [ticket.field.decider, ticket.field.ranked, ...ticket.field.slots] : [])].join("|");
 }

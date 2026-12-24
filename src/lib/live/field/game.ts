@@ -24,7 +24,7 @@ export const FIELD_SETUP: FieldSetup = { level: "normal", decider: false };
 
 /** How the game itself stands. Seats are 0-based here; 1-based in tickets and stored rows. */
 export interface FieldStanding {
-  /** Each seat's points under the game's own win condition (goals, points, frames), never the 0-200 score. */
+  /** Each seat's points under the game's own win condition (goals, points, frames, or the score so far). They may go down, as a foul's do. */
   points: number[];
   /** The seat ahead, or null when level. */
   winner: number | null;

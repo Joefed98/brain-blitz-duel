@@ -73,7 +73,7 @@ class Table<S extends { tick: number }> {
 
   private async join(seat: number): Promise<void> {
     const { game, decider = false } = this.play;
-    const ticket = await simTicket({ seat: seat + 1, seed: this.seed, type: game.id, rev: game.rev, level: FIELD_SETUP.level, field: { decider, ranked: false } });
+    const ticket = await simTicket({ seat: seat + 1, seed: this.seed, type: game.id, rev: game.rev, level: FIELD_SETUP.level, field: { decider, ranked: false, slots: [1, 2] } });
     const admitted = await this.host.admit(ticket, fieldMatchName(SIM_ROOM, 0, 1), Date.now());
     if (admitted.ok) this.deliver(this.host.join(seat, 0, Date.now()));
   }

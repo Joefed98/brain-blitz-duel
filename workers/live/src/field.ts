@@ -1,7 +1,8 @@
 /**
- * One shared-field match's Durable Object (live server stage 1; docs/live/server-plan.md 2.1). Cloudflare plumbing only:
- * sockets on the WebSocket Hibernation API, one SQLite row, one alarm. Everything that decides anything is FieldHost
- * (src/lib/live/field/host.ts), which the checks run in Bun.
+ * One live match's Durable Object (docs/live/server-plan.md 2.1), beside Wave 0's room object (object.ts) in this Worker.
+ * Cloudflare plumbing only: sockets on the WebSocket Hibernation API, two SQLite rows, one alarm, and the signed call that
+ * tells the main app the match is over. Everything that decides anything is FieldHost (src/lib/live/field/host.ts), which
+ * the checks run in Bun.
  *
  * It keeps Cloudflare's cost rules (pricing and lifecycle pages, read 24 Dec 2026): `ctx.acceptWebSocket`, never
  * `ws.accept()`, and no `setTimeout` or `setInterval`, so nothing is billed for duration between two messages.
@@ -9,12 +10,9 @@
 import { DurableObject } from "cloudflare:workers";
 import { FIELD_WATCHERS, FieldHost, fieldMatchName, type FieldOut, type FieldRow, type FieldStore } from "@/lib/live/field/host";
 import { decodeFieldMessage, type FieldServerMessage } from "@/lib/live/field/protocol";
-
-export interface Env {
-  LIVE_FIELD_MATCH: DurableObjectNamespace;
-  LIVE_FIELD?: string;
-  LIVE_HMAC_KEY?: string;
-}
+import { settleBody } from "@/lib/live/field/settle";
+import type { Env } from "./object";
+import { LIVE_SIGNATURE_HEADER, signBody } from "./sign";
 
 /** A socket's match name, and its seat once its ticket is taken (`FIELD_WATCHERS` for someone watching). */
 interface Attachment {
@@ -24,33 +22,54 @@ interface Attachment {
 
 /** A finished match is kept this long for a phone that reconnects late, then erased. Tickets must expire sooner. */
 const KEEP_MS = 60 * 60 * 1000;
+/** How long before the main app is told again after a call that failed. */
+const TELL_AGAIN_MS = 30_000;
+
+/** A finished match's errand: tell the main app, then erase everything at `until`. */
+interface Ending {
+  until: number;
+  told: boolean;
+}
 
 class SqlStore implements FieldStore {
   constructor(private readonly sql: SqlStorage) {
     sql.exec("CREATE TABLE IF NOT EXISTS field (id INTEGER PRIMARY KEY, body TEXT NOT NULL)");
   }
+  private read<T>(id: number): T | null {
+    const row = this.sql.exec("SELECT body FROM field WHERE id = ?", id).toArray()[0];
+    return row ? (JSON.parse(String(row["body"])) as T) : null;
+  }
+  private write(id: number, body: unknown): void {
+    this.sql.exec("INSERT OR REPLACE INTO field (id, body) VALUES (?, ?)", id, JSON.stringify(body));
+  }
   load(): FieldRow | null {
-    const row = this.sql.exec("SELECT body FROM field WHERE id = 1").toArray()[0];
-    return row ? (JSON.parse(String(row["body"])) as FieldRow) : null;
+    return this.read(1);
   }
   save(row: FieldRow): void {
-    this.sql.exec("INSERT OR REPLACE INTO field (id, body) VALUES (1, ?)", JSON.stringify(row));
+    this.write(1, row);
+  }
+  ending(): Ending | null {
+    return this.read(2);
+  }
+  saveEnding(ending: Ending): void {
+    this.write(2, ending);
   }
 }
 
 const attached = (ws: WebSocket): Attachment => ws.deserializeAttachment() as Attachment;
 
 export class LiveFieldMatch extends DurableObject<Env> {
+  private readonly store: SqlStore;
   private readonly host: FieldHost;
   private alarmAt: number | null = null;
-  /** The alarm is the finished match's. */
-  private keeping = false;
+  private ending: Ending | null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const present = ctx.getWebSockets().flatMap((ws) => attached(ws).seat ?? []).filter((seat) => seat !== FIELD_WATCHERS);
-    this.host = new FieldHost({ secret: env.LIVE_HMAC_KEY ?? "", store: new SqlStore(ctx.storage.sql), present, now: Date.now() });
-    this.keeping = this.host.done !== undefined;
+    this.store = new SqlStore(ctx.storage.sql);
+    this.host = new FieldHost({ secret: env.LIVE_HMAC_KEY ?? "", store: this.store, present, now: Date.now() });
+    this.ending = this.store.ending();
     void ctx.blockConcurrencyWhile(async () => {
       this.alarmAt = await ctx.storage.getAlarm();
     });
@@ -106,8 +125,32 @@ export class LiveFieldMatch extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     this.alarmAt = null;
-    if (this.host.done && this.keeping) return this.ctx.storage.deleteAll();
-    await this.deliver(this.host.wake(Date.now()));
+    const now = Date.now();
+    if (!this.host.done || !this.ending) return this.deliver(this.host.wake(now));
+    if (now >= this.ending.until) return this.ctx.storage.deleteAll();
+    if (!this.ending.told && (await this.tell(now))) this.store.saveEnding((this.ending = { ...this.ending, told: true }));
+    await this.setAlarm(this.ending.told ? this.ending.until : now + TELL_AGAIN_MS);
+  }
+
+  /** The signed call (settle.ts). True once the main app has given its final answer, or when nobody is to be told. */
+  private async tell(now: number): Promise<boolean> {
+    const url = this.env.APP_SETTLE_URL;
+    const settlement = this.host.settlement();
+    if (!url || !settlement) return true;
+    const body = settleBody(settlement, now);
+    try {
+      const signature = await signBody(body, this.env.LIVE_HMAC_KEY ?? "");
+      const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json", [LIVE_SIGNATURE_HEADER]: signature }, body });
+      if (!response.ok) console.error("[field] the main app did not take a match", { status: response.status, room: settlement.room, round: settlement.round });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  private async setAlarm(at: number): Promise<void> {
+    this.alarmAt = at;
+    await this.ctx.storage.setAlarm(at);
   }
 
   private socketsOf(seat: number): WebSocket[] {
@@ -124,12 +167,15 @@ export class LiveFieldMatch extends DurableObject<Env> {
 
   private async deliver(out: readonly FieldOut[]): Promise<void> {
     for (const { seat, msg } of out) for (const ws of this.socketsOf(seat)) this.send(ws, msg);
+    if (this.host.done) {
+      if (this.ending) return;
+      // Just over. The alarm does the telling, so a restart now loses nothing.
+      this.store.saveEnding((this.ending = { until: Date.now() + KEEP_MS, told: false }));
+      return this.setAlarm(Date.now());
+    }
     // Each setAlarm is a row written. While players speak the wake only moves later, so the one already set does: it looks
-    // again when it comes (about every ten seconds). A finished match's is set once, to erase it.
-    const wake = this.host.done ? (this.keeping ? null : Date.now() + KEEP_MS) : this.host.nextWake();
-    if (wake === null || (!this.host.done && this.alarmAt !== null && this.alarmAt <= wake)) return;
-    this.keeping = this.host.done !== undefined;
-    this.alarmAt = wake;
-    await this.ctx.storage.setAlarm(wake);
+    // again when it comes (about every ten seconds).
+    const wake = this.host.nextWake();
+    if (wake !== null && (this.alarmAt === null || this.alarmAt > wake)) await this.setAlarm(wake);
   }
 }
