@@ -15,6 +15,7 @@ import { encodeFreecellRun, replayFreecellRun } from "@/lib/duel/cards";
 import { FREECELL_TIME_MS, type FreecellPuzzleData } from "@/lib/duel/types";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { FreecellBox } from "@/components/puzzles/cards/FreecellBox";
+import { freecellBoxLine } from "@/components/puzzles/cards/boxLines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { CardStill } from "@/components/puzzles/CardStill";
@@ -163,5 +164,6 @@ export const freecellPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: "clock" }),
     finishMs: FC_FINISH_MS,
     Box: FreecellBox,
+    line: freecellBoxLine,
   }),
 };

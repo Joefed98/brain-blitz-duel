@@ -4,8 +4,8 @@ Sheets: `docs/design/build-sheets-dec-2026/mahjong/`. Most visible first. Positi
 
 ## Left to close
 1. **Box, height on the screen.** Signed: centred on the whole screen (y 422, and y 334 at 375 x 667). Built: centred in the play area under the header, 26 px lower (28 px at 375 x 667). The shared host places it (README: "The host centres it in the play area").
-2. **Box, label words.** Signed "40 pairs removed" on two lines and "Speed". Built: the stored names, "Pairs" on one line and "Speed".
-3. **Box, result line.** Signed "The west winds cleared the board." and "Eight tiles left. No free pair.". Built: the stored line, "36 of 36 pairs" and "29 of 36 pairs" in the sheets.
+2. **Box, label words.** Signed "40 pairs removed" on two lines and "Speed". Built: the stored names, "Pairs" on one line and "Speed". Joe, 24 December: boxes show only the parts the server stores.
+3. **Box, result line.** Signed "The west winds cleared the board." and "Eight tiles left. No free pair.". Built: the reveal's "36 of 36 pairs" and "29 of 36 pairs". The server stores neither the last pair's face, nor the tiles left, nor whether a pair was free.
 4. **Header timer.** Signed keeps the coloured ring and the game's icon through a round that ends early. Built: a red ring round a red 0 from the finish's first frame. The shared header's clock reads 0 once a run is over.
 5. **Box, score numerals.** Signed: thin carved figures with a notch at the top of each 0. Built: Archivo, narrowed and outlined dark red (the app has one font); the strokes are about 3 px thicker.
 6. **First 0.4 s of a finish.** Twelve 4 px red dots spread 12 to 32 px from a point near the top centre (x 195, y 101) and fade. The app's shared effects layer draws them on the submit cue (`src/components/duel/FxLayer.tsx`).

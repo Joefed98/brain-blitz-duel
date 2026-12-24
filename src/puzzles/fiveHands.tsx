@@ -10,6 +10,7 @@ import { FH_FINISH_MS, fhSignedButton, fhSignedColumn, fhSignedPair, fhSignedSqu
 import { scoreInHeader } from "@/lib/rated/liveScore";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { FiveHandsBox } from "@/components/puzzles/cards/FiveHandsBox";
+import { fiveHandsBoxLine } from "@/components/puzzles/cards/boxLines";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
 import { useGameLookRef } from "@/lib/skins/equipped";
@@ -260,5 +261,6 @@ export const fiveHandsPuzzle: PuzzleDefinition = {
     outcome: (s) => scoreOutcome(fhDraftScore(s)),
     finishMs: FH_FINISH_MS,
     Box: FiveHandsBox,
+    line: fiveHandsBoxLine,
   }),
 };

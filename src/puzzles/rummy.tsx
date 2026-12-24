@@ -43,6 +43,7 @@ import { drawBaize, drawSignedCard, SIGNED_BG, SIGNED_H, SIGNED_W, signedHalo } 
 import { CARD_FONT } from "@/lib/arcade/cards/cards.renderer";
 import { signedFill } from "@/lib/arcade/cards/signedFill.renderer";
 import { RummyBox } from "@/components/puzzles/cards/RummyBox";
+import { rummyBoxLine } from "@/components/puzzles/cards/boxLines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { CARD_FACE_ASPECT } from "@/lib/arcade/cards/cardFace.renderer";
@@ -462,6 +463,7 @@ export const rummyPuzzleParts = {
     outcome: (s) => (s.ended === RUMMY_OUT ? { result: "win" } : { result: "loss", cause: "clock" }),
     finishMs: RUMMY_FINISH_MS,
     Box: RummyBox,
+    line: rummyBoxLine,
   }),
 };
 

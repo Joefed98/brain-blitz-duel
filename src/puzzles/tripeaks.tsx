@@ -15,6 +15,7 @@ import { CardStill } from "@/components/puzzles/CardStill";
 import { tripeaksSounds } from "@/lib/fx/cardSounds";
 
 import { SummitBox } from "@/components/puzzles/cards/SummitBox";
+import { summitBoxLine } from "@/components/puzzles/cards/boxLines";
 import { SIGNED_BG, SIGNED_H, SIGNED_W } from "@/lib/arcade/cards/signedDeck.renderer";
 import { signedFill } from "@/lib/arcade/cards/signedFill.renderer";
 import { TP_FINISH_MS } from "@/lib/arcade/cards/tripeaksSigned.renderer";
@@ -150,5 +151,6 @@ export const tripeaksPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 3 ? "stuck" : "clock" }),
     finishMs: TP_FINISH_MS,
     Box: SummitBox,
+    line: summitBoxLine,
   }),
 };

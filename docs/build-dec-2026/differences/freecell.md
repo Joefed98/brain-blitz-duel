@@ -4,8 +4,8 @@ Sheets: `docs/design/build-sheets-dec-2026/freecell/`. Most visible first. Posit
 
 ## Left to close
 1. **Box, height on the screen.** Signed: centred on the whole screen (y 422, and y 334 at 375 x 667). Built: centred in the play area under the header, 26 px lower (28 px at 375 x 667). The shared host places it (README: "The host centres it in the play area").
-2. **Box, label words.** Signed "40 cards home" and "Move efficiency", each on two lines, and "Speed". Built: the stored names "Cards home", "Efficiency" and "Speed", each on one line.
-3. **Box, result line.** Signed "All four suits home in 19 moves." and "Three foundations started.". Built: the stored line, "40 of 40 home" and "13 of 40 home" in the sheets.
+2. **Box, label words.** Signed "40 cards home" and "Move efficiency", each on two lines, and "Speed". Built: the stored names "Cards home", "Efficiency" and "Speed", each on one line. Joe, 24 December: boxes show only the parts the server stores.
+3. **Box, result line.** Signed "All four suits home in 19 moves." and "Three foundations started.". Built: the win's is the signed one with the stored moves ("All four suits home in 27 moves."). The loss keeps the reveal's "13 of 40 home": the server stores how many cards went home, not how many suits were started.
 4. **Header timer.** Signed keeps the coloured ring and the game's icon through a round that ends early. Built: a red ring round a red 0 from the finish's first frame. The shared header's clock reads 0 once a run is over.
 5. **Box, numerals.** Signed: a slab serif. Built: Archivo 900, widened (the app has one font).
 6. **First 0.4 s of a finish.** Twelve 4 px red dots spread 12 to 32 px from a point near the top centre (x 195, y 101) and fade. The app's shared effects layer draws them on the submit cue (`src/components/duel/FxLayer.tsx`).
