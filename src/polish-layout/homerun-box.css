@@ -57,7 +57,7 @@
   font-variant-numeric: tabular-nums;
 }
 .hr-board-parts span {
-  max-width: calc(var(--u) * 72);
+  max-width: calc(var(--u) * 80);
   color: #fff; /* design-lint-ignore: game art (the ballpark's board) */
   font-size: max(12px, calc(var(--u) * 13.5));
   font-weight: 800;

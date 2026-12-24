@@ -1143,6 +1143,7 @@ export function homerunParkScene(ctx: CanvasRenderingContext2D, view: ArenaScene
  * a runner and the finish's light run on, so what moves is drawn there too. */
 let beyond: { ctx: CanvasRenderingContext2D; m: DOMMatrix; view: ArenaSceneView } | null = null;
 let beyondKey = "";
+let seen: HomerunState | null = null;
 const SEAM = 4;
 function paintBeyond(state: HomerunState | null): void {
   if (!beyond) return;
@@ -1165,7 +1166,8 @@ export const homerunParkAmbient: ArenaAmbient = {
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view };
     beyondKey = "";
-    paintBeyond(null);
+    // Redrawn once the round is over (its frames may have stopped), it keeps the evening it ended in.
+    paintBeyond(roundEndNow("homerun") ? seen : null);
   },
 };
 /** The stage's frame carried on past the world's edges, repainted only while something there moves. */
@@ -1175,6 +1177,7 @@ export function homerunParkBeyond(state: HomerunState): void {
     beyond = null;
     return;
   }
+  seen = state;
   const inn = state.inn;
   const last = inn.hits[inn.hits.length - 1];
   const end = roundEndNow("homerun");

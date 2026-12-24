@@ -5,6 +5,7 @@
  */
 import "@/polish-layout/homerun-box.css";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { storedWords } from "@/lib/roundEnd/storedWords";
 
 /** Five lamps by seven, a digit a row of bits. */
 const DIGITS = ["0e11131519110e", "040c040404040e", "0e11010204081f", "1f02040201110e", "02060a121f0202", "1f101e0101110e", "0608101e11110e", "1f010204080808", "0e11110e11110e", "0e11110f01020c"];
@@ -33,6 +34,9 @@ function Lamps({ value }: { value: string }) {
     </g>
   );
 }
+
+/** Under each base, the stored count in the signed words: "10 runs", "10 hits or walks" (the last word on its own row). */
+const countOf = (words: string | null) => words?.split(", ")[0]?.replace(/ hits and /, "\u00a0hits\u00a0or ").replace(/ hit or /, "\u00a0hit\u00a0or ");
 
 export function HomerunBox() {
   const box = usePerformanceBox();
@@ -71,7 +75,7 @@ export function HomerunBox() {
         {box.parts.map((part) => (
           <li key={part.name}>
             <b>{part.text}</b>
-            <span>{part.name}</span>
+            <span>{countOf(storedWords(box.stored, part.name)) ?? part.name}</span>
           </li>
         ))}
       </ul>
