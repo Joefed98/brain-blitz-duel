@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { ShareResultButton } from "@/components/share/ShareResultButton";
-import { Dots } from "@/components/duel/Dots";
 import { APP_NAME } from "@/lib/brand";
 import { challengeLink, challengeShareLines } from "@/lib/duel/challenge";
 import { challengeFromRoom, challengeStatus } from "@/lib/duel/challengeApi";
@@ -15,7 +14,7 @@ import type { RoomShareTop } from "@/lib/share/roomShare";
 import type { PuzzleType } from "@/lib/duel/types";
 import { APP_URL } from "@/config/appUrl";
 import { sendShareEvent, type ShareRecorder } from "@/lib/share/shareRef";
-import { Button, Icon } from "@/design/components";
+import { Button, Icon, LoadingMark } from "@/design/components";
 
 
 /** Whether friend challenges are available (the migration applied); null until the server answers. */
@@ -204,7 +203,7 @@ export function RoomChallengeButton({
         }}
       >
         {state.kind === "busy" ? (
-          <Dots className="bg-primary" />
+          <LoadingMark label="Loading" />
         ) : (
           <>
             <Icon name="challenge" size={18} className="shrink-0" /> Challenge a friend

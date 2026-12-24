@@ -249,6 +249,7 @@ component gallery, `/dev-design` (development builds only).
 | Component | Variants | Replaces |
 |---|---|---|
 | `Button` / `ButtonLink` | `gold` (since the components step, 14 Nov 2026: the flat champagne face `--jz-button-gold-face` on a solid 4 px `--jz-gold-ledge`, inside the cut-lg; `small` takes cut-sm; the metal is for medals and emblems only), `secondary` (`--jz-surface-2` on a 4 px `--jz-ledge-2`, 12 px radius), `quiet` (text only), `icon` (a 44 × 44 bare icon; `raised` the guide's surface-2 square on its ledge); `size` is the height (60 / 48 / 36 the guide's, 44–58 kept for today's screens), `block` fills the width, `loading` disables it with a spinner | `.th-btn-*`, `.ap-btn-*`, `.rs-btn*` (deleted), shadcn `Button` in app chrome |
+| `LoadingMark` / `LoadingLine` | the one loading mark (Dec 2026): the slim bolt filling with a cyan arc turning round it, 32 px (24 in a status line, 20 in a button), 800 ms a turn; still, half full, under Reduce motion. `LoadingLine` adds the words. Every wait for the app uses it, `Button`'s `loading` too. Waits for **other players** keep the three stepping dots (`Dots`) | the per-screen spinners and "Loading…" words (24 Dec 2026) |
 | `Panel` / `Row` | panel (16 px corners, elevation 0; `pad`, `striped`, `tone="cyan"`), row with divider, 62 px, pressed surface 3 (`as="button"` / `"a"` is interactive; `leading`, `title`, `sub`) | `.th-card` (its uses are Panels since the components step; the class stays as a tint marker, flat), `.ap-panel` / `.ap-row` (now `.jz-panel` / `.jz-row`), `ui/card` |
 | `ModeButton` | the guide's mode button: secondary, 64 px plus its ledge, art 44, label, a quiet detail and a chevron | (new, 14 Nov 2026) |
 | `StatTile` | the rating or stat tile: art, value (Title role, tabular), caption label | (new, 14 Nov 2026) |
@@ -397,6 +398,13 @@ Electricity is Joulz's motion language. Four motifs and one texture, in `src/des
 | **Spark** | Eight strokes bursting from a point, about 300 ms | Taps, correct moves, finished pings |
 | **Surge** | A full-screen gold flash, about 400 ms in and 600 ms out, at most once a second | GO, wins, promotion |
 | **The current** | Faint thin lines drifting slowly over metal | Metal surfaces only (hard rule 5) |
+
+- **One bolt** (Dec 2026, signed): the slim bolt of the app's icon (C3) is the only bolt shape: `LOGO_PATHS.bolt` and
+  `CHARGE_BOLT` in `src/components/brand/logoGeometry.ts`. The icon files are the signed exports in
+  `docs/design/app-icon/C3`, copied by `scripts/brand-icons.ts`; a new picture takes new file names.
+- **The 3-2-1** (Dec 2026, signed): three gold rings with dial marks, the bolt filling a third a second, the digit in the
+  category's colour, over the game's own board at 10 % (`CountdownPreview.tsx`: a still copy, nothing in it runs;
+  countdown-preview-check). The level, the chat button and the points parts of the intro have no background.
 
 - Transforms and opacity only; each motif pauses while off screen.
 - Gold follows hard rule 4. On a light surface a motif's gold is `--jz-gold-ink`; on dark surfaces (game screens,

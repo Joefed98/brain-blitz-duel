@@ -26,9 +26,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Change
 
-**Agreed** · **Wall switches** — Mark the switch cup with a dashed ring and turn arrow. Show a striped three-square wall, its central pivot and a dashed outline of its next position. Once the triggering roll settles, the wall turns 90 degrees. If a marble occupies its path, pulse the waiting wall and turn it at the end of the first roll that leaves the path clear. A filled switch stays filled.
+**Agreed** · **Wall switches** — Show a striped three-square wall and a dashed outline of its next position. Its central pivot is the colour of the marble that works it; the cup has no mark of its own. Once the triggering roll settles, the wall turns 90 degrees. If a marble occupies its path, pulse the waiting wall and turn it at the end of the first roll that leaves the path clear. A filled switch stays filled.
 
-**Agreed** · **Gravity switches** — Show a clockwise or anticlockwise arrow before activation. When the matching marble fills the cup and the roll settles, rotate the entire tray 90 degrees in the indicated direction. All loose marbles then roll towards the bottom of the screen under gravity. Locked marbles stay in their cups and move with the tray. The rotation and automatic roll cost no additional tilt.
+**Agreed** · **Gravity switches** — Show a clockwise or anticlockwise arrow on a plate at the tray’s edge before activation, in the colour of the marble that works it. When the matching marble fills its cup and the roll settles, rotate the entire tray 90 degrees in the indicated direction. All loose marbles then roll towards the bottom of the screen under gravity. Locked marbles stay in their cups and move with the tray. The rotation and automatic roll cost no additional tilt.
 
 **Agreed** · **Chain reactions** — An automatic roll can fill another switch cup and trigger its effect. Follow each move through to rest. A filled cup cannot repeatedly trigger itself. Make each rotation and resulting roll easy to follow.
 
@@ -42,7 +42,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · **Board and controls** — Keep the 10 × 10 three-dimensional tray, stone obstacles, marked glass marbles and matching cups. Swipe or use the directional controls to tilt up, down, left or right. Every loose marble rolls until it reaches an edge, an obstacle or another marble.
+**Agreed** · **Board and controls** — Keep the 10 × 10 three-dimensional tray, stone obstacles, glass marbles and matching cups. Colour alone matches a marble to its cup: no patterns or marks on either. Swipe to tilt up, down, left or right, or use the arrow keys on a computer. No arrow pad is drawn. Every loose marble rolls until it reaches an edge, an obstacle or another marble.
 
 **Agreed** · **Recovery** — Keep Undo and Reset on the current board. Undo returns the tilt and Reset returns the board’s tilts. Time continues. Restore the corresponding marble positions, cup states, board orientation, wall position and any pending turn when reversing play.
 

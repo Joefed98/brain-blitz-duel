@@ -32,7 +32,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 90 seconds on Normal. Tap or click a weight and then a notch. Lift to move, tap again to return.
+**Trial** · 90 seconds on Easy and Normal, 120 on Hard and Expert. Tap or click a weight and then a hole. Tap a hung weight and another hole to move it, or tap it again to return it.
 
 ## Levels
 
@@ -45,7 +45,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Scoring
 
-**Trial** · 150 for all groups, 30 for speed and 20 for par hangs across groups. Par counts required weights only. Test full speed by 60 seconds on Normal and 86 on Expert.
+**Trial** · 150 for all groups, 30 for speed and 20 for par hangs across groups. Par counts required weights only. Test full speed by 60 seconds on Easy and Normal, 75 on Hard and 86 on Expert.
 
 ## At time or failure
 

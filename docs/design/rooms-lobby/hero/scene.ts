@@ -1,5 +1,5 @@
 /* eslint-disable */
-// @ts-nocheck: a drawing tool, run only where src/lib/three/captain3d.ts exists (the looks foundations branch). See ../README.md.
+// @ts-nocheck: a drawing tool, not app code. See ../README.md.
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { loadCaptain } from "../../../../src/lib/three/captain3d";

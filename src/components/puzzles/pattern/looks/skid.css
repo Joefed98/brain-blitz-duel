@@ -1,0 +1,75 @@
+/* Skid's December 2026 look (docs/build-dec-2026/, signed). Imported by skidLook.tsx alone. Display only. */
+[data-puzzle-play]:has([data-skid-look]) > .screen-background {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 792' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%239fdcf5' stroke-linejoin='round' stroke-opacity='.13'%3E%3Cpath stroke-width='7' stroke-opacity='.05' d='M-10 96 58 120 104 72 178 104 246 58 312 98 400 66M-10 690 74 656 128 704 206 664 288 712 400 668'/%3E%3Cpath d='M-10 96 58 120 104 72 178 104 246 58 312 98 400 66M58 120 44 176-10 196M104 72 96 20M178 104 190 168 262 182 312 98M262 182 330 200 400 180M246 58 232 0M-10 690 74 656 128 704 206 664 288 712 400 668M74 656 62 600-10 584M128 704 118 800M206 664 214 610 300 594 288 712M300 594 400 606M288 712 306 800'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat,
+    linear-gradient(180deg, #0c2138, #0e263f 55%, #0b2239);
+}
+[data-game-region]:has([data-skid-look]) .game-tray.game-tray { opacity: 0; }
+.skid-stage {
+  --look-top: #2a7ba8;
+  --look-foot: #1b5a80;
+  --look-edge: #7cc6e8;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+.game-column .skid-space.skid-space { position: relative; flex: 1 1 0; align-self: stretch; min-height: 0; max-height: none; aspect-ratio: auto; touch-action: none; }
+.skid-place { position: absolute; inset: 0 -12px; display: grid; place-items: center; }
+.look-actions.skid-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
+[data-puzzle-surface] .look-actions.skid-actions .look-btn svg { width: 36px !important; height: 36px !important; }
+[data-puzzle-surface] .look-actions.skid-actions .look-btn[data-puzzle-icon="reset"] svg { width: 33px !important; height: 33px !important; }
+/* The count reads over the exit's star. */
+.skid-stage > .play-count { position: relative; z-index: 2; }
+.skid-board { position: relative; user-select: none; -webkit-user-select: none; }
+[data-skid-fell] .skid-board { border-radius: 5px; outline: 2px solid var(--destructive); }
+.skid-ice { display: block; overflow: visible; }
+.skid-at { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.skid-at[data-sliding] { transition: transform 100ms linear; }
+.skid-ball { position: absolute; width: 0; height: 0; }
+.skid-ball-art { position: absolute; max-width: none; transform: translate(-50%, -50%); }
+.skid-ball[data-kind="settle"] { animation: skid-settle 220ms ease-out; }
+.skid-ball[data-kind="bump"] { animation: skid-bump 160ms ease-out; }
+.skid-fall { animation: skid-fall 420ms ease-in both; }
+.skid-trail { opacity: 0; transition: opacity 260ms ease-out; }
+.skid-trail[data-sliding] { opacity: 0.75; transition: none; }
+.skid-break { transform-box: fill-box; transform-origin: 50% 50%; animation: skid-break 450ms ease-out both; }
+@keyframes skid-settle { 0% { transform: scale(1.08, 0.92); } 55% { transform: scale(0.97, 1.03); } 100% { transform: none; } }
+@keyframes skid-bump { 45% { transform: translate(var(--bx), var(--by)); } }
+@keyframes skid-fall { to { transform: scale(0.1); opacity: 0; } }
+@keyframes skid-break { from { opacity: 1; transform: scale(0.7); } to { opacity: 0; transform: scale(1.35); } }
+
+/* The finish: every part ends on its settled frame. */
+.skid-board [data-fx] { animation-delay: calc(var(--fx-at, 0ms) - var(--seek, 0ms)); animation-play-state: var(--look-play, running); animation-fill-mode: both; }
+.skid-pale { opacity: 0.14; animation: skid-in 500ms ease-out; }
+.skid-cracks { opacity: 0.84; animation: skid-cool 700ms ease-in-out; --fx-at: 2700ms; }
+.skid-crack { stroke-dasharray: 1; stroke-dashoffset: 0; animation: skid-run 300ms linear; }
+.skid-twigs { animation: skid-in 300ms ease-out; }
+.skid-star { opacity: 0; animation: skid-star 2500ms ease-out; }
+.skid-arcs { opacity: 0; animation: skid-arcs 1500ms ease-out; --fx-at: 120ms; }
+.skid-shard { opacity: 0; animation: skid-shard 1100ms cubic-bezier(0.15, 0.7, 0.5, 1); }
+.skid-ball:where([data-kind="win"]) { animation: skid-rebound 2500ms linear; }
+@keyframes skid-in { from { opacity: 0; } }
+@keyframes skid-cool { from { opacity: 1; } }
+@keyframes skid-run { from { stroke-dashoffset: 1; } }
+@keyframes skid-star { 0% { opacity: 0; transform: scale(0.2); } 9% { opacity: 1; transform: scale(1.05); } 66% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.9); } }
+@keyframes skid-arcs { 0% { opacity: 0; transform: scale(0.6); } 20% { opacity: 0.9; } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes skid-shard { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--out)); } }
+@keyframes skid-rebound {
+  0% { transform: none; }
+  8% { transform: scale(1.12, 0.45); }
+  24% { transform: scale(1.12, 0.52); animation-timing-function: cubic-bezier(0.15, 0.6, 0.4, 1); }
+  52% { transform: translate(var(--in, 0px), calc(var(--row) * -0.95)) scale(1.8); animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.5); }
+  78% { transform: scale(1.1, 0.8); animation-timing-function: ease-out; }
+  87% { transform: translateY(calc(var(--row) * -0.14)) scale(0.97, 1.05); }
+  100% { transform: none; }
+}
+.skid-dusk { animation: skid-in 900ms ease-in-out; }
+.skid-rays { opacity: 0.35; animation: skid-rays 2900ms ease-in-out; }
+.skid-lamp { opacity: 0.75; animation: skid-pulse 1500ms ease-in-out 2; }
+.skid-hot { opacity: 0.6; animation: skid-pulse 1500ms ease-in-out 2; }
+.skid-ring { opacity: 0; animation: skid-ring 2500ms ease-in-out; }
+@keyframes skid-rays { 0% { opacity: 0; } 40%, 62% { opacity: 1; } 100% { opacity: 0.35; } }
+@keyframes skid-pulse { 0% { opacity: 0.2; } 50% { opacity: 1; } }
+@keyframes skid-ring { 0% { opacity: 0; transform: scale(0.85); } 22% { opacity: 0.75; } 48% { opacity: 0.95; transform: scale(1); } 100% { opacity: 0; transform: scale(1.05); } }

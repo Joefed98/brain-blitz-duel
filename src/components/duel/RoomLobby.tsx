@@ -22,7 +22,7 @@ import { formatFact } from "@/lib/duel/roomFormats/format";
 import { ChargeMeter } from "@/components/fx/ChargeMeter";
 import { useCelebrationsOn } from "@/components/fx/useCelebration";
 
-import { Dots, WaitingLine } from "./Dots";
+import { WaitingLine } from "./Dots";
 import { PlayerBadge } from "./PlayerBadge";
 import { PLAYER_ICON_ART } from "./playerIcons";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -34,7 +34,7 @@ import { isCompactRoom } from "./Standings";
 import { RoomPlate, useRoomNameplate } from "./RoomPlayer";
 import type { ReportReason } from "@/lib/safety/reports";
 import { scoringLabel, type ScoringMode } from "@/lib/duel/scoringMode";
-import { Button, Icon, Panel } from "@/design/components";
+import { Button, Icon, LoadingLine, LoadingMark, Panel } from "@/design/components";
 import { FitText } from "@/components/app/FitText";
 
 interface RoomLobbyProps {
@@ -550,12 +550,12 @@ export function RoomLobby({
               {dealing ? (
                 <>
                   <span>Dealing</span>
-                  <Dots className="bg-primary-foreground" />
+                  <LoadingMark />
                 </>
               ) : starting ? (
                 <>
                   <span>Starting</span>
-                  <Dots className="bg-primary-foreground" />
+                  <LoadingMark />
                 </>
               ) : (
                 <>
@@ -571,10 +571,11 @@ export function RoomLobby({
             </p>
           )
         ) : (
-          <WaitingLine
-            className="rs-status"
-            label={dealing ? "Dealing" : hostName ? `Waiting for ${hostName} (host) to start` : "Waiting for the host to start"}
-          />
+dealing ? (
+            <LoadingLine className="rs-status" label="Dealing" size={24} />
+          ) : (
+            <WaitingLine className="rs-status" label={hostName ? `Waiting for ${hostName} (host) to start` : "Waiting for the host to start"} />
+          )
         )}
       </RoomFooter>
     </div>

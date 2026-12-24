@@ -618,7 +618,7 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     check(join.ok === false && join.message === BANNED_MESSAGE, "ban: can't join a room");
     const notices = await call(safety.safetyStatusFn, null, tok["jay"]!);
     check(notices.banned === true && notices.bannedMessage === BANNED_MESSAGE && !!notices.bannedUntil, "ban: the notice on open");
-    const deal = await call(practice.practiceGenerateFn, { type: "reaction" }, tok["jay"]!);
+    const deal = await call(practice.practiceGenerateFn, { type: "numhunt" }, tok["jay"]!);
     check(!!deal?.puzzle && !!deal.sealed, "ban: Practice still deals");
     // A banned player already in a room can't chat.
     q(`SELECT moderation.ban('${GUS}', NULL)`);

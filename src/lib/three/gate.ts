@@ -5,7 +5,7 @@
  * whose switch is on ever calls.
  *
  * A 3D view is drawn only when all of these hold; otherwise the game's 2D renderer draws, exactly as before:
- *  - the game is switched on: THREE_ENGINE_GAMES (src/config/threeConfig.ts, empty by default), or for this visit only
+ *  - the game is switched on: THREE_ENGINE_GAMES (src/config/threeConfig.ts), or for this visit only
  *    the URL flag `?3d=<ids>` (Joe's phone test: always in a development build, in production only for
  *    THREE_URL_FLAG_GAMES, empty by default; `?3d=off` clears it), or on this device only the localStorage key
  *    "duelz-3d:v1" (comma-separated ids), or a check's `window.__DUELZ_3D__` (an array of ids; never set by the app);

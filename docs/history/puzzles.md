@@ -640,3 +640,16 @@ replay and score as before.
 
 Practice challenges read the 30 + 20 split on their stored 40 + 10 scale, so old bests keep their meaning. Check:
 `scripts/logic-dec22-check.ts` (older rounds, every bank board, 200 through the server replay, secrets, challenges).
+
+## Flash retired, and challenges for the December games (24 Dec 2026)
+
+- **Flash** (`reaction`) is out of all new play: it is in `RETIRED_TYPES`, with migration
+  `20261224150000_flash_retired.sql` for the database's list and star total (324, 108 live games). Stored rounds, stars, bests
+  and completed challenges are kept and still replay and grade. No stamp changed.
+- **Practice challenges**: 68 new ones for the 23 December games, so every live game has two to four. Ball Tracker, Three Cups,
+  Top Bins and Turntable are back in the pool (`CHALLENGE_POOL_HELD` is empty). `scripts/challenge-kits.ts` plays all 27 games
+  for `practice-challenges-record.ts --add`, which adds runs and never touches a stored one. Every live Classic goal of the new
+  games is met by one of those runs. Renamed, ids kept: Codebreaker's "By the book" is Elementary, Roofbound's "Gold rush" is
+  Solid gold and Turntable's "Quick hands" is Smooth operation.
+- **Follow and replays**: Touchdown, Downhill, Slipstream, Gold Rush, Charge & Bank, Circuit Duel, The Divide and Landing Lights
+  have a replay source, a drawer, their own moments and a stored run each. Landing Lights joined the live-score list.

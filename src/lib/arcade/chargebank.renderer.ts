@@ -19,11 +19,10 @@
  * overloads the tube, cracks the glass and drains the gold out red (LOST n); then the RUN BANKED card, red-framed on a
  * loss.
  *
- * bankRev 2 (22 Dec 2026; gameplay only, drawn plainly in the same look until its own art): the CHARGE pad's closing ring
- * and mark, what each press earned, the chevrons beside the lamps (in for a real surge, out for a false alarm, the same
- * white either way), the window bar under them, a BANK button that gives nothing away, and the vault filling to the run's
- * target. Everything a bankRev 1 round draws is unchanged.
+ * bankRev 2's rounds are drawn by chargebankLook2.renderer.ts (the December 2026 look); `drawChargebankWorld`, the scene and
+ * the hold time hand them over. Everything a bankRev 1 round draws is unchanged. The reveal's picture of a run serves both.
  */
+import { chargebank2HoldMs, chargebank2Scene, drawChargebank2 } from "./chargebankLook2.renderer";
 import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
@@ -127,10 +126,12 @@ export function chargebankWon(s: Pick<CbState, "ended" | "lostEnd">): boolean {
 }
 /** How long the stage holds an ended run's submit while its finish plays (display only). */
 export function chargebankEndHoldMs(s: CbState): number {
+  if (isCb2(s)) return chargebank2HoldMs(s);
   return s.ended ? CB_HOLD_MS : 0;
 }
 /** The scene's key: the run, then the finish (the floor warms gold on a win, red on a loss). */
 export function chargebankSceneKey(s: CbState): number {
+  if (isCb2(s)) return 0;
   return s.ended ? (chargebankWon(s) ? 1 : 2) : 0;
 }
 
@@ -1328,6 +1329,11 @@ function paintBanked(c: Ctx, bw: number, bh: number, s: CbState, ageMs: number, 
 
 /** Draws the world at its own size (the caller scales the context). */
 export function drawChargebankWorld(ctx: CanvasRenderingContext2D, s: CbState): void {
+  // bankRev 2's rounds have the December 2026 look (chargebankLook2.renderer.ts); everything below is bankRev 1's.
+  if (isCb2(s)) {
+    drawChargebank2(ctx, s);
+    return;
+  }
   const c = ctx;
   const still = reducedMotion();
   lite = arcadeReducedEffects();
@@ -1387,6 +1393,10 @@ export function chargebankScene(ctx: CanvasRenderingContext2D, view: ArenaSceneV
   const x1 = view.right;
   const y0 = Math.min(0, view.boxTop ?? view.top);
   const y1 = Math.max(H, view.bottom);
+  if (!state || isCb2(state)) {
+    chargebank2Scene(c, x0, y0, x1, y1, H);
+    return;
+  }
   c.save();
   c.fillStyle = CB_BG;
   c.fillRect(x0, y0, x1 - x0, y1 - y0);

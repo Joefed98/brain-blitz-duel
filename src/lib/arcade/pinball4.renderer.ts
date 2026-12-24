@@ -5,6 +5,7 @@ import { pinCallDone, pinCallLetters, pinCallPoints } from "./pinballCalls";
 import { PIN_CALL_MAX } from "./pinballCallTuning";
 import { noteHud } from "./hudPlacement";
 import { P12_INSERTS } from "./pinballTallTuning";
+import { drawSignedPinball, type SignedCabinet } from "./pinballSigned.renderer";
 import { PLUNGER_GLOW, PLUNGER_TWITCH } from "./pinballPlungerTuning";
 /**
  * Pinball pinRev 4 art (the world expansion, docs/expansions/e4.md): the taller table in the same Retro
@@ -1191,8 +1192,28 @@ function tallFx(h: number): ArcadeFxSpec<Pin4State> {
   return tallFxAt;
 }
 
+/** pinRev 13's cabinet for the signed look: the same shapes, projection and rides as the one below. */
+function signedCabinet(s: Pin4State, h: number): SignedCabinet {
+  const { table, walls, slings, ramps } = cabinetOf(s);
+  return {
+    table, walls, slings, ramps,
+    view: tableView(h, table),
+    ballPoint: (b) => ballPoint(s, b),
+    names: plungeNames(s),
+    twitch: plungerTwitch(s),
+    note: () => goals(s).forEach((g, i) => noteHud({ label: g.label || "JOULZ", value: g.value, main: i === 0 })),
+  };
+}
+
 function draw(ctx: Ctx, state: PinState, size: CanvasSize): void {
   const s = state as Pin4State;
+  // pinRev 13: the signed December 2026 table; older stamps keep the cabinet they were played on.
+  if (s.plunge) return drawSignedPinball(ctx, s, size, (h) => signedCabinet(s, h), (c, h) => {
+    c.save();
+    c.scale(1, h / p4TableOf(s).h);
+    drawJoulz(c, s, c);
+    c.restore();
+  });
   if(s.oc||s.call)return portrait(ctx,size,390,h=>arcadeFx(ctx,s.tall?tallFx(h):{...PINBALL4_FX,height:h},s,()=>playTable(ctx,s,h)));
   retroScreen(ctx, size, P4_WORLD_W, P4_WORLD_H, "fit", (c) => {
     arcadeFx(c, PINBALL4_FX, s, () => drawWorld(c, s, ctx));

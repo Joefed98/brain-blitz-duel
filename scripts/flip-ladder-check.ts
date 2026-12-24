@@ -45,7 +45,7 @@ import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { pinFlipPreCave, pinFlipPreLadder } from "../src/lib/duel/arcade.server";
 import { CAVE_LEVELS, GATE_BED, GATE_CRUMBLE, GATE_STEP, GATE_TRIPLE } from "../src/lib/arcade/flipCave";
-import { DEAL_PINS } from "../src/lib/duel/dealEra";
+import { DEAL_PINS, setDealPin } from "../src/lib/duel/dealEra";
 import { FLIP_LADDER_DEALS } from "../src/lib/duel/flipLadderDeals.server";
 import { FLIP_LEVEL_DEALS } from "../src/lib/duel/flipLevelDeals.server";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
@@ -71,6 +71,7 @@ const full = process.env["CHECKS_FULL"] === "1";
 const LEVELS = FLIP_LADDER_LEVELS;
 // Rooms deal flipRev 16 since 22 Dec 2026; this check reads the deals before it.
 pinFlipPreCave(true);
+setDealPin("flipPreCorridor", true); // flipRev 15 (the corridor): flipRev 13 and 14 are the deals before it
 const loose = (p: PuzzleData) => p as unknown as { seed: number; flipRev?: number; level?: string };
 const t0 = Date.now();
 

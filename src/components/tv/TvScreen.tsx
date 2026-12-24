@@ -98,7 +98,7 @@ export function TvScreen({
   const moment = tvMomentOf(view);
   const key = tvMomentKey(view, moment);
   const now = clock ?? (() => nowMs);
-  const winnerPlan = scenePlan(Math.max(2, view.players.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total)));
+  const winnerPlan = scenePlan(Math.max(2, view.players.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total), view.placings));
   useTvSound(view, moment, soundOn, now, { winnerName: winnerPlan.winnerName });
   const player = (slot: number, name: string): CardPlayer => {
     const seat = cards[String(slot)];
@@ -603,7 +603,7 @@ function Board({ kind, count, width, children }: { kind: TvBoardKind; count: num
 
 /** When each podium place's name lands, ms into the winner reveal (stage 8's scene for this room's size). */
 function winnerLanding(view: TvView): Record<1 | 2 | 3, number> {
-  return tvPodiumLandMs(Math.max(2, view.players.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total)));
+  return tvPodiumLandMs(Math.max(2, view.players.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total), view.placings));
 }
 
 /**

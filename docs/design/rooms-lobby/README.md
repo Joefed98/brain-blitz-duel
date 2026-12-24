@@ -18,8 +18,7 @@ Pictures: `bun scripts/shots/rooms-lobby-shots.ts <out dir> [name filter…] [--
 
 ## The picture on the Rooms page
 
-`hero/` draws it: the final Captain (`src/lib/three/captain3d.ts`, on `claude/looks-foundations-dec24` until that merges)
-on a stage ringed by sixteen balls in the players' colours. On a branch that has him:
+`hero/` draws it: the final Captain (`src/lib/three/captain3d.ts`) on a stage ringed by sixteen balls in the players' colours:
 
     bun docs/design/rooms-lobby/hero/bake.ts <out prefix> ease:0.0 0 1.5
 

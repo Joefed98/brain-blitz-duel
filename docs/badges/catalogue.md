@@ -53,7 +53,7 @@ completed challenges (`docs/badges/README.md`).
 | `top-500` | Top 500 | Competitive | Legendary | Be ranked in the Top 500 at any point. | – | now |
 | `first-star` | First Star | Mastery | Common | Earn your first mastery star. | – | now |
 | `flawless` | Flawless | Mastery | Rare | Score 200 in any game. | – | now |
-| `all-rounder` | All-Rounder | Mastery | Rare | Earn at least one star in every game. | 81 games | now |
+| `all-rounder` | All-Rounder | Mastery | Rare | Earn at least one star in every game. | 108 games | now |
 | `logic-master` | Logic Master | Mastery | Epic | Earn all three stars in every Logic game. | – | Arrives with all three stars per game |
 | `word-master` | Word Master | Mastery | Epic | Earn all three stars in every Word game. | – | Arrives with all three stars per game |
 | `number-master` | Number Master | Mastery | Epic | Earn all three stars in every Number game. | – | Arrives with all three stars per game |

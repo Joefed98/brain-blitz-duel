@@ -553,7 +553,7 @@
   --jz-card-star-off: #BFC6D6;
   box-shadow: 0 4px 14px rgb(11 16 32 / 0.1);
 }
-:root[data-theme="light"]:has(.game-screen) {
+:root[data-theme="light"]:has(.game-screen:not([data-still-screen])) {
   --screen-edge: #070709;
 }
 /* A game tile's name row (stage 12 T1): the tile's art is dark in either theme, so its motif keeps the bright colour. */

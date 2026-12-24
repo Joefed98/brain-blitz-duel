@@ -39,6 +39,7 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { clearLiveHud, offerLiveHud } from "@/lib/rated/liveHud";
 import { arcadeRunTiming } from "@/lib/arcade/runTiming";
 import { ControlSchemeContext } from "@/lib/gameControls";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /**
  * Checks only (desktop-fairness-check): when a page sets `window.__duelzWorldPoints` to an array, every
@@ -187,6 +188,11 @@ interface Props<S, C> {
    * plays out (Orbit's out-of-fuel sputter). The answer is the run as it ended; 0 or absent submits at once.
    */
   endHoldMs?: (state: S) => number;
+  /**
+   * Display only: true while a run waits for its first tick (Crazy Golf's opening sweep over the first hole). Asked only
+   * before anything has ticked; the run, its input log and its own clock start when it says false. Absent: at once.
+   */
+  startHold?: ((state: S) => boolean) | undefined;
   /** The points this run would lose if it went wrong now, for the room's TV (Charge & Bank's unbanked charge). Display only. */
   liveRisk?: ((state: S) => number) | undefined;
   /** Display only: the ticks the shown clock has used, where a sim's own time can stand still (Curl Champ's red throws); absent: the sim's tick. */
@@ -438,7 +444,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       submitted.current = true;
       sendTiming();
       const answer = encode();
-      const hold = propsRef.current.endHoldMs?.(state.current) ?? 0;
+      const hold = holdRoundEnd(state.current, propsRef.current.endHoldMs?.(state.current) ?? 0);
       if (hold <= 0) {
         propsRef.current.onSubmit(answer);
         return;
@@ -454,7 +460,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       frame = arenaFrame(loop, keepDrawingMs);
       const delta = time - last;
       last = time;
-      if (!game.isOver(state.current) && !propsRef.current.locked) {
+      const waiting = runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
+      if (!game.isOver(state.current) && !propsRef.current.locked && !waiting) {
         if (runStartedAt === null) runStartedAt = time;
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
