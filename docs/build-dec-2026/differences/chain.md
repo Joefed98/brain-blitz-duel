@@ -6,17 +6,17 @@ Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/chai
 
 ## Left, each with who decides
 
-1. **Performance box, loss parts (Joe).** Picture: "Links made" and "Early links". Built: "Links made" and "Time" ("45 s of 45").
+1. **Performance box, loss parts (Joe, 24 Dec: only what the server stores).** Picture: "Links made" and "Early links". Built: "Links made" and "Time" ("45 s of 45").
    The rounds dealt today store one figure for an unfinished chain, so the shared box adds the time; no early-link points exist.
-2. **Performance box, result line (Joe).** Picture: "40 links without a break" / "38 of 40 links made". Built: the shared stored
-   line (`usePerformanceBox().line`), as the build guide asks.
-3. **Charm places and tilt.** The same rules as the picture (places eased apart until the larger charms don't overlap, up to
+2. **Charm places and tilt.** The same rules as the picture (places eased apart until the larger charms don't overlap, up to
    4 degrees of lean each way), but the picture's deal isn't recorded, so no dealt board repeats it charm for charm.
-4. **Finish beams.** They land on the charms of the round's own last board, so the picture's three to five beams move with it.
-5. **Hard** has no picture and takes Normal's look with its own six-charm strip.
+3. **Finish beams.** They land on the charms of the round's own last board, so the picture's three to five beams move with it.
+4. **Hard** has no picture and takes Normal's look with its own six-charm strip.
 
 ## Closed on the second pass (the sheet shows them matching)
 
+- The box's result line is in the picture's own words, from stored figures only (`roundEnd.line`): "40 links without a
+  break" / "38 of 40 links made", and "All 40 links made" for a finished chain that broke on the way.
 - The necklace's links interlock with splayed ends down both sides, with the smaller charms and the larger pendant.
 - The triangles' glint runs beside the inner line, and the squares' corners are the picture's.
 - The two loose links are as dim as the picture's and settle where its do, beside the chain's end.

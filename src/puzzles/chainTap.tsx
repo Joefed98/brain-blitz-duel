@@ -943,5 +943,10 @@ export const chainTapPuzzle: PuzzleDefinition = {
     finishMs: { win: 3_800, loss: 3_600 },
     Box: ChainBox,
     boxParts: ["Finish", "Speed", "Clean", "Progress"],
+    line: ({ puzzle, correct, extra: { links, wrongCharms, lapses } }) => {
+      if (puzzle.type !== "chain" || typeof links !== "number") return null;
+      if (!correct) return `${links} of ${chainRules(puzzle).length} links made`;
+      return wrongCharms || lapses ? `All ${links} links made` : `${links} links without a break`;
+    },
   }),
 };
