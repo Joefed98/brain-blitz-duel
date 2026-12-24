@@ -373,8 +373,10 @@ async function homeScreenApp(page: Page, game: string, failures: string[], notes
     if (m.scrolled) failures.push(`${where}: page scrolled by ${m.scrolled}px`);
     if (m.columnGap == null || Math.abs(m.columnGap - ARCADE_BOTTOM_PX) > 0.5)
       failures.push(`${where}: arcade play column ends ${m.columnGap}px above the bottom of the screen (want ${ARCADE_BOTTOM_PX})`);
-    if (m.lowestGap == null || Math.abs(m.lowestGap - ARCADE_BOTTOM_PX) > 0.5)
-      failures.push(`${where}: ${m.lowestIs} ends ${m.lowestGap}px above the bottom of the screen (want exactly ${ARCADE_BOTTOM_PX})`);
+    // Bonk's signed lawn (Dec 2026) runs through the column's 16 px foot to the very edge.
+    const wantBottom = (game === "whack" || game === "clayshoot") && m.lowestIs === "arena box" ? 0 : ARCADE_BOTTOM_PX;
+    if (m.lowestGap == null || Math.abs(m.lowestGap - wantBottom) > 0.5)
+      failures.push(`${where}: ${m.lowestIs} ends ${m.lowestGap}px above the bottom of the screen (want exactly ${wantBottom})`);
     for (const c of m.clips)
       if (c.clip.bottom < c.bottom - 0.5)
         failures.push(`${where}: ${c.what} (ends ${c.bottom.toFixed(1)}px down) is cut ${(c.bottom - c.clip.bottom).toFixed(1)}px short by ${c.clip.by} (ends ${c.clip.bottom.toFixed(1)}px down)`);

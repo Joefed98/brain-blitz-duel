@@ -782,8 +782,10 @@ async function main() {
           const below = Math.round((g.slot.bottom - g.world.bottom) * 10) / 10;
           rows.push({ game, config: config.key, box: fmt(g.slot), world: fmt(g.world), bottomGap, columnGap, above, below });
           if (Math.abs(columnGap - BOTTOM_PX) > 0.5) failures.push(`${where}: play column ends ${columnGap}px above the bottom of the screen (want ${BOTTOM_PX})`);
-          if (Math.abs(bottomGap - BOTTOM_PX) > 0.5)
-            failures.push(`${where}: ${g.lowestControl != null ? "lowest control" : "arena box"} ends ${bottomGap}px above the bottom of the screen (want ${BOTTOM_PX})`);
+          // Bonk's signed lawn (Dec 2026) runs through the column's 16 px foot to the very edge.
+          const wantBottom = (game === "whack" || game === "clayshoot") && g.lowestControl == null ? 0 : BOTTOM_PX;
+          if (Math.abs(bottomGap - wantBottom) > 0.5)
+            failures.push(`${where}: ${g.lowestControl != null ? "lowest control" : "arena box"} ends ${bottomGap}px above the bottom of the screen (want ${wantBottom})`);
           // The game frame's header (Polish 2, 24 Oct 2026) starts at the top inset, or 0 (4px down before).
           const headerTop = config.top;
           if (Math.abs(g.header.top - headerTop) > 0.5) failures.push(`${where}: header starts ${g.header.top}px down (want ${headerTop})`);

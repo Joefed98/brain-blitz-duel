@@ -1,8 +1,9 @@
 /** Pull! art game: the polished scenery/clay/bird art (clayShootArt.renderer.ts) plus gold-clay rewards; presentation only. */
-import { clayGameFor, clayView, clayWorldH, CLAY_W, CLAY_HIT, CLAY_KIND_GOLD, CLAY_MISSED, type ClayLevel, type ClayState } from './clayShoot';
+import { clayIsAgreed, clayGameFor, clayView, clayWorldH, CLAY_W, CLAY_HIT, CLAY_KIND_GOLD, CLAY_MISSED, type ClayLevel, type ClayState } from './clayShoot';
 import { arcadeFx, type ArcadeFxSpec } from './arcadeFx.renderer';
 import type { CanvasSize } from './engine';
 import { drawClayArt } from './clayShootArt.renderer';
+import { drawClayRange } from './clayRange.renderer';
 import { successFrame, SUCCESS_ACCENTS } from './success.renderer';
 export function drawClaySuccess(ctx:CanvasRenderingContext2D,state:ClayState,size:CanvasSize):void {
   drawClayArt(ctx,state,size);
@@ -33,7 +34,7 @@ function clayBirdAt(s:ClayState){
   return last<0?null:{x:(s.birdX?.[last]??0)/256,y:(s.birdY?.[last]??0)/256};
 }
 const claySpecs=new Map<number,ArcadeFxSpec<ClayState>>();
-function claySpec(worldH:number):ArcadeFxSpec<ClayState>{
+export function claySpec(worldH:number):ArcadeFxSpec<ClayState>{
   let spec=claySpecs.get(worldH);
   if(!spec){spec={game:'clayshoot',world:'realworld',width:CLAY_W,height:worldH,events:[],shake:false,fit:'stretch',
     misses:[{count:(s)=>s.missed,at:(s)=>clayEscapeAt(s,worldH)},{count:(s)=>s.birdHits??0,at:clayBirdAt}]};claySpecs.set(worldH,spec)}
@@ -47,6 +48,6 @@ const games=new Map<string,ReturnType<typeof clayGameFor>>();
 /** The art game for a stored clayRev, and a level's clays (the puzzle's `pullLevel`; absent: today's). */
 export function clayArtGameFor(rev?:number|null,level?:ClayLevel|null):ReturnType<typeof clayGameFor>{
   const key=`${rev??0}:${level?JSON.stringify(level):""}`;let game=games.get(key);
-  if(!game){game={...clayGameFor(rev,level),draw:drawClayWithFx};games.set(key,game)}
+  if(!game){game={...clayGameFor(rev,level),draw:clayIsAgreed(rev)?(ctx:CanvasRenderingContext2D,s:ClayState,size:CanvasSize)=>drawClayRange(ctx,s,size):drawClayWithFx};games.set(key,game)}
   return game;
 }

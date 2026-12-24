@@ -488,7 +488,7 @@ const HEADER_MIN_TEXT_PX = 12;
 const SCORE_LABEL_MIN_PX = 11;
 /** The game's own HUD rows between the header and the box (presentation-geometry-check's ABOVE). */
 // Ball Tracker: its 36px HUD pill strip since 3 Nov 2026 (BT_HUD_H).
-const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 10 + 36 * 1.1 + 10 + 4 + 8 + 20 + 8, clayshoot: 26, balltrack: 36 };
+const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 10 + 36 * 1.1 + 10 + 4 + 8 + 20 + 8, clayshoot: 0, balltrack: 36 };
 /** Games whose strip above the board is in the arena's side panel instead (P4 desktop size PR 1, ballTrack.tsx stripInPanel). (Changed with Joe's approval, 29 Nov 2026) */
 const STRIP_IN_PANEL = new Set<string>(["balltrack"]); // Changed with Joe's approval, 29 Nov 2026
 /** The screen edge's black (--screen-edge), every gap on an arcade play screen. */
@@ -711,7 +711,7 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     // Speed redesign uses all of the slot, with coordinates mapped to the rendered surface.
     const speed = !historicalSpeed && (game === "whack" || game === "tendrop");
     if (m.speedSurface !== (speed ? game : null)) problems.push(`${at}: unexpected Speed surface ${m.speedSurface}`);
-    const boxTop = m.turned && m.hudBottom !== null ? m.hudBottom : (inArena ? 0 : HEADER_TOP_PX + HEADER_ROW_PX) + (inArena && STRIP_IN_PANEL.has(game) ? 0 : (game === "whack" && m.speedSurface === game ? 22 + 8 + 48 + 8 : ABOVE_PX[game] ?? 0)); // Changed with Joe's approval, 29 Nov 2026 (Ball Tracker's strip in the arena's panel)
+    const boxTop = m.turned && m.hudBottom !== null ? m.hudBottom : (inArena ? 0 : HEADER_TOP_PX + HEADER_ROW_PX) + (inArena && STRIP_IN_PANEL.has(game) ? 0 : (game === "whack" && m.speedSurface === game ? 64 : ABOVE_PX[game] ?? 0)); // Bonk's signed 64 px Now / Next banner (Dec 2026). // Changed with Joe's approval, 29 Nov 2026 (Ball Tracker's strip in the arena's panel)
     if (Math.abs(slot.y - boxTop) > 0.5) problems.push(`${at}: box starts at ${slot.y.toFixed(1)} px, want ${boxTop.toFixed(1)} (${m.turned ? "under the turned world's score strip" : inArena ? "the top, no header in the arena" : "4 px under the header"}${!m.turned && ABOVE_PX[game] ? " and the game's HUD" : ""})`);
     if (inArena) {
       if (slot.x < -0.5 || slot.x + slot.w > m.arenaPanel!.x + 0.5) problems.push(`${at}: box ${slot.x.toFixed(1)}..${(slot.x + slot.w).toFixed(1)} px runs under the arena panel (from ${m.arenaPanel!.x.toFixed(1)})`);
@@ -791,7 +791,7 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     await nextFrames(page);
     const notch = await page.evaluate(playScreen);
     if (!notch.header || Math.abs(notch.header.y - 47) > 0.5) problems.push(`layout 390x844 with a 47 px notch: header at ${notch.header?.y.toFixed(1)} px, want just under the inset (47)`);
-    const notchTop = 47 + HEADER_ROW_PX + (game === "whack" && plain.speedSurface === game ? 86 : ABOVE_PX[game] ?? 0);
+    const notchTop = 47 + HEADER_ROW_PX + (game === "whack" && plain.speedSurface === game ? 64 : ABOVE_PX[game] ?? 0);
     if (!notch.slot || Math.abs(notch.slot.y - notchTop) > 0.5) problems.push(`layout 390x844 with a 47 px notch: box at ${notch.slot?.y.toFixed(1)} px, want ${notchTop.toFixed(1)} (directly under the header)`);
     for (const [where, colour] of Object.entries(notch.colours))
       if (colour !== EDGE_RGB && !((ARENA_SCENE_GAMES as readonly string[]).includes(game) && (where === "slot" || where === "below") && colour === "rgba(0, 0, 0, 0)"))
@@ -822,7 +822,9 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     const screenGap = IPHONE11_APP.screenH - app.columnEnd;
     if (Math.abs(screenGap - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: play column ends ${screenGap.toFixed(1)} px above the bottom of the screen (want ${ARCADE_BOTTOM_PX})`);
     const lowest = app.lowest > 0 ? app.lowest : app.slot ? app.slot.y + app.slot.h : 0;
-    if (Math.abs(IPHONE11_APP.screenH - lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: ${app.lowest > 0 ? "lowest control" : "arena box"} ends ${(IPHONE11_APP.screenH - lowest).toFixed(1)} px above the bottom of the screen (want exactly ${ARCADE_BOTTOM_PX})`);
+    // Bonk's signed lawn (Dec 2026) runs through the column's 16 px foot to the very edge; the column itself still ends 16 px up.
+    const wantBottom = (game === "whack" || game === "clayshoot") && !(app.lowest > 0) ? 0 : ARCADE_BOTTOM_PX;
+    if (Math.abs(IPHONE11_APP.screenH - lowest - wantBottom) > 0.5) problems.push(`${at}: ${app.lowest > 0 ? "lowest control" : "arena box"} ends ${(IPHONE11_APP.screenH - lowest).toFixed(1)} px above the bottom of the screen (want exactly ${wantBottom})`);
     if (!safari.arena || !app.arena || Math.abs(app.arena.w - safari.arena.w) > 0.5 || Math.abs(app.arena.h - safari.arena.h) > 0.5) problems.push(`${at}: arena ${app.arena?.w.toFixed(1)}x${app.arena?.h.toFixed(1)}, not Safari's ${safari.arena?.w.toFixed(1)}x${safari.arena?.h.toFixed(1)} on the same phone`);
     for (const c of app.clips)
       if (c.clip.bottom < c.bottom - 0.5) problems.push(`${at}: ${c.what} (ends ${c.bottom.toFixed(1)} px down) is cut ${(c.bottom - c.clip.bottom).toFixed(1)} px short by ${c.clip.by} (ends ${c.clip.bottom.toFixed(1)} px down)`);
