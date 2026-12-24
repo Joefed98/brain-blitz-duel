@@ -71,6 +71,8 @@ import { drawStormWatched, STORM_WORLD_H, STORM_WORLD_W } from "@/lib/arcade/sto
 import { tiltArtGame } from "@/lib/arcade/tiltArt.renderer";
 import { btArtDraw } from "@/lib/arcade/ballTrackArt.renderer";
 import { whackArtGame } from "@/lib/arcade/whack.renderer";
+import { WHACK_REV_AGREED } from "@/lib/arcade/whack";
+import { whackFairArtGame } from "@/lib/arcade/whackFair.renderer";
 import { clayArtGameFor } from "@/lib/arcade/clayShoot.renderer";
 import { drawTenDrop } from "@/lib/arcade/tenDrop.renderer";
 import { wordfallArtGame } from "@/lib/arcade/wordfall.renderer";
@@ -142,7 +144,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   burst: (p) => burstArtGameFor(rev(p, "burstRev")).draw as Draw,
   swing: () => swingArtGame.draw as Draw,
   tilt: () => tiltArtGame.draw as Draw,
-  whack: () => whackArtGame.draw as Draw,
+  whack: (p) => (rev(p, "whackRev") === WHACK_REV_AGREED ? whackFairArtGame : whackArtGame).draw as Draw,
   clayshoot: (p) => clayArtGameFor(rev(p, "clayRev"), p.type === "clayshoot" ? p.pullLevel : undefined).draw as Draw,
   // Number polish (#47): the live Tenfall board draws through drawTenDrop on the presentation clock.
   tendrop: () =>
