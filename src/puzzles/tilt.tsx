@@ -2,10 +2,11 @@ import { directionOf, heldHorizontal } from "@/lib/desktop";
 import { FrameStill } from "@/components/puzzles/FrameStill";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { tiltArenaSceneFor, tiltArtGameFor, tiltShowsFinish, WALNUT_TABLE_EDGE, TILT_LEAN_FINISH_MS, TILT_PAD_CX, TILT_PAD_CY, TILT_PAD_R, TILT_PAD_REACH } from "@/lib/arcade/tiltArt.renderer";
-import { tableStageGame, tiltBench, tiltDusk, TILT_BENCH, TILT_FINISH_MS, type TableStage } from "@/lib/arcade/tiltTable.renderer";
-import { tableView } from "@/lib/arcade/tiltTable";
+import { tableStageGame, tiltBench, tiltDusk, TILT_BENCH, TILT_FINISH_MS } from "@/lib/arcade/tiltTable.renderer";
+import { tableStage, tableView } from "@/lib/arcade/tiltTable";
 import { useArenaMount } from "@/lib/gameFrame/arena";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { tiltSounds } from "@/lib/fx/gameSounds";
 import { useMemo, useRef } from "react";
@@ -45,6 +46,8 @@ function IntroExample() {
 
 /** The stamps before the walnut table draw their scene once. */
 const noKey = () => 0;
+/** The bench is painted again when its art arrives and when the stage's size is known. */
+const benchKey = () => `${strategyArtVersion()}|${Math.round(tableStage.height)}`;
 
 /** Desktop keys: px a tick of the virtual finger (a steady finger drag). */
 const TILT_KEY_PX = 4;
@@ -77,14 +80,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // A computer's slot is wider than the world, so there the world keeps its own shape (its HUD band sizes it: hudBands.ts).
   const { arena } = useArenaMount();
   const roundEnd = useRoundEnd("tilt");
-  const stage = useRef<TableStage>({ width: 0, height: 0 });
   const game = useMemo(() => {
     const art = tiltArtGameFor(data?.tiltRev, data?.level);
-    return table ? tableStageGame(art, stage.current) : art;
+    return table ? tableStageGame(art, tableStage) : art;
   }, [data?.tiltRev, data?.level, table]);
   /** A touch on the table's stage, in the pad's own units: the thumb leans as far for the same distance as it always has. */
   const tableLean = (kind: "down" | "move", x: number, y: number) => {
-    const { width, height } = stage.current;
+    const { width, height } = tableStage;
     if (!width) return null;
     const at = { x: (x * width) / TILT_WORLD_W, y: (y * height) / worldH };
     const { pad } = tableView(width, height);
@@ -105,7 +107,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       wholeSlot={table}
       scene={table ? tiltBench : tiltArenaSceneFor(data?.tiltRev)}
       {...(table && roundEnd ? { ambient: tiltDusk } : {})}
-      sceneKey={table ? strategyArtVersion : noKey}
+      sceneKey={table ? benchKey : noKey}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -202,6 +204,13 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
+/** The box's signed line: the mazes cleared out of those dealt, both stored. */
+function mazeLine({ extra }: StoredRun): string | null {
+  const done = extra["mazes"], all = extra["totalMazes"];
+  if (typeof done !== "number" || typeof all !== "number") return null;
+  return done >= all ? `All ${all} mazes cleared.` : `${done} of ${all} mazes cleared.`;
+}
+
 /** The seed is generated on the server; every run is replayed there for scoring. */
 export const tiltPuzzle: PuzzleDefinition = {
   key: "tilt",
@@ -216,6 +225,7 @@ export const tiltPuzzle: PuzzleDefinition = {
     // The page's own reading: every maze done before the clock runs out. An older deal keeps its own end.
     outcome: (state) => (!state.plate ? null : state.mazes >= state.list.length ? { result: "win" } : { result: "loss", cause: "clock" }),
     finishMs: TILT_FINISH_MS,
+    line: mazeLine,
     Box: TiltBox,
     boxParts: TILT_BOX_PARTS,
   }),

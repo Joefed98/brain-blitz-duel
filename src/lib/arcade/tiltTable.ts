@@ -72,7 +72,7 @@ export function tableView(W: number, H: number, play = true): TableView {
     const board = unit * 2 * HR;
     const midY = play ? head + board / 2 : H / 2;
     const cam = fitCamera(W, H, midY, (W - unit * 2 * HW) / 2);
-    const y = tall ? midY + board / 2 + r + (H - r - (midY + board / 2 + r)) * 0.62 : H - r - 1;
+    const y = tall ? midY + board / 2 + r + (H - r - (midY + board / 2 + r)) * 0.718 : H - r - 1;
     const g = r ? unproject(cam, W / 2, y, TABLE.bench + 0.25) : null;
     v = { W, H, unit, midY, cam, pad: { x: W / 2, y, r }, padAt: g ?? [0, TABLE.bench, HR + 2] };
     if (views.size > 12) views.clear();
@@ -411,4 +411,16 @@ let last = { done: 0, all: 4 };
 export const noteTableCount = (done: number, all: number): void => {
   if (last.done !== done || last.all !== all) last = { done, all };
 };
+/** The live stage's own canvas size, px: the stage fills its slot, so a touch is turned back into px through it. */
+export interface TableStage {
+  width: number;
+  height: number;
+}
+export const tableStage: TableStage = { width: 0, height: 0 };
+/** Both live pictures (2D and 3D) note what they were given to draw. */
+export function noteTableStage(stage: TableStage, size: Readonly<TableStage>, s: Readonly<TiltState>): void {
+  stage.width = size.width;
+  stage.height = size.height;
+  noteTableCount(s.mazes, s.list.length);
+}
 export const tableCount = (): Readonly<{ done: number; all: number }> => last;

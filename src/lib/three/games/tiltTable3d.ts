@@ -15,8 +15,9 @@ import {
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { strategyArtUrl } from "@/lib/arcade/strategyArt";
 import type { TiltState } from "@/lib/arcade/tilt";
+import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
 import { drawTableOver, TILT_TONES, tableEnd } from "@/lib/arcade/tiltTable.renderer";
-import { knobAt, mazeNow, pipAt, TABLE, tableMaze, tableMemory, tableNow, tableView, WALL, type TableMaze, type TableNow, type TableView } from "@/lib/arcade/tiltTable";
+import { knobAt, mazeNow, noteTableStage, pipAt, TABLE, tableMaze, tableMemory, tableNow, tableStage, tableView, WALL, type TableMaze, type TableNow, type TableView } from "@/lib/arcade/tiltTable";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import { loadProps, type PropSet } from "../loader";
@@ -427,6 +428,7 @@ export class TiltTableView implements ThreeView<TiltState> {
 
   draw(state: Readonly<TiltState>, size: CanvasSize, ratio: number): void {
     if (!this.walnut) this.loadWalnut();
+    noteTableStage(tableStage, size, state);
     const v = (this.view = tableView(size.width, size.height));
     const end = tableEnd(state);
     const now = (this.now = tableNow(state, this.mem));
@@ -442,8 +444,7 @@ export class TiltTableView implements ThreeView<TiltState> {
         this.table.add(bezel, jewel);
       }
     }
-    const level = 1 - end.level;
-    this.table.rotation.set(now.lean.z * level, 0, -now.lean.x * level);
+    this.table.rotation.set(now.lean.z, 0, -now.lean.x);
     const come = 1 - now.arrive;
     this.maze!.position.y = -0.5 * come * come;
     now.balls.forEach((b, i) => {
@@ -485,7 +486,7 @@ export class TiltTableView implements ThreeView<TiltState> {
     }
     const [kx, kz] = knobAt(state);
     this.knob.scale.setScalar(r);
-    this.knob.position.set(v.padAt[0] + kx * r * level, TABLE.bench + 0.25, v.padAt[2] + kz * r * level);
+    this.knob.position.set(v.padAt[0] + kx * r, TABLE.bench + 0.25, v.padAt[2] + kz * r);
     for (const l of this.sun) l.light.intensity = l.full * (1 - end.dark * 0.6);
     this.host.scene.environmentIntensity = this.env * (1 - end.dark * 0.5);
     if (this.host.software) liteMaterials(this.host.scene);
@@ -506,6 +507,7 @@ export class TiltTableView implements ThreeView<TiltState> {
 
   overlay(ctx: Ctx, state: Readonly<TiltState>, size: CanvasSize): void {
     if (this.now && this.view) drawTableOver(ctx, state, size, this.view, this.now, true);
+    drawBoxDim(ctx, "tilt", performance.now());
   }
 
   dispose(): void {

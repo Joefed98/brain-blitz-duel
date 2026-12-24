@@ -1,42 +1,49 @@
 # Tilt (`tilt`): differences left
 
-Compared with `docs/design/signed-dec-2026/tilt/` at 390x844 and 375x667 on 24 Dec 2026.
-Sheets: `docs/design/build-sheets-dec-2026/tilt/` (`390-play-finish.jpg`, `375-play-finish.jpg`, `box.jpg`, `play-clip.jpg`,
-`3d-view-390x844.jpg`, `desktop-1280x800.jpg`). Drawing code: `src/lib/arcade/tiltTable.ts` (layout and motion),
-`tiltTable.renderer.ts` (2D), `src/lib/three/games/tiltTable3d.ts` (3D), `src/puzzles/tiltBox.tsx`. New look for `tiltRev` 15
-only; older rounds keep their disc.
+Compared with `docs/design/signed-dec-2026/tilt/` at 390x844 and 375x667, second pass, 24 Dec 2026.
+Sheets: `docs/design/build-sheets-dec-2026/tilt/` (`look-*.jpg`, `finish-*.jpg`, `box-*.jpg` made by
+`bun scripts/shots/signed-compare.ts tilt` on a played run; `3d-view-390x844.jpg` is the 3D view). Drawing code:
+`src/lib/arcade/tiltTable.ts` (layout and motion), `tiltTable.renderer.ts` (2D), `src/lib/three/games/tiltTable3d.ts` (3D),
+`src/puzzles/tiltBox.tsx`. New look for `tiltRev` 15 only; older rounds keep their disc.
 
-Most visible first.
+## Left, already decided
 
-1. **The mazes are the game's, not the picture's.** Signed: a 9 by 13 maze that fills the table. Build: the dealt mazes, which
-   are 11 to 15 cells across and cut to a round. They fill the table's width and leave plain floor above and below, a
-   shade darker so the way through reads. Filling the table needs newly dealt mazes, so a new stamp.
-2. **Marbles are smaller.** Signed about 31 px at 390 wide; build 20 to 27 px, larger on the smaller mazes. They are the same
-   share of a cell as in the picture (and as the sim's marble), so they grow only with fewer cells across.
-3. **Holes are smaller.** Signed: nearly a cell across. Build: half a cell, with the same pale rim, because that is where the
-   sim catches a marble. A bigger drawn hole would show a marble rolling over it. Needs a stamp.
-4. **The green plate is smaller** for the same reason: it is drawn at the size the sim catches a marble.
-5. **2D or 3D.** The finals list Tilt as 3D. The 3D view is built from the mockup's own scene and models, and works, but the
-   app's 3D switch is off for every game (`src/config/threeConfig.ts`), so players see the 2D picture. That is drawn through
-   the same camera with the same table, walls, dip and marbles. It is a little flatter: no reflections on the brass, softer
-   table shadow, plainer key and gates.
-6. **Finish threads start from where the marbles are.** In the dealt mazes both cups are often on the same side, so the two
-   threads run close together. The order and the colours are as signed.
-7. **The pad's ball goes back to the middle in the finishes**, and the table levels, because the thumb has let go. Signed:
-   both stay leaned.
-8. **Loss with both marbles out:** each gets its own cold line, one down each side. No signed picture.
-9. **Performance box line.** The words come from the shared sequence. "3 mazes cleared. Amber home." can only show if the
-   shared line says it.
-10. **Performance box names.** Signed "Maze progress" shows the stored part "Mazes".
-11. **Performance box dial.** One ball for each maze dealt: three on Easy and Normal, four on Hard and Expert (signed: four).
-12. **375x667.** The table is 336 px wide (signed 340) and the pad sits 8 px higher.
-13. **Desktop.** No signed picture. The bench runs on to both sides; the table and the pad are drawn whole (the old crop is gone).
+1. **The mazes are the game's, not the picture's** (Joe, 24 Dec: keep the dealt mazes, drawn in the signed style). Signed: a
+   9 by 13 maze that fills the table. Build: the dealt mazes, 11 to 15 cells across and cut to a round, with plain floor
+   above and below. Because of that:
+   - marbles are 20 to 27 px, signed about 31 (the same share of a cell);
+   - holes and the green plate are about half a cell, signed nearly a whole one. That is where the sim catches a marble, so a
+     bigger drawn hole would show a marble rolling over it.
+2. **3D or 2D.** The 3D table is built from the mockup's own scene and models. Joe switched 3D on across the app on 24 Dec;
+   the foundations session flips it (`src/config/threeConfig.ts`), and until then players see the 2D table.
 
-14. **Slow phones.** When the app steps its effects down, the table's shadow stays where the level table's falls and the floor
-    is laid a little more coarsely. The dip, the walls and the marbles are the same.
+## Left, because the game or a shared rule sets it
 
-Finishes and box: played in the real app through the shared round-end sequence, each end reached by a played run
-(`scripts/shots/round-ends/tilt.ts`), and laid beside the signed pictures in `finish-*.jpg` and `box-*.jpg` by
-`bun scripts/shots/signed-compare.ts tilt`. The box's line is the stored one ("3 of 3 mazes"; signed "All 4 mazes cleared.").
+3. **375x667: the pad sits 8 px higher.** The app keeps every control 16 px clear of the screen's foot. At 390x844 the pad
+   measures the same as the signed one, to the pixel.
+4. **Finish threads start from the dealt cups.** Two cups close together now send their threads out to opposite sides.
+5. **Loss line in the box** says "3 of 4 mazes cleared.", signed "3 mazes cleared. Amber home.": which marble was home is not
+   stored.
+6. **Box name.** "Maze progress" shows the stored part "Mazes" (Joe, 24 Dec: boxes show only the parts the server stores).
+7. **Box dial.** One ball for each maze dealt: three on Easy and Normal, four on Hard and Expert (signed: four).
+8. **No signed picture for:** a loss with both marbles out (each gets its own cold line, one down each side), and desktop.
+9. **Slow phones.** When the app steps its effects down, the table's shadow stays where the level table's falls and the
+   floor is laid a little more coarsely. The dip, the walls and the marbles are the same.
+
+Nothing here needs painted art.
+
+## Struck on this pass (the sheets show they match)
+
+- ~~The table levels and the pad's ball goes back to the middle in the finishes.~~ Both stay leaned, as signed.
+- ~~2D table: no reflection on the brass, softer shadow, larger corner straps.~~
+- ~~Finish beats earlier or later than the signed clip; threads gathered up instead of held.~~
+- ~~375x667: table narrower than signed.~~ Measured again on the sheet: the same width.
+- ~~Performance box line.~~ "All 4 mazes cleared.", from the stored count.
+- ~~Table behind the box not dimmed.~~
+- ~~A faint line across the bench under the pad~~, where two layers met.
+- ~~375x667: a bright strip along the foot in the loss finish and the boxes~~, where the dimming stopped short.
+- ~~390x844: the pad too low.~~
+
+Also fixed: in the 3D view the pad did not answer a touch, because only the 2D view recorded the stage's size.
 
 Not checked here: a live room, and any phone.

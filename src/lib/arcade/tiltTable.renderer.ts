@@ -10,6 +10,7 @@
  * and never written to.
  */
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import { boxDim, boxDimFill, drawBoxDim } from "@/lib/arcade/strategyBoxDim";
 import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
 import { reducedMotion } from "./art.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
@@ -17,7 +18,7 @@ import { seaDeviceScale } from "./seas.renderer";
 import { arcadeReducedLevel } from "@/lib/fx/lowEnd";
 import { strategyArtVersion, strategyImage } from "./strategyArt";
 import type { TiltState } from "./tilt";
-import { knobAt, noteTableCount, onTable, PAR_AT, parText, pipAt, TABLE, tableMemory, tableNow, tableView, WALL, type Lean, type TableBall, type TableMaze, type TableMemory, type TableNow, type TableView } from "./tiltTable";
+import { knobAt, noteTableStage, onTable, PAR_AT, parText, pipAt, TABLE, tableMemory, tableNow, tableStage, tableView, WALL, type Lean, type TableBall, type TableMaze, type TableMemory, type TableNow, type TableStage, type TableView } from "./tiltTable";
 
 type Ctx = CanvasRenderingContext2D;
 type P = { x: number; y: number };
@@ -34,6 +35,8 @@ export const TILT_BENCH = "#2E180D";
 
 /** The finishes' lengths, ms (the signed clips' own). */
 export const TILT_FINISH_MS = { win: 4000, loss: 4000 } as const;
+/** The signed clips put the box up at 4.25 s: their clock is run a little quicker to fit. Every beat below is in the clip's seconds. */
+const TILT_CLIP_S = 4.25;
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -63,16 +66,15 @@ function layer(w: number, h: number, opaque = false): { el: HTMLCanvasElement; c
 
 /* ================================ The end of the round ================================ */
 
-/** Where the finish has got to: how far (0 to 1), how level the table is again, and how dark the room. */
+/** Where the finish has got to: how far (0 to 1), and how dark the room. The table stays leaned as the last moment left it. */
 export interface TableEnd {
   on: boolean;
   won: boolean;
   p: number;
-  level: number;
   dark: number;
 }
-const PLAYING: TableEnd = { on: false, won: false, p: 0, level: 0, dark: 0 };
-export const tableEndAt = (won: boolean, p: number): TableEnd => ({ on: true, won, p, level: smooth(0, 0.12, p), dark: won ? 0 : smooth(0.1, 0.3, p) });
+const PLAYING: TableEnd = { on: false, won: false, p: 0, dark: 0 };
+export const tableEndAt = (won: boolean, p: number): TableEnd => ({ on: true, won, p, dark: won ? 0 : smooth(0.12, 0.42, p * TILT_CLIP_S) });
 /** The live round's own end, from the shared sequence. */
 export function tableEnd(s: Readonly<TiltState>): TableEnd {
   const end = s.ended ? roundEndNow("tilt") : null;
@@ -119,9 +121,12 @@ function paintBench(c: Ctx, x: number, y: number, w: number, h: number, px: numb
   c.fillRect(x, y, w, h);
 }
 
+/** The canvas's own foot in the arena's units: it can stand above the world's (375x667). */
+const stageFoot = (view: ArenaSceneView): number => (Math.abs(tableStage.width - view.worldW * view.scale) < 2 ? tableStage.height / view.scale : view.worldH);
 /** The arena's scene: the bench runs on to the screen's edges, behind the 3D view and round the 2D picture alike. */
 export function tiltBench(c: Ctx, view: ArenaSceneView): void {
-  const k = 1 / view.scale, v = tableView(view.worldW / k, view.worldH / k);
+  // The canvas fills its slot, so its height is the stage's own, not the world's: the grain must meet at its foot.
+  const k = 1 / view.scale, v = tableView(view.worldW / k, stageFoot(view) / k);
   c.save();
   c.scale(k, k);
   paintBench(c, view.left / k, view.top / k, (view.right - view.left) / k, (view.bottom - view.top) / k, v.pad.x, v.pad.y, Math.max(390, v.W * 0.7));
@@ -156,18 +161,22 @@ function benchOf(v: TableView, play: boolean, dpr: number, lite: boolean): HTMLC
 }
 
 const DUSK = (dark: number): string => `rgba(9,6,16,${(0.56 * dark).toFixed(3)})`; // design-lint-ignore: game art
-/** The clock ran out: the bench past the canvas darkens with the table (drawn outside the canvas only). */
+/** The bench past the canvas darkens with the table: when the clock runs out, and as the box comes up (outside the canvas only). */
 export const tiltDusk: ArenaAmbient = {
   region: "all",
   draw: (c, view) => {
     const end = roundEndNow("tilt");
-    if (!end || end.outcome.result === "win") return;
-    c.fillStyle = DUSK(tableEndAt(false, end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1).dark);
-    const { left, right, top, bottom, worldW, worldH } = view;
-    c.fillRect(left, worldH, right - left, bottom - worldH);
-    c.fillRect(left, top, -left, worldH - top);
-    c.fillRect(worldW, top, right - worldW, worldH - top);
-    c.fillRect(0, top, worldW, -top);
+    if (!end) return;
+    const at = performance.now(), dim = boxDim(end, at), { left, right, top, bottom, worldW } = view, foot = stageFoot(view);
+    const lost = end.outcome.result === "win" ? null : DUSK(tableEndAt(false, end.phase === "finish" ? roundEndProgress(end, at) : 1).dark);
+    for (const fill of [lost, dim > 0 ? boxDimFill(dim) : null]) {
+      if (!fill) continue;
+      c.fillStyle = fill;
+      c.fillRect(left, foot, right - left, bottom - foot);
+      c.fillRect(left, top, -left, foot - top);
+      c.fillRect(worldW, top, right - worldW, foot - top);
+      c.fillRect(0, top, worldW, -top);
+    }
   },
 };
 
@@ -374,7 +383,7 @@ function drawWalls(d: Draw, t: TableMaze): void {
 
 /** The brass-edged walnut rim: its outer band where the table is raised, its rails, beads and corner straps. */
 function drawFrame(d: Draw): void {
-  const { c, at, v } = d, a = TABLE.across / 2, b = TABLE.down / 2, r = TABLE.rail, y = TABLE.high + 0.045, A = a + r, B = b + r;
+  const { c, at, v, l } = d, a = TABLE.across / 2, b = TABLE.down / 2, r = TABLE.rail, y = TABLE.high + 0.045, A = a + r, B = b + r;
   const ring = (x0: number, z0: number, x1: number, z1: number, h = y): P[] => [at(x0, h, z0), at(x1, h, z0), at(x1, h, z1), at(x0, h, z1)];
   const path = (p: P[], hole?: P[]) => {
     c.beginPath();
@@ -412,8 +421,8 @@ function drawFrame(d: Draw): void {
   // The rails' tops.
   const o = ring(-A, -B, A, B), i = ring(-a, -b, a, b);
   const wood = c.createLinearGradient(o[0]!.x, o[0]!.y, o[2]!.x, o[2]!.y);
-  wood.addColorStop(0, "#A84A22");
-  wood.addColorStop(0.5, "#96401B");
+  wood.addColorStop(0, "#B65A35");
+  wood.addColorStop(0.5, "#A24A26");
   wood.addColorStop(1, "#7E3214");
   path(o, i);
   c.fillStyle = wood;
@@ -421,11 +430,24 @@ function drawFrame(d: Draw): void {
   // Gold beads along both edges: a dark line, the bead, its light.
   const u = v.unit;
   path(ring(-a - 0.05, -b - 0.05, a + 0.05, b + 0.05), ring(-a - r + 0.05, -b - r + 0.05, a + r - 0.05, b + r - 0.05));
-  for (const [w, tone] of [[0.12, "#3E2405"], [0.09, "#A87410"], [0.03, "#E9B53C"]] as const) {
+  for (const [w, tone] of [[0.12, "#3E2405"], [0.09, "#B87E14"], [0.034, "#F6C24A"]] as const) {
     c.strokeStyle = tone;
     c.lineWidth = w * u;
     c.stroke();
   }
+  // The lamp on the brass: a warm light along the left and head rails, and its own reflection on the left one, which slides
+  // along as the table leans.
+  c.fillStyle = "rgba(255,196,118,0.13)";
+  c.beginPath();
+  quad(c, at(-A, y, -B), at(-a, y, -b), at(-a, y, b), at(-A, y, B));
+  quad(c, at(-A, y, -B), at(A, y, -B), at(a, y, -b), at(-a, y, -b));
+  c.fill();
+  const gz = clamp(-0.27 - l.z * 3.2 - l.x * 0.4, -0.8, 0.8) * b, far = 2.6, g0 = at(-a - r, y, gz - far), g1 = at(-a - r, y, gz + far), shine = c.createLinearGradient(g0.x, g0.y, g1.x, g1.y);
+  for (const [stop, alpha] of [[0, 0], [0.3, 0.16], [0.44, 0.5], [0.52, 0.86], [0.6, 0.5], [0.74, 0.16], [1, 0]] as const) shine.addColorStop(stop, `rgba(255,222,190,${alpha})`);
+  c.fillStyle = shine;
+  c.beginPath();
+  quad(c, at(-A, y, gz - far), at(-a, y, gz - far), at(-a, y, gz + far), at(-A, y, gz + far));
+  c.fill();
   // Corner straps, each with its stud.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) flatAt(d, sx * (a + r / 2), y + 0.03, sz * (b + r / 2), (k) => strapPic(k, u * d.dpr));
 }
@@ -445,18 +467,18 @@ function strapPic(c: Ctx, unit: number): void {
   c.drawImage(strapEl.el, -w / 2, -w / 2, w, w);
 }
 function strapArt(c: Ctx): void {
-  const h = TABLE.rail / 2 + 0.03, g = c.createLinearGradient(-h, -h, h, h);
-  g.addColorStop(0, "#F0BC48");
-  g.addColorStop(0.45, "#B98219");
-  g.addColorStop(1, "#8A5F0E");
+  const h = TABLE.rail / 2 - 0.02, g = c.createLinearGradient(-h, -h, h, h);
+  g.addColorStop(0, "#F2BE5A");
+  g.addColorStop(0.45, "#CF9030");
+  g.addColorStop(1, "#A8701A");
   c.fillStyle = g;
   c.fillRect(-h, -h, 2 * h, 2 * h);
-  c.strokeStyle = "#4A2F06";
-  c.lineWidth = 0.03;
+  c.strokeStyle = "#7A4C0E";
+  c.lineWidth = 0.025;
   c.strokeRect(-h, -h, 2 * h, 2 * h);
   c.beginPath();
   c.arc(0, 0, 0.075, 0, TAU);
-  c.fillStyle = "#C28E22";
+  c.fillStyle = "#DDA040";
   c.fill();
   c.stroke();
 }
@@ -496,11 +518,11 @@ function shadowPic(): HTMLCanvasElement | null {
   if (softEl) return softEl;
   const made = layer(256, 256);
   if (!made) return null;
-  made.c.fillStyle = "rgba(14,4,0,0.075)";
-  for (let n = 0; n < 14; n++) {
-    const e = 28 + 9 - n * 1.6;
+  made.c.fillStyle = "rgba(16,5,0,0.17)";
+  for (let n = 0; n < 6; n++) {
+    const e = 28 + 3 - n * 1.2;
     made.c.beginPath();
-    made.c.roundRect(e, e, 256 - 2 * e, 256 - 2 * e, Math.max(2, 14 - n));
+    made.c.roundRect(e, e, 256 - 2 * e, 256 - 2 * e, Math.max(2, 6 - n));
     made.c.fill();
   }
   return (softEl = made.el);
@@ -777,7 +799,7 @@ function drawBall(d: Draw, b: TableBall): void {
 /* ================================ The pad ================================ */
 
 /** The brass-ringed pad on the bench, its gold ball pushed the way the table leans. */
-function drawPad(c: Ctx, v: TableView, s: Readonly<TiltState>, level: number): void {
+function drawPad(c: Ctx, v: TableView, s: Readonly<TiltState>): void {
   const { x, y, r } = v.pad;
   if (!r) return;
   const img = strategyImage("tilt-pad"), ball = strategyImage("tilt-knob");
@@ -803,7 +825,7 @@ function drawPad(c: Ctx, v: TableView, s: Readonly<TiltState>, level: number): v
     }
     c.stroke();
   }
-  const [kx, ky] = knobAt(s), bx = x + kx * r * level, by = y + ky * r * level, br = r * 0.29;
+  const [kx, ky] = knobAt(s), bx = x + kx * r, by = y + ky * r, br = r * 0.29;
   if (ball) c.drawImage(ball, bx - br * 1.5, by - br * 1.5, br * 3, br * 3);
   else {
     const g = c.createRadialGradient(bx - br * 0.3, by - br * 0.4, br * 0.1, bx, by, br);
@@ -936,7 +958,7 @@ function drawPar(c: Ctx, p: P, k: number, words: string, gone: boolean): void {
  * rim's head, and the end of the round. `end` null: the live round's own (the shared sequence).
  */
 export function drawTableOver(c: Ctx, s: Readonly<TiltState>, size: CanvasSize, v: TableView, now: TableNow, _over3d = false, given: TableEnd | null = null): void {
-  const end = given ?? tableEnd(s), level = 1 - end.level, l: Lean = { x: now.lean.x * level, z: now.lean.z * level };
+  const end = given ?? tableEnd(s), l = now.lean;
   const at = (x: number, y: number, z: number) => onTable(v, l, x, y, z), k = v.unit / 38, t = now.t, all = s.list.length;
   t.gates.forEach((g, i) => {
     const o = now.gates[i]!;
@@ -956,22 +978,22 @@ export function drawTableOver(c: Ctx, s: Readonly<TiltState>, size: CanvasSize, 
     c.fillStyle = DUSK(end.dark);
     c.fillRect(-1, -1, size.width + 2, size.height + 2);
   }
-  const won = end.on && end.won, p = end.p, lastLit = won ? smooth(0.62, 0.7, p) : 1;
+  const won = end.on && end.won, sec = end.p * TILT_CLIP_S, lastLit = won ? smooth(1.4, 1.6, sec) : 1;
   if (end.on) {
-    if (won) rimLight(c, at, k, smooth(0.08, 0.42, p), 0.5 + 0.5 * (1 - smooth(0.62, 0.9, p)), true);
-    else rimLight(c, at, k, 1 - smooth(0.06, 0.38, p), smooth(0, 0.04, p), false);
+    if (won) rimLight(c, at, k, clamp((sec - 0.3) / 1.1), 0.5 + 0.5 * (1 - smooth(1.5, 2.1, sec)), true);
+    else rimLight(c, at, k, 1 - clamp((sec - 0.3) / 1.2), smooth(0, 0.1, sec), false);
     // The marbles keep their light whatever the room does.
     const d: Draw = { c, v, l, dpr: seaDeviceScale(c), at };
     for (const b of now.balls) {
       const q = at(b.x, b.y, b.z);
-      glow(c, q.x, q.y, 24 * k * t.q, b.blue ? CYAN : GOLD, 0.5 * (won || b.home ? smooth(0.12, 0.3, p) : smooth(0.4, 0.5, p)));
+      glow(c, q.x, q.y, 24 * k * t.q, b.blue ? CYAN : GOLD, 0.5 * smooth(0.25, 0.6, sec));
       drawBall(d, b);
     }
-    (won ? winLight : lossLight)(c, s, now, at, k, p);
+    (won ? winLight : lossLight)(c, s, now, at, k, sec);
   }
   for (let n = 0; n < Math.min(all, s.mazes); n++) {
     const q = pipAt(n, all), g = at(...q), on = won && n === all - 1 ? lastLit : 1;
-    glow(c, g.x, g.y, (13 + (won ? 5 * smooth(0.6, 0.74, p) : 0)) * k, GOLD, 0.8 * on);
+    glow(c, g.x, g.y, (13 + (won ? 5 * smooth(1.4, 1.7, sec) : 0)) * k, GOLD, 0.8 * on);
     if (end.on && on > 0) disc(c, 2.6 * k, `rgba(255,243,196,${0.9 * on})`, g.x, g.y); // design-lint-ignore: game art
   }
   drawPar(c, at(...PAR_AT), Math.max(0.55, k), parText(s), parText(s) === "—");
@@ -1004,34 +1026,37 @@ function rimLight(c: Ctx, at: At, k: number, far: number, a: number, sparks: boo
 }
 
 /**
- * Every maze done: light runs round the brass rim from the head both ways, each marble is ringed where it settles in its
- * cup, then a thread of its light runs from each cup to the last jewel in the foot, which lights; the rim stays lit.
+ * Every maze done: each marble is ringed where it settled in its cup, light runs round the brass rim from the head both
+ * ways and lights the last jewel in the foot, then a thread of each marble's light runs to that jewel and holds; the rim
+ * stays lit. `t` is the clip's seconds.
  */
-function winLight(c: Ctx, s: Readonly<TiltState>, now: TableNow, at: At, k: number, p: number): void {
-  const all = s.list.length, foot = at(...pipAt(all - 1, all));
+function winLight(c: Ctx, s: Readonly<TiltState>, now: TableNow, at: At, k: number, t: number): void {
+  const all = s.list.length, foot = at(...pipAt(all - 1, all)), fade = 1 - smooth(3.5, 3.85, t);
+  const qs = now.balls.map((b) => at(b.x, b.y, b.z));
+  // Two cups side by side: their threads swing wider apart, one to each side.
+  const near = qs.length > 1 && Math.hypot(qs[0]!.x - qs[1]!.x, qs[0]!.y - qs[1]!.y) < 90 * k;
   now.balls.forEach((b, i) => {
-    const q = at(b.x, b.y, b.z), r = now.t.cups[i]!.r * k * 38 * 1.04, on = smooth(0.12 + i * 0.05, 0.2 + i * 0.05, p), tone = b.blue ? CYAN : "#FFD978"; // design-lint-ignore: game art
+    const q = qs[i]!, r = now.t.cups[i]!.r * k * 38 * 1.04, on = smooth(0.25, 0.45, t), tone = b.blue ? CYAN : "#FFD978"; // design-lint-ignore: game art
     halo(c, q, r, tone, on, k);
-    spark(c, q.x + r * 0.8, q.y - r * 0.85, 5 * k, "#FFFFFF", on * (0.6 + 0.4 * Math.sin(p * 40 + i * 2))); // design-lint-ignore: game art
-    // The thread to the last jewel: out from the cup, then gathered up behind itself.
-    const path = bow(q, foot, b.blue ? 0.22 : -0.2), a = smooth(0.4 + i * 0.03, 0.62, p), z = smooth(0.62, 0.8, p), pts = part(path, z, a);
-    beam(c, pts, tone, 2 * k, 1);
-    const head = pts[pts.length - 1];
-    if (head && a < 1) spark(c, head.x, head.y, 8 * k, PALE, 1);
+    spark(c, q.x + r * 0.8, q.y - r * 0.85, 5 * k, "#FFFFFF", on * (0.6 + 0.4 * Math.sin(t * 9 + i * 2))); // design-lint-ignore: game art
+    const path = bow(q, foot, (b.blue ? 0.22 : -0.22) * (near ? 1.5 : 1)), reach = part(path, 0, clamp((t - 1.9) / (b.blue ? 1.1 : 0.9)));
+    beam(c, reach, tone, 2 * k, fade);
+    const head = reach[reach.length - 1];
+    if (head && t < (b.blue ? 3 : 2.8)) spark(c, head.x, head.y, 8 * k, PALE, 1);
   });
-  const flash = smooth(0.6, 0.66, p) * (1 - smooth(0.7, 0.9, p));
+  const flash = Math.max(smooth(1.35, 1.5, t) * (1 - smooth(1.65, 2, t)), smooth(2.7, 3, t) * fade);
   glow(c, foot.x, foot.y, 40 * k, GOLD, flash);
   spark(c, foot.x, foot.y, 14 * k, PALE, flash);
 }
 
 /**
- * The clock ran out: the rim's gold draws back up to its head and goes, and a cold line runs down the rim and in to the
- * marble that never got home. Threads of gold then carry each cleared maze's light up to the marble that did.
+ * The clock ran out: the room darkens, the rim's gold draws back up to its head and goes, and a cold line runs down the rim
+ * and in to the marble that never got home. Threads of gold then carry each cleared maze's light up to the marble that did.
  */
-function lossLight(c: Ctx, s: Readonly<TiltState>, now: TableNow, at: At, k: number, p: number): void {
+function lossLight(c: Ctx, s: Readonly<TiltState>, now: TableNow, at: At, k: number, t: number): void {
   const w = TABLE.across / 2 + TABLE.rail * 0.5, h = TABLE.down / 2 + TABLE.rail * 0.5;
   const out = now.balls.filter((b) => !b.home), home = now.balls.filter((b) => b.home);
-  const cold = smooth(0.18, 0.5, p);
+  const cold = clamp((t - 0.95) / 0.75);
   out.forEach((b, i) => {
     // The nearer side of the rim; two marbles out take a side each.
     const side = out.length > 1 ? (i === (out[0]!.x <= out[1]!.x ? 0 : 1) ? -1 : 1) : b.x > 1.2 ? 1 : -1;
@@ -1039,19 +1064,20 @@ function lossLight(c: Ctx, s: Readonly<TiltState>, now: TableNow, at: At, k: num
     const pts = part([at(side * w, 0.7, -h), at(side * w, 0.7, b.z), edge], 0, cold), head = pts[pts.length - 1];
     beam(c, pts, CYAN, 1.9 * k, 0.95);
     if (head && cold > 0 && cold < 1) spark(c, head.x, head.y, 8 * k, "#E9FBFF", 1); // design-lint-ignore: game art
-    const on = smooth(0.44, 0.52, p);
-    halo(c, q, r, "#D9F8FF", on, k); // design-lint-ignore: game art
+    halo(c, q, r, "#D9F8FF", smooth(0.25, 0.45, t), k); // design-lint-ignore: game art
   });
   const done = Math.min(s.mazes, s.list.length), one = home[0];
   if (one) {
-    const cup = now.t.cups[one.blue ? 0 : 1]!, q = at(one.x, one.y, one.z), r = cup.r * k * 38 * 1.04, on = smooth(0.2, 0.32, p);
+    const cup = now.t.cups[one.blue ? 0 : 1]!, q = at(one.x, one.y, one.z), r = cup.r * k * 38 * 1.04, on = smooth(0.25, 0.45, t), fade = 1 - smooth(3.55, 3.85, t);
     for (let n = 0; n < done; n++) {
-      const foot = at(...pipAt(n, s.list.length)), path = bow(foot, q, (n - (done - 1) / 2) * 0.16 || 0.02), a = smooth(0.52 + n * 0.03, 0.74 + n * 0.03, p), z = smooth(0.76 + n * 0.02, 0.94, p), pts = part(path, z, a), head = pts[pts.length - 1];
-      beam(c, pts, "#FFD978", 1.8 * k, 1); // design-lint-ignore: game art
-      if (head && a < 1) spark(c, head.x, head.y, 7 * k, PALE, 1);
+      const foot = at(...pipAt(n, s.list.length)), from = 1.85 + n * 0.15, far = clamp((t - from) / 0.95);
+      const pts = part(bow(foot, q, (n - (done - 1) / 2) * 0.2 || 0.02), 0, far), head = pts[pts.length - 1];
+      beam(c, pts, "#FFD978", 1.8 * k, fade); // design-lint-ignore: game art
+      if (head && far < 1) spark(c, head.x, head.y, 7 * k, PALE, 1);
+      glow(c, foot.x, foot.y, 22 * k, GOLD, 0.6 * smooth(from - 0.1, from + 0.2, t) * fade);
     }
-    const lift = done ? smooth(0.74, 0.86, p) : 0;
-    glow(c, q.x, q.y, r * 2.2, "#FFC25A", 0.3 * lift * (1 - smooth(0.9, 1, p)) * on); // design-lint-ignore: game art
+    const lift = done ? smooth(2.6, 3, t) * fade : 0;
+    glow(c, q.x, q.y, r * 2.2, "#FFC25A", 0.3 * lift * on); // design-lint-ignore: game art
     halo(c, q, r, "#FFD978", on, k); // design-lint-ignore: game art
     spark(c, q.x + r * 0.8, q.y - r * 0.85, 5 * k, "#FFFFFF", on); // design-lint-ignore: game art
   }
@@ -1077,7 +1103,7 @@ export interface TablePicture {
   still?: boolean;
 }
 /** Everything under the gates and the rolling marbles: the bench, the pad, the floor and what lies on it, the rim and the walls. */
-function paintTable(d: Draw, s: Readonly<TiltState>, size: CanvasSize, now: TableNow, level: number, play: boolean, onBench: boolean): void {
+function paintTable(d: Draw, s: Readonly<TiltState>, size: CanvasSize, now: TableNow, play: boolean, onBench: boolean): void {
   const { c, v, l, dpr } = d, { t } = now;
   // Reduced effects (a slow phone): the shadow is part of the bench and no longer moves with the lean, and the floor's mesh is coarser.
   const lite = play && onBench && arcadeReducedLevel() > 0;
@@ -1087,7 +1113,7 @@ function paintTable(d: Draw, s: Readonly<TiltState>, size: CanvasSize, now: Tabl
     else paintBench(c, 0, 0, size.width, size.height, v.pad.x, v.pad.y, Math.max(390, v.W * 0.7));
   }
   if (!lite) drawShadow(d);
-  drawPad(c, v, s, level);
+  drawPad(c, v, s);
   const floor = floorOf(t, v.unit * dpr);
   if (floor) layFlat(c, v, l, floor, 0, lite);
   t.dishes.forEach((p, i) => flatAt(d, p.x, 0.02, p.z, (k) => dishArt(k, now.down[i]!), t.dish));
@@ -1113,13 +1139,13 @@ const steadies = new WeakMap<object, Steady>();
  * While the table is held still (level, or leaned and settled) only the marbles move, so from its second still frame the
  * rest is one kept picture. A slow phone's frame then costs a fraction. False: this frame has to be painted.
  */
-function steadyTable(d: Draw, s: Readonly<TiltState>, size: CanvasSize, now: TableNow, level: number): boolean {
+function steadyTable(d: Draw, s: Readonly<TiltState>, size: CanvasSize, now: TableNow): boolean {
   const { c, v, l, dpr } = d, on = c.canvas as object | null;
   if (!on || typeof document === "undefined" || now.balls.some((b) => b.sunk > 0 && b.sunk < 1)) return false;
   let m = steadies.get(on);
   if (!m) steadies.set(on, (m = { last: "", had: "", t: null, pic: null }));
   // A ten-thousandth of a radian moves the table's edge 0.03 px.
-  const key = [v.W, v.H, dpr, arcadeReducedLevel(), strategyArtVersion(), Math.round(l.x * 1e4), Math.round(l.z * 1e4), level, s.lx, s.ly, now.down, now.keys, now.balls.map((b) => b.home)].join("|");
+  const key = [v.W, v.H, dpr, arcadeReducedLevel(), strategyArtVersion(), Math.round(l.x * 1e4), Math.round(l.z * 1e4), s.lx, s.ly, now.down, now.keys, now.balls.map((b) => b.home)].join("|");
   const still = key === m.last && now.t === m.t;
   m.last = key;
   m.t = now.t;
@@ -1132,7 +1158,7 @@ function steadyTable(d: Draw, s: Readonly<TiltState>, size: CanvasSize, now: Tab
     if (!m.pic || m.pic.el.width !== w || m.pic.el.height !== h) m.pic = layer(w, h, true);
     if (!m.pic) return false;
     m.pic.c.setTransform(w / v.W, 0, 0, h / v.H, 0, 0);
-    paintTable({ ...d, c: m.pic.c }, s, size, now, level, true, true);
+    paintTable({ ...d, c: m.pic.c }, s, size, now, true, true);
     m.had = key;
   }
   c.drawImage(m.pic!.el, 0, 0, size.width, size.height);
@@ -1143,13 +1169,13 @@ function steadyTable(d: Draw, s: Readonly<TiltState>, size: CanvasSize, now: Tab
 export function drawTable(c: Ctx, s: Readonly<TiltState>, size: CanvasSize, o: TablePicture = {}): void {
   const play = o.play !== false, v = tableView(size.width, size.height, play), end = o.end ?? PLAYING;
   const now = tableNow(s, memoryOf(c), o.still || reducedMotion() && play === false);
-  const level = 1 - end.level, l: Lean = { x: now.lean.x * level, z: now.lean.z * level };
+  const l = now.lean;
   const dpr = seaDeviceScale(c);
   const d: Draw = { c, v, l, dpr, at: (x, y, z) => onTable(v, l, x, y, z) };
   c.save();
   c.lineJoin = "miter";
   const { t } = now;
-  if (!play || o.bench === false || !steadyTable(d, s, size, now, level)) paintTable(d, s, size, now, level, play, o.bench !== false);
+  if (!play || o.bench === false || !steadyTable(d, s, size, now)) paintTable(d, s, size, now, play, o.bench !== false);
   t.gates.forEach((_, i) => drawGate(d, t, i, now.gates[i]!.open, now.gates[i]!.locked));
   for (const b of now.balls) if (!b.sunk) drawBall(d, b);
   // The jewels' seats in the rim's foot.
@@ -1167,21 +1193,15 @@ export function drawTable(c: Ctx, s: Readonly<TiltState>, size: CanvasSize, o: T
   c.restore();
 }
 
-/** The live stage's own canvas size, px: the stage fills its slot, so a touch is turned back into px through it. */
-export interface TableStage {
-  width: number;
-  height: number;
-}
 /** tiltRev 15's game as the stage draws it: the table and the pad filling the slot, its finish on the same table. */
 export function tableStageGame(game: ArcadeGame<TiltState, ArcadeInputEvent | null>, stage: TableStage): ArcadeGame<TiltState, ArcadeInputEvent | null> {
   return {
     ...game,
     draw: (c, s, size) => {
-      stage.width = size.width;
-      stage.height = size.height;
-      noteTableCount(s.mazes, s.list.length);
+      noteTableStage(stage, size, s);
       // The bench is painted here just as the arena's scene paints it past this canvas's edges.
       drawTable(c, s, size, { end: tableEnd(s) });
+      drawBoxDim(c, "tilt", performance.now());
     },
   };
 }
