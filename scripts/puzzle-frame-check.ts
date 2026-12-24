@@ -63,7 +63,7 @@ const failures: string[] = [];
 
 // ------------------------------------------------------------------ 2. the live frame
 /** One or more of each category, grid, keypad, pad, drag and no-controls boards. */
-const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "equation", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
+const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
 /** Games whose signed picture has no board tray and no centred board: only the centring, and the frame's own finish that
     is drawn on the tray, are left out for them. */
 const SIGNED_LAYOUT: Record<string, string> = {
@@ -182,6 +182,7 @@ try {
           if (s.covers.length) failures.push(`${where}: the figure slot covers ${s.covers.slice(0, 3).join(", ")}`);
           if (!s.slotFigures.length) failures.push(`${where}: the figure slot shows with nothing in it`);
         }
+        if (s.stripCovers.length) failures.push(`${where}: the count strip covers ${s.stripCovers.slice(0, 3).join(", ")}`);
         if (s.twice.length) failures.push(`${where}: ${s.twice.join(", ")} shows twice on screen`);
         // Down to the home-bar strip (its last 50 px meet the screen's edge colour, as on every screen).
         const [r, g, b] = await colourAt(page, 2, h - 70);

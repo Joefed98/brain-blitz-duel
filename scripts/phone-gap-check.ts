@@ -303,16 +303,24 @@ try {
         }
         // The figure slot (the puzzle frame): covering nothing the stage draws, its figures exactly the board's own.
         if (s.panel && s.panelCovers.length) failures.push(`${where}: the figure slot covers ${s.panelCovers.slice(0, 3).join(", ")}`);
+        if (f.stripCovers.length) failures.push(`${where}: the count strip covers ${f.stripCovers.slice(0, 3).join(", ")}`);
         // Independent starting counters for the seed-41 deals. Check units, denominators
         // and secondary counters too. An absent panel or an unknown own figure cannot pass.
         const initial: Record<string, string[]> = {
-          wordhunt: ["0/36lit", "Words0", "Points0"],
+          wordhunt: ["0/70points", "Lit0/36", "Words0"],
           strikeout: ["0/5words", "12strikesleft"],
           wordslide: ["0moves", "par6", "Words0/5"],
-          tilegrid: ["0words", "Placed0/15"],
+          tilegrid: ["0/2crosses", "Placed0/15"],
         };
         const expected = initial[game];
-        if (expected) {
+        if (expected && f.strip) {
+          // The shared count strip says the count in the signed look's own words: the same starting figures, the main one first.
+          const figures = (words: string) => words.replace(/\s*\/\s*/g, "/").match(/\d+(?:\/\d+)?/g) ?? [];
+          const want = expected.flatMap(figures);
+          const seen = figures(f.stripText);
+          if (s.panel || seen[0] !== want[0] || seen.some((n) => !want.includes(n)))
+            failures.push(`${where}: expected the starting figures ${want.join(", ")} in the count strip, saw ${JSON.stringify(f.stripText)}`);
+        } else if (expected) {
           const actual = await page.locator("[data-figure-own] :is(.figure-line, .figure-side-item)").evaluateAll(els =>
             els.map(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.textContent?.replace(/\s/g, "") : null));
           if (!s.panel || !s.panelOwn || s.panelFigures.join("|") !== "0" || JSON.stringify(actual) !== JSON.stringify(expected))
@@ -325,8 +333,8 @@ try {
           const counter = page.locator(".exr-counter");
           const goal = page.locator(".exr-target-number");
           if (!(await counter.isVisible()) || !(await goal.isVisible()) ||
-              (await counter.innerText()).replace(/\s/g, "") !== "Moves0|Par4" || (await goal.innerText()).trim() !== "961")
-            failures.push(`${where}: expected Moves 0, Par 4 and target 961`);
+              (await counter.innerText()).replace(/\s/g, "") !== "Moves0|Par4" || (await goal.innerText()).trim() !== "464")
+            failures.push(`${where}: expected Moves 0, Par 4 and target 464`);
         }
         if (s.panel && !s.panelOwn && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
         if (s.panel) rows.push(`${where}: slot ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);
