@@ -91,7 +91,7 @@ keep them.
 | `frame.bronze` | 23.4 KB | 55.2 KB | +31.8 KB |
 | `frame.silver` | 24.3 KB | 48.5 KB | +24.2 KB |
 | `frame.gold` | 34.9 KB | 49.4 KB | +14.4 KB |
-| `frame.obsidian` | 22.3 KB | 86.0 KB | +63.7 KB |
+| `frame.obsidian` | 22.3 KB | 81.2 KB | +59.0 KB |
 | `frame.diamond` | 35.7 KB | 97.0 KB | +61.3 KB |
 | `frame.neon-circuit` | 40.5 KB | 108.5 KB | +68.0 KB |
 | `frame.s1-surge` | 44.8 KB | 85.1 KB | +40.3 KB |
@@ -112,5 +112,5 @@ keep them.
 | `card-back.twin-currents` | 0.0 KB | 42.7 KB | +42.7 KB |
 | `avatar-finish.carbon (per avatar)` | 10.1 KB | 13.8 KB | +3.7 KB |
 | `avatar-finish.neon-glow (per avatar)` | 23.6 KB | 31.2 KB | +7.6 KB |
-| Total, items above except avatars | 965 KB | 1821 KB | +857 KB |
+| Total, items above except avatars | 965 KB | 1817 KB | +852 KB |
 | Carbon and Neon Glow, every avatar | 1133 KB | 1505 KB | +373 KB |

@@ -243,8 +243,8 @@ def obsidian(layer=None):
                 wob = rng.uniform(-7, 7)
                 if horizontal:
                     shard(q - away * L / 2, fixed + off, (0 if away > 0 else 180) + wob, L, rng.uniform(4.2, 5.6), glass, z=0.6 + rng.uniform(0, 0.8), lift=0.4, sides=5, spin=rng.uniform(0, 1.2), base=0.35, name="splinter")
-                else:
-                    shard(fixed + off, q - away * L / 2, (-90 if away > 0 else 90) + wob, L, rng.uniform(4.2, 5.6), glass, z=0.6 + rng.uniform(0, 0.8), lift=0.4, sides=5, spin=rng.uniform(0, 1.2), base=0.35, name="splinter")
+                else:  # slimmer and straighter down the sides: a long name needs the width on the smallest match card
+                    shard(fixed + off * 0.78, q - away * L / 2, (-90 if away > 0 else 90) + wob * 0.55, L, rng.uniform(4.2, 5.6) * 0.9, glass, z=0.6 + rng.uniform(0, 0.8), lift=0.4, sides=5, spin=rng.uniform(0, 1.2), base=0.35, name="splinter")
             t += L * 0.62
 
     run(True, 5.6, 14, 288, 150)
@@ -320,10 +320,11 @@ ON_RAIL = ("splinter", "trace")  # pieces that lie on a rail and stay there with
 # How deep the middle crests may hang into the card, top and foot. A match's card drops its title, then the player's
 # number, when a frame leaves too little height (rules.ts miniLayers): 28 units between the two costs it nothing.
 DEPTH = {"frame.obsidian": (14.4, 10.8), "frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (25, None)}
+DOWN = {"frame.obsidian": 30.5}  # how far down the side a corner may stand proud of the rail
 CORNER = {"frame.neon-circuit": 4.5}  # the furthest a frame's corners come in (13 where it isn't said)
 
 
-def fit(before, casing=False, corner=13, depth=(15.0, 10.8)):
+def fit(before, casing=False, corner=13, depth=(15.0, 10.8), down=35.5):
     """Everything modelled since `before`, stood inside the card: a match's card is cut off at its own edge, so a crest
     or a wing past it would lose its head there. The rails stay where they are, on the card's edge; the corners and the
     crests come in, and then any leaf or splinter still past the edge comes in by itself. A `casing` (Bronze) covers the
@@ -374,7 +375,7 @@ def fit(before, casing=False, corner=13, depth=(15.0, 10.8)):
             pin = (W / 2, EDGE)
         else:  # shortened towards its corner until the rails are clear a third of the way down and a quarter across
             pin = (EDGE, EDGE)
-            while k > 0.55 and (((EDGE + (y - EDGE) * k > 35.5) & (EDGE + (x - EDGE) * k > 11)) | ((EDGE + (x - EDGE) * k > 73) & (EDGE + (y - EDGE) * k > 11))).mean() > 0.002:
+            while k > 0.55 and (((EDGE + (y - EDGE) * k > down) & (EDGE + (x - EDGE) * k > 11)) | ((EDGE + (x - EDGE) * k > 73) & (EDGE + (y - EDGE) * k > 11))).mean() > 0.002:
                 k -= 0.01
             pin = (W - EDGE if g[1] else EDGE, EDGE)
         py = -(H - pin[1]) if g[2] else -pin[1]
@@ -410,7 +411,7 @@ def render(item, samples, layer=None, scale=1.0):
     st.render.resolution_x, st.render.resolution_y = round(960 * scale), round(396 * scale)
     before = {o.name for o in bpy.context.scene.objects}
     FRAMES[item][0](layer)
-    fit(before, item == "frame.bronze", CORNER.get(item, 13), DEPTH.get(item, (15.0, 10.8)))
+    fit(before, item == "frame.bronze", CORNER.get(item, 13), DEPTH.get(item, (15.0, 10.8)), DOWN.get(item, 35.5))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "f.png"
         studio.render(out)

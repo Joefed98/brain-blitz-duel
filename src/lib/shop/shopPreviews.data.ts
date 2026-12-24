@@ -35,7 +35,7 @@ export const SHOP_PREVIEWS: Readonly<Record<string, string>> = {
   "celebration.spotlight": "ba99b6db61",
   "frame.diamond": "9246ee1d8e",
   "frame.gold": "a93c5fb51e",
-  "frame.obsidian": "e057e21fa0",
+  "frame.obsidian": "18525df559",
   "game-skin.apex.molten-gold": "6381ac1e74",
   "game-skin.apex.neon-paint": "4f98fead84",
   "game-skin.apex.racing-stripes": "d42f6a5a7d",
