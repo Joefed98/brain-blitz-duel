@@ -78,3 +78,7 @@ Branch `claude/app-screens-dec24`. For Codex, to close small differences. Signed
 1. **"GO!" in cream.** The line in `scripts/moments-countdown-check.tsx` that says the word is `--jz-art-sheen` (white) would change.
 2. **Seeing the board early.** On a phone the board is up to three seconds early at 10 %. In a word or search game a keen eye
    could start looking; computers, reduced effects and solo runs get no early look. Matchmaker is held out.
+3. **One line of no-wrap-check.** It fails on the launch screen with "no single-line text found to judge", because the signed
+   opening has no words (today's has JOULZ). Not changed. `scripts/no-wrap-check.tsx`:
+   - before: `if (judged === 0) problems.push("no single-line text found to judge");`
+   - after: `if (judged === 0 && screen.mode !== "launch") problems.push("no single-line text found to judge");`
