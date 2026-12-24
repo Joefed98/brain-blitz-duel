@@ -110,7 +110,9 @@ export function probeFrame(): FrameSeen {
           .map((el) => (el.textContent ?? el.tagName).trim().slice(0, 24) || el.tagName)
       : [];
   // Pure background decoration may run behind the count strip: no words, no input, and marked decorative (aria-hidden).
+  // Never a canvas: a board painted on one is hidden from screen readers too, and nothing here can read what it paints.
   const decoration = (el: HTMLElement) =>
+    !(el instanceof HTMLCanvasElement) &&
     !(el.textContent ?? "").trim() &&
     !el.getAttribute("aria-label") &&
     !el.closest("a, button, input, select, textarea, label, summary, [role=button], [tabindex], [contenteditable]") &&
