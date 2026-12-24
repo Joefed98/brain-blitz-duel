@@ -129,6 +129,23 @@ const RANGE: Record<string, Readonly<Record<string, readonly [string, string]>>>
   }
 }
 
+/* 2b. Every level's counts are what it deals (24 Dec 2026), for the games whose December deals left the registry's rows. */
+{
+  const COUNTS: Record<string, { count: string; twice?: boolean; exact?: boolean }> = {
+    unblock: { count: "cars", twice: true }, flow: { count: "pairs", twice: true }, iceslide: { count: "holes" }, shikaku: { count: "rects" }, trail: { count: "givens", exact: true },
+  };
+  for (const [game, { count, twice, exact }] of Object.entries(COUNTS)) {
+    for (const level of levelsOf(game).filter((l) => l !== "normal")) {
+      const n = LEVER_NUMBERS[game]!(level);
+      const drawn = n.kind === "board" ? n.marks / (twice ? 2 : 1) : NaN;
+      const dealt = Array.from({ length: DEALS }, (_, i) => DEALT[game]!(withSeededRandom(0x5eed + i, () => generatePuzzle(game as PuzzleType, { level, bankSeed: 0x9e3779b1 + i * 7919 } as Any)))[count]!);
+      const lo = Math.min(...dealt);
+      check(exact ? dealt.every((v) => v === drawn) : drawn <= lo && drawn >= lo - Math.max(2, Math.round(lo * 0.15)), `${game} ${level}: ${count} drawn ${drawn}, dealt ${lo}–${Math.max(...dealt)}`);
+    }
+  }
+  for (const level of levelsOf("safe")) check(/as many tries as you like/.test(LEVER_NUMBERS.safe!(level).label), `safe ${level}: the picture still counts tries`);
+}
+
 /* 3. A level's picture reads its own settings. */
 const SIZE_KEYS = ["cols", "rows", "size", "height"] as const;
 {

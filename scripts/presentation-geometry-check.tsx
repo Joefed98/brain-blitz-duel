@@ -139,6 +139,14 @@ for (const [width, height] of [[390, 700], [375, 667]]) {
       : renderToStaticMarkup(<miniSudokuPuzzle.Reveal puzzle={sudoku} myAnswer={null} myCorrect={false} myReactionAvgMs={null} timeLimitMs={90000} />);
     // The reveal shows two boards, Solution and Yours (the Logic overhaul's reveal, 15 Nov 2026); each is checked.
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Logic overhaul).
+    // Changed 24 Dec 2026 (Joe's standing rule): the intro's example is Killer Sudoku's board since 14 Dec 2026 (its box edges are one line drawing);
+    // an unstamped board, live and on the reveal, keeps the cells' own borders. Before: .sudoku-grid in all three.
+    if (phase === "intro") {
+      assert.equal(root.querySelectorAll(".killer-board > .killer-cell").length, 36);
+      assert.equal(root.querySelector(".killer-box-line")?.getAttribute("d"), "M300 0V600M0 200H600M0 400H600");
+      checks++;
+      continue;
+    }
     const grids = [...root.querySelectorAll(".sudoku-grid")];
     assert.equal(grids.length, phase === "reveal" ? 2 : 1);
     for (const grid of grids) {

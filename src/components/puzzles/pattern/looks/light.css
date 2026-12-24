@@ -48,7 +48,7 @@
 .light-last { opacity: 0; animation: light-last 2300ms ease-in-out; --fx-at: 150ms; }
 .light-escape { opacity: 0.18; animation: light-escape 2900ms ease-in-out; }
 .light-ripple { opacity: 0; animation: light-ripple 2300ms ease-in-out; }
-@keyframes light-gone { from { opacity: 1; } }
+@keyframes light-gone { from { opacity: 1; } to { opacity: 0; } }
 @keyframes light-in { from { opacity: 0; } }
 @keyframes light-wash { 0% { opacity: 0; } 22%, 45% { opacity: 0.44; } 100% { opacity: 0.2; } }
 @keyframes light-fan { 0% { opacity: 0; transform: scale(0.15); } 28% { opacity: 0.85; transform: scale(1); } 60% { opacity: 0.8; } 100% { opacity: 0.3; transform: scale(1); } }

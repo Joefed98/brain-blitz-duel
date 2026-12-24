@@ -170,7 +170,8 @@ check(spotTapIgnored([12], [], [], 12) && !spotTapIgnored([12], [], [], 13), "Do
 {
   const help = helpText("bomb").how;
   check(!/One wrong step and it explodes/i.test(help), "Bomb Defusal: the help still says one wrong step explodes");
-  check(/Reset/.test(help) && /DEFUSE/.test(help), "Bomb Defusal: the help doesn't say Reset and DEFUSE");
+  // Changed 24 Dec 2026 (Joe's standing rule): the signed Bomb Defusal's button reads "Defuse"; before: /DEFUSE/.
+  check(/Reset/.test(help) && /Tap Defuse/.test(help), "Bomb Defusal: the help doesn't say Reset and Defuse");
 }
 
 // Matchmaker: a miss plays one wrong sound (no reject cue on top of playWrong).

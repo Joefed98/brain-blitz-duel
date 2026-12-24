@@ -201,8 +201,11 @@ setHillFunctionsForChecks({
   check(/if \(hill\) setLastHill\(\{ game: \(rest as Graded\)\.puzzle\.type, outcome: hill \}\)/.test(practice) && /setLastHill\(null\)/.test(practice), "a graded hill run's outcome is kept for its page, cleared when the page closes");
   check(/\{ hill: true \}/.test(practice) && /hillRun\.current/.test(practice), "a hill run asks for the hill deal");
   check(/hillRun\.current && hillRule\(type\) === "best" \? load\(type, true, HILL_LEVEL, true\) : load\(type, true\)/.test(practice), "Play again plays the hill again only on arcade hills");
-  const revealBlock = practice.slice(practice.indexOf('if (stage === "reveal" && graded)'), practice.indexOf("const StageComponent"));
-  check(revealBlock.length > 100 && !/[Hh]ill/.test(revealBlock.replace('hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true)', "")), "nothing hill-related on the reveal but Play again");
+  const revealBlock = practice.slice(practice.indexOf('if (stage === "reveal" && graded)'), practice.indexOf("const clockActive = clockStart"));
+  // Changed 24 Dec 2026 (Joe's standing rule): Five Hands' "same deal" button (fiveHandsRev 5, 22 Dec 2026) names the hill run
+  // only to stay off it, so that one condition is allowed too; the reveal's part ends where the live round's clock line starts
+  // (before: at "const StageComponent", which practice.tsx no longer has).
+  check(revealBlock.length > 100 && !/[Hh]ill/.test(revealBlock.replace('hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true)', "").replace("SAME_DEAL_TYPES.has(type) && !hillRun.current", "")), "nothing hill-related on the reveal but Play again and the same-deal button staying off a hill run");
   // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
   const gamePage = fs.readFileSync("src/components/games/GamePage.tsx", "utf8");
   check(gamePage.indexOf("{hill}") > gamePage.indexOf("data-game-page-challenges className") && gamePage.indexOf("{hill}") > gamePage.indexOf("data-game-page-play="), "the hill sits at the bottom of the game's page, after Play and the challenges");

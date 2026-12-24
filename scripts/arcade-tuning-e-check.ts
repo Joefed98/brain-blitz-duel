@@ -176,7 +176,7 @@ section("New rounds carry the Tuning E stamps; one world per stored revision");
   // The scoring audit (Nov 2026): skylineRev 10, skylineRev 9's play with perfect drops counted (scoring-audit-arcade-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal skylineRev 11 (lives).
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12).
-  ok(generateSkyline().skylineRev === SKYLINE_REV_STD + 4, `skyline: rooms deal skylineRev ${SKYLINE_REV_STD + 4} (skylineRev ${SKYLINE_REV_STD}'s play, the arcade scoring standard, after skylineRev ${SKYLINE_REV_LIFT} and ${SKYLINE_REV_TALL})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+  ok(generateSkyline().skylineRev === SKYLINE_REV_STD + 6, `skyline: rooms deal skylineRev ${SKYLINE_REV_STD + 6} (the steel pairs, after skylineRev ${SKYLINE_REV_STD}'s arcade scoring standard, ${SKYLINE_REV_LIFT} and ${SKYLINE_REV_TALL})`); // Changed 24 Dec 2026 (Joe's standing rule): skylineRev 15 (22 Dec 2026) is dealt; before: + 4, skylineRev 13
   ok(puzzleUsesBands({ type: "skyline", skylineRev: SKYLINE_REV_TALL } as never), `skyline ${SKYLINE_REV_TALL} scores on the bands`);
   for (const [type, field, got, rev] of stamps) {
     ok(got === rev, `${type}: new rounds stamped ${rev} (got ${got})`);
@@ -472,7 +472,8 @@ if (want("snip")) {
 /* ============================== 4. Intro and help ============================== */
 section("Intro and \"?\" help");
 // The help line that explains each game's world size (text pass, Nov 2026: Hover's and Meteor's labels dropped "Taller").
-const WORLD_LINE = { skyline: /^Taller view/, snake: /^Field:/, snip: /^Taller courses/, hover: /^Sky:/ } as const;
+// Changed 24 Dec 2026 (Joe's standing rule): High Rise's help is skylineRev 15's: it says how high the tower goes ("The end: the run ends at 40 floors") where it said "Taller view".
+const WORLD_LINE = { skyline: /^The end/, snake: /^Field:/, snip: /^Taller courses/, hover: /^Sky:/ } as const;
 for (const type of ["skyline", "snake", "snip", "hover"] as const) {
   if (!want(type)) continue;
   const help = PUZZLE_INSTRUCTIONS[type];

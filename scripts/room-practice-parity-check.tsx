@@ -20,7 +20,8 @@ import { roundFinishedWatching } from "../src/lib/live/liveStandings";
 
 // Happy DOM parses DOM only. Budgets below are CSS arithmetic, NOT pixel measurements.
 const room = readFileSync("src/routes/duel.$code.tsx", "utf8").split("const frameScore")[1] ?? "";
-const practice = readFileSync("src/routes/practice.tsx", "utf8").split("const StageComponent")[1] ?? "";
+// Changed 24 Dec 2026 (Joe's standing rule): the live round's part of practice.tsx starts at its clock line now (the Stage comes from the round's loader); before: split at "const StageComponent".
+const practice = readFileSync("src/routes/practice.tsx", "utf8").split("const clockActive = clockStart")[1] ?? "";
 // Changed with Joe's approval, 4 Dec 2026 (stage 3 PR 5: room chat in the live round only once this player has finished).
 // The one RoomChat allowed is the block guarded by finishedWatching, which needs this player's stored result for the round;
 // with that block cut out, any other RoomChat (one a playing player would see included) still fails below.
@@ -38,6 +39,16 @@ let controls = 0;
 let arenas = 0;
 let arcadeHeaders = 0;
 // Phones from the smallest supported to the tallest, plus a laptop window.
+/** Games whose signed picture draws its controls in the world: the touch areas over them, by name (24 Dec 2026). */
+const PICTURE_CONTROLS: Record<string, string[]> = {
+  swerve: ["Lance", "Fire"],
+  minigolf: ["Putt", "Chip", "Map"],
+  touchdown: ["Thrust"],
+  outpost: ["Bolt", "Frost", "Mortar", "Send early"],
+  inkbridge: ["Colour", "Undo", "Reset", "Release"],
+  chargebank: ["Charge", "Bank"],
+  circuit: ["Hold for overdrive"],
+};
 const SIZES = [[390, 700], [375, 667], [390, 844], [430, 932], [1280, 800]] as const;
 // The stage's box is the live round's play view where that differs from the effects world (ARCADE_PLAY_VIEWS, 3 Nov 2026).
 const ARCADE_WORLDS = { ...(ARCADE_FX_SPECS as Record<string, { width: number; height: number }>), ...(ARCADE_PLAY_VIEWS as Record<string, { width: number; height: number }>) };
@@ -98,6 +109,13 @@ for (const [key, definition] of active) {
       for (const b of buttons) assert.ok(` ${b.getAttribute("class") ?? ""} `.includes(" h-12 "), `${key}: each turn button is 48px tall`);
       assert.deepEqual(inSlot, [row, ...buttons], `${key}: nothing else in the slot but the turn row and its three buttons`);
       assert.equal(host.querySelectorAll("[data-game-controls]").length, 1, `${key}: no row below the world on curlRev 4`);
+    } else if (PICTURE_CONTROLS[key]) {
+      // Changed 24 Dec 2026 (Joe's standing rule): these signed pictures draw their controls inside the world, so the touch areas lie over
+      // them (play-control-clearance-check). Exactly these, all in the arena, and no row below it. Before: the rule below.
+      const arena = slot.querySelector("[data-game-arena]")!;
+      const names = [...arena.querySelectorAll("button, [role='button']")].map((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").split(",")[0]);
+      assert.deepEqual(names, PICTURE_CONTROLS[key], `${key}: exactly the controls its picture draws`);
+      assert.equal([...host.querySelectorAll("[data-game-controls]")].filter((c) => !arena.contains(c)).length, 0, `${key}: no row below the world`);
     } else {
       // Every other game's controls sit below the slot. Home Run follows this rule again (homerunRev 4, 3 Nov 2026: no
       // buttons over the field; its homerunRev 3 exception for the Contact / Power row was removed with that row).

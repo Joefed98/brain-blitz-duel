@@ -134,7 +134,8 @@ section("legacy identity");
 // The phone notes (27 Oct 2026) moved Breaker on to brkRev 10 (expansion-e3-check section 5).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero; swing-overhaul-check).
 // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's swingRev 19, the ladder): rooms deal swingRev 19.
-ok(playRevOf("wavefront", generateWavefront().wavRev) === WAV_REV_TUNEC + 6 && playRevOf("breaker", generateBreaker().brkRev) === BRK_REV_TUNEF + 5 && playRevOf("burst", generateBurst().burstRev) === BURST_REV_BAND + 7 && playRevOf("swing", generateSwing().swingRev) === SWING_REV_TUNEC + 12, "new rounds are stamped with the score-band revisions (the batch-3 rules plus the Oct 2026 bands; Tuning A then Tuning C for Wavefront and Grappler, Wavefront's wavRev 11, Fission's burstRev 9 and Breaker's brkRev 10 after the phone notes, Tuning F's spread stars, taller worlds batch 3's taller cavern, the 200 expansion's swingRev 13 and the assault course's swingRev 14, the swinging course's swingRev 15 its dark ledge runs' swingRev 16 and its sliding hooks' swingRev 17 and the bigger hero's swingRev 18, then D5's ladder's swingRev 19, for Grappler, swing-x200-check, swing-assault-check, swing-rework-check, swing-dark-check and swing-slide-check; Breaker brkRev 4 adds Tuning B's 3.5 s Fireball, brkRev 5 Tuning F's 2.5 s one, arcade-tuning-f-check)");
+// Changed 24 Dec 2026 (Joe's standing rule): rooms deal swingRev 22, the race with the bigger Captain (swing-race-check, action-hero-check).
+ok(playRevOf("wavefront", generateWavefront().wavRev) === WAV_REV_TUNEC + 6 && playRevOf("breaker", generateBreaker().brkRev) === BRK_REV_TUNEF + 5 && playRevOf("burst", generateBurst().burstRev) === BURST_REV_BAND + 7 && playRevOf("swing", generateSwing().swingRev) === SWING_REV_TUNEC + 15, "new rounds are stamped with the score-band revisions (the batch-3 rules plus the Oct 2026 bands; Tuning A then Tuning C for Wavefront and Grappler, Wavefront's wavRev 11, Fission's burstRev 9 and Breaker's brkRev 10 after the phone notes, Tuning F's spread stars, taller worlds batch 3's taller cavern, the 200 expansion's swingRev 13 and the assault course's swingRev 14, the swinging course's swingRev 15 its dark ledge runs' swingRev 16 and its sliding hooks' swingRev 17 and the bigger hero's swingRev 18, then D5's ladder's swingRev 19 and the race's swingRev 22, for Grappler, swing-x200-check, swing-assault-check, swing-rework-check, swing-dark-check and swing-slide-check; Breaker brkRev 4 adds Tuning B's 3.5 s Fireball, brkRev 5 Tuning F's 2.5 s one, arcade-tuning-f-check)");
 
 /* ================================ 2a. Wavefront ================================ */
 if (want("wavefront")) {
@@ -230,11 +231,14 @@ if (want("wavefront")) {
   const reveal = buildArcadeReveal("wavefront", { wavRev: 2, wavesCleared: 5, shapesDown: 150, armourHits: 40, saucers: 2, lives: 3, bossHits: WAV_BOSS_HP, bossKilled: 1 }, 150);
   ok(reveal?.tiles[0]?.value === "Destroyed" && reveal.outcome === "finish", "reveal: boss destroyed is a finish");
   const text = JSON.stringify(PUZZLE_INSTRUCTIONS.wavefront) + INTRO_SCORE.wavefront;
-  ok(!/block/i.test(text) && /armoured ship/.test(text), "Wavefront text says armoured ships, never blocks");
-  ok(/90 s/.test(PUZZLE_INSTRUCTIONS.wavefront.goal), "the intro says 90 seconds");
+  // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19's help names the armour as "a plate that takes one more hit"; before: /armoured ship/.
+  ok(!/block/i.test(text) && /armour/.test(text) && /plate that takes one more hit/.test(text), "Wavefront text says what armour is, never blocks");
+  // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19 says it with the ways a run ends; before: in the goal line.
+  ok(/90 seconds are up/.test(text), "the help says 90 seconds");
   // Tuning C (wavRev 5) times the kill: up to 10, sooner scores more.
   // The 200 expansion (wavRev 10) words it as one clause of the intro score: "… a fast boss kill; …".
-  ok(/Destroy the boss fast for up to 10 more|a fast boss kill/.test(INTRO_SCORE.wavefront), "intro: destroying the boss fast scores more (Tuning C)");
+  // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19's line gives the mothership and the speed their own points; before: /Destroy the boss fast for up to 10 more|a fast boss kill/.
+  ok(/mothership 20, speed 10/.test(INTRO_SCORE.wavefront), "intro: destroying the mothership, and fast, scores more");
 }
 
 /* ================================ 2b. Breaker ================================ */
@@ -298,7 +302,8 @@ if (want("breaker")) {
   ok(best === 150, `150 is reachable on brkRev 2 through the server replay (best ${best})`);
   ok(game.score({ ...game.init(1), bricks: game.init(1).bricks.map((_, i) => (i === 0 ? 1 : 0)) }) === 128 && !INTRO_SCORE.breaker.includes("otherwise up to"), "stored rounds keep the 128 partial maximum; the band intro states none");
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.breaker);
-  ok(/×3/.test(help) && /shots/.test(help) && !/×5 balls/.test(help), "help names ×3 shots, not ×5 balls");
+  // Changed 24 Dec 2026 (Joe's standing rule): brkRev 16's multi-balls are the Double Ball and the Triple Ball; before: "×3" and "shots".
+  ok(/Triple Ball \(up to 3 balls\)/.test(help) && !/×5 balls/.test(help) && !/5 balls/.test(help), "help names a Triple Ball of up to 3 balls, not ×5 balls");
 }
 
 /* ================================ 2c. Fission ================================ */
@@ -351,7 +356,8 @@ if (want("burst")) {
   ok(best === 150, `150 is reachable on burstRev 2 through the server replay (best ${best})`);
   // The arcade scoring standard (burstRev 10, 29 Oct 2026): the intro states the parts in place of "10 more for the 90 s" (burst-standard-check).
   // Text pass (4 Nov 2026): the intro names the bonuses in one plain sentence (no internal figures).
-  ok(/atoms/.test(INTRO_SCORE.burst) && /fast wave clears and golden atoms/.test(INTRO_SCORE.burst) && /lives cost/.test(INTRO_SCORE.burst), "intro: atoms, lives and the burstRev 10 parts (score bands, then the standard)");
+  // Changed 24 Dec 2026 (Joe's standing rule): burstRev 18 scores the five waves, clear speed and accuracy, and a touch costs no points; before: atoms, golden atoms, "lives cost".
+  ok(/five waves/.test(INTRO_SCORE.burst) && /clear speed adds 30/.test(INTRO_SCORE.burst) && /accuracy 20/.test(INTRO_SCORE.burst) && /A touch costs a life, never points/.test(PUZZLE_INSTRUCTIONS.burst.how.map((h) => h.action).join(" ")), "intro: the five waves, clear speed and accuracy, and the help says a touch costs no points");
 }
 
 /* ================================ 2d. Grappler ================================ */

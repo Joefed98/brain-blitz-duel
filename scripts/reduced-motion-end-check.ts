@@ -119,6 +119,35 @@ const EFFECTS: Record<string, string> = {
   // jz-surge-tint).
   "jz-spark-burst": "bolt motif spark: eight strokes burst out and fade (a short fade, jz-spark-calm, under reduced motion)",
   "jz-surge": "bolt motif surge: the full-screen gold flash fades to nothing (a soft gold tint, jz-surge-tint, under reduced motion)",
+  // Changed 24 Dec 2026 (Joe's standing rule): the signed December looks' own effects. Each ends gone, with the settled picture
+  // it gives way to drawn in full.
+  "skid-fall": "Skid's ball dropping down a hole or out of the exit: it has left the rink",
+  "skid-break": "Skid's ring where thin ice cracks or a portal flares",
+  "blue-beam-out": "Blueprint's beams and flares dying away as their bulbs go out",
+  "light-gone": "Lightbender's red beam on the time-out, replaced by the settled board",
+  "td-last-rays": "Tenfall's burst behind the last clear (its reduced-motion rule draws it still)",
+  "ascend-chevrons": "Ascend's performance box: the blank stones' chevrons, gone as the parts' names come in",
+  "chain-link-fall": "Don't Break the Chain's old chain links falling away on a miss",
+  "chain-box-lid": "Don't Break the Chain's performance box: the locket's lid swinging away from the score",
+  "rb-shine": "Roundabout: a dashed ring of light round the won wheel",
+  "rb-beam": "Roundabout: the beam running between the words on a win",
+  "rb-burst": "Roundabout: the burst at each word on a win",
+  "th-fall": "Word Thief: the gold slivers falling on a win",
+  "th-burst": "Word Thief: the burst on the rail on a win",
+  "th-face": "Word Thief's performance box: the shut door's plain face, gone as it opens on the score",
+  "il-lift": "Interlock: the light a lifted tile leaves in its square",
+  "il-six": "Interlock's performance box: the falling domino's six pips, gone as its figures come in",
+  "sw-ring": "Swapword: the rings out from the last swap",
+  "sw-sparks": "Swapword: the sparks from the last swap",
+  "scene-burst": "the Word games' shared burst (wordScene/Burst.tsx)",
+  "drum-blur": "Slider: the reels' veil at speed",
+  "drum-streak": "Slider: the reels' streaks at speed",
+  "scene-out": "a Word game's piece giving way to the one drawn in its place: Slider's open lock to the shut one, Forage's cyan links to the gold and its box's keystone letter to the score",
+  "so-glint": "Strikeout: the glint on a won letter's corner",
+  "fg-bed": "Forage: the empty bed's light under a tile in the air",
+  "lens-right": "Double Take's performance box: the right lens, sliding over the left to make the one the score is read in",
+  "golf-card-cover": "Crazy Golf's performance box: the scorecard's cover, gone as the card opens on the score",
+  "pool-board-rack": "Cue Ball's performance box: the shut rack, gone as the board opens on the score",
 };
 
 /* ------------------------------------------------------------------ parsing */

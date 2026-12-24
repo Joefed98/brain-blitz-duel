@@ -46,6 +46,7 @@ import {
   type HoverState,
 } from "../src/lib/arcade/hover";
 import { HOVER_LEVELS, HOVER_LEVELS_V12, HOVER_RACE_LEVELS } from "../src/lib/arcade/retroLevels";
+import { HOVER_REV_RACE, HR_V16_BAND_CURVE } from "../src/lib/arcade/hoverRace";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { pinPreRetro } from "../src/lib/duel/arcade.server";
 import { setDealPin } from "../src/lib/duel/dealEra";
@@ -115,9 +116,9 @@ section("2. The stamp and the pin");
   const wasRetro = pinPreRetro(true);
   ok(deal(null, 11).hoverRev === HOVER_REV_STANDARD, "preRetro pinned: Normal deals hoverRev 10");
   pinPreRetro(wasRetro);
-  ok(LIVE_BANDS.hover.rev === HOVER_REV_FIT + 1 && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "LIVE_BANDS names hoverRev 13 (hoverRev 12's play with Overcharge) and its core line"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-  ok(/hoverRev=13\b/.test(PRACTICE_STAMPS.hover ?? ""), `practice stamps name hoverRev 13 (${PRACTICE_STAMPS.hover})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-  ok((hoverPuzzle.generate() as unknown as { hoverRev: number }).hoverRev === HOVER_REV_FIT, "practice's definition deals hoverRev 12");
+  ok(LIVE_BANDS.hover.rev === HOVER_REV_RACE && LIVE_BANDS.hover.curve === HR_V16_BAND_CURVE, "LIVE_BANDS names hoverRev 16 (the race) and its core line"); // Changed 24 Dec 2026 (Joe's standing rule): hoverRev 16 (22 Dec 2026; hoverRace-check); before: hoverRev 13 on HOVER_V12_BAND_CURVE
+  ok(/hoverRev=16\b/.test(PRACTICE_STAMPS.hover ?? ""), `practice stamps name hoverRev 16 (${PRACTICE_STAMPS.hover})`); // Changed 24 Dec 2026 (Joe's standing rule); before: 13
+  ok((hoverPuzzle.generate() as unknown as { hoverRev: number }).hoverRev === HOVER_REV_RACE, "practice's definition deals hoverRev 16"); // Changed 24 Dec 2026 (Joe's standing rule); before: hoverRev 12
   const keys = Object.keys(HOVER_LEVEL_DEALS).sort().join();
   ok(keys === "easy,expert,hard,normal", `the deal lists every level (${keys})`);
   for (const level of HOVER_DEAL_LEVELS) ok(HOVER_LEVEL_DEALS[level].length >= 60, `${level}: ${HOVER_LEVEL_DEALS[level].length} proved seeds (at least 60)`);
