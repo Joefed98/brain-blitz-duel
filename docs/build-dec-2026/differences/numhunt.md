@@ -22,3 +22,10 @@ can catch the box the moment it is ready, with the flag still going up. Most vis
 - Loss: the hard-edged lighter strip stays behind the dial while the field under it dims.
 - Win: the glow greys the last coin's numeral, and the rays open in the picture's four broad beams.
 - The box stands 3 px lower, as in the picture.
+
+## Polish review, 24 December
+
+- The field now reserves at least 16 px below the last coin. At 375×667 this raises the lower limit by just over 5 px. The coin and its button stay concentric. The server still reads the same number.
+- Brighter bevels, a cool edge under the gold face and heavier numbers bring the coins and the score stones closer to the references. The flag now climbs in two steps during the count and stands fully raised at ready. Reduced effects skip the decorative motion.
+- Both finishes retain the real last coin and the actual remaining coins. The signed normal deal, tap sequence and capture phase differ from the live captures. The loss box still uses Time as described above. No Hard reference was supplied.
+- The 375×667 Expert capture has a regular five-column arrangement. The signed example is scattered and already partly solved. The actual deal controls the arrangement and tapped coins.
