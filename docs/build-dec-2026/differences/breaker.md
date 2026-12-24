@@ -37,5 +37,4 @@ Struck items are fixed and match on the sheet. What is left says why: **sim** (w
 
 ## Every finish
 
-1. **The header clock reads a red 0** at the end of a win or a lost ball (Joe). The pictures keep the game's icon there and
-   show the 0 only when time ran out. The shared header draws it.
+1. ~~The header clock read a red 0 at the end of every round.~~ It holds the time left when play ended (the game's icon until the last ten seconds), and shows 0 only when time ran out, as signed.
