@@ -65,14 +65,15 @@ export function signedEndHoldMs(outcome: RoundOutcome, lengths: FinishLengths): 
 const GOLD = "#FFD84A";
 const RED = "#FF3B5C";
 
-/** The RUN BANKED sign: a small board of bulbs, gold for a win and red for a loss. `w` and `h` are the play area's. */
-export function bankedSign(c: Ctx, end: SignedEnd, w: number, h: number): void {
+/** The RUN BANKED sign: a small board of bulbs, gold for a win and red for a loss. `w` and `h` are the play area's; `at`
+ * is how far down it hangs until the box is up. */
+export function bankedSign(c: Ctx, end: SignedEnd, w: number, h: number, at = 0.126): void {
   if (end.sign === null) return;
   const u = Math.min(w / 390, 1.4);
   const ink = end.won ? GOLD : RED;
   const t = end.sign * ROUND_END_MARQUEE_MS;
   const open = end.still ? 1 : 1 - (1 - Math.min(1, t / 260)) ** 3;
-  const cy = end.box ? h / 2 - 212 * u + Math.max(0, (792 - h) * 0.082) : h * 0.126;
+  const cy = end.box ? h / 2 - 212 * u + Math.max(0, (792 - h) * 0.082) : h * at;
   const bw = 190 * u * open;
   const bh = 30 * u;
   const x = w / 2 - bw / 2;

@@ -9,6 +9,10 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { crossSounds } from "@/lib/fx/gameSounds";
 import { crossArenaScene, crossArtGameFor, drawCrossArt } from "@/lib/arcade/cross.renderer";
+import { crossOutcome, CROSS_FINISH_MS } from "@/lib/arcade/crossDocks.renderer";
+import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
+import { CrossBox } from "@/components/roundEnd/retro/CrossBox";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { crossLine } from "@/lib/duel/crossLine";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
@@ -204,7 +208,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (crossGame.isOver(state.current) && !submitted.current) {
         if (deadAt.current === null) {
           deadAt.current = time;
-          endHold = retroFinishHoldMs("cross") + (isCrossDockRev(data?.crossRev) ? 1050 : 0);
+          // crossRev 18: its signed finish, then RUN BANKED.
+          endHold = state.current.cargo ? signedEndHoldMs(crossOutcome(state.current), CROSS_FINISH_MS) : retroFinishHoldMs("cross") + (isCrossDockRev(data?.crossRev) ? 1050 : 0);
           draftRef.current?.(encode());
           if (state.current.dead) playWrong();
         } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
@@ -324,4 +329,11 @@ export const crossPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: arcadeRoundEnd<CrossState>({
+    outcome: crossOutcome,
+    finishMs: CROSS_FINISH_MS,
+    Box: CrossBox,
+    boxParts: ["Second deck with cargo", "Deliveries", "Damage-free deliveries", "Completion speed"],
+    marquee: true,
+  }),
 };
