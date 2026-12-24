@@ -1,6 +1,6 @@
-# Orbit's bigger craft (orbitRev 21): check lines that need Joe's yes
+# Orbit's bigger craft (orbitRev 21): check lines moved to the new stamp
 
-**Not changed on this branch.** orbitRev 21 is the live stamp now, and these lines name the last one (20). Every line that failed, and
+**Joe said yes on 24 Dec 2026 and the lines below are in.** Three more lines, at the foot, still need a yes. orbitRev 21 is the live stamp now, and these lines name the last one (20). Every line that failed, and
 only those, plus the imports they need. Each keeps its assertion; only the stamp it expects moves on. The same diff was applied in a
 separate worktree and every check there passed.
 
@@ -15,11 +15,11 @@ separate worktree and every check there passed.
 | `orbit-lost-check` | 2 of 41 | pass, 41 |
 | `arcade-standard-check` | 3 of 12,216 | pass, 12,216 |
 | `intro-demo-check` | 1 of 26 (Orbit) | pass, 26 |
-| `deal-identity-check` | 89 of 218 | the `orbit` differences go; `flood` and `push` still differ, as they do without this work |
+| `deal-identity-check` | 89 of 218 | the `orbit` differences go; 88 of 216 still fail on `flood`, `push`, `strikeout`, `sudoku` and `target`, exactly as on the batch without this work |
 
-**A stored demo, not a line.** `action-demos-check` fails 8 of 162 because `ACTION_DEMO_REVS.orbit` is 20 and the stored Orbit intro demo
-is recorded on it. It needs `ACTION_DEMO_REVS.orbit` moved from `20` to `21` with `bun scripts/action-demos-record.ts orbit`. That is a
-re-recorded demo, which belongs to the intro demo work. Until then the intro still plays its orbitRev 20 demo.
+**The stored demo.** `ACTION_DEMO_REVS.orbit` moved from 20 to 21 with the stop rule beside it, and the demo was recorded again with
+`bun scripts/action-demos-record.ts orbit --rev=21` (perfect run 1, 200 points). Only Orbit's entry in the file changed. The live app
+shows Orbit's still until the new demo is saved to it (`scripts/action-demos-save.ts`, which Joe runs).
 
 ## The exact lines
 
@@ -153,3 +153,22 @@ re-recorded demo, which belongs to the intro demo work. Until then the intro sti
 -      if ((p.orbitRev === ORBIT_REV_OC || p.orbitRev === ORBIT_REV_CHASE || p.orbitRev === ORBIT_REV_RACE) && p.planets && p.planets.length > 0) return { ...orbitRev3Game, init: orbitStartForPuzzle(p)! } as unknown as AnyGame; // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
 +      if ((p.orbitRev === ORBIT_REV_OC || p.orbitRev === ORBIT_REV_CHASE || p.orbitRev === ORBIT_REV_RACE || p.orbitRev === ORBIT_REV_CRAFT) && p.planets && p.planets.length > 0) return { ...orbitRev3Game, init: orbitStartForPuzzle(p)! } as unknown as AnyGame; // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
 ```
+
+## Three more lines, not changed: they need Joe's yes
+
+The demo rule in `introDemo.functions.ts` now reads `ORBIT_REV_CRAFT` (21). These name the old one, one line in each check. The end of
+each line, its comment, stays as it is.
+
+```diff
+--- scripts/orbit-expand-check.ts:356
+-  … demo\.puzzle\.orbitRev !== ORBIT_REV_RACE\) return null/.test(src), "Orbit's intro demo stays stopped (the still shows) until one is recorded on orbitRev 20");
++  … demo\.puzzle\.orbitRev !== ORBIT_REV_CRAFT\) return null/.test(src), "Orbit's intro demo stays stopped (the still shows) until one is recorded on orbitRev 21");
+--- scripts/orbit-fuel-check.ts:342
+-  … demo\.puzzle\.orbitRev !== ORBIT_REV_RACE\) return null/.test(demo), "Orbit's intro demo stays stopped until one is recorded on orbitRev 20 (the stamp rooms deal)");
++  … demo\.puzzle\.orbitRev !== ORBIT_REV_CRAFT\) return null/.test(demo), "Orbit's intro demo stays stopped until one is recorded on orbitRev 21 (the stamp rooms deal)");
+--- scripts/arcade-tuning-g3-check.ts:556
+-  … demo\.puzzle\.orbitRev !== ORBIT_REV_RACE\) return null/.test(src), "Orbit's demo plays only on orbitRev 20, the stamp rooms deal");
++  … demo\.puzzle\.orbitRev !== ORBIT_REV_CRAFT\) return null/.test(src), "Orbit's demo plays only on orbitRev 21, the stamp rooms deal");
+```
+
+With them, `orbit-expand-check` and `orbit-fuel-check` pass. `arcade-tuning-g3-check` still fails 13 Grappler lines, as it does on the batch without this work.

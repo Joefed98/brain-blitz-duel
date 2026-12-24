@@ -15,6 +15,7 @@
  * 10. The picture: bodies, orbits, holes, moons and rocks drawn where the sim has them, the charge from the sim's own.
  * 11. The signed look: worlds and rings through one camera at the sim's places and sizes; the finishes and what ends in each.
  */
+import { orbitCraftCourseForSeed } from "../src/lib/duel/orbitCraftBank.server";
 import { readFileSync } from "node:fs";
 import { FP, orbitBeltOffset, orbitCheckpoint, orbitExtent, orbitPos, ORBIT_EIGHT, ORBIT_REV_RACE, ORBIT_ROCKET_DIAMETER, ORBIT_TOTAL, type Planet } from "../src/lib/arcade/orbit";
 import {
@@ -64,8 +65,8 @@ const tap = (s: OrbitRaceState): OrbitRaceState => raceStep(s, tapAt(s.tick + 1)
 ok(ORBIT_REV_RACE === 20, "stamp: the race is orbitRev 20");
 for (const level of ACTION_LEVELS) {
   const p = generateOrbit(level === "normal" ? undefined : level);
-  const row = orbitRaceCourseForSeed(p.seed, level);
-  ok(p.orbitRev === 20 && JSON.stringify([p.planets, p.holes, p.extras]) === JSON.stringify([row.p, row.h, row.x]), `rooms: ${level} deals orbitRev 20 on the bank's course for its seed`);
+  const row = orbitCraftCourseForSeed(p.seed, level);
+  ok(p.orbitRev === 21 && JSON.stringify([p.planets, p.holes, p.extras]) === JSON.stringify([row.p, row.h, row.x]), `rooms: ${level} deals orbitRev 21 on the bank's course for its seed`);
   const cfg = ORBIT_RACE_LEVELS[level];
   const shown = gameLevelSettings<Record<string, unknown>>("orbit", level);
   if (level === "normal") ok(JSON.stringify(ORBIT_PICTURE_NORMAL) === JSON.stringify({ ringPx: cfg.ring, belts: cfg.belts, holes: cfg.holes }), "levels: the picture's Normal is ORBIT_RACE_LEVELS.normal");
