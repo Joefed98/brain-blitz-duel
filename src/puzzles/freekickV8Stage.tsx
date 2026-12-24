@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { Segmented } from "@/design/components/Segmented";
@@ -10,6 +10,7 @@ import { fk10Pack, FK10_DIR_MAX, FK10_SPEED_MAX, FK10_SPEED_MIN } from "@/lib/ar
 import { FK8_AIM, FK8_INPUT_FLICK, FK8_INPUT_MODE, FK8_INPUT_RUN, FK8_INPUT_SHOT, FK8_OVER, FREEKICK_REV_10, freekickGameV8, type Fk8State } from "@/lib/arcade/freekickV8";
 import { FK10_TOUCH, FK8_H, FK8_W, fk10Direction, fk10Read, fk8BallPx, fk8StrokeShot, fk8View } from "@/lib/arcade/freekickV8.view";
 import { FK8_ART, drawFreekickV8, fk10Touch, fk8Stroke } from "@/lib/arcade/freekickV8.renderer";
+import { loadFreekickFlat } from "@/lib/arcade/freekick10Flat.renderer";
 import { encodeFreekickRun } from "@/lib/duel/freekick";
 import type { FreekickPuzzleData } from "@/lib/duel/types";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
@@ -46,6 +47,10 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
   const sent = useRef<string>("");
   const kickSeen = useRef<number>(-1);
   const ten = (data?.freekickRev ?? 0) >= FREEKICK_REV_10;
+  // The flat view's pictures, ahead of the first kick.
+  useEffect(() => {
+    if (ten) loadFreekickFlat();
+  }, [ten]);
   const meter = useRef(new FlickMeter()).current;
   const finger = useRef<{ pts: { x: number; y: number }[] } | null>(null);
   const drawing = useRef<{ x: number; y: number }[] | null>(null);

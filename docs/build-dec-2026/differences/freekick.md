@@ -1,32 +1,53 @@
-# Top Bins (`freekick`): what still differs from the signed pictures
+# Top Bins (`freekick`): built against signed
 
-Built on freekickRev 10, view only: no stamp, input or score changed. Compared by eye at 390x844 and 375x667 with
-`scripts/shots/looks-stills.ts` (the shared compare tool has not landed yet). Most visible first.
+Sheets: `docs/design/build-sheets-dec-2026/freekick/`, made by `bun scripts/shots/signed-compare.ts freekick` from real play. The
+top level is what players get today, the flat view, because the 3D switch is off for every arcade game
+(`src/config/threeConfig.ts`); its players, keeper, goal, crowd and grass are pictures cut from the 3D view. `3d/` holds the 3D
+view, switched on for the shot. Built on freekickRev 10, view only: no stamp, input or score changed.
 
-1. **Goal size.** Signed goal: about 6.0 x 2.9 m. Ours is the sim's real goal, 7.32 x 2.44 m, so it looks wider and lower
-   (390x844: mouth 374 x 128 px against the signed 370 x 180 px). Changing it changes what is a goal, so it needs a stamp.
-2. **Camera height at 375x667.** The goal's bar sits 18 px lower and the net 40 px shorter than the signed picture. The camera
-   is the sim's own (`fk8Camera`): the flick is read through it, so it was not moved.
-3. **Corner targets.** Signed: a gold quarter circle in each top corner. Ours: the full gold ring the sim scores (650 mm on
-   Easy down to 420 mm on Expert), faint until it is hit. Drawing a quarter would show a target that is not the one paid.
-4. **Keeper's place.** Signed: always to the right of the wall. Ours: where the sim stands him, so the wall can hide him.
-5. **Number 10.** About 10% larger than the signed picture at 390x844, because the sim's camera stands nearer the ball.
-6. **Boards.** The signed board is plain blue behind the net on most frames. Ours always shows the JOULZ boards.
-7. **Pitch.** The front third is a little lighter green than the signed grass and its blades are sparser (7,000 on a phone).
-8. **Faces.** Cut to 192 x 384 px a man, so they are softer than the signed close-ups. Not visible at play size.
-9. **Flags.** One or two fewer flags show on a short screen: a flag that would cover the kick lamps is not drawn.
-10. **Finish, win.** Signed finish pictures show the older wide stadium; the finish idea (floodlights up, beams over the stand,
-    the crowd on its feet, the last ball in the net) is on the new look, where the masts sit at the very top of the screen.
-11. **Finish, loss by the clock.** The banks go out one after the other as signed; the lamp row also dims and takes a cyan
-    tint from the one spotlight, where the signed lamps stay plain.
-12. **Finish, woodwork.** The sim has no post or bar: a miss is wide, short, in the wall or saved. This finish plays for every
-    last miss that was not a save; the ball comes back to the kicker from where the miss ended.
-13. **Box, part names.** Signed: "10 goals" and "4 top corners". Ours: the stored names, "Goals" and "Top corners"; the counts
-    are not in the stored parts' figures.
-14. **Box, result line.** Signed: "Curled into the top corner", "Keeper saved the last kick". Ours: the stored result line. The
-    last kick's own story is not stored.
+The signed pack holds two rounds. The tool lays the older one (`look/full-set`, and every finish and box picture) beside ours: white
+and dark rounded buttons in the bottom corners, and in the finishes a wider stadium with tall masts and no number 10. The later
+signed look has the slanted blue "Direct" and "Short pass" plates in the middle, and that is the one built. Items 1 and 11
+are only that.
+
+Most visible first.
+
+## The pitch and goal
+
+1. **The two buttons** are the slanted blue plates side by side at the bottom middle, from the later signed look, not the rounded
+   ones in the corners.
+2. **The goal is lower and further off.** Signed mouth at 390x844: about 370 x 180 px. Ours: 374 x 128 px, because it is
+   the sim's real goal, 7.32 x 2.44 m, and its top bar sits about 20 px higher up the picture at that size. A taller goal
+   changes what is a goal, so it needs a new stamp.
+3. **Number 10 is bigger and the ball smaller**: about 335 px high against 280 px, and 37 px against 44 px, because the sim's
+   camera, through which the flick is read, stands nearer the ball. At 375x667 the plates cover his near boot.
+4. **The keeper stands where the sim puts him**, often half behind the wall. Signed: always clear, to the wall's right.
+5. **The corner targets are full faint rings**, the ones the sim scores. Signed: a gold quarter circle in each corner.
+6. **JOULZ boards stand behind the net.** Signed: plain blue.
+7. **The shot's white curve is not on the sheets**: it shows from the flick until the ball lands. The signed frame is mid-shot.
+8. **The wall has as many men as the deal gives it**: three on the easy sheet, four signed.
+9. **Two gold pennants over the back of the net** show the wind on a windy kick. No signed picture has them; the look
+   allows no wind words.
+10. **The pitch's lines are the sim's**: the box line crosses about 90 px higher than signed, and the front third of the grass is
+    lighter with fewer blades. The crowd is a still picture, about 15% bigger than signed, with one or two fewer flags.
+
+## Finishes
+
+11. **The stadium is the look's own**: the masts sit at the very top edge, where the signed finishes show them whole.
+12. **Number 10 stays in the picture**, arms up on a win, hands on his head on a loss. The signed finishes have no kicker.
+13. **Save: the keeper stands with an arm up behind the wall.** Signed: he lies on the grass, the ball in his hands.
+14. **Woodwork plays for every last kick that missed without a save** (post, bar, wide or into the wall): the ball comes back to the
+    kicker from where it ended. The signed one always hits the bar.
+15. **Out of time: the lamp row dims with the banks** and takes a cyan tint. The signed lamps stay plain.
+16. **The net does not bulge** in the flat view. It does in 3D.
+17. **The header keeps the shared clock (0)** where the signed one shows the game's sign.
+
+## Box
+
+18. **The part names are the stored ones**: "Goals" and "Top corners" for "10 goals" and "4 top corners".
+19. **The result line is the stored one**: "10 of 10 scored" or "6 of 10 scored" for "Curled into the top corner", "Keeper saved the
+    last kick", "Last kick struck the bar" and "Time ran out before the kick". The last kick's own story is not stored.
+20. **The board is about 10 px wider** at 390x844 and its lettering a little larger, to stay at 12 px or more.
 
 Taken off the play screen because the look carries no text or labels: "Kick 1 of 10", "Goals 0", "Wind", "Rain: less curl",
-"Keeper reads left", "Wall jumps", "Late jumper", the flick coach, the hint line and the finish word. The wind now shows as
-two gold pennants over the back of the net (not in the signed picture; they are only there on a windy kick), and a late jump
-only as the jump itself.
+"Keeper reads left", "Wall jumps", "Late jumper", the flick coach, the hint line and the finish word.

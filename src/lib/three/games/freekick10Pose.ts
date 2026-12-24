@@ -8,7 +8,7 @@ import {
   FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_SAVED, FK8_OVER, FK8_SETTLE, FK8_SETUP, fk8KeeperStart, fk8Settings, fk8StrikePoint, type Fk8State,
 } from "@/lib/arcade/freekickV8";
 import { FK10_KEEPER_Z } from "@/lib/arcade/freekickV10";
-import { FK10_RUN_TICKS, fk10KeeperJoints } from "@/lib/arcade/freekickV10.pose";
+import { FK10_LAND_T, FK10_THROUGH_T, fk10HeroAt, fk10KeeperJoints } from "@/lib/arcade/freekickV10.pose";
 import { mixPose, movePose, type Pose, type V3 } from "./athleteRig";
 
 const ease = (t: number): number => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -168,42 +168,27 @@ export interface Placed {
   yaw: number;
 }
 
-/** Back from the ball and to its left (m), beat by beat: waiting, planted, through it, watching. */
-const AT = { wait: [0.52, 0.58], plant: [0.22, 0.37], through: [0.02, 0.34], watch: [-0.42, 0.6] } as const;
-/** Ticks: the leg through the ball, and landed after it. */
-const THROUGH_T = 8;
-const LAND_T = 26;
-
 /** The number 10: he waits, runs up as the finger lands, strikes as it lifts, and watches it go. */
 export function fk10HeroPlaced(s: Readonly<Fk8State>): Placed {
-  const p = fk8StrikePoint(s as Fk8State);
-  const bx = p.x / 1000, bz = p.z / 1000, d = Math.hypot(bx, bz) || 1, hx = -bx / d, hz = -bz / d;
   const struck = s.fly != null;
   const t = struck ? s.tick - s.kickTick : 0;
   const run = !struck && (s.runAt ?? -1) >= 0 && s.phase !== FK8_SETUP ? s.tick - s.runAt! : -1;
   let pose: Pose;
-  let at: readonly [number, number];
-  const mix = (a: readonly [number, number], b: readonly [number, number], k: number): [number, number] => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   if (struck) {
-    pose = t < THROUGH_T ? mixPose(HIT, FOLLOW, ease(t / THROUGH_T)) : mixPose(FOLLOW, WATCH, ease((t - THROUGH_T - 3) / (LAND_T - THROUGH_T - 3)));
-    at = t < THROUGH_T ? mix(AT.plant, AT.through, ease(t / THROUGH_T)) : mix(AT.through, AT.watch, ease((t - THROUGH_T) / (LAND_T - THROUGH_T)));
+    pose = t < FK10_THROUGH_T ? mixPose(HIT, FOLLOW, ease(t / FK10_THROUGH_T)) : mixPose(FOLLOW, WATCH, ease((t - FK10_THROUGH_T - 3) / (FK10_LAND_T - FK10_THROUGH_T - 3)));
     if (s.phase === FK8_SETTLE || s.phase === FK8_OVER) {
       const scored = s.outs[Math.min(s.k, FK8_KICKS - 1)] === FK8_OUT_GOAL;
       const since = s.phase === FK8_OVER ? 99 : s.tick - s.phaseTick;
       pose = mixPose(pose, scored ? FK10_ARMS : FK10_HEADS, ease((since - (scored ? 0 : 10)) / 16));
     }
   } else if (run >= 0) {
-    const go = Math.min(1, run / FK10_RUN_TICKS);
     pose = mixPose(mixPose(READY, runPose(1.2 + run * 0.62, 14), ease(run / 3)), BACK, ease((run - 5) / 5));
-    at = mix(AT.wait, AT.plant, 1 - (1 - go) ** 1.7);
   } else {
     // Weight forward, arms loose: a slow breath.
     const b = Math.sin(s.tick / 26);
     pose = { ...READY, pelvis: [0, 0.94 + 0.004 * b, 0], chest: [-2, 9 - 0.8 * b, 0], handL: [0.4, 0.92 + 0.008 * b, 0.05], handR: [-0.4, 0.92 + 0.008 * b, 0.05] };
-    at = AT.wait;
   }
-  // Ahead is (hx, hz); his left is (hz, −hx).
-  return { pose, x: bx - hx * at[0] + hz * at[1], z: bz - hz * at[0] - hx * at[1], yaw: Math.atan2(hx, hz) };
+  return { pose, ...fk10HeroAt(s) };
 }
 
 const deg = (x: number, y: number): number => (Math.atan2(x, y) * 180) / Math.PI;

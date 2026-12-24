@@ -99,6 +99,7 @@
   text-shadow: 0 0 8px rgba(255, 142, 32, 0.65);
 }
 .fk-box-part {
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -117,6 +118,14 @@
   font-weight: 800;
   line-height: 24px;
   font-variant-numeric: tabular-nums;
+}
+/* A stored fact in words, where a figure would stand. */
+.fk-box-part > b[data-words] {
+  height: auto;
+  min-height: 24px;
+  font-size: 13px;
+  line-height: 13px;
+  text-wrap: balance;
 }
 .fk-box-part > span {
   color: #ffe9a8; /* design-lint-ignore: game art (scoreboard) */
@@ -149,7 +158,10 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     0 2px 0 #7a4e08; /* design-lint-ignore: game art (scoreboard) */
   color: #0d1b2e; /* design-lint-ignore: game art (scoreboard) */
-  font: 800 17px/1 Archivo, system-ui, sans-serif;
+  font-family: Archivo, system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
   font-stretch: 112%;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -178,5 +190,11 @@
 @media (prefers-reduced-motion: reduce) {
   .fk-box {
     animation: none;
+  }
+}
+/* The signed picture's size on a narrow phone: the same screen, 5% smaller. */
+@media (max-width: 380px) {
+  .fk-box {
+    zoom: 0.95;
   }
 }

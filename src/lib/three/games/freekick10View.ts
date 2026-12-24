@@ -13,7 +13,7 @@ import {
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { fk10Trace } from "@/lib/arcade/freekickV10.pose";
-import { fk8End } from "@/lib/arcade/freekickV8.end";
+import { fk10BallPlace, fk8End } from "@/lib/arcade/freekickV8.end";
 import {
   FK8_AIM, FK8_FLIGHT, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_NONE, FK8_OUT_SAVED, FK8_OVER, FK8_SETTLE, FK8_WALL_H, fk8KickOf, fk8Settings, fk8StrikePoint, type Fk8State,
 } from "@/lib/arcade/freekickV8";
@@ -496,7 +496,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
     this.ring.renderOrder = 2;
     W.add(this.ring);
     this.spot = beam([0, 16, 0], [0, 0, 0], 0.3, 1.1, "#8fe0ff", 0); // design-lint-ignore: 3D game art (the last spotlight)
-    this.pool = new Mesh(new PlaneGeometry(3.4, 3), new MeshBasicMaterial({ map: this.stadium.lamps[0]!.bloom.material.map, color: "#a8e8ff", blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false })); // design-lint-ignore: 3D game art (the last spotlight)
+    this.pool = new Mesh(new PlaneGeometry(13, 9), new MeshBasicMaterial({ map: this.stadium.lamps[0]!.bloom.material.map, color: "#a8e8ff", blending: AdditiveBlending, transparent: true, depthWrite: false, fog: false })); // design-lint-ignore: 3D game art (the last spotlight)
     this.pool.rotation.x = -Math.PI / 2;
     this.pool.renderOrder = 2;
     W.add(this.spot, this.pool);
@@ -568,7 +568,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
     const sec = end?.still ? 0 : nowMs / 1000;
     const since = settled && s.fly ? Math.max(0, s.fly.t - (s.fly.outT || s.fly.t)) : 0;
     const beat = s.phase === FK8_SETTLE ? clamp((s.tick - s.phaseTick) / 14) : 0;
-    const scored = settled && out === FK8_OUT_GOAL, saved = settled && out === FK8_OUT_SAVED;
+    const scored = settled && out === FK8_OUT_GOAL;
     const win = end?.win ? ease(end.p * 4) : 0;
     const dim = end && !end.win ? ease(end.p * 2.2) : 0;
     const dark = end && !end.win && end.cause === "clock";
@@ -587,33 +587,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
     this.patch(0, kp.pelvis[0], kp.pelvis[2], 1.05, 0.95, 0.55 - 0.25 * clamp((kp.pelvis[1] - 0.9) / 0.6));
 
     /* The ball: the sim's, then what the net, the grass or the wall does with it once it is dealt with (scenery). */
-    let [bx, by, bz] = [lay.ball.x, lay.ball.y, lay.ball.z];
-    if (scored && s.fly && lay.goal) {
-      const t = since / 60, drop = Math.max(0, t - 0.28);
-      bz = Math.max(-1.55 + 0.35 * ease(drop / 0.5), bz);
-      bx = clamp(bx, -HW + 0.2, HW - 0.2);
-      by = Math.max(lay.ball.r, lay.goal.y - 4.9 * drop * drop + (lay.goal.y > 0.6 ? 0 : 0));
-      if (by <= lay.ball.r + 0.001) by = lay.ball.r;
-    } else by = Math.max(by, lay.ball.r);
-    if (saved && s.phase === FK8_SETTLE && kp) {
-      // Pushed out: down in front of him.
-      const t = since / 60;
-      by = Math.max(lay.ball.r, by - 4.9 * t * t);
-      bz = bz + 0.9 * t;
-    }
-    if (claim) (bx = lerp(bx, claim[0], hold)), (by = lerp(by, claim[1], hold)), (bz = lerp(bz, claim[2], hold));
-    const back = end && !end.win && end.cause === "woodwork" ? end.p : 0;
-    if (back > 0 && out !== FK8_OUT_GOAL && out !== FK8_OUT_SAVED) {
-      // Off the frame, the wall or the board and back to the kicker, three bounces and a roll.
-      const p = fk8StrikePoint(s), u = 1 - (1 - Math.min(1, back / 0.8)) ** 1.8;
-      const fx = clamp(bx, -HW, HW), fz = Math.max(bz, 0.2), tx = p.x / 1000 + 0.35, tz = p.z / 1000 + 0.4;
-      const h = back >= 0.8 ? 0 : Math.abs(Math.cos(u * Math.PI * 2.5)) * (1 - u) * Math.max(1.2, by);
-      (bx = lerp(fx, tx, u)), (bz = lerp(fz, tz, u)), (by = lay.ball.r + h);
-    }
-    if (dark && s.fly == null) {
-      const p = fk8StrikePoint(s);
-      (bx = p.x / 1000), (bz = p.z / 1000), (by = lay.ball.r);
-    }
+    const { x: bx, y: by, z: bz, back } = fk10BallPlace(s, end, lay.ball, lay.ball.r, claim && { x: claim[0], y: claim[1], z: claim[2], k: hold });
     this.ball.position.set(bx, by, bz);
     this.ball.scale.setScalar(lay.ball.r);
     const flown = s.fly ? Math.min(s.fly.t, (s.fly.outT || 999) + 20) : 0;
@@ -716,7 +690,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
     if (this.spot.visible) {
       this.spot.position.set(bx, 16, bz);
       this.pool.position.set(bx, 0.02, bz);
-      this.pool.material.opacity = 0.42 * dim;
+      this.pool.material.opacity = 0.5 * dim;
       this.spot.material.uniforms["a"]!.value = 1.5 * dim;
     }
     const cu = this.stadium.people.material.uniforms;

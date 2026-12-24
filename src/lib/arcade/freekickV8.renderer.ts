@@ -45,6 +45,7 @@ import {
 import { FK8_W, fk8Camera, fk8Depth, fk8Px, fk8PxPerMetre, fk8RingShare, fk8View } from "./freekickV8.view";
 import { fk10Hero, fk10KeeperJoints, fk10Trace, type Fk10Joint, type Fk10Joints } from "./freekickV10.pose";
 import { fk8End } from "./freekickV8.end";
+import { drawFreekick10Flat } from "./freekick10Flat.renderer";
 import type { CameraMatrices } from "@/lib/three/projection";
 
 export const FK8_ART = {
@@ -693,7 +694,7 @@ function drawLamps10(ctx: CanvasRenderingContext2D, s: Fk8State, dim: number): v
       ctx.fillStyle = g;
       ctx.fillRect(x - 26, y - 26, 52, 52);
     }
-    ctx.fillStyle = goal ? (gold ? "#FFC24A" : "#FFFFFF") : o >= 0 ? "#26314F" : "#16203F"; // design-lint-ignore: game art (the kick lamps)
+    ctx.fillStyle = goal ? (gold ? "#FFE052" : "#FFFFFF") : o >= 0 ? "#26314F" : "#16203F"; // design-lint-ignore: game art (the kick lamps)
     ctx.strokeStyle = next ? "#FFFFFF" : goal ? "rgba(255,255,255,0.9)" : o >= 0 ? "#1D2746" : "#5A6C9C"; // design-lint-ignore: game art (the kick lamps)
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -805,7 +806,18 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
   const k = fk8KickOf(s);
   const cam = fk8Camera(s);
   const L = fk8Settings(s.level, s.freekickRev);
-  const world = !fk8Layer.overlay;
+  let world = !fk8Layer.overlay;
+  if (world && s.freekickRev >= FREEKICK_REV_10) {
+    // The signed stadium in pictures of its own 3D people; until they have arrived, the code's own figures below.
+    const painted = drawFreekick10Flat(ctx, s, {
+      pose: fk8Pose(s), men: fk8WallMen(k), end: fk8End(nowMs), nowMs, lampY: fk10LampY(fk8View.h),
+      ground: (g, x0, z0, x1, z1, fill) => groundQuad(g, cam, x0, z0, x1, z1, fill),
+      line: (g, pts, width) => groundLine(g, cam, pts, width),
+      pennants: () => drawPennants10(ctx, cam, k.wind, s.tick),
+      lamps: (dim) => drawLamps10(ctx, s, dim),
+    });
+    if (painted) world = false;
+  }
   if (world) drawStadium(ctx, cam, s.seed + Math.min(s.k, 9));
   if (world && s.freekickRev >= FREEKICK_REV_10) drawPennants10(ctx, cam, k.wind, s.tick);
   if (world) drawGoal(ctx, cam);
