@@ -7,6 +7,7 @@
  * one). A tap stops the spark on your own land. On a computer the arrow keys steer and the space bar stops. Each swipe is
  * one input event (kind DIVIDE_INPUT, `a` = 1 up, 2 right, 3 down, 4 left, 5 stop); the server replays them.
  */
+import { FitText } from "@/components/app/FitText";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
@@ -333,7 +334,11 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     const scroller = scrollerOf(card.current);
     if (!scroller) return;
     const over = scroller.scrollHeight - scroller.clientHeight;
-    if (over > 0 && box.h > BOARD_MIN_H) setBox({ ...box, h: Math.max(BOARD_MIN_H, box.h - over - 1) });
+    if (over > 0 && box.h > BOARD_MIN_H) {
+      // Narrower with it, so the cells stay square.
+      const h = Math.max(BOARD_MIN_H, box.h - over - 1);
+      setBox({ w: Math.round((box.w * h) / box.h), h });
+    }
   }, [box]);
   useEffect(() => {
     const scroller = scrollerOf(card.current);
@@ -402,8 +407,8 @@ function DivideReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       <div data-divide-parts="" className="grid w-full shrink-0 grid-cols-2 gap-x-4 gap-y-1">
         {result.parts.map((part) => (
           <p key={part.key} className="flex items-baseline justify-between gap-2 text-sm text-muted-foreground">
-            <span className="whitespace-nowrap">{part.label}</span>
-            <span className="tabular-nums text-foreground">{`${part.points}/${part.max}`}</span>
+            <FitText className="flex-1">{part.label}</FitText>
+            <span className="shrink-0 whitespace-nowrap tabular-nums text-foreground">{`${part.points}/${part.max}`}</span>
           </p>
         ))}
       </div>
@@ -428,7 +433,7 @@ export const dividePuzzle: PuzzleDefinition = {
     finishMs: { win: DIVIDE_FINISH_WIN_MS, loss: DIVIDE_FINISH_LOSS_MS },
     Box: DivideBox,
     line: divideBoxLine,
-    boxParts: ["Territory", "Gold beacons", "Clean captures", "Deep capture chains"],
+    boxParts: ["Territory", "Gold beacons", "Clean captures", "Deep capture chains", "Speed"],
   }),
   IntroExample: DivideIntroExample,
   Stage: DivideStage,
