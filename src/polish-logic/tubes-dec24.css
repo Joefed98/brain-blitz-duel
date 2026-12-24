@@ -1,0 +1,594 @@
+/*
+ * Polypotions, the December 2026 look (signed 24 Dec; docs/build-dec-2026/puzzle-finals.md): capped glass flasks on two steel
+ * shelves in a dark blue lab. Win: the flask filled last pops its cork, the others follow in turn, colour surges up the glass
+ * and each shelf is left glowing. Loss: the lab darkens, the unfinished layers glint and fall still, and light pools under
+ * every sealed flask. Drawn by src/puzzles/logicC/PotionRack.tsx; a flask's sizes hang on --s (1 in play).
+ */
+[data-puzzle-play]:has([data-look][data-look="tubes"]) > .screen-background {
+  filter: none;
+  background: #1b2942; /* design-lint-ignore: game art */
+}
+[data-frame="puzzle"]:has([data-look="tubes"]) > [data-game-region] {
+  margin-inline: -4px;
+}
+.look-stage[data-look="tubes"] {
+  --look-arena-top: 36px;
+  --look-arena-bottom: 56px;
+  --look-actions-gap: 16px;
+  --look-actions-bottom: 4px;
+  --look-btn-top: #6282b2; /* design-lint-ignore: game art */
+  --look-btn-mid: #456ba4; /* design-lint-ignore: game art */
+  --look-btn-foot: #3d629a; /* design-lint-ignore: game art */
+  --look-btn-ledge: #2b4873; /* design-lint-ignore: game art */
+  --look-btn-rim: #8aa2c5; /* design-lint-ignore: game art */
+}
+[data-look="tubes"] > .look-actions > .look-btn > .look-btn-face {
+  position: relative;
+  top: 1px;
+  font-size: 15.5px;
+}
+.ptn-count {
+  display: flex;
+  gap: 12.5px;
+  position: relative;
+  top: 0.5px;
+  font-size: 13.4px;
+}
+.ptn-count > [data-out] { color: #ffc65c; } /* design-lint-ignore: game art */
+.ptn-rack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------- the rack */
+.ptn.ptn {
+  --s: 1;
+  --round: clamp(12px, 88px / var(--across), 36px);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  gap: 0 !important;
+  padding: 0 !important;
+  width: 100%;
+  height: 100%;
+}
+.look-arena .ptn {
+  width: min(100cqw - 10.5px, 100cqh * 0.5 * var(--across) / var(--rows));
+}
+@container (min-aspect-ratio: 3 / 2) {
+  .look-arena .ptn {
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    width: min(100cqw - 10.5px, 100cqh * 0.4 * var(--n));
+  }
+  .look-arena .ptn > .ptn-slot:not(:first-child, :last-child) > .ptn-shelf { border-radius: 0; }
+}
+.ptn[data-compact] {
+  --s: 0.62;
+  width: min(100%, 64px * var(--across));
+  height: calc(var(--rows) * (var(--layer) * var(--cap) + 51px * var(--s)));
+  margin: auto;
+}
+.logic-potions.ptn > .ptn-slot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  opacity: 1;
+  cursor: pointer;
+  font-family: var(--jz-font, inherit);
+  -webkit-tap-highlight-color: transparent;
+}
+.ptn > .ptn-slot:disabled { cursor: default; }
+.ptn > .ptn-slot:focus-visible > .ptn-flask > .ptn-glass { outline: 2px solid #ffffff; outline-offset: 2px; } /* design-lint-ignore: game art */
+
+/* The shelf: one length a slot, brightest under its flask, with its light on the wall and the flask's shadow. */
+.ptn-shelf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(10.5px * var(--s));
+  background:
+    radial-gradient(50% 130% at 50% 60%, rgb(118 158 190 / 0.34), rgb(118 158 190 / 0) 100%), /* design-lint-ignore: game art */
+    linear-gradient(180deg, #e2dcd2 0 9%, #cfd0ce 10% 18%, #a1a8c4 20%, #6f7b99 45%, #3a4866 70%, #172238 100%); /* design-lint-ignore: game art */
+}
+.ptn-slot[data-edge="start"] > .ptn-shelf { border-radius: 3px 0 0 3px; }
+.ptn-slot[data-edge="end"] > .ptn-shelf { border-radius: 0 3px 3px 0; }
+.ptn-shelf::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -4%;
+  right: -4%;
+  --h: calc((22px + 200px / var(--across)) * var(--s));
+  top: calc(10px * var(--s) - var(--h) / 2);
+  height: var(--h);
+  background: radial-gradient(50% 50% at 50% 50%, rgb(62 90 118 / 0.92), rgb(48 72 99 / 0.55) 45%, rgb(27 41 66 / 0)); /* design-lint-ignore: game art */
+}
+.ptn[data-compact] .ptn-shelf::before { display: none; }
+.ptn-shelf::after {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: calc(-8.5px * var(--s));
+  height: calc(9.5px * var(--s));
+  border-radius: 50%;
+  background: rgb(18 26 42 / 0.86); /* design-lint-ignore: game art */
+}
+
+/* ---------------------------------------------------------------- a flask */
+.ptn-flask {
+  position: absolute;
+  left: 50%;
+  top: calc(13.5px * var(--s));
+  bottom: calc(15px * var(--s));
+  width: 78.8%;
+  margin-left: -39.4%;
+  z-index: 1;
+  transition: translate 130ms ease-out;
+}
+.ptn-flask[data-lifted] {
+  translate: 0 calc(-11px * var(--s));
+}
+.ptn-glass {
+  position: absolute;
+  inset: calc(8px * var(--s)) 0 0;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: calc(var(--round, 29px) * 0.76) calc(var(--round, 29px) * 0.76) var(--round, 29px) var(--round, 29px);
+  background: linear-gradient(90deg, #85a0c7 1%, #839cc0 6%, #6f86a5 11%, #5e718b 18%, #394860 24%, #1b2941 33%, #141f37 45%, #121d34 49%, #1c2742 55%, #313f5e 66%, #4c5b7b 74%, #6f82a1 84%, #899cba 96%); /* design-lint-ignore: game art */
+}
+.ptn-glass::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  left: min(7.5px * var(--s), 14%);
+  width: calc(3px * var(--s));
+  top: 0;
+  bottom: calc(var(--round) * 1.05);
+  border-radius: 0 0 2px 2px;
+  background: rgb(226 230 238 / 0.62); /* design-lint-ignore: game art */
+}
+.ptn-glass::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.3px #bdcde6, inset 2.6px 0 1px -0.6px rgb(150 178 214 / 0.8), inset -1.6px 0 1px rgb(192 208 233 / 0.7); /* design-lint-ignore: game art */
+}
+.ptn-flask[data-lifted] > .ptn-glass::after {
+  box-shadow: inset 0 0 0 2px #e9f6ff, inset 0 0 10px 2px rgb(150 215 255 / 0.6); /* design-lint-ignore: game art */
+}
+.ptn-liquid {
+  position: absolute;
+  z-index: 1;
+  left: max(4%, 3.4px * var(--s));
+  right: max(4%, 3.4px * var(--s));
+  top: calc(11.5px * var(--s));
+  bottom: calc(3.5px * var(--s));
+  display: flex;
+  flex-direction: column-reverse;
+}
+.ptn-layer {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: calc(100% / var(--cap));
+  background:
+    linear-gradient(90deg, rgb(110 130 162 / 0.95), rgb(110 126 154 / 0.62) 10%, rgb(118 132 158 / 0.42) 16%, rgb(180 190 206 / 0.2) 22%, rgb(255 255 255 / 0.09) 26%, rgb(255 255 255 / 0) 36% 58%, rgb(255 255 255 / 0.08) 72%, rgb(160 160 170 / 0.2) 78%, rgb(104 106 122 / 0.5) 87%, rgb(92 94 112 / 0.8) 100%), /* design-lint-ignore: game art */
+    linear-gradient(180deg, rgb(255 255 255 / 0.23), rgb(255 255 255 / 0) 48%, rgb(20 16 40 / 0) 56%, rgb(20 16 40 / 0.05) 80%, rgb(20 16 40 / 0.2) 100%), /* design-lint-ignore: game art */
+    var(--ink, #b0b2b7); /* design-lint-ignore: game art */
+}
+/* Where a layer meets the one over it: its own colour bows up a little, with a lit line; its open top is a whole ellipse. */
+.ptn-layer::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: calc(-4px * var(--s));
+  height: calc(8px * var(--s));
+  border-radius: 50%;
+  border-bottom: 1.5px solid rgb(255 255 255 / 0.74); /* design-lint-ignore: game art */
+}
+.ptn-layer:not([data-meets])::before { border-bottom-color: rgb(255 255 255 / 0.66); } /* design-lint-ignore: game art */
+.ptn-layer[data-top]::before {
+  background: var(--ink, #b0b2b7); /* design-lint-ignore: game art */
+  top: calc(-4px * var(--s));
+  height: calc(8.4px * var(--s));
+  border: 1.2px solid rgb(255 255 255 / 0.72); /* design-lint-ignore: game art */
+}
+.logic-potions .ptn-layer.logic-potion[data-hidden-layer] {
+  display: grid;
+  place-items: center;
+  font-size: calc(17px * var(--s));
+}
+.ptn-fill {
+  transform-origin: 50% 100%;
+  animation: ptn-fill 260ms ease-out calc(var(--pour-delay, 0ms) + var(--fill, 0) * 90ms) 1 both;
+}
+@keyframes ptn-fill {
+  0% { opacity: 0; transform: scaleY(0); }
+  20% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+/* The cap: steel, or gold on the two marked spares. */
+.ptn-cap {
+  position: absolute;
+  z-index: 2;
+  left: calc(-2px * var(--s));
+  right: calc(-2px * var(--s));
+  top: 0;
+  height: calc(16.5px * var(--s));
+  border-radius: calc(3.5px * var(--s));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5) 0 6%, rgb(255 255 255 / 0.08) 12%, rgb(255 255 255 / 0) 60%, rgb(16 26 42 / 0.12) 76%, rgb(16 26 42 / 0.62) 98%), /* design-lint-ignore: game art */
+    linear-gradient(90deg, #2f4256, #4d6474 6%, #98b6c3 14%, #cbeaf5 22%, #def4fa 30%, #f4fcfd 39%, #c0d4db 47%, #7a9eae 55%, #4f7488 65%, #355165 73%, #263c50 79%, #5b7a8d 87%, #7fa3b5 94%, #8fb7c8); /* design-lint-ignore: game art */
+  box-shadow: 0 1.5px 2px rgb(10 16 30 / 0.7), 0 -0.5px 1px rgb(10 16 30 / 0.4); /* design-lint-ignore: game art */
+}
+.ptn-cap[data-gold] {
+  background:
+    linear-gradient(180deg, rgb(255 244 214 / 0.5) 0 6%, rgb(255 244 214 / 0.08) 12%, rgb(255 255 255 / 0) 60%, rgb(50 20 4 / 0.1) 76%, rgb(50 20 4 / 0.55) 98%), /* design-lint-ignore: game art */
+    linear-gradient(90deg, #7c4a1e, #956430 6%, #d2a55d 14%, #fbd17b 20%, #fee299 29%, #ffd061 37%, #efc051 48%, #cf9440 58%, #ba7328 69%, #9c531a 79%, #be7f3a 88%, #e4af5b 96%); /* design-lint-ignore: game art */
+}
+.ptn-stud {
+  position: relative;
+  flex: none;
+  width: calc(16px * var(--s));
+  height: calc(16px * var(--s));
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 34%, #fff8dc 0 8%, #ffdf85 18%, #ffc742 34%, #dc9a2a 50%, #8b7a5c 56% 62%, #4a3a26 68%); /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 1px #c08a32; /* design-lint-ignore: game art */
+}
+.ptn-stud[data-spent] {
+  background: #452810; /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 1.2px #eeb74a; /* design-lint-ignore: game art */
+}
+.ptn-stud > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #ffc94f; /* design-lint-ignore: game art */
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.ptn-seal {
+  position: relative;
+  flex: none;
+  width: calc(21px * var(--s));
+  height: calc(21px * var(--s));
+  margin: calc(-3px * var(--s)) 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 40% 32%, rgb(255 255 255 / 0.95) 0 5%, rgb(255 255 255 / 0.45) 13%, rgb(255 255 255 / 0) 24%), /* design-lint-ignore: game art */
+    radial-gradient(circle, var(--ink) 0 45%, #cfc6bb 48% 52%, #5a4736 55% 60%, rgb(0 0 0 / 0) 61%), /* design-lint-ignore: game art */
+    linear-gradient(135deg, #ffe29a, #c67a2c 60%, #8a4b18); /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 1px #4a2c14; /* design-lint-ignore: game art */
+}
+/* The cork stands behind the cap, two steps of it showing. */
+.ptn-cork {
+  position: absolute;
+  z-index: 0;
+  left: 16.8%;
+  right: 16.8%;
+  top: calc(-6.6px * var(--s));
+  height: calc(10px * var(--s));
+  background: linear-gradient(90deg, #a9835c, #b99670 14% 70%, #a98360 88%, #8a6844); /* design-lint-ignore: game art */
+}
+.ptn-cork::before {
+  content: "";
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: calc(-2.6px * var(--s));
+  height: calc(2.8px * var(--s));
+  background: linear-gradient(90deg, #9c7850, #b8946b 20% 65%, #7a5a38); /* design-lint-ignore: game art */
+}
+.ptn-flask[data-just-corked] > .ptn-cork {
+  animation: ptn-seat 320ms ease-out 1 both;
+}
+@keyframes ptn-seat {
+  0% { opacity: 0; transform: translateY(-16px); }
+  40% { opacity: 1; }
+  70% { transform: translateY(1.5px); }
+  100% { transform: none; }
+}
+
+/* ---------------------------------------------------------------- the win */
+.ptn-halo {
+  position: absolute;
+  z-index: -1;
+  inset: calc(12px * var(--s)) 1px 1px;
+  border-radius: 24px;
+  opacity: 0.9;
+  box-shadow: 0 0 34px 10px color-mix(in srgb, var(--ink) 34%, transparent);
+  animation: ptn-in 500ms ease-out calc(var(--d, 0ms) + 120ms) 1 both;
+}
+.ptn-pool {
+  position: absolute;
+  z-index: 2;
+  left: -10%;
+  right: -10%;
+  bottom: calc(-42px * var(--s));
+  height: calc(98px * var(--s));
+  pointer-events: none;
+  background:
+    radial-gradient(34% 15% at 50% 48%, color-mix(in srgb, var(--ink) 50%, #ffffff), color-mix(in srgb, var(--ink) 45%, transparent) 60%, transparent 100%), /* design-lint-ignore: game art */
+    radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--ink) 52%, transparent), color-mix(in srgb, var(--ink) 20%, transparent) 55%, transparent);
+  opacity: 0.66;
+  animation: ptn-pool 900ms ease-out 1500ms 1 both;
+}
+@keyframes ptn-in {
+  0% { opacity: 0; }
+}
+@keyframes ptn-pool {
+  0% { opacity: 0; }
+}
+.ptn-light {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  mix-blend-mode: overlay;
+  background: radial-gradient(60% 56% at 46% 56%, rgb(255 255 255 / 0.52), rgb(255 255 255 / 0.36) 60%, rgb(255 255 255 / 0.2)); /* design-lint-ignore: game art */
+  animation: ptn-light 1700ms ease-out var(--d, 0ms) 1 both;
+}
+@keyframes ptn-light {
+  0% { opacity: 0; }
+  22%, 45% { opacity: 1; background-color: rgb(255 255 255 / 0.2); } /* design-lint-ignore: game art */
+  100% { opacity: 1; background-color: rgb(255 255 255 / 0); } /* design-lint-ignore: game art */
+}
+.ptn-bubbles {
+  position: absolute;
+  z-index: 3;
+  inset: 0 12% 5px 14%;
+  animation: ptn-rise 2300ms cubic-bezier(0.2, 0.5, 0.4, 1) var(--d, 0ms) 1 both;
+}
+@keyframes ptn-rise {
+  0% { opacity: 0; transform: translateY(42%); }
+  25% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.ptn-slot:nth-child(even) .ptn-bubbles { scale: -1 1; }
+.ptn-bubbles > i {
+  position: absolute;
+  width: calc(var(--r) * 2px * var(--b, 1));
+  height: calc(var(--r) * 2px * var(--b, 1));
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.85); /* design-lint-ignore: game art */
+  background: radial-gradient(circle at 32% 30%, #ffffff 0 16%, rgb(255 255 255 / 0.12) 26%); /* design-lint-ignore: game art */
+}
+.ptn-bubbles > i:nth-child(3n) {
+  border-color: rgb(255 255 255 / 0.4); /* design-lint-ignore: game art */
+  background: rgb(255 255 255 / 0.3); /* design-lint-ignore: game art */
+}
+.ptn:is([data-flasks="10"], [data-flasks="12"]) { --b: 0.7; }
+.ptn-streaks {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+}
+.ptn-streaks > i {
+  position: absolute;
+  left: 24%;
+  bottom: 14%;
+  width: 6px;
+  height: 36px;
+  clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%);
+  background: linear-gradient(180deg, #ffffff 45%, rgb(255 255 255 / 0)); /* design-lint-ignore: game art */
+  opacity: 0;
+  animation: ptn-streak 900ms ease-out calc(var(--d, 0ms) + 160ms) 1 both;
+}
+.ptn-streaks > i:nth-child(2) { left: 48%; bottom: 32%; }
+.ptn-streaks > i:nth-child(3) { left: 71%; bottom: 48%; }
+@keyframes ptn-streak {
+  0% { opacity: 0; transform: translateY(60px) scaleY(0.6); }
+  35% { opacity: 0.85; }
+  70% { opacity: 0.8; }
+  100% { opacity: 0; transform: translateY(-50px); }
+}
+.ptn-beam {
+  position: absolute;
+  z-index: 3;
+  left: 9%;
+  right: 9%;
+  top: -34px;
+  height: 86px;
+  clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ink) 55%, #ffffff) 45%, color-mix(in srgb, var(--ink) 40%, #ffffff)); /* design-lint-ignore: game art */
+  opacity: 0;
+  animation: ptn-beam 1050ms ease-out calc(var(--d, 0ms) + 60ms) 1 both;
+}
+@keyframes ptn-beam {
+  0% { opacity: 0; }
+  18%, 55% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+.ptn-flying {
+  position: absolute;
+  z-index: 4;
+  left: 20%;
+  width: 60%;
+  top: calc(-8px - 9px * var(--b, 1));
+  overflow: visible;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ink) 80%, transparent));
+  animation: ptn-pop 1150ms cubic-bezier(0.2, 0.6, 0.5, 1) var(--d, 0ms) 1 both;
+}
+.ptn-flying-side { fill: #c98d58; } /* design-lint-ignore: game art */
+.ptn-flying-band { fill: none; stroke: #9c6236; stroke-width: 2.4; } /* design-lint-ignore: game art */
+.ptn-flying-star { fill: #fffae0; } /* design-lint-ignore: game art */
+.ptn-flying-top { fill: #a8693a; stroke: #ffe2b4; stroke-width: 1.8; } /* design-lint-ignore: game art */
+@keyframes ptn-pop {
+  0% { opacity: 0; transform: translateY(8px); }
+  2% { opacity: 1; }
+  28% { opacity: 1; transform: translateY(calc(-17px * var(--b, 1))) rotate(8deg); }
+  55% { opacity: 1; transform: translateY(calc(-15px * var(--b, 1))) rotate(5deg); }
+  92% { opacity: 1; transform: translateY(6px); }
+  100% { opacity: 0; transform: translateY(8px); }
+}
+.ptn[data-tubes-finish="win"] .ptn-cork {
+  animation: ptn-away 1150ms linear var(--d, 0ms) 1 both;
+}
+@keyframes ptn-away {
+  2%, 93% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.ptn-ticks {
+  position: absolute;
+  z-index: 3;
+  left: 14%;
+  width: 72%;
+  top: -13px;
+  overflow: visible;
+  fill: none;
+  stroke: #ffedb0; /* design-lint-ignore: game art */
+  stroke-width: 1.8;
+  opacity: 0;
+  animation: ptn-beam 800ms ease-out var(--d, 0ms) 1 both;
+}
+.ptn-star {
+  position: absolute;
+  z-index: 5;
+  right: calc(14px * var(--b, 1));
+  top: -7px;
+  width: calc(21px * var(--b, 1));
+  height: calc(30px * var(--b, 1));
+  overflow: visible;
+  fill: #fffae0; /* design-lint-ignore: game art */
+  filter: drop-shadow(0 0 3px rgb(255 240 190 / 0.8)); /* design-lint-ignore: game art */
+  animation: ptn-star 700ms ease-out calc(var(--d, 0ms) + 950ms) 1 both;
+}
+@keyframes ptn-star {
+  0% { opacity: 0; transform: scale(0.2); }
+  50% { opacity: 1; transform: scale(1.35); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ---------------------------------------------------------------- the loss */
+[data-puzzle-play]:has([data-look][data-look="tubes"][data-look-end="loss"]) > .screen-background::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  background: linear-gradient(0deg, rgb(9 18 38 / 0.62), rgb(10 18 42 / 0.5) 68px, rgb(10 18 42 / 0.44) 70px calc(100% - env(safe-area-inset-top, 0px) - 90px), rgb(10 18 42 / 0) calc(100% - env(safe-area-inset-top, 0px) - 87px)); /* design-lint-ignore: game art */
+  animation: ptn-dusk 3200ms ease-in-out 1 both;
+}
+@keyframes ptn-dusk {
+  0%, 25% { opacity: 0; }
+  80%, 100% { opacity: 1; }
+}
+.ptn-dusk,
+.ptn[data-tubes-finish="loss"] .ptn-cap::after,
+.ptn[data-tubes-finish="loss"] .ptn-cork::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(11 19 44 / 0.41); /* design-lint-ignore: game art */
+  animation: ptn-dusk 3200ms ease-in-out 1 both;
+}
+[data-corked] > .ptn-glass > .ptn-dusk {
+  background: radial-gradient(60% 60% at 50% 60%, color-mix(in srgb, var(--ink) 40%, rgb(255 255 255 / 0.4)), transparent), rgb(24 30 56 / 0.42); /* design-lint-ignore: game art */
+}
+.ptn[data-tubes-finish="loss"] .ptn-shelf {
+  filter: brightness(0.86);
+  animation: ptn-shelf-dusk 3200ms ease-in-out 1 both;
+}
+@keyframes ptn-shelf-dusk {
+  0%, 25% { filter: none; }
+}
+.ptn[data-tubes-finish="loss"] .ptn-halo { opacity: 0.55; animation: ptn-in 1100ms ease-out 1500ms 1 both; }
+.ptn[data-tubes-finish="loss"] .ptn-pool { opacity: 0.88; animation: ptn-pool 1100ms ease-out 1700ms 1 both; }
+.ptn[data-tubes-finish="loss"] .ptn-flask:not([data-corked]) .ptn-layer[data-meets]::before {
+  animation: ptn-glint 1500ms ease-out 250ms 1 both;
+}
+@keyframes ptn-glint {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0); } /* design-lint-ignore: game art */
+  35% { border-color: #ffffff; box-shadow: 0 1px 4px 1px rgb(255 255 255 / 0.75); } /* design-lint-ignore: game art */
+}
+.ptn-specks {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  bottom: calc(100% + 4px);
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.75;
+  animation: ptn-specks 1500ms ease-out 250ms 1 both;
+}
+@keyframes ptn-specks {
+  0% { opacity: 0; transform: translateY(8px); }
+  40% { opacity: 1; transform: translateY(-5px); }
+}
+.look-stage[data-look="tubes"][data-look-end="loss"] {
+  --look-btn-top: #2c3f61; /* design-lint-ignore: game art */
+  --look-btn-mid: #20355b; /* design-lint-ignore: game art */
+  --look-btn-foot: #1c3055; /* design-lint-ignore: game art */
+  --look-btn-ledge: #15233f; /* design-lint-ignore: game art */
+  --look-btn-rim: #3c4f72; /* design-lint-ignore: game art */
+}
+[data-puzzle-surface] .look-stage[data-look="tubes"][data-look-end] > .look-actions > .look-btn {
+  filter: none;
+}
+[data-look="tubes"][data-look-end="loss"] > .look-actions > .look-btn > .look-btn-face { opacity: 0.42; }
+[data-look="tubes"][data-look-end="win"] > .look-actions > .look-btn > .look-btn-face { opacity: 1; }
+
+[data-look="tubes"][data-look-still] .ptn :is(.ptn-dusk, .ptn-shelf, .ptn-halo, .ptn-light, .ptn-bubbles, .ptn-cork, .ptn-star, .ptn-pool, .ptn-specks, .ptn-layer) {
+  animation: none !important;
+}
+[data-look="tubes"][data-look-still] .ptn :is(.ptn-beam, .ptn-flying, .ptn-ticks, .ptn-streaks) {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-puzzle-play]:has([data-look][data-look="tubes"][data-look-end="loss"]) > .screen-background::before,
+  .ptn-dusk,
+  .ptn[data-tubes-finish] .ptn-shelf,
+  .ptn[data-tubes-finish] .ptn-cap::after,
+  .ptn[data-tubes-finish] .ptn-cork::after,
+  .ptn[data-tubes-finish] .ptn-flask .ptn-layer.ptn-layer::before,
+  .ptn[data-tubes-finish] .ptn-halo,
+  .ptn[data-tubes-finish] .ptn-pool,
+  .ptn[data-tubes-finish] .ptn-cork,
+  .ptn-flask[data-just-corked] > .ptn-cork,
+  .ptn-light,
+  .ptn-bubbles,
+  .ptn-specks,
+  .ptn-star,
+  .ptn-fill {
+    animation: none;
+  }
+  .ptn-beam,
+  .ptn-flying,
+  .ptn-ticks,
+  .ptn-streaks > i {
+    animation: none;
+    display: none;
+  }
+}
