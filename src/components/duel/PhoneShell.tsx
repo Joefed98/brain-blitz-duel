@@ -153,7 +153,7 @@ const CONTROL = "button, a, input, textarea, select, [role='button']";
  * the score block, an empty slot (kept for live scores) and the game menu (GameMenu: sound, music, how to play) on the right. Puzzles add the goal line under it (GoalLine) and sit
  * on the tray; arcade worlds start directly under it.
  */
-export function GameLayout({ label, level, title, onHelp, progress, score, ping, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false }: {
+export function GameLayout({ label, level, title, onHelp, progress, score, ping, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false, finishing = false }: {
   /** The context after the category: "Practice", "Round 2 of 6", "Daily". */
   label: ReactNode;
   /**
@@ -190,6 +190,8 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   locked?: boolean;
   /** A locked board held at full brightness while the signature beat plays (dims after). */
   held?: boolean;
+  /** The game's own finish or performance box is up (components/roundEnd/): at full brightness too. */
+  finishing?: boolean;
 }) {
   const frame = useContext(GameFrameShell);
   const arcade = Boolean(frame?.arcade);
@@ -222,7 +224,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
           figure's slot above the board, the board centred under it, the finish on the board. Phones and tablets; a
           computer's arena has the side panel instead. */}
       <PuzzleFrameHost on={Boolean(frame && !arcade && type) && layoutMode !== "desktop" && !arenaMount.arena} type={type}>
-      <div data-game-stage className={`game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col ${locked ? `pointer-events-none transition-opacity duration-200${held ? "" : " opacity-30"}` : ""}`} data-board-held={locked && held ? "" : undefined}>
+      <div data-game-stage className={`game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col ${locked ? `pointer-events-none transition-opacity duration-200${held || finishing ? "" : " opacity-30"}` : ""}`} data-board-held={locked && (held || finishing) ? "" : undefined}>
         <ControlSchemeContext.Provider value={scheme}>
           <GameKeysOff.Provider value={scheme === "mouse" || scheme === "drag"}>
             <GameColumnLayout.Provider value>
