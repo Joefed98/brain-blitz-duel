@@ -435,6 +435,11 @@ export const breakerRoundEnd = arcadeRoundEnd<BrkState>({
   outcome: (s) => (!s.arc ? null : s.cleared ? { result: "win" } : { result: "loss", cause: s.out ? "drain" : "clock" }),
   finishMs: { win: BREAKER_FINISH_MS, loss: BREAKER_FINISH_MS },
   marquee: true,
+  // The signed result lines. A wall left standing before the time is up means the last ball went.
+  line: ({ extra }) =>
+    extra["cleared"] === true ? "Last brick shattered"
+    : extra["cleared"] !== false || typeof extra["endedSeconds"] !== "number" ? null
+    : extra["endedSeconds"] < BRK_RUN_TICKS / TICKS_PER_SECOND ? "Last ball lost" : "Time ran out",
   Box: BreakerBox,
 });
 

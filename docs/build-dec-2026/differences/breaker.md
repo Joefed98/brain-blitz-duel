@@ -32,8 +32,7 @@ Struck items are fixed and match on the sheet. What is left says why: **sim** (w
 ## Performance box
 
 1. ~~Part names are the stored ones.~~ "Brick damage", "Wall clear" and "Speed bonus".
-2. **The result line is the reveal's own wording** (Joe): "77 of 77 bricks, 107 of 107 hits" for the picture's "Last brick
-   shattered".
+2. ~~The result line is the reveal's own wording.~~ "Last brick shattered", "Last ball lost" and "Time ran out", as signed.
 3. The line and the button are Archivo (rule: one font); the picture has a monospaced face.
 
 ## Every finish
