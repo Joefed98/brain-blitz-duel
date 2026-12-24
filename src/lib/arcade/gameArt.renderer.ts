@@ -8,6 +8,7 @@ import { COURSE_IMAGES } from "./skins/minigolfCourse";
 /** Captain Joulz on the Crazy Golf course (minigolf.renderer.ts drawCaptain). */
 const CAPTAIN_IMAGES = ["mg.captain-address", "mg.captain-back", "mg.captain-putt", "mg.captain-chipback", "mg.captain-chip"] as const;
 import { arcadeWorldOf } from "./arcadeFxGames.renderer";
+import { whenSportsSprites } from "./sportsSprites";
 import { isArtWorld, preloadArtWorld } from "./sprites.renderer";
 
 /**
@@ -22,8 +23,16 @@ export function preloadGameArt(type: string): Promise<void> {
   // Roofbound's runner: Captain Joulz's run sheet from the A1 rig (stage 12 N3).
   if (type === "flip") captainRunSheet();
   if (type === "minigolf") return Promise.all([art, preloadSceneImages([...COURSE_IMAGES, ...CAPTAIN_IMAGES])]).then(() => undefined);
+  // Sports' signed looks (December 2026): the pieces each game's picture is drawn from (public/sports/<folder>/).
+  const look = SPORTS_LOOKS[type];
+  if (look) return Promise.all([art, whenSportsSprites(look.game, look.names)]).then(() => undefined);
   return art;
 }
+
+/** By name only: a renderer imported here would join this shared chunk. */
+const SPORTS_LOOKS: Partial<Record<string, { game: string; names: readonly string[] }>> = {
+  bullseye: { game: "flightpath", names: ["field", "kit"] },
+};
 
 /** The face several games' canvas art names (gameArtFonts.css); asked for once, so it is ready before the round. */
 export const GAME_ART_MONO = "JetBrains Mono";

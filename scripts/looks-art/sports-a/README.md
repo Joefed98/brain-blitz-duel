@@ -1,0 +1,17 @@
+# Sports part A's signed looks: how the pictures are made
+
+Flightpath, Swish, Ringer and Puck Rush are drawn from pieces cut out of the signed mock-ups' own 3D scenes, so the app's
+picture is the signed picture's own light, materials and models. Nothing here is imported by the app.
+
+- `mock-layers.patch` goes on the mock-up source, `docs/design/mockups-dec-2026/claude/sports/source-a/` of branch
+  `claude/sports-mockups-a` (commit e2da3161), copied to a folder outside this repository. It adds `cut.ts` and
+  `scenes/layers.ts` (one part of a scene drawn alone: its colour, its alpha, its shadow) and a cutter per game.
+- `<game>.json` says which cut goes where on a sheet; `pack.py` packs them into `public/sports/<folder>/*.webp` and writes
+  the sheet's map, `src/lib/arcade/<look>.data.ts`. The generated files are committed; the models, cuts and renders are not.
+- `preview.tsx` shows a game's performance box on a running dev page, for the comparison sheets.
+
+Rebuild: build the models (the mock-up source's `blender/build.sh`), start its scene server (`scenes/vite.config.mjs`), run
+`bun cut.ts <scene> <frame> <W>x<H> <dpr> <out folder> [query]`, then `python pack.py <game>.json <cut folder> <repo>`.
+
+Licences: every model, texture and light is made by the mock-up's own Blender scripts, and nothing is AI-generated. Outside
+data, by game: Flightpath, none but the app's own Archivo typeface (SIL Open Font Licence 1.1).

@@ -1,0 +1,236 @@
+Binary files orig/blender/__pycache__/bk.cpython-313.pyc and mock/source-a/blender/__pycache__/bk.cpython-313.pyc differ
+Binary files orig/blender/__pycache__/tx.cpython-313.pyc and mock/source-a/blender/__pycache__/tx.cpython-313.pyc differ
+--- a/blender/fonts.py
++++ b/blender/fonts.py
+@@ -5,7 +5,7 @@
+ from fontTools.varLib.instancer import instantiateVariableFont
+ 
+ OUT = os.path.join(os.environ["WORK"], "assets")
+-SRC = os.path.abspath(
++SRC = ("/home/user/brain-blitz-duel/public/fonts/archivo-var-latin.woff2") or (
+     os.path.join(os.path.dirname(__file__), *[".."] * 7, "public/fonts/archivo-var-latin.woff2")
+ )
+ os.makedirs(OUT, exist_ok=True)
+--- a/cut.ts
++++ b/cut.ts
+@@ -0,0 +1,17 @@
++// WORK=<folder> bun cut.ts <scene> <frame> <W>x<H> <dpr> <outdir> [query]
++import { chromium } from "playwright";
++import { mkdirSync, writeFileSync } from "node:fs";
++const [game, frame, size, dpr, out, q = ""] = process.argv.slice(2);
++const [w, h] = size!.split("x").map(Number) as [number, number];
++mkdirSync(out!, { recursive: true });
++const br = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
++const p = await br.newPage({ viewport: { width: w, height: h } });
++p.on("console", (m) => { if (!/404/.test(m.text()) && ["error", "log"].includes(m.type())) console.log(m.text().slice(0, 900)); });
++p.on("pageerror", (e) => console.log("ERR", e.message));
++await p.goto(`http://127.0.0.1:5300/?game=${game}&frame=${frame}&w=${w}&h=${h}&dpr=${dpr}${q}`);
++await p.waitForFunction(() => document.title === "done" || document.title === "fail", null, { timeout: 280000 });
++const r = await p.evaluate(() => (window as unknown as { __out: { pics: Record<string, string>; meta: unknown } }).__out);
++for (const [n, d] of Object.entries(r.pics)) writeFileSync(`${out}/${n}.png`, Buffer.from(d.split(",")[1]!, "base64"));
++writeFileSync(`${out}/${frame}${q.replace(/\W+/g, "_").slice(0, 30)}.json`, JSON.stringify(r.meta));
++console.log(frame, Object.keys(r.pics).join(" "));
++await br.close();
+--- a/scenes/flight.ts
++++ b/scenes/flight.ts
+@@ -266,7 +266,7 @@
+   }
+   const P = await K.kitOf("flightprops"),
+     B = await K.kitOf("bow");
+-  const wind = (
++  const wind = c.q.get("flag") ? [-1, c.q.get("flag") === "hi" ? "flaghi" : "flaglo"] as [number, string] : (
+     {
+       start: [1, "flaglo"],
+       near: [-1, "flaghi"],
+@@ -562,10 +562,10 @@
+   }
+   if (mid) {
+     // the same moment each time: two away in the third set, the last of the set on the string
+-    quiver(3, qx, qy, qs);
+-    stuck(-0.1, 0.07, 0);
+-    stuck(0.13, -0.05, 1);
+-    bow(1, 0.55);
++    quiver(+(c.q.get("left") ?? 3), qx, qy, qs);
++    if (c.q.get("five")) for (let i = 0; i < 5; i++) stuck(0, 0, i);
++    else { stuck(-0.1, 0.07, 0); stuck(0.13, -0.05, 1); }
++    bow(1, +(c.q.get("breath") ?? 0.55));
+     sight(0.03, 0.05);
+   }
+   if (frame === "recap") {
+@@ -686,6 +686,7 @@
+     fov = v[4]!;
+   }
+   c.setPose(K.pose(eye, at, fov, { near: 0.05, far: 260 }));
++  (globalThis as any).__fpm = { c: c.at(tp(0,0,0.128)), r: c.at(tp(F,0,0.128)), l: c.at(tp(-F,0,0.128)), u: c.at(tp(0,F,0.128)), d: c.at(tp(0,-F,0.128)), tip: c.at(tp(0,0,0.115)), sight: c.at(tp(0,0,0.2)), TY };
+   // the lens is on the target: hills, trees and hedge are soft, and the lawn melts into them behind the stand
+   const lawn = st.get("ground")!,
+     hills = st.get("hills")!;
+--- a/scenes/flightlayers.ts
++++ b/scenes/flightlayers.ts
+@@ -0,0 +1,78 @@
++import * as K from "./kit";
++import { T, b } from "./kit";
++import { draw as drawFlight } from "./flight";
++import { Cutter } from "./layers";
++const part = (o: T.Object3D | null): string => { for (; o; o = o.parent) if (o.userData["part"]) return o.userData["part"] as string; return ""; };
++const named = (n: string) => (o: T.Object3D) => o.name === n;
++export async function draw(c: K.Ctx, what: string) {
++  const mode = what.split("-")[0]!;
++  await drawFlight(c, what.split("-")[1] ?? "near");
++  c.render();
++  const bg = c.scene.background, k = new Cutter(c);
++  const l = k.drawables();
++  // softBack leaves what is behind the lens hidden and in the background picture
++  const sprites = new Set(l.filter((o) => ["target", "pole", "flaghi", "flaglo", "arrow", "quiver", "bowplay"].includes(o.name) || part(o) === "bow" || part(o) === "quiver" || o.renderOrder >= 20));
++  const scenery = (o: T.Object3D) => o.visible && !sprites.has(o);
++  const vis = new Map(l.map((o) => [o, o.visible]));
++  const show = (o: T.Object3D) => !!vis.get(o);
++  const target = l.find(named("target")) as T.Mesh;
++  const mats = target.material as T.Material[];
++  k.meta["face"] = (globalThis as any).__fpm;
++  if (mode === "plate") {
++    k.only((o) => show(o) && (scenery(o) || o.name === "pole"), undefined, () => k.put("plate", k.frame(bg)));
++  }
++  if (mode === "target") {
++    const split = (names: string[], f: () => void) => { const w = mats.map((m) => m.visible); mats.forEach((m) => (m.visible = names.includes(m.name))); f(); mats.forEach((m, i) => (m.visible = w[i]!)); };
++    split(["wood"], () => k.alpha("frame", (o) => o === target));
++    split(["straw", "face", "brass"], () => k.alpha("butt", (o) => o === target));
++    k.shade("ground", (o) => show(o) && scenery(o), (o) => o === target, bg as never);
++    const stuck = l.filter((o) => o.name === "arrow" && part(o) === "");
++    k.meta["stuck"] = stuck.length;
++    stuck.forEach((s, i) => {
++      k.alpha("stuck" + i, (o) => o === s);
++      k.shade("stucksh" + i, (o) => o === target, (o) => o === s);
++    });
++  }
++  if (mode === "quiver") {
++    const q = l.find(named("quiver"))!;
++    k.alpha("quiver", (o) => o === q);
++    k.shade("quiversh", (o) => show(o) && scenery(o), (o) => o === q, bg as never);
++    const ar = l.filter((o) => o.name === "arrow" && part(o) === "quiver");
++    k.meta["arrows"] = ar.map((a) => { const p = new T.Vector3(); a.getWorldPosition(p); return [...k.px(p), c.at(p.clone().add(new T.Vector3(0, 0.1, 0))).y]; });
++    const a = ar[1]!, w = new T.Vector3(); a.getWorldPosition(w);
++    const d = new T.Vector3(); q.getWorldPosition(d);
++    k.meta["disc"] = k.px(d);
++    k.alpha("qarrow", (o) => o === a);
++    k.alpha("quiverfull", (o) => o === q || ar.includes(o as T.Mesh));
++  }
++  if (mode === "bow") {
++    const isBow = (o: T.Object3D) => part(o) === "bow";
++    const lit = (o: T.Object3D) => isBow(o) && ((o as T.Mesh).material as T.Material).type === "MeshBasicMaterial";
++    const halo = l.filter((o) => ((o as T.Mesh).material as T.Material).type === "ShaderMaterial" && o.renderOrder === 20);
++    k.alpha("bow", (o) => isBow(o) && !lit(o) && o.name !== "arrow" && !((o as T.Mesh).geometry.type === "CylinderGeometry"));
++    k.alpha("strips", (o) => lit(o));
++    k.light("halos", (o) => halo.includes(o as T.Mesh));
++    k.alpha("nocked", (o) => isBow(o) && o.name === "arrow");
++    k.meta["halo"] = halo.length;
++  }
++  if (mode === "flags") {
++    const fl = l.filter((o) => o.name === "flaghi" || o.name === "flaglo");
++    const f = fl[0] as T.Mesh;
++    const base = (f.geometry.getAttribute("position") as T.BufferAttribute).array.slice() as Float32Array;
++    const pole = new T.Vector3(); f.getWorldPosition(pole); k.meta["at"] = k.px(pole);
++    const N = 8, hi = c.q.get("flag") ?? "hi", amp = { hi: 0.05, lo: 0.06, no: 0.05 }[hi]!, sq = hi === "no" ? 0.42 : 1;
++    for (let n = 0; n < N; n++) {
++      const g = f.geometry.clone(), p = g.getAttribute("position") as T.BufferAttribute;
++      for (let i = 0; i < p.count; i++) {
++        const x = base[i * 3]!, y = base[i * 3 + 1]!, z = base[i * 3 + 2]!;
++        const u = Math.min(1, Math.max(0, x / 0.7)), ph = (n / N) * Math.PI * 2;
++        const w = Math.sin(u * 7 - ph), v = Math.sin(u * 5 - ph + 1.1);
++        p.setXYZ(i, x * sq + (hi === "no" ? 0.02 * u * v : 0), y + (hi === "no" ? -0.62 * u - 0.1 * u * u : 0) + amp * 0.55 * u * v, z + amp * 1.5 * u * w);
++      }
++      g.computeVertexNormals();
++      f.geometry = g;
++      k.alpha(`flag-${hi}-${n}`, (o) => o === f);
++    }
++  }
++  (window as unknown as { __out: unknown }).__out = { pics: k.out, meta: k.meta };
++}
+--- a/scenes/layers.ts
++++ b/scenes/layers.ts
+@@ -0,0 +1,74 @@
++import * as K from "./kit";
++import { T } from "./kit";
++/** Cuts a built scene into layers: straight-alpha pictures of some objects, and the shade they throw. */
++export class Cutter {
++  out: Record<string, string> = {};
++  meta: Record<string, unknown> = {};
++  ghosts = new Set<T.Material>();
++  constructor(public c: K.Ctx) {}
++  drawables() {
++    const l: T.Object3D[] = [];
++    this.c.scene.traverse((o) => { if ((o as T.Mesh).isMesh || (o as T.Sprite).isSprite) l.push(o); });
++    return l;
++  }
++  frame(bg: T.Color | T.Texture | null): ImageData {
++    const c = this.c, r = c.host.renderer;
++    r.shadowMap.autoUpdate = true;
++    c.scene.background = bg as never;
++    c.host.setCamera(c.cam);
++    c.host.render(c.W, c.H, r.getPixelRatio());
++    const s = r.domElement, k = document.createElement("canvas");
++    k.width = s.width; k.height = s.height;
++    const g = k.getContext("2d", { willReadFrequently: true })!;
++    g.drawImage(s, 0, 0);
++    return g.getImageData(0, 0, k.width, k.height);
++  }
++  /** Shows only what `keep` says; the rest still casts its shadow when `ghost` says so. */
++  only(keep: (o: T.Object3D) => boolean, ghost: (o: T.Object3D) => boolean = () => false, f: () => void) {
++    const l = this.drawables(), was = l.map((o) => [o.visible, (o as T.Mesh).material] as const);
++    const g = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
++    l.forEach((o) => {
++      if (keep(o)) return;
++      if (ghost(o)) (o as T.Mesh).material = Array.isArray((o as T.Mesh).material) ? ((o as T.Mesh).material as T.Material[]).map(() => g) : g;
++      else o.visible = false;
++    });
++    f();
++    l.forEach((o, i) => { o.visible = was[i]![0]; (o as T.Mesh).material = was[i]![1]; });
++  }
++  put(name: string, im: ImageData) {
++    const k = document.createElement("canvas");
++    k.width = im.width; k.height = im.height;
++    k.getContext("2d")!.putImageData(im, 0, 0);
++    this.out[name] = k.toDataURL("image/png");
++  }
++  /** Straight alpha from the same picture over black and over white. */
++  alpha(name: string, keep: (o: T.Object3D) => boolean, ghost?: (o: T.Object3D) => boolean) {
++    this.only(keep, ghost, () => {
++      const a = this.frame(new T.Color(0)), w = this.frame(new T.Color("#ffffff"));
++      for (let i = 0; i < a.data.length; i += 4) {
++        const al = 255 - Math.max(0, Math.max(w.data[i]! - a.data[i]!, w.data[i + 1]! - a.data[i + 1]!, w.data[i + 2]! - a.data[i + 2]!));
++        for (let j = 0; j < 3; j++) a.data[i + j] = al ? Math.min(255, Math.round((a.data[i + j]! * 255) / al)) : 0;
++        a.data[i + 3] = al;
++      }
++      this.put(name, a);
++    });
++  }
++  /** The light some objects add, on black (drawn with "lighter"). */
++  light(name: string, keep: (o: T.Object3D) => boolean) {
++    this.only(keep, undefined, () => this.put(name, this.frame(new T.Color(0))));
++  }
++  /** The shade `casters` throw on `on`, as black with alpha. */
++  shade(name: string, on: (o: T.Object3D) => boolean, casters: (o: T.Object3D) => boolean, bg: T.Color | T.Texture | null = new T.Color("#808080")) {
++    let a!: ImageData, b!: ImageData;
++    this.only(on, casters, () => (a = this.frame(bg)));
++    this.only(on, undefined, () => (b = this.frame(bg)));
++    for (let i = 0; i < a.data.length; i += 4) {
++      const s = a.data[i]! + a.data[i + 1]! + a.data[i + 2]!, t = b.data[i]! + b.data[i + 1]! + b.data[i + 2]!;
++      a.data[i] = a.data[i + 1] = a.data[i + 2] = 0;
++      const al = t ? 1 - s / t : 0;
++      a.data[i + 3] = al < 0.03 ? 0 : Math.round(255 * Math.min(1, al));
++    }
++    this.put(name, a);
++  }
++  px(v: T.Vector3) { const p = this.c.at(v); return [p.x, p.y]; }
++}
+--- a/scenes/vite.config.mjs
++++ b/scenes/vite.config.mjs
+@@ -2,7 +2,7 @@
+ import { defineConfig } from "vite";
+ // Serves one scene at a time; the built models come from $WORK/assets.
+ const here = fileURLToPath(new URL(".", import.meta.url));
+-const repo = fileURLToPath(new URL("../../../../../../../", import.meta.url));
++const repo = "/home/user/brain-blitz-duel/";
+ const work = process.env.WORK;
+ if (!work) throw new Error("set WORK to the folder build.sh wrote to");
+ export default defineConfig({

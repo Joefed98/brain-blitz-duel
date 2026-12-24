@@ -33,7 +33,7 @@ import type { BullseyeState } from "@/lib/arcade/bullseye";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { BULLSEYE_REV_COMEBACK, FP_ARROWS, FP_BOSS_HALF, FP_CH, FP_DONE, FP_FACE_R, FP_HOOP_R, FP_HOOP_Z, FP_MARK, FP_RING, FP_X_R, fpBossAt, type FpState } from "@/lib/arcade/flight10";
 import {
-  drawFlightBackdrop, drawFlightNear, drawFlightOverlay, fpBarHeight, fpFestoonBulbs, fpLightOf, fpLive, fpNewView, fpWorldCamera,
+  drawFlightBackdrop, drawFlightNear, drawFlightOverlay, fpBarHeight, fpFestoonBulbs, fpLightOf, fpLive, fpNewView, fpSignedLook, fpWorldCamera,
   FP_BOLLARD_H, FP_BOLLARD_X, FP_BOLLARD_ZS, FP_DECK_HALF, FP_DECK_LEN, FP_FESTOON_Z,
 } from "@/lib/arcade/flight10.renderer";
 import { FP_Z_SCALE } from "@/lib/arcade/flightLayout";
@@ -290,7 +290,9 @@ class Flight3dView implements ThreeView<BullseyeState> {
 const isFlight = (state: BullseyeState) => (state as unknown as FpState).fp === FP_MARK && ((state as unknown as FpState).rev ?? 0) >= BULLSEYE_REV_COMEBACK;
 
 export const threeView: ThreeViewModule<BullseyeState> = {
-  supports: (state) => isFlight(state),
+  // Today's stamp wears the signed look (December 2026): the mock-up's own 3D scene, rendered to pieces that
+  // flightLook.renderer.ts draws, so this golden-hour view is only for bullRev 10.
+  supports: (state) => isFlight(state) && !fpSignedLook(state as unknown as FpState),
   preload: () => Promise.resolve(),
   async create(canvas, state, onLost) {
     if (!isFlight(state)) return null;
