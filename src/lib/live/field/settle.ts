@@ -44,7 +44,7 @@ export function readSettleBody(raw: string): FieldSettleBody | null {
     typeof b.room === "string" && UUID.test(b.room) && whole(b.gi, 0, 1_000_000) && whole(b.round, 1, 99) && whole(b.at, 0, 8.64e15) &&
     Array.isArray(b.slots) && b.slots.length > 0 && new Set(b.slots).size === b.slots.length && b.slots.every((s) => whole(s, 1, 16)) &&
     typeof b.game === "string" && whole(b.rev, 0, 1000) && whole(b.seed, -0x80000000, 0xffffffff) && typeof b.ranked === "boolean" &&
-    !!setup && typeof setup === "object" && typeof setup.decider === "boolean" && (LEVELS as readonly unknown[]).includes(setup.level) &&
+    !!setup && typeof setup === "object" && typeof setup.decider === "boolean" && (!("mustWin" in setup) || setup.mustWin === true) && (LEVELS as readonly unknown[]).includes(setup.level) &&
     (b.record === null ? b.result === null : typeof b.record === "string" && !!b.result && typeof b.result === "object");
   return ok ? (b as FieldSettleBody) : null;
 }

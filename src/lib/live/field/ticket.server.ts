@@ -7,8 +7,10 @@ import type { Db } from "@/lib/data/db.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { readPrivatePuzzles, readRoom } from "@/lib/data/rooms.server";
+import { readMatchByRoom } from "@/lib/data/tournamentEvents.server";
 import { gameIndexOf } from "@/lib/duel/betaRecord.server";
 import { puzzleDurationMs } from "@/lib/duel/catalogue";
+import { roomKnockout } from "@/lib/duel/roomFormats/knockout";
 import { liveSide } from "@/lib/duel/roundRank";
 import { roomScoringMode } from "@/lib/duel/scoringMode";
 import { mergePuzzle } from "@/lib/duel/secrets";
@@ -53,12 +55,17 @@ export async function liveTicketFor(client: Db, userId: string, roomId: string, 
   if (slots.length !== game.seats) return no("This round is for two players.");
   const roundCount = room.round_count ?? 0;
   const lead = leadOf(results, slots, round, ranked || roomScoringMode(room) === "placings");
+  // A match that needs a winner: ranked, a knockout room, or a Championship match (its bracket and third place). A Category
+  // Cup match and an Arena duel score a draw by their own rules, so there a level match stays one.
+  const { data: match, error: noMatch } = await readMatchByRoom(client, room.id);
+  if (noMatch) return no("Something went wrong. Try again.");
+  const mustWin = ranked || !!roomKnockout(room) || (!!match && match.stage !== "swiss");
   const ticket = await signLiveTicket(
     {
       room: room.id, gi: gameIndexOf(room), round, seat: slots.indexOf(me.player_slot) + 1, role: "player",
       type: stamp.id, rev: stamp.rev, seed: (puzzle as unknown as { seed: number }).seed, level: puzzleLevel(puzzle),
       t0: start, dark: liveDark(round, roundCount), quiet: 1000, exp: Math.max(now, start) + puzzleDurationMs(puzzle),
-      field: { decider: liveDecider(round, roundCount, lead), ranked, slots },
+      field: { decider: liveDecider(round, roundCount, lead), ranked, slots, ...(mustWin ? { mustWin } : {}) },
     },
     secret,
   );

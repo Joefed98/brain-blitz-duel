@@ -19,6 +19,11 @@ export interface FieldSetup {
   level: Level;
   /** A decider: level at the end plays on until the next point (the game's own rule for it). */
   decider: boolean;
+  /**
+   * There whenever the round belongs to a ranked or knockout match, in every round and whatever the room's score; never in
+   * a friendly room. A game reads it only if its rules treat those matches differently (Blockzone does: Joe, 24 Dec 2026).
+   */
+  mustWin?: true;
 }
 export const FIELD_SETUP: FieldSetup = { level: "normal", decider: false };
 
