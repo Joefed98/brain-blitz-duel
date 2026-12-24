@@ -9,6 +9,8 @@ import { createRoot } from "react-dom/client";
 import "../../src/styles.css";
 import { PerformanceBoxContext, type PerformanceBox } from "@/components/roundEnd/performanceBox";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
+import { sprintScene } from "./looks-speed-b/sprint";
+import { snapScene } from "./looks-speed-b/snap";
 import { tendropScene } from "./looks-speed-b/tendrop";
 
 export interface SceneArgs {
@@ -24,7 +26,7 @@ export interface Scene {
   line?: { win: string; loss: string };
 }
 
-const SCENES: Record<string, (args: SceneArgs) => Scene> = { tendrop: tendropScene };
+const SCENES: Record<string, (args: SceneArgs) => Scene> = { tendrop: tendropScene, snap: snapScene, sprint: sprintScene };
 
 const q = new URLSearchParams(location.search);
 const view = (q.get("view") ?? "play") as SceneArgs["view"];
@@ -36,7 +38,7 @@ const score = parts.reduce((sum, [, v]) => sum + v, 0);
 const box: PerformanceBox = {
   outcome,
   score: { shown: score, value: score, max: 200, text: String(score), pending: false },
-  parts: parts.map(([name, value]) => ({ name, shown: value, value, max: null })),
+  parts: parts.map(([name, value]) => ({ name, shown: value, value, max: null, text: String(value) })),
   line: scene.line?.[result] ?? "",
   button: { label: "Continue", onPress: () => undefined },
   still: q.get("still") !== "0",
