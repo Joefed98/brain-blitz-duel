@@ -3,10 +3,9 @@
 Read from the compare tool's sheets (`docs/design/build-sheets-dec-2026/flood/`, 375x667 and 390x844) and from real rounds played to
 every end in the running app, Easy and Expert. Most visible first.
 
-1. **Easy board: square squares.** The picture stretches Easy's 10 x 10 board to fill the screen (squares 38 x 62). The rule
-   for every puzzle ("never stretch a small board") wins, so ours is square (37 px at 390, 36 at 375), standing between the
-   two rows of paints on a background of faint paint patches, which has no signed picture. To fill the screen as drawn
-   instead: `SQUARE_ROWS = 0` in `src/puzzles/colourFlood.tsx`. Normal, Hard and Expert fill the screen as drawn.
+1. **Easy board: square squares.** The picture stretches Easy's 10 x 10 board to fill the screen (squares 38 x 62). Joe
+   decided on square cells (24 December), so ours is square (37 px at 390, 36 at 375), standing between the
+   two rows of paints on a background of faint paint patches, which has no signed picture.  Normal, Hard and Expert fill the screen as drawn.
 2. **Finish on Easy**: the rings, band of light and ripples are the signed ones on the square board, so the ripples stand
    closer together (10 px where the tall board has 18).
 3. **Expert's join**: once the fronts touch, the paint that joins them is marked "Join" and the shared edge carries small
