@@ -1,15 +1,41 @@
 # Finish and box sounds, 24 Dec 2026: takes to pick from
 
-**This is a review branch and is never merged.** Nothing here is wired and nothing is in `public/`. The files Joe picks
-are wired later, in a separate change. `sound-manifest-check` rejects audio outside `public/`, so it is expected to fail
-on this branch; no exemption is being added.
+The eight Round 2 sounds are in the app on this branch (`public/sounds/shared.box.*.mp3`, `docs/sound-cues/round-end.md`).
+Everything else here is for review and is not wired. `sound-manifest-check` rejects audio outside `public/`, so it is
+expected to fail on this branch because of this folder; no exemption is being added.
+
+## Round 3: the sounds of each category and each game
+
+Two kinds of sound, prompted two ways (`scripts/sound-finish-dec24/round3.py`), three takes each, prompt under each:
+
+- **Category stings** (a win and a loss for each of 12 categories) are rewards, written from what the moment means to the
+  player, in the category's character, in C major. A take that came back in another key is moved to C by up to two
+  semitones (`moved` in `round3.csv`).
+- **Game finishes** (a win and a loss for each of the 108 games) are the event in the game's signed finish, made for a game
+  and not a film. 56 games keep their first-round win and nothing was spent on those, so Round 3 has 52 wins and 108 losses.
+- **One loss sound a game.** A game has one `<id>.finish.loss` slot for all its ways to lose, so its prompt is what its
+  loss pictures share.
+- **Levels:** the house pipeline, at the library's level for the length; a loss is 3 dB softer on purpose. `round3.csv` has
+  each take's measures. Of the 552 takes, 383 are within 1 dB of their level, 168 are 1 to 3 dB under and one is 6.8 dB
+  under (`sudoku.finish.loss` take 3). They are measured, not listened to.
+- **Weak takes:** 36 of the 552 measure very short, bassy, off key, cut off or quiet; the page says so under each. Every
+  sound has at least two takes without a fault but four losses: `bullseye`, `freekick` and `fences` have none, `tripeaks` one.
+- **Second wordings:** 21 sounds whose first takes measured badly have a reworded prompt (`AGAIN` in `round3.py`); each
+  take shows the prompt it came from. ElevenLabs' daily limit stopped the last batches of extra takes.
+- **Credits:** 1,612 for Round 3 (687 takes made, 552 kept), 3,132 in all of the 20,000 allowed, by listed prices.
+
+## The first round, sorted
+
+- **Kept:** the game wins whose prompt is the event in the signed finish and that sit within 3 dB of the library's level
+  (`KEPT` in `round3.py`), in their own group with Hover's first as the measure of what good is.
+- **Old:** the box and count sounds and the category stings made the literal way, the wins of the 52 games whose first
+  prompt was not the signed event or whose takes were too quiet, and the one weak take of 12 kept games.
 
 ## Round 2: the proof round
 
 Joe listened to a sample of Round 1 and its prompts were wrong: they described the object on screen, which gives film
 foley. Round 2 writes each prompt from what the moment means to the player, as game reward audio. It covers the eight
-sounds players hear most, three takes each, at the top of the page with the prompt under each: `round2/`, `round2.csv`.
-The rest waits for Joe's listen.
+sounds players hear most, three takes each, with the prompt under each: `round2/`, `round2.csv`. Joe approved all eight.
 
 - **Credits:** 164 for Round 2 (88 takes made, 24 kept), 1,520 in all of the 20,000 allowed, by ElevenLabs' listed prices.
 - **Key:** C major, where the game's own reward sounds sit (correct, complete, the count ding, the victory sting).
@@ -19,7 +45,7 @@ The rest waits for Joe's listen.
   two octaves by the pipeline's own pitch shift.
 - **Levels:** at the library's level for their length, within 0.2 dB. The loss is set 3 dB softer on purpose.
 - **Lengths:** the win box 1.3 to 1.4 s, 200 1.2 to 1.4 s, everything else about 1 s or less.
-- **Not made yet:** the arrival at 150, the other scoring parts and the category stings in this style.
+- **Not made:** a landing of its own for 150.
 
 ## Round 1
 
@@ -59,7 +85,8 @@ explorer.exe "$(wslpath -w ~/joulz-sound-review/docs/sound-cues/review-dec24/ind
 - **12 categories, not 11:** the code has 11, with the Joulz games inside Action and Strategy; `docs/build-dec-2026/` lists
   Joulz as its own, so it has its own pair here.
 - **No slot yet** for the count, the two landings and the Continue press. The files use proposed names
-  (`shared.box.count`, `shared.box.landWin`, `shared.box.landLoss`, `shared.box.continue`); the wiring session adds the slots.
+  (`shared.box.count`, `shared.box.landWin`, `shared.box.landLoss`, `shared.box.continue`). These first-round files are retired;
+  Round 2's play in the app under `docs/sound-cues/round-end.md`'s names.
 
 ## Levels
 
@@ -76,6 +103,7 @@ Joe has heard a sample of Round 1. The levels, keys and lengths here are measure
 
 - `index.html`: the review page. `plan.csv`: every sound, its slots, its prompt and any re-make prompts. `takes.csv`: every take, its measures and
   its ElevenLabs generation id. `dropped.csv`: the same for the takes left out. `takes/`: the 274 levelled takes, `<sound>.take1.mp3` / `.take2.mp3`.
+- `round3/`: the Round 3 takes. `round3.csv`: their prompts, measures and generation ids.
 - `round2/`: the 24 Round 2 takes. `round2.csv`: their prompts, measures and generation ids.
-- `scripts/sound-finish-dec24/`: `round2.py` (Round 2's prompts and levelling), `plan.py` (the prompts), `process.py` (levelling), `page.py` (the page).
+- `scripts/sound-finish-dec24/`: `round3.py` and `round2.py` (each round's prompts and levelling), `plan.py` (the prompts), `process.py` (levelling), `page.py` (the page).
 - The originals are not in the repo (house rule). They are in the ElevenLabs flow `9Pmo1Fl4yVJtLLADRL38`, by generation id.

@@ -1,17 +1,21 @@
-"""Build the review page for the finish and box sounds from round2.csv (shown first), plan.csv and takes.csv.
+"""Build the review page for the finish and box sounds from round3.csv (shown first), round2.csv, plan.csv and takes.csv.
+Order: Round 3, the first-round game finishes that were kept (KEPT in round3.py), Round 2 (in the app), then Old.
 Usage: python3 -I scripts/sound-finish-dec24/page.py [standalone.html] [--share DIR]
 Writes docs/sound-cues/review-dec24/index.html (plays takes/*.mp3 beside it). With a path, also writes a copy there with
-every take inside the file, for sending on its own. With --share, also writes DIR/index.html and DIR/t/<row><a|b>.mp3 (r2-<row><a|b|c>.mp3 for Round 2):
+every take inside the file, for sending on its own. With --share, also writes DIR/index.html and DIR/t/<row><a|b>.mp3 (r2- and r3-<row><a|b|c>.mp3 for the later rounds):
 the same page with short file names, for publishing as a private artifact.
 """
 import base64, csv, json, os, re, shutil, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from round2 import ROUND2  # noqa: E402
+from round3 import CATEGORY, KEPT  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REVIEW = os.path.join(HERE, "..", "..", "docs", "sound-cues", "review-dec24")
-QUIET_DB = 6  # a take this far under the library's level for its length is marked on the page
+KEEP_DB = 3  # a kept first-round take sits within this of the library's level for its length; the rest go to Old
+IN_APP = "Round 2: in the app on this branch"
+KEPT_GROUP = "Kept from Round 1: game finishes that fit (Hover is the reference)"
 SHARED = {"arrive": "The box arrives", "count": "The score counts up", "landWin": "The count lands on a win",
           "landLoss": "The count lands on a loss", "continue": "The Continue press"}
 
@@ -21,7 +25,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joulz finish and box sounds</title>
-<meta name="claude:search" content="Sound review page for the Joulz games: eight Round 2 sounds with three takes and their prompts, then 137 Round 1 sounds with two takes each, grouped by slot. Play each take, pick one or neither, add a note, and copy the picks as text. Dark, one column, made for a phone. Also: sound picker, audio takes, win and loss stings.">
+<meta name="claude:search" content="Sound review page for the Joulz games: Round 3 win and loss sounds for each category and each game, three takes each with their prompts, then the kept Round 1 finishes, the Round 2 sounds now in the app, and the old ones. Play each take, pick one or neither, add a note, and copy the picks as text. Dark, one column, made for a phone. Also: sound picker, audio takes, win and loss stings.">
 <style>
 :root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
 * { box-sizing: border-box; }
@@ -55,8 +59,9 @@ textarea { width:100%; height:200px; margin-top:12px; font:13px/1.4 ui-monospace
 <main>
 <h1>Finish and box sounds</h1>
 <p>Play each take, then choose one or Neither. Your picks and notes are saved in this browser as you go. When you are done, press Copy picks and paste the list back to Claude.</p>
-<p><b>Round 2 is at the top:</b> the eight sounds players hear most, three takes each. Each prompt now starts from what the moment means to the player, not from what is on the screen, and is shown in full. Round 1 is below it, with any picks you had made.</p>
-<p>Nothing here is in the game yet.</p>
+<p><b>Round 3 is at the top:</b> a win and a loss sting for each category, then a win and a loss finish for each game, three takes each with the prompt under them. A category sting is written from what the moment means to the player. A game's finish is the sound of what happens on its screen.</p>
+<p>After it come the Round 1 game finishes that were kept, with Hover's first as the measure of what good is, then the Round 2 sounds, then the old ones. Use Show to jump to a group.</p>
+<p>Only the Round 2 sounds are in the app. The rest waits for your picks.</p>
 <label>Show <select id="filter"></select></label>
 <div id="list"></div>
 <textarea id="out" hidden readonly aria-label="Your picks"></textarea>
@@ -76,10 +81,18 @@ const stop = () => { player.pause(); if (on) on.classList.remove("playing"); on 
 player.addEventListener("ended", stop);
 // On the web each take is fetched whole before it plays, a little ahead of the scroll, so a tap starts it at once.
 const web = location.protocol.startsWith("http");
-const ready = new Map(), loading = new Map();
+const ready = new Map(), loading = new Map(), packs = new Map();
+const get = (url, as) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r[as](); });
+// Round 3's takes come six sounds to a file: "pack.json#take", each take as base64.
+function bytes(src) {
+  const [file, take] = src.split("#");
+  if (!take) return get(src, "arrayBuffer");
+  if (!packs.has(file)) packs.set(file, get(file, "json").catch((e) => { packs.delete(file); throw e; }));
+  return packs.get(file).then((p) => Uint8Array.from(atob(p[take]), (c) => c.charCodeAt(0)));
+}
 function load(src) {
   if (!web || src.startsWith("data:")) { ready.set(src, src); return Promise.resolve(src); }
-  if (!loading.has(src)) loading.set(src, fetch(src).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+  if (!loading.has(src)) loading.set(src, bytes(src)
     .then((b) => { const u = URL.createObjectURL(new Blob([b], { type: "audio/mpeg" })); ready.set(src, u); return u; })
     .catch((e) => { loading.delete(src); throw e; }));
   return loading.get(src);
@@ -127,7 +140,8 @@ function row(s) {
   const show = () => picks.forEach((b) => b.setAttribute("aria-pressed", String((saved[s.id] || {}).pick === b.dataset.pick)));
   show(); r.append(t);
   const quiet = s.takes.filter((k) => k.quiet).map((k) => k.n);
-  if (quiet.length) r.append(el("div", "quiet", `Take ${quiet.join(" and ")} came out quieter than the rest of the game's sounds.`));
+  if (quiet.length) r.append(el("div", "quiet", `Take ${quiet.join(" and ")} came out quieter than the rest of the app's sounds.`));
+  for (const k of s.takes) if (k.flag) r.append(el("div", "quiet", `Take ${k.n} measures ${k.flag}.`));
   for (const p of s.prompts || []) { const d = el("p", "prompt"); d.append(el("b", "", `${p.takes} prompt: `), p.text); if (p.made) d.append(` (Made from ${p.made}.)`); r.append(d); }
   const n = el("input", "note"); n.placeholder = "Note (optional)"; n.setAttribute("aria-label", `Note for ${s.name}`);
   n.value = (saved[s.id] || {}).note || "";
@@ -168,9 +182,14 @@ def build(embed=False, share=None):
     takes = {}
     for t in csv.DictReader(open(os.path.join(REVIEW, "takes.csv"), newline="")):
         takes.setdefault(t["sound"], []).append(t)
+    packs = {}
 
     def source(folder, file, short):
         path = os.path.join(REVIEW, folder, file)
+        if share and folder == "round3":
+            pack = f"t/r3-pack{(int(re.search(r'-(\d+)', short)[1]) + 5) // 6:02}.json"
+            packs.setdefault(pack, {})[short[:-4]] = base64.b64encode(open(path, "rb").read()).decode()
+            return f"{pack}#{short[:-4]}"
         if share:
             shutil.copyfile(path, os.path.join(share, "t", short))
             return "t/" + short
@@ -178,45 +197,76 @@ def build(embed=False, share=None):
             return "data:audio/mpeg;base64," + base64.b64encode(open(path, "rb").read()).decode()
         return f"{folder}/{file}"
 
-    sounds = []
-    second = {}
-    for t in csv.DictReader(open(os.path.join(REVIEW, "round2.csv"), newline="")):
-        second.setdefault(t["sound"], []).append(t)
-    for i, (key, ts) in enumerate(second.items(), 1):
-        prompts = {}
+    def rows(name):
+        by = {}
+        for t in csv.DictReader(open(os.path.join(REVIEW, name), newline="")):
+            by.setdefault(t["sound"], []).append(t)
+        return by.items()
+
+    def prompts(ts):
+        by = {}
         for t in ts:
-            prompts.setdefault((t["prompt"], t["made"]), []).append(t["take"])
-        sounds.append({"id": key, "order": -1, "group": "Round 2: the eight sounds players hear most", "slot": key, "name": ROUND2[key][0],
-                       "what": f"What it tells the player: \u201c{ROUND2[key][1]}\u201d",
-                       "takes": [{"n": int(t["take"]), "src": source("round2", t["file"], f"r2-{i}{'abc'[int(t['take']) - 1]}.mp3"), "quiet": False} for t in ts],
-                       "prompts": [{"takes": ("Takes " if len(n) > 1 else "Take ") + " and ".join(n), "text": p, "made": m} for (p, m), n in prompts.items()]})
+            by.setdefault((t["prompt"], t.get("made", "")), []).append(t["take"])
+        return [{"takes": ("Takes " if len(n) > 1 else "Take ") + (", ".join(n[:-1]) + " and " if len(n) > 1 else "") + n[-1], "text": p, "made": m}
+                for (p, m), n in by.items()]
+
+    sounds = []
+    games = {p["file"].split(".")[0]: p for p in plan[29:]}
+    cats = {p["file"].split(".")[0]: p["name"] for p in plan[5:29]}
+    place = {c: i for i, c in enumerate(dict.fromkeys(p["category"] for p in games.values()))}
+    for i, (slot, ts) in enumerate(rows("round3.csv"), 1):
+        who, _, how = slot.split(".")
+        if who in CATEGORY:
+            order, name = (0, how == "loss"), f"{re.sub(' (win|loss)$', '', cats[who])}: {how} sting"
+            group = f"Round 3: a {how} sting for each category"
+            what = "Plays for this category's games." if how == "win" else "Plays for this category's games, 3 dB softer than a win."
+        else:
+            g = games[who]
+            order, name = (1, place[g["category"]], list(games).index(who), how == "loss"), f"{g['name']}: {how} finish"
+            group = f"Round 3: {g['category']} games"
+            what = "Its win is in the Kept group." if how == "loss" and who in KEPT else ""
+        sounds.append({"id": "r3." + slot, "order": order, "group": group, "slot": slot, "name": name, "what": what, "prompts": prompts(ts),
+                       "takes": [{"n": int(t["take"]), "src": source("round3", t["file"], f"r3-{i}{'abc'[int(t['take']) - 1]}.mp3"), "quiet": False, "flag": " and ".join(v for k, v in FAULTS.items() if k in t["faults"])} for t in ts]})
+    for i, (key, ts) in enumerate(rows("round2.csv"), 1):
+        sounds.append({"id": key, "order": (3,), "group": IN_APP, "slot": key, "name": ROUND2[key][0],
+                       "what": f"What it tells the player: \u201c{ROUND2[key][1]}\u201d", "prompts": prompts(ts),
+                       "takes": [{"n": int(t["take"]), "src": source("round2", t["file"], f"r2-{i}{'abc'[int(t['take']) - 1]}.mp3"), "quiet": False} for t in ts]})
     for i, p in enumerate(plan):
         if p["file"] not in takes:
             continue
-        slot = p["slots"].strip("()")
+        slot, who = p["slots"].strip("()"), p["file"].split(".")[0]
         if i < 5:
-            order, group = 0, "Round 1, the box and the count: every game"
-            slot += "" if i == 0 else " (new slot)"
+            order, group = 0, "Old: the box and the count"
         elif i < 29:
-            order, group = (1, "Round 1, win finish: one per category") if ".win" in p["file"] else (2, "Round 1, loss finish: one per category")
+            order, group = 1, "Old: category stings"
         else:
-            order, group = 3, f"Round 1, win finish: {p['category']} games"
-        ks = []
-        for t in takes[p["file"]]:
-            src = source("takes", t["file"], f"{i + 1}{'ab'[int(t['take']) - 1]}.mp3")
-            ks.append({"n": int(t["take"]), "src": src, "quiet": float(t["lufs"]) < float(t["target_lufs"]) - QUIET_DB})
+            order, group = 2, "Old: game wins"
         # The description is the prompt's own words; the shared style words after them are left out. Takes made from
         # different prompts are described one by one.
         again = p["prompt_louder"].split(" | ")
-        words = [re.split(r" (?:Emphatic|Quiet|Low|Premium), ", p["prompt"] if t["prompt"] == "first" else again[int(t["prompt"].split()[1]) - 1])[0]
-                 for t in takes[p["file"]]]
-        what = words[0] if len(set(words)) == 1 else " ".join(f"Take {n}: {w}" for n, w in enumerate(words, 1))
-        sounds.append({"id": p["file"], "order": order, "group": group, "slot": slot, "name": SHARED.get(p["name"], p["name"]), "what": what, "takes": ks})
+        halves = {"kept": [], "old": []}
+        for t in takes[p["file"]]:
+            short = float(t["target_lufs"]) - float(t["lufs"])
+            words = re.split(r" (?:Emphatic|Quiet|Low|Premium), ", p["prompt"] if t["prompt"] == "first" else again[int(t["prompt"].split()[1]) - 1])[0]
+            halves["kept" if i >= 29 and who in KEPT and short <= KEEP_DB else "old"].append(
+                ({"n": int(t["take"]), "src": source("takes", t["file"], f"{i + 1}{'ab'[int(t['take']) - 1]}.mp3"), "quiet": short > KEEP_DB}, words))
+        for half, ks in halves.items():
+            if not ks:
+                continue
+            words = [w for _, w in ks]
+            what = words[0] if len(set(words)) == 1 else " ".join(f"Take {k['n']}: {w}" for k, w in ks)
+            if half == "old" and halves["kept"]:
+                what = "Its other take was kept; this one is too quiet. " + what
+            sounds.append({"id": p["file"] + (" (old take)" if half == "old" and halves["kept"] else ""), "slot": slot, "name": SHARED.get(p["name"], p["name"]), "what": what,
+                           "order": (2, who != "hover") if half == "kept" else (4, order), "group": KEPT_GROUP if half == "kept" else group, "takes": [k for k, _ in ks]})
+    for pack, held in packs.items():
+        open(os.path.join(share, pack), "w").write(json.dumps(held, indent=0))
     sounds.sort(key=lambda s: s["order"])
     data = json.dumps(sounds, ensure_ascii=False).replace("</", "<\\/")
     return PAGE.replace("__DATA__", data), sounds
 
 
+FAULTS = {"quiet": "quiet", "blip": "very short", "chopped": "cut off at the end", "boomy": "low, so it may be weak on a phone speaker", "off key": "out of key"}
 args = sys.argv[1:]
 html, sounds = build()
 open(os.path.join(REVIEW, "index.html"), "w").write(html)
