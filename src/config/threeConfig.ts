@@ -3,15 +3,24 @@
  * three.js with Blender-made models instead of the 2D canvas renderer. The sims, input logs, scores and timings are the
  * same either way (three-tilt-check proves it for the pilot).
  *
- * Empty (the default): every game draws exactly as before, and three.js and the 3D assets are never downloaded. Add a
- * game id (only "tilt" has a 3D view so far) to turn its 3D view on for everyone. Reduced motion, Battery saver, a
- * low-end step-down and any WebGL failure still draw the 2D renderer. For device testing without a release, set
- * localStorage "duelz-3d:v1" to "tilt" on the phone (src/lib/three/gate.ts).
+ * On for everyone since 24 Dec 2026 (Joe's decision), for each game whose 3D view draws its signed December look, finish
+ * included. Reduced motion, Battery saver, a low-end step-down and any WebGL failure still draw the 2D renderer. A game not
+ * listed draws in 2D and downloads neither three.js nor its models. Several games in THREE_VIEWS (gate.ts) are left out on
+ * purpose: their 3D view still draws an older design and would hide the signed one (docs/build-dec-2026/README.md, "3D").
+ * To see one on a single device, set localStorage "duelz-3d:v1" to its id (src/lib/three/gate.ts).
  *
  * Its own file, not betaConfig.ts: the arcade stage reads it, and a shared import would split betaConfig into a chunk of
  * its own on the first screen.
  */
-export const THREE_ENGINE_GAMES: readonly string[] = [];
+export const THREE_ENGINE_GAMES: readonly string[] = [
+  "tilt",
+  "minigolf",
+  "pool",
+  "downhill",
+  "freekick",
+  "racing",
+  "slipstream",
+];
 
 /**
  * The phone-test flag (round 3, 14 Dec 2026): opening the app with `?3d=tilt` turns that game's 3D view on for the rest
