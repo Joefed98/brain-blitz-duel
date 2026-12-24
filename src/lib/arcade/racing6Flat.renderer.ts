@@ -348,17 +348,27 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     cut.forEach(([x, y, w], k) => (k ? g.lineTo(((x / w + 1) / 2) * W, ((1 - y / w) / 2) * H) : g.moveTo(((x / w + 1) / 2) * W, ((1 - y / w) / 2) * H)));
     g.fill();
   };
-  const quad = (a: Row, b: Row, x0: number, x1: number, X0: number, X1: number, fill: string, y0 = 0, y1 = 0) => {
+  /** The ink of the shape now open (`along`): pieces of one ink that follow on are laid in one fill. */
+  let inked: string | null = null;
+  const quad = (a: Row, b: Row, x0: number, x1: number, X0: number, X1: number, fill: string, y0 = 0, y1 = 0, join = false) => {
     const p = at(a, x0, y0), q = at(a, x1, y1), r = at(b, X1, y1), s = at(b, X0, y0);
-    if (p[2] < NEAR || q[2] < NEAR || r[2] < NEAR || s[2] < NEAR) return void poly([raw(a, x0, y0), raw(a, x1, y1), raw(b, X1, y1), raw(b, X0, y0)], fill);
+    if (p[2] < NEAR || q[2] < NEAR || r[2] < NEAR || s[2] < NEAR) return flush(), void poly([raw(a, x0, y0), raw(a, x1, y1), raw(b, X1, y1), raw(b, X0, y0)], fill);
     if ((p[0] < -4 && q[0] < -4 && r[0] < -4 && s[0] < -4) || (p[0] > W + 4 && q[0] > W + 4 && r[0] > W + 4 && s[0] > W + 4)) return;
-    g.fillStyle = fill;
-    g.beginPath();
+    if (!join || inked !== fill) {
+      flush();
+      g.fillStyle = fill;
+      g.beginPath();
+    }
     g.moveTo(p[0], p[1]);
     g.lineTo(q[0], q[1]);
     g.lineTo(r[0], r[1]);
     g.lineTo(s[0], s[1]);
-    g.fill();
+    if (join) inked = fill;
+    else g.fill();
+  };
+  const flush = (): void => {
+    if (inked) g.fill();
+    inked = null;
   };
 
   /* The sky and the far hills, a strip at a time round the picture. */
@@ -386,8 +396,11 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     const q = g.createLinearGradient(0, horizon + 2, 0, horizon + H * 0.25);
     q.addColorStop(0, T(L.base, place === 1 ? 420 : 380));
     q.addColorStop(1, T(L.base, 0));
+    const from = horizon + (place === 1 ? 2 : 6), even = Math.ceil(horizon + H * 0.25);
     g.fillStyle = q;
-    g.fillRect(0, horizon + (place === 1 ? 2 : 6), W, H);
+    g.fillRect(0, from, W, even - from);
+    g.fillStyle = T(L.base, 0);
+    g.fillRect(0, even, W, H);
     if (place === 1) {
       g.fillStyle = "rgba(230,246,255,0.35)";
       for (let i = 0; i < 46; i++) {
@@ -437,11 +450,8 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     // Each piece reaches a hair past its far edge, under the one behind.
     const b: Row = { ...far, c: [far.c[0], far.c[1] + 0.0016 * far.c[2], far.c[2]] };
     const band = Math.floor(i / (place === 1 ? 5 : 6)) & 1, G = T(L.out[band]!, d), cap = Math.min(150, 26 + d * 1.6);
-    for (const side of [1, -1] as const) {
-      const r0 = Math.min(cap, reachOf(course, i, side)), r1 = Math.min(cap, reachOf(course, Math.floor(b.i), side));
-      quad(a, b, side * wall, side * r0, side * wall, side * r1, G);
-    }
-    quad(a, b, -wall, wall, -wall, wall, G);
+    const far0 = (i2: number, side: 1 | -1) => side * Math.max(wall, Math.min(cap, reachOf(course, i2, side)));
+    quad(a, b, far0(i, -1), far0(i, 1), far0(Math.floor(b.i), -1), far0(Math.floor(b.i), 1), G);
     const cn = course.corner[seg]!, z = zone(i);
     if (cn === 1 || cn === -1) {
       const side = -cn as 1 | -1;
@@ -525,8 +535,9 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     for (let k = rows.length - 2; k >= 0; k--) {
       const a = rows[k]!, b = rows[k + 1]!;
       if (b.i <= from || a.i >= to || b.c[2] < 0.25 || at(b, 0)[1] > top[k]! + 1) continue;
-      quad(a, b, x0(a.i), x1(a.i), x0(b.i), x1(b.i), T(c, a.c[2]), up, up);
+      quad(a, b, x0(a.i), x1(a.i), x0(b.i), x1(b.i), T(c, a.c[2]), up, up, true);
     }
+    flush();
   };
   const lineAt = (i: number) => {
     const k = Math.floor(i), u = i - k;
@@ -537,19 +548,21 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
   /** Blocks of two colours along a strip, `len` metres each; past `to` segments they blur into one. */
   const blocks = (len: number, to: number, on: (i: number) => boolean, draw: (a: Row, b: Row, k: number, d: number) => void) => {
     const e = len / SEG_M, end = Math.min(last, here + to);
-    for (let k = Math.floor(end / e); k * e > near; k--) {
-      if (!on(k * e + e / 2)) continue;
+    // One colour, then the other: they lie side by side, so each colour is a few fills in all.
+    for (const odd of [0, 1]) for (let k = Math.floor(end / e); k * e > near; k--) {
+      if ((k & 1) !== odd || !on(k * e + e / 2)) continue;
       const a = rowAt(Math.max(near, k * e)), b = rowAt((k + 1) * e);
       if (b.c[2] < NEAR || hidden(b)) continue;
       draw(a, b, k & 1, a.c[2]);
     }
+    flush();
   };
   const inCorner = (i: number) => course.corner[lapSeg(Math.floor(i))] !== 0, laneOn = (side: number, i: number) => (lane && lane.side === side ? zone(i) : 0);
   for (const side of [1, -1]) {
     blocks(1.3, 90, (i) => inCorner(i) && laneOn(side, i) !== 1, (a, b, k, d) => {
-      quad(a, b, side * road, side * kerb, side * road, side * kerb, T(k ? L.red : L.white, d), 0.02, 0.07);
+      quad(a, b, side * road, side * kerb, side * road, side * kerb, T(k ? L.red : L.white, d), 0.02, 0.07, true);
     });
-    if (lane && lane.side === side) blocks(1.3, 90, (i) => zone(i) === 1, (a, b, k, d) => quad(a, b, side * (lane.a - 0.44), side * lane.a, side * (lane.a - 0.44), side * lane.a, T(k ? L.gold : L.navy, d), 0.03, 0.05));
+    if (lane && lane.side === side) blocks(1.3, 90, (i) => zone(i) === 1, (a, b, k, d) => quad(a, b, side * (lane.a - 0.44), side * lane.a, side * (lane.a - 0.44), side * lane.a, T(k ? L.gold : L.navy, d), 0.03, 0.05, true));
   }
   for (let lap = 0; lap <= RACING_LAPS; lap++) {
     const i0 = lap * RACING_LAP_SEGS;
@@ -559,8 +572,9 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     quad(a, b, -road, road, -road, road, T([246, 243, 236], a.c[2]), 0.03, 0.03);
     for (let c = 0; c < RACING6_SQUARES; c++) for (const j of [0, 1]) if ((c + j) & 1) {
       const w = (2 * road) / RACING6_SQUARES, x = -road + c * w, x1 = x + w;
-      quad(across[j]!, across[j + 1]!, x, x1, x, x1, T([21, 23, 31], a.c[2]), 0.032, 0.032);
+      quad(across[j]!, across[j + 1]!, x, x1, x, x1, T([21, 23, 31], a.c[2]), 0.032, 0.032, true);
     }
+    flush();
   }
   for (let i = 0; i < 6; i++) {
     const x = i % 2 ? 2.4 : -2.4, n = -(1.2 + i * 5.2) / SEG_M;
@@ -655,6 +669,7 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
       for (const [y0, k] of [[0, 0.8], [h / 2, 1]] as const) poly([raw(a, side * x, y0), raw(b, side * x, y0), raw(b, side * x, h), raw(a, side * x, h)], T(c, d, k));
       return;
     }
+    if ([A, B, C, D].every((q) => q[0] < 0) || [A, B, C, D].every((q) => q[0] > W)) return;
     for (const [y0, y1, k] of [[0, 1, 0.8], [0.5, 1, 1]] as const) {
       g.fillStyle = T(c, d, k);
       g.beginPath();
