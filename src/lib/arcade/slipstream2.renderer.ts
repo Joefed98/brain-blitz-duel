@@ -48,7 +48,7 @@ function finishOf(s: Readonly<SlipstreamState>, now: number): { t: number; win: 
 class Lens {
   private readonly m: Float32Array | readonly number[] | Float64Array;
   private readonly focal: number;
-  constructor(cam: CameraMatrices, private readonly b: DayBounds, readonly ctx: Ctx) {
+  constructor(cam: CameraMatrices, private readonly b: DayBounds, readonly ctx: Ctx, private readonly see: DayBounds) {
     this.m = cam.viewProj as unknown as readonly number[];
     this.focal = (b.y1 - b.y0) / 2 / Math.tan((cam.pose.fovY * Math.PI) / 360);
   }
@@ -76,7 +76,7 @@ class Lens {
       }
     }
     if (out.length < 3) return false;
-    const d = out.map((p) => this.dot(p)), b = this.b;
+    const d = out.map((p) => this.dot(p)), b = this.see;
     if (d.every((p) => p.x < b.x0) || d.every((p) => p.x > b.x1) || d.every((p) => p.y < b.y0) || d.every((p) => p.y > b.y1)) return false;
     const g = this.ctx;
     g.fillStyle = ink;
@@ -91,8 +91,8 @@ class Lens {
     g.strokeStyle = ink;
     let from: Dot | null = null;
     for (const p of pts) {
-      const d = this.at(p);
-      if (d && from) {
+      const d = this.at(p), b = this.see, o = d && from ? Math.max(d.k, from.k) * r : 0;
+      if (d && from && Math.max(d.x, from.x) + o > b.x0 && Math.min(d.x, from.x) - o < b.x1 && Math.max(d.y, from.y) + o > b.y0 && Math.min(d.y, from.y) - o < b.y1) {
         g.lineWidth = Math.max(least, ((d.k + from.k) / 2) * r);
         g.beginPath();
         g.moveTo(from.x, from.y);
@@ -258,13 +258,13 @@ function rider(L: Lens, s: number, e: number, look: Look, crank: number, up: num
 }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
-/** The whole picture over the bounds. */
-export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds): void {
+/** The whole picture over the bounds; `see` is the part of it that shows, and what lies outside it is skipped. */
+export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds, see: DayBounds = b): void {
   const still = reducedMotion(), now = still ? 0 : typeof performance === "undefined" ? 0 : performance.now(), fin = finishOf(state, now), over = fin !== null;
   const run = fin ? slipstreamEndRun(fin.win, fin.cause, fin.t) : { on: 0, ticks: 0 };
   const s = state.pos / SS_M + run.on, e = slipstreamRideE(state.lat, state.height), clock = still ? 0 : state.tick / 60 + (fin?.t ?? 0);
   const w = b.x1 - b.x0, h = b.y1 - b.y0, sprint = !over && state.sprint === 1 && state.energy > 0 ? 1 : 0;
-  const cam = cameraMatrices(dayPose(s, e, w / h), w, h), L = new Lens(cam, b, ctx), lap = Math.floor(s / SV_LAP) * SV_LAP, eye = cam.pose.eye;
+  const cam = cameraMatrices(dayPose(s, e, w / h), w, h), L = new Lens(cam, b, ctx, see), lap = Math.floor(s / SV_LAP) * SV_LAP, eye = cam.pose.eye;
   ctx.save();
   ctx.lineCap = "butt";
 
@@ -308,7 +308,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
       const skip = z > 45 ? 2 : 1;
       for (let r = rows - 1; r >= 0; r--) for (let j = 0; j < 4; j += skip) {
         const id = i * 53 + r * 7 + j, q = A.s + ((j + f01(id, 1) * 0.5) * STEP) / 4, c = L.at(dayFlat(q, d.d + r * 0.92 + 0.45, d.y + r * 0.56));
-        if (!c || c.x < b.x0 - 20 || c.x > b.x1 + 20 || c.y < b.y0 - 5) continue;
+        if (!c || c.x < see.x0 - c.k || c.x > see.x1 + c.k || c.y < see.y0 - 5 || c.y - c.k * 2.4 > see.y1) continue;
         const arms = f01(id, 2) < cheer ? 1 : 0, bob = arms && !still ? Math.abs(Math.sin(clock * (5 + 3 * f01(id, 3)) + id)) * 0.12 : 0, H = c.k * 1.75 * (skip > 1 ? 1.25 : 1), k = artHash(id, 4) % (SHIRTS.length * 3);
         ctx.drawImage(sheet, k * FAN, arms * FAN * 2, FAN, FAN * 2, c.x - H / 4, c.y - H - bob * c.k, H / 2, H);
       }

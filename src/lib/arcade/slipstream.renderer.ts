@@ -559,7 +559,7 @@ export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState
   ctx.rect(0, 0, W, H);
   ctx.clip();
   if (dayLook(s)) {
-    drawSlipstreamDay(ctx, s, whole);
+    drawSlipstreamDay(ctx, s, whole, { x0: 0, y0: 0, x1: W, y1: H });
     ctx.restore();
     return;
   }
@@ -617,6 +617,21 @@ let lastBeyond: SlipstreamState | null = null;
 const SEAM = 4;
 
 function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: SlipstreamState): void {
+  if (dayLook(s)) {
+    // The signed look draws each margin by itself, skipping what lies outside it.
+    const whole = dayBounds();
+    for (const m of [{ x0: view.left, y0: view.top, x1: SEAM, y1: view.bottom }, { x0: W - SEAM, y0: view.top, x1: view.right, y1: view.bottom }, { x0: view.left, y0: H - SEAM, x1: view.right, y1: view.bottom }]) {
+      if ((m.x1 === SEAM && view.left >= SEAM) || m.x1 <= m.x0 || m.y1 <= m.y0) continue;
+      if (m.x1 - m.x0 <= SEAM || m.y1 - m.y0 <= SEAM) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0);
+      ctx.clip();
+      drawSlipstreamDay(ctx, s, whole, m);
+      ctx.restore();
+    }
+    return;
+  }
   ctx.save();
   ctx.beginPath();
   // Only round the world (its own canvas covers the rest), overlapping it by SEAM units: the world's canvas is resampled
@@ -625,8 +640,7 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Sli
   if (view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
   if (view.bottom > H - SEAM) ctx.rect(view.left, H - SEAM, view.right - view.left, view.bottom - H + SEAM);
   ctx.clip();
-  if (dayLook(s)) drawSlipstreamDay(ctx, s, dayBounds());
-  else drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
+  drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
   ctx.restore();
 }
 
