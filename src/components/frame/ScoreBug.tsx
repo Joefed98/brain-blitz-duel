@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { PuzzleType } from "@/lib/duel/types";
 import { SCORE_CEILING } from "@/lib/duel/roundMax";
@@ -6,7 +6,7 @@ import { useOvercharge } from "@/lib/feel/useOvercharge";
 import { useHeaderClock } from "@/lib/gameFrame/headerClock";
 import { contextLine, overchargeLine, scoreFace, scoreShare, type ScoreMode } from "@/lib/gameFrame/scoreBug";
 import { useReducedMotion } from "@/lib/motion";
-import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
+import { isScoreInHeader, readLiveScore, wantLiveScore, watchScoreInHeader } from "@/lib/rated/liveScore";
 import "./score-bug.css";
 
 /**
@@ -105,7 +105,10 @@ export function ScoreBug({
 }) {
   const frame = useContext(ScoreFrameContext);
   const place = useContext(ScorePlaceContext);
-  const face = frame ? scoreFace(frame) : null;
+  // A listed game whose table stopped drawing its score (lib/rated/liveScore.ts scoreInHeader) shows it here.
+  const carried = useSyncExternalStore(watchScoreInHeader, isScoreInHeader, () => false);
+  const rule = frame ? scoreFace(frame) : null;
+  const face = rule && carried && frame?.arcade ? { ...rule, live: true } : rule;
   const run = useLiveRun(Boolean(face?.live) && stored === null);
   // Overcharge (lane C's 8 s window; the header build, 30 Nov 2026): "Double points · 6s" in the sub-line under the figure, in
   // gold, and the fine line glows (CSS, [data-overcharge]); nothing beside the number and no pill. Read only.

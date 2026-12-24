@@ -25,7 +25,7 @@
  *   bun scripts/swing-overhaul-check.ts
  */
 import { readFileSync } from "node:fs";
-import { SWING_REV_RACE } from "../src/lib/arcade/swingRace";
+import { SWING_REV_HERO } from "../src/lib/arcade/swingRace";
 import { SWING_V20_HELP } from "./arcade-standard-archive/swing-help";
 import { gunzipSync } from "node:zlib";
 import { createCanvas, GlobalFonts, Path2D as NapiPath2D } from "@napi-rs/canvas";
@@ -219,7 +219,7 @@ for (const w of sample.slice(0, 3)) {
 {
   const src = readFileSync("src/puzzles/swing.tsx", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the live stamp is now 18.
-  ok(/<ArtStill\s+game=\{swingArtGameFor\(SWING_REV_RACE\)\}/.test(src), "the intro still is drawn by the game's own renderer on swingRev 21");
+  ok(/<ArtStill\s+game=\{swingArtGameFor\(SWING_REV_HERO\)\}/.test(src), "the intro still is drawn by the game's own renderer on swingRev 22");
 }
 
 /*

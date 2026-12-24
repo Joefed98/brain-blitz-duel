@@ -1,0 +1,216 @@
+/* Three Cups' performance box: the footlit slate (cupsBox.tsx). */
+.cups-slate {
+  position: relative;
+  width: 298px;
+  max-width: 100%;
+  font-family: var(--jz-font);
+  color: var(--jz-white);
+}
+.cups-slate-board {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  width: 298px;
+  min-height: 264px;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 16px 17px;
+  border-radius: 4px;
+  box-shadow: 0 10px 22px rgba(6, 0, 14, 0.62);
+  transform-origin: 100% 30%;
+}
+.cups-slate-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cups-slate-board > :not(.cups-slate-art) {
+  position: relative;
+}
+.cups-slate-score {
+  display: grid;
+  width: 100%;
+  height: 44px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+}
+.cups-slate-score > .cups-slate-lamps:last-of-type {
+  justify-self: end;
+}
+.cups-slate-score strong {
+  padding-inline: 8px;
+  font-size: 44px;
+  font-stretch: 125%;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  line-height: 44px;
+  letter-spacing: -0.01em;
+  color: #ffe39a;
+}
+.cups-slate-score strong[data-words] {
+  font-size: 20px;
+  letter-spacing: 0;
+}
+.cups-slate-lamps {
+  display: flex;
+  gap: 4.1px;
+  padding-inline: 7px;
+}
+.cups-slate-lamps i {
+  flex: none;
+  width: 6.6px;
+  height: 6.6px;
+  border-radius: 50%;
+  background: #ffe39a;
+}
+.cups-slate-lamps i[data-lamp="missed"] {
+  background: #b9617c;
+}
+.cups-slate-lamps i[data-lamp="open"] {
+  background: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 227, 154, 0.55);
+}
+.cups-slate-cups {
+  display: none;
+  width: 86px;
+  overflow: visible;
+}
+.cups-slate-cups circle {
+  filter: drop-shadow(0 0 7px #ffb84a) drop-shadow(0 0 3px #ffd36a);
+}
+.cups-slate-parts {
+  display: flex;
+  width: 100%;
+  margin: 15px 0 0;
+  padding: 0;
+  list-style: none;
+  justify-content: center;
+}
+.cups-slate-parts li {
+  display: flex;
+  width: 88px;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+}
+.cups-slate-parts li:nth-last-child(4):first-child,
+.cups-slate-parts li:nth-last-child(4):first-child ~ li {
+  width: 66px;
+}
+.cups-slate-cup {
+  position: relative;
+  display: grid;
+  width: 76px;
+  max-width: 94%;
+  height: 36px;
+  place-items: center;
+}
+.cups-slate-cup svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cups-slate-cup b {
+  position: relative;
+  margin-top: -2px;
+  font-size: 20px;
+  font-stretch: 125%;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  color: #ffda82;
+}
+/* A stored fact in words ("53 s of 120"): two short lines inside the cup. */
+.cups-slate-cup[data-fact] b {
+  max-width: 48px;
+  font-size: 13px;
+  font-stretch: 100%;
+  line-height: 14px;
+  text-align: center;
+}
+.cups-slate-name {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 14px;
+  text-align: center;
+  letter-spacing: -0.01em;
+}
+.cups-slate-line {
+  margin: auto 0 0;
+  padding-block: 10px 13px;
+  min-height: 20px;
+  font-size: 15px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 20px;
+  text-align: center;
+}
+.cups-slate-go {
+  width: 208px;
+  height: 44px;
+  border: 1.6px solid #ffd970;
+  border-radius: 4px;
+  background: #22123a;
+  box-shadow: inset 0 0 0 1px rgba(255, 217, 112, 0.22);
+  color: #ffdb7c;
+  font: inherit;
+  font-size: 17px;
+  font-stretch: 122%;
+  font-weight: var(--jz-weight-black);
+}
+.cups-slate-go:active {
+  transform: translateY(1px);
+}
+.cups-slate-go:focus-visible {
+  outline: 2px solid var(--jz-white);
+  outline-offset: 2px;
+}
+.cups-slate-cane {
+  position: absolute;
+  top: -7px;
+  left: 76px;
+  width: 310px;
+  overflow: visible;
+}
+/* The cane hooks the slate in from the side, then lets go. */
+.cups-slate:not([data-still]) .cups-slate-board {
+  animation: cups-slate-in 760ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.cups-slate:not([data-still]) .cups-slate-cane {
+  animation: cups-slate-cane 1150ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.cups-slate[data-still] .cups-slate-cane {
+  display: none;
+}
+@keyframes cups-slate-in {
+  0% { transform: translateX(-135%) rotate(-5deg); }
+  70% { transform: translateX(1.5%) rotate(1.4deg); }
+  100% { transform: none; }
+}
+@keyframes cups-slate-cane {
+  0% { transform: translateX(-135%) rotate(-5deg); }
+  46% { transform: translateX(1.5%) rotate(1.4deg); }
+  62% { transform: none; }
+  100% { transform: translateX(120%); }
+}
+/* While it travels it shows the score's nought and three chalk cups; the lamps and the parts follow once it stands. */
+.cups-slate[data-arriving] .cups-slate-lamps,
+.cups-slate[data-arriving] .cups-slate-parts,
+.cups-slate[data-arriving] .cups-slate-line,
+.cups-slate[data-arriving] .cups-slate-go {
+  visibility: hidden;
+}
+.cups-slate[data-arriving] .cups-slate-score strong {
+  color: var(--jz-white);
+  font-size: 40px;
+}
+.cups-slate[data-arriving] .cups-slate-score strong[data-words] {
+  font-size: 20px;
+}
+.cups-slate[data-arriving] .cups-slate-cups {
+  position: absolute;
+  right: 34px;
+  top: 4px;
+  display: block;
+}

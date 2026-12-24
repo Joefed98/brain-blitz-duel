@@ -287,7 +287,9 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const rotatedRef = useRef(rotated);
   rotatedRef.current = rotated;
   const frameTiming = useArcadeFrameTiming(canvas);
-  const state = useRef<S>(game.init(seed));
+  // Built once: as a plain `useRef` argument it was built again on every render and thrown away (Night Shift's floor takes 100 ms).
+  const [firstState] = useState(() => game.init(seed));
+  const state = useRef<S>(firstState);
   const events = useRef<ArcadeInputEvent[]>([]);
   // Stage 3 PR 8: the log a finished player follows (read only).
   useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
@@ -452,7 +454,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       // The finished run is the draft meanwhile (a reload or time-out in the hold keeps all of it).
       propsRef.current.onDraftAnswer?.(answer);
       held = { answer, timer: setTimeout(send, hold) };
-      if (threeRef.current.view.current) keepDrawingMs = hold + 250;
+      // A 3D view's finish, or a signed 2D finish longer than the old end holds (2.6 s): drawn to its last frame.
+      if (threeRef.current.view.current || hold > 2_600) keepDrawingMs = hold + 250;
     };
 
     const loop = (time: number) => {

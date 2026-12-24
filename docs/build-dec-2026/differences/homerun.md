@@ -60,7 +60,8 @@ Most visible first.
 
 ## What is left, and why
 
-- **Joe's decision:** 5 (Easy's ring, which the rules page asks for and the picture leaves out).
+- **Joe's decision:** none.
+- **Kept as built (Joe, 24 Dec):** 5 (Easy's closing ring).
 - **By the build note or a rule:** 1 (no buttons), 2 (the final look's camera, all through), 15 (one font), 17 (only stored
   results).
 - **The round itself:** 3, 4, 6, 9, 11 and 13.

@@ -45,7 +45,7 @@ import { BEAT_REV_STRICT } from "./beat";
 import { BEAT_REV_SONG, BEAT_SONG_STD, BEAT_V16_BAND_CURVE } from "./beatSong";
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
 import { SWING_REV_STRICT } from "./swing";
-import { SWING_RACE_STD_SPEC, SWING_REV_RACE, SWING_V21_BAND_CURVE } from "./swingRace";
+import { SWING_HERO_STD_SPEC, SWING_REV_HERO, SWING_V21_BAND_CURVE } from "./swingRace";
 import { BURST_REV_STRICT } from "./burst";
 import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
@@ -81,7 +81,7 @@ import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
 import { OP_X_STD } from "./outpostCrossing";
-import { MOON_RACE_CURVE, MOON_RACE_STD_SPEC, MOON_REV_RACE } from "./moonRace";
+import { MOON_HERO_STD_SPEC, MOON_RACE_CURVE, MOON_REV_HERO } from "./moonRace";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
 import { RUMMY_REV_PAR, RUMMY_STD_SPEC, RUMMY_STD_SPEC_V2 } from "./cards/rummy";
@@ -230,7 +230,8 @@ export const LIVE_BANDS = {
   // swingRev 19 (D5, 23 Nov 2026, the ladder): swingRev 18 at every level with the pterodactyl's chase as the levels'
   // lever and Normal's pars a little later; Normal's course line is unchanged (full at SWING_V17_FULL).
   // swingRev 21 (22 Dec 2026): the race through the jungle, Course 150 and Speed 50.
-  swing: { field: "swingRev", rev: SWING_REV_RACE, curve: SWING_V21_BAND_CURVE, strictRev: SWING_REV_STRICT, std: SWING_RACE_STD_SPEC },
+  // swingRev 22 (24 Dec 2026): the bigger Captain, the same race and parts.
+  swing: { field: "swingRev", rev: SWING_REV_HERO, curve: SWING_V21_BAND_CURVE, strictRev: SWING_REV_STRICT, std: SWING_HERO_STD_SPEC },
   // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus the
   // bull streak and dead-centre darts.
   // Flightpath's comeback (bullRev 10, 18 Dec 2026): archery, 12 arrows in 4 ends; arrow total, inner tens, hoops, calm ends.
@@ -287,7 +288,8 @@ export const LIVE_BANDS = {
   // Moon Climb (ricoRev 3, 3 Nov 2026): its own parts (height, flow, lantern rides, scrolls); ricoRev 4 (15 Nov 2026) the bigger ninja, ricoRev 5 (22 Nov 2026) the 30 × 60 one, the same parts.
   // ricoRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): ricoRev 5's play and lines, one seeded 8 s window of double metres.
   // ricoRev 9 (22 Dec 2026): the race to the summit, Climb 150 and Speed 50.
-  ricochet: { field: "ricoRev", rev: MOON_REV_RACE, curve: MOON_RACE_CURVE, std: MOON_RACE_STD_SPEC, born: true },
+  // ricoRev 10 (24 Dec 2026): the bigger Captain, the same race and parts.
+  ricochet: { field: "ricoRev", rev: MOON_REV_HERO, curve: MOON_RACE_CURVE, std: MOON_HERO_STD_SPEC, born: true },
   // Pyramid, Golf Solitaire and Muggins (1 Nov 2026): born on the arcade scoring standard.
   // pyramidRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): pyramidRev 4's play and lines, one seeded 8 s window of double cards.
   pyramid: { field: "pyramidRev", rev: PY_REV_OC, curve: PY_V2_BAND_CURVE, std: PY_OC_STD_SPEC, born: true },

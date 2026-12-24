@@ -6,15 +6,16 @@ items in [`docs/build-dec-2026/differences/curling.md`](../../../build-dec-2026/
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [look-easy.jpg](look-easy.jpg) | 1 to 6 | 1 to 4, 6 |
-| [look-expert.jpg](look-expert.jpg) | 1 to 6 | 1 to 4, 6 |
+| [look-easy.jpg](look-easy.jpg) | 1 to 5 | 1 to 4 |
+| [look-expert.jpg](look-expert.jpg) | 1 to 5 | 1 to 4 |
 | [finish-win.jpg](finish-win.jpg) | 4, 5, 7, 9 | 4, 7, 9 |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | 4, 5, 9 | 4, 9 |
 | [finish-loss-outdrawn.jpg](finish-loss-outdrawn.jpg) | 4, 5, 7, 9 | 4, 7, 9 |
 | [box-win.jpg](box-win.jpg) | 4, 5, 7, 11, 13 | 4, 7, 11, 13 |
 | [box-loss-clock.jpg](box-loss-clock.jpg) | 4, 5, 11 | 4, 11 |
 | [box-loss-outdrawn.jpg](box-loss-outdrawn.jpg) | 4, 5, 7, 11, 13 | 4, 7, 11, 13 |
-| [3d/look-easy.jpg](3d/look-easy.jpg) | 1 to 4, 6 | 1 to 4, 6 |
+| [3d/look-easy.jpg](3d/look-easy.jpg) | 1 to 4 | 1 to 4 |
+| [3d/look-expert.jpg](3d/look-expert.jpg) | 1 to 4 | 1 to 4 |
 | [3d/finish-win.jpg](3d/finish-win.jpg) | 4, 7, 9 | 4, 7, 9 |
 | [3d/finish-loss-clock.jpg](3d/finish-loss-clock.jpg) | 4, 9 | 4, 9 |
 | [3d/finish-loss-outdrawn.jpg](3d/finish-loss-outdrawn.jpg) | 4, 7, 9 | 4, 7, 9 |
