@@ -1,0 +1,191 @@
+/*
+ * Nucleus' look (the December looks build, signed 23 Dec 2026; wordsmithRev 8 only; src/puzzles/looks/nucleus.tsx).
+ * A violet night, a tall gold orbit, cream discs with charge beads, an amber centre. Every base style is the settled state;
+ * keyframes only lead up to it.
+ */
+
+/* ---------------------------------------------------------------- the night */
+[data-puzzle-play]:has([data-look="nucleus"]) > .screen-background,
+[data-look-sky="nucleus"] {
+  background:
+    radial-gradient(1.4px 1.4px at 98% 13.3%, #f0dcb0, transparent 100%),
+    radial-gradient(1.2px 1.2px at 96% 21%, #f0dcb0, transparent 100%),
+    radial-gradient(1.4px 1.4px at 94% 28.5%, #f0dcb0, transparent 100%),
+    radial-gradient(1.3px 1.3px at 97% 64%, #f0dcb0, transparent 100%),
+    radial-gradient(1.4px 1.4px at 93% 78.8%, #f0dcb0, transparent 100%),
+    radial-gradient(1px 1px at 14% 21%, #b7a9d6, transparent 100%),
+    radial-gradient(1px 1px at 33% 15%, #b7a9d6, transparent 100%),
+    radial-gradient(1px 1px at 2% 31.500%, #b7a9d6, transparent 100%),
+    radial-gradient(1.2px 1.2px at 30% 92%, #d8cdf0, transparent 100%),
+    radial-gradient(1px 1px at 76% 90%, #b7a9d6, transparent 100%),
+    radial-gradient(1px 1px at 62% 83%, #b7a9d6, transparent 100%),
+    radial-gradient(1px 1px at 8% 84%, #b7a9d6, transparent 100%),
+    radial-gradient(100% 34% at 38% 3%, #41385e, transparent 100%),
+    linear-gradient(180deg, #3a3155 0%, #322a4e 30%, #282142 62%, #1b1536 100%);
+}
+[data-puzzle-play]:has([data-look="nucleus"]) > .screen-background::before,
+[data-puzzle-play]:has([data-look="nucleus"]) > .screen-background > .screen-drift { display: none; }
+[data-puzzle-play]:has([data-look="nucleus"]) :is(.game-tray, .figure-slot) { display: none; }
+
+/* ---------------------------------------------------------------- the column */
+.game-column [data-look="nucleus"].nu-root {
+  display: flex;
+  width: calc(100% + 16px);
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  margin-inline: -8px;
+  container-type: size;
+}
+.nu { position: relative; display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; align-items: center; font-family: var(--jz-font); }
+.nu > * { z-index: 1; }
+.nu-top { position: relative; z-index: 3; display: flex; height: 52px; flex: none; align-items: center; justify-content: center; }
+:is(#wk, .nu-count).nu-count { position: relative; display: flex; height: 44px; min-height: 44px !important; padding: 0 14px !important; align-items: center; gap: 11px; border: 0 !important; background: none !important; box-shadow: none !important; color: white !important; }
+.nu-count svg { width: 26px; height: 26px; fill: none; stroke: #f0c98a; stroke-width: 1.7; }
+.nu-count svg .nu-count-dot { fill: #f0c98a; stroke: none; }
+.nu-count strong { font-size: 20.5px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+/* The one refill still to come: a charge bead beside the count, which empties once it is used. Off the row, so the count stays centred. */
+.nu-refill { position: absolute; left: calc(100% - 3px); top: 50%; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #d9bdff 0 9%, transparent 15%), radial-gradient(circle at 45% 40%, #9a53fb, #7d33e2); box-shadow: 0 0 0 1px #3a1f6e, 0 0 0 2px #cdb2f5; translate: 0 -50%; }
+.nu-refill[data-ws-refill="used"] { background: #221e30; box-shadow: 0 0 0 1.2px #a89cc0; }
+.nu-scrim { position: fixed; z-index: 1; inset: 0; }
+.nu-words { position: absolute; z-index: 2; top: 48px; left: 50%; width: 220px; max-height: 260px; margin: 0; padding: 12px 16px; overflow-y: auto; list-style: none; border-radius: 14px; background: #150f25; box-shadow: inset 0 0 0 1px #6b5a94, 0 8px 20px color-mix(in srgb, black 50%, transparent); translate: -50% 0; }
+.nu-words li { display: flex; padding: 3px 0; justify-content: space-between; color: #f4eee2; font-size: 15px; font-weight: 650; }
+.nu-words b { color: #ffd98c; }
+.nu .nu-arena.nu-arena { display: flex; width: 100%; max-height: none; min-height: 0; flex: 1 1 0; margin: clamp(10px, calc(17.5cqh - 95px), 54px) 0 0; align-items: center; justify-content: center; container-type: size; }
+.nu-place { position: relative; width: min(100cqw - 10px, 100cqh * 1.12); height: min(100cqh, (100cqw - 10px) * 1.35, 560px); container-type: size; }
+
+/* ---------------------------------------------------------------- the orbit */
+.nu-orbit { position: absolute; inset: 0; }
+.nu-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 7px color-mix(in srgb, #0a0618 55%, transparent)); }
+.nu-rings * { vector-effect: non-scaling-stroke; fill: none; }
+.nu-rings .nu-band { fill: #1c2946; }
+.nu-rings .nu-floor { fill: #211a40; stroke: #a08cc2; stroke-width: 1; }
+.nu-rim { stroke: #eac07e; stroke-width: 2.6; }
+.nu-ticks { stroke: #c0b394; stroke-width: 1; }
+.nu-line { stroke: #8d7bae; stroke-width: 1; }
+.nu-gold { stroke: #e8bb78; stroke-width: 1.3; }
+:is(#wk, .nu-disc).nu-disc {
+  --rim: #d3ab6b;
+  position: absolute;
+  display: block;
+  width: var(--disc);
+  height: var(--disc);
+  min-width: 0;
+  min-height: 0 !important;
+  margin: calc(var(--disc) / -2) 0 0 calc(var(--disc) / -2);
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 42% 34%, #f8f0dc, #f3e9d0 70%, #eee2c6) !important;
+  box-shadow: 0 0 0 0.8px var(--rim), 0 4px 0 -0.5px #a9844a, 0 6px 6px color-mix(in srgb, #0a0618 60%, transparent) !important;
+  color: #14202c !important;
+  opacity: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The four-pixel ledge hangs under the disc: lift it so the disc and its ledge stand on its place. */
+.nu-disc { translate: 0 -2px; }
+:is(#wk, .nu-disc).nu-disc[data-on] { box-shadow: 0 0 0 1px #d3ab6b, 0 0 0 2.6px #7fe1f6, 0 0 11px 2px color-mix(in srgb, #58cff5 50%, transparent), 0 4px 0 0.5px #8a8a6c !important; }
+:is(#wk, .nu-disc).nu-disc[data-centre] { width: calc(92 / 372 * 100cqw); height: calc(92 / 372 * 100cqw); margin: calc(-46 / 372 * 100cqw) 0 0 calc(-46 / 372 * 100cqw); background: radial-gradient(circle at 40% 30%, #fbc266, #f5b64a 62%, #eda837) !important; box-shadow: inset 0 0 0 1.5px #ffd48a, 0 0 0 1px #274450, 0 5px 0 0 #1b3440, 0 9px 9px color-mix(in srgb, #0a0618 65%, transparent) !important; }
+:is(#wk, .nu-disc).nu-disc[data-dark]:not([data-on]) { background: linear-gradient(150deg, #5c5470, #3f3759 70%) !important; box-shadow: inset 0 0 0 1px #6f6786, 0 0 0 1.6px #1d3a44, 0 4px 0 0 #142730, 0 6px 6px color-mix(in srgb, #0a0618 55%, transparent) !important; color: #a297b6 !important; }
+.nu-disc .wordsmith-ring-letter { position: absolute; top: 36.5%; left: 50%; font-family: var(--jz-font); font-size: calc(var(--disc) * 0.4); font-weight: 800; font-stretch: 112%; line-height: 1; transform-origin: 50% 50%; translate: -50% -50%; }
+.nu-disc[data-centre] .wordsmith-ring-letter { top: 42%; font-size: calc(41 / 372 * 100cqw); }
+.nu-ever { position: absolute; left: 50%; bottom: 14%; font-size: calc(20 / 372 * 100cqw); font-weight: 400; line-height: 1; translate: -50% 0; }
+.nu-beads { position: absolute; left: 50%; bottom: 20%; display: flex; gap: calc(var(--disc) * 0.024); translate: -50% 0; }
+.nu-beads i { width: calc(var(--disc) * 0.216); height: calc(var(--disc) * 0.216); border-radius: 50%; background: radial-gradient(circle at 36% 30%, #d9bdff 0 9%, transparent 15%), radial-gradient(circle at 45% 40%, #9a53fb, #7d33e2); box-shadow: 0 0 0 0.8px #3a1f6e; }
+.nu-beads [data-bead="going"] { background: radial-gradient(circle at 36% 30%, #eefcff 0 9%, transparent 15%), radial-gradient(circle at 45% 40%, #6fe0ff, #45c6f0); box-shadow: 0 0 0 0.8px #1f6c8a; }
+.nu-beads [data-bead="gone"] { background: #221e30; box-shadow: 0 0 0 0.8px #c9bfa8; }
+.nu-disc[data-dark] .nu-beads i { background: #2c2541; box-shadow: 0 0 0 1px #a89cc0; }
+
+/* ---------------------------------------------------------------- the word and the buttons */
+.nu-word { position: relative; display: flex; width: 247px; height: 46px; flex: none; margin-top: calc(5.1cqh + 5px); padding: 0 27px; align-items: center; justify-content: space-between; border-radius: 23px; background: #150f25; box-shadow: inset 0 0 0 1px #0e091b, 0 1px 0 #463e60; color: #fbf8f2; }
+.nu-word > span { font-size: min(20.5px, calc(150px / max(var(--n, 1), 1) * 1.36)); font-weight: 750; line-height: 1; white-space: nowrap; }
+.nu-word > b { color: #ffd487; font-size: 18px; font-weight: 750; white-space: nowrap; }
+.nu-word > b[data-out] { color: #ff9d8b; font-size: 13px; }
+.nu-word[data-message] { justify-content: center; padding: 0 12px; }
+.nu-word[data-message] > span { color: #ffc27a; font-size: 15px; }
+.nu-actions { display: flex; flex: none; justify-content: center; gap: 14px; margin-top: clamp(10px, calc(11.9cqh - 52px), 44px); padding-bottom: 2px; }
+:is(#wk, .nu-actions) .wk-btn.wk-btn { width: 93px; padding-inline: 0; }
+:is(#wk, .nu-actions) .wk-btn.wk-btn:nth-child(2) { width: 89px; }
+
+/* ---------------------------------------------------------------- the finish */
+.nu-rays { position: absolute; z-index: 0; left: 50%; top: calc(50% - 40px); width: 800px; height: 1000px; translate: -50% -50%; overflow: visible; pointer-events: none; mask-image: linear-gradient(180deg, black calc(50% + 50cqh - 72px), transparent calc(50% + 50cqh - 58px)); --ray: #ffd894; opacity: 0.2; animation: nu-rays 3700ms var(--fin) ease-in-out both; }
+.nu-rays path { fill: none; stroke: var(--ray); stroke-width: 1.2; opacity: 0.55; }
+.nu-rays path[data-broad] { stroke-width: 4; stroke-linecap: round; opacity: 0.5; }
+.nu[data-fin="loss"] .nu-rays { --ray: #8b62e6; opacity: 0.26; animation-duration: 3400ms; }
+@container (min-width: 460px) { .nu-rays { mask-image: radial-gradient(closest-side, black 70%, transparent); } }
+@keyframes nu-rays { 0% { opacity: 0; scale: 0.72; } 42%, 58% { opacity: 0.85; scale: 1.06; } }
+.nu[data-fin] { clip-path: inset(-8px -20px -20px); }
+/* Light above and below the orbit. */
+.nu[data-fin]::before { content: ""; position: absolute; z-index: 0; left: 50%; top: -6%; width: 520px; height: 106%; translate: -50% 0; background: radial-gradient(190px 140px at 50% 14%, color-mix(in srgb, var(--lit) 62%, transparent), transparent), radial-gradient(200px 150px at 50% 80%, color-mix(in srgb, var(--lit) 48%, transparent), transparent); --lit: #ffd894; opacity: 0.42; animation: nu-light 3700ms var(--fin) ease-in-out both; pointer-events: none; }
+.nu[data-fin="loss"]::before { --lit: #8b5cf0; }
+@keyframes nu-light { 0% { opacity: 0; } 42%, 58% { opacity: 1; } }
+.nu-star { position: absolute; left: 50%; top: 0; pointer-events: none; }
+.nu-star::before { content: ""; position: absolute; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #fff0c0 72%, transparent), transparent); translate: -50% -50%; opacity: 0.45; animation: nu-light 3700ms var(--fin) ease-in-out both; }
+.nu[data-fin="loss"] .nu-star::before { background: radial-gradient(closest-side, color-mix(in srgb, #9fe4ff 72%, transparent), transparent); }
+.nu-star[data-low] { top: calc(50% - 46 / 372 * 100cqw - 4px); }
+.nu-star[data-low]::before { width: 90px; height: 90px; }
+.nu-star .wk-spark { width: 72px; height: 28px; animation: nu-flare 3700ms var(--fin) ease-in-out both; }
+@keyframes nu-flare { 0%, 10% { opacity: 0; scale: 0.2; } 42%, 58% { opacity: 1; scale: 1.7; } }
+
+.nu[data-fin="win"] :is(#wk, .nu-disc).nu-disc:not([data-centre]) { background: radial-gradient(circle at 42% 34%, #f8dd96, #f0d086 70%, #e8c474) !important; box-shadow: 0 0 0 1px #ffe6a6, 0 4px 0 -0.5px #a97a2c, 0 0 14px 3px color-mix(in srgb, #ffcf6a 55%, transparent) !important; color: #14202c !important; animation: nu-gild 700ms calc(var(--fin) + 260ms + var(--k) * 70ms) ease-out backwards; }
+@keyframes nu-gild { from { filter: saturate(0.35) brightness(1.12); } }
+.nu[data-fin="win"] .nu-disc[data-dark] .nu-beads i { background: #221e30; box-shadow: 0 0 0 0.8px #c9bfa8; }
+.nu[data-fin="win"] :is(#wk, .nu-disc).nu-disc[data-centre] { box-shadow: inset 0 0 0 1.5px #ffe3a3, 0 0 0 1px #274450, 0 5px 0 0 #1b3440, 0 0 30px 9px color-mix(in srgb, #ffd06a 62%, transparent) !important; }
+.nu-link { stroke: #ffe3a0; stroke-width: 1.8; stroke-dasharray: 420 420; animation: nu-link 3000ms calc(var(--fin) + 220ms + var(--k) * 120ms) ease-in-out both; }
+@keyframes nu-link { 0% { stroke-dashoffset: 420; stroke-width: 5; } 16%, 55% { stroke-dashoffset: 0; stroke-width: 5; } 100% { stroke-dashoffset: 0; stroke-width: 1.8; } }
+.nu-burst { position: absolute; left: 50%; top: 50%; }
+.nu-burst i { position: absolute; left: -0.8px; top: 0; width: 1.6px; height: calc(74 / 372 * 100cqw); background: linear-gradient(180deg, transparent 62%, #ffe3a0 64%); transform-origin: 50% 0; opacity: 0.75; animation: nu-light 3700ms var(--fin) ease-in-out both; }
+.nu-stars.nu-stars { justify-content: center; gap: 13px; background: none; box-shadow: none; }
+.nu-stars > span { position: relative; width: 17px; height: 17px; animation: nu-pip 420ms calc(var(--fin) + 700ms + var(--k) * 130ms) ease-out both; }
+.nu-stars .wk-spark { left: 50%; top: 50%; width: 17px; height: 17px; color: #ffe0a0; }
+.nu-stars .wk-spark:nth-child(2) { rotate: 90deg; }
+.nu-stars .wk-spark:nth-child(3) { rotate: 45deg; scale: 0.72; }
+.nu-stars .wk-spark:nth-child(4) { rotate: 135deg; scale: 0.72; }
+@keyframes nu-pip { from { opacity: 0; scale: 0.2; } }
+.nu[data-fin="loss"] .nu-stars .wk-spark { width: 5px; height: 5px; color: #bfaee0; opacity: 0.6; }
+.nu[data-fin="win"]:not([data-boxed]) .nu-actions :is(#wk, .wk-btn).wk-btn { opacity: 1 !important; }
+
+/* Loss: the centre slips into eclipse and shadow rings spread from the spent letters. */
+.nu[data-fin="loss"] :is(#wk, .nu-disc).nu-disc[data-centre] { background: radial-gradient(circle at 41% 47%, #5f4d99 0, #3f316d 38%, #33265c 58%, #4d3a80 65%, #f2ae3f 68%, #f7bd5c) !important; color: #fbf8ff !important; animation: nu-eclipse 1300ms calc(var(--fin) + 250ms) ease-in-out backwards; }
+@keyframes nu-eclipse { from { background: radial-gradient(circle at -60% 47%, #3a2c66 0 58%, #4d3a80 64%, #f2ae3f 67%, #f7bd5c); filter: brightness(1.05); } }
+.nu[data-fin="loss"] .nu-disc[data-dark]::before { content: ""; position: absolute; z-index: -1; inset: -21%; border-radius: 50%; background: radial-gradient(closest-side, transparent 78.5%, #9d83d2 79.5% 81%, transparent 82% 87%, #9d83d2 88% 89.500%, transparent 90.5% 96%, #9d83d2 97% 98.5%, transparent); mask-image: conic-gradient(from 215deg, transparent, black 24deg 170deg, transparent 205deg); opacity: 0.42; animation: nu-shade 3400ms var(--fin) ease-in-out both; }
+@keyframes nu-shade { 0% { opacity: 0; scale: 0.7; } 42%, 58% { opacity: 1; scale: 1.06; } }
+.nu[data-fin="loss"] .nu-actions .wk-btn { opacity: 0.55; animation: nu-off 900ms var(--fin) ease-out both; }
+@keyframes nu-off { from { opacity: 1; } }
+
+/* ---------------------------------------------------------------- the performance box: "Specimen slide" */
+.nu-slide { position: relative; width: 298px; height: 313px; font-family: var(--jz-font); color: #fff0c4; }
+.nu-slide-panel { position: absolute; left: 0; top: 76px; width: 298px; height: 237px; filter: drop-shadow(0 7px 9px color-mix(in srgb, #0a0618 60%, transparent)); animation: nu-slide 460ms 560ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes nu-slide { from { opacity: 0; transform: translateY(-46px) scaleY(0.62); } }
+.nu-slide-frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.nu-slide-ticks { fill: none; stroke: #9d82cf; stroke-width: 1.3; }
+.nu-slide-rows { position: absolute; left: 43px; right: 44px; top: 62px; display: flex; height: 74px; flex-direction: column; justify-content: space-around; }
+.nu-slide-rows > p { display: flex; height: 22px; margin: 0; align-items: center; color: #fbf7ff; font-size: 15px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.nu-slide-rows i { width: 15px; height: 15px; flex: none; margin: 0 11px 0 2px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, white 0 15%, #b586ea 24%, #a474dc); box-shadow: 0 0 0 2.6px #170b2f; }
+.nu-slide-rows b { margin-left: auto; color: #fff0b8; font-size: 16px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.nu-slide-rows::after { content: ""; position: absolute; left: -12px; right: -11px; bottom: -2px; border-top: 1.6px dashed #6a3f97; }
+.nu-slide-line { position: absolute; left: 24px; right: 24px; top: 141px; margin: 0; color: #dcb8ff; text-align: center; font-size: 15px; font-weight: 800; line-height: 21px; white-space: nowrap; }
+:is(#wk, .nu-slide-go).nu-slide-go { --pb-top: #ffeda6; --pb-foot: #f9c456; --pb-lip: #a8611c; position: absolute; left: 73px; top: 176px; width: 152px; height: 45px !important; font-size: 16.5px; }
+.nu-lens { position: absolute; left: 0; right: 0; top: 0; height: 128px; animation: nu-lens 620ms cubic-bezier(.3, .7, .2, 1) both; }
+@keyframes nu-lens { 0% { opacity: 0; transform: translateY(72px) scale(0.6); } 45%, 62% { opacity: 1; transform: translateY(76px) scale(1.18); } }
+.nu-lens-glass { position: absolute; left: 85px; top: 0; width: 128px; height: 128px; border-radius: 50%; background: linear-gradient(145deg, #b493f0 0%, #6a3fc0 24%, #2a145e 47%, #1b0d43 62%, #4a259a 88%, #8a62e0); box-shadow: inset 0 0 0 4.5px #c98a3e, inset 0 0 0 1px #ffe3a0, 0 4px 8px color-mix(in srgb, #0a0618 65%, transparent); }
+.nu-lens-glass::before { content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 4.5px; background: conic-gradient(#ffe9b0, #c17f33 70deg, #7e4216 125deg, #ffe3a0 180deg, #d08a38 240deg, #8a4b1a 290deg, #ffe9b0); mask: linear-gradient(black, black) content-box exclude, linear-gradient(black, black); }
+.nu-lens-glass svg { position: absolute; inset: 0; }
+.nu-lens-glass circle { fill: none; stroke: #c9b2ee; stroke-width: 0.8; }
+.nu-lens-glass path { fill: none; stroke: #f3e6c8; stroke-width: 1; }
+.nu-lens-glass ellipse { fill: color-mix(in srgb, white 32%, transparent); }
+.nu-lens strong { position: absolute; left: 85px; width: 128px; top: 0; text-align: center; font-size: 47px; font-weight: 900; font-stretch: 104%; line-height: 128px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 3px #1b0d43; }
+.nu-lens strong[data-pending] { padding: 45px 16px; font-size: 16px; line-height: 19px; }
+.nu-lens > .wk-spark { left: 196px; top: 22px; width: 18px; height: 18px; }
+.nu-lens-bar { position: absolute; top: 52px; display: flex; width: 74px; height: 24px; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; background: linear-gradient(180deg, #7e3f14, #ffd79a 34%, #d08a3e 58%, #7b3c12); }
+.nu-lens-bar[data-side="left"] { left: 8px; }
+.nu-lens-bar[data-side="right"] { right: 8px; }
+.nu-lens-bar i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, white 0 13%, #b67cf5 26%, #9c5fe6); box-shadow: 0 0 0 1.4px #2a124d; }
+.nu-lens-bar i[data-spent] { background: radial-gradient(circle at 34% 30%, white 0 10%, #2b1549 20%, #1d0d36); }
+
+/* ---------------------------------------------------------------- the reveal and the intro example */
+.nu-plate { display: flex; padding: 10px; align-items: center; justify-content: center; border-radius: 14px; }
+.nu-plate > div { position: relative; width: 100%; aspect-ratio: 1 / 1.12; container-type: size; }
+/* The answer reveal's ring takes its whole plate: a margin round it would make the answer board smaller. */
+.wr .nu-plate { padding: 0; }
+.wr .nu-plate > div { aspect-ratio: 1; }

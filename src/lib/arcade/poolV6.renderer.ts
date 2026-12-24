@@ -42,6 +42,8 @@ import {
 import { drawPool, drawPoolBallShadowed, drawPoolCueStick, type PoolAim } from "./pool.renderer";
 import { PoolCamera } from "./poolCue";
 import { POOL_TURNS } from "./poolTurn";
+import { notePoolEnd, POOL_FINISH_MS, poolEndReset, poolEndView } from "./poolEnd";
+import { drawPoolEnd, drawPoolTrail, poolTrails } from "./poolEnd.renderer";
 import type { GameLook } from "./skins/look";
 
 const FONT = (size: number, weight = 800) => `${weight} ${size}px Archivo, system-ui, sans-serif`;
@@ -103,6 +105,7 @@ export function poolV6Reset(): void {
   p.endAt = 0;
   p.aim = null;
   p.cam.reset();
+  poolEndReset();
   POOL_TURNS.reset();
 }
 
@@ -127,6 +130,7 @@ export function notePoolFrame(s: PoolState, nowMs: number): void {
     p.lastTick = s.tick;
   }
   if (s.over && !p.endAt) p.endAt = nowMs;
+  notePoolEnd(s, nowMs);
 }
 
 /* ============================== The replay ============================== */
@@ -224,6 +228,8 @@ function replayPlan(s: PoolState): ReplayPlan | null {
 
 /** How long the stage holds a finished poolRev 6 run on screen (the win's replay, or the loss) before it submits. */
 export function poolV6HoldMs(s: PoolState): number {
+  // poolRev 9 ends on the play view (poolEnd.ts); its registered finish holds the stage itself.
+  if (s.rev >= POOL_REV_CUE) return s.black === 1 ? POOL_FINISH_MS.win : POOL_FINISH_MS.loss.clock;
   if (s.black === 1) {
     const plan = replayPlan(s);
     if (reducedMotion() || !plan) return 3400;
@@ -255,7 +261,7 @@ const nearestPocket = (x: number, y: number) => {
 
 /** The win's replay at a time after the run's end (display only), or null (no replay: a loss, reduced motion, no record). */
 export function poolReplay(s: PoolState, nowMs: number): PoolReplay | null {
-  if (!s.over || s.black !== 1 || reducedMotion()) return null;
+  if (!s.over || s.black !== 1 || s.rev >= POOL_REV_CUE || reducedMotion()) return null;
   const p = POOL_PRESENT;
   const plan = replayPlan(s);
   if (!plan || !p.start || !p.endAt) return null;
@@ -350,7 +356,7 @@ export function poolReplay(s: PoolState, nowMs: number): PoolReplay | null {
 
 /** The loss's dimming (0 → 1 over its first 1.1 s), or 0. */
 export function poolLossDim(s: PoolState, nowMs: number): number {
-  if (!s.over || s.black === 1) return 0;
+  if (!s.over || s.black === 1 || s.rev >= POOL_REV_CUE) return 0;
   if (reducedMotion()) return 1;
   return clamp01((nowMs - POOL_PRESENT.endAt - 300) / 1100);
 }
@@ -536,6 +542,8 @@ export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs
     // The foul chip under the top row.
     const fw = poolFoulWords(s);
     if (fw) pill(ctx, POOL_W / 2, chipY(ctx, s, fw.text, fw.small), fw.text, { small: fw.small, tone: "bad", align: "center" });
+    // poolRev 9: the ball dropping says the rest; no other word floats over the table.
+    if (s.rev >= POOL_REV_CUE) return;
     // POT! (n IN A ROW!) by the pocket the last ball went into; POSITION! by the cue ball.
     const potAge = s.tick - s.potTick;
     if (s.pots > 0 && potAge >= 0 && potAge < 60) {
@@ -559,6 +567,8 @@ export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs
     }
     return;
   }
+  // poolRev 9 ends with no words over the table (the box says them).
+  if (s.rev >= POOL_REV_CUE) return;
   // The finishes.
   const t = nowMs - POOL_PRESENT.endAt;
   const fade = (a: number, b: number) => (still ? 1 : clamp01((t - a) / (b - a)));
@@ -648,6 +658,16 @@ function dots(ctx: CanvasRenderingContext2D, pts: readonly { x: number; y: numbe
  */
 export function drawPoolV6(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim | null, nowMs: number, look: GameLook, turned = false): void {
   notePoolFrame(s, nowMs);
+  if (s.rev >= POOL_REV_CUE) {
+    const v = poolEndView(s, nowMs);
+    drawPool(ctx, v.s, aim, turned, look, undefined, (c) => {
+      for (const t of v.still ? [] : poolTrails(s, POOL_PRESENT.track, v.ended)) drawPoolTrail(c, t, poolBallRFor(s.rev) * 0.9);
+    });
+    drawPoolEnd(ctx, v);
+    if (!turned) drawPoolHudV6(ctx, s, nowMs, null);
+    POOL_PRESENT.painted?.(s, nowMs);
+    return;
+  }
   const replay = poolReplay(s, nowMs);
   if (replay) {
     const shown = poolReplayState(s, replay);

@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Preview the charges a word would spend. Show remaining target value and one refill indicator. Rivals see banked progress only.
+**Agreed** · Preview the charges a word would spend: their beads turn blue. Show remaining target value. No refill indicator; the beads coming back show the refill. Rivals see banked progress only.
 
 ## Controls
 

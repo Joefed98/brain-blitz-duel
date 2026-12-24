@@ -1,15 +1,14 @@
 /**
- * Ball Tracker's board in 2D (btRev 11, comebacks build 2, 18 Dec 2026): the signed-off gallery's walnut board in a brass
- * frame, twin brass rails on sleepers, navy enamel paddles with a lit cream arrow, glass marbles and deep glass cups on a
- * walnut shelf, drawn in SVG from the shared layout (src/lib/three/ballTrackBoard.ts). It is the board everywhere the 3D
- * view is not (reduced motion, Battery saver, the low-end step-down, no WebGL, the reveal, an intro), and its paddle
- * buttons take every tap in both views. Display only: nothing here grades.
+ * Ball Tracker's board (btRev 11 on; the signed December 2026 look): a red-brown walnut board in a bright brass frame,
+ * twin brass rails on sleepers, navy enamel paddles with a cream arrow, numbered marbles waiting on the top rail and
+ * glass cups on a shelf, drawn in SVG from the shared layout (src/lib/three/ballTrackBoard.ts). It is the board
+ * everywhere: the live round, its finish, the reveal and the intro's still. Display only: nothing here grades.
  */
 import { memo, useMemo, type CSSProperties, type ReactNode } from "react";
 
 import type { BtlBoard } from "@/lib/duel/ballTrackLogic";
 import { cubicPath, type BtBoardLayout, type BtBoardPose, type Pt } from "@/lib/three/ballTrackBoard";
-import { BT_ART, BT_CUP_COLOURS } from "./art";
+import { BT_ART, BT_CUP_COLOURS, BT_CUP_GLASS, BT_LINK_COLOURS } from "./art";
 
 /** The lever's swing either side of straight down (the gallery's 0.62 rad). */
 export const BT_LEVER_DEG = 35.5;
@@ -62,32 +61,123 @@ function grain(w: number, h: number): { d: string; dark: boolean; o: number; wd:
   return out;
 }
 
-export interface BoardTag {
-  at: Pt;
-  text: ReactNode;
-  tone?: "teal" | "red" | "plain";
+/** A linked pair's dashed line and its two nodes, beside the paddles (the signed look). */
+function linkArt(l: BtBoardLayout, a: number, b: number): { d: string; nodes: [Pt, Pt] } {
+  const s = l.s;
+  const [p, q] = l.paddles[a]!.x <= l.paddles[b]!.x ? [l.paddles[a]!, l.paddles[b]!] : [l.paddles[b]!, l.paddles[a]!];
+  const f = (v: Pt) => `${f1(v.x)} ${f1(v.y)}`;
+  if (Math.abs(p.y - q.y) < 0.2 * s) {
+    const n: [Pt, Pt] = [{ x: p.x + 0.26 * s, y: p.y - 0.27 * s }, { x: q.x - 0.26 * s, y: q.y - 0.27 * s }];
+    const lift = Math.min(0.9 * s, (n[1].x - n[0].x) * 0.27);
+    return { d: `M${f(n[0])}Q${f({ x: (n[0].x + n[1].x) / 2, y: n[0].y - lift })} ${f(n[1])}`, nodes: n };
+  }
+  const down = p.y < q.y ? 1 : -1;
+  const n: [Pt, Pt] = [{ x: p.x + 0.26 * s, y: p.y + down * 0.24 * s }, { x: q.x - 0.26 * s, y: q.y - down * 0.26 * s }];
+  const dx = n[1].x - n[0].x;
+  const dy = n[1].y - n[0].y;
+  return { d: `M${f(n[0])}C${f({ x: n[0].x, y: n[0].y + 0.53 * dy })} ${f({ x: n[0].x - 0.07 * dx, y: n[1].y - 0.2 * dy })} ${f(n[1])}`, nodes: n };
+}
+
+/** The finish on the board: which cups light (all their marbles home), the rail and cup of the last drop. */
+export interface BoardFinish {
+  win: boolean;
+  lit: readonly boolean[];
+  /** A lit cup that holds a stray too: it sparks but its glass does not fill. */
+  mixed: readonly boolean[];
+  /** The last marble's rail and cup, or null when no Go was pressed. */
+  last: { rail: string; cup: number } | null;
 }
 
 export interface BallTrackBoardProps {
   board: BtlBoard;
   layout: BtBoardLayout;
   pose: BtBoardPose;
-  /** The 3D view is drawing: the art steps aside (the buttons and tags stay). */
-  artHidden?: boolean;
   /** Tapping a paddle (absent: not tappable, e.g. while running, the reveal). */
   onTap?: ((i: number) => void) | undefined;
-  tags?: BoardTag[];
+  /** After a miss: the cup the first wrong marble fell in, and that marble's place in the order. */
+  stray?: { cup: number; marble: number } | null;
+  /** The round's end (its parts are timed in balltrack.css). */
+  finish?: BoardFinish | null;
   /** A unique id prefix for the gradients. */
   ids: string;
   children?: ReactNode;
 }
 
-function BallTrackBoardImpl({ board, layout: l, pose, artHidden, onTap, tags, ids, children }: BallTrackBoardProps) {
+/** The shaded lower-right edge of a flat marble. */
+function crescent(r: number): string {
+  const a = r * 0.707;
+  return `M${f1(a)} ${f1(-a)}A${f1(r)} ${f1(r)} 0 0 1 ${f1(-a)} ${f1(a)}A${f1(r * 1.12)} ${f1(r * 1.12)} 0 0 0 ${f1(a)} ${f1(-a)}Z`;
+}
+
+/** Where the last marble falls from: just above its cup's rim. */
+const dropFrom = (l: BtBoardLayout, cup: number) => l.cups[cup]!.rimY - 0.55 * l.s;
+
+/** The finish's light over the board: rings over the last drop, a spark at every lit rim, then beams rising. */
+function FinishLight({ layout: l, finish, ids }: { layout: BtBoardLayout; finish: BoardFinish; ids: string }) {
+  const s = l.s;
+  const { x, y, w, h } = l.inner;
+  const last = finish.last ? l.cups[finish.last.cup]! : null;
+  return (
+    <>
+      <defs>
+        {BT_CUP_COLOURS.map((tint, k) => (
+          <linearGradient key={k} id={`${ids}-beam${k}`} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor={tint} stopOpacity="0.95" />
+            <stop offset="0.4" stopColor={tint} stopOpacity="0.5" />
+            <stop offset="0.75" stopColor={tint} stopOpacity="0.24" />
+            <stop offset="1" stopColor={tint} stopOpacity="0" />
+          </linearGradient>
+        ))}
+      </defs>
+      {last && finish.last ? (
+        <g stroke={finish.last.cup === 1 ? BT_LINK_COLOURS[0] : BT_ART.frameEdge} fill="none" strokeWidth={1.8}>
+          {[0, 1, 2].map((k) => (
+            <ellipse key={k} className="la-fin bt-fin-ring" style={{ "--k": k } as CSSProperties} cx={last.x} cy={last.rimY - 9 - 18 * k} rx={22 + 7 * k} ry={5 + 2.2 * k} />
+          ))}
+        </g>
+      ) : null}
+      <g clipPath={`url(#${ids}-inner)`} className="bt-fin-light">
+        {l.cups.map((c, k) => {
+          if (!finish.lit[k]) return null;
+          const top = y + 0.05 * h;
+          const fan = (from: number, to: number, at = top) => `${f1(c.x)},${f1(c.rimY)} ${f1(from)},${f1(at)} ${f1(to)},${f1(at)}`;
+          return (
+            <g key={k} className="la-fin bt-fin-beams" style={{ transformOrigin: `${f1(c.x)}px ${f1(c.rimY)}px` }}>
+              <circle cx={c.x} cy={c.rimY} r={1.3 * s} fill={`url(#${ids}-cg${k})`} opacity={0.4} />
+              <polygon points={fan(x - 0.2 * w, x + 1.2 * w)} fill={`url(#${ids}-beam${k})`} opacity={0.45} />
+              <polygon points={fan(c.x - 0.2 * w, c.x + 0.2 * w)} fill={`url(#${ids}-beam${k})`} opacity={0.2} />
+              <polygon points={fan(c.x - 0.03 * w, c.x + 0.09 * w)} fill={`url(#${ids}-beam${k})`} opacity={0.45} />
+            </g>
+          );
+        })}
+      </g>
+      {l.cups.map((c, k) =>
+        finish.lit[k] ? (
+          <g key={k} transform={`translate(${f1(c.x)} ${f1(c.rimY)})`}>
+            <g className={`la-fin ${finish.last?.cup === k ? "bt-fin-late" : "bt-fin-now"}`}>
+              <circle r={16} fill={`url(#${ids}-spark)`} />
+              <path d={STAR} fill={BT_ART.spark} />
+            </g>
+          </g>
+        ) : null,
+      )}
+      {finish.win ? null : <rect x={l.frame.x} y={l.frame.y} width={l.frame.w} height={l.frame.h} rx={6} className="la-fin bt-fin-dim" fill={BT_ART.seam} />}
+    </>
+  );
+}
+
+/** A four-point spark, taller than wide. */
+const STAR = "M0 -20Q1.4 -1.6 13 0Q1.4 1.6 0 20Q-1.4 1.6 -13 0Q-1.4 -1.6 0 -20Z";
+
+function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids, children }: BallTrackBoardProps) {
   const s = l.s;
   const grainLines = useMemo(() => grain(l.inner.w, l.inner.h), [l.inner.w, l.inner.h]);
   const paddle = useMemo(() => paddlePath(s), [s]);
   const arrow = useMemo(() => arrowPath(s), [s]);
   const g = (name: string) => `url(#${ids}-${name})`;
+  // The numbers need room for their 8 px discs: a small still (the intro, a card) leaves them out.
+  const showOrder = l.queue.length < 2 || Math.abs(l.queue[0]!.x - l.queue[1]!.x) >= 15;
+  const band = Math.max(2, 0.062 * s);
   const railW = (2 * 0.1 + 0.072) * s;
   const railGap = (2 * 0.1 - 0.072) * s;
   const pegStep = l.inner.w / 16;
@@ -95,7 +185,7 @@ function BallTrackBoardImpl({ board, layout: l, pose, artHidden, onTap, tags, id
   const railOrder = [...l.rails].sort((a, b) => Number(a.key === l.bridge) - Number(b.key === l.bridge));
   return (
     <div className="bt-board" data-bt-board="" style={{ position: "relative", width: l.width, height: l.height }}>
-      <svg width={l.width} height={l.height} viewBox={`0 0 ${f1(l.width)} ${f1(l.height)}`} style={{ ...style, visibility: artHidden ? "hidden" : undefined }} aria-hidden="true">
+      <svg width={l.width} height={l.height} viewBox={`0 0 ${f1(l.width)} ${f1(l.height)}`} style={style} aria-hidden="true">
         <defs>
           <linearGradient id={`${ids}-walnut`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor={BT_ART.grainLight} />
@@ -114,27 +204,24 @@ function BallTrackBoardImpl({ board, layout: l, pose, artHidden, onTap, tags, id
           <linearGradient id={`${ids}-navy`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor={BT_ART.navyLight} />
             <stop offset="0.55" stopColor={BT_ART.navy} />
-            <stop offset="1" stopColor={BT_ART.plate} />
+            <stop offset="1" stopColor={BT_ART.navyDeep} />
           </linearGradient>
           <radialGradient id={`${ids}-glow`}>
             <stop offset="0" stopColor={BT_ART.arrowGlow} stopOpacity="0.8" />
             <stop offset="1" stopColor={BT_ART.arrowGlow} stopOpacity="0" />
           </radialGradient>
+          <radialGradient id={`${ids}-spark`}>
+            <stop offset="0" stopColor={BT_ART.spark} stopOpacity="0.9" />
+            <stop offset="1" stopColor={BT_ART.spark} stopOpacity="0" />
+          </radialGradient>
           <radialGradient id={`${ids}-tealglow`}>
             <stop offset="0" stopColor={BT_ART.teal} stopOpacity="0.55" />
             <stop offset="1" stopColor={BT_ART.teal} stopOpacity="0" />
           </radialGradient>
-          {BT_CUP_COLOURS.map((c, k) => (
-            <radialGradient key={`m${k}`} id={`${ids}-m${k}`} cx="0.36" cy="0.32" r="0.75">
-              <stop offset="0" stopColor={BT_ART.white} />
-              <stop offset="0.22" stopColor={c} stopOpacity="0.95" />
-              <stop offset="0.8" stopColor={c} />
-              <stop offset="1" stopColor={BT_ART.seam} stopOpacity="0.85" />
-            </radialGradient>
-          ))}
-          {BT_CUP_COLOURS.map((c, k) => (
+                    {BT_CUP_COLOURS.map((c, k) => (
             <radialGradient key={`c${k}`} id={`${ids}-cg${k}`}>
-              <stop offset="0" stopColor={c} stopOpacity="0.75" />
+              <stop offset="0" stopColor={c} stopOpacity="0.85" />
+              <stop offset="0.45" stopColor={c} stopOpacity="0.5" />
               <stop offset="1" stopColor={c} stopOpacity="0" />
             </radialGradient>
           ))}
@@ -143,8 +230,8 @@ function BallTrackBoardImpl({ board, layout: l, pose, artHidden, onTap, tags, id
           </clipPath>
         </defs>
         {/* The frame and the walnut board with its grain, seams and pegboard holes. */}
-        <rect x={l.frame.x} y={l.frame.y} width={l.frame.w} height={l.frame.h} rx={3} fill={BT_ART.brassDark} />
-        <rect x={l.frame.x + 1.5} y={l.frame.y + 1.5} width={l.frame.w - 3} height={l.frame.h - 3} rx={2} fill="none" stroke={g("brass")} strokeWidth={Math.max(2, 0.1 * s)} />
+        <rect x={l.frame.x} y={l.frame.y} width={l.frame.w} height={l.frame.h} rx={6} fill={BT_ART.brassDark} stroke={BT_ART.frameEdge} strokeWidth={1} />
+        <rect x={l.frame.x + 0.5 + band / 2} y={l.frame.y + 0.5 + band / 2} width={l.frame.w - 1 - band} height={l.frame.h - 1 - band} rx={4} fill="none" stroke={g("brass")} strokeWidth={band} />
         <g clipPath={`url(#${ids}-inner)`}>
           <rect x={l.inner.x} y={l.inner.y} width={l.inner.w} height={l.inner.h} fill={g("walnut")} />
           <g transform={`translate(${f1(l.inner.x)} ${f1(l.inner.y)})`}>
@@ -173,28 +260,29 @@ function BallTrackBoardImpl({ board, layout: l, pose, artHidden, onTap, tags, id
             <g key={key} data-bt-rail={key}>
               {bridge ? <path d={d} stroke={BT_ART.seam} strokeOpacity={0.45} strokeWidth={railW + 0.16 * s} fill="none" transform={`translate(${f1(0.05 * s)} ${f1(0.08 * s)})`} /> : null}
               <path d={d} stroke={BT_ART.bed} strokeWidth={railW + 0.05 * s} fill="none" strokeLinecap="round" />
-              <path d={d} stroke={BT_ART.brassDark} strokeWidth={railW + 0.08 * s} strokeDasharray={`${f1(0.045 * s)} ${f1(0.2 * s)}`} fill="none" />
+              <path d={d} stroke={BT_ART.sleeper} strokeWidth={railW + 0.08 * s} strokeDasharray={`${f1(0.045 * s)} ${f1(0.2 * s)}`} fill="none" />
               <path d={d} stroke={g("brass")} strokeWidth={railW} fill="none" strokeLinecap="round" />
               <path d={d} stroke={BT_ART.bed} strokeWidth={railGap} fill="none" strokeLinecap="round" />
             </g>
           );
         })}
-        {/* Linked pairs: an arched brass rod between the hubs. */}
-        {l.rods.map((rod, j) => (
-          <path key={`rod${j}`} d={cubicPath(rod)} stroke={g("brass")} strokeWidth={Math.max(2.5, 0.09 * s)} fill="none" strokeLinecap="round" />
-        ))}
-        {/* Cups: deep glass with an enamel band, a brass rim and a foot. */}
+        {/* The finish: the last drop's rail lights cream. */}
+        {finish?.last ? <path d={cubicPath(l.rails.find((r) => r.key === finish.last!.rail)!.curve)} className="la-fin bt-fin-rail" stroke={BT_ART.spark} style={{ "--gap": f1(railGap) } as CSSProperties} fill="none" strokeLinecap="round" /> : null}
+        {/* Cups: glass with an enamel foot and a brass rim. A lit cup fills with its colour. */}
         {l.cups.map((c, k) => {
           const col = BT_CUP_COLOURS[k]!;
-          const bandH = 0.12 * s;
+          const lit = finish ? finish.lit[k]! : pose.cupsLit;
+          const late = finish?.last?.cup === k ? "bt-fin-late" : "bt-fin-now";
+          const body = `M${f1(c.x - c.rimR)} ${f1(c.rimY)}L${f1(c.x + c.rimR)} ${f1(c.rimY)}L${f1(c.x + c.footR)} ${f1(c.footY)}L${f1(c.x - c.footR)} ${f1(c.footY)}Z`;
           return (
-            <g key={`cup${k}`} data-bt-cup={k}>
-              {pose.cupsLit ? <circle cx={c.x} cy={(c.rimY + c.footY) / 2} r={c.rimR * 2} fill={g(`cg${k}`)} /> : null}
-              <path d={`M${f1(c.x - c.rimR)} ${f1(c.rimY)}L${f1(c.x + c.rimR)} ${f1(c.rimY)}L${f1(c.x + c.footR)} ${f1(c.footY)}L${f1(c.x - c.footR)} ${f1(c.footY)}Z`} fill={col} fillOpacity={pose.cupsLit ? 0.42 : 0.26} stroke={col} strokeOpacity={0.7} strokeWidth={1} />
-              <rect x={c.x - c.rimR} y={c.rimY} width={c.rimR * 2} height={bandH} fill={col} opacity={0.9} />
-              <rect x={c.x - c.footR} y={c.footY - 0.1 * s} width={c.footR * 2} height={0.1 * s} rx={2} fill={col} />
-              <ellipse cx={c.x} cy={c.rimY} rx={c.rimR} ry={Math.max(2, 0.06 * s)} fill="none" stroke={g("brass")} strokeWidth={Math.max(1.6, 0.05 * s)} />
-              <path d={`M${f1(c.x - c.rimR * 0.62)} ${f1(c.rimY + bandH + 2)}L${f1(c.x - c.footR * 0.66)} ${f1(c.footY - 0.14 * s)}`} stroke={BT_ART.white} strokeOpacity={0.35} strokeWidth={Math.max(1.5, 0.04 * s)} strokeLinecap="round" />
+            <g key={`cup${k}`} data-bt-cup={k} data-bt-lit={lit || undefined}>
+              {lit ? <circle className={`la-fin ${late}`} opacity={finish?.mixed[k] ? 0.45 : 1} cx={c.x} cy={(c.rimY + c.footY) / 2} r={c.rimR * 2} fill={g(`cg${k}`)} /> : null}
+              <path d={body} fill={BT_CUP_GLASS[k]!.tint} fillOpacity={BT_CUP_GLASS[k]!.alpha} stroke={col} strokeOpacity={0.85} strokeWidth={1.2} />
+              {lit && !finish?.mixed[k] ? <path className={`la-fin ${late}`} d={body} fill={BT_CUP_GLASS[k]!.lit} fillOpacity={0.8} /> : null}
+              <rect x={c.x - c.footR - 1} y={c.footY - 0.13 * s} width={c.footR * 2 + 2} height={0.13 * s} fill={col} />
+              <path d={`M${f1(c.x - c.rimR * 0.62)} ${f1(c.rimY + 0.17 * s)}L${f1(c.x - c.footR * 0.64)} ${f1(c.footY - 0.17 * s)}`} stroke={BT_ART.white} strokeOpacity={0.42} strokeWidth={Math.max(1.5, 0.05 * s)} strokeLinecap="round" />
+              <ellipse cx={c.x} cy={c.rimY} rx={c.rimR} ry={Math.max(2.5, 0.075 * s)} fill={col} fillOpacity={0.25} stroke={g("brass")} strokeWidth={Math.max(2, 0.06 * s)} />
+              {stray?.cup === k ? <ellipse cx={c.x} cy={c.rimY} rx={c.rimR + 0.07 * s} ry={Math.max(2.5, 0.075 * s) + 0.07 * s} fill="none" stroke={BT_ART.stray} strokeWidth={Math.max(2.5, 0.07 * s)} data-bt-stray="" /> : null}
             </g>
           );
         })}
@@ -210,25 +298,53 @@ function BallTrackBoardImpl({ board, layout: l, pose, artHidden, onTap, tags, id
               <circle cx={p.x} cy={p.y} r={0.35 * s} fill={BT_ART.plate} />
               <circle cx={p.x} cy={p.y} r={0.34 * s} fill="none" stroke={g("brass")} strokeWidth={Math.max(2, 0.07 * s)} />
               <g transform={`translate(${f1(p.x)} ${f1(p.y)}) rotate(${leverDeg(side, f).toFixed(2)})`}>
-                <path d={paddle} fill={g("brass")} transform="scale(1.12 1.08)" />
+                <path d={paddle} fill={g("brass")} transform="scale(1.1 1.05)" />
                 <path d={paddle} fill={g("navy")} />
                 <path d={arrow} fill={BT_ART.arrow} />
               </g>
-              <circle cx={p.x} cy={p.y} r={0.1 * s} fill={g("brass")} />
-              <circle cx={p.x - 0.025 * s} cy={p.y - 0.03 * s} r={0.04 * s} fill={BT_ART.brassLight} />
+              <circle cx={p.x} cy={p.y} r={0.1 * s} fill={BT_ART.brass} />
+              <circle cx={p.x - 0.03 * s} cy={p.y - 0.035 * s} r={0.045 * s} fill={BT_ART.brassLight} />
               {pose.changed[i] ? <circle cx={p.x} cy={p.y} r={0.43 * s} fill="none" stroke={BT_ART.teal} strokeWidth={Math.max(2.5, 0.08 * s)} /> : null}
             </g>
           );
         })}
-        {/* Glass marbles: the queue on the top rail, the one rolling, those home in their cups. */}
+        {/* Linked pairs: a dashed line between two nodes beside the paddles, a colour a pair. */}
+        {board.links.map(([a, b], j) => {
+          const { d, nodes } = linkArt(l, a, b);
+          const col = BT_LINK_COLOURS[j % BT_LINK_COLOURS.length]!;
+          return (
+            <g key={`link${j}`} data-bt-link={j}>
+              <path d={d} stroke={BT_ART.plate} strokeOpacity={0.75} strokeWidth={4.5} fill="none" />
+              <path d={d} stroke={col} strokeWidth={2.2} strokeDasharray="8 3" fill="none" />
+              {nodes.map((p, k) => (
+                <g key={k}>
+                  <circle cx={p.x} cy={p.y} r={8} fill={col} stroke={BT_ART.plate} strokeWidth={1.6} />
+                  <circle cx={p.x - 2} cy={p.y - 2.6} r={2} fill={BT_ART.white} opacity={0.7} />
+                </g>
+              ))}
+            </g>
+          );
+        })}
+        {/* Marbles: the numbered queue on the top rail, the one rolling, those home in their cups. */}
         {pose.marbles.map((m, k) => (
           <g key={`m${k}`} transform={`translate(${f1(m.at.x)} ${f1(m.at.y)})`}>
-            <circle r={m.r} fill={g(`m${m.colour}`)} />
-            <ellipse rx={m.r * 0.62} ry={m.r * 0.18} transform={`rotate(${((m.spin * 180) / Math.PI).toFixed(1)})`} fill={BT_CUP_COLOURS[m.colour]} opacity={0.9} />
-            <circle cx={-m.r * 0.32} cy={-m.r * 0.36} r={m.r * 0.22} fill={BT_ART.white} opacity={0.75} />
+            <g className={finish?.last && k === pose.marbles.length - 1 ? "la-fin bt-fin-drop" : undefined} style={finish?.last ? ({ "--drop": `${f1(dropFrom(l, finish.last.cup) - m.at.y)}px` } as CSSProperties) : undefined}>
+              <circle r={m.r} fill={BT_CUP_COLOURS[m.colour]} />
+              <path d={crescent(m.r)} fill={BT_ART.seam} opacity={0.2} />
+              <circle cx={-m.r * 0.28} cy={-m.r * 0.34} r={m.r * 0.21} fill={BT_ART.white} />
+              {m.order !== undefined && finish && !finish.last ? <circle r={m.r + 0.3} fill={BT_ART.badge} className="la-fin bt-fin-out" style={{ "--k": m.order } as CSSProperties} /> : null}
+            </g>
+            {m.order !== undefined && showOrder ? (
+              <g transform="translate(0 20.5)">
+                <circle r={8.2} fill={stray?.marble === m.order ? BT_ART.stray : BT_ART.badge} />
+                <text y={4.2} textAnchor="middle" className="bt-order" fill={stray?.marble === m.order ? BT_ART.badge : BT_ART.white}>
+                  {m.order}
+                </text>
+              </g>
+            ) : null}
           </g>
         ))}
-        {pose.dim > 0 ? <rect x={l.frame.x} y={l.frame.y} width={l.frame.w} height={l.frame.h} fill={BT_ART.seam} opacity={0.42 * pose.dim} /> : null}
+        {finish ? <FinishLight layout={l} finish={finish} ids={ids} /> : null}
       </svg>
       {/* The paddles' buttons: one 44 px (or larger) round target over each paddle, in both views. */}
       {l.paddles.map((p, i) => (
@@ -243,11 +359,6 @@ function BallTrackBoardImpl({ board, layout: l, pose, artHidden, onTap, tags, id
           onClick={onTap ? () => onTap(i) : undefined}
           style={{ position: "absolute", left: p.x - l.touchR, top: p.y - l.touchR, width: l.touchR * 2, height: l.touchR * 2 }}
         />
-      ))}
-      {tags?.map((t, k) => (
-        <span key={`t${k}`} className="bt-tag" data-tone={t.tone ?? "plain"} style={{ left: t.at.x, top: t.at.y }}>
-          {t.text}
-        </span>
       ))}
       {children}
     </div>

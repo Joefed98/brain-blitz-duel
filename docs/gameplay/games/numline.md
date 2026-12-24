@@ -56,6 +56,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | **Agreed** | Consistency | 20 | Award the proportion of 15 estimates inside the full-credit band, including the boundary. |
 | **Agreed** | **Total** | **200** | All 15 within tolerance and full speed credit. |
 
+**Trial** · 90 seconds, or 75 on Expert. Full speed credit within 60 seconds, or 45 on Expert.
+
 ## At time or failure
 
 **Agreed** · Placing all 15 markers alone never guarantees 150. The existing accuracy curve gives full credit inside the band and falls evenly to zero at 20% error, or 25% on Easy. The gallery’s unfinished-round baseline gives up to 8 per placement according to accuracy and up to 10 for early progress, capped at 130. Confirm the unfinished-round rule and speed targets during testing. No clock change agreed.

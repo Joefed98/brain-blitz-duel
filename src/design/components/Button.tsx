@@ -1,5 +1,7 @@
 import { forwardRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes } from "react";
 
+import { LoadingMark } from "./LoadingMark";
+
 /**
  * The one button (DESIGN.md section 5; style guide round 2, 14 Nov 2026). Variants:
  * - `gold`: the flat champagne face on a 4 px gold ledge inside the angled cut (cut lg; `small` cut sm); the action
@@ -24,7 +26,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   small?: boolean;
   /** An icon button drawn as the guide's raised square. */
   raised?: boolean;
-  /** Working: disabled, aria-busy, a quiet spinner before the label. */
+  /** Working: disabled, aria-busy, the loading mark before the label. */
   loading?: boolean;
 };
 
@@ -48,7 +50,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={`jz-btn${className ? ` ${className}` : ""}`}
       {...rest}
     >
-      {loading ? <span className="jz-btn-spinner" aria-hidden="true" /> : null}
+      {loading ? <LoadingMark size={size !== undefined && size < 44 ? 24 : 32} /> : null}
       {children}
     </button>
   );
