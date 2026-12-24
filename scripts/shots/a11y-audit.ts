@@ -380,9 +380,9 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
     if (still || mode === "text" || mode === "saver") {
       out["waapi"] = await page.evaluate(() => (window as unknown as { __a11y: { waapi: { ms: number }[] } }).__a11y.waapi.filter((a) => a.ms > 60));
       const button = box.locator("button").last();
-      const pressed = await button.click({ timeout: 2500 }).then(() => true, () => false);
-      if (!pressed) {
-        out["continueBlocked"] = true;
+      const blocked = await button.click({ timeout: 2500 }).then(() => null, (e: Error) => e.message.split("\n").slice(-6).join(" ").slice(0, 400));
+      if (blocked) {
+        out["continueBlocked"] = blocked;
         await button.evaluate((b) => (b as HTMLElement).click()).catch(() => {});
       }
       for (let i = 0; i < 30 && !(await page.locator(REVEAL).count()); i++) await page.clock.runFor(100);
