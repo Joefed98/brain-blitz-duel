@@ -8,6 +8,8 @@ import { wordsmithPoints, type WordsmithPuzzleData } from "@/lib/duel/types";
 import { WORDSMITH_TIME_MS } from "@/lib/duel/types";
 import { WORDSMITH_V3_PANGRAM_BONUS } from "@/lib/duel/scoring";
 
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { NUCLEUS_FINISH_MS, NucleusOrbit, SpecimenSlide } from "./looks/nucleus";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -26,9 +28,15 @@ function IntroExample() {
         Tap the round tiles to make words – the glowing centre letter must be in every word.
       </p>
       <div className="flex items-start gap-4">
-        <div className="wordsmith-ring-example w-[160px] shrink-0">
-          <WordsmithRing letters={EXAMPLE_TILES} />
-        </div>
+        {wordPlayDealt("wordsmith") ? (
+          <div className="nu-plate w-[176px] shrink-0" data-look-sky="nucleus">
+            <div><NucleusOrbit letters={EXAMPLE_TILES} charges={EXAMPLE_TILES.map(() => 3)} /></div>
+          </div>
+        ) : (
+          <div className="wordsmith-ring-example w-[160px] shrink-0">
+            <WordsmithRing letters={EXAMPLE_TILES} />
+          </div>
+        )}
         <ul className="flex flex-col gap-1">
           {EXAMPLE_WORDS.map((word) => (
             <li key={word} className="flex items-center gap-3 font-mono text-xs uppercase tracking-widest">
@@ -117,9 +125,16 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       />
       <div data-wr-board="wordsmith" className="flex flex-col items-center gap-1">
         <RevealLabel>The board</RevealLabel>
-        <div className="wordsmith-ring-example w-[132px] shrink-0">
-          <WordsmithRing letters={puzzle.letters} />
-        </div>
+        {run ? (
+          // The orbit as the round left it: what each letter still held.
+          <div className="nu-plate w-[196px] shrink-0" data-look-sky="nucleus">
+            <div><NucleusOrbit letters={puzzle.letters} charges={run.state.charges} /></div>
+          </div>
+        ) : (
+          <div className="wordsmith-ring-example w-[132px] shrink-0">
+            <WordsmithRing letters={puzzle.letters} />
+          </div>
+        )}
       </div>
       {pangram ? (
         <div className="flex flex-col items-center gap-1">
@@ -227,4 +242,10 @@ export const wordsmithPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The word value at its target is the win (the stored verdict); a banked run with nothing left to make is "stuck".
+  roundEnd: puzzleRoundEnd({
+    finishMs: NUCLEUS_FINISH_MS,
+    Box: SpecimenSlide,
+    outcome: (end) => (end.correct === null ? null : end.correct ? { result: "win" } : { result: "loss", cause: end.by === "clock" ? "clock" : "stuck" }),
+  }),
 };

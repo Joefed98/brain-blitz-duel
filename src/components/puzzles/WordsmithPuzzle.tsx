@@ -37,6 +37,10 @@ import {
 } from "@/lib/duel/types";
 import type { CheckWord } from "@/puzzles/types";
 
+import { useGoalProgress } from "@/components/duel/GameFrame";
+import { useRoundEnd } from "@/lib/roundEnd/moment";
+import { lookFinish } from "@/puzzles/looks/kit";
+import { NucleusLook } from "@/puzzles/looks/nucleus";
 import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
 import { nucleusPrice, runNucleus } from "@/lib/duel/wordPlay/nucleus";
 
@@ -310,16 +314,10 @@ export function WordsmithPuzzle({
   // The figure row (Joe's Word gallery, round 3): words found of the board's words at the left; Recharge (Charge only)
   // and Points as pills on the right, so the HUD row above the ring is gone while the frame shows it.
   const figureShown = usePuzzleFrameOn();
-  useFrameFigure(run ? {
-    layout: "row",
-    value: run.value,
-    of: puzzle.target ?? 0,
-    unit: "points",
-    side: [
-      { label: "Refill", value: run.state.recharged ? "used" : "ready", ...(run.state.recharged ? {} : { tone: "gold" as const }) },
-      { label: "Uses", value: `${run.uses}/${puzzle.usesPar ?? 0}`, ...(run.uses > (puzzle.usesPar ?? 0) ? { tone: "warn" as const } : {}) },
-    ],
-  } : {
+  // wordsmithRev 8's look (Dec 2026) says it on the board: the target left to reach, and the beads.
+  useGoalProgress(run ? { done: run.value, total: puzzle.target ?? 0, text: `${run.value} of ${puzzle.target ?? 0} points` } : null);
+  const fin = lookFinish(useRoundEnd("wordsmith"));
+  useFrameFigure(run ? null : {
     layout: "row",
     value: counted,
     ...(typeof puzzle.wordCount === "number" ? { of: puzzle.wordCount } : {}),
@@ -364,6 +362,39 @@ export function WordsmithPuzzle({
           { id: "longest", label: "Longest", value: longest, tone: "gold" },
         ]
       : [];
+
+  if (run) {
+    const last = played.at(-1) ?? "";
+    const pool = letters.map((_, i) => i).filter((i) => i !== WORDSMITH_CENTRE_INDEX);
+    const lastTiles: number[] = [];
+    let centreUsed = false;
+    for (const ch of last) {
+      if (!centreUsed && ch === (letters[WORDSMITH_CENTRE_INDEX] ?? "").toUpperCase()) {
+        centreUsed = true;
+        continue;
+      }
+      const k = pool.findIndex((i) => (letters[i] ?? "").toUpperCase() === ch);
+      if (k >= 0) lastTiles.push(...pool.splice(k, 1));
+    }
+    return (
+      <NucleusLook
+        ring={ringRef} wordBox={wordBoxRef} letters={letters} order={order} selected={selectedTiles} charges={run.state.charges}
+        target={puzzle.target ?? 0} value={run.value} word={word} price={price} banked={found.some((entry) => entry.word === word)}
+        message={message} shake={shake} words={run.words} locked={locked || runEnded} busy={busy} stuck={stuck}
+        onTap={tapTile}
+        onShuffle={() => {
+          setOrder((current) => shuffleLetterOrder(current, WORDSMITH_CENTRE_INDEX));
+          wordFx("slide", null, "wordsmith.shuffle");
+        }}
+        onClear={() => {
+          selectedRef.current = [];
+          setSelectedTiles([]);
+          setMessage(null);
+        }}
+        onBank={lockIn} onEnter={() => void trySubmit()} lastTiles={lastTiles} fin={fin}
+      />
+    );
+  }
 
   return (
     <div data-stage-column="2" data-word-polish="wordsmith" data-ws-row={figureShown ? "" : undefined} className="flex min-h-0 flex-1 flex-col gap-2">
