@@ -14,7 +14,7 @@ export const NONOGRAM_FINISH_MS = { win: 3_800, loss: 3_800 } as const;
 type Ctx = CanvasRenderingContext2D;
 /** A glaze: its lit top, body, foot, and the shadowed side. */
 type Glaze = readonly [string, string, string, string];
-const GREEN: Glaze = ["#4bcbb7", "#17bda3", "#17b09b", "#135a56"]; /* design-lint-ignore: game art */
+const GREEN: Glaze = ["#41c9b4", "#18bda3", "#18b29c", "#135a56"]; /* design-lint-ignore: game art */
 /** The picture's colours, from the top of the board to its foot. */
 const PICTURE: readonly Glaze[] = [
   ["#f6b05c", "#f59e3a", "#df8d30", "#6a3f16"] /* design-lint-ignore: game art */,
@@ -33,7 +33,7 @@ export interface MosaicEnd {
 }
 
 function tile(ctx: Ctx, x: number, y: number, c: number, [top, body, foot, side]: Glaze): void {
-  const pad = Math.min(1.3, c * 0.03);
+  const pad = 0.6;
   const w = c - pad * 2;
   const r = Math.min(3.5, c * 0.07);
   ctx.fillStyle = side;
@@ -50,9 +50,9 @@ function tile(ctx: Ctx, x: number, y: number, c: number, [top, body, foot, side]
   ctx.roundRect(x + pad + 0.7, y + pad + 0.6, w - 1.4, w - 2.6, r);
   ctx.fill();
   ctx.fillStyle = "rgb(255 255 255 / 0.66)"; /* design-lint-ignore: game art */
-  ctx.fillRect(x + c * 0.075 + 1, y + pad + 2, c * 0.85 - 2, 1.5);
+  ctx.fillRect(x + c * 0.07, y + pad + 3.2, c * 0.86, 1.7);
   ctx.fillStyle = "rgb(255 255 255 / 0.36)"; /* design-lint-ignore: game art */
-  ctx.fillRect(x + pad + 1.2, y + pad + 4, 1, c * 0.6);
+  ctx.fillRect(x + pad + 1.4, y + pad + 5, 1, c * 0.6);
 }
 
 function well(ctx: Ctx, x: number, y: number, c: number): void {
@@ -72,14 +72,16 @@ function well(ctx: Ctx, x: number, y: number, c: number): void {
   ctx.fill();
 }
 
-/** Light resting on a raised tile. */
-function lamp(ctx: Ctx, x: number, y: number, c: number, alpha: number): void {
+/** Light resting on a raised tile's far edge; it spills on to the square behind. */
+function lamp(ctx: Ctx, x: number, y: number, c: number, alpha: number, first: boolean): void {
   if (alpha <= 0) return;
   ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(x + 1.5, y + 1.5, c - 3, c - 4, c * 0.07);
-  ctx.clip();
-  glow(ctx, x + c / 2, y + c * 0.06, c * 0.78, "255 244 206", alpha);
+  if (first) {
+    ctx.beginPath();
+    ctx.rect(x, y + 1, c, c * 1.1);
+    ctx.clip();
+  }
+  glow(ctx, x + c / 2, y + c * 0.04, c * 0.78, "255 250 226", alpha);
   ctx.restore();
 }
 
@@ -92,11 +94,13 @@ export function mosaicFinish(board: () => MosaicEnd): FinishPainter {
   const raised = (ctx: Ctx, b: MosaicEnd, x: number, y: number, c: number, row: number, col: number, glaze: Glaze, up: number, light: number) => {
     const lift = height(row, col, b.w) * c * up;
     if (lift > 0.2) {
-      ctx.fillStyle = "#0e0f18"; /* design-lint-ignore: game art */
-      ctx.fillRect(x, y + c - lift - 1, c, lift + 1);
+      // Its shadowed foot shows only where no tile stands in front of it.
+      const front = b.marks[(row + 1) * b.w + col] === 1 && row + 1 < b.h;
+      ctx.fillStyle = front ? glaze[3] : "#0e0f18"; /* design-lint-ignore: game art */
+      ctx.fillRect(x, y + c - lift - 1, c, front ? lift * 0.3 : lift + 1);
     }
     tile(ctx, x, y - lift, c, glaze);
-    lamp(ctx, x, y - lift, c, light);
+    lamp(ctx, x, y - lift, c, light, row === 0);
   };
 
   const win = (ctx: Ctx, f: FinishFrame, b: MosaicEnd) => {
@@ -104,7 +108,7 @@ export function mosaicFinish(board: () => MosaicEnd): FinishPainter {
     const ms = f.p * NONOGRAM_FINISH_MS.win;
     const clean = easeInOut(span(ms, 0, 500));
     const up = spring(span(ms, 2_150, 3_050));
-    const light = 0.5 * easeInOut(span(ms, 2_300, 3_200));
+    const light = 0.36 * easeInOut(span(ms, 2_300, 3_200));
     const sheen = span(ms, 1_350, 2_150);
     for (let row = 0; row < b.h; row++) {
       for (let col = 0; col < b.w; col++) {
@@ -192,7 +196,7 @@ export function mosaicFinish(board: () => MosaicEnd): FinishPainter {
       const col = at % b.w;
       const stands = b.met.has(`r${row}`);
       // The rows that matched stand up into the light; a tile in an unfinished row stays down in the shadow.
-      if (stands) raised(ctx, b, X + col * c, Y + row * c, c, row, col, GREEN, up, 0.4 * easeInOut(span(ms, 2_200, 3_100)));
+      if (stands) raised(ctx, b, X + col * c, Y + row * c, c, row, col, GREEN, up, 0.3 * easeInOut(span(ms, 2_200, 3_100)));
       if (stands) {
         ctx.fillStyle = `rgb(14 24 44 / ${0.12 * dusk})`; /* design-lint-ignore: game art */
         ctx.fillRect(X + col * c + 1, Y + row * c + 1 - height(row, col, b.w) * c * up, c - 2, c - 2);

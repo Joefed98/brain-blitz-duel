@@ -6,8 +6,10 @@ First by eye, then with
 
 ## Play screen (`look/start-mid-play.png`)
 
-1. The wall's waves are drawn in code: the same rows, colours, pitch and curve, but which small tiles catch the light differs.
-2. A line filled past its numbers still turns its numbers a soft red. The picture shows no such state.
+1. ~~Which of the wall's small tiles catch the light differs.~~ Matches: every tile's light or dark glaze, the nine glazes, the
+   curve and the fade are read off the picture. Tiles hidden there by a board, button or count are a plain repeatable pick.
+2. A line filled past its numbers still turns its numbers a soft red. The picture shows no such state; the game
+   has it today, so it stays.
 
 ## Finish (`finish/finishes.png`)
 
@@ -18,9 +20,14 @@ First by eye, then with
 4. The old loss showed the finished picture faintly and ringed wrong tiles. The signed loss shows neither, so both are gone;
    the answer screen still shows them.
 
+5. ~~The raised tiles' light, their black feet and the gloss differ a little.~~ Matches.
+
 ## Performance box (`box/performance.png`)
 
 1. Its height on the screen is the shared box host's, not the picture's (36 px higher there).
+2. ~~The lettering was lighter than drawn.~~ Matches: size, weight and the bars' width are measured from the picture.
+3. The picture's lines "All 10 lines match" and "4 of 10 lines match" are not shown: the server stores squares, not lines, and a box
+   shows only stored figures (Joe, 24 December midday).
 
 ## On phones with a notch or a home bar
 

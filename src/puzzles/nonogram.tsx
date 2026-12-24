@@ -219,8 +219,8 @@ export function mosaicLayout(rows: readonly number[][], cols: readonly number[][
   const colRuns = Math.max(...cols.map((clue) => runs(clue).length));
   const colDigits = Math.max(...cols.map((clue) => Math.max(...runs(clue).map((n) => String(n).length))));
   let best: MosaicLayout | null = null;
-  for (const [fs, colFs] of [[16, 14], [14, 14], [13, 13], [12, 12], [11, 11]] as const) {
-    const line = colFs + 4;
+  for (const [fs, colFs] of [[16, 16], [14, 14], [13, 13], [12, 12], [11, 11]] as const) {
+    const line = Math.min(18, colFs + 4);
     const leftW = Math.max(26, Math.ceil(rowUnits * fs + 8));
     const topH = colRuns * line + 6;
     const c = Math.max(12, Math.min((w - leftW - 12) / W, (h - topH) / H));
