@@ -52,11 +52,14 @@ const lines: { ws: WebSocket }[] = [];
 type Show = Line<ShowServerMessage>;
 const last = <M extends ShowServerMessage["m"]>(line: Show, m: M) => line.got.filter((g) => g.m === m).at(-1) as Extract<ShowServerMessage, { m: M }> | undefined;
 const all = <M extends ShowServerMessage["m"]>(line: Show, m: M) => line.got.filter((g) => g.m === m) as Extract<ShowServerMessage, { m: M }>[];
-async function open(over: Parameters<typeof showToken>[0], sound = false, secret?: string): Promise<Show> {
+async function open(over: Parameters<typeof showToken>[0], sound = false, secret?: string, pinging = true): Promise<Show> {
   const line: Show = new Line(url(over.room), JSON.stringify({ v: 1, m: "hello", ticket: await showToken(over, secret), sound }));
   lines.push(line);
+  // A TV pings, or it is taken for gone.
+  if (over.role === "tv" && pinging) pings.push(setInterval(() => line.say("p"), 5_000));
   return line;
 }
+const pings: ReturnType<typeof setInterval>[] = [];
 const tvTicket = { role: "tv" as const, slot: 0, code: "ABC234" };
 const moved = (line: Show, slot: number) => line.say(JSON.stringify({ v: 1, m: "moved", at: `${room.status}:${room.phase}`, r: room.round, f: room.finished.has(slot) }));
 const vars = [`LIVE_HMAC_KEY:${SIM_SECRET}`, "LIVE_CROWD:on", "LIVE_SHOW:on", `APP_SETTLE_URL:http://127.0.0.1:${app.port}/api/live/settle`];
@@ -121,6 +124,15 @@ try {
   tv.say(JSON.stringify({ v: 1, m: "sound", on: true }));
   check(await until(() => phones.every((p) => last(p, "tv")?.sound === true), 3_000), "with its sound on, once it is");
 
+  const tickets = await ticketsFor(SIM_ROOM, N);
+  crowdFor.set(SIM_ROOM, tickets.at(-1)!);
+  room.crowd = true;
+  room.go("puzzle", 60_000, 1);
+  const began = Date.now();
+  phones.forEach((p, i) => moved(p, i + 1));
+  check(await until(() => last(tv, "view")?.view.phase === "puzzle", 3_000), "the round begins on the TV");
+  check.note(`the phase reached the TV ${Date.now() - began} ms after the phones saw it`);
+  check(last(tv, "view")!.crowd === tickets.at(-1), "with its ticket to the match");
   const cpu = worker.cpuMs();
   const before = asks.length;
   const big = await race(SIM_ROOM, N, tv, tickets, began);
@@ -136,10 +148,10 @@ try {
     const line = await open({ ...tvTicket, room: id });
     theirs.crowd = true;
     theirs.go("puzzle", 60_000, 1);
-    const all16 = await ticketsFor(id, n);
-    crowdFor.set(id, all16.at(-1)!);
+    const theirTickets = await ticketsFor(id, n);
+    crowdFor.set(id, theirTickets.at(-1)!);
     await until(() => last(line, "view")?.view.phase === "puzzle", 8_000);
-    await race(id, n, line, all16);
+    await race(id, n, line, theirTickets);
   }));
 
   room.crowd = false;
@@ -155,7 +167,6 @@ try {
   phones[4]!.say(JSON.stringify({ v: 1, m: "react", ok: await receiptToken({ slot: 5, at: Date.now() }) }));
   check(await until(() => last(tv, "react")?.slot === 5 && last(tv, "react")?.code === "🔥", 2_000), "and a reaction");
   phones[4]!.say(JSON.stringify({ v: 1, m: "react", ok: await receiptToken({ slot: 5, at: Date.now() + 2_000 }, "another-secret-another-secret-another") }));
-  tv.say("p");
   await sleep(500);
   check(all(tv, "react").length === 1, "but not a forged one");
 
@@ -180,11 +191,8 @@ try {
   const [forged, seatless] = [await open(tvTicket, false, "another-secret-another-secret-another"), await open({ slot: 0 })];
   check(await until(() => forged.code === 4401 && seatless.code === 4401, 3_000), `bad tickets are refused (${forged.code}, ${seatless.code})`);
 
-  // This TV pings while the check waits; one that never does is let go.
-  const quiet = await open({ ...tvTicket, code: "QQQ222" });
-  const pings = setInterval(() => tv.say("p"), 5_000);
+  const quiet = await open({ ...tvTicket, code: "QQQ222" }, false, SIM_SECRET, false);
   check(await until(() => quiet.code === 4408, 32_000), `a TV that goes quiet is let go after 25 s (${quiet.code})`);
-  clearInterval(pings);
   check(tv.code === null, "one that pings is not");
   room.gone = "ended";
   moved(phones[0]!, 1);
@@ -194,6 +202,7 @@ try {
 } catch (error) {
   check(false, String(error));
 } finally {
+  pings.forEach(clearInterval);
   lines.forEach((l) => l.ws.close());
   await worker.end();
   app.stop(true);
