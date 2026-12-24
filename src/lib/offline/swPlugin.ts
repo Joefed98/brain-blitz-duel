@@ -14,6 +14,7 @@ import { GOOGLE_FONTS_CSS, MEDIA_DIRS, OFFLINE_PAGES, isLazyMedia, keepPublicFil
 import { SOUND_MANIFEST } from "../fx/manifest";
 import { NEW_GAME_SOUND_FILES } from "../fx/newGameSounds";
 import { KEPT_UNUSED_URLS } from "../fx/keptUnusedSounds";
+import { ONLINE_ONLY_TYPES } from "./offlineStatus";
 import { soundBatchRows } from "./soundBatches";
 
 interface BundleLike {
@@ -63,6 +64,8 @@ export function offlineWorkerSource(opts: {
   mediaHashes?: Record<string, string>;
   /** Media kept only once played, never fetched on install (lazyMediaPaths: the sounds once on Lovable). */
   lazyMedia?: string[];
+  /** Sounds only rooms and online-only games play (onlineOnlySounds): kept once played too. */
+  onlineOnly?: string[];
   /**
    * Each app file's SHA-256 (hex, by site path): a later build's download copies a file whose hash is unchanged
    * from the cache that keeps it instead of fetching it (8 Nov 2026).
@@ -77,6 +80,7 @@ export function offlineWorkerSource(opts: {
   ];
   const lazy = new Set([
     ...(opts.lazyMedia ?? []),
+    ...(opts.onlineOnly ?? []),
     ...publicFiles.filter(isLazyMedia),
     // Retired sports tracks stay addressable and cache on first play.
     "/sounds/music_homerun.mp3",
@@ -84,6 +88,7 @@ export function offlineWorkerSource(opts: {
   ]);
   const config = {
     version: opts.version,
+    mediaDirs: [...MEDIA_DIRS],
     app: [...new Set(app)].sort(),
     media: publicFiles.filter((p) => isMedia(p) && !lazy.has(p)).sort(),
     lazyMedia: publicFiles.filter((p) => isMedia(p) && lazy.has(p)).sort(),
@@ -118,6 +123,27 @@ export function lazyMediaPaths(
     .filter((p) => p.startsWith("public/"))
     .map((p) => p.slice("public".length))
     .sort();
+}
+
+/** The music and sound slots only a room, its winner scene or the big screen plays (sound.ts's room and commentary groups). */
+const ROOM_SLOT =
+  /^(lobby_loop|standings_loop|podium_loop|music_final_round|music_winner|music_prepare|music_round_title|room\..*|voice\.cm\..*|round\d.*|prepareToDuel|finalRound|gg|roundTaken|roundLost|winnerIs|winner_.*|podium_fanfare|player_joined)$/;
+
+/**
+ * Sounds that need a connection to be heard at all (24 Dec 2026): every slot that plays the file belongs to rooms or to a
+ * game that is online only. They are kept once played, like the Lovable music, never fetched for offline practice.
+ */
+export function onlineOnlySounds(): string[] {
+  const online = new Map<string, boolean>();
+  for (const [slot, { url }] of Object.entries(SOUND_MANIFEST as Record<string, { url: string | null }>)) {
+    if (!url?.startsWith("/sounds/")) continue;
+    const game = /^([a-z0-9]+)[._]/.exec(slot)?.[1];
+    const needsSignal = ROOM_SLOT.test(slot) || (!!game && (ONLINE_ONLY_TYPES as ReadonlySet<string>).has(game));
+    online.set(url, needsSignal && (online.get(url) ?? true));
+  }
+  // A placeholder slot of a new game (behind NEW_GAME_SOUNDS) may play a file too: those stay in the download.
+  for (const { url } of Object.values(NEW_GAME_SOUND_FILES)) online.set(url, false);
+  return [...online].filter(([, only]) => only).map(([url]) => url).sort();
 }
 
 /**
@@ -177,6 +203,7 @@ export function offlineWorkerPlugin(version: string): PluginLike {
         publicFiles,
         mediaHashes,
         lazyMedia: lazyMediaPaths(),
+        onlineOnly: onlineOnlySounds(),
         appHashes,
       };
       this.emitFile({ type: "asset", fileName: "sw.js", source: offlineWorkerSource({ ...workerInput, bundleFiles: Object.keys(bundle) }) });

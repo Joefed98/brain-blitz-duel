@@ -42,7 +42,7 @@ import {
   practiceStartFn,
 } from "@/lib/duel/practice.functions";
 import { orbitDevPlanet } from "@/lib/arcade/orbitDevJump";
-import { practiceUpdateGate, useUpdateGate } from "@/lib/appUpdate";
+import { appUpdater, practiceUpdateGate, useUpdateGate } from "@/lib/appUpdate";
 import { APP_BUILD_ID } from "@/lib/appVersion";
 import { DevKeyStatus, useDemoKey } from "@/components/duel/demoKey";
 import {
@@ -428,9 +428,9 @@ function PracticeScreen() {
   /** When the beat fires, the reveal waits for it to finish (Date.now() clock). */
   const [revealAt, setRevealAt] = useState<number | null>(null);
   // Letterfall's word list starts downloading (or loads from the device cache) as soon as
-  // the game list is shown, so the run never waits for it.
+  // the game list is shown, so the run never waits for it. Not while the game is retired: no one can open it.
   useEffect(() => {
-    if (stage === "list") void preloadGameData("wordfall");
+    if (stage === "list" && isPlayable("wordfall")) void preloadGameData("wordfall");
   }, [stage]);
   const now = useTicker(stage === "intro" || stage === "puzzle" || stage === "reveal");
   const { key: demoKey, status: demoStatus } = useDemoKey();
@@ -578,7 +578,20 @@ function PracticeScreen() {
       // The account's best on the level this puzzle was dealt on (Classic until wave 3.5).
       setDeviceBest(bestOf(practiceProgressNow(), next, levelOf((made.puzzle as { level?: unknown }).level)));
       setSealed(made.sealed);
-      await Promise.all([code, screens]);
+      const [gameCode, roundScreens] = await Promise.all([code, screens]);
+      if (introCancelled.current) return;
+      if (!gameCode || !roundScreens) {
+        // The game's code didn't come: a dropped connection, or a page still on the version before an update, whose
+        // files are gone. Back to the list with the same notice as a deal that didn't come, and a version check: the
+        // list is where the app may move to the new version (practiceUpdateGate), so it does so at once.
+        setNoticeRetry(() => () => void load(next, quick, levelOverride, hill, again));
+        setNotice(`Couldn’t get a ${PUZZLE_REGISTRY[next].name} game. Check your signal, then try again.`);
+        setPuzzle(null);
+        setType(null);
+        setStage("list");
+        void appUpdater()?.check({ force: true });
+        return;
+      }
       setStartedAt(quick ? Date.now() - (INTRO_MS - INTRO_COUNTDOWN_MS) : Date.now());
       setStage("intro");
     },

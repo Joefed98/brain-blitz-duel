@@ -144,6 +144,23 @@ export function markWebglFailed(): void {
   webgl = false;
 }
 
+/** Whether an error is a file that didn't arrive (no signal, a dropped connection, a file gone after an update). */
+export function isLoadFailure(error: unknown): boolean {
+  // An image element rejects with its error event; three.js's loaders with "fetch for … responded with 404"; the views
+  // with "no sky", "no field" (a picture that isn't there) and "arena light".
+  if (typeof Event !== "undefined" && error instanceof Event) return true;
+  const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+  return /failed to fetch|load failed|networkerror|network error|importing a module|dynamically imported|responded with|could not load|error loading|decod|^Error no \w+$|arena light/i.test(text);
+}
+
+/**
+ * A 3D view that couldn't be made: this round draws in 2D. Only a failed build marks WebGL unusable; a model or picture
+ * that didn't download says nothing about the phone, so the next game, or this one again, tries 3D afresh (24 Dec 2026).
+ */
+export function noteViewFailed(error: unknown): void {
+  if (!isLoadFailure(error)) markWebglFailed();
+}
+
 /** The device conditions that keep (or send) a game on its 2D renderer, read every frame. */
 export function threeConditionsHold(): boolean {
   return !reducedMotion() && !arcadeReducedEffects();
@@ -156,12 +173,17 @@ export function threeViewWanted(game: string): boolean {
 
 const loads = new Map<string, Promise<ThreeViewModule<never> | null>>();
 
-/** The game's 3D view module (three.js with it), once; null when it fails to load. */
+/** The game's 3D view module (three.js with it), once; null when it fails to load (asked for again next time). */
 export function loadThreeView(game: string): Promise<ThreeViewModule<never> | null> {
   let p = loads.get(game);
   if (!p) {
     const load = THREE_VIEWS[game];
-    p = load ? load().catch(() => null) : Promise.resolve(null);
+    p = load
+      ? load().catch(() => {
+          loads.delete(game);
+          return null;
+        })
+      : Promise.resolve(null);
     loads.set(game, p);
   }
   return p;

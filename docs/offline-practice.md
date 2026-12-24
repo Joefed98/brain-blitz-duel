@@ -7,7 +7,7 @@ online only. No game's rules, scoring, grading or stamps changed.
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Service worker | `src/lib/offline/sw.template.js`, written per build to `/sw.js` by `swPlugin.ts` (vite.config.ts) | Keeps the app files, the kept pages (`/`, `/practice`, `/profile`, `/tournaments`), fonts, tile images, sounds and music. App files live in one cache per build (`joulz-app-<build id>`, the newest two kept); media in one shared cache (`joulz-media-v1`), so a new build only downloads what changed. Navigations go to the network first (4 s), then the kept page, then a small offline page with a button to Practice. Server calls are never touched. |
+| Service worker | `src/lib/offline/sw.template.js`, written per build to `/sw.js` by `swPlugin.ts` (vite.config.ts) | Keeps the app files, the kept pages (`/`, `/practice`, `/profile`, `/tournaments`), fonts, tile images, sounds and music. App files live in one cache per build (`joulz-app-<build id>`, the newest two kept); media, which since 24 Dec 2026 is every folder of art too (`MEDIA_DIRS`), in one shared cache (`joulz-media-v1`), so a new build only downloads what changed. Navigations go to the network first (4 s), then the kept page; with no kept page a slow answer is waited for, and only a failed one gives the small offline page (a button to Practice; it looks for the signal every 5 s). Server calls are never touched. |
 | Registration and updates | `src/lib/offline/serviceWorker.ts` | Registers `/sw.js` (production only); since 8 Nov 2026 a device that may not download yet (no finished practice round, Save-Data, a metered or 2G connection, Battery saver, a room on screen) registers `/sw.js?fill=later`, whose install downloads nothing, and the download comes later through a FILL message, only the files that changed (`docs/speed-fixes-nov-2026.md`). A new build's worker installs and waits; it is told to take over only while the app updater's gate is "now" (no round on screen), so a run is never interrupted. It is asked once; if it is still waiting 4 s later at a safe moment, the page reloads once for that build (10 Nov 2026: a page request that reaches the outgoing worker while it is stopping restarts it, and Chromium asks for its fast stop only once, so the handover could wait until the page had been quiet for 30 s; a navigation makes Chromium ask again; see `installOfflineWorker`). The updater's reload onto a new build now hands over to the new worker instead of unregistering it and deleting every cache. |
 | Practice packs | `src/lib/offline/packs.ts`, `practicePackFn` | Up to 10 deals a game (`PACK_MAX_DEALS`), topped up in the background while online (6 games a call, recently played first), skipped with the Offline practice switch off, on a connection the browser reports as metered or data-saving, or while a round is on screen. Since 4 Nov 2026 (`packGrowth.ts`): nothing until the device's first finished practice round (the top-up starts back on the list), then 3 deals a game, the target growing 5, 7, 9, 10 over later visits (a device that already held packs keeps 10); also skipped with Battery saver on or a 2G-class connection. A new device's server deals went from 950 on app open to 0, then 285 after its first round. A deal is the public half the phone plays plus the server's sealed token (the private half encrypted with the server-only key, exactly what every online practice round already carries; never readable on the phone). The sealed half of a pack deal also holds its pack seed and a digest of the public half. Each pack is tied to its game's stamps; a stamp change replaces it at the next top-up. A deal is used once. |
 | Run queue | `src/lib/offline/queue.ts`, `practiceGradeQueuedFn` | Every run played from a pack (or with no connection, or whose answer couldn't be sent) is stored in IndexedDB (`joulz-offline`): game, stamps, pack seed, the full answer (move list or input log) and when it was played. With a connection (on opening, on reconnecting, on returning to the app, every 5 minutes) the sign-in is refreshed first, then the queue is sent oldest first to the same grading practice uses. The server's score is the one kept; a run whose deal was changed on the phone, or whose seal doesn't open, is rejected and shows "Couldn't be confirmed". A run stays queued until the server has confirmed or rejected it. Confirmed runs update the device's practice best (practice bests only: no room, tournament, daily or challenge reads the queue). |
@@ -37,6 +37,45 @@ were served from `/__l5e/`: the worker keeps each one in the media cache once it
 drops a kept copy whose bytes a build changes, so the next play fetches the new one (`CONFIG.lazyMedia`,
 `lazyMediaPaths()` in `swPlugin.ts`; offline-media-refresh-check proves it).
 
+### What waits until it is used (24 Dec 2026)
+
+The new art took the first download past the budget (84 MB kept, 69 MB fetched). These are now kept once a game or screen
+has used them, never fetched ahead (`LAZY_MEDIA_DIRS` in `assets.ts`, `onlineOnlySounds()` in `swPlugin.ts`):
+
+- the 3D models (`public/3d/`, 8.7 MB). A 3D game not opened yet plays offline on its own 2D drawing, as on any phone
+  without 3D; once opened with a signal it is in 3D offline too;
+- the shop's and tournaments' pictures, what players wear or show (card arts, frames, reactions and the like; the rest of
+  `public/cosmetics/` is games' own 2D art and stays), and Letterfall's words;
+- the sounds and music only rooms or online-only games play.
+
+It is now about 49 MB fetched and 63 MB kept. The rest of the room is each game's own music (about 9 MB of it is
+still fetched ahead, for games whose music did not come from Lovable).
+
+### How art is found
+
+The app asks for art as `picture.webp?v=<the start of its SHA-256>`. The worker keeps it under its plain path and looks
+that up exactly. The kept copy answers when the `?v=` is this build's (or there is none); for another build's `?v=` the
+network answers, and the kept copy only with no signal. Never use `ignoreSearch` in the worker: it reads every key of
+every cache, about half a second a file.
+
+### No room on the phone
+
+A download that runs out of room is undone, not left half stored, and the last whole download stays. If the app's files
+fit but not all the art does, the pictures come first, then sounds, then music. It is not tried again for a day, or
+until the next build.
+
+## An update with the app open
+
+A page still on the old version may ask for a game's code after the files are gone. Practice then goes back to the list
+with "Couldn't get a … game" and Try again, and asks for the new version, which the app moves to there and then.
+
+A 3D model that didn't download puts that round in 2D and no more (`noteViewFailed` in `src/lib/three/gate.ts`); only a
+real WebGL failure turns 3D off for the visit.
+
 ## Proof
+
+`offline-art-check` runs the real worker against an in-memory cache for everything in the three sections above, and fails if
+a new folder in `public/` isn't placed in `MEDIA_DIRS`.
+
 
 `offline-check` (headless Chromium on a production build, 414×896 and 375×667, shard `play20`, ~5 min).

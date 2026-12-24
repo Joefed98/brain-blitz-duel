@@ -7,7 +7,7 @@
  * renderer draws from the next frame. Nothing is loaded for a game whose switch is off.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadThreeView, markWebglFailed, threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
+import { loadThreeView, markWebglFailed, noteViewFailed, threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
 import type { ThreeView } from "@/lib/three/view";
 
 export interface ArenaThreeView<S> {
@@ -73,9 +73,9 @@ export function useArenaThreeView<S>(game: string | undefined, active: boolean, 
         }
         view.current = v;
         setShown(true);
-      } catch {
+      } catch (error) {
         if (!cancelled) {
-          markWebglFailed();
+          noteViewFailed(error);
           fallback();
         }
       }

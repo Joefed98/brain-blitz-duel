@@ -74,7 +74,7 @@ The browser finds nothing wrong with the install. Name and short name are both *
 
 **After one,** a download starts in the background: 3,914 files, 68.8 MB. It keeps 84.1 MB (code and pictures 42.2, sounds and tiles 38.0, saved deals 0.9). Home, Games, Profile and Tournaments then open offline in 0.35 to 0.6 s with the offline banner. Shop, Daily and rooms show the offline page, as intended.
 
-Every one of the 96 saved games was opened with the network cut. All 96 started. These drew with art missing: Swerve (26 files), Skyline (20), Orbit (16), Outpost (14), Bubble (13), Tilt (10), Rainbow Bridge (10), Tendrop (7), Clay Shoot (7), Block Party (5), Whack (5), Ringer (4), Swish (4), Ball Track (3), Matchup (2), Iron Wall, Roofbound and Curl Champ (1 each). The 3D games fell back to their flat view, which is a complete game.
+Every one of the 96 saved games was opened with the network cut. All 96 started. These drew with art missing: Swerve (26 files), High Rise (20), Orbit (16), Outpost (14), Coral Pop (13), Tilt (10), Rainbow Bridge (10), Tenfall (7), Pull! (7), Tessellate (5), Bonk (5), Ringer (4), Swish (4), Ball Tracker (3), Gemstone (2), Iron Wall, Roofbound and Curl Champ (1 each). The 3D games fell back to their flat view, which is a complete game.
 
 Music has always been kept only once heard, so 65 games were silent of music. That is by design, not a fault.
 
@@ -115,7 +115,7 @@ Nothing was shrunk, re-encoded or deleted. These are the ones worth a look.
 | `3d/captain/captain.glb` | 0.31 | `music_menu.mp3`, `intro_loop.mp3` | 1.33 each |
 | `sports/swish/kit.webp` | 0.24 | | |
 
-The heaviest games to open, first time: Vertigo 3.4 MB, Roofbound 3.2, Iron Wall 3.1, Bubble 3.0, Outpost 2.9, Rainbow Bridge 2.9.
+The heaviest games to open, first time: Vertigo 3.4 MB, Roofbound 3.2, Iron Wall 3.1, Coral Pop 3.0, Outpost 2.9, Rainbow Bridge 2.9.
 
 ## What this could not prove
 
