@@ -613,7 +613,8 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   const cells = puzzle.size * height;
   const board = (rects: readonly ShikakuRect[], compare: boolean) => (
     <div className="logic-glass-frame logic2-reveal-glass">
-      <Board size={puzzle.size} rows={height} clues={puzzle.clues} rects={rects} wrong={compare ? wrong : undefined} ghosts={compare ? ghosts : undefined} />
+      {/* The way up it was played: Easy's board is turned on its long side in play, so it is here too. */}
+      <Board size={puzzle.size} rows={height} clues={puzzle.clues} rects={rects} turn={shikakuTurns(puzzle.size, height)} wrong={compare ? wrong : undefined} ghosts={compare ? ghosts : undefined} />
     </div>
   );
   const mistakes = extraCount(myExtra, "mistakes");
