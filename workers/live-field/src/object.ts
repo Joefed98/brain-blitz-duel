@@ -7,7 +7,7 @@
  * `ws.accept()`, and no `setTimeout` or `setInterval`, so nothing is billed for duration between two messages.
  */
 import { DurableObject } from "cloudflare:workers";
-import { FieldHost, fieldMatchName, type FieldOut, type FieldRow, type FieldStore } from "@/lib/live/field/host";
+import { FIELD_WATCHERS, FieldHost, fieldMatchName, type FieldOut, type FieldRow, type FieldStore } from "@/lib/live/field/host";
 import { decodeFieldMessage, type FieldServerMessage } from "@/lib/live/field/protocol";
 
 export interface Env {
@@ -16,7 +16,7 @@ export interface Env {
   LIVE_HMAC_KEY?: string;
 }
 
-/** A socket's match name, and its seat once its ticket is taken. */
+/** A socket's match name, and its seat once its ticket is taken (`FIELD_WATCHERS` for someone watching). */
 interface Attachment {
   name: string;
   seat: number | null;
@@ -43,11 +43,14 @@ const attached = (ws: WebSocket): Attachment => ws.deserializeAttachment() as At
 export class LiveFieldMatch extends DurableObject<Env> {
   private readonly host: FieldHost;
   private alarmAt: number | null = null;
+  /** The alarm is the finished match's. */
+  private keeping = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    const present = ctx.getWebSockets().flatMap((ws) => attached(ws).seat ?? []);
-    this.host = new FieldHost(env.LIVE_HMAC_KEY ?? "", new SqlStore(ctx.storage.sql), present);
+    const present = ctx.getWebSockets().flatMap((ws) => attached(ws).seat ?? []).filter((seat) => seat !== FIELD_WATCHERS);
+    this.host = new FieldHost({ secret: env.LIVE_HMAC_KEY ?? "", store: new SqlStore(ctx.storage.sql), present, now: Date.now() });
+    this.keeping = this.host.done !== undefined;
     void ctx.blockConcurrencyWhile(async () => {
       this.alarmAt = await ctx.storage.getAlarm();
     });
@@ -64,6 +67,8 @@ export class LiveFieldMatch extends DurableObject<Env> {
   async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
     const { name, seat } = attached(ws);
     if (seat === null) return this.hello(ws, name, data);
+    // Someone watching has nothing to say.
+    if (seat === FIELD_WATCHERS) return ws.close(4400, "watching only");
     const out = this.host.receive(seat, data, Date.now());
     if (out === "flood") return ws.close(4429, "too many messages");
     await this.deliver(out);
@@ -76,13 +81,18 @@ export class LiveFieldMatch extends DurableObject<Env> {
       this.send(ws, { v: 1, m: "err", why: admitted.why });
       return ws.close(4401, admitted.why);
     }
-    const old = this.socketOf(admitted.seat);
+    const c = decoded.ok ? decoded.msg.c : 0;
+    if (admitted.seat === FIELD_WATCHERS) {
+      ws.serializeAttachment({ name, seat: FIELD_WATCHERS } satisfies Attachment);
+      return this.send(ws, this.host.watch(c, Date.now()));
+    }
+    const old = this.socketsOf(admitted.seat)[0];
     if (old) {
       old.serializeAttachment({ name, seat: null } satisfies Attachment);
       old.close(4000, "replaced");
     }
     ws.serializeAttachment({ name, seat: admitted.seat } satisfies Attachment);
-    await this.deliver(this.host.join(admitted.seat, decoded.ok ? decoded.msg.c : 0, Date.now()));
+    await this.deliver(this.host.join(admitted.seat, c, Date.now()));
   }
 
   webSocketClose(ws: WebSocket): void {
@@ -96,27 +106,29 @@ export class LiveFieldMatch extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     this.alarmAt = null;
-    if (this.host.done) return this.ctx.storage.deleteAll();
+    if (this.host.done && this.keeping) return this.ctx.storage.deleteAll();
     await this.deliver(this.host.wake(Date.now()));
   }
 
-  private socketOf(seat: number): WebSocket | undefined {
-    return this.ctx.getWebSockets().find((ws) => attached(ws).seat === seat);
+  private socketsOf(seat: number): WebSocket[] {
+    return this.ctx.getWebSockets().filter((ws) => attached(ws).seat === seat);
   }
 
-  private send(ws: WebSocket | undefined, msg: FieldServerMessage): void {
+  private send(ws: WebSocket, msg: FieldServerMessage): void {
     try {
-      ws?.send(JSON.stringify(msg));
+      ws.send(JSON.stringify(msg));
     } catch {
       // The socket closed meanwhile: the phone comes back and says hello.
     }
   }
 
   private async deliver(out: readonly FieldOut[]): Promise<void> {
-    for (const { seat, msg } of out) this.send(this.socketOf(seat), msg);
-    // Each setAlarm is a row written, so only when the wake it needs has changed.
-    const wake = this.host.done ? (this.alarmAt !== null && this.alarmAt > Date.now() + KEEP_MS / 2 ? this.alarmAt : Date.now() + KEEP_MS) : this.host.nextWake();
-    if (wake === null || wake === this.alarmAt) return;
+    for (const { seat, msg } of out) for (const ws of this.socketsOf(seat)) this.send(ws, msg);
+    // Each setAlarm is a row written. While players speak the wake only moves later, so the one already set does: it looks
+    // again when it comes (about every ten seconds). A finished match's is set once, to erase it.
+    const wake = this.host.done ? (this.keeping ? null : Date.now() + KEEP_MS) : this.host.nextWake();
+    if (wake === null || (!this.host.done && this.alarmAt !== null && this.alarmAt <= wake)) return;
+    this.keeping = this.host.done !== undefined;
     this.alarmAt = wake;
     await this.ctx.storage.setAlarm(wake);
   }

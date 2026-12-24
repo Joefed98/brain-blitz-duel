@@ -1,25 +1,27 @@
 /**
- * The phone's side of a shared-field match (live server stage 1; docs/live/server-plan.md 2.3). It keeps two games:
+ * The phone's side of a live match, the same for every game (docs/live/server-plan.md 2.3). It keeps two games:
  *
  *  - the **settled** one, the server's inputs played to the server's settled tick: the score shown comes from here only;
  *  - the **guess**, played on from there to this very moment with the player's own inputs at once and the other player's
- *    paddle where it was last heard of. It is thrown away and played again on every frame drawn, so a wrong guess never lasts.
+ *    last known ones. Every message from the server replaces it, so a wrong guess never lasts.
  *
  * No socket, no timer and no wall clock of its own: the caller passes `now` (its own ms) and carries the messages.
  */
 import { TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
-import { fieldChecksum, type FieldGame, type FieldResult } from "./game";
+import { FIELD_SETUP, fieldChecksum, type FieldGame, type FieldResult, type FieldSetup } from "./game";
 import { FIELD_MAX_EVENTS, readFieldServerMessage, type FieldClientMessage, type FieldServerMessage, type FieldWireEvent } from "./protocol";
 
 const unwire = ([t, k, a, b, c, d]: readonly number[]): ArcadeInputEvent => ({ t: t!, k: k!, a: a!, b: b!, c: c!, d: d! });
 /** Round trips remembered for the clock: the quickest of them is the truest. */
 const CLOCK_SAMPLES = 24;
-/** Settled states kept for a drawing that runs a little behind. */
+/** Settled states kept for a drawing that runs behind. */
 const PAST = 64;
 
 export class FieldPhone<S extends { tick: number }> {
+  /** This player's seat, 0-based; -1 for someone who only watches. */
   seat = -1;
   phase: "joining" | "waiting" | "playing" | "done" | "refused" = "joining";
+  setup: FieldSetup = FIELD_SETUP;
   /** The stored record and its result, once over (null for a void match). */
   done: { record: string | null; result: FieldResult | null } | null = null;
   refusal = "";
@@ -27,6 +29,8 @@ export class FieldPhone<S extends { tick: number }> {
   settled: S | null = null;
   /** The tick each seat's inputs are known to; -1 while that player is away. */
   known: number[] = [];
+  /** What each other seat last showed (`show`), for drawing only. */
+  readonly shown: (readonly number[] | undefined)[] = [];
   /** How often this phone's settled game differed from the server's (always 0, or there is a bug). */
   desyncs = 0;
 
@@ -40,8 +44,11 @@ export class FieldPhone<S extends { tick: number }> {
   private mine: ArcadeInputEvent[] = [];
   private unsent = 0;
   private acked = 0;
+  private lastSent = -Infinity;
+  /** The guess so far, one state a tick after the settled one; emptied when anything it was made from changes. */
+  private guess: S[] = [];
 
-  constructor(private readonly game: FieldGame<S>) {}
+  constructor(readonly game: FieldGame<S>) {}
 
   /** The quickest recent round trip, ms. */
   get rtt(): number {
@@ -68,26 +75,45 @@ export class FieldPhone<S extends { tick: number }> {
     return { v: 1, m: "hello", ticket, c: Math.floor(now) };
   }
 
-  /** The player's paddle (or whatever `k` is) goes to `a` now: at most one input a tick, the newest. */
-  input(k: number, a: number, now: number): void {
-    if (this.phase !== "playing") return;
-    const t = Math.max(this.settled!.tick, Math.floor(this.time(now))) + 1;
+  /**
+   * The player's input: kind `k` and up to four whole numbers, dated the tick after this moment. One a tick: a game that
+   * only cares for the newest position keeps the newest, one whose every press matters moves a second press to the next tick.
+   */
+  input(k: number, payload: readonly number[], now: number): void {
+    if (this.phase !== "playing" || this.seat < 0) return;
+    const last = this.mine[this.mine.length - 1];
+    let t = Math.max(this.settled!.tick, Math.floor(this.time(now))) + 1;
+    if (last && last.t >= t) t = last.t + (this.game.late === "queue" ? 1 : 0);
     if (t > this.game.runTicks) return;
-    const event = { t, k, a, b: 0, c: 0, d: 0 };
-    if (this.unsent > 0 && this.mine[this.mine.length - 1]!.t >= t) this.mine[this.mine.length - 1] = { ...event, t: this.mine[this.mine.length - 1]!.t };
+    const [a = 0, b = 0, c = 0, d = 0] = payload;
+    const event = { t, k, a, b, c, d };
+    if (this.unsent > 0 && last!.t === t) this.mine[this.mine.length - 1] = event;
     else {
       this.mine.push(event);
       this.unsent++;
     }
+    this.guess.length = Math.min(this.guess.length, Math.max(0, t - 1 - this.settled!.tick));
   }
 
-  /** The message due every FIELD_SEND_MS while playing. */
+  /**
+   * The message to send now, if one is due: every `sendMs`, and at once for a press that must not wait. Call it on a timer
+   * of 50 ms or less, or on every frame.
+   */
   outgoing(now: number): FieldClientMessage | null {
-    if (this.phase !== "playing") return null;
+    if (this.phase !== "playing" || this.seat < 0) return null;
+    const urgent = this.unsent > 0 && this.game.late === "queue";
+    // A timer that fires a hair early still counts.
+    if (!urgent && now - this.lastSent < this.game.sendMs - 5) return null;
+    this.lastSent = now;
     const fresh = this.unsent ? this.mine.slice(-this.unsent).slice(0, FIELD_MAX_EVENTS) : [];
     this.unsent -= fresh.length;
     const ev = fresh.map((e): FieldWireEvent => [e.t, e.k, e.a, e.b, e.c, e.d]);
     return { v: 1, m: "in", e: this.epoch, tk: Math.max(0, Math.floor(this.time(now))), ev, c: Math.floor(now) };
+  }
+
+  /** Something for the others to see and nothing else (a cue as it is aimed): at most 16 whole numbers, a few times a second. */
+  show(d: number[], now: number): FieldClientMessage | null {
+    return this.phase === "playing" && this.seat >= 0 ? { v: 1, m: "show", d, c: Math.floor(now) } : null;
   }
 
   /** A message from the server. Answers with one to send back, if any. */
@@ -102,16 +128,19 @@ export class FieldPhone<S extends { tick: number }> {
       case "start":
         this.restart(msg);
         return null;
+      case "show":
+        this.shown[msg.seat] = msg.d;
+        return null;
       case "f": {
         if (this.phase !== "playing") return null;
         for (const [seat, ...e] of msg.ev) if (e[0] > this.settled!.tick) this.ahead[seat]!.set(e[0], unwire(e));
-        this.mine.splice(0, msg.ack - this.acked);
+        if (this.seat >= 0) this.mine.splice(0, msg.ack - this.acked);
         this.acked = msg.ack;
         this.known = msg.tk;
         this.settle(msg.thr);
         if (fieldChecksum(this.game.sums(this.settled!)) === msg.sum) return null;
         this.desyncs++;
-        return { v: 1, m: "again", c: Math.floor(now) };
+        return this.seat >= 0 ? { v: 1, m: "again", c: Math.floor(now) } : null;
       }
       case "done":
         this.phase = "done";
@@ -125,7 +154,7 @@ export class FieldPhone<S extends { tick: number }> {
   }
 
   private sync(msg: { now: number; c: number; held: number }, now: number): void {
-    // 0: a host just woken hasn't heard this phone's clock yet.
+    // 0: a host just woken hasn't heard this phone's clock yet, and nobody hears a watcher's.
     if (!msg.c) return;
     const rtt = Math.max(0, now - msg.c - msg.held);
     this.samples.push({ rtt, offset: msg.now + rtt / 2 - now });
@@ -135,18 +164,20 @@ export class FieldPhone<S extends { tick: number }> {
   private restart(msg: Extract<FieldServerMessage, { m: "start" }>): void {
     this.phase = "playing";
     this.seat = msg.seat;
+    this.setup = msg.setup;
     this.epoch = msg.now;
     this.clock = { at: msg.at, tick: msg.tick };
     this.mine = [];
     this.unsent = this.acked = 0;
     this.known = msg.logs.map(() => msg.thr);
     this.ahead = msg.logs.map((log) => new Map(log.map((e) => [e[0], unwire(e)])));
-    this.settled = this.game.init(msg.seed);
+    this.settled = this.game.init(msg.seed, msg.setup);
     this.past = [this.settled];
     this.settle(msg.thr);
   }
 
   private settle(tick: number): void {
+    this.guess = [];
     let s = this.settled!;
     while (s.tick < tick && !this.game.isOver(s)) {
       const t = s.tick + 1;
@@ -158,19 +189,57 @@ export class FieldPhone<S extends { tick: number }> {
     this.settled = s;
   }
 
+  /** This player's unanswered inputs on the ticks the server will put them. */
+  private mineByTick(): Map<number, ArcadeInputEvent> {
+    const out = new Map<number, ArcadeInputEvent>();
+    let next = this.settled!.tick + 1;
+    for (const e of this.mine) {
+      const t = Math.max(e.t, next);
+      out.set(t, e);
+      if (this.game.late === "queue") next = t + 1;
+    }
+    return out;
+  }
+
   /** The recent settled states and the guess played on to now, one state a tick, oldest first. */
   frames(now: number): S[] {
     if (!this.settled) return [];
-    const out = [...this.past];
-    let s = this.settled;
     const target = Math.ceil(this.time(now));
-    // An input the server will take late lands on its next open tick; the guess does the same.
-    const mine = new Map(this.mine.map((e) => [Math.max(e.t, this.settled!.tick + 1), e]));
-    while (s.tick < target && !this.game.isOver(s)) {
-      const t = s.tick + 1;
-      s = this.game.step(s, this.ahead.map((m, seat) => (seat === this.seat ? mine.get(t) : undefined) ?? m.get(t) ?? null));
-      out.push(s);
+    let s = this.guess[this.guess.length - 1] ?? this.settled;
+    if (s.tick < target && !this.game.isOver(s)) {
+      const mine = this.mineByTick();
+      while (s.tick < target && !this.game.isOver(s)) {
+        const t = s.tick + 1;
+        s = this.game.step(s, this.ahead.map((m, seat) => (seat === this.seat ? mine.get(t) : undefined) ?? m.get(t) ?? null));
+        this.guess.push(s);
+      }
     }
-    return out;
+    return [...this.past, ...this.guess];
+  }
+
+  /** The state on tick `tick` (its whole part), or the nearest there is. */
+  at(tick: number, now: number): S | null {
+    const frames = this.frames(now);
+    if (!frames.length) return null;
+    const i = Math.floor(tick) - frames[0]!.tick;
+    return frames[Math.min(frames.length - 1, Math.max(0, i))]!;
+  }
+}
+
+/**
+ * How far behind now to draw another player so that nothing they do is drawn before it is known: eased, so a late message
+ * never makes them lurch. `lag(now)` in ticks. Draw their board, or the table on their turn, at `phone.time(now) - lag`.
+ */
+export class FieldLag<S extends { tick: number }> {
+  private value = 0;
+  /** `seat`: whose news it follows. */
+  constructor(private readonly phone: FieldPhone<S>, private readonly seat: (phone: FieldPhone<S>) => number = (p) => 1 - p.seat) {}
+
+  lag(now: number): number {
+    const { phone } = this;
+    const known = Math.max(phone.settled?.tick ?? 0, phone.known[this.seat(phone)] ?? 0);
+    const target = Math.min(phone.game.delayTicks + 15, Math.max(0, phone.time(now) - known));
+    this.value += (target - this.value) * (target > this.value ? 0.2 : 0.02);
+    return this.value;
   }
 }

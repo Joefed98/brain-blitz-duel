@@ -32,6 +32,8 @@ export interface LiveTicket {
   quiet: number;
   /** The ticket stops working at this server ms (the round's close). */
   exp: number;
+  /** A shared-field match only (../field/): whether it is a decider, and whether it is ranked (a no-show then loses). */
+  field?: { decider: boolean; ranked: boolean };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -43,10 +45,17 @@ function isInt(value: unknown, low: number, high: number): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= low && value <= high;
 }
 
+function isFieldPart(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Object.keys(value).length !== 2) return false;
+  const { decider, ranked } = value as { decider?: unknown; ranked?: unknown };
+  return typeof decider === "boolean" && typeof ranked === "boolean";
+}
+
 /** Every field present, of the right kind and inside its range, and nothing else. */
 export function isLiveTicket(value: unknown): value is LiveTicket {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-  const t = value as Partial<Record<(typeof KEYS)[number], unknown>>;
+  const { field, ...t } = value as Partial<Record<(typeof KEYS)[number] | "field", unknown>>;
+  if ("field" in value && !isFieldPart(field)) return false;
   if (Object.keys(t).length !== KEYS.length || !KEYS.every((k) => k in t)) return false;
   return (
     typeof t.room === "string" && UUID.test(t.room) &&
@@ -104,8 +113,11 @@ export async function signLiveTicket(ticket: LiveTicket, secret: string): Promis
 
 export type TicketCheck = { ok: true; ticket: LiveTicket } | { ok: false; reason: string };
 
-/** Checks a ticket's signature (in constant time, by WebCrypto), shape, role and expiry. Never throws. */
-export async function verifyLiveTicket(token: unknown, secret: string, nowMs: number): Promise<TicketCheck> {
+/**
+ * Checks a ticket's signature (in constant time, by WebCrypto), shape, role and expiry. Never throws. `roles`: the roles
+ * the caller takes (a shared field also lets others in the room watch).
+ */
+export async function verifyLiveTicket(token: unknown, secret: string, nowMs: number, roles: readonly LiveRole[] = LIVE_ROLES_ON): Promise<TicketCheck> {
   if (typeof token !== "string" || token.length === 0 || token.length > LIVE_MAX_TICKET_CHARS) return { ok: false, reason: "no ticket" };
   if (secret.length < 32) return { ok: false, reason: "the server has no ticket secret" };
   const parts = token.split(".");
@@ -130,11 +142,11 @@ export async function verifyLiveTicket(token: unknown, secret: string, nowMs: nu
   }
   if (!isLiveTicket(body)) return { ok: false, reason: "malformed ticket" };
   if (body.exp <= nowMs) return { ok: false, reason: "ticket expired" };
-  if (!LIVE_ROLES_ON.includes(body.role)) return { ok: false, reason: `role ${body.role} is not open yet` };
+  if (!roles.includes(body.role)) return { ok: false, reason: `role ${body.role} is not open yet` };
   return { ok: true, ticket: body };
 }
 
 /** The parts of a ticket every ticket for the same round must share (its setup). */
 export function ticketSetupKey(ticket: LiveTicket): string {
-  return [ticket.room, ticket.gi, ticket.round, ticket.type, ticket.seed, ticket.rev, ticket.level, ticket.t0, ticket.dark, ticket.quiet].join("|");
+  return [ticket.room, ticket.gi, ticket.round, ticket.type, ticket.seed, ticket.rev, ticket.level, ticket.t0, ticket.dark, ticket.quiet, ...(ticket.field ? [ticket.field.decider, ticket.field.ranked] : [])].join("|");
 }

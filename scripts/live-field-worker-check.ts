@@ -8,7 +8,7 @@
  *  3. Two scripted players play Rally live in real time over real WebSockets; partway the server is stopped and started
  *     again on the same storage and one player's socket is replaced. Both are told one identical record; it is the row
  *     the object stored; and it replays to its result, unflagged.
- *  4. Beside it, a match whose two phones fall silent until Cloudflare puts the object to sleep, and which then goes on.
+ *  4. Someone else in the room watches it. Beside it, a match both players go quiet in, which its alarm ends.
  *
  *   bun scripts/live-field-worker-check.ts
  */
@@ -18,9 +18,13 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FieldRow } from "../src/lib/live/field/host";
-import { FIELD_SEND_MS, type FieldClientMessage, type FieldServerMessage } from "../src/lib/live/field/protocol";
+import type { FieldClientMessage, FieldServerMessage } from "../src/lib/live/field/protocol";
 import { replayFieldRecord } from "../src/lib/live/field/record";
-import { rallyFieldGame, ScriptedPlayer, SIM_ROOM, SIM_SECRET, simTicket } from "./live-field-sim";
+import { FIELD_SETUP } from "../src/lib/live/field/game";
+import { FieldPhone } from "../src/lib/live/field/phone";
+import { rallyLiveGame } from "../src/lib/live/games/rally/game";
+import { SIM_ROOM, SIM_SECRET, simTicket } from "./live-field-sim";
+import { RallyBot } from "./live-rally-bot";
 
 const WRANGLER = "wrangler@4.153.0";
 const SEED = 77;
@@ -94,13 +98,13 @@ const match = (round: number): string => `room=${SIM_ROOM}&gi=0&round=${round}`;
 
 /** A scripted player at a real socket, coming back whenever the line drops. */
 class LivePlayer {
-  readonly player: ScriptedPlayer;
+  readonly player: RallyBot;
   joins = 0;
   line!: Line;
   private ticket = "";
   private timers: ReturnType<typeof setInterval>[] = [];
   constructor(readonly seat: number, seed: number, speed: number, private readonly skew: number) {
-    this.player = new ScriptedPlayer(seed, { speed, error: 45 });
+    this.player = new RallyBot(seed, { speed, error: 45 });
   }
   now(): number {
     return performance.timeOrigin + performance.now() + this.skew;
@@ -109,8 +113,8 @@ class LivePlayer {
     this.ticket = await simTicket({ seat: this.seat + 1, seed: SEED });
     this.connect();
     this.timers = [
-      setInterval(() => this.player.frame(this.now()), 1000 / 60),
-      setInterval(() => this.line.send(this.player.phone.outgoing(this.now())), FIELD_SEND_MS),
+      setInterval(() => this.player.frame(this.now(), 1000 / 60), 1000 / 60),
+      setInterval(() => this.line.send(this.player.phone.outgoing(this.now())), 25),
       setInterval(() => {
         if (this.line.code !== null && this.player.phone.phase !== "done") this.connect();
       }, 250),
@@ -130,26 +134,27 @@ class LivePlayer {
   }
 }
 
-/** Two silent phones: the object sleeps after ten seconds without a message, then one speaks. */
-async function sleeper(): Promise<void> {
+/** Someone else in the room watches the match, and may not speak in it. */
+class Watcher {
+  readonly phone = new FieldPhone(rallyLiveGame);
+  line!: Line;
+  async start(): Promise<void> {
+    const ticket = await simTicket({ seat: 3, seed: SEED, role: "watch" });
+    this.line = new Line(match(1), (raw) => void this.phone.receive(raw, Date.now()));
+    this.line.ws.onopen = () => this.line.send(this.phone.hello(ticket, Date.now()));
+  }
+}
+
+/** Two phones that say hello and then nothing: the object is put to sleep, and its alarm ends the match without anybody. */
+async function silent(): Promise<void> {
   const lines = [new Line(match(2)), new Line(match(2))];
   await until(() => lines.every((l) => l.open), 5_000);
   for (const [i, l] of lines.entries()) l.send({ v: 1, m: "hello", ticket: await simTicket({ seat: i + 1, round: 2 }), c: 1 });
   await until(() => lines.every((l) => l.got.some((m) => m.m === "start")), 5_000);
-  const first = lines[0]!.got.find((m) => m.m === "start");
-  const seen = lines[0]!.got.length;
-  await sleep(14_000);
-  const send = (tk: number): void => {
-    const start = lines[0]!.got.findLast((m) => m.m === "start") as { now: number };
-    lines[0]!.send({ v: 1, m: "in", e: start.now, tk, ev: [[tk, 7, 100, 0, 0, 0]], c: Date.now() });
-  };
-  send(700);
-  await until(() => lines[0]!.got.length > seen, 5_000);
-  const second = lines[0]!.got[seen];
-  check(first?.m === "start" && second?.m === "start" && second.at === first.at, `sleep: the object slept, woke at a phone's message and kept the match's clock (${second?.m})`);
-  await sleep(100);
-  send(710);
-  check(await until(() => lines[0]!.got.at(-1)?.m === "f", 5_000), "sleep: and the match goes on");
+  const started = Date.now();
+  await until(() => lines.every((l) => l.got.at(-1)?.m === "done"), 35_000);
+  const end = lines[0]!.got.at(-1);
+  check(end?.m === "done" && JSON.stringify(end.result?.left) === "[0,1]" && JSON.stringify(end) === JSON.stringify(lines[1]!.got.at(-1)), `silence: the alarm ends a match both players have gone quiet in (${Date.now() - started} ms)`);
   for (const l of lines) l.ws.close();
 }
 
@@ -197,13 +202,18 @@ try {
   ]);
 
   await Promise.all(players.map((p) => p.start()));
-  const slept = sleeper();
+  const quiet = silent();
   check(await until(() => players.every((p) => p.player.phone.phase === "playing"), 10_000), "match: both players are in");
   await until(() => players[0].player.phone.settled!.tick > 420, 20_000);
   const old = players[0].line;
   players[0].connect();
   check(await until(() => old.code === 4000, 5_000), "match: a second socket for a seat replaces the first");
-  await slept;
+  const watcher = new Watcher();
+  await watcher.start();
+  check(await until(() => (watcher.phone.settled?.tick ?? 0) > 450, 10_000) && watcher.phone.desyncs === 0 && watcher.phone.seat === -1, `watching: someone else sees the match (${watcher.phone.refusal})`);
+  watcher.line.send({ v: 1, m: "in", e: 1, tk: 1, ev: [[1, 7, 1, 0, 0, 0]], c: 1 });
+  check(await until(() => watcher.line.code === 4400, 5_000), "watching: and may not play in it");
+  await quiet;
   const points = players[0].player.phone.settled!;
   await stopWorker();
   await startWorker(ON);
@@ -216,11 +226,11 @@ try {
   check(!!a?.record && a.record === b?.record && JSON.stringify(a.result) === JSON.stringify(b?.result), "match: both players were told the same record and result");
   check(row?.done?.record === a?.record, "match: it is the record the object stored");
   if (a?.record) {
-    const replay = replayFieldRecord(rallyFieldGame, SEED, a.record);
+    const replay = replayFieldRecord(rallyLiveGame, SEED, FIELD_SETUP, a.record);
     check(!replay.flagged && JSON.stringify(replay.result) === JSON.stringify(a.result), `match: and it replays to the same result (${replay.reason ?? "ok"})`);
     console.log(`  Rally live in workerd: ${a.result!.points.join("-")}, ended on tick ${a.result!.endTick}, restarted after ${points.points.join("-")} at tick ${points.tick}; record ${a.record.length} characters`);
   }
-  check(players.every((p) => p.player.phone.desyncs === 0 && p.player.undone === 0), "match: no phone ever differed from the server, and no point was undone");
+  check(players.every((p) => p.player.phone.desyncs === 0), "match: no phone ever differed from the server");
   check(players[0].joins >= 3 && players[1].joins >= 2, `match: both came back after the restart (${players.map((p) => p.joins).join(", ")})`);
   check(!/\[field\]/.test(log), "match: the object logged no record that doesn't replay");
 } catch (error) {
