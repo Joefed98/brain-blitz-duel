@@ -188,7 +188,7 @@ function Home() {
   };
 
   // The streak's flame sits on the Today line (stage 10 PR 10.1), so the top line carries the name alone.
-  const shownName = name || (account.kind === "guest" ? "Guest" : "");
+  const shownName = name || (mounted && account.kind === "guest" ? "Guest" : "");
   const lead = shownName ? (
     <span className="hp-name" data-hp-name="" style={{ fontSize: Math.max(10, Math.min(14, Math.floor(104 / (shownName.length * 0.58)))) }}>
       {shownName}
@@ -244,17 +244,18 @@ function Home() {
         <RecentlyPlayed types={recentShown} bests={progress} />
         {mounted && !recentShown.length ? <RecentlyPlayed types={exploreTypes(hero)} explore /> : null}
 
-        {/* The closing row: a guest's progress to keep, else a friend to play. */}
-        {account.kind === "guest" ? (
+        <PlaySlot id="homescreen" state={homeHint}>
+          <HomeScreenHint onDismiss={() => setHomeHint("hide")} />
+        </PlaySlot>
+
+        {/* The closing row, last so nothing under it moves when the account is known (never on the first render: the server
+            doesn't know the account): a guest's progress to keep, else a friend to play. */}
+        {!mounted ? null : account.kind === "guest" ? (
           <HomeRow icon="star" title="Save your progress" line="Keep your stars across devices" onClick={() => setOffer(true)} data-hp-save="" />
         ) : account.kind === "account" && layoutMode !== "desktop" ? (
           <HomeRow icon="friends" title="Friends" line={friends.length ? "See who’s playing" : "Invite a friend to play"} onClick={() => openFromHome(router, "/friends")} data-hp-friends-row="" />
         ) : null}
         {offer ? <SaveProgressOffer onClose={() => setOffer(false)} /> : null}
-
-        <PlaySlot id="homescreen" state={homeHint}>
-          <HomeScreenHint onDismiss={() => setHomeHint("hide")} />
-        </PlaySlot>
       </div>
     </PhoneShell>
     </HeaderLead.Provider>
