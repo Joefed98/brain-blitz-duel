@@ -57,3 +57,9 @@
 [data-puzzle-surface] .look-actions.blue-actions .look-btn svg { width: 36px !important; height: 36px !important; }
 [data-puzzle-surface] .look-actions.blue-actions [data-blu-reset] svg { width: 31px !important; height: 31px !important; }
 [data-puzzle-surface] .blue-turn.look-btn svg { width: 38px !important; height: 38px !important; }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .blue-beam--out,
+  .blue-flare--out { animation: none; visibility: hidden; }
+}
