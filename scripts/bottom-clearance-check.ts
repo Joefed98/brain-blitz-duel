@@ -677,7 +677,11 @@ const REVEAL = "[data-reveal-score], [data-arcade-reveal]";
 /** Time runs out (as scripts/shots/capture.ts): jump the page clock past the round, stepping it for games whose loop needs frames. */
 async function timeUp(page: Page) {
   await page.clock.fastForward(200_000);
-  for (let i = 0; i < 400 && !(await page.locator(REVEAL).count()); i++) await page.clock.runFor(500);
+  for (let i = 0; i < 400 && !(await page.locator(REVEAL).count()); i++) {
+    // The December 2026 round end: in Practice the performance box stays until its own Continue is pressed.
+    await page.evaluate(() => document.querySelector<HTMLElement>('[data-round-end-box][data-stage="ready"] button')?.click());
+    await page.clock.runFor(500);
+  }
   await page.locator(REVEAL).first().waitFor({ timeout: 60_000 });
   await page.clock.runFor(1500);
   await page.waitForTimeout(600);

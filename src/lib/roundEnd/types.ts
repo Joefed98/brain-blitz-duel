@@ -10,6 +10,7 @@
 import type { ComponentType } from "react";
 
 import type { PuzzleData } from "@/lib/duel/types";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 
 /**
  * Why a round was lost. "clock" is always the round's time running out; every other cause is the game's own word, and is
@@ -52,6 +53,12 @@ interface RoundEndCommon {
    * as stored. Names only: a figure is never written here.
    */
   boxParts?: readonly string[];
+  /**
+   * The box's result line in the game's own signed words ("All three sparks intact."), built only from what the server
+   * stored (storedRun.ts): it is given no answer and no sim, so there is nothing to work a figure out from. Left out, or
+   * null: the reveal's own line. A line with a figure the server did not store is not shown; the reveal's line is.
+   */
+  line?: (run: StoredRun) => string | null;
 }
 
 export interface ArcadeRoundEnd<S = unknown> extends RoundEndCommon {

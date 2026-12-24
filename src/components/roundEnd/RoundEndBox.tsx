@@ -86,8 +86,8 @@ export default function RoundEndBox({
 }) {
   const achieved = useGameDef(puzzle.type)?.achieved;
   const values = useMemo(
-    () => boxValues(puzzle, result, achieved, definition.boxParts),
-    [puzzle, result, achieved, definition.boxParts],
+    () => boxValues(puzzle, result, achieved, definition.boxParts, definition.line),
+    [puzzle, result, achieved, definition.boxParts, definition.line],
   );
   const pending = values.score === null;
   const { t, arrived } = useCount(!pending, still, countLength(values.parts.length));
