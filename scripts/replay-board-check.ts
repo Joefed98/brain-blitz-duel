@@ -82,6 +82,13 @@ if (!named.length || named.includes("laser")) {
   cases.push({ key: "laser (action log)", puzzle: laser, answer: encodeActionLog(actions), isCorrect: true, score: 141 });
 }
 
+// Topsy-Turvy as it is dealt now, on its solved boards: the stored rounds above are from before its tray, which drew nothing
+// in a replay panel (docs/audit-dec24/room-playthrough.md finding 5).
+if (!named.length || named.includes("gravity")) {
+  const topsy = withSeededRandom(41, () => generatePuzzle("gravity"));
+  cases.push({ key: "gravity (as dealt now)", puzzle: topsy, answer: (topsy as unknown as { boardSolutions: string[] }).boardSolutions.join(""), isCorrect: true, score: 197 });
+}
+
 // The four grid puzzles born on the standard (1 Nov 2026): a finished room round of each (seeded deal, the solved board
 // as the phone sends it); no stored rounds of them exist yet, so they are built here.
 for (const type of GRID_GAMES) {
