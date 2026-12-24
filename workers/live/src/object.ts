@@ -23,6 +23,9 @@ export interface Env {
   LIVE_CROWD_MATCH: DurableObjectNamespace;
   /** "on" lets a whole room's match in (rooms.ts); anything else refuses every one. */
   LIVE_CROWD?: string;
+  LIVE_SHOW_ROOM: DurableObjectNamespace;
+  /** "on" lets a room's TV and phones onto its show channel (rooms.ts); anything else refuses every one. */
+  LIVE_SHOW?: string;
   LIVE_HMAC_KEY?: string;
   APP_SETTLE_URL?: string;
 }

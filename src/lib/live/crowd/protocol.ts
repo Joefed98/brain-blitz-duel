@@ -112,7 +112,9 @@ export const crowdKey = (t: CrowdTicket): string => [t.room, t.gi, t.round, t.ga
 /** A signed token: the payload in base64url, a dot, and its signature. Shared by the field's tickets and the show's. */
 export async function signToken(payload: unknown, secret: string): Promise<string> {
   if (secret.length < 32) throw new Error("the live ticket secret is too short");
-  const body = btoa(JSON.stringify(payload)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  // An emoji (a reaction's receipt) goes as its JSON escape: btoa takes plain characters only.
+  const plain = JSON.stringify(payload).replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  const body = btoa(plain).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return `${body}.${await signBody(body, secret)}`;
 }
 

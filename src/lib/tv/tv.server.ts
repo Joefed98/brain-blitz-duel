@@ -37,6 +37,7 @@ import { tvSeenDue, tvSounding } from "./tvShow";
 import { photoFinishRows, cleanSweepSlot } from "@/lib/fx/roomVoices";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
+import { lookingOnDark } from "@/lib/live/lastRound";
 import { liveScoreMax } from "@/lib/live/packet";
 import { liveTopic } from "@/lib/live/topics";
 
@@ -87,12 +88,18 @@ export async function tvCodeFor(client: Db, roomId: string, userId: string, nowM
  * TV_SEEN_EVERY_MS), which is how the room's phones learn a TV is attached (tvAttachedFor).
  */
 export async function tvViewFor(client: Db, code: string, nowMs: number, sound = false, watcher?: string): Promise<TvAnswer> {
+  return (await tvReadFor(client, code, nowMs, sound, watcher)).answer;
+}
+
+/** The same, with the room it read, for the show channel (src/lib/live/show/app.server.ts), which has more to say about it. */
+export async function tvReadFor(client: Db, code: string, nowMs: number, sound = false, watcher?: string): Promise<{ answer: TvAnswer; room: DuelRow | null }> {
+  const no = (reason: "code" | "ended") => ({ answer: { ok: false as const, reason }, room: null });
   const { data: row } = await readTvCode(client, code);
-  if (!row) return { ok: false, reason: "code" };
+  if (!row) return no("code");
   const made = msOf(row.created_at);
-  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return { ok: false, reason: "ended" };
+  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return no("ended");
   const { data: room } = await readRoom(client, row.duel_id);
-  if (!room || !live(room)) return { ok: false, reason: "ended" };
+  if (!room || !live(room)) return no("ended");
   if (tvSeenDue(row, sound, nowMs, watcher)) await noteTvSeen(client, code, sound, new Date(nowMs).toISOString(), watcher).catch(() => undefined);
   const { data: playerRows } = await readPlayers(client, room.id);
   const inRoom = (playerRows ?? []).filter((p) => p.status !== "left");
@@ -101,7 +108,7 @@ export async function tvViewFor(client: Db, code: string, nowMs: number, sound =
   const { data: resultRows } = await readRoomResults(client, room.id);
   // A rated or tournament room keeps its rivals' live scores off the TV (its hidden finish); asked only when it matters.
   const match = tvLiveRound(room) !== null && (await isMatchRoom(client, room.id));
-  return buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room));
+  return { answer: buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room)), room };
 }
 
 /** A rated or tournament room. Unknown (the read failed): counted as one, so nothing is shown that might not be. */
@@ -117,9 +124,10 @@ export async function isMatchRoom(client: Db, roomId: string): Promise<boolean> 
 
 /**
  * The round whose rivals' live scores the room's race strip shows (duel.$code.tsx's raceInput): the puzzle phase of an
- * arcade game that publishes its live score, in any round but the last (the final round is dark). Null otherwise.
+ * arcade game that publishes its live score, in any round but the last (the final round is dark, unless a party room chose to
+ * show it: lastRound.ts). Null otherwise. The caller keeps rated and tournament rooms out.
  */
-export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "current_round" | "round_count" | "puzzles_public" | "phase_started_at">): {
+export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "current_round" | "round_count" | "puzzles_public" | "phase_started_at" | "selected_categories">): {
   topic: string;
   scoreMax: number;
   startMs: number;
@@ -131,7 +139,7 @@ export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "cur
   const puzzle = pubs[round - 1];
   const start = msOf(room.phase_started_at);
   if (!puzzle || start === null || !LIVE_SCORE_GAMES.has(puzzle.type)) return null;
-  const topic = liveTopic(room.id, round, round >= room.round_count);
+  const topic = liveTopic(room.id, round, lookingOnDark(room, round, room.round_count, false));
   return topic ? { topic, scoreMax: liveScoreMax(puzzle.type), startMs: start, endMs: start + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle) } : null;
 }
 

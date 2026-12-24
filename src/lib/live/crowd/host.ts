@@ -127,6 +127,11 @@ export class CrowdHost {
     return this.row?.done ? this.row : null;
   }
 
+  /** The room whose match this is, once a ticket has said. */
+  get room(): string | undefined {
+    return this.row?.room;
+  }
+
   /** How everybody stands now, for the room's show channel; null when there is nothing to show. */
   standing(): { round: number; tick: number; points: number[]; places: number[]; seats: number[]; marks: number[] } | null {
     if (!this.row || (!this.clock && !this.done)) return null;

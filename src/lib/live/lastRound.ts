@@ -5,6 +5,8 @@
  *
  * Stored with the room's other settings (roomSettings.ts): `party:room`, and `party:final` for a last round that is shown.
  */
+import { PARTY_ROOMS_ON } from "@/config/partyRoomsConfig";
+import { checkOverride } from "@/lib/checkOverride";
 import { liveDark } from "./finalRound";
 
 export interface PartySettings {
@@ -22,6 +24,12 @@ export function encodeParty(party: PartySettings | undefined): string[] {
 /** Null for a room that isn't a party room, `party:final` alone included. */
 export function readParty(stored: unknown): PartySettings | null {
   return Array.isArray(stored) && stored.includes(ROOM) ? { showLastRound: stored.includes(FINAL) } : null;
+}
+
+/** Party rooms on for this server or device: the config, or a check's stand-in (never in production). */
+export function partyRoomsOn(): boolean {
+  const stand = checkOverride<boolean>("__DUELZ_PARTY_ROOMS__");
+  return typeof stand === "boolean" ? stand : PARTY_ROOMS_ON;
 }
 
 /** Whether nobody may look on during this round. `match`: a rated or tournament room. */

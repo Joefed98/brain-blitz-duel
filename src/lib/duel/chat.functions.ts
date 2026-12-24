@@ -3,6 +3,7 @@
  * their room's messages but never insert them.
  */
 
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveFieldConfig";
 import { CHAT_MAX, COUNT_MAX, ID_MAX, SHORT_MAX } from "./inputLimits";
 import { createServerFn } from "@tanstack/react-start";
 
@@ -206,10 +207,16 @@ export const sendReactionFn = createServerFn({ method: "POST" })
     const watch = await sendWatchReaction(await admin(), data.roomId, approved.sender.player_slot, payload);
     if (watch.error || watch.data === null) return { ok: false as const, message: "That reaction didn’t send." };
     if (watch.data === "playing") return { ok: false as const, message: WATCH_REACTION_PLAYING };
-    if (watch.data === "watch") return { ok: true as const };
+    // The show channel: a receipt the phone may show the room's TV, now that the reaction is through. Off: nothing more is said.
+    const receipt = async () => {
+      if (!SHOW_CHANNEL_ENABLED) return {};
+      const { showReceipt } = await import("@/lib/live/show/app.server");
+      return showReceipt(data.roomId, approved.sender.player_slot, data.emoji, Date.now()).catch(() => ({}));
+    };
+    if (watch.data === "watch") return { ok: true as const, ...(await receipt()) };
     const { error } = await broadcastRoomReaction(await admin(), data.roomId, payload);
     if (error) return { ok: false as const, message: "That reaction didn’t send." };
-    return { ok: true as const };
+    return { ok: true as const, ...(await receipt()) };
   });
 
 /**

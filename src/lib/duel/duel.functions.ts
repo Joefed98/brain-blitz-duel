@@ -21,6 +21,7 @@ import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/kno
 import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveFieldConfig";
 import { crowdFieldOf } from "@/lib/live/crowd/round";
 import { liveFieldOf } from "@/lib/live/field/round";
 import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";
@@ -1564,7 +1565,9 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     // The TV as the show (5 Dec 2026): a TV attached with its sound on takes the room's own sounds (tvShow.ts).
     const { tvAttachedFor } = await import("@/lib/tv/tv.server");
     const tv = await tvAttachedFor(client, data.roomId, Date.now()).catch(() => false);
-    return { ok: true as const, seen: await seenForPhone(client, data.roomId, seen), tv };
+    // The show channel (docs/live/server-plan.md section 13): a TV is showing the room, so the phone opens its line. Off: nothing said.
+    const show = SHOW_CHANNEL_ENABLED && (await (await import("@/lib/live/show/app.server")).showWanted(client, data.roomId, Date.now()).catch(() => false));
+    return { ok: true as const, seen: await seenForPhone(client, data.roomId, seen), tv, ...(show ? { show: true as const } : {}) };
   });
 
 /**

@@ -8,7 +8,7 @@ import { withSecurityHeaders } from "./lib/securityHeaders";
 import { CSP_REPORT_PATH, cspReportOnlyHeaders } from "./lib/security/csp";
 import { installServerCrashReporting, reportServerError } from "./lib/serverCrash.server";
 import { HEALTH_PATH, handleHealth } from "./lib/health.server";
-import { LIVE_CROWD_ENABLED, LIVE_FIELD_ENABLED } from "./config/liveFieldConfig";
+import { LIVE_CROWD_ENABLED, LIVE_FIELD_ENABLED, SHOW_CHANNEL_ENABLED } from "./config/liveFieldConfig";
 import { serverTaskOf } from "./lib/serverTask";
 import { answerServerTask } from "./lib/serverTaskAnswer";
 
@@ -115,6 +115,10 @@ export default {
       if (LIVE_CROWD_ENABLED && new URL(request.url).pathname === "/api/live/crowd") {
         const { handleCrowdSettle } = await import("./lib/live/crowd/settle.server");
         return secured(await handleCrowdSettle(request), request);
+      }
+      if (SHOW_CHANNEL_ENABLED && new URL(request.url).pathname === "/api/live/show") {
+        const { handleShowAsk } = await import("./lib/live/show/app.server");
+        return secured(await handleShowAsk(request), request);
       }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

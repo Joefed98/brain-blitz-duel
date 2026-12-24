@@ -57,6 +57,8 @@ export interface RaceFeedInput {
   ghosts?: { snap: number } | null;
   /** A race without ghosts (courseProgress.ts): its racers go on progress along the course, and no position is sent. */
   progress?: boolean;
+  /** Whether nobody may look on in this round (lastRound.ts); left out: the last round. */
+  dark?: boolean;
 }
 
 export interface RaceFeedDeps {
@@ -155,7 +157,7 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
   const publishSeats = deps.publishSeats ?? setLiveSeats;
   const readFollow = deps.readFollowing ?? readFollowing;
   const publishWatchers = deps.publishWatchers ?? setWatchedBy;
-  const dark = liveDark(input.round, input.roundCount);
+  const dark = input.dark ?? liveDark(input.round, input.roundCount);
   const release = deps.wantScore();
   const heard = new Map<string, { packet: LivePacket; at: number }>();
   // Course games: this phone's position out, the others' as ghosts (none in the dark final round: no channel opens).

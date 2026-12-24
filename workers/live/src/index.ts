@@ -9,6 +9,7 @@
  *   GET /live/field/ws?room=&gi=&round=    a phone's WebSocket, handed to that match's Durable Object; 503 while off
  *   GET /live/crowd/supported             the games a whole room plays on one field (server plan section 12), and whether they are on
  *   GET /live/crowd/ws?room=&gi=&round=    a phone's or a TV's WebSocket, handed to that match's Durable Object; 503 while off
+ *   GET /live/show/ws?room=                a room's TV or phone, handed to that room's show channel (section 13); 503 while off
  *
  * Everything else is 404. The objects are named `<room id>:<game index>` and `<room id>:<game index>:<round>`, and placed near London (`weur`).
  */
@@ -21,7 +22,7 @@ import type { Env } from "./object";
 
 export { LiveRoomObject } from "./object";
 export { LiveFieldMatch } from "./field";
-export { LiveCrowdMatch } from "./rooms";
+export { LiveCrowdMatch, LiveShow } from "./rooms";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -60,6 +61,13 @@ export default {
         if (!UUID.test(room) || ![gi, round].every((n) => /^(0|[1-9][0-9]{0,5})$/.test(n))) return new Response("bad match", { status: 400 });
         const matches = crowd ? env.LIVE_CROWD_MATCH : env.LIVE_FIELD_MATCH;
         return matches.get(matches.idFromName(fieldMatchName(room, gi, round)), { locationHint: "weur" }).fetch(request);
+      }
+      case "/live/show/ws": {
+        if (env.LIVE_SHOW !== "on" || (env.LIVE_HMAC_KEY ?? "").length < 32 || !env.APP_SETTLE_URL) return new Response("off", { status: 503 });
+        if ((request.headers.get("upgrade") ?? "").toLowerCase() !== "websocket") return new Response("expected a WebSocket", { status: 426 });
+        const room = url.searchParams.get("room") ?? "";
+        if (!UUID.test(room)) return new Response("bad room", { status: 400 });
+        return env.LIVE_SHOW_ROOM.get(env.LIVE_SHOW_ROOM.idFromName(room), { locationHint: "weur" }).fetch(request);
       }
       default:
         return new Response("not found", { status: 404 });

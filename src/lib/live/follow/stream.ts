@@ -23,6 +23,8 @@ export interface FollowStreamInput {
   seat: number;
   /** A rated or tournament game's hidden final 20 % starts here (server ms); null in an ordinary room. */
   quietFromMs: number | null;
+  /** Whether nobody may look on in this round (../lastRound.ts); left out: the last round. */
+  dark?: boolean;
 }
 
 export interface FollowStreamDeps {
@@ -39,7 +41,7 @@ export const FOLLOW_EVENT = "follow";
 
 /** Starts the stream for one round. Returns the stop. */
 export function startFollowStream(input: FollowStreamInput, deps: FollowStreamDeps): () => void {
-  const topic = liveDark(input.round, input.roundCount) ? null : followTopic(input.roomId, input.round, false, input.seat);
+  const topic = (input.dark ?? liveDark(input.round, input.roundCount)) ? null : followTopic(input.roomId, input.round, false, input.seat);
   let channel: LiveChannel | null = null;
   let sent = 0;
   let lastFull = -Infinity;
