@@ -228,6 +228,16 @@ newest looks.
 | no-wrap-check, the screens touched only | not run | pass, 63 |
 | design-lint, game-controls, score-bug, header-line, instant-replay, three-racing, replay-board, hud-bands, nav, leaderboards-ui, desktop-no-cut (1 and 2 of 2) checks | not run | pass |
 
+### Checks for the two phone fixes
+
+- Pass: reveal-score-check; replay-check (732 stored runs), replay-play-check, replay-flow-check, replay-board-check, instant-replay-check, skins-replay-check, arcade-self-replay-check (4 parts), arcade-fx-check (3 parts).
+- Pass, Apex: racing-check, racing-v6-check, racing-levels-check, racing-render-check, apex-overhaul-check, three-racing-check.
+- Pass, Flightpath: flight10-check, flightpath-hit-check, bullseye-standard-check, bullseye-cross-flip-tuning-check, sports-looks-check, sports-looks-3d-check, three-sports-check, three-tilt-check.
+- Pass: arcade-play-check for Apex, Flightpath, Crazy Golf, Home Run and Curl Champ (the games that share the canvas code).
+- **arcade-device-bottom-check and bottom-clearance-check** pass for a game when it is not the first one opened. The first one times out after 90 s here, whichever game it is, and on the batch alone too: the new dev
+  server spends that long building every game's generator before its first deal.
+- **Fail, the same on the batch alone:** replay-access-check (4 lines) and replay-sound-check; see 5 and 6 below.
+
 ## Check lines that would need changing (none has been changed)
 
 1. **Cue Ball stands upright on a computer on purpose since its 3D table** (`PhoneShell.tsx`, `upright`), but two checks still want it turned.
