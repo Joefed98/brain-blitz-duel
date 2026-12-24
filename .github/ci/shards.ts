@@ -104,7 +104,8 @@ export const SHARDS: Record<string, string[]> = {
     "arcade-play-check.ts@3/5",
     "beat-hold-browser-check.tsx",
     "onboarding-check.ts",
-    "first-paint-check.ts",
+    "first-paint-check.ts@1/2",
+    "first-paint-check.ts@2/2",
   ],
   // safe-area-screens-check (non-game screens, notch and home bar emulated, and the room play header's 36 cases, ~3–4 min) rides here.
   play4: ["arcade-play-check.ts@4/5", "safe-area-screens-check.tsx"],
@@ -192,10 +193,10 @@ export const SHARDS: Record<string, string[]> = {
   // names-fit-check (Stage 7, 4 Dec 2026; Joe's rule, no name ever cut with "…"): every Stage 7 screen at 375×667 and
   // 390×844, dark and light (~10 min whole), in sixths (~100 s a part, well under run-checks' 300 s on a 2-core runner):
   // one beside each of these four, two more on play22 and play23.
-  play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts", "arena-world-check.ts@1/4", "names-fit-check.ts@1/6", "names-fit-check.ts@5/6"],
-  play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/4", "names-fit-check.ts@2/6", "names-fit-check.ts@6/6"],
-  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/4", "card-art-fit-check.tsx@1/2", "names-fit-check.ts@3/6"],
-  play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/4", "card-art-fit-check.tsx@2/2", "names-fit-check.ts@4/6"],
+  play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts", "arena-world-check.ts@1/8", "arena-world-check.ts@5/8", "names-fit-check.ts@1/6", "names-fit-check.ts@5/6"],
+  play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/8", "arena-world-check.ts@6/8", "names-fit-check.ts@2/6", "names-fit-check.ts@6/6"],
+  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/8", "arena-world-check.ts@7/8", "card-art-fit-check.tsx@1/2", "names-fit-check.ts@3/6"],
+  play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/8", "arena-world-check.ts@8/8", "card-art-fit-check.tsx@2/2", "names-fit-check.ts@4/6"],
   // theme-check and no-wrap-check: their own jobs, worked out from PAGE_CHECK_SPLITS (above). Never list their parts by hand.
   ...pageCheckJobs(),
   // Non-browser checks. puzzle-bank-check's every-entry verification and

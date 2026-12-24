@@ -2,11 +2,12 @@
  * goal-line-check (look fix G3, Dec 2026; games audit G3): a live puzzle round's goal line (the goal on the left, the
  * game's progress count on the right) is never cut with "…": GoalLine steps the goal down (17, 15 px) and then, where
  * even that is cut, takes two 12 px lines inside the line's own 24 px. The room harness's puzzle round of games that
- * publish a progress count (Lamplighter, Shikaku, Trail, Tents and Trees), at 320x568, 375x667 and 390x844: the goal
+ * publish a progress count (Shikaku, Trail, Tents and Trees), at 320x568, 375x667 and 390x844: the goal
  * text is whole (its text inside its box, no ellipsis drawn), the line is still 24 px (nothing below moves) and the
  * progress is whole beside it. Run on a build without the wrap step it fails at 320.
+ * Lamplighter's signed look (24 Dec 2026) has one count straight on the background instead: no goal line, that count whole.
  *
- *   bun scripts/goal-line-check.ts [--shots=<dir>]
+ *   bun scripts/goal-line-check.ts [--shots=<dir>] [--part=k/3]   (part k is one of the three sizes)
  */
 import { existsSync, mkdirSync } from "node:fs";
 
@@ -15,12 +16,15 @@ import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, room, type ThemeScreen,
 
 const shots = process.argv.find((a) => a.startsWith("--shots="))?.slice(8);
 if (shots) mkdirSync(shots, { recursive: true });
+const part = process.argv.find((a) => a.startsWith("--part="))?.slice(7).split("/").map(Number);
 const SIZES: ThemeViewport[] = [
   { name: "320x568", w: 320, h: 568 },
   { name: "375x667", w: 375, h: 667 },
   { name: "390x844", w: 390, h: 844 },
-];
+].filter((_, i) => !part || i % part[1]! === part[0]! - 1);
 const TYPES = ["lightup", "shikaku", "trail", "tents"];
+/** Signed looks with their own count in place of the goal line (src/puzzles/logicB/kit.css). */
+const OWN_COUNT = ["lightup"];
 
 const CHROMIUM = CHROMIUM_PATHS.find((path): path is string => Boolean(path && existsSync(path)));
 if (!CHROMIUM) {
@@ -33,6 +37,7 @@ const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const failures: string[] = [];
 let drawn = 0;
+let counts = 0;
 let withProgress = 0;
 let wrapped = 0;
 try {
@@ -43,6 +48,24 @@ try {
       try {
         const { context, page } = await openThemeScreen(browser, server.origin, screen, viewport);
         try {
+          // Changed 24 Dec 2026 (Joe's standing rule): Lamplighter's signed look replaces the goal line with its own count, which must be whole in its place; before: a goal line for all four games.
+          if (OWN_COUNT.includes(type)) {
+            await page.waitForSelector("[data-lb-count]", { timeout: 15_000 });
+            const own = await page.evaluate(() => {
+              const el = document.querySelector<HTMLElement>("[data-lb-count]")!;
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              const r = range.getBoundingClientRect();
+              const line = document.querySelector<HTMLElement>("[data-goal-line]");
+              return { text: el.textContent ?? "", size: parseFloat(getComputedStyle(el).fontSize), cut: el.scrollWidth > el.clientWidth + 0.5, left: r.left, right: r.right, w: window.innerWidth, line: !!line && line.getBoundingClientRect().height > 0 };
+            });
+            counts++;
+            if (!/\d/.test(own.text)) failures.push(`${key}: its own count shows no figure ("${own.text}")`);
+            if (own.cut || own.left < -0.5 || own.right > own.w + 0.5) failures.push(`${key}: its own count is cut: "${own.text}"`);
+            if (own.size < 10) failures.push(`${key}: its own count is ${own.size}px, under 10 px`);
+            if (own.line) failures.push(`${key}: a goal line is drawn beside its own count`);
+            continue;
+          }
           const found = await page.waitForSelector("[data-goal-line]", { timeout: 15_000 }).then(() => true, () => false);
           if (!found) {
             failures.push(`${key}: no goal line drawn`);
@@ -103,4 +126,4 @@ if (failures.length) {
   console.log(`FAIL goal-line-check: ${failures.length} problem(s) in ${drawn} goal lines`);
   process.exit(1);
 }
-console.log(`PASS goal-line-check: ${drawn} goal lines (${TYPES.join(", ")} at 320x568, 375x667 and 390x844; ${withProgress} with a progress count, ${wrapped} on two lines), the goal whole, never "…", the line still 24 px`);
+console.log(`PASS goal-line-check: ${drawn} goal lines and ${counts} own count(s) (${TYPES.join(", ")} at ${SIZES.map((s) => s.name).join(", ")}; ${withProgress} with a progress count, ${wrapped} on two lines), the goal whole, never "…", the line still 24 px`);

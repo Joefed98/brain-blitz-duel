@@ -70,6 +70,10 @@ try {
               out.push({ text: (el.textContent ?? "").trim(), color: getComputedStyle(el).color, x: r.left, y: r.top, w: r.width, h: r.height, kind });
             };
             document.querySelectorAll(".jz-status-value").forEach((e) => push(e, "value"));
+            // Changed 24 Dec 2026 (Joe's standing rule): the signed looks draw one count on the background in place of the pills, so its words and figures are read too; before: .jz-status-value only.
+            document.querySelectorAll("[data-play-count], [data-play-count] *").forEach((e) => {
+              if ([...e.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim()) && !e.closest(".sr-only")) push(e, "value");
+            });
             document.querySelectorAll("button").forEach((b) => {
               if (/^(undo|reset)$/i.test((b.textContent ?? "").trim())) push(b, "button");
             });
@@ -115,10 +119,10 @@ try {
   await server.close();
 }
 if (scan) process.exit(0);
-if (pills === 0) failures.push("no label-and-value pill was drawn in any round");
+if (pills === 0) failures.push("no count or label-and-value pill was drawn in any round");
 if (failures.length) {
   console.log(`FAIL hud-contrast-check: ${failures.length} problem(s) in ${judged} texts`);
   for (const f of failures) console.log("  - " + f);
   process.exit(1);
 }
-console.log(`PASS hud-contrast-check: ${judged} texts (${pills} pill values) at 4.5:1 or more`);
+console.log(`PASS hud-contrast-check: ${judged} texts (${pills} counts and pill values) at 4.5:1 or more`);

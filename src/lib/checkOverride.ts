@@ -62,6 +62,15 @@ export function checkOverride<T = unknown>(name: CheckOverrideName): T | undefin
   }
 }
 
+/**
+ * The other way round: a stage shows its live state to a screenshot driver, which waits on the sim and not the wall
+ * clock (scripts/shots/drivers/). A production build sets nothing.
+ */
+export function showToChecks(name: "__DUELZ_HR_STATE__", value: unknown): void {
+  if (import.meta.env.PROD || typeof window === "undefined") return;
+  (window as unknown as Record<string, unknown>)[name] = value;
+}
+
 /** Where a server-side check's stand-ins live (bun only; a production build never reads it). */
 function serverStandIns(): Record<string, unknown> {
   const g = globalThis as unknown as { __duelzCheckStandIns?: Record<string, unknown> };

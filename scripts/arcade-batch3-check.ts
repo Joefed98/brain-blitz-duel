@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { legacyDigest } from "./arcade-batch3-legacy";
 import { playBreaker, playBurst, playWavefront } from "./arcade-batch3-bots";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
-import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+import { INTRO_SHORT, PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { buildArcadeReveal } from "../src/lib/arcade/reveal";
 import { puzzleDef } from "../src/lib/duel/registry";
 import { WAVEFRONT_TIME_MS } from "../src/lib/duel/types";
@@ -447,8 +447,12 @@ for (const type of (["wavefront", "swing", "breaker", "burst"] as const).filter(
   const intro = help.how.filter((line) => !line.helpOnly);
   ok(intro.length <= 3, `${type}: intro HOW has at most three lines (${intro.length})`);
   // One phone line each at 375 px, as batch 2 measured in Chromium (READY visible at 375×667).
-  for (const line of intro) ok(`${line.action} ${line.detail}`.length <= 46, `${type}: intro HOW line fits one line: ${line.action} ${line.detail}`);
-  ok(help.goal.length <= 34, `${type}: intro GOAL fits one line: ${help.goal}`);
+  // Changed 24 Dec 2026 (Joe's standing rule): the intro shows one short HOW line and the short goal (PuzzleInstructions.tsx), so those are measured at the same limits; before: every help HOW line <= 46 and help.goal <= 34.
+  const first = intro[0]!;
+  const shownHow = INTRO_SHORT[type]?.how ?? `${first.action} ${first.detail}`;
+  const shownGoal = INTRO_SHORT[type]?.goal ?? help.goal;
+  ok(shownHow.length > 0 && shownHow.length <= 46, `${type}: intro HOW line fits one line: ${shownHow}`);
+  ok(shownGoal.length > 0 && shownGoal.length <= 34, `${type}: intro GOAL fits one line: ${shownGoal}`);
   ok(INTRO_SCORE[type].length <= 90, `${type}: intro SCORE within 90 characters (${INTRO_SCORE[type].length})`);
 }
 
