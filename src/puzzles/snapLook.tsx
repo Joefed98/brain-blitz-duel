@@ -417,7 +417,7 @@ const SNAP_PARTS: PartWords = [["Finish", "Matches"], ["Speed", "Reaction"], ["C
 export function SnapBox() {
   const box = usePerformanceBox();
   const { prev, cur, rule } = snapBoxPair.current;
-  const rows = boxRows(box, SNAP_PARTS);
+  const rows = boxRows(box, SNAP_PARTS, ["wrong", "False taps"]);
   return (
     <section className="snl-box" data-rule={rule} data-still={box.still || undefined} data-ready={box.stage === "ready" || undefined} data-result={box.outcome.result} aria-label="Your round">
       <BoxCard card={prev} side="left" />

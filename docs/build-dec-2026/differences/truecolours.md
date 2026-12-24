@@ -6,8 +6,6 @@ the pictures' own states at 390 x 844 and 375 x 667, on every level, most visibl
 | Where | What | By how much | Waits for |
 | --- | --- | --- | --- |
 | Red object | A cut gem, as the build note says. The pictures still draw a kite with a bow and write "Kite" | one object, one word | nothing: the note beats the picture |
-| Box, loss | "Wrong grabs 0" is stored, but the shared box does not hand a game that figure. The stored time takes its row | one row | the shared box (foundations, on its way): the stored count |
-| Header, finish and box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure | the shared header fix (foundations, on its way) |
 | Box, count | Arrives in about 1.05 s, the shared box's own count | about 0.4 s quicker | nothing: the shared length stays in every game (Joe, 24 December) |
 | Phones with a notch or a home bar | The table stops clear of both, on the app's plain black (an app rule, bottom-clearance-check). With neither it runs to the edges, as drawn | the insets | nothing |
 | Finish, light | The haze has no faint sector rays, and its tone is within about 5% | tone | nothing visible at arm's length |
@@ -15,6 +13,8 @@ the pictures' own states at 390 x 844 and 375 x 667, on every level, most visibl
 
 Struck on 24 December, each seen to match on the new sheets:
 
+- ~~Header, the time left~~: held through the finish and the box (the shared fix). It shows 0 only when the clock ran out.
+- ~~Box, loss~~: "Wrong grabs" with its stored count.
 - ~~Tray, foot~~: it runs to the picture's foot, which also puts the bar, the discs and the box where they are drawn.
 - ~~Box, part names, figures and line~~: Deck, Reaction, Accuracy and "20 of 20 colours found"; a loss Correct and "17 correct,
   3 expired". All from the stored result.

@@ -20,9 +20,10 @@ export type PartWords = readonly (readonly [stored: string, shown: string])[];
 
 /**
  * The rows to draw: the stored parts in the picture's order and words, then the stored facts that came with them, once the
- * score is in. When none of the named parts is there (an older round) every part shows as stored.
+ * score is in. When none of the named parts is there (an older round) every part shows as stored. `lossCount` is the stored
+ * count a loss's picture has in place of those facts (Snap's false taps).
  */
-export function boxRows(box: PerformanceBox, words: PartWords): BoxRow[] {
+export function boxRows(box: PerformanceBox, words: PartWords, lossCount?: PartWords[number]): BoxRow[] {
   const settled = box.stage === "ready" || box.still;
   const named = words.flatMap(([stored, shown]) => {
     const part = box.parts.find((p) => p.name === stored);
@@ -37,6 +38,9 @@ export function boxRows(box: PerformanceBox, words: PartWords): BoxRow[] {
     left -= part.value ?? 0;
     return { key: part.name, name: value > 0 ? shown : "", text: value > 0 ? String(value) : "", fact: false };
   });
+  const count = lossCount && box.outcome.result === "loss" ? box.stored[lossCount[0]] : undefined;
+  if (lossCount && typeof count === "number")
+    return [...figures, { key: lossCount[0], name: counted ? lossCount[1] : "", text: counted ? String(count) : "", fact: false }];
   const facts = box.parts
     .filter((part) => part.value === null && !named.some((n) => n.part === part))
     .map((part) => (counted ? rowOf(part, part.name) : { key: part.name, name: "", text: "", fact: true }));

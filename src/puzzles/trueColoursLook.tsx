@@ -473,7 +473,7 @@ const TC_PARTS: PartWords = [["Finish", "Deck"], ["Speed", "Reaction"], ["Clean"
 export function TcBox() {
   const id = useSvgId();
   const box = usePerformanceBox();
-  const rows = boxRows(box, TC_PARTS);
+  const rows = boxRows(box, TC_PARTS, ["wrong", "Wrong grabs"]);
   const n = Math.max(1, rows.length);
   const tall = (115 - 3 * (n - 1)) / n;
   // The glass's left edge at a height, in the box's own pixels; the right one mirrors it.

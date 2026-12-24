@@ -5,7 +5,7 @@ Compared with `signed-compare.ts` in the real app (win and losses by real play) 
 
 | Where | What | By how much | Waits for |
 | --- | --- | --- | --- |
-| Box, loss | "False taps 0" is stored, but the shared box does not hand a game that figure. The stored time takes its row | one row | the shared box (foundations, on its way): the stored count |
+| Header, finish and box | The last card falls a few seconds before the round's own clock runs out, so the held ring shows those seconds (5 on the sheet). The picture shows 0 | one figure | nothing: the shared rule shows the real time left |
 | Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.4 s written on the picture | 0.35 s quicker | nothing: the shared length stays in every game (Joe, 24 December) |
 | Finish, light in the air | The haze over the table is a flat drawing, slightly less soft than the picture's | about 5% tone | nothing: too small to see side by side |
 | Phones with a notch or a home bar | The table stops clear of both, on the app's plain black (an app rule, bottom-clearance-check). With neither it runs to the edges, as drawn | the inset and 18 px at the foot | nothing: the app rule wins |
@@ -13,10 +13,10 @@ Compared with `signed-compare.ts` in the real app (win and losses by real play) 
 
 Struck, each seen to match on the new sheets:
 
-- ~~Box, part names and line~~: Matches, Reaction and Accuracy; on a loss Catches; "All 21 matches caught",
+- ~~Box, loss~~: "False taps" with its stored count.
+- ~~Box, part names and line~~: Matches, Reaction and Accuracy; on a loss Catches and False taps; "All 21 matches caught",
   "16 of 21 matches caught". The figures are the stored parts under those names, and the line is
   made from the stored result.
-- ~~Header, finish and box~~: the 0 is in Snap's own signed picture.
 - ~~Finish, strip at the foot~~: missed matches are grey gaps.
 - ~~Finish, table~~: no gold line once the round is over.
 - ~~Finish, half way~~: the three hands are out, lit, by the picture's half way, and settle flatter by its end.

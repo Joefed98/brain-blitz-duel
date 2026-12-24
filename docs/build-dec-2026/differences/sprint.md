@@ -10,7 +10,6 @@ at 390 x 844 and 375 x 667, most visible first. Nothing here waits for painted a
 | Box, win | The picture splits Hurdles 10 and Rhythm 10. The server stores the two as one figure, shown as "Hurdles and rhythm" | three rows, not four | nothing: stored parts only (Joe, 24 December) |
 | Box, loss | "4 m short at the buzzer" and "Finish and bonuses 0" are not stored. The box shows the reveal's "86 of 100 metres" and the stored time | one line, one row | nothing: the same decision |
 | Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.6 s written on the picture | 0.55 s quicker | nothing: the shared length stays in every game (Joe, 24 December) |
-| Header, win | The shared header's ring shows 0 while a finished board is held; the picture keeps the time left | one ring | the shared header fix (foundations, on its way) |
 | Header, loss | The race clock stops at 22.00, the race's own time: the round's 25 s starts with 3 s before the gun | one figure | nothing: the real clock |
 | Play, distance | Plain bold white figures: the picture has it in a pill (an app rule beats the picture) | no pill | nothing |
 | Play, cross lines | Every 10 m, where they really are: the picture shows one | one more line at times | nothing |
@@ -18,6 +17,7 @@ at 390 x 844 and 375 x 667, most visible first. Nothing here waits for painted a
 
 Struck, each seen to match on the new sheets:
 
+- ~~Header, the time left~~: held through the finish and the box (the shared fix). It shows 0 only when the clock ran out.
 - ~~The foot of the screen~~: the stadium runs to the bottom edge; it stopped 16 px short, which also set every lane, the
   boards and the flip board 3 to 16 px high.
 - ~~Finish, time saved~~: at the picture's height, clear of the flip board.
