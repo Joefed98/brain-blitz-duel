@@ -332,7 +332,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       style={NO_TOUCH}
       count={rules ? <CrossingCounts rules={rules} path={slots} preview={end ? null : preview} /> : `Path ${dragLength} / ${total}`}
       actions={
-        <LookActions dock="trail" className="gap-3">
+        <LookActions dock="trail" data-game-controls="actions" className="gap-3">
           <LookButton tone="violet" disabled={idle} onPress={undo}>
             Undo
           </LookButton>

@@ -554,7 +554,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       count={`Covered ${coveredNow} / ${cells}`}
       easy={turn ? { cols: shownCols, rows: shownRows, maxCell: 54, around: [2, 1] } : undefined}
       actions={
-        <LookActions dock="shikaku">
+        <LookActions dock="shikaku" data-game-controls="actions">
           <LookButton tone="steel" disabled={!canUndo} onPress={undo}>
             Undo
           </LookButton>

@@ -487,7 +487,7 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
         </div>
       }
       actions={
-        <LookActions dock="sudoku">
+        <LookActions dock="sudoku" data-game-controls="actions">
           <LookButton tone="rose" className="killer-action" on={pencilMode} disabled={locked} onPress={() => setPencilMode((current) => !current)}>
             Pencil
           </LookButton>

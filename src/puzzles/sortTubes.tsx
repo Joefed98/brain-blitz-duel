@@ -375,7 +375,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
         </span>
       }
       actions={
-        <LookActions dock="tubes" className="gap-3">
+        <LookActions dock="tubes" data-game-controls="actions" className="gap-3">
           <LookButton tone="indigo" disabled={!canEdit || Boolean(end)} on={stuck} onPress={undo}>
             Undo
           </LookButton>

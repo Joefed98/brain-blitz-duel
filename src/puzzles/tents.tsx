@@ -571,7 +571,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       count={`${moves} ${moves === 1 ? "move" : "moves"}`}
       easy={height < size ? { cols: size, rows: height, maxCell: 44, around: [38, 55] } : undefined}
       actions={
-        <LookActions dock="tents">
+        <LookActions dock="tents" data-game-controls="actions">
           <LookButton tone="green" attrs={{ "data-tents-undo": "" }} disabled={!canUndo} onPress={undo}>
             Undo
           </LookButton>

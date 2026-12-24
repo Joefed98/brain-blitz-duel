@@ -138,9 +138,9 @@ export function LookStage({
 }
 
 /** The shared bottom buttons' row (components/frame/Placement.tsx), in its place under the board: a `LookStage`'s `actions`. */
-export function LookActions({ dock, children, className = "" }: { dock: string; children: ReactNode; className?: string }) {
+export function LookActions({ dock, children, className = "", ...row }: { dock: string; children: ReactNode; className?: string; "data-game-controls": "actions" }) {
   return (
-    <div data-logic-dock={dock} className={`look-actions ${className}`}>
+    <div data-logic-dock={dock} {...row} className={`look-actions ${className}`}>
       <PlayActions>{children}</PlayActions>
     </div>
   );
