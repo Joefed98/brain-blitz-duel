@@ -168,10 +168,9 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
     case "mahjong": {
       const r = replayMahjongRun(seed, answer, puzzle.mahjongRev, levelOfPuzzle(puzzle));
       return {
-        worldW: MAHJONG_WORLD_W,
-        top: MAHJONG_HUD_H,
-        bottom: MAHJONG_WORLD_H,
-        draw: (ctx) => drawMahjong(ctx, r.state, { width: MAHJONG_WORLD_W, height: MAHJONG_WORLD_H }),
+        ...(r.state.bridges
+          ? { worldW: SIGNED_W, top: 4, bottom: 726, draw: (ctx: CanvasRenderingContext2D) => drawMahjong(ctx, r.state, { width: SIGNED_W, height: SIGNED_H }) }
+          : { worldW: MAHJONG_WORLD_W, top: MAHJONG_HUD_H, bottom: MAHJONG_WORLD_H, draw: (ctx: CanvasRenderingContext2D) => drawMahjong(ctx, r.state, { width: MAHJONG_WORLD_W, height: MAHJONG_WORLD_H }) }),
         facts: [
           { label: "Pairs", value: `${r.pairs}/${r.state.face.length / 2}`, best: r.cleared },
           r.state.bridges

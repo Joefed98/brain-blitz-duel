@@ -1107,14 +1107,14 @@ export function signedButton(
   const lines = typeof label === "string" ? [label] : label;
   let size = opts.size ?? 16;
   for (; size > 10; size -= 0.5) {
-    ctx.font = `800 ${size}px ${CARD_FONT}`;
+    ctx.font = `700 ${size}px ${CARD_FONT}`;
     if (lines.every((l) => ctx.measureText(l).width <= b.w - 12)) break;
   }
-  ctx.fillStyle = "#FFF6E2";
+  ctx.fillStyle = "#FFFAF0";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   lines.forEach((l, i) =>
-    ctx.fillText(l, b.x + b.w / 2, y + b.h / 2 + (i - (lines.length - 1) / 2) * size * 1.06 + 0.5),
+    ctx.fillText(l, b.x + b.w / 2, y + b.h / 2 + (i - (lines.length - 1) / 2) * size * 1.06 + 1.3),
   );
   ctx.restore();
 }
@@ -1222,4 +1222,34 @@ export function signedEnd(
 export function beat(now: number, from: number, ms: number): number {
   const k = Math.max(0, Math.min(1, (now - from) / ms));
   return 1 - (1 - k) ** 3;
+}
+
+/** A four-pointed star with thin arms and its own light (the finishes' glints). */
+export function signedStar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  a: number,
+): void {
+  if (a <= 0 || r <= 0) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = `rgba(255,252,232,${a})`;
+  ctx.shadowColor = `rgba(255,236,170,${a})`;
+  ctx.shadowBlur = 7 * scaleOf(ctx);
+  ctx.beginPath();
+  ctx.moveTo(r, 0);
+  for (let i = 1; i <= 4; i++) {
+    const th = (i * Math.PI) / 2;
+    const mid = th - Math.PI / 4;
+    ctx.quadraticCurveTo(
+      Math.cos(mid) * r * 0.12,
+      Math.sin(mid) * r * 0.12,
+      Math.cos(th) * r,
+      Math.sin(th) * r,
+    );
+  }
+  ctx.fill();
+  ctx.restore();
 }
