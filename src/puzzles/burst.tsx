@@ -315,5 +315,5 @@ export const burstPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
-  roundEnd: arcadeRoundEnd<BurstState>({ outcome: burstOutcome, finishMs: BURST_FINISH_MS, Box: BurstBox, marquee: true }),
+  roundEnd: arcadeRoundEnd<BurstState>({ outcome: (s) => (s.fu ? burstOutcome(s) : null), finishMs: BURST_FINISH_MS, Box: BurstBox, marquee: true }),
 };

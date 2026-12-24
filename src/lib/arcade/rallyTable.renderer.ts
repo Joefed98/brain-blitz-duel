@@ -5,7 +5,7 @@
  * Display only: everything is read from the state. The court is drawn through rallyCourt.ts's kind of camera, so a ball,
  * a bumper, a target and the paddle stand where the sim has them, at the sim's own widths.
  */
-import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
+import { scoreOutcome, type FinishLengths, type RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   RALLY_BUMPER_R,
@@ -24,6 +24,7 @@ import {
 } from "./rally";
 import { RALLY_KIND_DIFFICULT, RALLY_KIND_MISSED, RALLY_KIND_STANDARD, RALLY_LANES, rallyAttackLit, rallyAttackParts } from "./rallyAttack";
 import { courtAt, type RallyCourtCam } from "./rallyCourt";
+import { stdScore } from "./arcadeStandard";
 import { reducedMotion } from "./art.renderer";
 import { ditherWash, fillShape, halo, inkAt, inkMix, pixelStage, wash, type PixelPass, type Point } from "./pixelStage.renderer";
 import { ease, fireball, from, neon, ring, star } from "./signedNeon.renderer";
@@ -32,14 +33,10 @@ import { bankedSign, boxDim, signedEnd, type SignedEnd } from "./signedEnd.rende
 type Ctx = CanvasRenderingContext2D;
 
 export const RALLY_FINISH_MS: FinishLengths = { win: 3_200, loss: { clock: 3_000, drain: 3_200 } };
-/** The score that wins a game which only scores. */
-const WIN_AT = 150;
 
 /** Won at 150 or more; else lost by the last blue ball (drain) or the clock. */
 export function rallyOutcome(s: RallyState): RoundOutcome {
-  const points = (rallyAttackParts(s) ?? []).reduce((sum, p) => sum + p.points, 0);
-  if (points >= WIN_AT) return { result: "win" };
-  return { result: "loss", cause: s.dead ? "drain" : "clock" };
+  return scoreOutcome(stdScore(rallyAttackParts(s) ?? [], Boolean(s.acted)), s.dead ? "drain" : "clock");
 }
 
 const W = 390;

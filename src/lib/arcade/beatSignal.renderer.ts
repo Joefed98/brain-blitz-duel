@@ -11,11 +11,12 @@
  * lane played well, and a broken hold's string snaps.
  */
 import type { CanvasSize } from "./engine";
-import type { RoundOutcome } from "@/lib/roundEnd/types";
+import { scoreOutcome, type RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { stdScore } from "./arcadeStandard";
 import { artHash, reducedMotion } from "./art.renderer";
 import { BEAT_JUDGE_GOOD, BEAT_JUDGE_MISS, BEAT_JUDGE_NONE, BEAT_JUDGE_OK, BEAT_JUDGE_PENDING, BEAT_JUDGE_PERFECT, beatFallOf, beatWindows, type BeatState } from "./beat";
-import { SONG_BLUE, SONG_GOLD, SONG_OPEN, SONG_RUN_TICKS, SONG_TRACKS, beatSongPoints, songChart, songForkAt, songLanes, type SongNotes } from "./beatSong";
+import { SONG_BLUE, SONG_GOLD, SONG_OPEN, SONG_RUN_TICKS, SONG_TRACKS, beatSongParts, beatSongPoints, songChart, songForkAt, songLanes, type SongNotes } from "./beatSong";
 import { SONG_FEVER } from "./beatSongTuning";
 import { noteHud } from "./hudPlacement";
 import { bankedSign, boxDim, signedEnd, type SignedEnd } from "./signedEnd.renderer";
@@ -76,9 +77,9 @@ const tileH = (cam: SignalCam, y: number): number => {
 
 /** Won at 150 of 200 or more; else lost to the last thing that set the player back: a hold let go, or notes missed. */
 export function beatOutcome(state: Readonly<BeatState>): RoundOutcome {
-  if (state.song && beatSongPoints(state as BeatState).total >= 150) return { result: "win" };
-  for (let i = state.judged.length - 1; i >= 0; i--) if (state.judged[i] === BEAT_JUDGE_MISS) return { result: "loss", cause: state.chart.holds[i] ? "hold" : "notes" };
-  return { result: "loss", cause: "notes" };
+  const score = state.song ? stdScore(beatSongParts(state as BeatState), Boolean(state.acted)) : 0;
+  for (let i = state.judged.length - 1; i >= 0; i--) if (state.judged[i] === BEAT_JUDGE_MISS) return scoreOutcome(score, state.chart.holds[i] ? "hold" : "notes");
+  return scoreOutcome(score, "notes");
 }
 
 /* ------------------------------------------------------------------ what this canvas has seen (display only) */

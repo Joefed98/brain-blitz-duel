@@ -61,6 +61,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still (rallyRev 10): the pink pads, a gold bonus target with its countdown ring, a return aimed at it. */
 /**
@@ -249,7 +250,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           deadAt.current = time;
           // rallyRev 16: its in-world finish plays before the marquee (WORLD_END_MS).
           // rallyRev 17: its signed finish, then RUN BANKED.
-          endHold = state.current.atk ? signedEndHoldMs(rallyOutcome(state.current), RALLY_FINISH_MS) : retroFinishHoldMs("rally") + (state.current.place && !reducedMotion() ? WORLD_END_MS : 0);
+          endHold = holdRoundEnd(state.current, state.current.atk ? signedEndHoldMs(rallyOutcome(state.current), RALLY_FINISH_MS) : retroFinishHoldMs("rally") + (state.current.place && !reducedMotion() ? WORLD_END_MS : 0));
           draftRef.current?.(encode());
         } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
           finish();
@@ -378,7 +379,7 @@ export const rallyPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   roundEnd: arcadeRoundEnd<RallyState>({
-    outcome: rallyOutcome,
+    outcome: (s) => (s.atk ? rallyOutcome(s) : null),
     finishMs: RALLY_FINISH_MS,
     Box: RallyBox,
     boxParts: ["Blue returns", "Gold returns", "Setups", "Finishes"],

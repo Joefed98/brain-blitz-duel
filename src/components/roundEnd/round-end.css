@@ -1,0 +1,8 @@
+/* The performance box's place: the play area's centre both ways, over the held board. The object is the game's own. */
+.round-end-box {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+}

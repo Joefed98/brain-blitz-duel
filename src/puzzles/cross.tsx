@@ -57,6 +57,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** The intro still (3 Nov 2026): the dealt revision's own art at a fixed seed's first crossing, no placeholder panel. */
 function IntroExample() {
@@ -210,7 +211,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (deadAt.current === null) {
           deadAt.current = time;
           // crossRev 18: its signed finish, then RUN BANKED.
-          endHold = state.current.cargo ? signedEndHoldMs(crossOutcome(state.current), CROSS_FINISH_MS) : retroFinishHoldMs("cross") + (isCrossDockRev(data?.crossRev) ? 1050 : 0);
+          endHold = holdRoundEnd(state.current, state.current.cargo ? signedEndHoldMs(crossOutcome(state.current), CROSS_FINISH_MS) : retroFinishHoldMs("cross") + (isCrossDockRev(data?.crossRev) ? 1050 : 0));
           draftRef.current?.(encode());
           if (state.current.dead) playWrong();
         } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
@@ -331,7 +332,7 @@ export const crossPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   roundEnd: arcadeRoundEnd<CrossState>({
-    outcome: crossOutcome,
+    outcome: (s) => (s.cargo ? crossOutcome(s) : null),
     finishMs: CROSS_FINISH_MS,
     Box: CrossBox,
     boxParts: ["Second deck with cargo", "Deliveries", "Damage-free deliveries", "Completion speed"],

@@ -151,7 +151,7 @@ export const wavefrontPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   roundEnd: arcadeRoundEnd<WavState>({
-    outcome: wavefrontOutcome,
+    outcome: (s) => (s.fleet ? wavefrontOutcome(s) : null),
     finishMs: WAVEFRONT_FINISH_MS,
     Box: WavefrontBox,
     boxParts: ["Waves", "Gunship", "Mothership", "Completion speed"],

@@ -43,6 +43,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still: two flippers under a bumper, a drop target row and a ball. */
 /**
@@ -189,7 +190,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           endedAt = time;
           // pinRev 13: its signed finish, then RUN BANKED.
           const ended = state.current as Pin4State;
-          endHold = ended.plunge ? signedEndHoldMs(pinballOutcome(ended), PINBALL_FINISH_MS) : retroFinishHoldMs("pinball");
+          endHold = holdRoundEnd(state.current, ended.plunge ? signedEndHoldMs(pinballOutcome(ended), PINBALL_FINISH_MS) : retroFinishHoldMs("pinball"));
           if (!submitted.current) draftRef.current?.(encode());
         }
         if (time - endedAt >= endHold) finish();
@@ -352,7 +353,7 @@ export const pinballPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   roundEnd: arcadeRoundEnd<Pin4State>({
-    outcome: pinballOutcome,
+    outcome: (s) => (s.plunge ? pinballOutcome(s) : null),
     finishMs: PINBALL_FINISH_MS,
     Box: PinballBox,
     boxParts: ["General table", "Letters", "Called ramps", "Jackpots"],

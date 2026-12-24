@@ -86,6 +86,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still: a note arriving at the hit line. */
 /** Rev 2: the sideways finger travel (screen px) that counts as a swipe. */
@@ -310,7 +311,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           endedAt = time;
           // beatRev 15: its in-world finish (the gold chord, or the wind-down) plays before the marquee (WORLD_END_MS).
           // beatRev 16: its signed finish, then RUN BANKED (signedEnd.renderer.ts).
-          endHold = song ? signedEndHoldMs(beatOutcome(state.current), BEAT_FINISH_MS) : retroFinishHoldMs("beat") + (state.current.s25 && !reducedMotion() ? WORLD_END_MS : 0);
+          endHold = holdRoundEnd(state.current, song ? signedEndHoldMs(beatOutcome(state.current), BEAT_FINISH_MS) : retroFinishHoldMs("beat") + (state.current.s25 && !reducedMotion() ? WORLD_END_MS : 0));
           draftRef.current?.(encode());
         } else if (time - endedAt >= endHold) finish();
       }
@@ -506,5 +507,5 @@ export const beatPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
-  roundEnd: arcadeRoundEnd<BeatState>({ outcome: beatOutcome, finishMs: BEAT_FINISH_MS, Box: BeatBox, marquee: true }),
+  roundEnd: arcadeRoundEnd<BeatState>({ outcome: (s) => (s.song ? beatOutcome(s) : null), finishMs: BEAT_FINISH_MS, Box: BeatBox, marquee: true }),
 };
