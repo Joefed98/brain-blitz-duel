@@ -33,7 +33,7 @@ import { CompeteBoards } from "@/components/leaderboards/CompeteBoards";
 import { useTournamentsAccess } from "@/components/nav/navigation";
 import { useRatedStatus } from "@/lib/rated/ratedApi";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
-import { Button } from "@/design/components";
+import { MoreLink } from "@/components/app/MoreLink";
 
 export const Route = createFileRoute("/tournaments")({
   ssr: false,
@@ -236,9 +236,9 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
       title="Compete"
       headerAction={
         rated ? (
-          <Button variant="secondary" size={44} onClick={openTiers} data-compete-tiers>
+          <MoreLink onClick={openTiers} data-compete-tiers="">
             Tiers
-          </Button>
+          </MoreLink>
         ) : hub ? (
           <span className="jz-beta-pill">Beta</span>
         ) : undefined
@@ -254,12 +254,13 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
         {hub ? <TournamentHubSections hub={hub}
             heading="Tournaments"
             headingRight={<ScheduleToggle count={scheduleCount(hub)} open={scheduleOpen} onToggle={() => setScheduleOpen((o) => !o)} />}
-            strip={<TournamentsStrip hub={hub} onOpen={openEvent} />}
+            strip={<TournamentsStrip hub={hub} onOpen={openEvent} scheduleOpen={scheduleOpen} onSchedule={scheduleCount(hub) > 0 ? () => setScheduleOpen((o) => !o) : undefined} />}
             scheduleOpen={scheduleOpen}
             compact={!!rated}
             onOpen={openEvent}
             onRemind={(id, on) => void remind(id, on)}
-            upcoming={<>{nextSection}{laterSection}{noneSection}</>}
+            // The "no public games" card belongs to the full week, not the front (the platform Final).
+            upcoming={<>{nextSection}{laterSection}{noneSection ? <div hidden={!scheduleOpen && scheduleCount(hub) > 0}>{noneSection}</div> : null}</>}
             results={resultsList}
             resultsEmpty={hub.entries.length === 0 ? resultsEmpty : undefined}
           /> : section === "calm" ? (

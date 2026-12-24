@@ -2,7 +2,7 @@
  * Compete's Tournaments section and the tier's wash (stage 10 PR 10.4, Joe 3–4 Dec 2026; docs/stage10-tab-pages/README.md,
  * the gallery's Compete band). Pure: the phone draws what these answer; nothing here asks a server.
  *
- *   - The strip: the live and coming tournaments as one sideways row of cards, live first (the soonest to end first),
+ *   - The strip: the live and coming tournaments (Compete lists the first three as rows, 24 Dec 2026), live first (the soonest to end first),
  *     then the rest soonest first, each with its UK time; finished and called-off events are left out, and so are the
  *     Category Cup and the Championship while their switches are off. At most STRIP_MAX cards; "All n" shows the
  *     week's schedule.
@@ -74,6 +74,12 @@ export function stripItem(ev: TournamentEventView, now: number): StripItem {
   const day = dayWord(ev.startsAt, now);
   if (day === "Today") return { id: ev.id, live: false, when: allDay ? "All day" : ukTime(ev.startsAt), title: ev.title, sub: pickEntry, ends: null };
   return { id: ev.id, live: false, when: day, title: ev.title, sub: allDay ? pickEntry : `${ukTime(ev.startsAt)}, ${pickEntry}`, ends: null };
+}
+
+/** A row's second line on Compete: "Mixed · Free · Ends 3:18 pm" (each part of the card's words, a capital first). */
+export function stripRowLine(item: Pick<StripItem, "sub" | "ends">): string {
+  const parts = item.sub.split(", ").map((part) => part.charAt(0).toUpperCase() + part.slice(1));
+  return [...parts, ...(item.ends ? [item.ends.replace("Ends at midnight", "Ends midnight")] : [])].join(" · ");
 }
 
 /** The strip's events: live first (soonest to end first), then the rest soonest first, at most STRIP_MAX. */
