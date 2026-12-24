@@ -40,4 +40,4 @@ from the motif mock-ups (branch `claude/game-icon-mockups`). The plan is `docs/s
   (weights hanging from a beam), Checkout (the dartboard), Ballpark (an upright rule and its slider), Ascend (coins rising),
   Three Cups (upturned tumblers over the ball), Ball Tracker (a forked run and its buckets), Safe Cracker (a combination
   lock), Hover (the saucer at a gate), Touchdown (the saucer over its pad), Gold Rush (the drill rig), Outpost (a crystal over
-  its fort) and Tilt (the tray, its walls, marble and hole). Every other motif was held beside its game's new tile and kept.
+  its fort), Tilt (the tray, its walls, marble and hole) and Vertigo (the banded ball over the path's slabs). Every other motif was held beside its game's new tile and kept.

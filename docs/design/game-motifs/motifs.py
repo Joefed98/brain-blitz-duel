@@ -224,8 +224,9 @@ M = {
                    cap(12.4, 10.6, 18.6, 8.6, 1.5), circ(20.4, 7.6, 1.7), cap(1.8, 8.6, 7.4, 8.6, .75), cap(1.8, 12.6, 8.4, 12.6, .75), cap(2.6, 16.6, 5.4, 16.6, .75)],
     # Puck Rush (Dec 2026): the goal mouth at the top, the puck flying at it, your mallet (a ring round its knob) below.
     "puckrush": [rr(6, 1.8, 12, 2.2, 1.1), circ(15.5, 10, 3), eo(circ(8.5, 17, 5), circ(8.5, 17, 2.7)), circ(8.5, 17, 1.5)],
-    # Vertigo (Dec 2026): the course running away to the gate's arch, the Dart (an arrowhead) cut out of it.
-    "vertigo": [eo(poly((3, 22), (21, 22), (14.4, 12.6), (9.6, 12.6)), poly((12, 13), (16, 19.5), (12, 18), (8, 19.5))), "M7.6 11.6V6.4a4.4 4.4 0 0 1 8.8 0v5.2h-1.7V6.4a2.7 2.7 0 0 0-5.4 0v5.2Z"],
+    # Vertigo (24 Dec 2026): the big ball and its two tilted bands, rolling over the stone path's slabs.
+    "vertigo": [eo(circ(12, 9.4, 7.4), cap(7.9, 5.9, 13.7, 14.3, .6), cap(10.3, 4.5, 16.1, 12.9, .6)),
+                poly((1.6, 22.4), (7.6, 22.4), (8.6, 18), (4, 18)), poly((9, 22.4), (15, 22.4), (14, 18), (10, 18)), poly((16.4, 22.4), (22.4, 22.4), (20, 18), (15.4, 18))],
 }
 
 # ---------------------------------------------------------------- Redrawn on Joe's review of #579 (4 Dec 2026): each must read as

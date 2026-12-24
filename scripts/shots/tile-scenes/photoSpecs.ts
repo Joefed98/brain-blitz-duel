@@ -34,9 +34,9 @@ export const PHOTO_GRADE = "saturate(1.12) contrast(1.05) brightness(1.06)";
 export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   // Word
   wordsmith: { size: [390, 620], deep: true, cut: [5, 108, 375] },
-  tilegrid: { shot: "expert", deep: true, cut: [72, 68, 222] },
-  wordslide: { deep: true, cut: [2, 280, 345] },
-  wordhunt: { deep: true, cut: [195, 354, 195] },
+  tilegrid: { shot: "expert", deep: true, cut: [72, 130, 222] },
+  wordslide: { deep: true, cut: [2, 360, 345] },
+  wordhunt: { deep: true, cut: [128, 416, 192] },
   wordsearch: { deep: true, cut: [6, 198, 216] },
   letterwheel: { hideText: "Shuffle.*", deep: true, cut: [34, 520, 320] },
   strikeout: { deep: true, cut: [4, 288, 218] },
@@ -52,7 +52,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   // Speed
   numhunt: { deep: true, cut: [82, 226, 280] },
   chain: { cut: [5, 170, 266] },
-  whack: { shot: "win", at: 3215, cut: [80, 680, 230] },
+  whack: { shot: "win", at: 2900, cut: [105, 140, 180] },
   tendrop: { shot: "expert", hideText: "Clear", deep: true, cut: [98, 540, 292] },
   clayshoot: { shot: "win", at: 3215, cut: [145, 335, 235] },
   snap: { size: [390, 600], settleMs: 3600, cut: [5, 112, 380] },
@@ -106,7 +106,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   touchdown: { shot: "win", at: 1600, cut: [68, 520, 160] },
   rally: { shot: "win", at: 1000, cut: [10, 630, 240] },
   beat: { shot: "win", at: 2000, cut: [70, 262, 320] },
-  snake: { cut: [225, 318, 165] },
+  snake: { cut: [188, 64, 185] },
   cross: { shot: "win", at: 500, cut: [12, 130, 195] },
   wavefront: { shot: "win", at: 1000, cut: [125, 160, 235] },
   burst: { shot: "expert", live: 3, cut: [82, 410, 115] },
@@ -114,8 +114,12 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   // Action
   swerve: { cut: [65, 530, 265] },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
+  vertigo: { shot: "win", at: 700, cut: [105, 452, 230] },
   reactor: { shot: "win", at: 2000, cut: [173, 74, 185] },
   ricochet: { shot: "win", at: 3200, cut: [55, 365, 205] },
+  bastion: { shot: "win", at: 1100, grade: "brightness(1.3) contrast(1.12) saturate(1.45)", cut: [72, 262, 126] },
+  flip: { shot: "win", at: 300, cut: [78, 540, 215] },
+  orbit: { shot: "win", at: 1500, cut: [118, 592, 165] },
   swing: { shot: "win", at: 900, cut: [35, 370, 150] },
   nightshift: { shot: "win", at: 400, cut: [150, 500, 240] },
   storm: { shot: "win", at: 3000, cut: [72, 452, 150] },
@@ -129,14 +133,14 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   tilt: { cut: [108, 262, 165] },
   circuit: { shot: "win", at: 2000, cut: [105, 78, 215] },
   // Cards
-  mahjong: { deep: true, cut: [60, 325, 260] },
+  mahjong: { deep: true, cut: [36, 150, 250] },
   freecell: { deep: true, cut: [184, 150, 205] },
-  tripeaks: { cut: [0, 305, 225] },
-  fivehands: { deep: true, cut: [0, 186, 235] },
+  tripeaks: { cut: [152, 308, 232] },
+  fivehands: { deep: true, cut: [0, 494, 235] },
   rummy: { deep: true, cut: [0, 345, 390] },
   // Sports
   homerun: { cut: [0, 370, 262] },
   minigolf: { shot: "win", at: 500, cut: [55, 180, 310] },
-  pool: { size: [390, 560], cut: [112, 216, 185] },
+  pool: { size: [390, 560], cut: [130, 234, 185] },
   curling: { shot: "win", at: 1500, cut: [70, 245, 250] },
 };
