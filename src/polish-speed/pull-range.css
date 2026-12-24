@@ -25,7 +25,7 @@
 @keyframes pull-load { from { transform: translateY(-34px); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
 .pull-gun[data-open] .pull-chevrons { opacity: 0; }
 .pull-chevrons[data-empty] { animation: pull-swipe 800ms ease-in-out infinite; }
-@keyframes pull-swipe { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(6px); } }
+@keyframes pull-swipe { 0%, 100% { transform: translateY(-9px); } 50% { transform: none; } }
 
 .pull-shells { position: absolute; left: max(19px, calc(50% - 300px)); display: flex; gap: 5.5px; filter: drop-shadow(0 2px 2px rgb(14 34 10 / 0.6)); }
 .pull-marks { position: absolute; left: 0; display: flex; flex-direction: column-reverse; translate: 0 -100%; margin-top: 21px; }

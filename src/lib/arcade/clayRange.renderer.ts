@@ -17,8 +17,8 @@ import { claySpec } from "./clayShoot.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { CanvasSize } from "./engine";
 
-/** The painted range, 390 x 792 of play area (docs/build-dec-2026/assets-needed/speed-a.md: painted art replaces it). */
-export const RANGE_URL = "/pull/range-placeholder.webp?v=4bee62b63c";
+/** The painted range (Codex, 24 Dec 2026), 390 x 792 of play area at double size; the traps' windows are centred at (61, 466) and (316, 466). */
+export const RANGE_URL = "/pull/range.webp?v=0873177195";
 
 type Ctx = CanvasRenderingContext2D;
 type Rgb = readonly [number, number, number];
@@ -50,11 +50,11 @@ export function rangeImage(): HTMLImageElement | null {
 /** The sky and the grass alone, until the painting has loaded. */
 function paintPlainRange(c: Ctx, w: number, h: number): void {
   const sky = c.createLinearGradient(0, 0, 0, h * 0.61);
-  for (const [at, colour] of [[0, "#005ab2"], [0.35, "#508bcb"], [0.62, "#a0b4ce"], [0.8, "#bdbfc1"], [1, "#e4c4b0"]] as const) sky.addColorStop(at, colour);
+  for (const [at, colour] of [[0, "#2670c9"], [0.2, "#1f79d8"], [0.4, "#57a0ec"], [0.58, "#80b6ef"], [0.7, "#b5cae5"], [1, "#e4c4b0"]] as const) sky.addColorStop(at, colour);
   c.fillStyle = sky;
   c.fillRect(0, 0, w, h * 0.61);
   const grass = c.createLinearGradient(0, h * 0.6, 0, h);
-  for (const [at, colour] of [[0, "#92b660"], [0.35, "#83a75f"], [0.56, "#6f934d"], [0.7, "#5e8242"], [0.83, "#4a6c34"], [1, "#37572e"]] as const) grass.addColorStop(at, colour);
+  for (const [at, colour] of [[0, "#9cc350"], [0.27, "#94bd50"], [0.4, "#82ae42"], [0.55, "#6a9a31"], [0.7, "#568624"], [0.85, "#417218"], [1, "#295a0f"]] as const) grass.addColorStop(at, colour);
   c.fillStyle = grass;
   c.fillRect(0, h * 0.603, w, h * 0.4);
 }
@@ -261,71 +261,129 @@ function shard(c: Ctx, quarter: number, width: number, gold: boolean): void {
 
 /* ---------------- the gull ---------------- */
 
-/** The gull facing right, 90 x 46 units on the origin; `flap` 1 wings up, -1 down. */
+/** The gull facing right, 90 x 44 units on the origin; `flap` 1 wings up (the signed pose), -1 down. */
 function paintGull(c: Ctx, flap: number): void {
-  const lift = flap > 0 ? flap : flap * 0.7;
+  // A beat turns each wing about its root: its height closes and opens again below, its outline stays the picture's.
+  const lift = Math.abs(flap) < 0.16 ? (flap < 0 ? -0.16 : 0.16) : flap;
   c.lineJoin = "round";
-  c.lineWidth = 1;
-  c.strokeStyle = "rgba(60,74,100,0.75)";
-  const wing = (rootX: number, rootY: number, tipX: number, tipY: number, wide: number, near: boolean) => {
-    const g = c.createLinearGradient(rootX, rootY, tipX, tipY);
-    g.addColorStop(0, near ? "#ffffff" : "#aebbd0");
-    g.addColorStop(0.5, near ? "#dfe7f2" : "#8494b0");
-    g.addColorStop(0.72, near ? "#8f9db6" : "#66768f");
-    g.addColorStop(1, near ? "#1f2a3d" : "#4a586f");
-    c.fillStyle = g;
+  c.lineWidth = 0.7;
+  c.strokeStyle = "rgba(70,86,114,0.5)";
+  const wing = (root: number, fill: CanvasGradient, path: () => void, inside?: () => void) => {
+    c.save();
+    c.translate(0, root);
+    c.scale(1, lift);
+    c.translate(0, -root);
+    c.fillStyle = fill;
     c.beginPath();
-    c.moveTo(rootX + wide * 0.5, rootY);
-    c.quadraticCurveTo(mix(rootX, tipX, 0.34) + wide * 0.34, mix(rootY, tipY, 0.72), tipX, tipY);
-    // The trailing edge steps back in feathers.
-    for (let i = 1; i <= 4; i++) {
-      const t = i / 5.4;
-      c.lineTo(mix(tipX, rootX - wide * 0.5, t) + (near ? 1.5 : 0.8), mix(tipY, rootY, t) + (near ? 5.4 : 3) * (lift >= 0 ? 1 : -1));
-      c.lineTo(mix(tipX, rootX - wide * 0.5, t) + 2.4, mix(tipY, rootY, t) + (near ? 2.2 : 1.2) * (lift >= 0 ? 1 : -1));
-    }
-    c.lineTo(rootX - wide * 0.5, rootY + 2);
+    path();
     c.closePath();
+    c.restore();
+    c.save();
+    c.fillStyle = fill;
     c.fill();
     c.stroke();
+    if (inside) {
+      c.clip();
+      c.translate(0, root);
+      c.scale(1, lift);
+      c.translate(0, -root);
+      inside();
+    }
+    c.restore();
   };
-  wing(8, 6, 21, 8 - 27 * lift, 13, false);
+  const tone = (x: number, y: number, tx: number, ty: number, stops: readonly (readonly [number, string])[]) => {
+    const g = c.createLinearGradient(x, y, tx, ty);
+    for (const [at, colour] of stops) g.addColorStop(at, colour);
+    return g;
+  };
+  // The far wing.
+  wing(8, tone(6, 8, 6, 8 - 25 * lift, [[0, "#a3b1c8"], [0.5, "#74859f"], [1, "#56657e"]]), () => {
+    c.moveTo(0, 3);
+    c.quadraticCurveTo(4, -7, 13, -12.2);
+    c.quadraticCurveTo(18, -15, 23.6, -17);
+    c.quadraticCurveTo(21.5, -12, 17.2, -9);
+    c.lineTo(18, -7.6);
+    c.quadraticCurveTo(13, -5.4, 11.4, -1);
+    c.quadraticCurveTo(9.6, 4, 9.2, 9);
+  });
+  // The tail.
   c.fillStyle = "#e6edf6";
   c.beginPath();
-  c.moveTo(-27, 11);
-  c.lineTo(-43.5, 5.5);
-  c.lineTo(-38, 11.8);
-  c.lineTo(-43, 17.5);
-  c.lineTo(-25, 15.5);
+  c.moveTo(-27, 11.6);
+  c.lineTo(-43.8, 7.2);
+  c.lineTo(-37.8, 13.2);
+  c.lineTo(-44.6, 18.8);
+  c.lineTo(-26, 17);
   c.closePath();
   c.fill();
   c.stroke();
-  const body = c.createLinearGradient(0, 2, 0, 23);
-  body.addColorStop(0, "#ffffff");
-  body.addColorStop(0.5, "#eef3f9");
-  body.addColorStop(1, "#8fa0bc");
-  c.fillStyle = body;
+  c.fillStyle = tone(0, 6, 0, 23.5, [[0, "#f4f7fb"], [0.45, "#d5deea"], [1, "#7888a4"]]);
   c.beginPath();
-  c.moveTo(-31, 11);
-  c.bezierCurveTo(-16, 7, 0, 5, 15, 6);
-  c.bezierCurveTo(18, 0.5, 25, -0.5, 30, 2.5);
-  c.bezierCurveTo(35, 6, 34, 13, 28, 15);
-  c.bezierCurveTo(19, 21, 5, 23.5, -8, 21.5);
-  c.bezierCurveTo(-18, 19.5, -25, 15.5, -31, 11);
+  c.moveTo(-30.5, 14);
+  c.bezierCurveTo(-18, 9.4, -4, 8, 15, 8.6);
+  c.lineTo(26, 17);
+  c.bezierCurveTo(18, 22, 8, 23.6, -3, 23);
+  c.bezierCurveTo(-15, 22, -24, 18.6, -30.5, 14);
   c.closePath();
   c.fill();
   c.stroke();
-  c.fillStyle = "#f59a1b";
+  c.fillStyle = tone(0, 0, 0, 19, [[0, "#ffffff"], [0.6, "#fbfaf6"], [1, "#d3dbe7"]]);
   c.beginPath();
-  c.moveTo(32.6, 5.4);
-  c.quadraticCurveTo(40, 6.2, 44.6, 9.8);
-  c.quadraticCurveTo(38, 11.6, 32.4, 11);
+  c.ellipse(25.6, 9.2, 9.2, 8.8, 0, -Math.PI * 0.8, Math.PI * 0.42);
+  c.lineTo(20.6, 18.6);
+  c.lineTo(16.4, 13);
+  c.fill();
+  c.fillStyle = tone(0, 6, 0, 13, [[0, "#ffb338"], [1, "#d97a12"]]);
+  c.beginPath();
+  c.moveTo(34, 6.4);
+  c.quadraticCurveTo(40, 6.8, 44.8, 9.6);
+  c.quadraticCurveTo(44, 11.4, 41.5, 11.6);
+  c.lineTo(34, 12.4);
   c.closePath();
   c.fill();
-  c.fillStyle = "#16202f";
+  c.fillStyle = "#1d2634";
   c.beginPath();
-  c.arc(27.4, 6, 1.9, 0, TAU);
+  c.arc(29.4, 6.8, 2, 0, TAU);
   c.fill();
-  wing(-5, 13, -36, 13 - 35 * lift, 19, true);
+  // The near wing: white at the leading edge, grey to the trailing one, its tip dark.
+  wing(12, tone(4, 12, -24, 12 - 24 * lift, [[0, "#c3cede"], [0.45, "#e9eff6"], [1, "#f6f8fb"]]), () => {
+    c.moveTo(12, 11.6);
+    c.quadraticCurveTo(-3, -7, -14.6, -14);
+    c.quadraticCurveTo(-24, -19, -39, -20.6);
+    c.lineTo(-31.6, -14.4);
+    c.lineTo(-26, -9.4);
+    c.lineTo(-20.6, -5);
+    c.quadraticCurveTo(-18.4, 3, -14.6, 9);
+    c.quadraticCurveTo(-12.4, 13.4, -9.6, 15.6);
+    c.quadraticCurveTo(3, 16.2, 12, 11.6);
+  }, () => {
+    c.fillStyle = "#27344a";
+    c.beginPath();
+    c.moveTo(-42, -23);
+    c.lineTo(-23.5, -18.4);
+    c.lineTo(-27, -16);
+    c.lineTo(-17.4, -11.6);
+    c.lineTo(-22.4, -11.2);
+    c.lineTo(-15.8, -5.4);
+    c.lineTo(-22, -4);
+    c.lineTo(-42, -16);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = "rgba(140,158,188,0.55)";
+    c.lineWidth = 0.9;
+    for (let i = 0; i < 4; i++) {
+      c.beginPath();
+      c.moveTo(-17.5 + i * 2.1, -3 + i * 4);
+      c.quadraticCurveTo(-8 + i * 2.2, -1 + i * 4, -1 + i * 3, 4 + i * 2.6);
+      c.stroke();
+    }
+  });
+}
+
+/** How wide a clay and a gull are drawn, world px: a clay's own judged circle (clayRev 15: 2 px over it, the most allowed), a gull's judged ellipse and 2 px. */
+export function rangeSizes(state: Pick<ClayState, "body">): { clay: number; gold: number; gull: number } {
+  const body = state.body;
+  return { clay: body ? 2 * (body.r + 2) : 2 * CLAY_CONFIG.orangeHitRadius, gold: 2 * CLAY_CONFIG.goldHitRadius, gull: 2 * ((body?.rx ?? CLAY_BIRD_RX) + 2) };
 }
 
 function gulls(c: Ctx, state: ClayState, still: boolean, ahead: number): void {
@@ -348,7 +406,7 @@ function gulls(c: Ctx, state: ClayState, still: boolean, ahead: number): void {
       c.fill();
     }
     c.globalAlpha = 1;
-    const k = ((CLAY_BIRD_RX + 2) * 2) / 90;
+    const k = rangeSizes(state).gull / 90;
     c.scale(birds.side[i] === 1 ? -k : k, k);
     paintGull(c, still ? 1 : 0.35 + 0.65 * Math.cos((((state.tick + i * 7) % period) / period) * TAU));
     c.restore();
@@ -373,10 +431,9 @@ function mark(c: Ctx, dir: 1 | -1, px: number): void {
 
 /** The next launch at the edges it comes from: a small clay and the way it flies, never its path or its time. */
 function nextMarks(c: Ctx, state: ClayState, y: number, px: number): void {
-  const next = clayNextGroup(state);
-  if (!next) return;
-  const stacked = [0, 0];
-  for (const side of next.sides) {
+  const next = clayNextGroup(state), stacked = [0, 0];
+  // The signed finishes keep one mark at the left edge.
+  for (const side of next?.sides ?? (clayGameFor(state.rev).isOver(state) ? [0] : [])) {
     const dir = side === 0 ? 1 : -1, at = y - 34 * stacked[side === 0 ? 0 : 1]!++;
     c.save();
     c.translate(dir > 0 ? 20.5 : CLAY_W - 20.5, at);
@@ -442,6 +499,8 @@ function smoke(c: Ctx, state: ClayState, age: number, still: boolean): void {
 export interface RangeView {
   /** The range stands behind the canvas and the marks beside it (the live stage): draw only the clays and the gulls. */
   bare?: boolean;
+  /** The range runs past the sky's sides too (a short phone, a computer). */
+  past?: boolean;
 }
 
 function drawRange(ctx: Ctx, state: ClayState, size: CanvasSize, view: RangeView): void {
@@ -454,7 +513,7 @@ function drawRange(ctx: Ctx, state: ClayState, size: CanvasSize, view: RangeView
   }
   ctx.scale(scaleX, scaleY);
   const over = clayGameFor(state.rev).isOver(state), ahead = over ? 0 : 1;
-  if (!over && !view.bare) nextMarks(ctx, state, worldH * 0.494, px);
+  if (!view.bare) nextMarks(ctx, state, worldH * 0.494, px);
   gulls(ctx, state, still, ahead);
   // A clay is drawn where the next tick will judge a tap made now, and leans the way it flies.
   const lean = (i: number, vy: number) => {
@@ -462,7 +521,7 @@ function drawRange(ctx: Ctx, state: ClayState, size: CanvasSize, view: RangeView
     return dir * Math.min(0.42, Math.max(-0.42, Math.atan2(vy, Math.abs(vx)) * 0.62)) + (still ? 0 : Math.sin((tick + i * 11) * 0.21) * 0.04);
   };
   for (let i = 0; i < state.status.length; i++) {
-    const gold = state.schedule.kind[i] === CLAY_KIND_GOLD, width = 2 * (gold ? CLAY_CONFIG.goldHitRadius : CLAY_CONFIG.orangeHitRadius);
+    const gold = state.schedule.kind[i] === CLAY_KIND_GOLD, width = gold ? rangeSizes(state).gold : rangeSizes(state).clay;
     if (state.status[i] === CLAY_FLYING) {
       const vy = state.vy[i]! + clayGravity(state) * ahead;
       clayAt(ctx, (state.x[i]! + state.schedule.vx[i]! * ahead) / 256, (state.y[i]! + vy * ahead) / 256, width, lean(i, vy), gold, px);
@@ -478,7 +537,39 @@ function drawRange(ctx: Ctx, state: ClayState, size: CanvasSize, view: RangeView
 
 /** The range through the shared arcade layer (a clay away or a gull startled gets its faint edge pulse). */
 export function drawClayRange(ctx: Ctx, state: ClayState, size: CanvasSize, view: RangeView = {}): void {
-  arcadeFx(ctx, claySpec(clayWorldH(state)), state, () => drawRange(ctx, state, size, view), size);
+  const worldH = clayWorldH(state);
+  if (!view.bare) return arcadeFx(ctx, claySpec(worldH), state, () => drawRange(ctx, state, size, view), size);
+  // The live range runs on below the sky, and past its sides on a short phone or a computer: the miss pulse's lines there
+  // would cross the lawn, so the effects' world is that much larger than the sky and they fall outside the canvas.
+  const side = view.past ? FX_PAST : 0, kx = size.width / CLAY_W, ky = size.height / worldH;
+  ctx.save();
+  ctx.translate(-side * kx, 0);
+  arcadeFx(ctx, rangeSpec(worldH, side), state, () => {
+    ctx.save();
+    ctx.translate(side * kx, 0);
+    drawRange(ctx, state, size, view);
+    ctx.restore();
+  }, { width: size.width + 2 * side * kx, height: size.height + FX_PAST * ky });
+  ctx.restore();
+}
+
+const FX_PAST = 24;
+const rangeSpecs = new Map<string, ReturnType<typeof claySpec>>();
+function rangeSpec(worldH: number, side: number): ReturnType<typeof claySpec> {
+  const key = `${worldH}:${side}`;
+  let spec = rangeSpecs.get(key);
+  if (!spec) {
+    const sky = claySpec(worldH);
+    spec = {
+      ...sky, width: sky.width + 2 * side, height: worldH + FX_PAST,
+      misses: (sky.misses ?? []).map((miss) => ({ ...miss, at: (...now: Parameters<NonNullable<typeof miss.at>>) => {
+        const at = miss.at?.(...now);
+        return at ? { ...at, x: at.x + side } : null;
+      } })),
+    };
+    rangeSpecs.set(key, spec);
+  }
+  return spec;
 }
 
 /** The intro's still: a slice of the range, a clay just hit, one more to hit, the gull and a launch mark. */
@@ -515,11 +606,11 @@ export function drawPullStill(c: Ctx, w: number, h: number, ratio: number): void
 type Grade = readonly (readonly [number, Rgb, number])[];
 const GOLDEN: Grade = [
   [0, [92, 47, 126], 0.61], [72, [117, 64, 118], 0.58], [120, [147, 86, 108], 0.6], [168, [200, 117, 91], 0.6], [216, [215, 155, 120], 0.6], [264, [242, 184, 121], 0.6], [312, [250, 190, 118], 0.6],
-  [360, [247, 169, 86], 0.6], [408, [247, 165, 81], 0.56], [456, [234, 148, 74], 0.51], [504, [214, 129, 64], 0.5], [552, [205, 96, 42], 0.4], [600, [188, 78, 33], 0.38], [696, [139, 68, 35], 0.46], [744, [109, 62, 40], 0.56], [792, [100, 50, 30], 0.5],
+  [360, [247, 169, 86], 0.6], [408, [247, 165, 81], 0.56], [456, [234, 148, 74], 0.51], [504, [214, 129, 64], 0.5], [552, [188, 71, 59], 0.4], [600, [185, 62, 72], 0.38], [696, [132, 53, 59], 0.46], [744, [107, 50, 58], 0.56], [792, [102, 39, 41], 0.5],
 ];
 const DUSK: Grade = [
   [0, [28, 25, 56], 0.89], [72, [53, 39, 62], 0.84], [120, [76, 55, 73], 0.83], [168, [99, 73, 89], 0.83], [216, [122, 94, 105], 0.85], [264, [156, 98, 92], 0.7], [312, [190, 116, 98], 0.68], [360, [212, 122, 88], 0.62],
-  [408, [222, 136, 96], 0.62], [456, [196, 134, 92], 0.68], [504, [172, 122, 88], 0.66], [552, [153, 88, 72], 0.56], [600, [128, 54, 61], 0.47], [648, [100, 45, 59], 0.5], [696, [68, 43, 59], 0.63], [744, [35, 32, 54], 0.76], [792, [15, 21, 51], 0.8],
+  [408, [222, 136, 96], 0.62], [456, [196, 134, 92], 0.68], [504, [172, 118, 90], 0.68], [552, [153, 90, 82], 0.62], [600, [122, 62, 76], 0.56], [648, [80, 36, 73], 0.57], [696, [44, 23, 66], 0.66], [744, [18, 14, 56], 0.76], [792, [6, 12, 52], 0.8],
 ];
 function lay(c: Ctx, grade: Grade, w: number, h: number, on: number): void {
   const g = c.createLinearGradient(0, 0, 0, h);
@@ -554,26 +645,132 @@ function rays(c: Ctx, x: number, y: number, r: number, count: number, half: numb
   c.fill();
 }
 
-/** Each quarter's way out from the break: past the peak's place to where it settles (px of 390 x 792), and its turn there. */
+/** Thin shadows from the sun: nothing at its light, strongest at the clouds. */
+function shades(c: Ctx, x: number, y: number, r: number, count: number, half: number, turn: number, rgb: string, a: number): void {
+  if (a <= 0.004) return;
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  for (const [at, share] of [[0.14, 0], [0.5, 0.6], [0.72, 1], [1, 0]] as const) g.addColorStop(at, `rgba(${rgb}, ${a * share})`);
+  c.fillStyle = g;
+  c.beginPath();
+  for (let i = 0; i < count; i++) {
+    const at = turn + (i / count) * TAU;
+    c.moveTo(x, y);
+    c.lineTo(x + Math.cos(at - half) * r, y + Math.sin(at - half) * r);
+    c.lineTo(x + Math.cos(at + half) * r, y + Math.sin(at + half) * r);
+    c.closePath();
+  }
+  c.fill();
+}
+
+/** Each piece's way out from the break: past the peak's place to where it settles (px of 390 x 792), its turn there and the turn it flew with. */
 const WAYS = [
-  { mid: [-52, -44], end: [-104, -36], turn: 0.5 },
-  { mid: [40, -64], end: [89, -68], turn: -0.12 },
-  { mid: [-47, 48], end: [-64, 171], turn: -0.2 },
-  { mid: [45, 52], end: [118, 140], turn: 0.16 },
+  { mid: [-51, -44], end: [-104, -36], turn: 0, spin: 0.62 },
+  { mid: [40, -64], end: [91, -66], turn: -0.338, spin: -0.45 },
+  { mid: [-47, 48], end: [-65, 171], turn: 0, spin: 0.6 },
+  { mid: [45, 52], end: [119, 145], turn: -0.311, spin: -0.78 },
 ] as const;
 
+/** One of the broken clay's four pieces on the origin, px of 390 x 792: 0 and 1 are the back's, curled with a deep notch, 2 and 3 the front's strips (1 and 3 mirrored). */
+function endShard(c: Ctx, q: number): void {
+  if (q % 2) c.scale(-1, 1);
+  c.lineCap = "butt";
+  c.lineJoin = "round";
+  const line = (path: () => void, ink: string, wide: number) => {
+    c.beginPath();
+    path();
+    c.strokeStyle = ink;
+    c.lineWidth = wide;
+    c.stroke();
+  };
+  if (q < 2) {
+    const shape = () => {
+      c.moveTo(-32.4, -22.4);
+      c.bezierCurveTo(-22, -31, -7, -27, 4, -21);
+      c.bezierCurveTo(16, -14, 25, -5, 32.6, 3.4);
+      c.lineTo(11, 12.6);
+      c.lineTo(9.6, 28.4);
+      c.bezierCurveTo(-2, 17, -13, 9, -17, 0);
+      c.closePath();
+    };
+    const body = c.createRadialGradient(18, 1, 1, 14, 4, 50);
+    body.addColorStop(0, "#ffc83e");
+    body.addColorStop(0.2, "#ff9612");
+    body.addColorStop(0.46, "#ff6a06");
+    body.addColorStop(0.74, "#f24a04");
+    body.addColorStop(1, "#ff8412");
+    c.save();
+    c.beginPath();
+    shape();
+    c.fillStyle = body;
+    c.fill();
+    c.clip();
+    // The rim, the step and the dome's edge, each a dark fold with its light beside it.
+    line(() => { c.moveTo(-34, -15); c.bezierCurveTo(-24, -25, -10, -22, 2, -17); c.bezierCurveTo(14, -10, 22, -2, 30, 8); }, "#a62c08", 3.6);
+    line(() => { c.moveTo(-33, -11.6); c.bezierCurveTo(-23, -22, -11, -19, 0, -14.6); }, "#ffab42", 1.7);
+    line(() => { c.moveTo(-16, 6); c.bezierCurveTo(-23, -10, -15, -19, -3, -14.6); }, "#a62c08", 2.4);
+    line(() => { c.moveTo(-14, 6); c.bezierCurveTo(-21, -9, -13, -17.4, -2, -13.4); }, "#ffb84e", 1.3);
+    line(() => { c.moveTo(1, 21); c.bezierCurveTo(-9, 6, -9, -11, 1, -11); c.bezierCurveTo(12, -10, 22, -3, 31, 7); }, "#ffc65c", 1.5);
+    line(() => { c.moveTo(-6, -27); c.bezierCurveTo(8, -20, 22, -9, 34, 4); }, "#ffe79a", 2.6);
+    c.restore();
+    line(() => { c.moveTo(32.2, 3.8); c.lineTo(11, 12.6); c.lineTo(9.8, 28); }, "#74260a", 2.4);
+    return;
+  }
+  const strip = () => {
+    c.moveTo(-6, -24.4);
+    c.lineTo(23, -19);
+    c.bezierCurveTo(18, 0, 6, 19, -12, 30.6);
+    c.lineTo(-24.4, 29.4);
+    c.lineTo(-14, 7);
+    c.bezierCurveTo(-9, -3, -9, -14, -6, -24.4);
+    c.closePath();
+  };
+  // The dark underside shows below its outer edge, and a splinter of it above.
+  c.fillStyle = "#58180a";
+  c.beginPath();
+  c.moveTo(10, 14.6);
+  c.bezierCurveTo(4, 24, -4, 31, -14, 32);
+  c.lineTo(-22, 30.6);
+  c.lineTo(4, 14);
+  c.closePath();
+  c.fill();
+  c.beginPath();
+  c.moveTo(-16.8, -27.6);
+  c.lineTo(-4.4, -33);
+  c.lineTo(-5, -24.4);
+  c.closePath();
+  c.fill();
+  c.save();
+  c.beginPath();
+  strip();
+  const body = c.createLinearGradient(-14, -10, 12, 6);
+  body.addColorStop(0, "#ee4a04");
+  body.addColorStop(0.5, "#fb5a06");
+  body.addColorStop(1, "#ff8a1a");
+  c.fillStyle = body;
+  c.fill();
+  c.clip();
+  for (const [at, ink, wide] of [[0, "#ffb24a", 2.2], [2.4, "#a62c08", 3], [10.4, "#ffc256", 2.2], [13.4, "#a62c08", 2.6], [18.6, "#ffab42", 1.6]] as const) line(() => {
+    c.moveTo(3.4 + at, -26);
+    c.bezierCurveTo(-1 + at * 0.96, -8 + at * 0.1, -9 + at * 0.8, 6 + at * 0.4, -22 + at * 0.42, 21 + at * 0.62);
+  }, ink, wide);
+  c.restore();
+  line(() => { c.moveTo(-6, -24.4); c.lineTo(28, -18.2); }, "#74260a", 1.5);
+}
+
 /**
- * A finish over the ended stage, in its CSS px: `p` 0 to 1. `from` is where the last clay was (null: over the range), and
+ * A finish over the ended stage, in its CSS px: `p` 0 to 1. `from` is where the last clay was and how wide (null: over the range), and
  * the canvas lies over the range, the gun and the shells.
  */
-export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome, p: number, from: { x: number; y: number } | null, px: number): void {
+export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome, p: number, from: { x: number; y: number; w: number } | null, px: number): void {
   const vw = w / h > RANGE_WIDEST ? h * RANGE_SHAPE : w, side = (w - vw) / 2, sx = vw / 390, sy = h / 792, s = Math.min(sx, sy), X = (x: number) => side + x * sx, Y = (y: number) => y * sy;
   if (outcome.result === "win") {
     lay(c, GOLDEN, w, h, ramp(p, 0.06, 0.36));
     const up = ramp(p, 0.1, 0.34), peak = ramp(p, 0.1, 0.26) * (1 - ramp(p, 0.46, 0.66)), sun = { x: X(195), y: Y(303) };
     glow(c, sun.x, sun.y, 250 * s, "255, 238, 158", 0.62 * up + 0.3 * peak);
-    rays(c, sun.x, sun.y, 330 * s, 20, 0.05, p * 0.35, "74, 58, 130", 0.24 * peak);
-    rays(c, sun.x, sun.y, mix(120, 285, up) * s, 20, 0.078, p * 0.35 + 0.05, "255, 244, 176", 0.44 * up * (1 - 0.35 * peak));
+    // At the break thin shadows cross the evening from the sun; then the light opens between them.
+    shades(c, sun.x, sun.y, 340 * s, 17, 0.02, -Math.PI / 2, "74, 52, 92", 0.36 * peak);
+    const open = ramp(p, 0.36, 0.62);
+    rays(c, sun.x, sun.y, mix(120, 285, open) * s, 20, 0.078, p * 0.35 + 0.05, "255, 244, 176", 0.44 * open);
     c.fillStyle = `rgba(255, 251, 216, ${up})`;
     c.beginPath();
     c.arc(sun.x, sun.y, 30 * s * mix(0.3, 1, up), 0, TAU);
@@ -581,7 +778,7 @@ export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome,
     const at = { x: X(195), y: Y(217) }, start = from ?? { x: X(-40), y: Y(330) };
     if (p < 0.1) {
       const t = p / 0.1;
-      clayAt(c, mix(start.x, at.x, t), mix(start.y, at.y, t), mix(65, 104, t) * s, 0.2, false, px);
+      clayAt(c, mix(start.x, at.x, t), mix(start.y, at.y, t), mix(from?.w ?? 65 * s, 104 * s, t), 0.2, false, px);
       return;
     }
     const t = 1 - Math.pow(1 - clamp((p - 0.1) / 0.66), 2.1), bang = clamp((p - 0.1) / 0.46);
@@ -600,24 +797,25 @@ export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome,
       c.ellipse(at.x, at.y, 74 * s * (1 - 0.3 * bang), 2.6 * s, 0, 0, TAU);
       c.fill();
     }
-    WAYS.forEach(({ mid, end, turn }, q) => {
+    WAYS.forEach(({ mid, end, turn, spin }, q) => {
       const on = 2 * t * (1 - t), off = t * t, cx = 2 * mid[0] - end[0] / 2, cy = 2 * mid[1] - end[1] / 2;
       c.save();
       c.translate(at.x + (on * cx + off * end[0]) * sx, at.y + (on * cy + off * end[1]) * sy);
-      c.rotate(0.2 + (turn - 0.2) * t);
-      shard(c, q, 104 * s, false);
+      c.rotate(turn + spin * (1 - t));
+      c.scale(s, s);
+      endShard(c, q);
       c.restore();
     });
     return;
   }
   const lit = ramp(p, 0.16, 0.3) * (p < 0.3 && p > 0.2 ? 0.7 + 0.3 * Math.cos(p * 190) : 1);
   lay(c, DUSK, w, h, ramp(p, 0, 0.3));
-  glow(c, X(195), Y(330), 190 * s, "247, 150, 108", 0.6 * ramp(p, 0.04, 0.34));
+  glow(c, X(195), Y(338), 180 * s, "247, 150, 108", 0.52 * ramp(p, 0.04, 0.34));
   // The two traps light up, and their lamps fall down the range.
   for (const [x, half, left, right] of [[61, 25, -56, 150], [316, 25, 224, 446]] as const) {
     const y = Y(466), beam = c.createLinearGradient(0, y, 0, h);
-    beam.addColorStop(0, `rgba(255, 222, 112, ${0.56 * lit})`);
-    beam.addColorStop(0.4, `rgba(250, 206, 104, ${0.27 * lit})`);
+    beam.addColorStop(0, `rgba(255, 222, 112, ${0.5 * lit})`);
+    beam.addColorStop(0.4, `rgba(250, 206, 104, ${0.22 * lit})`);
     beam.addColorStop(1, "rgba(240, 200, 110, 0)");
     c.fillStyle = beam;
     c.beginPath();
@@ -633,5 +831,5 @@ export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome,
   }
   const t = clamp(p / 0.86), f = 1 - Math.pow(1 - t, 1.7), start = from ?? { x: X(195), y: Y(157) }, cx = 2 * X(243) - (start.x + X(331)) / 2, cy = 2 * Y(262) - (start.y + Y(336)) / 2;
   const x = (1 - f) * (1 - f) * start.x + 2 * f * (1 - f) * cx + f * f * X(331), y = (1 - f) * (1 - f) * start.y + 2 * f * (1 - f) * cy + f * f * Y(336);
-  clayAt(c, x, y, mix(from ? 65 : 104, 76, f) * s, mix(0.22, 0.72, f), false, px);
+  clayAt(c, x, y, mix(from?.w ?? 104 * s, 76 * s, f), mix(0.22, 0.72, f), false, px);
 }

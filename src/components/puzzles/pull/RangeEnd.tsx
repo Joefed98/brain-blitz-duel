@@ -6,8 +6,8 @@ import { drawClayEnd } from "@/lib/arcade/clayRange.renderer";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 
-/** `from` gives the last broken clay's place, screen px (null: none). */
-export function RangeEnd({ from }: { from: () => { x: number; y: number } | null }) {
+/** `from` gives the last broken clay's place and width, screen px (null: none). */
+export function RangeEnd({ from }: { from: () => { x: number; y: number; w: number } | null }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const fromRef = useRef(from);
   fromRef.current = from;
@@ -42,7 +42,7 @@ export function RangeEnd({ from }: { from: () => { x: number; y: number } | null
       if (!c) return;
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.clearRect(0, 0, w, h);
-      drawClayEnd(c, w, h, moment.outcome, p, start ? { x: start.x - box.left, y: start.y - box.top } : null, ratio);
+      drawClayEnd(c, w, h, moment.outcome, p, start ? { ...start, x: start.x - box.left, y: start.y - box.top } : null, ratio);
     };
     loop();
     return () => {

@@ -1,5 +1,5 @@
 /** Pull! art game: the polished scenery/clay/bird art (clayShootArt.renderer.ts) plus gold-clay rewards; presentation only. */
-import { CLAY_REV_AGREED, clayGameFor, clayView, clayWorldH, CLAY_W, CLAY_HIT, CLAY_KIND_GOLD, CLAY_MISSED, type ClayLevel, type ClayState } from './clayShoot';
+import { clayIsAgreed, clayGameFor, clayView, clayWorldH, CLAY_W, CLAY_HIT, CLAY_KIND_GOLD, CLAY_MISSED, type ClayLevel, type ClayState } from './clayShoot';
 import { arcadeFx, type ArcadeFxSpec } from './arcadeFx.renderer';
 import type { CanvasSize } from './engine';
 import { drawClayArt } from './clayShootArt.renderer';
@@ -48,6 +48,6 @@ const games=new Map<string,ReturnType<typeof clayGameFor>>();
 /** The art game for a stored clayRev, and a level's clays (the puzzle's `pullLevel`; absent: today's). */
 export function clayArtGameFor(rev?:number|null,level?:ClayLevel|null):ReturnType<typeof clayGameFor>{
   const key=`${rev??0}:${level?JSON.stringify(level):""}`;let game=games.get(key);
-  if(!game){game={...clayGameFor(rev,level),draw:rev===CLAY_REV_AGREED?(ctx:CanvasRenderingContext2D,s:ClayState,size:CanvasSize)=>drawClayRange(ctx,s,size):drawClayWithFx};games.set(key,game)}
+  if(!game){game={...clayGameFor(rev,level),draw:clayIsAgreed(rev)?(ctx:CanvasRenderingContext2D,s:ClayState,size:CanvasSize)=>drawClayRange(ctx,s,size):drawClayWithFx};games.set(key,game)}
   return game;
 }

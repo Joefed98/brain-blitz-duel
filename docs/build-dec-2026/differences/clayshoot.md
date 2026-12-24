@@ -1,26 +1,34 @@
 # Pull! (`clayshoot`): differences from the signed pictures
 
 Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/clayshoot/` and on
-`scripts/shots/signed-compare.ts`'s sheets (`docs/design/build-sheets-dec-2026/clayshoot/`). Clays, gull and marks stand where the run has them. Most visible first.
+`scripts/shots/signed-compare.ts`'s sheets (`docs/design/build-sheets-dec-2026/clayshoot/`; `body-before-after.jpg` there sets
+clayRev 14 and 15 beside the picture). Second pass, 24 Dec 2026. Clays, gull and marks stand where the run has them. Most visible
+first.
 
-1. **Clay size.** Picture: 104, 82 and 62 px across at 390x844. Built: every orange clay 65 px (gold 52), 54 px at 375x667. That
-   is the circle a tap is judged against, and drawn art stays within 2 px of it. The picture's size needs a stamp.
-2. **Gull size.** Picture: 89 px across. Built: 37 px at 390x844, its own hit ellipse plus 2 px. The same rule as the clays.
-3. **The range itself is a placeholder** (`public/pull/range-placeholder.webp`, painted in code). Layout, houses, fence, trees,
-   hills and mowing match to a few px; the picture's trees have finer leaves, its walls more grain, its clouds more streaks.
-   See `assets-needed/speed-a.md`.
-4. **Gun.** Outline, bead, breech and chevrons match to 2 px. The picture's steel has a fine grain; the build's is smooth.
-5. **Finishes, the next-launch mark.** The picture keeps a mark at the left edge. Built: none, because no launch is left.
-6. **Win, the four pieces.** The same places to about 10 px. The picture's are longer and thinner, with a deeper notch.
-7. **Win, the rays.** 20 even rays in both peak and settle; the picture's peak has fewer dark ones, unevenly spaced.
-8. **Finishes, the shells.** The picture shows both spent on a win and one left on a loss. Built: what the gun really held.
-9. **Loss, dusk on the grass.** The picture's lower third is a touch bluer.
-10. **Performance box, result line.** Picture: "25 of 25 clays broken" and "24 hits, 1 clay flew past". Built: the shared stored
-    line (`usePerformanceBox().line`), as the build guide asks.
-11. **Performance box, pips.** The picture has 25. Built: one for each clay the level dealt.
-12. **Header, during the finish and the box.** The pictures leave the running score out; the shared header keeps it.
-13. **Normal and Hard** have no picture and take the same look. Two or three clays from one side stack their marks upward, 38 px
-    apart, as in Expert's picture for one a side.
+## Left, each with who decides
+
+1. **Clay size, partly closed (Joe).** Picture: 104, 82 and 62 px across at 390x844. Built on clayRev 15: every clay 74 px (65
+   before), 61 px at 375x667 (54). It is the largest that leaves the game playing the same: each further pixel on the radius is
+   worth about 2 points of 200 to a weaker player. The picture's three sizes show depth, which the flat game doesn't have.
+2. **Header, during the finish and the box (Joe).** The pictures leave the running score out; the shared header keeps it.
+3. **Finishes, the shells.** The picture shows both spent on a win and one left on a loss. Built: what the gun really held.
+4. **Performance box, pips.** The picture has 25. Built: one for each clay the level dealt.
+5. **The gun is a little higher at the foot,** by the 24 Dec rule that nothing a player needs to see sits in the last 16 px: its
+   reload chevrons ended 12 px up (9 px at 375x667). The breech still runs to the edge.
+6. **Normal and Hard** have no picture and take the same look. Two or three clays from one side stack their marks upward, 38 px
+   apart, as in Expert's picture for one a side.
+
+## Closed on the second pass (the sheet shows them matching)
+
+- The range is Codex's painting (`public/pull/range.webp`); the lit windows, marks, clays and gull sit right on it.
+- The box's result line is in the picture's own words, from stored figures only (`roundEnd.line`): "25 of 25 clays
+  broken" on a win (its own count when some got past), "18 hits, 7 clays flew past" on a loss.
+- The gull is 89 px across at 390x844, the picture's own size (37 before), and redrawn from the picture: the dark wing tip, the
+  far wing, the white head and the forked tail, with a clean down-beat.
+- The gun's steel has the picture's fine grain.
+- One launch mark stays at the left edge through both finishes.
+- Win: the four pieces have the picture's long curl and notch, and the peak has its few dark rays before the light ones open.
+- Loss: the dusk on the grass is as brown and blue as the picture's.
 
 Off the screen because the picture has no words on the range (still there for a screen reader): "Clays n/25", the row of pips,
 "Accuracy n/20", "n of 2", "Reloading", "Next 2: left, right". The picture has no reload state: built as the barrels tipping
