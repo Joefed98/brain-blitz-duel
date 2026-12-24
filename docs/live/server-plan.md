@@ -363,6 +363,10 @@ and someone watching. Both phones, the server and the replay must agree every ti
 **6. Let Joe play it.** `scripts/live-play-server.ts` serves a page for two phones on the same Wi-Fi or a bot. `scripts/live-rally-play.ts` and
 its `.client.ts` are the example, with the numbers as options.
 
+**The Worker's size.** Every game goes into the one Worker, and Wave 0's `live-bundle-check` holds it to 60 source files and
+100 KiB zipped. With all five games of 24 December it is at 55 and 78.5, so keep a game's drawing and gestures out of what its
+sim imports. A sixth game will probably need Joe's yes to a higher limit.
+
 ## 10. Cheating in ranked
 
 Written for Joe to decide from. **None of the options is built.**
