@@ -398,8 +398,8 @@ async function memory(browser: Browser, pid: number, run: Recorded, three: boole
     // Every canvas the page has made and still holds, on screen or not.
     for (let n = 1; n <= ROUNDS; n++) {
       await fr(page, `(fr.skipTo(${run.ticks + 5000}, 10), 0)`);
-      const again = page.getByRole("button", { name: /^Play again/ }).first();
-      const next = page.getByRole("button", { name: /^(Continue|See your score|Next|Skip)/ }).first();
+      const again = page.getByRole("button", { name: /^Play again/i }).first();
+      const next = page.getByRole("button", { name: /^(Continue|See your score|Next|Skip)/i }).first();
       const until = Date.now() + 90_000;
       while (!(await again.isVisible().catch(() => false)) && Date.now() < until) {
         if (await next.isVisible().catch(() => false)) await next.click({ timeout: 1000 }).catch(() => {});

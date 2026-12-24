@@ -308,13 +308,20 @@ open look builds redo Downhill, Apex, Slipstream and Top Bins (#876).
 
 ## Memory over ten rounds
 
-Ten rounds in a row in one page (35 games and views), read after a forced clean-up. "Heap" is the page's own data;
+Ten rounds in a row in one page (57 games and views), read after a forced clean-up. "Heap" is the page's own data;
 "process" is the whole browser, and moves with whatever it is caching.
 
 | Game | Heap MB, round 1 → 10 | Process MB, round 1 → 10 | Page nodes |
 |---|---|---|---|
+| Crazy Golf 3D | 34.1 → 37.8 | 446 → 461 | 1087 → 1071 |
+| Downhill 3D | 32.3 → 35.9 | 430 → 478 | 807 → 817 |
+| Tilt 3D | 33.2 → 36.7 | 430 → 490 | 991 → 952 |
+| Cue Ball 3D | 32.3 → 35.8 | 422 → 445 | 886 → 989 |
 | Orbit 2D | 30.1 → 33.5 | 424 → 478 | 871 → 911 |
+| Slipstream 3D | 35.3 → 38.6 | 481 → 555 | 805 → 797 |
 | Vertigo 2D | 31.0 → 34.3 | 448 → 466 | 798 → 809 |
+| Top Bins 3D | 31.6 → 34.9 | 415 → 434 | 1005 → 963 |
+| Curl Champ 3D | 33.1 → 36.4 | 460 → 521 | 856 → 859 |
 | Puck Rush 2D | 29.0 → 32.2 | 414 → 408 | 816 → 784 |
 | Cue Ball 2D | 29.5 → 32.7 | 391 → 406 | 879 → 960 |
 | The Reactor 2D | 29.5 → 32.6 | 389 → 401 | 787 → 783 |
@@ -323,30 +330,45 @@ Ten rounds in a row in one page (35 games and views), read after a forced clean-
 | Wavefront 2D | 30.3 → 33.4 | 393 → 405 | 788 → 812 |
 | Tilt 2D | 30.1 → 33.1 | 400 → 446 | 852 → 817 |
 | Top Bins 2D | 29.5 → 32.5 | 471 → 402 | 974 → 942 |
+| Free Cell 2D | 29.5 → 32.5 | 427 → 459 | 842 → 842 |
+| Charge & Bank 2D | 29.3 → 32.3 | 412 → 450 | 830 → 830 |
 | Fission 2D | 29.3 → 32.2 | 410 → 409 | 760 → 779 |
 | Gemstone 2D | 29.8 → 32.7 | 380 → 431 | 828 → 817 |
 | Moon Climb 2D | 29.7 → 32.6 | 460 → 483 | 915 → 918 |
 | Mahjong Solitaire 2D | 29.2 → 32.1 | 408 → 425 | 836 → 874 |
+| Summit 2D | 29.7 → 32.6 | 446 → 498 | 818 → 820 |
+| Home Run 2D | 29.8 → 32.7 | 437 → 454 | 878 → 924 |
+| Orbit 2D | 30.7 → 33.6 | 474 → 511 | 952 → 951 |
 | Swish 2D | 29.0 → 31.9 | 380 → 400 | 776 → 785 |
 | Grappler 2D | 30.0 → 32.9 | 449 → 468 | 947 → 938 |
 | Curl Champ 2D | 30.4 → 33.3 | 432 → 447 | 834 → 835 |
 | Pinball 2D | 30.0 → 32.9 | 389 → 407 | 826 → 826 |
+| The Storm 2D | 30.0 → 32.9 | 423 → 489 | 845 → 841 |
 | Rally 2D | 29.9 → 32.7 | 398 → 430 | 967 → 1000 |
 | Outpost 2D | 31.9 → 34.7 | 418 → 448 | 875 → 834 |
 | Meteor 2D | 29.7 → 32.5 | 390 → 402 | 810 → 810 |
 | Rainbow Bridge 2D | 30.3 → 33.1 | 395 → 444 | 825 → 858 |
+| Circuit Duel 2D | 29.3 → 32.1 | 401 → 418 | 782 → 784 |
 | Swerve 2D | 29.5 → 32.3 | 439 → 470 | 890 → 891 |
 | Downhill 2D | 29.5 → 32.3 | 387 → 432 | 924 → 928 |
+| Five Hands 2D | 29.6 → 32.4 | 454 → 464 | 823 → 824 |
 | Flightpath 2D | 28.9 → 31.6 | 384 → 401 | 781 → 774 |
+| Slipstream 2D | 29.4 → 32.1 | 401 → 418 | 851 → 803 |
+| Night Shift 2D | 29.9 → 32.6 | 412 → 447 | 803 → 805 |
+| Roofbound 2D | 29.9 → 32.6 | 682 → 700 | 1011 → 1046 |
+| The Divide 2D | 29.3 → 32.0 | 427 → 470 | 821 → 819 |
 | Breaker 2D | 30.1 → 32.8 | 418 → 447 | 863 → 861 |
 | High Rise 2D | 29.6 → 32.3 | 484 → 475 | 980 → 969 |
 | Tempo 2D | 30.1 → 32.7 | 373 → 393 | 783 → 1083 |
 | Coral Pop 2D | 29.5 → 32.1 | 399 → 474 | 842 → 803 |
+| Touchdown 2D | 30.5 → 33.1 | 415 → 435 | 801 → 792 |
+| Apex 3D | 33.1 → 35.7 | 451 → 469 | 980 → 921 |
 | Roofbound 2D | 29.8 → 32.4 | 392 → 410 | 859 → 896 |
 | Iron Wall 2D | 29.3 → 31.9 | 386 → 395 | 785 → 834 |
 | Spacewalk 2D | 29.6 → 32.1 | 386 → 400 | 806 → 842 |
 | Rummy Rush 2D | 29.2 → 31.7 | 411 → 514 | 810 → 810 |
 | Apex 2D | 30.5 → 32.8 | 427 → 438 | 987 → 901 |
 | Ringer 2D | 28.9 → 31.0 | 386 → 403 | 767 → 774 |
+| Blockzone 2D | 31.5 → 32.6 | 399 → 409 | 810 → 836 |
 
 The ten-round pass is still running; the remaining games are added here as it finishes.
