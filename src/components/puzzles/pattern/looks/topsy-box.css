@@ -49,4 +49,7 @@
 .topsy-box button { align-self: end; width: 162px; min-height: 40px; margin-bottom: 0; border: 0; border-radius: 4px 4px 1px 1px; background: #ffd970; color: #3a1238; font: 800 17px var(--jz-font); touch-action: manipulation; }
 .topsy-box button:active { background: #f0c24e; }
 .topsy-box button:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 2px; }
+/* At least 44 px to press, whatever the button is drawn at. */
+.topsy-box button { position: relative; }
+.topsy-box button::after { content: ""; position: absolute; inset: -4px 0; }
 @keyframes topsy-box-open { from { opacity: 0.4; transform: rotateX(-68deg) scale(1.02, 0.8); } }
