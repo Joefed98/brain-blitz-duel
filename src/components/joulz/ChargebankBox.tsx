@@ -1,7 +1,7 @@
 /** Charge & Bank's performance box: the words on the vault's door (src/lib/arcade/chargebank2Box.renderer.ts). */
 import { CHARGEBANK_BOX as B, paintChargebankBox } from "@/lib/arcade/chargebank2Box.renderer";
 
-import { BoxButton, BoxLine, BoxScore, BoxWords, JoulzBox, partFigure } from "./JoulzBox";
+import { BoxButton, BoxLine, BoxScore, BoxWords, JoulzBox, partSays } from "./JoulzBox";
 
 export function ChargebankBox() {
   return (
@@ -14,10 +14,11 @@ export function ChargebankBox() {
           ) : null}
           {box.parts.slice(0, 2).map((part, i) => {
             const [x, y] = B.plates[i]!;
+            const says = partSays(part, 21);
             return (
               <p key={part.name}>
-                <BoxWords x={x} y={y - 10.5} width={B.plate.w - 8} size={part.name.length > 13 ? 12 : 13} colour={B.label} hidden={part.shown === null}>{part.name}</BoxWords>
-                <BoxWords x={x} y={y + 11.5} width={B.plate.w - 8} size={21} weight={900} colour={B.figure}>{partFigure(part)}</BoxWords>
+                <BoxWords x={x} y={y - 10.5} width={B.plate.w - 8} size={part.name.length > 13 ? 12 : 13} colour={B.label} hidden={says.hidden}>{part.name}</BoxWords>
+                <BoxWords x={x} y={y + 11.5} width={B.plate.w - 8} size={says.size} weight={900} colour={B.figure}>{says.text}</BoxWords>
               </p>
             );
           })}

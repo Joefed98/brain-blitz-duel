@@ -15,14 +15,14 @@ import { ChargebankPads } from "@/components/puzzles/ChargebankPads";
 import {
   CB_CHECKPOINT_INTERVAL, CB_INPUT_BANK, CB_INPUT_CHARGE, cbCycleAt, cbNum, cbPhase, type CbState,
 } from "@/lib/arcade/chargebank";
-import { BANK_REV_DEALT, bankRevOf, cb2AtRisk, cb2Init, cb2Press, cb2Step, chargebankCheckpointOf, isCb2, type Cb2State } from "@/lib/arcade/chargebank2";
+import { BANK_REV_DEALT, bankRevOf, cb2AtRisk, cb2Init, cb2Press, cb2Step, chargebank2Score, chargebankCheckpointOf, isCb2, type Cb2State } from "@/lib/arcade/chargebank2";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
   CB_BG, CB_RUN_MIN_H, CB_WORLD_H, CB_WORLD_W, chargebankArtGame, chargebankEndHoldMs, chargebankScene, chargebankSceneKey, chargebankWon, paintChargebankRun,
 } from "@/lib/arcade/chargebank.renderer";
 import { CB_FINISH_LOSS_MS, CB_FINISH_WIN_MS, chargebankOutcome } from "@/lib/arcade/chargebankLook2.renderer";
 import { ChargebankBox } from "@/components/joulz/ChargebankBox";
-import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { CHARGEBANK_TIME_MS, chargebankDealOf, encodeChargebankRun } from "@/lib/duel/chargebank";
 import { chargebankTimeline, type ChargebankTimeline } from "@/lib/duel/chargebankTimeline";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
@@ -333,11 +333,8 @@ export const chargebankPuzzleParts = {
   revealHeading: "Your run",
   /** The finish is drawn by chargebankLook2.renderer.ts on the round end's moment; bankRev 1's rounds end as they did. */
   roundEnd: arcadeRoundEnd<CbState>({
-    outcome: (s) => {
-      if (!isCb2(s)) return chargebankWon(s) ? { result: "win" } : { result: "loss", cause: "surge" };
-      const end = chargebankOutcome(s);
-      return end === "win" ? { result: "win" } : { result: "loss", cause: end === "surge" ? "surge" : "clock" };
-    },
+    // No win on its page, so 150 or more is the win (Joe, 24 Dec 2026); below it, the surge if one ever took a charge.
+    outcome: (s) => (isCb2(s) ? scoreOutcome(chargebank2Score(s), chargebankOutcome(s) === "time" ? "clock" : "wiped") : null),
     finishMs: { win: CB_FINISH_WIN_MS, loss: CB_FINISH_LOSS_MS },
     Box: ChargebankBox,
   }),

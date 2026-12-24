@@ -12,6 +12,7 @@
  * sim or the server replay.
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { livesOnCanvas } from "@/lib/gameFrame/placement";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 
 import { reducedMotion } from "./art.renderer";
@@ -413,6 +414,7 @@ function puck(c: Ctx, x: number, y: number, r: number, left: number, tick: numbe
 
 /** The sparks left, top left under the header. */
 function lives(c: Ctx, L: CtLayout, s: CtState): void {
+  if (!livesOnCanvas(s.sparks)) return;
   const n = s.lv.sparks;
   const h = 14;
   const w = 15 * n + 8;

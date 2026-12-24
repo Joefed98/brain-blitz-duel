@@ -14,6 +14,7 @@
  * none is running, on the same length of the presentation clock.
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 
 import { reducedMotion } from "./art.renderer";
@@ -115,9 +116,13 @@ function paintRain(c: Ctx, x0: number, x1: number, y1: number, t: number, share:
 /** The scene beside and below the world: the same field and rain, so the arena reads as one picture to the screen's edges. */
 export function storm2Scene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
   const c = ctx;
-  const y0 = Math.min(0, view.boxTop ?? view.top);
-  const y1 = Math.max(H, view.bottom);
   c.save();
+  // A phone's slot fits the world to its own height and ends 16 px above the screen: the sky below takes the same fit.
+  const foot = view.bottom - 16 / (view.scale || 1);
+  const fit = view.right - view.left <= view.worldW * 1.02 && foot > H * 0.6 ? foot / H : 1;
+  c.scale(1, fit);
+  const y0 = Math.min(0, view.boxTop ?? view.top) / fit;
+  const y1 = Math.max(H, view.bottom / fit);
   paintField(c, view.left, view.right, y0, y1);
   paintRain(c, view.left, view.right, y1, 0.4, 0.8);
   paintHudShade(c, view.left, view.right);
@@ -901,8 +906,9 @@ function drawRivals(c: Ctx, list: readonly Rival[], x: number, y: number, now: n
 /** The lives as bolts at the top left and the players still in at the top right, in screen px. */
 function paintHud(c: Ctx, bw: number, lives: number, max: number, fresh: number, alive: number | null, low: boolean): void {
   const y = 20;
-  for (let i = 0; i < max; i++) {
-    const x = 20 + i * 17;
+  const shown = livesOnCanvas(lives);
+  for (let i = 0; shown && i < max; i++) {
+    const { x } = livesSlot(i, { size: 16, gap: 1 });
     const on = i < lives;
     if (on && !low) glow(c, x, y, 15, GOLD, 0.34);
     const lost = i === lives && fresh > 0;
@@ -1090,6 +1096,16 @@ function paintSkyArcs(c: Ctx, a: number, beat: number, gold: number, spread: num
   }
 }
 
+/** Round things stay round about a point, however the slot stretches the world (a short phone squashes it: fillSlot). */
+function roundAbout(c: Ctx, x: number, y: number, draw: () => void): void {
+  c.save();
+  c.translate(x, y);
+  c.scale(1, screenScale(c) / screenScaleY(c));
+  c.translate(-x, -y);
+  draw();
+  c.restore();
+}
+
 /** The settled halo: a wide thin gold circle round the spark. */
 function paintHalo(c: Ctx, x: number, y: number, r: number, a: number): void {
   c.strokeStyle = rgba([214, 186, 118], 0.3 * a);
@@ -1144,11 +1160,11 @@ function paintWin(c: Ctx, x: number, y: number, p: number, beat: number, still: 
   // Rungs of light on the ground below.
   const rungs = Math.max(col, open * 0.35);
   if (rungs > 0) {
-    for (let j = 0; j < 16; j++) {
+    for (let j = 0; j < 40; j++) {
       const yy = y + 47 + j * 14.6;
       if (yy > H) break;
       const half = 14 + j * 6.4 + 10 * hash(j, 41);
-      const a = (0.5 + 0.35 * hash(j, 43) + 0.5 * pulse(p, 0.44, 0.52, 0.6, 0.74)) * rungs * (1 - j * 0.035);
+      const a = (0.5 + 0.35 * hash(j, 43) + 0.5 * pulse(p, 0.44, 0.52, 0.6, 0.74)) * rungs * Math.max(0.3, 1 - j * 0.035);
       c.fillStyle = linear(c, x - half, 0, x + half, 0, [[0, rgba([214, 172, 96], 0)], [0.2, rgba([226, 186, 108], a)], [0.8, rgba([226, 186, 108], a)], [1, rgba([214, 172, 96], 0)]]);
       c.fillRect(x - half, yy - 0.8, half * 2, 1.6);
     }
@@ -1184,6 +1200,10 @@ function paintWin(c: Ctx, x: number, y: number, p: number, beat: number, still: 
     c.fillRect(x - 160, y - 1.2, 320, 2.4);
     flare(c, x, y, lerp(66, 104, flash), lerp(50, 118, flash), lerp(6, 26, flash), "#FFF7DF", 0.95 * blaze);
     drawBloom(c, x, y, lerp(35, 46, flash), beat, still, blaze);
+    additive(c, true);
+    glow(c, x, y, 104, [255, 206, 104], (0.4 + 0.4 * flash) * blaze);
+    glow(c, x, y, 58, [255, 236, 176], (0.08 + 0.92 * flash) * blaze);
+    additive(c, false);
     paintPointers(c, x, y, 25);
     c.strokeStyle = "#FFC24C";
     c.lineWidth = 3;
@@ -1194,19 +1214,23 @@ function paintWin(c: Ctx, x: number, y: number, p: number, beat: number, still: 
     c.globalAlpha = 1;
   }
   // The burst, then the charge running out over the arena.
+  roundAbout(c, x, y, () => paintWinWave(c, x, y, p, wave, beat));
+}
+function paintWinWave(c: Ctx, x: number, y: number, p: number, wave: number, beat: number): void {
   shards(c, x, y, 46, 168, span(p, 0.385, 0.6), 501, ["#FFF6D8", "#FFE29A", "#FFFFFF"], 1.35);
   shards(c, x, y, 26, 230, span(p, 0.46, 0.86), 517, ["#FFD98A", "#E8B65A"], 0.8, 60);
   if (wave > 0 && wave < 1) {
     const a = pulse(wave, 0, 0.1, 0.42, 1);
     for (let j = 0; j < 2; j++) {
       const r = (j ? 158 : 120) * lerp(0.3, 1.18, easeOut(wave));
-      trace(c, ringPath(x, y, r, 5, 90 + j * 7 + Math.floor(beat / 4) * 3, 0, TAU, 11));
+      // Lying on the ground: wide, and half as deep.
+      trace(c, ringPath(x, y, r, 6, 90 + j * 7 + Math.floor(beat / 4) * 3, 0, TAU, 11).map(([px, py]) => [px, y + (py - y) * 0.54] as [number, number]));
       strokeLight(c, GOLD, "#FFFBEA", j ? 2.4 : 2, a, 6);
     }
     for (let j = 0; j < 4; j++) {
       const ang = Math.PI / 4 + (j * Math.PI) / 2;
       const r = 150 * easeOut(wave);
-      trace(c, boltPath(x + Math.cos(ang) * r * 0.75, y + Math.sin(ang) * r * 0.75, x + Math.cos(ang) * (r + 78), y + Math.sin(ang) * (r + 50), 16, 130 + j + Math.floor(beat / 5)));
+      trace(c, boltPath(x + Math.cos(ang) * r * 0.95, y + Math.sin(ang) * r * 0.55, x + Math.cos(ang) * (r + 95), y + Math.sin(ang) * (r + (ang > Math.PI ? 50 : 14)), 16, 130 + j + Math.floor(beat / 5)));
       strokeLight(c, GOLD, "#FFFBEA", 2, a, 6);
     }
   }
@@ -1344,6 +1368,11 @@ function paintLoss(c: Ctx, s: StormState, killer: { th: StormThreat; i: number }
   paintKiller(c, killer, s, x, y, p, beat, still);
   const broken = span(p, 0.2, 0.26);
   if (broken < 1) drawSpark(c, x, y, beat, still, 1 - broken);
+  paintLossArcs(c, cause, x, y, p, beat);
+  roundAbout(c, x, y, () => paintBreak(c, x, y, p));
+}
+/** The blow and what the ring breaks into. */
+function paintBreak(c: Ctx, x: number, y: number, p: number): void {
   const blow = pulse(p, 0.03, 0.08, 0.2, 0.32);
   if (blow > 0) {
     glow(c, x, y, 90, RED, 0.6 * blow);
@@ -1353,7 +1382,6 @@ function paintLoss(c: Ctx, s: StormState, killer: { th: StormThreat; i: number }
     flare(c, x, y, 34, 84, 9, "#E83A5E", blow);
     flare(c, x, y, 26, 34, 7, "#FFF3E4", blow);
   }
-  paintLossArcs(c, cause, x, y, p, beat);
   shards(c, x, y, 58, 210, span(p, 0.22, 0.62), 811, ["#FFE7A8", "#FFD27A", "#E9BE68"], 1.25, 50);
   shards(c, x, y, 26, 150, span(p, 0.22, 0.6), 823, ["#FF3F68", "#FF7C98"], 1);
   shards(c, x, y, 16, 240, span(p, 0.34, 0.9), 829, ["#C23150", "#8E2440"], 0.8, 120);

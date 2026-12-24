@@ -10,6 +10,7 @@
  */
 import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import { WIN_SCORE } from "@/lib/roundEnd/types";
 
 import { reducedMotion } from "./art.renderer";
 import { CB_CLUTCH_DEN, CB_CLUTCH_NUM, CB_CMAX, CB_LIGHTS, CB_SEAL_TICKS, CB_SURGE_TICKS, cbMult, cbNum, cbPhase, cbValue } from "./chargebank";
@@ -799,7 +800,7 @@ function paintBank(c: Ctx, L: CbLook2, pad: Pad): void {
 
 /** Won at 150 and up (Joe, 24 Dec 2026: a score-only game); lost to the last surge that took anything, else to the clock. */
 export function chargebankOutcome(s: Cb2State): "win" | "surge" | "time" {
-  if (chargebank2Score(s) >= 150) return "win";
+  if (chargebank2Score(s) >= WIN_SCORE) return "win";
   return s.wipes > 0 || s.lostEnd > 0 ? "surge" : "time";
 }
 export function chargebank2HoldMs(s: Cb2State): number {

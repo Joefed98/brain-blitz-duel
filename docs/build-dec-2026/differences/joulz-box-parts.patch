@@ -1,0 +1,87 @@
+diff --git a/src/components/roundEnd/RoundEndBox.tsx b/src/components/roundEnd/RoundEndBox.tsx
+index 455013eb9..08a5f436c 100644
+--- a/src/components/roundEnd/RoundEndBox.tsx
++++ b/src/components/roundEnd/RoundEndBox.tsx
+@@ -86,8 +86,8 @@ export default function RoundEndBox({
+ }) {
+   const achieved = useGameDef(puzzle.type)?.achieved;
+   const values = useMemo(
+-    () => boxValues(puzzle, result, achieved, definition.boxParts),
+-    [puzzle, result, achieved, definition.boxParts],
++    () => boxValues(puzzle, result, achieved, definition.boxParts, definition.line),
++    [puzzle, result, achieved, definition.boxParts, definition.line],
+   );
+   const pending = values.score === null;
+   const { t, arrived } = useCount(!pending, still, countLength(values.parts.length));
+diff --git a/src/components/roundEnd/boxValues.ts b/src/components/roundEnd/boxValues.ts
+index 47a808947..5c270eddb 100644
+--- a/src/components/roundEnd/boxValues.ts
++++ b/src/components/roundEnd/boxValues.ts
+@@ -11,6 +11,7 @@ import {
+ import { revealShown } from "@/components/duel/ArcadeReveal";
+ import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
+ import type { ArcadeRevealData } from "@/lib/arcade/reveal";
++import { ARCADE_STANDARD } from "@/lib/arcade/standard";
+ import { engineScoreLines } from "@/lib/duel/engineBreakdown";
+ import { partialProgressNote } from "@/lib/duel/partialCredit";
+ import { storedScoreParts } from "@/lib/duel/puzzleScoreRev";
+@@ -84,6 +85,21 @@ function engineRows(
+   };
+ }
+ 
++/** An arcade game whose reveal is its own component: the standard's parts, stored as `part_<key>`, by the stamp it was dealt on. */
++function standardRows(puzzle: PuzzleData, result: RoundEndResult): BreakdownRow[] {
++  const entry = ARCADE_STANDARD[puzzle.type];
++  const like = puzzle as unknown as Record<string, unknown>;
++  const rev = entry?.spec ? like[entry.spec.field] : undefined;
++  if (!entry || typeof rev !== "number") return [];
++  const spec = entry.specFor ? entry.specFor(rev) : rev >= (entry.from ?? entry.spec!.rev) ? entry.spec : null;
++  return (spec?.parts ?? []).flatMap((p) => {
++    const points = result.extra?.[`part_${p.key}`];
++    return typeof points === "number"
++      ? [{ kind: "part", name: p.label, points, max: p.max, line: "", detail: null } satisfies BreakdownRow]
++      : [];
++  });
++}
++
+ function timeFact(puzzle: PuzzleData, result: RoundEndResult): StoredPart[] {
+   const limit = puzzleTimeLimitMs(puzzle);
+   if (!(limit > 0)) return [];
+@@ -119,6 +135,7 @@ export function boxValues(
+   result: RoundEndResult | null,
+   achievedOf: ((puzzle: PuzzleData, answer: string) => Achieved | null) | undefined,
+   names?: readonly string[],
++  lineOf?: (puzzle: PuzzleData, answer: string) => string | null,
+ ): BoxValues {
+   if (!result) return { score: null, waiting: "Scoring…", parts: [], line: "" };
+   if (result.offline) {
+@@ -149,6 +166,7 @@ export function boxValues(
+         facts: [] as StoredPart[],
+       }
+     : engineRows(puzzle, result);
++  if (!engine && !puzzleParts) read.rows = standardRows(puzzle, result);
+   const progress =
+     puzzleParts?.kind === "partial" ? partialProgressNote(puzzle, result.extra) : null;
+   const facts = [
+@@ -168,6 +186,8 @@ export function boxValues(
+       line: line.replace(/\s*\([^)]*\)/g, "").trim(),
+     };
+   }
++  const own = lineOf?.(puzzle, result.answer);
++  if (own) return { score, waiting: "", parts, line: own };
+   const achieved = correct ? null : safeAchieved(achievedOf, puzzle, result.answer);
+   const line = verdictLine(
+     correct,
+diff --git a/src/lib/roundEnd/types.ts b/src/lib/roundEnd/types.ts
+index a9e484f8e..70f0064d6 100644
+--- a/src/lib/roundEnd/types.ts
++++ b/src/lib/roundEnd/types.ts
+@@ -52,6 +52,8 @@ interface RoundEndCommon {
+    * as stored. Names only: a figure is never written here.
+    */
+   boxParts?: readonly string[];
++  /** The box's result line in the game's own words, read from the stored run. Left out: the reveal's verdict line. */
++  line?: (puzzle: PuzzleData, answer: string) => string | null;
+ }
+ 
+ export interface ArcadeRoundEnd<S = unknown> extends RoundEndCommon {

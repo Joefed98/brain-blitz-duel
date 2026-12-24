@@ -18,7 +18,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  CIRCUIT_REV_DEALT, CT_CHECKPOINT_INTERVAL, CT_COLS, CT_DX, CT_DY, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_OPP, CT_ROWS, ctAccepts, ctAhead, ctCheckpoint, ctExitFor, ctIndex, ctOnBoard,
+  CIRCUIT_REV_DEALT, CIRCUIT_REV_WIRE, CT_CHECKPOINT_INTERVAL, CT_COLS, CT_DX, CT_DY, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_OPP, CT_ROWS, ctAccepts, ctAhead, ctCheckpoint, ctExitFor, ctIndex, ctOnBoard,
   type CtState,
 } from "@/lib/arcade/circuit";
 import {
@@ -28,7 +28,7 @@ import {
 import { circuitTraceOf, type CircuitTrace } from "@/lib/duel/circuitTrace";
 import { CIRCUIT_TIME_MS, circuitDealOf, encodeCircuitRun, type CircuitResult } from "@/lib/duel/circuit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
-import { CIRCUIT_FINISH_LOSS_MS, CIRCUIT_FINISH_WIN_MS, circuit2End } from "@/lib/arcade/circuit2.renderer";
+import { CIRCUIT_FINISH_LOSS_MS, CIRCUIT_FINISH_WIN_MS } from "@/lib/arcade/circuit2.renderer";
 import { CircuitBox } from "@/components/joulz/CircuitBox";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import type { CircuitPuzzleData } from "@/lib/duel/types";
@@ -421,7 +421,7 @@ export const circuitPuzzleParts = {
   revealHeading: "Your run",
   /** The finish is drawn by circuit2.renderer.ts on the round end's moment; circuitRev 1's rounds end as they did. */
   roundEnd: arcadeRoundEnd<CtState>({
-    outcome: (s) => (s.ended === 2 ? { result: "loss", cause: circuit2End(s) } : { result: "win" }),
+    outcome: (s) => (s.rev < CIRCUIT_REV_WIRE ? null : s.ended === 2 ? { result: "loss", cause: "burnout" } : { result: "win" }),
     finishMs: { win: CIRCUIT_FINISH_WIN_MS, loss: CIRCUIT_FINISH_LOSS_MS },
     Box: CircuitBox,
   }),

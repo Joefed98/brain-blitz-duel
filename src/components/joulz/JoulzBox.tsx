@@ -11,7 +11,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 
 /** How long an arriving box takes to light, and to settle once its count has landed. */
 const ARRIVE_MS = 1100;
-const SETTLE_MS = 700;
+const SETTLE_MS = 170;
 
 function frameOf(box: PerformanceBox, t: number, lit: number): JoulzBoxFrame {
   const { shown, value } = box.score;
@@ -127,7 +127,7 @@ export function BoxLine({ box, x, y, width, size = 14.5, colour, lit }: { box: P
   const font = Math.max(12, Math.min(size, fits));
   return (
     <p
-      className="absolute flex items-center justify-center text-center transition-opacity duration-300 motion-reduce:transition-none"
+      className="absolute flex items-center justify-center text-center transition-opacity duration-150 motion-reduce:transition-none"
       style={{ left: x - width / 2, top: y, width, height: 34, transform: "translateY(-50%)", color: colour, fontSize: font, lineHeight: 1.15, fontWeight: 700, opacity: lit ? 1 : 0 }}
     >
       {box.line}
@@ -144,10 +144,13 @@ export function BoxButton({ box, x, y, width, height, size = 16, colour, lit }: 
       className="absolute flex items-center justify-center whitespace-nowrap rounded-xl transition-transform active:scale-95 motion-reduce:transition-none"
       style={{ left: x, top: y, width, height, color: colour, fontSize: size, fontWeight: 900, background: "transparent" }}
     >
-      <span className="transition-opacity duration-300 motion-reduce:transition-none" style={{ opacity: lit ? 1 : 0.35 }}>{box.button.label}</span>
+      <span className="transition-opacity duration-150 motion-reduce:transition-none" style={{ opacity: lit ? 1 : 0.35 }}>{box.button.label}</span>
     </button>
   );
 }
 
 /** A part's figure as it shows now, or nothing while the score has not arrived. */
 export const partFigure = (part: BoxPart | undefined): string => (part && part.shown !== null ? String(part.shown) : "");
+/** What a part says: its figure, or a stored fact in words ("53 s of 120") at a size its place can hold. */
+export const partSays = (part: BoxPart, size: number, words = 14): { text: string; size: number; hidden: boolean } =>
+  part.shown !== null ? { text: String(part.shown), size, hidden: false } : { text: part.text, size: Math.min(size, words), hidden: part.text === "" };

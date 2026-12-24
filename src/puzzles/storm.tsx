@@ -17,7 +17,7 @@ import {
   drawStormRunPicture, drawStormTimeline, STORM_ARENA_H, STORM_BG, STORM_RUN_COLOURS, STORM_STAGE_PATH, STORM_TIMELINE_H, STORM_WORLD_H, STORM_WORLD_W, stormArtGame, stormEndHoldMs, stormScene,
   stormSceneKey,
 } from "@/lib/arcade/storm.renderer";
-import { STORM_FINISH_LOSS_MS, STORM_FINISH_WIN_MS, stormKiller, stormThreatCause } from "@/lib/arcade/storm2.renderer";
+import { STORM_FINISH_LOSS_MS, STORM_FINISH_WIN_MS } from "@/lib/arcade/storm2.renderer";
 import { StormBox } from "@/components/joulz/StormBox";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
@@ -184,12 +184,6 @@ function StormLegend({ name, label, children }: { name: string; label: string; c
       {label}
     </span>
   );
-}
-
-/** What struck the last hit, by the names of the signed finishes. */
-function stormLossCause(s: StormState): string {
-  const by = stormKiller(s);
-  return by ? stormThreatCause(by.th) : "struck";
 }
 
 /** The nearest ancestor that scrolls (the reveal's body column), else the page. */
@@ -368,7 +362,7 @@ export const stormPuzzleParts = {
   revealHeading: "Your run",
   /** The finish is drawn by storm2.renderer.ts on the round end's moment; stormRev 1's rounds end as they did. */
   roundEnd: arcadeRoundEnd<StormState>({
-    outcome: (s) => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? stormLossCause(s) : "clock" }),
+    outcome: (s) => (s.rev !== STORM_REV_SURVIVAL ? null : s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? "struck" : "clock" }),
     finishMs: { win: STORM_FINISH_WIN_MS, loss: STORM_FINISH_LOSS_MS },
     Box: StormBox,
   }),
