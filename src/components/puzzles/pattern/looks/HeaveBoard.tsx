@@ -234,7 +234,7 @@ class Painter implements LookPainter<HeaveBoardProps> {
     const { crates, targets, gates, stuck, held, missed } = props, m = Math.min(cw, ch);
     const empty = targets.filter((cell) => !crates.includes(cell));
     const dim = loss === null ? 0 : easeInOut(between(loss, 0, 620));
-    if (dim > 0) this.shade(ctx, 0.3 * dim);
+    if (dim > 0) this.dusk(ctx, dim);
     for (const g of gates) this.shutter(ctx, g, now, 0);
     crates.forEach((cell, i) => {
       const home = targets.includes(cell) && !this.slides.has(i), [x, y] = this.at(cell);
@@ -288,6 +288,30 @@ class Painter implements LookPainter<HeaveBoardProps> {
   private shade(ctx: art.Ctx, alpha: number): void {
     ctx.fillStyle = `rgb(26 12 24 / ${alpha})`;
     ctx.fillRect(0, 0, this.w, this.h);
+  }
+
+  /** The loss's own light: the brick goes down, and a pool stays on the floor round the shutter (else the room's middle). */
+  private dusk(ctx: art.Ctx, dim: number): void {
+    const { cw, ch, w, h } = this, { walls, gates, cols } = this.props;
+    const [gx, gy] = gates[0] ? this.at(gates[0].cell) : [w / 2 - cw / 2, h / 2 - ch / 2];
+    const x = gx + cw / 2, y = gy + ch / 2, pool = ctx.createRadialGradient(x, y, 0, x, y, Math.max(w, h) * 0.62);
+    pool.addColorStop(0, "rgb(26 12 24 / 0)");
+    pool.addColorStop(0.35, `rgb(26 12 24 / ${0.1 * dim})`);
+    pool.addColorStop(1, `rgb(26 12 24 / ${0.46 * dim})`);
+    ctx.save();
+    const floor = new Path2D(), brick = new Path2D();
+    brick.rect(0, 0, w, h);
+    for (let cell = 0; cell < cols * cols; cell++) {
+      if (walls.includes(cell)) continue;
+      const [fx, fy] = this.at(cell);
+      floor.rect(fx, fy, cw, ch);
+      brick.rect(fx, fy, cw, ch);
+    }
+    ctx.fillStyle = `rgb(26 12 24 / ${0.36 * dim})`;
+    ctx.fill(brick, "evenodd");
+    ctx.fillStyle = pool;
+    ctx.fill(floor);
+    ctx.restore();
   }
 
   /** 3.2 s: the room goes quiet; what still holds a shutter lights its cable, and the bare marks and crates left over glow. */
@@ -399,7 +423,7 @@ class Painter implements LookPainter<HeaveBoardProps> {
     const unit = Math.min(w, h) / 386;
     [0.19, 0.5, 0.81].forEach((at, k) => {
       const on = between(ms, 800 + k * 330, 900 + k * 330), beam = swell(ms, 800 + k * 330, 1150 + k * 330, 3500, 0.34);
-      art.drawLamp(ctx, w * at, 11 * unit, 55 * unit, 6.5 * unit, h * (0.2 + 0.72 * Math.min(1, beam * 1.4)), on, beam);
+      art.drawLamp(ctx, w * at, 11 * unit, 57 * unit, 8 * unit, h * (0.2 + 0.72 * Math.min(1, beam * 1.4)), on, beam);
     });
     const warm = clamp(flood);
     if (warm > 0) {

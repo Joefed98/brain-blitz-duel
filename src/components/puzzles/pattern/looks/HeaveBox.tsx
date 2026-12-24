@@ -14,7 +14,7 @@ export function HeaveBox() {
       {box.parts.map((part) => (
         <p key={part.name} className="hv-box-slat hv-box-part">
           <span>{part.name}</span>
-          <b>{part.shown ?? ""}</b>
+          <b data-words={part.value === null || undefined}>{part.text}</b>
         </p>
       ))}
       {/* A round with one part still has its lid's full height: hazard-painted slats stand where rows would. */}

@@ -9,7 +9,9 @@ import { ArrowPad, useSwipe } from "@/components/puzzles/GridDrag";
 import { WarehouseBoard, pushRoomSettleEnd } from "@/components/puzzles/pattern/pushArt";
 import { HeaveBoard } from "@/components/puzzles/pattern/looks/HeaveBoard";
 import { HeaveBox } from "@/components/puzzles/pattern/looks/HeaveBox";
-import { LookStage, PlayActions, PlayButton, PlayCount } from "@/components/puzzles/pattern/looks/LookStage";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { PlayActions, PlayCount } from "@/components/frame/Placement";
+import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
 import { useLookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { BOARD_FINISH_REDUCED_MS, BOARD_WIN_MS } from "@/lib/frame/puzzleFrame";
@@ -276,8 +278,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   const [held, setHeld] = useState<"worker" | number | null>(null);
   const heldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (heldTimer.current && clearTimeout(heldTimer.current)), []);
+  const ending = useLookFinish("push", !shutters);
   const step = (dir: SlideDir) => {
-    if (locked || submitted.current || full || replay.solved) return;
+    if (locked || submitted.current || full || replay.solved || ending) return;
     const result = movePusher(replay.state, dir, new Set(walls), shutters);
     if (!result.moved) {
       // The push would shut a shutter on something: ring what is in the way for a moment.
@@ -308,7 +311,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     setMoves((current) => [...current, dir]);
   };
 
-  const swipe = useSwipe(step, { disabled: locked || full || replay.solved });
+  const swipe = useSwipe(step, { disabled: locked || full || replay.solved || ending !== null });
 
   const undo = () => setMoves((current) => current.slice(0, -1));
   // pushRev 4: an Undo puts the last step back and is logged, costing a move (the "+1 move" chip pops).
@@ -340,7 +343,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   useGameKeys((kind, key, event) => {
     const used = key === "z" || key === "Backspace" || key === "r";
     if (!used || kind !== "down" || event.repeat) return used;
-    if (locked || full || replay.solved || !moves.length) return true;
+    if (locked || full || replay.solved || ending || !moves.length) return true;
     if (undoCosts && !log?.kept.length) return true;
     if (key === "r") resetMoves();
     else undoMove();
@@ -376,11 +379,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   useEffect(() => {
     if (undoCosts && !shutters && replay.solved) startWin(prefersReducedMotion());
   }, [undoCosts, shutters, replay.solved, startWin]);
-  const ending = useLookFinish(
-    "push",
-    HEAVE_FINISH_MS,
-    (kind) => kind === "loss" && soundCue("push.lost"),
-    shutters ? undefined : undoCosts
+  useBoardFinish(
+    undoCosts && !shutters
       ? {
           win: (ctx) => {
             startWin(ctx.reduced);
@@ -423,7 +423,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
 
   if (puzzle.type !== "push") return null;
 
-  const idle = locked || full || replay.solved;
+  const idle = locked || full || replay.solved || ending !== null;
   if (shutters)
     return (
       <LookStage
@@ -450,8 +450,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
               <ArrowPad modeSwitch={false} onPress={step} disabled={idle} />
             </div>
             <PlayActions>
-              <PlayButton icon="undo" label="Undo" disabled={idle || !log?.kept.length} onClick={undoMove} data-push-dock="undo" />
-              <PlayButton icon="reset" label="Reset" disabled={idle || !log?.kept.length} onClick={resetMoves} data-push-dock="reset" />
+              <CornerButton icon="undo" label="Undo" disabled={idle || !log?.kept.length} onClick={undoMove} data-push-dock="undo" />
+              <CornerButton icon="reset" label="Reset" disabled={idle || !log?.kept.length} onClick={resetMoves} data-push-dock="reset" />
             </PlayActions>
           </>
         }
