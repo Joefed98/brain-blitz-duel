@@ -1,8 +1,26 @@
 # Moon Climb: ricoRev 5's lines, limits and levels (D5, 23 Nov 2026)
 
+## ricoRev 10 (the bigger Captain, 24 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`ricoRev 10`** (`MOON_REV_HERO`, `src/lib/arcade/moonRace.ts`): ricoRev 9's
+race with a wider body, asked for by Joe so that the Captain can be drawn nearer his signed size, braced on the wall.
+
+- **The body** is a box 44 by 52 px, 26 by 52 on ricoRev 9 (`MOON_HERO_BODY`).
+- **What gives way to it, and nothing else:** the shurikens' lanes are 582 px apart, 420 on ricoRev 9, by as much as he is
+  wider to what crosses from the side. Blades, ledges, vines, lanterns, jumps, knock-downs, targets and the score are
+  ricoRev 9's.
+- **Why not taller:** a blade passes over or under him, so any height makes every blade harder. At 64 px tall the planned
+  average player lost 10 to 30 points on Normal and Expert, however far apart the blades stood.
+- **How it plays:** the practice players' mean scores (average, good, near-perfect), ricoRev 9 then ricoRev 10: Normal on 24
+  towers 150, 172, 194 then 144, 171, 196; Expert on 84 towers 88, 116, 176 then 85, 121, 172. Hits a run are within 0.5.
+- **The deal** (`scripts/moon-hero-deal.ts`, `src/lib/duel/moonDealV10.server.ts`): 739 towers (139, 200, 200, 200), each
+  proved for exactly 200 through the server's grade by ricoRev 9's own rule.
+- Pinned (`ricoPreHero`), rooms deal ricoRev 9, which replays and scores exactly as before
+  (`scripts/fixtures/action-hero-legacy.json.gz`, 96 runs recorded before the change).
+
 ## ricoRev 9 (the race to the summit, 22 Dec 2026)
 
-Rooms, practice, rated play and the Daily deal **`ricoRev 9`** (`MOON_REV_RACE`, `src/lib/arcade/moonRace.ts`), built from
+Rooms, practice, rated play and the Daily dealt **`ricoRev 9`** until 24 Dec 2026 (`MOON_REV_RACE`, `src/lib/arcade/moonRace.ts`), built from
 `docs/gameplay/games/ricochet.md`. Every player climbs the same tower and the round ranks by the verified finish time.
 Scrolls, Flow points, paid lantern rides, warps, coins and Overcharge are gone. Older stamps deal (`ricoPreRace` and the
 earlier pins), replay and score exactly as before. All the trial values are in `MR` and `MOON_RACE_LEVELS`.
