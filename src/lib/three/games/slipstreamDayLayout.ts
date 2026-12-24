@@ -42,6 +42,8 @@ export function daySeat(s: number): { d: number; y: number } {
   return { d: Math.cos(ss3dFrame(s, 1).bank) * DAY_W + 0.6, y: dayOn(s, DAY_W)[1] + 0.25 };
 }
 
+/** The widest picture (width over height) his place is a share of: every phone's play area is narrower. */
+const DAY_WIDEST = 0.75;
 export const DAY_CAM = {
   back: 4.2, up: 3.6, ahead: 9, fov: 62, short: 0.9, near: 0.1, far: 900,
   /** Signed with him 2.75 m up the banking; the camera follows a climb, and most of a lane change. */
@@ -66,8 +68,9 @@ export function dayPose(s: number, e: number, aspect: number, ease: DayEase = { 
   target[1] -= tall ? 0.9 + 0.35 * bend : 1.4 + 0.7 * bend;
   const r = 0.12 + 0.36 * bend, n = f.normal;
   const pose: CameraPose = { eye: at(-c.back + ease.tow * 0.25, 0.05, c.up), target, up: [n[0] * r, 1 - r + n[1] * r, n[2] * r], fovY: c.fov * (tall ? 1 : c.short) + 3.5 * ease.sprint + 4 * ease.swoop, near: c.near, far: c.far };
-  // He holds his place across the picture: the look turns until he does.
-  const rides = c.x0 + (c.x1 - c.x0) * Math.min(1, Math.max(0, (e - SV_IN_E) / (c.at - SV_IN_E))), want = rides + (Math.min(rides, c.xEnd) - rides) * (ease.end ?? 0), me = dayOn(s, e, 0.9);
+  // He holds his place across the picture: the look turns until he does. On a picture wider than any phone's (the computer
+  // layout) that place is measured in a phone's width about the middle, clear of the panels at its sides.
+  const inner = Math.min(1, DAY_WIDEST / aspect), place = c.x0 + (c.x1 - c.x0) * Math.min(1, Math.max(0, (e - SV_IN_E) / (c.at - SV_IN_E))), rides = 0.5 + (place - 0.5) * inner, want = rides + (0.5 + (Math.min(place, c.xEnd) - 0.5) * inner - rides) * (ease.end ?? 0), me = dayOn(s, e, 0.9);
   for (let i = 0; i < 3; i++) {
     const miss = project(cameraMatrices(pose, 1000 * aspect, 1000), me).x / (1000 * aspect) - want, turn = miss * 2 * Math.tan((pose.fovY * Math.PI) / 360) * aspect * 13.2;
     for (let j = 0; j < 3; j++) target[j]! += f.across[j]! * turn;

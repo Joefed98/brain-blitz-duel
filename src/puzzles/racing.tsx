@@ -29,7 +29,7 @@ import {
   type RacingState,
 } from "@/lib/arcade/racing";
 import {
-  drawRacingPlay, setRacingLargeScreen,
+  drawRacingPlay, setRacingDealtCircuit, setRacingLargeScreen,
   racingAmbient,
   racingSceneFor,
   racingSteerThrow,
@@ -175,6 +175,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // racingRev 6's push-to-pass: the button (or the space bar) asks, and the next tick sends it as its own input, then
   // the stick's last place again, so nothing the thumb holds is lost.
   const v6 = (data?.racingRev ?? 1) >= RACING_REV_6;
+  // The computer layout's backdrop beside the world is the dealt circuit's own.
+  const circuitSeed = v6 && data ? data.seed : null;
+  useEffect(() => {
+    setRacingDealtCircuit(circuitSeed);
+    return () => setRacingDealtCircuit(null);
+  }, [circuitSeed]);
   const [pushLook, setPushLook] = useState<PushLook>("ready");
   const pushAsked = useRef(false);
   const stickBack = useRef(false);

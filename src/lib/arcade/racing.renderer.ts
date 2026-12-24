@@ -56,7 +56,7 @@ import {
 } from "./racingFx.renderer";
 import { lookKey, NO_LOOK, type GameLook } from "./skins/look";
 import { skinReducedMotion, skinTime } from "./skins/motion.renderer";
-import { drawRacing6Flat, type FlatRival } from "./racing6Flat.renderer";
+import { drawRacing6Flat, racing6Backdrop, type FlatRival } from "./racing6Flat.renderer";
 import { end6Rival } from "@/lib/three/games/racing6Layout";
 import { LAT_M, S_M } from "@/lib/three/games/racing3dLayout";
 import {
@@ -2088,6 +2088,12 @@ function paintRacingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): 
   }
   const x0 = view.left;
   const w = view.right - view.left;
+  if (dealtPlace !== null && largeScreen) {
+    // racingRev 6 beside the capped world: the dealt circuit's own sky and ground, its horizon level with the world's.
+    const tall = view.bottom - view.top, k = Math.min(1.5, view.scale || 1);
+    const still = racing6Backdrop(dealtPlace, Math.round(w * k), Math.round(tall * k), (RACING6_HORIZON * H - view.top) * k);
+    if (still) return void ctx.drawImage(still, x0, view.top, w, tall);
+  }
   const sky = ctx.createLinearGradient(0, 0, 0, HORIZON + 20);
   sky.addColorStop(0, "#2C2F5E");
   sky.addColorStop(0.28, "#6B4778");
@@ -2115,6 +2121,13 @@ function paintRacingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): 
 let largeScreen = false;
 export function setRacingLargeScreen(on: boolean): void {
   largeScreen = on;
+}
+/** The circuit dealt to a racingRev 6 play screen (its own sky and ground stand beside the world on the computer layout). */
+let dealtPlace: number | null = null;
+/** Where the signed chase camera puts the horizon, down the world. */
+const RACING6_HORIZON = 0.198;
+export function setRacingDealtCircuit(seed: number | null): void {
+  dealtPlace = seed === null ? null : racingCircuitOf(seed);
 }
 
 /** The ambient layer the play screen hands racingAmbient, kept so the world's own frames repaint it (display only). */

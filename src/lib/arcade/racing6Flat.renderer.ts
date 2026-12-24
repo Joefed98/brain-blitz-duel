@@ -267,6 +267,33 @@ const sheetOf = (place: number): HTMLCanvasElement | null => flatSheet(RACING_FL
 /** Asks for a circuit's pictures ahead of the lights. */
 export const loadRacingFlat = (seed: number): void => void sheetOf(racingCircuitOf(seed));
 
+/** Each circuit's still backdrop beside the capped world on the computer layout, kept by size. */
+let behindWorld: { key: string; c: HTMLCanvasElement } | null = null;
+/** The dealt circuit's sky over its own ground, standing still: `w` by `h` px, its horizon `horizon` px down. */
+export function racing6Backdrop(place: number, w: number, h: number, horizon: number): HTMLCanvasElement | null {
+  const img = sheetOf(place), L = LOOK[place]!, key = `${place}|${w}x${h}|${horizon.toFixed(1)}|${img ? 1 : 0}`;
+  if (behindWorld?.key === key) return behindWorld.c;
+  if (typeof document === "undefined" || w < 1 || h < 1) return null;
+  const [r, g0, b] = L.fog;
+  const c = tile(w, h, (g) => {
+    g.fillStyle = `rgb(${r},${g0},${b})`;
+    g.fillRect(0, 0, w, h);
+    if (img) {
+      const [sx, sy, sw, sh, , ay] = (RACING_FLAT[NAMES[place]!] as Record<string, FlatCut>)["sky"]! as unknown as readonly [number, number, number, number, number, number];
+      // The strip's own top row runs on up; its foot goes under the ground.
+      const k = Math.max(w / (sw * 0.45), horizon / ay), cut = Math.min(sw, w / k);
+      g.drawImage(img, sx + sw * 0.1, sy + 0.5, cut, sh - 1, 0, horizon - ay * k, w, sh * k);
+    }
+    const q = g.createLinearGradient(0, horizon, 0, h);
+    q.addColorStop(0, tone(place, L.out[0], 300));
+    q.addColorStop(0.3, tone(place, L.out[0], 40));
+    q.addColorStop(1, tone(place, L.out[1], 0));
+    g.fillStyle = q;
+    g.fillRect(0, horizon, w, h - horizon);
+  });
+  behindWorld = { key, c };
+  return c;
+}
 let kick = 0, kickTick = -1;
 /** The camera this frame, as the 3D view's (racing6View.ts), without its small easings. */
 export function flat6Camera(state: Readonly<RacingState>, w: number, h: number, over = false, still = false): CameraMatrices {
