@@ -52,12 +52,17 @@ import { binTossSounds } from "@/lib/fx/gameSounds";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { SceneFoot } from "@/components/puzzles/SceneFoot";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { FlickMeter, flickAngle } from "@/lib/arcade/flick";
 import { BINTOSS_REV_COMEBACK, BINTOSS_REV_FLICK, SW12_DIR_MAX, SW12_SPEED_MAX, SW12_SPEED_MIN, SW_CALL_MAX, SW_H0, SW_INPUT_FLICK, SW_INPUT_THROW, SW_READY, swInit, swLevelOf, type SwState } from "@/lib/arcade/swish10";
-import { drawSwishWorld, swBarHeight, swCallChips, swishArtGame, swItemUnder, swNewView, swSetupNow, swTapItem, swWorldCamera } from "@/lib/arcade/swish10.renderer";
+import { swBarHeight, swCallChips, swishArtGame, swNewView, swSetupNow, swTapItem, swWorldCamera } from "@/lib/arcade/swish10.renderer";
+import { drawSwishLook, SWISH_LOOK_ART, swLookItemUnder, SW_FINISH_MS, swOutcome, swResultLine, swSignedLook, swWon } from "@/lib/arcade/swishLook.renderer";
+import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
+import { SwishBox } from "@/components/puzzles/boxes/SwishBox";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { swDragThrow, swScene, swScreen } from "@/lib/arcade/swishLayout";
 import { swish10Sounds } from "@/lib/fx/gameSounds";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
@@ -67,14 +72,18 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 const SW_BOX_W = 390;
 const SW_BOX_H = 792;
 
-/** The comeback's intro still: throw 1 of a Normal deal, the ball in hand (the world alone, no words at card size). */
+/** The signed look's pictures (public/sports/swish/). */
+const SWISH_ART = { game: "swish", names: SWISH_LOOK_ART } as const;
+
+/** The intro still: throw 1 of a Normal deal in the signed office, the paper in hand. */
 function IntroExample() {
   const view = useRef(swNewView("normal")).current;
   return (
     <CardStill
       width={SW_BOX_W}
       height={SW_BOX_H}
-      draw={(ctx, size) => drawSwishWorld(ctx, { ...swInit(2, "normal", BINTOSS_REV_FLICK), tick: 60 }, { width: size.width, height: size.height + swBarHeight(size.height) }, view)}
+      art={SWISH_ART}
+      draw={(ctx, size) => drawSwishLook(ctx, { ...swInit(2, "normal", BINTOSS_REV_FLICK), tick: 60 }, size, view)}
       caption="Tap an object to call it, then flick the ball at it to bounce it into the bucket."
     />
   );
@@ -184,6 +193,7 @@ function SwishFlickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   const game = useRef(swishArtGame(view, data?.binRev ?? BINTOSS_REV_FLICK, data?.swCalls)).current;
   const meter = useRef(new FlickMeter()).current;
   const down = useRef<{ x: number; y: number; far: number } | null>(null);
+  useEffect(() => preloadSportsSprites(SWISH_ART.game, SWISH_ART.names), []);
 
   const pointer = (kind: "down" | "move" | "up", wx: number, wy: number, at: number): PointerPayload | null => {
     const x = (wx * view.size.width) / SW_BOX_W;
@@ -193,7 +203,7 @@ function SwishFlickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
     if (kind === "down") {
       down.current = { x, y, far: 0 };
       meter.start(x, y, at);
-      view.held = s.phase === SW_READY && swItemUnder(s, view.size, x, y) === null;
+      view.held = s.phase === SW_READY && swLookItemUnder(s, view.size, x, y) === null;
       return null;
     }
     const d = down.current;
@@ -208,7 +218,7 @@ function SwishFlickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
     view.held = false;
     if (s.phase !== SW_READY) return null;
     if (d.far < TAP_PX) {
-      const item = swItemUnder(s, view.size, d.x, d.y);
+      const item = swLookItemUnder(s, view.size, d.x, d.y);
       if (item !== null) swTapItem(s, view, item);
       return null;
     }
@@ -216,56 +226,63 @@ function SwishFlickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
     if (!flick) return null;
     const dir = flickAngle(flick.vx, flick.vy);
     // Speed in play-area widths, so the same flick throws the same on every phone.
-    const speed = Math.round((flick.speed / view.size.width) * 1000);
+    // (The pace is read in the box the stage has always measured it in, so no screen's flick changed with the look: down to the home bar, not under it.)
+    const pace = Math.hypot((flick.vx * SW_BOX_W) / view.size.width, (flick.vy * SW_BOX_H) / (view.size.height - (view.foot ?? 0)));
+    const speed = Math.round((pace / SW_BOX_W) * 1000);
     if (speed < SW12_SPEED_MIN || Math.abs(dir) > SW12_DIR_MAX) return null;
     return { k: SW_INPUT_FLICK, a: dir, b: Math.min(SW12_SPEED_MAX, speed), c: view.call, d: 0 };
   };
 
   return (
-    <ArcadeCanvasStage
-      diagKey="bintoss"
-      endHoldMs={() => ACTION_HOLD}
-      label={`${gameDisplayName("bintoss")}: tap an object to call it, then flick the ball`}
-      background="#1a1020"
-      fitWorld
-      portraitFill
-      fillSlot
-      seed={data?.seed ?? 1}
-      enabled={data !== null}
-      locked={locked}
-      worldW={SW_BOX_W}
-      worldH={SW_BOX_H}
-      game={game}
-      view3d="bintoss"
-      sounds={swish10Sounds}
-      checkpoint={binTossCheckpoint}
-      interval={BINTOSS_CHECKPOINT_INTERVAL}
-      encodeRun={encodeBinTossRun}
-      discrete
-      inputKind={SW_INPUT_FLICK}
-      pointer={pointer}
-      cancelPointer={() => {
-        down.current = null;
-        view.held = false;
-      }}
-      keys={(kind, key, send, state) => {
-        // Number keys tap the objects, left to right; Space flicks straight on at a middle speed.
-        const s = state as SwState;
-        if (/^[1-3]$/.test(key)) {
-          if (kind === "down" && s.phase === SW_READY && !s.ended) {
-            const order = swSetupNow(s).items.map((it, i) => ({ i, x: it.x })).sort((a, b) => a.x - b.x);
-            const item = order[Number(key) - 1];
-            if (item) swTapItem(s, view, item.i);
+    <>
+      <SceneFoot view={view} />
+      <ArcadeCanvasStage
+        diagKey="bintoss"
+        // The finish plays out in the office before the reveal (the shared round end takes this hold over once it runs).
+        endHoldMs={(s) => (swWon(s as SwState) ? SW_FINISH_MS.win : SW_FINISH_MS.loss)}
+        renderAtCanvasSize
+        label={`${gameDisplayName("bintoss")}: tap an object to call it, then flick the ball`}
+        background="#1a1020"
+        fitWorld
+        portraitFill
+        fillSlot
+        seed={data?.seed ?? 1}
+        enabled={data !== null}
+        locked={locked}
+        worldW={SW_BOX_W}
+        worldH={SW_BOX_H}
+        game={game}
+        view3d="bintoss"
+        sounds={swish10Sounds}
+        checkpoint={binTossCheckpoint}
+        interval={BINTOSS_CHECKPOINT_INTERVAL}
+        encodeRun={encodeBinTossRun}
+        discrete
+        inputKind={SW_INPUT_FLICK}
+        pointer={pointer}
+        cancelPointer={() => {
+          down.current = null;
+          view.held = false;
+        }}
+        keys={(kind, key, send, state) => {
+          // Number keys tap the objects, left to right; Space flicks straight on at a middle speed.
+          const s = state as SwState;
+          if (/^[1-3]$/.test(key)) {
+            if (kind === "down" && s.phase === SW_READY && !s.ended) {
+              const order = swSetupNow(s).items.map((it, i) => ({ i, x: it.x })).sort((a, b) => a.x - b.x);
+              const item = order[Number(key) - 1];
+              if (item) swTapItem(s, view, item.i);
+            }
+            return true;
           }
+          if (key !== " ") return false;
+          if (kind === "down" && s.phase === SW_READY && !s.ended) send({ k: SW_INPUT_FLICK, a: 0, b: 4000, c: view.call, d: 0 });
           return true;
-        }
-        if (key !== " ") return false;
-        if (kind === "down" && s.phase === SW_READY && !s.ended) send({ k: SW_INPUT_FLICK, a: 0, b: 4000, c: view.call, d: 0 });
-        return true;
-      }}
-      onSubmit={(answer) => onSubmit(answer)}
-      onDraftAnswer={onDraftAnswer}
-    />
+        }}
+        onSubmit={(answer) => onSubmit(answer)}
+        onDraftAnswer={onDraftAnswer}
+      />
+    </>
   );
 }
 
@@ -728,4 +745,11 @@ export const binTossPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  // The page names no goal, so 150 of the stored 200 is the win; a loss is the last paper thrown ("rim") or the clock.
+  roundEnd: arcadeRoundEnd<SwState>({
+    outcome: (s) => (swSignedLook(s) ? swOutcome(s) : null),
+    finishMs: SW_FINISH_MS,
+    line: (run) => swResultLine(run.extra),
+    Box: SwishBox,
+  }),
 };
