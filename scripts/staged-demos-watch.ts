@@ -102,7 +102,7 @@ async function watch(page: Page, f: StagedFixture, errors: string[]): Promise<Sh
   const first = await read();
   let want = f.log.clips.flatMap((clip, i) => moments(clip, perClip).map((m) => ({ ...m, clip: i, turn: i + 1 })));
   want = want.map((w) => (w.turn < first[0] || (w.turn === first[0] && w.ms < first[2] + 30) ? { ...w, turn: w.turn + n } : w)).sort((a, b) => a.turn - b.turn || a.ms - b.ms);
-  const deadline = Date.now() + 330_000;
+  const deadline = Date.now() + Number(opt("limit") ?? 330) * 1000;
   for (let i = 0; i < want.length; i++) {
     const w = want[i]!;
     for (;;) {
