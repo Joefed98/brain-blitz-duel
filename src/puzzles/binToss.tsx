@@ -58,7 +58,7 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { FlickMeter, flickAngle } from "@/lib/arcade/flick";
 import { BINTOSS_REV_COMEBACK, BINTOSS_REV_FLICK, SW12_DIR_MAX, SW12_SPEED_MAX, SW12_SPEED_MIN, SW_CALL_MAX, SW_H0, SW_INPUT_FLICK, SW_INPUT_THROW, SW_READY, swInit, swLevelOf, type SwState } from "@/lib/arcade/swish10";
 import { swBarHeight, swCallChips, swishArtGame, swNewView, swSetupNow, swTapItem, swWorldCamera } from "@/lib/arcade/swish10.renderer";
-import { drawSwishLook, SWISH_LOOK_ART, swLookItemUnder, SW_FINISH_MS, swOutcome, swSignedLook, swWon } from "@/lib/arcade/swishLook.renderer";
+import { drawSwishLook, SWISH_LOOK_ART, swLookItemUnder, SW_FINISH_MS, swOutcome, swResultLine, swSignedLook, swWon } from "@/lib/arcade/swishLook.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { SwishBox } from "@/components/puzzles/boxes/SwishBox";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
@@ -745,6 +745,7 @@ export const binTossPuzzle: PuzzleDefinition = {
   roundEnd: arcadeRoundEnd<SwState>({
     outcome: (s) => (swSignedLook(s) ? swOutcome(s) : null),
     finishMs: SW_FINISH_MS,
+    line: (run) => swResultLine(run.extra),
     Box: SwishBox,
   }),
 };

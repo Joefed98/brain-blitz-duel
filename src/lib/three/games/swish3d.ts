@@ -35,11 +35,15 @@ import {
 import type { BinTossState } from "@/lib/arcade/binToss";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import {
-  BINTOSS_REV_COMEBACK, BINTOSS_REV_FLICK, SW_BALL_R, SW_BOOKS, SW_CRATE, SW_FAN, SW_FLY, SW_GLASS, SW_GLASS_MID, SW_GLASS_RISE, SW_GLASS_T, SW_ITEMS, SW_LEG_R, SW_PAD, SW_RAIL_Z, SW_RIM_H, SW_RIM_R,
+  BINTOSS_REV_COMEBACK, SW_BALL_R, SW_BOOKS, SW_CRATE, SW_FAN, SW_FLY, SW_GLASS, SW_GLASS_MID, SW_GLASS_RISE, SW_GLASS_T, SW_ITEMS, SW_LEG_R, SW_PAD, SW_RAIL_Z, SW_RIM_H, SW_RIM_R,
   SW_SHOW, SW_DONE, SW_THROWS, swBucketAt, swItemAt, type SwSetup, type SwState,
 } from "@/lib/arcade/swish10";
 import { SW_BOOK_STACK, SW_FAN_HEAD_R, SW_FAN_HEAD_Y, SW_FAN_STAND_H, SW_STOOL_H, drawSwishBackdrop, drawSwishOverlay, drawSwishStreams, swBallPoint, swBarHeight, swLive, swNewView, swWorldCamera } from "@/lib/arcade/swish10.renderer";
 import { createHost, type ThreeHost } from "../host";
+import { loadLook } from "./lookKit3d";
+import { SWISHHALL_3D } from "./swishhall3d.data";
+import { swishHallOn } from "./swishhall3d";
+import { swSignedLook } from "@/lib/arcade/swishLook.renderer";
 import { applyLighting } from "../lighting";
 import { mul, type CameraMatrices } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
@@ -374,14 +378,19 @@ class Swish3dView implements ThreeView<BinTossState> {
 }
 
 export const threeView: ThreeViewModule<BinTossState> = {
-  // Today's stamp wears the signed look (December 2026): the mock-up's own 3D scene, rendered to pieces that
-  // swishLook.renderer.ts draws, so this boardwalk view is only for binRev 10 and 11.
-  supports: (state) => (state.rev ?? 0) >= BINTOSS_REV_COMEBACK && (state.rev ?? 0) < BINTOSS_REV_FLICK,
-  preload: () => Promise.resolve(),
+  // Today's stamp plays in the signed office (swishhall3d.ts); binRev 10 and 11 keep the boardwalk above.
+  supports: (state) => (state.rev ?? 0) >= BINTOSS_REV_COMEBACK,
+  preload: () =>
+    loadLook(SWISHHALL_3D).then(
+      () => undefined,
+      () => undefined,
+    ),
   async create(canvas, state, onLost) {
     if ((state.rev ?? 0) < BINTOSS_REV_COMEBACK) return null;
+    const signed = swSignedLook(state);
+    const parts = signed ? await loadLook(SWISHHALL_3D) : null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
-    return new Swish3dView(host);
+    return parts ? swishHallOn(host, parts) : new Swish3dView(host);
   },
 };

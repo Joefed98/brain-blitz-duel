@@ -14,7 +14,7 @@ import { scoreOutcome, WIN_SCORE, type RoundOutcome } from "@/lib/roundEnd/types
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { CameraMatrices } from "@/lib/three/projection";
 import { beam, clamp01, dusk, kitDraw, lightAt, mix, ramp, shadeAt, smooth, spareCanvas, type KitPiece } from "./lookKit.renderer";
-import { lookFinishNow, type LookFinish } from "./lookFinish";
+import { countWord, lookFinishNow, type LookFinish } from "./lookFinish";
 import { sportsSprite } from "./sportsSprites";
 import {
   BINTOSS_REV_FLICK, SW_BALL_R, SW_BOOKS, SW_CRATE, SW_FAN, SW_FAN_HALF, SW_FAN_LEN, SW_FLY, SW_GLASS, SW_GLASS_MID, SW_GLASS_RISE, SW_GLASS_T, SW_H0,
@@ -509,8 +509,8 @@ function drawCalledLine(ctx: Ctx, img: CanvasImageSource, f: Frame, it: SwItem, 
   ctx.restore();
 }
 
-function drawNumber(ctx: Ctx, f: Frame, it: SwItem, tick: number, n: number, a: number): void {
-  if (a <= 0) return;
+/** Where a called object wears its number: its middle, the way across it, one sim px and its radius in those. */
+export function swNumberAt(f: Frame, it: SwItem, tick: number): { c: Pt; ax: Pt; one: number; r: number } {
   const p = swItemAt(it, tick);
   const x = px(p.x);
   const z = px(p.z);
@@ -542,9 +542,11 @@ function drawNumber(ctx: Ctx, f: Frame, it: SwItem, tick: number, n: number, a: 
       r = 12.5;
     }
   }
-  ctx.save();
-  ctx.globalAlpha = a;
-  ctx.transform(ax.x * one, ax.y * one, 0, one, c.x, c.y);
+  return { c, ax, one, r };
+}
+
+/** The gold disc and its number, `r` round, about (0, 0). */
+export function swNumber(ctx: Ctx, n: number, r: number): void {
   ctx.fillStyle = "#ffc93a";
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -559,6 +561,15 @@ function drawNumber(ctx: Ctx, f: Frame, it: SwItem, tick: number, n: number, a: 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(String(n), n === 1 ? -r * 0.05 : 0, r * 0.09);
+}
+
+function drawNumber(ctx: Ctx, f: Frame, it: SwItem, tick: number, n: number, a: number): void {
+  if (a <= 0) return;
+  const { c, ax, one, r } = swNumberAt(f, it, tick);
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.transform(ax.x * one, ax.y * one, 0, one, c.x, c.y);
+  swNumber(ctx, n, r);
   ctx.restore();
 }
 
@@ -599,6 +610,11 @@ function rocked(ctx: Ctx, b: Bin, draw: () => void): void {
   ctx.restore();
 }
 
+/** The papers in the bin so far: their tops show once it fills. */
+const topOf = (heap: number) => Math.min(46, 32 + heap * 1.9);
+const heapOf = (b: Bin, heap: number) =>
+  ([[0, -9, 8], [1, 9, 7], [2, 0, -2], [0, -14, -4], [1, 14, -5]] as const).map(([left, dx, dz]) => ({ left, at: { x: b.x + dx, z: b.z + dz, h: topOf(heap) - 3 + ((left * 5) % 4) }, turn: left * 1.3 + dx }));
+
 function drawBin(ctx: Ctx, img: CanvasImageSource | null, f: Frame, b: Bin, rolls: boolean, lit: number, heap: number, inside?: () => void): void {
   shadeAt(ctx, b.foot.x + 5 * f.u, b.foot.y + 1 * f.u, b.rx * 1.35, b.ry * 2.1, 0.5);
   if (rolls && img) kitDraw(ctx, img, KIT["dolly"]!, b.foot.x, b.foot.y, b.s);
@@ -631,10 +647,9 @@ function drawBin(ctx: Ctx, img: CanvasImageSource | null, f: Frame, b: Bin, roll
       ctx.ellipse(b.rim.x, b.rim.y, b.rx * 0.95, b.ry * 0.92, 0, 0, Math.PI);
       ctx.rect(b.rim.x - b.rx * 0.95, b.rim.y - b.ry * 6, b.rx * 1.9, b.ry * 6);
       ctx.clip();
-      const top = Math.min(46, 32 + heap * 1.9);
-      for (const [i, dx, dz] of [[0, -9, 8], [1, 9, 7], [2, 0, -2], [0, -14, -4], [1, 14, -5]] as const) {
-        const q = pt(f, b.x + dx, b.z + dz, top - 3 + ((i * 5) % 4));
-        drawPaper(ctx, img, `left${i}`, q.x, q.y, pxAt(f, b.x, b.z, top, SW_BALL_R * 1.15), i * 1.3 + dx);
+      for (const p of heapOf(b, heap)) {
+        const q = pt(f, p.at.x, p.at.z, p.at.h);
+        drawPaper(ctx, img, `left${p.left}`, q.x, q.y, pxAt(f, b.x, b.z, topOf(heap), SW_BALL_R * 1.15), p.turn);
       }
       ctx.restore();
     }
@@ -728,14 +743,18 @@ function backAt(from: { x: number; z: number; h: number }, t: number): Loose {
   return { x: mix(from.x, side * (SW_BACK.x - 7), k) + side * 7 * roll, z: mix(from.z, SW_BACK.z + 8, k) - 8 * roll, h: ground + hop, spin: k * 1.4 + roll * 0.35 };
 }
 
-function drawLoose(ctx: Ctx, img: CanvasImageSource | null, f: Frame, b: Loose, seed: number, extra?: { r?: number }): void {
+function looseShade(ctx: Ctx, f: Frame, b: Loose): void {
   const g = groundAt(b.z);
-  const c = pt(f, b.x, b.z, b.h);
-  const r = pxAt(f, b.x, b.z, b.h, SW_BALL_R) * (extra?.r ?? 1);
+  const r = pxAt(f, b.x, b.z, b.h, SW_BALL_R);
   const sh = pt(f, b.x, b.z, g - SW_BALL_R);
   const up = clamp01((b.h - g) / 90);
   if (b.z < 5 || sh.y < f.desk) shadeAt(ctx, sh.x + r * 0.18, sh.y, r * (1.25 + up), r * (0.36 + 0.2 * up), 0.62 * (1 - 0.72 * up));
-  drawPaper(ctx, img, tumble(b.spin + seed * 0.3), c.x, c.y, r);
+}
+
+function drawLoose(ctx: Ctx, img: CanvasImageSource | null, f: Frame, b: Loose, seed: number): void {
+  looseShade(ctx, f, b);
+  const c = pt(f, b.x, b.z, b.h);
+  drawPaper(ctx, img, tumble(b.spin + seed * 0.3), c.x, c.y, pxAt(f, b.x, b.z, b.h, SW_BALL_R));
 }
 
 /** The short pale wake behind a flying paper: where it has just been, never where it is going. */
@@ -805,6 +824,13 @@ function remember(view: object, s: SwState): Memory {
 
 /* ------------------------------------------------------------------ the finish */
 
+/** The box's result line, from what is stored: the throws taken when time ran out. Nothing for a full round. */
+export function swResultLine(stored: Readonly<Record<string, unknown>>): string | null {
+  const { results } = stored;
+  const n = Array.isArray(results) && results.length < SW_THROWS ? countWord(results.length) : null;
+  return n && `${n} ${n === "One" ? "throw" : "throws"} before the buzzer`;
+}
+
 export const SW_FINISH_MS = { win: 3400, loss: 3200 } as const;
 export type SwFinish = LookFinish<"clock" | "rim">;
 
@@ -819,28 +845,35 @@ const FOUNTAIN: readonly (readonly [number, number, number, number])[] = [
 /** Where the heap settles over the rim: across, back, up (sim px). */
 const HEAP: readonly (readonly [number, number, number])[] = [[-13, 6, 3], [13, 5, 3], [0, 10, 5], [-6, -5, 6], [8, -7, 5], [1, 1, 13]];
 
+const mouthBeam = (ctx: Ctx, f: Frame, b: Bin, t: number) =>
+  beam(ctx, b.rim.x, b.rim.y, b.rim.x, b.rim.y - 250 * f.u, b.rx * 0.8, b.rx * 2.1, "255,190,84", 0.5 * ramp(t, 240, 620) * (1 - 0.55 * ramp(t, 1500, 2600)));
+
 function drawWin(ctx: Ctx, img: CanvasImageSource | null, f: Frame, b: Bin, t: number): void {
-  const glow = ramp(t, 240, 620) * (1 - 0.55 * ramp(t, 1500, 2600));
-  const reach = 250 * f.u;
-  beam(ctx, b.rim.x, b.rim.y, b.rim.x, b.rim.y - reach, b.rx * 0.8, b.rx * 2.1, "255,190,84", 0.5 * glow);
-  const one = pxAt(f, b.x, b.z, SW_RIM_H, 1);
-  const r = one * SW_BALL_R * 1.12;
+  mouthBeam(ctx, f, b, t);
+  const r = pxAt(f, b.x, b.z, SW_RIM_H, 1) * SW_BALL_R * 1.12;
+  for (const p of winPapers(b, t)) {
+    const q = pt(f, p.at.x, p.at.z, p.at.h);
+    drawPaper(ctx, img, p.left !== undefined ? `left${p.left}` : tumble(p.turns ?? 0), q.x, q.y, r * p.k, p.turn);
+  }
+}
+
+/** A win's papers: the heap that settles over the rim, and the fountain out of the mouth, wide at the top and back in over it. */
+function winPapers(b: Bin, t: number): { at: { x: number; z: number; h: number }; k: number; left?: number; turns?: number; turn: number }[] {
+  const out: ReturnType<typeof winPapers> = [];
   HEAP.forEach(([x, z, h], i) => {
     const at = 1250 + i * 150;
     const k = clamp01((t - at) / 260);
     if (k <= 0) return;
-    const q = pt(f, b.x + x, b.z + z, SW_RIM_H + h + (1 - k * k) * 46 + (k >= 1 ? Math.max(0, Math.sin(clamp01((t - at - 260) / 190) * Math.PI)) * 2.4 : 0));
-    drawPaper(ctx, img, i < 3 ? `left${i}` : `ball${(i * 3) % 10}`, q.x, q.y, r, i * 1.1);
+    const drop = (1 - k * k) * 46 + (k >= 1 ? Math.max(0, Math.sin(clamp01((t - at - 260) / 190) * Math.PI)) * 2.4 : 0);
+    out.push({ at: { x: b.x + x, z: b.z + z, h: SW_RIM_H + h + drop }, k: 1, ...(i < 3 ? { left: i } : { turns: ((i * 3) % 10) / 10 + 0.01 }), turn: i * 1.1 });
   });
-  for (const [i, [dx, up, at, ms]] of FOUNTAIN.entries()) {
+  FOUNTAIN.forEach(([dx, up, at, ms], i) => {
     const k = (t - at) / ms;
-    if (k <= 0 || k >= 1) continue;
-    const y = 4 * k * (1 - k) * up;
-    // out of the mouth, wide at the top, and back in over it
+    if (k <= 0 || k >= 1) return;
     const x = dx * SW_RIM_R * Math.sin(Math.PI * Math.min(1, k * 1.02)) * 0.92;
-    const q = pt(f, b.x + x, b.z, SW_RIM_H + y - 6);
-    drawPaper(ctx, img, tumble(k * 2.2 * (i % 2 ? 1 : -1) + i * 0.3), q.x, q.y, r * (1 + 0.1 * Math.sin(Math.PI * k)));
-  }
+    out.push({ at: { x: b.x + x, z: b.z, h: SW_RIM_H + 4 * k * (1 - k) * up - 6 }, k: 1 + 0.1 * Math.sin(Math.PI * k), turns: k * 2.2 * (i % 2 ? 1 : -1) + i * 0.3, turn: 0 });
+  });
+  return out;
 }
 
 /* ------------------------------------------------------------------ the picture */
@@ -883,25 +916,28 @@ function drawRoom(ctx: Ctx, f: Frame, only?: "desk"): void {
 
 /** The papers still to throw, in a row on the desk before you. */
 function drawLeft(ctx: Ctx, img: CanvasImageSource | null, f: Frame, n: number, slide: number): void {
+  leftAt(f, n, slide).forEach(({ x, y, r, turn }, i) => {
+    leftShade(ctx, x, y, r);
+    drawPaper(ctx, img, `left${i % 3}`, x, y, r, turn);
+  });
+}
+const leftShade = (ctx: Ctx, x: number, y: number, r: number) => shadeAt(ctx, x + r * 0.16, y + r * 0.78, r * 1.35, r * 0.5, 0.62);
+function leftAt(f: Frame, n: number, slide: number): { x: number; y: number; r: number; turn: number }[] {
   const r = Math.min(17 * f.u, (f.h - f.desk) * 0.15);
   const y = Math.min(f.h - r * 1.7, f.h - f.h * 0.0745);
   const step = Math.min(r * 2.3, (f.w - r * 3) / Math.max(1, SW_THROWS - 1));
-  for (let i = 0; i < n; i++) {
-    const x = f.w / 2 + (i - (n - 1) / 2 + slide / 2) * step;
-    shadeAt(ctx, x + r * 0.16, y + r * 0.78, r * 1.35, r * 0.5, 0.62);
-    drawPaper(ctx, img, `left${i % 3}`, x, y, r, (i * 2.4) % 6.28);
-  }
+  return Array.from({ length: n }, (_, i) => ({ x: f.w / 2 + (i - (n - 1) / 2 + slide / 2) * step, y, r, turn: (i * 2.4) % 6.28 }));
 }
 
 const LAMPS = [-89.7, 0, 89.7] as const;
 
-/** Swish's whole picture on today's stamp. `reveal`: the run's last picture, settled, in the room's own light. */
-export function drawSwishLook(ctx: Ctx, s: SwState, size: Size, view: SwView, reveal = false): void {
+/** What both pictures of a state share, the 2D one below and the 3D office (three/games/swishhall3d.ts). */
+export type SwNow = ReturnType<typeof swLookNow>;
+export function swLookNow(s: SwState, size: Size, view: SwView, reveal = false) {
   view.size = { width: size.width, height: size.height };
   view.last = s;
   swSyncCall(s, view);
   const f = swLookFrame(size);
-  const img = sportsSprite("swish", "kit");
   const mem = remember(view, s);
   const fin: SwFinish | null = reveal && s.ended ? { t: 9999, win: swWon(s), cause: s.ended === 2 ? "clock" : "rim" } : swFinishNow(s, view);
   const setup = swSetupNow(s);
@@ -910,22 +946,78 @@ export function drawSwishLook(ctx: Ctx, s: SwState, size: Size, view: SwView, re
   const since = tick - s.phaseTick;
   // after the round the sim's clock stands still: the finish's own time runs what still moves
   const still = fin ? (fin.t * 60) / 1000 : 0;
-  const ran = tick + still;
   const showing = s.phase === SW_SHOW || (fin !== null && last !== undefined && s.phaseTick > 0 && s.ended === 1);
   const after = s.phase === SW_SHOW ? since : showing ? since + still : 0;
   const done = s.ended !== 0;
-
-  drawRoom(ctx, f);
-
   // what is called: the one tapped while the ball is in hand, the one thrown after
   const called = s.phase === SW_READY && !done ? view.pick : (setup.calls[s.call - 1] ?? []);
-  const two = called.length > 1;
   const wobble = tick - s.wobbleTick + (done ? still : 0);
   const rattle = wobble >= 0 && wobble < 46 ? Math.exp(-wobble / 11) * Math.cos(wobble * 1.25) : 0;
-  const bin = binOf(f, s, rattle);
   const sunk = showing && last?.in ? 1 : 0;
-  const dropIn = sunk ? 1 - ramp(after, 4, 34) : 0;
-  const heap = s.baskets - (sunk && after < 9 ? 1 : 0);
+  const flying = s.phase === SW_FLY && !!s.ball && !done;
+  if (flying && s.ball!.contact) mem.where = pt(f, px(s.ball!.x), px(s.ball!.z), px(s.ball!.h));
+  // the desk before you: the papers left, and the one in hand
+  const thrown = done ? Math.min(SW_THROWS, s.throws.length) : s.throwIndex + (s.phase === SW_READY ? 0 : 1);
+  const inHand = s.phase === SW_READY && !done;
+  return {
+    s, f, view, mem, fin, setup, tick, since, still, showing, after, done, called, sunk, flying, inHand,
+    ran: tick + still,
+    bin: binOf(f, s, rattle),
+    dropIn: sunk ? 1 - ramp(after, 4, 34) : 0,
+    heap: s.baskets - (sunk && after < 9 ? 1 : 0),
+    lost: done ? !(fin?.win ?? false) : s.throwIndex >= SW_THROWS - 1 && !swWon(s),
+    from: s.ball ? { x: px(s.ball.x), z: px(s.ball.z), h: px(s.ball.h), vx: px(s.ball.vx), vz: px(s.ball.vz), vh: px(s.ball.vh) } : null,
+    fresh: inHand && s.throwIndex > 0 ? 1 - ramp(tick - s.readyTick, 0, 12) : 0,
+    rest: Math.max(0, SW_THROWS - thrown - (inHand || (fin && fin.cause === "clock") ? 1 : 0)),
+  };
+}
+
+/** How long ago an object was struck, and how it gives: a px at most, and rings still. */
+function knock(now: SwNow, i: number): { hit: number; give: number } {
+  const hit = now.tick - (now.mem.struck.get(i) ?? -999);
+  return { hit, give: hit >= 0 && hit < 26 ? Math.exp(-hit / 6) * Math.cos(hit * 1.5) : 0 };
+}
+const leanOf = (now: SwNow, give: number, b: { h: number }) => ({ x: (give * 1.4 * now.f.u * Math.sign((now.s.ball?.vx ?? 1) || 1)) / (b.h * 2), y: 1 - (give * 0.8 * now.f.u) / (b.h * 2) });
+/** The fan's blades slow on a loss. */
+const bladesOf = ({ fin, ran, still }: SwNow) => ran * 0.42 * (fin && !fin.win ? Math.max(0.12, 1 - still / 150) : 1);
+function itemShade(ctx: Ctx, f: Frame, it: SwItem, b: ReturnType<typeof boxOf>): void {
+  const r = it.kind === SW_GLASS ? b.w * 0.34 : it.kind === SW_FAN ? b.w * 1.5 : b.w * 1.18;
+  shadeAt(ctx, b.foot.x + 4 * f.u, b.foot.y + 1.5 * f.u, r, Math.min(r * 0.36, 17 * f.u), it.kind === SW_GLASS ? 0.4 : 0.5);
+}
+function itemCracks(ctx: Ctx, now: SwNow, it: SwItem, i: number): void {
+  const { s, f, tick, mem } = now;
+  if (it.kind === SW_GLASS && (s.ball?.glass ?? 0) >= 1 && s.phase !== SW_READY) drawCracks(ctx, f, it, tick, s.throwIndex + 3, 0.35 + 0.65 * clamp01((tick - (mem.struck.get(i) ?? -99)) / 5), (s.ball?.glass ?? 0) >= 2);
+}
+/** Where it was struck: a flash of the lamps on it. Not on offer this throw: it shrugs, a pale light passing over it. */
+function itemLight(ctx: Ctx, now: SwNow, i: number, hit: number, b: ReturnType<typeof boxOf>): void {
+  const { s, f, mem, view, tick, done } = now;
+  if (hit >= 0 && hit < 12 && s.phase === SW_FLY && mem.where) lightAt(ctx, mem.where.x, mem.where.y, 26 * f.u, "255,236,196", 0.75 * (1 - hit / 12));
+  if (view.refused?.item === i && s.phase === SW_READY && !done) lightAt(ctx, b.x, b.y, b.w * 1.7, "188,206,255", 0.4 * (1 - ramp(tick - view.refused.tick, 4, 40)), b.h * 1.2);
+}
+const breeze = (ctx: Ctx, { f, tick, ran, fin }: SwNow, it: SwItem) => drawBreeze(ctx, f, it, Math.floor(ran), fin && !fin.win ? 1 - ramp(fin.t, 200, 1100) : 1);
+/** The flying paper's shade: none over the bin's mouth, or on floor the desk hides from you. */
+function flightShade(ctx: Ctx, now: SwNow): void {
+  const { f, bin } = now;
+  const { x, z, h } = now.from!;
+  const g = groundAt(z) - SW_BALL_R;
+  const sh = pt(f, x, z, Math.max(0, h < g ? 0 : g));
+  const r = pxAt(f, x, z, h, SW_BALL_R);
+  const up = clamp01(h / 210);
+  if (Math.hypot(x - bin.x, z - bin.z) >= SW_RIM_R && (z < 5 || sh.y < f.desk)) shadeAt(ctx, sh.x + r * 0.2, sh.y, r * (1.2 + 0.7 * up), r * (0.34 + 0.2 * up), 0.6 * (1 - 0.6 * up));
+}
+const flightTurns = ({ s, since }: SwNow) => (since / 34) * (1 + 0.5 * s.ball!.order.length) * (s.ball!.vx < 0 ? -1 : 1);
+const flightWake = (ctx: Ctx, { f, s, tick, mem }: SwNow) => drawWake(ctx, f, s, tick - Math.max(s.phaseTick, ...mem.struck.values(), s.wobbleTick));
+/** The paper that missed, as it comes to rest, or back to you on the round's last throw. */
+const missedAt = ({ s, from, lost, after }: SwNow) => (lost && s.throwIndex >= SW_THROWS - 1 ? backAt(looseAt(from!, 3), after) : looseAt(from!, after));
+
+/** Swish's whole picture on today's stamp. `reveal`: the run's last picture, settled, in the room's own light. */
+export function drawSwishLook(ctx: Ctx, s: SwState, size: Size, view: SwView, reveal = false): void {
+  const now = swLookNow(s, size, view, reveal);
+  const { f, fin, setup, tick, showing, after, done, called, bin, sunk, dropIn, heap, flying, from, inHand, fresh, rest } = now;
+  const two = called.length > 1;
+  const img = sportsSprite("swish", "kit");
+
+  drawRoom(ctx, f);
 
   const things: { z: number; draw: () => void }[] = [];
   setup.items.forEach((it, i) => {
@@ -934,37 +1026,28 @@ export function drawSwishLook(ctx: Ctx, s: SwState, size: Size, view: SwView, re
       z: px(p.z),
       draw: () => {
         const b = boxOf(f, it, tick);
-        const r = it.kind === SW_GLASS ? b.w * 0.34 : it.kind === SW_FAN ? b.w * 1.5 : b.w * 1.18;
-        shadeAt(ctx, b.foot.x + 4 * f.u, b.foot.y + 1.5 * f.u, r, Math.min(r * 0.36, 17 * f.u), it.kind === SW_GLASS ? 0.4 : 0.5);
+        itemShade(ctx, f, it, b);
         const n = called.indexOf(i);
-        const hit = tick - (mem.struck.get(i) ?? -999);
-        // a knock shows in the thing itself: it gives under the paper, a px at most, and rings still
-        const give = hit >= 0 && hit < 26 ? Math.exp(-hit / 6) * Math.cos(hit * 1.5) : 0;
+        const { hit, give } = knock(now, i);
         ctx.save();
         if (give) {
           ctx.translate(b.foot.x, b.foot.y);
-          ctx.transform(1, 0, (give * 1.4 * f.u * Math.sign((s.ball?.vx ?? 1) || 1)) / (b.h * 2), 1 - (give * 0.8 * f.u) / (b.h * 2), 0, 0);
+          const lean = leanOf(now, give, b);
+          ctx.transform(1, 0, lean.x, lean.y, 0, 0);
           ctx.translate(-b.foot.x, -b.foot.y);
         }
         if (n >= 0 && img) drawCalledLine(ctx, img, f, it, tick, 1, n === 0);
-        drawObject(ctx, img, f, it, tick, ran * 0.42 * (fin && !fin.win ? Math.max(0.12, 1 - still / 150) : 1));
-        if (it.kind === SW_GLASS && (s.ball?.glass ?? 0) >= 1 && s.phase !== SW_READY) drawCracks(ctx, f, it, tick, s.throwIndex + 3, 0.35 + 0.65 * clamp01((tick - (mem.struck.get(i) ?? -99)) / 5), (s.ball?.glass ?? 0) >= 2);
+        drawObject(ctx, img, f, it, tick, bladesOf(now));
+        itemCracks(ctx, now, it, i);
         if (n >= 0 && two) drawNumber(ctx, f, it, tick, n + 1, 1);
         ctx.restore();
-        // where it was struck: a flash of the lamps on it
-        if (hit >= 0 && hit < 12 && s.phase === SW_FLY && mem.where) lightAt(ctx, mem.where.x, mem.where.y, 26 * f.u, "255,236,196", 0.75 * (1 - hit / 12));
-        // not on offer this throw: it shrugs, a pale light passing over it
-        if (view.refused?.item === i && s.phase === SW_READY && !done) lightAt(ctx, b.x, b.y, b.w * 1.7, "188,206,255", 0.4 * (1 - ramp(tick - view.refused.tick, 4, 40)), b.h * 1.2);
-        if (it.kind === SW_FAN) drawBreeze(ctx, f, it, Math.floor(ran), fin && !fin.win ? 1 - ramp(fin.t, 200, 1100) : 1);
+        itemLight(ctx, now, i, hit, b);
+        if (it.kind === SW_FAN) breeze(ctx, now, it);
       },
     });
   });
 
   // the paper: in hand, in the air, dropping in, or come to rest
-  const flying = s.phase === SW_FLY && s.ball && !done;
-  if (flying && s.ball!.contact) mem.where = pt(f, px(s.ball!.x), px(s.ball!.z), px(s.ball!.h));
-  const lost = done ? !(fin?.win ?? false) : s.throwIndex >= SW_THROWS - 1 && !swWon(s);
-  const from = s.ball ? { x: px(s.ball.x), z: px(s.ball.z), h: px(s.ball.h), vx: px(s.ball.vx), vz: px(s.ball.vz), vh: px(s.ball.vh) } : null;
   let desk: (() => void) | null = null;
   things.push({
     z: bin.z,
@@ -983,27 +1066,16 @@ export function drawSwishLook(ctx: Ctx, s: SwState, size: Size, view: SwView, re
           : undefined),
   });
   if (flying) {
-    const b = s.ball!;
-    const x = px(b.x);
-    const z = px(b.z);
-    const h = px(b.h);
-    const struck = Math.max(s.phaseTick, ...mem.struck.values(), s.wobbleTick);
+    const { x, z, h } = from!;
     const paint = () => {
-      const g = groundAt(z) - SW_BALL_R;
-      const sh = pt(f, x, z, Math.max(0, h < g ? 0 : g));
-      const r = pxAt(f, x, z, h, SW_BALL_R);
-      const up = clamp01(h / 210);
-      // on the floor the desk hides from you there is no shadow to see
-      const over = Math.hypot(x - bin.x, z - bin.z) < SW_RIM_R; // over the mouth it falls inside the bin
-      if (!over && (z < 5 || sh.y < f.desk)) shadeAt(ctx, sh.x + r * 0.2, sh.y, r * (1.2 + 0.7 * up), r * (0.34 + 0.2 * up), 0.6 * (1 - 0.6 * up));
-      drawWake(ctx, f, s, tick - struck);
+      flightShade(ctx, now);
+      flightWake(ctx, now);
       const c = pt(f, x, z, h);
-      const spin = (since / 34) * (1 + 0.5 * b.order.length) * (b.vx < 0 ? -1 : 1);
-      drawPaper(ctx, img, tumble(spin), c.x, c.y, r);
+      drawPaper(ctx, img, tumble(flightTurns(now)), c.x, c.y, pxAt(f, x, z, h, SW_BALL_R));
     };
     things.push({ z: z - 0.01, draw: paint });
   } else if (showing && !sunk && from) {
-    const at = lost && s.throwIndex >= SW_THROWS - 1 ? backAt(looseAt(from, 3), after) : looseAt(from, after);
+    const at = missedAt(now);
     if (at.z < 5) desk = () => drawLoose(ctx, img, f, at, s.throwIndex);
     else things.push({ z: at.z, draw: () => drawLoose(ctx, img, f, at, s.throwIndex) });
   }
@@ -1015,22 +1087,13 @@ export function drawSwishLook(ctx: Ctx, s: SwState, size: Size, view: SwView, re
 
   if (fin && !reveal) drawLight(ctx, f, fin, bin);
 
-  // the desk before you: the papers left, and the one in hand
-  const thrown = done ? Math.min(SW_THROWS, s.throws.length) : s.throwIndex + (s.phase === SW_READY ? 0 : 1);
-  const inHand = s.phase === SW_READY && !done;
-  const fresh = inHand && s.throwIndex > 0 ? 1 - ramp(tick - s.readyTick, 0, 12) : 0;
-  const rest = Math.max(0, SW_THROWS - thrown - (inHand || (fin && fin.cause === "clock") ? 1 : 0));
   drawLeft(ctx, img, f, rest, fresh);
   desk?.();
   if (inHand) {
-    const c = pt(f, 0, 0, SW_H0);
-    const r = pxAt(f, 0, 0, SW_H0, SW_BALL_R);
-    // the next one is picked up from the row
-    const y = mix(c.y, f.h - f.h * 0.0745, fresh);
-    const k = mix(1, 0.62, fresh);
-    shadeAt(ctx, c.x + r * 0.2, c.y + r * 0.9, r * 1.35, r * 0.42, 0.66 * (1 - fresh));
-    if (view.held) lightAt(ctx, c.x, c.y, r * 2.1, "255,214,140", 0.4);
-    drawPaper(ctx, img, "ball0", c.x, y - (view.held ? 1.5 * f.u : 0), r * k);
+    const h = handAt(now);
+    handShade(ctx, h);
+    handLight(ctx, now, h);
+    drawPaper(ctx, img, "ball0", h.x, h.y, h.r * h.k);
   } else if (fin && fin.cause === "clock" && s.throws.length < SW_THROWS) {
     drawDropped(ctx, img, f, fin);
   }
@@ -1039,14 +1102,26 @@ export function drawSwishLook(ctx: Ctx, s: SwState, size: Size, view: SwView, re
 
 /** Time ran out: the paper you never threw rolls off to the corner of the desk (a win leaves it where it lay). */
 function drawDropped(ctx: Ctx, img: CanvasImageSource | null, f: Frame, fin: SwFinish): void {
+  const d = droppedAt(f, fin);
+  droppedShade(ctx, d);
+  drawPaper(ctx, img, tumble(d.turns), d.x, d.y, d.r);
+}
+function droppedAt(f: Frame, fin: SwFinish): { x: number; y: number; r: number; turns: number } {
   const c = pt(f, 0, 0, SW_H0);
   const r = pxAt(f, 0, 0, SW_H0, SW_BALL_R);
   const k = fin.win ? 0 : smooth((fin.t - 120) / 1500);
-  const x = mix(c.x, r * 0.55, k);
-  const y = mix(c.y, f.h - r * 0.12, k * k * 0.75 + k * 0.25);
-  const big = mix(1, 1.18, k);
-  shadeAt(ctx, x + r * 0.2, y + r * 0.92 * big, r * 1.35 * big, r * 0.42 * big, 0.6);
-  drawPaper(ctx, img, tumble(-k * 2.1), x, y, r * big);
+  return { x: mix(c.x, r * 0.55, k), y: mix(c.y, f.h - r * 0.12, k * k * 0.75 + k * 0.25), r: r * mix(1, 1.18, k), turns: -k * 2.1 };
+}
+const droppedShade = (ctx: Ctx, { x, y, r }: { x: number; y: number; r: number }) => shadeAt(ctx, x + r * 0.2, y + r * 0.92, r * 1.35, r * 0.42, 0.6);
+
+/** The paper in hand: picked up from the row, lifted a little while it is held. */
+function handAt({ f, view, fresh }: SwNow): { x: number; y: number; r: number; k: number; fresh: number; c: Pt } {
+  const c = pt(f, 0, 0, SW_H0);
+  return { x: c.x, y: mix(c.y, f.h - f.h * 0.0745, fresh) - (view.held ? 1.5 * f.u : 0), r: pxAt(f, 0, 0, SW_H0, SW_BALL_R), k: mix(1, 0.62, fresh), fresh, c };
+}
+const handShade = (ctx: Ctx, { c, r, fresh }: ReturnType<typeof handAt>) => shadeAt(ctx, c.x + r * 0.2, c.y + r * 0.9, r * 1.35, r * 0.42, 0.66 * (1 - fresh));
+function handLight(ctx: Ctx, { view }: SwNow, { c, r }: ReturnType<typeof handAt>): void {
+  if (view.held) lightAt(ctx, c.x, c.y, r * 2.1, "255,214,140", 0.4);
 }
 
 /** The room answers: the pendants come up one after another on a win, and go down one after another on a loss. */
@@ -1064,11 +1139,115 @@ function drawLight(ctx: Ctx, f: Frame, fin: SwFinish, bin: Bin): void {
 
 function drawDim(ctx: Ctx, f: Frame, fin: SwFinish): void {
   if (fin.win) return;
-  const k = ramp(fin.t, 150, 1300);
-  dusk(ctx, f.w, f.h, k, undefined, "14,14,40", 0.6, 0.42);
-  // the middle lamp is the last one on, low over the bin
+  lossDusk(ctx, f, fin);
+  lossLamp(ctx, f, fin, 1);
+}
+const lossDusk = (ctx: Ctx, f: Frame, fin: SwFinish) => dusk(ctx, f.w, f.h, ramp(fin.t, 150, 1300), undefined, "14,14,40", 0.6, 0.42);
+/** The middle lamp is the last one on, low over the bin. */
+function lossLamp(ctx: Ctx, f: Frame, fin: SwFinish, more: number): void {
   const b = swScreen(f.cam, swScene(0, 262, 26));
-  lightAt(ctx, b.x, b.y, 150 * f.u, "255,168,84", 0.2 * k, 110 * f.u);
+  lightAt(ctx, b.x, b.y, 150 * f.u, "255,168,84", 0.2 * more * ramp(fin.t, 150, 1300), 110 * f.u);
+}
+
+/* ------------------------------------------------------------------ for the 3D office (three/games/swishhall3d.ts) */
+
+/** A paper where it is: in the room (sim px), or at a place on the screen (canvas px) with its radius there. */
+export interface SwPaper {
+  at?: { x: number; z: number; h: number };
+  on?: { x: number; y: number };
+  /** Its radius: a share of the ball's own in the room, canvas px on the screen. */
+  r: number;
+  /** Which of the three papers lies, or (with `turns`) the one that flies, end over end. */
+  left?: number | undefined;
+  turns?: number | undefined;
+  /** Turned flat to you by this much more. */
+  turn: number;
+}
+export function swPapersNow(now: SwNow): SwPaper[] {
+  const { s, f, fin, bin, sunk, after, from, flying, showing, inHand, heap, fresh, rest } = now;
+  const out: SwPaper[] = [];
+  if (heap > 0 && !(fin?.win && fin.t > 1250)) for (const p of heapOf(bin, heap)) out.push({ at: p.at, r: 1.15, left: p.left, turn: p.turn });
+  if (sunk && from && after < 14) {
+    const h = from.h + from.vh * after - 0.06 * after * after;
+    if (h >= SW_BALL_R * 2) out.push({ at: { x: from.x + from.vx * after * 0.7, z: from.z + from.vz * after * 0.5, h }, r: 1, turns: after / 16, turn: 0 });
+  } else if (fin?.win) for (const p of winPapers(bin, fin.t)) out.push({ at: p.at, r: 1.12 * p.k, left: p.left, turns: p.turns, turn: p.turn });
+  if (flying) out.push({ at: { x: from!.x, z: from!.z, h: from!.h }, r: 1, turns: flightTurns(now), turn: 0 });
+  else if (showing && !sunk && from) {
+    const p = missedAt(now);
+    out.push({ at: { x: p.x, z: p.z, h: p.h }, r: 1, turns: p.spin + s.throwIndex * 0.3, turn: 0 });
+  }
+  leftAt(f, rest, fresh).forEach((p, i) => out.push({ on: p, r: p.r, left: i % 3, turn: p.turn }));
+  if (inHand) {
+    const h = handAt(now);
+    out.push({ on: h, r: h.r * h.k, turns: 0, turn: 0 });
+  } else if (fin?.cause === "clock" && s.throws.length < SW_THROWS) {
+    const d = droppedAt(f, fin);
+    out.push({ on: d, r: d.r, turns: d.turns, turn: 0 });
+  }
+  return out;
+}
+
+/** An object as it stands this frame: its give under a knock (across, and how tall), its place among the called, its blades. */
+export function swItemNow(now: SwNow, i: number): { lean: { x: number; y: number }; called: number; blades: number; swing: number; far: number } {
+  const it = now.setup.items[i]!;
+  const { give } = knock(now, i);
+  const p = swItemAt(it, now.tick);
+  const far = Math.max(...swSimCorners(it, now.tick).map(([x, z]) => farOf(x, z)));
+  return { lean: give ? leanOf(now, give, boxOf(now.f, it, now.tick)) : { x: 0, y: 1 }, called: now.called.indexOf(i), blades: bladesOf(now), swing: wrap(p.ang - it.ang, 65536), far };
+}
+/** The gold line round a called object, as a picture and where it lies. */
+export function swLineNow(now: SwNow, i: number, k: number): { c: HTMLCanvasElement; x: number; y: number; w: number; h: number } | null {
+  const img = sportsSprite("swish", "kit");
+  const it = now.setup.items[i]!;
+  const got = img && lineOf(img, now.f, it, now.tick, k, now.called.indexOf(i) === 0);
+  return got ? { c: got.line.c, x: got.x, y: got.y, w: got.line.c.width / k, h: got.line.c.height / k } : null;
+}
+/** How lit the bin's mouth is. */
+export const swMouthLit = ({ dropIn, fin }: SwNow) => 0.2 + 0.75 * Math.max(dropIn, fin?.win ? ramp(fin.t, 200, 600) : 0);
+
+/** What lies on the floor and the desk under everything: each thing's soft shade, and a called one's warm pool. */
+export function drawSwishLookUnder(ctx: Ctx, now: SwNow): void {
+  const { f, setup, tick, called, bin, fin, flying, showing, sunk, from, inHand, rest, fresh, s } = now;
+  setup.items.forEach((it, i) => {
+    const b = boxOf(f, it, tick);
+    itemShade(ctx, f, it, b);
+    if (called.includes(i)) shadeAt(ctx, b.foot.x, b.foot.y, b.w * 2.1, b.w * 0.62, 0.34, "255,178,58");
+  });
+  shadeAt(ctx, bin.foot.x + 5 * f.u, bin.foot.y + 1 * f.u, bin.rx * 1.35, bin.ry * 2.1, 0.5);
+  if (flying) flightShade(ctx, now);
+  else if (showing && !sunk && from) looseShade(ctx, f, missedAt(now));
+  for (const p of leftAt(f, rest, fresh)) leftShade(ctx, p.x, p.y, p.r);
+  if (inHand) handShade(ctx, handAt(now));
+  else if (fin?.cause === "clock" && s.throws.length < SW_THROWS) droppedShade(ctx, droppedAt(f, fin));
+}
+
+/** The light the look adds behind the papers: a flying one's wake, the held one's warmth, the bin's beam on a win. False: none. */
+export function drawSwishLookBehind(ctx: Ctx, now: SwNow): boolean {
+  const { f, fin, bin, flying, view, inHand } = now;
+  if (!fin?.win && !flying && !(view.held && inHand)) return false;
+  if (flying) flightWake(ctx, now);
+  if (inHand) handLight(ctx, now, handAt(now));
+  if (fin?.win) mouthBeam(ctx, f, bin, fin.t);
+  return true;
+}
+/** And over everything: a knock's flash, a refused thing's pale light, the lamps of each finish. False when there is none. */
+export function drawSwishLookGlow(ctx: Ctx, now: SwNow): boolean {
+  const { f, fin, setup, tick, bin, flying, view } = now;
+  if (!fin && !flying && view.refused === null) return false;
+  setup.items.forEach((it, i) => itemLight(ctx, now, i, knock(now, i).hit, boxOf(f, it, tick)));
+  if (fin) drawLight(ctx, f, fin, bin);
+  // (the dusk is laid over this one, so it is as much stronger)
+  if (fin && !fin.win) lossLamp(ctx, f, fin, 1 + 1.1 * ramp(fin.t, 150, 1300));
+  return true;
+}
+
+/** Over the 3D office: the glass's cracks, the fan's breath and a loss's dusk. */
+export function drawSwishLookOver(ctx: Ctx, now: SwNow): void {
+  now.setup.items.forEach((it, i) => {
+    itemCracks(ctx, now, it, i);
+    if (it.kind === SW_FAN) breeze(ctx, now, it);
+  });
+  if (now.fin && !now.fin.win) lossDusk(ctx, now.f, now.fin);
 }
 
 /* ------------------------------------------------------------------ for the check */
