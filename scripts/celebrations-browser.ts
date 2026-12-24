@@ -124,6 +124,9 @@
  *    "standings" and "final2" re-recorded with --record-off; every other entry byte-identical ("reveal150" and "home"
  *    already differed from their recording before this and still do). A room's finish has no Captain,
  *    burst or "You win!" banner; its sounds stay.
+ *    Changed with Joe's approval, 24 Dec 2026 (the merged signed looks): only "podium", "final2" and "home" re-recorded
+ *    with --record-off; every other entry byte-identical. "reveal150" still differs: its new header ring counts down
+ *    in figures `markup` does not take out, so a recording of it would not repeat.
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
