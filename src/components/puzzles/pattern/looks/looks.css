@@ -75,3 +75,14 @@
 
 /* A swipe game's arrows stay for the keys and for a screen reader; the signed screens show none. */
 .look-pad { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A look with its own ground paints it on the screen's own background, so the notch and home-bar strips stay the app's.
+   Over a home bar only (the ease has no height without one) the ground starts to darken above the black strip, so the
+   colour never steps on its way to the edge. */
+[data-puzzle-play]:has([data-blu-look], [data-chroma-look], [data-topsy-look], [data-skid-look], [data-light-look]) > .screen-background::before {
+  display: block;
+  inset: auto 0 0;
+  height: calc(env(safe-area-inset-bottom, 0px) * 5);
+  opacity: 1;
+  background: linear-gradient(to top, color-mix(in srgb, var(--screen-edge) 50%, transparent) calc(env(safe-area-inset-bottom, 0px) + 16px), transparent);
+}

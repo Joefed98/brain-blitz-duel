@@ -25,4 +25,8 @@ export const BOX_EXAMPLES: Record<string, { win: BoxExample; loss: BoxExample } 
     win: { score: 197, parts: [{ name: "Exit reached", value: 150, max: 150 }, { name: "Speed", value: 27, max: 30 }, { name: "Minimum slides", value: 20, max: 20 }], line: "27 slides to the exit" },
     loss: { score: 125, parts: [{ name: "Route progress", value: 125, max: 130 }, { name: "Exit reached", value: 0, max: 150 }], line: "One slide from the exit" },
   },
+  laser: {
+    win: { score: 198, parts: [{ name: "Safe shot", value: 150, max: 150 }, { name: "Speed", value: 28, max: 30 }, { name: "Mirror efficiency", value: 20, max: 20 }], line: "All 6 gems in one shot" },
+    loss: { score: 105, parts: [{ name: "5 gems lit", value: 100, max: 120 }, { name: "Early light", value: 5, max: 9 }], line: "One gem outside the beam" },
+  },
 };

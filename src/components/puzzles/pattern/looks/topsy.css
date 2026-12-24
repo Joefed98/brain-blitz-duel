@@ -1,5 +1,5 @@
 /* Topsy-Turvy's December 2026 look (docs/build-dec-2026/, signed). Imported by topsyLook.tsx alone. Display only. */
-[data-game-column]:has([data-topsy-look]) { background: linear-gradient(180deg, #60305f 0, #8f4470 23%, #74375f 58%, #5b2d5c 82%, #482551 100%); }
+[data-puzzle-play]:has([data-topsy-look]) > .screen-background { background: linear-gradient(180deg, #60305f 0, #8f4470 23%, #74375f 58%, #5b2d5c 82%, #482551 100%); }
 [data-game-region]:has([data-topsy-look]) .game-tray.game-tray { opacity: 0; }
 .topsy-look {
   --look-top: #96446a;

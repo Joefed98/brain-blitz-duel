@@ -1,5 +1,5 @@
 /* Skid's December 2026 look (docs/build-dec-2026/, signed). Imported by skidLook.tsx alone. Display only. */
-[data-game-column]:has([data-skid-look]) {
+[data-puzzle-play]:has([data-skid-look]) > .screen-background {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 792' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%239fdcf5' stroke-linejoin='round' stroke-opacity='.13'%3E%3Cpath stroke-width='7' stroke-opacity='.05' d='M-10 96 58 120 104 72 178 104 246 58 312 98 400 66M-10 690 74 656 128 704 206 664 288 712 400 668'/%3E%3Cpath d='M-10 96 58 120 104 72 178 104 246 58 312 98 400 66M58 120 44 176-10 196M104 72 96 20M178 104 190 168 262 182 312 98M262 182 330 200 400 180M246 58 232 0M-10 690 74 656 128 704 206 664 288 712 400 668M74 656 62 600-10 584M128 704 118 800M206 664 214 610 300 594 288 712M300 594 400 606M288 712 306 800'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat,
     linear-gradient(180deg, #0c2138, #0e263f 55%, #0b2239);
