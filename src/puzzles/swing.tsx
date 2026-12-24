@@ -1,5 +1,8 @@
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
+import { SWING21_LOSS_MS, SWING21_WIN_MS, swing21FinishMs, swing21Outcome } from "@/lib/arcade/swing21End.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { SwingBox } from "./boxes/swingBox";
 import { directionOf } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { FINISH_PLAQUE_MS, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
@@ -7,7 +10,7 @@ import { swingFillFor } from "@/lib/arcade/arenaFills.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef } from "react";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
-import { isSwingRace, SWING_REV_RACE, SWING_V21_INTRO_SEED, swingRaceCount, type SwingRaceState } from "@/lib/arcade/swingRace";
+import { isSwingRace, isSwingRaceState, SWING_REV_RACE, SWING_V21_INTRO_SEED, swingRaceCount, type SwingRaceState } from "@/lib/arcade/swingRace";
 import { noteSwingPress } from "@/lib/arcade/swingPress";
 import { SWING_END_HOLD_MS } from "@/lib/arcade/swingEffects.renderer";
 import { traceSwingRun } from "@/lib/duel/swingRunTrace";
@@ -35,7 +38,7 @@ import { encodeSwingRun, replaySwingRun } from "@/lib/duel/swing";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { SWING_TIME_MS, type SwingPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
-import { swingArtGameFor, swingJungleScene, swingJungleSceneKey, type SwingJungleScene } from "@/lib/arcade/swing.renderer";
+import { swingArtGameFor, swingLiveGameFor, swingJungleScene, swingJungleSceneKey, type SwingJungleScene } from "@/lib/arcade/swing.renderer";
 import { SWING_DEPTH_STEPS } from "@/lib/arcade/swingJungle.renderer";
 import { swingSounds } from "@/lib/fx/gameSounds";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -87,10 +90,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={swingWorldWFor(data?.swingRev)}
       // swingRev 9: the taller cavern; every phone draws the stored revision's world.
       worldH={swingWorldHFor(data?.swingRev)}
-      game={swingArtGameFor(data?.swingRev, puzzleLevel(puzzle))}
+      game={(race ? swingLiveGameFor : swingArtGameFor)(data?.swingRev, puzzleLevel(puzzle))}
       sounds={swingSounds}
       // Stage 2: the end banner and the stretches tallying are seen before the answer goes (the jungle only).
-      endHoldMs={(s: SwingState) => s.dark===2 ? ACTION_HOLD : (s.slide ? Math.max(SWING_END_HOLD_MS, finishPlaqueHoldMs("swing") + SWING_END_HOLD_MS - FINISH_PLAQUE_MS) : 0)}
+      endHoldMs={(s: SwingState) => race ? swing21FinishMs(s as SwingRaceState) : s.dark===2 ? ACTION_HOLD : (s.slide ? Math.max(SWING_END_HOLD_MS, finishPlaqueHoldMs("swing") + SWING_END_HOLD_MS - FINISH_PLAQUE_MS) : 0)}
       checkpoint={swingCheckpoint}
       interval={SWING_CHECKPOINT_INTERVAL}
       encodeRun={encodeSwingRun}
@@ -303,4 +306,10 @@ export const swingPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   RunPicture: SwingRunPicture,
+  roundEnd: arcadeRoundEnd<SwingRaceState>({
+    // An older deal ends as it did.
+    outcome: (s) => (isSwingRaceState(s) ? swing21Outcome(s) : null),
+    finishMs: { win: SWING21_WIN_MS, loss: SWING21_LOSS_MS },
+    Box: SwingBox,
+  }),
 };
