@@ -1136,20 +1136,21 @@ export function paintCircuit2Run(c: Ctx, run: CtRunPicture, cell: number, pad: n
     c.lineTo(cx - r, cy + r);
     c.stroke();
   }
+  // The number is 10 px or more at the picture's narrowest (220 px, where a unit is 0.57 px).
   run.sources.forEach((src, i) => {
     const x = pad + (src.x + 0.5 + CT_DX[src.side]! * 0.5) * cell;
     const y = pad + (src.y + 0.5 + CT_DY[src.side]! * 0.5) * cell;
     c.fillStyle = "#04141A";
     c.beginPath();
-    c.arc(x, y, 11, 0, TAU);
+    c.arc(x, y, 13.6, 0, TAU);
     c.fill();
     c.strokeStyle = "#1FD6EC";
     c.lineWidth = 2;
     c.beginPath();
-    c.arc(x, y, 9.4, 0, TAU);
+    c.arc(x, y, 12, 0, TAU);
     c.stroke();
     c.fillStyle = "#EAFBFF";
-    c.font = `800 12px ${JZ_FONT}`;
+    c.font = `800 17.7px ${JZ_FONT}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(String(i + 1), x, y + 0.5);

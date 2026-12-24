@@ -12,6 +12,7 @@
  * run's finish plays in the world before the submit (circuitEndHoldMs; display only).
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { revealOverflow } from "@/components/duel/revealOverflow";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
@@ -256,7 +257,7 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
     if (!width) return;
     const scroller = scrollerOf(box.current);
     if (!scroller) return;
-    const over = scroller.scrollHeight - scroller.clientHeight;
+    const over = revealOverflow(scroller);
     if (over > 0 && width > RUN_PICTURE_MIN_W) {
       const h = Math.round((CT_RUN_H * width) / CT_RUN_W) - over - 1;
       setWidth(Math.max(RUN_PICTURE_MIN_W, Math.floor((h * CT_RUN_W) / CT_RUN_H)));
