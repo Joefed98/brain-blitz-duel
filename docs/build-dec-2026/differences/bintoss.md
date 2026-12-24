@@ -20,7 +20,8 @@ Read off the sheets of `bun scripts/shots/signed-compare.ts bintoss` in `docs/de
 9. **Loss "rim": the last paper** comes to rest on the desk at the right or left, by where the throw ended, 65 px wide as
    signed (74). Joe's rule makes every full round under 150 this loss, so the paper does not always come off the rim.
 10. **At 375x667 the hanging lamps are above the top edge;** only their light shows, as in the signed picture.
-11. **Box: the parts.** Signed "Pair", "Call" and "Direct" with counts. The server stores "Baskets" and the buckets hit.
+11. **Box: the three discs.** Signed, the points of each kind of throw over its count ("100, 4 x Pair"). The server stores the
+    total and two counts, so built they are "200 Baskets", "10 Called" and "3 Pairs" (pairs are among the called).
 12. **Box: the result line.** "Six throws before the buzzer" is built as signed. "Both calls made on the last toss" and "Last
     toss bounced off the rim" are not stored: built, "10 in, 10 called".
 13. **Box: size and place.** About 312 px wide, signed about 297 at 375x667; its top is 8 px higher there, level at 390x844.
