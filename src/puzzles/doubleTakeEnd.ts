@@ -5,7 +5,7 @@
  */
 import { step } from "@/components/puzzles/attention/looksEnd";
 import type { PaintDiff, PaintSceneId } from "@/lib/duel/doubleTakePainted";
-import { glow, SCENE_LIGHTS, wedge, type Point } from "./doubleTakePictures";
+import { glow, SCENE_LIGHTS, softWedge, wedge, type Point } from "./doubleTakePictures";
 
 type Ctx = CanvasRenderingContext2D;
 export interface PanelFit {
@@ -23,7 +23,7 @@ const CYAN = "104,228,255";
 const GOLD = "255,224,150";
 
 export const placeOf = (d: Point, fit: PanelFit, mirrored: boolean): Point => ({ x: mirrored ? fit.w - d.x * fit.s : d.x * fit.s, y: (d.y - fit.y0) * fit.s });
-export const ringR = (d: PaintDiff, fit: PanelFit): number => Math.max(17, d.r * fit.s + 5) * Math.max(1, Math.min(1.5, fit.w / 420));
+export const ringR = (d: PaintDiff, fit: PanelFit): number => Math.max(16, d.r * fit.s + 4) * Math.max(1, Math.min(1.5, fit.w / 420));
 
 const circle = (g: Ctx, x: number, y: number, r: number) => {
   g.beginPath();
@@ -146,12 +146,14 @@ export function drawWin(g: Ctx, p: EndPanel, s: number): void {
   const k = fit.w / 390;
   const flip = p.mirrored ? -1 : 1;
 
-  dim(g, fit, "10,12,38", 0.34 * step(s, 0.2, 0.9));
+  dim(g, fit, "15,22,44", 0.39 * step(s, 0.2, 0.9));
   g.save();
   g.globalCompositeOperation = "screen";
   // The light comes up behind the scene and fans out over the sky.
   const o = placeOf(sun, fit, p.mirrored);
-  const rays = rise * (1 - 0.32 * rest);
+  // Full at the peak; at rest the fan is half as strong and the sun has drawn its glow in.
+  const rays = rise * (1 - 0.6 * rest);
+  const dawn = p.scene === "harbour" ? 1 : 0.72;
   g.save();
   g.beginPath();
   g.rect(0, 0, fit.w, o.y + 1);
@@ -159,16 +161,17 @@ export function drawWin(g: Ctx, p: EndPanel, s: number): void {
   const reach = Math.hypot(fit.w, fit.h) * (0.3 + 0.7 * rise);
   for (let i = 0; i < 13; i++) {
     const angle = Math.PI + (Math.PI * (i + 0.5)) / 13;
-    wedge(g, o, angle, 0.062, reach, "255,222,150", 0.4 * rays, 1);
+    wedge(g, o, angle, 0.062, reach, "255,222,150", 0.4 * dawn * rays, 1);
   }
   g.restore();
-  glow(g, o.x, o.y, 230 * k, "255,204,110", 0.42 * rays);
-  glow(g, o.x, o.y, 120 * k, "255,214,120", 0.5 * rays);
-  glow(g, o.x, o.y, 17 * k, "255,250,225", 0.95 * rays);
+  glow(g, o.x, o.y, (210 - 70 * rest) * k, "255,214,126", 0.72 * rise * (1 - 0.18 * rest));
+  glow(g, o.x, o.y, (96 - 22 * rest) * k, "255,226,142", 0.66 * rise * (1 - 0.12 * rest));
+  glow(g, o.x, o.y, 19 * k, "255,250,225", 0.95 * rise * (1 - 0.1 * rest));
   if (p.scene === "harbour") {
     // The lamp's beam opens over the bay, and the sun lays its path on the water.
     const l = placeOf(lamp, fit, p.mirrored);
-    wedge(g, l, flip > 0 ? -0.09 : Math.PI + 0.09, 0.12, fit.w * 1.7, "226,226,255", 0.62 * rise * (1 - 0.15 * rest), 4);
+    softWedge(g, l, flip > 0 ? -0.09 : Math.PI + 0.09, 0.105, fit.w * 1.05, "236,230,236", 0.82 * rise * (1 - 0.18 * rest), [1, 0.62, 0.4, 0.3], 4);
+    glow(g, l.x, l.y, 30 * k, "255,246,226", 0.5 * rise);
     for (let i = 0; i < 26; i++) {
       const y = horizon + 6 + i * 6.4;
       const c = placeOf({ x: sun.x + (at01(i, 5) - 0.5) * (12 + i * 1.5), y }, fit, p.mirrored);
@@ -191,11 +194,10 @@ export function drawWin(g: Ctx, p: EndPanel, s: number): void {
   const medal = Math.min(13 * k, pitch * 0.36);
   const lamps = finds.map((_, i) => ({ x: fit.w / 2 + (i - (n - 1) / 2) * pitch, y: fit.h - 25 * k }));
   g.save();
-  g.globalCompositeOperation = "lighter";
   finds.forEach((f, i) => {
     const to = lamps[i]!;
     const fall = step(s, 0.5 + i * each * 0.7, 0.5);
-    const a = 0.46 * fall * (1 - rest);
+    const a = 0.5 * fall * (1 - rest);
     if (a <= 0) return;
     const angle = Math.atan2(to.y - f.at.y, to.x - f.at.x);
     const length = Math.hypot(to.x - f.at.x, to.y - f.at.y);
@@ -247,7 +249,7 @@ export function drawWin(g: Ctx, p: EndPanel, s: number): void {
     g.globalAlpha = on;
     glow(g, l.x, l.y, medal * 2.1, GOLD, 0.5);
     circle(g, l.x, l.y, medal);
-    g.fillStyle = "rgba(52,38,22,0.88)";
+    g.fillStyle = "rgba(46,42,34,0.68)";
     g.fill();
     g.strokeStyle = RING;
     g.lineWidth = 2.2;
@@ -265,7 +267,7 @@ export function drawLoss(g: Ctx, p: EndPanel, s: number, found: readonly PaintDi
   const { lamp } = SCENE_LIGHTS[p.scene];
   const k = fit.w / 390;
   const rest = step(s, 2.5, 0.9);
-  dim(g, fit, "14,18,50", 0.36 * step(s, 0, 0.8));
+  dim(g, fit, "17,22,51", 0.27 * step(s, 0, 0.8));
 
   // One bolt over the hills, no flicker.
   const flash = step(s, 1.45, 0.08) * (1 - step(s, 1.95, 0.55));
@@ -309,17 +311,16 @@ export function drawLoss(g: Ctx, p: EndPanel, s: number, found: readonly PaintDi
     const t = i === 0 ? step(s, begin, 0.75) : step(s, when(i - 1), gap);
     aim = { x: aim.x + (to.x - aim.x) * t, y: aim.y + (to.y - aim.y) * t };
   });
-  g.save();
-  g.globalCompositeOperation = "lighter";
-  glow(g, l.x, l.y, 74 * k, "255,236,200", 0.8 * on);
-  glow(g, l.x, l.y, 26 * k, "255,248,226", (p.scene === "harbour" ? 0.7 : 0.35) * on);
   const angle = Math.atan2(aim.y - l.y, aim.x - l.x);
   const length = Math.max(90 * k, Math.hypot(aim.x - l.x, aim.y - l.y) + 34 * k);
-  // A target near the lamp keeps the long beam's softness: a short one would burn white.
-  const near = Math.min(1, 0.34 + (0.66 * length) / (300 * k));
-  wedge(g, l, angle, Math.min(0.2, Math.atan((40 * k) / length)), length, "170,206,250", (0.62 - 0.12 * rest) * on * near, 4);
-  wedge(g, l, angle, Math.min(0.12, Math.atan((24 * k) / length)), length, "236,236,250", 0.26 * on * near, 2);
-  g.restore();
+  // Laid over the picture, not added to it, so it stays the signed pale blue and never burns white.
+  const beam = on * (1 - 0.12 * rest) * Math.min(1, 0.6 + (0.4 * length) / (300 * k));
+  softWedge(g, l, angle, Math.min(0.26, Math.atan((44 * k) / length)), length, "186,214,240", 0.68 * beam, [1, 0.66, 0.46, 0], 1);
+  softWedge(g, l, angle, Math.min(0.14, Math.atan((23 * k) / length)), length, "232,238,244", 0.3 * beam, [1, 0.6, 0.4, 0], 1);
+  // The lamp's own light, over the beam's root.
+  const halo = on * (1 - 0.35 * rest);
+  glow(g, l.x, l.y, 72 * k, "250,238,212", (p.scene === "harbour" ? 0.8 : 0.55) * halo);
+  glow(g, l.x, l.y, 22 * k, "255,250,236", (p.scene === "harbour" ? 0.75 : 0.35) * halo);
 
   found.forEach((d) => drawFound(g, placeOf(d, fit, p.mirrored), ringR(d, fit), 1, 0));
   targets.forEach(({ d, at }, i) => {
@@ -327,10 +328,11 @@ export function drawLoss(g: Ctx, p: EndPanel, s: number, found: readonly PaintDi
     if (lit <= 0) return;
     const r = ringR(d, fit);
     const since = Math.max(0, s - when(i));
-    g.save();
-    g.globalCompositeOperation = "lighter";
-    glow(g, at.x, at.y, r * 1.9, CYAN, 0.4 * lit);
-    g.restore();
+    // A pool of the lamp's light on what was missed.
+    circle(g, at.x, at.y, r);
+    g.fillStyle = `rgba(164,214,232,${0.3 * lit})`;
+    g.fill();
+    glow(g, at.x, at.y, r * 2.4, "150,214,234", 0.5 * lit);
     // Rings spread out over the water, then lie close.
     for (let j = 0; j < 3; j++) {
       const spread = step(since, j * 0.08, 0.45) * (1 - 0.72 * step(since, 0.9, 0.7));
@@ -340,16 +342,14 @@ export function drawLoss(g: Ctx, p: EndPanel, s: number, found: readonly PaintDi
       g.stroke();
     }
     const dash = (Math.PI * 2 * r) / 14;
-    g.lineCap = "butt";
-    g.lineWidth = 6;
-    g.strokeStyle = `rgba(16,30,58,${0.8 * lit})`;
-    circle(g, at.x, at.y, r);
-    g.stroke();
-    g.setLineDash([dash * 0.66, dash * 0.34]);
-    g.lineWidth = 3.4;
-    g.strokeStyle = `rgba(${CYAN},${lit})`;
-    circle(g, at.x, at.y, r);
-    g.stroke();
+    g.lineCap = "round";
+    g.setLineDash([dash * 0.56, dash * 0.44]);
+    for (const [width, colour] of [[5.4, `rgba(14,34,62,${0.8 * lit})`], [3, `rgba(${CYAN},${lit})`]] as const) {
+      g.lineWidth = width;
+      g.strokeStyle = colour;
+      circle(g, at.x, at.y, r);
+      g.stroke();
+    }
     g.setLineDash([]);
   });
 

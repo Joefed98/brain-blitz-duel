@@ -18,3 +18,6 @@ Codex's scenes on their own, one sheet each (`bun scripts/shots/double-take-art.
 
 The wins are real plays graded by the server (real time, stored 200). In a box sheet the object can be caught a few pixels
 from rest: the tool holds the page's clock while its CSS slide is still running. At rest it stands as in the signed picture.
+
+**The polish pass (24 Dec):** [390x844.jpg](390x844.jpg) and [375x667.jpg](375x667.jpg) lay the signed picture, the build before
+and the build after side by side; what was closed is in `docs/build-dec-2026/differences/spotdiff.md`.

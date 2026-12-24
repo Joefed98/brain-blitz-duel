@@ -9,6 +9,20 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 4. ~~The loss's dim still covers part of the second column.~~ Only the first column is dim at the picture's moment.
 5. ~~The card back's diamonds were a third too large, its bolt flat.~~ Not listed before; both match.
 
+**The polish pass, 24 Dec** (fresh eyes; signed, before and after in `docs/design/build-sheets-dec-2026/pairmatch/390x844.jpg` and
+`375x667.jpg`):
+
+6. ~~The light at rest left a hard white triangle at the foot.~~ A soft lamp at the foot and a glow that spreads over the cards.
+7. ~~The win's light was grey-white, the loss's grey.~~ Warm gold and pale cyan, sampled off the signed frames.
+8. ~~The cards, backs and table were flat.~~ The signed fine paper grain on all three.
+9. ~~The gold glow of two found neighbours ran together.~~ A tighter glow.
+10. ~~The pictures' shadow was dark brown and straight down.~~ Tan, down and to the right.
+11. ~~The table's light was pinker and stopped half way.~~ The signed warm corner light, brighter at the left edge to the foot.
+12. ~~A card never found kept a bright pink edge.~~ The edge goes dim with the card.
+13. ~~The box's lattice was tight and all light lines.~~ Wider, a dark line beside each light one, one direction fading to the corner;
+    the rim lit from the left, a cream score, the wider ring in the button.
+14. ~~On a loss the box's two rows stood at the top of the space.~~ In the middle of it.
+
 **Left: the box's part names are the stored ones**, as decided on 24 Dec. The line under them is the signed one
 ("All 8 pairs matched", "7 of 8 pairs matched"). Nothing else.
 
