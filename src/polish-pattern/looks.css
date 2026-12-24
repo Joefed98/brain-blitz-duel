@@ -1447,3 +1447,523 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ Gridlock: a steel lot, glowing marked cars, striped gates. */
+.look[data-look="unblock"] {
+  --look-button-top: #37698e;
+  --look-button-foot: #234b6b;
+  --look-button-line: #7fb2d3;
+}
+.gl-wall {
+  position: absolute;
+  inset: 0;
+  background: #1e2833;
+}
+.gl-wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #030817;
+  opacity: 0;
+  transition: opacity 0.6s ease-in-out;
+}
+.gl-wall[data-mood]::after {
+  opacity: 0.5;
+}
+.gl-lot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.gl-still {
+  position: relative;
+}
+.gl-frame,
+.gl-grid,
+.gl-grid > i,
+.gl-gate {
+  position: absolute;
+}
+.gl-frame {
+  border-radius: 7px;
+  background: linear-gradient(100deg, #8b98a6, #56616f 18%, #f4f6f8 46%, #aab3bd 60%, #5c6774 82%, #dfe4e8);
+}
+.gl-frame i {
+  position: absolute;
+  inset: 3px;
+  border-radius: 5px;
+  background: #121924;
+}
+.gl-floor {
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(20 30 43 / 0.8) 0 1.5px, rgb(255 255 255 / 0.05) 1.5px 2.5px, transparent 2.5px) 0 0 / calc(100% / var(--cols)) 100%,
+    linear-gradient(180deg, rgb(20 30 43 / 0.8) 0 1.5px, rgb(255 255 255 / 0.05) 1.5px 2.5px, transparent 2.5px) 0 0 / 100% calc(100% / var(--rows)),
+    linear-gradient(172deg, #64788e, #4f6377 30%, #39495b 62%, #2b3a49);
+}
+.gl-car {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gl-car > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.gl-car svg {
+  display: block;
+  overflow: visible;
+}
+.gl-car > span {
+  filter: drop-shadow(0 0 2px rgb(6 12 20 / 0.75));
+}
+.gl-car {
+  filter: drop-shadow(0 3px 2.5px rgb(6 12 20 / 0.7));
+}
+.gl-car[data-mark] {
+  filter: drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 7px color-mix(in srgb, var(--glow) 75%, transparent));
+}
+.gl-grid .unblock-car.is-lifted .gl-car {
+  filter: drop-shadow(0 8px 7px rgb(0 0 0 / 0.55));
+}
+.gl-grid .unblock-car:has([data-mark]) {
+  z-index: 4;
+}
+.gl-grid .unblock-car.is-lifted {
+  z-index: 40;
+}
+.gl-ghost {
+  position: absolute;
+  border-radius: 9px;
+  border: 2px dashed rgb(255 255 255 / 0.55);
+  pointer-events: none;
+}
+.gl-gate {
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.gl-gate svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  overflow: visible;
+}
+.gl-lamp {
+  fill: #ff5562;
+  filter: drop-shadow(0 0 2px #ff3b4b);
+}
+.gl-gate[data-home] .gl-lamp {
+  fill: #35e6a8;
+  filter: drop-shadow(0 0 3px #1fe0a0);
+}
+.gl-shut,
+.gl-open {
+  transition: opacity 180ms ease-out;
+}
+.gl-gate:not([data-home]) .gl-open,
+.gl-gate[data-home] .gl-shut {
+  opacity: 0;
+}
+.gl-flash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150px;
+  height: 150px;
+  margin: -75px;
+  opacity: 0;
+  background:
+    radial-gradient(50% 1.6% at 50% 50%, #fff, transparent),
+    radial-gradient(closest-side, rgb(150 255 214 / 0.95), rgb(49 226 164 / 0.5) 28%, rgb(49 226 164 / 0) 80%);
+}
+[data-ending] .gl-gate[data-home] .gl-flash {
+  animation: gl-flash 3500ms ease-out both;
+}
+@keyframes gl-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  7% {
+    opacity: 1;
+    transform: none;
+  }
+  45% {
+    opacity: 0.95;
+    transform: none;
+  }
+  85%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.86);
+  }
+}
+/* The lanes, under the cars, and the light that runs back along them from the gates. */
+.gl-lane {
+  z-index: 0;
+  background: color-mix(in srgb, var(--glow) 24%, transparent);
+  animation: gl-in 350ms ease-out both;
+}
+.gl-lane[data-axis="h"] {
+  border-block: 3px solid var(--glow);
+}
+.gl-lane[data-axis="v"] {
+  border-inline: 2.5px solid var(--glow);
+}
+.gl-lane b {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+[data-ending="win"] .gl-lane b {
+  animation: gl-run 3500ms cubic-bezier(0.3, 0.1, 0.3, 1) both;
+}
+.gl-lane[data-axis="h"] b {
+  inset: 17% 0;
+  border-block: 2.5px solid color-mix(in srgb, var(--glow) 70%, #fff);
+  filter: drop-shadow(0 0 5px var(--glow));
+}
+.gl-lane[data-axis="v"] b {
+  inset: 0 15%;
+  border-inline: 2.5px solid color-mix(in srgb, var(--glow) 70%, #fff);
+  filter: drop-shadow(0 0 5px var(--glow));
+}
+.gl-lane[data-axis="h"][data-side="1"] b {
+  --from: inset(-9px 0 -9px 100%);
+}
+.gl-lane[data-axis="h"][data-side="-1"] b {
+  --from: inset(-9px 100% -9px 0);
+}
+.gl-lane[data-axis="v"][data-side="1"] b {
+  --from: inset(100% -9px 0 -9px);
+}
+.gl-lane[data-axis="v"][data-side="-1"] b {
+  --from: inset(0 -9px 100% -9px);
+}
+@keyframes gl-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes gl-run {
+  0%,
+  8% {
+    opacity: 1;
+    clip-path: var(--from);
+  }
+  42%,
+  60% {
+    opacity: 1;
+    clip-path: inset(-9px);
+  }
+  100% {
+    opacity: 0.55;
+    clip-path: inset(-9px);
+  }
+}
+.gl-shade {
+  z-index: 3;
+  border-radius: 7px;
+  pointer-events: none;
+  background: #050b1b;
+  animation: gl-shade 3500ms ease-in-out both;
+}
+@keyframes gl-shade {
+  0% {
+    opacity: 0;
+  }
+  16%,
+  56% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0.4;
+  }
+}
+[data-ending="loss"] .gl-shade {
+  animation: gl-shade-loss 3700ms ease-in-out both;
+}
+@keyframes gl-shade-loss {
+  0% {
+    opacity: 0;
+  }
+  18%,
+  62% {
+    opacity: 0.66;
+  }
+  100% {
+    opacity: 0.52;
+  }
+}
+[data-ending="loss"] .gl-car[data-mark],
+[data-ending="loss"] .gl-gate:not([data-home]) {
+  animation: gl-low 500ms ease-out both;
+}
+@keyframes gl-low {
+  to {
+    opacity: 0.72;
+  }
+}
+.gl-meet {
+  position: absolute;
+  z-index: 4;
+  width: 130px;
+  height: 130px;
+  margin: -65px;
+  opacity: 0;
+  background:
+    radial-gradient(50% 1.4% at 50% 50%, #fff, transparent),
+    radial-gradient(1.4% 34% at 50% 50%, #fff, transparent),
+    radial-gradient(closest-side, #fff, rgb(255 236 170 / 0.75) 14%, rgb(255 222 140 / 0.25) 48%, transparent);
+  animation: gl-meet 3500ms ease-out both;
+}
+@keyframes gl-meet {
+  0%,
+  30% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  44% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  62% {
+    opacity: 0.9;
+    transform: none;
+  }
+  100% {
+    opacity: 0.4;
+    transform: scale(0.6);
+  }
+}
+/* A shut gate calls out three times and is not answered. */
+.gl-call {
+  position: absolute;
+  z-index: 4;
+  width: 80px;
+  height: 130px;
+  margin: -65px 0 0;
+  transform-origin: 0 50%;
+  transform: rotate(var(--turn));
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.gl-call path {
+  opacity: 0;
+  animation: gl-call 800ms 350ms ease-out 3 both;
+}
+.gl-call path:nth-child(2) {
+  animation-delay: 470ms;
+}
+.gl-call path:nth-child(3) {
+  animation-delay: 590ms;
+}
+@keyframes gl-call {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35%,
+  55% {
+    opacity: 0.85;
+  }
+}
+.gl-lot[data-still] *,
+.gl-lot[data-still] *::before {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+}
+.gl-route-car {
+  position: relative;
+  display: inline-block;
+  width: 27px;
+  height: 14px;
+}
+.gl-route-car[data-axis="v"] {
+  width: 12px;
+  height: 23px;
+}
+.gl-route-car .gl-car {
+  filter: none;
+}
+.gl-box {
+  position: relative;
+  width: 322px;
+  height: 262px;
+  max-width: calc(100vw - 12px);
+}
+.gl-box > * {
+  position: absolute;
+}
+.gl-box-sign {
+  left: 66px;
+  top: 0;
+  width: 192px;
+  height: 92px;
+  padding: 6px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #8ba0b5, #56697e 30%, #3e4f62);
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.45);
+}
+.gl-box-score {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border: 1.5px solid #5fe0b4;
+  border-radius: 3px;
+  outline: 3px solid #0a1a1f;
+  background: radial-gradient(circle at 3px 3px, rgb(120 190 180 / 0.2) 0.9px, transparent 1.1px) 0 0 / 6px 6px, #0a1a1f;
+  color: #7dffcf;
+  font-size: 55px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.gl-box-score[data-pending] {
+  font-size: 20px;
+}
+.gl-box-leg {
+  top: 90px;
+  width: 11px;
+  height: 150px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, #8499ae, #4f6276);
+}
+.gl-box-leg[data-n="1"] {
+  left: 94px;
+}
+.gl-box-leg[data-n="2"] {
+  left: 231px;
+}
+.gl-box-post {
+  left: 3px;
+  top: 89px;
+  width: 43px;
+  height: 177px;
+  border-radius: 5px;
+  background:
+    repeating-linear-gradient(163deg, #ffd02b 0 15px, #252b33 15px 27px) 3px 72px / 37px 75px no-repeat,
+    linear-gradient(180deg, #a9b2bb, #454b53 40%, #7e848a);
+}
+.gl-box-arm {
+  left: 0;
+  top: 98px;
+  width: 322px;
+  max-width: 100%;
+  height: 60px;
+  padding: 12px 6px 12px 47px;
+  display: flex;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(120deg, rgb(24 28 36 / 0.92) 0 7px, transparent 7px 15px) 0 0 / 100% 11px no-repeat,
+    repeating-linear-gradient(120deg, rgb(24 28 36 / 0.92) 0 7px, transparent 7px 15px) 0 100% / 100% 11px no-repeat,
+    linear-gradient(#12222e, #12222e) 0 11px / 100% 38px no-repeat,
+    linear-gradient(90deg, #ffd32e 50%, #d79bff 50%);
+  box-shadow: 0 -2px 0 #d8d6bf, 0 4px 6px rgb(0 0 0 / 0.5);
+  transform-origin: 23px 30px;
+  animation: gl-box-drop 900ms cubic-bezier(0.35, 0, 0.3, 1) both;
+}
+@keyframes gl-box-drop {
+  0% {
+    transform: rotate(-78deg);
+  }
+  45% {
+    transform: rotate(-13deg);
+  }
+  72% {
+    transform: rotate(2deg);
+  }
+  86% {
+    transform: rotate(-1.2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.gl-box-arm p {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.gl-box-arm p + p {
+  border-left: 1px solid #56697a;
+}
+.gl-box-arm span {
+  font-size: 12.5px;
+  line-height: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gl-box-arm b {
+  font-size: 18px;
+  line-height: 19px;
+  font-weight: 900;
+  color: #dcaaff;
+  font-variant-numeric: tabular-nums;
+}
+.gl-box-arm p:first-child b {
+  color: #ffe04a;
+}
+.gl-box-arm[data-parts="4"] span {
+  font-size: 12px;
+  letter-spacing: -0.02em;
+}
+.gl-box-pivot {
+  left: 1px;
+  top: 106px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #6ff5c0 0 8px, #1c2a38 9px 14px, #b9c9d8 15px 19px, #2b3a4a 20px);
+}
+.gl-box-foot {
+  left: 51px;
+  top: 167px;
+  width: 222px;
+  min-height: 94px;
+  padding: 9px 22px 10px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #48566a, #2a3646 45%, #202b39);
+  box-shadow: 0 5px 8px rgb(0 0 0 / 0.5);
+  color: #fff;
+  text-align: center;
+  animation: gl-in 300ms 650ms ease-out both;
+}
+.gl-box-foot p {
+  display: grid;
+  place-items: center;
+  min-height: 24px;
+  font-size: 14px;
+  line-height: 16px;
+  font-weight: 700;
+}
+.gl-box-foot button {
+  position: relative;
+  width: 177px;
+  height: 44px;
+  min-height: 44px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: #82ffc6;
+  color: #10202a;
+  font-size: 17px;
+  font-weight: 800;
+}
+.gl-box[data-still] > * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-box > * {
+    animation: none;
+  }
+}

@@ -4,7 +4,8 @@ import type { Page } from "playwright";
 import { encodePipesLog, quarterTurns, runPipes, type PipesEvent } from "../../src/lib/duel/pipesValve";
 import { rotateMask, tileOpenings } from "../../src/lib/duel/logic";
 import { encodeGear, gearDealOf, gearSolution, gearTrain, type GearAction } from "../../src/lib/duel/ringsGear";
-import type { PipesPuzzleData, PushPuzzleData, RingsPuzzleData, SlideDir } from "../../src/lib/duel/types";
+import { decodeMoves, encodeMoves } from "../../src/lib/duel/unblock";
+import type { PipesPuzzleData, PushPuzzleData, RingsPuzzleData, SlideDir, UnblockPuzzleData } from "../../src/lib/duel/types";
 import { decodePushSolution, encodePushMoves, pushShutters, walkPushSolution } from "../../src/lib/duel/push";
 
 import { findTrios, trioClaim, trioDealOf, trioDims, trioStart } from "../../src/lib/duel/trio";
@@ -157,5 +158,24 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
     },
     winBox: { score: 194, shown: 194, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 24, shown: 24, max: 30 }, { name: "Extra trios", value: 20, shown: 20, max: 20 }], line: "10 of 10 trios" },
     lossBox: { score: 91, shown: 91, parts: [{ name: "Progress", value: 91, shown: 91, max: 130 }], line: "7 of 10 trios" },
+  },
+  unblock: {
+    winMs: 3500,
+    lossMs: 3700,
+    // The lot keeps its moves in the component, so the stored route is set through its development hook.
+    seed: () => ({}),
+    answer: (raw, state) => {
+      const all = decodeMoves((raw as UnblockPuzzleData).solution ?? "");
+      return encodeMoves(state.startsWith("loss") ? all.slice(0, -1) : all);
+    },
+    after: async (page, raw, state) => {
+      if (state === "start" || state === "intro") return;
+      const all = decodeMoves((raw as UnblockPuzzleData).solution ?? "");
+      const upTo = state === "mid" ? Math.round(all.length * 0.55) : state.startsWith("loss") ? all.length - 1 : all.length;
+      await page.evaluate((s) => (window as unknown as { __duelzFinishSetup?: (k: string, p: unknown) => void }).__duelzFinishSetup?.("win", { solution: s }), encodeMoves(all.slice(0, upTo)));
+      await page.waitForTimeout(500);
+    },
+    winBox: { score: 191, shown: 191, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 21, shown: 21, max: 30 }, { name: "Moves", value: 20, shown: 20, max: 20 }], line: "Solved in 38.2 s" },
+    lossBox: { score: 114, shown: 114, parts: [{ name: "Progress", value: 114, shown: 114, max: 130 }], line: "1 of 2 cars lined up" },
   },
 };

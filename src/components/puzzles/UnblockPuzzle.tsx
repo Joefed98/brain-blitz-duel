@@ -9,6 +9,10 @@ import {
 } from "@/components/puzzles/GridDrag";
 import { UnblockCarArt, UnblockExitFx, UnblockLot, useUnblockShape, type UnblockLook } from "@/components/puzzles/pattern/unblockArt";
 
+import { GridlockLot, MARK_NAMES, lotGates } from "@/components/puzzles/pattern/looks/GridlockLot";
+import { LookStage, PlayActions, PlayButton, PlayCount } from "@/components/puzzles/pattern/looks/LookStage";
+import { useStill } from "@/components/puzzles/pattern/looks/TrioTable";
+import { useLookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
 import { UnblockGates, UnblockMark } from "@/components/puzzles/pattern/unblockGates";
 import { CostLabel } from "@/components/puzzles/CostLabel";
 import { usesPatternDec22 } from "@/lib/duel/patternDec22";
@@ -17,7 +21,6 @@ import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
 import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 import { gameFx } from "@/lib/fx/kit";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import type { BoardFinishContext } from "@/lib/frame/puzzleFrame";
 import { lightPatternBoard } from "./pattern/boardLight";
 import { applyMove, clampSlide, decodeMoves, encodeMoves, gateHome, isSolved, occupancy, position, vehicleCells, type UnblockMove } from "@/lib/duel/unblock";
@@ -33,6 +36,11 @@ import {
   type UnblockPuzzleData,
   type UnblockVehicle,
 } from "@/lib/duel/types";
+
+/** The signed finishes from unblockRev 6: light runs back down the lanes; the lot dims round its shut gate. */
+export const GRIDLOCK_FINISH_MS = { win: 3500, loss: 3700 };
+/** Easy's cells are square; a taller lot's fill the screen, and stand this tall in a reveal. */
+export const gridlockCell = (cols: number, reveal = false): number | undefined => (cols === 6 ? 1 : reveal ? 1.3 : undefined);
 
 /** A position in bays as a % of the lot's grid (`N` bays along that axis: 7, Easy's 6, or a tall lot's rows). */
 const pct = (value: number, N: number) => `${(value * 100) / N}%`;
@@ -87,6 +95,11 @@ export function litAspect(cols: number, rows: number): number {
   return Math.round((h / w) * 10000) / 10000;
 }
 
+/** The look's lot, width over height, its frame included (looks/GridlockLot.tsx: 16 px sides, 11 above, 23 under, at 386). */
+export function gridlockAspect(cols: number, rows: number, cell = gridlockCell(cols, true) ?? 1): number {
+  return 386 / ((354 / cols) * cell * rows + 34);
+}
+
 /** A car's drawn art (its sprite), never the vehicle box the drag reads: the kit animates only this. */
 export function carArt(board: HTMLElement | null, id: number): HTMLElement | null {
   return (board?.querySelector(`[data-unblock-car="${id}"] .unblock-car-sprite`) as HTMLElement | null) ?? null;
@@ -118,8 +131,13 @@ function Vehicle({
   settle,
   inRow,
   mark,
+  art,
+  shape,
 }: {
   vehicle: UnblockVehicle;
+  /** unblockRev 6's look: the car's own drawing, and its lot's size (it stands outside the older lots' context). */
+  art?: React.ReactNode;
+  shape?: { cols: number; rows: number };
   style?: React.CSSProperties;
   onPointerDown?: (event: React.PointerEvent) => void;
   shaking?: boolean;
@@ -136,7 +154,8 @@ function Vehicle({
   mark?: number | undefined;
 }) {
   const gold = vehicle.id === 0;
-  const { cols: N, rows: NR } = useUnblockShape();
+  const older = useUnblockShape();
+  const { cols: N, rows: NR } = shape ?? older;
   const ref = useRef<HTMLDivElement>(null);
   const last = useRef({ col: vehicle.col, row: vehicle.row });
   const reduced = usePrefersReducedMotion();
@@ -188,10 +207,10 @@ function Vehicle({
         ["--escape" as string]: `${((vehicle.len + 0.6) / vehicle.len) * 100}%`,
         ...style,
       }}
-      aria-label={gold ? "Gold car" : `${vehicle.len === 3 ? "Van" : "Car"} ${vehicle.id}`}
+      aria-label={art && mark !== undefined ? `${MARK_NAMES[mark]} car` : gold ? "Gold car" : `${vehicle.len === 3 ? "Van" : "Car"} ${vehicle.id}`}
     >
-      <UnblockCarArt id={vehicle.id} axis={vehicle.axis} len={vehicle.len} />
-      {mark !== undefined ? <UnblockMark index={mark} /> : null}
+      {art ?? <UnblockCarArt id={vehicle.id} axis={vehicle.axis} len={vehicle.len} />}
+      {mark !== undefined && !art ? <UnblockMark index={mark} /> : null}
     </div>
   );
 }
@@ -206,7 +225,10 @@ export function UnblockBoard({
   exit,
   look,
   gates,
+  yard = false,
 }: {
+  /** unblockRev 6's look (looks/GridlockLot.tsx). */
+  yard?: boolean;
   vehicles: UnblockVehicle[];
   children?: React.ReactNode;
   size?: number;
@@ -220,6 +242,16 @@ export function UnblockBoard({
   /** unblockRev 6's gates (`puzzle.gates`). */
   gates?: readonly UnblockGate[] | undefined;
 }) {
+  if (yard) {
+    const n = cols ?? UNBLOCK_COLS, high = rows ?? n, cell = gridlockCell(n, true)!;
+    return (
+      <div className="gl-still" style={{ width: size ?? "100%", aspectRatio: String(gridlockAspect(n, high, cell)) }}>
+        <GridlockLot vehicles={vehicles} gates={lotGates(gates)} lot={{ cols: n, rows: high, exit: exit ?? Math.floor(high / 2) }} cell={cell}>
+          {children}
+        </GridlockLot>
+      </div>
+    );
+  }
   return (
     <UnblockLot size={size} cols={cols} rows={rows} exit={exit} look={look}>
       {vehicles.map((vehicle) => (
@@ -422,7 +454,17 @@ export function UnblockPuzzle({
       if (!ctx.reduced) gameFx("win", board, { silent: true });
     } else soundCue("unblock.hazard");
   };
-  useBoardFinish(lit ? { win: finishLot, loss: finishLot } : {});
+  const ending = useLookFinish(
+    "unblock",
+    GRIDLOCK_FINISH_MS,
+    (kind) => {
+      setFinish(kind);
+      if (kind === "win") setEscaping(true);
+      soundCue(kind === "win" ? "unblock.gateOpen" : "unblock.hazard");
+    },
+    free ? undefined : lit ? { win: finishLot, loss: finishLot } : {},
+  );
+  const still = useStill(ending);
   const inRow = finish === "loss" ? new Set(gates ? gates.filter((g) => !gateHome(vehicles, g, lot)).map((g) => g.id) : laneCars(vehicles, lot)) : null;
 
   // Development only (scripts/shots/puzzle-frame-shots.ts): the finish frames set the lot up from the deal's private
@@ -452,6 +494,73 @@ export function UnblockPuzzle({
       delete w.__duelzFinishSetup;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (free)
+    return (
+      <LookStage
+        look="unblock"
+        polish="unblock"
+        wall={<div className="gl-wall" data-mood={ending?.kind} />}
+        count={
+          <PlayCount>
+            <span>{moveCount} {moveCount === 1 ? "move" : "moves"}</span>
+            {par !== null ? <span>Par {par}</span> : null}
+          </PlayCount>
+        }
+        actions={
+          ending ? null : (
+            <PlayActions>
+              <PlayButton icon="undo" label="Undo" data-unblock-dock="undo" disabled={locked || history.length === 0} onClick={undo} />
+              <PlayButton icon="reset" label="Reset" data-unblock-dock="reset" disabled={locked || moves.length === 0} onClick={reset} />
+            </PlayActions>
+          )
+        }
+      >
+        <GridlockLot
+          vehicles={vehicles}
+          gates={lotGates(gates)}
+          lot={lot}
+          cell={gridlockCell(N)}
+          finish={ending}
+          still={still}
+          gridRef={boardRef}
+          car={(vehicle, art) => {
+            const dragging = drag.drag?.item === vehicle.id;
+            const dx = dragging && vehicle.axis === "h" ? drag.drag!.dx : 0;
+            const dy = dragging && vehicle.axis === "v" ? drag.drag!.dy : 0;
+            return (
+              <Vehicle
+                key={vehicle.id}
+                vehicle={vehicle}
+                art={art}
+                shape={lot}
+                onPointerDown={drag.start(vehicle.id)}
+                shaking={drag.rejected === vehicle.id}
+                quietShake={drag.rejected === vehicle.id && knocked === vehicle.id}
+                mark={gates ? markOf(gates, vehicle.id) : vehicle.id === 0 ? 0 : undefined}
+                lifted={dragging}
+                release={release}
+                settle
+                {...(dragging ? { style: { ...liftStyle(dx, dy, reduced), boxShadow: undefined } } : {})}
+              />
+            );
+          }}
+        >
+          {ghost ? (
+            <div
+              aria-hidden="true"
+              className="gl-ghost"
+              style={{
+                left: pct(ghost.vehicle.axis === "h" ? ghost.to : ghost.vehicle.col, N),
+                top: pct(ghost.vehicle.axis === "v" ? ghost.to : ghost.vehicle.row, lot.rows),
+                width: pct(ghost.vehicle.axis === "h" ? ghost.vehicle.len : 1, N),
+                height: pct(ghost.vehicle.axis === "v" ? ghost.vehicle.len : 1, lot.rows),
+              }}
+            />
+          ) : null}
+        </GridlockLot>
+      </LookStage>
+    );
 
   return (
     <div data-stage-column="3" data-polish="unblock" data-unblock-lit={lit ? "" : undefined} className="flex min-h-0 flex-1 flex-col gap-3">
