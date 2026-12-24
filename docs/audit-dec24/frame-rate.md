@@ -4,7 +4,7 @@
 any phone will show. The server has no graphics chip, so Chromium paints every canvas in software. That makes large
 layers look dearer than they are on a phone and makes the 3D views look very slow. No phone was tested here.
 
-Measured on the batch at `8a7ade251` (the merges up to `8bfc4c21d` change no arcade drawing).
+Measured on the batch at `8a7ade251` (later merges that changed a game's drawing are listed below).
 
 ## What was found
 
@@ -105,6 +105,10 @@ The Puck Rush saving above was made on the look that #862 replaces, so it now he
 The switch from 3D to 2D is clean in all four: same view, small changes of light.
 
 ![Flightpath, Swish, Ringer, Puck Rush](switch-4.jpg)
+
+#918 then polished five arcade pictures. Timed again, 4x and 6x mean ms: Tilt 2D 62 and 104 → 75 and 117, Rainbow Bridge 17 and 25 →
+24 and 42, Coral Pop 19 and 35 → 23 and 45. Outpost, Gemstone and Tilt 3D moved less than their noise. All still hold 60 at full
+speed, or close to it in Tilt.
 
 ### The step-down, before and after
 
