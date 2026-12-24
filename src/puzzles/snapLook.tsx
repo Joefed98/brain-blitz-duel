@@ -18,6 +18,7 @@ import {
   type SnapRule,
 } from "@/lib/duel/snap";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
+import { boxRows, runSays, type PartWords } from "./speedBoxParts";
 import "@/polish-speed/snap-look.css";
 
 /** What the banner calls each rule. */
@@ -39,7 +40,7 @@ const FACES = [
 ] as const;
 
 const W = 221;
-const H = 310;
+const H = 312;
 const RAYS = Array.from({ length: 15 }, (_, i) => {
   const a = ((-90 + i * 24) * Math.PI) / 180;
   const at = (r: number, side: number) => `${(Math.cos(a) * r - Math.sin(a) * side).toFixed(1)} ${(Math.sin(a) * r + Math.cos(a) * side).toFixed(1)}`;
@@ -84,8 +85,20 @@ function CardFace({ id, card, lift = 0 }: { id: string; card: SnapCard; /** The 
       <rect {...rect(7, 5, 10)} fill="#12050b" opacity="0.14" />
       <rect {...rect(4, 5, 10)} fill="#12050b" opacity="0.18" />
       <rect {...rect(1, 5, 10)} fill="#12050b" opacity="0.24" />
-      <rect {...rect(0, 4.6, 6)} fill={`url(#${id}side)`} />
-      <rect {...rect(0)} fill={`url(#${id}f${card.c})`} stroke={`url(#${id}edge)`} strokeWidth="2.4" />
+      {lift ? (
+        // Held by the box: a thick card seen from a little above, its own colour round the edge and its pale side below.
+        <>
+          <rect {...rect(1, 0, 17)} fill="#0b1226" />
+          <rect {...rect(0, 0, 13)} fill={FACES[card.c]![4]} />
+          <rect {...rect(0, 0, 9)} fill={`url(#${id}side)`} />
+          <rect {...rect(0)} fill={`url(#${id}f${card.c})`} stroke={FACES[card.c]![0]} strokeWidth="3.4" />
+        </>
+      ) : (
+        <>
+          <rect {...rect(0, 4.6, 6)} fill={`url(#${id}side)`} />
+          <rect {...rect(0)} fill={`url(#${id}f${card.c})`} stroke={`url(#${id}edge)`} strokeWidth="2.4" />
+        </>
+      )}
       <path d={GLOSS} fill={`url(#${id}gloss)`} />
       <rect {...rect(-10.5)} fill="none" stroke="#ffe9bd" strokeOpacity="0.55" strokeWidth="1.3" />
       <g transform={lift ? `translate(0 ${-lift}) scale(1.12)` : undefined}>
@@ -118,8 +131,8 @@ interface Place {
   rot: number;
   k: number;
 }
-const PREV: Place = { x: 140.5, y: 327.5, rot: -6.2, k: 1 };
-const CUR: Place = { x: 248.5, y: 607.5, rot: 6.2, k: 1 };
+const PREV: Place = { x: 140.5, y: 328.5, rot: -6.2, k: 1 };
+const CUR: Place = { x: 248.5, y: 608.5, rot: 6.2, k: 1 };
 const css = (p: Place) => `translate(${p.x}px, ${p.y}px) rotate(${p.rot}deg) scale(${p.k})`;
 
 /** The table's first row in the picture, and its height. */
@@ -156,16 +169,22 @@ function Table({ children, paints, id, className }: { children: ReactNode; paint
       <g clipPath={`url(#${id}panel)`}>
         <ellipse cx="195" cy="478" rx="176" ry="330" fill={`url(#${id}warm)`} />
         <rect x="7" y="149" width="376" height="640" fill={`url(#${id}weave)`} />
-        <g fill="none" stroke="#c0713c" strokeOpacity="0.26" strokeWidth="1.2">
-          <ellipse cx="195" cy="472" rx="164" ry="224" />
-          <ellipse cx="195" cy="472" rx="152" ry="212" />
-          <ellipse cx="195" cy="472" rx="140" ry="200" />
-        </g>
+        <Rings />
         <path d={SPECKS} stroke="#ffc79a" strokeOpacity="0.17" strokeWidth="1.1" strokeLinecap="round" />
       </g>
       {children}
-      <rect x="7" y="149" width="376" height="640" rx="25" fill="none" stroke={`url(#${id}line)`} strokeWidth="1.9" />
+      <rect className="snl-edge" x="7" y="149" width="376" height="640" rx="25" fill="none" stroke={`url(#${id}line)`} strokeWidth="1.9" />
     </svg>
+  );
+}
+/** Three faint rings round the middle of the table. */
+function Rings({ opacity = 0.26 }: { opacity?: number }) {
+  return (
+    <g fill="none" stroke="#c0713c" strokeOpacity={opacity} strokeWidth="1.2">
+      <ellipse cx="195" cy="472" rx="164" ry="224" />
+      <ellipse cx="195" cy="472" rx="152" ry="212" />
+      <ellipse cx="195" cy="472" rx="140" ry="200" />
+    </g>
   );
 }
 /** Lint on the felt, the same on every phone. */
@@ -273,7 +292,7 @@ export function SnapFinish({ pair, hands, win, elapsed, held, boxed }: {
       paints={
         <>
           <linearGradient id={`${id}air`} x1="0" y1="0" x2="0" y2="1">
-            {(win ? ["#26101b", "#3f1b22", "#7b4030", "#5b2f27", "#210e1b"] : ["#120a14", "#1c1019", "#50484d", "#3a2f3b", "#150b15"]).map((c, i) => (
+            {(win ? ["#26101b", "#421c22", "#7d4a2f", "#583225", "#210e1b"] : ["#120a14", "#1c1019", "#50484d", "#3a2f3b", "#150b15"]).map((c, i) => (
               <stop key={i} offset={[0, 0.2, 0.46, 0.68, 0.96][i]} stopColor={c} />
             ))}
           </linearGradient>
@@ -292,8 +311,8 @@ export function SnapFinish({ pair, hands, win, elapsed, held, boxed }: {
             <stop offset="1" stopColor="#c97a34" stopOpacity="0" />
           </radialGradient>
           <radialGradient id={`${id}glow`}>
-            <stop offset="0" stopColor="#7df5c4" stopOpacity="0.75" />
-            <stop offset="0.6" stopColor="#6fe9b4" stopOpacity="0.38" />
+            <stop offset="0" stopColor="#7df5c4" stopOpacity="0.4" />
+            <stop offset="0.62" stopColor="#6fe9b4" stopOpacity="0.42" />
             <stop offset="1" stopColor="#6fe9b4" stopOpacity="0" />
           </radialGradient>
         </>
@@ -316,6 +335,9 @@ export function SnapFinish({ pair, hands, win, elapsed, held, boxed }: {
               <path className="snl-beam-r" d="M349 151L333 152L248 660H530Z" fill={`url(#${id}beam)`} />
             </g>
           )}
+          {/* The weave and the rings show through the light. */}
+          <rect x="7" y="149" width="376" height="640" fill={`url(#${id}weave)`} />
+          <Rings opacity={win ? 0.42 : 0.24} />
         </g>
         {hands.map((hand, row) => {
           const y = 490 + lift + row * 108;
@@ -388,10 +410,15 @@ function BoxCard({ card, side }: { card: SnapCard; side: "left" | "right" }) {
   );
 }
 
+/** The picture's names for the stored parts: a finish's three, or the credit for the matches caught. */
+const SNAP_PARTS: PartWords = [["Finish", "Matches"], ["Speed", "Reaction"], ["Clean", "Accuracy"], ["Progress", "Catches"]];
+
 /** The performance box: the rule banner drops between the last two cards, and its enamel rails run out into them. */
 export function SnapBox() {
   const box = usePerformanceBox();
   const { prev, cur, rule } = snapBoxPair.current;
+  const says = runSays(box);
+  const rows = boxRows(box, SNAP_PARTS, says);
   return (
     <section className="snl-box" data-rule={rule} data-still={box.still || undefined} data-ready={box.stage === "ready" || undefined} data-result={box.outcome.result} aria-label="Your round">
       <BoxCard card={prev} side="left" />
@@ -400,17 +427,17 @@ export function SnapBox() {
         {box.still ? null : <span aria-hidden="true">{SNAP_RULE_BANNER[rule]}</span>}
         <strong data-words={/^\d*$/.test(box.score.text) ? undefined : ""}>{box.score.text}</strong>
       </div>
-      <ul className="snl-box-rails" data-count={box.parts.length}>
-        {box.parts.map((part, i) => (
-          <li key={part.name} data-fact={part.max === null && part.value === null && part.text ? "" : undefined} style={{ "--i": i } as CSSProperties}>
+      <ul className="snl-box-rails" data-count={rows.length}>
+        {rows.map((row, i) => (
+          <li key={row.key} data-fact={row.fact ? "" : undefined} style={{ "--i": i } as CSSProperties}>
             <span>
-              <small>{part.name}</small>
-              <b>{part.text}</b>
+              <small>{row.name}</small>
+              <b>{row.text}</b>
             </span>
           </li>
         ))}
       </ul>
-      <p className="snl-box-line">{box.line}</p>
+      <p className="snl-box-line">{says?.line ?? box.line}</p>
       <button type="button" className="snl-box-button" onClick={box.button.onPress}>{box.button.label}</button>
     </section>
   );

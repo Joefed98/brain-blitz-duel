@@ -6,7 +6,7 @@ import { snapDealOf, snapMatches } from "../../../src/lib/duel/snap";
 
 import type { DriverCtx } from "../driver";
 import type { Recipes } from "./recipe";
-import { letItEnd } from "./stageDeal";
+import { cssOnTheHeldClock, letItEnd, letTimeCatchUp } from "./stageDeal";
 
 const REACT_MS = 260;
 
@@ -15,6 +15,9 @@ const run = (keep: (n: number) => boolean) => async ({ page, puzzle }: DriverCtx
   const deal = snapDealOf(puzzle)!;
   const match = snapMatches(deal);
   const times = deal.at.filter((_, k) => match[k]).filter((_, n) => keep(n)).map((t) => t - deal.at[0]! + REACT_MS);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 400);
+  await cssOnTheHeldClock(page);
+  await letTimeCatchUp(page, times.at(-1)! + deal.at[0]!);
   await page.evaluate((at) => {
     let start = 0;
     let next = 0;

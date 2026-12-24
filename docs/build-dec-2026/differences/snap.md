@@ -1,21 +1,28 @@
 # Snap (`snap`): what still differs from the signed pictures
 
-Compared with `signed-compare.ts` in the real app (win and both losses by real play) and with the look pictures at
-390 x 844 and 375 x 667, on every level, most visible first.
+Compared with `signed-compare.ts` in the real app (win and losses by real play) and with the look pictures, 24 December
+2026, at 390 x 844 and 375 x 667, most visible first. Nothing here waits for painted art.
 
-| Where | What | By how much |
-| --- | --- | --- |
-| Box, part names, figures and line | The box shows the stored parts, not the picture's: Finish, Clean and Speed (a loss: Progress and Time) and "21 of 21 matches" | words and figures |
-| Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.4 s written on the picture | 0.35 s quicker |
-| Header, finish and box | The shared header shows 0 while a finished board is held | one figure (shared code, `practice.tsx`) |
-| Finish, strip at the foot | Missed matches keep the look's red stroke; the finish picture shows them as grey gaps | colour of up to five cells |
-| Finish, table | Keeps the look's gold line round the table; the finish picture has none | one 2 px line |
-| Box, top of the screen | The picture's thin green line above the table is left out (the banner has dropped into the box) | one 2 px line |
-| Finish, light in the air | The two beams are a little flatter and the haze a little greyer | about 5% tone |
-| Box, card edges | The two held cards' pale side edge is slightly thinner | 1 to 2 px |
-| Play, cards and numbers | Position and size | 1 to 4 px |
-| Phones with a notch or a home bar | The table stops clear of both, on the app's plain black (an app rule, bottom-clearance-check). With neither it runs to the edges, as drawn | the inset and 18 px at the foot |
-| 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the table | not compared |
+| Where | What | By how much | Waits for |
+| --- | --- | --- | --- |
+| Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.4 s written on the picture | 0.35 s quicker | Joe: one timing for every game's box |
+| Finish, light in the air | The haze over the table is a flat drawing, slightly less soft than the picture's | about 5% tone | nothing: too small to see side by side |
+| Phones with a notch or a home bar | The table stops clear of both, on the app's plain black (an app rule, bottom-clearance-check). With neither it runs to the edges, as drawn | the inset and 18 px at the foot | nothing: the app rule wins |
+| 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the table | not compared | nothing |
+
+Struck, each seen to match on the new sheets:
+
+- ~~Box, part names and line~~: Matches, Reaction and Accuracy; on a loss Catches and False taps; "All 21 matches caught",
+  "16 of 21 matches caught". The figures are the stored parts under those names.
+- ~~Header, finish and box~~: the 0 is in Snap's own signed picture.
+- ~~Finish, strip at the foot~~: missed matches are grey gaps.
+- ~~Finish, table~~: no gold line once the round is over.
+- ~~Finish, half way~~: the three hands are out, lit, by the picture's half way, and settle flatter by its end.
+- ~~Box, top of the screen~~: the banner leaves its slot, with the rule's colour along it, and the room above the table
+  goes dark.
+- ~~Box, card edges~~: the two held cards have their own colour round the edge and the pale side below.
+- ~~Box, place~~: 6 px lower, as drawn; the bars' green card falls to its deeper green sooner.
+- ~~Play, cards and numbers~~: within 1 px.
 
 Built differently on purpose (the build note or an app rule beats the picture):
 
