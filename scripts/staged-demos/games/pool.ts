@@ -104,7 +104,7 @@ export default (async (d) => {
     await shoot(d, 30, 700);
     await d.wait(100);
     await still(d);
-    await d.wait(1000);
+    await d.wait(850);
   });
   await d.clip("Drag to aim", async () => {
     await d.wait(350);
@@ -116,7 +116,7 @@ export default (async (d) => {
     await shoot(d, 38);
     await d.wait(100);
     await still(d);
-    await d.wait(1500);
+    await d.wait(1250);
   });
   await d.clip("Red dot low: it comes back", async () => {
     const [x, y] = await d.pt("[data-pool-tip]");
@@ -134,6 +134,8 @@ export default (async (d) => {
     await d.wait(500);
   });
   await setup(1.309, 20);
+  // It touches no ball, a foul: on until its red words are gone.
+  await d.wait(1700);
   await d.clip("Hit your own balls first", async () => {
     await d.wait(400);
     const s = await d.state();
@@ -143,6 +145,6 @@ export default (async (d) => {
     await d.wait(100);
     await still(d);
     if ((await d.state()).fouls !== s.fouls + 1) throw new Error("no foul");
-    await d.wait(1200);
+    await d.wait(1000);
   });
 }) satisfies Play;

@@ -177,6 +177,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
   const finger = useRef<{ captured: Element | null; pressedOn: Element | null; down: { x: number; y: number } | null }>({ captured: null, pressedOn: null, down: null });
   const begun = useRef(false);
   const callbacks = useRef({ onReady, onCaption });
+  const shown = useRef(false);
   callbacks.current = { onReady, onCaption };
 
   useEffect(() => {
@@ -373,7 +374,12 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       paint(elapsed);
       // Where the demo is, for the tools that watch it (scripts/staged-demos-watch.ts).
       boxRef.current?.setAttribute("data-staged-at", `${turn.id}:${turn.clip}:${Math.round(elapsed)}`);
-      if (++frames === 4 && turn.id === 1) callbacks.current.onReady?.();
+      frames++;
+      // A device too slow for four frames in the first clip shows the demo from the second.
+      if (!shown.current && (frames >= 4 || turn.id > 1)) {
+        shown.current = true;
+        callbacks.current.onReady?.();
+      }
       const wall = Date.now() - turn.start;
       if (elapsed >= current.ms + (last ? STAGED_LOOP_GAP_MS : 0) || wall > current.ms * 3 + 4000) {
         const follows = !last && log.clips[turn.clip + 1]!.on === 1;
