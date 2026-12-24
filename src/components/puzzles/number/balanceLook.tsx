@@ -296,8 +296,10 @@ export interface TrayWeight {
 export const BalanceScene = memo(function BalanceScene({ layout, views, tray, picked, dropped, still }: { layout: BalanceLayout; views: readonly ScaleView[]; tray: readonly TrayWeight[]; picked: number | null; dropped: number | null; still: boolean }) {
   const id = `bl${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const { width, height, k, cx, tray: rack } = layout;
+  // From the first bar down: the count stands above it, over the sky alone.
+  const top = layout.bars[0]!.y;
   return (
-    <svg className="nl-layer" viewBox={`0 0 ${width} ${height}`} aria-hidden="true" data-balance-scene="">
+    <svg className="nl-layer" style={{ top, height: height - top }} viewBox={`0 ${top} ${width} ${height - top}`} aria-hidden="true" data-balance-scene="">
       <Paints id={id} />
       <rect x={rack.x} y={rack.y} width={rack.w} height={rack.h} rx="14" fill="#4a2a32" fillOpacity="0.9" />
       {tray.map((_, w) => {

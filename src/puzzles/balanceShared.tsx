@@ -11,7 +11,7 @@ import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { soundCue } from "@/components/puzzles/numberPolish";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
-import { BalanceFinish, BalanceRevealScene, BalanceScene, BalanceSky, balanceLayout, holeAt, weightAt, type HungWeight, type ScaleView } from "@/components/puzzles/number/balanceLook";
+import { BalanceFinish, BalanceRevealScene, BalanceScene, balanceLayout, holeAt, weightAt, type HungWeight, type ScaleView } from "@/components/puzzles/number/balanceLook";
 import { inIntroDemo, useSceneSize } from "@/components/puzzles/number/looks";
 import { pegDistance, pegIsLeft, scalePegs } from "@/lib/duel/balance";
 import {
@@ -188,7 +188,6 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
   return (
     <div ref={root} data-polish="balance" data-balance-shared="" data-number-look="" data-balance-look="" data-still={settled ? "" : undefined} data-stage-column="3" className="flex min-h-0 w-full flex-1 flex-col" style={NO_SCROLL_STYLE}>
       <div ref={arena} data-game-arena="balance" style={{ "--arena-max": "none" } as CSSProperties}>
-        <BalanceSky />
         <PlayCount size="large">
           <b key={note?.n ?? 0} className={note && !reduced ? "nl-refused" : undefined} data-move-limit={group.limit}>{hangs} / {group.limit}</b>
           <span>Par {balanceGroupPar(group)}</span>

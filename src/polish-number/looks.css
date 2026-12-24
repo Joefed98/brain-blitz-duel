@@ -30,8 +30,8 @@
 /* ---- Counterweight ---- */
 [data-puzzle-play]:has([data-balance-look]) { --nl-foot: #392237; }
 [data-balance-look][data-polish] .bal-rack { border: 0; background: none !important; box-shadow: none !important; }
-.nl-sunset {
-  position: absolute; inset: 0; pointer-events: none;
+.nl-sunset { position: absolute; inset: 0; pointer-events: none; }
+.nl-sunset, [data-balance-look] > [data-game-arena] {
   background:
     radial-gradient(ellipse 58% 31% at 46% 35.6%, rgb(253 233 170 / 0.95), rgb(251 223 160 / 0.6) 45%, transparent),
     linear-gradient(#ffd89c, #ffc784 10.4%, #fec17c 15.4%, #f3b67a 25.5%, #efb078 30.5%, #e09f71 40.7%, #c38063 50.7%, #9e5850 60.8%, #7f4246 71%, #733c44 76%, #673641 81%, #4e2b3c 91%, #392237);
