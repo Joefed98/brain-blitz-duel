@@ -228,6 +228,8 @@ export class Driver {
   async open(): Promise<void> {
     const { page } = this;
     this.idle = false;
+    // A thumb still down as a page goes is never felt on the next one.
+    if (this.down) await this.release();
     this.down = false;
     if (this.size.w && this.engine) await this.closeRun();
     if (this.engine) await page.clock.resume().catch(() => undefined);
