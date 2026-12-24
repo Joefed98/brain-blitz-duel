@@ -43,10 +43,16 @@ export function WordScene({ game, children, rootRef, style, attrs }: {
       if (w > 0 && h > 0) setBox((b) => (b.w === w && b.h === h ? b : { w, h }));
     };
     measure();
-    // Placed in the frame that resized it: a queued update could paint one frame at the old size on a slow phone.
-    const observer = new ResizeObserver(() => flushSync(measure));
+    // Placed in the frame that resized it (the window's event comes before the observer's): a queued update could leave one
+    // frame at the old size on a slow phone.
+    const now = () => flushSync(measure);
+    const observer = new ResizeObserver(now);
     observer.observe(node);
-    return () => observer.disconnect();
+    window.addEventListener("resize", now);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", now);
+    };
   }, []);
   return (
     <div
