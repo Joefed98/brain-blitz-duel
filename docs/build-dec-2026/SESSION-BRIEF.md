@@ -43,6 +43,18 @@ RULES THAT DO NOT BEND
 - No text cut with "...". One font. DESIGN.md tokens. Never a fresh dangerouslySetInnerHTML object on render. Leave bun.lock alone. Never rewrite stored data or re-record a fixture for an existing game.
 - Not yours: intro demos (stills stay), game tiles, how to play pages, tuning numbers, rooms, results and Home screens, other sessions' games, the shared foundations code (if it lacks something, report it; do not fork it).
 
+JOE'S DECISIONS, 24 DECEMBER MIDDAY (they settle items the first reports raised)
+- The 3D view is switched on across the app. A game whose signed picture is 3D needs a real 3D view through src/lib/three/, with its 2D view kept as the weak-phone fallback. The foundations session flips the switch (THREE_ENGINE_GAMES); you build the view.
+- Hero sizes (Grappler, Moon Climb, Orbit, Pull!): a small increase, by a bigger collision body on a new stamp, in those games' own sessions.
+- Iron Wall: tank armour stays 1, 3 and 6 hits, as built.
+- Tilt and Outpost: keep the dealt mazes and map, drawn in the signed style. No stamp to match the pictures' layouts.
+- Gemstone: the refill preview stays three rows.
+- Colour Flood Easy: square cells.
+- Labyrinth: hide the arrows or joystick setting on phones, where the pad is gone.
+- Hundred Metres: keep the signed camera.
+- Performance boxes show only the parts the server stores, in the signed style. No new stored figures, and nothing worked out on the phone.
+- Circuit Duel and The Reactor: no "out of time" loss finish; reaching the buzzer is a win in both.
+
 ART
 Draw everything you can in code (3D only through src/lib/three/).
 
