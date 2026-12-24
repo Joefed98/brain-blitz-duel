@@ -4,9 +4,9 @@ Made by `bun scripts/shots/signed-compare.ts circuit`. Every difference, however
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [box-win.jpg](box-win.jpg) | three parts not shown and shared line (1) | three parts not shown and shared line (1) |
+| [box-win.jpg](box-win.jpg) | none | none |
 | [finish-win.jpg](finish-win.jpg) | sparks top left (2); lit trail shorter (3); the pulse is where the run left it | sparks top left (2); lit trail shorter (3); the pulse is where the run left it |
-| [box-loss-burnout.jpg](box-loss-burnout.jpg) | three parts not shown and shared line (1) | three parts not shown and shared line (1) |
+| [box-loss-burnout.jpg](box-loss-burnout.jpg) | "Round played" (1) | "Round played" (1) |
 | [finish-loss-burnout.jpg](finish-loss-burnout.jpg) | sparks top left (2); lit trail shorter (3); the pulse is where the run left it | sparks top left (2); lit trail shorter (3); the pulse is where the run left it |
 | [look-easy.jpg](look-easy.jpg) | sparks top left (2); lit trail shorter (3); deal differs | sparks top left (2); lit trail shorter (3); deal differs |
 | [look-expert.jpg](look-expert.jpg) | sparks top left (2); lit trail shorter (3); deal differs | sparks top left (2); lit trail shorter (3); deal differs |
