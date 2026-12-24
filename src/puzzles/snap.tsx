@@ -73,7 +73,6 @@ import {
   type SnapMatchCell,
   type SnapPair,
 } from "./snapLook";
-import type { SpeedOutcome } from "./speedBoxParts";
 import "./snap.css";
 
 export const SNAP_NAME = "Snap";
@@ -630,16 +629,15 @@ export const snapPuzzleParts = {
   Reveal: SnapReveal,
   roundEnd: puzzleRoundEnd({
     // The finish rule read from the run's own replay (the server grades the same log); the run ends when the cards do.
-    outcome: ({ puzzle, answer }): SpeedOutcome | null => {
+    outcome: ({ puzzle, answer }) => {
       const deal = snapDealOf(puzzle);
       if (!deal) return null;
       const log = answer.startsWith("log1:") ? decodeTapTimes(answer, snapTimeLimitMs(deal)).times : [];
       const run = replaySnap(deal, log);
-      const line = run.misses === 0 ? `All ${run.total} matches caught` : `${run.caught} of ${run.total} matches caught`;
-      return snapRunWon(run)
-        ? { result: "win", says: { line } }
-        : { result: "loss", cause: "clock", says: { line, counts: [{ name: "False taps", text: String(run.wrong) }] } };
+      return snapRunWon(run) ? { result: "win" } : { result: "loss", cause: "clock" };
     },
+    line: ({ extra: { caught, total, misses } }) =>
+      typeof caught !== "number" || typeof total !== "number" ? null : misses === 0 ? `All ${total} matches caught` : `${caught} of ${total} matches caught`,
     finishMs: { win: 3_800, loss: 3_600 },
     Box: SnapBox,
   }),

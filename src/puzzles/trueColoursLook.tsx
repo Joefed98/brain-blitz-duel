@@ -11,6 +11,7 @@ import { TC_CARDS, TC_OBJECTS, type TrueColoursItem } from "@/lib/duel/trueColou
 import { roundEndProgress, type RoundEndMoment } from "@/lib/roundEnd/moment";
 
 import { TC_GLOW, TC_WORD_INK, TcObject, TcPaints, TcPlaced, tcMiddle, tcPaint } from "./trueColoursObjects";
+import { boxRows, type PartWords } from "./speedBoxParts";
 import "@/polish-speed/truecolours-look.css";
 
 const useSvgId = () => `tcl${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -453,11 +454,15 @@ export function TcRoundEnd({ moment, v, end }: { moment: RoundEndMoment; v: TcVi
 
 /* ------------------------------------------------------------------ the performance box */
 
+/** The picture's names for the stored parts: a finish's three, or the credit for the cards right. */
+const TC_PARTS: PartWords = [["Finish", "Deck"], ["Speed", "Reaction"], ["Clean", "Accuracy"], ["Progress", "Correct"]];
+
 /** The desk lamp: it tips forward, and the round's parts come through its bands of coloured glass. */
 export function TcBox() {
   const id = useSvgId();
   const box = usePerformanceBox();
-  const n = Math.max(1, box.parts.length);
+  const rows = boxRows(box, TC_PARTS);
+  const n = Math.max(1, rows.length);
   const tall = (115 - 3 * (n - 1)) / n;
   // The glass's left edge at a height, in the box's own pixels; the right one mirrors it.
   const edge = (y: number) => 75.5 - (y - 90.5) * 0.401;
@@ -489,9 +494,9 @@ export function TcBox() {
         </g>
         <g className="tcl-glass">
           <path d={`M75.5 88H266.5L341 278H1Z`} fill="#181d50" stroke="#ffd873" strokeWidth="2.4" />
-          {box.parts.map((part, i) => {
+          {rows.map((row, i) => {
             const y = 95.5 + i * (tall + 3);
-            return <path key={part.name} d={`M${edge(y) + 1.5} ${y}H${342 - edge(y) - 1.5}L${342 - edge(y + tall) - 1.5} ${y + tall}H${edge(y + tall) + 1.5}Z`} fill={tcPaint(id, `b${i % 4}`)} />;
+            return <path key={row.key} d={`M${edge(y) + 1.5} ${y}H${342 - edge(y) - 1.5}L${342 - edge(y + tall) - 1.5} ${y + tall}H${edge(y + tall) + 1.5}Z`} fill={tcPaint(id, `b${i % 4}`)} />;
           })}
           <path d="M84 92H124L83 270H17Z" fill="#fff" fillOpacity="0.12" />
           <circle cx="146" cy="96" r="40" fill={tcPaint(id, "bulb")} />
@@ -508,13 +513,13 @@ export function TcBox() {
       </svg>
       <strong data-words={/^\d*$/.test(box.score.text) ? undefined : ""}>{box.score.text}</strong>
       <ul data-count={n}>
-        {box.parts.map((part, i) => {
+        {rows.map((row, i) => {
           const y = 95.5 + i * (tall + 3);
           const pad = edge(y + tall / 2) + 19 - i;
           return (
-            <li key={part.name} style={{ top: y, height: tall, paddingInline: pad, "--i": i } as CSSProperties}>
-              <small>{part.name}</small>
-              <b>{part.text}</b>
+            <li key={row.key} style={{ top: y, height: tall, paddingInline: pad, "--i": i } as CSSProperties}>
+              <small>{row.name}</small>
+              <b>{row.text}</b>
             </li>
           );
         })}

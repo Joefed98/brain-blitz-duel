@@ -18,7 +18,7 @@ import {
   type SnapRule,
 } from "@/lib/duel/snap";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
-import { boxRows, runSays, type PartWords } from "./speedBoxParts";
+import { boxRows, type PartWords } from "./speedBoxParts";
 import "@/polish-speed/snap-look.css";
 
 /** What the banner calls each rule. */
@@ -417,8 +417,7 @@ const SNAP_PARTS: PartWords = [["Finish", "Matches"], ["Speed", "Reaction"], ["C
 export function SnapBox() {
   const box = usePerformanceBox();
   const { prev, cur, rule } = snapBoxPair.current;
-  const says = runSays(box);
-  const rows = boxRows(box, SNAP_PARTS, says);
+  const rows = boxRows(box, SNAP_PARTS);
   return (
     <section className="snl-box" data-rule={rule} data-still={box.still || undefined} data-ready={box.stage === "ready" || undefined} data-result={box.outcome.result} aria-label="Your round">
       <BoxCard card={prev} side="left" />
@@ -437,7 +436,7 @@ export function SnapBox() {
           </li>
         ))}
       </ul>
-      <p className="snl-box-line">{says?.line ?? box.line}</p>
+      <p className="snl-box-line">{box.line}</p>
       <button type="button" className="snl-box-button" onClick={box.button.onPress}>{box.button.label}</button>
     </section>
   );

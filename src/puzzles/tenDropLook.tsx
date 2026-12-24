@@ -5,7 +5,7 @@
 import type { CSSProperties, Ref } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { boxRows, runSays, type PartWords } from "./speedBoxParts";
+import { boxRows, type PartWords } from "./speedBoxParts";
 import "@/polish-speed/tendrop-look.css";
 
 /** The strip over the board: the total, its target, the target after it and a dash for each target. No words, no pills. */
@@ -77,8 +77,7 @@ const TD_PARTS: PartWords = [["Targets", "Targets"], ["Speed", "Speed"], ["Effic
 /** The performance box: the last target's gold tile swings up to full size and the scoring tiles slot into its face. */
 export function TenDropBox() {
   const box = usePerformanceBox();
-  const says = runSays(box, "Targets");
-  const rows = boxRows(box, TD_PARTS, says);
+  const rows = boxRows(box, TD_PARTS);
   return (
     <section className="tdl-box" data-still={box.still || undefined} data-ready={box.stage === "ready" || undefined} data-result={box.outcome.result} aria-label="Your round">
       <svg className="tdl-box-grain" viewBox="0 0 300 300" aria-hidden="true"><path d={BOX_GRAIN} /></svg>
@@ -94,7 +93,7 @@ export function TenDropBox() {
           </li>
         ))}
       </ul>
-      <p className="tdl-box-line">{says?.line ?? box.line}</p>
+      <p className="tdl-box-line">{box.line}</p>
       <button type="button" className="tdl-box-button" onClick={box.button.onPress}>{box.button.label}</button>
     </section>
   );

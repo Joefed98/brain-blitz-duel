@@ -1331,6 +1331,12 @@ export const trueColoursPuzzle: PuzzleDefinition = {
       // The last card grabbed wrongly ends it; otherwise a card, or the round, ran out of time.
       return { result: "loss", cause: r.done && r.cards[TC_CARDS - 1]?.wrong.length ? "answer" : "clock" };
     },
+    line: ({ correct, extra: { right, total, wrong, timeouts } }) =>
+      typeof right !== "number" || typeof total !== "number"
+        ? null
+        : correct
+          ? `${right} of ${total} colours found`
+          : [`${right} correct`, wrong ? `${wrong} wrong` : "", timeouts ? `${timeouts} expired` : ""].filter(Boolean).join(", "),
     finishMs: { win: 3_800, loss: 3_300 },
     Box: TcBox,
   }),

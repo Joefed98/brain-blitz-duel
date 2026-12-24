@@ -8,6 +8,7 @@ Compared with `signed-compare.ts` in the real app, every sheet really played on 
 | --- | --- | --- | --- |
 | Header, finish and box | The shared header keeps the app's live score at its right after the end; the finish pictures have none (the mid-play pictures do) | one gold figure | Joe (shared header) |
 | Header, win and its box | The shared header shows 0 while a finished board is held; the picture shows the seconds left | one figure | Joe (shared, `practice.tsx`) |
+| Box, loss | "Partial 0" and "110 short" are not stored. The box shows the stored overshoots and "9 of 10 targets banked" | one tile, half a line | nothing: stored parts only (Joe, 24 December) |
 | Box, count | Arrives and counts in about 1.05 s, the shared box's own time; the picture says 1.7 s | 0.65 s quicker | Joe (shared timing) |
 | Play, Clear button | Sits higher than drawn: the app keeps every lowest control 16 px above the foot (arcade-play-check) | 5 to 6 px up | Joe (an app rule) |
 | Play, wood | The planks are our own drawn wood: the same four boards, knots' places, tone and grain, not line for line | detail only | painted art |
@@ -17,7 +18,8 @@ Compared with `signed-compare.ts` in the real app, every sheet really played on 
 
 Struck on 24 December:
 
-- ~~Box, part names, figures and line~~: Targets, Speed and Efficiency (a loss: Targets and Partial) with their stored points, and the picture's lines.
+- ~~Box, part names, figures and line~~: Targets, Speed and Efficiency (a loss: Targets) with their stored
+  points, and the win's line, made from the stored result.
 - ~~Box, wells while counting~~: one fills at a time, the rest stay empty.
 - ~~Box, place~~: it stood 7 px high.
 - ~~Box, timber's grain, bead, corner glint and Continue~~.
