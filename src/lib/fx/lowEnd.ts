@@ -13,6 +13,9 @@
  *  - ignored: every frame in the first SETTLE_MS (1 s) after the arena mounts, after the page
  *    becomes visible again (visibilitychange, pageshow) and after a step down; any single frame
  *    whose work exceeds STALL_MS (100 ms: a stall, a GC, a cache build); frames while hidden;
+ *  - one exception (24 Dec 2026): where the last CRAWL_MS (3 s) was mostly long frames end to end (CRAWL_FRAMES of
+ *    them or more, SLOW_SHARE of the frames and of the time itself), that is a phone too slow for the view, not a stall. Until
+ *    then the slowest phones never stepped down at all: at 10 frames a second every frame was thrown out as a stall;
  *  - the stage steps down one level when, over the last WINDOW_MS (2 s) of counted frames, at least
  *    SLOW_SHARE (70 %) were slow and at least MIN_FRAMES (20) were counted, and that window covers
  *    a full 2 s of play since judging (re)started.
@@ -47,6 +50,9 @@ export const WINDOW_MS = 2000;
 /** The share of counted frames in the window that must be slow, and the fewest frames counted. */
 export const SLOW_SHARE = 0.7;
 export const MIN_FRAMES = 20;
+/** Slow frames, this many or more, filling most of this long are a crawl, not stalls (longer than any one load or cache build). */
+export const CRAWL_FRAMES = 4;
+export const CRAWL_MS = 3000;
 /** No frame counts for this long after an arena mounts, the page becomes visible again, or a step down. */
 export const SETTLE_MS = 1000;
 
@@ -140,11 +146,23 @@ export function arcadeScreenTickMs(ms: number): number {
  * here too, so callers may pass every frame. True when slow work has persisted for WINDOW_MS.
  */
 export function workRunsLong(frames: readonly FrameWork[], now: number): boolean {
+  if (crawls(frames, now)) return true;
   const counted = frames.filter((f) => f.workMs <= STALL_MS);
   if (!counted.length || now - counted[0]!.at < WINDOW_MS) return false;
   const recent = counted.filter((f) => f.at > now - WINDOW_MS);
   if (recent.length < MIN_FRAMES) return false;
   return recent.filter((f) => f.workMs > SLOW_WORK_MS).length >= SLOW_SHARE * recent.length;
+}
+
+/** Mostly long frames, one after another, for the whole of CRAWL_MS: they fill the time as well as the count. */
+function crawls(frames: readonly FrameWork[], now: number): boolean {
+  const recent = frames.filter((f) => f.at >= now - CRAWL_MS);
+  const from = frames.length > recent.length ? now - CRAWL_MS : (frames[0]?.at ?? now);
+  if (now - from < CRAWL_MS) return false;
+  const slow = recent.filter((f) => f.workMs > SLOW_WORK_MS);
+  if (slow.length < CRAWL_FRAMES || slow.length < SLOW_SHARE * recent.length) return false;
+  // The latest frame runs on past the window's end, so only the frames before it fill it.
+  return slow.reduce((sum, f) => sum + Math.min(f.workMs, now - f.at), 0) >= SLOW_SHARE * CRAWL_MS;
 }
 
 /** Watches frame work while an arena is mounted; returns the stop function. */
@@ -175,7 +193,6 @@ export function watchArcadeFrames(): () => void {
   const settle = (start: number) => {
     const workMs = performance.now() - start;
     if (level >= 2 || document.visibilityState !== "visible" || start < judgeFrom) return;
-    if (workMs > STALL_MS) return;
     frames.push({ at: start, workMs });
     while (frames.length && frames[0]!.at <= start - WINDOW_MS * 2) frames.shift();
     if (workRunsLong(frames, start)) {
