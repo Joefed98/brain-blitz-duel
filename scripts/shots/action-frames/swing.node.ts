@@ -1,6 +1,6 @@
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
-import { SR, swingRaceCount, swingRaceGames, swingRaceInit, swingRaceStep, type SwingRaceLevel, type SwingRaceState } from "../../../src/lib/arcade/swingRace";
-import { SWING_V21_DEAL } from "../../../src/lib/duel/swingDealV21.server";
+import { SR, swingRaceCount, SWING_REV_HERO, swingRaceGames, swingRaceInit, swingRaceStep, type SwingRaceLevel, type SwingRaceState } from "../../../src/lib/arcade/swingRace";
+import { SWING_V22_DEAL } from "../../../src/lib/duel/swingDealV22.server";
 import { release, swingRacePlan } from "../../swing-race-oracle";
 import type { ActionFrameRun } from "./types";
 
@@ -11,10 +11,10 @@ import type { ActionFrameRun } from "./types";
  */
 export function run(level: string, input: string, seed: number | null): ActionFrameRun {
   const lv = level as SwingRaceLevel;
-  const s0 = seed ?? SWING_V21_DEAL[lv][0]!;
+  const s0 = seed ?? SWING_V22_DEAL[lv][0]!;
   const m = /^(oracle|stop(\d+)|late(\d+)|fell(\d+))$/.exec(input);
   if (!m) throw new Error(`swing: no input ${input}`);
-  const init = swingRaceInit(s0, lv);
+  const init = swingRaceInit(s0, lv, SWING_REV_HERO);
   const oracle = swingRacePlan(init);
   const share = (s: SwingRaceState) => swingRaceCount(s).permille / 10;
   const play = (list: readonly ArcadeInputEvent[], until?: number) => {

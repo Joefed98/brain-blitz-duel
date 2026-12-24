@@ -2,11 +2,11 @@
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import type { SwingState } from "@/lib/arcade/swing";
 import { drawSwingArt, swingArtGameFor } from "@/lib/arcade/swing.renderer";
-import { SWING_REV_RACE, SWING_V21_INTRO_SEED } from "@/lib/arcade/swingRace";
+import { SWING_REV_HERO, SWING_V21_INTRO_SEED } from "@/lib/arcade/swingRace";
 
 type Size = { width: number; height: number };
 export function adapter(run: { seed: number; level: string }) {
-  const game = swingArtGameFor(SWING_REV_RACE, run.level);
+  const game = swingArtGameFor(SWING_REV_HERO, run.level);
   let s: SwingState = game.init(run.seed);
   return {
     tick: () => s.tick,

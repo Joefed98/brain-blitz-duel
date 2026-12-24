@@ -65,7 +65,7 @@ import {
 } from "@/lib/arcade/ricochetNinja";
 import { drawMoonRunPicture, drawNinjaFrame, moonArtGameFor, moonLiveGameFor, MOON_RUN_COLOURS, ninjaArtGame, NINJA_BG } from "@/lib/arcade/ricochetNinja.renderer";
 import { moonRunSummary } from "@/lib/duel/moonSummary";
-import { isMoonRace, MOON_REV_RACE, type MoonRaceState } from "@/lib/arcade/moonRace";
+import { isMoonRace, MOON_REV_HERO, type MoonRaceState } from "@/lib/arcade/moonRace";
 import { moonRaceIntroState } from "@/lib/arcade/moonRaceStill";
 import { RicochetBox } from "./boxes/ricochetBox";
 import { ninjaScene } from "@/lib/arcade/ricochetNinjaScene.renderer";
@@ -547,7 +547,7 @@ export const ricochetPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (NINJA_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "ricochet", seed: 1, ricoRev: MOON_REV_RACE }) satisfies RicoPuzzleData,
+  generate: () => ({ type: "ricochet", seed: 1, ricoRev: MOON_REV_HERO }) satisfies RicoPuzzleData,
   check: () => false,
   revealHeading: "Your climb",
   IntroExample,

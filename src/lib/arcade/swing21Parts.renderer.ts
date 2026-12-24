@@ -315,9 +315,15 @@ function moss(g: Ctx, x: number, w: number, y0: number, y1: number, seed: number
   }
 }
 /** A stone standing out of the river, exactly x0 to x1 wide with its top at y0. */
-export function swRock(g: Ctx, x0: number, x1: number, y0: number, H: number, seed: number): void {
+export function swRock(g: Ctx, x0: number, x1: number, y0: number, H: number, seed: number, river?: number): void {
   const w = x1 - x0;
   const h = Math.max(20, H - y0);
+  if (river !== undefined) {
+    // Its foot, wide under the water where nobody goes.
+    const m = (x0 + x1) / 2;
+    shape(g, [[m - w * 1.6, H], [m - w * 1.25, river + 9], [m - w * 0.5, river + 2], [m + w * 0.5, river + 2], [m + w * 1.35, river + 11], [m + w * 1.7, H]], "#1E2B30");
+    shape(g, [[m - w * 1.35, H], [m - w * 1.05, river + 11], [m - w * 0.4, river + 4], [m + w * 0.4, river + 4], [m + w * 1.1, river + 13], [m + w * 1.4, H]], "#47585E");
+  }
   kept(g, `sw:rock:${w.toFixed(1)}:${Math.round(h)}:${seed % 5}`, x0, y0, [0, 0, Math.ceil(w), h], (c) => clip(c, () => {
     c.beginPath();
     c.rect(0, 0, w, h);

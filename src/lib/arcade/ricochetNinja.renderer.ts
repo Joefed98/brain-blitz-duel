@@ -104,7 +104,7 @@ export function ninjaScreenY(cam: number, ypx: number): number {
 }
 
 /** The Moon Climbs painted with the Action set's brushes: ricoRev 7, 8 and the race (9). */
-const plainMoon = (rev: number | null | undefined): boolean => moonHasVines(rev) || rev === MOON_REV_RACE;
+const plainMoon = (rev: number | null | undefined): boolean => moonHasVines(rev) || (rev ?? 0) >= MOON_REV_RACE;
 
 /* ================================ The sky ================================ */
 
@@ -1817,7 +1817,7 @@ export function ninjaDrawPoint(s: NinjaState): { x: number; y: number } {
 }
 
 /** The surface held to climb: the race's own vines, the moss on the stamps before. */
-const vineKind = (s: NinjaState): number => (s.rev === MOON_REV_RACE ? SURF_VINE : SURF_MOSS);
+const vineKind = (s: NinjaState): number => ((s.rev ?? 0) >= MOON_REV_RACE ? SURF_VINE : SURF_MOSS);
 
 /** The race's summit: a line across the shaft where the climber's middle has to be. */
 function drawSummit(ctx: CanvasRenderingContext2D, y: number, metres: number): void {
@@ -1863,7 +1863,7 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
     if (p.lo > hi) break;
     if (plainMoon(s.rev)) {
       const top = ninjaScreenY(cam, p.hi), bottom = ninjaScreenY(cam, p.lo);
-      if (s.rev === MOON_REV_RACE && p.kind === SURF_MOSS) {
+      if ((s.rev ?? 0) >= MOON_REV_RACE && p.kind === SURF_MOSS) {
         // The race's moss (a grip, not a climb): the older stamps' moss on the wall's face.
         ctx.save();
         ctx.beginPath();
@@ -2079,7 +2079,7 @@ export const NINJA_FX: ArcadeFxSpec<NinjaState> = {
 /** `live`: the stage, where a finish plays; anywhere else an ended run is its settled last frame. */
 export function drawNinjaFrame(ctx: CanvasRenderingContext2D, state: NinjaState, size: CanvasSize, live = false): void {
   // The race to the summit (ricoRev 9) has its own look and finishes (December 2026).
-  if (state.rev === MOON_REV_RACE) return drawMoon9(ctx, state as MoonRaceState, size, live);
+  if ((state.rev ?? 0) >= MOON_REV_RACE) return drawMoon9(ctx, state as MoonRaceState, size, live);
   if(plainMoon(state.rev) && state.ended)return finishAction(ctx,state,size.width,size.height,"moon",ninjaMetres(state)>=moonFullM(state));
   if (plainMoon(state.rev)) actionFoot(ctx, size.width, size.height, (c, end) => {
     const cam = viewCamera(state);
@@ -2111,7 +2111,7 @@ const moonArtGames = new Map<object, typeof moonBigArtGame>([[moonGame, moonArtG
  * the sim's own game for them (moonGameFor) with the art, so the stage plays exactly the game the server replays.
  */
 export function moonArtGameFor(rev: number | null | undefined, level?: unknown) {
-  const game = isMoonRace(rev) ? moonRaceGameFor(level) : moonGameFor(rev, level);
+  const game = isMoonRace(rev) ? moonRaceGameFor(level, rev) : moonGameFor(rev, level);
   let g = moonArtGames.get(game);
   if (!g) moonArtGames.set(game, (g = { ...game, draw: drawNinjaFrame } as typeof moonBigArtGame));
   return g;

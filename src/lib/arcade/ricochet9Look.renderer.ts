@@ -19,6 +19,8 @@ import { climb } from "./captain2d/climb.data";
 import { coil } from "./captain2d/coil.data";
 import { dangle } from "./captain2d/dangle.data";
 import { hanglow } from "./captain2d/hanglow.data";
+import { run } from "./captain2d/run.data";
+import { wall } from "./captain2d/wall.data";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
 import { MR, moonRaceBody, moonRaceClimbedPx, moonRaceCfg, moonRaceSurface, SURF_VINE, type MoonRaceState } from "./moonRace";
@@ -27,7 +29,7 @@ import {
   type McMoon,
 } from "./ricochet9Parts.renderer";
 import {
-  KATANA_HALF, KATANA_LEN, MODE_CLING, MODE_FLIGHT, MODE_RIDE, MODE_STUN, MOON_LEDGE_HW, MOON_SKY_R, moonRideHang, moonSkyAt, NINJA_BODY, NINJA_WALL_L, NINJA_WALL_R, ninjaSurface, SHURIKEN_R, shurikenAt, SURF_ICE, SURF_MOSS,
+  KATANA_HALF, KATANA_LEN, MODE_CLING, MODE_FLIGHT, MODE_RIDE, MODE_STUN, MOON_LEDGE_HW, MOON_SKY_R, moonRideHang, moonSkyAt, NINJA_BODY, ninjaBodyFor, MOON_REV_HERO, NINJA_WALL_L, NINJA_WALL_R, ninjaSurface, SHURIKEN_R, shurikenAt, SURF_ICE, SURF_MOSS,
   type MoonState,
 } from "./ricochetNinja";
 
@@ -214,6 +216,14 @@ export function mcScene(g: Ctx, s: MoonState, o: McScene): void {
 /** How tall he stands, in design px, that his body fills the box the blades hit; and flying, one fist up. */
 export const MC_TALL = 50.3;
 const FLY_TALL = 55;
+/** ricoRev 10, whose box is as wide as he is braced on the wall: that pose, as signed, and a stride on the leap. */
+const HERO_TALL = 67.5;
+const STRIDE_TALL = 71;
+/** The braced pose is a little squat for the box: a tenth taller, boots and fists 1.5 px into its edge. */
+const BRACE = 1.1;
+const big = (s: MoonState): boolean => (s.rev ?? 0) >= MOON_REV_HERO;
+/** How tall he is in play on a state's stamp. */
+export const mcTall = (s: MoonState): number => (big(s) ? HERO_TALL : MC_TALL);
 /** His drawing is a hair shorter than the box, so it keeps this far off both ends. */
 const INSET = 2;
 
@@ -231,12 +241,12 @@ export interface McPose {
 }
 /** Against a surface at `x` (design px), feet at `h`. */
 export const mcClimbing = (x: number, h: number, flip: boolean, turn = 0, crouch = 1): McPose => ({ d: climb, hold: [82, -17], x, h: h + INSET / MC_Z, tall: MC_TALL, flip, turn, crouch });
-export const mcHanging = (d: CaptainDrawing, x: number, h: number, flip: boolean, turn = 0): McPose => ({ d, hold: [130, 21], x, h, tall: MC_TALL, flip, turn });
+export const mcHanging = (d: CaptainDrawing, x: number, h: number, flip: boolean, turn = 0, tall = MC_TALL): McPose => ({ d, hold: [130, 21], x, h, tall, flip, turn });
 /** About his middle, at (x, h). */
 export const mcFlying = (d: CaptainDrawing, x: number, h: number, flip: boolean, turn = 0, tall = MC_TALL): McPose => ({ d, hold: [(d.box[0]! + d.box[2]!) / 2 > -40 ? 0 : -10, (d.box[1]! + d.box[3]!) / 2], x, h, tall, flip, turn });
 
 /** The surface under his hands and boots: the side of his box that touches it, a wall's or a ledge's alike. */
-const faceOf = (s: MoonState): number => mcX(s.x + (s.wall === 0 ? -NINJA_BODY.hw : NINJA_BODY.hw));
+const faceOf = (s: MoonState): number => mcX(s.x + (s.wall === 0 ? -1 : 1) * ninjaBodyFor(s.rev).hw);
 /** How he is drawn for a state in play. */
 export function mcPose(s: MoonRaceState): McPose {
   const still = reducedMotion();
@@ -246,21 +256,27 @@ export function mcPose(s: MoonRaceState): McPose {
   if (s.mode === MODE_STUN) {
     // Knocked round once, then hanging on until he has his breath back; nothing can hit him meanwhile.
     const age = MR.stun - s.stun;
-    if (age < 22 && !still) return mcFlying(coil, x, h, flip, (flip ? 1 : -1) * ramp(0, 22, age) * Math.PI * 2);
-    return mcHanging(hanglow, faceOf(s), h - NINJA_BODY.hh, flip, still ? 0 : 0.05 * Math.sin(s.tick / 5));
+    if (age < 22 && !still) return mcFlying(coil, x, h, flip, (flip ? 1 : -1) * ramp(0, 22, age) * Math.PI * 2, mcTall(s));
+    return mcHanging(hanglow, faceOf(s), h - NINJA_BODY.hh, flip, still ? 0 : 0.05 * Math.sin(s.tick / 5), mcTall(s));
   }
-  if (s.mode === MODE_RIDE) return { d: dangle, hold: [dangle.at.handL![0]!, dangle.at.handL![1]!], x, h: h + moonRideHang(s.rev) - MOON_SKY_R * 1.02, tall: MC_TALL, flip, turn: still ? 0 : lanternSway(s) };
+  if (s.mode === MODE_RIDE) return { d: dangle, hold: [dangle.at.handL![0]!, dangle.at.handL![1]!], x, h: h + moonRideHang(s.rev) - MOON_SKY_R * 1.02, tall: mcTall(s), flip, turn: still ? 0 : lanternSway(s) };
   if (s.mode === MODE_FLIGHT) {
     // Up along the leap, and over it as it falls; the second jump kicks him upright again. Never so far that he leaves his box.
     const kick = s.dj && s.hang > 0 ? s.hang / MR.doubleHang : 0;
     const lean = clamp01((MR.fullVy - s.vy) / (MR.fullVy * 1.6)) * (1 - kick);
+    if (big(s)) {
+      const left = s.toX < s.fromX;
+      return { d: run, hold: [-8, -227], x, h, tall: STRIDE_TALL, flip: left, turn: still ? 0 : (left ? 1 : -1) * mix(0.1, -0.12, lean) };
+    }
     return mcFlying(celebrate, x, h, flip, still ? 0 : (flip ? -1 : 1) * mix(-0.05, 0.15, lean), FLY_TALL);
   }
   const { lower, body } = moonRaceBody(s);
   const feet = h - lower - body.hh;
   const shake = moonRaceSurface(s) === SURF_VINE && s.ledge < 0 && s.pressTick && !still ? 0.05 * Math.sin(s.tick / 2.6) : 0;
   // He winds down on the wall exactly as far as his box does.
-  return mcClimbing(faceOf(s), feet, flip, shake, (body.hh * MC_Z - INSET) / (NINJA_BODY.hh * MC_Z - INSET));
+  const down = (body.hh * MC_Z - INSET) / (NINJA_BODY.hh * MC_Z - INSET);
+  if (big(s)) return { d: wall, hold: [160, -63], x: faceOf(s) + (flip ? -1.5 : 1.5), h: feet + INSET / MC_Z, tall: HERO_TALL, flip, turn: shake * 0.3, crouch: BRACE * down };
+  return mcClimbing(faceOf(s), feet, flip, shake, down);
 }
 const lanternSway = (s: MoonState): number => {
   const age = s.tick - s.grabTick;
@@ -298,7 +314,7 @@ function eventsOf(c: object, s: MoonState): readonly McEvent[] {
   if (s.tick !== p.tick) {
     if (s.leaps > p.leaps && p.mode === MODE_CLING) {
       const side = p.ledge >= 0 ? (p.wall === 1 ? 1 : -1) : p.wall === 0 ? -1 : 1;
-      m.events.push({ kind: "dust", t: s.tick, x: p.x + side * NINJA_BODY.hw, h: feetOf(p) + 6, dir: -side, surf: p.ledge >= 0 ? 0 : ninjaSurface(p.tower.patches, p.wall, p.y >> 8) });
+      m.events.push({ kind: "dust", t: s.tick, x: p.x + side * ninjaBodyFor(p.rev).hw, h: feetOf(p) + 6, dir: -side, surf: p.ledge >= 0 ? 0 : ninjaSurface(p.tower.patches, p.wall, p.y >> 8) });
     }
     if (s.djs > p.djs) m.events.push({ kind: "ring", t: s.tick, x: s.x, h: feetOf(s), dir: 0, surf: 0 });
     if (s.hits > p.hits) m.events.push({ kind: "hit", t: s.tick, x: p.x, h: p.y >> 8, dir: p.x < 195 ? -1 : 1, surf: 0 });
@@ -386,7 +402,7 @@ export function mcPlay(c: Ctx, s: MoonRaceState, size: CanvasSize): void {
         under(q, s, sy, events);
         for (const e of nearestCourseGhosts(courseGhostsNow(), s.x, s.y)) {
           const [x, y] = [mcX(e.gx), sy(e.gy >> 8)];
-          drawGhostFigure(q, e, { x: x - 40, y: y - 40, w: 80, h: 80 }, (g2) => mcDraw(g2 as Ctx, sy, moon, mcFlying(celebrate, x, e.gy >> 8, e.gx > 195), { plain: true }), MC_W);
+          drawGhostFigure(q, e, { x: x - 40, y: y - 40, w: 80, h: 80 }, (g2) => mcDraw(g2 as Ctx, sy, moon, mcFlying(celebrate, x, e.gy >> 8, e.gx > 195, 0, mcTall(s)), { plain: true }), MC_W);
         }
       },
       him: (q, sy) => {

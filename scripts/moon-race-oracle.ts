@@ -5,7 +5,7 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { MODE_CLING, MODE_FLIGHT, MODE_RIDE, NINJA_INPUT_TAP, NINJA_RUN_TICKS } from "../src/lib/arcade/ricochetNinja";
-import { moonRaceInit, moonRaceStep, moonRaceSurface, SURF_VINE, type MoonRaceLevel, type MoonRaceState } from "../src/lib/arcade/moonRace";
+import { MOON_REV_RACE, moonRaceInit, moonRaceStep, moonRaceSurface, SURF_VINE, type MoonRaceLevel, type MoonRaceState } from "../src/lib/arcade/moonRace";
 
 /** Ticks between a press and its release, and from a release to the next press, at least. */
 export const PRESS = 4;
@@ -56,8 +56,8 @@ export interface MoonRacePlan {
   events: ArcadeInputEvent[];
 }
 /** The quickest climb found, its first press no sooner than `from`. */
-export function moonRacePlan(seed: number, level: MoonRaceLevel, keep = 60, from = 12): MoonRacePlan {
-  let beam: Node[] = [{ s: moonRaceInit(seed, level), free: from, from: null, events: [] }];
+export function moonRacePlan(seed: number, level: MoonRaceLevel, keep = 60, from = 12, rev = MOON_REV_RACE): MoonRacePlan {
+  let beam: Node[] = [{ s: moonRaceInit(seed, level, rev), free: from, from: null, events: [] }];
   let best: Node | null = null;
   for (let g = 0; g < 160 && beam.length; g++) {
     const next = new Map<string, Node>();

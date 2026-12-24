@@ -24,7 +24,7 @@ import type { CanvasSize } from "./engine";
 import {
   SW_RIVER, SW_W, swCanopy, swDeck, swFar, swFlag, swHung, swLeaf, swLog, swNear, swPtero, swRail, swReeds, swRing, swRiver, swRock, swRoof, swSplash, swStrut, swTrail, swTree, swVine, swWay,
 } from "./swing21Parts.renderer";
-import { raceRingAt, raceTarget, SR, type SwingRaceState } from "./swingRace";
+import { raceBeakOf, raceBodyOf, raceRingAt, raceTarget, SR, type SwingRaceState } from "./swingRace";
 import { ANG_PER_RAD } from "./trig";
 
 const FP = 256;
@@ -44,18 +44,21 @@ export interface SwFrame {
   /** The river, and the height the signed picture is measured in. */
   ry: number;
   V: number;
+  /** Half the box he fills on the screen, across and up (swingRev 22's bigger body), and 1.6 px; absent: swingRev 21's circle. */
+  body?: Pt;
 }
 export const swX = (f: SwFrame, x: number): number => (x / FP - f.cam) * SW_X;
 export const swY = (f: SwFrame, y: number): number => ((y / FP) * f.C) / SR.worldH;
-/** His body's radius on the screen (design px): the sim's circle at the smaller of the two scales, and a px and a half. */
-export const swBody = (f: SwFrame): number => ((SR.body / FP) * (SW_X + f.C / SR.worldH)) / 2 + 1.1;
+/** His body's radius on the screen (design px): between the sim's two scales, and a px and a half. */
+export const swBody = (f: SwFrame): number => (f.body ? (f.body[0] + f.body[1]) / 2 : ((SR.body / FP) * (SW_X + f.C / SR.worldH)) / 2 + 1.1);
 
 /** Paints on the play canvas and on the scenery under it, from one camera. */
-export function swStage(c: Ctx, size: CanvasSize, cam: number, paint: (g: Ctx, f: SwFrame) => void): void {
+export function swStage(c: Ctx, size: CanvasSize, s: SwingRaceState, cam: number, paint: (g: Ctx, f: SwFrame) => void): void {
   const k = size.width / SW_W;
   const C = size.height / k;
   const ry = (SR.river * C) / SR.worldH;
   const f: SwFrame = { k, C, H: sceneBottom(c, size.width, size.height) / k, cam, ry, V: ry / SW_RIVER };
+  if (s.race.body) f.body = [(raceBodyOf(s) / FP) * SW_X + 1.6, ((raceBodyOf(s) / FP) * C) / SR.worldH + 1.6];
   const at = (g: Ctx) => {
     g.save();
     g.scale(k, k);
@@ -91,8 +94,60 @@ export interface SwPose {
   turn: number;
   flip?: boolean;
 }
-/** About the middle of his body, filling a circle of `r`. */
-export function swRound(d: CaptainDrawing, x: number, y: number, r: number, turn: number, flip = false): SwPose {
+/** The edges of each pose without his cape, which alone flies past his body (swingRev 22). */
+const EDGE = new Map<CaptainDrawing, readonly Pt[]>([
+  [swing, [[22, -441], [48, -441], [-170, -262], [-168, -246], [90, -60], [122, -24], [134, -30], [236, -112], [190, -87], [165, -215], [85, -290], [-15, -350]]],
+  [dangle, [[22, -462], [48, -460], [107, -285], [105, -275], [68, -135], [36, -7], [0, 10], [-10, 12], [-39, -28], [-63, -300], [-28, -372], [-18, -390]]],
+  [soar, [[187, -446], [182, -452], [165, -445], [60, -430], [35, -433], [10, -430], [-148, -372], [-145, -366], [-143, -180], [-131, -85], [-117, -64], [-106, -68], [85, -310]]],
+  [coil, [[160, -291], [150, -291], [162, -165], [155, -107], [138, -27], [100, -45], [0, -80], [-129, -145], [-123, -152], [-75, -222], [10, -285], [40, -290]]],
+  [ready, [[30, -303], [60, -308], [95, -290], [164, -112], [155, -104], [114, 6], [55, 4], [-107, -5], [-148, -40], [-116, -195], [-100, -225]]],
+  [run, [[40, -393], [72, -380], [127, -330], [111, -250], [111, -83], [65, -64], [-125, -66], [-144, -125], [-119, -240], [10, -380]]],
+]);
+/** As far as he leans in play, and flying: corner to corner of his box, where he is biggest. */
+const TILT = 0.6;
+const RISING: Pt = [-0.1, 0.2];
+/** His edges turned and seen from either side: the middle of what they cover, and how much. */
+function covers(d: CaptainDrawing, turn: number, face: number): { mid: Pt; w: number; h: number } {
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9];
+  for (const [px, py] of EDGE.get(d) ?? EDGE.get(dangle)!) {
+    const x = face * px * c - py * s;
+    const y = face * px * s + py * c;
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
+  }
+  return { mid: [(x0 + x1) / 2, (y0 + y1) / 2], w: x1 - x0, h: y1 - y0 };
+}
+const TALL = new Map<string, number>();
+/** How tall he stands in a pose that fills his body's box at the most he leans in it. */
+function tallIn(f: SwFrame, d: CaptainDrawing): number {
+  const [bx, by] = f.body!;
+  const key = `${d.name}:${by.toFixed(2)}`;
+  let tall = TALL.get(key);
+  if (tall === undefined) {
+    // On a deck his feet are on its boards, so only his head goes past the box.
+    const deck = d === ready || d === run;
+    const [from, to] = d === soar ? RISING : deck ? [0, 0] : [-TILT, TILT];
+    tall = 1e9;
+    for (let i = 0; i <= 16; i++) {
+      const c = covers(d, mix(from, to, i / 16), 1);
+      tall = Math.min(tall, (800 * bx) / c.w, (800 * (deck ? by - 1 : by)) / c.h);
+    }
+    if (TALL.size > 60) TALL.clear();
+    TALL.set(key, tall);
+  }
+  return tall;
+}
+/** About the middle of his body, filling a circle of `r` (swingRev 22: his box, `r` over swBody as much bigger). */
+export function swRound(f: SwFrame, d: CaptainDrawing, x: number, y: number, r: number, turn: number, flip = false): SwPose {
+  if (f.body) {
+    const face = flip ? -1 : 1;
+    const { mid } = covers(d, turn, face);
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    return { d, hold: [face * (mid[0] * c + mid[1] * s), mid[1] * c - mid[0] * s], x, y, tall: (tallIn(f, d) * r) / swBody(f), turn, flip };
+  }
   const [cx, cy, reach] = ROUND.get(d) ?? [d.at.hip?.[0] ?? 0, -200, 235];
   return { d, hold: [cx, cy], x, y, tall: (400 * r) / reach, turn, flip };
 }
@@ -134,16 +189,27 @@ export function swPose(f: SwFrame, s: SwingRaceState): SwPose {
   const ring = swHeld(f, s);
   if (ring) {
     // Half way between the vine's lean and hanging straight, as a weight on a rope does; his legs thrown forward as he swings on, trailing as he swings back.
-    const turn = LEAN * Math.atan2(ring[0] - x, y - ring[1]);
-    return s.om > 0 ? swRound(swing, x, y, r, turn) : swRound(dangle, x, y, r, turn);
+    const lean = LEAN * Math.atan2(ring[0] - x, y - ring[1]);
+    const turn = f.body ? Math.max(-TILT, Math.min(TILT, lean)) : lean;
+    return s.om > 0 ? swRound(f, swing, x, y, r, turn) : swRound(f, dangle, x, y, r, turn);
   }
   if ((s.ledgeOn ?? -1) >= 0) {
     const mid = s.ledges![s.ledgeOn!]!.x;
-    const feet = y + ((SR.body / FP) * f.C) / SR.worldH;
+    const feet = y + ((raceBodyOf(s) / FP) * f.C) / SR.worldH;
+    if (f.body) {
+      const go = s.x !== mid && !still;
+      const d = go ? run : ready;
+      const flip = go && mid < s.x;
+      const { mid: at, h } = covers(d, 0, flip ? -1 : 1);
+      return { d, hold: [(flip ? -1 : 1) * at[0], at[1] + h / 2], x, y: feet, tall: tallIn(f, d), turn: 0, flip };
+    }
     if (s.x !== mid && !still) return { d: run, hold: [-48, -8], x, y: feet, tall: (400 * r) / 206, turn: 0, flip: mid < s.x };
     return { d: ready, hold: [2, 4], x, y: feet, tall: (400 * r) / 182, turn: 0 };
   }
-  return swRound(soar, x, y, r, swLean(s.vx, s.vy), s.vx < -200);
+  const lean = swLean(s.vx, s.vy);
+  const back = s.vx < -200;
+  if (f.body) return swRound(f, soar, x, y, r, (back ? -1 : 1) * mix(RISING[0], RISING[1], (lean + 0.35) / 1.7), back);
+  return swRound(f, soar, x, y, r, lean, back);
 }
 /** His vine: from the ring to his hand, bending behind him as he goes, and its loose end. */
 export function swRope(g: Ctx, ring: Pt, hand: Pt, sway: number, tail = 5): void {
@@ -221,8 +287,10 @@ export function swScene(g: Ctx, s: SwingRaceState, o: SwScene): void {
     const x0 = swX(f, b.x0);
     const x1 = swX(f, b.x1);
     if (!seen(x0, x1)) return;
-    if (b.y0 <= 0) swLog(g, x0, x1, swY(f, b.y1), i);
-    else swRock(g, x0, x1, swY(f, b.y0), f.H, i);
+    // swingRev 22's are thinner for his bigger body: drawn 1.6 px past each side, a stone on a foot under the water.
+    const wide = f.body ? 1.6 : 0;
+    if (b.y0 <= 0) swLog(g, x0 - wide, x1 + wide, swY(f, b.y1), i);
+    else swRock(g, x0 - wide, x1 + wide, swY(f, b.y0), f.H, i, f.body && f.ry);
   });
   // The rails the sliding rings run on, then every vine and its ring where the sim has it this tick.
   for (const sl of s.sliders ?? []) {
@@ -344,7 +412,7 @@ function events(g: Ctx, f: SwFrame, s: SwingRaceState, m: Memory): void {
 /** The pterodactyl after him: its beak on the line that catches him; before it is in the view, its shadow on the leaves behind. */
 export function swChase(g: Ctx, f: SwFrame, s: SwingRaceState, clock: number, away = 0): void {
   if (!(s.chaseX ?? 0)) return;
-  const x = swX(f, s.chaseX! + SR.chaseReach);
+  const x = swX(f, s.chaseX! + raceBeakOf(s));
   const y = swY(f, s.chaseY ?? s.y);
   const beat = reducedMotion() ? 0 : clock * 1.7;
   if (x > -6) swPtero(g, x - away * 260, y - away * 190 + (away ? 0 : 1.5 * Math.sin(beat * 6.3)), 168, beat, away > 0.05);
@@ -366,7 +434,7 @@ export function swChase(g: Ctx, f: SwFrame, s: SwingRaceState, clock: number, aw
 export function swPlay(c: Ctx, s: SwingRaceState, size: CanvasSize): void {
   const m = swMemory(c, s);
   const clock = s.tick / 60;
-  swStage(c, size, s.camX / FP, (g, f) => {
+  swStage(c, size, s, s.camX / FP, (g, f) => {
     const pose = swPose(f, s);
     swScene(g, s, {
       f,
@@ -377,7 +445,7 @@ export function swPlay(c: Ctx, s: SwingRaceState, size: CanvasSize): void {
         for (const e of nearestCourseGhosts(courseGhostsNow(), s.x, s.y)) {
           const [x, y] = [swX(f, e.gx), swY(f, e.gy)];
           const r = swBody(f);
-          drawGhostFigure(q, e, { x: x - 24, y: y - 24, w: 48, h: 48 }, (g2) => swDraw(g2 as Ctx, swRound(soar, x, y, r, 0.2), { plain: true }), SW_W);
+          drawGhostFigure(q, e, { x: x - 24, y: y - 24, w: 48, h: 48 }, (g2) => swDraw(g2 as Ctx, swRound(f, soar, x, y, r, 0.2), { plain: true }), SW_W);
         }
         const fast = clamp01((Math.hypot(...speedOf(f, s)) - 1.4) / 2.6);
         if (!reducedMotion()) swTrail(q, swCame(f, s, m), 5, fast);

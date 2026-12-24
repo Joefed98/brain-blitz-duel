@@ -1,12 +1,12 @@
 /** Moon Climb's adapter for the frame tool (served to the browser by Vite). */
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
-import { MOON_REV_RACE } from "@/lib/arcade/moonRace";
+import { MOON_REV_HERO } from "@/lib/arcade/moonRace";
 import { drawNinjaFrame, moonArtGameFor } from "@/lib/arcade/ricochetNinja.renderer";
 import { moonRaceIntroState } from "@/lib/arcade/moonRaceStill";
 
 type Size = { width: number; height: number };
 export function adapter(run: { seed: number; level: string }) {
-  const game = moonArtGameFor(MOON_REV_RACE, run.level);
+  const game = moonArtGameFor(MOON_REV_HERO, run.level);
   let s = game.init(run.seed);
   return {
     tick: () => s.tick,

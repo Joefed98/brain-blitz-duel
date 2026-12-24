@@ -74,7 +74,7 @@ function win(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
   const last = swLast(s);
   // The camera rests as he flies on through the view, with the leaves behind him and the deck and its tree at the right.
   const stop = (last.x - last.half) / 256 - DECK_X / SW_X;
-  swStage(c, size, mix(s.camX / 256, stop, ramp(0, 1.15, t)), (g, f) => {
+  swStage(c, size, s, mix(s.camX / 256, stop, ramp(0, 1.15, t)), (g, f) => {
     const deck = swX(f, last.x - last.half);
     const top = swY(f, last.top);
     const x0 = swX(f, s.x);
@@ -94,8 +94,8 @@ function win(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
       const q = t / DOWN;
       const p = at(q);
       const n = at(q + 0.05);
-      const tall = mix(tallOf(r, 246), FRONT, ramp(0, 0.85, q));
-      pose = { ...swRound(soar, p[0], p[1], r, Math.max(-0.2, Math.min(0.75, swLean(n[0] - p[0], n[1] - p[1]) - 0.1))), tall };
+      const fly = swRound(f, soar, p[0], p[1], r, Math.max(-0.2, Math.min(0.75, swLean(n[0] - p[0], n[1] - p[1]) - 0.1)));
+      pose = { ...fly, tall: mix(f.body ? fly.tall : tallOf(r, 246), FRONT, ramp(0, 0.85, q)) };
     } else {
       const d = t < RISE ? crouch : victor;
       pose = { d, hold: [d.at.hip![0]!, 3], x: to, y: top, tall: FRONT, turn: 0 };
@@ -171,7 +171,7 @@ const WET = 1.2;
 
 function grip(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
   const m = swMemory(c, s);
-  swStage(c, size, s.camX / 256, (g, f) => {
+  swStage(c, size, s, s.camX / 256, (g, f) => {
     const x0 = swX(f, s.x);
     const y0 = swY(f, s.y);
     const r = swBody(f);
@@ -184,15 +184,15 @@ function grip(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
       const [a, z] = [swX(f, b.x0) - 26, swX(f, b.x1) + 26];
       if (b.y0 > 0 && into > a && into < z) into = a > 40 ? a : z;
     }
-    const big = mix(r, (NEAR * 217) / 400, ramp(0.05, MISS + 0.15, t));
+    const big = mix(r, f.body ? (r * NEAR) / swRound(f, soar, 0, 0, r, 0).tall : (NEAR * 217) / 400, ramp(0.05, MISS + 0.15, t));
     let pose: SwPose | null;
     if (t < MISS) {
       const q = t / MISS;
       const p: Pt = [mix(x0, miss[0], q), mix(y0, miss[1], q) - 22 * Math.sin(Math.PI * q)];
-      pose = swRound(q < 0.12 && s.rope >= 0 ? dangle : soar, p[0], p[1], big, mix(0.05, 0.55, q));
+      pose = swRound(f, q < 0.12 && s.rope >= 0 ? dangle : soar, p[0], p[1], big, mix(0.05, 0.55, q));
     } else if (t < WET) {
       const q = (t - MISS) / (WET - MISS);
-      pose = swRound(coil, mix(miss[0], into, q), mix(miss[1], f.ry + 8, q * q), big, 0.6 + 5.4 * q);
+      pose = swRound(f, coil, mix(miss[0], into, q), mix(miss[1], f.ry + 8, q * q), big, 0.6 + 5.4 * q);
     } else pose = null;
     swScene(g, s, {
       f,
@@ -232,7 +232,7 @@ function grip(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
 
 function clock(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
   const start = swPlayPose(s);
-  swStage(c, size, s.camX / 256, (g, f) => {
+  swStage(c, size, s, s.camX / 256, (g, f) => {
     const x0 = swX(f, s.x);
     const y0 = swY(f, s.y);
     const r = swBody(f);
@@ -244,7 +244,7 @@ function clock(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
       // The swing dies away under him.
       const L = Math.hypot(x0 - held[0], y0 - held[1]);
       const a = Math.atan2(x0 - held[0], y0 - held[1]) * Math.exp(-t * 2.2) * Math.cos(t * 4.2);
-      pose = swRound(low ? danglelow : dangle, held[0] + Math.sin(a) * L, held[1] + Math.cos(a) * L, r, -a * LEAN);
+      pose = swRound(f, low ? danglelow : dangle, held[0] + Math.sin(a) * L, held[1] + Math.cos(a) * L, r, -a * LEAN);
       rope = [held, swHand(pose), Math.sin(a)];
     } else if (start === "air") {
       // The clock caught him in the air: he takes the nearest vine and hangs there.
@@ -262,7 +262,7 @@ function clock(c: Ctx, s: SwingRaceState, size: CanvasSize, t: number): void {
         const L = 62;
         const x = mix(x0, near[0] + Math.sin(a) * L, q);
         const y = mix(y0, near[1] + Math.cos(a) * L, q);
-        pose = q < 1 ? swRound(soar, x, y, r, near[0] < x0 ? -0.3 : 0.3, near[0] < x0) : swRound(low ? danglelow : dangle, x, y, r, -a * LEAN);
+        pose = q < 1 ? swRound(f, soar, x, y, r, near[0] < x0 ? -0.3 : 0.3, near[0] < x0) : swRound(f, low ? danglelow : dangle, x, y, r, -a * LEAN);
         if (q >= 1) rope = [near, swHand(pose), Math.sin(a)];
       }
     }

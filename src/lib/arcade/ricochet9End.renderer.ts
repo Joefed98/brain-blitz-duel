@@ -25,7 +25,7 @@ import { moonRaceWon, type MoonRaceState } from "./moonRace";
 import { disc, lin, type Ctx } from "./actionFlat.renderer";
 import { MC_L, MC_R, MC_W, mcArch, mcLantern } from "./ricochet9Parts.renderer";
 import { KATANA_LEN, MODE_CLING, MODE_RIDE, MOON_SKY_R, moonRideHang, NINJA_BODY, type NinjaKatana } from "./ricochetNinja";
-import { MC_TALL, MC_Z, mcBurst, mcDraw, mcFlying, mcFoot, mcHanging, mcMoon, mcPlay, mcPose, mcScene, mcStage, mcX, type McFrame, type McPose } from "./ricochet9Look.renderer";
+import { MC_TALL, MC_Z, mcBurst, mcDraw, mcFlying, mcFoot, mcHanging, mcMoon, mcPlay, mcPose, mcScene, mcStage, mcTall, mcX, type McFrame, type McPose } from "./ricochet9Look.renderer";
 
 export const MOON9_WIN_MS = 3_700;
 export const MOON9_LOSS_MS = { clock: 3_200, blade: 3_900 } as const;
@@ -79,7 +79,7 @@ function win(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number): void {
       // Up out of the shaft and over the rail towards us.
       const q = t / VAULT;
       const h0 = s.y / 256;
-      pose = mcFlying(q < 0.55 ? celebrate : coil, mix(start.x, BRIDGE_X, q), mix(h0, board + 26, q) + 74 * Math.sin(Math.PI * q), start.x > BRIDGE_X, (start.x > BRIDGE_X ? -1 : 1) * 0.25 * q, mix(MC_TALL, FRONT, ramp(0, 1, q)));
+      pose = mcFlying(q < 0.55 ? celebrate : coil, mix(start.x, BRIDGE_X, q), mix(h0, board + 26, q) + 74 * Math.sin(Math.PI * q), start.x > BRIDGE_X, (start.x > BRIDGE_X ? -1 : 1) * 0.25 * q, mix(mcTall(s), FRONT, ramp(0, 1, q)));
     } else if (t < SPRING) pose = { d: crouch, hold: [crouch.at.hip![0]!, 0], x: BRIDGE_X, h: board, tall: FRONT, flip: false, turn: 0 };
     else if (t < DOWN) {
       const q = t < APEX ? Math.sin(((t - SPRING) / (APEX - SPRING)) * (Math.PI / 2)) : 1 - ((t - APEX) / (DOWN - APEX)) ** 2;
@@ -163,7 +163,7 @@ function loss(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number, cut: boolea
     // Where his hands hold when all is still.
     const grip = Math.max(floor + 8, tip ? tip.h - 118 : h0 + (onWall ? 6 : -24));
     const slip = 14 * ramp(CATCH + 0.25, CATCH + 1.3, t);
-    const tall = mix(MC_TALL, NEAR, ramp(0.05, 0.9, t));
+    const tall = mix(mcTall(s), NEAR, ramp(0.05, 0.9, t));
     const more = tall / MC_TALL;
     let pose: McPose;
     if (tip && t < HIT) {
