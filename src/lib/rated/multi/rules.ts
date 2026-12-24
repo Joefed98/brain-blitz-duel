@@ -17,6 +17,7 @@
  *   win) and D2's pass credits it. `multiJoules` mirrors that rule for the check.
  * - Podium Regular (C2's catalogue, `podium-regular`, awarded through W3a's outcome): a live finish in places 1–3.
  */
+import { placeAhead, placeRound, type PlaceFact } from "@/lib/duel/placeRule";
 import { placesOf } from "@/lib/duel/ranking";
 import { placingTable } from "@/lib/duel/scoringMode";
 
@@ -135,6 +136,8 @@ export function noPlayerTwice(seats: readonly MultiSeat[]): boolean {
 export interface GameScore {
   seatId: string;
   score: number;
+  /** Its placing fact, only on a game dealt with the placing rule (duel/placeRule.ts). */
+  place?: PlaceFact | undefined;
 }
 
 export interface GamePlacing {
@@ -144,13 +147,15 @@ export interface GamePlacing {
   points: number;
 }
 
-/** One game's places and points: level scores share the place and its (higher) points. */
+/** One game's places and points: level players share the place and its (higher) points. */
 export function gamePlacings(size: MultiSize, seats: readonly string[], scores: readonly GameScore[]): GamePlacing[] {
   const byId = new Map(scores.map((s) => [s.seatId, Math.max(0, Math.round(s.score))]));
-  const rows = seats.map((seatId) => ({ seatId, score: byId.get(seatId) ?? 0 }));
+  const factOf = new Map(scores.map((s) => [s.seatId, s.place]));
+  const rows = seats.map((seatId) => ({ seatId, score: byId.get(seatId) ?? 0, place: factOf.get(seatId) }));
+  const ruled = placeRound(rows);
   return rows.map((row) => {
-    const place = 1 + rows.filter((o) => o.score > row.score).length;
-    return { ...row, place, points: multiPoints(size, place) };
+    const place = 1 + rows.filter((o) => (ruled ? placeAhead(o, row) > 0 : o.score > row.score)).length;
+    return { seatId: row.seatId, score: row.score, place, points: multiPoints(size, place) };
   });
 }
 
