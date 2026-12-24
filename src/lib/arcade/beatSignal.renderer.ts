@@ -405,6 +405,10 @@ function word(ctx: Ctx, cam: SignalCam, lane: number, lanes: number, text: strin
   const px = Math.round(20 * Math.min(1.25, Math.max(0.8, Math.min(cam.w / 390, cam.h / 700))));
   ctx.save();
   ctx.font = `800 ${px}px Archivo, sans-serif`;
+  // Five and six lanes are narrower than "Perfect": the word shrinks to its lane, so two never touch.
+  const wide = ctx.measureText?.(text)?.width ?? 0;
+  const room = cam.w / lanes - 7;
+  if (wide > room) ctx.font = `800 ${Math.max(12, Math.floor((px * room) / wide))}px Archivo, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   const half = (ctx.measureText?.(text)?.width ?? 70) / 2 + 5;

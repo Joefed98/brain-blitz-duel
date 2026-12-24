@@ -796,7 +796,7 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   for (const d of [-1, 1]) pillar(c, [f.x + d * 6, f.y + 22], [W / 2 + d * (W * 0.47), h + 10], 18, 40, "#5CC8FF", beams * 0.95, 0.35);
   pillar(c, [f.x, f.y + 30], [W / 2, h], 14, 46, "#7C6CFF", from(t, 260, 1000) * 0.75, 0.1);
   // The core goes, then the rest of it, one after another.
-  const glare = from(t, 120, 620) * (1 - from(t, 1500, 2300));
+  const glare = from(t, 120, 620) * (1 - from(t, 1850, 2600));
   halo(c, bx, by, 210, "#FFB02C", 0.95 * glare);
   if (glare > 0) disc(c, bx, by, 178 * ease(from(t, 60, 620)), inkAt("#FF7A3C", 0.2 * glare));
   halo(c, bx, by, 120, "#FFF0A0", 0.8 * glare);
@@ -819,7 +819,7 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     ring(c, "#FFF2B0", 0.6 * a, 1.2, bx + dx, by + dy, r * (0.6 + 0.8 * ease(k)));
   }
   // Long spokes and a white heart while it all goes.
-  const spokes = from(t, 420, 1000) * (1 - from(t, 1650, 2350));
+  const spokes = from(t, 420, 1000) * (1 - from(t, 1950, 2650));
   if (spokes > 0) {
     for (let i = 0; i < 44; i++) {
       const an = (i / 44) * TAU + 0.05;
@@ -836,7 +836,7 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   }
   halo(c, f.x, f.y, 90, "#FFF4B0", 0.9 * from(t, 700, 1200) * (1 - from(t, 1800, 2600)));
   // The hull's middle burns white, with long spokes, and the ship comes up out of it.
-  const hot = from(t, 420, 900) * (1 - from(t, 1650, 2250));
+  const hot = from(t, 420, 900) * (1 - from(t, 1950, 2600));
   if (hot > 0) {
     halo(c, bx, by, 170, "#FFD860", 0.95 * hot);
     for (let q = 0; q < 30; q++) {
@@ -848,8 +848,21 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
     c.globalAlpha = 1;
   }
   flagship(c, f.x, f.y, f.k, from(t, 260, 900));
-  halo(c, f.x, f.y + 12, 104, "#FFF6C8", hot);
-  halo(c, f.x, f.y + 12, 62, "#FFFFFF", hot);
+  if (hot <= 0) return;
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  halo(c, f.x, f.y + 34, 130, "#FFB43C", 0.6 * hot);
+  for (let q = 0; q < 26; q++) {
+    const an = (q / 26) * TAU + 0.12;
+    const len = 70 + ((q * 41) % 96);
+    c.globalAlpha = 0.45 * hot;
+    fillShape(c, [[f.x + Math.cos(an - 0.09) * 20, f.y + 26 + Math.sin(an - 0.09) * 20], [f.x + Math.cos(an) * len, f.y + 26 + Math.sin(an) * len * 0.8], [f.x + Math.cos(an + 0.09) * 20, f.y + 26 + Math.sin(an + 0.09) * 20]], q % 2 ? "#FFD860" : "#FFF6C8");
+  }
+  c.globalAlpha = 1;
+  halo(c, f.x, f.y + 34, 92, "#FFF6C8", 0.5 * hot);
+  halo(c, f.x, f.y + 34, 66, "#FFFFFF", 0.7 * hot);
+  halo(c, f.x, f.y + 30, 44, "#FFFFFF", 0.8 * hot);
+  c.restore();
 }
 
 const CRACKS: readonly (readonly Point[])[] = [

@@ -469,11 +469,11 @@ function winNeon(c: Ctx, e: SignedEnd, v: Scene): void {
   const core = from(t, 380, 760) * (1 - from(t, 1700, 2350));
   if (core > 0) {
     halo(c, cx, cy, 120, GREEN, 0.8 * core);
-    halo(c, cx, cy, 58, "#FFF6B0", core);
+    halo(c, cx, cy, 64, "#FFE860", core);
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * TAU + 0.1;
-      const len = (50 + ((i * 31) % 46)) * core;
-      c.globalAlpha = core * (i % 3 ? 0.45 : 0.75);
+      const len = (72 + ((i * 31) % 52)) * core;
+      c.globalAlpha = core * (i % 3 ? 0.75 : 0.95);
       c.fillStyle = i % 3 ? "#50F0C0" : "#FFF2A0";
       c.beginPath();
       c.moveTo(cx + Math.cos(a - 0.05) * 8, cy + Math.sin(a - 0.05) * 8);
@@ -482,7 +482,8 @@ function winNeon(c: Ctx, e: SignedEnd, v: Scene): void {
       c.fill();
     }
     c.globalAlpha = 1;
-    halo(c, cx, cy, 26, "#FFFFFF", core);
+    halo(c, cx, cy, 34, "#FFFFFF", core);
+    halo(c, cx, cy, 20, "#FFFFFF", core);
   }
   const spokes = from(t, 1500, 2000);
   for (let i = 0; i < 12 && spokes > 0; i++) {
