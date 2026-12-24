@@ -167,6 +167,18 @@ export function backdrop(LW: number, LH: number, HZ: number): ArtCanvas | null {
   const { one, sum } = moonNoise();
   const less = arcadeReducedEffects() ? 1 : 0;
   // The sky: a dusk that lightens to the horizon, cloud banks folded through it.
+  // The clouds are soft, so they are worked out at every other pixel each way and drawn out between.
+  const SW = (LW >> 1) + 2;
+  const cloud = new Float32Array(SW * ((HZ >> 1) + 4));
+  for (let j = 0; j < (HZ >> 1) + 4; j++) {
+    for (let i = 0; i < SW; i++) {
+      const u = (i * 2) / 74;
+      const v = (j * 2) / (40 * K);
+      const w = sum(u * 0.8 + 2, v * 0.8, 4 - less);
+      const n = sum(u + w * 1.4, v + w, 5 - less);
+      cloud[j * SW + i] = smooth(0.52, 0.74, n) * 0.085 - smooth(0.46, 0.28, n) * 0.03;
+    }
+  }
   for (let y = 0; y < LH; y++) {
     const up = Math.pow(clamp(y / HZ), 1.55) * 0.93;
     const low = Math.exp(-(((y - HZ) / 90) ** 2)) * 0.1;
@@ -174,11 +186,10 @@ export function backdrop(LW: number, LH: number, HZ: number): ArtCanvas | null {
     for (let x = 0; x < LW; x++) {
       let q = up + low * Math.exp(-(((x / wide - 150) / 90) ** 2));
       if (fade > 0 && y < HZ + 4) {
-        const u = x / 74;
-        const v = y / (40 * K);
-        const w = sum(u * 0.8 + 2, v * 0.8, 4 - less);
-        const n = sum(u + w * 1.4, v + w, 5 - less);
-        q += (smooth(0.52, 0.74, n) * 0.085 - smooth(0.46, 0.28, n) * 0.03) * fade;
+        const o = (y >> 1) * SW + (x >> 1);
+        const a = x & 1 ? (cloud[o]! + cloud[o + 1]!) / 2 : cloud[o]!;
+        const b = y & 1 ? (x & 1 ? (cloud[o + SW]! + cloud[o + SW + 1]!) / 2 : cloud[o + SW]!) : a;
+        q += ((a + b) / 2) * fade;
       }
       set(x, y, dither(SKY, q, x, y, 0.26));
     }
@@ -219,7 +230,7 @@ export function backdrop(LW: number, LH: number, HZ: number): ArtCanvas | null {
   for (let x = 0; x < LW; x++) {
     let yb = LH;
     const kx = (x - LW / 2) / 330;
-    for (let z = 40; z < 760; z *= 1.0085) {
+    for (let z = 40; z < 760; z *= 1.011) {
       const wx = kx * z;
       const h = height(wx, z);
       const y = Math.max(0, Math.round(HZ + 6 - ((h - 30) * 330 * lerp(1, K, 0.6)) / z));
@@ -269,12 +280,11 @@ export function backdrop(LW: number, LH: number, HZ: number): ArtCanvas | null {
 let rock: { w: number; d: number; l: Float32Array } | null = null;
 function rockLight(w: number, d: number): Float32Array {
   if (rock && rock.w === w && rock.d >= d) return rock.l;
-  const deep = Math.max(d, 160);
   const { sum } = moonNoise();
   const less = arcadeReducedEffects() ? 1 : 0;
   const F = (a: number, b: number) => sum(a * 1.1 + 5, b * 1.4, 4 - less) + sum(a * 5 + 9, b * 6, 2) * 0.16;
-  const l = new Float32Array(w * deep);
-  for (let y = 0; y < deep; y++) {
+  const l = new Float32Array(w * d);
+  for (let y = 0; y < d; y++) {
     const q = (y + 34) / 80;
     const wz = 3 / q;
     for (let x = 0; x < w; x++) {
@@ -282,7 +292,7 @@ function rockLight(w: number, d: number): Float32Array {
       l[y * w + x] = 0.42 + (F(wx, wz) - F(wx + 0.07, wz + 0.05)) * 4.4 - y / 320;
     }
   }
-  rock = { w, d: deep, l };
+  rock = { w, d, l };
   return l;
 }
 const CRATERS = [[24, 26, 12], [70, 58, 16], [118, 44, 10], [168, 66, 19], [214, 38, 12], [246, 70, 12], [140, 92, 14], [40, 96, 18], [206, 104, 20], [96, 112, 15]] as const;
@@ -310,7 +320,9 @@ export function groundArt(key: string, LH: number, g: GroundCut): ArtCanvas | nu
     if (!art || !c || typeof c.createImageData !== "function") return null;
     const im = c.createImageData(LW, art.height);
     const D = im.data;
-    const L = rockLight(LW, LH - y0 + 2);
+    // As deep as any pad's ground can go, so it is worked out once a picture.
+    const deep = Math.ceil(LH * 0.72);
+    const L = rockLight(LW, deep);
     // The rock lies over the ground's own run, not over every step of it.
     const even = g.top.map((_, x) => {
       let s = 0;
@@ -330,7 +342,7 @@ export function groundArt(key: string, LH: number, g: GroundCut): ArtCanvas | nu
       const t = top(x);
       for (let y = t; y < LH; y++) {
         const d = y - t;
-        const depth = Math.max(0, Math.round(y - even[x]!));
+        const depth = Math.max(0, Math.min(deep - 24, Math.round(y - even[x]!)));
         let l = L[depth * LW + x]! + (d < 1 ? 0.6 : d < 2 ? 0.2 : 0);
         // The open side of a step: lit from the left, shaded on the right.
         for (let i = 1; i <= 3; i++) {
@@ -558,22 +570,45 @@ export const craftArt = (dead: boolean): ArtCanvas | null => pixelArt(`td-craft:
 
 /** A leant craft's picture is `LEAN_N` across at half an art pixel, the craft's centre in its middle. */
 const LEAN_Q = PX / 2;
-const LEAN_N = 72;
+const LEAN_N = 80;
 const leans = new Map<string, ArtCanvas | null>();
+/** The pixels round a cell's middle, [across, down]: those within 1.6 px of its box, and the 4 x 4 inside it. */
+const NEAR: [number, number][] = [];
+const INSIDE: [number, number][] = [];
+for (let j = -5; j < 5; j++) {
+  for (let i = -5; i < 5; i++) {
+    const d = Math.hypot(...[i, j].map((n) => Math.max(0, Math.abs((n + 0.5) * LEAN_Q) - TD_ART / 2)));
+    if (d <= 1.6) NEAR.push([i, j]);
+    if (d === 0) INSIDE.push([i, j]);
+  }
+}
+/** The level craft's own pixels, read once. */
+const flats = new Map<boolean, Uint8ClampedArray | null>();
+function flat(dead: boolean, from: ArtCanvas): Uint8ClampedArray | null {
+  const had = flats.get(dead);
+  if (had !== undefined) return had;
+  const src = artContext(from) as Ctx | null;
+  const px = src && typeof src.getImageData === "function" ? src.getImageData(0, 0, from.width, from.height).data : null;
+  flats.set(dead, px);
+  return px;
+}
 /**
  * The craft leaning `q` quarter degrees. The sim turns it cell by cell, so a plainly turned picture would stand up to
  * 3 px off what collides: nothing further than 1.6 px from the sim's own cells is kept, and a cell the picture
  * leaves bare is filled in with the hull next to it.
  */
 export function craftLeaning(q: number, dead: boolean): ArtCanvas | null {
-  const at = Math.max(-TD_MAX_Q, Math.min(TD_MAX_Q, Math.round(q)));
+  // A slow phone paints one picture a degree, a fifth of a px out at the feet.
+  const step = arcadeReducedEffects() ? 4 : 1;
+  const at = Math.max(-TD_MAX_Q, Math.min(TD_MAX_Q, Math.round(q / step) * step));
   return keep(leans, 2 * (TD_MAX_Q * 2 + 1), `${at}:${dead}`, () => {
     const from = craftArt(dead);
-    const src = from && (artContext(from) as Ctx | null);
+    const S = from && flat(dead, from);
     const art = artCanvas(LEAN_N, LEAN_N);
     const c = art && (artContext(art) as Ctx | null);
-    if (!from || !src || !art || !c || typeof src.getImageData !== "function") return from;
-    const S = src.getImageData(0, 0, from.width, from.height).data;
+    if (!from || !S || !art || !c) return from;
+    const wide = from.width;
+    const tall = from.height;
     const im = c.createImageData(LEAN_N, LEAN_N);
     const D = im.data;
     const sin = Math.sin(((at / 4) * Math.PI) / 180);
@@ -581,10 +616,10 @@ export function craftLeaning(q: number, dead: boolean): ArtCanvas | null {
     const place = (i: number) => (i + 0.5 - LEAN_N / 2) * LEAN_Q;
     /** The source's pixel at (x, y) from the craft's centre, before it leant; -1 where there is none. */
     const pick = (x: number, y: number): number => {
-      const i = Math.floor(((cos * x + sin * y + CRAFT_W / 2) * from.width) / CRAFT_W);
-      const j = Math.floor(((-sin * x + cos * y + CRAFT_H / 2) * from.height) / CRAFT_H);
-      if (i < 0 || j < 0 || i >= from.width || j >= from.height) return -1;
-      const o = (j * from.width + i) * 4;
+      const i = Math.floor(((cos * x + sin * y + CRAFT_W / 2) * wide) / CRAFT_W);
+      const j = Math.floor(((-sin * x + cos * y + CRAFT_H / 2) * tall) / CRAFT_H);
+      if (i < 0 || j < 0 || i >= wide || j >= tall) return -1;
+      const o = (j * wide + i) * 4;
       return S[o + 3]! > 110 ? o : -1;
     };
     /** The hull nearest to a bare pixel, and how many steps off it is. */
@@ -597,43 +632,38 @@ export function craftLeaning(q: number, dead: boolean): ArtCanvas | null {
       }
       return { o: -1, r: 6 };
     };
-    // How far every pixel is from the sim's cells, and which cells the picture leaves bare.
-    const far = new Float32Array(LEAN_N * LEAN_N).fill(99);
-    const bare = new Uint8Array(LEAN_N * LEAN_N);
+    const put = (k: number, o: number) => {
+      if (o < 0) return;
+      D[k * 4] = S[o]!;
+      D[k * 4 + 1] = S[o + 1]!;
+      D[k * 4 + 2] = S[o + 2]!;
+      D[k * 4 + 3] = 255;
+    };
+    const seen = new Uint8Array(LEAN_N * LEAN_N);
     for (const cell of touchdownCraftGrid(at)) {
-      const x = (cell.i - TD_GRID_R) * TD_ART;
-      const y = (cell.j - TD_GRID_R) * TD_ART;
-      const i0 = Math.floor(x / LEAN_Q + LEAN_N / 2);
-      const j0 = Math.floor(y / LEAN_Q + LEAN_N / 2);
-      for (let j = Math.max(0, j0 - 6); j <= Math.min(LEAN_N - 1, j0 + 6); j++) {
-        for (let i = Math.max(0, i0 - 6); i <= Math.min(LEAN_N - 1, i0 + 6); i++) {
-          const d = Math.hypot(Math.max(0, Math.abs(place(i) - x) - TD_ART / 2), Math.max(0, Math.abs(place(j) - y) - TD_ART / 2));
-          const k = j * LEAN_N + i;
-          if (d < far[k]!) far[k] = d;
-        }
-      }
-      const mine: number[] = [];
-      let gap = 0;
-      for (let j = j0 - 2; j < j0 + 2; j++) {
-        for (let i = i0 - 2; i < i0 + 2; i++) {
-          if (i < 0 || j < 0 || i >= LEAN_N || j >= LEAN_N || pick(place(i), place(j)) >= 0) continue;
-          mine.push(j * LEAN_N + i);
-          gap = Math.max(gap, beside(place(i), place(j)).r);
-        }
-      }
-      if (gap > 2) for (const k of mine) bare[k] = 1;
-    }
-    for (let j = 0; j < LEAN_N; j++) {
-      for (let i = 0; i < LEAN_N; i++) {
+      // A cell is 4 of these pixels, so its middle stands on a corner between them.
+      const i0 = ((cell.i - TD_GRID_R) * TD_ART) / LEAN_Q + LEAN_N / 2;
+      const j0 = ((cell.j - TD_GRID_R) * TD_ART) / LEAN_Q + LEAN_N / 2;
+      for (const [a, b] of NEAR) {
+        const i = i0 + a;
+        const j = j0 + b;
+        if (i < 0 || j < 0 || i >= LEAN_N || j >= LEAN_N) continue;
         const k = j * LEAN_N + i;
-        const x = place(i);
-        const y = place(j);
-        let o = far[k]! <= 1.6 ? pick(x, y) : -1;
-        if (o < 0 && bare[k]) o = beside(x, y).o;
-        if (o < 0) continue;
-        for (let n = 0; n < 3; n++) D[k * 4 + n] = S[o + n]!;
-        D[k * 4 + 3] = 255;
+        if (seen[k]) continue;
+        seen[k] = 1;
+        put(k, pick(place(i), place(j)));
       }
+      const mine: [number, number][] = [];
+      let gap = 0;
+      for (const [a, b] of INSIDE) {
+        const x = place(i0 + a);
+        const y = place(j0 + b);
+        if (pick(x, y) >= 0) continue;
+        const { o, r } = beside(x, y);
+        mine.push([(j0 + b) * LEAN_N + i0 + a, o]);
+        gap = Math.max(gap, r);
+      }
+      if (gap > 2) for (const [k, o] of mine) put(k, o);
     }
     c.putImageData(im, 0, 0);
     return art;
