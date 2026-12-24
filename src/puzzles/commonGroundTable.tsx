@@ -14,6 +14,7 @@ import { commonGroundLayout, commonSymbol, type CommonGroundPlace, type CommonGr
 import { commonGroundGlyph, commonGroundGlyphName, type GlyphColour } from "@/lib/duel/commonGroundSymbols";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
 import { groundPictureUrl } from "./commonGroundPictures";
+import "@/components/puzzles/attention/grain.css";
 import "./commonGroundTable.css";
 
 /** The finishes' lengths (ms): the signed win and loss. */
@@ -276,7 +277,9 @@ export function GroundPair({
   return (
     <div className="ground-pair" style={{ width: w, height: h }} role="group" aria-label={label} data-pair={index}>
       {centres.map(([cx, cy], i) => (
-        <span key={i} className="ground-disc" style={{ left: cx - r, top: cy - r, width: 2 * r, height: 2 * r, ["--u" as string]: u, ["--lit" as string]: lit || undefined }} />
+        <span key={i} className="ground-disc" style={{ left: cx - r, top: cy - r, width: 2 * r, height: 2 * r, ["--u" as string]: u, ["--lit" as string]: lit || undefined }}>
+          <i className="ground-rim" />
+        </span>
       ))}
       <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h}>
         <Defs />
@@ -321,9 +324,9 @@ function Lamps({ box, goal, s }: { box: GroundBox; goal: number; s: number }) {
           return (
             <g key={`${d}-${i}`} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
               {on ? <circle r={15 * u} fill="url(#ground-lamp)" opacity={on} /> : null}
-              <circle r={5.6 * u} fill="#0B0A12" />
-              {on ? <circle r={5.2 * u} fill="#F6E08C" stroke="#7D6420" strokeWidth={1.5 * u} opacity={on} /> : null}
-              {on ? <circle r={2.4 * u} fill="#FFFBE0" opacity={on} /> : null}
+              <circle r={6.8 * u} fill="#0A0A12" />
+              {on ? <circle r={5.7 * u} fill="#F8E18E" stroke="#6B5F2C" strokeWidth={1.8 * u} opacity={on} /> : null}
+              {on ? <circle r={2.7 * u} fill="#FFFBE6" opacity={on} /> : null}
             </g>
           );
         }),
@@ -340,17 +343,17 @@ function Beams({ w, h, box, s, win, puzzle, index, shared }: { w: number; h: num
     return p && !win ? ([cx + p.x * r, cy + p.y * r] as const) : ([cx, cy] as const);
   });
   const mid = (centres[0][1] + centres[1][1]) / 2;
-  const from = [[0, 0], [w, mid]] as const;
+  const from = [[0, 12], [w, mid + 12]] as const;
   const long = (i: number) => Math.max(r * 1.35, Math.hypot(at[i]![0] - from[i]![0], at[i]![1] - from[i]![1]) * 1.12);
   const up = win ? step(s, 0.2, 0.5) : step(s, 0.45, 0.6);
   const down = win ? step(s, 1.7, 0.8) : step(s, 1.7, 0.8);
-  const strength = up * (1 - (win ? 0.45 : 0.62) * down);
+  const strength = up * (1 - (win ? 0.45 : 0.52) * down);
   const cone = (i: 0 | 1) => {
     const [fx, fy] = from[i];
     const [tx, ty] = at[i]!;
     const [dx, dy] = [tx - fx, ty - fy];
     const d = Math.hypot(dx, dy) || 1;
-    const wide = r * (win ? 0.5 : 0.42);
+    const wide = r * (win ? 0.5 : 0.53);
     const [nx, ny] = [(-dy / d) * wide, (dx / d) * wide];
     return `M${fx.toFixed(1)} ${fy.toFixed(1)}L${(tx + nx).toFixed(1)} ${(ty + ny).toFixed(1)}L${(tx - nx).toFixed(1)} ${(ty - ny).toFixed(1)}Z`;
   };
@@ -361,29 +364,36 @@ function Beams({ w, h, box, s, win, puzzle, index, shared }: { w: number; h: num
     <g pointerEvents="none" data-ground-beams={win ? "win" : "loss"}>
       <defs>
         {at.map(([x, y], i) => (
-          <radialGradient key={i} id={`ground-dark-${i}`} gradientUnits="userSpaceOnUse" cx={x} cy={y} r={r * (1.08 + 0.14 * settle)}>
+          <radialGradient key={i} id={`ground-dark-${i}`} gradientUnits="userSpaceOnUse" cx={x} cy={y} r={r * (1.12 + 0.26 * settle)}>
             <stop offset="0" stopColor="#201A4A" stopOpacity="0" />
-            <stop offset="0.34" stopColor="#201A4A" stopOpacity="0.04" />
-            <stop offset="0.68" stopColor="#1E1842" stopOpacity="0.62" />
+            <stop offset="0.3" stopColor="#201A4A" stopOpacity="0.03" />
+            <stop offset="0.52" stopColor="#1F1946" stopOpacity="0.3" />
+            <stop offset="0.76" stopColor="#1E1842" stopOpacity="0.62" />
             <stop offset="1" stopColor="#1C163C" stopOpacity="0.76" />
           </radialGradient>
         ))}
         {from.map(([x, y], i) => (
           <radialGradient key={i} id={`ground-beam-${i}`} gradientUnits="userSpaceOnUse" cx={x} cy={y} r={long(i)}>
-            <stop offset="0" stopColor={win ? "#FFD9A0" : "#8FE6F6"} stopOpacity={win ? 0.62 : 0.95} />
-            <stop offset="0.55" stopColor={win ? "#FFE6BE" : "#86D8F0"} stopOpacity={win ? 0.3 : 0.55} />
+            <stop offset="0" stopColor={win ? "#FFD9A0" : "#93DDF0"} stopOpacity={win ? 0.62 : 0.74} />
+            <stop offset="0.55" stopColor={win ? "#FFE6BE" : "#8FD6EA"} stopOpacity={win ? 0.3 : 0.44} />
             <stop offset="1" stopColor={win ? "#FFF0D0" : "#A6E8F8"} stopOpacity="0.02" />
           </radialGradient>
         ))}
-        <linearGradient id="ground-felt" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#190E33" stopOpacity="0.84" />
-          <stop offset="1" stopColor="#0E0A33" stopOpacity="0.86" />
-        </linearGradient>
+        {/* The table goes dark too, less so beside each pool of light. */}
+        {at.map(([x, y], i) => (
+          <radialGradient key={i} id={`ground-felt-${i}`} gradientUnits="userSpaceOnUse" cx={x} cy={y} r={r * 1.7}>
+            <stop offset="0.3" stopColor="#190E33" stopOpacity="0.5" />
+            <stop offset="0.62" stopColor="#170D33" stopOpacity="0.76" />
+            <stop offset="1" stopColor="#130B33" stopOpacity="0.85" />
+          </radialGradient>
+        ))}
       </defs>
       {win ? centres.map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r={r * 0.34} fill="url(#ground-glow)" opacity={step(s, 0.1, 0.4) * (1 - step(s, 0.7, 0.5))} />) : null}
       {dark ? (
         <g opacity={dark}>
-          <path fill="url(#ground-felt)" fillRule="evenodd" d={`M0 0H${w}V${h}H0Z${centres.map(([cx, cy]) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join("")}`} />
+          {centres.map(([cx, cy], i) => (
+            <path key={`felt-${i}`} fill={`url(#ground-felt-${i})`} fillRule="evenodd" d={`M0 ${i ? mid : 0}H${w}V${i ? h : mid}H0ZM${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`} />
+          ))}
           {centres.map(([cx, cy], i) => (
             <circle key={i} cx={cx} cy={cy} r={r + 0.6} fill={`url(#ground-dark-${i})`} />
           ))}
@@ -397,10 +407,10 @@ function Beams({ w, h, box, s, win, puzzle, index, shared }: { w: number; h: num
       ) : null}
       {!win
         ? at.map(([x, y], d) => (
-            <g key={d} transform={`translate(${x} ${y})`} fill="none" stroke="#62D2F2" data-ripples="">
+            <g key={d} transform={`translate(${x} ${y})`} fill="none" stroke="#76DEF6" data-ripples="">
               {sweep.map(({ out, i }) => {
-                const rx = r * (0.16 + (0.125 + 0.08 * (2 - i)) * out) * (1 - 0.18 * settle);
-                return out ? <ellipse key={i} rx={rx} ry={rx * 0.77} strokeWidth={(2.6 - 0.8 * settle) * (r / 188)} opacity={out * (0.95 - 0.35 * settle)} /> : null;
+                const rx = r * (0.16 + (0.125 + 0.08 * (2 - i)) * out) * (1 - 0.25 * settle);
+                return out ? <ellipse key={i} rx={rx} ry={rx * 0.77} strokeWidth={(2.6 - 0.6 * settle) * (r / 188)} opacity={out * (0.95 - 0.12 * settle)} /> : null;
               })}
             </g>
           ))
@@ -432,9 +442,9 @@ export function GroundLock({ left, of, box }: { left: number; of: number; box: G
   const c = d / 2 - 1.8;
   const round = 2 * Math.PI * c;
   return (
-    <b className="ground-lock" style={{ width: d, height: d, left: x - d / 2, top: y - d / 2, fontSize: d * 0.38 }} data-ground-lock="">
+    <b className="ground-lock" style={{ width: d, height: d, left: x - d / 2, top: y - d / 2 + 2, fontSize: d * 0.38 }} data-ground-lock="">
       <svg viewBox={`0 0 ${d} ${d}`} aria-hidden="true">
-        <circle cx={d / 2} cy={d / 2} r={c} fill="none" stroke="#FF4A62" strokeWidth={3.6} strokeLinecap="round" strokeDasharray={`${(round * Math.max(0, Math.min(1, left / of))).toFixed(1)} ${round.toFixed(1)}`} transform={`rotate(-90 ${d / 2} ${d / 2})`} />
+        <circle cx={d / 2} cy={d / 2} r={c} fill="none" stroke="#FF4A62" strokeWidth={4} strokeLinecap="round" strokeDasharray={`${(round * Math.max(0, Math.min(1, left / of))).toFixed(1)} ${round.toFixed(1)}`} transform={`rotate(-90 ${d / 2} ${d / 2})`} />
       </svg>
       <span>{(Math.max(1, Math.ceil(left / 100)) / 10).toFixed(1)}</span>
     </b>

@@ -4,9 +4,9 @@ Made by `bun scripts/shots/signed-compare.ts push`. The numbers are the items of
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | 1. Room shape; 4. Crates on their marks; 7. Box rows; 8. Loss light; 9. Loose crates on a loss | the same |
-| [box-win.jpg](box-win.jpg) | 1. Room shape; 4. Crates on their marks; 6. Clock after an early win; 7. Box rows | the same |
-| [finish-loss-clock.jpg](finish-loss-clock.jpg) | 1. Room shape; 4. Crates on their marks; 8. Loss light; 9. Loose crates on a loss | the same |
-| [finish-win.jpg](finish-win.jpg) | 1. Room shape; 4. Crates on their marks; 5. Pushes in the finish; 6. Clock after an early win | the same |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | 1. Room shape; 4. Crates on their marks; 6. Box rows; 7. Loss light; 8. Loose crates on a loss | the same |
+| [box-win.jpg](box-win.jpg) | 1. Room shape; 4. Crates on their marks; 6. Box rows | the same |
+| [finish-loss-clock.jpg](finish-loss-clock.jpg) | 1. Room shape; 4. Crates on their marks; 7. Loss light; 8. Loose crates on a loss | the same |
+| [finish-win.jpg](finish-win.jpg) | 1. Room shape; 4. Crates on their marks; 5. Pushes in the finish | the same |
 | [look-easy.jpg](look-easy.jpg) | 2. Easy cells are square; 3. Count | the same |
 | [look-expert.jpg](look-expert.jpg) | 1. Room shape; 3. Count | the same |
