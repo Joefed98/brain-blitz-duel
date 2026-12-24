@@ -12,7 +12,7 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { lwSlotCells } from "@/lib/duel/letterWheel";
 import type { LetterWheelSlot } from "@/lib/duel/types";
 import "@/polish-word/looks/roundabout.css";
-import { LookButton, NoInstructions, Spark, type LookFinish } from "./kit";
+import { Flare, LookButton, NoInstructions, partLabel, resultWords, Spark, type LookFinish } from "./kit";
 
 /** The finish's clock (ms): the first word's gold, and how long the last may start after it. */
 const FIRST_WORD = 260;
@@ -75,9 +75,12 @@ export function RoundaboutBoard({ cols, rows, slots, letters, missed, picked, si
     return () => watch.disconnect();
   }, [across]);
   const down = sideways ? cols : rows;
+  const drawn = [...count.keys()].sort((a, b) => a - b);
+  // The settled win leaves a small sparkle on five of the squares, spread over the crossword.
+  const sparkles = new Set(gold ? [0, 1, 2, 3, 4].map((k) => drawn[Math.floor((drawn.length * (k + 0.4)) / 5)]) : []);
   return (
     <div ref={board} className="rb-board" data-lw-sideways={sideways ? "" : undefined} data-square={square ? "" : undefined} data-gold={gold ? "" : undefined} data-dusk={dusk ? "" : undefined} style={{ ["--cols" as string]: across, ["--rows" as string]: down }}>
-      {[...count.keys()].sort((a, b) => a - b).map((cell) => {
+      {drawn.map((cell) => {
         const row = Math.floor(cell / cols);
         const col = cell % cols;
         const ch = letters.get(cell);
@@ -96,6 +99,7 @@ export function RoundaboutBoard({ cols, rows, slots, letters, missed, picked, si
           >
             {gold ? [...(links.get(cell) ?? [])].map((way) => <i key={way} className="rb-link" data-way={way} />) : null}
             <span>{ch ?? miss ?? ""}</span>
+            {sparkles.has(cell) ? <Spark className="rb-sparkle" /> : null}
           </div>
         );
       })}
@@ -130,7 +134,7 @@ function WheelFace() {
 }
 
 /** A letter's disc, percent of the wheel: as big as its neighbours leave room for. */
-const discSize = (n: number) => Math.min(32, 2 * 36.5 * Math.sin(Math.PI / Math.max(3, n)) * 0.88);
+const discSize = (n: number) => Math.min(31, 2 * 36.5 * Math.sin(Math.PI / Math.max(3, n)) * 0.88);
 
 export function RoundaboutWheel({ letters, path, order, onPath, onRelease, onCancel, onTap, disabled, shake, quietShake, missed = false, empty = false, hub }: {
   letters: string;
@@ -267,8 +271,8 @@ export function RoundaboutLook(p: RoundaboutLookProps) {
         <div data-game-controls="wheel" className="rb-row">
           {fin?.kind === "loss" ? (
             <>
-              <div className="rb-rays" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ rotate: `${i * 30}deg` }} />)}</div>
-              <div className="rb-twilight" aria-hidden="true"><Spark /></div>
+              <div className="rb-rays" aria-hidden="true">{Array.from({ length: 36 }, (_, i) => <i key={i} data-broad={i % 3 ? undefined : ""} style={{ rotate: `${i * 10}deg` }} />)}</div>
+              <div className="rb-twilight" aria-hidden="true"><Flare /></div>
             </>
           ) : null}
           <button type="button" className="rb-round" data-side="left" title="Shuffle letters" aria-label="Shuffle letters" disabled={p.done || p.path.length > 0} onClick={p.onShuffle}>
@@ -286,7 +290,7 @@ export function RoundaboutLook(p: RoundaboutLookProps) {
               p.onTap(i);
             }}
             hub={fin ? (
-              fin.kind === "win" ? <><Spark className="rb-hub-star" /><Spark className="rb-hub-star" /><Spark className="rb-hub-star" /></> : null
+              fin.kind === "win" ? <><Spark className="rb-hub-star" /><Spark className="rb-hub-star" /><Spark className="rb-hub-star" /><Spark className="rb-hub-star" /></> : null
             ) : tapping ? (
               <button type="button" className="rb-send" data-lw-submit="" aria-label="Submit" disabled={p.done || p.current.length < 3} onPointerDown={(e) => e.stopPropagation()} onClick={p.onRelease}>{text}</button>
             ) : (
@@ -321,6 +325,9 @@ const watchRim = (listener: () => void) => {
   return () => rimListeners.delete(listener);
 };
 
+/** The signed hub's words for the stored parts. */
+const LABELS = { Finish: "Grid", Progress: "Slots" };
+
 /** "Letter hub": the hub rises out of the wheel and opens, carrying the letter discs out to its rim. */
 export function LetterHub() {
   const box = usePerformanceBox();
@@ -337,12 +344,12 @@ export function LetterHub() {
         <div className="rb-hubbox-parts" data-n={box.parts.length}>
           {box.parts.map((part, i) => (
             <p key={part.name} style={{ ["--i" as string]: i }}>
-              <span>{part.name}</span>
+              <span>{partLabel(LABELS, part)}</span>
               <b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b>
             </p>
           ))}
         </div>
-        <p className="rb-hubbox-line">{box.line}</p>
+        <p className="rb-hubbox-line">{resultWords(box.line, "All slots filled", { unit: "words", words: "slots filled" })}</p>
         <LookButton tone="teal" className="rb-hubbox-go" onClick={box.button.onPress}>{box.button.label}</LookButton>
       </div>
     </div>

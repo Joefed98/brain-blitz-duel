@@ -9,7 +9,7 @@ import { useState, type RefObject } from "react";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { WORDSMITH_CENTRE_INDEX } from "@/lib/duel/types";
 import "@/polish-word/looks/nucleus.css";
-import { LookButton, NoInstructions, Spark, type LookFinish } from "./kit";
+import { Flare, LookButton, NoInstructions, partLabel, Spark, type LookFinish } from "./kit";
 
 /** How far the discs stand from the middle, percent of the orbit's box each way. */
 const ORBIT = 37.7;
@@ -55,7 +55,7 @@ export function NucleusOrbit({ letters, order, selected = [], charges, spends = 
           return <line key={i} className="nu-link" x1={x} y1={y} x2="50" y2="50" style={{ ["--k" as string]: k }} />;
         })}
       </svg>
-      {fin?.kind === "win" ? <div className="nu-burst" aria-hidden="true">{Array.from({ length: 16 }, (_, k) => <i key={k} style={{ rotate: `${k * 22.5 + 11}deg` }} />)}</div> : null}
+      {fin?.kind === "win" ? <div className="nu-burst" aria-hidden="true">{Array.from({ length: 12 }, (_, k) => <i key={k} style={{ rotate: `${k * 30}deg` }} />)}</div> : null}
       {letters.map((letter, index) => {
         const centre = index === WORDSMITH_CENTRE_INDEX;
         const [x, y] = centre ? [50, 50] : at(outer.indexOf(index), n, ORBIT);
@@ -159,11 +159,12 @@ export function NucleusLook(p: NucleusLookProps) {
         <div data-game-arena="word" data-word-first="" className="nu-arena">
           <div ref={p.ring} className="nu-place">
             <NucleusOrbit letters={p.letters} order={p.order} selected={fin ? [] : p.selected} charges={p.charges} spends={!p.price?.free} disabled={off || p.busy} onTap={p.onTap} links={fin?.kind === "win" ? p.lastTiles : []} fin={fin} />
-            {fin ? <div className="nu-star" aria-hidden="true"><Spark /></div> : null}
+            {fin ? <div className="nu-star" aria-hidden="true"><Flare /></div> : null}
+            {fin?.kind === "win" ? <div className="nu-star" data-low="" aria-hidden="true"><Flare /></div> : null}
           </div>
         </div>
         {fin ? (
-          <div className="nu-word nu-stars" aria-hidden="true">{[0, 1, 2, 3, 4].map((k) => <span key={k} style={{ ["--k" as string]: k }}><Spark /><Spark /></span>)}</div>
+          <div className="nu-word nu-stars" aria-hidden="true">{[0, 1, 2, 3, 4].map((k) => <span key={k} style={{ ["--k" as string]: k }}><Spark /><Spark /><Spark /><Spark /></span>)}</div>
         ) : (
           <div key={p.shake} ref={p.wordBox} data-game-controls="input" aria-live="polite" aria-label="Current word" className={`nu-word ${p.message ? "animate-shake" : ""}`} data-message={p.message ? "" : undefined}>
             {p.message ? <span data-ws-message="">{p.message}</span> : <span style={{ ["--n" as string]: p.word.length }}>{p.word}</span>}
@@ -192,6 +193,13 @@ const DIAL = Array.from({ length: 60 }, (_, k) => {
   return `M${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }).join("");
 
+/** The signed slide's words for the stored parts, and its result line. The shared line says "Finished" for this game. */
+const LABELS = { Finish: "Target reached", Progress: "Word value", Letters: "Charge efficiency" };
+function slideLine(line: string, won: boolean): string {
+  if (line === "Finished") return won ? "Target met" : "Target not met";
+  return line.replace(/^(\d+ of \d+) points$/, "$1 banked");
+}
+
 /** "Specimen slide": the lens comes out of the ring's centre, focuses, and its slide drops into view under it. */
 export function SpecimenSlide() {
   const box = usePerformanceBox();
@@ -215,10 +223,10 @@ export function SpecimenSlide() {
         </svg>
         <div className="nu-slide-rows" data-n={box.parts.length}>
           {box.parts.map((part) => (
-            <p key={part.name}><i aria-hidden="true" /><span>{part.name}</span><b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b></p>
+            <p key={part.name}><i aria-hidden="true" /><span>{partLabel(LABELS, part)}</span><b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b></p>
           ))}
         </div>
-        <p className="nu-slide-line">{box.line}</p>
+        <p className="nu-slide-line">{slideLine(box.line, won)}</p>
         <LookButton tone="gold" className="nu-slide-go" onClick={box.button.onPress}>{box.button.label}</LookButton>
       </div>
       <div className="nu-lens">

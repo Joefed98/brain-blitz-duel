@@ -187,9 +187,9 @@
   z-index: 2;
   bottom: 6px;
   display: flex;
-  width: 46px;
-  height: 46px;
-  min-height: 46px;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
   padding: 0;
   align-items: center;
   justify-content: center;
@@ -202,7 +202,7 @@
 .rb-round[data-side="left"] { left: 4px; }
 .rb-round[data-side="right"] { right: 4px; }
 .rb-round:disabled { opacity: 1; }
-.rb-round svg { width: 22px; height: 22px; stroke-width: 2.8; }
+.rb-round svg { width: 25px; height: 25px; stroke-width: 2.8; }
 /* A computer's wide column: the two round buttons stay by the wheel. */
 @container (min-width: 520px) {
   .rb-round[data-side="left"] { left: calc(50% - var(--wheel) / 2 - 62px); }
@@ -219,8 +219,8 @@
 
 /* Win: every square turns over from mint to gold as its word's beam lands. */
 .rb-board[data-gold] .rb-cell {
-  background: linear-gradient(118deg, transparent 34%, color-mix(in srgb, #fff7cf 55%, transparent) 35% 43%, transparent 44% 52%, color-mix(in srgb, #fff7cf 38%, transparent) 53% 57%, transparent 58%) top / 100% calc(100% - var(--lip)) no-repeat, linear-gradient(135deg, #ffdf7c, #f7bb35 60%, #f0ab22) top / 100% calc(100% - var(--lip)) no-repeat, #a7660f;
-  box-shadow: inset 0 0 0 1px #fff0b4, inset 0 calc(var(--lip) * -0.55) 0 0 #9a5c0c, inset 0 calc(var(--lip) * -1) 0 0 #d99224, 0 1.5px 2px color-mix(in srgb, #04141f 55%, transparent);
+  background: linear-gradient(118deg, transparent 34%, color-mix(in srgb, #fff7cf 55%, transparent) 35% 43%, transparent 44% 52%, color-mix(in srgb, #fffbe0 48%, transparent) 53% 58%, transparent 59%) top / 100% calc(100% - var(--lip)) no-repeat, linear-gradient(180deg, #ffe88c, #ffcb3e 34%, #fbb526 72%, #ffcf4e) top / 100% calc(100% - var(--lip)) no-repeat, #a7660f;
+  box-shadow: inset 0 0 0 1px #fff0b4, inset 0 calc(var(--lip) * -0.55) 0 0 #a35c06, inset 0 calc(var(--lip) * -1) 0 0 #e0901a, 0 1.5px 2px color-mix(in srgb, #04141f 55%, transparent);
   animation: rb-flip 520ms calc(var(--fin) + var(--at)) ease-in-out both;
 }
 @keyframes rb-flip {
@@ -235,16 +235,19 @@
 @keyframes rb-spin { from { rotate: 0deg; } to { rotate: 720deg; } }
 .rb[data-fin="win"] .rb-disc { background: radial-gradient(circle at 40% 32%, #f7dd95, #e6c478); animation: rb-disc-gold 500ms var(--fin) ease-out both; }
 @keyframes rb-disc-gold { from { background: #f5ebd3; } }
-.rb[data-fin="win"] .rb-hub { background: radial-gradient(circle, #8a7d4e, #4c5747 70%); }
-.rb[data-fin="win"] .rb-face-disc { stroke: #fff3c8; }
+.rb[data-fin="win"] .rb-hub { background: radial-gradient(circle, #a39c7e, #5d6857 42%, #47564b 72%); }
+.rb[data-fin="win"] .rb-face-disc { fill: #413e4d; stroke: #fff3c8; }
 .rb[data-fin="win"] .rb-wheel::before { content: ""; position: absolute; inset: -1%; border-radius: 50%; border: 2.5px dashed #fff6d6; mask-image: conic-gradient(black 0 28deg, transparent 28deg 45deg, black 45deg 73deg, transparent 73deg 90deg, black 90deg 118deg, transparent 118deg 135deg, black 135deg 163deg, transparent 163deg 180deg, black 180deg 208deg, transparent 208deg 225deg, black 225deg 253deg, transparent 253deg 270deg, black 270deg 298deg, transparent 298deg 315deg, black 315deg 343deg, transparent 343deg); border-style: solid; opacity: 0; animation: rb-shine 3400ms var(--fin) ease-in-out both; }
 @keyframes rb-shine { 0% { opacity: 0; } 10%, 78% { opacity: 1; } 100% { opacity: 0; } }
-.rb-hub-star { left: 50%; top: 50%; width: 15cqw; height: 24cqw; color: #fffbea; filter: drop-shadow(0 0 5px #ffe28a); }
-.rb-hub-star:nth-child(2) { rotate: 45deg; scale: 0.7; animation: rb-hub-star 3700ms var(--fin) ease-in-out both; opacity: 0; }
+.rb-hub-star { left: 50%; top: 50%; width: 23cqw; height: 23cqw; color: #fffef6; filter: drop-shadow(0 0 5px color-mix(in srgb, #fff0c0 70%, transparent)); }
+.rb-hub-star:nth-child(2) { rotate: 45deg; scale: 0.62; animation: rb-hub-star 3700ms var(--fin) ease-in-out both; }
+.rb-hub-star:nth-child(4) { rotate: 135deg; scale: 0.62; animation: rb-hub-star 3700ms var(--fin) ease-in-out both; }
 .rb-hub-star:nth-child(3) { rotate: 90deg; scale: 0.8; opacity: 0.9; }
 .rb-hub-star:nth-child(1) { animation: rb-hub-first 3700ms var(--fin) ease-in-out both; }
-@keyframes rb-hub-star { 0% { opacity: 0; } 10%, 74% { opacity: 1; scale: 1.05; } 100% { opacity: 0; } }
-@keyframes rb-hub-first { 0% { scale: 0.2; } 10%, 74% { scale: 1.5; } }
+@keyframes rb-hub-star { 0% { opacity: 0; } 10%, 74% { opacity: 1; scale: 1.05; } }
+@keyframes rb-hub-first { 0% { scale: 0.2; } 10%, 74% { scale: 1.25; } }
+.rb-sparkle { z-index: 2; left: 78%; top: 3%; width: 26px; height: 26px; color: #fffbe0; filter: drop-shadow(0 0 4px #ffe28a); animation: rb-sparkle 900ms calc(var(--fin) + 2700ms) ease-out both; }
+@keyframes rb-sparkle { 0% { opacity: 0; scale: 0; } 45% { opacity: 1; scale: 1.5; } }
 .rb-beams { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .rb-beams > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .rb-beams path { fill: none; stroke: color-mix(in srgb, #ffc23d 62%, transparent); stroke-width: 9; stroke-linecap: round; stroke-dasharray: 1 1; opacity: 0; animation: rb-beam 820ms calc(var(--fin) + var(--at)) ease-in-out both; }
@@ -259,19 +262,20 @@
 /* Loss: the wheel goes into twilight; the words in keep their mint; the squares never filled sink into the dark. */
 .rb-board[data-dusk] .rb-cell[data-state="blank"] { background: color-mix(in srgb, #0b2036 62%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, #7f9ab0 16%, transparent); animation: rb-dusk 1200ms var(--fin) ease-in-out both; }
 @keyframes rb-dusk { from { background: #b7c1d6; box-shadow: inset 0 0 0 1.5px #cdd4df; } }
-.rb-board[data-dusk] .rb-cell[data-state="in"] { filter: saturate(0.72) brightness(0.8); animation: rb-dim 1400ms var(--fin) ease-in-out both; }
+.rb-board[data-dusk] .rb-cell[data-state="in"] { filter: saturate(1.1) brightness(0.78); animation: rb-dim 1400ms var(--fin) ease-in-out both; }
 @keyframes rb-dim { from { filter: none; } }
 .rb[data-fin="loss"] .rb-disc { background: #3b4452; box-shadow: 0 0 0 1px #6c6a5c, 0 1.4cqw 0 #262d3b; color: #1a2432; animation: rb-disc-dusk 1300ms calc(var(--fin) + var(--i) * 60ms) ease-in-out both; }
 @keyframes rb-disc-dusk { from { background: #f5ebd3; box-shadow: 0 0 0 0.8px #e5bf7d, 0 2cqw 0 #c1995a; color: #10193c; } }
 .rb[data-fin="loss"] .rb-hub { background: linear-gradient(180deg, #134048, #0d2a33); }
 .rb-rays { position: absolute; z-index: 0; left: 50%; top: 0; }
-.rb-rays i { position: absolute; left: -1px; top: 0; width: 2px; height: 700px; background: linear-gradient(180deg, color-mix(in srgb, #7fe0c8 70%, transparent), color-mix(in srgb, #4fa898 34%, transparent)); transform-origin: 50% 0; opacity: 0.55; animation: rb-ray 3400ms var(--fin) ease-in-out both; }
-@keyframes rb-ray { 0% { opacity: 0; scale: 1 0; } 40%, 60% { opacity: 0.9; scale: 1 1; } }
+.rb-rays i { position: absolute; left: -0.5px; top: 0; width: 1px; height: 700px; background: linear-gradient(180deg, color-mix(in srgb, #7fe0c8 60%, transparent), color-mix(in srgb, #4fa898 30%, transparent)); transform-origin: 50% 0; opacity: 0.24; animation: rb-ray 3400ms var(--fin) ease-in-out both; }
+.rb-rays i[data-broad] { left: -2px; width: 4px; opacity: 0.6; --peak: 0.9; }
+@keyframes rb-ray { 0% { opacity: 0; scale: 1 0; } 40%, 60% { opacity: var(--peak, 0.4); scale: 1 1; } }
 .rb-twilight { position: absolute; z-index: 2; left: 50%; top: 0; pointer-events: none; }
 .rb-twilight::before { content: ""; position: absolute; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #7ff0d4 70%, transparent), color-mix(in srgb, #4fc4ac 28%, transparent) 46%, transparent); translate: -50% -50%; scale: 0.45; opacity: 0.8; animation: rb-glow 3400ms var(--fin) ease-in-out both; }
 @keyframes rb-glow { 0% { opacity: 0; scale: 0.2; } 44%, 58% { opacity: 1; scale: 1; } }
-.rb-twilight .wk-spark { width: 110px; height: 60px; filter: drop-shadow(0 0 6px #8ff5dc); animation: rb-flare 3400ms var(--fin) ease-in-out both; }
-@keyframes rb-flare { 0% { opacity: 0; scale: 0.2; } 44%, 58% { opacity: 1; scale: 1.8; } }
+.rb-twilight .wk-spark { width: 98px; height: 34px; filter: drop-shadow(0 0 6px #8ff5dc); animation: rb-flare 3400ms var(--fin) ease-in-out both; }
+@keyframes rb-flare { 0% { opacity: 0; scale: 0.2; } 44%, 58% { opacity: 1; scale: 2.3; } }
 .rb[data-fin="loss"] :is(.rb-arena, .rb-round) { z-index: 1; }
 .rb[data-fin="loss"] .rb-arena { position: relative; }
 /* Clip the rays to the play space, under the header. */
@@ -281,6 +285,8 @@
 .rb[data-boxed] .rb-disc { background: linear-gradient(180deg, #0a1328, #111f38); box-shadow: inset 0 0 0 1px color-mix(in srgb, #8a98a8 55%, transparent); }
 .rb[data-boxed] .rb-disc > span { opacity: 0; }
 .rb[data-boxed] .rb-hub { background: radial-gradient(circle, #164a50, #0f2c38); }
+.rb[data-boxed][data-fin] .rb-face-disc { fill: #1f2b38; stroke: #b8904f; }
+.rb[data-boxed] .rb-round { filter: brightness(0.58); }
 .rb[data-boxed] .rb-hub-star { display: none; }
 
 /* ---------------------------------------------------------------- the performance box: "Letter hub" */
@@ -291,12 +297,12 @@
 .rb-hubbox-disc { position: absolute; display: flex; width: 44px; height: 44px; margin: -22px 0 0 -22px; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fffaf0, #f0e4ca); box-shadow: 0 0 0 0.8px #c99a56, 0 2.5px 0 #b07d3d, 0 5px 7px color-mix(in srgb, #020b16 55%, transparent); color: #10212c; font-size: 20px; font-weight: 750; line-height: 1; animation: rb-hubbox-disc 760ms 80ms cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes rb-hubbox-disc { from { transform: translate(var(--dx), var(--dy)) rotate(-140deg); } }
 .rb-hubbox-body { position: absolute; inset: 0; animation: rb-air 320ms 620ms ease-out both; }
-.rb-hubbox-body > strong { position: absolute; left: 0; right: 0; top: 37px; text-align: center; font-size: 56px; font-weight: 900; font-stretch: 116%; line-height: 60px; font-variant-numeric: tabular-nums; }
+.rb-hubbox-body > strong { position: absolute; left: 0; right: 0; top: 37px; text-align: center; font-size: 53px; font-weight: 900; font-stretch: 103%; line-height: 60px; font-variant-numeric: tabular-nums; }
 .rb-hubbox-body > strong[data-pending] { top: 48px; font-size: 22px; line-height: 40px; }
-.rb-hubbox-parts > p { position: absolute; left: calc(32px + var(--i) * 78px); top: 116px; display: flex; width: 72px; height: 72px; margin: 0; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 50% 24%, #1f6f6a, #0b3440 78%); box-shadow: inset 0 0 0 2px #c98d43, 0 0 0 0.8px #ffdf9c, 0 3px 6px color-mix(in srgb, #020b16 50%, transparent); }
+.rb-hubbox-parts > p { position: absolute; left: calc(32px + var(--i) * 78px); top: 116px; display: flex; width: 72px; height: 72px; margin: 0; flex-direction: column; align-items: center; justify-content: center; border: 2.5px solid transparent; border-radius: 50%; background: radial-gradient(circle at 50% 24%, #1f6f6a, #0b3440 78%) padding-box, linear-gradient(200deg, #6e3f18, #e0a658 32%, #7a4319 58%, #ffdf9c 88%) border-box; box-shadow: 0 0 0 0.6px #8a5a28, 0 3px 6px color-mix(in srgb, #020b16 50%, transparent); }
 .rb-hubbox-parts > p:nth-child(2) { top: 99px; }
 .rb-hubbox-parts[data-n="2"] > p { left: calc(66px + var(--i) * 88px); top: 108px; }
-.rb-hubbox-parts span { color: #f6fbf6; font-size: 12px; font-weight: 700; line-height: 14px; white-space: nowrap; letter-spacing: -0.01em; }
+.rb-hubbox-parts span { color: #f6fbf6; font-size: 12.5px; font-weight: 700; line-height: 14px; white-space: nowrap; letter-spacing: -0.01em; }
 .rb-hubbox-parts b { font-size: 22px; font-weight: 850; line-height: 24px; font-variant-numeric: tabular-nums; }
 .rb-hubbox-parts b[data-words] { width: 46px; font-size: 14px; line-height: 15px; text-align: center; }
 .rb-hubbox-line { position: absolute; left: 26px; right: 26px; top: 193px; margin: 0; color: #f6fbf6; text-align: center; font-size: 14.5px; font-weight: 800; line-height: 22px; white-space: nowrap; }

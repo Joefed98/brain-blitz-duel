@@ -11,7 +11,7 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { spaced } from "@/lib/duel/wordPlay/lookout";
 import { prefersReducedMotion } from "@/lib/motion";
 import "@/polish-word/looks/lookout.css";
-import { LookButton, NoInstructions, Spark, type LookFinish } from "./kit";
+import { LookButton, NoInstructions, partLabel, resultWords, Spark, type LookFinish } from "./kit";
 
 type Path = readonly number[];
 
@@ -268,7 +268,7 @@ export function LookoutLook(p: LookoutLookProps) {
   return (
     <div ref={p.root} data-polish="wordsearch" data-look="lookout" onPointerCancelCapture={p.onCancel} className="lk-root">
       <NoInstructions />
-      <div className="lk" data-message={message ? "" : undefined} data-square={p.square ? "" : undefined} data-known={p.missed ? "" : undefined} data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} style={{ ...fin?.style, ["--cols" as string]: size, ["--rows" as string]: rows } as CSSProperties}>
+      <div className="lk" data-message={message ? "" : undefined} data-square={p.square ? "" : undefined} data-known={p.missed ? "" : undefined} data-chips={p.chips ? "" : undefined} data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} style={{ ...fin?.style, ["--cols" as string]: size, ["--rows" as string]: rows } as CSSProperties}>
         <p data-ws-title="" className="lk-title" data-long={p.category.length > 24 ? "" : undefined}>{p.category}</p>
         <div ref={board} data-game-arena="board" className="lk-arena">
           <LookoutBoard grid={p.grid} size={size} rows={rows} found={p.found} live={p.live} bad={p.bad} leftover={message ? new Set(p.leftover) : null} pointer={p.pointer}>
@@ -301,9 +301,9 @@ export function LookoutLook(p: LookoutLookProps) {
             {p.chips.map((chip, i) => (
               <span key={i} data-ws-chip={chip.word ? "found" : "open"} data-ws-length={chip.length} aria-label={chip.word ? `${chip.word}, found` : `Word still to find, ${chip.length} letters`} style={{ ["--i" as string]: i }}>
                 {chip.length}
-                {fin?.kind === "win" ? <i aria-hidden="true"><Spark /></i> : null}
               </span>
             ))}
+            {fin?.kind === "win" ? <div className="lk-lines" aria-hidden="true">{p.chips.map((_, i) => <i key={i} style={{ ["--i" as string]: i }}><Spark /></i>)}</div> : null}
           </div>
         ) : (
           <p className="sr-only" role="status">{`${p.found.length} of ${p.total} found`}</p>
@@ -333,6 +333,9 @@ const CHART: readonly (readonly [number, number, string])[] = [
 ];
 /** The order the lines are drawn in: from the top left, both ways round to the foot. */
 const DRAWN = [2, 4, 6, 7, 9, 10, 8, 1];
+
+/** The signed chart's words for the stored parts. */
+const LABELS = { Finish: "All words", Progress: "Words found", Message: "Hidden message" };
 
 /** "Route chart": the search paths run on into a constellation that draws a chart round the score. */
 export function RouteChart() {
@@ -374,13 +377,13 @@ export function RouteChart() {
           {box.parts.map((part, i) => (
             <p key={part.name} style={{ ["--i" as string]: i }}>
               <Spark />
-              <span>{part.name}</span>
+              <span>{partLabel(LABELS, part)}</span>
               <b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b>
             </p>
           ))}
         </div>
         <hr />
-        <p className="lk-chart-verdict">{box.line}</p>
+        <p className="lk-chart-verdict">{resultWords(box.line, box.parts.some((part) => part.name === "Message" && part.value) ? "All routes · Message read" : "All routes traced", { unit: "words", words: "routes traced" })}</p>
         <LookButton tone="gold" className="lk-chart-go" onClick={box.button.onPress}>{box.button.label}</LookButton>
       </div>
     </div>

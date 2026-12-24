@@ -81,13 +81,12 @@
 }
 /* The four-pixel ledge hangs under the disc: lift it so the disc and its ledge stand on its place. */
 .nu-disc { translate: 0 -2px; }
-:is(#wk, .nu-disc).nu-disc[data-on] { box-shadow: 0 0 0 2.6px #6fdcfb, 0 0 13px 3px color-mix(in srgb, #58cff5 62%, transparent), 0 4px 0 1px #3f9fc4 !important; }
+:is(#wk, .nu-disc).nu-disc[data-on] { box-shadow: 0 0 0 1px #d3ab6b, 0 0 0 2.6px #7fe1f6, 0 0 11px 2px color-mix(in srgb, #58cff5 50%, transparent), 0 4px 0 0.5px #8a8a6c !important; }
 :is(#wk, .nu-disc).nu-disc[data-centre] { width: calc(92 / 372 * 100cqw); height: calc(92 / 372 * 100cqw); margin: calc(-46 / 372 * 100cqw) 0 0 calc(-46 / 372 * 100cqw); background: radial-gradient(circle at 40% 30%, #fbc266, #f5b64a 62%, #eda837) !important; box-shadow: inset 0 0 0 1.5px #ffd48a, 0 0 0 1px #274450, 0 5px 0 0 #1b3440, 0 9px 9px color-mix(in srgb, #0a0618 65%, transparent) !important; }
-:is(#wk, .nu-disc).nu-disc[data-centre][data-on] { box-shadow: 0 0 0 2.6px #6fdcfb, 0 0 13px 3px color-mix(in srgb, #58cff5 62%, transparent), 0 5px 0 2px #1b3440 !important; }
 :is(#wk, .nu-disc).nu-disc[data-dark]:not([data-on]) { background: linear-gradient(150deg, #5c5470, #3f3759 70%) !important; box-shadow: inset 0 0 0 1px #6f6786, 0 0 0 1.6px #1d3a44, 0 4px 0 0 #142730, 0 6px 6px color-mix(in srgb, #0a0618 55%, transparent) !important; color: #a297b6 !important; }
 .nu-disc .wordsmith-ring-letter { position: absolute; top: 36.5%; left: 50%; font-family: var(--jz-font); font-size: calc(var(--disc) * 0.4); font-weight: 800; font-stretch: 112%; line-height: 1; transform-origin: 50% 50%; translate: -50% -50%; }
 .nu-disc[data-centre] .wordsmith-ring-letter { top: 42%; font-size: calc(41 / 372 * 100cqw); }
-.nu-ever { position: absolute; left: 50%; bottom: 12%; font-size: calc(24 / 372 * 100cqw); font-weight: 400; line-height: 1; translate: -50% 0; }
+.nu-ever { position: absolute; left: 50%; bottom: 14%; font-size: calc(20 / 372 * 100cqw); font-weight: 400; line-height: 1; translate: -50% 0; }
 .nu-beads { position: absolute; left: 50%; bottom: 20%; display: flex; gap: calc(var(--disc) * 0.024); translate: -50% 0; }
 .nu-beads i { width: calc(var(--disc) * 0.216); height: calc(var(--disc) * 0.216); border-radius: 50%; background: radial-gradient(circle at 36% 30%, #d9bdff 0 9%, transparent 15%), radial-gradient(circle at 45% 40%, #9a53fb, #7d33e2); box-shadow: 0 0 0 0.8px #3a1f6e; }
 .nu-beads [data-bead="going"] { background: radial-gradient(circle at 36% 30%, #eefcff 0 9%, transparent 15%), radial-gradient(circle at 45% 40%, #6fe0ff, #45c6f0); box-shadow: 0 0 0 0.8px #1f6c8a; }
@@ -102,25 +101,28 @@
 .nu-word[data-message] { justify-content: center; padding: 0 12px; }
 .nu-word[data-message] > span { color: #ffc27a; font-size: 15px; }
 .nu-actions { display: flex; flex: none; justify-content: center; gap: 14px; margin-top: clamp(10px, calc(11.9cqh - 52px), 44px); padding-bottom: 2px; }
-:is(#wk, .nu-actions) .wk-btn.wk-btn { min-width: 89px; height: 44px !important; padding-inline: 17.5px; }
+:is(#wk, .nu-actions) .wk-btn.wk-btn { width: 93px; height: 44px !important; padding-inline: 0; }
+:is(#wk, .nu-actions) .wk-btn.wk-btn:nth-child(2) { width: 89px; }
 
 /* ---------------------------------------------------------------- the finish */
-.nu-rays { position: absolute; z-index: 0; left: 50%; top: calc(50% - 40px); width: 800px; height: 1000px; translate: -50% -50%; overflow: visible; pointer-events: none; mask-image: linear-gradient(180deg, black calc(50% + 50cqh - 72px), transparent calc(50% + 50cqh - 58px)); --ray: #ffd894; opacity: 0.34; animation: nu-rays 3700ms var(--fin) ease-in-out both; }
-.nu-rays path { fill: none; stroke: var(--ray); stroke-width: 1.2; opacity: 0.75; }
+.nu-rays { position: absolute; z-index: 0; left: 50%; top: calc(50% - 40px); width: 800px; height: 1000px; translate: -50% -50%; overflow: visible; pointer-events: none; mask-image: linear-gradient(180deg, black calc(50% + 50cqh - 72px), transparent calc(50% + 50cqh - 58px)); --ray: #ffd894; opacity: 0.2; animation: nu-rays 3700ms var(--fin) ease-in-out both; }
+.nu-rays path { fill: none; stroke: var(--ray); stroke-width: 1.2; opacity: 0.55; }
 .nu-rays path[data-broad] { stroke-width: 4; stroke-linecap: round; opacity: 0.5; }
-.nu[data-fin="loss"] .nu-rays { --ray: #8b62e6; opacity: 0.4; animation-duration: 3400ms; }
+.nu[data-fin="loss"] .nu-rays { --ray: #8b62e6; opacity: 0.26; animation-duration: 3400ms; }
 @container (min-width: 460px) { .nu-rays { mask-image: radial-gradient(closest-side, black 70%, transparent); } }
-@keyframes nu-rays { 0% { opacity: 0; scale: 0.72; } 42%, 58% { opacity: 1; scale: 1.06; } }
+@keyframes nu-rays { 0% { opacity: 0; scale: 0.72; } 42%, 58% { opacity: 0.85; scale: 1.06; } }
 .nu[data-fin] { clip-path: inset(-8px -20px -20px); }
 /* Light above and below the orbit. */
-.nu[data-fin]::before { content: ""; position: absolute; z-index: 0; left: 50%; top: -6%; width: 520px; height: 106%; translate: -50% 0; background: radial-gradient(240px 170px at 50% 14%, color-mix(in srgb, var(--lit) 62%, transparent), transparent), radial-gradient(250px 190px at 50% 82%, color-mix(in srgb, var(--lit) 48%, transparent), transparent); --lit: #ffd894; opacity: 0.42; animation: nu-light 3700ms var(--fin) ease-in-out both; pointer-events: none; }
+.nu[data-fin]::before { content: ""; position: absolute; z-index: 0; left: 50%; top: -6%; width: 520px; height: 106%; translate: -50% 0; background: radial-gradient(190px 140px at 50% 14%, color-mix(in srgb, var(--lit) 62%, transparent), transparent), radial-gradient(200px 150px at 50% 80%, color-mix(in srgb, var(--lit) 48%, transparent), transparent); --lit: #ffd894; opacity: 0.42; animation: nu-light 3700ms var(--fin) ease-in-out both; pointer-events: none; }
 .nu[data-fin="loss"]::before { --lit: #8b5cf0; }
 @keyframes nu-light { 0% { opacity: 0; } 42%, 58% { opacity: 1; } }
 .nu-star { position: absolute; left: 50%; top: 0; pointer-events: none; }
 .nu-star::before { content: ""; position: absolute; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #fff0c0 72%, transparent), transparent); translate: -50% -50%; opacity: 0.45; animation: nu-light 3700ms var(--fin) ease-in-out both; }
 .nu[data-fin="loss"] .nu-star::before { background: radial-gradient(closest-side, color-mix(in srgb, #9fe4ff 72%, transparent), transparent); }
-.nu-star .wk-spark { width: 64px; height: 44px; clip-path: polygon(0 48%, 44% 46%, 48% 0, 52% 0, 56% 46%, 100% 48%, 100% 52%, 56% 54%, 52% 100%, 48% 100%, 44% 54%, 0 52%); animation: nu-flare 3700ms var(--fin) ease-in-out both; }
-@keyframes nu-flare { 0%, 10% { opacity: 0; scale: 0.2; } 42%, 58% { opacity: 1; scale: 1.9; } }
+.nu-star[data-low] { top: calc(50% - 46 / 372 * 100cqw - 4px); }
+.nu-star[data-low]::before { width: 90px; height: 90px; }
+.nu-star .wk-spark { width: 72px; height: 28px; animation: nu-flare 3700ms var(--fin) ease-in-out both; }
+@keyframes nu-flare { 0%, 10% { opacity: 0; scale: 0.2; } 42%, 58% { opacity: 1; scale: 1.7; } }
 
 .nu[data-fin="win"] :is(#wk, .nu-disc).nu-disc:not([data-centre]) { background: radial-gradient(circle at 42% 34%, #f8dd96, #f0d086 70%, #e8c474) !important; box-shadow: 0 0 0 1px #ffe6a6, 0 4px 0 -0.5px #a97a2c, 0 0 14px 3px color-mix(in srgb, #ffcf6a 55%, transparent) !important; color: #14202c !important; animation: nu-gild 700ms calc(var(--fin) + 260ms + var(--k) * 70ms) ease-out backwards; }
 @keyframes nu-gild { from { filter: saturate(0.35) brightness(1.12); } }
@@ -133,15 +135,17 @@
 .nu-stars.nu-stars { justify-content: center; gap: 13px; background: none; box-shadow: none; }
 .nu-stars > span { position: relative; width: 17px; height: 17px; animation: nu-pip 420ms calc(var(--fin) + 700ms + var(--k) * 130ms) ease-out both; }
 .nu-stars .wk-spark { left: 50%; top: 50%; width: 17px; height: 17px; color: #ffe0a0; }
-.nu-stars .wk-spark + .wk-spark { rotate: 90deg; }
+.nu-stars .wk-spark:nth-child(2) { rotate: 90deg; }
+.nu-stars .wk-spark:nth-child(3) { rotate: 45deg; scale: 0.72; }
+.nu-stars .wk-spark:nth-child(4) { rotate: 135deg; scale: 0.72; }
 @keyframes nu-pip { from { opacity: 0; scale: 0.2; } }
 .nu[data-fin="loss"] .nu-stars .wk-spark { width: 5px; height: 5px; color: #bfaee0; opacity: 0.6; }
 .nu[data-fin="win"]:not([data-boxed]) .nu-actions :is(#wk, .wk-btn).wk-btn { opacity: 0.94 !important; }
 
 /* Loss: the centre slips into eclipse and shadow rings spread from the spent letters. */
-.nu[data-fin="loss"] :is(#wk, .nu-disc).nu-disc[data-centre] { background: radial-gradient(circle at 41% 47%, #3a2c66 0 58%, #4d3a80 64%, #f2ae3f 67%, #f7bd5c) !important; color: #fbf8ff !important; animation: nu-eclipse 1300ms calc(var(--fin) + 250ms) ease-in-out backwards; }
+.nu[data-fin="loss"] :is(#wk, .nu-disc).nu-disc[data-centre] { background: radial-gradient(circle at 41% 47%, #5f4d99 0, #3f316d 38%, #33265c 58%, #4d3a80 65%, #f2ae3f 68%, #f7bd5c) !important; color: #fbf8ff !important; animation: nu-eclipse 1300ms calc(var(--fin) + 250ms) ease-in-out backwards; }
 @keyframes nu-eclipse { from { background: radial-gradient(circle at -60% 47%, #3a2c66 0 58%, #4d3a80 64%, #f2ae3f 67%, #f7bd5c); filter: brightness(1.05); } }
-.nu[data-fin="loss"] .nu-disc[data-dark]::before { content: ""; position: absolute; z-index: -1; inset: -20%; border-radius: 50%; box-shadow: 0 0 0 1.5px #8a6fc0, inset 0 0 0 4px transparent, inset 0 0 0 5.5px #7a60b2; mask-image: conic-gradient(from -130deg, transparent, black 60deg 200deg, transparent 240deg); opacity: 0.55; animation: nu-shade 3400ms var(--fin) ease-in-out both; }
+.nu[data-fin="loss"] .nu-disc[data-dark]::before { content: ""; position: absolute; z-index: -1; inset: -21%; border-radius: 50%; background: radial-gradient(closest-side, transparent 78.5%, #9d83d2 79.5% 81%, transparent 82% 87%, #9d83d2 88% 89.500%, transparent 90.5% 96%, #9d83d2 97% 98.5%, transparent); mask-image: conic-gradient(from 215deg, transparent, black 24deg 170deg, transparent 205deg); opacity: 0.42; animation: nu-shade 3400ms var(--fin) ease-in-out both; }
 @keyframes nu-shade { 0% { opacity: 0; scale: 0.7; } 42%, 58% { opacity: 1; scale: 1.06; } }
 .nu[data-fin="loss"] .nu-actions .wk-btn { opacity: 0.55; animation: nu-off 900ms var(--fin) ease-out both; }
 @keyframes nu-off { from { opacity: 1; } }
@@ -158,7 +162,7 @@
 .nu-slide-rows b { margin-left: auto; color: #fff0b8; font-size: 16px; font-weight: 850; font-variant-numeric: tabular-nums; }
 .nu-slide-rows::after { content: ""; position: absolute; left: -12px; right: -11px; bottom: -2px; border-top: 1.6px dashed #6a3f97; }
 .nu-slide-line { position: absolute; left: 24px; right: 24px; top: 141px; margin: 0; color: #dcb8ff; text-align: center; font-size: 15px; font-weight: 800; line-height: 21px; white-space: nowrap; }
-:is(#wk, .nu-slide-go).nu-slide-go { --pb-top: #ffeda6; --pb-foot: #f9c456; --pb-lip: #a8611c; position: absolute; left: 73px; top: 176px; width: 152px; height: 45px !important; font-size: 17.5px; }
+:is(#wk, .nu-slide-go).nu-slide-go { --pb-top: #ffeda6; --pb-foot: #f9c456; --pb-lip: #a8611c; position: absolute; left: 73px; top: 176px; width: 152px; height: 45px !important; font-size: 16.5px; }
 .nu-lens { position: absolute; left: 0; right: 0; top: 0; height: 128px; animation: nu-lens 620ms cubic-bezier(.3, .7, .2, 1) both; }
 @keyframes nu-lens { 0% { opacity: 0; transform: translateY(72px) scale(0.6); } 45%, 62% { opacity: 1; transform: translateY(76px) scale(1.18); } }
 .nu-lens-glass { position: absolute; left: 85px; top: 0; width: 128px; height: 128px; border-radius: 50%; background: linear-gradient(145deg, #b493f0 0%, #6a3fc0 24%, #2a145e 47%, #1b0d43 62%, #4a259a 88%, #8a62e0); box-shadow: inset 0 0 0 4.5px #c98a3e, inset 0 0 0 1px #ffe3a0, 0 4px 8px color-mix(in srgb, #0a0618 65%, transparent); }
@@ -167,7 +171,7 @@
 .nu-lens-glass circle { fill: none; stroke: #c9b2ee; stroke-width: 0.8; }
 .nu-lens-glass path { fill: none; stroke: #f3e6c8; stroke-width: 1; }
 .nu-lens-glass ellipse { fill: color-mix(in srgb, white 32%, transparent); }
-.nu-lens strong { position: absolute; left: 85px; width: 128px; top: 0; text-align: center; font-size: 47px; font-weight: 900; font-stretch: 116%; line-height: 128px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 3px #1b0d43; }
+.nu-lens strong { position: absolute; left: 85px; width: 128px; top: 0; text-align: center; font-size: 47px; font-weight: 900; font-stretch: 104%; line-height: 128px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 3px #1b0d43; }
 .nu-lens strong[data-pending] { padding: 45px 16px; font-size: 16px; line-height: 19px; }
 .nu-lens > .wk-spark { left: 196px; top: 22px; width: 18px; height: 18px; }
 .nu-lens-bar { position: absolute; top: 52px; display: flex; width: 74px; height: 24px; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; background: linear-gradient(180deg, #7e3f14, #ffd79a 34%, #d08a3e 58%, #7b3c12); }

@@ -5,6 +5,7 @@
  */
 import type { ButtonHTMLAttributes, CSSProperties } from "react";
 
+import type { BoxPart } from "@/components/roundEnd/performanceBox";
 import { WordButton, type PlayTone } from "@/components/frame/Placement";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
 import "@/polish-word/looks/kit.css";
@@ -34,6 +35,28 @@ export function Spark({ className = "", style }: { className?: string; style?: C
   return (
     <svg aria-hidden="true" viewBox="-50 -50 100 100" className={`wk-spark ${className}`} style={style}>
       <path d="M-50 0Q-7 -3 0 -26Q7 -3 50 0Q7 3 0 26Q-7 3 -50 0Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** The signed box's own word for a stored part ("Finish" reads "Grid"): the name only, never the figure beside it. */
+export const partLabel = (labels: Readonly<Record<string, string>>, part: BoxPart): string => labels[part.name] ?? part.name;
+
+/**
+ * The signed result line, from the shared one: a solved round in the picture's words, a short one with its count kept as it
+ * came ("4 of 6 words" reads "4 of 6 routes traced"). Anything else ("Provisional score", "Scoring…") stays as it is.
+ */
+export function resultWords(line: string, solved: string, short: { unit: string; words: string }): string {
+  if (/^Solved\b/.test(line)) return solved;
+  const count = /^(\d+ of \d+) (.+)$/.exec(line);
+  return count && count[2] === short.unit ? `${count[1]} ${short.words}` : line;
+}
+
+/** A thin cross of light, as a lens throws it: fine rays, the level one the longer when the box is wide. */
+export function Flare({ className = "" }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="-50 -50 100 100" preserveAspectRatio="none" className={`wk-spark ${className}`}>
+      <path d="M-50 0Q-6 -2 0 -7Q6 -2 50 0Q6 2 0 7Q-6 2 -50 0ZM0 -50Q0.500 -4 3 0Q0.500 4 0 50Q-0.500 4 -3 0Q-0.500 -4 0 -50Z" fill="currentColor" />
     </svg>
   );
 }
