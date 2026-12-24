@@ -18,9 +18,14 @@ offers it, and nothing in the app imports it. Blockzone itself, its stamps and i
 - Rows due while a clear is playing out land when it is done. The falling piece rides up with the stack.
 - A square pushed out of the top, or a blocked entry, is topped out: that player loses at once, whatever the points. Both on the
   same tick is a draw.
-- At the buzzer more Blockzone points win (Joe, 24 December 2026). Level points go to the lower stack, with waiting rows counted
-  as landed, then to more rows cleared. Level on all three is a draw.
-- **Decider:** level at the buzzer plays on for up to 30 seconds, and the next row cleared wins.
+- At the buzzer more Blockzone points win. Level points, which includes both players on the 200 cap, go to the lower stack,
+  with waiting rows counted as landed (Joe, 24 December 2026).
+- **Level on both:** a draw in a friendly room. In a knockout or ranked match the next player to clear a row wins. Clears made
+  by the buzzer are already in the comparison, so they don't count again. Both clearing
+  on the same tick: more rows win, and the same number plays on. If nobody has cleared a row after 30 seconds more, it
+  goes to points, then the lower stack, then it is a draw.
+- The rules play on when the match's setup says `decider`. **The framework doesn't set that by Joe's rule yet:** it means the
+  last round of any room, when the two are level in the room. See "What the framework needs".
 - **The score** is Blockzone's points, 0 to 200. The match decides the winner, so a player who tops out loses even with the higher score.
 - Every room level plays Normal, as Rally live does.
 
@@ -30,6 +35,18 @@ The server runs both wells from the two players' presses. A phone sends presses 
 outcome. The server settles half a second behind real time, so a press up to that late still counts on the moment it was
 made. The 3 second warning hides that, so a player on a good line never sees their own well corrected. The rules refuse a
 warning shorter than twice the settling delay.
+
+## What the framework needs
+
+`FieldSetup` (`src/lib/live/field/game.ts`) needs `mustWin: boolean`: true in every round of a ranked or knockout match, false in
+a friendly room. `ticket.server.ts` already knows `ranked`. For a knockout it would ask
+`roomKnockout(room)` (`roomFormats/knockout.ts`) and whether the room is a tournament's bracket match (`isTournamentRoom` says it is
+a tournament's, of any kind). The value then goes where `decider`
+goes: the ticket's `field` part, `ticketSetupKey`, the host's `setup`, and the check of `setup` in `settle.ts`. Blockzone then
+reads `setup.mustWin` in place of `setup.decider`, one line in `init`.
+
+Until then a level match in the last round of a level friendly room would play on, and one in an earlier ranked round would be a
+draw.
 
 ## Files
 
@@ -84,3 +101,6 @@ Points are capped at 200, and two sharp players nearly always both get there: 34
 buzzer, so the lower stack decided them. For sharp against steady it was 12 of 40, and for steady against slow none.
 
 Between two sharp players 19 rows are sent and 12 land on each; between steady and slow, 2 and 2.
+
+Level on points and stacks is rare: of 60 matches a pairing, 7 between two sharp players, 2 sharp against steady, 1 between two
+steady and 3 between two slow. Played as deciders, all 13 were won by the next row cleared, within 3.4 seconds.

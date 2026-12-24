@@ -41,8 +41,8 @@ export const BLOCKZONE_LIVE_TUNING: BlockzoneLiveTuning = {
   lockTicks: 30,
   /**
    * What decides it when both are still in at the buzzer: "points" (Joe, 24 Dec 2026), Blockzone's points out of 200, then
-   * the lower stack with waiting rows counted, then more rows cleared; "stack" leaves the points out. Level on all of it is
-   * a draw. Topping out loses at once, whatever the points.
+   * the lower stack with waiting rows counted; "stack" leaves the points out. Level on both is a draw, or extra time in a
+   * decider. Topping out loses at once, whatever the points.
    */
   buzzer: "points",
   /** The next pieces shown. */

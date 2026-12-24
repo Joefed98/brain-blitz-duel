@@ -26,7 +26,7 @@ const o = playOptions({
   fall: `ticks a row as a per cent of Blockzone Normal's (now ${T.gravityPct}; higher is slower)`,
   lock: `ms a resting piece waits before it locks (now ${ms(T.lockTicks)})`,
   stack: "the buzzer goes to the lower stack, whatever the points",
-  decider: "play each match as a decider: level at the end plays on to the next row cleared",
+  decider: "play each match as a decider: level on points and stacks plays on to the next row cleared",
   bot: "the scripted player: 1 slow, 2 steady (as set), 3 sharp",
 });
 const within = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, Math.round(value)));

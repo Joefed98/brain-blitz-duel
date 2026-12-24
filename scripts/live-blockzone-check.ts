@@ -44,13 +44,27 @@ await proveFieldGame(check, { game, bot: (_, seed) => new BlockzoneBot(seed, BOT
   const line = { ms: 40, jitter: 10 };
   const brief = { ...T, seconds: 2 };
   const on = blockzoneLiveWith(brief);
+  // A pace of its own: twins would clear the same rows on the same ticks, and nobody would be first.
+  const other = { ...BOT_SHARP, react: BOT_SHARP.react + 3 };
   let extra = 0;
   for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const r = await playSim({ game: on, bots: [new BlockzoneBot(seed, BOT_SHARP, brief), new BlockzoneBot(seed + 50, BOT_SHARP, brief)], seed, setup, links: [line, line] });
+    const match = { game: on, seed, links: [line, line] as const };
+    const bots = () => [new BlockzoneBot(seed, BOT_SHARP, brief), new BlockzoneBot(seed + 50, other, brief)] as const;
+    const r = await playSim({ ...match, bots: bots(), setup });
     proveMatch(check, `a decider (${seed})`, on, setup, r);
-    if (r.row.done!.result!.endTick > brief.seconds * 60) extra++;
+    const { endTick, winner } = r.row.done!.result!;
+    if (endTick === brief.seconds * 60) continue;
+    extra++;
+    const { seats, extra: from } = replayFieldRecord(on, seed, setup, r.row.done!.record!).state;
+    const cleared = seats.map((p, seat) => p.well.lines - from![seat as 0 | 1]);
+    check(winner !== null && cleared[winner]! > 0 && cleared[winner]! > cleared[1 - winner]!, `a decider (${seed}): the stored winner is the first to clear a row in extra time (${cleared.join("-")})`);
+    // The same two players in a friendly match: the same play to the buzzer, and a draw.
+    const friendly = await playSim({ ...match, bots: bots() });
+    proveMatch(check, `the same match, friendly (${seed})`, on, FIELD_SETUP, friendly);
+    check(friendly.row.done!.result!.winner === null && friendly.row.done!.result!.endTick === brief.seconds * 60, `the same match, friendly (${seed}): stored as a draw at the buzzer`);
   }
-  check(extra > 0, `a decider: some of these were level and played on, online (${extra} of 6)`);
+  check(extra > 1, `a decider: some of these were level and played on, online (${extra} of 6)`);
+  check.note(`deciders: ${extra} of 6 were level at the buzzer and went to the next row cleared; the same matches in a friendly room were draws`);
 }
 
 /* Points level at the buzzer: at 0 in matches too short for a row, and at 200 in full ones between sharp players. */

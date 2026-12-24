@@ -211,13 +211,14 @@ export function checkRules(check: Check, report: string[]): void {
     check(wins(of(3, { waiting: [{ rows: 2, at: 9999 }] }), of(4)) === 1, "buzzer: rows still waiting count as landed");
     check(blockzoneLiveHeight(withSeats(last, of(3, { waiting: [{ rows: 2, at: 9999 }] })).seats[0]) === 5, "buzzer: a stack's height with rows waiting");
     check(wins(of(3), of(3)) === null, "buzzer: level is a draw");
-    if (T.buzzer === "stack") check(wins(of(3, {}, { lines: 9 }), of(3, {}, { lines: 8 })) === 0, "buzzer: level stacks go to more rows cleared");
-    else check(wins(of(9, { score: 90 }), of(3, { score: 89 })) === 0, "buzzer: more points win");
+    check(wins(of(3, {}, { lines: 9 }), of(3, {}, { lines: 8 })) === null, "buzzer: level points and stacks are a draw, whoever cleared more rows");
+    check(wins(of(3, { score: BF6_CORE_MAX }, { lines: 80 }), of(3, { score: BF6_CORE_MAX }, { lines: 70 })) === null, "buzzer: both on 200 with level stacks is a draw");
+    if (T.buzzer === "points") check(wins(of(9, { score: 90 }), of(3, { score: 89 })) === 0, "buzzer: more points win");
     // Joe's rule (24 Dec 2026): more points win; level points go to the lower stack; topping out loses at once.
     if (T.buzzer === "points") {
       check(wins(of(9, { score: 121 }), of(3, { score: 120 })) === 0, "buzzer: more points win, even with the higher stack");
       check(wins(of(3, { score: 120 }), of(4, { score: 120 })) === 0, "buzzer: level points go to the lower stack");
-      check(wins(of(3, { score: 120 }, { lines: 5 }), of(4, { score: 120 }, { lines: 30 })) === 0, "buzzer: level points go to the lower stack before rows cleared are looked at");
+      check(wins(of(3, { score: 120 }, { lines: 5 }), of(4, { score: 120 }, { lines: 30 })) === 0, "buzzer: level points go to the lower stack, however many rows each cleared");
       check(wins(of(3, { score: 120, waiting: [{ rows: 2, at: 9999 }] }), of(4, { score: 120 })) === 1, "buzzer: on level points, rows still waiting count as landed");
       check(wins(of(3, { score: BF6_CORE_MAX }), of(4, { score: BF6_CORE_MAX })) === 0, "buzzer: two players at 200 are level on points, and the lower stack wins");
     }
@@ -232,7 +233,7 @@ export function checkRules(check: Check, report: string[]): void {
     for (const [buzzer, first] of [["stack", 1], ["points", 0]] as const) {
       const on = blockzoneLiveWith({ ...T, buzzer });
       const by = (a: Partial<BlockzoneSeat>, b: Partial<BlockzoneSeat>): number | null => on.standing(withSeats(last, a, b)).winner;
-      check(by(of(9, { score: 90 }), of(3, { score: 89 })) === first && by(of(3, { score: 200 }), of(4, { score: 200 })) === 0 && by(of(3, {}, { lines: 8 }), of(3, {}, { lines: 9 })) === 1, `buzzer: set to "${buzzer}", it compares that first, then the stack, then rows cleared`);
+      check(by(of(9, { score: 90 }), of(3, { score: 89 })) === first && by(of(3, { score: 200 }), of(4, { score: 200 })) === 0 && by(of(3, {}, { lines: 8 }), of(3, {}, { lines: 9 })) === null, `buzzer: set to "${buzzer}", it compares that first, then the stack, and nothing after`);
     }
     // A clear made on the last tick plays out, scores and sends.
     const late = drop({ ...withSeats(start, ready(start.seats[0], four)), tick: FULL - 1, seats: [{ ...ready(start.seats[0], four), well: { ...ready(start.seats[0], four).well, tick: FULL - 1 } }, start.seats[1]] });
@@ -255,6 +256,27 @@ export function checkRules(check: Check, report: string[]): void {
       seats[seat] = ready(seats[seat], 1);
       const won = game.step({ ...s, seats }, seat ? [null, event(s.tick + 1, BF_INPUT_DROP)] : [event(s.tick + 1, BF_INPUT_DROP), null]);
       check(game.isOver(won) && resultOf(won).winner === seat, `decider: the next row cleared wins (seat ${seat})`);
+    }
+    {
+      // Both on 200 with level stacks: a draw in a friendly match, the next row cleared in a decider.
+      const full = at.seats.map((p) => ({ ...p, score: BF6_CORE_MAX })) as [BlockzoneSeat, BlockzoneSeat];
+      const friendly = wait({ ...at, decider: 0, seats: full }, 1);
+      check(game.isOver(friendly) && resultOf(friendly).winner === null && same(resultOf(friendly).points, [200, 200]), "friendly: both on 200 with level stacks is a draw");
+      const on = wait({ ...at, seats: full }, 1);
+      check(!game.isOver(on), "decider: both on 200 with level stacks plays on");
+      const won = game.step({ ...on, seats: [on.seats[0], ready(on.seats[1], 1)] }, [null, event(on.tick + 1, BF_INPUT_DROP)]);
+      check(game.isOver(won) && resultOf(won).winner === 1 && same(resultOf(won).points, [200, 200]), "decider: and the next row cleared wins it at 200 each");
+    }
+    {
+      // A row cleared on the last tick is in the comparison at the buzzer. If that is level, it doesn't also win extra time.
+      const clearing = { ...ready(at.seats[0], 1), well: { ...ready(at.seats[0], 1).well, tick: FULL - 1 } };
+      const press = [event(FULL, BF_INPUT_DROP), null];
+      const alone = game.step({ ...at, decider: 0, seats: [clearing, at.seats[1]] }, press).seats;
+      const other = { ...at.seats[1], score: alone[0].score, well: { ...still, board: boardOf(blockzoneLiveHeight(alone[0]) - waitingRows(alone[1])) } };
+      let on = game.step({ ...at, seats: [clearing, other] }, press);
+      check(alone[0].score > 0 && !game.isOver(on) && on.extra !== null, "decider: level through a row cleared on the last tick plays on");
+      on = wait(on, 40);
+      check(!game.isOver(on), "decider: and that row doesn't win extra time as well");
     }
     const ahead = game.step({ ...at, seats: [at.seats[0], { ...at.seats[1], well: { ...still, board: boardOf(2) } }] }, [null, null]);
     check(game.isOver(ahead) && resultOf(ahead).winner === 0, "decider: ahead at the buzzer wins at once");

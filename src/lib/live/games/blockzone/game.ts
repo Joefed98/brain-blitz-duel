@@ -3,7 +3,7 @@
  * pieces in the same order from the seed. Clearing rows sends rows to the other player. Sent rows wait in a queue both can
  * see; the receiver's own clears cancel them, and what is left lands when its warning is up. A player whose well tops out
  * loses at once; if both last to the buzzer, more points win, and level points go to the lower stack (tuning.ts `buzzer`).
- * Level on everything is a draw, except in a decider, which plays on until the next row is cleared.
+ * Level on both is a draw, except in a decider (a match that must have a winner), where the next player to clear a row wins.
  *
  * A prototype: no room, practice or rated game deals it, and Blockzone itself is untouched. Each well is played by
  * Blockzone's own step (blockfall.ts, blockfallRev 6: cascades, Hold, its kicks, bags and points), imported and unchanged.
@@ -52,7 +52,7 @@ export interface BlockzoneLiveState {
   seats: readonly [BlockzoneSeat, BlockzoneSeat];
   /** 1 in a decider. */
   decider: number;
-  /** A decider's extra time: each seat's rows when it began. The first to have cleared more since then wins. */
+  /** A decider's extra time: each seat's rows as it began. The first to have cleared more since then wins. */
   extra: readonly [number, number] | null;
 }
 
@@ -120,21 +120,25 @@ export function blockzoneLiveWith(T: BlockzoneLiveTuning): FieldGame<BlockzoneLi
   const extraLead = ({ seats: [a, b], extra }: BlockzoneLiveState): number => (extra ? a.well.lines - extra[0] - (b.well.lines - extra[1]) : 0);
   const isOver = (s: BlockzoneLiveState): boolean => s.seats.some(out) || s.tick >= runTicks || (s.tick >= fullTicks && (!s.extra || extraLead(s) !== 0));
 
-  /** Still in when the other is out; else what `buzzer` compares. Both out on one tick is a draw, except in a decider. */
+  /** Still in when the other is out; else what `buzzer` compares. Both out on one tick is a draw, except in a decider, which compares the same. */
   const winner = (s: BlockzoneLiveState): number | null => {
     const [a, b] = s.seats;
     if (out(a) !== out(b)) return out(a) ? 1 : 0;
     if (out(a) && !s.decider) return null;
     const lower = blockzoneLiveHeight(b) - blockzoneLiveHeight(a);
-    const lead = extraLead(s) || (T.buzzer === "points" ? a.score - b.score : 0) || lower || a.well.lines - b.well.lines;
+    const lead = extraLead(s) || (T.buzzer === "points" ? a.score - b.score : 0) || lower;
     return lead === 0 ? null : lead > 0 ? 0 : 1;
   };
 
-  /** One seat's tick on its own: its well, what it cancels, what lands on it. `send` is what is left for the other player. */
-  const turn = (p: BlockzoneSeat, input: ArcadeInputEvent | null, tick: number, last: boolean): { seat: BlockzoneSeat; send: number } => {
+  /**
+   * One seat's tick on its own: its well, what it cancels, what lands on it. `send` is what is left for the other player.
+   * `clear`: a clear still playing out goes on ("play"), or is played out at once, the well then going on ("settle") or over ("end").
+   */
+  const turn = (p: BlockzoneSeat, input: ArcadeInputEvent | null, tick: number, clear: "play" | "settle" | "end"): { seat: BlockzoneSeat; send: number } => {
     const before = p.well;
     let well = zone.step(before, input);
-    if (last && !well.ended) well = { ...bf6Resolve(well), chain: null, ended: 1, endTick: tick };
+    if (clear !== "play" && !well.ended) well = bf6Resolve(well);
+    if (clear === "end" && !well.ended) well = { ...well, ended: 1, endTick: tick };
     const byCascade = (well.chained ?? 0) - (before.chained ?? 0);
     const direct = (well.lines - before.lines - byCascade) as 0 | 1 | 2 | 3 | 4;
     let seat: BlockzoneSeat = { ...p, well: { ...well, pts: 0 }, score: Math.min(BF6_CORE_MAX, p.score + (well.pts ?? 0)) };
@@ -151,10 +155,10 @@ export function blockzoneLiveWith(T: BlockzoneLiveTuning): FieldGame<BlockzoneLi
     return { seat, send };
   };
 
-  const play = (s: BlockzoneLiveState, inputs: readonly (ArcadeInputEvent | null)[], last: boolean): BlockzoneLiveState => {
+  const play = (s: BlockzoneLiveState, inputs: readonly (ArcadeInputEvent | null)[], clear: "play" | "settle" | "end"): BlockzoneLiveState => {
     const tick = s.tick + 1;
-    const a = turn(s.seats[0], inputs[0] ?? null, tick, last);
-    const b = turn(s.seats[1], inputs[1] ?? null, tick, last);
+    const a = turn(s.seats[0], inputs[0] ?? null, tick, clear);
+    const b = turn(s.seats[1], inputs[1] ?? null, tick, clear);
     const receive = (p: BlockzoneSeat, rows: number): BlockzoneSeat => (rows ? { ...p, waiting: [...p.waiting, { rows, at: tick + T.warnTicks }] } : p);
     return { ...s, tick, seats: [receive(a.seat, b.send), receive(b.seat, a.send)] };
   };
@@ -162,13 +166,14 @@ export function blockzoneLiveWith(T: BlockzoneLiveTuning): FieldGame<BlockzoneLi
   const step = (s: BlockzoneLiveState, inputs: readonly (ArcadeInputEvent | null)[]): BlockzoneLiveState => {
     if (isOver(s)) return s;
     const tick = s.tick + 1;
-    if (tick < fullTicks) return play(s, inputs, false);
-    if (!s.extra) {
-      const end = play(s, inputs, true);
-      if (!s.decider || winner(end) !== null || end.seats.some(out)) return end;
-    }
-    const [a, b] = s.seats;
-    return play({ ...s, seats: [setBack(a), setBack(b)], extra: s.extra ?? [a.well.lines, b.well.lines] }, inputs, tick >= runTicks);
+    if (tick < fullTicks) return play(s, inputs, "play");
+    const on = { ...s, seats: [setBack(s.seats[0]), setBack(s.seats[1])] as const };
+    if (s.extra) return play(on, inputs, tick >= runTicks ? "end" : "play");
+    const end = play(s, inputs, "end");
+    if (!s.decider || winner(end) !== null || end.seats.some(out)) return end;
+    // Clears made by the buzzer are in what was just compared, so they are played out first and none of them wins extra time.
+    const level = play(on, inputs, "settle");
+    return { ...level, extra: [level.seats[0].well.lines, level.seats[1].well.lines] };
   };
 
   return {
