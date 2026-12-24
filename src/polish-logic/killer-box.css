@@ -157,3 +157,10 @@
     animation: none;
   }
 }
+/* A part told in words ("67 s of 120"): two short lines. */
+.kbox-coin:not(.kbox-coin-big) > b[data-words] {
+  max-width: 46px;
+  font-size: 12px;
+  line-height: 12px;
+  text-align: center;
+}

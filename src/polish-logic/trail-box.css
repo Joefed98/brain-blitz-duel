@@ -187,3 +187,9 @@
     animation: none;
   }
 }
+/* A part told in words ("67 s of 120"): two short lines on the stone. */
+.trs-part > b[data-words] {
+  font-size: 12px;
+  line-height: 13px;
+  text-align: center;
+}

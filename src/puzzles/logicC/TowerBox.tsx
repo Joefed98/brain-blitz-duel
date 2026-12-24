@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { boxFigure } from "./boxFigure";
 import "@/polish-logic/tower-box.css";
 
 /**
@@ -36,7 +37,7 @@ export function TowerBox() {
           {part ? (
             <>
               <span>{part.name}</span>
-              <b>{part.shown ?? ""}</b>
+              <b {...boxFigure(part)} />
             </>
           ) : (
             <svg aria-hidden="true" className="twb-carving" viewBox="0 0 66 12">

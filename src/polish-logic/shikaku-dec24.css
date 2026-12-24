@@ -487,6 +487,7 @@
 .shkbox-row > .shkbox-name { text-align: left; }
 .shkbox-big { min-height: 36px; font-size: 34px; line-height: 36px; font-weight: 900; font-stretch: 112%; }
 .shkbox-fig { font-size: 20px; line-height: 1; font-weight: 900; font-stretch: 112%; }
+.shkbox-fig[data-words] { max-width: 58px; font-size: 14px; line-height: 15px; text-align: right; }
 .shkbox:not([data-still]) { animation: shkbox-in 260ms ease-out both; }
 .shkbox:not([data-still]) .shkbox-pane:not(.shkbox-pair > *),
 .shkbox:not([data-still]) .shkbox-pair {

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { boxFigure } from "./boxFigure";
 import "@/polish-logic/killer-box.css";
 
 /**
@@ -36,7 +37,7 @@ export function KillerBox() {
                   <span className="kbox-name" data-long={part.name.length > 8 ? "" : undefined}>
                     {part.name}
                   </span>
-                  <b>{part.shown ?? ""}</b>
+                  <b {...boxFigure(part)} />
                 </span>
               ) : null}
             </span>

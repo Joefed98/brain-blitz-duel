@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { boxFigure } from "./boxFigure";
 import "@/polish-logic/trail-box.css";
 
 /**
@@ -64,7 +65,7 @@ export function TrailBox() {
         return (
           <div key={part.name} className="trs-part" style={{ left: place[0], top: place[1], "--i": i } as CSSProperties}>
             <span>{part.name}</span>
-            <b>{part.shown ?? ""}</b>
+            <b {...boxFigure(part)} />
           </div>
         );
       })}

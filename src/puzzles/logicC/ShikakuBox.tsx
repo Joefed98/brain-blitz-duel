@@ -1,4 +1,5 @@
 import { usePerformanceBox, type BoxPart } from "@/components/roundEnd/performanceBox";
+import { boxFigure } from "./boxFigure";
 
 /**
  * Shikaku's performance box: a small tray cut like its own board, whose glass panes slide in and lock together, each figure
@@ -23,7 +24,7 @@ export function ShikakuBox() {
         {first ? (
           <>
             <span className="shkbox-name">{first.name}</span>
-            <b className="shkbox-big">{first.shown ?? ""}</b>
+            <b className="shkbox-big" {...boxFigure(first)} />
           </>
         ) : null}
       </div>
@@ -32,7 +33,7 @@ export function ShikakuBox() {
           part ? (
             <div key={part.name} className="shkbox-pane shkbox-row" data-tint={i === 0 ? "purple" : i === 1 ? "pink" : "teal"} data-i={i}>
               <span className="shkbox-name">{part.name}</span>
-              <b className="shkbox-fig">{part.shown ?? ""}</b>
+              <b className="shkbox-fig" {...boxFigure(part)} />
             </div>
           ) : (
             <span key={`blank${i}`} className="shkbox-pair" data-i={i}>

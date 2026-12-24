@@ -252,3 +252,12 @@
 @media (prefers-reduced-motion: reduce) {
   .tbox-lace { animation: none !important; }
 }
+/* A part told in words ("67 s of 120"): two short lines on the tent. */
+.tbox-tent > b[data-words] {
+  bottom: 2px;
+  padding: 0 8px;
+  white-space: normal;
+  font-size: 12px;
+  line-height: 12px;
+  letter-spacing: -0.02em;
+}

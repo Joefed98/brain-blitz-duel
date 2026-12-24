@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { boxFigure } from "./boxFigure";
 import "@/polish-logic/tents-box.css";
 
 /**
@@ -64,7 +65,7 @@ export function TentsBox() {
           {box.parts.map((part, i) => (
             <span key={part.name} className="tbox-part" style={{ "--i": i } as CSSProperties} data-up={!many && box.parts.length === 3 && i === 1 ? "" : undefined}>
               <span className="tbox-tent">
-                <b>{part.shown ?? ""}</b>
+                <b {...boxFigure(part)} />
               </span>
               <span className="tbox-name">{part.name}</span>
             </span>
