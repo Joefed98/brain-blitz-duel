@@ -90,6 +90,18 @@ export function roundEndFacts(key: string): { run: ArcadeRunEnd | null; ended: R
   return armed?.key === key ? { run: armed.run, ended: armed.ended } : { run: null, ended: null };
 }
 
+/**
+ * The compare tool's outcome (dev builds only; scripts/shots/signed-compare.ts): `window.__DUELZ_ROUND_END__` = "win" or a
+ * loss's cause draws that finish on the board as it stands, for a picture the tool has no played run for. Production builds
+ * replace `import.meta.env.DEV` with false and drop it. It changes which picture is drawn, never a result.
+ */
+export function pictureOutcome(): RoundOutcome | null {
+  if (!import.meta.env.DEV || typeof window === "undefined") return null;
+  const asked = (window as unknown as { __DUELZ_ROUND_END__?: string }).__DUELZ_ROUND_END__;
+  if (!asked) return null;
+  return asked === "win" ? { result: "win" } : { result: "loss", cause: asked };
+}
+
 const clock = () => performance.now();
 
 /** The cue slot of a finish or the box (src/lib/fx/manifest.ts; silent until its file exists). */
@@ -107,7 +119,7 @@ export function holdRoundEnd(state: unknown, todayMs: number): number {
   const { definition, still, type } = round;
   let outcome: RoundOutcome | null = null;
   try {
-    outcome = definition.outcome(state as never);
+    outcome = pictureOutcome() ?? definition.outcome(state as never);
   } catch {
     /* display only: a finish that cannot read its run never stops the round */
   }

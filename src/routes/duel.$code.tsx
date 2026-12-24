@@ -775,7 +775,7 @@ function DuelScreen() {
   const lastPlay = useRef<{ key: string; startedAt: number; runMs: number | null } | null>(null);
   if (puzzleStart !== null) lastPlay.current = { key: stateKey, startedAt: puzzleStart, runMs };
   const play = lastPlay.current?.key === stateKey ? lastPlay.current : null;
-  const boardHeld = roundEnd.holding || (holdUntil !== null && Date.now() < holdUntil);
+  const boardHeld = holdUntil !== null && Date.now() < holdUntil;
 
   // Timer ran out without a submission: send the round's draft (the partial answer practice grades
   // too). Also when the room has already moved to the reveal before this phone sent anything (the
@@ -2016,11 +2016,13 @@ function DuelScreen() {
         }
         locked={!!myResult}
         held={boardHeld}
+        finishing={roundEnd.holding}
         overlay={
           <>
             {puzzle && (
               <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} />
             )}
+            {roundEnd.holding ? null : <>
             {myResult && !boardHeld && (finishedWatching ? (
               // Stage 3 PR 5: the live standings over the locked, dimmed board (the board keeps its size and its stamp).
               // Over the phone's status panel too (z-index 2, game-fx.css), so one screen shows.
@@ -2072,6 +2074,7 @@ function DuelScreen() {
                 </span>
               </div>
             ))}
+            </>}
             {roundEnd.layer}
           </>
         }

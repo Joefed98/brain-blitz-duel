@@ -19,7 +19,7 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { useReducedMotion } from "@/lib/motion";
 import { setRoundEndMoment } from "@/lib/roundEnd/moment";
 import type { RoundEndResult } from "@/lib/roundEnd/result";
-import { armRoundEnd, closeRoundEnd, roundEndCue, roundEndFacts } from "@/lib/roundEnd/run";
+import { armRoundEnd, closeRoundEnd, pictureOutcome, roundEndCue, roundEndFacts } from "@/lib/roundEnd/run";
 import {
   nextRoundEndAt,
   ROUND_END_START,
@@ -98,6 +98,7 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
       definition,
       puzzle: shown,
       still,
+      picture: pictureOutcome(),
       ...roundEndFacts(key),
       correct: offline ? null : (result?.correct ?? null),
       score: offline ? null : (result?.score ?? null),

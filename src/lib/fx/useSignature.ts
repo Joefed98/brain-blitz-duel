@@ -33,11 +33,13 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
     fired.current = key;
     const tier = signatureTierForVerdict(verdict);
     const solvedAt = recentSignatureSubmit(verdict.type);
-    // A game with its own registered finish plays that in place of every shared one below (lib/roundEnd/).
-    if (roundEndArmed(verdict.type)) {
+    // Haptics (lib/haptics.ts): a puzzle's completion, as its verdict lands while the board is still
+    // up (arcade runs feel their own moments and the buzzer instead).
+    const felt = () => {
       if (tier && solvedAt !== null && !verdict.arcade) haptic("success", { inGame: true });
-      return;
-    }
+    };
+    // A game with its own registered finish plays that in place of every shared one below (lib/roundEnd/).
+    if (roundEndArmed(verdict.type)) return felt();
     // Stage 12 F2: a stage whose finish waits for the verdict hears it now (only a verdict from this phone's submit).
     if (!verdict.arcade && solvedAt !== null) announceFinishVerdict({ type: verdict.type, isCorrect: verdict.correct });
     // The puzzle frame (14 Dec 2026): a finished puzzle's board lights in the world before the beat and the reveal.
@@ -65,9 +67,7 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
     }
     if (tier && solvedAt !== null) {
       scheduleSignature(tier, solvedAt, verdict.arcade ? undefined : { type: verdict.type, perfect: verdict.score >= roundMaxFor(verdict.type) });
-      // Haptics (lib/haptics.ts): a puzzle's completion, as its verdict lands while the board is still
-      // up (arcade runs feel their own moments and the buzzer instead).
-      if (!verdict.arcade) haptic("success", { inGame: true });
+      felt();
     }
   }, [key, verdict]);
 }

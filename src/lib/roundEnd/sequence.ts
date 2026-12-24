@@ -35,6 +35,8 @@ export interface RoundEndFactsNow {
   definition: RoundEndDefinition;
   puzzle: PuzzleData;
   still: boolean;
+  /** The compare tool's asked-for picture (dev builds only; run.ts pictureOutcome). */
+  picture?: RoundOutcome | null;
   run: ArcadeRunEnd | null;
   ended: RoundEnded | null;
   /** The server's stored verdict, null until it is here. */
@@ -69,7 +71,7 @@ function outcomeOf(f: RoundEndFactsNow): RoundOutcome | null {
     correct: f.correct,
     score: f.score,
   };
-  return f.definition.outcome?.(end) ?? verdictOutcome(end);
+  return f.picture ?? f.definition.outcome?.(end) ?? verdictOutcome(end);
 }
 
 /** When a box leaves by itself: never in Practice, the Daily or a challenge (its button does it). */
