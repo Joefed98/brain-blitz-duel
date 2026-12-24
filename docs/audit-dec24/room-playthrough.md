@@ -9,17 +9,22 @@ Realtime and sign-in are local stand-ins, so real network delay is not in these 
 | 2 | 6T9M | Placings | Topsy-Turvy, Kakuro, Landing Lights, Safe Cracker, Roundabout, Ascend | Bo closes the tab in round 2, returns in round 3, reloads in round 4; a late joiner in round 2 |
 | 4 | 8A6A | Total | Rummy Rush, Pull!, Outpost, Rally, Roofbound, Ringer | Theo closes the tab in round 3, returns on its results, reloads in round 5; Never Ned never answers; late joiner in round 4 |
 | 8 | NZN7 | Placings | Matchmaker, Free Cell, Rainbow Bridge, Moon Climb, Forage, Integer Pyramid | Lee leaves in round 3; Dee drops out in round 2, back in round 4; Omar reloads in round 2, closes in round 4, returns in round 5; Never Ned never answers; late joiner in round 3; Play again |
-| 16 | | Placings | | **Still playing when this was first pushed; added below when done** |
+| 16 | D4XW | Placings | Iron Wall, Curl Champ, Mahjong Solitaire, Heave, Spacewalk, Checkout | Lee leaves in round 2, Lou in round 5; Dee and Dan drop out and return; Priya reloads in round 1, closes in round 5, returns in round 6; two players never answer; late joiner in round 2 |
 
 In room 4 a fault in the test script (not the app) made most puzzle answers wrong, so its scores are low. The other rooms
 ran after that was put right.
 
+Two things in these runs were the test's doing, not the app's. The test machine ran out of memory twice, which froze every screen
+in the rooms then playing for up to two minutes. And in the 16-player room both followed phones ended on "That one's on us" in
+Checkout: the script had sent a winning answer without throwing any darts, which no player can do. Thrown on the board for
+real, Checkout finishes as it should (checked alone, and in the 16-player re-run).
+
 ## Findings, worst first
 
-### 1. The phone goes back to the screen before (fixing)
+### 1. The phone goes back to the screen before (fixed)
 
 After Continue, a phone can go back to the screen it just left, stay there about 3 s while the room and the TV move on, and count
-the scores up again. It happened in every room: 2 players (3 times), 4 players (3 times), 8 players (once). At worst a player
+the scores up again. It happened in every room: 2 players (3 times), 4 players (3 times), 8 players (once), 16 players (once). At worst a player
 sees round results through the whole of the standings, or loses the round title.
 
 ![Standings, Round 5, standings again](room-playthrough/1-old-screen-comes-back.jpg)
@@ -29,7 +34,7 @@ Cause: Continue re-reads the room (`useDuel.ts` `load`). If the last player's Co
 way, the new screen arrives first and the older read then overwrites it. It rights itself at the next change of screen. The same
 read runs on reconnecting and on coming back to the app.
 
-### 2. Two players: the final screen gives the loser "1st" for the last round (fixing)
+### 2. Two players: the final screen gives the loser "1st" for the last round (fixed)
 
 Ali scored 200 in the last round and Bo 0, and Bo's row reads "1st +0". The points and totals are right; the place is wrong. It
 happens at the end of every two-player Placings room whose last round isn't a draw, and Placings is now the default.
@@ -38,7 +43,17 @@ happens at the end of every two-player Placings room whose last round isn't a dr
 
 Cause: `FinalResult.tsx` never passes the place on, and a missing place prints as 1st.
 
-### 3. "Play of the game" sticks on its first frame when it is a puzzle (fixing)
+### 2b. Two players, one leaves: the standings say "All square", and name one player twice (fixed)
+
+Found in the re-run. Ali won round 1 by 200 to 0 and Bo left. The banner says "You 1 pt, Bo 0 pts"; the standings under it say
+"All square" and "1 placing points each", Ali on both sides. This stays wrong for the rest of the game. The header and the round
+results also call Bo "Opponent". The final screen is right.
+
+![Opponent, then All square](room-playthrough/2b-all-square-after-a-leave.jpg)
+
+Cause: the standings drop anyone who has left, and the head to head then compares the one player with themselves.
+
+### 3. "Play of the game" sticks on its first frame when it is a puzzle (fixed)
 
 It stays at "word 0 / 14" for as long as the final screen is open, and never closes itself. An arcade play of the game runs and
 closes as it should (room 4).
@@ -47,16 +62,17 @@ closes as it should (room 4).
 
 Cause: `PlayOfTheGame.tsx` makes a new plan every time the screen redraws, several times a second, which starts its timers over.
 
-### 4. The TV's round scores leave out anyone who sent no answer (fixing)
+### 4. The TV's round scores leave out anyone who sent no answer (fixed)
 
 The phones list every player in the room, with 0 and "No answer". The TV's "Round 3 scores" lists five of seven, and all seven are
-back a moment later in its standings. Seen in every room.
+back a moment later in its standings. In the room of 16 it lists 13. Seen in every room.
 
 ![Five rows, then seven](room-playthrough/4-tv-leaves-players-out.jpg)
+![Thirteen rows, then sixteen](room-playthrough/4-tv-sixteen.jpg)
 
 Cause: `tvRoundScores` (`tv.server.ts`) builds its rows from stored answers only.
 
-### 5. Topsy-Turvy's replay has no board (fixing)
+### 5. Topsy-Turvy's replay has no board (fixed)
 
 On the round results the time-lapse shows its counter and labels round an empty space. The player's own reveal is fine.
 
@@ -65,7 +81,7 @@ On the round results the time-lapse shows its counter and labels round an empty 
 Cause: the new tray draws only once the answer reveal has measured its stage, and a replay panel has no stage.
 `replay-board-check` misses it because its stored Topsy-Turvy rounds are from before the new tray.
 
-### 6. The "finished" strip covers the live standings' first line (fixing)
+### 6. The "finished" strip covers the live standings' first line (fixed)
 
 If somebody finishes as your standings come up, "Fast Freya finished" lies over "You finished on 200" for a few seconds.
 
@@ -95,14 +111,15 @@ The winner scene's line under the first six rows, in a room of exactly seven.
 ### 10. Not answering still earns Placings points
 
 Players level on 0 share a place, and its points. Never Ned never played and finished on 17 points. In a two-player room a round
-where both score 0 gives each "1st +1".
+where both score 0 gives each "1st +1". In the re-run's room of 16 nobody scored in the last two rounds, and all 14 players
+still in got the full 15 points both times.
 
 ## What held up
 
 - **Stored scores.** Every round's scores, places, placings points, ties, totals and the winner were worked out again from the
   stored results and compared with the phone's round results and standings and the TV. Apart from 2 and 4 they agree, on both
   scorings.
-- **Same content.** What each player was dealt was compared in every round of all three rooms: no difference.
+- **Same content.** What each player was dealt was compared in every round of all four rooms: no difference.
 - **Late joiners** see "This game's already started" during a game, and got into room 8's second game.
 - **Returners** came back to the right round every time: a reload mid-round, a closed tab returning in a later round's
   countdown, play or results.
@@ -111,8 +128,8 @@ where both score 0 gives each "1st +1".
   closing, then the reveal. None was cut short or shown twice.
 - **The TV** changed with the room, up to about 2 s behind when everyone taps Continue early (it asks every 2 s, by design).
 
-Play again in the two-player room is not covered yet: Rematch is an offer the other player must accept and the script didn't. The
-offer cleared itself after 15 s as it should.
+- **Play again.** In a two-player room Rematch is an offer: ignored, it clears after 15 s; accepted, it starts game 2 on both
+  phones. In the room of 8 it reopened the lobby and a second game played through.
 
 ## Playing it again
 
