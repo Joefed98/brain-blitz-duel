@@ -7,6 +7,7 @@
  * one). A tap stops the spark on your own land. On a computer the arrow keys steer and the space bar stops. Each swipe is
  * one input event (kind DIVIDE_INPUT, `a` = 1 up, 2 right, 3 down, 4 left, 5 stop); the server replays them.
  */
+import { revealOverflow } from "@/components/duel/revealOverflow";
 import { FitText } from "@/components/app/FitText";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CardStill } from "@/components/puzzles/CardStill";
@@ -333,7 +334,7 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     if (!box) return;
     const scroller = scrollerOf(card.current);
     if (!scroller) return;
-    const over = scroller.scrollHeight - scroller.clientHeight;
+    const over = revealOverflow(scroller);
     if (over > 0 && box.h > BOARD_MIN_H) {
       // Narrower with it, so the cells stay square.
       const h = Math.max(BOARD_MIN_H, box.h - over - 1);
