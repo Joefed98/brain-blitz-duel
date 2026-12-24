@@ -3,15 +3,12 @@ import sys, os
 from PIL import Image
 MAPS, BOOM, O = sys.argv[1:4]; L = Image.LANCZOS; op = lambda n: Image.open(n + ".png").convert("RGBA")
 import numpy as np
-def sky(n, x0, y0, k, q):                                                                    # graded to the signed picture, where the sun's own light tints it
-    a = np.asarray(op(n).convert("RGB")).astype(np.float32); h, w = a.shape[:2]; x = np.arange(w)[None, :, None] / k + x0; y = np.arange(h)[:, None, None] / k + y0
-    st = lambda p, r, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - p) / (r - p), 0, 1))
-    near = 1 - st(150, 420, y); left = 1 - st(40, 270, x); m = 1 - near * (left * np.array([.42, .6, .62]) + (1 - left) * np.array([.12, .1, .3]))
-    a = a * m + st(250, 480, y) * np.array([15, 9, 10]); d = np.random.default_rng(7).uniform(-.8, .8, a.shape)
-    Image.fromarray(np.clip(a + d, 0, 255).astype(np.uint8)).save(f"{O}/{n}.webp", quality=q, method=6)
-sky("sky", -125, -60, 1.5, 76); sky("wide", -900, -60, .7, 76)
+def sky(n, q):                                                                                # as the mockup draws it; the faint lift is its bloom over the dark
+    a = np.asarray(op(n).convert("RGB")).astype(np.float32) + np.array([3, 4, 2]) + np.random.default_rng(7).uniform(-.8, .8, op(n).size[::-1] + (3,))
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f"{O}/{n}.webp", quality=q, method=6)
+sky("sky", 86); sky("wide", 84)
 op("disc").save(f"{O}/sun.webp", quality=80, method=6, alpha_quality=90)
-g = Image.new("RGB", (768, 512)); g.paste(op("cor").convert("RGB"), (0, 0)); g.paste(op("hole").convert("RGB"), (512, 0)); g.save(f"{O}/glow.webp", quality=82, method=6)
+g = Image.new("RGB", (768, 512)); g.paste(op("cor").convert("RGB"), (0, 0)); g.paste(op("hole").convert("RGB"), (512, 0)); g.save(f"{O}/glow.webp", quality=92, method=6)
 K = Image.new("RGBA", (1776, 888 + 156)); C = op("craft")                                     # craft: 24 headings x 3 banks, 12 to a row
 for r in range(3):
     for h in range(2): K.paste(C.crop((h * 1776, r * 148, h * 1776 + 1776, r * 148 + 148)), (0, (r * 2 + h) * 148))
