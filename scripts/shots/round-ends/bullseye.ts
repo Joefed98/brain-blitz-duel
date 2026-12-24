@@ -8,7 +8,7 @@ import { FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_READY, fpInit, fpLevel
 import { fpOracleAim } from "../../flight10-oracle";
 import type { AuditInput, DriverCtx, FullPuzzle } from "../driver";
 import type { Recipes } from "./recipe";
-import { at, stroke } from "./sportsA";
+import { at, scoreShown, stroke } from "./sportsA";
 
 /** `arrows` loosed, each `off` the scoring aim (quarter cm across, up) after `hold` ticks at full draw. */
 function log(puzzle: FullPuzzle, arrows: number, off: (i: number) => readonly [number, number], hold = 40): AuditInput {
@@ -43,12 +43,16 @@ async function drawn({ page, wait }: DriverCtx): Promise<void> {
   const from = await at(page, 0.5, 0.6);
   const to = await at(page, 0.5, 0.94);
   for (let i = 0; i < 2; i++) {
+    const was = await scoreShown(page);
     await stroke(page, from, to, 450, false);
-    await wait(500);
+    await wait(1500);
     await page.mouse.up();
-    await wait(2600);
+    // The arrow is in when the score moves (a 3D view on software GL takes its time over the flight).
+    for (let k = 0; k < 40 && (await scoreShown(page)) === was; k++) await wait(250);
+    await wait(2200);
   }
   await stroke(page, from, to, 450, false);
+  await wait(900);
 }
 
 export default {

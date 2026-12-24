@@ -130,10 +130,12 @@ export type FpFinish = LookFinish<"clock" | "wide">;
 /** The finishes' lengths, ms. The last arrow's flight is the round's own; each finish starts where it struck. */
 export const FP_FINISH_MS = { win: 3400, loss: 3200 } as const;
 
-/** The box's result line, from what is stored: twelve arrows, all in the inner X. Nothing for any other round. */
+/** The box's result line, from what is stored: twelve arrows all in the inner X, or the arrows shot when time ran out. Nothing for any other round. */
 export function fpResultLine(stored: Readonly<Record<string, unknown>>): string | null {
   const { xs, arrows } = stored;
-  return typeof xs === "number" && xs === FP_ARROWS && arrows === FP_ARROWS ? "Last arrow hit the inner X" : null;
+  if (typeof arrows !== "number") return null;
+  if (arrows < FP_ARROWS) return `Time expired after ${arrows} ${arrows === 1 ? "arrow" : "arrows"}`;
+  return arrows === FP_ARROWS && xs === FP_ARROWS ? "Last arrow hit the inner X" : null;
 }
 
 /** The round's outcome as Joe's rule reads it: 150 or more is a win; else the clock, or a twelfth arrow that was not enough. */
@@ -759,10 +761,10 @@ function drawFinishLight(ctx: Ctx, now: FpNow): void {
   }
   lightAt(ctx, f.ox + (f.edge + 356) * u, f.oy + 400 * u, 120 * u, "120,220,255", 0.3 * ramp(t, 300, 900) * (0.2 + 0.8 * fade), 230 * u);
   lightAt(ctx, cx, f.oy + 520 * u, 150 * u, "255,235,150", 0.2 * ramp(t, 300, 900) * fade, 60 * u);
-  for (const [from, a] of [[520, 0.7], [760, 0.36]] as const) {
+  for (const [from, a] of [[520, 0.6], [760, 0.3]] as const) {
     const k = clamp01((t - from) / 1750);
     const open = 1 - (1 - k) ** 2.2;
-    lightRing(ctx, cx, cy, mix(r * 0.7, 158 * u, open), "255,212,122", a * ramp(t, from, from + 180) * (1 - 0.72 * ramp(k, 0.3, 1)), 2.4 * u);
+    lightRing(ctx, cx, cy, mix(r * 0.7, 158 * u, open), "255,208,116", a * ramp(t, from, from + 180) * (1 - 0.72 * ramp(k, 0.3, 1)), 4.2 * u);
   }
 }
 

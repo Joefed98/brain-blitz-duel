@@ -32,3 +32,6 @@ export async function stroke(page: Page, from: Spot, to: Spot, ms: number, lift:
   }
   if (lift) await page.mouse.up();
 }
+
+/** The score as the header has it now. */
+export const scoreShown = (page: Page): Promise<string> => page.evaluate(() => document.querySelector("[data-frame-score] .game-frame-score-value")?.textContent ?? "");
