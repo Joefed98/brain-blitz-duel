@@ -5,6 +5,7 @@
  */
 import { gateOpen, type PushGate } from "@/lib/duel/push";
 import type { SlideDir } from "@/lib/duel/types";
+import { squareBoard } from "@/lib/gameFrame/placement";
 import * as art from "./heaveArt";
 import { between, clamp, easeInOut, easeOut, reducedMotion, swell, useLookCanvas, type LookPainter } from "./useLookCanvas";
 import type { LookFinish } from "./useLookFinish";
@@ -77,7 +78,8 @@ class Painter implements LookPainter<HeaveBoardProps> {
     this.h = h;
     const { cols, walls, square } = this.props;
     this.room = heaveRoom({ walls, cols, rows: cols });
-    const cw = Math.floor(Math.min(w / this.room.w, h / this.room.h));
+    // The largest square cell the space holds; other levels then stand taller.
+    const cw = squareBoard(this.room.w, this.room.h, { width: w, height: h }, Infinity).cell;
     this.cw = cw;
     this.ch = square ? cw : Math.floor(Math.min(h / this.room.h, cw * TALLEST));
     this.ox = Math.round((w - cw * this.room.w) / 2) - this.room.x * cw;
