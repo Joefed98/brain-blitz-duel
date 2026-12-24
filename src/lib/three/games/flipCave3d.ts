@@ -490,7 +490,7 @@ class FlipCaveView implements ThreeView<CaveState> {
         continue;
       }
       const low = sunk(v, c, h);
-      if (low < 1) this.spikes(h, z, long, low * 1.6);
+      if (low < 1) this.spikes(h, z, long, low * 1.6, (h.w - c.on) % 2 === 0);
     }
     for (const p of c.patches) if (seen(p)) this.surface(v, c, p, zAt(p.a), (p.b - p.a) * UNIT, shine);
     for (const q of c.ways) if (seen(q)) this.rails(v, c, q, zAt(q.a), (q.b - q.a) * UNIT, shine);
@@ -509,10 +509,14 @@ class FlipCaveView implements ThreeView<CaveState> {
   private soft(w: number, z: number, up: number, wide: number, tall: number, c: Color, a: number): void {
     if (a > 0.004) this.crowds["soft"]!.add(grown(onFace(w, z, 0, up), wide, tall, 1), c.clone().multiplyScalar(a));
   }
-  private spikes(h: CaveSpan, z: number, long: number, low: number): void {
+  /** `ways`: they stand on his own face or hang over him, so the rows he has run by sink out of the way of what comes. */
+  private spikes(h: CaveSpan, z: number, long: number, low: number, ways: boolean): void {
     const { rows, pitch, first } = spikeRows(long);
-    const on = (at: number, up = 0) => onFace(h.w, at, 0, up - low);
+    const by = (at: number) => (ways ? 1.6 * clamp((at - 0.2) * 0.9) : 0);
+    const on = (at: number, up = 0) => onFace(h.w, at, 0, up - Math.max(low, by(at)));
+    const near = ways ? Math.min(z, 1.3) : z;
     for (let r = 0; r < rows; r++) {
+      if (z - first - r * pitch > near) continue;
       const m = on(z - first - r * pitch, 0.1);
       // Six rows, either way round: full rows of six and rows of five in between, as the mockup staggers them.
       const n = (Math.floor(hash(h.a * 5 + r) * 3) % 3) * 2 + (r % 2);
@@ -520,9 +524,9 @@ class FlipCaveView implements ThreeView<CaveState> {
       this.crowds["side"]!.add(grown(on(z - (long * r) / rows, 0.1), 1, 1, long / rows / 0.56));
     }
     for (let r = 0; r < rows; r += 3) this.soft(h.w, z - 0.1 - r * pitch, 0.35 - low, 6, 2.2, HOT, 0.035);
-    this.crowds["lip"]!.add(on(z, 0.1));
+    if (near === z) this.crowds["lip"]!.add(on(z, 0.1));
     this.crowds["lip"]!.add(on(z - long, 0.1).multiply(new Matrix4().makeRotationY(Math.PI)));
-    this.crowds["bed"]!.add(grown(on(z - long / 2, 0.16), 2 * HALF - 0.75, 1, long));
+    this.crowds["bed"]!.add(grown(onFace(h.w, (near + z - long) / 2, 0, 0.16 - low), 2 * HALF - 0.75, 1, near - z + long));
   }
   private surface(v: CaveEye, c: Course, p: Course["patches"][number], z: number, long: number, shine: (w: number, z: number, color: string, power: number) => void): void {
     const won = p.gold && p.a === c.won;
@@ -635,6 +639,8 @@ class FlipCaveView implements ThreeView<CaveState> {
     this.body.position.set(me.x, me.y, 0);
     this.body.rotation.z = q;
     this.hip.rotation.z = -spin;
+    // Spent, he stands half turned from us, a hand on his knee.
+    this.hip.rotation.y = pose === "SPENT" ? -0.66 : 0;
     this.lamps.forEach((l, i) => l.position.set(me.x, me.y, 0.7).add(new Vector3((i ? 1 : -1) * 2, 0.6, 0).applyAxisAngle(new Vector3(0, 0, 1), q)));
   }
 

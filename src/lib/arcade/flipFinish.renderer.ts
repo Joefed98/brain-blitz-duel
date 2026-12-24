@@ -252,7 +252,7 @@ export function paintFlipLoss(ctx: Ctx, s: CaveState, W: number, H: number, p: n
   const hit = part(p, HIT, HIT + 0.2);
   if (p > HIT && hit < 1) sparks(v, foot.x, foot.y - 0.9 * one, hit, one * 1.15, [0, -0.6]);
   const seen = Array.from({ length: 60 }, () => me);
-  paintTrail(v, seen, 0.6 * (1 - part(p, HIT, HIT + 0.06)));
+  paintTrail(v, seen, 0.6 - 0.1 * part(p, HIT, HIT + 0.06));
   ctx.restore();
   paintFoot(v, (low) => {
     turned(low, (o) => paintCave(o, BARE, 0));

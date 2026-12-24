@@ -81,9 +81,9 @@ export function FlipBox() {
   const show = { opacity: up ? 1 : 0, transition: box.still ? "none" : "opacity 220ms ease-out 760ms" };
   const text = { position: "absolute", textAlign: "center" } as const;
   return (
-    <div data-flip-box="" style={{ position: "relative", width: W, height: H }}>
+    <div data-flip-box="" className="max-[389px]:scale-[0.94]" style={{ position: "relative", top: 10, width: W, height: H }}>
       <div style={{ position: "absolute", inset: 0, clipPath: up ? "inset(-40px -40px -40px -40px)" : `inset(${H}px -40px -40px -40px)`, transition: box.still ? "none" : `clip-path ${rise}` }}>
-        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", filter: "drop-shadow(0 0 5px #FF4A18) drop-shadow(0 0 13px rgba(255,64,16,0.8))" }}>
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", filter: "drop-shadow(0 0 3px #FF5A20) drop-shadow(0 0 8px #FF3E12) drop-shadow(0 0 20px rgba(255,48,10,0.9))" }}>
           <defs>
             <linearGradient id="flip-box-stone" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="#2F2130" />
@@ -97,14 +97,14 @@ export function FlipBox() {
           {/* The melt showing between them. */}
           <path d="M145 136L154 161L164 187L126 211L188 227L270 234L186 221L160 169L228 126L251 141L257 148L291 113L231 124L205 125L155 157Z" fill="#FF5A1C" />
           {[TOP, LEFT, RIGHT, FOOT].map((p, i) => (
-            <path key={i} d={line(p)} fill="url(#flip-box-stone)" stroke="#FF6A24" strokeWidth="2.4" strokeLinejoin="round" />
+            <path key={i} d={line(p)} fill="url(#flip-box-stone)" stroke="#FF5A1C" strokeWidth="4" strokeLinejoin="round" />
           ))}
           {FACETS.map((p, i) => (
             <path key={i} d={line(p)} fill={i % 2 ? "rgba(255,120,80,0.2)" : "rgba(255,150,130,0.13)"} />
           ))}
           <path d={CRACKS} fill="none" stroke="#FF8A3A" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" />
           {[TOP, LEFT, RIGHT, FOOT].map((p, i) => (
-            <path key={i} d={line(p)} fill="none" stroke="#FFB060" strokeWidth="0.8" strokeLinejoin="round" />
+            <path key={i} d={line(p)} fill="none" stroke="#FFC27A" strokeWidth="1.2" strokeLinejoin="round" />
           ))}
           {SEAMS.map((s, i) => (
             <g key={i}>
