@@ -413,7 +413,7 @@ function counts(
   const s = 1 + (bump ? 0.28 * Math.sin(Math.PI * bump.k) : 0);
   ctx.translate(x, y + (broke ? 5 * Math.sin(Math.PI * broke.k) : 0));
   ctx.scale(s, s);
-  signedCount(ctx, `Run ${state.run}`, 0, 0, 15, t.slot.x - from - 6);
+  signedCount(ctx, `Run ${state.run}`, 0, 0, 16, t.slot.x - from - 6);
   ctx.restore();
 }
 
