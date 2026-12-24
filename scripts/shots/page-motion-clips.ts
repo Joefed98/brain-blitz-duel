@@ -69,6 +69,22 @@ function PROBE(): void {
   let dim: number[] = [];
   let shifts: { value: number; at: number }[] = [];
   let firstChange: number | null = null;
+  // The button a player wants next (Continue, Play again): when it is in the page, and when it is there whole.
+  const MAIN =
+    "[data-continue-footer] button, [data-podium-actions] button, [data-practice-reveal-actions] button:last-child";
+  let oldMain: Element | null = null;
+  let mainAt: number | null = null;
+  let mainWhole: number | null = null;
+  const main = () => {
+    if (mainWhole !== null) return;
+    const el = document.querySelector(MAIN);
+    if (!el || el === oldMain) return;
+    let opacity = 1;
+    for (let up: Element | null = el; up; up = up.parentElement)
+      opacity *= Number(getComputedStyle(up).opacity);
+    mainAt ??= performance.now() - t0;
+    if (opacity >= 0.95) mainWhole = performance.now() - t0;
+  };
   const describe = (el: Element | null, pseudo: string | null) => {
     if (!el) return pseudo ?? "?";
     const h = el as HTMLElement;
@@ -135,6 +151,7 @@ function PROBE(): void {
           });
         }
       }
+      main();
       const column = document.querySelector("[data-shell-column]");
       if (column) dim.push(Number(getComputedStyle(column).opacity));
     }
@@ -175,6 +192,8 @@ function PROBE(): void {
       dim = [];
       shifts = [];
       firstChange = null;
+      oldMain = document.querySelector(MAIN);
+      mainAt = mainWhole = null;
       requestAnimationFrame(frame);
     },
     start,
@@ -188,6 +207,8 @@ function PROBE(): void {
         lastEnd: list.length ? round(Math.max(...list.map((s) => s.last))) : null,
         dimFrames: dim.filter((o) => o < 0.99).length,
         shift: Number(shifts.reduce((sum, s) => sum + s.value, 0).toFixed(4)),
+        mainAt: mainAt === null ? null : round(mainAt),
+        mainWhole: mainWhole === null ? null : round(mainWhole),
         shiftAt: shifts.map((s) => s.at),
         anims: list.map((s) => ({
           what: s.what,
@@ -299,7 +320,7 @@ async function recordStep(
   );
   const anims = probe["anims"] as { what: string; name: string; ms: number }[];
   console.log(
-    `${name}: ${step.label} | new screen ${String(probe["firstChange"])} ms, last end ${String(probe["lastEnd"])} ms, dim frames ${String(probe["dimFrames"])}, shift ${String(probe["shift"])} | ${anims
+    `${name}: ${step.label} | new screen ${String(probe["firstChange"])} ms, last end ${String(probe["lastEnd"])} ms, dim frames ${String(probe["dimFrames"])}, shift ${String(probe["shift"])}${probe["mainAt"] === null ? "" : `, main button in at ${String(probe["mainAt"])} and whole at ${String(probe["mainWhole"])} ms`} | ${anims
       .slice(0, 6)
       .map((a) => `${a.what} ${a.name} ${a.ms}`)
       .join("; ")}${anims.length > 6 ? ` (+${anims.length - 6})` : ""}`,
@@ -688,6 +709,37 @@ const ROOM: Flow[] = [
       },
     ],
   },
+  {
+    // Two players: their own screens (RoundResult, DuelOverall, FinalResult).
+    name: "room-duel",
+    open: screen({
+      name: "duel reveal",
+      mode: "room",
+      room: seen(
+        room("in_progress", "reveal", { players: 2, rounds: 2, revealParts: true } as never),
+      ),
+    }),
+    steps: [
+      {
+        id: "reveal-result",
+        label: "Two players: answer reveal to the round's results",
+        act: phase("in_progress", "result", { players: 2 } as never),
+        before: rest(2000),
+      },
+      {
+        id: "result-overall",
+        label: "Two players: round results to the score so far",
+        act: phase("in_progress", "standings", { players: 2 } as never),
+        before: rest(1500),
+      },
+      {
+        id: "winner-final",
+        label: "Two players: the end of the match",
+        act: phase("finished", "winner_reveal", { players: 2, finalRound: true } as never),
+        before: rest(1500),
+      },
+    ],
+  },
 ];
 
 const PLAY: Flow[] = [
@@ -826,6 +878,19 @@ const SHEETS: Flow[] = [
         id: "menu-open",
         label: "Lobby: the room menu opens (⋮)",
         act: click("[data-room-menu]"),
+        before: rest(700),
+      },
+      {
+        id: "confirm-open",
+        label: "Lobby: the Disband room question opens",
+        act: (p) => p.getByRole("menuitem", { name: "Disband room" }).click(),
+        before: rest(500),
+      },
+      {
+        id: "confirm-close",
+        label: "That question closes (Cancel)",
+        act: (p) =>
+          p.locator("[role='alertdialog']").getByRole("button", { name: "Cancel" }).click(),
         before: rest(700),
       },
     ],
