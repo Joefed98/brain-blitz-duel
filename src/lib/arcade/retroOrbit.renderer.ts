@@ -4,6 +4,7 @@ import { reducedMotion } from "./art.renderer";
 import { arcadeFxNow } from "./arcadeFx.renderer";
 import { retroMarquee, type RetroMarqueeStat } from "./retroFx.renderer";
 import { arcadeReducedEffects } from "../fx/lowEnd";
+import { roundEndMarqueeAge } from "@/lib/roundEnd/run";
 export type C = CanvasRenderingContext2D;
 export function glow(c: C, col: string, b: number) {
   if (!arcadeReducedEffects()) {
@@ -147,8 +148,10 @@ export function finish(
   const age = now - entry.start;
   const still = reducedMotion();
   paint(still ? 0.55 : Math.min(1, age / 1050));
-  if (age >= 1050)
-    retroMarquee(c, 390, h, "RUN BANKED", stats, still ? 1600 : age - 1050, {
+  const turn = roundEndMarqueeAge(now);
+  const banked = turn === undefined ? age - 1050 : (turn ?? -1);
+  if (banked >= 0)
+    retroMarquee(c, 390, h, "RUN BANKED", stats, still ? 1600 : banked, {
       accent: win ? "#ffd45a" : "#36e2f5",
     });
 }

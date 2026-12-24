@@ -120,6 +120,9 @@ import {
 } from "@/lib/duel/api";
 import { serverNow, toMs } from "@/lib/duel/clock";
 import { clearStageState, persistStageState } from "@/lib/duel/stageState";
+import { useRoundEndSequence } from "@/components/roundEnd/useRoundEndSequence";
+import { noteRoundEnded } from "@/lib/roundEnd/run";
+import type { RoundEndResult } from "@/lib/roundEnd/result";
 import { createRoomSender } from "@/lib/duel/roomSend";
 import { createDraftKeeper } from "@/lib/duel/roomDraft";
 import { roomAwayCloseMs, roomPuzzleCloseMs, roomTimeoutMs } from "@/lib/duel/roomClose";
@@ -751,7 +754,28 @@ function DuelScreen() {
   // the solve or run's end; then it dims as before.
   // The hold is on the phone's own clock (the beat's), re-checked on every tick.
   const holdUntil = useSignatureHold(duel && myResult ? `${duel.id}-${round}` : null, signatureVerdict);
-  const boardHeld = holdUntil !== null && Date.now() < holdUntil;
+  // A game with its own finish (components/roundEnd/): that, its performance box, then the reveal, inside the time the
+  // phases already have. Every other game gets nothing here.
+  const roundEndResult = useMemo<RoundEndResult | null>(
+    () =>
+      myResult
+        ? { correct: !!myResult.is_correct, score: myResult.score, msRemaining: myResult.ms_remaining, answer: myResult.answer ?? "", extra: (myResult.extra as Record<string, unknown> | null) ?? null }
+        : null,
+    [myResult],
+  );
+  const roundEnd = useRoundEndSequence({
+    key: duel?.status === "in_progress" && !meOut && (phase === "puzzle" || phase === "reveal") ? stateKey : null,
+    puzzle,
+    answered: currentReveal?.puzzle,
+    playing: phase === "puzzle" && !myResult,
+    result: roundEndResult,
+    revealLeftMs: phase === "reveal" && phaseStart !== null ? phaseStart + roomRevealMs(currentReveal?.puzzle ?? puzzle) - now : null,
+  });
+  // The play screen as it stood, while its finish or box runs on into the reveal phase.
+  const lastPlay = useRef<{ key: string; startedAt: number; runMs: number | null } | null>(null);
+  if (puzzleStart !== null) lastPlay.current = { key: stateKey, startedAt: puzzleStart, runMs };
+  const play = lastPlay.current?.key === stateKey ? lastPlay.current : null;
+  const boardHeld = roundEnd.holding || (holdUntil !== null && Date.now() < holdUntil);
 
   // Timer ran out without a submission: send the round's draft (the partial answer practice grades
   // too). Also when the room has already moved to the reveal before this phone sent anything (the
@@ -768,6 +792,7 @@ function DuelScreen() {
     // Stage 12's shared finish: "At the buzzer" over the board (never once the room has moved on to the reveal).
     if (phase === "puzzle") playTimeoutFinish(puzzle.type, drafts.current(stateKey), key, { sequence: false });
     noteSignatureSubmit(puzzle.type);
+    noteRoundEnded(puzzle.type, { answer: drafts.current(stateKey), by: "clock" });
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1026,6 +1051,7 @@ function DuelScreen() {
     const sent = `${room.id}-${roundNumber}`;
     if (sender.claimed(sent)) return;
     noteSignatureSubmit(current.type);
+    noteRoundEnded(current.type, { answer, by: "submit" });
     unlockAudio();
     playLock();
     // Kept as the round's draft too, so a reload before it lands still has it.
@@ -1658,7 +1684,7 @@ function DuelScreen() {
     );
   }
 
-  if (phase === "reveal" && puzzle) {
+  if (phase === "reveal" && puzzle && !roundEnd.holding) {
     return withPanel(
       <PhoneShell constrained gameScreen reveal gameType={puzzle?.type}>
         <AnswerReveal
@@ -1975,8 +2001,8 @@ function DuelScreen() {
         timer={
           showTimer ? (
             <TimerBar
-              msRemaining={myResult ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
-              totalMs={runMs ?? timeLimitMs}
+              msRemaining={myResult || phase === "reveal" ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
+              totalMs={play?.runMs ?? timeLimitMs}
               endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (!!myResult && myResult.ms_remaining > 250)}
               runOver={runMs !== null && arcadeEndedEarly(runMs)}
               active={clockActive && !myResult}
@@ -2046,6 +2072,7 @@ function DuelScreen() {
                 </span>
               </div>
             ))}
+            {roundEnd.layer}
           </>
         }
       >
@@ -2057,7 +2084,7 @@ function DuelScreen() {
             key={stateKey}
             stateKey={stateKey}
             puzzle={puzzle}
-            phaseStartedAt={puzzleStart ?? now}
+            phaseStartedAt={puzzleStart ?? play?.startedAt ?? now}
             now={now}
             locked={!!myResult}
             onSubmit={handleSubmit}

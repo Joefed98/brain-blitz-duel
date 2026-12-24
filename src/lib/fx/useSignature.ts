@@ -16,6 +16,7 @@ import { roundMaxFor } from "@/lib/duel/roundMax";
 import { announceFinishVerdict, claimFinishMoment, finishPlan, latestFinishFigure, playFinishMoment } from "./finishMoment";
 import { boardFinishLossOnVerdict, boardFinishReplacesTally } from "@/lib/frame/puzzleFrame";
 import { haptic } from "@/lib/haptics";
+import { roundEndArmed } from "@/lib/roundEnd/run";
 import type { PuzzleType } from "@/lib/duel/types";
 
 
@@ -32,6 +33,11 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
     fired.current = key;
     const tier = signatureTierForVerdict(verdict);
     const solvedAt = recentSignatureSubmit(verdict.type);
+    // A game with its own registered finish plays that in place of every shared one below (lib/roundEnd/).
+    if (roundEndArmed(verdict.type)) {
+      if (tier && solvedAt !== null && !verdict.arcade) haptic("success", { inGame: true });
+      return;
+    }
     // Stage 12 F2: a stage whose finish waits for the verdict hears it now (only a verdict from this phone's submit).
     if (!verdict.arcade && solvedAt !== null) announceFinishVerdict({ type: verdict.type, isCorrect: verdict.correct });
     // The puzzle frame (14 Dec 2026): a finished puzzle's board lights in the world before the beat and the reveal.
