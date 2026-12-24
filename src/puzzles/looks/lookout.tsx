@@ -344,7 +344,7 @@ export function routeLine(run: StoredRun): string | null {
   const found = storedFigure(run, "found"), total = storedFigure(run, "total");
   if (!(total > 0) || !(found >= 0)) return null;
   if (!run.correct) return `${found} of ${total} routes traced`;
-  return run.extra.spaced === true ? `${total} routes · Message read` : `${total} routes traced`;
+  return run.extra["spaced"] === true ? `${total} routes · Message read` : `${total} routes traced`;
 }
 
 /** "Route chart": the search paths run on into a constellation that draws a chart round the score. */
