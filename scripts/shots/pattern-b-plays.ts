@@ -233,7 +233,7 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
       await page.mouse.move(...at(state === "refuse" ? full.dots[other]! : full.home![k]!), { steps: 8 });
       if (state !== "carry") await page.mouse.up();
       await page.waitForTimeout(250);
-      console.log(state, await page.locator("[data-ut-stage] .look-count").first().innerText().catch(() => "no count"));
+      console.log(state, await page.locator("[data-play-count]").first().innerText().catch(() => "no count"));
     },
     // Every proved bead dragged home.
     solve: async (page, raw) => {

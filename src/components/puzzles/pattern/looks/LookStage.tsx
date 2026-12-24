@@ -1,11 +1,12 @@
 /**
  * The play screen shared by the Pattern part B looks (Pipeline, Heave, Turntable, Trio, Gridlock, Untangle; Dec 2026), from
- * their signed pictures: the game's own wall behind the whole screen, one bold white count on it, the board, and two small
- * corner buttons. Layout only: each game draws its own wall, board and button colours. The count and buttons carry the
- * names the looks guide fixes (PlayCount, PlayActions, PlayButton), to be swapped for the shared ones when they land.
+ * their signed pictures: the game's own wall behind the whole screen, the shared count (frame/Placement.tsx), the board, and
+ * two shared buttons in the bottom corners. Layout only: each game draws its own wall, board and button colours.
  */
-import { useCallback, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+
+import { PlayButton, type PlayButtonProps } from "@/components/frame/Placement";
 
 /** Puts the game's wall behind the whole play screen; inside the stage where there is no screen (a demo, a bare render). */
 function Wall({ children }: { children: ReactNode }) {
@@ -51,36 +52,18 @@ export function LookStage({ look, polish, wall, count, spoken, children, actions
   );
 }
 
-/** The count: "27 turns  Par 42". Bold white straight on the wall. */
-export function PlayCount({ children }: { children: ReactNode }) {
-  return (
-    <p className="look-count" aria-live="polite" aria-atomic="true" data-play-count="">
-      {children}
-    </p>
-  );
-}
-
-export function PlayActions({ children }: { children: ReactNode }) {
-  return (
-    <div data-game-controls="actions" className="look-actions">
-      {children}
-    </div>
-  );
-}
-
 const ICONS = {
   undo: "M20 10.5 11 18.5l9 8M11.5 18.5h15.6a7.2 7.2 0 0 1 0 14.4H23",
   reset: "M13 10v9h9M13.6 18.4A10.4 10.4 0 1 1 13 27",
 } as const;
-export type LookIcon = keyof typeof ICONS;
 
-/** One 44 px corner button with a picture and its spoken name. */
-export function PlayButton({ icon, label, armed, ...rest }: { icon: LookIcon; label: string; armed?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
+/** The signed corner button: the shared button at 44 px square, with a picture for its label (its paint: polish-pattern/looks.css). */
+export function CornerButton({ icon, label, armed, ...rest }: { icon: keyof typeof ICONS; label: string; armed?: boolean } & Omit<PlayButtonProps, "children" | "tone">) {
   return (
-    <button type="button" className="look-button" aria-label={label} title={label} aria-pressed={armed} data-armed={armed ? "true" : undefined} {...rest}>
+    <PlayButton tone="steel" className="look-corner" aria-label={label} title={label} aria-pressed={armed} data-armed={armed ? "true" : undefined} {...rest}>
       <svg viewBox="0 0 44 44" aria-hidden="true">
         <path d={ICONS[icon]} />
       </svg>
-    </button>
+    </PlayButton>
   );
 }

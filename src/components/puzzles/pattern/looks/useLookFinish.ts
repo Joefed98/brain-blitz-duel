@@ -1,12 +1,11 @@
 /**
- * One moment for a look's finish, whoever plays it: the shared round-end sequence (lib/roundEnd/moment.ts) when it runs,
- * else the puzzle frame's own board finish. It only says what to draw and how far it has run; a stage draws from it and
- * holds the last frame once it is over.
+ * What a look draws its finish from: the shared round end's live moment (lib/roundEnd/moment.ts), as which finish it is and
+ * how far it has run. The last frame is held from the box on, until the stage itself goes: the shared moment ends a few
+ * frames before the answer reveal is up, and the board must not drop back to its play look in between.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import type { BoardFinishHandlers } from "@/lib/frame/puzzleFrame";
+import { playBoardFinish } from "@/lib/frame/boardFinish";
 import { roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
 
 export interface LookFinish {
@@ -14,35 +13,24 @@ export interface LookFinish {
   progress: (now: number) => number;
 }
 
-/** A finish under reduced motion holds its settled picture this long before the round moves on. */
-const STILL_MS = 500;
-
-/** `old`: a stage that also draws its older stamps hands their finish over here, and it is played instead. */
-export function useLookFinish(type: string, lengths: { win: number; loss: number }, onStart?: (kind: "win" | "loss") => void, old?: BoardFinishHandlers): LookFinish | null {
-  const shared = useRoundEnd(type);
-  const [own, setOwn] = useState<{ kind: "win" | "loss"; at: number; still: boolean } | null>(null);
-  const started = useRef(onStart);
-  started.current = onStart;
-  const begun = useRef(false);
-  const start = (kind: "win" | "loss", reduced: boolean) => {
-    if (begun.current) return 0;
-    begun.current = true;
-    setOwn({ kind, at: performance.now(), still: reduced });
-    started.current?.(kind);
-    return reduced ? STILL_MS : lengths[kind];
-  };
-  useBoardFinish(old ?? { win: ({ reduced }) => start("win", reduced), loss: ({ reduced }) => start("loss", reduced) });
-  const heard = useRef(false);
+/** `older`: the round was dealt before these looks, so its own board finish plays in that time instead and this is null. */
+export function useLookFinish(type: string, older = false): LookFinish | null {
+  const moment = useRoundEnd(type);
+  const kind = moment?.outcome.result ?? null;
+  const played = useRef(false);
+  const start = older && moment?.phase === "finish";
   useEffect(() => {
-    if (old || shared?.phase !== "finish" || heard.current) return;
-    heard.current = true;
-    if (!begun.current) started.current?.(shared.outcome.result);
-  }, [shared, old]);
-  const off = Boolean(old);
-  return useMemo(() => {
-    if (off) return null;
-    if (shared) return { kind: shared.outcome.result, progress: (now) => (shared.phase === "finish" ? roundEndProgress(shared, now) : 1) };
-    if (own) return { kind: own.kind, progress: (now) => (own.still ? 1 : Math.min(1, Math.max(0, (now - own.at) / lengths[own.kind]))) };
-    return null;
-  }, [shared, own, off, lengths.win, lengths.loss]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!start || !kind || played.current) return;
+    played.current = true;
+    playBoardFinish(kind, type);
+  }, [start, kind, type]);
+  const ending = useMemo<LookFinish | null>(
+    () => (moment && !older ? { kind: moment.outcome.result, progress: (now) => (moment.phase === "finish" ? roundEndProgress(moment, now) : 1) } : null),
+    [moment, older],
+  );
+  const last = useRef<LookFinish | null>(null);
+  useEffect(() => {
+    if (ending) last.current = ending;
+  }, [ending]);
+  return ending ?? last.current;
 }

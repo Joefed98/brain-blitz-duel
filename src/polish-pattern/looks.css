@@ -3,8 +3,9 @@
  * game's wall behind the whole screen, one bold white count, the board, two 44 px corner buttons
  * (components/puzzles/pattern/looks/LookStage.tsx). Older stamps never use these classes. */
 
-/* The screen gives the look its whole width and height: no goal line, tray, figure or side padding of its own. */
-[data-puzzle-play]:has([data-game-stage] .look) :is(.game-goal-line, [data-game-tray], .figure-slot) {
+/* The screen gives the look its whole width: no tray, no side padding. The count's strip is the shared one
+   (components/frame/placement.css). */
+[data-puzzle-play]:has([data-game-stage] .look) [data-game-tray] {
   display: none;
 }
 [data-puzzle-play]:has([data-game-stage] .look) [data-game-region] {
@@ -33,6 +34,9 @@
 [data-game-stage]:has(.look) {
   padding: 0;
 }
+[data-play-count-room] [data-game-stage]:has(.look) {
+  padding-top: 36px;
+}
 
 .look-column {
   position: relative;
@@ -53,24 +57,14 @@
   inset: 0;
   overflow: hidden;
 }
-.look-count {
+[data-play-count-room] .look {
+  --look-top: 3px;
+}
+/* A computer has no strip: the count stands at the look's own top. */
+.look > .play-count {
   position: absolute;
   z-index: 2;
-  left: 8px;
-  right: 8px;
-  top: 12px;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
-  font-size: 14px;
-  line-height: 18px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55);
-  white-space: nowrap;
+  inset: 0 0 auto;
 }
 .look .look-arena.look-arena.look-arena {
   height: auto;
@@ -83,13 +77,13 @@
   align-items: center;
   justify-content: center;
 }
-.look .look-actions.look-actions {
+.look > .play-actions.play-actions {
   position: absolute;
   z-index: 2;
   left: 12px;
   right: 12px;
   bottom: 2px;
-  display: flex;
+  flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: space-between;
   height: 44px;
@@ -97,56 +91,45 @@
   padding: 0;
   pointer-events: none;
 }
-.look-actions .look-button.look-button {
+/* The signed corner buttons: the shared button at 44 px square (the frame's dock floor is 52, so this outranks it). */
+:is(#pattern-looks, .look) .play-button.look-corner.look-corner {
+  --pb-top: var(--look-button-top);
+  --pb-foot: var(--look-button-foot);
   pointer-events: auto;
   width: 44px;
+  min-width: 0;
   height: 44px;
-  min-height: 0;
+  min-height: 44px;
   padding: 0;
   border: 1.25px solid var(--look-button-line);
+  /* The puzzle surface sets every action's corner from this. */
+  --puzzle-action-radius: 13px;
   border-radius: 13px;
-  background: linear-gradient(180deg, var(--look-button-top), var(--look-button-foot));
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  transition: transform 90ms ease-out, filter 90ms ease-out;
 }
-/* The signed corner buttons are 44 px; the frame's dock floor is 52 (game-frame.css), so this one outranks it. */
-:is(#pattern-looks, .look) .look-actions .look-button.look-button.look-button {
-  min-height: 44px;
-}
-.look-button svg {
+.look-corner svg {
   display: block;
   width: 100%;
   height: 100%;
   fill: none;
-  stroke: #fff;
+  stroke: var(--pb-ink);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.look-button:active:not(:disabled) {
-  transform: scale(0.94);
-  filter: brightness(1.15);
-}
-.look-button:disabled {
-  cursor: default;
-}
-.look-actions .look-button.look-button[data-armed] {
+:is(#pattern-looks, .look) .play-button.look-corner.look-corner[data-armed] {
+  --pb-top: #e2453d;
+  --pb-foot: #a4182a;
   border-color: #fff;
-  background: linear-gradient(180deg, #e2453d, #a4182a);
-}
-.look-button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
 }
 /* The round's finish owns the screen: the buttons leave it. */
-.look[data-ending] .look-actions {
+.look[data-ending] .play-actions {
   opacity: 0;
   pointer-events: none;
   transition: opacity 180ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  .look-button,
-  .look[data-ending] .look-actions {
+  .look[data-ending] .play-actions {
     transition: none;
   }
 }
@@ -195,7 +178,7 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  background: linear-gradient(180deg, rgb(9 27 49 / 0.05) 6%, rgb(9 27 49 / 0.62) 24%, rgb(9 27 49 / 0.66) 74%, rgb(9 27 49 / 0.2) 100%);
+  background: linear-gradient(180deg, rgb(9 27 49 / 0) 6%, rgb(9 27 49 / 0.74) 14%, rgb(9 27 49 / 0.7) 26%, rgb(9 27 49 / 0.72) 86%, rgb(9 27 49 / 0) 96%);
   transition: opacity 700ms ease-out;
 }
 .pl-wall[data-mood="loss"] .pl-wall-dusk {
@@ -416,6 +399,16 @@
   font-variant-numeric: tabular-nums;
   color: #8df4ff;
 }
+/* A stored fact in words ("60 s of 60") stands where a figure would, in every box. */
+.pl-box-parts b[data-words] {
+  width: auto;
+  padding-right: 10px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.pl-box-parts p:has(b[data-words])::after {
+  display: none;
+}
 .pl-box-line {
   margin: 8px 24px 4px;
   min-height: 20px;
@@ -574,6 +567,11 @@
   background: #4a2011;
   box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 205 150 / 0.45);
 }
+.hv-box-part b[data-words] {
+  text-transform: none;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
 .hv-box-bar::before {
   content: "";
   width: 100%;
@@ -708,10 +706,13 @@
   touch-action: manipulation;
 }
 .tt-board canvas {
+  /* Wider than the board by the painter's BLEED on every side: the outer marks' glow falls on the wood, uncut. */
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -16px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
+  max-width: none;
+  pointer-events: none;
   font-family: inherit;
 }
 .tt-board .tt-wheel {
@@ -879,6 +880,12 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+.tt-box-parts b[data-words] {
+  white-space: pre;
+  text-align: center;
+  font-size: 12px;
+  line-height: 13px;
+}
 .tt-box-parts span {
   display: block;
   font-size: 12.5px;
@@ -927,8 +934,8 @@
   --look-button-foot: #0b5a4e;
   --look-button-line: #57ab99;
 }
-.look[data-look="trio"] .look-count {
-  gap: 28px;
+.play-count:has(.tr-extras) {
+  column-gap: 28px;
 }
 .tr-felt {
   position: absolute;
@@ -1254,7 +1261,7 @@
   }
   30%,
   50% {
-    transform: translateY(-44px) scale(1.3);
+    transform: translateY(-34px) scale(1.3);
   }
   78%,
   100% {
@@ -1382,6 +1389,11 @@
   line-height: 25px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
+}
+.tr-box-piece b[data-words] {
+  white-space: pre;
+  font-size: 14px;
+  line-height: 15px;
 }
 .tr-box-piece span {
   display: block;
@@ -1620,7 +1632,13 @@
   inset: 0;
   opacity: 0;
 }
+/* On a win the light runs over the dusk, not under it (the lane itself stays on the floor). */
+[data-ending="win"] .gl-lane {
+  z-index: auto;
+  animation-fill-mode: backwards;
+}
 [data-ending="win"] .gl-lane b {
+  z-index: 4;
   animation: gl-run 3500ms cubic-bezier(0.3, 0.1, 0.3, 1) both;
 }
 .gl-lane[data-axis="h"] b {
@@ -1662,7 +1680,7 @@
     clip-path: inset(-9px);
   }
   100% {
-    opacity: 0.55;
+    opacity: 0.78;
     clip-path: inset(-9px);
   }
 }
@@ -1737,7 +1755,7 @@
     transform: none;
   }
   100% {
-    opacity: 0.4;
+    opacity: 0.62;
     transform: scale(0.6);
   }
 }
@@ -1912,6 +1930,10 @@
   font-weight: 900;
   color: #dcaaff;
   font-variant-numeric: tabular-nums;
+}
+.gl-box-arm b[data-words] {
+  font-size: 14px;
+  white-space: nowrap;
 }
 .gl-box-arm p:first-child b {
   color: #ffe04a;
@@ -2110,6 +2132,17 @@
   font-weight: 900;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+}
+.us-box-part span:has(+ b[data-words]) {
+  width: 112px;
+}
+.us-box-part b[data-words] {
+  width: 84px;
+  height: 30px;
+  margin-block: -1px;
+  border-radius: 15px;
+  font-size: 13.5px;
+  letter-spacing: 0;
 }
 .us-box-line {
   left: 58px;
