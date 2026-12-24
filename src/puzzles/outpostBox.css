@@ -1,8 +1,10 @@
 /* Outpost's performance box (outpostBox.tsx): the field radio's layout and its one swing. Every animation ends as drawn. */
 .op-box {
-  width: min(270px, 72vw, 46vh);
+  width: min(270px, 72vw, 38.1vh);
   aspect-ratio: 270 / 404;
   margin-inline: auto;
+  /* The box layer stops 16px short of the foot; the radio stands where it is signed. */
+  translate: 0 6px;
   font-family: Archivo, sans-serif;
 }
 .op-box__radio {
@@ -27,7 +29,7 @@
   font-weight: 700;
 }
 .op-box__part {
-  fill: #c9f59a;
+  fill: #d2f7ae;
   font-size: 23px;
   font-weight: 900;
 }
@@ -42,10 +44,10 @@
 }
 .op-box__button {
   position: absolute;
-  left: 23%;
-  top: 86.9%;
-  width: 53.9%;
-  height: 10.15%;
+  left: 23.9%;
+  top: 87.2%;
+  width: 52.2%;
+  height: 8.95%;
   padding: 0 3.4%;
   display: flex;
   align-items: center;
@@ -56,7 +58,7 @@
   box-shadow: inset 0 1px 0 #ffe6b4, 0 0 0 2.6px #2a1908;
   color: #2a1808;
   font-family: Archivo, sans-serif;
-  font-size: max(12px, 6.8cqi);
+  font-size: max(12px, 6.35cqi);
   font-weight: 900;
   cursor: pointer;
 }
@@ -64,12 +66,12 @@
 .op-box__button::before {
   content: "";
   position: absolute;
-  inset: -5px 0;
+  inset: -6px 0;
 }
 .op-box__button > span {
   width: 10.4%;
-  height: 46%;
-  background: repeating-linear-gradient(180deg, #7a4312 0 2px, transparent 2px 5.6px);
+  height: 48%;
+  background: repeating-linear-gradient(180deg, #7a4312 0 2px, transparent 2px 4.8px);
 }
 .op-box__button:active { translate: 0 1px; }
 .op-box__button:focus-visible {

@@ -21,9 +21,9 @@ const FRONT = "M1.5 168H340.5L324 290H18Z";
 const FRONT_IN = "M7 171.5H335L319 285.5H23Z";
 const SEATS = [74, 171, 268] as const;
 /** Coins thicker than their edge lines: the space between two coins of a stack. */
-const COIN = 5.2;
+const COIN = 6.4;
 
-function Rivet({ x, y, r = 5.5, id }: { x: number; y: number; r?: number; id: string }) {
+function Rivet({ x, y, r = 4.9, id }: { x: number; y: number; r?: number; id: string }) {
   return (
     <>
       <circle cx={x} cy={y + 0.8} r={r + 0.8} fill="#3A1705" />
@@ -42,9 +42,10 @@ export function BubbleBox() {
       <svg viewBox="0 0 342 296" className="reef-box__art" aria-hidden="true">
         <defs>
           <linearGradient id={`${id}-edge`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#FFF0B0" />
-            <stop offset=".45" stopColor="#F3BC58" />
-            <stop offset="1" stopColor="#9A5316" />
+            <stop offset="0" stopColor="#FFF6C4" />
+            <stop offset=".3" stopColor="#FFD679" />
+            <stop offset=".62" stopColor="#E7A646" />
+            <stop offset="1" stopColor="#8C4710" />
           </linearGradient>
           <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#F0B04A" />
@@ -52,46 +53,72 @@ export function BubbleBox() {
             <stop offset="1" stopColor="#FFD777" />
           </linearGradient>
           <linearGradient id={`${id}-strap`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#8A4310" />
-            <stop offset=".2" stopColor="#D98F33" />
-            <stop offset=".45" stopColor="#FFF0AE" />
-            <stop offset=".7" stopColor="#D8882E" />
-            <stop offset="1" stopColor="#7E3D0E" />
+            <stop offset="0" stopColor="#6E340A" />
+            <stop offset=".13" stopColor="#C27622" />
+            <stop offset=".24" stopColor="#8F4B12" />
+            <stop offset=".34" stopColor="#FFE08C" />
+            <stop offset=".5" stopColor="#FFF4BE" />
+            <stop offset=".72" stopColor="#F0AC46" />
+            <stop offset=".84" stopColor="#A85E18" />
+            <stop offset="1" stopColor="#6A3009" />
           </linearGradient>
           <linearGradient id={`${id}-wood`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#8C5827" />
-            <stop offset="1" stopColor="#5A2B12" />
+            <stop offset="0" stopColor="#7C4B22" />
+            <stop offset=".5" stopColor="#855126" />
+            <stop offset="1" stopColor="#5E3015" />
           </linearGradient>
           <radialGradient id={`${id}-dim`} cx=".5" cy=".4" r=".72">
             <stop offset=".45" stopColor="#2A0E05" stopOpacity="0" />
-            <stop offset="1" stopColor="#2A0E05" stopOpacity=".72" />
+            <stop offset="1" stopColor="#2A0E05" stopOpacity=".82" />
           </radialGradient>
           <linearGradient id={`${id}-front`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#50200F" />
-            <stop offset=".3" stopColor="#743019" />
-            <stop offset="1" stopColor="#481A0C" />
+            <stop offset="0" stopColor="#431D0F" />
+            <stop offset=".24" stopColor="#66311A" />
+            <stop offset=".6" stopColor="#69341C" />
+            <stop offset="1" stopColor="#3A170A" />
           </linearGradient>
           <linearGradient id={`${id}-side`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#B06A20" />
-            <stop offset=".22" stopColor="#FFDF8A" />
-            <stop offset=".5" stopColor="#FFF3BC" />
-            <stop offset=".78" stopColor="#E09A38" />
-            <stop offset="1" stopColor="#8E4A12" />
+            <stop offset="0" stopColor="#94540F" />
+            <stop offset=".12" stopColor="#E2A02E" />
+            <stop offset=".34" stopColor="#FFDE72" />
+            <stop offset=".5" stopColor="#FFF8BE" />
+            <stop offset=".66" stopColor="#FFD25C" />
+            <stop offset=".88" stopColor="#D08A22" />
+            <stop offset="1" stopColor="#7E430A" />
           </linearGradient>
           <linearGradient id={`${id}-face`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#FFE67C" />
-            <stop offset="1" stopColor="#FFAA27" />
+            <stop offset="0" stopColor="#FFE98A" />
+            <stop offset=".5" stopColor="#FFCB4C" />
+            <stop offset="1" stopColor="#FFAE2C" />
           </linearGradient>
           <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#FFF6CE" />
-            <stop offset=".35" stopColor="#FFDD66" />
-            <stop offset="1" stopColor="#EE8F1C" />
+            <stop offset="0" stopColor="#FFF3B4" />
+            <stop offset=".34" stopColor="#FFDC68" />
+            <stop offset=".66" stopColor="#F9B63C" />
+            <stop offset="1" stopColor="#E98418" />
           </linearGradient>
           <radialGradient id={`${id}-rivet`} cx=".36" cy=".3" r=".8">
-            <stop offset="0" stopColor="#F0B277" />
-            <stop offset=".4" stopColor="#9A4F1C" />
-            <stop offset="1" stopColor="#4B1E07" />
+            <stop offset="0" stopColor="#FFD79A" />
+            <stop offset=".22" stopColor="#B8692B" />
+            <stop offset=".55" stopColor="#6B300E" />
+            <stop offset="1" stopColor="#321203" />
           </radialGradient>
+          {/* The grain: fine level lines, the same tile over the lid and the front. */}
+          <pattern id={`${id}-grain`} width="126" height="29.6" patternUnits="userSpaceOnUse" patternTransform="translate(0 163.6)">
+            <g fill="none" strokeLinecap="round">
+              <path d="M4 5q30 -2 62 0t56 1M20 9.5q26 2 50 0t40 -1M0 14q36 2 70 0t56 0M30 18.5q22 -2 44 0t44 0M6 23q34 2 58 0t50 1" stroke="#250B03" strokeOpacity=".34" strokeWidth="1" />
+              <path d="M12 7.2q24 1.6 46 0t48 .6M44 12q20 -1.4 38 0t36 0M8 16.4q28 1.4 52 0M58 20.8q22 1.4 42 0M14 25.6q32 -1.4 60 0t40 0" stroke="#D99A5E" strokeOpacity=".2" strokeWidth=".8" />
+            </g>
+          </pattern>
+          <radialGradient id={`${id}-spark`}>
+            <stop offset="0" stopColor="#FFF6C8" stopOpacity=".9" />
+            <stop offset="1" stopColor="#FFC94E" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={`${id}-glint`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#FFE29A" stopOpacity="0" />
+            <stop offset=".5" stopColor="#FFE9AE" />
+            <stop offset="1" stopColor="#FFE29A" stopOpacity="0" />
+          </linearGradient>
           <clipPath id={`${id}-lid`}><path d={LID_IN} /></clipPath>
           <clipPath id={`${id}-well`}><path d="M0 -40H342V167.5H0Z" /></clipPath>
         </defs>
@@ -99,17 +126,17 @@ export function BubbleBox() {
           <path d={LID} fill={`url(#${id}-edge)`} stroke="#4A1F07" strokeWidth="3" />
           <path d={LID_IN} fill={`url(#${id}-wood)`} stroke="#4A1F07" strokeWidth="2" />
           <g clipPath={`url(#${id}-lid)`}>
-            {[34, 62, 90, 118].map((y, k) => (
+            <rect x="28" y="8" width="286" height="128" fill={`url(#${id}-grain)`} />
+            {[28.5, 52, 75.5, 99, 122.5].map((y) => (
               <g key={y} fill="none">
-                <path d={`M20 ${y}H322`} stroke="#3C1A09" strokeOpacity=".75" strokeWidth="1.4" />
-                <path d={`M20 ${y + 1.3}H322`} stroke="#C98B4B" strokeOpacity=".35" strokeWidth=".8" />
-                <path d={`M${40 + k * 23} ${y - 9}q40 -5 84 0t96 -2M${70 + k * 11} ${y - 17}q52 4 100 0`} stroke="#3C1A09" strokeOpacity=".28" strokeWidth="1" />
+                <path d={`M20 ${y}H322`} stroke="#34140A" strokeOpacity=".7" strokeWidth="1.2" />
+                <path d={`M20 ${y + 1.2}H322`} stroke="#D09A5C" strokeOpacity=".3" strokeWidth=".8" />
               </g>
             ))}
             <path d={LID_IN} fill={`url(#${id}-dim)`} />
             {[60, 262].map((x) => (
               <g key={x}>
-                <rect x={x} y="10" width="20" height="126" fill={`url(#${id}-strap)`} stroke="#4A1F07" strokeWidth="1.4" />
+                <rect x={x - 1} y="10" width="22" height="126" fill={`url(#${id}-strap)`} stroke="#4A1F07" strokeWidth="1.4" />
                 <Rivet x={x + 10} y={60} id={id} />
                 <Rivet x={x + 10} y={96} id={id} />
               </g>
@@ -117,12 +144,12 @@ export function BubbleBox() {
           </g>
           <path d="M25 128V80C25 31 96 6.5 171 6.5S317 31 317 80V128" fill="none" stroke="#FFF7CF" strokeOpacity=".75" strokeWidth="1.6" />
           <g className="reef-box__words" textAnchor="middle">
-            <text x="171" y="78.5" className="reef-box__score" fill="#3A1705" stroke="#3A1705" strokeWidth="2.5" strokeLinejoin="round" transform="translate(0 1.8)" style={figure ? undefined : { fontSize: 28 }}>{box.score.text}</text>
-            <text x="171" y="78.5" className="reef-box__score" fill={`url(#${id}-gold)`} style={figure ? undefined : { fontSize: 28 }}>{box.score.text}</text>
+            <text x="171" y="77.2" className="reef-box__score" fill="#3A1705" stroke="#3A1705" strokeWidth="1.2" strokeLinejoin="round" transform="translate(0 1.6)" style={figure ? undefined : { fontSize: 28 }}>{box.score.text}</text>
+            <text x="171" y="77.2" className="reef-box__score" fill={`url(#${id}-gold)`} style={figure ? undefined : { fontSize: 28 }}>{box.score.text}</text>
           </g>
         </g>
         <path d="M27 132H315L340 168H2Z" fill="#2B0C04" stroke={`url(#${id}-rim)`} strokeWidth="4" strokeLinejoin="round" />
-        <path d="M34 136H308L320 154H22Z" fill="#160501" opacity=".55" />
+        <path d="M34 136H308L320 154H22Z" fill="#160501" opacity=".4" />
         <g clipPath={`url(#${id}-well)`}>
           {box.parts.slice(0, SEATS.length).map((part, k) => {
             const x = SEATS[k]!;
@@ -131,15 +158,23 @@ export function BubbleBox() {
             const coins = Math.ceil((172 - top) / COIN);
             return (
               <g key={part.name} className="reef-box__stack" style={{ "--rise": `${(172 - top + 22).toFixed(1)}px` } as CSSProperties}>
+                <path d={`M${x - 32} ${top}V176H${x + 32}V${top}Z`} fill="#7E430A" />
                 {Array.from({ length: coins }, (_, n) => {
                   const y = top + (coins - n) * COIN;
-                  return <path key={n} d={`M${x - 34} ${y - COIN}V${y}A34 22 0 0 0 ${x + 34} ${y}V${y - COIN}Z`} fill={`url(#${id}-side)`} stroke="#8E4A12" strokeWidth=".9" />;
+                  return <path key={n} d={`M${x - 31.8} ${y}A32 20 0 0 0 ${x + 31.8} ${y}`} fill="none" stroke={`url(#${id}-side)`} strokeWidth="5.4" strokeLinecap="round" />;
                 })}
-                <ellipse cx={x} cy={top} rx="34" ry="22" fill={`url(#${id}-side)`} stroke="#8E4A12" strokeWidth="1" />
-                <ellipse cx={x} cy={top} rx="30" ry="19" fill={`url(#${id}-face)`} stroke="#7A3A0C" strokeWidth="1.6" />
-                <path d={`M${x - 31} ${top - 7}A33 21 0 0 1 ${x + 31} ${top - 7}`} fill="none" stroke="#FFFBE0" strokeOpacity=".9" strokeWidth="1.3" />
+                <ellipse cx={x} cy={top + 1} rx="34" ry="22" fill="#7E430A" />
+                <ellipse cx={x} cy={top} rx="34" ry="22" fill={`url(#${id}-side)`} />
+                <ellipse cx={x} cy={top} rx="30.4" ry="19" fill={`url(#${id}-face)`} stroke="#6E3208" strokeWidth="1.5" />
+                <path d={`M${x - 32} ${top - 6}A33 21 0 0 1 ${x + 32} ${top - 6}`} fill="none" stroke="#FFF9D2" strokeOpacity=".85" strokeWidth="1.2" />
+                <path d={`M${x - 26} ${top + 7.6}A28.6 17.4 0 0 0 ${x + 26} ${top + 7.6}`} fill="none" stroke="#FFF0B0" strokeOpacity=".8" strokeWidth="1" />
                 <text x={x} y={top + 8.6} textAnchor="middle" className="reef-box__coin">{part.shown ?? ""}</text>
-                {k === 0 ? <path d={`M${x - 25} ${top - 20}l1.8 5.7 5.7 1.8-5.7 1.8-1.8 5.7-1.8-5.7-5.7-1.8 5.7-1.8Z`} fill="#fff" /> : null}
+                {k === 0 ? (
+                  <>
+                    <circle cx={x - 23} cy={top - 13} r="13" fill={`url(#${id}-spark)`} />
+                    <path d={`M${x - 23} ${top - 19.4}q.9 5.5 6.4 6.4q-5.5 .9 -6.4 6.4q-.9 -5.5 -6.4 -6.4q5.5 -.9 6.4 -6.4Z`} fill="#fff" />
+                  </>
+                ) : null}
               </g>
             );
           })}
@@ -147,13 +182,14 @@ export function BubbleBox() {
         <path d={FRONT} fill={`url(#${id}-rim)`} stroke="#4A1F07" strokeWidth="2.4" strokeLinejoin="round" />
         <path d="M3 169.5H339" stroke="#FFE08C" strokeWidth="1.8" />
         <path d={FRONT_IN} fill={`url(#${id}-front)`} stroke="#3A1505" strokeWidth="1.5" />
-        {[191, 221, 251].map((y, k) => (
+        <path d={FRONT_IN} fill={`url(#${id}-grain)`} />
+        {[193.2, 222.8, 252.4].map((y, k) => (
           <g key={y} fill="none">
-            <path d={`M${13 + k * 3.8} ${y}H${329 - k * 3.8}`} stroke="#2A0E05" strokeOpacity=".8" strokeWidth="1.3" />
-            <path d={`M${13 + k * 3.8} ${y + 1.2}H${329 - k * 3.8}`} stroke="#B9683C" strokeOpacity=".3" strokeWidth=".8" />
-            <path d={`M60 ${y + 11}q60 -4 120 0t104 -1M84 ${y + 19}q70 4 150 0`} stroke="#2A0E05" strokeOpacity=".3" strokeWidth="1" />
+            <path d={`M${13 + k * 3.8} ${y}H${329 - k * 3.8}`} stroke="#200803" strokeOpacity=".85" strokeWidth="1.3" />
+            <path d={`M${13 + k * 3.8} ${y + 1.2}H${329 - k * 3.8}`} stroke="#C47A4C" strokeOpacity=".32" strokeWidth=".8" />
           </g>
         ))}
+        <path d="M108 249.4H234" stroke={`url(#${id}-glint)`} strokeWidth="1.3" />
         {[1, -1].map((side) => (
           <g key={side} transform={side < 0 ? "translate(342 0) scale(-1 1)" : undefined}>
             <path d="M10 172.5H26.5L38.5 285H24.5Z" fill={`url(#${id}-strap)`} stroke="#4A1F07" strokeWidth="1.4" />
@@ -181,16 +217,17 @@ export function BubbleBox() {
         <svg viewBox="0 0 184 45" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id={`${id}-b`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#FFF0AE" />
-              <stop offset=".3" stopColor="#FFD265" />
-              <stop offset="1" stopColor="#EE9A28" />
-            </linearGradient>
+            <stop offset="0" stopColor="#FFF3B8" />
+            <stop offset=".16" stopColor="#FFDB7A" />
+            <stop offset=".6" stopColor="#FBB845" />
+            <stop offset="1" stopColor="#F0982A" />
+          </linearGradient>
           </defs>
           <path d="M12 1H172L183 12V33L172 44H12L1 33V12Z" fill="#A35A17" stroke="#3A1505" strokeWidth="2" strokeLinejoin="round" />
           <path d="M13 2.5H171L181 12.5V31L171 40H13L3 31V12.5Z" fill={`url(#${id}-b)`} />
           <path d="M16 6H168L176.5 14V29.5L168 37H16L7.5 29.5V14Z" fill="none" stroke="#B26A1E" strokeWidth="1.3" />
-          <circle cx="20" cy="22" r="4.2" fill={`url(#${id}-rivet)`} stroke="#4A1F07" strokeWidth=".8" />
-          <circle cx="164" cy="22" r="4.2" fill={`url(#${id}-rivet)`} stroke="#4A1F07" strokeWidth=".8" />
+          <circle cx="20" cy="22" r="3.5" fill={`url(#${id}-rivet)`} stroke="#4A1F07" strokeWidth=".8" />
+          <circle cx="164" cy="22" r="3.5" fill={`url(#${id}-rivet)`} stroke="#4A1F07" strokeWidth=".8" />
         </svg>
         <span>{box.button.label}</span>
       </button>
