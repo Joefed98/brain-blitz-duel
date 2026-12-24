@@ -8,6 +8,7 @@ import { useMemo } from "react";
 
 import "@/polish-layout/minigolf-box.css";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { storedWords } from "@/lib/roundEnd/storedWords";
 import { MG_PRESENT } from "@/lib/arcade/minigolfV5.renderer";
 import { MINIGOLF_HOLES } from "@/lib/arcade/minigolf";
 
@@ -21,6 +22,13 @@ function Rule({ left }: { left: boolean }) {
 }
 
 const HOLES = Array.from({ length: MINIGOLF_HOLES }, (_, i) => i);
+
+/** The signed names of the stored parts: the holes with their stored count ("4 of 5 holed"), and par. */
+function signed(name: string, words: string | null): string {
+  if (name === "Par") return "On target";
+  const holed = name === "Holes" ? words?.split(" of ")[0] : undefined;
+  return holed ? `${holed} ${holed === "1" ? "hole" : "holes"} completed` : name;
+}
 
 export function MinigolfBox() {
   const box = usePerformanceBox();
@@ -59,7 +67,7 @@ export function MinigolfBox() {
           {box.parts.map((part) => (
             <li key={part.name}>
               <b>{part.text}</b>
-              <span>{part.name}</span>
+              <span>{signed(part.name, storedWords(box.stored, part.name))}</span>
             </li>
           ))}
         </ul>

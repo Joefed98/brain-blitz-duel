@@ -1,19 +1,18 @@
 # Crazy Golf (`minigolf`): built against signed
 
-Sheets: `docs/design/build-sheets-dec-2026/minigolf/` (made by `bun scripts/shots/signed-compare.ts minigolf`). The top
-level is what players get today, the 2D view, because the 3D switch is off for every arcade game
-(`src/config/threeConfig.ts`). `3d/` holds the 3D view, which is the signed picture's own.
+Sheets: `docs/design/build-sheets-dec-2026/minigolf/` (made by `bun scripts/shots/signed-compare.ts minigolf`). `3d/`
+holds what players get since 24 December, the 3D view, which is the signed picture's own. The top level is the 2D view, kept for
+weak phones, reduced motion and Battery saver.
 
 Most visible first. A line struck through was closed and checked on the sheets.
 
-**What is left needs Joe:** 1 (the 3D switch), 3 and 4 and 6 (the bounds rule), 16 (a check asserts it). **By rule or by the
-deal:** 2, 7, 8, 9, 17 to 20, 22. **Needs painted art:** nothing.
+**What is left needs Joe:** 3 and 4 and 6 (the bounds rule), 16 (a check asserts it). **By rule or by the
+deal:** 2, 7, 8, 9, 15, 17, 18. **Needs painted art:** nothing.
 
 ## The whole screen
 
-1. **Players see the 2D view.** The signed play screen, finishes and boxes are all the 3D pier from behind the ball. With
-   the switch off the same pier, felt, windmill, putter, power ring, dusk and box are drawn from straight above. The 3D
-   view is built and ready behind the switch. Turning it on is Joe's decision after the phone test.
+1. ~~Players see the 2D view.~~ **Closed 24 Dec:** 3D is on for everyone. The signed play screen, finishes and boxes are all the 3D pier from behind the ball. On a
+   weak phone the same pier, felt, windmill, putter, power ring, dusk and box are drawn from straight above.
 
 ## Play screen, 3D
 
@@ -48,7 +47,9 @@ deal:** 2, 7, 8, 9, 17 to 20, 22. **Needs painted art:** nothing.
     belongs to the 3D view.
 14. **2D losses:** the evening goes out round a light on the cup, as signed, seen from above.
 15. **3D win:** ~~the ball shows in the cup; the light is fainter~~ **closed 24 Dec.** There is still no windmill behind the
-    cup unless the dealt hole has one there; the camera turns to put it in the picture when it can.
+    cup unless the dealt hole has one there; the camera turns to put it in the picture when it can. It stands at the signed
+    3.2 m from the cup on three dealt last holes in four, and nearer (2.3 to 2.9 m, so the flag is bigger, as on the
+    sheet) where walls leave no room.
 16. **3D losses with the ball far from the cup:** the camera draws back and up over 0.9 s until the ball, the cup and the
     flag are all in the picture. With the ball near the cup, as signed, it stays low. `three-minigolf-check` asserts that
     frame, so holding the play camera instead needs Joe's yes.
@@ -58,12 +59,12 @@ deal:** 2, 7, 8, 9, 17 to 20, 22. **Needs painted art:** nothing.
 17. **Numerals are Archivo**, not the signed slab serif (one font, DESIGN.md).
 18. **Two parts, not three.** The server stores Holes (120) and Par (80). The signed loss box shows holes, stroke bonuses
     and distance to cup as three rows; the third is not stored, so the page has two rows with more air.
-19. **Part names are the stored ones**, "Holes" and "Par", where the picture says "5 holes completed", "On target",
-    "Stroke bonuses".
-20. **The result line is the answer reveal's own** ("5 of 5 holed") where the picture says "Five at par", "Out of time",
-    "Out of strokes".
+19. ~~Part names are the stored ones.~~ **Closed 24 Dec:** "5 holes completed" (the stored count) and "On target", as signed.
+20. ~~The result line is the answer reveal's own ("5 of 5 holed").~~ **Closed 24 Dec:** the signed words, from the
+    stored counts: "Five at par", "Five at par or better", "Five holed", "Out of time", "Out of strokes".
 21. ~~The box sits about 10 px higher than signed at 390 and 14 px higher at 375.~~ **Closed 24 Dec:** it lines up with the signed card at both sizes.
 
 ## Shared, not this game's
 
-22. **The clock ring in the header reads 0** once the run ends. The signed win and stroke loss still show the time left.
+22. ~~The clock ring reads 0 in every finish.~~ **Closed 24 Dec** by the foundations: it holds the time left when play ended, and 0 only
+    after a time-out.

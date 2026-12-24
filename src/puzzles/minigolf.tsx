@@ -26,6 +26,7 @@ import {
   type MinigolfState,
 } from "@/lib/arcade/minigolf";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import type { ArenaSceneView } from "@/lib/arcade/arenaScene.renderer";
 import { MG5_END_HOLD_MS, MG5_FINISH_MS, MG_PRESENT, MG_PRESENT_TIP, drawMinigolfV5, mg5OnMapButton, mg5Outcome, mg5PlanRect, mg5Reset, mg5SceneDusk, mg5SkipSweep, mg5SweepHolds } from "@/lib/arcade/minigolfV5.renderer";
 import { drawMinigolfCourse, drawMinigolfFinish, drawMinigolfPlay, minigolfShowsFinish, minigolfCamera, minigolfSceneFor, noteMinigolfHud, MINIGOLF_BG, MINIGOLF_VIEW_H, type MinigolfAim } from "@/lib/arcade/minigolf.renderer";
@@ -346,6 +347,18 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return <MinigolfReveal puzzle={puzzle} answer={myAnswer ?? ""} />;
 }
 
+/** The box's line in the signed words, from the stored counts. */
+function golfResultLine({ extra }: StoredRun): string | null {
+  if (extra["flagged"]) return null;
+  const pars = extra["pars"];
+  const holes = Array.isArray(pars) ? pars.length : 0;
+  if (holes > 0 && extra["holed"] === holes) return extra["atPar"] !== holes ? "Five holed" : extra["birdies"] ? "Five at par or better" : "Five at par";
+  const ended = Number(extra["endedSeconds"]);
+  if (ended >= MINIGOLF_RUN_TICKS_V3 / TICKS_PER_SECOND) return "Out of time";
+  const taken = extra["taken"];
+  return Array.isArray(taken) && taken.length === holes && Number(taken[holes - 1]) > 0 ? "Out of strokes" : null;
+}
+
 /** The course is dealt on the server (a proven bank course and its pars); every run is replayed there for scoring. */
 export const minigolfPuzzle: PuzzleDefinition = {
   key: "minigolf",
@@ -368,5 +381,6 @@ export const minigolfPuzzle: PuzzleDefinition = {
     },
     finishMs: MG5_FINISH_MS,
     Box: MinigolfBox,
+    line: golfResultLine,
   }),
 };
