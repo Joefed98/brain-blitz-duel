@@ -637,5 +637,7 @@ export const whackPuzzle: PuzzleDefinition = {
     finishMs: { win: 3_600, loss: 3_500 },
     Box: BonkBox,
     boxParts: ["Hits", "Quick hits"],
+    line: ({ extra: { hits, totalTargets } }) =>
+      typeof hits !== "number" || typeof totalTargets !== "number" ? null : hits >= totalTargets ? "Every matching hat hit" : `${hits} of ${totalTargets} matching hats hit`,
   }),
 };

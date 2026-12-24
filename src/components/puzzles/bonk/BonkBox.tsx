@@ -28,7 +28,7 @@ export function BonkBox() {
           <span>{PART_WORDS[part.name] ?? part.name}</span>
         </div>
       ))}
-      <p className="bonk-box-line">{box.line}</p>
+      <p className="bonk-box-line" data-long={(box.line?.length ?? 0) > 23 ? "" : undefined}>{box.line}</p>
       <button type="button" className="bonk-box-button" onClick={box.button.onPress}>{box.button.label}</button>
     </div>
   );
