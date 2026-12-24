@@ -10,6 +10,7 @@ import { laserSplitterCells, useLaserPieceFx } from "@/components/puzzles/patter
 import { isGlass, isSplitter, reflect, sideOf, type BeamTrace } from "@/lib/duel/laser";
 import { LASER_COLS, type BeamDir, type LaserPuzzleData, type MirrorKind, type MirrorPlacement } from "@/lib/duel/types";
 import { useSolveMoment } from "@/lib/fx/patternFx";
+import { squareBoard } from "@/lib/gameFrame/placement";
 
 import type { FinishClock } from "./lookKit";
 import { LightBomb, LightBrick, LightDefs, LightGem, LightLamp, LightMirror, LightSplitter, WAYS } from "./lightArt";
@@ -20,8 +21,10 @@ const N = LASER_COLS;
 
 /** The board in a `w` × `h` space: Easy's squares (no splitter) stay square; the others fill the height, as signed. */
 export function lightSize(square: boolean, w: number, h: number): { w: number; h: number } {
-  const cw = Math.min(w / N, h / N);
-  if (square) return { w: Math.floor(cw * N), h: Math.floor(cw * N) };
+  if (square) {
+    const board = squareBoard(N, N, { width: w, height: h }, Infinity);
+    return { w: board.width, h: board.height };
+  }
   const wide = Math.min(w / N, h / N / 0.9);
   return { w: Math.floor(wide * N), h: Math.floor(Math.min(h, wide * 1.85 * N)) };
 }

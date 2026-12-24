@@ -492,12 +492,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   // The round's in-world finish on the board (the puzzle frame; the Pattern redesign, 14 Dec 2026): display only.
   const [finish, setFinish] = useState<LaserFinish | null>(null);
   // laserRev 5's own finish is the shared round end's (`clock`).
-  useBoardFinish(glass ? {} : {
+  useBoardFinish({
     win: ({ reduced }) => {
+      if (glass) return 0;
       setFinish({ kind: "win", reduced, id: Date.now() });
       return laserFinishMs("win", reduced);
     },
     loss: ({ reduced }) => {
+      if (glass) return 0;
       setFinish({ kind: "loss", reduced, id: Date.now() });
       return laserFinishMs("loss", reduced);
     },

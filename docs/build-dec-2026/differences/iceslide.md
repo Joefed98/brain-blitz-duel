@@ -2,7 +2,7 @@
 
 Read off the compare tool's sheets (`docs/design/build-sheets-dec-2026/iceslide/`), played in the running app at 375×667 and
 390×844. The signed deals are drawn by hand and the build shows real ones: blocks, holes, portals and par are not listed. The
-signed finish and box are drawn at 390×844 only, on a Normal deal.
+signed finish and box are drawn at 390×844 only; both sides are Normal.
 
 ## Play screen
 1. **Easy's squares** are square: the rink is 384×384 at 390×844 and 368×368 at 375×667, signed 386×712 and 371×538 with each
@@ -15,19 +15,19 @@ signed finish and box are drawn at 390×844 only, on a Normal deal.
 6. **The last 14 px of the screen** darken to black (the app's own strip); signed the ground stays one tone.
 
 ## Win finish
-7. **The hop** goes down the rink instead of up when the exit is in the top row, so the ball never covers the header.
+7. **The hop** goes down the rink instead of up when the exit is in the top row, so the ball never covers the header,
+   and in from the side when the exit is in an edge column, so the ball is never cut off.
 8. **The star** at the exit is about 80% of the signed one, and its loose splinters are shorter.
 9. **The count** doesn't swell at the peak: the finish rules allow no counting-up in the scene.
 
 ## Loss finish
-10. **The steel blocks** are a little lighter than signed in the settled frame.
-11. **The light** comes from wherever the exit is; signed, an exit at the foot.
+10. **The light** comes from wherever the exit is; signed, an exit at the foot.
 
 ## Box
-12. **The frost threads** from the slab to the puck aren't drawn: the box isn't told where the puck is.
-13. **Win:** "Finish 150 / Par 20 / Speed 30 / Solved in 5.0 s", signed "Exit reached / Speed / Minimum slides / 27 slides to
+11. **The frost threads** from the slab to the puck aren't drawn: the box isn't told where the puck is.
+12. **Win:** "Finish 150 / Par 20 / Speed 30 / Solved in 8.6 s", signed "Exit reached / Speed / Minimum slides / 27 slides to
     the exit". The names and line are the stored ones.
-14. **Loss:** "Progress 114 / Time 90 s of 90 / 87% of the way", signed "Route progress 125 / Exit reached 0 / One slide from
+13. **Loss:** "Progress 121 / Time 90 s of 90 / 93% of the way", signed "Route progress 125 / Exit reached 0 / One slide from
     the exit". How many slides were left is not stored.
 
 ## Answer reveal

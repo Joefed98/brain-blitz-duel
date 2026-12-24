@@ -7,7 +7,7 @@ import { banked, dealt, onPageClock, swipe } from "./_patternA";
 import type { Recipes } from "./recipe";
 
 /** The board's own route, a swipe a slide, all but the last `left`. */
-async function slide(page: Page, level: "easy" | "expert", left: (n: number) => number) {
+async function slide(page: Page, level: "easy" | "normal" | "expert", left: (n: number) => number) {
   const deal = await dealt<SlidePuzzleData>(page, "[data-game-stage] [data-skid-board]");
   const boards: Partial<SlidePuzzleData>[] = level === "easy" ? ICESLIDE_LEVEL_BANKS.easy : ICESLIDE_SAVE_BANK[level].map((e) => readSaveBoard(e, level));
   const route = banked(boards, deal, ["walls", "start", "exit"]).solution!;
@@ -24,6 +24,6 @@ async function slide(page: Page, level: "easy" | "expert", left: (n: number) => 
 export default {
   easy: { level: "easy", play: ({ page }) => slide(page, "easy", (n) => Math.floor(n / 2)) },
   expert: { level: "expert", play: ({ page }) => slide(page, "expert", (n) => Math.floor(n / 2)) },
-  win: { level: "easy", play: async ({ page }) => (await onPageClock(page), slide(page, "easy", () => 0)) },
-  "loss-clock": { level: "easy", play: async ({ page }) => (await onPageClock(page), slide(page, "easy", () => 1)) },
+  win: { level: "medium", play: async ({ page }) => (await onPageClock(page), slide(page, "normal", () => 0)) },
+  "loss-clock": { level: "medium", play: async ({ page }) => (await onPageClock(page), slide(page, "normal", () => 1)) },
 } satisfies Recipes;

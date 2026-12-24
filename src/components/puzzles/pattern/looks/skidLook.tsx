@@ -196,7 +196,7 @@ export function SkidBoard({ w, h, data, cols, rows, broken = 0, fresh = 0, ball,
   const cracks = useMemo(() => (won && runs ? cracksOf(runs, cols, cw, ch) : []), [won, runs, cols, cw, ch]);
   const e = at(data.exit), b = at(ball), bump = ballFx?.kind === "bump" && ballFx.dir ? BUMP[ballFx.dir] : null;
   return (
-    <div className="skid-board" data-skid-board="" data-skid-grid={`${cols}x${rows}`} data-ending={clock?.outcome.result} style={{ width: w, height: h, "--row": `${data.exit < cols ? -ch : ch}px` /* the win's hop: up the rink, or down it from the top row */, ...clock?.style } as CSSProperties}>
+    <div className="skid-board" data-skid-board="" data-skid-grid={`${cols}x${rows}`} data-ending={clock?.outcome.result} style={{ width: w, height: h, "--row": `${data.exit < cols ? -ch : ch}px` /* the win's hop: up the rink, or down it from the top row */, "--in": `${Math.max(0, r * 1.95 - e.x) - Math.max(0, r * 1.95 - (w - e.x))}px` /* and in from the side */, ...clock?.style } as CSSProperties}>
       <svg className="skid-ice" width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none">
         <SkidIce id={id} w={w} h={h} cols={cols} rows={rows} walls={data.walls} holes={data.holes ?? NONE} arrows={data.arrows ?? NO_ARROWS} portals={data.portals ?? NO_PORTALS} thin={whole} gone={gone} start={data.start} exit={data.exit} />
         {fresh ? thinList.map((c, i) => (fresh & (1 << i) ? <circle key={c} className="skid-break" cx={at(c).x} cy={at(c).y} r={s * 0.42} stroke="#fff" strokeWidth="2" /> : null)) : null}
