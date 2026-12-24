@@ -7,7 +7,7 @@
  *
  *  rm      Reduce Motion: the finish, the box, its count and the reveal are photographed as they settle; anything that still
  *          moves is named (the CSS or Web Animation, and the changed pixels).
- *  saver   the same with Battery saver on as well.
+ *  saver   Battery saver alone: the finish stepped 16 times a second, its last frame, the box and the reveal.
  *  normal  nothing on: the finish stepped 16 times a second, for flashes; its last frame is what `rm` must also show.
  *  text    the browser's text size at 130 %: what is cut.
  *
@@ -197,7 +197,9 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
   const driver = DRIVERS[id];
   const solves = driven && !recipe && shot === "win" && Boolean(driver?.solve);
   const asked = !recipe && !solves;
-  const still = mode === "rm" || mode === "saver";
+  const still = mode === "rm";
+  // Settings off, and Battery saver alone: the finish and the box run, frame by frame.
+  const runs = mode === "normal" || mode === "saver";
   const file = (phase: string) => join(OUT, `${id}-${size}-${mode}-${end}-${phase}.jpg`);
   const run = await newRun(browser, origin, id, [w, h], {
     clock: true,
@@ -228,6 +230,13 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
     } else await page.screenshot({ path: file(phase), type: "jpeg", quality: 82 });
     return pixels(shotBuf);
   };
+  // What canvases write now, not on an earlier frame (before a resize, or while a word grows in).
+  const measure = async () => {
+    await page.evaluate(() => void ((window as unknown as { __a11y: { canvasText: object } }).__a11y.canvasText = {}));
+    if (out["still"] !== undefined) await page.clock.runFor(34);
+    await page.waitForTimeout(120);
+    return page.evaluate(measureDom);
+  };
   const readReveal = async () => {
     await page.clock.runFor(50);
     await page.waitForTimeout(80);
@@ -245,7 +254,7 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
     }
     const c = await save("reveal");
     out["revealSteps"] = [changed(a, b), changed(b, c)];
-    out["reveal"] = await page.evaluate(measureDom);
+    out["reveal"] = await measure();
     if (mode === "rm") out["revealContrast"] = await contrast(page);
   };
   try {
@@ -255,7 +264,7 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
     // Mid-play as dealt: what is on screen before the end.
     if (still || mode === "text") {
       out["playMoving"] = (await moving(page)).slice(0, 12);
-      out["play"] = await page.evaluate(measureDom);
+      out["play"] = await measure();
       out["playContrast"] = mode === "rm" ? await contrast(page) : [];
       await save("play");
       if (puzzleInfo(id).category !== "arcade") {
@@ -287,7 +296,7 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
           (window as unknown as { __a11ySkip: boolean }).__a11ySkip = v;
           document.documentElement.style.visibility = v ? "hidden" : "";
         }, skip);
-        await paint(true);
+        if (!args.includes("--draw-all")) await paint(true);
         await page.clock.runFor(450);
         await paint(false);
         await page.clock.runFor(50);
@@ -295,7 +304,7 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
       now = await moment(page, id);
       if (!now && (await page.locator(REVEAL).count())) {
         // No finish of its own (the games still on the old end): straight to the reveal.
-        if (still || mode === "text") await readReveal();
+        if (still || mode === "text" || mode === "saver") await readReveal();
         return { ...out, note: "no finish" };
       }
     }
@@ -321,7 +330,7 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
       }
       out["finishSteps"] = steps;
       await save("finish");
-    } else if (mode === "normal") {
+    } else if (runs) {
       const frames: Pixels[] = [];
       const step = 62;
       for (let t = 0; t < left - 80; t += step) {
@@ -336,7 +345,7 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
       await save("finish");
     }
     if (mode !== "normal") {
-      out["finish"] = await page.evaluate(measureDom);
+      out["finish"] = await measure();
       if (mode === "rm") out["finishContrast"] = await contrast(page);
     }
     lap("finish");
@@ -350,7 +359,7 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
       if (stage === "ready" && boxFrames.length && t > (still ? 200 : 1400)) break;
       if (stage === "ready" && mode === "text") break;
       await page.clock.runFor(100);
-      if (mode === "normal") await stepAnimations(page, 100);
+      if (runs) await stepAnimations(page, 100);
       else await page.waitForTimeout(15);
       if (stage) t += 100;
     }
@@ -361,11 +370,11 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
     }
     await save("box");
     if (mode !== "normal") {
-      out["box"] = await page.evaluate(measureDom);
+      out["box"] = await measure();
       if (mode === "rm") out["boxContrast"] = await contrast(page);
     }
     lap("box");
-    if (still || mode === "text") {
+    if (still || mode === "text" || mode === "saver") {
       out["waapi"] = await page.evaluate(() => (window as unknown as { __a11y: { waapi: { ms: number }[] } }).__a11y.waapi.filter((a) => a.ms > 60));
       const button = box.locator("button").last();
       const pressed = await button.click({ timeout: 2500 }).then(() => true, () => false);

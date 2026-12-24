@@ -1,6 +1,6 @@
 /**
  * Accessibility audit of the app's screens (24 Dec 2026; a tool, not a check; docs/audit-dec24/accessibility.md): every screen
- * theme-check and no-wrap-check draw, with Reduce Motion on, with Battery saver on as well, and with larger text.
+ * theme-check and no-wrap-check draw, with Reduce Motion on, with Battery saver on, and with larger text.
  *
  *   bun scripts/shots/a11y-screens.ts [name filter…] [--modes=rm,saver,text] [--sizes=375x667,390x844] [--out=.shots/a11y-screens]
  *       [--shard=k/n] [--workers=4] [--url=<a running harness server>]
@@ -48,7 +48,7 @@ console.log(`${jobs.length} draws of ${screens.length} screens`);
 
 async function draw(screen: ThemeScreen, mode: string, size: string): Promise<Record<string, unknown>> {
   const [w, h] = size.split("x").map(Number) as [number, number];
-  const { context, page } = await openThemeScreen(browser, origin, screen, { name: size, w, h, reducedMotion: mode !== "text" }, async (c) => {
+  const { context, page } = await openThemeScreen(browser, origin, screen, { name: size, w, h, reducedMotion: mode === "rm" }, async (c) => {
     if (mode === "saver") await c.addInitScript((key) => localStorage.setItem(key, "1"), BATTERY_SAVER_KEY);
   });
   try {
