@@ -6,6 +6,10 @@
   padding-inline: 0;
   overflow: visible;
 }
+/* The signed buttons end 14 px above the screen's foot, 2 px below the shared region's: the region reaches down to them. */
+[data-puzzle-play] [data-frame="puzzle"] > [data-game-region]:has([data-look-a] .play-actions) {
+  margin-bottom: -2px;
+}
 [data-puzzle-play]:has([data-look-a]) > .screen-background::after,
 [data-puzzle-play]:has([data-look-a]) > .screen-background > .screen-drift {
   display: none;
@@ -46,7 +50,7 @@
 }
 [data-puzzle-play] .game-column [data-look-a] > .play-actions.play-actions {
   gap: var(--la-actions-between, 10px);
-  margin: var(--la-actions-gap, 2px) 0 -2px !important;
+  margin: var(--la-actions-gap, 2px) 0 0 !important;
   padding: 0;
 }
 
