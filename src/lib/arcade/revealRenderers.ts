@@ -146,7 +146,7 @@ import { goldrushDealOf, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { replayGoldrush2Run, replayGoldrush3Run } from "@/lib/duel/goldrush2";
 import type { GoldrushState } from "./goldrush";
 import { GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT, isGoldrush2 } from "./goldrush2";
-import { drawGoldrush2 } from "./goldrush2.renderer";
+import { drawGoldrushDepot } from "./goldrush2.renderer";
 import { GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushArtGame, goldrushRevealArt } from "./goldrush.renderer";
 import { replayTouchdownRun, touchdownDealOf } from "@/lib/duel/touchdown";
 import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame, touchdownRevealArt } from "./touchdown.renderer";
@@ -374,7 +374,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   }),
   // Gold Rush (Dec 2026): the last cave as a map, lit, the route walked in gold (the demo draws the last frame of play).
   goldrush: simple(GOLD, GOLDRUSH_WORLD_W, GOLDRUSH_WORLD_H,
-    { draw: (ctx, state: GoldrushState, size) => (isGoldrush2(state) ? drawGoldrush2(ctx, state, size) : goldrushArtGame().draw(ctx, state, size)) },
+    { draw: (ctx, state: GoldrushState, size) => (isGoldrush2(state) ? drawGoldrushDepot(ctx, state, size) : goldrushArtGame().draw(ctx, state, size)) },
     (p, a) => {
       const d = goldrushDealOf(p);
       const seed = d?.seed ?? seedOf(p);
@@ -382,7 +382,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
       return d?.goldrushRev === GOLDRUSH_REV_DEPOT ? (replayGoldrush2Run(seed, a, d.level ?? null) as never) : replayGoldrushRun(seed, a, d?.level ?? null);
     },
     undefined,
-    { draw: (ctx, state: GoldrushState, size) => (isGoldrush2(state) ? drawGoldrush2(ctx, state, size, { reveal: true }) : goldrushRevealArt.draw(ctx, state, size)) }),
+    { draw: (ctx, state: GoldrushState, size) => (isGoldrush2(state) ? drawGoldrushDepot(ctx, state, size, true) : goldrushRevealArt.draw(ctx, state, size)) }),
   // Touchdown (Dec 2026): the last pad's world, its flight traced (cyan coasting, amber burning), START and the gust marked.
   touchdown: simple("#3DFFE0", TOUCHDOWN_WORLD_W, TOUCHDOWN_WORLD_H, touchdownArtGame(), (p, a) => {
     const d = touchdownDealOf(p);

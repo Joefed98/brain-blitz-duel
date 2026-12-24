@@ -44,6 +44,10 @@ import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { GoldrushPuzzleData } from "@/lib/duel/types";
 import { Goldrush2IntroExample, Goldrush2Stage } from "./goldrush2";
+import type { Goldrush2State } from "@/lib/arcade/goldrush2";
+import { GOLDRUSH_FINISH_MS } from "@/lib/arcade/goldrushDeep.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { GoldrushBox } from "./goldrushBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 export const GOLDRUSH_NAME = "Gold Rush";
@@ -445,6 +449,14 @@ export const goldrushPuzzleParts = {
 
 export { GoldrushStage, GoldrushReveal, Goldrush2IntroExample };
 
+/** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): display only. */
+export const goldrushRoundEnd = arcadeRoundEnd<Goldrush2State>({
+  outcome: (s) => (s.banked >= 150 ? { result: "win" } : { result: "loss", cause: "clock" }),
+  finishMs: { win: GOLDRUSH_FINISH_MS, loss: GOLDRUSH_FINISH_MS },
+  marquee: true,
+  Box: GoldrushBox,
+});
+
 /** The seed is dealt on the server from the level's proved list; every run is replayed there for scoring. */
 export const goldrushPuzzle: PuzzleDefinition = {
   key: "goldrush",
@@ -452,4 +464,5 @@ export const goldrushPuzzle: PuzzleDefinition = {
   ...goldrushPuzzleParts,
   name: gameDisplayName("goldrush"),
   generate: () => ({ type: "goldrush", seed: 1, goldrushRev: 3 }) satisfies GoldrushPuzzleData,
+  roundEnd: goldrushRoundEnd,
 };

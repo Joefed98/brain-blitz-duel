@@ -22,6 +22,8 @@
  * 10), so nothing is cut (22 Dec 2026). Never measured, as play reaches the top: Hover,
  * Wavefront, Orbit, Rainbow Bridge, Moon Climb and Ball Tracker's marble queue; High Rise's crane cable runs to the top,
  * Iron Wall's crosshair can go anywhere, and Fission's lives ships sit at the very top. Retired games are never played.
+ * Meteor (20) and Breaker (28) had bands until their signed December 2026 looks: those draw no HUD in the world and run
+ * their picture to its top edge, so a cut would trim the picture itself.
  */
 import type { PuzzleType } from "@/lib/duel/types";
 
@@ -39,11 +41,6 @@ export interface HudBand {
 export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // Each band: hud-bands-check's highest draw (lowest, for a foot band) on 28 Nov 2026, effects playing as on screen,
   // less 3 units because it draws a frame every half second, and never more than first measured from the constants.
-  // Meteor: a star's pop flies up to 23.9 (the board itself from SNAKE_BOARD_Y = 44).
-  snake: { top: 20, stamp: ["snakeRev", 18] },
-  // Breaker: the ball's glow and a brick's burst reach 31.1.
-  // brkRev 14 (Overcharge) draws brkRev 13's world exactly (the window is the DOM feel layer), so its band is 13's.
-  breaker: { top: 28, stamp: ["brkRev", 14] },
   // Gemstone: the foot only, where its goals panel moves to the side panel; the PAR SMASHED! banner comes down to 91.7
   // from the foot. Its top is reached by the success flash and particles.
   matchup: { top: 0, bottom: 88, stamp: ["matchupRev", 16] },
