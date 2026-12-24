@@ -18,6 +18,7 @@ import { isSeat } from "@/lib/duel/seatKey";
 import { roomRoundCount } from "@/lib/duel/selection";
 import { levelFact, readRoomSettings, roomSettingsUnlocked, settingsFacts, type RoomSettings } from "@/lib/duel/roomSettings";
 import { formatFact } from "@/lib/duel/roomFormats/format";
+import { prefersReducedMotion } from "@/lib/motion";
 
 import { ChargeMeter } from "@/components/fx/ChargeMeter";
 import { useCelebrationsOn } from "@/components/fx/useCelebration";
@@ -262,7 +263,7 @@ export function RoomLobby({
   const pickerRef = useRef<HTMLDivElement>(null);
   // The wheel opens under the two-column grid: bring it into view (16 players fill the screen above it).
   useEffect(() => {
-    if (picking) pickerRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (picking) pickerRef.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [picking]);
   /** My choice while it is on its way to the server (shown at once). */
   const [pending, setPending] = useState<Partial<PlayerLook> | null>(null);
