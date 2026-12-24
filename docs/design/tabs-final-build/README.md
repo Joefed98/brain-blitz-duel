@@ -8,10 +8,9 @@ colour and depth. Presentation only: no rating, coin, streak, price, purchase, m
 - Make them again: `bun scripts/shots/tabs-final-shots.ts --out=<dir>`, then `python3 -I scripts/shots/tabs-final-sheet.py`.
 - The background is one shared class, `.jz-slate` (`src/design/slate.css`; DESIGN.md "The slate page"). The results session's
   branch (`claude/results-build-dec24`) wasn't on GitHub when this was built, so the class was made here for both to use.
-- `check-lines.patch`: the five check lines still waiting for a yes (a size, a picture, a button's look, a behaviour, and
-  a line of the closed `THEME_SCREENS` list). **Not applied**: until then those checks fail. Lines that only followed the
-  moved, renamed or regrouped layout were approved on 24 Dec 2026 and are in the checks.
-  To try them: `git apply docs/design/tabs-final-build/check-lines.patch`.
+- The checks follow the new layout: the lines were approved on 24 Dec 2026 (moved, renamed and regrouped targets, then the
+  banner's 208 px, the jigsaw's file, Customise's navy button, Games reopening on its front, and how "practice list,
+  arcade side" reaches its screen).
 
 ## Differences from the mockup
 

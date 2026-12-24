@@ -262,7 +262,7 @@ try {
       await page.reload();
       await page.locator("[data-games-catalogue][data-hydrated]").waitFor({ timeout: 20_000 });
       await settle(page);
-      check((await viewShown(page)) === "all", `${at}: the view is remembered on this device`);
+      check((await viewShown(page)) === "shelves" && (await page.locator("[data-games-side]").getAttribute("data-games-side")) === "arcade", `${at}: a reload opens the front, on the side this device last chose`);
       if ((await viewShown(page)) !== "all") await page.locator("[data-games-all]").click();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(overflow <= 0, `${at}: no sideways page scrolling (${overflow})`);
