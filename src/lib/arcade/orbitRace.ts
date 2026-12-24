@@ -23,7 +23,7 @@ import { bandCurve } from "./scoreBands";
 import { ANG_QUARTER } from "./trig";
 import {
   FP, innerLobe, inside, orbitBeltRadius, orbitExtent, orbitFlightBeltK, orbitPathClearance, orbitPos, orbitSweepSteps, pathOffset, phaseAt, phaseRate, releaseVel,
-  ORBIT_EIGHT, ORBIT_INPUT_TAP, ORBIT_REV_RACE, ORBIT_ROCKET_DIAMETER, ORBIT_RUN_TICKS, ORBIT_TOTAL, type Planet,
+  ORBIT_EIGHT, ORBIT_INPUT_TAP, ORBIT_REV_CRAFT, ORBIT_REV_RACE, ORBIT_ROCKET_DIAMETER, ORBIT_RUN_TICKS, ORBIT_TOTAL, type Planet,
 } from "./orbit";
 import type { OrbitField, OrbitHole, OrbitMoon, OrbitRev3CompactPlanet, OrbitRev3State } from "./orbitRev3";
 
@@ -66,6 +66,22 @@ export const OR = {
   hole: 15 * FP,
 } as const;
 const BODY = ORBIT_ROCKET_DIAMETER / 2;
+/** Half the craft's body on orbitRev 21 (px ×256): the 20 px body orbitRev 20 flies, half as big again. */
+export const ORBIT_CRAFT_BODY = 15 * FP;
+/** A course's body and how much bigger it is than orbitRev 20's (0 there). */
+export const raceBody = (c: { body?: number | undefined } | null | undefined): number => c?.body ?? BODY;
+export const raceGrow = (c: { body?: number | undefined } | null | undefined): number => raceBody(c) - BODY;
+/** A moon's slingshot ring: as far outside the touch of the moon as it ever was. */
+export const raceAssist = (c: { body?: number | undefined } | null | undefined): number => OR.assist + raceGrow(c);
+/**
+ * The planet a belt turns round, as the belt sees it: on orbitRev 21 the belt stands in by as much as the craft has grown,
+ * so it is as clear of a craft on the next orbit as it was (orbitRev 20: the planet itself).
+ */
+export const raceBelted = (p: Planet, c: { body?: number | undefined } | null | undefined): Planet => (raceGrow(c) ? { ...p, ring: p.ring - raceGrow(c) } : p);
+/** A launch crosses the belt at a slant, and a bigger body is longer in its way: this much off each end as well (an angle). */
+const BELT_SLANT = 600;
+/** How much shorter that belt is at each end (an angle), so that it bars the same share of the way round. */
+export const raceBeltCut = (belted: Planet, c: { body?: number | undefined } | null | undefined): number => (raceGrow(c) ? Math.trunc((raceGrow(c) * 10430) / orbitBeltRadius(belted)) + BELT_SLANT : 0);
 
 /** One level's trial numbers. Pairs run from the first planet to the last. */
 export interface OrbitRaceCfg {
@@ -106,6 +122,8 @@ export interface OrbitRaceFields {
   /** How the rocket was caught: 0 (deepest) to 256 (shallowest), and the tick it was. */
   depth: number;
   caught: number;
+  /** Half the craft's body, px ×256 (orbitRev 21 on; absent on orbitRev 20: 10 px). */
+  body?: number;
   /** This flight's length so far and the charge it left with. */
   launched: number;
   /** Crashes, missed flights and planets passed without stopping (feedback only). */
@@ -159,6 +177,8 @@ export interface RaceCourse {
   holes: OrbitHole[];
   moons: OrbitMoon[];
   fields: OrbitField[];
+  /** Half the craft's body, px ×256 (absent: orbitRev 20's 10 px). */
+  body?: number;
 }
 interface Touch {
   /** What the flight met first on this tick's stretch. */
@@ -175,32 +195,33 @@ function sweep(c: RaceCourse, cur: number, x0: number, y0: number, x1: number, y
   const lx = Math.min(x0, x1), hx = Math.max(x0, x1), ly = Math.min(y0, y1), hy = Math.max(y0, y1);
   const close = (cx: number, cy: number, r: number) => cx + r >= lx && cx - r <= hx && cy + r >= ly && cy - r <= hy;
   let belt = -1;
+  const body = raceBody(c);
   const catchers: number[] = [];
   for (let j = 0; j < c.planets.length; j++) {
     const p = c.planets[j]!;
-    if (tick >= 0 && p.hazard >= 0 && close(p.x, p.y, orbitBeltRadius(p) + 16 * FP)) {
-      const k = orbitFlightBeltK(p, x0, y0, x1, y1, tick);
+    if (tick >= 0 && p.hazard >= 0 && close(p.x, p.y, orbitBeltRadius(p) + 16 * FP + raceGrow(c))) {
+      const k = orbitFlightBeltK(raceBelted(p, c), x0, y0, x1, y1, tick, body, raceBeltCut(raceBelted(p, c), c));
       if (k >= 0 && (belt < 0 || k < belt)) belt = k;
     }
     if (j !== cur && close(p.x, p.y, orbitExtent(p))) catchers.push(j);
   }
   const holes = c.holes.filter((h) => h.to > cur && close(h.x, h.y, OR.hole + BODY));
-  const moons = c.moons.filter((m) => close(m.x, m.y, OR.moon + BODY));
-  const rocks = c.fields.flatMap((f) => f.rocks.filter((r) => close(r.x, r.y, r.r + BODY)));
+  const moons = c.moons.filter((m) => close(m.x, m.y, OR.moon + body));
+  const rocks = c.fields.flatMap((f) => f.rocks.filter((r) => close(r.x, r.y, r.r + body)));
   if (belt < 0 && !catchers.length && !holes.length && !moons.length && !rocks.length) return { hit: "none", at: -1, x: x1, y: y1 };
   for (let k = 1; k <= steps; k++) {
     const x = x0 + Math.trunc(((x1 - x0) * k) / steps), y = y0 + Math.trunc(((y1 - y0) * k) / steps);
     for (const j of catchers) if (inside(c.planets[j]!, x, y)) return { hit: "planet", at: j, x, y };
     for (const h of holes) if (near2(x, y, h.x, h.y, OR.hole + BODY)) return { hit: "hole", at: c.holes.indexOf(h), x, y };
     if (belt >= 0 && k >= belt) return { hit: "crash", at: 0, x, y };
-    for (const m of moons) if (near2(x, y, m.x, m.y, OR.moon + BODY)) return { hit: "crash", at: 1, x, y };
-    for (const r of rocks) if (near2(x, y, r.x, r.y, r.r + BODY)) return { hit: "crash", at: 2, x, y };
+    for (const m of moons) if (near2(x, y, m.x, m.y, OR.moon + body)) return { hit: "crash", at: 1, x, y };
+    for (const r of rocks) if (near2(x, y, r.x, r.y, r.r + body)) return { hit: "crash", at: 2, x, y };
   }
   return { hit: "none", at: -1, x: x1, y: y1 };
 }
 
 /** The moon whose slingshot ring holds (x, y), or -1. */
-const moonRing = (c: RaceCourse, x: number, y: number): number => c.moons.findIndex((m) => near2(x, y, m.x, m.y, OR.assist));
+const moonRing = (c: RaceCourse, x: number, y: number): number => c.moons.findIndex((m) => near2(x, y, m.x, m.y, raceAssist(c)));
 const slung = (v: { vx: number; vy: number }): { vx: number; vy: number } => {
   const speed = Math.max(1, isqrt(v.vx * v.vx + v.vy * v.vy));
   const want = Math.min(OR.topSpeed, Math.trunc((speed * OR.sling) / 100));
@@ -252,7 +273,7 @@ const lerp = (pair: readonly [number, number], i: number): number => pair[0] + M
 export const ORBIT_RACE_SUN = { body: 44, ring: 74 } as const;
 
 /** A planet's body, orbit and pace from its place on the course, its kind and the level. */
-export function raceShape(level: OrbitRaceLevel, i: number, kind: number): Pick<Planet, "r" | "ring" | "omega" | "speed"> {
+export function raceShape(level: OrbitRaceLevel, i: number, kind: number, body: number = BODY): Pick<Planet, "r" | "ring" | "omega" | "speed"> {
   const cfg = ORBIT_RACE_LEVELS[level];
   const omega = Math.trunc(65536 / lerp(cfg.lap, i));
   if (i === ORBIT_TOTAL) return { r: ORBIT_RACE_SUN.body * FP, ring: ORBIT_RACE_SUN.ring * FP, omega, speed: OR.slow };
@@ -260,19 +281,20 @@ export function raceShape(level: OrbitRaceLevel, i: number, kind: number): Pick<
   // A figure of eight reaches half as far again as its size each way, so it is drawn from a smaller one.
   const ring = (kind === ORBIT_EIGHT ? Math.trunc((size * 78) / 100) : size) * FP;
   const p = { x: 0, y: 0, r: 0, ring: Math.trunc((ring * (kind === ORBIT_EIGHT ? 100 : OR.deepRing)) / 100), omega, dir: 1, hazard: -1, colour: 0, kind, rot: 0, speed: OR.slow };
-  // The body leaves the closest orbit 13 px clear of it (a pair's two bodies are drawn at 80 %).
-  const room = orbitPathClearance(p) - 13 * FP;
+  // The body leaves the closest orbit 3 px more than the craft's own half clear of it (a pair's two bodies are drawn at 80 %).
+  const room = orbitPathClearance(p) - 3 * FP - body;
   const most = kind === ORBIT_EIGHT ? Math.trunc((room * 100) / 80) : room;
   return { r: clampInt(Math.trunc((size * FP * 36) / 100), 8 * FP, Math.max(8 * FP, most)), ring, omega, speed: OR.slow };
 }
 
 /** The course a puzzle stores: planets as [x, y, dir, hazard, colour, kind, rot], sizes from the level. */
-export function raceCourseFrom(rows: readonly OrbitRev3CompactPlanet[], holes: readonly OrbitHole[], moons: readonly OrbitMoon[], fields: readonly OrbitField[], level: OrbitRaceLevel): RaceCourse {
+export function raceCourseFrom(rows: readonly OrbitRev3CompactPlanet[], holes: readonly OrbitHole[], moons: readonly OrbitMoon[], fields: readonly OrbitField[], level: OrbitRaceLevel, body?: number): RaceCourse {
   return {
-    planets: rows.map(([x, y, dir, hazard, colour, kind, rot], i) => ({ x, y, ...raceShape(level, i, kind), dir, hazard, colour, kind, rot })),
+    planets: rows.map(([x, y, dir, hazard, colour, kind, rot], i) => ({ x, y, ...raceShape(level, i, kind, body), dir, hazard, colour, kind, rot })),
     holes: [...holes],
     moons: [...moons],
     fields: [...fields],
+    ...(body === undefined ? {} : { body }),
   };
 }
 
@@ -291,7 +313,7 @@ export function raceInit(c: RaceCourse, level: OrbitRaceLevel): OrbitRaceState {
     band: 3, holes: c.holes, jumps: 0, skipped: 0, holeTick: -100, tuned: 1, warp: 0, swept: 1, worldH: 782, viewW: 450,
     xp: 1, std: 1, dust: [], moons: c.moons, fields: c.fields, dustGot: 0, slung: 0, threaded: 0, perfect: 0, boost: 0, moonIn: 0, reach: 0,
     hold: 0, big: 1, noCp: 1,
-    race: { level, here: racePlanet(p, 256), charge: OR.start, depth: 256, caught: -100, launched: 0, crashes: 0, misses: 0, skips: 0, why: 0, lostAt: -100 },
+    race: { level, here: racePlanet(p, 256), charge: OR.start, depth: 256, caught: -100, launched: 0, crashes: 0, misses: 0, skips: 0, why: 0, lostAt: -100, ...(c.body === undefined ? {} : { body: c.body }) },
   } as OrbitRaceState;
 }
 
@@ -365,13 +387,13 @@ function reachesAnything(s: OrbitRaceState, left: number): boolean {
   return (
     s.planets.some((p, j) => j !== s.cur && near(p.x, p.y, orbitExtent(p) + pad)) ||
     (s.holes ?? []).some((h) => h.to > s.cur && near(h.x, h.y, OR.hole + BODY + pad)) ||
-    (!s.boost && (s.moons ?? []).some((m) => near(m.x, m.y, OR.assist + pad)))
+    (!s.boost && (s.moons ?? []).some((m) => near(m.x, m.y, raceAssist(s.race) + pad)))
   );
 }
 
 /** One tick of a flight, with the belts as they stand at `tick`. */
 function fly(s: OrbitRaceState, tick: number): void {
-  const course: RaceCourse = { planets: s.planets, holes: s.holes!, moons: s.moons as OrbitMoon[], fields: s.fields as OrbitField[] };
+  const course: RaceCourse = { planets: s.planets, holes: s.holes!, moons: s.moons as OrbitMoon[], fields: s.fields as OrbitField[], ...(s.race.body === undefined ? {} : { body: s.race.body }) };
   const met = sweep(course, s.cur, s.x, s.y, s.x + s.vx, s.y + s.vy, tick);
   reaching(s, met.x, met.y);
   if (met.hit === "planet") {
@@ -494,6 +516,8 @@ export const ORBIT_RACE_STD_SPEC: StdSpec = {
     { key: "pace", label: "Speed", max: 50, how: "the sooner you reach the sun, the more" },
   ],
 };
+/** orbitRev 21 (the bigger craft): the same parts and line. */
+export const ORBIT_CRAFT_STD_SPEC: StdSpec = { ...ORBIT_RACE_STD_SPEC, rev: ORBIT_REV_CRAFT };
 export const ORBIT_V20_BAND_CURVE = bandCurve([0, ORBIT_TOTAL], [0, 150]);
 /** The furthest point reached, in sixteenths of a planet: under the whole course until the sun. */
 export function raceUnits(s: Pick<OrbitRev3State, "finished" | "best" | "reach">): number {
