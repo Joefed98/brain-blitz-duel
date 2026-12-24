@@ -289,7 +289,7 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
   tendrop: {
     easy: "Easy: 8 targets up to 60, plus and minus tiles only, falling slowly.",
     hard: "Hard: 10 targets from 40 up to 250, falling faster, with lots of ×2 tiles.",
-    expert: "Expert: 8 targets from 150 up to 400, every operator, falling faster.",
+    expert: "Expert: 8 targets climbing to 400, every operator, falling faster.",
   },
   // Snap (snapRev 2, 22 Dec 2026): its settings are snapLevels.ts's.
   snap: {
