@@ -122,7 +122,8 @@
  *    --record-off: its footer's four player-disc spans gain `inline-flex`; nothing else changed, every other entry byte-identical.
  *    Changed with approval, 24 Dec 2026 (Joe's adviser, on Joe's delegation: the signed results screens): only "podium",
  *    "standings" and "final2" re-recorded with --record-off; every other entry byte-identical ("reveal150" and "home"
- *    already differed from their recording before this and still do). A room's finish has no Captain.
+ *    already differed from their recording before this and still do). A room's finish has no Captain,
+ *    burst or "You win!" banner; its sounds stay.
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -471,9 +472,9 @@ try {
   {
     const o = await open(browser, server.origin, "podium", true);
     const log = await o.log();
-    check(log.some((e) => e.kind === "podiumHero"), "podium: no hero");
-    check(log.some((e) => e.kind === "burst"), "podium: no burst");
-    check(log.some((e) => e.kind === "banner" && e.text === "You win!") && log.some((e) => e.kind === "sound:chime") && log.some((e) => e.kind === "sound:victory"), "podium, winner: no You win!, chime and victory sting");
+    check(!log.some((e) => e.kind === "podiumHero"), "podium: a hero in a room");
+    check(!log.some((e) => e.kind === "burst"), "podium: a burst in a room");
+    check(!log.some((e) => e.kind === "banner") && log.some((e) => e.kind === "sound:chime") && log.some((e) => e.kind === "sound:victory"), "podium, winner: a banner, or no chime and victory sting");
     await judgeLayout(o.page, "podium");
     const final = await o.page.evaluate(() => [
       // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
