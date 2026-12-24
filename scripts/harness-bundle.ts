@@ -26,7 +26,31 @@ import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { HARNESS_ENTRY, harnessEdge, harnessPage } from "./safe-area-server";
 
-export const SHARED_HARNESS: readonly string[] = ["theme-check.tsx", "no-wrap-check.tsx"];
+export const SHARED_HARNESS: readonly string[] = [
+  "theme-check.tsx",
+  "no-wrap-check.tsx",
+  "names-fit-check.ts",
+  "desktop-layout-check.ts",
+  "arena-world-check.ts",
+  "goal-line-check.ts",
+  "demo-intro-check.ts",
+  "reveal-reduced-fit-check.ts",
+  "hud-contrast-check.ts",
+  "screen-bottom-check.tsx",
+  "touch-highlight-check.tsx",
+  "room-extras-check.ts",
+  "desktop-geometry-check.tsx",
+  "safe-area-screens-check.tsx",
+  "share-check.ts",
+  "first-impressions-screens-check.ts",
+  "arcade-room-practice-check.ts",
+  "answer-board-size-check.ts",
+  "desktop-fairness-check.ts",
+  "onboarding-check.ts",
+  "leaderboards-daily-fit-check.ts",
+  "intro-category-line-check.ts",
+  "winner-name-fit-check.ts",
+];
 
 const CACHE = "node_modules/.joulz-harness";
 type Chunk = { file: string; css?: string[] };

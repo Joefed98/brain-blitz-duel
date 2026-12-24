@@ -145,6 +145,20 @@ Nothing else is ever re-run: a check that failed, or that timed out after printi
 table says which checks were re-run and what the re-run gave ("timed out first (5.0 min), re-run alone: pass"). A check
 that fails again on its re-run stays failed.
 
+## Carrying on after a crash or a restart
+
+*Added 24 Dec 2026.* Every shard that passes is written down at once, for the exact commit it ran on
+(`~/.joulz/full-suite/<commit>/passed/<shard>.quick.json`). If the run stops (window closed, WSL out of memory, power cut),
+**give the same command again**: the shards that already passed on that commit are not run again, the run goes on with the
+one that was cut short, and the table shows the carried-over ones with the time they passed. A crash costs one shard, not
+the night.
+
+* It counts only for the **same commit**, the same depth (quick or `--full`) and exactly the same checks in the shard.
+  One new commit on the branch and everything runs again: a pass is a pass for that commit only.
+* Only a shard whose checks **all** passed is kept. A failed or timed-out one runs again, whole.
+* `--fresh` runs every shard, whatever passed before.
+* When nothing is left to run, the command prints the full table and `FULL SUITE PASSED at <commit>` in a few seconds.
+
 ## Known failures (pre-existing; not caused by the runner)
 
 *Recorded 1 Dec 2026, for the merge captain's reading of Wednesday's run.* These two checks fail on the base commit
@@ -176,6 +190,8 @@ A shard with only these two failing is not a reason to re-run it: the standing r
 | Option | What it does |
 | --- | --- |
 | `--dry-run` | Lists the shards and checks that would run. Installs and runs nothing. |
+| `--fresh` | Runs every shard again, also the ones that already passed on this commit ("Carrying on after a crash"). |
+| `--page-jobs N` | How many of the **page shards** (`play-theme-*`, `play-nowrap-*`) run at once. They need no dev server and little memory, so the default is higher than `--jobs`: one per 2 cores and per 1.5 GB (after 1 GB kept free), at most 8. |
 | `--jobs N` | How many shards run at once. The default is chosen from the computer's cores and memory (one per 2 cores and 4 GB). More is faster but may fail the frame-rate checks from load. |
 | `--only play5,play6` | Runs only those shards (to re-try one that failed). The result then says SUBSET, never FULL SUITE. |
 | `--full` | Full depth for the slow checks, as the workflow's manual "full" box (much slower). |
@@ -279,6 +295,7 @@ heap limit and the guard saved it.
 | `JOULZ_VITE_GUARD=off` | No guard and no lean config (the heap limit still applies). `on` forces them on a big machine. The default, `auto`, is on under 12 GB. |
 | `JOULZ_VITE_LEAN=off` | Keep the import-protection plugins, with the rest of the guard. |
 | `JOULZ_TIMEOUT_SCALE=2` | Factor on run-checks' default 300 s limit per check (checks with their own limit keep it). Default: 2 under 12 GB, 1 otherwise. |
+| `JOULZ_SHARE_SERVERS=off` | Every check starts its own server, as before 24 Dec 2026. |
 | `JOULZ_VITE_RESTARTS=6` | Restarts the guard allows one server. |
 | `JOULZ_VITE_WARM_GAME=off` | Game whose intro warms each server (default `wordsmith`); `off` = no warm-up. |
 | `JOULZ_VITE_WARM_S=420` | The most seconds a warm-up may take; after that the check is let in cold. |
@@ -287,6 +304,20 @@ heap limit and the guard saved it.
 `C:\Users\<you>\.wslconfig` put `[wsl2]`, `memory=8GB` and `swap=8GB`, then `wsl --shutdown` in PowerShell and open
 Ubuntu again. Swap is a safety net (a server that spills into it gets slow, and the checks' own timeouts then apply), not
 a plan. Only one shard runs at a time on a machine this size (`--jobs 1`, which the script chooses itself).
+
+## What the checks of a shard share
+
+*Added 24 Dec 2026; the measurements are in `docs/checks/suite-speed-dec24.md`.* A shard now runs under
+`scripts/full-suite-local/share.ts`, which starts these at most once and hands them to the shard's checks:
+
+| Shared | For | How it stays the same check |
+| --- | --- | --- |
+| **One dev server of the app** (`npx vite dev`) | the checks that start a plain one (`bottom-clearance-check`, `arcade-play-check` and so on) | The check's own command, port and stop work as before; its connections go to the shard's server. A check that starts its server with other settings (its own database, for one) always gets its own. |
+| **One bundled copy of the test page** (`scripts/safe-area-harness.tsx`) | the checks on the list `SHARED_HARNESS` in `scripts/harness-bundle.ts`, each proved 10 times | The same source, stubs, development React and CSS (rule for rule, in the same order), built once per commit instead of being served as 2,000 separate files on every page load. |
+
+Every check still launches **its own Chromium** and opens its own clean contexts, as it always did, so no page, storage or
+cookie passes from one check to another. A check that fails in a shard is never re-run on a shared server: the standing re-run
+uses the check's own. `JOULZ_SHARE_SERVERS=off` turns all sharing off. CI never uses it.
 
 **To try a small machine on a bigger one**: run the script under any memory cgroup limit (a container started with
 `--memory=6g --memory-swap=6g`, or `systemd-run --scope -p MemoryMax=6G -p MemorySwapMax=0` on a systemd Linux). The script
@@ -365,7 +396,7 @@ I could not try these on a WSL machine, so if one of them doesn't clear the mess
 | Several things timed out and the computer was slow | Run with fewer at once: `--jobs 1` (see "Choosing `--jobs`"). |
 | `Target crashed`, then `ERR_CONNECTION_REFUSED` for every game of a check | The check's dev server was killed (memory). See "Small machines". Look in `~/.joulz/full-suite/<commit>/logs/<shard>/dev-server/` : `guard.log` says whether the guard restarted it, `vite-*.log` ends with its last memory samples. Then run with a lower heap: `JOULZ_DEV_HEAP_MB=2560 bash scripts/full-suite-local.sh <commit> --only play6`. |
 | `not available here` under "Private network" | It runs one shard at a time (slow). See "If WSL refuses the private networks" above. |
-| The run stopped (window closed, power cut) | Run it again; a leftover worktree is harmless (`git worktree prune` clears it). |
+| The run stopped (window closed, power cut) | Give the same command again: it goes on from the shard that was cut short ("Carrying on after a crash"). A leftover worktree is harmless (`git worktree prune` clears it). |
 
 ## How long it takes
 
