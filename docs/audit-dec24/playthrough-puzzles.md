@@ -1,0 +1,354 @@
+# Playthrough of the 60 puzzles
+
+24 December 2026. Branch `claude/playthrough-puzzles-dec24`, played on commit `8bfc4c21d` of `claude/gameplay-batch-dec22`.
+
+**18 puzzles pass and 42 have at least one fault.** No puzzle crashed, logged an error or stored 150 or more for an unfinished round. Most faults are in the answer reveal or the intro.
+
+## How it was played
+
+Every puzzle ran in the real app (Practice) in Chromium at 375 × 667 and 390 × 844, on Easy and Expert, three ways: finished well, finished slowly, and timed out. That is 720 runs. Each run kept a picture of the start, mid-play, three moments of the finish, the performance box and the answer reveal, and compared the box and the reveal with the stored score.
+
+The tool is `scripts/shots/playthrough/run.ts`. It plays with the repo’s own solvers and bots.
+
+- **Slow runs that ran out of time.** On Expert, the slow player did not finish Tessellate, Pipeline, Heave, Hanoi or Codebreaker (nor Chroma Lines at 375 px). That is the tool’s pace. The same boards were finished in the quick runs.
+- **Games with no finish line.** Bonk, Pull! and Landing Lights run to the buzzer or a crash. 150 or more counts as a win there, by the existing rule.
+- **Labyrinth Expert** was not finished in the first pass because of a mistake in the tool. It was played again after the tool was put right.
+- Nothing here was tried on a phone.
+
+## Needs your decision
+
+**Forage scores Speed 0 on a round that ran to the buzzer after reaching its target.** The server looks for the moment the target was reached in the round’s recorded drafts (`src/lib/duel/wordPlay/forage.server.ts:54`). The play screen only records those drafts for games with a scoring-standard stamp (`src/components/duel/FeedbackStage.tsx:79`), and Forage has none in `src/lib/duel/standard/stamps.ts`. The time is therefore never there, and the reveal says “Target reached 120.0s”. It happens in every mode.
+
+The fix is to record the drafts for Forage. That changes stored scores, so it needs a new stamp and your yes. It is not changed here.
+
+## Shared faults
+
+| | Fault | Seen in |
+|---|---|---|
+| S1 | In Practice, a piece or line still in the hand at the buzzer changes the board after the round is graded. Rooms already stop this. | Tessellate, Chroma Lines |
+| S2 | A timed-out round shows one second too few in the box (“59 s of 60”) and 1 on the ring. | Double Take, Gridlock, Tessellate, Topsy-Turvy |
+| S3 | A win reveal is measured while its card is still growing, so the board ends up too big and its edges are cut. | Skid, Lightbender, Pipeline |
+| S4 | A reveal shrinks its board with no lower limit, so letters fall under 10 px. | Nucleus, Interlock, Slider, Forage, Codebreaker, Tents and Trees |
+
+## Every puzzle
+
+Seriousness: **1** the score or the result is wrong or looks wrong, **2** something cannot be read or says something untrue, **3** a small layout or wording fault.
+
+| Puzzle | Result | Faults found |
+|---|---|---|
+| [Nucleus](#wordsmith) | 3 | The reveal shrinks the ring until its letters are about 5 px. The intro’s word list touches its frame and is cut at the edge. |
+| [Interlock](#tilegrid) | 3 | At 375 px on Expert the reveal’s tile letters are 9 px. |
+| [Slider](#wordslide) | 3 | At 375 px on Expert the reveal’s tile letters are 9 px. |
+| [Forage](#wordhunt) | 1 | **Scoring (left, see “Needs your decision”).** A round that reaches the target scores Speed 0 and says “Target reached 120.0s” whenever it runs on to the buzzer, however fast the target came. Easy: 263 of 75 points, 169. Also: the help names a Submit button that is not there, the reveal’s small figures are 6 px, and the intro text touches its frame. |
+| Lookout | Pass |  |
+| [Roundabout](#letterwheel) | 2 | On Easy the reveal draws the crossword on its side: a different shape from the board just played. The help describes a control that is not there. One intro word is 9.8 px. |
+| Strikeout | Pass |  |
+| [Swapword](#swapword) | 3 | The intro’s line crosses its frame. |
+| [Word Thief](#wordthief) | 2 | The intro’s example has collapsed to a thin strip that cannot be read. “21 of 15” and long words run out of their tiles in the reveal. |
+| [Counterweight](#balance) | 3 | Timed out, “120 s of 120” spills out of its disc in the box. |
+| [Exact](#target) | 3 | The help names buttons that are not on the screen. |
+| Integer Pyramid | Pass |  |
+| [Checkout](#checkout) | 3 | The board’s numbers are under 10 px in the intro and the reveal. |
+| Ballpark | Pass |  |
+| Kakuro | Pass |  |
+| [Ascend](#numhunt) | 2 | The Expert board shuffles and its dial keeps counting while the finish plays over it. The Expert intro text sits on the frame. The help points at a dial in the wrong place. |
+| Don’t Break the Chain | Pass | *Note: The reveal’s fifth tile stands alone on a second row.* |
+| [Snap](#snap) | 2 | The reveal’s bars are cut off at both sides, “14 of 14” runs into “935 ms”, and on Expert the “Mistakes by rule” labels are printed over each other. |
+| [Hundred Metres](#sprint) | 2 | The reveal’s race picture is drawn over its own key. In the intro “30 m” is cut and the marks are under 10 px. *Note: The box’s race time (10.98 s) and the header’s “Solved in 14.0 s” are two different clocks.* |
+| [True Colours](#truecolours) | 3 | In the Expert reveal, words overlap the pictures in the small cards (LAMP, FLASK, SHELL). |
+| [Double Take](#spotdiff) | 3 | Timed out, the box says “59 s of 60” and the ring shows 1, not 0 (shared, S2). *Note: The Expert reveal’s picture is small (160 px wide).* |
+| [Labyrinth](#maze) | 3 | With no keys taken, the line says “99% of the way” beside a score of 0. |
+| Bomb Defusal | Pass |  |
+| Matchmaker | Pass |  |
+| Common Ground | Pass |  |
+| Three Cups | Pass |  |
+| [Gridlock](#unblock) | 3 | Timed out, the box says “59 s of 60” and the ring shows 1, not 0 (shared, S2). |
+| [Tessellate](#blockparty) | 1 | A piece in the hand at the buzzer lands after the round is graded: the board shows 9 of 11, the score is for 8 (shared, S1). |
+| [Pipeline](#pipes) | 2 | The win reveal is not fitted and its caption is cut (shared, S3). *Note: A loss can read “88 of 88 tiles joined”: the water had not arrived. That is the rule.* |
+| [Chroma Lines](#flow) | 1 | A line being drawn at the buzzer completes after the round is graded: the board shows 11 of 14, the score is for 10 (shared, S1). |
+| [Skid](#iceslide) | 2 | The win reveal’s board is wider than its panel and the par route’s arrows are cut (shared, S3). |
+| Heave | Pass |  |
+| [Lightbender](#laser) | 2 | The same as Skid (shared, S3). |
+| [Topsy-Turvy](#gravity) | 3 | Timed out, the ring shows 1, not 0 (shared, S2). |
+| [Turntable](#rings) | 3 | The reveal’s seconds (“3 s”) disagree with the breakdown and the header (3.8 s). |
+| [Trio](#trio) | 3 | “Not reached” is cut in its reveal tile. |
+| [Blueprint](#blueprint) | 3 | On a loss “1 · 1 missed” runs out of its reveal tile and the card. |
+| [Untangle](#untangle) | 3 | Timed out on Expert, “120 s of 120” takes two lines and spills out of its pill. |
+| [Box Six](#sudoku) | 3 | In the reveal’s two small boards the cage sums touch the digits. |
+| Hanoi | Pass |  |
+| [Polypotions](#tubes) | 3 | The reveal’s lower shelf is drawn over the figures below it. |
+| [Safe Cracker](#safe) | 2 | On Easy the reveal’s clue card is drawn over its own figures and note, and the dials’ numbers are cut at the top. |
+| [Mosaic](#nonogram) | 2 | The picture’s name (“Leaning tower”) runs out of its reveal tile and is cut. |
+| [Colour Flood](#flood) | 2 | On Easy the reveal cuts the board’s first and last rows. On Expert the reveal’s board is a strip 108 px wide with 3 px letters. |
+| [Tents and Trees](#tents) | 3 | At 375 px on Expert the reveal’s numbers are 9 px (shared, S4). |
+| Shikaku | Pass |  |
+| [Lamplighter](#lightup) | 3 | The intro’s example touches its frame, top and bottom. |
+| Ball Tracker | Pass |  |
+| [Trail](#trail) | 3 | The intro and help say “1 to 36”. Easy goes to 25 and Expert to 49. |
+| Loopline | Pass |  |
+| Regions | Pass |  |
+| [Island Link](#bridges) | 3 | On Expert a buoy is drawn through a reef’s count (“5/7”). |
+| [Crowns](#queens) | 2 | Expert’s intro says one crown in every row. The board needs two. |
+| Round Trip | Pass |  |
+| [Codebreaker](#codebreaker) | 3 | Timed out on Expert, “Time” and “120 s of 120” overlap in the box. The reveal’s row numbers are 9 to 9.8 px at 375 px. |
+| [Minefield](#minesweeper) | 2 | The box says “87 safe squares”, the reveal and breakdown say 49 of 49. *Note: Timed out, no finish or box played in all four runs. The test machine was running the game at about half speed, so this is being repeated on its own before it is called a fault.* |
+| [Bonk](#whack) | 1 | The box’s parts do not add up to the score when there is a penalty: 180 + 20 beside 195, 153 + 12 beside 130. The reveal draws every lawn four holes wide (Easy is 3 by 3, Expert 5 by 6), and Expert’s figures are too small to read. |
+| [Tenfall](#tendrop) | 3 | Expert’s intro says its targets start from 150. The first one dealt is 106. |
+| Pull! | Pass |  |
+| [Landing Lights](#landing) | 2 | The live score in the header stays on the landings alone: 120 beside a box of 200, 53 beside 99. The reveal’s runway labels are about 8 px at 375 px. *Note: The breakdown can read “47 of 38”, because a low-fuel landing counts as two.* |
+
+## Pictures
+
+All at 375 × 667, as they were before any fix.
+
+<a id="wordhunt"></a>
+
+### Forage
+
+![Forage](playthrough-puzzles/wordhunt.jpg)
+
+<a id="blockparty"></a>
+
+### Tessellate
+
+![Tessellate](playthrough-puzzles/blockparty.jpg)
+
+<a id="flow"></a>
+
+### Chroma Lines
+
+![Chroma Lines](playthrough-puzzles/flow.jpg)
+
+<a id="whack"></a>
+
+### Bonk
+
+![Bonk](playthrough-puzzles/whack.jpg)
+
+<a id="letterwheel"></a>
+
+### Roundabout
+
+![Roundabout](playthrough-puzzles/letterwheel.jpg)
+
+<a id="wordthief"></a>
+
+### Word Thief
+
+![Word Thief](playthrough-puzzles/wordthief.jpg)
+
+<a id="numhunt"></a>
+
+### Ascend
+
+![Ascend](playthrough-puzzles/numhunt.jpg)
+
+<a id="snap"></a>
+
+### Snap
+
+![Snap](playthrough-puzzles/snap.jpg)
+
+<a id="sprint"></a>
+
+### Hundred Metres
+
+![Hundred Metres](playthrough-puzzles/sprint.jpg)
+
+<a id="pipes"></a>
+
+### Pipeline
+
+![Pipeline](playthrough-puzzles/pipes.jpg)
+
+<a id="iceslide"></a>
+
+### Skid
+
+![Skid](playthrough-puzzles/iceslide.jpg)
+
+<a id="laser"></a>
+
+### Lightbender
+
+![Lightbender](playthrough-puzzles/laser.jpg)
+
+<a id="safe"></a>
+
+### Safe Cracker
+
+![Safe Cracker](playthrough-puzzles/safe.jpg)
+
+<a id="nonogram"></a>
+
+### Mosaic
+
+![Mosaic](playthrough-puzzles/nonogram.jpg)
+
+<a id="flood"></a>
+
+### Colour Flood
+
+![Colour Flood](playthrough-puzzles/flood.jpg)
+
+<a id="queens"></a>
+
+### Crowns
+
+![Crowns](playthrough-puzzles/queens.jpg)
+
+<a id="minesweeper"></a>
+
+### Minefield
+
+![Minefield](playthrough-puzzles/minesweeper.jpg)
+
+<a id="landing"></a>
+
+### Landing Lights
+
+![Landing Lights](playthrough-puzzles/landing.jpg)
+
+<a id="wordsmith"></a>
+
+### Nucleus
+
+![Nucleus](playthrough-puzzles/wordsmith.jpg)
+
+<a id="tilegrid"></a>
+
+### Interlock
+
+![Interlock](playthrough-puzzles/tilegrid.jpg)
+
+<a id="wordslide"></a>
+
+### Slider
+
+![Slider](playthrough-puzzles/wordslide.jpg)
+
+<a id="swapword"></a>
+
+### Swapword
+
+![Swapword](playthrough-puzzles/swapword.jpg)
+
+<a id="balance"></a>
+
+### Counterweight
+
+![Counterweight](playthrough-puzzles/balance.jpg)
+
+<a id="target"></a>
+
+### Exact
+
+![Exact](playthrough-puzzles/target.jpg)
+
+<a id="checkout"></a>
+
+### Checkout
+
+![Checkout](playthrough-puzzles/checkout.jpg)
+
+<a id="truecolours"></a>
+
+### True Colours
+
+![True Colours](playthrough-puzzles/truecolours.jpg)
+
+<a id="spotdiff"></a>
+
+### Double Take
+
+![Double Take](playthrough-puzzles/spotdiff.jpg)
+
+<a id="maze"></a>
+
+### Labyrinth
+
+![Labyrinth](playthrough-puzzles/maze.jpg)
+
+<a id="unblock"></a>
+
+### Gridlock
+
+![Gridlock](playthrough-puzzles/unblock.jpg)
+
+<a id="gravity"></a>
+
+### Topsy-Turvy
+
+![Topsy-Turvy](playthrough-puzzles/gravity.jpg)
+
+<a id="rings"></a>
+
+### Turntable
+
+![Turntable](playthrough-puzzles/rings.jpg)
+
+<a id="trio"></a>
+
+### Trio
+
+![Trio](playthrough-puzzles/trio.jpg)
+
+<a id="blueprint"></a>
+
+### Blueprint
+
+![Blueprint](playthrough-puzzles/blueprint.jpg)
+
+<a id="untangle"></a>
+
+### Untangle
+
+![Untangle](playthrough-puzzles/untangle.jpg)
+
+<a id="sudoku"></a>
+
+### Box Six
+
+![Box Six](playthrough-puzzles/sudoku.jpg)
+
+<a id="tubes"></a>
+
+### Polypotions
+
+![Polypotions](playthrough-puzzles/tubes.jpg)
+
+<a id="tents"></a>
+
+### Tents and Trees
+
+![Tents and Trees](playthrough-puzzles/tents.jpg)
+
+<a id="lightup"></a>
+
+### Lamplighter
+
+![Lamplighter](playthrough-puzzles/lightup.jpg)
+
+<a id="trail"></a>
+
+### Trail
+
+![Trail](playthrough-puzzles/trail.jpg)
+
+<a id="bridges"></a>
+
+### Island Link
+
+![Island Link](playthrough-puzzles/bridges.jpg)
+
+<a id="codebreaker"></a>
+
+### Codebreaker
+
+![Codebreaker](playthrough-puzzles/codebreaker.jpg)
+
+<a id="tendrop"></a>
+
+### Tenfall
+
+![Tenfall](playthrough-puzzles/tendrop.jpg)
