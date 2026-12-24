@@ -86,6 +86,6 @@
   .bonk-fair-banner[data-slam] > *, .bonk-box:not([data-still]) .bonk-box-mallet, .bonk-box:not([data-still]) .bonk-box-hat { animation: none; }
   .bonk-fair-banner::after { transition: none; }
 }
-[data-reduced-effects] .bonk-fair-banner[data-slam] > *,
-[data-reduced-effects] .bonk-box :is(.bonk-box-hat, .bonk-box-mallet) { animation: none; }
-[data-reduced-effects] .bonk-fair-banner::after { transition: none; }
+:is([data-battery-saver], [data-reduced-effects]) .bonk-fair-banner[data-slam] > *,
+:is([data-battery-saver], [data-reduced-effects]) .bonk-box :is(.bonk-box-hat, .bonk-box-mallet) { animation: none; }
+:is([data-battery-saver], [data-reduced-effects]) .bonk-fair-banner::after { transition: none; }

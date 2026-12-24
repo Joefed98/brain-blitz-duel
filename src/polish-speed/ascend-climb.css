@@ -78,7 +78,7 @@
 @keyframes ascend-chevrons { 0%, 62% { opacity: 1; } 86%, 100% { opacity: 0; } }
 @keyframes ascend-ink { 0% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes ascend-flag { 0% { opacity: 0; transform: translateY(48px); } 20% { opacity: 1; } 46%, 68% { transform: translateY(23px); } 100% { transform: none; } }
-[data-reduced-effects] :is(.ascend-field, .ascend-box) * { animation: none !important; transition: none !important; }
+:is([data-battery-saver], [data-reduced-effects]) :is(.ascend-field, .ascend-box) * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   :is(.ascend-field, .ascend-box) * { animation: none !important; transition: none !important; }
 }
