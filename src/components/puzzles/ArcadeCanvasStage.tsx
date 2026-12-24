@@ -224,6 +224,12 @@ interface Props<S, C> {
  * at most one k = 7 event a tick (only when the payload changes), checkpoints,
  * drafts every 500 ms and an automatic submit when the sim says it is over.
  */
+/** The view3dFill views that take the canvas as they are given it (Crazy Golf, Home Run and Curl Champ set their own width). */
+const COLUMN_FILLS: ReadonlySet<string> = new Set(["racing"]);
+/** Whether this 3D fill canvas is laid over the computer layout's play area (placeThreeFill). */
+const columnFill = (host: HTMLElement | null, node: HTMLElement): boolean =>
+  host?.dataset["layout"] === "desktop" && node.dataset["threeFill"] !== undefined && COLUMN_FILLS.has(node.dataset["threeView"] ?? "");
+
 /**
  * Lays the 3D fill canvas (view3dFill) over the play screen from the world's slot to the screen's foot, full width, and
  * notes the world box's place in it (data-box). Writes only when the geometry changes. Display only.
@@ -243,7 +249,21 @@ function placeThreeFill(host: HTMLElement, world: HTMLElement | null): void {
     node.style.top = `${top}px`;
     node.style.height = `${height}px`;
   }
-  const box = `${Math.round(worldBox.left - hostBox.left)},${Math.round(worldBox.top - slotBox.top)}`;
+  // On a computer (24 Dec 2026) the picture fills the play area between the rail and the room panel (the play screen's own padding), so a
+  // camera centred on the canvas is centred on the world. Only for a view that doesn't place its own canvas; a phone's is as before.
+  let left = 0;
+  if (columnFill(host, node)) {
+    const key = `${Math.round(hostBox.width)}|${Math.round(worldBox.left)}`;
+    if (node.dataset["columnAt"] !== key) {
+      node.dataset["columnAt"] = key;
+      const pad = getComputedStyle(host);
+      const from = Math.round(parseFloat(pad.paddingLeft) || 0);
+      node.style.left = `${from}px`;
+      node.style.width = `${Math.max(1, Math.round(hostBox.width - from - (parseFloat(pad.paddingRight) || 0)))}px`;
+    }
+    left = parseFloat(node.style.left) || 0;
+  }
+  const box = `${Math.round(worldBox.left - hostBox.left - left)},${Math.round(worldBox.top - slotBox.top)}`;
   if (node.dataset["box"] !== box) node.dataset["box"] = box;
 }
 
@@ -676,8 +696,10 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     }
     node.dataset["bleedL"] = String(l);
     node.dataset["bleedR"] = String(r);
-    node.style.left = l ? `${-l}px` : "";
-    node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
+    if (!columnFill(fillHostRef.current ?? null, node)) {
+      node.style.left = l ? `${-l}px` : "";
+      node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
+    }
     node.style.borderRadius = l || r ? "0" : "";
     box.style.overflow = l || r || propsRef.current.overlayBelowWorld ? "visible" : "";
     if (shadeL.current) shadeL.current.style.width = `${l}px`;

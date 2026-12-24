@@ -1,7 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { AppWordmark } from "@/components/brand/AppWordmark";
-import { GameIntroExample } from "@/components/duel/GameParts";
 import { RoomMomentFx } from "@/components/duel/RoomMomentFx";
 import { CardSlot, GoldRule, ShowPrepare, type ShowSeat } from "@/components/moments/show";
 import { Button, LiveTag, Medal, StageBackdrop } from "@/design/components";
@@ -17,7 +16,7 @@ import { roundMomentSpec } from "@/lib/fx/roomMoments";
 import { closeFinish, scenePlan } from "@/lib/fx/showTimings";
 import { miniWidthFor } from "@/design/identity/card/rules";
 import { useReducedMotion } from "@/lib/motion";
-import type { TvCards, TvView } from "@/lib/tv/tv";
+import { TV_LOST_LINE, type TvCards, type TvView } from "@/lib/tv/tv";
 import { TV_MOMENT_FADE_MS, tvMomentKey, tvMomentOf, type TvMoment } from "@/lib/tv/tvShow";
 import {
   TV_COL_GAP,
@@ -44,6 +43,7 @@ import {
   type TvBoardKind,
 } from "@/lib/tv/tvLayout";
 
+import { TvIntroStill } from "./TvIntroStill";
 import { TvJoinQr } from "./TvJoinQr";
 import { useTvSound } from "./useTvSound";
 import { useTvLive } from "./useTvLive";
@@ -77,6 +77,7 @@ export function TvScreen({
   onSoundOn,
   clock,
   loadReplay,
+  lost = false,
 }: {
   view: TvView;
   nowMs: number;
@@ -89,6 +90,8 @@ export function TvScreen({
   clock?: () => number;
   /** The round winner's replay for the results moment (tvReplayFn); absent: no replay (a check's still). */
   loadReplay?: (round: number) => Promise<ReplayRound | null>;
+  /** The last few polls got no answer: what's shown may be old, and the header says so (24 Dec 2026). */
+  lost?: boolean;
 }) {
   const looks = useMemo(
     () => resolvePlayerLooks(view.players.map((p) => ({ player_slot: p.slot, colour: p.colour, icon: p.icon }))),
@@ -127,7 +130,7 @@ export function TvScreen({
               {m === "prepare" ? (
                 onSoundOn && !soundOn ? <div className="tv-sound-float">{sound}</div> : null
               ) : (
-                <Header view={l.view} moment={m} nowMs={nowMs} extra={onSoundOn && !soundOn ? sound : null} />
+                <Header view={l.view} moment={m} nowMs={nowMs} lost={lost} extra={onSoundOn && !soundOn ? sound : null} />
               )}
               <main className="tv-body" data-tv-body={m}>
                 <Moment {...draw(l.view, m)} landAt={winnerLanding(l.view)} />
@@ -201,7 +204,7 @@ function Layer({ leaving, className, children }: { leaving: boolean; className: 
 
 /* ------------------------------------------------------------------ the header strip */
 
-function Header({ view, moment, nowMs, extra }: { view: TvView; moment: TvMoment; nowMs: number; extra?: ReactNode }) {
+function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: TvMoment; nowMs: number; lost: boolean; extra?: ReactNode }) {
   const host = APP_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
   const playing = view.status === "in_progress";
   // The game's name is the intro's own title, so the line over it gives the round alone (rooms audit F20, 24 Dec 2026).
@@ -228,7 +231,13 @@ function Header({ view, moment, nowMs, extra }: { view: TvView; moment: TvMoment
           <span data-tv-context className="tv-context">
             {context}
           </span>
-          {playing && (view.phase === "puzzle" || view.phase === "reveal") ? <LiveTag /> : null}
+          {lost ? (
+            <span data-tv-lost="" role="status" className="tv-lost">
+              {TV_LOST_LINE}
+            </span>
+          ) : playing && (view.phase === "puzzle" || view.phase === "reveal") ? (
+            <LiveTag />
+          ) : null}
         </div>
         <h1 className="tv-title">{titleOf(view, moment)}</h1>
       </div>
@@ -410,6 +419,9 @@ function RoundTitleMoment({ view }: { view: TvView }) {
   );
 }
 
+/** Its own chunk: the demo brings the game's code, which only an intro needs. */
+const TvIntroPicture = lazy(() => import("./TvIntroPicture"));
+
 /** The game's intro while the phones read it: its still (or demo frame), the goal and how to play. */
 function IntroMoment({ view }: { view: TvView }) {
   const type = view.game?.type as PuzzleType | undefined;
@@ -422,10 +434,13 @@ function IntroMoment({ view }: { view: TvView }) {
   const category = puzzleInfo(type).category;
   return (
     <section data-tv-moment="intro" className="tv-moment tv-intro" data-category={category}>
-      <div className="tv-intro-still" aria-hidden="true">
-        <div className="tv-intro-still-in" data-skin-off="">
-          <GameIntroExample type={type} />
-        </div>
+      <div className="tv-intro-still" data-skin-off="" aria-hidden="true">
+        {/* What the phones show: the game's demo, its still until then (or alone, if the demo can't be drawn). */}
+        <ReplayBoundary key={type} fallback={<TvIntroStill type={type} />}>
+          <Suspense fallback={<TvIntroStill type={type} />}>
+            <TvIntroPicture type={type} />
+          </Suspense>
+        </ReplayBoundary>
       </div>
       <div className="tv-intro-text">
         <p className="tv-intro-label">Goal</p>

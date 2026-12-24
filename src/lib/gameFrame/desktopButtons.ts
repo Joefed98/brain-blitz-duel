@@ -29,11 +29,12 @@ export interface HintRule {
 }
 
 export type DesktopButtons =
-  | { mode: "hide"; pad: "arrows" | "pad"; when: "keys" | "desktop"; how: string }
+  | { mode: "hide"; pad: "arrows" | "pad"; when: "keys" | "desktop"; how: string; /** Its other buttons' keys (Undo and Reset stay on screen). */ hints?: readonly HintRule[] }
   | { mode: "keep"; hints: readonly HintRule[]; note?: string };
 
-const Z = { match: /^undo$/i, key: "Z" } as const;
-const R = { match: /^reset$/i, key: "R" } as const;
+// The word, and the word with its cost beside it ("Undo free", "Reset (free)").
+const Z = { match: /^undo(\s*\(?free\)?)?$/i, key: "Z" } as const;
+const R = { match: /^reset(\s*\(?free\)?)?$/i, key: "R" } as const;
 const ENTER = (re: RegExp): HintRule => ({ match: re, key: "Enter" });
 const BACK = (re: RegExp): HintRule => ({ match: re, key: "⌫" });
 
@@ -41,9 +42,9 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   // Direction-only pads: hidden on a computer.
   burst: { mode: "hide", pad: "pad", when: "keys", how: "← → / A D hold to move, Space fires; the mouse clicks the arena to fire but moves only with the pad, so the Mouse scheme (keys off) keeps it" },
   maze: { mode: "hide", pad: "arrows", when: "desktop", how: "← → ↑ ↓ / WASD move; or drag on the board" },
-  gravity: { mode: "hide", pad: "arrows", when: "keys", how: "← → ↑ ↓ / WASD tilt; the pad was its only mouse control, so the Mouse scheme (keys off) keeps it" },
-  iceslide: { mode: "hide", pad: "arrows", when: "desktop", how: "← → ↑ ↓ / WASD slide; or drag-flick on the board" },
-  push: { mode: "hide", pad: "arrows", when: "desktop", how: "← → ↑ ↓ / WASD step; or drag-flick on the board" },
+  gravity: { mode: "hide", pad: "arrows", when: "keys", how: "← → ↑ ↓ / WASD tilt; the pad was its only mouse control, so the Mouse scheme (keys off) keeps it", hints: [{ match: /^undo\b/i, key: "Z" }, { match: /^reset\b/i, key: "R" }] },
+  iceslide: { mode: "hide", pad: "arrows", when: "desktop", how: "← → ↑ ↓ / WASD slide; or drag-flick on the board", hints: [{ match: /^undo\b/i, key: "Z" }, { match: /^reset\b/i, key: "R" }] },
+  push: { mode: "hide", pad: "arrows", when: "desktop", how: "← → ↑ ↓ / WASD step; or drag-flick on the board", hints: [{ match: /^undo\b/i, key: "Z" }, { match: /^reset\b/i, key: "R" }] },
   // Choice pads: kept, with key hints.
   curling: { mode: "keep", hints: [{ match: /\bIn$/, key: "I" }, { match: /\bOut$/, key: "O" }, ENTER(/^throw$/i)] },
   homerun: { mode: "keep", hints: [], note: "no buttons since homerunRev 9 (23 Dec 2026): the swipe is the swing" },
@@ -68,13 +69,13 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   spotdiff: { mode: "keep", hints: [{ match: /^next/i, key: "N" }] },
   symscan: { mode: "keep", hints: [ENTER(/^submit$/i)] },
   bridges: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
-  roundtrip: { mode: "keep", hints: [{ match: /^undo leg$/i, key: "Z" }, { match: /^clear$/i, key: "R" }] },
+  roundtrip: { mode: "keep", hints: [{ match: /^undo( leg)?$/i, key: "Z" }, { match: /^clear$/i, key: "R" }] },
   fences: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
-  queens: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
+  queens: { mode: "keep", hints: [Z, R] },
   pipes: { mode: "keep", hints: [{ match: /\bundo$/i, key: "Z" }, { match: /\breset\b/i, key: "R" }] },
-  shikaku: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
-  lightup: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
-  nonogram: { mode: "keep", hints: [], note: "Fill / Cross, Undo and Reset have no key (mouse only)" },
+  shikaku: { mode: "keep", hints: [Z, R] },
+  lightup: { mode: "keep", hints: [Z, R] },
+  nonogram: { mode: "keep", hints: [Z, R], note: "Fill / Cross have no key: Space turns a cell through both" },
   fillomino: { mode: "keep", hints: [{ match: /^eraser$/i, key: "0" }], note: "1–9 are the labels on their buttons: no hint" },
   flood: { mode: "keep", hints: [{ row: "colours", key: "", nth: true }] },
   minesweeper: { mode: "keep", hints: [{ match: /reveal|flag/i, key: "F" }], note: "F switches between Reveal and Flag" },
@@ -89,7 +90,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   kakuro: { mode: "keep", hints: [{ match: /^pencil$/i, key: "P" }, BACK(/^clear$/i)], note: "1–9 are the labels on their buttons: no hint" },
   measure: { mode: "keep", hints: [{ match: /^fill$/i, key: "F" }, { match: /^empty$/i, key: "E" }, R] },
   numline: { mode: "keep", hints: [ENTER(/^place$/i)] },
-  blockparty: { mode: "keep", hints: [Z, R] },
+  blockparty: { mode: "keep", hints: [R], note: "no Undo since the connector pieces: a piece is lifted off the board instead" },
   laser: { mode: "keep", hints: [{ match: /^fire$/i, key: "Space" }, R] },
   // Snap (Dec 2026): the one TAP pad; Space taps (DESKTOP_KEYS, Enter too).
   snap: { mode: "keep", hints: [{ match: /^tap\b/i, key: "Space" }] },
@@ -105,6 +106,11 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   // Word Thief (Dec 2026): as Nucleus, Clear / Done / Enter.
   wordthief: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
   codebreaker: { mode: "keep", hints: [BACK(/^lift$/i), ENTER(/^check$/i)], note: "1–8 pick a colour on the tray, which is not a pad: no hint" },
+  // The December games (24 Dec 2026).
+  blueprint: { mode: "keep", hints: [Z, BACK(/^remove$/i), ENTER(/^check$/i)] },
+  untangle: { mode: "keep", hints: [Z, R] },
+  sprint: { mode: "keep", hints: [], note: "the two thumb halves draw nothing: the keys are in the Controls list (F / J or ← →, Space, S)" },
+  vertigo: { mode: "keep", hints: [], note: "the strip is a thumb's own; the keys are in the Controls list (← → / A D, Space, Shift)" },
 };
 
 export function desktopButtonsOf(type: string | undefined): DesktopButtons | null {
@@ -122,14 +128,14 @@ export function hiddenPadFor(type: string | undefined, scheme: ControlScheme | n
 
 /** Whether key hints show: a computer with the keys on. */
 export function keyHintsOn(type: string | undefined, scheme: ControlScheme | null): boolean {
-  return scheme === "keys" && desktopButtonsOf(type)?.mode === "keep";
+  const line = desktopButtonsOf(type);
+  return scheme === "keys" && (line?.mode === "keep" || Boolean(line?.hints?.length));
 }
 
 /** The key for one button, or null. `text` is its text or aria-label, `row` its `data-game-controls` row, `index` its place in that row. */
 export function hintFor(type: string | undefined, text: string, row: string, index: number): string | null {
   const line = desktopButtonsOf(type);
-  if (!line || line.mode !== "keep") return null;
-  for (const rule of line.hints) {
+  for (const rule of line?.hints ?? []) {
     if (rule.row !== undefined && rule.row !== row) continue;
     const key = rule.nth ? String(index + 1) : rule.match && rule.match.test(text) ? rule.key : null;
     if (key === null) continue;

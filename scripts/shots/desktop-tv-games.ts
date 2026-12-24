@@ -9,10 +9,12 @@
  *
  *   bun scripts/shots/desktop-tv-games.ts --what=intro --out=<dir> [--part=k/n] [ids…]
  */
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { chromium, type Page } from "playwright";
 
+import { bundledIntroDemo } from "../../src/lib/duel/bundledDemos";
 import { ACTIVE_PUZZLE_TYPES } from "../../src/lib/duel/catalogue";
+import { pickIntroDemo, type IntroDemoRow } from "../../src/lib/duel/introDemo.functions";
 import { buildTvView } from "../../src/lib/tv/tv.server";
 import { tvStageScale } from "../../src/lib/tv/tvLayout";
 import { chromiumPath, puzzleFor } from "../arcade-viewport-lib";
@@ -149,6 +151,18 @@ async function shoot(page: Page, spec: Spec, count: number, order: string[], fil
   console.log(file);
 }
 
+/** The intro demos recorded in the repo (scripts/fixtures/*-demos.json), standing in for the saved rows. */
+const DEMOS: IntroDemoRow[] = [];
+const collect = (v: unknown): void => {
+  if (!v || typeof v !== "object") return;
+  const row = v as Partial<IntroDemoRow>;
+  if (typeof row.game_type === "string" && row.puzzle && row.input_log) DEMOS.push(row as IntroDemoRow);
+  else Object.values(v).forEach(collect);
+};
+if (what === "intro") for (const f of readdirSync("scripts/fixtures").filter((n) => /-demos.*\.json$/.test(n))) collect(JSON.parse(readFileSync(`scripts/fixtures/${f}`, "utf8")));
+/** The demo the server would send: a saved row that plays on today's stamp, else the one bundled with the app. */
+const demoFor = (type: string) => DEMOS.filter((d) => d.game_type === type).map((d) => pickIntroDemo(type, d, null)).find(Boolean) ?? pickIntroDemo(type, null, bundledIntroDemo(type));
+
 mkdirSync(out, { recursive: true });
 const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-tv-games-${what}-${partK}`, buildId: "desktop-tv-games" });
 const browser = await chromium.launch({ executablePath: chromiumPath() });
@@ -205,7 +219,13 @@ try {
             await page.evaluate((v) => ((window as unknown as { __harnessTv?: unknown }).__harnessTv = v), view({ status: "in_progress", phase: "puzzle", round: at, finished: () => at - 1, at: 9000, show: "live" }, Date.now() - 9000, counts[0]!, ord) as never);
             await page.waitForSelector('[data-tv-show="live"]', { timeout: 15_000 });
           }
+          if (what === "intro")
+            await page.evaluate(([t, d]) => {
+              const h = (window as unknown as { __harness: { demos?: Record<string, unknown> } }).__harness;
+              (h.demos ??= {})[t as string] = d;
+            }, [type, demoFor(type)] as [string, unknown]);
           await shoot(page, spec, counts[0]!, ord, `tv-${what}-${type}`, errors);
+          if (what === "intro") console.log(`  picture: ${await page.evaluate(() => document.querySelector("[data-tv-picture]")?.getAttribute("data-tv-picture") ?? "still")}`);
         } catch (e) {
           console.log(`FAILED ${type}: ${String(e).slice(0, 200)}`);
         }
