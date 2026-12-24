@@ -45,10 +45,12 @@ import { fk10Hero, fk10KeeperJoints } from "@/lib/arcade/freekickV10.pose";
 import { FREEKICK_REV_10, FK8_AIM, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_OVER, FK8_SETTLE, fk8KickOf, fk8Settings, type Fk8State } from "@/lib/arcade/freekickV8";
 import { drawFreekickV8, fk8Layer } from "@/lib/arcade/freekickV8.renderer";
 import { FK8_W, fk8Camera, fk8PxPerMetre, fk8View } from "@/lib/arcade/freekickV8.view";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import type { ThreeView, ThreeViewModule } from "../view";
 import { FK3D_GLOVE_X, FK3D_GLOVE_Y, FK3D_KEEPER_Z, fk3dLayout, type Fk3dFigure } from "./freekick3dLayout";
+import { SkinnedBall } from "./skins3d";
 import { basePose, canvasTex, glowSprite, kit, makeFigure, rng, runPose, setFigure, std, wallPose, type Figure, type Joints } from "./sports3dKit";
 
 const POST = FK8_GOAL_HALF_W / 1000;
@@ -243,6 +245,7 @@ class FreekickView implements ThreeView<Fk8State> {
   private readonly heroNo: Mesh;
   private readonly ball: Mesh;
   private readonly ballGlow: Sprite;
+  private readonly skin: SkinnedBall;
   private readonly hoop: Group;
   private readonly hoopRim: Mesh;
   private readonly hoopStuds: Mesh[] = [];
@@ -475,6 +478,7 @@ class FreekickView implements ThreeView<Fk8State> {
     W.add(this.ball);
     this.ballGlow = glowSprite("#FFFFFF", 0.5, 0.3); // design-lint-ignore: 3D game art (ball)
     W.add(this.ballGlow);
+    this.skin = new SkinnedBall(this.ball, 1, host.software);
 
     // Rain (Hard) and the corner flag (Expert's wind).
     const rr = rng(23);
@@ -522,6 +526,7 @@ class FreekickView implements ThreeView<Fk8State> {
     if (s.shot || s.fly) this.ball.rotation.set(-lay.ball.z * 2.2, lay.ball.x * 1.4 + (s.fly ? (s.tick - s.kickTick) * s.fly.spin * -0.0006 : 0), 0);
     this.ballGlow.position.copy(this.ball.position);
     this.ballGlow.visible = !(lay.saved && settled) && !s.fly;
+    this.skin.follow(0.01, nowMs);
 
     // The hoop: its size is the kick's; it flares on a top bin.
     const hk = `${lay.hoop.x}:${lay.hoop.y}:${lay.hoop.r}`;
@@ -683,7 +688,13 @@ class FreekickView implements ThreeView<Fk8State> {
     }
   }
 
+  /** The player's own football (skins3d.ts): the same place, size and turn as the default's. */
+  setLook(look: GameLook): void {
+    this.skin.wear(look.skin);
+  }
+
   dispose(): void {
+    this.skin.dispose();
     this.disposeLights();
     for (const t of this.textures) t.dispose();
     this.host.dispose();

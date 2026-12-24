@@ -31,7 +31,7 @@ it up is in `docs/three-engine.md`.
 ```
 
 Each takes `--check` (renders again and compares with the master) and `--samples=N --scale=S --out=<folder>` for a quick
-look. Then, in this order:
+look; `shop_frames.py --publish` writes the app's frame files again from the masters. Then, in this order:
 
 ```bash
 bun scripts/cosmetic-redraws.ts
@@ -55,8 +55,10 @@ base plus layers is exactly the lit render, and only opacity ever changes. The m
 
 - The name side is held dark in the app's own markup (`HOLD` in `scripts/cosmetic-redraws/v3/showpieces.ts`), whatever
   the art does; `card-art-fit-check` measures it.
-- A frame stands wholly inside the card: a match's card is cut off at its own edge, so `shop_frames.fit()` moves the
-  corners, rails and crest in until nothing is past it.
+- A frame keeps its rails on the card's edge. A match's card is cut off at that edge, so `shop_frames.fit()` brings the
+  corners and crests in until nothing is lost there (Bronze's corner plates and Surge's spray run past it on purpose).
+- A crest never costs the player a line: `DEPTH` holds how far each may hang into the card, so the title and number
+  still fit (`miniLayers` in `src/design/identity/card/rules.ts`).
 - A skin is a look on the piece the game already draws: same size, same place, nothing in a sim.
 - Every scene uses a fixed seed.
 
@@ -65,3 +67,50 @@ base plus layers is exactly the lit render, and only opacity ever changes. The m
 Event Horizon, Maple Dusk, Firebird and Twin Currents are drawn wherever an item of their kind is, but nothing offers
 them: `docs/art/wave-5/catalogue.json` lists them with no price, rarity or source, and the database's catalogue doesn't
 hold them. Placing them is an economy change for another session.
+
+## What each item weighs
+
+Before is the item it replaces; every picture is a WebP under 80 KB. A player loads only the looks on screen, and phones
+keep them.
+
+| Item | Before | Now | Change |
+| --- | ---: | ---: | ---: |
+| `card-art.grid` | 30.9 KB | 124.5 KB | +93.6 KB |
+| `card-art.circuit` | 45.4 KB | 86.6 KB | +41.2 KB |
+| `card-art.dots` | 112.9 KB | 60.7 KB | -52.2 KB |
+| `card-art.tier.charge` | 18.8 KB | 42.9 KB | +24.1 KB |
+| `card-art.tier.surge` | 30.0 KB | 60.4 KB | +30.4 KB |
+| `card-art.emerald` | 40.2 KB | 36.1 KB | -4.1 KB |
+| `card-art.lava` | 39.3 KB | 35.8 KB | -3.4 KB |
+| `card-art.neon-city` | 24.4 KB | 62.0 KB | +37.6 KB |
+| `card-art.frost` | 50.3 KB | 68.0 KB | +17.8 KB |
+| `card-art.static` | 131.8 KB | 49.9 KB | -81.9 KB |
+| `card-art.neon-pulse` | 42.9 KB | 23.3 KB | -19.6 KB |
+| `card-art.event-horizon` | 0.0 KB | 88.2 KB | +88.2 KB |
+| `card-art.maple-dusk` | 0.0 KB | 40.5 KB | +40.5 KB |
+| `frame.bronze` | 23.4 KB | 53.5 KB | +30.1 KB |
+| `frame.silver` | 24.3 KB | 49.1 KB | +24.8 KB |
+| `frame.gold` | 34.9 KB | 48.8 KB | +13.8 KB |
+| `frame.obsidian` | 22.3 KB | 85.2 KB | +62.9 KB |
+| `frame.diamond` | 35.7 KB | 95.0 KB | +59.4 KB |
+| `frame.neon-circuit` | 40.5 KB | 100.4 KB | +59.8 KB |
+| `frame.s1-surge` | 44.8 KB | 85.1 KB | +40.3 KB |
+| `frame.championship` | 49.6 KB | 81.7 KB | +32.1 KB |
+| `frame.firebird` | 0.0 KB | 93.0 KB | +93.0 KB |
+| `name-colour.chrome` | 0.8 KB | 0.9 KB | +0.1 KB |
+| `name-colour.sapphire` | 1.3 KB | 5.1 KB | +3.8 KB |
+| `name-colour.amethyst` | 1.1 KB | 4.7 KB | +3.6 KB |
+| `name-colour.neon-red` | 1.7 KB | 0.7 KB | -1.0 KB |
+| `name-colour.electric-orange` | 2.8 KB | 0.9 KB | -1.9 KB |
+| `celebration.spotlight` | 11.1 KB | 42.4 KB | +31.3 KB |
+| `celebration.fireworks` | 35.8 KB | 86.4 KB | +50.6 KB |
+| `celebration.shockwave` | 20.7 KB | 61.4 KB | +40.8 KB |
+| `celebration.circuit` | 22.5 KB | 56.5 KB | +34.0 KB |
+| `avatar-accessory.neon-bolt` | 3.6 KB | 3.9 KB | +0.3 KB |
+| `reaction.captains-calls` | 10.6 KB | 21.7 KB | +11.2 KB |
+| `tile-style.circuit-trace` | 10.5 KB | 10.6 KB | +0.1 KB |
+| `card-back.twin-currents` | 0.0 KB | 42.7 KB | +42.7 KB |
+| `avatar-finish.carbon (per avatar)` | 10.1 KB | 13.8 KB | +3.7 KB |
+| `avatar-finish.neon-glow (per avatar)` | 23.6 KB | 31.2 KB | +7.6 KB |
+| Total, items above except avatars | 965 KB | 1809 KB | +844 KB |
+| Carbon and Neon Glow, every avatar | 1133 KB | 1505 KB | +373 KB |

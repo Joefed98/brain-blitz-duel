@@ -51,6 +51,7 @@ import {
   SRGBColorSpace,
   TorusGeometry,
   Vector3,
+  type BufferGeometry,
   type Material,
   type Texture,
 } from "three";
@@ -84,6 +85,7 @@ import { POOL_PRESENT, drawPoolHudV6, notePoolFrame, poolLeftToPot, poolLossDim,
 import { POOL_TURNS } from "@/lib/arcade/poolTurn";
 import { poolEndView, poolForBlack, poolShotPocket } from "@/lib/arcade/poolEnd";
 import { poolTrails } from "@/lib/arcade/poolEnd.renderer";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import { project, type CameraMatrices } from "../projection";
@@ -109,6 +111,7 @@ import {
   pool3dUnits,
   type PoolFrame,
 } from "./pool3dLayout";
+import { isPixelPool, PIXEL_COLOURS, pixelBallGeometry } from "./skins3d";
 
 const M = POOL3D_M;
 const RD = POOL3D_DRAW_R;
@@ -722,6 +725,7 @@ interface BallMesh {
   mesh: Mesh;
   shadow: Mesh;
   shown: number;
+  pixel: boolean;
   last: { x: number; y: number } | null;
   /** How it lies at rest: poolRev 9's turns (poolTurn.ts) go on top of it. */
   base: Quaternion;
@@ -843,13 +847,32 @@ class PoolView implements ThreeView<PoolState> {
     }
   }
 
+  /** Pixel Pool (skins3d.ts): the whole set in cubes, each inside its ball's own sphere. */
+  private pixel = false;
+  private readonly pixelGeos = new Map<number, BufferGeometry>();
+  private pixelGeo(n: number): BufferGeometry {
+    let g = this.pixelGeos.get(n);
+    if (!g) {
+      g = pixelBallGeometry(n, PIXEL_COLOURS[n > 8 ? n - 8 : n] ?? "#888888", RD);
+      this.pixelGeos.set(n, g);
+      this.owned.push(g);
+    }
+    return g;
+  }
+
+  /** The player's own set (display only): the same balls in the same places at the same size. */
+  setLook(look: GameLook): void {
+    this.pixel = isPixelPool(look.skin);
+  }
+
   /** The ball mesh for a sim id (made on first use), its face the shown number for the player's set. */
   private ball(id: number, set: number): BallMesh {
     const shown = poolShownId(id, set);
     let b = this.balls.get(id);
-    if (b && b.shown === shown) return b;
+    const pixel = this.pixel;
+    if (b && b.shown === shown && b.pixel === pixel) return b;
     let tex = this.ballTex.get(shown);
-    if (!tex) {
+    if (!tex && !pixel) {
       tex = ballTex(shown);
       this.ballTex.set(shown, tex);
       this.owned.push(tex);
@@ -858,8 +881,8 @@ class PoolView implements ThreeView<PoolState> {
       this.host.scene.remove(b.mesh, b.shadow);
       (b.mesh.material as Material).dispose();
     }
-    const mat = new MeshPhysicalMaterial({ map: tex, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0 });
-    const mesh = new Mesh(this.ballGeo, mat);
+    const mat = new MeshPhysicalMaterial(pixel ? { vertexColors: true, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0 } : { map: tex ?? null, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0 });
+    const mesh = new Mesh(pixel ? this.pixelGeo(shown) : this.ballGeo, mat);
     mesh.castShadow = !this.host.software;
     mesh.quaternion.copy(baseTurn(shown));
     const shadow = new Mesh(new PlaneGeometry(RD * 3.2, RD * 3.2), new MeshBasicMaterial({ map: this.shadowT, transparent: true, opacity: 0.7, depthWrite: false }));
@@ -867,7 +890,7 @@ class PoolView implements ThreeView<PoolState> {
     shadow.renderOrder = 1;
     this.host.scene.add(mesh, shadow);
     if (this.host.software) liteMaterials(mesh);
-    b = { mesh, shadow, shown, last: null, base: mesh.quaternion.clone() };
+    b = { mesh, shadow, shown, pixel, last: null, base: mesh.quaternion.clone() };
     this.balls.set(id, b);
     return b;
   }

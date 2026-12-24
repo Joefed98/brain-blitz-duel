@@ -80,13 +80,16 @@ import {
 import { CURL_PRESENT } from "@/lib/arcade/curling.renderer";
 import { curlEndView, curlHallFrame, curlStoneTurn } from "@/lib/arcade/curlingHall.renderer";
 import { CURL_RAIL_Z } from "@/lib/arcade/curlingView";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 import { applyToThreeCamera, createHost, type ThreeHost } from "../host";
+import { liteMaterials } from "../lighting";
 import { loadProps, type Prop, type PropSet } from "../loader";
 import { cameraMatrices, mul, project, type CameraMatrices, type Mat4 } from "../projection";
 import type { ThreeView } from "../view";
 import { CURL3D_STONE_R, CURL3D_TEE } from "./curling3dLayout";
 import { CURLING_3D_URL } from "./curling3d.data";
+import { glacierStone, isGlacier } from "./skins3d";
 import { Glows, glowTexture, rng, shafts, type Owned } from "./sportsLiveKit";
 
 const CROWD_URL = "/3d/curling/crowd.webp";
@@ -469,6 +472,10 @@ const STONES = 20;
 export class CurlArena implements ThreeView<CurlingState> {
   private readonly owned: Owned = [];
   private readonly ice: Ice;
+  /** The Glacier stones (skins3d.ts), built when a player first has them on. */
+  private glacier: { body: InstancedMesh; cap: InstancedMesh } | null = null;
+  private icy = false;
+  private stone!: { geometry: BufferGeometry; body: BufferGeometry; cap: BufferGeometry; mats: Material[] };
   private readonly crowd: Crowd;
   private readonly glows: Glows;
   private readonly hazy: ReturnType<typeof shafts>;
@@ -608,6 +615,7 @@ export class CurlArena implements ThreeView<CurlingState> {
     const stoneMats = mats.map(plain);
     this.body = new InstancedMesh(only((n) => n !== "cap"), stoneMats, STONES);
     this.cap = new InstancedMesh(only((n) => n === "cap"), stoneMats, STONES);
+    this.stone = { geometry: st.geometry, body: this.body.geometry, cap: this.cap.geometry, mats };
     const c = new Color();
     for (let i = 0; i < STONES; i++) this.cap.setColorAt(i, c);
     for (const q of [this.body, this.cap]) {
@@ -832,12 +840,18 @@ export class CurlArena implements ThreeView<CurlingState> {
     const gold = new Color("#ffb21c"); // design-lint-ignore: 3D game art (the handles)
     const crimson = new Color("#e8182c"); // design-lint-ignore: 3D game art (the handles)
     let n = 0;
+    // The stones drawn as they were dealt, and the player's own in ice when they have it on.
+    const ice = this.icy ? this.glacier : null;
+    let plainN = 0;
+    let icyN = 0;
     const put = (x: number, y: number, mine: boolean, turn: number) => {
       if (n >= STONES) return;
       const p = at(mx(x), mz(y));
-      this.body.setMatrixAt(n, M.compose(p, Q.setFromAxisAngle(UP, Math.PI - turn), S));
-      this.cap.setMatrixAt(n, M);
-      this.cap.setColorAt(n, mine ? gold : crimson);
+      const [body, cap] = ice && mine ? [ice.body, ice.cap] : [this.body, this.cap];
+      const i = ice && mine ? icyN++ : plainN++;
+      body.setMatrixAt(i, M.compose(p, Q.setFromAxisAngle(UP, Math.PI - turn), S));
+      cap.setMatrixAt(i, M);
+      cap.setColorAt(i, mine ? gold : crimson);
       this.shades.setMatrixAt(n, M.compose(p.setY(0.001), Q.identity(), new Vector3(CURL3D_STONE_R * 4.4, 1, CURL3D_STONE_R * 4.4)));
       n++;
     };
@@ -847,7 +861,14 @@ export class CurlArena implements ThreeView<CurlingState> {
     if (wait) put(wait.x, wait.y, true, next);
     let m = n;
     if (soft && hero && shot === "throw") this.shades.setMatrixAt(m++, M.compose(at(mx(hero.x) - 0.25, mz(hero.y) - (held ? 0.9 : -0.5), 0.0012), Q.identity(), new Vector3(1.7, 1, 1.5)));
-    this.body.count = this.cap.count = n;
+    this.body.count = this.cap.count = plainN;
+    if (this.glacier) {
+      const { body, cap } = this.glacier;
+      body.count = cap.count = icyN;
+      body.visible = cap.visible = icyN > 0;
+      body.instanceMatrix.needsUpdate = cap.instanceMatrix.needsUpdate = true;
+      if (cap.instanceColor) cap.instanceColor.needsUpdate = true;
+    }
     this.shades.count = m;
     this.body.instanceMatrix.needsUpdate = this.cap.instanceMatrix.needsUpdate = this.shades.instanceMatrix.needsUpdate = true;
     this.cap.instanceColor!.needsUpdate = true;
@@ -1000,6 +1021,28 @@ export class CurlArena implements ThreeView<CurlingState> {
 
   overlay(ctx: CanvasRenderingContext2D, state: Readonly<CurlingState>, size: CanvasSize): void {
     CURL_PRESENT.overlay?.(ctx, state as CurlingState, size);
+  }
+
+  /** The player's own stones (skins3d.ts): the same stone to the vertex, in ice; the other side's stay granite. */
+  setLook(look: GameLook): void {
+    this.icy = isGlacier(look.skin);
+    if (!this.icy || this.glacier) return;
+    const { body, cap, mats } = this.stone;
+    const made = glacierStone(body, mats, this.owned);
+    const soft = this.host.software;
+    const ice = new InstancedMesh(made.geometry, made.body, STONES);
+    const handle = new InstancedMesh(cap, mats.map(() => made.handle), STONES);
+    for (const q of [ice, handle]) {
+      q.castShadow = q.receiveShadow = !soft;
+      q.frustumCulled = false;
+      this.host.scene.add(q);
+      this.owned.push(q);
+    }
+    if (soft) {
+      liteMaterials(ice);
+      liteMaterials(handle);
+    }
+    this.glacier = { body: ice, cap: handle };
   }
 
   dispose(): void {

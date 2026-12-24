@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { V2Art } from "../v2/compose";
+import { SHOP_CARD_ARTS } from "./shop-dec24";
 
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
 const ROOT = join(import.meta.dir, "../../..");
@@ -52,8 +53,8 @@ export interface Showpiece {
 }
 
 /** flicker: on in a stutter, then a hum; breathe: a slow swell; beat: a heartbeat; cycle: phases cross-faded in turn;
- *  blink: a warning lamp, on briefly; steady: always on. */
-export type Motion = "flicker" | "breathe" | "beat" | "cycle" | "blink" | "steady" | "twinkle" | "glint";
+ *  blink: a warning lamp, on briefly; steady: always on; chase: lit one after another, each falling to a low glow. */
+export type Motion = "flicker" | "breathe" | "beat" | "cycle" | "blink" | "steady" | "twinkle" | "glint" | "chase";
 
 export const V3_SHOWPIECES: Record<string, Showpiece> = {
   "card-art.neon-circuit": { key: "nc", layers: ["cyan", "mag"], shine: true },
@@ -65,69 +66,50 @@ export const V3_SHOWPIECES: Record<string, Showpiece> = {
  * Step 2's live arts (Joe, 4 Dec 2026: every card art to the Galaxy standard, alive), rendered the same way
  * (scripts/identity-art/card_live.py):
  *  - Neon Wave: each tube flickers on in turn and hums; current runs along each.
- *  - Neon Pulse: the heartbeat tube beats in time with the oscilloscope's sweep across the card.
  *  - Sunset: the sun's road on the swell shimmers (three phases cross-faded, always summing to one).
  *  - Grid Runner: the grid breathes; current runs along the light-cycle's ribbon towards the sun.
+ * (Neon Pulse, Neon City, Static, Frost, Dots, Emerald, Charge and Surge were built again on 24 Dec 2026: shop-dec24.ts.)
  * Batch 2:
  *  - Neon Skyline: the crowns' neon flickers on and hums, light runs along it; the masts' red beacons blink.
- *  - Neon City: the blade signs and billboard flicker on and hum; the sky traffic's light trails run.
- *  - Static: the snow boils (three frames cross-faded); a brighter band rolls down the tube.
- *  - Frost: the moonlight behind the frost breathes; a glint runs across the ferns.
  * Batch 3:
  *  - Diamond Plate: two sets of sparkle trade places ("twinkle"), a band travels across the stones, and one stone
  *    flares now and then ("glint").
  *  - Royal: the jewels breathe; a warm glint crosses the gold.
  *  - Joulz Navy: a band of light turns round the dial (three phases cross-faded).
- *  - Circuit: the live traces' current breathes and runs; the status LEDs blink.
  *  - Top 500: the gold burst and the prism light breathe; a warm glint runs through the burst.
  * Batch 4:
  *  - Bolt Stripes: the gold inlay breathes under its softbox, a glint runs along it; the neon lines flicker on.
- *  - Grid: the neon seams breathe; a band of light rolls down the floor towards the viewer.
  *  - Waves: a teal light rolls along the satin waves (three phases cross-faded).
  *  - Hexes: the lit cells breathe, a warm glint crosses them; a few white-hot cells pulse.
- *  - Dots: a wave of light travels across the LEDs (three phases cross-faded).
  *  - Sunburst: the sun and its light on the cloud tops breathe; a warm glint crosses the tops.
  *  - Crimson: the follow spot breathes, a glint crosses its pool; the footlights flicker on.
- *  - Emerald: the crystals' inner light breathes; a glint runs along the rim light.
  *  - Spark: the forge's glow breathes; two showers of sparks trade places off the anvil, a warm glint over the forge.
- *  - Charge: the cells' cores breathe and a glint runs through them; the arcs between them flicker on and hum.
  *  - Volt: the arc between the two chrome spheres jumps through three paths (cross-faded).
- *  - Surge: the crest's light breathes and a glint rides along it; the spray sparkles.
  *  - Storm and Lightning: the cloud's glow breathes; now and then the bolt strikes and lights the clouds and ground.
  */
 export const V3_LIVE_ARTS: Record<string, Showpiece> = {
   "card-art.neon-wave": { key: "nw", layers: ["cyan", "vio", "mag"], motion: "flicker", run: { layers: ["cyan", "vio", "mag"], colour: "#FFFFFF", period: 4.2, width: 46 } },
-  "card-art.neon-pulse": { key: "np", veil: 0.8, layers: ["beat"], motion: "beat", period: 2.4, run: { layers: ["beat"], colour: "#D8E8FF", period: 2.4, width: 40, linear: true } },
   "card-art.sunset": { key: "ss", veil: 0.76, layers: ["a", "b", "c"], motion: "cycle", period: 6 },
   "card-art.grid-runner": { key: "gr", layers: ["grid", "trail"], motion: "breathe", period: 4.8, run: { layers: ["trail"], colour: "#F0FEFF", period: 3, width: 60 } },
   "card-art.neon-skyline": { key: "sk", layers: ["neon", "beacons"], motion: { neon: "flicker", beacons: "blink" }, run: { layers: ["neon"], colour: "#FFFFFF", period: 5, width: 40 } },
-  "card-art.neon-city": { key: "ct", layers: ["signs", "traffic"], motion: { signs: "flicker", traffic: "steady" }, run: { layers: ["traffic"], colour: "#FFFFFF", period: 2.6, width: 70, linear: true } },
-  "card-art.static": { key: "st", layers: ["a", "b", "c"], motion: "cycle", period: 0.9, run: { layers: ["a"], colour: "#E8F8FF", period: 4.5, width: 22, linear: true, axis: "y" } },
-  "card-art.frost": { key: "fr", layers: ["light"], motion: { light: "breathe" }, period: 6, run: { layers: ["light"], colour: "#F4FBFF", period: 6, width: 60 } },
   "card-art.diamond-plate": { key: "dp", veil: 0.76, layers: ["a", "b", "glint"], motion: { a: "twinkle", b: "twinkle", glint: "glint" }, period: 3.2, run: { layers: ["a", "b"], colour: "#FFFFFF", period: 7, width: 54 } },
   "card-art.royal": { key: "ry", layers: ["spot", "gems"], motion: { spot: "steady", gems: "breathe" }, period: 3.6, run: { layers: ["spot"], colour: "#FFF4DC", period: 6, width: 50 } },
   "card-art.joulz-navy": { key: "jn", layers: ["a", "b", "c"], motion: "cycle", period: 10 },
-  "card-art.circuit": { key: "ci", layers: ["lit", "leds"], motion: { lit: "breathe", leds: "blink" }, period: 5.2, run: { layers: ["lit"], colour: "#E8FFF4", period: 2.8, width: 50, linear: true } },
   "card-art.tier.top-500": { key: "t5", layers: ["burst", "prism"], motion: { burst: "breathe", prism: "breathe" }, period: 5, run: { layers: ["burst"], colour: "#FFF6E0", period: 5.5, width: 50 } },
   "card-art.bolt-stripes": { key: "bs", layers: ["gold", "charge"], motion: { gold: "breathe", charge: "flicker" }, period: 5, run: { layers: ["gold"], colour: "#FFF4DC", period: 5, width: 50 } },
-  "card-art.grid": { key: "gd", layers: ["seams"], motion: { seams: "breathe" }, period: 4, run: { layers: ["seams"], colour: "#FFFFFF", period: 3.2, width: 36, linear: true, axis: "y" } },
   "card-art.waves": { key: "wv", layers: ["a", "b", "c"], motion: "cycle", period: 7 },
   "card-art.hexes": { key: "hx", layers: ["cells", "hot"], motion: { cells: "breathe", hot: "blink" }, period: 4.6, run: { layers: ["cells"], colour: "#FFF2D0", period: 5, width: 50 } },
-  "card-art.dots": { key: "dt", layers: ["a", "b", "c"], motion: "cycle", period: 1.5 },
   "card-art.sunburst": { key: "sb", layers: ["sun"], motion: { sun: "breathe" }, period: 6, run: { layers: ["sun"], colour: "#FFF0D0", period: 7, width: 60 } },
   "card-art.crimson": { key: "cr", layers: ["spot", "foot"], motion: { spot: "breathe", foot: "flicker" }, period: 5, run: { layers: ["spot"], colour: "#FFF0E0", period: 6.5, width: 50 } },
-  "card-art.emerald": { key: "em", layers: ["glow", "rim"], motion: { glow: "breathe", rim: "steady" }, period: 4.5, run: { layers: ["rim"], colour: "#E0FFF4", period: 5.5, width: 44 } },
   // Step 2 batch 5: the tier arts.
   "card-art.tier.spark": { key: "tsp", layers: ["forge", "a", "b"], motion: { forge: "breathe", a: "twinkle", b: "twinkle" }, period: 2.4, run: { layers: ["forge"], colour: "#FFE2B0", period: 6, width: 50 } },
-  "card-art.tier.charge": { key: "tch", layers: ["core", "arcs"], motion: { core: "breathe", arcs: "flicker" }, period: 4, run: { layers: ["core"], colour: "#E0FFF8", period: 4.5, width: 44 } },
   "card-art.tier.volt": { key: "tvo", layers: ["a", "b", "c"], motion: "cycle", period: 1.5 },
-  "card-art.tier.surge": { key: "tsu", layers: ["crest", "spray"], motion: { crest: "breathe", spray: "twinkle" }, period: 4.5, run: { layers: ["crest"], colour: "#E0F2FF", period: 5, width: 60 } },
   "card-art.tier.storm": { key: "tst", layers: ["glow", "flash", "bolt"], motion: { glow: "breathe", flash: "glint", bolt: "glint" }, period: 5 },
   "card-art.tier.lightning": { key: "tli", layers: ["glow", "flash", "bolt"], motion: { glow: "breathe", flash: "glint", bolt: "glint" }, period: 5 },
 };
 
 /** A showpiece or a live art (both drawn and animated here). */
-export const liveSpec = (id: string): Showpiece | undefined => V3_SHOWPIECES[id] ?? V3_LIVE_ARTS[id];
+export const liveSpec = (id: string): Showpiece | undefined => SHOP_CARD_ARTS[id]?.live ?? V3_SHOWPIECES[id] ?? V3_LIVE_ARTS[id];
 
 /** The showpieces' pieces beside the base: its layers and its shine mask. */
 export const showpiecePieces = (id: string, base: string): string[] => {
@@ -137,12 +119,20 @@ export const showpiecePieces = (id: string, base: string): string[] => {
 
 /** The name's column (with the title and number under it): no pulse runs here. */
 const TEXT_COLUMN = { x: 56, y: 16, w: 130, h: 74 };
+/** The shop art build's name side (24 Dec 2026): dark right under a name of any length, clear over the subject. White on
+ *  the brightest art still reads 4.5:1 to three fifths of the way across. */
+const HOLD = [[0, 0.88], [0.45, 0.78], [0.6, 0.58], [0.74, 0.22], [0.86, 0]]
+  .map(([at, o]) => `<stop offset="${at}" stop-color="#06080F" stop-opacity="${o}"></stop>`)
+  .join("");
 const ADD = "mix-blend-mode:screen;mix-blend-mode:plus-lighter";
 
 const pathOf = (pts: Pt[]) => pts.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
 
-/** Run layers are cross-faded in turn (Aurora, Sunset): only the first is on at rest. */
-const cycles = (s: Showpiece) => s.key === "au" || s.motion === "cycle";
+/** The layers cross-faded in turn (Aurora, Sunset; Grid's three rings): only the first is on at rest. */
+const cycled = (s: Showpiece): string[] =>
+  s.key === "au" || s.motion === "cycle" ? s.layers : s.motion && typeof s.motion === "object" ? s.layers.filter((l) => (s.motion as Record<string, Motion>)[l] === "cycle") : [];
+/** The layers off at rest. */
+const resting = (s: Showpiece): string[] => cycled(s).slice(1);
 
 export function v3ShowpieceMarkup(id: string, d: V2Art, base: string): string {
   const s = liveSpec(id)!;
@@ -162,7 +152,7 @@ export function v3ShowpieceMarkup(id: string, d: V2Art, base: string): string {
     : "";
   return (
     `<defs><clipPath id="${p}c"><rect width="300" height="112" rx="10"></rect></clipPath>` +
-    `<linearGradient id="${p}sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#06080F" stop-opacity="${shade}"></stop><stop offset="${(to * 0.55).toFixed(2)}" stop-color="#06080F" stop-opacity="${(shade * 0.55).toFixed(2)}"></stop><stop offset="${to}" stop-color="#06080F" stop-opacity="0"></stop></linearGradient>` +
+    `<linearGradient id="${p}sh" x1="0" y1="0" x2="1" y2="0">${d.hold ? HOLD : `<stop offset="0" stop-color="#06080F" stop-opacity="${shade}"></stop><stop offset="${(to * 0.55).toFixed(2)}" stop-color="#06080F" stop-opacity="${(shade * 0.55).toFixed(2)}"></stop><stop offset="${to}" stop-color="#06080F" stop-opacity="0"></stop>`}</linearGradient>` +
     (s.veil
       ? `<linearGradient id="${p}veil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#06080F" stop-opacity="0.72"></stop><stop offset="${(s.veil - 0.2).toFixed(2)}" stop-color="#06080F" stop-opacity="0.66"></stop><stop offset="${s.veil.toFixed(2)}" stop-color="#06080F" stop-opacity="0.25"></stop><stop offset="${Math.min(1, s.veil + 0.08).toFixed(2)}" stop-color="#06080F" stop-opacity="0.1"></stop></linearGradient>`
       : `<linearGradient id="${p}veil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#06080F" stop-opacity="0.72"></stop><stop offset="0.72" stop-color="#06080F" stop-opacity="0.66"></stop><stop offset="0.92" stop-color="#06080F" stop-opacity="0.25"></stop><stop offset="1" stop-color="#06080F" stop-opacity="0.1"></stop></linearGradient>`) +
@@ -181,7 +171,7 @@ export function v3ShowpieceMarkup(id: string, d: V2Art, base: string): string {
     `</defs><g clip-path="url(#${p}c)" style="isolation:isolate">` +
     `<image href="${IMG(base)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image>` +
     s.layers
-      .map((l, i) => `<image class="sp-${k}-${l}" style="${ADD}${cycles(s) && i > 0 ? ";opacity:0" : ""}" href="${IMG(`${base}.${l}`)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image>`)
+      .map((l) => `<image class="sp-${k}-${l}" style="${ADD}${resting(s).includes(l) ? ";opacity:0" : ""}" href="${IMG(`${base}.${l}`)}" x="0" y="0" width="300" height="112" preserveAspectRatio="xMidYMid slice"></image>`)
       .join("") +
     (pulses ? `<g class="sp-${k}-pulses" mask="url(#${p}tm)" style="${ADD}">${pulses}</g>` : "") +
     // The current: a band of light crossing the card, seen only through each lit layer's own light.
@@ -206,8 +196,59 @@ export function v3ShowpieceMarkup(id: string, d: V2Art, base: string): string {
   );
 }
 
+/** The css of a map of layer motions (a live art's or a frame's), each layer's class `.sp-<key>-<layer>`. */
+export function layerMotionCss(k: string, motion: Record<string, Motion>, period: number, layers = Object.keys(motion)): string[] {
+  const css: string[] = [];
+  const sel = (l: string) => `.sp-${k}-${l}`;
+  // A motion per layer.
+  const flickers = layers.filter((l) => motion[l] === "flicker");
+  if (flickers.length)
+    css.push(
+      `@keyframes pc-sp-${k}-on{0%{opacity:0}6%{opacity:.85}10%{opacity:.08}18%{opacity:1}23%{opacity:.3}30%,100%{opacity:1}}`,
+      `@keyframes pc-sp-${k}-hum{0%,100%{opacity:1}45%{opacity:.86}71%{opacity:.97}72%{opacity:.62}73.5%{opacity:.96}}`,
+      ...flickers.map((l, i) => `${sel(l)}{opacity:0;animation:pc-sp-${k}-on 1.4s linear ${(0.2 + i * 0.45).toFixed(2)}s both,pc-sp-${k}-hum ${(6.2 + i * 0.85).toFixed(2)}s ease-in-out ${(1.6 + i * 0.45).toFixed(2)}s infinite}`),
+    );
+  layers.forEach((l, i) => {
+    if (motion[l] === "breathe") css.push(`@keyframes pc-sp-${k}-breathe{0%,100%{opacity:.7}50%{opacity:1}}`, `${sel(l)}{animation:pc-sp-${k}-breathe ${period}s ease-in-out ${(i * 0.9).toFixed(1)}s infinite}`);
+    // A warning lamp: on for a moment, a soft fall, then dark until the next.
+    if (motion[l] === "blink") css.push(`@keyframes pc-sp-${k}-blink{0%{opacity:.08}4%,12%{opacity:1}24%,100%{opacity:.08}}`, `${sel(l)}{animation:pc-sp-${k}-blink 2.2s linear infinite}`);
+    // Sparkle: the twinkling layers trade places, half a period apart, so the fire moves from facet to facet.
+    if (motion[l] === "twinkle") {
+      const tw = layers.filter((x) => motion[x] === "twinkle");
+      const j = tw.indexOf(l);
+      css.push(`@keyframes pc-sp-${k}-tw{0%,100%{opacity:1}50%{opacity:.12}}`, `${sel(l)}{animation:pc-sp-${k}-tw ${period}s ease-in-out ${(-(j * period) / tw.length).toFixed(2)}s infinite}`);
+    }
+    // One bright glint now and then: dark, a quick flare, a soft fall.
+    if (motion[l] === "glint") css.push(`@keyframes pc-sp-${k}-gl{0%,82%{opacity:0}86%{opacity:1}92%{opacity:.35}97%,100%{opacity:0}}`, `${sel(l)}{animation:pc-sp-${k}-gl 6.5s ease-out 1.4s infinite both}`);
+  });
+  // Phases cross-faded in turn (they always sum to one), beside layers that hold steady.
+  const turns = layers.filter((l) => motion[l] === "cycle");
+  if (turns.length) css.push(...cycleCss(k, turns, period));
+  // Light running outwards: each layer flares a third of a beat after the one before it and falls to a low glow.
+  const chase = layers.filter((l) => motion[l] === "chase");
+  if (chase.length)
+    css.push(
+      `@keyframes pc-sp-${k}-chase{0%{opacity:.22}9%{opacity:1}26%{opacity:.8}62%,100%{opacity:.22}}`,
+      ...chase.map((l, i) => `${sel(l)}{opacity:.22;animation:pc-sp-${k}-chase ${period}s ease-in-out ${((i * period * 0.2) / Math.max(1, chase.length - 2)).toFixed(2)}s infinite}`),
+    );
+  return css;
+}
+
+/** Phases cross-faded in turn; at every moment they sum to one. */
+function cycleCss(k: string, layers: readonly string[], period: number): string[] {
+  const n = layers.length;
+  const at = (j: number) => ((j * 100) / n).toFixed(3);
+  return layers.flatMap((l, i) => {
+    const frames =
+      i === 0
+        ? `0%,100%{opacity:1}${at(1)}%,${at(n - 1)}%{opacity:0}`
+        : `${i === 1 ? "0%" : `0%,${at(i - 1)}%`}{opacity:0}${at(i)}%{opacity:1}${i + 1 < n ? `${at(i + 1)}%,100%` : "100%"}{opacity:0}`;
+    return [`@keyframes pc-sp-${k}-${l}{${frames}}`, `.sp-${k}-${l}{animation:pc-sp-${k}-${l} ${period}s linear infinite}`];
+  });
+}
+
 /** Still: every light on, nothing moving (Aurora on its first phase), under Reduce Motion and Battery saver. */
-const still = (on: string[], off: string[]) => {
+export const still = (on: string[], off: string[]) => {
   const rules = (pre: string) =>
     `${on.map((x) => pre + x).join(",")}{animation:none;opacity:1}` + (off.length ? `${off.map((x) => pre + x).join(",")}{animation:none;opacity:0}` : "");
   return `@media (prefers-reduced-motion: reduce){${rules("")}}${rules("html[data-battery-saver] ")}`;
@@ -263,41 +304,8 @@ export function v3ShowpieceCss(id: string): string {
       ...layers.map((l) => `${sel(l)}{animation:pc-sp-${k}-beat ${period}s linear infinite}`),
     );
   }
-  if (motion === "cycle" && k !== "au") {
-    // Phases cross-faded in turn; at every moment they sum to one.
-    const n = layers.length;
-    const at = (j: number) => ((j * 100) / n).toFixed(3);
-    layers.forEach((l, i) => {
-      const frames =
-        i === 0
-          ? `0%,100%{opacity:1}${at(1)}%,${at(n - 1)}%{opacity:0}`
-          : `${i === 1 ? "0%" : `0%,${at(i - 1)}%`}{opacity:0}${at(i)}%{opacity:1}${i + 1 < n ? `${at(i + 1)}%,100%` : "100%"}{opacity:0}`;
-      css.push(`@keyframes pc-sp-${k}-${l}{${frames}}`, `${sel(l)}{animation:pc-sp-${k}-${l} ${period}s linear infinite}`);
-    });
-  }
-  if (motion && typeof motion === "object") {
-    // A motion per layer.
-    const flickers = layers.filter((l) => motion[l] === "flicker");
-    if (flickers.length)
-      css.push(
-        `@keyframes pc-sp-${k}-on{0%{opacity:0}6%{opacity:.85}10%{opacity:.08}18%{opacity:1}23%{opacity:.3}30%,100%{opacity:1}}`,
-        `@keyframes pc-sp-${k}-hum{0%,100%{opacity:1}45%{opacity:.86}71%{opacity:.97}72%{opacity:.62}73.5%{opacity:.96}}`,
-        ...flickers.map((l, i) => `${sel(l)}{opacity:0;animation:pc-sp-${k}-on 1.4s linear ${(0.2 + i * 0.45).toFixed(2)}s both,pc-sp-${k}-hum ${(6.2 + i * 0.85).toFixed(2)}s ease-in-out ${(1.6 + i * 0.45).toFixed(2)}s infinite}`),
-      );
-    layers.forEach((l, i) => {
-      if (motion[l] === "breathe") css.push(`@keyframes pc-sp-${k}-breathe{0%,100%{opacity:.7}50%{opacity:1}}`, `${sel(l)}{animation:pc-sp-${k}-breathe ${period}s ease-in-out ${(i * 0.9).toFixed(1)}s infinite}`);
-      // A warning lamp: on for a moment, a soft fall, then dark until the next.
-      if (motion[l] === "blink") css.push(`@keyframes pc-sp-${k}-blink{0%{opacity:.08}4%,12%{opacity:1}24%,100%{opacity:.08}}`, `${sel(l)}{animation:pc-sp-${k}-blink 2.2s linear infinite}`);
-      // Sparkle: the twinkling layers trade places, half a period apart, so the fire moves from facet to facet.
-      if (motion[l] === "twinkle") {
-        const tw = layers.filter((x) => motion[x] === "twinkle");
-        const j = tw.indexOf(l);
-        css.push(`@keyframes pc-sp-${k}-tw{0%,100%{opacity:1}50%{opacity:.12}}`, `${sel(l)}{animation:pc-sp-${k}-tw ${period}s ease-in-out ${(-(j * period) / tw.length).toFixed(2)}s infinite}`);
-      }
-      // One bright glint now and then: dark, a quick flare, a soft fall.
-      if (motion[l] === "glint") css.push(`@keyframes pc-sp-${k}-gl{0%,82%{opacity:0}86%{opacity:1}92%{opacity:.35}97%,100%{opacity:0}}`, `${sel(l)}{animation:pc-sp-${k}-gl 6.5s ease-out 1.4s infinite both}`);
-    });
-  }
+  if (motion === "cycle" && k !== "au") css.push(...cycleCss(k, layers, period));
+  if (motion && typeof motion === "object") css.push(...layerMotionCss(k, motion, period, layers));
   if (run) {
     const y = run.axis === "y";
     const travel = (y ? 112 : 300) + 2 * run.width + 40;
@@ -321,9 +329,10 @@ export function v3ShowpieceCss(id: string): string {
       `.sp-${k}-shine{animation:pc-sp-${k}-shine ${k === "nc" ? 5.5 : 4.6}s ease-in-out 1.2s infinite}`,
     );
   }
-  const on = cycles(spec) ? [sel(layers[0]!)] : layers.map(sel);
+  const rest = resting(spec);
+  const on = layers.filter((l) => !rest.includes(l)).map(sel);
   const off = [
-    ...(cycles(spec) ? layers.slice(1).map(sel) : []),
+    ...rest.map(sel),
     ...(run ? [`.sp-${k}-run`] : []),
     ...(pulse ? [`.sp-${k}-pulses`, `.sp-${k}-pulse path`] : []),
     ...(shine ? [`.sp-${k}-shine`] : []),

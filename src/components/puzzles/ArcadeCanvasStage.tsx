@@ -24,6 +24,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { useGameKeys } from "@/lib/desktop";
 import { arenaFrame, cancelArenaFrame, canvasRatio } from "@/lib/battery";
 import { threeConditionsHold } from "@/lib/three/gate";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { useArenaThreeView } from "./useArenaThreeView";
 import { takeHud, withHudInWorld } from "@/lib/arcade/hudPlacement";
 import { ARENA_HUD_IN_PANEL, useArenaMount } from "@/lib/gameFrame/arena";
@@ -217,6 +218,8 @@ interface Props<S, C> {
    * The world box, its 2D canvas and the pointer mapping are unchanged.
    */
   view3dFill?: boolean;
+  /** The player's equipped look for the 3D view (display only; src/lib/skins/equipped.ts useGameLookRef's ref). */
+  look3d?: { readonly current: GameLook } | undefined;
 }
 
 /**
@@ -529,6 +532,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           if (view3d) {
             try {
               bleedThree(size);
+              if (propsRef.current.look3d) view3d.setLook?.(propsRef.current.look3d.current);
               view3d.draw(state.current, size, canvasRatio(), time);
             } catch {
               threeRef.current.fallback();

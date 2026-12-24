@@ -265,6 +265,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldH={MINIGOLF_VIEW_H}
         game={game}
         view3d={v5 ? "minigolf" : undefined}
+        look3d={lookRef}
         view3dFill={v5 && !rotate}
         overlayBelowWorld={v5}
         startHold={v5 ? (s) => mg5SweepHolds(s, performance.now()) : undefined}

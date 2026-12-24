@@ -91,6 +91,7 @@ import {
 import { nearestRacingGhosts, racingGhostsNow } from "@/lib/arcade/racing.renderer";
 import { drawRacing3dHud, type HudBox, type Racing3dHud } from "@/lib/arcade/racing3dHud.renderer";
 import { setRacingSteerLive } from "@/lib/arcade/racingSteer";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import { project } from "../projection";
@@ -145,6 +146,8 @@ import {
   type Ribbon,
   WHEEL_STEER_MAX,
 } from "./racing3dLayout";
+import { isRacingStripes, stripedCar } from "./skins3d";
+import type { Owned } from "./sportsLiveKit";
 
 /** The stamps with the 3D look: racingRev 5 and racingRev 6 (every level). */
 export function racing3dSupports(state: Readonly<Pick<RacingState, "rev">>): boolean {
@@ -479,6 +482,8 @@ interface Car {
   lamp: Mesh;
   bloom: Sprite;
   rain: PointLight;
+  paint: Material;
+  trim: Material;
 }
 
 function buildCar(paint = 0xc8102e, accent = 0xe2c07a, ghost = false): Car {
@@ -555,7 +560,7 @@ function buildCar(paint = 0xc8102e, accent = 0xe2c07a, ghost = false): Car {
     wheels.push(wg);
   }
   for (const z of [1.55, -1.35]) for (const s of [-1, 1]) add(new BoxGeometry(0.75, 0.04, 0.06), carbon, s * 0.55, 0.38, z);
-  return { root, body, wheels, lamp, bloom, rain };
+  return { root, body, wheels, lamp, bloom, rain, paint: paintM, trim: gold };
 }
 
 /** Places a car at (s, x) with its drawn yaw: the width fitted (carFit) so its extremes are the sim's ±CAR_HALF. */
@@ -1098,7 +1103,10 @@ export class RacingView implements ThreeView<RacingState> {
   private readonly far: Group[] = [];
   private smokeDue = 0;
   private trap: Mesh | null = null;
-  private readonly car: Car;
+  private car: Car;
+  /** The skin on the car (skins3d.ts), and what it made. */
+  private worn: string | null = null;
+  private readonly wornParts: Owned = [];
   private readonly ghosts: Car[] = [];
   private readonly smoke: Smoke;
   private readonly dust: Smoke;
@@ -1548,7 +1556,22 @@ export class RacingView implements ThreeView<RacingState> {
     return this.hud;
   }
 
+  /** The player's own car paint (skins3d.ts): the same car, so the same bounds; rivals' ghosts keep theirs. */
+  setLook(look: GameLook): void {
+    const skin = isRacingStripes(look.skin) ? look.skin : null;
+    if (skin === this.worn) return;
+    this.worn = skin;
+    this.scene.remove(this.car.root);
+    disposeGroup(this.car.root, this.kit);
+    for (const o of this.wornParts.splice(0)) o.dispose();
+    this.car = buildCar();
+    if (skin) stripedCar(this.car.body, this.car.paint as MeshPhysicalMaterial, this.car.trim as MeshPhysicalMaterial, this.wornParts, this.host.software);
+    if (this.host.software) liteMaterials(this.car.root);
+    this.scene.add(this.car.root);
+  }
+
   dispose(): void {
+    for (const o of this.wornParts) o.dispose();
     for (const [, g] of this.chunks) disposeGroup(g, this.kit);
     this.chunks.clear();
     for (const g of this.far) disposeGroup(g, this.kit);
