@@ -49,7 +49,7 @@ import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { Button } from "@/design/components/Button";
 import { useGameKeys } from "@/lib/desktop";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
-import { LookIcon, useFinishClock, useLookCount } from "@/components/puzzles/pattern/looks/lookKit";
+import { LookIcon, useLookCount, useLookFinish } from "@/components/puzzles/pattern/looks/lookKit";
 import { TESSELLATE_FINISH_MS, TRAY_GAP_X, TessellateGems, TessellateLoss, TessellateWin, trayFlow } from "@/components/puzzles/pattern/looks/tessellateLook";
 import { useBoardFinish, type FrameFigure } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
@@ -676,7 +676,7 @@ export function BlockPartyPuzzle({
   // The December 2026 look (docs/build-dec-2026/): blockRev 5's live round. Older stamps and the demos keep theirs.
   const look = Boolean(connectors) && inFrame;
   const lookCount = useLookCount(look ? [{ label: "Pieces", value: placed.length, of: geo.pieces.length }] : null);
-  const clock = useFinishClock("blockparty", TESSELLATE_FINISH_MS);
+  const { clock, handlers: lookFinish } = useLookFinish("blockparty", TESSELLATE_FINISH_MS, phaseStartedAt);
   const { counter, figureShown } = usePatternCounter({ value: moves, label: "Moves", of: par, unit: "par", ...(moves > (connectors ? 0 : par) ? { tone: "warn" as const } : {}),
     // blockRev 5: the clashing drops, against no par.
     ...(connectors ? { label: "Clashes", of: undefined, unit: undefined } : {}) } as FrameFigure, !look);
@@ -725,7 +725,12 @@ export function BlockPartyPuzzle({
   const placedOrderRef = useRef(placed);
   placedOrderRef.current = placed;
   useBoardFinish({
-    win: ({ reduced }) => {
+    win: (fin) => {
+      if (look) {
+        soundCue("blockparty.finish");
+        return lookFinish.win?.(fin);
+      }
+      const { reduced } = fin;
       const list = placedOrderRef.current;
       const last = reduced ? [] : list.slice(-BP_FINISH_DROPS);
       const plan = blockWinPlan(last.length);
@@ -746,7 +751,12 @@ export function BlockPartyPuzzle({
       }, plan.sweepAt);
       return reduced ? BOARD_FINISH_REDUCED_MS : plan.total;
     },
-    loss: ({ reduced }) => {
+    loss: (fin) => {
+      if (look) {
+        soundCue("blockparty.gapsLeft");
+        return lookFinish.loss?.(fin);
+      }
+      const { reduced } = fin;
       const gaps = blockGaps(geo.cells, puzzle.blockers, placedOrderRef.current);
       setFinish({ kind: "loss", n: ++finishCount.current, gaps });
       soundCue("blockparty.gapsLeft");

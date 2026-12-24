@@ -13,4 +13,8 @@ export const BOX_EXAMPLES: Record<string, { win: BoxExample; loss: BoxExample } 
     win: { score: 194, parts: [{ name: "Three views matched", value: 150, max: 150 }, { name: "Speed", value: 24, max: 30 }, { name: "Minimum cubes", value: 20, max: 20 }], line: "9 cubes cast all 3 shadows" },
     loss: { score: 98, parts: [{ name: "Front shadow", value: 31, max: 44 }, { name: "Side shadow", value: 31, max: 43 }, { name: "Top shadow", value: 36, max: 43 }], line: "One stack missing" },
   },
+  flow: {
+    win: { score: 200, parts: [{ name: "Full coverage", value: 150, max: 150 }, { name: "Speed", value: 30, max: 30 }, { name: "Route care", value: 20, max: 20 }], line: "All 6 pairs connected" },
+    loss: { score: 108, parts: [{ name: "5 of 6 pairs", value: 54, max: 65 }, { name: "30 of 36 cells", value: 54, max: 65 }], line: "Red ends still apart" },
+  },
 };

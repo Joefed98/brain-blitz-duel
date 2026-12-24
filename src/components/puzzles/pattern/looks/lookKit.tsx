@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 
 import { roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
+import type { BoardFinishHandlers } from "@/lib/frame/puzzleFrame";
 
 import "./looks.css";
 
@@ -102,4 +103,25 @@ export function useFinishClock(type: string, lengths: { win: number; loss: numbe
       style: { "--seek": `${Math.round(at * ms)}ms`, "--look-play": held && !done ? "paused" : "running" } as CSSProperties,
     };
   }, [moment, lengths]);
+}
+
+/** Reduced motion's settled frame stands this long (ms) before the round moves on. */
+const STILL_MS = 600;
+
+/**
+ * The finish on the board, whichever sequence calls it: the shared round end (its clock leads), or, for a round that ends
+ * through the frame's board finish, `handlers` (give them to `useBoardFinish`). `board` names the board, so a new one on
+ * the same screen starts clean.
+ */
+export function useLookFinish(type: string, lengths: { win: number; loss: number }, board: unknown): { clock: FinishClock | null; handlers: BoardFinishHandlers } {
+  const shared = useFinishClock(type, lengths);
+  const [own, setOwn] = useState<{ board: unknown; clock: FinishClock } | null>(null);
+  const handlers = useMemo<BoardFinishHandlers>(() => {
+    const play = (outcome: RoundOutcome, ms: number) => ({ reduced }: { reduced: boolean }) => {
+      setOwn({ board, clock: { outcome, still: reduced, at: reduced ? 1 : 0, style: { "--seek": reduced ? `${ms}ms` : "0ms", "--look-play": "running" } as CSSProperties } });
+      return reduced ? STILL_MS : ms;
+    };
+    return { win: play({ result: "win" }, lengths.win), loss: play({ result: "loss", cause: "clock" }, lengths.loss) };
+  }, [board, lengths]);
+  return { clock: shared ?? (own && own.board === board ? own.clock : null), handlers };
 }

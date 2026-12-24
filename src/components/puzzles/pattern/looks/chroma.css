@@ -1,0 +1,59 @@
+/* Chroma Lines' December 2026 look (docs/build-dec-2026/, signed). Imported by chromaLook.tsx alone. Display only. */
+[data-game-column]:has([data-chroma-look]) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 792' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%238e96e6' stroke-opacity='.16'%3E%3Cg stroke-width='7' stroke-opacity='.07'%3E%3Ccircle cx='82' cy='98' r='85'/%3E%3Ccircle cx='292' cy='60' r='110'/%3E%3Ccircle cx='112' cy='740' r='112'/%3E%3Ccircle cx='332' cy='745' r='112'/%3E%3C/g%3E%3Ccircle cx='82' cy='98' r='90'/%3E%3Ccircle cx='292' cy='60' r='116'/%3E%3Ccircle cx='345' cy='150' r='72'/%3E%3Ccircle cx='30' cy='140' r='78'/%3E%3Ccircle cx='112' cy='740' r='118'/%3E%3Ccircle cx='332' cy='745' r='118'/%3E%3Ccircle cx='60' cy='655' r='72'/%3E%3Ccircle cx='372' cy='690' r='66'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat,
+    radial-gradient(ellipse 70% 34% at 62% 12%, rgba(84, 92, 176, 0.55), transparent),
+    radial-gradient(ellipse 60% 30% at 24% 86%, rgba(92, 88, 168, 0.6), transparent),
+    linear-gradient(115deg, #3a3778, #49438c 42%, #453f86 66%, #393c7c);
+}
+[data-game-region]:has([data-chroma-look]) .game-tray.game-tray { opacity: 0; }
+.chroma-stage {
+  --look-top: #3b3a97;
+  --look-foot: #2a2670;
+  --look-edge: #8a7df0;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+.game-column .chroma-space.chroma-space { position: relative; flex: 1 1 0; align-self: stretch; min-height: 0; max-height: none; aspect-ratio: auto; }
+.chroma-place { position: absolute; inset: 0 -12px; display: grid; place-items: center; }
+.chroma-actions { justify-content: space-between; }
+.chroma-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
+[data-puzzle-surface] .chroma-actions .look-btn svg { width: 30px !important; height: 30px !important; }
+.chroma-board { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+.chroma-art { display: block; overflow: visible; pointer-events: none; }
+.chroma-ball { transform-box: fill-box; transform-origin: 50% 50%; }
+.chroma-tube[data-warn], .chroma-ball[data-warn] { animation: chroma-warn 240ms ease-in-out infinite alternate; }
+@keyframes chroma-warn { from { opacity: 1; } to { opacity: 0.35; } }
+
+/* The finish: every part ends on its settled frame. */
+.chroma-board [data-fx] { animation-delay: calc(var(--fx-at, 0ms) - var(--seek, 0ms)); animation-play-state: var(--look-play, running); animation-fill-mode: both; }
+.chroma-air { fill: #a7a2ec; opacity: 0.16; animation: chroma-air 2900ms ease-in-out; }
+@keyframes chroma-air { 0% { opacity: 0; } 28% { opacity: 0.32; } 55% { opacity: 0.3; } 100% { opacity: 0.16; } }
+.chroma-haze { opacity: 0; animation: chroma-haze 3200ms ease-in-out; }
+@keyframes chroma-haze { 0% { opacity: 0; } 32% { opacity: 1; } 60% { opacity: 0.9; } 100% { opacity: 0; } }
+.chroma-glass { opacity: 0.35; animation: chroma-glass 3100ms ease-in-out; }
+@keyframes chroma-glass { 0% { opacity: 0; } 32% { opacity: 1; } 60% { opacity: 0.8; } 100% { opacity: 0.35; } }
+.chroma-spark { opacity: 0; animation: chroma-spark 1300ms ease-in-out; }
+@keyframes chroma-spark { 0% { opacity: 0; transform: scale(0.2); } 40% { opacity: 1; transform: scale(1); } 65% { opacity: 1; transform: scale(0.95); } 100% { opacity: 0; transform: scale(0.4); } }
+.chroma-rim { opacity: 0; animation: chroma-rim 2300ms ease-in-out; }
+@keyframes chroma-rim { 0% { opacity: 0; } 18% { opacity: 1; } 68% { opacity: 1; } 100% { opacity: 0; } }
+[data-chroma-ending="win"] .chroma-ball { animation: chroma-spring 2300ms ease-in-out; }
+@keyframes chroma-spring { 0% { transform: scale(1); } 22% { transform: scale(1.3); } 36% { transform: scale(1.22); } 58% { transform: scale(1.22); } 100% { transform: scale(1); } }
+
+[data-chroma-ending="loss"] .chroma-air { fill: #0b0d33; opacity: 0.42; animation: chroma-dark 1700ms ease-out; }
+@keyframes chroma-dark { from { opacity: 0; } to { opacity: 0.42; } }
+[data-chroma-ending="loss"] .chroma-haze { opacity: 0.18; animation-name: chroma-haze-low; }
+@keyframes chroma-haze-low { 0% { opacity: 0; } 35% { opacity: 0.5; } 60% { opacity: 0.45; } 100% { opacity: 0.18; } }
+[data-chroma-ending="loss"] :is(.chroma-tube, .chroma-ball) { filter: brightness(0.8) saturate(0.95); animation: chroma-dim 1700ms ease-out; }
+[data-chroma-ending="loss"] .chroma-tube:not([data-joined]) { opacity: 0.35; }
+@keyframes chroma-dim { from { opacity: 1; filter: none; } }
+[data-chroma-ending="loss"] .chroma-ball[data-chroma-open] { filter: none; animation: chroma-pulse 2700ms ease-in-out; }
+@keyframes chroma-pulse { 0%, 32%, 66%, 100% { transform: scale(1); } 16%, 50% { transform: scale(1.12); } }
+.chroma-pale { animation: chroma-in 600ms ease-out; }
+@keyframes chroma-in { from { opacity: 0; } }
+.chroma-ring { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: chroma-ring 2700ms ease-out; }
+@keyframes chroma-ring { 0% { opacity: 0; transform: scale(0.65); } 30% { opacity: 1; transform: scale(0.97); } 60% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
+.chroma-space:has([data-chroma-ending="loss"])::before { content: ""; position: absolute; inset: 0 -12px -60px; background: linear-gradient(rgba(11, 13, 51, 0), rgba(11, 13, 51, 0.32) 80px); animation: chroma-in 1700ms ease-out; }

@@ -54,7 +54,7 @@ import { markWebglFailed } from "@/lib/three/gate";
 import { blueprintLayout, blueprintPick, blueprintSpec, bpCardX, drawBlueprintBuild, drawBlueprintSheet, type BpBuildState, type BpLayout } from "./blueprintScene";
 import { BLUEPRINT_FINISH_MS, BlueBoard, blueLayout } from "@/components/puzzles/pattern/looks/blueprintLook";
 import { BlueprintBox } from "@/components/puzzles/pattern/looks/blueprintBox";
-import { LookIcon, useFinishClock, useLookCount } from "@/components/puzzles/pattern/looks/lookKit";
+import { LookIcon, useLookCount, useLookFinish } from "@/components/puzzles/pattern/looks/lookKit";
 import { blueprintCheckedRules } from "@/lib/duel/blueprint";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -522,7 +522,7 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   /** The December 2026 look: blueprintRev 2's live round. The platform's quarter turns are the camera's alone. */
   const look = Boolean(deal && blueprintCheckedRules(deal)) && framed;
   const [turn, setTurn] = useState(0);
-  const clock = useFinishClock("blueprint", BLUEPRINT_FINISH_MS);
+  const { clock, handlers: lookFinish } = useLookFinish("blueprint", BLUEPRINT_FINISH_MS, phaseStartedAt);
 
   const encoded = encodeBlueprintLog(events);
   useEffect(() => {
@@ -665,7 +665,13 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     return () => ro.disconnect();
   }, [framed]);
 
-  useBoardFinish({
+  useBoardFinish(look ? {
+    win: (fin) => {
+      bpSound("blueprint.match", 0.7);
+      return lookFinish.win?.(fin);
+    },
+    loss: (fin) => lookFinish.loss?.(fin),
+  } : {
     win: (fin) => {
       lightBoardFinish(fin);
       setFinish({ kind: "win", at: performance.now(), reduced: fin.reduced });

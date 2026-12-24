@@ -1,7 +1,7 @@
 /* Blueprint's December 2026 look (docs/build-dec-2026/, signed): drafting navy, the view panels, the turning platform,
    the small blue buttons. Imported by blueprintLook.tsx alone. Display only. */
 [data-game-column]:has([data-blu-look]) { background: #0a2747; }
-[data-game-region]:has([data-blu-look]) .game-tray.game-tray { display: none; }
+[data-game-region]:has([data-blu-look]) .game-tray.game-tray { opacity: 0; }
 .blue-stage {
   --look-top: #2569b5;
   --look-foot: #17478a;

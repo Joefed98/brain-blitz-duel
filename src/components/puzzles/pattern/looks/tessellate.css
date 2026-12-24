@@ -7,7 +7,7 @@
   background: none;
   box-shadow: 0 3px 10px rgba(10, 6, 30, 0.4);
 }
-[data-game-region]:has([data-bp-look="dec24"]) .game-tray.game-tray { display: none; }
+[data-game-region]:has([data-bp-look="dec24"]) .game-tray.game-tray { opacity: 0; }
 [data-bp-look="dec24"] .bp-frame .bp-board.bp-board { border-radius: 4px; }
 [data-bp-look="dec24"] .bp-frame[data-bp-finish]::after { content: none; }
 [data-bp-look="dec24"] .bp-frame[data-bp-finish="win"] :is(.bp-pieces-art, .bp-board-art) { filter: none; }
