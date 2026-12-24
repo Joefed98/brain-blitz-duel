@@ -1,0 +1,239 @@
+{
+ "folder": "ringer",
+ "sheet": "kit",
+ "data": "ringerLook.data.ts",
+ "const": "RINGER_KIT",
+ "dpr": 2,
+ "width": 1200,
+ "quality": 80,
+ "alpha": 80,
+ "pieces": [
+  {
+   "name": "arim",
+   "at": [
+    310,
+    270.23
+   ]
+  },
+  {
+   "name": "brim",
+   "at": [
+    310,
+    270.23
+   ]
+  },
+  {
+   "name": "hub",
+   "at": [
+    310,
+    270.23
+   ]
+  },
+  {
+   "name": "atop",
+   "at": [
+    100,
+    100
+   ],
+   "turns": 6
+  },
+  {
+   "name": "btop",
+   "at": [
+    100,
+    100
+   ],
+   "turns": 6
+  },
+  {
+   "name": "goldcup",
+   "at": [
+    310,
+    247.98
+   ]
+  },
+  {
+   "name": "plaincup",
+   "at": [
+    310,
+    247.98
+   ]
+  },
+  {
+   "name": "litgold",
+   "at": [
+    310,
+    247.98
+   ],
+   "light": true,
+   "scale": 0.5
+  },
+  {
+   "name": "litplain",
+   "at": [
+    310,
+    247.98
+   ],
+   "light": true,
+   "scale": 0.5
+  },
+  {
+   "name": "bulb",
+   "at": [
+    313.1,
+    116.3
+   ]
+  },
+  {
+   "name": "bulbglow",
+   "at": [
+    313.1,
+    116.3
+   ],
+   "light": true,
+   "scale": 0.6
+  },
+  {
+   "name": "lamp1",
+   "at": [
+    310,
+    141.44
+   ]
+  },
+  {
+   "name": "lamp1glow",
+   "at": [
+    310,
+    141.44
+   ],
+   "light": true,
+   "scale": 0.5
+  },
+  {
+   "name": "ball",
+   "at": [
+    310,
+    741.87
+   ]
+  },
+  {
+   "name": "pin",
+   "at": [
+    310,
+    686.07
+   ]
+  },
+  {
+   "name": "ticket",
+   "at": [
+    310,
+    497.36
+   ]
+  },
+  {
+   "name": "gate",
+   "at": [
+    115,
+    54
+   ],
+   "scale": 0.8
+  },
+  {
+   "name": "slot",
+   "at": [
+    115,
+    54
+   ],
+   "scale": 1
+  },
+  {
+   "name": "stripl",
+   "at": [
+    115,
+    54
+   ],
+   "scale": 0.8
+  },
+  {
+   "name": "stripr",
+   "at": [
+    115,
+    54
+   ],
+   "scale": 0.8
+  },
+  {
+   "name": "tickets0",
+   "at": [
+    115,
+    54
+   ],
+   "scale": 0.7
+  },
+  {
+   "name": "tickets1",
+   "at": [
+    115,
+    54
+   ],
+   "scale": 0.7
+  },
+  {
+   "name": "tickets2",
+   "at": [
+    115,
+    54
+   ],
+   "scale": 0.7
+  },
+  {
+   "name": "tickets3",
+   "at": [
+    115,
+    54
+   ],
+   "scale": 0.7
+  },
+  {
+   "name": "tickets4",
+   "at": [
+    115,
+    54
+   ],
+   "scale": 0.7
+  },
+  {
+   "name": "tickets5",
+   "at": [
+    115,
+    54
+   ],
+   "scale": 0.7
+  },
+  {
+   "name": "pockl",
+   "at": [
+    115,
+    54
+   ],
+   "light": true,
+   "scale": 0.5
+  },
+  {
+   "name": "pockr",
+   "at": [
+    115,
+    54
+   ],
+   "light": true,
+   "scale": 0.5
+  }
+ ],
+ "plates": [
+  {
+   "src": "plate",
+   "name": "cabinet",
+   "quality": 74
+  }
+ ]
+}
