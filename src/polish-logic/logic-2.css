@@ -394,6 +394,10 @@
   flex: 1 1 auto;
   align-items: center;
   justify-content: center;
+  /* The board grows inside its own space (the reveal's fit keeps a board in a box that clips): on Expert it was drawn
+     over the top of the bar below. Its shadow and rim still show. */
+  overflow: clip;
+  overflow-clip-margin: 8px;
 }
 .logic2-reveal-board > * {
   width: 100%;
