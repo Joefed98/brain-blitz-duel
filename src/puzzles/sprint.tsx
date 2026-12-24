@@ -50,7 +50,7 @@ import { publishHeaderClock } from "@/lib/gameFrame/headerClock";
 import { useReducedMotion } from "@/lib/motion";
 import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { soundCue } from "./logicFx";
-import { drawSprintScene, loadSprintCaptain, sprintView, type SprintPose } from "./sprintLook.renderer";
+import { drawSprintScene, loadSprintCaptain, sprintDipTop, sprintView, type SprintPose } from "./sprintLook.renderer";
 import { SprintBox, SprintDistance, SprintFinishWords } from "./sprintLook";
 import { SPRINT_RUN_COLOURS, drawRaceStrip } from "./sprintStrip";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -73,6 +73,8 @@ const VIEW_H = 150;
 const GROUND_Y = 118;
 
 const fmtTime = (ms: number) => (ms / 1000).toFixed(2);
+/** The whole metres still to run. */
+const metresShort = (mm: number) => Math.max(0, Math.ceil((SPRINT_DISTANCE_MM - mm) / 1000));
 /** A dip's saving: "0.5" for a whole tenth, else hundredths ("0.25"). */
 const fmtDip = (ms: number) => (ms % 100 === 0 ? (ms / 1000).toFixed(1) : (ms / 100 / 10).toFixed(2));
 
@@ -135,7 +137,7 @@ export function sprintStarterText(puzzle: Pick<SprintPuzzleData, "goMs">, t: num
 export const SPRINT_WIN_HOLD_MS = 3_400;
 export const SPRINT_LOSS_HOLD_MS = 3_600;
 /** The line's run-on: how far he carries past the tape (metres) and how fast. */
-const RUN_ON_M = 0.95;
+const RUN_ON_M = 0.12;
 const RUN_ON_MPS = 4.2;
 /** A knocked hurdle goes over in this long, a stride of the run covers this much track, and the dip holds this long. */
 const FALL_MS = 320;
@@ -366,7 +368,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   };
 
   const starter = sprintStarterText(deal, t);
-  const shortM = Math.max(0, Math.ceil((SPRINT_DISTANCE_MM - replay.distanceMm) / 1000));
+  const shortM = metresShort(replay.distanceMm);
   const metres = Math.floor(replay.distanceMm / 1000);
 
   return (
@@ -388,7 +390,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
           </div>
         ) : null}
         {end ? (
-          <div style={won ? { position: "absolute", inset: `${Math.round(L.lanes[5]!.y + L.lanes[5]!.h * 1.5)}px 0 auto` } : undefined}>
+          <div style={won ? { position: "absolute", inset: `${Math.round(sprintDipTop(L))}px 0 auto` } : undefined}>
             <SprintFinishWords won={won} dip={replay.dip && replay.dip.savedMs > 0 ? (replay.dip.savedMs / 1000).toFixed(2) : null} short={shortM} now={reduced || end.phase === "box"} />
           </div>
         ) : null}
@@ -675,9 +677,12 @@ export const sprintPuzzle: PuzzleDefinition = {
     outcome: ({ puzzle, answer }) => {
       const deal = sprintDealOf(puzzle);
       if (!deal) return null;
-      const crossed = replaySprint(deal, decodeSprintLog(answer, sprintTimeLimitMs(deal)).inputs).raceMs !== null;
-      return crossed ? { result: "win" } : { result: "loss", cause: "clock" };
+      const run = replaySprint(deal, decodeSprintLog(answer, sprintTimeLimitMs(deal)).inputs);
+      return run.raceMs !== null ? { result: "win" } : { result: "loss", cause: "clock" };
     },
+    // The stored race time, and whether the dip saved any. How far short a loss was is not stored: it keeps the reveal's line.
+    line: ({ extra: { raceMs, dipSavedMs } }) =>
+      typeof raceMs === "number" ? `${fmtTime(raceMs)} s ${typeof dipSavedMs === "number" && dipSavedMs > 0 ? "after the dip" : "on the line"}` : null,
     finishMs: { win: SPRINT_WIN_HOLD_MS, loss: SPRINT_LOSS_HOLD_MS },
     Box: SprintBox,
   }),

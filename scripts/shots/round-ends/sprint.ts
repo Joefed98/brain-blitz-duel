@@ -9,7 +9,7 @@ import { sprintKitInputs, type SprintKitLevel } from "../../sprint-kits";
 
 import type { DriverCtx } from "../driver";
 import type { Recipe, Recipes } from "./recipe";
-import { letItEnd, stageDeal } from "./stageDeal";
+import { cssOnTheHeldClock, letItEnd, letTimeCatchUp, stageDeal } from "./stageDeal";
 
 const KEYS = { L: "f", R: "j", J: " ", D: "ArrowDown" } as const;
 
@@ -21,6 +21,8 @@ const race = (kit: SprintKitLevel) => async ({ page, puzzle }: DriverCtx) => {
   const inputs = sprintKitInputs(sprintDealOf(puzzle)!, kit, 4242);
   const over = page.locator("[data-sprint-end=win], [data-sprint-end=loss]");
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 400);
+  await cssOnTheHeldClock(page);
+  await letTimeCatchUp(page, inputs.at(-1)!.t);
   for (let i = 0; i < 100 && (await now(page)) < -90_000; i++) await page.clock.runFor(50);
   let at = await now(page);
   for (const { k, t } of inputs) {

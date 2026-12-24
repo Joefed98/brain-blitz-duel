@@ -274,3 +274,7 @@
 /* The game region clips at its padding box (4 px in from each side of the phone); the stadium bleeds past it to the
    screen's edges, as the signed gallery has it, so the region lets it show for this game only. */
 [data-game-region]:has(> [data-game-stage] > .sprint-stage) { overflow: visible; }
+/* The stadium runs down over the 16 px the frame keeps clear at the foot, as the signed picture has it; the thumbs' own
+   area still ends above them. */
+[data-round-layout] .game-column > .sprint-stage > .sprint-world { margin-bottom: -16px; }
+[data-round-layout] .game-column > .sprint-stage .sprint-pads { bottom: 16px; }

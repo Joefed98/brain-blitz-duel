@@ -5,6 +5,7 @@
 import type { CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { boxRows, type PartWords } from "./speedBoxParts";
 import "@/polish-speed/sprint-look.css";
 
 /** Bold white on the night sky: how far he has run. */
@@ -29,10 +30,17 @@ export function SprintFinishWords({ won, dip, short, now }: { won: boolean; dip:
 
 const TICKS = Array.from({ length: 16 }, (_, i) => i);
 
+/**
+ * The picture's names for the stored parts: a finish's, or the credit for the distance. The picture splits the hurdles from
+ * the rhythm; the server stores the two as one figure, so they share a row.
+ */
+const SPRINT_PARTS: PartWords = [["Finish", "Finish"], ["Speed", "Adjusted time"], ["Clean", "Hurdles and rhythm"], ["Progress", "Distance"]];
+
 /** The performance box: a flip board on the axle across the track. It arrives edge on and swings up to face you. */
 export function SprintBox() {
   const box = usePerformanceBox();
   const settled = box.still || box.stage === "ready";
+  const rows = boxRows(box, SPRINT_PARTS);
   const digits = /^\d{1,3}$/.test(box.score.text) ? box.score.text.padStart(3, settled ? " " : "0") : null;
   const done = box.score.value ? Math.round((16 * (box.score.shown ?? 0)) / box.score.value) : 16;
   return (
@@ -47,11 +55,11 @@ export function SprintBox() {
           <strong className="spl-score" aria-label={box.score.text}>
             {digits ? [...digits].map((d, i) => <span key={i} aria-hidden="true">{d === " " ? "" : d}</span>) : <em>{box.score.text}</em>}
           </strong>
-          <ul className="spl-rows" data-count={box.parts.length}>
-            {box.parts.map((part, i) => (
-              <li key={part.name} style={{ "--i": i } as CSSProperties}>
-                <span>{part.name}</span>
-                <b>{part.text}</b>
+          <ul className="spl-rows" data-count={rows.length}>
+            {rows.map((row, i) => (
+              <li key={row.key} style={{ "--i": i } as CSSProperties}>
+                <span>{row.name}</span>
+                <b>{row.text}</b>
               </li>
             ))}
           </ul>

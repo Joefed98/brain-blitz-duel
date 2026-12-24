@@ -63,6 +63,8 @@ function myLane(L: SprintView, lane = MY_LANE) {
   const { y, h } = L.lanes[lane]!;
   return { near: y + h * 0.885, far: y + h * 0.118, feet: y + h * 0.72 };
 }
+/** The time the dip saved: beside his feet, and clear of the flip board that comes after (278 px tall, centred). */
+export const sprintDipTop = (L: SprintView) => Math.max(L.H * 0.698, L.H / 2 + 157) - 13;
 /** The screen x of a place on the track (metres) at a row of the track, for a runner at `pos`. */
 const trackX = (L: SprintView, pos: number, m: number, y: number) => L.RUNNER_X + (m - pos) * L.PXM + (myLane(L).feet - y) * SLANT;
 
@@ -269,7 +271,7 @@ function drawBoards(ctx: Ctx, L: SprintView, pos: number): void {
   const h = L.BAND - y;
   ctx.fillStyle = "#04050a";
   ctx.fillRect(0, y, L.W, L.TRACK - y);
-  const first = 6 - (pos - 45) * 39.6;
+  const first = 6 - (pos - 45) * 40.3;
   for (const [colour, at, width] of PANELS) {
     for (let x = wrap(first + at + width, PANELS_ROUND) - width; x < 390; x += PANELS_ROUND) {
       if (x + width < 0) continue;
@@ -568,7 +570,7 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
   ctx.restore();
   if (f) {
     const on = ease(ramp(f.p, 0.02, 0.2));
-    const settle = ease(ramp(f.p, 0.42, 0.72));
+    const settle = ease(ramp(f.p, 0.54, 0.84));
     const rgb = f.win ? "244,216,160" : "150,186,220";
     const [lx, rx] = lamps.xs;
     const y = lamps.y + 6 * lamps.k;
@@ -584,14 +586,14 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
     const flare = on * mix(1, 0.78, settle);
     for (const x of f.win ? [lx, rx] : [lx]) {
       burst(ctx, x, lamps.y, mix(74, 54, settle) * px, f.win ? "250,206,96" : "128,222,236", flare);
-      cells(ctx, x, lamps.y, lamps.k, `rgba(255,255,248,${0.92 * on})`);
+      cells(ctx, x, lamps.y, lamps.k, `rgba(255,250,226,${0.62 * on})`);
     }
     if (f.win)
       FLASHES.forEach(([x, yy, r], i) => {
         const at = 0.05 + (x / 390) * 0.3 + (i % 3) * 0.02;
         const lit = ramp(f.p, at, at + 0.03);
         const kept = i >= FLASHES_KEPT ? 0.92 : 0;
-        burst(ctx, x * px, yy * (STANDS / 180), r * 0.86 * px, "236,238,255", lit * Math.max(kept, 1 - ramp(f.p, at + 0.12, at + 0.42)));
+        burst(ctx, x * px, yy * (STANDS / 180), r * px, "236,238,255", lit * Math.max(kept, 1 - ramp(f.p, 0.52 + at * 0.3, 0.7 + at * 0.3)));
       });
     if (!f.win) drawDisplay(ctx, L, f.metres, ease(ramp(f.p, 0.1, 0.62)));
   }
@@ -605,8 +607,8 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
     drawHurdle(ctx, L, { x: h.x - 5 * L.hurdle, lane: MY_LANE, fallen: h.fallen, part: "far" });
   }
   const tape = o.pos > 90;
-  const posts = { near: lane.feet - 14 * py, far: lane.far - 18 * py };
-  const top = 126 * L.hurdle;
+  const posts = { near: lane.feet + 43 * py, far: lane.feet - 31 * py };
+  const top = 129 * L.hurdle;
   const nearPost: Point = [trackX(L, o.pos, 100, posts.near), posts.near];
   const farPost: Point = [trackX(L, o.pos, 100, posts.far), posts.far];
   const broken = o.pos >= 100;
@@ -616,7 +618,7 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
     if (broken) {
       // He is through it: both halves stream behind him.
       line(ctx, nearPost, [nearPost[0], nearPost[1] - top], 2.8 * px, "#efdccd");
-      for (const post of [farPost, nearPost]) ribbon(ctx, [post[0], post[1] - top], 105 * px, ramp(o.pos, 100, 100.5), f ? ramp(f.p, 0.3, 0.8) : 0, RIBBON);
+      for (const post of [farPost, nearPost]) ribbon(ctx, [post[0], post[1] - top], 105 * px, ramp(o.pos, 100, 100.12), f ? ramp(f.p, 0.3, 0.8) : 0, RIBBON);
     }
   }
   if (o.dust) {

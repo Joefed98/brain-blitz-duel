@@ -1,21 +1,33 @@
 # Hundred Metres (`sprint`): what still differs from the signed pictures
 
-Compared with `signed-compare.ts` in the real app (win and loss by real play) and with the pictures' own states at
-390 x 844 and 375 x 667, on every level, most visible first.
+Compared with `signed-compare.ts` in the real app (win and loss by real play) and with the look pictures, 24 December 2026,
+at 390 x 844 and 375 x 667, most visible first. Nothing here waits for painted art.
 
-| Where | What | By how much |
-| --- | --- | --- |
-| Finish and box, runner | The finish picture has the runner's lane higher than the look picture. The look wins, so at the finish he stands lower, his feet show under the board and the time saved sits lower | 80 px down; "-0.32 s" 93 px down |
-| Captain Joulz | Drawn from the shared model in its canonical suit; the look picture shows an older one with grey plates | suit plates; a slightly shorter cape |
-| Box, part names, figures and line | The box shows the stored parts, not the picture's: Finish, Clean and Speed (a loss: Progress and Time), "Finished the race" and "87 of 100 metres" | words and figures |
-| Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.6 s written on the picture | 0.55 s quicker |
-| Header, finish and box | The shared header shows 0 while a finished board is held | one figure (shared code, `practice.tsx`) |
-| Play, distance | Plain bold white figures: the picture has it in a pill (an app rule beats the picture) | no pill |
-| Play, boards along the track | They move with the track, so which colour stands where depends on the distance | up to 32 px at 52 m |
-| Play, cross lines | Every 10 m, where they really are: the picture shows one | one more line at the right edge |
-| Finish, floodlights | The settled camera flashes and beams | about 5% tone |
-| Box | Frame's foot and inner plate | 1 to 2 px |
-| 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the play area | not compared |
+| Where | What | By how much | Waits for |
+| --- | --- | --- | --- |
+| Finish and box, runner | The finish picture has his lane higher than the look picture does. The look wins, so he stands lower and his feet show under the board | 80 px | nothing: two signed pictures disagree and the brief says which wins |
+| Captain Joulz | The look picture has an older suit with grey plates and a longer cape. The build guide: one Captain, his suit is not changed | plates; cape 15 px shorter | Joe, only if he wants that suit back |
+| Box, win | The picture splits Hurdles 10 and Rhythm 10. The server stores the two as one figure, shown as "Hurdles and rhythm" | three rows, not four | nothing: stored parts only (Joe, 24 December) |
+| Box, loss | "4 m short at the buzzer" and "Finish and bonuses 0" are not stored. The box shows the reveal's "86 of 100 metres" and the stored time | one line, one row | nothing: the same decision |
+| Box, count | Arrives in about 1.05 s, the shared box's own count, not the 1.6 s written on the picture | 0.55 s quicker | Joe: one timing for every game's box |
+| Header, win | The shared header's ring shows 0 while a finished board is held; the picture keeps the time left | one ring | Joe: shared header (`practice.tsx`) |
+| Header, loss | The race clock stops at 22.00, the race's own time: the round's 25 s starts with 3 s before the gun | one figure | nothing: the real clock |
+| Play, distance | Plain bold white figures: the picture has it in a pill (an app rule beats the picture) | no pill | nothing |
+| Play, cross lines | Every 10 m, where they really are: the picture shows one | one more line at times | nothing |
+| 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the play area | not compared | nothing |
+
+Struck, each seen to match on the new sheets:
+
+- ~~The foot of the screen~~: the stadium runs to the bottom edge; it stopped 16 px short, which also set every lane, the
+  boards and the flip board 3 to 16 px high.
+- ~~Finish, time saved~~: at the picture's height, clear of the flip board.
+- ~~Finish, floodlights and flashes~~: every camera flash and both wide beams are lit at the picture's half way, and settle
+  after it.
+- ~~Finish, the line and the tape~~: he stops on the line, not a metre past it, and the two halves stream from the picture's
+  posts.
+- ~~Box, place, frame and plate~~.
+- ~~Play, boards along the track~~: they pass at the speed that puts them where all three pictures have them.
+- ~~Camera~~: Joe, 24 December: keep the signed one (about 5.8 m of track ahead).
 
 Built differently on purpose (the build note or an app rule beats the picture):
 
@@ -23,10 +35,6 @@ Built differently on purpose (the build note or an app rule beats the picture):
   same press and swipe rules and the same log. The hurdle count, the beat meter and the CLEAR and STUMBLE words went with
   them, because no signed picture has them.
 - "ON YOUR MARKS", "SET" and "GO!" stay as plain white words: the round cannot start without them.
-
-For Joe: the signed picture's scale shows about 5.8 m of track ahead of the runner; the old stage showed about 9.9 m. At
-full speed that is about 0.4 s less sight of a hurdle. Nothing in the race itself changed. One constant sets it (`PXM` in
-`src/puzzles/sprintLook.renderer.ts`).
 
 His pictures: the shared 2D Captain (`src/lib/arcade/captain2d.renderer.ts`) has one running pose and no stride, hurdle or
 dip, so the twelve frames here (`public/speed-art/sprint-captain.webp`) are drawn from the same shared model by
