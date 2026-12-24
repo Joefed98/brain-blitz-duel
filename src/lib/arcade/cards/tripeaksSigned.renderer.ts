@@ -47,8 +47,8 @@ import { noticeTripeaks, tpHolds, type TpView } from "./tripeaks.renderer";
 /** The finishes' lengths, ms (src/puzzles/tripeaks.tsx registers them). */
 export const TP_FINISH_MS = { win: 3000, loss: 3000 } as const;
 
-const PEAK_INDEX = 0.27;
-const PILE_INDEX = 0.24;
+const PEAK_INDEX = 0.262;
+const PILE_INDEX = 0.262;
 /** Between the three peaks, and between neighbours inside a peak's upper rows. */
 const PEAK_PITCH = 131.4;
 const STEP = 20.4;
@@ -80,7 +80,7 @@ export function summitTable(h: number): SummitTable {
   const w = mix(75.4, 78);
   const pw = mix(77.5, 87);
   const ph = pw * 1.4;
-  const pileY = h - mix(151, 162.4) - spare * 0.35;
+  const pileY = h - mix(151.6, 163) - spare * 0.35;
   const lift = mix(76.5, 107.5);
   const top = Math.max(2, mix(16.6, 60)) + spare * 0.25;
   const pitch = Math.min(
@@ -195,9 +195,16 @@ function table(
   ctx.save();
   ctx.scale(k, k);
   drawBaize(ctx, SIGNED_W, h);
-  const quiet = end && !end.win ? beat(end.ms, 200, 800) : 0;
+  // A loss dims slowly, while a shadow rolls down the table and leaves everything it has passed at its darkest.
+  const quiet = end && !end.win ? Math.max(0, Math.min(1, (end.ms - 200) / 1700)) : 0;
+  const edge = end && !end.win ? 80 + Math.max(0, end.ms - 450) * 0.36 : 0;
+  const shadeAt = (y: number) =>
+    quiet + (1 - quiet) * 0.5 * Math.max(0, Math.min(1, (edge - y) / 40)) * Math.min(1, quiet * 4);
   if (quiet > 0) {
-    ctx.fillStyle = `rgba(1,20,28,${0.52 * quiet})`;
+    const roll = ctx.createLinearGradient(0, edge - 40, 0, edge);
+    roll.addColorStop(0, `rgba(1,20,28,${0.52 * shadeAt(edge - 40)})`);
+    roll.addColorStop(1, `rgba(1,20,28,${0.52 * quiet})`);
+    ctx.fillStyle = roll;
     ctx.fillRect(0, 0, SIGNED_W, h);
   }
   if (end?.win) warm(ctx, h, beat(end.ms, 200, 900));
@@ -218,13 +225,13 @@ function table(
     const g = Math.max(0, Math.min(1, (y - last) / (stock.y - last)));
     // A parked card standing out of its slot is a peak card's size.
     const cw = look.turn ? t.w : t.w + (stock.w - t.w) * g;
-    drawSignedCard(c, card, x + (w - cw) / 2, y, cw, cw * 1.4, {
+    drawSignedCard(c, card, x + (w - cw) / 2, y, cw, cw * 1.4 + 1, {
       ...look,
       index: g < 0.5 ? PEAK_INDEX : PILE_INDEX,
     });
   };
   const cards = new CardLayer<SignedCardLook>(ctx, view?.motion ?? null, paint);
-  const dim = 0.5 * quiet;
+  const dim = 0.7 * quiet;
 
   // The stock: its next card stands above the back that covers the rest; the last one lies alone.
   const left = state.stock.length - state.stockPos;
@@ -301,7 +308,7 @@ function table(
       b.h,
       {
         shade: free ? (still ? 0 : 1 - beat(now, bare, 280)) : 1,
-        dim,
+        dim: 0.7 * shadeAt(b.y + b.h / 2),
         glow: up || parkable ? 1 : playable ? 0.55 : 0,
         lift: up ? 1 : 0,
       },
@@ -362,7 +369,7 @@ function under(ctx: CanvasRenderingContext2D, b: SignedBox, n: number, dim: numb
   signedCached(ctx, `under${n}`, b.x, b.y, b.w, b.h, 10, (c) => {
     for (let i = n; i > 0; i--) {
       c.beginPath();
-      c.roundRect(0.5, i * 1.9, b.w - 1, b.h, b.w * 0.065);
+      c.roundRect(0.5, i * 2 + 1, b.w - 1, b.h, b.w * 0.085);
       c.fillStyle = i % 2 ? "#FFFBF0" : "#F4ECD8";
       c.fill();
       c.strokeStyle = "rgba(60,48,26,0.55)";
@@ -466,8 +473,8 @@ const FLANK = [
 type Points = readonly (readonly [number, number])[];
 function face(ctx: CanvasRenderingContext2D, tall: number, ...runs: Points[]): void {
   ctx.beginPath();
-  for (const [i, [x, y]] of runs.flat().entries())
-    i ? ctx.lineTo(x, y * tall) : ctx.moveTo(x, y * tall);
+  // A path's first lineTo starts it.
+  for (const [x, y] of runs.flat()) ctx.lineTo(x, y * tall);
   ctx.closePath();
   ctx.fill();
 }
@@ -532,32 +539,54 @@ function mountains(
 ): void {
   const foot = t.rowY(3) + t.tall;
   const top = t.rowY(0) + t.tall * 0.37;
+  const ages = [0, 1, 2].map((p) =>
+    state.cleared[p] && view && !still ? now - stamp(view, `peak${p}`, 1, now) : 1e9,
+  );
+  // The win's order: the peak cleared last, then the others from the right.
+  const newest = Math.min(...ages);
+  const last = newest < 1e8 ? ages.indexOf(newest) : 2;
+  const order = [last, ...[2, 1, 0].filter((p) => p !== last)];
   for (let p = 0; p < 3; p++) {
     if (!state.cleared[p] && !end?.win) continue;
     const b = summitCardBox(p, t);
     const x = b.x + b.w / 2;
-    const since = view && !still ? now - stamp(view, `peak${p}`, 1, now) : 1e9;
-    const up = beat(since, 120, 820);
+    const since = ages[p]!;
+    // In the win a star climbs each peak from its foot, and the last one's mountain shows as its star passes.
+    const climb = end?.win ? (end.ms - 390 - order.indexOf(p) * 170) / 470 : 1;
+    const drawn = end?.win && p === last && since < 1e8;
+    const up = drawn ? 1 : beat(since, 120, 820);
+    const from = drawn ? top + (foot - top) * (1 - Math.max(0, Math.min(1, climb))) : 0;
+    // Its top lights again as its star arrives (or, in a loss, once), and stays lit.
+    const late = !end ? -1 : end.win ? (climb - 1) * 470 : end.ms - 450;
+    const swell = end?.win
+      ? pulse(late + 120, 1100)
+      : late > 0 && late < 1400
+        ? Math.sin((Math.PI * late) / 1400)
+        : 0;
     ctx.save();
     // It rises out of its own foot.
     ctx.beginPath();
-    ctx.rect(x - 70, 0, 140, foot);
+    ctx.rect(x - 70, climb >= 1 ? 0 : from, 140, foot);
     ctx.clip();
     mountain(ctx, x, top + (1 - up) * (foot - top), foot - top);
     ctx.restore();
     // The star: a burst as the peak stands, then again as the round ends; it stays lit from then on.
-    const first = since - 760;
-    const late = end ? end.ms - (end.win ? 520 : 380) - p * 170 : -1;
-    const burst = Math.max(pulse(first, 620), pulse(late, 900));
-    const kept = beat(late, 0, 420);
+    const burst = Math.max(drawn ? 0 : pulse(since - 760, 620), swell);
+    const kept = beat(late, -160, 420);
     glowAt(
       ctx,
       x,
       top,
-      41 + 36 * burst + (end?.win && p === 2 ? 40 * kept : 0),
-      Math.max(0.5 * up, 0.72 * kept, burst),
+      41 + 44 * burst + (end?.win && p === last ? 40 * kept : 0),
+      Math.max(drawn && climb < 0.6 ? 0 : 0.5 * up, 0.72 * kept, burst),
     );
-    signedStar(ctx, x, top, 8.5 * kept + 18 * burst, Math.max(kept, burst));
+    signedStar(ctx, x, top, 8.5 * kept + 15 * burst, Math.max(kept, burst));
+    if (climb > 0 && climb < 1) {
+      const y = foot - 8 + (top - foot + 8) * climb;
+      const a = Math.min(1, climb * 5);
+      glowAt(ctx, x, y, 78, 0.85 * a);
+      signedStar(ctx, x, y, 14, a);
+    }
   }
 }
 

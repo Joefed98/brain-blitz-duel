@@ -218,10 +218,64 @@ export function vgBallPose(
   };
 }
 
+/** The ball standing at a place on the course, `h` over the deck, rolled and leaned as asked: for a finish, which moves it itself. */
+export function vgBallAt(L: VgLayout, s: number, u: number, h: number, roll: number, lean = 0): VgBallPose {
+  const th = vgHeading(L, s);
+  const way: V3 = [Math.sin(th), Math.cos(th), 0];
+  const out: V3 = [Math.cos(th), -Math.sin(th), 0];
+  const cl = Math.cos(lean);
+  const sl = Math.sin(lean);
+  const top: V3 = [out[0] * sl, out[1] * sl, cl];
+  const c = Math.cos(roll);
+  const n = Math.sin(roll);
+  return {
+    centre: vgPt(L, s, u, h + VG_BALL.r),
+    axle: [out[0] * cl, out[1] * cl, -sl],
+    ahead: [way[0] * c - top[0] * n, way[1] * c - top[1] * n, way[2] * c - top[2] * n],
+    up: [top[0] * c + way[0] * n, top[1] * c + way[1] * n, top[2] * c + way[2] * n],
+    squash: 1, roll, yaw: 0, lean, height: h, shadow: 0,
+  };
+}
+
 /** Which panel a direction from the centre falls in (0 light, 1 dark, 2 the hubs' rings), by its share along the axle and its turn about it. */
 export function vgBallPanel(along: number, turn: number): 0 | 1 | 2 {
   const a = Math.abs(along);
   if (a > 0.8 && a < 0.9) return 2;
   const k = Math.floor(((turn / (2 * Math.PI)) * VG_BALL.panels) % VG_BALL.panels);
   return ((k + VG_BALL.panels) % 2) as 0 | 1;
+}
+
+/** The ball as the eye sees it: its outline (a circle square to the line of sight), and which of its own points face the eye. */
+export interface VgBallFace {
+  /** World points round its outline, in vgPt's frame. */
+  rim: V3[];
+  /** Whether a point of the ball (along the axle, ahead, up; length 1) is on the near side. */
+  seen: (x: number, y: number, z: number) => boolean;
+  /** That point in the world. */
+  at: (x: number, y: number, z: number) => V3;
+}
+
+export function vgBallFace(view: ArrayLike<number>, pose: VgBallPose, points = 40): VgBallFace {
+  const r = VG_BALL.r;
+  const { axle: a, ahead: f, up: u, centre: c, squash } = pose;
+  const from = [0, 1, 2].map((k) => -(view[4 * k]! * view[12]! + view[4 * k + 1]! * view[13]! + view[4 * k + 2]! * view[14]!));
+  const eye = [from[0]! - c[0], -from[2]! - c[1], (from[1]! - c[2]) / squash];
+  const far = Math.hypot(eye[0]!, eye[1]!, eye[2]!);
+  const e = eye.map((v) => v / far);
+  const near = r / far;
+  const flat = Math.hypot(e[0]!, e[1]!) || 1;
+  const side = [e[1]! / flat, -e[0]! / flat, 0];
+  const over = [side[1]! * e[2]!, -side[0]! * e[2]!, side[0]! * e[1]! - side[1]! * e[0]!];
+  const wide = Math.sqrt(1 - near * near);
+  const rim = Array.from({ length: points }, (_, k): V3 => {
+    const t = (k / points) * Math.PI * 2;
+    const q = [0, 1, 2].map((i) => e[i]! * near + wide * (side[i]! * Math.cos(t) + over[i]! * Math.sin(t)));
+    return [c[0] + r * q[0]!, c[1] + r * q[1]!, c[2] + r * squash * q[2]!];
+  });
+  const turned = (x: number, y: number, z: number, i: number) => a[i]! * x + f[i]! * y + u[i]! * z;
+  return {
+    rim,
+    seen: (x, y, z) => turned(x, y, z, 0) * e[0]! + turned(x, y, z, 1) * e[1]! + turned(x, y, z, 2) * e[2]! > near,
+    at: (x, y, z) => [c[0] + r * turned(x, y, z, 0), c[1] + r * turned(x, y, z, 1), c[2] + r * squash * turned(x, y, z, 2)],
+  };
 }

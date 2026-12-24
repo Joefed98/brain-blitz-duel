@@ -86,6 +86,8 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 // deals them as rooms did before (six-game-scoring-check does the same for Ball Tracker).
 setDealPin("balltrackPreLogic", true);
 setDealPin("ringsPreGears", true);
+setDealPin("preAttentionPlay", true);
+setDealPin("prePatternDec22", true);
 
 let checks = 0;
 const failures: string[] = [];

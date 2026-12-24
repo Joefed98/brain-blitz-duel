@@ -13,8 +13,10 @@
  * steer at VG_TILT_FULL_DEG. A tilt sets how fast the steering target moves, so level holds the line it is on.
  */
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { KEYS_QUERY } from "@/lib/desktop";
+import { useSteersByHand } from "@/lib/heldDevice";
 import { askTilt, screenAngleNow, screenTiltDeg, tiltNeedsAsking } from "./tiltSensor";
+
+export { useSteersByHand };
 
 /* ================================ The mapping (Trial: Joe tunes these on his phone) ================================ */
 
@@ -114,19 +116,6 @@ function setMotion(next: VertigoMotion): void {
   if (motion === next) return;
   motion = next;
   changed();
-}
-
-/** Whether this device is held and touched (a phone or tablet), never a computer with a mouse or trackpad. */
-function onPhone(): boolean {
-  return typeof window !== "undefined" && (navigator.maxTouchPoints ?? 0) > 0 && !window.matchMedia(KEYS_QUERY).matches;
-}
-function subscribePhone(fn: () => void): () => void {
-  const list = window.matchMedia(KEYS_QUERY);
-  list.addEventListener?.("change", fn);
-  return () => list.removeEventListener?.("change", fn);
-}
-export function useSteersByHand(): boolean {
-  return useSyncExternalStore(subscribePhone, onPhone, () => false);
 }
 
 /* ================================ Motion and straight ================================ */

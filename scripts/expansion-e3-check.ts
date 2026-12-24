@@ -54,7 +54,7 @@ import {
   BRK_V9_ROWS,
   BRK_V9_SKILL_MAX,
   BRK_V9_W,
-  type BrkState, BRK_REV_CLEAR } from "../src/lib/arcade/breaker";
+  type BrkState, BRK_REV_CHARGE } from "../src/lib/arcade/breaker";
 import { generateBreaker, pinPreRetro } from "../src/lib/duel/arcade.server";
 import { roundMaxFor } from "../src/lib/duel/roundMax";
 import { playRevOf } from "./scoring-targets-revs";
@@ -124,7 +124,7 @@ section("New rounds: stamps, maximum, courts, start states");
   // (breaker-standard-check), so playRevOf maps it back to brkRev 10 here.
   ok(playRevOf("breaker", generateBreaker().brkRev) === BRK_REV_PHONE, "rooms deal brkRev 10's play (brkRev 9 with the phone notes)");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the dealt and help stamp is brkRev 12.
-  ok(playRevOf("breaker", LIVE_BANDS.breaker.rev) === BRK_REV_CLEAR && LIVE_BANDS.breaker.strictRev === BRK_REV_STRICT, "the help reads the new stamp; the score-bands revision is brkRev 8");
+  ok(LIVE_BANDS.breaker.rev === BRK_REV_CHARGE && LIVE_BANDS.breaker.strictRev === BRK_REV_STRICT, "the help reads the new stamp; the score-bands revision is brkRev 8");
   ok(breakerWorldWFor(BRK_REV_PHONE) === 420 && breakerWorldHFor(BRK_REV_PHONE) === 784, "brkRev 10 plays brkRev 9's 420 × 784 court");
   ok(roundMaxFor("breaker") === 200, "Breaker's maximum is 200");
   ok(breakerWorldWFor(BRK_REV_DEEP) === 420 && breakerWorldHFor(BRK_REV_DEEP) === 784 && breakerWorldWFor(BRK_REV_STRICT) === 390 && breakerWorldHFor(BRK_REV_STRICT) === 730, "Breaker courts by revision");

@@ -12,7 +12,7 @@ import { OR, raceFlight, raceStep, type OrbitRaceState, type RaceCourse, type Ra
 export const OP = { steady: 2, react: 12, look: 190, wait: 600, beam: 4 } as const;
 
 export const tapAt = (t: number): ArcadeInputEvent => ({ t, k: ORBIT_INPUT_TAP, a: 0, b: 0, c: 0, d: 0 });
-export const raceStateCourse = (s: OrbitRaceState): RaceCourse => ({ planets: s.planets, holes: s.holes!, moons: s.moons as never, fields: s.fields as never });
+export const raceStateCourse = (s: OrbitRaceState): RaceCourse => ({ planets: s.planets, holes: s.holes!, moons: s.moons as never, fields: s.fields as never, ...(s.race.body === undefined ? {} : { body: s.race.body }) });
 
 export interface RaceOption {
   /** The tick of the tap, and the flight it makes. */

@@ -24,3 +24,11 @@ The finish pictures still show the older masked lion. The build note wins: he is
 ## Struck in the second pass
 
 The alarm's six lamps and beams (four meet on him, two sweep on); the box's place at 390x844; the box's plates and words.
+
+## Codex polish
+
+The Captain now settles helmet up, cape down in both losses. The caught room holds a deeper red. The van's tail lights taper and its smoke disperses. Cool highlights pick out the bank tiles and brighter torch cores remain clipped to detection tiles.
+
+The vault dial uses narrower Archivo figures. Its plates keep the stored Gold and escapes award together. The separate escape count and the three bar slots use the stored floors and bars, with no reconstruction of points. This overrides the split awards in the picture.
+
+Exit direction, gate width, room, camera and final Captain still follow the deal and build notes. The signed typewriter face remains outside the one-font rule.

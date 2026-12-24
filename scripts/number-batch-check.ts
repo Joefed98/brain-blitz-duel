@@ -125,9 +125,9 @@ const rev1Numline = <T extends object>(puzzle: T): T => {
 };
 for (const type of TYPES) {
   const def = puzzleDef(type);
-  ok(ACTIVE_PUZZLE_TYPES.includes(type), `${type}: not active`);
+  ok(ACTIVE_PUZZLE_TYPES.includes(type) === (type !== "measure"), `${type}: active only if not retired`);
   ok(def.category === "number", `${type}: category ${def.category}`);
-  ok(typesInCategory("number").includes(type), `${type}: not in the number room draw`);
+  ok(typesInCategory("number").includes(type) === (type !== "measure"), `${type}: in the number room draw only if not retired`);
   ok(def.timeLimitMs === LIMIT[type], `${type}: time limit ${def.timeLimitMs}`);
   ok(
     INTRO_SCORE[type] === SCORE_LINES[type] && SCORE_LINES[type].length <= 90,

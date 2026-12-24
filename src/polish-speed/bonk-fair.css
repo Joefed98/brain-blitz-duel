@@ -64,15 +64,15 @@
 .bonk-box-hat b, .bonk-box-hat span { position: absolute; display: block; }
 .bonk-box-hat b { inset: 18px 0 auto; font-size: 34px; line-height: 38px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .bonk-box-hat b[data-words] { font-size: 16px; }
-.bonk-box-hat span { left: -6px; top: 57px; width: 128px; height: 31px; border-radius: 13px; background: linear-gradient(180deg, #ffe067, #ffbe35 55%, #f79a16); font-size: 15.5px; line-height: 29px; font-weight: 800; }
-.bonk-box-line { position: absolute; left: 13px; top: 182px; width: 268px; height: 66px; margin: 0; padding: 0 26px 4px; display: grid; place-items: center; border: 5px solid #744224; border-radius: 50%; background: linear-gradient(180deg, #231513, #55330f); color: #ffd15c; font-size: 18px; line-height: 20px; font-weight: 800; text-wrap: balance; }
+.bonk-box-hat span { left: -6px; top: 57px; width: 128px; height: 31px; border-radius: 13px; background: linear-gradient(180deg, #ffe067, #ffbe35 55%, #f79a16); font-size: 16px; line-height: 29px; font-weight: 850; }
+.bonk-box-line { position: absolute; left: 13px; top: 182px; width: 268px; height: 66px; margin: 0; padding: 0 22px 4px; display: grid; place-items: center; border: 5px solid #744224; border-radius: 50%; background: linear-gradient(180deg, #231513, #55330f); color: #ffd15c; font-size: 18px; line-height: 20px; font-weight: 850; text-wrap: balance; }
 .bonk-box-line[data-long] { padding: 0 8px 4px; font-size: 17px; }
 .bonk-box-button { position: absolute; left: 66px; top: 252px; width: 162px; height: 44px; border-radius: 22px; background: linear-gradient(180deg, #2f8b4d, #13473a); box-shadow: inset 0 1.5px 0 rgb(190 235 190 / 0.55), 0 4px 0 #2c1508; color: #fffbd8; font-size: 18px; font-weight: 800; }
 .bonk-box-button:active { transform: translateY(2px); }
 /* The shared count begins 350 ms after the box arrives (BOX_ARRIVE_MS), so the object is in place by then. */
 .bonk-box:not([data-still]) .bonk-box-mallet { animation: bonk-box-swing 400ms cubic-bezier(0.3, 0.1, 0.3, 1) both; }
 .bonk-box:not([data-still]) .bonk-box-hat { animation: bonk-box-pop 320ms cubic-bezier(0.2, 1.5, 0.4, 1) 340ms both; }
-.bonk-box:not([data-still]) .bonk-box-hat.is-right { animation-delay: 430ms; }
+.bonk-box:not([data-still]) .bonk-box-hat.is-right { animation-delay: 590ms; }
 .bonk-box[data-counting] :is(.bonk-box-line, .bonk-box-button) { visibility: hidden; }
 @keyframes bonk-box-swing {
   0% { transform: translate(-60px, -420px) rotate(-84deg); }
@@ -83,6 +83,9 @@
 }
 @keyframes bonk-box-pop { 0% { transform: translateY(40px) scale(0.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .bonk-fair-banner[data-slam] > *, .bonk-box .bonk-box-mallet, .bonk-box .bonk-box-hat { animation: none; }
+  .bonk-fair-banner[data-slam] > *, .bonk-box:not([data-still]) .bonk-box-mallet, .bonk-box:not([data-still]) .bonk-box-hat { animation: none; }
   .bonk-fair-banner::after { transition: none; }
 }
+:is([data-battery-saver], [data-reduced-effects]) .bonk-fair-banner[data-slam] > *,
+:is([data-battery-saver], [data-reduced-effects]) .bonk-box :is(.bonk-box-hat, .bonk-box-mallet) { animation: none; }
+:is([data-battery-saver], [data-reduced-effects]) .bonk-fair-banner::after { transition: none; }
