@@ -23,7 +23,8 @@ pictures, so `look-newest.jpg` puts the newest picture beside the build.
 11. **Win: the last ball.** Signed it lies in the gold cup. Built, it lies in a cup only when the last ball went into one.
 12. **Win and losses: the balls left.** The lamps show the balls not yet rolled: none after a full round. Signed, three stay lit.
 13. **Losses: the gate** comes up as signed, 280 px wide on a 390 screen where the signed one is 325, to fit the narrower lane.
-14. **Box: one part.** Signed "Gold", "Bank", "Cup" and "Outer" with their counts. The server stores one, "Ring points".
+14. **Box: the middle ticket.** Signed, the points of each kind of ball over its count ("120, 5 x Gold"). The server stores the
+    total and two counts, so built it is "200 Ring points", "5 Gold cups" and "7 Bank shots".
 15. **Box: the result line.** "Time ran out after 5 balls" is built as signed. "Gold on the last ball" and "Last ball hit the
     outer ring" are not stored: built, "200 ring points from 9 balls".
 16. **Box: the figures** are the app's Archivo, about a fifth wider than the signed condensed ones.

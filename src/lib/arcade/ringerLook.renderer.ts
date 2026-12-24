@@ -642,9 +642,9 @@ export function drawRingerLook(ctx: Ctx, state: ArState, size: Size, view: R3Vie
     // time ran out: the ball that was never rolled runs back off the lane
     if (fin.cause === "clock" && s.balls.length < AR_BALLS && !reveal) drawOnWood(ctx, img, f, view.release, -260 * smooth((fin.t - 60) / 900) ** 1.4);
     if (!reveal) {
-      dusk(ctx, f.w, f.h, ramp(fin.t, 150, 1300), undefined, "8,8,30", 0.52, 0.3);
       if (showing && ninth && cup < 0) drawBack(ctx, img, f, last!, fin.t);
       drawGate(ctx, img, f, fin.t);
+      dusk(ctx, f.w, f.h, ramp(fin.t, 150, 1300), undefined, "8,8,30", 0.52, 0.3);
       drawRingerLookGlow(ctx, s, now, f);
       lastDusk(ctx, f, fin);
     } else drawGate(ctx, img, f, 9999);
