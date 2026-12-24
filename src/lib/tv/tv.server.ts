@@ -149,19 +149,28 @@ export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "cur
  * A round's scores in the phones' own order and places (the rooms audit's F7, Dec 2026): the round score, then the time
  * used (resultPresentation.ts roundResultOrder on the round's clock), players level on both sharing the place, everyone on
  * 0 sharing one (tieDisplay.ts roundPlaces). The TV sorted level scores by seat before.
+ *
+ * `seats`, the players in the room: one with no stored answer is listed on 0, as the phones' round results list them (the
+ * room playthrough, 24 Dec 2026). Left out, only stored answers are listed.
  */
 export function tvRoundScores(
   results: readonly RoundResultRow[],
   round: number,
   nameOf: ReadonlyMap<number, string>,
   puzzle: PuzzleData | undefined,
+  seats: readonly number[] = [],
 ): TvView["roundScores"] {
   const rows = results.filter((r) => r.round_number === round && nameOf.has(r.player_slot));
   const limit = puzzle ? puzzleTimeLimitMs(puzzle) : 0;
   const clock = roundClockMs(puzzle);
   const times = new Map(rows.map((r) => [r.player_slot, elapsedMs(r, limit, clock, puzzle?.type)]));
+  const answered = new Set(rows.map((r) => r.player_slot));
+  const silent = seats.filter((slot) => nameOf.has(slot) && !answered.has(slot));
   const ordered = roundResultOrder(
-    rows.map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r), roundFact: placeFactOf(r.extra) }) as unknown as Standing),
+    [
+      ...rows.map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r), roundFact: placeFactOf(r.extra) }) as unknown as Standing),
+      ...silent.map((slot) => ({ slot, roundScore: 0 }) as unknown as Standing),
+    ],
     times,
   );
   const marks = tieMarks(roundPlaces(ordered, times));
@@ -292,7 +301,9 @@ export function buildTvView(
           sharedFirst: table.filter((s) => s.position === 1).length > 1,
         }
       : null,
-    roundScores: roundOpen ? tvRoundScores(results, round, nameOf, pubs[round - 1]) : null,
+    roundScores: roundOpen
+      ? tvRoundScores(results, round, nameOf, pubs[round - 1], players.filter((p) => p.status !== "left").map((p) => p.player_slot))
+      : null,
     finalHeld: playing && round >= 1 && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
     live: match ? null : tvLiveRound(room),
   };

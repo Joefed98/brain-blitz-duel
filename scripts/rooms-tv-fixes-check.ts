@@ -136,6 +136,11 @@ function check(ok: boolean, label: string): void {
     phone.map((r) => r.slot).join() === m.map((r) => r.slot).join() && m.every((r) => marks.get(r.slot)?.label.replace("=", "") === String(r.place)),
     "F7: the TV's order and places are the phones' (roundResultOrder, roundPlaces)",
   );
+  // A player still in the room who sent no answer is listed on 0, as the phones list them (docs/audit-dec24).
+  const silent = tvRoundScores(mixed, 2, names, puzzle, [1, 2, 3, 4, 5, 6])!;
+  const last = silent.find((r) => r.slot === 6);
+  check(silent.length === 6 && last?.score === 0 && last.place === 4 && last.shared, `no answer: listed on 0, sharing the zeros' place (${JSON.stringify(last)})`);
+  check(silent.filter((r) => r.slot !== 6).map((r) => `${r.slot}:${r.place}`).join() === m.map((r) => `${r.slot}:${r.place}`).join(), "no answer: the other rows keep their order and places");
   // Level non-zero scores keep the phones' time rule (tie-display-check's dead heat still shares).
   const heat = roundPlaces([{ slot: 1, roundScore: 50 }, { slot: 2, roundScore: 50 }], new Map([[1, 9], [2, 9]]));
   check(heat.every((p) => p.position === 1), "F7: a dead heat on time still shares");
