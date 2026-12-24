@@ -27,6 +27,8 @@ const beaten = (id: string) => {
   const rides = [60, 45, 35, 25, 15, 1].map((finalM) => slipstreamRideEvents(seedOf(id), { ...ORACLE_PLANS[0]!, finalM, jumpE: 990, bridgeE: 300, swoop: 0, cover: 0 }, lv(id), SLIPSTREAM_REV_2));
   return (rides.find((r) => r.state.ended === 1 && slipstreamPlace(r.state) === 2) ?? rides.find((r) => r.state.ended === 1 && slipstreamPlace(r.state) > 1) ?? rides[5]!).events;
 };
+/** A ride that takes it by a third of a metre, a rival on the inside: the box's winning photograph. */
+const byAWheel = (id: string) => slipstreamRideEvents(seedOf(id), { ...ORACLE_PLANS[0]!, finalM: 50, jumpE: 600, bridgeE: 300, swoop: 0, cover: 0 }, lv(id), SLIPSTREAM_REV_2).events;
 export function answer(id: string): string {
   const events = best(id), run = all(id, events), end = run[run.length - 1]!;
   return encodeSlipstreamRun({ seed: seedOf(id), claimedScore: slipstreamGameFor(lv(id), SLIPSTREAM_REV_2).score(end), events, endTick: end.tick, checkpoints: run.filter((s) => s.tick && s.tick % SS_CHECKPOINT_INTERVAL === 0).map(slipstreamCheckpoint) });
@@ -56,7 +58,7 @@ export function stills(id: string): Record<string, Still> {
     clock: { state: out, end: { result: "loss", cause: "clock" }, p: 0.4, settle: 24 },
     clockend: { state: out, end: { result: "loss", cause: "clock" }, p: 1, settle: 24 },
     // The box's photo strips are cropped from these three, before the loss dims.
-    photowin: { state: last, end: { result: "win" }, p: 1, settle: 24 },
+    photowin: { state: all(id, byAWheel(id)).at(-1)!, end: { result: "win" }, p: 0.02, settle: 24 },
     photoout: { state: idle, end: { result: "loss", cause: "outsprinted" }, p: 0.1, settle: 24 },
     photoclock: { state: out, end: { result: "loss", cause: "clock" }, p: 0.1, settle: 24 },
     box: { state: last, end: { result: "win" }, p: 1, settle: 24, box: { score: "190", parts: parts(150, 40), line: "1st in 58.4 s" } },

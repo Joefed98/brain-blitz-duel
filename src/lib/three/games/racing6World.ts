@@ -18,6 +18,7 @@ import {
   CHUNK, cornerSideAt, FAR_PIECE, headingAt, LAT_M, NODE_LAST, NODES_BEFORE, onOwnGround, otherPartWithin, outfieldReach, pointAt, racingCornerFurniture, racingLanes, racingLineAt, SEG_M,
   type CornerFurniture, type RacingLanes, type RacingPath,
 } from "./racing3dLayout";
+import { RACING6_LINE } from "./racing6Layout";
 
 const N = noise2(11);
 const RED = "#c8102e", GOLD = "#e2b04a", NAVY = "#14265e", CREAM = "#f4ecdc"; // design-lint-ignore: 3D game art (circuit paint)
@@ -365,8 +366,8 @@ export class Racing6World {
       const k = 0.78 + N(x * 2, y * 2) * 0.3 + (N(x + 40, y + 9) - 0.5) * 0.25;
       return sand.map((v) => v * k);
     }, { repeat: [1, 1] });
-    const chequer = canvasTex(512, 48, (g) => {
-      for (let i = 0; i < 32; i++) for (let j = 0; j < 3; j++) {
+    const chequer = canvasTex(512, 32, (g) => {
+      for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) {
         g.fillStyle = (i + j) % 2 ? "#15171f" : "#f6f3ec"; // design-lint-ignore: 3D game art (chequered line)
         g.fillRect(i * 16, j * 16, 16, 16);
       }
@@ -441,7 +442,7 @@ export class Racing6World {
       ground: M({ map: grass, rough: 0.95, env: 0.5 }),
       run: M({ map: grass, rough: 0.95, env: 0.5 }),
       gravel: M({ map: gravel, rough: 0.95, env: 0.4 }),
-      skirt: M({ color: P === 1 ? "#c9ccca" : P === 0 ? "#5a6436" : "#2b3540", rough: 0.95, double: true }), // design-lint-ignore: 3D game art (banks)
+      skirt: M(P === 1 ? { color: "#c9ccca", rough: 0.95, double: true } : { map: grass, rough: 0.95, env: 0.5, double: true }), // design-lint-ignore: 3D game art (banks)
       amber: M({ map: worn, rough: 0.55, glow: ["#ffab1c", 0.32] }), // design-lint-ignore: 3D game art (racing line)
       chequer: M({ map: chequer, rough: 0.6 }),
       lane: M({ map: lane, rough: night ? 0.6 : 0.8, env: P === 2 ? 0.7 : 0.4 }),
@@ -676,7 +677,7 @@ export class Racing6World {
       for (let i = i0; i <= i1; i++) R.set(i, this.reach(i, side));
       ground.push(S(i0, i1, () => flat(side * kerb, side * wall, 0.006), 1, 14));
       ground.push(S(i0, i1, (i) => flat(side * back, side * R.get(i)!, 0), 1, 14));
-      skirts.push(S(i0, i1, (i) => [[side * R.get(i)!, 0.01, 0], [side * R.get(i)!, -24, 1]], 12));
+      skirts.push(S(i0, i1, (i) => [[side * R.get(i)!, 0.01, 0], [side * (R.get(i)! + 6), -24, 1.8]], 14));
       // The tyre wall runs red and white, and low, gold and navy where the other road runs inside it.
       for (const [a, b] of spans(i0, i1, (i) => open(i, side) === 0)) walls.push(S(a, b, () => wallProf(side, wall), 6.4));
       for (const [a, b] of spans(i0, i1, (i) => open(i, side) > 0)) this.add(g, S(a, b, () => wallProf(side, wall, LANE_KERB_H), 2.6), m.laneWall);
@@ -834,7 +835,7 @@ export class Racing6World {
     for (let lap = 0; lap <= RACING_LAPS; lap++) {
       const at = lap * RACING_LAP_SEGS;
       if (at < i0 || at >= i1) continue;
-      this.add(g, this.band(o, at * RACING_SEG, 0.75, road), m.chequer, { order: 2 });
+      this.add(g, this.band(o, at * RACING_SEG, RACING6_LINE, road), m.chequer, { order: 2 });
       if (lap === 0) this.grid(g, o);
     }
     if (this.aids >= 1) this.add(g, S(i0, i1, (i) => {

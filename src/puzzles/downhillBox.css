@@ -1,5 +1,7 @@
 /* Downhill's finish gantry: the signed picture's own colours and sizes. */
 .dh-box {
+  /* Signed a little below the middle. */
+  margin-top: 28px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -188,11 +190,12 @@
   max-width: 100%;
   min-height: 39px;
   margin: 18px 0 0;
-  padding: 9px 12px;
+  padding: 9px 6px;
   background: #061a3a; /* design-lint-ignore: game art (navy strip) */
   color: #d5f5ff; /* design-lint-ignore: game art (strip lettering) */
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 800;
+  font-stretch: 116%;
   line-height: 20px;
   text-align: center;
   text-wrap: balance;

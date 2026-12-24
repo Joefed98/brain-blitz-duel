@@ -12,7 +12,7 @@ import { drawLand, drawPeaks } from "./downhill3Land.renderer";
 import { drawDaySkier } from "./downhill3Skier.renderer";
 import { downhillEnd, downhillOutcome, DOWNHILL3_FINISH_MS, mtnEndPlace, shadeRound, type DownhillLossCause } from "./downhill3End";
 import { downhillStateCam, dv3Skyline, dvX, dvZ, DV3_CAM, DV_PX_PER_M, type HillCam } from "./downhillView";
-import { MTN_ARCH, mtnBeam, MTN_GOLD, MTN_SPLIT_AHEAD, MTN_START, MTN_TRUSS, mtnHill, mtnPale } from "@/lib/three/games/downhillMtnLayout";
+import { MTN_ARCH, mtnBeam, MTN_GOLD, MTN_LINE, MTN_SPLIT_AHEAD, MTN_START, MTN_TRUSS, mtnHill, mtnPale } from "@/lib/three/games/downhillMtnLayout";
 
 type Ctx = CanvasRenderingContext2D;
 export interface DayBounds { x0: number; y0: number; x1: number; y1: number }
@@ -331,10 +331,10 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
   });
   const home = at(0, finishS);
   if (finishS < far) put((home?.z ?? 0) + 3, () => {
-    const n = 64, w = (2 * W) / n;
-    flat(-W, W, finishS - 0.31, finishS + 0.31, WHITE);
-    for (let i = 0; i < n; i++) flat(-W + i * w, -W + (i + 1) * w, finishS - (i % 2 ? 0.31 : 0), finishS + (i % 2 ? 0 : 0.31), INK);
-    flat(-W, W, finishS - 0.58, finishS - 0.42, RED);
+    const { half, n } = MTN_LINE, w = (2 * W) / n;
+    flat(-W, W, finishS - half, finishS + half, WHITE);
+    for (let i = 0; i < n; i++) flat(-W + i * w, -W + (i + 1) * w, finishS - (i % 2 ? half : 0), finishS + (i % 2 ? 0 : half), INK);
+    flat(-W, W, finishS - half - 0.2, finishS - half - 0.1, RED);
   });
   // Bolt flags on tall poles before the arch.
   for (let i = 0; i < 3; i++) for (const e of [-1, 1]) {

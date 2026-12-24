@@ -18,7 +18,7 @@ import type { V3 } from "./athleteRig";
 import { beam, canvasTex, clamp, crowd, crowdAtlas, dome, envFrom, fbm, glow, lerp, lit, mat, merge, mesh, noise2, paint, rng, rod, smooth, sun, type Atlas, type Crowd, type Fan } from "./nightKit";
 import { ss3dChevronBands, ss3dFrame, SS3D, SS3D_EXITS } from "./slipstream3dLayout";
 import { BellJudge } from "./slipstreamRiders";
-import { DAY_BELL, DAY_HALL, DAY_JUDGE, DAY_LINES, DAY_W, dayArch as arch, dayFlat, dayOn, daySeat as seat, type P3 } from "./slipstreamDayLayout";
+import { DAY_BELL, DAY_FINISH, DAY_HALL, DAY_JUDGE, DAY_LINES, DAY_W, dayArch as arch, dayFlat, dayOn, daySeat as seat, type P3 } from "./slipstreamDayLayout";
 
 const NAVY = "#14265e", GOLD = "#e2b04a", WHITE = "#f4f7fb", RED = "#d8203a", HAZE = "#dcebf5", INK = "#14161f"; // design-lint-ignore: 3D game art (the hall's paint)
 const LAP = SV_LAP, SECTORS = 20, { rows: ROWS, out: OUT } = DAY_HALL;
@@ -223,10 +223,7 @@ export class DayVelodrome {
     [INK, RED, "#1f5fd6"].forEach((col, i) => add(lap((q) => [dayOn(q, DAY_LINES[i]! - 0.03, 0.012), dayOn(q, DAY_LINES[i]! + 0.03, 0.012)], [0, 1], 4), paintOn(col))); // design-lint-ignore: 3D game art (the stayers' line)
     add(lap((q) => [dayFlat(q, -2.6, 0.002), dayFlat(q, 0, 0.002)], [0, 1], 4), both(mat("#1f66c4", 0.42, 0, 0.6))); // design-lint-ignore: 3D game art (the band)
     const band = (a: number, b: number, col: string, h: number) => add(lap((q) => [0.02, DAY_W * 0.33, DAY_W * 0.66, DAY_W - 0.02].map((u) => dayOn(q, u, h)), [0, 0.33, 0.66, 1], 4, { s0: a, s1: b }), paintOn(col));
-    band(-0.36, 0.36, "#f8f8f4", 0.016); // design-lint-ignore: 3D game art (the line)
-    band(-0.045, 0.045, "#0c0e16", 0.022); // design-lint-ignore: 3D game art (the line)
-    band(-0.62, -0.5, RED, 0.016);
-    band(0.5, 0.62, RED, 0.016);
+    for (const [a, b, ink] of DAY_FINISH) band(a, b, ["#f8f8f4", "#0c0e16", RED][ink]!, ink === 1 ? 0.022 : 0.016); // design-lint-ignore: 3D game art (the line)
 
     // The infield and its rails.
     const floor = repeat(paint(256, 256, (x, y) => {

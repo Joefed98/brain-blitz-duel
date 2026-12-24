@@ -35,6 +35,8 @@ export function mtnBeam(hill: DvHill, s: number): number {
 
 /** The truss past the red arch, in both views: metres past it, how high its beam stands, how big its bolt board is. */
 export const MTN_TRUSS = { past: 14, tall: 10.4, board: 1.6 } as const;
+/** Half the depth of the chequered line, and its squares across the course, in both views. */
+export const MTN_LINE = { half: 0.21, n: 90 } as const;
 /** How high up the two flag poles the flat view's gold light stands at the win (m). */
 export const MTN_GOLD = 3;
 

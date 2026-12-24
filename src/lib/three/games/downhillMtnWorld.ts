@@ -15,7 +15,7 @@ import type { DvHill } from "@/lib/arcade/downhillView";
 import type { ThreeHost } from "../host";
 import type { V3 } from "./athleteRig";
 import { DH3D, dh3dS, dh3dX, type Dh3dWidths } from "./downhill3dLayout";
-import { MTN_ARCH, mtnBeam, MTN_PALE, MTN_SPLIT_AHEAD, MTN_START, MTN_TRUSS } from "./downhillMtnLayout";
+import { MTN_ARCH, mtnBeam, MTN_LINE, MTN_PALE, MTN_SPLIT_AHEAD, MTN_START, MTN_TRUSS } from "./downhillMtnLayout";
 import { canvasTex, clamp, crowd, dome, envFrom, fbm, glow, lerp, lit, merge, noise2, paint, painted, rng, smooth, sun, type Atlas, type Crowd, type Fan } from "./nightKit";
 
 const N = noise2(31);
@@ -577,16 +577,16 @@ export class MountainWorld {
   /** The finish: a chequered line between two flagged poles on the sim's line, and the red arch beyond it. */
   private finish(F: number): void {
     const y = this.hill.y(F), tilt = -Math.PI / 2 + Math.atan(-this.hill.slope(F)), W = this.wide.fence;
-    const cheq = this.dom ? canvasTex(1024, 32, (g) => {
-      for (let i = 0; i < 64; i++) for (let j = 0; j < 2; j++) {
+    const cheq = this.dom ? canvasTex(MTN_LINE.n * 16, 32, (g) => {
+      for (let i = 0; i < MTN_LINE.n; i++) for (let j = 0; j < 2; j++) {
         g.fillStyle = (i + j) % 2 ? "#12182c" : WHITE; // design-lint-ignore: 3D game art (the line)
         g.fillRect(i * 16, j * 16, 16, 16);
       }
     }) : null;
-    const line = new Mesh(new PlaneGeometry(2 * W, 0.62).rotateX(tilt), new MeshBasicMaterial({ map: cheq, depthWrite: false, transparent: true }));
+    const line = new Mesh(new PlaneGeometry(2 * W, MTN_LINE.half * 2).rotateX(tilt), new MeshBasicMaterial({ map: cheq, depthWrite: false, transparent: true }));
     line.position.set(0, y + 0.04, -F);
-    const under = new Mesh(new PlaneGeometry(2 * W, 0.16).rotateX(tilt), new MeshBasicMaterial({ color: RED, transparent: true, depthWrite: false }));
-    under.position.set(0, this.hill.y(F - 0.5) + 0.04, -(F - 0.5));
+    const under = new Mesh(new PlaneGeometry(2 * W, 0.1).rotateX(tilt), new MeshBasicMaterial({ color: RED, transparent: true, depthWrite: false }));
+    under.position.set(0, this.hill.y(F - MTN_LINE.half - 0.15) + 0.04, -(F - MTN_LINE.half - 0.15));
     line.renderOrder = under.renderOrder = 1;
     const red = this.std({ color: RED, roughness: 0.4 }), check = this.dom ? canvasTex(64, 96, (g) => {
       for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {

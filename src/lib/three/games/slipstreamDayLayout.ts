@@ -49,6 +49,9 @@ export const DAY_CAM = {
 } as const;
 
 /** What the lens does with his effort (0…1 each, eased by the view): opens a touch as he sprints and as he swoops. */
+/** The finish line across the boards, in both views: [from, to (m along the track), white | black | red], the black one on the sim's own line. */
+export const DAY_FINISH = [[-0.15, 0.15, 0], [-0.02, 0.02, 1], [-0.24, -0.19, 2], [0.19, 0.24, 2]] as const;
+
 export interface DayEase { sprint: number; swoop: number; tow: number; /** The finish drawing him in from the edge. */ end?: number }
 
 /**

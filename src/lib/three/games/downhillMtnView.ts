@@ -4,7 +4,7 @@
  * all on the run's own camera. Nothing is written over the run: the split stands on its timing arch. The first two
  * stamps keep the view they were played in (downhill3d.ts).
  */
-import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry, type Sprite, type SpriteMaterial } from "three";
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, PlaneGeometry, RingGeometry, type Sprite, type SpriteMaterial } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { downhillBeat, downhillGatePassed, DH_BEAT, DH_LEAN_MAX, type DownhillState } from "@/lib/arcade/downhill";
 import { downhillEnd, DOWNHILL3_FINISH_MS, mtnEndPlace, shadeRound } from "@/lib/arcade/downhill3End";
@@ -17,7 +17,7 @@ import type { ThreeView } from "../view";
 import type { V3 } from "./athleteRig";
 import { dh3dHeading, dh3dMps, dh3dPlayPose, dh3dRing, dh3dS, dh3dWidths, dh3dX, easeK, type DownhillCamEase } from "./downhill3dLayout";
 import { SkiCaptain } from "./downhillCaptain";
-import { mtnFill, mtnHill } from "./downhillMtnLayout";
+import { MTN_GOLD, mtnFill, mtnHill } from "./downhillMtnLayout";
 import { MountainWorld } from "./downhillMtnWorld";
 import { aimSun, freeTextures, glow, lerp, Puffs, smooth } from "./nightKit";
 
@@ -70,6 +70,13 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
   private readonly billow: Puffs;
   private readonly grains: Puffs;
   private readonly flash: Sprite;
+  /** The win's gold light: one from each side of the line and one on the snow round him. Laid over, not added: the snow is near white. */
+  private readonly gold = [0, 1, 2].map(() => {
+    const g = glow("#ffdf84", 1, 0); // design-lint-ignore: 3D game art (the win's light)
+    g.material.blending = NormalBlending;
+    g.visible = false;
+    return g;
+  });
   private readonly penalty = new Group();
   /** The push beat, as marks in the snow: one ring round his boots, one closing on it. */
   private readonly beat = [0.9, 0.9].map((r) => new Mesh(new RingGeometry(r - 0.07, r, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: GROOVE, transparent: true, opacity: 0.5, depthWrite: false })));
@@ -95,7 +102,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     const cloth = new Mesh(new PlaneGeometry(0.95, 0.72).translate(-0.48, 1.74, 0), new MeshStandardMaterial({ color: RED, side: DoubleSide, emissive: RED, emissiveIntensity: soft ? 0.4 : 0.2 }));
     this.penalty.add(pole, cloth);
     this.penalty.visible = false;
-    s.add(this.cap, this.tracks.mesh, this.billow.points, this.grains.points, this.flash, this.penalty, ...this.beat);
+    s.add(this.cap, this.tracks.mesh, this.billow.points, this.grains.points, this.flash, ...this.gold, this.penalty, ...this.beat);
     if (host.renderer) host.renderer.toneMappingExposure = 1.02;
     // The loss's shade lies on the view's own canvas, over the whole play area.
     this.over2d = canvas && typeof document !== "undefined" ? document.createElement("canvas") : null;
@@ -192,6 +199,15 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
       this.flash.scale.set(34, 20, 1);
       (this.flash.material as SpriteMaterial).opacity = on;
     }
+    const lit = over && win ? smooth(0.15, 0.5, t) * (1 - smooth(1.5, 2.6, t)) : 0;
+    this.gold.forEach((g, i) => {
+      g.visible = lit > 0.004;
+      if (!g.visible) return;
+      const e = [-1, 1, 0][i]!;
+      g.position.set(x + e * 2.75, hill.y(this.finishS) + (e ? MTN_GOLD : 0.2), -(this.finishS + (e ? 0.4 : 1.2)));
+      g.scale.set(e ? 4.4 : 9, e ? 6.6 : 3.4, 1);
+      g.material.opacity = lit * (e ? 0.85 : 0.26);
+    });
     const flag = over && !win && cause === "penalty";
     this.penalty.visible = flag;
     if (flag) {
@@ -250,6 +266,15 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
       this.grains.emit(at, [side * 3.4 * k, 1.5 * k, back - c.v * 0.5], 210 * k, dt, now, { big: 0.07, life: 0.6, spread: 0.7 });
     }
     if (!c.over && (this.ease.tuck > 0.5 || c.pushAge < 0.3) && quick > 0.3) for (const e of [-1, 1]) this.grains.emit([c.x + e * 0.18, y, z + 0.8], [e * 0.6, 0.7, -c.v * 0.7], 34, dt, now, { big: 0.045, life: 0.5, spread: 0.25 });
+    // The win's fountains: two walls of snow off the line, one each side of him, up for a second and a half.
+    if (c.over && c.win && c.t < 1.7) {
+      const k = smooth(0, 0.25, c.t) * (1 - smooth(1.1, 1.7, c.t)), f = this.finishS + 0.8;
+      for (const e of [-1, 1]) {
+        const at: V3 = [c.x + e * 1.9, this.hill.y(f) + 0.05, -f];
+        this.grains.emit(at, [e * 0.7, 5.6, 0.2], 420 * k, dt, now, { big: 0.1, life: 1.2, spread: 1.9 });
+        this.billow.emit(at, [e * 0.6, 2.2, 0.2], 46 * k, dt, now, { big: 0.8, life: 1.1, spread: 1.7 });
+      }
+    }
     if (c.over && c.t < 0.85) {
       const k = 1 - c.t / 0.85;
       for (const e of [-1, 1]) {

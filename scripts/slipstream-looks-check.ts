@@ -26,7 +26,7 @@ import { cameraMatrices, project } from "../src/lib/three/projection";
 import { ss3dDraftBound, ss3dFrame, SS3D, SS3D_EXITS } from "../src/lib/three/games/slipstream3dLayout";
 import { dayOn, dayPose } from "../src/lib/three/games/slipstreamDayLayout";
 import { Chevrons, Threads } from "../src/lib/three/games/slipstreamDayWorld";
-import { slipstreamBoxLine, slipstreamRoundEnd } from "../src/puzzles/slipstreamBox";
+import { slipstreamBoxLine, slipstreamBoxParts, slipstreamRoundEnd } from "../src/puzzles/slipstreamBox";
 import { figuresStored, type StoredRun } from "../src/lib/roundEnd/storedRun";
 import { stdLines, stdSum } from "../src/lib/arcade/arcadeStandard";
 import { losing, states } from "./shots/stills/slipstream";
@@ -138,6 +138,10 @@ const lineOf = (s: SlipstreamState): string => {
   return said(slipstreamBoxLine(run), run);
 };
 ok(/^1st place · \d+\.\d s$/.test(lineOf(last)) && /^2nd place · \d+\.\d s$/.test(lineOf(second)) && lineOf(left) === "Outsprinted", `the lines from the stored result: ${lineOf(last)}, ${lineOf(second)}, ${lineOf(left)}`);
+
+const rows = (s: SlipstreamState) => slipstreamBoxParts(slipstreamScore(s), slipstreamStdParts(s)!.map((q) => ({ value: q.points })));
+const adds = (s: SlipstreamState) => rows(s).reduce((n, q) => n + q.value, 0) === slipstreamScore(s);
+ok(rows(last).length === 2 && rows(second).length === 2 && rows(left).length === 0 && [last, second, left].every(adds), "the box lists the stored parts, and none beside a race nobody rode (0): what it lists always adds up to its score");
 
 const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 ok(["lib/arcade/slipstream2.renderer.ts", "lib/arcade/slipstream2End.ts", "lib/three/games/slipstreamDayLayout.ts", "puzzles/slipstreamBox.tsx"].every((f) => !/^(import|export) .*from ".*(\/three|^three|slipstreamDayWorld|slipstreamDayView|slipstreamRiders|slipstream3d|slipstream3dWorld)"/m.test(read(f)) && !/from "three"/.test(read(f))), "the flat view, the end, the layout and the box load no three.js");

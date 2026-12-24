@@ -41,6 +41,7 @@ export function stills(id: string): Record<string, Still> {
     tuck: { state: tuck, settle: 24 },
     home: { state: all.find((s) => s.py / 256 > s.plan.finish - 260)!, settle: 24 },
     win: { state: last, end: { result: "win" }, p: 0.2, settle: 24 },
+    win2: { state: last, end: { result: "win" }, p: 0.45, settle: 24 },
     winend: { state: last, end: { result: "win" }, p: 1, settle: 24 },
     clock: { state: out, end: { result: "loss", cause: "clock" }, p: 0.35, settle: 24 },
     clockend: { state: out, end: { result: "loss", cause: "clock" }, p: 1, settle: 24 },

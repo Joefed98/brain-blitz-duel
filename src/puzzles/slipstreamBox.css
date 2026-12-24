@@ -86,6 +86,7 @@
 .ss-box-read {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   min-height: 78px;
   padding: 2px 14px 0 12px;
@@ -143,7 +144,8 @@
   min-height: 20px;
   margin: 12px 40px 0 26px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
+  font-stretch: 116%;
   line-height: 20px;
   text-align: center;
   text-wrap: balance;

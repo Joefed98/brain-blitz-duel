@@ -6,7 +6,7 @@
  */
 import { cameraMatrices, type CameraMatrices, type Vec3 } from "@/lib/three/projection";
 import { ss3dChevronBands, ss3dCrank, ss3dDraftBound, ss3dFrame, ss3dRing, SS3D, SS3D_EXITS } from "@/lib/three/games/slipstream3dLayout";
-import { DAY_BELL, DAY_HALL, DAY_JUDGE, DAY_LINES, DAY_W, dayArch, dayFlat, dayOn, dayPose, daySeat, type P3 } from "@/lib/three/games/slipstreamDayLayout";
+import { DAY_BELL, DAY_FINISH, DAY_HALL, DAY_JUDGE, DAY_LINES, DAY_W, dayArch, dayFlat, dayOn, dayPose, daySeat, type P3 } from "@/lib/three/games/slipstreamDayLayout";
 import { artHash, reducedMotion } from "./art.renderer";
 import { rivalAt, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, slipstreamSprintNeed, type SlipstreamState } from "./slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamEnergyBar, slipstreamOutcome, slipstreamShade, SLIPSTREAM2_FINISH_MS, type SlipstreamLossCause } from "./slipstream2End";
@@ -410,7 +410,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
     }
   }
   // The finish line across them.
-  for (const [a, c, ink] of [[-0.36, 0.36, "#f8f8f4"], [-0.045, 0.045, INK], [-0.62, -0.5, RED], [0.5, 0.62, RED]] as const) L.fill([dayOn(a, 0.02), dayOn(a, 3.5), dayOn(a, DAY_W), dayOn(c, DAY_W), dayOn(c, 3.5), dayOn(c, 0.02)], ink); // design-lint-ignore: game art (the line)
+  for (const [a, c, ink] of DAY_FINISH) L.fill([dayOn(a, 0.02), dayOn(a, 3.5), dayOn(a, DAY_W), dayOn(c, DAY_W), dayOn(c, 3.5), dayOn(c, 0.02)], ["#f8f8f4", INK, RED][ink]!); // design-lint-ignore: game art (the line)
   // The infield's rail.
   for (const y of [0.55, 1]) L.line(P.map((q) => dayFlat(q.s, -5.56, y)), 0.06, "#f3f6fa", 0.7); // design-lint-ignore: game art (rails)
   for (const q of P) L.line([dayFlat(q.s, -5.56), dayFlat(q.s, -5.56, 1)], 0.05, "#f3f6fa", 0.6); // design-lint-ignore: game art (rails)

@@ -158,4 +158,6 @@ export function end6Rival(end: Pick<RacingState, "x">, how: "win" | "clock" | "o
 const RIVAL6_BESIDE = 2.5;
 
 export const RACING6_CAR_HALF_LAT = RACING_CAR_HALF;
+/** How deep the chequered line is painted, in both views (m): two rows of 32 squares, from the sim's line on. */
+export const RACING6_LINE = 0.4;
 export { LAT_M };

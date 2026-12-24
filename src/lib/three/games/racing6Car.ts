@@ -161,7 +161,10 @@ export class Car6 {
     this.lamp.color.set("#ff2a1e").multiplyScalar(1.3 + o.brake * 1.2); // design-lint-ignore: 3D game art (tail lamp)
     const b = 0.7 + o.brake * 1.7;
     this.bloom.scale.set(b, b, 1);
-    (this.bloom.material as SpriteMaterial).opacity = 0.6 + 0.35 * o.brake;
+    const lit = this.bloom.material as SpriteMaterial;
+    lit.opacity = 0.6 + 0.35 * o.brake;
+    // The big brake glow reaches below the road: tested against it, the road would cut it in a hard line.
+    lit.depthTest = o.brake === 0;
   }
   /** A rival with no contact fades while the two cars share the same road. */
   fade(op: number): void {

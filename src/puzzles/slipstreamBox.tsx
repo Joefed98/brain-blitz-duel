@@ -12,9 +12,14 @@ import { storedTime } from "@/lib/arcade/storedTime";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import type { ArcadeRoundEnd } from "@/lib/roundEnd/types";
 
+/** The stored parts the score is made of. A race nobody rode is stored as 0 with the ride's own parts beside it: figures the score never counted are left out. */
+export const slipstreamBoxParts = <P extends { value: number | null }>(score: number | null, parts: readonly P[]): readonly P[] =>
+  score === 0 && parts.some((p) => (p.value ?? 0) > 0) ? [] : parts;
+
 export function SlipstreamBox() {
   const box = usePerformanceBox();
   const figures = /^\d{1,3}$/.test(box.score.text), end = box.outcome.result === "win" ? "win" : box.outcome.cause === "clock" ? "clock" : "out";
+  const parts = slipstreamBoxParts(box.score.value, box.parts);
   return (
     <section className="ss-box" data-still={box.still || undefined} aria-label="Photo finish">
       <div className="ss-box-screen">
@@ -25,14 +30,16 @@ export function SlipstreamBox() {
           <b className="ss-box-score" data-wait={figures ? undefined : ""}>
             {box.score.text}
           </b>
-          <div className="ss-box-parts">
-            {box.parts.map((part) => (
-              <p key={part.name}>
-                <span>{part.name}</span>
-                <b data-words={part.value === null || undefined}>{part.text}</b>
-              </p>
-            ))}
-          </div>
+          {parts.length > 0 && (
+            <div className="ss-box-parts">
+              {parts.map((part) => (
+                <p key={part.name}>
+                  <span>{part.name}</span>
+                  <b data-words={part.value === null || undefined}>{part.text}</b>
+                </p>
+              ))}
+            </div>
+          )}
         </div>
         <p className="ss-box-line">{box.line}</p>
       </div>
