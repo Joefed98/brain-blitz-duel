@@ -18,7 +18,7 @@ Sheets: `docs/design/build-sheets-dec-2026/freecell/`. Most visible first. Posit
 - **Box, height on the screen.** Now centred on the whole screen, as signed.
 
 ## Different on purpose (a note or rule beats the picture)
-1. **Count.** The picture has "12 / 19" in a dark pill 92 x 27. Built: the same count, bold white, 18 px, no pill.
+1. **Count.** The picture has "12 / 19" in a dark pill 92 x 27. Built: the same count, bold white, at the signed size, no pill.
 2. **Both finishes.** No "40 / 40" ring and no suit bars (no rings, bars or tallies in a scene). The win holds on the four lit home piles, their gold light reaching about 30 px past the cards; the loss holds on the turned table with the home cards lit mint.
 3. **Finish and box backgrounds** show the older top row (80 px tall cards that overlap). Built with the final top row (each card inside its slot).
 4. **Practice only:** a Hint button, 86 px wide, beside Undo, and both others 86 px instead of 112. The signed picture is a room round, which has no Hint; the game page keeps hints in Practice.
