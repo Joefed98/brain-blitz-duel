@@ -156,9 +156,13 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     setFinish(null);
   }, [key]);
 
+  // thiefRev 2: with every extra point banked nothing more can be earned, so the run ends.
+  const full = usesWordPlay(deal, "wordthief") && !!deal && (view?.view.points ?? 0) >= deal.goal + deal.bonusSpan;
+  // thiefRev 2's finish is registered with the round's end.
+  const fin = lookFinish(useRoundEnd("wordthief"));
   // A 10 Hz clock: letters arrive every couple of seconds, and the next one's pip breathes. It stops at the finish, so no
   // letter lands on a round that is over.
-  const finished = finish !== null;
+  const finished = full || !!fin || finish !== null;
   useEffect(() => {
     if (finished) return;
     const id = setInterval(() => setT(serverNow() - phaseStartedAt), 100);
@@ -235,7 +239,7 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   const word = picked.map((p) => p.letter).join("");
   const growing = growSlot !== null ? (bank[growSlot] ?? null) : null;
   const usedWord = picked.filter((p) => p.src === "word").length;
-  const live = !!deal && !locked && !over && finish === null;
+  const live = !!deal && !locked && !over && !finished;
   // thiefRev 2: what the word would add before it is sent, and a short wait after a refused one. The
   // wait runs from the last word sent until the server accepts it (or its lock is over), so nothing sent falls inside one.
   const sent = moves.current;
@@ -305,8 +309,6 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     return () => window.removeEventListener("keydown", onKey);
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // thiefRev 2: with every extra point banked nothing more can be earned, so the run ends.
-  const full = play && !!deal && (view?.view.points ?? 0) >= deal.goal + deal.bonusSpan;
   useEffect(() => {
     if (full) send(true);
   }, [full]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -349,9 +351,8 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
       : null,
   );
 
-  // thiefRev 2's look (Dec 2026) says the points on the board, and its finish is registered with the round's end.
+  // thiefRev 2's look (Dec 2026) says the points on the board.
   useGoalProgress(play && deal ? { done: net, total: deal.goal, text: `${net} of ${deal.goal} points` } : null);
-  const fin = lookFinish(useRoundEnd("wordthief"));
 
   // The finish on the board: a win lights the banked words gold one by one; a loss closes the pool and drops the best
   // words the letters held into the board, letter by letter, in the loss colour (the reveal follows).
