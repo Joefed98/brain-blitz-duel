@@ -649,7 +649,7 @@ export function DailyBoardScreen({
       data-daily-day={day}
       data-daily-view={view}
     >
-      <Head title="Daily leaderboard" onBack={onBack} />
+      <Head title="Daily top 100" onBack={onBack} />
       <Segmented
         label="Daily"
         radio

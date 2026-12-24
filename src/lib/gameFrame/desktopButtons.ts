@@ -89,7 +89,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   kakuro: { mode: "keep", hints: [{ match: /^pencil$/i, key: "P" }, BACK(/^clear$/i)], note: "1–9 are the labels on their buttons: no hint" },
   measure: { mode: "keep", hints: [{ match: /^fill$/i, key: "F" }, { match: /^empty$/i, key: "E" }, R] },
   numline: { mode: "keep", hints: [ENTER(/^place$/i)] },
-  blockparty: { mode: "keep", hints: [Z, R] },
+  blockparty: { mode: "keep", hints: [R] },
   laser: { mode: "keep", hints: [{ match: /^fire$/i, key: "Space" }, R] },
   // Snap (Dec 2026): the one TAP pad; Space taps (DESKTOP_KEYS, Enter too).
   snap: { mode: "keep", hints: [{ match: /^tap\b/i, key: "Space" }] },

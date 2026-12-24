@@ -185,27 +185,28 @@ export function mazePlayHelp(level: Level, total: number, levelsLine: boolean) {
   const row = MAZE_PLAY_LEVELS[level];
   const keys = "keys" in row ? (row.keys ?? 0) : 0;
   return {
-    goal: keys ? `Collect all ${keys} keys and reach the exit.` : "Draw a path from the start to the exit.",
+    goal: keys ? `Collect ${keys === 2 ? "both" : `all ${keys}`} keys, then lead the marble to the flag.` : "Lead the marble through the maze to the flag.",
     how: [
-      { action: "Drag, or use the arrows or joystick.", detail: "Let go to stop; the clock runs on." },
+      { action: "Drag along the path and the marble follows.", detail: "Let go to stop; the clock runs on." },
       { action: "Gates", detail: `open for ${secs(GATE_OPEN_MS)}, then shut for ${secs(GATE_BEAT_MS - GATE_OPEN_MS)}. Wait, or take the longer way round.` },
-      { action: "The number on a shut gate", detail: "is the seconds until it opens.", helpOnly: true },
+      { action: "The ring on a gate’s post", detail: "runs down to its next change, open or shut.", helpOnly: true },
+      { action: "Hold your finger past a shut gate", detail: "and the marble goes in as soon as it opens.", helpOnly: true },
       { action: "A gate", detail: "only stops you going in. It never traps you once you are through.", helpOnly: true },
       { action: "Steps", detail: "count both ways, steps back too. Waiting costs time, never steps.", helpOnly: true },
-      { action: "Par", detail: "is the steps of the fastest way out, the same for everyone.", helpOnly: true },
-      { action: "Same speed", detail: "however you move: finger, arrows or joystick (choose in the game menu or in Settings).", helpOnly: true },
+      { action: "All the step points:", detail: "use no more steps than the fastest way out (par). It is the same for everyone.", helpOnly: true },
+      { action: "On a computer,", detail: "hold the arrows or WASD. The marble moves at the same speed as with a finger.", helpOnly: true },
       ...(levelsLine
         ? [{ action: "Levels:", detail: `Easy one gate; Hard ${MAZE_PLAY_LEVELS.hard.keys} keys, ${secs(MAZE_PLAY_LEVELS.hard.timeLimitMs)}; Expert ${MAZE_PLAY_LEVELS.expert.keys} keys in different corners, ${secs(MAZE_PLAY_LEVELS.expert.timeLimitMs)}.`, helpOnly: true }]
         : []),
     ],
     score: puzzleScoreList({
-      finish: keys ? "reach the exit with every key" : "reach the exit",
+      finish: keys ? "reach the flag with every key" : "reach the flag",
       speed: { max: MAZE_PLAY_STD.speed, fullByS: row.fullByS },
-      bonuses: [{ label: "Steps", how: "all of it at par or fewer", max: MAZE_PLAY_STD.steps }],
+      bonuses: [{ label: "Steps", how: "all of it with no more steps than the fastest way out", max: MAZE_PLAY_STD.steps }],
       unfinished: "how much of the way you have covered, keys included",
       total,
     }),
   };
 }
 
-export const MAZE_PLAY_INTRO = "Reach the exit; bonuses for speed and for few steps. Up to {max}.";
+export const MAZE_PLAY_INTRO = "Reach the flag; bonuses for speed and for few steps. Up to {max}.";

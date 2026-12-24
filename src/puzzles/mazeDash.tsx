@@ -356,11 +356,11 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Draw your way from the start to the exit as fast as you can.
+        Lead the marble to the flag as fast as you can.
       </p>
       <GardenBoard maze={INTRO_GARDEN} w={132} h={132} path={INTRO_PATH} />
       <p className="text-xs text-muted-foreground">
-        Every step counts, back steps too. Finish close to par for a bonus.
+        Every step counts, back steps too. Take few steps for a bonus.
       </p>
     </div>
   );

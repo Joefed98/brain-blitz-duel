@@ -59,7 +59,7 @@ function IntroExample() {
       seed={7}
       ticks={420}
       input={stillPilot}
-      caption="Tap a tile to turn it. Keep the pulse on fresh wire; hold OVERDRIVE to fit more in."
+      caption="Tap a tile to turn it. Keep the pulse on fresh wire; hold Overdrive to fit more in."
     />
   );
 }
@@ -151,7 +151,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeCanvasStage
       sounds={circuitSounds}
       diagKey="circuit"
-      label={`${CIRCUIT_NAME}: tap a tile to turn it, hold the overdrive strip to run the pulse faster`}
+      label={`${CIRCUIT_NAME}: tap a tile to turn it, hold the Overdrive bar to run the pulse faster`}
       background={CT_BG}
       fitWorld
       fillSlot

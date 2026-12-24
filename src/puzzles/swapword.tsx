@@ -182,7 +182,7 @@ function IntroExample() {
       </p>
       {row("LEMON", [2, 2, 2, 2, 2])}
       <p className="max-w-[260px] text-center text-xs text-muted-foreground">
-        Gold is in place; teal belongs elsewhere in its word; grey fits neither.
+        Gold is in place; mint belongs elsewhere in its word; cream fits neither.
       </p>
     </div>
   );

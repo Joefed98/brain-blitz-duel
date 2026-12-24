@@ -109,7 +109,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | No dark corners | Light every square. | Classic | Finish | finish |  | `lightup.no-dark-corners` |
 | Bright spark | Score 190 or more. | Classic | Big score | `score` ≥ 190 |  | `lightup.bright-spark` |
-| Lighthouse keeper | Light an Expert board with no wrong bulbs. | Expert | Clean | finish, `mistakes` = 0 |  | `lightup.lighthouse-keeper` |
+| Lighthouse keeper | Light an Expert board with no wrong lamps. | Expert | Clean | finish, `mistakes` = 0 |  | `lightup.lighthouse-keeper` |
 
 #### Trail (`trail`)
 
@@ -153,8 +153,8 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Clear road | Clear the lot in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `unblock.par` |
-| Rush hour | Clear the lot within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `unblock.speed` |
+| Clear road | Bring every glowing car home in par moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `unblock.par` |
+| Rush hour | Bring every glowing car home within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `unblock.speed` |
 | Green wave | Score 200 on an Expert jam. | Expert | Perfect | `score` ≥ 200 | ● | `unblock.green-wave` |
 
 #### Tessellate (`blockparty`)
@@ -175,8 +175,8 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Right way up | Sink every ball in par tilts. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `gravity.right-way-up` |
-| Head rush | Sink every ball within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `gravity.head-rush` |
+| Right way up | Send every marble home in par tilts. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `gravity.right-way-up` |
+| Head rush | Send every marble home within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `gravity.head-rush` |
 
 #### Gradient (`tiles`)
 
@@ -198,7 +198,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| One shot | Light all six gems with your first FIRE. | Classic | Clean | finish, `fires` = 1 |  | `laser.one-shot` |
+| One shot | Light all six gems with your first shot. | Classic | Clean | finish, `fires` = 1 |  | `laser.one-shot` |
 | Hall of mirrors | Light all six on the first shot with par mirrors. | Classic | Par | finish, `parts.efficiency` ≥ 20, `fires` = 1 |  | `laser.hall-of-mirrors` |
 | Speed of light | Light all six within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) | ● | `laser.speed-of-light` |
 
@@ -264,7 +264,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Hedgehog friendly | Bonk 30 or more without a wrong hat or a hedgehog. | Classic | Clean | `hits` ≥ 30, `wrong` = 0, `bombs` = 0 |  | `whack.hedgehog-friendly` |
-| Diamond geezer | Bonk every gopher that wears the banner’s hat. | Classic | Full set | `hits` ≥ `totalTargets`, `totalTargets` ≥ 1 |  | `whack.diamond-geezer` |
+| Diamond geezer | Bonk every gopher that wears the hat under Now. | Classic | Full set | `hits` ≥ `totalTargets`, `totalTargets` ≥ 1 |  | `whack.diamond-geezer` |
 | Combo king | Bonk 60 or more without one mistake. | Classic | Combo | `hits` ≥ 60, `wrong` = 0, `bombs` = 0, `empty` = 0 | ● | `whack.combo-king` |
 
 #### Pull! (`clayshoot`)
@@ -325,7 +325,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Shortest way out | Reach the exit in par moves. | Classic | Par | finish, `steps` ≤ `parSteps` |  | `maze.shortest-way-out` |
+| Shortest way out | Reach the flag in no more steps than the fastest way out. | Classic | Par | finish, `steps` ≤ `parSteps` |  | `maze.shortest-way-out` |
 | Minotaur | Score 200 on a Hard maze. | Hard | Perfect | `score` ≥ 200 | ● | `maze.minotaur` |
 
 #### Matchmaker (`pairmatch`)
@@ -355,7 +355,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| No odd one out | Find ten trios without a wrong claim. | Classic | Clean | finish, `wrong` = 0 |  | `trio.no-odd-one-out` |
+| No odd one out | Find ten trios without a wrong pick. | Classic | Clean | finish, `wrong` = 0 |  | `trio.no-odd-one-out` |
 | Treble time | Find ten trios within 40 s. | Classic | Speed | finish, `goalAt` ≤ 40000 |  | `trio.treble-time` |
 | Extra, extra | Find 16 trios. | Classic | Max-out | `found` ≥ 16 |  | `trio.extra-extra` |
 
@@ -511,7 +511,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Ten out of ten | Hit all ten targets. | Classic | Finish | `cleared` ≥ 10 |  | `tendrop.ten-out-of-ten` |
-| No overshoot | Hit all ten without a reset. | Classic | Clean | `cleared` ≥ 10, `resets` = 0 |  | `tendrop.no-overshoot` |
+| No overshoot | Hit all ten without going over. | Classic | Clean | `cleared` ≥ 10, `resets` = 0 |  | `tendrop.no-overshoot` |
 | Nothing wasted | Hit all ten targets for the full 200. | Classic | Max-out | `cleared` ≥ 10, `score` ≥ 200 |  | `tendrop.gold-tens` |
 
 #### Kakuro (`kakuro`)
@@ -527,7 +527,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Shell game | Finish a run of Three Cups. | Classic | Finish | finish |  | `cups.shell-game` |
-| Never fooled | Pick the right cup in every round. | Classic | Clean | finish, `wrong` = 0, `missed` = 0 |  | `cups.never-fooled` |
+| Never fooled | Pick the right cup in every shuffle. | Classic | Clean | finish, `wrong` = 0, `missed` = 0 |  | `cups.never-fooled` |
 
 #### Codebreaker (`codebreaker`)
 
@@ -781,7 +781,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Off the cushion | Score four bank shots off the back cushion. | Classic | Full set | `banks` ≥ 4 |  | `alleyroll.off-the-cushion` |
-| Hot hand | Land six balls in a row in the tower’s 6 or better. | Classic | Streak | `streak` ≥ 5 |  | `alleyroll.hot-hand` |
+| Hot hand | Land six balls in a row on 6 points or better. | Classic | Streak | `streak` ≥ 5 |  | `alleyroll.hot-hand` |
 | Called it | Land in the gold cup five times on Hard. | Hard | Full set | `called` ≥ 5 |  | `alleyroll.called-it` |
 
 #### Swish (`bintoss`)
@@ -807,7 +807,7 @@ challenges never count. How the checks read a run:
 | Birdie | Hole one under par. | Classic | Par | from `golfRev` 6: `birdies` ≥ 1; before: line “Under par” ≥ 4 |  | `minigolf.birdie` |
 | Par for the course | Hole all five in par or better. | Classic | Par | from `golfRev` 6: line “Par” = 80 of 80; before: line “Par” = 40 of 40 |  | `minigolf.par-for-the-course` |
 | Quick round | Hole all five within 53 s. | Classic | Speed | from `golfRev` 6: `holed` ≥ 5; before: line “Speed” = 20 of 20, from `golfRev` 6: `finishS` ≤ 53; before: line “Speed” = 20 of 20 |  | `minigolf.quick-round` |
-| Under, under | Hole all five in par on Hard, where par is the best route. | Hard | Par | from `golfRev` 6: line “Par” = 80 of 80; before: line “Under par” = 20 of 20 | ● | `minigolf.under-under` |
+| Under, under | Hole all five in par or better on Hard. | Hard | Par | from `golfRev` 6: line “Par” = 80 of 80; before: line “Under par” = 20 of 20 | ● | `minigolf.under-under` |
 
 #### Cue Ball (`pool`)
 

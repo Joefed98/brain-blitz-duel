@@ -9,13 +9,26 @@ import { TOPSY_SWITCH_LEVELS } from "@/lib/levels/pattern/gravity.levels";
 import { PIPES_VALVE_LEVELS } from "@/lib/levels/pattern/pipes.levels";
 import { BLOCK_JOIN_STD, FLOW_LANES_STD, FLOW_REV3_FULL_BY_S, LASER_GLASS_STD, LASER_REV4_FULL_BY_S, PATTERN_STD, PIPES_VALVE_STD, PUSH_PLATE_STD, PUSH_STD } from "./patternRules";
 import { flowLevelTimes, laserLevelTimes } from "./patternText";
+import { gameLevelSettings } from "@/lib/levels/gameLevels";
+import { LEVEL_LABEL } from "@/lib/levels/levels";
+
+/** The levels whose full-speed time is not Normal's, from the level tables the grader reads. */
+function otherTimes(type: "unblock" | "blockparty" | "iceslide", normalS: number): string {
+  return (["easy", "hard", "expert"] as const)
+    .flatMap((level) => {
+      const s = gameLevelSettings<{ speedFullByS?: number; fullByS?: number }>(type, level);
+      const at = s?.speedFullByS ?? s?.fullByS;
+      return at && at !== normalS ? [`${LEVEL_LABEL[level]} ${at} s`] : [];
+    })
+    .join(", ");
+}
 
 const total = "{max}" as unknown as number;
 
 export const PATTERN_DEC22_HELP = {
   unblock: puzzleScoreList({
-    finish: "every marked car at its gate at the same time",
-    speed: { max: PATTERN_STD.unblock.speed, fullByS: PATTERN_STD.unblock.fullByS },
+    finish: "every glowing car at its gate at the same time",
+    speed: { max: PATTERN_STD.unblock.speed, fullByS: PATTERN_STD.unblock.fullByS, note: otherTimes("unblock", PATTERN_STD.unblock.fullByS) || undefined },
     bonuses: [{ label: "Moves", how: "the fewest slides (par, shown) for all of it, less for each one over, nothing at twice that", max: PATTERN_STD.unblock.par! }],
     unfinished: "how many fewer slides the lot needs than at the start; a car at its gate earns nothing by itself",
     total,
@@ -37,15 +50,15 @@ export const PATTERN_DEC22_HELP = {
   gravity: puzzleScoreList({
     finish: "clear every board",
     speed: { max: PAR_MOVES_STD.speed, fullByS: TOPSY_SWITCH_LEVELS.normal.fullByS, note: `Easy ${TOPSY_SWITCH_LEVELS.easy.fullByS} s, Hard ${TOPSY_SWITCH_LEVELS.hard.fullByS} s, Expert ${TOPSY_SWITCH_LEVELS.expert.fullByS} s` },
-    bonuses: [{ label: "Tilts", how: "clear every board in the fewest tilts (par, shown), less for each one over, nothing at one and a half times that; the balls' own rolls after a tray turn aren't counted", max: PAR_MOVES_STD.par }],
-    unfinished: "the share of the balls home, more for doing it early; wasted tilts take it down",
+    bonuses: [{ label: "Tilts", how: "clear every board in the fewest tilts (par, shown), less for each one over, nothing at one and a half times that; the marbles' own rolls after a tray turn aren't counted", max: PAR_MOVES_STD.par }],
+    unfinished: "the share of the marbles home, more for doing it early; wasted tilts take it down",
     total,
   }),
   pipes: puzzleScoreList({
     finish: "fill every pipe with water, every opening joined",
     speed: { max: PIPES_VALVE_STD.speed, fullByS: PIPES_VALVE_LEVELS.normal.fullByS, note: `Easy ${PIPES_VALVE_LEVELS.easy.fullByS} s, Hard ${PIPES_VALVE_LEVELS.hard.fullByS} s, Expert ${PIPES_VALVE_LEVELS.expert.fullByS} s; the last pipe filling stops the clock` },
     bonuses: [{ label: "Turns", how: "the fewest quarter turns, either way (par, shown) for all of it, less for each one over, nothing at twice that; the valve isn't a turn, and turning back counts", max: PIPES_VALVE_STD.turns }],
-    unfinished: "the share of the pipes joined to the source with every opening answered, beyond the deal's; water alone earns nothing",
+    unfinished: "the share of the pipes joined to the valve with every opening answered, beyond the deal's; water alone earns nothing",
     total,
   }),
   push: puzzleScoreList({
@@ -57,14 +70,14 @@ export const PATTERN_DEC22_HELP = {
   }),
   blockparty: puzzleScoreList({
     finish: "cover every free square with every stud in its socket",
-    speed: { max: BLOCK_JOIN_STD.speed, fullByS: PATTERN_STD.blockparty.fullByS, note: "on Normal; every level has its own time" },
+    speed: { max: BLOCK_JOIN_STD.speed, fullByS: PATTERN_STD.blockparty.fullByS, note: otherTimes("blockparty", PATTERN_STD.blockparty.fullByS) || undefined },
     bonuses: [{ label: "Clean fit", how: `${BLOCK_JOIN_STD.perClash} less for each drop that makes a clash; lifting a piece, hovering and a drop that is refused are free`, max: BLOCK_JOIN_STD.clean }],
     unfinished: `${BLOCK_JOIN_STD.covered} for the share of the squares covered and ${BLOCK_JOIN_STD.joins} for the share of the joins made; clashing pieces count for nothing`,
     total,
   }),
   iceslide: puzzleScoreList({
     finish: "reach the exit",
-    speed: { max: PAR_MOVES_STD.speed, fullByS: PAR_STRICT_FULL_BY_S.iceslide },
+    speed: { max: PAR_MOVES_STD.speed, fullByS: PAR_STRICT_FULL_BY_S.iceslide, note: otherTimes("iceslide", PAR_STRICT_FULL_BY_S.iceslide) || undefined },
     bonuses: [{ label: "Slides", how: "reach it in the fewest slides (par, shown), less for each one over, nothing at twice that", max: PAR_MOVES_STD.par }],
     unfinished: "how many fewer slides the exit needs than at the start, counting the ice you broke",
     total,
@@ -79,5 +92,5 @@ export const PATTERN_DEC22_INTRO = {
   push: "Every crate on a mark; bonuses for speed and the fewest moves. Up to {max}.",
   blockparty: "Fill the board, studs in sockets; bonuses for speed and no clashes. Up to {max}.",
   iceslide: "Reach the exit; bonuses for speed and the fewest slides. Up to {max}.",
-  unblock: "Every marked car home at once; bonuses for speed and the fewest moves. Up to {max}.",
+  unblock: "Every glowing car home at once; bonuses for speed and the fewest moves. Up to {max}.",
 } as const;

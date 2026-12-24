@@ -206,7 +206,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
     const s = settingsOf("gravity", level);
     const balls = s?.balls ?? N.gravity.balls;
     const boards = s?.boards ?? N.gravity.boards;
-    return row(boards, balls, `${boards} boards of ${balls} balls`);
+    return row(boards, balls, `${boards} boards of ${balls} marbles`);
   },
   /** Box Six: the numbers given at the start. */
   sudoku: (level) => {
@@ -244,7 +244,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
     const s = settingsOf("safe", level);
     const dials = s?.dials ?? N.safe.dials;
     const tries = s?.tries ?? N.safe.tries;
-    return row(dials, tries, `${dials} dials, ${tries} ${tries === 1 ? "try" : "tries"}`);
+    return row(dials, tries, `${dials} dials`);
   },
   /** Mosaic: the picture's size. */
   nonogram: (level) => {

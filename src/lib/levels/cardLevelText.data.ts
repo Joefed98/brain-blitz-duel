@@ -33,7 +33,7 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
     "expert": {
       "goal": "Get all 48 cards home in few moves, in two minutes.",
       "how": [
-        "48 cards (Ace to Queen), 2 free cells, only the deals solved in 38 moves or fewer.",
+        "48 cards (Ace to Queen), 2 free cells.",
         "Undo and Reset cost one move each, as often as you like."
       ],
       "intro": "Move all 48 cards home; bonuses for few moves and speed. Up to 200.",
@@ -44,7 +44,7 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
     "easy": {
       "goal": "Clear all 56 tiles in pairs.",
       "how": [
-        "One short bridge, with its keystones open from the start.",
+        "One short bridge, with its gold-capped tiles free from the start.",
         "2 faces appear four times, so pick which pair to take carefully.",
         "Hints are free: the Hint button lights one good pair, and it lights by itself after 8 s without a pair."
       ],
@@ -54,7 +54,7 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
     "hard": {
       "goal": "Clear all 80 tiles in pairs.",
       "how": [
-        "Three bridges: the last one’s keystones lie under the other two.",
+        "Three bridges: the last one’s gold-capped tiles lie under the other two.",
         "12 faces appear four times, so pick which pair to take carefully.",
         "No hints. Undo and Reset are free."
       ],
@@ -64,7 +64,7 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
     "expert": {
       "goal": "Clear all 88 tiles in pairs in 110 seconds.",
       "how": [
-        "Four bridges, each hiding a keystone of the next.",
+        "Four bridges, each hiding a gold-capped tile of the next.",
         "18 faces appear four times, so pick which pair to take carefully.",
         "No hints. Undo and Reset are free."
       ],

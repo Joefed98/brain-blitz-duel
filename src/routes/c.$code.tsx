@@ -201,7 +201,7 @@ function OneGameLanding({
           <p data-one-game-score className="jz-one-game-big">
             {info.score} on {game}
           </p>
-          <p className="jz-one-game-sub">Same board, same seed. Can you beat it?</p>
+          <p className="jz-one-game-sub">Same game, same deal. Can you beat it?</p>
           <div className="jz-one-game-tile">
             <GameTile type={type} size="m" />
             <div className="jz-one-game-meta">

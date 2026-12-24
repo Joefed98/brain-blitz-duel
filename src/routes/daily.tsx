@@ -435,7 +435,7 @@ function DailyScreen() {
           {header}
           <h1 className="jz-rail-title jz-text-title">Daily challenge</h1>
           <p className="jz-panel px-4 py-6 text-center text-sm text-muted-foreground">
-            The daily challenge is coming soon.
+            We couldn’t load today’s Daily. Try again in a minute.
           </p>
         </div>
       </PhoneShell>

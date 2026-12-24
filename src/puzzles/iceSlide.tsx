@@ -17,7 +17,7 @@ import {
   type SlideBoard,
 } from "@/lib/duel/slide";
 import { CostLabel } from "@/components/puzzles/CostLabel";
-import { usesPatternDec22 } from "@/lib/duel/patternDec22";
+import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { useGameKeys } from "@/lib/desktop";
 import { PATTERN_ACTION_LIMIT } from "@/lib/duel/patternTiming";
 import { useStageState } from "@/lib/duel/stageState";
@@ -108,9 +108,9 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Swipe or tap an arrow to slide the ball. It won’t stop until it hits something. Avoid the holes – fall
+        {prePatternDec22Pinned() ? "Swipe or tap an arrow to slide the ball." : "Swipe to slide the ball."} It won’t stop until it hits something. Avoid the holes: fall
         in and you start again. A chevron turns the ball. Portals carry you across the board.
-        Cracked ice breaks after you cross it once.
+        Thin ice breaks after you cross it once.
       </p>
       <div style={{ width: 132 }}>
         <Board
@@ -128,7 +128,7 @@ function IntroExample() {
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Reaching the exit in par slides earns a bonus; Undo gives a slide back. You have 90 seconds (100 on Hard, 120 on Expert).
+        Reaching the exit in par slides earns a bonus; Undo gives a slide back. You have 90 seconds (100 on Hard and Expert).
       </p>
     </div>
   );

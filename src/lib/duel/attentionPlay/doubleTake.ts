@@ -71,7 +71,7 @@ export function spotPlayHelp(level: Level, total: number, levelsLine: boolean) {
       { action: "Next picture", detail: "moves on early; you can’t go back.", helpOnly: true },
       ...(levelsLine
         ? [{ action: "Levels:", detail: `Easy ${lv("easy")}; Hard ${lv("hard")}, subtler changes; Expert ${lv("expert")}, subtler changes.`, helpOnly: true }]
-        : [{ action: "Keyboard", detail: "Focus a picture, move with the arrows and press Space to mark.", helpOnly: true }]),
+        : [{ action: "On a computer,", detail: "focus a picture, move with the arrows and press Space to mark.", helpOnly: true }]),
     ],
     score: puzzleScoreList({
       finish: `find all ${2 * N.differences} differences, with at most ${N.misses} wrong taps in each picture`,

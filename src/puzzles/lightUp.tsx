@@ -244,7 +244,7 @@ export function LightUpExample() {
           <div className="lu-box w-full"><Board board={EXAMPLE} marks={after} small /></div>
         </div>
       </div>
-      <p className="text-center text-xs text-muted-foreground">Two bulbs light every square; the 1 has one bulb beside it.</p>
+      <p className="text-center text-xs text-muted-foreground">Two lamps light every square; the 1 has one lamp beside it.</p>
     </div>
   );
 }

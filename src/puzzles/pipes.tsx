@@ -452,7 +452,7 @@ function IntroExample() {
       <p className="text-sm text-muted-foreground">
         {prePatternDec22Pinned()
           ? "Tap a tile to turn it clockwise; hold or swipe it to turn it back. Join every pipe to the source with no leaks."
-          : "Tap a pipe’s right half to turn it on, its left half to turn it back. Tap the source to let the water in."}
+          : "Tap a pipe’s right half to turn it on, its left half to turn it back. Tap the red valve to let the water in."}
       </p>
       <div style={{ width: 132 }}>
         {prePatternDec22Pinned() ? (
@@ -462,7 +462,7 @@ function IntroExample() {
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        Connect all 49 to finish. Faster and fewer turns score more. You have 120 seconds.
+        Fill every pipe to finish. Faster and fewer turns score more. You have 120 seconds.
       </p>
     </div>
   );
@@ -875,7 +875,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
       ? "You: no turns"
       : view.connected.size === pipesDims(puzzle).cells
         ? "You: every pipe joined, but the water didn’t fill them in time"
-        : `You: ${connected} of ${pipesDims(puzzle).cells} joined to the source`;
+        : `You: ${connected} of ${pipesDims(puzzle).cells} joined up`;
 
   return (
     <div ref={winRef} className="pipes-reveal flex w-full min-h-0 flex-col items-center gap-2" data-pipes-reveal="">
@@ -889,7 +889,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
             )}
           </div>
           <span className={`pipes-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
-          <span className="pipes-reveal-caption">Every pipe joined to the source, no leaks</span>
+          <span className="pipes-reveal-caption">Every pipe joined up, no leaks</span>
         </div>
         <div ref={shown === "yours" ? colRef : undefined} hidden={hosted && shown !== "yours"} className="pipes-reveal-col flex min-w-0 flex-1 flex-col items-center gap-1" data-pipes-yours="">
           <div ref={shown === "yours" ? boardRef : undefined} className="pipes-reveal-board aspect-square" data-pipes-tall={revealTall ? "true" : undefined} style={revealShape}>
@@ -941,7 +941,7 @@ function waterLine(run: ReturnType<typeof runPipes>, at: number): string {
   if (run.filledAt !== null) return "Every pipe filled";
   const left = run.nextAt === null ? "" : `${(Math.max(0, run.nextAt - at) / 1000).toFixed(1)} s`;
   if (run.water === "drain") return `${run.spilled.length ? "Spill! Draining" : "Draining"}: ${left}`;
-  return run.water === "on" ? `Water on: next pipes in ${left}` : "Water off: tap the source to let it in";
+  return run.water === "on" ? `Water on: next pipes in ${left}` : "Water off: tap the red valve to let it in";
 }
 
 /**

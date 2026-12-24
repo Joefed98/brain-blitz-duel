@@ -108,7 +108,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     blueprint: BLUEPRINT_INTRO_SCORE,
     // Untangle (Dec 2026): standard/untangleRules.ts.
     untangle: UNTANGLE_INTRO_SCORE,
-    tendrop: "Hit all ten targets; bonuses for speed and few tiles. Up to {max}.",
+    tendrop: "Hit every target; bonuses for speed and few tiles. Up to {max}.",
 
     // Attention
     // Depth to 200 (tapRev 5): depth/speedTexts.ts.
@@ -119,7 +119,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     numhunt: STANDARD_ATTENTION_INTRO.numhunt,
     chain: STANDARD_ATTENTION_INTRO.chain,
     truecolours: "Grab 18 of the 20 cards right for 150, more for quick, clean grabs. Up to {max}.",
-    whack: "Hit the targets; a bonus for quick hits; wrong taps cost. Up to {max}.",
+    whack: "Bonk the right hats; a bonus for quick hits; wrong taps cost. Up to {max}.",
     clayshoot: "Hit the clays; bonuses for speed and accuracy; birds and wasted shots cost. Up to {max}.",
     symscan: STANDARD_ATTENTION_INTRO.symscan,
     countup: STANDARD_ATTENTION_INTRO.countup,
@@ -167,7 +167,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // hoverRev 16 (the flight race): the distance, then the time.
     hover: "Cross the finish line for 150, sooner for more. Up to {max}.",
     skyline: "Five points for every floor you land, trimmed or not. Up to {max} at 40 floors.",
-    bintoss: "Straight in 10, off an item 15, off the one you call 20, off two 25. Up to {max}.",
+    bintoss: "Straight in 10, off an object 15, off the one you call 20, off two 25. Up to {max}.",
     bullseye: "Each arrow scores its ring one and a half times; each X adds 2. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
     // and big lines, each part's maximum. matchupRev 16 (22 Dec 2026): goals, chests, gems and refills.
@@ -217,7 +217,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     muggins: "Score with the ends; bonuses for clearing your hand, speed and big plays. Up to {max}.",
     bubble: "Clear the reef; points for treasure chests and for using few shots. Up to {max}.",
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",
-    beat: "Hit notes on the beat; five choices pay up to 6 on blue, 10 on gold. Up to {max}.",
+    beat: "Hit notes on the beat; five choices pay up to 6 on Standard, 10 on Advanced. Up to {max}.",
     wavefront: "Five waves 150, gunship 20, mothership 20, speed 10. Up to {max}.",
     flip: "Score 4 for each clean gate, and 4 more for a gold landing. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",

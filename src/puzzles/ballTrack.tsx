@@ -82,7 +82,7 @@ function IntroExample() {
   return (
     <div className="bt-example" data-bt-example="">
       <BallTrackBoard board={btlBoard("easy")} layout={EXAMPLE_LAYOUT} pose={EXAMPLE_POSE} ids="bt-example" />
-      <p className="bt-example-caption">Tap a paddle to set its start, then press Go. Each paddle flips after every marble.</p>
+      <p className="bt-example-caption">Tap a paddle to set its start, then press Go. Each paddle flips when a marble passes it.</p>
     </div>
   );
 }

@@ -618,7 +618,7 @@ export function poolLevelLine(level: unknown, rev?: unknown): string | null {
     if (at === "easy") return `Easy: ${POOL_V8_TRIAL.easy.need} of your 7 before the black, a full-length preview; a foul costs ${cost}.`;
     if (at === "normal") return `Normal: all 7 before the black, a shorter preview; a foul costs ${cost}.`;
     if (at === "hard") return `Hard: the balls lie closer and the preview is shorter again; a foul costs ${cost}.`;
-    return `Expert: the tightest table, only the ghost ball shows, and a foul costs ${cost}.`;
+    return `Expert: the tightest table, only the line to the first ball, and a foul costs ${cost}.`;
   }
   if (poolRevOf(typeof rev === "number" ? rev : undefined) >= POOL_REV_ZONES) {
     const at = lv ?? "normal";

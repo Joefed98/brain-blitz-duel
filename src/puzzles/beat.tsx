@@ -106,7 +106,7 @@ function IntroExample() {
       worldH={beatWorldH(game.init(0))}
       ticks={300}
       input={null}
-      caption="Tap a lane as its note reaches the line. When two cards show, tap blue for Standard or gold for Advanced."
+      caption="Tap a lane as its note reaches the line. When two panels show, tap left for Standard or right for Advanced."
     />
   );
 }

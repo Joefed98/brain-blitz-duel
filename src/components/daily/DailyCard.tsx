@@ -23,7 +23,7 @@ import { Icon, SectionHeader } from "@/design/components";
  * Play or Continue pill (tap to play).
  */
 function rowState(kind: DailyKind, state: DailyState, streak: number): { sub: string; action: string; done: number | null } {
-  const size = kind === "puzzle" ? `${DAILY_ROUNDS[kind]} rounds` : `${DAILY_ROUNDS[kind]} games`;
+  const size = `${DAILY_ROUNDS[kind]} rounds`;
   if (state.state === "play") return { sub: size, action: "Play", done: null };
   if (state.state === "continue") return { sub: `${size}, started`, action: "Continue", done: null };
   return { sub: streak >= 2 ? `Done, ${streak}-day streak` : "Done", action: "Done", done: state.total };

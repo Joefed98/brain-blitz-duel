@@ -98,7 +98,7 @@ function ChargebankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
     <ArcadeCanvasStage
       sounds={chargebankSounds}
       diagKey="chargebank"
-      label={`${CHARGEBANK_NAME}: tap CHARGE as the ring meets the mark to fill the meter, tap BANK to keep it before a real surge hits`}
+      label={`${CHARGEBANK_NAME}: tap Charge as the ring meets the mark to fill the meter, tap Bank to keep it before a real surge hits`}
       background={CB_BG}
       fitWorld
       fillSlot={rev >= 2}

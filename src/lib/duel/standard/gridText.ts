@@ -17,7 +17,7 @@ const UNFINISHED: Record<GridStandardType, string> = {
   fences: "the share of the loop you draw, less lines drawn off it, more for drawing it early",
   fillomino: "the share of blank squares numbered right, less those numbered wrong, more for doing it early",
   bridges: "the share of the solution’s bridges you build, less wrong ones, more for building them early",
-  kakuro: "the share of white squares filled right, less those filled wrong, more for doing it early",
+  kakuro: "the share of squares filled right, less those filled wrong, more for doing it early",
   queens: "the share of crowns on the right squares, less crowns on wrong ones, more for placing them early",
 };
 
@@ -50,7 +50,7 @@ export function gridStandardHelp(type: GridStandardType): string {
   if (type === "kakuro" && numberDec22Dealt())
     return puzzleScoreList({
       finish: "fill the grid, using every copy of the ringed digits",
-      speed: { max: KAKURO_SUPPLY_SPEED, fullByS: KAKURO_SUPPLY_LEVELS.normal.fullByS },
+      speed: { max: KAKURO_SUPPLY_SPEED, fullByS: KAKURO_SUPPLY_LEVELS },
       bonuses: [{ label: "Accuracy", how: `no digit ever entered that broke a rule (erased ones too), ${KAKURO_SUPPLY_CLEAN_PER} less for each`, max: KAKURO_SUPPLY_CLEAN }],
       unfinished: UNFINISHED[type],
       total: roundMaxFor(type),

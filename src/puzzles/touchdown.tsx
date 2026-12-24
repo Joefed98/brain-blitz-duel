@@ -55,7 +55,7 @@ function TouchdownIntroExample() {
       seed={5}
       ticks={150}
       input={introInput}
-      caption="Turn with the left thumb, burn with THRUST. Land slow, level and on the centre mark, five pads in order."
+      caption="Turn with the left thumb, hold the flame to burn. Land slow, level and on the centre mark, five pads in order."
     />
   );
 }
@@ -451,7 +451,7 @@ function TouchdownStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStage
   return (
     <ArcadeCanvasStage
       diagKey="touchdown"
-      label={`${TOUCHDOWN_NAME}: ${moon ? "turn with the two keys" : "lean with the slider"}, hold THRUST to burn; land each pad slow, level and central`}
+      label={`${TOUCHDOWN_NAME}: ${moon ? "turn with the two keys" : "lean with the slider"}, hold ${moon ? "the flame" : "THRUST"} to burn; land each pad slow, level and central`}
       background={TOUCHDOWN_BG}
       fitWorld
       portraitFill={!moon}

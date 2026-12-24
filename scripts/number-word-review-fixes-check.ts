@@ -77,8 +77,8 @@ const helpText = (type: keyof typeof PUZZLE_INSTRUCTIONS) => {
   ok(/soundCue\(stageFailCue\("balance"\)\)/.test(outOfHangs) && !/playWrong\(\)/.test(outOfHangs), "Counterweight: out of hangs plays its own dull thunk (balance.fail)");
   ok(!/balance\.level|playCorrect|stage_complete/.test(outOfHangs), "Counterweight: out of hangs never plays the balanced / success sound");
   const help = helpText("balance");
-  ok(!/\bpegs?\b/i.test(help), `Counterweight: the help says notches, not peg (${help.match(/.*\bpeg.*/i)?.[0] ?? ""})`);
-  ok(/notch/i.test(help), "Counterweight: the help names the notches");
+  ok(!/\bpegs?\b/i.test(help), `Counterweight: the help says holes, not peg (${help.match(/.*\bpeg.*/i)?.[0] ?? ""})`);
+  ok(/\bhole\b/i.test(help), "Counterweight: the help names the holes");
 }
 
 /* ------------------------------------------------------------------ 2. Exact */
@@ -298,7 +298,7 @@ const helpText = (type: keyof typeof PUZZLE_INSTRUCTIONS) => {
 /* ------------------------------------------------------------------ 9. Interlock */
 {
   const help = helpText("tilegrid");
-  ok(!/Red runs need fixing/.test(help) && /After Done/.test(help) && /flash red/.test(help), "Interlock: the help says bad runs flash red after Done");
+  ok(!/Red runs need fixing/.test(help) && /only after Done/.test(help) && /turns coral/.test(help), "Interlock: the help says bad runs turn coral, on Expert only after Done");
   const cells = tileGridFallbackCells();
   ok(cells !== null, "Interlock: the fallback board lays out");
   ok(!!cells && placedCount(cells) === TG_TILES, `Interlock: the fallback board has ${TG_TILES} tiles (${cells ? placedCount(cells) : 0})`);
@@ -337,7 +337,7 @@ const helpText = (type: keyof typeof PUZZLE_INSTRUCTIONS) => {
   const then = between(s, 'void checkWord("", already, path).then((verdict) => {', "});\n    },");
   ok((then.match(/fx\.onCorrect\(\)/g) ?? []).length === 1, "Lookout: one `correct` per verdict (the bonus played two)");
   const help = helpText("wordsearch");
-  ok(!/is struck through/.test(help) && /turns gold on the grid/.test(help), "Lookout: the help describes the found word as the screen shows it");
+  ok(!/is struck through/.test(help) && /coloured band on the grid/.test(help), "Lookout: the help describes the found word as the screen shows it");
 }
 
 /* ------------------------------------------------------------------ 13. Roundabout */

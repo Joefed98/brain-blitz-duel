@@ -3,6 +3,7 @@
  * to 20 for the game's own skill; unfinished, 130 × the verified share of the job. Every part keeps its precision and the
  * total is rounded once. Shared, pure: the graders score with it and the help texts quote its numbers.
  */
+import type { Level } from "../../levels/levels";
 import type { ScoreParts } from "../puzzleScoreRev";
 import { puzzleScoreList } from "../scoreList";
 
@@ -50,11 +51,12 @@ export function playUnfinished(share: number): PlayScore {
   return { score, parts: { kind: "partial", base: score } };
 }
 
-/** The "?" help SCORE text (`{max}` is the round maximum): one line a part; the time named is Normal's. */
-export function playScoreHelp(t: { finish: string; fullByMs: number; what?: string; skill: { label: string; how: string }; unfinished: string; penalties?: readonly string[] }): string {
+/** The "?" help SCORE text (`{max}` is the round maximum): one line a part; the speed line names every level's time. */
+export function playScoreHelp(t: { finish: string; levels: Readonly<Record<Level, { fullByMs: number }>>; what?: string; skill: { label: string; how: string }; unfinished: string; penalties?: readonly string[] }): string {
+  const by = (level: Level) => ({ fullByS: Math.round(t.levels[level].fullByMs / 1000) });
   return puzzleScoreList({
     finish: t.finish,
-    speed: { max: PLAY_SCORE.speed, fullByS: Math.round(t.fullByMs / 1000), what: t.what, note: "on Normal" },
+    speed: { max: PLAY_SCORE.speed, fullByS: { easy: by("easy"), normal: by("normal"), hard: by("hard"), expert: by("expert") }, what: t.what },
     bonuses: [{ label: t.skill.label, how: t.skill.how, max: PLAY_SCORE.skill }],
     unfinished: t.unfinished,
     ...(t.penalties ? { penalties: t.penalties } : {}),

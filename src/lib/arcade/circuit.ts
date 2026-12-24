@@ -124,7 +124,7 @@ export const CIRCUIT_STD_SPEC_V2: StdSpec = {
   field: "circuitRev",
   rev: CIRCUIT_REV_WIRE,
   parts: [
-    { key: "core", label: "Fresh wire", max: CT_CORE_MAX_V2, of: CIRCUIT_LEVELS_V2.normal.coreFull, item: "fresh tile", how: `a straight line, all of it at ${CIRCUIT_LEVELS_V2.normal.coreFull} fresh tiles` },
+    { key: "core", label: "Fresh wire", max: CT_CORE_MAX_V2, of: CIRCUIT_LEVELS_V2.normal.coreFull, item: "fresh tile", how: `every fresh tile counts the same, all of it at ${CIRCUIT_LEVELS_V2.normal.coreFull} fresh tiles on Normal` },
     { key: "streak", label: "Best streak", max: CT_STREAK_MAX, of: CT_STREAK_FULL, item: "tile", how: `fresh tiles in a row without a burn-out, all of it at ${CT_STREAK_FULL}` },
     { key: "sparks", label: "Sparks retained", max: CT_SPARKS_MAX, of: CT_SPARKS_MAX / CT_SPARKS_PER_BURN, item: "spark", how: "all of it with no burn-out, half after one" },
   ],

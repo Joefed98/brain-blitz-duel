@@ -1198,7 +1198,7 @@ export function TopsyReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtr
         <span className="topsy-round-label">Round</span>
         <div className="topsy-round-pills" data-topsy-round-pills="">
           <span className="topsy-key" data-key="boards" aria-label={`Boards cleared: ${cleared} of ${data.boards.length}`}><span>Boards</span> <b>{cleared}/{data.boards.length}</b></span>
-          <span className="topsy-key" data-key="home" aria-label={`Balls home: ${home} of ${total}`}><span>Home</span> <b>{home}/{total}</b></span>
+          <span className="topsy-key" data-key="home" aria-label={`Marbles home: ${home} of ${total}`}><span>Home</span> <b>{home}/{total}</b></span>
           <span className="topsy-key" data-key="tilts"><span>Tilts</span> <b>{tilts}</b></span>
           {par !== null ? <span className="topsy-key" data-key="par"><span>Par</span> <b>{par}</b></span> : null}
           {secondsLeft !== null ? <span className="topsy-key" data-key="time" aria-label={`Time left: ${secondsLeft} seconds`}><span>Left</span> <b>{secondsLeft} s</b></span> : null}
@@ -1236,7 +1236,7 @@ export function TopsyIntroExample() {
         </div>
       </div>
       <p className="text-center text-xs text-muted-foreground">
-        One tilt right: five balls roll over their own holes and drop in.
+        One tilt right: five marbles roll over their own cups and drop in.
       </p>
     </div>
   );

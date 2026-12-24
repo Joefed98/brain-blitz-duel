@@ -12,7 +12,7 @@ export const beatBoxLine: Line = ({ extra, correct, line }) => {
   const { perfect, hits, misses, noteCount } = extra;
   if (typeof perfect !== "number" || typeof hits !== "number" || typeof misses !== "number") return null;
   const every = misses === 0 && perfect === noteCount;
-  return `${every || correct ? `${perfect} perfect` : `${hits} hits`}   ${misses} misses\n${every ? "Every note perfect" : line}`;
+  return `${every || correct ? `${perfect} perfect` : `${hits} hits`}   ${misses} ${misses === 1 ? "miss" : "misses"}\n${every ? "Every note perfect" : line}`;
 };
 
 export const burstBoxLine: Line = ({ extra }) => (extra["done"] ? "Chamber cleared" : extra["lives"] === 0 ? "Last life lost" : TIME);

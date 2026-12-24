@@ -73,7 +73,7 @@ function IntroExample() {
       worldH={snakeWorldHForRev(SNAKE_REV_LOOPS)}
       ticks={140}
       input={null}
-      caption="Swipe to turn. Cross your bright tail to circle stars; the red tail and rocks crash you."
+      caption="Swipe to turn. Cross your bright tail to circle stars; the dark tail and rocks crash you."
     />
   );
 }

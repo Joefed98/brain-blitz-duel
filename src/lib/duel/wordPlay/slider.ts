@@ -139,9 +139,9 @@ export const SLIDER_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   goal: "Slide rows and columns until every row is a word.",
   how: [
     { action: "Swipe a row or column;", detail: "letters wrap round. Each slide is a move." },
-    { action: "Lock a finished word", detail: `and columns slide past it. You have ${padlockWords(SLIDER_PLAY.normal.padlocks)}.`, normalOnly: true },
+    { action: "Lock a finished word", detail: "and columns slide past it. The padlock at the top shows how many you have left.", normalOnly: true },
     { action: "One row left?", detail: "Tap two of its letters to swap them, one move." },
-    { action: "Par", detail: "is the fewest moves that solve the board, shown beside your moves (gold while you are within it).", helpOnly: true },
+    { action: "The flag", detail: "shows par, the fewest moves that solve the board, beside your own moves.", helpOnly: true },
     { action: "A padlock", detail: "is spent when you lock a row. Unlocking is free but does not give it back.", helpOnly: true },
     { action: "Changed your mind?", detail: "Slide back; that is a move too.", helpOnly: true },
     { action: "Reset", detail: "asks first: tap it twice. It puts the starting grid back for one move; your earlier moves still count and spent padlocks stay spent.", helpOnly: true },
@@ -154,8 +154,8 @@ export const SLIDER_PLAY_INSTRUCTIONS: PuzzleInstructions = {
   ],
   score: playScoreHelp({
     finish: "make every row a word",
-    fullByMs: SLIDER_PLAY.normal.fullByMs,
-    skill: { label: "Moves", how: `finish within par for all of it, less for each move over, nothing at twice par` },
+    levels: SLIDER_PLAY,
+    skill: { label: "Moves", how: "finish in the fewest moves (par) for all of it, less for each move over, nothing at twice as many" },
     unfinished: "by how many slides closer to the answer words you are, or by the rows you made into words, whichever is more",
   }),
 };

@@ -466,7 +466,7 @@ function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
         testId="codebreaker"
         items={[
           { id: "tries", label: replay?.cracked ? "Cracked in" : "Tries", value: `${used} of ${deal.tries}`, tone: replay?.cracked ? "gold" : "warn" },
-          { id: "par", label: "Par", value: deal.par, ...(replay?.cracked && used <= deal.par ? { tone: "good" as const } : {}) },
+          { id: "par", label: "Target", value: deal.par, ...(replay?.cracked && used <= deal.par ? { tone: "good" as const } : {}) },
           secs !== null ? { id: "time", label: "Time", value: `${secs} s` } : null,
         ]}
       />

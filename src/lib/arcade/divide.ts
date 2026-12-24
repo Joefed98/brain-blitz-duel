@@ -804,9 +804,9 @@ export const DIVIDE_STD_SPEC_V2: StdSpec = {
   parts: [
     { key: "core", label: "Territory", max: DIVIDE_CORE_MAX, of: divideTargetCells(DIVIDE_LEVELS_V2.normal), item: "cell", how: "every cell you claim counts the same, all of it at the level's land target" },
     { key: "beacons", label: "Gold beacons", max: DIVIDE_BEACONS_MAX, of: DIVIDE_BEACONS, item: "beacon", how: "a share for each of the three gold beacons you enclose" },
-    { key: "clean", label: "Clean captures", max: DIVIDE_CLEAN_MAX, of: 1, item: "run", how: `reach the target, less ${DIVIDE_CLEAN_CUT} for each cut trail` },
+    { key: "clean", label: "Clean captures", max: DIVIDE_CLEAN_MAX, of: 1, item: "run", how: `reach the target, less ${DIVIDE_CLEAN_CUT} for each cut wire` },
     { key: "chain", label: "Deep capture chains", max: DIVIDE_CHAIN_MAX, of: DIVIDE_CHAIN_MAX / DIVIDE_CHAIN_X2, item: "deep capture", how: `${DIVIDE_CHAIN_X2} for a ×2 deep capture and ${DIVIDE_CHAIN_X3} for each at ×3, every one within ${DIVIDE_DEEP.window / 60} s of the last` },
-    { key: "speed", label: "Speed", max: DIVIDE_SPEED_MAX, of: 1, item: "run", how: "full with the target reached by the level's par, to 0 at the buzzer" },
+    { key: "speed", label: "Speed", max: DIVIDE_SPEED_MAX, of: 1, item: "run", how: `full with the target reached by ${DIVIDE_LEVELS_V2.normal.par / 60} s on Easy and Normal, ${DIVIDE_LEVELS_V2.hard.par / 60} s on Hard or ${DIVIDE_LEVELS_V2.expert.par / 60} s on Expert, to 0 at the buzzer` },
   ],
 };
 

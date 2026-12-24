@@ -6,6 +6,7 @@
  * Plain words only: no "core", "features", "full at N", "units" or "in thousandths" (score-text-check proves it).
  * Shared and pure.
  */
+import type { Level } from "../levels/levels";
 import { STANDARD_FINISH, STANDARD_UNFINISHED_CAP } from "./standard/shape";
 
 export interface ScoreLine {
@@ -44,9 +45,24 @@ export function scoreList(lines: readonly ScoreLine[], opts: { penalties?: reado
   return out.join(" ");
 }
 
+/** The second that earns the whole speed bonus: one for every level, or the game's own level table. */
+export type FullBy = number | Readonly<Record<Level, { fullByS: number }>>;
+
+/** "50 s", or Normal's time with the levels that differ: "50 s (55 s on Easy, 45 s on Hard)". */
+export function fullByText(by: FullBy): string {
+  if (typeof by === "number") return `${by} s`;
+  const others = new Map<number, string[]>();
+  for (const [level, name] of [["easy", "Easy"], ["hard", "Hard"], ["expert", "Expert"]] as const) {
+    const s = by[level].fullByS;
+    if (s !== by.normal.fullByS) others.set(s, [...(others.get(s) ?? []), name]);
+  }
+  const listed = [...others].map(([s, names]) => `${s} s on ${names.join(" and ")}`);
+  return `${by.normal.fullByS} s${listed.length ? ` (${listed.join(", ")})` : ""}`;
+}
+
 /** A speed line in plain words: "Speed: finish within 45 s for all of it, falling to 0 at the buzzer, up to 40." */
-export function speedLine(max: number, fullByS: number, what = "finish"): ScoreLine {
-  return { label: "Speed", how: `${what} within ${fullByS} s for all of it, falling to 0 at the buzzer`, max };
+export function speedLine(max: number, fullByS: FullBy, what = "finish"): ScoreLine {
+  return { label: "Speed", how: `${what} within ${fullByText(fullByS)} for all of it, falling to 0 at the buzzer`, max };
 }
 
 /**
@@ -57,7 +73,7 @@ export function puzzleScoreList(o: {
   /** What a finish is, e.g. "solve the whole grid". */
   finish: string;
   finishLabel?: string;
-  speed?: { max: number; fullByS: number; what?: string | undefined; note?: string | undefined };
+  speed?: { max: number; fullByS: FullBy; what?: string | undefined; note?: string | undefined };
   bonuses?: readonly ScoreLine[];
   /** What counts when unfinished, e.g. "the share of cells right, more for filling them early". */
   unfinished: string;

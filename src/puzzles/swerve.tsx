@@ -69,7 +69,7 @@ function IntroExample() {
       draw={(ctx, size) => {
         drawSwerve4(ctx, { ...svInit(3, "normal", SWERVE_REV_LATEST), tick: 150, acted: 1 }, size, view);
       }}
-      caption="Drag to steer, hold Fire to break teal rocks, fly close to rocks to charge the Lance, then tap Lance."
+      caption="Drag to steer, hold the red button to break teal rocks, fly close to rocks to charge the Lance, then tap the blue button."
     />
   );
 }

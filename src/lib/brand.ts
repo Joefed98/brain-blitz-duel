@@ -10,7 +10,7 @@ import { APP_URL } from "../config/appUrl";
  */
 export const APP_NAME = "Joulz";
 export const APP_TAGLINE = "Play skill games live with friends.";
-export const APP_DESCRIPTION = `${APP_TAGLINE} Everyone plays the same games at the same moment, and the highest score wins.`;
+export const APP_DESCRIPTION = `${APP_TAGLINE} Everyone plays the same games at the same moment, and the most points wins.`;
 export const APP_TITLE = `${APP_NAME} — Live skill games with friends`;
 /** The published site (APP_URL, src/config/appUrl.ts); link previews need absolute URLs. */
 export { APP_URL };

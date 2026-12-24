@@ -75,7 +75,7 @@ function IntroExample({ level }: { level?: Level | null }) {
       width={RC_WORLD_W}
       height={RC_WORLD_H}
       shownW={210}
-      caption="Hold a key to move its system. Keep every gauge and machine in its green band, and tap each alarm's steps in order."
+      caption="Hold a key to move its system. Keep every gauge in its range, and tap each alarm's steps in order."
       draw={(ctx, size) => {
         let s = game.init(7);
         while (s.tick < 560 && !game.isOver(s)) s = game.step(s, rcWitnessInput(s));

@@ -73,7 +73,7 @@ export function NucleusOrbit({ letters, order, selected = [], charges, spends = 
             data-on={on ? "" : undefined}
             data-dark={dark ? "" : undefined}
             aria-pressed={on}
-            aria-label={centre ? `Centre letter ${letter}` : `Letter ${letter}, tile ${index + 1}${left !== null ? `, ${left} ${left === 1 ? "charge" : "charges"} left` : ""}`}
+            aria-label={centre ? `Centre letter ${letter}` : `Letter ${letter}, tile ${index + 1}${left !== null ? `, ${left} ${left === 1 ? "use" : "uses"} left` : ""}`}
             onClick={() => onTap?.(index)}
             className="nu-disc letter-shuffle-tile"
             style={{ left: `${x}%`, top: `${y}%`, ["--k" as string]: Math.max(0, outer.indexOf(index)) }}
