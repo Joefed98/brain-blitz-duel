@@ -1,0 +1,787 @@
+diff --git a/scripts/app-shell-check.ts b/scripts/app-shell-check.ts
+index 9c2d1121..78793543 100644
+--- a/scripts/app-shell-check.ts
++++ b/scripts/app-shell-check.ts
+@@ -373,9 +373,19 @@ try {
+       // Puzzles side then the Arcade side pressed in turn ("each side lists only its games", "no game on both sides",
+       // "no All chip") and the Logic chip pressed and pressed again.
+       const isArcadeType = (t: string | null) => PUZZLE_REGISTRY[t as keyof typeof PUZZLE_REGISTRY]?.category === "arcade";
+-      const rows = await sideRows(); // Changed with Joe's approval, 22 Nov 2026
+-      const named = await sideNames(); // Changed with Joe's approval, 22 Nov 2026
+-      check(rows.some((r) => isArcadeType(r.type)) && rows.some((r) => !isArcadeType(r.type)), `the Games page lists puzzles and arcade games together (${rows.length})`); // Changed with Joe's approval, 22 Nov 2026
++      // The Games front (24 Dec 2026, the platform Final): every game is on its side of All.
++      const rows: Awaited<ReturnType<typeof sideRows>> = [];
++      const named: string[] = [];
++      for (const side of ["puzzles", "arcade"]) {
++        await page.locator(`[data-games-side-option="${side}"]`).click();
++        if ((await page.locator("[data-games-all]").count()) > 0) await page.locator("[data-games-all]").click();
++        await page.locator("[data-games-group]").first().waitFor({ timeout: 10_000 });
++        await page.waitForTimeout(800);
++        const mine = await sideRows();
++        check(mine.length > 0 && mine.every((r) => isArcadeType(r.type) === (side === "arcade")), `the ${side} side lists only its games (${mine.length})`);
++        rows.push(...mine);
++        named.push(...(await sideNames()));
++      }
+       check(new Set(rows.map((r) => r.type)).size === rows.length, "no game is listed twice"); // Changed with Joe's approval, 22 Nov 2026
+       const byType = new Map(rows.map((r) => [r.type, r]));
+       const missing: string[] = [];
+@@ -389,13 +399,15 @@ try {
+       const names = ACTIVE_PUZZLE_TYPES.map((type) => PUZZLE_REGISTRY[type].name).filter((name) => !named.includes(name));
+       check(names.length === 0, `every practice button is named exactly its game${names.length ? `: ${names.join(", ")}` : ""}`);
+       check((await page.locator("[data-practice-filter]").count()) === 0, "no category chips (a shelf per family in their place)"); // Changed with Joe's approval, 22 Nov 2026
+-      const logic = await page.locator("[data-games-shelf='think'] [data-practice-game]").evaluateAll((els) => els.map((el) => el.getAttribute("data-practice-game"))); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, Joe's moods): Think it through holds the Logic games. Was the Logic shelf.
++      await page.locator("[data-games-back]").click();
++      await page.locator('[data-games-side-option="puzzles"]').click();
++      await page.locator("[data-games-shelf='think']").click();
++      const logic = await page.locator("[data-games-list='think'] [data-practice-game]").evaluateAll((els) => els.map((el) => el.getAttribute("data-practice-game")));
+       check(logic.length > 0 && logic.every((t) => PUZZLE_REGISTRY[t as keyof typeof PUZZLE_REGISTRY]?.category === "logic"), "Think it through holds only logic games"); // Changed with Joe's approval, 4 Dec 2026
+       await page.locator("[data-games-search-toggle]").click();
+       await page.getByRole("searchbox", { name: "Search games" }).fill("grid");
+       const found = await page.locator("[data-practice-game]").evaluateAll((els) => els.map((el) => el.getAttribute("data-practice-game")));
+       check(found.includes("unblock") && found.every((t) => PUZZLE_REGISTRY[t as keyof typeof PUZZLE_REGISTRY]?.name.toLowerCase().includes("grid")), `search "grid" finds Gridlock and only names with "grid" (${found.join(",")})`);
+-      await page.getByRole("searchbox", { name: "Search games" }).fill("");
+       await page.getByRole("button", { name: "Gridlock", exact: true }).click();
+       await page.locator("[data-game-page-play]").waitFor({ timeout: 60_000 });
+       check((await tabBar(page)) === 0, "a game's page has no tab bar");
+diff --git a/scripts/battery-check.ts b/scripts/battery-check.ts
+index 809224dd..dd172922 100644
+--- a/scripts/battery-check.ts
++++ b/scripts/battery-check.ts
+@@ -138,6 +138,7 @@ interface Screen {
+ const playPuzzle = async (page: Page) => {
+   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue, phase 2 step 3): a game's tile
+   // opens its page, whose Play opens the round's intro already counting down (no Ready to press).
++  await showPracticeSide(page, "sudoku");
+   await page.getByRole("button", { name: "Box Six", exact: true }).first().click();
+   await page.locator("[data-game-page-play]").first().click({ timeout: 30_000 });
+   await page.locator("[data-game-stage]").first().waitFor({ timeout: 30_000 });
+@@ -192,7 +193,7 @@ async function open(screen: { mode: Screen["mode"]; room?: () => unknown }, dpr
+   page.on("pageerror", (e) => failures.push(`page error: ${String(e.message).split("\n")[0]}`));
+   await page.goto(`${server.origin}/safe-area.html?mode=${screen.mode}`, { timeout: 180_000 });
+   if (screen.mode === "practice")
+-    await page.getByRole("button", { name: "Box Six", exact: true }).first().waitFor({ timeout: 60_000 });
++    await page.locator("[data-games-catalogue][data-hydrated]").first().waitFor({ timeout: 60_000 });
+   else await page.waitForSelector("#root *", { timeout: 60_000 });
+   await emulateDevice(page, DEVICE);
+   return { context, page };
+diff --git a/scripts/brain-profile-check.tsx b/scripts/brain-profile-check.tsx
+index b1ef907f..cb90ec5b 100644
+--- a/scripts/brain-profile-check.tsx
++++ b/scripts/brain-profile-check.tsx
+@@ -209,7 +209,7 @@ await section("markup", () => {
+ await section("wiring", () => {
+   const profile = read("src/routes/profile.tsx");
+   const at = (s: string) => profile.indexOf(s);
+-  check(at("<YouBadges />") > 0 && at("<YouBadges />") < at("<BrainProfile />") && at("<BrainProfile />") < at("<YouStars />"), "You: badges, the brain profile, stars by game");
++  check(at("<YouBadges />") > 0 && at("<YouBadges />") < at("<YouStars />") && /view === "profiles" \? \(\s*<>\s*<BrainProfile \/>/.test(profile), "You: badges, stars by game; the brain profile behind Your record");
+   const vite = read("vite.config.ts");
+   const task = read("src/lib/you/tasks/brainProfileTask.server.ts");
+   const migration = read("supabase/migrations/20261205120000_brain_profile.sql");
+diff --git a/scripts/compete-strip-check.tsx b/scripts/compete-strip-check.tsx
+index 66eaead9..a1872ec9 100644
+--- a/scripts/compete-strip-check.tsx
++++ b/scripts/compete-strip-check.tsx
+@@ -157,7 +157,7 @@ const ARENA_DONE = view("arena:2026-10-26:1300", { status: "finished" });
+ {
+   const h = hub([ARENA_LIVE, SCORE_ATTACK], [ARENA_LIVE, SCORE_ATTACK, ARENA_EVENING, ARENA_TOMORROW, ARENA_CALLED_OFF]);
+   const strip = renderToStaticMarkup(<TournamentsStrip hub={h} onOpen={() => undefined} />);
+-  check(/data-scroll-x/.test(strip) && (strip.match(/<button/g) ?? []).length === 4, "the strip: one sideways row of four card buttons");
++  check(!/data-scroll-x/.test(strip) && (strip.match(/<button/g) ?? []).length === 4, "the strip: four row buttons, none off the side");
+   check((strip.match(/data-live=""/g) ?? []).length === 2, "both live events tagged live");
+   check(!/…|\.\.\./.test(strip), "no ellipsis in the strip's words");
+   check(renderToStaticMarkup(<TournamentsStrip hub={hub([], [ARENA_CALLED_OFF])} onOpen={() => undefined} />) === "", "nothing to show: no strip at all");
+diff --git a/scripts/cosmetics-screens-check.tsx b/scripts/cosmetics-screens-check.tsx
+index b39d4f8a..7c1b36fe 100644
+--- a/scripts/cosmetics-screens-check.tsx
++++ b/scripts/cosmetics-screens-check.tsx
+@@ -330,6 +330,21 @@ view.root.unmount();
+     const want = catalogueGames().filter((t) => !held.includes(t)); // Changed with Joe's approval, 22 Nov 2026
+     // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, All's Puzzles | Arcade switch): All shows one side at a time, so its tiles are gathered on both sides (Puzzles, then Arcade). Was tiles() on the one page.
+     let onPage = tiles(); // Changed with Joe's approval, 4 Dec 2026
++    // The front (24 Dec 2026, the platform Final) lists every game by mood, behind each mood's pill.
++    if (shown === "shelves") {
++      onPage = [];
++      const read = new Set<string>(); // a mood with games on both sides is read once
++      for (const side of ["puzzles", "arcade"]) {
++        await act(async () => void $(`[data-games-side-option="${side}"]`)?.click());
++        for (const id of $$("[data-games-shelf]").map((el) => el.getAttribute("data-games-shelf") ?? "")) {
++          if (read.has(id)) continue;
++          read.add(id);
++          await act(async () => void $(`[data-games-shelf="${id}"]`)?.click());
++          onPage.push(...tiles());
++          await act(async () => void $("[data-games-back]")?.click());
++        }
++      }
++    }
+     if (shown === "all") { // Changed with Joe's approval, 4 Dec 2026
+       await act(async () => void $('[data-games-side-option="puzzles"]')?.click()); // Changed with Joe's approval, 4 Dec 2026
+       const puzzles = tiles(); // Changed with Joe's approval, 4 Dec 2026
+diff --git a/scripts/desktop-layout-check.ts b/scripts/desktop-layout-check.ts
+index 222c205e..2d5ee5fd 100644
+--- a/scripts/desktop-layout-check.ts
++++ b/scripts/desktop-layout-check.ts
+@@ -72,7 +72,17 @@ const BANNERS = [{ id: "check-cup", title: "The Check Cup", line: "Six rounds on
+ const named = (name: string) => THEME_SCREENS.find((s) => s.name === name)!;
+ const TAB_PAGES: { screen: ThemeScreen; banner: boolean }[] = [
+   { screen: named("play"), banner: true },
+-  { screen: named("practice list"), banner: true },
++  {
++    screen: {
++      ...named("practice list"),
++      // The front (24 Dec 2026) has no list for a new player: the game sections are under All.
++      go: async (page) => {
++        await page.locator("[data-games-all]").click();
++        await page.locator("[data-games-group]").first().waitFor({ timeout: 10_000 });
++      },
++    },
++    banner: true,
++  },
+   { screen: named("tournaments"), banner: true },
+   { screen: named("profile"), banner: false },
+ ];
+diff --git a/scripts/games-back-check.ts b/scripts/games-back-check.ts
+index bf92792f..53eca8bc 100644
+--- a/scripts/games-back-check.ts
++++ b/scripts/games-back-check.ts
+@@ -15,7 +15,12 @@ const SIZES: { name: string; w: number; h: number }[] = [
+   { name: "390x844", w: 390, h: 844 },
+ ];
+ const app = await startRealApp();
+-const open = (viewport: { w: number; h: number }) => app.open("/practice", viewport, "[data-practice-game] button");
++/** All of the side's games: the long list these lines are about (the front holds a few). */
++const openAll = async (page: import("playwright").Page) => {
++  await page.locator("[data-games-all]").first().click();
++  await page.waitForSelector("[data-games-group]", { timeout: 20_000 });
++};
++const open = (viewport: { w: number; h: number }) => app.open("/practice", viewport, "[data-games-all]");
+ const failures: string[] = [];
+ let checks = 0;
+ const check = (ok: boolean, message: string) => {
+@@ -32,6 +37,7 @@ try {
+       try {
+         const marks = await page.evaluate(() => Boolean((window as unknown as { __DUELZ_ALLOW_TRANSITIONS__?: boolean }).__DUELZ_ALLOW_TRANSITIONS__ && document.startViewTransition));
+         check(marks, `${label}: the view transition is on in this browser`);
++        await openAll(page);
+         await page.locator("[data-practice-game] button").first().click();
+         await page.waitForSelector("[data-game-page]", { timeout: 20_000 });
+         await page.waitForTimeout(100);
+@@ -48,6 +54,7 @@ try {
+     {
+       const { context, page } = await open(viewport);
+       try {
++        await openAll(page);
+         const tall = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+         const target = Math.min(1200, Math.max(300, Math.floor(tall / 2)));
+         await page.evaluate((y) => window.scrollTo(0, y), target);
+diff --git a/scripts/games-moods-check.tsx b/scripts/games-moods-check.tsx
+index 2abf5b8c..d34f73bd 100644
+--- a/scripts/games-moods-check.tsx
++++ b/scripts/games-moods-check.tsx
+@@ -233,22 +233,44 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView
+   check(/Game of the week/.test($("[data-games-hero]")?.textContent ?? "") && !/Game of the day/.test(document.body.textContent ?? ""), "the hero says Game of the week");
+   check($("[data-games-hero]")?.getAttribute("data-games-hero") !== gameOfTheDay(ukDayKey(Date.now()), catalogueGames()), "the hero is never the game of the day");
+   check($$("[data-games-personal]").length === 0, "a new player sees no personal shelves");
+-  check(JSON.stringify(attrs("[data-games-shelf]", "data-games-shelf")) === JSON.stringify(MOODS.map((m) => m.id)), `the eight moods in order (${attrs("[data-games-shelf]", "data-games-shelf").join(",")})`);
+-  check(MOODS.every((m) => ($(`[data-games-shelf="${m.id}"] .gm-shelf-title`)?.textContent ?? "") === m.title && ($(`[data-games-shelf="${m.id}"] .gm-shelf-line`)?.textContent ?? "") === m.line), "each mood shows its title and line");
+-  check(MOODS.every((m) => sorted(attrs(`[data-games-shelf="${m.id}"] [data-practice-game]`, "data-practice-game")) === sorted(m.games)), "each mood shelf holds exactly its games");
+-  const tiles = attrs("[data-practice-game]", "data-practice-game");
+-  check(tiles.length === new Set(tiles).size && sorted(tiles) === sorted(ACTIVE_PUZZLE_TYPES), `every live game is on exactly one shelf (${tiles.length})`);
+-  check(MOODS.every((m) => ($(`[data-games-shelf-all="${m.id}"]`)?.textContent ?? "").startsWith(`All ${m.games.length}`)), 'each mood says "All n"');
+-  check(($("[data-games-count]")?.textContent ?? "") === "8 moods", `the count says 8 moods (${$("[data-games-count]")?.textContent})`);
+-  check($("[data-games-side]") === null, "Shelves has no Puzzles | Arcade switch");
+-  noEllipsis("Shelves");
++  // The front (24 Dec 2026, the platform Final): the switch, a pill per category and per mood; a mood opens its own list.
++  const sideMoods = (side: "puzzles" | "arcade") => MOODS.filter((m) => m.games.some((t) => (PUZZLE_REGISTRY[t].category === "arcade") === (side === "arcade")));
++  for (const side of ["arcade", "puzzles"] as const) {
++    await act(async () => void $(`[data-games-side-option="${side}"]`)?.click());
++    await settle(30);
++    check(JSON.stringify(attrs("[data-games-shelf]", "data-games-shelf")) === JSON.stringify(sideMoods(side).map((m) => m.id)), `${side}: the moods holding its games, in order (${attrs("[data-games-shelf]", "data-games-shelf").join(",")})`);
++    const families = homeShelves().filter((f) => shelfSide(f.id) === side);
++    check(JSON.stringify(attrs("[data-games-category]", "data-games-category")) === JSON.stringify(families.map((f) => f.id)), `${side}: a pill for each ${side === "puzzles" ? "category" : "group"}, in order`);
++    check(families.every((f) => ($(`[data-games-category="${f.id}"]`)?.textContent ?? "").trim() === `${f.label} · ${f.games.length}`), `${side}: each pill says its name and its count`);
++    check(($("[data-games-all]")?.textContent ?? "").trim().startsWith(`All ${practiceSideCounts()[side]}`), `${side}: "All n" says the side's count`);
++  }
++  check(new Set([...sideMoods("puzzles"), ...sideMoods("arcade")]).size === MOODS.length, "the eight moods between the two sides");
++  noEllipsis("The front");
++  const inLists: string[] = [];
++  for (const mood of MOODS) {
++    if (!sideMoods("puzzles").includes(mood)) await act(async () => void $('[data-games-side-option="arcade"]')?.click());
++    check(($(`[data-games-shelf="${mood.id}"]`)?.textContent ?? "").trim() === mood.title, `${mood.title}: its pill is named`);
++    await act(async () => void $(`[data-games-shelf="${mood.id}"]`)?.click());
++    await settle(30);
++    const games = attrs(`[data-games-list="${mood.id}"] [data-practice-game]`, "data-practice-game");
++    inLists.push(...games);
++    check(sorted(games) === sorted(mood.games), `${mood.title}: its list holds exactly its games`);
++    check(($(`[data-games-list="${mood.id}"] .gm-shelf-line`)?.textContent ?? "") === mood.line, `${mood.title}: its list shows its line`);
++    noEllipsis(mood.title);
++    await act(async () => void $("[data-games-back]")?.click());
++    await settle(30);
++    check($("[data-games-list]") === null && $("[data-games-shelf]") !== null, `${mood.title}: Back to Games shows the front`);
++    await act(async () => void $('[data-games-side-option="puzzles"]')?.click());
++  }
++  check(inLists.length === new Set(inLists).size && sorted(inLists) === sorted(ACTIVE_PUZZLE_TYPES), `every live game is in exactly one mood (${inLists.length})`);
+ 
+-  // A mood's "All n": All, on the side of its first game, at its family.
++  // A category's pill: All, on its side, at its group.
++  await act(async () => void $('[data-games-side-option="arcade"]')?.click());
+   scrolled.length = 0;
+-  await act(async () => void $('[data-games-shelf-all="steady"]')?.click());
++  await act(async () => void $('[data-games-category="cards"]')?.click());
+   await settle(60);
+-  check($("[data-games-view-option='all']")?.getAttribute("aria-pressed") === "true", '"All n" opens All');
+-  check($("[data-games-side]")?.getAttribute("data-games-side") === "arcade" && scrolled.includes("cards"), `Slow and steady's "All n" opens the Arcade side at Cards & Board (${scrolled.join(",")})`);
++  check($("[data-games-view]")?.getAttribute("data-games-view") === "all", "a category's pill opens All");
++  check($("[data-games-side]")?.getAttribute("data-games-side") === "arcade" && scrolled.includes("cards"), `Cards & Board's pill opens the Arcade side at Cards & Board (${scrolled.join(",")})`);
+   check(localStorage.getItem(PRACTICE_SIDE_KEY) === "arcade", "the side is remembered on this device");
+   root.unmount();
+ 
+@@ -259,14 +281,14 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView
+     root = await draw(null, "all");
+     check($("[data-games-side]")?.getAttribute("data-games-side") === side, `All opens on the remembered side (${side})`);
+     const options = $$("[data-games-side-option]").map((el) => (el.textContent ?? "").trim());
+-    check(JSON.stringify(options) === JSON.stringify([`Puzzles ${counts.puzzles}`, `Arcade ${counts.arcade}`]), `the switch reads ${options.join(" | ")} (the registry's ${counts.puzzles} | ${counts.arcade})`);
++    check(JSON.stringify(options) === JSON.stringify([`Puzzles · ${counts.puzzles}`, `Arcade · ${counts.arcade}`]), `the switch reads ${options.join(" | ")} (the registry's ${counts.puzzles} | ${counts.arcade})`);
+     const want = homeShelves().filter((f) => shelfSide(f.id) === side);
+     check(JSON.stringify(attrs("[data-games-group]", "data-games-group")) === JSON.stringify(want.map((f) => f.id)), `${side}: every ${side === "puzzles" ? "category" : "group"} in order (${attrs("[data-games-group]", "data-games-group").join(",")})`);
+     check(want.every((f) => JSON.stringify(attrs(`[data-games-group="${f.id}"] [data-practice-game]`, "data-practice-game")) === JSON.stringify(f.games)), `${side}: each heading lists exactly its games, in the catalogue's order`);
+     const listed = attrs("[data-practice-game]", "data-practice-game");
+     const sideGames = ACTIVE_PUZZLE_TYPES.filter((t) => (PUZZLE_REGISTRY[t].category === "arcade") === (side === "arcade"));
+     check(listed.length === new Set(listed).size && sorted(listed) === sorted(sideGames), `${side}: every one of its ${sideGames.length} games once`);
+-    check(($("[data-games-count]")?.textContent ?? "") === `${sideGames.length} games`, `${side}: the count is the side's games`);
++    check(want.every((f) => ($(`[data-games-group="${f.id}"] .gm-shelf-count`)?.textContent ?? "") === String(f.games.length)), `${side}: each heading says how many games it holds`);
+     noEllipsis(`All, ${side}`);
+     // The other side, by the switch.
+     const other = side === "puzzles" ? "arcade" : "puzzles";
+@@ -275,7 +297,7 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView
+     check($("[data-games-side]")?.getAttribute("data-games-side") === other && localStorage.getItem(PRACTICE_SIDE_KEY) === other, `the switch shows ${other} and remembers it`);
+     await act(async () => setViewOut("shelves"));
+     await settle(30);
+-    check($("[data-games-side]") === null && $$("[data-games-shelf]").length === MOODS.length, "back to Shelves: the moods, no switch");
++    check($$("[data-games-shelf]").length === sideMoods(other).length && $$("[data-games-group]").length === 0, "back to the front: the side's moods, no long list");
+     root.unmount();
+   }
+ 
+@@ -286,6 +308,7 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView
+     freecell: { hard: levelEntry(152) },
+     breaker: { classic: levelEntry(190, true) },
+   });
++  rememberPracticeSide("puzzles");
+   root = await draw(p);
+   check(JSON.stringify(attrs("[data-games-personal]", "data-games-personal")) === JSON.stringify(["close", "untried"]), "Close to a star, then Not tried yet");
+   const order = ["[data-games-hero]", '[data-games-personal="close"]', '[data-games-personal="untried"]', "[data-games-shelf]"].map((sel) => {
+@@ -293,14 +316,15 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView
+     return el ? $$("[data-games-hero], [data-games-personal], [data-games-shelf]").indexOf(el) : -1;
+   });
+   check(order.every((n, i) => n === i), `the hero, the personal shelves, then the moods (${order.join(",")})`);
+-  check(JSON.stringify(attrs('[data-games-personal="close"] [data-personal-game]', "data-personal-game")) === JSON.stringify(["pool", "sudoku", "freecell"]), "Close to a star lists the nearest first");
+-  check(($('[data-games-personal="close"] .gm-shelf-line')?.textContent ?? "") === "Your best is 150 to 174", "Close to a star says what it holds");
++  check(JSON.stringify(attrs('[data-games-personal="close"] [data-personal-game]', "data-personal-game")) === JSON.stringify(["sudoku"]), "Close to a star, Puzzles: the side's games");
++  check(($('[data-personal-game="sudoku"] .hp-recent-line')?.textContent ?? "") === "7 to go", "Close to a star says how far the star is");
+   const untried = attrs('[data-games-personal="untried"] [data-personal-game]', "data-personal-game");
+-  check(untried.length === PERSONAL_SHELF_MAX && !untried.some((t) => ["sudoku", "pool", "freecell", "breaker"].includes(t)), "Not tried yet lists games not played");
+-  const exact = $$("button").filter((b) => b.getAttribute("aria-label") === PUZZLE_REGISTRY.sudoku.name);
+-  check(exact.length === 1 && $('[data-personal-game="sudoku"] button')?.getAttribute("aria-label") === `${PUZZLE_REGISTRY.sudoku.name}, close to a star`, "a game on a personal shelf keeps one tile named exactly it (the other is named for its shelf)");
+-  const moodTiles = attrs("[data-practice-game]", "data-practice-game");
+-  check(sorted(moodTiles) === sorted(ACTIVE_PUZZLE_TYPES), "the moods still hold every live game once");
++  check(untried.length === 3 && !untried.some((t) => ["sudoku", "pool", "freecell", "breaker"].includes(t)), "Not tried yet shows three games not played");
++  check($('[data-games-see-all="untried"]') !== null, "Not tried yet: See all opens the rest");
++  check($('[data-personal-game="sudoku"] button')?.getAttribute("aria-label") === `${PUZZLE_REGISTRY.sudoku.name}, close to a star, 7 to go`, "a game on a personal shelf is named for its shelf");
++  await act(async () => void $('[data-games-side-option="arcade"]')?.click());
++  await settle(30);
++  check(JSON.stringify(attrs('[data-games-personal="close"] [data-personal-game]', "data-personal-game")) === JSON.stringify(["pool", "freecell"]), "Close to a star, Arcade: the nearest first");
+   noEllipsis("Shelves with personal shelves");
+   root.unmount();
+ }
+diff --git a/scripts/home-hero-check.tsx b/scripts/home-hero-check.tsx
+index 4c7ce6e4..feb709eb 100644
+--- a/scripts/home-hero-check.tsx
++++ b/scripts/home-hero-check.tsx
+@@ -120,7 +120,7 @@ const all: HeroInputs = { room: ROOM, challenge: CHALLENGE, event: EVENT, rated:
+   check(/const recorded = readPlayCards\(\)\.hero;[\s\S]*?heroAction\(router, recorded, status, null\)/.test(banner), "the rail's Play starts what the banner last showed");
+   for (const state of ["room", "challenge", "event", "placed", "placement"]) check(banner.includes(`data-hp-banner="${state}"`), `the ${state} state is drawn`);
+   check(/hero\.state === "back" \|\| hero\.state === "new"[\s\S]*?data-hp-banner=\{hero\.state\}/.test(banner), "the back and new states are drawn");
+-  check((css.match(/height: var\(--hp-banner-h\)/g) ?? []).length === 1 && /--hp-banner-h: 244px/.test(css), "one height for every state (244 px)");
++  check((css.match(/height: var\(--hp-banner-h\)/g) ?? []).length === 1 && /--hp-banner-h: 208px/.test(css), "one height for every state (208 px)");
+   check(!/\.hp-banner\[data-hp-banner="(room|challenge|event|back|new)"\]\s*\{[^}]*height/.test(css), "no state sets its own height");
+   check(/recent\.filter\(\(t\) => !\(hero\?\.state === "back" && hero\.type === t\)\)/.test(home), "Jump back in never repeats the hero's game");
+   check(/import \{ useLastOpenRoom \} from "@\/lib\/home\/lastRoom"/.test(rooms) && !/function useLastOpenRoom/.test(rooms), "the Rooms page's Rejoin reads the same last-room lookup");
+@@ -197,8 +197,8 @@ const all: HeroInputs = { room: ROOM, challenge: CHALLENGE, event: EVENT, rated:
+   check(event.gold.join() === "Back to the event" && event.went[0]?.["to"] === "/tournament" && (event.went[0]?.["search"] as { id?: string })?.id === EVENT.id, "Back to the event opens its page");
+ 
+   const back = await draw({ state: "back", type: "unblock" });
+-  check(back.state === "back" && back.label === "Pick up where you left off" && /Last played/.test(back.text) && back.text.includes(puzzleName("unblock")), `pick up where you left off: the game by name (${back.text})`);
+-  check(back.gold.join() === "Play" && back.went[0]?.["to"] === "/practice" && (back.went[0]?.["search"] as { game?: string })?.game === "unblock", "Play opens that game's round");
++  check(back.state === "back" && back.label === "Pick up where you left off" && /Return to practice/.test(back.text) && back.text.includes(puzzleName("unblock")), `pick up where you left off: the game by name (${back.text})`);
++  check(back.gold.join() === "Play again" && back.went[0]?.["to"] === "/practice" && (back.went[0]?.["search"] as { game?: string })?.game === "unblock", "Play opens that game's round");
+ 
+   const fresh = await draw({ state: "new", type: "hover" });
+   check(fresh.state === "new" && /New here/.test(fresh.text) && fresh.text.includes(puzzleName("hover")) && /A quick first game/.test(fresh.text), `a new player's first game (${fresh.text})`);
+diff --git a/scripts/home-today-check.ts b/scripts/home-today-check.ts
+index dd593587..b42a295b 100644
+--- a/scripts/home-today-check.ts
++++ b/scripts/home-today-check.ts
+@@ -90,7 +90,7 @@ const status = (puzzle: DailyStatus["puzzle"], arcade: DailyStatus["arcade"]): D
+   check(/\.hp-daily\[data-hp-daily="arcade"\] \{\s*--hp-light: var\(--jz-cyan\);/.test(css), "Daily Arcade glows cyan");
+   check(/var\(--group-\$\{group\}\)/.test(sections) && /var\(--category-\$\{puzzleInfo\(type\)\.category\}\)/.test(sections), "Featured glows in its game's category or group colour");
+   check(/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/.test(css), "three equal columns");
+-  check(/dailyPuzzle: \{ src: "key-jigsaw"/.test(art), "the Daily Puzzle card's art is the jigsaw");
++  check(/dailyPuzzle: \{ src: "puzzles"/.test(art), "the Daily Puzzle card's art is the jigsaw");
+ }
+ 
+ // ------------------------------------------------------------------ 3. the server read, live
+diff --git a/scripts/identity-screens-check.tsx b/scripts/identity-screens-check.tsx
+index 0f47e026..693a51dc 100644
+--- a/scripts/identity-screens-check.tsx
++++ b/scripts/identity-screens-check.tsx
+@@ -92,7 +92,7 @@ const { AppHeader } = await import("../src/components/app/AppHeader");
+ const { TabBar } = await import("../src/design/components/TabBar");
+ const { PlayerCard } = await import("../src/design/identity");
+ const art = await import("../src/design/identity/playerCardArt.data");
+-const { ProfileCard, ProfileRatings } = await import("../src/components/identity/ProfileCard");
++const { ProfileCard, ProfileRatings, ProfileStrongest } = await import("../src/components/identity/ProfileCard");
+ const { Route: CustomiseRoute } = await import("../src/routes/customise");
+ const customiseRules = await import("../src/lib/identity/customise");
+ 
+@@ -378,15 +378,15 @@ for (const [who, n, shows] of [
+   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the components step: page headers show only the
+   // avatar and the title, the wordmark and the sound controls gone; the counter keeps its place on the right).
+   // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
+-  if (shows) check(!!header?.querySelector(".jz-header-tools [data-coin-counter]"), `header, ${who}: the counter on the header's right`);
++  if (shows) check(!!header?.querySelector(".hp-topbar-player [data-coin-counter]"), `header, ${who}: the counter on the header's right`);
+   else
+     check(
+       // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
+-      !!header && header.children.length === 1 && !header.querySelector(".jz-header-tools, [data-coin-counter]"),
+-      `header, ${who}: the avatar and title only, no counter (${children.join(" | ")})`,
++      !!header && header.children.length === 2 && !!header.querySelector(".hp-topbar-player") && !header.querySelector("[data-coin-counter]"),
++      `header, ${who}: the wordmark and the player only, no counter (${children.join(" | ")})`,
+     );
+   // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
+-  check(!!header && !header.querySelector("[data-sound-controls], .jz-wordmark-text"), `header, ${who}: no wordmark or sound controls`);
++  check(!!header && !header.querySelector("[data-sound-controls]") && !!header.querySelector(".jz-wordmark-text"), `header, ${who}: the wordmark, no sound controls`);
+   act(() => root.unmount());
+ }
+ 
+@@ -788,7 +788,7 @@ for (const [who, n, shows] of [
+   });
+   ratedApi.resetRated();
+   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Profile redesign): the card and ProfileRatings.
+-  const placed = await mount(() => React.createElement("div", null, React.createElement(ProfileCard, { guestName: "Player", guestColour: 0 }), React.createElement(ProfileRatings)), "/profile");
++  const placed = await mount(() => React.createElement("div", null, React.createElement(ProfileCard, { guestName: "Player", guestColour: 0 }), React.createElement(ProfileRatings), React.createElement(ProfileStrongest)), "/profile");
+   await settle(80);
+   const shown = (sel: string) => ($(sel)?.textContent ?? "").replace(/\s+/g, " ").trim();
+   check(shown("[data-profile-rating] [data-joulz-rating]") === "1,278", "placed: the Joulz Rating is the server's");
+diff --git a/scripts/nav-check.ts b/scripts/nav-check.ts
+index 0555e632..87d26d03 100644
+--- a/scripts/nav-check.ts
++++ b/scripts/nav-check.ts
+@@ -259,6 +259,7 @@ try {
+     // Above the home bar / gesture bar: the row ends at least the inset above the screen's bottom.
+     const row = await box(page, "[data-app-tabbar] .app-tabbar-row");
+     const vh = await page.evaluate(() => window.innerHeight);
++    const vw = await page.evaluate(() => window.innerWidth);
+     const inset = await page.evaluate(() => {
+       const p = document.createElement("div");
+       p.style.cssText = "position:fixed;padding-bottom:env(safe-area-inset-bottom,0px)";
+@@ -270,7 +271,7 @@ try {
+     check(!!row && row.y + row.height <= vh - inset + 0.5, `the tab bar sits above the home bar (row ends ${row && row.y + row.height}, inset ${inset}, screen ${vh})`);
+     check((await page.locator("[data-nav-play]").count()) === 0, "no floating Play bar"); // Changed with Joe's approval, 21 Nov 2026
+     const avatar = await box(page, "[data-app-header] [data-nav-avatar]");
+-    check(!!avatar && avatar.x < 40 && avatar.y < 80 && avatar.width >= 44 && avatar.height >= 44, `the avatar is top left and 44 px (${JSON.stringify(avatar)})`);
++    check(!!avatar && avatar.x + avatar.width <= vw && avatar.x > vw / 2 && avatar.y < 80 && avatar.width >= 44 && avatar.height >= 44, `the avatar is top right and 44 px (${JSON.stringify(avatar)})`);
+     check(!!(await page.locator("[data-app-header] [data-nav-avatar]").getAttribute("aria-label")), "the avatar has a screen-reader label");
+ 
+     // Changed with Joe's approval, 21 Nov 2026 (P1: the Play page folded into Home): /play redirects to Home, and Home's
+diff --git a/scripts/offline-check.ts b/scripts/offline-check.ts
+index b3de81fb..4291157a 100644
+--- a/scripts/offline-check.ts
++++ b/scripts/offline-check.ts
+@@ -648,6 +648,7 @@ async function fullPass(browser: Browser): Promise<void> {
+   check(runs.length === 5 && runs.every((r) => r.status === "queued"), "five runs queued offline", `${runs.length}`);
+   check(runs.every((r) => r.answer.length > 0 && r.sealed && r.packSeed !== null && r.playedAt > 0), "each queued run holds its game, stamp, pack seed, input log and time played");
+   check((await page.locator("[data-offline-runs] [data-run-status='queued']").count()) === 5, "Played offline lists the five runs as pending");
++  await showPracticeSide(page, "snake");
+   check((await page.locator('[data-card-best][data-pending], [data-none][data-pending]').count()) > 0 || (await page.locator("[data-pending] [data-pending-clock]").count()) > 0, "pending clock on a game's best");
+   // Practice progress (wave 2 C1a): a queued, unsynced run never shows as the best, and nothing is counted yet.
+   check((await page.locator('[data-practice-game="snake"] [data-card-best]').count()) === 0, "a queued, unsynced run never shows as the best");
+diff --git a/scripts/play-tab-shift-check.ts b/scripts/play-tab-shift-check.ts
+index 78680278..f81f3773 100644
+--- a/scripts/play-tab-shift-check.ts
++++ b/scripts/play-tab-shift-check.ts
+@@ -267,7 +267,7 @@ try {
+     globals: { __harnessRatedStatus: HOME_RATED_STATUS },
+   };
+   const placedSeen = judge(placed, (await run(browser, server.origin, placed)).frames);
+-  check(!!placedSeen && placedSeen[0]!.items["chips"] !== null && placedSeen[placedSeen.length - 1]!.items["chips"] !== null, "a banner last drawn placed: the chips are there from the first frame"); // Changed with Joe's approval, 21 Nov 2026
++  check(!!placedSeen && placedSeen[0]!.items["banner"] !== null && placedSeen[placedSeen.length - 1]!.items["banner"] !== null, "a banner last drawn placed: the banner is there from the first frame");
+ 
+   // The public game card: a cached height (the last visit's) holds it from the first frame as the boot
+   // script's default does on a fresh device (above), and the Add to Home Screen hint on iPhone Safari.
+diff --git a/scripts/practice-side-lib.ts b/scripts/practice-side-lib.ts
+index 9eb3aa55..c435016d 100644
+--- a/scripts/practice-side-lib.ts
++++ b/scripts/practice-side-lib.ts
+@@ -22,6 +22,11 @@ export async function showPracticeSide(page: Page, game: string, timeout = 60_00
+   const side = puzzleDef(game as PuzzleType).category === "arcade" ? "arcade" : "puzzles";
+   const toggle = page.locator(`[data-practice-side="${side}"]`).first();
+   if ((await toggle.count()) > 0 && (await toggle.getAttribute("aria-pressed")) !== "true") await toggle.click({ timeout });
++  // The Games front (24 Dec 2026, the platform Final): the switch, then All; every game's tile is on its side of All.
++  const option = page.locator(`[data-games-side-option="${side}"]`).first();
++  if ((await option.count()) > 0 && (await option.getAttribute("aria-pressed")) !== "true") await option.click({ timeout });
++  const all = page.locator("[data-games-all]").first();
++  if ((await all.count()) > 0) await all.click({ timeout });
+   await page.locator(`[data-practice-game="${game}"]`).first().waitFor({ timeout });
+ }
+ 
+diff --git a/scripts/practice-switch-check.ts b/scripts/practice-switch-check.ts
+index ff1058b0..b204816c 100644
+--- a/scripts/practice-switch-check.ts
++++ b/scripts/practice-switch-check.ts
+@@ -155,7 +155,8 @@ const labelOf = (id: string) => ARCADE_GROUPS.find((g) => g.id === id)?.label ??
+ const rgb = (hex: string) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
+ // Changed with Joe's approval, 22 Nov 2026 (P2, the Games page's Shelves · All): the view switch's state and each family's home games (a game listed
+ // "also in" a second pick is on its home shelf only). Were the category tiles' and the Puzzles | Arcade switch's readers.
+-const viewPressed = (page: Page, view: string) => page.locator(`[data-games-view-option='${view}']`).getAttribute("aria-pressed"); // Changed with Joe's approval, 22 Nov 2026
++/** Which view the catalogue shows: "shelves" (the front), "all" or "list:<id>". */
++const viewShown = (page: Page) => page.locator("[data-games-catalogue]").getAttribute("data-games-view");
+ const homeOf = (id: string): string[] => // Changed with Joe's approval, 22 Nov 2026
+   (CATEGORIES.includes(id) ? typesInCategory(id as never) : arcadeGroupTypes(id as never)).filter((t) => (ACTIVE_PUZZLE_TYPES as readonly string[]).includes(t)); // Changed with Joe's approval, 22 Nov 2026
+ /**
+@@ -178,36 +179,38 @@ try {
+       // switch, the category tiles, the difficulty switch and the levels' explanation left the catalogue (a game's level
+       // is chosen on its page). Was "the top is the switch, the category tiles, the difficulty switch, then the games"
+       // and the switch, tile, difficulty and explanation lines that followed.
++      // 24 Dec 2026 (the platform Final): the front is the Puzzles | Arcade switch, the game of the week, then a pill per
++      // category and per mood; a mood opens its list, a category opens All at its group.
+       const order = await page.evaluate(() => {
+         const at = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().top ?? -1;
+-        return [at("[data-games-view-switch]"), at("[data-games-hero]"), at("[data-games-shelf]")]; // Changed with Joe's approval, 22 Nov 2026
++        return [at("[data-games-side]"), at("[data-games-hero]"), at("[data-games-category]"), at("[data-games-shelf]")];
+       });
+-      check(order.every((y) => y >= 0) && order[0]! < order[1]! && order[1]! < order[2]!, `${at}: the top is the Shelves · All switch, the game of the week, then the shelves (${order.map(Math.round).join(" < ")})`); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3: the hero is the game of the week). Was "the game of the day".
+-      check((await viewPressed(page, "shelves")) === "true" && (await viewPressed(page, "all")) === "false", `${at}: a new visit opens on Shelves`); // Changed with Joe's approval, 22 Nov 2026
+-      check((await page.locator("[data-practice-side], [data-games-category-tiles], [data-catalogue-level], [data-level-intro]").count()) === 0, `${at}: no Puzzles | Arcade switch, category tiles, difficulty switch or levels' explanation on the catalogue`); // Changed with Joe's approval, 22 Nov 2026
+-      // The shelves: every live family once, puzzle categories then arcade groups, each holding exactly its home games. // Changed with Joe's approval, 22 Nov 2026
+-      const shelves = await page.locator("[data-games-shelf]").evaluateAll((els) => // Changed with Joe's approval, 22 Nov 2026
+-        els.map((el) => ({ // Changed with Joe's approval, 22 Nov 2026
+-          id: el.getAttribute("data-games-shelf")!, // Changed with Joe's approval, 22 Nov 2026
+-          name: (el.querySelector(".gm-shelf-title")?.textContent ?? "").trim(), // Changed with Joe's approval, 22 Nov 2026
+-          all: (el.querySelector("[data-games-shelf-all]")?.textContent ?? "").replace(/\s+/g, " ").trim(), // Changed with Joe's approval, 22 Nov 2026
+-          games: [...el.querySelectorAll("[data-practice-game]")].map((g) => g.getAttribute("data-practice-game")!), // Changed with Joe's approval, 22 Nov 2026
+-          rows: new Set([...el.querySelectorAll("[data-practice-game]")].map((g) => Math.round(g.getBoundingClientRect().top))).size, // Changed with Joe's approval, 22 Nov 2026
+-          scrolls: getComputedStyle(el.querySelector("[data-games-grid]")!).overflowX, // Changed with Joe's approval, 22 Nov 2026
+-        })), // Changed with Joe's approval, 22 Nov 2026
+-      );
+-      // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, Joe's moods): the shelves are the eight moods (src/lib/games/moods.ts), each holding exactly its active games under its title. Were the families, each its home games under the family's name.
+-      const wantShelves = [...CATEGORIES, ...GROUPS.map((g) => g.id)]; // Changed with Joe's approval, 22 Nov 2026
+-      check(JSON.stringify(shelves.map((s) => s.id)) === JSON.stringify(MOODS.map((m) => m.id)), `${at}: a shelf for each mood, in order (${shelves.map((s) => s.id).join(",")})`); // Changed with Joe's approval, 4 Dec 2026
+-      for (const shelf of shelves) { // Changed with Joe's approval, 22 Nov 2026
+-        const mood = MOODS.find((m) => m.id === shelf.id); // Changed with Joe's approval, 4 Dec 2026
+-        const home = (mood?.games ?? []).filter((t) => (ACTIVE_PUZZLE_TYPES as readonly string[]).includes(t)); // Changed with Joe's approval, 4 Dec 2026
+-        check(JSON.stringify([...shelf.games].sort()) === JSON.stringify([...home].sort()), `${at}: the ${mood?.title ?? shelf.id} shelf holds exactly its ${home.length} games`); // Changed with Joe's approval, 4 Dec 2026
+-        check(shelf.name === mood?.title && shelf.all.startsWith(`All ${home.length}`), `${at}: the ${mood?.title ?? shelf.id} shelf is named and says "All ${home.length}" (${shelf.name} | ${shelf.all})`); // Changed with Joe's approval, 4 Dec 2026
+-        check(shelf.rows === 1 && shelf.scrolls === "auto", `${at}: the ${mood?.title ?? shelf.id} shelf is one row that scrolls sideways inside itself`); // Changed with Joe's approval, 4 Dec 2026
+-      } // Changed with Joe's approval, 22 Nov 2026
+-      const rows = await listed(page); // Changed with Joe's approval, 22 Nov 2026
+-      check(new Set(rows).size === rows.length && JSON.stringify([...rows].sort()) === JSON.stringify([...ACTIVE_PUZZLE_TYPES].sort()), `${at}: across the shelves every active game is listed once (${rows.length} of ${ACTIVE_PUZZLE_TYPES.length})`); // Changed with Joe's approval, 22 Nov 2026
++      check(order.every((y) => y >= 0) && order.every((y, n) => n === 0 || order[n - 1]! < y), `${at}: the top is the Puzzles | Arcade switch, the game of the week, the categories, then the moods (${order.map(Math.round).join(" < ")})`);
++      check((await viewShown(page)) === "shelves", `${at}: a new visit opens on the front`);
++      check((await page.locator("[data-practice-side], [data-games-category-tiles], [data-catalogue-level], [data-level-intro]").count()) === 0, `${at}: no category tiles, difficulty switch or levels' explanation on the catalogue`);
++      const wantShelves = [...CATEGORIES, ...GROUPS.map((g) => g.id)];
++      const rows: string[] = [];
++      for (const side of ["puzzles", "arcade"] as const) {
++        await page.locator(`[data-games-side-option='${side}']`).click();
++        await settle(page);
++        const mine = MOODS.filter((m) => m.games.some((t) => isArcade(t) === (side === "arcade")));
++        const pills = await page.locator("[data-games-shelf]").evaluateAll((els) => els.map((el) => ({ id: el.getAttribute("data-games-shelf")!, name: (el.textContent ?? "").trim() })));
++        check(JSON.stringify(pills) === JSON.stringify(mine.map((m) => ({ id: m.id, name: m.title }))), `${at}: ${side}: a pill for each mood holding its games, in order (${pills.map((p) => p.id).join(",")})`);
++        for (const mood of mine) {
++          if (rows.includes(mood.games[0]!)) continue; // a mood with games on both sides: read once
++          await page.locator(`[data-games-shelf='${mood.id}']`).click();
++          await page.locator(`[data-games-list='${mood.id}']`).waitFor({ timeout: 10_000 });
++          const games = await listed(page);
++          rows.push(...games);
++          const home = mood.games.filter((t) => (ACTIVE_PUZZLE_TYPES as readonly string[]).includes(t));
++          check(JSON.stringify([...games].sort()) === JSON.stringify([...home].sort()), `${at}: the ${mood.title} list holds exactly its ${home.length} games`);
++          await page.locator("[data-games-back]").click();
++        }
++      }
++      check(new Set(rows).size === rows.length && JSON.stringify([...rows].sort()) === JSON.stringify([...ACTIVE_PUZZLE_TYPES].sort()), `${at}: across the moods every active game is listed once (${rows.length} of ${ACTIVE_PUZZLE_TYPES.length})`);
++      // The arcade tiles, on the Arcade side of All.
++      await page.locator("[data-games-all='arcade']").click();
++      await settle(page);
+       const borders = await page.locator("[data-practice-game] [data-game-icon]").evaluateAll((els) => // Changed with Joe's approval, 22 Nov 2026
+         els.map((el) => [el.getAttribute("data-game-icon"), el.getAttribute("data-group"), getComputedStyle(el).borderTopWidth]), // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+       );
+@@ -221,10 +224,12 @@ try {
+       check(badBorder.length === 0, `${at}: every arcade tile keeps its group and draws the v5 frame, no coloured border${badBorder.length ? `: ${badBorder.map((b) => b.join(" ")).join("; ")}` : ""}`); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+       const retroGlow = await page.locator("[data-practice-game] [data-group='retro']").first().evaluate((el) => getComputedStyle(el).boxShadow); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+       check(!/54, 226, 245/.test(retroGlow), `${at}: Retro tiles draw the v5 frame, no cyan glow`); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
+-      // "All n" on a shelf: the All view, at that family's group. // Changed with Joe's approval, 22 Nov 2026
+-      await page.locator("[data-games-shelf-all='think']").click(); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3: Think it through's "All n" opens All at Logic). Was the Logic shelf's.
+-      await settle(page); // Changed with Joe's approval, 22 Nov 2026
+-      check((await viewPressed(page, "all")) === "true", `${at}: "All n" on a shelf switches to All`); // Changed with Joe's approval, 22 Nov 2026
++      await page.locator("[data-games-back]").click();
++      await page.locator("[data-games-side-option='puzzles']").click();
++      // A category's pill: All, at that category's group.
++      await page.locator("[data-games-category='logic']").click();
++      await settle(page);
++      check((await viewShown(page)) === "all", `${at}: a category's pill opens All`);
+       const logicTop = await page.locator("[data-games-group='logic']").evaluate((el) => el.getBoundingClientRect().top); // Changed with Joe's approval, 22 Nov 2026
+       check(logicTop >= -1 && logicTop < viewport.h / 2, `${at}: All opens at that family's group (top ${Math.round(logicTop)})`); // Changed with Joe's approval, 22 Nov 2026
+       const groups = await page.locator("[data-games-group]").evaluateAll((els) => // Changed with Joe's approval, 22 Nov 2026
+@@ -251,7 +256,8 @@ try {
+       await page.reload();
+       await page.locator("[data-games-catalogue][data-hydrated]").waitFor({ timeout: 20_000 });
+       await settle(page);
+-      check((await viewPressed(page, "all")) === "true", `${at}: the view is remembered on this device`); // Changed with Joe's approval, 22 Nov 2026
++      check((await viewShown(page)) === "shelves" && (await page.locator("[data-games-side]").getAttribute("data-games-side")) === "arcade", `${at}: a reload opens the front, on the side this device last chose`);
++      await page.locator("[data-games-all]").click();
+       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+       check(overflow <= 0, `${at}: no sideways page scrolling (${overflow})`);
+       // The search: by name only. // Changed with Joe's approval, 22 Nov 2026
+diff --git a/scripts/rated-screens-check.tsx b/scripts/rated-screens-check.tsx
+index 03e25361..28ce2711 100644
+--- a/scripts/rated-screens-check.tsx
++++ b/scripts/rated-screens-check.tsx
+@@ -79,7 +79,7 @@ const { RatedHome } = await import("../src/components/rated/RatedHome");
+ const { Searching, VsScreen, MatchResult, PlacementReveal } = await import("../src/components/rated/RatedMatchScreens");
+ const { RatedFrameScore } = await import("../src/components/rated/RatedFrameScore");
+ const { TierLadder } = await import("../src/components/rated/TierLadder");
+-const { ProfileCard, ProfileRatings } = await import("../src/components/identity/ProfileCard");
++const { ProfileCard, ProfileRatings, ProfileStrongest } = await import("../src/components/identity/ProfileCard");
+ const { PlayerCard } = await import("../src/design/identity");
+ 
+ type RatedStatus = import("../src/lib/rated/backend").RatedStatus;
+@@ -634,7 +634,7 @@ const resultEl = (r: RatedResult, extra: Record<string, unknown> = {}) =>
+ // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Profile redesign, phase 2 step 3: Profile's
+ // Ratings moved out of ProfileCard into its own section, ProfileRatings): Profile's top is the card and the Ratings.
+ const profileUi = () =>
+-  React.createElement("div", null, React.createElement(ProfileCard, { guestName: "Player", guestColour: 0 }), React.createElement(ProfileRatings));
++  React.createElement("div", null, React.createElement(ProfileCard, { guestName: "Player", guestColour: 0 }), React.createElement(ProfileRatings), React.createElement(ProfileStrongest));
+ {
+   status = placedStatus();
+   await signIn(5);
+diff --git a/scripts/rival-line-check.tsx b/scripts/rival-line-check.tsx
+index f43b3999..763802d5 100644
+--- a/scripts/rival-line-check.tsx
++++ b/scripts/rival-line-check.tsx
+@@ -116,7 +116,7 @@ await section("Home", () => {
+ 
+   const home = read("src/routes/index.tsx");
+   const at = (s: string) => home.indexOf(s);
+-  check(at('<PlaySlot id="chips"') > 0 && at('<PlaySlot id="chips"') < at('<PlaySlot id="rival"') && at('<PlaySlot id="rival"') < at('<PlaySlot id="daily"'), "Home: the hero, then the rival line, then today's three");
++  check(at("<PlayerBanner") > 0 && at("<PlayerBanner") < at('<PlaySlot id="rival"') && at('<PlaySlot id="rival"') < at('<PlaySlot id="daily"'), "Home: the hero, then the rival line, then today's three");
+   check(/useRivalLine\(account\.kind === "unknown" \? undefined : accountId\)/.test(home), "asked for accounts only (a guest never asks; an unknown account waits)");
+   const line = read("src/components/home/RivalLine.tsx");
+   check((line.match(/<FitText/g) ?? []).length === 2 && line.includes("PlayerDisc") && line.includes('Skeleton kind="row" height={52}'), "the line: the rival's ringed avatar, two lines each fitted (never cut), a 52 px skeleton while waiting (never an old name)");
+diff --git a/scripts/safe-area-screens-check.tsx b/scripts/safe-area-screens-check.tsx
+index 8034da29..6cb1e582 100644
+--- a/scripts/safe-area-screens-check.tsx
++++ b/scripts/safe-area-screens-check.tsx
+@@ -26,6 +26,7 @@ import { startSafeAreaServer } from "./safe-area-server";
+ import { ONBOARDING_KEY } from "../src/lib/onboarding";
+ 
+ import { DEVICE_INIT, IPHONE11_APP, emulateDevice, type DeviceConfig } from "./device-emulation";
++import { showPracticeSide } from "./practice-side-lib";
+ import { generatePuzzle } from "../src/lib/duel/generate.server";
+ import { withSeededRandom } from "../src/lib/duel/random";
+ import { splitPuzzle } from "../src/lib/duel/secrets";
+@@ -202,6 +203,7 @@ const ALL_SCREENS: Screen[] = [
+     overlay: true,
+     go: async (page) => {
+       // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): the tile opens the game's page and its Play starts the round (the intro counts down, no Ready).
++      await showPracticeSide(page, "sudoku");
+       await page.getByRole("button", { name: "Box Six", exact: true }).first().click();
+       await page.locator('[data-game-page-play="sudoku"]').first().click({ timeout: 30_000 });
+       await page.locator("[data-game-stage]").first().waitFor({ timeout: 30_000 });
+@@ -672,7 +674,7 @@ try {
+         // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): a ?game= screen may be on its intro (Ready) by then.
+         if (screen.mode === "practice")
+           await page
+-            .getByRole("button", { name: "Box Six", exact: true })
++            .locator("[data-games-catalogue][data-hydrated]")
+             .or(page.getByRole("button", { name: /^Ready/ }))
+             .first()
+             .waitFor({ timeout: 60_000 });
+diff --git a/scripts/screen-bottom-check.tsx b/scripts/screen-bottom-check.tsx
+index 4089ef32..8112df6b 100644
+--- a/scripts/screen-bottom-check.tsx
++++ b/scripts/screen-bottom-check.tsx
+@@ -435,7 +435,7 @@ try {
+       // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): a ?game= screen may be on its intro (Ready) by then.
+       if (screen.mode === "practice")
+         await page
+-          .getByRole("button", { name: "Box Six", exact: true })
++          .locator("[data-games-catalogue][data-hydrated]")
+           .or(page.getByRole("button", { name: /^Ready/ }))
+           .first()
+           .waitFor({ timeout: 60_000 });
+diff --git a/scripts/screens/brain-s10.ts b/scripts/screens/brain-s10.ts
+index 2b86f4a0..95f9efa2 100644
+--- a/scripts/screens/brain-s10.ts
++++ b/scripts/screens/brain-s10.ts
+@@ -13,11 +13,16 @@ import { BRAIN_MEDIANS, BRAIN_MEDIANS_SOME, BRAIN_PROGRESS } from "./brain-fixtu
+ import { YOU_BADGES, YOU_LOOK } from "./you-fixture";
+ 
+ const to = (selector: string) => async (page: Page) => {
++  // The profiles are behind a row of You since 24 Dec 2026.
++  const row = page.locator("[data-profile-row='profiles']");
++  if (await row.count()) await row.click();
+   await page.locator(selector).first().scrollIntoViewIfNeeded();
+   await page.waitForTimeout(300);
+ };
+ /** The Arcade side (a computer shows it already, beside Puzzles). */
+ const arcade = (selector: string) => async (page: Page) => {
++  const row = page.locator("[data-profile-row='profiles']");
++  if (await row.count()) await row.click();
+   const option = page.locator("[data-profile-option='arcade']");
+   if (await option.count()) await option.click();
+   await page.locator("[data-brain-profile='arcade']").waitFor({ timeout: 10_000 });
+diff --git a/scripts/screens/games-s10.ts b/scripts/screens/games-s10.ts
+index 1abb75b6..6f003f3e 100644
+--- a/scripts/screens/games-s10.ts
++++ b/scripts/screens/games-s10.ts
+@@ -25,9 +25,9 @@ export function moodsProgressFixture(): PracticeProgressView {
+ }
+ 
+ const toAll = (side: "puzzles" | "arcade") => async (page: Page) => {
+-  await page.locator("[data-games-view-option='all']").click();
+   await page.locator(`[data-games-side-option='${side}']`).click();
+   await page.locator(`[data-games-side='${side}']`).waitFor({ timeout: 10_000 });
++  await page.locator("[data-games-all]").click();
+   await page.evaluate(() => window.scrollTo(0, 0));
+   await page.waitForTimeout(300);
+ };
+@@ -43,6 +43,7 @@ export default (): ThemeScreen[] => {
+         mode: "practice",
+         globals: { ...data, ...light },
+         go: async (page: Page) => {
++          await page.locator("[data-games-side-option='arcade']").click();
+           await page.locator("[data-games-shelf='reflex']").scrollIntoViewIfNeeded({ timeout: 10_000 });
+           await page.waitForTimeout(300);
+         },
+diff --git a/scripts/screens/games.ts b/scripts/screens/games.ts
+index 46e7d682..8201ef7b 100644
+--- a/scripts/screens/games.ts
++++ b/scripts/screens/games.ts
+@@ -67,7 +67,8 @@ export const GAMES_SCREENS = (sizes: ThemeViewport[], allSizes: ThemeViewport[])
+       sizes,
+       // Changed with Joe's approval, 22 Nov 2026 (P2, Shelves · All): no category chips; the screen scrolls to the Logic shelf. Was the Logic chip pressed.
+       go: async (page: Page) => {
+-        await page.locator("[data-games-shelf='think']").scrollIntoViewIfNeeded({ timeout: 10_000 }); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, Joe's moods): Think it through, the Logic games' mood. Was the Logic shelf.
++        await page.locator("[data-games-category='logic']").click();
++        await page.locator("[data-games-group='logic']").scrollIntoViewIfNeeded({ timeout: 10_000 });
+         await page.waitForTimeout(300);
+       },
+     },
+diff --git a/scripts/screens/identity-art-c.ts b/scripts/screens/identity-art-c.ts
+index d59c89f9..868a2ad4 100644
+--- a/scripts/screens/identity-art-c.ts
++++ b/scripts/screens/identity-art-c.ts
+@@ -46,6 +46,7 @@ export default function identityArtCScreens(): ThemeScreen[] {
+       },
+       waitMs: 1400,
+       go: async (page: Page) => {
++        await page.locator("[data-profile-row='medals']").click();
+         await page.locator("[data-trophy-cabinet]").first().scrollIntoViewIfNeeded();
+         await page.waitForTimeout(400);
+       },
+diff --git a/scripts/screens/shop-s10.ts b/scripts/screens/shop-s10.ts
+index 9df86076..e04b49b7 100644
+--- a/scripts/screens/shop-s10.ts
++++ b/scripts/screens/shop-s10.ts
+@@ -14,7 +14,8 @@ import { shopS10Fixture } from "./shop-s10-fixture";
+ 
+ const SLOTS = { "card-art": "card-art.galaxy", frame: "frame.gold" };
+ 
+-async function openSheet(page: Page, selector: string) {
++async function openSheet(page: Page, selector: string, all = false) {
++  if (all) await page.locator("[data-shop-browse]").click();
+   await page.locator(selector).first().click();
+   await page.locator("[data-jz='sheet'], [role='dialog']").first().waitFor({ timeout: 10_000 });
+   await page.waitForTimeout(600);
+@@ -30,11 +31,11 @@ export default (): ThemeScreen[] => {
+   return [
+     { ...base, name: "shop s10: the front, the set, Today and every shelf", globals: shop(), sizes: NAV_SIZES },
+     { ...base, name: "shop s10 light: the front, the set, Today and every shelf", globals: shop(true), sizes: NAV_SIZES },
+-    { ...base, name: "shop s10: try-on, a frame on your own card", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='frame.diamond']") },
+-    { ...base, name: "shop s10 light: try-on, a frame on your own card", globals: shop(true), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='frame.diamond']") },
+-    { ...base, name: "shop s10: try-on, a game skin shown large", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='game-skin.apex.molten-gold']") },
++    { ...base, name: "shop s10: try-on, a frame on your own card", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='frame.diamond']", true) },
++    { ...base, name: "shop s10 light: try-on, a frame on your own card", globals: shop(true), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='frame.diamond']", true) },
++    { ...base, name: "shop s10: try-on, a game skin shown large", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='game-skin.apex.molten-gold']", true) },
+     { ...base, name: "shop s10: the set on your own card, every item", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-bundle-buy]") },
+-    { ...base, name: "shop s10: a themed set from another week", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-set='hologram']") },
++    { ...base, name: "shop s10: a themed set from another week", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-set='hologram']", true) },
+     {
+       ...base,
+       name: "shop s10: some owned, too few coins",
+diff --git a/scripts/screens/you-s10.ts b/scripts/screens/you-s10.ts
+index e9e5ea87..556a7b46 100644
+--- a/scripts/screens/you-s10.ts
++++ b/scripts/screens/you-s10.ts
+@@ -15,6 +15,7 @@ const to = (selector: string) => async (page: Page) => {
+   await page.waitForTimeout(300);
+ };
+ const family = (id: string) => async (page: Page) => {
++  await page.locator("[data-you-stars-by='category']").click();
+   await page.locator(`[data-you-family='${id}']`).click();
+   await page.locator(`[data-you-stars='${id}']`).waitFor({ timeout: 10_000 });
+   await to("[data-you-stars]")(page);
+diff --git a/scripts/theme-screens.ts b/scripts/theme-screens.ts
+index d47f071f..849f90e3 100644
+--- a/scripts/theme-screens.ts
++++ b/scripts/theme-screens.ts
+@@ -882,7 +882,8 @@ export const THEME_SCREENS: ThemeScreen[] = [
+       // Changed with Joe's approval, 22 Nov 2026 (P2, the Games page's Shelves · All): the Games page has no Puzzles | Arcade switch or category tiles,
+       // so the screen scrolls to the Retro shelf (the name is kept: the shot tools ask for it). Was the Arcade side
+       // pressed, then the Retro tile.
+-      await page.locator("[data-games-shelf='reflex']").scrollIntoViewIfNeeded({ timeout: 10_000 }); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, Joe's moods): Pure reflex, the Retro and Action games' mood. Was the Retro shelf.
++      await page.locator("[data-games-side-option='arcade']").click();
++      await page.locator("[data-games-shelf='reflex']").click();
+       await page.waitForTimeout(400);
+     },
+   },
+diff --git a/scripts/touch-highlight-check.tsx b/scripts/touch-highlight-check.tsx
+index 20685765..6d77f96f 100644
+--- a/scripts/touch-highlight-check.tsx
++++ b/scripts/touch-highlight-check.tsx
+@@ -26,6 +26,7 @@ import type { Page } from "playwright";
+ 
+ import { startSafeAreaServer } from "./safe-area-server";
+ import { DEVICE_INIT } from "./device-emulation";
++import { showPracticeSide } from "./practice-side-lib";
+ import { ONBOARDING_KEY } from "../src/lib/onboarding";
+ import { generatePuzzle } from "../src/lib/duel/generate.server";
+ import { withSeededRandom } from "../src/lib/duel/random";
+@@ -90,6 +91,7 @@ const openIntro = async (page: Page) => {
+ };
+ const openBoard = async (page: Page) => {
+   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): the tile opens the game's page and its Play starts the round (the intro counts down, no Ready).
++  await showPracticeSide(page, "sudoku");
+   await page.getByRole("button", { name: "Box Six", exact: true }).first().click();
+   await page.locator('[data-game-page-play="sudoku"]').first().click({ timeout: 30_000 });
+   await page.waitForSelector("[data-game-stage]", { timeout: 30_000 });
+@@ -220,7 +222,7 @@ async function open(screen: Screen, touch: boolean) {
+     await page.goto(url, { timeout: 90_000 });
+   }
+   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): a ?game= screen may be on its intro (Ready) by then.
+-  if (screen.mode === "practice") await page.getByRole("button", { name: "Box Six", exact: true }).or(page.getByRole("button", { name: /^Ready/ })).first().waitFor({ timeout: 60_000 });
++  if (screen.mode === "practice") await page.locator("[data-games-catalogue][data-hydrated]").or(page.getByRole("button", { name: /^Ready/ })).first().waitFor({ timeout: 60_000 });
+   else await page.waitForSelector("#root *", { timeout: 60_000 });
+   await page.waitForTimeout(600);
+   if (screen.go) await screen.go(page);
+diff --git a/scripts/you-page-check.tsx b/scripts/you-page-check.tsx
+index 567a494f..962e77a5 100644
+--- a/scripts/you-page-check.tsx
++++ b/scripts/you-page-check.tsx
+@@ -107,7 +107,7 @@ const badge = (slug: string, day: number) => ({ slug, earnedAt: `2026-11-${Strin
+   check(order.every((n) => at(n) > 0) && order.every((n, i) => i === 0 || at(order[i - 1]!) < at(n)), "You: the gauges, then badges, then stars by game, then the ratings");
+   check(/\{accountName \? \(/.test(src.slice(0, at("<YouBadges />"))), "badges and stars are an account's");
+   const card = readFileSync("src/components/identity/ProfileCard.tsx", "utf8");
+-  check(/<Button variant="quiet" size=\{44\} className="pf-customise"[^>]*data-customise-open>/.test(card), "Customise is quiet under the card");
++  check(/<Button variant="secondary" size=\{44\} className="pf-customise"[^>]*data-customise-open>/.test(card), "Customise is navy, never gold, under the card");
+   const css = readFileSync("src/polish-layout/you.css", "utf8");
+   check(/\.pf-page \.tn-shelf::after/.test(css) && /\.pf-card-block \.pf-customise/.test(css), "the lit shelf and the centred Customise");
+   check(/repeat\(4, minmax\(0, 1fr\)\)/.test(css), "badges four across");
