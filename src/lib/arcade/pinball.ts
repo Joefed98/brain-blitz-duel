@@ -1020,15 +1020,26 @@ export const PIN_REV_OVERCHARGE = 10;
 export const PIN_REV_CALLS = 11;
 /** The taller table (22 Dec 2026, pinballTallTuning.ts): pinRev 11's rules and physics on a 390 x 776 table, a longer playfield. */
 export const PIN_REV_TALL = 12;
+/** The plunger (23 Dec 2026, pinballPlungerTuning.ts): pinRev 12's table and rules; the ball launches when a pull is let go. */
+export const PIN_REV_PLUNGER = 13;
+
+/**
+ * The plunger's input (pinRev 13 only): `a` how far it is pulled (0 not past the cancel distance, else its power + 1),
+ * `b` the halves of the table the thumbs landed on (PIN_LEFT | PIN_RIGHT), `c` 1 when it is let go to launch. All zero:
+ * it sprang back.
+ */
+export const PIN_INPUT_PLUNGER = 12;
+export const PIN_PULL_MAX = 61;
+export const PIN_PLUNGER_RANGES: readonly InputRange[] = [...PIN_INPUT_RANGES, inputRange(PIN_INPUT_PLUNGER, [0, PIN_PULL_MAX], [0, 3], [0, 1])];
 
 /** The taller table (pinball4.ts) plays on pinRev 4 and every later revision. */
 export function pinIsExpanded(rev?: number | null): boolean {
-  return rev === PIN_REV_EXPAND || rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE || rev === PIN_REV_CALLS || rev === PIN_REV_TALL;
+  return rev === PIN_REV_EXPAND || rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE || rev === PIN_REV_CALLS || rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER;
 }
 
 /** The run length of a stored pinRev: 90 s on pinRev 5 and 6, 60 s on every older revision. */
 export function pinRunTicksFor(rev?: number | null): number {
-  return rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE || rev === PIN_REV_CALLS || rev === PIN_REV_TALL ? PIN_V5_RUN_TICKS : PIN_RUN_TICKS;
+  return rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE || rev === PIN_REV_CALLS || rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER ? PIN_V5_RUN_TICKS : PIN_RUN_TICKS;
 }
 
 /** The run length of a live state (pinRev 5's and 6's states carry `rev5`). */

@@ -108,7 +108,7 @@ export function replayPinballRun(seed: number, raw: string, rev?: number | null,
   const runTicks = game.runTicks;
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, runTicks) : 0;
   const clientLag = endTick > 0 && endTick < runTicks;
-  const check = checkInputEvents(run.events, runTicks, PIN_INPUT_RANGES);
+  const check = checkInputEvents(run.events, runTicks, game.inputRanges ?? PIN_INPUT_RANGES);
   const events = new Map<number, ArcadeInputEvent>();
   for (const event of check.events) events.set(event.t, event);
   const lastTick = clientLag ? endTick : runTicks;

@@ -191,7 +191,7 @@ check(tpStuckLines({ ended: 3 })?.join(" ") === "NO PLAYS LEFT" && tpStuckLines(
 /* Pinball */
 {
   const how = PUZZLE_INSTRUCTIONS.pinball.how.map((l) => l.detail).join(" ");
-  check(!/tap to plunge/.test(how) && /any press/.test(how), "Pinball: the help says any press launches the ball, not a tap");
+  check(!/tap to plunge/.test(how) && /pull down and let go/.test(how), "Pinball: the help says a pull let go launches the ball, not a tap");
 }
 
 /* Hover */

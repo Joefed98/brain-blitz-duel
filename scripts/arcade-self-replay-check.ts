@@ -309,6 +309,7 @@ import { breakerLevelDealSeed } from "@/lib/duel/breakerLevelDeals.server"; // C
 import { PIN_REV_LADDER } from "@/lib/arcade/pinball"; // Changed with Joe's approval, 27 Nov 2026
 import { pinball11For, pinball9For, pinball10For } from "@/lib/arcade/pinball4"; // Changed with Joe's approval, 27 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinball10For
 import { pinball12For } from "@/lib/arcade/pinball4";
+import { pinball13For } from "@/lib/arcade/pinball4";
 import { pinballLevelDealSeed } from "@/lib/duel/pinballLevelDeals.server"; // Changed with Joe's approval, 27 Nov 2026
 import { SKYLINE_V12_DEAL } from "@/lib/duel/skylineDealV12.server"; // Changed with Joe's approval, 27 Nov 2026
 import { FLIP_LADDER_DEALS } from "@/lib/duel/flipLadderDeals.server"; // Changed with Joe's approval, 27 Nov 2026
@@ -1785,6 +1786,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `vertigo/drag-${lv}`, game: vertigoGameFor(lv, 3), checkpoint: vgCheckpoint, mode: "events" as const, rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 3, lv), seedFor: (n: number) => VERTIGO_V3_DEAL[lv][n % VERTIGO_V3_DEAL[lv].length]! })),
   // Gold Rush goldrushRev 3 (23 Dec 2026, the deep dig): move, TNT and recovery logs at each level, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `goldrush/deep-${lv}`, game: goldrush2GameFor(lv, 3), checkpoint: goldrush2Checkpoint, mode: "events" as const, rate: 20, encode: encodeGoldrush2Run, replay: (seed: number, raw: string) => replayGoldrush3Run(seed, raw, lv) })),
+  // pinRev 13 (23 Dec 2026, appended): the plunger, with random pulls, let-goes and flips.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/v13/${lv}`, game: pinball13For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 13, lv) })),
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */

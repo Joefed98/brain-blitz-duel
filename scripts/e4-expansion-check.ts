@@ -197,7 +197,7 @@ section("Rooms deal the expansions; recorded runs replay; 200 is the top");
   ok(roundMaxFor("skyline") === 200 && roundMaxFor("pinball") === 200, "both games' round maximum is 200");
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12).
   ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_STD + 4 && LIVE_BANDS.skyline.curve === SKYLINE_V12_BAND_CURVE, "the High Rise help reads skylineRev 12's core line, dealt as skylineRev 13 (the arcade scoring standard, with lives)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-  ok(LIVE_BANDS.pinball.rev === 12 && (generatePuzzle("pinball") as any).pinRev === 12 && (LIVE_BANDS.pinball as { std?: unknown }).std !== undefined, "the Pinball help reads the dealt pinRev 12's standard"); // pinRev 11, 22 Dec 2026 (was playRevOf("pinball", LIVE_BANDS.pinball.rev) === PIN_REV_STD)
+  ok(LIVE_BANDS.pinball.rev === 13 && (generatePuzzle("pinball") as any).pinRev === 13 && (LIVE_BANDS.pinball as { std?: unknown }).std !== undefined, "the Pinball help reads the dealt pinRev 13's standard"); // pinRev 11, 22 Dec 2026 (was playRevOf("pinball", LIVE_BANDS.pinball.rev) === PIN_REV_STD)
   for (const curve of [SKYLINE_V7_BAND_CURVE, SKYLINE_V8_BAND_CURVE, PIN_V4_BAND_CURVE, PIN_V5_BAND_CURVE]) {
     ok(curve.points.at(-1) === 200 && curve.units[0] === 0 && curve.points[0] === 0, "the curve runs from (0, 0) to 200");
     for (let i = 1; i < curve.units.length; i++) ok(curve.units[i]! > curve.units[i - 1]! && curve.points[i]! > curve.points[i - 1]!, "the knots rise");

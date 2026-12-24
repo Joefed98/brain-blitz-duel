@@ -5,6 +5,7 @@ import { pinCallDone, pinCallLetters, pinCallPoints } from "./pinballCalls";
 import { PIN_CALL_MAX } from "./pinballCallTuning";
 import { noteHud } from "./hudPlacement";
 import { P12_INSERTS } from "./pinballTallTuning";
+import { PLUNGER_GLOW, PLUNGER_TWITCH } from "./pinballPlungerTuning";
 /**
  * Pinball pinRev 4 art (the world expansion, docs/expansions/e4.md): the taller table in the same Retro
  * look as pinball.renderer.ts (Polish A2: neon rails, chrome, the purple plastics, gold flippers), whose
@@ -123,7 +124,9 @@ import {
   PIN_REV_CALLS,
   pinball11For,
   PIN_REV_TALL,
+  PIN_REV_PLUNGER,
   pinball12For,
+  pinball13For,
   p4Multiball,
   pinBallsOf,
   pinball7Game,
@@ -135,7 +138,7 @@ import { retroBloom, retroClock, retroScreen, retroText, retroTrail } from "./re
 import { reducedMotion } from "./art.renderer";
 import { fxRing, fxSparks, retroFx } from "./retroFx.renderer";
 import { flipperPath } from "./pinball.renderer";
-import { PIN_FLIP_PIVOTS, PIN_FLIP_R, pinFlipAngle } from "./pinball";
+import { PIN_FLIP_PIVOTS, PIN_FLIP_R, PIN_PULL_MAX, pinFlipAngle } from "./pinball";
 import { arcadeReducedEffects } from "../fx/lowEnd";
 
 type Ctx = CanvasRenderingContext2D;
@@ -805,6 +808,7 @@ const METER_TOP = 520 + S - 60;
 const METER_BOTTOM = 652 + S - 22;
 function drawMeter(ctx: Ctx, s: Pin4State, t: number): void {
   if (s.live || s.charge < 0) return;
+  if (s.plunge) return drawPull(ctx, s, t);
   const x0 = P4_LANE_INNER + 4;
   const w = P4_LANE_OUTER - P4_LANE_INNER - 8;
   const h = METER_BOTTOM - METER_TOP;
@@ -829,6 +833,73 @@ function drawMeter(ctx: Ctx, s: Pin4State, t: number): void {
     ctx.fillRect(x0 - 3, ny - 4, w + 6, 8);
   }
   if (blink(t, 300)) retroText(ctx, "TAP!", P4_LANE_X, METER_TOP - 14, 8, LOCK_GOLD, "center");
+}
+
+/**
+ * pinRev 13: the same five lanes the way the plunger goes, the shortest pull (Z) at the top and a full one (J) at the
+ * bottom, with a marker at the pull now (none while it rests, or inside the cancel distance). Nothing moves by itself.
+ */
+function drawPull(ctx: Ctx, s: Pin4State, t: number): void {
+  const x0 = P4_LANE_INNER + 4;
+  const w = P4_LANE_OUTER - P4_LANE_INNER - 8;
+  const h = METER_BOTTOM - METER_TOP;
+  const at = (pull: number) => METER_TOP + (pull * h) / PIN_PULL_MAX;
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.fillRect(x0 - 1, METER_TOP - 1, w + 2, h + 2);
+  let from = 0;
+  for (let lane = P4_LANE_COUNT - 1; lane >= 0; lane--) {
+    // The powers that drop into this lane, exactly.
+    let to = from;
+    while (to <= P4_POWER_MAX && p4PlungeLane(to) === lane) to += 1;
+    const gold = lane === s.skillLane;
+    ctx.fillStyle = gold ? (blink(t, 180) ? "rgba(255,216,74,0.75)" : "rgba(255,216,74,0.45)") : lane % 2 ? "rgba(75,255,122,0.16)" : "rgba(75,255,122,0.1)";
+    ctx.fillRect(x0, at(from) + 1, w, at(to) - at(from) - 2);
+    retroText(ctx, P4_LETTERS[lane]!, x0 + w / 2, (at(from) + at(to)) / 2 - 5, 9, gold ? "#2B1A00" : "#F0FFF4", "center");
+    from = to;
+  }
+  const { pull } = s.plunge!;
+  if (pull < 1) return;
+  const y = at(pull - 0.5);
+  if (p4PlungeLane(pull - 1) === s.skillLane) {
+    ctx.fillStyle = "rgba(255,248,214,0.35)";
+    ctx.fillRect(x0 - 3, y - 4, w + 6, 8);
+  }
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(x0 - 3, y - 1.5, w + 6, 3);
+}
+
+/** pinRev 13: the ramp a thumb on the plunger is naming (1 left, 2 right), 0 when none is or a sequence is kept. */
+export function plungeNames(s: Pin4State): number {
+  const sides = s.plunge && !s.live && !s.call?.lit && !s.call?.last ? s.plunge.sides : 0;
+  return sides === 1 || sides === 2 ? sides : 0;
+}
+
+/** pinRev 13: the half of the table the thumb landed on glows softly under its parts, fading out before the middle. */
+function drawHalfGlow(c: Ctx, s: Pin4State, h: number): void {
+  const side = plungeNames(s);
+  if (!side) return;
+  const [edge, middle] = side === 1 ? [0, P4_WORLD_W / 2] : [P4_WORLD_W, P4_WORLD_W / 2];
+  const glow = c.createLinearGradient(edge, 0, middle, 0);
+  glow.addColorStop(0, `rgba(75,255,122,${PLUNGER_GLOW})`);
+  glow.addColorStop(0.7, `rgba(75,255,122,${PLUNGER_GLOW * 0.6})`);
+  glow.addColorStop(1, "rgba(75,255,122,0)");
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  c.fillStyle = glow;
+  c.fillRect(Math.min(edge, middle), 0, P4_WORLD_W / 2, h);
+  c.restore();
+}
+
+/**
+ * pinRev 13: how far (table px) an idle plunger has dipped in its twitch, two quick dips every few seconds to say "pull
+ * me". Read from the state's own wait and drawn only: the ball the simulation holds does not move. Reduced motion: none,
+ * the spring lights up instead.
+ */
+export function plungerTwitch(s: Pin4State): number {
+  if (!s.plunge || s.live || s.charge < 0 || s.plunge.pull || s.plunge.sides) return 0;
+  const { everyTicks, forTicks, px } = PLUNGER_TWITCH;
+  const k = (s.charge % everyTicks) - (everyTicks - forTicks);
+  return k < 0 ? 0 : px * Math.abs(Math.sin((2 * Math.PI * k) / forTicks));
 }
 
 /** The eight objectives: a label, its progress and whether it is finished, in the order they are shown. */
@@ -912,10 +983,12 @@ function drawInserts(c: Ctx, s: Pin4State, y: (v: number) => number, front: (v: 
  */
 function drawCalls(c: Ctx, s: Pin4State, t: number, y: (v: number) => number, at: number): void {
   const call = s.call!;
-  const choosing = !s.live && s.charge >= 0 && !call.lit && !call.last;
+  // pinRev 13: the lamp of the half the thumb landed on, from the moment it lands (both halves name neither).
+  const named = plungeNames(s);
+  const choosing = !s.live && s.charge >= 0 && !call.lit && !call.last && !s.plunge?.sides;
   const rest = p4Multiball(s);
   for (const [i, x] of [106, 286].entries()) {
-    const on = !rest && (choosing ? blink(t, 260) : call.lit === i + 1);
+    const on = !rest && (choosing ? blink(t, 260) : (named || call.lit) === i + 1);
     if (on) halo(c, x, y(at + 42), 22, "rgba(75,255,122,.5)");
     G.tri(c, x, y(at + 42), 7, PIN_COLOURS.laneOn, on);
     const combo = !rest && call.lit === i + 1 && call.clock > 0;
@@ -1143,11 +1216,12 @@ const pinball8ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent 
 const pinball9ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
 export function pinballArtGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
   // pinRev 12 (the taller table, 22 Dec 2026): pinRev 11's cabinet drawn on P12_TABLE, the objectives set into it.
-  if (rev === PIN_REV_TALL) {
-    const key = `tall:${level ?? "normal"}`;
+  // pinRev 13 (the plunger, 23 Dec 2026) is the same table with a plunger to pull.
+  if (rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER) {
+    const key = `${rev === PIN_REV_PLUNGER ? "plunger" : "tall"}:${level ?? "normal"}`;
     let game = pinball9ArtGames.get(key);
     if (!game) {
-      game = { ...pinball12For(level), draw: (ctx, state, size) => draw(ctx, state, size) };
+      game = { ...(rev === PIN_REV_PLUNGER ? pinball13For(level) : pinball12For(level)), draw: (ctx, state, size) => draw(ctx, state, size) };
       pinball9ArtGames.set(key, game);
     }
     return game as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
@@ -1204,7 +1278,7 @@ export function drawPinballAny(ctx: Ctx, state: PinState, size: CanvasSize): voi
 
 /** The world size a stored pinRev draws in. */
 export function pinballWorldHFor(rev?: number | null): number {
-  return rev === PIN_REV_TALL ? P12_TABLE.h : pinIsExpanded(rev) ? P4_WORLD_H : 700;
+  return rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER ? P12_TABLE.h : pinIsExpanded(rev) ? P4_WORLD_H : 700;
 }
 
 /**
@@ -1340,6 +1414,7 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
     c.arc(181, cy, h, a, a + Math.PI / 20);
     c.fill();
   }
+  if (s.plunge) drawHalfGlow(c, s, h);
   c.save();
   c.lineJoin = "round";
   c.lineCap = "round";
@@ -1477,7 +1552,12 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
   }
   c.fillStyle = "#8A93B8";
   // The plunger's spring, under the waiting ball (pinRev 12's waits lower on its table, over a shorter one).
-  const spring = s.tall ? h - y(table.laneY) - ball - 2 : 36;
+  // pinRev 13: it goes down with the pull, as the ball on it does, and an idle one twitches.
+  const twitch = plungerTwitch(s);
+  const dip = reducedMotion() ? 0 : twitch;
+  const rest = s.plunge && !s.live ? s.y / 256 + dip : table.laneY;
+  const spring = s.tall ? h - y(rest) - ball - 2 : 36;
+  if (twitch && reducedMotion()) c.fillStyle = "#FFD45A";
   c.fillRect(360, h - spring, 14, spring - 4);
   c.fillStyle = "#D5D9F9";
   for (let j = 0; j * 4 + 2 < spring - 6; j++) c.fillRect(360, h - spring + 2 + j * 4, 14, 2);
@@ -1542,7 +1622,7 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
       });
       chrome(p.x, p.y);
     });
-    if (!s.live && s.lost < pinBallsOf(s)) chrome(s.x / 256, s.y / 256);
+    if (!s.live && s.lost < pinBallsOf(s)) chrome(s.x / 256, s.y / 256 + dip);
     for (let i = 0; i < s.locked; i++) chrome(P4_LOCK_X + 22 + i * 17, table.lockY + 4);
   }
   drawHud(c, s);

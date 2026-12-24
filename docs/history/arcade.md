@@ -1680,3 +1680,8 @@ lifting or by a second one (`src/lib/arcade/vertigoDrag.ts`, numbers `VG_DRAG`).
 tilt is untouched. Rooms deal only courses with 200 proved by drag and at tilt's pace (`vertigoDealV3.server.ts`: 258 / 259 /
 253 / 219; pin `vertigoPreDrag`). On every stamp the hero is now a rolling, hopping ball (`vertigoBall.ts`, display only).
 Checked by `vertigo-drag-check`.
+
+**Pinball's plunger (`pinRev 13`, 23 Dec 2026).** Pull down and let go replaces the timed launch meter; how far it is pulled is the
+power, the half of the table the thumb lands on names the ramp (its half glows and its lamp lights, no words), and nothing launches by
+itself (`docs/arcade-standard/pinball.md`; pin `pinballPrePlunger`; Trial numbers in `pinballPlungerTuning.ts`; proved by
+`pinball13-check`). The intro demo needs a pinRev 13 recording.

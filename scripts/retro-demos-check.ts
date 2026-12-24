@@ -47,7 +47,7 @@ const versions: Record<string, [number, number, boolean, boolean]> = {
   // Pinball's was recorded on pinRev 11 and stops playing on pinRev 12's taller table (Joe, 22 Dec 2026: not re-recorded yet).
   snake: [16, 18, false, true], hover: [16, 16, true, true], breaker: [16, 16, true, true], blockfall: [6, 6, true, true],
   burst: [18, 18, true, true], wavefront: [19, 19, true, true], cross: [18, 18, true, true],
-  rally: [17, 17, true, true], beat: [16, 16, true, true], pinball: [11, 12, false, true],
+  rally: [17, 17, true, true], beat: [16, 16, true, true], pinball: [11, 13, false, true],
 };
 /** The stamps those recordings replaced, and the stamp rooms dealt just before: a demo on either stays stopped. */
 const replaced: Record<string, number[]> = { hover: [12, 14], breaker: [13, 15], blockfall: [2, 5], burst: [14, 17], wavefront: [16, 18], cross: [13, 17], rally: [16], beat: [15], pinball: [9, 10] };

@@ -1,8 +1,52 @@
-# Pinball on the arcade scoring standard (`pinRev 6`, 29 Oct 2026; `pinRev 11` and `pinRev 12`, 22 Dec 2026)
+# Pinball on the arcade scoring standard (`pinRev 6`, 29 Oct 2026; `pinRev 11` and `pinRev 12`, 22 Dec 2026; `pinRev 13`, 23 Dec 2026)
+
+## pinRev 13 (the plunger, 23 Dec 2026)
+
+Every level deals **`pinRev 13`** (`PIN_REV_PLUNGER`): pinRev 12's table, physics, levels, rules and parts, launched by a plunger
+that is pulled down and let go, not by a press on a moving meter. `pinballPrePlunger` deals pinRev 12, which keeps the meter.
+
+**Why not 12.** The taller table already has its own proved deal, stored runs and approved check lines at `pinRev 12`, so the
+plunger takes the next number and leaves them alone.
+
+**The pull.** While a ball waits, a thumb anywhere on the table pulls the plunger down as it goes down.
+
+- Only the distance counts. The first 10 table px do nothing (`PLUNGER_CANCEL_PX`); the next 100 are the full pull
+  (`PLUNGER_PULL_PX`), 20 for each letter: a short pull drops the ball into Z, a full one into J. Holding still changes nothing.
+- Letting go launches. Back inside the first 10 px it does not, and neither does a touch the phone takes away.
+- **Nothing launches by itself.** The ball waits as long as it is left, and the 90 seconds run on.
+- While a ball waits the flippers stay down. A thumb still down from flipping has to lift before it can pull.
+- Keys: down and up move the pull a letter at a time; a flipper key then names its ramp and launches as it lifts.
+
+**The call.** The half of the table the first thumb lands on names that ramp, wherever it goes after. A thumb on each half names
+neither. After a lock or a ball save the sequence that was running goes on, so the landing names nothing. Naming is one input with
+the launch, so the first flips after it can no longer cancel the call as pinRev 11's second press within 0.1 s could.
+
+**On screen, with no words.** As the thumb lands, before any pull, its half of the table glows softly and its ramp's lamp lights;
+until then both lamps blink. The meter reads the way the plunger goes, Z at the top and J at the bottom, with a line at the pull now.
+An idle plunger dips twice every 3 seconds. That twitch and the glow are drawn from the state and write nothing to it: the ball the
+simulation holds stays still. With reduced motion the spring lights up instead of moving.
+
+**Trial** numbers are all in `src/lib/arcade/pinballPlungerTuning.ts`. The pull length, the cancel distance, the twitch and the glow
+live on the phone only, so they can be tuned with no new stamp. How far the waiting ball sinks (14 px) is part of the stamp.
+
+**The replay.** One event a tick (`PIN_INPUT_PLUNGER`): the pull (0, or its power + 1), the halves the thumbs landed on, and whether
+it was let go. The server launches from those, and a replay shows the plunger moving.
+
+**The proof** (`scripts/pinball13-deal.ts`, `pinball13-check`). Rooms deal 60 seeds a level. On each, the
+proof's player (250 ms to answer, 150 ms between a thumb's presses, at least 250 ms for a full pull) scores exactly 200 through the
+server's replay, in 88.4 / 87.5 / 88.1 / 85.6 seconds at most (Easy to Expert). Seeds on which the search found no such run are left out
+of the deal (10 of 70 on Expert, none on the other levels). The check also flies every power of the old meter's as pinRev 12 does,
+tick for tick, proves that an untouched ball waits for the whole run, replays pinRev 1 to 11 as recorded and pinRev 12's 240 proof
+runs at 200, and holds the drawing to changing no state.
+
+**To watch when it is played.** The meter no longer moves, so a skill shot tests distance and not timing, and is easier. If it is too
+easy, the pull length is the number to change.
+
+The intro demo needs a pinRev 13 recording.
 
 ## pinRev 12 (the taller table, 22 Dec 2026)
 
-Every level deals **`pinRev 12`** (`PIN_REV_TALL`): pinRev 11's game, rules, parts and Trial numbers on a taller table.
+Every level dealt **`pinRev 12`** (`PIN_REV_TALL`): pinRev 11's game, rules, parts and Trial numbers on a taller table.
 Nothing about the ball, gravity, the flippers, the plunger or the scoring changes; only positions do. `pinballPreTall` deals
 pinRev 11, which keeps its own table.
 
