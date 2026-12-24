@@ -1,0 +1,127 @@
+/**
+ * Ball Tracker's performance box: the marble tray (signed December 2026). A brass-edged walnut plaque with the round score
+ * in its panel and a marble a part, rolling down its track into its pocket with its points on it. Every figure is the
+ * stored one from usePerformanceBox(); the same object for a win and a loss. Look: src/polish-logic/balltrack.css.
+ */
+import type { CSSProperties } from "react";
+
+import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { BoxAt, BoxButton, partFigure } from "@/components/puzzles/looksA/box";
+
+const W = 300;
+const H = 295;
+const PLAQUE = "M88 4L212 4Q216 4 219 7L239 27Q242 29.5 246 29.5L282 29.5Q296 29.5 296 43L296 214Q296 231 281 237L266 243Q262 245 259 249L233 284Q228 291 219 291L81 291Q72 291 67 284L41 249Q38 245 34 243L19 237Q4 231 4 214L4 43Q4 29.5 18 29.5L54 29.5Q58 29.5 61 27L81 7Q84 4 88 4Z";
+const POCKET_Y = 137;
+
+/** Red, blue, gold, green: each marble's body, its shade and the ink of its figure. */
+const MARBLES = [
+  { body: "#E8264D", shade: "#8E0C2C", ink: "#FFFFFF" }, // design-lint-ignore: game art (red marble)
+  { body: "#1B74E4", shade: "#0B3A8C", ink: "#FFFFFF" }, // design-lint-ignore: game art (blue marble)
+  { body: "#F2B91D", shade: "#9A6A00", ink: "#1B2436" }, // design-lint-ignore: game art (gold marble)
+  { body: "#21B455", shade: "#0B6A2C", ink: "#FFFFFF" }, // design-lint-ignore: game art (green marble)
+] as const;
+
+const PLACES: Record<number, number[]> = { 1: [150], 2: [89, 211], 3: [61, 150, 239], 4: [42, 114, 186, 258] };
+
+/** The marble's track: from the tray's shoulder down to its pocket; the middle one drops from under the panel. */
+function track(x: number): { d: string; from: { x: number; y: number } } {
+  if (Math.abs(x - 150) < 10) return { d: `M150 99L150 112`, from: { x: 150, y: 101 } };
+  const side = x < 150 ? -1 : 1;
+  const sx = 150 + side * 114;
+  return { d: `M${sx} 62Q${sx} ${94} ${(sx + x) / 2} 106T${x} 112`, from: { x: sx, y: 64 } };
+}
+
+export function BallTrackBox() {
+  const box = usePerformanceBox();
+  const xs = PLACES[Math.max(1, Math.min(4, box.parts.length))]!;
+  const r = xs.length > 3 ? 25 : 29;
+  return (
+    <section className="la-box bt-tray" data-still={box.still || undefined} style={{ width: W, height: H }} aria-label="Round score">
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        <defs>
+          <linearGradient id="bt-tray-wood" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#B87650" />{/* design-lint-ignore: game art (the tray's walnut) */}
+            <stop offset="0.45" stopColor="#8F5134" />{/* design-lint-ignore: game art (the tray's walnut) */}
+            <stop offset="1" stopColor="#6B3320" />{/* design-lint-ignore: game art (the tray's walnut) */}
+          </linearGradient>
+          <linearGradient id="bt-tray-brass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FFF0B8" />{/* design-lint-ignore: game art (the tray's brass) */}
+            <stop offset="0.55" stopColor="#F2B23C" />{/* design-lint-ignore: game art (the tray's brass) */}
+            <stop offset="1" stopColor="#FFE9A0" />{/* design-lint-ignore: game art (the tray's brass) */}
+          </linearGradient>
+          <linearGradient id="bt-tray-panel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#2A0705" />{/* design-lint-ignore: game art (the score panel) */}
+            <stop offset="1" stopColor="#6E2413" />{/* design-lint-ignore: game art (the score panel) */}
+          </linearGradient>
+          <pattern id="bt-tray-grain" width="150" height="31" patternUnits="userSpaceOnUse">
+            <path d="M0 4q40 2 80 0t70 1M10 11q50-2 110 0M0 18q60 2 150-1M30 25q50-2 100 1" stroke="#4A2214" strokeOpacity="0.42" fill="none" />{/* design-lint-ignore: game art (grain) */}
+            <path d="M20 7q40-2 90 0M0 14q30 2 70 0M80 21q30-2 70 0M0 28q50 2 90 0" stroke="#E0A070" strokeOpacity="0.28" fill="none" />{/* design-lint-ignore: game art (grain) */}
+          </pattern>
+          {MARBLES.map((m, k) => (
+            <radialGradient key={k} id={`bt-tray-m${k}`} cx="0.42" cy="0.36" r="0.68">
+              <stop offset="0" stopColor={m.body} />
+              <stop offset="0.6" stopColor={m.body} />
+              <stop offset="1" stopColor={m.shade} />
+            </radialGradient>
+          ))}
+        </defs>
+        <path d={PLAQUE} className="bt-tray-shadow" transform="translate(0 6)" />
+        <path d={PLAQUE} fill="url(#bt-tray-wood)" stroke="#6B3512" strokeWidth="8.5" />{/* design-lint-ignore: game art (the brass edge's dark line) */}
+        <path d={PLAQUE} fill="url(#bt-tray-grain)" stroke="url(#bt-tray-brass)" strokeWidth="6" />
+        <rect x="72" y="19" width="156" height="77" rx="17" fill="url(#bt-tray-panel)" stroke="#3A100A" strokeWidth="2" />{/* design-lint-ignore: game art (the score panel) */}
+        {[[23, 46], [277, 46], [23, 214], [277, 214]].map(([x, y]) => (
+          <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
+            <circle r="5" fill="url(#bt-tray-brass)" stroke="#7A4A10" strokeWidth="0.8" />{/* design-lint-ignore: game art (screws) */}
+            <path d="M-2.2 2.2L2.2 -2.2" stroke="#7A4A10" strokeWidth="1.3" />{/* design-lint-ignore: game art (screws) */}
+          </g>
+        ))}
+        {box.parts.map((part, k) => {
+          const x = xs[k]!;
+          const { d } = track(x);
+          return (
+            <g key={part.name}>
+              <path d={d} stroke="url(#bt-tray-brass)" strokeWidth="16" strokeLinecap="round" fill="none" />
+              <path d={d} stroke="#3B130B" strokeWidth="10.5" strokeLinecap="round" fill="none" />{/* design-lint-ignore: game art (the tracks) */}
+              <circle cx={x} cy={POCKET_Y} r={r + 1} fill="#3B1A0C" stroke="url(#bt-tray-brass)" strokeWidth="4" />{/* design-lint-ignore: game art (the pockets) */}
+            </g>
+          );
+        })}
+        {box.parts.map((part, k) => {
+          const x = xs[k]!;
+          const { from } = track(x);
+          return (
+            <g key={part.name} transform={`translate(${x} ${POCKET_Y})`}>
+              <g className="bt-tray-roll-x" style={{ "--fx": `${from.x - x}px`, "--k": k } as CSSProperties}>
+                <g className="bt-tray-roll-y" style={{ "--fy": `${from.y - POCKET_Y}px`, "--k": k } as CSSProperties}>
+                  <circle r={r - 4} fill={`url(#bt-tray-m${k % 4})`} />
+                  <circle cx={-r * 0.3} cy={-r * 0.38} r={r * 0.19} fill="#FFFFFF" opacity="0.95" />{/* design-lint-ignore: game art (the marbles' shine) */}
+                </g>
+              </g>
+            </g>
+          );
+        })}
+        <rect x="34" y="207" width="232" height="31" rx="11" className="bt-tray-plate" />
+      </svg>
+      <BoxAt x={150} y={34} className="bt-tray-title">
+        Round score
+      </BoxAt>
+      <BoxAt x={150} y={67} w={150} className={`bt-tray-score${box.score.pending ? " bt-tray-wait" : ""}`}>
+        {box.score.text}
+      </BoxAt>
+      {box.parts.map((part, k) => (
+        <div key={part.name}>
+          <BoxAt x={xs[k]!} y={POCKET_Y + 3} className="bt-tray-points" style={{ color: MARBLES[k % 4]!.ink, "--k": k } as CSSProperties}>
+            {partFigure(part.shown)}
+          </BoxAt>
+          <BoxAt x={xs[k]!} y={186} w={xs.length > 3 ? 70 : xs.length === 3 ? 86 : 116} className="bt-tray-name">
+            {part.name}
+          </BoxAt>
+        </div>
+      ))}
+      <BoxAt x={150} y={222.5} w={222} className="bt-tray-line">
+        {box.line}
+      </BoxAt>
+      <BoxButton box={box} x={150} y={262} w={150} h={37} className="bt-tray-button" />
+    </section>
+  );
+}
