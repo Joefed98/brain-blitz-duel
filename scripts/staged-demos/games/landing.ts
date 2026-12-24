@@ -85,7 +85,7 @@ export default (async (d) => {
     ],
     1500,
   );
-  await to(436);
+  await to(448);
   await d.clip("Drag it to its own colour", () => to(748));
   await asPlanned(0);
   await to(1190);

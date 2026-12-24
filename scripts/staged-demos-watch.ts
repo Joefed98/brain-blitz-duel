@@ -4,6 +4,7 @@
  * before the change, with the caption under it as the intro draws it. A tool, not a check.
  *
  *   bun scripts/staged-demos-watch.ts <game ...> [--out=<dir>] [--view=390x844] [--url=http://127.0.0.1:5397]
+ *     [--limit=<seconds a game, 330>] [--dpr=<drawing scale, 1.5; 1 is quicker for a 3D game>]
  *
  * The server is one already running on a throwaway local database (bun scripts/staged-demos-serve.ts [port]); each demo
  * is saved into it first, through the app's own save (staged-demos-save.ts), so what plays is what Joe's save will show.
@@ -88,7 +89,7 @@ async function watch(page: Page, f: StagedFixture, errors: string[]): Promise<Sh
   if (stepped) await page.clock.install();
   await page.goto(`${origin}/practice?game=${encodeURIComponent(type)}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForSelector(".round-intro", { timeout: 60_000 });
-  await page.waitForSelector('[data-intro-stage][data-intro-demo="playing"]', { timeout: 25_000 }).catch(() => {
+  await page.waitForSelector('[data-intro-stage][data-intro-demo="playing"]', { timeout: 90_000 }).catch(() => {
     throw new Error(`the demo never played (${errors.slice(0, 2).join(" | ") || "no error shown"})`);
   });
   const read = () => page.evaluate(() => (document.querySelector("[data-staged-at]")?.getAttribute("data-staged-at") ?? "0:0:0").split(":").map(Number) as [number, number, number]);
@@ -140,7 +141,7 @@ let failed = 0;
 try {
   for (const game of games) {
     const f = JSON.parse(readFileSync(fixturePath(game), "utf8")) as StagedFixture;
-    const context = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true });
+    const context = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: Number(opt("dpr") ?? 1.5), hasTouch: true, isMobile: true });
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message.split("\n")[0]!));
