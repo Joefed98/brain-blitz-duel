@@ -317,10 +317,6 @@
   [data-inviting] {
     gap: 14px;
   }
-  /* One player: no meter to fill yet. */
-  [data-inviting] :is(.rs-meter, [data-charge-meter]) {
-    display: none;
-  }
   [data-inviting] .room-footer {
     margin-top: auto;
     background: none;
@@ -1214,4 +1210,9 @@
   grid-row: 3;
   align-self: center;
   line-height: 1;
+}
+
+/* The invite moment, one player: no meter to fill yet (out of the layer: the charge meter's own rule is). */
+[data-inviting] :is(.rs-meter, .charge-meter) {
+  display: none;
 }
