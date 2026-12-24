@@ -4,13 +4,13 @@ Made by `bun scripts/shots/signed-compare.ts divide`. Every difference, however 
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | parts not shown and shared line (1); four plates, not five (2) | parts not shown and shared line (1); four plates, not five (2) |
-| [box-loss-lives.jpg](box-loss-lives.jpg) | parts not shown and shared line (1); four plates, not five (2) | parts not shown and shared line (1); four plates, not five (2) |
-| [box-win.jpg](box-win.jpg) | parts not shown and shared line (1); four plates, not five (2) | parts not shown and shared line (1); four plates, not five (2) |
-| [finish-loss-clock.jpg](finish-loss-clock.jpg) | lives pill (4); foot (5); board is the run's own | lives pill (4); foot (5); board is the run's own |
-| [finish-loss-lives.jpg](finish-loss-lives.jpg) | lives pill (4); foot (5); board is the run's own | lives pill (4); foot (5); board is the run's own |
-| [finish-win.jpg](finish-win.jpg) | lives pill (4); foot (5); board is the run's own | lives pill (4); foot (5); board is the run's own |
-| [look-easy.jpg](look-easy.jpg) | lives pill (4); foot (5); deal differs | lives pill (4); foot (5); deal differs |
-| [look-expert.jpg](look-expert.jpg) | lives pill (4); foot (5); deal differs | lives pill (4); foot (5); deal differs |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | four plates, not five (1) | four plates, not five (1) |
+| [box-loss-lives.jpg](box-loss-lives.jpg) | four plates, not five (1) | four plates, not five (1) |
+| [box-win.jpg](box-win.jpg) | four plates, not five (1) | four plates, not five (1) |
+| [finish-loss-clock.jpg](finish-loss-clock.jpg) | lives pill (3); foot (4); board is the run's own | lives pill (3); foot (4); board is the run's own |
+| [finish-loss-lives.jpg](finish-loss-lives.jpg) | lives pill (3); foot (4); board is the run's own | lives pill (3); foot (4); board is the run's own |
+| [finish-win.jpg](finish-win.jpg) | lives pill (3); foot (4); board is the run's own | lives pill (3); foot (4); board is the run's own |
+| [look-easy.jpg](look-easy.jpg) | lives pill (3); foot (4); deal differs | lives pill (3); foot (4); deal differs |
+| [look-expert.jpg](look-expert.jpg) | lives pill (3); foot (4); deal differs | lives pill (3); foot (4); deal differs |
 
 Numbers in brackets: `docs/build-dec-2026/differences/divide.md`.
