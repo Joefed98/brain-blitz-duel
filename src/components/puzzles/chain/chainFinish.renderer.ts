@@ -97,7 +97,7 @@ function shaft(c: Ctx, x: number, y: number, tx: number, ty: number, near: numbe
 }
 
 export function drawChainWin(c: Ctx, s: ChainFinishScene, p: number) {
-  const { w, h, size } = s, ring = chainNecklace(s.nodes, w, h), fly = (i: number) => chainRamp(p, 0.44 + (i % 7) * 0.012, 0.7 + (i % 7) * 0.012);
+  const { w, h, size } = s, ring = chainNecklace(s.nodes, w, h), fly = (i: number) => chainRamp(p, 0.5 + (i % 7) * 0.012, 0.7 + (i % 7) * 0.012);
   const n = s.nodes.length, links = chainRamp(p, 0.6, 0.76), lamp = { x: w / 2, y: s.head };
   // The necklace's links, flat under each charm and on edge between, through one another: a link on edge lies over the flat
   // one behind it and under the one ahead.
@@ -162,7 +162,7 @@ export function drawChainWin(c: Ctx, s: ChainFinishScene, p: number) {
     glint(c, w / 2 - ring.gem * 0.28, ring.cy - ring.gem * 0.3, ring.gem * 0.38, 0.75 * lit);
   }
   // The light picking out this board's charms, one after another.
-  const count = s.path.length, gone = 1 - chainRamp(p, 0.42, 0.52);
+  const count = s.path.length, gone = 1 - chainRamp(p, 0.5, 0.64);
   if (gone > 0) s.path.forEach((id, k) => {
     const at = s.places[id]!, on = chainRamp(p, 0.02 + (k / Math.max(1, count)) * 0.32, 0.08 + (k / Math.max(1, count)) * 0.32) * gone;
     const final = k === count - 1;
@@ -189,15 +189,16 @@ export function drawChainLoss(c: Ctx, s: ChainFinishScene, p: number) {
   }
   // Two links come loose where the chain stopped, and drop.
   if (s.made <= 0) return;
-  const from = 20 + (w - 40) * s.made, lw = (size * 27) / 70;
+  // Give the loose pair room to separate even when the break is at the left edge.
+  const from = 20 + (w - 40) * s.made, side = from < 69 ? -1 : 1, lw = (size * 27) / 70;
   for (const [start, drift, floor, turn] of [[0.26, -45, 0.59, 0.35], [0.07, -4, 0.616, -0.35]] as const) {
     const t = clamp((p - start) / (0.78 - start)), top = head * 0.86;
     if (t <= 0) continue;
-    const x = Math.max(24, Math.min(w - 24, from) + drift * t), y = top + (h * floor - top) * t * t;
+    const x = Math.max(24, Math.min(w - 24, from)) + side * drift * t, y = top + (h * floor - top) * t * t;
     halo(c, x, y, size * 0.72, "196, 140, 40", 0.26 * Math.min(1, t * 6));
     c.save();
     c.globalAlpha = 0.82;
-    place(c, looseLinkUrl(), x, y, lw * 1.38, lw * 1.79, lw * 0.69, lw * 0.9, turn * Math.min(1, 0.4 + t));
+    place(c, looseLinkUrl(), x, y, lw * 1.38, lw * 1.79, lw * 0.69, lw * 0.9, side * turn * Math.min(1, 0.4 + t));
     c.restore();
   }
 }

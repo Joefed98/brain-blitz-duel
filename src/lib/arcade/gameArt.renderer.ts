@@ -22,6 +22,14 @@ export function preloadGameArt(type: string): Promise<void> {
   // Roofbound's runner: Captain Joulz's run sheet from the A1 rig (stage 12 N3).
   if (type === "flip") captainRunSheet();
   if (type === "minigolf") return Promise.all([art, preloadSceneImages([...COURSE_IMAGES, ...CAPTAIN_IMAGES])]).then(() => undefined);
+  // Iron Wall's field (public/action/bastion), from the game's own chunk.
+  if (type === "bastion") return Promise.all([art, import("./bastionField.renderer").then((m) => m.fieldArtReady())]).then(() => undefined);
+  // Orbit's worlds, sun and craft (public/action/orbit), from the game's own chunk.
+  if (type === "orbit") return Promise.all([art, import("./orbitArt.renderer").then((m) => m.orbitArtReady())]).then(() => undefined);
+  // Vertigo's road, islands, valley and gate (public/action/vertigo), from the game's own chunk.
+  if (type === "vertigo") return Promise.all([art, import("./vertigoArt.renderer").then((m) => m.vertigoArtReady())]).then(() => undefined);
+  // Roofbound's cave and its runner (public/action/flip), from the game's own chunk.
+  if (type === "flip") return Promise.all([art, import("./flipCaveArt.renderer").then((m) => m.flipCaveArtReady())]).then(() => undefined);
   return art;
 }
 

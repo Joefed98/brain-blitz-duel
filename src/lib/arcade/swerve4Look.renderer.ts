@@ -234,7 +234,10 @@ function rockArt(name: ActionArtName, screenR: number, ragged = false): RockArt 
     body.ctx.beginPath();
     body.ctx.rect(0, 0, px, px);
     const seed = name.length * 7 + name.charCodeAt(name.length - 1) * 3;
-    sv4Facets(seed, L === 0 ? 0.24 : 0.19).forEach((q, i) => {
+    // Longer planar cuts and a broken mineral rim inside the collision silhouette.
+    const facets = sv4Facets(seed, L === 0 ? 0.24 : 0.19);
+    facets.forEach((q, i) => {
+      if (L >= 2 && i % 3 === 1) return;
       const x = px / 2 + Math.cos(q.a) * q.k * (px / 2);
       const y = px / 2 + Math.sin(q.a) * q.k * (px / 2);
       if (i) body.ctx.lineTo(x, y);
@@ -243,6 +246,13 @@ function rockArt(name: ActionArtName, screenR: number, ragged = false): RockArt 
     body.ctx.closePath();
     body.ctx.fillStyle = "rgba(20,12,36,0.76)";
     body.ctx.fill("evenodd");
+    if (L >= 2) {
+      body.ctx.globalCompositeOperation = "screen";
+      body.ctx.strokeStyle = name.startsWith("swerve/teal") ? "rgba(92,246,224,.26)" : "rgba(255,223,182,.23)";
+      body.ctx.lineWidth = px * 0.006;
+      body.ctx.setLineDash([px * 0.065, px * 0.13, px * 0.025, px * 0.04]);
+      body.ctx.stroke();
+    }
     body.ctx.restore();
   }
   const h = haze.canvas.width;

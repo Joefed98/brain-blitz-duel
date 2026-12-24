@@ -26,3 +26,9 @@ the win's pink sky and white moon; the moon right early in the climb and left la
 floor in the air; the top two floors lit under the lamp; the far city in the signed picture's own shapes; the box sign's
 grain and a shadow for each part; the box's words ("Tower complete", "Last floor fell"; the clock's end, which has no signed
 box, says "Time ran out" as the other games' do).
+
+## Codex polish
+
+Folded supports now reach the signed 15 px width where a third of the floor allows it, with a bright outer flange and a recessed seam. The window sweep reflects on the rising crane hook. Losses dim the city further and soften the tower light. The crane sign shrinks to 302 px on the short viewport and sits lower on both. Its number of floors and lit windows now read the stored blocks count directly.
+
+The fold stays inside the floor. The missed width and tower height are still the run's own. The approved tower colours, lamps and low late moon take priority over the old finish. There is no separate signed clock loss.

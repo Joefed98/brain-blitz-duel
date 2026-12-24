@@ -603,7 +603,7 @@ function moments(ctx: Ctx, s: BrkState, m: Memo, v: View): void {
         if (e.from) {
           // The way the ball came, left in gold.
           const n = Math.hypot(e.from.vx, e.from.vy) || 1;
-          const L = 170 * u * (1 - 0.5 * t);
+          const L = 258 * u * (1 - 0.5 * t);
           const tx = e.x - (e.from.vx / n) * L;
           const ty = e.y - (e.from.vy / n) * L;
           const g = ctx.createLinearGradient(e.x, e.y, tx, ty);
@@ -619,7 +619,7 @@ function moments(ctx: Ctx, s: BrkState, m: Memo, v: View): void {
           ctx.fill();
           glow(ctx, e.x, e.y, 16 * u, "#FFFFFF", 0.8 * (1 - t));
         }
-        const out = lerp(34, 92, easeOut(t)) * u;
+        const out = lerp(34, 92, easeOut(t * 1.45)) * u;
         shock(ctx, e.x, e.y + 26 * u, out, CYAN, 2.8 * u, 0.95 * held);
         shock(ctx, e.x, e.y + 26 * u, out - 7 * u, "#9FF4FF", 1.2 * u, 0.7 * held);
         shock(ctx, e.x, e.y + 26 * u, lerp(14, 40, easeOut(t)) * u, "#B96CFF", 2.4 * u, 0.95 * held);
@@ -890,12 +890,13 @@ function timeFinish(ctx: Ctx, s: BrkState, v: View, { t }: EndClock): void {
 /** One crack across the court, from where the last ball went out. */
 function fork(i: number, x: number, y: number, W: number, H: number): [number, number][] {
   const n = 11;
-  const a = lerp(-Math.PI + 0.1, -0.12, (i + 0.5) / n);
+  // Fan the cracks towards the visible court even on a drain beside a rail.
+  const a = lerp(Math.atan2(-0.14 * H, -x), Math.atan2(-0.14 * H, W - x), (i + 0.5) / n);
   const L = (0.42 + 0.34 * hash(i, 71)) * H * (0.55 + 0.45 * Math.sin(-a));
   const out: [number, number][] = [[x, y]];
   let [px, py] = [x, y];
   for (let j = 1; j <= 7; j++) {
-    const b = a + (hash(i, 73 + j) - 0.5) * (j > 2 ? 1.5 : 0.5);
+    const b = a + (hash(i, 73 + j) - 0.5) * (j > 2 ? 1.1 : 0.5);
     const l = (L / 7) * (0.7 + 0.6 * hash(i, 91 + j));
     px += Math.cos(b) * l;
     py += Math.sin(b) * l;

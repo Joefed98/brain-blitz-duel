@@ -21,6 +21,18 @@ const KEY_ITEM = { display: "inline-flex", alignItems: "center", gap: 6 } as con
 const ROCK_LIT = "#34343E"; // design-lint-ignore: the game's basalt
 const ROCK_DEEP = "#121216"; // design-lint-ignore: the game's bedrock
 
+/** The cave of forty gates (flipRev 16), in its signed look: warm basalt slabs between two running rivers. */
+const SLAB_LIT = "#4A2E28"; // design-lint-ignore: the cave's lamp-lit basalt
+const SLAB_DEEP = "#1F1318"; // design-lint-ignore: the cave's dark basalt
+const SLAB_EDGE = "#8A4A30"; // design-lint-ignore: the slabs' lit edges
+const MELT = "#FFC04A"; // design-lint-ignore: the river's hot middle
+/** The slabs' joints along the strip: always the same, off no clock. */
+const JOINTS = Array.from({ length: 16 }, (_, i) => {
+  const x = X0 + 10 + i * 18.4;
+  const y = TOP + 7 + ((i * 5) % 8);
+  return `M${x} ${TOP + 2}l${((i * 7) % 5) - 2} ${y - TOP - 2}l${4 + (i % 3)} ${TOP + BAND - 2 - y}M${x + (((i * 7) % 5) - 2)} ${y}h${11 + (i % 4)}`;
+}).join("");
+
 const at = (tick: number, total: number) => X0 + ((X1 - X0) * Math.max(0, Math.min(total, tick))) / total;
 
 /** The four numbers that explain the score, in big type with short plain labels. */
@@ -58,9 +70,9 @@ export function FlipRunPicture({ timeline }: { timeline: FlipTimeline }) {
       >
         <defs>
           <linearGradient id={`${id}-rock`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={ROCK_LIT} />
-            <stop offset="0.5" stopColor={ROCK_DEEP} />
-            <stop offset="1" stopColor={ROCK_LIT} />
+            <stop offset="0" stopColor={t.cave ? SLAB_LIT : ROCK_LIT} />
+            <stop offset="0.5" stopColor={t.cave ? SLAB_DEEP : ROCK_DEEP} />
+            <stop offset="1" stopColor={t.cave ? SLAB_LIT : ROCK_LIT} />
           </linearGradient>
           <linearGradient id={`${id}-flow`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="var(--jz-gold)" stopOpacity="0.95" />
@@ -69,8 +81,10 @@ export function FlipRunPicture({ timeline }: { timeline: FlipTimeline }) {
         </defs>
         {/* The cave: a strip of rock between two lava rails, the minute from left to right. */}
         <rect x={X0} y={TOP} width={X1 - X0} height={BAND} rx={5} fill={`url(#${id}-rock)`} />
+        {t.cave ? <path d={JOINTS} fill="none" stroke={SLAB_EDGE} strokeWidth={1} opacity={0.7} /> : null}
         <line x1={X0 + 3} x2={X1 - 3} y1={TOP} y2={TOP} stroke={LAVA} strokeWidth={2} strokeLinecap="round" />
         <line x1={X0 + 3} x2={X1 - 3} y1={TOP + BAND} y2={TOP + BAND} stroke={LAVA} strokeWidth={2} strokeLinecap="round" />
+        {t.cave ? <path d={`M${X0 + 5} ${TOP}H${X1 - 5}M${X0 + 5} ${TOP + BAND}H${X1 - 5}`} stroke={MELT} strokeWidth={0.8} strokeLinecap="round" /> : null}
         {/* A run that ended early (flipRev 11 and 12) leaves the rest of the minute dark. */}
         {end < X1 - 1 ? <rect data-flip-run-unplayed="" x={end} y={TOP - 2} width={X1 - end} height={BAND + 4} fill="var(--jz-bg)" opacity={0.75} /> : null}
         {/* The best flow streak, lit gold where it ran. */}

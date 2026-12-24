@@ -1,7 +1,7 @@
 /**
  * Gold Rush's performance box (the signed December 2026 pictures): a brass mine cart rolled up on its two wheels and
  * heaped with one of each find; the score on its plate, the result line under it, the button between the wheels. The gems
- * carry no figures: what was banked is one stored part, and it stands on its own tag. Every figure comes from
+ * carry no figures: banked value and trips stand on their own tags. Every figure comes from
  * `usePerformanceBox()`.
  */
 import { useEffect, useRef } from "react";
@@ -10,7 +10,7 @@ import { findArt, GEM_LIGHT } from "@/lib/arcade/goldrushArt.renderer";
 import { BOX_TOP, FitText, settle, useAssembly } from "./retroBoxKit";
 
 const GEM = { w: 74, h: 66 };
-const CUT = [[0, 32], [18, 8], [51, 1], [73, 25], [73, 58], [66, 64], [9, 64], [2, 52]] as const;
+const CUT = [[1, 30], [21, 3], [53, 3], [73, 30], [70, 62], [64, 65], [10, 65], [4, 62]] as const;
 const HEAP = [{ x: 8, y: 31 }, { x: 87, y: 0 }, { x: 167, y: 15 }, { x: 246, y: 34 }] as const;
 const PLATE = "polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px)";
 
@@ -44,10 +44,19 @@ function Gem({ tier }: { tier: number }) {
     g.addColorStop(1, "rgba(16,6,28,0.72)");
     c.fillStyle = g;
     c.fillRect(0, 0, GEM.w, GEM.h);
+    // Three broad facets reflect the mine lamp above the rail.
+    for (const [x, y, w, h, alpha] of [[1, 30, 21, 3, 0.26], [21, 3, 53, 3, 0.36], [53, 3, 73, 30, 0.15]] as const) {
+      c.fillStyle = `rgba(255,255,255,${alpha})`;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(w, h);
+      c.lineTo(37, 36);
+      c.fill();
+    }
     c.restore();
     path();
     c.strokeStyle = GEM_LIGHT[tier]!;
-    c.lineWidth = 1.5;
+    c.lineWidth = 1.8;
     c.stroke();
     c.fillStyle = "#FFFFFF";
     c.beginPath();
@@ -112,7 +121,7 @@ export function GoldrushBox() {
           <Gem tier={i} />
         </div>
       ))}
-      <div style={{ position: "absolute", ...(parts.length > 1 ? { left: 36, top: 99, width: 258 } : { left: 86, top: 88, width: 158 }), display: "flex", justifyContent: "center", gap: 4, ...settle(step >= 6, still, "translateY(-12px)") }}>
+      <div style={{ position: "absolute", ...(parts.length > 1 ? { left: 36, top: 98, width: 258 } : { left: 86, top: 88, width: 158 }), display: "flex", justifyContent: "center", gap: 8, ...settle(step >= 6, still, "translateY(-12px)") }}>
         {parts.map((part) => (
           <div key={part.name} style={{ ...(parts.length > 1 ? { flex: "1 1 0", minWidth: 0, padding: "3px 5px" } : { minWidth: 96, maxWidth: 158, padding: "4px 12px" }), textAlign: "center", background: "#14101F", border: "2px solid #FFCE54", borderRadius: 5, color: "#FFCE54", fontWeight: 800, lineHeight: 1.15, textTransform: "uppercase", fontVariantNumeric: "tabular-nums" }}>
             <FitText px={16}>
@@ -123,7 +132,7 @@ export function GoldrushBox() {
       </div>
       <div style={{ position: "absolute", left: 52, top: 128, width: 226, height: 78, clipPath: PLATE, background: "linear-gradient(180deg, #B4793A, #F2D488)" }}>
         <div style={{ position: "absolute", inset: 4, clipPath: PLATE, background: "#22141F", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 10px" }}>
-          <div aria-label={score.text} style={{ width: 196, textAlign: "center", fontWeight: 900, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+          <div aria-label={score.text} style={{ width: 196, textAlign: "center", fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
             <FitText px={score.pending ? 22 : 58} style={{ backgroundImage: "linear-gradient(180deg, #FFFBE4 12%, #FFD98A 45%, #FFA62E 90%)", backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent" }}>
               {score.text}
             </FitText>
@@ -132,7 +141,7 @@ export function GoldrushBox() {
       </div>
       <div style={{ position: "absolute", left: 63, top: 210, width: 204, minHeight: 32, background: "#130E22", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontWeight: 800, lineHeight: 1.1, textTransform: "uppercase", ...settle(step >= 7, still, "translateY(10px)") }}>
         <div style={{ width: 192 }}>
-          <FitText px={15}>{line}</FitText>
+          <FitText px={15} style={{ transform: "scaleX(0.91)", letterSpacing: "0.04em" }}>{line}</FitText>
         </div>
       </div>
       <button
