@@ -6,7 +6,7 @@
  * - `MiniPlayerCard`: the landscape card (300 × 112 units) at any height from 40 to 150 px, dropping layers as it gets
  *   shorter (rules.ts `miniLayers`). `blank` draws stage 8's neutral card (no name, avatar or player colour); turning
  *   it off with `landing` lands the name and avatar onto it.
- * - `PlayerChip` (a row's name area) and `PlayerDisc` (the avatar alone): the avatar ringed in the frame's metal.
+ * - `PlayerChip` (a row's name area, the name in its name colour) and `PlayerDisc` (the avatar alone): the avatar ringed in the frame's metal.
  *
  * One accent per card, from the frame's metal (`data-tone`, rules.ts FRAME_TONE). The card art is cut round its focus
  * point to the window's own shape (rules.ts `cropFor`), never stretched, and clipped to the frame's inner window;
@@ -476,6 +476,9 @@ export function PlayerDisc({ player, size = 32 }: { player: CardPlayer; size?: n
 /** A row's name area: the ringed avatar, the name, the tier emblem; the signature line under the name in rows of 56 px. */
 export function PlayerChip({ player, label, signature = false, size = 34, after }: { player: CardPlayer; label?: string | undefined; signature?: boolean; size?: number; after?: ReactNode }) {
   const text = player.kind === "hidden" ? "Hidden player" : (label ?? player.name);
+  // The name in its name colour here too (a room of 11 and more draws every player this way).
+  const colour = player.kind === "card" && player.look ? knownLook(player.look).nameColour : null;
+  const worn = colour ? NAME_COLOURS[colour] : undefined;
   // A name too wide for two lines in a narrow row (the widest 16-character names in a lobby cell) takes the disc's room.
   const [tightFor, setTightFor] = useState<string | null>(null);
   const onLines = useCallback((n: 1 | 2 | 3) => {
@@ -485,7 +488,7 @@ export function PlayerChip({ player, label, signature = false, size = 34, after 
     <span className="jzcard-chip" data-card-size="chip" data-card-kind={player.kind}>
       {tightFor === text ? null : <PlayerDisc player={player} size={size} />}
       <span className="jzcard-chip-text">
-        <FitName text={text} onLines={onLines} className="jzcard-chip-name jz-name" data-card-name="" data-hidden={player.kind === "hidden" ? "" : undefined} />
+        <FitName text={text} onLines={onLines} className={`jzcard-chip-name jz-name${worn ? ` ${worn.className}` : ""}`} {...(worn && colour ? { style: nameStyleOnCard(colour), "data-name-colour": colour } : {})} data-card-name="" data-hidden={player.kind === "hidden" ? "" : undefined} />
         {signature && player.kind === "card" && player.signature ? <span className="jzcard-chip-sig" data-card-signature="">{player.signature}</span> : null}
         {player.kind === "guest" ? <span className="jzcard-guest-tag">Guest</span> : null}
       </span>
