@@ -9,6 +9,7 @@
  *  2. a check that brings environment of its own, or other arguments, gets a server of its own with exactly those, and
  *     never beside an idle shared one;
  *  3. the shard's exit code comes through, and nothing is left running after it;
+ *     On a small machine `bunx vite build` runs with less memory and nothing else changed; any other bunx call is untouched;
  *  4. the bundled harness goes only to the checks on its list, each build id on an origin of its own, and files that are
  *     not there (or lie outside) are 404;
  *  5. a shard that passed is remembered for exactly its commit, depth and check list; a half-written record is ignored;
@@ -101,6 +102,20 @@ process.exit(7);`,
     check(run.status === 7, "the shard's exit code comes through");
     check((await until(() => !alive(out.again.said.pid) as true, 5000)) === true, "nothing is left running after the shard");
   }
+
+  // ------------------------------------------------------------------ the production build on a small machine
+  const real = join(dir, "real-bin");
+  mkdirSync(real, { recursive: true });
+  writeFileSync(join(real, "bunx"), `#!/bin/sh\necho "$*|\${ROLLDOWN_WORKER_THREADS:-}|$NODE_OPTIONS|$NITRO_PRESET"\nexit 7\n`, { mode: 0o755 });
+  const shims = resolve("scripts/full-suite-local");
+  const bunx = (guard: string, ...args: string[]) => {
+    const r = spawnSync("bunx", args, { encoding: "utf8", env: { ...process.env, PATH: `${shims}:${shims}:${real}:${process.env["PATH"]}`, JOULZ_GUARD: guard, NODE_OPTIONS: "--max-old-space-size=2816", NITRO_PRESET: "node-server", ROLLDOWN_WORKER_THREADS: "" } });
+    return { said: r.stdout.trim(), code: r.status };
+  };
+  const small = bunx("on", "vite", "build");
+  check(small.said === "vite build|1|--max-old-space-size=2816 --max-old-space-size=1536|node-server" && small.code === 7, `a small machine builds with less memory, and the build's exit code comes through (${small.said})`);
+  check(bunx("off", "vite", "build").said === "vite build||--max-old-space-size=2816|node-server", "a big machine builds as ever");
+  check(bunx("on", "tsc", "--noEmit").said === "tsc --noEmit||--max-old-space-size=2816|node-server", "any other bunx call is left alone");
 
   // ------------------------------------------------------------------ 4: the harness's files
   const bundle = join(dir, "bundle");

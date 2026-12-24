@@ -22,7 +22,7 @@
  * (vite-guard.cjs), and a restart is reported and handled by the runner in the same way.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -115,7 +115,6 @@ async function appFor(asked: Asked): Promise<number | null> {
 let harness: Promise<{ proc: ChildProcess; control: number } | null> | null = null;
 function startHarness() {
   return new Promise<{ proc: ChildProcess; control: number } | null>((done) => {
-    if (!existsSync("scripts/harness-bundle.ts")) return done(null);
     const t = Date.now();
     const proc = spawn("bun", [resolve("scripts/harness-bundle.ts"), "--serve"], { env: childEnv, stdio: ["ignore", "pipe", "inherit"], detached: true });
     servers.add(proc);
@@ -135,6 +134,9 @@ function startHarness() {
 }
 const servers = new Set<ChildProcess>();
 async function harnessFor(query: string): Promise<string | null> {
+  // A check that is not on the commit's proven list starts its own: no bundle is built only to say no.
+  const check = new URLSearchParams(query).get("check") ?? "";
+  if (!existsSync("scripts/harness-bundle.ts") || !readFileSync("scripts/harness-bundle.ts", "utf8").includes(`"${check}"`)) return null;
   harness ??= startHarness();
   const h = await harness;
   if (!h) return null;
