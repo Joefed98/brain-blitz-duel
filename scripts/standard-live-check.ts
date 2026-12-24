@@ -64,6 +64,7 @@ import { wordAnswer } from "./shots/word-answers";
 import { playTenDropPerfect } from "./tendrop-depth-player";
 import { tenStagesOf } from "../src/lib/duel/tenDrop";
 import { playFromCatalogue } from "./practice-side-lib";
+import { pressBoxContinue, waitThroughBox } from "./round-end-lib";
 
 const args = process.argv.slice(2);
 const ALL = args.includes("--all");
@@ -294,7 +295,10 @@ const REVEAL_SCORE = "[data-reveal-score]:not([data-reveal-score='pending'])";
 /** The buzzer: jump the page clock past the round, stepping it for games whose loop needs frames. */
 async function timeUp(page: Page) {
   await page.clock.fastForward(300_000);
-  for (let i = 0; i < 400 && !(await page.locator(REVEAL_SCORE).count()); i++) await page.clock.runFor(500);
+  for (let i = 0; i < 400 && !(await page.locator(REVEAL_SCORE).count()); i++) {
+    await pressBoxContinue(page);
+    await page.clock.runFor(500);
+  }
 }
 
 /** The stored parts in a grade response (the result's extraJson, escaped inside the seroval body): kind, base, standard. */
@@ -359,7 +363,7 @@ async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise
     }
     step = "reveal";
     const scoreEl = run.page.locator(REVEAL_SCORE).first();
-    await scoreEl.waitFor({ timeout: 30_000 });
+    await waitThroughBox(run.page, REVEAL_SCORE, 30_000);
     await run.page.waitForTimeout(600);
     const score = Number(await scoreEl.getAttribute("data-reveal-score"));
     const text = ((await run.page.locator("body").innerText()) || "").replace(/\s+/g, " ");

@@ -33,7 +33,7 @@ import { useCrashContext } from "@/lib/useCrashContext";
 import { useArcadeScreenTickMs } from "@/lib/fx/useArcadeScreenTick";
 
 import { preloadGameData } from "@/lib/duel/gamePreload";
-import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly, arcadeTimeLeft } from "@/lib/arcade/clock";
 import {
   practiceCheckWordFn,
   practiceCheckMovesFn,
@@ -190,6 +190,9 @@ interface Graded {
   reactionAvgMs: number | null;
   answer: string;
   extra?: Record<string, unknown> | null;
+  /** The grade's own counts, beside `extra` (null for a game that stores none). */
+  correctCount?: number | null;
+  errors?: number | null;
   /** What a run on this week's hill deal did (Stage 7 PR 6); null for any other deal. */
   hill?: HillRunOutcome | null;
   /** The counted play's id (its deal kept for a one-game challenge, stage 8 PR 8); null when it wasn't counted. */
@@ -772,7 +775,7 @@ function PracticeScreen() {
       const score = (queuedRun?.status === "confirmed" ? queuedRun.score : queuedRun?.provisional) ?? null;
       return { correct: false, score: null, msRemaining: 0, answer: "", extra: null, offline: { status: queuedRun?.status ?? "queued", score } };
     }
-    return graded ? { correct: graded.isCorrect, score: graded.score, msRemaining: graded.msRemaining, answer: graded.answer, extra: graded.extra ?? null } : null;
+    return graded ? { correct: graded.isCorrect, score: graded.score, msRemaining: graded.msRemaining, answer: graded.answer, extra: graded.extra ?? null, correctCount: graded.correctCount, errors: graded.errors, reactionAvgMs: graded.reactionAvgMs } : null;
   }, [offlineRunId, queuedRun, graded]);
   const roundEnd = useRoundEndSequence({
     key: stage === "puzzle" ? stateKey : null,
@@ -781,6 +784,7 @@ function PracticeScreen() {
     playing: stage === "puzzle" && roundEndResult === null,
     result: roundEndResult,
     needsResult: true,
+    msLeft: runMs !== null ? arcadeTimeLeft(runMs) : msRemaining,
   });
   useEffect(() => {
     if (!roundEnd.finished || stage !== "puzzle") return;
@@ -1128,7 +1132,7 @@ function PracticeScreen() {
           timer={
             puzzleShowsTimer(puzzle) ? (
               <TimerBar
-                msRemaining={holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
+                msRemaining={roundEnd.clockMs !== null ? roundEnd.clockMs : holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
                 totalMs={runMs ?? timeLimitMs}
                 endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (graded !== null && graded.msRemaining > 250)}
                 runOver={runMs !== null && arcadeEndedEarly(runMs)}
