@@ -37,5 +37,6 @@ Dropped on purpose, because a build note beats the picture or the brief asks for
 - ~~Performance box line.~~ "All 10 coins landed in the pot.", from the stored count.
 - ~~Finish beats earlier or later than the signed clip.~~
 - ~~Course behind the box not dimmed.~~
+- ~~Header timer at 0 after a win.~~ It now holds the time left, as signed (the shared round end, 24 Dec).
 
 Not checked here: a live room, and any phone.
