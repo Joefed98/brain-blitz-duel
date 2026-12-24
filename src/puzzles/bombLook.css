@@ -1,0 +1,194 @@
+/* Bomb Defusal's December 2026 stage (bombPlayStage.tsx, bombLook.ts). */
+.game-column .bomb-look[data-looks-stage][data-game-arena] {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+}
+.bomb-look {
+  background: linear-gradient(180deg, #1c1626 0%, #27242f 24%, #191a26 62%, #211c29 88%, #1d1826 100%);
+}
+.bomb-look-in {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.bomb-look-in > .bomb-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bomb-look .bomb-phrase {
+  position: absolute;
+  --gold: 0;
+  --safe: 0;
+  --dusk: 0;
+}
+.bomb-look .bomb-case-wrap {
+  position: absolute;
+  animation: none;
+}
+.bomb-look .bomb-case-wrap canvas {
+  position: absolute;
+  inset: 0;
+}
+.bomb-look .bomb-phrase .bph-words {
+  opacity: calc(1 - var(--dusk) * 0.52);
+}
+.bomb-look .bomb-phrase:not([data-next])::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: #0a0b18;
+  opacity: calc(var(--dusk) * 0.5);
+}
+.bomb-look .bomb-phrase .bph-words {
+  position: relative;
+}
+/* A kept clue: gold as its step lights, then a green rim. */
+.bomb-look .bomb-phrase::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid #86e0c4;
+  border-radius: inherit;
+  opacity: var(--safe);
+  pointer-events: none;
+}
+.bomb-look .bph-gold {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid #ffd873;
+  border-radius: inherit;
+  background: radial-gradient(60% 46% at 50% 0, rgba(255, 236, 170, 0.75), transparent), linear-gradient(180deg, rgba(222, 170, 70, 0.42), rgba(222, 170, 70, 0.2));
+  box-shadow: 0 0 10px rgba(255, 206, 96, 0.65), inset 0 0 12px rgba(255, 216, 120, 0.5);
+  opacity: var(--gold);
+  pointer-events: none;
+}
+/* The clue that was still open as the power went. */
+.bomb-look .bomb-phrase[data-next] .bph-words {
+  opacity: 1;
+}
+.bomb-look .bomb-phrase[data-next] .bph-gold {
+  border-color: #7fe4ff;
+  background: radial-gradient(60% 50% at 50% 0, rgba(178, 246, 255, 0.85), transparent), linear-gradient(180deg, rgba(98, 190, 226, 0.5), rgba(70, 130, 190, 0.35));
+  box-shadow: 0 0 10px rgba(110, 224, 255, 0.7), inset 0 0 12px rgba(140, 232, 255, 0.5);
+  opacity: var(--dusk);
+}
+
+/* The bottom row: Reset, the steps made, Defuse. */
+.bomb-bar {
+  position: absolute;
+  display: flex;
+  align-items: stretch;
+}
+/* The bottom row's own paint, over the shared action surface. */
+[data-puzzle-surface] .bomb-bar button[data-puzzle-action],
+.bomb-bar button {
+  display: grid;
+  min-height: 44px !important;
+  flex: none;
+  place-items: center;
+  border: 1px solid #a98be0;
+  border-radius: 8px !important;
+  background: linear-gradient(180deg, #7a5cb4, #54408a 55%, #423170) !important;
+  box-shadow: 0 2px 0 rgba(6, 4, 16, 0.6) !important;
+  color: #fff !important;
+  font: 700 13px/1 var(--jz-font);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.bomb-bar .bomb-reset {
+  width: 53px;
+}
+.bomb-bar .bomb-reset svg {
+  width: 25px;
+  height: 25px;
+}
+[data-puzzle-surface] .bomb-bar button.bomb-go[data-puzzle-action],
+.bomb-bar button.bomb-go {
+  position: relative;
+  width: 83px;
+  margin-left: auto;
+  overflow: hidden;
+  border-color: #58bfae;
+  background: linear-gradient(180deg, #1f8478, #17635f 55%, #114b4d) !important;
+}
+.bomb-bar button.bomb-go::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #5cf0b0, #2bb887 55%, #1c8f6d);
+  opacity: var(--safe, 0);
+}
+.bomb-bar .bomb-go span {
+  position: relative;
+}
+.bomb-bar button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.bomb-bar button:focus-visible {
+  outline: 2px solid var(--jz-gold);
+  outline-offset: 2px;
+}
+.bomb-steps {
+  display: flex;
+  margin: 0 0 0 11px;
+  padding: 0;
+  align-items: center;
+  list-style: none;
+}
+.bomb-steps li {
+  --gold: 0;
+  --safe: 0;
+  --blue: 0;
+  display: flex;
+}
+.bomb-steps b {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  width: 27px;
+  height: 31px;
+  place-items: center;
+  border: 1px solid #3f4355;
+  border-radius: 5px;
+  background: #0b0c17;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+}
+.bomb-steps li:not([data-made]) b {
+  color: #8f95a8;
+}
+.bomb-steps b::before,
+.bomb-steps b::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-sizing: border-box;
+}
+.bomb-steps b::before {
+  box-shadow: 0 0 12px 4px rgba(120, 224, 255, 0.45);
+  opacity: var(--blue);
+}
+.bomb-steps b::after {
+  border: 1.5px solid #ffd873;
+  background: rgba(230, 176, 84, 0.28);
+  box-shadow: 0 0 12px 3px rgba(255, 206, 110, 0.6);
+  opacity: var(--gold);
+}
+.bomb-steps li[data-wrong] b {
+  border-color: #ff6f6b;
+  color: #ff9a96;
+  box-shadow: 0 0 9px rgba(255, 96, 92, 0.6);
+}
+.bomb-steps[data-short] li:not([data-made]) b {
+  border-color: #ff6f6b;
+  box-shadow: 0 0 9px rgba(255, 96, 92, 0.6);
+}
+.bomb-look[data-ending="loss"] .bomb-bar button {
+  filter: brightness(calc(1 - var(--dusk, 0) * 0.42)) saturate(calc(1 - var(--dusk, 0) * 0.2));
+}

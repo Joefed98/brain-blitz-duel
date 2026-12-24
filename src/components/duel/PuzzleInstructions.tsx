@@ -21,8 +21,8 @@ import { ScoreChips } from "@/components/moments/ScoreRow";
 import { parseScoreParts } from "@/components/moments/scoreRowParse";
 import { SCORE_ROW } from "@/components/moments/scoreRowParts.data";
 
-/** Bomb Defusal's clue key (the Attention redesign): the icon cards' art loads only when its help opens. */
-const BombHelpKey = lazy(() => import("@/puzzles/bombClueIcons").then((m) => ({ default: m.BombHelpKey })));
+/** Bomb Defusal's clue key (the Attention redesign): the cards load only when its help opens. */
+const BombHelpKey = lazy(() => import("@/puzzles/bombPhrases").then((m) => ({ default: m.BombHelpKey })));
 
 const LEVEL_NAME = { easy: "Easy", hard: "Hard", expert: "Expert" } as const;
 

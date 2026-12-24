@@ -211,11 +211,6 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5 7 11l5-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / 100% no-repeat;
 }
-/* bombVersion 4: the clue the last failed attempt broke first. */
-.bomb-icon-card[data-broken] {
-  outline: 3px solid var(--jz-loss);
-  outline-offset: -2px;
-}
 .bomb-icon-card[data-step]::before {
   content: attr(data-step);
   position: absolute;

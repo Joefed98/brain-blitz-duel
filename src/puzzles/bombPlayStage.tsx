@@ -1,18 +1,19 @@
 /**
- * Bomb Defusal's stage for `bombVersion 4` (lib/duel/attentionPlay/bombDefusal.ts): the drawn case and the clue cards as
- * before, on a panel that changes. A cut's change shows on the case the moment it is made; Defuse reads the steps against
- * the clues (public, so the phone reads them itself; the server replays the same log); a failed attempt names the first
- * clue it broke, puts the panel back and holds the case for a moment while the clock runs on. Expert's steps are read as
- * they are made. Plain drawing only: the look is built later.
+ * Bomb Defusal's stage for `bombVersion 4` (lib/duel/attentionPlay/bombDefusal.ts): the clue cards in words over the drawn
+ * case, and Reset, the steps made and Defuse under it (the signed December 2026 look). A cut's change shows on the case the
+ * moment it is made; a tap on a card lights the parts it means. Defuse reads the steps against the clues (public, so the
+ * phone reads them itself; the server replays the same log); a failed attempt lights the first clue it broke, puts the panel
+ * back and holds the case for a moment while the clock runs on. Expert's steps are read as they are made. The two finishes
+ * are drawn by bombLook.ts.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useGoalText } from "@/components/duel/GameFrame";
 import { useOwnClock } from "@/lib/gameFrame/frameTimer";
-import { BEAT_CLEAR_MS, FinishStamp, SOLVE_FINISH_MS, useFamilyFinish, useLandedVerdict } from "@/components/puzzles/familyFinish";
-import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
+import { LooksStage } from "@/components/puzzles/attention/LooksStage";
+import { looksEndMoving, looksEndSeconds, step, useLooksEnd } from "@/components/puzzles/attention/looksEnd";
+import { attnSound } from "@/components/puzzles/attention/attentionFx";
 import { RevealStats } from "@/components/puzzles/attention/RevealParts";
-import { Button } from "@/components/ui/button";
+import { canvasRatio } from "@/lib/battery";
 import {
   BOMB_RESTORE_MS,
   bombFirstBreak,
@@ -22,25 +23,40 @@ import {
   encodeBombLog,
   replayBombPlay,
 } from "@/lib/duel/attentionPlay/bombDefusal";
-import { cutAction, decodeBombActions, isCut, pressAction, type BombAction } from "@/lib/duel/bomb";
-import { bombClueCards } from "@/lib/duel/bombClues";
+import { cutAction, decodeBombActions, isCut, pressAction, type BombAction, type BombButton, type WireColour } from "@/lib/duel/bomb";
+import type { BombClue } from "@/lib/duel/bombClues";
 import { useStageState } from "@/lib/duel/stageState";
-import { BOMB_TIME_MS } from "@/lib/duel/types";
+import { BOMB_TIME_MS, type BombPuzzleData } from "@/lib/duel/types";
 import { useGameKeys } from "@/lib/desktop";
-import { holdForFamilyFinish } from "@/lib/fx/finishMoment";
-import { gameFx } from "@/lib/fx/kit";
+import type { RoundEndMoment } from "@/lib/roundEnd/moment";
 import { playLock } from "@/lib/sound";
-import { perfectMomentName } from "@/lib/words/moments";
 import { bombActionAllowed, displayButtons, ledText, StepPicture, BombLamp } from "./bombDefusal";
-import { CaseBoard, CaseReveal } from "./bombCaseStage";
+import { caseGeometry, drawBombCase, type CaseProps } from "./bombCase";
+import { CaseReveal } from "./bombCaseStage";
+import {
+  BOMB_FINISH_MS,
+  bombPlan,
+  cardOrder,
+  cardStep,
+  drawCaseMarks,
+  drawLossFx,
+  drawWinFx,
+  stepGold,
+  stepSafe,
+  stillNeeded,
+  type CaseMarks,
+} from "./bombLook";
+import { PhraseCard, phraseParts } from "./bombPhrases";
 import { soundCue } from "./logicFx";
 import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
+import "./bombLook.css";
 
-/** The last failed attempt: the card it broke, the step that broke it, and when the case is free again. */
+/** The last failed attempt: the card it broke, the step that broke it, the steps it had, and when the case is free again. */
 interface Failure {
   rule: number;
   step: number;
   until: number;
+  tried?: BombAction[];
 }
 
 export function BombPlayStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey = "bomb" }: PuzzleStageProps) {
@@ -50,49 +66,21 @@ export function BombPlayStage({ puzzle, phaseStartedAt, now, locked, onSubmit, o
   const [actions, setActions] = useStageState<BombAction[]>(stateKey, "bombActions", () => []);
   const [failure, setFailure] = useStageState<Failure | null>(stateKey, "bombFailure", () => null);
   const [frozenAt, setFrozenAt] = useState<number | null>(null);
-  const [blastAt, setBlastAt] = useState<number | null>(null);
-  const [caseWon, setCaseWon] = useState(false);
+  const [tapped, setTapped] = useState<number | null>(null);
   const submitted = useRef(false);
   const clues = useMemo(() => (bomb && bombPlayClues(bomb)) || [], [bomb]);
-  const cards = useMemo(() => (bomb && bombClueCards(bomb.rules)) || [], [bomb]);
   const buttons = useMemo(() => (bomb ? displayButtons(bomb, true) : []), [bomb]);
   const steps = bomb?.stepCount ?? 0;
   const limitMs = bomb?.timeLimitMs ?? BOMB_TIME_MS;
   const held = !!failure && now < failure.until;
   const checks = !!play?.checks;
-  const verdict = useLandedVerdict("bomb");
-  const defused = verdict === true && submitted.current;
 
   useOwnClock(true);
   const counter = `Steps ${actions.length}/${steps}${attempts.length && !submitted.current ? ` · ${attempts.length} failed` : ""}`;
   useGoalText(counter);
-  const goOff = () => {
-    setBlastAt((at) => {
-      if (at !== null) return at;
-      attnSound("bomb.blast", { volume: 0.8 });
-      return performance.now();
-    });
-  };
-  useEffect(() => {
-    if (verdict === false && submitted.current) goOff();
-  }, [verdict]);
-  useBoardFinish({
-    win: (fin) => {
-      lightBoardFinish(fin);
-      setCaseWon(true);
-      attnSound("bomb.caseSafe", { volume: 0.7 });
-      if (!fin.reduced) gameFx("win", document.querySelector("[data-bomb-case-board] .bomb-case-wrap"), { silent: true });
-      return fin.reduced ? 240 : 1200;
-    },
-    loss: (fin) => {
-      lightBoardFinish(fin);
-      goOff();
-      return fin.reduced ? 240 : 1600;
-    },
+  const end = useLooksEnd("bomb", BOMB_FINISH_MS, (outcome) => {
+    if (outcome.result === "win") attnSound("bomb.caseSafe", { volume: 0.7 });
   });
-  const pressedAt = useRef<number | null>(null);
-  const afterPress = defused && pressedAt.current !== null ? Math.max(0, pressedAt.current + BEAT_CLEAR_MS - Date.now()) : 0;
-  const finale = useFamilyFinish(defused, "bomb", SOLVE_FINISH_MS, false, afterPress);
 
   useEffect(() => {
     onDraftAnswer?.(encodeBombLog({ attempts, draft: actions }));
@@ -100,7 +88,6 @@ export function BombPlayStage({ puzzle, phaseStartedAt, now, locked, onSubmit, o
 
   const send = (log: { attempts: BombAction[][]; draft: BombAction[] }) => {
     submitted.current = true;
-    pressedAt.current = Date.now();
     onSubmit(encodeBombLog(log));
   };
 
@@ -113,27 +100,22 @@ export function BombPlayStage({ puzzle, phaseStartedAt, now, locked, onSubmit, o
     setAttempts(next);
     if (broke) {
       attnSound("bomb.instant", { volume: 0.6 });
-      setFailure({ rule: broke.rule, step: broke.step, until: now + (play?.restoreMs ?? BOMB_RESTORE_MS) });
+      setFailure({ rule: broke.rule, step: broke.step, until: now + (play?.restoreMs ?? BOMB_RESTORE_MS), tried: seq });
       setActions([]);
+      setTapped(null);
       return;
     }
     playLock();
     setFrozenAt(now);
     soundCue("bomb.defuse");
     send({ attempts: next, draft: [] });
-    holdForFamilyFinish("bomb", Date.now() + BEAT_CLEAR_MS + SOLVE_FINISH_MS);
   };
 
   const free = !locked && !submitted.current && !held;
   const act = (action: BombAction) => {
     if (!bomb || !free || !bombActionAllowed(actions, action, steps)) return;
-    if (isCut(action)) {
-      soundCue("bomb.cut");
-      gameFx("tap", document.querySelector(`[data-bomb-wire-row="${Number(action.slice(1)) + 1}"]`), { silent: true });
-    } else {
-      attnSound("bomb.press", { volume: 0.75 });
-      gameFx("tap", document.querySelector(`[aria-label^="Button ${action.slice(1)},"]`), { silent: true });
-    }
+    if (isCut(action)) soundCue("bomb.cut");
+    else attnSound("bomb.press", { volume: 0.75 });
     window.setTimeout(() => attnSound("bomb.step", { volume: 0.35, rate: 1 + actions.length * 0.04 }), 90);
     const seq = [...actions, action];
     setActions(seq);
@@ -166,64 +148,289 @@ export function BombPlayStage({ puzzle, phaseStartedAt, now, locked, onSubmit, o
   });
 
   if (!bomb) return null;
-  const panel = bombPanelOf(bomb, clues, actions);
-  const ledSeconds = Math.ceil(Math.max(0, phaseStartedAt + limitMs - (frozenAt ?? now)) / 1000);
   const why = failure ? (failure.rule >= 0 ? bomb.rules[failure.rule]?.text : `The bomb needs ${steps} steps.`) : null;
-
+  const lost = end?.outcome.result === "loss";
+  const time = lost ? 0 : Math.ceil(Math.max(0, phaseStartedAt + limitMs - (frozenAt ?? now)) / 1000);
   return (
-    <div data-stage-column="2" data-logic-stage="bomb" data-bomb-play="" data-bomb-checks={checks ? "" : undefined} data-bomb-fails={attempts.length} data-bomb-defused={finale ? "" : undefined} className="relative flex min-h-0 flex-1 flex-col gap-2">
-      <div data-game-arena="logic" data-bomb-redesign="">
-        <CaseBoard
-          cards={cards}
-          wires={panel.wires}
-          buttons={buttons}
-          switchPosition={panel.switchPosition}
-          actions={actions}
-          cut={actions.filter(isCut).map((a) => Number(a.slice(1)))}
-          pressed={actions.filter((a) => !isCut(a)).map((a) => a.slice(1) as "A" | "B")}
-          time={ledText(ledSeconds)}
-          status={blastAt !== null ? "dead" : defused || finale || caseWon ? "safe" : "live"}
-          blastAt={blastAt}
-          disabled={!free}
-          onAction={act}
-          broken={failure && actions.length === 0 && !submitted.current ? failure.rule : null}
+    <LooksStage
+      className="bomb-look"
+      data-game-arena="logic"
+      data-logic-stage="bomb"
+      data-bomb-play=""
+      data-bomb-checks={checks ? "" : undefined}
+      data-bomb-fails={attempts.length}
+      data-bomb-defused={end?.outcome.result === "win" ? "" : undefined}
+      data-ending={end?.outcome.result}
+    >
+      {({ w, h }) => (
+        <>
+          <BombBoard
+            bomb={bomb}
+            clues={clues}
+            buttons={buttons}
+            w={w}
+            h={h}
+            actions={actions}
+            failed={held && !end ? failure : null}
+            tapped={end ? null : tapped}
+            onCard={(i) => setTapped((t) => (t === i ? null : i))}
+            time={ledText(time)}
+            free={free}
+            end={end}
+            onAction={act}
+            onReset={reset}
+            onDefuse={defuse}
+          />
+          <span className="sr-only" role="status">{counter}</span>
+          {held && failure ? (
+            <span className="sr-only" role="status" data-bomb-broke={failure.rule}>
+              {failure.rule < 0 ? why : failure.step < steps ? `Broken at step ${failure.step + 1}: “${why}”` : `Not done: “${why}”`}
+            </span>
+          ) : null}
+        </>
+      )}
+    </LooksStage>
+  );
+}
+
+interface BoardProps {
+  bomb: BombPuzzleData;
+  clues: BombClue[];
+  buttons: BombButton[];
+  w: number;
+  h: number;
+  actions: BombAction[];
+  failed: Failure | null;
+  tapped: number | null;
+  onCard: (index: number) => void;
+  time: string;
+  free: boolean;
+  end: RoundEndMoment | null;
+  onAction: (action: BombAction) => void;
+  onReset: () => void;
+  onDefuse: () => void;
+}
+
+const NONE: BombAction[] = [];
+
+function BombBoard({ bomb, clues, buttons, w, h, actions, failed, tapped, onCard, time, free, end, onAction, onReset, onDefuse }: BoardProps) {
+  const n = bomb.wires.length;
+  const steps = bomb.stepCount;
+  const plan = useMemo(() => bombPlan(w, h, clues.length, n), [w, h, clues.length, n]);
+  const geo = useMemo(() => caseGeometry(plan.case.w, plan.case.h, n, true), [plan, n]);
+  const order = useMemo(() => cardOrder(clues), [clues]);
+  const panel = useMemo(() => bombPanelOf(bomb, clues, actions), [bomb, clues, actions]);
+  const cut = useMemo(() => actions.filter(isCut).map((a) => Number(a.slice(1))), [actions]);
+  const pressed = useMemo(() => actions.filter((a) => !isCut(a)).map((a) => a.slice(1) as "A" | "B"), [actions]);
+  const result = end?.outcome.result ?? null;
+  const need = useMemo(() => (result === "loss" ? stillNeeded(bomb, clues, actions) : null), [result, bomb, clues, actions]);
+
+  const chosen = failed ? failed.rule : tapped;
+  const parts = chosen !== null && chosen >= 0 ? phraseParts(clues[chosen]!, panel.wires) : null;
+  const kept = need ? actions.slice(0, need.right).filter((a) => !isCut(a)) : null;
+  const marks: CaseMarks = {
+    lit: kept ?? parts?.acts ?? NONE,
+    gate: !kept && !!parts?.gate,
+    broken: !!failed,
+    from: bomb.switchPosition,
+    at: panel.switchPosition,
+  };
+
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const fx = useRef<HTMLCanvasElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const cards = useRef<(HTMLElement | null)[]>([]);
+  const [fontTick, setFontTick] = useState(0);
+  useEffect(() => {
+    document.fonts?.load("800 20px Archivo").then(() => setFontTick((t) => t + 1), () => undefined);
+  }, []);
+
+  // The case, drawn again only when it changes; at the end, once as it stood and once as it will rest, one faded into the other.
+  const markKey = JSON.stringify(marks);
+  const ratio = canvasRatio() * plan.k;
+  const live: CaseProps = {
+    wires: panel.wires as WireColour[],
+    buttons,
+    switchPosition: panel.switchPosition,
+    cut,
+    pressed,
+    time,
+    status: "live",
+    width: plan.case.w,
+    height: plan.case.h,
+    snug: true,
+    serial: bomb.serial,
+  };
+  useLayoutEffect(() => {
+    const c = canvas.current;
+    const over = fx.current;
+    if (!c || !over) return;
+    const paint = (el: HTMLCanvasElement, props: CaseProps, m: CaseMarks | null) => {
+      el.width = Math.round(props.width * ratio);
+      el.height = Math.round(props.height * ratio);
+      const g = el.getContext("2d");
+      if (!g) return;
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      drawBombCase(g, props);
+      if (m) drawCaseMarks(g, geo, m);
+    };
+    if (!end) {
+      paint(c, live, marks);
+      over.width = 0;
+      return;
+    }
+    const win = end.outcome.result === "win";
+    const was = document.createElement("canvas");
+    const rest = document.createElement("canvas");
+    paint(was, live, marks);
+    const keys = (kept ?? NONE).map((a) => a.slice(1) as "A" | "B");
+    const next = need?.next ?? null;
+    paint(
+      rest,
+      win
+        ? { ...live, status: "safe" }
+        : { ...live, dusk: { wires: [...cut.filter((i) => actions.indexOf(`w${i}`) < (need?.right ?? 0)), ...(next && isCut(next) ? [Number(next.slice(1))] : [])], keys: next && !isCut(next) ? [...keys, next.slice(1) as "A" | "B"] : keys } },
+      marks,
+    );
+    c.width = was.width;
+    c.height = was.height;
+    over.width = Math.round(plan.w * ratio);
+    over.height = Math.round(plan.h * ratio);
+    const g = c.getContext("2d");
+    const o = over.getContext("2d");
+    if (!g || !o) return;
+    const scene = { w: plan.w, h: plan.h, x: plan.case.x, y: plan.case.y, geo, wires: n };
+    const slots = [...(root.current?.querySelectorAll<HTMLElement>(".bomb-steps li") ?? [])];
+    const go = root.current?.querySelector<HTMLElement>(".bomb-go");
+    const at = clues.map((clue) => cardStep(clue, phraseParts(clue, panel.wires).acts, actions));
+    const set = (el: HTMLElement | null | undefined, name: string, v: number) => el?.style.setProperty(name, v.toFixed(3));
+    const frame = (t: number) => {
+      const s = looksEndSeconds(end, BOMB_FINISH_MS, t);
+      const turn = win ? step(s, 0.02, 0.22) : step(s, 0.05, 1.1);
+      g.globalAlpha = 1;
+      g.clearRect(0, 0, c.width, c.height);
+      g.drawImage(was, 0, 0);
+      g.globalAlpha = turn;
+      g.drawImage(rest, 0, 0);
+      o.setTransform(1, 0, 0, 1, 0, 0);
+      o.clearRect(0, 0, over.width, over.height);
+      o.setTransform(ratio, 0, 0, ratio, 0, 0);
+      if (win) {
+        drawWinFx(o, scene, actions, s);
+        cards.current.forEach((el, i) => {
+          set(el, "--gold", stepGold(s, at[i] ?? 0, actions.length));
+          set(el, "--safe", stepSafe(s, at[i] ?? 0, actions.length));
+        });
+        slots.forEach((el, i) => set(el, "--gold", stepGold(s, i, actions.length)));
+        set(go, "--safe", step(s, 0.05, 0.4));
+      } else {
+        drawLossFx(o, scene, next, s);
+        const dusk = step(s, 0.05, 1.1);
+        cards.current.forEach((el, i) => set(el, "--dusk", i === need?.card ? step(s, 0.2, 0.5) : dusk));
+        slots.forEach((el, i) => set(el, "--blue", i < (need?.right ?? 0) ? step(s, 0.2 + i * 0.12, 0.4) : 0));
+        set(root.current, "--dusk", dusk);
+      }
+    };
+    let raf = 0;
+    const loop = () => {
+      const t = performance.now();
+      frame(t);
+      if (looksEndMoving(end, t)) raf = requestAnimationFrame(loop);
+    };
+    loop();
+    return () => cancelAnimationFrame(raf);
+  }, [plan, geo, panel, cut, pressed, time, markKey, ratio, end, fontTick, buttons, bomb]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shown = failed?.tried ?? actions;
+  const keyBox = Math.max(44, geo.kz * 2 + 6);
+  const { cards: deck, bar } = plan;
+  const slotW = Math.min(52, (bar.w - 53 - 11 - 83 - 6) / Math.max(1, steps), steps > 5 ? 33 : 52);
+  let row = 0;
+  let col = 0;
+  return (
+    <div ref={root} className="bomb-look-in" style={{ width: plan.w, height: plan.h, transform: plan.k === 1 ? undefined : `scale(${plan.k})` }}>
+      {order.map((i) => {
+        const inRow = deck.rows[row] ?? 1;
+        const cw = (deck.w - deck.gap * (inRow - 1)) / inRow;
+        const style = { left: deck.x + col * (cw + deck.gap), top: deck.y + row * (deck.rowH + deck.gap), width: cw, height: deck.rowH };
+        if (++col >= inRow) {
+          col = 0;
+          row++;
+        }
+        return (
+          <PhraseCard
+            key={i}
+            clue={clues[i]!}
+            text={bomb.rules[i]?.text ?? ""}
+            wires={panel.wires}
+            steps={steps}
+            lit={!failed && tapped === i}
+            broken={failed?.rule === i}
+            next={need?.card === i}
+            tight={inRow > 2}
+            style={style}
+            onTap={() => onCard(i)}
+            cardRef={(el) => {
+              cards.current[i] = el;
+            }}
+          />
+        );
+      })}
+      <div className="bomb-case-wrap" data-bomb-case-board="" data-bomb-status={result === "win" ? "safe" : result === "loss" ? "dead" : "live"} style={{ left: plan.case.x, top: plan.case.y, width: plan.case.w, height: plan.case.h }}>
+        <canvas
+          ref={canvas}
+          className="bomb-case"
+          data-bomb-case=""
+          role="img"
+          aria-label={`The bomb: ${n} wires, ${cut.length} cut; buttons A and B; the display reads ${time}`}
+          style={{ width: plan.case.w, height: plan.case.h }}
         />
+        {panel.wires.map((colour, i) => (
+          <button
+            key={i}
+            type="button"
+            className="bomb-case-hit"
+            disabled={!free || cut.includes(i)}
+            onClick={() => onAction(cutAction(i))}
+            aria-label={`Wire ${i + 1}, ${colour.toLowerCase()}${cut.includes(i) ? ", cut" : ""}`}
+            data-bomb-wire-row={i + 1}
+            style={{ left: geo.tl - 26, width: geo.tr - geo.tl + 52, top: geo.band(i).top, height: geo.band(i).height }}
+          />
+        ))}
+        {buttons.map((b) => (
+          <button
+            key={b.label}
+            type="button"
+            className="bomb-case-hit"
+            disabled={!free}
+            onClick={() => onAction(pressAction(b.label))}
+            aria-label={`Button ${b.label}, ${b.colour.toLowerCase()}${pressed.includes(b.label) ? ", pressed" : ""}`}
+            data-bomb-key={b.label}
+            style={{ left: geo.keys[b.label].x - keyBox / 2, top: geo.keys[b.label].y - keyBox / 2, width: keyBox, height: keyBox, borderRadius: 12 }}
+          />
+        ))}
       </div>
-      {finale ? <FinishStamp text={attempts.length <= 1 ? (perfectMomentName("bomb") ?? "Defused") : "Defused"} sub={`${steps} steps`} /> : null}
-      <div data-game-controls="actions" className="relative flex shrink-0 items-center justify-between">
-        <span className="sr-only" role="status">{counter}</span>
-        {blastAt !== null ? (
-          <strong role="status" className="bomb-loss-reason">Time ran out</strong>
-        ) : (
-          <>
-            {held && failure ? (
-              <p role="status" data-bomb-broke={failure.rule} className="absolute inset-0 z-10 flex items-center justify-center text-center text-[13px] font-bold leading-tight text-warn">
-                {failure.rule < 0 ? why : failure.step < steps ? `Broken at step ${failure.step + 1}: “${why}”` : `Not done: “${why}”`}
-              </p>
-            ) : null}
-            <div className={`flex flex-1 items-center justify-center ${held ? "invisible" : ""}`}>
-              <Button
-                type="button"
-                disabled={!free || !actions.length}
-                onClick={defuse}
-                data-attn-action="primary"
-                className="attn-action h-11 w-3/4 rounded-lg px-4 font-display text-sm font-bold uppercase tracking-widest disabled:opacity-40"
-              >
-                Defuse
-              </Button>
-            </div>
-            <button
-              type="button"
-              disabled={!free || !actions.length}
-              onClick={reset}
-              data-attn-action="secondary"
-              className={`attn-action h-11 rounded-xl px-4 font-display text-xs font-bold uppercase tracking-widest disabled:opacity-40 ${held ? "invisible" : ""}`}
-            >
-              Reset
-            </button>
-          </>
-        )}
+      <div className="bomb-bar" data-game-controls="actions" style={{ left: bar.x, top: bar.y, width: bar.w, height: bar.h }}>
+        <button type="button" className="bomb-reset" aria-label="Reset" disabled={!free || !actions.length} onClick={onReset}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 4.5v5h5M4.4 9.4A8.2 8.2 0 1 1 4 13.4" />
+          </svg>
+        </button>
+        <ol className="bomb-steps" aria-hidden="true" data-short={failed && failed.rule < 0 ? "" : undefined}>
+          {Array.from({ length: steps }, (_, i) => {
+            const a = shown[i];
+            return (
+              <li key={i} data-made={a ? "" : undefined} data-wrong={failed && failed.rule >= 0 && failed.step === i ? "" : undefined} style={{ width: slotW }}>
+                <b>{a ? (isCut(a) ? Number(a.slice(1)) + 1 : a.slice(1)) : "·"}</b>
+              </li>
+            );
+          })}
+        </ol>
+        <button type="button" className="bomb-go" disabled={!free || !actions.length} onClick={onDefuse}>
+          <span>DEFUSE</span>
+        </button>
       </div>
+      <canvas ref={fx} className="bomb-fx" aria-hidden="true" style={{ width: plan.w, height: plan.h }} />
     </div>
   );
 }

@@ -1,0 +1,293 @@
+/* Bomb Defusal's performance box: the timer module (bombBox.tsx). */
+.timer-module {
+  --lamp: #5dffad;
+  --lamp-glow: rgba(70, 255, 165, 0.55);
+  position: relative;
+  width: 300px;
+  max-width: 100%;
+  font-family: var(--jz-font);
+}
+.timer-module[data-result="loss"] {
+  --lamp: #7ef0ff;
+  --lamp-glow: rgba(90, 226, 255, 0.5);
+}
+.module-case {
+  position: relative;
+  transition: height 380ms cubic-bezier(0.3, 1.1, 0.5, 1);
+  animation: module-drop 520ms cubic-bezier(0.25, 1.2, 0.5, 1) both;
+  filter: drop-shadow(0 7px 8px rgba(0, 0, 0, 0.55));
+}
+@keyframes module-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-46px);
+  }
+}
+/* The rim: cut corners, a lit top edge. */
+.module-case::before,
+.module-case::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 11px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 11px);
+  background: linear-gradient(180deg, #d2d7e2, #6d7482 5px, #3b3f4b 14px, #23262f 70%, #14161c);
+}
+.module-case::after {
+  inset: 2px;
+  background: linear-gradient(180deg, #2d3039, #1b1d24 60%, #15171d);
+}
+.module-clip {
+  position: absolute;
+  top: -7px;
+  width: 19px;
+  height: 13px;
+  border: 1px solid #71798a;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #4a4f5d, #23262f);
+}
+.module-clip[data-side="left"] {
+  left: 24px;
+}
+.module-clip[data-side="right"] {
+  right: 24px;
+}
+.module-face {
+  position: absolute;
+  z-index: 2;
+  inset: 8px 13px 15px;
+  clip-path: inset(0 -18px);
+  border-radius: 5px;
+  background: linear-gradient(180deg, #0e2126, #081215 45%, #060d10);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.8), inset 0 1px 14px rgba(120, 220, 210, 0.1);
+}
+.module-head {
+  position: relative;
+  height: 65px;
+}
+.module-head strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--lamp);
+  font-size: 51px;
+  font-stretch: 125%;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-shadow: 0 0 16px var(--lamp-glow);
+}
+.module-head strong[data-words] {
+  padding: 0 48px;
+  font-size: 23px;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  text-align: center;
+}
+.module-tracks {
+  position: absolute;
+  top: 2px;
+  color: var(--lamp);
+  opacity: 0.72;
+  filter: drop-shadow(0 0 3px var(--lamp-glow));
+}
+.module-tracks[data-side="left"] {
+  left: 15px;
+}
+.module-tracks[data-side="right"] {
+  right: 15px;
+}
+.module-face ul {
+  position: relative;
+  margin: 1px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.module-face ul[data-parts="2"] {
+  margin-bottom: 18px;
+}
+.module-face ul[data-parts="2"] ~ p {
+  margin-top: 21px;
+}
+/* A part is a wire through the module: its name and its figure sit on it. */
+.module-face li {
+  --wire: #ff6b6b;
+  position: relative;
+  display: grid;
+  height: 27px;
+  align-items: center;
+  grid-template-columns: 34px 143px 13px 50px 1fr;
+}
+.module-face li[data-wire="1"] {
+  --wire: #5f9dff;
+}
+.module-face li[data-wire="2"] {
+  --wire: #ffd24d;
+}
+.module-face li[data-wire="3"] {
+  --wire: #57dc92;
+}
+.module-face li::before {
+  content: "";
+  position: absolute;
+  top: 11.5px;
+  right: -13px;
+  left: -13px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wire) 70%, white), var(--wire) 55%, color-mix(in srgb, var(--wire) 60%, black));
+}
+/* The brass plugs in the module's sides. */
+.module-face li > i {
+  position: absolute;
+  top: 7px;
+  width: 15px;
+  height: 13px;
+  border-radius: 3px;
+  background: radial-gradient(circle at 50% 50%, #ffe6a0 0 2.5px, #c08a34 3.5px 4.5px, transparent 5px), linear-gradient(180deg, #747c8e, #2c303b);
+  box-shadow: 0 0 0 1px #0d0f14;
+}
+.module-face li > i:first-of-type {
+  left: -17px;
+}
+.module-face li > i:last-of-type {
+  right: -17px;
+}
+.module-face li::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 15px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--lamp) 45%, transparent 72%);
+  transition: opacity 160ms ease-out;
+}
+.module-face li[data-empty]::after {
+  opacity: 0;
+}
+.module-face li span {
+  position: relative;
+  display: grid;
+  height: 19px;
+  grid-column: 2;
+  place-items: center;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #333a55, #262c42);
+  box-shadow: 0 0 0 2px #0a1114;
+  color: #fff;
+  font-size: 14px;
+  font-stretch: 108%;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.module-face li em {
+  font-style: normal;
+  transition: opacity 160ms ease-out;
+}
+.module-face li[data-empty] em {
+  opacity: 0;
+}
+.module-face li b {
+  position: relative;
+  display: grid;
+  height: 19px;
+  grid-column: 4;
+  place-items: center;
+  border-radius: 4px;
+  background: #060b0e;
+  box-shadow: 0 0 0 2px #0a1114;
+  color: var(--lamp);
+  font-size: 16px;
+  font-stretch: 120%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.module-face p {
+  display: grid;
+  height: 42px;
+  margin: 3px 8px 0;
+  place-items: center;
+  color: var(--lamp);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+.module-face button {
+  display: block;
+  width: 204px;
+  height: 44px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #04160f;
+  font: 700 18px/1 var(--jz-font);
+  font-stretch: 112%;
+  cursor: pointer;
+}
+.module-face button span {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  background: linear-gradient(180deg, #6ff5bb, #34cf95 45%, #1f9f73);
+}
+.module-face button:active span {
+  filter: brightness(0.92);
+}
+.module-face button:focus-visible {
+  outline: 2px solid var(--jz-gold);
+  outline-offset: 2px;
+}
+.module-hazard {
+  position: absolute;
+  z-index: 2;
+  right: 28px;
+  bottom: 4px;
+  left: 28px;
+  height: 7px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(120deg, #f2c230 0 8px, #14161c 8px 16px);
+}
+.module-screw {
+  position: absolute;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5b6170, #20232b 70%);
+  box-shadow: 0 0 0 1px #0b0c10;
+}
+.module-screw[data-at="tl"] {
+  top: 8px;
+  left: 5px;
+}
+.module-screw[data-at="tr"] {
+  top: 8px;
+  right: 5px;
+}
+.module-screw[data-at="bl"] {
+  bottom: 10px;
+  left: 6px;
+}
+.module-screw[data-at="br"] {
+  right: 6px;
+  bottom: 10px;
+}
+.timer-module[data-still] .module-case {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .module-case {
+    animation: none;
+    transition: none;
+  }
+}
