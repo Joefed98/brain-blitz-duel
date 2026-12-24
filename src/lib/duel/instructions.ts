@@ -1430,21 +1430,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     // freekickRev 8 (comebacks build 2, 18 Dec 2026; docs/mockups/retired-return-dec-2026/freekick/design.md). The rev 6 / 7
     // words below stay for a check that pins `freekickPreV8`. The agreed gameplay (22 Dec 2026, docs/gameplay/games/freekick.md)
     // deals freekickRev 9.
+    // Natural controls (23 Dec 2026): freekickRev 10, flick through the ball.
     freekick: !dealPinned("freekickPreV8") ? {
       goal: "Score ten free kicks past the wall and the keeper.",
       how: [
-        { action: "Draw the shot", detail: "from the ball: the line is its path." },
-        { action: "Go direct,", detail: "or pass and strike as he meets the ring." },
+        { action: "Flick through the ball:", detail: "the flick is the shot." },
+        { action: "Start low", detail: "to lift it. Curve the flick to bend it." },
         { action: "Aim for a top corner:", detail: "either one pays more." },
-        { action: "Bend and power:", detail: "bend the line to curl round the wall, make it longer to hit it harder.", helpOnly: true },
-        { action: "Direct shot or Short pass:", detail: "choose before each kick. On a pass the ball is squared to a runner; draw the strike as he meets the gold ring.", helpOnly: true },
-        { action: "The keeper reads you:", detail: "he leans toward the side of your last shot that reached the goal, scored or saved (shown above him). Change sides, or go where he can't reach.", helpOnly: true },
+        { action: "The flick:", detail: "the ball goes the way you flick, and a faster flick hits it harder. A slow flick, or one that misses the ball, does nothing.", helpOnly: true },
+        { action: "Where you strike it:", detail: "start under the ball to lift it over the wall, on its middle or top to drive it low. Strike it off centre and it bends the other way.", helpOnly: true },
+        { action: "Bend:", detail: "curve the flick out and back and the ball does the same, round the wall and in.", helpOnly: true },
+        { action: "Direct shot or Short pass:", detail: "choose before each kick. On a pass the ball is squared to one side; flick through it as the gold ring closes. Too early or too late and it skews wide.", helpOnly: true },
+        { action: "The keeper dives", detail: "for where the ball is going. If it touches his gloves or body it's saved, so go past his reach or beat him with pace.", helpOnly: true },
+        { action: "He reads you:", detail: "he leans toward the side of your last shot that reached the goal, scored or saved. Change sides, or go where he can't reach.", helpOnly: true },
         { action: "Top corners:", detail: "a ring marks each upper corner on every kick. In through either is a top corner.", helpOnly: true },
         { action: "The wall", detail: "jumps on some kicks (rings light under their boots): drive it low and it goes under.", helpOnly: true },
-        { action: "Length:", detail: "a line that ends on the grass drops short; one past the bar flies over.", helpOnly: true },
-        { action: "The pass", detail: "only counts if you strike as he meets the ring; too early or too late and it skews wide.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has a wall of three, big corners, more time to meet the pass and a slow keeper who doesn't read you. Normal has a wall of four with one late jumper, a light wind, a defender closing the runner and a keeper who reads your last shot. Hard adds rain (less curl), a wall of five, wider kicks and a keeper who reads your last two and feints. Expert has the widest and longest kicks, the smallest corners and the strongest wind.", helpOnly: true },
-        { action: "At time,", detail: "a kick already struck still counts.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a wall of three, big corners, more time to meet the pass and a slow keeper who doesn't read you. Normal has a wall of four with one late jumper, a light wind, a defender closing on the pass and a keeper who reads your last shot. Hard adds rain (less curl), a wall of five, wider kicks and a keeper who reads your last two and feints. Expert has the widest and longest kicks, the smallest corners, the quickest keeper and the strongest wind.", helpOnly: true },
+        { action: "At time,", detail: "a ball already in the air still counts.", helpOnly: true },
         { action: "Everyone", detail: "faces the same kicks, walls, winds and keepers.", helpOnly: true },
       ],
       score: liveStdHelp("freekick"),

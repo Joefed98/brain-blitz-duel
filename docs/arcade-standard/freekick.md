@@ -1,5 +1,35 @@
 # Top Bins (`freekick`) on the arcade scoring standard (freekickRev 1, 30 Oct 2026; freekickRev 2, 31 Oct 2026; freekickRev 3, 1 Nov 2026; freekickRev 4, 3 Nov 2026; freekickRev 5, 15 Nov 2026; freekickRev 6, 16 Nov 2026; freekickRev 8, 18 Dec 2026)
 
+## Natural controls (freekickRev 10, 23 Dec 2026)
+
+From `docs/gameplay/games/freekick.md`. Rooms deal freekickRev 10 at every level; freekickRev 9 and older rounds replay and
+score as before (`sports-controls-legacy-check`). The same kicks, walls, short pass, clock and scoring as freekickRev 9
+(`src/lib/arcade/freekickV8.ts`), with its own flight and keeper in `freekickV10.ts` (integers, 1/256 mm a tick).
+
+- **Log:** kind 9 when the finger lands (the number 10's run-up; it changes no result), kind 10 as it lifts: `a` the direction
+  (65536ths, 0 straight up), `b` the speed (1/1000 play-area widths a second), `c` where the ball was struck (low and side,
+  packed), `d` the flick's curve (permille of its length). The short pass is still kind 0's switch, and the flick is its timed
+  strike.
+- **The flick points true:** `fk10Direction` (`freekickV8.view.ts`) turns the screen's direction into the log's, so the ball goes
+  to the spot the finger points at on a screen of any shape (6 mm at worst).
+- **Flight:** gravity, drag and spin, a tick at a time; the pace goes with the speed's 3/8 power. A bend starts the ball wide and
+  brings it back to the aim.
+- **The keeper** reacts, then throws himself on a straight line to where the ball will cross his plane, up to his level's speed and
+  his stretch. A save is the ball touching the line from his gloves through his body to his boots, the same line both views draw
+  (`freekickV10.pose.ts`, within 2 px).
+- **Camera:** low behind the ball (`fk10CameraAt`), the ball 35 px or more across on a phone, both corners always in view.
+- Levels: `FK10_LEVEL_SETTINGS`. Proved deal: `src/lib/duel/freekickDealV10.server.ts` (`bun scripts/sports-gameplay-deal.ts freekick
+  --set=controls`), 80 seeds a level. Every flick the proof uses still scores 1.8° or 7% off on Easy, 1.4° or 6% on Normal,
+  1.1° or 5% on Hard and 0.9° or 4% on Expert.
+
+A simulated hand on the proof's own flicks (12 deals a level; a measure, not a check):
+
+| Hand (typical error) | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Expert (0.8°, 4%) | 100% goals, 100% corners | 100%, 99% | 100%, 94% | 99%, 79% |
+| Good (2°, 8%) | 100%, 90% | 97%, 77% | 93%, 63% | 88%, 44% |
+| New (4°, 16%) | 86%, 48% | 77%, 32% | 66%, 22% | 57%, 13% |
+
 ## The agreed gameplay (freekickRev 9, 22 Dec 2026)
 
 From `docs/gameplay/games/freekick.md`. Rooms deal freekickRev 9 at every level; freekickRev 8 and older rounds replay and

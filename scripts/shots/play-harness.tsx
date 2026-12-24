@@ -13,6 +13,7 @@ const STAGES: Record<string, () => Promise<ComponentType<PuzzleStageProps>>> = {
   curling: async () => (await import("../../src/puzzles/curling")).curlingPuzzle.Stage,
   downhill: async () => (await import("../../src/puzzles/downhill")).DownhillStage,
   // The reveal's picture of a run (the puzzle carries the answer as __answer).
+  freekick: async () => (await import("../../src/puzzles/freekick")).freekickPuzzle.Stage,
   "downhill-reveal": async () => {
     const { DownhillRunPicture } = await import("../../src/puzzles/downhillRunPicture");
     return ({ puzzle }) => <DownhillRunPicture puzzle={puzzle} myAnswer={(puzzle as unknown as { __answer: string }).__answer} />;

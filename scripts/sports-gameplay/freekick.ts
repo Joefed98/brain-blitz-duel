@@ -39,6 +39,7 @@ export const proof: GameplayProof = {
   seeds: (level) => dealt.FREEKICK_DEAL[level],
   dealFile: "src/lib/duel/freekickDealV9.server.ts",
   dealName: "freekick",
+  laterPin: "sportsPreControls",
   candidates: 160,
   rules(ok) {
     const L = FK9_LEVEL_SETTINGS;

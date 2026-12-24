@@ -22,7 +22,7 @@ import {
   type FreekickState,
 } from "@/lib/arcade/freekick";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
-import { FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_UNTAKEN, FREEKICK_REV_8, FREEKICK_REV_9, type Fk8State } from "@/lib/arcade/freekickV8";
+import { FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_UNTAKEN, FREEKICK_REV_8, FREEKICK_REV_9, FREEKICK_REV_10, type Fk8State } from "@/lib/arcade/freekickV8";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
 const runFor = (rev: number) =>
@@ -100,11 +100,11 @@ export function replayFreekickRun(seed: number, raw: string, rev?: number | null
   };
 }
 
-/** freekickRev 8's (and 9's) run at each level (comebacks build 2): its own state (freekickV8.ts) behind the same result. */
+/** freekickRev 8's (and 9's and 10's) run at each level (comebacks build 2): its own state (freekickV8.ts) behind the same result. */
 const runsV8 = new Map<string, ReturnType<typeof runFor>>();
 function replayV8(seed: number, raw: string, level: string | null | undefined, stamp: number): FreekickResult {
   const l = fkLevelOf(level);
-  const rev = stamp >= FREEKICK_REV_9 ? FREEKICK_REV_9 : FREEKICK_REV_8;
+  const rev = stamp >= FREEKICK_REV_10 ? FREEKICK_REV_10 : stamp >= FREEKICK_REV_9 ? FREEKICK_REV_9 : FREEKICK_REV_8;
   let r = runsV8.get(`${l}:${rev}`);
   if (!r) {
     r = makeArcadeRun<FreekickState, FreekickCheckpoint>({
@@ -171,7 +171,7 @@ export function freekickKickSummaries(seed: number, raw: string, rev?: number | 
   return out;
 }
 
-/** freekickRev 8's (and 9's) kicks for the reveal (display only): where each crossed the goal line, top bins and pass goals. */
+/** freekickRev 8's (and 9's and 10's) kicks for the reveal (display only): where each crossed the goal line, top bins and pass goals. */
 function kickSummariesV8(seed: number, raw: string, level: string | null | undefined, rev: number): FreekickKickSummary[] {
   const game = freekickGameFor(rev, level);
   const events = new Map(decodeFreekickRun(raw).events.map((e) => [e.t, e]));

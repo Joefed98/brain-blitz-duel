@@ -41,7 +41,8 @@ import {
   type Texture,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { FK8_AIM, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_OVER, FK8_SETTLE, fk8KickOf, fk8Settings, type Fk8State } from "@/lib/arcade/freekickV8";
+import { fk10Hero, fk10KeeperJoints } from "@/lib/arcade/freekickV10.pose";
+import { FREEKICK_REV_10, FK8_AIM, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_OVER, FK8_SETTLE, fk8KickOf, fk8Settings, type Fk8State } from "@/lib/arcade/freekickV8";
 import { drawFreekickV8, fk8Layer } from "@/lib/arcade/freekickV8.renderer";
 import { FK8_W, fk8Camera, fk8PxPerMetre, fk8View } from "@/lib/arcade/freekickV8.view";
 import { createHost, type ThreeHost } from "../host";
@@ -160,6 +161,17 @@ function ballTex(): Texture {
   });
 }
 
+function numberTex(): Texture {
+  return canvasTex(128, 112, (g) => {
+    g.clearRect(0, 0, 128, 112);
+    g.fillStyle = "#E2C07A"; // design-lint-ignore: 3D game art (the shirt's number)
+    g.font = "900 104px Archivo, system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("10", 64, 60);
+  });
+}
+
 /* ---------------------------------------------------------------- poses */
 
 /** The keeper ready: crouched, arms out with the gloves at his reach (rig units: the layout's metres ÷ his scale). */
@@ -226,6 +238,9 @@ class FreekickView implements ThreeView<Fk8State> {
   private readonly wedge: Mesh;
   private readonly runner: Figure;
   private readonly defender: Figure;
+  /** freekickRev 10: the number 10 who takes the kick, his number on his back. */
+  private readonly hero: Figure;
+  private readonly heroNo: Mesh;
   private readonly ball: Mesh;
   private readonly ballGlow: Sprite;
   private readonly hoop: Group;
@@ -448,6 +463,11 @@ class FreekickView implements ThreeView<Fk8State> {
     W.add(this.runner.g);
     this.defender = makeFigure(kit("#C8202F", "#F1F1F1", "#C8202F"), shadows); // design-lint-ignore: 3D game art (kits)
     W.add(this.defender.g);
+    this.hero = makeFigure(kit("#14254D", "#14254D", "#2E4594"), shadows); // design-lint-ignore: 3D game art (kits)
+    this.hero.g.visible = false;
+    this.heroNo = new Mesh(new PlaneGeometry(0.3, 0.26), new MeshBasicMaterial({ map: tex(numberTex()), transparent: true, side: DoubleSide }));
+    this.hero.g.add(this.heroNo);
+    W.add(this.hero.g);
 
     // The ball.
     this.ball = new Mesh(new SphereGeometry(1, 40, 24), new MeshPhysicalMaterial({ color: new Color("#FFFFFF"), map: tex(ballTex()), roughness: 0.35, clearcoat: 0.6 })); // design-lint-ignore: 3D game art (ball)
@@ -488,7 +508,7 @@ class FreekickView implements ThreeView<Fk8State> {
     const k = fk8KickOf(s as Fk8State);
     const L = fk8Settings(s.level, s.freekickRev);
     // The ball's px per metre (world px) sets its extra 1.8 px (the bounds rule).
-    const ppm0 = s.shot ? fk8PxPerMetre(cam, k.bx, 110, k.bz) : 0;
+    const ppm0 = s.shot || s.fly ? fk8PxPerMetre(cam, k.bx, 110, k.bz) : 0;
     const lay0 = fk3dLayout(s, ppm0 || 1);
     const ppm = fk8PxPerMetre(cam, lay0.ball.x * 1000, lay0.ball.y * 1000, lay0.ball.z * 1000);
     const lay = fk3dLayout(s, ppm);
@@ -499,9 +519,9 @@ class FreekickView implements ThreeView<Fk8State> {
     // Ball (spinning in flight).
     this.ball.position.set(lay.ball.x, lay.ball.y, lay.ball.z);
     this.ball.scale.setScalar(lay.ball.r);
-    if (s.shot) this.ball.rotation.set(-lay.ball.z * 2.2, lay.ball.x * 1.4, 0);
+    if (s.shot || s.fly) this.ball.rotation.set(-lay.ball.z * 2.2, lay.ball.x * 1.4 + (s.fly ? (s.tick - s.kickTick) * s.fly.spin * -0.0006 : 0), 0);
     this.ballGlow.position.copy(this.ball.position);
-    this.ballGlow.visible = !(lay.saved && settled);
+    this.ballGlow.visible = !(lay.saved && settled) && !s.fly;
 
     // The hoop: its size is the kick's; it flares on a top bin.
     const hk = `${lay.hoop.x}:${lay.hoop.y}:${lay.hoop.r}`;
@@ -578,11 +598,30 @@ class FreekickView implements ThreeView<Fk8State> {
       (ring.material as MeshBasicMaterial).color.set(k.jump === 2 ? "#FF9A6A" : "#22E4FF"); // design-lint-ignore: 3D game art (jump rings)
     });
 
+    // freekickRev 10: the number 10, and the keeper on the sim's own line from gloves to boots.
+    const ten = s.freekickRev >= FREEKICK_REV_10;
+    this.hero.g.visible = ten && s.phase !== FK8_OVER;
+    if (ten) {
+      const j = fk10Hero(s);
+      setFigure(this.hero, j);
+      // On his back: behind the middle of the shirt, facing the camera, upright with his body.
+      const [px, py, pz] = j.pelvis;
+      const [cx, cy, cz] = j.chest;
+      const away = Math.hypot(cam.pose.eye[0] - cx, cam.pose.eye[2] - cz) || 1;
+      this.heroNo.position.set(px + (cx - px) * 0.62 + ((cam.pose.eye[0] - cx) / away) * 0.185, py + (cy - py) * 0.62, pz + (cz - pz) * 0.62 + ((cam.pose.eye[2] - cz) / away) * 0.185);
+      this.heroNo.rotation.set(0, Math.atan2(cam.pose.eye[0] - cx, cam.pose.eye[2] - cz), 0);
+    }
     // The keeper: ready, tipping as he goes, then diving at the ball once the kick has settled.
     setFigure(this.keeper, lay.keeper.dive > 0 ? mix(keeperReady(lay.keeper.sy), keeperDive(), lay.keeper.dive) : keeperReady(lay.keeper.sy));
     place(this.keeper, lay.keeper);
     this.keeper.g.position.y = lay.keeper.dive * 0.35;
     this.keeper.g.rotation.z = lay.keeper.tilt;
+    if (ten) {
+      setFigure(this.keeper, fk10KeeperJoints(s));
+      this.keeper.g.position.set(0, 0, 0);
+      this.keeper.g.rotation.set(0, 0, 0);
+      this.keeper.g.scale.setScalar(1);
+    }
     // His read: a cyan ghost of the dive he expects, a wedge on the turf and an arrow.
     const arrow = this.host.scene.getObjectByName("readArrow");
     const reads = lay.ghost !== null;

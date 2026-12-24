@@ -27,7 +27,7 @@ import { controlsProofFor } from "./sports-controls/proof";
 import { LEVELS, phoneAnswer, proofRun, reaches200 } from "./sports-gameplay/proof";
 
 /** The games built so far, in the order they were built. */
-export const BUILT = ["downhill", "bintoss"] as const;
+export const BUILT = ["downhill", "bintoss", "freekick"] as const;
 
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const FULL = process.argv.includes("--full") || process.env["CHECKS_FULL"] === "1";

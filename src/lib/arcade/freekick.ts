@@ -26,7 +26,7 @@
 import { clampInt, inputRange, isqrt, rngBelow, type ArcadeGame, type ArcadeInputEvent, type CanvasSize, type InputRange } from "./engine";
 import { bandCurve, type BandParts } from "./scoreBands";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
-import { fk8Checkpoint, fk8Parts, freekickGameV8, FREEKICK_REV_8, FREEKICK_REV_9, type Fk8State } from "./freekickV8";
+import { fk8Checkpoint, fk8Parts, freekickGameV8, FREEKICK_REV_8, type Fk8State } from "./freekickV8";
 
 /* ================================ Constants ================================ */
 
@@ -1474,7 +1474,7 @@ export function freekickGameLevel(game: object): FkLevel {
 export function freekickGameFor(rev?: number | null, level?: string | null): ArcadeGame<FreekickState, ArcadeInputEvent | null> {
   const r = rev ?? FREEKICK_REV_STD;
   // freekickRev 8 (comebacks build 2, 18 Dec 2026): the drawn path, the reading keeper and the short pass (freekickV8.ts).
-  if (r >= FREEKICK_REV_8) return freekickGameV8(level, r >= FREEKICK_REV_9 ? FREEKICK_REV_9 : FREEKICK_REV_8) as unknown as ArcadeGame<FreekickState, ArcadeInputEvent | null>;
+  if (r >= FREEKICK_REV_8) return freekickGameV8(level, r) as unknown as ArcadeGame<FreekickState, ArcadeInputEvent | null>;
   if (r >= FREEKICK_REV_5) return freekickGameV5(level, r);
   return r >= FREEKICK_REV_4 ? freekickGameV4 : r >= FREEKICK_REV_3 ? freekickGameV3 : r >= FREEKICK_REV_2 ? freekickGameV2 : freekickGame;
 }

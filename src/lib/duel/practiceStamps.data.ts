@@ -39,7 +39,7 @@ export const PRACTICE_STAMPS = {
   "flood": "depthRev=4 floodDeadlineRev=1 floodRev=4 floodWideRev=1 puzzleScoreRev=3 speedPar=1",
   "flow": "flowRev=5 puzzleScoreRev=3 speedPar=1",
   "freecell": "freecellRev=8 puzzleScoreRev=3 speedPar=1",
-  "freekick": "freekickRev=9 puzzleScoreRev=3 speedPar=1",
+  "freekick": "freekickRev=10 puzzleScoreRev=3 speedPar=1",
   "goldrush": "goldrushRev=2 puzzleScoreRev=3 speedPar=1",
   "golfsol": "golfSolRev=1 puzzleScoreRev=3 speedPar=1",
   "gravity": "gravityRev=10 patternTimingRev=1 puzzleScoreRev=3 speedPar=1",

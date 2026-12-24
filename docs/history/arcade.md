@@ -1683,6 +1683,9 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **Swish `binRev` 12**: tap the objects in the world to call them, flick the ball to throw it; no aim line or Call switch.
   The log keeps the flick itself, softened in the sim, and every throw was dealt again so each call offered can be flicked
   with a margin that narrows by level (`docs/arcade-standard/bintoss.md`).
+- **Top Bins `freekickRev` 10**: flick through the ball; where it is struck lifts or bends it. Real flight, a wall that jumps and a
+  keeper whose drawn body is what saves, a number 10 who runs up and strikes, and a low camera behind the ball
+  (`docs/arcade-standard/freekick.md`).
 - **Two final cameras** (view only, no stamp): Downhill's tips down so the snow line sits in the top quarter and the slope fills
   the middle; Curl Champ's is raised while aiming (the house over half the screen wide), then behind the thrower, then low
   behind the running stone (`docs/arcade-standard/downhill.md`, `docs/arcade-standard/curling.md`).

@@ -34,6 +34,8 @@ export interface Play {
   up(id?: number): Promise<void>;
   /** The play canvas's box on the page. */
   box(): Promise<{ x: number; y: number; w: number; h: number }>;
+  /** Presses a control outside the canvas. */
+  click(selector: string): Promise<void>;
   answer(): Promise<string | undefined>;
   frame(path: string): Promise<void>;
   close(): Promise<void>;
@@ -70,7 +72,15 @@ export async function openPlay(o: PlayOptions): Promise<Play> {
   const reveal = o.type.endsWith("-reveal");
   await page.waitForSelector(reveal ? "canvas" : "canvas.puzzle-board", { timeout: 60_000 });
   // From here the page's time moves only when the tool says so.
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 200);
+  // (A busy page can pass the moment before the call lands: then ask for a later one.)
+  for (let ahead = 200; ; ahead *= 4) {
+    try {
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + ahead);
+      break;
+    } catch (e) {
+      if (ahead > 10_000) throw e;
+    }
+  }
   if (o.three && !reveal) {
     // The 3D world arrives on real time while the page's own clock ticks along.
     for (let i = 0; i < 60 && !(await page.evaluate(() => document.querySelector("[data-three-shown]") !== null)); i++) {
@@ -92,6 +102,7 @@ export async function openPlay(o: PlayOptions): Promise<Play> {
     move: async (x, y, id = 1) => void (fingers.set(id, { x, y }), await send("touchMove")),
     up: async (id = 1) => void (fingers.delete(id), await send("touchEnd")),
     box: () => page.evaluate(() => { const r = document.querySelector("canvas.puzzle-board")!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }),
+    click: (selector) => page.evaluate((q) => (document.querySelector(q) as HTMLElement).click(), selector),
     answer: () => page.evaluate(() => (window as any).__play.submitted as string | undefined),
     frame: async (path) => void (await page.screenshot({ path })),
     close: async () => {

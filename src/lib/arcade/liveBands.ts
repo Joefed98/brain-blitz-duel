@@ -53,7 +53,7 @@ import { BULLSEYE_REV_SETS, FP11_BAND_CURVE, FP11_STD_SPEC } from "./flight10";
 import { PIN_CALL_STD_V12, PIN_REV_TALL, PIN_V11_BAND_CURVE } from "./pinballCalls";
 import { PIN_REV_STRICT } from "./pinball";
 import { HOMERUN_REV_8, HOMERUN_STD_SPEC_V8, HOMERUN_V8_BAND_CURVE } from "./homerun";
-import { FREEKICK_REV_9, FREEKICK_V9_BAND_CURVE, FREEKICK_V9_STD_SPEC } from "./freekickV8";
+import { FREEKICK_REV_10, FREEKICK_V9_BAND_CURVE, FREEKICK_V10_STD_SPEC } from "./freekickV8";
 import { BASTION_REV_VALLEY, BASTION_STD_SPEC_V8 } from "./bastionValley";
 import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from "./freekick";
@@ -261,7 +261,7 @@ export const LIVE_BANDS = {
   // homerunRev 7 since 18 Dec 2026 (comebacks build 2): runs 100 (straight to 10), home runs 30, gap hits 30, balls taken 20, perfect hits 20.
   homerun: { field: "homerunRev", rev: HOMERUN_REV_8, curve: HOMERUN_V8_BAND_CURVE, std: HOMERUN_STD_SPEC_V8, born: true },
   // freekickRev 8 since 18 Dec 2026 (comebacks build 2): goals 100 (straight to 8), top bins 40, under the wall 20, pass 25, five in a row 15.
-  freekick: { field: "freekickRev", rev: FREEKICK_REV_9, curve: FREEKICK_V9_BAND_CURVE, std: FREEKICK_V9_STD_SPEC, born: true },
+  freekick: { field: "freekickRev", rev: FREEKICK_REV_10, curve: FREEKICK_V9_BAND_CURVE, std: FREEKICK_V10_STD_SPEC, born: true },
   // Apex deals racingRev 4 since 15 Nov 2026 (three named circuits; pace against each circuit's par).
   // D6 (23 Nov 2026): racingRev 5, rev 4's play on the realistic elite's par pace and four clean sectors.
   // 22 Dec 2026: racingRev 6, the race and its finish time (150 + 50).

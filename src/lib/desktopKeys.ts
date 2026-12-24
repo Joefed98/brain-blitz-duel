@@ -55,7 +55,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   reactor: [["Hold A S D", "Rods, Coolant, Vent"], ["Hold Q W E", "Steam, Refill, Start"], ["1–6", "the alarm's steps"]],
   outpost: [["Click", "socket, tower, special"], ["Hold", "a tower: its paths"], ["1 2 3", "build / pick a path"], ["Space", "send early"]],
   // Sports
-  freekick: [["Drag", "draw the shot (bend to curl, flick to dip)"], ["← → ↑ ↓ / A D / S", "nudge the aim / curl / strike"], ["Space (hold)", "power, release to strike"]],
+  freekick: [["Mouse", "flick up through the ball (start low to lift it, curve to bend it)"], ["Tab", "direct shot or short pass"], ["Space", "strike it straight ahead"]],
   rally: [["← →", "paddle"]],
   ricochet: [["Click / Space", "leap, again in the air to double jump"], ["← →", "leap off a lantern that way"]],
   racing: [["← → / A D", "steer"], ["↑ / W", "accelerate"], ["↓ / S", "brake"]],

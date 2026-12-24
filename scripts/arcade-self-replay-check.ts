@@ -1784,6 +1784,8 @@ const GAMES: Game[] = [
   ...(["normal", "expert"] as const).map((level) => ({ key: `downhill/mountain-${level}`, game: downhillGameFor(level, 3), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 3) })),
   // Swish binRev 12 (23 Dec 2026, the flick) at Normal and Expert, appended last.
   ...(["normal", "expert"] as const).map((level) => ({ key: `bintoss/flick-${level}`, game: binTossGameFor(BINTOSS_REV_FLICK, level), checkpoint: binTossCheckpoint, mode: "events" as const, rate: 15, encode: encodeBinTossRun, replay: (seed: number, raw: string) => replayBinTossRun(seed, raw, BINTOSS_REV_FLICK, level) })),
+  // Top Bins freekickRev 10 (23 Dec 2026, flick through the ball) at Normal and Expert, appended last.
+  ...(["normal", "expert"] as const).map((level) => ({ key: `freekick/flick-${level}`, interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(10, level), checkpoint: freekickCheckpoint, mode: "events" as const, rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, 10, level) })),
 ];
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */
