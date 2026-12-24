@@ -18,9 +18,10 @@ function Flower({ x, y, r, pink = false }: { x: number; y: number; r: number; pi
   return (
     <g transform={`translate(${x} ${y}) scale(${r / 10})`} className="sign-flower">
       {PETALS.map((a) => (
-        <ellipse key={a} cy={-5.8} rx={4.6} ry={5.4} transform={`rotate(${a})`} fill={pink ? "#ff6d92" : "#ffe27d"} stroke={pink ? "#c42a58" : "#a8720f"} strokeWidth={1} />
+        <ellipse key={a} cy={-5.9} rx={3.9} ry={5.1} transform={`rotate(${a})`} fill={pink ? "#ff5f8a" : "#ffe27d"} />
       ))}
-      <circle r={3} fill={pink ? "#ffd34d" : "#c8741b"} stroke={pink ? "#a8364e" : "#8a4c0c"} strokeWidth={0.8} />
+      <circle r={3.3} fill="#a3482a" />
+      <circle cx={0.5} cy={-0.3} r={2.6} fill="#ffb83f" />
     </g>
   );
 }
@@ -61,11 +62,12 @@ function Board({ h }: { h: number }) {
   const down = (share: number) => 58 + (h - 84) * share;
   const side = (
     <>
-      <path d={`M13 ${h - 22}C17 ${down(0.7)} 9 ${down(0.45)} 14 ${down(0.2)}C15 48 20 40 40 34`} fill="none" stroke="#5f9d3a" strokeWidth={2.4} />
+      <path d={`M13 ${h - 14}V${down(0.02)}L42 34`} fill="none" stroke="#7fb93f" strokeWidth={4.2} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={`M13.8 ${h - 14}V${down(0.02)}`} fill="none" stroke="#5a9334" strokeWidth={1.2} />
       <Leaf x={32} y={30} turn={-66} size={1.25} />
-      <Leaf x={20} y={down(0.24)} turn={-150} size={0.9} />
-      <Leaf x={9} y={down(0.62)} turn={6} size={0.8} />
-      <Leaf x={19} y={down(0.96)} turn={-150} size={0.95} />
+      {[0.2, 0.6, 0.99].map((at) => (
+        <ellipse key={at} cx={13} cy={down(at)} rx={11} ry={4.6} transform={`rotate(47 13 ${down(at)})`} fill="#6bb03a" />
+      ))}
       <Flower x={42} y={32} r={13.5} pink />
       <Flower x={62} y={26} r={9.5} />
       <Flower x={13} y={down(0.01)} r={10} />
@@ -78,8 +80,8 @@ function Board({ h }: { h: number }) {
       <defs>
         <linearGradient id="maze-sign-wood" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffe3a8" />
-          <stop offset="0.5" stopColor="#e6a551" />
-          <stop offset="1" stopColor="#c67a2c" />
+          <stop offset="0.5" stopColor="#f6cd84" />
+          <stop offset="1" stopColor="#f0bd6c" />
         </linearGradient>
         <linearGradient id="maze-sign-green" x1="0.2" y1="0" x2="0.6" y2="1">
           <stop offset="0" stopColor="#1f6247" />
@@ -91,10 +93,11 @@ function Board({ h }: { h: number }) {
         </pattern>
       </defs>
       <path d={arch(0)} fill="#5d3410" />
-      <path d={arch(1)} fill="url(#maze-sign-wood)" />
-      <path d={arch(4.4)} fill="#0a2a20" />
-      <path d={arch(5.4)} fill="url(#maze-sign-green)" />
-      <path d={arch(5.4)} fill="url(#maze-sign-grain)" />
+      <path d={arch(1)} fill="#d08a45" />
+      <path d={arch(3)} fill="url(#maze-sign-wood)" />
+      <path d={arch(5.2)} fill="#0a2a20" />
+      <path d={arch(6.2)} fill="url(#maze-sign-green)" />
+      <path d={arch(6.2)} fill="url(#maze-sign-grain)" />
       <g className="sign-bloom">
         {side}
         <g transform={`translate(${W} 0) scale(-1 1)`}>{side}</g>
