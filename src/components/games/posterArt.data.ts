@@ -5,12 +5,12 @@
 import type { PuzzleType } from "@/lib/duel/types";
 
 export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
-  alleyroll: "3955ef1292",
+  alleyroll: "cd52c72dda",
   balance: "981a874b65",
   balltrack: "09d6234790",
   bastion: "b01b47d7fe",
   beat: "1463ac50a0",
-  bintoss: "b424668f7c",
+  bintoss: "3298ed42e5",
   blockfall: "de134c8117",
   blockparty: "2fb74aa0cf",
   blueprint: "e2137fe56f",
@@ -18,7 +18,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   breaker: "679fb02ecb",
   bridges: "2689327596",
   bubble: "3dfca7c7c2",
-  bullseye: "dae6159aea",
+  bullseye: "340c6286a4",
   burst: "ec4836021d",
   chain: "8e6aefa625",
   chargebank: "80e4403234",
@@ -71,7 +71,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   pinball: "e0ac6afd0a",
   pipes: "0e25826704",
   pool: "a94dca31bc",
-  puckrush: "4a5276a1b1",
+  puckrush: "59c55a6044",
   push: "ccd9011e77",
   pyramid: "fb628b0bb5",
   queens: "8450ba0267",

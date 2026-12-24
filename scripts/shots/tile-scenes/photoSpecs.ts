@@ -117,7 +117,12 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   vertigo: { shot: "win", at: 700, cut: [105, 452, 230] },
   reactor: { shot: "win", at: 2000, cut: [173, 74, 185] },
   ricochet: { shot: "win", at: 3200, cut: [55, 365, 205] },
-  bastion: { shot: "win", at: 1100, grade: "brightness(1.3) contrast(1.12) saturate(1.45)", cut: [72, 262, 126] },
+  bastion: {
+    shot: "win",
+    at: 1100,
+    grade: "brightness(1.3) contrast(1.12) saturate(1.45)",
+    cut: [72, 262, 126],
+  },
   flip: { shot: "win", at: 300, cut: [78, 540, 215] },
   orbit: { shot: "win", at: 1500, cut: [118, 592, 165] },
   swing: { shot: "win", at: 900, cut: [35, 370, 150] },
@@ -125,6 +130,15 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   storm: { shot: "win", at: 3000, cut: [72, 452, 150] },
   chargebank: { shot: "win", at: 1000, live: 3, deep: true, cut: [35, 240, 320] },
   divide: { shot: "win", at: 362, cut: [70, 545, 200] },
+  // Sports
+  bintoss: { shot: "win", at: 460, cut: [40, 388, 270] },
+  bullseye: { shot: "win", at: 200, cut: [46, 295, 250] },
+  homerun: { cut: [0, 370, 262] },
+  minigolf: { shot: "win", at: 500, cut: [55, 180, 310] },
+  pool: { size: [390, 560], cut: [130, 234, 185] },
+  curling: { shot: "win", at: 1500, cut: [70, 245, 250] },
+  alleyroll: { shot: "win", at: 140, cut: [50, 145, 285] },
+  puckrush: { shot: "win", at: 520, cut: [150, 402, 220] },
   // Strategy
   matchup: { cut: [8, 176, 212] },
   outpost: { shot: "win", at: 2000, cut: [115, 440, 275] },
@@ -138,9 +152,4 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   tripeaks: { cut: [152, 308, 232] },
   fivehands: { deep: true, cut: [0, 494, 235] },
   rummy: { deep: true, cut: [0, 345, 390] },
-  // Sports
-  homerun: { cut: [0, 370, 262] },
-  minigolf: { shot: "win", at: 500, cut: [55, 180, 310] },
-  pool: { size: [390, 560], cut: [130, 234, 185] },
-  curling: { shot: "win", at: 1500, cut: [70, 245, 250] },
 };

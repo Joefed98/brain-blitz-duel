@@ -717,6 +717,6 @@
 
 - **Game tiles from the signed looks (24 Dec 2026, branch `claude/game-tiles-dec24`)**: every game whose new look had
   reached the batch has a tile and poster photographed from the real game mid-play (`scripts/shots/tile-photos.ts`,
-  `tile-scenes/photoSpecs.ts`, `tile-scenes/real.tsx`; how in `docs/design/tiles-v5/README.md`), and twelve small icons were
+  `tile-scenes/photoSpecs.ts`, `tile-scenes/real.tsx`; how in `docs/design/tiles-v5/README.md`), and fourteen small icons were
   redrawn (`docs/design/game-motifs/README.md`). The old hand-made scenes stay in the category files, unused where a
-  photograph replaces them. Art only.
+  photograph replaces them. Top Bins, Apex, Downhill and Slipstream still wait for their look (Sports C). Art only.

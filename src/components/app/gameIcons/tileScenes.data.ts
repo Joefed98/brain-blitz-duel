@@ -5,12 +5,12 @@
 import type { PuzzleType } from "@/lib/duel/types";
 
 export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
-  alleyroll: "cd0273e064",
+  alleyroll: "c58fad1ac0",
   balance: "97d822c370",
   balltrack: "292f0a8099",
   bastion: "ade0d3641f",
   beat: "de26518446",
-  bintoss: "9055e86c35",
+  bintoss: "762d2f84f5",
   blockfall: "947e3eb14f",
   blockparty: "3a01f46779",
   blueprint: "cd59ed1e6b",
@@ -18,7 +18,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   breaker: "7e1e172560",
   bridges: "1c60a8d4da",
   bubble: "07b3122f2a",
-  bullseye: "eb3ddb7e97",
+  bullseye: "3e31571acc",
   burst: "c913c1489e",
   chain: "fc0a40de76",
   chargebank: "f7d4006b1f",
@@ -79,7 +79,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   pipes: "40c3564df9",
   pokersquares: "7dbb164210",
   pool: "e19b66e830",
-  puckrush: "5d5544e9a2",
+  puckrush: "7cddcfa778",
   push: "6637a37321",
   pyramid: "14b53628f5",
   queens: "9a18f64772",

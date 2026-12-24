@@ -353,8 +353,9 @@ def svg(parts):
 M["reactor"] = [ring(12, 12, 8.6, 6.8), rr(8.4, 7.6, 1.9, 8.8, .95), rr(11.05, 6.2, 1.9, 11.6, .95), rr(13.7, 7.6, 1.9, 8.8, .95),
                 rr(1.2, 11, 2.2, 2, .6), rr(20.6, 11, 2.2, 2, .6)]
 
-# Ringer (Alley Roll, back 19 Dec 2026): the cup ring at the top of the lane and the lane running up to it, narrowing, with the ball in it.
-M["alleyroll"] = [ring(12, 5.2, 4.2, 2.5), eo(poly((8.8, 11), (15.2, 11), (22, 22), (2, 22)), circ(12, 16.4, 3.1))]
+# Ringer (24 Dec 2026): the turning wheel of cups, and the ball rolling up to it.
+M["alleyroll"] = [eo(circ(12, 9.4, 7.9), circ(12, 9.4, 1.2), *(circ(12 + 4.9 * math.sin(math.radians(a)), 9.4 - 4.9 * math.cos(math.radians(a)), 1.75) for a in range(0, 360, 60))),
+                  circ(12, 20.4, 2.1)]
 
 # Swish (Bin Toss, back 19 Dec 2026): the ball arcing over from the top left, dropping into the bin (its rim and tapering body).
 M["bintoss"] = [circ(5.6, 11.4, 3.1), arcband(13.6, 19.6, 12.6, -128, -52, 1.7), rr(11.4, 13.4, 11.2, 2.2, 1.1), poly((12.6, 16.6), (21.4, 16.6), (19.6, 22.4), (14.4, 22.4))]

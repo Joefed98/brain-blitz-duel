@@ -23,10 +23,12 @@ function photo(type: string) {
 }
 
 export const REAL_SCENES: SceneSet = {
+  alleyroll: domScene(photo("alleyroll")),
   balance: domScene(photo("balance")),
   balltrack: domScene(photo("balltrack")),
   bastion: domScene(photo("bastion")),
   beat: domScene(photo("beat")),
+  bintoss: domScene(photo("bintoss")),
   blockfall: domScene(photo("blockfall")),
   blockparty: domScene(photo("blockparty")),
   blueprint: domScene(photo("blueprint")),
@@ -34,6 +36,7 @@ export const REAL_SCENES: SceneSet = {
   breaker: domScene(photo("breaker")),
   bridges: domScene(photo("bridges")),
   bubble: domScene(photo("bubble")),
+  bullseye: domScene(photo("bullseye")),
   burst: domScene(photo("burst")),
   chain: domScene(photo("chain")),
   chargebank: domScene(photo("chargebank")),
@@ -80,6 +83,7 @@ export const REAL_SCENES: SceneSet = {
   pinball: domScene(photo("pinball")),
   pipes: domScene(photo("pipes")),
   pool: domScene(photo("pool")),
+  puckrush: domScene(photo("puckrush")),
   push: domScene(photo("push")),
   queens: domScene(photo("queens")),
   rally: domScene(photo("rally")),
