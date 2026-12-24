@@ -43,6 +43,7 @@ const ok = (cond: boolean, message: string) => {
 
 const { act, createElement: h } = await import("react");
 const { createRoot } = await import("react-dom/client");
+const { renderToStaticMarkup } = await import("react-dom/server");
 const run = await import("../src/lib/roundEnd/run");
 const moment = await import("../src/lib/roundEnd/moment");
 const T = await import("../src/lib/roundEnd/timing");
@@ -499,7 +500,12 @@ ok(
 
 /* ------------------------------------------------------------------ the live hook */
 
-const view = { holding: false, finished: false, layer: null as unknown };
+const view = {
+  holding: false,
+  finished: false,
+  layer: null as unknown,
+  clockMs: null as number | null,
+};
 let boxSeen: ReturnType<typeof usePerformanceBox>[] = [];
 const StubBox = () => {
   const box = usePerformanceBox();
@@ -522,7 +528,8 @@ const won: Result = {
   score: 184,
   msRemaining: 40_000,
   answer: "x",
-  extra: { parts: { kind: "finish", base: 150, speed: 34 } },
+  extra: { parts: { kind: "finish", base: 150, speed: 34 }, wrong: 2 },
+  errors: 3,
 };
 
 type Input = Parameters<typeof useRoundEndSequence>[0];
@@ -616,6 +623,22 @@ async function mount(type: string, stub: typeof puzzleStub | null) {
     `one result line and one button (${last.line})`,
   );
   ok(view.holding && !view.finished, "the reveal waits for the button");
+  ok(
+    last.stored["speed"] === undefined &&
+      last.stored["wrong"] === 2 &&
+      last.stored["errors"] === 3 &&
+      JSON.stringify(last.stored["parts"]) === JSON.stringify(won.extra!["parts"]) &&
+      !("answer" in last.stored),
+    "every stored figure reaches the box by its stored name, and never the answer",
+  );
+  ok(
+    last.count("wrong") === 2 && last.count("errors") === 3 && last.count("nothing") === null,
+    "a stored count ends on the stored figure, and one the server never stored is null",
+  );
+  ok(
+    boxSeen.every((b) => b.score.value !== null || Object.keys(b.stored).length === 0),
+    "nothing stored is shown before the score is in",
+  );
   await act(async () =>
     (game.host.querySelector("button") as unknown as { click(): void }).click(),
   );
@@ -664,6 +687,126 @@ async function mount(type: string, stub: typeof puzzleStub | null) {
     "unregistered: no moment and no cue",
   );
   await game.close();
+}
+
+/* ------------------------------------------------------------------ the clock while the round's end is held */
+
+{
+  const { TimerBar } = await import("../src/components/duel/TimerBar");
+  const clock = await import("../src/lib/arcade/clock");
+  const rooms: [string, Partial<Input>, Partial<Input>][] = [
+    ["Practice, the Daily and challenges", {}, {}],
+    ["a room still being played", { revealLeftMs: null }, { revealLeftMs: null }],
+    ["a room's reveal phase", { revealLeftMs: null }, { revealLeftMs: 12_000 }],
+  ];
+  for (const [mode, playing, after] of rooms) {
+    for (const [by, held] of [
+      ["submit", 47_300],
+      ["clock", 0],
+    ] as const) {
+      const game = await mount("sudoku", shown);
+      await game.render({ ...playing, msLeft: 60_000 });
+      ok(view.clockMs === null, `${mode}: the timer is the screen's own while the round is played`);
+      await game.render({ ...playing, msLeft: 47_300 });
+      await act(async () => run.noteRoundEnded("sudoku", { answer: "x", by }));
+      await game.render({ ...playing, msLeft: 46_100 });
+      await game.render({ ...after, playing: false, result: won, msLeft: 0 });
+      ok(
+        view.holding && view.clockMs === held,
+        `${mode}: ended by ${by}, the finish holds the timer at ${held} ms (${view.clockMs})`,
+      );
+      await game.close();
+    }
+  }
+  const plain = await mount("sudoku", null);
+  await plain.render({ msLeft: 47_300 });
+  await plain.render({ playing: false, result: won, msLeft: 0 });
+  ok(view.clockMs === null, "unregistered: the timer is the screen's own, always");
+  await plain.close();
+
+  // A run: its own ticks, whose live reading drops to 0 the moment it is over.
+  clock.reportArcadeTick(1800, true);
+  ok(
+    clock.arcadeMsRemaining(60_000) === 0 && Math.round(clock.arcadeTimeLeft(60_000)) === 30_000,
+    "a finished run still knows the time it had left",
+  );
+  clock.resetArcadeClock();
+  const timer = (msRemaining: number) => {
+    const html = renderToStaticMarkup(
+      h(TimerBar, { msRemaining, totalMs: 90_000, active: false, endedEarly: true }),
+    );
+    return html.match(/data-timer-step="([^"]*)"/)?.[1];
+  };
+  ok(
+    timer(47_300) !== timer(0) && timer(47_300) === timer(47_000),
+    `held with time left the timer keeps its colour for that time (${timer(47_300)}, not ${timer(0)})`,
+  );
+  for (const file of [
+    "src/routes/practice.tsx",
+    "src/routes/duel.$code.tsx",
+    "src/components/async/AsyncRun.tsx",
+  ]) {
+    const source = readFileSync(file, "utf8");
+    ok(
+      source.includes("msRemaining={roundEnd.clockMs !== null ? roundEnd.clockMs :") &&
+        /msLeft: \w+ !== null \? arcadeTimeLeft\(\w+\) : msRemaining/.test(source),
+      `${file}: its timer shows the held clock`,
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ the answers, for a finish that shows what was missed */
+
+{
+  const answered = { type: "sudoku", solution: [1, 2, 3] } as unknown as PuzzleData;
+  const seen = () => moment.roundEndRevealed("sudoku") as unknown;
+  const play = async (input: Partial<Input>, result: Result = won) => {
+    const game = await mount("sudoku", shown);
+    // Whatever a screen passes, and however early, nothing is handed over before the round is over and stored.
+    await game.render({ ...input, answered });
+    const early = seen();
+    await act(async () => run.noteRoundEnded("sudoku", { answer: "x", by: "submit" }));
+    const sent = seen();
+    await game.render({ ...input, answered, playing: false, result });
+    return { game, early, sent, finish: seen() };
+  };
+  const own = await play({});
+  ok(own.early === null && own.sent === null, "no answers while the round is played or graded");
+  ok(
+    own.finish === answered && moment.roundEndNow("sudoku")?.phase === "finish",
+    "Practice, the Daily and challenges: the finish has the round's answers from its start",
+  );
+  ok(moment.roundEndRevealed("wordsearch") === null, "only that game is given them");
+  await own.game.close();
+  ok(seen() === null, "and they go with the round");
+  for (const revealLeftMs of [null, 12_000]) {
+    const room = await play({ revealLeftMs });
+    ok(
+      room.early === null && room.sent === null && room.finish === null,
+      `a room never hands its answers to a finish (${revealLeftMs === null ? "still being played" : "in its reveal phase"})`,
+    );
+    await room.game.close();
+  }
+  const queued = await play(
+    {},
+    { ...won, score: null, extra: null, offline: { status: "queued", score: 90 } },
+  );
+  ok(queued.finish === null, "offline: there are none to give");
+  await queued.game.close();
+}
+
+/* ------------------------------------------------------------------ the shared buttons keep their own paint */
+
+{
+  const rules = readFileSync("src/styles.css", "utf8")
+    .split("\n")
+    .filter((line) =>
+      /\[data-puzzle-action[^{]*\{[^}]*(?:background|color|border-radius|box-shadow)/.test(line),
+    );
+  ok(
+    rules.length >= 2 && rules.every((line) => line.includes(":not(:where(.play-button))")),
+    `the app's rules for a puzzle's actions leave PlayButton and WordButton alone (${rules.length} rules)`,
+  );
 }
 
 /* ------------------------------------------------------------------ the box's figures */
