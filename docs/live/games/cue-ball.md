@@ -26,7 +26,8 @@ back on its spot. The white potted on the break gives the other player the white
 
 **Points** are solo's (`poolRev` 8 and 9), 0 to 200 for each player: 140 for your seven, 30 for the black, 30 for leaving
 yourself a next pot, less 10 a foul. The match decides the winner, not the points: a player who is ahead and then loses the
-black early has lost.
+black early has lost. The two scores are then stored the other way round, so the winner always has the higher (Joe, 24 December;
+`docs/live/server-plan.md` 2.7).
 
 ## What the phones draw
 
@@ -57,7 +58,7 @@ black early has lost.
 | club v casual | 5:05 | 20 | 18 | 0 |
 
 (The rest were lost on the black.) About 30 shots a match. Neither seat had a clear edge, nor the player who broke. In 9 of the
-160 the winner had fewer points. The bots are only scripted players: how long people take is for the phone test.
+160 the winner had scored fewer points, and would be stored with the higher score. The bots are only scripted players: how long people take is for the phone test.
 
 A match on the slowest test line sent at most 2,639 messages (154 billed requests) and wrote 111 rows; its record is about
 1,600 characters.
