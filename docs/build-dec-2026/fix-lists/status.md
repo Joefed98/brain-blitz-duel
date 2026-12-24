@@ -202,7 +202,7 @@ Verdicts:
 | B19 "‹ Play" back buttons | fixed | 420ed2417 |
 | B20 a lost session becomes a new guest | Joe's decision | the audit asks Joe to judge it on a phone |
 | B21 "Room's full" with no next step | rebuilt | `claude/rooms-lobby-build-dec24` (join) |
-| B22 rail lists Notifications when they are off | Joe's decision | `nav-check.ts:382` pins the six rows, so the line needs his yes; the old and new lines are in the sweep's report |
+| B22 rail lists Notifications when they are off | fixed | 2e4818487: hidden when off, shown when on (`nav-check`, Joe's yes 24 Dec) |
 | B23 "Challenge" button, nameless guest | still open | on the reveal; the name half is `claude/home-tabs-build-dec24` |
 | B24 Pull! at 0 says "Finished" | fixed | 56c1e18f2 |
 | B25 "Room" tab on a Daily's reveal | fixed | 56c1e18f2 |
