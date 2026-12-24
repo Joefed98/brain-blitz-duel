@@ -14,7 +14,8 @@ pictures' own boards, signed left and built right in each pair. Most visible fir
    the word games' colour rule (mint = solved). A run that is no word is coral, which no picture shows.
 4. **Wood**: the grain is drawn in code; the picture's rack grain is a little stronger and its groove edges rougher.
 5. **Clear and Done**: the shared Word button's plain lip; the picture's have a lighter 1 px outline. At 86% strength while they
-   can't be pressed (Done until every tile is placed); the picture draws them full. Decided (the shared button).
+   can't be pressed (Done until every tile is placed); the picture draws them full. Decided (the shared button). They stand 3 px higher than
+   the picture, to keep the app's 12 px clear of the foot of the screen.
 
 ## Win
 6. **Tiles in the air**: the picture carries four at once, leaning further (about 35°, squashed to 60% width), with a white spark
