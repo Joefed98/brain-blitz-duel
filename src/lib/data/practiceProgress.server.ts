@@ -54,6 +54,25 @@ export async function countPracticePlay(client: Db, playId: number): Promise<Res
   return { data: (data as unknown as PracticeRecordOutcome | null) ?? null, error };
 }
 
+/** One player's stored plays that count towards progress and were never counted (the count failed), oldest first. */
+export async function readUncountedPlays(
+  client: Db,
+  input: { userId: string; fromIso: string; toIso: string; limit: number },
+): Promise<Result<number[]>> {
+  const { data, error } = await client
+    .from("practice_plays")
+    .select("id")
+    .eq("user_id", input.userId)
+    .is("progress_counted_at", null)
+    .eq("example", false)
+    .eq("flagged", false)
+    .gte("created_at", input.fromIso)
+    .lt("created_at", input.toIso)
+    .order("created_at", { ascending: true })
+    .limit(input.limit);
+  return { data: (data ?? []).map((r) => r.id), error };
+}
+
 /** Every progress row of one player (bests and stars per game and level). */
 export async function readPracticeProgress(client: Db, userId: string): Promise<Result<PracticeProgressRow[]>> {
   const { data, error } = await client

@@ -152,30 +152,37 @@ export async function readLastRecordedOwner(client: Db, viewerId: string): Promi
   return { data: data?.[0]?.recorded_owner ?? null, error: e2 };
 }
 
-/** Claims a match for settling (playing → settling); true for exactly one caller. */
-export async function claimSettle(client: Db, matchId: string, finishedAt: string): Promise<Result<boolean>> {
+/** How long a claim to settle a match holds before another caller may take it over (the worker holding it stopped). */
+export const SETTLE_LEASE_S = 30;
+
+/**
+ * Claims a match for settling (public.mm_claim_settle): playing → settling, or a settling match whose claim has run
+ * out. The claim's time for exactly one caller, null for everyone else.
+ */
+export async function claimSettle(client: Db, matchId: string, finishedAt: string): Promise<Result<string | null>> {
+  const { data, error } = await client.rpc("mm_claim_settle", { p_match: matchId, p_finished_at: finishedAt, p_lease_seconds: SETTLE_LEASE_S });
+  return { data: typeof data === "string" ? data : null, error };
+}
+
+/** The settle went through: the result is stored and the match settled. False when it was not in settlement any more. */
+export async function markSettled(client: Db, matchId: string, result: Json, at: string): Promise<Result<boolean>> {
   const { data, error } = await client
     .from("mm_matches")
-    .update({ status: "settling", finished_at: finishedAt })
+    .update({ status: "settled", result, settled_at: at })
     .eq("id", matchId)
-    .eq("status", "playing")
+    .eq("status", "settling")
     .select("id");
   return { data: (data ?? []).length === 1, error };
 }
 
-/** The settle went through: the result is stored and the match settled. */
-export async function markSettled(client: Db, matchId: string, result: Json, at: string): Promise<Result<null>> {
+/** The settle failed: this caller's own claim goes back to playing, so the next call retries at once. */
+export async function releaseSettle(client: Db, matchId: string, claimedAt: string): Promise<Result<null>> {
   const { error } = await client
     .from("mm_matches")
-    .update({ status: "settled", result, settled_at: at })
+    .update({ status: "playing", settling_at: null })
     .eq("id", matchId)
-    .eq("status", "settling");
-  return { data: null, error };
-}
-
-/** The settle failed before W3a stored anything: back to playing so the next call retries. */
-export async function releaseSettle(client: Db, matchId: string): Promise<Result<null>> {
-  const { error } = await client.from("mm_matches").update({ status: "playing" }).eq("id", matchId).eq("status", "settling");
+    .eq("status", "settling")
+    .eq("settling_at", claimedAt);
   return { data: null, error };
 }
 
@@ -199,6 +206,12 @@ export async function claimRematch(client: Db, matchId: string, rematchId: strin
     .is("rematch_match_id", null)
     .select("id");
   return { data: (data ?? []).length === 1, error };
+}
+
+/** Lets a claimed rematch go (its match couldn't be made), so asking again makes it. */
+export async function releaseRematch(client: Db, matchId: string, rematchId: string): Promise<Result<null>> {
+  const { error } = await client.from("mm_matches").update({ rematch_match_id: null }).eq("id", matchId).eq("rematch_match_id", rematchId);
+  return { data: null, error };
 }
 
 /* ------------------------------------------------------------------ runs and uses */
@@ -381,7 +394,7 @@ export async function readDailyAttemptSource(client: Db, attemptId: string): Pro
     client.from("async_room_secrets").select("puzzles_private").eq("room_id", attempt.room_id).maybeSingle(),
     client.from("async_results").select("*").eq("attempt_id", attemptId),
   ]);
-  if (!room) return { data: null, error: e1 };
+  if (!room) return { data: null, error: e1 ?? e2 ?? e3 ?? null };
   const priv = Array.isArray(secrets?.puzzles_private) ? (secrets.puzzles_private as Record<string, unknown>[]) : [];
   return {
     data: {
@@ -399,7 +412,7 @@ export async function readDailyAttemptSource(client: Db, attemptId: string): Pro
 
 /** Undoes a claim no match was made for (a recorded run that couldn't be taken after all). */
 export async function releaseClaim(client: Db, userId: string, matchId: string): Promise<Result<null>> {
-  const { error } = await client.from("mm_queue").update({ match_id: null }).eq("user_id", userId).eq("match_id", matchId);
+  const { error } = await client.from("mm_queue").update({ match_id: null, claimed_at: null }).eq("user_id", userId).eq("match_id", matchId);
   return { data: null, error };
 }
 
