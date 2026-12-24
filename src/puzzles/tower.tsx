@@ -20,7 +20,7 @@ import { playCorrect, playWrong } from "@/lib/sound";
 
 import { soundCue, useSolveFx } from "./logicFx";
 import { animateArc } from "./logicMotion";
-import { gameFx } from "@/lib/fx/kit";
+import { gameFx, releaseGameFx } from "@/lib/fx/kit";
 import { MovePicture, MoveStrip, RevealFacts } from "./logicReveal";
 import { towerScatter, towerScatterDealt } from "@/lib/duel/towerScatter";
 import { scatterCode, scatterFramePeg, scatterRoute } from "@/lib/duel/towerScatterSolve";
@@ -99,7 +99,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
     `Moves ${replay.moves}${par ? ` | Par ${par}` : ""} | On gold ${replay.pegs[targetPeg]?.length ?? 0}/${discs}`,
   );
   /** The finish the board draws: a sunrise behind the tower on gold, or the sky cooling round the rings still off it. */
-  const end = useLookEnd("tower", { win: TOWER_WIN_MS, loss: TOWER_LOSS_MS }, { onWin: () => soundCue("tower.goldRipple"), onLoss: () => soundCue("tower.ringsDim") });
+  const end = useLookEnd("tower");
 
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): a shortest route worked out on the phone
   // from the public half (the stored route stays on the server), put on the board without sending it.
@@ -132,11 +132,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
     onSubmit(encodeTowerMoves(moves));
   }, [replay.solved, moves, locked, onSubmit]);
 
+  /** The top ring standing on a post (the stack lists its rings from the bottom up). */
+  const topRing = (peg: number) => Array.from(stageRef.current?.querySelectorAll(`[data-tower-post="${peg}"] .tw-stack > .tw-ring`) ?? []).at(-1);
+
   const reject = (peg: number) => {
     // The lifted ring bounces back up (the kit's "wrong" on the ring itself) and stays lifted; the smaller ring that
     // refused it gives a small shake too (both a short fade under reduced motion).
     gameFx("wrong", stageRef.current?.querySelector(".hanoi-lifted"), { silent: true });
-    gameFx("wrong", stageRef.current?.querySelector(`[data-tower-post="${peg}"] .tw-ring:not(.hanoi-lifted)`), { silent: true, noHaptic: true });
+    gameFx("wrong", topRing(peg), { silent: true, noHaptic: true });
     playWrong();
     soundCue("tower.illegal");
   };
@@ -147,14 +150,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
       if (!(replay.pegs[peg] ?? []).length) return;
       soundCue("tower.lift");
       setLifted(peg);
-      // A small lift on the post's top ring as it rises (the kit's pickUp; its own sound is the lift above).
-      gameFx("pickUp", stageRef.current?.querySelector(`[data-tower-post="${peg}"] .tw-ring`), { silent: true });
+      // A small lift on the ring in hand as it rises (the kit's pickUp; its own sound is the lift above), then its own bob.
+      requestAnimationFrame(() => {
+        const held = stageRef.current?.querySelector(".hanoi-lifted");
+        const rise = gameFx("pickUp", held, { silent: true });
+        const free = () => releaseGameFx(held);
+        rise?.finished.then(free, free);
+      });
       return;
     }
     if (lifted === peg) {
       // The lifted ring lowered back onto its own post (a light tap on the post).
       soundCue("tower.lower");
-      gameFx("tap", stageRef.current?.querySelector(`[data-tower-post="${peg}"] .tw-ring:not(.hanoi-lifted)`), { silent: true });
+      gameFx("tap", topRing(peg), { silent: true });
       setLifted(null);
       return;
     }
@@ -223,8 +231,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
         </>
       }
       actions={
-        <LookActions data-game-controls="actions" data-logic-dock="tower" className="gap-3">
-          <LookButton disabled={!canEdit} onPress={undo}>
+        <LookActions dock="tower" className="gap-3">
+          <LookButton tone="brick" disabled={!canEdit} onPress={undo}>
             Undo
             {/* towerRev 3: what an Undo costs (docs/gameplay/shared-puzzle-rules.md); the signed button says only Undo. */}
             {usesTowerAgreed(puzzle) ? (
@@ -233,7 +241,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
               </span>
             ) : null}
           </LookButton>
-          <LookButton disabled={!canEdit} onPress={reset}>
+          <LookButton tone="brick" disabled={!canEdit} onPress={reset}>
             Reset
           </LookButton>
         </LookActions>

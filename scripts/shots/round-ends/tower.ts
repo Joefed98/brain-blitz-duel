@@ -1,17 +1,10 @@
-import { decodeTowerMoves } from "../../../src/lib/duel/tower";
+import { all, at, but, half, tower } from "./_logicC";
 import type { Recipes } from "./recipe";
 
-const post = (n: number) => `[data-tower-post="${n}"]`;
-type Deal = { solution: string };
-
+/** The shortest route by taps on the posts; the loss stops three moves short as the clock runs out. */
 export default {
-  // The intro example's own shortest route, all but its last move already made; the last is tapped.
-  win: {
-    seed: (puzzle) => ({ towerMoves: decodeTowerMoves((puzzle as unknown as Deal).solution)!.slice(0, -1) }),
-    play: async ({ page, puzzle }) => {
-      const last = decodeTowerMoves((puzzle as unknown as Deal).solution)!.at(-1)!;
-      await page.locator(post(last.from)).click();
-      await page.locator(post(last.to)).click();
-    },
-  },
+  easy: at("easy", tower, half),
+  expert: at("expert", tower, half),
+  win: at("easy", tower, all),
+  "loss-clock": at("easy", tower, but(3)),
 } satisfies Recipes;
