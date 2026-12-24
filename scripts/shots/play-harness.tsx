@@ -18,6 +18,7 @@ interface BoxStill {
 }
 const BOXES: Record<string, () => Promise<ComponentType>> = {
   freekick: async () => (await import("../../src/puzzles/freekickBox")).FreekickBox,
+  downhill: async () => (await import("../../src/puzzles/downhillBox")).DownhillBox,
   racing: async () => (await import("../../src/puzzles/racingBox")).RacingBox,
 };
 function BoxOver() {

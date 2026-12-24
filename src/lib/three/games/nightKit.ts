@@ -130,7 +130,7 @@ function softTex(): CanvasTexture {
   }));
 }
 export function glow(color: string, size: number, op = 1, at?: V3, depth = true): Sprite {
-  const s = new Sprite(new SpriteMaterial({ map: softTex(), color, blending: AdditiveBlending, transparent: true, opacity: op, depthWrite: false, depthTest: depth, fog: false }));
+  const s = new Sprite(new SpriteMaterial({ map: typeof document === "undefined" ? null : softTex(), color, blending: AdditiveBlending, transparent: true, opacity: op, depthWrite: false, depthTest: depth, fog: false }));
   s.scale.set(size, size, 1);
   if (at) s.position.set(at[0], at[1], at[2]);
   return s;
@@ -252,7 +252,8 @@ const CW = 1.5, CH = 2.3;
 const SKIN = ["#8a5a3c", "#e2b190", "#c98f68", "#5b3a28", "#f0c5a4", "#b57b55"]; // design-lint-ignore: 3D game art (crowd)
 const HAIR = ["#1a1310", "#4a2f1c", "#22201f", "#8a6236", "#2b1c14"]; // design-lint-ignore: 3D game art (crowd)
 export interface Atlas {
-  target: WebGLRenderTarget;
+  /** What holds the picture: the render target it was photographed into, or a painted canvas. */
+  target: { texture: Texture; dispose(): void };
   poses: number;
   ways: number;
 }
@@ -432,7 +433,7 @@ export class Puffs {
   private readonly big = new Float32Array(PUFFS).fill(1);
   private next = 0;
   private due = 0;
-  constructor(colour: string, private readonly px: () => number, private readonly o: { hard?: boolean; op?: number } = {}) {
+  constructor(colour: string, private readonly px: () => number, private readonly o: { hard?: boolean; op?: number; snow?: boolean } = {}) {
     const g = new BufferGeometry();
     g.setAttribute("position", new BufferAttribute(this.pos, 3));
     g.setAttribute("look", new BufferAttribute(this.look, 3));
@@ -453,7 +454,7 @@ export class Puffs {
       for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
         const X = x / 64 - 1, Y = y / 64 - 1, r = Math.hypot(X, Y), v = fbm(n, x / 18 + 9, y / 18 + 4, 5), a = Math.max(0, Math.min(1, (1 - r) * 1.7)) * smooth(0.22, 0.62, v + (1 - r) * 0.28);
         const l = Math.max(0, Math.min(1, 0.6 + (v - fbm(n, x / 18 + 9.5, y / 18 + 3.5, 5)) * 3.4 - Y * 0.3));
-        d.data.set([lerp(150, 255, l), lerp(150, 255, l), lerp(156, 255, l), a * 255], (y * 128 + x) * 4);
+        d.data.set([lerp(o.snow ? 226 : 150, 255, l), lerp(o.snow ? 236 : 150, 255, l), lerp(o.snow ? 252 : 156, 255, l), a * 255], (y * 128 + x) * 4);
       }
       c.putImageData(d, 0, 0);
     });
@@ -461,7 +462,7 @@ export class Puffs {
       transparent: true, depthWrite: false, blending: NormalBlending,
       uniforms: { map: { value: t }, c: { value: new Color(colour) }, k: { value: 800 } },
       vertexShader: "attribute vec3 look; varying vec2 v; uniform float k; void main(){ v=look.yz; vec4 p=modelViewMatrix*vec4(position,1.); gl_PointSize=min(look.x*k*.62/-p.z,k*.3); gl_Position=projectionMatrix*p; }",
-      fragmentShader: "uniform sampler2D map; uniform vec3 c; varying vec2 v; void main(){ vec2 q=gl_PointCoord-.5; float a=v.y; q=mat2(cos(a),-sin(a),sin(a),cos(a))*q+.5; vec4 t=texture2D(map,q); gl_FragColor=vec4(c*t.rgb,t.a*v.x); }",
+      fragmentShader: "uniform sampler2D map; uniform vec3 c; varying vec2 v; void main(){ vec2 q=gl_PointCoord-.5; float a=v.y; q=mat2(cos(a),-sin(a),sin(a),cos(a))*q+.5; vec4 t=texture2D(map,q); " + (o.hard ? "gl_FragColor=vec4(c*mix(vec3(.66,.77,.95),vec3(1.),step(.38,fract(a*3.7))),t.a*v.x); }" : "gl_FragColor=vec4(c*t.rgb,t.a*v.x); }"),
     });
     this.points = new Points(g, m);
     this.points.frustumCulled = false;
