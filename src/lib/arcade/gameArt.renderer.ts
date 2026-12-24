@@ -34,6 +34,7 @@ const SPORTS_LOOKS: Partial<Record<string, { game: string; names: readonly strin
   bullseye: { game: "flightpath", names: ["field", "kit"] },
   bintoss: { game: "swish", names: ["room", "kit"] },
   alleyroll: { game: "ringer", names: ["cabinet", "kit"] },
+  puckrush: { game: "puckrush", names: ["table", "whole", "kit"] },
 };
 
 /** The face several games' canvas art names (gameArtFonts.css); asked for once, so it is ready before the round. */

@@ -268,6 +268,83 @@ export function roundEnd(name: string, def: { roundEnd?: unknown }, cases: reado
   roundEnd("Ringer", alleyRollPuzzle, [{ state: over(9, 1), want: "win" }, { state: over(5, 1), want: "last-ball" }, { state: over(5, 2), want: "clock" }]);
 }
 
+/* ---------------------------------------------------------------- Puck Rush */
+{
+  const P = await import("../src/lib/arcade/puckrush");
+  const { drawPuckRush, prNewView } = await import("../src/lib/arcade/puckrush.renderer");
+  const { prAt } = await import("../src/lib/arcade/puckrushView");
+  const L = await import("../src/lib/arcade/puckrushLook.renderer");
+  const { puckRushPuzzle } = await import("../src/puzzles/puckrush");
+  type S = import("../src/lib/arcade/puckrush").PrState;
+  const LEVELS = ["easy", "normal", "hard", "expert"] as const;
+  // every serve of a perfect run at each level: at rest, just struck, going in; and the end
+  const states: S[] = [];
+  for (const [i, l] of LEVELS.entries()) {
+    const at = new Map(P.prOracleEvents(i + 1, l, P.PUCKRUSH_REV_STICK).map((e) => [e.t, e]));
+    let s = P.prInit(i + 1, l, P.PUCKRUSH_REV_STICK);
+    while (!s.ended) {
+      const was = s;
+      s = P.prStep(s, at.get(s.tick + 1) ?? null);
+      if (s.phase !== was.phase || s.hits !== was.hits || s.ended) states.push(s);
+    }
+  }
+  const won = states.filter((s) => s.ended);
+  const view = prNewView();
+  const few = states.filter((s, i) => s.ended || i % 9 === 0);
+  pure("Puck Rush before its art", few, (ctx, s, size) => drawPuckRush(ctx, s, size, view));
+  await art("puckrush", 240_000);
+  pure("Puck Rush", few, (ctx, s, size) => drawPuckRush(ctx, s, size, view));
+  const tu = (v: number) => v / P.PR_U;
+  let off = 0;
+  let shots = 0;
+  for (const [size, reveal] of [[SCREENS[0], false], [SCREENS[1], false], [{ width: 820, height: 1128 }, false], [{ width: 390, height: 730 }, true]] as const) {
+    const sc = L.plScene(size, reveal);
+    /** The piece alone in the part of the picture it should be in, with 12 px to spare all round. */
+    const seen = (s: S, what: Parameters<typeof L.plLookAlone>[3], pts: { x: number; y: number }[]) => {
+      const [left, top] = [Math.floor(Math.min(...pts.map((p) => p.x))) - 12, Math.floor(Math.min(...pts.map((p) => p.y))) - 90];
+      const c = createCanvas((Math.ceil(Math.max(...pts.map((p) => p.x))) + 12 - left) * 2, (Math.ceil(Math.max(...pts.map((p) => p.y))) + 12 - top) * 2);
+      const g = c.getContext("2d");
+      g.scale(2, 2);
+      g.translate(-left, -top);
+      L.plLookAlone(g as unknown as Ctx, s, size, what, reveal);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3]! > 127) { b.x0 = Math.min(b.x0, left + x / 2); b.x1 = Math.max(b.x1, left + (x + 1) / 2); b.y0 = Math.min(b.y0, top + y / 2); b.y1 = Math.max(b.y1, top + (y + 1) / 2); }
+      return b;
+    };
+    // a round thing's outline: its circle on the glass, and the same circle at its rim's height
+    const ring = (x: number, y: number, r: number, h: number) => Array.from({ length: 96 }, (_, i) => prAt(sc.cam, x + r * Math.cos((i * Math.PI) / 48), y + r * Math.sin((i * Math.PI) / 48), i % 2 ? 0 : h));
+    const judge = (s: S, what: Parameters<typeof seen>[1], pts: { x: number; y: number }[], top = false) => {
+      const b = seen(s, what, pts);
+      const [x0, x1, y0, y1] = [Math.min(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.x)), Math.min(...pts.map((p) => p.y)), Math.max(...pts.map((p) => p.y))];
+      off = Math.max(off, Math.abs(b.x0 - x0), Math.abs(b.x1 - x1), Math.abs(b.y1 - y1));
+      if (top) off = Math.max(off, Math.abs(b.y0 - y0));
+      shots++;
+    };
+    for (const s of states.filter((_, i) => i % 5 === 0)) {
+      const rules = P.prDealOf(s).rules;
+      judge(s, "puck", ring(tu(s.x), tu(s.y), tu(P.PR_PR), 0.029), true);
+      judge(s, "stick", ring(tu(s.mx!), tu(s.my!), tu(P.PR3_TRIAL.stickR), 0.03));
+      judge(s, "keeper", ring(tu(s.kx), tu(P.PR_KY), tu(rules.keeperR), 0.02));
+      if (rules.pillars.length) judge(s, "pillars", rules.pillars.flatMap(([x, y]) => ring(tu(x), tu(y), tu(P.PR_PILLAR_R), 0.02)));
+      if (rules.bar) {
+        const x = tu(P.prBarX(P.prDealOf(s), s.tick));
+        const [y, half] = [tu(rules.bar.y), tu(rules.bar.half)];
+        const b = seen(s, "bar", [prAt(sc.cam, -0.9, y), prAt(sc.cam, 0.9, y - 0.05)]);
+        // the bar's place is its own clock's: judge its near side's width and its foot
+        const w = prAt(sc.cam, x + half, y - 0.03).x - prAt(sc.cam, x - half, y - 0.03).x;
+        off = Math.max(off, Math.abs(b.x1 - b.x0 - w) / 2, Math.abs(b.y1 - prAt(sc.cam, x, y - 0.03).y));
+        shots++;
+      }
+    }
+  }
+  ok(off <= 2, `Puck Rush bounds: ${shots} pucks, sticks, keepers, pillars and bars painted within ${off.toFixed(2)} px of the sim's`);
+  const end = won[1]!;
+  const rec = (out: number) => [...end.log.slice(0, 6), { ...end.log[6]!, out }];
+  const lost = (out: number, y: number) => ({ ...end, ended: 2, goals: 6, hitTick: end.readyTick + 5, y: Math.round(y * P.PR_U), my: Math.round(-0.9 * P.PR_U), log: rec(out) }) as S;
+  roundEnd("Puck Rush", puckRushPuzzle, [{ state: end, want: "win" }, { state: lost(P.PR_OUT_GOAL, 0), want: "clock" }, { state: lost(P.PR_OUT_SAVE, 0.6), want: "save" }, { state: lost(P.PR_OUT_SAVE, -1.5), want: "conceded" }]);
+}
+
 clearSportsSpritesForShots();
 console.log(failed ? `FAIL sports-looks: ${failed} failed` : "PASS sports-looks");
 process.exit(failed ? 1 : 0);

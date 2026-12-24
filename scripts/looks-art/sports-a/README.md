@@ -20,6 +20,11 @@ Ringer only: `blender/ringerapp.py` is the signed cabinet at the sim's own sizes
 `ringerapp.json`, whose bulbs and lamps are copied into `src/lib/arcade/ringerLookPlan.data.ts`. Run `blender/lmfix.py` on
 `ringerapp-lm.png` and `ringerapp-ring-lm.png`. Cut `plate` and `kit` at 620x900 and `tops` at 200x200, all at 2 dpr.
 
+Puck Rush only: `blender/puckapp.py` is the signed table with its goal at the sim's own width and no lamps in the hood (the
+app lights as many as the level asks for). Run `blender/lmfix.py` on `puckapp-lm.png`. Cut `plate` at 440x832 with
+`&cam=stick` and at 400x640 with `&cam=reveal`, and `kit` at 390x792, all at 4 dpr; the pieces are taken through the game's own cameras,
+whose numbers `scenes/puckapp.ts` copies from `src/lib/arcade/puckrushView.ts`.
+
 Licences: every model, texture and light is made by the mock-up's own Blender scripts, and nothing is AI-generated. Outside
 data, by game: Flightpath, none but the app's own Archivo typeface (SIL Open Font Licence 1.1);
-Swish, the same; Ringer, the same.
+Swish, the same; Ringer, the same; Puck Rush, none (its pictures carry no words).

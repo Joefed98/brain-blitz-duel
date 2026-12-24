@@ -6,10 +6,11 @@ import { createRoot } from "react-dom/client";
 
 import { PerformanceBoxContext, type PerformanceBox } from "@/components/roundEnd/performanceBox";
 import { FlightpathBox } from "@/components/puzzles/boxes/FlightpathBox";
+import { PuckRushBox } from "@/components/puzzles/boxes/PuckRushBox";
 import { RingerBox } from "@/components/puzzles/boxes/RingerBox";
 import { SwishBox } from "@/components/puzzles/boxes/SwishBox";
 
-const BOXES = { bullseye: FlightpathBox, bintoss: SwishBox, alleyroll: RingerBox } as const;
+const BOXES = { bullseye: FlightpathBox, bintoss: SwishBox, alleyroll: RingerBox, puckrush: PuckRushBox } as const;
 
 export function mountBox(game: keyof typeof BOXES, value: Omit<PerformanceBox, "button">): void {
   const area = document.querySelector<HTMLElement>("[data-game-stage] canvas")?.getBoundingClientRect();

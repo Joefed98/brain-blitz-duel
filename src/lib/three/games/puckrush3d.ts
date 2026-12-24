@@ -30,6 +30,7 @@ import {
 import {
   PR_TABLE, PUCKRUSH_FX, drawArena, drawPuckRushOverlay, prLiveView, prBarClock, prMalletAt, prPuckLift, prRailColour,
 } from "@/lib/arcade/puckrush.renderer";
+import { plSignedLook } from "@/lib/arcade/puckrushLook.renderer";
 import { prCamera } from "@/lib/arcade/puckrushView";
 import { createHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
@@ -295,7 +296,8 @@ export function puckRushViewOn(host: NonNullable<ReturnType<typeof createHost>>,
 }
 
 export const threeView: ThreeViewModule<PrState> = {
-  supports: () => true,
+  // Today's stamp wears the signed look (puckrushLook.renderer.ts); this view keeps the stamps before it.
+  supports: (state) => !plSignedLook(state),
   preload: () =>
     loadProps(PUCKRUSH_3D_URL).then(
       () => undefined,

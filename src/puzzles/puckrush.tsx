@@ -18,6 +18,11 @@ import { CardStill } from "@/components/puzzles/CardStill";
 import { puckRushSounds } from "@/lib/fx/gameSounds";
 import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 
+import { plLossCause, plSignedLook, plWon, PL_FINISH_MS, PUCKRUSH_LOOK_ART } from "@/lib/arcade/puckrushLook.renderer";
+import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { PuckRushBox } from "@/components/puzzles/boxes/PuckRushBox";
+
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /** The world the pointer maps into (the stage fills its slot; the renderer draws at the canvas's own size). */
@@ -26,6 +31,8 @@ export const PR_WORLD_H = 730;
 /** The finger's sideways speed for the spin is read over its last this many ms. */
 const FLICK_MS = 80;
 
+const LOOK_ART = { game: "puckrush", names: PUCKRUSH_LOOK_ART } as const;
+
 /** The intro still: a serve on its spot and the stick behind it, ready to strike. */
 function IntroExample() {
   const view = useMemo<PrView>(() => prNewView(), []);
@@ -33,6 +40,7 @@ function IntroExample() {
     <CardStill
       width={PR_WORLD_W}
       height={PR_WORLD_H}
+      art={LOOK_ART}
       draw={(ctx, size) => drawPuckRush(ctx, prStill(1, "normal", 40, PUCKRUSH_REV_DEALT), size, view)}
       caption="Slide the stick with your thumb and strike the puck: hit it off centre to angle it, faster to shoot harder."
     />
@@ -41,10 +49,6 @@ function IntroExample() {
 
 /** The footer's hint for the moment (the signed mockup's four): before the first shot, while aiming, the win, the loss. */
 type Hint = "start" | "aim" | "won" | "lost";
-const STICK_HINT: Partial<Record<Hint, string>> = {
-  start: "Slide the stick into the puck",
-  aim: "Hit it harder to shoot faster",
-};
 const HINT_TEXT: Record<Hint, string> = {
   start: "Drag down anywhere, let go to shoot",
   aim: "Flick sideways as you let go: spin",
@@ -53,7 +57,7 @@ const HINT_TEXT: Record<Hint, string> = {
 };
 
 /** The footer: the hint with its target mark, and the gold SPIN chip while the aimed shot carries spin. */
-function HintRow({ hint, spin, stick }: { hint: Hint; spin: boolean; stick: boolean }) {
+function HintRow({ hint, spin }: { hint: Hint; spin: boolean }) {
   const over = hint === "won" || hint === "lost";
   return (
     <div data-puckrush-hint={hint} data-game-controls="hint" className="flex h-[52px] shrink-0 items-center justify-center gap-2.5 px-4 text-center">
@@ -62,7 +66,7 @@ function HintRow({ hint, spin, stick }: { hint: Hint; spin: boolean; stick: bool
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--jz-gold-ink)" }} />
         </span>
       )}
-      <span className={`text-sm font-semibold ${over ? "text-foreground" : "text-muted-foreground"}`}>{(stick ? STICK_HINT[hint] : undefined) ?? HINT_TEXT[hint]}</span>
+      <span className={`text-sm font-semibold ${over ? "text-foreground" : "text-muted-foreground"}`}>{HINT_TEXT[hint]}</span>
       {hint === "aim" && spin ? (
         <span data-puckrush-spin="" className="shrink-0 rounded-full border px-2 py-0.5 text-xs font-extrabold" style={{ borderColor: "var(--jz-gold-ink)", color: "var(--jz-gold-ink)" }}>
           SPIN
@@ -96,25 +100,10 @@ function StickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     const art = puckRushArtGame(view, level, data?.puckRev);
     return { ...art, draw: (ctx: CanvasRenderingContext2D, s: PrState, size: { width: number; height: number }) => drawingLive(() => art.draw(ctx, s, size)) };
   }, [view, level, data?.puckRev]);
-  const [hint, setHint] = useState<Hint>("start");
-  const hintRef = useRef<Hint>("start");
-  const hintNow = useRef((s: PrState) => {
-    const h: Hint = s.ended === 1 ? "won" : s.ended === 2 ? "lost" : (s.hits ?? 0) > 0 ? "aim" : "start";
-    if (hintRef.current !== h) setHint((hintRef.current = h));
-  });
-  const sounds = useMemo(
-    () => () => {
-      const inner = puckRushSounds();
-      return {
-        frame: (s: PrState, running: boolean) => {
-          hintNow.current(s);
-          inner.frame(s, running);
-        },
-        stop: () => inner.stop(),
-      };
-    },
-    [],
-  );
+  const signed = plSignedLook({ rev: puckRevOf(data?.puckRev) });
+  useEffect(() => {
+    if (signed) preloadSportsSprites(LOOK_ART.game, LOOK_ART.names);
+  }, [signed]);
   useEffect(() => {
     prSetLiveView(view);
     return () => prSetLiveView(null);
@@ -172,10 +161,10 @@ function StickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       locked={locked}
       worldW={PR_WORLD_W}
       worldH={PR_WORLD_H}
-      endHoldMs={() => finishPlaqueHoldMs("puckrush")}
+      endHoldMs={(s) => (plWon(s) ? PL_FINISH_MS.win : PL_FINISH_MS.loss)}
       game={game}
       view3d="puckrush"
-      sounds={sounds}
+      sounds={puckRushSounds}
       checkpoint={prCheckpoint}
       interval={PR_CHECKPOINT_INTERVAL}
       encodeRun={encodePuckRushRun}
@@ -194,7 +183,6 @@ function StickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
         else if (held.current.delete(k) && !held.current.size) lifted.current = true;
         return true;
       }}
-      footer={() => <HintRow hint={hint} spin={false} stick />}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -348,7 +336,7 @@ function PullStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps
         view.drag = null;
         return true;
       }}
-      footer={() => <HintRow hint={hint} spin={spin} stick={false} />}
+      footer={() => <HintRow hint={hint} spin={spin} />}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -389,5 +377,11 @@ export const puckRushPuzzle: PuzzleDefinition = {
   Reveal,
   // A level other than Normal says what it changes on the intro (levelNotes.ts; the "?" help shows the same line).
   introLine: (puzzle) => levelNote("puckrush", puzzleLevel(puzzle)),
+  // The goal quota is the win; only the clock ends a run without it, so a loss shows what last set the player back.
+  roundEnd: arcadeRoundEnd<PrState>({
+    outcome: (s) => (plWon(s) ? { result: "win" } : { result: "loss", cause: plLossCause(s) }),
+    finishMs: PL_FINISH_MS,
+    Box: PuckRushBox,
+  }),
 };
 

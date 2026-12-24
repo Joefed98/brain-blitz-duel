@@ -9,7 +9,7 @@
  * (loc.x, loc.z, −loc.y). A 36 mm sensor fitted horizontally: the vertical field of view follows the field's aspect.
  */
 import { cameraMatrices, project, unproject, type CameraMatrices, type Vec3 } from "@/lib/three/projection";
-import { PR3_TRIAL, PR_U } from "./puckrush";
+import { PR3_TRIAL, PR_LIVE, PR_READY, PR_SERVE, PR_SERVE_TICKS, PR_U, PUCKRUSH_REV_STICK, type PrState } from "./puckrush";
 
 export interface PrCamSpec {
   loc: readonly [number, number, number];
@@ -94,4 +94,18 @@ export function prRing(cam: CameraMatrices, tx: number, ty: number, r: number, h
     out.push(prAt(cam, tx + r * Math.cos(a), ty + r * Math.sin(a), h));
   }
   return out;
+}
+
+/** The bar's clock as it is drawn: the sim's while a puck is in play; on puckRev 3 it glides on through the show, and into
+ *  its start as the next puck comes down. */
+export function prBarClock(s: PrState): number {
+  if (s.phase === PR_LIVE || s.phase === PR_READY) return s.tick - s.readyTick;
+  if (s.rev < PUCKRUSH_REV_STICK) return 0;
+  return s.phase === PR_SERVE ? Math.min(0, s.tick - s.phaseTick - PR_SERVE_TICKS) : s.tick - s.readyTick;
+}
+/** How high the puck is off the table (table units): puckRev 3 drops each serve onto its spot. */
+export function prPuckLift(s: PrState): number {
+  if (s.rev < PUCKRUSH_REV_STICK || s.phase !== PR_SERVE) return 0;
+  const k = Math.min(1, (s.tick - s.phaseTick) / PR_SERVE_TICKS);
+  return 0.5 * (1 - k * k);
 }
