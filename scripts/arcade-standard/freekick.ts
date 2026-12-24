@@ -10,6 +10,9 @@
  *
  * Changed on 22 Dec 2026 (the agreed gameplay, docs/gameplay/games/freekick.md): the entry follows the dealt stamp,
  * freekickRev 9; everything asserted about freekickRev 8 is still asserted on it (gameplayEntry).
+ *
+ * Since 23 Dec 2026 the entry follows freekickRev 10, the flick (scripts/sports-controls/freekick.ts); freekickRev 9's own
+ * assertions below it still hold the same way.
  */
 import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import { freekickStdParts, FREEKICK_REV_7 } from "../../src/lib/arcade/freekick";
@@ -29,7 +32,8 @@ import { fk8OracleRun } from "../freekick-v8-oracle";
 import { storedScoreFk8 } from "../freekick-v8-deal";
 import type { StdEntry, StdRun } from "./entry";
 import { gameplayEntry } from "../sports-gameplay/entry";
-import { proof } from "../sports-gameplay/freekick";
+import { proof as drawn } from "../sports-gameplay/freekick";
+import { proof } from "../sports-controls/freekick";
 
 const FULL = process.env["CHECKS_FULL"] === "1";
 const normal = FREEKICK_DEAL_V8.normal;
@@ -82,4 +86,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, before);
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(drawn, before));

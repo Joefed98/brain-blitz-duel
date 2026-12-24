@@ -21,8 +21,9 @@ import { dealPinned, setDealPin } from "./dealEra";
 import { freekickDealSeedV6 } from "./freekickDealV6.server";
 import { freekickDealSeedV7 } from "./freekickDealV7.server";
 import { freekickDealSeedV8 } from "./freekickDealV8.server";
-import { FREEKICK_REV_8, FREEKICK_REV_9 } from "@/lib/arcade/freekickV8";
+import { FREEKICK_REV_8, FREEKICK_REV_9, FREEKICK_REV_10 } from "@/lib/arcade/freekickV8";
 import { freekickDealSeed as freekickDealSeedV9 } from "./freekickDealV9.server";
+import { freekick10DealSeed } from "./freekickDealV10.server";
 import { HOMERUN_REV_6, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, hrLevelOf } from "@/lib/arcade/homerunInnings";
 import { homerunDealSeedV6 } from "./homerunDealV6.server";
 import { homerunDealSeedV7 } from "./homerunDealV7.server";
@@ -41,7 +42,7 @@ import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { MG_V6_ALL_FEATURES, MINIGOLF_HOLES_BANK_V6, type MinigolfHoleEntryV6 } from "./minigolfHolesBankV6.server";
 import { POOL_REV, POOL_REV_AGREED, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
-import { CURL6_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5 } from "@/lib/arcade/curling";
+import { CURL6_PAUSE_MS, CURL7_PAUSE_MS, CURLING_REV, CURLING_REV_V4, CURLING_REV_V5, CURLING_REV_V6 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
 import { CURLING_BANK_V5 } from "./curlingBankV5.server";
@@ -83,13 +84,15 @@ export function generateHomerun(level?: string | null): HomerunPuzzleData {
   return { type: "homerun", seed: homerunDealSeedV5(arcadeSeed(), l), homerunRev: HOMERUN_REV_DEALT, ...(l !== "normal" ? { level: l } : {}) };
 }
 
-/** Top Bins deals freekickRev 9 (22 Dec 2026, the agreed gameplay) at every level; before that freekickRev 8 (comebacks build 2, 18 Dec 2026), and freekickRev 6 (16 Nov 2026: rev 5 with Easy and Normal eased, Hard and Expert harder) from the level’s proved deal; rev 1–5 rounds replay on their own. */
+/** Top Bins deals freekickRev 10 (23 Dec 2026, natural controls) at every level; before that freekickRev 9 (22 Dec 2026, the agreed gameplay), freekickRev 8 (comebacks build 2, 18 Dec 2026), and freekickRev 6 (16 Nov 2026: rev 5 with Easy and Normal eased, Hard and Expert harder) from the level’s proved deal; rev 1–5 rounds replay on their own. */
 export function generateFreekick(level?: string | null): FreekickPuzzleData {
   if (dealPinned("sportsPreOverhaul")) return { type: "freekick", seed: freekickDealSeedV4(arcadeSeed()), freekickRev: 4 };
   const l = fkLevelOf(level);
   // Comebacks build 2 (18 Dec 2026): every level deals freekickRev 8 from its own proved deal (scripts/freekick-v8-deal.ts).
   // Checks written for rev 6 / 7 pin freekickPreV8. The agreed gameplay (22 Dec 2026) deals freekickRev 9 the same way
   // (scripts/sports-gameplay-deal.ts); checks written for rev 8 pin sportsPreGameplay.
+  // Natural controls (23 Dec 2026) deal freekickRev 10 from its own proved deal; checks written for rev 9 pin sportsPreControls.
+  if (!dealPinned("freekickPreV8") && !dealPinned("sportsPreGameplay") && !dealPinned("sportsPreControls")) return { type: "freekick", seed: freekick10DealSeed(l, arcadeSeed()), freekickRev: FREEKICK_REV_10, ...(l !== "normal" ? { level: l } : {}) };
   if (!dealPinned("freekickPreV8") && !dealPinned("sportsPreGameplay")) return { type: "freekick", seed: freekickDealSeedV9(l, arcadeSeed()), freekickRev: FREEKICK_REV_9, ...(l !== "normal" ? { level: l } : {}) };
   if (!dealPinned("freekickPreV8")) return { type: "freekick", seed: freekickDealSeedV8(arcadeSeed(), l), freekickRev: FREEKICK_REV_8, ...(l !== "normal" ? { level: l } : {}) };
   // D6 (23 Nov 2026): a level deals freekickRev 7 (the wall's players the lever, FK_LEVEL_SETTINGS_V7) from its own proved
@@ -298,7 +301,10 @@ export function generateCurling(level?: string | null): CurlingPuzzleData {
   // The agreed gameplay (curlRev 6, 22 Dec 2026): seeds proved on it; the red team's turns stop the player's clock.
   if (!dealPinned("sportsPreGameplay")) {
     const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
-    return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL6_PAUSE_MS };
+    // Natural controls (curlRev 7, 23 Dec 2026): the same seeds, since the same throw does the same on both; checks written for
+    // curlRev 6 pin sportsPreControls.
+    if (dealPinned("sportsPreControls")) return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV_V6, pauseMs: CURL6_PAUSE_MS };
+    return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL7_PAUSE_MS };
   }
   // curlRev 5 (the signed Sports redesign, Dec 2026: sweep taps and the red team's throws between yours): Normal deals
   // from its own bank (curlingBankV5.server.ts), Easy, Hard and Expert from theirs (curlingLevelBanksV5.server.ts), every

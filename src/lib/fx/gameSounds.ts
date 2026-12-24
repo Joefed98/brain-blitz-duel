@@ -79,7 +79,7 @@ import { POOL_DROP_MOUTH_TICKS } from "@/lib/arcade/pool.renderer";
 import { MG_AIM, MG_BALL_R, MG_ROLL, MG_STOP_V, MG_SWING, type MinigolfState } from "@/lib/arcade/minigolf";
 import { poolBlackOpen, POOL_AIM, POOL_CUE, POOL_MAX_V, POOL_MIN_V, POOL_ROLL, POOL_SPOTS, type PoolState } from "@/lib/arcade/pool";
 import { poolJawContact, POOL_FX_DROP_TICKS, POOL_FX_FLIGHT_TICKS } from "@/lib/arcade/poolFx";
-import { curlRedsLeftHouse, curlShotTeam, curlTakeouts, TEAM_MINE, type CurlingState } from "@/lib/arcade/curling";
+import { CURL_SLIDE, curlRedsLeftHouse, curlShotTeam, curlTakeouts, TEAM_MINE, type CurlingState } from "@/lib/arcade/curling";
 import { curlShortBy, NEAR_MISS_CM } from "@/lib/arcade/curlingFx";
 import { MINES_BOOM, type MinesState } from "@/lib/arcade/minesweeper";
 import { MINES_DEFUSE_TICKS } from "@/lib/arcade/minesweeperFx";
@@ -1764,7 +1764,8 @@ export function curlingSounds(): GameSounds<CurlingState> {
       beginFrame("curling", state);
       if (prev && state.tick < prev.tick) atRelease = null;
       const travelling = running && state.active >= 0;
-      loopCue("curling.slide", travelling, SURFACE_VOLUME);
+      // curlRev 7: from the push-off, as the hero slides out with the stone, through the release.
+      loopCue("curling.slide", travelling || (running && state.phase === CURL_SLIDE), SURFACE_VOLUME);
       // The brooms sound while strokes keep coming (curlRev 1's sweeps and curlRev 2's brushing either side alike):
       // on with a stroke, off a third of a second after the last one.
       if (state.sweeps > (prev?.sweeps ?? state.sweeps)) lastStroke = state.tick;

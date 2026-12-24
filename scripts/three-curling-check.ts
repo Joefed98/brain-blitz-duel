@@ -13,13 +13,19 @@
  *  3. The switch and loading: Curl Champ's view is a dynamic import from the engine's gate, off by default
  *     (THREE_ENGINE_GAMES), drawn for curlRev 5 only (older stamps keep the 2D renderer), the layout module never imports
  *     three.js, and three.js is imported only under src/lib/three/.
+ *  4. The cameras of the signed drawings (sports review-fix/curling, 23 Dec 2026), the same in the 2D view and the 3D one:
+ *     while aiming the house is at least half the screen wide, whole, above the start rail; the 2D view puts a point of
+ *     the ice where the 3D one does (aim and house to 0.01 px, behind the stone to 6 px near it); your running stone is
+ *     on the picture to where it stops, and the camera never jumps between two ticks of a throw.
  *
  *   bun scripts/three-curling-check.ts
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { THREE_ENGINE_GAMES } from "../src/config/threeConfig";
-import { CURL_AIM, CURL_INPUT_THROW, HOG_NEAR, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";
+import { CU, CURL_AIM, CURL_INPUT_THROW, CURLING_H_V5, CURLING_W, HOG_NEAR, HOUSE_R, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";
+import { curlProject, curlStateView } from "../src/lib/arcade/curling.renderer";
+import { CURL_RAIL_Z, curlPose } from "../src/lib/arcade/curlingView";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { THREE_VIEWS } from "../src/lib/three/gate";
 import { project } from "../src/lib/three/projection";
@@ -132,6 +138,68 @@ ok(measured > 5000, `enough stones measured (${measured})`);
   ok(strays.length === 0, `three.js is imported only under src/lib/three/ (${strays.join(", ") || "none outside"})`);
 }
 
+// ---------------------------------------------------------------- 4. the drawings' cameras
+{
+  const W = CURLING_W;
+  const H = CURLING_H_V5;
+  const start = curlingGameFor(6).init(1);
+  const aim = curlStateView(start);
+  const left = curlProject(-HOUSE_R, 0, aim);
+  const right = curlProject(HOUSE_R, 0, aim);
+  const share = (right.sx - left.sx) / W;
+  ok(share >= 0.5 && left.sx >= 0 && right.sx <= W, `aiming, the house is ${(share * 100).toFixed(1)}% of the screen wide, all of it on the screen`);
+  const rail = curlProject(0, HOG_NEAR - CURL_RAIL_Z * 100, aim).sy;
+  ok(curlProject(0, -HOUSE_R, aim).sy > 150 && curlProject(0, HOUSE_R, aim).sy < rail && rail < H - 80, `aiming, the house sits above the start rail (row ${rail.toFixed(0)} of ${H}), clear of the buttons`);
+  let gap = 0;
+  let near = 0;
+  let jump = 0;
+  let turn = 0;
+  let ticks = 0;
+  for (const w of witnesses) {
+    const game = curlingGameFor(5, w.level);
+    let s: CurlingState = game.init(w.seed);
+    let k = 0;
+    let last: ReturnType<typeof curlPose> | null = null;
+    while (!game.isOver(s)) {
+      let ev: ArcadeInputEvent | null = null;
+      if (s.phase === CURL_AIM && k < w.throws.length) {
+        const t = w.throws[k++]!;
+        ev = { t: s.tick + 1, k: CURL_INPUT_THROW, a: t[1]!, b: t[2]!, c: t[3]! * 2 + t[4]!, d: t[0]! };
+      }
+      s = game.step(s, ev);
+      const shot = curl3dShot(s);
+      const v = curlStateView(s);
+      const cam = curl3dCamera(s, W, H);
+      if (shot !== "throw") {
+        last = null;
+        if (s.tick % 20) continue;
+        for (const x of [-150, 0, 150]) for (const y of [-150, 0, 150, 400]) {
+          const a = curlProject(x, y, v);
+          const b = project(cam, curl3dPoint(x, y));
+          gap = Math.max(gap, Math.hypot(a.sx - b.x, a.sy - b.y));
+        }
+        continue;
+      }
+      ticks++;
+      const x = s.x[s.active]! / CU;
+      const y = s.y[s.active]! / CU;
+      const a = curlProject(x, y, v);
+      const b = project(cam, curl3dPoint(x, y));
+      near = Math.max(near, Math.hypot(a.sx - b.x, a.sy - b.y));
+      ok(a.sx > 0 && a.sx < W && a.sy > 0 && a.sy < H - 60, `${w.seed} (${w.level ?? "normal"}) tick ${s.tick}: the running stone is on the picture (${a.sx.toFixed(0)}, ${a.sy.toFixed(0)})`);
+      const pose = curlPose(s);
+      if (last) {
+        jump = Math.max(jump, Math.abs(pose.eye.x - last.eye.x), Math.abs(pose.eye.h - last.eye.h));
+        turn = Math.max(turn, Math.abs(pose.eye.z - last.eye.z));
+      }
+      last = pose;
+    }
+  }
+  ok(gap < 0.01, `aiming and from overhead the 2D view and the 3D one put the ice in the same place (${gap.toFixed(4)} px apart at most)`);
+  ok(near < 6, `behind the running stone they put it in the same place (${near.toFixed(1)} px apart at most, ${ticks} ticks)`);
+  ok(jump < 0.06 && turn < 0.3, `the camera never jumps in a throw (at most ${(jump * 100).toFixed(1)} cm a tick across or up, ${(turn * 100).toFixed(1)} cm along)`);
+  console.log(`  cameras: house ${(share * 100).toFixed(1)}% wide, rail row ${rail.toFixed(0)}, 2D to 3D ${gap.toFixed(4)} px (throw ${near.toFixed(1)} px), at most ${(jump * 100).toFixed(1)} cm across and ${(turn * 100).toFixed(1)} cm along a tick`);
+}
 
 if (failures.length) {
   for (const f of failures.slice(0, 30)) console.log(`FAIL: ${f}`);

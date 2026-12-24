@@ -950,15 +950,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { speed: [170, 210], catchR: 6, pulse: true, reverse: true, rings: 2, pin: true, dead: false, guide: false, oppose: true } },
     },
   },
-  // Swish (binRev 11, 22 Dec 2026; docs/arcade-standard/bintoss.md "binRev 11"): items a set-up, glass, the aim guide's
-  // length and what each throw adds ("m" an item moves, "b" the bucket moves, "d" a two-item call). A mirror of
-  // SW11_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own; sports-gameplay-check proves the two match). Each
-  // level deals from its own proved deal (swishDealV11.server.ts).
+  // Swish (binRev 12, 23 Dec 2026; docs/arcade-standard/bintoss.md "binRev 12"): items a set-up, glass, what each throw
+  // adds ("m" an item moves, "b" the bucket moves, "d" a two-item call) and how exact a flick must be (screen degrees ×10
+  // and speed %, each way). A mirror of SW12_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own;
+  // sports-controls-check proves the two match). Each level deals from its own proved deal (swishDealV12.server.ts).
   bintoss: {
     levels: {
-      easy: { settings: { items: 1, glass: false, guide: 90, plan: ["", "", "", "", "", "", "", "", "", ""] } },
-      hard: { settings: { items: 3, glass: true, guide: 14, plan: ["md", "bd", "mb", "md", "bd", "mb", "md", "bd", "mb", "md"] } },
-      expert: { settings: { items: 3, glass: true, guide: 0, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"] } },
+      easy: { settings: { items: 1, glass: false, plan: ["", "", "", "", "", "", "", "", "", ""], room: { angle: 40, speed: 10 } } },
+      hard: { settings: { items: 3, glass: true, plan: ["md", "bd", "mb", "md", "bd", "mb", "md", "bd", "mb", "md"], room: { angle: 30, speed: 8 } } },
+      expert: { settings: { items: 3, glass: true, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"], room: { angle: 25, speed: 7 } } },
     },
   },
   // Flightpath (bullRev 11, 22 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 11"): the steady window (ticks), the
@@ -995,15 +995,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { flight: { 0: [27, 29], 1: [37, 40], 3: [51, 55] }, balls: 9, winContact: 4, winPower: 2, perfect: 1, bend: 1600, reach: 1650, ballOff: [5, 17], runsFull: 10, homersFull: 10, streakFull: 6, eyeFull: 5 } },
     },
   },
-  // Top Bins (the agreed gameplay, 22 Dec 2026, freekickRev 9; before it D6's freekickRev 7): the players in the wall the
+  // Top Bins (natural controls, 23 Dec 2026, freekickRev 10; before it the agreed gameplay's 9 and D6's 7): the players in the wall the
   // lever, with the keeper (reaction, speed, lean, shots read), the corner targets' size, the wind, the rain, the pass's ring
-  // and window, and how far out and wide the kicks are. A mirror of FK9_LEVEL_SETTINGS in src/lib/arcade/freekickV8.ts
-  // (d6-sports-levels-check proves the two match). Each level deals from its own proved deal (freekickDealV9.server.ts).
+  // and window, and how far out and wide the kicks are. A mirror of FK10_LEVEL_SETTINGS in src/lib/arcade/freekickV8.ts
+  // (sports-controls-check proves the two match). Each level deals from its own proved deal (freekickDealV10.server.ts).
   freekick: {
     levels: {
-      easy: { settings: { wall: [3, 3], jumpers: 4, late: false, hoopR: 650, react: 22, speed: 22, lean: 0, reads: 0, curlPermille: 1000, wind: 0, ring: 84, window: 14, defender: false, feint: false, near: 17000, far: 22000, across: 4500 } },
-      hard: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 480, react: 14, speed: 32, lean: 1300, reads: 2, curlPermille: 600, wind: 300, ring: 66, window: 8, defender: true, feint: true, near: 19000, far: 26000, across: 7000 } },
-      expert: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 420, react: 13, speed: 34, lean: 1400, reads: 2, curlPermille: 600, wind: 450, ring: 60, window: 6, defender: true, feint: true, near: 20000, far: 27000, across: 8000 } },
+      easy: { settings: { wall: [3, 3], jumpers: 4, late: false, hoopR: 650, react: 24, speed: 46, lean: 0, reads: 0, curlPermille: 1000, wind: 0, ring: 84, window: 14, defender: false, feint: false, near: 17000, far: 22000, across: 4500 } },
+      hard: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 480, react: 17, speed: 60, lean: 1300, reads: 2, curlPermille: 600, wind: 300, ring: 66, window: 8, defender: true, feint: true, near: 19000, far: 26000, across: 7000 } },
+      expert: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 420, react: 15, speed: 66, lean: 1400, reads: 2, curlPermille: 600, wind: 450, ring: 60, window: 6, defender: true, feint: true, near: 20000, far: 27000, across: 8000 } },
     },
   },
   // Cue Ball (the Sports overhaul's stage 3, 15 Nov 2026; docs/arcade-standard/pool.md "Levels"): the same layouts and
@@ -1090,15 +1090,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { reds: 2, thrown: 3, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
     },
   },
-  // Downhill (Dec 2026, downhillRev 1; downhillRev 2 since 22 Dec 2026, the race; docs/arcade-standard/downhill.md "Levels"):
-  // the lever is the gates' width (124 / 100 (Normal) / 86 / 76 px), the course and the skis with it, and the runs of close
-  // gates to link turns through (0 / 1 (Normal) / 2 / 3). Plain data mirroring the sim's DOWNHILL_LEVELS_V2
-  // (downhill-check proves they agree); each level deals from its own proved bank (downhillDealV2.server.ts), every seed at 200.
+  // Downhill (Dec 2026, downhillRev 3 since 23 Dec 2026, the long mountain; docs/arcade-standard/downhill.md "Levels"): one
+  // hill length and drop for all; the levers are the number of gates (40 / 48 (Normal) / 54 / 60), their width (132 / 112
+  // (Normal) / 98 / 88 px), the skis' speed, and the runs of close gates to link turns through (0 / 2 (Normal) / 4 / 6). Plain
+  // data mirroring the sim's DOWNHILL_LEVELS_V3 (sports-controls-check proves they agree); each level deals from its own
+  // proved bank (downhillDealV3.server.ts), every seed at 200.
   downhill: {
     levels: {
-      easy: { settings: { gateW: 124, swing: [40, 105], spacing: [310, 370], goldOff: [26, 44], grav: 7, top: 1152, lat: 832, turn: 89, carve: 20, parSpeed: 1130, push: 96, tuckTop: 1376, tuckTurn: 49, links: 0, linkSpacing: [310, 370], linkSwing: [40, 105] } },
-      hard: { settings: { gateW: 86, swing: [76, 150], spacing: [250, 310], goldOff: [32, 56], grav: 9, top: 1408, lat: 896, turn: 83, carve: 24, parSpeed: 1240, push: 112, tuckTop: 1688, tuckTurn: 46, links: 2, linkSpacing: [205, 230], linkSwing: [50, 80] } },
-      expert: { settings: { gateW: 76, swing: [84, 156], spacing: [235, 295], goldOff: [30, 50], grav: 10, top: 1440, lat: 960, turn: 89, carve: 24, parSpeed: 1260, push: 112, tuckTop: 1728, tuckTurn: 49, links: 3, linkSpacing: [190, 215], linkSwing: [54, 84] } },
+      easy: { settings: { gates: 40, gateW: 132, swing: [90, 210], spacing: [760, 920], goldOff: [0, 0], links: 0, linkSpacing: [760, 920], linkSwing: [90, 210], grav: 10, top: 1660, lat: 1088, turn: 64, carve: 18, push: 144, tuckTop: 1880, tuckTurn: 34, parSpeed: 0, parPace: 928 } },
+      hard: { settings: { gates: 54, gateW: 98, swing: [140, 280], spacing: [590, 730], goldOff: [0, 0], links: 4, linkSpacing: [430, 500], linkSwing: [104, 176], grav: 11, top: 2200, lat: 1376, turn: 78, carve: 18, push: 176, tuckTop: 2480, tuckTurn: 42, parSpeed: 0, parPace: 1010 } },
+      expert: { settings: { gates: 60, gateW: 88, swing: [150, 270], spacing: [550, 680], goldOff: [0, 0], links: 6, linkSpacing: [400, 460], linkSwing: [110, 180], grav: 13, top: 2500, lat: 1536, turn: 96, carve: 17, push: 192, tuckTop: 2800, tuckTurn: 54, parSpeed: 0, parPace: 1082 } },
     },
   },
 };

@@ -47,6 +47,13 @@ export const SW_MARK = 10;
  */
 export const BINTOSS_REV_ROUTE = 11;
 
+/**
+ * Natural controls (binRev 12, 23 Dec 2026, docs/gameplay/games/bintoss.md): the player taps the objects in the world to
+ * call them and flicks the ball. A throw's event is the flick itself (its direction on the screen and its speed), and
+ * the sim turns it into the throw (sw12Throw). The booth, items, flight and scoring are binRev 11's; there is no aim line.
+ */
+export const BINTOSS_REV_FLICK = 12;
+
 export type SwLevel = "easy" | "normal" | "hard" | "expert";
 export const SW_LEVEL_NAMES: readonly SwLevel[] = ["easy", "normal", "hard", "expert"];
 export const SW_LEVEL_INDEX: Readonly<Record<SwLevel, number>> = { easy: 0, normal: 1, hard: 2, expert: 3 };
@@ -99,16 +106,42 @@ export const SW11_LEVELS: Readonly<Record<SwLevel, Sw11LevelSettings>> = {
   expert: { items: 3, glass: true, guide: 0, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"] },
 };
 
+/* ---- binRev 12's Trial values, for Joe's tuning, all here. ---- */
+
+/** A flick at this speed (1/1000 play-area widths a second) lands SW12_PACE × its 3/8 power: 10% faster throws about 4% harder. */
+export const SW12_PACE = 42;
+/** The slowest and fastest flick that counts (a slower lift throws nothing), and the widest angle off straight up (65536ths). */
+export const SW12_SPEED_MIN = 600;
+export const SW12_SPEED_MAX = 16000;
+export const SW12_DIR_MAX = 14000;
+
+export interface Sw12LevelSettings {
+  items: 1 | 2 | 3;
+  glass: boolean;
+  /** As SW11_LEVELS' plan: what each throw adds. */
+  plan: readonly string[];
+  /** How exact a flick must be: every call offered is sunk by flicks this far either side (screen degrees ×10, speed %). */
+  room: { angle: number; speed: number };
+}
+
+export const SW12_LEVELS: Readonly<Record<SwLevel, Sw12LevelSettings>> = {
+  easy: { items: 1, glass: false, plan: SW11_LEVELS.easy.plan, room: { angle: 40, speed: 10 } },
+  normal: { items: 2, glass: true, plan: SW11_LEVELS.normal.plan, room: { angle: 35, speed: 9 } },
+  hard: { items: 3, glass: true, plan: SW11_LEVELS.hard.plan, room: { angle: 30, speed: 8 } },
+  expert: { items: 3, glass: true, plan: SW11_LEVELS.expert.plan, room: { angle: 25, speed: 7 } },
+};
+
 /** The settings a throw's set-up is dealt with. */
 function throwSettings(level: SwLevel, n: number, rev: number): SwLevelSettings {
   if (rev < BINTOSS_REV_ROUTE) return SW_LEVELS[level];
-  const L = SW11_LEVELS[level];
+  const L = rev >= BINTOSS_REV_FLICK ? { ...SW12_LEVELS[level], guide: 0 } : SW11_LEVELS[level];
   const adds = L.plan[n] ?? "";
   return { items: L.items, glass: L.glass, moving: adds.includes("m"), cart: adds.includes("b"), combos: adds.includes("d"), guide: L.guide };
 }
 
 /** The aim guide's length at a level (display only). */
 export function swGuideTicks(rev: number | undefined, level: SwLevel): number {
+  if ((rev ?? 0) >= BINTOSS_REV_FLICK) return 0;
   return (rev ?? 0) >= BINTOSS_REV_ROUTE ? SW11_LEVELS[level].guide : SW_LEVELS[level].guide;
 }
 
@@ -142,6 +175,32 @@ export const SW_CALL_MAX = 4;
 export const SW_INPUT_RANGES: readonly InputRange[] = [
   inputRange(SW_INPUT_THROW, [-SW_V_MAX, SW_V_MAX], [SW_VZ_MIN, SW_V_MAX], [0, SW_CALL_MAX]),
 ];
+
+/** binRev 12's throw: the flick's direction (65536ths, 0 straight up the screen, right +), its speed, and the call. */
+export const SW_INPUT_FLICK = 4;
+export const SW12_INPUT_RANGES: readonly InputRange[] = [
+  inputRange(SW_INPUT_FLICK, [-SW12_DIR_MAX, SW12_DIR_MAX], [SW12_SPEED_MIN, SW12_SPEED_MAX], [0, SW_CALL_MAX]),
+];
+/** Ticks from the hand to the rim's height coming down with nothing in the way (swishLayout's SW_RIM_TICKS). */
+export const SW12_RIM_TICKS = 72;
+/**
+ * The booth camera, as the sim needs it: a point at the rim's height z up the deck stands off the ball's column on the
+ * screen by its x over (z × SW12_SIGHT_Z/1024 − SW12_SIGHT_0), for each px up. So a flick at a thing throws at that thing.
+ */
+export const SW12_SIGHT_Z = 346;
+export const SW12_SIGHT_0 = 3961;
+
+/** The pace on the deck a flick throws with. */
+export function sw12Throw(dir: number, speed: number): { vx: number; vz: number } {
+  const a = clampInt(dir, -SW12_DIR_MAX, SW12_DIR_MAX);
+  const v = clampInt(speed, SW12_SPEED_MIN, SW12_SPEED_MAX);
+  // speed^(3/8) in 1/65536, by three integer square roots.
+  const p = isqrt(isqrt(isqrt(v * v * v * 1024) * 2097152) * 524288);
+  const vz = clampInt(Math.trunc((p * SW12_PACE) / 65536), SW_VZ_MIN, SW_V_MAX);
+  const reach = Math.trunc((vz * SW12_RIM_TICKS * SW12_SIGHT_Z) / 1024) - SW12_SIGHT_0;
+  const vx = Math.trunc((Math.max(0, reach) * isin(a & 0xffff)) / (icos(a & 0xffff) * SW12_RIM_TICKS));
+  return { vx: clampInt(vx, -SW_V_MAX, SW_V_MAX), vz };
+}
 
 /* ================================ Items ================================= */
 
@@ -713,10 +772,11 @@ function landThrown(s: SwState): SwState {
 export function swStep(state: SwState, input: ArcadeInputEvent | null): SwState {
   if (state.ended) return state;
   let s: SwState = { ...state, tick: state.tick + 1 };
-  if (input && input.k === SW_INPUT_THROW) {
+  if (input && input.k === ((s.rev ?? 0) >= BINTOSS_REV_FLICK ? SW_INPUT_FLICK : SW_INPUT_THROW)) {
     s.acted = 1;
     if (s.phase === SW_READY && s.throwIndex < SW_THROWS) {
-      const ball = swLaunch(input.a, input.b);
+      const flick = input.k === SW_INPUT_FLICK ? sw12Throw(input.a, input.b) : { vx: input.a, vz: input.b };
+      const ball = swLaunch(flick.vx, flick.vz);
       const call = clampInt(input.c, 0, SW_CALL_MAX);
       s = { ...s, phase: SW_FLY, phaseTick: s.tick, ball, call: call <= s.setups[s.throwIndex]!.calls.length ? call : 0, dropped: 0 };
     }
@@ -776,6 +836,8 @@ export const SW11_STD_SPEC: StdSpec = {
     },
   ],
 };
+/** binRev 12 pays exactly as binRev 11 does. */
+export const SW12_STD_SPEC: StdSpec = { ...SW11_STD_SPEC, rev: BINTOSS_REV_FLICK };
 export const SW11_BAND_CURVE = bandCurve([0, SW11_FULL], [0, SW11_FULL]);
 
 /** What throw n's basket pays on binRev 11 (0 for a miss). */
@@ -812,7 +874,7 @@ export function swTotals(s: Pick<SwState, "throws">): { baskets: number; bank: n
 
 export function swStdParts(state: SwState): StdPart[] {
   const t = swTotals(state);
-  if ((state.rev ?? 0) >= BINTOSS_REV_ROUTE) return [stdPart(SW11_STD_SPEC, "core", stdLine(SW11_FULL, sw11Points(state), SW11_FULL), `${t.baskets} in, ${t.called} called`)];
+  if ((state.rev ?? 0) >= BINTOSS_REV_ROUTE) return [stdPart((state.rev ?? 0) >= BINTOSS_REV_FLICK ? SW12_STD_SPEC : SW11_STD_SPEC, "core", stdLine(SW11_FULL, sw11Points(state), SW11_FULL), `${t.baskets} in, ${t.called} called`)];
   const all = t.throws >= SW_THROWS && t.baskets >= SW_THROWS;
   return [
     stdPart(SW_STD_SPEC, "core", stdEach(t.baskets, SW_BASKET, SW_CORE_MAX), `${t.baskets} / ${SW_THROWS} baskets`),
@@ -859,7 +921,7 @@ export function swishGame(level: SwLevel = "normal", rev: number = BINTOSS_REV_C
       isOver: (s) => (s as SwState).ended !== 0,
       score: (s) => swScore(s as SwState),
       draw: () => {},
-      inputRanges: SW_INPUT_RANGES,
+      inputRanges: rev >= BINTOSS_REV_FLICK ? SW12_INPUT_RANGES : SW_INPUT_RANGES,
     };
     if (games.size > 64) games.clear();
     games.set(key, g);

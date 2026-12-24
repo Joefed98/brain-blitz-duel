@@ -1556,12 +1556,12 @@ const alleyRollSummary: SummaryBuilder = (result) => {
 const downhillSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const secs = (ticks: number) => `${(Math.floor(ticks / 6) / 10).toFixed(1)} s`;
-  // downhillRev 2 (22 Dec 2026): the adjusted time, and how many gates it carries a second for.
+  // downhillRev 2 (22 Dec 2026): the adjusted time, and how many gates it carries a second for (two each on downhillRev 3).
   if (n("downhillRev") >= 2) {
     const missed = n("missed");
     return {
       summary: result.extra?.["finished"] ? `Down in ${secs(n("raceTime"))} (par ${secs(n("par"))})` : `Course ${n("part_core")} of 150, out of time`,
-      detail: [missed === 0 ? "No gate missed" : `${missed} gate${missed === 1 ? "" : "s"} missed${result.extra?.["finished"] ? `, ${missed} s added` : ""}`, ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} hit`] : [])],
+      detail: [missed === 0 ? "No gate missed" : `${missed} gate${missed === 1 ? "" : "s"} missed${result.extra?.["finished"] ? `, ${missed * (n("downhillRev") >= 3 ? 2 : 1)} s added` : ""}`, ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} hit`] : [])],
     };
   }
   return {

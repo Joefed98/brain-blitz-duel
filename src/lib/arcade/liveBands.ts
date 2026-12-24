@@ -29,7 +29,7 @@ import { RALLY_V17_BAND_CURVE, RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "./rall
 import { SNAKE_REV_STRICT } from "./snake";
 import { SNAKE_LOOPS_STD_SPEC, SNAKE_REV_LOOPS, SNAKE_V18_BAND_CURVE } from "./snakeLoops";
 import { BINTOSS_REV_STRICT } from "./binToss";
-import { BINTOSS_REV_ROUTE, SW11_BAND_CURVE, SW11_STD_SPEC } from "./swish10";
+import { BINTOSS_REV_FLICK, SW11_BAND_CURVE, SW12_STD_SPEC } from "./swish10";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
 import { SKYLINE_REV_PAIRS, SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V15, SKYLINE_V15_BAND_CURVE } from "./skyline";
@@ -53,7 +53,7 @@ import { BULLSEYE_REV_SETS, FP11_BAND_CURVE, FP11_STD_SPEC } from "./flight10";
 import { PIN_CALL_STD_V13, PIN_REV_PLUNGER, PIN_V11_BAND_CURVE } from "./pinballCalls";
 import { PIN_REV_STRICT } from "./pinball";
 import { HOMERUN_REV_9, HOMERUN_STD_SPEC_V9, HOMERUN_V8_BAND_CURVE } from "./homerun";
-import { FREEKICK_REV_9, FREEKICK_V9_BAND_CURVE, FREEKICK_V9_STD_SPEC } from "./freekickV8";
+import { FREEKICK_REV_10, FREEKICK_V9_BAND_CURVE, FREEKICK_V10_STD_SPEC } from "./freekickV8";
 import { BASTION_REV_VALLEY, BASTION_STD_SPEC_V8 } from "./bastionValley";
 import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from "./freekick";
@@ -174,7 +174,7 @@ export const LIVE_BANDS = {
   // snakeRev 18 (22 Dec 2026, the bright tail and its loops): stars 140, gold stars 40, enclosed stars 20.
   snake: { field: "snakeRev", rev: SNAKE_REV_LOOPS, curve: SNAKE_V18_BAND_CURVE, strictRev: SNAKE_REV_STRICT, std: SNAKE_LOOPS_STD_SPEC },
   // Swish (binRev 11, 22 Dec 2026, the agreed gameplay): each basket pays for its route; one part.
-  bintoss: { field: "binRev", rev: BINTOSS_REV_ROUTE, curve: SW11_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: SW11_STD_SPEC },
+  bintoss: { field: "binRev", rev: BINTOSS_REV_FLICK, curve: SW11_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: SW12_STD_SPEC },
   snip: { field: "snipRev", rev: SNIP_REV_EXPAND, curve: SNIP_V11_BAND_CURVE, strictRev: SNIP_REV_STRICT },
   // hoverRev 10 (the arcade scoring standard): the core, barriers on one straight line to 120; the features add 80 (the help says so).
   // hoverRev 12 (D5, 23 Nov 2026): the same five parts on fitted lines; the core full at HOVER_V12_FIT.coreAt barriers.
@@ -261,7 +261,7 @@ export const LIVE_BANDS = {
   // homerunRev 7 since 18 Dec 2026 (comebacks build 2): runs 100 (straight to 10), home runs 30, gap hits 30, balls taken 20, perfect hits 20.
   homerun: { field: "homerunRev", rev: HOMERUN_REV_9, curve: HOMERUN_V8_BAND_CURVE, std: HOMERUN_STD_SPEC_V9, born: true },
   // freekickRev 8 since 18 Dec 2026 (comebacks build 2): goals 100 (straight to 8), top bins 40, under the wall 20, pass 25, five in a row 15.
-  freekick: { field: "freekickRev", rev: FREEKICK_REV_9, curve: FREEKICK_V9_BAND_CURVE, std: FREEKICK_V9_STD_SPEC, born: true },
+  freekick: { field: "freekickRev", rev: FREEKICK_REV_10, curve: FREEKICK_V9_BAND_CURVE, std: FREEKICK_V10_STD_SPEC, born: true },
   // Apex deals racingRev 4 since 15 Nov 2026 (three named circuits; pace against each circuit's par).
   // D6 (23 Nov 2026): racingRev 5, rev 4's play on the realistic elite's par pace and four clean sectors.
   // 22 Dec 2026: racingRev 6, the race and its finish time (150 + 50).
@@ -314,7 +314,7 @@ export const LIVE_BANDS = {
   blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_CASCADE, curve: stdCoreCurve(BF_CASCADE_SPEC), std: BF_CASCADE_SPEC, born: true },
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
   // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40);
-  // downhillRev 2 since 22 Dec 2026 (the race: course 150, time 50).
+  // downhillRev 2 since 22 Dec 2026 (the race: course 150, time 50); 3 since 23 Dec 2026 (the long mountain, the same parts).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
   // Slipstream (slipstreamRev 2, 22 Dec 2026; born on the standard at slipstreamRev 1): the race 150, its finish time 50.
   slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V2_STD_SPEC), std: SLIPSTREAM_V2_STD_SPEC, born: true },

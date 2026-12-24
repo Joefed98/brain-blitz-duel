@@ -14,7 +14,8 @@
  */
 import { MeshBasicMaterial, SpriteMaterial } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { DH_GATES, DH_LEAN_MAX, downhillClock, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
+import { DH_GATES, DH_LEAN_MAX, downhillClock, downhillGatePassed, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
+import { DV_FLAT, dvHill, type DvHill } from "@/lib/arcade/downhillView";
 import { repaintBeyondFrom } from "@/lib/arcade/downhill.renderer";
 import { drawDownhillHud, DH_HUD_H, DH_HUD_W, type HudFinish } from "@/lib/arcade/downhillHud.renderer";
 import { createHost, type ThreeHost } from "../host";
@@ -46,6 +47,7 @@ import {
   buildPushRing,
   buildRevealLine,
   confettiFx,
+  cullMountain,
   P,
   poseMix,
   skiTracks,
@@ -78,7 +80,10 @@ export function downhillPose(s: Readonly<DownhillState>, tuckEase: number): { w:
 }
 
 /** Where his head is in the scene for a state in play (for the words over him). */
-const headAt = (x: number, s: number, tuck: number) => dh3dP(x, s, lerp(1.8, 1.2, tuck));
+const headAt = (x: number, s: number, tuck: number, hill: DvHill) => dh3dP(x, s, lerp(1.8, 1.2, tuck), hill);
+/** How far down the hill the far snow is measured for the range behind it, and how far off the range stands (m). */
+const FAR_SNOW = 240;
+const RANGE_M = 720;
 
 class DownhillView implements ThreeView<DownhillState> {
   private readonly world: DownhillWorld;
@@ -109,8 +114,8 @@ class DownhillView implements ThreeView<DownhillState> {
     state: Readonly<DownhillState>,
   ) {
     const scene = host.scene;
-    this.world = buildMountain(scene, { gates: state.plan.gates, gold: state.plan.gold, finish: state.plan.finish, lv: state.lv }, props);
-    this.tracks = skiTracks(scene);
+    this.world = buildMountain(scene, { gates: state.plan.gates, gold: state.plan.gold, finish: state.plan.finish, lv: state.lv, hill: dvHill(state.plan), rev: state.rev }, props);
+    this.tracks = skiTracks(scene, this.world.hill);
     this.cap = buildCaptain(props);
     scene.add(this.cap);
     this.spray = sprayFx(scene);
@@ -118,8 +123,8 @@ class DownhillView implements ThreeView<DownhillState> {
     this.streaks = streaksFx(scene);
     this.confetti = confettiFx(scene);
     this.ring = buildPushRing(scene);
-    this.arcTuck = buildArc(scene, 0xf2c75c, 0.9, 0.16);
-    this.arcStand = buildArc(scene, 0xffffff, 0.45, 0.1);
+    this.arcTuck = buildArc(scene, 0xf2c75c, 0.9, 0.16, this.world.hill);
+    this.arcStand = buildArc(scene, 0xffffff, 0.45, 0.1, this.world.hill);
     if (host.renderer) {
       host.renderer.toneMappingExposure = this.exposure;
       if (host.software) host.renderer.shadowMap.enabled = false;
@@ -131,6 +136,7 @@ class DownhillView implements ThreeView<DownhillState> {
     this.lastNow = nowMs;
     const aspect = size.width / size.height;
     const w = this.world;
+    const hill = w.hill;
     const tickT = state.tick / 60;
 
     // ---- where he is (the sim's place, or the finish's animation after it)
@@ -173,13 +179,13 @@ class DownhillView implements ThreeView<DownhillState> {
       weights = { stand: 1, tuck: 0.25 * easeK(tEnd, 0.1, 0.5) };
       yaw = -h * (1 - easeK(tEnd, 0, 1.2));
     }
-    const speedK = Math.min(1, Math.max(0, v / 20));
+    const speedK = Math.min(1, Math.max(0, v / (hill === DV_FLAT ? 20 : 32)));
     const animT = state.ended ? tickT + tEnd : tickT;
     this.cap.pose(poseMix(weights), { lean, speed: speedK, t: animT, plough });
     this.cap.rotation.order = "YXZ";
     this.cap.rotation.y = yaw;
-    this.cap.rotation.x = -Math.atan(DH3D_SLOPE) * 0.6;
-    this.cap.position.copy(P(x, s, 0));
+    this.cap.rotation.x = -Math.atan(hill.slope(s)) * 0.6;
+    this.cap.position.copy(P(x, s, 0, hill));
 
     // ---- his tracks: the last few seconds of his path (one point a tick seen)
     if (state.tick !== this.lastTick) {
@@ -195,30 +201,33 @@ class DownhillView implements ThreeView<DownhillState> {
     // ---- spray, puffs, streaks
     const carve = state.lean / DH_LEAN_MAX;
     const sprayAmt = state.ended === 1 ? (1 - easeK(tEnd, 0.8, 1.5)) * easeK(tEnd, 0, 0.1) : state.ended === 2 ? (tEnd > 0.05 ? 0.55 * (1 - easeK(tEnd, 1.2, 2.2)) : 0) : Math.abs(carve) * 0.8 * Math.min(1, v / 8);
-    const tailAt = P(x, s + 0.6, 0.05);
+    const tailAt = P(x, s + 0.6, 0.05, hill);
     this.spray.update(animT, () => ({ x: tailAt.x, y: tailAt.y, z: tailAt.z, side: state.ended === 1 ? 0.4 : carve > 0 ? -1 : 1, k: sprayAmt * (state.ended === 1 ? 2.2 : 1) }));
     this.puffs.update(animT, (born) => {
       if (!lastPush || state.ended) return null;
       const tp = lastPush.t / 60;
       if (born < tp || born > tp + 0.16) return null;
       const side = Math.floor(born * 97) % 2 ? 1 : -1;
-      const at = P(x + side * 0.45, s + 0.45, 0.05);
+      const at = P(x + side * 0.45, s + 0.45, 0.05, hill);
       return { x: at.x, y: at.y, z: at.z, side: side * 0.3, k: lastPush.k === 8 ? 0.6 : 1 };
     });
 
     // ---- the camera
-    let pose: CameraPose = dh3dPlayPose(x, s, state.ended ? 0 : h, this.ease, aspect);
-    if (state.ended === 1) pose = dh3dWinPose(w.finishS, aspect);
-    else if (state.ended === 2) pose = dh3dLossPose(pose, x, s, easeK(tEnd, 0.6, 2.4), aspect);
+    let pose: CameraPose = dh3dPlayPose(x, s, state.ended ? 0 : h, this.ease, aspect, hill);
+    if (state.ended === 1) pose = dh3dWinPose(w.finishS, aspect, hill);
+    else if (state.ended === 2) pose = dh3dLossPose(pose, x, s, easeK(tEnd, 0.6, 2.4), aspect, hill);
     const cam = cameraMatrices(pose, size.width, size.height);
     this.cam = cam;
     this.host.setCamera(cam);
     const camera = this.host.camera;
     this.streaks.update(camera, animT, state.ended ? 0 : Math.max(this.ease.tuck * easeK(this.ease.tuck, 0.3, 1), 0.35 * this.ease.push));
     w.ridges.position.copy(camera.position);
-    w.sun.target.position.copy(P(x, s + 6, 0));
+    // On a hill whose slope changes, the range keeps to the far snow's line: it rises as a pitch opens under him.
+    if (hill !== DV_FLAT) w.ridges.position.y += (DH3D_SLOPE - (hill.y(s) - hill.y(s + FAR_SNOW)) / FAR_SNOW) * RANGE_M;
+    cullMountain(w, s);
+    w.sun.target.position.copy(P(x, s + 6, 0, hill));
     w.sun.position.copy(w.sun.target.position).addScaledVector(SUN_DIR, 60);
-    w.warm.position.copy(P(x + 2, s + 3, 6));
+    w.warm.position.copy(P(x + 2, s + 3, 6, hill));
 
     // ---- gates glow gold as he passes; gold flags wave, and go once taken
     for (const g of w.gates) g.dashMat.color.set(s > g.s && s - g.s < 6 ? 0xf2c75c : 0x9fb0d6);
@@ -232,8 +241,8 @@ class DownhillView implements ThreeView<DownhillState> {
     const ring = state.ended ? null : dh3dRing(state);
     this.ring.group.visible = !!ring;
     if (ring) {
-      this.ring.group.position.copy(P(x, s - 0.1, 0.05));
-      this.ring.group.rotation.x = Math.atan(DH3D_SLOPE);
+      this.ring.group.position.copy(P(x, s - 0.1, 0.05, hill));
+      this.ring.group.rotation.x = Math.atan(hill.slope(s));
       this.ring.approach.scale.setScalar(ring.scale);
       this.ring.approach.material.opacity = 0.9 * (ring.off > 0 ? Math.max(0, 1 - ring.off / 8) : 1);
       const hit = lastPush && lastPush.k === 7 && pushAge < 0.3;
@@ -258,11 +267,11 @@ class DownhillView implements ThreeView<DownhillState> {
       const bulbsOn = easeK(tEnd, 0, 0.3);
       fin.bulbMat.color.setRGB(1, lerp(0.96, 0.78, bulbsOn), lerp(0.84, 0.3, bulbsOn));
       fin.setBoard(`CAPTAIN JOULZ · PAR ${downhillClock(par)}`, downhillClock(downhillTime(state)), downhillTime(state) <= par ? "#f2c75c" : "#eef2ff");
-      this.confetti.update(Math.max(0, tEnd - 0.05), P(0, w.finishS, 4.6));
+      this.confetti.update(Math.max(0, tEnd - 0.05), P(0, w.finishS, 4.6, hill));
       fin.glowMat.opacity = 0.35 + 0.5 * bulbsOn;
       fin.archLight.intensity = 40 + 60 * bulbsOn;
     } else {
-      this.confetti.update(0, P(0, w.finishS, 4.6));
+      this.confetti.update(0, P(0, w.finishS, 4.6, hill));
       if (state.ended === 2) fin.setBoard("CAPTAIN JOULZ", "TIME", "#ff3b5c");
       else fin.setBoard("CAPTAIN JOULZ", downhillClock(state.tick), "#eef2ff");
     }
@@ -289,13 +298,13 @@ class DownhillView implements ThreeView<DownhillState> {
       const q = project(cam, p);
       return q.depth > 1 || q.depth < -1 ? null : { x: (q.x * DH_HUD_W) / size.width, y: (q.y * DH_HUD_H) / size.height };
     };
-    this.head = state.ended ? null : toHud(headAt(x, s, this.ease.tuck));
+    this.head = state.ended ? null : toHud(headAt(x, s, this.ease.tuck, hill));
     this.finishHud = null;
     if (state.ended === 1) {
-      const foot = toHud(dh3dP(x, s, 0));
+      const foot = toHud(dh3dP(x, s, 0, hill));
       this.finishHud = { ended: 1, t: tEnd, x: DH_HUD_W / 2, y: Math.min(DH_HUD_H - 120, (foot?.y ?? DH_HUD_H * 0.6) + 54), underPar: downhillTime(state) <= par };
     } else if (state.ended === 2) {
-      const top = toHud(dh3dP(0, w.finishS, 10.4));
+      const top = toHud(dh3dP(0, w.finishS, 10.4, hill));
       this.finishHud = { ended: 2, t: tEnd, x: DH_HUD_W / 2, y: Math.min(DH_HUD_H * 0.3, Math.max(96, (top?.y ?? 200) - 78)), underPar: false };
     }
 
@@ -308,7 +317,7 @@ class DownhillView implements ThreeView<DownhillState> {
     ctx.scale(size.width / DH_HUD_W, size.height / DH_HUD_H);
     const projectPx = (xPx: number, yPx: number, up: number) => {
       if (!cam) return null;
-      const q = project(cam, dh3dP(dh3dX(xPx), dh3dS(yPx), up));
+      const q = project(cam, dh3dP(dh3dX(xPx), dh3dS(yPx), up, this.world.hill));
       if (q.depth > 1 || q.depth < -1) return null;
       return { x: (q.x * DH_HUD_W) / size.width, y: (q.y * DH_HUD_H) / size.height };
     };
@@ -325,7 +334,7 @@ class DownhillView implements ThreeView<DownhillState> {
 
 /** Every course has a 3D look (Downhill was born with it): any state is supported. */
 export const threeView: ThreeViewModule<DownhillState> = {
-  supports: (state) => state.plan.gates.length === DH_GATES,
+  supports: (state) => state.plan.gates.length >= DH_GATES,
   preload: () =>
     loadProps(DOWNHILL_3D_URL).then(
       () => undefined,
@@ -359,7 +368,7 @@ export async function paintDownhillReveal(
   const props = await loadProps(DOWNHILL_3D_URL).catch(() => null);
   const host = createHost(canvas, () => undefined);
   if (!host) return null;
-  const world = buildMountain(host.scene, { gates: state.plan.gates, gold: state.plan.gold, finish: state.plan.finish, lv: state.lv }, props);
+  const world = buildMountain(host.scene, { gates: state.plan.gates, gold: state.plan.gold, finish: state.plan.finish, lv: state.lv, hill: dvHill(state.plan), rev: state.rev }, props);
   world.golds.forEach((f, i) => (f.group.visible = (state.got & (1 << i)) === 0));
   const par = state.plan.par;
   if (state.ended === 1) world.finish.setBoard(`CAPTAIN JOULZ · PAR ${downhillClock(par)}`, downhillClock(downhillTime(state)), downhillTime(state) <= par ? "#f2c75c" : "#eef2ff");
@@ -367,9 +376,10 @@ export async function paintDownhillReveal(
   buildRevealLine(
     host.scene,
     line.map(([x, y]) => [dh3dX(x), dh3dS(y)] as const),
-    state.plan.gates.map((g, i) => ({ x: dh3dX(g.x), s: dh3dS(g.y), ok: (state.gmask & (1 << i)) !== 0 })),
+    state.plan.gates.map((g, i) => ({ x: dh3dX(g.x), s: dh3dS(g.y), ok: downhillGatePassed(state, i) })),
+    world.hill,
   );
-  host.setCamera(cameraMatrices(dh3dRevealPose(world.finishS), size.width, size.height));
+  host.setCamera(cameraMatrices(dh3dRevealPose(world.finishS, world.hill), size.width, size.height));
   host.render(size.width, size.height, ratio);
   // The painted mountains and pines arrive as textures a moment later: drawn again as they land (a still picture).
   let gone = false;

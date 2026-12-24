@@ -2473,7 +2473,7 @@ export interface BinTossPuzzleData {
   binRev?: number;
   /** binRev 10 off Normal: the deal's level (the deal stamps it; the sim's set-ups read it). */
   level?: "easy" | "hard" | "expert";
-  /** binRev 11: the calls each throw offers (sw11Candidates' bits), every one proved possible when the seed was dealt. */
+  /** binRev 11 and 12: the calls each throw offers (sw11Candidates' bits), every one proved possible when the seed was dealt. */
   swCalls?: number[];
 }
 
@@ -3776,7 +3776,8 @@ export interface CurlingPuzzleData {
    * curlingBankV5.server.ts): sweep taps ahead of the stone and the red team's throws between yours; two parts,
    * Stones 150 and Takeouts 50 (docs/arcade-standard/curling.md "curlRev 5"). curlRev 6 (22 Dec 2026, the agreed
    * gameplay, dealt from curlingDealV6.server.ts): two reds and three scheduled red throws at every level, the player's
-   * own 120 s, Stones 120 (the best six deliveries) and Final house 80.
+   * own 120 s, Stones 120 (the best six deliveries) and Final house 80. curlRev 7 (23 Dec 2026, natural controls): the same
+   * sheets and scoring, each stone pushed up the ice in one delivery (the slide out is off the player's clock).
    */
   curlRev?: number;
   /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */
@@ -3928,12 +3929,16 @@ export interface KakuroPuzzleData {
  */
 /** Downhill's round clock: the 60 s run + 3 s, as the other arcade games. */
 export const DOWNHILL_TIME_MS = 63_000;
+/** downhillRev 3's (23 Dec 2026, the long mountain): the 120 s run + 3 s, carried by the dealt puzzle. */
+export const DOWNHILL3_TIME_MS = 123_000;
 
 export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
-  /** 2 since 22 Dec 2026 (the agreed gameplay: the race; downhillDealV2.server.ts). */
-  downhillRev: 1 | 2;
+  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain; downhillDealV3.server.ts). */
+  downhillRev: 1 | 2 | 3;
+  /** The round's own clock (downhillRev 3); absent, DOWNHILL_TIME_MS. */
+  timeLimitMs?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

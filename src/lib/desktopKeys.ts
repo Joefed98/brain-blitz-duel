@@ -14,7 +14,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   balltrack: [["← → ↑ ↓", "move"], ["Space", "turn tile"]],
   // Cue Ball (Joe, 21 Nov 2026): the aim, the power and the spin from the keys, the shot on Space.
   pool: [["← →", "aim (Shift: fine)"], ["↑ ↓", "power"], ["W A S D", "spin"], ["Space", "shoot"]],
-  bintoss: [["← → ↑ ↓", "aim"], ["Space", "throw"]],
+  bintoss: [["1–3", "call an object"], ["Space", "flick straight ahead"], ["Mouse", "tap the objects, then flick the ball"]],
   breaker: [["← →", "paddle"], ["Space", "launch / power"], ["2 / 3", "Double / Triple"], ["L", "Laser"]],
   // Crazy Golf golfRev 3 (15 Nov 2026): the stage's keys (C switches putt and chip).
   minigolf: [["← →", "aim"], ["↑ ↓", "power"], ["C", "putt / chip"], ["Space", "play the shot"]],
@@ -55,11 +55,11 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   reactor: [["Hold A S D", "Rods, Coolant, Vent"], ["Hold Q W E", "Steam, Refill, Start"], ["1–6", "the alarm's steps"]],
   outpost: [["Click", "socket, tower, special"], ["Hold", "a tower: its paths"], ["1 2 3", "build / pick a path"], ["Space", "send early"]],
   // Sports
-  freekick: [["Drag", "draw the shot (bend to curl, flick to dip)"], ["← → ↑ ↓ / A D / S", "nudge the aim / curl / strike"], ["Space (hold)", "power, release to strike"]],
+  freekick: [["Mouse", "flick up through the ball (start low to lift it, curve to bend it)"], ["Tab", "direct shot or short pass"], ["Space", "strike it straight ahead"]],
   rally: [["← →", "paddle"]],
   ricochet: [["Click / Space", "leap, again in the air to double jump"], ["← →", "leap off a lantern that way"]],
   racing: [["← → / A D", "steer"], ["↑ / W", "accelerate"], ["↓ / S", "brake"]],
-  curling: [["Arrows", "target"], ["A D", "slide the stone"], ["I / O", "turn"], ["− / +", "set the power"], ["Enter", "throw"], ["← → (moving)", "brush"]],
+  curling: [["Arrows", "target"], ["A D", "slide the stone"], ["I / O", "turn"], ["− / +", "set the power"], ["Enter", "throw"], ["Space (moving)", "brush"]],
   skyline: [["Space", "drop"]],
   snake: [["← → ↑ ↓", "turn"]],
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): free steering and Fire.

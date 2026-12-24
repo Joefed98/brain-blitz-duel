@@ -12,7 +12,7 @@
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { FIVEHANDS_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { DOWNHILL3_TIME_MS, FIVEHANDS_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
 import { gameTheme, type GameTheme } from "@/lib/fx/theme";
 
 /** One game's line as generated from its definition (catalogue.data.ts). */
@@ -265,6 +265,8 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   sudoku: 120_000,
   // Spacewalk's crossRev 18 (the cargo run, 22 Dec 2026) deals every level on a 90 s run.
   cross: 93_000,
+  // Downhill's downhillRev 3 (the long mountain, 23 Dec 2026) deals every level on a 120 s run.
+  downhill: DOWNHILL3_TIME_MS,
 };
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */

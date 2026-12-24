@@ -50,13 +50,14 @@ import {
   type Texture,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { CU, CURL_AIM, CURL_OPP_SHOW, CURL_TRAVEL, CURLING_H_V5, CURLING_W, HOG_NEAR, TEAM_MINE, curlRedIntent, curlRedPath, type CurlingState } from "@/lib/arcade/curling";
+import { CU, CURL_AIM, CURL_OPP_SHOW, CURL_SLIDE, CURL_START_MAX, CURL_TRAVEL, CURL7_SLIDE_TICKS, CURL7_SWING_TICKS, curlHeldAt, CURLING_H_V5, CURLING_W, HOG_NEAR, TEAM_MINE, curlRedIntent, curlRedPath, type CurlingState } from "@/lib/arcade/curling";
 import { CURL_PRESENT } from "@/lib/arcade/curling.renderer";
 import { curlEndCounting, curlEndOutcome } from "@/lib/arcade/curlingFx";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import { project } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
+import { CURL_RAIL_Z } from "@/lib/arcade/curlingView";
 import { CURL3D_FAR_HOG, CURL3D_STONE_H, CURL3D_STONE_R, CURL3D_TEE, CURL3D_W, curl3dCamera, curl3dPoint, curl3dShot, curl3dStoneAt, curl3dStoneProfile } from "./curling3dLayout";
 
 const W = CURL3D_W;
@@ -840,6 +841,8 @@ export function curlCaptainAfterRelease(cam: ReturnType<typeof curl3dCamera>, lo
 
 /* ------------------------------------------------------------------ the view */
 
+const UP = new Vector3(0, 1, 0);
+
 class CurlingView implements ThreeView<CurlingState> {
   private readonly owned: { dispose(): void }[] = [];
   private readonly stones: StoneMesh[] = [];
@@ -849,6 +852,8 @@ class CurlingView implements ThreeView<CurlingState> {
   private readonly pools: Mesh[] = [];
   private readonly captain: Captain;
   private readonly waiting: StoneMesh;
+  private readonly rail = new Group();
+  private readonly railRing: Mesh;
   private readonly aimDots: Mesh[] = [];
   private readonly houseGlow: Mesh;
   private readonly redPath: Mesh;
@@ -903,6 +908,19 @@ class CurlingView implements ThreeView<CurlingState> {
     scene.add(this.houseGlow);
     this.waiting = buildStone(true, this.granite);
     scene.add(this.waiting.group);
+    // The start rail: the whole range the stone may start from, and a ring where it starts (the stone is off the
+    // bottom of the raised picture while you aim).
+    const railMat = new MeshBasicMaterial({ color: 0x1fa8ff, toneMapped: false });
+    const bar = new Mesh(new BoxGeometry((CURL_START_MAX * 2) / 100, 0.006, 0.06), railMat);
+    this.rail.add(bar);
+    for (const side of [-1, 1]) {
+      const end = new Mesh(new CylinderGeometry(0.06, 0.06, 0.008, 20), railMat);
+      end.position.x = (side * CURL_START_MAX) / 100;
+      this.rail.add(end);
+    }
+    this.rail.position.set(0, 0.006, CURL_RAIL_Z);
+    this.railRing = iceRing(CURL3D_STONE_R * 1.3, CURL3D_STONE_R * 1.6, 0xffffff);
+    scene.add(this.rail, this.railRing);
     this.captain = buildCaptain(this.owned);
     scene.add(this.captain.group);
     const dotGeo = new CylinderGeometry(0.035, 0.035, 0.004, 12);
@@ -991,9 +1009,13 @@ class CurlingView implements ThreeView<CurlingState> {
     this.houseGlow.visible = out?.kind === "win";
     (this.houseGlow.material as MeshBasicMaterial).opacity = 0.35 * k;
     // The stone waiting in the hack and the aim line.
-    this.waiting.group.visible = s.phase === CURL_AIM && !s.over;
-    const w0 = curl3dPoint(startX, HOG_NEAR);
+    // curlRev 7: it waits behind the hog line and goes out in his hands.
+    const held = s.rev >= 7 ? curlHeldAt(s, aim ?? { broomX: 0, broomY: 0 }) : null;
+    this.waiting.group.visible = (s.phase === CURL_AIM || s.phase === CURL_SLIDE) && !s.over;
+    const w0 = held ? curl3dPoint(held.x, held.y) : curl3dPoint(startX, HOG_NEAR);
     this.waiting.group.position.set(w0[0], 0, w0[2]);
+    this.rail.visible = this.railRing.visible = this.waiting.group.visible && shot === "aim";
+    this.railRing.position.set(-startX / 100, 0.014, CURL_RAIL_Z);
     const path = s.phase === CURL_AIM && aim?.path ? aim.path : null;
     for (let i = 0; i < this.aimDots.length; i++) {
       const d = this.aimDots[i]!;
@@ -1029,7 +1051,13 @@ class CurlingView implements ThreeView<CurlingState> {
     const cap = this.captain;
     let capT: number | null = null;
     let capAt: [number, number] | null = null;
-    if (s.phase === CURL_AIM && !s.over) {
+    if (held && this.waiting.group.visible) {
+      // curlRev 7: he pushes off as the finger does, holds the handle to the hog line and lets go there.
+      capT = s.phase === CURL_AIM ? 0.3 * Math.min(1, (s.swing ?? 0) / CURL7_SWING_TICKS) : 0.3 + (RELEASE_S - 0.3) * ((s.slide ?? 0) / CURL7_SLIDE_TICKS);
+      capAt = [w0[0], w0[2] - CAPTAIN_REACH * 1.05];
+      this.throwSpeed = 8;
+      this.throwKey = "";
+    } else if (s.phase === CURL_AIM && !s.over) {
       if (this.aimClock0 === 0) this.aimClock0 = nowMs;
       capT = -50 + ((nowMs - this.aimClock0) / 1000) % 40;
       capAt = [w0[0], w0[2] - CAPTAIN_REACH * 1.05];
@@ -1041,19 +1069,24 @@ class CurlingView implements ThreeView<CurlingState> {
         this.throwKey = key;
         this.throwSpeed = (Math.hypot(s.vx[s.active]!, s.vy[s.active]!) / CU / 100) * 60;
       }
-      const t = s.travelTicks / 60;
+      const t = s.travelTicks / 60 + (held ? RELEASE_S : 0);
       capT = t;
       capAt = curlCaptainPlace(curl3dStoneAt(s, s.active), t, this.throwSpeed);
     }
-    cap.group.visible = capT !== null && shot !== "house";
+    cap.group.visible = capT !== null && shot === "throw";
+    // curlRev 7 (the signed delivery view): he lies out to the stone's left, reaching across to the handle, so it shows.
+    const yaw = held ? 0.42 : 0;
+    const lean = [Math.sin(yaw) * CAPTAIN_REACH * 1.05, (1 - Math.cos(yaw)) * CAPTAIN_REACH * 1.05] as const;
+    cap.group.rotation.y = -yaw;
     let capFade = 1;
     if (capT !== null && capAt) {
       cap.update(capT, curlCaptainSpeed(this.throwSpeed));
+      capAt = [capAt[0] + lean[0], capAt[1] + lean[1]];
       if (shot === "throw" && capT > RELEASE_S && s.active >= 0) {
         // Once he lets go the stone (and the camera with it) runs away from him: he falls back only as far as keeps
         // his whole outline inside the world box (never sliding off its edge), and fades out before the 1.4 s frame.
         const st = curl3dStoneAt(s, s.active);
-        const after = curlCaptainAfterRelease(cam, cap.outline(), capAt[0], capAt[1], st[2] - CAPTAIN_REACH * 1.05, capT, size.width, size.height);
+        const after = curlCaptainAfterRelease(cam, yaw ? cap.outline().map((p) => p.clone().applyAxisAngle(UP, -yaw)) : cap.outline(), capAt[0], capAt[1], st[2] - CAPTAIN_REACH * 1.05 + lean[1], capT, size.width, size.height);
         capAt = [capAt[0], after.z];
         capFade = after.fade;
       }

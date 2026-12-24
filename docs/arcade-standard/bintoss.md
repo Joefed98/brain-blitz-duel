@@ -5,6 +5,23 @@ throws, winds, slides, narrowing, far buckets on throws 1–6, hoops over them, 
 60 % far bucket and close misses), with one change to the deal (exactly three hoops, below) and a new score.
 
 
+## Natural controls (binRev 12, 23 Dec 2026)
+
+From `docs/gameplay/games/bintoss.md`. Rooms deal binRev 12 at every level; binRev 11 and older rounds replay and score as
+before (`sports-2-controls-legacy-check`). The same booth, items, flight and scoring as binRev 11 (`src/lib/arcade/swish10.ts`,
+`rev` 12), replay `replayBinTossRun(seed, raw, 12, level, swCalls)`, stage `SwishFlickStage` (`src/puzzles/binToss.tsx`).
+
+- **Call:** tap the objects in the world, in order. **Throw:** flick the ball. No aim line, no Call switch.
+- **Log:** one entry a throw, kind 4: `a` the flick's direction on the screen (65536ths, 0 straight up), `b` its speed (1/1000
+  play-area widths a second), `c` the call. The sim turns it into the throw (`sw12Throw`, integers): the ball comes down
+  where the flick pointed on the screen, at a distance that goes with the speed's 3/8 power.
+- The flick is read over the finger's last 80 ms (`src/lib/arcade/flick.ts`), on the pointer events' own times.
+- **Only calls a person can flick are offered** (`scripts/sports-controls/swish-routes.ts`): the flicks the level's `room`
+  either side in direction and speed sink it too, and on a moving set-up 4 ticks early or late.
+- Levels (`SW12_LEVELS`): binRev 11's objects and movement, with a margin that narrows each level.
+- Proved deal: `src/lib/duel/swishDealV12.server.ts` (`bun scripts/sports-gameplay-deal.ts bintoss --set=controls`), no
+  flick sooner than 0.5 s after its ball is in hand.
+
 ## The agreed gameplay (binRev 11, 22 Dec 2026)
 
 From `docs/gameplay/games/bintoss.md`. Rooms deal binRev 11 at every level; binRev 10 and older rounds replay and score as

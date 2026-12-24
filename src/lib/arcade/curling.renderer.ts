@@ -21,7 +21,7 @@
 import type { CanvasSize } from "./engine";
 import { NO_LOOK, type GameLook } from "./skins/look";
 import { curlStoneSkin, DEFAULT_RINK, neonRinkArena, neonRinkCacheTag, neonRinkIce, neonRinkPalette, neonStroke, paintSkinStone } from "./skins/curling.skins";
-import type { ArenaSceneView } from "./arenaScene.renderer";
+import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { arcadeReducedEffects } from "../fx/lowEnd";
 import {
@@ -37,16 +37,20 @@ import {
   type CurlFxTracker,
 } from "./curlingFx";
 import { sportsSprite, sportsSpritesVersion } from "./sportsSprites";
+import { CURL_CAM_AIM, CURL_CAM_HOUSE, CURL_RAIL_Z, curlGround, curlPose, curlShot, type CurlPose, type CurlShot } from "./curlingView";
 import {
   BACK_FAR,
   BACK_NEAR,
   BUTTON_R,
   CU,
   CURL_AIM,
+  CURL_START_MAX,
   CURL_DONE,
   CURL_OPP_SHOW,
   CURL_OPP_TRAVEL,
+  CURL_SLIDE,
   CURL_TRAVEL,
+  curlHeldAt,
   CURLING_H,
   CURLING_H_V5,
   curlNextRed,
@@ -95,6 +99,12 @@ export interface CurlView {
   camY?: number;
   focal?: number;
   hf?: number;
+  /** curlRev 5's cameras (curlingView.ts curlGround): the place across the sheet (cm), the column it stands on, the pitch's cosine. */
+  camX?: number;
+  cx?: number;
+  tilt?: number;
+  /** curlRev 5: which camera this is; the running stone's moves every tick, so its picture is never cached. */
+  shot?: CurlShot;
 }
 export const CURL_VIEW_V1: CurlView = { rev: 1, w: CURLING_W, h: CURLING_H, horizon: HORIZON, dim: 0.42 };
 export const CURL_VIEW_V2: CurlView = { rev: 2, w: CURLING_W, h: CURLING_H_V2, horizon: HORIZON - 90, dim: 0.3 };
@@ -116,11 +126,25 @@ export function curlViewFor(rev: number | null | undefined): CurlView {
   return (rev ?? 1) >= 5 ? CURL_VIEW_V5 : (rev ?? 1) >= 4 ? CURL_VIEW_V4 : (rev ?? 1) >= 2 ? CURL_VIEW_V2 : CURL_VIEW_V1;
 }
 
+const viewOf = (pose: CurlPose, shot: CurlShot): CurlView => ({ ...CURL_VIEW_V5, ...curlGround(pose, CURLING_W, CURLING_H_V5), shot });
+/** The aiming camera, for the stage: a finger on the house is a place on the sheet. */
+export const CURL_VIEW_AIM = viewOf(CURL_CAM_AIM, "aim");
+const VIEW_HOUSE = viewOf(CURL_CAM_HOUSE, "house");
+/** The view a state is drawn through: a fixed one to curlRev 4, curlRev 5's cameras after (curlingView.ts). */
+export function curlStateView(s: CurlingState): CurlView {
+  if (s.rev < 5) return curlViewFor(s.rev);
+  const shot = curlShot(s);
+  return shot === "aim" ? CURL_VIEW_AIM : shot === "house" ? VIEW_HOUSE : viewOf(curlPose(s), "throw");
+}
+
+/** How flat a circle on the ice looks at y (its height on screen over its width). */
+const curlFlat = (y: number, v: CurlView): number => (v.shot ? v.hf! / v.focal! / Math.max(60, v.camY! - y) : 0.42);
+
 /** A sheet point (cm) on screen (world px); k is the px per cm across at that depth. */
 export function curlProject(x: number, y: number, v: CurlView = CURL_VIEW_V1): { sx: number; sy: number; k: number } {
   const z = Math.max(60, (v.camY ?? CAM_Y) - y);
   const f = v.focal ?? FOCAL;
-  return { sx: CX + (x * f) / z, sy: v.horizon + (v.hf ?? HF) / z, k: f / z };
+  return { sx: (v.cx ?? CX) + ((x - (v.camX ?? 0)) * f) / z, sy: v.horizon + (v.hf ?? HF) / z, k: f / z };
 }
 
 /** A screen point (world px) back on the sheet (cm); null above the far boards. */
@@ -183,7 +207,7 @@ let L: GameLook = NO_LOOK;
 const sheetPal = () => (L.world ? neonRinkPalette() : DEFAULT_RINK);
 
 /** One sheet's ice, rings and lines, centred `offset` cm across. */
-function sheet(ctx: CanvasRenderingContext2D, offset: number, dim: number, v: CurlView): void {
+function sheet(ctx: CanvasRenderingContext2D, offset: number, dim: number, v: CurlView, moving = false): void {
   const P = (x: number, y: number) => curlProject(x, y, v);
   const near = BACK_NEAR + 300;
   const far = BACK_FAR - 120;
@@ -251,7 +275,7 @@ function sheet(ctx: CanvasRenderingContext2D, offset: number, dim: number, v: Cu
   if (pal.glowHog) {
     ctx.save();
     ctx.shadowColor = pal.hog;
-    ctx.shadowBlur = 5;
+    ctx.shadowBlur = moving ? 0 : 5;
   }
   across(HOG_FAR, pal.hog, 10);
   across(HOG_NEAR, pal.hog, 10);
@@ -266,7 +290,7 @@ function sheet(ctx: CanvasRenderingContext2D, offset: number, dim: number, v: Cu
   ctx.lineTo(c1.sx, c1.sy);
   ctx.stroke();
   // Pebble: fine frozen droplets, denser and softer far away.
-  for (let i = 0; i < 1400; i++) {
+  for (let i = 0; i < (moving ? 0 : 1400); i++) {
     const u = artHash(i, 11 + offset) / 4294967296;
     const v = artHash(i, 23 + offset) / 4294967296;
     const y = far + (near - far) * Math.sqrt(v);
@@ -275,10 +299,23 @@ function sheet(ctx: CanvasRenderingContext2D, offset: number, dim: number, v: Cu
     ctx.fillStyle = i % 3 ? pal.pebble[0] : pal.pebble[1];
     ctx.fillRect(p.sx, p.sy, Math.max(0.5, p.k * 1.4), Math.max(0.5, p.k * 1.1));
   }
+  // Behind a running stone: the same droplets, only those near the camera (they show how fast it runs).
+  if (moving && offset === 0) {
+    const lane = 40;
+    const from = Math.floor((v.camY! - 1400) / lane);
+    for (let row = Math.max(Math.ceil(far / lane), from); row * lane < v.camY! - 90; row++) {
+      for (let i = 0; i < 7; i++) {
+        const h = artHash(row + 500, i);
+        const p = P(((h % 1000) / 500 - 1) * SHEET_HALF_W, row * lane + ((h >>> 12) % lane));
+        ctx.fillStyle = i % 3 ? pal.pebble[0] : pal.pebble[1];
+        ctx.fillRect(p.sx, p.sy, Math.max(0.5, p.k * 1.4), Math.max(0.5, p.k * 1.1));
+      }
+    }
+  }
   // The main sheet's depth (the default rink): the sheen and the roof lights' long reflections (iceDepth).
-  if (!L.world && offset === 0) iceDepth(ctx, offset, v, far, near);
+  if (!L.world && offset === 0) iceDepth(ctx, offset, v, far, near, moving);
   // The neighbouring sheets' roof-light reflections: soft streaks down the ice.
-  for (const lx of pal.reflections && (L.world || offset !== 0) ? [-120, 120] : []) {
+  for (const lx of !moving && pal.reflections && (L.world || offset !== 0) ? [-120, 120] : []) {
     for (const ly of [300, 1300, 2300]) {
       const p = P(offset + lx, ly);
       const r = ctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, 70 * p.k + 6);
@@ -330,7 +367,7 @@ function sheet(ctx: CanvasRenderingContext2D, offset: number, dim: number, v: Cu
     }
     ctx.save();
     ctx.shadowColor = pal.led;
-    ctx.shadowBlur = L.world ? 6 : 2;
+    ctx.shadowBlur = moving ? 0 : L.world ? 6 : 2;
     ctx.strokeStyle = dim > 0 ? `${pal.led}88` : pal.led;
     ctx.lineWidth = 1.1;
     ctx.beginPath();
@@ -347,7 +384,7 @@ function sheet(ctx: CanvasRenderingContext2D, offset: number, dim: number, v: Cu
  * faint, brightest a third of the way down and gone before the near end: no glare over the stones or the HUD).
  * Drawn inside the sheet's clip, under the stones; geometry and projection unchanged.
  */
-function iceDepth(ctx: CanvasRenderingContext2D, offset: number, v: CurlView, far: number, near: number): void {
+function iceDepth(ctx: CanvasRenderingContext2D, offset: number, v: CurlView, far: number, near: number, moving: boolean): void {
   const P = (x: number, y: number) => curlProject(x, y, v);
   const quad = (x0: number, x1: number, y0: number, y1: number) => {
     const a = P(offset + x0, y0);
@@ -384,11 +421,12 @@ function iceDepth(ctx: CanvasRenderingContext2D, offset: number, v: CurlView, fa
   ctx.fill();
   // The roof lights' reflections: long, gentle highlights down the sheet.
   for (const lx of [-150, -58, 58, 150]) {
-    for (const [half, a] of [
+    // Painted every frame behind a running stone: one band a light there, not three.
+    for (const [half, a] of moving ? [[18, 0.2] as const] : ([
       [30, 0.08],
       [15, 0.1],
       [6, 0.12],
-    ] as const) {
+    ] as const)) {
       const g = ctx.createLinearGradient(0, top, 0, bottom);
       g.addColorStop(0, "rgba(255,255,255,0)");
       g.addColorStop(0.12, `rgba(255,255,255,${a * 0.6})`);
@@ -478,7 +516,68 @@ function arena(ctx: CanvasRenderingContext2D, top: number, bottom: number): void
   ctx.fillRect(-400, bottom - 3.5, CURLING_W + 800, 1.2);
 }
 
+/** The arena as one picture (CURLING_W * 2 wide, its boards' foot at the bottom), for curlRev 5's cameras: they set its size and place. */
+const ARENA_STRIP = { w: CURLING_W * 2, h: 420 };
+let arenaStrip: { canvas: HTMLCanvasElement; key: string } | null = null;
+function arenaPicture(): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  const key = (L.world ?? "") + (L.world ? neonRinkCacheTag() : `:${sportsSpritesVersion()}`);
+  if (arenaStrip?.key === key) return arenaStrip.canvas;
+  const canvas = document.createElement("canvas");
+  canvas.width = ARENA_STRIP.w * 2;
+  canvas.height = ARENA_STRIP.h * 2;
+  const c = canvas.getContext("2d");
+  if (!c) return null;
+  c.scale(2, 2);
+  c.translate((ARENA_STRIP.w - CURLING_W) / 2, 0);
+  paintArena(c, ARENA_STRIP.h);
+  arenaStrip = { canvas, key };
+  return canvas;
+}
+function paintArena(ctx: CanvasRenderingContext2D, farEdge: number): void {
+  if (L.world) neonRinkArena(ctx, -200, farEdge, CURLING_W);
+  else {
+    arena(ctx, -200, farEdge);
+    renderedArena(ctx, farEdge);
+  }
+}
+
+/** curlRev 5's sheet through one of its cameras: the arena at the size the far boards stand at, then the ice. */
+function paintV5(ctx: CanvasRenderingContext2D, v: CurlView): void {
+  const far = curlProject(0, BACK_FAR - 120, v);
+  // The size it was drawn for: the fixed curlRev 5 view's far boards.
+  const size = Math.max(0.55, far.k / curlProject(0, BACK_FAR - 120, CURL_VIEW_V5).k);
+  const strip = arenaPicture();
+  const w = ARENA_STRIP.w * size;
+  const h = ARENA_STRIP.h * size;
+  ctx.fillStyle = "#030408";
+  ctx.fillRect(-400, -400, CURLING_W + 800, far.sy + 400);
+  if (strip) {
+    // Only what the picture shows of it.
+    const x0 = Math.max(far.sx - w / 2, -60);
+    const x1 = Math.min(far.sx + w / 2, CURLING_W + 60);
+    const y0 = Math.max(far.sy - h, -60);
+    const px = strip.width / w;
+    ctx.drawImage(strip, (x0 - far.sx + w / 2) * px, (y0 - far.sy + h) * px, (x1 - x0) * px, (far.sy - y0) * px, x0, y0, x1 - x0, far.sy - y0);
+  }
+  else {
+    ctx.save();
+    ctx.translate(far.sx, far.sy);
+    ctx.scale(size, size);
+    ctx.translate(-CX, -200);
+    paintArena(ctx, 200);
+    ctx.restore();
+  }
+  ctx.fillStyle = sheetPal().floor;
+  ctx.fillRect(-400, far.sy, CURLING_W + 800, v.h + 400 - far.sy);
+  const moving = v.shot === "throw";
+  const nd = L.world ? v.dim : Math.max(v.dim, 0.8);
+  for (const off of [-SHEET_PITCH, SHEET_PITCH]) sheet(ctx, off, nd, v, moving);
+  sheet(ctx, 0, 0, v, moving);
+}
+
 function paintStatic(ctx: CanvasRenderingContext2D, v: CurlView): void {
+  if (v.shot) return paintV5(ctx, v);
   const farEdge = curlProject(0, BACK_FAR - 120, v).sy;
   if (L.world) neonRinkArena(ctx, -200, farEdge, CURLING_W);
   else {
@@ -506,7 +605,7 @@ function staticLayer(ctx: CanvasRenderingContext2D, v: CurlView): HTMLCanvasElem
   const w = Math.max(1, Math.round(v.w * t.a));
   const h = Math.max(1, Math.round(v.h * t.d));
   // Repainted once when a rendered image arrives (the arena behind the boards).
-  const key = (L.world ?? "") + (L.world ? neonRinkCacheTag() : `:${sportsSpritesVersion()}`);
+  const key = (v.shot ?? "") + (L.world ?? "") + (L.world ? neonRinkCacheTag() : `:${sportsSpritesVersion()}`);
   if (cache && cache.w === w && cache.h === h && cache.rev === v.rev && cache.key === key) return cache.canvas;
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -559,12 +658,14 @@ function stone(ctx: CanvasRenderingContext2D, x: number, y: number, mine: boolea
   const p = curlProject(x, y, v);
   const rx = STONE_R * p.k;
   const ry = Math.max(rx * 0.22, (STONE_R * (v.hf ?? HF)) / Math.max(60, (v.camY ?? CAM_Y) - y) ** 2);
-  const lift = Math.max(1.2, 11 * p.k);
+  const lift = Math.max(1.2, 11 * p.k * (v.tilt ?? 1));
   const skinned = curlStoneSkin(L, mine);
   if (skinned) {
     paintSkinStone(ctx, skinned, p.sx, p.sy, rx, ry, lift, seed, moving);
     return;
   }
+  // curlRev 5's cameras look down on a stone more steeply than its rendered picture was taken from.
+  if (v.shot && ry > rx * 0.3) return tiltedStone(ctx, p.sx, p.sy, rx, ry, lift, mine);
   // The rendered stone (polished granite, a gold or red handle; display only), its body exactly the sim's radius.
   const img = L.world ? null : sportsSprite("curling", mine ? "stone-gold" : "stone-red");
   if (img) {
@@ -800,6 +901,9 @@ export interface CurlAim {
    * ms); the stage keeps the last few.
    */
   taps?: { x: number; y: number; at: number }[];
+  /** curlRev 7 (display only): the finger brushing (world px and when it was last there), and the push while it lasts. */
+  brush?: { x: number; y: number; at: number } | null;
+  pushing?: boolean;
 }
 
 /** curlRev 3's weight meter (world px, curlRev 2's 390 × 540 view): a bar on the right, weight 0 at the bottom. */
@@ -863,8 +967,8 @@ function broom(ctx: CanvasRenderingContext2D, x: number, y: number, v: CurlView)
   ctx.stroke();
 }
 
-function turnMark(ctx: CanvasRenderingContext2D, turn: number, v: CurlView, x = 0): void {
-  const p = curlProject(x, HOG_NEAR + 40, v);
+function turnMark(ctx: CanvasRenderingContext2D, turn: number, v: CurlView, x = 0, y = HOG_NEAR + 40): void {
+  const p = curlProject(x, y, v);
   const r = 22;
   const dir = turn === 0 ? 1 : -1;
   ctx.strokeStyle = GOLD;
@@ -918,6 +1022,46 @@ export interface CurlCaptainPlace {
   alpha: number;
   /** How far he has slid on past the hog line (cm along the sheet): his hand is on the line at HOG_NEAR − fwd. */
   fwd: number;
+}
+
+/** curlRev 5: he slides out with the stone, lets go at 0.9 s and glides, gone by 1.35 s (the 3D view's timing). */
+export const CURL_CAPTAIN_V5 = { release: 54, gone: 81 } as const;
+
+/** curlRev 7: the hero and the stone in his hands, from the push-off to the hog line. */
+function heldV7(ctx: CanvasRenderingContext2D, s: CurlingState, v: CurlView, aim: CurlAim): void {
+  const at = curlHeldAt(s, aim);
+  stone(ctx, at.x, at.y, true, (s.theirs + s.thrown) * 7919 + s.seed, true, v);
+  const img = sportsSprite("curling", "slide", true);
+  if (!img) return;
+  const spec = CURL_CAPTAIN.slide;
+  const p = curlProject(at.x, at.y, v);
+  const flip = curlCaptainRight(aim.startX ?? 0, aim.broomX);
+  const k = (CAPTAIN_CM * p.k) / spec.h;
+  ctx.save();
+  ctx.translate(p.sx + (flip ? 1 : -1) * STONE_R * p.k * 1.02, p.sy - 5.5 * p.k);
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(img, -spec.hand[0] * k, -spec.hand[1] * k, spec.w * k, spec.h * k);
+  ctx.restore();
+}
+
+/** curlRev 5's delivery: his hand on the stone to the release, then falling behind it as he slows. */
+function captainV5(ctx: CanvasRenderingContext2D, s: CurlingState, v: CurlView, startX: number, broomX: number): void {
+  // curlRev 7 lets go at the hog line itself: his slide out came before it.
+  const t = s.travelTicks + (s.rev >= 7 ? CURL_CAPTAIN_V5.release : 0);
+  if (s.active < 0 || s.team[s.active] !== TEAM_MINE || t >= CURL_CAPTAIN_V5.gone) return;
+  const after = Math.max(0, t - CURL_CAPTAIN_V5.release);
+  const spec = CURL_CAPTAIN[after ? "release" : "slide"];
+  const img = sportsSprite("curling", after ? "release" : "slide", true);
+  if (!img) return;
+  const p = curlProject(s.x[s.active]! / CU, s.y[s.active]! / CU + after * after * 0.12, v);
+  const flip = curlCaptainRight(startX, broomX);
+  const k = (CAPTAIN_CM * p.k) / spec.h;
+  ctx.save();
+  ctx.globalAlpha = 1 - after / (CURL_CAPTAIN_V5.gone - CURL_CAPTAIN_V5.release);
+  ctx.translate(p.sx + (flip ? 1 : -1) * STONE_R * p.k * 1.02, p.sy - 5.5 * p.k);
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(img, -spec.hand[0] * k, -spec.hand[1] * k, spec.w * k, spec.h * k);
+  ctx.restore();
 }
 
 /** Where the Captain is drawn this frame for a start `startX` (cm), or null when he isn't. */
@@ -1125,6 +1269,45 @@ function weightMeter(ctx: CanvasRenderingContext2D, aim: CurlAim, aiming: boolea
   ctx.restore();
 }
 
+/**
+ * curlRev 5: the start, on a rail across the ice (curlingView.ts CURL_RAIL_Z), the stone itself being off the bottom of
+ * the picture while you aim: the start's whole range, a ring where the stone starts and the way it will turn.
+ */
+function startRail(ctx: CanvasRenderingContext2D, x: number, turn: number, v: CurlView): void {
+  const y = HOG_NEAR - CURL_RAIL_Z * 100;
+  const a = curlProject(-CURL_START_MAX, y, v);
+  const b = curlProject(CURL_START_MAX, y, v);
+  const p = curlProject(x, y, v);
+  const r = STONE_R * p.k;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#1FA8FF";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(a.sx, a.sy);
+  ctx.lineTo(b.sx, b.sy);
+  ctx.stroke();
+  ctx.fillStyle = "#1FA8FF";
+  for (const q of [a, b]) {
+    ctx.beginPath();
+    ctx.arc(q.sx, q.sy, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = 3;
+  for (const [k, fill] of [[0.75, true], [1.5, false]] as const) {
+    ctx.beginPath();
+    ctx.ellipse(p.sx, p.sy, r * k, r * k * curlFlat(y, v), 0, 0, Math.PI * 2);
+    if (fill) ctx.fill();
+    else ctx.stroke();
+  }
+  ctx.restore();
+  turnMark(ctx, turn, v, x, y - 40);
+}
+
 /** curlRev 2: the slide arrows either side of the waiting stone (drag it along the hog line). */
 function slideArrows(ctx: CanvasRenderingContext2D, x: number, v: CurlView): void {
   const p = curlProject(x, HOG_NEAR, v);
@@ -1291,12 +1474,21 @@ function aimDots(ctx: CanvasRenderingContext2D, path: readonly { x: number; y: n
   for (let k = 1; k < path.length; k++) {
     run += Math.hypot(path[k]!.x - path[k - 1]!.x, path[k]!.y - path[k - 1]!.y);
     if (run < next) continue;
-    next = run + 70;
+    next = run + (v.shot ? 35 : 70);
     const p = curlProject(path[k]!.x, path[k]!.y, v);
     const a = 0.85 * (1 - run / (total + 1)) + 0.1;
-    ctx.fillStyle = `rgba(255,243,196,${a.toFixed(3)})`;
+    const w = v.shot ? 5 * p.k : 3.5 * p.k;
+    const h = v.shot ? w * curlFlat(path[k]!.y, v) : 1.5 * p.k;
+    // Seen from above the dots lie on white ice, so each carries a dark edge (the 3D view's are lit).
+    if (v.shot) {
+      ctx.fillStyle = `rgba(60,44,8,${(0.6 * a).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(p.sx, p.sy, w + 1.2, h + 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = v.shot ? `rgba(232,181,58,${a.toFixed(3)})` : `rgba(255,243,196,${a.toFixed(3)})`;
     ctx.beginPath();
-    ctx.ellipse(p.sx, p.sy, Math.max(1.2, 3.5 * p.k), Math.max(0.8, 1.5 * p.k), 0, 0, Math.PI * 2);
+    ctx.ellipse(p.sx, p.sy, Math.max(1.2, w), Math.max(0.8, h), 0, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -1328,7 +1520,7 @@ function redPreview(ctx: CanvasRenderingContext2D, s: CurlingState, v: CurlView)
     ctx.strokeStyle = "rgba(255,138,128,0.95)";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(p.sx, p.sy, STONE_R * 1.3 * p.k, STONE_R * 1.3 * p.k * 0.42, 0, 0, Math.PI * 2);
+    ctx.ellipse(p.sx, p.sy, STONE_R * 1.3 * p.k, STONE_R * 1.3 * p.k * curlFlat(end.y, v), 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();
@@ -1352,7 +1544,7 @@ function redIntent(ctx: CanvasRenderingContext2D, s: CurlingState, v: CurlView):
   const end = path[path.length - 1]!;
   const p = curlProject(end.x, end.y, v);
   ctx.beginPath();
-  ctx.ellipse(p.sx, p.sy, STONE_R * p.k, STONE_R * p.k * 0.42, 0, 0, Math.PI * 2);
+  ctx.ellipse(p.sx, p.sy, STONE_R * p.k, STONE_R * p.k * curlFlat(end.y, v), 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }
@@ -1482,6 +1674,55 @@ function powerBarV5(ctx: CanvasRenderingContext2D, aim: CurlAim): void {
   ctx.restore();
 }
 
+/** curlRev 7: the target in the house, the power while the stone is pushed and slides out, and the first stone's prompt. */
+function deliveryHud(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim): void {
+  const aiming = s.phase === CURL_AIM;
+  if (!aiming && s.phase !== CURL_SLIDE) return;
+  broom(ctx, aim.broomX, aim.broomY, curlStateView(s));
+  // Once it is let go the bar only shows the power thrown.
+  if (aim.keyWeight != null) powerBarV5(ctx, aiming ? aim : { ...aim, zone: null });
+  if (aiming && s.thrown === 0 && !aim.pushing) pillV5(ctx, CURLING_W / 2, 512, "PUSH THE STONE UP THE ICE", { align: "center" });
+}
+
+/** curlRev 7: the brush on the ice just ahead of the stone, going across with the finger, and the ice it has rubbed. */
+function brushHead(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, nowMs: number): void {
+  const b = aim?.brush;
+  if (!b || nowMs - b.at > 160 || !s.live[s.active]) return;
+  const v = curlStateView(s);
+  const x = s.x[s.active]! / CU;
+  const y = s.y[s.active]! / CU - CURL7_BRUSH_AHEAD;
+  const mid = curlProject(x, y, v);
+  const off = Math.max(-CURL7_BRUSH_REACH, Math.min(CURL7_BRUSH_REACH, (b.x - mid.sx) / mid.k));
+  const quad = (cx: number, w: number, d: number) => {
+    const at = [[cx - w, y - d], [cx + w, y - d], [cx + w, y + d], [cx - w, y + d]].map(([px, py]) => curlProject(px!, py!, v));
+    ctx.beginPath();
+    at.forEach((p, i) => (i ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy)));
+    ctx.closePath();
+  };
+  ctx.save();
+  ctx.fillStyle = `rgba(255,255,255,${(0.55 * Math.min(1, s.sweep / 100)).toFixed(3)})`;
+  quad(x, CURL7_BRUSH_REACH + 14, 6);
+  ctx.fill();
+  const head = curlProject(x + off, y, v);
+  const side = off >= 0 ? 1 : -1;
+  ctx.lineCap = "round";
+  for (const [w, colour] of [[2.6, "#14181F"], [1.4, "#E8B53A"]] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = w * Math.max(1, head.k);
+    ctx.beginPath();
+    ctx.moveTo(head.sx, head.sy - 2);
+    ctx.lineTo(head.sx + side * 62 * head.k, head.sy - 46 * head.k);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#14181F";
+  quad(x + off, 14, 5);
+  ctx.fill();
+  ctx.restore();
+}
+/** The brush's place ahead of the stone's centre, and how far across it reaches (cm). */
+const CURL7_BRUSH_AHEAD = 56;
+const CURL7_BRUSH_REACH = 34;
+
 /** curlRev 5's sweep taps: a ripple opening where each tap landed (44 px across at full size, 420 ms). */
 function tapRipples(ctx: CanvasRenderingContext2D, aim: CurlAim | null, nowMs: number): void {
   const taps = aim?.taps;
@@ -1503,8 +1744,8 @@ function tapRipples(ctx: CanvasRenderingContext2D, aim: CurlAim | null, nowMs: n
 
 /** The world's frame on curlRev 5 (2D): the arena and sheet, the aids, the stones, the Captain, then the HUD. */
 function drawCurlingLookedV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null): void {
-  const v = curlViewFor(s.rev);
-  const layer = staticLayer(ctx, v);
+  const v = curlStateView(s);
+  const layer = v.shot === "throw" ? null : staticLayer(ctx, v);
   if (layer) ctx.drawImage(layer, 0, 0, v.w, v.h);
   else paintStatic(ctx, v);
   const startX = aim?.startX ?? 0;
@@ -1513,16 +1754,11 @@ function drawCurlingLookedV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim
   if (s.phase === CURL_OPP_SHOW) redPreview(ctx, s, v);
   const order = s.x.map((_, k) => k).filter((k) => s.live[k]).sort((a, b) => s.y[a]! - s.y[b]!);
   for (const k of order) stone(ctx, s.x[k]! / CU, s.y[k]! / CU, s.team[k] === TEAM_MINE, k * 7919 + s.seed, s.vx[k] !== 0 || s.vy[k] !== 0, v);
-  if (aim) captain(ctx, s, startX, v, aim.broomX);
-  if (s.phase === CURL_AIM && aim) {
-    broom(ctx, aim.broomX, aim.broomY, v);
-    stone(ctx, startX, HOG_NEAR, true, s.thrown * 31 + s.seed, false, v);
-    turnMark(ctx, aim.turn, v, startX);
-    slideArrows(ctx, startX, v);
-  }
-  if (s.phase === CURL_OPP_SHOW) {
-    const red = curlNextRed(s);
-    if (red) stone(ctx, red.sx, HOG_NEAR, false, red.i * 7919 + s.seed, false, v);
+  if (aim && v.shot === "throw") captainV5(ctx, s, v, startX, aim.broomX);
+  if (aim && v.shot === "throw" && s.phase !== CURL_TRAVEL) heldV7(ctx, s, v, aim);
+  if (s.phase === CURL_AIM && aim && v.shot === "aim") {
+    startRail(ctx, startX, aim.turn, v);
+    if (s.rev < 7) broom(ctx, aim.broomX, aim.broomY, v);
   }
   drawCurlingHudV5(ctx, s, aim, typeof performance !== "undefined" ? performance.now() : 0);
 }
@@ -1533,12 +1769,13 @@ function drawCurlingLookedV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim
  * throws, and while your stone runs the tap prompt at the bottom, the CARRY chip top right and the taps' ripples.
  */
 export function drawCurlingHudV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, nowMs: number): void {
-  const n = Math.min(CURLING_STONES, s.thrown + (s.phase === CURL_AIM ? 1 : 0));
+  const n = Math.min(CURLING_STONES, s.thrown + (s.phase === CURL_AIM || s.phase === CURL_SLIDE ? 1 : 0));
   pillV5(ctx, 12, 12, `STONE ${Math.max(1, n)}/${CURLING_STONES}`);
   if (s.over) return;
   inset(ctx, s, aim);
   insetRedPath(ctx, s);
-  if (s.phase === CURL_AIM && aim) powerBarV5(ctx, aim);
+  if (s.rev >= 7 && aim) deliveryHud(ctx, s, aim);
+  else if (s.phase === CURL_AIM && aim) powerBarV5(ctx, aim);
   if (s.phase === CURL_AIM && s.rev >= 6) {
     // The red due after this pair, and how many of your stones come before it.
     const next = s.redPlan?.[s.redNext ?? 0];
@@ -1549,8 +1786,9 @@ export function drawCurlingHudV5(ctx: CanvasRenderingContext2D, s: CurlingState,
     pillV5(ctx, CURLING_W / 2 + 30, 12, s.phase === CURL_OPP_SHOW ? "RED TO THROW" : "RED THROWS", { tone: "bad", align: "center", small: left > 1 ? `${left} LEFT` : undefined });
   }
   if (s.phase === CURL_TRAVEL && s.active >= 0) {
-    tapRipples(ctx, aim, nowMs);
-    pillV5(ctx, CURLING_W / 2, CURLING_H_V5 - 16 - 28, "TAP FAST AHEAD OF THE STONE", { align: "center" });
+    if (s.rev >= 7) brushHead(ctx, s, aim, nowMs);
+    else tapRipples(ctx, aim, nowMs);
+    pillV5(ctx, CURLING_W / 2, CURLING_H_V5 - 16 - 28, s.rev >= 7 ? "BRUSH AHEAD OF THE STONE" : "TAP FAST AHEAD OF THE STONE", { align: "center" });
     const gain = (s.gain ?? 0) / CU / 100;
     if (gain >= 0.05) pillV5(ctx, CURLING_W - 12, 12, `+${gain.toFixed(1)} m`, { small: "CARRY", tone: "good", align: "right" });
   }
@@ -1655,6 +1893,45 @@ function topStone(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
     ctx.beginPath();
     ctx.arc(x, y, r * 1.02, 0, Math.PI * 2);
     ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** A stone seen from `ry / rx` above the ice (curlRev 5's cameras): its shadow and side on its collision circle, then its top. */
+function tiltedStone(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, lift: number, mine: boolean): void {
+  ctx.fillStyle = "rgba(10,22,40,0.34)";
+  ctx.beginPath();
+  ctx.ellipse(x, y + ry * 0.12, rx * 1.04, ry * 1.06, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const side = ctx.createLinearGradient(x - rx, 0, x + rx, 0);
+  side.addColorStop(0, "#6A6F79");
+  side.addColorStop(0.35, "#A9AEB7");
+  side.addColorStop(1, "#4A4F58");
+  ctx.fillStyle = side;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI);
+  ctx.ellipse(x, y - lift, rx, ry, 0, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.save();
+  ctx.translate(x, y - lift);
+  ctx.scale(1, ry / rx);
+  topStone(ctx, 0, 0, rx, mine, 0);
+  ctx.restore();
+  // The handle stands up off the top, in the team's colour: a post at one end of a bar.
+  const top = y - lift;
+  const w = Math.max(2, rx * 0.26);
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const [ink, extra] of [["rgba(20,16,10,0.55)", 1.5], [mine ? GOLD : RED, 0]] as const) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = w + extra;
+    ctx.beginPath();
+    ctx.moveTo(x - rx * 0.32, top);
+    ctx.lineTo(x - rx * 0.32, top - rx * 0.3);
+    ctx.lineTo(x + rx * 0.4, top - rx * 0.36);
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -1779,7 +2056,8 @@ function drawCurlingEndV5(ctx: CanvasRenderingContext2D, s: CurlingState, fx: Cu
  * arena continue across every edge with no seam, then settling darker below the world.
  */
 export function curlingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, rev: number | null = 1, look: GameLook = NO_LOOK): void {
-  const v = curlViewFor(rev);
+  // curlRev 5's first paint, and the view with reduced motion; curlingAmbient carries the live view on over it.
+  const v = (rev ?? 1) >= 5 ? CURL_VIEW_AIM : curlViewFor(rev);
   L = look;
   try {
     ctx.fillStyle = sheetPal().floor;
@@ -1796,6 +2074,56 @@ export function curlingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView
     ctx.fillStyle = g;
     ctx.fillRect(view.left, v.h, view.right - view.left, below);
   }
+}
+
+/* The view past the world's edges on curlRev 5 (as Downhill's downhillAmbient): the camera moves, so the ice below and
+ * beside the world is painted with the world's own frames. */
+let beyond: { ctx: CanvasRenderingContext2D; m: DOMMatrix; view: ArenaSceneView } | null = null;
+let beyondShot: { v: CurlView; look: GameLook } | null = null;
+let beyondDrawn: CurlView | null = null;
+const SEAM = 4;
+
+function paintBeyond(): void {
+  if (!beyond || !beyondShot) return;
+  const { ctx, m, view } = beyond;
+  const { v, look } = beyondShot;
+  ctx.save();
+  ctx.setTransform(m);
+  ctx.beginPath();
+  const top = Math.max(view.top, view.boxTop ?? 0);
+  if (view.left < 0) ctx.rect(view.left, top, SEAM - view.left, view.bottom - top);
+  if (view.right > v.w) ctx.rect(v.w - SEAM, top, view.right - v.w + SEAM, view.bottom - top);
+  if (view.bottom > v.h) ctx.rect(view.left, v.h - SEAM, view.right - view.left, view.bottom - v.h + SEAM);
+  ctx.clip();
+  L = look;
+  try {
+    paintStatic(ctx, v);
+  } finally {
+    L = NO_LOOK;
+  }
+  ctx.restore();
+  beyondDrawn = v;
+}
+
+/** The play screen's layer round the world on curlRev 5 (display only; ArcadeArenaSlot's ambient, under the world). */
+export const curlingAmbient: ArenaAmbient = {
+  region: "all",
+  draw(ctx, view) {
+    beyond = { ctx, m: ctx.getTransform(), view };
+    paintBeyond();
+  },
+};
+
+/** The world's frame carried on past its edges: repainted only when the camera has moved (curling.tsx, curlRev 5). */
+export function curlingBeyond(s: CurlingState, look: GameLook = NO_LOOK): void {
+  const v = curlStateView(s);
+  beyondShot = { v, look };
+  if (!beyond) return;
+  if (!(beyond.ctx.canvas as HTMLCanvasElement).isConnected) {
+    beyond = null;
+    return;
+  }
+  if (v !== beyondDrawn) paintBeyond();
 }
 
 /** The canvas background behind the world. */
@@ -1830,7 +2158,7 @@ const easeOut = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
  * effects (a slow phone, the battery saver): the strokes thinned to the latest few.
  */
 export function drawCurlingFx(ctx: CanvasRenderingContext2D, s: CurlingState, fx: CurlFxTracker, nowMs: number): void {
-  const v = curlViewFor(s.rev);
+  const v = curlStateView(s);
   const still = reducedMotion();
   const lite = arcadeReducedEffects();
   ctx.save();
@@ -1861,7 +2189,7 @@ export function drawCurlingFx(ctx: CanvasRenderingContext2D, s: CurlingState, fx
     ctx.strokeStyle = `rgba(255,255,255,${(0.85 * (1 - age / CURL_FX_RING_TICKS)).toFixed(3)})`;
     ctx.lineWidth = Math.max(1, 2.5 * p.k);
     ctx.beginPath();
-    ctx.ellipse(p.sx, p.sy, Math.max(2, (6 + 22 * t) * p.k), Math.max(1, (6 + 22 * t) * p.k * 0.42), 0, 0, Math.PI * 2);
+    ctx.ellipse(p.sx, p.sy, Math.max(2, (6 + 22 * t) * p.k), Math.max(1, (6 + 22 * t) * p.k * curlFlat(c.y, v)), 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   // A takeout: a fading red ring where the red left the house.
@@ -1873,7 +2201,7 @@ export function drawCurlingFx(ctx: CanvasRenderingContext2D, s: CurlingState, fx
     ctx.lineWidth = Math.max(1, 2 * p.k);
     ctx.setLineDash([4 * Math.max(0.5, p.k), 3 * Math.max(0.5, p.k)]);
     ctx.beginPath();
-    ctx.ellipse(p.sx, p.sy, STONE_R * 1.6 * p.k, STONE_R * 1.6 * p.k * 0.42, 0, 0, Math.PI * 2);
+    ctx.ellipse(p.sx, p.sy, STONE_R * 1.6 * p.k, STONE_R * 1.6 * p.k * curlFlat(o.y, v), 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
   }
@@ -1896,14 +2224,14 @@ export function drawCurlingFx(ctx: CanvasRenderingContext2D, s: CurlingState, fx
       if (grow >= 1) {
         ctx.lineWidth = Math.max(1.5, 3 * p.k);
         ctx.beginPath();
-        ctx.ellipse(p.sx, p.sy, rx, rx * 0.42, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.sx, p.sy, rx, rx * curlFlat(d.y, v), 0, 0, Math.PI * 2);
         ctx.stroke();
       }
     } else {
       ctx.strokeStyle = `rgba(200,206,216,${(0.85 * fade).toFixed(3)})`;
       ctx.lineWidth = Math.max(1.5, 2.6 * p.k);
       ctx.beginPath();
-      ctx.ellipse(p.sx, p.sy, rx, rx * 0.42, 0, 0, Math.PI * 2);
+      ctx.ellipse(p.sx, p.sy, rx, rx * curlFlat(d.y, v), 0, 0, Math.PI * 2);
       ctx.stroke();
     }
   }

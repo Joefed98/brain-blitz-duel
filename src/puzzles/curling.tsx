@@ -12,6 +12,7 @@ import {
   curlingGameFor,
   curlingStdParts,
   CURL_AIM,
+  CURL_INPUT_PUSH,
   CURL_INPUT_SWEEP,
   CURL_INPUT_TAP,
   CURL_START_MAX,
@@ -19,7 +20,9 @@ import {
   CURL_TRAVEL,
   CURL_WEIGHT_MAX,
   CU,
-  CURL6_PAUSE_MS,
+  CURL7_PAUSE_MS,
+  CURL7_PUSH_MAX,
+  CURL7_PUSH_MIN,
   CURLING_REV,
   CURLING_RUN_TICKS,
   CURLING_H_V5,
@@ -28,6 +31,7 @@ import {
   curlAidsFor,
   curlAimPath,
   curlDrawZone,
+  curlPushWeight,
   curlWeightFromSwipeV3,
   HOG_NEAR,
   HOUSE_R,
@@ -35,8 +39,13 @@ import {
   type CurlingState,
 } from "@/lib/arcade/curling";
 import {
+  curlingAmbient,
+  curlingBeyond,
   curlingScene,
   curlFarHouse,
+  curlStateView,
+  curlUnproject,
+  CURL_VIEW_AIM,
   curlInsetToSheet,
   curlMeterWeightAt,
   curlOnMeterV4,
@@ -52,6 +61,9 @@ import {
   drawCurlingFinishV5,
   type CurlAim,
 } from "@/lib/arcade/curling.renderer";
+import { curlAimShown } from "@/lib/arcade/curlingView";
+import { BrushMeter, CURL7_PUSH_CM_PX, CURL7_PUSH_OFF_PX, CURL7_PUSH_THROW_PX, CURL7_RAIL_K, CURL7_STONE_ROW, curlHook } from "@/lib/arcade/curlingHand";
+import { FlickMeter, type FlickPoint } from "@/lib/arcade/flick";
 import { devWarp } from "@/lib/arcade/devWarp";
 import { TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
@@ -80,8 +92,8 @@ function rubStrength(pxPerMs: number): number {
 /**
  * Fixed intro still (the Sports overhaul, 15 Nov 2026: concept A's look): the stands packed with fans over the far
  * boards, the bright sheet running to the far house, the house view top right on its solid panel, Captain Joulz beside
- * the waiting stone, the faint aim line, the power bar with its gold HOUSE zone and the In / Out / Throw row with Throw
- * grey while a stone is still moving.
+ * the waiting stone, the faint aim line, the power bar with its gold HOUSE zone and the In / Out row (curlRev 7: no Throw
+ * button; the push throws).
  */
 const INTRO_FANS = Array.from({ length: 4 * 26 }, (_, i) => ({
   x: 4 + (i % 26) * 7.4 + ((Math.floor(i / 26) % 2) * 3.7),
@@ -129,14 +141,12 @@ function IntroExample() {
         <rect x="181" y="50" width="8" height="56" rx="2" fill="#05080F" opacity="0.9" />
         <rect x="182" y="72" width="6" height="14" fill="#E8B53A" opacity="0.45" stroke="#E8B53A" strokeWidth="0.7" />
         <rect x="178.5" y="79" width="13" height="1.5" fill="#FFE29A" />
-        <rect x="6" y="110" width="56" height="16" rx="4" fill="#0B1222" stroke="#E8B53A" strokeWidth="0.8" />
-        <text x="34" y="121" textAnchor="middle" fontSize="8" fontWeight="700" fill="#FFE29A">In</text>
-        <rect x="69" y="110" width="56" height="16" rx="4" fill="#0B1222" stroke="#FFFFFF33" strokeWidth="0.8" />
-        <text x="97" y="121" textAnchor="middle" fontSize="8" fontWeight="700" fill="#FFFFFFCC">Out</text>
-        <rect x="132" y="110" width="56" height="16" rx="4" fill="#2A3140" />
-        <text x="160" y="121" textAnchor="middle" fontSize="8" fontWeight="700" fill="#FFFFFF66">Throw</text>
+        <rect x="6" y="110" width="88" height="16" rx="4" fill="#0B1222" stroke="#E8B53A" strokeWidth="0.8" />
+        <text x="50" y="121" textAnchor="middle" fontSize="8" fontWeight="700" fill="#FFE29A">In</text>
+        <rect x="101" y="110" width="88" height="16" rx="4" fill="#0B1222" stroke="#FFFFFF33" strokeWidth="0.8" />
+        <text x="145" y="121" textAnchor="middle" fontSize="8" fontWeight="700" fill="#FFFFFFCC">Out</text>
       </svg>
-      <p className="text-center text-xs text-muted-foreground">Tap the house view to set the target, slide the stone, pick In or Out, set the power bar in its gold zone, then Throw. Tap fast on the ice to carry your stone on. Red throws after your 2nd, 4th and 6th stones: its path shows while you play.</p>
+      <p className="text-center text-xs text-muted-foreground">Drag the target in the house and slide the stone sideways, then push it up the ice: a faster push throws harder, and a hook at the end curls it. Swipe across the ice ahead of the stone to brush it on. Red throws after your 2nd, 4th and 6th stones: its path shows while you play.</p>
     </div>
   );
 }
@@ -159,6 +169,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
    * the bottom while aiming) and the 3D view (`view3d`, behind the 3D switch; the 2D renderer draws otherwise).
    */
   const v5 = rev >= 5;
+  /** curlRev 7 (natural controls): the stone is pushed up the ice, and brushed with strokes across it. */
+  const v7 = rev >= 7;
   /** curlRev 4: the weight set on the bar (null until the first set; it stays set from throw to throw). */
   const [setWeight, setSetWeight] = useState<number | null>(null);
   /** The last aid worked out (curlRev 3): a key for the sheet and aim it was worked out for. */
@@ -191,6 +203,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       seen.current = state;
       if ((state.phase === CURL_AIM) !== aimingRef.current) {
         aimingRef.current = state.phase === CURL_AIM;
+        // curlRev 7: the power shows from the push to the release, and each push sets its own.
+        if (rev >= 7 && aimingRef.current) aim.current.keyWeight = null;
         setAiming(aimingRef.current);
       }
       if (rev >= 3 && state.phase === CURL_AIM) {
@@ -206,7 +220,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // (Easy the whole path, Expert none); the line follows the zone's tee weight as today.
           const zone = curlDrawZone(sx, bx, by, a.turn, rev);
           a.zone = aids.houseZone ? zone : null;
-          a.path = aids.aimPart ? curlAimPath(state, sx, bx, by, zone?.tee ?? 316, a.turn, aids.aimPart) : null;
+          const part = aids.aimPart;
+          const w = zone?.tee ?? 316;
+          // curlRev 5 on: the level's share of the path the raised camera shows (curlingView.ts).
+          a.path = !part ? null : rev >= 5 ? curlAimShown(curlAimPath(state, sx, bx, by, w, a.turn, 1), part) : curlAimPath(state, sx, bx, by, w, a.turn, part);
         }
       }
       fxTracker.current.observe(state, now);
@@ -226,6 +243,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       withArcadeFx(fx, (c, st: CurlingState) => {
         drawCurlingHudV5(c, st, aim.current, now);
         if (fxTracker.current.end) drawCurlingFinishV5(c, st, fxTracker.current, now, CURL_PRESENT.shotAt);
+        curlingBeyond(st, lookRef.current);
       })(ctx, state, { width: CURLING_W, height: worldH });
       ctx.restore();
     };
@@ -237,6 +255,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const tracker = fxTracker.current;
         withArcadeFx(fx, (c, st: CurlingState) => {
           drawCurling(c, st, aim.current, lookRef.current);
+          if (rev >= 5) curlingBeyond(st, lookRef.current);
           // The effects over the world (stage 2), under the success layer's labels.
           drawCurlingFx(c, st, tracker, now);
         })(ctx, state, { width: CURLING_W, height: worldH });
@@ -298,7 +317,104 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     aim.current.broomY = Math.max(-183, Math.min(183, y));
   };
 
-  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+  /** curlRev 7's finger: what it holds, where it landed, and the push or stroke so far. */
+  const hand = useRef<{ mode: "target" | "inset" | "stone" | "slide" | "push" | "brush"; x: number; y: number; bx: number; by: number; pts: FlickPoint[]; sent: number; at: number; rub: BrushMeter } | null>(null);
+  const meter = useRef(new FlickMeter()).current;
+  /** The turn picked before the push (a hook changes it only while it lasts). */
+  const picked = useRef(0);
+  const letGo = (): PointerPayload => {
+    aim.current.pushing = false;
+    aim.current.keyWeight = null;
+    pickTurn(picked.current);
+    return { k: CURL_INPUT_PUSH, a: 0, b: Math.round(aim.current.startX ?? 0), c: 0 };
+  };
+  const pointer7 = (kind: "down" | "move" | "up", x: number, y: number, at: number): PointerPayload | null => {
+    const s = seen.current;
+    if (!s) return null;
+    if (kind === "down") {
+      hand.current = null;
+      const start = { x, y, bx: 0, by: 0, pts: [{ x, y, t: at }], sent: 0, at, rub: new BrushMeter(x, y) };
+      if (s.phase === CURL_TRAVEL) {
+        hand.current = { ...start, mode: "brush" };
+        aim.current.brush = { x, y, at: performance.now() };
+      } else if (s.phase === CURL_AIM) {
+        const inset = curlInsetToSheet(x, y, rev);
+        if (inset) {
+          setBroom(inset.x, inset.y);
+          hand.current = { ...start, mode: "inset" };
+        } else if (y < CURL7_STONE_ROW) {
+          // On the target it comes with the finger; elsewhere in the house it goes there.
+          const b = curlProject(aim.current.broomX, aim.current.broomY, CURL_VIEW_AIM);
+          const near = Math.hypot(b.sx - x, b.sy - y) <= 44;
+          hand.current = { ...start, mode: "target", bx: near ? b.sx - x : 0, by: near ? b.sy - y : 0 };
+        } else {
+          meter.start(x, y, at);
+          hand.current = { ...start, mode: "stone", bx: aim.current.startX ?? 0 };
+        }
+      }
+    }
+    const g = hand.current;
+    if (!g) return null;
+    if (g.mode === "brush") {
+      if (s.phase !== CURL_TRAVEL || s.active < 0) return null;
+      aim.current.brush = kind === "up" ? null : { x, y, at: performance.now() };
+      // Only a stroke on the ice ahead of the stone brushes.
+      const ahead = y <= curlProject(s.x[s.active]! / CU, s.y[s.active]! / CU, curlStateView(s)).sy + 12;
+      if (!g.rub.move(x, y, ahead) || !s.live[s.active]) return null;
+      return { k: CURL_INPUT_TAP, a: 1, b: 0, c: 0 };
+    }
+    if (s.phase !== CURL_AIM) return null;
+    if (g.mode === "inset") {
+      const p = curlInsetToSheet(x, y, rev);
+      if (p) setBroom(p.x, p.y);
+    } else if (g.mode === "target") {
+      const p = curlUnproject(x + g.bx, y + g.by, CURL_VIEW_AIM);
+      if (p) setBroom(p.x, p.y);
+    } else {
+      if (kind !== "down") {
+        meter.move(x, y, at);
+        const end = g.pts.at(-1)!;
+        if (end.x !== x || end.y !== y) g.pts.push({ x, y, t: at });
+        while (g.pts.length > 2 && at - g.pts[1]!.t > 400) g.pts.shift();
+      }
+      if (g.mode === "stone" && Math.hypot(x - g.x, y - g.y) >= CURL7_PUSH_OFF_PX) {
+        if (Math.abs(x - g.x) > Math.abs(y - g.y)) g.mode = "slide";
+        else if (y < g.y) {
+          g.mode = "push";
+          aim.current.pushing = true;
+          picked.current = aim.current.turn;
+        }
+      }
+      if (g.mode === "slide") setStart(g.bx + (x - g.x) / CURL7_RAIL_K);
+      if (g.mode === "push") {
+        const push = meter.lift(at);
+        const up = push && push.vy < 0 && push.speed >= CURL7_PUSH_MIN && g.y - y >= CURL7_PUSH_THROW_PX;
+        const hook = up ? curlHook(g.pts) : null;
+        const turnNow = hook ?? picked.current;
+        if (turnNow !== aim.current.turn) pickTurn(turnNow);
+        // The power is the push's own, as it stands: what the bar shows as the finger lifts is what is thrown.
+        const weight = up ? curlPushWeight(push.speed) : null;
+        aim.current.keyWeight = weight ?? 1;
+        if (kind === "up") {
+          hand.current = null;
+          if (weight === null) return letGo();
+          aim.current.pushing = false;
+          return throwPayload(weight);
+        }
+        const out = Math.max(1, Math.min(CURL7_PUSH_MAX, Math.round((g.y - y) * CURL7_PUSH_CM_PX)));
+        if (out !== g.sent && at - g.at >= (g.sent ? 33 : 0)) {
+          g.sent = out;
+          g.at = at;
+          return { k: CURL_INPUT_PUSH, a: out, b: Math.round(aim.current.startX ?? 0), c: 0 };
+        }
+      }
+    }
+    if (kind === "up") hand.current = null;
+    return null;
+  };
+
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number, at: number): PointerPayload | null => {
+    if (v7) return pointer7(kind, x, y, at);
     const s = seen.current;
     const now = performance.now();
     if (!s) return null;
@@ -397,6 +513,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         fitWorld
         scene={(ctx, sceneView) => curlingScene(ctx, sceneView, rev, lookRef.current)}
         sceneKey={() => lookKey(lookRef.current)}
+        {...(v5 ? { ambient: curlingAmbient } : {})}
         seed={data?.seed ?? 1}
         enabled={data !== null}
         locked={locked}
@@ -418,6 +535,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // the start (curlRev 2), I / O pick the turn, Enter throws a draw weight, S sweeps.
           // curlRev 3: − / + set the weight on the meter (from the draw zone's mark), Enter throws it.
           // curlRev 4: − / + set the power bar's weight (from the draw zone's mark the first time), Enter throws it.
+          // curlRev 7: the same keys; Space or S is one brush stroke.
           // curlRev 5: Space or S taps the ice while your stone runs (a sweep tap); ← / → only move the target.
           if (v5 && kind === "down" && (key === " " || key === "s") && state.phase === CURL_TRAVEL) {
             send({ k: CURL_INPUT_TAP, a: 1, b: 0, c: 0 });
@@ -436,6 +554,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               setBar(next);
               notch();
             } else aim.current.keyWeight = next;
+          } else if (v7 && key === "Enter" && state.phase === CURL_AIM) {
+            if (!aim.current.pushing) send(throwPayload((aim.current.keyWeight ??= aim.current.zone?.tee ?? 316)));
           } else if (key === "Enter" && state.phase === CURL_AIM) send(throwPayload(v3 ? (aim.current.keyWeight ?? aim.current.zone?.tee ?? 316) : 306));
           else if (key === "s" && !v5 && state.phase === CURL_TRAVEL) send({ k: CURL_INPUT_SWEEP, a: 60, b: 0, c: 0 });
           else return false;
@@ -480,7 +600,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   function turnButtonsV5(send: (payload: PointerPayload) => void) {
     const live = curlThrowLive(setWeight, aiming);
     return (
-      <div data-game-controls="turn" className="grid h-[52px] shrink-0 touch-none select-none grid-cols-3 gap-2">
+      <div data-game-controls="turn" className={`grid h-[52px] shrink-0 touch-none select-none ${v7 ? "grid-cols-2" : "grid-cols-3"} gap-2`}>
         {(["In", "Out"] as const).map((label, t) => (
           <button
             key={label}
@@ -499,7 +619,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             {label === "In" ? "↻ In" : "↺ Out"}
           </button>
         ))}
-        <button
+        {!v7 && <button
           type="button"
           aria-label="Throw"
           data-throw-state={curlThrowState(setWeight, aiming)}
@@ -515,7 +635,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           }`}
         >
           Throw
-        </button>
+        </button>}
       </div>
     );
   }
@@ -628,7 +748,7 @@ export const curlingPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (CURLING_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "curling", seed: 1, curlRev: CURLING_REV, pauseMs: CURL6_PAUSE_MS }) satisfies CurlingPuzzleData,
+  generate: () => ({ type: "curling", seed: 1, curlRev: CURLING_REV, pauseMs: CURL7_PAUSE_MS }) satisfies CurlingPuzzleData,
   check: () => false,
   revealHeading: "Your stones",
   // A level other than Normal says what it changes on the intro (levelNotes.ts; the "?" help shows the same line).

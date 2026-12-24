@@ -20,6 +20,7 @@ export const proof: GameplayProof = {
   type: "bintoss",
   field: "binRev",
   rev: BINTOSS_REV_ROUTE,
+  laterPin: "sportsPreControls",
   spec: SW11_STD_SPEC,
   game: (level, puzzle) => binTossGameFor(BINTOSS_REV_ROUTE, level, (puzzle as { swCalls?: number[] }).swCalls),
   checkpoint: binTossCheckpoint,

@@ -2283,7 +2283,7 @@ function gradeUnderRev(
     case "downhill": {
       const replayStart = performance.now();
       const run = replayDownhillRun(puzzle.seed, answer, puzzle.level ?? null, puzzle.downhillRev);
-      // downhillRev 2 (22 Dec 2026, the agreed gameplay): a race on the adjusted time (a second for each gate missed), which
+      // downhillRev 2 (22 Dec 2026, the agreed gameplay) on: a race on the adjusted time (a second for each gate missed, two on downhillRev 3), which
       // orders the players who finished; short of the finish the score is the way down.
       const race = puzzle.downhillRev >= 2;
       revealRun = run;

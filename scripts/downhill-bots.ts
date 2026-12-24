@@ -18,7 +18,7 @@
  * Script-only: floats and Math are fine here; the result is an input log the sim replays.
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { downhillBeat, downhillGameFor, DH_BEAT, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_TUCK, type DownhillState } from "../src/lib/arcade/downhill";
+import { downhillBeat, downhillGameFor, DH_BEAT, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_TUCK, DOWNHILL_REV, type DownhillState } from "../src/lib/arcade/downhill";
 import type { Level } from "../src/lib/levels/levels";
 import { Human, type SkillLevel } from "./arcade-skill-bands/human";
 import { cameraSeen, downhillLineLean, downhillObjectives, downhillOracleRun, downhillPlan, ORACLE_LINE, type LineOpts, type Objective } from "./downhill-oracle";
@@ -48,6 +48,9 @@ const SHAPES: Record<Exclude<SkillLevel, "perfect">, BotShape> = {
   elite: { look: 480, line: { ...ORACLE_LINE }, plans: true, thinkMs: 140, aimScale: 1.2, pushSd: 2.5, tucks: true },
 };
 
+/** How much further down the hill a player looks on the long mountain (its speed over the first two stamps'). */
+const LONG_LOOK = 2;
+
 /** A bot's run: its event log (what a phone sends) and the final state. */
 export function downhillBotEvents(seed: number, level: Level | null, skill: SkillLevel, human: Human = new Human("downhill", seed, skill), rev = 1): { events: ArcadeInputEvent[]; state: DownhillState } {
   if (skill === "perfect") {
@@ -59,6 +62,9 @@ export function downhillBotEvents(seed: number, level: Level | null, skill: Skil
   const game = downhillGameFor(level, rev);
   let s = game.init(seed);
   const all = downhillObjectives(s);
+  // downhillRev 3 runs at about twice the speed: they look as far ahead in time as before.
+  const long = rev >= DOWNHILL_REV;
+  const look = long ? shape.look * LONG_LOOK : shape.look;
   const memory = new Set<number>();
   const events: ArcadeInputEvent[] = [];
   let nextThink = 1 + human.reactTicks();
@@ -75,13 +81,13 @@ export function downhillBotEvents(seed: number, level: Level | null, skill: Skil
     const t = s.tick + 1;
     if (s.tick >= nextThink) {
       const y = s.py / 256;
-      const seen: Objective[] = cameraSeen(s, all, memory).filter((ob) => ob.y - y <= shape.look);
+      const seen: Objective[] = cameraSeen(s, all, memory).filter((ob) => ob.y - y <= look);
       aimErr = human.aim(1, shape.aimScale);
-      const plan = shape.plans ? downhillPlan(s, seen, shape.line, [4, 12], 120, shape.tucks, false) : null;
+      const plan = shape.plans ? downhillPlan(s, seen, shape.line, long ? [6, 20] : [4, 12], long ? 220 : 120, shape.tucks, false) : null;
       if (plan?.tuck && !s.tuck && tuckAt === null) tuckAt = t + human.lagTicks();
       if (!plan?.tuck) tuckAt = null;
       let lean = plan ? plan.lean : downhillLineLean(s, seen, shape.line, aimErr);
-      if (shape.plans) lean += Math.round((aimErr * DH_LEAN_MAX) / 40);
+      if (shape.plans) lean += Math.round((aimErr * DH_LEAN_MAX) / (long ? 40 * LONG_LOOK : 40));
       if (human.slip(0.5)) lean = -Math.sign(lean || 1) * Math.round(DH_LEAN_MAX * (0.3 + 0.5 * human.u()));
       lean = Math.max(-DH_LEAN_MAX, Math.min(DH_LEAN_MAX, lean));
       pending.push([t + human.lagTicks(), lean]);
