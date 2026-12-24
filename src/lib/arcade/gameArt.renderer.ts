@@ -28,6 +28,8 @@ export function preloadGameArt(type: string): Promise<void> {
   if (type === "orbit") return Promise.all([art, import("./orbitArt.renderer").then((m) => m.orbitArtReady())]).then(() => undefined);
   // Vertigo's road, islands, valley and gate (public/action/vertigo), from the game's own chunk.
   if (type === "vertigo") return Promise.all([art, import("./vertigoArt.renderer").then((m) => m.vertigoArtReady())]).then(() => undefined);
+  // Roofbound's cave and its runner (public/action/flip), from the game's own chunk.
+  if (type === "flip") return Promise.all([art, import("./flipCaveArt.renderer").then((m) => m.flipCaveArtReady())]).then(() => undefined);
   return art;
 }
 
