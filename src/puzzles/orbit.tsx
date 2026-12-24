@@ -194,6 +194,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     if (race) preloadOrbitArt();
   }, [race]);
   const raceH = useRaceHeight(race && !turned, orbitWorldWFor(ORBIT_REV_RACE));
+  /** Laid over the stage's own height once the play area is measured. */
+  const measured: { worldH?: number } = raceH ? { worldH: raceH } : {};
   const belts = useMemo(() => (devPlanet && data ? orbitBeltPlanets(orbitArtGame.init(data.seed)) : []), [devPlanet, data]);
   return (
     <>
@@ -219,7 +221,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // orbitRev 12 and 13: the 450 × 782 view (390 wide on every earlier revision).
       worldW={orbitXpRev(data?.orbitRev) ? orbitWorldWFor(data?.orbitRev) : ORBIT_WORLD_W}
       // orbitRev 8: the taller view (620 on every earlier revision); orbitRev 12 drawn to the screen's bottom (display only).
-      worldH={raceH ?? orbitDrawHFor(data?.orbitRev)}
+      worldH={orbitDrawHFor(data?.orbitRev)}
+      {...measured}
       fillSlot={raceH !== null}
       game={drawn}
       hudOutWhenTurned
