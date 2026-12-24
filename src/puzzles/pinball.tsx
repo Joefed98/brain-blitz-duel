@@ -39,6 +39,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still: two flippers under a bumper, a drop target row and a ball. */
 /**
@@ -183,7 +184,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
-          endHold = retroFinishHoldMs("pinball");
+          endHold = holdRoundEnd(state.current, retroFinishHoldMs("pinball"));
           if (!submitted.current) draftRef.current?.(encode());
         }
         if (time - endedAt >= endHold) finish();

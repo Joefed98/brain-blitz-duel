@@ -17,6 +17,7 @@ import { Icon } from "@/design/components";
 import { useFitNames } from "@/lib/fitNames";
 import { ordinal } from "@/lib/duel/ordinal";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
+import { matchAhead } from "@/lib/duel/roundRank";
 import type { PuzzleType } from "@/lib/duel/types";
 
 import { ContinueFooter, type ContinueState } from "../ContinueFooter";
@@ -58,7 +59,7 @@ export function KnockoutStandings({
   next: PuzzleType | null;
 }) {
   const out = new Set(outThisRound);
-  const stayed = rows.filter((r) => !out.has(r.slot)).sort((a, b) => b.score - a.score || a.timeMs - b.timeMs);
+  const stayed = rows.filter((r) => !out.has(r.slot)).sort((a, b) => b.score - a.score || matchAhead(b.match, a.match) || a.timeMs - b.timeMs);
   // Below the line in the drop's own order, reversed (the drop lists the lowest first).
   const went = [...outThisRound]
     .reverse()

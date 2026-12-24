@@ -6,8 +6,8 @@
  * Storm round included, has none and places on its score exactly as before.
  *
  * A live match (docs/live/server-plan.md, `extra.live`, 24 Dec 2026) places on the match: its winner first, then the
- * loser, and a draw is a draw. The scores nearly always say the same; a player who left while ahead is why they don't
- * decide.
+ * loser, and a draw is a draw. Its winner is never stored with the lower score (live/field/round.ts `liveScores`), but the
+ * two can be level: where only scores place a round (knockout rooms, ranked groups), `matchAhead` then breaks the tie.
  *
  * Places only: the round's score out of 200, the totals and a Total score room's winner never read this.
  */
@@ -16,8 +16,10 @@ interface RankedRow {
   extra?: unknown;
 }
 
+export type LiveVerdict = "win" | "loss" | "draw";
+
 /** A live match's result for the row's own seat; null for every other round. */
-export function liveVerdict(extra: unknown): "win" | "loss" | "draw" | null {
+export function liveVerdict(extra: unknown): LiveVerdict | null {
   const live = (extra as { live?: { winner?: unknown; seat?: unknown } } | null | undefined)?.live;
   if (!live || typeof live !== "object" || typeof live.seat !== "number") return null;
   return live.winner === null ? "draw" : typeof live.winner !== "number" ? null : live.winner === live.seat ? "win" : "loss";
@@ -31,6 +33,11 @@ export function liveSide(a: unknown, b: unknown): "a" | "b" | "draw" | undefined
   return mine === "loss" || theirs === "win" ? "b" : "draw";
 }
 const LIVE_RANK = { win: 2, draw: 1, loss: 0 } as const;
+
+/** Two players level on a round's score: above 0 when `a`'s own live match puts them ahead of `b`. No match counts as a draw. */
+export function matchAhead(a: LiveVerdict | null | undefined, b: LiveVerdict | null | undefined): number {
+  return LIVE_RANK[a ?? "draw"] - LIVE_RANK[b ?? "draw"];
+}
 
 /** A stored round row's ticks survived when survival places it (0 for a run that never played), else undefined. */
 export function survivalRank(row: RankedRow | null | undefined): number | undefined {

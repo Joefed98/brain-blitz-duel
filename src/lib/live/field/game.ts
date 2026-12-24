@@ -66,7 +66,7 @@ export interface FieldGame<S extends { tick: number }> {
   isOver: (state: S) => boolean;
   /** Points are what players notice: each change is stored before anybody hears of it, so it is never undone. */
   standing: (state: S) => FieldStanding;
-  /** A seat's score for the round, a whole number from 0 to 200. */
+  /** What a seat scored, a whole number from 0 to 200. The match's winner is then given the higher of the two (round.ts `liveScores`). */
   score: (result: FieldResult, seat: number) => number;
   /** Every number that decides play, for the checksum two sims compare. */
   sums: (state: S) => number[];

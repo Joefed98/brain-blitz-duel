@@ -22,7 +22,7 @@ import { resultColumns } from "@/lib/round/result";
 import { bodySigned, LIVE_SIGNATURE_HEADER } from "../match/sign";
 import { fieldGameFor, type FieldGameLookup } from "./games";
 import { replayFieldRecord } from "./record";
-import { liveFieldOf, liveGraded } from "./round";
+import { liveFieldOf, liveGraded, liveScores } from "./round";
 import { LIVE_SETTLE_FRESH_MS, LIVE_SETTLE_MAX_CHARS, readSettleBody, type FieldSettleBody } from "./settle";
 
 export type StoredMatch = { stored: true; again?: true } | { stored: false; why: string };
@@ -54,7 +54,8 @@ export async function storeLiveMatch(client: Db, body: FieldSettleBody, games: F
   if (record !== null) {
     const { result, flagged, reason } = replayFieldRecord(game, seed, setup, record);
     if (flagged) return no(`the record does not replay: ${reason ?? "changed"}`);
-    const graded = body.slots.map((_, seat) => liveGraded(stamp, setup, body.slots, record, result, seat, game.score(result, seat)));
+    const scores = liveScores(game, result);
+    const graded = body.slots.map((_, seat) => liveGraded(stamp, setup, body.slots, record, result, seat, scores[seat]!));
     const { error } = await insertRoundResults(
       client,
       graded.map((g, seat) => ({ duel_id: room.id, player_slot: body.slots[seat]!, round_number: body.round, ...resultColumns(g), extra: asJson(g.extra) })),
