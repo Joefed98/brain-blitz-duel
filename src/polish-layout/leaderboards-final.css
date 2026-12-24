@@ -1,0 +1,372 @@
+/*
+ * The leaderboards (24 Dec 2026, the signed mockup docs/design/room-finish/final/04-boards.png): Joulz Rating, Puzzles,
+ * Arcade and the category boards, opened on you and from the top. The head stays, the rows scroll, the button (and your
+ * own row on the top view) stays at the foot. The Daily board and King of the Hill keep leaderboards.css's rows.
+ */
+[data-results-screen] > [data-shell-column="page"]:has(.lbx) {
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.lb-page.lbx {
+  --lb-sel: var(--jz-cyan);
+  --lb-cat-ink: 100%;
+  min-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+  flex: 1;
+  gap: 10px;
+  padding-bottom: 0;
+}
+.lbx[data-cat-board] {
+  --lb-sel: var(--lb-cat);
+}
+[data-theme="light"] .lbx {
+  --lb-cat-ink: 45%;
+}
+.lbx-top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.lbx .lb-head {
+  height: 44px;
+  gap: 12px;
+}
+.lbx .lb-head > button {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  color: var(--jz-text);
+}
+.lbx .lb-title {
+  overflow: visible;
+  font-size: var(--jz-size-title);
+  font-weight: 800;
+  line-height: 28px;
+}
+.lbx .lb-picker {
+  min-height: 52px;
+  padding: 5px 14px;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+}
+.lbx .lb-picker-label {
+  color: var(--jz-text-2);
+  font-size: 12px; /* off the scale: the signed mockup's label over the board's name */
+  font-weight: 700;
+  line-height: 16px;
+}
+.lbx .lb-picker-name {
+  font-size: var(--jz-size-body);
+  font-weight: 800;
+  line-height: 21px;
+}
+/* The mockup's filled caret in place of the chevron. */
+.lbx .lb-picker > svg {
+  display: none;
+}
+.lbx .lb-picker::after {
+  content: "";
+  width: 12px;
+  height: 6px;
+  flex: none;
+  margin-right: 4px;
+  background: var(--jz-text-2);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+/* Who and when, one row of buttons. */
+.lbx .lb-filters,
+.lbx .lb-chips {
+  gap: 6px;
+}
+.lbx .lb-filters {
+  justify-content: flex-start;
+}
+.lbx .lb-chips > button,
+.lbx .lb-period {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  box-shadow: none;
+  color: var(--jz-text);
+  font-size: 14px; /* off the scale: four buttons on one line at 375 px */
+  font-weight: 700;
+}
+.lbx .lb-period {
+  flex: 1 1 auto;
+  margin-left: 0;
+}
+.lbx .lb-chips > button[aria-pressed="true"] {
+  background: var(--lb-sel);
+  color: var(--jz-bg);
+}
+[data-theme="light"] .lbx[data-cat-board] .lb-chips > button[aria-pressed="true"] {
+  color: var(--jz-on-gold);
+}
+
+/* ------------------------------------------------------------------ the first three, and the line over the rows */
+.lbx .lb-top3 {
+  gap: 6px;
+  margin-top: 4px;
+}
+.lbx .lb-top3-in {
+  min-height: 100px;
+  gap: 3px;
+  padding: 7px 4px;
+}
+.lbx .lb-top3-name {
+  font-size: var(--jz-size-label);
+  line-height: 20px;
+}
+.lbx .lb-top3-item[data-hidden-player] .lb-top3-name {
+  color: var(--jz-text);
+  font-weight: 700;
+}
+.lbx .lb-top3-value {
+  gap: 8px;
+}
+.lbx .lb-top3-value .lb-value {
+  font-size: var(--jz-size-label);
+}
+.lbx .lb-top3-item:first-child .lb-value {
+  color: var(--jz-gold-ink);
+}
+.lbx .lb-chip-mark,
+.lbx .lb-chip-mark :is(.jzcard-disc, .jzcard-disc > *) {
+  width: 36px !important;
+  height: 36px !important;
+  flex: 0 0 36px;
+}
+.lbx :is(.jzcard-disc, .jzcard-band .jzcard-ring) {
+  --jzcard-acc: var(--you, var(--jz-text-3));
+}
+.lbx .lb-catlead {
+  margin-top: 4px;
+}
+.lbx .lb-catlead[data-title-only] {
+  padding-block: 7px;
+}
+.lbx-meta,
+.lbx-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.lbx-meta {
+  flex-wrap: wrap;
+  padding: 4px 0 6px;
+  color: var(--jz-text-2);
+  font-size: 14px; /* off the scale: the signed mockup's line over the rows */
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+.lbx-meta > p,
+.lbx-heading > h2 {
+  margin: 0;
+}
+.lbx-gap {
+  margin-left: auto !important;
+  color: var(--jz-gold-ink);
+}
+.lbx-heading {
+  margin-top: 10px;
+}
+.lbx-heading > h2 {
+  color: var(--jz-text);
+  font-size: var(--jz-size-heading);
+  font-weight: 800;
+  line-height: 26px;
+}
+.lbx-heading > span {
+  margin-left: auto;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ the rows: place, the 60 px card band, the value */
+.lbx .lb-board {
+  flex: none;
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+}
+.lbx .lb-rows,
+.lbx .lb-rows:has(> [data-banded]) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lbx .lb-rows > li,
+.lbx .lb-rows:has(> [data-banded]) > li {
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+}
+.lbx .lb-rows > li[data-me],
+.lbx .lb-rows:has(> [data-banded]) > li[data-me] {
+  background: var(--jz-surface-2);
+  box-shadow: inset 3px 0 0 var(--jz-gold);
+}
+.lbx .lb-rows > li > :is(.lb-slim-in, .lb-row-in) {
+  height: 60px;
+  min-height: 60px;
+  gap: 8px;
+  padding: 0 10px 0 6px;
+}
+.lbx .lb-rows .lb-place {
+  width: auto;
+  min-width: 57px;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  color: var(--jz-text-2);
+  font-size: 14px; /* off the scale: a five-digit place beside a 60 px band */
+}
+.lbx .lb-rows .lb-place > .jz-medal {
+  margin-right: 8px;
+}
+.lbx .lb-rows > li[data-me] :is(.lb-place, .lb-value) {
+  color: var(--jz-gold-ink);
+}
+.lbx .lb-rows .lb-value {
+  min-width: 54px;
+  font-size: var(--jz-size-body);
+  text-align: right;
+}
+.lbx .lb-band {
+  overflow: hidden;
+  border-left: 4px solid var(--you, var(--jz-text-3));
+  border-radius: 0 8px 8px 0;
+}
+.lbx .jzcard-band {
+  border-radius: 0;
+}
+/* The mockup's band: the art to its edges, the avatar and name midway down it; the frame shows on the card a tap opens. */
+.lbx :is(.jzcard-band-edge, .jzcard-band-you) {
+  display: none;
+}
+.lbx .jzcard-band-row {
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px 0 4px;
+}
+.lbx .lb-rows > li[data-me] .jzcard-band .jzcard-name {
+  color: var(--jz-card-acc-gold);
+}
+/* A player with no card: their colour's edge, disc and name. A hidden player: the words alone, in their place. */
+.lbx .lb-rows > li:not([data-banded]) .lb-chip-mark {
+  margin-left: 6px;
+}
+.lbx .lb-rows > li[data-hidden-player] .lb-chip-mark,
+.lbx .lb-rows > li[data-hidden-player] [data-hidden-disc] {
+  display: none;
+}
+.lbx .lb-rows > li[data-hidden-player] :is(.lb-slim-text, .nameplate-name) {
+  color: var(--jz-text-2);
+  font-weight: 700;
+}
+/* The number is in the place column; the emblem stays on the band. */
+.lbx .lb-rows .lb-top500 {
+  display: none;
+}
+.lbx .lb-catlead .jzcard-band {
+  --jzcard-strip: 30px;
+}
+.lbx .lb-catlead .jzcard-band-plate {
+  margin-bottom: 18px;
+}
+.lbx .lb-catlead-card > .lb-value {
+  font-size: var(--jz-size-heading);
+}
+/* Over the card's art, which is dark in every theme. */
+.lbx .lb-catlead-card > .lb-band ~ :is(.lb-catlead-caption, .lb-value) {
+  color: var(--jz-gold);
+  text-shadow: 0 0 2px var(--jz-card-base), 0 0 6px var(--jz-card-base), 0 0 11px var(--jz-card-base);
+}
+.lbx .lb-catlead .lb-band {
+  border-left: 0;
+}
+.lbx .lb-catlead .jzcard-band .jzcard-ring {
+  width: 40px !important;
+  height: 40px !important;
+}
+.lbx .lb-catlead .jzcard-band-row {
+  padding-right: 92px;
+}
+
+/* ------------------------------------------------------------------ the foot */
+.lbx [data-board-more] {
+  color: var(--jz-cyan);
+}
+.lbx-dock {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+}
+.lbx-dock-line {
+  margin: 0;
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.lbx .lb-pinned {
+  border-top: 0;
+}
+
+/* The head and the foot hold still on a phone tall enough for rows between them. */
+@media (min-height: 560px) and (max-width: 699px) {
+  .lbx-top {
+    --head-top: max(12px, env(safe-area-inset-top));
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    margin: calc(-1 * var(--head-top)) -12px 0;
+    padding: var(--head-top) 12px 0;
+    background:
+      radial-gradient(ellipse 100% 60% at 50% 0%, var(--jz-results-sheen), transparent 78%) center top / 100vw 100dvh no-repeat,
+      linear-gradient(180deg, var(--jz-results-top), var(--jz-results-bottom) 88%) center top / 100vw 100dvh no-repeat;
+  }
+  .lbx-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin-bottom: calc(-1 * max(16px, env(safe-area-inset-bottom)));
+    padding: 6px 0 max(16px, env(safe-area-inset-bottom));
+    background: var(--jz-results-bottom);
+  }
+}
+
+/* The computer: the boards' list beside the page (tournaments-pages.css); the head is the page's own rows. */
+@media (min-width: 1024px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
+  [data-layout="desktop"] .lbx > .lbx-top {
+    display: contents;
+  }
+  [data-layout="desktop"] .lbx > .lbx-top > * {
+    grid-column: 2;
+  }
+  [data-layout="desktop"] .lbx > .lbx-top > .lb-head {
+    grid-column: 1 / -1;
+  }
+  [data-layout="desktop"] .lbx > .lbx-top > .lb-side {
+    display: block;
+    grid-column: 1;
+    grid-row: 2 / span 40;
+    align-self: start;
+    position: sticky;
+    top: var(--jz-space-16);
+  }
+  [data-layout="desktop"] .lbx > .lbx-top > .lb-picker {
+    display: none;
+  }
+}

@@ -14,8 +14,9 @@
  *    - no figure in the slot shows anywhere else on screen (the same figure never twice);
  *    - the screen's colour 70 px above the bottom (just above the home-bar strip) is the category's, not near-black;
  *    - (390×844) the frame's default win and loss play on the board's own box, end lit (never hidden), and under
- *      reduced motion play the short fade to the same held state; the win lights the board's cells (WIN_LIGHT brighter
- *      on average) and a glow shows just above the board (WIN_GLOW), and the win and the loss never look alike.
+ *      reduced motion play the short fade to the same held state; the win lights the board's edge (WIN_LIGHT brighter
+ *      on average along the 3 px ring it is drawn as: Joe, 15 Dec 2026, the edge only, never the board itself) and a
+ *      glow shows just above the board (WIN_GLOW), and the win's edge and the loss's never look alike.
  *
  *   bun scripts/puzzle-frame-check.ts [game ids…]
  */
@@ -83,7 +84,7 @@ const SIZES: [number, number][] = [
 /** How far apart the gaps above and below the board group may be (px): the frame centres within 1 px; the rest is how
     this check reads drawn boxes (a control's own padding, a tray's rounding). */
 const CENTRE_SLACK = 8;
-/** How much brighter (mean, 0–255) the win must make the board's cells, and the band just above the board. */
+/** How much brighter (mean, 0–255) the win must make the board's edge, and the band just above the board. */
 const WIN_LIGHT = 12;
 const WIN_GLOW = 10;
 
@@ -113,6 +114,34 @@ async function meanLight(page: import("playwright").Page, clip: { x: number; y: 
   let sum = 0;
   for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i]! + 0.7152 * d[i + 1]! + 0.0722 * d[i + 2]!;
   return sum / (d.length / 4);
+}
+
+type Shot = { width: number; height: number; data: Uint8ClampedArray };
+/** The whole screen's pixels (one a CSS px). */
+async function screen(page: import("playwright").Page): Promise<Shot> {
+  const { createCanvas, loadImage } = await import("@napi-rs/canvas");
+  const img = await loadImage(await page.screenshot({ scale: "css" }));
+  const g = createCanvas(img.width, img.height).getContext("2d");
+  g.drawImage(img, 0, 0);
+  return { width: img.width, height: img.height, data: g.getImageData(0, 0, img.width, img.height).data };
+}
+/** The mean brightness of the finish's own ring: the EDGE px just outside a box, on its straight sides (what is on screen of it). */
+const EDGE = 3;
+const EDGE_CORNER = 24;
+function edgeLight(shot: Shot, box: { x: number; y: number; w: number; h: number }): number {
+  let [sum, n] = [0, 0];
+  const add = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= shot.width || y >= shot.height) return;
+    const i = (y * shot.width + x) * 4;
+    sum += 0.2126 * shot.data[i]! + 0.7152 * shot.data[i + 1]! + 0.0722 * shot.data[i + 2]!;
+    n++;
+  };
+  const [l, t, r, b] = [Math.round(box.x), Math.round(box.y), Math.round(box.x + box.w), Math.round(box.y + box.h)];
+  for (let d = 0; d < EDGE; d++) {
+    for (let x = l + EDGE_CORNER; x < r - EDGE_CORNER; x++) (add(x, t - 1 - d), add(x, b + d));
+    for (let y = t + EDGE_CORNER; y < b - EDGE_CORNER; y++) (add(l - 1 - d, y), add(r + d, y));
+  }
+  return n ? sum / n : 0;
 }
 
 async function colourAt(page: import("playwright").Page, x: number, y: number): Promise<[number, number, number]> {
@@ -227,30 +256,33 @@ try {
             kind: el.getAttribute("data-board-finish-fx"),
             reduced: el.hasAttribute("data-reduced"),
             opacity: Number(getComputedStyle(el).opacity),
+            box: { x: r.left, y: r.top, w: r.width, h: r.height },
             off: tray ? Math.max(Math.abs(r.left - tray.left), Math.abs(r.top - tray.top), Math.abs(r.right - tray.right), Math.abs(r.bottom - tray.bottom)) : 99,
           };
         });
         return { ms, seen };
       };
-      // The win is unmistakable (Joe, 14 Dec 2026): the board itself lights up and a glow shows round it; the loss dims it.
+      // The win is unmistakable (Joe, 14 Dec 2026; the edge only, 15 Dec): the board's edge lights gold with a glow round it; the loss's edge is red.
       const box = await page.evaluate(() => {
         const t = document.querySelector("[data-game-tray][data-placed]")?.getBoundingClientRect();
         return t ? { x: t.left, y: t.top, w: t.width, h: t.height } : null;
       });
-      const inside = box && { x: box.x + 6, y: box.y + 6, width: box.w - 12, height: box.h - 12 };
       const band = box && box.y > 30 ? { x: box.x + box.w * 0.25, y: box.y - 22, width: box.w * 0.5, height: 14 } : null;
-      const before = inside ? { board: await meanLight(page, inside), round: band ? await meanLight(page, band) : 0 } : null;
+      const before = box ? { screen: await screen(page), round: band ? await meanLight(page, band) : 0 } : null;
       const win = await fx("win", 1500);
-      if (before && inside) {
-        const lit = await meanLight(page, inside);
-        if (lit - before.board < WIN_LIGHT) failures.push(`${game}: the win lights the board only ${(lit - before.board).toFixed(1)} brighter (want ${WIN_LIGHT}+)`);
+      if (before && box) {
+        // Read where the light is drawn (its own box), or round the board when nothing was drawn.
+        const at = win.seen?.box ?? box;
+        const lit = edgeLight(await screen(page), at);
+        const unlit = edgeLight(before.screen, at);
+        if (lit - unlit < WIN_LIGHT) failures.push(`${game}: the win lights the board's edge only ${(lit - unlit).toFixed(1)} brighter (want ${WIN_LIGHT}+)`);
         if (band) {
           const glow = await meanLight(page, band);
           if (glow - before.round < WIN_GLOW) failures.push(`${game}: the win's glow round the board is only ${(glow - before.round).toFixed(1)} brighter (want ${WIN_GLOW}+)`);
         }
         await fx("loss", 1200);
-        const dimmed = await meanLight(page, inside);
-        if (lit - dimmed < WIN_LIGHT) failures.push(`${game}: the win and the loss look alike on the board (${lit.toFixed(1)} against ${dimmed.toFixed(1)})`);
+        const lost = edgeLight(await screen(page), at);
+        if (lit - lost < WIN_LIGHT) failures.push(`${game}: the win and the loss look alike on the board's edge (${lit.toFixed(1)} against ${lost.toFixed(1)})`);
       }
       if (win.ms < 0) failures.push(`${game}: no finish hook on the page`);
       else if (!win.seen) failures.push(`${game}: the win drew nothing on the board`);
@@ -282,7 +314,7 @@ try {
 
 if (process.argv.includes("--report")) for (const [k, v] of slots) console.log(`  ${k}: slot ${v}`);
 if (failures.length) {
-  for (const f of failures.slice(0, 40)) console.log(`  ${f}`);
+  for (const f of failures) console.log(`  ${f}`);
   console.log(`FAIL: puzzle-frame-check: ${failures.length} problem(s)`);
   process.exit(1);
 }

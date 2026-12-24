@@ -26,6 +26,8 @@ import {
   practiceStartMs,
   practiceTrustedMs,
 } from "../src/lib/duel/practiceReceipt";
+import { openDeal, sealDeal } from "../src/lib/duel/practiceSeal.server";
+import { splitPuzzle } from "../src/lib/duel/secrets";
 import { INTRO_MS, type PuzzleData } from "../src/lib/duel/types";
 
 const failures: string[] = [];
@@ -111,9 +113,25 @@ ok((page.match(/beginRound\(\);/g) ?? []).length >= 2, "both ways into the round
 ok(!/setStartedAt\(Date\.now\(\)\);\s*setStage\("puzzle"\)/.test(page.replace(/const beginRound[\s\S]*?\}, \[sealed\]\);/, "")), "no other path starts the round without the token");
 ok(/packSeed\.current === null && sealed/.test(page), "pack runs ask for no token (they are graded on the phone's clock)");
 ok(/\.\.\.\(start \? \{ start \} : \{\}\)/.test(page), "the answer carries the token");
-ok((fns.match(/__dealtAt: Date\.now\(\)/g) ?? []).length === 2, "live deals and the intro example are sealed with the deal's time");
+// Rewritten 24 Dec 2026 (audit finding 14; it counted the sites): each way a deal is sealed for play, on its own.
+for (const [path, tags] of [
+  ["a live deal (a hill's too)", /const tags = hill \? \{ __hill: hill\.mark \} : \{\};\s*return \{ puzzle: pub, sealed: await sealDeal\(pub, priv, (\{[^}]*\})\) \};/],
+  ["the intro example", /sealDeal\(pub as PuzzleData, priv as Loose, (\{ __example: INTRO_EXAMPLE_ID[^}]*\})\)/],
+  ["Same deal", /sealDeal\(pub, priv, (\{ __example: SAME_DEAL_ID[^}]*\})\)/],
+] as const)
+  ok(/__dealtAt: Date\.now\(\)/.test(fns.match(tags)?.[1] ?? ""), `${path} is sealed with the deal's time`);
+ok((fns.match(/__dealtAt: Date\.now\(\)/g) ?? []).length === 3, "live deals, the same deal again and the intro example are sealed with the deal's time");
 ok(!/__pack: seed[^\n]*__dealtAt/.test(fns), "pack deals carry no deal time");
-ok(/__dealtAt: at, \.\.\.priv \} = raw;/.test(seal) && /dealtAt = typeof at === "number"/.test(seal), "openDeal drops the deal's time from the private half and returns it apart");
+// Rewritten 24 Dec 2026 (audit finding 14; it read the order openDeal takes its fields in): what openDeal returns.
+{
+  const dealt = splitPuzzle(withSeededRandom(4242, () => generatePuzzle("sudoku")) as PuzzleData);
+  const opened = await openDeal(await sealDeal(dealt.pub, dealt.priv, { __example: "x", __hill: "h", __pack: 7, __dealtAt: D }), dealt.pub);
+  ok(opened !== null && opened.dealtAt === D && opened.example === "x" && opened.hill === "h" && opened.pack === 7, "openDeal returns the deal's time and tags apart");
+  ok(opened !== null && Object.keys(dealt.priv).length > 0 && !Object.keys(opened.priv).some((k) => k.startsWith("__")) && JSON.stringify(Object.entries(opened.priv).sort()) === JSON.stringify(Object.entries(dealt.priv).sort()), "openDeal drops the deal's time from the private half and changes nothing else in it");
+  const undated = await openDeal(await sealDeal(dealt.pub, dealt.priv, {}), dealt.pub);
+  ok(undated !== null && undated.dealtAt === undefined, "a deal sealed without a time has none");
+}
+ok(/__dealtAt: at, __classicClockRev: clock, \.\.\.priv \} = raw;/.test(seal) && /dealtAt = typeof at === "number"/.test(seal), "openDeal drops the deal's time from the private half and returns it apart");
 ok(!/unsealRaw\([^)]*\)[^\n]*\.\.\.priv/.test(fns), "practice.functions merges no sealed half but openDeal's");
 ok(/practiceReceiptMsRemaining\(puzzle, \{ dealtAt, startAt, nowMs \}\)/.test(fns) && /startAtFor\(data\.start, /.test(fns), "the grade bounds the claim with the deal's time and the token");
 ok(/raw\["__for"\] !== \(await tokenDigest\(sealed\)\)/.test(seal), "a token from another deal is refused");

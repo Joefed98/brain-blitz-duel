@@ -118,6 +118,24 @@ rooms keep #600's default. names-fit-check measures the band names through `[dat
 no longer show in the row (Joe, 5 Dec 2026); they show on the card a row opens. The small top three, yesterday's
 winners and the full-card podium are unchanged.
 
+## The signed layout (24 Dec 2026)
+
+Joulz Rating, Puzzles, Arcade and the category boards follow the signed mockup (`docs/design/room-finish/final/04-boards.png`
+on PR 846); the styles are `src/polish-layout/leaderboards-final.css`, scoped to `.lbx`. Where the sections below
+disagree on looks, this one wins. No read, order, rank, rating or privacy rule changed.
+
+- The results screens' slate background (`PhoneShell results`), also behind the Daily board, whose layout is unchanged.
+- The head (back, Board picker, Friends / country / Global / period in one row, then the top three or the category's
+  panel, then "41,208 players" and the gap to pass) stays put; the rows scroll under it. The button stays at the foot.
+- The gap to the next place ("13 to pass 12,317th") moved from your row to the line above the rows.
+- Every row is its own 60 px panel: place, the player's card band edged and ringed in their player colour, value. Your
+  row has the gold edge, gold figures and "Sol (you)" in place of the You tag. A hidden player is the words alone.
+  The frame and Top 500 number show on the card a tap opens, not on the band. The board starts with your row in view.
+- A category board is headed "Top Logic players", with the 1st player's band, "1st in Logic" and their rating. The
+  selected filter takes the category's colour. The arcade groups now have a `--category-*` colour each (they had none).
+- "Top of the board" keeps the full-card podium and pages of 50; your own row, your place in words and "Back to you"
+  are held at the foot.
+
 ## Opening on you (Stage 7, PR 1, 1 Dec 2026)
 
 Plan and gallery approved by Joe on 30 Nov 2026 (https://claude.ai/artifact/LEp5NsEgTVgUcS6trHpSPx).

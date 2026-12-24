@@ -2,10 +2,12 @@ import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { puzzleName } from "@/lib/duel/catalogue";
-import type { PuzzleType, StoredPuzzleType } from "@/lib/duel/types";
-import { GameIcon, hasGameIcon } from "@/components/app/GameIcon";
-import type { Outcome } from "@/lib/duel/scoring";
-import { PLAYER_COLOURS, type PlayerLook, type PlayerLooks } from "@/lib/duel/playerLook";
+import type { StoredPuzzleType } from "@/lib/duel/types";
+import type { Outcome, Standing } from "@/lib/duel/scoring";
+import { shownTotal } from "@/lib/duel/resultPresentation";
+import { bestOfRound, finishLine } from "@/lib/duel/resultsCopy";
+import { ColumnHeads, DuelPlace, GainLine, ResultsHead } from "@/components/results/ResultsHead";
+import type { PlayerLook, PlayerLooks } from "@/lib/duel/playerLook";
 import type { PodiumAward } from "@/lib/duel/podiumAwards";
 import { playVoice } from "@/lib/sound";
 import { END_LINE_STING, queueEndLine } from "@/lib/fx/endLines";
@@ -18,16 +20,14 @@ import { useCelebrationsOn, useTapToSkip } from "@/components/fx/useCelebration"
 import { FeedbackLink } from "@/components/beta/FeedbackLink";
 import { JoulesLine } from "@/components/pass/JoulesLine";
 
-import { AnimatedScore } from "./AnimatedScore";
 import { useGameFxOnce } from "@/components/fx/GameFx";
-import { PlayerBadge } from "./PlayerBadge";
-import { PodiumCards } from "./RoomPlayer";
 import { PodiumAwards } from "./PodiumAwards";
 import { FitText } from "@/components/app/FitText";
 import { RoomFooter } from "./RoomFooter";
+import { youStyle } from "./Standings";
+import { StandingsRow } from "./StandingsRow";
 import { useSeriesPanel, type SeriesPanelInput } from "./SeriesPanel";
 import { Button, LoadingMark } from "@/design/components";
-import { FitName } from "@/design/identity/card/FitName";
 
 interface FinalResultProps {
   outcome: Outcome;
@@ -109,14 +109,10 @@ export function FinalResult({
   const seriesParts = useSeriesPanel(series);
   // One Share (Joe, 4 Dec 2026): a won best of 3 shares its series card in the room's Share's place.
   const share = seriesParts.share ?? roomShare;
-  // Large and in white, not all caps (Polish batch R): "You win!", "Priya wins", "Draw".
-  const headline = outcome === "win" ? "You win!" : outcome === "loss" ? `${opponentName} wins` : "Draw";
-  const myColour = colourOf(myLook);
-  const theirColour = colourOf(opponentLook);
   const cued = useRef(false);
   // The kit's round-end payoff on the headline for the winner (silent: the screen's own sounds already play).
   const screenRef = useRef<HTMLDivElement>(null);
-  const headline$ = { get current() { return screenRef.current?.querySelector("[data-names]") ?? null; } };
+  const headline$ = { get current() { return screenRef.current?.querySelector("[data-results-head] h1") ?? null; } };
   useGameFxOnce("win", headline$, outcome === "win", { silent: true, noHaptic: true });
   // Celebrations (src/lib/fx/celebrations.ts): both totals count up from the round before; a tap skips.
   const celebrate = useCelebrationsOn();
@@ -124,8 +120,6 @@ export function FinalResult({
   const last = breakdown[breakdown.length - 1];
   const countUp = (total: number, round: number | undefined) =>
     celebrate ? { from: Math.max(0, total - (round ?? 0)), durationMs: COUNT_UP_MS, quiet: true, skip: skipped, countSound: "moment.final.countUp" } : {};
-  // Counting, a total's box keeps its final width, so the centred pair never shifts sideways.
-  const hold = (total: number) => (celebrate ? { minWidth: `${String(total).length}ch` } : undefined);
 
   useEffect(() => {
     if (cued.current) return;
@@ -144,89 +138,65 @@ export function FinalResult({
     // Haptics (lib/haptics.ts): the winner's celebrate moved to the winner reveal, as their name drops (stage 8 PR 3).
   }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const side = (name: string, look: PlayerLook | undefined, colour: string, total: number, from: number | undefined, you: boolean) => (
-    // One side's parts in the scores grid (room-screens.css .jz-final-scores): badge, name, score and bar each in their
-    // own row, so both sides' scores share a row and the dash sits in its middle (4 Dec 2026: it sat low before).
-    <div className="jz-final-side" data-side={you ? "mine" : "theirs"}>
-      {/* With the cards above (rooms), the side names its total; elsewhere it keeps the colour and initial. */}
-      {opponentSlot === undefined ? <PlayerBadge look={look} name={name} size={30} className="jz-final-badge mb-1" /> : null}
-      <p className="jz-final-name flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm">
-        <FitText min={11} className="jz-name font-semibold">{name}</FitText>
-        {you ? <span className="rs-you shrink-0">(you)</span> : null}
-      </p>
-      {/* Each player's total underlined in their own colour. */}
-      <p style={hold(total)} className="jz-final-score jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground">
-        <AnimatedScore value={total} {...countUp(total, from)} />
-      </p>
-      <span aria-hidden="true" className="jz-final-bar mt-2 block w-14 rounded-full" style={{ background: colour }} />
-    </div>
-  );
+  // The two rows, winner first (level: by seat), their figures the stored results'.
+  const mine: Standing = { slot: mySlot, name: myName, status: "active", ...DUEL_ROW, position: outcome === "loss" ? 2 : 1, total: myTotal, roundScore: last?.mine ?? 0, ...(placings ? { points: placings.mine, roundPoints: placings.lastMine } : {}) };
+  const theirs: Standing = { slot: opponentSlot ?? (mySlot === 1 ? 2 : 1), name: opponentName, status: opponentLeft ? "inactive" : "active", ...DUEL_ROW, position: outcome === "win" ? 2 : 1, total: opponentTotal, roundScore: last?.theirs ?? 0, ...(placings ? { points: placings.theirs, roundPoints: placings.lastTheirs } : {}) };
+  const rows = [mine, theirs].sort((a, b) => a.position - b.position || a.slot - b.slot);
+  const line = finishLine(rows, mine, note !== null);
+  const best = bestOfRound(rows);
+  const gap = Math.abs(shownTotal(mine) - shownTotal(theirs));
+  const inOrder = rows[0] === mine;
 
   return (
-    <div ref={screenRef} className="relative flex flex-1 flex-col gap-5 pt-4 text-left animate-phase-in" {...enter}>
-      {/* Never cut (Joe, 4 Dec 2026): a long name shrinks, then takes two lines. */}
-      <FitText as="h1" min={20} data-names="" className="relative text-center jz-text-moment font-extrabold leading-tight text-foreground animate-word-scale-in">
-        {headline}
-      </FitText>
+    <div ref={screenRef} className="rsx rsx-duel rsx-duel-finish relative flex flex-1 flex-col text-left animate-phase-in" data-scroll="" data-placings={placings ? "" : undefined} {...enter}>
+      <ResultsHead kicker="Final results / 2 players" title={outcome === "win" ? "You win!" : outcome === "draw" ? "A draw" : "You finished 2nd"} />
       {celebrations}
+      <DuelPlace label={outcome === "draw" ? "=1" : outcome === "win" ? "1st" : "2nd"} headline={line.headline} sub={line.sub} />
       {note && (
-        <p data-forfeit-note className="-mt-3 text-center text-sm text-foreground/80">
+        <p data-forfeit-note className="rsx-place-sub">
           {note}
         </p>
       )}
 
-      {/* One identity everywhere (13 Nov 2026): both players' full cards (rooms only; nothing elsewhere). */}
-      {opponentSlot !== undefined ? (
-        <PodiumCards
-          pair
-          top={[
-            { slot: mySlot, name: myName, position: 1, look: myLook },
-            { slot: opponentSlot, name: opponentName, position: 2, look: opponentLook, left: opponentLeft },
-          ]}
-        />
-      ) : null}
-      <div className="jz-final-scores">
-        {placings ? (
-          <>
-            {side(myName, myLook, myColour, placings.mine, placings.lastMine, true)}
-            <span className="jz-final-dash text-2xl text-muted-foreground">–</span>
-            {side(opponentName, opponentLook, theirColour, placings.theirs, placings.lastTheirs, false)}
-          </>
-        ) : (
-          <>
-            {side(myName, myLook, myColour, myTotal, last?.mine, true)}
-            <span className="jz-final-dash text-2xl text-muted-foreground">–</span>
-            {side(opponentName, opponentLook, theirColour, opponentTotal, last?.theirs, false)}
-          </>
-        )}
+      <div className="rsx-duel-table">
+        <ColumnHeads label="Final order" gain={placings ? "Last" : "Gain"} />
+        <ul className="rs-list rsx-list">
+          {rows.map((row) => {
+            const isMe = row === mine;
+            const look = isMe ? myLook : opponentLook;
+            const from = shownTotal(row) - (row.points === undefined ? row.roundScore : (row.roundPoints ?? 0));
+            return (
+              <li key={row.slot} data-you={isMe ? "" : undefined} data-side={isMe ? "mine" : "theirs"} data-winner={outcome !== "draw" && row.position === 1 ? "" : undefined} style={youStyle(look)} data-left={row.status === "inactive" ? "" : undefined} className="rs-row room-row">
+                <StandingsRow row={row} isMe={isMe} look={look} mark={{ label: outcome === "draw" ? "=1" : String(row.position), shared: outcome === "draw", note: null }} placings={!!placings} shown={null} broadcast best={best.has(row.slot)} tie={line.ties.get(row.slot) ?? null} count={countUp(shownTotal(row), shownTotal(row) - from)}>
+                  <GainLine score={row.roundScore} />
+                </StandingsRow>
+              </li>
+            );
+          })}
+        </ul>
       </div>
       {placings ? (
-        <p data-scoring-note className="rs-gain -mt-2 text-center">
-          Placings · {myTotal}–{opponentTotal} on score
+        <p data-scoring-note className="rsx-place-sub text-center">
+          Placings · {inOrder ? `${myTotal}–${opponentTotal}` : `${opponentTotal}–${myTotal}`} on score
         </p>
       ) : null}
 
-      <ul className="rs-list" aria-label="Rounds">
-        {breakdown.map((row, i) => {
-          const type = roundOrder[row.round - 1] ?? "wordsmith";
-          return (
-            <li
-              key={row.round}
-              className="rs-row min-h-[52px] animate-row-stagger"
-              style={{ animationDelay: `${240 + i * 110}ms` }}
-            >
-              {hasGameIcon(type) ? <GameIcon type={type as PuzzleType} size={34} /> : <span className="h-[34px] w-[34px]" />}
-              <span className="rs-name min-w-0 flex-1 jz-text-caption" data-wrap-ok="">{puzzleName(type)}</span>
-              {/* The winning score bright, the losing one grey. */}
-              <span className="jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums">
-                <span className={leadOf(row) >= 0 ? "text-foreground" : "jz-em-detail"}>{row.mine}</span>
-                <span className="mx-2 jz-em-detail">–</span>
-                <span className={leadOf(row) <= 0 ? "text-foreground" : "jz-em-detail"}>{row.theirs}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <RoundTable breakdown={breakdown} roundOrder={roundOrder} top={rows[0]!.name} low={rows[1]!.name} topIsMine={inOrder} />
+
+      <dl className="rsx-stats" data-results-stats="">
+        <div>
+          <dt>Your total</dt>
+          <dd>{shownTotal(mine)}</dd>
+        </div>
+        <div>
+          <dt>Final round</dt>
+          <dd>{placings ? `+${placings.lastMine}` : `+${mine.roundScore}`}</dd>
+        </div>
+        <div>
+          <dt>{outcome === "draw" ? "Place" : outcome === "win" ? "Won by" : "Gap to first"}</dt>
+          <dd>{outcome === "draw" ? "Joint first" : gap}</dd>
+        </div>
+      </dl>
 
       <PodiumAwards awards={awards} looks={looks} names={names} mySlot={mySlot} />
 
@@ -273,5 +243,53 @@ export function FinalResult({
   );
 }
 
-/** A player's own colour; neutral without one. */
-const colourOf = (look: PlayerLook | undefined) => (look ? PLAYER_COLOURS[look.colour]?.hex : undefined) ?? "var(--jz-text-3)";
+/** The parts of a row the finish doesn't show: no tie-break time, no movement. */
+const DUEL_ROW: Pick<Standing, "answerMs" | "previousPosition" | "roundCorrect" | "summary" | "detail"> = { answerMs: 0, previousPosition: null, roundCorrect: null, summary: "", detail: [] };
+
+/** The most rounds on one line of the table; a longer room takes another line of them. */
+const ROUNDS_A_LINE = 6;
+
+/** Every round's two scores, the winner's row first, each round's best in cyan (both when level). */
+function RoundTable({ breakdown, roundOrder, top, low, topIsMine }: { breakdown: FinalResultProps["breakdown"]; roundOrder: StoredPuzzleType[]; top: string; low: string; topIsMine: boolean }) {
+  const lines = Array.from({ length: Math.ceil(breakdown.length / ROUNDS_A_LINE) }, (_, i) => breakdown.slice(i * ROUNDS_A_LINE, (i + 1) * ROUNDS_A_LINE));
+  return (
+    <div className="rsx-rounds" data-results-rounds="">
+      {lines.map((line) => (
+        <table key={line[0]!.round}>
+          <thead>
+            <tr>
+              <th scope="col">Round</th>
+              {line.map((r) => (
+                <th key={r.round} scope="col">
+                  {r.round}
+                  <span className="sr-only">, {puzzleName(roundOrder[r.round - 1] ?? "wordsmith")}</span>
+                </th>
+              ))}
+              {Array.from({ length: lines.length > 1 ? ROUNDS_A_LINE - line.length : 0 }, (_, i) => (
+                <td key={`spare${i}`} />
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[true, false].map((isTop) => (
+              <tr key={isTop ? "top" : "low"}>
+                <th scope="row">
+                  <FitText>{isTop ? top : low}</FitText>
+                </th>
+                {line.map((r) => {
+                  const own = isTop === topIsMine ? r.mine : r.theirs;
+                  const ahead = isTop === topIsMine ? leadOf(r) : -leadOf(r);
+                  return (
+                    <td key={r.round} data-best={ahead >= 0 && own > 0 ? "" : undefined}>
+                      {own}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
+    </div>
+  );
+}

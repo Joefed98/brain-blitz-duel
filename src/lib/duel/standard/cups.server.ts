@@ -9,10 +9,10 @@
  *    last round, full by cupsFullByMs) + clean picks (cupsRules.ts).
  *  - Otherwise up to 130 by right picks less wrong ones.
  */
-import { latestTapMs, type Graded } from "../grade";
+import { TIME_CLAIM_TOLERANCE_MS, latestTapMs, type Graded } from "../grade";
 import { cupsFullByMs, cupsTimeLimitMs, decodeCupsLog, isCupsPuzzle, replayCups, type CupsPuzzleData, type CupsReplay } from "../cups";
 import type { PuzzleType } from "../types";
-import { cupsDecidingMs, cupsPlay, scoreCupsPlay } from "../attentionPlay/threeCups";
+import { cupsDecidingMs, cupsPlay, cupsSettledTo, scoreCupsPlay } from "../attentionPlay/threeCups";
 import type { StandardGame } from "./grade.server";
 import { speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
 import { CUPS_SPEED_MAX, cupsBonusPoints, cupsUnfinishedCredit } from "./cupsRules";
@@ -26,11 +26,14 @@ export interface CupsGrade {
   inputs: { received: number; clamped: number; dropped: number; first: string | null };
 }
 
-/** Grades a pick log; `latestMs` is the last round-clock ms a pick may carry (the round's end, or a receipt). */
-export function gradeCupsLog(puzzle: CupsPuzzleData, answer: string, latestMs = cupsTimeLimitMs(puzzle)): CupsGrade {
+/**
+ * Grades a pick log; `latestMs` is the last round-clock ms a pick may carry (the round's end, or a receipt) and
+ * `sentMsLeft` the time left the answer was sent with (none: the whole round is walked).
+ */
+export function gradeCupsLog(puzzle: CupsPuzzleData, answer: string, latestMs = cupsTimeLimitMs(puzzle), sentMsLeft = 0): CupsGrade {
   const limit = cupsTimeLimitMs(puzzle);
   const { picks, diag } = decodeCupsLog(answer, latestMs);
-  const replay = replayCups(puzzle, picks, latestMs);
+  const replay = replayCups(puzzle, picks, cupsSettledTo(puzzle, { limitMs: limit, msRemaining: sentMsLeft, graceMs: TIME_CLAIM_TOLERANCE_MS, latestMs, lastPickMs: picks.at(-1)?.t ?? 0 }));
   const inputs = { received: diag.received, clamped: diag.clamped, dropped: diag.dropped, first: diag.first };
   const play = cupsPlay(puzzle);
   if (play) return { ...scoreCupsPlay(puzzle, play, replay), replay, inputs };
@@ -108,7 +111,7 @@ export const CUPS_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
     grade: (input) => {
       if (!isCupsPuzzle(input.puzzle)) return { finished: false, credit: 0 };
       const puzzle = input.puzzle;
-      const g = gradeCupsLog(puzzle, input.answer, input.latestMs);
+      const g = gradeCupsLog(puzzle, input.answer, input.latestMs, input.sentMsLeft);
       const facts = cupsFacts(puzzle, g);
       if (g.finished && g.parts.kind === "finish") return { finished: true, speed: g.parts.speed ?? 0, bonus: g.parts.efficiency ?? 0, measure: g.parts.measure ?? "clean", facts };
       return { finished: false, credit: g.score, facts };
