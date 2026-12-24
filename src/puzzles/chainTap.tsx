@@ -8,6 +8,10 @@ import { speedArtCss, speedArtUrl, type SpeedArtName } from "@/lib/fx/speedArt";
 
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { RevealCaption, RevealNumbers, RevealPanel, RevealPips } from "@/components/puzzles/SpeedRevealKit";
+import { ChainBox } from "@/components/puzzles/chain/ChainBox";
+import { ChainCharms, ChainHead, ChainLinks, chainTilt, LINK_DEFS } from "@/components/puzzles/chain/ChainCharms";
+import { charmBox, charmUrl } from "@/components/puzzles/chain/charmArt";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { fireChainFinish } from "@/components/puzzles/chainFx";
 import { pointerElementIndex } from "@/components/puzzles/GridDrag";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
@@ -355,28 +359,24 @@ const EXAMPLE_CYCLE: ChainRuleItem[] = [
   { shape: "square", colour: "RED" },
 ];
 
+const EXAMPLE_CHARMS: readonly { shape: ChainShape; colour: ChainNode["colour"]; x: number; y: number }[] = [
+  { shape: "circle", colour: "RED", x: 14, y: 56 },
+  { shape: "square", colour: "BLUE", x: 38, y: 34 },
+  { shape: "triangle", colour: "GREEN", x: 64, y: 60 },
+  { shape: "triangle", colour: "YELLOW", x: 87, y: 36 },
+];
+
 function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <ChainDefs />
-      <RuleStrip cycle={EXAMPLE_CYCLE} active={2} compact />
-      <div className="speed-felt relative h-28 w-full max-w-[280px]">
-        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <line x1="15" y1="60" x2="45" y2="35" stroke={GLYPH_COLOURS.GOLD} strokeWidth="3" strokeLinecap="round" />
-        </svg>
-        <span className="absolute flex size-10 items-center justify-center" style={{ left: "calc(15% - 20px)", top: "calc(60% - 20px)" }}>
-          <NodeGlyph shape="circle" colour={GLYPH_COLOURS.RED} size={36} bare />
-        </span>
-        <span className="absolute flex size-12 items-center justify-center" style={{ left: "calc(45% - 24px)", top: "calc(35% - 24px)" }}>
-          <MomentumRing left={0.6} size={48} />
-          <NodeGlyph shape="square" colour={GLYPH_COLOURS.BLUE} size={36} bare />
-        </span>
-        <span className="absolute flex size-10 items-center justify-center" style={{ left: "calc(75% - 20px)", top: "calc(62% - 20px)" }}>
-          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.GREEN} size={36} bare />
-        </span>
-        <span className="absolute flex size-10 items-center justify-center opacity-80" style={{ left: "calc(90% - 20px)", top: "calc(22% - 20px)" }}>
-          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.YELLOW} size={36} bare />
-        </span>
+      <div className="chain-stage is-picture w-full max-w-[290px]">
+        <ChainHead cycle={EXAMPLE_CYCLE} active={2} reversed={false} left={0.6} warn={false} soon={false} made={12} total={40} height={104} />
+        <div className="relative h-32">
+          {EXAMPLE_CHARMS.map((c) => {
+            const box = charmBox(48);
+            return <img key={`${c.x}`} src={charmUrl(c.shape, c.colour)} alt="" aria-hidden="true" draggable={false} className="absolute max-w-none" style={{ width: box.w, height: box.h, left: `calc(${c.x}% - ${box.cx}px)`, top: `calc(${c.y}% - ${box.cy}px)`, transform: `rotate(${chainTilt(c)}deg)` }} />;
+          })}
+        </div>
       </div>
       <p className="text-center font-mono text-[11px] text-muted-foreground">
         Tap the green triangle charm before the ring empties – not the yellow one. Each right tap adds a link.
@@ -623,7 +623,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
       return;
     }
     // Polish batch S: the shared right-move glow on the charm just linked (display only).
-    rightMoveFlash(charm);
+    if (!recovers) rightMoveFlash(charm);
     // Pitch climbs a semitone per link (a recorded chain.linkTone climbs the same way).
     const climb = Math.pow(2, links / 12);
     if (!playCueSlot("chain.linkTone", 1, climb)) playTone(440 * climb, 110, "triangle", 0.22);
@@ -655,7 +655,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
     if (made >= rules.length) {
       // Finish effect fires synchronously, then the chain is submitted exactly as before.
       const finalPath = [...path, nodeId].map((id) => board[id]).filter((n): n is ChainNode => Boolean(n));
-      fireChainFinish(rootRef.current, finalPath, rules.length);
+      // The signed look (chainDepthRev 5) plays its registered finish instead (roundEnd).
+      if (!recovers) fireChainFinish(rootRef.current, finalPath, rules.length);
       finish("complete", nextTaps);
     }
   };
@@ -668,6 +669,50 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
    const reverseNext = chainReverseStarts(data).find((at) => links < at) ?? null;
    const reverseSoon = !over && reverseNext !== null && links >= reverseNext - (CHAIN_REVERSE_AT - CHAIN_REVERSE_WARN_AT) && links < reverseNext;
    const changedAt = recovers ? (links === boardIndex * chainBlockOf(data) ? (replay.lastT ?? undefined) : undefined) : taps[boardIndex * chainBlockOf(data) - 1]?.t;
+   // The signed look (December 2026): the rounds whose chain recovers from a break, the ones dealt today.
+   if (recovers) {
+     const won = links >= rules.length, at = won ? links - 1 : snapping ? snapping.link : links, lastTap = taps.at(-1);
+     const banner = won || over ? null : reversed ? "Reverse: last to first" : reverseSoon ? `Reverse after link ${reverseNext}` : null;
+     return (
+       <div ref={rootRef} data-polish="chain" data-chain-signed="" data-stage-column="1.5" data-chain-tier={tier} className="relative flex min-h-0 flex-1 flex-col">
+         <p className="sr-only">{won ? (snaps.length ? "Full chain" : "Unbroken") : `Links ${links}/${rules.length}`}</p>
+         {banner ? <p data-chain-reverse-banner={reversed ? "on" : "soon"} role="status" className="sr-only">{banner}</p> : null}
+         {snapping ? <p data-chain-broken="" role="status" className="sr-only">{`Chain broken at link ${snapping.link + 1}, ${snapping.kind === "momentum" ? "too slow" : "wrong charm"}, back to ${snapping.backTo}`}</p> : null}
+         <ChainCharms
+           nodes={won ? (data.boards[chainBoardIndex(links - 1, data)] ?? board) : board}
+           path={won ? (replay.used[chainBoardIndex(links - 1, data)] ?? []) : path}
+           bad={snapping?.kind === "wrong" ? (lastTap?.node ?? null) : null}
+           locked={over || snapping !== null}
+           pulse={pulse}
+           shaking={snapping !== null}
+           made={links}
+           total={rules.length}
+           onTap={(event) => {
+             event.preventDefault();
+             const hit = pointerElementIndex(event.currentTarget);
+             if (hit !== null) tap(hit, event.currentTarget);
+           }}
+           head={(height, ended) => (
+             <ChainHead
+               cycle={chainCycleAt(data, at)}
+               active={won ? null : chainCycleIndex(data, at)}
+               reversed={chainReversedAt(data, at)}
+               left={over || snapping ? 0 : left}
+               ringless={over || ended}
+               warn={replay.lastT !== null && left * windowMs <= CHAIN_WARN_MS}
+               soon={reverseSoon}
+               made={snapping ? snapping.backTo : links}
+               falling={snapping ? snapping.link - snapping.backTo : 0}
+               total={rules.length}
+               height={height}
+               over={won}
+             />
+           )}
+         />
+         {need && !over ? <span className="sr-only">Next: {need.colour.toLowerCase()} {need.shape}</span> : null}
+       </div>
+     );
+   }
    const cycleHighlight = boardIndex > 0 && changedAt !== undefined && clock - changedAt < CYCLE_HIGHLIGHT_MS && !over;
 
   return (
@@ -810,11 +855,16 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining, myExtra }: Puzzl
     <div data-polish-reveal="chain" className="flex w-full flex-col items-center gap-3 pt-1">
       <ChainDefs />
       <RevealPanel title="Your chain" testId="chain">
-        <RevealPips
+        {chainRecovers(puzzle) ? (
+          <svg className="chain-reveal-links" viewBox="8 104 374 40" role="img" aria-label={`${replay.links} of ${total} links`}>
+            <defs dangerouslySetInnerHTML={LINK_DEFS} />
+            <ChainLinks made={replay.links} falling={0} total={total} />
+          </svg>
+        ) : <RevealPips
           testId="chain"
           label={`${replay.links} of ${total} links`}
           pips={Array.from({ length: total }, (_, i) => (i < replay.links ? "gold" : i === replay.links && broken ? "break" : "empty"))}
-        />
+        />}
         <p data-chain-reveal-links="" className="sr-caption">
           {replay.links} of {total} links
         </p>
@@ -886,4 +936,12 @@ export const chainTapPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The signed round end (December 2026): won when the whole chain is linked; the one loss is the clock.
+  roundEnd: puzzleRoundEnd({
+    outcome: ({ puzzle, answer }) =>
+      puzzle.type !== "chain" ? null : replayChain(puzzle, decodeChainAnswer(answer, puzzle)).links >= chainRules(puzzle).length ? { result: "win" } : { result: "loss", cause: "clock" },
+    finishMs: { win: 3_800, loss: 3_600 },
+    Box: ChainBox,
+    boxParts: ["Finish", "Speed", "Clean", "Progress"],
+  }),
 };
