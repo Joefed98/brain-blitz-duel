@@ -14,7 +14,7 @@
  *     after), and neither the view's source nor poolRev 6's presentation module assigns to the state it is given.
  *  3. The finger: a point on the screen taken back through the play camera lands on the table point drawn there
  *     (within 0.05 px), so a tap on a ball aims at that ball.
- *  4. The switch and loading: Cue Ball's view is a dynamic import from the engine's gate, off by default
+ *  4. The switch and loading: Cue Ball's view is a dynamic import from the engine's gate, on for everyone
  *     (THREE_ENGINE_GAMES), drawn for poolRev 6 and 7 only (older stamps keep the 2D renderer), the layout module never imports
  *     three.js, and three.js is imported only under src/lib/three/.
  *
@@ -188,7 +188,7 @@ ok(/const zr = POOL_ZONE_R \* M;/.test(view) && /new RingGeometry\(zr - 1\.6 \* 
 // ---------------------------------------------------------------- 4. the switch and loading
 {
   ok(typeof THREE_VIEWS["pool"] === "function" && /pool: \(\) => import\("@\/lib\/three\/games\/pool3d"\)/.test(readFileSync("src/lib/three/gate.ts", "utf8")), "Cue Ball's view is a dynamic import from the engine's gate");
-  ok(!THREE_ENGINE_GAMES.includes("pool"), "Cue Ball's 3D is off by default (THREE_ENGINE_GAMES)");
+  ok(THREE_ENGINE_GAMES.includes("pool"), "Cue Ball's 3D is on for everyone (THREE_ENGINE_GAMES, Joe, 24 Dec 2026)");
   ok(!/from "three/.test(readFileSync("src/lib/three/games/pool3dLayout.ts", "utf8")), "the layout module never imports three.js");
   ok(!/from "three/.test(present), "poolRev 6's presentation module never imports three.js");
   const stage = readFileSync("src/puzzles/pool.tsx", "utf8");

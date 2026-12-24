@@ -34,6 +34,14 @@ export interface PerformanceBox {
     pending: boolean;
   };
   parts: readonly BoxPart[];
+  /**
+   * Every figure the server stored with this result, by its stored name, as stored: the grade's own detail
+   * (`stored.wrong`, `stored.misses`) and the row's `correctCount`, `errors`, `reactionAvgMs` and `msRemaining`. Empty until
+   * the score is in, and offline. Never the answer.
+   */
+  stored: Readonly<Record<string, unknown>>;
+  /** One stored count, rising with the box's own count and ending on the stored figure; null when it is not stored. */
+  count: (name: string) => number | null;
   /** The one result line, in words the app already uses. Empty while the verdict has not arrived. */
   line: string;
   /** The one button, on to the answer reveal. Draw it from the start: a press before the score is in still counts. */
