@@ -16,7 +16,7 @@ import {
   GATE_OPEN_MS,
   GATE_BEAT_MS,
 } from "../src/lib/duel/mazeGates";
-import { grilleShare } from "../src/puzzles/mazeGatesArt";
+import { grilleShare } from "../src/puzzles/labyrinthGarden";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { encodePairFlips, sameCard } from "../src/lib/duel/pairmatch";
 import { joinPairGoldTime } from "../src/lib/duel/depth/matchmaker";

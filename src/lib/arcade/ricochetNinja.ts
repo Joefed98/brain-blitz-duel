@@ -924,6 +924,16 @@ export const MOON_V5_BAND_CURVE = bandCurve([0, MOON_MID_LINES.fullM], [0, MOON_
 export const MOON_GESTURE_REV = 8;
 /** 22 Dec 2026: the race to the summit (its own sim, moonRace.ts, on this file's state, boxes and hazards). */
 export const MOON_REV_RACE = 9;
+/**
+ * ricoRev 10 (the bigger Captain, 24 Dec 2026; docs/arcade-standard/ricochet.md "ricoRev 10"): the race with a body box
+ * 44 × 52 (ricoRev 9: 26 × 52), so he braces on the wall as signed and is drawn over a third bigger. He is no taller, so
+ * every blade, ledge and leap passes him exactly as before; the shurikens, which cross from the side, stand further
+ * apart by as much as he is wider (moonRace.ts). Nothing else changed.
+ */
+export const MOON_REV_HERO = 10;
+export const MOON_HERO_HW = 22;
+export const MOON_HERO_HH = NINJA_HH;
+export const MOON_HERO_BODY: NinjaBody = makeBody(MOON_HERO_HW, MOON_HERO_HH);
 export function moonHasVines(rev: number | null | undefined): rev is 7 | 8 {
   return rev === 7 || rev === MOON_GESTURE_REV;
 }
@@ -931,6 +941,7 @@ export function moonHasVines(rev: number | null | undefined): rev is 7 | 8 {
 /** Both vine stamps use the original 26 × 52 body. */
 export function ninjaBodyFor(rev: number | null | undefined): NinjaBody {
   const r = rev ?? 0;
+  if (r >= MOON_REV_HERO) return MOON_HERO_BODY;
   return moonHasVines(r) || r === MOON_REV_RACE ? NINJA_BODY : r >= MOON_MID_REV ? MOON_MID_BODY : r >= MOON_BIG_REV ? MOON_BIG_BODY : NINJA_BODY;
 }
 /** The Moon Climb stamp a revision's towers and states are built on: 5 from ricoRev 5, 4 on ricoRev 4, else 3. */
@@ -1010,7 +1021,7 @@ export function moonLinesFor(rev: number | null | undefined, level: MoonLevel | 
 /** A state's full height (metres), sky lanterns, knock-down (px) and height part's maximum. */
 export function moonFullM(s: { lvl?: MoonLevel | null; rev?: number; race?: MoonRaceFields }): number {
   // (The race: its summit.)
-  if (s.race) return Math.trunc((s.race.top - NINJA_BODY.start) / 256 / NINJA_PX_PER_M);
+  if (s.race) return Math.trunc((s.race.top - ninjaBodyFor(s.rev).start) / 256 / NINJA_PX_PER_M);
   return moonLinesFor(s.rev, s.lvl)?.fullM ?? moonLevelCfg(s)?.fullM ?? MOON_CORE_FULL_M;
 }
 export function moonSkyCount(s: { lvl?: MoonLevel | null; rev?: number }): number {
@@ -1917,7 +1928,7 @@ export function moonInit(seed: number, rev = MOON_REV, level: MoonLevel | null =
 
 /** True for a Moon Climb state (ricoRev 3, 4 or 5). */
 export function isMoonState(state: Pick<NinjaState, "rev"> | null | undefined): boolean {
-  return !!state && (state.rev === MOON_REV || state.rev === MOON_BIG_REV || state.rev === MOON_MID_REV || state.rev === MOON_REV_RACE || moonHasVines(state.rev));
+  return !!state && (state.rev === MOON_REV || state.rev === MOON_BIG_REV || state.rev === MOON_MID_REV || (state.rev ?? 0) >= MOON_REV_RACE || moonHasVines(state.rev));
 }
 
 export function moonStdParts(state: MoonState): StdPart[] | null {

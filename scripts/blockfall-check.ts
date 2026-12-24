@@ -27,6 +27,7 @@ import {
 import { encodeBlockfallRun, replayBlockfallRun } from "../src/lib/duel/blockfall";
 import { BLOCKFALL_DEAL } from "../src/lib/duel/blockfallDeal.server";
 import { generateBlockfall } from "../src/lib/duel/arcade.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { blockfallOracleRun } from "./blockfall-oracle";
 import { ALL_LEVELS, Human } from "./arcade-skill-bands/human";
@@ -154,6 +155,7 @@ function ok(cond: boolean, label: string): void {
   }
   // Rooms dealt blockfallRev 1 from this deal until 3 Nov 2026; they now deal Blockzone (blockfallRev 2) from its own
   // proved deal (the brief changed the rule; moon-blockzone-check proves the new deal).
+  setDealPin("blockfallPreChain", true); // blockfallRev 5 and 6 (22 Dec 2026) are later deals
   const dealt = generateBlockfall();
   ok(BLOCKFALL_REV === 1 && dealt.blockfallRev === BLOCKFALL_REV_OVERCHARGE, "deal: blockfallRev 1 keeps this deal; rooms now deal blockfallRev 4 (blockfallRev 2's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 }

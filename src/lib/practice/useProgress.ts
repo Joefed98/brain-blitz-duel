@@ -73,8 +73,16 @@ export function refreshPracticeProgress(player: string | null = currentFor): Pro
   return run;
 }
 
+/** When a run that is stored but not counted yet is asked about again. */
+const PENDING_READS_MS = [12_000, 60_000];
+
 /** Lays one graded run's answer over the progress shown (the grade's own `progress`). */
 export function applyPracticeRun(type: string, run: PracticeRunProgress | null | undefined): void {
+  if (run?.pending) {
+    // Stored on the server, not counted yet: reading the progress counts it (progress.server.ts).
+    for (const ms of PENDING_READS_MS) setTimeout(() => void refreshPracticeProgress(), ms);
+    return;
+  }
   if (!run || !run.counted) return;
   const next = withRun(current ?? EMPTY_PROGRESS, type, run);
   publish(next);

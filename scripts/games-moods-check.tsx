@@ -73,7 +73,7 @@ const sorted = (list: readonly string[]) => JSON.stringify([...list].sort());
   }
   const counts = MOODS.map((m) => m.games.filter((t) => ACTIVE_PUZZLE_TYPES.includes(t)).length);
   check(counts.reduce((a, b) => a + b, 0) === ACTIVE_PUZZLE_TYPES.length, `the moods hold ${ACTIVE_PUZZLE_TYPES.length} games between them (${counts.join(" + ")})`);
-  check(moodOf("reaction")?.id === "warmup" && moodOf("pool")?.id === "gamenight", "moodOf finds a game's mood");
+  check(moodOf("numhunt")?.id === "warmup" && moodOf("pool")?.id === "gamenight", "moodOf finds a game's mood");
 }
 
 // ------------------------------------------------------------------ 2. Game of the week, and the day's game

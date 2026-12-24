@@ -21,8 +21,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title.slice(0, 80), {
       body: typeof payload.body === "string" ? payload.body.slice(0, 160) : "",
-      icon: "/app-icon-192.png",
-      badge: "/favicon-32.png",
+      icon: "/app-icon-c3-192.png",
+      badge: "/favicon-c3-32.png",
       tag: typeof payload.tag === "string" ? payload.tag.slice(0, 64) : undefined,
       data: { link },
     }),

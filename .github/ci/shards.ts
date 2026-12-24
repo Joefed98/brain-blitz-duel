@@ -119,14 +119,16 @@ export const SHARDS: Record<string, string[]> = {
   // aiming at ~5 min on a 2-core runner plus setup). It was in thirds (~25 games) before.
   // touch-highlight-check (18 Oct 2026: no tap highlight, touch focus ring or selection on game and room screens,
   // ~1 min with its dev server) rides beside screen-bottom-check, through the same harness.
-  play6: ["bottom-clearance-check.ts@1/8", "screen-bottom-check.tsx", "touch-highlight-check.tsx"],
+  // desktop-no-cut-check (24 Dec 2026: no text cut with "…" on a computer, ~1.5 min a half with its dev server) in halves.
+  play6: ["bottom-clearance-check.ts@1/8", "screen-bottom-check.tsx", "touch-highlight-check.tsx", "desktop-no-cut-check.ts@1/2", "desktop-no-cut-check.ts@2/2"],
   // arcade-room-practice-check's other two thirds (25 Oct 2026, see play15) ride on the two lightest of these jobs.
   play7: ["bottom-clearance-check.ts@2/8", "arcade-device-bottom-check.ts@6/8", "arcade-room-practice-check.ts@2/3"],
   play8: ["bottom-clearance-check.ts@3/8", "arcade-device-bottom-check.ts@7/8", "arcade-room-practice-check.ts@3/3"],
   // standard-live-check (29 Oct 2026: a production build of the app, then real practice rounds of nine standard puzzles
   // in Chromium, ~4 min) needs Chromium, so it rides on one of the lightest play jobs.
   play9: ["bottom-clearance-check.ts@4/8", "arcade-device-bottom-check.ts@8/8", "standard-live-check.ts"],
-  play10: ["bottom-clearance-check.ts@5/8", "arcade-device-bottom-check.ts@3/8"],
+  // countdown-preview-check (24 Dec 2026: the board behind the 3-2-1 on every live game, ~2.5 min a half with its dev server).
+  play10: ["bottom-clearance-check.ts@5/8", "arcade-device-bottom-check.ts@3/8", "countdown-preview-check.ts@1/2"],
   // arcade-fill-check (17 Oct 2026, the screen fill-ins: every active arcade game at 390x844 and as an iPhone 11
   // home-screen app, ~15-20 s a game with one page load each) in thirds alongside the lighter bottom-clearance parts.
   // beta-extras-check (22 Oct 2026: the beta terms, the Add to Home Screen hint, Send feedback and crash reporting
@@ -145,7 +147,7 @@ export const SHARDS: Record<string, string[]> = {
   // desktop-geometry-check (17 Oct 2026: PC and laptop browsers at four sizes and while resizing, ~2-3 min with its
   // dev server) rides here, and room-16-check (31 Oct 2026: rooms of 16 and the colour wheel, ~1.5 min with its
   // dev server).
-  play14: ["room-extras-check.ts", "desktop-geometry-check.tsx", "room-16-check.ts"],
+  play14: ["room-extras-check.ts", "desktop-geometry-check.tsx", "room-16-check.ts", "countdown-preview-check.ts@2/2"],
   // arcade-room-practice-check (18 Oct 2026: every arcade play screen in a room and in practice as an iPhone 11
   // home-screen app, at three layout viewports, ~2 min with its dev server) and fission-repeat-check (Fission
   // four times in a row in practice, ~2 min) on their own job: play14 is already near its limit.
@@ -612,6 +614,12 @@ export const SHARDS: Record<string, string[]> = {
     // server-function harness, beside accounts-check; rated-matchmaking-check (~1 s) proves the pure rules.
     "rated-server-check.ts",
     "rated-matchmaking-check.ts",
+    // reliability-*-check (server reliability, 24 Dec 2026, ~10-15 s each): the real server code on a local PostgreSQL
+    // with chosen database requests failing; nothing is lost, zeroed or paid twice.
+    "reliability-rated-check.ts",
+    "reliability-async-check.ts",
+    "reliability-rooms-check.ts",
+    "reliability-economy-check.ts",
     // rated-multi-server-check (wave 3 W3d, 11 Nov 2026, ~10 s): a 4-player rated match through W3b's queue, rooms and
     // settling on a local PostgreSQL through the server-function harness; rated-multi-check (~2 s) the rules and screens.
     "rated-multi-server-check.ts",

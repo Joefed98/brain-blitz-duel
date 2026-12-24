@@ -378,9 +378,10 @@ try {
     const railTabs = await page.locator("[data-app-rail] [data-rail-tab]").evaluateAll((els) => els.map((el) => el.textContent?.trim()));
     check(railTabs.join(",") === "Home,Games,Compete,You", `the rail's destinations (${railTabs.join(",")})`); // Changed with Joe's approval, 21 Nov 2026
     check((await page.locator("[data-app-rail] [data-rail-account]").count()) === 1 && (await page.locator("[data-app-rail] [data-nav-play='rail']").count()) === 1, "the rail carries the avatar and the gold Play button");
-    // Added 21 Nov 2026 (P1, Joe's rail rows of 20 Nov): under "More" the six rows, each opening its page; Settings at the foot.
+    // Added 21 Nov 2026 (P1, Joe's rail rows of 20 Nov): under "More" the rows, each opening its page; Settings at the foot.
+    // Changed with Joe's approval, 24 Dec 2026: Notifications is hidden where it is off (a guest here); part 3 has it on.
     const more = await page.locator("[data-app-rail] [data-rail-more]").evaluateAll((els) => els.map((el) => el.getAttribute("data-rail-more")));
-    check(more.join(",") === "daily,leaderboards,friends,challenges,badges,notifications", `the rail's More rows (${more.join(",")})`);
+    check(more.join(",") === "daily,leaderboards,friends,challenges,badges", `the rail's More rows, Notifications hidden while off (${more.join(",")})`);
     const foot = await page.evaluate(() => {
       const rail = document.querySelector("[data-app-rail]")!.getBoundingClientRect();
       const settings = document.querySelector("[data-app-rail] [data-rail-settings]")!.getBoundingClientRect();
@@ -388,7 +389,7 @@ try {
       return { settings: settings.top, bottom: rail.bottom, last: last.bottom, h: settings.height };
     });
     check(foot.settings > foot.last && foot.bottom - (foot.settings + foot.h) < 40 && foot.h >= 44, `Settings sits at the rail's foot (${JSON.stringify(foot)})`);
-    for (const [row, to] of [["daily", "/daily"], ["leaderboards", "/leaderboards"], ["challenges", "/challenges"], ["badges", "/badges"], ["notifications", "/settings"]] as const) {
+    for (const [row, to] of [["daily", "/daily"], ["leaderboards", "/leaderboards"], ["challenges", "/challenges"], ["badges", "/badges"]] as const) {
       await page.locator(`[data-app-rail] [data-rail-more='${row}']`).click();
       await waitPath(page, to);
       check(path(page) === to, `the rail's ${row} opens ${to}`);
@@ -447,6 +448,25 @@ try {
       const went = await page.evaluate(() => ((window as unknown as { __harness: { routerNavigations?: { to: string }[] } }).__harness.routerNavigations ?? []).map((n) => n.to));
       check(went.includes("/profile"), `an account's avatar opens Profile (${went.join(",")})`);
       check((await page.locator("[role='dialog']").count()) === 0, "no sheet for an account");
+      await context.close();
+    }
+    // Added 24 Dec 2026 (Joe): the rail's Notifications row is shown where notifications are on (the key set, an account in
+    // the audience) and opens Settings; an account outside it has no row, and its friend requests count on Friends.
+    // (The harness has one request waiting.)
+    for (const [playerNumber, on] of [[1, true], [42, false]] as const) {
+      const account = { ...ACCOUNT, playerNumber };
+      const globals = { __harnessNavAccount: account, __DUELZ_PUSH_PUBLIC_KEY__: "check-key" };
+      const { context, page } = await openThemeScreen(browser, harness.origin, { name: `nav: rail, player ${playerNumber}`, mode: "home", plain: true, globals }, { name: "1440x900", w: 1440, h: 900, desktop: true });
+      await page.locator("[data-app-rail] [data-rail-count]").waitFor({ timeout: 10_000 }).catch(() => undefined);
+      const rows = await page.locator("[data-app-rail] [data-rail-more]").evaluateAll((els) => els.map((el) => `${el.getAttribute("data-rail-more")}${el.querySelector("[data-rail-count]")?.textContent ?? ""}`));
+      const want = on ? "daily,leaderboards,friends,challenges,badges,notifications1" : "daily,leaderboards,friends1,challenges,badges";
+      check(rows.join(",") === want, `player ${playerNumber}, notifications ${on ? "on: the row is shown with the count" : "off: no row, the count on Friends"} (${rows.join(",")})`);
+      if (on) {
+        await page.locator("[data-app-rail] [data-rail-more='notifications']").click();
+        await page.waitForTimeout(300);
+        const went = await page.evaluate(() => ((window as unknown as { __harness: { routerNavigations?: { to: string }[] } }).__harness.routerNavigations ?? []).map((n) => n.to));
+        check(went.includes("/settings"), `the rail's notifications opens /settings (${went.join(",")})`);
+      }
       await context.close();
     }
     {

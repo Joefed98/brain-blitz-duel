@@ -3,7 +3,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { useFrameProgress, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills } from "@/components/puzzles/pattern/framePills";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
@@ -54,6 +54,13 @@ import { gameFx } from "@/lib/fx/kit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
+import { ChromaBoard, CHROMA_FINISH_MS, chromaSize } from "@/components/puzzles/pattern/looks/chromaLook";
+import { CHROMA_HEX } from "@/components/puzzles/pattern/looks/chromaArt";
+import { chromaLine } from "@/components/puzzles/pattern/looks/boxLines";
+import { ChromaBox } from "@/components/puzzles/pattern/looks/chromaBox";
+import { PlayCount } from "@/components/frame/Placement";
+import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 
 /**
  * The dots are centred children of their own cells; the paths are one SVG layer
@@ -301,6 +308,27 @@ function BridgeDeck({ centre, size, open }: { centre: { x: number; y: number }; 
   );
 }
 
+/** flowRev 5's board, sized to the room round it (the December 2026 look; the reveal shows it still). */
+function ChromaFit({ grid, ...board }: Omit<Parameters<typeof ChromaBoard>[0], "w" | "h" | "cols" | "rows"> & { grid: { cols: number; rows: number } }) {
+  const el = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const d = el.current;
+    if (!d) return;
+    const read = () => setSize({ w: Math.min(d.clientWidth, 520), h: d.clientHeight });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(d);
+    return () => ro.disconnect();
+  }, []);
+  const room = size && size.w > 0 && size.h > 0 ? (board.live ? chromaSize(grid.cols, grid.rows, size.w - 4, size.h - 1) : size) : null;
+  return (
+    <div ref={el} className={board.live ? "chroma-place" : "h-full w-full"}>
+      {room ? <ChromaBoard {...board} cols={grid.cols} rows={grid.rows} w={room.w} h={room.h} /> : null}
+    </div>
+  );
+}
+
 /** The reveal's highlights: dots of pairs the player left unjoined, and squares no line of theirs covers. */
 export interface FlowMarks {
   missed: ReadonlySet<number>;
@@ -357,12 +385,12 @@ export function flowRevealView(puzzle: FlowPuzzleData, answer: string, extra: Re
 }
 
 /** One pair's chip in the reveal's strip: its bead and whether the player joined it (on route, another way, not). */
-function PairChip({ colour, state }: { colour: FlowPair["colour"]; state: FlowPairState }) {
+function PairChip({ colour, state, plain = false }: { colour: FlowPair["colour"]; state: FlowPairState; plain?: boolean }) {
   const word = state === "route" ? "joined on the solution’s route" : state === "other" ? "joined another way" : "not joined";
   return (
     <span className="flow-pair-chip" data-state={state} aria-label={`${colour.toLowerCase()}: ${word}`} title={word}>
-      <span className="flow-pair-bead flow-dot" style={{ backgroundColor: GLYPH_COLOURS[colour], ["--dot-rim" as string]: shadeHex(GLYPH_COLOURS[colour], -0.5) } as CSSProperties}>
-        <FlowSymbol colour={colour} />
+      <span className="flow-pair-bead flow-dot" style={{ backgroundColor: (plain ? CHROMA_HEX : GLYPH_COLOURS)[colour], ["--dot-rim" as string]: shadeHex((plain ? CHROMA_HEX : GLYPH_COLOURS)[colour], -0.5) } as CSSProperties}>
+        {plain ? null : <FlowSymbol colour={colour} />}
       </span>
       <span className="flow-pair-mark" aria-hidden="true">
         {state === "open" ? "!" : "✓"}
@@ -449,16 +477,31 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
     setWarn(null);
   }, []);
   useEffect(() => letGo, [letGo]);
-  const { counter, figureShown } = usePatternCounter(lanes ? { label: "Broken", value: breaks, ...(breaks ? { tone: "warn" as const } : {}) } : redesign ? { label: "Lines", value: lines, of: par, unit: "par", ...(lines > par ? { tone: "warn" as const } : {}) } : null);
+  const clock = useFinishClock("flow", CHROMA_FINISH_MS);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    // The looks build's own frames (scripts/shots/pattern-a-looks.ts): lines part way, one pair short, or full.
+    const w = window as unknown as { __joulzLook?: (scene: string, full: { solution?: number[][] }) => void };
+    w.__joulzLook = (scene, full) => {
+      submitted.current = true;
+      const sol = full.solution ?? [], n = sol.length, whole = scene === "solved" ? n : scene === "near" ? n - 1 : Math.ceil(n / 2);
+      setPaths(sol.map((p, i) => (i < whole ? p : i === whole && scene === "mid" ? p.slice(0, Math.max(3, Math.ceil(p.length * 0.6))) : [])));
+      setHistory([pairs.map(() => [])]);
+    };
+    return () => {
+      delete w.__joulzLook;
+    };
+  }, [pairs, setPaths]);
+  const { counter, figureShown } = usePatternCounter(lanes ? { label: "Broken", value: breaks, ...(breaks ? { tone: "warn" as const } : {}) } : redesign ? { label: "Lines", value: lines, of: par, unit: "par", ...(lines > par ? { tone: "warn" as const } : {}) } : null, !lanes);
   const finishState = useRef({ paths, verdict });
   finishState.current = { paths, verdict };
   useBoardFinish(
-    redesign
+    redesign && !lanes
       ? {
           win: (ctx) => playFlowWin(arena.current, ctx.reduced),
           loss: (ctx) => playFlowLoss(arena.current, ctx.reduced, pairs, finishState.current.paths, finishState.current.verdict.joined, walls, squares, cellCount),
         }
-      : {},
+      : {}, // flowRev 5's own finish is the shared round end's (`clock`)
   );
 
   // flowRev 5: a line still under the finger is reported when it closes, breaks another or is let go, so the round's
@@ -495,7 +538,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       // The two dots still to join pulse softly (kit nearMiss; the sound is the game's own cue).
       const open = verdict.pairsJoined === pairs.length - 1 ? verdict.joined.findIndex((j) => !j) : -1;
       if (open !== -1) {
-        const dots = arena.current?.querySelectorAll(`.flow-dot[data-flow-pair="${open}"]`) ?? [];
+        const dots = arena.current?.querySelectorAll(`:is(.flow-dot, .chroma-ball)[data-flow-pair="${open}"]`) ?? [];
         dots.forEach((dot, i) => gameFx("nearMiss", dot, { silent: true, noHaptic: i > 0 }));
       }
     }
@@ -561,7 +604,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
         if (step.rejected) {
           puzzleReject();
           // A refused step on the redesign's board: a small shake of the line's own dot (none under reduced motion).
-          if (redesign) arena.current?.querySelectorAll(`.flow-dot[data-flow-pair="${active}"]`).forEach((dot, i) => gameFx("wrong", dot, { silent: true, noHaptic: i > 0 }));
+          if (redesign) arena.current?.querySelectorAll(`:is(.flow-dot, .chroma-ball)[data-flow-pair="${active}"]`).forEach((dot, i) => gameFx("wrong", dot, { silent: true, noHaptic: i > 0 }));
         }
         if (!step.moved) return current;
         moved.current = true;
@@ -648,7 +691,35 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
     return true;
   });
 
+  // One sound a join and one for the solve, whichever board is drawn.
+  useFlowJoins(verdict.joined, lanes, verdict.solved);
+  useSolveMoment(lanes && verdict.solved, "flow.solve");
+
   if (puzzle.type !== "flow") return null;
+
+  if (lanes) {
+    const paid = (cost: string) => (cost === "free" ? "" : `, ${cost.replace("\u2212", "minus ")} points`);
+    return (
+      <div data-polish="flow" data-chroma-look="dec24" data-stage-column="0" className="chroma-stage" data-flow-breaks={breaks}>
+        <PlayCount>
+          <span>
+            Pairs {verdict.pairsJoined} / {pairs.length}
+          </span>
+        </PlayCount>
+        <div ref={arena} data-game-arena="fixed" className="chroma-space">
+          <ChromaFit grid={grid} pairs={pairs} paths={paths} joined={verdict.joined} walls={walls} squares={squares} warn={warn} live clock={clock} onCell={locked ? undefined : touch} onRelease={release} />
+        </div>
+        <LookActions className="chroma-actions" data-flow-actions="" hidden={Boolean(clock)}>
+          <LookButton data-puzzle-action="" data-puzzle-icon="undo" data-flow-dock="undo" aria-label={`Undo${paid(costTo(history[history.length - 1]))}`} disabled={!canUndo} onClick={undo}>
+            <LookIcon name="undo" size={27} />
+          </LookButton>
+          <LookButton data-puzzle-action="" data-puzzle-icon="reset" data-flow-dock="reset" aria-label={`Reset${paid(costTo(pairs.map(() => [])))}`} disabled={!canReset} onClick={reset}>
+            <LookIcon name="back" size={27} />
+          </LookButton>
+        </LookActions>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -755,6 +826,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
   const grid = flowGrid(puzzle);
   const squares = flowSquares(puzzle);
   const redesign = flowUsesSquares(puzzle);
+  const look = usesPatternDec22(puzzle, "flow");
   const square = grid.cols === grid.rows;
   const boardBox = square ? "aspect-square" : "";
   const boardStyle = {
@@ -778,14 +850,14 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
       <div className="flow-reveal-boards flex min-h-0 w-full flex-1 items-start justify-center gap-3">
         <div ref={shown === "solution" ? colRef : undefined} hidden={hosted && shown !== "solution"} className="flow-reveal-col flex min-w-0 flex-1 flex-col items-center gap-1" data-flow-solution="">
           <div ref={shown === "solution" ? boardRef : undefined} className={`flow-reveal-board ${boardBox}`.trim()} style={boardStyle}>
-            <FlowBoard pairs={puzzle.pairs} paths={solution} walls={walls} cols={grid.cols} cells={grid.cols * grid.rows} squares={squares} redesign={redesign} />
+            {look ? <ChromaFit grid={grid} pairs={puzzle.pairs} paths={solution} joined={puzzle.pairs.map((_, i) => (solution[i]?.length ?? 0) > 1)} walls={walls} squares={squares} /> : <FlowBoard pairs={puzzle.pairs} paths={solution} walls={walls} cols={grid.cols} cells={grid.cols * grid.rows} squares={squares} redesign={redesign} />}
           </div>
           <span className={`flow-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
           <span className="flow-reveal-caption">The one way to join all {total} pairs and fill every square</span>
         </div>
         <div ref={shown === "yours" ? colRef : undefined} hidden={hosted && shown !== "yours"} className="flow-reveal-col flex min-w-0 flex-1 flex-col items-center gap-1" data-flow-yours="">
           <div ref={shown === "yours" ? boardRef : undefined} className={`flow-reveal-board flow-reveal-board-yours ${boardBox}`.trim()} style={boardStyle}>
-            <FlowBoard pairs={puzzle.pairs} paths={view.paths} walls={walls} cols={grid.cols} cells={grid.cols * grid.rows} marks={myCorrect ? null : view.marks} squares={squares} redesign={redesign} />
+            {look ? <ChromaFit grid={grid} pairs={puzzle.pairs} paths={view.paths} joined={view.states.map((st) => st !== "open")} walls={walls} squares={squares} marks={myCorrect ? null : view.marks} /> : <FlowBoard pairs={puzzle.pairs} paths={view.paths} walls={walls} cols={grid.cols} cells={grid.cols * grid.rows} marks={myCorrect ? null : view.marks} squares={squares} redesign={redesign} />}
           </div>
           <span className={`flow-reveal-label${hosted ? " sr-only" : ""}`}>Yours</span>
           <span className="flow-reveal-caption" data-flow-result="">{result}</span>
@@ -802,7 +874,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
           />
           <span className="flow-pair-strip" aria-label="Your pairs">
             {puzzle.pairs.map((pair, i) => (
-              <PairChip key={i} colour={pair.colour} state={view.states[i]!} />
+              <PairChip key={i} colour={pair.colour} state={view.states[i]!} plain={look} />
             ))}
           </span>
           {!myCorrect && (open || view.marks.empty.size || other) ? (
@@ -832,4 +904,5 @@ export const flowPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: CHROMA_FINISH_MS, outcome: clockOutcome, Box: ChromaBox, line: chromaLine }),
 };

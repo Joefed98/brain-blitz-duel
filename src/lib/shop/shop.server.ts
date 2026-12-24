@@ -11,7 +11,7 @@ import { SHOP_TAB_ENABLED } from "@/config/shopConfig";
 import { ageOn } from "@/lib/account/age";
 import type { Db } from "@/lib/data/db.server";
 import type { CatalogueItem } from "@/lib/data/economy";
-import { readCoinBalance, readInventory } from "@/lib/data/economy.server";
+import { readCoinBalance, readCoinLineByKey, readInventory } from "@/lib/data/economy.server";
 import { recordEvents } from "@/lib/data/events.server";
 import { readDateOfBirth, readProfile } from "@/lib/data/profiles.server";
 import {
@@ -27,7 +27,7 @@ import {
   type ShopDayRow,
   type ShopWeekRow,
 } from "@/lib/data/shop.server";
-import { catalogue, purchaseItem } from "@/lib/economy/economy.server";
+import { catalogue, itemDetails, purchaseItem } from "@/lib/economy/economy.server";
 import { forRetiredGame } from "@/lib/economy/retiredLooks";
 
 import { BUNDLES, bundleForDay, bundlePriceFor, splitBundlePrice, type BundleDef } from "./bundles";
@@ -351,7 +351,7 @@ export async function buyItem(client: Db, userId: string, itemId: unknown, reque
   const out = await purchaseItem(client, { userId, itemId, key });
   switch (out.status) {
     case "purchased": {
-      const item = (await shopItems(client)).find((i) => i.id === itemId);
+      const item = await itemDetails(client, itemId);
       recordEvents({
         event: "item_bought",
         playerId: userId,
@@ -387,18 +387,25 @@ export async function buyBundle(client: Db, userId: string, requestId: unknown, 
   const key = `bundle:${offer.week.def.id}:${offer.week.week.week_start}:${requestId}`;
   const price = bundlePriceFor(offer.week.def, owned, priceOf);
   if (!price) {
-    // Everything owned: a repeat of a purchase that went through answers as before.
-    return refuse("owned");
+    // Everything owned: a repeat of a purchase that went through (its answer never arrived) answers as that purchase.
+    const bought = await readCoinLineByKey(client, userId, `${key}:1`);
+    if (bought.error) throw new Error(`shop: ${bought.error.message}`);
+    if (!bought.data) return refuse("owned");
+    const balance = await readCoinBalance(client, userId);
+    return { ok: true, status: "duplicate", balance: balance.error ? null : balance.data };
   }
   const prices = splitBundlePrice(price.items, price.price, priceOf);
-  const { data, error } = await purchaseBundleRpc(client, {
+  const purchase = {
     userId,
     weekStart: offer.week.week.week_start,
     bundleId: offer.week.def.id,
     items: price.items,
     prices,
     key,
-  });
+  };
+  // An uncertain answer is asked once more under the same key (a purchase that had gone through answers duplicate).
+  let { data, error } = await purchaseBundleRpc(client, purchase);
+  if (error || !data) ({ data, error } = await purchaseBundleRpc(client, purchase));
   if (error || !data) return refuse("error");
   switch (data.status) {
     case "purchased":
@@ -438,7 +445,9 @@ export async function buyTestPack(client: Db, userId: string, packId: unknown, r
   if (!access.account) return refuse("guest");
   if (!access.tester) return refuse("not_tester");
   if (!packAllowed(await ageOf(client, userId, nowMs), PACK_PLATFORM)) return refuse("under_age");
-  const { data, error } = await testPackRpc(client, { userId, pack: pack.id, key: `test_pack:${requestId}` });
+  const credit = { userId, pack: pack.id, key: `test_pack:${requestId}` };
+  let { data, error } = await testPackRpc(client, credit);
+  if (error || !data) ({ data, error } = await testPackRpc(client, credit));
   if (error || !data) return refuse("error");
   if (data.status === "credited") {
     recordEvents([

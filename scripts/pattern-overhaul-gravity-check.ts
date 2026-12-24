@@ -100,7 +100,7 @@ const tiltsOf = (extra: unknown) => (extra as { tilts?: number } | null)?.tilts;
     const old = withSeededRandom(seed, () => generatePuzzle("gravity", { bankSeed: seed })) as GravityPuzzleData;
     pinPrePatternNov15(before);
     check(old.gravityRev === 7, `seed ${seed}: the pinned deal is gravityRev ${old.gravityRev}, not 7`);
-    check(same({ ...old, gravityRev: 8, tiltLimits: live.tiltLimits }, live), `seed ${seed}: gravityRev 8 deals a different puzzle from gravityRev 7 beyond the limits`);
+    check(same({ ...old, gravityRev: 8, tiltLimits: live.tiltLimits, patternTimingRev: 1 }, live), `seed ${seed}: gravityRev 8 deals a different puzzle from gravityRev 7 beyond the limits`);
     check((old.tiltLimits ?? []).every((l, i) => l > live.tiltLimits![i]!), `seed ${seed}: the old limits ${old.tiltLimits} weren't looser than the new ${live.tiltLimits}`);
     check(live.boards!.every((_, i) => topsyBoardPar(live, i) === live.boardMins![i]) && old.boards!.every((_, i) => topsyBoardPar(old, i) === null), `seed ${seed}: the board par shown is wrong`);
     // A tampered limit is refused by the verifier.

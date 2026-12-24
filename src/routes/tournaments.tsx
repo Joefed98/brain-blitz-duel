@@ -12,6 +12,7 @@ import { useClock } from "@/components/app/useClock";
 import { betaValue } from "@/lib/beta/betaValues";
 import { readRoomHistory, type RoomRecord } from "@/lib/duel/deviceHistory";
 import { ordinal } from "@/lib/duel/ordinal";
+import { ptsLabel } from "@/lib/duel/resultPresentation";
 import {
   publicRoomCodes,
   scheduledGames,
@@ -197,9 +198,10 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
                   </FitText>
                   <FitText className="jz-row-sub">
                     {ukDay(r.at, now)}, {place}
+                    {r.placing === undefined ? "" : `, ${r.points.toLocaleString("en-GB")} on score`}
                   </FitText>
                 </span>
-                <span className="jz-points">{r.points.toLocaleString("en-GB")}</span>
+                <span className="jz-points">{r.placing === undefined ? r.points.toLocaleString("en-GB") : ptsLabel(r.placing)}</span>
               </li>
             );
           })}

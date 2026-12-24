@@ -1,11 +1,18 @@
+import { bombLine } from "@/components/puzzles/attention/signedLines";
 import { FitText } from "@/components/app/FitText";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { useOwnClock } from "@/lib/gameFrame/frameTimer";
-import { bombClueCards, bombClueDone } from "@/lib/duel/bombClues";
+import { bombClueCards, bombClueDone, type BombClue } from "@/lib/duel/bombClues";
 import { bombPlay, decodeBombLog, replayBombPlay } from "@/lib/duel/attentionPlay/bombDefusal";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { clockLoss } from "@/components/puzzles/attention/clockLoss";
+import { BombBox } from "./bombBox";
+import { BombCase } from "./bombCase";
+import { PhraseCard } from "./bombPhrases";
 import { CaseBoard, CaseReveal } from "./bombCaseStage";
+import { BOMB_FINISH_MS } from "./bombLook";
 import { BombPlayReveal, BombPlayStage } from "./bombPlayStage";
 import { BEAT_CLEAR_MS, FinishStamp, OWN_MOMENT_MS, SOLVE_FINISH_MS, useFamilyFinish, useLandedVerdict } from "@/components/puzzles/familyFinish";
 import { holdForFamilyFinish } from "@/lib/fx/finishMoment";
@@ -290,20 +297,19 @@ function RuleText({
 }
 
 /** Fixed intro example — never randomised. */
+const INTRO_CLUE: BombClue = { kind: "step", n: 1, a: "w1" };
+const INTRO_WIRES: WireColour[] = ["RED", "BLUE"];
+const INTRO_BUTTONS: BombButton[] = [
+  { label: "A", colour: "RED" },
+  { label: "B", colour: "BLUE" },
+];
+const INTRO_CUT = [1];
+
 function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-3">
-      <div style={{ width: 150, height: 118 }}>
-        <Panel
-          wires={["RED", "BLUE"]}
-          buttons={[{ label: "A", colour: "WHITE" }]}
-          light
-          serial="317"
-          switchPosition="MID"
-          cutWires={[1]}
-          compact
-        />
-      </div>
+      <PhraseCard clue={INTRO_CLUE} text="Step 1: cut wire 2." wires={INTRO_WIRES} steps={4} style={{ width: 186, height: 46 }} />
+      <BombCase wires={INTRO_WIRES} buttons={INTRO_BUTTONS} switchPosition="MID" cut={INTRO_CUT} pressed={[]} time="01:30" status="live" width={290} height={204} snug />
       <p className="text-xs text-muted-foreground">
         Clue: “Step 1: cut wire 2.” So wire 2 is cut first. Work out the six steps and their order, then tap DEFUSE: nothing reacts before that.
       </p>
@@ -791,4 +797,5 @@ export const bombDefusalPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: BOMB_FINISH_MS, outcome: clockLoss, Box: BombBox, line: bombLine }),
 };

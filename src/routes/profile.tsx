@@ -16,6 +16,7 @@ import { usePracticeProgress } from "@/lib/practice/useProgress";
 import { ACTIVE_PUZZLE_TYPES, PUZZLE_REGISTRY, gameCounts } from "@/lib/duel/catalogue";
 import { getStoredName } from "@/lib/duel/session";
 import { ordinal } from "@/lib/duel/ordinal";
+import { ptsLabel } from "@/lib/duel/resultPresentation";
 import type { PuzzleType } from "@/lib/duel/types";
 import { ukDay } from "@/lib/publicSchedule";
 import { APP_NAME } from "@/lib/brand";
@@ -332,9 +333,10 @@ function ProfileScreen() {
                         <FitText className="jz-row-sub">
                           {ukDay(r.at, Date.now())}, {r.players} {r.players === 1 ? "player" : "players"}
                           {r.place === null ? ", left" : ""}
+                          {r.placing === undefined ? "" : `, ${r.points.toLocaleString("en-GB")} on score`}
                         </FitText>
                       </span>
-                      <span className="pf-row-figure">{r.points.toLocaleString("en-GB")}</span>
+                      <span className="pf-row-figure">{r.placing === undefined ? r.points.toLocaleString("en-GB") : ptsLabel(r.placing)}</span>
                     </li>
                   ))}
                 </ul>

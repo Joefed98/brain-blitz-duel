@@ -7,6 +7,8 @@
  */
 import { ORBIT_TOTAL } from "./orbit";
 import { orbitPlanetColour } from "./orbit.renderer";
+import { orbitImage, worldSprite } from "./orbitArt.renderer";
+import { worldOf } from "./orbitSun.renderer";
 import type { OrbitRunTrace } from "@/lib/duel/orbitRunTrace";
 
 const FP = 256;
@@ -64,8 +66,28 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   else ctx.rect(x, y, w, h);
 }
 
-/** Draws the run's course map into a w × h (CSS px) area at the origin. */
-export function drawOrbitRunMap(ctx: CanvasRenderingContext2D, trace: OrbitRunTrace, w: number, h: number): void {
+/** The race's own bodies: a lit world in its ring of light once reached, a dim one if not; the sun as the play screen has it. */
+function raceBody(ctx: CanvasRenderingContext2D, p: OrbitRunTrace["planets"][number], i: number, x: number, y: number, r: number, reached: boolean): boolean {
+  const sun = i === ORBIT_TOTAL ? orbitImage("sun") : null, { world, rgb } = worldOf(p, i);
+  const pic = sun ? null : worldSprite(`map${i}`, world, i % 3, i * 1.7, Math.max(24, r * 2 * 3), true);
+  if (i === ORBIT_TOTAL ? !sun : !pic) return false;
+  ctx.save();
+  ctx.globalAlpha = reached ? 1 : 0.35;
+  if (sun) ctx.drawImage(sun, x - r * 1.25, y - r * 1.25, r * 2.5, r * 2.5);
+  else if (pic) {
+    ctx.strokeStyle = `rgba(${rgb},0.75)`;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(x, y, r + 2.6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.drawImage(pic.c, x - r * pic.half, y - r * pic.half, r * 2 * pic.half, r * 2 * pic.half);
+  }
+  ctx.restore();
+  return true;
+}
+
+/** Draws the run's course map into a w × h (CSS px) area at the origin. `race` (orbitRev 20): the worlds and the sun of the signed look. */
+export function drawOrbitRunMap(ctx: CanvasRenderingContext2D, trace: OrbitRunTrace, w: number, h: number, race = false): void {
   const { scale, left, right, columns } = orbitMapLayout(trace, w, h);
   const ps = trace.planets;
   for (const col of columns) {
@@ -135,6 +157,7 @@ export function drawOrbitRunMap(ctx: CanvasRenderingContext2D, trace: OrbitRunTr
       const [x, y] = at(p.x / FP, p.y / FP);
       const r = Math.max(i === ORBIT_TOTAL ? 8 : 5, (p.r / FP) * scale);
       const reached = i <= trace.best;
+      if (race && raceBody(ctx, p, i, x, y, r, reached)) continue;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       if (i === ORBIT_TOTAL) {

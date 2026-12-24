@@ -1,10 +1,9 @@
 import { useState } from "react";
 
-import { Dots } from "@/components/duel/Dots";
 import { useShareCardFile } from "@/components/share/ShareResultButton";
 import { ShareSheet, type ShareFormat } from "@/components/share/ShareSheet";
 import { APP_URL } from "@/config/appUrl";
-import { Button, Icon } from "@/design/components";
+import { Button, Icon, LoadingMark } from "@/design/components";
 import { useAccountName } from "@/lib/account/accountApi";
 import { APP_NAME } from "@/lib/brand";
 import { puzzleName } from "@/lib/duel/catalogue";
@@ -95,7 +94,7 @@ export function ChallengeAFriendButton({
         className={`whitespace-nowrap ${className}`}
       >
         {state.kind === "busy" ? (
-          <Dots />
+          <LoadingMark label="Loading" />
         ) : (
           <>
             <Icon name="challenge" size={18} className="-m-px shrink-0" /> {state.kind === "error" ? (

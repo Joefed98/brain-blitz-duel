@@ -1,0 +1,34 @@
+/*
+ * The December looks build's shared Word pieces (src/puzzles/looks/kit.tsx): the clean button and the star of light.
+ * Colours are game art, read off the signed "Word, shared button" sheet.
+ */
+/* The shared Word button (components/frame/placement.css) in its own paint. Here its lip stays inside the 44 px, as the signed
+   buttons are measured, and they stand 44 px high where the app gives a puzzle's bottom buttons 52 (styles.css). */
+:is(#wk, .wk-btn).wk-btn { height: 44px; min-height: 44px; }
+.wk-btn.wk-btn { padding-block: 0 3px; box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, var(--pb-top)), inset 0 -3px 0 var(--pb-lip), 0 2px 4px color-mix(in srgb, black 30%, transparent); white-space: nowrap; }
+.wk-btn.wk-btn:active:not(:disabled) { box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, var(--pb-top)), inset 0 -1px 0 var(--pb-lip); }
+.wk-btn.wk-btn:disabled { opacity: 0.45; }
+
+.wk-spark { position: absolute; overflow: visible; pointer-events: none; color: #fffbe6; translate: -50% -50%; }
+
+/* A finish at its settled last frame (reduced motion, and under the performance box): every base style is that frame. */
+[data-fin-still], [data-fin-still] *, [data-fin-still] *::before, [data-fin-still] *::after { animation: none !important; transition: none !important; }
+
+/* The page's black runs in behind the notch (hidden by the header below it) and the home bar, and fades out above the bar; a
+   screen without either keeps the look's own colour to its last row, as signed. */
+[data-puzzle-play]:has([data-look]) > .screen-background::after {
+  background:
+    linear-gradient(to bottom, var(--screen-edge) calc(env(safe-area-inset-top, 0px) + 6px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) + 46px) no-repeat,
+    linear-gradient(to top, var(--screen-edge) env(safe-area-inset-bottom, 0px), transparent) bottom / 100% min(calc(env(safe-area-inset-bottom, 0px) * 3), calc(env(safe-area-inset-bottom, 0px) + 60px)) no-repeat;
+}
+
+/* The play column of the four looks: the signed screens' bottom gap, kept at 12 px clear of the home bar's strip. */
+[data-puzzle-play]:has([data-look]) > [data-game-column] { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+/* Each look places its own board: the puzzle frame's centring shift is not added to it. */
+.game-column [data-look][data-look] { translate: none !important; }
+/* No instructions on the play screen (NoInstructions): the goal line is clipped away but a screen reader keeps it, so
+   word-look.css must not take it out altogether. */
+[data-puzzle-play]:has([data-look]) [data-goal-line][data-goal-line] { display: block; }
+
+/* The boards and a finish's light run past the play space's gutters: they open for it (never up over the header). */
+[data-game-region]:has([data-look]) { overflow: visible; clip-path: inset(0 -16px -40px); }

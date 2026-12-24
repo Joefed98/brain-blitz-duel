@@ -12,6 +12,8 @@
  * reveal phase arrived after the clock: 0 ms left. No game's scoring changes.
  */
 import { gradeAnswer } from "./gradeAnswer.server";
+import { placeFactFor } from "./placeFact.server";
+import { puzzleUsesPlaceRev } from "./placeRule";
 import type { SubmitExtra } from "./grade";
 import { puzzleTimeLimitMs } from "./catalogue";
 import type { PuzzleData } from "./types";
@@ -45,7 +47,10 @@ export function gradeRound(
   // The player's own measurement stands unless it is impossible for the clock.
   const { ms, clamped } = trustedClaim(puzzle, msRemaining, received, rule);
   // msLeft: the time left the grade used (display and pings only: buzzer.ts).
-  return { graded: gradeAnswer(puzzle, answer, ms, extra, received), clamped, serverMs: received ?? limitMs, msLeft: ms };
+  const grade = gradeAnswer(puzzle, answer, ms, extra, received);
+  // Rooms dealt with the placing rule (placeRule.ts) store the time that places the round; the score never changes.
+  const graded = puzzleUsesPlaceRev(puzzle) ? { ...grade, extra: { ...(grade.extra ?? {}), placeFact: placeFactFor(puzzle, answer, grade) } } : grade;
+  return { graded, clamped, serverMs: received ?? limitMs, msLeft: ms };
 }
 
 export function gradeRoomAnswer(

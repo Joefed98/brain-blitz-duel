@@ -55,13 +55,10 @@ export const tvViewFn = createServerFn({ method: "POST" })
     )
       return { ok: false, reason: "busy" };
     const { tvViewFor } = await import("./tv.server");
-    try {
-      const view = await tvViewFor(client, code, Date.now(), data.sound, context.userId);
-      // No watcher without a sign-in, so no live feed to join (the TV would only retry a topic it can't read).
-      return view.ok && !context.userId ? { ...view, live: null } : view;
-    } catch {
-      return TV_NO_CODE;
-    }
+    // A failed read is thrown, never answered as "no such code": the TV asks again on its next poll.
+    const view = await tvViewFor(client, code, Date.now(), data.sound, context.userId);
+    // No watcher without a sign-in, so no live feed to join (the TV would only retry a topic it can't read).
+    return view.ok && !context.userId ? { ...view, live: null } : view;
   });
 
 export const tvCardsFn = createServerFn({ method: "POST" })

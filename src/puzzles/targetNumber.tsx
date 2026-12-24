@@ -37,10 +37,15 @@ import { joinTargetRounds, splitTargetRounds, targetRoundPuzzle, targetRoundsOf,
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { NoInstructions, PlayActions, PlayButton } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { EXACT_PAR_BONUS, closestExactResult, exactFewestRoute, exactParOf } from "@/lib/duel/numberRedesign";
 import { EXACT_ROUNDS_PAR, exactRoundsDealt } from "@/lib/duel/exactParRounds";
 import { parPoints } from "@/lib/duel/standard/shape";
+import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
+import { ExactBox, exactScene, expressions, ExactLoss, ExactWin, keyFont, lineFont, place, RevealPlates, signFace, TargetPlate, waiting } from "@/components/puzzles/number/exactLook";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { exactLine } from "@/components/puzzles/number/resultLines";
 
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
@@ -423,6 +428,10 @@ function TargetStage({
   const targetRef = useRef<HTMLParagraphElement>(null);
   const historyRef = useRef<HTMLDivElement>(null);
   const solving = useSolveFx(flight !== null, "target.solve", 1150);
+  // The signed December look: today's rounds. Older rounds and the recorded intro demo keep the layout they were made on.
+  const signed = exactRoundsDealt(puzzle) && !inIntroDemo(stateKey);
+  const clock = useFinishClock("target");
+  const { ref: sceneRef, size: sceneSize } = useSceneSize<HTMLDivElement>();
 
   const steps = history.map((h) => h.step);
   // The steps so far go to the room as a draft, so a reveal that arrives before the auto lock-in still sends them.
@@ -595,7 +604,8 @@ function TargetStage({
     if (event.repeat || isLockedNow) return true;
     if (op) { soundCue("target.operator"); setOperator(toggleOperator(operator, op)); }
     else if (slot !== null) {
-      const tile = pool.filter((entry) => entry.active)[slot];
+      // The signed look's keys stay in their places, a made number answering to the key it was made on.
+      const tile = signed ? pool[slot] : pool.filter((entry) => entry.active)[slot];
       if (tile?.active) tapTile(tile);
     } else if (key === "r") {
       if (history.length > 0) reset();
@@ -642,6 +652,83 @@ function TargetStage({
       return reduced ? 300 : 1100;
     },
   });
+
+  if (signed) {
+    const scene = exactScene(sceneSize.width, sceneSize.height);
+    const { steps: made, tiles: exprs } = expressions(startTiles, history, pool);
+    const total = roundIndex === undefined ? 1 : targetRoundsOf(puzzle as TargetNumberPuzzleData).length;
+    const won = clock?.outcome.result === "win";
+    const lost = clock !== null && !won;
+    // A target hit with more to come: its plate and keys turn gold until the next rack.
+    const landed = lockedHere && onTarget !== undefined && (roundIndex ?? 0) < total - 1;
+    const values = pool.filter((t) => t.active && t.made).sort((a, b) => a.made! - b.made!);
+    const current = pool.find((t) => t.id === selectedId) ?? values[values.length - 1];
+    const nearest = lost && closest !== null ? made[steps.map((step) => step.result).lastIndexOf(closest)] : undefined;
+    const text = lost ? (nearest?.text ?? "—") : current ? waiting(exprs.get(current.id)!, operator) : "—";
+    const winner = made[made.length - 1];
+    const showValues = !clock && values.length > 0;
+    const each = values.length === 1 ? 86 : 66;
+    const valuesFrom = scene.width - (values.length === 1 ? 20 : 8) - each * values.length;
+    const room = showValues ? valuesFrom - 8 : scene.width - 24;
+    const tone = (tile: Tile) => (!tile.active || tile.made ? (landed && winner?.keys.includes(tile.id) ? "win" : "used") : selectedId === tile.id && !isLockedNow ? "picked" : undefined);
+    return (
+      <div ref={rootRef} data-polish="target" data-number-look="" data-exact-look="" data-stage-column="2" data-locked={isLockedNow ? "true" : undefined} data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col">
+        <div data-game-arena="fixed" ref={sceneRef} style={{ "--arena-max": "none" } as CSSProperties}>
+          <NoInstructions />
+          <div className="nex-col" style={{ left: scene.left, width: scene.width }}>
+            <TargetPlate spot={scene.plate} font={scene.font.target} target={target} par={par} done={roundIndex ?? 0} total={total}
+              gold={won ? Math.max(0, Math.min(1, (clock.p - 0.3) / 0.1)) : landed ? 1 : 0}
+              gap={lost && closest !== null ? { closest, p: clock.p < 0.05 ? 0 : (clock.p - 0.05) / 0.3 } : null} />
+            <p className="sr-only" role="status">{`Moves ${steps.length}${par !== null ? `, par ${par}` : ""}${closest !== null && away ? `, ${away} ${closest > target ? "over" : "to go"}` : ""}`}</p>
+            {won ? null : (
+              <p key={shake} aria-label="Your steps" className={`nex-line${shake ? " nl-refused" : ""}`} style={{ top: scene.line, ...(showValues ? { right: "auto", width: valuesFrom } : {}), fontSize: lineFont(text, showValues && text.length > 10 ? scene.font.line - 4 : scene.font.line, room) }}>{text}</p>
+            )}
+            <div data-game-controls="numbers">
+              {showValues ? values.map((tile, i) => (
+                <button key={tile.id} type="button" data-tile-id={tile.id} data-state={selectedId === tile.id ? "selected" : "idle"} aria-pressed={selectedId === tile.id} disabled={isLockedNow}
+                  className="press nex-made" onClick={() => tapTile(tile)}
+                  style={{ left: valuesFrom + i * each, top: scene.line - 28, width: each, height: 56, fontSize: Math.min(values.length === 1 ? scene.font.value : 28, each / (String(tile.value).length * 0.62)) }}>
+                  <span className="exact-face">{tile.value}</span>
+                </button>
+              )) : null}
+              {pool.map((tile) => {
+                const spot = scene.keys[tile.id]!;
+                const start = startTiles[tile.id]!;
+                const free = tile.active && !tile.made;
+                if (won && winner?.keys.includes(tile.id)) return null;
+                return (
+                  <button key={tile.id} type="button" {...(free ? { "data-tile-id": tile.id } : {})} data-exact-key={tile.id} data-tone={tone(tile)} data-bright={won ? "" : undefined}
+                    aria-pressed={selectedId === tile.id && free} disabled={isLockedNow || !free} onClick={() => tapTile(tile)} className="press nex-key"
+                    style={{ ...place(spot), fontSize: keyFont(start, scene.font.key, spot.w) }}>
+                    <span key={tone(tile) ?? "gold"} className="exact-face nex-face">{start}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div data-game-controls="operators">
+              {TARGET_OPERATORS.map((op, i) => (
+                <button key={op} type="button" disabled={isLockedNow} data-on={operator === op ? "true" : undefined} aria-pressed={operator === op} className="press nex-sign"
+                  onClick={(event) => {
+                    soundCue("target.operator");
+                    gameFx("tap", event.currentTarget.firstElementChild, { silent: true });
+                    setOperator(toggleOperator(operator, op));
+                  }}
+                  style={{ ...place(scene.signs[i]!), fontSize: scene.font.sign }}>
+                  <span className="nex-face">{signFace(op)}</span>
+                </button>
+              ))}
+              <PlayActions>
+                <PlayButton tone="teal" data-puzzle-label="" className="press nex-word" disabled={isLockedNow || history.length === 0} onClick={undo} style={{ ...place(scene.undo), fontSize: scene.font.word }}><span className="nex-face">Undo</span></PlayButton>
+                <PlayButton tone="blue" data-puzzle-label="" className="press nex-word" disabled={isLockedNow || (history.length === 0 && selectedId === null)} onClick={reset} style={{ ...place(scene.clear), fontSize: scene.font.word }}><span className="nex-face">Clear</span></PlayButton>
+              </PlayActions>
+            </div>
+            {won && clock && winner ? <ExactWin clock={clock} scene={scene} keys={winner.keys} values={startTiles} text={winner.text} /> : null}
+            {lost && clock ? <ExactLoss clock={clock} scene={scene} keys={nearest?.keys ?? []} /> : null}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const shown = pool.filter((tile) => tile.active || tile.id === hitId);
   const closestId = finish === "loss" && closest !== null ? pool.find((t) => t.active && t.made && t.value === closest)?.id ?? null : null;
@@ -789,7 +876,9 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const replay = replayTargetSteps(puzzle.tiles, puzzle.target, decodeSteps(answer ?? ""));
   if (replay.distance === 0) return count(1, 1, "targets");
   if (replay.steps.length === 0 || replay.distance === null) return { text: "No steps made" };
-  return { text: `${replay.distance} away from ${puzzle.target}` };
+  // A round with a par is paid and drawn (the plate, the reveal) on the nearest number made on the way, so its line says that one.
+  const best = exactParOf(puzzle) === null ? null : closestExactResult(replay.steps, puzzle.target);
+  return { text: `${best === null ? replay.distance : Math.abs(best - puzzle.target)} away from ${puzzle.target}` };
 }
 
 function Reveal(props: PuzzleRevealProps) {
@@ -908,9 +997,9 @@ function TargetReveal({
   // exactParRev 2: one shortest sum stands beside the player's steps, no switch.
   const beside = exactRoundsDealt(puzzle) && way.length > 0;
   return (
-    <div className="exact-reveal" data-exact-reveal>
+    <div className="exact-reveal" data-exact-reveal data-exact-signed={exactRoundsDealt(puzzle) ? "" : undefined}>
       <PolishStyle id="target-reveal" css={EXACT_REVEAL_CSS} />
-      <div className="exact-rv-head">
+      {exactRoundsDealt(puzzle) ? <RevealPlates target={puzzle.target} yours={madeSteps > 0 ? best : null} hit={hit} note={hit ? "Spot on" : madeSteps === 0 ? "No steps made" : `${away} away`} /> : <div className="exact-rv-head">
         <div className="exact-rv-plate" data-plate="target">
           <span className="exact-rv-plate-label">Target</span>
           <span className="exact-rv-plate-value">{puzzle.target}</span>
@@ -920,7 +1009,7 @@ function TargetReveal({
           <span className="exact-rv-plate-value">{madeSteps > 0 && best !== null ? best : "–"}</span>
           <span className="exact-rv-plate-note">{hit ? "Spot on" : madeSteps === 0 ? "No steps made" : `${away} away`}</span>
         </div>
-      </div>
+      </div>}
       {beside ? (
         <div className="grid w-full grid-cols-2 gap-2" data-exact-beside="">
           <StepList caption="Your steps" steps={replay.steps} />
@@ -985,4 +1074,5 @@ export const targetNumberPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3400, loss: 3500 }, Box: ExactBox, line: exactLine }),
 };

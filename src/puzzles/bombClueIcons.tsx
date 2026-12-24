@@ -1,5 +1,5 @@
 /**
- * Bomb Defusal's icon clue cards and the How to play key (the Attention redesign, 14 Dec 2026; Joe's gallery, round 3:
+ * Bomb Defusal's icon clue cards, kept for the rounds played on them (bombVersion 3; bombPhrases.tsx since) (the Attention redesign, 14 Dec 2026; Joe's gallery, round 3:
  * the icons about 20 % bigger than round 2's). Drawn in SVG (game art), on a 96 × 52 card each; every card keeps its
  * rule's own words as its accessible name. Display only.
  */
@@ -280,50 +280,5 @@ export function ClueCards({ cards, ctx, actions, steps, cols, cardH, broken }: {
         />
       ))}
     </div>
-  );
-}
-
-const KEY_CTX: Ctx = {
-  wires: ["RED", "BLUE", "WHITE", "YELLOW", "GREEN", "BLACK", "BLUE"],
-  buttons: [
-    { label: "A", colour: "RED" },
-    { label: "B", colour: "BLUE" },
-  ],
-};
-
-const KEY_ROWS: [BombClue, string, string, boolean?][] = [
-  [{ kind: "step", n: 1, a: "w1" }, "Step 1: cut this wire", "The number is the wire’s place on the bomb, counting from the top. Tap the wire to cut it."],
-  [{ kind: "before", a: "w0", b: "w6" }, "This one, then that one", "Do the left one before the right one. Other steps can come between."],
-  [{ kind: "next", a: "bA", b: "w3" }, "This one, then that one straight after", "Nothing may come between them."],
-  [{ kind: "every", colour: "BLUE" }, "Cut every wire of this colour", "The badge says how many there are."],
-  [{ kind: "none", colour: "WHITE" }, "Cut no wire of this colour", "Cutting one breaks the clue."],
-  [{ kind: "no", a: "w5" }, "Leave this one alone", "Don’t cut this wire, or don’t press this button."],
-  [{ kind: "cuts", n: 4 }, "Cut exactly this many wires", "No more, no fewer."],
-  [{ kind: "both" }, "Press both buttons", "In whatever order the other clues allow."],
-  [{ kind: "move", a: "w3", to: "RIGHT" }, "This cut moves the switch", "It moves the moment you cut the wire. The card shows where it goes."],
-  [{ kind: "turn", a: "w0", wire: 4, to: "YELLOW" }, "This cut turns another wire a new colour", "The other wire keeps its number."],
-  [{ kind: "whenSwitch", a: "bA", at: "MID" }, "Only while the switch is here", "Do this step before the switch leaves, or after it arrives."],
-  [{ kind: "whenWire", a: "w4", wire: 4, is: "YELLOW" }, "Only while the wire is this colour", "Do this step while the wire shows that colour."],
-  [{ kind: "step", n: 2, a: "w3" }, "Done", "Every step that clue asks for is made on the bomb.", true],
-];
-
-/** The How to play key (the "?" help): every clue icon and what it means. */
-export function BombHelpKey(): ReactNode {
-  return (
-    <section className="bomb-help-key mt-4" data-bomb-help-key="" aria-label="The clue icons">
-      <p className="intro-label">The clues</p>
-      <p className="bomb-help-lead">Each card is one clue. Do every clue on the bomb, then tap Defuse.</p>
-      <ul>
-        {KEY_ROWS.map(([clue, title, line, done]) => (
-          <li key={title}>
-            <ClueCard clue={clue} text={title} ctx={KEY_CTX} done={!!done} />
-            <div>
-              <b>{title}</b>
-              <span>{line}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

@@ -4,9 +4,11 @@
  * flags a mine with the Flag switch. The "full" reveal swaps in the whole oracle run (a 200) for the breakdown lines.
  */
 import { isPracticeGrade, type Driver, type DriverCtx } from "../driver";
-import { encodeOracle, mahjongOracle, minesOracle } from "../../cards-board-oracles";
+import { encodeOracle, minesOracle } from "../../cards-board-oracles";
 import { minesBoard, minesCellX, minesCellY, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, MINES_HIDDEN, minesweeperGame } from "../../../src/lib/arcade/minesweeper";
-import { mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W } from "../../../src/lib/arcade/mahjong";
+import { MAHJONG_BRIDGE_RULES, mahjongBridgeBuild, mahjongBridgeLevel } from "../../../src/lib/arcade/mahjong";
+import { mahjongSignedRect, mahjongSignedTable } from "../../../src/lib/arcade/cards/mahjongSigned.renderer";
+import { signedView } from "../../../src/lib/arcade/cards/signedDeck.renderer";
 
 const CANVAS = "[data-game-arena='canvas'] canvas";
 
@@ -51,15 +53,38 @@ export const minesweeperDriver: Driver = {
   },
 };
 
+/** The deal's own clearing order (mahjongRev 6), tapped on the signed table: `pairs` of it, the last one held first when `hold`. */
+async function clearPairs(ctx: DriverCtx, pairs: number, gapMs: number, hold = false): Promise<void> {
+  const { puzzle, page, wait } = ctx;
+  const level = mahjongBridgeLevel(puzzle.level);
+  const deal = mahjongBridgeBuild(puzzle.seed, level);
+  const lay = MAHJONG_BRIDGE_RULES[level].layout;
+  const box = await page.locator(CANVAS).first().boundingBox();
+  if (!box) throw new Error("no arena canvas");
+  const { h, u, k } = signedView(box);
+  const at = (slot: number) => {
+    const r = mahjongSignedRect(slot, lay, mahjongSignedTable(h, u));
+    return [box.x + (r.x + r.w / 2) * k, box.y + (r.y + 12) * k] as const;
+  };
+  for (const [i, [a, b]] of deal.order.slice(0, pairs).entries()) {
+    await page.mouse.click(...at(a));
+    await wait(gapMs / 2);
+    if (hold && i === pairs - 1) {
+      await page.mouse.move(...at(b));
+      await page.mouse.down();
+      await wait(600);
+      return;
+    }
+    await page.mouse.click(...at(b));
+    await wait(gapMs);
+  }
+}
+
 export const mahjongDriver: Driver = {
   board: CANVAS,
-  partial: async (ctx) => {
-    const seed = ctx.puzzle.seed as number;
-    for (const e of mahjongOracle(seed).slice(0, 17)) {
-      const r = mahjongSlotRect(e.a);
-      await tapWorld(ctx, r.x + r.w / 2, r.y + r.h / 2, MAHJONG_WORLD_W, MAHJONG_WORLD_H);
-    }
-    await ctx.wait(250);
-  },
-  answer: (puzzle) => encodeOracle(puzzle.seed, mahjongOracle(puzzle.seed, 1, 50), "mahjong"),
+  // A third of the stack taken, then a matching pair held, so the frame shows what it frees.
+  partial: (ctx) => clearPairs(ctx, 12, 200, true),
+  solveFromStart: true,
+  solve: (ctx) => clearPairs(ctx, 44, 420),
+  solveShotsMs: [300, 800, 1200, 2000, 2900],
 };

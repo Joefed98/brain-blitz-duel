@@ -1,5 +1,9 @@
 import { sceneFoot } from "@/lib/arcade/gallery.renderer";
 import { breakerFoot } from "@/lib/arcade/breaker.renderer";
+import { BREAKER_FINISH_MS, drawBreakerArc } from "@/lib/arcade/breakerArc.renderer";
+import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { BreakerBox } from "./breakerBox";
 import { heldHorizontal, useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
@@ -51,6 +55,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still (brkRev 9; text brkRev 11): the wall with its gold bricks behind armour, a shot up a cleared lane (combos pay nothing since brkRev 11). */
 /**
@@ -87,6 +92,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const foot = useMemo(() => sceneFoot(breakerFoot), []);
+  // brkRev 16: the picture runs on to the bottom of the screen, under the canvas.
+  const arc = useMemo(() => retroFoot(drawBreakerArc), []);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<BrkState>(game.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
@@ -240,8 +247,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frameTiming.draw();
       const size = sizeCanvas();
       const context = canvas.current?.getContext("2d");
-      if (size && context) hudDraw(() => art.draw(context, state.current, size));
-      if (size && state.current.smooth) foot.draw(state.current, size);
+      if (size && context) hudDraw(() => (state.current.arc ? arc : art).draw(context, state.current, size));
+      if (size && state.current.smooth && !state.current.arc) foot.draw(state.current, size);
 
       frameTiming.rendered();
 
@@ -255,7 +262,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
-          endHold = retroFinishHoldMs("breaker");
+          endHold = holdRoundEnd(state.current, retroFinishHoldMs("breaker"));
           if (!submitted.current) draftRef.current?.(encode());
         }
         // Stage 12 F4: every run holds for its payoff (WALL CLEARED! on a clear, the RUN BANKED marquee otherwise).
@@ -355,10 +362,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={(ctx, view) => {
         breakerScene(BRK_WORLD_W, BRK_WORLD_H)(ctx, view);
         foot.attach(ctx, view);
+        arc.attach(ctx, view);
       }}>
       <div
         ref={wrap}
-        data-retro-view={state.current.smooth ? "breaker" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
+        data-retro-view={state.current.smooth ? "breaker" : undefined} data-fill-slot={state.current.arc ? "" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
         style={NO_SCROLL_STYLE}
       >
         <canvas role="img"
@@ -422,6 +430,19 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
+/** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): display only. */
+export const breakerRoundEnd = arcadeRoundEnd<BrkState>({
+  outcome: (s) => (!s.arc ? null : s.cleared ? { result: "win" } : { result: "loss", cause: s.out ? "drain" : "clock" }),
+  finishMs: { win: BREAKER_FINISH_MS, loss: BREAKER_FINISH_MS },
+  marquee: true,
+  // The signed result lines. A wall left standing before the time is up means the last ball went.
+  line: ({ extra }) =>
+    extra["cleared"] === true ? "Last brick shattered"
+    : extra["cleared"] !== false || typeof extra["endedSeconds"] !== "number" ? null
+    : extra["endedSeconds"] < BRK_RUN_TICKS / TICKS_PER_SECOND ? "Last ball lost" : "Time ran out",
+  Box: BreakerBox,
+});
+
 /** The seed is generated on the server; every run is replayed there for scoring. */
 export const breakerPuzzle: PuzzleDefinition = {
   key: "breaker",
@@ -435,4 +456,5 @@ export const breakerPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: breakerRoundEnd,
 };

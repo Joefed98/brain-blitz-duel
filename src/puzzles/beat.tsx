@@ -9,6 +9,11 @@ import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { useArenaThreeView } from "@/components/puzzles/useArenaThreeView";
 import { threeConditionsHold } from "@/lib/three/gate";
 import { drawBeatHighwayOverlay } from "@/lib/arcade/beatHighway.renderer";
+import { BEAT_FINISH_MS, beatOutcome } from "@/lib/arcade/beatSignal.renderer";
+import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
+import { BeatBox } from "@/components/roundEnd/retro/BeatBox";
+import { beatBoxLine } from "@/components/roundEnd/retro/lines";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { beatLaneAt, beatLaneAtOf } from "@/components/puzzles/tapMapping";
@@ -71,6 +76,7 @@ import type { BeatPuzzleData } from "@/lib/duel/types";
 import { beatTrackLoops, beatTrackReady, playBeatStep, songTrackReady, stopBeatTrack, stopSongTrack, syncBeatTrack, syncSongTrack } from "@/lib/sound";
 import type { SoundId } from "@/lib/fx/manifest";
 import { beatArtGame, beatScene, beatStageLanes } from "@/lib/arcade/beat.renderer";
+import { beatSides } from "@/lib/arcade/signedSides.renderer";
 import { beatSounds } from "@/lib/fx/gameSounds";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
@@ -81,6 +87,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still: a note arriving at the hit line. */
 /** Rev 2: the sideways finger travel (screen px) that counts as a swipe. */
@@ -119,11 +126,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<BeatState>(beatGame.init(seed));
   // beatRev 15 (the Retro redesign, 18 Dec 2026): the note highway fills the slot to the controls, drawn in 3D where the
-  // phone allows (lib/three/games/beat3d.ts) with the 2D highway as the fallback; the sim is untouched.
+  // phone allows (lib/three/games/beat3d.ts) with the 2D highway as the fallback; the sim is untouched. beatRev 16 draws
+  // the signed look on its pixel grid (beatSignal.renderer.ts), 2D on every phone.
   const highway = data?.beatRev === BEAT_REV_STREAK25 || data?.beatRev === BEAT_REV_SONG;
   // beatRev 16 (22 Dec 2026): the round's own track, two layers played on the sim's clock (sound only).
   const song = data?.beatRev === BEAT_REV_SONG ? songTrackOf(seed) : null;
-  const three = useArenaThreeView<BeatState>(highway ? "beat" : undefined, !!data, state);
+  const three = useArenaThreeView<BeatState>(highway && !song ? "beat" : undefined, !!data, state);
   const threeRef = useRef(three);
   threeRef.current = three;
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
@@ -303,7 +311,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (endedAt === null) {
           endedAt = time;
           // beatRev 15: its in-world finish (the gold chord, or the wind-down) plays before the marquee (WORLD_END_MS).
-          endHold = retroFinishHoldMs("beat") + (state.current.s25 && !reducedMotion() ? WORLD_END_MS : 0);
+          // beatRev 16: its signed finish, then RUN BANKED (signedEnd.renderer.ts).
+          endHold = holdRoundEnd(state.current, song ? signedEndHoldMs(beatOutcome(state.current), BEAT_FINISH_MS) : retroFinishHoldMs("beat") + (state.current.s25 && !reducedMotion() ? WORLD_END_MS : 0));
           draftRef.current?.(encode());
         } else if (time - endedAt >= endHold) finish();
       }
@@ -389,7 +398,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot portraitFill={highway} width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
+    <ArcadeArenaSlot portraitFill={highway} width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={data.beatRev === BEAT_REV_SONG ? beatSides : beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
       <div
         ref={wrap}
         data-fill-slot={highway ? "" : undefined}
@@ -499,4 +508,5 @@ export const beatPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: arcadeRoundEnd<BeatState>({ outcome: (s) => (s.song ? beatOutcome(s) : null), finishMs: BEAT_FINISH_MS, Box: BeatBox, marquee: true, line: beatBoxLine }),
 };

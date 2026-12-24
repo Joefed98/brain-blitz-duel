@@ -136,6 +136,12 @@
 }
 /* The answer reveal's tier word (TierReel, CalloutWord) wears the same word in a host carrying its level: the same
    dark band behind it, so it reads over any reveal gradient as the callout does over any board. */
+/* The small callout (ComboCharge.tsx CALLOUT_LEAST): the ×n beside the word, one line high. */
+.feel-callout[data-small] {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.35em;
+}
 .feel-callout-host {
   position: relative;
   display: inline-block;
@@ -165,7 +171,8 @@
   );
 }
 .feel-callout-times {
-  font-size: 0.42em;
+  /* Never under 10 px, however small the word. */
+  font-size: max(10px, 0.42em);
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--jz-cyan);

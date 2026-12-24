@@ -5,7 +5,7 @@
  * whose switch is on ever calls.
  *
  * A 3D view is drawn only when all of these hold; otherwise the game's 2D renderer draws, exactly as before:
- *  - the game is switched on: THREE_ENGINE_GAMES (src/config/threeConfig.ts, empty by default), or for this visit only
+ *  - the game is switched on: THREE_ENGINE_GAMES (src/config/threeConfig.ts), or for this visit only
  *    the URL flag `?3d=<ids>` (Joe's phone test: always in a development build, in production only for
  *    THREE_URL_FLAG_GAMES, empty by default; `?3d=off` clears it), or on this device only the localStorage key
  *    "duelz-3d:v1" (comma-separated ids), or a check's `window.__DUELZ_3D__` (an array of ids; never set by the app);
@@ -75,6 +75,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   vertigo: () => import("@/lib/three/games/vertigo3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Orbit (the Action redesign build, 18 Dec 2026): the chase camera on orbitRev 19 (orbit3d.ts).
   orbit: () => import("@/lib/three/games/orbit3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Roofbound (the December 2026 looks): the lava cave, and the one Captain running it (flipCave3d.ts, flipRev 16).
+  flip: () => import("@/lib/three/games/flipCave3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Iron Wall (the Action redesign build, 18 Dec 2026): first person from the wall (bastion3d.ts), display only.
   bastion: () => import("@/lib/three/games/bastion3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Ringer's comeback cabinet (alleyRollRev 3, 18 Dec 2026): behind the switch like the others (src/config/threeConfig.ts).

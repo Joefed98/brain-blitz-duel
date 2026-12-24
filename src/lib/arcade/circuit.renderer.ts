@@ -5,6 +5,9 @@
  * embers come from a hash of the tick or an index, never Math.random, so a still is the same every time. Never imported
  * by the sim or the server replay.
  *
+ * circuitRev 2's rounds have the December 2026 look (circuit2.renderer.ts): the layout, the frame, the scenery, the hold and
+ * the reveal's picture hand them over. What follows is circuitRev 1's.
+ *
  * The look: raised dark panels in a recessed tray, each with a copper wire set into a groove (dim until the pulse has run
  * through it; then glowing gold, cooling to amber as its fuse runs down; a white flash as a new tile is laid), copper
  * terminals flush on the middle of each edge a wire meets, a small spark where two live tiles join, gold corner brackets
@@ -29,14 +32,19 @@ import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { Level } from "@/lib/levels/levels";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
-  CIRCUIT_REV, CT_COLS, CT_CROSS, CT_DX, CT_DY, CT_E, CT_N, CT_OD_DEN, CT_OD_NUM, CT_OPP, CT_P_ONE, CT_ROWS, CT_S, CT_W, circuitGameFor, circuitScore, ctAccepts, ctAhead,
+  CIRCUIT_REV, CIRCUIT_REV_WIRE, CT_COLS, CT_CROSS, CT_DX, CT_DY, CT_E, CT_N, CT_OD_DEN, CT_OD_NUM, CT_OPP, CT_P_ONE, CT_ROWS, CT_S, CT_W, circuitGameFor, circuitScore, ctAccepts, ctAhead,
   ctExitFor, ctIndex, ctOnBoard, ctSpeedMilli, type CtState,
 } from "./circuit";
 import { reducedMotion } from "./art.renderer";
+import { circuit2HoldMs, circuit2Layout, circuit2Scene, drawCircuit2, paintCircuit2Run } from "./circuit2.renderer";
+import { ctPulsePoint, ctRoute, livePath, wirePath } from "./circuitWire.renderer";
 import { deviceLayer } from "./cache.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
+import type { ArenaSceneView } from "./arenaScene.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+
+export { ctPulsePoint, ctRoute } from "./circuitWire.renderer";
 
 /** The stage's nominal world (its aspect on a fitted arena, the intro still's size, the pointer's units). */
 export const CT_WORLD_W = 384;
@@ -182,7 +190,8 @@ export interface CtLayout {
 }
 
 const layouts = new Map<string, CtLayout>();
-export function ctLayout(W: number, A: number): CtLayout {
+export function ctLayout(W: number, A: number, rev = 1): CtLayout {
+  if (rev >= CIRCUIT_REV_WIRE) return circuit2Layout(W, A);
   const key = `${W}x${A}`;
   const hit = layouts.get(key);
   if (hit) return hit;
@@ -215,16 +224,18 @@ export function ctLayout(W: number, A: number): CtLayout {
 export interface CtView {
   cursor: { x: number; y: number } | null;
   size: CanvasSize | null;
+  /** The round's stamp: circuitRev 2 has its own layout. */
+  rev: number;
 }
 
-export function ctNewView(): CtView {
-  return { cursor: null, size: null };
+export function ctNewView(rev = 1): CtView {
+  return { cursor: null, size: null, rev };
 }
 
 /** The canvas point (CSS px) of a world point (the stage's pointer units), for the canvas last drawn. */
 function canvasPoint(view: CtView | null | undefined, x: number, y: number): { L: CtLayout; px: number; py: number } {
   const size = view?.size ?? { width: CT_WORLD_W, height: CT_WORLD_H };
-  return { L: ctLayout(size.width, size.height), px: (x * size.width) / CT_WORLD_W, py: (y * size.height) / CT_WORLD_H };
+  return { L: ctLayout(size.width, size.height, view?.rev), px: (x * size.width) / CT_WORLD_W, py: (y * size.height) / CT_WORLD_H };
 }
 
 /** The tile under a world point (the stage's pointer units), as drawn, or null (taps outside the board). */
@@ -242,79 +253,7 @@ export function ctOnOverdrive(x: number, y: number, view?: CtView | null): boole
   return px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h;
 }
 
-/* ============================== Wires ============================== */
-
-/**
- * A wire as point lists in its tile's own frame (origin at the centre, cw × ch): each end exactly on the middle of a tile
- * edge; a straight the line between two; a corner a quarter ellipse round the tile corner its two ends share (radii
- * cw/2 and ch/2), its first and last steps running straight out of the edge so a butt end lies flat on it; a cross two
- * straights. Every stroke on it is butt-ended, so nothing runs past the tile's edge; the widest (the groove, 0.32 of the
- * narrow side) stays inside every bend (the gallery's containment test, scripts/joulz-gallery/circuit-wires.ts).
- */
-const CORNER_STEPS = 32;
-const wireCache = new Map<string, readonly (readonly [number, number])[][]>();
-function wireLines(m: number, cw: number, ch: number): readonly (readonly [number, number])[][] {
-  const key = `${m}|${cw.toFixed(2)}|${ch.toFixed(2)}`;
-  const hit = wireCache.get(key);
-  if (hit) return hit;
-  const hx = cw / 2;
-  const hy = ch / 2;
-  const end = (sd: number): [number, number] => [CT_DX[sd]! * hx, CT_DY[sd]! * hy];
-  let out: [number, number][][] = [];
-  if (m === CT_CROSS) out = [[end(CT_N), end(CT_S)], [end(CT_W), end(CT_E)]];
-  else {
-    const sides = [CT_N, CT_E, CT_S, CT_W].filter((sd) => (m & sd) !== 0);
-    if (sides.length === 2) {
-      const [a, b] = sides as [number, number];
-      const pa = end(a);
-      const pb = end(b);
-      if (CT_OPP[a] === b) out = [[pa, pb]];
-      else {
-        const kx = pa[0] + pb[0];
-        const ky = pa[1] + pb[1];
-        const ta = Math.atan2((pa[1] - ky) / hy, (pa[0] - kx) / hx);
-        const tb = Math.atan2((pb[1] - ky) / hy, (pb[0] - kx) / hx);
-        let dt = tb - ta;
-        while (dt > Math.PI) dt -= TAU;
-        while (dt < -Math.PI) dt += TAU;
-        const arc: [number, number][] = [];
-        for (let i = 0; i <= CORNER_STEPS; i++) {
-          const t = ta + (dt * i) / CORNER_STEPS;
-          arc.push([kx + Math.cos(t) * hx, ky + Math.sin(t) * hy]);
-        }
-        const stub = (p: [number, number], q: [number, number], sd: number): [number, number] => {
-          const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-          return [p[0] - CT_DX[sd]! * d, p[1] - CT_DY[sd]! * d];
-        };
-        out = [[pa, stub(pa, arc[1]!, a), ...arc.slice(2, -2), stub(pb, arc[CORNER_STEPS - 1]!, b), pb]];
-      }
-    }
-  }
-  if (wireCache.size > 400) wireCache.clear();
-  wireCache.set(key, out);
-  return out;
-}
-
-/** The wire as a path; `rot` (a turn in progress) turns it in the tile's unit square (the caller clips to the tile). */
-function wirePath(c: Ctx, m: number, cw: number, ch: number, rot = 0): void {
-  const cs = Math.cos(rot);
-  const sn = Math.sin(rot);
-  c.beginPath();
-  for (const pts of wireLines(m, cw, ch)) {
-    pts.forEach(([x, y], i) => {
-      let px = x;
-      let py = y;
-      if (rot) {
-        const ux = x / cw;
-        const uy = y / ch;
-        px = (ux * cs - uy * sn) * cw;
-        py = (ux * sn + uy * cs) * ch;
-      }
-      if (i) c.lineTo(px, py);
-      else c.moveTo(px, py);
-    });
-  }
-}
+/* ============================== Wires (their geometry: circuitWire.renderer.ts) ============================== */
 
 /** How a wire looks: its dark edge, body, the light along its top, the glow, the terminal plates and the panel's warmth. */
 interface WireLook {
@@ -429,85 +368,6 @@ function surgeWire(c: Ctx, m: number, cw: number, ch: number, a: number): void {
   c.restore();
 }
 
-/** Where the pulse is (canvas px): along its wire's own curve, scaled like the wire, so it rides it exactly. */
-export function ctPulsePoint(L: Pick<CtLayout, "bx" | "by" | "cw" | "ch">, m: number, x: number, y: number, from: number, to: number, p: number): [number, number] {
-  const hx = L.cw / 2;
-  const hy = L.ch / 2;
-  const cx = L.bx + (x + 0.5) * L.cw;
-  const cy = L.by + (y + 0.5) * L.ch;
-  const f = clamp01(p / CT_P_ONE);
-  const a = [CT_DX[from]! * hx, CT_DY[from]! * hy];
-  const b = [CT_DX[to]! * hx, CT_DY[to]! * hy];
-  if (m === CT_CROSS || CT_OPP[from] === to) return [cx + a[0]! + (b[0]! - a[0]!) * f, cy + a[1]! + (b[1]! - a[1]!) * f];
-  const kx = a[0]! + b[0]!;
-  const ky = a[1]! + b[1]!;
-  const ta = Math.atan2((a[1]! - ky) / hy, (a[0]! - kx) / hx);
-  const tb = Math.atan2((b[1]! - ky) / hy, (b[0]! - kx) / hx);
-  let dt = tb - ta;
-  while (dt > Math.PI) dt -= TAU;
-  while (dt < -Math.PI) dt += TAU;
-  const t = ta + dt * f;
-  return [cx + kx + Math.cos(t) * hx, cy + ky + Math.sin(t) * hy];
-}
-
-/**
- * The route the pulse would take as the board is now: the tile it heads into, then up to `more` tiles after it, and
- * where it would end (`end`: "edge" off the board, "dead" into a tile it can't enter) if that comes first.
- */
-export function ctRoute(s: CtState, more: number): { cells: { x: number; y: number; from: number; to: number }[]; end: null | { x: number; y: number; kind: "edge" | "dead" } } {
-  const cells: { x: number; y: number; from: number; to: number }[] = [];
-  const ahead = ctAhead(s);
-  if (!ahead) return { cells, end: s.pulse ? { x: s.pulse.x, y: s.pulse.y, kind: "edge" } : null };
-  let x = ahead.x;
-  let y = ahead.y;
-  let from = s.pulse ? CT_OPP[s.pulse.to]! : s.src.side;
-  for (let i = 0; i <= more; i++) {
-    const m = s.grid[ctIndex(x, y)]!;
-    if (!ctAccepts(m, from)) return { cells, end: { x, y, kind: "dead" } };
-    const to = ctExitFor(m, from);
-    cells.push({ x, y, from, to });
-    const nx = x + CT_DX[to]!;
-    const ny = y + CT_DY[to]!;
-    if (!ctOnBoard(nx, ny)) return { cells, end: i < more ? { x, y, kind: "edge" } : null };
-    x = nx;
-    y = ny;
-    from = CT_OPP[to]!;
-  }
-  return { cells, end: null };
-}
-
-/**
- * The live wire behind the pulse at the buzzer (the win's surge runs back along it): from the pulse's own tile back
- * through each tile it came from, while that tile is still live (used, not yet replaced) and still holds the wire, at
- * most `most` tiles. Read from the state alone.
- */
-function livePath(s: CtState, most: number): { x: number; y: number; m: number }[] {
-  const out: { x: number; y: number; m: number }[] = [];
-  if (!s.pulse) return out;
-  out.push({ x: s.pulse.x, y: s.pulse.y, m: s.pulse.from | s.pulse.to });
-  let x = s.pulse.x;
-  let y = s.pulse.y;
-  let into = s.pulse.from;
-  const seen = new Set<number>([ctIndex(x, y)]);
-  while (out.length < most) {
-    const nx = x + CT_DX[into]!;
-    const ny = y + CT_DY[into]!;
-    if (!ctOnBoard(nx, ny)) break;
-    const i = ctIndex(nx, ny);
-    const g = s.grid[i]!;
-    const exit = CT_OPP[into]!;
-    if (s.spent[i]! < 0 || !(g & exit) || seen.has(i)) break;
-    const from = g === CT_CROSS ? CT_OPP[exit]! : g & ~exit & 15;
-    if (!from || (from & (from - 1)) !== 0) break;
-    seen.add(i);
-    out.push({ x: nx, y: ny, m: exit | from });
-    x = nx;
-    y = ny;
-    into = from;
-  }
-  return out;
-}
-
 /* ============================== The backdrop: a PCB ============================== */
 
 function paintPcb(g: Ctx, W: number, A: number): void {
@@ -551,7 +411,12 @@ function paintPcb(g: Ctx, W: number, A: number): void {
 }
 
 /** The play screen's scenery round the canvas (the PCB carried on; static). */
-export const circuitScene = worldContinuedScene(`circuit-pcb2:${CT_WORLD_W}x${CT_WORLD_H}`, (c) => paintPcb(c, CT_WORLD_W, CT_WORLD_H));
+const circuitScene1 = worldContinuedScene(`circuit-pcb2:${CT_WORLD_W}x${CT_WORLD_H}`, (c) => paintPcb(c, CT_WORLD_W, CT_WORLD_H));
+
+/** The scenery by the round's stamp. */
+export function circuitScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: CtState): void {
+  (state && state.rev >= CIRCUIT_REV_WIRE ? circuit2Scene : circuitScene1)(ctx, view);
+}
 
 /* ============================== The board ============================== */
 
@@ -1115,6 +980,7 @@ const CARD_FADE_MS = 220;
 const CARD_READ_MS = 1500;
 /** How long the stage holds an ended run's submit while its finish plays (display only). */
 export function circuitEndHoldMs(s: CtState): number {
+  if (s.rev >= CIRCUIT_REV_WIRE) return circuit2HoldMs(s);
   return s.ended ? CT_FINISH_CARD_MS + CARD_READ_MS : 0;
 }
 /** The scene's key (the scenery is static: one painting for every frame). */
@@ -1339,6 +1205,11 @@ export function drawCircuit(ctx: CanvasRenderingContext2D, s: CtState, size: Can
   const c = ctx;
   lowFx = arcadeReducedEffects();
   if (view) view.size = { width: size.width, height: size.height };
+  // circuitRev 2's rounds have the December 2026 look; everything else here is circuitRev 1's.
+  if (s.rev >= CIRCUIT_REV_WIRE) {
+    drawCircuit2(c, s, size, view?.cursor ?? null);
+    return;
+  }
   const L = ctLayout(size.width, size.height);
   c.save();
   deviceLayer(c, `circuit-pcb:${L.W}x${L.A}`, (g) => paintPcb(g, L.W, L.A));
@@ -1436,6 +1307,10 @@ function runWire(c: Ctx, m: number, cell: number, st: { fresh: boolean; od: bool
  */
 export function paintCircuitRun(ctx: CanvasRenderingContext2D, run: CtRunPicture): void {
   const c = ctx;
+  if (run.state.rev >= CIRCUIT_REV_WIRE) {
+    paintCircuit2Run(c, run, CT_RUN_CELL, CT_RUN_PAD);
+    return;
+  }
   lowFx = arcadeReducedEffects();
   const cell = CT_RUN_CELL;
   const ox = CT_RUN_PAD;
