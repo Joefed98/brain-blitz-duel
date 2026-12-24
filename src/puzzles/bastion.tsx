@@ -382,6 +382,8 @@ function ValleyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
       diagKey="bastion"
       label={gameDisplayName("bastion")}
       background="transparent"
+      // The signed look in 3D (bastionValley3d.ts) where the 3D engine draws; today's 2D painter otherwise.
+      view3d="bastion"
       fitWorld
       scene={valleyScene}
       sceneKey={valleySceneKey}

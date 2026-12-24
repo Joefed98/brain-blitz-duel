@@ -58,11 +58,81 @@ export function setFieldArtForShots(name: FieldSheet, img: { width: number; heig
   arrived();
 }
 
+/* ------------------------------------------------------------- live models */
+
+/** A tank's part (h hull, t turret, d turret knocked out, w wreck) or a shield, where its picture would have been drawn. */
+export interface CastPiece {
+  name: string;
+  /** Rectangle to world px: a canvas transform on [0 … w] × [0 … h]. */
+  m: DOMMatrix;
+  w: number;
+  h: number;
+  /** How far side-on it stands (ValleyRects.side), signed by the way it faces. */
+  side: number;
+  alpha: number;
+  /** Lit by a hit just now, and its running gear burnt from this share of its height down (1: whole). */
+  flash: number;
+  burnt: number;
+}
+/** One frame's list for the 3D view (src/lib/three/games/bastionValley3d.ts), back to front. */
+export interface FieldCast {
+  base: DOMMatrix;
+  /** The field's own transform (the frame's shake), once drawn. */
+  field: DOMMatrix | null;
+  pieces: CastPiece[];
+  gun: { x: number; y: number; off: number; ux: number; uy: number; recoil: number } | null;
+  /** The wall blown in: how far the heavy tank is through it. */
+  breach: number | null;
+}
+let cast: FieldCast | null = null;
+let castSide = 0;
+/** The way the next tank faces (paintValleyTank and the finish say it before its pieces). */
+export const facing = (side: number, dir: number): void => void (castSide = dir < 0 ? -side : side);
+export const fieldCast = (): FieldCast | null => cast;
+/**
+ * Draws a frame with the models left out: each is listed for the 3D canvas underneath, and its place on this canvas is
+ * cleared, so smoke behind a tank stays behind it.
+ */
+export function castField(ctx: Ctx, draw: () => void): FieldCast {
+  const list: FieldCast = { base: ctx.getTransform().inverse(), field: null, pieces: [], gun: null, breach: null };
+  cast = list;
+  try {
+    draw();
+  } finally {
+    cast = null;
+  }
+  return list;
+}
+const MODEL = /^([htdw]\d|left|right$)/;
+/** Lists a piece; true when nothing more is to be drawn for it. */
+function listed(ctx: Ctx, list: FieldCast, name: string, x: number, y: number, w: number, h: number, flip: boolean, sheet: CanvasImageSource | null, from: number): boolean {
+  const last = list.pieces[list.pieces.length - 1];
+  if (ctx.globalCompositeOperation === "lighter") {
+    for (const p of list.pieces.slice(-2)) if (p.name === name) p.flash = ctx.globalAlpha;
+    return true;
+  }
+  if (sheet !== fieldImage("kit")) {
+    if (last?.name === name) last.burnt = from;
+    return true;
+  }
+  list.pieces.push({ name, m: list.base.multiply(ctx.getTransform()).translate(x, y), w, h, side: flip ? -Math.abs(castSide) : Math.abs(castSide), alpha: ctx.globalAlpha, flash: 0, burnt: 1 });
+  return false;
+}
+
 /** One piece of the kit, drawn to a rectangle. False while the sheet is on its way. */
 export function kitPiece(ctx: Ctx, name: string, x: number, y: number, w: number, h: number, flip = false, sheet: CanvasImageSource | null = fieldImage("kit"), from = 0): boolean {
   const p = BASTION_KIT[name];
   if (!sheet || !p) return false;
   const top = Math.floor(p[3]! * from);
+  if (cast && MODEL.test(name)) {
+    if (listed(ctx, cast, name, x, y, w, h, flip, sheet, from)) return true;
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    if (flip) ctx.transform(-1, 0, 0, 1, 2 * x + w, 0);
+    ctx.drawImage(sheet, p[0]!, p[1]! + top, p[2]!, p[3]! - top, x, y, w, h);
+    ctx.restore();
+    return true;
+  }
   if (!flip) ctx.drawImage(sheet, p[0]!, p[1]! + top, p[2]!, p[3]! - top, x, y, w, h);
   else {
     ctx.save();
@@ -132,13 +202,22 @@ export const scatter = (i: number, k = 0): number => {
   const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
   return v - Math.floor(v);
 };
+/** Oil smoke's own body behind its curls: near black, a little red from the fire under it. */
+function soot(ctx: Ctx, x: number, y: number, r: number, a: number): void {
+  if (arcadeReducedEffects()) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  for (const [t, k] of [[0, 1], [0.45, 0.72], [0.75, 0.24], [1, 0]] as const) g.addColorStop(t, `rgba(34,20,22,${a * k})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
 /** Rising smoke from a point: `t` in ticks since it began, `r` a puff's full radius. */
-export function smoke(ctx: Ctx, x: number, y: number, t: number, o: { r: number; rise: number; every: number; life: number; alpha: number; dark?: boolean; until?: number; lean?: number }): void {
+export function smoke(ctx: Ctx, x: number, y: number, t: number, o: { r: number; rise: number; every: number; life: number; alpha: number; dark?: boolean; soot?: number; until?: number; lean?: number }): void {
   const last = Math.floor(Math.min(t, o.until ?? Infinity) / o.every);
   for (let i = Math.max(0, Math.ceil((t - o.life) / o.every)); i <= last; i++) {
     const u = (t - i * o.every) / o.life;
     if (u < 0 || u >= 1) continue;
     const a = o.alpha * Math.min(1, u * 6) * (1 - u) * (1 - u * 0.3);
+    if (o.soot) soot(ctx, x + (scatter(i, 1) - 0.5) * o.r * 0.7 + u * o.rise * (o.lean ?? 0.18), y - u * o.rise, o.r * (0.45 + 1.15 * u), a * o.soot);
     const name = o.dark === false ? "steam0" : i % 2 ? "puff0" : "puff1";
     kitSpin(ctx, name, x + (scatter(i, 1) - 0.5) * o.r * 0.7 + u * o.rise * (o.lean ?? 0.18), y - u * o.rise, o.r * 2 * (0.35 + 0.85 * u), scatter(i, 2) * 6 + u, a);
   }
@@ -231,8 +310,15 @@ export function paintFieldGun(ctx: Ctx, tx: number, ty: number, recoil: number):
   ctx.save();
   ctx.translate(FIELD_GUN.x - m.ux * recoil, FIELD_GUN.y - m.uy * recoil);
   ctx.scale(FIELD_GUN.k * (1 + recoil * 0.002), FIELD_GUN.k * (1 + recoil * 0.002));
+  if (cast) {
+    cast.gun = { x: FIELD_GUN.x, y: FIELD_GUN.y, off: m.off, ux: m.ux, uy: m.uy, recoil };
+    ctx.globalCompositeOperation = "destination-out";
+  }
+  ctx.save();
   ctx.transform(1, 0, (m.off - best[6]!) / best[7]!, 1, 0, 0);
   ctx.drawImage(img, best[0]!, best[1]!, best[2]!, best[3]!, best[4]!, best[5]!, best[2]! / 2, best[3]! / 2);
+  ctx.restore();
+  ctx.globalCompositeOperation = "source-over";
   // The breech's blue ring.
   for (const [w, c] of [[4.6, "#05080C"], [2.6, "#2A333D"], [1.1, "rgba(143,163,180,0.75)"]] as const) {
     ctx.strokeStyle = c;
@@ -308,9 +394,15 @@ export function paintFieldBreach(ctx: Ctx, push: number): boolean {
   const s = 0.74 + 0.26 * push;
   const w = (hw / 1.5) * s;
   const h = (hh / 1.5) * s;
+  if (cast) {
+    cast.breach = push;
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+  }
   ctx.drawImage(img, hx, hy, hw, hh, tx + hw / 3 - w / 2, ty + hh / 1.5 - h - (1 - push) * 26, w, h);
   const [bx, by, bw, bh, px, py] = BASTION_BREACH["heap"] as [number, number, number, number, number, number];
   ctx.drawImage(img, bx, by, bw, bh, px, py, bw / 1.5, bh / 1.5);
+  if (cast) ctx.restore();
   return true;
 }
 const SHEETS = ["field", "kit", "gun", "breach"] as const;

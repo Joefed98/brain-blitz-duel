@@ -6,7 +6,7 @@
  */
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 
-import { boom, debris, fieldImage, fieldMuzzle, flame, glow, kitPiece, kitSpin, paintFieldBreach, paintFieldFlash, smoke, sparks } from "./bastionField.renderer";
+import { boom, debris, facing, fieldImage, fieldMuzzle, flame, glow, kitPiece, kitSpin, paintFieldBreach, paintFieldFlash, smoke, sparks } from "./bastionField.renderer";
 import { BASTION_KIT } from "./bastionField.data";
 import { valleyRects, valleySurvived, ROAD_BRIDGE, ROAD_HILL, ROAD_WEST, VALLEY_LENGTH, VALLEY_W, type ValleyRects, type ValleyState } from "./bastionValley";
 
@@ -91,6 +91,7 @@ function paintHeld(ctx: Ctx, ms: number, view: FinishView): boolean {
     const p = BASTION_KIT[`w${t.kind}`]!;
     const grow = Math.min(1, since / 700);
     glow(ctx, r.cx, r.ground - 4, w * 1.9, "255,112,30", 0.5 * grow);
+    facing(r.side, r.dir);
     if (n === 0) {
       // Its turret is off: the hull alone, burning from the ring.
       const h = r.ground - r.hull[1];
@@ -106,8 +107,8 @@ function paintHeld(ctx: Ctx, ms: number, view: FinishView): boolean {
       const ww = (w * p[2]!) / BASTION_KIT[`h${t.kind}0`]![2]!;
       kitPiece(ctx, `w${t.kind}`, r.cx - ww / 2, r.ground - (ww * p[3]!) / p[2]!, ww, (ww * p[3]!) / p[2]!, r.dir < 0);
     }
-    smoke(ctx, r.cx, r.hull[1] - 6 * k, age, { r: 44 * k, rise: 270 * k, every: 6, life: 130, alpha: 0.95 * grow, lean: 0.1 });
-    flame(ctx, r.cx, r.hull[1] + 9 * k, 84 * k * (0.5 + 0.5 * grow), age + n * 13, grow);
+    smoke(ctx, r.cx, r.hull[1] - 6 * k, age, { r: 50 * k, rise: 330 * k, every: 5, life: 130, alpha: 0.95 * grow, soot: 0.62, lean: 0.06 });
+    flame(ctx, r.cx, r.hull[1] + 9 * k, 112 * k * (0.5 + 0.5 * grow), age + n * 13, grow);
     boom(ctx, r.cx, r.ground - 6 * k, w * (n === 0 ? 2.4 : 2), u);
     if (!view.still) {
       sparks(ctx, r.cx, r.ground - 30 * k, since / 620, 150 * k, 26, n + 3);
@@ -141,7 +142,7 @@ function paintHeld(ctx: Ctx, ms: number, view: FinishView): boolean {
       ctx.stroke();
     }
   }
-  if (shot >= 0) smoke(ctx, m.x, m.y - 2, view.still ? 300 : ticks(shot), { r: 15, rise: 104, every: 4, life: 62, alpha: 0.62, dark: false, lean: -0.24 });
+  if (shot >= 0) smoke(ctx, m.x, m.y - 2, view.still ? 300 : ticks(shot), { r: 21, rise: 150, every: 3, life: 66, alpha: 0.85, dark: false, lean: -0.3 });
   if (!view.still && shot >= 0) paintFieldFlash(ctx, m, shot / 190, 1.25);
   view.gun?.(aim, view.still || shot < 0 ? 0 : 16 * Math.max(0, 1 - shot / 320) ** 2);
   return true;
@@ -170,7 +171,7 @@ function paintBreach(ctx: Ctx, state: ValleyState, ms: number, view: FinishView)
     if (lit <= 0) continue;
     const t = view.still ? 400 + n * 20 : ticks(since) + n * 20;
     glow(ctx, x, y, 90, "255,110,34", 0.4 * lit);
-    smoke(ctx, x, y - 20, t, { r: 34, rise: 230, every: 6, life: 124, alpha: 0.85 * lit, lean: n ? -0.16 : 0.2 });
+    smoke(ctx, x, y - 20, t, { r: 38, rise: 260, every: 5, life: 124, alpha: 0.9 * lit, soot: 0.6, lean: n ? -0.16 : -0.1 });
     flame(ctx, x, y, h * (0.5 + 0.5 * lit), t, lit);
   }
   // Bags thrown down over the gun.

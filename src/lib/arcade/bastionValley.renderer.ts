@@ -13,7 +13,9 @@ import type { ArenaSceneView } from "./arenaScene.renderer";
 import {
   boom,
   debris,
+  facing,
   fieldArtVersion,
+  fieldCast,
   fieldImage,
   fieldMuzzle,
   flame,
@@ -64,6 +66,7 @@ import type { CanvasSize } from "./engine";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { roundEndNow } from "@/lib/roundEnd/moment";
+import { livesSlot } from "@/lib/gameFrame/placement";
 import { finishLength, type RoundOutcome } from "@/lib/roundEnd/types";
 
 const W = VALLEY_W;
@@ -286,6 +289,7 @@ export function paintValleyTank(ctx: Ctx, r: ValleyRects, kind: number, look: Ta
   const k = r.size / 256;
   const flip = r.dir < 0;
   const hull = hullPicture(kind, r.side);
+  facing(r.side, r.dir);
   const [x, y0, w] = [r.hull[0], r.hull[1], r.hull[2] - r.hull[0]];
   const h = r.ground - y0;
   kitPiece(ctx, hull, x, y0, w, h, flip);
@@ -320,6 +324,7 @@ export function valleyMuzzle(r: ValleyRects, kind: number): { x: number; y: numb
 }
 /** The shade a tank throws on the road. */
 function paintShade(ctx: Ctx, r: ValleyRects): void {
+  if (fieldCast()) return; // the live model throws its own
   const w = r.hull[2] - r.hull[0];
   ctx.fillStyle = "rgba(24,16,10,0.34)";
   ctx.beginPath();
@@ -403,6 +408,7 @@ function paintWreck(ctx: Ctx, t: FinishTank, age: number, still: boolean, thin: 
   const w = r.hull[2] - r.hull[0];
   const p = BASTION_KIT[`w${t.kind}`]!;
   const gone = Math.min(1, (WRECK_TICKS - age) / 40);
+  facing(r.side, r.dir);
   const ww = (w * p[2]!) / BASTION_KIT[`h${t.kind}0`]![2]!;
   ctx.save();
   ctx.globalAlpha = gone;
@@ -419,7 +425,7 @@ function paintWreck(ctx: Ctx, t: FinishTank, age: number, still: boolean, thin: 
 
 /** The base's health, top left: five gold plates, twenty to a plate, the last draining first. */
 function paintHealth(ctx: Ctx, state: ValleyState): void {
-  const [x0, y0, w, h, gap] = [12, 12, 20, 14, 4];
+  const slot = livesSlot(0), [w, h, gap] = [slot.size, 14, 6], [x0, y0] = [slot.x - w / 2, slot.y - h / 2];
   const hurt = state.hurtAt > 0 && state.ended === 0 ? Math.max(0, 1 - (state.tick - state.hurtAt) / 30) : 0;
   ctx.save();
   ctx.fillStyle = "rgba(12,13,10,0.62)";
@@ -427,7 +433,7 @@ function paintHealth(ctx: Ctx, state: ValleyState): void {
   ctx.roundRect(x0 - 5, y0 - 5, 5 * w + 4 * gap + 10, h + 10, 5);
   ctx.fill();
   for (let i = 0; i < 5; i++) {
-    const x = x0 + i * (w + gap);
+    const x = livesSlot(i).x - w / 2;
     const left = Math.max(0, Math.min(1, (state.health - i * 20) / 20));
     ctx.fillStyle = hurt > 0 && left < 1 ? `rgba(255,120,80,${0.25 + 0.6 * hurt})` : "#262A24";
     ctx.beginPath();
@@ -573,9 +579,12 @@ function drawWorld(ctx: Ctx, state: ValleyState): void {
   const still = reducedMotion();
   const thin = arcadeReducedEffects();
   const memory = look(ctx, state);
-  deviceLayer(ctx, `bastion-valley${fieldArtVersion()}`, (c) => {
-    paintField(c, { x0: 0, x1: W, y0: 0, y1: H });
-  });
+  const live = fieldCast();
+  if (live) live.field = live.base.multiply(ctx.getTransform());
+  else
+    deviceLayer(ctx, `bastion-valley${fieldArtVersion()}`, (c) => {
+      paintField(c, { x0: 0, x1: W, y0: 0, y1: H });
+    });
   const front: { z: number; i: number; paint: () => void }[] = [];
   for (const t of state.tanks) {
     const r = valleyTankRects(t);
