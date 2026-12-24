@@ -15,6 +15,7 @@ the pictures' own states at 390 x 844 and 375 x 667, on every level, most visibl
 | Play, mug | Mouth and body | 2 to 4 px |
 | Play, card edges | The stack's fan of pages | 1 to 2 px |
 | Finish, light | Haze, cone and lens flares | about 5% tone |
+| Phones with a notch or a home bar | The table stops clear of both, on the app's plain black (an app rule, bottom-clearance-check). With neither it runs to the edges, as drawn | the inset and 18 px at the foot |
 | 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the play area | not compared |
 
 Not in any picture, so built to the same look:

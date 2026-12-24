@@ -14,6 +14,7 @@ Compared with `signed-compare.ts` in the real app (win and both losses by real p
 | Finish, light in the air | The two beams are a little flatter and the haze a little greyer | about 5% tone |
 | Box, card edges | The two held cards' pale side edge is slightly thinner | 1 to 2 px |
 | Play, cards and numbers | Position and size | 1 to 4 px |
+| Phones with a notch or a home bar | The table stops clear of both, on the app's plain black (an app rule, bottom-clearance-check). With neither it runs to the edges, as drawn | the inset and 18 px at the foot |
 | 375 x 667 finish and box | No signed picture at this size: the 390 x 844 one scaled to the table | not compared |
 
 Built differently on purpose (the build note or an app rule beats the picture):

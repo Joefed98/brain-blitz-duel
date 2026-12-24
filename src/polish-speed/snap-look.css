@@ -2,8 +2,17 @@
    The colours are the game's own art: enamel, lacquer and gold. `--u` is one pixel of the 390 x 844 picture. */
 
 /* ------------------------------------------------------------ The ground */
-[data-puzzle-surface="snap"]:has(.snl-stage) { background: #28152b linear-gradient(180deg, #28152b 6%, #451f31 36%, #572534 53%, #3f1d2c 77%, #271424 99%) !important; }
-[data-puzzle-surface="snap"]:has(.snl-stage) > .screen-background,
+/* The table is painted on the app's own background layer. On a phone with a notch or a home bar it stops clear of both, where
+   every screen is one plain black (polish-layout/bottom.css; bottom-clearance-check); with neither it runs to the edges. */
+[data-puzzle-surface="snap"]:has(.snl-stage) > .screen-background { background: var(--screen-edge); }
+[data-puzzle-surface="snap"]:has(.snl-stage) > .screen-background::before {
+  inset: min(calc(env(safe-area-inset-top, 0px) * 100), calc(env(safe-area-inset-top, 0px) + 2px)) 0
+    min(calc(env(safe-area-inset-bottom, 0px) * 100), calc(env(safe-area-inset-bottom, 0px) + 18px));
+  display: block;
+  opacity: 1;
+  background: linear-gradient(180deg, #28152b 6%, #451f31 36%, #572534 53%, #3f1d2c 77%, #271424 99%);
+}
+[data-puzzle-surface="snap"]:has(.snl-stage) > .screen-background::after { background: none; }
 [data-puzzle-surface="snap"] [data-game-region]:has(.snl-stage) > .game-tray { display: none; }
 [data-puzzle-surface="snap"] [data-game-region]:has(.snl-stage) { padding: 0; margin-inline: -4px; }
 

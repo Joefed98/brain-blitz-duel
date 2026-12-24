@@ -1,14 +1,21 @@
 /* True Colours: the signed December 2026 look (docs/build-dec-2026). Imported only by src/puzzles/trueColoursLook.tsx.
    The colours are the game's own art: walnut, gilt and coloured glass. */
 
-[data-puzzle-surface="truecolours"]:has(.tcl-stage) {
+/* The table is painted on the app's own background layer. On a phone with a notch or a home bar it stops clear of both, where
+   every screen is one plain black (polish-layout/bottom.css; bottom-clearance-check); with neither it runs to the edges. */
+[data-puzzle-surface="truecolours"]:has(.tcl-stage) > .screen-background { background: var(--screen-edge); }
+[data-puzzle-surface="truecolours"]:has(.tcl-stage) > .screen-background::before {
+  inset: min(calc(env(safe-area-inset-top, 0px) * 100), calc(env(safe-area-inset-top, 0px) + 2px)) 0
+    min(calc(env(safe-area-inset-bottom, 0px) * 100), calc(env(safe-area-inset-bottom, 0px) + 18px));
+  display: block;
+  opacity: 1;
   background:
     linear-gradient(180deg, rgb(168 92 58 / 0.55), transparent 10px) 0 52px / 100% 100% no-repeat,
     repeating-linear-gradient(180deg, transparent 0 11px, rgb(40 12 8 / 0.5) 11px 12px, transparent 12px 27px, rgb(190 112 72 / 0.32) 27px 28px, transparent 28px 43px, rgb(40 12 8 / 0.42) 43px 44.5px, transparent 44.5px 58px),
     repeating-linear-gradient(180.4deg, transparent 0 23px, rgb(52 18 12 / 0.4) 23px 24px, transparent 24px 71px, rgb(196 120 76 / 0.26) 71px 72px, transparent 72px 97px),
-    linear-gradient(90deg, #7f3c26 0%, #8b452c 40%, #6a3020 76%, #4c2017 100%) !important;
+    linear-gradient(90deg, #7f3c26 0%, #8b452c 40%, #6a3020 76%, #4c2017 100%);
 }
-[data-puzzle-surface="truecolours"]:has(.tcl-stage) > .screen-background,
+[data-puzzle-surface="truecolours"]:has(.tcl-stage) > .screen-background::after { background: none; }
 [data-puzzle-surface="truecolours"] [data-game-region]:has(.tcl-stage) > .game-tray { display: none; }
 [data-puzzle-surface="truecolours"] [data-game-region]:has(.tcl-stage) { padding: 0; margin-inline: -4px; }
 
