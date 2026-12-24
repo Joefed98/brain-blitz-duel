@@ -35,7 +35,8 @@ An item struck through was fixed on 24 December and its sheet now matches. Each 
 1. ~~"Enclosed stars" where the picture says "Loop bonus".~~ It says "Loop bonus".
 2. ~~The ring's glow showed as separate discs.~~ It is one soft band, as signed.
 3. **The score is Archivo italic.** The picture has a serif face. *The one-font rule.*
-4. **The result line is the reveal's own wording** ("46 stars" for "Last star captured"). *For Joe: new wording.*
+4. ~~The result line is the reveal's own wording.~~ "Last star captured", "Meteor hit a rock", "Tail collision" and "Time ran
+   out", as signed. A win at 150 or more with stars still to take keeps the reveal's line ("41 stars"): no last star was captured.
 
 ## Every finish
 

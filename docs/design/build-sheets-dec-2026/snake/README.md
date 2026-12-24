@@ -4,10 +4,10 @@ Made by `bun scripts/shots/signed-compare.ts snake`. Every difference, however s
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | As the win. The line is the star count, for "Time ran out". | As at 375x667. |
-| [box-loss-rock.jpg](box-loss-rock.jpg) | As the win. "27 stars" for "Meteor hit a rock". | As at 375x667. |
-| [box-loss-tail.jpg](box-loss-tail.jpg) | As the win. The line is the star count, for "Tail collision". | As at 375x667. |
-| [box-win.jpg](box-win.jpg) | "46 stars" for "Last star captured". The score is Archivo italic; the picture has a serif. Names stand 3 px higher, clear of the figures. | As at 375x667. |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | As the win. | As at 375x667. |
+| [box-loss-rock.jpg](box-loss-rock.jpg) | As the win. | As at 375x667. |
+| [box-loss-tail.jpg](box-loss-tail.jpg) | As the win. | As at 375x667. |
+| [box-win.jpg](box-win.jpg) | The score is Archivo italic; the picture has a serif. Names stand 3 px higher, clear of the figures. | As at 375x667. |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | Pixel art as the win. The bubbles open on the stars still on the board, not at the clip's five places. | As at 375x667. |
 | [finish-loss-rock.jpg](finish-loss-rock.jpg) | Pixel art as the win. The trail keeps its colours as signed. The cracks spread from the rock really hit, so some run off the right edge here. The header clock reads a red 0 (the shared header's); the picture keeps the game's icon. | As at 375x667. |
 | [finish-loss-tail.jpg](finish-loss-tail.jpg) | Pixel art as the win. The spark is where the tail was really hit. The header clock reads a red 0 (the shared header's); the picture keeps the game's icon. | As at 375x667. |

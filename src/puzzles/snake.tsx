@@ -372,6 +372,11 @@ export const snakeRoundEnd = arcadeRoundEnd<SnakeState>({
     isSnakeLoops(s) ? scoreOutcome(snakeLoopsScore(s), !s.dead ? "clock" : s.rockHit ? "rock" : "tail") : null,
   finishMs: { win: METEOR_FINISH_MS, loss: METEOR_FINISH_MS },
   marquee: true,
+  // The signed result lines. A win short of the last star keeps the reveal's own line, the stars taken.
+  line: ({ extra, score }) =>
+    extra["allIn"] === true ? "Last star captured"
+    : score >= 150 || typeof extra["survived"] !== "boolean" ? null
+    : extra["survived"] ? "Time ran out" : extra["rockHit"] ? "Meteor hit a rock" : "Tail collision",
   Box: SnakeBox,
 });
 
