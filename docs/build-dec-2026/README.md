@@ -38,7 +38,7 @@ function TiltBox() {
     <div className="tilt-box" data-still={box.still || undefined}>
       {/* 1. the score, counting up. `text` is always right to draw: a figure, or the app's waiting words. */}
       <strong>{box.score.text}</strong>
-      {/* 2. two to four stored parts, in the order given. */}
+      {/* 2. the stored parts, in the order given: two to four, or five for a signed five-part box. */}
       {box.parts.map((part) => (
         <p key={part.name}>{part.name} {part.text}</p>
       ))}
@@ -140,7 +140,8 @@ None of this is stored, changes a score or adds a rule to a sim. Do not add one 
 
 - Arrives after the finish, centred in the play area both ways, the SAME object for a win and a loss. A solid thing from the
   game's world, never paper. No shared template exists; do not make one.
-- Fixed contents, in order: the score counting up, two to four parts, one result line, one button. Smallest text 12 px. No "…".
+- Fixed contents, in order: the score counting up, two to four parts (five where the signed box has five), one result line, one button. Smallest text 12 px. No "…".
+- **Five parts**: name all five in `boxParts` (The Divide: its four and "Speed"). A game that names four, or none, draws exactly as before.
 - Every figure comes from `usePerformanceBox()`, which carries the server's stored score and parts. Never add, scale or
   guess one. While the score has not arrived the object stands complete with `text` "Scoring…" and empty part figures, and
   the numbers fill in and count up when it lands. `line` uses the reveal's own wording ("Solved in 53.2 s", "3 of 15 pairs")
@@ -163,7 +164,7 @@ None of this is stored, changes a score or adds a rule to a sim. Do not add one 
   goes to today's offline screen.
 - Some games store fewer than two scoring parts (`alleyroll`, `bintoss`, `blockfall`, `chargebank`, `fivehands`, `goldrush`)
   and some more than four (`cross`, `divide`). The hook tops up from the stored reveal facts, or shows the first four (or your
-  `boxParts`). If your signed box shows something else, report it; do not work a figure out.
+  `boxParts`, up to five). If your signed box shows something else, report it; do not work a figure out.
 
 ## How it fits the time
 
