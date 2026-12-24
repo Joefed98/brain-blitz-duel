@@ -241,6 +241,7 @@ function Stage({
   // slideRev 6 plays the signed finish (looks/skidLook.tsx), started by the shared round end.
   const clock = useFinishClock("iceslide", SKID_FINISH_MS);
   const playFinish = (kind: BoardFinishKind, reduced: boolean): number => {
+    if (saves) return 0; // its own finish is the shared round end's (`clock`)
     const ms = reduced ? BOARD_FINISH_REDUCED_MS : kind === "win" ? BOARD_WIN_MS : BOARD_LOSS_MS;
     const square = squareRef.current;
     const layer = finishLayer.current;
@@ -274,7 +275,7 @@ function Stage({
     if (flare && !reduced) setTimeout(() => gameFx("win", flare, { silent: true, noHaptic: true }), Math.round(ms * 0.5));
     return ms;
   };
-  useBoardFinish(saves ? {} : {
+  useBoardFinish({
     win: ({ reduced }) => playFinish("win", reduced),
     loss: ({ reduced }) => playFinish("loss", reduced),
   });

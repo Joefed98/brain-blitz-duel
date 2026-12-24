@@ -55,3 +55,12 @@ export async function onPageClock(page: Page): Promise<void> {
     }, 40);
   });
 }
+
+const STEP = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] } as const;
+
+/** One swipe across the middle of `selector`. */
+export async function swipe(page: Page, selector: string, dir: string): Promise<void> {
+  const box = (await page.locator(selector).first().boundingBox())!;
+  const [dx, dy] = STEP[dir as keyof typeof STEP], x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await stroke(page, [{ x: x - dx * 50, y: y - dy * 50 }, { x: x + dx * 50, y: y + dy * 50 }], 4);
+}

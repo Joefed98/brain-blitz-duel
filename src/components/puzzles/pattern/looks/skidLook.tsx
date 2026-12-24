@@ -7,6 +7,7 @@ import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProper
 
 import type { IceBallFx } from "@/components/puzzles/pattern/iceSlideBoard";
 import type { SlidePuzzleData } from "@/lib/duel/types";
+import { squareBoard } from "@/lib/gameFrame/placement";
 
 import type { FinishClock } from "./lookKit";
 import { SkidBall, SkidExit, SkidIce } from "./skidArt";
@@ -22,9 +23,12 @@ export interface SkidRun {
 
 /** The rink in a `w` × `h` space: Easy's squares stay square; the bigger rinks fill the height, as signed. */
 export function skidSize(cols: number, rows: number, w: number, h: number): { w: number; h: number } {
-  const most = cols < 11 ? 1 : 1.85;
-  const cw = Math.min(w / cols, h / rows / (cols < 11 ? 1 : 0.9));
-  return { w: Math.floor(cw * cols), h: Math.floor(Math.min(h, cw * most * rows)) };
+  if (cols < 11) {
+    const board = squareBoard(cols, rows, { width: w, height: h }, Infinity);
+    return { w: board.width, h: board.height };
+  }
+  const cw = Math.min(w / cols, h / rows / 0.9);
+  return { w: Math.floor(cw * cols), h: Math.floor(Math.min(h, cw * 1.85 * rows)) };
 }
 
 const rnd = (n: number) => {
@@ -212,7 +216,7 @@ export function SkidBoard({ w, h, data, cols, rows, broken = 0, fresh = 0, ball,
               <radialGradient id={`${id}-flash`}><stop offset="0" stopColor="#fffdf0" /><stop offset="0.35" stopColor="#ffe26a" stopOpacity="0.8" /><stop offset="1" stopColor="#ffd21e" stopOpacity="0" /></radialGradient>
               <radialGradient id={`${id}-lamp`}><stop offset="0" stopColor="#ffeebf" stopOpacity="0.85" /><stop offset="0.45" stopColor="#c8f3ff" stopOpacity="0.4" /><stop offset="1" stopColor="#c8f3ff" stopOpacity="0" /></radialGradient>
               <clipPath id={`${id}-rink`}><rect width={w} height={h} rx="5" /></clipPath>
-              <radialGradient id={`${id}-dusk`} gradientUnits="userSpaceOnUse" cx={e.x} cy={e.y} r={Math.max(w, h) * 0.98}><stop offset="0" stopColor="#1d4a70" stopOpacity="0.06" /><stop offset="0.16" stopColor="#1d4668" stopOpacity="0.36" /><stop offset="0.45" stopColor="#1e3755" stopOpacity="0.7" /><stop offset="1" stopColor="#262b4c" stopOpacity="0.8" /></radialGradient>
+              <radialGradient id={`${id}-dusk`} gradientUnits="userSpaceOnUse" cx={e.x} cy={e.y} r={Math.max(w, h) * 0.98}><stop offset="0" stopColor="#1d4a70" stopOpacity="0.06" /><stop offset="0.16" stopColor="#1d4668" stopOpacity="0.36" /><stop offset="0.45" stopColor="#305270" stopOpacity="0.6" /><stop offset="1" stopColor="#2c4764" stopOpacity="0.68" /></radialGradient>
               <radialGradient id={`${id}-ray`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={Math.hypot(w, h) * 0.9}><stop offset="0" stopColor="#a5f2ff" stopOpacity="0.26" /><stop offset="0.5" stopColor="#9beaf2" stopOpacity="0.11" /><stop offset="1" stopColor="#9beaf2" stopOpacity="0" /></radialGradient>
             </defs>
             {won ? <WinArt id={id} cracks={cracks} ex={e.x} ey={e.y} s={s} w={w} h={h} /> : null}

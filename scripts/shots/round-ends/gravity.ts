@@ -2,11 +2,10 @@ import type { Page } from "playwright";
 import { TOPSY_SWITCH_BANK } from "../../../src/lib/duel/topsySwitchBank.server";
 import { readTopsySwitchEntry } from "../../../src/lib/duel/topsySwitch.server";
 import type { GravityPuzzleData } from "../../../src/lib/duel/types";
-import { dealt, onPageClock } from "./_patternA";
+import { dealt, onPageClock, swipe } from "./_patternA";
 import type { Recipes } from "./recipe";
 
 const BOARD = "[data-game-stage] [data-topsy-board]";
-const STEP = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] } as const;
 
 /** Tips each board by its shortest route, a swipe a tilt; on board `last` (from the end, 0 the final one) all but the last `left` tilts. */
 async function tip(page: Page, level: "easy" | "expert", left: (n: number) => number, last = 0) {
@@ -18,12 +17,7 @@ async function tip(page: Page, level: "easy" | "expert", left: (n: number) => nu
   for (const [i, route] of routes.slice(0, end + 1).entries()) {
     const tilts = i === end ? route.slice(0, route.length - left(route.length)) : route;
     for (const d of tilts) {
-      const box = (await page.locator("[data-game-stage] [data-topsy-swipe]").boundingBox())!;
-      const [dx, dy] = STEP[d as keyof typeof STEP], x = box.x + box.width / 2, y = box.y + box.height / 2;
-      await page.mouse.move(x - dx * 50, y - dy * 50);
-      await page.mouse.down();
-      await page.mouse.move(x + dx * 50, y + dy * 50, { steps: 4 });
-      await page.mouse.up();
+      await swipe(page, "[data-game-stage] [data-topsy-swipe]", d);
       await page.waitForTimeout(520);
     }
     // A cleared board holds a moment before the next one shows.
