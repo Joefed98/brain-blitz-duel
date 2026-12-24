@@ -300,6 +300,8 @@ export interface Scene {
   sec: number;
   ratio: number;
   lite: boolean;
+  /** The finish or the box is up: nothing moves fast now, so the rings are drawn whole even where frames are dear. */
+  end: boolean;
   still: boolean;
   /** What is shown past the picture's sides, and its rows. */
   left: number;
@@ -352,7 +354,7 @@ export function paintRing(v: Scene, i: number, strength: number, pulse: number, 
     }
   }
   const step = px > 60 ? 1 : px > 22 ? 2 : 4, sx: number[] = [], sy: number[] = [];
-  for (let k = 0; k < PATH; k += v.lite && !clear ? step * 2 : step) {
+  for (let k = 0; k < PATH; k += v.lite && !clear && !v.end ? step * 2 : step) {
     const j = (k + first) % PATH, q = lens.at(cx + pts[j * 2]!, cy + pts[j * 2 + 1]!);
     sx.push(q.x);
     sy.push(q.y);
@@ -458,8 +460,8 @@ export function paintWorld(v: Scene, i: number): void {
     const g = v.gold(i);
     if (g > 0) {
       ctx.globalCompositeOperation = "lighter";
-      glow(ctx, "255,200,90", at.x, at.y, r * 2.3, r * 2.3, 0.85 * g);
-      glow(ctx, "255,240,200", at.x, at.y, r * 1.35, r * 1.35, 0.8 * g);
+      glow(ctx, "255,200,90", at.x, at.y, r * 2.9, r * 2.9, g);
+      glow(ctx, "255,240,200", at.x, at.y, r * 1.6, r * 1.6, g);
       ctx.globalCompositeOperation = "source-over";
     }
   });
@@ -726,7 +728,7 @@ export function paintSun(ctx: Ctx, sun: Sun, light: number, flare: number, bare 
     ctx.fill();
   }
   if (light < 1 && !away) {
-    ctx.fillStyle = `rgba(30,11,3,${((1 - light) * 0.78).toFixed(3)})`;
+    ctx.fillStyle = `rgba(14,10,6,${((1 - light) * 0.68).toFixed(3)})`;
     ctx.beginPath();
     ctx.arc(sun.x, sun.y, sun.r * 1.005, 0, TAU);
     ctx.fill();
@@ -977,7 +979,7 @@ export function drawOrbitSun(ctx: Ctx, s: OrbitRaceState, size: CanvasSize): voi
   const lens = heldLens(m.eye, x, y, fit, size.height);
   const t = typeof (ctx as { getTransform?: () => DOMMatrix }).getTransform === "function" ? ctx.getTransform() : null;
   const v: Scene = {
-    ctx, s, lens, still, lite,
+    ctx, s, lens, still, lite, end: Boolean(end),
     sec: still ? 0 : s.tick / 60,
     ratio: (t ? Math.hypot(t.a, t.b) : 1) * fit.k || fit.k,
     left: fit.left,

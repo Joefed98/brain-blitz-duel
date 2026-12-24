@@ -7,7 +7,7 @@
  */
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 
-import { BITS, CRAFT, orbitImage, SMOKE } from "./orbitArt.renderer";
+import { BITS, BOOMS, CRAFT, orbitImage, SMOKE } from "./orbitArt.renderer";
 import type { OrbitRaceState } from "./orbitRace";
 import { castLight, CRAFT_UNITS, craftLong, glow, paintBlast, paintCourse, paintCraft, paintPlume, paintRibbon, PICTURE, ringStrength, type Scene, type Sun } from "./orbitSun.renderer";
 
@@ -23,12 +23,12 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export function paintOrbitWin(v: Scene, sun: Sun, p: number, _burn: string, heading: number): void {
   const { ctx, s, lens } = v, from = lens.at(s.x / FP, s.y / FP), to = { x: sun.x, y: sun.y + sun.r * 0.24 };
-  const go = ease(part(p, 0.02, 0.4)), flare = p < 0.36 ? 0 : lerp(1, 0.34, ease(part(p, 0.5, 0.92))) * ease(part(p, 0.36, 0.46));
+  const go = ease(part(p, 0.02, 0.4)), flare = p < 0.36 ? 0 : lerp(1, 0.2, ease(part(p, 0.5, 0.92))) * ease(part(p, 0.36, 0.46));
   // The light's front, down the picture from the sun; a world is gold once it has passed.
   const front = lerp(sun.y + sun.r * 0.7, PICTURE.h + 170, part(p, 0.44, 0.86));
   const gold = (i: number) => {
     const w = lens.at(s.planets[i]!.x / FP, s.planets[i]!.y / FP);
-    return p < 0.44 ? 0 : ease(clamp01((front - w.y) / 70)) * lerp(1, 0.72, part(p, 0.86, 1));
+    return p < 0.44 ? 0 : ease(clamp01((front - w.y) / 70)) * lerp(1, 0.86, part(p, 0.86, 1));
   };
   const lit: Scene = { ...v, gold };
   paintCourse(lit, [sun, 1, flare], undefined, (i) => {
@@ -76,20 +76,20 @@ export function paintOrbitLoss(v: Scene, sun: Sun, p: number, burn: string, head
     const a = a0 + turns * sweep * (0.75 * t + 0.25 * t * t), q = lerp(r0, r * 0.9, t * t * 0.55 + t * 0.45);
     return { x: cx + Math.cos(a) * q, y: cy + Math.sin(a) * q };
   };
-  const shut: Scene = { ...v, dim: lerp(1, 0.72, dark) };
-  paintCourse(shut, [sun, 1 - 0.86 * dark, 0], undefined, (i) => ({ a: ringStrength(i, s.cur) * (i > s.cur ? lerp(1, 0.55, dark) : 1), pulse: 0 }));
+  const shut: Scene = { ...v, dim: lerp(1, 0.94, dark) };
+  paintCourse(shut, [sun, 1 - 0.86 * dark, 0], undefined, (i) => ({ a: ringStrength(i, s.cur) * (i > s.cur ? lerp(1, 0.85, dark) : 1), pulse: 0 }));
   // The dark comes down with the sun; the world it was circling keeps the last of the light.
   ctx.globalCompositeOperation = "source-over";
   const g = ctx.createLinearGradient(0, v.top, 0, v.foot);
-  g.addColorStop(0, `rgba(3,2,8,${0.62 * dark})`);
-  g.addColorStop(0.55, `rgba(3,2,8,${0.36 * dark})`);
-  g.addColorStop(1, `rgba(3,2,8,${0.12 * dark})`);
+  g.addColorStop(0, `rgba(3,2,8,${0.3 * dark})`);
+  g.addColorStop(0.5, `rgba(3,2,8,${0.12 * dark})`);
+  g.addColorStop(1, `rgba(3,2,8,0)`);
   ctx.fillStyle = g;
   ctx.fillRect(-200, v.top, PICTURE.w + 400, v.foot - v.top);
   const line: { x: number; y: number; w: number; a: number }[] = [];
   for (let k = 0; k <= 60; k++) {
     const q = spot((fall * k) / 60), at = lens.at(q.x, q.y);
-    line.push({ x: at.x, y: at.y, w: 3, a: lerp(0.35, 0.95, k / 60) * (1 - 0.35 * dark) });
+    line.push({ x: at.x, y: at.y, w: 3, a: lerp(0.35, 0.95, k / 60) * (1 - 0.15 * dark) });
   }
   paintRibbon(ctx, line, "255,140,60", 6);
   const q = spot(fall), before = spot(Math.max(0, fall - 0.02)), face = fall < 0.02 ? heading : Math.atan2(q.x - before.x, before.y - q.y), at = lens.at(q.x, q.y);
@@ -102,10 +102,14 @@ export function paintOrbitLoss(v: Scene, sun: Sun, p: number, burn: string, head
   if (kit) {
     // What is left of it lies on the world's far edge, smoking.
     const [sx, sy, sw, sh] = SMOKE, rise = ease(hit);
-    ctx.globalAlpha = 0.2 * part(hit, 0.1, 0.4);
-    ctx.drawImage(kit, sx, sy, sw, sh, at.x - 17 - 4 * rise, at.y - 26 - 14 * rise, 34 + 8 * rise, 34 + 10 * rise);
+    ctx.globalAlpha = 0.42 * part(hit, 0.1, 0.4);
+    ctx.drawImage(kit, sx, sy, sw, sh, at.x - 21 - 5 * rise, at.y - 34 - 18 * rise, 42 + 10 * rise, 42 + 14 * rise);
+    // Its fire, still going when the picture settles.
+    const [bx, by, bw, bh] = BOOMS[1]!, wide = 40 + 3 * Math.sin(hit * 40) * (1 - hit);
+    ctx.globalAlpha = part(hit, 0.12, 0.3);
+    ctx.drawImage(kit, bx, by, bw, bh, at.x + 2 - wide / 2, at.y - 1 - wide * 0.72, wide, (wide * bh) / bw);
     ctx.globalAlpha = part(hit, 0.05, 0.12);
-    const d = (BITS.cell * (34 / CRAFT_UNITS)) / CRAFT.unit;
+    const d = (BITS.cell * (40 / CRAFT_UNITS)) / CRAFT.unit;
     for (const [k, x, y, a] of [[1, -9, 2, 0.4], [2, 8, 4, -0.5], [0, 1, -7, 1.1]] as const) {
       ctx.save();
       ctx.translate(at.x + x, at.y + y);
@@ -117,7 +121,8 @@ export function paintOrbitLoss(v: Scene, sun: Sun, p: number, burn: string, head
   }
   paintBlast(v, at, hit * 1.7, Math.max(18, r * at.s * 0.9), { x: 0, y: 0 });
   ctx.globalCompositeOperation = "lighter";
-  glow(ctx, "255,120,40", at.x, at.y, 30, 24, 0.8);
-  glow(ctx, "255,190,90", at.x, at.y, 15, 12, 0.7);
+  glow(ctx, "255,96,24", at.x, at.y - 5, 34, 32, 0.95);
+  glow(ctx, "255,170,60", at.x, at.y - 3, 20, 20, 0.95);
+  glow(ctx, "255,240,190", at.x + 1, at.y - 2, 9, 9, 1);
   ctx.globalCompositeOperation = "source-over";
 }

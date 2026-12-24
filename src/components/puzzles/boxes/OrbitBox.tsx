@@ -38,7 +38,7 @@ export function OrbitBox() {
   const show = (delay: number) => ({ opacity: open ? 1 : 0, transition: box.still ? "none" : `opacity 220ms ease-out ${delay}ms` });
   const line = box.score.pending ? box.line : won ? "Sun reached" : "Orbit collapsed";
   return (
-    <div data-orbit-box="" style={{ position: "relative", width: D, height: D, color: CREAM, textAlign: "center", transform: open ? "none" : "rotate(-19deg)", opacity: open ? 1 : 0, transition: swing }}>
+    <div data-orbit-box="" className="max-[389px]:scale-[0.94]" style={{ position: "relative", top: 8, width: D, height: D, color: CREAM, textAlign: "center", transform: open ? "none" : "rotate(-19deg)", opacity: open ? 1 : 0, transition: swing }}>
       <svg width={D} height={D} viewBox={`0 0 ${D} ${D}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", filter: "drop-shadow(0 6px 9px rgba(2,3,12,0.6))" }}>
         <defs>
           <radialGradient id="orbit-box-face" cx="0.5" cy="0.45" r="0.6">

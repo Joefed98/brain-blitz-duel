@@ -8,7 +8,7 @@
  * and what is light (rings, the river, the exhaust, glows) stays on the 2D layer over them.
  */
 import {
-  type BufferGeometry, CanvasTexture, Color, CustomBlending, DirectionalLight, Euler, Float32BufferAttribute, HemisphereLight, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, LinearSRGBColorSpace, type Material, Matrix4, Mesh, MeshLambertMaterial,
+  type BufferAttribute, type BufferGeometry, CanvasTexture, Color, CustomBlending, DirectionalLight, Euler, Float32BufferAttribute, HemisphereLight, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, LinearSRGBColorSpace, type Material, Matrix4, Mesh, MeshLambertMaterial,
   MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, PlaneGeometry, PMREMGenerator, Quaternion, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Texture, Vector3, BackSide, DoubleSide,
 } from "three";
 import { LOOKS, orbitArtReady, orbitImage, ORDER, type World } from "@/lib/arcade/orbitArt.renderer";
@@ -30,6 +30,8 @@ const UP = new Vector3(0, 1, 0);
  *  no more, so the craft's thin plates keep apart. A rock's neighbours are rocks. */
 const FAR = 16000;
 const FRONT = 400;
+/** How much of the stage's foot fades into the page, as the 2D layer's does. */
+const FOOT = 26;
 const deep = (p: Readonly<SunPiece>): number => (p.is === "world" ? p.r * 2.4 : p.is === "rock" ? 2 : p.is === "craft" ? p.px * 1.6 : 1);
 
 /* ---------------------------------------------------------------- worlds */
@@ -266,6 +268,8 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
   /** The sun's light on the sky round it, added as the 2D canvas adds it. */
   private readonly halo = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor }));
   private readonly lights = lights();
+  /** The sky again over the stage's foot, clear to solid. */
+  private readonly foot = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ transparent: true, vertexColors: true, depthTest: false, depthWrite: false, toneMapped: false }));
   private ratio = 1;
 
   constructor(private readonly host: ThreeHost, private readonly props: PropSet) {
@@ -291,7 +295,10 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
     this.sun = flat("sun", -10);
     this.halo.renderOrder = -15;
     this.halo.frustumCulled = false;
-    s.add(this.sky, this.halo, this.sun, this.lights);
+    this.foot.geometry.setAttribute("color", new Float32BufferAttribute([1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1], 4));
+    this.foot.renderOrder = 4000;
+    this.foot.frustumCulled = false;
+    s.add(this.sky, this.halo, this.sun, this.lights, this.foot);
   }
 
   private map(id: string, sheet: "worlds" | "relief", row: number, colour: boolean): { value: Texture | null } {
@@ -365,10 +372,10 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
       this.halo.scale.set(R * 2, R * 2, 1);
     }
     if (list.sun) {
-      const { x, y, r, light } = list.sun, d = r * 2.04, k = 1 - (1 - light) * 0.78;
+      const { x, y, r, light } = list.sun, d = r * 2.04, k = 1 - (1 - light) * 0.68;
       this.sun.position.set(x, -y, -FAR);
       this.sun.scale.set(d, d, 1);
-      this.sun.material.color.setRGB(k, k * k, k * k, SRGBColorSpace);
+      this.sun.material.color.setRGB(k, k, k, SRGBColorSpace);
     }
   }
 
@@ -394,6 +401,13 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
     const [ox, per] = sheet === orbitImage("sky") ? [-125, 1.5] : [-900, 0.7], w = sheet.width / per, h = sheet.height / per;
     this.sky.position.set(ox + w / 2, 60 - h / 2, -FAR);
     this.sky.scale.set(w, h, 1);
+    // The page's own sky carries on under the stage, so the worlds go into it softly.
+    const low = cut + size.height / k, uv = this.foot.geometry.getAttribute("uv") as BufferAttribute, up = (y: number) => 1 - (y + 60) / h;
+    for (let i = 0; i < 4; i++) uv.setY(i, up(i < 2 ? low - FOOT : low));
+    uv.needsUpdate = true;
+    this.foot.material.map = own;
+    this.foot.position.set(ox + w / 2, FOOT / 2 - low, 0);
+    this.foot.scale.set(w, FOOT, 1);
     this.host.render(size.width, size.height, this.ratio);
   }
 
@@ -410,6 +424,8 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
       m.material.dispose();
       m.geometry.dispose();
     }
+    this.foot.geometry.dispose();
+    this.foot.material.dispose();
     this.lights.geometry.dispose();
     this.lights.material.dispose();
     this.lights.dispose();
