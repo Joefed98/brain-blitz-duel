@@ -29,4 +29,7 @@
 .chroma-box-foot button { display: block; width: 152px; height: 41px; border: 0; border-radius: 21px; background: #35dfff; color: #0a1330; font: 800 17px var(--jz-font); touch-action: manipulation; }
 .chroma-box-foot button:active { background: #18c3e6; }
 .chroma-box-foot button:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 2px; }
+/* At least 44 px to press, whatever the button is drawn at. */
+.chroma-box-foot button { position: relative; }
+.chroma-box-foot button::after { content: ""; position: absolute; inset: -3px 0; }
 @keyframes chroma-box-in { from { opacity: 0; transform: translateY(10px); } }
