@@ -15,3 +15,5 @@
 .light-box button:active { filter: brightness(0.9); }
 .light-box button:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: -4px; }
 @keyframes light-box-open { from { opacity: 0.4; clip-path: polygon(0 0, 100% 0, 100% 24%, 50% 34%, 0 24%); } to { clip-path: polygon(0 -5%, 100% -5%, 100% 105%, 50% 105%, 0 105%); } }
+.light-box-parts b:has(.box-words) { width: 46px; }
+.light-box-parts .box-words { display: block; white-space: normal; }

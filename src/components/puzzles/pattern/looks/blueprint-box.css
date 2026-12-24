@@ -30,3 +30,4 @@
 .blue-box button { display: block; width: 168px; height: 41px; margin: 5px auto; border: 0; border-radius: 0; background: #ffdc7a; color: #14233c; font: 800 17px var(--jz-font); touch-action: manipulation; }
 .blue-box button:active { background: #f3c95a; }
 .blue-box button:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 2px; }
+.blue-box-row b:has(.box-words) { justify-items: center; padding-right: 0; }

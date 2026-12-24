@@ -54,7 +54,8 @@ import { markWebglFailed } from "@/lib/three/gate";
 import { blueprintLayout, blueprintPick, blueprintSpec, bpCardX, drawBlueprintBuild, drawBlueprintSheet, type BpBuildState, type BpLayout } from "./blueprintScene";
 import { BLUEPRINT_FINISH_MS, BlueBoard, blueLayout } from "@/components/puzzles/pattern/looks/blueprintLook";
 import { BlueprintBox } from "@/components/puzzles/pattern/looks/blueprintBox";
-import { LookIcon, useLookCount, useLookFinish } from "@/components/puzzles/pattern/looks/lookKit";
+import { PlayCount } from "@/components/frame/Placement";
+import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
 import { blueprintCheckedRules } from "@/lib/duel/blueprint";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -522,7 +523,7 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   /** The December 2026 look: blueprintRev 2's live round. The platform's quarter turns are the camera's alone. */
   const look = Boolean(deal && blueprintCheckedRules(deal)) && framed;
   const [turn, setTurn] = useState(0);
-  const { clock, handlers: lookFinish } = useLookFinish("blueprint", BLUEPRINT_FINISH_MS, phaseStartedAt);
+  const clock = useFinishClock("blueprint", BLUEPRINT_FINISH_MS);
 
   const encoded = encodeBlueprintLog(events);
   useEffect(() => {
@@ -665,13 +666,8 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     return () => ro.disconnect();
   }, [framed]);
 
-  useBoardFinish(look ? {
-    win: (fin) => {
-      bpSound("blueprint.match", 0.7);
-      return lookFinish.win?.(fin);
-    },
-    loss: (fin) => lookFinish.loss?.(fin),
-  } : {
+  // The look's own finish is the shared round end's (`clock`).
+  useBoardFinish(look ? {} : {
     win: (fin) => {
       lightBoardFinish(fin);
       setFinish({ kind: "win", at: performance.now(), reduced: fin.reduced });
@@ -686,7 +682,6 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   });
 
   const lost = finish?.kind === "loss";
-  const lookCount = useLookCount(look && deal ? [{ label: cubes === 1 ? "cube" : "cubes", value: cubes, after: true }, { label: "Par", value: deal.par }] : null);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     // The looks build's own frames (scripts/shots/pattern-a-looks.ts): a stack part way, one column short, or full.
@@ -735,7 +730,12 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   if (look)
     return (
       <div className="blue-stage" data-blu-look="dec24" data-stage-column="0" data-blu-stage="" data-level={deal.level ?? "normal"} data-small={lookX && lookX.w < 384 ? "" : undefined} data-blu-cubes={cubes} data-blu-checks={walk.checks}>
-        {lookCount}
+        <PlayCount>
+          <span>
+            {cubes} {cubes === 1 ? "cube" : "cubes"}
+          </span>
+          <span>Par {deal.par}</span>
+        </PlayCount>
         <div ref={space} className="blue-space" data-game-arena="fixed">
           {lookX ? (
             <div className="blue-place">
@@ -758,33 +758,33 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
               {clock || !playing
                 ? null
                 : ([-1, 1] as const).map((by) => (
-                    <button key={by} type="button" className="look-btn blue-turn" data-puzzle-action="" data-blu-turn={by} aria-label={by < 0 ? "Turn the platform left" : "Turn the platform right"} style={{ top: Math.min(lookX.foot - 22, lookX.h - 57), ...(by < 0 ? { left: 19 } : { right: 19 }) }} onClick={() => setTurn((q) => q + by)}>
+                    <LookButton key={by} className="blue-turn" data-puzzle-action="" data-blu-turn={by} aria-label={by < 0 ? "Turn the platform left" : "Turn the platform right"} style={{ top: Math.min(lookX.foot - 22, lookX.h - 57), ...(by < 0 ? { left: 19 } : { right: 19 }) }} onClick={() => setTurn((q) => q + by)}>
                       <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={by > 0 ? { transform: "scaleX(-1)" } : undefined}>
                         <path d="M6 12.500c.4-3.200 5-5.300 10.500-5.300" stroke="#8fd0f7" strokeWidth="2.6" />
                         <path d="M21.500 7.900c4.300 1 7 3.300 7 6 0 3.700-5 6.200-11.500 6.200h-6.500M14.600 14.800l-5.200 5.300 5.800 5.200" strokeWidth="3" />
                       </svg>
-                    </button>
+                    </LookButton>
                   ))}
             </div>
           ) : null}
         </div>
-        <div className="look-actions blue-actions" data-blu-dock="" data-game-controls="buttons" style={clock ? { visibility: "hidden" } : undefined}>
+        <LookActions className="blue-actions" data-blu-dock="" hidden={Boolean(clock)}>
           <span className="sr-only" role="status">
             {status}
           </span>
-          <button type="button" className="look-btn" data-puzzle-action="" data-puzzle-icon="undo" data-blu-undo="" aria-label="Undo" disabled={!playing || hist.length === 0} onClick={undo}>
+          <LookButton data-puzzle-action="" data-puzzle-icon="undo" data-blu-undo="" aria-label="Undo" disabled={!playing || hist.length === 0} onClick={undo}>
             <LookIcon name="undo" size={27} />
-          </button>
-          <button type="button" className="look-btn blue-remove" data-puzzle-action="" data-blu-remove="" disabled={!playing || !canRemove} onClick={remove}>
+          </LookButton>
+          <LookButton className="blue-remove" data-puzzle-action="" data-blu-remove="" disabled={!playing || !canRemove} onClick={remove}>
             Remove
-          </button>
-          <button type="button" className="look-btn blue-check" data-puzzle-action="" data-blu-check="" disabled={!playing || cubes === 0} onClick={check}>
+          </LookButton>
+          <LookButton className="blue-check" data-puzzle-action="" data-blu-check="" disabled={!playing || cubes === 0} onClick={check}>
             Check
-          </button>
-          <button type="button" className="look-btn" data-puzzle-action="" data-puzzle-icon="reset" data-blu-reset="" aria-label="Reset" disabled={!playing || cubes === 0} onClick={reset}>
+          </LookButton>
+          <LookButton data-puzzle-action="" data-puzzle-icon="reset" data-blu-reset="" aria-label="Reset" disabled={!playing || cubes === 0} onClick={reset}>
             <LookIcon name="back" size={27} />
-          </button>
-        </div>
+          </LookButton>
+        </LookActions>
       </div>
     );
   return (
@@ -972,7 +972,7 @@ export const blueprintPuzzle: PuzzleDefinition = {
   Stage: BlueprintStage,
   Reveal: BlueprintReveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: BLUEPRINT_FINISH_MS, Box: BlueprintBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: BLUEPRINT_FINISH_MS, outcome: clockOutcome, Box: BlueprintBox }),
 };
 
 /** The definition's parts with its help words (blueprintText.ts), as the first half's checks read them. */

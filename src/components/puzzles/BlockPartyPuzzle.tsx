@@ -49,7 +49,9 @@ import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { Button } from "@/design/components/Button";
 import { useGameKeys } from "@/lib/desktop";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
-import { LookIcon, useLookCount, useLookFinish } from "@/components/puzzles/pattern/looks/lookKit";
+import { squareBoard } from "@/lib/gameFrame/placement";
+import { PlayCount } from "@/components/frame/Placement";
+import { LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
 import { TESSELLATE_FINISH_MS, TRAY_GAP_X, TessellateGems, TessellateLoss, TessellateWin, trayFlow } from "@/components/puzzles/pattern/looks/tessellateLook";
 import { useBoardFinish, type FrameFigure } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
@@ -675,8 +677,7 @@ export function BlockPartyPuzzle({
   const par = geo.pieces.length;
   // The December 2026 look (docs/build-dec-2026/): blockRev 5's live round. Older stamps and the demos keep theirs.
   const look = Boolean(connectors) && inFrame;
-  const lookCount = useLookCount(look ? [{ label: "Pieces", value: placed.length, of: geo.pieces.length }] : null);
-  const { clock, handlers: lookFinish } = useLookFinish("blockparty", TESSELLATE_FINISH_MS, phaseStartedAt);
+  const clock = useFinishClock("blockparty", TESSELLATE_FINISH_MS);
   const { counter, figureShown } = usePatternCounter({ value: moves, label: "Moves", of: par, unit: "par", ...(moves > (connectors ? 0 : par) ? { tone: "warn" as const } : {}),
     // blockRev 5: the clashing drops, against no par.
     ...(connectors ? { label: "Clashes", of: undefined, unit: undefined } : {}) } as FrameFigure, !look);
@@ -724,13 +725,9 @@ export function BlockPartyPuzzle({
   const finishCount = useRef(0);
   const placedOrderRef = useRef(placed);
   placedOrderRef.current = placed;
-  useBoardFinish({
-    win: (fin) => {
-      if (look) {
-        soundCue("blockparty.finish");
-        return lookFinish.win?.(fin);
-      }
-      const { reduced } = fin;
+  // The look's own finish is the shared round end's (`clock`).
+  useBoardFinish(look ? {} : {
+    win: ({ reduced }) => {
       const list = placedOrderRef.current;
       const last = reduced ? [] : list.slice(-BP_FINISH_DROPS);
       const plan = blockWinPlan(last.length);
@@ -751,12 +748,7 @@ export function BlockPartyPuzzle({
       }, plan.sweepAt);
       return reduced ? BOARD_FINISH_REDUCED_MS : plan.total;
     },
-    loss: (fin) => {
-      if (look) {
-        soundCue("blockparty.gapsLeft");
-        return lookFinish.loss?.(fin);
-      }
-      const { reduced } = fin;
+    loss: ({ reduced }) => {
       const gaps = blockGaps(geo.cells, puzzle.blockers, placedOrderRef.current);
       setFinish({ kind: "loss", n: ++finishCount.current, gaps });
       soundCue("blockparty.gapsLeft");
@@ -931,8 +923,12 @@ export function BlockPartyPuzzle({
   if (look) {
     // The board runs edge to edge (3px a side); the pieces stand under it at up to 0.12 of its width a square.
     const trayMin = geo.pieces.length > 9 ? 132 : 104;
-    const boardW = Math.max(0, Math.min(layoutSize.width + 18, layoutSize.height - LOOK_ACTIONS_H - trayMin));
-    const square = boardW / n;
+    const { cell: square, width: boardW } = squareBoard(
+      n,
+      n,
+      { width: layoutSize.width + 18, height: layoutSize.height - LOOK_ACTIONS_H - trayMin },
+      Infinity,
+    );
     const heldCell = Math.min(square * 0.83, boardW * 0.125);
     const flow = trayFlow(
       inTray.map((piece) => ({ piece, offsets: shownOffsetsFor(piece) })),
@@ -1002,7 +998,11 @@ export function BlockPartyPuzzle({
     };
     return (
       <div ref={layoutRef} data-stage-column="0" data-polish="blockparty" data-bp-look="dec24" data-tess-ending={ending} className="block-party-stage flex min-h-0 flex-1 flex-col" style={{ "--bp-shelf-cell": `${flow.cell}px` } as React.CSSProperties}>
-        {lookCount}
+        <PlayCount>
+          <span>
+            Pieces {placed.length} / {geo.pieces.length}
+          </span>
+        </PlayCount>
         {counter}
         <div data-game-arena="fixed" className="flex shrink-0 justify-center">
           <div data-bp-frame="" className="bp-frame" style={{ width: boardW, height: boardW }} data-bp-finish={clock ? undefined : finish?.kind} onPointerDown={putBack}>
@@ -1026,15 +1026,15 @@ export function BlockPartyPuzzle({
             </BlockBoard>
             {holder !== null && !ending && !placed.some((p) => p.piece === holder) ? (
               <div className="tess-holder" data-lifting={looseDragged === holder && lifting ? "" : undefined}>
-                <button type="button" className="look-btn" aria-label="Turn the piece" disabled={locked} onPointerDown={(e) => e.stopPropagation()} onClick={() => poseHeld("turn")} data-testid="blockparty-turn">
+                <LookButton aria-label="Turn the piece" disabled={locked} onPointerDown={(e) => e.stopPropagation()} onClick={() => poseHeld("turn")} data-testid="blockparty-turn">
                   <LookIcon name="turn" size={27} />
-                </button>
+                </LookButton>
                 <BlockLitContext.Provider value={{ cell: heldCell, shelf: true, jewel: true }}>
                   <BlockArtDefs>{loose(holder, heldCell, { className: "tess-panel" })}</BlockArtDefs>
                 </BlockLitContext.Provider>
-                <button type="button" className="look-btn" aria-label="Flip the piece" disabled={locked} onPointerDown={(e) => e.stopPropagation()} onClick={() => poseHeld("flip")} data-testid="blockparty-flip">
+                <LookButton aria-label="Flip the piece" disabled={locked} onPointerDown={(e) => e.stopPropagation()} onClick={() => poseHeld("flip")} data-testid="blockparty-flip">
                   <LookIcon name="mirror" size={30} />
-                </button>
+                </LookButton>
               </div>
             ) : null}
           </div>
@@ -1058,11 +1058,11 @@ export function BlockPartyPuzzle({
             </BlockArtDefs>
           </BlockLitContext.Provider>
         </div>
-        <div ref={actionsRef} data-game-controls="actions" className="look-actions tess-actions">
-          <button type="button" className="look-btn" data-wide="" data-puzzle-label="" onClick={reset} disabled={locked || placed.length === 0} data-testid="blockparty-reset">
+        <LookActions rowRef={actionsRef} className="tess-actions">
+          <LookButton data-wide="" data-puzzle-label="" onClick={reset} disabled={locked || placed.length === 0} data-testid="blockparty-reset">
             Reset
-          </button>
-        </div>
+          </LookButton>
+        </LookActions>
       </div>
     );
   }

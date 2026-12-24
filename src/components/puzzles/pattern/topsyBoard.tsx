@@ -7,7 +7,8 @@ import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
  * (topsy.css). The board animates what replayTopsy decided and never decides anything itself.
  */
 import { shownPar, usesParMoves } from "@/lib/duel/parMoves";
-import { LookIcon, useLookCount, useLookFinish } from "@/components/puzzles/pattern/looks/lookKit";
+import { PlayCount } from "@/components/frame/Placement";
+import { LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
 import { TOPSY_LOOK_FINISH_MS, TopsyCups, TopsyDial, TopsyTray, topsyLayout } from "@/components/puzzles/pattern/looks/topsyLook";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
@@ -664,7 +665,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
       delete w.__joulzLook;
     };
   }, [switches, setTilts]);
-  const { clock, handlers: lookFinish } = useLookFinish("gravity", TOPSY_LOOK_FINISH_MS, phaseStartedAt);
+  const clock = useFinishClock("gravity", TOPSY_LOOK_FINISH_MS);
   useBoardFinish(
     three.shown
       ? {
@@ -680,13 +681,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
           },
         }
       : switches // the new look never loads the 3D board, so it is never shown here
-      ? {
-          win: (fin) => lookFinish.win?.(fin),
-          loss: (fin) => {
-            finishLoss();
-            return lookFinish.loss?.(fin);
-          },
-        }
+      ? {} // its own finish is the shared round end's (`clock`)
       : {
           win: (ctx) => {
             lightPatternBoard(boardSpaceRef.current?.querySelector(".topsy-tilt") ?? null, ctx);
@@ -850,19 +845,21 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
 
   const slabTop = topsySlabTop(boardSize);
 
-  const lookCount = useLookCount(
-    switches ? [{ label: tiltsHere === 1 ? "tilt" : "tilts", value: tiltsHere, after: true }, ...(boardPar !== null ? [{ label: "Par", value: boardPar }] : [])] : null,
-    <span className="topsy-dots" role="img" aria-label={`Board ${Math.min(shown + 1, boardCount)} of ${boardCount}`}>
-      {data.boards.map((_, i) => (
-        <i key={i} data-on={i <= shown ? "" : undefined} />
-      ))}
-    </span>,
-  );
   if (switches) {
     const room = boardSpace ? topsyLayout(boardSpace.width + 24, boardSpace.height, board.starts.length) : null;
     return (
       <div data-stage-column="0" data-polish="gravity" data-topsy-look="dec24" className="topsy-look">
-        {lookCount}
+        <PlayCount>
+          <span>
+            {tiltsHere} {tiltsHere === 1 ? "tilt" : "tilts"}
+          </span>
+          {boardPar !== null ? <span>Par {boardPar}</span> : null}
+          <span className="topsy-dots" role="img" aria-label={`Board ${Math.min(shown + 1, boardCount)} of ${boardCount}`}>
+            {data.boards.map((_, i) => (
+              <i key={i} data-on={i <= shown ? "" : undefined} />
+            ))}
+          </span>
+        </PlayCount>
         <div ref={boardSpaceRef} data-game-arena="fixed" data-topsy-swipe="" className="topsy-space" {...swipe}>
           {room ? (
             <div className="topsy-place">
@@ -882,14 +879,14 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
         <div className="look-pad" data-game-controls="pad">
           <ArrowPad modeSwitch={false} onPress={press} disabled={blocked} />
         </div>
-        <div className="look-actions topsy-actions" data-game-controls="actions" style={clock ? { visibility: "hidden" } : undefined}>
-          <button type="button" className="look-btn" data-puzzle-action="" data-puzzle-icon="undo" data-topsy-dock="undo" aria-label="Undo, tilt back" disabled={blocked || tiltsHere === 0} onClick={undo}>
+        <LookActions className="topsy-actions" hidden={Boolean(clock)}>
+          <LookButton data-puzzle-action="" data-puzzle-icon="undo" data-topsy-dock="undo" aria-label="Undo, tilt back" disabled={blocked || tiltsHere === 0} onClick={undo}>
             <LookIcon name="undo" size={27} />
-          </button>
-          <button type="button" className="look-btn" data-puzzle-action="" data-puzzle-icon="reset" data-topsy-dock="reset" aria-label="Reset, tilts back" disabled={blocked || tiltsHere === 0} onClick={reset}>
+          </LookButton>
+          <LookButton data-puzzle-action="" data-puzzle-icon="reset" data-topsy-dock="reset" aria-label="Reset, tilts back" disabled={blocked || tiltsHere === 0} onClick={reset}>
             <LookIcon name="back" size={27} />
-          </button>
-        </div>
+          </LookButton>
+        </LookActions>
       </div>
     );
   }

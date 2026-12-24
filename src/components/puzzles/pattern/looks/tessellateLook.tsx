@@ -175,10 +175,13 @@ export function TessellateLoss({ clock, gaps, blockers, n }: { clock: FinishCloc
       <span data-fx="" className="tess-dark" />
       <span data-fx="" className="tess-lamp" />
       <svg viewBox={`0 0 ${n * U} ${n * U}`} className="tess-layer" aria-hidden="true">
+        <defs>
+          <radialGradient id="tess-glint"><stop offset="0" stopColor="#fff6d8" stopOpacity="0.95" /><stop offset="0.42" stopColor="#fff0c4" stopOpacity="0.42" /><stop offset="1" stopColor="#ffeebb" stopOpacity="0" /></radialGradient>
+        </defs>
         {blockers.map((peg, i) => (
           <g key={peg} transform={`translate(${(peg % n) * U + U / 2} ${Math.floor(peg / n) * U + U / 2})`}>
             <g data-fx="" className="tess-glint" style={{ "--fx-at": `${500 + (i % 6) * 120}ms` } as React.CSSProperties}>
-              <circle r={U * 0.34} fill="#fff3cf" opacity="0.28" />
+              <circle r={U * 0.52} fill="url(#tess-glint)" />
               <path d={`M${-U * 0.36} 0L0 ${-U * 0.045}L${U * 0.36} 0L0 ${U * 0.045}Z`} fill="#fffdf0" />
               <circle r={U * 0.07} fill="#fff" />
             </g>

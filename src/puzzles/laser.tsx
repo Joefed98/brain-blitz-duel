@@ -68,7 +68,8 @@ import {
   useLaserPieceFx,
 } from "@/components/puzzles/pattern/laserFx";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
-import { LookIcon, useLookCount, useLookFinish } from "@/components/puzzles/pattern/looks/lookKit";
+import { PlayCount } from "@/components/frame/Placement";
+import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
 import { LIGHT_FINISH_MS, LightFit, LightTool } from "@/components/puzzles/pattern/looks/lightLook";
 import { LightBox } from "@/components/puzzles/pattern/looks/lightBox";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
@@ -459,7 +460,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   // The pieces that shot was fired with (its beam fades once they change), and the best safe shot so far (its loss finish).
   const [lastPlaced, setLastPlaced] = useState<MirrorPlacement[] | null>(null);
   const [safe, setSafe] = useStageState<{ placed: MirrorPlacement[]; gems: number } | null>(stateKey, "safeShot", () => null);
-  const look = useLookFinish("laser", LIGHT_FINISH_MS, phaseStartedAt);
+  const clock = useFinishClock("laser", LIGHT_FINISH_MS);
 
   // Practice starts on the device clock. Room starts include the synchronised offset.
   const actionNow = stateKey.startsWith("practice-") ? Date.now : serverNow;
@@ -490,20 +491,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   const [nearMiss, setNearMiss] = useState<{ gem: number; at: number } | null>(null);
   // The round's in-world finish on the board (the puzzle frame; the Pattern redesign, 14 Dec 2026): display only.
   const [finish, setFinish] = useState<LaserFinish | null>(null);
-  useBoardFinish({
-    win: ({ kind, reduced }) => {
-      if (glass) {
-        soundCue("laser.boardWin");
-        return look.handlers.win?.({ kind, reduced, board: null }) || 0;
-      }
+  // laserRev 5's own finish is the shared round end's (`clock`).
+  useBoardFinish(glass ? {} : {
+    win: ({ reduced }) => {
       setFinish({ kind: "win", reduced, id: Date.now() });
       return laserFinishMs("win", reduced);
     },
-    loss: ({ kind, reduced }) => {
-      if (glass) {
-        soundCue("laser.beamEnd");
-        return look.handlers.loss?.({ kind, reduced, board: null }) || 0;
-      }
+    loss: ({ reduced }) => {
       setFinish({ kind: "loss", reduced, id: Date.now() });
       return laserFinishMs("loss", reduced);
     },
@@ -892,19 +886,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
     };
   }, [glass, isLaser, puzzle, setPlaced, setFires, setSafe]);
 
-  const { clock } = look;
   const won = clock?.outcome.result === "win";
-  const lookCount = useLookCount(
-    !glass || !isLaser
-      ? null
-      : won
-        ? [{ label: `of ${gems.length} gems`, value: gems.length, after: true }]
-        : [
-            { label: mirrorsPlaced === 1 ? "mirror" : "mirrors", value: mirrorsPlaced, after: true },
-            ...(elegantPar > 0 ? [{ label: "Par", value: elegantPar }] : []),
-            { label: firesLeft === 1 ? "shot" : "shots", value: firesLeft, after: true },
-          ],
-  );
   // The shot a finish shows: the one that solved it, or the best safe one with the pieces it was fired with.
   const ending = useMemo(() => {
     if (!glass || !isLaser || !clock) return null;
@@ -921,7 +903,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
     const kinds: MirrorKind[] = splitterTotal > 0 ? ["/", splitterKind] : ["/"];
     return (
       <div data-stage-column="0" data-polish="lightbender" data-light-look="dec24" className="light-stage">
-        {lookCount}
+        <PlayCount>
+          {won ? (
+            <span>
+              {gems.length} of {gems.length} gems
+            </span>
+          ) : (
+            <>
+              <span>
+                {mirrorsPlaced} {mirrorsPlaced === 1 ? "mirror" : "mirrors"}
+              </span>
+              {elegantPar > 0 ? <span>Par {elegantPar}</span> : null}
+              <span>
+                {firesLeft} {firesLeft === 1 ? "shot" : "shots"}
+              </span>
+            </>
+          )}
+        </PlayCount>
         <span className="sr-only" role="status">{outOfShots ? "Out of shots" : nearMiss ? "1 gem dark" : `Gems ${gemsShown} / ${gems.length}`}</span>
         <div data-game-arena="fixed" className="light-space">
           <LightFit
@@ -944,7 +942,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
             order={ending?.order ?? NO_CELLS}
           />
         </div>
-        <div className="look-actions light-actions" data-game-controls="actions" style={clock ? { visibility: "hidden" } : undefined}>
+        <LookActions className="light-actions" hidden={Boolean(clock)}>
           <span className="light-tools" data-many={kinds.length > 1 ? "" : undefined}>
             {kinds.map((kind) => {
               const left = isSplitter(kind) ? splitterTotal - splitterPlaced : total - mirrorsPlaced, on = isSplitter(selected) === isSplitter(kind);
@@ -971,13 +969,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
               );
             })}
           </span>
-          <button type="button" className="look-btn light-fire" data-puzzle-action="" data-light-dock="fire" disabled={locked || solved || firesLeft === 0 || Boolean(shot)} onClick={fire}>
+          <LookButton className="light-fire" data-puzzle-action="" data-light-dock="fire" disabled={locked || solved || firesLeft === 0 || Boolean(shot)} onClick={fire}>
             Fire
-          </button>
-          <button type="button" className="look-btn" data-puzzle-action="" data-puzzle-icon="reset" data-light-dock="reset" aria-label="Reset, free" disabled={locked || solved || !placed.length || Boolean(shot) || outOfShots} onClick={reset}>
+          </LookButton>
+          <LookButton data-puzzle-action="" data-puzzle-icon="reset" data-light-dock="reset" aria-label="Reset, free" disabled={locked || solved || !placed.length || Boolean(shot) || outOfShots} onClick={reset}>
             <LookIcon name="back" size={27} />
-          </button>
-        </div>
+          </LookButton>
+        </LookActions>
       </div>
     );
   }
@@ -1432,5 +1430,5 @@ export const laserPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: LIGHT_FINISH_MS, Box: LightBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: LIGHT_FINISH_MS, outcome: clockOutcome, Box: LightBox }),
 };

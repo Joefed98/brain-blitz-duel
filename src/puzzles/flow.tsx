@@ -57,7 +57,8 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { ChromaBoard, CHROMA_FINISH_MS, chromaSize } from "@/components/puzzles/pattern/looks/chromaLook";
 import { CHROMA_HEX } from "@/components/puzzles/pattern/looks/chromaArt";
 import { ChromaBox } from "@/components/puzzles/pattern/looks/chromaBox";
-import { LookIcon, useLookCount, useLookFinish } from "@/components/puzzles/pattern/looks/lookKit";
+import { PlayCount } from "@/components/frame/Placement";
+import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 
 /**
@@ -422,7 +423,7 @@ function IntroExample() {
   );
 }
 
-function Stage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: PuzzleStageProps) {
+function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: PuzzleStageProps) {
   const pairs = puzzle.type === "flow" ? puzzle.pairs : [];
   const [paths, setPaths] = useStageState<number[][]>(stateKey, "flowPaths", () =>
     pairs.map(() => []),
@@ -475,8 +476,7 @@ function Stage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer, stateK
     setWarn(null);
   }, []);
   useEffect(() => letGo, [letGo]);
-  const { clock, handlers: lookFinish } = useLookFinish("flow", CHROMA_FINISH_MS, phaseStartedAt);
-  const lookCount = useLookCount(lanes ? [{ label: "Pairs", value: verdict.pairsJoined, of: pairs.length }] : null);
+  const clock = useFinishClock("flow", CHROMA_FINISH_MS);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     // The looks build's own frames (scripts/shots/pattern-a-looks.ts): lines part way, one pair short, or full.
@@ -500,9 +500,7 @@ function Stage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer, stateK
           win: (ctx) => playFlowWin(arena.current, ctx.reduced),
           loss: (ctx) => playFlowLoss(arena.current, ctx.reduced, pairs, finishState.current.paths, finishState.current.verdict.joined, walls, squares, cellCount),
         }
-      : lanes
-        ? lookFinish
-        : {},
+      : {}, // flowRev 5's own finish is the shared round end's (`clock`)
   );
 
   // flowRev 5: a line still under the finger is reported when it closes, breaks another or is let go, so the round's
@@ -702,18 +700,22 @@ function Stage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer, stateK
     const paid = (cost: string) => (cost === "free" ? "" : `, ${cost.replace("\u2212", "minus ")} points`);
     return (
       <div data-polish="flow" data-chroma-look="dec24" data-stage-column="0" className="chroma-stage" data-flow-breaks={breaks}>
-        {lookCount}
+        <PlayCount>
+          <span>
+            Pairs {verdict.pairsJoined} / {pairs.length}
+          </span>
+        </PlayCount>
         <div ref={arena} data-game-arena="fixed" className="chroma-space">
           <ChromaFit grid={grid} pairs={pairs} paths={paths} joined={verdict.joined} walls={walls} squares={squares} warn={warn} live clock={clock} onCell={locked ? undefined : touch} onRelease={release} />
         </div>
-        <div className="look-actions chroma-actions" data-game-controls="actions" data-flow-actions="" style={clock ? { visibility: "hidden" } : undefined}>
-          <button type="button" className="look-btn" data-puzzle-action="" data-puzzle-icon="undo" data-flow-dock="undo" aria-label={`Undo${paid(costTo(history[history.length - 1]))}`} disabled={!canUndo} onClick={undo}>
+        <LookActions className="chroma-actions" data-flow-actions="" hidden={Boolean(clock)}>
+          <LookButton data-puzzle-action="" data-puzzle-icon="undo" data-flow-dock="undo" aria-label={`Undo${paid(costTo(history[history.length - 1]))}`} disabled={!canUndo} onClick={undo}>
             <LookIcon name="undo" size={27} />
-          </button>
-          <button type="button" className="look-btn" data-puzzle-action="" data-puzzle-icon="reset" data-flow-dock="reset" aria-label={`Reset${paid(costTo(pairs.map(() => [])))}`} disabled={!canReset} onClick={reset}>
+          </LookButton>
+          <LookButton data-puzzle-action="" data-puzzle-icon="reset" data-flow-dock="reset" aria-label={`Reset${paid(costTo(pairs.map(() => [])))}`} disabled={!canReset} onClick={reset}>
             <LookIcon name="back" size={27} />
-          </button>
-        </div>
+          </LookButton>
+        </LookActions>
       </div>
     );
   }
@@ -901,5 +903,5 @@ export const flowPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: CHROMA_FINISH_MS, Box: ChromaBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: CHROMA_FINISH_MS, outcome: clockOutcome, Box: ChromaBox }),
 };

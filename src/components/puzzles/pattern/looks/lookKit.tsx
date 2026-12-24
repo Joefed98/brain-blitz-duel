@@ -1,54 +1,14 @@
 /**
- * What the December 2026 Pattern looks share (docs/build-dec-2026/): the plain white count above the board, the small
- * bottom buttons' icons, and the finish's clock. Presentation only: nothing here reads or writes a move or a score.
+ * What the December 2026 Pattern looks share (docs/build-dec-2026/): the bottom row at its signed places (on the shared
+ * Placement.tsx pieces), its buttons' icons, and the finish's clock. Presentation only: nothing here reads or writes a move or a score.
  */
-import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useMemo, type CSSProperties, type ReactNode, type Ref } from "react";
 
+import { PlayActions, PlayButton, type PlayButtonProps } from "@/components/frame/Placement";
 import { roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
-import type { RoundOutcome } from "@/lib/roundEnd/types";
-import { BOARD_FINISH_REDUCED_MS, type BoardFinishHandlers } from "@/lib/frame/puzzleFrame";
+import type { PuzzleRoundEnd, RoundOutcome } from "@/lib/roundEnd/types";
 
 import "./looks.css";
-
-/** One figure of the count row: "Pieces 6 / 11", "Par 34". */
-export interface LookCountItem {
-  /** The words before the figure ("Pieces"), or after it (`after`: "17 slides"). */
-  label: string;
-  value: number;
-  of?: number | undefined;
-  after?: boolean | undefined;
-}
-
-/**
- * The count above the board: bold white words straight on the background, no pill (build rule 2). It stands in the live
- * round's goal row, in place of the goal; a demo or a bare board has no row, so it shows none.
- */
-export function useLookCount(items: readonly LookCountItem[] | null, extra?: ReactNode): ReactNode {
-  const [row, setRow] = useState<Element | null>(null);
-  const locate = useCallback((node: HTMLSpanElement | null) => {
-    if (node) setRow(node.closest("[data-round-layout]")?.querySelector(".game-goal-row") ?? null);
-  }, []);
-  return (
-    <>
-      <span hidden ref={locate} />
-      {row && items
-        ? createPortal(
-            <span className="look-count" aria-live="polite" aria-atomic="true">
-              {items.map((item) => (
-                <span key={item.label}>
-                  {item.after ? `${item.value} ${item.label}` : `${item.label} ${item.value}`}
-                  {item.of !== undefined ? ` / ${item.of}` : null}
-                </span>
-              ))}
-              {extra}
-            </span>,
-            row,
-          )
-        : null}
-    </>
-  );
-}
 
 const ICONS = {
   undo: "M9 6 4.5 10.5 9 15M5 10.5h8.2a5 5 0 0 1 0 10H9.5",
@@ -86,6 +46,23 @@ export interface FinishClock {
   style: CSSProperties;
 }
 
+/**
+ * The bottom row: the shared actions and buttons (components/frame/Placement.tsx) at the signed places and shapes, small
+ * icon keys at the row's edges in the game's own colour (`--look-*`, looks.css). Out of sight, its room kept, on a finish.
+ */
+export function LookActions({ className, hidden, rowRef, children, ...rest }: { className: string; hidden?: boolean; rowRef?: Ref<HTMLDivElement>; children: ReactNode } & Record<`data-${string}`, string>) {
+  return (
+    <div {...rest} ref={rowRef} className={`look-actions ${className}`} style={hidden ? { visibility: "hidden" } : undefined}>
+      <PlayActions>{children}</PlayActions>
+    </div>
+  );
+}
+
+/** One of its buttons: the shared one, its shape and colour the signed picture's. */
+export function LookButton({ className, tone = "indigo", ...rest }: Omit<PlayButtonProps, "tone"> & { tone?: PlayButtonProps["tone"] } & Record<`data-${string}`, unknown>) {
+  return <PlayButton tone={tone} className={className ? `look-btn ${className}` : "look-btn"} {...rest} />;
+}
+
 /** The game's finish while the shared round-end sequence plays it, or null (the round is being played). */
 export function useFinishClock(type: string, lengths: { win: number; loss: number }): FinishClock | null {
   const moment = useRoundEnd(type);
@@ -105,23 +82,11 @@ export function useFinishClock(type: string, lengths: { win: number; loss: numbe
   }, [moment, lengths]);
 }
 
-/** Reduced motion's settled frame stands this long (ms) before the round moves on. */
-const STILL_MS = BOARD_FINISH_REDUCED_MS;
-
 /**
- * The finish on the board, whichever sequence calls it: the shared round end (its clock leads), or, for a round that ends
- * through the frame's board finish, `handlers` (give them to `useBoardFinish`). `board` names the board, so a new one on
- * the same screen starts clean.
+ * The outcome of a game that can only be lost to the clock (lib/roundEnd/outcomes.data.ts): the stored verdict, and every
+ * loss the clock's, because these stages send their own board as time runs out ("submit") as well as leaving it to the
+ * buzzer ("clock").
  */
-export function useLookFinish(type: string, lengths: { win: number; loss: number }, board: unknown): { clock: FinishClock | null; handlers: BoardFinishHandlers } {
-  const shared = useFinishClock(type, lengths);
-  const [own, setOwn] = useState<{ board: unknown; clock: FinishClock } | null>(null);
-  const handlers = useMemo<BoardFinishHandlers>(() => {
-    const play = (outcome: RoundOutcome, ms: number) => ({ reduced }: { reduced: boolean }) => {
-      setOwn({ board, clock: { outcome, still: reduced, at: reduced ? 1 : 0, style: { "--seek": reduced ? `${ms}ms` : "0ms", "--look-play": "running" } as CSSProperties } });
-      return reduced ? STILL_MS : ms;
-    };
-    return { win: play({ result: "win" }, lengths.win), loss: play({ result: "loss", cause: "clock" }, lengths.loss) };
-  }, [board, lengths]);
-  return { clock: shared ?? (own && own.board === board ? own.clock : null), handlers };
+export function clockOutcome({ correct }: PuzzleRoundEnd): RoundOutcome | null {
+  return correct === null ? null : correct ? { result: "win" } : { result: "loss", cause: "clock" };
 }

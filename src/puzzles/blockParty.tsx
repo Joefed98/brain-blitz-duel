@@ -12,6 +12,7 @@ import { BLOCK_TIME_MS, type BlockPartyPuzzleData, type BlockPlacement } from "@
 
 import { TessellateBox } from "@/components/puzzles/pattern/looks/tessellateBox";
 import { TESSELLATE_FINISH_MS } from "@/components/puzzles/pattern/looks/tessellateLook";
+import { clockOutcome } from "@/components/puzzles/pattern/looks/lookKit";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -268,5 +269,5 @@ export const blockPartyPuzzle: PuzzleDefinition = {
   Reveal,
   achieved,
   // The December 2026 looks build: the wave of pieces (or the lamp over the gap), then the mosaic drawer.
-  roundEnd: puzzleRoundEnd({ finishMs: TESSELLATE_FINISH_MS, Box: TessellateBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: TESSELLATE_FINISH_MS, outcome: clockOutcome, Box: TessellateBox }),
 };
