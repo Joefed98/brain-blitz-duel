@@ -1,0 +1,1 @@
+**Gemstone — kept the win, redid the loss.** The winning swap already moves three full columns, but the timeout only lit the bottom rows, so the whole grid now catches the light around the blocked chest and the five recovered chests stay bright.
