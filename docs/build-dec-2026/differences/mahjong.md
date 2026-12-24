@@ -1,17 +1,21 @@
 # Mahjong Solitaire: what still differs from the signed pictures
 
-Sheets: `docs/design/build-sheets-dec-2026/mahjong/`. Most visible first. Positions are CSS px at 390 x 844 unless said. Written from the sheets `bun scripts/shots/signed-compare.ts mahjong` made on 24 December 2026: the built side is a real round, played to its end in the app.
+Sheets: `docs/design/build-sheets-dec-2026/mahjong/`. Most visible first. Positions are CSS px at 390 x 844 unless said. Updated by the polish pass of 24 December 2026 (`claude/polish-cards-dec24`) from the sheets `bun scripts/shots/signed-compare.ts mahjong` made then: the built side is a real round, played to its end in the app.
 
 ## Left to close
-1. **Box, height on the screen.** Signed: centred on the whole screen (y 422, and y 334 at 375 x 667). Built: centred in the play area under the header, 26 px lower (28 px at 375 x 667). The shared host places it (README: "The host centres it in the play area").
-2. **Box, label words.** Signed "40 pairs removed" on two lines and "Speed". Built: the stored names, "Pairs" on one line and "Speed". Joe, 24 December: boxes show only the parts the server stores.
-3. **Box, result line.** Signed "The west winds cleared the board." and "Eight tiles left. No free pair.". Built: the reveal's "36 of 36 pairs" and "29 of 36 pairs". The server stores neither the last pair's face, nor the tiles left, nor whether a pair was free.
-4. **Box, score numerals.** Signed: thin carved figures with a notch at the top of each 0. Built: Archivo, narrowed and outlined dark red (the app has one font); the strokes are about 3 px thicker.
-5. **First 0.4 s of a finish.** Twelve 4 px red dots spread 12 to 32 px from a point near the top centre (x 195, y 101) and fade. The app's shared effects layer draws them on the submit cue (`src/components/duel/FxLayer.tsx`).
-6. **Win, the rays.** Half way through, the signed rays are a brighter gold than the built ones, which have already begun to settle. When settled, the built cloth beside the rays is 7 to 13 levels in 255 lighter.
-7. **Win at 375 x 667, the pair.** Built: two 81 x 108 tiles. Signed: 74 x 79, as its tiles are squashed there; the brief says the faces are not squashed.
-8. **Blocked tiles.** The dark at the foot of a blocked tile in the middle of the stack is up to 10 levels in 255 lighter than the picture, and some middle tiles shade more evenly than theirs.
-9. **Table cloth.** Within 3 levels in 255 of the signed mid-play cloth; 5 to 7 lighter than the finish pictures' cloth, which is darker than their own mid-play one.
+1. **Box, label words.** Signed "40 pairs removed" on two lines and "Speed". Built: the stored names, "Pairs" on one line and "Speed". Joe, 24 December: boxes show only the parts the server stores.
+2. **Box, result line.** Signed "The west winds cleared the board." and "Eight tiles left. No free pair.". Built: the reveal's "36 of 36 pairs" and "29 of 36 pairs". The server stores neither the last pair's face, nor the tiles left, nor whether a pair was free.
+3. **Box, score numerals.** Now cut into the wood like the picture's, but in Archivo (the app has one font), so the 0s have no notch at the top.
+4. **First 0.4 s of a finish.** Twelve 4 px red dots spread 12 to 32 px from a point near the top centre (x 195, y 101) and fade. The app's shared effects layer draws them on the submit cue (`src/components/duel/FxLayer.tsx`), for every game, so it is not this branch's to change.
+5. **Win at 375 x 667, the pair.** Built: two 81 x 108 tiles. Signed: 74 x 79, as its tiles are squashed there; the brief says the faces are not squashed.
+
+## Closed by the polish pass
+- **Tiles:** ivory, green backs, painted faces, gold caps and the blocked tiles' shade remeasured off the picture; the raised tiles throw the picture's deeper shadow.
+- **Gold bridges:** bar and clasps, without the glow the picture does not have.
+- **Win:** the last pair comes together, warms and opens its rays at the signed clip's pace, the rays wider and brighter, the cloth beside them darker.
+- **Loss:** the tiles turn over row by row, as in the clip, under a mint light.
+- **Box:** cut figures, side ticks, sizes.
+- **Box, height on the screen.** Now centred on the whole screen, as signed.
 
 ## Different on purpose (a note or rule beats the picture)
 1. **Both finishes.** No "40 / 40" or "36 / 40" ring (no rings, bars or tallies in a scene). The win holds on the last pair in its rays; the loss holds on the turned stack.

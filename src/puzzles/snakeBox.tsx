@@ -27,9 +27,9 @@ const star = (cx: number, cy: number, r: number, inner = 0.5) =>
     return [round(cx + Math.cos(q) * d), round(cy + Math.sin(q) * d)] as const;
   });
 const points = (L: readonly (readonly [number, number])[]) => L.map((p) => p.join(",")).join(" ");
-/** The score's star, drawn a little flat (77 px of rise to 90 of reach), as the signed box has it. */
+/** The score's star, drawn a little flat (74 px of rise to 85 of reach), as the signed box has it. */
 const HEART = C - 54.5;
-const BIG = star(C, 0, 90, 0.49).map(([x, y]) => [x, round(HEART + y * 0.857)] as const);
+const BIG = star(C, 0, 85, 0.49).map(([x, y]) => [x, round(HEART + y * 0.87)] as const);
 const DOTS = Array.from({ length: 34 }, (_, i) => {
   const q = i * 2.399;
   const d = 22 + 116 * Math.sqrt((i + 0.5) / 34);
@@ -57,10 +57,15 @@ export function SnakeBox() {
             <stop offset="0.9" stopColor="#B04BFF" stopOpacity="0.45" />
             <stop offset="1" stopColor="#B04BFF" stopOpacity="0" />
           </radialGradient>
+          <linearGradient id="snake-box-sheen" x2="0" y2="1">
+            <stop stopColor="white" stopOpacity="0.8" />
+            <stop offset="0.42" stopColor="white" stopOpacity="0.05" />
+            <stop offset="1" stopColor="black" stopOpacity="0.18" />
+          </linearGradient>
           {ARCS.map((col, i) => (
             <radialGradient key={col} id={`snake-box-lit-${i}`}>
-              <stop offset="0.3" stopColor={col} stopOpacity="0.42" />
-              <stop offset="0.65" stopColor={col} stopOpacity="0.14" />
+              <stop offset="0.3" stopColor={col} stopOpacity="0.32" />
+              <stop offset="0.65" stopColor={col} stopOpacity="0.11" />
               <stop offset="1" stopColor={col} stopOpacity="0" />
             </radialGradient>
           ))}
@@ -80,7 +85,7 @@ export function SnakeBox() {
             <g key={i}>
               <circle cx={x} cy={y} r="24" fill={`url(#snake-box-lit-${arc})`} />
               <circle cx={x} cy={y} r="8" fill={col} />
-              <ellipse cx={x} cy={y - 2.4} rx="4.6" ry="3.2" fill="#FFFFFF" opacity="0.38" />
+              <circle cx={x} cy={y} r="8" fill="url(#snake-box-sheen)" />
             </g>
           ) : (
             <circle key={i} cx={x} cy={y} r="4.6" fill="none" stroke="#B592FF" strokeWidth="1.2" />
@@ -97,7 +102,7 @@ export function SnakeBox() {
       </svg>
       <div style={{ ...placed(0, -79, 104), color: "#35104F", lineHeight: 1, height: 44, justifyContent: "center" }}>
         <div style={{ width: 104 }}>
-          <FitText px={score.pending ? 17 : 42} style={{ fontWeight: 900, fontStyle: score.pending ? "normal" : "italic", fontVariantNumeric: "tabular-nums" }}>{score.text}</FitText>
+          <FitText px={score.pending ? 17 : 42} style={{ fontWeight: 800, transform: score.pending ? undefined : "scaleX(0.93)", fontStyle: score.pending ? "normal" : "italic", fontVariantNumeric: "tabular-nums" }}>{score.text}</FitText>
         </div>
       </div>
       {parts.slice(0, 3).map((part, i) => {
@@ -107,7 +112,7 @@ export function SnakeBox() {
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style={{ filter: `drop-shadow(0 0 4px ${at.star})` }}>
               <polygon points={points(star(9, 9.6, 8.6))} fill={at.star} />
             </svg>
-            <span style={{ marginTop: 1, fontWeight: 700, fontSize: 23, color: at.col, fontVariantNumeric: "tabular-nums", minHeight: 23, textShadow: "0 1px 3px rgba(16,4,40,0.7)" }}>{part.text}</span>
+            <span style={{ marginTop: 1, fontWeight: 700, fontSize: 24, transform: "scaleX(0.9)", color: at.col, fontVariantNumeric: "tabular-nums", minHeight: 23, textShadow: "0 1px 3px rgba(16,4,40,0.7)" }}>{part.text}</span>
             <span style={{ marginTop: 3, width: i === 1 ? 128 : 84, color: "#FFFFFF", fontWeight: 800, fontSize: 13, lineHeight: 1.05, textTransform: "uppercase" }}>{NAMES[part.name] ?? part.name}</span>
           </div>
         );

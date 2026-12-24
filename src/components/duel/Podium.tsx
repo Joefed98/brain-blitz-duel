@@ -27,7 +27,7 @@ import {
   showBanner,
   sparkBurst,
 } from "@/lib/fx/celebrations";
-import { placedOf, previousStandingOrder, shownCountFrom, shownTotal } from "@/lib/duel/resultPresentation";
+import { placedOf, previousStandingOrder, shownCountFrom, shownGain, shownTotal } from "@/lib/duel/resultPresentation";
 import { useCelebrationScope, useCelebrationsOn, useCountUpClimbs, useTapToSkip } from "@/components/fx/useCelebration";
 import { useFlipRows } from "@/components/fx/useFlipRows";
 
@@ -45,6 +45,8 @@ import { nameplateOpens } from "@/design/identity";
 import { CommentaryCaption } from "./CommentaryCaption";
 import { RoomFooter } from "./RoomFooter";
 import { isCompactRoom, youStyle } from "./Standings";
+import { ColumnHeads, ResultsHead } from "@/components/results/ResultsHead";
+import { bestOfRound, tieWord } from "@/lib/duel/resultsCopy";
 import { PodiumBlock } from "@/design/art";
 import { Button, Icon, LoadingMark } from "@/design/components";
 import { FitName } from "@/design/identity/card/FitName";
@@ -72,7 +74,7 @@ function Plinth({
   shared: boolean;
 }) {
   const inRoom = useInRoom();
-  if (!standing) return <div className="flex-1" />;
+  if (!standing) return <div className="pod-column flex-1" />;
   if (place < 1 || place > 3) return null;
   return (
     // The medal rests over the block's top edge, so the column keeps 18 px clear above it; the winner's keeps the
@@ -82,7 +84,7 @@ function Plinth({
       data-podium-place={place}
       data-pod-hero={place === 1 && celebrate ? "" : undefined}
     >
-      {place === 1 && (
+      {place === 1 && !inRoom && (
         // The winner moment: one confetti burst over the gold block (outside
         // the block's pop-in scale, so the canvas measures its full size).
         <div className="pointer-events-none absolute -inset-x-4 -top-16 bottom-0 z-10" aria-hidden="true">
@@ -118,7 +120,8 @@ function Plinth({
           </>
         }
       >
-        <Medal place={place} shared={shared} />
+        {/* In a room the card stands on the block and the medals are the table's (24 Dec 2026, the signed mockup). */}
+        {inRoom ? null : <Medal place={place} shared={shared} />}
       </PodiumBlock>
     </div>
   );
@@ -153,6 +156,9 @@ interface PodiumProps {
   celebrations?: ReactNode;
 }
 
+/** A player's step: their own place's metal, so players level on first both stand on gold. */
+const stepOf = (row: Standing | undefined, step: 2 | 3): number => (row?.position === 1 ? 1 : row && row.position < step ? row.position : step);
+
 /** The final screen for a room of three or more players. */
 export function Podium({
   rows,
@@ -179,6 +185,7 @@ export function Podium({
   const won = mine?.position === 1;
   const sharedFirst = won && rows.filter((r) => r.position === 1).length > 1;
   const cued = useRef(false);
+  const inRoom = useInRoom();
   // Celebrations (src/lib/fx/celebrations.ts): the hero beside the winner's step with a burst (and,
   // for the winner's own phone, "You win!" and the spark chime); totals count up from the round before and
   // the list slides from the previous order, a tap skipping to the final state.
@@ -205,14 +212,18 @@ export function Podium({
     const timer = window.setTimeout(() => {
       const step = root.current?.querySelector('[data-podium-step="1"]');
       if (step) {
-        podiumHero(scope, step);
-        const box = step.getBoundingClientRect();
-        sparkBurst(scope, box.right - 20, box.top - 28, { count: 44 });
+        // In a room the winner's card holds the gold step, lit by its own sweep and glow (24 Dec 2026, the signed
+        // mockup: no figure, no confetti); a friend challenge's podium keeps the hero and the burst.
+        if (!inRoom) {
+          podiumHero(scope, step);
+          const box = step.getBoundingClientRect();
+          sparkBurst(scope, box.right - 20, box.top - 28, { count: 44 });
+        }
         // The hero takes his pose: the sting on every phone (the winner's and everyone watching).
         celebrationSound("victory");
       }
       if (iWon) {
-        showBanner(scope, "You win!");
+        if (!inRoom) showBanner(scope, "You win!");
         celebrationSound("chime");
       }
     }, PODIUM_HERO_DELAY_MS);
@@ -249,37 +260,33 @@ export function Podium({
   // Rooms of 11+ (31 Oct 2026, up to 16): the top three and my own row, the rest one tap away.
   const big = isCompactRoom(rows.length);
   const podiumRows = big && !showAll ? listRows.filter((row) => row.position <= 3 || row.slot === mySlot) : listRows;
+  const best = bestOfRound(rows);
+  // The three on the steps, 1st first (tied players in the standings' own order, by seat, as the cards always were).
+  const top = [...rows].filter((r) => r.position <= 3).sort((a, b) => a.position - b.position || a.slot - b.slot).slice(0, 3);
   const sharedAt = (place: number) => rows.filter((r) => r.position === place).length > 1;
 
   return (
-    <div ref={root} className="relative flex flex-1 flex-col gap-2.5 text-left animate-phase-in" {...enter}>
-      {won ? (
-        <h1 className="text-center jz-text-display font-extrabold leading-tight text-foreground animate-word-scale-in">
-          {sharedFirst ? "Joint winner!" : "You win!"}
-        </h1>
-      ) : (
-        <h1 className="whitespace-nowrap text-center jz-text-heading font-extrabold text-foreground animate-word-scale-in">
-          You finished {ordinal(mine?.position ?? rows.length)} of {rows.length}
-        </h1>
-      )}
+    <div ref={root} className="rsx rsx-finish relative flex flex-1 flex-col text-left animate-phase-in" data-scroll="" data-in-room={inRoom ? "" : undefined} data-placings={placings ? "" : undefined} {...enter}>
+      <ResultsHead kicker={`Final results / ${rows.length} players`} title={won ? (sharedFirst ? "Joint first" : "You win!") : `You finished ${ordinal(mine?.position ?? rows.length)}`} />
 
       {celebrations}
-      {/* One identity everywhere (13 Nov 2026): the top three's full cards (rooms only; nothing elsewhere). */}
-      <PodiumCards
-        top={[...rows]
-          .filter((r) => r.position <= 3)
-          .sort((a, b) => a.position - b.position || a.slot - b.slot)
-          .slice(0, 3)
-          .map((r) => ({ slot: r.slot, name: r.name, position: r.position, look: looks.get(r.slot), left: r.status === "inactive" }))}
-      />
+      <div className="rsx-podium" data-steps={inRoom ? "" : undefined}>
       {/* The plinths repeat the list under them (and are in the order 2, 1, 3): hidden from screen readers. */}
-      <div className="flex items-end gap-2 px-1" aria-hidden="true">
-        <Plinth standing={rows.find((r) => r.position === 2)} place={2} looks={looks} celebrate={celebrate} skip={skipped} shared={sharedAt(2)} />
-        <Plinth standing={rows.find((r) => r.position === 1)} place={1} looks={looks} celebrate={celebrate} skip={skipped} shared={sharedAt(1)} />
-        <Plinth standing={rows.find((r) => r.position === 3)} place={3} looks={looks} celebrate={celebrate} skip={skipped} shared={sharedAt(3)} />
+      <div className="rsx-plinths" aria-hidden="true">
+        <Plinth standing={top[1]} place={stepOf(top[1], 2)} looks={looks} celebrate={celebrate} skip={skipped} shared={top[1] ? sharedAt(top[1].position) : false} />
+        <Plinth standing={top[0]} place={1} looks={looks} celebrate={celebrate} skip={skipped} shared={sharedAt(1)} />
+        <Plinth standing={top[2]} place={stepOf(top[2], 3)} looks={looks} celebrate={celebrate} skip={skipped} shared={top[2] ? sharedAt(top[2].position) : false} />
+      </div>
+      {/* One identity everywhere (13 Nov 2026): the top three's cards, each on its step (rooms only). */}
+      <PodiumCards
+        steps
+        mySlot={mySlot}
+        top={top.map((r) => ({ slot: r.slot, name: r.name, position: r.position, look: looks.get(r.slot), left: r.status === "inactive" }))}
+      />
       </div>
 
-      <ul className="rs-list" data-podium-list={big ? (showAll ? "all" : "top") : undefined}>
+      <ColumnHeads final label="Player" gain={placings ? "Last" : `R${roundOrder.length}`} />
+      <ul className="rs-list rsx-table" data-podium-list={big ? (showAll ? "all" : "top") : undefined}>
         {podiumRows.map((row) => {
           const isMe = row.slot === mySlot;
           // Big rooms: under the top three, a line with your place, then your row.
@@ -291,29 +298,33 @@ export function Podium({
             ) : null;
           const mark = marks.get(row.slot);
           const look = looks.get(row.slot);
+          const tie = tieWord(row, rows);
           return [
             placeLine,
-            <li key={row.slot} ref={celebrate ? rowRef(row.slot) : undefined} className="rs-row flex-col items-stretch gap-0 p-0">
+            <li key={row.slot} ref={celebrate ? rowRef(row.slot) : undefined} className="rs-row flex-col items-stretch gap-0 p-0" data-you={isMe ? "" : undefined}>
               <button
                 type="button"
                 aria-expanded={open === row.slot}
                 aria-label={`${mark?.shared ? "Joint " : ""}${ordinal(row.position)}, ${row.name}${isMe ? " (you)" : ""}${row.status === "inactive" ? ", left" : ""}: ${shownTotal(row)} ${shownTotal(row) === 1 ? "point" : "points"}. Show round scores`}
                 onClick={() => setOpen((current) => (current === row.slot ? null : row.slot))}
-                data-you={isMe ? "" : undefined}
-                style={isMe ? youStyle(look) : undefined}
+                style={youStyle(look)}
                 data-left={row.status === "inactive" ? "" : undefined}
-                className="flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left"
+                className="rsx-row rsx-final-row"
               >
                 <Medal place={row.position} shared={mark?.shared} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="flex min-w-0 flex-wrap items-center gap-1">
-                    {/* One identity everywhere (13 Nov 2026): the shared nameplate strip in the name's place. */}
-                    <span className="room-player">
-                      <RoomPlate player={plateOf(row.slot, row.name, look)} you={isMe} />
+                {/* One identity everywhere (13 Nov 2026): the shared nameplate in the name's place. */}
+                <span className="room-player">
+                  <RoomPlate player={plateOf(row.slot, row.name, look)} you={isMe} youNote={false} />
+                  {isMe || tie || row.status === "inactive" ? (
+                    <span className="rsx-note">
+                      {isMe ? <span data-results-you-tag="">You</span> : null}
+                      {tie ? <span data-tie-note="">{tie}</span> : null}
+                      {row.status === "inactive" ? <LeftTag /> : null}
                     </span>
-                    {row.status === "inactive" ? <LeftTag /> : null}
-                  </span>
-                  {mark?.note ? <span data-tie-note className="rs-sub">{mark.note}</span> : null}
+                  ) : null}
+                </span>
+                <span className="rsx-gain" data-best={best.has(row.slot) ? "" : undefined}>
+                  <span>{placings ? shownGain(row) : `+${row.roundScore}`}</span>
                 </span>
                 <AnimatedScore
                   value={shownTotal(row)}

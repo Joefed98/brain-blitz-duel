@@ -226,6 +226,13 @@ function DailyScreen() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  // The signal is back: load again without a tap (journeys audit B18, 24 Dec 2026).
+  useEffect(() => {
+    if (!statusFailed) return;
+    const again = () => void refresh();
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [statusFailed, refresh]);
 
   useEffect(() => {
     if (!status?.available || mode.kind !== "board") return;

@@ -352,7 +352,7 @@ function play(ctx: Ctx, s: BfState, L: BlockzoneLayout, from: number): void {
     each((tone, px, py, r, c, loose) => {
       // What stands over a row that is going trails light up its column, as signed, and goes on doing so as it falls.
       const over = going ? r < sill : loose;
-      if (over && !s.board[(r - 1) * BF_W + c]) trail(ctx, px, py, q, q * 1.5, TONES[tone]![0], 0.3);
+      if (over && !s.board[(r - 1) * BF_W + c]) trail(ctx, px, py, q, q * 1.8, TONES[tone]![0], 0.38);
       light(ctx, px, py, q, tone, 0.16);
     });
   }
@@ -489,6 +489,18 @@ function winFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, fr
     const turned = gold ? 1 - smooth(0, 0.4, T - (1.62 + far * 0.13 + c * 0.028)) : 0;
     return { ...(gold ? { tone: AMBER } : {}), lit: Math.max(flash, turned * 0.8, 0.35 * (r === row + 1 ? smooth(0.6, 0.9, T) * (1 - smooth(1.8, 2.4, T)) : 0)) };
   });
+  // On a completed clear, the upper beam starts as an afterimage of the
+  // cleared cells. Skip entries and stale clears from an earlier placement.
+  if (s.ended === 1 && s.clearTick >= s.endTick && s.cleared.length && row >= from && T < 1.65 && !arcadeReducedEffects()) {
+    const iceTone = 3;
+    ctx.save();
+    for (let c = 0; c < BF_W; c++) {
+      const age = T - c * 0.034;
+      ctx.globalAlpha = smooth(0, 0.18, age) * (1 - smooth(0.75, 1.3, age));
+      block(ctx, x + c * q, over, q, iceTone, 0.8);
+    }
+    ctx.restore();
+  }
   const wave = (start: number, base: number, col: string) => {
     for (let c = 0; c < BF_W; c++) {
       const t = T - start - c * 0.034;

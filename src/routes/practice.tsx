@@ -394,6 +394,7 @@ function PracticeScreen() {
   }, [stage, progressView]);
   /** Practice goals: the star line this run earned ("Silver star earned"), with the new-best moment. */
   const [earnedStar, setEarnedStar] = useState<string | null>(null);
+  const [stillSaving, setStillSaving] = useState(false);
   // Practice challenges (wave 2 C1b): the server's progress, asked again each time the list comes back.
   const serverChallenges = useServerChallenges(stage === "list");
   const [run, setRun] = useState(0);
@@ -556,6 +557,7 @@ function PracticeScreen() {
       setNewBest(false);
       setRevealBest(undefined);
       setEarnedStar(null);
+      setStillSaving(false);
       setGraded(null);
       setRevealAt(null);
       setPuzzle(null);
@@ -831,7 +833,10 @@ function PracticeScreen() {
         }
         // The device's challenge record (the list reads the server's progress, which wins wherever it has a row).
         recordPracticeGoals(puzzle.type, result.score, extra, record.best, undefined, result.classicClock);
-        if (here()) setEarnedStar(runStarLine(result.progress));
+        if (here()) {
+          setEarnedStar(runStarLine(result.progress));
+          setStillSaving(result.progress?.pending === true);
+        }
         // The challenges the server completed on this run: their moment waits for the list (never over the reveal).
         queueChallengeMoments((result as { challenges?: unknown }).challenges);
         // This device's first finished round starts its offline packs (lib/offline/packGrowth.ts), not the app's
@@ -1198,6 +1203,7 @@ function PracticeScreen() {
             personalBest={newBest}
             practiceBest={revealBest}
             starLine={earnedStar}
+            stillSaving={stillSaving}
             startedAt={startedAt}
             now={now}
             onPlayAgain={() => void (hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true))}

@@ -385,6 +385,8 @@ export const DEAL_PINS = {
   flipPreCave: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
   orbitPreRace: { texts: false },
+  /** arcade.server.ts: Orbit orbitRev 20, before the bigger craft (orbitRev 21, 24 Dec 2026). */
+  orbitPreCraft: { texts: false },
   /** arcade.server.ts: Grappler swingRev 20 and before, before the race through the jungle (swingRev 21, 22 Dec 2026). */
   swingPreRace: { texts: false },
   /** arcade.server.ts: Grappler swingRev 21, before the bigger Captain (swingRev 22, 24 Dec 2026). */

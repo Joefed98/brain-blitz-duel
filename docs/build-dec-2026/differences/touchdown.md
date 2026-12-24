@@ -55,3 +55,9 @@ open item ends with why it is open.
 ## Every finish
 
 1. ~~The header clock read a red 0 at the end of every round.~~ It holds the time left when play ended (the game's icon until the last ten seconds), and shows 0 only when time ran out, as signed.
+
+## Polish pass at both sizes
+
+- Extended the pixel plume in open flight and tapered it near the surface. Reduced motion and Battery saver keep a steady flame. The fuel-loss vapour and longer spark trails turn inward near the left edge. The crown holds steady on the low-effects path.
+- The panel has a shaded dial, a shorter sweep, less score glow and narrower tabular figures, line and button text. Its reading still follows the stored score. The face remains Archivo.
+- The pad location, three zones, lander size, debris and clock-loss pose follow the real run. The safe bottom inset remains. Wide fans behind the win stars remain omitted under the no-beams note.

@@ -90,7 +90,7 @@ const row = (
   answer: string | null,
 ): RoundResultRow => ({
   id: `${round}-${slot}`,
-  duel_id: "old",
+  duel_id: "00000000-0000-4000-8000-00000000d1d1",
   player_slot: slot,
   round_number: round,
   answer,
@@ -187,7 +187,7 @@ for (const type of REMOVED_PUZZLE_TYPES) {
 
   /* 3: the servers */
   const room = {
-    id: "old",
+    id: "00000000-0000-4000-8000-00000000d1d1",
     status: "finished",
     current_round: 2,
     phase: "result",
@@ -204,10 +204,10 @@ for (const type of REMOVED_PUZZLE_TYPES) {
   const db = {
     duels: [room],
     duel_players: [
-      { duel_id: "old", user_id: "u1", player_slot: 1, display_name: "Ana", status: "active" },
-      { duel_id: "old", user_id: "u2", player_slot: 2, display_name: "Bo", status: "active" },
+      { duel_id: "00000000-0000-4000-8000-00000000d1d1", user_id: "u1", player_slot: 1, display_name: "Ana", status: "active" },
+      { duel_id: "00000000-0000-4000-8000-00000000d1d1", user_id: "u2", player_slot: 2, display_name: "Bo", status: "active" },
     ],
-    duel_secrets: [{ duel_id: "old", puzzles_private: [{ type }, {}] }],
+    duel_secrets: [{ duel_id: "00000000-0000-4000-8000-00000000d1d1", puzzles_private: [{ type }, {}] }],
     round_results: results,
   };
   const revealed = await loadRoundReveal(stub(db), room, 1, 1).catch((error: Error) => ({
@@ -224,12 +224,12 @@ for (const type of REMOVED_PUZZLE_TYPES) {
     );
     ok(revealed.data.correctAnswer === null, `${type}: reveal server sent a correct answer`);
   }
-  const game = await loadGameReplays(stub(db), "u1", { roomId: "old" });
+  const game = await loadGameReplays(stub(db), "u1", { roomId: "00000000-0000-4000-8000-00000000d1d1" });
   ok(
     game.ok && game.data.length === 1 && game.data[0]?.round === 2,
     `${type}: game replays ${JSON.stringify(game.ok ? game.data.map((r) => r.round) : game)}`,
   );
-  const one = await loadRoundReplay(stub(db), "u1", { roomId: "old", roundNumber: 1 });
+  const one = await loadRoundReplay(stub(db), "u1", { roomId: "00000000-0000-4000-8000-00000000d1d1", roundNumber: 1 });
   ok(one.ok && one.data === null, `${type}: round replay served the deleted round`);
   ok(!canReplay(type) && makeStepper(stored, "x") === null, `${type}: a replay stepper exists`);
 

@@ -46,3 +46,9 @@ Struck items are fixed and match on the sheet. What is left says why: **sim** (w
 ## Every finish
 
 1. ~~The header clock read a red 0 at the end of every round.~~ It holds the time left when play ended (the game's icon until the last ten seconds), and shows 0 only when time ran out, as signed.
+
+## Polish pass at both sizes
+
+- The cyan tube now has an inset luminous core about half the wall width. The outer cyan edges and collar still mark the full collision wall. The saucer uses nearest-neighbour sampling through its tilt and climb, and the exhaust halo is pink.
+- Narrowed the dome score and made the two tabular figures taller and narrower in Archivo. The glyphs still differ from the signed font.
+- Gate spacing, launch height, hit radii, stored progress, shield count and the point where the climb starts still follow the run. A pass ring can cross the left edge. The signed smooth finish craft stays pixelated per the build note.

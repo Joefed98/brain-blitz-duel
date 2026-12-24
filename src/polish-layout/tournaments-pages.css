@@ -329,7 +329,7 @@ button.tn-pod-card:focus-visible {
   [data-layout="desktop"]:not([data-tab-screen]) > [data-shell-column="page"]:has(.lb-side) {
     max-width: 1120px;
   }
-  [data-layout="desktop"] .lb-page:has(> .lb-side) {
+  [data-layout="desktop"] .lb-page:has(.lb-side) {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
     align-content: start;

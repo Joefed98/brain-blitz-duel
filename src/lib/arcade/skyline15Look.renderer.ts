@@ -365,7 +365,7 @@ export function sk15Steel(ctx: Ctx, x: number, y: number, w: number): void {
 export function sk15Folded(ctx: Ctx, kind: number, x: number, y: number, w: number): void {
   if (kind !== SKYLINE_PLAN_NARROW_L && kind !== SKYLINE_PLAN_NARROW_R) return;
   const img = actionImage("skyline/fold");
-  const fw = Math.min(13, w / 3);
+  const fw = Math.min(15, w / 3);
   const left = kind === SKYLINE_PLAN_NARROW_L;
   ctx.fillStyle = "#3a1636";
   ctx.fillRect(left ? x : x + w - fw, y, fw, SK15_FLOOR);
@@ -374,6 +374,11 @@ export function sk15Folded(ctx: Ctx, kind: number, x: number, y: number, w: numb
   ctx.translate(left ? x : x + w, y);
   if (!left) ctx.scale(-1, 1);
   ctx.drawImage(img, 0, 0, img.width, img.height, 0, 0, fw, SK15_FLOOR);
+  // Highlight the outer flange and recess the seam against the cladding.
+  ctx.fillStyle = "rgba(255,233,186,.68)";
+  ctx.fillRect(0, 0, 1, SK15_FLOOR);
+  ctx.fillStyle = "rgba(37,12,39,.66)";
+  ctx.fillRect(fw - 1.5, 0, 1.5, SK15_FLOOR);
   ctx.restore();
 }
 

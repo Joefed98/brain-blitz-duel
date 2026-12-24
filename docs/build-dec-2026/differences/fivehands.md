@@ -1,13 +1,20 @@
 # Five Hands: what still differs from the signed pictures
 
-Sheets: `docs/design/build-sheets-dec-2026/fivehands/`. Most visible first. Positions are CSS px at 390 x 844 unless said. Written from the sheets `bun scripts/shots/signed-compare.ts fivehands` made on 24 December 2026: the built side is a real round, played to its end in the app.
+Sheets: `docs/design/build-sheets-dec-2026/fivehands/`. Most visible first. Positions are CSS px at 390 x 844 unless said. Updated by the polish pass of 24 December 2026 (`claude/polish-cards-dec24`) from the sheets `bun scripts/shots/signed-compare.ts fivehands` made then: the built side is a real round, played to its end in the app.
 
 ## Left to close
 1. **Box, the two chips.** Signed "Five rows 160" and "Column 1 / Full house 40", or one chip for each row that scored. The server stores one scored part, so the blue chip is "Hand points 200" and the red one is the stored count "5/5, Rows with a hand". Joe, 24 December: boxes show only the parts the server stores.
 2. **Box, result line.** Signed "Row 5 made a straight flush." and "Two rows scored in time.". Built: the loss is the signed one, from the stored count of rows. The win keeps the reveal's "185 from the rows + 30 from column 5 = 215 hand points", on two lines at 13 px and a plate 9 px taller: the server does not store which row made which hand.
-3. **Box, height on the screen.** Signed: centred on the whole screen (y 422, and y 334 at 375 x 667). Built: centred in the play area under the header, 26 px lower (28 px at 375 x 667). The shared host places it (README: "The host centres it in the play area").
-4. **First 0.4 s of a finish.** Twelve 4 px red dots spread 12 to 32 px from a point near the top centre (x 195, y 101) and fade. The app's shared effects layer draws them on the submit cue (`src/components/duel/FxLayer.tsx`).
-5. **Empty squares** are lit evenly from the top left; the picture's lighten more towards their feet (up to 15 levels in 255).
+3. **First 0.4 s of a finish.** Twelve 4 px red dots spread 12 to 32 px from a point near the top centre (x 195, y 101) and fade. The app's shared effects layer draws them on the submit cue (`src/components/duel/FxLayer.tsx`), for every game, so it is not this branch's to change.
+
+## Closed by the polish pass
+- **Grid:** the light over the chosen column and row lies over the cards as in the picture, with its gold ground and thinner glow; star tabs, row pitch and the discard pile stand at their signed places.
+- **Empty squares** lighten towards their feet, as in the picture.
+- **The pair:** corner figures at the signed size; the next cards grey towards their foot.
+- **Win:** each row flares as it lights and a glint runs along its foot; the chips stack from 2 s, a star on each finished stack.
+- **Loss:** the cards turn one at a time with a hop, their backs a cold navy.
+- **Box:** the wooden rim, its brass ring, the felt's fleck, chip colours, button figure size.
+- **Box, height on the screen.** Now centred on the whole screen, as signed.
 
 ## Different on purpose (a note or rule beats the picture)
 1. **No figures under the chip stacks** ("20 30 35 25 50 40"): no tallies in a scene, the box counts. The stacks stay as objects, one five-point chip for each five points.

@@ -56,6 +56,12 @@ export function Top500Line({ rank }: { rank: number }) {
   );
 }
 
+/** A row's edge and ring: the player's own colour (visible players only). */
+export function rowColour(row: BoardRow): CSSProperties | undefined {
+  const shown = !row.deleted && (row.isMe || !row.hidden);
+  return shown && typeof row.colour === "number" ? ({ "--you": `var(--jz-player-${Math.max(0, Math.min(31, row.colour))})` } as CSSProperties) : undefined;
+}
+
 /** A row's place: the medal art for 1st to 3rd, the number from 4th; shared places marked. */
 function Place({ rank, shared }: { rank: number; shared: boolean }) {
   return (
@@ -79,10 +85,10 @@ export function canOpenCard(row: BoardRow): boolean {
  * card read failed) or a hidden or deleted player keeps the plain disc and name (`null` here). Your own row carries the
  * band's "You" tag where the board marks you.
  */
-export function RowBand({ row, you = false }: { row: BoardRow; you?: boolean }) {
+export function RowBand({ row, you = false, ownName = false }: { row: BoardRow; you?: boolean; /** Your own band says "Sol (you)" (the leaderboards; elsewhere its "You" tag). */ ownName?: boolean }) {
   const player = rowNameplate(row);
   if (player.kind !== "card") return null;
-  return <PlayerBand player={cardPlayerFromNameplate(player)} label={player.name} you={you} breaks="natural" />;
+  return <PlayerBand player={cardPlayerFromNameplate(player)} label={ownName ? `${player.name} (you)` : player.name} you={you} breaks="natural" />;
 }
 
 /**
@@ -97,6 +103,7 @@ export function BoardRowView({
   pinned = false,
   showTime = false,
   timeLast = false,
+  ownName = false,
   sub,
   onOpen,
 }: {
@@ -106,6 +113,8 @@ export function BoardRowView({
   showTime?: boolean;
   /** The Daily's headed columns (Stage 7, PR 2): score, then time, in fixed columns under the column heading. */
   timeLast?: boolean;
+  /** RowBand's `ownName`. */
+  ownName?: boolean;
   sub?: ReactNode;
   onOpen?: ((row: BoardRow) => void) | undefined;
 }) {
@@ -121,7 +130,7 @@ export function BoardRowView({
       <span className="lb-who">
         {rowNameplate(row).kind === "card" ? (
           <span className="lb-band" data-row-band="">
-            <RowBand row={row} you={row.isMe} />
+            <RowBand row={row} you={row.isMe} ownName={ownName && row.isMe} />
           </span>
         ) : (
           <NameplateStrip player={rowNameplate(row)} label={name} fitName />
@@ -145,6 +154,7 @@ export function BoardRowView({
   return (
     <li
       className="lb-row"
+      style={rowColour(row)}
       data-board-row={row.rank}
       data-me={row.isMe ? "" : undefined}
       data-pinned={pinned ? "" : undefined}
@@ -191,6 +201,7 @@ export function BoardList({
   timeLast = false,
   footer,
   meSub,
+  ownName = false,
   label,
   onOpen,
 }: {
@@ -202,6 +213,8 @@ export function BoardList({
   timeLast?: boolean;
   footer?: ReactNode;
   meSub?: ReactNode;
+  /** RowBand's `ownName`. */
+  ownName?: boolean;
   label: string;
   onOpen?: (row: BoardRow) => void;
 }) {
@@ -217,6 +230,7 @@ export function BoardList({
               shared={sharedAt(rows, i)}
               showTime={showTime}
               timeLast={timeLast}
+              ownName={ownName}
               onOpen={onOpen}
             />
           ),
@@ -412,6 +426,7 @@ export function SlimRow({
   gapExtra,
   showTime = false,
   markYou = true,
+  ownName = false,
   onOpen,
 }: {
   row: BoardRow;
@@ -426,6 +441,8 @@ export function SlimRow({
    * drawn whole, shrunk to fit, never "…" (FitRowName; Joe's rule, 4 Dec 2026).
    */
   markYou?: boolean;
+  /** RowBand's `ownName`. */
+  ownName?: boolean;
   onOpen?: ((row: BoardRow) => void) | undefined;
 }) {
   const name = rowName(row);
@@ -440,7 +457,7 @@ export function SlimRow({
       <span className="lb-slim-who" data-row-band={band ? "" : undefined}>
         {band ? (
           <span className="lb-band">
-            <RowBand row={row} you={row.isMe && markYou} />
+            <RowBand row={row} you={row.isMe && markYou} ownName={ownName && row.isMe} />
           </span>
         ) : (
           <span className="lb-slim-name">
@@ -462,6 +479,7 @@ export function SlimRow({
   return (
     <li
       className="lb-slim"
+      style={rowColour(row)}
       data-board-row={row.rank}
       data-me={row.isMe ? "" : undefined}
       data-hidden-player={row.hidden ? "" : undefined}
@@ -506,6 +524,7 @@ export function AroundList({
   gapExtra,
   showTime = false,
   markYou = true,
+  ownName = false,
   label,
   onOpen,
 }: {
@@ -515,6 +534,8 @@ export function AroundList({
   showTime?: boolean;
   /** SlimRow's `markYou`. */
   markYou?: boolean;
+  /** RowBand's `ownName`. */
+  ownName?: boolean;
   label: string;
   onOpen?: (row: BoardRow) => void;
 }) {
@@ -530,6 +551,7 @@ export function AroundList({
             gapExtra={gapExtra}
             showTime={showTime}
             markYou={markYou}
+            ownName={ownName}
             onOpen={onOpen}
           />
         ))}
@@ -539,72 +561,65 @@ export function AroundList({
 }
 
 /**
- * A category board's head (Stage 7, PR 4; Joe's gallery, 30 Nov 2026): a band in the category's own colour (its
- * `--category-*` token, fading into the page: one colour, never a rainbow), "Logic · this season", and, where `lead` is
- * given, the #1 player's full card with "1st in Logic · 1,912" under it, a tap opening it like any row. A hidden #1 shows
- * "Hidden player" on a plain strip and no card. Shown above the board opened on you in place of the small top 3; on the
- * top view (the full-card podium below) it carries the colour and title only, so nobody is drawn twice.
+ * A category board's head (Stage 7, PR 4; the signed layout of 24 Dec 2026): a panel edged in the category's own colour
+ * (its `--category-*` token), "Top Logic players" and, where `lead` is given, the #1 player's card band with "1st in
+ * Logic" under the name and the rating on the right, a tap opening their card like any row. A hidden #1 shows "Hidden
+ * player" and no card. Shown above the board opened on you in place of the small top 3; on the top view (the full-card
+ * podium below) it carries the title only, so nobody is drawn twice.
  */
 export function CategoryLead({
   category,
   label,
-  periodLabel,
   lead,
   onOpen,
 }: {
   category: string;
   label: string;
-  periodLabel: string;
-  /** The board's #1 (the opened-on-you read's first top row); null for the title band alone. */
+  /** The board's #1 (the opened-on-you read's first top row); null for the title alone. */
   lead: BoardRow | null;
   onOpen?: ((row: BoardRow) => void) | undefined;
 }) {
   const style = { "--lb-cat": `var(--category-${category})` } as CSSProperties;
   const first = lead && lead.rank === 1 ? lead : null;
   const name = first ? rowName(first) : "";
-  const caption = first ? `1st in ${label} · ${first.value.toLocaleString("en-GB")}` : "";
-  const card =
-    first && first.card && canOpenCard(first) ? (
-      <PlayerCard
-        look={nameplateLook(first.card)}
-        name={first.name!}
-        playerNumber={first.playerNumber}
-        title={titleName(first.card.title)}
-        badges={first.card.badges}
-        label={`${name}’s card`}
-        fitName
-      />
-    ) : first ? (
-      <span className="lb-podium-plain" data-hidden-player={first.hidden ? "" : undefined}>
-        <NameplateStrip player={rowNameplate(first)} label={name} fitName />
+  const card = first ? (
+    <>
+      {rowNameplate(first).kind === "card" ? (
+        <span className="lb-band">
+          <RowBand row={first} />
+        </span>
+      ) : (
+        <span className="lb-catlead-plain">
+          <RowChip row={first} />
+          <span className="lb-slim-name">
+            <FitRowName name={name} tier={null} />
+          </span>
+        </span>
+      )}
+      <span className="lb-catlead-caption" data-category-caption>
+        {`1st in ${label}`}
       </span>
-    ) : null;
+      <span className="lb-value">{first.value.toLocaleString("en-GB")}</span>
+    </>
+  ) : null;
   return (
-    <section className="lb-catlead" style={style} data-category-lead={category} aria-label={`${label} board`}>
-      <p className="lb-catlead-title">
-        <span className="lb-catlead-dot" aria-hidden="true" />
-        {`${label} · ${periodLabel.toLowerCase()}`}
-      </p>
+    <section className="lb-catlead" style={style} data-category-lead={category} data-title-only={first ? undefined : ""} aria-label={`${label} board`}>
+      <p className="lb-catlead-title">{`Top ${label} players`}</p>
       {first ? (
-        <div className="lb-catlead-first" data-category-first data-hidden-player={first.hidden ? "" : undefined}>
+        <div className="lb-catlead-first" data-category-first data-hidden-player={first.hidden ? "" : undefined} style={rowColour(first)}>
           {onOpen && canOpenCard(first) ? (
             <button
               type="button"
-              className="lb-podium-card press"
-              data-names=""
-              data-skin-off=""
+              className="lb-catlead-card press"
               onClick={() => onOpen(first)}
-              aria-label={`1st in ${label}, ${name}. Open card`}
+              aria-label={`1st in ${label}, ${name}, ${first.value.toLocaleString("en-GB")}. Open card`}
               data-open-card
             >
               {card}
             </button>
           ) : (
-            <div className="lb-podium-card">{card}</div>
+            <div className="lb-catlead-card">{card}</div>
           )}
-          <p className="lb-catlead-caption" data-category-caption>
-            {caption}
-          </p>
         </div>
       ) : null}
     </section>
@@ -635,7 +650,7 @@ export function TopThree({ rows, onOpen }: { rows: readonly BoardRow[]; onOpen?:
         );
         const label = `${ordinal(row.rank)}${shared ? " (shared)" : ""}, ${name}, ${row.value.toLocaleString("en-GB")}`;
         return (
-          <li key={`${row.rank}-${i}`} className="lb-top3-item" data-me={row.isMe ? "" : undefined} data-hidden-player={row.hidden ? "" : undefined}>
+          <li key={`${row.rank}-${i}`} className="lb-top3-item" style={rowColour(row)} data-me={row.isMe ? "" : undefined} data-hidden-player={row.hidden ? "" : undefined}>
             {onOpen && canOpenCard(row) ? (
               <button type="button" className="lb-top3-in press" onClick={() => onOpen(row)} aria-label={`${label}. Open card`} data-open-card>
                 {inner}

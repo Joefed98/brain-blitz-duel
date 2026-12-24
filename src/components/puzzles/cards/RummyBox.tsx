@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { rummyEndedGroups } from "@/lib/arcade/cards/rummySigned.renderer";
-import { paintSignedFace } from "@/lib/arcade/cards/signedDeck.renderer";
+import { paintSignedStanding } from "@/lib/arcade/cards/signedDeck.renderer";
 import { BoxFrame, FitText, opening, useOpened } from "./boxText";
 
 const W = 336;
@@ -18,42 +18,45 @@ const GOLD = "#FFD06B";
 
 const TRAY = "M0 113L60 79L133 76L162 68H324L336 78.5V263L318 280.5H19L0 262Z";
 
-/** The dial's figures: gold strokes with their corners cut, each in a box 26 wide and 46 tall. */
+/** The dial's figures: gold strokes coming to a point at head and foot, each in a box 26 wide and 46 tall. */
 const FIGURES = [
-  "M0 11L8 0H18L26 11V35L18 46H8L0 35Z",
+  "M0 11L13 0L26 11V35L13 46L0 35Z",
   "M4 9L14 0V46",
-  "M0 13V8L8 0H18L26 8V16L0 41V46H26",
-  "M0 9L8 0H18L26 9V16L18 22H9M18 22L26 28V37L18 46H8L0 37",
+  "M0 13V8L13 0L26 8V16L0 41V46H26",
+  "M0 9L13 0L26 9V16L18 22H9M18 22L26 28V37L13 46L0 37",
   "M20 46V0L0 31H27",
-  "M26 0H2V20H17L26 28V37L18 46H8L0 38",
-  "M25 8L18 0H8L0 9V37L8 46H18L26 37V28L18 20H8L0 27",
+  "M26 0H2V20H17L26 28V37L13 46L0 38",
+  "M25 8L13 0L0 9V37L13 46L26 37V28L18 20H8L0 27",
   "M0 0H26L10 46",
-  "M8 0H18L26 7V16L18 22H8L0 16V7ZM8 22L0 29V38L8 46H18L26 38V29L18 22",
-  "M26 19L18 26H8L0 18V8L8 0H18L26 8V37L18 46H8L1 39",
+  "M13 0L26 8V15L18 22H8L0 15V8ZM8 22L0 29V37L13 46L26 37V29L18 22",
+  "M26 19L18 26H8L0 18V8L13 0L26 8V37L13 46L1 39",
 ] as const;
 
-const CW = 58;
+/** The figures' size on the dial. */
+const FIT = 0.89;
+
 const CH = 124;
-const faces = new Map<number, string>();
+const faces = new Map<string, string>();
 /** A card's face from the signed deck as a picture, painted once. */
-function faceOf(card: number): string {
-  const known = faces.get(card);
+function faceOf(card: number, w: number, row: number): string {
+  const key = `${card}-${w}`;
+  const known = faces.get(key);
   if (known !== undefined) return known;
   const c = document.createElement("canvas");
-  c.width = CW * 3;
+  c.width = w * 3;
   c.height = CH * 3;
   const ctx = c.getContext("2d");
   if (!ctx) return "";
   ctx.scale(3, 3);
-  paintSignedFace(ctx, card, CW, CH, 0.3);
+  paintSignedStanding(ctx, card, w, CH, row);
   const url = c.toDataURL("image/webp", 0.92);
-  faces.set(card, url);
+  faces.set(key, url);
   return url;
 }
 
 const WELLS = [
-  { top: 77, ledge: 90.5, card: 0, sag: 9, lean: 9.5 },
-  { top: 146, ledge: 190.5, card: 138, sag: 5, lean: 6.5 },
+  { top: 77, ledge: 90.5, card: 0, sag: 10.5, lean: 11, w: 57, row: 22.3, step: 41 },
+  { top: 146, ledge: 190.5, card: 136, sag: 6.5, lean: 7, w: 46, row: 14.3, step: 33.5 },
 ] as const;
 
 /** The grain: long, slightly wavering lines, one path. */
@@ -63,13 +66,13 @@ const GRAIN = Array.from({ length: 58 }, (_, i) => {
   return `M0 ${y}C${90 + d * 9} ${y + d} ${190 - d * 12} ${y - d * 1.3} 336 ${y + d * 0.7}`;
 }).join("");
 /** The darker streaks between them, each its own place and length. */
-const KNOTS = Array.from({ length: 74 }, (_, i) => {
+const KNOTS = Array.from({ length: 150 }, (_, i) => {
   const y = 70 + ((i * 37.7) % 211);
   const x = ((i * 91.3) % 380) - 40;
-  const long = 30 + ((i * 53) % 90);
+  const long = 40 + ((i * 53) % 130);
   return `M${x.toFixed(1)} ${y.toFixed(1)}q${(long / 2).toFixed(1)} ${((i % 5) - 2) * 0.9} ${long} ${((i % 3) - 1) * 0.8}`;
 }).join("");
-const SPECKS = Array.from({ length: 60 }, (_, i) => {
+const SPECKS = Array.from({ length: 170 }, (_, i) => {
   const x = 153 + ((i * 47.3) % 168);
   const y = (i % 2 ? 80 : 149) + ((i * 13.7) % 84) * 0.9;
   return `M${x.toFixed(1)} ${y.toFixed(1)}l.9 .7`;
@@ -99,7 +102,7 @@ function Fan({
   delay: number;
 }) {
   const n = cards.length;
-  const step = n < 2 ? 0 : Math.min(42.5, 104 / (n - 1));
+  const step = n < 2 ? 0 : Math.min(well.step, 105 / (n - 1));
   return (
     <g style={opening(open, still, "translateY(70px)", "translateY(0)", 560, delay)}>
       {cards.map((card, i) => {
@@ -109,10 +112,10 @@ function Fan({
         return (
           <image
             key={card}
-            href={faceOf(card)}
-            x={x - CW / 2}
+            href={faceOf(card, well.w, well.row)}
+            x={x - well.w / 2}
             y={y}
-            width={CW}
+            width={well.w}
             height={CH}
             transform={`rotate(${u * well.lean} ${x} ${y + 64})`}
             filter="url(#rmy-small)"
@@ -158,8 +161,9 @@ export function RummyBox() {
         </linearGradient>
         <linearGradient id="rmy-dial" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#5A2511" />
-          <stop offset="0.45" stopColor="#8C4322" />
-          <stop offset="1" stopColor="#4C1D0D" />
+          <stop offset="0.5" stopColor="#7C3A1D" />
+          <stop offset="0.85" stopColor="#8C4624" />
+          <stop offset="1" stopColor="#6B3018" />
         </linearGradient>
         <linearGradient id="rmy-brass" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#A86A2A" />
@@ -218,8 +222,8 @@ export function RummyBox() {
         />
         <path d={TRAY} fill="url(#rmy-wood)" stroke="#E0AE62" strokeWidth={1.5} />
       </g>
-      <g clipPath="url(#rmy-tray)" stroke="#260C04" strokeOpacity={0.5}>
-        <path d={KNOTS} strokeWidth={1.9} strokeLinecap="round" fill="none" />
+      <g clipPath="url(#rmy-tray)" stroke="#260C04" strokeOpacity={0.42}>
+        <path d={KNOTS} strokeWidth={1.1} strokeLinecap="round" fill="none" />
       </g>
       <path
         d={GRAIN}
@@ -242,13 +246,13 @@ export function RummyBox() {
           strokeWidth={1}
         />
       ))}
-      <path d={SPECKS} stroke="#CDEFDD" strokeOpacity={0.3} strokeWidth={0.7} />
+      <path d={SPECKS} stroke="#CDEFDD" strokeOpacity={0.42} strokeWidth={0.7} />
 
       <g filter="url(#rmy-small)">
         <circle
           cx={73.5}
-          cy={125.5}
-          r={73}
+          cy={126.2}
+          r={72.6}
           fill="url(#rmy-dial)"
           stroke="#E4B268"
           strokeWidth={1.7}
@@ -260,7 +264,7 @@ export function RummyBox() {
           strokeOpacity={0.42}
           strokeWidth={0.9}
         />
-        <circle cx={73.5} cy={125.5} r={66.3} fill="none" stroke="#F0C67C" strokeWidth={0.9} />
+        <circle cx={73.5} cy={126.2} r={66} fill="none" stroke="#F0C67C" strokeWidth={0.9} />
       </g>
       <path
         d="M59.5 80L73.5 73.8L87.5 80L73.5 86.2ZM59.5 162.3L73.5 156L87.5 162.3L73.5 168.6Z"
@@ -270,17 +274,26 @@ export function RummyBox() {
         <g
           fill="none"
           strokeLinejoin="miter"
-          transform={`translate(${73.5 - (figures.length * 37 - 11) / 2} 97.3)`}
+          transform={`translate(${73.5 - ((figures.length * 38.5 - 12.5) * FIT) / 2} ${120.4 - 23 * FIT}) scale(${FIT})`}
         >
           {figures.map((d, i) => (
-            <g key={i} transform={`translate(${i * 37} 0)`}>
-              <path d={FIGURES[d]} stroke="#2C1006" strokeWidth={9.6} strokeLinecap="square" />
+            <g key={i} transform={`translate(${i * 38.5} 0)`}>
+              <path d={FIGURES[d]} stroke="#2C1006" strokeWidth={11} strokeLinecap="square" />
               <path
                 d={FIGURES[d]}
                 stroke="url(#rmy-figure)"
-                strokeWidth={7}
+                strokeWidth={8.6}
                 strokeLinecap="square"
               />
+              {/* The cut: fine facets across each stroke, and the ridge they meet at. */}
+              <path
+                d={FIGURES[d]}
+                stroke="#B9813A"
+                strokeOpacity={0.3}
+                strokeWidth={8.6}
+                strokeDasharray="11 13"
+              />
+              <path d={FIGURES[d]} stroke="#FFF9E2" strokeOpacity={0.5} strokeWidth={0.7} />
             </g>
           ))}
         </g>
@@ -315,7 +328,7 @@ export function RummyBox() {
                 width={178}
                 height={32}
                 rx={1.5}
-                fill="#41190D"
+                fill="#412013"
                 stroke="#7E4A1E"
                 strokeWidth={0.8}
               />
@@ -428,7 +441,7 @@ export function RummyBox() {
           strokeWidth={1}
           filter="url(#rmy-small)"
         />
-        <FitText x={169} y={317.5} max={170} size={17} text={box.button.label} fill="#2A1206" />
+        <FitText x={169} y={316.8} max={170} size={18} text={box.button.label} fill="#2A1206" />
       </g>
     </BoxFrame>
   );

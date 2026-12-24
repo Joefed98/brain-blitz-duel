@@ -122,6 +122,8 @@ interface AnswerRevealProps {
   practiceBest?: number | null | undefined;
   /** Practice goals: the star this run earned ("Silver star earned"), shown with the new-best moment. */
   starLine?: string | null;
+  /** Practice: the run is stored and not yet counted towards stars and bests (progress.pending). */
+  stillSaving?: boolean;
   /**
    * Celebrations' hero run on a round score of HERO_RUN_SCORE or more (once per round); false for a
    * reveal reopened from a results list (the daily's AsyncResults).
@@ -658,7 +660,8 @@ const REVEAL_SHOWS_PARTS: ReadonlySet<string> = new Set<string>();
  * figure fail (puzzle-finish-check proves every puzzle has one).
  */
 export function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string, achieved?: Achieved | null): string {
-  if (type && FINISH_ONLY_TYPES.has(type)) return score === null ? "Scoring…" : "Finished";
+  // A score of 0 says what was done instead ("0 of 25 clays hit"; journeys audit B24, 24 Dec 2026: never "Finished").
+  if (type && FINISH_ONLY_TYPES.has(type)) return score === null ? "Scoring…" : score === 0 && achieved ? achievedText(achieved) : "Finished";
   if (score === null && !correct) return "Scoring…";
   if (correct) {
     const used = Math.max(0, limitMs - (msRemaining ?? 0));
@@ -807,7 +810,7 @@ function useShortReveal(): boolean {
  * (Easy, Classic, Hard) landing with the kit's "stars" (the one just earned among them: "Star earned"), and the
  * new-best badge with the kit's "newBest". Rooms show neither (their bests and stars are practice's).
  */
-function RevealPayoff({ type, level, personalBest, starLine }: { type: string; level: unknown; personalBest: boolean; starLine: string | null }) {
+function RevealPayoff({ type, level, personalBest, starLine, stillSaving }: { type: string; level: unknown; personalBest: boolean; starLine: string | null; stillSaving: boolean }) {
   const [stars, setStars] = useState<number | null>(null);
   useEffect(() => {
     // Read once the server's answer for this run has been counted (as the best line beside it).
@@ -825,6 +828,7 @@ function RevealPayoff({ type, level, personalBest, starLine }: { type: string; l
     <div data-reveal-payoff className="reveal-payoff shrink-0">
       <FxStars earned={stars} total={3} label={`${stars} of 3 stars for this game`} />
       {starLine ? <span data-reveal-star-earned className="reveal-payoff-note">Star earned</span> : null}
+      {stillSaving ? <span data-reveal-still-saving className="reveal-payoff-note">Still saving this run</span> : null}
       {personalBest ? <FxNewBest /> : null}
     </div>
   );
@@ -944,6 +948,7 @@ function LiveAnswerReveal({
   personalBest,
   practiceBest,
   starLine = null,
+  stillSaving = false,
   heroRun: heroRunAllowed = true,
   startedAt,
   now,
@@ -1259,7 +1264,7 @@ function LiveAnswerReveal({
   // reveal draws them in its score band).
   const payoff =
     practice && myScore !== null && answersReady ? (
-      <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} />
+      <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} stillSaving={stillSaving} />
     ) : null;
   return (
     <div ref={revealRoot} data-skin="room" data-answer-reveal {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in">
