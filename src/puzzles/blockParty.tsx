@@ -41,7 +41,7 @@ function IntroExample() {
   );
 }
 
-function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   if (puzzle.type !== "blockparty") return null;
   return (
     <BlockPartyPuzzle
@@ -51,6 +51,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
       locked={locked}
       onSubmit={onSubmit}
       onDraftAnswer={onDraftAnswer}
+      stateKey={stateKey}
     />
   );
 }

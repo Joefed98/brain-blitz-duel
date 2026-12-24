@@ -1,5 +1,5 @@
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   BlockArtDefs,
@@ -15,6 +15,7 @@ import {
   PieceArt,
   sweepDelay,
 } from "@/components/puzzles/pattern/blockPartyArt";
+import { useStageState } from "@/lib/duel/stageState";
 import { gameFx, releaseGameFx } from "@/lib/fx/kit";
 import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 
@@ -263,6 +264,8 @@ interface BlockPartyPuzzleProps {
   onSubmit: (answer: string) => void;
   /** The answer as it stands, for the room's time-out (a reveal that arrives before this stage locks in). */
   onDraftAnswer?: ((answer: string) => void) | undefined;
+  /** The round's key: the board is kept under it (stageState.ts), so a re-mount or a reload goes on with it. */
+  stateKey?: string | undefined;
 }
 
 /**
@@ -281,7 +284,10 @@ export function BlockPartyPuzzle({
   locked,
   onSubmit,
   onDraftAnswer,
+  stateKey,
 }: BlockPartyPuzzleProps) {
+  const ownKey = useId();
+  const keep = stateKey ?? `blockparty-${ownKey}`;
   const reduced = usePrefersReducedMotion();
   // blockRev 1 (depth batch 4): the 7×7 board, sixteen pegs and nine pieces (a Plus for the Dot).
   const geo = blockGeometry(puzzle);
@@ -299,20 +305,20 @@ export function BlockPartyPuzzle({
   const [traySize, setTraySize] = useState({ width: 348, height: 234 });
   const [actionsH, setActionsH] = useState(0);
   const readSizes = useRef<(() => void) | null>(null);
-  const [placed, setPlaced] = useState<BlockPlacement[]>([]);
-  const [history, setHistory] = useState<BlockPlacement[][]>([]);
+  const [placed, setPlaced] = useStageState<BlockPlacement[]>(keep, "blockPlaced", () => []);
+  const [history, setHistory] = useStageState<BlockPlacement[][]>(keep, "blockHistory", () => []);
   // The redesign's big figure (14 Dec 2026; display only, nothing is graded from it): legal drops against par, the
   // tray's piece count (each piece placed once). Undo gives a drop back; Reset and taking a piece off count nothing.
-  const [moves, setMoves] = useState(0);
+  const [moves, setMoves] = useStageState(keep, "blockMoves", () => 0);
   const movesRef = useRef(0);
   movesRef.current = moves;
-  const [moveHistory, setMoveHistory] = useState<number[]>([]);
+  const [moveHistory, setMoveHistory] = useStageState<number[]>(keep, "blockMoveHistory", () => []);
   const [finish, setFinish] = useState<BlockFinish | null>(null);
   // Inside a round's layout the frame plays the win on the board (useBoardFinish below), so the solve moment's own
   // shine is left to it; elsewhere (an intro demo) the solve moment shines as before.
   const [framed, setFramed] = useState(false);
-  const [illegal, setIllegal] = useState(0);
-  const [pose, setPose] = useState<Record<number, { rot: number; flip: boolean }>>({});
+  const [illegal, setIllegal] = useStageState(keep, "blockIllegal", () => 0);
+  const [pose, setPose] = useStageState<Record<number, { rot: number; flip: boolean }>>(keep, "blockPose", () => ({}));
   // A single tap's turn, held back for the double-tap window: the pose the piece shows until then.
   const [held, setHeld] = useState<{ piece: number; pose: { rot: number; flip: boolean } } | null>(null);
   const heldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
