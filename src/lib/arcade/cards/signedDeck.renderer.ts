@@ -108,13 +108,15 @@ export function signedCached(
     }
     cache.set(full, canvas);
   }
-  ctx.drawImage(
-    canvas as CanvasImageSource,
-    x - pad,
-    y - pad,
-    canvas.width / scale,
-    canvas.height / scale,
-  );
+  // Laid on whole device pixels while it stands square, so its lines stay as crisp as they were painted.
+  let dx = x - pad;
+  let dy = y - pad;
+  const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
+  if (m && m.b === 0 && m.c === 0 && Math.abs(m.a - scale) < 1e-6 && m.d === m.a) {
+    dx = (Math.round(m.a * dx + m.e) - m.e) / m.a;
+    dy = (Math.round(m.d * dy + m.f) - m.f) / m.d;
+  }
+  ctx.drawImage(canvas as CanvasImageSource, dx, dy, canvas.width / scale, canvas.height / scale);
 }
 
 /* ================================ Card faces ================================ */
@@ -379,8 +381,8 @@ const COURT = {
   goldLo: "#A86F16",
   paper: "#FAF0DA",
   skin: "#FBE6CF",
-  hair: "#2A2430",
-  strand: "#B88B45",
+  hair: "#26282B",
+  strand: "#A58D58",
   cream: "#F6E2AE",
   leaf: "#2F7D62",
   steel: "#B9C6D2",
@@ -483,11 +485,11 @@ function courtTop(ctx: CanvasRenderingContext2D, rank: number, robe: string, rob
   ctx.closePath();
   inked(ctx, COURT.hair, 1.2);
   ctx.strokeStyle = COURT.strand;
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 3; i++) {
+  ctx.lineWidth = 1.3;
+  for (let i = 0; i < 4; i++) {
     ctx.beginPath();
-    ctx.moveTo(59 + i * 4, 44);
-    ctx.quadraticCurveTo(64 + i * 4, 62, 62 + i * 4, rank === 11 ? 66 : 86);
+    ctx.moveTo(58.5 + i * 3.2, 41 + i);
+    ctx.quadraticCurveTo(63.5 + i * 3.2, 60, 61 + i * 3.2, rank === 11 ? 67 - i * 2 : 86);
     ctx.stroke();
   }
   // The head: a profile looking left.
@@ -532,25 +534,19 @@ function courtTop(ctx: CanvasRenderingContext2D, rank: number, robe: string, rob
     ctx.fillStyle = COURT.gold;
     ctx.fill();
   }
-  if (rank === 13) {
-    // The beard, to the collar.
+  if (rank === 11) {
+    // A fringe under the cap.
     ctx.beginPath();
-    ctx.moveTo(33, 62);
-    ctx.quadraticCurveTo(39, 60, 43, 66);
-    ctx.quadraticCurveTo(49, 60, 54, 50);
-    ctx.lineTo(59, 52);
-    ctx.quadraticCurveTo(60, 78, 48, 98);
-    ctx.quadraticCurveTo(34, 88, 34, 70);
+    ctx.moveTo(36, 36);
+    ctx.lineTo(60, 36);
+    ctx.lineTo(59, 45);
+    ctx.lineTo(54, 41);
+    ctx.lineTo(51, 53);
+    ctx.lineTo(47, 41);
+    ctx.lineTo(41, 44);
     ctx.closePath();
-    inked(ctx, COURT.hair, 1.1);
-    ctx.strokeStyle = COURT.strand;
-    ctx.lineWidth = 0.9;
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(41 + i * 5, 68);
-      ctx.quadraticCurveTo(42 + i * 4, 80, 45 + i * 2, 90);
-      ctx.stroke();
-    }
+    ctx.fillStyle = "#6E6140";
+    ctx.fill();
   }
   if (rank === 11) {
     // The cap, its gold band and a white feather.
@@ -625,6 +621,27 @@ function courtTop(ctx: CanvasRenderingContext2D, rank: number, robe: string, rob
   }
 }
 
+/** The King's beard, over his collar. */
+function courtBeard(ctx: CanvasRenderingContext2D): void {
+  ctx.beginPath();
+  ctx.moveTo(33, 62);
+  ctx.quadraticCurveTo(39, 60, 43, 66);
+  ctx.quadraticCurveTo(49, 60, 54, 50);
+  ctx.lineTo(59, 52);
+  ctx.quadraticCurveTo(60, 78, 48, 98);
+  ctx.quadraticCurveTo(34, 88, 34, 70);
+  ctx.closePath();
+  inked(ctx, COURT.hair, 1.1);
+  ctx.strokeStyle = COURT.strand;
+  ctx.lineWidth = 0.9;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(41 + i * 5, 68);
+    ctx.quadraticCurveTo(42 + i * 4, 80, 45 + i * 2, 90);
+    ctx.stroke();
+  }
+}
+
 /** The robes: a dark shoulder with the suit colour over it, gold braces and the gem at the neck. */
 function courtRobe(
   ctx: CanvasRenderingContext2D,
@@ -634,8 +651,7 @@ function courtRobe(
 ): void {
   ctx.beginPath();
   ctx.ellipse(50, 118, 46, 39, 0, Math.PI, 0);
-  ctx.closePath();
-  inked(ctx, robe, 1.6);
+  inked(ctx, robe, 2.4);
   // The shoulder's shadow and its stitching.
   ctx.save();
   ctx.clip();
@@ -648,10 +664,15 @@ function courtRobe(
   ctx.fillRect(38, 76, 24, 20);
   ctx.strokeStyle = COURT.gold;
   ctx.lineWidth = 1.2;
-  for (const x of [73, 79, 85]) {
+  for (const [x, y, tall] of [
+    [71, 93, 13],
+    [76, 91, 19],
+    [81, 95, 17],
+    [86, 101, 13],
+  ] as const) {
     ctx.beginPath();
-    ctx.moveTo(x, 94);
-    ctx.quadraticCurveTo(x + 2, 108, x - 1, 120);
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + 3, y + tall * 0.35, x - 2, y + tall * 0.6, x + 2.5, y + tall);
     ctx.stroke();
   }
   ctx.restore();
@@ -670,7 +691,10 @@ function courtRobe(
   }
   if (rank !== 11) {
     dot(ctx, 50, 90, 3.2);
-    inked(ctx, "#DCE9EC", 1);
+    inked(ctx, robe, 1);
+    dot(ctx, 50, 90, 1.5);
+    ctx.fillStyle = "#DCE9EC";
+    ctx.fill();
   }
 }
 
@@ -702,10 +726,14 @@ export function signedCourt(
       ctx.translate(CW, CH);
       ctx.rotate(Math.PI);
     }
-    courtRobe(ctx, robe, robeLo, rank);
     courtTop(ctx, rank, robe, robeLo);
+    courtRobe(ctx, robe, robeLo, rank);
+    if (rank === 13) courtBeard(ctx);
     ctx.restore();
   }
+  // Where the two halves meet, closed.
+  ctx.fillStyle = robe;
+  ctx.fillRect(9, 117.2, 82, 1.6);
   // The sash across both, and the suit's seal over the middle.
   ctx.save();
   ctx.translate(50, 118);
@@ -939,15 +967,26 @@ export function drawSignedCard(
   });
   if (look.shade) {
     // Multiplied, so the ink and the courts' colours stay readable under the khaki.
-    const g = ctx.createLinearGradient(0, y, w * 0.18, y + h);
-    g.addColorStop(0, "rgb(200,196,174)");
-    g.addColorStop(0.45, "rgb(143,141,117)");
-    g.addColorStop(1, "rgb(82,88,70)");
     ctx.save();
     ctx.globalCompositeOperation = "multiply";
     ctx.globalAlpha *= look.shade;
-    ctx.fillStyle = g;
     roundRect(ctx, x, y, w, h, w * CARD_R);
+    // Two falls of light: a slow one down the card, darkest at its foot, and one off to its right.
+    const down = ctx.createLinearGradient(0, y, 0, y + h);
+    down.addColorStop(0, "rgb(190,190,164)");
+    down.addColorStop(0.27, "rgb(180,179,152)");
+    down.addColorStop(0.55, "rgb(162,160,132)");
+    down.addColorStop(0.82, "rgb(101,106,85)");
+    down.addColorStop(1, "rgb(54,65,50)");
+    ctx.fillStyle = down;
+    ctx.fill();
+    const side = ctx.createLinearGradient(x, 0, x + w, 0);
+    side.addColorStop(0, "rgb(255,255,255)");
+    side.addColorStop(0.26, "rgb(249,250,250)");
+    side.addColorStop(0.49, "rgb(224,223,218)");
+    side.addColorStop(0.74, "rgb(184,184,176)");
+    side.addColorStop(1, "rgb(118,126,120)");
+    ctx.fillStyle = side;
     ctx.fill();
     ctx.restore();
   }
