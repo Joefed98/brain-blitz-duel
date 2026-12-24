@@ -71,7 +71,7 @@ for (let i = 0; i < 120 && !up; i++) {
   if (!up) await Bun.sleep(250);
 }
 const stop = async () => {
-  app.kill();
+  app.kill("SIGKILL"); // it ignores a plain stop while pages hold connections, and was left running
   gate.stop(true);
   await realtime.stop();
   await rest.stop();

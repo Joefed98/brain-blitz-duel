@@ -87,6 +87,27 @@ If somebody finishes as your standings come up, "Fast Freya finished" lies over 
 
 ![Strip over the line](room-playthrough/6-finished-strip.jpg)
 
+## After the fixes
+
+The four rooms were played again on new deals with fixes 1 to 6 and the batch as it then stood; rooms 2 and 4 once more with 2b.
+
+| Finding | Before | After |
+|---|---|---|
+| 1 | an old screen came back 8 times in 24 rounds | none in 24 rounds |
+| 2 | "1st +0" | "2nd +0" (picture below) |
+| 2b | "All square", Ali on both sides | "You lead Bo by 1", 1 to 0, both names right (picture below) |
+| 3 | stuck on frame 1 for the 15 s watched | plays to its last move, then closes itself (same finished round on the room screen's test harness; also seen running in the room of 16) |
+| 4 | 13 of 16 listed | all 16 (picture below) |
+| 5 | no board | the board is there and moves (`replay-board-check`, a Topsy-Turvy round as dealt now; no re-run room dealt one) |
+| 6 | the strip over the first line | never over them in 45 reads of the live standings, against 6 of 35 before |
+
+![2nd +0](room-playthrough/after-2-last-round-place.jpg)
+![You lead Bo by 1](room-playthrough/after-2b-standings.jpg)
+![All 16 on the TV](room-playthrough/after-4-tv-sixteen.jpg)
+![The board in the replay](room-playthrough/after-5-topsy-replay.jpg)
+
+Fix 1 was played alone in a room of 4 first. The others were played together, not one room per fix.
+
 ## For Joe to decide (rules or wording, left alone)
 
 ### 7. When someone leaves, everyone's earlier Placings points change
