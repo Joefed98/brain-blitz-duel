@@ -17,6 +17,21 @@ export const ROUND_END_MARQUEE_MS = 1_600;
  */
 export const ARCADE_END_HOLD_MAX_MS = ARCADE_PHASE_SLACK_MS + ARCADE_LATE_RUN_MS - 1_000;
 
-/** Where a room's reveal phase has already begun, the least the box and then the answer reveal are given. */
+/** Reduced motion: how long the finish's settled last frame stands before the box. */
+export const ROUND_END_STILL_MS = 1_200;
+
+/** The box's arrival, then its counts (the score first, each part after it), ms from when the score is there to count. */
+export const BOX_ARRIVE_MS = 350;
+export const BOX_SCORE_MS = 700;
+export const BOX_PART_MS = 320;
+export const BOX_PART_STAGGER_MS = 110;
+
+/** A room moves on for everyone, so its box leaves by itself: this long after its score landed, once the reveal has begun. */
+export const ROOM_BOX_MS = 2_600;
+/** While other players are still playing it waits longer for its button, then gives way to the live standings. */
+export const ROOM_BOX_WAIT_MS = 6_000;
+/** The least a box is up in a room, and the least the answer reveal is left. */
 export const ROOM_BOX_MIN_MS = 1_400;
-export const ROOM_REVEAL_MIN_MS = 3_600;
+export const ROOM_REVEAL_MIN_MS = 3_000;
+/** Whatever is on screen, the answer reveal shows with this much of its phase left. */
+export const ROOM_LAST_CALL_MS = 2_000;

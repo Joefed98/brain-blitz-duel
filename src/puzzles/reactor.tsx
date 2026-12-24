@@ -41,6 +41,7 @@ import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** The world the reveal, the intro and the demo draw at (the stage draws at its own slot's size). */
 export const RC_WORLD_W = 390;
@@ -203,7 +204,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
-          endHold = finishPlaqueHoldMs("reactor");
+          endHold = holdRoundEnd(state.current, finishPlaqueHoldMs("reactor"));
           if (!submitted.current) draftRef.current?.(encode());
         }
         if (time - endedAt >= endHold) finish();

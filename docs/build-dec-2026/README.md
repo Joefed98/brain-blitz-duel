@@ -3,10 +3,8 @@
 For the 21 category sessions. Read `CLAUDE.md`, `DESIGN.md` and the `AGENTS.md` files first; they override this page. Then
 the "Rules for every ..." and "must not miss" sections of `puzzle-finals.md` or `arcade-finals.md`, and your games' entries.
 
-**Stage 1 (this commit) is the contract**: types, the `roundEnd` field, the win and loss table and this page. Nothing a
-player sees changes, and a registered finish does not play yet. **Stage 2** adds the working sequence, the box's values, the
-cue slots, the placement helpers, the compare tool and the Captain, under the names below. Lines marked (stage 2) are not in
-the code yet; their names are fixed, so build against them.
+Everything below is in the code: register `roundEnd` on a game and its finish and box play, in every mode. A game with nothing
+registered ends exactly as it did before. Merge `claude/looks-foundations-dec24` again when it moves.
 
 ## The round's end
 
@@ -42,7 +40,7 @@ function TiltBox() {
       <strong>{box.score.text}</strong>
       {/* 2. two to four stored parts, in the order given. */}
       {box.parts.map((part) => (
-        <p key={part.name}>{part.name} {part.shown ?? ""}</p>
+        <p key={part.name}>{part.name} {part.text}</p>
       ))}
       {/* 3. one result line (empty until the verdict lands: keep its height). */}
       <p>{box.line}</p>
@@ -52,7 +50,7 @@ function TiltBox() {
   );
 }
 
-export const definition = {
+export const tiltPuzzle: PuzzleDefinition = {
   // ... the game as it is ...
   roundEnd: arcadeRoundEnd<TiltState>({
     // The outcome the game already knows, read from the ended state. Causes: outcomes.data.ts.
@@ -83,17 +81,36 @@ a cause. For a puzzle that is the stored completion (`is_correct`), the same fac
 is read from the sim's ended state. It is never a new rule, is never stored and never changes a score. All 108 are written
 down in `src/lib/roundEnd/outcomes.data.ts`; `clock` is time running out and the other causes are the signed pictures' names.
 
-**Open, for Joe** (`OPEN_OUTCOMES`, each with the reading to build on until he answers):
+**Joe's decisions, 24 Dec 2026** (nothing is open now; `OPEN_OUTCOMES` is empty):
 
-- The page names no win: `numline`, `whack`, `clayshoot`, `matchup`, `chargebank`, `divide`, `skyline`, `flip`, `goldrush`,
-  `blockfall`, `snake`, `rally`, `beat`, `curling`, `slipstream`, `alleyroll`, `bintoss`, `bullseye`, `homerun`, `freekick`,
-  `fivehands`.
-- The win is clear but a signed loss is something the page says does not end the run, or happens after a finish: `ricochet`
-  (blade), `swing` (grip), `vertigo` (edge), `nightshift` (beam), `racing` (overtaken), `downhill` (penalty, slower),
-  `puckrush` (conceded, save).
+1. **A page that names no win: 150 or more is the win**, and anything less is a loss, by the signed cause your ended state
+   shows, else "clock". A crash at 150 or more is still a win. The phone knows this at the end of the run, because its own
+   score there is the one the server's replay lands on:
 
-If your game is on the list, build the finish pictures, use the reading, and say so in your report. Do not add a rule to the
-sim to make a cause exist.
+   | Games | Use |
+   | --- | --- |
+   | `matchup`, `chargebank`, `divide`, `skyline`, `flip`, `goldrush`, `blockfall`, `snake`, `rally`, `beat`, `curling`, `slipstream`, `alleyroll`, `bintoss`, `bullseye`, `homerun`, `freekick`, `fivehands` | `outcome: (s) => scoreOutcome(game.score(s), cause)`, with the game's own `score` |
+   | `whack`, `clayshoot` | `outcome: runScoreOutcome`, the score their run already carries |
+   | `numline` | `outcome: storedScoreOutcome`: its speed part uses the server's clock, so the phone cannot know 150. The finish waits for the stored score, as the box does |
+
+2. **A signed loss that does not end the run**: the round is lost on the clock, and the finish shown is the one for whatever
+   last set the player back, or "clock" when nothing did. Read from the ended state (`src/lib/roundEnd/setbacks.ts`,
+   `downhillSetback.ts`):
+
+   | Game | Last setback | Read from |
+   | --- | --- | --- |
+   | `ricochet` | "blade" | `ricochetSetback`: any blade or shuriken hit (`hits`) |
+   | `swing` | "grip" | `swingSetback`: any time he was put back (`restarts`) |
+   | `nightshift` | "beam" | `nightshiftSetback`: any time he was seen (`seen`) |
+   | `vertigo` | "edge" | `vertigoSetback`: any fall (`falls`) |
+   | `racing` | "overtaken" | `racingSetback`: any grass or tyre contact (`contacts`); the sim holds no rivals, so this is the only place lost |
+   | `downhill` | "penalty" or "slower" | `downhillSetback`: the last missed gate or the last split behind par, whichever is further down the hill (the gate on a tie) |
+   | `puckrush` | "save" | `puckrushSetback`: any shot the keeper stopped (`saves`). "conceded" cannot happen in this game, where nothing is scored against you: draw its picture for the live match, and expect "save" or "clock" here |
+
+   So: `outcome: (s) => (won(s) ? { result: "win" } : { result: "loss", cause: swingSetback(s) })`.
+3. **A stated objective**: completed is a win.
+
+None of this is stored, changes a score or adds a rule to a sim. Do not add one to make a cause exist.
 
 ### Rules for the finish
 
@@ -104,7 +121,7 @@ sim to make a cause exist.
 - Reduced motion: draw the settled last frame at once (`still`). Loops go through `arenaFrame`, canvases through
   `arcadeCanvasRatio()`, and one `{ __html }` object per markup.
 - No haptics outside the sites haptics-check lists. Sound only through the cue slots: `<id>.finish.win`, `<id>.finish.loss`
-  and `<id>.box` in `src/lib/fx/manifest.ts` (stage 2 adds every slot with `url: null` and plays them; you add no route).
+  and `<id>.box` in `src/lib/fx/manifest.ts` (every slot is there with `url: null` and is played for you; add no route. `docs/sound-cues/round-end.md`).
 - Your registered finish replaces the shared end beats for that game (the gold beat, the "At the buzzer" tally, the default
   board finish, an old `endHoldMs`). Remove none of them for other games.
 
@@ -137,45 +154,71 @@ Nothing about a room's phases, clocks, stored data or deal changes, and nothing 
 | TV | `TvScreen` shows the round and "At the buzzer", then standings. It never shows a player's own reveal. | Unchanged. |
 | Offline practice | The run is queued and `OfflineRunResult` says the score is pending. | As above, then that screen. |
 
-**The tight case, reported to Joe:** for a puzzle's last finisher or a time-out in a room, a 2.5 to 4 s finish and the box use
-about 5.5 s of the 9 s, so the reveal's "Your run" fits (about 3.5 s) but its "Room" view is cut short or not reached on that
-phone before the phase ends. The scores and next screen are unaffected. Lengthening the reveal phase would fix it, and is
-Joe's decision; do not change it.
+The box leaves by a tap. In a room it also leaves by itself: after 6 s while others still play, and in the reveal phase 2.6 s
+after the score lands, always with at least 3 s of the phase left for the reveal.
 
-## Shared placement (stage 2: `src/components/frame/Placement.tsx`, `src/lib/gameFrame/placement.ts`)
+**The tight case:** for a puzzle's last finisher or a time-out in a room, the finish and the box come out of the 9 s reveal
+phase, so "Your run" fits but "Room" is cut short or not reached on that phone. Scores and the next screen are unaffected. Joe
+will judge it on his phone; room timing stays as it is, so do not change it.
 
-- **Arcade lives** sit top left under the header (`livesSlot`), except lives that are an object in the world: `skyline`'s crane
-  lamps, `outpost`'s hearts. **Race progress** is `RaceStrip` in the header.
-- **Puzzle count** (moves, par or progress): `<PlayCount>`, bold white text straight on the background above the board. No
-  pill, no box.
-- **Easy boards** keep square cells on a proper game background and are never stretched to fill the screen (`squareBoard`).
-- **Bottom buttons** (`<PlayActions>`, `<PlayButton>`) are never full width and take a colour that suits the game. **No
-  instructions** on a play screen.
-- **Word games** share meanings (`WORD_MEANING`): mint solved, cyan selected, coral misplaced, and one clean button
-  (`<WordButton>`). Swapword keeps gold; Lookout keeps its own colours.
+## Shared placement (`src/components/frame/Placement.tsx`, `src/lib/gameFrame/placement.ts`)
 
-## Compare with the signed picture (stage 2: the one command)
+- **Arcade lives** sit top left under the header: draw life `i` at `livesSlot(i, { unit })`, `unit` being world units to a CSS
+  px, inside `if (livesOnCanvas(left))` (a computer lists them in its panel instead). Except lives that are an object in the
+  world: `skyline`'s crane lamps, `outpost`'s hearts. **Race progress** is `RaceStrip` in the header, which rooms already draw.
+- **Puzzle count** (moves, par or progress): `<PlayCount>30 moves</PlayCount>`, or a `<span>` a fact ("30 moves", "Par 64").
+  Bold white, straight on the background, in its own 36 px strip above the board; `size="large"` is the Word sheet's 20 px. It
+  takes the place of the frame's big figure and default figures and hides the goal line, so remove the game's own copies.
+- **No instructions** on a play screen: `<PlayCount>` sees to it; a game with no count puts `<NoInstructions />` in its Stage. A
+  screen reader still has the goal.
+- **Easy boards** keep square cells and are never stretched: `squareBoard(cols, rows, room, maxCell, gap)`, `maxCell` read off
+  your signed Easy picture.
+- **Bottom buttons**: `<PlayActions>` round `<PlayButton tone="violet">`s. Their own width, never the screen's; the tones are the
+  signed sheets' own paints (`PlayTone`). One gold at most, on the action that plays.
+- **Word games** share `WORD_MEANING` (mint solved, cyan selected, coral misplaced) and `<WordButton>`. Swapword keeps gold;
+  Lookout keeps its own colours (it still takes the button).
+
+## Compare with the signed picture (the one command)
 
 ```bash
 bun scripts/shots/signed-compare.ts <id>
 ```
 
-It unpacks the signed pack if it is not there, captures your build at 375x667 and 390x844 (mid-play Easy and Expert, the win,
-each loss, the box) and lays each beside its signed picture in `docs/design/build-sheets-dec-2026/<id>/`. Until then, unpack
-the pack by hand (it is ignored, and must never be committed):
+It unpacks your game's signed folder to `docs/design/signed-dec-2026/<id>/` (kept out of git by `.git/info/exclude`; never
+commit it), captures your build at 375x667 and 390x844 (mid-play Easy and Expert, the win, each loss, the box) and lays each
+beside its signed picture in `docs/design/build-sheets-dec-2026/<id>/`, with a README to write every difference in. Handy:
+`--only=win,loss-clock`, `--sizes=375x667`, `--url=<your dev server>` (much quicker the second time), `--unpack` (just the signed
+pictures), `--refresh` (the pack has moved), `--3d`.
 
-```bash
-grep -qxF docs/design/signed-dec-2026/ .git/info/exclude || echo docs/design/signed-dec-2026/ >> .git/info/exclude; git fetch --depth=1 origin +refs/heads/claude/signed-pack-dec24:refs/remotes/origin/claude/signed-pack-dec24 && git archive origin/claude/signed-pack-dec24 docs/design/signed-dec-2026 | tar -x
-```
+To reach your pictures by real play, add `scripts/shots/round-ends/<id>.ts` (see `recipe.ts` there): mid-play moves for "easy"
+and "expert", the inputs for "win" and each "loss-<cause>". Without one, a win is played by the game's shots driver where it
+has one; any other end is asked for on a half-played board as the clock runs out, and the sheet says "asked for". Such a
+picture shows your drawing, not that the game can reach it.
 
-Each game's folder has `look/`, `finish/`, `box/` and a `SOURCE.md`. The newest look wins over a finish or box picture, and a
+Each game's signed folder has `look/`, `finish/`, `box/` and a `SOURCE.md`: read it, because the tool picks a picture by its
+file name and some games keep their newest look in `look/full-set/`. The newest look wins over a finish or box picture, and a
 build note in the finals files wins over any picture.
+
+## Captain Joulz
+
+There is one Captain. Don't draw another, change his suit or keep a game's old one beside him; swap him in when you build your game.
+
+- **3D** (Roofbound, Crazy Golf, Downhill, Slipstream): `loadCaptain()` in `src/lib/three/captain3d.ts`, posed each frame with `him.pose(CAPTAIN_POSES.run, sway)`. The signed poses are in
+  `captain3d.data.ts`; `mixPose(a, b, t)` goes between two; your own is a `CaptainPose`. `him.joint("handL")` says where a hand or
+  foot is, for a board, a club or a rope. Pass `lite: host.software`, and call `him.dispose()` with the view.
+- **2D** (arriving in the next push; Night Shift, Moon Climb, Grappler, Rainbow Bridge): `drawCaptain2D(g, run, x, groundY, { height })` in
+  `src/lib/arcade/captain2d.renderer.ts`, with each pose imported from `src/lib/arcade/captain2d/`: `run` is the phone's drawing,
+  `runLarge` the one for a picture over about 130 px tall. `hold: "handL"` pins a hand to a rope. Night Shift's views from
+  above are `aboveWalk`, `aboveSack1` to `aboveSack3` and `aboveSpent`, drawn with `drawCaptainAbove`.
+
+He only decorates: what a player hits is still the sim's own box, and his body must sit within 2 px of it (the arcade bounds rule).
+His suit is near black, so on a dark scene light him from behind, as the master's phone pictures do.
 
 ## What a session reports, per game
 
 1. The commit, and the files you own that changed.
 2. The sheets, and **every** difference from the signed picture at both sizes, however small, or "none".
-3. The outcome you used, and whether it is on the open list.
+3. The outcome you used, and for a score or setback game the helper it came from.
 4. Finish lengths (win, each loss), and what reduced motion shows.
 5. The box's parts and result line, and where the signed box asks for something the server does not store.
 6. Every check run, by name: pass, fail or timeout. Never the full suite. Any existing check line that must change, exact
