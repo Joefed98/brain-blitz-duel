@@ -396,7 +396,7 @@ function smallestText(boards: readonly HTMLElement[]): number {
       const cs = getComputedStyle(el), r = el.getBoundingClientRect();
       if (cs.display === "none" || cs.visibility === "hidden" || r.width < 1 || r.height < 1) continue;
       const px = parseFloat(cs.fontSize) * (el instanceof SVGGraphicsElement ? Math.abs(el.getScreenCTM()?.a ?? 1) : 1);
-      if (px >= REVEAL_TEXT_MIN && px < least) least = px;
+      if (px >= REVEAL_TEXT_MIN - 0.5 && px < least) least = px;
     }
   return least;
 }
