@@ -81,9 +81,14 @@ Branch `claude/app-screens-dec24`. For Codex, to close small differences. Signed
   so a quick start (Home's Play, a game page's Play, Play again) drew its first frames from the old reading and showed the whole
   intro until the next tick, up to 100 ms or so later. It faded in over 200 ms, so its strength varied; with reduced motion there
   is no fade and it reached 100 %.
-- The fix: `src/routes/practice.tsx` reads the clock in the update that opens the round, so the first frame is the 3. The round's
-  start time and GO are as they were. Rooms and solo runs never had the flash.
-- The proof: `scripts/countdown-frames-check.ts`, every way into a countdown and every live game at both sizes.
+- The fix is the one in PR 909 (practice and countdown flow; Joe's adviser chose it, 24 Dec 2026): practice's intro has a clock of
+  its own (`introClock.ts`), the loading screen stays up as a still until the count has been drawn under it, and GO waits for the
+  board's first frame under a still of the count (`startGate.ts`). This branch's own change to `practice.tsx` was dropped. Rooms
+  and solo runs never had the flash.
+- Kept from this branch: the board behind the count is at zero strength before the count, not only hidden (`countdown.css`).
+- The proof: `scripts/countdown-frames-check.ts`, every way into a countdown and every live game at both sizes. While a still is
+  up, the still is what is judged, and it has to be solid and cover the screen. It fails on the app without the fix.
+- Three faint boards are slow to draw: [slow-3d-countdowns](app-screens/slow-3d-countdowns.md), for the frame rate session.
 
 ## Approved and made, 24 Dec 2026 (Joe's adviser)
 

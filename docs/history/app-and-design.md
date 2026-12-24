@@ -704,8 +704,9 @@
   effects only; Matchmaker is held out (`countdownPreviewHeld.ts`). `countdown-preview-check` plays every live game and
   proves no input, submit, draft or sim tick lands before GO, and that a round is the same with and without the picture.
   *The flash before the 3*: a quick start in practice drew the whole intro, its game picture included, for up to a tick, because
-  the screen's clock stands still while a deal loads; `practice.tsx` now reads it as the round opens. `countdown-frames-check`
-  looks at every frame up to GO, for every way in and every live game at both sizes: never more than 10 % of the board.
+  the screen's clock stands still while a deal loads. The practice and countdown flow (`introClock.ts`, `startGate.ts`) fixes it.
+  `countdown-frames-check` looks at every frame up to GO, for every way in and every live game at both sizes: never more than
+  10 % of the board.
   Sheets and what is left: `docs/build-dec-2026/differences/app-screens.md`; `scripts/shots/app-screens-shots.ts` and
   `loading-mark-shots.ts` take the frames.
 

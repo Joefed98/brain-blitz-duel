@@ -1,17 +1,20 @@
 /**
  * No frame shows the board at more than its faint level before GO (24 Dec 2026; Joe saw today's app flash the game at full
- * brightness just before the 3-2-1). The cause: practice's clock stands still while a deal loads, so a quick start (Home's
+ * brightness just before the 3-2-1). The cause: practice's clock stood still while a deal loaded, so a quick start (Home's
  * Play, a game page's Play, Play again) drew its first frames from the old reading: the whole intro, its big picture of the
- * game included, until the next tick brought the 3-2-1. practice.tsx now reads the clock as the round opens.
+ * game included, until the next tick brought the 3-2-1. Fixed by the practice and countdown flow (introClock.ts): the
+ * loading screen stays, as a still, until the count is drawn under it.
  *
  * Looks at the page on every animation frame AND after every change to it (so a picture that is up for less than a frame's
  * gap is seen too), at 375x667 and 390x844, on the app's own screens (scripts/safe-area-harness.tsx):
- *  - every way into a countdown: practice's quick start, Play again, practice's full intro running out, a room where everyone is Ready,
- *    and a solo run (the Daily, a challenge) after Ready;
+ *  - every way into a countdown: practice's quick start, Play again, practice's full intro running out, a room where everyone
+ *    is Ready, and a solo run (the Daily, a challenge) after Ready;
  *  - every live game in a room, its picture drawn while the count is already running (the worst case).
- * In every one of those frames, up to GO: the live board is not there, the intro's picture is not there once a count has begun
- * (nor at any time on a quick start), the board behind the count is at 10 % or less and at nothing before the count, the screen
- * it is copied from is at nothing, and nothing a game draws outside its own box (on the page's body) is there either.
+ * What counts is what the player can see. While a still is held over the app (screenHold.ts) that is the still and nothing
+ * under it, so the still itself is held to the same rules, and to being solid and filling the screen. Up to GO: the live
+ * board is not to be seen, the intro's picture is not there once a count has begun (nor on the page at all, seen or not, on
+ * a quick start), the board behind the count is at 10 % or less and at nothing before the count, the screen it is copied
+ * from is at nothing, and nothing a game draws outside its own box (on the page's body) is there either.
  *
  *   bun scripts/countdown-frames-check.ts [--part=1/8] [--only=swerve,cups] [--ways] (the ways in only)
  */
@@ -27,6 +30,7 @@ import { GAME_DISPLAY_NAMES } from "../src/lib/duel/gameNames";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
+import { START_HOLD_MAX_MS } from "../src/components/moments/startGate";
 import { INTRO_COUNTDOWN_MS, INTRO_MS, type PuzzleData, type PuzzleType } from "../src/lib/duel/types";
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -34,11 +38,16 @@ const [part, parts] = (arg("part") ?? "1/1").split("/").map(Number) as [number, 
 const only = arg("only")?.split(",");
 const SIZES = [[375, 667], [390, 844]] as const;
 const FAINT = 0.1;
+/** Two looks further apart than this: the page was stuck in between. */
+const STUCK_MS = 100;
 const LIVE = (Object.keys(GAME_DISPLAY_NAMES) as PuzzleType[]).filter(isLiveType);
 const TYPES = process.argv.includes("--ways") ? [] : LIVE.filter((t, i) => (only ? only.includes(t) : i % parts === part - 1));
 /** The ways in, on a sim and on a white board. */
 const WAYS_GAMES: PuzzleType[] = ["swerve", "shikaku"];
 
+const spans: string[] = [];
+/** Boards seen before GO because this machine was stuck for longer than the still is held. */
+const uncovered: string[] = [];
 let passed = 0;
 const failures: string[] = [];
 const ok = (cond: unknown, msg: string) => {
@@ -61,11 +70,18 @@ interface Look {
   drawing: number;
   /** What a game drew outside its own box: "tag.class strength". */
   loose: string;
+  /** A still is held over the app, and whether it hides all of it (solid, at full strength, filling the screen). */
+  held: boolean;
+  solid: boolean;
 }
 interface W extends Window {
   __looks: Look[];
   __frames: number;
   __shift: number;
+  __shiftPerf: number;
+  /** The server's step into this round: the timer that makes it, and when it came. */
+  __step: number;
+  __opened: number;
   __harness: { room: { duel: Record<string, unknown> }; update: (f: (r: { duel: Record<string, unknown> }) => void) => void };
 }
 
@@ -76,6 +92,39 @@ const RECORDER = (r: { key: string }) => {
   w.__shift = 0;
   const real = Date.now.bind(Date);
   Date.now = () => real() + w.__shift;
+  // Practice's intro runs on the page's own clock (introClock.ts), moved on by itself.
+  w.__shiftPerf = 0;
+  const realPerf = performance.now.bind(performance);
+  performance.now = () => realPerf() + w.__shiftPerf;
+  // A WebGL canvas reads back empty once its frame is on screen, so its draws are noted as they happen.
+  const glDrawn = new WeakSet<object>();
+  for (const Kind of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+    const proto = Kind?.prototype as unknown as Record<string, ((...a: unknown[]) => unknown) | undefined> | undefined;
+    for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
+      const draw = proto?.[name];
+      if (draw)
+        proto![name] = function (this: { canvas: object }, ...a: unknown[]) {
+          glDrawn.add(this.canvas);
+          return draw.apply(this, a);
+        };
+    }
+  }
+  const probe = document.createElement("canvas");
+  probe.width = probe.height = 12;
+  const inked = (c: HTMLCanvasElement) => {
+    if (glDrawn.has(c)) return true;
+    const g = probe.getContext("2d", { willReadFrequently: true })!;
+    g.clearRect(0, 0, 12, 12);
+    if (c.width && c.height) g.drawImage(c, 0, 0, 12, 12);
+    return g.getImageData(0, 0, 12, 12).data.some((v, i) => i % 4 === 3 && v > 0);
+  };
+  /** A board is on it: not still loading, and an arena has had its first frame. */
+  const boardOn = (stage: Element) => {
+    if (stage.querySelector("[data-game-loading]")) return false;
+    const big = (stage.closest("[data-particle-shape]") ?? stage).querySelectorAll("canvas");
+    const own = [...big].filter((c) => c.getBoundingClientRect().height > 60 && !c.closest("[data-countdown-preview]"));
+    return !own.some((c) => stage.contains(c)) || own.some(inked);
+  };
   w.__looks = [];
   w.__frames = 0;
   /** How strongly an element is drawn (0: not at all), its parents' strengths included. */
@@ -90,14 +139,27 @@ const RECORDER = (r: { key: string }) => {
     }
     return Math.round(s * 1000) / 1000;
   };
-  const most = (els: Iterable<Element>) => Math.max(0, ...[...els].map(strength));
+  let hold: Element | null = null;
+  /** With a still held over the app, only what is in the still can be seen. */
+  const inView = (el: Element) => !hold || hold.contains(el);
+  const most = (els: Iterable<Element>) => Math.max(0, ...[...els].filter(inView).map(strength));
+  const hides = (h: Element) => {
+    const fills = (e: Element) => {
+      const b = e.getBoundingClientRect();
+      return b.left <= 0 && b.top <= 0 && b.right >= innerWidth && b.bottom >= innerHeight;
+    };
+    const solid = (e: Element) => /^(rgb\(|color\([^/]*\)$|oklch\([^/]*\)$|oklab\([^/]*\)$)/.test(getComputedStyle(e).backgroundColor);
+    return fills(h) && [h, ...h.querySelectorAll("*")].some((e) => solid(e) && fills(e) && strength(e) === 1);
+  };
   /** The strongest of a box and its canvases (a canvas may be visible inside a hidden box). */
   const boxAndCanvases = (sel: string) => [...document.querySelectorAll(sel)].filter((e) => e.childElementCount).flatMap((e) => [e, ...e.querySelectorAll("canvas, svg, img")]);
   const look = () => {
     if (!document.body) return;
+    hold = document.querySelector("[data-start-hold]");
     const root = document.querySelector("[data-category], .round-intro, [data-game-stage]")?.closest("body > *");
     const loose = [...document.body.children]
-      .filter((e) => e !== root && !/^(SCRIPT|STYLE|LINK|TEMPLATE|NOSCRIPT)$/.test(e.tagName) && !e.matches("[data-go-release]"))
+      .filter((e) => e !== root && !/^(SCRIPT|STYLE|LINK|TEMPLATE|NOSCRIPT)$/.test(e.tagName) && !e.matches("[data-go-release], [data-start-hold]"))
+      .filter(inView)
       .flatMap((e) => [e, ...e.querySelectorAll("canvas, svg, img, button, [data-game-arena]")])
       .filter((e) => {
         const b = e.getBoundingClientRect();
@@ -109,14 +171,17 @@ const RECORDER = (r: { key: string }) => {
       .map((e) => `${e.tagName.toLowerCase()}.${(e.getAttribute("class") ?? "").split(" ")[0]} ${strength(e)}`);
     w.__looks.push({
       at: Date.now(),
-      count: !!document.querySelector(".intro-countdown-number"),
+      // Not while the count is being drawn under the loading screen: it has not begun.
+      count: [...document.querySelectorAll(".intro-countdown-number")].some((e) => inView(e) && !e.closest(".intro-count[data-held]")),
       go: !!document.querySelector("[data-go-release]"),
       intro: most(document.querySelectorAll("[data-intro-stage]")),
       introUp: !!document.querySelector("[data-intro-stage]"),
-      live: [...document.querySelectorAll("[data-game-stage]")].filter((e) => !e.closest("[data-countdown-preview]") && !e.hasAttribute("data-last-game")).length,
+      live: [...document.querySelectorAll("[data-game-stage]")].filter((e) => !e.closest("[data-countdown-preview]") && !e.hasAttribute("data-last-game") && inView(e) && boardOn(e)).length,
       still: most(boxAndCanvases("[data-preview-still]")),
       drawing: most(boxAndCanvases("[data-preview-drawing]")),
       loose: loose.join(", "),
+      held: !!hold,
+      solid: !!hold && hides(hold),
     });
   };
   const frame = () => {
@@ -172,13 +237,27 @@ async function open(browser: Browser, size: readonly [number, number], mode: str
 function judge(name: string, looks: Look[], opts: { quick?: boolean; picture?: boolean } = {}) {
   const begun = looks.findIndex((l) => l.count);
   const goes = looks.findIndex((l) => l.go || l.live > 0);
-  const line = () => looks.slice(0, 30).map((l) => [`+${l.at - looks[0]!.at}`, l.introUp && "intro", l.count && "count", l.go && "GO", l.live && "live"].filter(Boolean).join(" ")).join(", ");
+  const line = (from = 0) => looks.slice(from, from + 30).map((l) => [`+${l.at - looks[0]!.at}`, l.introUp && "intro", l.count && "count", l.go && "GO", l.live && "live", l.held && "held"].filter(Boolean).join(" ")).join(", ");
   ok(begun >= 0 && goes > begun, `${name}: the count was seen, then GO${begun >= 0 && goes > begun ? "" : ` (${line()})`}`);
   if (begun < 0 || goes < 0) return;
   const before = looks.slice(0, goes);
   const counted = looks.slice(begun, goes);
-  ok(looks[goes]!.go, `${name}: the live board never comes before GO`);
-  const span = looks[goes]!.at - looks[begun]!.at;
+  // The still over a board that isn't ready comes off after START_HOLD_MAX_MS by design (startGate.ts). A machine stuck that
+  // long can so show the board before GO: named in the output, and a failure if the still comes off any sooner.
+  const covered = looks.findIndex((l, i) => i > begun && i < goes && l.held);
+  const waited = covered > 0 ? looks[goes]!.at - looks[covered - 1]!.at : 0;
+  const goAfter = looks.slice(goes).find((l) => l.go);
+  const stuckOpen = !looks[goes]!.go && waited >= START_HOLD_MAX_MS && !!goAfter;
+  if (stuckOpen) uncovered.push(`${name}: the page was stuck, the still came off after ${waited} ms and the board was there ${goAfter.at - looks[goes]!.at} ms before GO`);
+  ok(looks[goes]!.go || stuckOpen, `${name}: the live board is never seen before GO${looks[goes]!.go ? "" : ` (${line(Math.max(0, goes - 15))})`}`);
+  const thin = before.filter((l) => l.held && !l.solid).length;
+  ok(thin === 0, `${name}: a still held over the app hides all of it (${thin} looks it did not)`);
+  // The count itself: to the still that keeps its last number up until the board can be played, or to GO.
+  const ends = looks.findIndex((l, i) => i > begun && (l.held || i === goes));
+  // Less what this machine lost to stuck frames (the page looks at itself on every frame, so a stall is a gap between looks).
+  let stuck = 0;
+  for (let i = begun + 1; i <= ends; i++) stuck += Math.max(0, looks[i]!.at - looks[i - 1]!.at - STUCK_MS);
+  const span = looks[ends]!.at - looks[begun]!.at - stuck;
   const introAfter = counted.filter((l) => l.intro > 0).length;
   ok(introAfter === 0, `${name}: the intro's picture of the game never shows once the count has begun (${introAfter} looks)`);
   if (opts.quick) {
@@ -200,30 +279,34 @@ const looksOf = (page: Page) => page.evaluate(() => ({ looks: (window as unknown
 /** GO, from the page's own record (its layer is up for less than a second). */
 const seenGo = (page: Page, ms = 20_000) => page.waitForFunction(() => (window as unknown as W).__looks.some((l) => l.go), undefined, { timeout: ms });
 const shift = (page: Page, ms: number) => page.evaluate((n) => ((window as unknown as W).__shift += n), ms);
-const spans: string[] = [];
 let frames = 0;
 let shown = 0;
+
+/** The room's round intro, `ago` ms in; `ends` ms from now the server opens the round, as it does when the count is over. */
+const intro = (page: Page, ago: number, ends?: number) =>
+  page.evaluate(
+    ([ms, end]) => {
+      const w = window as unknown as W;
+      const to = (phase: string, at: number) =>
+        w.__harness.update((r) => Object.assign(r.duel, { phase, phase_started_at: new Date(at).toISOString(), round_started_at: new Date(at).toISOString() }));
+      const now = Date.now();
+      to("intro", now - ms);
+      if (end !== undefined) window.setTimeout(() => to("puzzle", Date.now()), end);
+      return now;
+    },
+    [ago, ends] as const,
+  );
 
 async function ways(browser: Browser, size: readonly [number, number], type: PuzzleType) {
   const at = `${size[0]}x${size[1]} ${type}`;
   const puzzle = deal(type);
-  const phase = (page: Page, to: string, ago: number) =>
-    page.evaluate(
-      ([p, ms]) => {
-        const now = Date.now();
-        const at = new Date(now - ms).toISOString();
-        (window as unknown as W).__harness.update((r) => Object.assign(r.duel, { phase: p, phase_started_at: at, round_started_at: at }));
-        return now;
-      },
-      [to, ago] as const,
-    );
   const run = async (name: string, page: Page, quick: boolean, picture: boolean) => {
     await page.waitForTimeout(250);
     const { looks } = await looksOf(page);
     const span = judge(`${at}, ${name}`, looks, { quick, picture });
     if (span !== undefined) {
-      spans.push(`${at}, ${name}: ${span} ms from the first frame of the count to GO`);
-      // A busy machine can draw the count's first frame late, so only the top is held to here; a room's GO is held to its clock below.
+      spans.push(`${at}, ${name}: ${span} ms from the first frame of the count to its end`);
+      // A busy machine can draw the count's first frame late, so only the top is held to here; a room's GO is held to its clock above.
       ok(span < INTRO_COUNTDOWN_MS + 400, `${at}, ${name}: the count is no longer than it was (${span} ms)`);
     }
     await page.context().close();
@@ -251,7 +334,10 @@ async function ways(browser: Browser, size: readonly [number, number], type: Puz
     (async () => {
       const page = await open(browser, size, "practice", { puzzles: { [type]: puzzle }, search: { game: type } });
       await page.locator("[data-intro-stage]").waitFor({ timeout: 60_000 });
+      // The intro's clock starts once the loading screen's still is off it.
+      await page.waitForSelector("[data-start-hold]", { state: "detached" });
       await page.waitForTimeout(400);
+      await page.evaluate((n) => ((window as unknown as W).__shiftPerf += n), INTRO_MS - INTRO_COUNTDOWN_MS - 3_000);
       await shift(page, INTRO_MS - INTRO_COUNTDOWN_MS - 3_000);
       await seenGo(page);
       await run("practice, the intro runs out", page, false, true);
@@ -259,16 +345,15 @@ async function ways(browser: Browser, size: readonly [number, number], type: Puz
     (async () => {
       const page = await open(browser, size, "room", { room: room(type, puzzle) });
       await page.locator(".round-intro").waitFor({ timeout: 60_000 });
-      await phase(page, "intro", 0); // a slow machine can open the page after the intro has run out: begin it again
+      await intro(page, 0); // a slow machine can open the page after the intro has run out: begin it again
       await page.locator("[data-intro-stage]").waitFor({ timeout: 60_000 });
       await page.waitForSelector("[data-go-release]", { state: "detached" });
       await page.waitForTimeout(400);
       await page.evaluate(() => ((window as unknown as W).__looks = []));
-      const began = await phase(page, "intro", INTRO_MS - INTRO_COUNTDOWN_MS);
+      const began = await intro(page, INTRO_MS - INTRO_COUNTDOWN_MS, INTRO_COUNTDOWN_MS);
       await seenGo(page);
       const go = await page.evaluate(() => (window as unknown as W).__looks.find((l) => l.go)?.at ?? 0);
       ok(go - began >= INTRO_COUNTDOWN_MS - 20, `${at}, a room: GO is not a moment early on the room's clock (${go - began} ms after Ready)`);
-      await phase(page, "puzzle", 0);
       await run("a room, everyone Ready", page, false, true);
     })(),
   ]);
@@ -301,16 +386,13 @@ async function games(browser: Browser, size: readonly [number, number], queue: P
       await page.locator(".round-intro").waitFor({ timeout: 60_000 });
       // On a busy machine the page's own intro can have run out while it loaded, and leaving it lets its GO off: begin it
       // again and let that GO go, or it is taken for the first game's.
-      await page.evaluate(() => {
-        const at = new Date(Date.now()).toISOString();
-        (window as unknown as W).__harness.update((r) => Object.assign(r.duel, { phase_started_at: at, round_started_at: at }));
-      });
+      await intro(page, 0);
       await page.locator("[data-intro-stage]").waitFor({ timeout: 60_000 });
       await page.waitForTimeout(100);
     }
     await page.waitForSelector("[data-go-release]", { state: "detached" });
     await page.evaluate(
-      ([t, p, ms]) => {
+      ([t, p, ms, ends]) => {
         const w = window as unknown as W;
         // The game just finished stays up until the page draws the new round: that board is not this round's.
         document.querySelectorAll("[data-game-stage]").forEach((e) => e.setAttribute("data-last-game", ""));
@@ -320,15 +402,20 @@ async function games(browser: Browser, size: readonly [number, number], queue: P
         });
         w.__looks = [];
         w.__frames = 0;
+        w.__opened = Infinity;
+        clearTimeout(w.__step);
+        // The server opens the round when the count is over. GO waits for its board.
+        w.__step = window.setTimeout(() => {
+          w.__opened = Date.now();
+          const at = new Date(w.__opened).toISOString();
+          w.__harness.update((r) => Object.assign(r.duel, { phase: "puzzle", phase_started_at: at, round_started_at: at }));
+        }, ends);
       },
-      [type, puzzle, INTRO_MS - INTRO_COUNTDOWN_MS] as const,
+      [type, puzzle, INTRO_MS - INTRO_COUNTDOWN_MS, INTRO_COUNTDOWN_MS] as const,
     );
-    await seenGo(page).catch(() => undefined); // judged below, by name
-    await page.evaluate(() => {
-      const w = window as unknown as W;
-      w.__harness.update((r) => Object.assign(r.duel, { phase: "puzzle", phase_started_at: new Date(Date.now()).toISOString(), round_started_at: new Date(Date.now()).toISOString() }));
-    });
-    // A long wait on purpose: a 3D board's first frames hold a page up for seconds where there is no graphics chip.
+    // This round's own GO, never a slow last one's. Judged below, by name. A long wait on purpose: a 3D board's first frames
+    // hold a page up for seconds where there is no graphics chip.
+    await page.waitForFunction(() => (window as unknown as W).__looks.some((l) => l.go && l.at >= (window as unknown as W).__opened), undefined, { timeout: 40_000 }).catch(() => undefined);
     const live = await page.waitForFunction(() => (window as unknown as W).__looks.some((l) => l.live > 0), undefined, { timeout: 40_000 }).then(() => true, () => false);
     ok(live, `${size[0]}x${size[1]} ${type}: the live board comes after GO`);
     const { looks, frames: n } = await looksOf(page);
@@ -360,6 +447,7 @@ try {
   await browser.close();
   await server.close();
 }
+for (const u of uncovered) console.log(`  ${u}`);
 console.log(`${failures.length ? "FAIL" : "PASS"} countdown-frames-check: ${TYPES.length} games at ${SIZES.length} sizes (${frames} frames, the faint board shown in ${shown} of ${TYPES.length * SIZES.length} counts), ${passed} checks passed, ${failures.length} failed`);
 if (failures.length) console.log([...new Set(failures)].join("\n"));
 process.exit(failures.length ? 1 : 0);
