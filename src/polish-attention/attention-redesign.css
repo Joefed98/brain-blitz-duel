@@ -106,58 +106,6 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
   touch-action: manipulation;
   cursor: pointer;
 }
-.dt-paint-controls {
-  margin-top: auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  flex-shrink: 0;
-}
-.dt-paint-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--jz-surface-2) 80%, transparent);
-  color: var(--jz-text-2);
-  font: 600 12px/1.2 var(--jz-font);
-  white-space: nowrap;
-}
-.dt-paint-chip b {
-  color: var(--jz-text);
-  font-variant-numeric: tabular-nums;
-}
-/* The gallery's miss pips: one a miss allowed, red once used. */
-.dt-paint-pips {
-  display: inline-flex;
-  gap: 4px;
-}
-.dt-paint-pips i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--jz-surface-3);
-}
-.dt-paint-pips i[data-on] {
-  background: var(--jz-loss);
-}
-/* Next picture / Done beside the chips in one row (the gallery's dock), title case. */
-.dt-paint-next {
-  min-height: 44px;
-  padding: 0 16px;
-  flex: 0 1 auto;
-}
-.dt-paint-chip[data-over] {
-  color: var(--jz-red);
-}
-.dt-paint-chip[data-dt-hidden="found"] {
-  color: var(--jz-gold);
-}
 .dt-rv-paint-list {
   display: grid;
   gap: 4px;
@@ -315,22 +263,15 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
 }
 
 /* Only the four redesigned stages publish a single live count here. */
-[data-frame="puzzle"]:has([data-game-stage] :is([data-pair-redesign], [data-bomb-redesign], [data-dt-painted])) > .game-goal-line {
+[data-frame="puzzle"]:has([data-game-stage] :is([data-pair-redesign], [data-bomb-redesign])) > .game-goal-line {
   height: 30px;
   margin-bottom: 2px;
 }
-[data-frame="puzzle"]:has([data-game-stage] :is([data-pair-redesign], [data-bomb-redesign], [data-dt-painted])) > .game-goal-line .game-goal-row {
+[data-frame="puzzle"]:has([data-game-stage] :is([data-pair-redesign], [data-bomb-redesign])) > .game-goal-line .game-goal-row {
   justify-content: center;
   gap: 20px;
   font: 800 24px/30px var(--jz-font);
   font-variant-numeric: tabular-nums;
-}
-[data-frame="puzzle"]:has([data-game-stage] [data-dt-painted]) > .game-goal-line .game-goal-row {
-  font-size: 20px;
-}
-[data-frame="puzzle"]:has([data-game-stage] [data-dt-painted]) > .game-goal-line .game-goal-progress {
-  font: inherit;
-  color: var(--jz-gold);
 }
 [data-frame="puzzle"]:has(:is([data-pair-finish="win"], [data-bomb-status="safe"])) > .game-goal-line .game-goal-text {
   color: var(--jz-gold);
@@ -339,36 +280,3 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
   color: var(--jz-red);
 }
 
-/* Align the painted face with Misses while the whole button accepts taps. */
-[data-puzzle-play] [data-game-stage] [data-dt-painted] [data-dt-paint-controls] button.dt-picture-next {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
-  border: 0;
-}
-.dt-picture-next > span {
-  display: inline-flex;
-  align-items: center;
-  height: 32px;
-  padding-inline: 12px;
-  border-radius: var(--jz-radius-md);
-  border: 1px solid var(--jz-navy-edge);
-  background: var(--jz-navy);
-  color: var(--jz-text-3);
-  font: 700 13px/1 var(--jz-font);
-  white-space: nowrap;
-}
-.dt-picture-next:enabled > span {
-  color: var(--jz-gold);
-  box-shadow: 0 2px 0 var(--jz-bg);
-}
-.dt-picture-next[data-attn-action="primary"]:enabled > span {
-  background: var(--jz-gold);
-  border-color: var(--jz-gold-ledge);
-  color: var(--jz-navy);
-  box-shadow: 0 2px 0 var(--jz-gold-ledge);
-}

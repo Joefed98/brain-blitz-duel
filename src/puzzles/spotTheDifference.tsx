@@ -1,6 +1,7 @@
 import { SWEET_NAMES } from "@/components/puzzles/refreshIcons";
 import { registerFxPreview, soundCue } from "@/components/puzzles/speedFx";
 import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useGameKeys } from "@/lib/desktop";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -33,6 +34,8 @@ import { SPOT_BONUS_SCALE, SPOT_DEPTH_REV } from "@/lib/duel/depth/doubleTake";
 import { ATTENTION_REWORK_TIME_MS, SPOT_TWO_WRONG_LIMIT, parseSpotTaps, spotScenes, type SpotTheme } from "@/lib/duel/attentionRev";
 import { reefLabel } from "./doubleTakeReef";
 import { usesPaintedSpot, paintCellsOf } from "@/lib/duel/doubleTakePainted";
+import { SpotBox } from "./doubleTakeBox";
+import { SPOT_FINISH_MS } from "./doubleTakeEnd";
 import { PaintedIntroExample, PaintedReveal, PaintedStage, paintedPictures } from "./doubleTakePaintedStage";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -1060,4 +1063,5 @@ export const spotDifferencePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: SPOT_FINISH_MS, Box: SpotBox }),
 };

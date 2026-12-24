@@ -1,5 +1,5 @@
 /**
- * A game's painted pictures, with the drawn ones standing in until the files are there (Matchmaker, Common Ground;
+ * A game's painted pictures, with the drawn ones standing in until the files are there (Matchmaker, Common Ground, Double Take;
  * docs/build-dec-2026/assets-needed/attention.md). A round is drawn with one kind or the other, never a mix, and never
  * changes kind once it has shown a face. Display only.
  */
@@ -13,34 +13,38 @@ export interface PaintedSet {
   load: () => Promise<PaintedKind>;
 }
 
-function picture(url: string): Promise<boolean> {
+function picture(url: string, keep?: Map<string, HTMLImageElement>): Promise<boolean> {
   return new Promise((done) => {
     const img = new Image();
-    img.onload = () => done(img.naturalWidth > 0);
+    img.onload = () => {
+      keep?.set(url, img);
+      done(img.naturalWidth > 0);
+    };
     img.onerror = () => done(false);
     img.src = url;
   });
 }
 
-export function paintedSet(urls: readonly string[]): PaintedSet {
+/** `keep` holds the loaded pictures by their address, for a game that draws them on a canvas (Double Take). */
+export function paintedSet(urls: readonly string[], keep?: Map<string, HTMLImageElement>): PaintedSet {
   let job: Promise<PaintedKind> | null = null;
   const set: PaintedSet = {
     kind: "waiting",
     load: () =>
       (job ??= (async () => {
-        const first = await picture(urls[0]!);
-        const all = first && (await Promise.all(urls.slice(1).map(picture))).every(Boolean);
+        const first = await picture(urls[0]!, keep);
+        const all = first && (await Promise.all(urls.slice(1).map((u) => picture(u, keep)))).every(Boolean);
         return (set.kind = all ? "painted" : "drawn");
       })()),
   };
   return set;
 }
 
-/** Which kind this round is drawn with; "waiting" (draw no face yet) for at most `waitMs`. */
-export function usePaintedSet(set: PaintedSet, waitMs = 900): PaintedKind {
+/** Which kind this round is drawn with; "waiting" (draw no face yet) for at most `waitMs`. Not loaded while `on` is false. */
+export function usePaintedSet(set: PaintedSet, waitMs = 900, on = true): PaintedKind {
   const [kind, setKind] = useState<PaintedKind>(set.kind);
   useEffect(() => {
-    if (kind !== "waiting") return;
+    if (!on || kind !== "waiting") return;
     let live = true;
     const settle = (k: PaintedKind) => {
       if (!live) return;
@@ -53,6 +57,6 @@ export function usePaintedSet(set: PaintedSet, waitMs = 900): PaintedKind {
       live = false;
       window.clearTimeout(id);
     };
-  }, [set, kind, waitMs]);
+  }, [set, kind, waitMs, on]);
   return kind;
 }
