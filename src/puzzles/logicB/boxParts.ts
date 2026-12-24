@@ -1,9 +1,21 @@
-import type { PerformanceBox } from "@/components/roundEnd/performanceBox";
+import { useRef } from "react";
+
+import type { BoxPart, PerformanceBox } from "@/components/roundEnd/performanceBox";
 
 /** Small readings every one of the six boxes shares (values only; each box draws its own object). */
 
-/** A part's figure as it is drawn: a dash until it has arrived. */
-export const partFigure = (shown: number | null): string => (shown === null ? "–" : String(shown));
+/** What a part's row draws: its counting figure or its fact in words, and a dash until it has arrived. */
+export const partFigure = (part: BoxPart): string => part.text || "–";
 
-/** The count has run out (or there is nothing to count yet): the button stands. */
-export const boxReady = (box: PerformanceBox): boolean => box.score.shown === box.score.value && box.parts.every((p) => p.shown === p.value);
+/** The part has something to draw. */
+export const partIn = (part: BoxPart): boolean => part.text !== "";
+
+/**
+ * The button stands: everything has counted, or the score is still on its way and the object is in place (offline it may not
+ * come before the player moves on). Once up it stays up.
+ */
+export function useBoxReady(box: PerformanceBox): boolean {
+  const up = useRef(false);
+  if (box.stage === "ready" || (box.stage === "counting" && box.score.pending)) up.current = true;
+  return up.current;
+}

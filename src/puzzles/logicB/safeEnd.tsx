@@ -6,7 +6,7 @@ import { useLayoutEffect, useState } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
-import { boxReady, partFigure } from "./boxParts";
+import { partFigure, partIn, useBoxReady } from "./boxParts";
 import { easeInOut, easeOut, fillStops, glow, span } from "./draw";
 import type { FinishFrame, FinishPainter, ScenePainter } from "./kit";
 
@@ -306,7 +306,7 @@ export function safeFinish(safe: () => SafeEnd | null): FinishPainter {
 /** The performance box: the lock's own brass record, bared as the bolts draw back and the steel shutters part. */
 export function LockPlateBox() {
   const box = usePerformanceBox();
-  const ready = boxReady(box);
+  const ready = useBoxReady(box);
   const [open, setOpen] = useState(box.still);
   useLayoutEffect(() => {
     if (box.still) {
@@ -327,8 +327,8 @@ export function LockPlateBox() {
         </p>
         <ul className="sfp-dials">
           {box.parts.map((p) => (
-            <li key={p.name} data-in={p.shown !== null || box.still ? "" : undefined}>
-              <b>{partFigure(p.shown)}</b>
+            <li key={p.name} data-in={partIn(p) || box.still ? "" : undefined}>
+              <b>{partFigure(p)}</b>
               <span>{p.name}</span>
             </li>
           ))}

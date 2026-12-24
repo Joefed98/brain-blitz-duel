@@ -4,7 +4,7 @@
  */
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
-import { boxReady, partFigure } from "./boxParts";
+import { partFigure, useBoxReady } from "./boxParts";
 import { easeInOut, easeOut, glow, span, spring } from "./draw";
 import type { FinishFrame, FinishPainter } from "./kit";
 
@@ -212,7 +212,7 @@ const SIDE = ["o", "o", "o", "o", "y", "y", "y", "r", "r", "r"] as const;
 /** The performance box: four strips of glazed tiles lock round a deep teal ceramic slab. */
 export function MosaicBox() {
   const box = usePerformanceBox();
-  const ready = boxReady(box);
+  const ready = useBoxReady(box);
   return (
     <div className="mob" data-still={box.still ? "" : undefined}>
       <div className="mob-slab">
@@ -224,7 +224,7 @@ export function MosaicBox() {
               <i aria-hidden="true" />
               <span>
                 <em>{part.name}</em>
-                <b>{partFigure(part.shown)}</b>
+                <b>{partFigure(part)}</b>
               </span>
             </li>
           ))}

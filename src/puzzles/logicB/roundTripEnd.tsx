@@ -6,7 +6,7 @@ import { useLayoutEffect, useState, type CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
-import { boxReady, partFigure } from "./boxParts";
+import { partFigure, partIn, useBoxReady } from "./boxParts";
 import { easeInOut, easeOut, glow, span } from "./draw";
 import type { FinishFrame, FinishPainter } from "./kit";
 import { BADGE_DROP } from "./roundTripArt";
@@ -233,7 +233,7 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
 /** The performance box: the start marker on its post, each part a road sign that swings onto it. */
 export function SignpostBox() {
   const box = usePerformanceBox();
-  const ready = boxReady(box);
+  const ready = useBoxReady(box);
   const [up, setUp] = useState(box.still);
   useLayoutEffect(() => {
     if (box.still) {
@@ -255,14 +255,14 @@ export function SignpostBox() {
       </p>
       <ul className="rtp-signs">
         {box.parts.map((p, i) => (
-          <li key={p.name} data-in={p.shown !== null || box.still ? "" : undefined} data-back={i % 2 ? "" : undefined} style={{ "--rtp-i": i } as CSSProperties}>
+          <li key={p.name} data-in={partIn(p) || box.still ? "" : undefined} data-back={i % 2 ? "" : undefined} style={{ "--rtp-i": i } as CSSProperties}>
             <svg viewBox="0 0 282 41" preserveAspectRatio="none" aria-hidden="true">
               <path d="M1 1H246L280.5 20.5L246 40H1Z" className="rtp-board" />
               <path d="M7 4.4H243" className="rtp-shine" />
             </svg>
             <i aria-hidden="true" className="rtp-nail" />
             <span>{p.name}</span>
-            <b>{partFigure(p.shown)}</b>
+            <b>{partFigure(p)}</b>
           </li>
         ))}
       </ul>

@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 
-import { boxReady, partFigure } from "./boxParts";
+import { partFigure, useBoxReady } from "./boxParts";
 import { CROWN_BAND, CROWN_BODY, CROWN_PEARLS, drawCrown } from "./crownArt";
 import { artRandom, easeInOut, easeOut, glow, span, spring } from "./draw";
 import type { FinishFrame, FinishPainter } from "./kit";
@@ -257,7 +257,7 @@ function BannerCrown() {
 /** The performance box: the court standard unrolls from its jewelled rail, the score in gold thread. */
 export function CrownsBox() {
   const box = usePerformanceBox();
-  const ready = boxReady(box);
+  const ready = useBoxReady(box);
   const root = useRef<HTMLDivElement | null>(null);
   const [drop, setDrop] = useState<"rolled" | "score" | "parts">(box.still ? "parts" : "rolled");
   const [cord, setCord] = useState(190);
@@ -300,7 +300,7 @@ export function CrownsBox() {
             {box.parts.map((part) => (
               <li key={part.name}>
                 <span>{part.name}</span>
-                <b>{partFigure(part.shown)}</b>
+                <b>{partFigure(part)}</b>
               </li>
             ))}
           </ul>

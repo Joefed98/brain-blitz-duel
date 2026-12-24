@@ -7,7 +7,7 @@ import { MINES_BOOM, MINES_FLAG, MINES_HIDDEN, MINES_OPEN, type MinesState } fro
 import { paintMinesCover, paintMinesFlag, paintMinesMine, paintMinesNumber } from "@/lib/arcade/minesweeper.renderer";
 import { minesViewCellRect, type MinesViewGeo } from "@/lib/arcade/minesweeperView";
 
-import { boxReady, partFigure } from "./boxParts";
+import { partFigure, useBoxReady } from "./boxParts";
 import { easeInOut, easeOut, glow, span } from "./draw";
 import type { FinishFrame, FinishPainter } from "./kit";
 
@@ -197,7 +197,7 @@ export function minesFinish(state: () => MinesState | null, geo: () => MinesView
 /** The performance box: the sweep detector, its beam picking out each part of the score as it comes round. */
 export function DetectorBox() {
   const box = usePerformanceBox();
-  const ready = boxReady(box);
+  const ready = useBoxReady(box);
   return (
     <div className="msb" data-still={box.still ? "" : undefined}>
       <i className="msb-steel" aria-hidden="true" />
@@ -216,7 +216,7 @@ export function DetectorBox() {
               <li key={part.name}>
                 <i aria-hidden="true" />
                 <span>{part.name}</span>
-                <b>{partFigure(part.shown)}</b>
+                <b>{partFigure(part)}</b>
               </li>
             ))}
           </ul>

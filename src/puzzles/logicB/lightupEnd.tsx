@@ -5,7 +5,7 @@
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { lampCell, lampRays, lightUpStatus, type LightUpBoard } from "@/lib/duel/lightUp";
 
-import { boxReady, partFigure } from "./boxParts";
+import { partFigure, useBoxReady } from "./boxParts";
 import { easeInOut, easeOut, glow, span, spring } from "./draw";
 import type { FinishFrame, FinishPainter } from "./kit";
 
@@ -256,7 +256,7 @@ export function lampFinish(board: LightUpBoard, lamps: readonly number[], last: 
 /** The performance box: a brass lantern that opens round its flame, the figures etched in its glass. */
 export function LampBox() {
   const box = usePerformanceBox();
-  const ready = boxReady(box);
+  const ready = useBoxReady(box);
   return (
     <div className="lub" data-still={box.still ? "" : undefined}>
       <i className="lub-ring" aria-hidden="true" />
@@ -275,7 +275,7 @@ export function LampBox() {
               <li key={part.name}>
                 <span>{part.name}</span>
                 <i aria-hidden="true">·</i>
-                <b>{partFigure(part.shown)}</b>
+                <b>{partFigure(part)}</b>
               </li>
             ))}
           </ul>
