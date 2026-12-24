@@ -84,7 +84,7 @@ export function ShopShelf({
   const headId = `shop-shelf-${id}`;
   return (
     <section className="shop-section" aria-labelledby={headId} data-shop-shelf={id} hidden={hidden}>
-      <SectionHeader id={headId} title={title} right={<span className="shop-note">{items.length === 1 ? "1 item" : `${items.length} items`}</span>} />
+      <SectionHeader id={headId} title={<FitText min={16}>{title}</FitText>} right={<span className="shop-note">{items.length === 1 ? "1 item" : `${items.length} items`}</span>} />
       <div className="shop-shelf-row" data-scroll-x="">
         {items.map((item, i) => (
           <ShelfCard key={item.id} item={item} size={size} turn={i} onOpen={onOpen} />

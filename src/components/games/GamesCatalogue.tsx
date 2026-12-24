@@ -286,7 +286,7 @@ export function GamesCatalogue({
             <div className="gm-pills" data-games-pills="category">
               {sideFamilies.map((family) => (
                 <button key={family.id} type="button" className="gm-pill jz-lit press" data-lit="own" data-cat={family.id} data-games-category={family.id} onClick={() => openAllAt(family.id)}>
-                  <span className="gm-pill-text">{`${family.label} · ${family.games.length}`}</span>
+                  <FitText className="gm-pill-text">{`${family.label} · ${family.games.length}`}</FitText>
                   <Icon name="chevron-right" size={18} />
                 </button>
               ))}
@@ -297,7 +297,7 @@ export function GamesCatalogue({
             <div className="gm-pills" data-games-pills="mood">
               {sideMoods.map((mood) => (
                 <button key={mood.id} type="button" className="gm-pill jz-lit press" data-lit="own" data-cat={gameTag(mood.games[0]!).id} data-games-shelf={mood.id} onClick={() => openView(`list:${mood.id}`)}>
-                  <span className="gm-pill-text">{mood.label}</span>
+                  <FitText className="gm-pill-text">{mood.label}</FitText>
                 </button>
               ))}
             </div>

@@ -197,8 +197,8 @@ const all: HeroInputs = { room: ROOM, challenge: CHALLENGE, event: EVENT, rated:
   check(event.gold.join() === "Back to the event" && event.went[0]?.["to"] === "/tournament" && (event.went[0]?.["search"] as { id?: string })?.id === EVENT.id, "Back to the event opens its page");
 
   const back = await draw({ state: "back", type: "unblock" });
-  check(back.state === "back" && back.label === "Pick up where you left off" && /Last played/.test(back.text) && back.text.includes(puzzleName("unblock")), `pick up where you left off: the game by name (${back.text})`);
-  check(back.gold.join() === "Play" && back.went[0]?.["to"] === "/practice" && (back.went[0]?.["search"] as { game?: string })?.game === "unblock", "Play opens that game's round");
+  check(back.state === "back" && back.label === "Pick up where you left off" && /Return to practice/.test(back.text) && back.text.includes(puzzleName("unblock")), `pick up where you left off: the game by name (${back.text})`);
+  check(back.gold.join() === "Play again" && back.went[0]?.["to"] === "/practice" && (back.went[0]?.["search"] as { game?: string })?.game === "unblock", "Play opens that game's round");
 
   const fresh = await draw({ state: "new", type: "hover" });
   check(fresh.state === "new" && /New here/.test(fresh.text) && fresh.text.includes(puzzleName("hover")) && /A quick first game/.test(fresh.text), `a new player's first game (${fresh.text})`);

@@ -157,7 +157,7 @@ const ARENA_DONE = view("arena:2026-10-26:1300", { status: "finished" });
 {
   const h = hub([ARENA_LIVE, SCORE_ATTACK], [ARENA_LIVE, SCORE_ATTACK, ARENA_EVENING, ARENA_TOMORROW, ARENA_CALLED_OFF]);
   const strip = renderToStaticMarkup(<TournamentsStrip hub={h} onOpen={() => undefined} />);
-  check(/data-scroll-x/.test(strip) && (strip.match(/<button/g) ?? []).length === 4, "the strip: one sideways row of four card buttons");
+  check(!/data-scroll-x/.test(strip) && (strip.match(/<button/g) ?? []).length === 3, "the strip: the next three as row buttons, none off the side (the rest are in the schedule)");
   check((strip.match(/data-live=""/g) ?? []).length === 2, "both live events tagged live");
   check(!/…|\.\.\./.test(strip), "no ellipsis in the strip's words");
   check(renderToStaticMarkup(<TournamentsStrip hub={hub([], [ARENA_CALLED_OFF])} onOpen={() => undefined} />) === "", "nothing to show: no strip at all");

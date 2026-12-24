@@ -72,7 +72,17 @@ const BANNERS = [{ id: "check-cup", title: "The Check Cup", line: "Six rounds on
 const named = (name: string) => THEME_SCREENS.find((s) => s.name === name)!;
 const TAB_PAGES: { screen: ThemeScreen; banner: boolean }[] = [
   { screen: named("play"), banner: true },
-  { screen: named("practice list"), banner: true },
+  {
+    screen: {
+      ...named("practice list"),
+      // The front (24 Dec 2026) has no list for a new player: the game sections are under All.
+      go: async (page) => {
+        await page.locator("[data-games-all]").click();
+        await page.locator("[data-games-group]").first().waitFor({ timeout: 10_000 });
+      },
+    },
+    banner: true,
+  },
   { screen: named("tournaments"), banner: true },
   { screen: named("profile"), banner: false },
 ];

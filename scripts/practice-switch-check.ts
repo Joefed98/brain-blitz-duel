@@ -155,7 +155,8 @@ const labelOf = (id: string) => ARCADE_GROUPS.find((g) => g.id === id)?.label ??
 const rgb = (hex: string) => `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
 // Changed with Joe's approval, 22 Nov 2026 (P2, the Games page's Shelves · All): the view switch's state and each family's home games (a game listed
 // "also in" a second pick is on its home shelf only). Were the category tiles' and the Puzzles | Arcade switch's readers.
-const viewPressed = (page: Page, view: string) => page.locator(`[data-games-view-option='${view}']`).getAttribute("aria-pressed"); // Changed with Joe's approval, 22 Nov 2026
+/** Which view the catalogue shows: "shelves" (the front), "all" or "list:<id>". */
+const viewShown = (page: Page) => page.locator("[data-games-catalogue]").getAttribute("data-games-view");
 const homeOf = (id: string): string[] => // Changed with Joe's approval, 22 Nov 2026
   (CATEGORIES.includes(id) ? typesInCategory(id as never) : arcadeGroupTypes(id as never)).filter((t) => (ACTIVE_PUZZLE_TYPES as readonly string[]).includes(t)); // Changed with Joe's approval, 22 Nov 2026
 /**
@@ -178,36 +179,44 @@ try {
       // switch, the category tiles, the difficulty switch and the levels' explanation left the catalogue (a game's level
       // is chosen on its page). Was "the top is the switch, the category tiles, the difficulty switch, then the games"
       // and the switch, tile, difficulty and explanation lines that followed.
+      // 24 Dec 2026 (the platform Final): the front is the Puzzles | Arcade switch, the game of the week, then a pill per
+      // category and per mood; a mood opens its list, a category opens All at its group.
       const order = await page.evaluate(() => {
         const at = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().top ?? -1;
-        return [at("[data-games-view-switch]"), at("[data-games-hero]"), at("[data-games-shelf]")]; // Changed with Joe's approval, 22 Nov 2026
+        return [at("[data-games-side]"), at("[data-games-hero]"), at("[data-games-category]"), at("[data-games-shelf]")];
       });
-      check(order.every((y) => y >= 0) && order[0]! < order[1]! && order[1]! < order[2]!, `${at}: the top is the Shelves · All switch, the game of the week, then the shelves (${order.map(Math.round).join(" < ")})`); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3: the hero is the game of the week). Was "the game of the day".
-      check((await viewPressed(page, "shelves")) === "true" && (await viewPressed(page, "all")) === "false", `${at}: a new visit opens on Shelves`); // Changed with Joe's approval, 22 Nov 2026
-      check((await page.locator("[data-practice-side], [data-games-category-tiles], [data-catalogue-level], [data-level-intro]").count()) === 0, `${at}: no Puzzles | Arcade switch, category tiles, difficulty switch or levels' explanation on the catalogue`); // Changed with Joe's approval, 22 Nov 2026
-      // The shelves: every live family once, puzzle categories then arcade groups, each holding exactly its home games. // Changed with Joe's approval, 22 Nov 2026
-      const shelves = await page.locator("[data-games-shelf]").evaluateAll((els) => // Changed with Joe's approval, 22 Nov 2026
-        els.map((el) => ({ // Changed with Joe's approval, 22 Nov 2026
-          id: el.getAttribute("data-games-shelf")!, // Changed with Joe's approval, 22 Nov 2026
-          name: (el.querySelector(".gm-shelf-title")?.textContent ?? "").trim(), // Changed with Joe's approval, 22 Nov 2026
-          all: (el.querySelector("[data-games-shelf-all]")?.textContent ?? "").replace(/\s+/g, " ").trim(), // Changed with Joe's approval, 22 Nov 2026
-          games: [...el.querySelectorAll("[data-practice-game]")].map((g) => g.getAttribute("data-practice-game")!), // Changed with Joe's approval, 22 Nov 2026
-          rows: new Set([...el.querySelectorAll("[data-practice-game]")].map((g) => Math.round(g.getBoundingClientRect().top))).size, // Changed with Joe's approval, 22 Nov 2026
-          scrolls: getComputedStyle(el.querySelector("[data-games-grid]")!).overflowX, // Changed with Joe's approval, 22 Nov 2026
-        })), // Changed with Joe's approval, 22 Nov 2026
-      );
-      // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, Joe's moods): the shelves are the eight moods (src/lib/games/moods.ts), each holding exactly its active games under its title. Were the families, each its home games under the family's name.
-      const wantShelves = [...CATEGORIES, ...GROUPS.map((g) => g.id)]; // Changed with Joe's approval, 22 Nov 2026
-      check(JSON.stringify(shelves.map((s) => s.id)) === JSON.stringify(MOODS.map((m) => m.id)), `${at}: a shelf for each mood, in order (${shelves.map((s) => s.id).join(",")})`); // Changed with Joe's approval, 4 Dec 2026
-      for (const shelf of shelves) { // Changed with Joe's approval, 22 Nov 2026
-        const mood = MOODS.find((m) => m.id === shelf.id); // Changed with Joe's approval, 4 Dec 2026
-        const home = (mood?.games ?? []).filter((t) => (ACTIVE_PUZZLE_TYPES as readonly string[]).includes(t)); // Changed with Joe's approval, 4 Dec 2026
-        check(JSON.stringify([...shelf.games].sort()) === JSON.stringify([...home].sort()), `${at}: the ${mood?.title ?? shelf.id} shelf holds exactly its ${home.length} games`); // Changed with Joe's approval, 4 Dec 2026
-        check(shelf.name === mood?.title && shelf.all.startsWith(`All ${home.length}`), `${at}: the ${mood?.title ?? shelf.id} shelf is named and says "All ${home.length}" (${shelf.name} | ${shelf.all})`); // Changed with Joe's approval, 4 Dec 2026
-        check(shelf.rows === 1 && shelf.scrolls === "auto", `${at}: the ${mood?.title ?? shelf.id} shelf is one row that scrolls sideways inside itself`); // Changed with Joe's approval, 4 Dec 2026
-      } // Changed with Joe's approval, 22 Nov 2026
-      const rows = await listed(page); // Changed with Joe's approval, 22 Nov 2026
-      check(new Set(rows).size === rows.length && JSON.stringify([...rows].sort()) === JSON.stringify([...ACTIVE_PUZZLE_TYPES].sort()), `${at}: across the shelves every active game is listed once (${rows.length} of ${ACTIVE_PUZZLE_TYPES.length})`); // Changed with Joe's approval, 22 Nov 2026
+      check(order.every((y) => y >= 0) && order.every((y, n) => n === 0 || order[n - 1]! < y), `${at}: the top is the Puzzles | Arcade switch, the game of the week, the categories, then the moods (${order.map(Math.round).join(" < ")})`);
+      check((await viewShown(page)) === "shelves", `${at}: a new visit opens on the front`);
+      check((await page.locator("[data-practice-side], [data-games-category-tiles], [data-catalogue-level], [data-level-intro]").count()) === 0, `${at}: no category tiles, difficulty switch or levels' explanation on the catalogue`);
+      const wantShelves = [...CATEGORIES, ...GROUPS.map((g) => g.id)];
+      const rows: string[] = [];
+      for (const side of ["puzzles", "arcade"] as const) {
+        await page.locator(`[data-games-side-option='${side}']`).click();
+        await settle(page);
+        const mine = MOODS.filter((m) => m.games.some((t) => isArcade(t) === (side === "arcade")));
+        const pills = await page.locator("[data-games-shelf]").evaluateAll((els) => els.map((el) => ({ id: el.getAttribute("data-games-shelf")!, name: (el.textContent ?? "").trim() })));
+        check(JSON.stringify(pills) === JSON.stringify(mine.map((m) => ({ id: m.id, name: m.title }))), `${at}: ${side}: a pill for each mood holding its games, in order (${pills.map((p) => p.id).join(",")})`);
+        for (const mood of mine) {
+          if (rows.includes(mood.games[0]!)) continue; // a mood with games on both sides: read once
+          await page.locator(`[data-games-shelf='${mood.id}']`).click();
+          await page.locator(`[data-games-list='${mood.id}']`).waitFor({ timeout: 10_000 });
+          const games = await listed(page);
+          rows.push(...games);
+          const home = mood.games.filter((t) => (ACTIVE_PUZZLE_TYPES as readonly string[]).includes(t));
+          check(JSON.stringify([...games].sort()) === JSON.stringify([...home].sort()), `${at}: the ${mood.title} list holds exactly its ${home.length} games`);
+          const list = await page.locator(`[data-games-list='${mood.id}']`).evaluate((el) => {
+            const grid = el.querySelector("[data-games-grid]")!;
+            return { name: (el.querySelector("h2")?.textContent ?? "").trim(), count: (el.querySelector(".gm-shelf-count")?.textContent ?? "").trim(), over: grid.scrollWidth - grid.clientWidth };
+          });
+          check(list.name === mood.title && list.count === String(home.length), `${at}: the ${mood.title} list is named and says how many it holds (${list.name} | ${list.count})`);
+          check(list.over <= 0, `${at}: the ${mood.title} list shows every game, none off the side (${list.over})`);
+          await page.locator("[data-games-back]").click();
+        }
+      }
+      check(new Set(rows).size === rows.length && JSON.stringify([...rows].sort()) === JSON.stringify([...ACTIVE_PUZZLE_TYPES].sort()), `${at}: across the moods every active game is listed once (${rows.length} of ${ACTIVE_PUZZLE_TYPES.length})`);
+      // The arcade tiles, on the Arcade side of All.
+      await page.locator("[data-games-all='arcade']").click();
+      await settle(page);
       const borders = await page.locator("[data-practice-game] [data-game-icon]").evaluateAll((els) => // Changed with Joe's approval, 22 Nov 2026
         els.map((el) => [el.getAttribute("data-game-icon"), el.getAttribute("data-group"), getComputedStyle(el).borderTopWidth]), // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
       );
@@ -221,10 +230,12 @@ try {
       check(badBorder.length === 0, `${at}: every arcade tile keeps its group and draws the v5 frame, no coloured border${badBorder.length ? `: ${badBorder.map((b) => b.join(" ")).join("; ")}` : ""}`); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
       const retroGlow = await page.locator("[data-practice-game] [data-group='retro']").first().evaluate((el) => getComputedStyle(el).boxShadow); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
       check(!/54, 226, 245/.test(retroGlow), `${at}: Retro tiles draw the v5 frame, no cyan glow`); // Changed with Joe's approval, 4 Dec 2026 (stage 12 T2: arcade tiles take the v5 frame)
-      // "All n" on a shelf: the All view, at that family's group. // Changed with Joe's approval, 22 Nov 2026
-      await page.locator("[data-games-shelf-all='think']").click(); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3: Think it through's "All n" opens All at Logic). Was the Logic shelf's.
-      await settle(page); // Changed with Joe's approval, 22 Nov 2026
-      check((await viewPressed(page, "all")) === "true", `${at}: "All n" on a shelf switches to All`); // Changed with Joe's approval, 22 Nov 2026
+      await page.locator("[data-games-back]").click();
+      await page.locator("[data-games-side-option='puzzles']").click();
+      // A category's pill: All, at that category's group.
+      await page.locator("[data-games-category='logic']").click();
+      await settle(page);
+      check((await viewShown(page)) === "all", `${at}: a category's pill opens All`);
       const logicTop = await page.locator("[data-games-group='logic']").evaluate((el) => el.getBoundingClientRect().top); // Changed with Joe's approval, 22 Nov 2026
       check(logicTop >= -1 && logicTop < viewport.h / 2, `${at}: All opens at that family's group (top ${Math.round(logicTop)})`); // Changed with Joe's approval, 22 Nov 2026
       const groups = await page.locator("[data-games-group]").evaluateAll((els) => // Changed with Joe's approval, 22 Nov 2026
@@ -251,7 +262,8 @@ try {
       await page.reload();
       await page.locator("[data-games-catalogue][data-hydrated]").waitFor({ timeout: 20_000 });
       await settle(page);
-      check((await viewPressed(page, "all")) === "true", `${at}: the view is remembered on this device`); // Changed with Joe's approval, 22 Nov 2026
+      check((await viewShown(page)) === "all", `${at}: the view is remembered on this device`);
+      if ((await viewShown(page)) !== "all") await page.locator("[data-games-all]").click();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(overflow <= 0, `${at}: no sideways page scrolling (${overflow})`);
       // The search: by name only. // Changed with Joe's approval, 22 Nov 2026

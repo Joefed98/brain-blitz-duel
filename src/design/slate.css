@@ -97,6 +97,11 @@
   line-height: 25px;
   white-space: normal;
 }
+/* A long one that shrinks to stay on one line (FitText) has the row's whole width to fit in. */
+[data-tab-screen] .jz-section-head.jz-section-head > h2:has(> .jz-fit) {
+  flex: 1;
+  min-width: 0;
+}
 [data-tab-screen] [data-page-title].jz-page-title {
   font-weight: var(--jz-weight-black);
 }

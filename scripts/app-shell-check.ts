@@ -373,9 +373,19 @@ try {
       // Puzzles side then the Arcade side pressed in turn ("each side lists only its games", "no game on both sides",
       // "no All chip") and the Logic chip pressed and pressed again.
       const isArcadeType = (t: string | null) => PUZZLE_REGISTRY[t as keyof typeof PUZZLE_REGISTRY]?.category === "arcade";
-      const rows = await sideRows(); // Changed with Joe's approval, 22 Nov 2026
-      const named = await sideNames(); // Changed with Joe's approval, 22 Nov 2026
-      check(rows.some((r) => isArcadeType(r.type)) && rows.some((r) => !isArcadeType(r.type)), `the Games page lists puzzles and arcade games together (${rows.length})`); // Changed with Joe's approval, 22 Nov 2026
+      // The Games front (24 Dec 2026, the platform Final): every game is on its side of All.
+      const rows: Awaited<ReturnType<typeof sideRows>> = [];
+      const named: string[] = [];
+      for (const side of ["puzzles", "arcade"]) {
+        await page.locator(`[data-games-side-option="${side}"]`).click();
+        if ((await page.locator("[data-games-all]").count()) > 0) await page.locator("[data-games-all]").click();
+        await page.locator("[data-games-group]").first().waitFor({ timeout: 10_000 });
+        await page.waitForTimeout(800);
+        const mine = await sideRows();
+        check(mine.length > 0 && mine.every((r) => isArcadeType(r.type) === (side === "arcade")), `the ${side} side lists only its games (${mine.length})`);
+        rows.push(...mine);
+        named.push(...(await sideNames()));
+      }
       check(new Set(rows.map((r) => r.type)).size === rows.length, "no game is listed twice"); // Changed with Joe's approval, 22 Nov 2026
       const byType = new Map(rows.map((r) => [r.type, r]));
       const missing: string[] = [];
@@ -389,13 +399,15 @@ try {
       const names = ACTIVE_PUZZLE_TYPES.map((type) => PUZZLE_REGISTRY[type].name).filter((name) => !named.includes(name));
       check(names.length === 0, `every practice button is named exactly its game${names.length ? `: ${names.join(", ")}` : ""}`);
       check((await page.locator("[data-practice-filter]").count()) === 0, "no category chips (a shelf per family in their place)"); // Changed with Joe's approval, 22 Nov 2026
-      const logic = await page.locator("[data-games-shelf='think'] [data-practice-game]").evaluateAll((els) => els.map((el) => el.getAttribute("data-practice-game"))); // Changed with Joe's approval, 4 Dec 2026 (stage 10 PR 10.3, Joe's moods): Think it through holds the Logic games. Was the Logic shelf.
+      await page.locator("[data-games-back]").click();
+      await page.locator('[data-games-side-option="puzzles"]').click();
+      await page.locator("[data-games-shelf='think']").click();
+      const logic = await page.locator("[data-games-list='think'] [data-practice-game]").evaluateAll((els) => els.map((el) => el.getAttribute("data-practice-game")));
       check(logic.length > 0 && logic.every((t) => PUZZLE_REGISTRY[t as keyof typeof PUZZLE_REGISTRY]?.category === "logic"), "Think it through holds only logic games"); // Changed with Joe's approval, 4 Dec 2026
       await page.locator("[data-games-search-toggle]").click();
       await page.getByRole("searchbox", { name: "Search games" }).fill("grid");
       const found = await page.locator("[data-practice-game]").evaluateAll((els) => els.map((el) => el.getAttribute("data-practice-game")));
       check(found.includes("unblock") && found.every((t) => PUZZLE_REGISTRY[t as keyof typeof PUZZLE_REGISTRY]?.name.toLowerCase().includes("grid")), `search "grid" finds Gridlock and only names with "grid" (${found.join(",")})`);
-      await page.getByRole("searchbox", { name: "Search games" }).fill("");
       await page.getByRole("button", { name: "Gridlock", exact: true }).click();
       await page.locator("[data-game-page-play]").waitFor({ timeout: 60_000 });
       check((await tabBar(page)) === 0, "a game's page has no tab bar");
