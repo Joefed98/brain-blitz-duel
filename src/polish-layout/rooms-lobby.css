@@ -538,6 +538,8 @@ html[data-offline] [data-skin="room"][data-results-screen] [data-offline-banner]
 /* The face-off on the slate, each half of the whole page lit in its player's colour and a cyan line where they meet. The
    slam's timings are rated.css's; the title and foot fade in with them. */
 .rt-vs {
+  --vs-tint: 46%;
+  --vs-wash: 26%;
   position: relative;
   min-height: 100%;
   gap: var(--jz-space-12);
@@ -551,9 +553,14 @@ html[data-offline] [data-skin="room"][data-results-screen] [data-offline-banner]
   content: "";
   pointer-events: none;
   background:
-    radial-gradient(ellipse 120% 46% at 50% 26%, color-mix(in srgb, var(--vs-them) 46%, transparent), transparent 74%),
-    radial-gradient(ellipse 120% 46% at 50% 76%, color-mix(in srgb, var(--vs-me) 46%, transparent), transparent 74%),
-    radial-gradient(ellipse 70% 16% at 50% 52%, color-mix(in srgb, var(--jz-cyan) 26%, transparent), transparent 76%);
+    radial-gradient(ellipse 120% 46% at 50% 26%, color-mix(in srgb, var(--vs-them) var(--vs-tint), transparent), transparent 74%),
+    radial-gradient(ellipse 120% 46% at 50% 76%, color-mix(in srgb, var(--vs-me) var(--vs-tint), transparent), transparent 74%),
+    radial-gradient(ellipse 70% 16% at 50% 52%, color-mix(in srgb, var(--jz-cyan) var(--vs-wash), transparent), transparent 76%);
+}
+/* The light theme: softer colour, so the names and VS stay at 4.5:1. */
+:root[data-theme="light"] .rt-vs {
+  --vs-tint: 22%;
+  --vs-wash: 0%;
 }
 .rt-vs > * {
   position: relative;
@@ -660,9 +667,9 @@ html[data-offline] [data-skin="room"][data-results-screen] [data-offline-banner]
   }
   [data-layout="desktop"] .rt-vs::before {
     background:
-      radial-gradient(ellipse 60% 90% at 100% 50%, color-mix(in srgb, var(--vs-them) 46%, transparent), transparent 74%),
-      radial-gradient(ellipse 60% 90% at 0% 50%, color-mix(in srgb, var(--vs-me) 46%, transparent), transparent 74%),
-      radial-gradient(ellipse 22% 50% at 50% 50%, color-mix(in srgb, var(--jz-cyan) 20%, transparent), transparent 76%);
+      radial-gradient(ellipse 60% 90% at 100% 50%, color-mix(in srgb, var(--vs-them) var(--vs-tint), transparent), transparent 74%),
+      radial-gradient(ellipse 60% 90% at 0% 50%, color-mix(in srgb, var(--vs-me) var(--vs-tint), transparent), transparent 74%),
+      radial-gradient(ellipse 22% 50% at 50% 50%, color-mix(in srgb, var(--jz-cyan) var(--vs-wash), transparent), transparent 76%);
   }
   [data-layout="desktop"] .rt-vs .rt-vs-side {
     flex-direction: column;
