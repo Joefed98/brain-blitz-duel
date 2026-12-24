@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 
@@ -257,10 +258,11 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
     <span data-frame-context data-fit={contextLength > 20 ? "short" : undefined} className="game-frame-context">
       <span aria-hidden="true" className="game-frame-dot" />
       {level && type && (levelsOf(type).length > 1 || level !== "normal") ? <LevelMark level={level} title={LEVEL_LABEL[level]} className="game-frame-level" /> : null}
-      <span className="game-frame-context-text">
+      {/* Never cut (the computer's side panel said "Arcade, Pra…"): it shrinks to 10 px, then takes two lines. */}
+      <FitText className="game-frame-context-text">
         {category ? <span className="game-frame-cat">{CATEGORY_NAMES[category]}, </span> : null}
         {label}
-      </span>
+      </FitText>
       {progress ? <span data-frame-pips className="game-frame-pips">{progress}</span> : null}
     </span>
   );

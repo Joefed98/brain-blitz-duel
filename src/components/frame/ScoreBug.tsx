@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { PuzzleType } from "@/lib/duel/types";
@@ -164,7 +165,7 @@ export function ScoreBug({
   }
   return (
     <div data-frame-score data-score-bug data-score-source={line.source} data-score-place={place} data-overcharge={ocAttr} className="game-frame-score">
-      <span className="game-frame-score-context game-frame-score-note">{line.text as ReactNode}</span>
+      <FitText className="game-frame-score-context game-frame-score-note">{line.text as ReactNode}</FitText>
       {sub}
       {extra}
     </div>
