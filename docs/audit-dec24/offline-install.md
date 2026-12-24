@@ -1,5 +1,76 @@
 # Loading, installing and playing offline: what a player gets (24 Dec 2026)
 
+## Offline practice: the plan
+
+Written before any of it was built. Nothing here changes a rule, a score, a stamp or how a screen looks.
+
+### In one paragraph
+
+When a round ends with no signal, the phone marks it with the server's own marking code, shows the result as normal and keeps the round. When the signal returns, the round goes to the server, which marks it again from the inputs and stores its own score. If the two differ, the server's score replaces the phone's without a fuss. The phone never sends a score.
+
+### What each game can do with no signal
+
+| Group | Games | With this plan |
+|---|---|---|
+| Arcade, cards, board and sports | 53 | Everything: score, finish, performance box, answer screen, best and star |
+| Puzzles with nothing hidden: Ascend, Don't Break the Chain, Matchmaker, Common Ground, Three Cups, Snap, Trio, Sprint | 8 | The same |
+| Puzzles with a hidden solution | 35 | Score, box, best and star **when the marking never needs the hidden part**. If it does, "Score pending", as today. No answer screen until the server has marked it, because the solution is not on the phone |
+| Games that ask the server during play (the word games, Safe Cracker, Bomb Defusal, Codebreaker) | 12 | Online only, as today |
+
+### How deals reach the phone, and what stays off it
+
+This does not change. The server deals up to 10 rounds a game in advance. Each has the part the phone draws, and a sealed part only the server can open. The marking code comes from the server's own source at build time, with every answer bank, word list and board bank left out. If the marking reaches for something left out, or for a hidden field, it stops and the round shows "Score pending". It never guesses. So a hidden answer cannot leak through a score: a score only ever comes from what the player could already see.
+
+### How the rules hold
+
+| Risk | What stops it |
+|---|---|
+| The phone sends a score | It can't: the message has the deal, the seal, the inputs and the time left, as today. The phone's own result is kept beside the round and never sent. The check reads every message for it |
+| An edited deal | The seal carries a fingerprint of the deal. A changed deal is refused (exists today) |
+| The same deal played twice | The server takes one answer a deal. A different second answer is refused (exists today) |
+| An edited input log | The server replays the log, so it earns only what those inputs really do. A made-up log that plays well can't be told from a good player. That is also true online |
+| A claimed time left that is too kind | Online, the server knows when the deal went out. Offline it can only cap the time at the round's length (exists today). See decision 4 |
+| Offline rounds reaching other modes | They go only to practice marking, as today. The Daily, rooms, rated, tournaments and leaderboards never read them. Practice challenge coins and rated's recorded runs already use confirmed rounds, offline ones included, and only after the server has marked them |
+
+### What happens when…
+
+| Case | Today | With the plan |
+|---|---|---|
+| Many rounds offline | Kept in order, up to 960 (10 a game). One round the server keeps failing on blocks every later one | Same order; a round that fails is left for next time and the rest go on |
+| Two tabs open | Both can send the same round, which is then stored twice | Only one tab sends at a time |
+| A second device | Bests and stars belong to the account; unsent rounds are only on the phone that played them | The same. The higher best wins, whichever phone it came from |
+| Storage cleared before syncing | Those rounds are lost | Still lost; nothing can bring them back. The app asks the browser to protect its storage once there is a round to keep |
+| Storage full | The round fails to save, and the screen sticks at the end of the game | Old, already marked rounds are cleared to make room. Failing that, the round is held until the app closes, the result still shows, and it is sent if the signal returns first |
+| App updates to a new stamp before syncing | Each round keeps its own stamps and is marked on them | The same. The phone's result was worked out when the round ended, so it stays on screen until the server's arrives |
+| A guest makes an account | The same player carries on, and their rounds sync to it | The same |
+| A guest signs in to an account they already had | Unsent rounds go to that account | The same unless you say otherwise (decision 1). Provisional bests show only for the player who played them |
+| A game is retired before syncing | Refused, and shown as "Couldn't be confirmed" | The same |
+
+### Bests, stars and challenges
+
+- A round's provisional best and star are laid over the server's figures on screen only, and worked out by the same rules (175 for a star). They are never saved as the server's, so the kept copy stays true.
+- When the server answers, its figures replace the provisional ones.
+- A challenge's bar moves; "Done" and coins still wait for the server, as they do online.
+- Gem colours unlock only from the server.
+- Practice has no streak. The streak is the Daily's, and stays so.
+
+### Safe to build now
+
+1. The phone marks rounds of the 53 arcade games and the 8 open puzzles, then the 35 with a hidden part where the marking allows. Off by default, one switch, with a list of games.
+2. Provisional bests, stars and challenge bars on this phone's screens.
+3. Fixes to the queue that need no switch: a failing round no longer blocks the rest, one sender at a time, a full phone never sticks, and storage protection is asked for.
+4. A check that plays every switched-on game offline, reconnects, and compares the phone's result with the server's stored one.
+
+### Needs your decision
+
+1. **Whose rounds are they?** If a guest signs in to an existing account, or someone else signs in on the phone, unsent rounds go to whoever is signed in. *I'd send each round only while its own player is signed in.* The phone already knows who played, so this needs no new server field, but it means a guest's unsent rounds would not follow them into an old account.
+2. **Sending twice.** If the signal drops after the server has stored a round but before the phone hears back, the round is sent again and stored twice. Scores are right, but the play counts double. *Proposal:* one new column, `practice_graded_deals.play_id bigint null`, filled when the play is stored; when the same answer comes again the server returns that play instead of storing another. This is a migration.
+3. **Date of the round.** It is stored as the day it synced. *Proposal:* a new column, `practice_plays.played_offline_at timestamptz null`, the phone's own time, for display only and never for a deadline. This is a migration.
+4. **Challenge coins for offline puzzles.** The time left on an offline puzzle is the phone's word, and time-based challenges pay coins on it today. *I'd leave it*: each challenge pays once.
+5. **More rounds, and other levels.** Only Normal is saved, 3 to 10 deals a game. Saving Easy, Hard and Expert too would be about four times the deals (0.9 MB to 3.6 MB), and storage is 1 MB under its limit.
+6. **The answer screen for the 35 hidden puzzles** could open from the "Played offline" list once the server has marked them. That is a new screen action.
+7. **Turning it on.**
+
 Measured on `claude/gameplay-batch-dec22` at 70772f0c6, as a production build, in Chromium on a server at 390×844. "Slow" is 1.6 Mbit/s with a 150 ms delay. The older version in the update tests is `main` at 73e2e2bc2. This part was written before anything was fixed; the fixes and the after figures are in "What was fixed" at the end.
 
 ## The short answer
