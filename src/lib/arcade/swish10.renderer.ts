@@ -14,6 +14,7 @@
  * the fan's post a cylinder; the glass shelf's legs its stand posts), the bucket at its rim radius and height, the ball
  * at its radius (CLAUDE.md rule 3).
  */
+import { drawSwishLook, swSignedLook } from "./swishLook.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { BinTossState } from "./binToss";
 import {
@@ -1394,6 +1395,8 @@ export function drawSwishOverlay(ctx: CanvasRenderingContext2D, state: BinTossSt
 
 /** The whole picture in 2D (the fallback): the world and the overlay. */
 export function drawSwish(ctx: CanvasRenderingContext2D, state: BinTossState, size: CanvasSize, view: SwView): void {
+  // Today's stamp wears the signed look (December 2026); every older one keeps this boardwalk.
+  if (swSignedLook(state as SwState)) return drawSwishLook(ctx, state as SwState, size, view);
   drawSwishWorld(ctx, state, size, view);
   drawSwishOverlay(ctx, state, size, view);
 }

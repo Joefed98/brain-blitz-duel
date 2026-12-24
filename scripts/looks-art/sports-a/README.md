@@ -13,5 +13,9 @@ picture is the signed picture's own light, materials and models. Nothing here is
 Rebuild: build the models (the mock-up source's `blender/build.sh`), start its scene server (`scenes/vite.config.mjs`), run
 `bun cut.ts <scene> <frame> <W>x<H> <dpr> <out folder> [query]`, then `python pack.py <game>.json <cut folder> <repo>`.
 
+Swish only: export `swishprops.py` with `export_vertex_color="ACTIVE"` in `blender/bk.py`, or the paper comes out dark (its
+shading is in vertex colours).
+
 Licences: every model, texture and light is made by the mock-up's own Blender scripts, and nothing is AI-generated. Outside
-data, by game: Flightpath, none but the app's own Archivo typeface (SIL Open Font Licence 1.1).
+data, by game: Flightpath, none but the app's own Archivo typeface (SIL Open Font Licence 1.1);
+Swish, the same.

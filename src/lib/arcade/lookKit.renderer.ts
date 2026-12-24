@@ -106,3 +106,33 @@ export function lightRing(ctx: Ctx, x: number, y: number, r: number, rgb: string
   }
   ctx.restore();
 }
+
+/** A spare canvas for a shape's outline (null where there is none: the caller draws without it). */
+let makeSpare: ((w: number, h: number) => HTMLCanvasElement) | null = null;
+/** Scripts only (Bun has no document): how to make a spare canvas. */
+export function setSpareCanvasForShots(make: ((w: number, h: number) => HTMLCanvasElement) | null): void {
+  makeSpare = make;
+}
+export function spareCanvas(w: number, h: number): HTMLCanvasElement | null {
+  if (makeSpare) return makeSpare(w, h);
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+/** A soft dark patch under something standing on a floor. */
+export function shadeAt(ctx: Ctx, x: number, y: number, rx: number, ry: number, alpha: number, rgb = "14,6,2"): void {
+  if (alpha <= 0.004 || rx <= 0 || ry <= 0) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(${rgb},${alpha})`);
+  g.addColorStop(0.55, `rgba(${rgb},${alpha * 0.55})`);
+  g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+  ctx.restore();
+}

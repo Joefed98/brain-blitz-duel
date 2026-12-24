@@ -19,6 +19,7 @@ import { drawBullseye } from "./bullseye.renderer";
 import { binTossIsExpand, BINTOSS_V7_WORLD_H, BINTOSS_V7_WORLD_W, type BinTossState } from "./binToss";
 import { BINTOSS_REV_COMEBACK, SW_MARK, swLevelOf, type SwState } from "./swish10";
 import { drawSwish, swNewView } from "./swish10.renderer";
+import { drawSwishLook, swSignedLook } from "./swishLook.renderer";
 import { FP_MARK, type FpState } from "./flight10";
 import { drawFlightReveal } from "./flight10.renderer";
 import { SV_MARK, SWERVE_REV_COMEBACK, type SvState } from "./swerve2";
@@ -212,11 +213,12 @@ interface Drawable<S> {
 }
 
 /** A game drawn by its own `draw` at world size from the replayed final state. */
-/** Swish's reveal art: a binRev 10 state on the comeback's pier, every older one on its own fairground. */
+/** Swish's reveal art: today's stamp in its signed office, a binRev 10 or 11 state on the comeback's pier, every older one on its own fairground. */
 const swishRevealArt: Drawable<BinTossState> = {
   draw: (ctx, state, size) => {
     const sw = state as SwState;
-    if (sw.sw === SW_MARK) drawSwish(ctx, state, size, swNewView(swLevelOf(["easy", "normal", "hard", "expert"][sw.level])));
+    if (sw.sw === SW_MARK && swSignedLook(sw)) drawSwishLook(ctx, sw, size, swNewView("normal"), true);
+    else if (sw.sw === SW_MARK) drawSwish(ctx, state, size, swNewView(swLevelOf(["easy", "normal", "hard", "expert"][sw.level])));
     else binTossGame.draw(ctx, state, size);
   },
 };

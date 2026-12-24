@@ -32,6 +32,7 @@ export function preloadGameArt(type: string): Promise<void> {
 /** By name only: a renderer imported here would join this shared chunk. */
 const SPORTS_LOOKS: Partial<Record<string, { game: string; names: readonly string[] }>> = {
   bullseye: { game: "flightpath", names: ["field", "kit"] },
+  bintoss: { game: "swish", names: ["room", "kit"] },
 };
 
 /** The face several games' canvas art names (gameArtFonts.css); asked for once, so it is ready before the round. */

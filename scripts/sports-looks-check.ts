@@ -105,6 +105,86 @@ export function roundEnd(name: string, def: { roundEnd?: unknown }, cases: reado
   roundEnd("Flightpath", bullseyePuzzle, [{ state: run(10, 1), want: "win" }, { state: run(8, 1), want: "wide" }, { state: run(8, 2), want: "clock" }]);
 }
 
+/* ---------------------------------------------------------------- Swish */
+{
+  const W = await import("../src/lib/arcade/swish10");
+  const { SWISH12_DEAL } = await import("../src/lib/duel/swishDealV12.server");
+  const { drawSwish, swNewView } = await import("../src/lib/arcade/swish10.renderer");
+  const L = await import("../src/lib/arcade/swishLook.renderer");
+  const { swPx, swScene, swScreen } = await import("../src/lib/arcade/swishLayout");
+  const { binTossPuzzle } = await import("../src/puzzles/binToss");
+  const view = swNewView("normal");
+  const LEVELS = ["easy", "normal", "hard", "expert"] as const;
+  const deal = (l: (typeof LEVELS)[number], n: number) => { const r = SWISH12_DEAL[l][n]!; return W.swInit(r[0]!, l, W.BINTOSS_REV_FLICK, r.slice(1)); };
+  const ready = LEVELS.map((l) => ({ ...deal(l, 0), tick: 90 }));
+  const thrown = ready.map((s) => { let q = W.swStep(s, { t: s.tick + 1, k: W.SW_INPUT_FLICK, a: 0, b: 4000, c: 1, d: 0 }); for (let i = 0; i < 18; i++) q = W.swStep(q, null); return q; });
+  const states = [...ready, ...thrown];
+  pure("Swish before its art", states, (ctx, s, size) => drawSwish(ctx, s, size, view));
+  await art("swish", 340_000);
+  pure("Swish", states, (ctx, s, size) => drawSwish(ctx, s, size, view));
+  // Every object dealt, still or moving: the corners of its picture against the corners the ball meets.
+  let worst = 0;
+  let laid = 0;
+  const one = new Map<string, { it: (typeof ready)[number]["setups"][number]["items"][number]; s: (typeof ready)[number] }>();
+  for (const size of SCREENS) {
+    const f = L.swLookFrame(size);
+    for (const l of LEVELS)
+      for (let n = 0; n < SWISH12_DEAL[l].length; n++) {
+        const s = deal(l, n);
+        for (const q of s.setups)
+          for (const it of q.items) {
+            if (it.kind === W.SW_FAN) { one.set("fan", { it, s }); continue; }
+            for (const tick of it.mv ? [0, 90, 200, 410] : [0]) {
+              const m = L.swLookMap(f, it, tick);
+              m.laid.forEach((p, i) => (worst = Math.max(worst, Math.hypot(p.x - m.sim[i]!.x, p.y - m.sim[i]!.y))));
+              laid++;
+              if (!one.has(m.piece)) one.set(m.piece, { it, s });
+            }
+          }
+      }
+  }
+  ok(worst <= 2, `Swish bounds: ${laid} dealt objects laid corner to corner within ${worst.toFixed(2)} px of the sim's block`);
+  // And the pictures themselves fill those blocks: what is painted, against the block's sides and top.
+  let off = 0;
+  let shots = 0;
+  for (const size of SCREENS) {
+    const f = L.swLookFrame(size);
+    const p = (x: number, z: number, h: number) => swScreen(f.cam, swScene(x, z, h));
+    const box = (s: (typeof ready)[number], what: Parameters<typeof L.swLookAlone>[3]) => {
+      const c = createCanvas(size.width * 2, size.height * 2);
+      const g = c.getContext("2d");
+      g.scale(2, 2);
+      L.swLookAlone(g as unknown as Ctx, s, size, what);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      const b = { x0: Infinity, x1: -Infinity, y0: Infinity };
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3]! > 127) { b.x0 = Math.min(b.x0, x / 2); b.x1 = Math.max(b.x1, (x + 1) / 2); b.y0 = Math.min(b.y0, y / 2); }
+      return b;
+    };
+    const judge = (got: { x0: number; x1: number; y0: number }, x0: number, x1: number, y0: number) => { off = Math.max(off, Math.abs(got.x0 - x0), Math.abs(got.x1 - x1), Math.abs(got.y0 - y0)); shots++; };
+    for (const { it, s } of one.values()) {
+      if (it.kind === W.SW_FAN) continue;
+      const k = W.SW_ITEMS[it.kind]!;
+      const all = L.swSimCorners(it, 0).flatMap(([x, z]) => (it.kind === W.SW_GLASS ? [p(x, z, k.h1)] : [p(x, z, 0), p(x, z, k.h1)]));
+      const top = L.swSimCorners(it, 0).map(([x, z]) => p(x, z, k.h1).y);
+      judge(box({ ...s, tick: 0 }, it), Math.min(...all.map((q) => q.x)), Math.max(...all.map((q) => q.x)), Math.min(...top));
+    }
+    const s = ready[0]!;
+    const b = W.swBucketAt(s.setups[0]!, s.tick);
+    const [bx, bz] = [b.x / 256, b.z / 256];
+    const r = swPx(f.cam, swScene(bx, bz, W.SW_RIM_H), W.SW_RIM_R);
+    judge(box(s, "bin"), p(bx, bz, W.SW_RIM_H).x - r, p(bx, bz, W.SW_RIM_H).x + r, p(bx, bz + W.SW_RIM_R, W.SW_RIM_H).y);
+    const c = p(0, 0, W.SW_H0);
+    const pr = swPx(f.cam, swScene(0, 0, W.SW_H0), W.SW_BALL_R);
+    judge(box(s, "paper"), c.x - pr, c.x + pr, c.y - pr);
+  }
+  ok(off <= 2, `Swish pictures: ${shots} objects, the bin and the paper painted within ${off.toFixed(2)} px of their sides and tops`);
+  // Ten called shots are 200; seven of them 140.
+  const full = deal("normal", 0);
+  const call = full.setups.map((q) => q.calls.findIndex((c) => c.length === 1) + 1);
+  const run = (sunk: number, ended: number) => ({ ...full, acted: 1, ended, throwIndex: 10, throws: call.map((c, i) => ({ in: i < sunk ? 1 : 0, bank: 0, called: i < sunk ? 1 : 0, call: c, order: [], out: 1, crack: 0, rim: 0 })) });
+  roundEnd("Swish", binTossPuzzle, [{ state: run(10, 1), want: "win" }, { state: run(7, 1), want: "rim" }, { state: run(7, 2), want: "clock" }]);
+}
+
 clearSportsSpritesForShots();
 console.log(failed ? `FAIL sports-looks: ${failed} failed` : "PASS sports-looks");
 process.exit(failed ? 1 : 0);
