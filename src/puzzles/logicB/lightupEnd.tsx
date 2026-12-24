@@ -28,10 +28,10 @@ function star(ctx: Ctx, x: number, y: number, r: number, alpha: number, colour =
 }
 
 /** A lamp's beam from its middle to (x1, y1): an amber halo, a gold body, a pale core. */
-function beam(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, c: number, heat: number, alpha: number, ended: boolean): void {
-  ctx.lineCap = ended ? "butt" : "round";
+function beam(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, c: number, heat: number, alpha: number): void {
+  ctx.lineCap = "round";
   for (const [w, colour, a] of [
-    [0.2 + 0.22 * heat, "236 162 34", 0.3 + 0.35 * heat],
+    [0.2 + 0.13 * heat, "236 162 34", 0.3 + 0.35 * heat],
     [0.2 + 0.08 * heat, "250 196 62", 0.75],
     [0.11 + 0.03 * heat, "255 226 112", 1],
     [0.05 + 0.04 * heat, "255 255 206", 1],
@@ -74,15 +74,19 @@ function petals(ctx: Ctx, x: number, y: number, c: number, r: number, open: numb
     ctx.translate(x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95);
     ctx.rotate(a);
     ctx.scale(open, 0.55 + 0.45 * open);
-    const g = ctx.createLinearGradient(0, 0, 0.24 * c, 0);
-    g.addColorStop(0, "#e8a92c"); /* design-lint-ignore: game art */
-    g.addColorStop(1, "#fff3b4"); /* design-lint-ignore: game art */
+    const g = ctx.createLinearGradient(0, 0, 0.19 * c, 0);
+    g.addColorStop(0, "#f3c04c"); /* design-lint-ignore: game art */
+    g.addColorStop(0.4, "#ffe69a"); /* design-lint-ignore: game art */
+    g.addColorStop(1, "#fff8d2"); /* design-lint-ignore: game art */
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(0, -0.085 * c);
-    ctx.quadraticCurveTo(0.13 * c, -0.13 * c, 0.23 * c, 0.01 * c);
-    ctx.quadraticCurveTo(0.12 * c, 0.11 * c, 0, 0.085 * c);
+    ctx.moveTo(0, -0.07 * c);
+    ctx.quadraticCurveTo(0.1 * c, -0.115 * c, 0.19 * c, -0.035 * c);
+    ctx.quadraticCurveTo(0.16 * c, 0.07 * c, 0, 0.07 * c);
     ctx.fill();
+    ctx.strokeStyle = "rgb(176 118 22 / 0.55)"; /* design-lint-ignore: game art */
+    ctx.lineWidth = 0.012 * c;
+    ctx.stroke();
     ctx.restore();
   }
 }
@@ -96,8 +100,8 @@ function bulb(ctx: Ctx, x: number, y: number, c: number, r: number, hot: number)
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "#f0bd3c"; /* design-lint-ignore: game art */
-  ctx.lineWidth = 0.05 * c;
+  ctx.strokeStyle = "#e3a42d"; /* design-lint-ignore: game art */
+  ctx.lineWidth = 0.06 * c;
   ctx.stroke();
 }
 
@@ -149,7 +153,7 @@ export function lampFinish(board: LightUpBoard, lamps: readonly number[], last: 
       if (long <= 0.05) continue;
       const x1 = x0 + dc * long * s;
       const y1 = y0 + dr * long * s;
-      beam(ctx, x0, y0, x1, y1, s, heat, 1, long >= full);
+      beam(ctx, x0, y0, x1, y1, s, heat, 1);
       if (settle < 1) tips.push([x1, y1, 1 - settle]);
     }
     const lampAt = (l: { r: number; c: number }) => {
@@ -160,7 +164,7 @@ export function lampFinish(board: LightUpBoard, lamps: readonly number[], last: 
     };
     for (const l of at) {
       const { x, y, on } = lampAt(l);
-      glow(ctx, x, y, s * (0.55 + (0.85 - 0.45 * settle) * on), "255 224 74", 0.35 + 0.5 * on);
+      glow(ctx, x, y, s * (0.55 + (0.85 - 0.25 * settle) * on), "255 224 74", 0.35 + (0.5 + 0.15 * settle) * on);
     }
     // The walls keep their numbers: most of the light that falls on them is taken off again.
     ctx.save();
@@ -202,7 +206,7 @@ export function lampFinish(board: LightUpBoard, lamps: readonly number[], last: 
       ctx.roundRect(x + s * 0.012, y + s * 0.012, s * 0.976, s * 0.976, s * 0.095);
       if (walls.has(cell)) continue;
       if (status.lit.has(cell)) {
-        ctx.fillStyle = `rgb(12 13 20 / ${0.46 * dim})`;
+        ctx.fillStyle = `rgb(10 11 16 / ${0.6 * dim})`;
         ctx.fill();
         continue;
       }
@@ -234,8 +238,8 @@ export function lampFinish(board: LightUpBoard, lamps: readonly number[], last: 
       const x = X + (l.c + 0.5) * s;
       const y = Y + (l.r + 0.5) * s;
       if (dim <= 0) continue;
-      glow(ctx, x, y, s * (0.7 + 0.75 * dim), "226 158 58", 0.62 * dim);
-      const r = s * (0.25 + 0.13 * dim);
+      glow(ctx, x, y, s * (0.75 + 0.95 * dim), "232 170 62", 0.74 * dim);
+      const r = s * (0.25 + 0.115 * dim);
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, `rgb(255 255 224 / ${dim})`);
       g.addColorStop(0.55, `rgb(250 236 158 / ${dim})`);

@@ -5,7 +5,7 @@
  */
 [data-lb="lightup"] {
   --lb-btn-face: linear-gradient(180deg, #6479a2, #5b719d 18%, #435c8e 52%, #465f92 56%, #40588a); /* design-lint-ignore: game art */
-  --lb-btn-light: #a3b0cb; /* design-lint-ignore: game art */
+  --lb-btn-light: #8f9ebd; /* design-lint-ignore: game art */
   --lb-btn-dark: #2f4168; /* design-lint-ignore: game art */
   --lb-btn-edge: #1f2d49; /* design-lint-ignore: game art */
   --lb-btn-ledge: #2b3a5b; /* design-lint-ignore: game art */
@@ -13,6 +13,7 @@
 
 .lu-box {
   width: 100%;
+  translate: 0 0.5px;
   container-type: inline-size;
 }
 .lu[data-lu] {
@@ -47,11 +48,11 @@
   box-shadow: 0 0 0 0.018em rgb(86 104 130 / 0.32); /* design-lint-ignore: game art */
 }
 .lu > .lightup-cell-lit > .lu-face {
-  background: radial-gradient(circle at 50% 50%, #7c6a46, #6a5a3a 55%, #5a4c31); /* design-lint-ignore: game art (lit glass) */
+  background: radial-gradient(circle at 50% 50%, #796846, #67583a 55%, #54472f); /* design-lint-ignore: game art (lit glass) */
   box-shadow: inset 0 0 0 0.03em #b1914f, 0 0 0 0.012em rgb(190 158 96 / 0.35); /* design-lint-ignore: game art */
 }
 .lu > .lightup-cell-lit[data-lamp] > .lu-face {
-  background: radial-gradient(circle at 50% 50%, #e2a63c 22%, #c6923c 42%, #967439 62%, #6d5a35 82%); /* design-lint-ignore: game art (a lamp's own square) */
+  background: radial-gradient(circle at 50% 50%, #bc9145 40%, #aa8441 47%, #9f7c3f 54%, #8c6e3b 61%, #755e36 74%, #6b5735 88%); /* design-lint-ignore: game art (a lamp's own square) */
 }
 .lu > .lightup-cell-lit[data-lamp]:has([data-clash]) > .lu-face {
   background: radial-gradient(circle at 50% 50%, #e2483c 22%, #a8382f 45%, #6d2c26 70%, #4a2a22); /* design-lint-ignore: game art */
@@ -60,7 +61,7 @@
 .lu > .lu-wall > .lu-face {
   border-radius: 0.1em;
   background: #040406; /* design-lint-ignore: game art (the wall) */
-  box-shadow: inset 0 0 0 0.03em #7b7a80, 0 0.05em 0.08em rgb(0 0 0 / 0.5); /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 0.03em #7b7a80, 0 0.02em 0.04em rgb(0 0 0 / 0.3); /* design-lint-ignore: game art */
 }
 .lu > .lu-wall {
   z-index: 1;
@@ -97,6 +98,7 @@
   position: absolute;
   z-index: 1;
   background: rgb(240 203 132 / 0.66); /* design-lint-ignore: game art (the beam) */
+  box-shadow: 0 0 0.09em rgb(240 203 132 / 0.3); /* design-lint-ignore: game art */
   pointer-events: none;
 }
 .lu .lu-beam:is([data-dir="left"], [data-dir="right"]) {
@@ -142,7 +144,7 @@
   width: 0.495em;
   height: 0.495em;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 36%, #fff8da, #fbe09a 20%, #f5c04c 48%, #f0ad2b 70%, #d99421 92%); /* design-lint-ignore: game art (the lamp) */
+  background: radial-gradient(circle at 40% 36%, #fffbe0, #fee3a0 20%, #f7c44c 48%, #eba82a 70%, #d08c1f 92%); /* design-lint-ignore: game art (the lamp) */
 }
 .lu .lu-lamp[data-clash] {
   background: radial-gradient(circle at 40% 36%, #ffe4e0, #ff9a90 26%, #e8433c 60%, #a51d1b); /* design-lint-ignore: game art (two lamps that see each other) */
@@ -218,15 +220,22 @@
   border-radius: 18px 18px 0 0;
 }
 .lub-dome {
+  position: relative;
   width: calc(100% - 14px);
-  height: 25px;
+  height: 27px;
   margin-bottom: -1px;
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  background:
-    radial-gradient(ellipse 3.6px 5.2px at 50% 50%, #3b1c14 90%, transparent) 50% 12.5px / 13px 11px repeat-x, /* design-lint-ignore: game art */
-    linear-gradient(180deg, #c4651f, #dc9142 35%, #fbc562 68%, #b27d3c 92%); /* design-lint-ignore: game art */
-  background-clip: content-box, border-box;
-  padding-inline: 9%;
+  background: linear-gradient(180deg, #c4651f, #dc9142 35%, #fbc562 68%, #b27d3c 92%); /* design-lint-ignore: game art */
+}
+.lub-dome::after {
+  content: "";
+  position: absolute;
+  inset: 13.5px auto auto 50%;
+  width: 247px;
+  max-width: 86%;
+  height: 11px;
+  translate: -50% 0;
+  background: radial-gradient(ellipse 3.6px 5.2px at 50% 50%, #3b1c14 90%, transparent) 50% 0 / 13px 11px repeat-x; /* design-lint-ignore: game art */
 }
 .lub-collar {
   position: absolute;
@@ -249,13 +258,17 @@
   height: 225px;
   padding-inline: 14px;
   background:
-    radial-gradient(circle at 6.5px 4px, #ffe27a 0 1.5px, #e79c26 4px, #4a2a14 5px, transparent 5.6px) 0 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
-    radial-gradient(circle at 7.5px 4px, #ffe27a 0 1.5px, #e79c26 4px, #4a2a14 5px, transparent 5.6px) 100% 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
-    radial-gradient(circle at 6.5px 214px, #ffe27a 0 1.5px, #e79c26 4px, #4a2a14 5px, transparent 5.6px) 0 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
-    radial-gradient(circle at 7.5px 214px, #ffe27a 0 1.5px, #e79c26 4px, #4a2a14 5px, transparent 5.6px) 100% 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(135deg, transparent calc(50% - 0.8px), #4a2a14 calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.8px)) 4.6px 2.1px / 4px 4px no-repeat, /* design-lint-ignore: game art (a screw's slot) */
+    linear-gradient(135deg, transparent calc(50% - 0.8px), #4a2a14 calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.8px)) calc(100% - 4.6px) 2.1px / 4px 4px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(135deg, transparent calc(50% - 0.8px), #4a2a14 calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.8px)) 4.6px 212px / 4px 4px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(135deg, transparent calc(50% - 0.8px), #4a2a14 calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.8px)) calc(100% - 4.6px) 212px / 4px 4px no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 6.5px 4px, #ffe27a 0 1.5px, #e39a2a 4px, #3b1f0f 4.6px 5px, transparent 5.6px) 0 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 7.5px 4px, #ffe27a 0 1.5px, #e39a2a 4px, #3b1f0f 4.6px 5px, transparent 5.6px) 100% 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 6.5px 214px, #ffe27a 0 1.5px, #e39a2a 4px, #3b1f0f 4.6px 5px, transparent 5.6px) 0 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 7.5px 214px, #ffe27a 0 1.5px, #e39a2a 4px, #3b1f0f 4.6px 5px, transparent 5.6px) 100% 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
     linear-gradient(90deg, #a8602a, #f8d473 24%, #d78f3f 52%, #8c4a20 80%, #4c2412) 0 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
     linear-gradient(90deg, #4c2412, #b86f30 14%, #f8d473 38%, #c7792f 64%, #7d3f1c 92%) 100% 0 / 14px 100% no-repeat, /* design-lint-ignore: game art */
-    linear-gradient(90deg, #d47d1e, #e09a42 14%, #f1c863 25%, #f9db83 36%, #fef8d8 50%, #fbe291 66%, #f7d572 76%, #e0ab50 86%, #c97a28) 14px 0 / calc(100% - 28px) 100% no-repeat; /* design-lint-ignore: game art */
+    linear-gradient(90deg, #d8842a, #eab258 11%, #f5d06a 24%, #fae08c 36%, #fef8d8 50%, #fbe59a 66%, #f8da7c 78%, #e8b85c 88%, #ce8230) 14px 0 / calc(100% - 28px) 100% no-repeat; /* design-lint-ignore: game art */
 }
 .lub-base {
   width: calc(100% - 10px);
@@ -276,8 +289,8 @@
   bottom: 0;
   width: 28px;
   background:
-    radial-gradient(circle at 50% 50%, #fffde0 0 2.6px, #ffe88c 5px, #f3bb40 7.4px, rgb(255 228 130 / 0.4) 8px, transparent 12px) 0 23px / 28px 28px no-repeat, /* design-lint-ignore: game art */
-    radial-gradient(circle at 50% 50%, #fffde0 0 2.6px, #ffe88c 5px, #f3bb40 7.4px, rgb(255 228 130 / 0.4) 8px, transparent 12px) 0 147px / 28px 28px no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 50% 50%, #fffde0 0 3px, #fff0a4 5px, #fbd460 7px, rgb(255 236 150 / 0.55) 7.6px, transparent 13px) 0 23px / 28px 28px no-repeat, /* design-lint-ignore: game art */
+    radial-gradient(circle at 50% 50%, #fffde0 0 3px, #fff0a4 5px, #fbd460 7px, rgb(255 236 150 / 0.55) 7.6px, transparent 13px) 0 147px / 28px 28px no-repeat, /* design-lint-ignore: game art */
     linear-gradient(#fffbe0, #fffbe0) 0 36.2px / 100% 1.8px no-repeat, /* design-lint-ignore: game art */
     linear-gradient(#fffbe0, #fffbe0) 0 160.2px / 100% 1.8px no-repeat, /* design-lint-ignore: game art */
     linear-gradient(90deg, transparent 10px, rgb(255 240 170 / 0.55) 12px, #fffbd8 13px 15px, rgb(255 240 170 / 0.55) 16px, transparent 18px); /* design-lint-ignore: game art */
@@ -323,15 +336,15 @@
 .lub-label {
   position: absolute;
   inset: 6px 0 auto;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   line-height: 16px;
 }
 .lub-score {
   position: absolute;
   inset: 21px 0 auto;
   font-size: 55px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 50px;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 0 rgb(255 252 230 / 0.9); /* design-lint-ignore: game art */
@@ -341,7 +354,7 @@
 }
 .lub-parts {
   position: absolute;
-  inset: 75px 0 auto;
+  inset: 73px 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -354,21 +367,21 @@
   justify-content: center;
   gap: 8px;
   width: 166px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 800;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
 .lub-parts[data-count="4"] > li { font-size: 13px; line-height: 16px; }
 .lub-parts > li + li { border-top: 1px solid #dd9a35; /* design-lint-ignore: game art */ }
 .lub-parts > li > i { font-style: normal; }
-.lub-parts > li > b { font-weight: 700; }
+.lub-parts > li > b { font-weight: 800; }
 .lub-line {
   position: absolute;
   inset: 156px 0 auto;
   min-height: 18px;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   line-height: 18px;
 }
 .lub-button {

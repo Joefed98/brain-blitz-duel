@@ -140,7 +140,7 @@
   min-width: 0;
   max-height: 50px;
   min-height: 50px !important;
-  padding: 0;
+  padding: 1px 0 0;
   border: 0 !important;
   border-radius: 11px !important;
   color: var(--lb-btn-ink, white) !important;

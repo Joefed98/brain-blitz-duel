@@ -217,8 +217,8 @@ export function Board({
 function Bracket({ facing, bad }: { facing: number | null; bad: boolean }) {
   return (
     <svg viewBox="0 0 40 40" className="lu-bracket" data-held={facing === null ? undefined : ""} data-bad={bad ? "" : undefined} data-facing={facing ?? undefined} role="img" aria-label={facing === null ? "Corner lamp square" : `Corner lamp lighting ${LAMP_FACINGS[facing]}`}>
-      <path d="M3.7 13.6V3.7H13.6M26.4 3.7H36.3V13.6M36.3 26.4V36.3H26.4M13.6 36.3H3.7V26.4" />
-      {facing === null ? null : <path transform={`rotate(${facing * 90} 20 20)`} d="M15.6 10.2 20 3 24.4 10.2M10.2 15.6 3 20 10.2 24.4" />}
+      <path d="M3.9 13V3.9H13M27 3.9H36.1V13M36.1 27V36.1H27M13 36.1H3.9V27" />
+      {facing === null ? null : <path transform={`rotate(${facing * 90} 20 20)`} d="M15.8 10.4 20 3.7 24.2 10.4M10.4 15.8 3.7 20 10.4 24.2" />}
     </svg>
   );
 }
@@ -416,6 +416,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       boardRef={boardRef}
       cols={size}
       rows={height}
+      side={5}
       finish={lampFinish(data, bulbs, lastLamp.current)}
       attrs={{ "data-lu-end": end ? end.outcome.result : undefined, "data-logic-solved": solving ? "" : undefined }}
       controls={
