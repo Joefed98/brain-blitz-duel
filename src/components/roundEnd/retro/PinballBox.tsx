@@ -29,6 +29,8 @@ export function PinballBox() {
   const open = useBoxOpen(box);
   const count = boxCount(box);
   const waiting = box.score.value === null;
+  // The stored line counts every hit the table paid ("28 bumper hits, 14 slingshot hits, …"): two lines of the neck.
+  const long = box.line.length > 24;
   const digits = String(Math.min(999, box.score.shown ?? 0)).padStart(3, "0");
   return (
     <div className="relative select-none" style={{ width: W, height: H, filter: `drop-shadow(0 10px 16px ${INK.SHADOW})` }}>
@@ -81,7 +83,7 @@ export function PinballBox() {
         );
       })}
       <div className="absolute" style={{ left: 66, top: 240, width: 185, height: 78, opacity: open ? 1 : 0, transition: box.still ? "none" : "opacity 160ms" }} inert={!open}>
-        <p className="absolute flex items-center justify-center text-center" style={{ left: 10, top: 2, width: 165, height: 34, color: INK.TEXT, fontSize: 15, lineHeight: "16px", fontWeight: 600, textTransform: "uppercase", fontStretch: "78%", letterSpacing: "0.03em" }}>{box.line}</p>
+        <p className="absolute flex items-center justify-center text-center" style={{ left: 1, top: long ? 4 : 2, width: 183, height: long ? 28 : 34, color: INK.TEXT, fontSize: long ? 12 : 15, lineHeight: long ? "14px" : "16px", fontWeight: 600, textTransform: "uppercase", fontStretch: long ? "70%" : "78%", letterSpacing: long ? "0.01em" : "0.03em", textWrap: "balance" }}>{box.line}</p>
         <button
           type="button"
           onClick={box.button.onPress}

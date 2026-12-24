@@ -4,6 +4,7 @@ import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.rendere
 import { pinballOutcome, PINBALL_FINISH_MS } from "@/lib/arcade/pinballSigned.renderer";
 import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
 import { PinballBox } from "@/components/roundEnd/retro/PinballBox";
+import { pinballBoxLine } from "@/components/roundEnd/retro/lines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { auditEventAt } from "@/lib/arcade/auditInput";
@@ -358,5 +359,6 @@ export const pinballPuzzle: PuzzleDefinition = {
     Box: PinballBox,
     boxParts: ["General table", "Letters", "Called ramps", "Jackpots"],
     marquee: true,
+    line: pinballBoxLine,
   }),
 };

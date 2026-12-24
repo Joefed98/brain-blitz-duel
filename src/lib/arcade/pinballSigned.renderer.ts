@@ -4,6 +4,8 @@
  * its finishes (the table lit gold, the ball blown up in the drain, the time band coming down). Older stamps keep the
  * table they were played on (pinball4.renderer.ts). Every solid is drawn on the sim's own shapes; nothing here is read by it.
  */
+import { hudInWorld, noteHud } from "./hudPlacement";
+import { livesSlot } from "@/lib/gameFrame/placement";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 import { reducedMotion } from "./art.renderer";
@@ -469,7 +471,7 @@ function pull(c: Ctx, s: Pin4State, top: number, bottom: number, t: number): voi
 /** Lines that follow the table for the finishes: from the table's foot out to its sides and up to the arch's top. */
 function outline(cab: SignedCabinet, h: number, foot: Pt): [Pt[], Pt[]] {
   const { table, view: { y } } = cab;
-  const side = (x: number): Pt[] => [foot, [x, y(table.guideTop)], [x, y(table.archCy)], [P4_ARCH.cx - 6, y(table.archCy - P4_ARCH.ry) + 1]];
+  const side = (x: number): Pt[] => [foot, [x, y(table.guideTop)], [x, y(table.lockY) + 36], [P4_ARCH.cx - 6, y(table.archCy - P4_ARCH.ry) + 1]];
   void h;
   return [side(13), side(P4_LANE_INNER - 3)];
 }
@@ -586,6 +588,13 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
     });
     const pulse = still ? 0.9 : 0.75 + 0.25 * Math.sin(t / 170 + n * 1.9);
     star(c, x, v, radius * (1.9 + 0.9 * calm) * pulse, "#FFE9A8", on);
+    // The lock and the lowest bumper keep a white star and a warm bloom once the rest has settled.
+    if (n === 0 || n === 3) {
+      const settle = on * (1 - calm);
+      pool(c, x, v, radius * 4.8, `rgba(255,150,205,${(0.7 * settle).toFixed(2)})`);
+      pool(c, x, v, radius * 2, `rgba(255,248,240,${(0.8 * settle).toFixed(2)})`);
+      star(c, x, v, radius * (n ? 3.6 : 3.4), "#FFF1E0", settle);
+    }
   }
   // The last jackpot: a flash at its target, then a gold line down to the slingshots and round to the arch's top.
   const hit = from(t, 0, 120) * (1 - 0.55 * from(t, 500, 1300));
@@ -597,7 +606,7 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
     const x = i ? P4_LANE_INNER - 3 : 13;
     const line: Pt[] = [[190, jy], slingTop(i), [x, y(table.guideTop)], [x, y(table.archCy)], [P4_ARCH.cx - 6, y(table.archCy - P4_ARCH.ry) + 1]];
     const run = part(line, sweep);
-    neon(c, "#FFC75A", 0.9, 1.6, () => trace(c, run.pts, (v) => v));
+    neon(c, "#FFC75A", 0.95, 2.1, () => trace(c, run.pts, (v) => v));
     if (sweep < 1 && sweep > 0) star(c, run.at[0], run.at[1], 17, GOLD, 1);
   }
   slingLight(c, cab, ease(from(t, 420, 1100)), still || t > 2200 ? [GOLD] : [["#FF6FD8", "#6FE8FF", "#FFE25A"][Math.floor(t / 260) % 3]!, ["#6FE8FF", "#FFE25A", "#FF6FD8"][Math.floor(t / 260) % 3]!], still || t > 2600 ? 0 : t, 0.95);
@@ -693,7 +702,7 @@ function drainFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
   const climb = ease(from(t, 640, 2600));
   for (const line of outline(cab, h, [MID, foot + 6])) {
     const run = part(line, climb);
-    neon(c, "#FF4FA8", 0.95, 2.6, () => trace(c, run.pts, (v) => v));
+    neon(c, "#FF4FA8", 1, 3.2, () => trace(c, run.pts, (v) => v));
     if (climb > 0 && climb < 1) star(c, run.at[0], run.at[1], 18, "#FF9BE0", 1);
   }
   c.restore();
@@ -702,7 +711,7 @@ function drainFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
 function clockFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void {
   const { table, view: { y } } = cab;
   const t = end.ms;
-  const top = 14, foot = y(table.guideBottom - 40);
+  const top = 14, foot = y(table.guideTop) - 4;
   const k = ease(from(t, 120, 2500));
   const v = top + (foot - top) * k;
   c.save();
@@ -737,10 +746,10 @@ function clockFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
 }
 
 export function drawSignedPinball(ctx: Ctx, s: Pin4State, size: CanvasSize, cabinet: (h: number) => SignedCabinet, extra: (c: Ctx, h: number) => void): void {
-  portrait(ctx, size, W, (h) => paint(ctx, s, h, cabinet(h), extra));
+  portrait(ctx, size, W, (h) => paint(ctx, s, h, cabinet(h), extra, W / size.width));
 }
 
-function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: Ctx, h: number) => void): void {
+function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: Ctx, h: number) => void, unit: number): void {
   const { table, view: { y, radius, ball: ballR } } = cab;
   const quiet = reducedMotion();
   const t = quiet ? 0 : retroClock();
@@ -894,17 +903,20 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
   c.restore();
 
   // The balls still to play, top left.
-  if (!over) for (let i = 0; i < pinBallsOf(s) - s.lost - (s.live ? 1 : 0); i++) {
-    chromePost(c, 13 + i * 13, 13, 4.6);
+  const left = over ? 0 : pinBallsOf(s) - s.lost - (s.live ? 1 : 0);
+  noteHud({ label: "Balls left", value: String(left) });
+  for (let i = 0; hudInWorld() && i < left; i++) {
+    const at = livesSlot(i, { unit, size: 9 / unit, gap: 4 / unit });
+    chromePost(c, at.x, at.y, 4.6);
     c.strokeStyle = "#F4FAFF";
     c.lineWidth = 0.9;
     c.beginPath();
-    c.arc(13 + i * 13, 13, 4.4, 0, TAU);
+    c.arc(at.x, at.y, 4.4, 0, TAU);
     c.stroke();
   }
   if (!over) extra(c, h);
 
-  for (let i = 0; i < s.locked; i++) ball(c, P4_LOCK_X + 22 + (i % 2) * 17, y(table.lockY + 4), ballR, null, 0.4);
+  for (let i = 0; i < s.locked; i++) ball(c, P4_LOCK_X + 23, y(table.lockY) + 9 - (i % 2) * 17, ballR, null, 0.4);
   // What the ball strikes: light at the place, no words.
   fx.rise("lock", s.locksMade ?? 0, () => ({ x: P4_LOCK_X, y: table.lockY, n: 0 }));
   fx.rise("save", s.outSaves ?? 0, () => ({ x: s.x / 256, y: s.y / 256, n: 0 }));
