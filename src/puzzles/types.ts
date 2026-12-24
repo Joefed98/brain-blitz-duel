@@ -1,6 +1,7 @@
 import type { Achieved } from "@/lib/finish/achieved";
 import type { ScoreParts } from "@/lib/duel/puzzleScoreRev";
 import type { ComponentType } from "react";
+import type { RoundEndDefinition } from "@/lib/roundEnd/types";
 import type { Level } from "@/lib/levels/levels";
 
 import type {
@@ -147,4 +148,9 @@ export interface PuzzleDefinition {
    * answer on the reveal (the full puzzle, the miss headline). Display only; src/lib/finish/achieved.ts.
    */
   achieved?: (puzzle: PuzzleData, answer: string) => Achieved | null;
+  /**
+   * The December 2026 looks build: the game's own finish and performance box, between play and the answer reveal
+   * (src/lib/roundEnd/types.ts; docs/build-dec-2026/README.md). Display only. Left out: the round ends as it always has.
+   */
+  roundEnd?: RoundEndDefinition;
 }
