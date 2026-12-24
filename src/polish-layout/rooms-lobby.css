@@ -898,9 +898,9 @@ html[data-offline] [data-results-screen]:has(.rl-page) [data-offline-banner] {
   z-index: 0;
   pointer-events: none;
 }
-.tv-screen .jz-backdrop {
+:is(.tv-screen, .tv-entry) .jz-backdrop {
   --bd-base: linear-gradient(transparent, transparent);
 }
-.tv-screen .jz-backdrop::before {
+:is(.tv-screen, .tv-entry) .jz-backdrop::before {
   display: none;
 }
