@@ -1,7 +1,7 @@
 # Safe Cracker (`safe`): differences from the signed pictures
 
 Compared at 390x844 and 375x667 on Easy and Expert mid-play (the only state in `look/`), the finish on Easy and Expert and the
-box on Easy at 390x844, on deals made up to match the pictures. `scripts/shots/signed-compare.ts` had not landed.
+box on Easy at 390x844, on deals made up to match the pictures. Then with `scripts/shots/signed-compare.ts` on real deals.
 
 ## Play screen (`look/mid-play.png`)
 
@@ -29,3 +29,11 @@ The drawn 3D vault door is gone: the signed door is flat brass and steel, so its
 
 The background fades to the app's black behind the notch and the home bar, as every puzzle screen does
 (`bottom-clearance-check`). The pictures have neither, and a phone without them is unchanged.
+
+## With the game's own results (`docs/design/build-sheets-dec-2026/safe/`, 24 December)
+
+1. **The box's words are the stored ones.** Parts read "Finish", "Clean", "Speed" where the picture writes its own names, and the line is the
+   answer screen's ("Solved in 3.7 s", "4 of 4 clues opened").
+2. **A loss has one scored part**, so the shared host adds the time as a second ("75 s of 75"). The picture shows two scored parts.
+3. In Practice the header's timer reads a red 0 through the finish, on a win too; the picture keeps the green ring. That is
+   the shared Practice screen (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : ...}`), not this game.

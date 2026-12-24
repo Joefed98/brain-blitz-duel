@@ -247,7 +247,7 @@ export function SignpostBox() {
     <div className="rtp" data-still={box.still ? "" : undefined} data-up={up ? "" : undefined} data-parts={box.parts.length}>
       <i aria-hidden="true" className="rtp-post" />
       <i aria-hidden="true" className="rtp-foot" />
-      <p className="rtp-head" data-words={box.score.shown === null ? "" : undefined}>
+      <p className="rtp-head" data-words={box.score.shown === null ? "" : undefined} data-full={(box.score.shown ?? 0) >= 200 ? "" : undefined}>
         <span aria-hidden="true" className="rtp-start">
           S
         </span>

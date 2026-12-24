@@ -130,6 +130,7 @@
   line-height: 58px;
   font-variant-numeric: tabular-nums;
 }
+.rtp-head[data-full] > strong { inset-inline: 34px 4px; letter-spacing: -1px; }
 .rtp-head[data-words] > strong { inset-inline: 40px 12px; font-size: 19px; }
 .rtp-start {
   position: absolute;

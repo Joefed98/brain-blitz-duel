@@ -1,7 +1,7 @@
 # Round Trip (`roundtrip`): differences from the signed pictures
 
 Compared at 390x844 and 375x667 on Easy and Expert mid-play (the only state in `look/`), and the finish and box on Easy at
-390x844, on the pictures' own deals and routes. `scripts/shots/signed-compare.ts` had not landed.
+390x844, on the pictures' own deals and routes. Then with `scripts/shots/signed-compare.ts` on real deals.
 
 ## Play screen (`look/mid-play.png`)
 
@@ -31,3 +31,11 @@ hint line and the paid-crossing badges on the legs are gone, as drawn.
 
 The background fades to the app's black behind the notch and the home bar, as every puzzle screen does
 (`bottom-clearance-check`). The pictures have neither, and a phone without them is unchanged.
+
+## With the game's own results (`docs/design/build-sheets-dec-2026/roundtrip/`, 24 December)
+
+1. **The box's words are the stored ones.** Parts read "Finish", "Length", "Speed" where the picture writes its own names, and the line is the
+   answer screen's ("Solved in 2.1 s", "7 of 8 towns joined").
+2. **A loss has one scored part**, so the shared host adds the time as a second ("60 s of 60"). The picture shows two scored parts.
+3. In Practice the header's timer reads a red 0 through the finish, on a win too; the picture keeps the green ring. That is
+   the shared Practice screen (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : ...}`), not this game.

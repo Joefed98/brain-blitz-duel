@@ -392,7 +392,7 @@ ul.sf-card { width: 100%; max-width: 340px; margin: 0 auto; list-style: none; }
   width: 240px;
 }
 .sfp-dials > li { display: grid; justify-items: center; width: 74px; margin: 0; }
-.sfp[data-parts="2"] .sfp-dials > li { width: 102px; }
+.sfp[data-parts="2"] .sfp-dials > li { width: 112px; }
 .sfp[data-parts="4"] .sfp-dials > li { width: 60px; }
 .sfp-dials > li > b {
   display: grid;
@@ -413,6 +413,18 @@ ul.sf-card { width: 100%; max-width: 340px; margin: 0 auto; list-style: none; }
   font-variant-numeric: tabular-nums;
 }
 .sfp[data-parts="4"] .sfp-dials > li > b { width: 54px; height: 54px; border-width: 7px; font-size: 17px; }
+.sfp-dials > li > b > i { font-style: normal; }
+/* A fact in words ("75 s of 75") sits in a long window of the same brass. */
+.sfp-dials > li > b[data-fact] {
+  width: auto;
+  height: 40px;
+  margin-block: 11.5px;
+  padding-inline: 5px;
+  border-width: 5px;
+  border-radius: 20px;
+  font-size: 14px;
+  white-space: nowrap;
+}
 .sfp-dials > li > span {
   display: flex;
   align-items: center;

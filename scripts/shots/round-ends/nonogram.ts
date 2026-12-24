@@ -3,18 +3,18 @@ import { nonoSolvePicture } from "../../../src/lib/duel/nonogram";
 import { dealt, tap } from "./_logicB";
 import type { Recipes } from "./recipe";
 
-/** The picture's squares filled row by row (with the empties crossed for a mid-play picture), all but the last rows. */
-async function fill(page: Page, left: (rows: number) => number, cross = false) {
+/** The picture's squares filled row by row, all but the last rows (a finished row crosses its own empty squares). */
+async function fill(page: Page, left: (rows: number) => number) {
   const p = await dealt<{ rows: number[][]; cols: number[][] }>(page, "[data-lb='nonogram']");
   const wide = p.cols.length;
   const picture = nonoSolvePicture(p.rows, p.cols)!;
   for (let cell = 0; cell < wide * (p.rows.length - left(p.rows.length)); cell++)
-    if (picture[cell] || cross) await tap(page, `[data-nono-index="${cell}"]`, picture[cell] ? 1 : 2);
+    if (picture[cell]) await tap(page, `[data-nono-index="${cell}"]`);
 }
 
 export default {
-  easy: { level: "easy", play: ({ page }) => fill(page, (n) => Math.floor(n / 2), true) },
-  expert: { level: "expert", play: ({ page }) => fill(page, (n) => Math.floor(n / 2), true) },
+  easy: { level: "easy", play: ({ page }) => fill(page, (n) => Math.floor(n / 2)) },
+  expert: { level: "expert", play: ({ page }) => fill(page, (n) => Math.floor(n / 2)) },
   win: { level: "easy", play: ({ page }) => fill(page, () => 0) },
   "loss-clock": { level: "easy", play: ({ page }) => fill(page, () => 1) },
 } satisfies Recipes;

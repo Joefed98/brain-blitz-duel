@@ -328,7 +328,9 @@ export function LockPlateBox() {
         <ul className="sfp-dials">
           {box.parts.map((p) => (
             <li key={p.name} data-in={partIn(p) || box.still ? "" : undefined}>
-              <b>{partFigure(p)}</b>
+              <b data-fact={p.value === null && p.text ? "" : undefined}>
+                <i>{partFigure(p)}</i>
+              </b>
               <span>{p.name}</span>
             </li>
           ))}

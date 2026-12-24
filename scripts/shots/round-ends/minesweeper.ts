@@ -41,16 +41,27 @@ async function mid(page: Page, easy: boolean) {
   await mode("flag");
 }
 
-/** Every safe square opened but the last `left`. */
+/** Every safe square opened but `left` that no empty square's spread would open by itself. */
 async function clear(page: Page, left: number) {
-  const { tap, mode, safe } = await field(page, true);
+  const { s, v, tap, mode, safe } = await field(page, true);
+  const around = (cell: number) =>
+    Array.from({ length: v.cells }, (_, n) => n).filter((n) => n !== cell && Math.abs((n % v.cols) - (cell % v.cols)) <= 1 && Math.abs(Math.floor(n / v.cols) - Math.floor(cell / v.cols)) <= 1);
+  const empty = (cell: number) => !s.mines[cell] && around(cell).every((n) => !s.mines[n]);
+  const kept = left ? safe.filter((cell) => !empty(cell) && !around(cell).some(empty)).slice(-left) : [];
   await mode("reveal");
-  for (const cell of safe.slice(0, safe.length - left)) await tap(cell);
+  for (const cell of safe) if (!kept.includes(cell)) await tap(cell);
 }
 
 export default {
   easy: { level: "easy", play: ({ page }) => mid(page, true) },
   expert: { level: "expert", play: ({ page }) => mid(page, false) },
   win: { level: "easy", play: ({ page }) => clear(page, 0) },
-  "loss-clock": { level: "easy", play: ({ page }) => clear(page, 3) },
+  "loss-clock": {
+    level: "easy",
+    // The run's own clock ends it: a stepped page clock would pass the round's deadline before the sim's.
+    play: async ({ page }) => {
+      await clear(page, 3);
+      await page.locator("[data-lb-finish]").waitFor({ state: "attached", timeout: 150_000 });
+    },
+  },
 } satisfies Recipes;

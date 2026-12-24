@@ -25,7 +25,7 @@ import { lightCells } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
-import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { puzzleRoundEnd, verdictOutcome } from "@/lib/roundEnd/types";
 import { LbButton, LbStage } from "./logicB/kit";
 import { MosaicBox, mosaicFinish, NONOGRAM_FINISH_MS } from "./logicB/nonogramEnd";
 import { paintMosaicWall } from "./logicB/mosaicScene";
@@ -761,5 +761,10 @@ export const nonogramPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: NONOGRAM_FINISH_MS, Box: MosaicBox }),
+  roundEnd: puzzleRoundEnd({
+    // Time is its only loss; the stage sends its own board at the deadline, which would otherwise read as "answer".
+    outcome: (end) => (end.correct === false ? { result: "loss", cause: "clock" } : verdictOutcome(end)),
+    finishMs: NONOGRAM_FINISH_MS,
+    Box: MosaicBox,
+  }),
 };
