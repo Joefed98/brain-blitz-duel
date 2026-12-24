@@ -45,35 +45,45 @@ async function signedTaps({ page, wait }: DriverCtx, points: readonly (readonly 
   }
 }
 
-/** FreeCell: the top cards of each column in turn (each tap sends a card to its best spot). */
+/** Free Cell's proved lines on each level's deals (freecellRev 8), a move as pile, card and destination. */
+export function freecellMoves(puzzle: { seed: number; level?: string | null }): [number, number, number][] {
+  const read = (name: string) => JSON.parse(readFileSync(new URL(`../../fixtures/${name}.json`, import.meta.url), "utf8")) as unknown;
+  const level = puzzle.level ?? "normal";
+  const lines =
+    level === "normal"
+      ? (read("freecell-solutions-v4") as string[])
+      : (read(level === "easy" ? "freecell-solutions-levels" : "freecell-solutions-levels-v6") as Record<string, string[]>)[level]!;
+  return lines[puzzle.seed % lines.length]!.split(",").filter(Boolean).map((m) => m.split(":").map(Number) as [number, number, number]);
+}
+
+/** Free Cell: the first `moves` of the deal's par line, each card dragged pile to pile. */
+async function freecellLine({ page, puzzle, wait }: DriverCtx, moves: number, gapMs: number): Promise<void> {
+  const deal = puzzle as unknown as { seed: number; level?: string | null; freecellRev: number };
+  const box = await page.locator("[data-play-area]").first().boundingBox();
+  if (!box) throw new Error("no play area");
+  const { h, u, k } = signedView(box);
+  let state = freecellGameAt(deal.freecellRev, deal.level).init(deal.seed);
+  for (const move of freecellMoves(deal).slice(0, moves)) {
+    const [from, index, to] = move;
+    const layout = fcSignedLayout(state, h, u);
+    const a = fcCardBox(state, from, index, layout);
+    const dest = state.cols[to];
+    const b = to === FC_PILE_HOME ? { x: layout.row.homeX(1), y: 21 } : to < FC_COLS ? fcCardBox(state, to, Math.max(0, dest!.length - 1), layout) : { x: layout.row.cellX(to - FC_COLS), y: 21 };
+    const at = (x: number, y: number) => ({ x: box.x + x * k, y: box.y + y * k });
+    const start = at(a.x + 16, a.y + 12);
+    const end = at(b.x + 16, b.y + 14);
+    await drag(page, [start, { x: (start.x + end.x) / 2 + 12, y: (start.y + end.y) / 2 }, end, end], 22);
+    const next = fcApply(state, from, index, to);
+    if (!next) throw new Error(`move ${move.join(":")} refused`);
+    state = next;
+    await wait(gapMs);
+  }
+}
 const freecell: Driver = {
   board: "[data-play-area]",
-  // Columns 62 wide on a 46 pitch from x 3, y 110, 78.6 a card: a five-card column's top card at 424.
-  partial: (ctx) => signedTaps(ctx, [2, 4, 6, 7, 1, 5].map((c) => [3 + c * 46 + 20, 460] as const)),
-  // The deal's par line (the stored Normal solutions), every move dragged pile to pile.
+  partial: (ctx) => freecellLine(ctx, 9, 300),
   solveFromStart: true,
-  solve: async ({ page, puzzle, wait }) => {
-    const lines = JSON.parse(readFileSync(new URL("../../fixtures/freecell-solutions-v4.json", import.meta.url), "utf8")) as string[];
-    const box = await page.locator("[data-play-area]").first().boundingBox();
-    if (!box) throw new Error("no play area");
-    const { h, u, k } = signedView(box);
-    let state = freecellGameAt(puzzle.freecellRev, null).init(puzzle.seed);
-    for (const move of lines[puzzle.seed]!.split(",").filter(Boolean)) {
-      const [from, index, to] = move.split(":").map(Number) as [number, number, number];
-      const layout = fcSignedLayout(state, h, u);
-      const a = fcCardBox(state, from, index, layout);
-      const dest = state.cols[to];
-      const b = to === FC_PILE_HOME ? { x: layout.row.homeX(1), y: 21 } : to < FC_COLS ? fcCardBox(state, to, Math.max(0, dest!.length - 1), layout) : { x: layout.row.cellX(to - FC_COLS), y: 21 };
-      const at = (x: number, y: number) => ({ x: box.x + x * k, y: box.y + y * k });
-      const start = at(a.x + 16, a.y + 12);
-      const end = at(b.x + 16, b.y + 14);
-      await drag(page, [start, { x: (start.x + end.x) / 2 + 12, y: (start.y + end.y) / 2 }, end, end], 22);
-      const next = fcApply(state, from, index, to);
-      if (!next) throw new Error(`move ${move} refused`);
-      state = next;
-      await wait(420);
-    }
-  },
+  solve: (ctx) => freecellLine(ctx, Infinity, 420),
   solveShotsMs: [500, 1100, 1700, 2500, 3300],
 };
 
@@ -179,7 +189,8 @@ const muggins: Driver = {
 };
 
 /** Rummy Rush: `turns` of the deal's own proof line, a tap on a pile then on the card thrown; `drawn` stops with the last draw in hand. */
-async function rummyLine({ page, puzzle, wait }: DriverCtx, turns: number, drawn: boolean): Promise<void> {
+/** The deal's proof line: `turns` of it, always short of the turn that ends the run, or all of it (null). */
+async function rummyLine({ page, puzzle, wait }: DriverCtx, turns: number | null): Promise<void> {
   const p = puzzle as { seed: number; level?: string };
   const level = p.level ?? "normal";
   let state = rummyGameAt(level, RUMMY_REV_PAR).init(p.seed);
@@ -188,13 +199,12 @@ async function rummyLine({ page, puzzle, wait }: DriverCtx, turns: number, drawn
   if (!box) throw new Error("no play area");
   const { h, k } = signedView(box);
   const tap = (b: { x: number; y: number; w: number; h: number }) => page.mouse.click(box.x + (b.x + 30) * k, box.y + (b.y + b.h / 2) * k);
-  for (let n = 0; n < Math.min(turns, line.length); n++) {
+  for (let n = 0; n < (turns === null ? line.length : Math.min(turns, line.length - 1)); n++) {
     const [from, thrown] = line[n]!;
     const t = rummySignedLayout(state, h);
     await tap(from === RUMMY_FROM_DISCARD ? t.pile : t.stock);
     state = rummyApplyDraw(state, from) ?? state;
     await wait(420);
-    if (drawn && n === turns - 1) return;
     await tap(rummySignedLayout(state, h).spots.find((s) => s.card === thrown)!);
     state = rummyApplyDiscard(state, thrown) ?? state;
     await wait(420);
@@ -202,9 +212,9 @@ async function rummyLine({ page, puzzle, wait }: DriverCtx, turns: number, drawn
 }
 const rummy: Driver = {
   board: "[data-play-area]",
-  partial: (ctx) => rummyLine(ctx, 3, false),
+  partial: (ctx) => rummyLine(ctx, 3),
   solveFromStart: true,
-  solve: (ctx) => rummyLine(ctx, 60, false),
+  solve: (ctx) => rummyLine(ctx, null),
   solveShotsMs: [400, 900, 1400, 2000, 2900],
 };
 

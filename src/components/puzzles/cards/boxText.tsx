@@ -4,6 +4,8 @@
  */
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
+import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+
 let ruler: CanvasRenderingContext2D | null = null;
 function widthOf(text: string, weight: number, stretch: number): number {
   if (typeof document === "undefined") return text.length * 0.56;
@@ -118,6 +120,9 @@ export function opening(
   };
 }
 
+/** What the signed box pictures lay over the finished table: measured off all ten, the same in each. */
+const SHADE = "rgba(2,10,24,0.42)";
+
 interface BoxFrameProps {
   w: number;
   h: number;
@@ -140,44 +145,59 @@ interface BoxFrameProps {
 export function BoxFrame({ w, h, tall = 47.5, button, children }: BoxFrameProps) {
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   const release = () => button.onHeld?.(false);
+  const { still } = usePerformanceBox();
+  const open = useOpened(still);
   return (
-    <div
-      style={{
-        position: "relative",
-        width: `min(100%, ${w}px, ${tall}dvh)`,
-        aspectRatio: `${w} / ${h}`,
-        margin: "0 auto",
-      }}
-    >
-      <svg
-        viewBox={`0 0 ${w} ${h}`}
-        width="100%"
-        height="100%"
-        style={{ display: "block", overflow: "visible" }}
-      >
-        {children}
-      </svg>
-      <button
-        type="button"
-        aria-label={button.label}
-        onClick={button.onPress}
-        onPointerDown={() => button.onHeld?.(true)}
-        onPointerUp={release}
-        onPointerLeave={release}
-        onPointerCancel={release}
+    <>
+      <div
+        aria-hidden
         style={{
-          position: "absolute",
-          left: pct(button.x, w),
-          top: pct(button.y, h),
-          width: pct(button.w, w),
-          height: pct(button.h, h),
-          minHeight: 44,
-          background: "transparent",
-          border: 0,
-          borderRadius: 10,
-          cursor: "pointer",
+          position: "fixed",
+          inset: 0,
+          background: SHADE,
+          opacity: open ? 1 : 0,
+          transition: still ? "none" : "opacity 320ms ease-out",
+          pointerEvents: "none",
         }}
       />
-    </div>
+      <div
+        style={{
+          position: "relative",
+          width: `min(100%, ${w}px, ${tall}dvh)`,
+          aspectRatio: `${w} / ${h}`,
+          margin: "0 auto",
+        }}
+      >
+        <svg
+          viewBox={`0 0 ${w} ${h}`}
+          width="100%"
+          height="100%"
+          style={{ display: "block", overflow: "visible" }}
+        >
+          {children}
+        </svg>
+        <button
+          type="button"
+          aria-label={button.label}
+          onClick={button.onPress}
+          onPointerDown={() => button.onHeld?.(true)}
+          onPointerUp={release}
+          onPointerLeave={release}
+          onPointerCancel={release}
+          style={{
+            position: "absolute",
+            left: pct(button.x, w),
+            top: pct(button.y, h),
+            width: pct(button.w, w),
+            height: pct(button.h, h),
+            minHeight: 44,
+            background: "transparent",
+            border: 0,
+            borderRadius: 10,
+            cursor: "pointer",
+          }}
+        />
+      </div>
+    </>
   );
 }

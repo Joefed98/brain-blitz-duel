@@ -240,7 +240,7 @@ export function FreecellBox() {
                   y={22}
                   max={40}
                   size={20}
-                  text={part.shown === null ? "" : String(part.shown)}
+                  text={part.text}
                   fill="#1F4C7C"
                   weight={900}
                   stretch={110}

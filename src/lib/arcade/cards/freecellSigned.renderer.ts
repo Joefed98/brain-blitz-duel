@@ -472,20 +472,22 @@ function turned(ms: number, from: number): SignedCardLook {
   return { down: t >= 0.5, flipW: Math.max(0.03, Math.abs(Math.cos(Math.PI * t))), dim: 0.16 * t };
 }
 
-/** The table's own light as the round ends: warm and brighter for a win, lower for a loss. */
+/** The table's own light as the round ends: the full home piles' glow for a win, lower for a loss. */
 function drawEndLight(ctx: CanvasRenderingContext2D, end: SignedEnd, h: number): void {
   if (end.win) {
-    const a = beat(end.ms, 2100, 1000);
-    const early = beat(end.ms, 350, 700);
-    // Screened, so the cloth brightens instead of browning.
+    // The cloth keeps its own green: only the four home piles throw light on it. Screened, so it brightens instead of browning.
+    const a = beat(end.ms, 350, 700);
     ctx.save();
     ctx.globalCompositeOperation = "screen";
-    const g = ctx.createRadialGradient(270, 40, 0, 270, 40, h * 0.95);
-    g.addColorStop(0, `rgba(150,130,60,${0.45 * early + 0.4 * a})`);
-    g.addColorStop(0.4, `rgba(70,105,55,${0.2 * early + 0.25 * a})`);
-    g.addColorStop(1, "rgba(30,70,45,0)");
+    // As wide as the four piles and about half as tall, so it hugs the cards.
+    ctx.translate(290, 62);
+    ctx.scale(1, 0.55);
+    const g = ctx.createRadialGradient(0, 0, 60, 0, 0, 132);
+    g.addColorStop(0, `rgba(66,46,18,${a})`);
+    g.addColorStop(0.5, `rgba(26,19,9,${a})`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, SIGNED_W, h);
+    ctx.fillRect(-132, -132, 264, 264);
     ctx.restore();
     return;
   }
