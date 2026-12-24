@@ -59,7 +59,7 @@ Measured on this branch at `1c8990d4`, with and without the patch: time from the
 
 In every "after" the button is whole in the first frame the screen is drawn. With the patch, `app-moments-check`, `results-meter-check` and `design-lint-check` pass. `AnswerReveal`, `ScoresAreIn` and `AsyncResults` have the same line, but their buttons were not timed.
 
-The patch changes the markup that `scripts/fixtures/celebrations-off.json` records for the standings, the end of a two-player match and the reveal. Those entries are already out of date on the base, so whoever re-records them should do it with this patch in.
+**It needs one fixture re-recorded.** `scripts/fixtures/celebrations-off.json` records the markup of the standings, the podium, the end of a two-player match and the reveal, and all four hold the class the patch takes off. On the base the standings entry passes today and the other three are already out of date, so `celebrations-check` would fail on the standings too until it is re-recorded.
 
 ## What each session adopts, after the merge
 
