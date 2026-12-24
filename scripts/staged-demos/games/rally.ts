@@ -24,9 +24,9 @@ export default (async (d) => {
   // A return the finger really had to go for.
   const slid = (t: number) => Math.abs(trace[t]!.paddleX - trace[Math.max(0, t - 60)]!.paddleX);
   const hit = first(1, (a, b) => a.hits > b.hits && slid(a.tick) > 70);
-  const wide = first(hit + 1, (a, b) => a.hits > b.hits && Math.abs(a.vx) > Math.abs(a.vy) * 0.55);
-  const setup = first(wide + 1, (a, b) => a.atk!.setups > b.atk!.setups);
+  const setup = first(hit + 60, (a, b) => a.atk!.setups > b.atk!.setups);
   const difficult = first(setup + 1, (a, b) => a.atk!.difficults > b.atk!.difficults);
+  const wide = first(difficult + 100, (a, b) => a.hits > b.hits && Math.abs(a.vx) > Math.abs(a.vy) * 0.5);
   const goldReturn = (t: number) => {
     for (let i = t; i > 0; i--) if (trace[i]!.goldHits > trace[i - 1]!.goldHits) return i;
     return t;
@@ -37,12 +37,12 @@ export default (async (d) => {
   const to = (tick: number) => d.follow(slides, tick);
   await to(Math.max(1, hit - 110));
   await d.clip("Keep the blue ball alive", () => to(hit + 60));
-  await to(wide - 80);
-  await d.clip("The paddle’s edge sends it wide", () => to(wide + 100));
   await to(goldReturn(setup) - 110);
   await d.clip("Gold onto pink lights a finish", () => to(setup + 70));
   await to(goldReturn(difficult) - 110);
   await d.clip("Then hit a finish panel", () => to(difficult + 70));
+  await to(wide - 80);
+  await d.clip("The paddle’s edge sends it wide", () => to(wide + 100), { place: 1.5 });
   // Now blue is let past: the finger stays where it is not wanted.
   await d.skipTo((s) => s.vy > 0 && s.y > 330 * 256 && Math.abs(s.x / 256 - s.paddleX) > 90, 900, async (s) => {
     if (s.vy > 0) await d.move(await d.world(s.x / 256 > 210 ? 70 : 350, PAD_Y));

@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
 import { ArrowModeOverride } from "@/components/puzzles/GridDrag";
+import { usePuzzleRejections } from "@/components/puzzles/usePuzzleRejections";
+import { usePuzzleSurfaces } from "@/components/puzzles/usePuzzleSurfaces";
 import { GameColumnLayout } from "@/components/puzzles/gameColumn";
 import { PuzzleFrameHost } from "@/components/frame/PuzzleFrame";
 import { startDemoFeed, stopDemoFeed, demoFeedTick } from "@/lib/arcade/demoFeed";
@@ -15,7 +17,7 @@ import { STAGED_LOOP_GAP_MS, isStagedDemo, shiftClock, type StagedClip, type Sta
 import { demoToPage, openDemoViewport, withDemoHits } from "@/lib/demo/viewport";
 import { GameKeysOff } from "@/lib/desktop";
 import { hasThumbRow } from "@/lib/gameFrame/thumbRow";
-import { usesArcadeClock } from "@/lib/duel/catalogue";
+import { puzzleDef, usesArcadeClock } from "@/lib/duel/catalogue";
 import { useGameDef } from "@/lib/duel/gameLoader";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { preloadGameData } from "@/lib/duel/gamePreload";
@@ -25,7 +27,7 @@ import { getIntroDemoFn } from "@/lib/duel/introDemo.functions";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 import { hushForDemo, noteRealInput } from "@/lib/sound";
 import type { PuzzleStageProps } from "@/puzzles/types";
-import { GoalLineContext } from "./GameFrame";
+import { GoalLineContext, useBoardTray } from "./GameFrame";
 import { ThumbRowContext, ThumbRowHost } from "@/components/frame/ThumbRow";
 
 const POINTER_ID = 7331;
@@ -120,6 +122,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
   const boxRef = useRef<HTMLDivElement | null>(null);
   const screenRef = useRef<HTMLDivElement | null>(null);
   const regionRef = useRef<HTMLDivElement | null>(null);
+  const trayRef = useRef<HTMLDivElement | null>(null);
   const marksRef = useRef<HTMLCanvasElement | null>(null);
   const [scale, setScale] = useState(0);
   const [thumbHost, setThumbHost] = useState<HTMLElement | null>(null);
@@ -175,6 +178,11 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
   }, []);
 
   const shown = scale > 0;
+  // What the play screen adds round a puzzle's stage (PhoneShell): the tray, the cells' and buttons' surfaces, the wrong shake.
+  const puzzleSurface = shown && !arcade && puzzleDef(puzzle.type).category !== "arcade";
+  useBoardTray(regionRef, trayRef, shown && !arcade);
+  usePuzzleSurfaces(screenRef, puzzle.type, puzzleSurface);
+  usePuzzleRejections(screenRef, puzzleSurface, puzzle.type);
   // The stage inside measures itself unscaled, from before it first lays itself out (viewport.ts); real input stays out.
   const holdScreen = useMemo(() => {
     let close: (() => void) | null = null;
@@ -211,7 +219,8 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
     const fire = (kind: 0 | 1 | 2, x: number, y: number) => {
       const region = regionRef.current;
       if (!region) return;
-      const page = demoToPage(region.offsetLeft + x * log.w, region.offsetTop + y * log.h);
+      const at = { x: log.shell.x + x * log.w, y: log.shell.y + y * log.h };
+      const page = demoToPage(at.x, at.y);
       const hit = document.elementFromPoint(page.x, page.y);
       const under = hit && region.contains(hit) ? hit : null;
       const target = kind === 0 ? under : (held.captured ?? under);
@@ -232,7 +241,6 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
         return held.captured === this;
       };
       try {
-        const at = { x: region.offsetLeft + x * log.w, y: region.offsetTop + y * log.h };
         const init = { bubbles: true, cancelable: true, composed: true, clientX: at.x, clientY: at.y, pointerId: POINTER_ID, pointerType: "touch", isPrimary: true, button: 0, buttons: kind === 2 ? 0 : 1 };
         withDemoHits(() => target.dispatchEvent(new PointerEvent(kind === 0 ? "pointerdown" : kind === 1 ? "pointermove" : "pointerup", init)));
         if (kind === 2) {
@@ -267,7 +275,27 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       drawThumb(ctx, thumbAt(current.touches, elapsed), place);
     };
 
+    // A puzzle's fresh mount: the board as the clip opens, with nothing still popping in.
+    const settle = () => {
+      for (const [kind, x, y] of current.pre ?? []) {
+        try {
+          flushSync(() => fire(kind, x, y));
+        } catch (error) {
+          console.error("[intro demo] touch failed", error);
+        }
+      }
+      for (const a of screenRef.current?.getAnimations?.({ subtree: true }) ?? []) {
+        try {
+          a.finish();
+        } catch {
+          // An endless one (a pulse) runs on.
+        }
+      }
+    };
+    const fresh = !engine && !current.on;
+
     const loop = () => {
+      if (fresh && frames === 0) settle();
       const tick = demoFeedTick();
       // An arcade clip runs on its sim's own clock (a slow phone's demo plays slower, never out of step with its thumb).
       const elapsed = start ? (tick === null ? 0 : ((tick - (current.from ?? start.tick)) * 1000) / TICKS_PER_SECOND) : Date.now() - turn.start;
@@ -332,14 +360,20 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
         <div
           ref={holdScreen}
           aria-hidden="true"
-          className="game-screen absolute left-0 top-0 flex flex-col overflow-hidden bg-background"
-          {...(arcade ? {} : { "data-frame-root": "" })}
+          className="game-screen absolute left-0 top-0 flex text-start flex-col overflow-hidden bg-background"
           {...(log.frame?.attrs ?? {})}
-          style={{ width: log.w, height: log.h, transform: `scale(${scale}) translate(${-crop.x}px, ${-crop.y}px)`, transformOrigin: "0 0" }}
+          style={{ width: log.shell.w, height: log.shell.h, transform: `scale(${scale}) translate(${-log.shell.x - crop.x}px, ${-log.shell.y - crop.y}px)`, transformOrigin: "0 0" }}
         >
-          <div ref={regionRef} data-game-region="" className="relative z-[1] flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="screen-background">
+            <div className="screen-drift" />
+          </div>
+          <div data-shell-column="game" data-game-column="" className="relative z-[1] flex h-full min-h-0 w-full flex-col justify-start overflow-hidden" style={{ padding: log.shell.pad.map((v) => `${v}px`).join(" ") }}>
+          <div data-round-layout data-frame={arcade ? "arcade" : "puzzle"} className="flex min-h-0 flex-1 flex-col">
+            <div className="shrink-0" style={{ height: log.shell.head }} />
+          <div ref={regionRef} data-game-region className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+            {arcade ? null : <div ref={trayRef} data-game-tray aria-hidden="true" className="game-tray" />}
             <PuzzleFrameHost on={!arcade} type={puzzle.type}>
-              <div data-game-stage="" className="game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col">
+              <div data-game-stage className="game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col">
                 <GoalLineContext.Provider value={arcade ? null : quietGoalLine}>
                   <GameColumnLayout.Provider value>
                     <ArrowModeOverride.Provider value={false}>
@@ -352,6 +386,8 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
                 {thumbRow ? <ThumbRowHost setNode={setThumbHost} /> : null}
               </div>
             </PuzzleFrameHost>
+          </div>
+          </div>
           </div>
         </div>
       ) : null}

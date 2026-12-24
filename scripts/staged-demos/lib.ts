@@ -12,6 +12,8 @@
  * is React and CSS. What is played between clips is part of the run and never shown.
  */
 import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import type { CDPSession, Locator, Page } from "playwright";
 
 import { puzzleDef, usesArcadeClock } from "../../src/lib/duel/catalogue";
@@ -39,7 +41,21 @@ export interface StagedFixture {
   log: StagedDemoLog;
 }
 
-export const digestOf = (puzzle: unknown): string => createHash("sha256").update(JSON.stringify(puzzle)).digest("hex").slice(0, 16);
+/** Where the recorder leaves the play region's boxes at the first clip's start, and the watcher compares the demo's own with. */
+export const BOXES_DIR = `${tmpdir()}/staged-boxes`;
+/** Every box in the play region, relative to it: [tag and name, x, y, w, h]. */
+export const PLAY_BOXES = `(() => {
+  const region = [...document.querySelectorAll("[data-game-region]")].pop();
+  const o = region.getBoundingClientRect();
+  return [...region.querySelectorAll("*")].filter((el) => !el.closest("svg svg, [data-fx-layer]") && !["path", "g", "stop", "defs", "circle", "rect", "line", "use", "text"].includes(el.tagName)).slice(0, 600).map((el) => {
+    const r = el.getBoundingClientRect();
+    return [el.tagName.toLowerCase() + "." + [...el.attributes].filter((a) => /^(data-(?!tsd)|aria-label)/.test(a.name)).map((a) => a.name + "=" + a.value.slice(0, 24)).slice(0, 3).join(" "), r.left - o.left, r.top - o.top, r.width, r.height].map((v) => (typeof v === "number" ? Math.round(v * 10) / 10 : v));
+  });
+})()`;
+
+/** Keys in one order: the database gives a stored puzzle's back in its own. */
+const inOrder = (_k: string, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+export const digestOf = (puzzle: unknown): string => createHash("sha256").update(JSON.stringify(puzzle, inOrder)).digest("hex").slice(0, 16);
 
 /** The intro example as the dev server deals it (Gridlock's is the bank table's first row, as pattern-demos-serve loads it). */
 export function stagedExample(game: PuzzleType): PuzzleData {
@@ -71,7 +87,7 @@ function serverFnName(url: string): string {
 const PAGE_SIDE = `(async ({ engine }) => {
   const region = document.querySelector("[data-game-region]");
   const fiberOf = (el) => { const k = Object.keys(el).find((x) => x.startsWith("__reactFiber$")); return k ? el[k] : null; };
-  const sd = { region, touches: [], on: false, zero: 0, log: null, taps: null, ticks: 0 };
+  const sd = { region, touches: [], all: [], on: false, zero: 0, log: null, taps: null, ticks: 0 };
   window.__sd = sd;
   const up = (from, test) => { for (let f = from; f; f = f.return) { const hit = test(f); if (hit) return hit; } return null; };
   const refsOf = (f) => { const out = []; for (let h = f.memoizedState; h; h = h.next) if (h.memoizedState && typeof h.memoizedState === "object" && "current" in h.memoizedState) out.push(h.memoizedState); return out; };
@@ -97,9 +113,11 @@ const PAGE_SIDE = `(async ({ engine }) => {
   }
   sd.now = () => (engine ? (sd.state()?.tick ?? 0) * (1000 / 60) : performance.now());
   const note = (kind) => (e) => {
-    if (!e.isTrusted || !sd.on || !e.isPrimary) return;
+    if (!e.isTrusted || !e.isPrimary) return;
     const r = region.getBoundingClientRect();
     const f = (v) => Math.round(v * 100000) / 100000;
+    if (!engine) sd.all.push([kind, f((e.clientX - r.left) / r.width), f((e.clientY - r.top) / r.height)]);
+    if (!sd.on) return;
     const t = Math.max(0, Math.round((sd.now() - sd.zero) * 10) / 10);
     const last = sd.touches[sd.touches.length - 1];
     if (kind === 1 && last && last[0] === 1 && last[1] === t) sd.touches.pop();
@@ -118,10 +136,12 @@ export class Driver {
   private clipZero = 0;
   private words: unknown[] = [];
   private moves: unknown[] = [];
+  private places: number[] = [];
   private crops: { x: number; y: number; w: number; h: number }[] = [];
   private fullCrop = false;
   private epoch = 0;
   private frame: StagedDemoLog["frame"];
+  private shell!: StagedDemoLog["shell"];
   private size = { w: 0, h: 0 };
   private finger: Pt | null = null;
   private down = false;
@@ -172,6 +192,8 @@ export class Driver {
     await page.route("**/_serverFn/**", (route) => {
       const request = route.request();
       if (/practiceGenerate/.test(serverFnName(request.url()))) return route.continue({ postData: exampleBody(request.postData() ?? "") });
+      // No demo in the intro while recording: it would play the last one under the button.
+      if (/getIntroDemo/.test(serverFnName(request.url()))) return route.abort();
       return route.continue();
     });
     this.dealt = () => dealt;
@@ -211,14 +233,29 @@ export class Driver {
         if (v !== null && v !== undefined) attrs[name] = v;
       }
       const p = sd.props();
-      return { w: Math.round(r.width), h: Math.round(r.height), attrs, epoch: (p?.phaseStartedAt as number) ?? 0, key: (p?.stateKey as string) ?? "" };
+      // The play screen round it: the shell, the column's padding and what stands above the region.
+      const layout = region.parentElement!;
+      const column = layout.closest("[data-shell-column]") as HTMLElement;
+      const box = (shell ?? column).getBoundingClientRect();
+      const css = getComputedStyle(column);
+      const px = (v: string) => Math.round(parseFloat(v) * 10) / 10 || 0;
+      const top = layout.getBoundingClientRect().top;
+      let head = 0;
+      for (let el = region.previousElementSibling as HTMLElement | null; el; el = el.previousElementSibling as HTMLElement | null) {
+        const b = el.getBoundingClientRect();
+        if (getComputedStyle(el).position !== "absolute" && b.height) head = Math.max(head, b.bottom - top);
+      }
+      const round = (v: number) => Math.round(v * 10) / 10;
+      const place = { w: round(box.width), h: round(box.height), x: round(r.left - box.left), y: round(r.top - box.top), pad: [css.paddingTop, css.paddingRight, css.paddingBottom, css.paddingLeft].map(px), head: round(head) };
+      return { place, w: Math.round(r.width), h: Math.round(r.height), attrs, epoch: (p?.phaseStartedAt as number) ?? 0, key: (p?.stateKey as string) ?? "" };
     });
     this.size = { w: info.w, h: info.h };
+    this.shell = info.place as StagedDemoLog["shell"];
     this.frame = { attrs: info.attrs };
     if (!this.epoch) this.epoch = info.epoch;
     this.shift = info.epoch - this.epoch;
     this.stateKey = info.key;
-    this.log(`round open, region ${info.w}x${info.h}`);
+    this.log(`round open, region ${info.w}x${info.h} in ${JSON.stringify(info.place)}`);
   }
   private shift = 0;
   private stateKey = "";
@@ -423,8 +460,12 @@ export class Driver {
     if (b) this.crops.push(b);
   }
 
-  /** One stage of the demo: what `play` does is recorded under `caption`. */
-  async clip(caption: string, play: () => Promise<void>): Promise<void> {
+  /**
+   * One stage of the demo: what `play` does is recorded under `caption`. `place` (1 first) shows it elsewhere than in the
+   * order it was played: a moment that came late in a run may open the demo.
+   */
+  async clip(caption: string, play: () => Promise<void>, opts: { place?: number } = {}): Promise<void> {
+    this.places.push(opts.place ?? this.places.length + 1);
     const on = this.idle;
     this.inClip = true;
     // A finger already down shows from the clip's first frame.
@@ -439,12 +480,17 @@ export class Driver {
         const { captureStageState } = (await import(/* @vite-ignore */ "/src/lib/duel/stageState.ts" as string)) as Loose;
         state = captureStageState(p.stateKey);
       }
+      const pre = state === "{}" && sd.all.length ? sd.all.slice() : null;
       sd.zero = sd.now();
       sd.on = true;
-      return { zero: sd.zero as number, tick: engine ? (sd.state().tick as number) : 0, at: engine ? 0 : Date.now() - (p?.phaseStartedAt ?? Date.now()), state };
+      return { pre, zero: sd.zero as number, tick: engine ? (sd.state().tick as number) : 0, at: engine ? 0 : Date.now() - (p?.phaseStartedAt ?? Date.now()), state };
     }, { engine: this.engine, held });
     if (on) this.clips[this.clips.length - 1]!.ms += Math.round(start.zero - this.lastEnd);
     this.clipZero = start.zero;
+    if (!this.clips.length) {
+      mkdirSync(BOXES_DIR, { recursive: true });
+      writeFileSync(`${BOXES_DIR}/${this.game}.json`, JSON.stringify(await this.page.evaluate(PLAY_BOXES)));
+    }
     this.lights = [];
     const words = this.words.length;
     const moves = this.moves.length;
@@ -468,11 +514,12 @@ export class Driver {
     if (this.engine) Object.assign(clip, { run, from: start.tick });
     else {
       clip.at = Math.round(start.at);
-      if (start.state && !on) clip.state = this.shift ? await this.shiftBack(start.state) : start.state;
+      if (start.pre && !on) clip.pre = start.pre;
+      else if (start.state && !on) clip.state = this.shift ? await this.shiftBack(start.state) : start.state;
       if (this.words.length > words) clip.verdicts = this.words.slice(words) as never;
       if (this.moves.length > moves) clip.moves = this.moves.slice(moves).map((m) => JSON.stringify(m ?? null));
     }
-    if (!this.engine && !on && start.state === "{}" && this.clips.length && start.at > 3000) console.log(`  NOTE ${this.game}: clip "${caption}" starts on a cut, and the stage keeps no state to cut to`);
+    if (!this.engine && !on && start.state === "{}" && start.pre) console.log(`  NOTE ${this.game}: clip "${caption}" starts on a cut, and the stage keeps no inputs: its ${start.pre.length} earlier touches are played again at once (watch that it lands on the same board; a board that runs on time needs its clips to follow straight on)`);
     this.clips.push(clip);
     this.log(`clip "${caption}" ${(clip.ms / 1000).toFixed(1)} s, ${clip.touches.length} touches${this.engine ? `, tick ${start.tick}` : ""}`);
   }
@@ -524,6 +571,11 @@ export class Driver {
   async finish(): Promise<StagedFixture> {
     if (this.engine) await this.closeRun();
     const { w, h } = this.size;
+    const played = this.clips;
+    this.clips = played.map((clip, i) => ({ clip, i })).sort((a, b) => this.places[a.i]! - this.places[b.i]! || a.i - b.i).map(({ clip }) => clip);
+    this.clips.forEach((clip, i) => {
+      if (clip.on && this.clips[i - 1] !== played[played.indexOf(clip) - 1]) throw new Error(`clip "${clip.caption}" follows straight on from the one played before it, so they stay together`);
+    });
     let crop: StagedDemoLog["crop"];
     if (!this.engine && !this.fullCrop && this.crops.length) {
       const pad = 6;
@@ -543,6 +595,7 @@ export class Driver {
         staged: 1,
         w,
         h,
+        shell: this.shell,
         clips: this.clips,
         ...(this.engine ? { runs: this.runs.map((r, i) => (used.has(i) ? r : `${r.split("|")[0]}|0||1|`)) } : { epoch: this.epoch }),
         ...(crop ? { crop } : {}),

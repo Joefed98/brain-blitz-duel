@@ -10,15 +10,15 @@ export default (async (d) => {
       return 15_000 - (Date.now() - p.phaseStartedAt);
     });
   await d.clip("Lowest first, then the next", async () => {
-    await d.light("pulse", ["[data-ascend-hud] svg"], 1200, { pad: 5 });
+    await d.light("pulse", ["[data-ascend-dial] svg"], 1200, { pad: 5 });
     await d.wait(1300);
-    for (let i = 0; i < 3; i++) await d.tap(disc(i), { after: 950 });
+    for (let i = 0; i < 3; i++) await d.tap(disc(i), { after: 1250 });
   });
   await d.clip("Too high costs 5 points", async () => {
     await d.wait(500);
     await d.tap(disc(7), { after: 1300 });
-    await d.tap(disc(3), { after: 900 });
-    await d.tap(disc(4), { after: 700 });
+    await d.tap(disc(3), { after: 1200 });
+    await d.tap(disc(4), { after: 900 });
   });
   await d.clip("Dial empty? They all move", async () => {
     await d.wait(500);
