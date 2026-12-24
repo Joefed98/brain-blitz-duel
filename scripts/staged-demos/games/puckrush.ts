@@ -5,7 +5,8 @@ import type { Driver, Play, Pt } from "../lib";
 /** The table's box on the recording screen. */
 const TOP = 52;
 const W = 390;
-const H = 716;
+/** Its height, read off the page. */
+let H = 776;
 type Spot = readonly [number, number];
 const U = (v: number) => Math.round(v * PR_U);
 
@@ -154,6 +155,8 @@ export function twice(s: PrState): { x: Strike; next: { wait: number; strike: St
 }
 
 export default (async (d) => {
+  H = await d.page.evaluate(() => (document.querySelector("[data-game-region] [data-game-arena]") as HTMLElement).clientHeight);
+  d.log("the table is", W, H);
   await ready(d, 0);
   await d.clip("Slide the stick into the puck", async () => {
     await d.step(24);

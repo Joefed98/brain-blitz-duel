@@ -350,9 +350,9 @@ export class Driver {
   async follow(at: ReadonlyMap<number, () => Promise<void>>, until: number): Promise<void> {
     const ticks = [...at.keys()].sort((a, b) => a - b);
     for (let now = await this.tick(); now < until; ) {
-      // One whose tick went by (the round's first moments, before the recorder takes over): the last of them, now.
-      const missed = ticks.filter((t) => t > this.followed && t <= now).pop();
-      if (missed !== undefined) {
+      // Those whose ticks went by (the round's first moments, before the recorder takes over), now and in their order: a
+      // lift or a move whose press was left out would be refused.
+      for (const missed of ticks.filter((t) => t > this.followed && t <= now)) {
         if (now - missed > 2) console.log(`    late: tick ${missed}'s touch was made on ${now}`);
         await at.get(missed)!();
       }
