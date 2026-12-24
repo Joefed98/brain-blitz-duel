@@ -446,7 +446,8 @@ function drawFrame(d: Draw): void {
   for (const [stop, alpha] of [[0, 0], [0.3, 0.16], [0.44, 0.5], [0.52, 0.86], [0.6, 0.5], [0.74, 0.16], [1, 0]] as const) shine.addColorStop(stop, `rgba(255,222,190,${alpha})`);
   c.fillStyle = shine;
   c.beginPath();
-  quad(c, at(-A, y, gz - far), at(-a, y, gz - far), at(-a, y, gz + far), at(-A, y, gz + far));
+  const [z0, z1] = [Math.max(-B, gz - far), Math.min(B, gz + far)];
+  quad(c, at(-A, y, z0), at(-a, y, z0), at(-a, y, z1), at(-A, y, z1));
   c.fill();
   // Corner straps, each with its stud.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) flatAt(d, sx * (a + r / 2), y + 0.03, sz * (b + r / 2), (k) => strapPic(k, u * d.dpr));
