@@ -1,20 +1,16 @@
 # Ball Tracker (`balltrack`): differences left from the signed pictures
 
-Compared at 390x844 and 375x667 on the signed deal (seed 41), Easy and Expert, most visible first. Pictures: the round 9 look
-(count with no pill) for the play screen, `finish/` for the finish, `box/` for the marble tray.
+Read from the compare tool's sheets (`docs/design/build-sheets-dec-2026/balltrack/`, 375x667 and 390x844) and from real rounds played to
+every end in the running app, Easy and Expert. Most visible first.
 
-1. **Finish, light beams (both sizes).** The beams' shapes are drawn from the picture by eye. In the picture the wide fans
-   are paler and the paddles under them keep a little more navy; ours tint the paddles about 10 % more, greenest on Expert
-   round x 195, y 390.
-2. **Finish, lit cups.** The picture's blue cup glows a shade more violet (`#2A7BFF`-like); ours is the cup's own `#0A9FFF`.
-3. **Expert, 375x667, the violet link.** The picture's dashed line drops 15 px further before turning (its bend is at
-   x 135, y 378; ours at x 140, y 365). At 390x844 it is within 2 px.
-4. **Bench grain.** The streaks behind the board are our own drawing (an SVG tile): same colours and weight, not the same
-   lines.
-5. **Walnut grain and vignette on the board.** Same colours to within about 8 levels a channel; the grain lines are the
-   game's own seeded ones.
-6. **Marble tray.** The wood is a flat grain tile where the picture has painted knots, and the plaque's outer dark line is
-   1 px thinner. The part names are the stored ones, so "All delivered" in the picture reads whatever the server calls it.
+1. **Finish, lit cups (both sizes).** The blue cup's glow reaches about 15 px further than the picture's and is more cyan. The
+   beams now add light to the board as the picture's do, so a gold rail in them goes pale; their edges are a little softer.
+2. **Finish, loss.** The picture's deal had every blue marble home, so its blue cup sparks and throws a fan. A cup lights in
+   ours on the same terms; when no colour is complete none does. The picture's faint glow under the cups' feet is not drawn.
+3. **Expert, 375x667, the violet link.** The dashed line bends at y 365 where the picture's bends at 378. At 390x844 it is
+   within 2 px.
+4. **Marble tray.** The wood is an even grain; the picture's has painted knots. The outer dark line is 1 px thinner.
+5. **Grain** on the board and the bench is our own drawing: same colours and weight, not the same lines.
 
 ## Not in the pictures, so built to match
 
@@ -26,6 +22,7 @@ Compared at 390x844 and 375x667 on the signed deal (seed 41), Easy and Expert, m
 
 ## Box: what the server stores
 
-- **A loss** shows "Improvement" and "Completion" in the picture. The server stores one part for an unfinished round (its progress), so
-  unless the shared hook finds a second figure the box shows one. It was drawn with one and with two parts; both fill it.
-- **A win** stores 150, the speed part and the bonus part, so three parts as drawn. The names shown are the stored ones.
+- **Names.** Win: Finish, Par, Speed (picture: All delivered, Speed, Switch changes). Loss: Progress and Time (picture:
+  Improvement and Completion). The names and figures shown are the stored ones.
+- **Line.** As signed: "3 home in 1 change", "2 home, no change", from the stored marbles home and changes. On a loss the
+  marbles home are the best Go's. With no Go pressed the reveal's own line shows.
