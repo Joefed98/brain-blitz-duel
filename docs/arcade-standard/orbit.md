@@ -1,5 +1,24 @@
 # Orbit: what a slip shows (stage 12 N2, 3 Dec 2026; display only, every revision, no stamp)
 
+## orbitRev 21 (the bigger craft, 24 Dec 2026)
+
+Joe: the craft is far smaller than its signed picture, because art stays within 2 px of the body, so the body itself grows. Rooms,
+practice, rated play and the Daily deal **`orbitRev 21`** (`ORBIT_REV_CRAFT`): orbitRev 20's race, courses, clock, scoring and
+targets, in a craft half as big again. `orbitPreCraft` (`dealEra.ts`) deals orbitRev 20, which replays and scores as before.
+
+- **The size:** the body is 30 px across, was 20 (`ORBIT_CRAFT_BODY`); the craft is drawn 34 px long, was 24 (signed: 61). 30 is
+  the most the courses take: at 32 px some asteroids would shrink under 6 px across their half, or fields shut.
+- **What moved with it, and nothing else:** asteroids and moons stand 5 px further from the hop beside them (one with no room
+  behind it stays and is 5 px smaller); a moon's slingshot ring is 5 px wider, as far outside its touch as ever; a belt turns
+  5 px nearer its planet and is shorter at each end by the body's own angle and 3.3 degrees, for the slant a launch crosses at.
+  Planets are drawn at most 1.4 px smaller on average, so the closest orbit clears them as it did.
+- **What stays:** every planet, orbit, speed and black hole of all 128 courses, how many belts, moons and asteroids, how near a
+  planet catches and a black hole pulls.
+- **The deal** (`scripts/orbit-craft-deal.ts`, `src/lib/duel/orbitCraftBank.server.ts`): each course proved again to exactly 200
+  through the server's grade with no crash or miss. 127 take within 90 ticks (1.5 s) of orbitRev 20's proof; one Expert course
+  takes 712 more and is still 307 ticks inside the target.
+- **Checks:** orbit-craft-check (`--full` proves all 128); orbit-race-check for the rest.
+
 ## orbitRev 20 (the race to the sun, 22 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`orbitRev 20`** (`ORBIT_REV_RACE`, `src/lib/arcade/orbitRace.ts`), built from

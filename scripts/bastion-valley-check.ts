@@ -11,7 +11,7 @@
  *  6. The end, the order at one tick, and the score; 7. the replay (deterministic, tamper-proof, whole numbers).
  *  8. Every target area is drawn where it is hit, and is big enough for a phone; 9. the words.
  */
-import { createCanvas } from "@napi-rs/canvas";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { BT2_FAST_TICKS, BT2_INPUT_FIRE, BT2_INPUT_RELOAD, BT2_INPUT_TAP, BT2_RELOAD_TICKS, BT2_RUN_TICKS } from "../src/lib/arcade/bastionTank";
 import {
@@ -20,6 +20,8 @@ import {
   VALLEY_HEAVY, VALLEY_MEDIUM, VALLEY_SCOUT,
   type ValleyState, type ValleyTank,
 } from "../src/lib/arcade/bastionValley";
+import { setFieldArtForShots } from "../src/lib/arcade/bastionField.renderer";
+import { bastionOutcome, paintBastionFinish } from "../src/lib/arcade/bastionFinish.renderer";
 import { drawValley, paintValleyTank, valleySummaryRows } from "../src/lib/arcade/bastionValley.renderer";
 import { generateBastion, pinBastionPreValley } from "../src/lib/duel/arcade.server";
 import { BASTION_V8_DEAL } from "../src/lib/duel/bastionDealV8.server";
@@ -327,6 +329,47 @@ ok(valleyCheckpoint(field(tank())).checksum !== valleyCheckpoint(field(tank({ tr
     }
   }
   ok(drawn > 8, `art: ${drawn} whole frames drawn, end cards included`);
+  // The same with the signed look's pictures (public/action/bastion), whole and broken: what is painted is what is hit.
+  for (const name of ["field", "kit", "gun", "breach"] as const) setFieldArtForShots(name, await loadImage(`public/action/bastion/${name}.webp`));
+  let pictured = 0;
+  let off = 0;
+  let where = "";
+  for (const kind of [VALLEY_SCOUT, VALLEY_MEDIUM, VALLEY_HEAVY])
+    for (const road of [ROAD_BRIDGE, ROAD_HILL, ROAD_WEST, ROAD_CROSS])
+      for (const [tracks, gun] of [[1, 1], [0, 1], [1, 0]] as const)
+        for (let i = 0; i <= 12; i += 2) {
+          const r = valleyRects(kind, road, Math.floor((VALLEY_LENGTH[road]! * FP * i) / 12));
+          if (r.hull[0] < 4 || r.hull[2] > W - 4) continue;
+          const canvas = createCanvas(W, H);
+          paintValleyTank(canvas.getContext("2d") as unknown as CanvasRenderingContext2D, r, kind, { tracks, gun, armed: kind > 0, flash: 0 });
+          const data = (canvas.getContext("2d").getImageData(0, 0, W, H) as { data: Uint8ClampedArray }).data;
+          for (const [part, y0, y1, x0, x1] of [["body", r.hull[1], r.ground, r.hull[0], r.hull[2]], ["turret", r.turret[1], r.turret[3], r.turret[0], r.turret[2]]] as const) {
+            let [lo, hi, top, low] = [W, 0, H, 0];
+            for (let y = 0; y < H; y++)
+              for (let x = 0; x < W; x++)
+                if (data[(y * W + x) * 4 + 3]! > 120 && (part === "body" ? y >= y0 : y < y1)) [lo, hi, top, low] = [Math.min(lo, x), Math.max(hi, x + 1), Math.min(top, y), Math.max(low, y + 1)];
+            pictured++;
+            const miss = Math.max(Math.abs(lo - x0), Math.abs(hi - x1), Math.abs(top - y0), Math.abs(low - y1));
+            if (miss > off) [off, where] = [miss, `${part} kind ${kind} road ${road} step ${i} tracks ${tracks} gun ${gun}`];
+          }
+        }
+  ok(pictured > 200 && off <= 2, `art: the pictures fill the areas that are hit to 2 px, whole and broken (${pictured} areas, worst ${off} px ${where})`);
+  // Whole frames and both finishes draw with the pictures.
+  for (const fire of [true, false]) {
+    const g = bastionValleyGames.normal;
+    let s = g.init(BASTION_V8_DEAL.normal[0]!);
+    const canvas = createCanvas(W, H);
+    const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
+    while (!g.isOver(s)) {
+      s = g.step(s, fire && s.tick % 40 === 0 && s.tanks[0] ? { t: s.tick + 1, k: BT2_INPUT_FIRE, a: valleyTankRects(s.tanks[0]).cx, b: valleyTankRects(s.tanks[0]).hull[1] + 4, c: 0, d: 0 } : null);
+      if (s.tick % 150 === 0 || g.isOver(s)) drawValley(ctx, s, { width: W, height: H });
+    }
+    const before = JSON.stringify(s);
+    for (const at of [0, 400, 900, 1600, 3300]) paintBastionFinish(ctx, s, at % 800 ? { result: "win" } : bastionOutcome(s), at, { tanks: s.tanks.map((t) => ({ r: valleyTankRects(t), kind: t.kind, i: t.i, at: 0 })), sites: [], still: at === 3300 });
+    ok(JSON.stringify(s) === before, "finish: it reads the ended state and changes nothing");
+  }
+  for (const name of ["field", "kit", "gun", "breach"] as const) setFieldArtForShots(name, null);
+  ok(bastionOutcome({ ended: 2 }).result === "loss" && [1, 3].every((ended) => bastionOutcome({ ended }).result === "win"), "finish: the base down is the breach; anything else that ends the run held the wall");
   Reflect.deleteProperty(globalThis, "document");
 }
 

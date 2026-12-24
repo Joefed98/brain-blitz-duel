@@ -683,14 +683,14 @@ function TargetStage({
             {won ? null : (
               <p key={shake} aria-label="Your steps" className={`nex-line${shake ? " nl-refused" : ""}`} style={{ top: scene.line, ...(showValues ? { right: "auto", width: valuesFrom } : {}), fontSize: lineFont(text, showValues && text.length > 10 ? scene.font.line - 4 : scene.font.line, room) }}>{text}</p>
             )}
-            {showValues ? values.map((tile, i) => (
-              <button key={tile.id} type="button" data-tile-id={tile.id} data-state={selectedId === tile.id ? "selected" : "idle"} aria-pressed={selectedId === tile.id} disabled={isLockedNow}
-                className="press nex-made" onClick={() => tapTile(tile)}
-                style={{ left: valuesFrom + i * each, top: scene.line - 28, width: each, height: 56, fontSize: Math.min(values.length === 1 ? scene.font.value : 28, each / (String(tile.value).length * 0.62)) }}>
-                <span className="exact-face">{tile.value}</span>
-              </button>
-            )) : null}
             <div data-game-controls="numbers">
+              {showValues ? values.map((tile, i) => (
+                <button key={tile.id} type="button" data-tile-id={tile.id} data-state={selectedId === tile.id ? "selected" : "idle"} aria-pressed={selectedId === tile.id} disabled={isLockedNow}
+                  className="press nex-made" onClick={() => tapTile(tile)}
+                  style={{ left: valuesFrom + i * each, top: scene.line - 28, width: each, height: 56, fontSize: Math.min(values.length === 1 ? scene.font.value : 28, each / (String(tile.value).length * 0.62)) }}>
+                  <span className="exact-face">{tile.value}</span>
+                </button>
+              )) : null}
               {pool.map((tile) => {
                 const spot = scene.keys[tile.id]!;
                 const start = startTiles[tile.id]!;

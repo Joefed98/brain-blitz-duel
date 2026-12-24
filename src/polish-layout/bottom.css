@@ -115,6 +115,11 @@ html:has([data-arcade-play]) {
 [data-arcade-play] > [data-game-column]:has([data-arena-fill]:where(:not([data-td-lane], [data-bonk-lawn-slot]))) {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+/* Flightpath, Swish and Ringer: their scenery runs to the screen's edge, on under the home bar (Joe, 24 Dec 2026). All that
+   is tapped or watched stays above the bar and at least 16px up (SceneFoot.tsx; sports-looks-check proves it). */
+[data-arcade-play] > [data-game-column]:has([data-scene-foot]):has([data-arena-fill]) {
+  padding-bottom: 0;
+}
 /* The slot's square corners: the world meets the screen's edge. */
 [data-arcade-play] [data-arena-slot] :is([data-game-arena], canvas) {
   border-radius: 0;

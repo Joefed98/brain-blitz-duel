@@ -626,7 +626,7 @@ export function WordHuntPuzzle({
           return (
             <>
               <WoodlandGround end={scene.end} />
-              <ForageTarget value={shownPoints} target={puzzle.target ?? 0} y={at.bar} />
+              <ForageTarget value={shownPoints} target={puzzle.target ?? 0} y={at.bar} ended={!!scene.end} />
               <div data-game-arena="word" className="absolute" style={at.board}>
                 <ForageBoard
                   grid={grid}

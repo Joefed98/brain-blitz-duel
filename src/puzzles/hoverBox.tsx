@@ -55,7 +55,7 @@ export function HoverBox() {
         <div
           style={{ position: "absolute", left: 80, width: 177, top: 28, height: 62, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF", fontWeight: 800, fontVariantNumeric: "tabular-nums", textAlign: "center", lineHeight: 1 }}
         >
-          <FitText px={score.pending ? 22 : 59}>{score.text}</FitText>
+          <FitText px={score.pending ? 22 : 57} style={score.pending ? undefined : { transform: "scaleX(0.91)" }}>{score.text}</FitText>
         </div>
       </div>
       <div style={{ position: "absolute", inset: 0, ...settle(step >= 2, still, "translateY(-10px) scaleX(0.5)"), transformOrigin: "50% 132px", pointerEvents: "none" }}>
@@ -82,7 +82,7 @@ export function HoverBox() {
             <span style={{ width: "100%", textAlign: "center", color: LABEL[i], fontWeight: 800, textTransform: "uppercase" }}>
               <FitText px={15}>{NAMES[part.name] ?? part.name}</FitText>
             </span>
-            <span style={{ color: "#FFC94F", fontWeight: 700, fontSize: 21, fontVariantNumeric: "tabular-nums", minHeight: 20 }}>{part.text}</span>
+            <span style={{ color: "#FFC94F", fontWeight: 700, fontSize: 23, transform: "scaleX(0.89)", fontVariantNumeric: "tabular-nums", minHeight: 20 }}>{part.text}</span>
           </div>
         ))}
       </div>

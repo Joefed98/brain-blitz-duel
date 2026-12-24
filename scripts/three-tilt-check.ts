@@ -383,7 +383,7 @@ function fakeHost(): ThreeHost {
 
 // --------------------------------------------------------------------------------------- 4. the switch and loading
 {
-  const SIGNED_3D = ["tilt", "minigolf", "pool", "downhill", "freekick", "racing", "slipstream", "curling", "homerun"];
+  const SIGNED_3D = ["tilt", "minigolf", "pool", "downhill", "freekick", "racing", "slipstream", "curling", "homerun", "bastion", "orbit", "vertigo", "flip", "bullseye", "bintoss", "alleyroll", "puckrush"];
   if (JSON.stringify(THREE_ENGINE_GAMES) === JSON.stringify(SIGNED_3D)) pass(`switch: THREE_ENGINE_GAMES is the games signed for 3D (Joe, 24 Dec 2026), no more and no fewer: ${SIGNED_3D.join(", ")}`);
   else fail(`switch: THREE_ENGINE_GAMES is ${JSON.stringify(THREE_ENGINE_GAMES)}, not ${JSON.stringify(SIGNED_3D)}`);
   // The phone-test URL flag (?3d=tilt): a development build honours it, a production build only for listed games.
@@ -392,7 +392,7 @@ function fakeHost(): ThreeHost {
   else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
   const views = Object.keys(THREE_VIEWS);
   // New-games batch (19 Dec 2026; pre-approved: follows from adding games): the registered views of every game that brought one, in gate.ts order.
-  if (views.join(" ") === "tilt bomb gravity clayshoot downhill slipstream racing rally beat freekick homerun puckrush vertigo orbit bastion alleyroll bintoss bullseye swerve curling minigolf pool divide outpost") pass("switch: twenty-four registered views, in order");
+  if (views.join(" ") === "tilt bomb gravity clayshoot downhill slipstream racing rally beat freekick homerun puckrush vertigo orbit flip bastion alleyroll bintoss bullseye swerve curling minigolf pool divide outpost") pass("switch: twenty-five registered views, in order");
   else fail(`switch: 3D views for ${views.join(", ")}`);
   const light = ["src/lib/three/gate.ts", "src/lib/three/view.ts", "src/lib/three/projection.ts", "src/lib/three/rig.ts", "src/lib/three/games/tilt3dLayout.ts", "src/components/puzzles/useArenaThreeView.ts", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/RoundIntro.tsx"];
   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));

@@ -105,6 +105,12 @@ function win(ctx: Ctx, s: SkylineState, f: Sk15Frame, up: number, trolley: numbe
   sk15Spreader(ctx, hook, cam.jib, hook, y, bar, 0.02 * Math.sin(t * 5) * (1 - ramp(1, 2.4, t)));
   slings(ctx, hook, y, bar, t);
   if (s.placed < SKY15.floors) sk15Next(ctx, s, cam.jib, 0);
+  // Bounce the running window lights back onto the underside of the hook.
+  const bounce = Math.sin(Math.PI * run);
+  if (bounce > 0.01) {
+    actionGlow(ctx, hook, y, 96, "#a5beff", 0.7 * bounce, 2);
+    actionGlow(ctx, hook, y, 32, "#d9ecff", 0.8 * bounce, 2);
+  }
   sk15Trolley(ctx, hook, cam.jib, 1 + all);
   if (all > 0) {
     actionGlow(ctx, hook, cam.jib + 24, 86, "#c9d4ff", 0.9 * all, 2);
@@ -248,14 +254,14 @@ function loss(ctx: Ctx, s: SkylineState, f: Sk15Frame, up: number, sock: number,
   // The city goes dark behind it; the tower keeps its light.
   const dim = ramp(lives ? 1.6 : 0.6, lives ? 2.9 : 1.9, t);
   if (dim > 0) {
-    ctx.fillStyle = `rgba(12,6,20,${0.64 * dim})`;
+    ctx.fillStyle = `rgba(12,6,20,${0.72 * dim})`;
     ctx.fillRect(f.left, 0, f.W, f.H);
     const base = s.blocks[Math.floor(s.placed / 2)]!;
     const cx = at((base.x + base.w / 2) / P);
     const r = (base.w / P) * cam.z * 0.5 + 62;
     for (let y = cam.roof + 20; y < cam.ground; y += r * 0.6) actionGlow(ctx, cx, y, r, "#6a49c8", 0.34 * dim, 2);
   }
-  sk15Tower(ctx, s, f, cam, { bright: () => 0.2 * dim });
+  sk15Tower(ctx, s, f, cam, { bright: () => 0.12 * dim });
   sk15Street(ctx, f, cam, ramp(0.05, 0.6, q), true);
   if (dim > 0) {
     // The street in front is part of the dark city too.

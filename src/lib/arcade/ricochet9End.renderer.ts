@@ -103,17 +103,19 @@ function win(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number): void {
         else land(DOWN, 0.9);
         // The leap leaves its light on the boards.
         const air = ramp(SPRING, SPRING + 0.15, t) * (1 - 0.75 * ramp(DOWN - 0.1, DOWN + 0.6, t));
-        if (air > 0) actionGlow(q, BRIDGE_X, y - 10, 74, "#FFC24A", 0.4 * air, 2);
+        if (air > 0) actionGlow(q, BRIDGE_X, y - 10, 105, "#FFC24A", 0.56 * air, 2);
         for (const l of RISE) {
           const go = (t - 0.4 - l.wait) / 2.5;
           if (go <= 0) continue;
           const e = 1 - (1 - clamp01(go)) ** 2.2;
-          const x = l.x + l.sway * 20 * (1 - e);
+          // A small sideways drift dies out as each lantern arrives.
+          const drift = Math.sin(go * 5 + l.x) * 8 * Math.sin(e * Math.PI);
+          const x = l.x + l.sway * 20 * (1 - e) + drift;
           const to = f.H * l.y;
           const at = mix(f.H * (l.y + 0.92), to, e);
           // They keep clear of him.
           const near = Math.hypot((x - BRIDGE_X) / 62, (at - (y - 56)) / 96);
-          mcLantern(q, near < 1 ? BRIDGE_X + (x < BRIDGE_X ? -1 : 1) * 62 * Math.sqrt(Math.max(0, 1 - ((at - (y - 56)) / 96) ** 2)) : x, at, l.r, clamp01(go * 5), { sway: l.sway * 0.4 });
+          mcLantern(q, near < 1 ? BRIDGE_X + (x < BRIDGE_X ? -1 : 1) * 62 * Math.sqrt(Math.max(0, 1 - ((at - (y - 56)) / 96) ** 2)) : x, at, l.r, clamp01(go * 5), { sway: l.sway * 0.4 + drift * 0.012 });
         }
       },
       him: (q, sy) => mcDraw(q, sy, moon, pose, { warm: t > SPRING }),
@@ -124,7 +126,7 @@ function win(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number): void {
 /* ---------------------------------------------------------------- the losses */
 
 /** How far down the picture he hangs at the end, and the light he keeps: this many of the sim's px over his head. */
-const HANG = 0.7;
+const HANG = 0.745;
 const KEPT = 58;
 /** How tall he is once he has come forward to us in a loss, as in the signed pictures: nothing can hit him any more. */
 const NEAR = 104;
@@ -186,7 +188,7 @@ function loss(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number, cut: boolea
     }
     const view = ramp(0.1, 1.5, t);
     const foot0 = mcFoot(f, s);
-    // He settles seven tenths down the picture, so more of the climb he had left shows over him.
+    // He settles about three quarters down the picture, so more of the climb he had left shows over him.
     const foot = Math.max(0.845 * f.H, mix(foot0, HANG * f.H + (grip - slip - 40) * MC_Z, view));
     const moon = mcMoon(f, s);
     // The moon goes down with the lights, to the low left as signed.
@@ -211,10 +213,11 @@ function loss(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number, cut: boolea
         if (s.mode === MODE_RIDE) mcLantern(q, mcX(s.x), sy(h0 + moonRideHang(s.rev)), MOON_SKY_R * MC_Z, lit(h0 + 60));
         // The dark comes down the tower behind him.
         if (dying > 0) {
-          const y = sy(grip + KEPT * 0.7);
+          // Carry the shadow across the moon, fading just below his hands.
+          const y = sy(grip - slip) + 0.06 * f.H;
           q.save();
           q.globalCompositeOperation = "multiply";
-          q.fillStyle = lin(q, 0, 0, 0, Math.max(1, y), [[0, `rgba(20,24,58,${(0.62 * dying).toFixed(3)})`], [mix(0.35, 0.72, dying), `rgba(30,36,80,${(0.5 * dying).toFixed(3)})`], [1, "rgba(30,36,80,0)"]]);
+          q.fillStyle = lin(q, 0, 0, 0, Math.max(1, y), [[0, `rgba(20,24,58,${(0.76 * dying).toFixed(3)})`], [mix(0.35, 0.78, dying), `rgba(30,36,80,${(0.64 * dying).toFixed(3)})`], [1, "rgba(30,36,80,0)"]]);
           q.fillRect(0, 0, MC_W, Math.max(0, y));
           q.restore();
         }

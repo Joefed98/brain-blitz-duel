@@ -1,5 +1,11 @@
 # Cue Ball (`pool`): built against signed
 
+## Polish review, 24 December
+
+The 3D cloth is cooler and darker. The winning pocket casts a broader glow and both views have a stronger beam, wash and ring. The light still falls differently with the pocket and camera angle. The scoreboard is 9 px lower with larger score and result type. The shot, spin markings, map, foul explanation and stored breakdown remain as described below. The clock comparison uses the scratch picture because the pack has no standalone timeout. Joe’s behind-the-white phone review remains open.
+
+The earlier comparison follows for context.
+
 Sheets: `docs/design/build-sheets-dec-2026/pool/` (made by `bun scripts/shots/signed-compare.ts pool`). `3d/` holds what
 players get since 24 December, the view from behind the white. The top level is the view from above, kept for weak phones.
 Struck items are closed.

@@ -26,3 +26,11 @@ Taken off the screen because the pictures show none of them (screen readers stil
 count, the "FASTER", "REVERSE" and "Chain broken" lines, the milestone line, the line joining tapped charms and the dimming of
 charms already used on a board. A reversal shows as the arrow and gold ticks turning round; a break as links falling from the
 chain and a red ring on the wrong charm.
+
+## Polish review, 24 December
+
+- The win now holds the light on the last path through the midpoint. The charms leave their lit positions together with the pendant, with the original finish duration.
+- On a timeout close to the left edge, both links used to land against the same limit. The pair now falls inward there and separates as on the right.
+- The locket has the signed highlight on its upper left rim and heavier type. Battery saver stops the repeating arrow animation. The static locket remains open.
+- The necklace and beams still follow the played board. The loss box uses stored time, and the unseen Hard level follows Normal as described above.
+- Both new win rows show a played 40-link chain and the actual blue pendant. The capture needed a longer browser clock pause lead on the busy runner. No tool changes are committed.

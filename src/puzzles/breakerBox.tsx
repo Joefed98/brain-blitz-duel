@@ -42,9 +42,9 @@ export function BreakerBox() {
       {parts.slice(0, 3).map((part, i) => (
         <div
           key={part.name}
-          style={{ position: "absolute", left: 181 + PARTS[i]![1], top: 8 + i * 71, width: 119, height: 62, background: PARTS[i]![0], boxShadow: BEVEL, color: "#14101F", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, lineHeight: 1, ...settle(step >= 2 + i, still, "translateX(36px)", 240) }}
+          style={{ position: "absolute", left: 181 + PARTS[i]![1], top: 8 + i * 71, width: 119, height: 59, background: PARTS[i]![0], boxShadow: BEVEL, color: "#14101F", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, lineHeight: 1, ...settle(step >= 2 + i, still, "translateX(36px)", 240) }}
         >
-          <span style={{ fontWeight: 700, fontSize: 27, fontVariantNumeric: "tabular-nums", minHeight: 27 }}>{part.text}</span>
+          <span style={{ fontWeight: 700, fontSize: 29, transform: "scaleX(0.89)", fontVariantNumeric: "tabular-nums", minHeight: 27 }}>{part.text}</span>
           <span style={{ width: 105, textAlign: "center", fontWeight: 800, textTransform: "uppercase" }}>
             <FitText px={13}>{NAMES[part.name] ?? part.name}</FitText>
           </span>
@@ -56,18 +56,18 @@ export function BreakerBox() {
         ))}
         <div style={{ position: "absolute", left: 22, top: 226, width: 268, height: 33, background: "#100D22", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", color: "#FFC94F", fontWeight: 700, lineHeight: 1.05, textTransform: "uppercase" }}>
           <div style={{ width: 246 }}>
-            <FitText px={16} style={{ letterSpacing: "0.04em" }}>{line}</FitText>
+            <FitText px={16} style={{ letterSpacing: "0.025em", transform: "scaleX(0.86)" }}>{line}</FitText>
           </div>
         </div>
         <svg width="320" height="60" viewBox="0 0 320 60" aria-hidden="true" style={{ position: "absolute", left: 0, top: 264 }}>
-          <path d="M7 5 L27 30 L51 4 M262 5 L286 30 L306 5" fill="none" stroke="#FF5A9A" strokeWidth="2" strokeLinecap="round" />
+          <path d="M7 5 L27 30 L51 4 M262 5 L286 30 L306 5" fill="none" stroke="#FF5A9A" strokeWidth="2" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 3px #FF5A9A)" }} />
         </svg>
         <button
           type="button"
           onClick={button.onPress}
           style={{ pointerEvents: "auto", position: "absolute", left: 48, top: 280, width: 216, height: 44, borderRadius: 22, border: 0, padding: "4px 19px 6px", background: "linear-gradient(180deg, #DDFDFF 0, #4DF6FF 22%, #4DF6FF 66%, #2A7FE0 100%)" }}
         >
-          <span style={{ display: "flex", height: 34, alignItems: "center", justifyContent: "center", borderRadius: 17, background: "#100D22", color: "#FFFFFF", fontWeight: 700, fontSize: 18, textTransform: "uppercase", letterSpacing: "0.02em" }}>{button.label}</span>
+          <span style={{ display: "flex", height: 34, alignItems: "center", justifyContent: "center", borderRadius: 17, background: "#100D22", color: "#FFFFFF", fontWeight: 700, fontSize: 18, textTransform: "uppercase", letterSpacing: "0.02em" }}><FitText px={18} style={{ transform: "scaleX(0.87)" }}>{button.label}</FitText></span>
         </button>
         <Ball x={156} y={272} />
       </div>

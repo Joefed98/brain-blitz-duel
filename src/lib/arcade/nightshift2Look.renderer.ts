@@ -257,6 +257,9 @@ function paintBank(g: Ctx, f: NsFloor, fi: number, on: boolean): void {
   cell((t, c, r, x, y) => {
     if (f.grid[t] === T_WALL) return;
     box(g, x, y, Q, Q, (c + r) & 1 ? P.tileA : P.tileB);
+    // Cool reflected light on polished tiles, baked into the static bank layer.
+    box(g, x + 1, y + 1, Q - 2, 1, "rgba(195,216,255,.055)");
+    box(g, x + 1, y + Q - 2, Q - 2, 1, "rgba(4,11,36,.13)");
     box(g, x, y, Q, 1.4, P.seam);
     box(g, x, y, 1.4, Q, P.seam);
   });
@@ -578,7 +581,8 @@ function beam(g: Ctx, tiles: readonly number[], src: readonly [number, number], 
   const far = at(300, 0);
   for (const k of [0.62, 0.34]) {
     const q = g.createLinearGradient(src[0], src[1], far[0], far[1]);
-    q.addColorStop(0, "rgba(255,228,150,0.62)");
+    q.addColorStop(0, "rgba(255,249,212,0.86)");
+    q.addColorStop(0.26, "rgba(255,226,152,0.58)");
     q.addColorStop(0.6, "rgba(255,208,110,0.45)");
     q.addColorStop(1, "rgba(255,200,96,0.31)");
     shape(g, [at(-4, -3), at(470, -470 * k), at(470, 470 * k), at(-4, 3)], q);

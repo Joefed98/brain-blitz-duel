@@ -23,14 +23,14 @@ const SUITS = [
   { suit: 2, x: 209, y: 48.5 },
 ] as const;
 const WELLS = [
-  { x: 105, top: "#1B66A0", low: "#0F4675" },
-  { x: 235, top: "#B52C3B", low: "#7E1A28" },
+  { x: 105, top: "#1A5A8E", low: "#0F4675" },
+  { x: 235, top: "#A62734", low: "#7E1A28" },
 ] as const;
 
 /** The felt's flecks, one path. */
-const FLECKS = Array.from({ length: 210 }, (_, i) => {
+const FLECKS = Array.from({ length: 520 }, (_, i) => {
   const a = i * 2.39996;
-  const r = 143 * Math.sqrt((i + 0.5) / 210);
+  const r = 143 * Math.sqrt((i + 0.5) / 520);
   return `M${(CX + Math.cos(a) * r + ((i * 7) % 5)).toFixed(1)} ${(CY + Math.sin(a) * r).toFixed(1)}l${(0.6 + ((i * 3) % 4) * 0.3).toFixed(1)} ${(((i * 5) % 3) * 0.6 - 0.6).toFixed(1)}`;
 }).join("");
 
@@ -119,9 +119,10 @@ export function FiveHandsBox() {
     >
       <defs>
         <linearGradient id="fht-wood" x1="0.1" y1="0" x2="0.9" y2="1">
-          <stop offset="0" stopColor="#8A431C" />
-          <stop offset="0.22" stopColor="#B4622F" />
-          <stop offset="0.42" stopColor="#4A2010" />
+          <stop offset="0" stopColor="#7A3A19" />
+          <stop offset="0.16" stopColor="#8A4620" />
+          <stop offset="0.3" stopColor="#8F471F" />
+          <stop offset="0.44" stopColor="#4A2010" />
           <stop offset="0.58" stopColor="#A94F20" />
           <stop offset="0.8" stopColor="#4A2010" />
           <stop offset="1" stopColor="#8A431C" />
@@ -131,6 +132,13 @@ export function FiveHandsBox() {
           <stop offset="0.35" stopColor="#FFE9AE" />
           <stop offset="0.7" stopColor="#D09A4A" />
           <stop offset="1" stopColor="#8A5822" />
+        </linearGradient>
+        <linearGradient id="fht-ring" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#A6672A" />
+          <stop offset="0.3" stopColor="#F0C878" />
+          <stop offset="0.52" stopColor="#C58B3E" />
+          <stop offset="0.72" stopColor="#FFE6A8" />
+          <stop offset="1" stopColor="#A6672A" />
         </linearGradient>
         <linearGradient id="fht-felt" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#0A2C23" />
@@ -193,10 +201,25 @@ export function FiveHandsBox() {
             ))}
           </g>
         ))}
-        <circle cx={CX} cy={CY} r={148} fill="url(#fht-felt)" stroke="#9A5A20" strokeWidth={5} />
-        <circle cx={CX} cy={CY} r={146.6} fill="none" stroke="#F4CE83" strokeWidth={2} />
+        <circle
+          cx={CX}
+          cy={CY}
+          r={148}
+          fill="url(#fht-felt)"
+          stroke="url(#fht-ring)"
+          strokeWidth={5.4}
+        />
+        <circle
+          cx={CX}
+          cy={CY}
+          r={146.6}
+          fill="none"
+          stroke="#7A4A1A"
+          strokeOpacity={0.6}
+          strokeWidth={0.7}
+        />
         <g clipPath="url(#fht-disc)">
-          <path d={FLECKS} stroke="#CDEFDD" strokeOpacity={0.22} strokeWidth={0.7} />
+          <path d={FLECKS} stroke="#CDEFDD" strokeOpacity={0.42} strokeWidth={0.8} />
         </g>
         {SUITS.map((s) => (
           <path
@@ -286,7 +309,7 @@ export function FiveHandsBox() {
               )}
               <FitText
                 x={wide ? well.x + (CX - well.x) * 0.1 : well.x}
-                y={two ? 258.6 : 252}
+                y={two ? 257.6 : 250.6}
                 max={wide ? 102 : 112}
                 size={14.5}
                 text={part.name}
@@ -328,7 +351,7 @@ export function FiveHandsBox() {
             stroke="#5A2A10"
           />
           <rect x={107.5} y={309.5} width={125} height={35} rx={17.5} fill="#54260F" />
-          <FitText x={CX} y={327.4} max={112} size={19.5} text={box.button.label} fill={CREAM} />
+          <FitText x={CX} y={327.4} max={112} size={18} text={box.button.label} fill={CREAM} />
         </g>
       </g>
     </BoxFrame>

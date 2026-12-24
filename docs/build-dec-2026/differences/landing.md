@@ -11,6 +11,30 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
    own count (the stored `pts`; Joe, 24 Dec): "All 18 aircraft landed", "17 aircraft landed", and once a low-fuel plane, which
    counts 2, is among them, "34 landed, low fuel counts 2".
 
+**The polish pass, 24 Dec** (fresh eyes; signed, before and after in `docs/design/build-sheets-dec-2026/landing/390x844.jpg` and
+`375x667.jpg`):
+
+6. ~~The night was flat and blue to its edges.~~ Darker head, foot and corners, green in the grass, the road and its
+   lamps softer.
+7. ~~Planes were a tenth small.~~ Drawn 1.8 px past the touch radius, inside the bounds rule's 2 px (`landing-check`
+   passes).
+8. ~~The close-call ring was fat with a pale band either side.~~ A thinner red ring with a dark edge and its own red
+   glow.
+9. ~~The apron was a brown slab with outlined planes.~~ Cool see-through concrete in two pale pools; the parked planes
+   are bare grey shapes.
+10. ~~The fuel badge and the arrival mark were smaller, inked and in the plane's glow.~~ The larger pale pump on its
+    base; a slim mark with a warm glow.
+11. ~~The win's runway lamps, sparks and bars were small and orange.~~ Larger pale gold lamps, bars that warm to gold
+    behind the running light, bigger flashes.
+12. ~~The planes that rise were flat orange on short beams.~~ Larger, pale gold with an amber edge, a white spine and
+    a nose light, on broad beams with a bright centre line.
+13. ~~The tower's fan was faint with a hard edge.~~ Broad slats of light with fine gaps, a soft main beam, a star at
+    the lamp; wider wheel trails.
+14. ~~The loss drew a thick inked path and dulled the lamps' meeting point.~~ A thin cream dashed path, brighter beams
+    that meet in a white point, a wider warm pool, greyer parked planes.
+15. ~~The box's glass was even, its letters light and wide, its ledge flat.~~ A darker pane lit from the upper left, a
+    dimmer edge at the right, narrower figures, heavier names, a shaped ledge.
+
 **Left, each by a rule already settled:**
 - **The runways keep the game's own lengths** (144 to 158 across, 108 down, of the 360 × 640 field), so they are about a
   third shorter than in the picture, most on Easy. A path only counts when it ends on the near half of the runway as the game

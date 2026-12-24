@@ -21,8 +21,8 @@ export function interlockPlace(w: number, h: number, tiles: number, easy?: numbe
   const buttons = h - 57;
   const rack = buttons - 10 - rackH;
   const width = w - 6;
-  const top = 13;
-  const boardH = Math.min(rack - 13 - top, width * 1.6);
+  const top = 12;
+  const boardH = Math.min(rack - 15 - top, width * 1.6);
   if (easy) {
     // Easy keeps square cells (the rule for Easy boards; its picture stretches them): the grid and the board's own frame.
     const { cell } = squareBoard(easy, easy, { width: width - FRAME.x, height: rack - 13 - top - FRAME.y }, EASY_CELL);
@@ -49,6 +49,9 @@ export function CrossBadge({ filled, letter, style }: { filled: boolean; letter?
   );
 }
 
+/** Which of a tile's neighbours its gold joins to, once both have landed. */
+const LINKS = [{ at: "right", by: () => 1 }, { at: "down", by: (size: number) => size }] as const;
+
 export type TileLook = "word" | "bad" | "picked" | undefined;
 const CAP = { word: undefined, bad: "coral", picked: "cyan" } as const;
 
@@ -70,11 +73,11 @@ export function InterlockBoard({ cells, size, looks, aim, crossings, holds, styl
   runs?: readonly TileRun[];
 }) {
   const won = end?.result === "win";
-  const order = won ? dominoOrder(runs) : null;
+  const { order, down } = won ? dominoOrder(runs) : { order: null, down: null };
   const step = order ? dominoStep(order.size) : 0;
   const place = (i: number): CSSProperties => ({ left: pct((i % size) / size), top: pct(Math.floor(i / size) / size) });
   return (
-    <div className="il-board" style={style}>
+    <div className="il-board" data-won={won ? "" : undefined} style={style}>
       <div
         ref={gridRef}
         className="il-grid"
@@ -96,14 +99,18 @@ export function InterlockBoard({ cells, size, looks, aim, crossings, holds, styl
               data-tg-bad={letter && look === "bad" ? "" : undefined}
               data-aim={!letter && aim === i ? "" : undefined}
               className="il-cell"
-              style={{ ...place(i), zIndex: turn !== undefined ? 3 : undefined }}
+              style={place(i)}
               onPointerDown={letter && onCellDown ? (event) => onCellDown(i, event) : undefined}
               onClick={onCell ? () => onCell(i) : undefined}
               onPointerEnter={onHover ? () => onHover(letter ? null : i) : undefined}
             >
               {won && turn !== undefined ? <span aria-hidden="true" data-t="" className="il-lift" style={timed(turn * step + 40, DOMINO)} /> : null}
+              {turn !== undefined ? LINKS.map(({ at, by }) => {
+                const next = at === "right" && i % size === size - 1 ? undefined : order?.get(i + by(size));
+                return next === undefined ? null : <i key={at} aria-hidden="true" data-t="" data-at={at} className="il-link" style={timed(Math.max(turn, next) * step + DOMINO, 200)} />;
+              }) : null}
               {letter ? (
-                <span className="word-cap il-tile" data-cap={look ? CAP[look] : undefined} data-word={look === "word" ? "" : undefined} {...(turn !== undefined ? { "data-t": "", style: timed(turn * step, DOMINO) } : {})}>
+                <span className="word-cap il-tile" data-cap={look ? CAP[look] : undefined} data-word={look === "word" ? "" : undefined} data-down={down?.has(i) ? "" : undefined} {...(turn !== undefined ? { "data-t": "", style: timed(turn * step, DOMINO, { zIndex: 50 - turn }) } : {})}>
                   {won ? (
                     <>
                       <span aria-hidden="true" data-t="" data-tone="cream" className="word-plate" style={timed(0, 160)} />
@@ -157,7 +164,7 @@ export function RackFront({ children, end, tiles }: { children: ReactNode; end: 
       {children}
       {end?.result === "win" ? (
         <span aria-hidden="true" className="il-count">
-          {Array.from({ length: tiles }, (_, i) => <i key={i}><b data-t="" style={timed(i * dominoStep(tiles) + DOMINO * 0.7, 140)} /></i>)}
+          {Array.from({ length: tiles }, (_, i) => <i key={i}><b data-t="" style={timed(i * dominoStep(tiles) + DOMINO * 0.45, 140)} /></i>)}
         </span>
       ) : null}
       {end?.result === "loss" ? <span aria-hidden="true" data-t="" className="il-drawer" style={timed(260, 1300)}><i data-t="" style={timed(1300, 420)} /></span> : null}
@@ -172,16 +179,21 @@ export const INTERLOCK_FINISH_MS = { win: 3800, loss: 3200 } as const;
 const DOMINO = 720;
 const dominoStep = (tiles: number) => Math.min(165, 2500 / Math.max(1, tiles - 1));
 
-/** The line of dominoes: from the topmost word on, along each word it crosses. */
-function dominoOrder(runs: readonly TileRun[]): ReadonlyMap<number, number> {
+/** The line of dominoes: from the topmost word on, along each word it crosses; and the tiles that fall down the board. */
+function dominoOrder(runs: readonly TileRun[]): { order: ReadonlyMap<number, number>; down: ReadonlySet<number> } {
   // The topmost word across goes first.
   const words = runs.filter((run) => run.word.length >= 2).slice().sort((a, b) => Number(b.horizontal) - Number(a.horizontal) || Math.min(...a.cells) - Math.min(...b.cells));
   const out = new Map<number, number>();
+  const down = new Set<number>();
   while (words.length) {
     const next = Math.max(0, words.findIndex((run) => run.cells.some((c) => out.has(c))));
-    for (const cell of words.splice(next, 1)[0]!.cells) if (!out.has(cell)) out.set(cell, out.size);
+    const run = words.splice(next, 1)[0]!;
+    for (const cell of run.cells) if (!out.has(cell)) {
+      out.set(cell, out.size);
+      if (!run.horizontal) down.add(cell);
+    }
   }
-  return out;
+  return { order: out, down };
 }
 
 /* ------------------------------------------------------------------ The performance box */

@@ -11,12 +11,16 @@ import {
   BAS_WORLD_H,
   BAS_WORLD_W,
 } from "@/lib/arcade/bastion";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 
 import { BAS_TURRET_X, BAS_TURRET_Y, BAS_STEP_DEG_X256, type BasState } from "@/lib/arcade/bastion";
 import { encodeBastionRun, encodeBastionTankRun, encodeBastionValleyRun, isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun, replayBastionValleyRun } from "@/lib/duel/bastion";
 import { valleyArmour, valleyCheckpoint, valleyTankCount, BASTION_REV_VALLEY, VALLEY, VALLEY_CHECKPOINT_INTERVAL, type ValleyState } from "@/lib/arcade/bastionValley";
-import { bastionValleyArtGames, paintValleySummary, valleyEndHoldMs, valleyScene, valleySceneKey, valleySummaryRows, VALLEY_ART_BG, VALLEY_SUMMARY_H, VALLEY_SUMMARY_W } from "@/lib/arcade/bastionValley.renderer";
+import { BASTION_FINISH_MS, bastionOutcome } from "@/lib/arcade/bastionFinish.renderer";
+import { fieldArtVersion, onFieldArt, preloadFieldArt } from "@/lib/arcade/bastionField.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { BastionBox } from "@/components/puzzles/boxes/BastionBox";
+import { bastionValleyArtGames, paintValleySummary, valleyEndHoldMs, valleyScene, valleySceneKey, valleySummaryRows, VALLEY_SUMMARY_H, VALLEY_SUMMARY_W } from "@/lib/arcade/bastionValley.renderer";
 import {
   bastionLadderLevelOf,
   bastionTankCheckpoint,
@@ -194,11 +198,20 @@ function LegacyReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 
 /* ============================== bastionRev 2 ============================== */
 
+const noArt = () => 0;
+/** The field's pictures: asked for at once; the number changes as they arrive, so a picture drawn once draws again. */
+function useFieldArt(): number {
+  useEffect(preloadFieldArt, []);
+  return useSyncExternalStore(onFieldArt, fieldArtVersion, noArt);
+}
+
 /** The intro still: the dealt game's own art (bastionRev 8's River Valley at Normal) on a proved seed a few seconds in. */
 function IntroExample() {
+  const art = useFieldArt();
   return (
     <ArtStill
       game={bastionValleyArtGames.normal}
+      key={art}
       worldW={BT2_WORLD_W}
       worldH={BT2_WORLD_H}
       seed={7}
@@ -363,11 +376,14 @@ function ValleyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
   const data: BastionPuzzleData | null = puzzle.type === "bastion" ? puzzle : null;
   const game = bastionValleyArtGames[bastionLadderLevelOf((data as { level?: unknown } | null)?.level)];
   const gun = useGun(true);
+  useEffect(preloadFieldArt, []);
   return (
     <ArcadeCanvasStage
       diagKey="bastion"
       label={gameDisplayName("bastion")}
-      background={VALLEY_ART_BG}
+      background="transparent"
+      // The signed look in 3D (bastionValley3d.ts) where the 3D engine draws; today's 2D painter otherwise.
+      view3d="bastion"
       fitWorld
       scene={valleyScene}
       sceneKey={valleySceneKey}
@@ -448,7 +464,9 @@ function TankReveal({ seed, answer, rev, level }: { seed: number; answer: string
 /** bastionRev 8's: the armour, the tanks and the base's health, then the five waves in one picture. */
 function ValleyReveal({ seed, answer, level }: { seed: number; answer: string; level?: unknown }) {
   const state: ValleyState = useMemo(() => replayBastionValleyRun(seed, answer, level).state, [seed, answer, level]);
-  const paint = useMemo(() => (ctx: CanvasRenderingContext2D) => paintValleySummary(ctx, state), [state]);
+  const art = useFieldArt();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- painted again as each picture arrives
+  const paint = useMemo(() => (ctx: CanvasRenderingContext2D) => paintValleySummary(ctx, state), [state, art]);
   const stats = [
     { value: `${state.destroyedHp} / ${valleyArmour(state.lvl)}`, label: "Armour destroyed" },
     { value: `${state.kills} / ${valleyTankCount(state.lvl)}`, label: "Tanks destroyed" },
@@ -515,4 +533,6 @@ export const bastionPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   RunPicture,
+  // River Valley's (every round dealt now). The older stamps are never dealt, and their states read the same `ended`.
+  roundEnd: arcadeRoundEnd<ValleyState>({ outcome: bastionOutcome, finishMs: BASTION_FINISH_MS, Box: BastionBox, boxParts: ["Armour", "Base health"] }),
 };
