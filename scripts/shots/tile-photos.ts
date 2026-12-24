@@ -6,7 +6,7 @@
  * scripts/shots/tile-scenes/photos/<type>.webp, which tile-scenes.ts then lights and exports.
  *
  *   bun scripts/shots/tile-photos.ts <type> [<type> …] --dpr=5 [--url=<origin of a running dev server>] [--n=3] [--cut]
- *       [--shot=easy|expert|win] [--frames=<n>] [--strip=<tick>,<tick>…]
+ *       [--shot=easy|expert|win] [--frames=<n>] [--strip=<tick>,<tick>…] [--raw=<dir for the whole-screen photographs>]
  *
  * --cut: only cut again from the last whole-screen photograph (after moving a spec's square). --shot looks at a moment
  * before its game has a spec, and --frames takes one photograph after another as an arcade run goes on: both write

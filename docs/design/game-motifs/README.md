@@ -1,6 +1,6 @@
 # Game motifs (stage 12, PR 1)
 
-One solid silhouette for each of the **83 active games** (main's catalogue less `RETIRED_TYPES`): set B, the style Joe chose
+One solid silhouette for each of the **108 active games** (main's catalogue less `RETIRED_TYPES`): set B, the style Joe chose
 from the motif mock-ups (branch `claude/game-icon-mockups`). The plan is `docs/stage12-game-identity/` on branch
 `claude/trusting-turing-fbuu3a` ("Motif" in its README, row 1 of its plan.md).
 
@@ -36,3 +36,8 @@ from the motif mock-ups (branch `claude/game-icon-mockups`). The plan is `docs/s
   Rally, Gridlock, Tessellate, Shikaku, Box Six and Cryptogrid were redrawn; `bun docs/design/game-motifs/before-after.ts`
   draws them beside their first drawings (`before-after-dark.png`, `before-after-light.png`). game-motifs-check now also
   holds every pair's 16 px coverage under 75 % shared (Double Take and Matchmaker shared 88 % before).
+- **Redrawn for the signed looks (24 Dec 2026):** the games whose new look left their old drawing behind: Counterweight
+  (weights hanging from a beam), Checkout (the dartboard), Ballpark (an upright rule and its slider), Ascend (coins rising),
+  Three Cups (upturned tumblers over the ball), Ball Tracker (a forked run and its buckets), Safe Cracker (a combination
+  lock), Hover (the saucer at a gate), Touchdown (the saucer over its pad), Gold Rush (the drill rig), Outpost (a crystal over
+  its fort) and Tilt (the tray, its walls, marble and hole). Every other motif was held beside its game's new tile and kept.

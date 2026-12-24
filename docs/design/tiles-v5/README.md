@@ -4,6 +4,25 @@ Joe approved v5 as the Joulz tile style on 2 Dec 2026 (the brief: `docs/design/g
 `claude/game-tile-mockups-v3`, "Approved style"). T1 draws the 51 games in a puzzle category to it and puts the live frame
 on every tile; T2 redraws the 32 arcade tiles.
 
+## Tiles cut from the real game (24 Dec 2026)
+
+Once a game has its signed look, its tile and poster are a photograph of the game being played, not a hand-made scene.
+Three files do it:
+
+- `scripts/shots/tile-scenes/photoSpecs.ts`: for each game the moment (its looks recipe in `scripts/shots/round-ends/`, and
+  for an arcade game the sim tick of its proof run) and the square cut out of the 390 x 844 screen.
+- `scripts/shots/tile-photos.ts`: plays the game, photographs it at five times its size and writes the square to
+  `scripts/shots/tile-scenes/photos/<type>.webp`. Its header lists the options (`--strip` to choose a tick, `--cut` to move a
+  square without playing again).
+- `scripts/shots/tile-scenes/real.tsx`: the games drawn from their photograph. An entry here replaces that game's
+  hand-made scene in the category files; `tile-scenes.ts` exports both kinds the same way.
+
+To remake one: `bun scripts/shots/tile-photos.ts <type> --dpr=5`, look at `photos/<type>.webp`, then
+`bun scripts/shots/tile-scenes.ts <type>` and `TILE_POSTER=1 bun scripts/shots/tile-scenes.ts <type>`. The rules for a square:
+the hero is large and sits in the top 60 % (the name's dark band covers the rest), no header, clock, move count or button
+in it, nothing important cut at an edge. The rest of this page is the light rig, which the games without a photograph
+still use whole; a photograph gets only a slight lift and the fade into the band.
+
 ## The art: one light rig
 
 `bun scripts/shots/tile-scenes.ts [types…]` draws each game's tile scene (its own board components and CSS, or its
