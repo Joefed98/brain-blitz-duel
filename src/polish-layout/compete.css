@@ -30,6 +30,11 @@
 [data-tab-screen]:has(.cp-page[data-tier="lightning"]) {
   --cp-tier: var(--jz-tier-lightning);
 }
+/* The header's link over the wash: the page's own text colour (cyan falls under 4.5:1 on a warm tier); its chevron stays cyan. */
+[data-tab-screen]:has(.cp-page[data-tier]) [data-app-header] .jz-more-link > span {
+  color: var(--jz-text);
+}
+
 /* The wash (Joe, 4 Dec 2026: clearly visible, each tier telling at a glance): a strong radial light from the top right
    over a band of the tier's colour, about 760 px tall from the top of the page, so it lies behind the header and the
    standing panel. It hangs from the tab screen itself and scrolls with the page (a fixed wash would pass under every

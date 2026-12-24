@@ -16,6 +16,12 @@
     linear-gradient(180deg, var(--jz-slate-1) 0, var(--jz-slate-2) 420px, var(--jz-slate-3) 1200px);
 }
 
+/* The quiet text is a step lighter on the slate, so it keeps 4.5:1. */
+[data-tab-screen],
+[data-skin]:has(> .jz-slate) {
+  --jz-text-3: var(--jz-slate-text-3); /* design-lint-ignore: the slate page's own quiet text, a token in both themes */
+}
+
 /* The tab pages' column: the style guide's 16 px gutter, and the header nearer the top. */
 [data-app-page]:not(:has(.gm-poster-page)) {
   --jz-page-pad: 16px; /* design-lint-ignore: the page column's own gutter, read by its full-bleed rows */

@@ -61,6 +61,7 @@
   --jz-slate-2: #171F36;
   --jz-slate-3: #0C1222;
   --jz-slate-sheen: rgb(196 214 255 / 0.07);
+  --jz-slate-text-3: #B0BCDA; /* the quiet text on the slate: 4.5:1 at its lightest */
   --jz-lit-1: #22305A;
   --jz-lit-2: #121B38;
   --jz-lit-line: #344674;
@@ -464,6 +465,7 @@
   --jz-slate-2: #E9EDF6;
   --jz-slate-3: #F3F4F8;
   --jz-slate-sheen: rgb(255 255 255 / 0.55);
+  --jz-slate-text-3: #535B78;
   --jz-lit-1: #FFFFFF;
   --jz-lit-2: #F3F6FC;
   --jz-lit-line: #D0D8E8;
