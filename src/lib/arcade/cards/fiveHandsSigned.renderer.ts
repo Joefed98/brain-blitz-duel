@@ -51,7 +51,7 @@ export const fhWon = (state: FhState): boolean =>
   state.ended !== 0 && scoreOutcome(fhDraftScore(state)).result === "win";
 
 const GRID_INDEX = 0.19;
-const BIG_INDEX = 0.172;
+const BIG_INDEX = 0.181;
 
 /** The table on a canvas `h` units tall. */
 export interface FiveHandsTable {
@@ -88,16 +88,17 @@ export function fiveHandsTable(h: number, u = 1): FiveHandsTable {
   const w = tall / 1.41;
   const left = mix(5, 4);
   const across = (SIGNED_W - left * 2 - w) / (FH_SLOTS - 1);
-  const down = Math.min(mix(82.8, 106) + spare * 0.06, (room - tall) / (FH_ROWS - 1));
+  const down = Math.min(mix(82.8, 106.2) + spare * 0.06, (room - tall) / (FH_ROWS - 1));
   const foot = top + down * (FH_ROWS - 1) + tall;
   const nextW = mix(52.6, 60);
   const card = (x: number, y: number, cw: number): SignedBox => ({ x, y, w: cw, h: cw * 1.41 });
-  const discard = card(mix(287.5, 295), pairY + 1, mix(56.6, 63));
+  // Nothing is tapped on the pile, so it stands where the picture has it.
+  const discard = card(mix(287.5, 295), h - mix(162.6, 181) - spare * 0.4, mix(56.6, 63));
   const bw = mix(86, 84);
   const bh = mix(46, 44.5);
   return {
     h,
-    tabs: top - 25,
+    tabs: top - 25.6,
     square: (sq) => ({
       x: left + (sq % FH_SLOTS) * across,
       y: top + Math.floor(sq / FH_SLOTS) * down,
@@ -256,14 +257,18 @@ function table(
       continue;
     }
     // A loss turns the rows that made nothing face down, card by card.
-    const turn = end && view && !end.win && !made[r] ? beat(end.ms, 260 + sq * 46, 300) : 0;
+    const from = 330 + r * 200 + (sq % FH_SLOTS) * 90;
+    const turn =
+      end && view && !end.win && !made[r] ? Math.max(0, Math.min(1, (end.ms - from) / 240)) : 0;
     if (turn > 0) {
       const eased = turn * turn * (3 - 2 * turn);
-      drawSignedCard(ctx, card, b.x, b.y, b.w, b.h, {
+      const hop = still ? 0 : Math.sin(Math.PI * turn);
+      drawSignedCard(ctx, card, b.x, b.y - 7 * hop, b.w, b.h, {
         index: GRID_INDEX,
+        lift: hop,
         down: eased > 0.5,
         flipW: Math.max(0.04, Math.abs(Math.cos(Math.PI * eased))),
-        dim: 0.5 * beat(end!.ms, 620 + sq * 46, 500),
+        dim: 0.5 * beat(end!.ms, from + 120, 400),
       });
       continue;
     }
@@ -272,17 +277,19 @@ function table(
     });
   }
 
-  for (const b of [colBox, rowBox]) if (b) tint(ctx, b.x, b.y, b.w, b.h, 2, "rgb(255,246,227)");
+  // The wash lies over the cards and the empty squares too.
+  ctx.fillStyle = "rgba(255,192,86,0.1)";
+  for (const b of [colBox, rowBox]) if (b) ctx.fillRect(b.x, b.y, b.w, b.h);
   if (colBox && rowBox) frame(ctx, colBox, rowBox);
   else if (colBox && !end) frame(ctx, colBox, null);
   if (end) rowLights(ctx, t, made, end, true);
 
   // Under the grid: gone by the finish, when the chips come out.
-  const away = end ? 1 - beat(end.ms, 80, 420) : 1;
+  const away = end ? 1 - Math.max(0, Math.min(1, (end.ms - 300) / 1000)) : 1;
   if (away > 0) {
     ctx.save();
     ctx.globalAlpha *= away;
-    discards(ctx, state, t, cards);
+    discards(ctx, state, t, cards, away);
     if (!picking && named < 0 && state.turn < FH_TURNS)
       pair(ctx, state, t, cards, view, held, aim, now, still);
     signedButton(ctx, t.button, ["Poker", "hands"], { size: 15, held: view?.table === true });
@@ -349,7 +356,7 @@ function tint(
   w: number,
   h: number,
   r: number,
-  colour: string,
+  colour: string | CanvasGradient,
 ): void {
   ctx.save();
   ctx.globalCompositeOperation = "multiply";
@@ -467,14 +474,19 @@ function pair(
     const b = t.next[i]!;
     const y = b.y + (1 - up) * 44;
     drawSignedCard(ctx, card, b.x, y, b.w, b.h, { index: GRID_INDEX });
-    tint(ctx, b.x, y, b.w, b.h, b.w * 0.065, "rgb(178,175,165)");
+    // Greyed as signed: a cool grey, darker down the card.
+    const grey = ctx.createLinearGradient(b.x, y, b.x + b.w * 0.2, y + b.h);
+    grey.addColorStop(0, "rgb(186,183,177)");
+    grey.addColorStop(0.42, "rgb(158,158,151)");
+    grey.addColorStop(1, "rgb(120,122,116)");
+    tint(ctx, b.x, y, b.w, b.h, b.w * 0.085, grey);
     // Taken up into the pair next turn, it grows from here.
     view?.motion?.seed(card, b.x, b.y, false);
   });
   fhPair(state.deck, state.turn)!.forEach((card, i) => {
     const b = t.pair[i]!;
     if (held === i && (view?.drag || aim >= 0)) {
-      ctx.fillStyle = "rgba(5,32,25,0.82)";
+      ctx.fillStyle = "rgba(5,32,25,0.74)";
       roundRect(ctx, b.x, b.y, b.w, b.h, b.w * 0.08);
       ctx.fill();
       signedSlot(ctx, b.x, b.y, b.w, b.h);
@@ -495,11 +507,13 @@ function discards(
   state: FhState,
   t: FiveHandsTable,
   cards: CardLayer<SignedCardLook>,
+  away: number,
 ): void {
   const b = t.discard;
   const thrown = state.thrown!;
   if (!thrown.length) return signedSlot(ctx, b.x, b.y, b.w, b.h);
-  for (let i = Math.max(0, thrown.length - 3); i < thrown.length; i++)
+  // As the pile fades only its top card is left, or the ones under would show through it.
+  for (let i = Math.max(0, thrown.length - (away < 0.97 ? 1 : 3)); i < thrown.length; i++)
     cards.card(thrown[i]!, thrown[i]!, b.x, b.y, b.w, b.h, { turn: LEAN[i % 3]! });
 }
 
@@ -523,12 +537,12 @@ function inHand(
     const b = t.square(aim);
     ctx.save();
     const gold = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
-    gold.addColorStop(0, "#FFE39A");
-    gold.addColorStop(0.55, "#D9962F");
-    gold.addColorStop(1, "#8A6420");
+    gold.addColorStop(0, "#F8E6A8");
+    gold.addColorStop(0.5, "#D29A40");
+    gold.addColorStop(1, "#94783A");
     ctx.fillStyle = gold;
-    ctx.shadowColor = "rgba(255,196,80,0.8)";
-    ctx.shadowBlur = 12;
+    ctx.shadowColor = "rgba(255,196,80,0.4)";
+    ctx.shadowBlur = 5;
     ctx.fillRect(b.x - 2, b.y - 1.5, b.w + 4, b.h + 3);
     ctx.restore();
     const w = b.w * 0.91;
@@ -553,7 +567,7 @@ function rowLights(
   over: boolean,
 ): void {
   made.forEach((yes, r) => {
-    const a = yes ? beat(end.ms, end.win ? 160 + r * 170 : 420 + r * 90, 420) : 0;
+    const a = yes ? beat(end.ms, end.win ? 260 + r * 255 : 260 + r * 200, 300) : 0;
     if (a <= 0) return;
     const b = line(t, r * FH_SLOTS, true);
     if (!over) {
@@ -568,13 +582,36 @@ function rowLights(
       ctx.restore();
       return;
     }
+    const since = end.ms - (end.win ? 260 + r * 255 : 260 + r * 200);
+    const fresh = 1 - beat(since, 200, 700);
     ctx.save();
     ctx.globalAlpha *= a;
     ctx.strokeStyle = end.win ? "#FFDC86" : "#9BF2CB";
-    ctx.lineWidth = 1.8;
+    // The light reaches in over the cards' edges, brightest as the row lights.
+    ctx.save();
+    roundRect(ctx, b.x, b.y, b.w, b.h, 5);
+    ctx.clip();
+    ctx.shadowColor = end.win
+      ? `rgba(255,202,92,${0.55 + 0.4 * fresh})`
+      : `rgba(130,236,188,${0.45 + 0.4 * fresh})`;
+    ctx.shadowBlur = 10 + 12 * fresh;
+    ctx.lineWidth = 2.4;
+    roundRect(ctx, b.x, b.y, b.w, b.h, 5);
+    ctx.stroke();
+    ctx.restore();
+    ctx.lineWidth = 1.8 + 0.8 * fresh;
     roundRect(ctx, b.x + 0.5, b.y, b.w - 1, b.h, 5);
     ctx.stroke();
     ctx.restore();
+    // A glint runs along its foot.
+    if (since > 0 && since < 320 && !reducedMotion())
+      signedStar(
+        ctx,
+        b.x + b.w * (since / 320),
+        b.y + b.h,
+        11,
+        Math.sin((Math.PI * since) / 320) * 0.95,
+      );
   });
 }
 
@@ -602,7 +639,7 @@ function chip(ctx: CanvasRenderingContext2D, x: number, y: number, gold: boolean
       c.restore();
       const rim = c.createLinearGradient(0, -CHIP, 0, CHIP);
       rim.addColorStop(0, gold ? "#FFE08A" : "#A5F5D6");
-      rim.addColorStop(1, gold ? "#D79A3A" : "#4FBF99");
+      rim.addColorStop(1, gold ? "#EBB24C" : "#5CCBA5");
       disc(CHIP - 0.4, rim);
       c.strokeStyle = "#0C1B2C";
       c.lineWidth = 5;
@@ -642,16 +679,16 @@ function chips(
   const step = Math.min(8.6, (t.chips - CHIP * 2 - t.foot - 14) / 9);
   stacks.forEach((count, i) => {
     const x = SIGNED_W / 2 + (i - (stacks.length - 1) / 2) * pitch;
-    const from = 1000 + i * 150;
+    const from = 2050 + i * 90;
     for (let n = 0; n < count; n++) {
-      const a = beat(end.ms, from + n * 48, 200);
+      const a = beat(end.ms, from + n * 44, 200);
       if (a <= 0) break;
       ctx.save();
       ctx.globalAlpha *= Math.min(1, a * 2);
       chip(ctx, x, t.chips - n * step - (1 - a) * (1 - a) * 30, end.win);
       ctx.restore();
     }
-    const done = end.ms - from - count * 48 - 150;
+    const done = end.ms - from - count * 44 - 120;
     if (done > 0 && done < 520)
       signedStar(
         ctx,
