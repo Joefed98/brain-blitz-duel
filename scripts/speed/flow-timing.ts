@@ -175,7 +175,9 @@ async function room(rig: Rig): Promise<void> {
   }
   const intro = phases.find((x) => x.phase === "intro");
   const puzzle = phases.find((x) => x.phase === "puzzle");
-  say(`room  server: ${phases.map((x) => `${x.phase} +${x.start - phases[0]!.start}`).join(", ")}${intro && puzzle ? `; play clock starts ${puzzle.start - intro.start} ms after the intro's first stamp` : ""}`);
+  // A phase the server doesn't stamp (the room starting) has no time of its own.
+  const from = phases.find((x) => Number.isFinite(x.start))?.start ?? 0;
+  say(`room  server: ${phases.map((x) => (Number.isFinite(x.start) ? `${x.phase} +${x.start - from}` : `${x.phase} (no stamp)`)).join(", ")}${intro && puzzle ? `; play clock starts ${puzzle.start - intro.start} ms after the intro's first stamp` : ""}`);
   result["room"] = out;
   await a.ctx.close();
   await b.ctx.close();

@@ -49,8 +49,12 @@
   whose event was lost is noticed 0.7 s later instead of 3 s, a reveal that failed to load is asked for again, and a phone
   back on the network reads the room at once. *Audit findings*: 6 (a Daily that failed to load says so, with Try again:
   `DailyStatus.failed`), 8 (the launch cover holds, 2.5 s at most, while Home's Play has no game), 9 (Games tab, above),
-  14 (one sound per dropout), 15 (room-e2e-check says why Start dealt nothing). Checks: game-code-split-check,
-  room-handover-check.
+  14 (one sound per dropout), 15 (room-e2e-check says why
+  Start dealt nothing, then stops; its 60 s deadline and assertion are as they were). Why it stalled, on a 4-core, 16 GB
+  machine: the check runs Vite's dev server, whose first Start compiles the generator and so every game. On this branch it
+  dealt the room 132 s after the tap; on the batch before it, the dev server ran out of memory and stopped (480 s waited).
+  On a production build the same kind of room starts (flow-timing's room part), so the check needs one, or a warmed
+  server, to pass on such a machine: Joe's call. Numbers for every game: `docs/build-dec-2026/app-speed-flow.md`. Checks: game-code-split-check, room-handover-check.
 - **Speed fixes, PR 2** (Dec 2026, the same audit; loading, drawing and network timing only, no stamps). *L1*: a Cron
   Trigger task that needs the app's code hands its work to the app bundle (`src/lib/serverTask.ts`: the task makes a
   Request, the app answers only that exact object, `serverTaskAnswer.ts`), so the tournaments tick no longer builds a

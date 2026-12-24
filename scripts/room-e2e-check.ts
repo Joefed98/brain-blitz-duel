@@ -88,12 +88,21 @@ process.exit(0);
 /** What a Start that dealt nothing in time was doing, for the report: the host's screen, the calls still open, the last errors. */
 async function stalled(page: Page, status: string, openCalls: ReadonlyMap<object, { url: string; at: number }>, errors: readonly string[]): Promise<string> {
   const screen = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200)).catch((e: unknown) => `unreadable (${String(e).slice(0, 80)})`);
-  const calls = [...openCalls.values()].map((c) => `${c.url.slice(0, 110)} for ${Math.round((Date.now() - c.at) / 1000)} s`);
+  // A server function's address is its file and name in base64.
+  const named = (url: string): string => {
+    try {
+      const f = JSON.parse(Buffer.from(/_serverFn\/([^/?]+)/.exec(url)![1]!, "base64").toString("utf8")) as { export: string };
+      return f.export.replace(/_createServerFn_handler$/, "");
+    } catch {
+      return url.slice(0, 60);
+    }
+  };
+  const calls = [...openCalls.values()].map((c) => `${named(c.url)} for ${Math.round((Date.now() - c.at) / 1000)} s`);
   return [
     `room status ${status || "none"}`,
     `the host sees: ${screen}`,
-    `calls not answered: ${calls.length > 0 ? calls.slice(0, 5).join("; ") : "none"}`,
-    `page errors: ${errors.slice(-3).join("; ") || "none"}`,
+    `calls not answered (${calls.length}): ${calls.length > 0 ? calls.slice(0, 12).join("; ") : "none"}`,
+    `page errors: ${errors.filter((e) => !/realtime/.test(e)).slice(-3).join("; ") || "none"}`,
     `the server last said: ${serverSaid.slice(-6).join(" | ").slice(0, 700) || "nothing"}`,
   ].join("\n    ");
 }
@@ -151,7 +160,11 @@ async function flow(browser: Browser, origin: string, db: LocalDb): Promise<void
     });
     const page = await context.newPage();
     if (who === "ali") {
-      page.on("request", (r) => void openCalls.set(r, { url: r.url().replace(origin, ""), at: Date.now() }));
+      page.on("request", (r) => {
+        // A page left behind never reports its last requests done.
+        if (r.isNavigationRequest()) openCalls.clear();
+        openCalls.set(r, { url: r.url().replace(origin, ""), at: Date.now() });
+      });
       for (const over of ["requestfinished", "requestfailed"] as const) page.on(over as "requestfinished", (r) => void openCalls.delete(r));
       page.on("pageerror", (e) => void errors.push(e.message.slice(0, 160)));
       page.on("console", (m) => void (m.type() === "error" && errors.push(m.text().slice(0, 160))));
