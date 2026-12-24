@@ -61,6 +61,7 @@ import { RoundResultsTable } from "@/components/duel/RoundResultsTable";
 import { ScoresAreIn } from "@/components/duel/ScoresAreIn";
 import { RoomChat, RoundChatDot } from "@/components/duel/RoomChat";
 import { RoomLobby } from "@/components/duel/RoomLobby";
+import { ResultsAction } from "@/components/results/ResultsHead";
 import { RoomChatButton, RoomChatSlot, RoomFooter, RoomMenu, type RoomMenuItem } from "@/components/duel/RoomFooter";
 import { FinishedPingStrip, useFinishedPings } from "@/components/duel/FinishedPings";
 // Loaded on demand: only a finished room shows it, so the room's own screens never wait for it.
@@ -1233,11 +1234,18 @@ function DuelScreen() {
   if (duel.status === "in_progress" && phase === "winner_reveal" && phaseStart !== null) {
     // Rooms dealt with the placing rule name the podium's own order (its tie-break clocks and knockout stages).
     const sceneData = winnerScene(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode, roomUsesPlaceRev(duel.puzzles_public) ? { tie: tieRounds, knockout: knockoutMap } : {});
+    const finalRows = standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap);
     return (
       <WinnerReveal
         startedAt={phaseStart}
         scene={{
-          rows: sceneData.rows,
+          // The finish's own rows (the same standings call), so the reveal and the final table name the same winner.
+          rows: finalRows.length === sceneData.rows.length ? finalRows : sceneData.rows,
+          round: duel.round_count ?? TOTAL_ROUNDS,
+          colourOf: (row) => {
+            const look = looks.get(row.slot);
+            return look ? PLAYER_COLOURS[look.colour]?.hex : undefined;
+          },
           plan: sceneData.plan,
           close: sceneData.close,
           mySlot: me ? me.player_slot : null,
@@ -1538,7 +1546,8 @@ function DuelScreen() {
     if (isMulti) {
       return withPanel(
         <div ref={podiumShell}>
-          <PhoneShell skin="room" topAction={finalMenu}>
+          <PhoneShell skin="room" results>
+            <ResultsAction.Provider value={finalMenu}>
             <RoomChatSlot.Provider value={chatButton}>
             <Podium
               rows={standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap).map((r) =>
@@ -1559,6 +1568,7 @@ function DuelScreen() {
               celebrations={forfeit ? null : <PodiumCelebrations entries={celebrationEntries(standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap))} />}
             />
             </RoomChatSlot.Provider>
+            </ResultsAction.Provider>
             <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
             <FinishedGameCounter gameKey={roomGameKey(duel)} from="room" />
           </PhoneShell>
@@ -1567,7 +1577,8 @@ function DuelScreen() {
     }
     return withPanel(
       <div ref={podiumShell}>
-        <PhoneShell skin="room" topAction={finalMenu}>
+        <PhoneShell skin="room" results>
+          <ResultsAction.Provider value={finalMenu}>
           <RoomChatSlot.Provider value={chatButton}>
           <FinalResult
             outcome={
@@ -1632,6 +1643,7 @@ function DuelScreen() {
             celebrations={forfeit ? null : <PodiumCelebrations entries={celebrationEntries(standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap)).filter((e) => e.place === 1).map((e) => ({ ...e, cosmetics: { ...e.cosmetics, entrance: null } }))} />}
           />
           </RoomChatSlot.Provider>
+          </ResultsAction.Provider>
           <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
           <FinishedGameCounter gameKey={roomGameKey(duel)} from="room" />
         </PhoneShell>
@@ -1898,10 +1910,11 @@ function DuelScreen() {
       next: round < (duel.round_count ?? TOTAL_ROUNDS) && nextType ? nextType : null,
     };
     return withPanel(
-      <PhoneShell skin="room" backdrop={0.3} gameType={puzzle?.type} topAction={roomAction}>
+      <PhoneShell skin="room" results gameType={puzzle?.type} topAction={ratedBetween || knockout ? roomAction : undefined}>
         {dropout}
         {ratedHeader}
-        {puzzle && !ratedBetween ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
+        {puzzle && !ratedBetween && knockout ? <CategoryPill category={puzzleDef(puzzle.type).category} className="self-start" /> : null}
+        <ResultsAction.Provider value={roomAction}>
         <RoomChatSlot.Provider value={chatButton}>
         {ratedBetween ?? (knockout ? (
           <KnockoutStandings
@@ -1955,6 +1968,7 @@ function DuelScreen() {
           />
         ))}
         </RoomChatSlot.Provider>
+        </ResultsAction.Provider>
         <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
       </PhoneShell>
     );
