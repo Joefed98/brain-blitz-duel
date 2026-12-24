@@ -8,12 +8,14 @@
  *   check.report();
  *
  * What it proves: both phones, the server's stored row and the replay agree on one record, whatever the lines do;
- * neither phone's settled game ever differs; no score a phone showed is ever undone; every number is whole; scores are 0 to 200; tampered
+ * neither phone's settled game ever differs; no score a phone showed is ever undone; every number is whole; scores are 0 to 200, the
+ * winner's never the lower; tampered
  * times and values, dropped phones, restarts, leaving, no-shows and watching all end as the framework says.
  */
-import { FIELD_SETUP, type FieldGame, type FieldSetup } from "../src/lib/live/field/game";
+import { FIELD_SETUP, fieldResult, type FieldGame, type FieldResult, type FieldSetup } from "../src/lib/live/field/game";
 import { FIELD_AWAY_MS, FIELD_WAIT_MS } from "../src/lib/live/field/protocol";
 import { decodeFieldRecord, replayFieldRecord } from "../src/lib/live/field/record";
+import { liveScores } from "../src/lib/live/field/round";
 import { playSim, type Link, type SimBot, type SimMatch, type SimResult } from "./live-field-sim";
 
 export interface Checker {
@@ -93,10 +95,21 @@ export async function proveFieldGame<S extends { tick: number }>(check: Checker,
     const logs = decodeFieldRecord(r.row.done.record, game.seats).logs.map((log) => new Map(log.map((e) => [e.t, e])));
     let s = game.init(seed, setup);
     let whole = true;
+    // Ended there, or by either player leaving there: the winner has the higher of the two scores, the loser the lower.
+    const wrong: string[] = [];
+    const swapped = (result: FieldResult): void => {
+      const own = [game.score(result, 0), game.score(result, 1)] as const;
+      const got = liveScores(game, result);
+      const want = result.winner === null ? [...own] : result.winner === 0 ? [Math.max(...own), Math.min(...own)] : [Math.min(...own), Math.max(...own)];
+      if (!same(got, want)) wrong.push(`tick ${result.endTick}, won by ${result.winner}: ${own.join("-")} became ${got.join("-")}`);
+    };
     while (!game.isOver(s)) {
+      if (s.tick % 60 === 0) for (const left of [[0], [1], []]) swapped(fieldResult(game, s, left));
       s = game.step(s, logs.map((m) => m.get(s.tick + 1) ?? null));
       whole &&= game.sums(s).every((n) => Number.isInteger(n) && Math.abs(n) <= 0xffffffff);
     }
+    swapped(fieldResult(game, s, []));
+    check(wrong.length === 0, `${id}: wherever a match ends, the winner takes the higher score (${wrong[0] ?? "ok"})`);
     check(whole, `${id}: every number that decides play is whole`);
     check(s.tick <= game.runTicks, `${id}: a match ends by its longest time`);
   }

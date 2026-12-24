@@ -12,6 +12,7 @@ import { readRoomResults } from "@/lib/data/results.server";
 import { closeRoomUnderdog, readFormatPrivate, roomFormatStep, roomKnockoutDrop } from "@/lib/data/roomChoices.server";
 import { puzzleTimeLimitMs } from "../catalogue";
 import { pickTypes, readRoomSettings } from "../roomSettings";
+import { liveVerdict } from "../roundRank";
 import { standings } from "../scoring";
 import { roomScoringMode } from "../scoringMode";
 import { roomTieRounds } from "../tieBreak";
@@ -125,7 +126,7 @@ export async function closeUnderdog(client: Db, roomId: string, chosen: unknown,
 
 /**
  * A knockout room's drop after `round` (stage 9 PR 4), written once as the round's results close: the lowest round
- * scores among the players still in go out (`knockoutOut`: on the line, more time used goes first, then the room's
+ * scores among the players still in go out (`knockoutOut`: on the line, a live match's loser, then more time used, goes first, then the room's
  * seed), as many as `knockoutDropsFor` spreads so one player is left after the last round. Worked out from the stored
  * results only. True when this call wrote it; nothing for any other room.
  */
@@ -144,7 +145,7 @@ export async function knockoutDropAfter(client: Db, roomId: string, round: numbe
   const limit = puzzleTimeLimitMs((room.puzzles_public ?? [])[round - 1] as PuzzleData | undefined);
   const rows = stillIn.map((p) => {
     const r = (results ?? []).find((x) => x.player_slot === p.player_slot && x.round_number === round);
-    return { slot: p.player_slot, score: r?.score ?? 0, timeMs: r ? Math.max(0, limit - r.ms_remaining) : limit };
+    return { slot: p.player_slot, score: r?.score ?? 0, timeMs: r ? Math.max(0, limit - r.ms_remaining) : limit, match: liveVerdict(r?.extra) };
   });
   const { seed } = await formatPrivate(client, roomId);
   const out = knockoutOut(rows, drops, seed, round).map((slot) => ({ slot, round }));

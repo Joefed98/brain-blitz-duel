@@ -11,6 +11,7 @@
  */
 import type { CardLook } from "@/design/identity";
 import type { RatedPlayerChange } from "@/lib/data/ratings";
+import { liveVerdict, type LiveVerdict } from "@/lib/duel/roundRank";
 import type { RankView } from "@/lib/rated/tierDisplay";
 
 import { finalPlacings, isMultiSize, standingsAfter, type GameScore, type MultiSize, type StandingRow } from "./rules";
@@ -60,7 +61,7 @@ export interface ViewPlayer {
 /** W3b's public settlement, the parts read here. */
 export interface SettledView {
   format: string;
-  players: { userId: string; slot: number; scores: number[] }[];
+  players: { userId: string; slot: number; scores: number[]; matches?: (LiveVerdict | null)[] }[];
   games: { type: string }[];
   placings?: Record<string, number> | null;
   ending?: { kind: "forfeit"; leavers: string[] } | null;
@@ -105,8 +106,8 @@ export function multiFinalFrom(settled: SettledView, players: readonly ViewPlaye
       left: leavers.includes(p.userId),
     };
   });
-  const scoresOf = new Map(settled.players.map((p) => [p.slot, p.scores]));
-  const games: GameScore[][] = settled.games.map((_, i) => players.map((p) => ({ seatId: seatIdOf(p.slot), score: scoresOf.get(p.slot)?.[i] ?? 0 })));
+  const sideOf = new Map(settled.players.map((p) => [p.slot, p]));
+  const games: GameScore[][] = settled.games.map((_, i) => players.map((p) => ({ seatId: seatIdOf(p.slot), score: sideOf.get(p.slot)?.scores[i] ?? 0, match: sideOf.get(p.slot)?.matches?.[i] ?? null })));
   const byPoints = finalPlacings(size, seats.map((s) => s.seatId), games);
   // The places the server stored (W3d's points-then-total order with W3b's leaver rule) when it has them.
   const userOf = new Map(players.map((p) => [seatIdOf(p.slot), p.userId]));
@@ -129,7 +130,7 @@ export function multiStandingsFrom(input: {
   players: readonly ViewPlayer[];
   /** The match's games in order. */
   gameTypes: readonly string[];
-  results: readonly { player_slot: number; round_number: number; score: number | null }[];
+  results: readonly { player_slot: number; round_number: number; score: number | null; extra?: unknown }[];
   meId: string;
   /** Players who have left the match (the room marks their seat `left`): below everyone who stayed, tagged. */
   leftUserIds?: readonly string[];
@@ -140,8 +141,8 @@ export function multiStandingsFrom(input: {
   if (played < 1) return null;
   const left = new Set(input.leftUserIds ?? []);
   const seats = seatsOf(input.players, input.meId, (p) => ({ left: left.has(p.userId) }));
-  const scoreOf = (slot: number, round: number) => input.results.find((r) => r.player_slot === slot && r.round_number === round)?.score ?? 0;
-  const games: GameScore[][] = Array.from({ length: played }, (_, i) => input.players.map((p) => ({ seatId: seatIdOf(p.slot), score: scoreOf(p.slot, i + 1) })));
+  const rowOf = (slot: number, round: number) => input.results.find((r) => r.player_slot === slot && r.round_number === round);
+  const games: GameScore[][] = Array.from({ length: played }, (_, i) => input.players.map((p) => ({ seatId: seatIdOf(p.slot), score: rowOf(p.slot, i + 1)?.score ?? 0, match: liveVerdict(rowOf(p.slot, i + 1)?.extra) })));
   // The players who stayed in their standings order and places; leavers after them (W3b's rule).
   const goneSeat = new Set(seats.filter((s) => s.left).map((s) => s.seatId));
   const all = standingsAfter(size, seats.map((s) => s.seatId), games);
@@ -237,7 +238,7 @@ async function bindMultiView(): Promise<MultiViewPort> {
       ]);
       if (settled.state !== "settled" || !view) return null;
       const result = settled.result;
-      const asView: SettledView = { ...result, players: result.players.map((p) => ({ userId: p.playerId, slot: p.slot, scores: p.scores })) };
+      const asView: SettledView = { ...result, players: result.players.map((p) => ({ userId: p.playerId, slot: p.slot, scores: p.scores, ...(p.matches ? { matches: p.matches } : {}) })) };
       const data = multiFinalFrom(asView, viewPlayers(view.players), meId);
       return data ? { ...data, seats: await withCards(data.seats) } : null;
     },
@@ -247,7 +248,7 @@ async function bindMultiView(): Promise<MultiViewPort> {
       const signal = new AbortController().signal;
       const [room, results] = await Promise.all([
         readRoomById(supabase, view.roomId, signal),
-        readRoomResultRows(supabase, view.roomId, "player_slot, round_number, score", signal),
+        readRoomResultRows(supabase, view.roomId, "player_slot, round_number, score, extra", signal),
       ]);
       const { readRoomPlayers } = await import("@/lib/data/roomReads");
       const roomPlayers = await readRoomPlayers(supabase, view.roomId, signal);
@@ -257,7 +258,7 @@ async function bindMultiView(): Promise<MultiViewPort> {
         players: viewPlayers(view.players),
         // The game types from the stored round order (Security C1a: a new room's puzzles arrive round by round).
         gameTypes: (room.data.round_order ?? []) as readonly string[],
-        results: (results.data ?? []) as unknown as { player_slot: number; round_number: number; score: number | null }[],
+        results: (results.data ?? []) as unknown as { player_slot: number; round_number: number; score: number | null; extra: unknown }[],
         meId,
         // The seats that left, matched to the view's players by slot (a phone reads no account ids, Security C1b).
         leftUserIds: view.players
