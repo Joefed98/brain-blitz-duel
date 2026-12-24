@@ -4,11 +4,11 @@ Made by `bun scripts/shots/signed-compare.ts tripeaks`. Every difference, howeve
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [look-easy.jpg](look-easy.jpg) | Counts bold white, no pills, the draws under the stock. A different deal | The same, with the shared combo layer's cyan light round the screen (a run of 13) |
+| [look-easy.jpg](look-easy.jpg) | Counts bold white, no pills, the draws under the stock. A different deal; the shared combo layer's cyan light round the screen (a run of 8) | Counts bold white, no pills, the draws under the stock. A different deal |
 | [look-expert.jpg](look-expert.jpg) | Counts bold white, no pills. A parked card stays in its slot on Hard and Expert. A different deal | The same |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | 28 px lower than signed. Stored words for the labels. The line has no "Stock empty." (the stock was not) | 26 px lower than signed. Stored words for the labels. The line has no "Stock empty." (the stock was not) |
-| [box-loss-stuck.jpg](box-loss-stuck.jpg) | 28 px lower than signed. Stored words for the labels | 26 px lower than signed. Stored words for the labels |
-| [box-win.jpg](box-win.jpg) | 28 px lower than signed. Stored words for the labels | 26 px lower than signed. Stored words for the labels |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | Stored words for the labels. The line has no "Stock empty." (the stock was not) | Stored words for the labels. The line has no "Stock empty." (the stock was not) |
+| [box-loss-stuck.jpg](box-loss-stuck.jpg) | Stored words for the labels | Stored words for the labels |
+| [box-win.jpg](box-win.jpg) | Stored words for the labels | Stored words for the labels |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | No 21/28 ring. The final play sizes. The other end: the right peak cleared, signed the left | The same |
 | [finish-loss-stuck.jpg](finish-loss-stuck.jpg) | As the clock's: no ring, final play sizes | The same |
-| [finish-win.jpg](finish-win.jpg) | No 28/28 ring. The final play sizes (72 px stock cards), signed 134 px. Mountain tops 14 px lower. Only the last star flares | The same, tops 47 px lower; the shared combo light is still fading at the screen edge half way |
+| [finish-win.jpg](finish-win.jpg) | No 28/28 ring. The final play sizes (72 px stock cards), signed 134 px. Mountain tops 14 px lower | The same, tops 47 px lower; the shared combo light is still fading at the screen edge half way |
