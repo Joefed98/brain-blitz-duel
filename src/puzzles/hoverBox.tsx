@@ -7,6 +7,8 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { BOX_TOP, FitText, settle, useAssembly } from "./retroBoxKit";
 
 const EDGE = "#B98CFF";
+/** The signed names of the two stored parts. */
+const NAMES: Record<string, string> = { Distance: "Race distance", Speed: "Time bonus" };
 const LABEL = ["#4DE8FF", "#FF4FA0", "#4DE8FF", "#FF4FA0"];
 
 export function HoverBox() {
@@ -78,7 +80,7 @@ export function HoverBox() {
         {windows.map((part, i) => (
           <div key={part.name} style={{ position: "absolute", left: (windows.length === 1 ? 168 : i ? 239 : 97) - 58, width: 116, top: 113, height: 52, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, lineHeight: 1 }}>
             <span style={{ width: "100%", textAlign: "center", color: LABEL[i], fontWeight: 800, textTransform: "uppercase" }}>
-              <FitText px={15}>{part.name}</FitText>
+              <FitText px={15}>{NAMES[part.name] ?? part.name}</FitText>
             </span>
             <span style={{ color: "#FFC94F", fontWeight: 700, fontSize: 21, fontVariantNumeric: "tabular-nums", minHeight: 20 }}>{part.text}</span>
           </div>

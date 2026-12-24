@@ -6,6 +6,7 @@
  */
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { CanvasSize } from "./engine";
+import { hudInWorld, noteHud } from "./hudPlacement";
 import type { Ctx } from "./retroGlow.renderer";
 
 export interface FootSize extends CanvasSize {
@@ -14,6 +15,15 @@ export interface FootSize extends CanvasSize {
   /** Set for the strip's own draw: what stands higher up can be left out. */
   strip?: boolean;
 }
+/**
+ * The run's counts for a computer's side panel (hudPlacement.ts). The signed pictures draw none of them on the play screen, so
+ * they are only noted, and only while that panel lists them.
+ */
+export function sidePanel(size: FootSize, items: () => readonly (readonly [label: string, value: string | number, main?: "main"] | null)[]): void {
+  if (size.strip || hudInWorld()) return;
+  for (const item of items()) if (item) noteHud({ label: item[0], value: String(item[1]), ...(item[2] ? { main: true } : {}) });
+}
+
 /** The deepest strip drawn (px); anything beyond it is the game's own still fill. */
 const DEEPEST = 24;
 

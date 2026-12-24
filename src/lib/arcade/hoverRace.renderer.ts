@@ -14,9 +14,9 @@ import { reducedMotion } from "./art.renderer";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { banked, endClock } from "./retroEnd.renderer";
-import type { FootSize } from "./retroFoot.renderer";
+import { sidePanel, type FootSize } from "./retroFoot.renderer";
 import {
-  hoverRaceGameFor, hrShieldAt, HR_BASE_SPEED, HR_BOOST_TICKS, HR_CHARGE_FULL, HR_FALL, HR_FLOOR, HR_LEVEL, HR_LIGHTS, HR_LIGHT_TICKS, HR_POP_BOOST,
+  hoverRaceGameFor, hoverRaceSpeed, hrShieldAt, HR_BASE_SPEED, HR_BOOST_TICKS, HR_CHARGE_FULL, HR_FALL, HR_FLOOR, HR_LEVEL, HR_LIGHTS, HR_LIGHT_TICKS, HR_POP_BOOST,
   HR_POP_FLYING, HR_POP_NARROW, HR_POP_PICK, HR_POP_RIGHT, HR_POP_SHIELD, HR_POP_STORED, HR_POP_WRONG, HR_RISE, HR_SHIELD_R, HR_SHIP_R,
   HR_SHIP_SCREEN_X, HR_SHIP_X, HR_STALL_TICKS, HR_START_TICKS, HR_WORLD_W, HR_ZOOM_PCT, type HoverRaceState, type HrItem,
 } from "./hoverRace";
@@ -40,6 +40,8 @@ const ASK: Record<number, string> = { [HR_RISE]: PINK, [HR_FALL]: ORANGE, [HR_LE
 const ZOOM = HR_ZOOM_PCT / 100;
 const SHIP_X = px(HR_SHIP_X);
 const SHIP_R = px(HR_SHIP_R);
+/** The saucer is drawn 2 px bigger all round than the circle that collides, the most the bounds rule allows. */
+const SHOWN = (SHIP_R + 2 / ZOOM) / SHIP_R;
 
 /* ================================ The view ================================ */
 
@@ -353,7 +355,12 @@ function wall(ctx: Ctx, make: Make, x: number, half: number, y: number, end: num
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha = was * Math.min(1, 0.72 + 0.28 * hot) * k;
     const w = half + HALO;
-    ctx.drawImage(halo, 0, 0, halo.width, (halo.height * (len + HALO)) / (REACH + HALO), -w, -HALO, w * 2, len + HALO);
+    const lay = () => ctx.drawImage(halo, 0, 0, halo.width, (halo.height * (len + HALO)) / (REACH + HALO), -w, -HALO, w * 2, len + HALO);
+    lay();
+    if (hot) {
+      ctx.globalAlpha = was * 0.6 * hot * k;
+      lay();
+    }
     ctx.restore();
   }
   const W = half * 2 + PAD * 2;
@@ -386,6 +393,8 @@ function arrow(ctx: Ctx, x: number, y: number, ask: number, col: string, a = 1, 
 
 /** How long a passed gate stays lit (ticks): about as long as it is on screen. */
 const LIT_TICKS = 54;
+/** The widest gap the gold ring grows with, so it stays the signed size and on the screen. */
+const RING = 150;
 function drawItem(ctx: Ctx, s: HoverRaceState, it: HrItem, i: number, y0: number, y1: number, right: number, left: number): void {
   const x = px(it.x - s.distance);
   const w = px(it.w);
@@ -412,7 +421,7 @@ function drawItem(ctx: Ctx, s: HoverRaceState, it: HrItem, i: number, y0: number
     if (good) {
       const t = reducedMotion() ? 0.5 : age / LIT_TICKS;
       const gap = bottom - top;
-      shock(ctx, cx, (top + bottom) / 2, gap * lerp(0.42, 0.72, easeOut(t * 1.6)), GOLD, 2.6, 0.95 * (1 - easeIn((t - 0.25) / 0.75)));
+      shock(ctx, cx, (top + bottom) / 2, Math.min(gap, RING) * lerp(0.42, 0.72, easeOut(t * 1.6)), GOLD, 2.6, 0.95 * (1 - easeIn((t - 0.25) / 0.75)));
     }
     return;
   }
@@ -550,7 +559,7 @@ function saucer(ctx: Ctx, { x, y, tilt = 0, shields = 0, dead = false, beam = 1,
       const ex = -Math.sin(tilt) * k * 1.8;
       for (let i = -m; i < m; i++) {
         const e = 1 - Math.abs(i + 0.5) / (m + 0.6);
-        ctx.fillStyle = css(e > 0.6 ? mix("#FFFFFF", "#FFC23A", t) : mix("#FFD84A", "#FF6A2A", t));
+        ctx.fillStyle = css(e > 0.6 ? mix("#FFFFFF", "#FFC8E6", t) : mix("#FFE9A8", "#FF5FB4", t));
         ctx.globalAlpha = was * beam * (1 - t) ** 1.25 * (e > 0.6 ? 0.95 : 0.55);
         ctx.fillRect(ex + i * 2, ey, 2.05, 2.05);
       }
@@ -594,7 +603,7 @@ function flying(ctx: Ctx, s: HoverRaceState): void {
     const t = 1 - s.stall / HR_STALL_TICKS;
     for (const [dx, dy, r, w, q] of [[-9, -16, 9, 0.9, 1], [-18, -34, 13, 0.5, 2], [-24, -56, 16, 0, 3]] as const) puff(ctx, SHIP_X + dx, y + dy * (0.5 + t), r * (0.6 + 0.6 * t), 0.75 * (1 - t * 0.6), w, q);
     glow(ctx, SHIP_X, y, 80, RED, 0.7 * (1 - t));
-    saucer(ctx, { x: SHIP_X, y, tilt: 0.3 * (1 - t), dead: true, beam: 0 });
+    saucer(ctx, { x: SHIP_X, y, tilt: 0.3 * (1 - t), dead: true, beam: 0, z: SHOWN });
     crackle(ctx, SHIP_X - 14, y - 8, SHIP_X + 12, y - 1, 5 + (s.tick >> 2), "#8FE8FF", 1.2, 1 - t);
     if (age < 20) for (const [q, d, z] of [[1.95, 40, 6], [2.5, 34, 5], [1.35, 38, 5.5], [0.6, 30, 5], [3.6, 34, 5]] as const) spark(ctx, SHIP_X + Math.cos(q) * d * easeOut(age / 20), y + Math.sin(q) * d * easeOut(age / 20), z * (1 - age / 24), GOLD, 1 - age / 20);
     return;
@@ -603,7 +612,7 @@ function flying(ctx: Ctx, s: HoverRaceState): void {
   const was = ctx.globalAlpha;
   if (s.ghost) ctx.globalAlpha = was * (blink ? 0.5 : 0.92);
   const waiting = s.tick <= HR_START_TICKS;
-  saucer(ctx, { x: SHIP_X, y, tilt, shields: s.shields, up: waiting ? 0.15 : clamp(-s.vy / 1664), beam: waiting ? 0.8 : 1 });
+  saucer(ctx, { x: SHIP_X, y, tilt, shields: s.shields, up: waiting ? 0.15 : clamp(-s.vy / 1664), beam: waiting ? 0.8 : 1, z: SHOWN });
   ctx.globalAlpha = was;
   if (s.pop === HR_POP_SHIELD && age < 26) shock(ctx, SHIP_X, y, lerp(18, 58, easeOut(age / 26)), SHIELD, 3, 1 - age / 26);
   if (s.pop === HR_POP_PICK && age < 26) shock(ctx, SHIP_X, y, lerp(52, 20, easeOut(age / 26)), SHIELD, 2.4, 1 - age / 26);
@@ -970,11 +979,11 @@ function winFinish(ctx: Ctx, s: HoverRaceState, v: View, t: number, rest: number
   const settle = lerp(y0, clamp(sat, H * 0.3, H * 0.52), smooth(0.1, 0.9, t));
   const climb = easeIn((t - 1.05) / 1.3) * 0.75 + clamp((t - 1.05) / 1.3) * 0.25;
   const y = lerp(settle, -40 * u, climb);
-  const z = lerp(1, 2, smooth(0.3, 0.85, t)) * lerp(1, 0.84, smooth(1.6, 2.3, t));
+  const z = lerp(SHOWN, 2, smooth(0.3, 0.85, t)) * lerp(1, 0.84, smooth(1.6, 2.3, t));
   chequers(ctx, lineX, 36 * u, H - 54 * u, 12 * u);
   const lit = smooth(0.18, 0.6, t);
   // After the climb the light fades back to a glow and leaves the star.
-  const dim = lerp(1, 0.2, smooth(2.25, FINISH_S + 0.35, t + rest));
+  const dim = lerp(1, 0.13, smooth(2.0, FINISH_S, t + rest));
   const foot = y + 9 * v.k * z;
   fan(ctx, x, Math.max(-6, foot), H, v.k * z, lit * dim);
   rain(ctx, W, H, t + Math.min(rest, 1), smooth(0.4, 1, t) * lerp(1, 0.4, smooth(0, 1, rest)));
@@ -982,7 +991,7 @@ function winFinish(ctx: Ctx, s: HoverRaceState, v: View, t: number, rest: number
     const age = t + rest - 0.3 - i * 0.55;
     if (age <= 0 || age > 1.15) continue;
     const born = i < 2 ? settle : lerp(settle, -40 * u, clamp(((0.3 + i * 0.55 - 1.05) / 1.3) ** 2));
-    shock(ctx, x, born + 30 * u, lerp(26, 166, easeOut(age / 1.15)) * u, GOLD, 2.4 * u, 0.85 * (1 - smooth(0.35, 1.15, age)) * (1 - smooth(0, 0.4, rest)), 0.27);
+    shock(ctx, x, born + 30 * u, lerp(26, 166, easeOut(age / 1.15)) * u, GOLD, 2.4 * u, 0.85 * (1 - smooth(0.35, 1.15, age)) * (1 - smooth(2.1, 2.6, t)), 0.27);
   }
   if (y > -36 * u) {
     glow(ctx, x, y, 90 * u, GOLD, 0.7 * lit);
@@ -992,9 +1001,9 @@ function winFinish(ctx: Ctx, s: HoverRaceState, v: View, t: number, rest: number
     saucer(ctx, { x: 0, y: 0, z, tilt: -0.12 * (1 - go), shields: s.shields, beam: 1 - lit, ring: false });
     ctx.restore();
   }
-  const star = smooth(2.2, FINISH_S, t);
+  const star = smooth(2.05, 2.5, t);
   if (star > 0) {
-    glow(ctx, x, 51 * u, 90 * u, GOLD, 0.8 * star);
+    glow(ctx, x, 51 * u, 74 * u, GOLD, 0.5 * star);
     starburst(ctx, x, 51 * u, 57 * u * star, star, GOLD);
   }
 }
@@ -1042,8 +1051,8 @@ function lossFinish(ctx: Ctx, s: HoverRaceState, v: View, t: number, rest: numbe
   if (lower - upper > 2) bar(lower);
   const flash = smooth(0.35, 1.25, t) * (1 - smooth(0.1, 0.8, rest));
   if (flash > 0) {
-    glow(ctx, lineX, mid, 110 * u, PINK, 0.4 * flash);
-    starburst(ctx, lineX, mid, 97 * u * flash, flash, "#C86AB8");
+    glow(ctx, lineX, mid, 110 * u, "#FF3F86", 0.5 * flash);
+    starburst(ctx, lineX, mid, 97 * u * flash, flash, "#FF4F9C");
   }
   // Out of power: it tips, drifts down and leaves its last light behind.
   const x0 = v.shipX;
@@ -1080,7 +1089,7 @@ function lossFinish(ctx: Ctx, s: HoverRaceState, v: View, t: number, rest: numbe
   ctx.translate(x, y);
   ctx.scale(v.k, v.k);
   if (off > 0.5) glow(ctx, 0, 0, 34, "#FFC24A", 0.3);
-  saucer(ctx, { x: 0, y: 0, z: lerp(1, 1.5, off), tilt: lerp(clamp(s.vy / 2304, -1, 1) * 0.3, 0.55, smooth(0.5, 1.4, t)), beam: 1 - off, ring: false });
+  saucer(ctx, { x: 0, y: 0, z: lerp(SHOWN, 1.5, off), tilt: lerp(clamp(s.vy / 2304, -1, 1) * 0.3, 0.55, smooth(0.5, 1.4, t)), beam: 1 - off, ring: false });
   ctx.restore();
 }
 
@@ -1091,6 +1100,7 @@ export function drawHoverRace(ctx: Ctx, s: HoverRaceState, size: FootSize): void
   const { W, H, k } = v;
   const end = endClock("hover", s.ended !== 0, FINISH_S);
   const t = end?.t ?? 0;
+  sidePanel(size, () => [["SPEED", `${Math.round((100 * (s.stall > 0 ? 0 : hoverRaceSpeed(s))) / HR_BASE_SPEED)}%`, "main"], ["SHIELDS", s.shields]]);
 
   ctx.save();
   ctx.beginPath();
@@ -1118,13 +1128,14 @@ export function drawHoverRace(ctx: Ctx, s: HoverRaceState, size: FootSize): void
   if (fade > 0.01) {
     ctx.globalAlpha = fade;
     currents(ctx, s, y0, y1, right, left);
-    // The flight's own ceiling and floor, brighter as the saucer nears them.
+    // The flight's own ceiling and floor, lit only as the saucer nears them.
     for (const y of [0, HR_FLOOR]) {
       const near = clamp(1 - (Math.abs(px(s.y) - y) - SHIP_R) / 110) * clamp(race / LAUNCH_GONE);
+      if (near < 0.02) continue;
       neon(ctx, (c) => {
         c.moveTo(left, y);
         c.lineTo(right, y);
-      }, FORK, 1.6, { a: fade * (0.22 * clamp(race / LAUNCH_GONE) + 0.7 * near), core: near > 0.4 ? "#FFFFFF" : null });
+      }, FORK, 1.6, { a: fade * 0.9 * near, core: near > 0.4 ? "#FFFFFF" : null });
     }
     s.course.items.forEach((it, i) => drawItem(ctx, s, it, i, y0, y1, right, left));
     ctx.globalAlpha = 1;
@@ -1163,7 +1174,8 @@ export function drawHoverRace(ctx: Ctx, s: HoverRaceState, size: FootSize): void
   const got = (s.pop === HR_POP_RIGHT || s.pop === HR_POP_STORED) && age < 40;
   const share = s.boost > 0 ? s.boost / HR_BOOST_TICKS : s.stored ? 1 : s.charge / HR_CHARGE_FULL;
   const drain = end?.won ? 1 - smooth(0, 0.5, t) : 1;
-  boostLine(ctx, v, share * drain, {
+  // A win leaves the line its signed stub of gold.
+  boostLine(ctx, v, end?.won ? Math.max(0.035, share * drain) : share * drain, {
     ...(got && !end && share > 0 ? { add: 1 - easeIn(age / 40), from: v.shipX - (age * HR_BASE_SPEED * k) / 256 } : {}),
     ...(s.stored && s.boost <= 0 && !s.ended ? { ready: (s.tick % 54) / 54 } : {}),
     live: s.boost > 0 && !end,
