@@ -29,6 +29,8 @@ export interface PuzzleRoundEnd {
   by: "submit" | "clock";
   /** The server's stored verdict; null until it has arrived (and always in offline practice). */
   correct: boolean | null;
+  /** The server's stored score, beside the verdict; null until it has arrived. */
+  score: number | null;
 }
 
 /** How long a game's finish runs, ms: 2,500 to 4,000 (timing.ts). `loss` may differ by cause; "clock" is the fallback. */
@@ -54,8 +56,8 @@ interface RoundEndCommon {
 
 export interface ArcadeRoundEnd<S = unknown> extends RoundEndCommon {
   kind: "arcade";
-  /** The outcome, read from the sim's ended state (read only). */
-  outcome: (state: Readonly<S>) => RoundOutcome;
+  /** The outcome, read from the sim's ended state (read only). Null for an older deal the finish was not made for: today's end. */
+  outcome: (state: Readonly<S>) => RoundOutcome | null;
   /** Retro: the RUN BANKED marquee plays after the finish, before the box (RETRO_PAYOFF_MS more). */
   marquee?: true;
 }
@@ -93,6 +95,28 @@ export function verdictOutcome(end: PuzzleRoundEnd): RoundOutcome | null {
   if (end.correct === null) return null;
   if (end.correct) return { result: "win" };
   return { result: "loss", cause: end.by === "clock" ? "clock" : "answer" };
+}
+
+/** The win line of a game whose page names no win (Joe, 24 Dec 2026; `readFrom` in outcomes.data.ts). Display only. */
+export const WIN_SCORE = 150;
+
+/**
+ * 150 or more is a win; below it a loss by `cause`, the ended state's own ("clock" when nothing ended the run early). An
+ * arcade game passes its own `game.score(state)`: the figure the run is sent with.
+ */
+export function scoreOutcome(score: number, cause: LossCause = "clock"): RoundOutcome {
+  return score >= WIN_SCORE ? { result: "win" } : { result: "loss", cause };
+}
+
+/** The same for a run played on a puzzle's screen (Bonk, Pull!): the phone's score is in the run it sent ("seed|score|..."). */
+export function runScoreOutcome(end: PuzzleRoundEnd): RoundOutcome | null {
+  const score = Number.parseInt(end.answer.split("|")[1] ?? "", 10);
+  return Number.isFinite(score) ? scoreOutcome(score) : null;
+}
+
+/** The same where only the server knows the score (Number Line: its time part is the server's clock): waits for it. */
+export function storedScoreOutcome(end: PuzzleRoundEnd): RoundOutcome | null {
+  return end.score === null ? null : scoreOutcome(end.score);
 }
 
 /** A finish's length for an outcome. */
