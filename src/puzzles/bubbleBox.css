@@ -1,7 +1,9 @@
 /* Coral Pop's performance box (bubbleBox.tsx): the chest's layout and its one opening. Every animation ends as drawn. */
 .reef-box {
   position: relative;
-  width: min(342px, 92vw);
+  width: min(342px, 48vh, 92vw);
+  /* The box layer stops 16px short of the foot; the chest stands on the screen's own middle, as signed. */
+  translate: 0 10px;
   aspect-ratio: 342 / 296;
   margin-inline: auto;
   font-family: Archivo, sans-serif;
@@ -13,6 +15,9 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+.reef-box__art {
+  filter: drop-shadow(0 9px 11px rgb(2 14 44 / 0.6));
 }
 .reef-box__shut {
   object-fit: contain;
@@ -31,13 +36,15 @@
 }
 .reef-box__label {
   fill: #fbeccd;
-  font-size: 13.4px;
+  font-size: 14px;
   font-weight: 700;
+  font-stretch: 102%;
 }
 .reef-box__line {
-  fill: #f0cd8c;
-  font-size: 13.2px;
+  fill: #f3d698;
+  font-size: 13.8px;
   font-weight: 700;
+  font-stretch: 102%;
 }
 .reef-box__label,
 .reef-box__line {
@@ -57,7 +64,7 @@
   background: none;
   color: #40200a;
   font-family: Archivo, sans-serif;
-  font-size: 17px;
+  font-size: clamp(16px, 4.6vw, 18px);
   font-weight: 800;
   text-shadow: 0 1px 0 #ffe9a6;
   cursor: pointer;
