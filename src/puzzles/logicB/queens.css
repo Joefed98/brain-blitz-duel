@@ -1,0 +1,287 @@
+/*
+ * Crowns' board and performance box (the signed look, December 2026; docs/build-dec-2026/): pastel regions with dark
+ * walls and gold crowns on the court wallpaper. Board art (DESIGN.md section 9): its own colours.
+ */
+[data-lb="queens"] {
+  --lb-btn-w: 99px;
+  --lb-btn-gap: 11px;
+  --lb-btn-face: linear-gradient(180deg, #836ca2, #725794 34%, #654a89 58%, #644a88 80%, #5f4683); /* design-lint-ignore: game art */
+  --lb-btn-light: #b0a0c6; /* design-lint-ignore: game art */
+  --lb-btn-dark: #4a3569; /* design-lint-ignore: game art */
+  --lb-btn-edge: rgb(28 18 50 / 0.75); /* design-lint-ignore: game art */
+  --lb-btn-ledge: #40305f; /* design-lint-ignore: game art */
+  --lb-btn-ink: white;
+}
+[data-lb="queens"] .lb-btn[data-on] {
+  --lb-btn-face: linear-gradient(180deg, #ffdb8a, #ffd572 46%, #fcd06a 66%, #f1c868); /* design-lint-ignore: game art */
+  --lb-btn-light: #ffecc0; /* design-lint-ignore: game art */
+  --lb-btn-dark: #c99f49; /* design-lint-ignore: game art */
+  --lb-btn-ledge: #a5834b; /* design-lint-ignore: game art */
+  --lb-btn-ink: #14182a; /* design-lint-ignore: game art */
+}
+/* The quota over the buttons: the board stays where the picture has it, with this line's room kept clear under it. */
+[data-lb="queens"] .lb-fit {
+  --lb-cell: min(calc((100cqw - 2 * var(--lb-side)) / var(--lb-cols)), calc((100cqh - 60px) / var(--lb-rows)));
+}
+[data-lb="queens"] .lb-note {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 7px;
+  color: white;
+}
+.cr-live { width: 100%; height: 100%; }
+.cr-live .cr-board { overflow: visible; }
+.cr-board { display: block; flex: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.cr-board [data-cell] { cursor: pointer; }
+.cr-tray { fill: #101c30; }
+.cr-walls { fill: none; stroke: #101c30; stroke-linecap: square; }
+.cr-seams { fill: none; stroke: rgb(28 36 50 / 0.5); stroke-width: 0.9; }
+/* The optional high-contrast borders (queensRev 2). */
+.cr-walls-dash { fill: none; stroke: #ffffff; stroke-dasharray: 5 4; }
+.cr-light-top { stop-color: #ffffff; stop-opacity: 0.25; }
+.cr-light-mid { stop-color: #ffffff; stop-opacity: 0; }
+.cr-light-foot { stop-color: #000000; stop-opacity: 0.09; }
+.cr-r0 .cr-face { fill: #fa8a82; }
+.cr-r1 .cr-face { fill: #ffcc62; }
+.cr-r2 .cr-face { fill: #bedf61; }
+.cr-r3 .cr-face { fill: #70dcac; }
+.cr-r4 .cr-face { fill: #6cbdf6; }
+.cr-r5 .cr-face { fill: #e19cfd; }
+.cr-r6 .cr-face { fill: #bea4f4; }
+.cr-r7 .cr-face { fill: #ffa96e; }
+.cr-r8 .cr-face { fill: #7de2e4; }
+.cr-r9 .cr-face { fill: #faa6d0; }
+.cr-picked { fill: none; stroke: #ffffff; }
+.cr-mark { stroke: #101c30; stroke-linecap: square; fill: none; }
+.cr-crown { filter: drop-shadow(0 3px 2px rgb(40 24 20 / 0.35)); }
+.cr-crown-body { fill: url(#cr-gold); stroke: #2b1320; stroke-width: 9.5; stroke-linejoin: round; }
+.cr-crown-band { fill: #2b1320; stroke: #2b1320; stroke-width: 5; stroke-linejoin: round; }
+.cr-crown-strip { fill: url(#cr-gold); }
+.cr-crown-red .cr-crown-body { fill: #ff6b84; stroke: #5a0616; }
+.cr-crown-red .cr-crown-band { fill: #5a0616; stroke: #5a0616; }
+.cr-crown-red .cr-crown-strip { fill: #ff6b84; }
+.cr-pearl { fill: #fbf6dd; stroke: #3d4a50; stroke-width: 3; }
+.cr-crown-red .cr-pearl { stroke: #5a0616; }
+.cr-gleam { fill: none; stroke: #fffdf0; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.cr-ghost { fill: rgb(255 255 255 / 0.12); stroke: #ffffff; stroke-width: 6; stroke-dasharray: 10 7; stroke-linejoin: round; opacity: 0.85; }
+.cr-ring { fill: rgb(196 24 52 / 0.2); stroke: var(--jz-loss); }
+.cr-reveal-board, .cr-intro { display: flex; justify-content: center; }
+.cr-reveal-board .cr-board, .cr-intro .cr-board { max-width: 100%; height: auto; }
+/* The finish draws its own crowns over a bare board. */
+[data-cr-end] :is([data-crown], .cr-mark, .cr-picked) { display: none; }
+
+/* ------------------------------------------------------------------ the box: the court standard on its jewelled rail */
+.cbn {
+  position: relative;
+  width: 296px;
+  height: 324px;
+  font-family: var(--jz-font, inherit);
+}
+.cbn i { display: block; }
+.cbn-cord {
+  position: absolute;
+  bottom: calc(100% - 20px);
+  left: 47px;
+  width: 6px;
+  height: calc(var(--cbn-cord, 190px) + 20px);
+  background: linear-gradient(90deg, #6a2430, #f0b85a 22%, #ffe59a 34%, #7c2434 46%, #7c2434 56%, #ffdf90 68%, #d99a40 80%, #6a2430); /* design-lint-ignore: game art */
+}
+.cbn-cord + .cbn-cord { left: 243px; }
+.cbn-cloth {
+  --cbn-tip: 22px;
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  width: 256px;
+  height: 14px;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cbn-tip)), calc(100% - 36px) calc(100% - var(--cbn-tip)), 50% 100%, 36px calc(100% - var(--cbn-tip)), 0 calc(100% - var(--cbn-tip)));
+  transition: height 460ms cubic-bezier(0.3, 0.9, 0.35, 1);
+}
+.cbn { filter: drop-shadow(0 5px 6px rgb(20 8 30 / 0.5)); } /* design-lint-ignore: game art */
+.cbn[data-drop="score"] .cbn-cloth { height: 128px; }
+.cbn[data-drop="parts"] .cbn-cloth { height: 221px; }
+.cbn[data-drop="full"] .cbn-cloth { height: 307px; }
+.cbn-cloth > i {
+  position: absolute;
+  inset: var(--cbn-in, 0);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cbn-tip)), calc(100% - 36px) calc(100% - var(--cbn-tip)), 50% 100%, 36px calc(100% - var(--cbn-tip)), 0 calc(100% - var(--cbn-tip)));
+}
+.cbn-cloth > [data-layer="edge"] { background: #37143f; } /* design-lint-ignore: game art */
+.cbn-cloth > [data-layer="gold"] { --cbn-in: 0 2px 2.2px; background: linear-gradient(90deg, #8a4a1c, #b8702c 8%, #f7c566 22%, #ffd980 50%, #e0964a 78%, #7a3f1a); } /* design-lint-ignore: game art */
+.cbn-cloth > [data-layer="weave"] { --cbn-in: 0 5.5px 5.4px; background: linear-gradient(90deg, #3a1a4c, #542a68 50%, #3a1a4c); } /* design-lint-ignore: game art */
+.cbn-cloth > [data-layer="thread"] { --cbn-in: 0 9.5px 9.4px; background: linear-gradient(90deg, #96562c, #e8b468 40%, #f0c274 60%, #96562c); } /* design-lint-ignore: game art */
+.cbn-cloth > [data-layer="field"] {
+  --cbn-in: 0 10.7px 10.6px;
+  background:
+    radial-gradient(circle at 50% 50%, #ffc766 1.5px, transparent 1.9px) 3.4px 8px / 6px 15px repeat-y, /* design-lint-ignore: game art */
+    radial-gradient(circle at 50% 50%, #ffc766 1.5px, transparent 1.9px) calc(100% - 3.4px) 8px / 6px 15px repeat-y, /* design-lint-ignore: game art */
+    linear-gradient(180deg, rgb(30 8 44 / 0.75), transparent 26px), /* design-lint-ignore: game art */
+    radial-gradient(70% 46% at 92% 0%, rgb(178 138 186 / 0.55), transparent), /* design-lint-ignore: game art */
+    linear-gradient(90deg, #3d1c52, #6e3280 16%, #4a2f7a 34%, #3a1c50 50%, #4a2560 62%, #6e3a82 86%, #432058); /* design-lint-ignore: game art */
+  background-size: 6px 15px, 6px 15px, auto, auto, auto;
+}
+.cbn-cloth > [data-layer="field"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.3;
+  background: repeating-linear-gradient(0deg, rgb(20 6 34 / 0.34) 0 1px, transparent 1px 3px); /* design-lint-ignore: game art */
+}
+.cbn-flecks { position: absolute; top: 0; left: 0; fill: none; stroke: rgb(226 196 230 / 0.3); stroke-width: 0.8; } /* design-lint-ignore: game art */
+.cbn-words {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 256px;
+  height: 307px;
+  text-align: center;
+  white-space: nowrap;
+}
+.cbn-words :is(p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cbn-score {
+  position: absolute;
+  inset: 33px 0 auto;
+  height: 54px;
+}
+.cbn-score > strong {
+  color: #ffdc7c; /* design-lint-ignore: game art */
+  font-size: 58px;
+  font-weight: 800;
+  line-height: 54px;
+  text-shadow: 0 1px 0 rgb(60 20 60 / 0.8); /* design-lint-ignore: game art */
+  font-variant-numeric: tabular-nums;
+}
+.cbn-score[data-words] > strong { font-size: 22px; }
+.cbn-crown {
+  position: absolute;
+  top: 12px;
+  left: 33px;
+  width: 32px;
+  height: 30px;
+  fill: #ffdc84; /* design-lint-ignore: game art */
+  stroke: #2b1030; /* design-lint-ignore: game art */
+  stroke-width: 7;
+  stroke-linejoin: round;
+}
+.cbn-score > strong + .cbn-crown { left: 191px; }
+.cbn-ruby { fill: #c4263c; stroke-width: 4; } /* design-lint-ignore: game art */
+.cbn-rule {
+  position: absolute;
+  top: 97px;
+  left: 30px;
+  width: 196px;
+  height: 7px;
+  background: linear-gradient(90deg, #ffcf74, #ffcf74) 50% 50% / 100% 1px no-repeat; /* design-lint-ignore: game art */
+}
+.cbn-rule::after {
+  content: "";
+  position: absolute;
+  top: 0.5px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  rotate: 45deg;
+  background: #ffd57e; /* design-lint-ignore: game art */
+}
+.cbn-parts {
+  position: absolute;
+  inset: 104px 31px auto 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 83px;
+}
+.cbn-parts > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 27px;
+  margin: 0;
+  color: #fbf0dc; /* design-lint-ignore: game art */
+  font-size: 16px;
+  font-weight: 700;
+}
+.cbn-parts[data-count="4"] > li { height: 20.5px; }
+.cbn-parts > li > b {
+  font-size: 17.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.cbn-line {
+  position: absolute;
+  inset: 196px 0 auto;
+  color: #ffd97c; /* design-lint-ignore: game art */
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 20px;
+}
+.cbn-button {
+  --cbn-cut: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  position: absolute;
+  top: 221px;
+  left: 52px;
+  width: 152px;
+  height: 45px;
+  padding: 1.2px;
+  border: 0;
+  background: #ffe9a6; /* design-lint-ignore: game art */
+  clip-path: var(--cbn-cut);
+  color: #33152f; /* design-lint-ignore: game art */
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 42px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms ease-out 160ms;
+}
+.cbn-button > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, #d6912f, #f3bf55 14%, #fff0a4 34%, #eeb74c 52%, #b9691a 73%, #e6a744 92%, #ffe08a); /* design-lint-ignore: game art */
+  clip-path: var(--cbn-cut);
+}
+.cbn-button[data-ready] { opacity: 1; visibility: visible; }
+.cbn-rail {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  width: 268px;
+  height: 9.5px;
+  background: linear-gradient(180deg, #8c4a1a, #ffe49a 18%, #ffd77c 42%, #d8923a 66%, #7c3c14); /* design-lint-ignore: game art */
+}
+.cbn-rail::before {
+  content: "";
+  position: absolute;
+  inset: -3px -8px;
+  background:
+    radial-gradient(circle at 7.5px 7.5px, #ff8a94 0 1px, #d42c44 3px, #8c1428 6px, #e8b45a 6.4px 7.2px, transparent 7.6px), /* design-lint-ignore: game art */
+    radial-gradient(circle at 44px 8.5px, #ff8a94 0 1px, #d42c44 3px, #8c1428 6px, #e8b45a 6.4px 7.4px, transparent 7.8px), /* design-lint-ignore: game art */
+    radial-gradient(circle at 240px 8.5px, #ff8a94 0 1px, #d42c44 3px, #8c1428 6px, #e8b45a 6.4px 7.4px, transparent 7.8px), /* design-lint-ignore: game art */
+    radial-gradient(circle at 276.5px 7.5px, #ff8a94 0 1px, #d42c44 3px, #8c1428 6px, #e8b45a 6.4px 7.2px, transparent 7.6px); /* design-lint-ignore: game art */
+}
+.cbn-tip {
+  position: absolute;
+  top: 308px;
+  left: 141px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #e8b45a; /* design-lint-ignore: game art */
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 34%, #ff9aa0 0 1px, #dc3048 3.4px, #8c1428 7px); /* design-lint-ignore: game art */
+  opacity: 0;
+  transition: opacity 160ms ease-out 260ms;
+}
+.cbn[data-drop="full"] .cbn-tip { opacity: 1; }
+.cbn[data-still] * { transition: none; }
+/* While only the score's fold hangs, the parts are still rolled up. */
+.cbn:is([data-drop="rolled"], [data-drop="score"]) :is(.cbn-parts, .cbn-line) { opacity: 0; }
+.cbn :is(.cbn-parts, .cbn-line) { transition: opacity 180ms ease-out 120ms; }

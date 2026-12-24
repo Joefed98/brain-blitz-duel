@@ -24,6 +24,7 @@ import { RevealFacts } from "./logicReveal";
 import { lightCells } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { LbButton, LbStage } from "./logicB/kit";
 import { MosaicBox, mosaicFinish, NONOGRAM_FINISH_MS } from "./logicB/nonogramEnd";
@@ -549,6 +550,10 @@ function Stage({
   const tilesRef = useRef<HTMLDivElement>(null);
   const ended = useRef({ marks, met: lines.met });
   ended.current = { marks, met: lines.met };
+  const end = useRoundEnd("nonogram")?.outcome.result;
+  useEffect(() => {
+    if (end) soundCue(end === "win" ? "nonogram.pictureColour" : "nonogram.pictureLost");
+  }, [end]);
   const finish = useMemo(() => mosaicFinish(() => ({ ...ended.current, last: painted.current, w: W, h: H })), [W, H]);
 
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the deal's picture on the board, worked
