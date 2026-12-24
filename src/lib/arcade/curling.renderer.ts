@@ -2146,6 +2146,7 @@ function paintBeyond(): void {
 /** The play screen's layer round the world on curlRev 5 (display only; ArcadeArenaSlot's ambient, under the world). */
 export const curlingAmbient: ArenaAmbient = {
   region: "all",
+  kept: () => beyondHall !== null || beyondDrawn !== null,
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view };
     paintBeyond();
