@@ -77,3 +77,9 @@ export function span(p: number, from: number, to: number): number {
   const t = Math.max(0, Math.min(1, (p - from) / (to - from)));
   return 1 - (1 - t) * (1 - t);
 }
+
+/**
+ * True in the intro's recorded demo (PuzzleDemo.tsx's own state key). Its saved touches are places on the screen they were
+ * recorded on, so a game draws that older layout there until its demo is recorded again.
+ */
+export const inIntroDemo = (stateKey: string | undefined): boolean => stateKey?.startsWith("intro-demo-") === true;

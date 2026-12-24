@@ -12,7 +12,7 @@ import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll
 import { soundCue } from "@/components/puzzles/numberPolish";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { BalanceFinish, BalanceRevealScene, BalanceScene, BalanceSky, balanceLayout, holeAt, weightAt, type HungWeight, type ScaleView } from "@/components/puzzles/number/balanceLook";
-import { PlayCounts } from "@/components/puzzles/number/looks";
+import { inIntroDemo, PlayCounts } from "@/components/puzzles/number/looks";
 import { pegDistance, pegIsLeft, scalePegs } from "@/lib/duel/balance";
 import {
   balanceGroupPar,
@@ -32,6 +32,7 @@ import type { BalanceScale } from "@/lib/duel/types";
 import { useReducedMotion } from "@/lib/motion";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { playLock } from "@/lib/sound";
+import { BalanceDemoView } from "./balanceDemoView";
 import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /** How long a confirmed group stays up before the next one, and a note about a refused move. */
@@ -187,6 +188,8 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
   const level = forces.filter((f) => f.left === f.right).length;
   const said = finish === "loss" ? `Time ran out, ${level} of ${scales.length} level` : finish === "win" ? "Balanced" : note ? note.text : secured ? `${word} balanced` : "";
   const step = Math.abs(layout.scales[0]!.holeX(1) - layout.scales[0]!.holeX(0));
+
+  if (inIntroDemo(stateKey)) return <BalanceDemoView {...{ data, g, scales, spots, hangs, picked, finish, note, secured, word, size, root, arena, tapWeight, tapNotch, tapEmpty, tapRack }} />;
 
   return (
     <div ref={root} data-polish="balance" data-balance-shared="" data-number-look="" data-balance-look="" data-still={reduced ? "" : undefined} data-stage-column="3" className="flex min-h-0 w-full flex-1 flex-col" style={NO_SCROLL_STYLE}>

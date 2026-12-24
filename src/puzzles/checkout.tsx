@@ -42,7 +42,7 @@ import {
 } from "@/lib/duel/types";
 import { playCorrect } from "@/lib/sound";
 
-import { checkoutLogDone, checkoutWedgesDealt, replayCheckoutLog } from "@/lib/duel/checkoutWedges";
+import { checkoutLogDone, checkoutWedgesDealt, replayCheckoutLog, type CheckoutClosed } from "@/lib/duel/checkoutWedges";
 import { CheckoutBox } from "@/components/puzzles/number/checkoutLook";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { CheckoutWedgesReveal, CheckoutWedgesStage } from "./checkoutWedges";
@@ -280,6 +280,35 @@ export function RedesignBoardArt({ wedges, quad }: { wedges: readonly number[]; 
   );
 }
 
+/** checkoutRev 5's closed wedges: hatched, the number struck through; a treble ring closed alone is hatched alone. */
+function ClosedWedges({ closed }: { closed: CheckoutClosed }) {
+  const shut = (bits: number) => Array.from({ length: 21 }, (_, w) => w).filter((w) => bits & (1 << w));
+  return (
+    <g pointerEvents="none" data-checkout-closed={shut(closed.all).join(",")} data-checkout-closed-trebles={shut(closed.treble).join(",") || undefined}>
+      <defs>
+        <pattern id="co-closed" width={5} height={5} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width={5} height={5} fill="#3a3d45" fillOpacity={0.82} />
+          <rect width={1.8} height={5} fill="#c9ced8" fillOpacity={0.75} />
+        </pattern>
+      </defs>
+      {shut(closed.treble & ~closed.all).map((w) => (
+        <path key={`t${w}`} d={sector(R_TREBLE_IN, R_TREBLE_OUT, w)} fill="url(#co-closed)" />
+      ))}
+      {shut(closed.all).map((w) => {
+        if (w === CHECKOUT_BULL) return <circle key={w} cx={C} cy={C} r={R_BULL} fill="url(#co-closed)" />;
+        const x = C + 91.5 * Math.cos(angleOf(w));
+        const y = C + 91.5 * Math.sin(angleOf(w));
+        return (
+          <g key={w}>
+            <path d={sector(R_BULL, R_DOUBLE_OUT, w)} fill="url(#co-closed)" />
+            <line x1={x - 8} y1={y} x2={x + 8} y2={y} stroke="#ff8a98" strokeWidth={2} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 /** A steel dart stuck in the board: tip at the spot, flights up and to the right. */
 export function Dart({ x, y, n, fresh, final, flying = false }: { x: number; y: number; n: number; fresh: boolean; final: boolean; flying?: boolean }) {
   const dx = Math.cos((-55 * Math.PI) / 180) * 20.5;
@@ -336,6 +365,7 @@ export function Board({
   example = false,
   aim = null,
   glow = null,
+  closed = null,
 }: {
   stage: Pick<CheckoutStageData, "wedges" | "quad">;
   selected?: number | null;
@@ -361,6 +391,8 @@ export function Board({
   aim?: { dart: CheckoutDart | null; x: number; y: number; text: string } | null;
   /** The redesign: the ring to finish on glows green (2 doubles, 3 trebles), or the whole board's edge ("any"). */
   glow?: number | "any" | null;
+  /** checkoutRev 5 in the intro's saved demo: the wedges and treble rings closed by earlier darts. */
+  closed?: CheckoutClosed | null;
 }) {
   const quad = stage.quad === true;
   const wedgeKey = stage.wedges.join(",");
@@ -442,6 +474,7 @@ export function Board({
     >
       {BOARD_DEFS}
       {art}
+      {closed && (closed.all || closed.treble) ? <ClosedWedges closed={closed} /> : null}
       {glowBand ? (
         <g pointerEvents="none" data-checkout-glow={glow}>
           <circle className="co-glow" style={{ filter: "blur(2.5px)" }} cx={C} cy={C} r={(glowBand[0] + glowBand[1]) / 2} fill="none" stroke="#97ffb5" strokeWidth={glowBand[1] - glowBand[0] + 7} strokeOpacity={0.22} />

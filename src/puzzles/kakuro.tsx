@@ -2,7 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { KakuroBox, KakuroDusk, KakuroKey, kakuroLayout, KakuroLookBoard, KakuroSparks, KakuroTool } from "@/components/puzzles/number/kakuroLook";
-import { useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
+import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { useStageState } from "@/lib/duel/stageState";
 import { kakuroCopiesLeft, kakuroSetUnsupplied, kakuroSupplyOf } from "@/lib/duel/kakuroSupply";
@@ -242,6 +242,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const solving = useSolveFx("kakuro", solved);
   const filled = board.white.filter((c) => values[c]).length;
   const inFrame = useFrameProgress(filled, board.white.length, "filled");
+  /** The signed look: every live round; the intro's saved demo keeps the board it was recorded on. */
+  const signed = inFrame && !inIntroDemo(stateKey);
   const doneSet = runs.map((run) => kakuroRunState(run, values) === "done");
   const doneRuns = doneSet.filter(Boolean).length;
   const prevDone = useRef(doneSet);
@@ -321,14 +323,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     win: ({ reduced }) => {
       setFinish("win");
       setTappedRun(null);
-      if (!inFrame) requestAnimationFrame(() => gameFx("win", boardBox.current, { silent: true }));
+      if (!signed) requestAnimationFrame(() => gameFx("win", boardBox.current, { silent: true }));
       return reduced ? 300 : 1200;
     },
     loss: ({ reduced }) => {
       setFinish("loss");
       setTappedRun(null);
       soundCue("kakuro.timeUp");
-      if (!inFrame) requestAnimationFrame(() => gameFx("wrong", boardBox.current, { silent: true }));
+      if (!signed) requestAnimationFrame(() => gameFx("wrong", boardBox.current, { silent: true }));
       return reduced ? 300 : 900;
     },
   });
@@ -397,7 +399,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   if (!data) return null;
 
   // Every live round (December 2026, the signed look: kakuroLook.tsx): the board and its keys, edge to edge.
-  if (inFrame) {
+  if (signed) {
     const layout = kakuroLayout(scene.width, scene.height, size, rows ?? size);
     const counted = (cell: number) => kakuroSupplyOf(board, values[cell] ?? 0) !== null;
     const low = tapped ? Math.floor(tapped.clue / size) >= (rows ?? size) / 2 : false;

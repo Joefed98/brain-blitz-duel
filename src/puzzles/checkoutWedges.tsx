@@ -9,7 +9,7 @@ import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { BrassKey, LampsDip, LOOK_RIM, LookBoard, lookBand, LookDart, TargetStrip, winDartAt, WinOverBoard, type FinishDart, type StripTarget } from "@/components/puzzles/number/checkoutLook";
-import { span, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
+import { inIntroDemo, span, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useGameKeys } from "@/lib/desktop";
 import { CHECKOUT_BULL, checkoutDartAllowed, checkoutDartLabel, decodeCheckoutDarts, type CheckoutDart } from "@/lib/duel/checkout";
@@ -29,6 +29,7 @@ import { useStageState } from "@/lib/duel/stageState";
 import type { CheckoutPuzzleData, CheckoutStageData } from "@/lib/duel/types";
 import { playCorrect } from "@/lib/sound";
 import { CHECKOUT_CSS, checkoutHitAt, dartSpot, DartChips, ROOT_STYLE } from "./checkout";
+import { CheckoutDemoView } from "./checkoutDemoView";
 import { CHECKOUT_FLIGHT_MS, checkoutFlightKeyframes } from "./checkoutFx";
 import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
 
@@ -207,6 +208,13 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
     if (i === at) return { ...base, value: Math.max(0, left), used: darts.length, state: "now" };
     return { ...base, value: s.target, used: 0, state: "next" };
   });
+  const land = () => {
+    setLanded(true);
+    soundCue(shown?.end === "bust" ? "checkout.bust" : "checkout.thud");
+  };
+  if (inIntroDemo(stateKey))
+    return <CheckoutDemoView {...{ data, index, darts, left, closed, done: run.done, all, fresh, finale: false, bust, out: shown?.end === "out" || all, stuck, busy, finish, aim, onLand: land, onPoint: point, undo, reset }} />;
+
   return (
     <div data-play-area data-stage-column="1" data-checkout-root data-number-look="" data-checkout-look="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col" style={ROOT_STYLE}>
       <div ref={arena} data-game-arena="board" style={{ "--arena-max": "none", "--strip": `${strip}px` } as CSSProperties}>
@@ -224,10 +232,7 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
           busted={bust}
           flying={fresh && !clock ? darts.length - 1 : -1}
           flight={FLIGHT}
-          onLand={() => {
-            setLanded(true);
-            soundCue(shown?.end === "bust" ? "checkout.bust" : "checkout.thud");
-          }}
+          onLand={land}
           onPoint={point}
           aim={aim && !over ? { x: aim.x, y: aim.y, band: aim.dart ? lookBand(aim.dart) : null } : null}
         >
