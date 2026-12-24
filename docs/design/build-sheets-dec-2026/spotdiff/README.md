@@ -13,5 +13,8 @@ Made by `bun scripts/shots/signed-compare.ts spotdiff`. Every difference, howeve
 | [look-easy.jpg](look-easy.jpg) | Codex's painted scene in the game's own layout; "Next picture" on the line; panels meet as signed | The same |
 | [look-expert.jpg](look-expert.jpg) | As Easy | The same |
 
+Codex's scenes on their own, one sheet each (`bun scripts/shots/double-take-art.ts`): [harbour](art-harbour.jpg),
+[market](art-market.jpg), [camp](art-camp.jpg). What fails is in `docs/build-dec-2026/assets-needed/attention.md`, "Back to Codex".
+
 The wins are real plays graded by the server (real time, stored 200). In a box sheet the object can be caught a few pixels
 from rest: the tool holds the page's clock while its CSS slide is still running. At rest it stands as in the signed picture.

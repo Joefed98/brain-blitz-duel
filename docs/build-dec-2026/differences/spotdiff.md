@@ -10,6 +10,9 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 5. ~~The loss's lamp was small and its beam narrow.~~ Fixed 24 Dec.
 6. ~~The line under the parts was the stored one.~~ It is the signed one: "All 8 differences found", "7 of 8 differences found".
 
+**Left, for Codex:** 17 of the 36 changes need repainting: 6 leave an outline or specks behind, 1 wipes a neighbour's glow and
+10 look pasted on. Listed in `docs/build-dec-2026/assets-needed/attention.md`, "Back to Codex". The game plays with them meanwhile.
+
 **Left, for Joe:** **"Next picture" stays**, in gold on the line over the pictures, on the first picture only. The pictures don't
 show it, but the game lets a stuck player move on early (its help says so), and taking it away would change play.
 

@@ -5,7 +5,7 @@ to load) the game draws today's code-drawn picture, so files can land one scene 
 
 | Game | Files | Status |
 | --- | --- | --- |
-| Double Take (`spotdiff`) | 3 scenes: 3 bases + 36 patches | painted, merged (24 Dec); nothing more needed. The spec below is kept for repainting |
+| Double Take (`spotdiff`) | 3 scenes: 3 bases + 36 patches | painted, merged (24 Dec) and in play; **17 of the 36 patches go back**, see [Back to Codex](#back-to-codex) |
 | Matchmaker (`pairmatch`) | 32 card pictures | painted, merged |
 | Common Ground (`commonground`) | 91 objects | painted, merged |
 
@@ -175,6 +175,74 @@ Boxes that reach the canvas edge (`crab`, `lantern2`, `rabbit`, `bat`, `axe`) ma
 
 The rings round finds, the red cross on a miss, the lighthouse beam, rain, lightning, sun rays, sparks, the joining lines of
 the win, and all text. The bases stay calm so these read on top.
+
+# Back to Codex
+
+Double Take, reviewed 24 Dec 2026 on Codex's delivery (last painted commit `929038862`). All 39 files load at their path and
+at exactly the size in the spec, and the game places every patch where the tables above say. The sheets (made by
+`bun scripts/shots/double-take-art.ts` with the game's own drawing code; the green line is where a tap counts):
+[harbour](../../design/build-sheets-dec-2026/spotdiff/art-harbour.jpg),
+[market](../../design/build-sheets-dec-2026/spotdiff/art-market.jpg),
+[camp](../../design/build-sheets-dec-2026/spotdiff/art-camp.jpg).
+
+**Position: all 36 pass.** Every change is centred on its spot and lies inside the squares where a tap counts. (Only the top
+of the market's moon reaches above them, as its row in the table allows.) Keep every size and place as it is.
+
+**Style, light and edge: 19 pass, 17 fail.** Same file names, same boxes, please.
+
+**Leftovers: something of the old picture shows, so the empty spot gives itself away.** Faint at phone size, plain on a
+sharp screen. Paint the background fresh over the whole object *and* its outline, a few px wider than the object.
+
+| File | What is wrong |
+| --- | --- |
+| `harbour/flag.webp` | The pennant's outline is still there as a thin broken line in the sky |
+| `harbour/cloud.webp` | A thin line marks the cloud's old lower edge, and a fainter one its top |
+| `market/cat.webp` | The whole outline of the tail is still there, on the street and across the cat's body |
+| `market/sign.webp` | The fish's outline still shows on the board, round the star and through it |
+| `camp/moon.webp` | A thin ring still closes the full moon round the crescent |
+| `market/awning.webp` | Turquoise specks along the top of the cream stripes; a thin red edge left down every green stripe. The green is also flatter and colder than the painted cloth of the other two awnings |
+
+**It changes something else.**
+
+| File | What is wrong |
+| --- | --- |
+| `harbour/lantern.webp` | It also wipes the left half of the **third** lantern's glow and stops in a hard upright edge (about x 991 to 996, y 770). Only the second lantern's own glow may go |
+
+**Pasted on: a flat, dark-outlined cartoon object on a painted ground.** The scene has brush texture and one light; these have
+smooth colour bands, an even outline, and light of their own, so the eye goes straight to them. Paint them as the lighthouse,
+the tree stump or the flower pots are painted: no even outline, the scene's brushwork, lit from the scene's light, and
+standing *in* the ground rather than on top of it.
+
+| File | What is wrong |
+| --- | --- |
+| `harbour/crab.webp` | Bright flat orange in the dusk, with an even pale outline; the legs hang over the rock without touching it and there is no real shadow |
+| `harbour/rowboat.webp` | Flat bands and a thick pale rim; it lies on top of the water with no waterline and no reflection in the sun's path |
+| `harbour/fish.webp` | Flat turquoise with a black outline; the tail fin reads as a bent stick, and the splash is a thin drawn oval, not water |
+| `market/barrel.webp` | Even outline and flat staves; lit from the front although the stall's light is behind it |
+| `market/basket.webp` | The same: flat, outlined and evenly bright. The brightest thing on the dark street |
+| `market/shoot.webp` | A hard four-pointed star with a grey wedge for a tail; no other star in this sky looks like it. A thin streak that fades out, in the sky's own soft light |
+| `camp/rabbit.webp` | White and evenly lit in the darkest corner, black outline; it sits on top of the grass (no blades in front of its feet). Moonlit fur, a warm edge from the fire side |
+| `camp/axe.webp` | Outlined, with a bright daylight blade in the dark; the blade stands on the stump instead of biting into it |
+| `camp/bat.webp` | An even pale line all the way round makes it a sticker. The rim should catch the moon on one side only |
+| `camp/pack.webp` | Flat colours and a thick black outline, no light from the fire right beside it |
+
+That is 10, with the 7 above: **17**.
+
+**Pass:** harbour `sail`, `stripe`, `window`, `gull`, `buoy`, `star`; market `bulb`, `lantern`, `apples`, `moon`, `lantern2`,
+`fishgone`; camp `flap`, `kettle`, `owl`, `mushroom`, `firefly`, `star`, `lanternout`. The cleanest
+are `stripe`, `market/lantern`, `fishgone` and both `star`s: nothing shows that anything was ever there.
+
+Three of these pass with a small note, only if you are in the file anyway: `harbour/gull` is half as wide again as the
+largest gull in the base; `market/bulb` keeps a yellow highlight and an orange neck on the blue bulb; `camp/lanternout`
+turns the lantern's near-black frame red-brown.
+
+**The bases have the same weakness, and it matters more than any one patch.** Nearly everything that can change is a flat,
+outlined object standing in a painted scene: the boat, pennant, buoy, big house and pier lanterns; the bulbs, paper lanterns,
+apples, sign, fish and cat; the owl, kettle, mushrooms and lantern. The recolours pass because they match those objects, but a
+player can learn to look only at the flat things. If the bases are repainted, those objects need the scene's own brushwork,
+and every patch over them has to be cut again from the new base. Two smaller faults in the bases: the houses and street at
+the market's left edge are smeared sideways (about x 0 to 190, y 390 to 980), and the camp tripod has a third leg that ends in
+mid-air (about 786, 829).
 
 # Matchmaker: 32 card pictures
 
