@@ -1,221 +1,275 @@
-file,take,sound,slots,category,name,target_ms,ms,lufs,target_lufs,true_peak,events,raw_ms,generation,session,credits
-shared.box.arrive.take1.mp3,1,shared.box.arrive,every <id>.box,Shared,arrive,600,600,-18.2,-17.1,-2.6,1,800,htZF2JLw5Vn1cHy113wj,gyTy4yybLN6w9ir4Nogj,1.33
-shared.box.arrive.take2.mp3,2,shared.box.arrive,every <id>.box,Shared,arrive,600,600,-17.1,-17.1,-1.6,1,800,qHRUFIIzPRX9xtjrVWRM,E4qNSjz5718NTMUMT5fF,1.33
-shared.box.count.take1.mp3,1,shared.box.count,(shared.box.count),Shared,count,700,631,-19.7,-17.1,-2.1,1,680,6vyY4jx9asRpffj6RHC7,EzdXprcmNiNR2KovC2Id,1.17
-shared.box.count.take2.mp3,2,shared.box.count,(shared.box.count),Shared,count,700,582,-20.3,-17.1,-2.1,1,680,8gth5GvHKR06fUyMLw7g,mQ5p7WahIYD07JjQpTPK,1.17
-shared.box.landWin.take1.mp3,1,shared.box.landWin,(shared.box.landWin),Shared,landWin,900,900,-16.5,-16.5,-1.9,1,1000,vLX1ta6Cjlo9ubmLcU6g,bVAtxeCuXxwcAc5ngzNu,1.67
-shared.box.landWin.take2.mp3,2,shared.box.landWin,(shared.box.landWin),Shared,landWin,900,900,-16.7,-16.5,-1.4,1,1000,6CRgqJhYSaoYME0QpCBf,EZEpsUVlmZkqnpcr4zVP,1.67
-shared.box.landLoss.take1.mp3,1,shared.box.landLoss,(shared.box.landLoss),Shared,landLoss,700,700,-18.7,-17.1,-2.5,1,800,rZemA3UBAF8qJREfmTtu,BSelqRAstn7Qvj0nPNjv,1.33
-shared.box.landLoss.take2.mp3,2,shared.box.landLoss,(shared.box.landLoss),Shared,landLoss,700,700,-23.9,-17.1,-2.6,1,800,nc1p8mqy010vBw105mav,JdLqVI0Ud6opLsV60tkW,1.33
-shared.box.continue.take1.mp3,1,shared.box.continue,(shared.box.continue),Shared,continue,220,220,-22.8,-22.7,-1.8,1,480,4jqenHTRn6bgWW09JXNI,Va2n6xjkFIhbeGFFl89y,1
-shared.box.continue.take2.mp3,2,shared.box.continue,(shared.box.continue),Shared,continue,220,220,-22.3,-22.7,-1.5,1,480,MzzWees511uDXIUWnYJm,wiMUofFl4AIYC73H7mna,1
-number.finish.win.take1.mp3,1,number.finish.win,"<id>.finish.win, 6 games",Number,Number win,2400,2217,-16.6,-16.5,-2.1,1,2480,r1u8m7T8i3PMkFKB1o17,LfqN4X9dUUt8cCxipnXx,4.17
-number.finish.win.take2.mp3,2,number.finish.win,"<id>.finish.win, 6 games",Number,Number win,2400,2300,-17.2,-16.5,-1.8,1,2480,IQvZZTHrc9ag9Z8qHi3X,GNHpk0VicfcqtN5K5NVf,4.17
-number.finish.loss.take1.mp3,1,number.finish.loss,"<id>.finish.loss, 6 games",Number,Number loss,2400,2259,-25.3,-16.5,-2.5,1,2480,IO81Rme5OfTI2jmrIqGB,LfqN4X9dUUt8cCxipnXx,4.17
-number.finish.loss.take2.mp3,2,number.finish.loss,"<id>.finish.loss, 6 games",Number,Number loss,2400,2039,-20.9,-16.5,-2.1,1,2480,cNH2kMTiTHFFJDfo5DOm,GNHpk0VicfcqtN5K5NVf,4.17
-speed.finish.win.take1.mp3,1,speed.finish.win,"<id>.finish.win, 8 games",Speed,Speed win,2400,2310,-16.6,-16.5,-2.1,1,2480,MHCsWDe1fCFal4QxRlp5,LfqN4X9dUUt8cCxipnXx,4.17
-speed.finish.win.take2.mp3,2,speed.finish.win,"<id>.finish.win, 8 games",Speed,Speed win,2400,2292,-16.6,-16.5,-2.0,1,2480,ENEG0xiAtAG7GneWin3u,GNHpk0VicfcqtN5K5NVf,4.17
-speed.finish.loss.take1.mp3,1,speed.finish.loss,"<id>.finish.loss, 8 games",Speed,Speed loss,2400,2400,-17.9,-16.5,-2.5,1,2480,hm29S3zzxbmNaeIyUwrO,LfqN4X9dUUt8cCxipnXx,4.17
-speed.finish.loss.take2.mp3,2,speed.finish.loss,"<id>.finish.loss, 8 games",Speed,Speed loss,2400,2364,-16.9,-16.5,-2.5,1,2480,v18f6fxRETq0tK33HlnE,GNHpk0VicfcqtN5K5NVf,4.17
-attention.finish.win.take1.mp3,1,attention.finish.win,"<id>.finish.win, 7 games",Attention,Attention win,2400,1732,-25.2,-16.5,-2.2,1,2480,v2koeFsHuQTDM0BIyeBN,LfqN4X9dUUt8cCxipnXx,4.17
-attention.finish.win.take2.mp3,2,attention.finish.win,"<id>.finish.win, 7 games",Attention,Attention win,2400,1900,-24.5,-16.5,-1.5,1,2480,YryaHghDLZToF7Y3srSK,GNHpk0VicfcqtN5K5NVf,4.17
-attention.finish.loss.take1.mp3,1,attention.finish.loss,"<id>.finish.loss, 7 games",Attention,Attention loss,2400,2101,-23.0,-16.5,-2.6,2,2480,M8iRdEaPFPUbCtVpksEL,LfqN4X9dUUt8cCxipnXx,4.17
-attention.finish.loss.take2.mp3,2,attention.finish.loss,"<id>.finish.loss, 7 games",Attention,Attention loss,2400,2075,-19.0,-16.5,-2.6,1,2480,kaWChqfgIvxJQBiS6DFO,GNHpk0VicfcqtN5K5NVf,4.17
-word.finish.win.take1.mp3,1,word.finish.win,"<id>.finish.win, 9 games",Word,Word win,2400,1408,-16.6,-16.5,-2.2,1,2480,2sRmDF6ejiT31S2oNhAR,LfqN4X9dUUt8cCxipnXx,4.17
-word.finish.win.take2.mp3,2,word.finish.win,"<id>.finish.win, 9 games",Word,Word win,2400,1502,-16.7,-16.5,-2.2,1,2480,J7BQYJ57G9PEe41tc47g,GNHpk0VicfcqtN5K5NVf,4.17
-word.finish.loss.take1.mp3,1,word.finish.loss,"<id>.finish.loss, 9 games",Word,Word loss,2400,2051,-30.2,-16.5,-1.5,1,2480,pXwsvcEPIha148cdG7Va,LfqN4X9dUUt8cCxipnXx,4.17
-word.finish.loss.take2.mp3,2,word.finish.loss,"<id>.finish.loss, 9 games",Word,Word loss,2400,2332,-25.8,-16.5,-2.6,3,2480,i3fEhTCYaMvHub4cu9nQ,GNHpk0VicfcqtN5K5NVf,4.17
-pattern.finish.win.take1.mp3,1,pattern.finish.win,"<id>.finish.win, 12 games",Pattern,Pattern win,2400,2102,-16.7,-16.5,-2.3,1,2480,aVLFJGtl5hPM2YOwCjlQ,LfqN4X9dUUt8cCxipnXx,4.17
-pattern.finish.win.take2.mp3,2,pattern.finish.win,"<id>.finish.win, 12 games",Pattern,Pattern win,2400,2109,-17.9,-16.5,-2.2,1,2480,xPbYwG07GwpXefDZJ9yy,GNHpk0VicfcqtN5K5NVf,4.17
-pattern.finish.loss.take1.mp3,1,pattern.finish.loss,"<id>.finish.loss, 12 games",Pattern,Pattern loss,2400,2256,-25.3,-16.5,-2.5,1,2480,tH04Ks5oceirKyhj0Ypz,LfqN4X9dUUt8cCxipnXx,4.17
-pattern.finish.loss.take2.mp3,2,pattern.finish.loss,"<id>.finish.loss, 12 games",Pattern,Pattern loss,2400,2358,-16.5,-16.5,-2.5,1,2480,1TGImZrNKR2O4MwZeA5x,GNHpk0VicfcqtN5K5NVf,4.17
-logic.finish.win.take1.mp3,1,logic.finish.win,"<id>.finish.win, 18 games",Logic,Logic win,2400,2220,-16.6,-16.5,-2.0,1,2480,RNeq74z7IY8D4LnVeKeU,LfqN4X9dUUt8cCxipnXx,4.17
-logic.finish.win.take2.mp3,2,logic.finish.win,"<id>.finish.win, 18 games",Logic,Logic win,2400,2262,-16.7,-16.5,-2.0,1,2480,CBWtBDvgSOAUVIdX3Kwf,GNHpk0VicfcqtN5K5NVf,4.17
-logic.finish.loss.take1.mp3,1,logic.finish.loss,"<id>.finish.loss, 18 games",Logic,Logic loss,2400,2049,-21.7,-16.5,-1.5,1,2480,ckMpWFi3alfoLt4jkK9F,LfqN4X9dUUt8cCxipnXx,4.17
-logic.finish.loss.take2.mp3,2,logic.finish.loss,"<id>.finish.loss, 18 games",Logic,Logic loss,2400,2198,-25.4,-16.5,-1.7,1,2480,XCfq1GCy9yIhCxLyqM6O,GNHpk0VicfcqtN5K5NVf,4.17
-joulz.finish.win.take1.mp3,1,joulz.finish.win,"<id>.finish.win, 5 games",Joulz,Joulz win,2400,2400,-16.5,-16.5,-2.0,1,2480,3VRYx6rTrtp5AlVtSGWp,LfqN4X9dUUt8cCxipnXx,4.17
-joulz.finish.win.take2.mp3,2,joulz.finish.win,"<id>.finish.win, 5 games",Joulz,Joulz win,2400,2325,-16.5,-16.5,-1.4,1,2480,hksGBNYaHT5hTl0LxZ9s,GNHpk0VicfcqtN5K5NVf,4.17
-joulz.finish.loss.take1.mp3,1,joulz.finish.loss,"<id>.finish.loss, 5 games",Joulz,Joulz loss,2400,2400,-16.5,-16.5,-4.2,1,2480,MyvVodNIS4yyvKQSkFuw,LfqN4X9dUUt8cCxipnXx,4.17
-joulz.finish.loss.take2.mp3,2,joulz.finish.loss,"<id>.finish.loss, 5 games",Joulz,Joulz loss,2400,2400,-16.5,-16.5,-3.8,1,2480,WU2xiKoxej2jTmRSiEvm,GNHpk0VicfcqtN5K5NVf,4.17
-retro.finish.win.take1.mp3,1,retro.finish.win,"<id>.finish.win, 12 games",Retro,Retro win,2400,2043,-19.0,-16.5,-2.4,1,2480,zToQGIqojxygdHVT08jK,LfqN4X9dUUt8cCxipnXx,4.17
-retro.finish.win.take2.mp3,2,retro.finish.win,"<id>.finish.win, 12 games",Retro,Retro win,2400,2343,-16.5,-16.5,-1.0,1,2480,2ebgj8mgLMGvnX5XseOp,GNHpk0VicfcqtN5K5NVf,4.17
-retro.finish.loss.take1.mp3,1,retro.finish.loss,"<id>.finish.loss, 12 games",Retro,Retro loss,2400,2400,-16.5,-16.5,-1.4,1,2480,0vDL572OTj2IbhbTO32W,LfqN4X9dUUt8cCxipnXx,4.17
-retro.finish.loss.take2.mp3,2,retro.finish.loss,"<id>.finish.loss, 12 games",Retro,Retro loss,2400,2400,-16.7,-16.5,-1.1,1,2480,4cgMQtnc6GUGW0kQVNCW,GNHpk0VicfcqtN5K5NVf,4.17
-sports.finish.win.take1.mp3,1,sports.finish.win,"<id>.finish.win, 12 games",Sports,Sports win,2400,1935,-16.7,-16.5,-1.8,1,2480,18ki5klXwMJQEidoIVwf,LfqN4X9dUUt8cCxipnXx,4.17
-sports.finish.win.take2.mp3,2,sports.finish.win,"<id>.finish.win, 12 games",Sports,Sports win,2400,2048,-16.6,-16.5,-1.7,1,2480,nbe8dSvZnoD5Iz114HhE,GNHpk0VicfcqtN5K5NVf,4.17
-sports.finish.loss.take1.mp3,1,sports.finish.loss,"<id>.finish.loss, 12 games",Sports,Sports loss,2400,2400,-20.4,-16.5,-2.3,1,2480,vwc48zDHbscmdIeQYaaF,LfqN4X9dUUt8cCxipnXx,4.17
-sports.finish.loss.take2.mp3,2,sports.finish.loss,"<id>.finish.loss, 12 games",Sports,Sports loss,2400,2395,-21.1,-16.5,-2.6,1,2480,LOclxfxjrMdDW9GdXYM4,GNHpk0VicfcqtN5K5NVf,4.17
-cards.finish.win.take1.mp3,1,cards.finish.win,"<id>.finish.win, 5 games",Cards & Board,Cards & Board win,2400,2021,-29.3,-16.5,-2.5,1,2480,q4wJFGI1JLWypXPg16k9,LfqN4X9dUUt8cCxipnXx,4.17
-cards.finish.win.take2.mp3,2,cards.finish.win,"<id>.finish.win, 5 games",Cards & Board,Cards & Board win,2400,1710,-31.7,-16.5,-2.5,2,2480,MoTb1DMHONfFCxdwngDc,GNHpk0VicfcqtN5K5NVf,4.17
-cards.finish.loss.take1.mp3,1,cards.finish.loss,"<id>.finish.loss, 5 games",Cards & Board,Cards & Board loss,2400,1997,-24.1,-16.5,-2.6,2,2480,FL1EskAPUflg0qbqVucZ,LfqN4X9dUUt8cCxipnXx,4.17
-cards.finish.loss.take2.mp3,2,cards.finish.loss,"<id>.finish.loss, 5 games",Cards & Board,Cards & Board loss,2400,2018,-26.5,-16.5,-1.5,3,2480,nyKcvPopeQZYODEYiyhl,GNHpk0VicfcqtN5K5NVf,4.17
-action.finish.win.take1.mp3,1,action.finish.win,"<id>.finish.win, 9 games",Action,Action win,2400,2200,-16.6,-16.5,-2.3,1,2480,0XTLoCdW7TnEix47cQxP,LfqN4X9dUUt8cCxipnXx,4.17
-action.finish.win.take2.mp3,2,action.finish.win,"<id>.finish.win, 9 games",Action,Action win,2400,2234,-16.6,-16.5,-2.4,1,2480,OTHxrXBMAUBbFIYU08Xf,GNHpk0VicfcqtN5K5NVf,4.17
-action.finish.loss.take1.mp3,1,action.finish.loss,"<id>.finish.loss, 9 games",Action,Action loss,2400,2190,-18.1,-16.5,-2.6,1,2480,KpMAg3vioAIXhDWpLg8l,LfqN4X9dUUt8cCxipnXx,4.17
-action.finish.loss.take2.mp3,2,action.finish.loss,"<id>.finish.loss, 9 games",Action,Action loss,2400,2257,-16.8,-16.5,-2.6,1,2480,xe0hLYuIIhrBBzLXFyMo,GNHpk0VicfcqtN5K5NVf,4.17
-strategy.finish.win.take1.mp3,1,strategy.finish.win,"<id>.finish.win, 5 games",Strategy,Strategy win,2400,2300,-16.7,-16.5,-2.2,1,2480,ziWQRDmUyvFziuqzUXZj,LfqN4X9dUUt8cCxipnXx,4.17
-strategy.finish.win.take2.mp3,2,strategy.finish.win,"<id>.finish.win, 5 games",Strategy,Strategy win,2400,2393,-16.5,-16.5,-2.0,1,2480,qnnnjN1zrYIxDnmx2VUn,GNHpk0VicfcqtN5K5NVf,4.17
-strategy.finish.loss.take1.mp3,1,strategy.finish.loss,"<id>.finish.loss, 5 games",Strategy,Strategy loss,2400,2348,-16.6,-16.5,-2.2,1,2480,iwKMA0foKoAOO3Yyy0Y4,LfqN4X9dUUt8cCxipnXx,4.17
-strategy.finish.loss.take2.mp3,2,strategy.finish.loss,"<id>.finish.loss, 5 games",Strategy,Strategy loss,2400,2292,-16.5,-16.5,-2.3,1,2480,CuzWBwAYF1dIHblDuN50,GNHpk0VicfcqtN5K5NVf,4.17
-storm.finish.win.take1.mp3,1,storm.finish.win,storm.finish.win,Joulz,The Storm,2400,2328,-16.5,-16.5,-2.2,1,2480,EMe1Jbe5Z5Nodtu1VmUd,OvSZHNHQhT3vcvyJeiFC,4.17
-chargebank.finish.win.take1.mp3,1,chargebank.finish.win,chargebank.finish.win,Joulz,Charge & Bank,2400,2400,-16.6,-16.5,-2.3,1,2480,5ms5ik4ah7dBhafY28lL,OvSZHNHQhT3vcvyJeiFC,4.17
-circuit.finish.win.take1.mp3,1,circuit.finish.win,circuit.finish.win,Joulz,Circuit Duel,2400,2129,-18.9,-16.5,-2.3,1,2480,ozd615DfrRjODhJM7r2y,OvSZHNHQhT3vcvyJeiFC,4.17
-divide.finish.win.take1.mp3,1,divide.finish.win,divide.finish.win,Joulz,The Divide,2400,2114,-16.7,-16.5,-1.4,1,2480,E8VrmF1Sgf2BAWTmPKpX,OvSZHNHQhT3vcvyJeiFC,4.17
-reactor.finish.win.take1.mp3,1,reactor.finish.win,reactor.finish.win,Joulz,The Reactor,2400,2400,-16.5,-16.5,-1.8,1,2480,v1TLH7AkmZJ34pKs4t76,OvSZHNHQhT3vcvyJeiFC,4.17
-bastion.finish.win.take1.mp3,1,bastion.finish.win,bastion.finish.win,Action,Iron Wall,2400,2027,-16.5,-16.5,-2.5,1,2480,KBFTH2ctfa4F8pTccRAO,OvSZHNHQhT3vcvyJeiFC,4.17
-orbit.finish.win.take1.mp3,1,orbit.finish.win,orbit.finish.win,Action,Orbit,2400,2364,-16.5,-16.5,-2.5,1,2480,ATjNIDVmLmkyTGUAXbqD,OvSZHNHQhT3vcvyJeiFC,4.17
-swerve.finish.win.take1.mp3,1,swerve.finish.win,swerve.finish.win,Action,Swerve,2400,2315,-16.7,-16.5,-2.2,1,2480,hB84DOyiWNn8WUvV1sJ4,OvSZHNHQhT3vcvyJeiFC,4.17
-skyline.finish.win.take1.mp3,1,skyline.finish.win,skyline.finish.win,Action,High Rise,2400,2153,-16.6,-16.5,-1.6,1,2480,LWu2sZDc5ywU2nZtKdyt,OvSZHNHQhT3vcvyJeiFC,4.17
-vertigo.finish.win.take1.mp3,1,vertigo.finish.win,vertigo.finish.win,Action,Vertigo,2400,2329,-16.5,-16.5,-2.4,1,2480,kUqrdBdd181EVEICmMTx,OvSZHNHQhT3vcvyJeiFC,4.17
-flip.finish.win.take1.mp3,1,flip.finish.win,flip.finish.win,Action,Roofbound,2400,2284,-16.6,-16.5,-2.5,1,2480,lc58dmdkxU6MIEzBksX6,OvSZHNHQhT3vcvyJeiFC,4.17
-nightshift.finish.win.take1.mp3,1,nightshift.finish.win,nightshift.finish.win,Action,Night Shift,2400,2166,-16.7,-16.5,-2.3,1,2480,0vk0h6qf659UkOT9fKUP,OvSZHNHQhT3vcvyJeiFC,4.17
-ricochet.finish.win.take1.mp3,1,ricochet.finish.win,ricochet.finish.win,Action,Moon Climb,2400,2061,-16.5,-16.5,-1.6,1,2480,Mj531Os9LtrOqedp4lH9,OvSZHNHQhT3vcvyJeiFC,4.17
-swing.finish.win.take1.mp3,1,swing.finish.win,swing.finish.win,Action,Grappler,2400,2218,-17.0,-16.5,-1.8,1,2480,zP2FrMaKhti7Pt66Re0b,OvSZHNHQhT3vcvyJeiFC,4.17
-hover.finish.win.take1.mp3,1,hover.finish.win,hover.finish.win,Retro,Hover,2400,2328,-16.5,-16.5,-3.4,1,2480,zWdnxyFADHKpZkJSHRyo,OvSZHNHQhT3vcvyJeiFC,4.17
-breaker.finish.win.take1.mp3,1,breaker.finish.win,breaker.finish.win,Retro,Breaker,2400,2091,-16.5,-16.5,-1.0,1,2480,blEt6WNYIH0kDZfJTg2O,OvSZHNHQhT3vcvyJeiFC,4.17
-snake.finish.win.take1.mp3,1,snake.finish.win,snake.finish.win,Retro,Meteor,2400,2368,-16.6,-16.5,-2.3,1,2480,o5TZLXfpVDE3kE6XQwzB,OvSZHNHQhT3vcvyJeiFC,4.17
-blockfall.finish.win.take1.mp3,1,blockfall.finish.win,blockfall.finish.win,Retro,Blockzone,2400,2206,-16.5,-16.5,-2.7,1,2480,zzcrnSuv4lLaIscHyDoy,OvSZHNHQhT3vcvyJeiFC,4.17
-goldrush.finish.win.take1.mp3,1,goldrush.finish.win,goldrush.finish.win,Retro,Gold Rush,2400,2294,-16.5,-16.5,-2.4,1,2480,X6s8kp3N3rI7oMOtHRmz,1kvW8IJxuk1obPgLPkLd,4.17
-touchdown.finish.win.take1.mp3,1,touchdown.finish.win,touchdown.finish.win,Retro,Touchdown,2400,2295,-16.5,-16.5,-2.5,1,2480,khoPaRmSzpslgHio765O,1kvW8IJxuk1obPgLPkLd,4.17
-beat.finish.win.take1.mp3,1,beat.finish.win,beat.finish.win,Retro,Tempo,2400,1696,-16.6,-16.5,-1.2,1,2480,M4fU4nyaqTYJv0aenMRu,1kvW8IJxuk1obPgLPkLd,4.17
-burst.finish.win.take1.mp3,1,burst.finish.win,burst.finish.win,Retro,Fission,2400,2145,-16.7,-16.5,-2.4,1,2480,rd0VPGhqVMpa7WsTGIUF,1kvW8IJxuk1obPgLPkLd,4.17
-cross.finish.win.take1.mp3,1,cross.finish.win,cross.finish.win,Retro,Spacewalk,2400,2294,-16.5,-16.5,-2.1,1,2480,NwJ71tpO4lriJG09QYWC,1kvW8IJxuk1obPgLPkLd,4.17
-rally.finish.win.take1.mp3,1,rally.finish.win,rally.finish.win,Retro,Rally,2400,1926,-18.5,-16.5,-1.7,1,2480,zaAAchi8Wt7rq3tTvOGN,1kvW8IJxuk1obPgLPkLd,4.17
-wavefront.finish.win.take1.mp3,1,wavefront.finish.win,wavefront.finish.win,Retro,Wavefront,2400,2334,-16.5,-16.5,-1.9,1,2480,zzV6HMpPgkLQjFTi88LB,1kvW8IJxuk1obPgLPkLd,4.17
-pinball.finish.win.take1.mp3,1,pinball.finish.win,pinball.finish.win,Retro,Pinball,2400,2378,-19.3,-16.5,-2.0,5,2480,vauKarYQtjfsnZaO1MEr,1kvW8IJxuk1obPgLPkLd,4.17
-bullseye.finish.win.take1.mp3,1,bullseye.finish.win,bullseye.finish.win,Sports,Flightpath,2400,1044,-24.9,-16.5,-2.0,1,2480,Fz5upe5iMKn2fhx5DVIX,1kvW8IJxuk1obPgLPkLd,4.17
-bintoss.finish.win.take1.mp3,1,bintoss.finish.win,bintoss.finish.win,Sports,Swish,2400,2165,-18.2,-16.5,-1.0,1,2480,kHKWJbaaqq0k6V1fkCVd,1kvW8IJxuk1obPgLPkLd,4.17
-minigolf.finish.win.take1.mp3,1,minigolf.finish.win,minigolf.finish.win,Sports,Crazy Golf,2400,1976,-26.1,-16.5,-2.5,2,2480,sMsSK9Lk1gjXuc8yhxhq,1kvW8IJxuk1obPgLPkLd,4.17
-pool.finish.win.take1.mp3,1,pool.finish.win,pool.finish.win,Sports,Cue Ball,2400,1913,-18.7,-16.5,-2.2,1,2480,uHqx6mMFcHSP3C9DC2Ee,1kvW8IJxuk1obPgLPkLd,4.17
-curling.finish.win.take1.mp3,1,curling.finish.win,curling.finish.win,Sports,Curl Champ,2400,2235,-22.8,-16.5,-2.4,4,2480,2GopW7flUhdOucCjaCUE,1kvW8IJxuk1obPgLPkLd,4.17
-homerun.finish.win.take1.mp3,1,homerun.finish.win,homerun.finish.win,Sports,Home Run,2400,1017,-25.6,-16.5,-2.5,1,2480,M5SD0Qaf4f1Vk2CVgimc,1kvW8IJxuk1obPgLPkLd,4.17
-freekick.finish.win.take1.mp3,1,freekick.finish.win,freekick.finish.win,Sports,Top Bins,2400,1972,-21.3,-16.5,-2.1,1,2480,pdUL7vVmdxYG0yriqsBV,1kvW8IJxuk1obPgLPkLd,4.17
-racing.finish.win.take1.mp3,1,racing.finish.win,racing.finish.win,Sports,Apex,2400,2375,-16.7,-16.5,-1.7,1,2480,tP0Y7O1A2Fa3rWTF1XSg,1kvW8IJxuk1obPgLPkLd,4.17
-alleyroll.finish.win.take1.mp3,1,alleyroll.finish.win,alleyroll.finish.win,Sports,Ringer,2400,1558,-24.4,-16.5,-2.5,3,2480,qsXrKj6tvCFcxMzK5V08,1kvW8IJxuk1obPgLPkLd,4.17
-downhill.finish.win.take1.mp3,1,downhill.finish.win,downhill.finish.win,Sports,Downhill,2400,2357,-16.5,-16.5,-1.0,1,2480,ziI7myWBXPJTdduVKNg1,1kvW8IJxuk1obPgLPkLd,4.17
-slipstream.finish.win.take1.mp3,1,slipstream.finish.win,slipstream.finish.win,Sports,Slipstream,2400,2218,-18.4,-16.5,-1.4,1,2480,7EpDfOjrlNAQroqpKdMZ,hCneN0b3pJwoa9WQb0EM,4.17
-puckrush.finish.win.take1.mp3,1,puckrush.finish.win,puckrush.finish.win,Sports,Puck Rush,2400,1710,-21.9,-16.5,-2.3,1,2480,aAIJtUTj7v2DakfVDEQY,hCneN0b3pJwoa9WQb0EM,4.17
-freecell.finish.win.take1.mp3,1,freecell.finish.win,freecell.finish.win,Cards & Board,Free Cell,2400,2111,-26.6,-16.5,-2.4,6,2480,OIFqLJmFSJFR994Rf4Qz,hCneN0b3pJwoa9WQb0EM,4.17
-mahjong.finish.win.take1.mp3,1,mahjong.finish.win,mahjong.finish.win,Cards & Board,Mahjong Solitaire,2400,1994,-24.9,-16.5,-2.6,1,2480,BhGyBTuBfkO2d97PtI80,hCneN0b3pJwoa9WQb0EM,4.17
-tripeaks.finish.win.take1.mp3,1,tripeaks.finish.win,tripeaks.finish.win,Cards & Board,Summit,2400,2300,-23.2,-16.5,-2.1,2,2480,b5EngR66cCclmDqiB4J5,hCneN0b3pJwoa9WQb0EM,4.17
-fivehands.finish.win.take1.mp3,1,fivehands.finish.win,fivehands.finish.win,Cards & Board,Five Hands,2400,2260,-29.8,-16.5,-2.3,1,2480,u55imMrL4OhaxWp6iE4I,hCneN0b3pJwoa9WQb0EM,4.17
-rummy.finish.win.take1.mp3,1,rummy.finish.win,rummy.finish.win,Cards & Board,Rummy Rush,2400,1517,-21.4,-16.5,-2.4,1,2480,2snS074K4uSk3Bn9UvNP,hCneN0b3pJwoa9WQb0EM,4.17
-matchup.finish.win.take1.mp3,1,matchup.finish.win,matchup.finish.win,Strategy,Gemstone,2400,2184,-18.0,-16.5,-1.5,1,2480,lC1PB0AMjcLtNt5ICsu4,hCneN0b3pJwoa9WQb0EM,4.17
-bubble.finish.win.take1.mp3,1,bubble.finish.win,bubble.finish.win,Strategy,Coral Pop,2400,2316,-16.6,-16.5,-2.6,1,2480,giYAgoD0xJe6DPDNuaRu,hCneN0b3pJwoa9WQb0EM,4.17
-inkbridge.finish.win.take1.mp3,1,inkbridge.finish.win,inkbridge.finish.win,Strategy,Rainbow Bridge,2400,2359,-16.5,-16.5,-2.7,1,2480,ZViijRmGq8GC2b2W5Yex,hCneN0b3pJwoa9WQb0EM,4.17
-outpost.finish.win.take1.mp3,1,outpost.finish.win,outpost.finish.win,Strategy,Outpost,2400,2200,-16.7,-16.5,-2.2,1,2480,REp1tlEnpiBpBe6hWP8H,hCneN0b3pJwoa9WQb0EM,4.17
-tilt.finish.win.take1.mp3,1,tilt.finish.win,tilt.finish.win,Strategy,Tilt,2400,1841,-21.0,-16.5,-2.1,4,2480,t0BxqiTUTYPwfZF7DSZd,hCneN0b3pJwoa9WQb0EM,4.17
-balance.finish.win.take1.mp3,1,balance.finish.win,balance.finish.win,Number,Counterweight,2400,2172,-19.4,-16.5,-1.6,2,2480,Aow4r96l7za10I8irpso,hCneN0b3pJwoa9WQb0EM,4.17
-checkout.finish.win.take1.mp3,1,checkout.finish.win,checkout.finish.win,Number,Checkout,2400,1533,-21.1,-16.5,-2.2,1,2480,Qc0gGBVyNGnw4aYmeMOC,hCneN0b3pJwoa9WQb0EM,4.17
-kakuro.finish.win.take1.mp3,1,kakuro.finish.win,kakuro.finish.win,Number,Kakuro,2400,1776,-17.8,-16.5,-2.6,1,2480,UQiYYpM2lDQoM0u8UZsK,hCneN0b3pJwoa9WQb0EM,4.17
-numline.finish.win.take1.mp3,1,numline.finish.win,numline.finish.win,Number,Ballpark,2400,2363,-21.3,-16.5,-1.6,2,2480,cnXaUsZtQnoSYatKCOjt,hCneN0b3pJwoa9WQb0EM,4.17
-numpyramid.finish.win.take1.mp3,1,numpyramid.finish.win,numpyramid.finish.win,Number,Integer Pyramid,2400,1788,-23.7,-16.5,-2.6,1,2480,ojeuoSZhpdDtc5l0sG7T,hCneN0b3pJwoa9WQb0EM,4.17
-target.finish.win.take1.mp3,1,target.finish.win,target.finish.win,Number,Exact,2400,2381,-22.3,-16.5,-2.3,5,2480,AtLKnRMtpgoLVJd9lEIl,hCneN0b3pJwoa9WQb0EM,4.17
-whack.finish.win.take1.mp3,1,whack.finish.win,whack.finish.win,Speed,Bonk,2400,2060,-16.7,-16.5,-2.4,1,2480,PQKhE921MAw4elS8kfwV,bcSKWwDdd89YZGJfpYfi,4.17
-whack.finish.win.take2.mp3,2,whack.finish.win,whack.finish.win,Speed,Bonk,2400,2070,-16.6,-16.5,-2.5,1,2480,UbBjZJd1dnxzsBwUhNRR,mDgDxp4jZpUIzswUCMs4,4.17
-numhunt.finish.win.take1.mp3,1,numhunt.finish.win,numhunt.finish.win,Speed,Ascend,2400,1558,-19.6,-16.5,-2.0,1,2480,hs9BnKWw8T4KEPRoedjF,bcSKWwDdd89YZGJfpYfi,4.17
-numhunt.finish.win.take2.mp3,2,numhunt.finish.win,numhunt.finish.win,Speed,Ascend,2400,2370,-21.2,-16.5,-2.4,5,2480,FUUWdxQRDbraSJ5U3XNb,mDgDxp4jZpUIzswUCMs4,4.17
-chain.finish.win.take1.mp3,1,chain.finish.win,chain.finish.win,Speed,Don’t Break the Chain,2400,2298,-18.2,-16.5,-1.6,1,2480,22YCD8D8hQZ10hDZJ8JO,bcSKWwDdd89YZGJfpYfi,4.17
-chain.finish.win.take2.mp3,2,chain.finish.win,chain.finish.win,Speed,Don’t Break the Chain,2400,2201,-17.6,-16.5,-1.0,2,2480,Mn8uhCWb0axCibNz1sru,mDgDxp4jZpUIzswUCMs4,4.17
-clayshoot.finish.win.take1.mp3,1,clayshoot.finish.win,clayshoot.finish.win,Speed,Pull!,2400,1708,-17.0,-16.5,-2.1,1,2480,IuisXGc3VvNbFiixFDIJ,bcSKWwDdd89YZGJfpYfi,4.17
-clayshoot.finish.win.take2.mp3,2,clayshoot.finish.win,clayshoot.finish.win,Speed,Pull!,2400,1678,-19.9,-16.5,-2.4,1,2480,QC73rIMXI5b71zgd4O1x,mDgDxp4jZpUIzswUCMs4,4.17
-tendrop.finish.win.take1.mp3,1,tendrop.finish.win,tendrop.finish.win,Speed,Tenfall,2400,1810,-19.3,-16.5,-2.6,1,2480,x1eagUD4mvdpCnReOBn6,bcSKWwDdd89YZGJfpYfi,4.17
-tendrop.finish.win.take2.mp3,2,tendrop.finish.win,tendrop.finish.win,Speed,Tenfall,2400,2098,-18.7,-16.5,-2.1,1,2480,aKhncmlUdSGSGoeV4feu,mDgDxp4jZpUIzswUCMs4,4.17
-snap.finish.win.take1.mp3,1,snap.finish.win,snap.finish.win,Speed,Snap,2400,1697,-18.0,-16.5,-2.2,1,2480,dDOjTkp4r6dzeqbry6Ds,bcSKWwDdd89YZGJfpYfi,4.17
-snap.finish.win.take2.mp3,2,snap.finish.win,snap.finish.win,Speed,Snap,2400,1732,-18.0,-16.5,-2.2,1,2480,Zv7COGBtfweUxXlyL5XZ,mDgDxp4jZpUIzswUCMs4,4.17
-sprint.finish.win.take1.mp3,1,sprint.finish.win,sprint.finish.win,Speed,Hundred Metres,2400,2075,-16.7,-16.5,-1.4,1,2480,mLG4gwTU431ZzW5p8dBA,bcSKWwDdd89YZGJfpYfi,4.17
-sprint.finish.win.take2.mp3,2,sprint.finish.win,sprint.finish.win,Speed,Hundred Metres,2400,2042,-16.7,-16.5,-1.7,1,2480,E0ZwZozQJSJxW0Oo5NWT,mDgDxp4jZpUIzswUCMs4,4.17
-truecolours.finish.win.take1.mp3,1,truecolours.finish.win,truecolours.finish.win,Speed,True Colours,2400,1928,-21.7,-16.5,-1.8,6,2480,DWxb7AuWM0PVPaSopmwC,bcSKWwDdd89YZGJfpYfi,4.17
-truecolours.finish.win.take2.mp3,2,truecolours.finish.win,truecolours.finish.win,Speed,True Colours,2400,1576,-20.7,-16.5,-1.0,4,2480,VsNuMjnSt6Xb3EIPWCFF,mDgDxp4jZpUIzswUCMs4,4.17
-spotdiff.finish.win.take1.mp3,1,spotdiff.finish.win,spotdiff.finish.win,Attention,Double Take,2400,2183,-16.6,-16.5,-2.2,1,2480,job1LgbRfcdjiI5wseF7,bcSKWwDdd89YZGJfpYfi,4.17
-spotdiff.finish.win.take2.mp3,2,spotdiff.finish.win,spotdiff.finish.win,Attention,Double Take,2400,2188,-16.6,-16.5,-1.0,1,2480,21sdnn871PSBkasaXs0D,mDgDxp4jZpUIzswUCMs4,4.17
-pairmatch.finish.win.take1.mp3,1,pairmatch.finish.win,pairmatch.finish.win,Attention,Matchmaker,2400,1728,-17.9,-16.5,-2.5,1,2480,feFTw5PiNElrgPFNeUey,bcSKWwDdd89YZGJfpYfi,4.17
-pairmatch.finish.win.take2.mp3,2,pairmatch.finish.win,pairmatch.finish.win,Attention,Matchmaker,2400,2259,-21.3,-16.5,-1.9,2,2480,PWXKcG7CKUCWBZrh537a,mDgDxp4jZpUIzswUCMs4,4.17
-commonground.finish.win.take1.mp3,1,commonground.finish.win,commonground.finish.win,Attention,Common Ground,2400,2143,-21.3,-16.5,-1.8,1,2480,AZE8bU8rXX4Asuaw1ZQI,bcSKWwDdd89YZGJfpYfi,4.17
-commonground.finish.win.take2.mp3,2,commonground.finish.win,commonground.finish.win,Attention,Common Ground,2400,2096,-16.7,-16.5,-1.6,1,2480,OSbJME217qoFGl82ePYq,mDgDxp4jZpUIzswUCMs4,4.17
-cups.finish.win.take1.mp3,1,cups.finish.win,cups.finish.win,Attention,Three Cups,2400,1766,-19.4,-16.5,-2.3,1,2480,vGvJwQwfJy1ZyBhFs63h,bcSKWwDdd89YZGJfpYfi,4.17
-cups.finish.win.take2.mp3,2,cups.finish.win,cups.finish.win,Attention,Three Cups,2400,1362,-19.5,-16.5,-2.3,1,2480,xzDdFum9I1HZlFbQ0Or4,mDgDxp4jZpUIzswUCMs4,4.17
-landing.finish.win.take1.mp3,1,landing.finish.win,landing.finish.win,Attention,Landing Lights,2400,2457,-17.2,-16.5,-2.3,1,2480,aiRNGnYxKpOkfbaEarO9,bcSKWwDdd89YZGJfpYfi,4.17
-landing.finish.win.take2.mp3,2,landing.finish.win,landing.finish.win,Attention,Landing Lights,2400,2400,-16.5,-16.5,-2.0,1,2480,L50swrTlj8v3xHMyeR6w,mDgDxp4jZpUIzswUCMs4,4.17
-maze.finish.win.take1.mp3,1,maze.finish.win,maze.finish.win,Attention,Labyrinth,2400,2202,-16.7,-16.5,-2.6,1,2480,SAYbWcbehwueYtEfahD7,bcSKWwDdd89YZGJfpYfi,4.17
-maze.finish.win.take2.mp3,2,maze.finish.win,maze.finish.win,Attention,Labyrinth,2400,2276,-16.6,-16.5,-2.6,1,2480,6XcrOCSFlWPoRGQkh0D0,mDgDxp4jZpUIzswUCMs4,4.17
-bomb.finish.win.take1.mp3,1,bomb.finish.win,bomb.finish.win,Attention,Bomb Defusal,2400,2233,-16.7,-16.5,-2.6,1,2480,Rd6KD7FXcsmXmvJMie12,bcSKWwDdd89YZGJfpYfi,4.17
-bomb.finish.win.take2.mp3,2,bomb.finish.win,bomb.finish.win,Attention,Bomb Defusal,2400,2277,-17.4,-16.5,-1.1,1,2480,oYKy9R13x5W1vUPkhxPE,mDgDxp4jZpUIzswUCMs4,4.17
-wordslide.finish.win.take1.mp3,1,wordslide.finish.win,wordslide.finish.win,Word,Slider,2400,1940,-18.6,-16.5,-1.8,1,2480,FubRRwd20PGNjjTyCLrA,bcSKWwDdd89YZGJfpYfi,4.17
-wordslide.finish.win.take2.mp3,2,wordslide.finish.win,wordslide.finish.win,Word,Slider,2400,1861,-17.0,-16.5,-1.6,1,2480,YsuYz6a9MEaqTuODveh0,mDgDxp4jZpUIzswUCMs4,4.17
-strikeout.finish.win.take1.mp3,1,strikeout.finish.win,strikeout.finish.win,Word,Strikeout,2400,1972,-21.3,-16.5,-2.4,1,2480,BbiWw2Fz2AbWZ4qK2doW,bcSKWwDdd89YZGJfpYfi,4.17
-strikeout.finish.win.take2.mp3,2,strikeout.finish.win,strikeout.finish.win,Word,Strikeout,2400,2024,-17.7,-16.5,-2.5,1,2480,KGdagvf3hKGu0qILtjwq,mDgDxp4jZpUIzswUCMs4,4.17
-swapword.finish.win.take1.mp3,1,swapword.finish.win,swapword.finish.win,Word,Swapword,2400,2039,-16.6,-16.5,-2.3,1,2480,bDNLvbQxGp3JepR5XhxK,bcSKWwDdd89YZGJfpYfi,4.17
-swapword.finish.win.take2.mp3,2,swapword.finish.win,swapword.finish.win,Word,Swapword,2400,2085,-16.7,-16.5,-1.5,1,2480,NsodN7K0pc4BorY400wg,mDgDxp4jZpUIzswUCMs4,4.17
-tilegrid.finish.win.take1.mp3,1,tilegrid.finish.win,tilegrid.finish.win,Word,Interlock,2400,2297,-20.2,-16.5,-1.7,2,2480,R7TtBPgyMMv6n1bVSNdh,ezjChfZtUwoEZjatn8qN,4.17
-tilegrid.finish.win.take2.mp3,2,tilegrid.finish.win,tilegrid.finish.win,Word,Interlock,2400,2266,-21.9,-16.5,-2.3,2,2480,uRf0uHdFrmlIYvmDzF7J,GMUEi1VRIRy3LAuVw4eQ,4.17
-wordhunt.finish.win.take1.mp3,1,wordhunt.finish.win,wordhunt.finish.win,Word,Forage,2400,1890,-18.9,-16.5,-2.3,1,2480,rReDdyrCqCQ0XoQCUbMB,ezjChfZtUwoEZjatn8qN,4.17
-wordhunt.finish.win.take2.mp3,2,wordhunt.finish.win,wordhunt.finish.win,Word,Forage,2400,1921,-16.7,-16.5,-2.4,1,2480,oPpCzM1zdw2iL2vfCLBL,GMUEi1VRIRy3LAuVw4eQ,4.17
-wordsearch.finish.win.take1.mp3,1,wordsearch.finish.win,wordsearch.finish.win,Word,Lookout,2400,2047,-16.6,-16.5,-2.4,1,2480,eCPrzxy8SJ1YcMl9wrUA,ezjChfZtUwoEZjatn8qN,4.17
-wordsearch.finish.win.take2.mp3,2,wordsearch.finish.win,wordsearch.finish.win,Word,Lookout,2400,2141,-16.7,-16.5,-2.3,1,2480,vmigKSf3U2QD8Vz8C2q6,GMUEi1VRIRy3LAuVw4eQ,4.17
-letterwheel.finish.win.take1.mp3,1,letterwheel.finish.win,letterwheel.finish.win,Word,Roundabout,2400,2292,-25.3,-16.5,-2.1,1,2480,C6KhcPAIn7HLeXJ63l2q,ezjChfZtUwoEZjatn8qN,4.17
-letterwheel.finish.win.take2.mp3,2,letterwheel.finish.win,letterwheel.finish.win,Word,Roundabout,2400,2228,-25.2,-16.5,-1.6,2,2480,iQ7Tpo3RRPEwopoKNP2P,GMUEi1VRIRy3LAuVw4eQ,4.17
-wordsmith.finish.win.take1.mp3,1,wordsmith.finish.win,wordsmith.finish.win,Word,Nucleus,2400,1621,-16.6,-16.5,-2.1,1,2480,95a8JZ37atu7UVw0Qpld,ezjChfZtUwoEZjatn8qN,4.17
-wordsmith.finish.win.take2.mp3,2,wordsmith.finish.win,wordsmith.finish.win,Word,Nucleus,2400,1819,-17.8,-16.5,-2.0,1,2480,4UlHAmCawOFAsHfJCZ6T,GMUEi1VRIRy3LAuVw4eQ,4.17
-wordthief.finish.win.take1.mp3,1,wordthief.finish.win,wordthief.finish.win,Word,Word Thief,2400,2102,-22.5,-16.5,-2.0,3,2480,pXmSSpqzGHx4ubMf01bD,ezjChfZtUwoEZjatn8qN,4.17
-wordthief.finish.win.take2.mp3,2,wordthief.finish.win,wordthief.finish.win,Word,Word Thief,2400,2131,-21.1,-16.5,-1.9,2,2480,yLjxr6t3lYVnlFRFPXPk,GMUEi1VRIRy3LAuVw4eQ,4.17
-blockparty.finish.win.take1.mp3,1,blockparty.finish.win,blockparty.finish.win,Pattern,Tessellate,2400,2196,-16.7,-16.5,-2.4,1,2480,NXRivB1NyZD1PnKAAqQA,ezjChfZtUwoEZjatn8qN,4.17
-blockparty.finish.win.take2.mp3,2,blockparty.finish.win,blockparty.finish.win,Pattern,Tessellate,2400,1640,-19.7,-16.5,-2.1,1,2480,C98XZf8HhPu9OUhetOXq,GMUEi1VRIRy3LAuVw4eQ,4.17
-blueprint.finish.win.take1.mp3,1,blueprint.finish.win,blueprint.finish.win,Pattern,Blueprint,2400,2004,-25.2,-16.5,-2.3,1,2480,jfuKLATBlie7YFn9eErL,ezjChfZtUwoEZjatn8qN,4.17
-blueprint.finish.win.take2.mp3,2,blueprint.finish.win,blueprint.finish.win,Pattern,Blueprint,2400,1030,-25.3,-16.5,-2.5,1,2480,CFpl5cX3vk1XJ7146rT7,GMUEi1VRIRy3LAuVw4eQ,4.17
-flow.finish.win.take1.mp3,1,flow.finish.win,flow.finish.win,Pattern,Chroma Lines,2400,2352,-16.7,-16.5,-1.7,3,2480,uT4R9OwttPHOCekgAxt4,ezjChfZtUwoEZjatn8qN,4.17
-flow.finish.win.take2.mp3,2,flow.finish.win,flow.finish.win,Pattern,Chroma Lines,2400,2400,-19.2,-16.5,-2.0,4,2480,c7UC1CELOTis8M0FnThG,GMUEi1VRIRy3LAuVw4eQ,4.17
-gravity.finish.win.take1.mp3,1,gravity.finish.win,gravity.finish.win,Pattern,Topsy-Turvy,2400,2200,-18.4,-16.5,-2.5,1,2480,YsU8SImVmvrnNlOY8wMO,ezjChfZtUwoEZjatn8qN,4.17
-gravity.finish.win.take2.mp3,2,gravity.finish.win,gravity.finish.win,Pattern,Topsy-Turvy,2400,2232,-18.2,-16.5,-2.3,1,2480,IFdhAvNTGKa4Uoh8IbRg,GMUEi1VRIRy3LAuVw4eQ,4.17
-iceslide.finish.win.take1.mp3,1,iceslide.finish.win,iceslide.finish.win,Pattern,Skid,2400,2240,-21.9,-16.5,-2.1,1,2480,pxZcuBuabWfMmDEhWHVc,ezjChfZtUwoEZjatn8qN,4.17
-iceslide.finish.win.take2.mp3,2,iceslide.finish.win,iceslide.finish.win,Pattern,Skid,2400,2322,-19.7,-16.5,-1.8,1,2480,ltN7ItMlCnbowL8xZcAM,GMUEi1VRIRy3LAuVw4eQ,4.17
-laser.finish.win.take1.mp3,1,laser.finish.win,laser.finish.win,Pattern,Lightbender,2400,1921,-16.7,-16.5,-2.1,1,2480,I6KUe2pz1ZXxhTvmaB45,ezjChfZtUwoEZjatn8qN,4.17
-laser.finish.win.take2.mp3,2,laser.finish.win,laser.finish.win,Pattern,Lightbender,2400,2039,-16.5,-16.5,-1.7,1,2480,Qp94fgloe6gZyRPdQl42,GMUEi1VRIRy3LAuVw4eQ,4.17
-pipes.finish.win.take1.mp3,1,pipes.finish.win,pipes.finish.win,Pattern,Pipeline,2400,2400,-20.4,-16.5,-2.5,1,2480,0gfMKRVBjxTAV7oDPP4A,ezjChfZtUwoEZjatn8qN,4.17
-pipes.finish.win.take2.mp3,2,pipes.finish.win,pipes.finish.win,Pattern,Pipeline,2400,2400,-16.6,-16.5,-1.4,1,2480,JQixWIvmRNG9bAzXzNPF,GMUEi1VRIRy3LAuVw4eQ,4.17
-push.finish.win.take1.mp3,1,push.finish.win,push.finish.win,Pattern,Heave,2400,2213,-16.7,-16.5,-2.1,2,2480,mvsw7cGbjCRlxXr5gSal,ezjChfZtUwoEZjatn8qN,4.17
-push.finish.win.take2.mp3,2,push.finish.win,push.finish.win,Pattern,Heave,2400,2075,-17.8,-16.5,-2.4,1,2480,MfAwgauQdtu7o7e6f33P,GMUEi1VRIRy3LAuVw4eQ,4.17
-rings.finish.win.take1.mp3,1,rings.finish.win,rings.finish.win,Pattern,Turntable,2400,2230,-17.9,-16.5,-2.2,1,2480,aOFZBjg2RbGrR9E18uwH,ezjChfZtUwoEZjatn8qN,4.17
-rings.finish.win.take2.mp3,2,rings.finish.win,rings.finish.win,Pattern,Turntable,2400,2269,-20.9,-16.5,-2.4,1,2480,BLwusPauj69uzSlLtF79,GMUEi1VRIRy3LAuVw4eQ,4.17
-trio.finish.win.take1.mp3,1,trio.finish.win,trio.finish.win,Pattern,Trio,2400,2233,-20.2,-16.5,-1.6,2,2480,I9jenUwY6YyOz4oAusB8,ezjChfZtUwoEZjatn8qN,4.17
-trio.finish.win.take2.mp3,2,trio.finish.win,trio.finish.win,Pattern,Trio,2400,2019,-21.2,-16.5,-2.1,2,2480,c8VlXBggRBUf0vmaCnah,GMUEi1VRIRy3LAuVw4eQ,4.17
-unblock.finish.win.take1.mp3,1,unblock.finish.win,unblock.finish.win,Pattern,Gridlock,2400,2400,-16.5,-16.5,-3.2,1,2480,z3pPQvUuoiMRUOQvT2lt,ezjChfZtUwoEZjatn8qN,4.17
-unblock.finish.win.take2.mp3,2,unblock.finish.win,unblock.finish.win,Pattern,Gridlock,2400,2322,-16.5,-16.5,-3.4,1,2480,9SZlwyJudtvhpQq0uaYX,GMUEi1VRIRy3LAuVw4eQ,4.17
-untangle.finish.win.take1.mp3,1,untangle.finish.win,untangle.finish.win,Pattern,Untangle,2400,1994,-20.6,-16.5,-2.5,1,2480,sUT60uk1iQWs3JdJmOGw,ezjChfZtUwoEZjatn8qN,4.17
-untangle.finish.win.take2.mp3,2,untangle.finish.win,untangle.finish.win,Pattern,Untangle,2400,2400,-18.8,-16.5,-2.5,1,2480,c2m8GDvD0P3mH27zwvLK,GMUEi1VRIRy3LAuVw4eQ,4.17
-balltrack.finish.win.take1.mp3,1,balltrack.finish.win,balltrack.finish.win,Logic,Ball Tracker,2400,2400,-20.1,-16.5,-1.8,1,2480,qYzEmQDJ4mQRMCbEj3ns,3KwbGwk6udXW42Dbgrj8,4.17
-balltrack.finish.win.take2.mp3,2,balltrack.finish.win,balltrack.finish.win,Logic,Ball Tracker,2400,2362,-22.3,-16.5,-1.7,1,2480,wsIYLZLeOmKMoAyMfq8h,StC85DQIh7lRlZ7S6nzv,4.17
-bridges.finish.win.take1.mp3,1,bridges.finish.win,bridges.finish.win,Logic,Island Link,2400,2355,-18.9,-16.5,-2.5,1,2480,tgETI76tKB0gnUNVW5ra,3KwbGwk6udXW42Dbgrj8,4.17
-bridges.finish.win.take2.mp3,2,bridges.finish.win,bridges.finish.win,Logic,Island Link,2400,2320,-16.7,-16.5,-2.6,1,2480,zHlNrG38yQPv5RiZnFNX,StC85DQIh7lRlZ7S6nzv,4.17
-codebreaker.finish.win.take1.mp3,1,codebreaker.finish.win,codebreaker.finish.win,Logic,Codebreaker,2400,2274,-19.7,-16.5,-1.9,1,2480,zjUCdZ1GW4ZPvZbnmw9s,3KwbGwk6udXW42Dbgrj8,4.17
-codebreaker.finish.win.take2.mp3,2,codebreaker.finish.win,codebreaker.finish.win,Logic,Codebreaker,2400,2043,-23.1,-16.5,-2.0,1,2480,LoCOIWPL6SMuKbh0jMhh,StC85DQIh7lRlZ7S6nzv,4.17
-fences.finish.win.take1.mp3,1,fences.finish.win,fences.finish.win,Logic,Loopline,2400,2400,-20.4,-16.5,-2.6,1,2480,PHwD8ItG8TIKMoTenQJo,3KwbGwk6udXW42Dbgrj8,4.17
-fences.finish.win.take2.mp3,2,fences.finish.win,fences.finish.win,Logic,Loopline,2400,2480,-16.5,-16.5,-3.4,1,2480,x1BbWAQQ4a6cMr5f8EaI,StC85DQIh7lRlZ7S6nzv,4.17
-fillomino.finish.win.take1.mp3,1,fillomino.finish.win,fillomino.finish.win,Logic,Regions,2400,2006,-16.6,-16.5,-2.6,1,2480,Xt0IX95ubOWkd2ixBbBl,3KwbGwk6udXW42Dbgrj8,4.17
-fillomino.finish.win.take2.mp3,2,fillomino.finish.win,fillomino.finish.win,Logic,Regions,2400,2148,-18.0,-16.5,-2.6,1,2480,IZ168DDqgNCV4ma4jqUV,StC85DQIh7lRlZ7S6nzv,4.17
-flood.finish.win.take1.mp3,1,flood.finish.win,flood.finish.win,Logic,Colour Flood,2400,2352,-16.6,-16.5,-2.2,1,2480,XXc3xNs20AQRmyJzmDT6,3KwbGwk6udXW42Dbgrj8,4.17
-flood.finish.win.take2.mp3,2,flood.finish.win,flood.finish.win,Logic,Colour Flood,2400,2344,-16.5,-16.5,-2.4,1,2480,hRjbM5kqqwKBy6COAaf9,StC85DQIh7lRlZ7S6nzv,4.17
-lightup.finish.win.take1.mp3,1,lightup.finish.win,lightup.finish.win,Logic,Lamplighter,2400,2165,-25.7,-16.5,-1.9,1,2480,h3EI63AQmSm5Ezfqv8fF,3KwbGwk6udXW42Dbgrj8,4.17
-lightup.finish.win.take2.mp3,2,lightup.finish.win,lightup.finish.win,Logic,Lamplighter,2400,2154,-17.0,-16.5,-2.5,1,2480,pw9JpJkj4xc25wrHzrKH,StC85DQIh7lRlZ7S6nzv,4.17
-minesweeper.finish.win.take1.mp3,1,minesweeper.finish.win,minesweeper.finish.win,Logic,Minefield,2400,2248,-16.6,-16.5,-2.5,1,2480,6z00EILAVFcGJfk61qLq,3KwbGwk6udXW42Dbgrj8,4.17
-minesweeper.finish.win.take2.mp3,2,minesweeper.finish.win,minesweeper.finish.win,Logic,Minefield,2400,2197,-16.6,-16.5,-1.8,1,2480,3PQIfQ2OX309gkFhD97s,StC85DQIh7lRlZ7S6nzv,4.17
-nonogram.finish.win.take1.mp3,1,nonogram.finish.win,nonogram.finish.win,Logic,Mosaic,2400,2237,-24.5,-16.5,-2.6,2,2480,AWc5rhpIPeWJv24LSEuB,3KwbGwk6udXW42Dbgrj8,4.17
-nonogram.finish.win.take2.mp3,2,nonogram.finish.win,nonogram.finish.win,Logic,Mosaic,2400,1890,-20.1,-16.5,-2.4,1,2480,9L59mT19tjpkciNddMWO,StC85DQIh7lRlZ7S6nzv,4.17
-queens.finish.win.take1.mp3,1,queens.finish.win,queens.finish.win,Logic,Crowns,2400,2180,-20.3,-16.5,-1.9,1,2480,7AgGW3AN54zwtkbXugiy,3KwbGwk6udXW42Dbgrj8,4.17
-queens.finish.win.take2.mp3,2,queens.finish.win,queens.finish.win,Logic,Crowns,2400,2037,-18.7,-16.5,-2.6,1,2480,12EzRklQ1wwkHtwfC5do,StC85DQIh7lRlZ7S6nzv,4.17
-roundtrip.finish.win.take1.mp3,1,roundtrip.finish.win,roundtrip.finish.win,Logic,Round Trip,2400,1828,-22.5,-16.5,-2.3,3,2480,PWY3lyntqcvIba2st2cU,3KwbGwk6udXW42Dbgrj8,4.17
-roundtrip.finish.win.take2.mp3,2,roundtrip.finish.win,roundtrip.finish.win,Logic,Round Trip,2400,2103,-23.3,-16.5,-1.7,3,2480,WO3EBiFlngnVJOAyiR3I,StC85DQIh7lRlZ7S6nzv,4.17
-safe.finish.win.take1.mp3,1,safe.finish.win,safe.finish.win,Logic,Safe Cracker,2400,2125,-22.4,-16.5,-2.5,1,2480,v9Qu6vrFWp0MKA75fYGv,3KwbGwk6udXW42Dbgrj8,4.17
-safe.finish.win.take2.mp3,2,safe.finish.win,safe.finish.win,Logic,Safe Cracker,2400,2117,-19.9,-16.5,-1.7,1,2480,fkCJdKeuy9k9tuLszFbW,StC85DQIh7lRlZ7S6nzv,4.17
-shikaku.finish.win.take1.mp3,1,shikaku.finish.win,shikaku.finish.win,Logic,Shikaku,2400,1473,-16.5,-16.5,-2.0,1,2480,hiRof0L5extvrjYgziEw,3KwbGwk6udXW42Dbgrj8,4.17
-shikaku.finish.win.take2.mp3,2,shikaku.finish.win,shikaku.finish.win,Logic,Shikaku,2400,1830,-16.7,-16.5,-1.6,1,2480,ZYkKZafKzteeZhnMnTkG,StC85DQIh7lRlZ7S6nzv,4.17
-sudoku.finish.win.take1.mp3,1,sudoku.finish.win,sudoku.finish.win,Logic,Box Six,2400,2015,-27.8,-16.5,-1.4,2,2480,H6CKmu79lm6GZIoHRL4x,3KwbGwk6udXW42Dbgrj8,4.17
-sudoku.finish.win.take2.mp3,2,sudoku.finish.win,sudoku.finish.win,Logic,Box Six,2400,2125,-27.7,-16.5,-2.2,2,2480,oTeWJltfHaS16J7mF2j6,StC85DQIh7lRlZ7S6nzv,4.17
-tents.finish.win.take1.mp3,1,tents.finish.win,tents.finish.win,Logic,Tents and Trees,2400,1971,-16.5,-16.5,-2.4,1,2480,8eWJcdH2dZCrHmMC0XZ2,3KwbGwk6udXW42Dbgrj8,4.17
-tents.finish.win.take2.mp3,2,tents.finish.win,tents.finish.win,Logic,Tents and Trees,2400,2110,-16.7,-16.5,-2.3,1,2480,dxUFxMf9OgqAA1R8Diij,StC85DQIh7lRlZ7S6nzv,4.17
-tower.finish.win.take1.mp3,1,tower.finish.win,tower.finish.win,Logic,Hanoi,2400,2233,-17.8,-16.5,-2.3,1,2480,bNNMhzzkSnS2Bzo388Rj,3KwbGwk6udXW42Dbgrj8,4.17
-tower.finish.win.take2.mp3,2,tower.finish.win,tower.finish.win,Logic,Hanoi,2400,2348,-18.3,-16.5,-2.6,1,2480,zXHGJT0DijFIYhknGuxY,StC85DQIh7lRlZ7S6nzv,4.17
-trail.finish.win.take1.mp3,1,trail.finish.win,trail.finish.win,Logic,Trail,2400,2366,-16.7,-16.5,-2.6,1,2480,UR9Nj0TGsT59ian77ApS,3KwbGwk6udXW42Dbgrj8,4.17
-trail.finish.win.take2.mp3,2,trail.finish.win,trail.finish.win,Logic,Trail,2400,2159,-19.5,-16.5,-2.4,1,2480,xGT8OpdE3benWA0boKXe,StC85DQIh7lRlZ7S6nzv,4.17
-tubes.finish.win.take1.mp3,1,tubes.finish.win,tubes.finish.win,Logic,Polypotions,2400,2190,-20.1,-16.5,-2.5,1,2480,DL5KPnrYW2t6mECMHRgK,3KwbGwk6udXW42Dbgrj8,4.17
-tubes.finish.win.take2.mp3,2,tubes.finish.win,tubes.finish.win,Logic,Polypotions,2400,2205,-16.6,-16.5,-2.1,1,2480,i12eqdD8kbW7y0l6L9Ix,StC85DQIh7lRlZ7S6nzv,4.17
+file,take,sound,slots,category,name,target_ms,ms,lufs,target_lufs,true_peak,events,raw_ms,generation,session,credits,prompt
+shared.box.arrive.take1.mp3,1,shared.box.arrive,every <id>.box,Shared,arrive,600,600,-18.2,-17.1,-2.6,1,800,htZF2JLw5Vn1cHy113wj,gyTy4yybLN6w9ir4Nogj,1.33,first
+shared.box.arrive.take2.mp3,2,shared.box.arrive,every <id>.box,Shared,arrive,600,600,-17.1,-17.1,-1.6,1,800,qHRUFIIzPRX9xtjrVWRM,E4qNSjz5718NTMUMT5fF,1.33,first
+shared.box.count.take1.mp3,1,shared.box.count,(shared.box.count),Shared,count,700,631,-19.7,-17.1,-2.1,1,680,6vyY4jx9asRpffj6RHC7,EzdXprcmNiNR2KovC2Id,1.17,first
+shared.box.count.take2.mp3,2,shared.box.count,(shared.box.count),Shared,count,700,582,-20.3,-17.1,-2.1,1,680,8gth5GvHKR06fUyMLw7g,mQ5p7WahIYD07JjQpTPK,1.17,first
+shared.box.landWin.take1.mp3,1,shared.box.landWin,(shared.box.landWin),Shared,landWin,900,900,-16.5,-16.5,-1.9,1,1000,vLX1ta6Cjlo9ubmLcU6g,bVAtxeCuXxwcAc5ngzNu,1.67,first
+shared.box.landWin.take2.mp3,2,shared.box.landWin,(shared.box.landWin),Shared,landWin,900,900,-16.7,-16.5,-1.4,1,1000,6CRgqJhYSaoYME0QpCBf,EZEpsUVlmZkqnpcr4zVP,1.67,first
+shared.box.landLoss.take1.mp3,1,shared.box.landLoss,(shared.box.landLoss),Shared,landLoss,700,700,-18.7,-17.1,-2.5,1,800,rZemA3UBAF8qJREfmTtu,BSelqRAstn7Qvj0nPNjv,1.33,first
+shared.box.landLoss.take2.mp3,2,shared.box.landLoss,(shared.box.landLoss),Shared,landLoss,700,793,-17.1,-17.1,-5.4,1,800,PXafqVUXSZx4DOy75Isv,nzxIn8Q0YREwwLhUubNT,1.33,louder 2
+shared.box.continue.take1.mp3,1,shared.box.continue,(shared.box.continue),Shared,continue,220,220,-22.8,-22.7,-1.8,1,480,4jqenHTRn6bgWW09JXNI,Va2n6xjkFIhbeGFFl89y,1,first
+shared.box.continue.take2.mp3,2,shared.box.continue,(shared.box.continue),Shared,continue,220,220,-22.3,-22.7,-1.5,1,480,MzzWees511uDXIUWnYJm,wiMUofFl4AIYC73H7mna,1,first
+number.finish.win.take1.mp3,1,number.finish.win,"<id>.finish.win, 6 games",Number,Number win,2400,2217,-16.6,-16.5,-2.1,1,2480,r1u8m7T8i3PMkFKB1o17,LfqN4X9dUUt8cCxipnXx,4.17,first
+number.finish.win.take2.mp3,2,number.finish.win,"<id>.finish.win, 6 games",Number,Number win,2400,2300,-17.2,-16.5,-1.8,1,2480,IQvZZTHrc9ag9Z8qHi3X,GNHpk0VicfcqtN5K5NVf,4.17,first
+number.finish.loss.take1.mp3,1,number.finish.loss,"<id>.finish.loss, 6 games",Number,Number loss,2400,2039,-20.9,-16.5,-2.1,1,2480,cNH2kMTiTHFFJDfo5DOm,GNHpk0VicfcqtN5K5NVf,4.17,first
+number.finish.loss.take2.mp3,2,number.finish.loss,"<id>.finish.loss, 6 games",Number,Number loss,2400,2400,-16.6,-16.5,-2.1,1,2480,iM0pLI7ItpUeZlHIVj9W,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+speed.finish.win.take1.mp3,1,speed.finish.win,"<id>.finish.win, 8 games",Speed,Speed win,2400,2310,-16.6,-16.5,-2.1,1,2480,MHCsWDe1fCFal4QxRlp5,LfqN4X9dUUt8cCxipnXx,4.17,first
+speed.finish.win.take2.mp3,2,speed.finish.win,"<id>.finish.win, 8 games",Speed,Speed win,2400,2292,-16.6,-16.5,-2.0,1,2480,ENEG0xiAtAG7GneWin3u,GNHpk0VicfcqtN5K5NVf,4.17,first
+speed.finish.loss.take1.mp3,1,speed.finish.loss,"<id>.finish.loss, 8 games",Speed,Speed loss,2400,2400,-17.9,-16.5,-2.5,1,2480,hm29S3zzxbmNaeIyUwrO,LfqN4X9dUUt8cCxipnXx,4.17,first
+speed.finish.loss.take2.mp3,2,speed.finish.loss,"<id>.finish.loss, 8 games",Speed,Speed loss,2400,2364,-16.9,-16.5,-2.5,1,2480,v18f6fxRETq0tK33HlnE,GNHpk0VicfcqtN5K5NVf,4.17,first
+attention.finish.win.take1.mp3,1,attention.finish.win,"<id>.finish.win, 7 games",Attention,Attention win,2400,2214,-16.6,-16.5,-2.6,1,2480,f64Be3evPy5Wk5zJHRwo,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+attention.finish.win.take2.mp3,2,attention.finish.win,"<id>.finish.win, 7 games",Attention,Attention win,2400,2210,-16.6,-16.5,-2.5,1,2480,XR2zKtQ6495pxj3noEVK,OzcRf6i91s273BMpBuJS,4.17,louder 1
+attention.finish.loss.take1.mp3,1,attention.finish.loss,"<id>.finish.loss, 7 games",Attention,Attention loss,2400,2075,-19.0,-16.5,-2.6,1,2480,kaWChqfgIvxJQBiS6DFO,GNHpk0VicfcqtN5K5NVf,4.17,first
+attention.finish.loss.take2.mp3,2,attention.finish.loss,"<id>.finish.loss, 7 games",Attention,Attention loss,2400,2352,-16.5,-16.5,-7.7,1,2480,dkhot2l1iP7lKKgt3vqu,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+word.finish.win.take1.mp3,1,word.finish.win,"<id>.finish.win, 9 games",Word,Word win,2400,1408,-16.6,-16.5,-2.2,1,2480,2sRmDF6ejiT31S2oNhAR,LfqN4X9dUUt8cCxipnXx,4.17,first
+word.finish.win.take2.mp3,2,word.finish.win,"<id>.finish.win, 9 games",Word,Word win,2400,1502,-16.7,-16.5,-2.2,1,2480,J7BQYJ57G9PEe41tc47g,GNHpk0VicfcqtN5K5NVf,4.17,first
+word.finish.loss.take1.mp3,1,word.finish.loss,"<id>.finish.loss, 9 games",Word,Word loss,2400,2400,-16.5,-16.5,-2.7,1,2480,UKyG7F5I0IM7J3DBcyqa,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+word.finish.loss.take2.mp3,2,word.finish.loss,"<id>.finish.loss, 9 games",Word,Word loss,2400,2400,-16.5,-16.5,-2.7,1,2480,zAVCHPFQrPd9B0up8Gpu,OzcRf6i91s273BMpBuJS,4.17,louder 1
+pattern.finish.win.take1.mp3,1,pattern.finish.win,"<id>.finish.win, 12 games",Pattern,Pattern win,2400,2102,-16.7,-16.5,-2.3,1,2480,aVLFJGtl5hPM2YOwCjlQ,LfqN4X9dUUt8cCxipnXx,4.17,first
+pattern.finish.win.take2.mp3,2,pattern.finish.win,"<id>.finish.win, 12 games",Pattern,Pattern win,2400,2109,-17.9,-16.5,-2.2,1,2480,xPbYwG07GwpXefDZJ9yy,GNHpk0VicfcqtN5K5NVf,4.17,first
+pattern.finish.loss.take1.mp3,1,pattern.finish.loss,"<id>.finish.loss, 12 games",Pattern,Pattern loss,2400,2358,-16.5,-16.5,-2.5,1,2480,1TGImZrNKR2O4MwZeA5x,GNHpk0VicfcqtN5K5NVf,4.17,first
+pattern.finish.loss.take2.mp3,2,pattern.finish.loss,"<id>.finish.loss, 12 games",Pattern,Pattern loss,2400,2307,-16.6,-16.5,-2.5,1,2480,TRydWQiwSABsk4TgeBc3,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+logic.finish.win.take1.mp3,1,logic.finish.win,"<id>.finish.win, 18 games",Logic,Logic win,2400,2220,-16.6,-16.5,-2.0,1,2480,RNeq74z7IY8D4LnVeKeU,LfqN4X9dUUt8cCxipnXx,4.17,first
+logic.finish.win.take2.mp3,2,logic.finish.win,"<id>.finish.win, 18 games",Logic,Logic win,2400,2262,-16.7,-16.5,-2.0,1,2480,CBWtBDvgSOAUVIdX3Kwf,GNHpk0VicfcqtN5K5NVf,4.17,first
+logic.finish.loss.take1.mp3,1,logic.finish.loss,"<id>.finish.loss, 18 games",Logic,Logic loss,2400,2049,-21.7,-16.5,-1.5,1,2480,ckMpWFi3alfoLt4jkK9F,LfqN4X9dUUt8cCxipnXx,4.17,first
+logic.finish.loss.take2.mp3,2,logic.finish.loss,"<id>.finish.loss, 18 games",Logic,Logic loss,2400,2400,-17.7,-16.5,-1.3,1,2480,4neNXM1fMf466DgqD7Bj,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+joulz.finish.win.take1.mp3,1,joulz.finish.win,"<id>.finish.win, 5 games",Joulz,Joulz win,2400,2400,-16.5,-16.5,-2.0,1,2480,3VRYx6rTrtp5AlVtSGWp,LfqN4X9dUUt8cCxipnXx,4.17,first
+joulz.finish.win.take2.mp3,2,joulz.finish.win,"<id>.finish.win, 5 games",Joulz,Joulz win,2400,2325,-16.5,-16.5,-1.4,1,2480,hksGBNYaHT5hTl0LxZ9s,GNHpk0VicfcqtN5K5NVf,4.17,first
+joulz.finish.loss.take1.mp3,1,joulz.finish.loss,"<id>.finish.loss, 5 games",Joulz,Joulz loss,2400,2400,-16.5,-16.5,-4.2,1,2480,MyvVodNIS4yyvKQSkFuw,LfqN4X9dUUt8cCxipnXx,4.17,first
+joulz.finish.loss.take2.mp3,2,joulz.finish.loss,"<id>.finish.loss, 5 games",Joulz,Joulz loss,2400,2400,-16.5,-16.5,-3.8,1,2480,WU2xiKoxej2jTmRSiEvm,GNHpk0VicfcqtN5K5NVf,4.17,first
+retro.finish.win.take1.mp3,1,retro.finish.win,"<id>.finish.win, 12 games",Retro,Retro win,2400,2043,-19.0,-16.5,-2.4,1,2480,zToQGIqojxygdHVT08jK,LfqN4X9dUUt8cCxipnXx,4.17,first
+retro.finish.win.take2.mp3,2,retro.finish.win,"<id>.finish.win, 12 games",Retro,Retro win,2400,2343,-16.5,-16.5,-1.0,1,2480,2ebgj8mgLMGvnX5XseOp,GNHpk0VicfcqtN5K5NVf,4.17,first
+retro.finish.loss.take1.mp3,1,retro.finish.loss,"<id>.finish.loss, 12 games",Retro,Retro loss,2400,2400,-16.5,-16.5,-1.4,1,2480,0vDL572OTj2IbhbTO32W,LfqN4X9dUUt8cCxipnXx,4.17,first
+retro.finish.loss.take2.mp3,2,retro.finish.loss,"<id>.finish.loss, 12 games",Retro,Retro loss,2400,2400,-16.7,-16.5,-1.1,1,2480,4cgMQtnc6GUGW0kQVNCW,GNHpk0VicfcqtN5K5NVf,4.17,first
+sports.finish.win.take1.mp3,1,sports.finish.win,"<id>.finish.win, 12 games",Sports,Sports win,2400,1935,-16.7,-16.5,-1.8,1,2480,18ki5klXwMJQEidoIVwf,LfqN4X9dUUt8cCxipnXx,4.17,first
+sports.finish.win.take2.mp3,2,sports.finish.win,"<id>.finish.win, 12 games",Sports,Sports win,2400,2048,-16.6,-16.5,-1.7,1,2480,nbe8dSvZnoD5Iz114HhE,GNHpk0VicfcqtN5K5NVf,4.17,first
+sports.finish.loss.take1.mp3,1,sports.finish.loss,"<id>.finish.loss, 12 games",Sports,Sports loss,2400,2400,-20.4,-16.5,-2.3,1,2480,vwc48zDHbscmdIeQYaaF,LfqN4X9dUUt8cCxipnXx,4.17,first
+sports.finish.loss.take2.mp3,2,sports.finish.loss,"<id>.finish.loss, 12 games",Sports,Sports loss,2400,2395,-21.1,-16.5,-2.6,1,2480,LOclxfxjrMdDW9GdXYM4,GNHpk0VicfcqtN5K5NVf,4.17,first
+cards.finish.win.take1.mp3,1,cards.finish.win,"<id>.finish.win, 5 games",Cards & Board,Cards & Board win,2400,2037,-16.6,-16.5,-2.5,1,2480,AidjBIzaQBP0uebJ2a1S,OzcRf6i91s273BMpBuJS,4.17,louder 1
+cards.finish.win.take2.mp3,2,cards.finish.win,"<id>.finish.win, 5 games",Cards & Board,Cards & Board win,2400,2043,-16.7,-16.5,-2.4,1,2480,6oH79Q0i4z5Uy1ALltyw,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+cards.finish.loss.take1.mp3,1,cards.finish.loss,"<id>.finish.loss, 5 games",Cards & Board,Cards & Board loss,2400,2380,-16.6,-16.5,-1.1,1,2480,ghZsJS73c3OVrG7BUMfM,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+cards.finish.loss.take2.mp3,2,cards.finish.loss,"<id>.finish.loss, 5 games",Cards & Board,Cards & Board loss,2400,2400,-16.6,-16.5,-2.6,1,2480,0eOUPOj754mxHC7iLhuY,OzcRf6i91s273BMpBuJS,4.17,louder 1
+action.finish.win.take1.mp3,1,action.finish.win,"<id>.finish.win, 9 games",Action,Action win,2400,2200,-16.6,-16.5,-2.3,1,2480,0XTLoCdW7TnEix47cQxP,LfqN4X9dUUt8cCxipnXx,4.17,first
+action.finish.win.take2.mp3,2,action.finish.win,"<id>.finish.win, 9 games",Action,Action win,2400,2234,-16.6,-16.5,-2.4,1,2480,OTHxrXBMAUBbFIYU08Xf,GNHpk0VicfcqtN5K5NVf,4.17,first
+action.finish.loss.take1.mp3,1,action.finish.loss,"<id>.finish.loss, 9 games",Action,Action loss,2400,2190,-18.1,-16.5,-2.6,1,2480,KpMAg3vioAIXhDWpLg8l,LfqN4X9dUUt8cCxipnXx,4.17,first
+action.finish.loss.take2.mp3,2,action.finish.loss,"<id>.finish.loss, 9 games",Action,Action loss,2400,2257,-16.8,-16.5,-2.6,1,2480,xe0hLYuIIhrBBzLXFyMo,GNHpk0VicfcqtN5K5NVf,4.17,first
+strategy.finish.win.take1.mp3,1,strategy.finish.win,"<id>.finish.win, 5 games",Strategy,Strategy win,2400,2300,-16.7,-16.5,-2.2,1,2480,ziWQRDmUyvFziuqzUXZj,LfqN4X9dUUt8cCxipnXx,4.17,first
+strategy.finish.win.take2.mp3,2,strategy.finish.win,"<id>.finish.win, 5 games",Strategy,Strategy win,2400,2393,-16.5,-16.5,-2.0,1,2480,qnnnjN1zrYIxDnmx2VUn,GNHpk0VicfcqtN5K5NVf,4.17,first
+strategy.finish.loss.take1.mp3,1,strategy.finish.loss,"<id>.finish.loss, 5 games",Strategy,Strategy loss,2400,2348,-16.6,-16.5,-2.2,1,2480,iwKMA0foKoAOO3Yyy0Y4,LfqN4X9dUUt8cCxipnXx,4.17,first
+strategy.finish.loss.take2.mp3,2,strategy.finish.loss,"<id>.finish.loss, 5 games",Strategy,Strategy loss,2400,2292,-16.5,-16.5,-2.3,1,2480,CuzWBwAYF1dIHblDuN50,GNHpk0VicfcqtN5K5NVf,4.17,first
+storm.finish.win.take1.mp3,1,storm.finish.win,storm.finish.win,Joulz,The Storm,2400,2328,-16.5,-16.5,-2.2,1,2480,EMe1Jbe5Z5Nodtu1VmUd,OvSZHNHQhT3vcvyJeiFC,4.17,first
+storm.finish.win.take2.mp3,2,storm.finish.win,storm.finish.win,Joulz,The Storm,2400,2341,-16.6,-16.5,-2.2,1,2480,8SymkVh3f2dwJdqeqERx,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+chargebank.finish.win.take1.mp3,1,chargebank.finish.win,chargebank.finish.win,Joulz,Charge & Bank,2400,2400,-16.6,-16.5,-2.3,1,2480,5ms5ik4ah7dBhafY28lL,OvSZHNHQhT3vcvyJeiFC,4.17,first
+chargebank.finish.win.take2.mp3,2,chargebank.finish.win,chargebank.finish.win,Joulz,Charge & Bank,2400,2349,-17.8,-16.5,-2.2,1,2480,pQCqyU5Xnqb5xZOfhWhQ,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+circuit.finish.win.take1.mp3,1,circuit.finish.win,circuit.finish.win,Joulz,Circuit Duel,2400,2129,-18.9,-16.5,-2.3,1,2480,ozd615DfrRjODhJM7r2y,OvSZHNHQhT3vcvyJeiFC,4.17,first
+circuit.finish.win.take2.mp3,2,circuit.finish.win,circuit.finish.win,Joulz,Circuit Duel,2400,1990,-22.3,-16.5,-2.0,1,2480,tupmT0Oiy7At3FXwnVrS,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+divide.finish.win.take1.mp3,1,divide.finish.win,divide.finish.win,Joulz,The Divide,2400,2114,-16.7,-16.5,-1.4,1,2480,E8VrmF1Sgf2BAWTmPKpX,OvSZHNHQhT3vcvyJeiFC,4.17,first
+divide.finish.win.take2.mp3,2,divide.finish.win,divide.finish.win,Joulz,The Divide,2400,2096,-16.4,-16.5,-1.7,1,2480,TneF7u1DDMVaR0aetfdl,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+reactor.finish.win.take1.mp3,1,reactor.finish.win,reactor.finish.win,Joulz,The Reactor,2400,2400,-16.5,-16.5,-1.8,1,2480,v1TLH7AkmZJ34pKs4t76,OvSZHNHQhT3vcvyJeiFC,4.17,first
+reactor.finish.win.take2.mp3,2,reactor.finish.win,reactor.finish.win,Joulz,The Reactor,2400,2243,-16.7,-16.5,-2.6,1,2480,8UIhJYtbvrtLqWyWyzf5,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+bastion.finish.win.take1.mp3,1,bastion.finish.win,bastion.finish.win,Action,Iron Wall,2400,2027,-16.5,-16.5,-2.5,1,2480,KBFTH2ctfa4F8pTccRAO,OvSZHNHQhT3vcvyJeiFC,4.17,first
+bastion.finish.win.take2.mp3,2,bastion.finish.win,bastion.finish.win,Action,Iron Wall,2400,2040,-16.5,-16.5,-1.9,1,2480,fnZP649IiEB7SKK2Kxl2,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+orbit.finish.win.take1.mp3,1,orbit.finish.win,orbit.finish.win,Action,Orbit,2400,2364,-16.5,-16.5,-2.5,1,2480,ATjNIDVmLmkyTGUAXbqD,OvSZHNHQhT3vcvyJeiFC,4.17,first
+orbit.finish.win.take2.mp3,2,orbit.finish.win,orbit.finish.win,Action,Orbit,2400,2262,-16.5,-16.5,-2.4,1,2480,tZD7q46v3FluGXJTQBSU,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+swerve.finish.win.take1.mp3,1,swerve.finish.win,swerve.finish.win,Action,Swerve,2400,2315,-16.7,-16.5,-2.2,1,2480,hB84DOyiWNn8WUvV1sJ4,OvSZHNHQhT3vcvyJeiFC,4.17,first
+swerve.finish.win.take2.mp3,2,swerve.finish.win,swerve.finish.win,Action,Swerve,2400,2333,-16.6,-16.5,-1.0,1,2480,4BdfCc1eX3pNt4odgXMP,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+skyline.finish.win.take1.mp3,1,skyline.finish.win,skyline.finish.win,Action,High Rise,2400,2153,-16.6,-16.5,-1.6,1,2480,LWu2sZDc5ywU2nZtKdyt,OvSZHNHQhT3vcvyJeiFC,4.17,first
+skyline.finish.win.take2.mp3,2,skyline.finish.win,skyline.finish.win,Action,High Rise,2400,1967,-16.6,-16.5,-2.2,1,2480,7eaYISk2GMHw8UUeUKz7,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+vertigo.finish.win.take1.mp3,1,vertigo.finish.win,vertigo.finish.win,Action,Vertigo,2400,2329,-16.5,-16.5,-2.4,1,2480,kUqrdBdd181EVEICmMTx,OvSZHNHQhT3vcvyJeiFC,4.17,first
+vertigo.finish.win.take2.mp3,2,vertigo.finish.win,vertigo.finish.win,Action,Vertigo,2400,2398,-16.6,-16.5,-1.2,1,2480,CZqQ16MWAENVXNjZ832t,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+flip.finish.win.take1.mp3,1,flip.finish.win,flip.finish.win,Action,Roofbound,2400,2284,-16.6,-16.5,-2.5,1,2480,lc58dmdkxU6MIEzBksX6,OvSZHNHQhT3vcvyJeiFC,4.17,first
+flip.finish.win.take2.mp3,2,flip.finish.win,flip.finish.win,Action,Roofbound,2400,2135,-16.6,-16.5,-2.4,1,2480,MAwJlD63zcrfMycew71n,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+nightshift.finish.win.take1.mp3,1,nightshift.finish.win,nightshift.finish.win,Action,Night Shift,2400,2166,-16.7,-16.5,-2.3,1,2480,0vk0h6qf659UkOT9fKUP,OvSZHNHQhT3vcvyJeiFC,4.17,first
+nightshift.finish.win.take2.mp3,2,nightshift.finish.win,nightshift.finish.win,Action,Night Shift,2400,2386,-17.1,-16.5,-2.2,1,2480,B23Vi45GJZ7hyG4FVNZt,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+ricochet.finish.win.take1.mp3,1,ricochet.finish.win,ricochet.finish.win,Action,Moon Climb,2400,2061,-16.5,-16.5,-1.6,1,2480,Mj531Os9LtrOqedp4lH9,OvSZHNHQhT3vcvyJeiFC,4.17,first
+ricochet.finish.win.take2.mp3,2,ricochet.finish.win,ricochet.finish.win,Action,Moon Climb,2400,1999,-16.6,-16.5,-2.4,1,2480,mlopUVIJ8UnhMt0qTuq2,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+swing.finish.win.take1.mp3,1,swing.finish.win,swing.finish.win,Action,Grappler,2400,2218,-17.0,-16.5,-1.8,1,2480,zP2FrMaKhti7Pt66Re0b,OvSZHNHQhT3vcvyJeiFC,4.17,first
+swing.finish.win.take2.mp3,2,swing.finish.win,swing.finish.win,Action,Grappler,2400,2248,-19.1,-16.5,-2.0,1,2480,Gs8Gf9VcggTrAG0XxQv5,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+hover.finish.win.take1.mp3,1,hover.finish.win,hover.finish.win,Retro,Hover,2400,2328,-16.5,-16.5,-3.4,1,2480,zWdnxyFADHKpZkJSHRyo,OvSZHNHQhT3vcvyJeiFC,4.17,first
+hover.finish.win.take2.mp3,2,hover.finish.win,hover.finish.win,Retro,Hover,2400,2400,-16.5,-16.5,-4.1,1,2480,XMaLt8e5yVoGrHQzlHxV,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+breaker.finish.win.take1.mp3,1,breaker.finish.win,breaker.finish.win,Retro,Breaker,2400,2091,-16.5,-16.5,-1.0,1,2480,blEt6WNYIH0kDZfJTg2O,OvSZHNHQhT3vcvyJeiFC,4.17,first
+breaker.finish.win.take2.mp3,2,breaker.finish.win,breaker.finish.win,Retro,Breaker,2400,2281,-16.6,-16.5,-2.4,1,2480,q2MWlb3qp5wDDhFmlfZm,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+snake.finish.win.take1.mp3,1,snake.finish.win,snake.finish.win,Retro,Meteor,2400,2368,-16.6,-16.5,-2.3,1,2480,o5TZLXfpVDE3kE6XQwzB,OvSZHNHQhT3vcvyJeiFC,4.17,first
+snake.finish.win.take2.mp3,2,snake.finish.win,snake.finish.win,Retro,Meteor,2400,2292,-16.6,-16.5,-2.1,1,2480,nUYzUTjabVKTxfqQJnyc,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+blockfall.finish.win.take1.mp3,1,blockfall.finish.win,blockfall.finish.win,Retro,Blockzone,2400,2206,-16.5,-16.5,-2.7,1,2480,zzcrnSuv4lLaIscHyDoy,OvSZHNHQhT3vcvyJeiFC,4.17,first
+blockfall.finish.win.take2.mp3,2,blockfall.finish.win,blockfall.finish.win,Retro,Blockzone,2400,2266,-16.6,-16.5,-2.5,1,2480,LyVeWSRu46geLGpm4NK6,zpO7o4Ve5YjOO3h91Xxg,4.17,first
+goldrush.finish.win.take1.mp3,1,goldrush.finish.win,goldrush.finish.win,Retro,Gold Rush,2400,2294,-16.5,-16.5,-2.4,1,2480,X6s8kp3N3rI7oMOtHRmz,1kvW8IJxuk1obPgLPkLd,4.17,first
+goldrush.finish.win.take2.mp3,2,goldrush.finish.win,goldrush.finish.win,Retro,Gold Rush,2400,2400,-16.5,-16.5,-4.4,1,2480,jwq2pVATWsl06d1BrkJ4,wRhj79UdB1iSLiOHWEjr,4.17,first
+touchdown.finish.win.take1.mp3,1,touchdown.finish.win,touchdown.finish.win,Retro,Touchdown,2400,2295,-16.5,-16.5,-2.5,1,2480,khoPaRmSzpslgHio765O,1kvW8IJxuk1obPgLPkLd,4.17,first
+touchdown.finish.win.take2.mp3,2,touchdown.finish.win,touchdown.finish.win,Retro,Touchdown,2400,2235,-16.5,-16.5,-2.5,1,2480,UKsUohCFHnldw0CQpEDW,wRhj79UdB1iSLiOHWEjr,4.17,first
+beat.finish.win.take1.mp3,1,beat.finish.win,beat.finish.win,Retro,Tempo,2400,1696,-16.6,-16.5,-1.2,1,2480,M4fU4nyaqTYJv0aenMRu,1kvW8IJxuk1obPgLPkLd,4.17,first
+beat.finish.win.take2.mp3,2,beat.finish.win,beat.finish.win,Retro,Tempo,2400,1989,-16.5,-16.5,-1.8,1,2480,6uC0a0QlBZI7uYBv7Wym,wRhj79UdB1iSLiOHWEjr,4.17,first
+burst.finish.win.take1.mp3,1,burst.finish.win,burst.finish.win,Retro,Fission,2400,2145,-16.7,-16.5,-2.4,1,2480,rd0VPGhqVMpa7WsTGIUF,1kvW8IJxuk1obPgLPkLd,4.17,first
+burst.finish.win.take2.mp3,2,burst.finish.win,burst.finish.win,Retro,Fission,2400,2123,-16.6,-16.5,-2.0,1,2480,bOLPTQq5tPnEedHmUSjl,wRhj79UdB1iSLiOHWEjr,4.17,first
+cross.finish.win.take1.mp3,1,cross.finish.win,cross.finish.win,Retro,Spacewalk,2400,2294,-16.5,-16.5,-2.1,1,2480,NwJ71tpO4lriJG09QYWC,1kvW8IJxuk1obPgLPkLd,4.17,first
+cross.finish.win.take2.mp3,2,cross.finish.win,cross.finish.win,Retro,Spacewalk,2400,2061,-16.5,-16.5,-1.2,1,2480,yfnBVroSA8fBQ2gNwCge,wRhj79UdB1iSLiOHWEjr,4.17,first
+rally.finish.win.take1.mp3,1,rally.finish.win,rally.finish.win,Retro,Rally,2400,1926,-18.5,-16.5,-1.7,1,2480,zaAAchi8Wt7rq3tTvOGN,1kvW8IJxuk1obPgLPkLd,4.17,first
+rally.finish.win.take2.mp3,2,rally.finish.win,rally.finish.win,Retro,Rally,2400,1674,-22.2,-16.5,-2.0,1,2480,LWvj40h7vJ3R4o29L1Bp,wRhj79UdB1iSLiOHWEjr,4.17,first
+wavefront.finish.win.take1.mp3,1,wavefront.finish.win,wavefront.finish.win,Retro,Wavefront,2400,2334,-16.5,-16.5,-1.9,1,2480,zzV6HMpPgkLQjFTi88LB,1kvW8IJxuk1obPgLPkLd,4.17,first
+wavefront.finish.win.take2.mp3,2,wavefront.finish.win,wavefront.finish.win,Retro,Wavefront,2400,2353,-16.7,-16.5,-1.2,1,2480,UkEU2NcvQlgeMlveDD2L,wRhj79UdB1iSLiOHWEjr,4.17,first
+pinball.finish.win.take1.mp3,1,pinball.finish.win,pinball.finish.win,Retro,Pinball,2400,2378,-19.3,-16.5,-2.0,5,2480,vauKarYQtjfsnZaO1MEr,1kvW8IJxuk1obPgLPkLd,4.17,first
+pinball.finish.win.take2.mp3,2,pinball.finish.win,pinball.finish.win,Retro,Pinball,2400,2360,-21.0,-16.5,-1.9,2,2480,I4SYanTauW085bRXJibv,wRhj79UdB1iSLiOHWEjr,4.17,first
+bullseye.finish.win.take1.mp3,1,bullseye.finish.win,bullseye.finish.win,Sports,Flightpath,2400,1737,-17.0,-16.5,-1.9,2,2480,yT9XZnsWnkogJdkDCvXc,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+bullseye.finish.win.take2.mp3,2,bullseye.finish.win,bullseye.finish.win,Sports,Flightpath,2400,1820,-17.8,-16.5,-2.0,1,2480,E7nFq96nuhfkfgf0cNzl,OzcRf6i91s273BMpBuJS,4.17,louder 1
+bintoss.finish.win.take1.mp3,1,bintoss.finish.win,bintoss.finish.win,Sports,Swish,2400,2165,-18.2,-16.5,-1.0,1,2480,kHKWJbaaqq0k6V1fkCVd,1kvW8IJxuk1obPgLPkLd,4.17,first
+bintoss.finish.win.take2.mp3,2,bintoss.finish.win,bintoss.finish.win,Sports,Swish,2400,2370,-19.6,-16.5,-1.4,1,2480,vfCMEg8odpibHNfRvagE,wRhj79UdB1iSLiOHWEjr,4.17,first
+minigolf.finish.win.take1.mp3,1,minigolf.finish.win,minigolf.finish.win,Sports,Crazy Golf,2400,2400,-16.5,-16.5,-5.8,1,2480,awXUWBma7gqxVsYGeiid,fDMtGGyKx56XyegRcmFE,4.17,louder 3
+minigolf.finish.win.take2.mp3,2,minigolf.finish.win,minigolf.finish.win,Sports,Crazy Golf,2400,1676,-16.6,-16.5,-2.3,1,2480,qwp6TuImg1z25x0sh5K8,dZWdy08JTNi03EC89yVV,4.17,louder 2
+pool.finish.win.take1.mp3,1,pool.finish.win,pool.finish.win,Sports,Cue Ball,2400,1913,-18.7,-16.5,-2.2,1,2480,uHqx6mMFcHSP3C9DC2Ee,1kvW8IJxuk1obPgLPkLd,4.17,first
+pool.finish.win.take2.mp3,2,pool.finish.win,pool.finish.win,Sports,Cue Ball,2400,2013,-16.7,-16.5,-2.0,1,2480,sdSrD9MZORUynGseFxK7,wRhj79UdB1iSLiOHWEjr,4.17,first
+curling.finish.win.take1.mp3,1,curling.finish.win,curling.finish.win,Sports,Curl Champ,2400,2352,-16.5,-16.5,-4.2,1,2480,6jvBSJxMxmmY6b8EjkSt,aXy7tE5JCFDvtiIeJ1bk,4.17,louder 2
+curling.finish.win.take2.mp3,2,curling.finish.win,curling.finish.win,Sports,Curl Champ,2400,2382,-16.5,-16.5,-2.3,1,2480,cctESrUpbcKuGtHJICa5,dZWdy08JTNi03EC89yVV,4.17,louder 2
+homerun.finish.win.take1.mp3,1,homerun.finish.win,homerun.finish.win,Sports,Home Run,2400,2244,-16.5,-16.5,-2.5,1,2480,ecU59xYSxcI9oFGkdD0l,dZWdy08JTNi03EC89yVV,4.17,louder 2
+homerun.finish.win.take2.mp3,2,homerun.finish.win,homerun.finish.win,Sports,Home Run,2400,2005,-16.7,-16.5,-2.2,1,2480,ska3wjswCNvaoaECFwwO,aXy7tE5JCFDvtiIeJ1bk,4.17,louder 2
+freekick.finish.win.take1.mp3,1,freekick.finish.win,freekick.finish.win,Sports,Top Bins,2400,1972,-21.3,-16.5,-2.1,1,2480,pdUL7vVmdxYG0yriqsBV,1kvW8IJxuk1obPgLPkLd,4.17,first
+freekick.finish.win.take2.mp3,2,freekick.finish.win,freekick.finish.win,Sports,Top Bins,2400,2140,-21.5,-16.5,-2.5,1,2480,mJ8yNn44PCxaCNsqdtAm,wRhj79UdB1iSLiOHWEjr,4.17,first
+racing.finish.win.take1.mp3,1,racing.finish.win,racing.finish.win,Sports,Apex,2400,2375,-16.7,-16.5,-1.7,1,2480,tP0Y7O1A2Fa3rWTF1XSg,1kvW8IJxuk1obPgLPkLd,4.17,first
+racing.finish.win.take2.mp3,2,racing.finish.win,racing.finish.win,Sports,Apex,2400,2400,-16.6,-16.5,-2.0,1,2480,pbrkzS5uPkUjBJ0CbF6p,wRhj79UdB1iSLiOHWEjr,4.17,first
+alleyroll.finish.win.take1.mp3,1,alleyroll.finish.win,alleyroll.finish.win,Sports,Ringer,2400,2306,-16.6,-16.5,-2.0,1,2480,OoS6C98ZjW3CDodqeS0D,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+alleyroll.finish.win.take2.mp3,2,alleyroll.finish.win,alleyroll.finish.win,Sports,Ringer,2400,2338,-16.6,-16.5,-2.4,1,2480,oi45buXiIQs9lf61Cezu,OzcRf6i91s273BMpBuJS,4.17,louder 1
+downhill.finish.win.take1.mp3,1,downhill.finish.win,downhill.finish.win,Sports,Downhill,2400,2357,-16.5,-16.5,-1.0,1,2480,ziI7myWBXPJTdduVKNg1,1kvW8IJxuk1obPgLPkLd,4.17,first
+downhill.finish.win.take2.mp3,2,downhill.finish.win,downhill.finish.win,Sports,Downhill,2400,2365,-16.5,-16.5,-3.4,1,2480,1supXYOF6JmuvNYU5MHf,wRhj79UdB1iSLiOHWEjr,4.17,first
+slipstream.finish.win.take1.mp3,1,slipstream.finish.win,slipstream.finish.win,Sports,Slipstream,2400,2218,-18.4,-16.5,-1.4,1,2480,7EpDfOjrlNAQroqpKdMZ,hCneN0b3pJwoa9WQb0EM,4.17,first
+slipstream.finish.win.take2.mp3,2,slipstream.finish.win,slipstream.finish.win,Sports,Slipstream,2400,2040,-18.3,-16.5,-2.2,1,2480,JAopFEP9M6amX8wl3Ai2,MshOSPBAAmdlSnfLEEJK,4.17,first
+puckrush.finish.win.take1.mp3,1,puckrush.finish.win,puckrush.finish.win,Sports,Puck Rush,2400,1710,-21.9,-16.5,-2.3,1,2480,aAIJtUTj7v2DakfVDEQY,hCneN0b3pJwoa9WQb0EM,4.17,first
+puckrush.finish.win.take2.mp3,2,puckrush.finish.win,puckrush.finish.win,Sports,Puck Rush,2400,1506,-21.6,-16.5,-2.3,1,2480,HKxGoTQ7XDaKdtKQxX1C,MshOSPBAAmdlSnfLEEJK,4.17,first
+freecell.finish.win.take1.mp3,1,freecell.finish.win,freecell.finish.win,Cards & Board,Free Cell,2400,2400,-16.6,-16.5,-2.0,1,2480,v5lekdFMTnIsFeSzyF1x,aXy7tE5JCFDvtiIeJ1bk,4.17,louder 2
+freecell.finish.win.take2.mp3,2,freecell.finish.win,freecell.finish.win,Cards & Board,Free Cell,2400,2400,-16.6,-16.5,-2.4,1,2480,dR69t5Zdj7jsidaGEP4Q,dZWdy08JTNi03EC89yVV,4.17,louder 2
+mahjong.finish.win.take1.mp3,1,mahjong.finish.win,mahjong.finish.win,Cards & Board,Mahjong Solitaire,2400,2301,-16.5,-16.5,-1.4,1,2480,89vHBRls58ffWcRX6EUO,aXy7tE5JCFDvtiIeJ1bk,4.17,louder 2
+mahjong.finish.win.take2.mp3,2,mahjong.finish.win,mahjong.finish.win,Cards & Board,Mahjong Solitaire,2400,2268,-16.6,-16.5,-2.6,1,2480,MVDktmkRGd4ibFBTqpSA,dZWdy08JTNi03EC89yVV,4.17,louder 2
+tripeaks.finish.win.take1.mp3,1,tripeaks.finish.win,tripeaks.finish.win,Cards & Board,Summit,2400,2102,-16.6,-16.5,-2.8,1,2480,r4dsW9uKsOnNmDJ3GBGg,MshOSPBAAmdlSnfLEEJK,4.17,first
+tripeaks.finish.win.take2.mp3,2,tripeaks.finish.win,tripeaks.finish.win,Cards & Board,Summit,2400,2374,-16.5,-16.5,-4.4,1,2480,vp8W6prwUn1zdEr0dL7a,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+fivehands.finish.win.take1.mp3,1,fivehands.finish.win,fivehands.finish.win,Cards & Board,Five Hands,2400,2371,-16.6,-16.5,-2.3,1,2480,nL3XWM6rVEQdlZ1WYZn5,xNZ6DHUHY5i3SjKHx6Fs,4.17,louder 1
+fivehands.finish.win.take2.mp3,2,fivehands.finish.win,fivehands.finish.win,Cards & Board,Five Hands,2400,2293,-16.6,-16.5,-2.2,1,2480,wWvaLsG3mTefi3qSGEr1,OzcRf6i91s273BMpBuJS,4.17,louder 1
+rummy.finish.win.take1.mp3,1,rummy.finish.win,rummy.finish.win,Cards & Board,Rummy Rush,2400,1517,-21.4,-16.5,-2.4,1,2480,2snS074K4uSk3Bn9UvNP,hCneN0b3pJwoa9WQb0EM,4.17,first
+rummy.finish.win.take2.mp3,2,rummy.finish.win,rummy.finish.win,Cards & Board,Rummy Rush,2400,2294,-16.5,-16.5,-2.3,1,2480,9gDCbCVJH0XrXANhDrRE,aXy7tE5JCFDvtiIeJ1bk,4.17,louder 2
+matchup.finish.win.take1.mp3,1,matchup.finish.win,matchup.finish.win,Strategy,Gemstone,2400,2184,-18.0,-16.5,-1.5,1,2480,lC1PB0AMjcLtNt5ICsu4,hCneN0b3pJwoa9WQb0EM,4.17,first
+matchup.finish.win.take2.mp3,2,matchup.finish.win,matchup.finish.win,Strategy,Gemstone,2400,2328,-17.8,-16.5,-2.2,1,2480,TaKkN1Et10zJ6eUcqKvt,MshOSPBAAmdlSnfLEEJK,4.17,first
+bubble.finish.win.take1.mp3,1,bubble.finish.win,bubble.finish.win,Strategy,Coral Pop,2400,2316,-16.6,-16.5,-2.6,1,2480,giYAgoD0xJe6DPDNuaRu,hCneN0b3pJwoa9WQb0EM,4.17,first
+bubble.finish.win.take2.mp3,2,bubble.finish.win,bubble.finish.win,Strategy,Coral Pop,2400,2188,-16.6,-16.5,-2.6,1,2480,NluwiGYZAJkdUWB67mCF,MshOSPBAAmdlSnfLEEJK,4.17,first
+inkbridge.finish.win.take1.mp3,1,inkbridge.finish.win,inkbridge.finish.win,Strategy,Rainbow Bridge,2400,2359,-16.5,-16.5,-2.7,1,2480,ZViijRmGq8GC2b2W5Yex,hCneN0b3pJwoa9WQb0EM,4.17,first
+inkbridge.finish.win.take2.mp3,2,inkbridge.finish.win,inkbridge.finish.win,Strategy,Rainbow Bridge,2400,2321,-16.5,-16.5,-2.1,1,2480,a1Nuspg62mgf8yOj7in0,MshOSPBAAmdlSnfLEEJK,4.17,first
+outpost.finish.win.take1.mp3,1,outpost.finish.win,outpost.finish.win,Strategy,Outpost,2400,2200,-16.7,-16.5,-2.2,1,2480,REp1tlEnpiBpBe6hWP8H,hCneN0b3pJwoa9WQb0EM,4.17,first
+outpost.finish.win.take2.mp3,2,outpost.finish.win,outpost.finish.win,Strategy,Outpost,2400,2274,-16.6,-16.5,-2.0,1,2480,UQpRJrrYTJougxH6Gktl,MshOSPBAAmdlSnfLEEJK,4.17,first
+tilt.finish.win.take1.mp3,1,tilt.finish.win,tilt.finish.win,Strategy,Tilt,2400,1841,-21.0,-16.5,-2.1,4,2480,t0BxqiTUTYPwfZF7DSZd,hCneN0b3pJwoa9WQb0EM,4.17,first
+tilt.finish.win.take2.mp3,2,tilt.finish.win,tilt.finish.win,Strategy,Tilt,2400,2146,-16.7,-16.5,-1.0,1,2480,UWbFXAeqCzZUlBKwhkIy,SrHLVdmSdPfBFffNBmLQ,4.17,louder 1
+balance.finish.win.take1.mp3,1,balance.finish.win,balance.finish.win,Number,Counterweight,2400,2172,-19.4,-16.5,-1.6,2,2480,Aow4r96l7za10I8irpso,hCneN0b3pJwoa9WQb0EM,4.17,first
+balance.finish.win.take2.mp3,2,balance.finish.win,balance.finish.win,Number,Counterweight,2400,2036,-19.2,-16.5,-1.8,2,2480,mA3aNgtSUlE0nMWytEYh,MshOSPBAAmdlSnfLEEJK,4.17,first
+checkout.finish.win.take1.mp3,1,checkout.finish.win,checkout.finish.win,Number,Checkout,2400,1533,-21.1,-16.5,-2.2,1,2480,Qc0gGBVyNGnw4aYmeMOC,hCneN0b3pJwoa9WQb0EM,4.17,first
+checkout.finish.win.take2.mp3,2,checkout.finish.win,checkout.finish.win,Number,Checkout,2400,1904,-22.3,-16.5,-2.5,2,2480,43IdIcrOH3MqO9YUUo7P,MshOSPBAAmdlSnfLEEJK,4.17,first
+kakuro.finish.win.take1.mp3,1,kakuro.finish.win,kakuro.finish.win,Number,Kakuro,2400,1776,-17.8,-16.5,-2.6,1,2480,UQiYYpM2lDQoM0u8UZsK,hCneN0b3pJwoa9WQb0EM,4.17,first
+kakuro.finish.win.take2.mp3,2,kakuro.finish.win,kakuro.finish.win,Number,Kakuro,2400,1805,-17.8,-16.5,-2.3,1,2480,FRVXRvHtHQvVrYoxUddF,MshOSPBAAmdlSnfLEEJK,4.17,first
+numline.finish.win.take1.mp3,1,numline.finish.win,numline.finish.win,Number,Ballpark,2400,2363,-21.3,-16.5,-1.6,2,2480,cnXaUsZtQnoSYatKCOjt,hCneN0b3pJwoa9WQb0EM,4.17,first
+numline.finish.win.take2.mp3,2,numline.finish.win,numline.finish.win,Number,Ballpark,2400,2400,-21.8,-16.5,-1.8,2,2480,YwzyIH12I92miUprxC78,MshOSPBAAmdlSnfLEEJK,4.17,first
+numpyramid.finish.win.take1.mp3,1,numpyramid.finish.win,numpyramid.finish.win,Number,Integer Pyramid,2400,1913,-20.9,-16.5,-2.6,1,2480,9zoCxT1VJ33hNt2u9KwP,MshOSPBAAmdlSnfLEEJK,4.17,first
+numpyramid.finish.win.take2.mp3,2,numpyramid.finish.win,numpyramid.finish.win,Number,Integer Pyramid,2400,2322,-16.5,-16.5,-2.6,1,2480,r8IVMnh2BhfZi1daDJzH,SrHLVdmSdPfBFffNBmLQ,4.17,louder 1
+target.finish.win.take1.mp3,1,target.finish.win,target.finish.win,Number,Exact,2400,2381,-22.3,-16.5,-2.3,5,2480,AtLKnRMtpgoLVJd9lEIl,hCneN0b3pJwoa9WQb0EM,4.17,first
+target.finish.win.take2.mp3,2,target.finish.win,target.finish.win,Number,Exact,2400,2243,-22.1,-16.5,-1.4,3,2480,oJPAeT9D3FY09JSYLvyp,MshOSPBAAmdlSnfLEEJK,4.17,first
+whack.finish.win.take1.mp3,1,whack.finish.win,whack.finish.win,Speed,Bonk,2400,2060,-16.7,-16.5,-2.4,1,2480,PQKhE921MAw4elS8kfwV,bcSKWwDdd89YZGJfpYfi,4.17,first
+whack.finish.win.take2.mp3,2,whack.finish.win,whack.finish.win,Speed,Bonk,2400,2070,-16.6,-16.5,-2.5,1,2480,UbBjZJd1dnxzsBwUhNRR,mDgDxp4jZpUIzswUCMs4,4.17,first
+numhunt.finish.win.take1.mp3,1,numhunt.finish.win,numhunt.finish.win,Speed,Ascend,2400,1558,-19.6,-16.5,-2.0,1,2480,hs9BnKWw8T4KEPRoedjF,bcSKWwDdd89YZGJfpYfi,4.17,first
+numhunt.finish.win.take2.mp3,2,numhunt.finish.win,numhunt.finish.win,Speed,Ascend,2400,2370,-21.2,-16.5,-2.4,5,2480,FUUWdxQRDbraSJ5U3XNb,mDgDxp4jZpUIzswUCMs4,4.17,first
+chain.finish.win.take1.mp3,1,chain.finish.win,chain.finish.win,Speed,Don’t Break the Chain,2400,2298,-18.2,-16.5,-1.6,1,2480,22YCD8D8hQZ10hDZJ8JO,bcSKWwDdd89YZGJfpYfi,4.17,first
+chain.finish.win.take2.mp3,2,chain.finish.win,chain.finish.win,Speed,Don’t Break the Chain,2400,2201,-17.6,-16.5,-1.0,2,2480,Mn8uhCWb0axCibNz1sru,mDgDxp4jZpUIzswUCMs4,4.17,first
+clayshoot.finish.win.take1.mp3,1,clayshoot.finish.win,clayshoot.finish.win,Speed,Pull!,2400,1708,-17.0,-16.5,-2.1,1,2480,IuisXGc3VvNbFiixFDIJ,bcSKWwDdd89YZGJfpYfi,4.17,first
+clayshoot.finish.win.take2.mp3,2,clayshoot.finish.win,clayshoot.finish.win,Speed,Pull!,2400,1678,-19.9,-16.5,-2.4,1,2480,QC73rIMXI5b71zgd4O1x,mDgDxp4jZpUIzswUCMs4,4.17,first
+tendrop.finish.win.take1.mp3,1,tendrop.finish.win,tendrop.finish.win,Speed,Tenfall,2400,1810,-19.3,-16.5,-2.6,1,2480,x1eagUD4mvdpCnReOBn6,bcSKWwDdd89YZGJfpYfi,4.17,first
+tendrop.finish.win.take2.mp3,2,tendrop.finish.win,tendrop.finish.win,Speed,Tenfall,2400,2098,-18.7,-16.5,-2.1,1,2480,aKhncmlUdSGSGoeV4feu,mDgDxp4jZpUIzswUCMs4,4.17,first
+snap.finish.win.take1.mp3,1,snap.finish.win,snap.finish.win,Speed,Snap,2400,1697,-18.0,-16.5,-2.2,1,2480,dDOjTkp4r6dzeqbry6Ds,bcSKWwDdd89YZGJfpYfi,4.17,first
+snap.finish.win.take2.mp3,2,snap.finish.win,snap.finish.win,Speed,Snap,2400,1732,-18.0,-16.5,-2.2,1,2480,Zv7COGBtfweUxXlyL5XZ,mDgDxp4jZpUIzswUCMs4,4.17,first
+sprint.finish.win.take1.mp3,1,sprint.finish.win,sprint.finish.win,Speed,Hundred Metres,2400,2075,-16.7,-16.5,-1.4,1,2480,mLG4gwTU431ZzW5p8dBA,bcSKWwDdd89YZGJfpYfi,4.17,first
+sprint.finish.win.take2.mp3,2,sprint.finish.win,sprint.finish.win,Speed,Hundred Metres,2400,2042,-16.7,-16.5,-1.7,1,2480,E0ZwZozQJSJxW0Oo5NWT,mDgDxp4jZpUIzswUCMs4,4.17,first
+truecolours.finish.win.take1.mp3,1,truecolours.finish.win,truecolours.finish.win,Speed,True Colours,2400,1928,-21.7,-16.5,-1.8,6,2480,DWxb7AuWM0PVPaSopmwC,bcSKWwDdd89YZGJfpYfi,4.17,first
+truecolours.finish.win.take2.mp3,2,truecolours.finish.win,truecolours.finish.win,Speed,True Colours,2400,1576,-20.7,-16.5,-1.0,4,2480,VsNuMjnSt6Xb3EIPWCFF,mDgDxp4jZpUIzswUCMs4,4.17,first
+spotdiff.finish.win.take1.mp3,1,spotdiff.finish.win,spotdiff.finish.win,Attention,Double Take,2400,2183,-16.6,-16.5,-2.2,1,2480,job1LgbRfcdjiI5wseF7,bcSKWwDdd89YZGJfpYfi,4.17,first
+spotdiff.finish.win.take2.mp3,2,spotdiff.finish.win,spotdiff.finish.win,Attention,Double Take,2400,2188,-16.6,-16.5,-1.0,1,2480,21sdnn871PSBkasaXs0D,mDgDxp4jZpUIzswUCMs4,4.17,first
+pairmatch.finish.win.take1.mp3,1,pairmatch.finish.win,pairmatch.finish.win,Attention,Matchmaker,2400,1728,-17.9,-16.5,-2.5,1,2480,feFTw5PiNElrgPFNeUey,bcSKWwDdd89YZGJfpYfi,4.17,first
+pairmatch.finish.win.take2.mp3,2,pairmatch.finish.win,pairmatch.finish.win,Attention,Matchmaker,2400,2259,-21.3,-16.5,-1.9,2,2480,PWXKcG7CKUCWBZrh537a,mDgDxp4jZpUIzswUCMs4,4.17,first
+commonground.finish.win.take1.mp3,1,commonground.finish.win,commonground.finish.win,Attention,Common Ground,2400,2143,-21.3,-16.5,-1.8,1,2480,AZE8bU8rXX4Asuaw1ZQI,bcSKWwDdd89YZGJfpYfi,4.17,first
+commonground.finish.win.take2.mp3,2,commonground.finish.win,commonground.finish.win,Attention,Common Ground,2400,2096,-16.7,-16.5,-1.6,1,2480,OSbJME217qoFGl82ePYq,mDgDxp4jZpUIzswUCMs4,4.17,first
+cups.finish.win.take1.mp3,1,cups.finish.win,cups.finish.win,Attention,Three Cups,2400,1766,-19.4,-16.5,-2.3,1,2480,vGvJwQwfJy1ZyBhFs63h,bcSKWwDdd89YZGJfpYfi,4.17,first
+cups.finish.win.take2.mp3,2,cups.finish.win,cups.finish.win,Attention,Three Cups,2400,1362,-19.5,-16.5,-2.3,1,2480,xzDdFum9I1HZlFbQ0Or4,mDgDxp4jZpUIzswUCMs4,4.17,first
+landing.finish.win.take1.mp3,1,landing.finish.win,landing.finish.win,Attention,Landing Lights,2400,2457,-17.2,-16.5,-2.3,1,2480,aiRNGnYxKpOkfbaEarO9,bcSKWwDdd89YZGJfpYfi,4.17,first
+landing.finish.win.take2.mp3,2,landing.finish.win,landing.finish.win,Attention,Landing Lights,2400,2400,-16.5,-16.5,-2.0,1,2480,L50swrTlj8v3xHMyeR6w,mDgDxp4jZpUIzswUCMs4,4.17,first
+maze.finish.win.take1.mp3,1,maze.finish.win,maze.finish.win,Attention,Labyrinth,2400,2202,-16.7,-16.5,-2.6,1,2480,SAYbWcbehwueYtEfahD7,bcSKWwDdd89YZGJfpYfi,4.17,first
+maze.finish.win.take2.mp3,2,maze.finish.win,maze.finish.win,Attention,Labyrinth,2400,2276,-16.6,-16.5,-2.6,1,2480,6XcrOCSFlWPoRGQkh0D0,mDgDxp4jZpUIzswUCMs4,4.17,first
+bomb.finish.win.take1.mp3,1,bomb.finish.win,bomb.finish.win,Attention,Bomb Defusal,2400,2233,-16.7,-16.5,-2.6,1,2480,Rd6KD7FXcsmXmvJMie12,bcSKWwDdd89YZGJfpYfi,4.17,first
+bomb.finish.win.take2.mp3,2,bomb.finish.win,bomb.finish.win,Attention,Bomb Defusal,2400,2277,-17.4,-16.5,-1.1,1,2480,oYKy9R13x5W1vUPkhxPE,mDgDxp4jZpUIzswUCMs4,4.17,first
+wordslide.finish.win.take1.mp3,1,wordslide.finish.win,wordslide.finish.win,Word,Slider,2400,1940,-18.6,-16.5,-1.8,1,2480,FubRRwd20PGNjjTyCLrA,bcSKWwDdd89YZGJfpYfi,4.17,first
+wordslide.finish.win.take2.mp3,2,wordslide.finish.win,wordslide.finish.win,Word,Slider,2400,1861,-17.0,-16.5,-1.6,1,2480,YsuYz6a9MEaqTuODveh0,mDgDxp4jZpUIzswUCMs4,4.17,first
+strikeout.finish.win.take1.mp3,1,strikeout.finish.win,strikeout.finish.win,Word,Strikeout,2400,1972,-21.3,-16.5,-2.4,1,2480,BbiWw2Fz2AbWZ4qK2doW,bcSKWwDdd89YZGJfpYfi,4.17,first
+strikeout.finish.win.take2.mp3,2,strikeout.finish.win,strikeout.finish.win,Word,Strikeout,2400,2024,-17.7,-16.5,-2.5,1,2480,KGdagvf3hKGu0qILtjwq,mDgDxp4jZpUIzswUCMs4,4.17,first
+swapword.finish.win.take1.mp3,1,swapword.finish.win,swapword.finish.win,Word,Swapword,2400,2039,-16.6,-16.5,-2.3,1,2480,bDNLvbQxGp3JepR5XhxK,bcSKWwDdd89YZGJfpYfi,4.17,first
+swapword.finish.win.take2.mp3,2,swapword.finish.win,swapword.finish.win,Word,Swapword,2400,2085,-16.7,-16.5,-1.5,1,2480,NsodN7K0pc4BorY400wg,mDgDxp4jZpUIzswUCMs4,4.17,first
+tilegrid.finish.win.take1.mp3,1,tilegrid.finish.win,tilegrid.finish.win,Word,Interlock,2400,2297,-20.2,-16.5,-1.7,2,2480,R7TtBPgyMMv6n1bVSNdh,ezjChfZtUwoEZjatn8qN,4.17,first
+tilegrid.finish.win.take2.mp3,2,tilegrid.finish.win,tilegrid.finish.win,Word,Interlock,2400,2266,-21.9,-16.5,-2.3,2,2480,uRf0uHdFrmlIYvmDzF7J,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+wordhunt.finish.win.take1.mp3,1,wordhunt.finish.win,wordhunt.finish.win,Word,Forage,2400,1890,-18.9,-16.5,-2.3,1,2480,rReDdyrCqCQ0XoQCUbMB,ezjChfZtUwoEZjatn8qN,4.17,first
+wordhunt.finish.win.take2.mp3,2,wordhunt.finish.win,wordhunt.finish.win,Word,Forage,2400,1921,-16.7,-16.5,-2.4,1,2480,oPpCzM1zdw2iL2vfCLBL,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+wordsearch.finish.win.take1.mp3,1,wordsearch.finish.win,wordsearch.finish.win,Word,Lookout,2400,2047,-16.6,-16.5,-2.4,1,2480,eCPrzxy8SJ1YcMl9wrUA,ezjChfZtUwoEZjatn8qN,4.17,first
+wordsearch.finish.win.take2.mp3,2,wordsearch.finish.win,wordsearch.finish.win,Word,Lookout,2400,2141,-16.7,-16.5,-2.3,1,2480,vmigKSf3U2QD8Vz8C2q6,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+letterwheel.finish.win.take1.mp3,1,letterwheel.finish.win,letterwheel.finish.win,Word,Roundabout,2400,2294,-16.5,-16.5,-1.8,1,2480,hEXpG9pYEj96QJN3N0xP,SrHLVdmSdPfBFffNBmLQ,4.17,louder 1
+letterwheel.finish.win.take2.mp3,2,letterwheel.finish.win,letterwheel.finish.win,Word,Roundabout,2400,2195,-16.6,-16.5,-2.2,1,2480,vZNmQ1WW07tySxqY3n8f,OzcRf6i91s273BMpBuJS,4.17,louder 1
+wordsmith.finish.win.take1.mp3,1,wordsmith.finish.win,wordsmith.finish.win,Word,Nucleus,2400,1621,-16.6,-16.5,-2.1,1,2480,95a8JZ37atu7UVw0Qpld,ezjChfZtUwoEZjatn8qN,4.17,first
+wordsmith.finish.win.take2.mp3,2,wordsmith.finish.win,wordsmith.finish.win,Word,Nucleus,2400,1819,-17.8,-16.5,-2.0,1,2480,4UlHAmCawOFAsHfJCZ6T,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+wordthief.finish.win.take1.mp3,1,wordthief.finish.win,wordthief.finish.win,Word,Word Thief,2400,2102,-22.5,-16.5,-2.0,3,2480,pXmSSpqzGHx4ubMf01bD,ezjChfZtUwoEZjatn8qN,4.17,first
+wordthief.finish.win.take2.mp3,2,wordthief.finish.win,wordthief.finish.win,Word,Word Thief,2400,2131,-21.1,-16.5,-1.9,2,2480,yLjxr6t3lYVnlFRFPXPk,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+blockparty.finish.win.take1.mp3,1,blockparty.finish.win,blockparty.finish.win,Pattern,Tessellate,2400,2196,-16.7,-16.5,-2.4,1,2480,NXRivB1NyZD1PnKAAqQA,ezjChfZtUwoEZjatn8qN,4.17,first
+blockparty.finish.win.take2.mp3,2,blockparty.finish.win,blockparty.finish.win,Pattern,Tessellate,2400,1640,-19.7,-16.5,-2.1,1,2480,C98XZf8HhPu9OUhetOXq,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+blueprint.finish.win.take1.mp3,1,blueprint.finish.win,blueprint.finish.win,Pattern,Blueprint,2400,2222,-16.6,-16.5,-2.4,1,2480,mzNFu3KssQ4svGapWapV,OzcRf6i91s273BMpBuJS,4.17,louder 1
+blueprint.finish.win.take2.mp3,2,blueprint.finish.win,blueprint.finish.win,Pattern,Blueprint,2400,2194,-16.7,-16.5,-2.2,1,2480,2o8tK96wDsQ8GzDVJfGw,SrHLVdmSdPfBFffNBmLQ,4.17,louder 1
+flow.finish.win.take1.mp3,1,flow.finish.win,flow.finish.win,Pattern,Chroma Lines,2400,2352,-16.7,-16.5,-1.7,3,2480,uT4R9OwttPHOCekgAxt4,ezjChfZtUwoEZjatn8qN,4.17,first
+flow.finish.win.take2.mp3,2,flow.finish.win,flow.finish.win,Pattern,Chroma Lines,2400,2400,-19.2,-16.5,-2.0,4,2480,c7UC1CELOTis8M0FnThG,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+gravity.finish.win.take1.mp3,1,gravity.finish.win,gravity.finish.win,Pattern,Topsy-Turvy,2400,2200,-18.4,-16.5,-2.5,1,2480,YsU8SImVmvrnNlOY8wMO,ezjChfZtUwoEZjatn8qN,4.17,first
+gravity.finish.win.take2.mp3,2,gravity.finish.win,gravity.finish.win,Pattern,Topsy-Turvy,2400,2232,-18.2,-16.5,-2.3,1,2480,IFdhAvNTGKa4Uoh8IbRg,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+iceslide.finish.win.take1.mp3,1,iceslide.finish.win,iceslide.finish.win,Pattern,Skid,2400,2240,-21.9,-16.5,-2.1,1,2480,pxZcuBuabWfMmDEhWHVc,ezjChfZtUwoEZjatn8qN,4.17,first
+iceslide.finish.win.take2.mp3,2,iceslide.finish.win,iceslide.finish.win,Pattern,Skid,2400,2322,-19.7,-16.5,-1.8,1,2480,ltN7ItMlCnbowL8xZcAM,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+laser.finish.win.take1.mp3,1,laser.finish.win,laser.finish.win,Pattern,Lightbender,2400,1921,-16.7,-16.5,-2.1,1,2480,I6KUe2pz1ZXxhTvmaB45,ezjChfZtUwoEZjatn8qN,4.17,first
+laser.finish.win.take2.mp3,2,laser.finish.win,laser.finish.win,Pattern,Lightbender,2400,2039,-16.5,-16.5,-1.7,1,2480,Qp94fgloe6gZyRPdQl42,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+pipes.finish.win.take1.mp3,1,pipes.finish.win,pipes.finish.win,Pattern,Pipeline,2400,2400,-20.4,-16.5,-2.5,1,2480,0gfMKRVBjxTAV7oDPP4A,ezjChfZtUwoEZjatn8qN,4.17,first
+pipes.finish.win.take2.mp3,2,pipes.finish.win,pipes.finish.win,Pattern,Pipeline,2400,2400,-16.6,-16.5,-1.4,1,2480,JQixWIvmRNG9bAzXzNPF,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+push.finish.win.take1.mp3,1,push.finish.win,push.finish.win,Pattern,Heave,2400,2213,-16.7,-16.5,-2.1,2,2480,mvsw7cGbjCRlxXr5gSal,ezjChfZtUwoEZjatn8qN,4.17,first
+push.finish.win.take2.mp3,2,push.finish.win,push.finish.win,Pattern,Heave,2400,2075,-17.8,-16.5,-2.4,1,2480,MfAwgauQdtu7o7e6f33P,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+rings.finish.win.take1.mp3,1,rings.finish.win,rings.finish.win,Pattern,Turntable,2400,2230,-17.9,-16.5,-2.2,1,2480,aOFZBjg2RbGrR9E18uwH,ezjChfZtUwoEZjatn8qN,0,first
+rings.finish.win.take2.mp3,2,rings.finish.win,rings.finish.win,Pattern,Turntable,2400,2269,-20.9,-16.5,-2.4,1,2480,BLwusPauj69uzSlLtF79,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+trio.finish.win.take1.mp3,1,trio.finish.win,trio.finish.win,Pattern,Trio,2400,2233,-20.2,-16.5,-1.6,2,2480,I9jenUwY6YyOz4oAusB8,ezjChfZtUwoEZjatn8qN,4.17,first
+trio.finish.win.take2.mp3,2,trio.finish.win,trio.finish.win,Pattern,Trio,2400,2019,-21.2,-16.5,-2.1,2,2480,c8VlXBggRBUf0vmaCnah,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+unblock.finish.win.take1.mp3,1,unblock.finish.win,unblock.finish.win,Pattern,Gridlock,2400,2400,-16.5,-16.5,-3.2,1,2480,z3pPQvUuoiMRUOQvT2lt,ezjChfZtUwoEZjatn8qN,4.17,first
+unblock.finish.win.take2.mp3,2,unblock.finish.win,unblock.finish.win,Pattern,Gridlock,2400,2322,-16.5,-16.5,-3.4,1,2480,9SZlwyJudtvhpQq0uaYX,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+untangle.finish.win.take1.mp3,1,untangle.finish.win,untangle.finish.win,Pattern,Untangle,2400,1994,-20.6,-16.5,-2.5,1,2480,sUT60uk1iQWs3JdJmOGw,ezjChfZtUwoEZjatn8qN,4.17,first
+untangle.finish.win.take2.mp3,2,untangle.finish.win,untangle.finish.win,Pattern,Untangle,2400,2400,-18.8,-16.5,-2.5,1,2480,c2m8GDvD0P3mH27zwvLK,GMUEi1VRIRy3LAuVw4eQ,4.17,first
+balltrack.finish.win.take1.mp3,1,balltrack.finish.win,balltrack.finish.win,Logic,Ball Tracker,2400,2400,-20.1,-16.5,-1.8,1,2480,qYzEmQDJ4mQRMCbEj3ns,3KwbGwk6udXW42Dbgrj8,4.17,first
+balltrack.finish.win.take2.mp3,2,balltrack.finish.win,balltrack.finish.win,Logic,Ball Tracker,2400,2362,-22.3,-16.5,-1.7,1,2480,wsIYLZLeOmKMoAyMfq8h,StC85DQIh7lRlZ7S6nzv,4.17,first
+bridges.finish.win.take1.mp3,1,bridges.finish.win,bridges.finish.win,Logic,Island Link,2400,2355,-18.9,-16.5,-2.5,1,2480,tgETI76tKB0gnUNVW5ra,3KwbGwk6udXW42Dbgrj8,4.17,first
+bridges.finish.win.take2.mp3,2,bridges.finish.win,bridges.finish.win,Logic,Island Link,2400,2320,-16.7,-16.5,-2.6,1,2480,zHlNrG38yQPv5RiZnFNX,StC85DQIh7lRlZ7S6nzv,4.17,first
+codebreaker.finish.win.take1.mp3,1,codebreaker.finish.win,codebreaker.finish.win,Logic,Codebreaker,2400,2274,-19.7,-16.5,-1.9,1,2480,zjUCdZ1GW4ZPvZbnmw9s,3KwbGwk6udXW42Dbgrj8,4.17,first
+codebreaker.finish.win.take2.mp3,2,codebreaker.finish.win,codebreaker.finish.win,Logic,Codebreaker,2400,2394,-16.5,-16.5,-5.2,1,2480,NwM6KFuGXLAOFfa5Mlfr,SrHLVdmSdPfBFffNBmLQ,4.17,louder 1
+fences.finish.win.take1.mp3,1,fences.finish.win,fences.finish.win,Logic,Loopline,2400,2400,-20.4,-16.5,-2.6,1,2480,PHwD8ItG8TIKMoTenQJo,3KwbGwk6udXW42Dbgrj8,4.17,first
+fences.finish.win.take2.mp3,2,fences.finish.win,fences.finish.win,Logic,Loopline,2400,2480,-16.5,-16.5,-3.4,1,2480,x1BbWAQQ4a6cMr5f8EaI,StC85DQIh7lRlZ7S6nzv,4.17,first
+fillomino.finish.win.take1.mp3,1,fillomino.finish.win,fillomino.finish.win,Logic,Regions,2400,2006,-16.6,-16.5,-2.6,1,2480,Xt0IX95ubOWkd2ixBbBl,3KwbGwk6udXW42Dbgrj8,4.17,first
+fillomino.finish.win.take2.mp3,2,fillomino.finish.win,fillomino.finish.win,Logic,Regions,2400,2148,-18.0,-16.5,-2.6,1,2480,IZ168DDqgNCV4ma4jqUV,StC85DQIh7lRlZ7S6nzv,4.17,first
+flood.finish.win.take1.mp3,1,flood.finish.win,flood.finish.win,Logic,Colour Flood,2400,2352,-16.6,-16.5,-2.2,1,2480,XXc3xNs20AQRmyJzmDT6,3KwbGwk6udXW42Dbgrj8,4.17,first
+flood.finish.win.take2.mp3,2,flood.finish.win,flood.finish.win,Logic,Colour Flood,2400,2344,-16.5,-16.5,-2.4,1,2480,hRjbM5kqqwKBy6COAaf9,StC85DQIh7lRlZ7S6nzv,4.17,first
+lightup.finish.win.take1.mp3,1,lightup.finish.win,lightup.finish.win,Logic,Lamplighter,2400,2154,-17.0,-16.5,-2.5,1,2480,pw9JpJkj4xc25wrHzrKH,StC85DQIh7lRlZ7S6nzv,4.17,first
+lightup.finish.win.take2.mp3,2,lightup.finish.win,lightup.finish.win,Logic,Lamplighter,2400,2287,-16.7,-16.5,-2.6,1,2480,3bMPPAiavypyXGyFJpnw,aXy7tE5JCFDvtiIeJ1bk,4.17,louder 2
+minesweeper.finish.win.take1.mp3,1,minesweeper.finish.win,minesweeper.finish.win,Logic,Minefield,2400,2248,-16.6,-16.5,-2.5,1,2480,6z00EILAVFcGJfk61qLq,3KwbGwk6udXW42Dbgrj8,4.17,first
+minesweeper.finish.win.take2.mp3,2,minesweeper.finish.win,minesweeper.finish.win,Logic,Minefield,2400,2197,-16.6,-16.5,-1.8,1,2480,3PQIfQ2OX309gkFhD97s,StC85DQIh7lRlZ7S6nzv,4.17,first
+nonogram.finish.win.take1.mp3,1,nonogram.finish.win,nonogram.finish.win,Logic,Mosaic,2400,1890,-20.1,-16.5,-2.4,1,2480,9L59mT19tjpkciNddMWO,StC85DQIh7lRlZ7S6nzv,4.17,first
+nonogram.finish.win.take2.mp3,2,nonogram.finish.win,nonogram.finish.win,Logic,Mosaic,2400,2400,-16.5,-16.5,-3.7,1,2480,LrXQS2klNlMIem5e0y8n,aXy7tE5JCFDvtiIeJ1bk,4.17,louder 2
+queens.finish.win.take1.mp3,1,queens.finish.win,queens.finish.win,Logic,Crowns,2400,2180,-20.3,-16.5,-1.9,1,2480,7AgGW3AN54zwtkbXugiy,3KwbGwk6udXW42Dbgrj8,4.17,first
+queens.finish.win.take2.mp3,2,queens.finish.win,queens.finish.win,Logic,Crowns,2400,2037,-18.7,-16.5,-2.6,1,2480,12EzRklQ1wwkHtwfC5do,StC85DQIh7lRlZ7S6nzv,4.17,first
+roundtrip.finish.win.take1.mp3,1,roundtrip.finish.win,roundtrip.finish.win,Logic,Round Trip,2400,1828,-22.5,-16.5,-2.3,3,2480,PWY3lyntqcvIba2st2cU,3KwbGwk6udXW42Dbgrj8,4.17,first
+roundtrip.finish.win.take2.mp3,2,roundtrip.finish.win,roundtrip.finish.win,Logic,Round Trip,2400,2277,-16.7,-16.5,-2.1,1,2480,iWTk8ZDxAtzBCb9YqeNP,aXy7tE5JCFDvtiIeJ1bk,4.17,louder 2
+safe.finish.win.take1.mp3,1,safe.finish.win,safe.finish.win,Logic,Safe Cracker,2400,2125,-22.4,-16.5,-2.5,1,2480,v9Qu6vrFWp0MKA75fYGv,3KwbGwk6udXW42Dbgrj8,4.17,first
+safe.finish.win.take2.mp3,2,safe.finish.win,safe.finish.win,Logic,Safe Cracker,2400,2117,-19.9,-16.5,-1.7,1,2480,fkCJdKeuy9k9tuLszFbW,StC85DQIh7lRlZ7S6nzv,4.17,first
+shikaku.finish.win.take1.mp3,1,shikaku.finish.win,shikaku.finish.win,Logic,Shikaku,2400,1473,-16.5,-16.5,-2.0,1,2480,hiRof0L5extvrjYgziEw,3KwbGwk6udXW42Dbgrj8,4.17,first
+shikaku.finish.win.take2.mp3,2,shikaku.finish.win,shikaku.finish.win,Logic,Shikaku,2400,1830,-16.7,-16.5,-1.6,1,2480,ZYkKZafKzteeZhnMnTkG,StC85DQIh7lRlZ7S6nzv,4.17,first
+sudoku.finish.win.take1.mp3,1,sudoku.finish.win,sudoku.finish.win,Logic,Box Six,2400,1922,-16.5,-16.5,-2.3,1,2480,2Z4xY0yrSNOY1zLMjTp2,OzcRf6i91s273BMpBuJS,4.17,louder 1
+sudoku.finish.win.take2.mp3,2,sudoku.finish.win,sudoku.finish.win,Logic,Box Six,2400,1847,-16.6,-16.5,-1.9,1,2480,H3Ti5QRx4knyakM1AAru,SrHLVdmSdPfBFffNBmLQ,4.17,louder 1
+tents.finish.win.take1.mp3,1,tents.finish.win,tents.finish.win,Logic,Tents and Trees,2400,1971,-16.5,-16.5,-2.4,1,2480,8eWJcdH2dZCrHmMC0XZ2,3KwbGwk6udXW42Dbgrj8,4.17,first
+tents.finish.win.take2.mp3,2,tents.finish.win,tents.finish.win,Logic,Tents and Trees,2400,2110,-16.7,-16.5,-2.3,1,2480,dxUFxMf9OgqAA1R8Diij,StC85DQIh7lRlZ7S6nzv,4.17,first
+tower.finish.win.take1.mp3,1,tower.finish.win,tower.finish.win,Logic,Hanoi,2400,2233,-17.8,-16.5,-2.3,1,2480,bNNMhzzkSnS2Bzo388Rj,3KwbGwk6udXW42Dbgrj8,4.17,first
+tower.finish.win.take2.mp3,2,tower.finish.win,tower.finish.win,Logic,Hanoi,2400,2348,-18.3,-16.5,-2.6,1,2480,zXHGJT0DijFIYhknGuxY,StC85DQIh7lRlZ7S6nzv,4.17,first
+trail.finish.win.take1.mp3,1,trail.finish.win,trail.finish.win,Logic,Trail,2400,2366,-16.7,-16.5,-2.6,1,2480,UR9Nj0TGsT59ian77ApS,3KwbGwk6udXW42Dbgrj8,4.17,first
+trail.finish.win.take2.mp3,2,trail.finish.win,trail.finish.win,Logic,Trail,2400,2159,-19.5,-16.5,-2.4,1,2480,xGT8OpdE3benWA0boKXe,StC85DQIh7lRlZ7S6nzv,4.17,first
+tubes.finish.win.take1.mp3,1,tubes.finish.win,tubes.finish.win,Logic,Polypotions,2400,2190,-20.1,-16.5,-2.5,1,2480,DL5KPnrYW2t6mECMHRgK,3KwbGwk6udXW42Dbgrj8,4.17,first
+tubes.finish.win.take2.mp3,2,tubes.finish.win,tubes.finish.win,Logic,Polypotions,2400,2205,-16.6,-16.5,-2.1,1,2480,i12eqdD8kbW7y0l6L9Ix,StC85DQIh7lRlZ7S6nzv,4.17,first

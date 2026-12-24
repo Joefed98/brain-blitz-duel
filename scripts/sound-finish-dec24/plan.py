@@ -171,6 +171,59 @@ GAMES = {  # category: {id: win}
     },
 }
 
+# Re-makes (24 Dec 2026, after the first review of levels): a sharp hit with a long quiet tail reaches the peak limit
+# before the library's level, so these sounds are asked for again in the same character with a full, held body.
+# process.py keeps, for each sound, the takes that sit at level. key: the text before the shared style words.
+WIN_FULL = " Emphatic, premium, electric, dark and clean: a thick, loud, powerful body that holds, then a short tail. No voice, no crowd, no jingle."
+LOSS_FULL = " Low, restrained, dignified: one full, close, steady low tone held throughout, fading only at the end. No voice, no melody, no alarm."
+LOUDER = {
+    "shared.box.landLoss": "A meter settling to rest: a full, warm low electric hum, close and steady, sinking gently in pitch and stopping on one soft padded thud. Premium, clean, dry. No voice, no music.",
+    "number.finish.loss": "A heavy brass flywheel slowing down, a dense low metallic hum sinking in pitch under slow soft clicks.",
+    "attention.finish.win": "A thick glass and steel chord struck hard, a broad bright resonance ringing loud over a huge deep electric pulse.",
+    "attention.finish.loss": "A wide low glass resonance slowly losing focus, a deep steady pulse humming underneath it.",
+    "word.finish.loss": "A great wooden printing press easing to a stop, a long low timber groan and a deep hollow hum.",
+    "pattern.finish.loss": "A huge stone slab grinding slowly to a halt, a dense continuous low rumble sinking into the ground.",
+    "logic.finish.loss": "A vast steel vault winding down, a heavy continuous low machine hum sinking in pitch behind a closing door.",
+    "cards.finish.win": "A huge brass gong struck with a heavy mallet in a dark wood-panelled card room, a rich loud bronze roar over a deep table slam.",
+    "cards.finish.loss": "A low bowed double bass string and warm wooden resonance in an empty card room, sinking slowly.",
+    "bullseye.finish.win": "A massive arrow slamming into a great target, the shaft vibrating loudly, a thick buzzing wooden drone over a deep boom.",
+    "minigolf.finish.win": "A deep polished metal cup ringing loud like a struck bell as a heavy ball drops home, a fat resonant boom beneath.",
+    "curling.finish.win": "A giant granite stone roaring across ice into a colossal stone collision, a long loud icy resonance and a deep rumble.",
+    "homerun.finish.win": "A colossal bat strike exploding into a roaring stadium-sized shockwave, a thick thundering boom rolling out through the night air.",
+    "alleyroll.finish.win": "A heavy ball thundering up a wooden ramp into a great brass ring, a loud rich brass clang humming over a deep boom.",
+    "freecell.finish.win": "Four great vault-like card drawers slamming shut together, a dense wooden thunder and a loud low bronze hum.",
+    "mahjong.finish.win": "A wall of heavy ivory tiles crashing together in a dense loud cascade, into a huge temple drum with a long rolling boom.",
+    "tripeaks.finish.win": "A rushing storm of cards sweeping upward into a giant bronze gong, loud and rich, its low roar held.",
+    "fivehands.finish.win": "An avalanche of heavy clay chips pouring across a table, dense and loud, into a giant low brass blast and boom.",
+    "rummy.finish.win": "A thick sheaf of cards sweeping across a table in one loud rich rush, into a massive polished wood slam and a held bronze hum.",
+    "tilt.finish.win": "A heavy steel marble thundering round a wooden bowl, a dense loud rolling roar dropping into a huge ringing metal boom.",
+    "numpyramid.finish.win": "A colossal stone capstone grinding into place, a thunderous continuous stone rumble and a huge earth-shaking boom.",
+    "letterwheel.finish.win": "A giant steel wheel roaring round at speed, a dense loud mechanical whirr clamping into a massive ringing steel lock.",
+    "blueprint.finish.win": "A skyscraper frame locking together, a thunderous concrete and steel boom with a loud long girder resonance.",
+    "codebreaker.finish.win": "A wartime code machine surging to full power, a dense loud electric rotor whirr into a massive steel release and a deep held tone.",
+    "lightup.finish.win": "A whole city street of iron lamps surging alight, a huge electrical whoomp swelling into a loud, thick, warm mains hum.",
+    "nonogram.finish.win": "A vast stone mosaic locking whole, a loud cathedral-sized stone resonance and a deep organ-like boom.",
+    "roundtrip.finish.win": "A giant iron press stamping a seal, a crushing low thud with a loud, thick, warm iron resonance humming on.",
+    "sudoku.finish.win": "A monumental wooden puzzle vault closing, a dense heavy timber slam with a loud, deep, held wooden and brass resonance.",
+}
+
+# Where that prompt still came out thin, a second or third wording (all are kept, so every generation matches its prompt).
+LOUDER_2 = {
+    "shared.box.landLoss": "Thick low electric hum powering down: strong and steady from the first instant, sliding down in pitch, ending in a soft stop. Premium, clean, dry. No voice, no music.",
+    "minigolf.finish.win": "Huge polished bronze bowl struck once, a loud, deep, singing metal tone that holds at full strength, with a golf ball's hard click at the very start.",
+    "curling.finish.win": "Deep granite roar, a loud unbroken low stone rumble surging into one gigantic collision and a booming icy drone that holds.",
+    "homerun.finish.win": "Massive bat crack fused with a distorted sub-bass explosion, a dense loud low roar that holds at full strength like a jet passing.",
+    "freecell.finish.win": "Great bronze gong and a deep piano-frame boom struck together, loud and rich, a fast riffle of cards at the very start, the low tone held.",
+    "mahjong.finish.win": "Enormous temple bell and low taiko struck together, a loud deep bronze tone that holds, one hard ivory tile slap at the very start.",
+    "rummy.finish.win": "Warm heavy brass gong swelling loud under a quick sweep of cards, a dense low bronze roar that holds at full strength.",
+    "lightup.finish.win": "Giant electrical transformer switching on, a loud thick low mains hum hitting at once and holding at full strength, bright filament crackle on top.",
+    "nonogram.finish.win": "Vast pipe organ low note and grinding stone locking together, loud, dense and unbroken, holding at full strength.",
+    "roundtrip.finish.win": "Colossal iron bell struck by a heavy press, a loud low iron tone humming at full strength and holding.",
+}
+LOUDER_3 = {
+    "minigolf.finish.win": "Golf ball's hard click fused with a deep electric bass blow, a loud thick low tone that holds at full strength like a power line, a metal cup humming with it.",
+}
+
 
 def rows():
     for key, slots, ms, secs, prompt in SHARED:
@@ -184,8 +237,15 @@ def rows():
             yield {"file": f"{g}.finish.win", "slots": f"{g}.finish.win", "category": CATEGORY[cat][0], "name": names[g], "target_ms": 2400, "generated_s": 2.5, "loop": "no", "prompt": text + WIN}
 
 
+def louder_prompt(key):
+    """The re-make's prompts for a sound, " | " between them, or "" where the first prompt's takes were at level."""
+    tail = "" if key.startswith("shared.") else LOSS_FULL if key.endswith(".loss") else WIN_FULL
+    return " | ".join(d[key] + tail for d in (LOUDER, LOUDER_2, LOUDER_3) if key in d)
+
+
 if __name__ == "__main__":
-    rs = list(rows())
+    rs = [{**r, "prompt_louder": louder_prompt(r["file"])} for r in rows()]
+    assert set(LOUDER_2) <= set(LOUDER) <= {r["file"] for r in rs}
     src = open(os.path.join(ROOT, "src/lib/roundEnd/outcomes.data.ts"), encoding="utf-8").read()
     want = set(re.findall(r"^  (\w+): \{", src[src.index("export const OUTCOMES"):src.index("as const satisfies")], re.M))
     have = {g for c in GAMES.values() for g in c}

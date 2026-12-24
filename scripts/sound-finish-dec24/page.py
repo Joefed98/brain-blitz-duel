@@ -3,7 +3,7 @@ Usage: python3 -I scripts/sound-finish-dec24/page.py [standalone.html]
 Writes docs/sound-cues/review-dec24/index.html (plays takes/*.mp3 beside it). With a path, also writes a copy there with
 every take inside the file, for sending on its own.
 """
-import base64, csv, json, os, sys
+import base64, csv, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REVIEW = os.path.join(HERE, "..", "..", "docs", "sound-cues", "review-dec24")
@@ -145,8 +145,12 @@ def build(embed):
             if embed:
                 src = "data:audio/mpeg;base64," + base64.b64encode(open(path, "rb").read()).decode()
             ks.append({"n": int(t["take"]), "src": src, "quiet": float(t["lufs"]) < float(t["target_lufs"]) - QUIET_DB})
-        # The description is the prompt's own first sentence; the shared style words after it are left out.
-        what = p["prompt"].split(" Emphatic, premium")[0].split(" Quiet, low and")[0].split(" Premium, close")[0]
+        # The description is the prompt's own words; the shared style words after them are left out. Takes made from
+        # different prompts are described one by one.
+        again = p["prompt_louder"].split(" | ")
+        words = [re.split(r" (?:Emphatic|Quiet|Low|Premium), ", p["prompt"] if t["prompt"] == "first" else again[int(t["prompt"].split()[1]) - 1])[0]
+                 for t in takes[p["file"]]]
+        what = words[0] if len(set(words)) == 1 else " ".join(f"Take {n}: {w}" for n, w in enumerate(words, 1))
         sounds.append({"id": p["file"], "group": group, "name": SHARED.get(p["name"], p["name"]), "what": what, "takes": ks})
     data = json.dumps(sounds, ensure_ascii=False).replace("</", "<\\/")
     return PAGE.replace("__DATA__", data), sounds
