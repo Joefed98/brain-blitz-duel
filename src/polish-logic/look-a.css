@@ -139,6 +139,10 @@
   opacity: 1 !important;
   filter: brightness(0.66);
 }
+/* Where the signed finish keeps its buttons lit after the last play. */
+[data-end-lit] .la-btn:disabled {
+  filter: none;
+}
 .la-btn:focus-visible {
   outline: 3px solid var(--jz-focus-ring);
   outline-offset: 3px;

@@ -477,7 +477,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const moveWords = `${moves} move${moves === 1 ? "" : "s"}`;
   const last = fresh?.drawn.at(-1) ?? null;
   return (
-    <div data-logic-stage="fences" data-look-a="fences" data-square={square ? "" : undefined} data-stage-column="2" className="ll-stage relative flex min-h-0 flex-1 flex-col" style={end?.style}>
+    <div data-logic-stage="fences" data-look-a="fences" data-square={square ? "" : undefined} data-end-lit={end ? "" : undefined} data-stage-column="2" className="ll-stage relative flex min-h-0 flex-1 flex-col" style={end?.style}>
       <PlayCount parts={[moveWords]} label={moveWords} />
       <div ref={arenaRef} data-game-arena="logic" className="ll-arena relative min-h-0 w-full flex-1">
         <div ref={frameRef} className="ll-frame" data-loop-wrong={loopWrong ? "" : undefined} style={{ width: geo.w, height: geo.h }}>
