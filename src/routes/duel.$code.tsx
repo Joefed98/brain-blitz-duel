@@ -213,7 +213,7 @@ import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { roomUpdateGate, useUpdateGate } from "@/lib/appUpdate";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { Button, SkeletonPage } from "@/design/components";
+import { SkeletonPage } from "@/design/components";
 import { PodiumCelebrations, type CelebrationEntry } from "@/components/duel/PodiumCelebrations";
 import { useCosmetics } from "@/lib/cosmetics/cosmeticsStore";
 import { useRoomCards } from "@/lib/identity/useRoomCards";
