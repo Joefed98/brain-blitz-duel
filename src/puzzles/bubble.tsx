@@ -47,7 +47,9 @@ import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { drawReefRoundEnd, REEF_FINISH_MS, reefFill, reefFinishLight, reefPoint, reefSwapHit } from "@/lib/arcade/bubbleReef.renderer";
 import { strategyArtVersion } from "@/lib/arcade/strategyArt";
 import { useArenaMount } from "@/lib/gameFrame/arena";
+import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
 import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { BubbleBox, BUBBLE_BOX_PARTS } from "./bubbleBox";
 import { bubbleSounds } from "@/lib/fx/gameSounds";
@@ -63,6 +65,14 @@ import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { holdRoundEnd } from "@/lib/roundEnd/run";
+
+/** The box's signed line, from the stored chest count and whether the reef was cleared (a reef hangs six chests). */
+function chestLine({ extra }: StoredRun): string | null {
+  const chests = extra["chests"];
+  if (typeof chests !== "number") return null;
+  const count = chests >= 6 ? "All 6 chests" : chests === 0 ? "No chests" : `${chests} chest${chests === 1 ? "" : "s"}`;
+  return extra["cleared"] === true ? `Reef clear. ${count} saved.` : `${count} rescued.`;
+}
 
 /** Fixed intro still: a shot bouncing off the wall into a matching group. */
 function IntroExample() {
@@ -241,7 +251,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const ctx = canvas.current?.getContext("2d");
       if (size && ctx) {
         const end = state.current.roots ? roundEndNow("bubble") : null;
-        if (end) drawReefRoundEnd(ctx, state.current, size, end.outcome, end.phase === "finish" ? roundEndProgress(end, time) : 1);
+        if (end) {
+          drawReefRoundEnd(ctx, state.current, size, end.outcome, end.phase === "finish" ? roundEndProgress(end, time) : 1);
+          drawBoxDim(ctx, "bubble", time, true);
+        }
         else {
           hudDraw(() => drawBubbleArt(ctx, state.current, size));
           drawBubbleAimTrail(ctx, size, aim.current, state.current);
@@ -326,7 +339,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       ambient={
         reef
           ? roundEnd
-            ? { region: "all", draw: (ctx, view) => { const end = roundEndNow("bubble"); if (end) reefFinishLight(ctx, view, end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1); } }
+            ? { region: "all", draw: (ctx, view) => { const end = roundEndNow("bubble"); if (end) { reefFinishLight(ctx, view, end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1); drawBoxDim(ctx, "bubble", performance.now()); } } }
             : undefined
           : lagoon && state.current.cleared
           ? {
@@ -452,6 +465,7 @@ export const bubblePuzzle: PuzzleDefinition = {
     finishMs: REEF_FINISH_MS,
     Box: BubbleBox,
     boxParts: BUBBLE_BOX_PARTS,
+    line: chestLine,
   }),
   IntroExample,
   Stage,

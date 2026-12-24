@@ -64,7 +64,7 @@ export function reefLayout({ width, height }: CanvasSize): ReefLayout {
   const u = k / UNIT;
   const spare = Math.max(0, height - 620 * k);
   const gy = height - 64 * k - Math.min(spare, 14.5 * u);
-  return { k, u, x: (width - BUB_WORLD_W * k) / 2, y: gy - GUN_Y * k, gx: width / 2, gy, foot: height - 2 * u };
+  return { k, u, x: (width - BUB_WORLD_W * k) / 2, y: gy - GUN_Y * k, gx: width / 2, gy, foot: height - 1 * u };
 }
 
 /** A canvas point in world px (the drag's anchor and its reach are measured there). */
@@ -217,29 +217,24 @@ function chest(ctx: Ctx, x: number, foot: number, w: number, open = 0, flip = fa
     ctx.save();
     ctx.globalCompositeOperation = "screen";
     ctx.translate(x, foot - w * 0.8);
-    for (const [turn, k] of [[-0.42, 0.6], [-0.14, 1], [0.17, 0.9], [0.45, 0.55]] as const) {
-      ctx.save();
-      ctx.rotate(turn);
-      for (const soft of [1, 0.6]) {
-        const beam = ctx.createLinearGradient(0, 0, 0, -w * 2.6);
-        beam.addColorStop(0, rgba("#fff0b4", 0.3 * open * light * k));
-        beam.addColorStop(0.45, rgba("#ffeec0", 0.1 * open * light * k));
-        beam.addColorStop(1, rgba("#fff2d0", 0));
-        ctx.fillStyle = beam;
-        ctx.beginPath();
-        ctx.moveTo(-w * 0.1 * soft, 0);
-        ctx.lineTo(-w * 0.44 * soft, -w * 2.6);
-        ctx.lineTo(w * 0.44 * soft, -w * 2.6);
-        ctx.lineTo(w * 0.1 * soft, 0);
-        ctx.fill();
-      }
-      ctx.restore();
+    for (const [near, far, k] of [[0.3, 0.86, 0.28], [0.22, 0.5, 0.3]] as const) {
+      const beam = ctx.createLinearGradient(0, 0, 0, -w * 2.9);
+      beam.addColorStop(0, rgba("#fff0c4", 0.34 * open * light * k));
+      beam.addColorStop(0.5, rgba("#fff0cc", 0.17 * open * light * k));
+      beam.addColorStop(1, rgba("#fff2d0", 0));
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(-w * near, 0);
+      ctx.lineTo(-w * far, -w * 2.9);
+      ctx.lineTo(w * far, -w * 2.9);
+      ctx.lineTo(w * near, 0);
+      ctx.fill();
     }
     ctx.restore();
-    glow(ctx, x, foot - w * 0.7, w * 1.25, "#ffb03a", 0.42 * open * light);
+    glow(ctx, x, foot - w * 0.7, w * 1.1, "#ffc060", 0.14 * open * light);
   }
   if (wide) put(wide, lerp(0.72, 1, outBack(open)), 1);
-  if (light > 0) glow(ctx, x, foot - w * 0.66, w * 0.55, "#ffe6a0", 0.36 * open * light);
+  if (light > 0) glow(ctx, x, foot - w * 0.66, w * 0.5, "#ffe6a0", 0.12 * open * light);
 }
 
 /* ================================ The water, the far reef and the sand (behind the play canvas) ================================ */
@@ -301,7 +296,7 @@ export function reefFinishLight(ctx: Ctx, view: Pick<ArenaSceneView, "left" | "r
 
 function finishLight(ctx: Ctx, w: number, h: number, won: boolean, p: number): void {
   if (!won) {
-    ctx.fillStyle = `rgba(1,12,38,${0.38 * smooth(0.02, 0.32, p)})`;
+    ctx.fillStyle = `rgba(1,12,38,${0.38 * smooth(0.02, 0.24, p)})`;
     ctx.fillRect(0, 0, w, h);
     return;
   }
@@ -589,8 +584,8 @@ function loaded(state: BubState, m: Memo, now: number, still: boolean): { value:
 }
 
 /** A rescued chest's place on the sand, in signed units from the launcher's centre line: pairs outward from the middle. */
-const slotX = (slot: number): number => (slot % 2 ? 1 : -1) * (19 + Math.floor(slot / 2) * 38);
-const CHEST_W = 36;
+const slotX = (slot: number): number => (slot % 2 ? 1 : -1) * (19.5 + Math.floor(slot / 2) * 40);
+const CHEST_W = 38;
 
 /** A bubble gone: a ring of its own light and a little air. */
 function burst(ctx: Ctx, value: number, x: number, y: number, r: number, k: number, seed: number): void {
@@ -873,13 +868,19 @@ export function drawReefAim(ctx: Ctx, size: CanvasSize, shot: { vx: number; vy: 
 /* ================================ Finishes ================================ */
 
 /** Win: the chests come down in air bubbles and open. Loss: the reef's last step, the rope, and what was saved. */
-export const REEF_FINISH_MS = { win: 3600, loss: 3400 } as const;
+export const REEF_FINISH_MS = { win: 4000, loss: 4000 } as const;
+/** The signed clips put the box up at 4.3 s: their clock is run a little quicker to fit. */
+const REEF_CLIP_MS = 4250;
 
-/** Where the six chests drift and where they settle, in signed units from the launcher: [float x, float y, arc x, foot]. */
+/**
+ * The six chests' ways home, in signed units from the launcher: where each floats [x, share of the height], where it settles
+ * [x, foot against the sand's], and when it lands and opens (ms of the signed clip).
+ */
 const FLOATS = [
-  [-161, 0.3, -161, -22, 58], [-31, 0.29, -106, 4, 62], [91, 0.38, -36, 20, 64],
-  [-99, 0.56, 36, 20, 64], [35, 0.62, 106, 4, 62], [139, 0.66, 161, -22, 58],
+  [-162, 0.247, -158, -31, 2150, 2560], [-28, 0.235, -94, -7, 2190, 2760], [93, 0.277, -29, 0, 2210, 2960],
+  [-97, 0.475, 34.5, 0, 2230, 3180], [36, 0.508, 98.5, -7, 2340, 3560], [141, 0.517, 164.5, -30, 2360, 3760],
 ] as const;
+const FLOAT_W = 54;
 
 export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, outcome: { result: "win" | "loss"; cause?: string }, p: number): void {
   ctx.clearRect(0, 0, size.width, size.height);
@@ -898,34 +899,36 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
     m.gone = m.gone.filter((g) => g.value !== BUB_CHEST);
     lit();
     const { u, gx, foot } = at;
-    FLOATS.forEach(([fx, fy, ax, dy, w], i) => {
-      // Up off the sand in a bubble of air, down again in turn, then the lid.
-      const start = 0.1 + i * 0.018, land = 0.5 + i * 0.022, open = 0.6 + i * 0.05;
-      const up = smooth(0, 0.16, p - i * 0.006), down = clamp((p - start - 0.12) / (land - start - 0.12));
-      const settle = foot + (dy - 20) * u;
+    const ms = clamp(p) * REEF_CLIP_MS;
+    const part = (from: number, to: number): number => clamp((ms - from) / (to - from));
+    FLOATS.forEach(([fx, fy, ax, dy, land, open], i) => {
+      // Up off the sand in a bubble of air, a moment's drift, down again in turn, then the lid.
+      const rise = part(180 + i * 60, 960 + i * 64), up = 1 - (1 - rise) ** 2.2;
+      const down = part(1330 + (i > 3 ? 150 : 0), land);
+      const settle = foot + dy * u;
       const hx = gx + slotX(i) * u, hy = foot - CHEST_W * 0.42 * u;
       const tx = gx + fx * u, ty = size.height * fy;
-      const ex = gx + ax * u, ey = settle - w * 0.42 * u;
-      const fall = down * down * (3 - 2 * down);
-      const x = lerp(lerp(hx, tx, up), ex, fall) + (last ? 0 : Math.sin(p * 21 + i * 1.7) * 3 * u * up * (1 - fall));
+      const ex = gx + ax * u, ey = settle - FLOAT_W * 0.42 * u;
+      const fall = down * down * (2.2 - 1.2 * down);
+      const x = lerp(lerp(hx, tx, up), ex, fall) + (last ? 0 : Math.sin(ms / 170 + i * 1.7) * 3 * u * up * (1 - fall));
       const y = lerp(lerp(hy, ty, up), ey, fall);
-      const ww = lerp(lerp(CHEST_W, 46, up), w, smooth(0.6, 1, fall)) * u;
-      if (p >= land || last) {
-        const wide = last ? 1 : clamp((p - open) / 0.07);
-        const bump = last ? 0 : Math.max(0, 1 - (p - land) / 0.05) * 2 * u;
-        chest(ctx, ex, settle - bump, w * u, wide, i % 2 === 1, 1);
-        if (!last && p - land < 0.09) puff(ctx, ex, settle, w * u, (p - land) / 0.09);
-        if (!last && wide > 0 && p - open < 0.16) glow(ctx, ex, settle - w * 0.7 * u, w * 1.5 * u, "#fff0b8", 0.8 * (1 - (p - open) / 0.16));
+      const ww = lerp(lerp(CHEST_W, 46, up), FLOAT_W, smooth(0.6, 1, fall)) * u;
+      if (ms >= land || last) {
+        const wide = last ? 1 : part(open, open + 260);
+        const bump = last ? 0 : Math.max(0, 1 - (ms - land) / 180) * 2 * u;
+        chest(ctx, ex, settle - bump, FLOAT_W * u, wide, i % 2 === 1, 1);
+        if (!last && ms - land < 340) puff(ctx, ex, settle, FLOAT_W * u, (ms - land) / 340);
+        if (!last && wide > 0 && ms - open < 620) glow(ctx, ex, settle - FLOAT_W * 0.7 * u, FLOAT_W * 1.1 * u, "#fff0b8", 0.8 * (1 - (ms - open) / 620));
         return;
       }
       const art = strategyImage("reef-chest");
-      const film = up * (1 - smooth(0.9, 1, fall));
-      if (film > 0) glow(ctx, x, y, 44 * u, "#7fe6f2", 0.34 * film);
+      const film = smooth(0.12, 0.45, rise) * (1 - smooth(0.93, 1, fall));
+      if (film > 0) glow(ctx, x, y, 72 * u, "#9fe6f6", 0.72 * film);
       if (art) {
         const h = (ww * art.naturalHeight) / art.naturalWidth;
         ctx.save();
         ctx.translate(x, y);
-        ctx.rotate(Math.sin(p * 15 + i) * 0.07 * film);
+        ctx.rotate(Math.sin(ms / 240 + i) * 0.07 * film);
         ctx.drawImage(art, -ww / 2, -h / 2, ww, h);
         ctx.restore();
       }
@@ -936,13 +939,13 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
   const line = outcome.cause === "line";
   // Only a reef that has just been pushed down has a step to show; a bubble that stuck on the rope is already there.
   const stepped = line && state.shots % (state.every ?? 1) === 0;
-  const above = stepped && !last ? (1 - smooth(0, 0.16, p)) * BUB_ROW_H : 0;
-  const touch = stepped ? 0.16 : 0.05;
+  const above = stepped && !last ? (1 - smooth(0.01, 0.13, p)) * BUB_ROW_H : 0;
+  const touch = stepped ? 0.1 : 0.04;
   const at0 = reefLayout(size);
   const low = lowest(state);
   const lx = at0.x + low.x * at0.k;
   const ropeY = at0.y + (state.danger ?? GUN_Y) * at0.k;
-  const run = line && !last ? (p - touch) / 0.2 : -1;
+  const run = line && !last ? (p - touch - 0.05) / 0.2 : -1;
   const { at } = drawReef(ctx, state, size, {
     above, empty: p > 0.12, chests: false, hot: line ? 0.35 * smooth(touch, touch + 0.06, p) + 0.001 : 0.001,
     spark: run > 0 && run < 1 ? lx + (size.width + 20 - lx) * run : -1,
@@ -954,7 +957,7 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
     glow(ctx, lx, ropeY - 4 * u, 40 * u, "#ff8fb0", 0.85 * k);
     glow(ctx, lx, ropeY, 16 * u, "#ffffff", 0.7 * k);
     for (let ring = 0; ring < 3; ring++) {
-      const w = last ? -1 : (p - touch - ring * 0.05) / 0.32;
+      const w = last ? -1 : (p - touch - 0.03 - ring * 0.035) / 0.25;
       if (w <= 0 || w >= 1) continue;
       ctx.strokeStyle = `rgba(255,236,200,${0.6 * (1 - w)})`;
       ctx.lineWidth = 1.5 * u;
@@ -964,8 +967,8 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
     }
   }
   for (let i = 0; i < Math.min(BUB_V8_CHESTS, state.chests ?? 0); i++) {
-    const open = last ? 1 : clamp((p - 0.5 - i * 0.035) / 0.07);
-    chest(ctx, at.gx + slotX(i) * u, at.foot, (CHEST_W + 4 * open) * u, open, i % 2 === 1, 0.9);
+    const open = last ? 1 : clamp((p - 0.515 - i * 0.05) / 0.06);
+    chest(ctx, at.gx + slotX(i) * u, at.foot, (CHEST_W + 5 * open) * u, open, i % 2 === 1, 1);
   }
 }
 
@@ -995,9 +998,10 @@ function airBubble(ctx: Ctx, x: number, y: number, r: number, a: number): void {
     const R = s / 2 - 1;
     const g = c.createRadialGradient(s / 2, s / 2, R * 0.55, s / 2, s / 2, R);
     g.addColorStop(0, "rgba(150,240,250,.10)");
-    g.addColorStop(0.78, "rgba(130,226,240,.26)");
-    g.addColorStop(0.95, "rgba(200,250,255,.5)");
-    g.addColorStop(1, "rgba(235,255,255,.85)");
+    g.addColorStop(0.72, "rgba(130,226,240,.26)");
+    g.addColorStop(0.9, "rgba(180,246,255,.62)");
+    g.addColorStop(0.97, "rgba(240,255,255,.95)");
+    g.addColorStop(1, "rgba(235,255,255,.8)");
     c.fillStyle = g;
     c.beginPath();
     c.arc(s / 2, s / 2, R, 0, TAU);
