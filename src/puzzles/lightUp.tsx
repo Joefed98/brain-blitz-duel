@@ -490,5 +490,10 @@ export const lightUpPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: LIGHTUP_FINISH_MS, Box: LampBox }),
+  roundEnd: puzzleRoundEnd({
+    finishMs: LIGHTUP_FINISH_MS,
+    Box: LampBox,
+    // The signed line, from the stored lamps and squares; on a loss the squares still dark are not stored, so the reveal's stands.
+    line: ({ correct, extra: { bulbs, whites } }) => (correct && typeof bulbs === "number" && typeof whites === "number" ? `${bulbs} lamps, ${whites} squares` : null),
+  }),
 };

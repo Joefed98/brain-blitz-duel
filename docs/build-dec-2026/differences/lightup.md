@@ -32,8 +32,8 @@ The background fades to the app's black behind the notch and the home bar, as ev
 
 ## With the game's own results (`docs/design/build-sheets-dec-2026/lightup/`, 24 December)
 
-1. **The box's words are the stored ones.** Parts read "Finish", "Clean", "Speed" where the picture writes its own names, and the line is the
-   answer screen's ("Solved in 2.3 s", "35 of 38 squares lit").
-2. **A loss has one scored part**, so the shared host adds the time as a second ("120 s of 120"). The picture shows two scored parts.
+1. Settled by Joe, 24 December: the parts keep their stored names, and a loss keeps its one scored part with the time.
+2. The line is the signed one on a win ("12 lamps, 38 squares"), from the stored figures. On a loss the squares still dark are
+   not stored, so the line is the answer screen's ("35 of 38 squares lit").
 3. In Practice the header's timer reads a red 0 through the finish, on a win too; the picture keeps the green ring. That is
    the shared Practice screen (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : ...}`), not this game.
