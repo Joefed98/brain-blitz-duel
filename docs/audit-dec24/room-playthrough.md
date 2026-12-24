@@ -17,7 +17,8 @@ ran after that was put right.
 Two things in these runs were the test's doing, not the app's. The test machine ran out of memory twice, which froze every screen
 in the rooms then playing for up to two minutes. And in the 16-player room both followed phones ended on "That one's on us" in
 Checkout: the script had sent a winning answer without throwing any darts, which no player can do. Thrown on the board for
-real, Checkout finishes as it should (checked alone, and in the 16-player re-run).
+real, Checkout finishes as it should (checked alone, and in the 16-player re-run). In one re-run both phones drew the first round's title up to 5 s late, while two
+rooms were loading at once.
 
 ## Findings, worst first
 
@@ -107,6 +108,7 @@ The four rooms were played again on new deals with fixes 1 to 6 and the batch as
 ![The board in the replay](room-playthrough/after-5-topsy-replay.jpg)
 
 Fix 1 was played alone in a room of 4 first. The others were played together, not one room per fix.
+The two-player game was played on after Bo left, and the final screen (6 to 2) matches the rounds.
 
 ## For Joe to decide (rules or wording, left alone)
 
@@ -148,7 +150,6 @@ still in got the full 15 points both times.
 - **Finish and box** played once each: the finish, then the box for about 6 s while others play, or about 2.5 s when the round is
   closing, then the reveal. None was cut short or shown twice.
 - **The TV** changed with the room, up to about 2 s behind when everyone taps Continue early (it asks every 2 s, by design).
-
 - **Play again.** In a two-player room Rematch is an offer: ignored, it clears after 15 s; accepted, it starts game 2 on both
   phones. In the room of 8 it reopened the lobby and a second game played through.
 
