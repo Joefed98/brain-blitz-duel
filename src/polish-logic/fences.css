@@ -1,60 +1,76 @@
-/*
- * Loopline (fences), the Logic redesign (Joe, 14 Dec 2026; the logic gallery's round 3, docs/mockups/logic-galleries/).
- * Display only, imported from styles.css. Nothing here changes what a touch reaches: fences.tsx maps every pointer to
- * the edge drawn nearest it, in the board's own SVG units.
- *
- *  - a dark board in a navy rim, faint guide lines, metal studs at the dots (over the wire);
- *  - the neon wire: a wide soft sleeve, the Logic teal tube and a white-hot core, all crisp strokes;
- *  - numbers white, gold when met, red and ringed when over; a branch (three or four lines at a dot) shows a red stud;
- *  - each change: a drawn line lights white along its length, a ✕ pops in (lines and ✕ taken away lift off by script);
- *  - win: a current runs once round the loop and leaves it lit gold; loss: the broken ends spark red and the numbers not
- *    met turn red. Both held.
- * Colours here are the board's own art (DESIGN.md section 9); chrome round it takes tokens.
- */
+/* Loopline (fences), the signed look of December 2026: a dark panel of blue cells, steel pegs, a mint neon wire and gold
+   tags on the paired edges. Loaded with the game (components/puzzles/fences/LoopBoard.tsx); the shared pieces are
+   look-a.css. Display only: fences.tsx maps every pointer to the edge drawn nearest it. Colours here are the board's own
+   art (DESIGN.md section 9). */
 
-/* ------------------------------------------------------------------ the frame round the board */
-/* The intro demo's and the reveal's wrapper keep today's padding (the demo's recorded touches land as they did). */
-.fences-frame {
-  padding: 2px;
+/* ------------------------------------------------------------------ the screen */
+[data-puzzle-play]:has([data-look-a="fences"]) > .screen-background {
+  --la-foot: #141827; /* design-lint-ignore: game art (the night ground) */
+  background: var(--la-edges), #141827; /* design-lint-ignore: game art (the night ground) */
 }
-[data-ll-room][data-ll-room][data-ll-room] {
-  border-radius: 14px;
-  background: linear-gradient(180deg, #1d2540, #121829) !important; /* design-lint-ignore: game art (the board's rim) */
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 10px 24px rgb(0 0 0 / 0.45) !important; /* design-lint-ignore: game art */
+/* The Easy board stands on the ground instead of filling it: faint loops drawn from peg to peg. */
+[data-puzzle-play]:has([data-look-a="fences"][data-square]) > .screen-background {
+  background:
+    var(--la-edges),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='216' height='216'%3E%3Cg fill='none' stroke='%2355e2c1' stroke-opacity='.085' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='M18 54V18H90V54H54V90H18V54M126 18H198V90H162V54H126ZM90 126H54V162H18V198H90V162H126V126H90M162 126H198V198H126'/%3E%3C/g%3E%3Cg fill='%23a9c0dc' fill-opacity='.13'%3E%3Cpath id='a' d='M18 14.6a3.4 3.4 0 1 0 .01 0M54 14.6a3.4 3.4 0 1 0 .01 0M90 14.6a3.4 3.4 0 1 0 .01 0M126 14.6a3.4 3.4 0 1 0 .01 0M162 14.6a3.4 3.4 0 1 0 .01 0M198 14.6a3.4 3.4 0 1 0 .01 0M18 50.6a3.4 3.4 0 1 0 .01 0M54 50.6a3.4 3.4 0 1 0 .01 0M90 50.6a3.4 3.4 0 1 0 .01 0M126 50.6a3.4 3.4 0 1 0 .01 0M162 50.6a3.4 3.4 0 1 0 .01 0M198 50.6a3.4 3.4 0 1 0 .01 0M18 86.6a3.4 3.4 0 1 0 .01 0M54 86.6a3.4 3.4 0 1 0 .01 0M90 86.6a3.4 3.4 0 1 0 .01 0M126 86.6a3.4 3.4 0 1 0 .01 0M162 86.6a3.4 3.4 0 1 0 .01 0M198 86.6a3.4 3.4 0 1 0 .01 0M18 122.6a3.4 3.4 0 1 0 .01 0M54 122.6a3.4 3.4 0 1 0 .01 0M90 122.6a3.4 3.4 0 1 0 .01 0M126 122.6a3.4 3.4 0 1 0 .01 0M162 122.6a3.4 3.4 0 1 0 .01 0M198 122.6a3.4 3.4 0 1 0 .01 0M18 158.6a3.4 3.4 0 1 0 .01 0M54 158.6a3.4 3.4 0 1 0 .01 0M90 158.6a3.4 3.4 0 1 0 .01 0M126 158.6a3.4 3.4 0 1 0 .01 0M162 158.6a3.4 3.4 0 1 0 .01 0M198 158.6a3.4 3.4 0 1 0 .01 0M18 194.6a3.4 3.4 0 1 0 .01 0M54 194.6a3.4 3.4 0 1 0 .01 0M90 194.6a3.4 3.4 0 1 0 .01 0M126 194.6a3.4 3.4 0 1 0 .01 0M162 194.6a3.4 3.4 0 1 0 .01 0M198 194.6a3.4 3.4 0 1 0 .01 0'/%3E%3C/g%3E%3C/svg%3E") 50% var(--la-top, 0) / 216px 216px, /* design-lint-ignore: game art (the ground's faint loops) */
+    linear-gradient(180deg, #1b2338, #141827 70%); /* design-lint-ignore: game art (the night ground) */
 }
-/* The live board (fences.tsx sizes it to the arena): a thin rim, flush to the arena's sides. */
+
+[data-logic-stage="fences"] {
+  --la-btn-top: #59799c; /* design-lint-ignore: game art (steel-blue buttons) */
+  --la-btn-mid: #3a608a; /* design-lint-ignore: game art (steel-blue buttons) */
+  --la-btn-foot: #335882; /* design-lint-ignore: game art (steel-blue buttons) */
+  --la-btn-ledge: #1f3855; /* design-lint-ignore: game art (steel-blue buttons) */
+  --la-btn-w: 108px;
+}
+.la-actions.ll-controls {
+  gap: 16px;
+}
+.ll-stage > .ll-arena.ll-arena.ll-arena {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+}
+.ll-stage[data-square] > .ll-arena.ll-arena.ll-arena {
+  align-items: center;
+}
 .ll-frame {
   flex: none;
-  padding: 3px;
+  margin-top: 1px;
+  border-radius: 10px;
+  box-shadow: 0 2px 5px 1px rgb(4 6 14 / 0.4); /* design-lint-ignore: game art (the panel's seat) */
 }
-[data-ll-arena] {
-  overflow: visible;
+/* Where the board is not the whole screen (the reveal, the intro still, the tiles) its panel is the frame. */
+[data-ll-room][data-ll-room][data-ll-room] {
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none !important;
+  box-shadow: 0 2px 6px rgb(4 6 14 / 0.4) !important; /* design-lint-ignore: game art (the panel's seat) */
 }
 
 /* ------------------------------------------------------------------ the board */
-/* An end's spark may reach past the board's edge. */
 .ll-board {
   overflow: visible;
 }
-.ll-stop-panel-1 { stop-color: #0d1428; } /* design-lint-ignore: game art (the dark board) */
-.ll-stop-panel-2 { stop-color: #060913; } /* design-lint-ignore: game art */
-.ll-panel-edge {
-  fill: none;
-  stroke: rgb(255 255 255 / 0.06); /* design-lint-ignore: game art */
-  stroke-width: 2;
-}
-.ll-board .fences-guide {
-  stroke: rgb(120 150 220 / 0.13); /* design-lint-ignore: game art (faint guide lines) */
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.ll-board .fences-cross line {
-  stroke: var(--jz-text-3);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-.ll-board .fences-cross,
 .ll-board .fences-clue {
+  fill: #fff; /* design-lint-ignore: signed: numbers are plain white */
+  font-family: var(--jz-font);
+  font-weight: 700;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill 160ms ease-out;
+}
+.ll-board .fences-clue[data-tone="over"],
+.ll-board .fences-clue[data-unmet] {
+  fill: #ff8a7a; /* design-lint-ignore: game art (coral: too many lines) */
+}
+.ll-board .fences-cross {
+  fill: none;
+  stroke: #9fb4cc; /* design-lint-ignore: game art (a side ruled out) */
+  stroke-width: 2.2;
+  stroke-linecap: round;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -63,258 +79,234 @@
 }
 @keyframes ll-cross-pop {
   from { transform: scale(0.35); opacity: 0.4; }
-  to { transform: scale(1); opacity: 1; }
 }
 
-/* The numbers. */
-.ll-board .fences-clue {
-  fill: var(--jz-text);
-  font-family: var(--jz-font, inherit);
-  font-weight: 800;
-  transition: fill 160ms ease-out;
-}
-.ll-board .fences-clue[data-tone="met"]:not([data-idle]) {
-  fill: var(--jz-gold);
-}
-.ll-board .fences-clue[data-tone="over"],
-.ll-board .fences-clue[data-short] {
-  fill: var(--jz-loss);
-}
-.ll-over-ring {
-  fill: none;
-  stroke: var(--jz-loss);
-  stroke-width: 4;
-}
-
-/* The wire: sleeve, tube, core. */
+/* The wire. */
 .ll-wire line {
   stroke-linecap: round;
   pointer-events: none;
 }
-.ll-board .ll-sleeve {
-  stroke: var(--category-logic);
-  stroke-opacity: 0.22;
+.ll-soft {
+  stroke: #3fb49a; /* design-lint-ignore: game art (the wire's soft edge) */
+  stroke-opacity: 0.34;
+  stroke-width: 11.5;
 }
 .ll-board .fences-line {
-  stroke: var(--category-logic);
+  stroke: #55e2c1; /* design-lint-ignore: game art (the wire) */
+  stroke-width: 7.4;
 }
-.ll-board .ll-core {
-  stroke: #f2fffc; /* design-lint-ignore: game art (the wire's white-hot core) */
+.ll-core {
+  stroke: #bdffea; /* design-lint-ignore: game art (the wire's bright core) */
+  stroke-width: 2.3;
 }
-.ll-board .fences-line[data-wrong],
-.ll-board .ll-sleeve[data-wrong] {
-  stroke: var(--jz-loss);
+.ll-wire[data-wrong] .ll-soft {
+  stroke: #d9574d; /* design-lint-ignore: game art (coral: off the loop) */
 }
-/* A line just drawn lights white along its length, then settles to the neon. */
-.ll-board .fences-line[data-lit] {
+.ll-wire[data-wrong] .fences-line {
+  stroke: #f2695e; /* design-lint-ignore: game art (coral: off the loop) */
+}
+.ll-wire[data-wrong] .ll-core {
+  stroke: #ffd9d3; /* design-lint-ignore: game art (coral: off the loop) */
+}
+.ll-wire[data-lit] .fences-line {
   animation: ll-wire-lit 260ms ease-out;
 }
-.ll-board .ll-sleeve[data-lit] {
-  animation: ll-sleeve-lit 260ms ease-out;
-}
 @keyframes ll-wire-lit {
-  from { stroke: #f2fffc; } /* design-lint-ignore: game art */
-  to { stroke: var(--category-logic); }
+  from { stroke: #f2fffc; stroke-width: 10; } /* design-lint-ignore: game art */
 }
-@keyframes ll-sleeve-lit {
-  from { stroke-opacity: 0.6; }
-  to { stroke-opacity: 0.22; }
-}
-/* A loop that closes but isn't the answer flashes once. */
 [data-loop-wrong] .ll-board .fences-line {
   animation: ll-loop-flash 650ms ease-out 1;
 }
-[data-loop-wrong] .ll-board .fences-clue:not([data-tone="met"]) {
-  fill: var(--jz-loss);
-}
 @keyframes ll-loop-flash {
-  0%, 100% { stroke: var(--category-logic); }
   35% { stroke: #f2fffc; } /* design-lint-ignore: game art */
 }
-/* Solved: the wire is gold. */
-.ll-board[data-fences-solved] .ll-sleeve {
-  stroke: var(--jz-gold);
-  stroke-opacity: 0.28;
-}
-.ll-board[data-fences-solved] .fences-line {
-  stroke: var(--jz-gold);
-}
-.ll-board[data-fences-solved] .ll-core {
-  stroke: #fff6dc; /* design-lint-ignore: game art (a gold wire's hot core) */
-}
-.ll-board[data-fences-solved] .fences-clue[data-tone="met"] {
-  fill: var(--jz-gold);
-}
-
-/* The reveal: the loop's lines the player didn't draw, dashed. */
 .ll-board .ll-missed line {
-  stroke: rgb(255 255 255 / 0.55); /* design-lint-ignore: game art */
-  stroke-dasharray: 12 10;
-  stroke-linecap: round;
-}
-
-/* ------------------------------------------------------------------ the studs */
-.ll-stop-stud-1 { stop-color: #e8eef8; } /* design-lint-ignore: game art (metal studs) */
-.ll-stop-stud-2 { stop-color: #59627a; } /* design-lint-ignore: game art */
-.ll-board .ll-stud[data-branch] {
-  fill: var(--jz-loss);
-  stroke: #fff; /* design-lint-ignore: game art */
-  stroke-width: 2.5;
-}
-
-/* ------------------------------------------------------------------ win: the current */
-.ll-current path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-.ll-current-trail {
-  stroke: var(--jz-gold);
-  stroke-dasharray: 1 1;
-  animation: ll-current-trail 1100ms linear both;
-}
-.ll-current-head {
-  stroke: #fffdf2; /* design-lint-ignore: game art (the current's bright head) */
-  stroke-dasharray: 0.06 0.94;
-  animation: ll-current-head 1100ms linear both;
-}
-@keyframes ll-current-trail {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-@keyframes ll-current-head {
-  from { stroke-dashoffset: 0.06; }
-  to { stroke-dashoffset: -0.94; }
-}
-.ll-current[data-still] path {
-  animation: ll-fade 240ms ease-out both;
-}
-.ll-current[data-still] .ll-current-trail {
-  stroke-dashoffset: 0;
-}
-
-/* ------------------------------------------------------------------ loss: the broken ends spark */
-.ll-spark line {
-  stroke-width: 5;
-  stroke-linecap: round;
-}
-.ll-spark-red {
-  stroke: var(--jz-loss);
-}
-.ll-spark-pale {
-  stroke: #ffd0d6; /* design-lint-ignore: game art (a spark's pale ray) */
-}
-.ll-spark-core {
-  fill: var(--jz-loss);
-  stroke: #fff; /* design-lint-ignore: game art */
+  stroke: #dbe7f4; /* design-lint-ignore: game art (the loop's lines not drawn) */
+  stroke-opacity: 0.75;
   stroke-width: 3;
-}
-.ll-spark {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ll-spark 900ms ease-out both;
-}
-@keyframes ll-spark {
-  0% { opacity: 0.3; transform: scale(0.5); }
-  20% { opacity: 1; transform: scale(1.1); }
-  40% { opacity: 0.6; transform: scale(0.95); }
-  60% { opacity: 1; transform: scale(1.05); }
-  80% { opacity: 0.7; transform: scale(1); }
-  100% { opacity: 1; transform: scale(1); }
-}
-.ll-spark[data-still] {
-  animation: ll-fade 240ms ease-out both;
+  stroke-dasharray: 7 6;
 }
 
-/* ------------------------------------------------------------------ lifted off (faded by script, then removed) */
+/* The pegs. */
+.ll-peg-shade { fill: #020611; fill-opacity: 0.45; } /* design-lint-ignore: game art (a peg's shade) */
+.ll-seat {
+  fill: #0a1222; /* design-lint-ignore: game art (a peg's seat) */
+  stroke: #627a8b; /* design-lint-ignore: game art (a peg's ring) */
+}
+.ll-seat-lit {
+  fill: #75889a; /* design-lint-ignore: game art (a lit peg's collar) */
+  stroke: #90a0ac; /* design-lint-ignore: game art (a lit peg's collar) */
+  stroke-width: 0.8;
+}
+.ll-peg-rim { fill: #8d99a6; } /* design-lint-ignore: game art (a peg's edge) */
+
+/* The tags on the paired edges. */
+.ll-tag-face {
+  fill: #0e172a; /* design-lint-ignore: game art (a tag) */
+  stroke: #f9c956; /* design-lint-ignore: game art (a tag's gold ring) */
+  stroke-width: 1.5;
+}
+.ll-tag-sign {
+  fill: none;
+  stroke: #f9c956; /* design-lint-ignore: game art (a tag's sign) */
+  stroke-width: 1.7;
+}
+.ll-tag-word {
+  fill: #f9c956; /* design-lint-ignore: game art (a tag's letter) */
+  font: 800 13.5px/1 var(--jz-font);
+}
+.ll-tag[data-tie-lit] .ll-tag-face { fill: #f9c956; } /* design-lint-ignore: game art (the pair touched) */
+.ll-tag[data-tie-lit] .ll-tag-sign { stroke: #0e172a; } /* design-lint-ignore: game art (the pair touched) */
+.ll-tag[data-tie-lit] .ll-tag-word { fill: #0e172a; } /* design-lint-ignore: game art (the pair touched) */
+.ll-tag[data-tie-broken] .ll-tag-face { fill: #c43d36; stroke: #ffc3ba; } /* design-lint-ignore: game art (the pair disagrees) */
+.ll-tag[data-tie-broken] .ll-tag-sign { stroke: #fff; } /* design-lint-ignore: game art (the pair disagrees) */
+.ll-tag[data-tie-broken] .ll-tag-word { fill: #fff; } /* design-lint-ignore: game art (the pair disagrees) */
+
+/* Taken away: lifted off by script. */
 .ll-ghost line,
 .ll-ghost path {
   fill: none;
   stroke-linecap: round;
   pointer-events: none;
 }
-.ll-ghost-line {
-  stroke: var(--category-logic);
-  stroke-width: 12;
-}
-.ll-ghost-cross {
-  stroke: var(--jz-text-3);
-  stroke-width: 4;
-}
+.ll-ghost-line { stroke: #55e2c1; stroke-width: 7.4; } /* design-lint-ignore: game art (the wire) */
+.ll-ghost-cross { stroke: #9fb4cc; stroke-width: 2.2; } /* design-lint-ignore: game art (a side ruled out) */
 
-
-@keyframes ll-fade {
-  from { opacity: 0.5; }
-  to { opacity: 1; }
+/* ------------------------------------------------------------------ the finishes */
+.ll-ground {
+  fill: #dba33c; /* design-lint-ignore: game art (the ground inside the loop, lit) */
+  fill-opacity: 0.17;
 }
+.ll-ground-side {
+  fill: #8a5a16; /* design-lint-ignore: game art (the risen ground's side) */
+  fill-opacity: 0.32;
+  transform: translate(11px, 9px);
+}
+@keyframes ll-side {
+  from { opacity: 0; transform: translate(0, 0); }
+}
+.ll-gold-glow,
+.ll-gold,
+.ll-gold-wide,
+.ll-gold-core,
+.ll-head {
+  fill: none;
+  stroke-linejoin: round;
+}
+.ll-gold-glow { stroke: #ffd766; stroke-opacity: 0.16; stroke-width: 19; stroke-dasharray: 1 1; } /* design-lint-ignore: game art (the lit wire) */
+.ll-gold { stroke: #ffe07a; stroke-width: 5; stroke-dasharray: 1 1; } /* design-lint-ignore: game art (the lit wire) */
+.ll-gold-wide { stroke: #ffd766; stroke-width: 7.6; opacity: 0; } /* design-lint-ignore: game art (the lit wire at its peak) */
+.ll-gold-core { stroke: #fffbd8; stroke-width: 1.9; stroke-dasharray: 1 1; } /* design-lint-ignore: game art (the lit wire) */
+.ll-head { stroke: #fff; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 0.045 1.955; opacity: 0; } /* design-lint-ignore: game art (the light that races) */
+@keyframes ll-race {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes ll-wide {
+  0% { opacity: 0; }
+  12%, 55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes ll-head {
+  from { stroke-dashoffset: 0; opacity: 0.95; }
+  96% { opacity: 0.95; }
+  to { stroke-dashoffset: -0.98; opacity: 0; }
+}
+.ll-gold-peg { fill: #f4fffb; stroke: #ffdc74; stroke-width: 2; } /* design-lint-ignore: game art (a lit peg) */
+.ll-board[data-ll-finish="win"] .fences-clue { fill: #fff3dc; } /* design-lint-ignore: game art (numbers on the lit ground) */
+
+.ll-flare-glow { fill: url(#ll-flare); transform: scale(0.52); }
+.ll-flare-ring { fill: none; stroke: #ffdf7e; stroke-width: 2; } /* design-lint-ignore: game art (a flare) */
+.ll-flare-core { fill: #fffbd9; } /* design-lint-ignore: game art (a flare) */
+.ll-flare-star { fill: #fffef0; transform: scale(0.42); } /* design-lint-ignore: game art (a flare) */
+@keyframes ll-flare-glow {
+  from { opacity: 0; transform: scale(0.2); }
+  14%, 45% { opacity: 1; transform: scale(1); }
+}
+@keyframes ll-flare-ring {
+  from { opacity: 0; transform: scale(0.6); }
+  14%, 45% { opacity: 1; transform: scale(1.86); }
+}
+@keyframes ll-flare-star {
+  from { opacity: 0; transform: scale(0.2); }
+  14%, 45% { opacity: 1; transform: scale(1); }
+}
+.ll-pulse {
+  stroke: #59f0cd; /* design-lint-ignore: game art (the pulse in the wire) */
+  stroke-width: 17;
+  stroke-linecap: round;
+  opacity: 0;
+}
+@keyframes ll-pulse {
+  30%, 55% { opacity: 0.42; }
+}
+.ll-short { fill: none; stroke: #ffdf7e; stroke-width: 1.8; stroke-opacity: 0.85; } /* design-lint-ignore: game art (a number still unmet) */
+
 @media (prefers-reduced-motion: reduce) {
   .ll-board .fences-cross[data-pop],
-  .ll-board .fences-line[data-lit],
-  .ll-board .ll-sleeve[data-lit],
+  .ll-wire[data-lit] .fences-line,
   [data-loop-wrong] .ll-board .fences-line,
-  .ll-current path,
-  .ll-spark {
-    animation: ll-fade 120ms ease-out both;
-  }
-  .ll-current-trail {
-    stroke-dashoffset: 0;
+  .ll-sign-threads {
+    animation: none;
   }
 }
 
-/* ------------------------------------------------------------------ the finish banners (the mockup pass, 14 Dec 2026) */
-/* "Loop closed / every number met" and "Time / the loop is still open" on the board's top edge, as the gallery draws. */
-.ll-frame {
-  position: relative;
+/* ------------------------------------------------------------------ the performance box: the enamel sign */
+.ll-sign {
+  --tone: #ffd257; /* design-lint-ignore: game art (the gold wire) */
+  --tone-lit: #fff6c4; /* design-lint-ignore: game art (the gold wire) */
+  animation: none;
 }
-.ll-banner {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  z-index: 5;
-  transform: translate(-50%, -50%);
-  padding: 8px 18px;
-  border-radius: 14px;
-  font-family: var(--jz-font, inherit);
-  font-size: 24px;
-  font-weight: 900;
-  line-height: 1.15;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-  text-align: center;
-  pointer-events: none;
-  animation: ll-banner-in 260ms ease-out 700ms both;
+.ll-sign[data-tone="loss"] {
+  --tone: #4df5dc; /* design-lint-ignore: game art (the mint wire) */
+  --tone-lit: #e2fffa; /* design-lint-ignore: game art (the mint wire) */
 }
-.ll-banner > small {
-  display: block;
-  font-size: 13px;
+.ll-sign-posts { animation: ll-posts 520ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.ll-sign-threads { opacity: 0; animation: ll-threads 780ms linear both; }
+.ll-sign-face { transform-origin: 150px 150px; animation: ll-taut 360ms cubic-bezier(0.2, 1.3, 0.4, 1) 620ms both; }
+.ll-sign-words { animation: la-in 220ms ease-out 780ms both; }
+.ll-sign[data-still] :is(.ll-sign-posts, .ll-sign-threads, .ll-sign-face, .ll-sign-words) { animation: none; }
+@keyframes ll-posts {
+  from { transform: translateY(150px); opacity: 0; }
+  60% { opacity: 1; }
+}
+@keyframes ll-threads {
+  0%, 30% { opacity: 0; transform: translateY(40px); }
+  50%, 84% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes ll-taut {
+  from { opacity: 0; transform: scaleY(0.55); }
+}
+.ll-sign-threads path { fill: none; stroke: var(--tone); stroke-width: 3; }
+.ll-sign-shade { fill: #020611; fill-opacity: 0.4; } /* design-lint-ignore: game art (a post's shade) */
+.ll-sign-collar { fill: #2c4256; fill-opacity: 0.6; } /* design-lint-ignore: game art (a post's collar) */
+.ll-sign-plate { stroke: #7fa6b8; stroke-width: 1.4; } /* design-lint-ignore: game art (the enamel's edge) */
+.ll-sign-row { fill: #0f2140; fill-opacity: 0.55; } /* design-lint-ignore: game art (a part's plate) */
+.ll-sign-wire path { fill: none; stroke: var(--tone); stroke-width: 3.6; }
+.ll-sign-wire path:not(.ll-sign-link) { stroke: var(--tone-lit); stroke-width: 2; paint-order: stroke; filter: drop-shadow(0 0 1.2px var(--tone)) drop-shadow(0 0 1.2px var(--tone)); }
+.ll-sign-wire .ll-sign-link { stroke-width: 1.8; }
+.ll-sign-tag { fill: #101526; stroke: #ffdf7e; stroke-width: 1.6; } /* design-lint-ignore: game art (a tag) */
+.ll-sign-equal { fill: none; stroke: #ffdf7e; stroke-width: 1.7; } /* design-lint-ignore: game art (a tag) */
+.ll-sign-screw { fill: #c98420; stroke: #5c3a08; stroke-width: 1.2; } /* design-lint-ignore: game art (a brass screw) */
+.ll-sign-slot { fill: none; stroke: #4a2e06; stroke-width: 1.5; } /* design-lint-ignore: game art (a brass screw) */
+.ll-sign-label { color: #b4e6f3; font-size: 15.5px; font-weight: 700; line-height: 1; white-space: nowrap; } /* design-lint-ignore: game art (words on the enamel) */
+.ll-sign-score { color: var(--tone); font-size: 57px; font-weight: 800; line-height: 1; letter-spacing: -0.5px; white-space: nowrap; }
+.ll-sign-wait { font-size: 20px; letter-spacing: 0; }
+.ll-sign-part { color: #fff; font-size: 15.3px; font-weight: 700; line-height: 16px; } /* design-lint-ignore: game art (words on the enamel) */
+.ll-sign-figure {
+  height: 24px;
+  border-radius: 6px;
+  background: var(--tone);
+  color: #101526; /* design-lint-ignore: game art (figures on a tag) */
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 24px;
+}
+.ll-sign-line { color: #fff; font-size: 17.5px; font-weight: 700; line-height: 18px; } /* design-lint-ignore: game art (words on the enamel) */
+.la-box-button.ll-sign-button {
+  color: #101a2c; /* design-lint-ignore: game art (words on the button) */
+  font-size: 18.7px;
   font-weight: 700;
-  letter-spacing: 0;
-  opacity: 0.9;
-}
-.ll-banner[data-ll-banner="win"] {
-  background: linear-gradient(180deg, #FFF3CF, #E2C07A); /* design-lint-ignore: game art (the mockup's gold plate) */
-  color: #2A1D05; /* design-lint-ignore: game art */
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art */
-}
-.ll-banner[data-ll-banner="loss"] {
-  background: rgb(20 8 14 / 0.94); /* design-lint-ignore: game art (the mockup's dark plate) */
-  color: var(--jz-loss);
-  border: 2px solid var(--jz-loss);
-  animation-delay: 500ms;
-}
-.ll-banner[data-ll-banner="loss"] > small {
-  color: #FFD0D6; /* design-lint-ignore: game art */
-}
-@keyframes ll-banner-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ll-banner { animation: ll-banner-in 120ms ease-out both; }
-}
-/* No plate behind the board (the mockup's board stands on the screen's gradient); the tray keeps its box for the frame. */
-[data-puzzle-surface="fences"] [data-game-tray][data-placed] {
-  background: none;
-  box-shadow: none;
+  background: linear-gradient(105deg, var(--tone-lit), var(--tone) 72%);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
 }
