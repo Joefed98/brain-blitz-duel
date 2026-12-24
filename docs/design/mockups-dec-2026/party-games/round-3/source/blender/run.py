@@ -5,4 +5,4 @@ for a in sys.argv[1:]:
     game, _, f = a.partition("/"); m = importlib.import_module(game)
     for k in ([f] if f else m.FRAMES):
         bk.reset(); props.RND.seed(7); ms = m.FRAMES[k](); o = getattr(m, "LOOK", {}); o = {**o.get("all", {}), **o.get(k, {})}
-        bk.render(f"{game}/{k}", marks={x["id"]: props.under(x) for x in ms or []}, **{"spp": 40, **o})
+        bk.render(f"{game}/{k}", marks={x["id"]: props.under(x) for x in ms or []}, **{"spp": 18, **o})

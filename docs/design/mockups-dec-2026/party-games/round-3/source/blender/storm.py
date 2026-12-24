@@ -1,0 +1,60 @@
+"""Join the Storm. Action: a wet city rooftop at night in a thunderstorm. Dark, shiny and mostly grey-blue, so red always means "not there"."""
+from props import *
+W, H = 11.5, 7.0
+def wet():
+    m = D.materials.new("wet"); t, N, L = nodes(m); p = N["Principled BSDF"]; co = N.new("ShaderNodeTexCoord"); O = co.outputs["Object"]; br = N.new("ShaderNodeTexBrick"); br.offset = 0; br.inputs["Color1"].default_value = lin("#3b4a68"); br.inputs["Color2"].default_value = lin("#46577a"); br.inputs["Mortar"].default_value = lin("#1a2338"); br.inputs["Scale"].default_value = 1; br.inputs["Mortar Size"].default_value = .035; br.inputs["Brick Width"].default_value = 2; br.inputs["Row Height"].default_value = 2; L.new(O, br.inputs["Vector"])
+    n = N.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = .38; n.inputs["Detail"].default_value = 4; L.new(O, n.inputs["Vector"]); r = N.new("ShaderNodeMapRange"); r.inputs[1].default_value = .46; r.inputs[2].default_value = .56; r.inputs[3].default_value = .32; r.inputs[4].default_value = .02; L.new(n.outputs[0], r.inputs[0]); L.new(r.outputs[0], p.inputs["Roughness"]); L.new(br.outputs[0], p.inputs["Base Color"])
+    v = N.new("ShaderNodeTexNoise"); v.inputs["Scale"].default_value = 5; v.inputs["Detail"].default_value = 5; L.new(O, v.inputs["Vector"]); b = N.new("ShaderNodeBump"); b.inputs["Strength"].default_value = .10; b.inputs["Distance"].default_value = .1; L.new(v.outputs[0], b.inputs["Height"]); L.new(b.outputs[0], p.inputs["Normal"]); p.inputs["Coat Weight"].default_value = .7; p.inputs["Coat Roughness"].default_value = .06; return m
+def tower(x, y, w, d, h, seed):
+    c = ("#1b2440", "#222b4b", "#171e36")[seed % 3]; m = D.materials.new("tw"); t, N, L = nodes(m); p = N["Principled BSDF"]; co = N.new("ShaderNodeTexCoord"); mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.1, 1.1, .8); mp.inputs["Location"].default_value = (seed * 3.3, seed, seed * 1.7); L.new(co.outputs["Object"], mp.inputs[0]); s = N.new("ShaderNodeVectorMath"); s.operation = "FLOOR"; L.new(mp.outputs[0], s.inputs[0]); wn = N.new("ShaderNodeTexWhiteNoise"); L.new(s.outputs[0], wn.inputs[0]); f = N.new("ShaderNodeVectorMath"); f.operation = "FRACTION"; L.new(mp.outputs[0], f.inputs[0]); sp = N.new("ShaderNodeSeparateXYZ"); L.new(f.outputs[0], sp.inputs[0])
+    def M(op, a, b): q = N.new("ShaderNodeMath"); q.operation = op; [L.new(z, q.inputs[i]) if not isinstance(z, (int, float)) else setattr(q.inputs[i], "default_value", z) for i, z in enumerate((a, b))]; return q.outputs[0]
+    on = M("MULTIPLY", M("GREATER_THAN", wn.outputs[0], .62), M("MULTIPLY", M("MULTIPLY", M("GREATER_THAN", sp.outputs[0], .2), M("LESS_THAN", sp.outputs[0], .8)), M("MULTIPLY", M("GREATER_THAN", sp.outputs[2], .25), M("LESS_THAN", sp.outputs[2], .78)))); r = N.new("ShaderNodeValToRGB"); r.color_ramp.elements[0].color = lin("#ffd08a"); r.color_ramp.elements[1].color = lin("#8fd8ff"); L.new(wn.outputs[0], r.inputs[0]); p.inputs["Base Color"].default_value = lin(c); p.inputs["Roughness"].default_value = .4; L.new(r.outputs[0], p.inputs["Emission Color"]); L.new(M("MULTIPLY", on, 1.5), p.inputs["Emission Strength"]); obj(box(w, d, h, .05), m, (x, y, h / 2 - 30))
+def boltp(a, b, seed=1, w=.10, c="#ffffff", halo="#8fb4ff", k=30, fork=3):
+    q = random.Random(seed); a, b = V(a), V(b); n = 13; P = [a.lerp(b, i / n) + (V((q.uniform(-.55, .55), q.uniform(-.3, .3), q.uniform(-.2, .2))) if 0 < i < n else V((0, 0, 0))) for i in range(n + 1)]
+    obj(tube(P, [w * (.7 + .5 * i / n) for i in range(n + 1)], 8, 1), glow(c, k)); obj(tube(P, w * 3.4, 10, 1), ghost(halo, 2.2, .22))
+    for j in range(fork): i = q.randrange(2, n - 2); e = P[i]; F = [e]; [F.append(F[-1] + V((q.uniform(.2, .7) * (1 if j % 2 else -1), q.uniform(-.2, .2), -q.uniform(.3, .8)))) for _ in range(4)]; obj(tube(F, [w * .5, w * .4, w * .3, w * .2, .005], 6, 1), glow(halo, k * .6))
+def strike(at, seed=1, top=13, c="#8fb4ff", r=1.5):
+    x, y = at; boltp((x + .8, y + .5, top), (x, y, .05), seed, .13, halo=c); light("POINT", (x, y - .3, 1.6), e=1500, c=c, size=.5); [obj(torus(r * k, .06 / k, 72, 6), glow(c, 9 * w), (x, y, .06), s=(1, 1, .4)) for k, w in ((.55, 1.5), (1.0, .8))]; q = random.Random(seed)
+    for i in range(26): t = q.random() * tau; d = V((math.cos(t), math.sin(t), q.uniform(.2, 1.4))); s0 = V((x, y, .1)) + d * r * q.uniform(.2, .5); obj(tube([s0, s0 + d * r * q.uniform(.2, .7)], [.035, .003], 5, 1), glow("#dbe8ff", 14))
+RED = "#ff3b30"
+def zone(x, y, r, k=1):
+    """Red ground: something lands here in about a second."""
+    obj(torus(r, .08, 80, 8), glow(RED, 5 * k), (x, y, .06), s=(1, 1, .4)); obj(lathe([(0, 0), (r, 0)], 56), ghost(RED, 1.1 * k, .34), (x, y, .035)); obj(torus(r * .55, .05, 60, 8), glow(RED, 3.5 * k), (x, y, .06), s=(1, 1, .4)); light("POINT", (x, y, .8), e=70 * k, c=RED, size=.6)
+def lane(x, w, k=1):
+    obj(box(w, 2 * H - .3, .02, 0), ghost(RED, 1.1 * k, .34), (x, 0, .04)); [obj(box(.13, 2 * H - .3, .05, .01), glow(RED, 5 * k), (x + s * w / 2, 0, .05)) for s in (-1, 1)]
+    for i in range(6): y = -H + 1.4 + i * 2.2; obj(plate([(-.55, -.3), (0, .25), (.55, -.3), (.55, -.62), (0, -.07), (-.55, -.62)], 0, .02), glow(RED, 2.6 * k), (x, y, .05), (0, 0, math.pi), 1)
+def aim(id, a, b, seed=2):
+    c = CAST[id]["c"]; a, b = V(a), V(b); n = 16; [obj(tube([a.lerp(b, i / n), a.lerp(b, (i + .55) / n)], .045, 6, 1), glow(c, 5)) for i in range(n)]; obj(torus(.75, .06, 48, 8), glow(c, 6), b, s=(1, 1, .4)); [obj(box(.09, .5, .03, 0), glow(c, 6), b + V((math.cos(t) * .75, math.sin(t) * .75, .02)), (0, 0, t + math.pi / 2)) for t in (0, math.pi / 2, math.pi, -math.pi / 2)]
+def caught(id, x, y, z, yaw=0, expr="roar", s=1.3, pose="point", w=1.0):
+    """Hit: you ride a thundercloud in your own colour and do the aiming."""
+    c = CAST[id]["c"]; q = random.Random(len(id) * 7 + int(x)); m = mat(mix("#46506e", c, .30), 1, sss=.2, emit=c, ek=.12, key=("cl", id)); [obj(blob(u=24, v=14), m, (x + math.cos(t) * 1.15 * w, y + math.sin(t) * .65 * w, z + q.uniform(-.25, .12)), s=q.uniform(.55, .85) * w) for t in np.linspace(0, tau, 10)[:-1]]; obj(blob(u=24, v=14), m, (x, y, z - .15), s=(1.3 * w, .9 * w, .7 * w)); light("POINT", (x, y - 1.8, z - .2), e=60, c=c, size=.5)
+    return mascot(id, (x, y, z + .25 * w), yaw, pose, expr, s, ring=False)
+def cell(x, y, z=.75, s=1):
+    g = empty((x, y, z), (.2, .15, .5), s); obj(cyl(.27, .62, .06, 32), glow("#3ff0d8", 3.4), parent=g); [obj(cyl(.32, .16, .04, 32), mat("#dfe6f0", .2, .8), (0, 0, h), parent=g) for h in (-.40, .40)]; light("POINT", (x, y, z), e=50, c="#3ff0d8", size=.3); obj(torus(.5 * s, .035, 40, 6), glow("#3ff0d8", 3), (x, y, .05), s=(1, 1, .4))
+def rain(n=420, seed=6, a=.30):
+    q = random.Random(seed); m = ghost("#bcd2ff", 1.0, a); b = tube([(0, 0, 0), (.09, 0, .85)], [.010, .010], 4, 1); [obj(b, m, (q.uniform(-15, 15), q.uniform(-13, 9), q.uniform(-.5, 11)), s=q.uniform(.6, 1.3)) for _ in range(n)]
+    for _ in range(110): x, y = q.uniform(-W, W), q.uniform(-H, H); obj(torus(q.uniform(.08, .24), .008, 20, 5), ghost("#cfe0ff", 1.2, .5), (x, y, .015))
+def setting():
+    world([(-1, "#1a2346"), (0, "#3a4880"), (.14, "#2a3464"), (.5, "#1b2349"), (1, "#141a38")], k=.95); obj(box(2 * W + 1.4, 2 * H + 1.4, 3, .1), mat("#2b3650", .6, bump=.6, bs=4), (0, 0, -1.56)); obj(grid(1, 1, lambda u, v: ((u - .5) * (2 * W + 1.2), (v - .5) * (2 * H + 1.2), .0)), wet())
+    cp = mat("#55658a", .4, coat=.4, bump=.4, bs=6); [obj(box(2 * W + 1.6, .55, .7, .08), cp, (0, s * (H + .55), .3)) for s in (1,)]; obj(box(2 * W + 1.6, .55, .35, .08), cp, (0, -H - .55, .1)); [obj(box(.55, 2 * H + 1.2, .7, .08), cp, (s * (W + .55), 0, .3)) for s in (-1, 1)]
+    for i in range(12): x = -W + 1 + i * 2 * (W - 1) / 11; obj(cyl(.09, .16, .03, 16), glow("#ffb347", 6), (x, H + .55, .72))
+    q = random.Random(2); [tower(-46 + i * 7.2 + q.uniform(-1, 1), 26 + q.uniform(0, 22), q.uniform(4.5, 7), 6, 30 + q.uniform(-4, 13), i) for i in range(14)]; [tower(s * (19 + i * 6), 2 + i * 7, 5.5, 7, 26 + i * 2, 20 + i + (s > 0) * 3) for i in range(3) for s in (-1, 1)]
+    g = empty((-9.2, H + 2.6, 0)); mt = mat("#7a6a5c", .7, bump=.6, bs=6, var=.4, vs=3, var2="#4a4038"); obj(cyl(1.5, 2.6, .05, 40), mt, (0, 0, 3.0), parent=g); obj(lathe([(1.7, 0), (.05, 1.1), (0, 1.1)], 40), mat("#5a6a8c", .4, .5), (0, 0, 4.3), parent=g); [obj(cyl(.09, 3.2, .01, 10), mt, (math.cos(a) * 1.1, math.sin(a) * 1.1, .3), parent=g) for a in (.8, 2.4, 3.9, 5.5)]; [obj(torus(1.51, .05, 48, 6), mat("#3a4256", .4, .7), (0, 0, z), parent=g) for z in (2.2, 3.0, 3.8)]
+    for x, yy in ((6.4, H + 2.2), (9.0, H + 2.4)): obj(box(2.1, 1.7, 1.7, .08), mat("#6a789c", .4, .4, coat=.3), (x, yy, .85)); obj(torus(.62, .07, 40, 8), mat("#2a334c", .4, .6), (x, yy - .86, .9), (math.pi / 2, 0, 0)); [obj(box(1.1, .03, .05, 0), mat("#2a334c", .4), (x, yy - .88, .9 + (i - 2) * .2)) for i in range(5)]
+    obj(cyl(.07, 8, .02, 10), mat("#8a96b4", .3, .8), (1.5, H + 2.5, 4)); obj(blob(), glow("#ff4a3a", 14), (1.5, H + 2.5, 8.1), s=.16)
+    light("AREA", (-7, -15, 13), (0, 0, 0), 3000, "#dfe8ff", 7); light("AREA", (12, 4, 9), (0, 0, 0), 1500, "#7fa0ff", 6); light("AREA", (-13, 6, 7), (0, 0, 0), 900, "#b58aff", 5); light("AREA", (0, -2, 14), (0, 0, 0), 900, "#a9c0ff", 10)
+    for i in range(9): cloud((-24 + i * 6, 14 + (i % 3) * 4, 13.5 + (i % 2) * 2.2), 2.1, i % 4, m=mat("#4b5684", 1, emit="#5a68a8", ek=.16, sss=.2, key=("stormcloud",)), rot=.2)
+def Q(L, s): return [mascot(q[0], (q[1], q[2], 0), q[3], q[4], q[5], s) for q in L]
+def tv4():
+    setting(); lane(3.9, 2.9); zone(-6.6, -2.6, 1.6); cell(-.9, -3.4); strike((-8.3, 2.0), 3, c="#D45389"); ms = Q([("sam", -2.2, .1, .35, "run", "fierce"), ("jo", 3.2, -1.8, -1.2, "run2", "scream"), ("nkechi", 7.4, 1.8, -.7, "reach", "shock")], 1.5); ms.append(caught("priya", -4.4, 6.9, 3.0, .15, "roar", 1.4)); aim("priya", (-4.2, 5.8, 3.0), (-3.6, -2.0, .08)); rain(); camera((0, -21.8, 9.4), (0, 1.2, 2.95), 44); return ms
+def tv16():
+    setting(); lane(-1.0, 2.5); zone(6.6, -2.9, 1.5); zone(-8.0, .4, 1.4); cell(3.0, -5.0); cell(-5.6, -5.0); strike((8.9, 2.2), 5, c="#8A65F0")
+    ms = Q([("sam", -5.0, -1.2, .4, "run", "fierce"), ("jo", -.6, -3.6, 1.1, "run2", "scream"), ("nkechi", 2.6, .4, -.4, "run", "worry"), ("kit", -4.0, 3.2, .7, "run2", "fierce"), ("rowan", 5.6, 1.2, -.7, "run", "scream"), ("hana", 8.6, -4.6, -.6, "run2", "worry"), ("bart", -9.0, 3.8, .7, "run", "shock"), ("oskar", -8.2, -4.4, .5, "run2", "worry"), ("freya", .9, 4.3, .2, "run", "shout"), ("lu", 4.9, 4.7, -.4, "run2", "grin"), ("tamsin", 3.9, -3.0, .4, "reach", "grin")], 1.24)
+    ms += [caught("priya", -8.8, 8.6, 1.9, .2, "roar", 1.15, w=.8), caught("dev", -4.4, 9.2, 2.5, .1, "smug", 1.15, w=.8), caught("bilal", .2, 9.2, 2.5, 0, "roar", 1.15, w=.8), caught("ali", 4.8, 9.2, 2.5, -.1, "happy", 1.15, w=.8), caught("marcus", 9.4, 8.6, 1.9, -.2, "grin", 1.15, w=.8)]; aim("priya", (-8.4, 7.6, 1.9), (-6.4, 1.2, .08)); aim("bilal", (.3, 8.2, 2.4), (1.2, -1.6, .08)); rain(360); camera((0, -24.4, 13.6), (0, 1.5, 1.75), 47); return ms
+def moment():
+    setting(); ms = Q([("sam", -.2, -1.4, .15, "cheer", "scream")], 1.75); ms[0]["root"].location.z += .5
+    for id, x, y, z, b, sd in (("priya", -6.6, 3.8, 3.5, (-2.9, -1.0), 1), ("jo", .8, 7.4, 4.1, (1.2, 2.2), 4), ("nkechi", 6.9, 3.6, 3.5, (3.0, -2.2), 7)): ms.append(caught(id, x, y, z, -.10 * x, "roar", 1.55, w=1.1)); c = CAST[id]["c"]; boltp((x * .86, y - 1.4, z - .3), (*b, .05), sd, .12, halo=c, k=26); light("POINT", (*b, 1.0), e=700, c=c, size=.4); [obj(torus(k, .06, 64, 6), glow(c, 8), (*b, .06), s=(1, 1, .4)) for k in (.7, 1.25)]
+    rain(300); camera((0, -18.4, 6.6), (0, .8, 3.05), 46); return ms
+def phone():
+    setting(); zone(2.2, 1.6, 1.4); cell(-2.6, -.6); ms = Q([("sam", 0, -3.0, .12, "run", "fierce")], 1.6) + [caught("priya", .6, 6.4, 6.2, 0, "roar", 1.5)]; rain(200); camera((0, -14.0, 5.0), (0, 0, 2.2), 27, 780, 1688, fstop=1.8, focus=10.6, shift=(0, -.42)); return ms
+FRAMES = {"tv-4": tv4, "tv-16": tv16, "moment": moment, "phone": phone}

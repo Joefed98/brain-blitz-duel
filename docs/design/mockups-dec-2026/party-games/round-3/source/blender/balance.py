@@ -71,7 +71,7 @@ def tv16():
         ("jo", -5.4, -1.1, 1.2, "slide", "scream"), ("rowan", -.4, -.5, .5, "run2", "grin"), ("ali", 2.3, -.5, .3, "run", "shock"), ("bart", 5.2, -.9, -.2, "squash", "smug"), ("nkechi", -1.9, -3.9, .5, "slide", "worry"), ("lu", 1.0, -3.6, -.1, "brace", "happy")]
     ms = who(g, L, s=1.16); ball(g, -2.9, -1.2, .85, (-.85, -.4)); 
     for id, x, y, h, ex in (("dev", 3.6, -3.6, .5, "grin"), ("tamsin", 5.6, 4.6, 1.2, "roar")): q = on(g, x, y) + V((0, 0, h)); weight(q, rot=(.03, .05, .1)); ms.append(mascot(id, q + V((0, 0, .86)), .1, "ride", ex, 1.16, ring=False)); obj(tube([q + V((0, 0, .8)), q + V((0, .5, 9))], .03, 6, 1), mat("#2a2f40", .4, .8)); drop(g, x, y, c=CAST[id]["c"])
-    ms.append(mascot("marcus", (-8.5, -.6, 1.2), .6, "fly", "scream", 1.2, tilt=(.3, -.8, 0), ring=False)); splash((-8.6, -.9, 0), .95, 5, n=70, h=1.2); camera((0, -20.5, 16.2), (0, .35, 2.3), 41); return ms
+    ms.append(mascot("marcus", (-8.5, -.6, 1.2), .6, "fly", "scream", 1.2, tilt=(.3, -.8, 0), ring=False)); splash((-8.6, -.9, 0), .95, 5, n=70, h=1.2); camera((0, -22.0, 16.6), (0, .5, 3.35), 43); return ms
 def moment():
     """All three stomp, Nkechi goes, and nobody has looked round at the ball."""
     g = plate_((-.12, .30)); setting(); ms = who(g, [("sam", .6, -2.5, .9, "cheer", "happy"), ("jo", 2.2, -.35, .75, "cheer", "grin"), ("priya", 1.5, 2.2, .35, "fist", "happy")], s=1.42); ball(g, -.25, .75, 1.0, (.95, -.32)); ms.append(mascot("nkechi", (7.3, -1.6, 2.3), -.45, "fly", "scream", 1.5, tilt=(-.25, .75, 0), ring=False)); speed((7.1, -1.6, 2.9), (1, -.1, -.45), 7, 2.2, .7, "#ffffff", 1.3, 4); camera((2.0, -18.5, 8.6), (2.4, .3, 3.3), 41); return ms

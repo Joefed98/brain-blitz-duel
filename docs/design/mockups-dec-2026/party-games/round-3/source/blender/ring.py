@@ -75,7 +75,7 @@ def tv16():
     ms = W([("oskar", -3.1, 4.6, .4, "brace", "worry"), ("jo", -.3, 5.1, .1, "run", "roar"), ("hana", 2.3, 4.2, -.4, "windup", "fierce"), ("kit", -5.2, 1.9, 1.3, "run2", "fierce"), ("tamsin", -2.1, 1.6, .9, "shove", "roar"), ("rowan", -.15, 2.1, -.4, "flail", "shock"), ("freya", 2.7, 1.9, .4, "run", "happy"), ("bart", 5.3, 1.0, -.3, "brace", "worry"),
             ("sam", -4.0, -1.3, 1.1, "windup", "fierce"), ("nkechi", .05, -1.2, 1.2, "shove", "roar"), ("ali", 2.2, -1.6, -.8, "flail", "scream"), ("lu", -1.7, -3.7, .4, "run", "grin"), ("priya", 1.6, -4.5, -.2, "brace", "worry")], 1.17)
     clash((1.3, -1.4, 1.2), .62, (1, 0, 0)); clash((-1.1, 1.8, 1.2), .55, (1, .2, 0)); swirl((-4.0, -1.3, .06), "#00BF9F", 1.2)
-    ms += [fan("dev", 2.72, 9.3, .4, 1.08), fan("marcus", .36, 9.4, .4, 1.08), fan("bilal", -.30, 8.9, .2, 1.05)]; camera((0, -20.4, 15.6), (0, .3, -.1), 42); return ms
+    ms += [fan("dev", 2.72, 9.3, .4, 1.08), fan("marcus", .36, 9.4, .4, 1.08), fan("bilal", -.34, 8.3, .1, 1.05)]; camera((0, -20.9, 15.9), (0, .6, .45), 45); return ms
 def moment():
     ring(gone=(0, 1, 6, 10, 15), hot=(3, 12), falling=(14,)); setting(); ms = W([("sam", -.6, 1.0, .75, "cheer", "smug")], 1.6); ms += [mascot("jo", (4.3, -2.1, .5), .35, "fly", "scream", 1.55, tilt=(.1, .6, 0), ring=False), mascot("nkechi", (6.7, -1.7, .1), -.5, "fly", "scream", 1.55, tilt=(-.2, .85, .3), ring=False)]
     clash((5.6, -2.6, 1.7), .7, (1, -.1, 0)); speed((4.2, -2.0, 1.0), (1, -.1, -.1), 9, 3.0, .7, "#ffd9a0", 3, 3); ms.append(fan("priya", 1.62, 9.0, -.2, 1.3, on=False, expr="shock")); camera((2.2, -18.2, 8.6), (2.5, .3, 1.05), 43); return ms
