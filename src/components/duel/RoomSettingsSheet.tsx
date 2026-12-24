@@ -138,9 +138,9 @@ export function RoomSettingsSheet({
             block
             data-room-settings-save
             onClick={() => void save()}
-            disabled={saving}
+            loading={saving}
           >
-            {saving ? "Saving…" : "Save settings"}
+            {saving ? "Saving" : "Save settings"}
           </Button>
         </div>
       }
