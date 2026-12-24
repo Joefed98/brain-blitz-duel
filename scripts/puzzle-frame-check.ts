@@ -63,7 +63,7 @@ const failures: string[] = [];
 
 // ------------------------------------------------------------------ 2. the live frame
 /** One or more of each category, grid, keypad, pad, drag and no-controls boards. */
-const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "equation", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
+const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
 /** Games whose signed December 2026 picture does not centre the board under a tray (approved 24 Dec 2026), each with its
     reason: only the centring line is left out for them, and everything else is checked as before. */
 const SIGNED_LAYOUT: Record<string, string> = {
@@ -184,6 +184,7 @@ try {
           if (s.covers.length) failures.push(`${where}: the figure slot covers ${s.covers.slice(0, 3).join(", ")}`);
           if (!s.slotFigures.length) failures.push(`${where}: the figure slot shows with nothing in it`);
         }
+        if (s.stripCovers.length) failures.push(`${where}: the count strip covers ${s.stripCovers.slice(0, 3).join(", ")}`);
         if (s.twice.length) failures.push(`${where}: ${s.twice.join(", ")} shows twice on screen`);
         // Down to the home-bar strip (its last 50 px meet the screen's edge colour, as on every screen).
         const [r, g, b] = await colourAt(page, 2, h - 70);
