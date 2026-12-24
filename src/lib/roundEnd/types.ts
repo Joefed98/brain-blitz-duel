@@ -49,8 +49,8 @@ interface RoundEndCommon {
    */
   Box: ComponentType;
   /**
-   * Which of the stored score parts the box shows, by their stored names, in order (two to four). Left out: the first four
-   * as stored. Names only: a figure is never written here.
+   * Which of the stored score parts the box shows, by their stored names, in order (two to five; five only for a signed
+   * five-part box). Left out: the first four as stored. Names only: a figure is never written here.
    */
   boxParts?: readonly string[];
   /**
