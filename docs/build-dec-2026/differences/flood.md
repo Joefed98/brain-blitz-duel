@@ -1,19 +1,17 @@
 # Colour Flood (`flood`): differences left from the signed pictures
 
-Compared at 390x844 and 375x667 on Easy and Expert, and by eye on Normal and Hard (no signed picture). Deals differ from
-the picture's: ours deal par 14 and 20 moves on Expert where the picture has 19 and 25. Most visible first.
+Read from the compare tool's sheets (`docs/design/build-sheets-dec-2026/flood/`, 375x667 and 390x844) and from real rounds played to
+every end in the running app, Easy and Expert. Most visible first.
 
 1. **Easy board: square squares.** The picture stretches Easy's 10 x 10 board to fill the screen (squares 38 x 62). The rule
-   for every puzzle ("Easy boards keep SQUARE cells and sit on a proper game background; never stretch a small board")
-   wins, so ours is 376 x 376 (361 on 375), standing between the two rows of paints on a background of faint paint patches.
-   The game's own note in `puzzle-finals.md` does not mention it. To fill the screen as drawn instead: `SQUARE_ROWS = 0` in
-   `src/puzzles/colourFlood.tsx`. The background has no signed picture. Normal, Hard and Expert fill the screen as drawn.
-2. **Finish on Easy**: the rings, band of light and ripples are the signed ones drawn on the square board, so the ripples
-   stand closer together (10 px where the tall board has 18).
+   for every puzzle ("never stretch a small board") wins, so ours is square (37 px at 390, 36 at 375), standing between the
+   two rows of paints on a background of faint paint patches, which has no signed picture. To fill the screen as drawn
+   instead: `SQUARE_ROWS = 0` in `src/puzzles/colourFlood.tsx`. Normal, Hard and Expert fill the screen as drawn.
+2. **Finish on Easy**: the rings, band of light and ripples are the signed ones on the square board, so the ripples stand
+   closer together (10 px where the tall board has 18).
 3. **Expert's join**: once the fronts touch, the paint that joins them is marked "Join" and the shared edge carries small
    white dots. Neither is in the picture; both were in the game and its how-to-play page names the mark.
-4. **Pool's place** is the shared host's: ours was compared in a plain centred stand-in, about 26 px lower than drawn.
-5. **Inner corners** of a patch are plain square turns; the picture shows a one-pixel notch there (its tiles overlap).
+4. **Inner corners** of a patch are plain square turns; the picture shows a one-pixel notch there (its tiles overlap).
 
 ## Decided while building
 
@@ -31,6 +29,8 @@ the picture's: ours deal par 14 and 20 moves on Expert where the picture has 19 
 
 ## Box: what the server stores
 
-- **A loss** shows "New territory" and "Early progress" in the picture. The server stores one part for an unfinished round (its progress), so
-  unless the shared hook finds a second figure the box shows one. It was drawn with one and with two parts; both fill it.
-- **A win** stores 150, the speed part and the bonus part, so three parts as drawn. The names shown are the stored ones.
+- **Names.** Win: Finish, Par, Speed (picture: Board flooded, Speed, Move efficiency). Loss: Progress and Time (picture: New
+  territory, Early progress).
+- **Line.** Win as signed: "7 moves, right on par"; off par "9 moves, par 7". Loss: the reveal's own, "70% flooded"; the
+  picture's "66 of 100 tiles flooded" needs the number of tiles, which is not stored.
+- **Out of moves**: one part, Progress. The shared "Time" is left out for the same reason as Codebreaker's.
