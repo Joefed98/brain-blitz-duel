@@ -1,0 +1,368 @@
+/*
+ * Lookout, "Starlight" (the December looks build, signed 23 Dec 2026; wordSearchRev 8 only; src/puzzles/looks/lookout.tsx).
+ * A night sky, white letters with no tiles, found words as filled capsules in their own colours, gold leftover letters and
+ * the spaced message. Every base style is the settled state; keyframes only lead up to it.
+ */
+
+/* ---------------------------------------------------------------- the sky behind the whole play screen */
+[data-puzzle-play]:has([data-look="lookout"]) > .screen-background,
+[data-look-sky="lookout"] {
+  background:
+    radial-gradient(1px 1px at 9.5% 12.4%, #8f8bd0, transparent 100%),
+    radial-gradient(1px 1px at 74% 7.4%, #a9a6de, transparent 100%),
+    radial-gradient(1.4px 1.4px at 77% 10.6%, #b4b0e6, transparent 100%),
+    radial-gradient(1px 1px at 84.5% 11.4%, #8f8bd0, transparent 100%),
+    radial-gradient(1.4px 1.4px at 98.3% 93.6%, #6a6cb4, transparent 100%),
+    radial-gradient(1.4px 1.4px at 88.2% 96.4%, #5b5da6, transparent 100%),
+    radial-gradient(1px 1px at 4% 31%, #5b5da6, transparent 100%),
+    radial-gradient(1px 1px at 93% 40%, #6a6cb4, transparent 100%),
+    radial-gradient(90% 46% at 100% 78%, #1b1d60, transparent 100%),
+    radial-gradient(90% 40% at 18% 4%, #2d2469, transparent 100%),
+    linear-gradient(180deg, #231c59 0%, #1f1953 30%, #1a164b 56%, #131241 78%, #0d0f38 100%);
+}
+[data-puzzle-play]:has([data-look="lookout"]) > .screen-background::before { display: none; }
+[data-puzzle-play]:has([data-look="lookout"]) > .screen-background > .screen-drift { display: none; }
+[data-puzzle-play]:has([data-look="lookout"]) :is(.game-tray, .figure-slot) { display: none; }
+
+/* ---------------------------------------------------------------- the column */
+.game-column [data-look="lookout"].lk-root {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: calc(100% + 12px);
+  margin-inline: -6px;
+  container-type: size;
+}
+.lk {
+  --cream: #ffe5b2;
+  --gap: 24px;
+  --title-h: 57px;
+  position: relative;
+  margin-top: clamp(3px, calc(3.4cqh - 17.5px), 9px);
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--jz-font);
+}
+.lk-title {
+  display: flex;
+  height: var(--title-h);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.1;
+  color: #fff3da;
+}
+.lk-title[data-long] { font-size: 19px; }
+.lk .lk-arena.lk-arena {
+  display: flex;
+  width: 100%;
+  max-height: none;
+  min-height: 0;
+  flex: 1 1 0;
+  margin: 0;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+/* Square cells: as wide as the column allows, or as tall as the room does. */
+.lk-board {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--cols) / var(--rows)));
+  aspect-ratio: var(--cols) / var(--rows);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+.lk-measure { position: absolute; inset: 0; pointer-events: none; }
+/* Above Easy the rows open out into the room the screen has, as signed; never past half as tall again as they are wide. */
+.lk:not([data-square]) .lk-arena .lk-board { aspect-ratio: auto; height: min(100cqh, calc(min(100cqw, 100cqh * var(--cols) / var(--rows)) * var(--rows) / var(--cols) * 1.5)); }
+.lk-arena .lk-board { max-height: 100cqh; }
+.lk-routes, .lk-lights { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.lk-route { opacity: 0.96; animation: lk-route-in 260ms ease-out; }
+.lk-live { fill: color-mix(in srgb, #8f7bff 46%, transparent); stroke: #c9beff; stroke-width: 0.035; }
+.lk-bad { fill: color-mix(in srgb, #e4574f 72%, transparent); }
+.lk-missed { fill: color-mix(in srgb, #0d0f38 60%, transparent); stroke: #ff8f86; stroke-width: 0.045; stroke-dasharray: 0.16 0.11; }
+@keyframes lk-route-in { from { opacity: 0.35; } }
+.lk-letters {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  container-type: inline-size;
+  pointer-events: none;
+}
+.lk-letters > span {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: min(27px, calc(100cqw / var(--cols) * 0.56));
+  font-weight: 800;
+  font-stretch: 106%;
+  line-height: 1;
+}
+.lk-letters > [data-ws-line-cell="line"] { color: #ffda79; }
+
+/* ---------------------------------------------------------------- the length chips */
+.lk-chips {
+  /* Chips and gaps share the row four to one, however many words the level lists. */
+  --u: calc(min(351px, 90cqw) / (5 * var(--n) - 1));
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: var(--u);
+  margin: 8px 0 var(--gap);
+}
+.lk-chips > span {
+  position: relative;
+  display: flex;
+  width: calc(4 * var(--u));
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #212453;
+  color: var(--cream);
+  font-size: 13.5px;
+  font-weight: 750;
+  font-stretch: 110%;
+  line-height: 1;
+}
+.lk-chips > [data-ws-chip="found"] { background: #3d337c; }
+
+/* ---------------------------------------------------------------- the message */
+.lk[data-message] { --gap: 0px; }
+.lk-clue { display: flex; width: 100%; flex: none; flex-direction: column; align-items: center; }
+.lk-guide { margin: 0; padding-top: 14px; height: 32px; color: var(--cream); font-size: 13.5px; font-weight: 750; line-height: 18px; white-space: nowrap; }
+.lk-guide[data-kind="lengths"] { letter-spacing: 0.1em; word-spacing: 0.06em; }
+.lk-message {
+  --pitch: min(21.8px, calc(min(366px, 100cqw) / var(--units)));
+  --line: 48px;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+.lk-message[data-rows="2"] { --line: 63px; }
+.lk-message[data-rows="1"] { --line: 80px; }
+.lk-line { position: relative; display: flex; height: var(--line); align-items: center; }
+.lk-letter {
+  position: relative;
+  display: flex;
+  width: var(--pitch);
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--cream);
+  font-size: min(22px, calc(var(--pitch) * 1.1));
+  line-height: 1;
+}
+.lk-letter > b { font-weight: 750; }
+.lk-letter[data-gap] { margin-right: var(--pitch); }
+/* A run that carries on to the next row: the hyphen a book would set. */
+.lk-letter[data-joins]::after { content: ""; position: absolute; right: calc(var(--pitch) * -0.42); width: calc(var(--pitch) * 0.34); height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--cream) 55%, transparent); }
+.lk-letter > button {
+  /* A letter wide and centred on the gap, so the nearest gap always takes the tap. */
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  width: var(--pitch);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  align-items: center;
+  justify-content: center;
+}
+.lk-letter[data-gap] > button { width: calc(var(--pitch) * 2); }
+.lk-letter i { display: none; }
+.lk-letter[data-cursor] i {
+  position: relative;
+  display: block;
+  width: 4.5px;
+  height: 46px;
+  max-height: 84%;
+  border-radius: 3px;
+  background: var(--cream);
+  box-shadow: 0 0 5px color-mix(in srgb, #ffc67d 65%, transparent);
+  translate: 0 5px;
+}
+.lk-letter[data-cursor] i::after { content: ""; position: absolute; bottom: -4px; left: 50%; width: 8.5px; height: 8.5px; border-radius: 50%; background: inherit; translate: -50% 0; }
+.lk-letter[data-cursor="off"] i { opacity: 0.5; box-shadow: none; }
+.lk-actions { display: flex; flex: none; justify-content: center; gap: 21px; padding: 4px 0 0; }
+
+@container (max-height: 640px) {
+  .lk { --gap: 14px; --title-h: 46px; }
+  .lk-chips { margin-top: 5px; }
+  .lk-guide { padding-top: 13px; height: 29px; }
+  .lk-message { --line: 34px; }
+  .lk-message[data-rows="2"] { --line: 41px; }
+  .lk-message[data-rows="1"] { --line: 50px; }
+  .lk-letter[data-cursor] i { height: 33px; }
+  .lk-actions { padding-top: 3px; }
+}
+
+/* ---------------------------------------------------------------- the finish */
+.lk[data-fin="win"] .lk-actions { opacity: 0; pointer-events: none; animation: lk-out 260ms var(--fin) ease-in both; }
+@keyframes lk-out { from { opacity: 1; } }
+
+.lk-sky { position: absolute; z-index: 1; left: 50%; bottom: 12%; width: 390px; max-width: 104cqw; height: max(250px, 50%); translate: -50% 0; pointer-events: none; opacity: 0.32; animation: lk-sky 3900ms var(--fin) ease-in-out both; }
+.lk-sky svg:not(.wk-spark) { width: 100%; height: 100%; overflow: visible; }
+.lk-sky { --wave: #4fb7b4; }
+.lk-sky[data-kind="loss"] { --wave: #7f82e0; bottom: 0; opacity: 0.3; animation: lk-sky-loss 3500ms var(--fin) ease-in-out both; }
+.lk-ribbon { fill: color-mix(in srgb, var(--wave) 30%, transparent); }
+.lk-wave { fill: none; stroke: color-mix(in srgb, var(--wave) 52%, transparent); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+@keyframes lk-sky { 0%, 6% { opacity: 0; transform: translateY(26px); } 38%, 62% { opacity: 1; transform: none; } }
+@keyframes lk-sky-loss { 0%, 14% { opacity: 0; transform: translateY(20px); } 42%, 62% { opacity: 0.85; transform: none; } }
+/* The star at the end of the last route and the light it throws. */
+.lk-flare { position: absolute; z-index: 1; pointer-events: none; }
+.lk[data-fin] .lk-route { animation: none; }
+.lk-flare .wk-spark { width: 24px; height: 24px; color: #dffff0; animation: lk-flare 3900ms var(--fin) ease-in-out both; }
+.lk-flare::before {
+  content: "";
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, #6fe0c4 60%, transparent), color-mix(in srgb, #4aa8a8 26%, transparent) 45%, transparent);
+  translate: -50% -50%;
+}
+.lk-flare[data-kind="loss"]::before { background: radial-gradient(closest-side, color-mix(in srgb, #7fc3ea 60%, transparent), color-mix(in srgb, #4f86b8 26%, transparent) 45%, transparent); }
+.lk-flare[data-kind="loss"] .wk-spark { color: white; animation-duration: 3500ms; }
+@keyframes lk-flare { 0%, 26% { opacity: 0; transform: scale(0.2); } 44%, 58% { opacity: 1; transform: scale(2.4); } }
+/* The warm light down the middle of the board while the routes light (win). */
+.lk[data-fin="win"] .lk-board::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -14% 6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, #ffd9a0 30%, transparent), transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: lk-warm 3900ms var(--fin) ease-in-out both;
+}
+@keyframes lk-warm { 12% { opacity: 0; } 36%, 56% { opacity: 1; } }
+/* A light runs down each route in the order it was found. */
+.lk-lights { z-index: 1; }
+.lk-lights line { stroke: white; stroke-width: 0.56; stroke-linecap: round; stroke-dasharray: 0.02 2; stroke-dashoffset: -1; opacity: 0; animation: lk-run 620ms calc(var(--fin) + 80ms + var(--i) * 170ms) ease-in-out both; }
+@keyframes lk-run { 0% { opacity: 0; stroke-dashoffset: 0; stroke-dasharray: 0.02 2; } 30% { opacity: 0.55; stroke-dasharray: 0.3 2; } 80% { opacity: 0.35; } }
+/* Each route lights its chip: a gold line under it, with a star at its middle for a moment. */
+.lk-chips i { position: absolute; left: 50%; bottom: -3px; width: min(36px, 86%); height: 3.5px; border-radius: 2px; background: #ffdf96; box-shadow: 0 0 5px color-mix(in srgb, #ffc35a 45%, transparent); translate: -50% 0; animation: lk-under 460ms calc(var(--fin) + 520ms + var(--i) * 170ms) ease-out both; }
+.lk-chips i::before { content: ""; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #ffdf96 62%, transparent), transparent); translate: -50% -50%; opacity: 0; animation: lk-glow 2300ms calc(var(--fin) + 520ms + var(--i) * 170ms) ease-in-out both; }
+.lk-chips i .wk-spark { left: 50%; top: 50%; width: 22px; height: 22px; opacity: 0; animation: lk-glow 2300ms calc(var(--fin) + 520ms + var(--i) * 170ms) ease-in-out both; }
+@keyframes lk-under { from { opacity: 0; width: 0; } }
+@keyframes lk-glow { 0% { opacity: 0; } 18%, 62% { opacity: 1; } }
+/* The reading light under each line of the message, drawn along by its star. */
+.lk-underline { position: absolute; left: 0; right: 0; bottom: max(4px, calc(50% - 21px)); height: 2px; border-radius: 2px; background: #ffdf96; opacity: 0.5; transform-origin: 0 50%; animation: lk-read 2700ms calc(var(--fin) + 900ms + var(--row) * 90ms) ease-in-out both; }
+@keyframes lk-read { 0% { opacity: 0; clip-path: inset(-30px 100% -30px -30px); } 4% { opacity: 1; clip-path: inset(-30px 100% -30px -30px); } 38% { clip-path: inset(-40px -60px -40px -40px); } 62% { opacity: 1; } 100% { clip-path: inset(-40px -60px -40px -40px); } }
+.lk-reader { left: 100%; top: 50%; width: 80px; height: 48px; opacity: 0; filter: drop-shadow(0 0 7px #ffc67d); animation: lk-reader 2700ms calc(var(--fin) + 900ms + var(--row) * 90ms) ease-in-out both; }
+@keyframes lk-reader { 0% { opacity: 0; left: 0; } 4% { opacity: 1; left: 0; } 38% { left: 100%; opacity: 1; } 58% { opacity: 1; } 74% { opacity: 0; } }
+.lk[data-fin="win"] .lk-letter > b { animation: lk-lift 520ms calc(var(--fin) + 900ms + var(--row, 0) * 90ms + var(--k) * 55ms) ease-in-out both; }
+@keyframes lk-lift { 45% { transform: translateY(-4px); } }
+
+/* Loss: everything off the traced routes goes to dusk; the routes hold their light. */
+.lk[data-fin="loss"]:not([data-known]) .lk-letters > span:not([data-ws-found]) { color: #8d8bbb; animation: lk-fade 1300ms calc(var(--fin) + 200ms) ease-in-out both; }
+@keyframes lk-fade { from { color: white; } }
+.lk[data-fin="loss"] .lk-chips > [data-ws-chip="open"] { opacity: 0.6; animation: lk-chip-off 1300ms calc(var(--fin) + 300ms) ease-in-out both; }
+@keyframes lk-chip-off { from { opacity: 1; } }
+/* Where the words not found lie (only once the phone has been told): a dark row, a violet line under it for a moment. */
+.lk-dusk { --c: calc(100% / var(--cols)); position: absolute; z-index: 1; width: calc(var(--c) * var(--len)); margin-left: calc(var(--c) * -0.5); height: 32px; transform-origin: calc(50% / var(--len)) 50%; translate: 0 -50%; border-radius: 999px; background: color-mix(in srgb, #0a0b2c 72%, transparent); animation: lk-dusk 900ms calc(var(--fin) + 300ms) ease-in-out both; }
+.lk-dusk::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 6%; height: 2px; border-radius: 2px; background: #9d9ff0; box-shadow: 0 0 6px #7f82e0; opacity: 0; animation: lk-duskline 2600ms calc(var(--fin) + 500ms) ease-in-out both; }
+@keyframes lk-dusk { from { opacity: 0; } }
+@keyframes lk-duskline { 0% { opacity: 0; } 30%, 70% { opacity: 1; } }
+
+@container (min-width: 460px) { .lk-sky { width: 130cqw; mask-image: linear-gradient(90deg, transparent, black 25%, black 75%, transparent); } }
+
+/* ---------------------------------------------------------------- the performance box: "Route chart" */
+.lk-chart {
+  position: relative;
+  width: 320px;
+  height: 320px;
+  font-family: var(--jz-font);
+  color: #ffefae;
+}
+.lk-chart-sky {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(25.6% 5.6%, 65.3% 0.6%, 95.3% 15%, 98.8% 70.6%, 79.4% 92.8%, 25.6% 96.9%, 3.1% 78.1%, 3.1% 17.5%);
+  background:
+    radial-gradient(1px 1px at 20% 46%, #a9a6de, transparent 100%),
+    radial-gradient(1px 1px at 72% 20%, #a9a6de, transparent 100%),
+    radial-gradient(1.3px 1.3px at 82% 42%, #c9c6f4, transparent 100%),
+    radial-gradient(1px 1px at 88% 52%, #a9a6de, transparent 100%),
+    radial-gradient(1px 1px at 16% 74%, #a9a6de, transparent 100%),
+    radial-gradient(1.3px 1.3px at 30% 86%, #8f8bd0, transparent 100%),
+    radial-gradient(1px 1px at 76% 78%, #a9a6de, transparent 100%),
+    radial-gradient(1px 1px at 58% 90%, #a9a6de, transparent 100%),
+    linear-gradient(132deg, #3b2b92 0%, #241c69 28%, #161349 58%, #2d227b 100%);
+  animation: lk-chart-sky 420ms 620ms ease-out both;
+}
+@keyframes lk-chart-sky { from { opacity: 0; } }
+.lk-chart-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 10px color-mix(in srgb, #050520 60%, transparent)); }
+.lk-chart-orbits { clip-path: polygon(82px 18px, 209px 2px, 305px 48px, 316px 226px, 254px 297px, 82px 310px, 10px 250px, 10px 56px); animation: lk-chart-sky 420ms 620ms ease-out both; }
+.lk-chart-orbits circle { fill: none; stroke: color-mix(in srgb, #9a92e8 26%, transparent); stroke-width: 1; }
+.lk-chart-line, .lk-chart-node { --tone: #a596ff; }
+:is(.lk-chart-line, .lk-chart-node)[data-tone="pink"] { --tone: #f08be0; }
+:is(.lk-chart-line, .lk-chart-node)[data-tone="cyan"] { --tone: #6ddcff; }
+.lk-chart-line line { stroke: color-mix(in srgb, var(--tone) 42%, transparent); stroke-width: 9; stroke-dasharray: 1; animation: lk-chart-draw 170ms calc(var(--d) * 70ms) linear both; }
+.lk-chart-line line + line { stroke: color-mix(in srgb, var(--tone) 88%, white); stroke-width: 2.6; }
+@keyframes lk-chart-draw { from { stroke-dashoffset: 1; } }
+.lk-chart-small { fill: none; stroke: #c9c2f6; stroke-width: 1.4; stroke-linejoin: round; animation: lk-chart-sky 300ms 760ms ease-out both; }
+.lk-chart-node { position: absolute; animation: lk-chart-star 260ms calc(var(--d) * 70ms) ease-out both; }
+.lk-chart-node::before { content: ""; position: absolute; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 80%, white), color-mix(in srgb, var(--tone) 34%, transparent) 40%, transparent); translate: -50% -50%; }
+.lk-chart-node .wk-spark { width: 22px; height: 22px; }
+.lk-chart-node[data-small]::before { width: 14px; height: 14px; --tone: #fff3da; opacity: 0.6; }
+.lk-chart-node[data-small] .wk-spark { width: 14px; height: 14px; }
+@keyframes lk-chart-star { from { opacity: 0; transform: scale(0.2); } }
+.lk-chart-body { position: absolute; inset: 0; animation: lk-chart-sky 260ms 760ms ease-out both; }
+.lk-chart-score { position: absolute; left: 0; right: 0; top: 33px; text-align: center; font-size: 57px; font-weight: 900; font-stretch: 122%; line-height: 60px; font-variant-numeric: tabular-nums; }
+.lk-chart-score[data-pending] { top: 42px; font-size: 25px; line-height: 40px; }
+.lk-chart-parts > p {
+  position: absolute;
+  left: calc(38px + var(--i) * 20px);
+  top: calc(106px + var(--i) * 31px);
+  display: flex;
+  width: 202px;
+  height: 26px;
+  margin: 0;
+  padding: 0 13px;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 13px;
+  background: #ab98ff;
+  color: #1a1440;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  animation: lk-chart-pill 300ms calc(820ms + var(--i) * 90ms) cubic-bezier(.2, .8, .2, 1) both;
+}
+.lk-chart-parts > p:nth-child(2) { background: #8bdcff; }
+.lk-chart-parts > p:nth-child(3) { background: #ff9ade; }
+.lk-chart-parts > p > .wk-spark { left: -1px; top: 50%; width: 20px; height: 20px; filter: drop-shadow(0 0 4px #ffe5b2); }
+.lk-chart-parts b { font-size: 16px; font-weight: 850; font-stretch: 118%; font-variant-numeric: tabular-nums; }
+@keyframes lk-chart-pill { from { opacity: 0; transform: translateX(-24px); } }
+.lk-chart hr { position: absolute; left: 46px; right: 44px; top: 198px; height: 1.6px; margin: 0; border: 0; background: #7a6fc0; }
+.lk-chart-verdict { position: absolute; left: 34px; right: 34px; top: 208px; height: 22px; margin: 0; text-align: center; font-size: 14px; font-weight: 800; line-height: 22px; white-space: nowrap; }
+:is(#wk, .lk-chart-go).lk-chart-go { position: absolute; left: 84px; top: 243px; width: 152px; height: 45px !important; --wk-hi: #ffeda6; --wk-lo: #f8bf55; --wk-ledge: #ad651c; }
+
+/* ---------------------------------------------------------------- the reveal and the intro example on their own sky */
+.lk-plate { --cream: #ffe5b2; width: 100%; padding: 8px; border-radius: 14px; }
+.lk-plate .lk-board { width: 100%; }
+/* The answer reveal's sky is as wide as the letters: a margin round it would make the answer board smaller. */
+.wr .lk-plate { padding: 0; }
