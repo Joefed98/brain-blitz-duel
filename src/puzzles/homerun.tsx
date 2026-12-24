@@ -25,7 +25,7 @@ import {
 } from "@/lib/arcade/homerun";
 import { drawHomerunArt, homerunScene, homerunSceneV4, homerunV4ViewToWorld, homerunV5Ui, hr7View } from "@/lib/arcade/homerun.renderer";
 import { hrSwipeAim, hrSwipeDown, hrSwipeMove, hrSwipeSpeed, type HrSwipe } from "@/lib/arcade/homerunSwipe";
-import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, HR9_INPUT_START, HR9_INPUT_SWING, HR9_TRIAL, HR7_VIEW_H, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
+import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, HR9_INPUT_START, HR9_INPUT_SWING, HR9_TRIAL, HR7_VIEW_H, HR_LEVEL_SETTINGS, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
 import { Dot, LAND_SVG_STYLE, RevealLegend, RevealStats, useLandInTurn } from "@/components/puzzles/SportsRevealParts";
 import { gameFx } from "@/lib/fx/kit";
 import { encodeHomerunRun, replayHomerunRun } from "@/lib/duel/homerun";
@@ -33,62 +33,19 @@ import { HOMERUN_TIME_MS, type HomerunPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
 import { homerunSounds } from "@/lib/fx/homerunSounds";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { HOMERUN_FINISH_MS, HOMERUN_PARK_PICTURES, homerunParkAmbient, homerunParkBeyond, homerunParkScene, homerunParkStage } from "@/lib/arcade/homerunPark.renderer";
+import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
+import { HomerunBox } from "@/puzzles/homerunBox";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
-/** Fixed intro still: the night park from behind the plate, the batter in his stance, a pitch on its way. */
+/** Fixed intro still: the signed night park with a pitch on its way (scripts/three-art/homerun/README.md). */
 function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="0 0 200 150" width={200} height={150} aria-hidden="true" style={{ background: HOMERUN_BG, borderRadius: 10 }}>
-        <defs>
-          <linearGradient id="hr-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#03050C" />
-            <stop offset="1" stopColor="#111A33" />
-          </linearGradient>
-          <radialGradient id="hr-bloom">
-            <stop offset="0" stopColor="#FFF6DC" stopOpacity="0.9" />
-            <stop offset="1" stopColor="#FFE6B4" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="200" height="60" fill="url(#hr-sky)" />
-        <circle cx="40" cy="14" r="18" fill="url(#hr-bloom)" />
-        <circle cx="160" cy="14" r="18" fill="url(#hr-bloom)" />
-        <rect x="30" y="10" width="20" height="7" fill="#FFF8E6" />
-        <rect x="150" y="10" width="20" height="7" fill="#FFF8E6" />
-        <rect y="30" width="200" height="28" fill="#141A2A" />
-        <rect y="40" width="200" height="2" fill="#2B6CD8" />
-        <rect x="70" y="47" width="26" height="7" fill="#1A160C" stroke="#F2C75C" strokeWidth="0.8" />
-        <rect y="57" width="200" height="7" fill="#1F4A33" />
-        <rect y="57" width="200" height="1" fill="#E8C547" />
-        <rect x="8" y="34" width="1.6" height="30" fill="#FFE15A" />
-        <rect x="190" y="34" width="1.6" height="30" fill="#FFE15A" />
-        <rect y="64" width="200" height="86" fill="#245C33" />
-        <ellipse cx="104" cy="74" rx="34" ry="4" fill="#7A5638" />
-        <path d="M103 72 l-2 -11 l3 -2 l3 2 l-2 11 Z" fill="#8C2C36" />
-        <circle cx="104" cy="57" r="2.2" fill="#C69C7A" />
-        <path d="M0 110 Q100 92 200 110 L200 150 L0 150 Z" fill="#7A5638" />
-        <rect x="112" y="96" width="30" height="32" fill="none" stroke="#fff" strokeOpacity="0.35" strokeDasharray="3 3" />
-        <circle cx="126" cy="106" r="2.6" fill="#F4F3EE" />
-        <path d="M120 140 L134 140 L137 146 L127 150 L117 146 Z" fill="#F5F6F2" />
-        <path d="M48 148 L56 120 L52 104 L66 104 L70 120 L74 148 L66 148 L62 124 L58 148 Z" fill="#1B1B22" />
-        <path d="M50 104 L48 82 Q60 76 72 82 L70 104 Z" fill="#121218" stroke="#F2C75C" strokeWidth="0.8" />
-        <path d="M61 84 l-3 7 h3 l-2 7 l5 -9 h-3 l2 -5 Z" fill="#F2C75C" />
-        <circle cx="61" cy="74" r="7" fill="#1B1B22" stroke="#F2C75C" strokeWidth="0.8" />
-        <ellipse cx="68" cy="74" rx="4" ry="1.2" fill="#6FE3FF" />
-        <circle cx="70" cy="84" r="2.6" fill="#F2C75C" />
-        <path d="M70 84 L84 44 L87 45 L73 85 Z" fill="#C08A52" />
-        <circle cx="40" cy="70" r="2.4" fill="#E0473E" />
-        <circle cx="104" cy="66" r="2.4" fill="#E0473E" />
-        <circle cx="168" cy="70" r="2.4" fill="#E0473E" />
-        <rect x="150" y="84" width="5" height="5" transform="rotate(45 152.5 86.5)" fill="#FFE7A3" />
-        <circle cx="146" cy="84" r="2.6" fill="#121218" stroke="#F2C75C" strokeWidth="0.7" />
-        <rect x="4" y="4" width="70" height="20" rx="6" fill="rgba(6,9,18,0.85)" />
-        <text x="11" y="18.5" fill="#F2C75C" fontSize="12" fontWeight="900" fontFamily="Archivo, sans-serif">2</text>
-        <text x="22" y="18" fill="#F3F1EC" fontSize="7" fontWeight="800" fontFamily="Archivo, sans-serif">RUNS</text>
-        <text x="46" y="18" fill="#F3F1EC" fontSize="8" fontWeight="800" fontFamily="Archivo, sans-serif">1–2</text>
-      </svg>
+      <img src="/sports/homerun-park/intro.webp" alt="" width={132} height={150} decoding="async" className="rounded-[10px]" />
       <p className="text-center text-xs text-muted-foreground">
         Read the pitch, then swipe the way you want to hit it as it reaches you: find the gaps and bring your runners home.
       </p>
@@ -119,6 +76,15 @@ function homerunObserver(onMode: (mode: number) => void, onLive?: (live: boolean
       stop: () => inner.stop(),
     };
   };
+}
+
+/** The strip every arcade play screen keeps under its world; Home Run's field runs on through it (homerun-box.css). */
+const FIELD_FOOT_PX = 16;
+/** homerunRev 9's frame, carried on past the world's edges on a wide screen. */
+function drawPark(ctx: CanvasRenderingContext2D, state: HomerunState, size: { width: number; height: number }): void {
+  homerunParkStage.foot = (FIELD_FOOT_PX * 390) / Math.max(1, size.width);
+  drawHomerunArt(ctx, state, size);
+  homerunParkBeyond(state);
 }
 
 const MODE_BUTTON =
@@ -169,8 +135,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const b = Math.round(w.y);
     return homerunV4SpotOk(a, b) ? { k: HOMERUN_INPUT_SPOT, a, b, c: 0 } : null;
   };
+  const v9 = (data?.homerunRev ?? 1) >= HOMERUN_REV_9;
   // devWarp: development review shots only (scripts/shots/homerun-tuning-shots.ts); production returns the game as is.
-  const game = useMemo(() => ({ ...devWarp("homerun", homerunGameFor(data?.homerunRev, data?.level)), draw: drawHomerunArt }), [data?.homerunRev, data?.level]);
+  const game = useMemo(() => ({ ...devWarp("homerun", homerunGameFor(data?.homerunRev, data?.level)), draw: v9 ? drawPark : drawHomerunArt }), [data?.homerunRev, data?.level, v9]);
+  useEffect(() => {
+    if ((data?.homerunRev ?? 1) >= HOMERUN_REV_9) preloadSportsSprites("homerun-park", HOMERUN_PARK_PICTURES);
+    return () => {
+      homerunV5Ui.swipe = null;
+      homerunParkStage.foot = 0;
+    };
+  }, [data?.homerunRev]);
   // homerunRev 5: the aim held on a computer (← pulls to left field, → pushes to right; none: straightaway).
   const keyAim = useRef(0);
   // The swipe: where the finger went down, and whether this swipe has already started the swing.
@@ -223,8 +197,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const padStart = useRef<{ x: number; y: number; sent: boolean } | null>(null);
 
   // homerunRev 9: the swipe is the swing. Its first 18 px start the bat; its direction and speed are read
-  // HR9_TRIAL.readTicks later (discreteTick), or as the finger lifts. One swipe at a time, on the pad or the field.
-  const v9 = (data?.homerunRev ?? 1) >= HOMERUN_REV_9;
+  // HR9_TRIAL.readTicks later (discreteTick), or as the finger lifts. One swipe at a time, anywhere on the field: the signed
+  // look has no pad and no buttons.
   const swipe = useRef<HrSwipe | null>(null);
   /** A started swing waiting to be read: ticks since its start, and a keyboard swing's own direction and speed. */
   const reading = useRef<{ ticks: number; swipe: HrSwipe | null; aim: number; speed: number } | null>(null);
@@ -237,21 +211,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }, 400);
     return { k: HR9_INPUT_START, a: aim, b: 0, c: 0 };
   };
-  /** The finger that is swiping: a pointer's id on the pad, "field" on the canvas (which follows one finger itself). */
-  const finger = useRef<number | "field" | null>(null);
-  const swipeDown = (id: number | "field", x: number, y: number, at: number) => {
+  /** The canvas follows one finger itself. */
+  const swipeDown = (x: number, y: number, at: number) => {
     if (swipe.current && !swipe.current.lifted) return;
-    finger.current = id;
     swipe.current = hrSwipeDown(x, y, at);
+    homerunV5Ui.swipe = swipe.current;
   };
-  const swipeMove = (id: number | "field", x: number, y: number, at: number): PointerPayload | null => {
+  const swipeMove = (x: number, y: number, at: number): PointerPayload | null => {
     const s = swipe.current;
-    if (!s || finger.current !== id || !hrSwipeMove(s, x, y, at, startPx)) return null;
+    if (!s || !hrSwipeMove(s, x, y, at, startPx)) return null;
     reading.current = { ticks: 0, swipe: s, aim: 0, speed: 0 };
     return swingStart(hrSwipeAim(s));
   };
-  const swipeUp = (id: number | "field") => {
-    if (swipe.current && finger.current === id) swipe.current.lifted = true;
+  const swipeUp = () => {
+    if (swipe.current) swipe.current.lifted = true;
   };
   const readSwipe = (state: HomerunState): PointerPayload | null => {
     const r = reading.current;
@@ -271,15 +244,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   /** Older revisions send nothing of their own on a tick. */
   const noSwipe = () => null;
   const keyFull = useRef(false);
-  /** The pad's px in the play view's (390 across), so a swipe is as fast on the pad as on the field. */
-  const padScale = (el: HTMLElement) => {
-    const w = el.closest("[data-arcade-play]")?.querySelector<HTMLElement>("[data-game-arena]")?.offsetWidth ?? 0;
-    return w > 0 ? HOMERUN_WORLD_W / w : 1;
-  };
   const swingRow7 = (send: (payload: PointerPayload) => void) => (
     <div data-game-controls="swing" className="flex shrink-0 flex-col gap-1 px-2 pb-1 pt-1">
       <div className="flex items-stretch gap-2">
-        {v9 ? null : <div className="flex w-[76px] shrink-0 flex-col gap-1" role="group" aria-label="Swing choice">
+        <div className="flex w-[76px] shrink-0 flex-col gap-1" role="group" aria-label="Swing choice">
           {[
             { m: HOMERUN_MODE_CONTACT, label: "Contact" },
             { m: HOMERUN_MODE_POWER, label: "Power" },
@@ -300,7 +268,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               {label}
             </ArcadeControlButton>
           ))}
-        </div>}
+        </div>
         <div
           data-swing-pad=""
           role="button"
@@ -309,19 +277,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           onPointerDown={(e) => {
             if (locked) return;
             e.currentTarget.setPointerCapture?.(e.pointerId);
-            if (v9) {
-              const k = padScale(e.currentTarget);
-              return swipeDown(e.pointerId, e.clientX * k, e.clientY * k, e.timeStamp);
-            }
             padStart.current = { x: e.clientX, y: e.clientY, sent: false };
           }}
           onPointerMove={(e) => {
-            if (v9) {
-              const k = padScale(e.currentTarget);
-              const payload = locked ? null : swipeMove(e.pointerId, e.clientX * k, e.clientY * k, e.timeStamp);
-              if (payload) send(payload);
-              return;
-            }
             const s = padStart.current;
             if (!s || s.sent) return;
             const dx = e.clientX - s.x;
@@ -334,12 +292,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             homerunV5Ui.at = typeof performance === "undefined" ? 0 : performance.now();
             send({ k: HR5_INPUT_SWING, a: aim, b: 0, c: 0 });
           }}
-          onPointerUp={(e) => {
-            swipeUp(e.pointerId);
+          onPointerUp={() => {
             padStart.current = null;
           }}
-          onPointerCancel={(e) => {
-            swipeUp(e.pointerId);
+          onPointerCancel={() => {
             padStart.current = null;
           }}
         >
@@ -350,7 +306,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           <span className="text-[14px] font-extrabold">Swipe to swing</span>
         </div>
       </div>
-      <p className="text-center text-[11px] font-semibold text-foreground/75">{v9 ? "Swipe faster to hit further. Leave it alone to take." : "Swipe towards a gap to aim. Leave it alone to take."}</p>
+      <p className="text-center text-[11px] font-semibold text-foreground/75">Swipe towards a gap to aim. Leave it alone to take.</p>
     </div>
   );
 
@@ -366,7 +322,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       fillSlot={v7}
       renderAtCanvasSize={v7}
       view3d={v7 ? "homerun" : undefined}
-      scene={spotGame ? homerunSceneV4 : homerunScene}
+      scene={v9 ? homerunParkScene : spotGame ? homerunSceneV4 : homerunScene}
+      {...(v9 ? { ambient: homerunParkAmbient } : {})}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -384,9 +341,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         // view as drawn is hr7View.h tall, so a swipe's direction is taken in the drawn view's own px.
         if (v7) y = (y * hr7View.h) / HR7_VIEW_H;
         if (v9) {
-          if (kind === "down") swipeDown("field", x, y, at);
-          else if (kind === "up") swipeUp("field");
-          else return swipeMove("field", x, y, at);
+          if (kind === "down") swipeDown(x, y, at);
+          else if (kind === "up") swipeUp();
+          else return swipeMove(x, y, at);
           return null;
         }
         if (innings) {
@@ -490,12 +447,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       overlay={
         // homerunRev 3: the swing choice over the bottom of the field (below the plate), drawn in the arena so the world
         // reaches the bottom and lifted by the home bar.
-        choose && !innings ? (send) => swingRow(send, false) : undefined
+        // homerunRev 9 draws nothing here: the mark gives its play column the 16 px foot (homerun-box.css).
+        v9 ? <span data-homerun-field="" hidden /> : choose && !innings ? (send) => swingRow(send, false) : undefined
       }
       footer={
         // homerunRev 5 (Joe, 16 Nov 2026): the same row below the play area, as every other arcade game's controls, in
         // rooms and Practice alike; it keeps its height while it fades for the pitch, so the field never moves.
-        v7 ? swingRow7 : innings ? (send) => swingRow(send, true) : undefined
+        v9 ? undefined : v7 ? swingRow7 : innings ? (send) => swingRow(send, true) : undefined
       }
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
@@ -635,6 +593,13 @@ function Reveal(props: PuzzleRevealProps) {
   );
 }
 
+/** What ended an innings short of the win: the last out, caught or on strikes; with outs in hand, the clock. */
+function inningsLostTo(inn: Hr5Inn): "clock" | "catch" | "strikeout" {
+  if (inn.outs < (HR_LEVEL_SETTINGS[inn.level].outs ?? 3)) return "clock";
+  const out = inn.hits[inn.hits.length - 1]?.out;
+  return out === HR5_OUT_CAUGHT || out === HR5_CHOICE ? "catch" : "strikeout";
+}
+
 /** The seed is dealt on the server from the proved deal; every run is replayed there for scoring. */
 export const homerunPuzzle: PuzzleDefinition = {
   key: "homerun",
@@ -648,4 +613,11 @@ export const homerunPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  // The December 2026 finish and box (homerunRev 9; an older round ends as it was played).
+  roundEnd: arcadeRoundEnd<HomerunState>({
+    outcome: (s) => (s.rev < HOMERUN_REV_9 || !s.inn ? null : scoreOutcome(homerunGameFor(s.rev, s.inn.level).score(s), inningsLostTo(s.inn))),
+    finishMs: HOMERUN_FINISH_MS,
+    Box: HomerunBox,
+    boxParts: ["Runs", "Hits and walks"],
+  }),
 };
