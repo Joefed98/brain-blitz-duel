@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { flushSync } from "react-dom";
 
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import type { SceneEnd } from "./sceneEnd";
@@ -42,7 +43,8 @@ export function WordScene({ game, children, rootRef, style, attrs }: {
       if (w > 0 && h > 0) setBox((b) => (b.w === w && b.h === h ? b : { w, h }));
     };
     measure();
-    const observer = new ResizeObserver(measure);
+    // Placed in the frame that resized it: a queued update could paint one frame at the old size on a slow phone.
+    const observer = new ResizeObserver(() => flushSync(measure));
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
