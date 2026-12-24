@@ -61,15 +61,14 @@ import {
 /** The finishes' lengths, ms (src/puzzles/freecell.tsx registers them). */
 export const FC_FINISH_MS = { win: 3400, loss: 3000 } as const;
 
-const CELL_Y = 21;
+const CELL_Y = 21.5;
 const COL_Y = 110;
 const COL_W = 62;
 const COL_H = 88;
 const COL_PITCH = 46;
 /** A column's step on a tall phone: every card shows its rank, suit and most of its face. */
 const STEP_MAX = 78.6;
-const TOP_INDEX = 0.23;
-const COL_INDEX = 0.253;
+const INDEX = 0.262;
 const BTN_H = 44;
 
 /** The table for a canvas `h` units tall (`u`: units a CSS px, so a button is never under 44 px). */
@@ -98,7 +97,7 @@ export function fcSignedLayout(state: FcState, h: number, u: number): FcLayout {
     signed: {
       cellY: CELL_Y,
       colX: (c) => 3 + c * COL_PITCH,
-      step: Math.min(STEP_MAX, (btnTop - 13 - COL_H - COL_Y) / (longest - 1)),
+      step: Math.min(STEP_MAX, (btnTop - 9 - COL_H - COL_Y) / (longest - 1)),
       bottom: btnTop - 4,
       worldW: SIGNED_W,
       tableH: h,
@@ -217,7 +216,7 @@ function table(
   ctx.save();
   ctx.scale(k, k);
   drawBaize(ctx, SIGNED_W, h);
-  if (end) drawEndLight(ctx, end, h);
+  if (end) drawEndLight(ctx, end);
   noticeFreecell(state, view);
 
   /** A card is the top row's size on the top row, the columns' size in a column, and grows between the two. */
@@ -234,7 +233,7 @@ function table(
     const cw = row.w + (COL_W - row.w) * t;
     drawSignedCard(c, card, x + (w - cw) / 2, y, cw, row.h + (COL_H - row.h) * t, {
       ...look,
-      index: t < 0.5 ? TOP_INDEX : COL_INDEX,
+      index: INDEX,
     });
   };
   const cards = new CardLayer<SignedCardLook>(ctx, view?.motion ?? null, paint);
@@ -270,7 +269,11 @@ function table(
 
   /** The finish: how far each face-down turn has gone, the homes' light. */
   const loss = end && !end.win ? end.ms : -1;
-  const homeGold = end?.win ? beat(end.ms, 350, 500) : 0;
+  // The sweep climbs the table from the foot of the longest column, left to right, and takes the cells last.
+  const rows = Math.max(1, ...state.cols.map((col) => col.length));
+  const sweepAt = (c: number, i: number) =>
+    100 + c * 83 + (rows - 1 - i) * Math.min(200, 1000 / rows);
+  const homeGold = end?.win ? beat(end.ms, 150, 350) : 0;
   const homeMint = loss >= 0 ? beat(loss, 250, 500) : 0;
 
   for (let i = 0; i < state.cells.length; i++) {
@@ -305,7 +308,11 @@ function table(
     if (card === NO_CARD || dragging?.pile === pile) continue;
     const up = held(pile, 0);
     const wx = wobbleX(pile, 0);
-    const turn = turned(loss, 950 + i * 90);
+    const turn = turned(loss, sweepAt(i, -1));
+    if (turn.lift) {
+      paint(ctx, card, row.cellX(i), CELL_Y - 7 * turn.lift, row.w, row.h, turn);
+      continue;
+    }
     cards.card(
       card,
       card,
@@ -344,7 +351,12 @@ function table(
       const wx = wobbleX(c, i);
       const box = columnBox(layout, c, i, col.length);
       // The sweep: each column from its foot up, left to right.
-      const turn = turned(loss, 300 + c * 110 + (col.length - 1 - i) * 55);
+      const turn = turned(loss, sweepAt(c, i));
+      // Mid-turn it is drawn here: the layer only turns a card face up.
+      if (turn.lift) {
+        paint(ctx, col[i]!, box.x, box.y - 7 * turn.lift, box.w, box.h, turn);
+        continue;
+      }
       cards.card(
         col[i]!,
         col[i]!,
@@ -460,48 +472,94 @@ function foot(
       `${state.moves} / ${state.par}`,
       count.x,
       buttons[0]!.box.y + buttons[0]!.box.h / 2,
-      18,
+      14,
       count.w,
     );
 }
 
 /** A card turning face down from `from` ms of the loss: its squeeze, its side and the quieter table it ends on. */
 function turned(ms: number, from: number): SignedCardLook {
-  const t = Math.max(0, Math.min(1, (ms - from) / 260));
+  const t = Math.max(0, Math.min(1, (ms - from) / 240));
   if (ms < 0 || t <= 0) return {};
-  return { down: t >= 0.5, flipW: Math.max(0.03, Math.abs(Math.cos(Math.PI * t))), dim: 0.16 * t };
+  if (t >= 1) return { down: true, dim: 0.3 };
+  return {
+    down: t >= 0.5,
+    flipW: Math.max(0.03, Math.abs(Math.cos(Math.PI * t))),
+    lift: Math.sin(Math.PI * t),
+    dim: Math.max(0, 0.6 * (t - 0.5)),
+  };
 }
 
-/** The table's own light as the round ends: the full home piles' glow for a win, lower for a loss. */
-function drawEndLight(ctx: CanvasRenderingContext2D, end: SignedEnd, h: number): void {
-  if (end.win) {
-    // The cloth keeps its own green: only the four home piles throw light on it. Screened, so it brightens instead of browning.
-    const a = beat(end.ms, 350, 700);
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    // As wide as the four piles and about half as tall, so it hugs the cards.
-    ctx.translate(290, 62);
-    ctx.scale(1, 0.55);
-    const g = ctx.createRadialGradient(0, 0, 60, 0, 0, 132);
-    g.addColorStop(0, `rgba(66,46,18,${a})`);
-    g.addColorStop(0.5, `rgba(26,19,9,${a})`);
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(-132, -132, 264, 264);
-    ctx.restore();
-    return;
-  }
-  ctx.fillStyle = `rgba(2,16,12,${0.3 * beat(end.ms, 300, 1200)})`;
-  ctx.fillRect(0, 0, SIGNED_W, h);
+/** The full home piles' light on the cloth for a win; a loss leaves the table's green as it was. */
+function drawEndLight(ctx: CanvasRenderingContext2D, end: SignedEnd): void {
+  if (!end.win) return;
+  // The cloth keeps its own green: only the four home piles throw light on it. Screened, so it brightens instead of browning.
+  const a = beat(end.ms, 200, 400);
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  // As wide as the four piles and about half as tall, so it hugs the cards.
+  ctx.translate(290, 62);
+  ctx.scale(1, 0.55);
+  const g = ctx.createRadialGradient(0, 0, 60, 0, 0, 132);
+  g.addColorStop(0, `rgba(66,46,18,${a})`);
+  g.addColorStop(0.5, `rgba(26,19,9,${a})`);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(-132, -132, 264, 264);
+  ctx.restore();
 }
 
 /** Each suit's fan, spade to club, on the 792-unit table: how far left and down its ace runs, and how far it turns. */
-const FAN = [
-  { x: 152, dx: -124, dy: 356, turn: -0.14 },
-  { x: 206, dx: -100, dy: 432, turn: -0.09 },
-  { x: 262, dx: -76, dy: 410, turn: 0.02 },
-  { x: 312, dx: -46, dy: 318, turn: 0.12 },
-] as const;
+const FAN: readonly (readonly (readonly [number, number, number])[])[] = [
+  [
+    [150, 120, 0],
+    [124, 164, 0.07],
+    [100, 208, 0.1],
+    [77, 251, 0.13],
+    [60, 295, 0.1],
+    [43, 339, 0.07],
+    [32, 383, 0.02],
+    [25, 426, -0.05],
+    [23, 470, -0.11],
+    [25, 515, -0.13],
+  ],
+  [
+    [206, 120, 0.08],
+    [184, 172, 0.12],
+    [165, 224, 0.11],
+    [149, 276, 0.07],
+    [134, 327, 0.01],
+    [119, 380, -0.03],
+    [111, 433, -0.1],
+    [105, 485, -0.13],
+    [103, 536, -0.11],
+    [105, 589, -0.1],
+  ],
+  [
+    [260, 121, 0.09],
+    [242, 170, 0.08],
+    [228, 220, 0.02],
+    [216, 269, -0.05],
+    [205, 320, -0.1],
+    [196, 369, -0.12],
+    [191, 419, -0.14],
+    [186, 469, -0.1],
+    [185, 518, -0.05],
+    [185, 568, 0.03],
+  ],
+  [
+    [311, 121, 0.02],
+    [302, 160, -0.03],
+    [293, 200, -0.1],
+    [285, 239, -0.11],
+    [278, 279, -0.11],
+    [274, 319, -0.11],
+    [269, 360, -0.05],
+    [265, 399, 0.04],
+    [265, 439, 0.08],
+    [266, 478, 0.13],
+  ],
+];
 
 /** Every suit pours off its home pile, top card first, fans down the baize in a long arc, and fades from the top. */
 function drawCascade(
@@ -511,33 +569,30 @@ function drawCascade(
   h: number,
   top: number,
 ): void {
-  const POUR = 520;
-  const RUN = 1350;
-  const FADE = 2250;
-  if (ms < POUR || ms > FADE + 1000) return;
-  const { row } = layout;
+  const POUR = 350;
+  const RUN = 950;
+  const FADE = 1395;
+  if (ms < POUR || ms > FADE + 800) return;
   const tall = Math.max(0.6, (h - 216) / 576);
   for (let j = 0; j < top; j++) {
     for (let s = 0; s < 4; s++) {
       const at = j / (top - 1);
-      // The card rides the pour's head until it reaches its own place on the arc.
-      const head = beat(ms, POUR + s * 60 + j * 34, RUN * (0.35 + 0.65 * at));
-      if (head <= 0) continue;
-      const u = at * head;
-      const fan = FAN[s]!;
-      const enter = Math.min(1, head * 2.4);
-      const x1 = fan.x + fan.dx * (1 - (1 - u) ** 1.8);
-      const y1 = (118 + fan.dy * u ** 0.95) * tall + 40 * (1 - tall);
-      const x = row.homeX(s) + (x1 - row.homeX(s)) * enter;
-      const y = CELL_Y + (y1 - CELL_Y) * enter;
-      const gone = Math.max(0, Math.min(1, (ms - FADE - at * 420) / 480));
-      const alpha = (0.3 + 0.65 * at) * (1 - gone);
+      // The four suits fall as one stream, gathering speed: each card rides its head and stops at its own place.
+      const run = Math.max(0, Math.min(1, (ms - POUR - j * 16 - s * 40) / RUN));
+      if (run <= 0) continue;
+      const u = Math.min(at, run ** 1.6) * 9;
+      const a = FAN[s]![Math.floor(u)]!;
+      const b = FAN[s]![Math.min(9, Math.floor(u) + 1)]!;
+      const on = (n: 0 | 1 | 2) => a[n] + (b[n] - a[n]) * (u % 1);
+      const going = Math.max(0, ms - FADE - at * 380);
+      const alpha = (0.3 + 0.52 * at) * Math.min(1, run * 2.6) * Math.max(0, 1 - going / 420);
       if (alpha <= 0.01) continue;
       ctx.save();
       ctx.globalAlpha *= alpha;
-      drawSignedCard(ctx, cardOf(s, top - j), x, y + 34 * gone, COL_W, COL_H, {
-        index: COL_INDEX,
-        turn: fan.turn * u + Math.sin(u * 9 + s * 2) * 0.05 * (1 - u),
+      const y = on(1) * tall + 40 * (1 - tall) + going * 0.16;
+      drawSignedCard(ctx, cardOf(s, top - j), on(0), y, COL_W, COL_H, {
+        index: INDEX,
+        turn: on(2),
       });
       ctx.restore();
     }

@@ -41,3 +41,9 @@ open item ends with why it is open.
 ## Every finish
 
 1. ~~The header clock read a red 0 at the end of every round.~~ It holds the time left when play ended (the game's icon until the last ten seconds), and shows 0 only when time ran out, as signed.
+
+## Polish pass at both sizes
+
+- Lengthened the coloured light above clearing rows. A winning placement briefly leaves a row of bright square afterimages before the upward wave. The settled stack remains the real board. Battery saver skips the extra pass.
+- The two unlabelled pieces now have the same uninterrupted faces as the signed plates. The Rows figure is narrower and heavier. The server provides no separate cascade or chain figures and no winning-clear description.
+- The reverse-turn control and dealt steel stay. Entry and time losses use the real stack height. The caption and Archivo differences above remain.

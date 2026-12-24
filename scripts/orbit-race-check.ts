@@ -13,14 +13,19 @@
  *  8. The buzzer and the score: 0 to 149, 150 at the sun, up to 50 for the time.
  *  9. The replay is deterministic and tamper-proof, in whole numbers; the finish time stored is the tick it was reached.
  * 10. The picture: bodies, orbits, holes, moons and rocks drawn where the sim has them, the charge from the sim's own.
+ * 11. The signed look: worlds and rings through one camera at the sim's places and sizes; the finishes and what ends in each.
  */
+import { orbitCraftCourseForSeed } from "../src/lib/duel/orbitCraftBank.server";
 import { readFileSync } from "node:fs";
-import { FP, orbitCheckpoint, orbitExtent, orbitPos, ORBIT_EIGHT, ORBIT_REV_RACE, ORBIT_ROCKET_DIAMETER, ORBIT_TOTAL, type Planet } from "../src/lib/arcade/orbit";
+import { FP, orbitBeltOffset, orbitCheckpoint, orbitExtent, orbitPos, ORBIT_EIGHT, ORBIT_REV_RACE, ORBIT_ROCKET_DIAMETER, ORBIT_TOTAL, type Planet } from "../src/lib/arcade/orbit";
 import {
   isRaceState, OR, orbitShown, ORBIT_RACE_LEVELS, ORBIT_RACE_OF, ORBIT_RACE_STD_SPEC, raceCourseFrom, raceDepth, raceFlight, raceGain, raceInit, racePlanet, raceRate, raceRing, raceSpeed, raceStep, raceUnits,
   type OrbitRaceState, type RaceCourse,
 } from "../src/lib/arcade/orbitRace";
 import { racePower, raceTrail } from "../src/lib/arcade/orbitRace.renderer";
+import { ORBIT_FINISH_MS, orbitOutcome } from "../src/lib/arcade/orbitFinish.renderer";
+import { CRAFT_LONG, CROSSING, drawOrbitSun, Lens, paintBelt, paintWorld, ringPath, type Scene } from "../src/lib/arcade/orbitSun.renderer";
+import { setRoundEndMoment } from "../src/lib/roundEnd/moment";
 import { decodeOrbitExtras, decodeOrbitHoles, orbitRev3Game, orbitStartForPuzzle, ORBIT_HOLE_R, ORBIT_MOON_ASSIST, ORBIT_MOON_R } from "../src/lib/arcade/orbitRev3";
 import { revealStdParts } from "../src/lib/arcade/revealStdParts";
 import { generateOrbit, pinOrbitPreRace } from "../src/lib/duel/arcade.server";
@@ -60,8 +65,8 @@ const tap = (s: OrbitRaceState): OrbitRaceState => raceStep(s, tapAt(s.tick + 1)
 ok(ORBIT_REV_RACE === 20, "stamp: the race is orbitRev 20");
 for (const level of ACTION_LEVELS) {
   const p = generateOrbit(level === "normal" ? undefined : level);
-  const row = orbitRaceCourseForSeed(p.seed, level);
-  ok(p.orbitRev === 20 && JSON.stringify([p.planets, p.holes, p.extras]) === JSON.stringify([row.p, row.h, row.x]), `rooms: ${level} deals orbitRev 20 on the bank's course for its seed`);
+  const row = orbitCraftCourseForSeed(p.seed, level);
+  ok(p.orbitRev === 21 && JSON.stringify([p.planets, p.holes, p.extras]) === JSON.stringify([row.p, row.h, row.x]), `rooms: ${level} deals orbitRev 21 on the bank's course for its seed`);
   const cfg = ORBIT_RACE_LEVELS[level];
   const shown = gameLevelSettings<Record<string, unknown>>("orbit", level);
   if (level === "normal") ok(JSON.stringify(ORBIT_PICTURE_NORMAL) === JSON.stringify({ ringPx: cfg.ring, belts: cfg.belts, holes: cfg.holes }), "levels: the picture's Normal is ORBIT_RACE_LEVELS.normal");
@@ -329,6 +334,69 @@ for (const level of ACTION_LEVELS) {
   ok(/const p = orbitShown\(state, i\);/.test(two) && /const p = orbitShown\(state, i\);/.test(three) && /race \? racePower\(race\) : undefined/.test(two) && /raceTrail\(race\)/.test(three), "picture: both views draw the caught orbit and the charge");
   const planet = racePlanet(courseOf(ORBIT_RACE_BANK.normal[0]!, "normal").planets[1]!, 0);
   ok(planet.r + 8 * FP < planet.ring, "picture: the deepest orbit clears the planet's body");
+}
+
+/* 11. The signed look (December 2026): every body stands where the sim has it, through one camera, and nothing is written back. */
+{
+  const arcs: number[][] = [], chips: number[][] = [];
+  const ctx = new Proxy({} as Record<string, unknown>, {
+    get: (o, k) => (k in o ? o[k as string] : k === "arc" || k === "ellipse" ? (...a: number[]) => void arcs.push(a) : k === "moveTo" || k === "lineTo" ? (x: number, y: number) => void chips.push([x, y, 0]) : k === "canvas" ? undefined : String(k).startsWith("create") ? () => ({ addColorStop() {} }) : () => undefined),
+    set: (o, k, v) => ((o[k as string] = v), k === "strokeStyle" && strokes.add(String(v)), true),
+  }) as unknown as CanvasRenderingContext2D;
+  let bodies = 0, worst = 0, belts = 0, stray = 0;
+  const strokes = new Set<string>();
+  for (const level of ACTION_LEVELS) {
+    const s = startOf(ORBIT_RACE_BANK[level][0]!, level), lens = new Lens({ x: s.x / FP, y: s.y / FP, yaw: 0.1 });
+    const view: Scene = { ctx, s, lens, sec: 1, ratio: 1, lite: true, still: false, left: 0, top: -1e6, foot: 1e6, gold: () => 0, dim: 1 };
+    for (let i = 0; i < 12; i++) {
+      const p = s.planets[i]!, eight = p.kind === ORBIT_EIGHT, at = lens.at(p.x / FP, p.y / FP);
+      const path = ringPath(p);
+      for (let k = 0; k < path.length / 2; k += 7) {
+        const o = orbitPos(p, (k * 65536 * 2) / path.length);
+        worst = Math.max(worst, Math.hypot(path[k * 2]! + p.x / FP - o.x / FP, path[k * 2 + 1]! + p.y / FP - o.y / FP));
+      }
+      // Both ways a belt is drawn: its rocks one by one, and (far off, or on a slow phone) as chips of one shape.
+      arcs.length = chips.length = 0;
+      for (const lite of [false, true]) paintBelt({ ...view, lite }, i);
+      for (const [x, y, r] of [...arcs, ...chips]) {
+        // A rock's edge, back on the course from the belt's own line.
+        let near = Infinity;
+        for (let q = 0; q < 4096; q++) {
+          const o = orbitBeltOffset(p, q * 16), b = lens.at((p.x + o.u) / FP, (p.y + o.v) / FP);
+          near = Math.min(near, Math.hypot(b.x - x!, b.y - y!) / b.s + r! / b.s);
+        }
+        belts++;
+        stray = Math.max(stray, near);
+      }
+      if (eight || at.x < 0 || at.x > 390) continue;
+      arcs.length = 0;
+      paintWorld(view, i);
+      const [x, y, r] = arcs[0]!;
+      bodies++;
+      worst = Math.max(worst, Math.hypot(x! - at.x, y! - at.y) / at.s, Math.abs(r! / at.s - p.r / FP));
+    }
+  }
+  ok(bodies > 20 && worst < 0.05, `look: worlds and rings are drawn at the sim's own places and sizes (${bodies} worlds, worst ${worst.toFixed(3)} px)`);
+  ok(belts > 100 && stray <= 4.05, `look: every belt rock stays within 2 px of the band the sim crashes in (${belts} rocks, the furthest edge ${stray.toFixed(2)} px off its line)`);
+  ok(CRAFT_LONG * FP <= ORBIT_ROCKET_DIAMETER + 4 * FP, "look: the craft is drawn within 2 px of the body the sim crashes");
+  for (const [level, tick] of [["normal", 9999], ["expert", 700]] as const) {
+    const on = new Set(witness[level][0]!);
+    let s = startOf(ORBIT_RACE_BANK[level][0]!, level);
+    while (!s.ended && s.tick < tick) {
+      s = raceStep(s, on.has(s.tick + 1) ? tapAt(s.tick + 1) : null);
+      if (s.tick % 40 === 0) drawOrbitSun(ctx, s, { width: 450, height: 900 });
+    }
+    if (level === "expert") ok(strokes.has(CROSSING), "look: a pair's crossing is marked");
+    const end = orbitOutcome(s), before = JSON.stringify(s);
+    ok(end.result === (level === "normal" ? "win" : "loss") && (end.result === "win" || end.cause === "clock"), `finish: ${level}: the sun reached is the win; anything else is the clock's loss`);
+    for (const still of [false, true])
+      for (const back of [0, 700, 1500, 2100, 3000]) {
+        setRoundEndMoment({ type: "orbit", phase: "finish", outcome: end, startedAt: performance.now() - back, ms: ORBIT_FINISH_MS.win, still });
+        drawOrbitSun(ctx, s, { width: 450, height: 900 });
+      }
+    setRoundEndMoment(null);
+    ok(JSON.stringify(s) === before, `finish: ${level}: it reads the ended state and changes nothing`);
+  }
 }
 
 if (failures.length) {

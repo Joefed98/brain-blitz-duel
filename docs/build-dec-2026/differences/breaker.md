@@ -38,3 +38,9 @@ Struck items are fixed and match on the sheet. What is left says why: **sim** (w
 ## Every finish
 
 1. ~~The header clock read a red 0 at the end of every round.~~ It holds the time left when play ended (the game's icon until the last ten seconds), and shows 0 only when time ran out, as signed.
+
+## Polish pass at both sizes
+
+- The charge now leaves a longer tapered gold trail. The outer cyan pair expands farther in the early hit frames. The real approach angle, power state and wall still follow the run.
+- On a last-ball loss the fracture fan opens into the court from the actual drain point. Outer tips can still cross the rails. The clock loss retains every surviving brick, even on a tall wall.
+- The parts have more clearance above the five-colour strip. Narrower figures, result text and button lettering keep Archivo. The pink chevrons now cast a small glow. The example wall, lives, capsule size, last-brick position and paddle height remain constrained as above.

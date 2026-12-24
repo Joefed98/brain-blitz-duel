@@ -15,7 +15,7 @@ within 2 px of the pictures. Most visible first.
    onto its cream strip as soon as they rise, so they never cover it.
 3. **"Lock in" is gone**, as in the pictures and the agreed controls (`docs/gameplay/games/target.md`). It only ended a round
    early, with nothing extra for the time left; now the clock sends the closest number. Enter still does it on a keyboard. Help
-   still tells players about it: see "For Joe".
+   no longer mentions it.
 4. **A number made on the way** stands at the right of the sum in mint, as drawn (38 to 40 px), and is tapped there to use it.
    With two or three made at once (no picture) they stand side by side at 28 px, the picked one mint and the others cream.
 5. **The win's light** is drawn in code: the rings round the target are about half as bright as the painted ones, the rays and
@@ -27,11 +27,6 @@ within 2 px of the pictures. Most visible first.
 10. **Between two targets** (Hard, Expert; no picture) the plate and the used keys turn gold for the 1.1 s before the next rack.
 11. **Hard** has no picture; it is Expert with two dots.
 
-## For Joe (not edited here)
+## Help, corrected with Joe's yes (24 Dec 2026)
 
-`src/lib/duel/instructions.ts`, Exact's how-to:
-
-- old: "Tap the chosen sign again" / "to drop it. Undo takes a step back. Start again restores the rack."
-  new: "Tap the chosen sign again" / "to drop it. Undo takes a step back. Clear restores the rack."
-- old: "Lock in" / "your closest number once you have made a step; it turns gold when it can be used."
-  new: remove the line.
+`src/lib/duel/instructions.ts`, Exact's how-to: "Start again restores the rack." is "Clear restores the rack.", and the "Lock in" line is gone.
