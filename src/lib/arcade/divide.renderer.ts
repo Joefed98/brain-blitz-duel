@@ -2075,9 +2075,11 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
     taken.push({ x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r });
     if (big) {
       const gain = `+${share(lp.n, L.g)}%`;
-      haloText(c, gain, cx, cy + r + 10, 13, PALE, 1, 800);
       const gw = gain.length * 8;
-      taken.push({ x0: cx - gw / 2, y0: cy + r + 2, x1: cx + gw / 2, y1: cy + r + 18 });
+      const box = { x0: cx - gw / 2, y0: cy + r + 2, x1: cx + gw / 2, y1: cy + r + 18 };
+      if (!free(box)) return;
+      haloText(c, gain, cx, cy + r + 10, 13, PALE, 1, 800);
+      taken.push(box);
     }
   });
   let said = false;
