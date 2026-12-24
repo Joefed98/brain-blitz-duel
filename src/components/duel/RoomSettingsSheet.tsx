@@ -234,7 +234,7 @@ export function RoomSettingsSheet({
               <p data-room-mode-note className="rss-note">
                 {format.mode === "knockout"
                   ? "The lowest scores drop out each round until one player is left."
-                  : "Everyone plays every round. Highest total wins."}
+                  : `Everyone plays every round. ${scoring === "placings" ? "Most points wins." : "Highest total wins."}`}
               </p>
               <h3 className="jz-group-title">Extras</h3>
               <Panel className="rss-extras" data-room-extras="">

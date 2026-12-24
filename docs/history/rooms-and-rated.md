@@ -219,6 +219,15 @@
   (`hasScoringColumn`) and the server refuses Placings with a message. Only `changeRoomSettings` writes it (host,
   lobby); new rooms take the host's last mode. room-scoring-check (~2 s, happy-dom); shots
   `bun scripts/shots/room-scoring-shots.ts` (`screenshots/room-scoring-nov-2026/`, 390×844).
+- **Position points by default** (24 Dec 2026; Joe's decision of 22 Dec, `docs/gameplay/platform-rules.md` "Competition
+  and endings"; supersedes "the default" and "new rooms take the host's last mode" above; no table, score, grade or stamp
+  changed): a new room is written as Placings (`DEFAULT_SCORING_MODE`, `createRoomRow`), and
+  `20261224120000_room_scoring_default_placings.sql` makes that the column's default. No stored room changes: each keeps
+  its mode, Play again keeps the room's, and a room with none stored still reads as Total (`readScoringMode`). The host's
+  last mode is no longer carried to a new room (a stored 'total' can't be told from the old default, so every existing host
+  would have stayed on Total); the host picks Total score in the sheet. Rated rooms are written as 'total' explicitly, so
+  they are as before. The winner scene's podium and rows, and the sheet's format note, now follow the room's mode (they
+  showed the total on a Placings room). room-scoring-default-check (~5 s, PostgreSQL 16) and room-scoring-check.
 - **Broadcast reveal: standings and podium** (7 Nov 2026; presentation only, no stamps, no scoring, timer or server
   change): with celebrations on, Standings (`useStandingsReveal`, plan and order in `src/lib/duel/standingsReveal.ts`)
   draws the rows in the order after the round before with the totals before it, then lands them from last place up to

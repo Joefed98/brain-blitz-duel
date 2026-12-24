@@ -2,22 +2,25 @@
  * Room scoring choice (6 Nov 2026; room setup and standings only, no game's rules, scoring, grading or stamps
  * changed). The host picks how a room's winner is decided in the room settings sheet:
  *
- * - **Total score** (`total`, the default and every room before this): the round scores add up, as always.
- * - **Placings** (`placings`): each round gives points by place in that round (PLACING_POINTS, by the number of
+ * - **Total score** (`total`, the option, and the default until 24 Dec 2026): the round scores add up.
+ * - **Placings** (`placings`, position points: the default for new rooms since 24 Dec 2026, Joe's decision of
+ *   22 Dec, docs/gameplay/platform-rules.md): each round gives points by place in that round (PLACING_POINTS, by the number of
  *   players in the room), players level on the round's score sharing the place and its (higher) points. Most
  *   points wins; level on points, the higher total score; then the room's existing tie rule (the quicker
  *   combined answer time, tieBreak.ts); still level, the place is shared.
  *
- * Stored in `duels.scoring_mode` (migration 20261106120000_room_scoring_mode.sql, default 'total'). Until that
- * migration is applied the column is missing from the room row: every room reads as Total score
- * (readScoringMode) and the sheet hides the choice (hasScoringColumn). Only the server writes it
- * (roomSettings.server.ts, host only, lobby only); the standings are worked out the same way on every phone
+ * Stored in `duels.scoring_mode` (migration 20261108120000_room_scoring_mode.sql; its default became 'placings' in
+ * 20261224120000_room_scoring_default_placings.sql, which changes no stored room). Every room keeps the mode stored on
+ * it. On a database without the column it is missing from the room row: every room reads as Total score
+ * (readScoringMode) and the sheet hides the choice (hasScoringColumn). Only the server writes it (createRoomFn with the
+ * default, then roomSettings.server.ts, host only, lobby only; a rated match's room is always 'total'); the standings are worked out the same way on every phone
  * and on the server (scoring.ts `standings`) from the stored round scores, never from anything a phone sends.
  */
 
 export type ScoringMode = "total" | "placings";
 export const SCORING_MODES: readonly ScoringMode[] = ["total", "placings"];
-export const DEFAULT_SCORING_MODE: ScoringMode = "total";
+/** What a new room starts with (createRoomFn). Never how a stored room is read: that is readScoringMode. */
+export const DEFAULT_SCORING_MODE: ScoringMode = "placings";
 
 const LABELS: Record<ScoringMode, string> = { total: "Total score", placings: "Placings" };
 export const scoringLabel = (mode: ScoringMode) => LABELS[mode];
@@ -25,7 +28,7 @@ export const scoringLabel = (mode: ScoringMode) => LABELS[mode];
 export const isScoringMode = (value: unknown): value is ScoringMode =>
   value === "total" || value === "placings";
 
-/** A room's stored mode; anything else (a room before the migration, null, junk) is Total score. */
+/** A room's stored mode; anything else (a room with none stored, null, junk) is Total score, whatever new rooms start with. */
 export function readScoringMode(value: unknown): ScoringMode {
   return value === "placings" ? "placings" : "total";
 }

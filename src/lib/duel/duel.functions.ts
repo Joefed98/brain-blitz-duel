@@ -12,7 +12,7 @@ import { dealRoomRounds } from "./roomDeal";
 import { resultColumns } from "@/lib/round/result";
 import { encodeRoomSettings, readRoomSettings, roomLevelOf } from "./roomSettings";
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
-import { roomScoringMode, type ScoringMode } from "./scoringMode";
+import { DEFAULT_SCORING_MODE, roomScoringMode } from "./scoringMode";
 import { roomRevealMs, typesInCategory } from "./catalogue";
 import { puzzleCloseReason } from "./roomClose";
 import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/knockout";
@@ -297,8 +297,6 @@ async function createRoomRow(
   /** The room's stored settings (roomSettings.ts: picks then `rounds:N`), or a legacy category list. */
   categories: readonly string[] = STANDARD_CATEGORIES,
   look: LookPreference = {},
-  /** The host's last room's scoring (scoringMode.ts); only Placings is written (the column defaults to 'total'). */
-  scoring: ScoringMode = "total",
 ): Promise<DuelRow> {
   for (let attempt = 0; attempt < 8; attempt++) {
     const { data, error } = await insertRoom(client, {
@@ -309,8 +307,9 @@ async function createRoomRow(
       round_count: TOTAL_ROUNDS,
       round_order: [],
       selected_categories: categories,
-      ...(scoring === "placings" ? { scoring_mode: scoring } : {}),
-
+      // Every new room starts on position points (scoringMode.ts), whatever the host's last room used: a stored 'total'
+      // can't be told from the old default. The host can choose Total score in the settings sheet.
+      scoring_mode: DEFAULT_SCORING_MODE,
       puzzles_public: [],
       current_round: 0,
     });
@@ -436,14 +435,13 @@ export const createRoomFn = createServerFn({ method: "POST" })
     // Remember the host's room settings from their last room (roomSettings.server.ts: a room from before
     // settings is read as settings, Arcade as its five groups; a first room gets Mixed, 6 rounds).
     const { data: previous } = await readHostLastCategories(client, context.userId);
-    const { rememberedScoring, rememberedSettings } = await import("./roomSettings.server");
+    const { rememberedSettings } = await import("./roomSettings.server");
     const room = await createRoomRow(
       client,
       context.userId,
       data.displayName,
       rememberedSettings(previous?.selected_categories),
       data.look ?? {},
-      await rememberedScoring(client, context.userId),
     );
     recordEvents({ event: "room_created", playerId: context.userId, mode: "room", roomId: room.id });
     return { roomId: room.id, roomCode: room.room_code };

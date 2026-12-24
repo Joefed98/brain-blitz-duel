@@ -497,6 +497,8 @@ async function createStartedRoom(
       round_count: roundOrder.length,
       round_order: [],
       selected_categories: encodeRoomSettings({ picks: [...input.picks], rounds: roundOrder.length }),
+      // Rated keeps its own rules (games won, or multi/rules.ts): its room stays on Total score, never the rooms' default.
+      scoring_mode: "total",
       puzzles_public: [],
       current_round: 0,
       // Claimed from the start (no host taps Start): start_dealt_room below takes this exact claim.
