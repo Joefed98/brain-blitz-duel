@@ -59,7 +59,7 @@ export function blueLayout(n: number, hm: number, nv: number, w: number, h: numb
     half = (n * e * s * spread) / 2;
     // The signed resting height, lower only when the tallest stack would reach the panels.
     const signedFoot = h * (small ? (n <= 3 ? 0.828 : 0.87) : n <= 3 ? 0.817 : 0.912);
-    const room = (f: number) => f - thick - 2 * half + s * e * 0.55 - (cardY + cardH + 8);
+    const room = (f: number) => f - thick - 2 * half - (cardY + cardH + 8);
     foot = Math.min(h - 10, Math.max(signedFoot, signedFoot + (hm * wantUp - room(signedFoot))));
     up = Math.min(wantUp, room(foot) / hm);
     if (up >= wantUp * 0.94) break;
@@ -350,7 +350,7 @@ function Bulb({ x, y, lit }: { x: number; y: number; lit: boolean }) {
   );
 }
 
-function BluePanel({ X, i, view, deal, mine, cells, lamp }: { X: BlueLayout; i: number; view: BlueprintView; deal: BlueDeal; mine: readonly number[] | null; cells: Cells; lamp: "lit" | "free" | null }) {
+function BluePanel({ X, i, view, deal, mine, cells, lamp, out = false }: { X: BlueLayout; i: number; view: BlueprintView; deal: BlueDeal; mine: readonly number[] | null; cells: Cells; lamp: "lit" | "free" | null; out?: boolean }) {
   const lit = cells === "live";
   const x = blueCardX(X, i), head = X.cardH < 160 ? 33 : 36;
   const goal = blueprintViewGrid(view, { front: deal.front, side: deal.side, top: deal.top }, deal.n, deal.hm);
@@ -394,7 +394,8 @@ function BluePanel({ X, i, view, deal, mine, cells, lamp }: { X: BlueLayout; i: 
       <text data-fx="" className="blue-gold-cells" x={lamp ? x + X.cardW * 0.4 : x + X.cardW / 2} y={X.cardY + 21} textAnchor="middle" fontSize={15} fontWeight={700} fill={INK.gold}>
         {BLUEPRINT_VIEW_NAMES[view]}
       </text>
-      {lamp ? <Bulb x={bx} y={by} lit={lamp === "lit"} /> : null}
+      {lamp ? <g data-fx="" className={out ? "blue-bulb-out" : undefined}><Bulb x={bx} y={by} lit={lamp === "lit"} /></g> : null}
+      {out && lamp ? <g data-fx="" className="blue-bulb-dead"><Bulb x={bx} y={by} lit={false} /></g> : null}
       {squares}
       <g data-fx="" className="blue-gold-cells">{golds}</g>
     </g>
@@ -530,7 +531,7 @@ export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picke
       <svg className="blue-over" width={X.w} height={X.h} viewBox={`0 0 ${X.w} ${X.h}`} aria-hidden="true">
         {views.map((v, i) => {
           const live = deal.live || (lamp === v && clock?.outcome.result !== "loss");
-          return <BluePanel key={v} X={X} i={i} view={v} deal={deal} mine={live || clock ? (clock?.outcome.result === "loss" && !deal.live ? atCheck : heights) : atCheck} cells={live ? "live" : stale && !clock ? "stale" : atCheck ? "checked" : "goal"} lamp={deal.live || lamp === v || (won && lamps) ? "lit" : lamps ? "free" : null} />;
+          return <BluePanel key={v} X={X} i={i} view={v} deal={deal} mine={live || clock ? (clock?.outcome.result === "loss" && !deal.live ? atCheck : heights) : atCheck} cells={live ? "live" : stale && !clock ? "stale" : atCheck ? "checked" : "goal"} lamp={deal.live || lamp === v || (won && lamps) ? "lit" : lamps ? "free" : null} out={clock?.outcome.result === "loss" && v !== (lamp ?? 0)} />;
         })}
       </svg>
       {clock ? <BlueBeams X={X} clock={clock} views={views} heights={heights} turn={turn} keep={lamp ?? 0} /> : null}

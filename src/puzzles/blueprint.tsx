@@ -747,7 +747,7 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
                 stale={walk.moves > 0}
                 lamp={walk.lamp}
                 lamps={deal.lamp}
-                picked={playing ? sel : null}
+                picked={playing && !clock ? sel : null}
                 turn={turn}
                 dropped={drop}
                 clock={clock}

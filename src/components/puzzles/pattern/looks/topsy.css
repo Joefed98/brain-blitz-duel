@@ -33,9 +33,9 @@
 .topsy-cup[data-home] { box-shadow: 0 0 10px 3px color-mix(in srgb, var(--ball) 62%, transparent), 0 3px 5px rgba(36, 6, 40, 0.42); }
 .topsy-cup svg { display: block; overflow: visible; }
 
-.topsy-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
+.look-actions.topsy-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
 @media (max-height: 710px) { .topsy-air { top: -36px; } }
-[data-puzzle-surface] .topsy-actions .look-btn svg { width: 30px !important; height: 30px !important; }
+[data-puzzle-surface] .look-actions.topsy-actions .look-btn svg { width: 30px !important; height: 30px !important; }
 
 /* Boards cleared so far, beside the count. */
 .topsy-dots { display: inline-flex; gap: 4px; align-self: center; }

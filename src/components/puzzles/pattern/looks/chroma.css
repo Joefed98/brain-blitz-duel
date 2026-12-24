@@ -19,8 +19,8 @@
 }
 .game-column .chroma-space.chroma-space { position: relative; flex: 1 1 0; align-self: stretch; min-height: 0; max-height: none; aspect-ratio: auto; }
 .chroma-place { position: absolute; inset: 0 -12px; display: grid; place-items: center; }
-.chroma-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
-[data-puzzle-surface] .chroma-actions .look-btn svg { width: 30px !important; height: 30px !important; }
+.look-actions.chroma-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
+[data-puzzle-surface] .look-actions.chroma-actions .look-btn svg { width: 30px !important; height: 30px !important; }
 .chroma-board { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
 .chroma-art { display: block; overflow: visible; pointer-events: none; }
 .chroma-ball { transform-box: fill-box; transform-origin: 50% 50%; }

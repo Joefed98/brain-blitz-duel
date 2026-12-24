@@ -28,9 +28,9 @@
 .blue-stage[data-small] .blue-turn.look-btn.look-btn { width: 47px; height: 47px; }
 .blue-actions { width: 100%; }
 .blue-actions > .play-actions { gap: 7px; }
-.blue-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
-.blue-actions .look-btn.blue-remove { width: 70px; margin-left: auto; }
-.blue-actions .look-btn.blue-check { width: 65px; --pb-top: #ffcf45; --pb-foot: #ffc735; --pb-lip: #a5781a; --pb-ink: #14233c; --look-edge: #ffe08a; }
+.look-actions.blue-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
+.look-actions.blue-actions .look-btn.blue-remove { width: 70px; margin-left: auto; }
+.look-actions.blue-actions .look-btn.blue-check { width: 65px; --pb-top: #ffcf45; --pb-foot: #ffc735; --pb-lip: #a5781a; --pb-ink: #14233c; --look-edge: #ffe08a; }
 
 /* The finish. The panels' gold and the build's gold are drawn once and only fade in. */
 .blue-gold-cells { opacity: 0; }
@@ -47,8 +47,13 @@
 @keyframes blue-beam-out { 0% { opacity: 0; } 22% { opacity: 1; } 48% { opacity: 1; } 72% { opacity: 0; } 100% { opacity: 0; } }
 .blue-line { animation: blue-line 1700ms ease-in-out; }
 @keyframes blue-line { 0% { opacity: 0; } 35% { opacity: 0.9; } 65% { opacity: 0.9; } 100% { opacity: 0; } }
+/* The loss: two bulbs go out with their beams. */
+.blue-bulb-out { --fx-at: 400ms; opacity: 0; animation: blue-beam-out 3100ms ease-in-out; }
+.blue-bulb-dead { --fx-at: 1900ms; animation: blue-in 500ms ease-out; }
 .blue-flare { animation: blue-beam 3100ms ease-in-out; }
 .blue-flare--out { animation-name: blue-beam-out; }
-[data-puzzle-surface] .blue-actions .look-btn.look-btn { font-size: 16px !important; letter-spacing: -0.2px; }
-[data-puzzle-surface] .blue-actions .look-btn svg { width: 30px !important; height: 30px !important; }
+[data-puzzle-surface] .look-actions.blue-actions .look-btn.look-btn { font-size: 16px !important; letter-spacing: -0.2px; }
+.look-actions.blue-actions > .play-actions { gap: 7px; }
+[data-puzzle-surface] .look-actions.blue-actions .look-btn svg { width: 36px !important; height: 36px !important; }
+[data-puzzle-surface] .look-actions.blue-actions [data-blu-reset] svg { width: 31px !important; height: 31px !important; }
 [data-puzzle-surface] .blue-turn.look-btn svg { width: 38px !important; height: 38px !important; }
