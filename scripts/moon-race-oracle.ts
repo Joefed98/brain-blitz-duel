@@ -55,8 +55,9 @@ export interface MoonRacePlan {
   finish: number | null;
   events: ArcadeInputEvent[];
 }
-export function moonRacePlan(seed: number, level: MoonRaceLevel, keep = 60): MoonRacePlan {
-  let beam: Node[] = [{ s: moonRaceInit(seed, level), free: 12, from: null, events: [] }];
+/** The quickest climb found, its first press no sooner than `from`. */
+export function moonRacePlan(seed: number, level: MoonRaceLevel, keep = 60, from = 12): MoonRacePlan {
+  let beam: Node[] = [{ s: moonRaceInit(seed, level), free: from, from: null, events: [] }];
   let best: Node | null = null;
   for (let g = 0; g < 160 && beam.length; g++) {
     const next = new Map<string, Node>();

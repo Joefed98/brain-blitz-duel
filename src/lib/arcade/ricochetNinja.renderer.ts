@@ -20,6 +20,7 @@ import { artHash, reducedMotion } from "./art.renderer";
 import { arcadeReducedEffects } from "../fx/lowEnd";
 import { arcadeFx, ARCADE_FX_DISPLAY_FONT, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { CanvasSize } from "./engine";
+import { drawMoon9 } from "./ricochet9End.renderer";
 import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import {
   KATANA_HALF,
@@ -2075,7 +2076,10 @@ export const NINJA_FX: ArcadeFxSpec<NinjaState> = {
   misses: [{ count: (s) => s.hits, at: (s) => ninjaDrawPoint(s) }],
 };
 
-export function drawNinjaFrame(ctx: CanvasRenderingContext2D, state: NinjaState, size: CanvasSize): void {
+/** `live`: the stage, where a finish plays; anywhere else an ended run is its settled last frame. */
+export function drawNinjaFrame(ctx: CanvasRenderingContext2D, state: NinjaState, size: CanvasSize, live = false): void {
+  // The race to the summit (ricoRev 9) has its own look and finishes (December 2026).
+  if (state.rev === MOON_REV_RACE) return drawMoon9(ctx, state as MoonRaceState, size, live);
   if(plainMoon(state.rev) && state.ended)return finishAction(ctx,state,size.width,size.height,"moon",ninjaMetres(state)>=moonFullM(state));
   if (plainMoon(state.rev)) actionFoot(ctx, size.width, size.height, (c, end) => {
     const cam = viewCamera(state);
@@ -2110,6 +2114,14 @@ export function moonArtGameFor(rev: number | null | undefined, level?: unknown) 
   const game = isMoonRace(rev) ? moonRaceGameFor(level) : moonGameFor(rev, level);
   let g = moonArtGames.get(game);
   if (!g) moonArtGames.set(game, (g = { ...game, draw: drawNinjaFrame } as typeof moonBigArtGame));
+  return g;
+}
+const liveGames = new Map<object, typeof moonBigArtGame>();
+/** The same, for the live stage: its finishes play. */
+export function moonLiveGameFor(rev: number | null | undefined, level?: unknown) {
+  const game = moonArtGameFor(rev, level);
+  let g = liveGames.get(game);
+  if (!g) liveGames.set(game, (g = { ...game, draw: (ctx: CanvasRenderingContext2D, s: NinjaState, size: CanvasSize) => drawNinjaFrame(ctx, s, size, true) } as typeof moonBigArtGame));
   return g;
 }
 /** The art game for a stamp (and its stored level). */

@@ -1,5 +1,7 @@
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
+import { MOON9_LOSS_MS, MOON9_WIN_MS, moon9FinishMs, moon9Outcome } from "@/lib/arcade/ricochet9End.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { useGameKeys } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -61,9 +63,11 @@ import {
   type MoonState,
   type NinjaState,
 } from "@/lib/arcade/ricochetNinja";
-import { drawMoonRunPicture, drawNinjaFrame, moonArtGameFor, MOON_RUN_COLOURS, ninjaArtGame, NINJA_BG } from "@/lib/arcade/ricochetNinja.renderer";
+import { drawMoonRunPicture, drawNinjaFrame, moonArtGameFor, moonLiveGameFor, MOON_RUN_COLOURS, ninjaArtGame, NINJA_BG } from "@/lib/arcade/ricochetNinja.renderer";
 import { moonRunSummary } from "@/lib/duel/moonSummary";
-import { isMoonRace, moonRaceGameFor, MOON_REV_RACE } from "@/lib/arcade/moonRace";
+import { isMoonRace, MOON_REV_RACE, type MoonRaceState } from "@/lib/arcade/moonRace";
+import { moonRaceIntroState } from "@/lib/arcade/moonRaceStill";
+import { RicochetBox } from "./boxes/ricochetBox";
 import { ninjaScene } from "@/lib/arcade/ricochetNinjaScene.renderer";
 import { ninjaSounds } from "@/lib/fx/gameSounds";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
@@ -316,19 +320,6 @@ export function ninjaIntroState(): NinjaState {
   return { ...s, hitTick: -999, pickTick: -999 };
 }
 
-/** The race's intro still (ricoRev 9): two seconds up seed 1's tower, a leap off the first crouch under way. */
-export function moonRaceIntroState(): MoonState {
-  const game = moonRaceGameFor("normal");
-  let s = game.init(1);
-  for (const t of [20, 60]) {
-    while (s.tick < t) s = game.step(s, null);
-    s = game.step(s, { t: s.tick + 1, k: NINJA_INPUT_TAP, a: 0, b: 1, c: 0, d: 0 });
-    s = game.step(s, { t: s.tick + 1, k: NINJA_INPUT_TAP, a: 0, b: -1, c: 0, d: 0 });
-  }
-  while (s.tick < 72) s = game.step(s, null);
-  return { ...s, hitTick: -999, landTick: 0 };
-}
-
 /** Moon Climb's intro still before the race: seed 0's tower, its witness riding the first sky lantern. */
 export function moonIntroState(): MoonState {
   const moonGame = moonGameFor(MOON_GESTURE_REV);
@@ -378,7 +369,7 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       locked={locked}
       worldW={NINJA_WORLD_W}
       worldH={NINJA_WORLD_H}
-      game={(moon ? moonArtGameFor(data?.ricoRev, puzzleLevel(puzzle)) : ninjaArtGame) as typeof ninjaArtGame}
+      game={(race ? moonLiveGameFor(data?.ricoRev, puzzleLevel(puzzle)) : moon ? moonArtGameFor(data?.ricoRev, puzzleLevel(puzzle)) : ninjaArtGame) as typeof ninjaArtGame}
       sounds={ninjaSounds}
       checkpoint={(moon ? moonCheckpoint : ninjaCheckpoint) as typeof ninjaCheckpoint}
       interval={NINJA_CHECKPOINT_INTERVAL}
@@ -399,7 +390,7 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
         return true;
       }}
       // Stage 12 F5 (5 Dec 2026): Moon Climb holds its submit while the finish plaque plays (display only).
-      {...(moon ? { endHoldMs: () => vines ? ACTION_HOLD : finishPlaqueHoldMs("ricochet") } : {})}
+      {...(moon ? { endHoldMs: (state: NinjaState) => race ? moon9FinishMs(state as MoonRaceState) : vines ? ACTION_HOLD : finishPlaqueHoldMs("ricochet") } : {})}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -563,4 +554,10 @@ export const ricochetPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   RunPicture,
+  roundEnd: arcadeRoundEnd<MoonRaceState>({
+    // An older deal ends as it did.
+    outcome: (s) => (isMoonRace(s.rev) ? moon9Outcome(s) : null),
+    finishMs: { win: MOON9_WIN_MS, loss: MOON9_LOSS_MS },
+    Box: RicochetBox,
+  }),
 };
