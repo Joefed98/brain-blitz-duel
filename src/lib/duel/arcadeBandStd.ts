@@ -315,10 +315,15 @@ export function standardPartLabels(puzzle: { type: string } & Record<string, unk
     const parts = typeof rev === "number" ? game.parts(rev) : null;
     if (parts) return parts.map((p) => p.label);
   }
-  const spec = ARCADE_STANDARD[puzzle.type]?.spec;
-  if (!spec) return [];
-  const rev = puzzle[spec.field];
-  const specFor = ARCADE_STANDARD[puzzle.type]?.specFor;
-  if (specFor) return typeof rev === "number" ? (specFor(rev)?.parts.map((p) => p.label) ?? []) : [];
-  return typeof rev === "number" && rev >= (ARCADE_STANDARD[puzzle.type]?.from ?? spec.rev) ? spec.parts.map((p) => p.label) : [];
+  return standardSpecParts(puzzle).map((p) => p.label);
+}
+
+/** The standard's own parts (key, label, maximum) for the stamp a puzzle was dealt on; none before the standard. */
+export function standardSpecParts(puzzle: { type: string } & Record<string, unknown>): StdSpec["parts"] {
+  const entry = ARCADE_STANDARD[puzzle.type];
+  const spec = entry?.spec;
+  const rev = spec ? puzzle[spec.field] : undefined;
+  if (!entry || !spec || typeof rev !== "number") return [];
+  if (entry.specFor) return entry.specFor(rev)?.parts ?? [];
+  return rev >= (entry.from ?? spec.rev) ? spec.parts : [];
 }
