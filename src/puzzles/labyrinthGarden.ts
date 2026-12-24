@@ -88,16 +88,30 @@ function runsOf(m: GardenMaze, f: GardenFit): [P, P][] {
 
 const hedgeWidth = (f: GardenFit) => Math.max(4, Math.min(11, 0.41 * f.cw - 0.8));
 
+/** A fine grain as one small tile laid again and again: a dot for every `each` square pixels, `size` across. */
+function grain(ctx: Ctx, ratio: number, rand: () => number, dots: readonly [string, number, number][]): CanvasPattern | string {
+  const px = Math.round(97 * ratio);
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = px;
+  const g = tile.getContext("2d");
+  if (!g) return "transparent";
+  for (const [colour, each, size] of dots) {
+    g.fillStyle = colour;
+    for (let i = (97 * 97) / each; i > 0; i--) g.fillRect(rand() * px, rand() * px, size * ratio, size * ratio);
+  }
+  const p = ctx.createPattern(tile, "repeat");
+  p?.setTransform(new DOMMatrix().scale(97 / px));
+  return p ?? "transparent";
+}
+
 /** The standing garden: painted once per size, `ratio` device px to a CSS px. */
 export function paintGarden(ctx: Ctx, m: GardenMaze, f: GardenFit, ratio: number): void {
   const rand = seeded(m.exit * 7919 + f.cols * 31 + 5);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.fillStyle = "#09201a";
   ctx.fillRect(0, 0, f.w, f.h);
-  for (let i = (f.w * f.h) / 9; i > 0; i--) {
-    ctx.fillStyle = rand() < 0.5 ? "rgba(120,200,170,0.05)" : "rgba(0,0,0,0.2)";
-    ctx.fillRect(rand() * f.w, rand() * f.h, 1, 1);
-  }
+  ctx.fillStyle = grain(ctx, ratio, rand, [["rgba(120,200,170,0.05)", 18, 1], ["rgba(0,0,0,0.2)", 18, 1]]);
+  ctx.fillRect(0, 0, f.w, f.h);
   // The sand bed on its wooden edge.
   const gw = f.cw * f.cols;
   const gh = f.ch * f.rows;
@@ -133,7 +147,9 @@ export function paintGarden(ctx: Ctx, m: GardenMaze, f: GardenFit, ratio: number
   ctx.save();
   plate(2.4, 6);
   ctx.clip();
-  const specks: [string, number, number][] = [["rgba(255,248,222,0.17)", 3, 0.7], ["rgba(96,70,34,0.15)", 3, 0.7], ["rgba(96,68,34,0.36)", 560, 1.15], ["rgba(255,247,220,0.4)", 900, 1.1]];
+  ctx.fillStyle = grain(ctx, ratio, rand, [["rgba(255,248,222,0.17)", 3, 0.7], ["rgba(96,70,34,0.15)", 3, 0.7]]);
+  ctx.fillRect(f.x - EDGE, f.y - EDGE, gw + 2 * EDGE, gh + 2 * EDGE);
+  const specks: [string, number, number][] = [["rgba(96,68,34,0.36)", 560, 1.15], ["rgba(255,247,220,0.4)", 900, 1.1]];
   for (const [colour, each, size] of specks) {
     ctx.fillStyle = colour;
     for (let i = (gw * gh) / each; i > 0; i--) ctx.fillRect(f.x - EDGE + rand() * (gw + 2 * EDGE), f.y - EDGE + rand() * (gh + 2 * EDGE), size, size * (0.6 + rand() * 0.6));
@@ -166,16 +182,10 @@ export function paintGarden(ctx: Ctx, m: GardenMaze, f: GardenFit, ratio: number
   line("#3a8a3e", wide * 0.6, -wide * 0.07, -wide * 0.11);
   line("#4f9a42", wide * 0.36, -wide * 0.11, -wide * 0.17);
   // The leaf's fine grain, over the hedges alone.
-  ctx.save();
+  ctx.fillStyle = grain(ctx, ratio, rand, [["rgba(8,46,22,0.2)", 3, 0.8], ["rgba(170,220,120,0.13)", 3.6, 0.8]]);
   ctx.beginPath();
   for (const [a, b] of runs) ctx.rect(Math.min(a.x, b.x) - wide * 0.42, Math.min(a.y, b.y) - wide * 0.42, Math.abs(b.x - a.x) + wide * 0.8, Math.abs(b.y - a.y) + wide * 0.8);
-  ctx.clip();
-  const grain: [string, number][] = [["rgba(8,46,22,0.2)", 3], ["rgba(170,220,120,0.13)", 3.6]];
-  for (const [colour, each] of grain) {
-    ctx.fillStyle = colour;
-    for (let i = (gw * gh) / each; i > 0; i--) ctx.fillRect(f.x - wide + rand() * (gw + 2 * wide), f.y - wide + rand() * (gh + 2 * wide), 0.8, 0.8);
-  }
-  ctx.restore();
+  ctx.fill();
   const leaf = (p: P, size: number, colour: string) => {
     ctx.fillStyle = colour;
     ctx.beginPath();
