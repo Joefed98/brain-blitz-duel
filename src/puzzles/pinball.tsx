@@ -1,6 +1,10 @@
 import { pinballAmbient } from "@/lib/arcade/arenaFills.renderer";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
+import { pinballOutcome, PINBALL_FINISH_MS } from "@/lib/arcade/pinballSigned.renderer";
+import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
+import { PinballBox } from "@/components/roundEnd/retro/PinballBox";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
@@ -183,7 +187,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
-          endHold = retroFinishHoldMs("pinball");
+          // pinRev 13: its signed finish, then RUN BANKED.
+          const ended = state.current as Pin4State;
+          endHold = ended.plunge ? signedEndHoldMs(pinballOutcome(ended), PINBALL_FINISH_MS) : retroFinishHoldMs("pinball");
           if (!submitted.current) draftRef.current?.(encode());
         }
         if (time - endedAt >= endHold) finish();
@@ -345,4 +351,11 @@ export const pinballPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: arcadeRoundEnd<Pin4State>({
+    outcome: pinballOutcome,
+    finishMs: PINBALL_FINISH_MS,
+    Box: PinballBox,
+    boxParts: ["General table", "Letters", "Called ramps", "Jackpots"],
+    marquee: true,
+  }),
 };
