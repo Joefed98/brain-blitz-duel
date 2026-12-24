@@ -27,3 +27,12 @@ wherever the deal has the picture's own rows. Most visible first.
 11. **Which pair is up, and how many are left,** is not on the pictures; a screen reader hears it, and the desktop panel shows it.
 12. **Check** stands 1 px higher than its picture (12 px clear of the edge). It keeps its colour before the pair is full.
 13. **Hard** has no picture; it is built like Expert, with Normal's two trays.
+
+## For Joe (not edited here)
+
+`src/lib/duel/instructions.ts`, Integer Pyramid's how-to:
+
+- old: "Drag a stone" / "from its tray into an empty brick. Tap the smaller pyramid to enlarge it."
+  new: "Drag a stone" / "from its tray into an empty brick. Tap the arrows to enlarge a pyramid."
+- old: "The letter on a linked brick" / "is the tray its stone comes from. Clearing it in either pyramid puts it back once."
+  new: "The dot on a linked brick" / "has the colour of the tray its stone comes from. Clearing it in either pyramid puts it back once."

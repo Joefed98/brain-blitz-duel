@@ -170,8 +170,8 @@ export const BOX_SAMPLES: Record<string, Record<"win" | "loss", BoxSample>> = {
     loss: { score: 101, parts: [["Squares right", 97, 120], ["Early", 4, 8]], line: "15 of 19 squares" },
   },
   target: {
-    win: { score: 195, parts: [["Completion", 150, 150], ["Speed", 25, 30], ["Fewest steps", 20, 20]], line: "Solved in 41.6 s" },
-    loss: { score: 96, parts: [["Closest number", 96, 130]], line: "25 away from 175" },
+    win: { score: 195, parts: [["Completion", 150, 150], ["Speed", 25, 30], ["Par", 20, 20]], line: "Solved in 41.6 s" },
+    loss: { score: 96, parts: [["Not exact", 96, 130]], line: "25 away from 175" },
   },
   numpyramid: {
     win: { score: 195, parts: [["Completion", 150, 150], ["Speed", 25, 30], ["Clean Checks", 20, 20]], line: "Solved in 81.3 s" },
