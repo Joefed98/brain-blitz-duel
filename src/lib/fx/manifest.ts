@@ -2486,6 +2486,22 @@ const ENTRIES = {
   "wordsmith.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   // Lane D's moments (5 Dec 2026, docs/sound-picks-dec-2026/moments.md): one file a group, src/lib/fx/moments/.
   ...MOMENT_SLOTS,
+  // The performance box, the same in every game (Joe's round 2 picks, 24 Dec 2026; docs/sound-cues/round-end.md): one voice,
+  // played by src/components/roundEnd/useBoxSounds.ts. The numbered ones take turns.
+  "shared.box.win": { channel: "effects", frequency: 0, ms: 1307, url: "/sounds/shared.box.win.mp3" },
+  "shared.box.loss": { channel: "effects", frequency: 0, ms: 1011, url: "/sounds/shared.box.loss.mp3" },
+  "shared.box.count1": { channel: "effects", frequency: 0, ms: 736, url: "/sounds/shared.box.count1.mp3" },
+  "shared.box.count2": { channel: "effects", frequency: 0, ms: 650, url: "/sounds/shared.box.count2.mp3" },
+  "shared.box.count3": { channel: "effects", frequency: 0, ms: 704, url: "/sounds/shared.box.count3.mp3" },
+  "shared.box.land": { channel: "effects", frequency: 0, ms: 728, url: "/sounds/shared.box.land.mp3" },
+  "shared.box.perfect": { channel: "effects", frequency: 0, ms: 1434, url: "/sounds/shared.box.perfect.mp3" },
+  "shared.box.part1": { channel: "effects", frequency: 0, ms: 385, url: "/sounds/shared.box.part1.mp3" },
+  "shared.box.part2": { channel: "effects", frequency: 0, ms: 393, url: "/sounds/shared.box.part2.mp3" },
+  "shared.box.part3": { channel: "effects", frequency: 0, ms: 392, url: "/sounds/shared.box.part3.mp3" },
+  "shared.box.line": { channel: "effects", frequency: 0, ms: 561, url: "/sounds/shared.box.line.mp3" },
+  "shared.box.continue1": { channel: "effects", frequency: 0, ms: 260, url: "/sounds/shared.box.continue1.mp3" },
+  "shared.box.continue2": { channel: "effects", frequency: 0, ms: 260, url: "/sounds/shared.box.continue2.mp3" },
+  "shared.box.continue3": { channel: "effects", frequency: 0, ms: 144, url: "/sounds/shared.box.continue3.mp3" },
   // Each game's own finish and performance box (24 Dec 2026, docs/build-dec-2026/README.md).
   // The round end (the December 2026 looks build; docs/build-dec-2026/README.md): each game's win finish, loss finish and
   // performance box, dispatched by the shared sequence (lib/roundEnd/run.ts roundEndCue) as each begins. Silent until a file

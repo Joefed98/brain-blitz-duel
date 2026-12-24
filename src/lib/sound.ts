@@ -774,7 +774,7 @@ export const effectNow = effectClock;
  * Plays a one-shot effect. Retriggering a cue restarts it rather than stacking.
  * Returns how long the file plays for (ms), or 0 when nothing recorded played.
  */
-export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false): number {
+export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false, box?: BoxPlay): number {
   if (demoHushed()) return 0;
   // The room's TV plays the room's own sounds (tvShow.ts): this phone keeps its game's.
   if (tvTakes(cue)) return 0;
@@ -786,7 +786,7 @@ export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false): 
   const entry = SOUND_MANIFEST[cue];
   if (entry.channel === "music") return 0;
   // A cue without its own file plays its registered fallback instead.
-  if (!entry.url && entry.fallback) return playSound(entry.fallback as SoundId, volume, rate, overlap);
+  if (!entry.url && entry.fallback) return playSound(entry.fallback as SoundId, volume, rate, overlap, box);
   const buffer = buffers.get(cue);
   // Voice lines without a loaded file are skipped silently: never a placeholder beep.
   if (!buffer && entry.channel === "voice") return 0;
@@ -825,7 +825,10 @@ export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false): 
       if (momentStarts.get(cue)?.source === source) momentStarts.delete(cue);
     };
     if (!overlap) playingEffects.set(cue, source);
-    source.start();
+    if (box) {
+      source.start(ctx.currentTime + (box.inMs ?? 0) / 1000, (box.fromMs ?? 0) / 1000);
+      boxVoice = { source, gain };
+    } else source.start();
     noteEffectStart(cue);
     if (cue === "wrong") lastWrongAt = momentClock();
     if (MOMENT_SHARED.has(cue)) momentStarts.set(cue, { source, gain, at: momentClock() });
@@ -833,6 +836,34 @@ export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false): 
   } catch (error) {
     warnOnce("effect playback failed", error);
     return 0;
+  }
+}
+
+/* The performance box's one voice (docs/sound-cues/round-end.md): its sounds follow each other a few tenths of a second
+   apart, so each one takes over from the last (a short fade, never a click, never two at once), and all of them stop
+   when the box leaves the screen (stopBoxSound). */
+type BoxPlay = Pick<SoundCueDetail, "fromMs" | "inMs">;
+const BOX_CUE = /^shared\.box\./;
+/** How long the last box sound takes to make way for the next, ms. */
+export const BOX_HANDOVER_MS = 40;
+let boxVoice: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+function playBoxCue(cue: string, at: BoxPlay): void {
+  stopBoxSound(BOX_HANDOVER_MS, at.inMs ?? 0);
+  if (slotReady(cue)) playSound(cue as SoundId, 1, SOUND_MANIFEST[cue as SoundId].rate ?? 1, true, at);
+}
+/** Fades out whatever the performance box is playing (nothing at all when it is quiet). */
+export function stopBoxSound(fadeMs = BOX_HANDOVER_MS, inMs = 0): void {
+  const last = boxVoice;
+  boxVoice = null;
+  if (!last || !ctx) return;
+  try {
+    const from = ctx.currentTime + inMs / 1000;
+    last.gain.gain.cancelScheduledValues(ctx.currentTime);
+    last.gain.gain.setValueAtTime(last.gain.gain.value, from);
+    last.gain.gain.linearRampToValueAtTime(0, from + fadeMs / 1000);
+    last.source.stop(from + fadeMs / 1000);
+  } catch {
+    /* already finished */
   }
 }
 
@@ -1251,6 +1282,7 @@ export function installSoundCueBridge(): void {
     const detail = (event as CustomEvent<SoundCueDetail>).detail;
     const cue = detail?.cue;
     if (typeof cue !== "string" || replayQuieted(cue)) return;
+    if (BOX_CUE.test(cue)) return playBoxCue(cue, detail);
     // The game's own file played: the shared sounds this moment also plays are left out (holdMomentSounds).
     const replaces = ownMomentReplaces(cue);
     if (playCueSlot(cue, 1, detail?.rate ?? 1) && replaces.length && slotReady(cue)) holdMomentSounds(replaces);

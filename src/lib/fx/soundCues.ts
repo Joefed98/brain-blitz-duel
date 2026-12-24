@@ -11,13 +11,20 @@ export interface SoundCueDetail {
   cue: string;
   /** Optional playback rate for this one play (an atom's floor bounce pitched by its size). */
   rate?: number;
+  /** The performance box's count-up only: start this far into the file, this long from now (ms), so it ends on time. */
+  fromMs?: number;
+  inMs?: number;
 }
 
 /** Dispatches one named cue. Safe on the server (no window) and in checks. */
-export function soundCue(cue: string, rate?: number): void {
+export function soundCue(
+  cue: string,
+  rate?: number,
+  at?: Pick<SoundCueDetail, "fromMs" | "inMs">,
+): void {
   if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") return;
   if (typeof CustomEvent === "undefined") return;
-  const detail: SoundCueDetail = rate === undefined ? { cue } : { cue, rate };
+  const detail: SoundCueDetail = { cue, ...(rate === undefined ? {} : { rate }), ...at };
   window.dispatchEvent(new CustomEvent<SoundCueDetail>(SOUND_CUE_EVENT, { detail }));
 }
 

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useGameDef } from "@/lib/duel/gameLoader";
 import type { PuzzleData } from "@/lib/duel/types";
+import { counted } from "@/lib/roundEnd/boxSounds";
 import type { RoundEndResult } from "@/lib/roundEnd/result";
 import {
   BOX_ARRIVE_MS,
@@ -17,12 +18,9 @@ import type { RoundEndDefinition, RoundOutcome } from "@/lib/roundEnd/types";
 
 import { boxValues, type BoxValues } from "./boxValues";
 import { PerformanceBoxContext, type BoxPart, type PerformanceBox } from "./performanceBox";
+import { useBoxSounds } from "./useBoxSounds";
 
 import "./round-end.css";
-
-const ease = (p: number) => 1 - (1 - Math.max(0, Math.min(1, p))) ** 3;
-const counted = (value: number, t: number, ms: number) =>
-  t >= ms ? value : Math.round(value * ease(t / ms));
 
 /** When everything has counted (ms from the count's start). */
 export function countLength(parts: number): number {
@@ -101,6 +99,16 @@ export default function RoundEndBox({
   const pending = values.score === null;
   const { t, arrived } = useCount(!pending, still, countLength(values.parts.length));
   const { score, parts } = countAt(values, pending ? 0 : t);
+  const sounds = useBoxSounds({
+    type: puzzle.type,
+    win: outcome.result === "win",
+    arrived,
+    value: values.score,
+    shown: score,
+    still,
+    paid: values.parts.map((p) => (p.value ?? 0) > 0),
+    line: values.line,
+  });
   const box: PerformanceBox = {
     outcome,
     stage: !arrived ? "arriving" : pending || t !== Infinity ? "counting" : "ready",
@@ -118,7 +126,13 @@ export default function RoundEndBox({
       return typeof value === "number" ? counted(value, t, BOX_PART_MS) : null;
     },
     line: values.line,
-    button: { label: "Continue", onPress: onNext },
+    button: {
+      label: "Continue",
+      onPress: () => {
+        sounds.pressed();
+        onNext();
+      },
+    },
     still,
   };
   const { Box } = definition;

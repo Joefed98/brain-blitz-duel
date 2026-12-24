@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 211 | 0 | 1208 | 1419 |
+| game event | 211 | 0 | 1221 | 1432 |
 | music | 10 | 0 | 131 | 141 |
-| success sting | 431 | 0 | 111 | 542 |
+| success sting | 431 | 0 | 112 | 543 |
 | fail sting | 12 | 0 | 93 | 105 |
 | UI tap | 9 | 0 | 67 | 76 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 201 | 201 |
-| **all** | 673 | 1 | 1903 | 2577 |
+| **all** | 673 | 1 | 1917 | 2591 |
 
 ## Silent and placeholder cues
 
@@ -1512,6 +1512,20 @@ Grouped by game or screen.
 | `shared.celebrate.vs` | N094. The rated VS screen's slam, 750 ms in (VsScreen, goStrike("vs")), in place of the room's flash, the zap and the thunder. [moments-group2.md] |  | 5–40 (per move) | recorded sound | `shared.celebrate.vs` | 1480 | game event | `shared.celebrate.vs` |
 | `shared.overchargeStart` | Overcharge's 2× window opens: a short rising charge. Nothing fires it yet (lane C wires the call). [overcharge.md] |  | 5–40 (per move) | recorded sound | `shared.overchargeStart` | 600 | game event | `shared.overchargeStart` |
 | `shared.overchargeEnd` | The 2× window closes: a soft power-down. Nothing fires it yet (lane C wires the call). [overcharge.md] |  | 5–40 (per move) | recorded sound | `shared.overchargeEnd` | 500 | game event | `shared.overchargeEnd` |
+| `shared.box.win` | The performance box arrives after a win [round-end.md] |  | 0–1 | recorded sound | `shared.box.win` | 1300 | game event | `shared.box.win` |
+| `shared.box.loss` | The performance box arrives after a loss [round-end.md] |  | 0–1 | recorded sound | `shared.box.loss` | 1000 | game event | `shared.box.loss` |
+| `shared.box.count1` | The score counts up, first take [round-end.md] |  | 0–1 | recorded sound | `shared.box.count1` | 740 | game event | `shared.box.count1` |
+| `shared.box.count2` | The score counts up, second take [round-end.md] |  | 0–1 | recorded sound | `shared.box.count2` | 650 | game event | `shared.box.count2` |
+| `shared.box.count3` | The score counts up, third take [round-end.md] |  | 0–1 | recorded sound | `shared.box.count3` | 700 | game event | `shared.box.count3` |
+| `shared.box.land` | The score lands on its final figure, 0 to 199 [round-end.md] |  | 0–1 | recorded sound | `shared.box.land` | 730 | game event | `shared.box.land` |
+| `shared.box.perfect` | The score lands on 200, in place of the usual landing [round-end.md] |  | 0–1 | recorded sound | `shared.box.perfect` | 1400 | success sting | `shared.box.perfect` |
+| `shared.box.part1` | A scoring part that paid, just after the landing, first take [round-end.md] |  | 0–4 | recorded sound | `shared.box.part1` | 390 | game event | `shared.box.part1` |
+| `shared.box.part2` | A scoring part that paid, second take [round-end.md] |  | 0–4 | recorded sound | `shared.box.part2` | 390 | game event | `shared.box.part2` |
+| `shared.box.part3` | A scoring part that paid, third take [round-end.md] |  | 0–4 | recorded sound | `shared.box.part3` | 390 | game event | `shared.box.part3` |
+| `shared.box.line` | The result line, after the last part [round-end.md] |  | 0–1 | recorded sound | `shared.box.line` | 560 | game event | `shared.box.line` |
+| `shared.box.continue1` | Continue is pressed, first take [round-end.md] |  | 0–1 | recorded sound | `shared.box.continue1` | 260 | game event | `shared.box.continue1` |
+| `shared.box.continue2` | Continue is pressed, second take [round-end.md] |  | 0–1 | recorded sound | `shared.box.continue2` | 260 | game event | `shared.box.continue2` |
+| `shared.box.continue3` | Continue is pressed, third take [round-end.md] |  | 0–1 | recorded sound | `shared.box.continue3` | 140 | game event | `shared.box.continue3` |
 | `shared.signature.solve` | The signature beat starts: 1.0 s after a puzzle's solve moment (verdict solved); after a non-arcade game with no finish state ends its run on 120 or more; 1.0 s after an arcade finish game reaches its finish; 1.0 s after an open arcade game ends a run of 120 or more on the phone's sim. [shared.md] |  | 0–1 (solve or 120+) | recorded sound | `shared.signature.solve` | 600 | success sting | `shared.signature.solve` |
 | `shared.signature.fast` | As shared.signature.solve, for a solve or finish with at least half the time left (the full speed part); the beat is a little bigger. Replaces the solve cue (one or the other, never both). [shared.md] |  | 0–1 (solve or 120+) | recorded sound | `shared.signature.fast` | 600 | success sting | `shared.signature.fast` |
 | `shared.perfect` | The reveal shows a stored score of 150: a short gold burst on the score (puzzle and arcade reveals). [shared.md] |  | 0–1 | recorded sound | `shared.perfect` | 500 | success sting | `shared.perfect` |
@@ -5936,3 +5950,17 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `moment.rated.between` | effects | `moment.rated.between` | 849 |
 | `moment.podium.endLine` | effects | `moment.podium.endLine` | 988 |
 | `moment.final.endLine` | effects | `moment.final.endLine` | 1480 |
+| `shared.box.win` | effects | `shared.box.win` | 1307 |
+| `shared.box.loss` | effects | `shared.box.loss` | 1011 |
+| `shared.box.count1` | effects | `shared.box.count1` | 736 |
+| `shared.box.count2` | effects | `shared.box.count2` | 650 |
+| `shared.box.count3` | effects | `shared.box.count3` | 704 |
+| `shared.box.land` | effects | `shared.box.land` | 728 |
+| `shared.box.perfect` | effects | `shared.box.perfect` | 1434 |
+| `shared.box.part1` | effects | `shared.box.part1` | 385 |
+| `shared.box.part2` | effects | `shared.box.part2` | 393 |
+| `shared.box.part3` | effects | `shared.box.part3` | 392 |
+| `shared.box.line` | effects | `shared.box.line` | 561 |
+| `shared.box.continue1` | effects | `shared.box.continue1` | 260 |
+| `shared.box.continue2` | effects | `shared.box.continue2` | 260 |
+| `shared.box.continue3` | effects | `shared.box.continue3` | 144 |

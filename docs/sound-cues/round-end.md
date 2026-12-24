@@ -1,8 +1,43 @@
 # Round-end sound cues (December 2026 looks build)
 
-Three slots a game, in `src/lib/fx/roundEndSlots.ts` with `url: null` until a file exists. The shared round end
+Three slots a game, in `src/lib/fx/manifest.ts` with `url: null` until a file exists. The shared round end
 (`src/lib/roundEnd/run.ts`) dispatches them as the finish and the performance box begin, only for a game that has
 registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation only.
+
+## The performance box, the same in every game (24 Dec 2026)
+
+Joe's round 2 picks. The box's own hook (`src/components/roundEnd/useBoxSounds.ts`, its timings in
+`src/lib/roundEnd/boxSounds.ts`) announces each moment as the box draws it; nothing waits for a sound. The rules, proved by
+`scripts/box-sounds-check.tsx`:
+
+- **One voice.** Each sound takes over from the last in 40 ms, so two are never heard at once. All stop when the box leaves;
+  only Continue, the player's own press, finishes over the reveal.
+- **The landing is the drawn figure.** Rounding shows the final score before the 700 ms are up (1 at 144 ms, 200 at
+  605 ms), so the landing fires in the frame that first draws it, and the count-up plays only its last whole ticks, to end there.
+- **Parts and the line follow the landing**, because the parts finish counting while the score is still climbing. A part
+  that paid nothing is silent.
+- **Reduced motion** draws the score at once, so the arrival is the landing (a 200 plays its own).
+- A game that gets its own `<id>.box` file plays that in place of the shared arrival.
+- The numbered takes play in turn. All are in C major.
+
+| Cue | Trigger | Length |
+| --- | --- | --- |
+| `shared.box.win` | The performance box arrives after a win | 1.3 s |
+| `shared.box.loss` | The performance box arrives after a loss | 1 s |
+| `shared.box.count1` | The score counts up, first take | 0.74 s |
+| `shared.box.count2` | The score counts up, second take | 0.65 s |
+| `shared.box.count3` | The score counts up, third take | 0.7 s |
+| `shared.box.land` | The score lands on its final figure, 0 to 199 | 0.73 s |
+| `shared.box.perfect` | The score lands on 200, in place of the usual landing | 1.4 s |
+| `shared.box.part1` | A scoring part that paid, just after the landing, first take | 0.39 s |
+| `shared.box.part2` | A scoring part that paid, second take | 0.39 s |
+| `shared.box.part3` | A scoring part that paid, third take | 0.39 s |
+| `shared.box.line` | The result line, after the last part | 0.56 s |
+| `shared.box.continue1` | Continue is pressed, first take | 0.26 s |
+| `shared.box.continue2` | Continue is pressed, second take | 0.26 s |
+| `shared.box.continue3` | Continue is pressed, third take | 0.14 s |
+
+## Each game's own
 
 | Cue | When | Stands in today | Suggested length |
 | --- | --- | --- | --- |
