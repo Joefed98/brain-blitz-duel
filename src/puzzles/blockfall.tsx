@@ -1,5 +1,9 @@
 import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { useMemo, useRef } from "react";
+import { BLOCKZONE_FINISH_MS, blockzoneLayout, blockzonePadAt, drawBlockzoneNeon } from "@/lib/arcade/blockzoneNeon.renderer";
+import { retroFoot, type FootSize } from "@/lib/arcade/retroFoot.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { BlockzoneBox } from "./blockzoneBox";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 
@@ -29,7 +33,6 @@ import {
   BF_WORLD_W,
   bfLayout,
   bfNewView,
-  bf6PadAt,
   bfPadAt,
   blockfallArtGame,
   blockfallScene,
@@ -100,11 +103,22 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const zone = rev >= BLOCKFALL_REV_ZONE;
   const six = rev === BLOCKFALL_REV_CASCADE;
   const redesign = rev === BLOCKFALL_REV_CHAIN || six;
-  const cell = redesign ? 37 : bfLayout(zone ? BLOCKFALL_REV_ZONE : 1).cell;
   const view = useMemo(() => bfNewView(), []);
   const level = puzzleLevel(data);
   // The stored stamp (blockfallRev 3, D5's ladder: the levels' own table; Blockzone's play either way).
-  const game = useMemo(() => blockfallArtGame(view, zone ? rev : 1, level), [view, zone, rev, level]);
+  const base = useMemo(() => blockfallArtGame(view, zone ? rev : 1, level), [view, zone, rev, level]);
+  // blockfallRev 6: the picture runs on to the bottom of the screen, under the canvas; the pointer reads the size it was drawn at.
+  const shown = useRef<FootSize>({ ...BF_VIEW });
+  const foot = useMemo(() => retroFoot<BfState>((ctx, state, size) => {
+    if (!size.strip) shown.current = size;
+    drawBlockzoneNeon(ctx, state, size);
+  }), []);
+  const game = useMemo(() => (six ? { ...base, draw: foot.draw } : base), [base, foot, six]);
+  const neon = () => blockzoneLayout(shown.current.width, shown.current.height + (shown.current.foot ?? 0));
+  const padAt = (x: number, y: number) => {
+    const { width, height } = shown.current;
+    return blockzonePadAt(neon(), (x * width) / BF_VIEW.width, (y * height) / BF_VIEW.height);
+  };
   const g = useRef<Gesture | null>(null);
   // Blockzone's soft drop (blockfallSoftDrop.ts): on only while a drag down (or ↓) holds it for its piece.
   const soft = useMemo(() => createSoftDrop(), []);
@@ -118,12 +132,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const softOff = (): PointerPayload | null => soft.off();
   const discreteTick = (state: BfState): PointerPayload | null => (zone ? soft.tick(state) : null);
 
-  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+  const pointer = (kind: "down" | "move" | "up", wx: number, y: number): PointerPayload | null => {
     const now = performance.now();
+    // blockfallRev 6 fills its slot, whose shape is not the world's: sideways travel in the same px as travel down, and a
+    // column for every column drawn.
+    const across = six ? (shown.current.width / BF_VIEW.width) * (BF_VIEW.height / shown.current.height) : 1;
+    const x = wx * across;
+    const cell = six ? (neon().s * BF_VIEW.height) / shown.current.height : redesign ? 37 : bfLayout(zone ? BLOCKFALL_REV_ZONE : 1).cell;
     if (kind === "down") {
       // Blockzone has no pads: the whole screen is for gestures.
       // blockfallRev 6: the reserve and the turn-back button in the top band.
-      const pad = six ? bf6PadAt(x, y) : zone ? null : bfPadAt(x, y);
+      const pad = six ? padAt(wx, y) : zone ? null : bfPadAt(x, y);
       g.current = { x, y, at: now, cols: 0, rows: 0, moved: false, pad, trail: [{ y, at: now }], soft: false, lastY: y };
       view.pressed = pad === "back" ? null : pad;
       return null;
@@ -170,7 +189,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // Lifting ends this drag's soft drop: discreteTick sends the "off" next tick if this release sends a drop.
     if (zone) soft.lifted();
     if (s.pad) {
-      if ((six ? bf6PadAt(x, y) : bfPadAt(x, y)) !== s.pad) return null;
+      if ((six ? padAt(wx, y) : bfPadAt(x, y)) !== s.pad) return null;
       if (s.pad === "back") return { k: BF_INPUT_TURN, a: -1, b: 0, c: 0 };
       if (s.pad === "hold") return { k: BF_INPUT_HOLD, a: 0, b: 0, c: 0 };
       if (s.pad === "drop") return { k: BF_INPUT_DROP, a: 0, b: 0, c: 0 };
@@ -191,7 +210,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       label={`${gameDisplayName("blockfall")}: drag to move, tap to turn, drag down to fall faster, flick down to drop${six ? ", tap the reserve to hold" : ""}`}
       background={BF_BG}
       fitWorld
-      scene={blockfallScene}
+      fillSlot={six}
+      renderAtCanvasSize={six}
+      scene={(ctx, at) => {
+        blockfallScene(ctx, at);
+        if (six) foot.attach(ctx, at);
+      }}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -269,6 +293,14 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
+/** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): display only. */
+export const blockfallRoundEnd = arcadeRoundEnd<BfState>({
+  outcome: (s) => (s.ended === 2 ? { result: "loss", cause: "entry" } : (s.pts ?? 0) >= 150 ? { result: "win" } : { result: "loss", cause: "clock" }),
+  finishMs: { win: BLOCKZONE_FINISH_MS, loss: BLOCKZONE_FINISH_MS },
+  marquee: true,
+  Box: BlockzoneBox,
+});
+
 /** The seed is dealt on the server from the proved deal (blockfallRev 2, Blockzone); every run is replayed there for scoring. */
 export const blockfallPuzzle: PuzzleDefinition = {
   key: "blockfall",
@@ -282,4 +314,5 @@ export const blockfallPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: blockfallRoundEnd,
 };
