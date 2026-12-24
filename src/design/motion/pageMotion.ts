@@ -34,6 +34,14 @@ function play(el: HTMLElement, move: PageMove, since: number): void {
   }
   el.style.animationDelay = since > 0 ? `-${Math.round(since)}ms` : "";
   el.dataset["motion"] = move;
+  // Over: marked done rather than taken off, so the page's own older fade ([data-page-enter]) does not start after it.
+  const over = (e: AnimationEvent) => {
+    if (e.target !== el || !e.animationName.startsWith("motion-")) return;
+    el.removeEventListener("animationend", over);
+    el.dataset["motion"] = "done";
+    el.style.animationDelay = "";
+  };
+  el.addEventListener("animationend", over);
 }
 
 export function installPageMotion(history: AppHistory): () => void {

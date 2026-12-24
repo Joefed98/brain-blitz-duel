@@ -54,7 +54,12 @@
   animation: motion-back var(--motion-back) var(--motion-ease) backwards;
 }
 
-/* An arriving page starts 16 px to the right: clipped, so the document never grows sideways. `clip`, not `hidden`, makes no
+/* A page's move, over (pageMotion.ts). */
+[data-motion="done"] {
+  animation: none;
+}
+
+/* While a page arrives from 16 px to the right it is clipped, so the document never grows sideways. `clip`, not `hidden`, makes no
    scroll box, so sticky and fixed parts stay where they are. */
 :has(> [data-shell-column][data-motion="forward"]) {
   overflow-x: clip;

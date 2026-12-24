@@ -1,0 +1,117 @@
+diff --git a/src/components/async/AsyncResults.tsx b/src/components/async/AsyncResults.tsx
+index 35b58108..fed5d420 100644
+--- a/src/components/async/AsyncResults.tsx
++++ b/src/components/async/AsyncResults.tsx
+@@ -195,7 +195,7 @@ export function AsyncResults({
+ 
+   return (
+     <PhoneShell skin="play">
+-      <div data-async-results className="flex flex-1 flex-col gap-4 animate-phase-in" {...enter}>
++      <div data-async-results className="flex flex-1 flex-col gap-4" data-motion-settle="" {...enter}>
+         <header className="flex flex-col items-center gap-1 text-center">
+           <p className="jz-kicker">{title}, results</p>
+           <p className="jz-score jz-text-moment tabular-nums text-foreground">
+diff --git a/src/components/duel/AnswerReveal.tsx b/src/components/duel/AnswerReveal.tsx
+index 665fce4d..7f1b5ad1 100644
+--- a/src/components/duel/AnswerReveal.tsx
++++ b/src/components/duel/AnswerReveal.tsx
+@@ -1261,7 +1261,7 @@ function LiveAnswerReveal({
+       <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} />
+     ) : null;
+   return (
+-    <div ref={revealRoot} data-skin="room" data-answer-reveal {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in">
++    <div ref={revealRoot} data-skin="room" data-answer-reveal data-motion-settle="" {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left">
+       {/* Practice's new best (arcade too); rooms keep ArcadeReveal's room-best record. */}
+       {practice && (personalBest || starLine) && myScore !== null ? <NewBestMoment starLine={starLine} /> : null}
+       {arcadeRevealOf(puzzle) ? (
+diff --git a/src/components/duel/DuelOverall.tsx b/src/components/duel/DuelOverall.tsx
+index c276bb04..e3a8c5e8 100644
+--- a/src/components/duel/DuelOverall.tsx
++++ b/src/components/duel/DuelOverall.tsx
+@@ -51,7 +51,7 @@ export function DuelOverall({
+   const other = ordered.find((row) => row !== mine) ?? mine;
+   const line = duelLine(mine, other, round, totalRounds);
+   return (
+-    <div className="rsx rsx-duel flex min-h-0 flex-1 flex-col text-left animate-phase-in" {...enter}>
++    <div className="rsx rsx-duel flex min-h-0 flex-1 flex-col text-left" data-motion-settle="" {...enter}>
+       <div className="rsx-top">
+         <ResultsHead title="Standings" tag={`Round ${round} of ${totalRounds}`} />
+         <RoundProgress round={round} totalRounds={totalRounds} />
+diff --git a/src/components/duel/FinalResult.tsx b/src/components/duel/FinalResult.tsx
+index f61bd8e0..14f2e493 100644
+--- a/src/components/duel/FinalResult.tsx
++++ b/src/components/duel/FinalResult.tsx
+@@ -146,7 +146,7 @@ export function FinalResult({
+   const inOrder = rows[0] === mine;
+ 
+   return (
+-    <div ref={screenRef} className="rsx rsx-duel rsx-duel-finish relative flex flex-1 flex-col text-left animate-phase-in" data-scroll="" data-placings={placings ? "" : undefined} {...enter}>
++    <div ref={screenRef} className="rsx rsx-duel rsx-duel-finish relative flex flex-1 flex-col text-left" data-scroll="" data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
+       <ResultsHead kicker="Final results / 2 players" title={outcome === "win" ? "You win!" : outcome === "draw" ? "A draw" : "You finished 2nd"} />
+       {celebrations}
+       <DuelPlace label={outcome === "draw" ? "=1" : outcome === "win" ? "1st" : "2nd"} headline={line.headline} sub={line.sub} />
+diff --git a/src/components/duel/Podium.tsx b/src/components/duel/Podium.tsx
+index bb2ff42b..ee18f29a 100644
+--- a/src/components/duel/Podium.tsx
++++ b/src/components/duel/Podium.tsx
+@@ -267,7 +267,7 @@ export function Podium({
+   const sharedAt = (place: number) => rows.filter((r) => r.position === place).length > 1;
+ 
+   return (
+-    <div ref={root} className="rsx rsx-finish relative flex flex-1 flex-col text-left animate-phase-in" data-scroll="" data-in-room={inRoom ? "" : undefined} data-placings={placings ? "" : undefined} {...enter}>
++    <div ref={root} className="rsx rsx-finish relative flex flex-1 flex-col text-left" data-scroll="" data-in-room={inRoom ? "" : undefined} data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
+       <ResultsHead kicker={`Final results / ${rows.length} players`} title={won ? (sharedFirst ? "Joint first" : "You win!") : `You finished ${ordinal(mine?.position ?? rows.length)}`} />
+ 
+       {celebrations}
+diff --git a/src/components/duel/RoundResult.tsx b/src/components/duel/RoundResult.tsx
+index 2b777879..001f0335 100644
+--- a/src/components/duel/RoundResult.tsx
++++ b/src/components/duel/RoundResult.tsx
+@@ -146,7 +146,7 @@ export function RoundResult({
+   useGameFxOnce("win", mine, iWon, { silent: true, noHaptic: true });
+ 
+   return (
+-    <div className="flex flex-1 flex-col justify-between gap-5 pt-1 animate-phase-in" {...enter}>
++    <div className="flex flex-1 flex-col justify-between gap-5 pt-1" data-motion-settle="" {...enter}>
+       <div className="flex flex-col gap-5">
+         <header className="flex flex-col gap-0.5 text-left">
+           <div className="rs-head">
+diff --git a/src/components/duel/RoundResultsTable.tsx b/src/components/duel/RoundResultsTable.tsx
+index bf18349a..df2297d6 100644
+--- a/src/components/duel/RoundResultsTable.tsx
++++ b/src/components/duel/RoundResultsTable.tsx
+@@ -109,7 +109,7 @@ export function RoundResultsTable({
+   useGameFxOnce("win", myRow, iTopped, { silent: true, noHaptic: true });
+ 
+   return (
+-    <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in" {...enter}>
++    <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left" data-motion-settle="" {...enter}>
+       <header className="flex shrink-0 flex-col gap-0.5">
+         <div className="rs-head">
+           <h1 className="rs-title">{finalRound ? "Final round" : "Round results"}</h1>
+diff --git a/src/components/duel/ScoresAreIn.tsx b/src/components/duel/ScoresAreIn.tsx
+index 046dd6bb..5c0c1d0c 100644
+--- a/src/components/duel/ScoresAreIn.tsx
++++ b/src/components/duel/ScoresAreIn.tsx
+@@ -50,7 +50,7 @@ export function ScoresAreIn({
+   const ordered = [...mine, ...others];
+   const compact = isCompactRoom(ordered.length);
+   return (
+-    <div data-scores-in="" className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in" {...enter}>
++    <div data-scores-in="" className="flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left" data-motion-settle="" {...enter}>
+       <header className="flex shrink-0 flex-col gap-0.5">
+         <div className="rs-head">
+           <h1 className="rs-title">Scores are in</h1>
+diff --git a/src/components/duel/Standings.tsx b/src/components/duel/Standings.tsx
+index cddb064d..353506ef 100644
+--- a/src/components/duel/Standings.tsx
++++ b/src/components/duel/Standings.tsx
+@@ -203,7 +203,7 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
+   const range = useVisibleRange(listRef, compact, rows.length);
+ 
+   return (
+-    <div className="rsx flex min-h-0 flex-1 flex-col text-left animate-phase-in" data-compact={compact ? "" : undefined} data-placings={placings ? "" : undefined} {...enter}>
++    <div className="rsx flex min-h-0 flex-1 flex-col text-left" data-compact={compact ? "" : undefined} data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
+       <div className="rsx-top">
+         <ResultsHead title="Standings" meta={`Round ${round} of ${totalRounds}`} />
+         <RoundProgress round={round} totalRounds={totalRounds} />
