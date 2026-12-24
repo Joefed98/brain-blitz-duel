@@ -1,0 +1,49 @@
+# Cue Ball (`pool`): built against signed
+
+Sheets: `docs/design/build-sheets-dec-2026/pool/` (made by `bun scripts/shots/signed-compare.ts pool`). The top level is
+what players get today, the 2D view from above, because the 3D switch is off for every arcade game
+(`src/config/threeConfig.ts`) and the view from behind the white waits for Joe's phone test. `3d/` holds that view.
+
+Most visible first.
+
+## The whole screen
+
+1. **Players see the table from above.** Every signed picture is the view from behind the white. With the switch off, the
+   same room, burr wood, brass pockets, cloth, plain line, footer, finishes and box are drawn from straight above. The
+   signed view is built and ready behind the switch.
+2. **From above there is no corner map and no view button.** Both belong to the view from behind the white.
+3. **At 375x667 the table from above is 272 px wide**, with about 50 px of dark room each side. Its length fits the
+   screen's height; making it wider would crop it.
+
+## Play screen
+
+4. **The balls carry their numbers, and the white its dots.** The signed balls are plain. They stay because the feel note
+   asks for the spin to be seen, and a plain ball shows none.
+5. **The footer is about 82 px tall** against 57 px signed at 375x667 and 67 px at 390x844: the bar itself is 66 px and
+   the shared stage keeps 16 px under it for the phone's home strip. The table area is 25 px and 15 px shorter for it.
+6. **3D: the map sits about 10 px higher** than signed, for the same reason.
+7. **A foul still shows its small red word** (what it was and what it cost) over the far rail for about two seconds. The
+   signed pictures show no foul. It is the only place the screen says why the score fell. "POT!" and "POSITION!" are gone.
+8. **From above the aim line has its ring where the white will meet the ball.** The signed line ends in a small dot. In 3D
+   it is the signed dot.
+
+## Finishes
+
+9. **From above the beam crosses the table from the pocket** and the ring runs out over the cloth, as signed, seen from
+   overhead. The signed light on the dark room behind the corner cannot be seen from there.
+10. **3D: when the black's pocket is out of the picture the camera lifts** to the higher view the player already has on the
+    view button. The signed shot has its pocket in sight. At 390x844 the win on the sheet is one of these.
+11. **The jaw loss from above** lights the pocket the black rattled in and leaves the black where it stopped, which can be
+    far from the pocket. Signed, it stops beside it.
+12. **The black potted too soon has no signed picture.** It uses the time-out finish with a short light at that pocket.
+13. **The clock ring reads 0** in every finish on the sheets; that is the capture's own clock.
+
+## Performance box
+
+14. **The score is in Archivo**, not the signed serif (one font, DESIGN.md).
+15. **The part names are the stored ones:** "Your balls", "Position", "Black" where the picture says "Colours", "Clear
+    shots", "Black".
+16. **The scratch loss has no "-10 Scratch" row.** The server stores no penalty row, so the third rail shows its beads
+    pushed aside, as the signed jaw loss does.
+17. **The result line is the answer reveal's own** ("7 of 7 stripes") where the picture says "Black in the top right
+    pocket", "Black rattled in the jaws", "White went in off the black".

@@ -61,7 +61,6 @@ import {
   POOL_ROLL,
   POOL_BLACK,
   POOL_CB,
-  POOL_BAULK_Y,
   POOL_CL,
   POOL_CR,
   POOL_CT,
@@ -83,10 +82,13 @@ import { POOL9_TRIAL } from "@/lib/arcade/poolCue";
 import { type PoolAim, POOL_TIP_REACH, aimHit, poolAimGuide, poolCushionBounce, poolNextBallShown, poolObjectLine, poolZoneShown } from "@/lib/arcade/pool.renderer";
 import { POOL_PRESENT, drawPoolHudV6, notePoolFrame, poolLeftToPot, poolLossDim, poolReplay, type PoolReplay } from "@/lib/arcade/poolV6.renderer";
 import { POOL_TURNS } from "@/lib/arcade/poolTurn";
+import { poolEndView } from "@/lib/arcade/poolEnd";
+import { poolTrails } from "@/lib/arcade/poolEnd.renderer";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import { project, type CameraMatrices } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
+import { hallMats, hallTrim, PoolLights } from "./pool3dHall";
 import {
   POOL3D_BALL_Y,
   POOL3D_CUSHION_D,
@@ -227,14 +229,15 @@ function woodTex(): CanvasTexture {
 }
 
 /** Worsted cloth: a fine weave, soft mottling and a few lighter fibres (also the faint bump the lamps catch). */
-let clothCanvasCache: HTMLCanvasElement | null = null;
-function clothCanvas(): HTMLCanvasElement {
-  if (clothCanvasCache) return clothCanvasCache;
+const clothCache = new Map<string, HTMLCanvasElement>();
+function clothCanvas(base: string): HTMLCanvasElement {
+  const had = clothCache.get(base);
+  if (had) return had;
   const r = rng(8);
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#0b5848";
+  g.fillStyle = base;
   g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 24; i++) {
     const x = r() * 256, y = r() * 256, rr = 16 + r() * 50;
@@ -267,11 +270,11 @@ function clothCanvas(): HTMLCanvasElement {
     g.quadraticCurveTo(x + (r() - 0.5) * 8, y + (r() - 0.5) * 8, x + (r() - 0.5) * 12, y + (r() - 0.5) * 12);
     g.stroke();
   }
-  clothCanvasCache = c;
+  clothCache.set(base, c);
   return c;
 }
-function clothTex(rep: [number, number], srgb = true): CanvasTexture {
-  const t = new CanvasTexture(clothCanvas());
+function clothTex(rep: [number, number], srgb = true, base = "#0b5848"): CanvasTexture {
+  const t = new CanvasTexture(clothCanvas(base));
   if (srgb) t.colorSpace = SRGBColorSpace;
   t.wrapS = t.wrapT = RepeatWrapping;
   t.repeat.set(rep[0], rep[1]);
@@ -412,11 +415,12 @@ interface Mats {
   well: MeshBasicMaterial;
 }
 
-function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolean): Mats {
+function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolean, hall: boolean): void {
   const wood = woodTex();
-  const clothMap = clothTex([5, 10]);
+  const base = hall ? HALL_CLOTH : "#0b5848";
+  const clothMap = clothTex([5, 10], true, base);
   const clothBump = clothTex([5, 10], false);
-  const cushMap = clothTex([8, 1]);
+  const cushMap = clothTex([8, 1], true, base);
   const cushBump = clothTex([8, 1], false);
   owned.push(wood, clothMap, clothBump, cushMap, cushBump);
   const mats: Mats = {
@@ -430,18 +434,19 @@ function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolea
     brass: new MeshStandardMaterial({ color: 0xc9a14a, metalness: 0.95, roughness: 0.25 }),
     well: new MeshBasicMaterial({ color: 0x000000 }),
   };
+  const signed = hall ? hallMats(clothMap, clothBump, cushMap, owned) : null;
   const table = new Group();
   // The bed: the cloth out under the cushions to the rails.
   const inner = { l: POOL_CL - POOL3D_CUSHION_D, r: POOL_CR + POOL3D_CUSHION_D, t: POOL_CT - POOL3D_CUSHION_D, b: POOL_CB + POOL3D_CUSHION_D };
   const bedW = (inner.r - inner.l) * M;
   const bedL = (inner.b - inner.t) * M;
-  const bed = new Mesh(new PlaneGeometry(bedW, bedL), mats.cloth);
+  const bed = new Mesh(new PlaneGeometry(bedW, bedL), signed?.cloth ?? mats.cloth);
   bed.rotation.x = -Math.PI / 2;
   bed.receiveShadow = true;
   table.add(bed);
   // The cushions on the sim's segments and jaws.
   for (const pts of cushionShapes()) {
-    const c = slab(pts, POOL3D_CUSHION_H, mats.cushion);
+    const c = slab(pts, POOL3D_CUSHION_H, signed?.cushion ?? mats.cushion);
     c.castShadow = !software;
     c.receiveShadow = true;
     table.add(c);
@@ -451,6 +456,11 @@ function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolea
   const railH = 0.07;
   const halfW = bedW / 2;
   const halfL = bedL / 2;
+  if (signed) {
+    hallTrim(table, signed, owned, { w: halfW, l: halfL, rail: RW }, software);
+    scene.add(table);
+    return;
+  }
   const railGeoSide = new RoundedBoxGeometry(RW, railH, bedL + RW * 2, 3, 0.022);
   const railGeoEnd = new RoundedBoxGeometry(bedW, railH, RW, 3, 0.022);
   for (const s of [-1, 1]) {
@@ -536,14 +546,15 @@ function buildTable(scene: Scene, owned: { dispose(): void }[], software: boolea
   spot.position.set(0, 0.001, -playL / 4);
   table.add(spot);
   scene.add(table);
-  return mats;
 }
+/** poolRev 9's cloth under the lamps. */
+const HALL_CLOTH = "#04742a";
 
 /** The hall: lamps over the table, the floor, the rug and its warm spill, a far wall with the neon. */
 function buildHall(host: ThreeHost, owned: { dispose(): void }[], room: boolean): void {
   const scene = host.scene;
-  scene.background = new Color(0x07080b);
-  scene.fog = new Fog(0x07080b, 5, 14);
+  scene.background = new Color(room ? 0x080301 : 0x07080b);
+  scene.fog = new Fog(room ? 0x080301 : 0x07080b, 5, 14);
   if (!host.software) {
     // A soft environment from the three lamps (reflections on the clear coats and the brass).
     const pmrem = new PMREMGenerator(host.renderer);
@@ -565,9 +576,9 @@ function buildHall(host: ThreeHost, owned: { dispose(): void }[], room: boolean)
     owned.push(tex);
   }
   // poolRev 9's low view sees the balls' undersides: light comes back up off the cloth.
-  scene.add(room ? new HemisphereLight(0xffeedd, 0x35502c, 1.1) : new HemisphereLight(0x6a6f88, 0x120c08, host.software ? 0.9 : 0.24));
+  scene.add(room ? new HemisphereLight(0xfff4e6, 0x35502c, 1.7) : new HemisphereLight(0x6a6f88, 0x120c08, host.software ? 0.9 : 0.24));
   for (const z of [-0.75, 0, 0.75]) {
-    const lamp = new SpotLight(0xffe9c8, host.software ? 9 : 15, 3.4, 0.66, 0.9, 1.3);
+    const lamp = new SpotLight(0xffe9c8, room ? (host.software ? 2.6 : 4.2) : host.software ? 9 : 15, 3.4, 0.66, 0.9, 1.3);
     lamp.position.set(0, 1.05, z);
     lamp.target.position.set(0, 0, z);
     lamp.castShadow = !host.software;
@@ -582,6 +593,10 @@ function buildHall(host: ThreeHost, owned: { dispose(): void }[], room: boolean)
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.8;
   scene.add(floor);
+  if (room) {
+    buildRoom(scene, owned);
+    return;
+  }
   const rugT = rugTex();
   owned.push(rugT);
   const rug = new Mesh(new PlaneGeometry(3.4, 5.0), new MeshStandardMaterial({ map: rugT, roughness: 0.95 }));
@@ -592,10 +607,6 @@ function buildHall(host: ThreeHost, owned: { dispose(): void }[], room: boolean)
     const spill = new PointLight(0xffd2a0, 2.2, 3.5, 1.6);
     spill.position.set(0, -0.25, z);
     scene.add(spill);
-  }
-  if (room) {
-    buildRoom(scene, owned);
-    return;
   }
   const wallT = noiseTex("#1c2a22", 0.2, 12, [4, 2]);
   owned.push(wallT);
@@ -659,7 +670,8 @@ function buildRoom(scene: Scene, owned: { dispose(): void }[]): void {
     { repeat: [bays, 1] },
   );
   owned.push(tex);
-  const mat = new MeshBasicMaterial({ map: tex });
+  // The signed hall is all but dark: the windows and lamps barely show.
+  const mat = new MeshBasicMaterial({ map: tex, color: 0x2a1c12 });
   const geo = new PlaneGeometry(ROOM_HALF * 2, 3.2);
   for (let i = 0; i < 4; i++) {
     const wall = new Mesh(geo, mat);
@@ -727,6 +739,8 @@ class PoolView implements ThreeView<PoolState> {
   private readonly zoneRing: Mesh;
   private readonly zoneBall: Mesh;
   private readonly dots: Mesh[] = [];
+  /** poolRev 9: the finish's lights (pool3dHall.ts). */
+  private readonly lights: PoolLights | null = null;
   private readonly dotWhite: MeshBasicMaterial;
   private readonly dotGold: MeshBasicMaterial;
   private fit = { w: 0, h: 0, ox: 0, oy: 0, key: "", frames: 0 };
@@ -756,17 +770,7 @@ class PoolView implements ThreeView<PoolState> {
     const scene = host.scene;
     const soft = host.software;
     buildHall(host, this.owned, cueRev);
-    const mats = buildTable(scene, this.owned, soft);
-    if (cueRev) {
-      // The signed low view: a deeper green cloth, and the line across it.
-      mats.cloth.color.set(0x6fa66a);
-      mats.cushion.color.set(0x7fa67a);
-      const line = new Mesh(new PlaneGeometry((POOL_CR - POOL_CL) * M, 0.005), new MeshBasicMaterial({ color: 0xe8efe0, transparent: true, opacity: 0.7, depthWrite: false }));
-      line.rotation.x = -Math.PI / 2;
-      const at = pool3dPoint((POOL_CL + POOL_CR) / 2, POOL_BAULK_Y, 0.0015);
-      line.position.set(at[0], at[1], at[2]);
-      scene.add(line);
-    }
+    buildTable(scene, this.owned, soft, cueRev);
     this.ballGeo = new SphereGeometry(RD, soft ? 24 : 48, soft ? 16 : 32);
     this.shadowT = shadowTex();
     this.owned.push(this.shadowT);
@@ -828,6 +832,10 @@ class PoolView implements ThreeView<PoolState> {
       this.dots.push(d);
     }
     if (soft) liteMaterials(scene);
+    if (cueRev) {
+      this.lights = new PoolLights(scene, this.owned);
+      this.lights.watch();
+    }
   }
 
   /** The ball mesh for a sim id (made on first use), its face the shown number for the player's set. */
@@ -968,14 +976,16 @@ class PoolView implements ThreeView<PoolState> {
     const cueRev = s.rev >= POOL_REV_CUE;
     const replay = poolReplay(s, nowMs);
     // poolRev 9: behind the white or above the table (poolCue.ts's camera). The stage's aim is asked first: it moves it.
-    if (cueRev) POOL_TURNS.note(s);
+    if (cueRev) POOL_TURNS.note(poolEndView(s, nowMs).s);
     const early = cueRev ? (POOL_PRESENT.aimFor ? POOL_PRESENT.aimFor(s) : POOL_PRESENT.aim) : null;
     const up = cueRev ? POOL_PRESENT.cam.k(nowMs) : 1;
     const play = cueRev ? this.cueCamera(s, f, up, nowMs) : pool3dPlayCamera(frame);
     this.play = play;
     const set = s.set ?? POOL_SET_SPOTS;
-    const balls = replay ? replay.balls : s.balls;
-    const tick = replay ? replay.tick : s.tick;
+    // poolRev 9 ends on the table itself: the last shot out to rest, then the pocket's light or the dusk (poolEnd.ts).
+    const end = cueRev ? poolEndView(s, nowMs) : null;
+    const balls = replay ? replay.balls : (end?.s.balls ?? s.balls);
+    const tick = replay ? replay.tick : (end?.s.tick ?? s.tick);
     const dim = replay ? 0 : poolLossDim(s, nowMs);
     // The replay's camera comes close: there the balls are drawn at the sim's own size, so the bounds rule holds in every
     // view (at the play camera the 15 % extra is inside 2 px; close in it would not be).
@@ -1091,6 +1101,7 @@ class PoolView implements ThreeView<PoolState> {
       n = this.paths(replay);
       cam = this.replayCamera(frame, replay, cueRev ? pool3dCueCamera(f, replay.cueFrom, Math.atan2(replay.dir.y, replay.dir.x), 0, this.ballY) : undefined);
     }
+    if (end) this.lights?.draw(end, end.still ? [] : poolTrails(s, POOL_PRESENT.track, end.ended), this.ballY, this.ballY / M);
     // The hall's dark closes in at a distance: the table from high above stays clear of it.
     if (cueRev && this.host.scene.fog instanceof Fog) {
       this.host.scene.fog.near = 5 + 4 * up;
@@ -1121,8 +1132,9 @@ class PoolView implements ThreeView<PoolState> {
   /** poolRev 9's camera this frame. It turns with the aim at once; only a new white (after a shot) is slid to. */
   private cueCamera(s: PoolState, f: { w: number; h: number }, up: number, nowMs: number): CameraMatrices {
     const white = s.balls.find((b) => b.id === POOL_CUE && !b.down);
-    const aiming = s.phase !== POOL_ROLL && !!white;
-    const yaw = POOL_PRESENT.facing?.(nowMs) ?? this.stand?.yaw ?? -Math.PI / 2;
+    // Once the run is over the camera stays where the last shot left it: the finish plays on that very view.
+    const aiming = s.phase !== POOL_ROLL && !!white && !s.over;
+    const yaw = (s.over ? null : POOL_PRESENT.facing?.(nowMs)) ?? this.stand?.yaw ?? -Math.PI / 2;
     if (white && (aiming || !this.stand)) {
       if (aiming && !this.wasAiming && this.stand && up < 0.98) this.slide = { x: this.stand.x, y: this.stand.y, at: nowMs };
       this.stand = { x: px(white.x), y: px(white.y), yaw };

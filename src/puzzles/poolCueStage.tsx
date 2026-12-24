@@ -8,7 +8,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { arenaPointer, arenaSize } from "@/components/puzzles/tapMapping";
 import type { PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { POOL9_TRIAL, PoolAimDrag, PoolCueHand, poolWrapAngle } from "@/lib/arcade/poolCue";
-import { POOL_AIM, POOL_CUE, POOL_ROLL, POOL_SPIN_SAFE, POOL_W, poolSpinClamp, type PoolState } from "@/lib/arcade/pool";
+import { POOL_AIM, POOL_CUE, POOL_H, POOL_ROLL, POOL_SPIN_SAFE, POOL_W, poolNeedFor, poolSpinClamp, type PoolState } from "@/lib/arcade/pool";
+import { poolEndView, poolShotPocket } from "@/lib/arcade/poolEnd";
+import { poolLightNow } from "@/lib/arcade/poolEnd.renderer";
 import { drawPoolGauge, drawPoolMap, drawPoolTray, POOL_MAP_H, POOL_MAP_W } from "@/lib/arcade/poolV9.renderer";
 import { POOL_PRESENT } from "@/lib/arcade/poolV6.renderer";
 
@@ -302,16 +304,31 @@ export function usePoolCue(refs: CueRefs) {
     return { power: p, back: (p * T.pullPx) / scale() };
   };
 
+  const watch = useRef({ shot: -1, hold: false });
+  /** Whether a pocket is on the screen from behind the white (nothing to drop: the view as it is will do). */
+  const inSight = (p: { x: number; y: number } | null): boolean => {
+    const q = p && POOL_PRESENT.toView?.(p.x, p.y);
+    return !q || (q.x > 0 && q.x < POOL_W && q.y > 0 && q.y < POOL_H);
+  };
+
   /** Once a drawn frame: the camera follows the table, and the pieces round it are painted. */
   const painted = (s: PoolState, t: number) => {
-    cam.follow(s.phase === POOL_ROLL, t);
+    // The shot for the black is watched from where it was struck, and the finish stays on that view (the signed finish);
+    // any other shot, and one that ends at a pocket out of sight, lifts the camera to show the roll.
+    if (!s.over && cam.behindOk) {
+      if (s.phase === POOL_ROLL && watch.current.shot !== s.shots) watch.current = { shot: s.shots, hold: s.spotsDown - s.shotSpots >= poolNeedFor(s.rev, s.level) && inSight(poolShotPocket(s)) };
+      cam.follow(s.phase === POOL_ROLL && !watch.current.hold, t);
+    }
     const up = cam.k(t);
     const power = pull().power;
     const down = s.balls.map((b) => b.down).join("");
-    const key = `${s.seed}:${s.set}:${down}:${tray.current?.clientWidth}`;
+    // The win's light reaches the tray and the map's pockets; a loss leaves them as they are.
+    const v = poolEndView(s, t);
+    const lit = v.light?.win ? poolLightNow(v.light, v.still).flare : 0;
+    const key = `${s.seed}:${s.set}:${down}:${tray.current?.clientWidth}:${lit.toFixed(2)}`;
     if (key !== drawn.current) {
       drawn.current = key;
-      paintInto(tray.current, (ctx, w, h) => drawPoolTray(ctx, w, h, s));
+      paintInto(tray.current, (ctx, w, h) => drawPoolTray(ctx, w, h, s, lit));
     }
     paintInto(gauge.current, (ctx, w, h) => drawPoolGauge(ctx, w, h, power));
     const b = button.current;
@@ -328,11 +345,11 @@ export function usePoolCue(refs: CueRefs) {
     }
     const m = map.current;
     if (m) {
-      const shown = cam.behindOk && !s.over ? Math.max(0, 1 - up * 4) : 0;
+      const shown = cam.behindOk ? Math.max(0, 1 - up * 4) : 0;
       m.style.opacity = String(shown);
       if (shown > 0) {
         fitMap(m);
-        paintInto(m, (ctx, w, h) => drawPoolMap(ctx, w, h, s, POOL_PRESENT.aim));
+        paintInto(m, (ctx, w, h) => drawPoolMap(ctx, w, h, v.s, s.over ? null : POOL_PRESENT.aim, lit));
       }
     }
   };
@@ -370,8 +387,9 @@ export function usePoolCue(refs: CueRefs) {
     <div
       data-home-bar-clear="8"
       data-game-controls="power"
-      className="flex h-[66px] w-full shrink-0 touch-none select-none items-center gap-2 px-2.5"
-      style={{ background: "linear-gradient(#5A382C, #35201A)", borderTop: "1px solid rgba(226,170,100,0.55)", boxShadow: "0 32px 0 0 #35201A" }}
+      data-pool-foot=""
+      className="relative z-[1] flex h-[66px] w-full shrink-0 touch-none select-none items-center gap-2 px-2.5"
+      style={{ background: "linear-gradient(#5F3E33, #4A2D24 45%, #2A1914)", borderTop: "1px solid rgba(226,170,100,0.55)", boxShadow: "0 32px 0 0 #2A1914" }}
     >
       <canvas ref={tray} role="img" aria-label="Your balls and the black" className="h-[34px] min-w-0 flex-1" />
       <button

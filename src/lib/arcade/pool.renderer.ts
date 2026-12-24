@@ -31,6 +31,7 @@ import {
   poolSideBend,
   poolStrikePoint,
 } from "./poolFx";
+import { paintPoolHall, paintPoolHallTable, poolHallScene, POOL_HALL } from "./poolHall.renderer";
 import { POOL_TURNS, poolFace, unturn } from "./poolTurn";
 import { lookKey, NO_LOOK, type GameLook } from "./skins/look";
 import { SPORTS_SPRITES, sportsSprite } from "./sportsSprites";
@@ -518,8 +519,29 @@ function paintTableMarks(ctx: CanvasRenderingContext2D): void {
   ctx.restore();
 }
 
+/** poolRev 9's signed table (poolHall.renderer.ts) in place of the parlour's, unless the player's own world is on. */
+let hall = false;
+let hallCache: { scale: number; canvas: HTMLCanvasElement } | null = null;
+
 function drawTable(ctx: CanvasRenderingContext2D): void {
   const scale = scaleOf(ctx);
+  if (hall) {
+    if (!hallCache || Math.abs(hallCache.scale - scale) > 0.01) {
+      const c = offscreen(POOL_W * scale, POOL_H * scale);
+      const cc = c?.getContext("2d");
+      if (!c || !cc) {
+        paintPoolHall(ctx, 0, 0, POOL_W, POOL_H);
+        paintPoolHallTable(ctx);
+        return;
+      }
+      cc.scale(scale, scale);
+      paintPoolHall(cc, 0, 0, POOL_W, POOL_H);
+      paintPoolHallTable(cc);
+      hallCache = { scale, canvas: c };
+    }
+    ctx.drawImage(hallCache.canvas, 0, 0, POOL_W, POOL_H);
+    return;
+  }
   // Repainted once when the rendered table arrives (sportsSprite answers null until then; the painted table meanwhile).
   const key = `${L.world ?? ""}|${L.world ? 0 : sportsSprite("pool", "table") ? 1 : 0}${L.world ? neonTableLayerKey() : ""}`;
   if (!tableCache || Math.abs(tableCache.scale - scale) > 0.01 || tableCache.key !== key) {
@@ -789,6 +811,7 @@ function drawAim(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim): voi
   if (l < 1e-6) return;
   const ux = aim.dx / l;
   const uy = aim.dy / l;
+  if (s.rev >= POOL_REV_CUE) return drawPlainAim(ctx, s, aim, ux, uy);
   const cx = px(cue.x);
   const cy = px(cue.y);
   const hit = aimHit(s.balls, cx, cy, ux, uy, R);
@@ -868,6 +891,43 @@ function drawAim(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim): voi
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  ctx.restore();
+}
+
+/**
+ * poolRev 9's aim (the signed look): one plain thin line from the white to a small dot where it meets the ball, and the
+ * ball's own short line in gold; the same lengths as ever (poolAimGuide). The white's path after the hit and a spun
+ * bounce stay as faint plain lines.
+ */
+function drawPlainAim(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim, ux: number, uy: number): void {
+  const g = poolAimGuide(s, aim);
+  const cue = s.balls.find((b) => b.id === POOL_CUE && !b.down);
+  if (!g || !cue) return;
+  const line = (l: PoolGuideLine, colour: string, width: number) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(l.x0, l.y0);
+    ctx.lineTo(l.x1, l.y1);
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.lineCap = "butt";
+  if (g.path) line(g.path, "rgba(255,255,255,0.3)", 1);
+  if (g.bend) line(g.bend, "rgba(255,218,140,0.75)", 1.2);
+  if (g.ball) line(g.ball, "#F3D893", 2);
+  line({ x0: px(cue.x) + ux * R, y0: px(cue.y) + uy * R, x1: g.hit.x, y1: g.hit.y }, "rgba(240,250,238,0.86)", 1.5);
+  // Where the white arrives: its outline, faint, and the dot at the touch.
+  ctx.strokeStyle = "rgba(255,255,255,0.42)";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.arc(g.hit.x, g.hit.y, R, 0, Math.PI * 2);
+  ctx.stroke();
+  const at = g.hit.ball ? { x: (g.hit.x + px(g.hit.ball.x)) / 2, y: (g.hit.y + px(g.hit.ball.y)) / 2 } : g.hit;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, 2.1, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -1620,8 +1680,10 @@ export function drawPoolFinish(ctx: CanvasRenderingContext2D, s: PoolState, turn
   ctx.restore();
 }
 
-export function drawPool(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim | null, turned = false, look: GameLook = NO_LOOK, dim?: (id: number) => number): void {
+export function drawPool(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim | null, turned = false, look: GameLook = NO_LOOK, dim?: (id: number) => number, under?: (ctx: CanvasRenderingContext2D) => void): void {
   L = look;
+  hall = s.rev >= POOL_REV_CUE && !look.world;
+  underBalls = under ?? null;
   dimmed = dim ?? null;
   // poolRev 7: its bigger ball (the sim's radius and 1.5 px over it); poolRev 1–6 as before.
   R = poolBallRFor(s.rev);
@@ -1631,6 +1693,8 @@ export function drawPool(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolA
     drawPoolLooked(ctx, s, aim, turned);
   } finally {
     L = NO_LOOK;
+    hall = false;
+    underBalls = null;
     numberTurn = 0;
     dimmed = null;
     R = POOL_BALL_R;
@@ -1640,6 +1704,8 @@ export function drawPool(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolA
 
 /** poolRev 6's finishes (display only): each ball's alpha (the loss dims the balls left), else null. */
 let dimmed: ((id: number) => number) | null = null;
+/** Drawn on the cloth under the balls (poolRev 9: the streaks behind the white and the black). */
+let underBalls: ((ctx: CanvasRenderingContext2D) => void) | null = null;
 
 /* ============================ poolRev 6: zones ============================ */
 
@@ -1708,11 +1774,11 @@ export function drawPoolCueStick(ctx: CanvasRenderingContext2D, cx: number, cy: 
 
 function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim | null, turned: boolean): void {
   numberTurn = turned ? -Math.PI / 2 : 0;
-  ctx.fillStyle = POOL_BG;
+  ctx.fillStyle = hall ? POOL_HALL : POOL_BG;
   ctx.fillRect(0, 0, POOL_W, POOL_H);
   drawTable(ctx);
   // A pot lights its pocket briefly.
-  if (s.potTick > 0 && s.tick - s.potTick < 24) {
+  if (s.potTick > 0 && s.tick - s.potTick < 24 && s.tick >= s.potTick) {
     const a = 1 - (s.tick - s.potTick) / 24;
     for (const p of POOL_POCKETS) {
       const near = s.balls.some((b) => b.down && b.id !== POOL_CUE && Math.hypot(b.x - p.x, b.y - p.y) < p.r * 1.2);
@@ -1737,8 +1803,10 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
     ctx.arc(px(next.x), px(next.y), R + 1.2, 0, Math.PI * 2);
     ctx.stroke();
   }
+  underBalls?.(ctx);
   const set = s.set ?? POOL_SET_SPOTS;
-  const blackStatus = poolBlackStatus(s);
+  // poolRev 9 (the signed table) shows the black as it is: the tray under the table keeps it for last.
+  const blackStatus = s.rev >= POOL_REV_CUE ? null : poolBlackStatus(s);
   for (const b of s.balls) {
     if (b.down || b.id === POOL_CUE) continue;
     // A ball off a pocket's jaw shivers for a moment (stage 2; drawn only, the sim's position is untouched).
@@ -1835,7 +1903,8 @@ export function poolScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): 
 }
 
 /** The scene in a look (wave 2 skins): the live stage's, the player's own. */
-export function poolSceneFor(look: GameLook): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+export function poolSceneFor(look: GameLook, rev = 1): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  if (rev >= POOL_REV_CUE && !look.world) return poolHallScene;
   return look.world ? (ctx, view) => paintPoolScene(ctx, view, look) : poolScene;
 }
 
