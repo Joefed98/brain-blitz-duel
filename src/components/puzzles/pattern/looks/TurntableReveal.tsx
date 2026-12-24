@@ -9,7 +9,8 @@ export function TurntableReveal({ deal, answer }: { deal: GearDeal; answer: stri
   const replay = useMemo(() => replayGear(deal, answer), [deal, answer]);
   const turns = `${replay.turns} turn${replay.turns === 1 ? "" : "s"}`;
   const pills = replay.solved
-    ? [turns, `Par ${deal.par}`, ...(replay.solvedAtMs !== null ? [`${Math.round(replay.solvedAtMs / 1000)} s`] : [])]
+    ? // The round's time is the header's and the breakdown's (the server's clock): the last turn's own second read a little under it.
+      [turns, `Par ${deal.par}`]
     : [`${replay.onMarks} of ${n} on their marks`, `Par ${deal.par}`, turns];
   return (
     <div className="rg-reveal" data-rg-reveal="">
