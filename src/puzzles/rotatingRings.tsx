@@ -37,6 +37,7 @@ import { RingsGearReveal } from "@/components/puzzles/rings/RingsGearReveal";
 import { TurntableBoard } from "@/components/puzzles/pattern/looks/TurntableBoard";
 import { TurntableBox } from "@/components/puzzles/pattern/looks/TurntableBox";
 import { TurntableReveal } from "@/components/puzzles/pattern/looks/TurntableReveal";
+import { useLookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
 import { TURNTABLE_FINISH_MS, TurntableStage } from "@/components/puzzles/pattern/looks/TurntableStage";
 import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
@@ -144,7 +145,9 @@ function LegacyIntroExample() {
  */
 function Stage(props: PuzzleStageProps) {
   const deal = useMemo(() => gearDealOf(props.puzzle.type === "rings" ? props.puzzle : null), [props.puzzle]);
-  if (deal && usesPatternDec22(props.puzzle, "rings")) return <TurntableStage {...props} deal={deal} />;
+  const looks = !!deal && usesPatternDec22(props.puzzle, "rings");
+  useLookFinish("rings", !looks);
+  if (looks) return <TurntableStage {...props} deal={deal} />;
   if (deal) return <RingsGearStage {...props} deal={deal} />;
   return <LegacyStage {...props} />;
 }

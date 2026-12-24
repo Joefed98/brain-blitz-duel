@@ -46,7 +46,7 @@ export function TurntableBox() {
         <div className="tt-box-parts">
           {box.parts.map((part, k) => (
             <p key={part.name} style={{ "--drop": n === 3 && k === 1 ? "21px" : n === 4 && (k === 1 || k === 2) ? "16px" : "0px" } as CSSProperties}>
-              <b>{part.shown ?? ""}</b>
+              <b data-words={part.value === null || undefined}>{part.value === null ? part.text.replace(" of ", "\nof ") : part.text}</b>
               <span>{part.name}</span>
             </p>
           ))}

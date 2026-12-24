@@ -36,6 +36,9 @@ const shorter = (from: number, to: number, steps: number) => {
   return d > steps / 2 ? d - steps : d;
 };
 
+/** How far the canvas runs past the board on every side (looks.css), CSS px. */
+const BLEED = 16;
+
 class Painter implements LookPainter<PainterProps> {
   props!: PainterProps;
   private ratio = 1;
@@ -72,8 +75,8 @@ class Painter implements LookPainter<PainterProps> {
   paint(now: number): void {
     const ctx = this.canvas.getContext("2d"), { layout: L, pos, picked = -1, way = 1, train, finish, ended } = this.props;
     if (!ctx) return;
-    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-    ctx.clearRect(0, 0, L.w, L.h);
+    ctx.setTransform(this.ratio, 0, 0, this.ratio, BLEED * this.ratio, BLEED * this.ratio);
+    ctx.clearRect(-BLEED, -BLEED, L.w + BLEED * 2, L.h + BLEED * 2);
     const kind = finish?.kind ?? ended, ms = finish ? finish.progress(now) * (finish.kind === "win" ? 3600 : 3500) : 3600;
     const win = kind === "win" ? ms : null, loss = kind === "loss" ? ms : null;
     const near = picked >= 0 && !kind ? gearNeighbours(train)[picked]! : [];
@@ -173,7 +176,7 @@ class Painter implements LookPainter<PainterProps> {
     L.wheels.forEach((g) => {
       const k = g.parent < 0 ? 0 : links.indexOf(g), [x, y] = still[g.i]!, a = swell(ms, 1640 + k * gap, 1880 + k * gap, 2950);
       if (ms > 1800) art.drawJewel(ctx, g, L.s, 0);
-      art.drawFlare(ctx, x, y, L.s * (g.kind === "B" ? 0.62 : 0.5), art.JEWELS[g.i]!, a);
+      art.drawFlare(ctx, x, y, L.s * (g.kind === "B" ? 0.95 : 0.8), art.JEWELS[g.i]!, a);
     });
     ctx.restore();
   }

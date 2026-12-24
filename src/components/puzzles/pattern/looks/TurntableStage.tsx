@@ -12,7 +12,8 @@ import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { encodeGear, gearBestTurns, gearPickable, gearTrain, gearTurn, replayGear, type GearAction, type GearDeal } from "@/lib/duel/ringsGear";
 import { soundCue } from "@/puzzles/logicFx";
 import type { PuzzleStageProps } from "@/puzzles/types";
-import { LookStage, PlayActions, PlayButton, PlayCount } from "./LookStage";
+import { PlayActions, PlayCount } from "@/components/frame/Placement";
+import { CornerButton, LookStage } from "./LookStage";
 import { TurntableBoard, TURN_MS } from "./TurntableBoard";
 import { reducedMotion } from "./useLookCanvas";
 import { useLookFinish } from "./useLookFinish";
@@ -28,7 +29,7 @@ export function TurntableStage({ deal, stateKey = "rings", locked, onSubmit, onD
   const [picked, setPicked] = useState(-1);
   const [way, setWay] = useState<1 | -1>(1);
   const submitted = useRef(false);
-  const finish = useLookFinish("rings", TURNTABLE_FINISH_MS);
+  const finish = useLookFinish("rings");
   useFrameProgress(replay.onMarks, n, "jewels");
 
   useEffect(() => {
@@ -100,8 +101,8 @@ export function TurntableStage({ deal, stateKey = "rings", locked, onSubmit, onD
       }
       actions={
         <PlayActions>
-          <PlayButton icon="undo" label="Undo" disabled={busy || replay.turns === 0} onClick={() => back("u")} />
-          <PlayButton icon="reset" label="Reset" disabled={busy || replay.turns === 0} onClick={() => back("x")} />
+          <CornerButton icon="undo" label="Undo" disabled={busy || replay.turns === 0} onClick={() => back("u")} />
+          <CornerButton icon="reset" label="Reset" disabled={busy || replay.turns === 0} onClick={() => back("x")} />
         </PlayActions>
       }
     >
