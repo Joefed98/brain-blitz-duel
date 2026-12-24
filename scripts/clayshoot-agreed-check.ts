@@ -115,7 +115,7 @@ for (const level of LEVELS) {
     ok(JSON.stringify(lv) === (level === "normal" ? "null" : JSON.stringify(PULL_AGREED_LEVELS[level])), `${name}: the level's own clays are stored`);
     const { launch, side, launchY, vx, vy, kind, full: win } = s0.schedule;
     const groups = s0.ag!.groups;
-    ok(p.clayRev === 14 && !s0.dp && !s0.oc && !s0.sb && kind.every((k) => k === 0), `${name}: clayRev 14, no gold, streak or Overcharge`);
+    ok(p.clayRev === 15 && !s0.dp && !s0.oc && !s0.sb && kind.every((k) => k === 0), `${name}: clayRev 15, no gold, streak or Overcharge`);
     const sizes = groups.map((g) => g.length);
     const count = (size: number) => sizes.filter((x) => x === size).length;
     ok(launch.length === plan.clays && count(1) === plan.singles && count(2) === plan.groups.filter((x) => x === 2).length && count(3) === plan.groups.filter((x) => x === 3).length, `${name}: ${plan.clays} clays in the level's groups`);
@@ -124,7 +124,7 @@ for (const level of LEVELS) {
     ok(gaps.every((x) => x >= A.quickGap[0] && x <= A.longestGap) && CLAY_RUN_TICKS - launch.at(-1)! >= A.lastSpare, `${name}: no lull past ${A.longestGap / 60} s, and the last clay has time to fly`);
     quickSingles += gaps.filter((x) => x <= A.quickGap[1]).length;
     ok(launch.every((t, i) => {
-      const f = clayTallFlight(side[i]!, launchY[i]!, vx[i]!, vy[i]!);
+      const f = clayTallFlight(side[i]!, launchY[i]!, vx[i]!, vy[i]!, s0.body);
       return f.from >= 0 && f.from <= 12 && t + f.to >= win![i]!;
     }), `${name}: every clay is in the sky for its whole full window`);
     ok(groups.every((g) => g.length < 2 || win![g[0]!] === win![g[1]!]), `${name}: both clays of a pair share one window`);
@@ -194,7 +194,7 @@ for (const level of LEVELS) {
       const bird = ahead.birdStatus!.findIndex((st, i) => st === CLAY_BIRD_FLYING && ahead.birdX![i]! > 0 && ahead.birdX![i]! < 360 * 256 && ahead.birdY![i]! > 0 && ahead.birdY![i]! < 680 * 256);
       if (bird >= 0 && s.tick % 7 === 0) {
         const bx = ahead.birdX![bird]! / 256, by = ahead.birdY![bird]! / 256;
-        const near = ahead.status.some((st, i) => st === CLAY_FLYING && Math.hypot(ahead.x[i]! / 256 - Math.round(bx), ahead.y[i]! / 256 - Math.round(by)) <= 30);
+        const near = ahead.status.some((st, i) => st === CLAY_FLYING && Math.hypot(ahead.x[i]! / 256 - Math.round(bx), ahead.y[i]! / 256 - Math.round(by)) <= s0.body!.r);
         const after = game.step(s, shot(s.tick + 1, bx, by));
         if (near) {
           inFront++;
@@ -216,7 +216,7 @@ for (const level of LEVELS) {
   ok(full === SEEDS, `${level}: 200 on ${full} of ${SEEDS} deals`);
   ok(mixed > SEEDS * 0.9 || level === "hard", `${level}: groups are mixed (${mixed})`);
   if (plan.singles) ok(quickSingles > 0 && eagerWins === 0 && eagerLoss > 0, `${level}: reloading after every single never beats reading the sign (loses ${eagerLoss}, wins ${eagerWins})`);
-  ok(play({ type: "clayshoot", clayRev: 14, seed: CLAY_PROVED_SEED[level], ...(level === "normal" ? {} : { pullLevel: structuredClone(PULL_AGREED_LEVELS[level]) }) }, follow(clayRoute(CLAY_PROVED_SEED[level], level === "normal" ? null : PULL_AGREED_LEVELS[level]).inputs)).g.score === 200, `${level}: the kept seed is 200`);
+  ok(play({ type: "clayshoot", clayRev: 15, seed: CLAY_PROVED_SEED[level], ...(level === "normal" ? {} : { pullLevel: structuredClone(PULL_AGREED_LEVELS[level]) }) }, follow(clayRoute(CLAY_PROVED_SEED[level], level === "normal" ? null : PULL_AGREED_LEVELS[level]).inputs)).g.score === 200, `${level}: the kept seed is 200`);
   console.log(`  ${level}: ${full} of ${SEEDS} deals reach 200; reloading after every single loses points on ${eagerLoss}`);
 }
 ok(inFront > 5 && birdShots > 50, `birds met: ${inFront} behind a clay, ${birdShots} alone`);

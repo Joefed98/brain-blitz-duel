@@ -13,6 +13,7 @@ import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { TILT_FX } from "./arcadeFxGames.renderer";
 import { TILT_DISC_R, TILT_MAX_MAZES, TILT_WORLD_H, TILT_WORLD_W, tiltBandGame, tiltGame, tiltRev2Game, tiltStarPoint, tiltTotalStars, tiltTunecGame, tiltTargetGame, tiltStrictGame, tiltExpandGame, tiltLiftGame, tiltStdGame, tiltParGame, tiltBigGame, tiltParLeftX, tiltOverParT, tiltIsExpand, TILT_REV, TILT_REV_PAR, TILT_REV_BIG, TILT_B_CUP, TILT_REV_BAND, TILT_REV_TUNEC, TILT_REV_TARGET, TILT_REV_STRICT, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_STD, TILT_X_W, TILT_X_H, TILT_X_QUICK_TAIL, TILT_X_FALL_HOLD, tiltCellCentre, tiltQuickLeftX, tiltQuickFullLeftX, tiltLevelGame, tiltLevelGameV13, tiltThreeGame, TILT_REV_THREE, tiltLeanGame, tiltLeanLevelGame, TILT_REV_LEAN, TILT_REV_PLATES, TILT_LEAN_R, isTiltLevel, tiltParScore, type TiltLevel, type Maze, type TiltState } from "./tilt";
 import { TILT_PLATE, tiltPlatesGame } from "./tiltPlates";
+import { drawTable } from "./tiltTable.renderer";
 import {
   TOY_BRASS, TOY_BRASS_DARK, TOY_INK, TOY_OAK_LIGHT, TOY_TABLE, TOY_TABLE_LIT, TOY_WOOD_DARK,
   toyBoard, toyChangeAge, toyGrain, toyMarble,
@@ -1194,6 +1195,8 @@ function edgeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, W: numbe
 }
 
 function drawX(ctx: CanvasRenderingContext2D, state: TiltState, size: CanvasSize): void {
+  // tiltRev 15: the signed walnut table (Dec 2026, tiltTable.renderer.ts); the stamps before it keep the pictures below.
+  if (state.plate) return drawTable(ctx, state, size, { play: false });
   arcadeFx(ctx, TILT_X_FX, state, () => drawWorldX(ctx, state, size), size);
   // tiltRev 14: the pad, callouts and in-world finish over the upright disc (the 2D fallback of the 3D table).
   if (state.lean) {

@@ -893,12 +893,15 @@ export function tiltViewOn(host: NonNullable<ReturnType<typeof createHost>>, pro
 
 export const threeView: ThreeViewModule<TiltState> = {
   supports: (state) => !!state.big,
-  preload: () => loadProps(TILT_3D_URL).then(
+  // Every level deals tiltRev 15, so the table it draws is fetched ahead; an older round loads its own props in create.
+  preload: () => import("./tiltTable3d").then((table) => table.preloadTiltTable()).then(
     () => undefined,
     () => undefined,
   ),
   async create(canvas, state, onLost) {
     if (!state.big) return null;
+    // tiltRev 15: the signed walnut table (Dec 2026), its own scene and models.
+    if (state.plate) return (await import("./tiltTable3d")).createTiltTable(canvas, onLost);
     const props = await loadProps(TILT_3D_URL);
     const host = createHost(canvas, onLost);
     if (!host) return null;

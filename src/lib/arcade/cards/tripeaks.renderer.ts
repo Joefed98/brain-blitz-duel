@@ -18,6 +18,7 @@ import { CardLayer, CardMotion, drawRealCard, drawTableFelt } from "./realArt.re
 import { arcPoint, drawSparks, FxTimeline } from "./cardsFx.renderer";
 import { roundRect } from "./cards.renderer";
 import { summitCanPark, summitPark, summitParkPlays, TP_CARDS, TP_INPUT_HINT, TP_INPUT_PARK, TP_INPUT_TAP, TP_INPUT_UNDO, TP_LV_EASY, TP_PARK_PILE, TP_REV_PARK, TP_STOCK, TP_STOCK_PILE, tpFree, tpGlows, tpHintButtonOn, tpHintsLeft, tpPack, tpPlayable, tpUndosLeft, tripeaksGameAt, type TpState } from "./tripeaks";
+import { drawTripeaksSigned, type SummitTable } from "./tripeaksSigned.renderer";
 import { tpHintMove } from "./tripeaksSolver";
 import { drawCardButton, inButton, type CardButtonBox } from "./cardButtons.renderer";
 
@@ -71,7 +72,7 @@ export const TP_PARK_BOX = { x: 4, y: TP_PILE_Y + 48, w: 50, h: 74 } as const;
 export const TP_PARK_BUTTON: CardButtonBox = { x: TP_WORLD_W / 2 - 105, y: BTN_Y, w: 210, h: 46 };
 const overPark = (x: number, y: number) => x <= TP_PARK_BOX.x + TP_PARK_BOX.w + 4 && y >= TP_PARK_BOX.y - 14 && y <= TP_PARK_BOX.y + TP_PARK_BOX.h + 14;
 /** Whether a card of the peaks (or the parked card) can be picked up. */
-function tpHolds(state: TpState, hit: number): boolean {
+export function tpHolds(state: TpState, hit: number): boolean {
   return hit === TP_PARK_PILE ? (state.parked ?? -1) >= 0 : hit >= 0 && hit < TP_CARDS && tpFree(state, hit);
 }
 const tpHeldBox = (i: number, width?: number) => (i === TP_PARK_PILE ? TP_PARK_BOX : tpCardBox(i, width));
@@ -110,6 +111,10 @@ export interface TpView {
   button?: number;
   /** tripeaksRev 8: the next exposed card tapped is parked. */
   parking?: boolean;
+  /** tripeaksRev 8's signed table as last drawn, when things on it changed, and whether a frame has been drawn. */
+  table?: SummitTable;
+  marks?: Map<string, { value: number; at: number }>;
+  drawn?: boolean;
   seen?: { run: number; turns: number; peaks: number; rejects: number; ended: number; tick: number; top: number };
 }
 
@@ -204,6 +209,12 @@ export const TRIPEAKS_FX: ArcadeFxSpec<TpState> = {
 };
 
 export function drawTripeaks(ctx: CanvasRenderingContext2D, state: TpState, size: CanvasSize, view?: TpView): void {
+  // tripeaksRev 8 is drawn to the signed look (24 Dec 2026); every older stamp keeps the table below.
+  if (summitPark(state)) {
+    drawTripeaksSigned(ctx, state, size, view);
+    if (view) view.drawn = true;
+    return;
+  }
   arcadeFx(ctx, TRIPEAKS_FX, state, () => drawTripeaksWorld(ctx, state, size, view), size);
   // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
   if (view && tripeaksShowsFinish(state)) drawTripeaksFinish(ctx, state, size);
@@ -418,7 +429,7 @@ function drawParkButton(ctx: CanvasRenderingContext2D, state: TpState, view?: Tp
 }
 
 /** Starts stage 2's effects from what changed since the last frame (display only; the live stage's view alone). */
-function noticeTripeaks(state: TpState, view?: TpView): void {
+export function noticeTripeaks(state: TpState, view?: TpView): void {
   const fx = view?.fx;
   if (!view || !fx) return;
   const seen = view.seen;
