@@ -8,6 +8,7 @@ import { memo, useId, useLayoutEffect, useMemo, useRef, type CSSProperties } fro
 import { useGridPointer } from "@/components/puzzles/GridDrag";
 import { NO_FLOW_SQUARES, flowLaneAt, type FlowSquares } from "@/lib/duel/flow";
 import type { FlowPair } from "@/lib/duel/types";
+import { squareBoard } from "@/lib/gameFrame/placement";
 
 import { CHROMA_HEX, ChromaPaints, Marble, MarbleRing, chromaMix, tubePath, tubeStrokes } from "./chromaArt";
 import type { FinishClock } from "./lookKit";
@@ -17,9 +18,12 @@ export const CHROMA_FINISH_MS = { win: 3_500, loss: 3_400 } as const;
 
 /** The board's size in a `w` × `h` space: edge to edge; squares on the small board, up to 1.22 tall on the others. */
 export function chromaSize(cols: number, rows: number, w: number, h: number): { w: number; h: number } {
-  const tall = cols <= 6 ? 1 : 1.225, low = cols <= 6 ? 1 : 0.9;
-  const cw = Math.min(w / cols, h / rows / low);
-  return { w: Math.floor(cw * cols), h: Math.floor(Math.min(h, cw * tall * rows)) };
+  if (cols <= 6) {
+    const board = squareBoard(cols, rows, { width: w, height: h }, Infinity);
+    return { w: board.width, h: board.height };
+  }
+  const cw = Math.min(w / cols, h / rows / 0.9);
+  return { w: Math.floor(cw * cols), h: Math.floor(Math.min(h, cw * 1.225 * rows)) };
 }
 
 interface Marks {

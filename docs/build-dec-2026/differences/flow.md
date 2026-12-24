@@ -1,26 +1,30 @@
 # Chroma Lines (`flow`): differences left from the signed pictures
 
-Compared by eye at 375×667 and 390×844 (the compare tool had not landed). Sheets: `docs/design/build-sheets-dec-2026/flow/`.
-The signed deals are drawn by hand; the build shows real deals, so the lines, walls and pair counts differ (a real Easy has 5 pairs, a real Expert 14; the signed pictures 6 and 10). That is not listed below.
+Read off the compare tool's sheets (`docs/design/build-sheets-dec-2026/flow/`), played in the running app at 375×667 and
+390×844. The signed deals are drawn by hand and the build shows real ones (Easy 5 pairs, Expert 14; signed 6 and 10): lines,
+walls and counts are not listed. The signed finish and box are drawn at 390×844 only.
 
 ## Play screen
-1. **Easy's squares** are square: the board is 386×386 at 390×844 and 371×371 at 375×667 (signed about 386×463 and 371×444, each square 1.2 times as tall as wide). The rule for every puzzle, "Easy boards keep SQUARE cells", wins.
-2. **More colours on Hard and Expert**: lime, grey, tan and dark teal join the signed ten, because a real Expert deals 14 pairs.
-3. **Ring ends.** On a board with one-ways every pair ends in a ring. The signed Expert rings only the pairs that cross a one-way. The phone isn't told which pairs those are; showing it would give part of the answer away.
-4. **The loose end** of a line stops at the middle of its square (signed: it runs a little past it, under the finger).
-5. **What Undo and Reset cost** isn't written on them (signed: icons only). The cost is in their spoken label. The old "Broken" count is gone from the bottom row, as signed.
+1. **Easy's board** is 384×384 at 390×844 and 366×366 at 375×667 (signed 386×463 and 371×445, each square 1.2 times as tall as
+   wide). The rule "Easy boards keep SQUARE cells" wins, and the shared `squareBoard` keeps every cell a whole pixel.
+2. **Expert's board** is 386×682 at 390×844 (none) and 371×505 at 375×667 (signed 371×511).
+3. **More colours on Expert:** lime, grey, tan and dark teal join the signed ten, because a real Expert deals 14 pairs.
+4. **Ring ends.** On a board with one-ways every pair ends in a ring; the signed Expert rings only the pairs that cross one. The
+   phone isn't told which those are, and showing it would give part of the answer away.
+5. **The loose end** of a line stops at the middle of its square; signed it runs up to 12 px past it, under the finger.
+6. **The last 14 px of the screen** darken to black (the app's own strip); signed the ground stays one tone.
 
 ## Win finish
-6. **Walls** pale more than signed at the peak, under the light that covers the whole tray. They come back as the light goes.
+7. **The sparkles** at the bends have a short upright arm; the signed ones are flat.
 
 ## Loss finish
-7. **The clock** in the shared header isn't this game's to draw (signed: a red 0).
+8. None seen.
 
 ## Box
-8. No difference seen beyond text spacing of a pixel or two.
+9. **Win:** "Finish 150 / Clean 20 / Speed 30 / Solved in 4.7 s", signed "Full coverage / Speed / Route care / All 6 pairs
+   connected". The names and line are the stored ones.
+10. **Loss:** "Progress 95 / Time 75 s of 75 / 4 of 5 pairs", signed "5 of 6 pairs 54 / 30 of 36 cells 54 / Red ends still
+    apart". The split into pairs and cells, and which pair is open, are not stored.
 
 ## Answer reveal
 The reveal's layout is today's. Only the board and the pair beads carry the new art.
-
-## Screen edges
-9. **The ground darkens** for about 30 px under the header and over the last 16 px of the screen (over a home bar, from about 170 px up), where the signed ground stays one tone. The app's black notch and home-bar strips need it: bottom-clearance-check allows no step in colour there.
