@@ -16,6 +16,7 @@
 import { checkOverride } from "@/lib/checkOverride";
 import type { CardLook } from "@/design/identity";
 import type { RatingKey, TierLadderRung } from "@/lib/data/ratings";
+import type { PlaceFact } from "@/lib/duel/placeRule";
 import type { RatedChoice, RatedFormat } from "@/lib/rated/matchmaking";
 
 import type { RankView, TierMove } from "./tierDisplay";
@@ -116,6 +117,14 @@ export interface RatedPlayer {
 /** Live: both playing now. Recorded: a real player's stored run, always labelled, with its real age. */
 export type OpponentSource = { kind: "live" } | { kind: "recorded"; label: string };
 
+/** A recorded run's result in one game, as the room's between-games screens show it. */
+export interface RecordedGameResult {
+  score: number;
+  msRemaining: number;
+  /** Its placing fact, on games dealt with the placing rule (duel/placeRule.ts). */
+  placeFact: PlaceFact | null;
+}
+
 export interface RatedMatch {
   id: string;
   pick: RatedPick;
@@ -135,6 +144,8 @@ export interface RatedMatch {
    * ratings engine; never on the phone). Null or missing: no line (placement, or no stakes to show).
    */
   stakes?: RatedStakes | null;
+  /** Against a recorded run: its result in each game whose result is out, in order. */
+  recordedGames?: readonly RecordedGameResult[];
 }
 
 /** The server's stakes (stakes.server.ts): the change for a win (0 or more) and for a loss (0 or less). */
@@ -149,6 +160,8 @@ export interface SearchProgress {
   range: number;
   /** When a recorded run takes over (W3b's RECORDED_AFTER_MS, 8 s). */
   recordedAfterMs: number;
+  /** Past that, no recorded run fits (a new game version's first days): only a live player can come. */
+  noRecorded?: boolean;
 }
 
 export interface RatedGame {
@@ -165,7 +178,7 @@ export interface RatingMove {
 }
 
 /** Why a match moved no ratings (W3a's `frozen`), as the result says it. */
-export type FrozenLine = "under_review" | "same_opponent_today";
+export type FrozenLine = "under_review" | "same_opponent_today" | "not_rated";
 
 export interface RatedResult {
   match: RatedMatch;

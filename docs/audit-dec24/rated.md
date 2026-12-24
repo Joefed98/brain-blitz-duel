@@ -7,18 +7,20 @@ here was tried on a phone.
 
 **In short.** Every game rated play can deal starts, plays and is graded on the server, and no retired game is dealt. A
 2–1 win, a 0–2 loss that runs on the timers, a drawn match, a no-show and a mid-match leave between two live players all
-end right. Five things did not:
+end right. Six things did not. They are fixed on `claude/rated-audit-dec24`, except that F6 also needs recorded runs that
+only play can create:
 
 | # | Finding | Who meets it | State |
 |---|---|---|---|
-| F1 | A 2–0 match where both players tap Continue goes on to game 3, and then nobody's rating moves | Most 2–0 matches | Open |
-| F2 | The host's phone can end a rated match: it can throw away a loss, or bank a win from 1–0 up | Any host who sends the request | Open |
-| F3 | Leaving a match against a recorded run locks the player out of rated play for good | Anyone who does it | Open |
-| F4 | A match level on games is rated as a draw but shown as "You win" or "You lose" | Every match level on games but not on points | Open |
-| F5 | On deploy day no recorded run fits any game, so a player alone waits for ever while the screen promises one | Everyone searching alone | Open |
-| F6 | A losing phone can freeze its match by sending a broken game log | A modified app | Report only |
-| F7 | A match the ratings engine refuses shows a result with no rating and no reason | A few matches around a deploy | Open |
-| F8 | Smaller points | | Report only |
+| F1 | A 2–0 match where both players tap Continue goes on to game 3, and then nobody's rating moves | Most 2–0 matches | Fixed |
+| F2 | The host's phone can end a rated match: it can throw away a loss, or bank a win from 1–0 up | Any host who sends the request | Fixed |
+| F3 | Leaving a match against a recorded run locks the player out of rated play for good | Anyone who does it | Fixed |
+| F4 | A match level on games is rated as a draw but shown as "You win" or "You lose" | Every match level on games but not on points | Fixed |
+| F5 | Against a recorded run, the screens between games show "Opponent 0" and count every game as won | Every match against a recorded run | Fixed |
+| F6 | On deploy day no recorded run fits any game, so a player alone waits for ever while the screen promises one | Everyone searching alone | Screen fixed; runs come from play |
+| F7 | A losing phone can freeze its match by sending a broken game log | A modified app | Report only |
+| F8 | A match the ratings engine refuses shows a result with no rating and no reason | A few matches around a deploy | Fixed |
+| F9 | Smaller points | | Report only |
 
 ## What was checked and works
 
@@ -37,7 +39,8 @@ end right. Five things did not:
 
 ## Findings, most serious first
 
-`bun scripts/rated-play-check.ts --part=1/4` plays all of F1 to F5; the lines quoted are its output before the fixes.
+`bun scripts/rated-play-check.ts --part=1/4` plays F1 to F6; the lines quoted are its output before the fixes. It passes in
+full after them.
 
 ### F1. 2–0 with both players tapping Continue: no rating moves
 
@@ -47,6 +50,7 @@ match, because it went on after it was decided (`bad_games`). Drafts and Arena d
 
 - **Reproduce:** win games 1 and 2, then have both players tap Continue on game 2's result.
 - **Seen:** `standings, round 2` in place of the winner reveal; result "won 2–1"; no rating for either player.
+- **Fixed:** Continue now asks the same question as the timer, for rated matches, drafts and Arena duels.
 
 ### F2. The host's phone can end a rated match
 
@@ -57,6 +61,8 @@ Play again are refused in a rated room; this is not. No button offers it, so it 
 - **Seen, host 0–1 down:** the match ends and nobody's rating moves, so the loss is gone.
 - **Seen, host 1–0 up:** answer game 2, then disband before the opponent answers. Stored as a win; the host's Arcade
   rating goes from 1000 to 1096.
+- **Fixed:** a rated room refuses it, with the message Finish now gives. Tournament rooms take the same request and were
+  not part of this audit; they are unchanged.
 
 ### F3. Leaving a recorded match locks the player out
 
@@ -67,6 +73,8 @@ next search.
 - **Reproduce:** search alone for 8 s, meet a recorded run, press Leave in game 1, search again.
 - **Seen:** "You're already in a match", every time, and no result. The app takes them back to "You left this game".
 - **Not affected:** closing the app. The next search goes back to the match and it plays on.
+- **Fixed:** on Leave, the games left run out unplayed at 0 against the run's scores, as the room's own timers would have
+  them, and the match settles at once. Leaving counts as a loss unless the player had already won.
 
 ### F4. Level on games: rated a draw, shown as a win
 
@@ -75,8 +83,22 @@ points, then time, and the result screen and the head-to-head record read that o
 
 - **Reproduce:** win game 1 by a high score, lose game 2 to a lower one, draw game 3.
 - **Seen:** "won" and "lost" on the two phones, a draw in both ratings, and one win in the head-to-head record.
+- **Also:** the winner reveal ordered the two players by total points, so it could crown the player who lost on games.
+- **Fixed:** the result, the head-to-head and the winner reveal all follow the rating: games won, and a draw when level.
+  Stored results are unchanged; the head-to-head reads the rating's own answer from them.
 
-### F5. No recorded opponent on deploy day
+### F5. A recorded opponent shown as "Opponent 0"
+
+A match against a recorded run is a room with one seat. The result and standings screens between games had nobody else to
+show, so every game read "Round won" against "Opponent" on 0, and the header counted it as a game won. The final result
+was right, so a player could see 2–0 and then be told they lost. Found while fixing F3, after this report was first
+pushed.
+
+- **Reproduce:** meet a recorded run, score less than it in game 1, and look at game 1's result.
+- **Fixed:** the server gives the run's score for each game whose result is out, never the last game's before the winner
+  reveal, and the screens show its owner by name, marked "Recorded run".
+
+### F6. No recorded opponent on deploy day
 
 Rated's recorded opponents come from the live database: rated matches, finished rooms, the Daily and Practice from the
 last 14 days, on exactly today's stamps. All 108 games have a different stamp here from `main`, so **no run stored before
@@ -89,8 +111,11 @@ the deploy fits any of them**.
   Daily with three, the others have a run to meet.
 - **`scripts/fixtures/replay-runs.json` plays no part.** Rated never reads it, so adding runs there would not help. None
   were added.
+- **Fixed, the screen:** after 8 s with no run that fits, it says "Nobody free yet, and no recorded run to play right now.
+  We'll keep looking for a live player." The search still picks up a run as soon as one fits.
+- **Still true:** the first runs have to come from play after the deploy.
 
-### F6. A broken log freezes a match (report only)
+### F7. A broken log freezes a match (report only)
 
 The server replays each arcade log and flags one it can't reproduce, and a flagged run moves nobody's rating (Joe's rule,
 11 November). So a player who is losing can send a broken log and turn the loss into nothing. An empty log is enough in
@@ -99,7 +124,7 @@ Changing what a flag does is a rule change, so this is left for Joe.
 
 - **Reproduce:** answer Fission in a rated room with an empty log; the match settles with `flagged_run`.
 
-### F7. A refused match says nothing
+### F8. A refused match says nothing
 
 `checkMatch` refuses a match that holds a game retired since it was dealt, or one that is settled more than 24 hours
 after it finished. Nobody's rating moves, which is safe, but the result screen shows the score with no rating and no
@@ -107,8 +132,9 @@ reason. This can happen to matches in play during this deploy.
 
 - **Reproduce:** retire a game after the match is dealt, then settle it: `ratings: { ok: false, reason: "bad_games" }`.
   Found by reading, not by running a match.
+- **Fixed:** the result says "This match couldn't be rated, so ratings didn't change."
 
-### F8. Smaller points (report only, found by reading)
+### F9. Smaller points (report only, found by reading)
 
 - A player who presses Leave and comes back within 20 s still forfeits, because the Leave is never cleared.
 - The `result_viewed` analytics event counts a draw as a loss.
@@ -120,7 +146,7 @@ reason. This can happen to matches in play during this deploy.
 ## Every game rated can deal
 
 "Stored test runs" counts the runs on today's stamp in `replay-runs.json` (tests only). "Opponent run on deploy day" is
-whether a recorded opponent from before the deploy fits (F5). Every game was played by both sides in a rated room; where
+whether a recorded opponent from before the deploy fits (F6). Every game was played by both sides in a rated room; where
 a stored run exists, the room gave it exactly its stored score.
 
 Retired and never dealt (23): Flash, Eagle Eye, Tally, Gradient, Muggins, Steady, Dual, Scrumper, Blackout, Thirteen,

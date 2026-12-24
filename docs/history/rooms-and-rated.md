@@ -679,3 +679,11 @@
   (`20261224100300_tournament_paid.sql`). Left open on purpose, since a failure costs a preference and not a result: the host's
   recent orders, banks and remembered scoring, automatic colours, and the ready marks. reliability-rated-check,
   reliability-async-check and reliability-rooms-check (~10 s each, PostgreSQL; faults from `scripts/fixtures/dbFaults.ts`).
+- **Rated audit** (24 Dec 2026, `docs/audit-dec24/rated.md`; no rule, scoring, rating or stamp change, and nothing stored
+  was rewritten): scripted players through every live game and ending on the real server functions (rated-play-check, new).
+  Fixed: a 2–0 where both players tapped Continue dealt a third game and then moved nobody's rating (`endDecidedMatch`, now
+  asked by Continue as well as the timer; drafts and Arena duels too); the host's phone could end a rated room
+  (`disbandRoomFn` refuses); Leave against a recorded run blocked every later search (`runOutLeftRecorded`); a match level
+  on games was rated a draw and shown as a win (`ratedWinnerOf`, `ratedSceneRows`); a recorded opponent read "Opponent 0"
+  between games (`recordedRival.ts`); a search with no recorded run that fits kept promising one, and a match the engine
+  refused said nothing. Left for Joe: a flagged log still freezes the whole match (his rule of 11 Nov 2026).

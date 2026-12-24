@@ -29,7 +29,7 @@ import {
   type LocalDb,
   type RestServer,
 } from "./server-fn-harness";
-import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
+import type { DuelPlayerRow, PuzzleData, PuzzleType, RoundResultRow } from "../src/lib/duel/types";
 
 const NAME = "rated-play-check";
 /** `--part=k/n`: part 1 also plays the results, leaving and recorded runs; the games' sweep is shared by all n. */
@@ -113,7 +113,9 @@ async function runAll(db: LocalDb): Promise<void> {
   };
   const fns = await import("../src/lib/rated/rated.functions");
   const duel = await import("../src/lib/duel/duel.functions");
-  const { adminDb } = await import("../src/lib/data/db.server");
+  const { standings } = await import("../src/lib/duel/scoring");
+  const { gamesWonInRoom, ratedSceneRows } = await import("../src/lib/rated/roomGames");
+  const { rivalRows } = await import("../src/lib/rated/recordedRival");
   const { bindW3 } = await import("../src/lib/rated/w3Binding");
   const { buildRoomPuzzles, gradeAnswer } = await import("../src/lib/duel/generate.server");
   const { dealRoomRounds } = await import("../src/lib/duel/roomDeal");
@@ -384,6 +386,16 @@ async function runAll(db: LocalDb): Promise<void> {
     if (scoreOf(m.room, 1, 1) <= scoreOf(m.room, 2, 2)) throw new Error("the two games score the same");
     await shown("level on games, ahead on points", m, a, b, { a: "drawn", games: [1, 1] });
     ratedOnce("level on games, ahead on points", m.id, a, b, "draw");
+    // The winner reveal's rows, from the room's stored results as a phone works them out.
+    const [seats, stored3] = [
+      JSON.parse(q(`SELECT jsonb_agg(to_jsonb(p) ORDER BY player_slot) FROM public.duel_players p WHERE duel_id = '${m.room}'`)) as DuelPlayerRow[],
+      JSON.parse(q(`SELECT jsonb_agg(to_jsonb(r)) FROM public.round_results r WHERE duel_id = '${m.room}'`)) as RoundResultRow[],
+    ];
+    const reveal = ratedSceneRows(standings(seats, stored3, 3), stored3, 3);
+    check(reveal.every((r) => r.position === 1 && r.points === 1), `level on games, ahead on points: the winner reveal says a draw, one game each (${JSON.stringify(reveal.map((r) => [r.name, r.position, r.points]))})`);
+    const third = stored3.map((r) => (r.round_number === 3 && r.player_slot === 1 ? { ...r, score: 0, extra: null } : r));
+    const behind = ratedSceneRows(standings(seats, third, 3), third, 3);
+    check(behind[0]!.slot === 2 && behind[0]!.points === 2 && behind[1]!.position === 2, `the winner reveal goes by games won, 2–1 (${JSON.stringify(behind.map((r) => [r.name, r.position, r.points]))})`);
     const h = await call(fns.ratedHeadToHeadFn, { opponentId: q(`SELECT public.public_id_of('${b}')`) }, userToken(a));
     check(h.draws === 1 && h.wins === 0, `level on games, ahead on points: a draw in their record against each other (${JSON.stringify(h)})`);
   });
@@ -472,6 +484,13 @@ async function runAll(db: LocalDb): Promise<void> {
       await call(fns.ratedSettleFn, { matchId: m.id }, userToken(a));
       return { ...m, a, b };
     };
+    /** The games won a phone's between-games screens count, from the player's stored rows and the run's shown results. */
+    const roomCount = async (who: string, matchId: string, room: string, through: number) => {
+      const mine = JSON.parse(q(`SELECT coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) FROM public.round_results r WHERE duel_id = '${room}'`)) as RoundResultRow[];
+      const games = (await on(who, () => screens.match(matchId)))?.recordedGames ?? [];
+      const won = gamesWonInRoom([...mine, ...rivalRows({ name: "Run", card: null, games }, room, 2)], 1, 2, through);
+      return `${won.a}–${won.b}`;
+    };
     /** A player alone in the queue for 8 s. */
     const alone = async (who: string) => {
       await call(fns.ratedQueueJoinFn, { format: "bo3", choice: "mixed" }, userToken(who));
@@ -508,6 +527,9 @@ async function runAll(db: LocalDb): Promise<void> {
       if (phaseOf(recRoom).status !== "in_progress") break;
       await playGame(recRoom, g, [[me, good(RUN[g - 1]!)]]);
       if (run.games[g - 1]!.score > scoreOf(recRoom, 1, g)) throw new Error("the run beat the perfect answer");
+      const between = await on(me, () => screens.match(met.match.matchId));
+      check(JSON.stringify(between?.recordedGames?.map((x) => x.score)) === JSON.stringify(run.games.slice(0, g).map((x) => x.score)),
+        `between games the run shows its stored scores (game ${g}: ${JSON.stringify(between?.recordedGames)})`);
     }
     let p = await until(recRoom, [me], (x) => x.phase === "puzzle" && x.round === 3);
     if (p.status === "in_progress") {
@@ -517,6 +539,8 @@ async function runAll(db: LocalDb): Promise<void> {
     const mine = await resultOf(me, met.match.matchId);
     const expectGames = [0, 1, 2].slice(0, mine?.games.length ?? 0).map((i) => run.games[i]!.score);
     check(!!mine && JSON.stringify(mine.games.map((g) => g.theirScore)) === JSON.stringify(expectGames), `the run's scores shown are the stored ones (${JSON.stringify(mine?.games.map((g) => [g.myScore, g.theirScore]))})`);
+    const counted = await roomCount(me, met.match.matchId, recRoom, mine?.games.length ?? 0);
+    check(counted === `${mine?.myGames}–${mine?.theirGames}`, `against a recorded run the room counts the games won as the result does (${counted})`);
     check(mine?.outcome === "won" && Object.values(ratingsOf(me)).length > 0 && Object.values(ratingsOf(me)).every((x) => x > START), `beating a recorded run moves the live player up (${mine?.outcome}, ${JSON.stringify(ratingsOf(me))})`);
     check(JSON.stringify([ratingsOf(won.a), ratingsOf(won.b)]) !== ownerBefore, "a rated run's owner moves by the owner's rule");
 
@@ -558,6 +582,8 @@ async function runAll(db: LocalDb): Promise<void> {
       check(again.ok === false && again.reason === "in_match" && status.activeMatchId === id && phaseOf(room).status === "in_progress", "closing the app in a recorded match: the next search goes back to it");
       await until(room, [who], () => false);
       const res = await resultOf(who, id);
+      const count = await roomCount(who, id, room, res?.games.length ?? 0);
+      check(count === `0–${res?.theirGames}` && res?.theirGames === 2, `losing to a recorded run: the room counts the run's games, not the player's (${count})`);
       check(res?.outcome === "lost" && matchesOf(who) === 1, `closing the app in a recorded match: it plays on and settles (${res?.outcome})`);
       await free("closing the app in a recorded match", who);
     }

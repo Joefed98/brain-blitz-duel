@@ -27,7 +27,9 @@ import { recordEvents } from "@/lib/data/events.server";
 import { insertRoom, readDealOrigins, readRoom, startDealtRoom } from "@/lib/data/rooms.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readRoomResults } from "@/lib/data/results.server";
+import { placeFactOf } from "@/lib/duel/placeRule";
 import { finalRoundHeld } from "@/lib/replay/access";
+import type { RecordedGameResult } from "./backend";
 import {
   claimQueue,
   claimRematch,
@@ -53,6 +55,7 @@ import {
   readSettledLiveMatchesBetween,
   claimMatchEnd,
   endRatedRoom,
+  endRunOutRoom,
   markMatchPlayerLeft,
   markMatchPlayersGone,
   markRoomPlayersLeft,
@@ -171,6 +174,8 @@ export interface RatedMatchView {
     /** The owner's stored look per game (E1's `look` on the source's results; null for none). */
     look: (Json | null)[];
     fallback: boolean;
+    /** The run's result in each game whose result is out, in order (never the last game's before the winner reveal). */
+    results: RecordedGameResult[];
   } | null;
   rematchOf: string | null;
   /**
@@ -194,7 +199,8 @@ function phoneLeavers(leavers: readonly MatchLeaver[], ids: Map<string, string>)
 
 export type QueuePoll =
   | { state: "idle" }
-  | { state: "searching"; waitedMs: number; band: number }
+  /** `recorded: "none"`: past 8 s with no recorded run that fits (rated audit F6, 24 Dec 2026); only a live player can come. */
+  | { state: "searching"; waitedMs: number; band: number; recorded?: "none" }
   | { state: "found"; match: RatedMatchView };
 
 export interface OpponentScore {
@@ -507,6 +513,7 @@ export async function pollQueue(client: Db, userId: string, nowMs: number): Prom
   if (recordedDue(waitedMs)) {
     const made = await makeRecordedMatch(client, me, nowMs);
     if (made) return pollQueue(client, userId, nowMs);
+    return { state: "searching", waitedMs, band: bandFor(waitedMs), recorded: "none" };
   }
   return { state: "searching", waitedMs, band: bandFor(waitedMs) };
 }
@@ -966,6 +973,18 @@ function storedRecorded(match: RatedMatchRow): StoredRecorded | null {
   return raw && Array.isArray(raw.games) ? raw : null;
 }
 
+/** The run's results the room may show now: the games played, and this one once its result screens are up. */
+function recordedResults(stored: StoredRecorded, room: Parameters<typeof finalRoundHeld>[0] & { current_round: number }): RecordedGameResult[] {
+  const round = room.current_round;
+  const before = ["starting", "round_title", "intro", "puzzle"].includes(room.phase) && room.status !== "finished";
+  const out = before || finalRoundHeld(room, round) ? round - 1 : round;
+  return stored.games.slice(0, Math.max(0, out)).map((g) => ({
+    score: g.score,
+    msRemaining: Math.max(0, Math.round(g.limitMs - g.timeMs)),
+    placeFact: placeFactOf(g.extra) ?? null,
+  }));
+}
+
 export async function matchView(client: Db, matchId: string, userId: string, nowMs: number): Promise<RatedMatchView | null> {
   await reviewDepartures(client, matchId, nowMs);
   const match = orThrow(await readRatedMatch(client, matchId), "rated match");
@@ -1007,6 +1026,7 @@ export async function matchView(client: Db, matchId: string, userId: string, now
             ownerGuest: stored.ownerGuest === true,
             look: stored.looks,
             fallback: match.recorded_fallback === true,
+            results: room ? recordedResults(stored, room) : [],
           }
         : null,
     rematchOf: match.rematch_of,
@@ -1442,33 +1462,38 @@ export async function requestRematch(client: Db, userId: string, matchId: string
  */
 export async function ratedMatchClinched(client: Db, room: { id: string; round_count: number; puzzles_public: unknown }, round: number): Promise<boolean> {
   try {
-    const { readMatchByRoom } = await import("@/lib/data/rated.server");
-    const match = orThrow(await readMatchByRoom(client, room.id), "rated match by room");
-    if (!match || round >= room.round_count) return false;
-    const pubs = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
-    // A failed read is not a round nobody scored in: thrown, so play goes on (the catch below).
-    const rows = orThrow(await readRoomResults(client, room.id), "rated results") ?? [];
-    const recorded = match.kind === "recorded" ? storedRecorded(match) : null;
-    const games: GameScores[] = [];
-    for (let i = 0; i < round; i++) {
-      const puzzle = pubs[i];
-      if (!puzzle) return false;
-      const tie = tieRoundFor(puzzle);
-      const a = rows.find((r) => r.player_slot === 1 && r.round_number === i + 1);
-      const b = recorded ? undefined : rows.find((r) => r.player_slot === 2 && r.round_number === i + 1);
-      const rec = recorded?.games[i];
-      games.push({
-        a: a?.score ?? 0,
-        b: recorded ? (rec?.score ?? 0) : (b?.score ?? 0),
-        aTimeMs: roundTimeUsedMs(a, tie),
-        bTimeMs: recorded ? (rec?.timeMs ?? tie.limitMs) : roundTimeUsedMs(b, tie),
-        ...gamePlaces(a?.extra, recorded ? rec?.extra : b?.extra),
-      });
-    }
-    return matchClinched(games, room.round_count);
+    return await clinchedBy(client, room, round);
   } catch {
     return false;
   }
+}
+
+/** ratedMatchClinched, throwing on a failed read (a game with no stored result counts as 0, as everywhere). */
+async function clinchedBy(client: Db, room: { id: string; round_count: number; puzzles_public: unknown }, round: number): Promise<boolean> {
+  const { readMatchByRoom } = await import("@/lib/data/rated.server");
+  const match = orThrow(await readMatchByRoom(client, room.id), "rated match by room");
+  if (!match || round >= room.round_count) return false;
+  const pubs = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
+  // A failed read is not a round nobody scored in: thrown, so play goes on (the catch below).
+  const rows = orThrow(await readRoomResults(client, room.id), "rated results") ?? [];
+  const recorded = match.kind === "recorded" ? storedRecorded(match) : null;
+  const games: GameScores[] = [];
+  for (let i = 0; i < round; i++) {
+    const puzzle = pubs[i];
+    if (!puzzle) return false;
+    const tie = tieRoundFor(puzzle);
+    const a = rows.find((r) => r.player_slot === 1 && r.round_number === i + 1);
+    const b = recorded ? undefined : rows.find((r) => r.player_slot === 2 && r.round_number === i + 1);
+    const rec = recorded?.games[i];
+    games.push({
+      a: a?.score ?? 0,
+      b: recorded ? (rec?.score ?? 0) : (b?.score ?? 0),
+      aTimeMs: roundTimeUsedMs(a, tie),
+      bTimeMs: recorded ? (rec?.timeMs ?? tie.limitMs) : roundTimeUsedMs(b, tie),
+      ...gamePlaces(a?.extra, recorded ? rec?.extra : b?.extra),
+    });
+  }
+  return matchClinched(games, room.round_count);
 }
 
 /** A room's rated match, or null when it has none (a database without the rated tables has none). A failed read throws. */
@@ -1494,6 +1519,18 @@ export interface HeadToHead {
   played: number;
 }
 
+/**
+ * Who won a settled 1v1, as it was rated (rated audit F4, 24 Dec 2026): level on games is a draw to the ratings engine,
+ * while the stored `winner` breaks it on points. The engine's own answer where it gave one, else the stored winner.
+ */
+export function ratedWinnerOf(result: Pick<RatedSettlement, "winner" | "players" | "ratings"> | null): Side | undefined {
+  const first = result?.players?.[0];
+  const rated = result?.ratings?.ok && first ? result.ratings.players?.find((p) => p.playerId === first.userId)?.result : undefined;
+  if (!first || !rated) return result?.winner;
+  const mine: Side = first.slot === 1 ? "a" : "b";
+  return rated === "draw" ? "draw" : rated === "win" ? mine : mine === "a" ? "b" : "a";
+}
+
 /** Whether a settled match counts towards a head-to-head record: never one the ratings engine froze for a flagged run. */
 function countsHeadToHead(result: unknown): boolean {
   const r = result as { ratings?: { ok?: boolean; players?: { flagged?: boolean; frozen?: string | null }[] } | null } | null;
@@ -1511,7 +1548,7 @@ export async function headToHead(client: Db, userId: string, opponentId: string)
   if (!opponentId || opponentId === userId) return record;
   const between = orThrow(await readSettledLiveMatchesBetween(client, userId, opponentId), "rated head to head");
   for (const { match, players } of between) {
-    const winner = (match.result as { winner?: Side } | null)?.winner;
+    const winner = ratedWinnerOf(match.result as unknown as RatedSettlement | null);
     if ((winner !== "a" && winner !== "b" && winner !== "draw") || !countsHeadToHead(match.result)) continue;
     const mine = players.find((p) => p.user_id === userId);
     if (!mine) continue;
@@ -1603,12 +1640,14 @@ export type DepartureOutcome = { state: "none" } | { state: "aborted"; leavers: 
 
 /**
  * Looks at who has left a live rated match and acts once (every heartbeat and poll calls it; every step is guarded, so
- * any number of callers make one ending). Recorded matches are left alone. An abort marks the match abandoned, closes
- * the room and puts the players who stayed straight back in the queue; a forfeit ends the room now (it then settles as
- * a loss for the leavers, settleMatch); a 4- or 8-player leaver is marked gone and the rest play on.
+ * any number of callers make one ending). A recorded match is left alone unless its player pressed Leave
+ * (runOutLeftRecorded). An abort marks the match abandoned, closes the room and puts the players who stayed straight back
+ * in the queue; a forfeit ends the room now (it then settles as a loss for the leavers, settleMatch); a 4- or 8-player
+ * leaver is marked gone and the rest play on.
  */
 export async function reviewDepartures(client: Db, matchId: string, nowMs: number): Promise<DepartureOutcome> {
   const match = orThrow(await readRatedMatch(client, matchId), "rated match");
+  if (match && match.kind === "recorded") await runOutLeftRecorded(client, match, nowMs);
   if (!match || match.kind !== "live" || !match.duel_id) return { state: "none" };
   if (match.ended === "abort" || match.ended === "forfeit") {
     // The match is ended first, then its room: a call that stopped between the two is finished by the next one (guarded
@@ -1687,6 +1726,24 @@ export async function reviewDepartures(client: Db, matchId: string, nowMs: numbe
   return { state: "forfeit", leavers };
 }
 
+/**
+ * A recorded match whose player pressed Leave (rated audit F3, 24 Dec 2026). Leave is for good ("You can't rejoin this
+ * game") and nobody else is in the room to move it on, so its open match refused every later search. The games left run
+ * out as the room's own timers would have them, unplayed at 0 against the run's scores, and the match then settles as any
+ * other. A closed app is not a Leave: that player's next search goes back to the match.
+ */
+async function runOutLeftRecorded(client: Db, match: RatedMatchRow, nowMs: number): Promise<void> {
+  if (match.status !== "playing" || !match.duel_id) return;
+  const room = orThrow(await readRoom(client, match.duel_id), "rated room");
+  if (!room || room.status !== "in_progress") return;
+  const seats = orThrow(await readPlayers(client, room.id), "rated room players") ?? [];
+  if (!seats.length || seats.some((p) => p.status !== "left")) return;
+  // It stops at the game that decides it, as a played match does.
+  let last = Math.max(1, room.current_round);
+  while (last < room.round_count && !(await clinchedBy(client, room, last))) last += 1;
+  orThrow(await endRunOutRoom(client, room.id, last, nowIso(nowMs)), "rated room end");
+}
+
 /** From a room id: review its rated match's departures (heartbeat, phase moves, Leave). Ordinary rooms: nothing. */
 export async function reviewRatedRoom(client: Db, roomId: string, nowMs: number): Promise<void> {
   try {
@@ -1704,6 +1761,8 @@ export async function leaveRatedRoom(client: Db, roomId: string, userId: string,
   if (match.kind === "live" && match.status === "playing") {
     orThrow(await markMatchPlayerLeft(client, match.id, userId, nowIso(nowMs)), "rated leave");
     await reviewDepartures(client, match.id, nowMs);
+  } else if (match.kind === "recorded") {
+    await settleMatch(client, match.id, nowMs);
   }
   return true;
 }

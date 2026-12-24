@@ -109,7 +109,11 @@ export function Searching({
       </div>
       <Panel pad className="rt-note">
         <Icon name="info" size={22} tone="cyan" />
-        <p>Nobody free after {Math.round(until / 1000)} seconds? You’ll play a recorded run by a real player near your rating. It’s always labelled.</p>
+        {progress?.noRecorded ? (
+          <p data-no-recorded>Nobody free yet, and no recorded run to play right now. We’ll keep looking for a live player.</p>
+        ) : (
+          <p>Nobody free after {Math.round(until / 1000)} seconds? You’ll play a recorded run by a real player near your rating. It’s always labelled.</p>
+        )}
       </Panel>
       <div className="rt-foot">
         <Button variant="secondary" size={52} block onClick={onCancel} data-search-cancel>

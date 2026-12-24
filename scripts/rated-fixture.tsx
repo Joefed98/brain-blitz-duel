@@ -53,7 +53,10 @@ export type RatedScreenKey =
   | "result-promoted"
   | "result-division-up"
   | "result-demoted"
-  | "result-grace-last";
+  | "result-grace-last"
+  // The rated audit (24 Dec 2026): no recorded run to play while searching, and a match the ratings engine refused.
+  | "searching-no-recorded"
+  | "result-not-rated";
 
 const rankAt = (r: number): RankView => ({ ...tierFor(r, null), rating: r });
 const LOOK = { cardArt: "card-art.joulz-navy", frame: "frame.plain", nameColour: null, avatar: { id: "captain-joulz", colour: 4, gem: null } };
@@ -169,6 +172,7 @@ const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
   home: () => <RatedHomeView status={PLACED} />,
   "home-placement": () => <RatedHomeView status={PLACING} />,
   searching: () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 4000, range: 60, recordedAfterMs: 8000 }} onCancel={noop} />,
+  "searching-no-recorded": () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 12_000, range: 80, recordedAfterMs: 8000, noRecorded: true }} onCancel={noop} />,
   "vs-live": () => <VsScreen match={{ ...MATCH, stakes: { win: 8, loss: -8 } }} nowMs={Date.now()} />,
   "vs-recorded": () => <VsScreen match={{ ...MATCH, headToHead: null, source: { kind: "recorded", label: "Recorded run · 2 h ago" } }} nowMs={Date.now()} />,
   header: () => (
@@ -198,6 +202,7 @@ const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
       match: { ...MATCH, placement: 4 },
     }),
   "result-frozen": () => result({ ...RESULT, rating: null, frozen: "same_opponent_today", moved: [], friend: false }),
+  "result-not-rated": () => result({ ...RESULT, rating: null, frozen: "not_rated", moved: [], friend: false }),
   reveal: () => (
     <PlacementReveal
       reveal={{ rank: rankAt(1214), betterThan: 62, puzzles: { rating: 1236, matches: 3 }, arcade: { rating: 1180, matches: 2 }, won: 4, lost: 1 }}
