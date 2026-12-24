@@ -30,6 +30,7 @@ import { CIRCUIT_TIME_MS, circuitDealOf, encodeCircuitRun, type CircuitResult } 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 import { CIRCUIT_FINISH_LOSS_MS, CIRCUIT_FINISH_WIN_MS } from "@/lib/arcade/circuit2.renderer";
 import { CircuitBox } from "@/components/joulz/CircuitBox";
+import { circuitBoxLine } from "@/components/joulz/lines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import type { CircuitPuzzleData } from "@/lib/duel/types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -424,6 +425,7 @@ export const circuitPuzzleParts = {
     outcome: (s) => (s.rev < CIRCUIT_REV_WIRE ? null : s.ended === 2 ? { result: "loss", cause: "burnout" } : { result: "win" }),
     finishMs: { win: CIRCUIT_FINISH_WIN_MS, loss: CIRCUIT_FINISH_LOSS_MS },
     Box: CircuitBox,
+    line: circuitBoxLine,
   }),
   IntroExample,
   Stage,

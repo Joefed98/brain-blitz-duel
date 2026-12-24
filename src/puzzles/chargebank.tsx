@@ -22,6 +22,7 @@ import {
 } from "@/lib/arcade/chargebank.renderer";
 import { CB_FINISH_LOSS_MS, CB_FINISH_WIN_MS, chargebankOutcome } from "@/lib/arcade/chargebankLook2.renderer";
 import { ChargebankBox } from "@/components/joulz/ChargebankBox";
+import { chargebankBoxLine } from "@/components/joulz/lines";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { CHARGEBANK_TIME_MS, chargebankDealOf, encodeChargebankRun } from "@/lib/duel/chargebank";
 import { chargebankTimeline, type ChargebankTimeline } from "@/lib/duel/chargebankTimeline";
@@ -337,6 +338,7 @@ export const chargebankPuzzleParts = {
     outcome: (s) => (isCb2(s) ? scoreOutcome(chargebank2Score(s), chargebankOutcome(s) === "time" ? "clock" : "wiped") : null),
     finishMs: { win: CB_FINISH_WIN_MS, loss: CB_FINISH_LOSS_MS },
     Box: ChargebankBox,
+    line: chargebankBoxLine,
   }),
   IntroExample: ChargebankIntroExample,
   Stage: ChargebankStage,

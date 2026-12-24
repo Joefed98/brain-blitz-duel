@@ -19,6 +19,7 @@ import {
 } from "@/lib/arcade/storm.renderer";
 import { STORM_FINISH_LOSS_MS, STORM_FINISH_WIN_MS } from "@/lib/arcade/storm2.renderer";
 import { StormBox } from "@/components/joulz/StormBox";
+import { stormBoxLine } from "@/components/joulz/lines";
 import { StormFoot } from "@/components/joulz/StormFoot";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
@@ -367,6 +368,7 @@ export const stormPuzzleParts = {
     outcome: (s) => (s.rev !== STORM_REV_SURVIVAL ? null : s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? "struck" : "clock" }),
     finishMs: { win: STORM_FINISH_WIN_MS, loss: STORM_FINISH_LOSS_MS },
     Box: StormBox,
+    line: stormBoxLine,
   }),
   IntroExample: StormIntroExample,
   Stage: StormStage,

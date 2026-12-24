@@ -20,6 +20,7 @@ import {
 } from "@/lib/arcade/divide.renderer";
 import { DIVIDE_FINISH_LOSS_MS, DIVIDE_FINISH_WIN_MS } from "@/lib/arcade/divide2.renderer";
 import { DivideBox } from "@/components/joulz/DivideBox";
+import { divideBoxLine } from "@/components/joulz/lines";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { divideSounds } from "@/lib/fx/gameSounds";
@@ -426,6 +427,7 @@ export const dividePuzzle: PuzzleDefinition = {
     outcome: (s) => (s.rev >= DIVIDE_REV_DEEP ? scoreOutcome(divideScore(s), s.ended === 2 ? "lives" : "clock") : null),
     finishMs: { win: DIVIDE_FINISH_WIN_MS, loss: DIVIDE_FINISH_LOSS_MS },
     Box: DivideBox,
+    line: divideBoxLine,
     boxParts: ["Territory", "Gold beacons", "Clean captures", "Deep capture chains"],
   }),
   IntroExample: DivideIntroExample,

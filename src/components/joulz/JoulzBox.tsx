@@ -36,11 +36,13 @@ interface Props {
   width: number;
   height: number;
   paint: (c: CanvasRenderingContext2D, frame: JoulzBoxFrame) => void;
+  /** The object's size against its own, about its middle (The Reactor's is signed smaller on a short screen). */
+  scale?: number;
   /** The words, given the box and whether its count has landed. */
   children: (box: PerformanceBox, done: boolean) => ReactNode;
 }
 
-export function JoulzBox({ game, width, height, paint, children }: Props) {
+export function JoulzBox({ game, width, height, paint, scale = 1, children }: Props) {
   const box = usePerformanceBox();
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const latest = useRef(box);
@@ -79,7 +81,7 @@ export function JoulzBox({ game, width, height, paint, children }: Props) {
   }, [width, height, done, box.still]);
 
   return (
-    <div data-performance-box={game} role="group" aria-label="Your result" className="relative" style={{ width, height, top: DROP }}>
+    <div data-performance-box={game} role="group" aria-label="Your result" className="relative" style={{ width, height, top: DROP, ...(scale === 1 ? {} : { transform: `scale(${scale})` }) }}>
       <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 block" style={{ width, height }} />
       {children(box, done)}
     </div>
@@ -123,15 +125,16 @@ export function BoxScore({ box, x, y, width, colour }: { box: PerformanceBox; x:
   );
 }
 
-/** The result line: at its size when it fits, smaller down to 12 px, then on two lines. Never cut. */
+/** The result line: at its size when it fits, smaller down to 12 px, then in narrower letters, then on two lines. Never cut. */
 export function BoxLine({ box, x, y, width, size = 14.5, colour, lit }: { box: PerformanceBox; x: number; y: number; width: number; size?: number; colour: string; lit: boolean }) {
   // Archivo's bold runs a little over half its size a letter.
   const fits = width / Math.max(1, box.line.length * 0.545);
   const font = Math.max(12, Math.min(size, fits));
+  const stretch = Math.max(82, Math.min(100, (fits / 12) * 100));
   return (
     <p
       className="absolute flex items-center justify-center text-center transition-opacity duration-150 motion-reduce:transition-none"
-      style={{ left: x - width / 2, top: y, width, height: 34, transform: "translateY(-50%)", color: colour, fontSize: font, lineHeight: 1.15, fontWeight: 700, opacity: lit ? 1 : 0 }}
+      style={{ left: x - width / 2, top: y, width, height: 34, transform: "translateY(-50%)", color: colour, fontSize: font, fontStretch: `${stretch}%`, lineHeight: 1.15, fontWeight: 700, opacity: lit ? 1 : 0 }}
     >
       {box.line}
     </p>

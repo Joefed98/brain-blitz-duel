@@ -35,6 +35,7 @@ import {
 import { drawReactor, rcKeyAt, rcLayout, rcTileAt } from "@/lib/arcade/reactor.renderer";
 import { reactor2HoldMs, reactor2KeyAt, reactor2Layout, reactor2TileAt, REACTOR2_FOOT, REACTOR_FINISH_LOSS_MS, REACTOR_FINISH_WIN_MS } from "@/lib/arcade/reactor2.renderer";
 import { ReactorBox } from "@/components/joulz/ReactorBox";
+import { reactorBoxLine } from "@/components/joulz/lines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { encodeReactorRun, replayReactorRun } from "@/lib/duel/reactor";
 import { REACTOR_TIME_MS, type ReactorPuzzleData } from "@/lib/duel/types";
@@ -357,6 +358,7 @@ export const reactorPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.rev < RC_REV_PEAK ? null : s.ended === 2 ? { result: "loss", cause: "meltdown" } : { result: "win" }),
     finishMs: { win: REACTOR_FINISH_WIN_MS, loss: REACTOR_FINISH_LOSS_MS },
     Box: ReactorBox,
+    line: reactorBoxLine,
   }),
   IntroExample,
   Stage,
