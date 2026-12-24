@@ -1,0 +1,216 @@
+# Frame rate of every arcade game (24 Dec 2026)
+
+**This is a browser on a server, not a phone.** The numbers rank the games against each other; they don't promise what
+any phone will show. The server has no graphics chip, so Chromium paints every canvas in software. That makes large
+layers look dearer than they are on a phone and makes the 3D views look very slow. No phone was tested here.
+
+Measured on the batch at `8a7ade251` (the merges up to `8bfc4c21d` change no arcade drawing).
+
+## What was found
+
+1. **The slowest phones never step down.** The rule in `src/lib/fx/lowEnd.ts` throws out every frame whose work is over
+   100 ms, as a stall. A phone where every frame takes that long therefore has no frames left to judge, and stays at full
+   effects, in 3D. In 33 of the 42 step-down runs below nothing stepped down, and in every one of those the
+   frames were over 100 ms. When frames took 20 to 100 ms the rule worked, usually 2 to 6 s after the slow-down.
+2. **Apex, Downhill and Slipstream paint their whole world two or three times a frame.** Only a strip under the world
+   shows round it on a phone, but the whole view was painted again for it, and then once more by the layer's own timer.
+3. **Wavefront, Tempo, Rally, Spacewalk and Fission share one costly step**: two layers of light stretched over the whole
+   canvas each frame, about half to nearly all of what they paint.
+4. **The switch from 3D to 2D jumps in five of the nine games**: Crazy Golf, Cue Ball, Downhill, Apex and Slipstream.
+5. **Memory:** so far every game measured grows by about 2 to 3 MB of page data over ten rounds, and none runs away.
+
+## How it was measured
+
+`scripts/frame-rate.ts`, on a production-style build (`scripts/frame-rate-build.sh`). It opens Practice at 390x844 at twice
+the pixel density, deals the recorded round, and plays its recorded inputs. Each game is timed at full speed, then with
+the CPU slowed 4x (a stand-in for a mid-range phone) and 6x (a cheap one), at three places in the run.
+
+- **Mean / worst / dropped**: the gap between frames in ms, the longest gap, and the share of 60-a-second frames missed.
+  At 1x, 17 ms is a full 60 frames a second.
+- **Script**: ms of the game's own code a frame at 1x. **Painting**: ms of drawing a frame, measured call by call for the
+  games that needed a cause. Timing each call adds a cost to it, so games with many small calls read high (Downhill, Apex).
+- Two games were timed at once, on separate cores. The full-effects setting was pinned, so these are the costs before any
+  step-down.
+- Not exact: a repeat moves a game by about 10 %, more for the 3D views. Neighbours in the table are not reliably in order.
+- Circuit Duel is timed nearer the start of its run than the others, because its recorded taps can't be fast-forwarded.
+- CPU slowing doesn't slow the software 3D drawing, which runs in another process. Read the 3D table by script, draw calls
+  and triangles, not by its frame times.
+
+## Every game, 2D, worst first
+
+Ordered by the 4x and 6x means added together. The nine games with a 3D view are here as their 2D fallback.
+
+| # | Game | 1x mean / worst / dropped | 4x mean / worst / dropped | 6x mean / worst / dropped | Script ms | Painting ms |
+|---|---|---|---|---|---|---|
+| 1 | Apex (`racing`) | 30 / 50 / 45 % | 164 / 233 / 90 % | 271 / 383 / 94 % | 14.5 | 166 |
+| 2 | Vertigo (`vertigo`) | 24 / 34 / 30 % | 122 / 167 / 86 % | 221 / 317 / 92 % | 2.4 | 40 |
+| 3 | Roofbound (`flip`) | 27 / 50 / 38 % | 122 / 200 / 86 % | 192 / 267 / 91 % | 16.2 | 32 |
+| 4 | Moon Climb (`ricochet`) | 21 / 33 / 20 % | 113 / 167 / 85 % | 179 / 300 / 91 % | 1.7 | 22 |
+| 5 | Downhill (`downhill`) | 21 / 33 / 22 % | 106 / 167 / 84 % | 163 / 200 / 90 % | 5.8 | 398 |
+| 6 | Wavefront (`wavefront`) | 22 / 50 / 23 % | 92 / 117 / 82 % | 167 / 267 / 90 % | 1.4 | 19 |
+| 7 | Puck Rush (`puckrush`) | 19 / 33 / 13 % | 98 / 133 / 83 % | 155 / 217 / 89 % | 0.9 | 78 |
+| 8 | Hover (`hover`) | 19 / 33 / 13 % | 75 / 117 / 78 % | 149 / 267 / 89 % | 0.8 | 21 |
+| 9 | Curl Champ (`curling`) | 20 / 33 / 18 % | 114 / 167 / 85 % | 109 / 300 / 85 % | 1.2 | 26 |
+| 10 | High Rise (`skyline`) | 19 / 33 / 12 % | 85 / 167 / 80 % | 135 / 200 / 88 % | 9.2 | 18 |
+| 11 | Slipstream (`slipstream`) | 19 / 34 / 11 % | 80 / 100 / 79 % | 111 / 183 / 85 % | 5.1 | 158 |
+| 12 | Swerve (`swerve`) | 17 / 33 / 3 % | 62 / 117 / 73 % | 116 / 283 / 86 % | 1.1 | 16 |
+| 13 | Five Hands (`fivehands`) | 17 / 33 / 1 % | 56 / 100 / 70 % | 111 / 250 / 85 % | 3.3 | |
+| 14 | Tilt (`tilt`) | 17 / 50 / 2 % | 62 / 83 / 73 % | 104 / 133 / 84 % | 1.2 | 14 |
+| 15 | Tempo (`beat`) | 17 / 17 / 0 % | 66 / 100 / 75 % | 98 / 133 / 83 % | 1.6 | 13 |
+| 16 | Ringer (`alleyroll`) | 17 / 17 / 0 % | 54 / 117 / 69 % | 102 / 183 / 84 % | 0.9 | |
+| 17 | Breaker (`breaker`) | 17 / 33 / 0 % | 54 / 133 / 69 % | 101 / 183 / 83 % | 0.8 | 12 |
+| 18 | Spacewalk (`cross`) | 17 / 33 / 1 % | 61 / 83 / 73 % | 93 / 117 / 82 % | 1.8 | 11 |
+| 19 | Rally (`rally`) | 18 / 33 / 5 % | 61 / 83 / 73 % | 91 / 133 / 82 % | 1.5 | 11 |
+| 20 | Fission (`burst`) | 17 / 17 / 0 % | 56 / 67 / 70 % | 95 / 100 / 82 % | 0.9 | |
+| 21 | The Divide (`divide`) | 17 / 17 / 0 % | 51 / 83 / 67 % | 90 / 117 / 82 % | 0.6 | |
+| 22 | The Reactor (`reactor`) | 17 / 17 / 0 % | 56 / 83 / 70 % | 82 / 150 / 80 % | 0.9 | |
+| 23 | Charge & Bank (`chargebank`) | 17 / 17 / 0 % | 52 / 83 / 68 % | 85 / 133 / 80 % | 1.6 | |
+| 24 | Orbit (`orbit`) | 17 / 17 / 0 % | 52 / 133 / 68 % | 84 / 217 / 80 % | 1.4 | |
+| 25 | Outpost (`outpost`) | 17 / 17 / 0 % | 50 / 83 / 67 % | 83 / 133 / 80 % | 0.9 | |
+| 26 | Night Shift (`nightshift`) | 17 / 17 / 0 % | 51 / 67 / 67 % | 81 / 167 / 79 % | 0.6 | |
+| 27 | Rummy Rush (`rummy`) | 17 / 17 / 0 % | 59 / 83 / 72 % | 72 / 100 / 77 % | 0.6 | |
+| 28 | Summit (`tripeaks`) | 17 / 50 / 1 % | 48 / 117 / 66 % | 73 / 150 / 77 % | 2.1 | |
+| 29 | Top Bins (`freekick`) | 17 / 17 / 0 % | 41 / 67 / 59 % | 80 / 117 / 79 % | 1.7 | |
+| 30 | Flightpath (`bullseye`) | 17 / 17 / 0 % | 47 / 83 / 64 % | 68 / 117 / 75 % | 0.6 | |
+| 31 | Blockzone (`blockfall`) | 17 / 17 / 0 % | 52 / 117 / 68 % | 58 / 133 / 71 % | 0.6 | |
+| 32 | Crazy Golf (`minigolf`) | 18 / 333 / 9 % | 51 / 83 / 67 % | 59 / 100 / 72 % | 2.1 | |
+| 33 | Circuit Duel (`circuit`) | 17 / 17 / 0 % | 41 / 83 / 59 % | 62 / 100 / 73 % | 1.1 | |
+| 34 | Pinball (`pinball`) | 17 / 17 / 0 % | 36 / 67 / 54 % | 64 / 117 / 74 % | 0.7 | |
+| 35 | Free Cell (`freecell`) | 17 / 17 / 0 % | 36 / 67 / 54 % | 60 / 117 / 72 % | 0.9 | |
+| 36 | Swish (`bintoss`) | 17 / 17 / 0 % | 35 / 67 / 52 % | 52 / 83 / 68 % | 0.6 | |
+| 37 | Cue Ball (`pool`) | 17 / 17 / 0 % | 31 / 50 / 46 % | 56 / 100 / 70 % | 0.7 | |
+| 38 | The Storm (`storm`) | 17 / 17 / 0 % | 25 / 67 / 33 % | 61 / 167 / 72 % | 0.7 | |
+| 39 | Gold Rush (`goldrush`) | 17 / 17 / 0 % | 30 / 67 / 44 % | 44 / 100 / 62 % | 1.0 | |
+| 40 | Grappler (`swing`) | 17 / 17 / 0 % | 26 / 50 / 34 % | 46 / 83 / 64 % | 0.7 | |
+| 41 | Meteor (`snake`) | 17 / 17 / 0 % | 27 / 50 / 38 % | 43 / 83 / 62 % | 0.7 | |
+| 42 | Touchdown (`touchdown`) | 17 / 17 / 0 % | 22 / 33 / 24 % | 33 / 67 / 50 % | 0.7 | |
+| 43 | Mahjong Solitaire (`mahjong`) | 17 / 17 / 0 % | 20 / 67 / 17 % | 34 / 167 / 52 % | 0.5 | |
+| 44 | Coral Pop (`bubble`) | 17 / 17 / 0 % | 19 / 83 / 12 % | 35 / 100 / 52 % | 0.4 | |
+| 45 | Home Run (`homerun`) | 17 / 17 / 0 % | 19 / 50 / 10 % | 33 / 83 / 50 % | 0.5 | |
+| 46 | Gemstone (`matchup`) | 17 / 17 / 0 % | 19 / 83 / 12 % | 27 / 83 / 39 % | 0.5 | |
+| 47 | Iron Wall (`bastion`) | 17 / 17 / 0 % | 17 / 17 / 0 % | 25 / 50 / 34 % | 0.5 | |
+| 48 | Rainbow Bridge (`inkbridge`) | 17 / 17 / 0 % | 17 / 33 / 1 % | 25 / 50 / 33 % | 0.3 | |
+
+## The nine 3D views, worst first
+
+| # | Game | 1x mean / worst / dropped | 4x mean / worst / dropped | 6x mean / worst / dropped | Script ms | Draw calls | Triangles |
+|---|---|---|---|---|---|---|---|
+| 1 | Downhill (`downhill`) | 212 / 283 / 92 % | 262 / 300 / 94 % | 315 / 350 / 95 % | 199.6 | 435 | 259k |
+| 2 | Apex (`racing`) | 396 / 450 / 96 % | 571 / 633 / 97 % | n/a | 20.0 | 193 | 33k |
+| 3 | Home Run (`homerun`) | 198 / 217 / 92 % | 219 / 234 / 92 % | 248 / 300 / 93 % | 1.5 | 56 | 41k |
+| 4 | Slipstream (`slipstream`) | 117 / 150 / 86 % | 154 / 183 / 89 % | 199 / 250 / 92 % | 105.0 | 318 | 582k |
+| 5 | Curl Champ (`curling`) | 126 / 150 / 87 % | 142 / 183 / 88 % | 164 / 217 / 90 % | 1.7 | 33 | 52k |
+| 6 | Crazy Golf (`minigolf`) | 74 / 133 / 78 % | 108 / 317 / 85 % | 111 / 133 / 85 % | 5.1 | 126 | 84k |
+| 7 | Top Bins (`freekick`) | 60 / 83 / 72 % | 99 / 150 / 83 % | 104 / 133 / 84 % | 5.1 | 161 | 29k |
+| 8 | Cue Ball (`pool`) | 63 / 83 / 74 % | 80 / 100 / 79 % | 109 / 267 / 85 % | 1.9 | 99 | 29k |
+| 9 | Tilt (`tilt`) | 59 / 83 / 72 % | 83 / 250 / 80 % | 88 / 100 / 81 % | 1.3 | 101 | 24k |
+
+Apex 3D was measured separately and has no 6x figure. Downhill's 200 ms and Slipstream's 105 ms of script are mostly (138
+and 82 ms) one call: copying the finished 3D picture into the strip under the world. Here the page waits for the software
+drawing to finish; on a phone it is a copy on the graphics chip.
+
+## Why the ten worst are slow (2D)
+
+1. **Apex**: the whole world painted three times a frame: once on the stage (about 20 ms), and twice for the strip under it.
+2. **Vertigo**: sky, sun glow and cloud sea as full-screen gradients turned with the camera, then 74 stars, soft clouds and
+   the ball's shading, all new each frame because the camera never rests.
+3. **Roofbound**: the cave is built from about 1,400 fills, 1,000 strokes and 390 new gradients a frame, then copied up to size.
+4. **Moon Climb**: three very wide lights round the moon (8.9 of 22 ms), then the walls, sky and hills as large pictures.
+5. **Downhill**: as Apex. The strip's copy draws every tree again (2,300 fills a frame).
+6. **Wavefront**: the two stretched layers of light (9.6 of 19 ms), then the nebula picture (3.7).
+7. **Puck Rush**: a table that never moves, painted new each frame: 524 air holes and two blurred glows.
+8. **Hover**: two star sheets the size of the screen, almost all empty, each laid down twice as they slide (8 of 21 ms with the sky).
+9. **Curl Champ**: while the camera follows a stone the hall and the sheet are painted new each frame, and the surround again on its own timer.
+10. **High Rise**: while the camera climbs, the night sky is painted into a kept picture and copied straight out again, every frame.
+
+## The step-down
+
+The CPU was slowed during play at full speed, and the rule left to itself. "Work" is ms a frame just after the slow-down.
+
+| Game | CPU | Work ms | Stepped down | 3D gone | Mean before | Mean after 6 s |
+|---|---|---|---|---|---|---|
+| Tilt 3D | 4x | 55 | level 1 at 1.4 s, level 2 at 4.5 s | 1.5 s | 46 | 19 |
+| Tilt 3D | 6x | 119 | **never** | **never** | 100 | 95 |
+| Crazy Golf 3D | 4x | 118 | **never** | **never** | 104 | 102 |
+| Crazy Golf 3D | 6x | 147 | **never** | **never** | 101 | 114 |
+| Cue Ball 3D | 4x | 103 | level 1 at 3.3 s | 3.5 s | 89 | 18 |
+| Cue Ball 3D | 6x | 145 | **never** | **never** | 127 | 102 |
+| Downhill 3D | 4x | 301 | **never** | **never** | 292 | 280 |
+| Downhill 3D | 6x | 338 | **never** | **never** | 328 | 333 |
+| Top Bins 3D | 4x | 115 | **never** | **never** | 100 | 92 |
+| Top Bins 3D | 6x | 131 | **never** | **never** | 112 | 116 |
+| Apex 3D | 4x | 607 | **never** | **never** | 578 | 567 |
+| Apex 3D | 6x | 759 | **never** | **never** | 700 | 671 |
+| Slipstream 3D | 4x | 194 | **never** | **never** | 176 | 197 |
+| Slipstream 3D | 6x | 243 | **never** | **never** | 226 | 228 |
+| Curl Champ 3D | 4x | 229 | **never** | **never** | 183 | 176 |
+| Curl Champ 3D | 6x | 272 | **never** | **never** | 218 | 194 |
+| Home Run 3D | 4x | 263 | **never** | **never** | 242 | 250 |
+| Home Run 3D | 6x | 281 | **never** | **never** | 257 | 242 |
+| Roofbound 2D | 4x | 151 | **never** | – | 137 | 129 |
+| Roofbound 2D | 6x | 216 | **never** | – | 197 | 212 |
+| Apex 2D | 4x | 191 | **never** | – | 176 | 176 |
+| Apex 2D | 6x | 276 | **never** | – | 246 | 258 |
+| Moon Climb 2D | 4x | 126 | **never** | – | 111 | 118 |
+| Moon Climb 2D | 6x | 163 | **never** | – | 145 | 153 |
+| Vertigo 2D | 4x | 157 | **never** | – | 140 | 140 |
+| Vertigo 2D | 6x | 204 | **never** | – | 180 | 176 |
+| Wavefront 2D | 4x | 101 | level 1 at 5.3 s, level 2 at 9.3 s | – | 87 | 19 |
+| Wavefront 2D | 6x | 160 | **never** | – | 144 | 162 |
+| Downhill 2D | 4x | 130 | **never** | – | 119 | 115 |
+| Downhill 2D | 6x | 210 | **never** | – | 190 | 183 |
+| Hover 2D | 4x | 80 | level 1 at 2.0 s | – | 70 | 17 |
+| Hover 2D | 6x | 162 | **never** | – | 145 | 127 |
+| Puck Rush 2D | 4x | 91 | level 1 at 2.6 s, level 2 at 5.7 s | – | 81 | 29 |
+| Puck Rush 2D | 6x | 199 | **never** | – | 180 | 217 |
+| Curl Champ 2D | 4x | 50 | level 1 at 2.2 s, level 2 at 5.3 s | – | 38 | 24 |
+| Curl Champ 2D | 6x | 107 | level 1 at 9.6 s | – | 83 | 62 |
+| High Rise 2D | 4x | 101 | level 1 at 2.8 s, level 2 at 5.8 s | – | 89 | 39 |
+| High Rise 2D | 6x | 175 | **never** | – | 161 | 164 |
+| Slipstream 2D | 4x | 103 | **never** | – | 90 | 135 |
+| Slipstream 2D | 6x | 188 | **never** | – | 167 | 137 |
+| Swerve 2D | 4x | 73 | level 1 at 2.2 s, level 2 at 5.2 s | – | 59 | 22 |
+| Swerve 2D | 6x | 139 | **never** | – | 119 | 116 |
+
+### Does the switch show?
+
+One recorded moment in each game, held still, pictured in 3D (top) and just after the switch (bottom, about 12 ticks on).
+
+![Tilt, Crazy Golf, Cue Ball, Downhill, Top Bins](switch-1.jpg)
+![Apex, Slipstream, Curl Champ, Home Run](switch-2.jpg)
+
+- **Clean:** Tilt, Home Run and Curl Champ keep the same view, size and places. Only the shading changes.
+- **Small:** Top Bins keeps the camera and the goal; the players change drawing style.
+- **Visible jump:** Crazy Golf goes from a camera behind the ball to a plan of the whole hole. Cue Ball goes from a close
+  camera to the whole table. Downhill goes from day to night. Apex and Slipstream change camera and lighting.
+- There is no fade: one frame is 3D and the next is 2D. The sim, the score and the inputs carry on unchanged.
+
+Making these five match means changing one of the two looks, or choosing when to switch, so nothing was changed here. The
+open look builds redo Downhill, Apex, Slipstream and Top Bins (#876).
+
+## Memory over ten rounds
+
+Ten rounds in a row in one page (17 games and views), read after a forced clean-up. "Heap" is the page's own data;
+"process" is the whole browser, and moves with whatever it is caching.
+
+| Game | Heap MB, round 1 → 10 | Process MB, round 1 → 10 | Page nodes |
+|---|---|---|---|
+| Orbit 2D | 30.1 → 33.5 | 424 → 478 | 871 → 911 |
+| Wavefront 2D | 30.3 → 33.4 | 393 → 405 | 788 → 812 |
+| Tilt 2D | 30.1 → 33.1 | 400 → 446 | 852 → 817 |
+| Fission 2D | 29.3 → 32.2 | 410 → 409 | 760 → 779 |
+| Gemstone 2D | 29.8 → 32.7 | 380 → 431 | 828 → 817 |
+| Swish 2D | 29.0 → 31.9 | 380 → 400 | 776 → 785 |
+| Grappler 2D | 30.0 → 32.9 | 449 → 468 | 947 → 938 |
+| Rally 2D | 29.9 → 32.7 | 398 → 430 | 967 → 1000 |
+| Meteor 2D | 29.7 → 32.5 | 390 → 402 | 810 → 810 |
+| Rainbow Bridge 2D | 30.3 → 33.1 | 395 → 444 | 825 → 858 |
+| Flightpath 2D | 28.9 → 31.6 | 384 → 401 | 781 → 774 |
+| Breaker 2D | 30.1 → 32.8 | 418 → 447 | 863 → 861 |
+| High Rise 2D | 29.6 → 32.3 | 484 → 475 | 980 → 969 |
+| Tempo 2D | 30.1 → 32.7 | 373 → 393 | 783 → 1083 |
+| Coral Pop 2D | 29.5 → 32.1 | 399 → 474 | 842 → 803 |
+| Roofbound 2D | 29.8 → 32.4 | 392 → 410 | 859 → 896 |
+| Spacewalk 2D | 29.6 → 32.1 | 386 → 400 | 806 → 842 |
+
+The ten-round pass is still running; the remaining games are added here as it finishes.
