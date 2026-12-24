@@ -67,6 +67,8 @@ export interface OpenOptions {
   answer?: string;
   extra?: Record<string, unknown> | null;
   touch?: boolean;
+  /** Run in the page before the game loads. */
+  before?: () => void;
 }
 
 export async function openLooks(o: OpenOptions): Promise<Looks> {
@@ -81,6 +83,7 @@ export async function openLooks(o: OpenOptions): Promise<Looks> {
   await page.addInitScript((s: unknown) => {
     (window as unknown as { __looks: unknown }).__looks = s;
   }, { puzzle: o.puzzle, startAt: START - o.agoMs, limitMs: puzzleTimeLimitMs(o.puzzle), view: o.view ?? "stage", answer: o.answer ?? "", extra: o.extra ?? null });
+  if (o.before) await page.addInitScript(o.before);
   // Painted pictures not in the repo yet may be stood in for, for a comparison only (.shots is not committed).
   await page.route("**/attention/**/*.webp", (route) => {
     const file = `.shots/stand-in${new URL(route.request().url()).pathname}`;

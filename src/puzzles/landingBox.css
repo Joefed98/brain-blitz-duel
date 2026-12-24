@@ -1,0 +1,241 @@
+/* Landing Lights' performance box: the radar glass (landingBox.tsx). */
+.radar-box {
+  --cut: 17px;
+  --mint: #7dffd0;
+  position: relative;
+  width: 300px;
+  max-width: 100%;
+  padding-bottom: 10px;
+  font-family: var(--jz-font);
+  filter: drop-shadow(0 10px 12px rgba(1, 8, 14, 0.5));
+}
+.radar-glass,
+.radar-pane,
+.radar-box button,
+.radar-box button::before {
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
+/* The bright edge, then the dark frame, then the glass. */
+.radar-glass {
+  position: relative;
+  padding: 1.6px;
+  background: linear-gradient(160deg, #7ad9bd, #2f8f7a 45%, #4fc2a1);
+}
+.radar-glass::before {
+  position: absolute;
+  inset: 1.6px;
+  background: #06161b;
+  clip-path: inherit;
+  content: "";
+}
+.radar-pane {
+  --cut: 14px;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  min-height: 242px;
+  margin: 5px;
+  flex-direction: column;
+  padding: 10px 18px 4px;
+  background:
+    linear-gradient(107deg, rgba(150, 230, 220, 0.12) 0 38%, transparent 38.3%),
+    repeating-linear-gradient(90deg, rgba(120, 220, 200, 0.1) 0 1px, transparent 1px 19px),
+    repeating-linear-gradient(0deg, rgba(120, 220, 200, 0.1) 0 1px, transparent 1px 17px),
+    radial-gradient(120% 60% at 50% 104%, rgba(70, 200, 170, 0.34), transparent 60%),
+    linear-gradient(120deg, #133f45, #06292f 55%, #052329);
+}
+.radar-ticks {
+  position: absolute;
+  top: 8px;
+  bottom: 12px;
+  width: 7px;
+  background:
+    repeating-linear-gradient(180deg, #4b9e8b 0 1.4px, transparent 1.4px 32px),
+    repeating-linear-gradient(180deg, #3c7f72 0 1.2px, transparent 1.2px 8px) 50% 0 / 3px 100% no-repeat;
+}
+.radar-ticks[data-side="left"] {
+  left: 5px;
+}
+.radar-ticks[data-side="right"] {
+  right: 5px;
+}
+.radar-box strong {
+  display: flex;
+  height: 61px;
+  align-items: center;
+  padding-left: 7px;
+  font-size: 58px;
+  font-stretch: 113%;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  text-shadow: 0 0 9px rgba(90, 255, 200, 0.42);
+  color: var(--mint);
+}
+.radar-box strong[data-words] {
+  max-width: 180px;
+  font-size: 22px;
+  letter-spacing: 0;
+}
+.radar-scope {
+  position: absolute;
+  top: 5px;
+  right: 22px;
+  width: 60px;
+  height: 60px;
+  transition: top 0.42s cubic-bezier(0.3, 0.8, 0.3, 1), right 0.42s cubic-bezier(0.3, 0.8, 0.3, 1), width 0.42s cubic-bezier(0.3, 0.8, 0.3, 1), height 0.42s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.radar-sweep {
+  transform: rotate(150deg);
+}
+.radar-blips {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.radar-box ul {
+  display: grid;
+  margin: 2px 1px 0;
+  padding: 3px 5px 0;
+  border-top: 1.6px solid #4fc2a1;
+  list-style: none;
+}
+.radar-box li {
+  position: relative;
+  display: grid;
+  height: 27px;
+  align-items: center;
+  grid-template-columns: 1fr 59px 62px;
+  font-size: 15.5px;
+  font-weight: 650;
+  color: #e4fbf5;
+}
+.radar-box[data-parts="4"] li {
+  height: 21px;
+}
+.radar-box li em {
+  display: flex;
+  gap: 2px;
+}
+.radar-box li em i {
+  width: 4px;
+  height: 8px;
+  background: rgba(110, 230, 190, 0.2);
+}
+.radar-box li em i[data-lit] {
+  background: #6fe8b8;
+}
+.radar-box li b {
+  justify-self: end;
+  font-size: 17px;
+  font-stretch: 122%;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  color: var(--mint);
+}
+.radar-box li[data-empty] {
+  visibility: hidden;
+}
+/* The line of light under the figure it is leaving, while the score counts. */
+.radar-box[data-counting] li[data-last]::after {
+  position: absolute;
+  right: -19px;
+  bottom: -14px;
+  left: -19px;
+  height: 28px;
+  background:
+    linear-gradient(#6fe8b8, #6fe8b8) 0 50% / 100% 1.6px no-repeat,
+    radial-gradient(50% 50% at 50% 50%, rgba(80, 230, 180, 0.6), transparent);
+  content: "";
+  pointer-events: none;
+}
+.radar-box p {
+  display: grid;
+  min-height: 38px;
+  margin: auto 0 0;
+  padding: 2px 0 4px;
+  place-items: center;
+  font-size: 15.5px;
+  font-weight: 650;
+  line-height: 17px;
+  text-align: center;
+  color: #fbe9c6;
+}
+.radar-box button {
+  --cut: 9px;
+  position: relative;
+  height: 44px;
+  margin: 0 4px;
+  border: 0;
+  background: var(--mint);
+  font: inherit;
+  font-size: 17px;
+  font-stretch: 122%;
+  font-weight: var(--jz-weight-black);
+  color: #a6ffdc;
+  cursor: pointer;
+}
+.radar-box button::before {
+  --cut: 8.4px;
+  position: absolute;
+  inset: 1.8px;
+  background: radial-gradient(80% 90% at 50% 110%, #1f7567, transparent), #0b3d42;
+  content: "";
+}
+.radar-box button span {
+  position: relative;
+}
+.radar-box button:active::before {
+  background: #125049;
+}
+.radar-ledge {
+  position: absolute;
+  right: -2px;
+  bottom: 0;
+  left: -2px;
+  height: 11px;
+  border-radius: 3px 3px 5px 5px;
+  background:
+    linear-gradient(90deg, transparent 4%, #4fc2a1 4.4% 95.6%, transparent 96%) 0 0 / 100% 3px no-repeat,
+    linear-gradient(#3a4452, #1a212b);
+}
+.radar-box[data-arriving] .radar-scope {
+  top: 43px;
+  right: 11px;
+  width: 180px;
+  height: 180px;
+}
+.radar-box[data-arriving] .radar-blips {
+  opacity: 1;
+}
+.radar-box[data-arriving] :is(ul, p, button) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .radar-box:not([data-still]) {
+    animation: radar-rise 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.08) both;
+  }
+  .radar-box:not([data-still])[data-arriving] .radar-sweep {
+    animation: radar-turn 0.9s linear both;
+  }
+  .radar-box:not([data-still])[data-counting] .radar-sweep {
+    animation: radar-turn 1.4s linear infinite;
+  }
+}
+.radar-box[data-still] .radar-scope {
+  transition: none;
+}
+@keyframes radar-rise {
+  from {
+    opacity: 0;
+    transform: translateY(46px) scale(0.94);
+  }
+}
+@keyframes radar-turn {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(340deg);
+  }
+}

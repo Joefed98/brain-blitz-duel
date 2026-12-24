@@ -1,7 +1,7 @@
 /**
  * Landing Lights (Attention, landingRev 1, Dec 2026): a real-time traffic round on the night airfield. Planes arrive at
  * the edges; drag from a plane to draw its path (the line's end is drawn 42 px above the thumb) and end it on the runway
- * of its colour and shape to land it. Two planes inside the warning distance ring red (over 1 s is a close call); two
+ * of its colour to land it. Two planes inside the warning distance ring red (over 1 s is a close call); two
  * planes touching end the run. The low-fuel plane counts 2. The sim is lib/arcade/landing.ts (fixed 60-tick steps,
  * integer px); the server replays the drag log against the stored arrival schedule and keeps its own score. landingRev 2
  * (22 Dec 2026, docs/gameplay/games/landing.md): approach arrows, Expert's two rushes, and the reveal's busiest moment.
@@ -10,7 +10,8 @@ import { useEffect, useMemo, useRef } from "react";
 
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
+import { reducedMotion } from "@/lib/arcade/art.renderer";
+import { drawingLive, finishPlaqueAge } from "@/lib/arcade/finishPlaque.renderer";
 import {
   landingCheckpoint,
   landingGameFor,
@@ -21,41 +22,52 @@ import {
   LL_H,
   LL_INPUT,
   LL_PEAK_PLANES,
+  LL_RUN_TICKS,
   LL_W,
   type LandingLevel,
   type LandingState,
 } from "@/lib/arcade/landing";
 import { dealLanding } from "@/lib/arcade/landingDeal";
-import { drawLanding, drawLandingTraffic, landingScene, type LandingTrack } from "@/lib/arcade/landing.renderer";
+import { drawLanding, drawLandingTraffic, LANDING_FINISH_MS, landingFit, landingOutcome, landingScene, LL_COLOURS, type LandingTrack } from "@/lib/arcade/landing.renderer";
 import { encodeLandingRun, LANDING_TIME_MS, replayLandingRun, type LandingPuzzleData } from "@/lib/duel/landing";
 import { playSlotOr } from "@/lib/sound";
 import type { CanvasSize } from "@/lib/arcade/engine";
 
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
+import { roundEndNow } from "@/lib/roundEnd/moment";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { looksEndSeconds } from "@/components/puzzles/attention/looksEnd";
+import { LandingBoxView } from "./landingBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
-const BG = "#03060b";
+const BG = "#0e222a";
 
 /* ---------------------------------- Intro ---------------------------------- */
 
-/** A fixed still: a plane, its dotted path to the runway of its colour, and the line's end above the thumb. */
+const INTRO_HEX = LL_COLOURS[0]!.hex;
+/** A fixed still: a plane and its dashed path to the runway of its colour. */
 function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: BG, borderRadius: 10 }}>
-        <rect x={70} y={30} width={86} height={18} rx={3} fill="#242e3d" stroke="#334055" strokeWidth={0.8} />
-        <circle cx={84} cy={39} r={5} fill="#ff8a3d" />
-        <path d="M24 96C40 70 48 44 70 39" fill="none" stroke="#ff8a3d" strokeWidth={3.4} strokeLinecap="round" strokeDasharray="0.1 8" />
+        <rect x={82} y={24} width={82} height={34} rx={3} fill="#090e16" />
+        <rect x={85} y={29} width={76} height={24} fill="#2a3447" />
+        <path d="M86 27.5H157M86 54.5H157" stroke={INTRO_HEX} strokeWidth={4} />
+        <path d="M89 34H97M89 37.5H97M89 44.5H97M89 48H97" stroke="#ced6e4" strokeWidth={1.6} />
+        <path d="M100.5 30V52" stroke={INTRO_HEX} strokeWidth={2.4} />
+        <path d="M110 41H156" stroke="#bec7d6" strokeWidth={1.6} strokeDasharray="7 7" />
+        {([["#07101a", 7.5], [INTRO_HEX, 4.4]] as const).map(([stroke, width]) => (
+          <path key={stroke} d="M50 41H74M64 31L74.5 41L64 51" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+        <path d="M28 88C34 62 36 46 50 41" fill="none" stroke={INTRO_HEX} strokeWidth={3} strokeLinecap="round" strokeDasharray="7 6" />
         <g transform="translate(24 96) rotate(-60) scale(0.9)">
           <path
             d="M15 0C15 -1.5 13.6 -2.3 11 -2.3L4 -2.3L-3 -12.5L-6.8 -12.5L-3.4 -2.3L-10 -2.3L-13 -6.6L-15.6 -6.6L-14 0L-15.6 6.6L-13 6.6L-10 2.3L-3.4 2.3L-6.8 12.5L-3 12.5L4 2.3L11 2.3C13.6 2.3 15 1.5 15 0Z"
-            fill="#ff8a3d"
+            fill={INTRO_HEX}
             stroke="#05080f"
           />
         </g>
-        <circle cx={128} cy={84} r={9} fill="none" stroke="#ffffff" strokeWidth={1.6} />
-        <path d="M128 93V112" stroke="#ffffff" strokeWidth={1} strokeDasharray="2 3" />
       </svg>
       <p className="text-center text-xs text-muted-foreground">Drag a plane to the runway of its colour. Keep planes apart.</p>
     </div>
@@ -86,14 +98,45 @@ function landingSounds() {
   };
 }
 
+/**
+ * One live frame: the field at its largest even scale in the play area, the ground out to the area's edges. Once the run is
+ * over its finish plays, on the shared round end's clock or, where no sequence plays one, from the first frame after the end.
+ */
+function drawStage(ctx: CanvasRenderingContext2D, s: LandingState, size: CanvasSize): void {
+  const { k, ox, oy, view } = landingFit(size.width, size.height);
+  const outcome = landingOutcome(s);
+  const shared = roundEndNow("landing");
+  const over = s.crash !== null || s.tick >= LL_RUN_TICKS;
+  const seconds = !over
+    ? 0
+    : shared
+      ? looksEndSeconds(shared, LANDING_FINISH_MS, performance.now())
+      : reducedMotion()
+        ? LANDING_FINISH_MS[outcome.result] / 1000
+        : finishPlaqueAge(ctx, s.tick, "landing") / 1000;
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.scale(k, k);
+  drawLanding(ctx, s, { view, end: { outcome: (shared?.outcome ?? outcome).result, s: Math.min(LANDING_FINISH_MS[outcome.result] / 1000, seconds) } });
+  ctx.restore();
+}
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: LandingPuzzleData | null = puzzle.type === "landing" ? puzzle : null;
   const level: LandingLevel = data?.level ?? "normal";
   const arrivals = data?.arrivals;
   const rev = data?.landingRev;
+  /** The play area as last drawn (CSS px): the finger's place on the field is worked out through the same fit. */
+  const area = useRef<CanvasSize>({ width: LL_W, height: LL_H });
   const game = useMemo(() => {
     const g = landingGameFor(level, arrivals ?? [], rev);
-    return { ...g, draw: (ctx: CanvasRenderingContext2D, s: LandingState, _size: CanvasSize) => drawingLive(() => drawLanding(ctx, s)) };
+    return {
+      ...g,
+      draw: (ctx: CanvasRenderingContext2D, s: LandingState, size: CanvasSize) => {
+        area.current = { width: size.width, height: size.height };
+        drawingLive(() => drawStage(ctx, s, size));
+      },
+    };
   }, [level, arrivals, rev]);
   // The finger: down on the field starts a drag (the sim grabs the plane nearest, if any); every move after is sent.
   const down = useRef(false);
@@ -109,6 +152,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldW={LL_W}
       worldH={LL_H}
       fitWorld
+      fillSlot
+      wholeSlot
+      renderAtCanvasSize
       scene={landingScene}
       game={game}
       checkpoint={landingCheckpoint}
@@ -117,11 +163,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       liveScore={(s) => landingScoreParts(s).core}
       inputKind={LL_INPUT}
       sounds={landingSounds}
-      endHoldMs={() => finishPlaqueHoldMs("landing")}
+      endHoldMs={(s) => (reducedMotion() ? 900 : LANDING_FINISH_MS[landingOutcome(s).result])}
       pointer={(kind, x, y) => {
-        const a = Math.round(x);
-        const b = Math.round(y);
+        // The stage hands over the touch as a share of the whole play area; the field sits in it at one even scale. A touch
+        // in the ground beyond the field counts at the field's nearest edge, as a drag past the edge always has.
+        const { width, height } = area.current;
+        const fit = landingFit(width, height);
+        const fx = ((x / LL_W) * width - fit.ox) / fit.k;
+        const fy = ((y / LL_H) * height - fit.oy) / fit.k;
+        const a = Math.round(Math.max(0, Math.min(LL_W, fx)));
+        const b = Math.round(Math.max(0, Math.min(LL_H, fy)));
         if (kind === "down") {
+          if (x < 0 || y < 0 || x > LL_W || y > LL_H) return null;
           down.current = true;
           return { k: LL_INPUT, a, b, c: 1 };
         }
@@ -272,5 +325,6 @@ export const landingPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: arcadeRoundEnd<LandingState>({ outcome: landingOutcome, finishMs: LANDING_FINISH_MS, Box: LandingBoxView }),
 };
 
