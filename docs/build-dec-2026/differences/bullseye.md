@@ -30,3 +30,9 @@ The look is `look/375x667-*.jpg` and `390x844-*.jpg` (the newest set). The tool 
     rendered picture too. The target, stand, flags, bow, arrows, quiver and grass are models.
 13. **A 4 px red dot** passes near the top centre as a clock loss settles. It is the app's own small result effect, shown in
     every Sports game, not part of this look.
+
+## Polish after the 3D handoff
+
+The list above describes the build before polish. In both views the quiver now shows the front three arrows and leaves with its shadow when play ends (4, 5, 11). The finish alone eases the target, the arrows and their shadows to the middle mark, about 228 px of straw at 390 wide (2). A win fans the flights from their actual strike points and sends one 8 px wave across the field (5, 6). The compact board is 293 px wide with lighter, spaced tabular figures (9, 10).
+
+The newer field and bow still take priority (1, 12). The exact arrow spread, wind, number of arrows remaining and whether a miss actually hits wood depend on the round (3–5). The score panel keeps the stored facts (7, 8), Archivo instead of a typewriter face (10), and the shared header effect (13). No new image or model bytes.

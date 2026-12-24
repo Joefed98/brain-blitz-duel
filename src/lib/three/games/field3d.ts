@@ -17,7 +17,7 @@ import {
   fpSightArcs, fpStuckBig, fpStuckShake, FP_NEAR, type FpNow,
 } from "@/lib/arcade/flightLook.renderer";
 import { fpLive, fpNewView } from "@/lib/arcade/flight10.renderer";
-import { FP_FACE_R, fpSight, type FpState } from "@/lib/arcade/flight10";
+import { FP_PER_END, FP_FACE_R, fpSight, type FpState } from "@/lib/arcade/flight10";
 import type { BullseyeState } from "@/lib/arcade/bullseye";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { clamp01, smooth } from "@/lib/arcade/lookKit.renderer";
@@ -163,12 +163,11 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     this.flags = [-1.12, 1.24].map((x) => this.makeFlag(x));
 
     this.quiver.add(kit.prop("quiver"), kit.prop("quiverpics"));
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < FP_PER_END; i++) {
       const a = this.makeArrow(false);
-      const set = Math.floor(i / 3);
       a.o.scale.set(1.15, 1.15, 0.8);
       a.o.rotation.x = -Math.PI / 2;
-      a.o.position.set(((i % 3) - 1) * 0.072 + (set % 2 ? 0.03 : 0), 0.19, (1.5 - set) * 0.066);
+      a.o.position.set((i - 1) * 0.072, 0.19, 0.099);
       this.quiver.add(a.o);
       this.seats.push(a);
     }
@@ -294,14 +293,20 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     return far;
   }
 
-  private placeLanded({ landed, pct, shift }: FpNow, far: number): void {
+  private placeLanded({ landed, pct, shift, fin }: FpNow, far: number): void {
     for (const l of landed) {
       const a = this.take(l.alpha, STUCK);
       const shake = fpStuckShake(l.since);
       if (l.stuck) {
         const [x, z] = STANCE[l.i % 5]!;
         const pt = faceAt(far, (shift.x + l.a.lx / P) * CM, (shift.y + l.a.ly / P) * CM, 0.115);
-        this.aim(a.o, pt, b(x, 1, z).applyAxisAngle(AWAY, shake), 0.8 * fpStuckBig(pct), l.i * 0.7);
+        // Fan the shafts out from their real strikes as the winning light rises.
+        const open = fin?.win ? smooth(fin.t / 420) : 0;
+        const side = l.i % FP_PER_END - 1;
+        const dir = b(x, 1, z).applyAxisAngle(AWAY, shake);
+        if (open) dir.lerp(b(-(side || 0.7) * 0.6, 1, side ? -0.39 : 0.51), open);
+        const length = 0.8 * fpStuckBig(pct);
+        this.aim(a.o, pt, dir, length, l.i * 0.7, length * (1.25 + open));
         continue;
       }
       // past the butt: on the stand's leg, or in the turf behind it
@@ -340,17 +345,19 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     });
   }
 
-  private placeQuiver({ f, left, lift }: FpNow): void {
-    const q = fpQuiverAt(f);
+  private placeQuiver({ f, left, lift, fin }: FpNow): void {
+    this.quiver.visible = !fin || fin.t < 420;
+    if (!this.quiver.visible) return;
+    const q = fpQuiverAt(f, fin);
     const home = onScreen(QUIVER.at);
     // it keeps to the canvas's own corner: moved from the signed place by as much as the 2D look moves it
     this.quiver.position.copy(QUIVER.at).add(shifted((q.x - f.ox) / f.s - 65, (q.y - f.oy) / f.s - 895, home.d));
     const k = q.k / f.s;
     this.quiver.scale.setScalar(QUIVER.size * k);
     this.seats.forEach((a, i) => (a.o.visible = i < left));
-    if (lift <= 0 || lift >= 1 || left >= this.seats.length) return;
+    if (lift <= 0 || lift >= 1) return;
     this.quiver.updateMatrixWorld(true);
-    const from = this.seats[left]!.o;
+    const from = this.seats[left % FP_PER_END]!.o;
     const a = this.take(1 - lift, OWN);
     from.matrixWorld.decompose(a.o.position, a.o.quaternion, a.o.scale);
     a.o.position.add(shifted(30 * lift * k, -90 * lift * lift * k, depthOf(a.o.position)));
