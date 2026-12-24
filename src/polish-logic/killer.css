@@ -105,7 +105,7 @@
   color: var(--k-wrong);
 }
 .killer-pop {
-  animation: killer-pop 220ms ease-out 1 both;
+  animation: killer-pop 220ms ease-out 1 backwards;
 }
 @keyframes killer-pop {
   0% { transform: scale(0.7); opacity: 0.4; }
@@ -323,7 +323,8 @@
 :is(#killer-sudoku, html) .killer-tray[data-scene="win"] .killer-board.killer-board > .killer-cell.killer-cell {
   background: linear-gradient(var(--k-paper), var(--k-paper));
 }
-/* The settled page's warmth, then the cage's own light over it. */
+/* The settled page's warmth, then the cage's own light over it. Every passing light rests at nothing, so a finish that
+   does not move (reduced motion) is the settled board. */
 .killer-tray[data-scene="win"] .killer-cell::before,
 .killer-tray[data-scene="win"] .killer-cell::after {
   content: "";
@@ -333,11 +334,12 @@
 }
 .killer-tray[data-scene="win"] .killer-cell::before {
   background: linear-gradient(150deg, #fffbf0, #fff6e4); /* design-lint-ignore: game art */
-  animation: killer-in 400ms ease-out var(--k-at, 0ms) 1 both;
+  animation: killer-in 400ms ease-out var(--k-at, 0ms) 1 backwards;
 }
 .killer-tray[data-scene="win"] .killer-cell::after {
   background: radial-gradient(ellipse at 50% 55%, #fffdf2 28%, #fff0bd 66%, #ffd262 100%); /* design-lint-ignore: game art */
-  animation: killer-light 1150ms ease-in-out var(--k-at, 0ms) 1 both;
+  opacity: 0;
+  animation: killer-light 1150ms ease-in-out var(--k-at, 0ms) 1 backwards;
 }
 @keyframes killer-in {
   0% { opacity: 0; }
@@ -348,7 +350,8 @@
   100% { opacity: 0; }
 }
 .killer-glow {
-  animation: killer-light 1150ms ease-in-out var(--k-at, 0ms) 1 both;
+  opacity: 0;
+  animation: killer-light 1150ms ease-in-out var(--k-at, 0ms) 1 backwards;
 }
 .killer-glow > path:nth-child(1) {
   stroke: rgb(255 190 40 / 0.38); /* design-lint-ignore: game art */
@@ -363,9 +366,11 @@
   stroke-width: 1.4px;
 }
 .killer-tray[data-scene="win"] .killer-digit {
-  animation: killer-out 90ms linear calc(var(--k-at, 0ms) + 40ms) 1 both;
+  opacity: 0;
+  animation: killer-out 90ms linear calc(var(--k-at, 0ms) + 40ms) 1 backwards;
 }
 @keyframes killer-out {
+  0% { opacity: 1; }
   100% { opacity: 0; }
 }
 /* The ground shadow under a sprung coin. */
@@ -378,7 +383,8 @@
   height: calc(var(--k-coin) * 0.3);
   border-radius: 50%;
   background: rgb(150 108 48 / 0.5); /* design-lint-ignore: game art */
-  animation: killer-light 900ms ease-in-out var(--k-at, 0ms) 1 both;
+  opacity: 0;
+  animation: killer-light 900ms ease-in-out var(--k-at, 0ms) 1 backwards;
 }
 .killer-rays {
   position: absolute;
@@ -389,7 +395,8 @@
   background: repeating-conic-gradient(from 2deg, #f6c445 0deg 2.6deg, transparent 2.6deg 30deg); /* design-lint-ignore: game art */
   -webkit-mask: radial-gradient(circle, transparent 54%, black 56%, transparent 71%);
   mask: radial-gradient(circle, transparent 54%, black 56%, transparent 71%);
-  animation: killer-rays 900ms ease-out var(--k-at, 0ms) 1 both;
+  opacity: 0;
+  animation: killer-rays 900ms ease-out var(--k-at, 0ms) 1 backwards;
 }
 @keyframes killer-rays {
   0% { opacity: 0; transform: scale(0.5); }
@@ -403,7 +410,7 @@
   box-shadow:
     inset 0 0 0 1.4px #f0c85c,
     0 0 0 1px #fff3c4; /* design-lint-ignore: game art */
-  animation: killer-spring 900ms cubic-bezier(0.3, 0, 0.3, 1) var(--k-at, 0ms) 1 both;
+  animation: killer-spring 900ms cubic-bezier(0.3, 0, 0.3, 1) var(--k-at, 0ms) 1 backwards;
 }
 /* The coin's own thickness while it stands off the page. */
 .killer-tray[data-scene="win"] .killer-disc::before {
@@ -438,7 +445,7 @@
   z-index: 3;
   background: #20242f; /* design-lint-ignore: game art */
   opacity: 0.43;
-  animation: killer-dusk 3200ms ease-in-out 1 both;
+  animation: killer-dusk 3200ms ease-in-out 1 backwards;
   pointer-events: none;
 }
 @keyframes killer-dusk {
@@ -470,7 +477,7 @@
   background: radial-gradient(circle, rgb(196 226 236 / 0.7) 40%, rgb(190 220 232 / 0.34) 52%, rgb(186 216 230 / 0.12) 64%, transparent 71%); /* design-lint-ignore: game art */
   background-size: 100% 100%;
   opacity: 0.55;
-  animation: killer-lamp 3200ms ease-in-out 1 both;
+  animation: killer-lamp 3200ms ease-in-out 1 backwards;
 }
 @keyframes killer-lamp {
   0% { opacity: 0; }
@@ -484,7 +491,7 @@
   background:
     linear-gradient(#16365a, #16365a) padding-box,
     linear-gradient(170deg, #ffffff 12%, #fff0cf 38%, #dd9a45 66%, #a8621f) border-box; /* design-lint-ignore: game art */
-  animation: killer-in 500ms ease-out 150ms 1 both;
+  animation: killer-in 500ms ease-out 150ms 1 backwards;
 }
 .killer-tray[data-scene="loss"] .killer-disc::after {
   content: none;
@@ -506,7 +513,7 @@
   clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
   background: linear-gradient(180deg, rgb(140 216 224 / 0.5), rgb(140 200 216 / 0.24) 60%, rgb(140 200 216 / 0.1)); /* design-lint-ignore: game art */
   opacity: 0;
-  animation: killer-beam 3200ms ease-in-out 1 both;
+  animation: killer-beam 3200ms ease-in-out 1 backwards;
 }
 @keyframes killer-beam {
   0% { opacity: 0; transform: rotate(16deg); }

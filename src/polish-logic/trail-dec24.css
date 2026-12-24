@@ -250,11 +250,11 @@
   inset: 0;
   opacity: 1;
   background: linear-gradient(0deg, #0f162d, rgb(30 36 64 / 0.86) 66px, rgb(233 206 180 / 0.2) 68px calc(100% - env(safe-area-inset-top, 0px) - 90px), rgb(233 206 180 / 0) calc(100% - env(safe-area-inset-top, 0px) - 86px)); /* design-lint-ignore: game art */
-  animation: trb-dawn 3300ms ease-in-out 1 both;
+  animation: trb-dawn 3300ms ease-in-out 1 backwards;
 }
 [data-puzzle-play]:has([data-look][data-look="trail"][data-look-end="loss"]) > .screen-background::before {
   background: linear-gradient(0deg, #0f162d, rgb(24 30 56 / 0.86) 66px, rgb(14 16 38 / 0.45) 68px calc(100% - env(safe-area-inset-top, 0px) - 90px), rgb(14 16 38 / 0) calc(100% - env(safe-area-inset-top, 0px) - 86px)); /* design-lint-ignore: game art */
-  animation: trb-dusk 3300ms ease-in-out 1 both;
+  animation: trb-dusk 3300ms ease-in-out 1 backwards;
 }
 @keyframes trb-in {
   0% { opacity: 0; }
@@ -275,11 +275,11 @@
   inset: 0;
   border-radius: inherit;
   background: rgb(244 208 146 / 0.19); /* design-lint-ignore: game art */
-  animation: trb-dawn 3300ms ease-in-out 1 both;
+  animation: trb-dawn 3300ms ease-in-out 1 backwards;
 }
 .trb[data-trail-finish="loss"] .trb-tile::after {
   background: rgb(14 16 38 / 0.45); /* design-lint-ignore: game art */
-  animation: trb-dim 3300ms ease-in-out 1 both;
+  animation: trb-dim 3300ms ease-in-out 1 backwards;
 }
 @keyframes trb-dim {
   0% { background: rgb(14 16 38 / 0); } /* design-lint-ignore: game art */
@@ -333,21 +333,21 @@
   color: #fff0c8; /* design-lint-ignore: game art */
 }
 .trb-halos > circle {
-  animation: trb-in 420ms ease-out calc(350ms + var(--back, 0) * 1000ms) 1 both;
+  animation: trb-in 420ms ease-out calc(350ms + var(--back, 0) * 1000ms) 1 backwards;
 }
 .trb[data-trail-finish="loss"] .trb-halos {
   color: #f7c08a; /* design-lint-ignore: game art */
   opacity: 0.85;
 }
 .trb[data-trail-finish="loss"] .trb-halos > circle {
-  animation: trb-in 900ms ease-out 700ms 1 both;
+  animation: trb-in 900ms ease-out 700ms 1 backwards;
 }
 /* Each stone the pulse passes blinks, then all of them hop once as the last number lands. */
 .trb[data-trail-finish="win"] [data-lit] > .trb-stone {
-  animation: trb-hop 620ms cubic-bezier(0.3, 0, 0.4, 1) calc(1750ms + var(--back) * 260ms) 1 both;
+  animation: trb-hop 620ms cubic-bezier(0.3, 0, 0.4, 1) calc(1750ms + var(--back) * 260ms) 1 backwards;
 }
 .trb[data-trail-finish="win"] [data-lit] > .trb-stone > b {
-  animation: trb-blink 360ms ease-out calc(300ms + var(--back) * 1000ms) 1 both;
+  animation: trb-blink 360ms ease-out calc(300ms + var(--back) * 1000ms) 1 backwards;
 }
 @keyframes trb-hop {
   0%, 100% { transform: none; }
@@ -361,7 +361,7 @@
   z-index: 3;
 }
 .trb[data-trail-finish="win"] [data-last] > .trb-stone {
-  animation: trb-spring 1350ms cubic-bezier(0.3, 0, 0.3, 1) 480ms 1 both;
+  animation: trb-spring 1350ms cubic-bezier(0.3, 0, 0.3, 1) 480ms 1 backwards;
 }
 @keyframes trb-spring {
   0% { transform: none; }
@@ -396,7 +396,7 @@
   overflow: visible;
   fill: #fffbe0; /* design-lint-ignore: game art */
   opacity: 0.85;
-  animation: trb-spark 520ms ease-out calc(430ms + var(--back) * 1000ms) 1 both;
+  animation: trb-spark 520ms ease-out calc(430ms + var(--back) * 1000ms) 1 backwards;
 }
 @keyframes trb-spark {
   0% { opacity: 0; transform: scale(0.2); }

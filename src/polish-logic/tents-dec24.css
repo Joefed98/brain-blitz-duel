@@ -372,7 +372,7 @@
 }
 [data-kind="win"] > .camp-way {
   stroke-dasharray: 1 2;
-  animation: camp-run var(--for, 0ms) linear var(--at, 0ms) 1 both;
+  animation: camp-run var(--for, 0ms) linear var(--at, 0ms) 1 backwards;
 }
 @keyframes camp-run {
   0% { stroke-dashoffset: 1.001; }
@@ -538,7 +538,7 @@
   stroke-width: 0.06;
   stroke-dasharray: 0.12 0.08;
   opacity: 0;
-  animation: camp-pass 2400ms ease-in-out calc(var(--at, 0ms) * 0.28) 1 both;
+  animation: camp-pass 2400ms ease-in-out calc(var(--at, 0ms) * 0.28) 1 backwards;
 }
 @keyframes camp-pass {
   0%, 100% { opacity: 0; }
@@ -549,7 +549,7 @@
   z-index: 2;
   opacity: 0;
   background: radial-gradient(circle at 50% 50%, rgb(112 232 232 / 0.62), rgb(112 232 232 / 0.22) 45%, transparent 68%); /* design-lint-ignore: game art */
-  animation: camp-pass 2700ms ease-in-out 260ms 1 both;
+  animation: camp-pass 2700ms ease-in-out 260ms 1 backwards;
 }
 .camp-board[data-camp-finish="loss"] .camp-ghost > path {
   d: path("M24 70H76");
@@ -577,7 +577,7 @@
 }
 .camp-board[data-camp-finish="loss"] .camp-burst {
   opacity: 0;
-  animation: camp-shut 2600ms ease-out 1 both;
+  animation: camp-shut 2600ms ease-out 1 backwards;
 }
 @keyframes camp-shut {
   0% { opacity: 0; }

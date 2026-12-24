@@ -281,13 +281,13 @@
   opacity: 0;
 }
 [data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-tile-slab {
-  animation: shk-turn-y var(--shk-turn) linear var(--shk-at) both;
+  animation: shk-turn-y var(--shk-turn) linear var(--shk-at) backwards;
 }
 [data-look="shikaku"]:not([data-look-still]) .shk-tile[data-axis="x"] > .shk-tile-slab {
   animation-name: shk-turn-x;
 }
 [data-look="shikaku"]:not([data-look-still]) .shk-tile {
-  animation: shk-tile-up var(--shk-turn) linear var(--shk-at) both;
+  animation: shk-tile-up var(--shk-turn) linear var(--shk-at) backwards;
 }
 [data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-star {
   animation: shk-glint 900ms ease-out calc(var(--shk-at) + 420ms) both;
@@ -355,7 +355,7 @@
   pointer-events: none;
 }
 [data-look="shikaku"][data-look-end="loss"]:not([data-look-still]) .shk-board::after {
-  animation: shk-dim 3100ms ease-out both;
+  animation: shk-dim 3100ms ease-out backwards;
 }
 .shk-skim {
   position: relative;
@@ -400,11 +400,11 @@
     radial-gradient(closest-side, rgb(160 240 235 / 0.55), transparent); /* design-lint-ignore: game art (the light's tip) */
 }
 [data-look="shikaku"]:not([data-look-still]) :is(.shk-skim-light, .shk-skim-run) {
-  animation: shk-skim 3100ms cubic-bezier(0.3, 0.2, 0.3, 1) both;
+  animation: shk-skim 3100ms cubic-bezier(0.3, 0.2, 0.3, 1) backwards;
 }
 /* The star shows only while the light's tip is on its own tile. */
 [data-look="shikaku"]:not([data-look-still]) .shk-skim-run > .shk-star {
-  animation: shk-tip 3100ms linear both;
+  animation: shk-tip 3100ms linear backwards;
 }
 @keyframes shk-tip {
   0%, 15% { opacity: 0; }
@@ -499,10 +499,10 @@
 .shkbox-big { min-height: 36px; font-size: 34px; line-height: 36px; font-weight: 900; font-stretch: 112%; }
 .shkbox-fig { font-size: 20px; line-height: 1; font-weight: 900; font-stretch: 112%; }
 .shkbox-fig[data-words] { max-width: 58px; font-size: 14px; line-height: 15px; text-align: right; }
-.shkbox:not([data-still]) { animation: shkbox-in 260ms ease-out both; }
+.shkbox:not([data-still]) { animation: shkbox-in 260ms ease-out backwards; }
 .shkbox:not([data-still]) .shkbox-pane:not(.shkbox-pair > *),
 .shkbox:not([data-still]) .shkbox-pair {
-  animation: shkbox-slide 420ms cubic-bezier(0.2, 0.9, 0.3, 1.08) var(--at, 0ms) both;
+  animation: shkbox-slide 420ms cubic-bezier(0.2, 0.9, 0.3, 1.08) var(--at, 0ms) backwards;
 }
 @keyframes shkbox-in {
   from { opacity: 0; transform: scale(0.94); }

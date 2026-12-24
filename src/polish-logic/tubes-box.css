@@ -12,7 +12,7 @@
   font-variant-numeric: tabular-nums;
   color: #ffffff; /* design-lint-ignore: game art */
   filter: drop-shadow(0 6px 8px rgb(8 12 28 / 0.55)); /* design-lint-ignore: game art */
-  animation: ptb-in 200ms ease-out 1 both;
+  animation: ptb-in 200ms ease-out 1 backwards;
 }
 .ptb[data-result="loss"] {
   --lit: #dba448; /* design-lint-ignore: game art */
@@ -126,7 +126,7 @@
   padding: 0 28px 0 30px;
   border-top: 1.5px solid var(--c);
   background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 55%, #17305a) 9%, #1a3a63 20%, #142042 34% 66%, #17294c 82%, color-mix(in srgb, var(--c) 55%, #17305a) 91%, var(--c)); /* design-lint-ignore: game art */
-  animation: ptb-row 300ms ease-out calc(200ms + var(--i) * 160ms) 1 both;
+  animation: ptb-row 300ms ease-out calc(200ms + var(--i) * 160ms) 1 backwards;
 }
 .ptb-row:first-child:nth-last-child(2) { margin-top: 15px; } /* a loss's two parts stand half a strip lower */
 .ptb-row:nth-child(2) { --c: #8fe89b; } /* design-lint-ignore: game art */
@@ -180,7 +180,7 @@
   line-height: 16px;
   font-weight: 800;
   text-shadow: 0 1px 3px rgb(10 14 40 / 0.9); /* design-lint-ignore: game art */
-  animation: ptb-in 240ms ease-out 800ms 1 both;
+  animation: ptb-in 240ms ease-out 800ms 1 backwards;
 }
 .ptb-go {
   position: absolute;
@@ -198,7 +198,7 @@
   font-size: 16.8px;
   font-weight: 900;
   cursor: pointer;
-  animation: ptb-in 240ms ease-out 800ms 1 both;
+  animation: ptb-in 240ms ease-out 800ms 1 backwards;
 }
 .ptb-go:active { transform: translateY(2px); }
 .ptb-go:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; } /* design-lint-ignore: game art */

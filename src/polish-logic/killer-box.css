@@ -13,7 +13,7 @@
   font-family: var(--jz-font, inherit);
   font-variant-numeric: tabular-nums;
   text-align: center;
-  animation: kbox-in 260ms ease-out 1 both;
+  animation: kbox-in 260ms ease-out 1 backwards;
 }
 @keyframes kbox-in {
   0% { opacity: 0; transform: translateY(10px) scale(0.97); }
@@ -64,7 +64,7 @@
     0 1px 0 #8a4a08,
     0 3px 0 #6f3906,
     0 6px 8px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art */
-  animation: kbox-drop 420ms cubic-bezier(0.3, 0.7, 0.4, 1) calc(60ms + var(--i, 0) * 110ms) 1 both;
+  animation: kbox-drop 420ms cubic-bezier(0.3, 0.7, 0.4, 1) calc(60ms + var(--i, 0) * 110ms) 1 backwards;
 }
 .kbox-coin::before {
   content: "";
@@ -135,7 +135,7 @@
   font-size: 15px;
   font-weight: 800;
   line-height: 20px;
-  animation: kbox-in 220ms ease-out 780ms 1 both;
+  animation: kbox-in 220ms ease-out 780ms 1 backwards;
 }
 .kbox-go {
   width: 172px;
@@ -148,7 +148,7 @@
   font-family: inherit;
   font-size: 17px;
   font-weight: 900;
-  animation: kbox-in 220ms ease-out 820ms 1 both;
+  animation: kbox-in 220ms ease-out 820ms 1 backwards;
 }
 .kbox-go:active {
   transform: translateY(2px);
