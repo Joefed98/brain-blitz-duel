@@ -109,7 +109,6 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   codebreaker: { mode: "keep", hints: [BACK(/^lift$/i), ENTER(/^check$/i)], note: "1–8 pick a colour on the tray, which is not a pad: no hint" },
   // The December games (24 Dec 2026).
   blueprint: { mode: "keep", hints: [Z, BACK(/^remove$/i), ENTER(/^check$/i)] },
-  untangle: { mode: "keep", hints: [Z, R] },
   sprint: { mode: "keep", hints: [], note: "the two thumb halves draw nothing: the keys are in the Controls list (F / J or ← →, Space, S)" },
   vertigo: { mode: "keep", hints: [], note: "the strip is a thumb's own; the keys are in the Controls list (← → / A D, Space, Shift)" },
 };

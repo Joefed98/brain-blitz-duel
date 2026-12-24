@@ -16,29 +16,30 @@ there, at 0.7 of the size, so they look softer in these pictures than on a real 
 
 ## What was fixed
 
-Findings 1 to 13 and 19 are fixed here, for a computer and the TV only. Findings 14 to 18 and 20, and the two just below, are left for Joe.
+Findings 1 to 13 and 19 are fixed here, for a computer and the TV only. Findings 14 to 18 and 20 are left for Joe. The two just below are fixed on phones as well.
 
 ![Computer, after](desktop-tv/after-computer.jpg)
 ![The room panel and the menu, after](desktop-tv/after-panel.jpg)
 ![TV, after](desktop-tv/after-tv.jpg)
 
-## Needs Joe first: Apex is broken on phones too
+## Fixed on phones too, with Joe's yes (24 Dec 2026)
 
-![Apex on a phone](desktop-tv/00b-apex-phone.jpg)
+Only the picture's place and its drawer changed: no sim, stamp, score or stored run.
 
-On a 390×844 phone the car and the road are off the right edge. This branch may not change how a game looks on a phone, so **only the
-computer is fixed here; the phone needs a yes.** `main` has the same code, so the live site may well show it; that was not tested.
+### Apex was drawn off the right edge of a phone
 
-The cause is one shared line. `bleedThree` in `src/components/puzzles/ArcadeCanvasStage.tsx` clears the 3D canvas's width, and Apex's canvas (the
-kind that fills the play area) then falls back to a 2:1 shape: measured 1584 px wide on a 390 px phone. Crazy Golf, Home Run and Curl
-Champ put their width back themselves; Apex does not. The phone fix is to leave a filling canvas's `left` and `width` alone there. No sim, rule or score is involved.
+![Apex on a phone](desktop-tv/after-apex-phone.jpg)
 
-## Needs Joe too: Flightpath's replay is a black picture, on phones as well
+One shared line, `bleedThree` in `src/components/puzzles/ArcadeCanvasStage.tsx`, cleared the 3D canvas's width, and Apex's canvas fell back to a 2:1 shape: 1584 px wide on a 390 px phone. At
+375×667 it was 429 px wide, which cut the lap and time chips at the edges. It now keeps its own width: 390 and 375. Only Apex is affected; the other full-screen 3D games set their own. Apex's replay was sound and is
+pixel for pixel the same at the end of the run. `main` had the same code, so the live site may show this until the batch is out; that was not tested.
 
-![Flightpath's replay on the TV](desktop-tv/21-flightpath-replay.jpg)
+### Flightpath's replay was a black picture, on phones and the TV
 
-The replay still draws with the old Flightpath's code (`bullseye` in `src/lib/replay/playback.renderer.ts`), which can't read a round dealt by today's version, so it draws nothing. It
-is the shared replay, so the fix also changes what a phone shows and needs a yes. It is one line: draw today's rounds with `drawFlightReveal`, as the result screen already does.
+![Flightpath's replay on a phone](desktop-tv/after-flightpath-phone.jpg)
+
+`src/lib/replay/playback.renderer.ts` drew every round with the first Flightpath's drawer, which fails on a round from stamp 10 on. Those rounds are now drawn by the live game's own drawer, so the replay shows
+the draw, the flight and the arrows in the target; stamp 10 keeps its older field and stamp 11 has the signed one. The stored runs of stamps 4 to 9 draw exactly as before (24 frames compared).
 
 ## Findings, most serious first
 

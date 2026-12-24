@@ -226,9 +226,9 @@ interface Props<S, C> {
  */
 /** The view3dFill views that take the canvas as they are given it (Crazy Golf, Home Run and Curl Champ set their own width). */
 const COLUMN_FILLS: ReadonlySet<string> = new Set(["racing"]);
+const givenFill = (node: HTMLElement): boolean => node.dataset["threeFill"] !== undefined && COLUMN_FILLS.has(node.dataset["threeView"] ?? "");
 /** Whether this 3D fill canvas is laid over the computer layout's play area (placeThreeFill). */
-const columnFill = (host: HTMLElement | null, node: HTMLElement): boolean =>
-  host?.dataset["layout"] === "desktop" && node.dataset["threeFill"] !== undefined && COLUMN_FILLS.has(node.dataset["threeView"] ?? "");
+const columnFill = (host: HTMLElement | null, node: HTMLElement): boolean => host?.dataset["layout"] === "desktop" && givenFill(node);
 
 /**
  * Lays the 3D fill canvas (view3dFill) over the play screen from the world's slot to the screen's foot, full width, and
@@ -696,7 +696,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     }
     node.dataset["bleedL"] = String(l);
     node.dataset["bleedR"] = String(r);
-    if (!columnFill(fillHostRef.current ?? null, node)) {
+    // A fill canvas already covers the screen's width: clearing its own left it 2:1, 1584 px on a 390 px phone (Apex, 24 Dec 2026).
+    if (!givenFill(node)) {
       node.style.left = l ? `${-l}px` : "";
       node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
     }
