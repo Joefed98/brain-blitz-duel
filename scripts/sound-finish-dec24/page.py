@@ -1,10 +1,13 @@
-"""Build the review page for the finish and box sounds from plan.csv and takes.csv.
+"""Build the review page for the finish and box sounds from round2.csv (shown first), plan.csv and takes.csv.
 Usage: python3 -I scripts/sound-finish-dec24/page.py [standalone.html] [--share DIR]
 Writes docs/sound-cues/review-dec24/index.html (plays takes/*.mp3 beside it). With a path, also writes a copy there with
-every take inside the file, for sending on its own. With --share, also writes DIR/index.html and DIR/t/<row><a|b>.mp3:
+every take inside the file, for sending on its own. With --share, also writes DIR/index.html and DIR/t/<row><a|b>.mp3 (r2-<row><a|b|c>.mp3 for Round 2):
 the same page with short file names, for publishing as a private artifact.
 """
 import base64, csv, json, os, re, shutil, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from round2 import ROUND2  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REVIEW = os.path.join(HERE, "..", "..", "docs", "sound-cues", "review-dec24")
@@ -18,7 +21,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joulz finish and box sounds</title>
-<meta name="claude:search" content="Sound review page for the Joulz games: 137 round-end sounds with two takes each, grouped by slot. Play each take, pick one or neither, add a note, and copy the picks as text. Dark, one column, made for a phone. Also: sound picker, audio takes, win and loss stings.">
+<meta name="claude:search" content="Sound review page for the Joulz games: eight Round 2 sounds with three takes and their prompts, then 137 Round 1 sounds with two takes each, grouped by slot. Play each take, pick one or neither, add a note, and copy the picks as text. Dark, one column, made for a phone. Also: sound picker, audio takes, win and loss stings.">
 <style>
 :root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
 * { box-sizing: border-box; }
@@ -29,7 +32,9 @@ h2 { font-size:20px; margin:32px 0 10px; }
 p { margin:0 0 10px; color:var(--text2); }
 .row { border-top:1px solid var(--line); padding:14px 0; }
 .name { font-weight:700; }
-.what, .quiet, .slot { color:var(--text2); font-size:14px; }
+.what, .quiet, .slot, .prompt { color:var(--text2); font-size:14px; }
+.prompt { border-left:2px solid var(--line); padding-left:10px; margin:0 0 8px; }
+.prompt b { color:var(--text); }
 .slot { font-family:ui-monospace, monospace; font-size:13px; overflow-wrap:anywhere; }
 .takes { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; }
 button, select, input { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:10px; min-height:44px; padding:8px 14px; }
@@ -38,6 +43,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline:2px so
 button.playing { border-color:var(--cyan); color:var(--cyan); }
 button[aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:var(--bg); font-weight:700; }
 .gap { flex-basis:100%; height:0; }
+select { max-width:100%; }
 input.note { width:100%; }
 .bar { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--line); }
 .bar div { max-width:900px; margin:0 auto; padding:10px 16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
@@ -49,6 +55,7 @@ textarea { width:100%; height:200px; margin-top:12px; font:13px/1.4 ui-monospace
 <main>
 <h1>Finish and box sounds</h1>
 <p>Play each take, then choose one or Neither. Your picks and notes are saved in this browser as you go. When you are done, press Copy picks and paste the list back to Claude.</p>
+<p><b>Round 2 is at the top:</b> the eight sounds players hear most, three takes each. Each prompt now starts from what the moment means to the player, not from what is on the screen, and is shown in full. Round 1 is below it, with any picks you had made.</p>
 <p>Nothing here is in the game yet.</p>
 <label>Show <select id="filter"></select></label>
 <div id="list"></div>
@@ -121,6 +128,7 @@ function row(s) {
   show(); r.append(t);
   const quiet = s.takes.filter((k) => k.quiet).map((k) => k.n);
   if (quiet.length) r.append(el("div", "quiet", `Take ${quiet.join(" and ")} came out quieter than the rest of the game's sounds.`));
+  for (const p of s.prompts || []) { const d = el("p", "prompt"); d.append(el("b", "", `${p.takes} prompt: `), p.text); if (p.made) d.append(` (Made from ${p.made}.)`); r.append(d); }
   const n = el("input", "note"); n.placeholder = "Note (optional)"; n.setAttribute("aria-label", `Note for ${s.name}`);
   n.value = (saved[s.id] || {}).note || "";
   n.oninput = () => { (saved[s.id] ||= {}).note = n.value; keep(); };
@@ -160,27 +168,42 @@ def build(embed=False, share=None):
     takes = {}
     for t in csv.DictReader(open(os.path.join(REVIEW, "takes.csv"), newline="")):
         takes.setdefault(t["sound"], []).append(t)
+
+    def source(folder, file, short):
+        path = os.path.join(REVIEW, folder, file)
+        if share:
+            shutil.copyfile(path, os.path.join(share, "t", short))
+            return "t/" + short
+        if embed:
+            return "data:audio/mpeg;base64," + base64.b64encode(open(path, "rb").read()).decode()
+        return f"{folder}/{file}"
+
     sounds = []
+    second = {}
+    for t in csv.DictReader(open(os.path.join(REVIEW, "round2.csv"), newline="")):
+        second.setdefault(t["sound"], []).append(t)
+    for i, (key, ts) in enumerate(second.items(), 1):
+        prompts = {}
+        for t in ts:
+            prompts.setdefault((t["prompt"], t["made"]), []).append(t["take"])
+        sounds.append({"id": key, "order": -1, "group": "Round 2: the eight sounds players hear most", "slot": key, "name": ROUND2[key][0],
+                       "what": f"What it tells the player: \u201c{ROUND2[key][1]}\u201d",
+                       "takes": [{"n": int(t["take"]), "src": source("round2", t["file"], f"r2-{i}{'abc'[int(t['take']) - 1]}.mp3"), "quiet": False} for t in ts],
+                       "prompts": [{"takes": ("Takes " if len(n) > 1 else "Take ") + " and ".join(n), "text": p, "made": m} for (p, m), n in prompts.items()]})
     for i, p in enumerate(plan):
         if p["file"] not in takes:
             continue
         slot = p["slots"].strip("()")
         if i < 5:
-            order, group = 0, "The box and the count: every game"
+            order, group = 0, "Round 1, the box and the count: every game"
             slot += "" if i == 0 else " (new slot)"
         elif i < 29:
-            order, group = (1, "Win finish: one per category") if ".win" in p["file"] else (2, "Loss finish: one per category")
+            order, group = (1, "Round 1, win finish: one per category") if ".win" in p["file"] else (2, "Round 1, loss finish: one per category")
         else:
-            order, group = 3, f"Win finish: {p['category']} games"
+            order, group = 3, f"Round 1, win finish: {p['category']} games"
         ks = []
         for t in takes[p["file"]]:
-            path = os.path.join(REVIEW, "takes", t["file"])
-            src = "takes/" + t["file"]
-            if share:
-                src = f"t/{i + 1}{'ab'[int(t['take']) - 1]}.mp3"
-                shutil.copyfile(path, os.path.join(share, src))
-            if embed:
-                src = "data:audio/mpeg;base64," + base64.b64encode(open(path, "rb").read()).decode()
+            src = source("takes", t["file"], f"{i + 1}{'ab'[int(t['take']) - 1]}.mp3")
             ks.append({"n": int(t["take"]), "src": src, "quiet": float(t["lufs"]) < float(t["target_lufs"]) - QUIET_DB})
         # The description is the prompt's own words; the shared style words after them are left out. Takes made from
         # different prompts are described one by one.
