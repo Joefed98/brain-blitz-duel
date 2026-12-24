@@ -319,7 +319,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     ok(acceptIntroDemo(c.type, demo(c.before)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before} or ${c.rev} no longer plays`);
     ok(acceptIntroDemo(c.type, demo(c.after.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.after.rev} plays`);
   } else {
-    ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
+    if (c.type === "bubble") ok(acceptIntroDemo(c.type, demo(c.before)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before} or ${c.rev} no longer plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
+    else ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
     ok(acceptIntroDemo(c.type, demo(c.type === "bubble" ? 16 : c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.type === "bubble" ? 16 : c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16
   }
 

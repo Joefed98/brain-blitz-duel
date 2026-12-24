@@ -150,7 +150,7 @@ for (const rev of [10, 11, 12]) {
 ok(skylineCheckpoint(skylineGameFor(SKYLINE_REV_OVERCHARGE).init(4242)).checksum !== skylineCheckpoint(skylineGameFor(SKYLINE_REV_FLOORS).init(4242)).checksum, "skylineRev 13's checksum carries the window");
 
 /* 5. The intro demo keeps playing */
-ok(demoRevAccepted("skyline", 12) && demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 12 (the live one, on its own stamp, with no window) or 13 plays");
+ok(demoRevAccepted("skyline", SKYLINE_REV_PAIRS) && !demoRevAccepted("skyline", 12) && !demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 15 plays; one on 12 or 13 stays stopped"); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
 ok(!demoRevAccepted("skyline", 11), "a demo on skylineRev 11 stays stopped (the list is the dealt stamp and the one before it)");
 
 /* 6. The words */

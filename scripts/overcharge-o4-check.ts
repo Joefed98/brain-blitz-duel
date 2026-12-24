@@ -430,7 +430,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
   /* 5. The intro demo keeps playing */
   const demo = (rev: number): IntroDemoRow => ({ game_type: c.type, seed: 1, puzzle: { ...p0, [c.field]: rev } as never, input_log: { run: "1|0||0|" }, start_tick: 0, length_ticks: 600 });
   const demoBefore = c.type === "clayshoot" ? 10 : c.type === "whack" ? 4 : c.before("normal");
-  ok(acceptIntroDemo(c.type, demo(demoBefore)) !== null, `${T}: a demo recorded on ${c.field} ${demoBefore} still plays`);
+  if (c.type === "clayshoot" || c.type === "whack") ok(acceptIntroDemo(c.type, demo(demoBefore)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${demoBefore} or ${c.rev} stays stopped`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
+  else ok(acceptIntroDemo(c.type, demo(demoBefore)) !== null, `${T}: a demo recorded on ${c.field} ${demoBefore} still plays`);
   ok(acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
 
   /* 6. The words */

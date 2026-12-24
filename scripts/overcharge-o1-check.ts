@@ -332,7 +332,7 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     ok(acceptIntroDemo(c.type, demo(c.before("normal"))) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} or ${c.rev} stays stopped`);
     ok(acceptIntroDemo(c.type, demo(c.since.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.since.rev} plays`);
   } else {
-    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) !== null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} still plays`);
+    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} or ${c.rev} stays stopped`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
     ok(acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
   }
 

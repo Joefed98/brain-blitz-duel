@@ -137,61 +137,27 @@ If Thirteen ever returns it first needs a stamp without the window: the smallest
 
 ## The five older checks
 
-They failed on the base branch because they expected older stamps to be dealt today. Joe approved lines that only pin a deal or name a stamp (24 December 2026). Those are made. Each game has exactly one pin that deals its Overcharge stamp at every level.
+They failed on the base branch because they expected older stamps to be dealt today. Joe approved two sets of lines on 24 December 2026: lines that only pin a deal or name a stamp, and the old-demo lines. Both are made, and all five checks pass.
 
-| Check | Failing before | Failing now | What is left |
-|---|---|---|---|
-| `overcharge-o1-check` | 32 of 491 | 4 of 490 | the old-demo line for Blockzone, Hover, Fission, Wavefront |
-| `overcharge-o2-check` | 8 of 406 | 1 of 406 | the old-demo line for Spacewalk |
-| `overcharge-o3-check` | 7 of 504 | 1 of 505 | the old-demo line for Coral Pop |
-| `overcharge-o4-check` | 51 of 710 | 2 of 701 | the old-demo line for Pull!, Bonk |
-| `highrise-overcharge-check` | 7 of 100 | 1 of 100 | the old-demo line |
+| Check | Failing before | Now |
+|---|---|---|
+| `overcharge-o1-check` | 32 of 491 | passes |
+| `overcharge-o2-check` | 8 of 406 | passes |
+| `overcharge-o3-check` | 7 of 504 | passes |
+| `overcharge-o4-check` | 51 of 710 | passes |
+| `highrise-overcharge-check` | 7 of 100 | passes |
 
-No assertion was removed. The totals of o1 and o4 moved because some lines run only for a bot run that scores inside the window, and the runs now play the older deals. The scoring and Undo lines that failed in `overcharge-o4-check` (Mahjong, Pull!, Bonk) pass on the right deals, so the older stamps score as before.
+Every place that had an assertion still has one. The old-demo lines said that an intro demo recorded on an older stamp "still plays". The intro accepts only a demo on today's stamp for these games, so they now say that the older demos stay stopped.
 
-### Waiting for Joe's yes: the old-demo lines
-
-These say that an intro demo recorded before Overcharge "still plays". The intro now accepts only a demo on today's stamp, so the line has to say the opposite. That is more than a pin or a name, so it is not made. With these lines all five checks pass (tried in temporary copies).
-
-**scripts/overcharge-o1-check.ts L335**
+`overcharge-o2-check` is not changed on this branch. The batch (`096165ac2`) fixed Spacewalk at the same time with the file's own `later` line, which pins the older deal, names crossRev 18 and says that the older demos stop:
 
 ```diff
--    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) !== null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} still plays`);
-+    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} or ${c.rev} stays stopped`);
++    later: { pin: "crossPreRedesign", rev: 18, demos: false }, // Changed under Joe's rule of 24 Dec 2026 (crossRev 18 is dealt, on its own rules; had no later stamp)
 ```
 
-**scripts/overcharge-o2-check.ts L300**
+The scoring and Undo lines that failed in `overcharge-o4-check` (Mahjong, Pull!, Bonk) pass on the right deals, so the older stamps score as before.
 
-```diff
--  ok((acceptIntroDemo(c.type, demo(c.before("normal"))) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${c.before("normal")} ${demosPlay ? "still plays" : `stops (${c.field} ${c.later?.rev} accepts only its own)`}`);
-+  const oldPlays = demosPlay && LIVE_REV[c.type] === undefined;
-+  for (const rev of [c.before("normal"), c.rev]) ok((acceptIntroDemo(c.type, demo(rev)) !== null) === oldPlays, `${T}: a demo recorded on ${c.field} ${rev} ${oldPlays ? "still plays" : `stops (${c.field} ${LIVE_REV[c.type] ?? c.later?.rev} accepts only its own)`}`);
-```
-
-**scripts/overcharge-o3-check.ts L322**
-
-```diff
--    ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
-+    if (c.type === "bubble") ok(acceptIntroDemo(c.type, demo(c.before)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before} or ${c.rev} no longer plays`);
-+    else ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
-```
-
-**scripts/overcharge-o4-check.ts L433**
-
-```diff
--  ok(acceptIntroDemo(c.type, demo(demoBefore)) !== null, `${T}: a demo recorded on ${c.field} ${demoBefore} still plays`);
-+  if (c.type === "clayshoot" || c.type === "whack") ok(acceptIntroDemo(c.type, demo(demoBefore)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${demoBefore} or ${c.rev} stays stopped`);
-+  else ok(acceptIntroDemo(c.type, demo(demoBefore)) !== null, `${T}: a demo recorded on ${c.field} ${demoBefore} still plays`);
-```
-
-**scripts/highrise-overcharge-check.ts L153**
-
-```diff
--ok(demoRevAccepted("skyline", 12) && demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 12 (the live one, on its own stamp, with no window) or 13 plays");
-+ok(demoRevAccepted("skyline", SKYLINE_REV_PAIRS) && !demoRevAccepted("skyline", 12) && !demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 15 plays; one on 12 or 13 stays stopped");
-```
-
-### Made: before and after
+### Before and after
 
 **scripts/overcharge-o1-check.ts**
 
@@ -215,33 +181,11 @@ These say that an intro demo recorded before Overcharge "still plays". The intro
 +  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (LIVE_REV[c.type] ?? c.since?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${LIVE_REV[c.type] ?? c.since?.rev ?? c.rev}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
 +  ok(new RegExp(`${c.field}=${LIVE_REV[c.type] ?? c.since?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
 
-# line 329
+# line 328
+-    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) !== null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} still plays`);
 -    ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
++    ok(acceptIntroDemo(c.type, demo(c.before("normal"))) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} or ${c.rev} stays stopped`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
 +    ok(acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
-```
-
-**scripts/overcharge-o2-check.ts**
-
-```diff
-# line 33
--import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
-+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): setDealPin
-
-# line 47
-+// Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): rooms deal crossRev 18 now, so the Overcharge stamp's own era is pinned.
-+setDealPin("crossPreRedesign", true); // crossRev 15
-+/** The stamp rooms deal today, for a game without a `later` line (it has its own check). */
-+const LIVE_REV: Partial<Record<string, number>> = { cross: 18 };
-
-# line 203
--  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.later?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.later?.rev ?? c.rev}`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
--  ok(new RegExp(`${c.field}=${c.later?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
-+  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (LIVE_REV[c.type] ?? c.later?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${LIVE_REV[c.type] ?? c.later?.rev ?? c.rev}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
-+  ok(new RegExp(`${c.field}=${LIVE_REV[c.type] ?? c.later?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (c.rev → c.later?.rev ?? c.rev)
-
-# line 297
--  ok((acceptIntroDemo(c.type, demo(c.rev)) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${c.rev} ${demosPlay ? "plays" : "stops"}`);
-+  ok((acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null) === demosPlay, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} ${demosPlay ? "plays" : "stops"}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
 ```
 
 **scripts/overcharge-o3-check.ts**
@@ -255,8 +199,11 @@ These say that an intro demo recorded before Overcharge "still plays". The intro
 -  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.after?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.after?.rev ?? c.rev}`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
 +  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev)), `${T}: LIVE_BANDS lists ${c.field} ${c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev)}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16 // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
 
-# line 321
+# line 320
+-    ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
 -    ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
++    if (c.type === "bubble") ok(acceptIntroDemo(c.type, demo(c.before)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before} or ${c.rev} no longer plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
++    else ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
 +    ok(acceptIntroDemo(c.type, demo(c.type === "bubble" ? 16 : c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.type === "bubble" ? 16 : c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16
 ```
 
@@ -277,8 +224,11 @@ These say that an intro demo recorded before Overcharge "still plays". The intro
 +  if (band) ok(band.field === c.field && band.rev === (LIVE_REV[c.type] ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${LIVE_REV[c.type] ?? c.rev}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
 +  ok(new RegExp(`${c.field}=${LIVE_REV[c.type] ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
 
-# line 428
+# line 427
+-  ok(acceptIntroDemo(c.type, demo(demoBefore)) !== null, `${T}: a demo recorded on ${c.field} ${demoBefore} still plays`);
 -  ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
++  if (c.type === "clayshoot" || c.type === "whack") ok(acceptIntroDemo(c.type, demo(demoBefore)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${demoBefore} or ${c.rev} stays stopped`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
++  else ok(acceptIntroDemo(c.type, demo(demoBefore)) !== null, `${T}: a demo recorded on ${c.field} ${demoBefore} still plays`);
 +  ok(acceptIntroDemo(c.type, demo(LIVE_REV[c.type] ?? c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${LIVE_REV[c.type] ?? c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): LIVE_REV
 ```
 
@@ -300,4 +250,8 @@ These say that an intro demo recorded before Overcharge "still plays". The intro
 -ok(/skylineRev=13\b/.test(PRACTICE_STAMPS.skyline ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.skyline})`);
 +ok(LIVE_BANDS.skyline!.rev === SKYLINE_REV_PAIRS && LIVE_BANDS.skyline!.std?.rev === SKYLINE_REV_PAIRS, "LIVE_BANDS lists skylineRev 15 and its spec"); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
 +ok(/skylineRev=15\b/.test(PRACTICE_STAMPS.skyline ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.skyline})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
+
+# line 151
+-ok(demoRevAccepted("skyline", 12) && demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 12 (the live one, on its own stamp, with no window) or 13 plays");
++ok(demoRevAccepted("skyline", SKYLINE_REV_PAIRS) && !demoRevAccepted("skyline", 12) && !demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 15 plays; one on 12 or 13 stays stopped"); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
 ```
