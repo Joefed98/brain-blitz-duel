@@ -18,6 +18,7 @@ import {
 } from "@/lib/data/seasons.server";
 import type { Db } from "@/lib/data/db.server";
 import { readProfile } from "@/lib/data/profiles.server";
+import { payOwedRewards, SEASON_KINDS } from "@/lib/economy/owedRewards.server";
 
 import { FIRST_PLACEMENT_MATCHES, placementLabel, placementReveal } from "./rules";
 import type { CurrentSeason, MySeasons, SeasonHistoryEntry } from "./types";
@@ -72,6 +73,8 @@ export function shapeSeasonView(raw: unknown): { current: CurrentSeason | null; 
 
 /** The account's seasons (a guest: account false). */
 export async function mySeasons(client: Db, userId: string, nowMs: number = Date.now()): Promise<MySeasons> {
+  // A match's note that failed is made before the season is read, so it is counted (owedRewards.server.ts).
+  await payOwedRewards(client, { userId, kinds: SEASON_KINDS });
   const profile = await readProfile(client, userId);
   if (profile.error) throw new Error(`seasons: ${profile.error.message}`);
   if (!profile.data || profile.data.deletion_requested_at !== null) return { account: false };
