@@ -429,7 +429,9 @@ const rolledBy = (s: Ar3State) => [1, 2, 3, 4, 5].map((k) => rlLane(s.x / 256 - 
 export const RL_BURST: readonly (readonly [number, number, number, number])[] = [
   [-150, 96, -1.4, 420], [118, 118, 1.1, 460], [-96, 134, 0.9, 540], [168, 84, -1.2, 580], [-34, 150, -0.8, 660], [72, 142, 1.5, 740], [-176, 70, 1.2, 800], [134, 100, -0.9, 900], [-70, 118, -1.5, 980], [22, 128, 1.0, 1060],
 ];
-const TICKET_STAGES = 6;
+// The fifth painted pose is the pile. The sixth has a loose tail over the cabinet edge.
+const TICKET_STAGES = 5;
+export const RL_GATE_SCALE = 325 / 280;
 
 function drawTickets(ctx: Ctx, img: CanvasImageSource | null, f: RlFrame, t: number): void {
   if (!img) return;
@@ -478,7 +480,10 @@ function drawGate(ctx: Ctx, img: CanvasImageSource | null, f: RlFrame, t: number
   ctx.beginPath();
   ctx.rect(0, 0, f.w, foot + 1.5 * f.k);
   ctx.clip();
-  kitDraw(ctx, img, p, f.x, f.y + p[7] * (1 - up) * f.k, f.k);
+  const centre = f.x + 195 * f.k;
+  ctx.translate(centre, 0);
+  ctx.scale(RL_GATE_SCALE, 1);
+  kitDraw(ctx, img, p, f.x - centre, f.y + p[7] * (1 - up) * f.k, f.k);
   ctx.restore();
 }
 
@@ -602,6 +607,11 @@ export function drawRingerLook(ctx: Ctx, state: ArState, size: Size, view: R3Vie
   AR3_LANES.forEach((_, i) => {
     const a = ar3LaneLit(s.r3, i, s.tick) ? 1 - (lost ? ramp(fin.t, 150, 500) : 0) : 0;
     still(ctx, img, f, i ? "stripr" : "stripl", a);
+    if (a > 0) {
+      const lane = AR3_LANES[i]!;
+      const mid = rlAt(f, rlLane((lane.x0 + lane.x1) / 2, (AR3_LANE_Y0 + AR3_LANE_Y1) / 2));
+      lightAt(ctx, mid.x, mid.y, 48 * f.k, "50,220,255", 0.24 * a, 68 * f.k);
+    }
   });
   // a pocket that has taken a ball stays lit
   for (const side of [-1, 1]) still2(ctx, img, f, side > 0 ? "pockr" : "pockl", rlPocketLit(s, side, now));

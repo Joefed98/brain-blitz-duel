@@ -10,6 +10,8 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
 import { scoreSize, storedCounts, useArrival, type Arrival } from "./arrive";
 
+import "./ringer-box.css";
+
 const W = 318;
 const H = 330;
 const INK = "#8a1a12";
@@ -107,13 +109,13 @@ export function RingerBox() {
           <Star size={48} fill={INK} ring />
         </div>
         <span style={{ ...at(76, 9, 1.5, 80), background: "#a3300f" }} />
-        <strong style={{ ...at(80, 10, 148, 78), ...middle, color: INK, fontWeight: 800, fontSize: scoreSize(box.score.text, 66, 22), lineHeight: 1, fontVariantNumeric: "tabular-nums", textShadow: "0 1px 0 rgba(255,240,180,0.8)" }}>{box.score.text}</strong>
+        <strong style={{ ...at(80, 10, 148, 78), ...middle, color: INK, fontStretch: "80%", fontWeight: 800, fontSize: scoreSize(box.score.text, 66, 22), lineHeight: 1, fontVariantNumeric: "tabular-nums", textShadow: "0 1px 0 rgba(255,240,180,0.8)" }}>{box.score.text}</strong>
       </Ticket>
       <Ticket name="two" x={66} y={117} w={246} h={96} turn={-3.6}>
         <div style={{ ...at(16, 9, 214, 78), display: "flex" }}>
           {parts.map((part, i) => (
             <div key={part.name} style={{ flex: 1, minWidth: 0, borderLeft: i ? "1.5px solid #a3300f" : undefined, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, textAlign: "center" }}>
-              <span style={{ fontSize: 30, lineHeight: 1, minHeight: 30, fontWeight: 800, color: INK, fontVariantNumeric: "tabular-nums" }}>{part.text}</span>
+              <span style={{ fontStretch: "80%", fontSize: 30, lineHeight: 1, minHeight: 30, fontWeight: 800, color: INK, fontVariantNumeric: "tabular-nums" }}>{part.text}</span>
               <span style={{ fontSize: 14, lineHeight: 1.05, padding: parts.length > 2 ? "0 8px" : undefined }}>{part.name}</span>
             </div>
           ))}
