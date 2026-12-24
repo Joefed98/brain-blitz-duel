@@ -279,6 +279,8 @@ The call that stores a match (step 3) is built and off. **What a live game still
 - the deal: a room, practice or ranked format that deals the stamp;
 - the screens: the wait, the match, a player away, the reveal, and a replay that plays a live record. Today's reveal and
   replay read a Rally answer as a solo log, so they need the live case;
+  the reveal also says why when the winner was given the higher score;
+- making a challenge from a round's result: a live round must be refused, since nobody can play a match alone;
 - who meets whom in a room of more than two, and tickets for the others to watch;
 - the room's own rules for a quiet player: today's would mark a no-show as quiet, which is right, but it hasn't been tried;
 - tries on two real phones, then on Cloudflare itself.
