@@ -41,6 +41,7 @@ import { eachEased, FAMILY_HOLD_MAX_MS, familyHoldUntil, FINISH_MS, finishCueFor
 import { perfectMomentName } from "@/lib/words/moments";
 import { SOUND_MANIFEST } from "./manifest";
 import { puzzleInfo } from "@/lib/duel/catalogue";
+import { roundEndArmed } from "@/lib/roundEnd/run";
 import { soundCue } from "./soundCues";
 
 export type SignatureTier = "solve" | "fast";
@@ -238,6 +239,8 @@ function liveGameOnScreen(): boolean {
 export function signatureArcadeRunOver(state: object): void {
   const game = active;
   if (!game || !game.arcade || demoHushed() || !liveGameOnScreen()) return;
+  // A game with its own registered finish ends with that instead (lib/roundEnd/).
+  if (roundEndArmed(game.type)) return;
   const tier = signatureTierForArcadeRun(game.type, state, game.runMs);
   if (!tier) return;
   const at = Date.now();

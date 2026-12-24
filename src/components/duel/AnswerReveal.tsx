@@ -656,7 +656,7 @@ const REVEAL_SHOWS_PARTS: ReadonlySet<string> = new Set<string>();
  * pairs", stage 12's shared finish, 4 Dec 2026: never "Not solved" or "Partly solved"); "Round played" should a game's
  * figure fail (puzzle-finish-check proves every puzzle has one).
  */
-function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string, achieved?: Achieved | null): string {
+export function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string, achieved?: Achieved | null): string {
   if (type && FINISH_ONLY_TYPES.has(type)) return score === null ? "Scoring…" : "Finished";
   if (score === null && !correct) return "Scoring…";
   if (correct) {

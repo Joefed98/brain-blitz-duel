@@ -57,6 +57,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still: a shot bouncing off the wall into a matching group. */
 function IntroExample() {
@@ -242,7 +243,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (bubbleGame.isOver(state.current) && !submitted.current) {
         // Stage 12 F5 (5 Dec 2026): a standard run (bubbleRev 11+) holds for the finish plaque, its answer the draft
         // meanwhile (display only); older runs as before.
-        if (deadAt.current === null) plaqueHold = Math.max(state.current.dead ? ARCADE_CRASH_FREEZE_MS : 0, bubbleShowsFinish(state.current) ? finishPlaqueHoldMs("bubble") : 0);
+        if (deadAt.current === null) plaqueHold = holdRoundEnd(state.current, Math.max(state.current.dead ? ARCADE_CRASH_FREEZE_MS : 0, bubbleShowsFinish(state.current) ? finishPlaqueHoldMs("bubble") : 0));
         const hold = plaqueHold;
         if (hold <= 0) finish();
         else if (deadAt.current === null) {
