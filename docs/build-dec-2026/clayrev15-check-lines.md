@@ -1,8 +1,7 @@
-# Pull! `clayRev 15`: the check lines and the fixture that need Joe's yes
+# Pull! `clayRev 15`: the check lines and the fixture row that changed
 
-Written 24 Dec 2026. Nothing here is changed on the branch: until it is, `clayshoot-agreed-check` and `speed-demos-check` fail
-because rooms deal clayRev 15, and `deal-identity-check` fails one line more than its base. Every line was tried on a throwaway copy: clayshoot-agreed-check then passes 6,308 checks (200 on
-60 of 60 deals at every level) and speed-demos-check 54 of 54. No limit moves; only the stamp and the body it is measured with.
+Approved 24 Dec 2026 (Joe has delegated check lines to his adviser) and made the same day. No limit moves and no assertion goes;
+only the stamp and the body it is measured with.
 
 ## `scripts/clayshoot-agreed-check.ts`
 
@@ -25,8 +24,9 @@ because rooms deal clayRev 15, and `deal-identity-check` fails one line more tha
 | 100 | `CLAY_REV_AGREED === 14, "the rules' stamps are 8, 9 and 14"` | `CLAY_REV_BODY === 15, "the rules' stamps are 8, 9 and 15"` |
 | 114 | `whackRev 8, tenRev 9 and clayRev 14, each` | `whackRev 8, tenRev 9 and clayRev 15, each` |
 
-With them, `src/lib/duel/introDemo.functions.ts:366`: `p.clayRev !== CLAY_REV_AGREED` becomes `p.clayRev !== CLAY_REV_BODY` (and its
-import). Until then the intro keeps playing the clayRev 14 demo, with the smaller clays.
+With them, `src/lib/duel/introDemo.functions.ts:366` (and its import): `p.clayRev !== CLAY_REV_AGREED` is now
+`p.clayRev !== CLAY_REV_BODY`. The demo saved in the app today is on clayRev 14, so Pull!'s intro shows its still picture until
+the new row is saved ("Save intro demos", run by hand).
 
 ## `scripts/deal-identity-lib.ts`
 
@@ -37,7 +37,7 @@ import). Until then the intro keeps playing the clayRev 14 demo, with the smalle
 The new pin is newer than the check's recording, like the others in that list. With it the check fails the same 88 lines as the
 base branch, none of them this change's; without it, 89.
 
-## `scripts/fixtures/speed-demos.json`, Pull!'s row only (`bun scripts/speed-demos-record.ts`)
+## `scripts/fixtures/speed-demos.json`, Pull!'s row only
 
 | | Before | After |
 | --- | --- | --- |
@@ -45,4 +45,5 @@ base branch, none of them this change's; without it, 89.
 | `input_log.run` | `2107625504\|199\|90:11:312:329:0:0,318:11:268:336...` | `2107625504\|199\|90:11:314:329:0:0,318:11:270:336...` |
 | `proof.clayshoot` | 199, elite | 199, elite |
 
-Bonk's and Tenfall's rows stay byte for byte. The saved demo itself is written later by the "Save intro demos" step, as before.
+Only Pull!'s run was recorded and put in place of its old row, because the check asks for one row a game; every other byte of the
+file is as it was.

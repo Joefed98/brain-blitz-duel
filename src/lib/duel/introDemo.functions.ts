@@ -13,7 +13,7 @@ import { FLIP_REV_CAVE } from "@/lib/arcade/flipCave";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
 import { INK_REV_FLEX } from "@/lib/arcade/inkBridge";
-import { CLAY_REV_AGREED } from "@/lib/arcade/clayShoot";
+import { CLAY_REV_BODY } from "@/lib/arcade/clayShoot";
 import { WHACK_REV_AGREED } from "@/lib/arcade/whack";
 import { fillominoEverySizeGiven } from "./regionsSizes";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
@@ -363,7 +363,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
     if (p.type === "reaction" && p.tapRev !== TAP_REV_FLASH_GALLERY) return null;
     if (p.type === "numhunt" && (p.layoutRev !== ASCEND_LAYOUT_REV || (p.ascendRev !== 1 && p.ascendRev !== 2))) return null;
     if (p.type === "chain" && (p.chainClockRev !== 1 || !chainDemoCompatible(p))) return null;
-    if (p.type === "clayshoot" && p.clayRev !== CLAY_REV_AGREED) return null;
+    if (p.type === "clayshoot" && p.clayRev !== CLAY_REV_BODY) return null;
     if (p.type === "whack" && p.whackRev !== WHACK_REV_AGREED) return null;
     if (p.type === "tendrop" && p.tenRev !== TEN_DROP_STREAM_REV) return null;
   }
