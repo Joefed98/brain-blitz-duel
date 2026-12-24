@@ -54,12 +54,11 @@ const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b
 // 1. The HUD list, proved against the renderers.
 check(sameSet(HUD_SHOWS_SCORE, new Set(["flip", "fivehands"])), "the HUD-shows-score games are Roofbound and Five Hands"); // Gemstone's December 2026 look moved its score to the header (was "matchup" too); // pinRev 11, 22 Dec 2026: Pinball's HUD shows its objectives, not its points (was "pinball" too)
 const matchup = read("src/lib/arcade/matchup.renderer.ts");
-check(/drawHudPill\(ctx, 8, SIX_HUD_Y, "Score", String\(matchupStdScore\(state\)\)\)/.test(matchup), "Gemstone's HUD draws its Score pill");
+check((matchup.match(/if \(state\.queue16\) return drawCut\(ctx, state, size/g) ?? []).length === 2 && !/["'`]Score["'`]/.test(read("src/lib/arcade/matchupCut.renderer.ts")), "Gemstone's December 2026 look (matchupRev 16) draws no Score pill: the header shows it");
 check(/left:\s*\[\{\s*label:\s*"SCORE",\s*value:\s*String\(flipGame\.score\(state\)\)/.test(read("src/lib/arcade/flipArt.renderer.ts")), "Roofbound's HUD draws SCORE");
 check(/drawChip\(ctx, 10, 9, "POINTS"/.test(read("src/lib/arcade/cards/fiveHands.renderer.ts")), "Five Hands' HUD draws POINTS");
 check(/retroHud\(ctx, PIN_WORLD_W, \{ text: state\.points\./.test(read("src/lib/arcade/pinball.renderer.ts")), "Pinball's HUD draws its points as the main count");
 const allowedScoreHud = new Set([
-  "matchup.renderer.ts",
   "flipArt.renderer.ts",
   "cards/fiveHands.renderer.ts",
   "cards/pokerSquares.renderer.ts", // retired to practice

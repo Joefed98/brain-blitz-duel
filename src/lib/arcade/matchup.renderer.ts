@@ -1335,7 +1335,6 @@ function drawSixHudOver(ctx: CanvasRenderingContext2D, state: MatchupState, size
   if (state.six) {
     drawSixGoalsPanel(ctx, state, size);
     if (!hudInWorld()) return;
-    if (state.queue16) return strategyStats(ctx, size.width, [["Score", String(matchupStdScore(state))], ...statsV16(state)]);
     strategyStats(ctx, size.width, [
       ["Score", String(matchupStdScore(state))],
       ["Ice", String(state.ice?.filter(Boolean).length ?? 0)],
