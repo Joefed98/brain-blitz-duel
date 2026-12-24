@@ -9,11 +9,12 @@
   background: var(--look-screen, #152137); /* design-lint-ignore: game art (the signed background) */
   transition: filter 600ms ease-out;
 }
-/* The home bar's own strip still ends in the screen edge's colour, each row within 2 of the next; nothing without one. */
+/* The home bar's own strip still ends in the screen edge's colour, each row within 2 of the next (a light background takes a longer
+   fade, --look-foot); nothing without one. */
 [data-puzzle-play]:has([data-look]) > .screen-background::after {
   background:
     linear-gradient(to bottom, var(--screen-edge) env(safe-area-inset-top, 0px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) * 2.6) no-repeat,
-    linear-gradient(to top, var(--screen-edge), transparent) bottom / 100% calc(env(safe-area-inset-bottom, 0px) * 1.5) no-repeat;
+    linear-gradient(to top, var(--screen-edge) 1px, transparent) 0 calc(100% + 1px) / 100% calc(env(safe-area-inset-bottom, 0px) * var(--look-foot, 1.5) + 1px) no-repeat;
 }
 [data-puzzle-play]:has([data-look]) > .screen-background::before {
   display: none;

@@ -16,3 +16,4 @@ Built 24 Dec 2026. Compared by eye with crops of the signed sheets at 375x667 an
 7. **Crossing count over its number.** Never drawn: it turns soft red, and a drag about to cross underlines the count it would make
    (both as before).
 8. **Old deals without regions.** One tile colour (the blue) and "Path 11 / 25" in the count's place; no picture exists for them.
+9. **Phones with a home bar.** Never drawn: the hills fade to the black behind the app at the foot, as every puzzle must.

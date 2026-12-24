@@ -5,6 +5,7 @@
  * Every length hangs on --u, one 382nd of the board (src/puzzles/logicC/TrailBoard.tsx).
  */
 [data-puzzle-play]:has([data-look][data-look="trail"]) > .screen-background {
+  --look-foot: 2.5;
   filter: none;
   background: #3c3c60 url("@/assets/looks-dec24/trail-hills.svg") 0 calc(env(safe-area-inset-top, 0px) + 52px) / 100% calc(100% - env(safe-area-inset-top, 0px) - 52px) no-repeat; /* design-lint-ignore: game art */
 }

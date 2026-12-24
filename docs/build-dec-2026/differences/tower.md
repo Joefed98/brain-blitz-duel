@@ -18,3 +18,4 @@ Built 24 Dec 2026. Compared by eye with crops of the signed sheets at 375x667 an
    than in the half-counted picture.
 8. **Wood grain.** Drawn from a different random grain; the beam's rows of colour are within a few steps of the picture's.
 9. **Three-post deals (old rounds).** Wider posts and rings on the same beam; no picture exists for them.
+10. **Phones with a home bar.** Never drawn: the ground under the beam fades to the black behind the app, as every puzzle must.

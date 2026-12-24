@@ -51,6 +51,8 @@ await Promise.all(
       failed++;
       console.log(`page error ${w}x${h}: ${String(e).split("\n")[0]}`);
     });
+    // --bar: with a 47 px notch and a 34 px home bar, as bottom-clearance-check draws them.
+    if (args.includes("--bar")) await (await ctx.newCDPSession(page)).send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top: 47, bottom: 34, left: 0, right: 0 } } as never);
     await page.goto(`${origin}/looks-c.html`, { waitUntil: "load", timeout: 120_000 });
     await page.waitForSelector("body[data-ready]", { timeout: 120_000 });
     for (const scene of scenes.filter((s) => !only.length || only.some((o) => s.name.startsWith(o)))) {

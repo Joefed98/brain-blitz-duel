@@ -15,4 +15,5 @@ Built 24 Dec 2026. Compared by eye with crops of the signed sheets at 375x667 an
 7. **Shelf.** One even light under each flask; the picture's shelf is a little darker between flasks.
 8. **Out of pours.** Never drawn: the count turns amber and says "Out of pours", and Undo turns gold while it can still help. The
    pour limit itself is not on the play screen, as in the picture; the desktop's side panel still shows it.
-9. **Old deals.** A hidden layer keeps its grey stripes and "?"; no picture exists for them.
+9. **Phones with a home bar.** Never drawn: the lowest strip fades to the black behind the app, as every puzzle must.
+10. **Old deals.** A hidden layer keeps its grey stripes and "?"; no picture exists for them.

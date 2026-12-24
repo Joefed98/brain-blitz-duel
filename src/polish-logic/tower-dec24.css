@@ -22,6 +22,7 @@
   --tw-ring-12: #73c858; /* design-lint-ignore: game art */
 }
 [data-puzzle-play]:has([data-look][data-look="tower"]) > .screen-background {
+  --look-foot: 4.5;
   background: linear-gradient(180deg, #885573 calc(env(safe-area-inset-top, 0px) + 52px), #d9a180 69.6%, #fec587); /* design-lint-ignore: game art */
 }
 /* The beam runs from one side of the screen to the other: the play space takes the column's 4 px at each side. */
