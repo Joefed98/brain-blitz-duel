@@ -232,7 +232,7 @@ Cloudflare rounds each overage up to the next million.
 
 A room of 16 playing two-player matches is eight objects, so eight times the first column. Sixteen on one field sends every
 phone every input. That is about 530 messages a second out: free, but its processor time must be measured before we promise it.
-Racing would be the first game to need that.
+Racing would be the first game to need that. (Built and measured since, in section 12: 156 a second.)
 
 ## 4. The prototype: Rally live
 
@@ -384,8 +384,8 @@ and someone watching. Both phones, the server and the replay must agree every ti
 its `.client.ts` are the example, with the numbers as options.
 
 **The Worker's size.** Every game goes into the one Worker, and Wave 0's `live-bundle-check` holds it to 60 source files and
-100 KiB zipped. With all five games of 24 December it is at 55 and 78.5, so keep a game's drawing and gestures out of what its
-sim imports. A sixth game will probably need Joe's yes to a higher limit.
+100 KiB zipped. With all five games of 24 December, a whole room's match and the show channel it is at 65 files, over the limit, so
+Joe's yes is needed before they are merged together (section 14). Keep a game's drawing and gestures out of what its sim imports.
 
 ## 10. Cheating in ranked
 
@@ -444,7 +444,7 @@ at play.
 
 ## 11. When the server goes up: Joe's steps
 
-**None of this is done, and nothing needs it yet.** In order, with every switch still off until step 9. The dashboard paths are from
+**None of this is done, and nothing needs it yet.** In order, with every switch still off until step 10. The dashboard paths are from
 Cloudflare's documentation, read on 24 December 2026.
 
 1. **The plan.** In the Cloudflare dashboard open **Workers & Pages → Plans** and check it says **Workers Paid** ($5 a month). The app
@@ -475,9 +475,12 @@ Cloudflare's documentation, read on 24 December 2026.
    `joulz.uk/live/*`, **Add route**. The app keeps every other address.
 8. **Look.** `https://joulz.uk/live/health` should say `ok`, and `https://joulz.uk/live/field/supported` should list the games with
    `"on":false`. Open the app and check it is as before.
-9. **Switching on is a separate yes.** A session changes three settings for you to deploy: `LIVE_FIELD_ENABLED` in the app (deployed
+9. **Before the app is next deployed**, the new database file (`20261224170000_party_last_round.sql`) goes up with the others. It
+   changes no answer until a party room exists.
+10. **Switching on is a separate yes.** A session changes three settings for you to deploy: `LIVE_FIELD_ENABLED` in the app (deployed
    first, so the address is there), then `APP_SETTLE_URL` (`https://joulz.uk/api/live/settle`) and `LIVE_FIELD: "on"` in
-   `workers/live/wrangler.jsonc`.
+   `workers/live/wrangler.jsonc`. A whole room's match and the show channel each have a pair of their own, for later:
+   `LIVE_CROWD_ENABLED` with `LIVE_CROWD`, and `SHOW_CHANNEL_ENABLED` with `LIVE_SHOW`.
 
 **To undo it:** delete the route in step 7. No phone can then reach the live server, and the app is untouched.
 
@@ -578,26 +581,32 @@ rated or tournament room. The object drops what the app's view doesn't allow, wh
 
 ### What a 45-minute show costs
 
-Sixteen phones and a TV, twelve rounds. At most, and past what the $5 plan includes:
+A TV and twelve rounds, every one an arcade game with live scores, which is the most there can be. Counted by `live-show-check`,
+which runs the real server, TV and phone code through a whole show on a simulated clock. The money is what Cloudflare would
+charge past what the $5 plan includes, with the object awake the whole time.
 
-| | Now, asking every 2 s | The show channel |
-|---|---|---|
-| Asks to the app | about 1,350, and more at each hand-over | about 400: one a change, and one each 30 s |
-| Database reads | about 7,000 | about 2,000 |
-| Messages in | 0 | about 7,000, billed as 350 requests |
-| Time the object is awake | 0 | 2,700 s, 338 GB-s |
-| **Cost** | about $0.0004, and the database's work | **about $0.0045** |
+| | 3 players | 8 players | 16 players | Today, any number |
+|---|---|---|---|---|
+| Asks to the app | 184 | 260 | 359 | about 1,350, and more at each hand-over |
+| Database reads, about five an ask | 900 | 1,300 | 1,800 | 6,750 |
+| Messages in, pings included | 4,100 | 10,400 | 20,400 | 0 |
+| Billed for them as | 207 requests | 521 | 1,022 | 0 |
+| **Cost, at most** | **$0.0042** | **$0.0043** | **$0.0044** | about $0.0004 |
 
-So 1,000 shows a month cost about $4.50 at most, nearly all of it for being awake. The plan's included time covers about 1,180
+So 1,000 shows a month cost about $4.40 at most, nearly all of it for being awake. The plan's included time covers about 1,180
 shows if nothing else uses it. A second TV in the room adds almost nothing.
+
+A change of phase reaches the TV about a quarter of a second after it happens. Today it takes up to two seconds.
 
 ### What a cheap TV must handle
 
 A browser in a television is often years old, short of memory, and slow. So:
 
 - **One connection and plain JSON.** Nothing newer than `WebSocket`, `JSON` and `setTimeout`.
-- **At most about five messages and 8 KB a second.** A view is about 4 KB for sixteen players and comes only when something has
-  changed. The object joins scores together, so sixteen players cost the TV no more messages than three.
+- **One message every two seconds on average, and never more than eight in one.** A view is 4.7 KB for sixteen players and comes
+  only when something has changed. The object joins scores together, so sixteen players cost the TV no more messages than three.
+- **During a room's match on one field, about ten messages and 3 KiB a second**: the race itself on its own connection, and how it
+  stands on this one (`live-show-worker-check`, sixteen runners).
 - **Nothing to work out.** Places, ties and names come ready. The one exception is a room's match on one field, where the TV runs
   the game to draw it (section 12): Hundred Metres takes well under a millisecond a tick here. A cheap TV is untested.
 - **It may fall behind.** Each view is whole and each score is the newest, so a TV that was busy skips to now.
@@ -610,7 +619,76 @@ A browser in a television is often years old, short of memory, and slow. So:
 2. It tries again after 1, 2, 4 and then every 8 seconds. From the first moment it also asks every 2 seconds as it does today, so the
    picture goes on. If the channel never works on that TV or network, it is today's TV.
 3. When it is back it gets the whole view first. There is nothing to catch up on. It joins the show where the show is.
-4. The object tells the phones at once: "no TV". They take their sounds back, and show what the TV would have, until it says
-   "TV" again. When the TV goes silent without closing, the object finds out after 25 seconds.
-5. If the object restarts, every connection drops and comes back the same way. It asks the app afresh. Nothing is stored in it that
+4. The object tells the phones at once: "no TV". They take their sounds back until it says "TV" again. What else they should show
+   while there is none is for the party screens; `readRoomTv` (`show/phoneShow.ts`) tells them. When the TV goes silent without
+   closing, the object finds out after 25 seconds.
+5. If the app stops answering the object, it lets the TV go after three tries, and the TV asks for itself.
+6. If the object restarts, every connection drops and comes back the same way. It asks the app afresh. Nothing is stored in it that
    the room doesn't have.
+
+### Where it is
+
+| | |
+|---|---|
+| The rules | `src/lib/live/show/host.ts` |
+| The object | `LiveShow` in `workers/live/src/rooms.ts`, at `/live/show/ws` |
+| The app's answer, tickets and receipts | `show/app.server.ts`, at `/api/live/show` |
+| The TV | `src/routes/tv.tsx`, and `show/tvFeed.ts`: scores, race, moments and reactions for the TV's screens to draw |
+| The phones | `show/phoneLine.ts` and `show/phoneShow.ts` |
+
+The TV draws the phase and the live scores from it today. **Moments, reactions and the race arrive and are kept, but nothing
+draws them yet**: that is the TV show's own work.
+
+## 14. The Worker's size
+
+Two limits are ours, set in `live-bundle-check` when the Worker held one judge: fewer than 60 source files, and 100 KiB
+gzipped. **Neither is Cloudflare's.** Theirs is 64 MiB before zipping and one second to start, on any plan.
+
+| | Files | Gzipped |
+|---|---|---|
+| This branch | 59 | 74.7 KiB |
+| With Puck Rush and Blockzone | 65 | 91.9 KiB |
+| Our limit | under 60 | 100 KiB |
+
+**This branch has no room for one more file.** Merging Puck Rush and Blockzone into it was tried in a scratch copy, and the check
+turns red.
+
+| | Raise our limit | A second Worker |
+|---|---|---|
+| Cloudflare's bill | Nothing | Nothing by itself: calls between Workers aren't billed as requests |
+| Work | Two lines | A second deploy, route, secret, set of switches and check |
+| What it buys | Room for about ten more games | Deploying one doesn't restart the other's matches |
+| What it costs later | The check catches a mistake a little later | Two things to deploy in step, for ever |
+
+**Recommended: raise the limit.** The other checks in that file stop what the limits were for: a package, a screen, a server
+file or a timer getting in. A second Worker is worth it once deploys interrupt matches often enough to notice. The show channel
+would be the first thing to move out.
+
+**Not changed. It needs Joe's yes** on these two lines of `scripts/live-bundle-check.ts`:
+
+```diff
+-check(files.length < 60, `${files.length} source files in its graph (budget 60)`);
++check(files.length < 100, `${files.length} source files in its graph (budget 100)`);
+```
+
+```diff
+-  check(bytes > 10_000 && gz < 100 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 100 KiB gzipped)`);
++  check(bytes > 10_000 && gz < 200 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 200 KiB gzipped)`);
+```
+
+## 15. Watching a room's last round
+
+Nobody may watch a room's last round until the winner is shown. **A party room's host may choose to show it.** Off by default, and
+off altogether while `PARTY_ROOMS_ON` (`src/config/partyRoomsConfig.ts`) is false: the server refuses a party room's settings, so
+no room is one.
+
+- **What a party room is**: two words stored with the room's other settings, `party:room` and, if its last round is shown,
+  `party:final`. A host makes the choice each time; it isn't carried to their next room.
+- **What opens**: the TV's live scores and its place at the room's match, the race strip, and Follow for players who have finished.
+  Racing's ghost cars stay off in every last round, as they are.
+- **What never does**: a rated or tournament room, whatever its settings say.
+- **Three places hold the rule**: the app (`src/lib/live/lastRound.ts`), the show channel through the app's answer, and the
+  database (`supabase/migrations/20261224170000_party_last_round.sql`), so an altered phone can't get round it.
+  `live-show-app-check` asks the old and new database rules the same questions, and only a party room's last round differs.
+
+There is no switch for it on any screen yet. The two-seat games' own tickets still keep the last round dark in every room.
