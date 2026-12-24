@@ -6,6 +6,7 @@
  * - `useFinishClock`: how far the round's finish has run, frame by frame, for a finish drawn as one function of time.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { flushSync } from "react-dom";
 
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
@@ -16,6 +17,23 @@ import "@/polish-number/looks.css";
 export interface SceneSize {
   width: number;
   height: number;
+}
+
+/**
+ * Reads an element's size at once, and again whenever it changes, in the frame that changes it (a phone settles its screen
+ * a frame or two after a round opens: scripts/first-paint-check.ts). Returns the stop.
+ */
+export function watchSize(el: HTMLElement, measure: () => void): () => void {
+  measure();
+  const now = () => flushSync(measure);
+  // The window's own change comes first in a frame, before anything reads the page; the observer has every other one.
+  window.addEventListener("resize", now);
+  const observer = new ResizeObserver(now);
+  observer.observe(el);
+  return () => {
+    window.removeEventListener("resize", now);
+    observer.disconnect();
+  };
 }
 
 /** An element's size, read before the first paint and kept up to date. */
@@ -29,10 +47,7 @@ export function useSceneSize<T extends HTMLElement>(first: SceneSize = { width: 
       const next = { width: el.clientWidth, height: el.clientHeight };
       if (next.width > 0 && next.height > 0) setSize((s) => (s.width === next.width && s.height === next.height ? s : next));
     };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    return watchSize(el, measure);
   }, []);
   return { ref, size };
 }

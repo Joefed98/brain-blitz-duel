@@ -8,12 +8,11 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useGoalProgress, useStageGoal } from "@/components/duel/GameFrame";
 import { PlayCount } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { soundCue } from "@/components/puzzles/numberPolish";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { BalanceFinish, BalanceRevealScene, BalanceScene, BalanceSky, balanceLayout, holeAt, weightAt, type HungWeight, type ScaleView } from "@/components/puzzles/number/balanceLook";
-import { inIntroDemo } from "@/components/puzzles/number/looks";
+import { inIntroDemo, useSceneSize } from "@/components/puzzles/number/looks";
 import { pegDistance, pegIsLeft, scalePegs } from "@/lib/duel/balance";
 import {
   balanceGroupPar,
@@ -56,20 +55,9 @@ function heavier(f: { left: number; right: number }): string {
   return f.left === f.right ? "Level" : f.left > f.right ? "Left heavier" : "Right heavier";
 }
 
-function useSize<T extends HTMLElement>() {
-  const ref = useRef<T | null>(null);
-  const [size, setSize] = useState({ width: 343, height: 440 });
-  useBeforePaint(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, size };
-}
+/** The scene is drawn once its room is known, never first at a stand-in size: it is the heaviest of the Number games to draw. */
+const UNMEASURED = { width: 0, height: 0 };
+const STAND_IN = { width: 343, height: 440 };
 
 export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "balance" }: PuzzleStageProps) {
   const data = puzzle as BalanceSharedPuzzle;
@@ -87,7 +75,9 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
   useNoTouchScroll(root);
-  const { ref: arena, size } = useSize<HTMLDivElement>();
+  const { ref: arena, size: room } = useSceneSize<HTMLDivElement>(UNMEASURED);
+  const measured = room.width > 0;
+  const size = measured ? room : STAND_IN;
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
@@ -192,8 +182,11 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
 
   if (inIntroDemo(stateKey)) return <BalanceDemoView {...{ data, g, scales, spots, hangs, picked, finish, note, secured, word, size, root, arena, tapWeight, tapNotch, tapEmpty, tapRack }} />;
 
+  // Nothing hung yet: the beams stand where they are drawn, so a phone settling its screen as the round opens never tips them.
+  const settled = reduced || !log;
+
   return (
-    <div ref={root} data-polish="balance" data-balance-shared="" data-number-look="" data-balance-look="" data-still={reduced ? "" : undefined} data-stage-column="3" className="flex min-h-0 w-full flex-1 flex-col" style={NO_SCROLL_STYLE}>
+    <div ref={root} data-polish="balance" data-balance-shared="" data-number-look="" data-balance-look="" data-still={settled ? "" : undefined} data-stage-column="3" className="flex min-h-0 w-full flex-1 flex-col" style={NO_SCROLL_STYLE}>
       <div ref={arena} data-game-arena="balance" style={{ "--arena-max": "none" } as CSSProperties}>
         <BalanceSky />
         <PlayCount size="large">
@@ -201,7 +194,7 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
           <span>Par {balanceGroupPar(group)}</span>
         </PlayCount>
         <span className="sr-only" role="status">{said}</span>
-        <BalanceScene key={g} layout={layout} views={views} tray={rack} picked={picked} dropped={dropped} still={reduced} />
+        {measured ? <BalanceScene key={g} layout={layout} views={views} tray={rack} picked={picked} dropped={dropped} still={settled} /> : null}
         {scales.map((scale, i) => {
           const f = forces[i]!;
           const at = layout.scales[i]!;
@@ -261,7 +254,7 @@ export function BalanceSharedReveal({ puzzle, myAnswer, myCorrect, myMsRemaining
   const marks: BoardMark[] = data.groups.map((_, i) => (i < run.secured ? "right" : run.spots[i]!.some(Boolean) ? "wrong" : "open"));
   const [index, setIndex] = useRevealBoard(marks);
   const [side, setSide] = useState<RevealSide>("solution");
-  const { ref, size } = useSize<HTMLDivElement>();
+  const { ref, size } = useSceneSize<HTMLDivElement>(STAND_IN);
   const group = data.groups[index]!;
   const scales = balanceGroupScales(data, index);
   const codes = data.solutions?.[index];

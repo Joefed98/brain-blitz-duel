@@ -32,7 +32,7 @@ import {
 import { useStageState } from "@/lib/duel/stageState";
 import { gameFx } from "@/lib/fx/kit";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
-import { inIntroDemo, useFinishClock } from "@/components/puzzles/number/looks";
+import { inIntroDemo, useFinishClock, watchSize } from "@/components/puzzles/number/looks";
 import { brickAt, Bricks, brickStates, PairPicture, pyramidScene, SceneOver, SceneUnder, Stone, Trays, zoomAt, type BrickState } from "@/components/puzzles/number/pyramidLook";
 import { Pyramid } from "./numberPyramid";
 import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -67,11 +67,7 @@ function useBox<T extends HTMLElement>(width: number, height: number) {
   useBeforePaint(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    measure();
-    return () => observer.disconnect();
+    return watchSize(el, () => setSize((s) => (s.width === el.clientWidth && s.height === el.clientHeight ? s : { width: el.clientWidth, height: el.clientHeight })));
   }, []);
   return [ref, size] as const;
 }

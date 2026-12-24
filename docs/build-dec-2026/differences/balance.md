@@ -22,3 +22,5 @@ Sheets: `docs/design/build-sheets-dec-2026/balance/`. Bars, beams, tray and feet
 7. **The parts' small loops** on the box are open rings; the picture's are half hidden behind the line.
 8. **Not in the pictures:** a wrong tap shakes and reddens the count for under a second. The pair number is not on the screen (nor
    in the picture): Normal's second pair opens with the letters A and B again.
+9. **On a small phone (375x667) a tipped beam lifts its raised "5" plate about 2 px under the bar** above it. The bar is drawn over the
+   plate, so the letter and the plate's number both stay whole. The picture has no beam tipped that far.

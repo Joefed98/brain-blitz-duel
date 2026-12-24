@@ -304,8 +304,15 @@ export const BalanceScene = memo(function BalanceScene({ layout, views, tray, pi
         const s = layout.slot(w);
         return <circle key={w} cx={s.x} cy={s.y} r={s.r - 1} fill="#22101c" fillOpacity="0.88" stroke="#9a6340" strokeOpacity="0.65" strokeWidth="1" />;
       })}
-      {views.map((view, i) => <ForceBar key={i} letter={LETTERS[i]!} view={view} y={layout.bars[i]!.y} h={layout.bars[i]!.h} k={k} cx={cx} />)}
-      {views.map((view, i) => <LookScale key={i} id={id} view={view} g={layout.scales[i]!} still={still} dropped={dropped} />)}
+      {/* From the foot up, each bar over its own scale: a plate raised by a tipped beam never covers the bar's letter, and a hung weight still lies over the next bar. */}
+      {views
+        .map((view, i) => (
+          <g key={i}>
+            <LookScale id={id} view={view} g={layout.scales[i]!} still={still} dropped={dropped} />
+            <ForceBar letter={LETTERS[i]!} view={view} y={layout.bars[i]!.y} h={layout.bars[i]!.h} k={k} cx={cx} />
+          </g>
+        ))
+        .reverse()}
       {tray.map((t, w) => {
         if (t.hung) return null;
         const s = layout.slot(w);

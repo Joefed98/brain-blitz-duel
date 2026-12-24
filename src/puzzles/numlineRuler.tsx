@@ -40,7 +40,7 @@ import { ballparkBands, ballparkItemValue } from "@/lib/duel/numberRedesign";
 import { BALLPARK_STD_BULLSEYE, BALLPARK_STD_FULL, BALLPARK_STD_ZERO } from "@/lib/duel/standard/number";
 import type { NumlinePuzzleData, NumlineStageData } from "@/lib/duel/types";
 import { BallparkDots, ballparkLayout, BallparkRuler, BallparkTitle } from "@/components/puzzles/number/ballparkLook";
-import { inIntroDemo, span, useFinishClock } from "@/components/puzzles/number/looks";
+import { inIntroDemo, span, useFinishClock, watchSize } from "@/components/puzzles/number/looks";
 import type { PuzzleStageProps } from "./types";
 import "@/polish-number/redesign.css";
 
@@ -166,11 +166,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   useBeforePaint(() => {
     const node = box.current;
     if (!node) return;
-    const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight });
-    const ro = new ResizeObserver(measure);
-    ro.observe(node);
-    measure();
-    return () => ro.disconnect();
+    return watchSize(node, () => setSize((s) => (s.width === node.clientWidth && s.height === node.clientHeight ? s : { width: node.clientWidth, height: node.clientHeight })));
   }, []);
 
   // Persist the start across a remount. Changing motion must never restart or shorten a live hold.
