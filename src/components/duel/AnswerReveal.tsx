@@ -506,6 +506,10 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     };
     let frame = 0;
     let fitted = "";
+    /** The boards last fitted: one that settles at another size of its own (Checkout's dartboard) is fitted again. */
+    let fittedBoards: readonly HTMLElement[] = [];
+    let watchBoards: () => void = () => undefined;
+    const sizes = () => `${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}:${fittedBoards.map((b) => `${b.offsetWidth}x${b.offsetHeight}`).join()}`;
     const fit = () => {
       frame = 0;
       const tray = trayRef.current;
@@ -604,6 +608,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
         // A board is never shrunk until its own lettering is too small to read (24 Dec 2026: Slider's tiles were 9 px and
         // Nucleus's ring 5 px): it stops where its smallest text is REVEAL_TEXT_MIN, as wide as the sides still allow, and
         // the reveal scrolls as it always did for a card too tall at half size.
+        if (lo < 1) apply(1); // the lettering at full size, not at the search's last try
         const readable = lo < 1 ? Math.min(1, REVEAL_TEXT_MIN / smallestText(boards)) : 0;
         if (lo < readable) {
           apply(readable);
@@ -618,7 +623,12 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
             }
           }
         }
-        const z = Math.abs(lo - 1) <= 0.02 ? 1 : lo;
+        // Within 2% of full size is full size, unless that runs past the sides (True Colours' last column, 24 Dec 2026).
+        let z = Math.abs(lo - 1) <= 0.02 ? 1 : lo;
+        if (z === 1 && lo < 1) {
+          apply(1);
+          if (!fits(true)) z = lo;
+        }
         for (const s of base) scaled.push({ el: s.el, transform: s.transform, origin: s.origin, margin: s.mb });
         apply(z);
         if (z > 1) root.dataset["grown"] = String(Math.round(z * 100) / 100);
@@ -626,11 +636,13 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
       }
       placeTray(boards);
       release();
-      fitted = `${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}`;
+      fittedBoards = boards;
+      watchBoards();
+      fitted = sizes();
     };
     fit();
     const later = () => {
-      if (`${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}` === fitted) return;
+      if (sizes() === fitted) return;
       if (!frame) frame = requestAnimationFrame(fit);
     };
     // The reveal's own box resized (the screen's geometry settling, a safe-area inset arriving late): refit inside the
@@ -640,7 +652,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     // as an observer loop. Anything else waits for the next frame as before.
     const resized = (entries: ResizeObserverEntry[]) => {
       if (!entries.some((entry) => entry.target === root)) return later();
-      if (`${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}` === fitted) return;
+      if (sizes() === fitted) return;
       if (frame) cancelAnimationFrame(frame);
       fit();
     };
@@ -648,6 +660,8 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
     resize?.observe(root);
     resize?.observe(card);
     for (const child of Array.from(card.children)) resize?.observe(child);
+    watchBoards = () => fittedBoards.forEach((b) => resize?.observe(b));
+    watchBoards();
     // The board landing (a room's puzzle fetched after the first frame) or changing: fitted once in the next frame's
     // animation callbacks, which run before that frame paints (the fit is costly: once a frame, never once a mutation).
     const mutations = new MutationObserver(() => {
