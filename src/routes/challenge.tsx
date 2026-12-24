@@ -668,7 +668,7 @@ function ChallengeDone({
     .slice(0, 3)
     .map((r) => ({ place: r.position, name: r.name, total: r.total }));
   return (
-    <PhoneShell skin="room">
+    <PhoneShell skin="room" results>
       <FinishedGameCounter gameKey={`challenge:${board.code}`} from="challenge" />
       <div data-challenge-screen="podium" className="contents">
         <Podium

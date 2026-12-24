@@ -58,6 +58,8 @@
 @import "./polish-layout/identity.css";
 @import "./polish-layout/friends.css";
 @import "./polish-layout/leaderboards.css";
+@import "./polish-layout/results-final.css";
+@import "./polish-layout/leaderboards-final.css";
 @import "./polish-layout/shop.css";
 @import "./polish-layout/shop-s10.css";
 @import "./polish-layout/cosmetics.css";

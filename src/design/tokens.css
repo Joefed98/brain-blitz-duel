@@ -295,6 +295,11 @@
   --jz-stage-vignette: rgb(0 0 0 / 0.45);
   --jz-stage-glow: 0.24;
   --jz-stage-band: 0.08;
+  /* The results screens' slate (24 Dec 2026, Joe: the 15 December standings' lighter gradient and soft sheen behind the
+     whole page, .jz-results-bg): standings, head to head, winner reveal, match finish and leaderboards, one value each. */
+  --jz-results-top: #171D2B;
+  --jz-results-bottom: #121825;
+  --jz-results-sheen: rgb(226 192 122 / 0.07);
   /* The reveal arc's fill (answer reveal redesign, Joe, 4 Dec 2026; src/lib/results/arcColour.ts): the whole filled arc
      takes the colour of the score it has reached: red up to 50, orange 51–100, yellow 101–149, green 150–174, gold from
      the star at 175 (so a gold arc always means a star). Each is at least 3:1 on every game's reveal gradient
@@ -349,6 +354,12 @@
   --group-cards: #FF5C93;
   --group-action: var(--category-arcade);
   --group-strategy: #8E80FF;
+  /* The arcade groups' rating boards read their colour by category id (24 Dec 2026: they had none, so drew uncoloured). */
+  --category-retro: var(--group-retro);
+  --category-sports: var(--group-sports);
+  --category-cards: var(--group-cards);
+  --category-action: var(--group-action);
+  --category-strategy: var(--group-strategy);
 
   /* Game motifs (stage 12): each family's motif colour. On dark it is the family colour itself (6.1 : 1 or better on
      --jz-bg); the light theme deepens it below (game-motifs-check holds 3 : 1 on the light page and white). */
@@ -499,6 +510,9 @@
   --jz-stage-vignette: rgb(140 150 180 / 0.18);
   --jz-stage-glow: 0.3;
   --jz-stage-band: 0.1;
+  --jz-results-top: #E9EDF5;
+  --jz-results-bottom: #DFE5F0;
+  --jz-results-sheen: rgb(255 255 255 / 0.7);
   /* Game motifs on light pages (stage 12): the same hue, deep enough for 3.4 : 1 on --jz-bg and white. */
   --jz-motif-word: #367DFF;
   --jz-motif-number: #1B9552;
@@ -628,6 +642,9 @@
   --jz-stage-vignette: rgb(0 0 0 / 0.45);
   --jz-stage-glow: 0.24;
   --jz-stage-band: 0.08;
+  --jz-results-top: #171D2B;
+  --jz-results-bottom: #121825;
+  --jz-results-sheen: rgb(226 192 122 / 0.07);
   --screen-edge: #070709;
   /* The heat alias rebuilt on the dark value (it is set once on :root, so a game screen kept the light orange: the
      combo callout's Overload in game, and the answer reveal's tier word, which wears the same look; 5 Dec 2026). */

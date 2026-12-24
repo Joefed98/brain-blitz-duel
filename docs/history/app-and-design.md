@@ -686,3 +686,11 @@
   Where no box is 42 × 48 px the lane is empty and no hero is drawn (the whole hero or none). In a narrow lane he
   stands in its middle (`celebrationCanvas` heroShow). Checked on Top Bins, Home Run, Turntable and Ball Tracker at
   375×667 and 390×844: every lane overlaps no word.
+- **Results and leaderboards to the signed mockups (24 Dec 2026, branch `claude/results-build-dec24`)**: standings, head
+  to head, the winner reveal, the match finish and the leaderboards rebuilt to `docs/design/room-finish/final` (PR 846)
+  with Joe's changes of 24 Dec. One slate background (`.jz-results-bg`, `PhoneShell results`) behind the whole page. The
+  shared head and column headings are `src/components/results/ResultsHead.tsx`, the words `src/lib/duel/resultsCopy.ts`,
+  the styles `src/polish-layout/results-final.css` and `leaderboards-final.css`, the reveal `WinnerScene.tsx` and
+  `show.css`. The finish for three or more has no lines under 2nd and 3rd and no three statistics. Presentation only:
+  no score, rank, tie-break, timing, stamp or stored value changed. Shots: `scripts/shots/results-final-shots.ts` and
+  `results-final-reveal-shots.ts`; page screens `scripts/screens/results-final.ts`.

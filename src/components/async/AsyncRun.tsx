@@ -541,7 +541,7 @@ export function AsyncRun({
   if (step.kind === "result" || step.kind === "standings") {
     const { board, puzzle: shown, round } = step;
     return (
-      <PhoneShell skin="room" gameType={shown.type} topAction={leave}>
+      <PhoneShell skin="room" results={step.kind === "standings"} gameType={shown.type} topAction={leave}>
         {step.kind === "result" ? (
           <RivalRoundResults
             key={`result-${round}`}

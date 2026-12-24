@@ -32,6 +32,13 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    the score on the answer reveal may glow in its own colour (`--jz-arc-1`…`--jz-arc-5`, by the score reached; the
    strongest on gold, which always means a star), over a thin dark edge (`--jz-arc-edge`). Only that arc; nothing else
    on the reveal or in app chrome glows.
+   **The results screens' named exception** (24 Dec 2026, Joe's signed mockups, `docs/design/room-finish/final` on PR 846):
+   standings, head to head, the winner reveal, the match finish and the leaderboards all sit on one slate gradient with
+   a soft sheen at the top (`.jz-results-bg`: `--jz-results-top`, `--jz-results-bottom`, `--jz-results-sheen`; ask for
+   it with `PhoneShell results`, never copy it). On the reveal and the finish, light may also cross the trophy and the
+   winner's card once (a sweep), stand behind the trophy (rays) and settle as a glow, and the winner's card lands with
+   one cyan burst. These lights only watch the show: they start on its beats and change no timing. Reduce Motion and
+   Battery saver show the settled look.
 6. **Sentence case.** Capitals only for the JOULZ wordmark, room codes and the LIVE tag, set with
    `text-transform: uppercase` (not typed in capitals) so screen readers read words, not letters.
 7. **Curly apostrophes and quotes** in every string players read: ’ “ ”.
@@ -201,7 +208,8 @@ A panel has one bright thing; everything else steps down, so the eye lands on wh
 4. **Colour carries meaning, not brightness:** gold for yours or being won, cyan for live and positive, red for
    down or wrong (section 2, Accents).
 5. **Cut lines that repeat what the screen already shows.** No " · " separators in meta lines: use a comma or
-   chips.
+   chips. (The signed results and leaderboard screens of 24 Dec 2026 keep the few in their mockups: "Next · Round 4",
+   "12,318th of 41,208 · Top 30%".)
 
 ---
 
@@ -264,7 +272,7 @@ component gallery, `/dev-design` (development builds only).
 | `TabBar` | phone bar and desktop rail from one list (`TABS`) | the two copies in `AppTabBar` and `AppRail` |
 | `EmptyState` | `layout="page"` (a whole screen: Captain Joulz over a soft halo, title, one line, the gold action and an optional secondary; `tone="cool"` for an empty list or a missing page, `"alert"` for offline and errors) and `layout="card"` (inside a list's section: the figure small on the left, title, line, one action); `pose` `ready` or `win`; `data-*` pass through (wave 1, 10 Nov 2026; docs/mockups/wave-1/ E1–E3, X1–X3) | the old `ErrorState` mark, `.ap-empty-card`, the ghost-disc results panel |
 | `LiveWord` | a word that arrives with a charge: a band of light runs through the letters left to right (30 ms a letter), then two soft gold pulses (`strength` 1–2) or three (3–4), then it rests still in `--jz-gold-ink`; `crackle` adds the app's one crackle (`src/lib/feel/crackle.ts`, lane C's); reduced motion only fades it in, Battery saver drops the crackle. The only gradient text in app chrome (hard rule 5). Tier words (stage 4), stage 8's moments, the combo callouts, the Overcharge header (stage 4 PR 4.1, 30 Nov 2026) | — |
-| `StageBackdrop` | the stage's navy depth and soft light (stage 8's option A; stage 4 PR 4.1, 30 Nov 2026; `src/design/backdrop.css`): `mode` spotlight (one gold light from above), depth (over a game's own reveal gradient: a soft white light and the vignette, no new colour) or versus (each player's colour from their side, the category band); one `warmth` 0–1, easing over 450 ms, in quarters under reduced motion and Battery saver, which also drops the vignette; `rated` adds the fine gold edge. Colours are the six `--jz-stage-*` tokens. Round results (warmth 0.25), standings (0.3) and every answer reveal (depth) use it, and stage 8's versus, lineup and winner reveal | the screen backgrounds between rounds |
+| `StageBackdrop` | the stage's navy depth and soft light (stage 8's option A; stage 4 PR 4.1, 30 Nov 2026; `src/design/backdrop.css`): `mode` spotlight (one gold light from above), depth (over a game's own reveal gradient: a soft white light and the vignette, no new colour) or versus (each player's colour from their side, the category band); one `warmth` 0–1, easing over 450 ms, in quarters under reduced motion and Battery saver, which also drops the vignette; `rated` adds the fine gold edge. Colours are the six `--jz-stage-*` tokens. Round results (warmth 0.25) and every answer reveal (depth) use it, and stage 8's versus and lineup; standings, the winner reveal, the finish and the leaderboards use the results screens' slate (rule 5) | the screen backgrounds between rounds |
 | `Icon` | the Joulz icons (section 6): `name`, `size` 18 / 20 / 22 / 24, `tone` (`text`, `text-2`, `text-3`, `gold`, `red`, `cyan`), `label` | `lucide-react` in app chrome |
 
 Every interactive component has hover (fine pointer), pressed and focus-visible states (style guide round 2, the
