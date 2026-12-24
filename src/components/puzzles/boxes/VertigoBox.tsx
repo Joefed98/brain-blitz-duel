@@ -39,7 +39,7 @@ export function VertigoBox() {
   const line = box.score.pending ? box.line : won ? "Gate crossed" : end.cause === "edge" ? LINES.edge : LINES.clock;
   const show = (delay: number) => ({ opacity: open ? 1 : 0, transition: box.still ? "none" : `opacity 220ms ease-out ${delay}ms` });
   return (
-    <div data-vertigo-box="" style={{ position: "relative", width: W, height: H, textAlign: "center" }}>
+    <div data-vertigo-box="" className="max-[389px]:scale-[0.94]" style={{ position: "relative", top: 5, width: W, height: H, textAlign: "center" }}>
       <svg
         width={W}
         height={H}

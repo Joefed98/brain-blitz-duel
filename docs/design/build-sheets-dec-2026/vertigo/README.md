@@ -5,11 +5,11 @@ The same differences, measured, most visible first: [docs/build-dec-2026/differe
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [look-easy.jpg](look-easy.jpg) | The dealt course, not the picture's place. Valley paler. Flat paving. No boost burning. | The round is in a fall: the play camera, with an island in front of the ball (signed fall looks down). |
-| [look-expert.jpg](look-expert.jpg) | On the tiles: no road under him. Valley paler, more islands in view. | The same. |
-| [finish-win.jpg](finish-win.jpg) | Gate stone more orange, lamp light a narrower band. No blur or yellow at the foot. Clock 0, not 16. | The same. |
+| [look-easy.jpg](look-easy.jpg) | The dealt course: a glass bridge over the wood, not the picture's place. Flat paving. | On a boost strip with none burning, so no sparks. Ball 55 px, signed 60. |
+| [look-expert.jpg](look-expert.jpg) | On the tiles, before the signed place. Flat paving. | On the open road. Grass in tufts, not one edge. |
+| [finish-win.jpg](finish-win.jpg) | Gate stone more orange, ball 45 px (signed 62). No blur or yellow at the foot. The clock holds the round's own time. | The same; four lamps in view, not six. |
 | [box-win.jpg](box-win.jpg) | Total in Archivo, not a serif. Less grain. | The same. |
-| [finish-loss-edge.jpg](finish-loss-edge.jpg) | The player's own place: no piers, the island at the foot. Valley paler. | The same. |
+| [finish-loss-edge.jpg](finish-loss-edge.jpg) | The player's own place: no piers, the island at the foot. Valley softer, mist in its upper third. | The same. |
 | [box-loss-edge.jpg](box-loss-edge.jpg) | As box-win. | As box-win. |
-| [finish-loss-clock.jpg](finish-loss-clock.jpg) | Asked for, not played: no round reaches it (see the differences page). | The same. |
+| [finish-loss-clock.jpg](finish-loss-clock.jpg) | Asked for, not played: no round reaches it (see the differences page). Ball larger, studs brown, not cream. | The same. |
 | [box-loss-clock.jpg](box-loss-clock.jpg) | Asked for, not played. | Asked for, not played. |

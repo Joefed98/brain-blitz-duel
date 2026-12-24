@@ -396,8 +396,8 @@ function valley(img: HTMLCanvasElement | HTMLImageElement): Mesh<PlaneGeometry, 
     depthTest: false, depthWrite: false,
     uniforms: { map: { value: t }, eye: { value: new Vector3() } },
     vertexShader: "varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }",
-    fragmentShader: `uniform sampler2D map; uniform vec3 eye; varying vec3 w; void main(){ float d=distance(w,eye); vec3 c=texture2D(map,vec2(w.x,-w.z)/400.).rgb; c=mix(c,vec3(0.),0.);
- float a=clamp(1.-exp(-pow(d*.0085,2.))*.62,.3,1.); vec3 air=mix(pow(vec3(150.,186.,204.)/255.,vec3(2.2)),pow(vec3(209.,214.,217.)/255.,vec3(2.2)),smoothstep(260.,900.,d));
+    fragmentShader: `uniform sampler2D map; uniform vec3 eye; varying vec3 w; void main(){ float d=distance(w,eye); vec3 c=texture2D(map,vec2(w.x,-w.z)/400.).rgb*vec3(.5,.56,.52); 
+ float a=clamp(1.-exp(-pow(d*.0066,2.))*.86,.14,1.); vec3 air=mix(pow(vec3(112.,150.,164.)/255.,vec3(2.2)),pow(vec3(209.,214.,217.)/255.,vec3(2.2)),smoothstep(140.,700.,d));
  c=pow(mix(pow(c,vec3(1./2.2)),pow(air,vec3(1./2.2)),a),vec3(2.2)); gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`,
@@ -415,7 +415,7 @@ function clouds(L: VgLayout): InstancedMesh<PlaneGeometry, ShaderMaterial> {
   const m = new InstancedMesh(g, new ShaderMaterial({
     ...BEHIND,
     vertexShader: "varying vec2 q; varying float a; void main(){ q=uv*2.-1.; vec4 c=viewMatrix*instanceMatrix*vec4(0.,0.,0.,1.); float s=length(instanceMatrix[0].xyz); a=smoothstep(12.,30.,-c.z)*exp(-c.z*c.z*.00004); c.xy+=position.xy*s; gl_Position=projectionMatrix*c; }",
-    fragmentShader: "varying vec2 q; varying float a; void main(){ float r=max(0.,1.-length(q)); gl_FragColor=vec4(.84,.9,.94,r*r*.42*a);\n #include <colorspace_fragment>\n}",
+    fragmentShader: "varying vec2 q; varying float a; void main(){ float r=max(0.,1.-length(q)); gl_FragColor=vec4(.62,.73,.78,r*r*.34*a);\n #include <colorspace_fragment>\n}",
   }), n);
   for (let i = 0; i < n; i++) {
     const p = vgScenePt(L, r() * end, 0);

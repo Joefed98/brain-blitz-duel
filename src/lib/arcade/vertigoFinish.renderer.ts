@@ -13,7 +13,7 @@ import type { CanvasSize } from "./engine";
 import { VG_FALL, VG_GAP, VG_MOVER, VG_TILES, VG_U, vgDealOf, type VgState } from "./vertigo";
 import { vgGlow } from "./vertigoArt.renderer";
 import { VG_BALL, vgBallAt } from "./vertigoBall";
-import { gateOf, LAMPS, on, overClear, paintBall, paintCells, paintShadow, paintWorld, sceneOf, see, shape, vignette, type GateAt, type Pt, type Scene } from "./vertigoStone.renderer";
+import { gateOf, lampFace, LAMPS, on, overClear, paintBall, paintCells, paintShadow, paintWorld, sceneOf, see, shape, vignette, type GateAt, type Pt, type Scene } from "./vertigoStone.renderer";
 import { vgCamSpec, vgDartAt, vgLayout, vgPieceLayout, vgScenePt, vgStateLayout, type VgCamSpec, type VgLayout } from "./vertigoView";
 
 type Ctx = CanvasRenderingContext2D;
@@ -87,7 +87,7 @@ export function paintVertigoWin(ctx: Ctx, s: VgState, size: CanvasSize, p: numbe
   const foot = on(v, L, at, u, 0.1);
   if (foot && blaze > 0)
     for (const [i, l] of LAMPS.entries()) {
-      const q = on(v, L, g, l.u, l.y);
+      const q = on(v, L, g - lampFace(), l.u, l.y);
       if (!q || l.y < 3.05) continue;
       const wide = (0.5 * v.f) / foot.d;
       const x = foot.x + (i - (LAMPS.length - 1) / 2) * wide * 0.1;
@@ -244,23 +244,29 @@ export function paintVertigoEdge(ctx: Ctx, s: VgState, size: CanvasSize, p: numb
   const prev = gap ? c.pieces.find((z) => z.nx?.includes(i)) : undefined;
   const wide = gap ? sim(prev?.hw ?? q.hw) : hw;
   const lip = gap ? (q.kind === VG_GAP || q.kind === VG_MOVER ? sim(q.s1) : at) : tiles ? sim(q.s1 + (Math.floor((s.fs - q.s1) / q.rowLen) + 1) * q.rowLen) : at;
+  // At a fork the road before the gap has its own middle: the way it left by is beside it.
+  const M = prev ? vgPieceLayout(main, c.pieces.indexOf(prev)) : L;
+  const mid = sim(prev?.cx ?? 0);
+  const [a0, a1, b0] = [vgScenePt(M, lip, 0), vgScenePt(M, lip, 1), vgScenePt(L, lip, 0)];
+  const left = prev ? (b0[0] - a0[0]) * (a1[0] - a0[0]) + (b0[2] - a0[2]) * (a1[2] - a0[2]) : 0;
   const edge = open ? 0 : side * hw;
   const eye: readonly [readonly [number, number, number], readonly [number, number, number]] = gap
-    ? [[lip + 0.35, wide + 1.25, 1.7], [lip + 0.5, 0.1, -1.75]]
+    ? [[lip + 0.35, mid + wide + 1.25, 1.7], [lip + 0.12, left + 0.1, -1.75]]
     : tiles ? [[lip - 2.6, 0.5, 1.75], [lip + 0.2, 0.2, -2.1]]
     : [[lip - 2.1, edge + look * 0.75, 1.75], [lip + 0.75, edge + look * 0.5, -2.1]];
-  const v = sceneOf(ctx, s, size, { ...spec(L, eye[0], eye[1], lens(64, size)), up: [look * 0.12, 1, 0] });
+  const v = sceneOf(ctx, s, size, { ...spec(M, eye[0], eye[1], lens(64, size)), up: [look * 0.12, 1, 0] });
   v.at = lip;
   v.lamps = 0;
   // At a fork, only the road it was on: the other would stand between the eye and the fall.
   if (tiles) v.gone = lip;
-  // Nor a wider stretch just before it: the eye stands over that one.
+  // Nor a wider stretch just before it: the eye stands over that one (a gap's own road is the one it rolled off).
   const from = tiles ? sim(q.s1) : lip - 4;
-  paintWorld(v, gateOf(v), from, lip + 30, (z) => (!z.route || z.route === q.route) && !(gap && z === q) && !((tiles || z.hw > q.hw * 1.1) && z.s2 <= q.s1));
-  const night = ease(part(p, 0.5, 0.86)) * 0.9;
+  paintWorld(v, gateOf(v), from, lip + 30, (z) => (!z.route || z.route === q.route) && !(gap && z === q) && !(z !== prev && (tiles || z.hw > (prev ?? q).hw * 1.1) && z.s2 <= q.s1));
+  const night = ease(part(p, 0.5, 0.86)) * 0.64;
   const glow = ease(part(p, 0.12, 0.34));
-  const w = open ? wide : 0;
-  const mark = open ? on(v, L, lip, 0, 0.05) : on(v, L, lip + 0.35, edge, 0.05);
+  const reach = open ? Math.min(wide, hw + 0.3) : 0;
+  const [w0, w1] = [Math.max(mid - wide, left - reach), Math.min(mid + wide, left + reach)];
+  const mark = open ? on(v, M, lip, left, 0.05) : on(v, L, lip + 0.35, edge, 0.05);
   if (mark) nightfall(v, mark, (0.85 * v.f) / mark.d, night, 0.96);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
@@ -272,7 +278,7 @@ export function paintVertigoEdge(ctx: Ctx, s: VgState, size: CanvasSize, p: numb
     for (const run of [0.3, 0.55, 0.8, 1]) {
       ctx.fillStyle = `rgba(255,190,72,${(k / 4) * glow})`;
       const z = open
-        ? [on(v, L, lip + back * wide, -w * run, 0.02), on(v, L, lip + back * wide, w * run, 0.02), on(v, L, lip, w * run, 0.02), on(v, L, lip, -w * run, 0.02)]
+        ? [[back * wide, w0], [back * wide, w1], [0, w1], [0, w0]].map(([d, u]) => on(v, M, lip + d!, left + (u! - left) * run, 0.02))
         : [on(v, L, Math.max(start, lip + 0.3 - run), edge, 0.075), on(v, L, lip + 0.3 + run, edge, 0.075), on(v, L, lip + 0.3 + run, edge - side * wide, 0.075), on(v, L, Math.max(start, lip + 0.3 - run), edge - side * wide, 0.075)];
       if (shape(ctx, z)) ctx.fill();
     }

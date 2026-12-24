@@ -391,13 +391,16 @@ function paintValley(v: Scene, o: { x: number; y: number }, roll: number): void 
         }
         y += step;
       }
+    // Deep down, in the islands' shade.
+    ctx.fillStyle = "rgba(8,26,20,0.3)";
+    ctx.fillRect(-R, 0, R * 2, deep + 40);
     // The air between.
     const air = ctx.createLinearGradient(0, 0, 0, Math.max(60, deep));
     const span = Math.max(60, deep);
     for (const t of [0, 0.03, 0.08, 0.16, 0.3, 0.5, 0.75, 1]) {
       const w = at(0, Math.max(2, t * span));
       const far = w ? w[2] : 2000;
-      air.addColorStop(t, `rgba(${t < 0.12 ? HAZE : "150,186,204"},${clamp(1 - Math.exp(-((far * 0.0085) ** 2)) * 0.62, 0.3, 1).toFixed(3)})`);
+      air.addColorStop(t, `rgba(${t < 0.12 ? HAZE : "112,150,164"},${clamp(1 - Math.exp(-((far * 0.0066) ** 2)) * 0.86, 0.14, 1).toFixed(3)})`);
     }
     ctx.fillStyle = air;
     ctx.fillRect(-R, -1, R * 2, deep + 42);
@@ -1098,10 +1101,12 @@ export function paintGate(v: Scene, g: GateAt): void {
  * beneath by its own strength, where on the painted picture it adds to it.
  */
 export const overClear = (): number => (cast ? 2.2 : 1);
+/** Its lamps are let into its near face; the painted gate is one flat picture. */
+export const lampFace = (): number => (cast ? 0.5 : 0);
 /** The light its lamps throw. */
 function lampLight(v: Scene, g: GateAt): void {
   const { ctx } = v;
-  const at = (x: number, y: number) => on(v, g.L, g.s, x, y + g.lift);
+  const at = (x: number, y: number) => on(v, g.L, g.s - lampFace(), x, y + g.lift);
   const k = v.lamps;
   if (k <= 0.05) return;
   ctx.save();
