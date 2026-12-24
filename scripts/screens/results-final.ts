@@ -123,5 +123,8 @@ export const RESULTS_FINAL: ThemeScreen[] = [
   { name: "results: duel finish, won", ...base, ...build("finished", { scores: TO_6.slice(0, 2), me: 1, of: 6 }) },
 ];
 
-/** Every screen above at every size (theme-check draws each in light too, scripts/area-screens.ts). */
-export default (): ThemeScreen[] => RESULTS_FINAL.map((s) => ({ ...s, sizes: ALL_SIZES }));
+/**
+ * Every page above at every size (theme-check draws each in light too, scripts/area-screens.ts). The winner reveal is a
+ * full-screen show, not a skinned page theme-check can read ([data-skin]); it is for the shot tools only.
+ */
+export default (): ThemeScreen[] => RESULTS_FINAL.filter((s) => !s.name.includes("winner reveal")).map((s) => ({ ...s, sizes: ALL_SIZES }));

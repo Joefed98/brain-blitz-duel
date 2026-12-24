@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 
 import { startSafeAreaServer } from "../safe-area-server";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, type ThemeScreen, type ThemeViewport } from "../theme-screens";
-import resultsScreens from "../screens/results-final";
+import { RESULTS_FINAL } from "../screens/results-final";
 import boards from "../screens/leaderboards-s7";
 import categories from "../screens/leaderboards-s7-category";
 import daily from "../screens/leaderboards-s7-daily";
@@ -20,7 +20,7 @@ const sizes: ThemeViewport[] = (flag("at") ?? "390x844,375x667").split(",").map(
   const [w, h] = s.split("x").map(Number) as [number, number];
   return { name: s, w, h, scale: Number(flag("scale") ?? 1), ...(w >= 1024 ? { desktop: true } : {}), ...(args.includes("--reduced") ? { reducedMotion: true } : {}) };
 });
-const all: ThemeScreen[] = [...resultsScreens(), ...boards(), ...categories(), ...daily()]
+const all: ThemeScreen[] = [...RESULTS_FINAL, ...boards(), ...categories(), ...daily()]
   .filter((s) => !s.name.endsWith(", light"))
   .map((s) => (light ? { ...s, name: `${s.name}, light`, globals: { ...(s.globals ?? {}), __harnessTheme: "light" } } : s));
 const screens = all.filter((s) => !filters.length || filters.some((f) => s.name.includes(f)));

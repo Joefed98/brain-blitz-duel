@@ -9,7 +9,7 @@ import { chromium } from "playwright";
 import { closeFinish, scenePlan } from "../../src/lib/fx/showTimings";
 import { startSafeAreaServer } from "../safe-area-server";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen } from "../theme-screens";
-import resultsScreens from "../screens/results-final";
+import { RESULTS_FINAL } from "../screens/results-final";
 
 const args = process.argv.slice(2);
 const flag = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -21,7 +21,7 @@ fixThemeClock();
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-results-reveal", buildId: "results-final-reveal" });
 const browser = await chromium.launch({ executablePath: CHROMIUM_PATHS.find((p) => p && existsSync(p))! });
 try {
-  const screen = resultsScreens().find((s) => s.name === name)!;
+  const screen = RESULTS_FINAL.find((s) => s.name === name)!;
   const at = (ahead: number) => {
     const r = (screen.room as () => { duel: Record<string, unknown>; players: unknown[]; results: { player_slot: number; score: number }[] })();
     const start = Date.now() + ahead;
