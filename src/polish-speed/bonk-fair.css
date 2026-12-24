@@ -40,7 +40,7 @@
 .bonk-fair-still canvas { width: 100%; }
 
 /* The performance box: 294 x 320, the mallet's own size. */
-.bonk-box { position: relative; width: 294px; height: 320px; font-family: var(--jz-font); text-align: center; }
+.bonk-box { position: relative; top: 11px; width: 294px; height: 320px; font-family: var(--jz-font); text-align: center; }
 .bonk-box-mallet, .bonk-box-mallet > span { position: absolute; }
 .bonk-box-mallet { inset: 0; transform-origin: 50% 32%; filter: drop-shadow(0 3px 4px rgb(6 20 16 / 0.5)); }
 .bonk-box-handle { left: 122px; top: 174px; width: 50px; height: 145px; border-radius: 0 0 8px 8px; background: linear-gradient(180deg, rgb(20 8 4 / 0.55), rgb(20 8 4 / 0) 18px), linear-gradient(90deg, #87451d, #ffb958 50%, #a35522); }

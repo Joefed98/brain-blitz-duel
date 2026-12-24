@@ -118,12 +118,12 @@ function LawnBanner({ red, flash }: { red: boolean; flash: boolean }) {
   );
 }
 
-/** The switch ahead for the banner, from the run's own schedule: whole seconds, and the share of this rule's time left. */
+/** The switch ahead for the banner, from the run's own schedule: whole seconds, and the ring, which runs down over the last three (signed). */
 function fairNext(state: WhackState): FairNext | null {
   const { flips } = state.schedule, at = flips.findIndex((f) => state.tick < f);
   if (at < 0) return null;
-  const from = at > 0 ? flips[at - 1]! : 0, left = flips[at]! - state.tick;
-  return { seconds: Math.ceil(left / 60), left: Math.ceil((48 * left) / (flips[at]! - from)) / 48 };
+  const left = flips[at]! - state.tick;
+  return { seconds: Math.ceil(left / 60), left: Math.ceil(48 * Math.min(1, left / 180)) / 48 };
 }
 
 /** Fixed intro still: the hat to hit now, a gopher wearing it, one that isn't, and a hedgehog. */
@@ -138,7 +138,7 @@ function IntroExample() {
     </div>
   );
 }
-const STILL_NEXT: FairNext = { seconds: 8, left: 0.66 };
+const STILL_NEXT: FairNext = { seconds: 2, left: 0.66 };
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: WhackPuzzleData | null = puzzle.type === "whack" ? puzzle : null;

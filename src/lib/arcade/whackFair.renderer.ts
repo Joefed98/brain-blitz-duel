@@ -34,7 +34,9 @@ const HOLE_AT = 0.7;
 
 /** The lawn's burrows for a canvas of this size (the lawn below the banner, down to the foot of the screen). */
 export function fairLayout(width: number, height: number, cols: number, rows: number): FairLayout {
-  const colW = width / cols, rowH = height / rows;
+  // The last row's burrows keep their rims out of the screen's last 16 px (the lawn itself runs to the edge).
+  const colW = width / cols, rim = 16 + FAIR_RIM.ry * (Math.min(colW, ((height / rows) * HOLE_AT) / 0.812) / FAIR_UNIT) - (height / rows) * (1 - HOLE_AT);
+  const rowH = (height - Math.max(0, rim) / (1 - (1 - HOLE_AT) / rows)) / rows;
   // A burrow is as wide as its column allows; on a short, wide lawn (a computer) as tall as its row does.
   const s = Math.min(colW, (rowH * HOLE_AT) / 0.812) / FAIR_UNIT;
   const holes: FairHole[] = [];
@@ -451,7 +453,7 @@ function drawWin(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w:
   for (const side of [-1, 1]) {
     const x = w / 2 + side * w * 0.326, aim = (mid.x - x) / Math.max(60, mid.y - 18 * s - top);
     const at = aim * sweep + side * 0.5 * (1 - sweep);
-    beam(ctx, x, top, 3.5, at - 0.2, at + 0.2, h, "255,232,160", 0.15 * beams);
+    beam(ctx, x, top, 3.5, at - 0.2, at + 0.2, h * 0.76, "255,232,160", 0.16 * beams);
   }
   beam(ctx, mid.x, top + 6, 5, -0.14, 0.14, Math.min(h, tip + h * 0.5), "255,232,160", 0.2 * beams);
   // The gopher rises crowned out of the middle burrow.
@@ -460,8 +462,9 @@ function drawWin(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w:
   ctx.scale(s * grow, s * grow);
   if (grow > 1) sprite(ctx, "burrow-win", FAIR_BURROW_BOX, (c) => paintFairBurrow(c, 91));
   ctx.restore();
-  burrowGlow(ctx, mid.x, mid.y + 6 * s * (grow - 1) * 3, s * grow, 0.3 * glow, 0.4 * glow);
   figure(ctx, mid.x, mid.y + 6 * s * (grow - 1) * 3, s * grow, "crown", rise);
+  // The burrow's light falls on whoever stands in it.
+  burrowGlow(ctx, mid.x, mid.y + 6 * s * (grow - 1) * 3, s * grow, 0.2 * glow, 0.5 * glow);
   // The light they make on the crown's point.
   const flare = span(p, 0.5, 0.62) * (0.55 + 0.45 * peak);
   if (flare > 0) {
@@ -519,11 +522,11 @@ function drawLoss(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w
     ctx.fill();
   });
   const held = new Set([...cast.hats.map((hat) => hat.hole), ...cast.hogs]);
-  holes.forEach((at, i) => { if (!held.has(i)) burrowGlow(ctx, at.x, at.y, s, warm, 0.6 * warm * (1 - 0.7 * late), "224,178,88"); });
+  holes.forEach((at, i) => { if (!held.has(i)) burrowGlow(ctx, at.x, at.y, s, 1.08 * warm, 0.6 * warm * (1 - 0.7 * late)); });
   for (const i of cast.hogs) {
     const at = holes[i]!;
     figure(ctx, at.x, at.y, s, "hedgehog", 1, 0, 0.42 * dusk);
-    burrowGlow(ctx, at.x, at.y, s, 0.42 * warm, 0.42 * warm * (1 - 0.6 * late), "224,178,88");
+    burrowGlow(ctx, at.x, at.y, s, 0.95 * warm, 0.55 * warm * (1 - 0.6 * late));
   }
   // The hats that got away sink to their eyes and stay there.
   for (const hat of cast.hats) {
@@ -541,13 +544,13 @@ function drawLoss(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w
     ctx.globalAlpha = Math.min(1, fall * 4);
     dimmed(ctx, "mallet", [-52, -30, 104, 142], paintFairMallet, 0.3);
     ctx.restore();
-    burrowGlow(ctx, mid.x, mid.y, s, 0.5 * warm, 0.62 * warm * (1 - 0.7 * late), "224,178,88");
+    burrowGlow(ctx, mid.x, mid.y, s, 0.8 * warm, 0.85 * warm * (1 - 0.6 * late));
     const streak = span(p, 0.3, 0.38) * (1 - span(p, 0.6, 0.76));
     if (streak > 0) {
       ctx.save();
       ctx.translate(mid.x, mid.y);
       ctx.scale(size, size);
-      ctx.strokeStyle = `rgba(236,226,196,${0.62 * streak})`;
+      ctx.strokeStyle = `rgba(214,206,176,${0.5 * streak})`;
       ctx.lineWidth = 2.6;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -557,8 +560,8 @@ function drawLoss(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w
     }
   }
   // Three cold beams fade down through it.
-  const cold = span(p, 0.12, 0.4) * (1 - 0.78 * late);
-  for (const x of [w / 6, w / 2, (w * 5) / 6]) beam(ctx, x, 26, 5.5, -0.155, 0.155, h * 0.92, "132,164,204", 0.25 * cold);
+  const cold = span(p, 0.12, 0.4) * (1 - 0.8 * late);
+  for (const x of [w / 6, w / 2, (w * 5) / 6]) beam(ctx, x, 26, 5.5, -0.155, 0.155, h * 0.92, "104,136,190", 0.2 * cold);
 }
 
 /** The round's finish on the lawn, over the ended run: `p` runs 0 to 1 and 1 is the settled frame. */

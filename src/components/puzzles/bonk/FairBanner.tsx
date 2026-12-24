@@ -4,7 +4,7 @@
  */
 import { FairArt } from "./FairArt";
 
-/** The switch ahead: whole seconds left, and how much of this rule's time is left (0 to 1, in 48ths). */
+/** The switch ahead: whole seconds left, and how full the ring is: the last three seconds run it down (0 to 1, in 48ths). */
 export interface FairNext {
   seconds: number;
   left: number;

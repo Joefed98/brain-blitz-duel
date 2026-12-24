@@ -320,7 +320,7 @@ export function paintFairHedgehog(c: FairCtx): void {
       c.lineTo(tx, ty);
       c.lineTo(bx + sa * half, by - ca * half);
       c.closePath();
-      c.fillStyle = linear(c, bx, by, tx, ty, [[0, dark], [0.3, dark], [0.62, light], [1, "#e9b683"]]);
+      c.fillStyle = linear(c, bx, by, tx, ty, [[0, dark], [0.24, dark], [0.6, light], [1, "#e6b27e"]]);
       c.fill();
       c.strokeStyle = "rgba(44,20,16,0.95)";
       c.lineWidth = 0.7;
@@ -328,10 +328,10 @@ export function paintFairHedgehog(c: FairCtx): void {
     }
   };
   const FROM = Math.PI * 0.95, TO = Math.PI * 2.05;
-  quills(23, 34, 63, 6.2, FROM, TO, 0, "#c98f60", "#6e3f30");
-  quills(23, 31, 56, 6, FROM, TO, 0.5, "#d09867", "#6a3c30");
-  quills(24, 28, 49.5, 5.4, FROM, TO, 0, "#cf9665", "#643830");
-  quills(24, 25, 44, 5, FROM, TO, 0.5, "#c78e60", "#54302c");
+  quills(23, 42, 63, 6.1, FROM, TO, 0, "#d39a6a", "#7d4c39");
+  quills(23, 37, 57, 5.9, FROM, TO, 0.5, "#d39a6a", "#75453a");
+  quills(22, 32, 51, 5.6, FROM, TO, 0, "#cf9665", "#6a3c34");
+  quills(22, 28, 45, 5.2, FROM, TO, 0.5, "#c78e60", "#56322e");
   const body = () => {
     c.beginPath();
     c.moveTo(-38, 60);
@@ -342,7 +342,7 @@ export function paintFairHedgehog(c: FairCtx): void {
     c.closePath();
   };
   body();
-  c.fillStyle = radial(c, -13, -20, 2, -9, -18, 60, [[0, "#a87a4c"], [0.3, "#8f6642"], [0.52, "#73503a"], [0.74, "#573a33"], [0.92, "#44302f"], [1, "#382629"]]);
+  c.fillStyle = radial(c, -27, -21, 2, -20, -18, 72, [[0, "#b08250"], [0.2, "#9d7049"], [0.4, "#7f563c"], [0.6, "#624133"], [0.78, "#46302c"], [1, "#372628"]]);
   c.fill();
   c.save();
   body();
@@ -471,16 +471,34 @@ export const FAIR_SKY = 59;
 /** The bulbs of the string over the hedge: x, y in px from the lawn's top left. */
 export function fairBulbs(width: number, step = 27, first = 8, drop = 0): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [];
-  for (let x = first; x < width + 12; x += step) out.push({ x, y: 10.5 + drop + 14.6 * Math.cos(((x - 146) * Math.PI) / 268) });
+  for (let x = first; x < width + 12; x += step) out.push({ x, y: 10.5 + drop + 14.6 * Math.cos(((x - 146) * Math.PI) / 268) + 1.4 * Math.max(0, 1 - x / 120) });
   return out;
 }
 
-/** The hedge's crown line, a height every 15 px; it runs on mirrored past 390 px. */
-const HEDGE = [32, 37, 37, 41, 42, 37, 31, 27, 23, 23, 28, 34, 29, 30, 34, 33, 32, 30, 28, 23, 22, 24, 30, 28, 30, 31, 34] as const;
-function hedgeTop(x: number): number {
-  const last = HEDGE.length - 1, at = Math.abs(x) / 15, turn = at % (last * 2), k = turn > last ? last * 2 - turn : turn;
-  const i = Math.min(last - 1, Math.floor(k));
-  return HEDGE[i]! + (HEDGE[i + 1]! - HEDGE[i]!) * (k - i);
+/**
+ * The hedge, read off the signed picture, px at a 390 px screen: each bush's middle and its top. The faint bushes stand behind,
+ * the dense ones overlap into the dark mass in front. It runs on mirrored past 390 px.
+ */
+const HEDGE_BACK = [
+  [3, 30], [20, 38], [31, 42], [46, 35], [54, 40], [68, 38], [81, 30], [92, 35], [104, 28], [108, 30], [123, 23], [134, 22], [148, 27], [174, 29], [190, 31], [200, 31], [215, 36], [231, 33], [249, 32],
+  [262, 29], [278, 33], [292, 23], [302, 23], [313, 22], [325, 33], [333, 28], [346, 30], [357, 30], [364, 30], [372, 32], [389, 47],
+] as const;
+const HEDGE_FRONT = [
+  [2, 43], [10, 43], [16, 45], [24, 46], [32, 47], [41, 44], [47, 45], [56, 45], [76, 41], [82, 36], [90, 36], [97, 36], [104, 32], [112, 30], [119, 28], [126, 26], [133, 26], [140, 27], [148, 30], [155, 36],
+  [168, 38], [176, 35], [184, 36], [192, 34], [200, 31], [208, 35], [216, 38], [223, 41], [230, 42], [243, 48], [250, 44], [257, 38], [264, 34], [271, 36], [279, 36], [286, 33], [292, 28], [299, 27], [306, 31],
+  [321, 41], [328, 38], [335, 34], [342, 33], [349, 34], [356, 32], [364, 33], [371, 35], [376, 40],
+] as const;
+/** The hedge's bushes across `w` px. */
+function hedge(c: FairCtx, w: number, bushes: readonly (readonly [number, number])[], half: number, alpha: number): void {
+  c.fillStyle = `rgba(18,39,35,${alpha})`;
+  for (let from = 0, turn = 0; from < w; from += 390, turn ^= 1)
+    for (const [at, top] of bushes) {
+      const x = from + (turn ? 390 - at : at);
+      if (x > w + half) continue;
+      c.beginPath();
+      c.ellipse(x, FAIR_SKY + 0.5, half, FAIR_SKY + 0.5 - top, 0, Math.PI, Math.PI * 2);
+      c.fill();
+    }
 }
 
 /** The dusk sky, the string lights, the hedge and the mown lawn, without the burrows. */
@@ -489,23 +507,17 @@ export function paintFairGround(c: FairCtx, w: number, h: number): void {
   c.fillStyle = linear(c, 0, 0, 0, sky, [[0, "#1d2a3e"], [0.18, "#34384c"], [0.3, "#474254"], [0.41, "#574c5f"], [0.51, "#6d5966"], [0.61, "#8d6a67"], [0.71, "#ad7b68"], [0.81, "#cd8c69"], [1, "#cd8c69"]]);
   c.fillRect(0, 0, w, sky + 1);
   for (const { x, y } of fairBulbs(w)) {
-    c.fillStyle = radial(c, x, y, 0, x, y, 19, [[0, "rgba(255,206,98,0.62)"], [0.35, "rgba(255,200,92,0.3)"], [1, "rgba(255,200,92,0)"]]);
-    c.fillRect(x - 19, y - 19, 38, 38);
+    c.fillStyle = radial(c, x, y, 0, x, y, 18, [[0, "rgba(255,206,98,0.58)"], [0.35, "rgba(255,200,92,0.27)"], [0.7, "rgba(255,200,92,0.08)"], [1, "rgba(255,200,92,0)"]]);
+    c.fillRect(x - 18, y - 18, 36, 36);
   }
-  // The hedge: soft rounded crowns over one another.
-  const next = fairNoise(41);
-  c.fillStyle = "rgba(18,39,35,0.5)";
-  for (let x = -12; x < w + 16; x += 3.6 + next() * 4.6) {
-    const top = hedgeTop(x) + next() * 7, half = 9 + next() * 3.5;
-    c.beginPath();
-    c.ellipse(x, top + 30, half, 30, 0, Math.PI, Math.PI * 2);
-    c.lineTo(x + half, sky + 1);
-    c.lineTo(x - half, sky + 1);
-    c.closePath();
-    c.fill();
+  // The hedge, with the bulbs' light still on the bushes behind.
+  hedge(c, w, HEDGE_BACK, 11, 0.62);
+  hedge(c, w, HEDGE_FRONT, 9.5, 0.66);
+  for (const { x, y } of fairBulbs(w)) {
+    if (y < 19) continue;
+    c.fillStyle = radial(c, x, y, 0, x, y, 17, [[0, "rgba(190,160,60,0.32)"], [0.5, "rgba(150,140,50,0.2)"], [1, "rgba(120,120,40,0)"]]);
+    c.fillRect(x - 17, y - 17, 34, 34);
   }
-  c.fillStyle = linear(c, 0, sky - 14, 0, sky, [[0, "rgba(18,39,35,0)"], [1, "rgba(18,39,35,0.92)"]]);
-  c.fillRect(0, sky - 14, w, 14);
   for (const { x, y } of fairBulbs(w)) {
     oval(c, x, y, 2.9, 2.9);
     c.fillStyle = "#ffe9a6";
@@ -532,6 +544,7 @@ export function paintFairGround(c: FairCtx, w: number, h: number): void {
     c.fill();
   }
   // Blades, flecks and shadows.
+  const next = fairNoise(41);
   const count = Math.round((w * g) / 58);
   for (const [colour, share, width] of [["rgba(168,196,104,0.2)", 1, 0.8], ["rgba(4,32,26,0.2)", 1, 0.9], ["rgba(120,176,120,0.13)", 1.2, 0.9]] as const) {
     c.beginPath();
