@@ -33,7 +33,16 @@ no graphics card falls back to the 2D one). Drawing code:
 
 Nothing here needs painted art.
 
-## Struck on this pass (the sheets show they match)
+## Struck on the polish pass (third pass, 24 Dec; the sheets show they match)
+
+- ~~Table's gate bolts missing, and the floor beyond the maze too dark.~~
+- ~~Ice glossy and dark, signed pale and matt.~~ In 3D and in the 2D table.
+- ~~Win light: a flat yellow line round the rail.~~ Gold tints and a fine cream line on the rail itself; the glow only runs ahead of it.
+- ~~Win jewels on the rail's foot were plain dots.~~ Gold stones in a bright ring with a white star, the middle one the largest.
+- ~~Performance box smaller, 8 px too high and flatter in its brass and wood.~~
+- ~~2D table: finish pad's rim thick and dull.~~
+
+## Struck on the second pass (the sheets show they match)
 
 - ~~The table levels and the pad's ball goes back to the middle in the finishes.~~ Both stay leaned, as signed.
 - ~~2D table: no reflection on the brass, softer shadow, larger corner straps.~~
