@@ -313,6 +313,7 @@ interface KeysView {
   dry: boolean;
   over: boolean;
 }
+/** Each key's light is lifted off its foot: the slot ends there, and would cut it in a straight line. */
 /** The two turn keys and the burn key. One finger holds the turn side and may slide across it; the other burns. */
 function Keys({ live, finished, push, held }: { live: { current: TouchdownState | null }; finished: { current: boolean }; push: (p: PointerPayload) => void; held: { current: { a: number; b: number } } }) {
   const [view, setView] = useState<KeysView>({ turn: 0, burn: false, dry: false, over: false });
@@ -375,7 +376,7 @@ function Keys({ live, finished, push, held }: { live: { current: TouchdownState 
         style={{ position: "absolute", left: 0, bottom: 0, width: TURN_AT[0] + TURN_AT[1], height: key + REACH, touchAction: "none" }}
       >
         {(["left", "right"] as const).map((k, i) => (
-          <span key={k} data-touchdown-turn={k} style={{ position: "absolute", left: TURN_AT[i]! - key / 2, bottom: 0, filter: "drop-shadow(0 0 9px rgba(142,124,236,0.45))" }}>
+          <span key={k} data-touchdown-turn={k} style={{ position: "absolute", left: TURN_AT[i]! - key / 2, bottom: 0, filter: "drop-shadow(0 -4px 6px rgba(142,124,236,0.4))" }}>
             <Pixels make={KEY_ART[k][view.turn === (i ? 1 : -1) ? 1 : 0]} art={TURN_KEY} />
           </span>
         ))}
@@ -394,7 +395,7 @@ function Keys({ live, finished, push, held }: { live: { current: TouchdownState 
         onPointerUp={burnUp}
         onPointerCancel={burnUp}
         onContextMenu={(e) => e.preventDefault()}
-        style={{ position: "absolute", right: 50 - burn / 2 - REACH, bottom: 0, width: burn + REACH * 2, height: burn + REACH, padding: 0, display: "flex", alignItems: "flex-end", justifyContent: "center", border: 0, background: "transparent", touchAction: "none", filter: view.dry ? "grayscale(0.85) brightness(0.7)" : view.burn ? "drop-shadow(0 0 14px rgba(255,154,60,0.85))" : "drop-shadow(0 0 9px rgba(255,154,60,0.4))" }}
+        style={{ position: "absolute", right: 50 - burn / 2 - REACH, bottom: 0, width: burn + REACH * 2, height: burn + REACH, padding: 0, display: "flex", alignItems: "flex-end", justifyContent: "center", border: 0, background: "transparent", touchAction: "none", filter: view.dry ? "grayscale(0.85) brightness(0.7)" : view.burn ? "drop-shadow(0 -6px 8px rgba(255,154,60,0.75))" : "drop-shadow(0 -4px 6px rgba(255,154,60,0.35))" }}
       >
         <Pixels make={KEY_ART.burn[view.burn && !view.dry ? 1 : 0]} art={BURN_KEY} />
       </button>
@@ -546,6 +547,11 @@ export const touchdownRoundEnd = arcadeRoundEnd<TouchdownState>({
   outcome: (s) => (s.rev !== TOUCHDOWN_REV2 ? null : s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.why === 2 ? "fuel" : "clock" }),
   finishMs: { win: TOUCHDOWN_FINISH_MS, loss: TOUCHDOWN_FINISH_MS },
   marquee: true,
+  // The signed result lines, from the stored landings and the stored reason the run ended.
+  line: ({ extra }) =>
+    extra["landedAll"] === true && extra["pads"] === 5 ? "Five safe landings"
+    : extra["landedAll"] !== false ? null
+    : extra["why"] === 2 ? "Stranded off pad" : "Time ran out on approach",
   Box: TouchdownBox,
 });
 

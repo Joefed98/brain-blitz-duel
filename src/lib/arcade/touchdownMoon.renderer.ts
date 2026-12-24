@@ -12,10 +12,10 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import { banked, endClock, type EndClock } from "./retroEnd.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
-import type { FootSize } from "./retroFoot.renderer";
+import { sidePanel, type FootSize } from "./retroFoot.renderer";
 import { bits, clamp, css, easeIn, easeOut, glow, hash, lerp, puff, smooth, spark, type Ctx } from "./retroGlow.renderer";
 import {
-  touchdownGrade, touchdownGroundTop, touchdownGustAt, touchdownPad, touchdownPadTick, touchdownRevOf, TD2_CRASH_TICKS, TD2_FALL, TD2_LEAN, TD2_SIDE, TD_COL_PX, TD_FP, TD_HOLD_TICKS, TD_MAX_Q, TD_WORLD_H, TD_WORLD_W,
+  touchdownGrade, touchdownGroundTop, touchdownGustAt, touchdownPad, touchdownPadTick, touchdownPerfects, touchdownRevOf, TD2_CRASH_TICKS, TD2_FALL, TD2_LEAN, TD2_SIDE, TD_COL_PX, TD_FP, TD_HOLD_TICKS, TD_MAX_Q, TD_WORLD_H, TD_WORLD_W,
   type TouchdownPad, type TouchdownState,
 } from "./touchdown";
 import {
@@ -332,6 +332,9 @@ function finishWon(ctx: Ctx, s: TouchdownState, v: MoonView, c: EndClock): void 
     const k = clamp((c.t - from) / 0.9);
     if (k > 0 && k < 1) drawRing(ctx, mid, y + 3, w * 0.4 + 90 * easeOut(k), 1 - k, "gold");
   }
+  // The deck lies in its own gold light.
+  const lit = smooth(0.1, 0.6, c.t);
+  glow(ctx, mid, y, w * 0.85, "#FFC23A", 0.85 * lit, 0.42);
   const base = Math.min(v.H * 0.5, y - 96);
   const high = Math.min(v.H * 0.295, base - 60);
   const sink = smooth(1.85, 2.6, c.t);
@@ -360,7 +363,7 @@ function finishWon(ctx: Ctx, s: TouchdownState, v: MoonView, c: EndClock): void 
     if (drawn < 1) spark(ctx, hx, hy, 11, "#FFE07A", 1);
   }
 }
-/** The tank is dry: its last spark runs down the empty column and out along the ground to where the lander came down. */
+/** The tank is dry: the lander lies lit where it came down, and the last spark runs down the empty column and out to it. */
 function finishDry(ctx: Ctx, s: TouchdownState, v: MoonView, c: EndClock, x: number, y: number): void {
   const X = v.W - 15;
   const foot = fuelFoot(v);
@@ -375,23 +378,49 @@ function finishDry(ctx: Ctx, s: TouchdownState, v: MoonView, c: EndClock, x: num
     if (along < 1) spark(ctx, hx, hy, 11, "#FFB45A", 1);
   }
   if (down > 0 && down < 1) spark(ctx, X, lerp(FUEL_Y, foot, easeIn(down)), 13, "#FF8A5A", 1);
-  const hit = c.t - 1.35;
-  if (hit <= 0) return;
-  if (hit < 0.9 && !reducedMotion()) drawRing(ctx, x, y + 17, 18 + 84 * easeOut(hit / 0.9), 1 - hit / 0.9, "red");
-  // It takes the spark and gives up its last vapour.
-  const settle = c.rest ? 0 : 1 - smooth(0.9, 1.35, hit);
-  for (let i = 0; i < 5; i++) {
-    const p = clamp((hit - i * 0.09) / 1.1);
-    if (p > 0 && p < 1) puff(ctx, x - 6 - 34 * p + 12 * Math.sin(i * 2), y - 14 - 118 * easeOut(p), 10 + 17 * p, 0.85 * (1 - p), 0.2, i);
+  // Down where it ran out: gold rings go out over the ground, its last vapour goes up, and sparks climb out of it on long tails.
+  const hit = c.t - 0.15;
+  if (hit <= 0 || c.rest || reducedMotion()) return;
+  for (const from of [0, 0.3]) {
+    const k = clamp((hit - from) / 1.5);
+    if (k > 0 && k < 1) drawRing(ctx, x, y + 17, 24 + 170 * easeOut(k), (1 - k) * 0.95, "gold");
   }
-  for (let i = 0; i < 6 && settle > 0; i++) {
-    const p = clamp((hit - i * 0.05) / 0.9);
+  const roll = clamp(hit / 1.6);
+  glow(ctx, x - 130 * easeOut(roll), y + 10, 74, "#FFB070", 1.1 * Math.sin(Math.PI * roll), 0.7);
+  for (let i = 0; i < 6; i++) {
+    const p = clamp((hit - i * 0.1) / 1.6);
     if (p <= 0 || p >= 1) continue;
-    const q = -1.9 + (i - 2.5) * 0.13;
-    const d = (60 + 60 * hash(i, 1, 3)) * easeOut(p);
-    for (const [k, z, a] of [[0.62, 0.5, 0.45], [0.82, 0.7, 0.7], [1, 1, 1]] as const) spark(ctx, x + Math.cos(q) * d * k, y - 8 + Math.sin(q) * d * k + 20 * p * p, 8 * z, "#FFA04A", a * (1 - p) * settle);
+    const px = x - 14 - 70 * p + 18 * Math.sin(i * 2.3);
+    const py = y - 20 - 215 * easeOut(p) + i * 14;
+    glow(ctx, px, py, 34 + 26 * p, "#A45CFF", 0.95 * (1 - p));
+    puff(ctx, px, py, 11 + 15 * p, 0.7 * (1 - p), 0.1, i);
   }
-  glow(ctx, x + 8, y, 12, RED, 0.9);
+  for (let i = 0; i < 8; i++) {
+    const p = clamp((hit - 0.1 - i * 0.1) / 1.6);
+    if (p <= 0 || p >= 1) continue;
+    const up = (300 - 30 * i + 40 * hash(i, 1, 3)) * easeOut(p);
+    const dx = (-22 - 74 * hash(i, 2, 3)) * easeOut(p);
+    const a = 1 - smooth(0.6, 1, p);
+    const long = Math.min(up, 84) * (1 - 0.35 * p);
+    const n = Math.max(1, Math.round(long / 3));
+    const [hx, hy] = [x + dx, y - 10 - up];
+    for (const [w, col, k] of [[7, "#FF8A6A", 0.35], [3, "#FFE3C0", 0.9]] as const) {
+      ctx.fillStyle = css(col, k * a);
+      for (let j = 0; j < n; j++) {
+        const t = j / n;
+        const wide = w * (1 - 0.75 * t);
+        ctx.fillRect(snap(hx - (dx / Math.max(up, 1)) * long * t) - wide / 2, hy + long * t, wide, long / n + 0.5);
+      }
+    }
+    glow(ctx, hx, hy, 26, "#FFB070", 0.8 * a);
+    // A star of pixels: a white heart and four thin arms.
+    ctx.fillStyle = css("#FFD9B8", 0.9 * a);
+    ctx.fillRect(snap(hx) - 9, snap(hy) - 0.75, 18, 1.5);
+    ctx.fillRect(snap(hx) - 0.75, snap(hy) - 12, 1.5, 24);
+    ctx.fillStyle = css("#FFFFFF", a);
+    ctx.fillRect(snap(hx) - 4.5, snap(hy) - 1.5, 9, 3);
+    ctx.fillRect(snap(hx) - 1.5, snap(hy) - 4.5, 3, 9);
+  }
 }
 /** The clock: its rings come down over the craft, one behind another, and lie still on the pad it never reached. */
 function finishTime(ctx: Ctx, s: TouchdownState, v: MoonView, c: EndClock, x: number, y: number, front: boolean): void {
@@ -413,8 +442,20 @@ function finishTime(ctx: Ctx, s: TouchdownState, v: MoonView, c: EndClock, x: nu
 }
 /** The wind that closes in as the clock goes. */
 function rush(ctx: Ctx, v: MoonView, c: EndClock): void {
-  const a = smooth(0, 0.35, c.t) * lerp(1, 0.4, smooth(1.9, 2.6, c.t));
+  const a = smooth(0, 0.35, c.t) * lerp(1, 0.45, smooth(1.9, 2.6, c.t));
   const t = reducedMotion() || c.rest ? 2.7 : c.t;
+  // Long violet runs lean across behind it, as the picture's do.
+  for (let i = 0, n = arcadeReducedEffects() ? 12 : 30; i < n; i++) {
+    const len = 80 + 150 * hash(i, 5, 43);
+    const at = (hash(i, 1, 43) * (v.W + 240) + t * (190 + 120 * hash(i, 2, 43))) % (v.W + 240) - 200;
+    const y = v.H * lerp(0.12, 0.76, (i + hash(i, 3, 43)) / n);
+    const rise = (hash(i, 4, 43) - 0.5) * 0.24;
+    const thick = i % 3 ? 3 : 4.5;
+    for (let k = 0; k < len; k += 6) {
+      ctx.fillStyle = css(i % 3 ? "#A884FF" : "#FF9CF6", a * (0.1 + 0.8 * Math.sin((Math.PI * (k + 3)) / (len + 6)) ** 0.7));
+      ctx.fillRect(snap(at + k), snap(y + k * rise), 6, thick);
+    }
+  }
   for (let i = 0, n = arcadeReducedEffects() ? 14 : 30; i < n; i++) {
     const span = v.W + 160;
     const at = (hash(i, 1, 41) * span + t * (150 + 160 * hash(i, 2, 41))) % span;
@@ -494,7 +535,7 @@ function frame(ctx: Ctx, s: TouchdownState, size: FootSize, o: MoonOpts): void {
     const flight = touchdownPadTick(s);
     // Back at the top of an approach it comes in out of a flash of light.
     if (flight < 16 && s.phase === 0 && s.tick > 16 && !reducedMotion()) glow(ctx, x, y, 90, "#9BEBFF", 0.9 * (1 - flight / 16));
-    drawCraft(ctx, x, y, q, { burn: s.burning && !s.ended ? 0.92 + 0.1 * (Math.floor(s.tick / 2) % 3) : 0, beat: Math.floor(s.tick / 3), dead: lost === "fuel" && end!.t > 1.4 });
+    drawCraft(ctx, x, y, q, { burn: s.burning && !s.ended ? 0.92 + 0.1 * (Math.floor(s.tick / 2) % 3) : 0, beat: Math.floor(s.tick / 3) });
     if (s.phase === 1) landing(ctx, s, v, end ? 40 * Math.min(1, end.t / 0.7) : s.tick - (s.holdEnd - TD_HOLD_TICKS));
     if (lost === "clock") finishTime(ctx, s, v, end!, x, y, true);
     if (lost === "fuel") finishDry(ctx, s, v, end!, x, y);
@@ -505,6 +546,7 @@ function frame(ctx: Ctx, s: TouchdownState, size: FootSize, o: MoonOpts): void {
 }
 /** The play picture. */
 export function drawTouchdownMoon(ctx: Ctx, s: TouchdownState, size: FootSize): void {
+  sidePanel(size, () => [["Pad", `${Math.min(s.pad + 1, s.lv.pads)}/${s.lv.pads}`], ["", `${s.level[0]!.toUpperCase()}${s.level.slice(1)}`], ["Perfect", touchdownPerfects(s.landings)]]);
   frame(ctx, s, size, {});
 }
 /** The world's own box alone: the intro still, a replay's last frame, and (`reveal`) the last approach traced. */

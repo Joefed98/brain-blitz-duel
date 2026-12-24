@@ -951,23 +951,25 @@ export function drawBeacon(ctx: Ctx, x0: number, y: number, x: number, top: numb
   if (a <= 0.01) return;
   ctx.save();
   ctx.globalAlpha *= a;
-  const n = Math.max(1, Math.min(26, Math.round((y - top) / 13)));
-  for (let i = n; i > 0; i--) {
-    const t = i / n;
-    const s = lerp(8, 2.5, t);
-    ctx.fillStyle = css(mix("#FFF3B0", "#FF8A2A", t), 0.95 - 0.75 * t);
-    ctx.fillRect(Math.round(lerp(x, x0, t) - s / 2), Math.round(lerp(top, y - 6, t)), s, s);
+  // A solid gold column from the deck to the star, stepped in pixels: its light, its body, its white core.
+  const n = Math.max(1, Math.round((y - top) / 6));
+  for (const [w, col, k] of [[19, "#FF9A2A", 0.2], [11, "#FFB52E", 0.42], [6, "#FFE07A", 0.95], [3, "#FFFDF0", 1]] as const) {
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      ctx.fillStyle = css(col, k * (1 - 0.45 * t));
+      ctx.fillRect(Math.round((lerp(x, x0, t) - w / 2) / 1.5) * 1.5, lerp(top, y, t), w, (y - top) / n + 0.5);
+    }
   }
-  glow(ctx, x, top, 66 * size, "#FFB52E", 0.85);
-  const g = 5 * size;
+  glow(ctx, x, top, 92 * size, "#FFB52E", 1);
+  const g = 6.5 * size;
   for (const [u, w, k] of BEACON) {
-    ctx.fillStyle = css(k === 1 ? "#FFFFFF" : "#FFD84A", k);
+    ctx.fillStyle = css(k === 1 ? "#FFFFFF" : "#FFE07A", k);
     ctx.fillRect(x + (u - 0.5) * g, top + (w - 0.5) * g, g, g);
   }
   ctx.restore();
 }
 /** A bright heart, its arms going out in squares. */
-const BEACON = [[0, 0, 1], ...[[1, 1], [2, 0.85], [3, 0.5]].flatMap(([d, k]) => [[d, 0, k], [-d!, 0, k], [0, d, k], [0, -d!, k]])] as [number, number, number][];
+const BEACON = [[0, 0, 1], ...[[1, 1], [2, 0.9], [3, 0.6], [4, 0.3]].flatMap(([d, k]) => [[d, 0, k], [-d!, 0, k], [0, d, k], [0, -d!, k]])] as [number, number, number][];
 const RINGS = { cyan: ["#1E8AC8", "#58E8FF"], gold: ["#C8781E", "#FFE07A"], red: ["#8E1E3A", "#FF7A6A"], green: ["#1E8A5A", "#7CFFB0"] } as const;
 /** A flat ring of light in pixels, `r` wide. */
 export function drawRing(ctx: Ctx, x: number, y: number, r: number, a: number, tone: keyof typeof RINGS = "cyan"): void {
