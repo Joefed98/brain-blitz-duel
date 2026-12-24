@@ -301,7 +301,8 @@ export function CheckoutWedgesReveal({ puzzle, myAnswer, myCorrect, myMsRemainin
     const stageEl = el.closest<HTMLElement>("[data-reveal-stage]");
     const measure = () => {
       const tall = stageEl && stageEl.clientHeight > 0 ? stageEl.clientHeight - 280 : 320;
-      setWidth(Math.max(120, Math.min(320, Math.floor(el.clientWidth), Math.floor(tall))));
+      // From 216 px the numbers round the board are 10 px; a short phone's reveal scrolls instead of a smaller board.
+      setWidth(Math.min(320, Math.floor(el.clientWidth), Math.max(216, Math.floor(tall))));
       setOak(tall > 350 ? 46 : 14);
     };
     measure();
