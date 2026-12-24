@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Joulz icon gradients</title>
+<meta name="claude:search" content="A sheet comparing six gradient treatments of a gold lightning bolt app icon beside the current one. Each is shown at 1024, 180, 120, 60 and 29 px, on light and dark phone home screens, as a round Android icon, in browser tabs and on the app's opening screen. Dark page, seven columns that scroll sideways on a phone.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#262F45;--panel:#171D2B;--line:#3A4663;--ink:#EEF2FF;--ink2:#B5C6DD;--ink3:#A9B4D2;--gold:#E2C07A;--col:324px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header,.over,.notes{max-width:2460px;margin:0 auto;padding:0 20px}
+header{padding-top:36px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;font-weight:800;font-stretch:115%;margin:0 0 12px;max-width:26ch}
+header p{max-width:68ch;margin:0 0 10px;color:var(--ink2)}
+h2{font-size:24px;line-height:1.2;font-weight:800;font-stretch:110%;margin:44px 0 12px}
+.over ul{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px 16px}
+.over a{color:inherit;text-decoration:none;display:block}
+.over a:focus-visible,.big:focus-visible{outline:3px solid #22E4FF;outline-offset:4px}
+.over img{width:100%;display:block;border-radius:22.5%}
+.over b{display:block;margin-top:10px;font-size:17px;line-height:1.25;font-weight:800}
+.over span{color:var(--ink3);font-size:14px;line-height:1.35;display:block}
+.over .pick b{color:var(--gold)}
+.scroll{max-width:2460px;margin:0 auto;overflow-x:auto;scroll-snap-type:x proximity;padding:0 20px 20px;scroll-padding-left:20px}
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:var(--col);grid-template-rows:repeat(9,auto);gap:0 20px;width:max-content}
+article{display:grid;grid-row:1/-1;grid-template-rows:subgrid;scroll-snap-align:start}
+section{padding:16px 0 0}
+h3{font-size:22px;line-height:1.2;font-weight:800;margin:0 0 4px}
+article.pick h3{color:var(--gold)}
+article p{margin:0;font-size:15px;line-height:1.4;color:var(--ink2)}
+h4{font-size:13px;line-height:18px;font-weight:600;color:var(--ink3);margin:0 0 8px}
+.big{display:block}.big img{width:100%;display:block}
+.sizes{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+figure{margin:0}figcaption{font-size:13px;color:var(--ink3);line-height:18px;margin-top:4px}
+.sizes img,.zoom img{display:block}
+.sizes img{border-radius:22.5%}
+.zoom{display:flex;gap:12px}.zoom img{image-rendering:pixelated;width:156px;height:156px}
+.home{border-radius:20px;padding:20px 14px 16px;display:grid;grid-template-columns:repeat(4,60px);justify-content:space-between;gap:14px 0}
+.light{background:linear-gradient(160deg,#F6EFE6,#CFE1EE 55%,#A9C6DC);color:#141a26}
+.dark{background:linear-gradient(160deg,#10131b,#05060a 70%);color:#f2f4fa;border:1px solid var(--line)}
+.home div{text-align:center;font-size:11px;line-height:14px;font-weight:600}
+.home img,.home svg{width:60px;height:60px;border-radius:13.5px;display:block;margin-bottom:4px}
+.home.round{grid-template-columns:repeat(5,48px);gap:0}
+.home.round img,.home.round svg{width:48px;height:48px;border-radius:50%}
+.tabs{display:grid;gap:8px}
+.tab{display:flex;padding:8px 8px 0;border-radius:10px;gap:4px;height:44px}
+.tab div{display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;border-radius:8px 8px 0 0;white-space:nowrap}
+.tab.l{background:#D9DDE4;color:#30343c}.tab.l .on{background:#fff}
+.tab.d{background:#17181c;color:#d8dbe2}.tab.d .on{background:#34363d}
+.tab .n16{width:16px;height:16px}.tab .n32{width:32px;height:32px}
+.open{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.open img{width:100%;display:block;border-radius:12px;border:1px solid var(--line)}
+.open div{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.open div img{position:absolute;inset:0 auto auto 0;width:390px;max-width:none;border:0;border-radius:0}
+.verdict{background:var(--panel);border-radius:16px;padding:14px 16px;margin-top:16px}
+.verdict p+p{margin-top:8px}.verdict b{color:var(--ink)}
+.notes{padding-bottom:56px}.notes p,.notes li{max-width:72ch;color:var(--ink2)}.notes b{color:var(--ink)}
+@media(max-width:600px){:root{--col:min(324px,calc(100vw - 40px))}.home{padding-inline:8px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Gradient gold on black is the one to take</h1>
+<p>Six options beside today’s signed icon (C3). The bolt is the signed one in every picture: same outline, same amber halo. Only its colour and the light behind it change.</p>
+<p><b>My pick is A.</b> The bolt gains depth you can see even in a browser tab, and the black stays, so the icon still opens straight into the app’s own black.</p>
+</header>
+<div class="over"><ul id="over"></ul></div>
+<div class="over"><h2>Every option where people see it</h2></div>
+<div class="scroll" tabindex="0" aria-label="The seven icons, side by side"><div class="cols" id="cols"></div></div>
+<div class="notes" id="notes">
+<h2>What to know before choosing</h2>
+<ul>
+<li><b>Nothing turns to mud, but some options lose their point.</b> The bolt still reads at 29 and 16 px in all seven. What disappears is the background effect in C, and most of the pale-to-deep contrast against navy in E.</li>
+<li><b>Only today’s icon and A match the app’s black opening.</b> B to F are drawn here with the opening’s background changed to match. That would also mean new iPhone launch images; otherwise the icon opens into plain black.</li>
+<li><b>The opening’s bolt is simpler than the icon’s.</b> It has no halo today, so A, E and F show it in the new gold only. The landing frame is held as the bolt reaches the avatar, just before it fades. It is so small there that the seven look almost the same.</li>
+<li><b>The other apps on the home screens are made up.</b> The 180, 32, 29 and 16 px icons start from the signed files at those sizes. There are no signed 120 and 60 px files, so those are scaled from the 1024.</li>
+<li><b>B, D, E and F bring in a second colour.</b> I kept the blues dark so gold is still the only strong one, and A adds none.</li>
+<li><b>On a dark home screen, today’s icon and A lose their square.</b> The bolt appears to float. If you want the tile’s edge to show there, B is the best of the background options.</li>
+<li><b>These were checked in a browser, not on a phone.</b></li>
+</ul>
+</div>
+<script>
+{
+const O=[
+["today","Today, C3","The signed icon","Pale gold bolt on black.","<b>29 px: survives.</b> The brightest bolt of the seven.","<b>16 px: survives.</b> Reads as one flat pale gold."],
+["a","A. Pale to deep gold","Gold only, black kept","Near-white at the tip, deep gold at the foot, a lit edge down the left.","<b>29 px: survives.</b> The fall from pale to deep is clear.","<b>16 px: survives.</b> The gradient still shows. The foot is darker than today’s but stands clear of the black."],
+["b","B. Black to navy","Background only","Black at the top, the app’s navy at the foot.","<b>29 px: survives.</b> The navy shows as a blue lower half.","<b>16 px: survives.</b> Bolt clear; the fade becomes a blue bottom edge."],
+["c","C. Slate with a sheen","Background only","The results screens’ slate and their soft gold sheen.","<b>29 px: bolt survives, sheen goes.</b> The ground is plain dark grey.","<b>16 px: bolt survives, sheen goes.</b> Looks like a duller today."],
+["d","D. Electric glow","Background only","A faint blue glow behind today’s bolt.","<b>29 px: survives.</b> The glow still reads as light behind the bolt.","<b>16 px: bolt survives, glow flattens</b> to a dark teal square."],
+["e","E. Gold on navy","Both: A’s gold, B’s background","The richest at full size.","<b>29 px: just survives.</b> The deep foot starts to sink into the navy.","<b>16 px: the weakest.</b> Deep gold meets navy at the foot; the tail is the first thing to go."],
+["f","F. Gold with electric glow","Both: A’s gold, D’s background","The most dramatic on a home screen.","<b>29 px: survives.</b> Gold and glow both show.","<b>16 px: bolt survives, glow flattens.</b> The foot is dimmer than A’s."]];
+const app=(bg,g)=>`<svg viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="${bg}"/>${g}</svg>`;
+const A={
+Weather:app("#4C9BE8",'<circle cx="24" cy="25" r="9" fill="#FFD75A"/><path d="M20 42a7 7 0 0 1 1-14 10 10 0 0 1 19 2 6 6 0 0 1 1 12z" fill="#fff"/>'),
+Notes:app("#FBFAF5",'<path d="M0 0h60v14H0z" fill="#F0B93A"/><path d="M12 26h36M12 35h36M12 44h22" stroke="#B9B4A5" stroke-width="2.5"/>'),
+Mail:app("#2F6FE0",'<rect x="12" y="18" width="36" height="25" rx="4" fill="#fff"/><path d="m13 21 17 13 17-13" fill="none" stroke="#2F6FE0" stroke-width="3"/>'),
+Music:app("#E8436A",'<path d="M24 41V20l18-4v21" fill="none" stroke="#fff" stroke-width="4"/><circle cx="20" cy="41" r="5" fill="#fff"/><circle cx="38" cy="37" r="5" fill="#fff"/>'),
+Trains:app("#14161C",'<rect x="19" y="13" width="22" height="28" rx="6" fill="#E9EDF5"/><path d="M22 19h16v9H22z" fill="#14161C"/><path d="m22 42-5 7m21-7 5 7" stroke="#E9EDF5" stroke-width="3"/>'),
+Steps:app("#35B779",'<path d="M14 44h9V34h9V24h9V14h7" fill="none" stroke="#fff" stroke-width="5"/>'),
+Recipes:app("#F08A3C",'<path d="M15 30h30a15 15 0 0 1-30 0z" fill="#fff"/><path d="M25 24c-3-4 3-5 0-9m9 9c-3-4 3-5 0-9" stroke="#fff" stroke-width="3" fill="none"/>'),
+Clock:app("#0B0C10",'<circle cx="30" cy="30" r="19" fill="#F6F7FA"/><path d="M30 18v12l8 5" fill="none" stroke="#0B0C10" stroke-width="3"/>'),
+Books:app("#7A56C8",'<path d="M30 20c-5-4-11-4-16-3v24c5-1 11-1 16 3 5-4 11-4 16-3V17c-5-1-11-1-16 3z" fill="#fff"/><path d="M30 20v24" stroke="#7A56C8" stroke-width="2"/>'),
+Camera:app("#C9CED8",'<rect x="11" y="19" width="38" height="25" rx="6" fill="#23262e"/><circle cx="30" cy="31" r="8" fill="#C9CED8"/>'),
+Maps:app("#EAF0E2",'<path d="M0 42 60 18M22 0l14 60" stroke="#fff" stroke-width="8"/><path d="M30 44c-9-11-11-14-11-19a11 11 0 0 1 22 0c0 5-2 8-11 19z" fill="#DB4437"/><circle cx="30" cy="25" r="4" fill="#fff"/>')};
+const cell=n=>`<div>${A[n]}${n}</div>`;
+const pic=(o,f,w,x="")=>`<img src="icons/${o}/${f}.png" width="${w}" height="${w}" alt="" ${x}>`;
+const home=(o,t)=>`<div class="home ${t}">${["Weather","Notes","Mail","Music","Trains"].map(cell).join("")}<div>${pic(o,180,60)}Joulz</div>${["Steps","Recipes","Clock","Books","Camera","Maps"].map(cell).join("")}</div>`;
+const round=(o,t)=>`<div class="home round ${t}">${["Mail","Clock"].map(n=>`<div>${A[n]}${n}</div>`).join("")}<div>${pic(o,"round",48)}Joulz</div>${["Steps","Maps"].map(n=>`<div>${A[n]}${n}</div>`).join("")}</div>`;
+const tab=(o,t,n)=>`<div class="tab ${t}"><div class="on">${pic(o,n,n,`class="n${n}"`)}Joulz</div><div>${n} px file</div></div>`;
+document.getElementById("over").innerHTML=O.map(([o,n,s])=>`<li class="${o==="a"?"pick":""}"><a href="#opt-${o}"><img src="icons/${o}/1024.png" alt="${n}: ${s}"><b>${n}</b><span>${s}</span></a></li>`).join("");
+document.getElementById("cols").innerHTML=O.map(([o,n,s,d,v29,v16])=>`<article id="opt-${o}" class="${o==="a"?"pick":""}">
+<section><h3>${n}</h3><p>${d}</p></section>
+<section><h4>1024 px, shown reduced</h4><a class="big" href="icons/${o}/1024.png" aria-label="${n} at full 1024 px">${pic(o,1024,1024,'style="height:auto"')}</a></section>
+<section><h4>At their own pixel size</h4><div class="sizes">${[180,120,60,29].map(z=>`<figure>${pic(o,z,z)}<figcaption>${z}</figcaption></figure>`).join("")}</div></section>
+<section><h4>29 and 16 px, enlarged</h4><div class="zoom">${pic(o,29,156)}${pic(o,16,156)}</div></section>
+<section><h4>Light and dark home screens</h4>${home(o,"light")}<div style="height:10px"></div>${home(o,"dark")}</section>
+<section><h4>Round Android icon</h4>${round(o,"light")}<div style="height:10px"></div>${round(o,"dark")}</section>
+<section><h4>Browser tab</h4><div class="tabs">${tab(o,"l",16)}${tab(o,"d",16)}${tab(o,"l",32)}${tab(o,"d",32)}</div></section>
+<section><h4>The opening: charged, then landing in Home’s avatar</h4><div class="open"><img src="opening/${o}-full.webp" alt="The charged bolt in its dial"><div><img src="opening/${o}-land.webp" alt="The bolt landing in the avatar on Home"></div></div></section>
+<section><div class="verdict"><p>${v29}</p><p>${v16}</p></div></section></article>`).join("");
+}
+</script>
+</body>
+</html>
