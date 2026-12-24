@@ -78,8 +78,8 @@ function lookout(level: Level, seed: number): LooksShot[] {
     { name: "full-first", round: { ...base, ...full, state: { ...found(n), wsGaps: gaps.slice(0, 1), wsCursor: gaps[0] } } },
     { name: "full", round: { ...base, ...full } },
     ...endings(base, full, { state: found(missed), msLeft: 900 }, { win: 3900, loss: 3500 }, {
-      win: { score: 185, parts: [["Finish", 150, 150], ["Speed", 15, 30], ["Message", 20, 20]], line: "Solved in 41.0 s" },
-      loss: { score: Math.round((149 * missed) / n), parts: [["Progress", Math.round((149 * missed) / n), 149], ["Time", `${limitMs / 1000} s of ${limitMs / 1000}`, null]], line: `${missed} of ${n} words` },
+      win: { score: 185, parts: [["Finish", 150, 150], ["Speed", 15, 30], ["Message", 20, 20]], line: `${n} routes · Message read` },
+      loss: { score: Math.round((149 * missed) / n), parts: [["Progress", Math.round((149 * missed) / n), 149], ["Time", `${limitMs / 1000} s of ${limitMs / 1000}`, null]], line: `${missed} of ${n} routes traced` },
     }),
     { name: "reveal-win", round: { ...base, view: "reveal", reveal: { answer, correct: true, msRemaining: 60_000, extra: null } } },
     { name: "reveal-loss", round: { ...base, view: "reveal", reveal: { answer: encodeLookout(words.slice(0, missed).map((x) => x.cells), []), correct: false, msRemaining: 0, extra: null } } },
@@ -118,8 +118,8 @@ function roundabout(level: Level, seed: number): LooksShot[] {
     { name: "play-start", round: { ...base, state: filled(0) } },
     { name: "play-mid", round: base, act },
     ...endings(base, { state: filled(n), msLeft: limitMs * 0.4 }, { state: filled(done), msLeft: 900 }, { win: 3900, loss: 3400 }, {
-      win: { score: 185, parts: [["Finish", 150, 150], ["Speed", 15, 30], ["Accuracy", 20, 20]], line: "Solved in 41.0 s" },
-      loss: { score: part, parts: [["Progress", part, 130], ["Time", `${limitMs / 1000} s of ${limitMs / 1000}`, null]], line: `${done} of ${n} words` },
+      win: { score: 185, parts: [["Finish", 150, 150], ["Speed", 15, 30], ["Accuracy", 20, 20]], line: `All ${n} slots filled` },
+      loss: { score: part, parts: [["Progress", part, 130], ["Time", `${limitMs / 1000} s of ${limitMs / 1000}`, null]], line: `${done} of ${n} slots filled` },
     }, { win: 0.38, loss: 0.5 }),
     { name: "reveal-win", round: { ...base, view: "reveal", reveal: { answer: lwEncodeLog(words), correct: true, msRemaining: 60_000, extra: { misses: 0 } } } },
     { name: "reveal-loss", round: { ...base, view: "reveal", reveal: { answer: lwEncodeLog(words.slice(0, done)), correct: false, msRemaining: 0, extra: { misses: 2 } } } },
@@ -180,8 +180,8 @@ function nucleus(level: Level, seed: number): LooksShot[] {
     { name: "play-start", round: { ...base, state: state([]) } },
     { name: "play-mid", round: base, act: pick(mid) },
     ...endings(base, { state: state(win), msLeft: limitMs * 0.4 }, { state: state(lost), msLeft: 900 }, { win: 3700, loss: 3400 }, {
-      win: { score: 185, parts: [["Finish", 150, 150], ["Speed", 15, 30], ["Letters", 20, 20]], line: "Finished" },
-      loss: { score: part, parts: [["Progress", part, 130], ["Time", `${limitMs / 1000} s of ${limitMs / 1000}`, null]], line: "Finished" },
+      win: { score: 185, parts: [["Finish", 150, 150], ["Speed", 15, 30], ["Letters", 20, 20]], line: `Target met in ${uses} charges` },
+      loss: { score: part, parts: [["Progress", part, 130], ["Time", `${limitMs / 1000} s of ${limitMs / 1000}`, null]], line: `${value} of ${target} banked` },
     }),
     { name: "reveal-win", round: { ...base, view: "reveal", reveal: { answer: win.join(","), correct: true, msRemaining: 40_000, extra: { points: target, uses } } } },
     { name: "reveal-loss", round: { ...base, view: "reveal", reveal: { answer: lost.join(","), correct: false, msRemaining: 0, extra: null } } },
@@ -225,8 +225,8 @@ function thief(level: Level, seed: number): LooksShot[] {
     { name: "play-mid", round: base, act },
     { name: "play-goal", round: { ...base, ...played(proof.length), msLeft: 6_000 }, act: settle },
     ...endings(base, { ...played(proof.length), msLeft: Math.max(4_000, limitMs - proof.at(-1)!.ms - 300) }, { ...played(short), msLeft: 3_000 }, { win: 3800, loss: 3500 }, {
-      win: { score: 190, parts: [["Finish", 150, 150], ["Speed", 20, 30], ["Extra points", 20, 20]], line: "Solved in 41.0 s" },
-      loss: { score: part, parts: [["Progress", part, 130], ["Time", `${limitMs / 1000} s of ${limitMs / 1000}`, null]], line: `${lost.points} of ${p.goal} points` },
+      win: { score: 190, parts: [["Finish", 150, 150], ["Speed", 20, 30], ["Extra points", 20, 20]], line: `${won.points} banked · ${over} over target` },
+      loss: { score: part, parts: [["Progress", part, 130], ["Time", `${limitMs / 1000} s of ${limitMs / 1000}`, null]], line: `${lost.points} of ${p.goal} banked` },
     }, { win: 0.42, loss: 0.42 }).map((s) => ({ ...s, act: settle })),
     ...([["win", won, true], ["loss", lost, false]] as const).map(([name, r, correct]) => ({ name: `reveal-${name}`, round: { ...base, view: "reveal" as const, reveal: { answer: "", correct, msRemaining: 0, extra: { words: r.bank, points: r.points, net: r.points, goal: p.goal, extraPoints: over, rejects: 1, longest: r.bank.reduce((a, w) => (w.length > a.length ? w : a), ""), reachedMs: r.reachedMs, chain: [], couldChain: [], couldHave: won.bank.slice(0, 4) } } } })),
     { name: "intro", round: { ...base, view: "intro" } },

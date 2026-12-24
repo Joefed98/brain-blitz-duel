@@ -7,8 +7,9 @@ import { useRef, type CSSProperties, type ReactNode, type RefObject } from "reac
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { THIEF_MAX_LEN, thiefPoints } from "@/lib/duel/wordThief";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import "@/polish-word/looks/thief.css";
-import { LookButton, NoInstructions, Spark, type LookFinish } from "./kit";
+import { Flare, LookButton, NoInstructions, partLabel, storedFigure, type LookFinish } from "./kit";
 
 export const THIEF_FINISH_MS = { win: 3800, loss: 3500 } as const;
 const BANK_ROWS = 6;
@@ -80,6 +81,8 @@ export function ThiefLook(p: ThiefLookProps) {
   // When each point's light comes on: its word's bar turns, then its points drop into the rail one after another.
   const step = Math.min(BAR_STEP, 2300 / Math.max(1, p.bank.length));
   const lit = p.bank.flatMap((w, row) => Array.from({ length: thiefPoints(w) }, (_, k) => ({ row, ms: BAR_AT + row * step + LIGHT_AFTER + k * LIGHT_STEP }))).slice(0, lights);
+  // The settled win leaves a glint on four of the lit lights.
+  const twinkles = new Set([0, 0.46, 0.63, 1].map((k) => Math.round((lit.length - 1) * k)));
   const growing = p.growSlot !== null;
   const built = p.picked.map((x) => x.letter).join("");
   return (
@@ -118,8 +121,8 @@ export function ThiefLook(p: ThiefLookProps) {
                       <span key={pos} className="th-tile" data-thief-tile={`word-${slot}-${pos}`}>{c}</span>
                     ))}
                   </ThiefRow>
-                  {fin?.kind === "loss" ? <span className="th-beam" aria-hidden="true"><i /><Spark /><Spark /></span> : null}
-                  {won ? <Spark className="th-glint" style={css({ "--len": word.length, "--at": `${Math.round(BAR_AT + slot * step + 260)}ms` })} /> : null}
+                  {fin?.kind === "loss" ? <span className="th-beam" aria-hidden="true"><i /><Flare /><Flare /></span> : null}
+                  {won ? <Flare className="th-glint" style={css({ "--len": word.length, "--at": `${Math.round(BAR_AT + slot * step + 260)}ms` })} /> : null}
                 </div>
               );
             })}
@@ -127,7 +130,7 @@ export function ThiefLook(p: ThiefLookProps) {
           <div className="th-rail" data-thief-feed={`${p.arrived}/${p.total}`} aria-label={`${p.arrived} of ${p.total} letters out`}>
             {fin ? (
               <span className="th-lights" aria-hidden="true">
-                {Array.from({ length: lights }, (_, i) => <i key={i} data-lit={lit[i] ? "" : undefined} data-goal={i === p.goal - 1 ? "" : undefined} style={css({ "--at": `${Math.round(lit[i]?.ms ?? 0)}ms` })} />)}
+                {Array.from({ length: lights }, (_, i) => <i key={i} data-lit={lit[i] ? "" : undefined} data-goal={won && i === p.goal - 1 ? "" : undefined} style={css({ "--at": `${Math.round(lit[i]?.ms ?? 0)}ms` })}>{won && twinkles.has(i) ? <Flare /> : null}</i>)}
               </span>
             ) : p.next ? (
               <span className="th-next" data-thief-next="">
@@ -144,7 +147,7 @@ export function ThiefLook(p: ThiefLookProps) {
               {lit.map((l, i) => <i key={i} style={css({ "--row": l.row, "--to": (i + 0.5) / lights, "--at": `${Math.round(l.ms)}ms` })} />)}
               <span className="th-burst" style={css({ "--to": (p.goal - 0.5) / lights, "--at": `${Math.round(lit[p.goal - 1]?.ms ?? 0)}ms` })}>
                 {Array.from({ length: 22 }, (_, k) => <i key={k} style={css({ rotate: `${k * 16.4}deg`, "--reach": `${34 + ((k * 29) % 34)}px` })} />)}
-                <Spark />
+                <Flare />
               </span>
             </div>
           ) : null}
@@ -199,6 +202,17 @@ export function ThiefLook(p: ThiefLookProps) {
 
 /* ------------------------------------------------------------------------------------------ the performance box */
 
+/** The signed door's words for the stored parts. */
+const LABELS = { Finish: "Bank target", Progress: "Bank progress", "Extra points": "Extra deposits" };
+
+/** The signed result line, from the stored counts ("18 banked · 6 over target", "8 of 12 banked"). */
+export function depositLine(run: StoredRun): string | null {
+  const banked = storedFigure(run, "points"), goal = storedFigure(run, "goal"), over = storedFigure(run, "extraPoints");
+  if (!(goal > 0) || !(banked >= 0)) return null;
+  if (!run.correct) return `${banked} of ${goal} banked`;
+  return over > 0 ? `${banked} banked · ${over} over target` : `${banked} banked`;
+}
+
 /** "Vault door": the bank's steel door swings shut and a bolt drives home for every part of the score. */
 export function VaultDoor() {
   const box = usePerformanceBox();
@@ -217,9 +231,9 @@ export function VaultDoor() {
           <path d="M22 6H262L278 22V272L262 288H22L6 272V22Z" fill="url(#th-steel)" stroke="#d6e8f8" strokeWidth="1.6" />
         </svg>
         <div className="th-door-display"><strong data-pending={box.score.pending ? "" : undefined}>{box.score.text}</strong><span aria-hidden="true">{Array.from({ length: 18 }, (_, k) => <i key={k} data-lit={Math.floor((17 - k) / 6) * 6 + (k % 6) < lamps ? "" : undefined} />)}</span></div>
-        <div className="th-door-rows">
+        <div className="th-door-rows" data-n={box.parts.length}>
           {box.parts.map((part, k) => (
-            <p key={part.name} style={css({ "--k": k })}><span>{part.name}</span><b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b><i aria-hidden="true" /></p>
+            <p key={part.name} style={css({ "--k": k })}><span>{partLabel(LABELS, part)}</span><b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b><i aria-hidden="true" /></p>
           ))}
         </div>
         <p className="th-door-line">{box.line}</p>

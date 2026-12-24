@@ -49,16 +49,6 @@ export const storedFigure = (run: StoredRun, key: string): number => {
   return typeof value === "number" ? value : NaN;
 };
 
-/**
- * The signed result line, from the shared one: a solved round in the picture's words, a short one with its count kept as it
- * came ("4 of 6 words" reads "4 of 6 routes traced"). Anything else ("Provisional score", "Scoring…") stays as it is.
- */
-export function resultWords(line: string, solved: string, short: { unit: string; words: string }): string {
-  if (/^Solved\b/.test(line)) return solved;
-  const count = /^(\d+ of \d+) (.+)$/.exec(line);
-  return count && count[2] === short.unit ? `${count[1]} ${short.words}` : line;
-}
-
 /** A thin cross of light, as a lens throws it: fine rays, the level one the longer when the box is wide. */
 export function Flare({ className = "", style }: { className?: string; style?: CSSProperties }) {
   return (

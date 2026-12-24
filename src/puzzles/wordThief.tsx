@@ -45,7 +45,7 @@ import { useGoalProgress } from "@/components/duel/GameFrame";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { lookFinish } from "./looks/kit";
-import { THIEF_FINISH_MS, ThiefLook, ThiefRow, VaultDoor } from "./looks/thief";
+import { depositLine, THIEF_FINISH_MS, ThiefLook, ThiefRow, VaultDoor } from "./looks/thief";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./wordThief.css";
 import "@/polish-word/word-look.css";
@@ -767,6 +767,7 @@ export const wordThiefPuzzle: PuzzleDefinition = {
     finishMs: THIEF_FINISH_MS,
     Box: VaultDoor,
     boxParts: ["Finish", "Progress", "Speed", "Extra points"],
+    line: depositLine,
     // The stage banks its own run as the time ends, so a loss is always the clock's.
     outcome: (end) => (end.correct === null ? null : end.correct ? { result: "win" } : { result: "loss", cause: "clock" }),
   }),
