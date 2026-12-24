@@ -151,7 +151,7 @@ async function shoot(game: string, state: string, w: number, h: number): Promise
       console.log(
         await page.evaluate((sel) => {
           const c = getComputedStyle(document.querySelector(sel)!);
-          return ["margin", "padding", "maxHeight", "minHeight", "flex", "gap", "transform", "boxSizing"].map((k) => `${k}: ${c[k as never]}`).join("; ");
+          return ["boxShadow", "outline", "border", "background", "margin", "padding", "maxHeight", "minHeight", "flex", "gap", "transform", "boxSizing"].map((k) => `${k}: ${c[k as never]}`).join("; ");
         }, css),
       );
     if (args.includes("--tree"))
