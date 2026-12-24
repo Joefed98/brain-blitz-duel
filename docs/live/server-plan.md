@@ -1,9 +1,11 @@
-# The live server: games on one shared field (stage 1)
+# The live server: games two players share
 
-24 December 2026. A plan and one prototype, Rally live. **Nothing here is mounted, deployed or dealt.** Both switches are
-off, and the app imports none of it. Parallel rounds and every existing game are unchanged: this stage adds files only.
+First written 24 December 2026 as stage 1's plan. Joe agreed all 14 of its recommendations the same day (section 7) and
+asked for the server to be built with a handful of games. **Nothing is mounted, deployed or dealt**, and both switches are off.
+Parallel rounds and every existing game are unchanged. Every number marked *trial* is for tuning.
 
-Decisions for Joe are in section 7. Every number marked *trial* is for tuning.
+**Building a game on it? Read "How to add a game" (section 9) first.** One session owns the framework and Rally. If your game
+needs something the framework lacks, ask that session; don't edit its files.
 
 ## 1. What exists, and what Cloudflare needs
 
@@ -57,10 +59,18 @@ Three rules shape the design:
 **One Durable Object a match runs the only copy of the game that counts.** It is named `<room>:<game index>:<round>`. Both
 phones run the same code to draw ahead of it, and neither phone's result is ever read.
 
-- `src/lib/live/field/host.ts` (`FieldHost`) holds every rule and has no Cloudflare code, so checks run it in Bun.
-- `workers/live-field/src/object.ts` is plumbing: sockets, one stored row, one alarm.
-- `src/lib/live/field/game.ts` is what a shared game must provide: `init`, `step` with an input a seat, `isOver`, `result`,
-  and the numbers for a checksum. Puck Rush is a second entry in `games.ts`.
+**The boundary.** The framework knows nothing about any game, and a game knows nothing about sockets, storage or lag.
+
+| Belongs to | Files | What it holds |
+|---|---|---|
+| The framework | `src/lib/live/field/host.ts` | The match: tickets, clock, input stream, settling, storing, restarts, leaving, watching, the record |
+| | `field/phone.ts` | The phone's side: the settled game, the guess, the clock, pacing, and how far behind to draw the other player |
+| | `field/protocol.ts`, `field/record.ts` | The messages, and the stored string with its replay |
+| | `field/game.ts` | The contract a game fills in |
+| | `field/boards.ts`, `field/turns.ts` | Helpers for two of the three shapes |
+| | `field/games.ts` | The list of games: one line each |
+| | the Worker (`workers/`) | Sockets, one stored row, one alarm |
+| Each game | `src/lib/live/games/<game>/` | Its sim, its numbers, its own drawing maths |
 
 The alternatives:
 
@@ -75,9 +85,9 @@ The alternatives:
 - **The server's clock decides the tick**, 60 a second from the moment both players are in, plus a 3 s count.
 - **The game is settled 9 ticks (150 ms) behind real time** (*trial*). A phone dates each input with the tick it was made on.
   If it arrives inside the delay it counts on exactly that tick, whatever the line did.
-- **A late input never changes a settled tick.** The newest position takes effect on the next open tick. Rally and Puck Rush
-  only need the newest position. A game with presses (Blockzone) will need late ones queued instead.
-- **Phones send every 50 ms**, moved or not. The server has no timer: those messages are what move it on.
+- **A late input never changes a settled tick.** The game says what happens instead: only the newest position counts, on the
+  next open tick ("latest": Rally, Puck Rush), or every press counts, one a tick in turn ("queue": boards and turns).
+- **Phones send every 50 ms** in Rally (100 or 250 ms by default in the other shapes), moved or not, and a press goes at once. The server has no timer: those messages are what move it on.
 - **The server answers at most every 30 ms** with the settled tick, its checksum and the inputs taken. It never sends
   positions: each phone plays the inputs itself. If a checksum ever differs, the phone asks for the match again.
 
@@ -108,10 +118,11 @@ shows points later (decision 5). The score on screen always comes from the settl
 | What happens | What the server does |
 |---|---|
 | A phone drops and returns | The match goes on, with that paddle where it was. On return it gets the whole match and carries on. |
-| A phone never returns | The match is played out without them (decision 7). |
-| Both go quiet | Cloudflare puts the object to sleep; the clock runs on. The next message, or the alarm at the end, wakes it. |
+| A phone is away or silent for 10 s | That player forfeits: the other wins, whatever the points. |
+| Both have gone | The match ends as it stood. The alarm does it, even if the object was asleep. |
 | The server restarts | The match is stored every 2 s and at every point, before anyone hears of the point. Both phones reconnect, and the match resumes from the stored tick after a 2 s count. At most 2 s of play is replayed, for both alike. |
-| A player never arrives | After 15 s the match is void and nothing is scored (decision 6). |
+| A player never arrives | After 15 s: void in a friendly room, a win for the other in ranked. |
+| A player doesn't return after a restart | They have the same 10 s, then forfeit. |
 
 Cloudflare holds a deploy back for up to 5 minutes by default while objects are busy, so most matches finish first.
 
@@ -133,11 +144,12 @@ A phone sends dated paddle positions and nothing else. It can't claim a hit, a p
 When the match ends the server writes one string, replays it from the seed to prove it, stores it, and only then tells anyone:
 
 ```
-seed | points | inputs | end tick | checksums
-   7 | 5:3    | seat 1's log;seat 2's log | 3120 | 300:…,600:…
+seed | points | inputs | end tick | checksums | left
+   7 | 5:3    | seat 1's log;seat 2's log | 3120 | 300:…,600:… |
 ```
 
-It is today's arcade answer with a list of two in the middle fields, about 55,000 characters for a busy match (the round-answer limit is 800,000 and the replay limit 400,000).
+`left` names a player who had gone when the server ended the match; it is empty for one played out. The rest is today's arcade
+answer with a list of two in the middle fields, about 55,000 characters for a busy match (the round-answer limit is 800,000 and the replay limit 400,000).
 
 - **Both players' `round_results` rows would hold the same string.** The grader replays it and reads that seat's points.
 - The puzzle row would hold the seed and the stamp `rallyLiveRev: 1`, as every arcade round does.
@@ -153,8 +165,8 @@ of the match; sleeping sockets should make most of that free, but a busy match h
 | | 2 players (measured) | 16 on one field (worked out) |
 |---|---|---|
 | Messages in | 2,535 | about 20,300 |
-| Billed requests | 130 | about 1,030 |
-| Rows written | 39 | about 40 |
+| Billed requests | 135 | about 1,030 |
+| Rows written | 43 | about 45 |
 | Duration, at most | 8.3 GB-s | 8.3 GB-s |
 | **Cost, at most, past what's included** | **$0.00016** | **$0.0003** |
 
@@ -179,10 +191,13 @@ Racing would be the first game to need that.
 - Rally's own feel: where the ball meets the paddle sets the angle, and a swipe adds spin. It imports Rally's constants and
   changes none of them.
 - Each return speeds the ball up by 7% to a cap; a point resets it. First to five, or ahead at 60 seconds. Level is a draw.
-- No bumpers, gold or powers. Every number is in `rallyLiveTuning.ts`.
+- No bumpers, gold or powers. Every number is in `src/lib/live/games/rally/tuning.ts`.
 
-**One thing to watch.** Steady scripted players reach the speed cap after about 14 returns and then rally on, so several
-of their matches ended 0–0 or 1–0. Real players will differ, but the cap, the growth or the paddle may need to be harsher.
+- In a decider, level at 60 seconds plays on and the next point wins. The speed cap comes off, so it can't last: still level
+  after another minute is a draw after all, which took players who never miss at normal speed.
+
+**The speed cap** went up from 3400 to 4600 on 24 December (Joe: raise it first). At 3400, even scripted players often ended 0-0 or
+1-0. At 4600 they average 2.3 points a match and draw 1 in 12. Real players will differ.
 
 ## 5. Try it
 
@@ -193,14 +208,19 @@ bun scripts/live-rally-play.ts
 ```
 
 Open the address it prints on two phones on the same Wi-Fi. Add `?bot=1` to play a scripted player and `?lag=80` to add 80 ms
-of round trip. The page is a plain canvas for judging feel, not a design.
+of round trip. The page is a plain canvas for judging feel, not a design. To try other numbers, stop it and start it with
+options (any wrong one prints the list):
+
+```bash
+bun scripts/live-rally-play.ts --cap=5200 --paddle=72 --delay=200
+```
 
 The checks:
 
-- `bun scripts/live-field-check.ts` (about 20 s): the rules, two scripted players on lines from 10 to 240 ms, unfair inputs,
-  drops, restarts, tickets, the cost counts and the switches.
-- `bun scripts/live-field-worker-check.ts` (about 65 s): the same match over real WebSockets in Cloudflare's own runtime, run
-  locally, with a restart partway. Both players' records are the one the object stored. The first run downloads wrangler.
+- `bun scripts/live-field-check.ts` (about 5 s): the framework, with a toy game for each of the other two shapes.
+- `bun scripts/live-rally-check.ts` (about 5 s): Rally live's rules, the standard proof, and the drawing.
+- `bun scripts/live-field-worker-check.ts` (about 65 s): Rally live over real WebSockets in Cloudflare's own runtime, run locally, with
+  a restart partway, someone watching, and a match both players go quiet in. The first run downloads wrangler.
 
 ## 6. What comes next (nothing starts without Joe)
 
@@ -240,3 +260,53 @@ Cloudflare documentation, read 24 December 2026 (see 1.2):
 - WebSockets and sleeping: developers.cloudflare.com/durable-objects/best-practices/websockets/
 - Life of an object, shutdowns: developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/
 - Where objects live: developers.cloudflare.com/durable-objects/reference/data-location/
+
+## 9. How to add a game
+
+**1. Pick the shape.** All three fill in the same contract, `FieldGame` in `src/lib/live/field/game.ts`.
+
+| Shape | Games | Write | Lag |
+|---|---|---|---|
+| One field, real time | Rally, Puck Rush | `FieldGame` directly. Example: `games/rally/game.ts` | Both act on one thing, so the delay is short (Rally: 9 ticks) and drawing needs care (step 4) |
+| Separate boards, effects between | Blockzone | `boardsGame({ … })`: your one-player board, and what it sends | An effect travels at least twice the delay. A player on a fair line never sees their own board corrected |
+| Turns on one table | Cue Ball, Curl Champ | `turnsGame({ … })`: your table, when it rests, whose turn is next | Only the player at the table is heard. The helper keeps the shot clock |
+
+`scripts/live-field-toys.ts` has a complete small game for each of the last two.
+
+**2. Write the sim** in `src/lib/live/games/<game>/`. The arcade engine's rules hold: whole numbers, 60 ticks a second, no clock,
+no `Math.random`, `step` never changes the state it is given. Reuse an existing game's functions by importing them; change
+nothing in them. Things to know:
+
+- `init(seed, setup)`: `setup` has the level and whether this is a **decider**. Level at the end of a decider must play on until
+  the next point. `runTicks` includes that time.
+- `standing(state)` is the match: the points, and who is ahead. Every change of points is stored before anyone hears of it.
+- `score(result, seat)` is the round's score, a whole number from 0 to 200. The match decides the winner, not the score.
+- `sums(state)` lists every number that decides play. Leave one out and two copies can drift apart unseen.
+- Seats are 0 and 1. If the ends of the field differ, prove the turned match is the same match, as `live-rally-check` does.
+- Leaving, no-shows, restarts and watching are not yours to handle.
+
+**3. Register it**: one line in `src/lib/live/field/games.ts`, appended. It is the only framework file you touch.
+
+**4. Draw it** from `FieldPhone` (`field/phone.ts`):
+
+- `phone.frames(now)` gives the states up to this moment; the last is now, the player's own inputs included.
+- Draw the player's own side at now. Draw the other player at `phone.time(now) - lag.lag(now)` (`FieldLag`), read with
+  `phone.at(tick, now)`. One ball between two players needs both: see `games/rally/view.ts`.
+- Show points from `phone.settled` only, and from `phone.done.result` at the end.
+- `phone.seat` is -1 for someone watching. `phone.show([…])` sends something to look at that isn't an input, such as a cue as
+  it is aimed; the other phone finds it in `phone.shown[seat]`.
+
+**5. Prove it.** Write a bot (a `SimBot`, about 40 lines: `scripts/live-rally-bot.ts`) and a check named `scripts/live-<game>-check.ts`:
+
+```ts
+const check = checker("live-puckrush-check");
+// your own rules, then:
+await proveFieldGame(check, { game: puckRushLiveGame, bot: (seat, seed) => new PuckBot(seat, seed) });
+check.report();
+```
+
+`proveFieldGame` plays full matches on lines from 10 to 240 ms, with tampering, dropped phones, two restarts, a player leaving, no-shows
+and someone watching. Both phones, the server and the replay must agree every time. Your match must still be on 40 seconds in.
+
+**6. Let Joe play it.** `scripts/live-play-server.ts` serves a page for two phones on the same Wi-Fi or a bot. `scripts/live-rally-play.ts` and
+its `.client.ts` are the example, with the numbers as options.

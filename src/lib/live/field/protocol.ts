@@ -1,36 +1,38 @@
 /**
- * The shared field's message format (live server stage 1; docs/live/server-plan.md 2.2). JSON text frames with `v` and
+ * The live games' message format, the same for every game (docs/live/server-plan.md 2.2). JSON text frames with `v` and
  * `m`, as Wave 0's (src/lib/live/match/protocol.ts), and kinds of its own: Wave 0's server follows each phone's own
  * game, this one runs the only game there is.
  *
- * A phone sends `hello`, `in` and `again`; the server sends `wait`, `start`, `f`, `done` and `err`. A phone's message is
+ * A phone sends `hello`, `in`, `show` and `again`; the server sends `wait`, `start`, `f`, `show`, `done` and `err`. A phone's message is
  * checked field by field, and nothing in it can make the server loop or allocate without bound. Decoding never throws.
  */
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { LIVE_MAX_TICKET_CHARS } from "../match/protocol";
-import type { FieldResult } from "./game";
+import type { FieldResult, FieldSetup } from "./game";
 
 export const FIELD_PROTOCOL_VERSION = 1;
 
-/** A phone sends this often while a match is on, moved or not: its messages are also what moves the server's clock on. */
-export const FIELD_SEND_MS = 50;
 /** The server answers everybody at most this often. */
 export const FIELD_FRAME_MS = 30;
-/** How far behind real time a tick is settled: an input this late still lands on the very tick it was made. Trial. */
-export const FIELD_DELAY_TICKS = 9;
 /** How far ahead of the server's clock a phone's input may be dated (clock error). */
 export const FIELD_AHEAD_TICKS = 6;
 /** From both players being in to tick 0, and the pause before a match resumes after the server restarted. */
 export const FIELD_COUNTDOWN_MS = 3_000;
 export const FIELD_RESUME_MS = 2_000;
-/** How long the server waits for a missing player before a match starts, or resumes. */
+/** How long the server waits for a player who has never come. */
 export const FIELD_WAIT_MS = 15_000;
+/** How long a player may be away or silent in a match that has begun, a server restart included, before they forfeit. */
+export const FIELD_AWAY_MS = 10_000;
+/** When one player forfeits, the other must have been heard this lately to win by it; else both had gone. */
+export const FIELD_HERE_MS = 3_000;
 /** The match is stored this often, and at every point: the most a server restart can take back. */
 export const FIELD_STORE_TICKS = 2 * TICKS_PER_SECOND;
-/** Limits on what a phone may send; past the rate (six times what a phone sends) its socket is closed. */
+/** Limits on what a phone may send; past the rate (several times what a phone sends) its socket is closed. */
 export const FIELD_MAX_FRAME_CHARS = 4_000;
 export const FIELD_MAX_EVENTS = 32;
 export const FIELD_MSG_RATE = 120;
+/** The numbers in one `show`. */
+export const FIELD_MAX_SHOW = 16;
 
 const MAX = 1_000_000;
 const TIME_MAX = 8.64e15;
@@ -47,6 +49,8 @@ export type FieldClientMessage =
    * phone is on, every input up to it sent. `c`: the phone's own clock, echoed back.
    */
   | { v: 1; m: "in"; e: number; tk: number; ev: FieldWireEvent[]; c: number }
+  /** Something only to be seen by the others (a cue swinging as it is aimed). Never stored, never in the game. */
+  | { v: 1; m: "show"; d: number[]; c: number }
   /** "My copy differs from yours: send the match again." */
   | { v: 1; m: "again"; c: number };
 
@@ -59,13 +63,14 @@ export interface FieldEcho {
 
 export type FieldServerMessage =
   | ({ v: 1; m: "wait"; in: number[] } & FieldEcho)
-  /** The whole match so far: tick `tick` falls at server time `at`; `logs` are every input taken, settled to `thr`. */
-  | ({ v: 1; m: "start"; seat: number; seed: number; at: number; tick: number; thr: number; logs: FieldWireEvent[][] } & FieldEcho)
+  /** The whole match so far (`seat` -1: this phone only watches): tick `tick` falls at server time `at`; `logs` are every input taken, settled to `thr`. */
+  | ({ v: 1; m: "start"; seat: number; seed: number; setup: FieldSetup; at: number; tick: number; thr: number; logs: FieldWireEvent[][] } & FieldEcho)
   /**
    * Settled to `thr` (checksum `sum`); the inputs taken since the last frame; how many of this phone's are in since its
    * `start`; and the tick each seat's inputs are known to (-1: that player is away).
    */
   | ({ v: 1; m: "f"; thr: number; sum: number; ev: FieldSeatEvent[]; ack: number; tk: number[] } & FieldEcho)
+  | { v: 1; m: "show"; seat: number; d: number[] }
   /** The stored record. `record` is null when the match was void (a player never came). */
   | { v: 1; m: "done"; record: string | null; result: FieldResult | null }
   | { v: 1; m: "err"; why: string };
@@ -94,6 +99,11 @@ export function decodeFieldMessage(raw: unknown): FieldDecoded {
       const ticket = b["ticket"];
       if (typeof ticket !== "string" || !ticket || ticket.length > LIVE_MAX_TICKET_CHARS) return no("no ticket");
       return { ok: true, msg: { v: 1, m: "hello", ticket, c } };
+    }
+    case "show": {
+      const { d } = b;
+      if (!Array.isArray(d) || d.length > FIELD_MAX_SHOW || !d.every((n) => isInt(n, -MAX, MAX))) return no("nothing to show");
+      return { ok: true, msg: { v: 1, m: "show", d: d as number[], c } };
     }
     case "again":
       return { ok: true, msg: { v: 1, m: "again", c } };

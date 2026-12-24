@@ -1,37 +1,43 @@
 /**
- * The server's side of a shared-field match (live server stage 1; docs/live/server-plan.md 2): it runs the only game that
- * counts. No Cloudflare code and no timers, so the Durable Object (workers/live-field/) and the checks run the same class.
+ * The server's side of a live match, the same for every game (docs/live/server-plan.md 2): it runs the only copy of the
+ * game that counts. No Cloudflare code and no timers, so the Durable Object (workers/) and the checks run the same class.
  *
  *  - **Time.** The server's clock decides which tick it is. The game is stepped when a message or the alarm arrives, up to
- *    `FIELD_DELAY_TICKS` behind real time; no timer runs, so the object isn't billed between messages.
+ *    the game's `delayTicks` behind real time; no timer runs, so the object isn't billed between messages.
  *  - **Inputs.** A phone dates each input with the tick it was made on. Inside the delay it lands on exactly that tick.
- *    Later than that the tick is settled for good: the phone's newest position takes effect on the next open tick. A
- *    settled tick never changes, whoever's connection is slow.
+ *    Later than that the tick is settled for good, and the game's `late` rule says where the input goes instead. A settled
+ *    tick never changes, whoever's connection is slow.
  *  - **Storage.** The match so far is one row, rewritten every two seconds and at every point before anybody hears of it.
  *    After a restart the match goes on from that row, after a short count, once the players are back.
+ *  - **Leaving.** Away or silent for ten seconds and the other player wins. A player who never came at all: in a ranked match
+ *    they lose, in a friendly one there was no match.
  *  - **The end.** The record is built once, checked by replaying it from the seed, stored, and only then sent to everyone.
  */
 import { clampInt, TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
-import { verifyLiveTicket, type LiveTicket } from "../match/ticket";
-import { fieldChecksum, type FieldResult } from "./game";
-import { fieldGameFor, type AnyFieldGame } from "./games";
+import { ticketSetupKey, verifyLiveTicket } from "../match/ticket";
+import { fieldChecksum, fieldResult, type AnyFieldGame, type FieldResult, type FieldSetup } from "./game";
+import { fieldGameFor, type FieldGameLookup } from "./games";
 import {
-  decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_COUNTDOWN_MS, FIELD_DELAY_TICKS, FIELD_FRAME_MS, FIELD_MSG_RATE, FIELD_RESUME_MS, FIELD_STORE_TICKS, FIELD_WAIT_MS,
+  decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_AWAY_MS, FIELD_COUNTDOWN_MS, FIELD_FRAME_MS, FIELD_HERE_MS, FIELD_MSG_RATE, FIELD_RESUME_MS, FIELD_STORE_TICKS, FIELD_WAIT_MS,
   type FieldEcho, type FieldSeatEvent, type FieldServerMessage, type FieldWireEvent,
 } from "./protocol";
 import { encodeFieldRecord, FIELD_CHECKPOINT_TICKS, replayFieldRecord, type FieldCheckpoint } from "./record";
 
 /** The one row. */
 export interface FieldRow {
-  /** The match every ticket must be for. */
+  /** The match every ticket must be for (`ticketSetupKey`). */
   key: string;
   game: string;
   rev: number;
   seed: number;
+  setup: FieldSetup;
+  ranked: boolean;
+  /** Tick 0 never falls before this server ms (the round's own start). */
+  t0: number;
   /** Settled to this tick, on these inputs. */
   through: number;
   logs: ArcadeInputEvent[][];
-  /** Tick `tick` falls at server ms `at`; null before both players are in. */
+  /** Tick `tick` falls at server ms `at`; null until the match has begun. */
   clock: { at: number; tick: number } | null;
   /** Once over: the stored record, or null for a void match. */
   done?: { record: string | null; result: FieldResult | null };
@@ -42,8 +48,20 @@ export interface FieldStore {
   save(row: FieldRow): void;
 }
 
-/** What the host wants done: messages to seats, and sockets to close. */
+/** A message to a seat, or to everybody watching (`FIELD_WATCHERS`). */
 export type FieldOut = { seat: number; msg: FieldServerMessage };
+export const FIELD_WATCHERS = -1;
+
+export interface FieldHostOptions {
+  /** The ticket secret. */
+  secret: string;
+  store: FieldStore;
+  /** The seats whose sockets outlived the last host (Cloudflare put an idle object to sleep and woke it), and the time. */
+  present?: readonly number[];
+  now?: number;
+  /** The games it runs; the registry's unless a check or the try-it page passes its own. */
+  games?: FieldGameLookup;
+}
 
 interface Seat {
   in: boolean;
@@ -61,7 +79,6 @@ interface Seat {
 
 /** The one match a round of a room is: the name of its Durable Object. */
 export const fieldMatchName = (room: string, gi: number | string, round: number | string): string => `${room}:${gi}:${round}`;
-const matchKey = (t: LiveTicket): string => [t.room, t.gi, t.round, t.type, t.rev, t.seed].join("|");
 const wire = (e: ArcadeInputEvent): FieldWireEvent => [e.t, e.k, e.a, e.b, e.c, e.d];
 
 export class FieldHost {
@@ -78,26 +95,32 @@ export class FieldHost {
   private fresh: FieldSeatEvent[] = [];
   private lastFrame = 0;
   private storedPoints = "";
+  private readonly secret: string;
+  private readonly store: FieldStore;
+  private readonly games: FieldGameLookup;
 
-  /** `present`: the seats whose sockets outlived the last host (Cloudflare put an idle object to sleep and woke it). */
-  constructor(private readonly secret: string, private readonly store: FieldStore, present: readonly number[] = []) {
+  constructor({ secret, store, present = [], now = 0, games = fieldGameFor }: FieldHostOptions) {
+    this.secret = secret;
+    this.store = store;
+    this.games = games;
     this.row = store.load();
     if (!this.row) return;
     this.open(this.row);
-    for (const seat of present) this.seats[seat]!.in = true;
+    for (const seat of present) Object.assign(this.seats[seat]!, { in: true, heardAt: now });
     // Asleep, the match's clock ran on, as it does for a silent player. After a restart (no socket left) it waits.
     if (present.length) this.clock = this.row.clock;
   }
 
   private open(row: FieldRow): void {
-    const game = fieldGameFor(row.game, row.rev);
+    const game = this.games(row.game, row.rev);
     if (!game) throw new Error(`no field game ${row.game}@${row.rev}`);
     this.game = game;
     this.seats = Array.from({ length: game.seats }, () => ({ in: false, e: 0, got: 0, tk: 0, c: 0, heardAt: 0, windowAt: 0, inWindow: 0 }));
     this.cursor = row.logs.map(() => 0);
-    this.state = game.init(row.seed);
+    this.state = game.init(row.seed, row.setup);
+    if (row.done) return;
     while (this.state.tick < row.through) this.tick();
-    this.storedPoints = game.result(this.state).points.join();
+    this.storedPoints = game.standing(this.state).points.join();
   }
 
   get done(): FieldRow["done"] {
@@ -106,19 +129,24 @@ export class FieldHost {
 
   /**
    * A phone's ticket. `name` is the match this host is for (`fieldMatchName`), so a ticket opens its own match only. The
-   * first valid one sets the match up; every later one must carry the same setup.
+   * first valid player's sets the match up; every later one must carry the same setup. Someone watching gets the seat
+   * `FIELD_WATCHERS`, and is refused in the room's last round (the ticket's `dark`).
    */
   async admit(token: string, name: string, now: number): Promise<{ ok: true; seat: number } | { ok: false; why: string }> {
-    const check = await verifyLiveTicket(token, this.secret, now);
-    if (!check.ok) return { ok: false, why: check.reason };
+    const no = (why: string) => ({ ok: false as const, why });
+    const check = await verifyLiveTicket(token, this.secret, now, ["player", "watch"]);
+    if (!check.ok) return no(check.reason);
     const t = check.ticket;
-    if (fieldMatchName(t.room, t.gi, t.round) !== name) return { ok: false, why: "another match" };
-    const game = fieldGameFor(t.type, t.rev);
-    if (!game) return { ok: false, why: "not a shared-field game" };
-    if (t.seat > game.seats) return { ok: false, why: "no such seat" };
-    if (this.row && this.row.key !== matchKey(t)) return { ok: false, why: "another match" };
+    if (fieldMatchName(t.room, t.gi, t.round) !== name) return no("another match");
+    const game = this.games(t.type, t.rev);
+    if (!game) return no("not a shared-field game");
+    const key = ticketSetupKey(t);
+    if (this.row && this.row.key !== key) return no("another match");
+    if (t.role === "watch") return t.dark ? no("the last round isn't shown") : !this.row ? no("nobody is playing yet") : { ok: true, seat: FIELD_WATCHERS };
+    if (t.seat > game.seats) return no("no such seat");
     if (!this.row) {
-      this.row = { key: matchKey(t), game: t.type, rev: t.rev, seed: t.seed, through: 0, logs: Array.from({ length: game.seats }, () => []), clock: null };
+      const setup = { level: t.level, decider: t.field?.decider ?? false };
+      this.row = { key, game: t.type, rev: t.rev, seed: t.seed, setup, ranked: t.field?.ranked ?? false, t0: t.t0, through: 0, logs: Array.from({ length: game.seats }, () => []), clock: null };
       this.open(this.row);
       this.store.save(this.row);
     }
@@ -130,16 +158,24 @@ export class FieldHost {
     Object.assign(this.seats[seat]!, { in: true, e: 0, c, heardAt: now });
     if (this.done) return [{ seat, msg: this.doneMessage() }];
     if (!this.clock) {
-      this.waitUntil ??= now + FIELD_WAIT_MS;
+      this.waitUntil ??= now + this.waitMs();
       if (!this.seats.every((s) => s.in)) return this.all((i) => ({ v: 1, m: "wait", in: this.present(), ...this.echo(i, now) }));
       return this.begin(now);
     }
-    this.advance(now);
-    return this.done ? this.all(() => this.doneMessage()) : [{ seat, msg: this.startMessage(seat, now) }];
+    const out = this.wake(now);
+    return this.done ? out : [...out, { seat, msg: this.startMessage(seat, now) }];
+  }
+
+  /** What someone who has just come to watch is sent; after that they get what goes to `FIELD_WATCHERS`. */
+  watch(c: number, now: number): FieldServerMessage {
+    if (this.done) return this.doneMessage();
+    const echo = { now, c, held: 0 };
+    return this.clock ? { ...this.startMessage(FIELD_WATCHERS, now), ...echo } : { v: 1, m: "wait", in: this.present(), ...echo };
   }
 
   leave(seat: number): void {
-    this.seats[seat]!.in = false;
+    const s = this.seats[seat];
+    if (s) s.in = false;
   }
 
   /** A message from a seat that has said hello. "flood" asks for its socket to be closed. */
@@ -153,6 +189,7 @@ export class FieldHost {
     const { msg } = decoded;
     s.c = msg.c;
     s.heardAt = now;
+    if (msg.m === "show") return this.all(() => ({ v: 1, m: "show", seat, d: msg.d })).filter((o) => o.seat !== seat);
     if (this.clock && (msg.m === "again" || s.e === 0)) return [{ seat, msg: this.startMessage(seat, now) }];
     // Settle first, so an input is judged against the clock and not against how lately anybody else spoke.
     const out = this.wake(now);
@@ -163,19 +200,21 @@ export class FieldHost {
     return [...out, ...this.frame(now)];
   }
 
-  /** One input onto its tick: never a settled one, never far ahead, and one a tick, the newest winning. */
+  /** One input onto its tick: never a settled one, never far ahead, and one a tick. */
   private take(seat: number, [t, k, a, b, c, d]: FieldWireEvent, now: number): void {
-    const range = this.game!.inputRanges.find((r) => r.k === k);
+    const game = this.game!;
+    const range = game.inputRanges.find((r) => r.k === k);
     if (!range) return;
     const log = this.row!.logs[seat]!;
     const last = log[log.length - 1];
     const next = this.state.tick + 1;
-    const ceiling = Math.max(next, Math.min(this.game!.runTicks, this.wallTick(now) + FIELD_AHEAD_TICKS));
-    const event: ArcadeInputEvent = {
-      t: Math.max(clampInt(t, next, ceiling), last?.t ?? 0), k,
-      a: clampInt(a, ...range.a), b: clampInt(b, ...range.b), c: clampInt(c, ...range.c), d: clampInt(d, ...range.d),
-    };
-    if (last && last.t === event.t) log[log.length - 1] = event;
+    const ceiling = Math.max(next, Math.min(game.runTicks, this.wallTick(now) + FIELD_AHEAD_TICKS));
+    const queued = game.late === "queue";
+    const tick = Math.max(clampInt(t, next, ceiling), last ? last.t + (queued ? 1 : 0) : 0);
+    // A queue can run ahead by a burst of presses after a stall, no further.
+    if (tick > ceiling + TICKS_PER_SECOND) return;
+    const event: ArcadeInputEvent = { t: tick, k, a: clampInt(a, ...range.a), b: clampInt(b, ...range.b), c: clampInt(c, ...range.c), d: clampInt(d, ...range.d) };
+    if (last && last.t === tick) log[log.length - 1] = event;
     else log.push(event);
     this.fresh.push([seat, ...wire(event)]);
   }
@@ -199,30 +238,27 @@ export class FieldHost {
 
   /** Settles every tick that is due, storing as it goes. */
   private advance(now: number): void {
-    if (!this.clock || this.done) return;
-    this.settleTo(this.wallTick(now) - FIELD_DELAY_TICKS);
-  }
-
-  private settleTo(target: number): void {
     const game = this.game!;
     const row = this.row!;
+    const target = this.wallTick(now) - game.delayTicks;
     while (this.state.tick < target && !game.isOver(this.state)) this.tick();
-    if (game.isOver(this.state)) return this.finish();
-    const points = game.result(this.state).points.join();
+    if (game.isOver(this.state)) return this.finish([]);
+    const points = game.standing(this.state).points.join();
     if (points === this.storedPoints && this.state.tick - row.through < FIELD_STORE_TICKS) return;
     this.storedPoints = points;
     row.through = this.state.tick;
     this.store.save({ ...row, logs: row.logs.map((log) => log.filter((e) => e.t <= row.through)) });
   }
 
-  private finish(): void {
+  /** The match is over here: played out, or ended because the seats in `left` have gone. */
+  private finish(left: number[]): void {
     const game = this.game!;
     const row = this.row!;
-    const result = game.result(this.state);
+    const result = fieldResult(game, this.state, left);
     row.through = result.endTick;
     row.logs = row.logs.map((log) => log.filter((e) => e.t <= result.endTick));
-    const record = encodeFieldRecord({ seed: row.seed, points: result.points, logs: row.logs, endTick: result.endTick, checkpoints: this.checkpoints });
-    const replay = replayFieldRecord(game, row.seed, record);
+    const record = encodeFieldRecord({ seed: row.seed, points: result.points, logs: row.logs, endTick: result.endTick, checkpoints: this.checkpoints, left });
+    const replay = replayFieldRecord(game, row.seed, row.setup, record);
     // The replay is the arbiter, here as everywhere. A difference would be a bug in this file; it is logged, never hidden.
     if (replay.flagged) console.error("[field] the record does not replay", { reason: replay.reason, key: row.key });
     row.done = { record, result: replay.result };
@@ -230,33 +266,48 @@ export class FieldHost {
   }
 
   private begin(now: number): FieldOut[] {
-    this.clock = this.row!.clock = { at: now + (this.state.tick ? FIELD_RESUME_MS : FIELD_COUNTDOWN_MS), tick: this.state.tick };
+    const row = this.row!;
+    const at = row.clock ? now + FIELD_RESUME_MS : Math.max(row.t0, now + FIELD_COUNTDOWN_MS);
+    this.clock = row.clock = { at, tick: this.state.tick };
     this.waitUntil = null;
-    this.store.save(this.row!);
+    this.store.save(row);
     return this.all((seat) => this.startMessage(seat, now));
+  }
+
+  private waitMs(): number {
+    return this.row!.clock ? FIELD_AWAY_MS : FIELD_WAIT_MS;
   }
 
   /** Whatever is due now: the alarm's call, and the first step of every message. */
   wake(now: number): FieldOut[] {
     if (!this.row || this.done) return [];
-    if (!this.clock) {
-      if (this.waitUntil === null) this.waitUntil = now + FIELD_WAIT_MS;
+    if (this.clock) {
+      this.advance(now);
+      if (!this.done && this.seats.every((s) => now - s.heardAt < FIELD_AWAY_MS)) return [];
+    } else {
+      this.waitUntil ??= now + this.waitMs();
       if (now < this.waitUntil) return [];
-      if (this.state.tick === 0) {
-        // Somebody never came: no match was played, and nothing is scored here.
+    }
+    if (!this.done) {
+      const left = this.seats.flatMap((s, seat) => ((this.clock ? now - s.heardAt < FIELD_HERE_MS : s.in) ? [] : [seat]));
+      if (!left.length) return this.begin(now);
+      const played = this.row.clock !== null;
+      if (played || (this.row.ranked && left.length < this.seats.length)) this.finish(left);
+      else {
+        // Somebody never came to a friendly match: no match was played, and nothing is scored.
         this.row.done = { record: null, result: null };
         this.store.save(this.row);
-      } else if (this.seats.some((s) => s.in)) return this.begin(now);
-      else this.settleTo(this.game!.runTicks);
-    } else this.advance(now);
-    return this.done ? this.all(() => this.doneMessage()) : [];
+      }
+    }
+    return this.all(() => this.doneMessage());
   }
 
-  /** When the alarm must call `wake` if nobody speaks: only to end a match nobody is left in. */
+  /** When the alarm must call `wake` if nobody speaks. It only ever moves later while the players do, so set it once. */
   nextWake(): number | null {
     if (!this.row || this.done) return null;
     if (!this.clock) return this.waitUntil;
-    return this.clock.at + Math.ceil(((this.game!.runTicks - this.clock.tick + FIELD_DELAY_TICKS + 1) * 1000) / TICKS_PER_SECOND);
+    const end = this.clock.at + Math.ceil(((this.game!.runTicks - this.clock.tick + this.game!.delayTicks + 1) * 1000) / TICKS_PER_SECOND);
+    return Math.min(end, FIELD_AWAY_MS + Math.min(...this.seats.map((s) => s.heardAt)));
   }
 
   private frame(now: number): FieldOut[] {
@@ -265,13 +316,16 @@ export class FieldHost {
     const ev = this.fresh;
     this.fresh = [];
     const sum = fieldChecksum(this.game!.sums(this.state));
-    return this.all((seat) => ({ v: 1, m: "f", thr: this.state.tick, sum, ev, ack: this.seats[seat]!.got, tk: this.seats.map((s) => (s.in ? s.tk : -1)), ...this.echo(seat, now) }));
+    const tk = this.seats.map((s) => (s.in ? s.tk : -1));
+    return this.all((seat) => ({ v: 1, m: "f", thr: this.state.tick, sum, ev, ack: this.seats[seat]?.got ?? 0, tk, ...this.echo(seat, now) }));
   }
 
-  private startMessage(seat: number, now: number): FieldServerMessage {
+  private startMessage(seat: number, now: number): Extract<FieldServerMessage, { m: "start" }> {
     const { at, tick } = this.clock!;
-    Object.assign(this.seats[seat]!, { e: now, got: 0, tk: this.state.tick });
-    return { v: 1, m: "start", seat, seed: this.row!.seed, at, tick, thr: this.state.tick, logs: this.row!.logs.map((log) => log.map(wire)), ...this.echo(seat, now) };
+    const s = this.seats[seat];
+    if (s) Object.assign(s, { e: now, got: 0, tk: this.state.tick });
+    const { seed, setup, logs } = this.row!;
+    return { v: 1, m: "start", seat, seed, setup, at, tick, thr: this.state.tick, logs: logs.map((log) => log.map(wire)), ...this.echo(seat, now) };
   }
 
   private doneMessage(): FieldServerMessage {
@@ -283,11 +337,12 @@ export class FieldHost {
   }
 
   private echo(seat: number, now: number): FieldEcho {
-    const s = this.seats[seat]!;
-    return { now, c: s.c, held: now - s.heardAt };
+    const s = this.seats[seat];
+    return { now, c: s?.c ?? 0, held: s ? now - s.heardAt : 0 };
   }
 
+  /** The same kind of message to every seat that is in, and to the watchers. */
   private all(make: (seat: number) => FieldServerMessage): FieldOut[] {
-    return this.seats.flatMap((s, seat) => (s.in ? [{ seat, msg: make(seat) }] : []));
+    return [...this.seats.flatMap((s, seat) => (s.in ? [{ seat, msg: make(seat) }] : [])), { seat: FIELD_WATCHERS, msg: make(FIELD_WATCHERS) }];
   }
 }
