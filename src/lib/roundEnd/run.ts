@@ -7,7 +7,7 @@
  */
 import { soundCue } from "@/lib/fx/soundCues";
 
-import { setRoundEndMoment } from "./moment";
+import { setRoundEndMoment, setRoundEndRevealed } from "./moment";
 import { ROUND_END_MARQUEE_MS, ROUND_END_STILL_MS } from "./timing";
 import { finishLength, type RoundEndDefinition, type RoundOutcome } from "./types";
 
@@ -65,6 +65,7 @@ export function armRoundEnd(
     if (armed !== mine) return;
     armed = null;
     setRoundEndMoment(null);
+    setRoundEndRevealed(null);
   };
 }
 
