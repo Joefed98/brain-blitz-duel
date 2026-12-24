@@ -299,3 +299,10 @@
     radial-gradient(1.8px 5.5px at 50% 50%, #fffdf0 40%, transparent),
     radial-gradient(15px 15px at 50% 50%, rgb(255 238 176 / 0.72), rgb(255 236 176 / 0.42) 55%, transparent);
 }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .drum-blur[data-t],
+  .drum-streak[data-t],
+  .drum-lock-art[data-t] { animation: none; visibility: hidden; }
+}
