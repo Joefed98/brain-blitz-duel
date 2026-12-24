@@ -78,7 +78,7 @@ import {
   type CurlingState,
 } from "@/lib/arcade/curling";
 import { CURL_PRESENT } from "@/lib/arcade/curling.renderer";
-import { curlEndView, curlHallFrame, curlStoneTurn } from "@/lib/arcade/curlingHall.renderer";
+import { curlEndView, curlHallFrame, curlNextTurn, curlSlid, curlStoneTurn } from "@/lib/arcade/curlingHall.renderer";
 import { CURL_RAIL_Z } from "@/lib/arcade/curlingView";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 import { applyToThreeCamera, createHost, type ThreeHost } from "../host";
@@ -490,7 +490,7 @@ export class CurlArena implements ThreeView<CurlingState> {
   private readonly trail: Ribbon;
   private readonly threads: Ribbon[];
   private readonly dots: InstancedMesh;
-  private readonly rings: { start: Mesh; dot: Mesh; ends: [Mesh, Mesh]; target: Mesh; turn: Group; home: Mesh[] };
+  private readonly rings: { start: Mesh; ends: [Mesh, Mesh]; target: Mesh; home: Mesh[] };
   private readonly pools: { start: Mesh; broom: Mesh; house: Mesh };
   private readonly dusk: Mesh;
   private readonly floods: Vector3[] = [];
@@ -695,20 +695,6 @@ export class CurlArena implements ThreeView<CurlingState> {
     this.flat.add(this.shades, this.dots);
     const blue = basic(BLUE);
     const white = basic("#ffffff");
-    const turn = new Group();
-    const goldInk = basic(GOLD);
-    {
-      // A short arc over the start ring, its head the way the stone will turn.
-      const arc = flatMesh(new RingGeometry(0.245, 0.275, 24, 1, Math.PI / 2 - 0.55, 1.1), goldInk, 7, 0.004);
-      const tip = flatMesh(new CircleGeometry(0.05, 3), goldInk, 7, 0.004);
-      const a = Math.PI / 2 + 0.68;
-      tip.position.set(Math.cos(a) * 0.26, 0.004, -Math.sin(a) * 0.26);
-      tip.rotation.y = a + Math.PI / 2;
-      turn.add(arc, tip);
-      // Its far side is the picture's top.
-      turn.rotation.y = Math.PI;
-      this.flat.add(turn);
-    }
     const home = [0, 1].map((i) => {
       const m = basic("#5cd6ff"); // design-lint-ignore: 3D game art (light)
       m.blending = AdditiveBlending;
@@ -716,10 +702,8 @@ export class CurlArena implements ThreeView<CurlingState> {
     });
     this.rings = {
       start: flatMesh(new RingGeometry(0.155, 0.2, 64), white, 7, 0.0045),
-      dot: flatMesh(new CircleGeometry(0.1, 48), white, 7, 0.0045),
       ends: [flatMesh(new CircleGeometry(0.06, 32), blue, 6, 0.0045), flatMesh(new CircleGeometry(0.06, 32), blue, 6, 0.0045)],
       target: flatMesh(new RingGeometry(0.15, 0.2, 72), basic(GOLD), 7, 0.0045),
-      turn,
       home,
     };
     this.pools = { start: pool(0.76, 0.76, "#7fd0ff"), broom: pool(1.15, 0.8, "#d6efff"), house: pool(5.2, 5.2, "#ffd48a") }; // design-lint-ignore: 3D game art (light)
@@ -842,9 +826,11 @@ export class CurlArena implements ThreeView<CurlingState> {
       n++;
     };
     for (let i = 0; i < s.x.length; i++) if (s.live[i]) put(s.x[i]! / CU, s.y[i]! / CU, s.team[i] === TEAM_MINE, curlStoneTurn(s, i));
-    const next = (s.theirs + s.thrown) * 1.3 + 0.4;
-    if (held) put(held.x, held.y, true, next);
-    if (wait) put(wait.x, wait.y, true, next);
+    const aiming = s.phase === CURL_AIM && !s.over && !!aim;
+    const setting = aiming && shot === "aim";
+    if (setting) put(startX, HOG_NEAR - CURL_RAIL_Z * 100, true, curlNextTurn(s, aim, nowMs, null));
+    if (held) put(held.x, held.y, true, curlNextTurn(s, aim, nowMs, curlSlid(held.y)));
+    if (wait) put(wait.x, wait.y, true, curlNextTurn(s, aim, nowMs, 0));
     let m = n;
     if (soft && hero && shot === "throw") this.shades.setMatrixAt(m++, M.compose(at(mx(hero.x) - 0.25, mz(hero.y) - (held ? 0.9 : -0.5), 0.0012), Q.identity(), new Vector3(1.7, 1, 1.5)));
     this.body.count = this.cap.count = n;
@@ -891,8 +877,6 @@ export class CurlArena implements ThreeView<CurlingState> {
         gm.opacity = 0.55 * redK;
       }
     } else this.red.off();
-    const aiming = s.phase === CURL_AIM && !s.over && !!aim;
-    const setting = aiming && shot === "aim";
     const letGo = !!held || (!!run && !s.over && s.travelTicks < 60);
     const lineZ = setting ? CURL_RAIL_Z : 0;
     const edge = CURL_START_MAX / 100;
@@ -904,12 +888,11 @@ export class CurlArena implements ThreeView<CurlingState> {
       q.position.x = i ? edge : -edge;
       q.position.z = lineZ;
     });
-    r.start.visible = r.dot.visible = this.pools.start.visible = r.turn.visible = setting;
-    for (const q of [r.start, r.dot, this.pools.start, r.turn]) {
+    r.start.visible = this.pools.start.visible = setting;
+    for (const q of [r.start, this.pools.start]) {
       q.position.x = -mx(startX);
       q.position.z = lineZ;
     }
-    r.turn.scale.x = aim?.turn === 0 ? -1 : 1;
     r.target.visible = aiming;
     if (aiming) {
       r.target.position.x = -mx(aim!.broomX);

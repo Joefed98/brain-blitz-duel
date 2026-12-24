@@ -1995,6 +1995,12 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   homerun: { width: 390, height: HR7_VIEW_H },
   puckrush: { width: 390, height: 730 },
   vertigo: { width: 390, height: 730 },
+  // The signed card tables (24 Dec 2026): 390 × 792, a phone's own height where they fill their slot.
+  freecell: { width: 390, height: 792 },
+  mahjong: { width: 390, height: 792 },
+  tripeaks: { width: 390, height: 792 },
+  fivehands: { width: 390, height: 792 },
+  rummy: { width: 390, height: 792 },
   // Curl Champ's signed redesign (curlRev 5, Dec 2026): its 390 × 720 world. Its effects layer stays CURLING_FX_V4 here so
   // the moments rows keep their event order; the live round draws through curlingFxFor(rev).
   curling: { width: 390, height: 720 },

@@ -61,3 +61,12 @@ look is a later build. Every older stamp deals, replays and scores as before (`s
   0.33 s to react and 0.2 s between shots scores 200 whichever clay of each pair is shot first. Some singles are followed
   too soon to reload, so reloading after every single costs the best players points. clayshoot-agreed-check (clayRev 0 to
   13 against `scripts/fixtures/clayshoot-rev13-legacy.json`).
+- **Pull! `clayRev 15`** (24 Dec 2026, looks build; `CLAY_REV_BODY`, `CLAY_BODY`, `clayIsAgreed` in `src/lib/arcade/clayShoot.ts`):
+  clayRev 14 with bigger bodies, so the drawn clays and gulls can be nearer the signed pictures' and still be exactly what a
+  shot is judged against. A clay's radius goes from 30 to 32 px and a gull's half width and height from 15 x 9 to 39 x 23. What
+  is measured from a clay's edge keeps its distance: launched 14 px off the side (12), gone 22 px past it (20), a Hard pair kept
+  144 px apart in height (140). Counts, speeds, times, parts and levels are clayRev 14's. The gull's size moves a player's
+  average by 2 points at the most; each pixel on a clay's radius is worth about 2 to a weaker one, which is why the clays stop
+  at 32 (33 gave up to 9 points, 36 up to 19). The stored state carries `body` on this stamp only. clayshoot-body-check
+  (clayRev 14 against `scripts/fixtures/clayshoot-rev14-legacy.json`, 200 on every deal in both orders, the drawn edge within
+  2 px of the judged one). Deal pin `clayPreBody` deals clayRev 14.

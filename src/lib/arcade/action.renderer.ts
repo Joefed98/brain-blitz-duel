@@ -5,42 +5,15 @@ import {
   skylineKindAt,
   skylineLivesLeft,
   skylineGustAt,
-  skylineEnded,
-  skylineFlagAt,
-  skylineLandingOf,
-  skylinePlanAt,
   skylineStands,
-  SKY15,
-  SKYLINE_PLAN_FLOOR,
-  SKYLINE_PLAN_NARROW_L,
-  SKYLINE_PLAN_WIDE,
   SKYLINE_RUN_TICKS,
   type SkylineState,
 } from "./skyline";
+import { sk15View } from "./skyline15Look.renderer";
+import { actionEdges, actionFoot, sceneBottom } from "./actionFoot.renderer";
+export { actionEdges, actionFoot, sceneBottom };
 type Context = CanvasRenderingContext2D;
 type Size = { width: number; height: number };
-
-// A separate scenery-only canvas below the interactive stage. Its height
-// comes from the actual clearance, including any extra safe-area space.
-export const actionEdges = new WeakMap<HTMLCanvasElement, Context>();
-function sceneBottom(ctx: Context, W: number, H: number) {
-  const layer = actionEdges.get(ctx.canvas)?.canvas;
-  return layer ? H + (W * layer.height) / layer.width : H;
-}
-export function actionFoot(
-  ctx: Context,
-  W: number,
-  H: number,
-  paint: (c: Context, end: number) => void,
-) {
-  const c = actionEdges.get(ctx.canvas);
-  if (!c) return;
-  const scale = c.canvas.width / W;
-  c.save();
-  c.setTransform(scale, 0, 0, scale, 0, -H * scale);
-  paint(c, sceneBottom(ctx, W, H));
-  c.restore();
-}
 
 const ends = new WeakMap<Context, { state: object; start: number }>();
 export const ACTION_HOLD = 2600;
@@ -230,14 +203,12 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
  * pieces, and keep both ends of the 390 px track visible on thin towers.
  */
 export function riseView(s: SkylineState, W: number, H: number) {
+  // skylineRev 15 has its own signed look and camera (skyline15Look.renderer.ts).
+  if (s.pairs) return sk15View(s, { width: W, height: H });
   const support = s.blocks[s.placed]!;
   const track = 390 * 256;
-  // skylineRev 15: closer in, so the exposed roof and its supports read; a pair keeps one scale from its roof to its wide floor.
-  const land = s.pairs ? skylineLandingOf(s) : support;
-  const k = s.pairs
-    ? Math.min(W / track, (W * PAIRS_SHARE) / (s.pairs.bw > 0 ? s.pairs.roof : support.w))
-    : Math.min(W / track, Math.round(W * 0.13) / support.w);
-  const centre = land.x + land.w / 2;
+  const k = Math.min(W / track, Math.round(W * 0.13) / support.w);
+  const centre = support.x + support.w / 2;
   const origin = Math.min(W - track * k, Math.max(0, W / 2 - centre * k));
   const fh = Math.max(11, Math.round((H - 40) * 0.021));
   const top = 40 + Math.round((H - 40) * 0.4);
@@ -247,114 +218,8 @@ export function riseView(s: SkylineState, W: number, H: number) {
 
 const drops = new WeakMap<Context, { count: number; tick: number }>();
 
-/* skylineRev 15 (22 Dec 2026): the pairs, drawn plainly; every edge is the sim's own. */
-
-/** The roof's share of the view's width at most. */
-const PAIRS_SHARE = 0.36;
-const STEEL = "#e9a23b";
-const STEEL_DARK = "#5b3510";
-
-/** Braced steel over a box: the supports' only look. */
-function steelBox(ctx: Context, x: number, y: number, w: number, h: number) {
-  if (w < 0.5) return;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
-  ctx.clip();
-  ctx.fillStyle = STEEL_DARK;
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = STEEL;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  for (let at = x; at < x + w; at += h) {
-    ctx.moveTo(at, y);
-    ctx.lineTo(at + h, y + h);
-    ctx.moveTo(at + h, y);
-    ctx.lineTo(at, y + h);
-  }
-  ctx.stroke();
-  ctx.fillStyle = STEEL;
-  ctx.fillRect(x, y, w, 2);
-  ctx.fillRect(x, y + h - 1, w, 1);
-  ctx.restore();
-}
-
-/** The supports beside floor `i`: out as soon as its narrow floor lands, and kept under the wide floor on them. */
-function drawSteel(ctx: Context, s: SkylineState, i: number, project: (x: number) => number, k: number, y: number, fh: number) {
-  const steel = s.pairs!.steel;
-  for (let n = 0; n < steel.length; n += 3) if (steel[n] === i) steelBox(ctx, project(steel[n + 1]!), y, steel[n + 2]! * k, fh);
-}
-
-/** Before a narrow floor drops: the part of the roof its supports can cover, dashed along the roof's edge. */
-function drawReach(ctx: Context, s: SkylineState, project: (x: number) => number, k: number, top: number) {
-  const kind = skylinePlanAt(s, s.placed);
-  if (kind === SKYLINE_PLAN_FLOOR || kind === SKYLINE_PLAN_WIDE) return;
-  const on = skylineLandingOf(s);
-  const reach = on.w - s.w;
-  const from = project(kind === SKYLINE_PLAN_NARROW_L ? on.x : on.x + on.w - reach);
-  ctx.save();
-  ctx.strokeStyle = STEEL;
-  ctx.lineWidth = 2;
-  ctx.setLineDash([4, 3]);
-  ctx.beginPath();
-  ctx.moveTo(from, top - 2);
-  ctx.lineTo(from + reach * k, top - 2);
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** The folded supports on a hanging narrow floor, inside its marked end. */
-function drawFolded(ctx: Context, kind: number, x: number, y: number, w: number, h: number) {
-  if (kind === SKYLINE_PLAN_FLOOR || kind === SKYLINE_PLAN_WIDE) return;
-  const at = Math.max(3, Math.min(14, w / 4));
-  steelBox(ctx, kind === SKYLINE_PLAN_NARROW_L ? x : x + w - at, y, at, h);
-}
-
-/** What the last drop lost, falling away from the edge it broke off at (display only; not under reduced motion). */
-const hung = new WeakMap<Context, { placed: number; tick: number; x: number; w: number; cut: { x: number; w: number; tick: number }[] }>();
-function drawOffcut(ctx: Context, s: SkylineState, project: (x: number) => number, k: number, top: number, fh: number) {
-  let was = hung.get(ctx);
-  if (!was || was.tick > s.tick) was = { placed: s.placed, tick: s.tick, x: s.x, w: s.w, cut: [] };
-  if (s.placed > was.placed) {
-    const b = s.blocks[s.placed]!;
-    was.cut = [];
-    // A perfect ordinary floor grows, so nothing of it is off the edge.
-    if (was.x < b.x && was.x + was.w > b.x) was.cut.push({ x: was.x, w: b.x - was.x, tick: s.tick });
-    if (was.x + was.w > b.x + b.w && was.x < b.x + b.w) was.cut.push({ x: b.x + b.w, w: was.x + was.w - b.x - b.w, tick: s.tick });
-    was.cut = was.cut.filter((c) => c.w > 1_024);
-  }
-  hung.set(ctx, { placed: s.placed, tick: s.tick, x: s.x, w: s.w, cut: was.cut });
-  if (reducedMotion()) return;
-  ctx.fillStyle = "rgba(169,190,208,.8)";
-  for (const c of was.cut) {
-    const age = s.tick - c.tick;
-    if (age < 30) ctx.fillRect(project(c.x), top + (age * age) / 4, c.w * k, fh);
-  }
-}
-
-/** FLOORS, and the next three floors of the plan: narrow ones with their steel on its side. */
-function drawPairsHud(ctx: Context, s: SkylineState, W: number, r: typeof art.rise2) {
-  ctx.font = "800 10px Archivo";
-  ctx.fillStyle = "#c3c7da";
-  ctx.fillText("FLOORS", 10, 21);
-  ctx.fillStyle = "#fff";
-  ctx.font = "900 17px Archivo";
-  ctx.fillText(`${s.placed}/${SKY15.floors}`, 56, 21);
-  const from = W - 150;
-  ctx.font = "800 10px Archivo";
-  ctx.fillStyle = "#c3c7da";
-  ctx.fillText("NEXT", from - 32, 21);
-  for (let n = 0; n < 3; n++) {
-    if (s.placed + 1 + n >= SKY15.floors) break;
-    const kind = skylinePlanAt(s, s.placed + 1 + n);
-    const w = kind === SKYLINE_PLAN_FLOOR ? 32 : kind === SKYLINE_PLAN_WIDE ? 42 : 24;
-    const x = from + n * 50 + (42 - w) / 2;
-    r.block(ctx, x, 15, w, 12, { gold: false, seed: 1 });
-    if (kind !== SKYLINE_PLAN_FLOOR && kind !== SKYLINE_PLAN_WIDE) steelBox(ctx, kind === SKYLINE_PLAN_NARROW_L ? x : x + w - 7, 15, 7, 12);
-  }
-}
 export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }: Size) {
-  if (s.pairs ? skylineEnded(s) : s.missed || s.tick >= SKYLINE_RUN_TICKS) return finishAction(ctx, s, W, H, "rise", skylineStands(s));
+  if (s.missed || s.tick >= SKYLINE_RUN_TICKS) return finishAction(ctx, s, W, H, "rise", skylineStands(s));
   const r = art.rise2;
   const t = reducedMotion() ? 0 : s.tick / 60;
   const { project, k, top, fh, centre } = riseView(s, W, H);
@@ -409,10 +274,8 @@ export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }:
       sheen: t * 0.6,
     });
     if (!depth) ctx.restore();
-    if (s.pairs && i > 0) drawSteel(ctx, s, i, project, k, top + depth * fh, fh);
   }
   ctx.restore();
-  if (s.pairs) drawReach(ctx, s, project, k, top);
   const x = project(s.x),
     w = s.w * k,
     y = top - fh * 7,
@@ -440,15 +303,12 @@ export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }:
   ctx.rect(x, y, w, fh);
   ctx.clip();
   r.block(ctx, x, y, w, fh, { seed: s.placed + 2, gold, glow: gold, sheen: t * 0.7 });
-  if (s.pairs) drawFolded(ctx, skylinePlanAt(s, s.placed), x, y, w, fh);
   ctx.restore();
-  if (s.pairs) drawOffcut(ctx, s, project, k, top, fh);
   ctx.fillStyle = "rgba(6,8,18,.94)";
   ctx.fillRect(0, 0, W, 40);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  if (s.pairs) drawPairsHud(ctx, s, W, r);
-  else for (const [i, label] of ["BLOCKS", "STREAK", "GOLD", "NEXT"].entries()) {
+  for (const [i, label] of ["BLOCKS", "STREAK", "GOLD", "NEXT"].entries()) {
     const left = 10 + i * W * 0.245;
     ctx.font = "800 10px Archivo";
     ctx.fillStyle = "#c3c7da";
@@ -473,10 +333,8 @@ export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }:
   if (!reducedMotion() && s.placed && s.tick - drop.tick < 60) {
     const placed = s.blocks[s.placed]!;
     const mid = project(placed.x + placed.w / 2);
-    // skylineRev 15: the word keeps off the open steel.
-    const steelLeft = s.pairs && s.pairs.bw > 0 && s.pairs.bx < placed.x;
     const side =
-      s.pairs?.bw ? (steelLeft ? Math.min(W - 55, project(placed.x + placed.w) + 55) : Math.max(55, project(placed.x) - 55)) : mid > W / 2
+      mid > W / 2
         ? Math.max(55, project(placed.x) - 55)
         : Math.min(W - 55, project(placed.x + placed.w) + 55);
     const age = (s.tick - drop.tick) / 60;
@@ -499,9 +357,7 @@ export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }:
     }
   }
   const wind = skylineGustAt(s, s.tick);
-  const soon = s.pairs && !wind ? skylineFlagAt(s, s.tick) : 0;
   actionPill(ctx, 8, H - 44, "LIVES", String(skylineLivesLeft(s)));
-  if (soon) actionPill(ctx, W - 8, H - 44, "WIND SOON", soon < 0 ? "←" : "→", true);
   if (wind) actionPill(ctx, W - 8, H - 44, "WIND", wind < 0 ? "←" : "→", true);
   ctx.restore();
 }

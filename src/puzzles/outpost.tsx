@@ -2,11 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
-  OP_BUILD, OP_CHECKPOINT_INTERVAL, OP_COSTS, OP_INPUT, OP_PATH_NAMES, OP_PATH_WHAT, OP_SEND, OP_SEND_COINS, OP_SPECIAL, OP_SPECIAL_NAMES,
-  OP_TOWER_NAMES, OP_UPGRADE, OUTPOST_REV_CROSSING, opCanSend, opCanUpgrade, opCheckpoint, opDealOf, type OpState,
+  OP_BUILD, OP_CHECKPOINT_INTERVAL, OP_COSTS, OP_HEARTS, OP_INPUT, OP_PATH_NAMES, OP_PATH_WHAT, OP_SEND, OP_SEND_COINS, OP_SPECIAL, OP_SPECIAL_NAMES,
+  OP_TOWER_NAMES, OP_UPGRADE, OUTPOST_REV_CROSSING, opCanSend, opCanUpgrade, opCheckpoint, opDealOf, opMapKeyAt, type OpState,
 } from "@/lib/arcade/outpost";
-import { opEarlyScores, OP_X_EARLY, OP_X_PATH_WHAT, OP_X_SEND_COINS } from "@/lib/arcade/outpostCrossing";
 import { OP_BG, OP_STILL, drawOutpost, opNewView, opPadAt, opSetLiveView, opStill, outpostArtGame } from "@/lib/arcade/outpost.renderer";
+import { drawValleyRoundEnd, valleyMeadow, valleyTapCentres, VALLEY_FINISH_MS } from "@/lib/arcade/outpostValley.renderer";
+import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
+import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { OUTPOST_TIME_MS, type OutpostPuzzleData } from "@/lib/duel/types";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -16,6 +20,8 @@ import { CardStill } from "@/components/puzzles/CardStill";
 import { outpostSounds } from "@/lib/fx/gameSounds";
 import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 
+import { OutpostBox, OUTPOST_BOX_PARTS } from "./outpostBox";
+import { OutpostTray } from "./outpostTray";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /** The world the pointer maps into (the stage fills its slot; the renderer draws at the canvas's own size). */
@@ -43,8 +49,6 @@ interface TrayInfo {
   wv: number;
   canSend: boolean;
   over: boolean;
-  /** Send early now would count as an early wave (outpostRev 2: enough of the last wave still on the road). */
-  scores: boolean;
   tw: readonly number[];
   br: readonly number[];
   canUp: readonly boolean[];
@@ -80,12 +84,12 @@ function Coin() {
   return <span aria-hidden="true" className="inline-block h-3 w-3 shrink-0 rounded-full border-2" style={{ background: "var(--jz-gold)", borderColor: "#A8761E" }} />;
 }
 
-/** The band under the field: the tray (three towers, or a tower's two paths) and Send early. */
-function Band({ info, sel, crossing, onBuild, onPath, onSend }: {
+/** outpostRev 1 keeps the screen edge's own black round its field. */
+const noMeadow = () => {};
+/** outpostRev 1's band under the field: the tray (three towers, or a tower's two paths) and Send early. */
+function Band({ info, sel, onBuild, onPath, onSend }: {
   info: TrayInfo;
   sel: { pad: number; paths: boolean };
-  /** outpostRev 2: its own words for the paths, and the early wave's points on the button. */
-  crossing: boolean;
   onBuild: (kind: number) => void;
   onPath: (path: number) => void;
   onSend: () => void;
@@ -100,7 +104,7 @@ function Band({ info, sel, crossing, onBuild, onPath, onSend }: {
           kind: pathsFor,
           title: `${OP_TOWER_NAMES[pathsFor]} II: ${OP_PATH_NAMES[pathsFor]![p]}`,
           cost: OP_COSTS.path[pathsFor]!,
-          what: (crossing ? OP_X_PATH_WHAT : OP_PATH_WHAT)[pathsFor]![p]!,
+          what: OP_PATH_WHAT[pathsFor]![p]!,
           whatColour: "var(--jz-ink, #F3F1EC)",
           enabled: info.coins >= OP_COSTS.path[pathsFor]! && Boolean(info.canUp[sel.pad]),
           go: () => onPath(p),
@@ -115,11 +119,7 @@ function Band({ info, sel, crossing, onBuild, onPath, onSend }: {
           enabled: sel.pad >= 0 && (info.tw[sel.pad] ?? 0) < 0 && info.coins >= OP_COSTS.tower[k]!,
           go: () => onBuild(k),
         }));
-  const sendLabel = !info.canSend
-    ? "no wave yet"
-    : info.scores
-      ? `wave ${info.wv + 1}: +${OP_X_SEND_COINS} coins, +${OP_X_EARLY} if you win it`
-      : `+${crossing ? OP_X_SEND_COINS : OP_SEND_COINS} coins, wave ${info.wv + 1} now`;
+  const sendLabel = info.canSend ? `+${OP_SEND_COINS} coins, wave ${info.wv + 1} now` : "no wave yet";
   return (
     <div className="flex shrink-0 flex-col gap-2 px-2 pb-2.5 pt-2" data-game-controls="build">
       <div className="flex gap-2" style={{ height: cardH }}>
@@ -172,13 +172,23 @@ function Band({ info, sel, crossing, onBuild, onPath, onSend }: {
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: OutpostPuzzleData | null = puzzle.type === "outpost" ? puzzle : null;
+  /** outpostRev 2: the December 2026 look (outpostValley.renderer.ts), the valley filling the slot with the tray on it. */
+  const valley = data?.outpostRev === OUTPOST_REV_CROSSING;
   const view = useMemo(() => opNewView(), []);
   const game = useMemo(() => {
     const art = outpostArtGame(view, data?.level, data?.outpostRev);
     return { ...art, draw: (ctx: CanvasRenderingContext2D, s: OpState, size: { width: number; height: number }) => {
+      // outpostRev 2: the round's own finish plays on the same field once the round is over.
+      const end = valley && s.ended ? roundEndNow("outpost") : null;
+      if (end) {
+        view.size = { width: size.width, height: size.height };
+        const p = end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1;
+        drawValleyRoundEnd(ctx, s, size, end.outcome.result === "win", p, { mem: view.valley, sel: -1, hold: null });
+        return drawBoxDim(ctx, "outpost", performance.now(), true);
+      }
       drawingLive(() => art.draw(ctx, s, size));
     } };
-  }, [view, data?.level, data?.outpostRev]);
+  }, [view, valley, data?.level, data?.outpostRev]);
   const stateRef = useRef<OpState | null>(null);
   const [sel, setSelState] = useState<{ pad: number; paths: boolean }>({ pad: -1, paths: false });
   const select = (pad: number, paths: boolean) => {
@@ -186,7 +196,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     view.paths = paths;
     setSelState({ pad, paths });
   };
-  const [info, setInfo] = useState<TrayInfo>({ coins: 0, wv: 0, canSend: false, scores: false, over: false, tw: [], br: [], canUp: [] });
+  const [info, setInfo] = useState<TrayInfo>({ coins: 0, wv: 0, canSend: false, over: false, tw: [], br: [], canUp: [] });
   const infoKey = useRef("");
   const sounds = useMemo(
     () => () => {
@@ -195,12 +205,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         frame: (s: OpState, running: boolean) => {
           stateRef.current = s;
           const canSend = opCanSend(opDealOf(s), s);
-          const scores = canSend && opEarlyScores(opDealOf(s), s);
           const canUp = s.tw.map((_, p) => opCanUpgrade(s, p));
-          const key = `${s.coins}|${s.wv}|${canSend}|${scores}|${s.ended}|${s.tw.join(",")}|${s.br.join(",")}|${canUp.join(",")}`;
+          const key = `${s.coins}|${s.wv}|${canSend}|${s.ended}|${s.tw.join(",")}|${s.br.join(",")}|${canUp.join(",")}`;
           if (key !== infoKey.current) {
             infoKey.current = key;
-            setInfo({ coins: s.coins, wv: s.wv, canSend, scores, over: Boolean(s.ended), tw: s.tw, br: s.br, canUp });
+            setInfo({ coins: s.coins, wv: s.wv, canSend, over: Boolean(s.ended), tw: s.tw, br: s.br, canUp });
           }
           inner.frame(s, running);
         },
@@ -221,16 +230,32 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     pending.current.push({ k: OP_INPUT, a, b, c });
   };
   const toPx = (x: number, y: number): [number, number] => [(x * view.size.width) / OP_WORLD_W, (y * view.size.height) / OP_WORLD_H];
+  /** The chosen tower or socket, acted on from the tray or the bubble. */
+  const build = (k: number) => {
+    if (sel.pad < 0) return;
+    act(OP_BUILD, sel.pad, k);
+    select(-1, false);
+  };
+  const upgrade = (p: number) => {
+    if (sel.pad < 0) return;
+    act(OP_UPGRADE, sel.pad, p);
+    select(-1, false);
+  };
+  const send = () => act(OP_SEND, 0, 0);
+  const held = valley && sel.paths && sel.pad >= 0 && stateRef.current ? valleyTapCentres(stateRef.current, view.size)[sel.pad] : undefined;
   const down = useRef<{ pad: number; at: number } | null>(null);
 
   return (
     <ArcadeCanvasStage
       diagKey="outpost"
       label={`${gameDisplayName("outpost")}: tap a socket and pick a tower in the tray; tap a glowing tower to fire its special; hold a tower to pick its upgrade`}
-      background={OP_BG}
+      background={valley ? "#559430" : OP_BG} // design-lint-ignore: game art (the valley's grass)
       fitWorld
       fillSlot
       renderAtCanvasSize
+      wholeSlot={valley}
+      scene={valley ? valleyMeadow : noMeadow}
+      sceneKey={opMapKeyAt}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -238,7 +263,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldH={OP_WORLD_H}
       endHoldMs={() => finishPlaqueHoldMs("outpost")}
       game={game}
-      view3d="outpost"
+      view3d={valley ? undefined : "outpost"}
       sounds={sounds}
       checkpoint={opCheckpoint}
       interval={OP_CHECKPOINT_INTERVAL}
@@ -314,24 +339,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         return true;
       }}
       // At the end the band gives way (the field grows to the mockup's finish field, the plaque at its top).
-      footer={() => info.over ? null : (
-        <Band
-          info={info}
-          sel={sel}
-          crossing={data?.outpostRev === OUTPOST_REV_CROSSING}
-          onBuild={(k) => {
-            if (sel.pad < 0) return;
-            act(OP_BUILD, sel.pad, k);
-            select(-1, false);
-          }}
-          onPath={(p) => {
-            if (sel.pad < 0) return;
-            act(OP_UPGRADE, sel.pad, p);
-            select(-1, false);
-          }}
-          onSend={() => act(OP_SEND, 0, 0)}
-        />
+      footer={valley ? undefined : () => info.over ? null : (
+        <Band info={info} sel={sel} onBuild={build} onPath={upgrade} onSend={send} />
       )}
+      overlay={valley ? (
+        <OutpostTray
+          info={info}
+          pad={sel.pad}
+          bubble={held && !info.over ? { x: held[0], y: held[1], w: view.size.width } : null}
+          onBuild={build}
+          onPath={upgrade}
+          onSend={send}
+        />
+      ) : null}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -356,6 +376,14 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
+/** The box's signed line: the hearts left if the core stands, or the early waves held if it fell. Both are stored. */
+function coreLine({ extra }: StoredRun): string | null {
+  const hearts = extra["hearts"], early = extra["earlyHeld"];
+  if (typeof hearts !== "number" || typeof early !== "number") return null;
+  if (hearts > 0) return hearts >= OP_HEARTS ? `All ${hearts} hearts intact.` : `${hearts} heart${hearts === 1 ? "" : "s"} intact.`;
+  return `Core lost. ${early || "No"} early wave${early === 1 ? "" : "s"} held.`;
+}
+
 /** One deal for everyone in a room; every run is replayed on the server for scoring. */
 export const outpostPuzzle: PuzzleDefinition = {
   key: "outpost",
@@ -366,6 +394,14 @@ export const outpostPuzzle: PuzzleDefinition = {
   generate: () => ({ type: "outpost", seed: 1, outpostRev: OUTPOST_REV_CROSSING }) satisfies OutpostPuzzleData,
   check: () => false,
   revealHeading: "Your defence",
+  roundEnd: arcadeRoundEnd<OpState>({
+    // The page's own reading: held while the core still stands, when the last raider is dealt with or time ends. An older deal keeps its own end.
+    outcome: (state) => (state.rev !== OUTPOST_REV_CROSSING ? null : state.hearts > 0 && state.ended !== 2 ? { result: "win" } : { result: "loss", cause: "core" }),
+    finishMs: VALLEY_FINISH_MS,
+    line: coreLine,
+    Box: OutpostBox,
+    boxParts: OUTPOST_BOX_PARTS,
+  }),
   IntroExample,
   Stage,
   Reveal,
