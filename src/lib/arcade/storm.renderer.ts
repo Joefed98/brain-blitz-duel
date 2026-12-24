@@ -1811,6 +1811,19 @@ export interface StormRunPictureData {
 export const STORM_ARENA_H = STORM_H - STORM_TOP;
 
 /**
+ * Where a numbered hit goes when others stand on its spot: 40 px at a time away from the nearer side, then the other way
+ * from its own spot. It ends whatever is placed (hits by the right edge once stepped between two taken spots for ever, and
+ * the reveal froze the page).
+ */
+function clearOfHits(placed: readonly [number, number][], x: number, y: number): number {
+  const taken = (at: number) => placed.some(([px, py]) => Math.abs(px - at) < 36 && Math.abs(py - y) < 36);
+  if (!taken(x)) return x;
+  const first = x > W - 60 ? -40 : 40;
+  for (const step of [first, -first]) for (let at = x + step; at >= 20 && at <= W - 20; at += step) if (!taken(at)) return at;
+  return x;
+}
+
+/**
  * The reveal's picture of a run (display only), drawn on the game's own plain: the spark's path coloured by the storm
  * stage it was run in, the start ringed and an outlasted run's end lit, every gold cell that appeared (taken bright,
  * missed as a dashed outline), each close call a cyan ring, each hit a numbered red burst. Drawn into `size` (CSS px)
@@ -1882,9 +1895,8 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
   }
   const placed: [number, number][] = [];
   d.hitMarks.forEach((h, k) => {
-    let x = clamp(h.x, 20, W - 20);
     const y = clamp(h.y, TOP + 20, H - 20);
-    while (placed.some(([px, py]) => Math.abs(px - x) < 36 && Math.abs(py - y) < 36)) x += x > W - 60 ? -40 : 40;
+    const x = clearOfHits(placed, clamp(h.x, 20, W - 20), y);
     placed.push([x, y]);
     c.fillStyle = RED;
     c.beginPath();
