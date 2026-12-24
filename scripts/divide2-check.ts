@@ -4,8 +4,9 @@
  *
  *  1. divideRev 1 rounds replay and score exactly as before (runs frozen from the code before this change), and its
  *     arcade-standard entry still holds;
- *  2. the two stamps differ in the chain alone: the same log leaves the same land, beacons, cuts and clock;
- *  3. deep and shallow: the page's own examples (two deep claiming 32: land only; three deep claiming 24: it counts); deep
+ *  2. the field: 680 square open cells inside a rail at most 8 px wide as drawn, the start, the patrol and the beacons on
+ *     it; and every capture takes its trail and each open pocket with no live spark in it, found again by a flood fill here;
+ *  3. deep and shallow: the page's own examples (two deep claiming 40: land only; three deep claiming 34: it counts); deep
  *     but small doesn't; running alongside land, or round its corner, never counts as deep;
  *  4. the chain: 0, 5, 10 and the last 5; exactly 6 s is in time and a tick more isn't; a shallow capture scores nothing and
  *     leaves the timer alone; a cut ends the chain and keeps its points; a cut on the closing tick beats the close;
@@ -18,8 +19,8 @@
  *   bun scripts/divide2-check.ts [--full] [--part=1/4]
  */
 import {
-  DIVIDE_BOUNCE, DIVIDE_COLS, DIVIDE_CU, DIVIDE_DEEP, DIVIDE_LEVELS_V2, DIVIDE_REV_DEALT, DIVIDE_REV_DEEP, DIVIDE_RUN_TICKS, divideCell, divideCentre, divideDepth, divideInit, divideScore, divideStdParts,
-  divideStep, divideTargetCells, type DivideHazard, type DivideState,
+  DIVIDE_BOUNCE, DIVIDE_COLS, DIVIDE_DEEP, DIVIDE_FIELD, DIVIDE_GRID_V2 as G, DIVIDE_LEVELS_V2, DIVIDE_PATROL, DIVIDE_REV_DEALT, DIVIDE_REV_DEEP, DIVIDE_RUN_TICKS, divideCell, divideCellAt, divideCellOn, divideCellX, divideCellY, divideDepth, divideHazardAt,
+  divideHazardLive, divideInit, divideIsBorderOn, divideRouteCells, divideScore, divideSparkCell, divideStdParts, divideStep, divideTargetCells, type DivideHazard, type DivideState,
 } from "../src/lib/arcade/divide";
 import { divideDealOf, replayDivideRun } from "../src/lib/duel/divide";
 import { DIVIDE_DEALS } from "../src/lib/duel/divideDeal.server";
@@ -50,10 +51,11 @@ function quiet(): DivideState {
 }
 /** Runs a route from a state at home: over land first, then the loop. */
 const route = (s: DivideState, land: number[], loop: number[]) => runPlan(s, { land, wait: 0, loop }, null);
-/** From the start to the bottom-left corner of the open field, on land. */
-const CORNER = go([UP, 1], [LEFT, 8]);
-const SHALLOW = go([UP, 2], [RIGHT, 15], [DOWN, 2]);
-const DEEP = go([UP, 3], [RIGHT, 7], [DOWN, 3]);
+/** From the start along the rail to under the open field's first column. */
+const CORNER = go([LEFT, 10]);
+/** Two cells out, 40 claimed; three out, exactly 34 claimed (11 columns of three, and one cell more). */
+const SHALLOW = go([UP, 2], [RIGHT, 19], [DOWN, 2]);
+const DEEP = go([UP, 3], [RIGHT, 10], [DOWN, 2], [RIGHT, 1], [DOWN, 1]);
 
 /* 1. divideRev 1, as it was. */
 {
@@ -73,49 +75,110 @@ const DEEP = go([UP, 3], [RIGHT, 7], [DOWN, 3]);
   await e.extra!(ok);
 }
 
-/* 2. The chain is all that differs. */
+/* 2. The field, and the capture on it. */
 {
   ok(DIVIDE_REV_DEALT === DIVIDE_REV_DEEP, "deal: new rounds are dealt on divideRev 2");
-  const strip = (s: DivideState) => JSON.stringify([s.owned, s.land, s.bmask, s.cuts, s.lives, s.px, s.py, s.claimHash, s.targetTick, s.loops.map((l) => [l.t, l.n, l.at])]);
+  ok(G.field === 680 && G.field >= DIVIDE_FIELD * 1.2 && LEVELS.every((l) => DIVIDE_LEVELS_V2[l].field === G.field), "field: 680 open cells, at least a fifth more than divideRev 1's 480, and every percentage is of them");
+  ok(LEVELS.map((l) => divideTargetCells(DIVIDE_LEVELS_V2[l])).join() === "374,442,490,531", "field: the targets are 55, 65, 72 and 78 % of 680 cells");
+  ok(DIVIDE_DEEP.cells * 20 === G.field, "field: a deep capture's floor is 5 % of it");
+  const s0 = quiet();
+  ok(s0.owned.filter((o) => !o).length === G.field && s0.owned.every((o, i) => Boolean(o) === divideIsBorderOn(G, i % G.cols, Math.floor(i / G.cols))), "field: the rail alone is yours at the start");
+  ok(divideSparkCell(s0) === divideCellOn(G, G.cols >> 1, G.rows - 1), "field: you start on the rail, in the middle of the bottom edge");
+  const { divideCellRect, divideLayout, divideToScreen } = await import("../src/lib/arcade/divide.renderer");
+  for (const [w, h] of [[317, 532], [343, 575], [390, 654], [430, 721]] as const) {
+    const L = divideLayout({ width: w, height: h }, 2);
+    let off = 0;
+    for (let c = 0; c < G.cols * G.rows; c++) {
+      const b = divideCellRect(L, c);
+      const [x, y] = divideToScreen(L, divideCellX(G, c), divideCellY(G, c));
+      off = Math.max(off, Math.abs(b.x + b.w / 2 - x), Math.abs(b.y + b.h / 2 - y));
+    }
+    const rail = divideCellRect(L, 0);
+    ok(off < 0.01 && rail.w <= 8 && rail.h <= 8 && Math.abs(L.cw - L.ch) < 0.1, `field at ${w} × ${h}: every cell is drawn where the sim has it, square, with the rail ${rail.w.toFixed(1)} px wide`);
+  }
+  let railOnly = true;
+  let thirds = true;
+  for (const level of LEVELS) for (const seed of DIVIDE_DEALS[level]) {
+    const { hazards, beacons } = divideInit(seed, level, DIVIDE_REV_DEEP).plan;
+    for (const h of hazards) if (divideRouteCells(h, G).some((c) => divideIsBorderOn(G, c % G.cols, Math.floor(c / G.cols)) !== (h.k === DIVIDE_PATROL))) railOnly = false;
+    if (beacons.length !== 3 || beacons.some((c) => divideIsBorderOn(G, c % G.cols, Math.floor(c / G.cols))) || new Set(beacons.map((c) => {
+      const row = Math.floor(c / G.cols) - 1;
+      const [top, foot] = [Math.floor((row * 3) / (G.rows - 2)), Math.ceil(((row + 1) * 3) / (G.rows - 2)) - 1];
+      return top === foot ? top : -1;
+    })).size !== 3 || beacons.some((c) => [11, 22].includes(Math.floor(c / G.cols) - 1))) thirds = false;
+  }
+  ok(railOnly, "field: Expert's edge patrol runs on the rail, and every loop inside the open cells");
+  ok(thirds, "field: one beacon wholly in each third of the open field, on every dealt seed");
   let compared = 0;
   let same = true;
-  for (const seed of DIVIDE_DEALS.normal.slice(0, 4)) {
-    // A run that never fills the chain, so neither stamp ends it early.
-    const { events } = dividePlay(seed, "normal", { ...DIVIDE_BOTS[3]!.policy, maxGain: 23, chainAware: false });
-    const one = replayDivideRun(seed, divideAnswerFor(seed, "normal", events, 1), "normal").state;
-    const two = replayDivideRun(seed, divideAnswerFor(seed, "normal", events, 2), "normal", undefined, 2).state;
-    if (one.ended === 1 || two.ended === 1) continue;
-    compared += one.loops.length;
-    if (strip(one) !== strip(two)) same = false;
+  for (const level of LEVELS) for (const seed of DIVIDE_DEALS[level].slice(0, 2)) {
+    const by = new Map(dividePlay(seed, level, { ...DIVIDE_BOTS[3]!.policy, rev: DIVIDE_REV_DEEP }).events.map((e) => [e.t, e]));
+    let s = divideInit(seed, level, DIVIDE_REV_DEEP);
+    while (!s.ended) {
+      const before = s;
+      s = divideStep(s, by.get(s.tick + 1) ?? null);
+      if (s.lives !== 3 - s.cuts || s.land !== s.loops.reduce((n, l) => n + l.n, 0)) same = false;
+      if (s.loops.length === before.loops.length) {
+        if (s.land !== before.land) same = false;
+        continue;
+      }
+      // The capture again: the trail is land; every open cell a live spark can reach stays open (with no live spark in open
+      // ground, the biggest pocket does); the rest is land.
+      compared++;
+      const want = before.owned.slice();
+      for (const c of before.trail) want[c] = 1;
+      const stack: number[] = [];
+      for (const h of s.plan.hazards) {
+        if (h.k === DIVIDE_PATROL || !divideHazardLive(h, s.tick)) continue;
+        const p = divideHazardAt(h, s.tick);
+        stack.push(divideCellAt(G, p.x, p.y));
+      }
+      const flood = (from: number[]) => {
+        const seen = new Set<number>();
+        while (from.length) {
+          const c = from.pop()!;
+          if (want[c] || seen.has(c)) continue;
+          seen.add(c);
+          from.push(c - 1, c + 1, c - G.cols, c + G.cols);
+        }
+        return seen;
+      };
+      let reach = flood(stack);
+      if (!reach.size) for (let c = 0; c < want.length; c++) {
+        const pocket = want[c] ? reach : flood([c]);
+        if (pocket.size > reach.size) reach = pocket;
+      }
+      if (s.owned.some((o, c) => Boolean(o) === reach.has(c))) same = false;
+    }
   }
-  ok(compared > 8 && same, `rules: one log leaves the same land, beacons, cuts and clock on both stamps (${compared} loops)`);
+  ok(compared > 24 && same, `rules: every capture takes its trail and each pocket with no live spark in it (the biggest left open if none has), a cut costs a life, and the land is the loops' (${compared} loops)`);
   ok(!("reach" in divideInit(5)) && "reach" in quiet(), "rules: only divideRev 2 carries the trip's depth");
 }
 
 /* 3. Deep and shallow. */
 {
-  ok(DIVIDE_DEEP.depth === 3 && DIVIDE_DEEP.cells === 24 && DIVIDE_DEEP.window === 360, "deep: three cells out, 24 cells claimed, 6 s");
+  ok(DIVIDE_DEEP.depth === 3 && DIVIDE_DEEP.cells === 34 && DIVIDE_DEEP.window === 360, "deep: three cells out, 34 cells claimed, 6 s");
   const flat = route(quiet(), CORNER, SHALLOW).state;
-  ok(flat.loops[0]?.n === 32 && flat.loops[0].depth === 2 && flat.loops[0].chain === 0 && flat.land === 32 && flat.chain === 0, "shallow: a two-deep sweep claiming 32 cells wins its land and starts no chain");
+  ok(flat.loops[0]?.n === 40 && flat.loops[0].depth === 2 && flat.loops[0].chain === 0 && flat.land === 40 && flat.chain === 0, "shallow: a two-deep sweep claiming 40 cells wins its land and starts no chain");
   const deep = route(quiet(), CORNER, DEEP).state;
-  ok(deep.loops[0]?.n === 24 && deep.loops[0].depth === 3 && deep.loops[0].chain === 1 && deep.chain === 1 && deep.chainPts === 0, "deep: a three-deep loop claiming 24 cells starts the chain, for no points yet");
-  const small = route(quiet(), CORNER, go([UP, 3], [RIGHT, 6], [DOWN, 3])).state;
-  ok(small.loops[0]?.n === 21 && small.loops[0].depth === 3 && small.chain === 0, "deep but under 24 cells: no chain");
-  // Along the border two out, up the side wall as well: however long the trip, never deep.
-  const hug = route(quiet(), CORNER, go([UP, 2], [RIGHT, 14], [UP, 12], [RIGHT, 2]));
-  ok(hug.closed && hug.state.loops[0]!.n >= 24 && hug.state.loops[0]!.depth === 2 && hug.state.chain === 0, "shallow: a long run two cells off the land, however much it claims, is never deep");
+  ok(deep.loops[0]?.n === 34 && deep.loops[0].depth === 3 && deep.loops[0].chain === 1 && deep.chain === 1 && deep.chainPts === 0, "deep: a three-deep loop claiming 34 cells starts the chain, for no points yet");
+  const small = route(quiet(), CORNER, go([UP, 3], [RIGHT, 10], [DOWN, 3])).state;
+  ok(small.loops[0]?.n === 33 && small.loops[0].depth === 3 && small.chain === 0, "deep but under 34 cells: no chain");
+  // Along the rail two out, up the side wall as well: however long the trip, never deep.
+  const hug = route(quiet(), CORNER, go([UP, 2], [RIGHT, 18], [UP, 12], [RIGHT, 2]));
+  ok(hug.closed && hug.state.loops[0]!.n >= 34 && hug.state.loops[0]!.depth === 2 && hug.state.chain === 0, "shallow: a long run two cells off the land, however much it claims, is never deep");
   const owned = new Array<number>(DIVIDE_COLS * 34).fill(0);
   owned[divideCell(8, 20)] = 1;
   ok(divideDepth(owned, divideCell(10, 18)) === 2 && divideDepth(owned, divideCell(9, 19)) === 1 && divideDepth(owned, divideCell(11, 19)) === 3 && divideDepth(owned, divideCell(8, 17)) === 3, "deep: counted corners included, so rounding a corner two cells off stays two");
   // Going back over ground already deep, then shallow, keeps the trip deep.
-  const dart = route(quiet(), CORNER, go([UP, 3], [RIGHT, 2], [DOWN, 1], [RIGHT, 10], [DOWN, 2])).state;
+  const dart = route(quiet(), CORNER, go([UP, 3], [RIGHT, 2], [DOWN, 1], [RIGHT, 13], [DOWN, 2])).state;
   ok(dart.loops[0]!.depth === 3 && dart.chain === 1, "deep: reached at any point of the trip");
 }
 
 /* 4. The chain. */
 {
   let s = route(quiet(), CORNER, DEEP).state;
-  s = route(s, go([RIGHT, 1]), go([UP, 3], [RIGHT, 7], [DOWN, 3])).state;
+  s = route(s, go([RIGHT, 1]), go([UP, 5], [RIGHT, 7], [DOWN, 5])).state;
   ok(s.loops.length === 2 && s.chain === 2 && s.chainPts === 5, "chain: the second deep capture in time is ×2, 5 points");
   const awards: number[] = [];
   const base = route(quiet(), CORNER, []).state;
@@ -133,12 +196,12 @@ const DEEP = go([UP, 3], [RIGHT, 7], [DOWN, 3]);
   ok(at(360, DEEP).r.chain === 3 && at(360, DEEP).r.chainPts === 15, "chain: closing exactly 6 s after the last is in time");
   ok(at(361, DEEP).r.chain === 1 && at(361, DEEP).r.chainPts === 5, "chain: a tick later the window has gone, and this capture starts a new chain");
   const sh = at(200, SHALLOW);
-  ok(sh.r.chain === 2 && sh.r.chainAt === sh.t - 200 && sh.r.chainPts === 5 && sh.r.land === 32, "chain: a shallow capture earns nothing, ends nothing and leaves the timer running");
+  ok(sh.r.chain === 2 && sh.r.chainAt === sh.t - 200 && sh.r.chainPts === 5 && sh.r.land === 40, "chain: a shallow capture earns nothing, ends nothing and leaves the timer running");
   const still = (cell: number, from: number): DivideHazard => ({
-    k: DIVIDE_BOUNCE, x0: 0, y0: 0, x1: DIVIDE_COLS * DIVIDE_CU, y1: 34 * DIVIDE_CU, s0: 0, v: 0, sx: divideCentre(cell % DIVIDE_COLS), sy: divideCentre(Math.floor(cell / DIVIDE_COLS)), vx: 0, vy: 0, from,
+    k: DIVIDE_BOUNCE, x0: 0, y0: 0, x1: G.w * 256, y1: G.h * 256, s0: 0, v: 0, sx: divideCellX(G, cell), sy: divideCellY(G, cell), vx: 0, vy: 0, from,
   });
   const q = quiet();
-  const spark = (from: number) => ({ ...q, chain: 2, chainAt: close - 100, chainPts: 5, land: 40, bmask: 1, beacons: 1, plan: { ...q.plan, hazards: [still(divideCell(6, 29), from)] } });
+  const spark = (from: number) => ({ ...q, chain: 2, chainAt: close - 100, chainPts: 5, land: 40, bmask: 1, beacons: 1, plan: { ...q.plan, hazards: [still(divideCellOn(G, 6, 32), from)] } });
   const same = route(spark(close), CORNER, DEEP).state;
   ok(same.cuts === 1 && same.loops.length === 0 && same.lives === q.lives - 1, "cut: a spark on the wire on the very tick it would close cuts it, and nothing is claimed");
   ok(same.chain === 0 && same.chainPts === 5 && same.land === 40 && same.beacons === 1 && same.reach === 0, "cut: the chain ends; its points, the land and the beacons stay");
@@ -150,11 +213,11 @@ const DEEP = go([UP, 3], [RIGHT, 7], [DOWN, 3]);
 {
   const close = route(quiet(), CORNER, DEEP).state.loops[0]!.t;
   const last = route({ ...quiet(), tick: DIVIDE_RUN_TICKS - close }, CORNER, DEEP).state;
-  ok(last.ended === 3 && last.tick === DIVIDE_RUN_TICKS && last.loops.length === 1 && last.land === 24, "buzzer: a loop closed on the last tick counts");
+  ok(last.ended === 3 && last.tick === DIVIDE_RUN_TICKS && last.loops.length === 1 && last.land === 34, "buzzer: a loop closed on the last tick counts");
   const late = route({ ...quiet(), tick: DIVIDE_RUN_TICKS - close + 1 }, CORNER, DEEP).state;
   ok(late.ended === 3 && late.loops.length === 0 && late.land === 0 && late.trail.length > 0, "buzzer: a wire still out earns nothing");
   const target = divideTargetCells(DIVIDE_LEVELS_V2.normal);
-  const ready = { ...quiet(), land: target - 24, bmask: 7, beacons: 3, chain: 3, chainAt: close - 60, chainPts: 10 };
+  const ready = { ...quiet(), land: target - 34, bmask: 7, beacons: 3, chain: 3, chainAt: close - 60, chainPts: 10 };
   const all = route(ready, CORNER, DEEP).state;
   ok(all.ended === 1 && divideScore(all) === 200, "end: target, three beacons and a full chain end the run there, at 200");
   ok(route({ ...ready, chainPts: 0, chain: 0 }, CORNER, DEEP).state.ended === 0, "end: with the chain still short, the run goes on after the target");
@@ -196,8 +259,8 @@ const DEEP = go([UP, 3], [RIGHT, 7], [DOWN, 3]);
   const { createCanvas } = await import("@napi-rs/canvas");
   const { divideArtGame, divideLoopWord } = await import("../src/lib/arcade/divide.renderer");
   const word = (n: number, depth: number, chain: number, rev = 2) => divideLoopWord({ rev }, { n, depth, chain });
-  ok(/chain started/i.test(word(24, 3, 1)) && /shallow/i.test(word(32, 2, 0)) && /5%/.test(word(21, 3, 0)) && word(8, 1, 0) === "" && word(40, 5, 2) === "", "words: why a capture counted, was too shallow or too small");
-  ok(word(32, 2, 0, 1) === "", "words: none on a divideRev 1 round");
+  ok(/chain started/i.test(word(34, 3, 1)) && /shallow/i.test(word(40, 2, 0)) && /5%/.test(word(33, 3, 0)) && word(8, 1, 0) === "" && word(40, 5, 2) === "", "words: why a capture counted, was too shallow or too small");
+  ok(word(40, 2, 0, 1) === "", "words: none on a divideRev 1 round");
   const said = (s: DivideState, rev = 2) => {
     const words: string[] = [];
     const ctx = createCanvas(375, 600).getContext("2d");
