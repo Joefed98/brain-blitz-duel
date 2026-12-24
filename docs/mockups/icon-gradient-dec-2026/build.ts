@@ -114,7 +114,10 @@ function boltMask({ n, d }: Pic): { a: Float32Array; box: [number, number, numbe
       const i = queue.pop()!;
       const x = i % n;
       for (const j of [x ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n])
-        if (j >= 0 && j < n * n && !outside[j] && !metal(j)) ((outside[j] = 1), queue.push(j));
+        if (j >= 0 && j < n * n && !outside[j] && !metal(j)) {
+          outside[j] = 1;
+          queue.push(j);
+        }
     }
     for (let y = 1; y < n - 1; y++)
       for (let x = 1; x < n - 1; x++) {
