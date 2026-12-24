@@ -123,7 +123,16 @@ export function ProfileCard({
  * Profile's Ratings (the style guide's three tiles, ProfileRating): an account rated play is open to, from the server's
  * real figures; placement's boxes while placing. Nothing at all (no section, no gap) for anyone else, as Home.
  */
-export function ProfileRatings({ part }: { part?: "ratings" | "strongest" }) {
+export function ProfileRatings() {
+  return <RatingsPart part="ratings" />;
+}
+
+/** The strongest categories (rated play's own figures), beside the brain and game profiles; the same rule. */
+export function ProfileStrongest() {
+  return <RatingsPart part="strongest" />;
+}
+
+function RatingsPart({ part }: { part: "ratings" | "strongest" }) {
   const account = useAccount();
   const rated = useRatedStatus();
   const isAccount = account.kind === "account" || (account.kind === "unknown" && cachedAccount() !== null);

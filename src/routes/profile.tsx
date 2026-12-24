@@ -22,7 +22,7 @@ import { APP_NAME } from "@/lib/brand";
 import { Button, EmptyState, Icon, SectionHeader, type IconName } from "@/design/components";
 import { useAccountName } from "@/lib/account/accountApi";
 import { SeasonSection } from "@/components/seasons/SeasonSection";
-import { ProfileCard, ProfileRatings } from "@/components/identity/ProfileCard";
+import { ProfileCard, ProfileRatings, ProfileStrongest } from "@/components/identity/ProfileCard";
 import { Gauge, bestStreak } from "@/components/profile/ProfileGauges";
 import { SaveProgressOffer } from "@/components/account/SaveProgress";
 import { Onboarding } from "@/components/duel/Onboarding";
@@ -262,7 +262,7 @@ function ProfileScreen() {
                 <YouStars />
 
                 {/* The three ratings, only where rated play is open (W3c's figures). */}
-                <ProfileRatings part="ratings" />
+                <ProfileRatings />
 
                 {/* Friends, Challenges, and a row for each longer section. */}
                 <section aria-label="Your record" className="pf-section" data-profile-rows>
@@ -294,7 +294,7 @@ function ProfileScreen() {
             {view === "profiles" ? (
               <>
                 <BrainProfile />
-                <ProfileRatings part="strongest" />
+                <ProfileStrongest />
               </>
             ) : null}
 
