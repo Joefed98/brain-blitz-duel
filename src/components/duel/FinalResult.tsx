@@ -20,14 +20,13 @@ import { JoulesLine } from "@/components/pass/JoulesLine";
 
 import { AnimatedScore } from "./AnimatedScore";
 import { useGameFxOnce } from "@/components/fx/GameFx";
-import { Dots } from "./Dots";
 import { PlayerBadge } from "./PlayerBadge";
 import { PodiumCards } from "./RoomPlayer";
 import { PodiumAwards } from "./PodiumAwards";
 import { FitText } from "@/components/app/FitText";
 import { RoomFooter } from "./RoomFooter";
 import { useSeriesPanel, type SeriesPanelInput } from "./SeriesPanel";
-import { Button } from "@/design/components";
+import { Button, LoadingMark } from "@/design/components";
 import { FitName } from "@/design/identity/card/FitName";
 
 interface FinalResultProps {
@@ -255,7 +254,7 @@ export function FinalResult({
               {busy ? (
                 <>
                   <span>Setting up</span>
-                  <Dots className="bg-primary-foreground" />
+                  <LoadingMark />
                 </>
               ) : (
                 "Play again"

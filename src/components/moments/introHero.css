@@ -24,7 +24,7 @@
 }
 
 /* The score row: "Up to 200 points" and the time chip on one line, then the score chips (an icon, the part's name, its
-   amount), up to four, centred. No gold: the chips are quiet, their icons in the category colour. */
+   amount), up to four, centred. No gold and no backgrounds: the parts are plain text, their icons in the category colour. */
 .round-intro .intro-score[data-intro-score-row] {
   display: flex;
   flex-direction: column;
@@ -45,6 +45,7 @@
   margin: 0;
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
+  font-weight: var(--jz-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 /* The 18 px icon in a 16 px slot (the icon set's rule). */
@@ -53,8 +54,9 @@
 }
 .round-intro .intro-score[data-intro-score-row] .intro-score-short {
   margin: 0;
-  color: var(--jz-text-3);
+  color: var(--jz-text-2);
   font: var(--jz-type-caption);
+  font-weight: var(--jz-weight-bold);
 }
 .round-intro .score-row-chips {
   /* One line always (Joe, 29 Nov 2026), every chip named (Joe, 11 Dec 2026): where the chips do not fit their text and icons
@@ -65,7 +67,7 @@
   justify-content: center;
   max-width: 100%;
   overflow: hidden;
-  gap: var(--jz-space-4) 6px;
+  gap: var(--jz-space-4) var(--jz-space-12);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -74,9 +76,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 7px 1px 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--jz-text) 7%, transparent);
+  /* No background (Joe, signed Dec 2026): each part is just its icon, name and amount. */
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
   font-size: var(--chip-size, var(--jz-size-label));
@@ -85,11 +85,10 @@
 /* Tight (only where the 10 px step still overflows, the narrowest phones with a four-chip row of long names): the gaps and
    padding close up and the icon is the text's own size. */
 .round-intro .score-row-chips[data-tight] {
-  gap: var(--jz-space-4) 2px;
+  gap: var(--jz-space-4) var(--jz-space-8);
 }
 .round-intro .score-row-chips[data-tight] .score-chip {
   gap: 2px;
-  padding: 1px 4px 1px 2px;
 }
 .round-intro .score-row-chips[data-tight] .score-chip > svg {
   width: var(--chip-size, var(--jz-size-label));
@@ -103,9 +102,6 @@
 /* No icons (the last step before a word goes: still over at 10 px, tight and condensed): the chips keep their names and points. */
 .round-intro .score-row-chips[data-no-icons] .score-chip > svg {
   display: none;
-}
-.round-intro .score-row-chips[data-no-icons] .score-chip {
-  padding: 1px 3px;
 }
 .round-intro .score-chip[data-bare] .score-chip-label {
   display: none;
@@ -124,22 +120,82 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The hero's frame hugs what it frames, to the pixel: the demo's own edge carries the rounded corners and the border (the
-   category colour a little stronger, a soft drop under it for depth: a shadow, not a glow), so the tray that used to sit
-   round it is hidden; the still keeps the tray, now with no padding (IntroStage). */
-.round-intro .intro-stage > .intro-tray[data-intro-tray="demo"] {
-  display: none;
+/* The hero's frame (signed by Joe, Dec 2026: the Medium intro): a thin light line in the category colour on the demo's own
+   edge, a dark band, a second line and a soft light round it, all drawn outside the demo on the tray that hugs it, so the
+   demo keeps every pixel of the box. The box gives the frame its 5 px; a still wears the same frame. */
+.round-instructions-short.round-instructions-short > .intro-stage {
+  margin: 5px 0;
+  overflow: visible;
 }
 .round-intro .intro-stage .intro-demo {
   border-radius: var(--jz-radius-sheet);
-  border-color: color-mix(in srgb, var(--category-accent) 34%, transparent);
-  box-shadow: 0 10px 28px color-mix(in srgb, black 32%, transparent);
+  border-color: color-mix(in srgb, var(--category-accent) 65%, white);
+  box-shadow: none;
 }
 .round-intro .intro-stage > .intro-tray {
-  border-color: color-mix(in srgb, var(--category-accent) 34%, transparent);
+  border-color: color-mix(in srgb, var(--category-accent) 65%, white);
+  background: var(--jz-bg);
   box-shadow:
-    inset 0 1px 0 var(--jz-sheen),
-    0 10px 28px color-mix(in srgb, black 32%, transparent);
+    0 0 0 3px var(--jz-bg),
+    0 0 0 4px color-mix(in srgb, var(--category-accent) 50%, transparent),
+    0 0 48px 2px color-mix(in srgb, var(--category-accent) 30%, transparent);
+}
+/* A fine line in the category colour runs out from the frame's middle to each side of the screen (cut at the page's edge). */
+.round-intro .intro-stage > .intro-tray::before,
+.round-intro .intro-stage > .intro-tray::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 100vw;
+  height: 1px;
+  background: color-mix(in srgb, var(--category-accent) 38%, transparent);
+}
+.round-intro .intro-stage > .intro-tray::before {
+  right: calc(100% + 14px);
+}
+.round-intro .intro-stage > .intro-tray::after {
+  left: calc(100% + 14px);
+}
+
+/* The header closes on a fine line in the category colour. */
+.round-intro .intro-header {
+  position: relative;
+}
+.round-intro .intro-header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--category-accent) 45%, transparent);
+}
+
+/* Goal and How break into even lines, never a lone last word. */
+.round-intro :is(.intro-goal-short, .intro-how-short) {
+  text-wrap: balance;
+}
+
+/* The footer: chat is a bare icon (its 52 px target stays) and Ready wears the brand's metal. */
+.round-intro .intro-footer .rs-chat-btn {
+  border-color: transparent;
+  color: var(--jz-text-2);
+}
+.round-intro .intro-footer .jz-btn[data-variant="gold"]::before {
+  background:
+    var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
+    var(--jz-gold-ledge);
+}
+.round-intro .intro-footer .jz-btn[data-variant="gold"]:active:not(:disabled)::before {
+  background: var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat;
+}
+.round-intro .intro-ready-count {
+  color: var(--jz-text-2);
+}
+
+/* The name a size larger than the live round's header (22 px, FrameName's `max`), its line to match. */
+.round-intro .round-intro-title:not([data-long]) {
+  line-height: 24px;
 }
 
 /* The "Demo" tag sits on the framed demo's own corner (no empty band left to hold it): a small pill on a dark backing, so it
@@ -149,11 +205,12 @@
   right: var(--jz-space-8);
   padding: 1px var(--jz-space-8);
   border-radius: 999px;
-  background: color-mix(in srgb, black 58%, transparent);
-  color: var(--jz-text-2);
+  background: var(--jz-bg);
+  color: var(--jz-text);
   font-family: var(--jz-font);
   font-size: 11px; /* off the scale: a tag on the demo's corner; nothing under 11 px (Dec 2026 games audit G18) */
   font-weight: var(--jz-weight-bold);
   line-height: 14px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
+  text-transform: none;
 }

@@ -52,6 +52,7 @@ import { useRichMoments } from "@/components/fx/useMomentEnter";
 import "@/components/moments/roundStrip.css";
 import { isFinalRound } from "@/components/moments/lastRoundSignal";
 import { CountdownCharge } from "@/components/moments/CountdownCharge";
+import { CountdownPreview } from "@/components/moments/CountdownPreview";
 import { useGoRelease } from "@/components/moments/useGoRelease";
 import "@/components/moments/introHero.css";
 import { haptic } from "@/lib/haptics";
@@ -365,6 +366,8 @@ export function RoundIntro({
     >
       {/* The game frame's 60 px header (Polish batch R): back (practice), the name over the category dot and
           "{Category}, Practice / Round n of N", the best (practice), the room's "⋯" menu and the game menu (⋮). */}
+      {/* The round's opening board at a tenth of its strength behind the 3-2-1 (a still picture; CountdownPreview.tsx). */}
+      {rich && puzzle ? <CountdownPreview key={`${round}-${type}`} puzzle={puzzle} round={round} shown={counting} /> : null}
       <div data-intro-header className="intro-header" style={NO_SELECT}>
         {practice && onBack ? (
           <button type="button" onClick={onBack} aria-label="Back" className="intro-back press">
@@ -372,7 +375,7 @@ export function RoundIntro({
           </button>
         ) : null}
         <div className="game-frame-left">
-          <FrameName as="h1" className="round-intro-title" text={puzzleName(type)} />
+          <FrameName as="h1" max={22} className="round-intro-title" text={puzzleName(type)} />
           <span className="game-frame-context">
             {/* The dot (or motif) and the line are one item, so a narrow header half moves the level badge under them and
                 never the line off its dot (games audit G2, 11 Dec 2026). */}
@@ -475,14 +478,15 @@ export function RoundIntro({
               <JzButton
                 variant={ready ? "secondary" : "gold"}
                 size={52}
-                disabled={ready || !dataReady || !soundsReady}
+                loading={!dataReady}
+                disabled={ready || !soundsReady}
                 onClick={() => {
                   steer.onReadyTap();
                   onReady?.();
                 }}
                 className="min-w-0 flex-1"
               >
-                {!dataReady ? "Loading words…" : ready ? "Ready ✓" : "Ready"}
+                {!dataReady ? "Loading words" : ready ? "Ready ✓" : "Ready"}
               </JzButton>
             </div>
 

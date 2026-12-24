@@ -1,3 +1,4 @@
+import { LoadingMark } from "@/design/components";
 import { AppWordmark } from "@/components/brand/AppWordmark";
 import { useAppUpdateStatus } from "@/lib/appUpdate";
 
@@ -11,6 +12,7 @@ export function AppUpdateOverlay() {
   return (
     <div role="status" aria-live="polite" data-app-updating className="app-update-overlay">
       <AppWordmark still />
+      <LoadingMark />
       <span className="app-update-overlay-line">Updating…</span>
     </div>
   );
