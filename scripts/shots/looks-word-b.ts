@@ -39,7 +39,7 @@ const run = async ({ w, h, level, r }: (typeof jobs)[number]) => {
   await pg.exposeFunction("__lookMoves", (moves: string) => checkPuzzleMoves(full, r.round.played && !/[a-z]{3}/i.test(moves) ? r.round.played : moves, r.round.limitMs - r.round.msLeft, { practice: true }));
   await pg.addInitScript((s: unknown) => {
     (window as unknown as { __look: unknown }).__look = s;
-  }, { ...r.round, puzzle: r.round.view === "reveal" ? full : pub });
+  }, { ...r.round, puzzle: r.round.view === "reveal" || r.round.knows ? full : pub });
   await pg.goto(`${origin}/looks-word-b.html`, { waitUntil: "load", timeout: 120_000 });
   await pg.waitForSelector(r.round.view === "play" ? "[data-game-arena]" : "#root > *", { timeout: 60_000 });
   await pg.evaluate(() => document.fonts.ready);

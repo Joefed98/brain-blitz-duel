@@ -27,6 +27,8 @@ const DEFS: Partial<Record<PuzzleType, PuzzleDefinition>> = { wordsearch: wordSe
 
 export interface LookRound {
   type: PuzzleType;
+  /** The answers are on the phone, as once Practice or the Daily has graded the round. */
+  knows?: boolean;
   view: "play" | "reveal" | "intro";
   puzzle: PuzzleData;
   /** Stage state by name; an array tagged {$set: []} becomes a Set. */

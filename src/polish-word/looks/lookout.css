@@ -296,7 +296,11 @@
 .lk[data-fin="loss"] .lk-chips > [data-ws-chip="open"] { opacity: 0.6; animation: lk-chip-off 1300ms calc(var(--fin) + 300ms) ease-in-out both; }
 @keyframes lk-chip-off { from { opacity: 1; } }
 /* Where the words not found lie (only once the phone has been told): a dark row, a violet line under it for a moment. */
-.lk-dusk { --c: calc(100% / var(--cols)); position: absolute; z-index: 1; width: calc(var(--c) * var(--len)); margin-left: calc(var(--c) * -0.5); height: 32px; transform-origin: calc(50% / var(--len)) 50%; translate: 0 -50%; border-radius: 999px; background: color-mix(in srgb, #0a0b2c 72%, transparent); animation: lk-dusk 900ms calc(var(--fin) + 300ms) ease-in-out both; }
+.lk-dusk { --c: calc(100% / var(--cols)); position: absolute; z-index: 1; width: calc(var(--c) * var(--len)); margin-left: calc(var(--c) * -0.5); height: 32px; transform-origin: calc(50% / var(--len)) 50%; translate: 0 -50%; border-radius: 2px; background: color-mix(in srgb, #0a0b2c 72%, transparent); animation: lk-dusk 900ms calc(var(--fin) + 300ms) ease-in-out both; }
+/* A band that reaches the side of the board runs on to the edge of the screen. */
+.lk-dusk[data-left] { clip-path: inset(0 0 0 -24px); box-shadow: -12px 0 0 color-mix(in srgb, #0a0b2c 72%, transparent); }
+.lk-dusk[data-right] { clip-path: inset(0 -24px 0 0); box-shadow: 12px 0 0 color-mix(in srgb, #0a0b2c 72%, transparent); }
+.lk-dusk[data-left][data-right] { clip-path: inset(0 -24px); box-shadow: -12px 0 0 color-mix(in srgb, #0a0b2c 72%, transparent), 12px 0 0 color-mix(in srgb, #0a0b2c 72%, transparent); }
 .lk-dusk::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 6%; height: 2px; border-radius: 2px; background: #9d9ff0; box-shadow: 0 0 6px #7f82e0; opacity: 0; animation: lk-duskline 2600ms calc(var(--fin) + 500ms) ease-in-out both; }
 @keyframes lk-dusk { from { opacity: 0; } }
 @keyframes lk-duskline { 0% { opacity: 0; } 30%, 70% { opacity: 1; } }

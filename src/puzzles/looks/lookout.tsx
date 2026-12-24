@@ -278,9 +278,12 @@ export function LookoutLook(p: LookoutLookProps) {
                   <>
                     {fin.kind === "loss"
                       ? p.missed?.map((path, i) => {
-                          const e = ends(path, size, k);
+                          // From its left (or top) end, so the light runs under a word spelt backwards too.
+                          const [a, b] = [path[0]!, path.at(-1)!];
+                          const e = ends(b % size < a % size || (a % size === b % size && b < a) ? [...path].reverse() : path, size, k);
                           const len = Math.hypot(e.x2 - e.x1, e.y2 - e.y1);
-                          return <span key={i} className="lk-dusk" style={{ left: `${(e.x1 / size) * 100}%`, top: `${(e.y1 / (rows * k)) * 100}%`, ["--len" as string]: len + 1, rotate: `${Math.atan2(e.y2 - e.y1, e.x2 - e.x1)}rad` }} />;
+                          const flat = Math.floor(a / size) === Math.floor(b / size);
+                          return <span key={i} className="lk-dusk" data-left={flat && Math.min(a, b) % size === 0 ? "" : undefined} data-right={flat && Math.max(a, b) % size === size - 1 ? "" : undefined} style={{ left: `${(e.x1 / size) * 100}%`, top: `${(e.y1 / (rows * k)) * 100}%`, ["--len" as string]: len + 1, rotate: `${Math.atan2(e.y2 - e.y1, e.x2 - e.x1)}rad` }} />;
                         })
                       : null}
                     <Sky fin={fin} at={flare} />

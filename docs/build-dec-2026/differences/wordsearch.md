@@ -22,11 +22,10 @@ The rest are open only for the reason named. None needs painted art.
    edge. **Deal**.
 
 ## Loss
-10. The picture's dark bands over the missed rows are not drawn: the phone never holds the missed words' places until the answer
-    reveal. The look already draws the bands when it is given the places (`missed` in `src/puzzles/looks/lookout.tsx`), so what is
-    missing is the revealed puzzle reaching the stage while the finish plays. **Foundations**: `RoundEndMoment`
-    (`src/lib/roundEnd/moment.ts`) carries no puzzle. In a room the places cannot be sent before the round ends for everyone, so
-    there it is **Joe's call** whether to do it for Practice and the Daily only.
+10. The picture's dark bands over the missed words are drawn, to match (`bands.webp`), as soon as the finish has the answers.
+    **Decided** (Joe, 24 December): they show on a loss in Practice and the Daily; in a room the finish plays without them and the
+    answer reveal shows what was missed. **Foundations**: the finish is not handed the revealed puzzle yet, so for now no mode
+    shows them.
     Letters off a route now stay white, as signed; only Expert, which has no chips to darken, dims them.
 
 ## Performance box

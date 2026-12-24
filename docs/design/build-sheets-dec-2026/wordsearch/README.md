@@ -20,4 +20,5 @@ The tool's two play sheets are both dealt at Normal, the level these games' test
 the real Easy and Expert.
 
 - `play.webp`: signed beside built, Easy and Expert, both sizes.  `levels.webp`: all four levels.
+- `bands.webp`: the loss with the answers on the phone (Practice and the Daily): signed peak and settled, then the four levels.
 - `finish.webp`: signed frames beside each finish and box, at the signed moments.  `reveal.webp`: the reveal and the intro still.

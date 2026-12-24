@@ -81,6 +81,9 @@ function lookout(level: Level, seed: number): LooksShot[] {
       win: { score: 185, parts: [["Finish", 150, 150], ["Speed", 15, 30], ["Message", 20, 20]], line: `${n} routes · Message read` },
       loss: { score: Math.round((149 * missed) / n), parts: [["Progress", Math.round((149 * missed) / n), 149], ["Time", `${limitMs / 1000} s of ${limitMs / 1000}`, null]], line: `${missed} of ${n} routes traced` },
     }),
+    // Practice and the Daily, whose finish has the answers: the bands over the missed words. In a room there are none.
+    { name: "lose-1-peak-known", round: { ...base, state: found(missed), msLeft: 900, locked: true, knows: true, moment: { phase: "finish", outcome: CLOCK, ms: 3500, at: 0.5, still: false } } },
+    { name: "lose-2-settle-known", round: { ...base, state: found(missed), msLeft: 900, locked: true, knows: true, moment: { phase: "finish", outcome: CLOCK, ms: 3500, at: 1, still: false } } },
     { name: "reveal-win", round: { ...base, view: "reveal", reveal: { answer, correct: true, msRemaining: 60_000, extra: null } } },
     { name: "reveal-loss", round: { ...base, view: "reveal", reveal: { answer: encodeLookout(words.slice(0, missed).map((x) => x.cells), []), correct: false, msRemaining: 0, extra: null } } },
     { name: "intro", round: { ...base, view: "intro" } },
