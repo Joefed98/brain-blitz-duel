@@ -36,10 +36,10 @@
   min-height: 242px;
   margin: 5px;
   flex-direction: column;
-  padding: 10px 18px 4px;
+  padding: 8px 18px 4px;
   background:
-    linear-gradient(107deg, rgba(150, 230, 220, 0.12) 0 38%, transparent 38.3%),
-    repeating-linear-gradient(90deg, rgba(120, 220, 200, 0.1) 0 1px, transparent 1px 19px),
+    linear-gradient(106deg, rgba(150, 230, 220, 0.09) 0 33%, transparent 33.3%),
+    repeating-linear-gradient(90deg, rgba(120, 220, 200, 0.08) 0 1px, transparent 1px 19px),
     repeating-linear-gradient(0deg, rgba(120, 220, 200, 0.1) 0 1px, transparent 1px 17px),
     radial-gradient(120% 60% at 50% 104%, rgba(70, 200, 170, 0.34), transparent 60%),
     linear-gradient(120deg, #133f45, #06292f 55%, #052329);
@@ -50,8 +50,8 @@
   bottom: 12px;
   width: 7px;
   background:
-    repeating-linear-gradient(180deg, #4b9e8b 0 1.4px, transparent 1.4px 32px),
-    repeating-linear-gradient(180deg, #3c7f72 0 1.2px, transparent 1.2px 8px) 50% 0 / 3px 100% no-repeat;
+    repeating-linear-gradient(180deg, #3d8475 0 1.4px, transparent 1.4px 32px),
+    repeating-linear-gradient(180deg, #2f6a5f 0 1.2px, transparent 1.2px 8px) 50% 0 / 3px 100% no-repeat;
 }
 .radar-ticks[data-side="left"] {
   left: 5px;
@@ -61,7 +61,7 @@
 }
 .radar-box strong {
   display: flex;
-  height: 61px;
+  height: 57px;
   align-items: center;
   padding-left: 7px;
   font-size: 58px;
@@ -96,7 +96,7 @@
 .radar-box ul {
   display: grid;
   margin: 2px 1px 0;
-  padding: 3px 5px 0;
+  padding: 4px 5px 0;
   border-top: 1.6px solid #4fc2a1;
   list-style: none;
 }

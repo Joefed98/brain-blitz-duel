@@ -6,6 +6,7 @@
  * integer px); the server replays the drag log against the stored arrival schedule and keeps its own score. landingRev 2
  * (22 Dec 2026, docs/gameplay/games/landing.md): approach arrows, Expert's two rushes, and the reveal's busiest moment.
  */
+import { landingLine } from "@/components/puzzles/attention/signedLines";
 import { useEffect, useMemo, useRef } from "react";
 
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
@@ -156,6 +157,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       wholeSlot
       renderAtCanvasSize
       scene={landingScene}
+      sceneKey={(s) => (s.crash ? 1 : 0)}
       game={game}
       checkpoint={landingCheckpoint}
       interval={LL_CHECKPOINT_INTERVAL}
@@ -325,6 +327,6 @@ export const landingPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: arcadeRoundEnd<LandingState>({ outcome: landingOutcome, finishMs: LANDING_FINISH_MS, Box: LandingBoxView }),
+  roundEnd: arcadeRoundEnd<LandingState>({ outcome: landingOutcome, finishMs: LANDING_FINISH_MS, Box: LandingBoxView, line: landingLine }),
 };
 

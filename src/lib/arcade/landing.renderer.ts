@@ -448,11 +448,17 @@ function paintArrow(ctx: CanvasRenderingContext2D, r: LandingRunway): void {
   ctx.restore();
 }
 
-/** The night field carried on past the play area (the arena scene; display only, painted once per size). */
-export function landingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+/** The dark that falls over the airfield on a loss, `k` 0 … 1. */
+const LOSS_DARK = (k: number) => `rgba(9,18,42,${0.62 * k})`;
+
+/** The night field carried on past the play area (the arena scene; display only, painted once per size, and again in the loss's dark). */
+export function landingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: LandingState): void {
   const bottom = Math.max(LL_H, view.bottom);
   paintGrass(ctx, { left: view.left, right: view.right, top: Math.min(0, view.boxTop ?? 0), bottom });
   paintDusk(ctx, { ...LANDING_WORLD, bottom }, { left: view.left, top: view.top, right: view.right, bottom });
+  if (!state?.crash) return;
+  ctx.fillStyle = LOSS_DARK(1);
+  ctx.fillRect(view.left, view.top, view.right - view.left, bottom - view.top);
 }
 
 /* ---- Moving things ---- */
@@ -879,10 +885,10 @@ function drawWin(ctx: CanvasRenderingContext2D, s: LandingState, runways: readon
       if (x > head) break;
       // The lamps nearest the head swing out in a wave, then settle back.
       const wave = Math.max(0, 1 - (head - x) / 62) * live;
-      for (const sy of [-1, 1]) ls.push([...rwPt(r, x, sy * (out + wave * wave * 9)), 2 + wave * 1.4, GOLD, 1]);
+      for (const sy of [-1, 1]) ls.push([...rwPt(r, x, sy * (out + wave * wave * 9)), 2.3 + wave * 1.5, GOLD, 1]);
     }
-    lights(ctx, ls, 0.2);
-    for (const sy of [-1, 1]) star(ctx, ...rwPt(r, head, sy * (out + 10 * live)), 13, live);
+    lights(ctx, ls, 0.4);
+    for (const sy of [-1, 1]) star(ctx, ...rwPt(r, head, sy * (out + 10 * live)), 14, live);
   });
   // The last plane down, out along its runway.
   const last = [...s.landings].reverse().find((l) => l.c !== LL_HELI_C);
@@ -892,7 +898,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: LandingState, runways: readon
   // The parked planes rise, flash their beacons one after another and come down gold.
   for (let i = 0; i < PARKED; i++) {
     const [px, py] = parkedAt(i);
-    const up = ease(e, 0.55 + i * 0.1, 0.8) * (1 - ease(e, 2.35 + i * 0.05, 0.8));
+    const up = ease(e, 0.55 + i * 0.1, 0.8) * (1 - ease(e, 1.7 + i * 0.11, 0.75));
     const out = (i % 4) - 1.5;
     const dir = i < 4 ? -1 : 1;
     const x = px + out * 13 * up;
@@ -917,29 +923,27 @@ function drawWin(ctx: CanvasRenderingContext2D, s: LandingState, runways: readon
       ctx.stroke();
     }
     const gold = ease(e, 0.95 + i * 0.16, 0.25);
-    if (gold) glow(ctx, x, y, 22, "#ffcf66", 0.4 * gold);
-    drawParked(ctx, x, y, a, 0.5 + 0.44 * up, gold > 0.5 ? "#ffcb63" : "#f4f6fb", gold > 0.5 ? "#e08e24" : "#9fb0c8", up);
+    if (gold) glow(ctx, x, y, 26, "#ffcf66", (0.3 + 0.35 * up) * gold);
+    drawParked(ctx, x, y, a, 0.5 + 0.32 * up, gold > 0.5 ? "#f2b450" : "#f4f6fb", gold > 0.5 ? "#ffdf8c" : "#9fb0c8", up);
     const flash = ease(e, 0.85 + i * 0.16, 0.14) * (1 - ease(e, 1 + i * 0.16, 0.3));
-    star(ctx, x, y - 5, 16, flash, 0.5);
+    star(ctx, x, y - 5, 19, flash, 0.5);
   }
   // One sweep of the tower's lamp, once round and to rest where it began.
   const on = ease(e, 0.15, 0.5);
   if (on) {
     const { x: tx, y: ty } = TOWER;
-    const an = -1.39 + ease(e, 0.7, 2.7) * Math.PI * 2;
+    const an = -1.39 + ease(e, 0.6, 2.9) * Math.PI * 2;
     const reach = Math.hypot(view.right - view.left, view.bottom - view.top);
     ctx.save();
     ctx.globalAlpha *= on;
-    const wide = 0.86;
-    const slices = 18;
-    for (let i = 0; i < slices; i++) {
-      const a0 = an - (wide * (i + 0.86)) / slices;
-      const a1 = an - (wide * i) / slices;
+    // The light it trails: a soft wedge fading back from the beam, with fine slats in it.
+    const slices = 26;
+    const each = 0.78 / slices;
+    const wedge = (a0: number, a1: number, k: number, hex: string, near: number, half: number, far: number) => {
       const g = ctx.createRadialGradient(tx, ty, 4, tx, ty, reach * 0.62);
-      const k = 1 - i / slices;
-      g.addColorStop(0, `rgba(255,240,176,${0.85 * k})`);
-      g.addColorStop(0.5, `rgba(255,232,150,${0.42 * k})`);
-      g.addColorStop(1, `rgba(255,232,150,${0.16 * k})`);
+      g.addColorStop(0, rgba(hex, near * k));
+      g.addColorStop(0.45, rgba(hex, half * k));
+      g.addColorStop(1, rgba(hex, far * k));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(tx, ty);
@@ -947,21 +951,14 @@ function drawWin(ctx: CanvasRenderingContext2D, s: LandingState, runways: readon
       ctx.lineTo(tx + Math.cos(a1) * reach, ty + Math.sin(a1) * reach);
       ctx.closePath();
       ctx.fill();
+    };
+    for (let i = 0; i < slices; i++) {
+      const k = (1 - i / slices) ** 1.25;
+      wedge(an - each * (i + 1), an - each * i, k, "#ffe9a0", 0.7, 0.36, 0.14);
+      wedge(an - each * (i + 0.8), an - each * (i + 0.12), k, "#fff0b8", 0.3, 0.13, 0.05);
     }
-    ctx.fillStyle = "rgba(255,253,236,0.62)";
-    ctx.beginPath();
-    ctx.moveTo(tx, ty);
-    ctx.lineTo(tx + Math.cos(an - 0.012) * reach, ty + Math.sin(an - 0.012) * reach);
-    ctx.lineTo(tx + Math.cos(an + 0.07) * reach, ty + Math.sin(an + 0.07) * reach);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,248,0.8)";
-    ctx.beginPath();
-    ctx.moveTo(tx, ty);
-    ctx.lineTo(tx + Math.cos(an) * reach, ty + Math.sin(an) * reach);
-    ctx.lineTo(tx + Math.cos(an + 0.03) * reach, ty + Math.sin(an + 0.03) * reach);
-    ctx.closePath();
-    ctx.fill();
+    wedge(an - 0.026, an + 0.042, 1, "#fffbe6", 0.75, 0.52, 0.34);
+    wedge(an - 0.004, an + 0.024, 1, "#fffef6", 0.8, 0.6, 0.42);
     glow(ctx, tx, ty, 34, "#ffe9a6", 0.7);
     ctx.fillStyle = "#fffdf0";
     ctx.strokeStyle = "#d8a24a";
@@ -979,7 +976,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: LandingState, runways: readon
 /** The loss (two planes touched): the field goes dark, cold lamps swing up from the apron to the two planes and to the runways they never reached; the apron stays lit. */
 function drawLoss(ctx: CanvasRenderingContext2D, s: LandingState, runways: readonly LandingRunway[], e: number, t: number, view: LandingView): void {
   const dark = ease(e, 0.05, 0.7);
-  ctx.fillStyle = `rgba(9,18,42,${0.62 * dark})`;
+  ctx.fillStyle = LOSS_DARK(dark);
   ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
   const hit = s.crash ? s.planes.filter((p) => p.id === s.crash!.a || p.id === s.crash!.b) : [];
   const cx = s.crash ? s.crash.x / LL_FP : LL_W / 2;
@@ -997,9 +994,9 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: LandingState, runways: reado
       const aim = Math.atan2(ty - ay, tx - ax);
       const an = -Math.PI / 2 + (((aim + Math.PI / 2 + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * ease(e, 0.35, 0.95);
       const g = ctx.createRadialGradient(ax, ay, 6, ax, ay, reach * 0.62);
-      g.addColorStop(0, `rgba(150,222,240,${0.75 * a * strength})`);
-      g.addColorStop(0.4, `rgba(96,178,206,${0.5 * a * strength})`);
-      g.addColorStop(1, `rgba(74,140,176,${0.14 * a * strength})`);
+      g.addColorStop(0, `rgba(168,236,244,${0.85 * a * strength})`);
+      g.addColorStop(0.4, `rgba(98,190,208,${0.55 * a * strength})`);
+      g.addColorStop(1, `rgba(74,150,176,${0.2 * a * strength})`);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(ax, ay);
@@ -1009,14 +1006,15 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: LandingState, runways: reado
       ctx.fill();
     };
     beam(cx, cy, 0.085, 1);
-    for (const [hx, hy] of homes) beam(hx, hy, 0.13, 0.6);
-    beam(view.left - 20, view.bottom, 0.17, 0.62);
-    beam(view.right + 20, view.bottom, 0.17, 0.62);
+    for (const [hx, hy] of homes) beam(hx, hy, 0.14, 0.78);
+    beam(view.left - 20, view.bottom, 0.17, 0.72);
+    beam(view.right + 20, view.bottom, 0.17, 0.72);
   }
   for (const [hx, hy] of homes) glow(ctx, hx, hy, 40, "#9fe4f6", 0.42 * up);
   // The apron, still lit.
-  glow(ctx, ax, ay, 74, "#f0a860", 0.42 * dark);
-  drawApron(ctx, s.pts / landingLevelSpec(s.level).goal, "#e9e4e2");
+  glow(ctx, ax, ay, 96, "#dfae66", 0.6 * dark);
+  glow(ctx, ax, ay, 58, "#f3cd8a", 0.4 * dark);
+  drawApron(ctx, s.pts / landingLevelSpec(s.level).goal, "#d9cdc4");
   for (const p of hit) drawPath(ctx, p.x / LL_FP, p.y / LL_FP, p.path, "#f3e3bd", 0.85);
   glow(ctx, cx, cy, 78, "#ffc569", 0.45 * up);
   for (const p of hit) drawWarn(ctx, p.x / LL_FP, p.y / LL_FP);

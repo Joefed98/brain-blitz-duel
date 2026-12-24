@@ -11,7 +11,7 @@ import "./landingBox.css";
 
 const ARRIVE_MS = 900;
 const CELLS = 10;
-const RAYS = 24;
+const RAYS = 40;
 
 function Scope() {
   return (
@@ -21,7 +21,7 @@ function Scope() {
         {Array.from({ length: RAYS }, (_, i) => {
           const wide = 78 / RAYS;
           const a = (n: number) => ((n * wide - 78) * Math.PI) / 180;
-          return <path key={i} d={`M0 0L${49.5 * Math.cos(a(i))} ${49.5 * Math.sin(a(i))}A49.5 49.5 0 0 1 ${49.5 * Math.cos(a(i + 0.8))} ${49.5 * Math.sin(a(i + 0.8))}Z`} fill="#6fe8b4" opacity={0.08 + (0.72 * i) / RAYS} />;
+          return <path key={i} d={`M0 0L${49.5 * Math.cos(a(i))} ${49.5 * Math.sin(a(i))}A49.5 49.5 0 0 1 ${49.5 * Math.cos(a(i + 0.86))} ${49.5 * Math.sin(a(i + 0.86))}Z`} fill="#6fe8b4" opacity={0.1 + 0.86 * (i / RAYS) ** 0.8} />;
         })}
       </g>
       <g fill="none" stroke="#4fb795" strokeWidth={0.8}>
