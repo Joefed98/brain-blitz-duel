@@ -1,14 +1,23 @@
 /**
  * What a win and a loss are, game by game (docs/build-dec-2026/README.md "Win or loss"). Written from each game's page
- * (docs/gameplay/games/<id>.md); it adds no rule. `win` completes "a win is when ...". `losses` are the causes a finish may
- * be asked for: "clock" is time running out, the rest are the signed pictures' own names.
+ * (docs/gameplay/games/<id>.md) and Joe's decisions of 24 Dec 2026; it adds no rule. `win` completes "a win is when ...".
+ * `losses` are the causes a finish may be asked for: "clock" is time running out, the rest are the signed pictures' names.
  *
- * `open` marks what a page does not decide, with the reading a session builds on until Joe settles it. An empty `win`
- * means the page names no win at all. Words for people and checks: nothing in the app branches on this file.
+ * Joe, 24 Dec 2026:
+ *  1. a page that names no win (the game only scores): 150 or more is the win, crash or no crash. `readFrom` says where the
+ *     150 is read: "phone score" is the run's own score on the phone at its end (`scoreOutcome`, `runScoreOutcome`), "stored
+ *     score" is the server's, which the finish waits for (`storedScoreOutcome`);
+ *  2. a signed loss that does not end the run: the round is lost on the clock, and the finish shown is the one for whatever
+ *     last set the player back. `setback` says how that is read (setbacks.ts, downhillSetback.ts); none of it: "clock";
+ *  3. a stated objective: completed is a win.
+ *
+ * `open` would mark something a page still leaves undecided. Words for people and checks: nothing in the app branches here.
  */
 export interface OutcomeRule {
   win: string;
   losses: readonly string[];
+  readFrom?: "phone score" | "stored score";
+  setback?: string;
   open?: string;
 }
 
@@ -34,9 +43,9 @@ export const OUTCOMES = {
   checkout: { win: "every target is checked out", losses: ["clock"] },
   kakuro: { win: "every square is filled with every sum met", losses: ["clock"] },
   numline: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock"],
-    open: 'The page gives no finish: "Placing all 15 markers alone never guarantees 150". Reading until Joe decides: the stored verdict (is_correct).',
+    readFrom: "stored score",
   },
   balance: { win: "every scale balances", losses: ["clock"] },
   numpyramid: { win: "every stone in both pairs is right", losses: ["clock"] },
@@ -88,16 +97,16 @@ export const OUTCOMES = {
   codebreaker: { win: "the code is found", losses: ["clock", "tries"] },
   balltrack: { win: "every marble reaches its own cup in one run", losses: ["clock"] },
   whack: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock"],
-    open: "The page scores hits and reactions and names no goal. Reading until Joe decides: the stored verdict (is_correct).",
+    readFrom: "phone score",
   },
   numhunt: { win: "every number is tapped in order", losses: ["clock"] },
   chain: { win: "the whole chain is finished", losses: ["clock"] },
   clayshoot: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock"],
-    open: "The page scores the share of clays hit and names no goal. Reading until Joe decides: the stored verdict (is_correct).",
+    readFrom: "phone score",
   },
   tendrop: { win: "every target is made", losses: ["clock"] },
   snap: {
@@ -110,9 +119,9 @@ export const OUTCOMES = {
     losses: ["clock", "answer"],
   },
   matchup: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock"],
-    open: "The page lists colour targets and chests but never calls meeting them the finish. Reading: every target met (the sim's `full`), else the clock.",
+    readFrom: "phone score",
   },
   bubble: { win: "the reef is cleared", losses: ["clock", "line"] },
   inkbridge: { win: "every coin is potted", losses: ["clock"] },
@@ -123,138 +132,142 @@ export const OUTCOMES = {
   },
   storm: { win: "the full 90 seconds are survived", losses: ["struck"] },
   chargebank: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["wiped"],
-    open: "The page has no lives and no finish; the target is only a scale. Reading (the renderer's chargebankWon): the buzzer with nothing lost unbanked.",
+    readFrom: "phone score",
   },
   circuit: { win: "sparks are left at the buzzer", losses: ["burnout"] },
   divide: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "lives"],
-    open: "The run can end at the buzzer with lives left and the land target unmet, or met without all beacons and chains. Reading: the land target reached (`targetTick`).",
+    readFrom: "phone score",
   },
   reactor: { win: "the buzzer is reached without a meltdown", losses: ["meltdown"] },
   skyline: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "lives"],
-    open: '"Build the tallest tower you can" names no goal short of 200. Reading: all 40 floors landed.',
+    readFrom: "phone score",
   },
   flip: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock"],
-    open: "No lives, no elimination and no finish line are named. Reading: open; the signed loss has no cause in its name.",
+    readFrom: "phone score",
   },
   ricochet: {
     win: "the summit is reached",
     losses: ["clock", "blade"],
-    open: "Win is decided. The signed blade loss is not: the page says a hit never ends the climb.",
+    setback: "blade: `hits` above 0 (a blade or a shuriken knocked the climber down)",
   },
   orbit: { win: "the sun is reached", losses: ["clock"] },
   bastion: { win: "all five waves are survived", losses: ["breach"] },
   swing: {
     win: "the line is crossed",
     losses: ["clock", "grip"],
-    open: "Win is decided. The signed grip loss is not: the page says a fall never ends the race.",
+    setback:
+      "grip: `restarts` above 0 (a river fall, a failed ledge or the chase; each puts the hero back)",
   },
   nightshift: {
     win: "the van is reached with all three bars",
     losses: ["clock", "beam"],
-    open: "Win is decided. The signed beam loss is not: the page says being spotted never ends the run.",
+    setback: "beam: `seen` above 0 (each sighting sends the thief to the floor's entrance)",
   },
   vertigo: {
     win: "the finish gate is crossed",
     losses: ["clock", "edge"],
-    open: "Win is decided. The signed edge loss is not: the page says a fall never ends the race.",
+    setback: "edge: `falls` above 0 (each fall goes back to the last checkpoint)",
   },
   swerve: { win: "the buzzer is reached with a shield left", losses: ["shields"] },
   goldrush: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock"],
-    open: "The page asks for the most valuable haul and names no goal. Reading (the sim's `ended` 1): 200 banked.",
+    readFrom: "phone score",
   },
   touchdown: { win: "all five pads are landed", losses: ["clock", "fuel"] },
   blockfall: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "entry"],
-    open: "The page names no finish. Blocked entry is a loss; the buzzer is not decided, though the signed set has a time loss. Reading: 200 reached.",
+    readFrom: "phone score",
   },
   breaker: { win: "the wall is cleared", losses: ["clock", "drain"] },
   snake: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "rock", "tail"],
-    open: "A crash is a loss. Whether the buzzer below 200 is one is not said; the signed set has a time loss. Reading: 200 reached.",
+    readFrom: "phone score",
   },
   hover: { win: "the line is crossed", losses: ["clock"] },
   cross: { win: "all five deliveries are made", losses: ["clock", "gap", "traffic"] },
   wavefront: { win: "the mothership falls", losses: ["clock", "line", "ship"] },
   rally: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "drain"],
-    open: "Last life is a loss. Whether the buzzer below 200 is one is not said; the signed set has a time loss. Reading: 200 reached.",
+    readFrom: "phone score",
   },
   burst: { win: "every wave is cleared", losses: ["clock", "impact"] },
   beat: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["hold", "notes"],
-    open: "Every run finishes the chart and nothing eliminates, so the page has no loss. The signed set has two (hold, notes). Reading: open.",
+    readFrom: "phone score",
   },
   pinball: { win: "every table objective is lit (the maximum)", losses: ["clock", "drain"] },
   racing: {
     win: "the finish line is crossed",
     losses: ["clock", "overtaken"],
-    open: 'The page says "first over the line" and also pays 150 for finishing. Reading: crossing the line is the win; the signed overtaken loss needs Joe\'s word.',
+    setback:
+      "overtaken: `contacts` above 0 (grass or tyre wall, the only thing in the run that gives a rival the place; the sim holds no rivals)",
   },
   minigolf: { win: "every hole is holed", losses: ["clock", "strokes"] },
   curling: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "outdrawn"],
-    open: '"Equal or empty live houses draw": a draw is neither a win nor a loss here. Reading: an own stone nearest the button is a win.',
+    readFrom: "phone score",
   },
   pool: { win: "the black is potted legally", losses: ["clock", "jaw", "scratch"] },
   downhill: {
     win: "the finish line is crossed",
     losses: ["clock", "penalty", "slower"],
-    open: "The signed penalty and slower losses happen after a finish, which the page pays 150 for. Reading: crossing the line is the win.",
+    setback:
+      "penalty: the last gate missed. slower: the last split behind par. Whichever is further down the hill, the penalty on a tie",
   },
   slipstream: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "outsprinted"],
-    open: '"First human over the line" and 150 for finishing at all disagree when a scripted rider wins. Reading (the stage\'s own hold): first place is the win, outsprinted otherwise.',
+    readFrom: "phone score",
   },
   puckrush: {
     win: "the goal quota is reached",
     losses: ["clock", "conceded", "save"],
-    open: "Win is decided. The signed conceded and save losses are not: the page ends a run only at the quota or the clock.",
+    setback:
+      "save: `saves` above 0 (the keeper stopped a shot). conceded: never in the parallel game, where nothing can be scored against you; keep its picture for the live match",
   },
   alleyroll: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "last-ball"],
-    open: "The page stops at the last ball, the cap or the clock and names no goal. Reading: 200 reached.",
+    readFrom: "phone score",
   },
   bintoss: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "rim"],
-    open: "The page ends on the throw limit or the clock and names no goal. Reading: 200 reached.",
+    readFrom: "phone score",
   },
   bullseye: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "wide"],
-    open: "The page ends when the quiver or the clock runs out and names no goal. Reading: open.",
+    readFrom: "phone score",
   },
   homerun: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "catch", "strikeout"],
-    open: "The page stops at the out limit or the clock and names no goal. Reading: open.",
+    readFrom: "phone score",
   },
   freekick: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock", "save", "woodwork"],
-    open: "The page counts goals until the kicks or the clock run out and names no goal. Reading: open.",
+    readFrom: "phone score",
   },
   fivehands: {
-    win: "",
+    win: "the run scores 150 or more",
     losses: ["clock"],
-    open: "The page scores completed hands and names no finish. Reading: every hand completed.",
+    readFrom: "phone score",
   },
   tripeaks: { win: "every peak is cleared, the parked card too", losses: ["clock", "stuck"] },
   mahjong: { win: "every pair is cleared", losses: ["clock"] },
@@ -262,7 +275,7 @@ export const OUTCOMES = {
   rummy: { win: "the hand goes out", losses: ["clock"] },
 } as const satisfies Record<string, OutcomeRule>;
 
-/** The games whose page leaves something for Joe to settle. */
+/** The games whose page leaves something for Joe to settle: none since 24 Dec 2026. */
 export const OPEN_OUTCOMES = Object.entries(OUTCOMES as Record<string, OutcomeRule>)
   .filter(([, rule]) => rule.open)
   .map(([type]) => type);

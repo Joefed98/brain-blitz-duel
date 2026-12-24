@@ -39,6 +39,7 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { clearLiveHud, offerLiveHud } from "@/lib/rated/liveHud";
 import { arcadeRunTiming } from "@/lib/arcade/runTiming";
 import { ControlSchemeContext } from "@/lib/gameControls";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /**
  * Checks only (desktop-fairness-check): when a page sets `window.__duelzWorldPoints` to an array, every
@@ -438,7 +439,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       submitted.current = true;
       sendTiming();
       const answer = encode();
-      const hold = propsRef.current.endHoldMs?.(state.current) ?? 0;
+      const hold = holdRoundEnd(state.current, propsRef.current.endHoldMs?.(state.current) ?? 0);
       if (hold <= 0) {
         propsRef.current.onSubmit(answer);
         return;
