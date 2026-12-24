@@ -17,7 +17,7 @@ import { GameStage } from "@/components/duel/GameParts";
 import { preloadGame } from "@/lib/duel/gameLoader";
 import { TimerBar } from "@/components/duel/TimerBar";
 import { useCrashContext } from "@/lib/useCrashContext";
-import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly, arcadeTimeLeft } from "@/lib/arcade/clock";
 import { asyncRoundWindow, currentAsyncRound, type AsyncAttemptView } from "@/lib/duel/asyncRoom";
 import {
   asyncAttempt,
@@ -335,7 +335,7 @@ export function AsyncRun({
   const roundEndResult = useMemo<RoundEndResult | null>(() => {
     const row = ending?.reveal?.result;
     return row
-      ? { correct: row.is_correct, score: row.score, msRemaining: row.ms_remaining, answer: row.answer ?? "", extra: (row.extra as Record<string, unknown> | null) ?? null }
+      ? { correct: row.is_correct, score: row.score, msRemaining: row.ms_remaining, answer: row.answer ?? "", extra: (row.extra as Record<string, unknown> | null) ?? null, correctCount: row.correct_count, errors: row.errors, reactionAvgMs: row.reaction_avg_ms }
       : null;
   }, [ending]);
   const roundEnd = useRoundEndSequence({
@@ -344,6 +344,7 @@ export function AsyncRun({
     answered: ending?.reveal?.puzzle,
     playing: step.kind === "puzzle",
     result: roundEndResult,
+    msLeft: runMs !== null ? arcadeTimeLeft(runMs) : msRemaining,
   });
   useEffect(() => {
     if (!roundEnd.finished) return;
@@ -650,11 +651,11 @@ export function AsyncRun({
         timer={
           puzzleShowsTimer(shownPuzzle) ? (
             <TimerBar
-              msRemaining={answered ? 0 : playMs !== null ? arcadeMsRemaining(playMs) : msRemaining}
+              msRemaining={roundEnd.clockMs !== null ? roundEnd.clockMs : answered ? 0 : playMs !== null ? arcadeMsRemaining(playMs) : msRemaining}
               totalMs={playMs ?? puzzleTimeLimitMs(shownPuzzle)}
               endedEarly={(playMs !== null && arcadeEndedEarly(playMs)) || (step.kind === "puzzle" && sent && msRemaining > 250) || (ending?.reveal?.result.ms_remaining ?? 0) > 250}
               runOver={playMs !== null && arcadeEndedEarly(playMs)}
-              active={clockActive && !answered}
+              active={clockActive && !answered && !roundEnd.clockMs}
             />
           ) : undefined
         }

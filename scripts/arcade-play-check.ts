@@ -540,6 +540,13 @@ async function readyFits(page: import("playwright").Page, problems: string[]): P
   await nextFrames(page);
 }
 
+/**
+ * Every game in its 2D view, which is what a weak phone gets (24 Dec 2026: 3D is on for the games in THREE_ENGINE_GAMES). The
+ * frame limit below judges that view only: a machine with no graphics chip cannot judge 3D speed. That the 3D view starts,
+ * draws and falls back is three-switch-check's; its speed is for a phone.
+ */
+const FLAT_INIT = "\nwindow.__DUELZ_3D__ = [];\n";
+
 /** In-page: the play screen's header, box, arena, controls and colours. */
 function playScreen() {
   const box = (el: Element | null) => {
@@ -559,7 +566,7 @@ function playScreen() {
   // …then the column's own gap between its children, when the strip and the box are siblings (else none).
   const hudGap = hudStrip && slot && hudStrip.parentElement === slot.parentElement ? Number.parseFloat(getComputedStyle(slot.parentElement!).rowGap) || 0 : 0;
   const hudBottom = hudStrip ? hudStrip.getBoundingClientRect().bottom + hudGap : null;
-  const canvas = arena ? (arena instanceof HTMLCanvasElement ? arena : arena.querySelector("canvas")) : null;
+  const canvas = arena ? (arena instanceof HTMLCanvasElement ? arena : arena.querySelector("canvas:not([data-three-view])")) : null; // the game's own canvas: a 3D view's is wider than its world on purpose
   const below = slot ? [...(stage?.querySelectorAll("button, [data-game-controls]") ?? [])].filter((b) => slot.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING && !slot.contains(b) && b.getBoundingClientRect().height > 0) : [];
   const column = document.querySelector("[data-game-column]");
   const pad = column ? Number.parseFloat(getComputedStyle(column).paddingBottom) : 0;
@@ -859,7 +866,7 @@ async function practiceGameButton(page: import("playwright").Page, game: string,
 async function layoutProof(browser: import("playwright").Browser, origin: string, game: string, problems: string[]): Promise<void> {
   const page = await browser.newPage({ viewport: { width: 390, height: 700 } });
   page.on("pageerror", (e) => problems.push(`page error (layout): ${String(e.message ?? e).slice(0, 200)}`));
-  await page.addInitScript(DEVICE_INIT);
+  await page.addInitScript(DEVICE_INIT + FLAT_INIT);
   await page.clock.install();
   await throttle(page);
   try {
@@ -957,7 +964,7 @@ async function desktopPlay(browser: import("playwright").Browser, origin: string
       if (!NOISE.some((re) => re.test(text))) problems.push(`${at}: console error: ${text.slice(0, 200)}`);
     });
     await page.addInitScript(INIT);
-    await page.addInitScript(DEVICE_INIT);
+    await page.addInitScript(DEVICE_INIT + FLAT_INIT);
     try {
       // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: a tile opens the game's
       // page, so the round's full intro is opened by its ?game= link, practiceGameUrl).
@@ -1074,7 +1081,7 @@ async function playOne(browser: import("playwright").Browser, origin: string, ga
     if (!NOISE.some((re) => re.test(text))) problems.push(`console error: ${text.slice(0, 200)}`);
   });
   await page.addInitScript(INIT);
-  await page.addInitScript(DEVICE_INIT);
+  await page.addInitScript(DEVICE_INIT + FLAT_INIT);
   await throttle(page);
   const result: Result = { game, ok: false, problems, ticks: 0, timer: [Number.NaN, Number.NaN], meanFrameMs: 0, maxStep: 0, maxStepAt: "" };
   const rand = seeded(game.length * 7919 + 17);
