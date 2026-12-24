@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { PolishStyle, soundCue } from "@/components/puzzles/numberPolish";
+import { NoInstructions, PlayActions, PlayButton } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { Button } from "@/design/components/Button";
 import { gameFx } from "@/lib/fx/kit";
@@ -378,9 +379,10 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
               <p className="nbp-placed" style={{ left: Math.max(16, look.left - 22), top: placeTop + 13 }}>{placements.length} placed</p>
             </>
           ) : null}
-          <div data-game-controls="actions">
-            <button type="button" className="nbp-place" style={look.place} disabled={busy || marker === null} onClick={place}>Place</button>
-          </div>
+          <NoInstructions />
+          <PlayActions>
+            <PlayButton tone="amber" className="nbp-place" style={look.place} disabled={busy || marker === null} onClick={place}>Place</PlayButton>
+          </PlayActions>
           <p className="sr-only" role="status" data-numline-count="">
             Line {shownStage + 1} of {NUMLINE_STAGES}, {placedHere.length} of {NUMLINE_ITEMS} placed
           </p>

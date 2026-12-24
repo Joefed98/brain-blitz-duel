@@ -6,6 +6,7 @@
 import type { CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
 import { span, type FinishClock } from "./looks";
 import "@/polish-number/looks-ballpark.css";
 
@@ -31,7 +32,7 @@ export function ballparkLayout(width: number, height: number): BallparkLayout {
   const left = Math.round((width - w) / 2);
   const pw = short ? 138 : 144;
   const right = Math.min(width - 11, left + w + 64);
-  return { left, width: w, top, height: h, one: top + inset, zero: top + h - inset, place: { left: right - pw, top: height - (short ? 58 : 60), width: pw, height: short ? 46 : 48 } };
+  return { left, width: w, top, height: h, one: top + inset, zero: top + h - inset, place: { left: right - pw, top: height - (short ? 56 : 58), width: pw, height: short ? 43 : 45 } };
 }
 
 const INK = "#1b3347";
@@ -267,7 +268,7 @@ function Handle({ x, w }: { x: number; w: number }) {
       <rect x={x} y={-22} width={w} height={48} rx={9} fill="#02101c" opacity={0.4} />
       <rect x={x} y={-24.5} width={w} height={49} rx={9} fill="#c23f05" />
       <rect x={x} y={-24.5} width={w} height={45.5} rx={9} fill="url(#nbp-handle)" stroke="#ffd9a0" strokeWidth={1} strokeOpacity={0.7} />
-      <path d={`M${x + w / 2 - 14} -8.5h28M${x + w / 2 - 14} -1.5h28M${x + w / 2 - 14} 5.5h28`} stroke="#8a3c0c" strokeWidth={2.8} strokeLinecap="round" />
+      <path d={`M${x + w / 2 - 12.5} -7.5h25M${x + w / 2 - 12.5} -1.5h25M${x + w / 2 - 12.5} 4.5h25`} stroke="#6b2f10" strokeWidth={2.5} strokeLinecap="round" />
     </g>
   );
 }
@@ -331,17 +332,17 @@ export function BallparkBox() {
   return (
     <div className="nbb" data-still={box.still ? "" : undefined}>
       <div className="nbb-head">
-        <b data-long={box.score.pending || box.score.text.length > 3 ? "" : undefined}>{box.score.text}</b>
+        <b data-long={scoreLength(box.score)}>{box.score.text}</b>
         <span className="nbb-track"><i style={{ width: `${share * 100}%` }} /><em style={{ left: `${share * 100}%` }} /></span>
       </div>
       <div className="nbb-tube">
         <span className="nbb-scale" aria-hidden="true" />
         <ul data-count={box.parts.length}>
           {box.parts.map((part, i) => (
-            <li key={part.name} style={{ "--i": i } as CSSProperties}><span>{part.name}</span><i /><b>{part.shown ?? ""}</b></li>
+            <li key={part.name} style={{ "--i": i } as CSSProperties}><span>{part.name}</span><i /><b data-words={part.text.length > 3 ? "" : undefined}>{part.text}</b></li>
           ))}
         </ul>
-        <p>{box.line}</p>
+        <p data-long={lineLength(box.line)}>{box.line}</p>
         <button type="button" onClick={box.button.onPress}>{box.button.label}</button>
       </div>
       <span className="nbb-foot" aria-hidden="true" />

@@ -54,7 +54,8 @@ import "@/polish-layout/number-overhaul.css";
 import { ballparkLinesDealt } from "@/lib/duel/ballparkLines";
 import { ballparkBands, ballparkWideDealt } from "@/lib/duel/numberRedesign";
 import { BallparkBox, BallparkRevealLine } from "@/components/puzzles/number/ballparkLook";
-import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { puzzleRoundEnd, storedScoreOutcome } from "@/lib/roundEnd/types";
+import { ballparkLine } from "@/components/puzzles/number/resultLines";
 import { RulerStage } from "./numlineRuler";
 
 /** iOS: no text selection or callout on long presses anywhere in the game. */
@@ -1133,5 +1134,5 @@ export const numlinePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3500, loss: 3500 }, Box: BallparkBox }),
+  roundEnd: puzzleRoundEnd({ outcome: storedScoreOutcome, finishMs: { win: 3500, loss: 3500 }, Box: BallparkBox, line: ballparkLine }),
 };
