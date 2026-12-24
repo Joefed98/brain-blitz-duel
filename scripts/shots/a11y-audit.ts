@@ -11,6 +11,8 @@
  *  normal  nothing on: the finish stepped 16 times a second, for flashes; its last frame is what `rm` must also show.
  *  text    the browser's text size at 130 %: what is cut.
  *
+ * --contrast adds the phone's Increase Contrast to any of them.
+ *
  * Ends are real play where scripts/shots/round-ends/<id>.ts has a recipe or a driver solves it, else the finish is asked for
  * (signed-compare.ts says how). The page's clock and every CSS animation are stepped by hand, so runs are repeatable.
  * Writes <out>/<id>-<w>x<h>-<mode>-<end>-<phase>.jpg and one JSON a run in <out>/runs/.
@@ -212,6 +214,7 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
   // A screen that broke says so in the console, not as a page error (the app's own error page catches it).
   run.page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|supabase/i.test(m.text())) run.errors.push(m.text().slice(0, 600)); });
   const { page } = run;
+  if (args.includes("--contrast")) await page.emulateMedia({ contrast: "more" });
   const out: Record<string, unknown> = { id, size, mode, end, shot, how: asked ? "asked" : "played", errors: run.errors };
   const laps: Record<string, number> = {};
   let lapAt = Date.now();
