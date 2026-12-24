@@ -312,11 +312,13 @@ export function drawLoss(g: Ctx, p: EndPanel, s: number, found: readonly PaintDi
   g.save();
   g.globalCompositeOperation = "lighter";
   glow(g, l.x, l.y, 74 * k, "255,236,200", 0.8 * on);
-  glow(g, l.x, l.y, 26 * k, "255,248,226", 0.7 * on);
+  glow(g, l.x, l.y, 26 * k, "255,248,226", (p.scene === "harbour" ? 0.7 : 0.35) * on);
   const angle = Math.atan2(aim.y - l.y, aim.x - l.x);
   const length = Math.max(90 * k, Math.hypot(aim.x - l.x, aim.y - l.y) + 34 * k);
-  wedge(g, l, angle, Math.min(0.2, Math.atan((40 * k) / length)), length, "170,206,250", (0.62 - 0.12 * rest) * on, 4);
-  wedge(g, l, angle, Math.min(0.12, Math.atan((24 * k) / length)), length, "236,236,250", 0.26 * on, 2);
+  // A target near the lamp keeps the long beam's softness: a short one would burn white.
+  const near = Math.min(1, 0.34 + (0.66 * length) / (300 * k));
+  wedge(g, l, angle, Math.min(0.2, Math.atan((40 * k) / length)), length, "170,206,250", (0.62 - 0.12 * rest) * on * near, 4);
+  wedge(g, l, angle, Math.min(0.12, Math.atan((24 * k) / length)), length, "236,236,250", 0.26 * on * near, 2);
   g.restore();
 
   found.forEach((d) => drawFound(g, placeOf(d, fit, p.mirrored), ringR(d, fit), 1, 0));
