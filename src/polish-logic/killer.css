@@ -93,8 +93,8 @@
 }
 /* A small board's squares are too tight for a centred digit under its sum: the digit keeps to the lower right. */
 .killer-tray-small .killer-digit {
-  top: 14%;
-  left: 12%;
+  top: 20%;
+  left: 18%;
   font-size: max(11px, calc(var(--k-c) * 0.46));
 }
 .killer-digit.killer-given {
