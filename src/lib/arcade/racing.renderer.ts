@@ -48,6 +48,7 @@ import {
   racingCornerEntry,
   racingDust,
   racingFxNow,
+  racingFxStill,
   racingGrassDrop,
   racingKerbShake,
   racingSectorFlash,
@@ -55,6 +56,9 @@ import {
 } from "./racingFx.renderer";
 import { lookKey, NO_LOOK, type GameLook } from "./skins/look";
 import { skinReducedMotion, skinTime } from "./skins/motion.renderer";
+import { drawRacing6Flat, type FlatRival } from "./racing6Flat.renderer";
+import { end6Rival } from "@/lib/three/games/racing6Layout";
+import { LAT_M, S_M } from "@/lib/three/games/racing3dLayout";
 import {
   carGoldSparkles,
   carPaintBody,
@@ -1918,9 +1922,73 @@ let beyondLook: GameLook = NO_LOOK;
 
 /** The play screen's frame: the world, and the view beyond it on the screen's fill (racingAmbient). */
 export function drawRacingPlay(ctx: CanvasRenderingContext2D, state: RacingState, size: CanvasSize, look: GameLook = NO_LOOK): void {
-  drawRacingArt(ctx, state, size, look);
   beyondLook = look;
-  repaintBeyond(playFinish?.state ?? state);
+  onPlay = true;
+  try {
+    drawRacingArt(ctx, state, size, look);
+  } finally {
+    onPlay = false;
+  }
+  // racingRev 6's picture covers the whole play area already (drawFlat6).
+  if (flat6?.state === (playFinish?.state ?? state) && flat6.wide) beyondState = flat6.state;
+  else repaintBeyond(playFinish?.state ?? state);
+}
+
+/**
+ * racingRev 6's flat picture (racing6Flat.renderer.ts): painted once a state on its own canvas, over the whole play area
+ * on the play screen (the world's own box in a reveal, a replay and on a large screen), then laid on the world's canvas
+ * and on the fill beyond it, so nothing is drawn twice and no seam shows.
+ */
+let onPlay = false;
+let flat6: { c: HTMLCanvasElement; key: string; state: RacingState; wide: boolean } | null = null;
+function drawFlat6(ctx: Ctx2D, run: RacingState, fin: ReturnType<typeof racing6Finish>): boolean {
+  // The Neon Night is a world of its own (a bought look): it keeps its own view.
+  if (SK.world || typeof document === "undefined" || typeof ctx.getTransform !== "function") return false;
+  const state = fin?.state ?? run, b = onPlay && !largeScreen && beyond && (beyond.ctx.canvas as HTMLCanvasElement).isConnected ? beyond : null;
+  const v = b ? { w: b.view.right - b.view.left, h: b.view.bottom - b.clipTop, ox: -b.view.left, oy: -b.clipTop } : { w: RACING_WORLD_W, h: RACING_WORLD_H, ox: 0, oy: 0 };
+  const m = ctx.getTransform(), coarse = arcadeReducedEffects(), k = Math.hypot(m.a, m.b) * (coarse ? 0.7 : 1), still = racingFxStill();
+  const pw = Math.round(v.w * k), ph = Math.round(v.h * k), key = `${pw}x${ph}|${v.ox}|${v.oy}|${SK.skin ?? ""}|${stickShown}`;
+  const c = flat6?.c ?? document.createElement("canvas");
+  if (c.width !== pw || c.height !== ph) {
+    c.width = pw;
+    c.height = ph;
+  }
+  if (flat6?.key !== key || flat6.state !== state || fin) {
+    const g = c.getContext("2d", { alpha: false });
+    if (!g) return false;
+    const shake = racingKerbShake(state), lanes = state.lv ? state.lv.road : RACING_ROAD_X;
+    const near = fin ? [] : nearestRacingGhosts(ghosts, state.s, state.x);
+    const rivals: FlatRival[] = near.map((q) => {
+      // Cars of other players never collide: one that shares the player's place is drawn through.
+      const dz = Math.abs(q.s - state.s) * S_M, dx = Math.abs(q.x - state.x) * LAT_M, up = (a: number, z: number, u: number) => Math.max(0, Math.min(1, (u - a) / (z - a)));
+      return { s: q.s, x: q.x, alpha: 0.45 + 0.55 * Math.max(up(3.4, 6.4, dz), up(1.9, 2.5, dx)), paint: racingCarPaint({ skin: q.skin ?? null, world: null }) };
+    });
+    if (fin) {
+      const e = end6Rival(run, fin.how, fin.t, lanes);
+      rivals.push({ s: state.s + e.gap / S_M, x: e.x, alpha: 1, paint: null });
+    }
+    g.setTransform(k, 0, 0, k, shake.dx * k, shake.dy * k);
+    const out = drawRacing6Flat(g, state, v, rivals, { over: !!fin, coarse, still, paint: racingCarPaint(SK) });
+    if (!out) return false;
+    drawParticles(g, out.carX, out.carY, racingDust(state, out.carW), "dust");
+    drawParticles(g, out.carX, out.carY, racingSparks(state, out.carW), "spark");
+    g.setTransform(k, 0, 0, k, 0, 0);
+    // Its smoke, sparks and tail light are at the rear wheels, this far down the picture from its middle.
+    if (fin) drawRacing6Finish(g, fin, v.w, v.h, out.horizon, out.carY + out.carW * 0.72, out.carW, out.carX);
+    const tags = near.flatMap((q, n) => (out.tags[n] && out.tags[n].x > -90 ? [{ name: q.name, colour: q.colour, ...out.tags[n] }] : []));
+    drawRacing6Hud(g, { width: v.w, height: v.h, ox: v.ox, oy: v.oy, k: 1 }, fin ? { ...run, steer: 0, pedal: 0 } : run, { kmh: racingKmh(state.v), tags, racing: !fin && stickShown, shade: fin?.shade ?? 0 });
+    flat6 = { c, key, state, wide: !!b };
+  }
+  ctx.drawImage(c, -v.ox, -v.oy, v.w, v.h);
+  if (b) layFlat6(b.ctx, b.m, b.view, b.clipTop);
+  return true;
+}
+function layFlat6(ctx: CanvasRenderingContext2D, m: DOMMatrix, view: ArenaSceneView, top: number): void {
+  if (!flat6) return;
+  ctx.save();
+  ctx.setTransform(m);
+  ctx.drawImage(flat6.c, view.left, top, view.right - view.left, view.bottom - top);
+  ctx.restore();
 }
 
 /** The finish the last frame drew (racingRev 6), for the view beyond the world. */
@@ -1937,10 +2005,14 @@ function drawRacingWorld(ctx: CanvasRenderingContext2D, run: RacingState, size: 
   ctx.save();
   if (size.width !== W || size.height !== H) ctx.scale(size.width / W, size.height / H);
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
-  const L = layersFor(t ? Math.hypot(t.a, t.b) : 1, racingSceneOf(state));
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
+  if (v6 && drawFlat6(ctx, run, fin)) {
+    ctx.restore();
+    return;
+  }
+  const L = layersFor(t ? Math.hypot(t.a, t.b) : 1, racingSceneOf(state));
   // Stage 2's effects (racingFx.renderer.ts, display only): the view (the world, the car and what the car throws up)
   // shakes on the kerb; the HUD and the controls never move.
   const fx = observeRacingFx(ctx, state);
@@ -2086,7 +2158,8 @@ export const racingAmbient: ArenaAmbient = {
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view, clipTop: Math.max(view.top, view.boxTop ?? 0) };
     lastBeyond = null;
-    if (beyondState && !largeScreen) paintBeyond(ctx, view, beyondState);
+    if (beyondState && !largeScreen && flat6?.wide && flat6.state === beyondState) layFlat6(ctx, beyond.m, view, beyond.clipTop);
+    else if (beyondState && !largeScreen) paintBeyond(ctx, view, beyondState);
     else racingSceneLooked(ctx, view, beyondLook);
   },
 };

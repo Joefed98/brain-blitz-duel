@@ -133,23 +133,29 @@ export interface End6 {
   speed: number;
 }
 /**
- * The car after the sim has ended, `t` seconds on: over the line it eases off and rolls on down its own way; out of time it
- * brakes to a stop in a straight line. Same camera behind it, no turn, no zoom.
+ * The car after the sim has ended, `t` seconds on: over the line it is the signed slow-motion crossing, drawing to a hold
+ * with the chequers just behind its rear wheels and its dial at the speed it crossed at; out of time it brakes to a stop in
+ * a straight line. Same camera behind it, no turn, no zoom.
  */
+export const RACING6_OVER_M = 3.5;
 export function end6Pose(end: Pick<RacingState, "s" | "x" | "v">, win: boolean, t: number): End6 {
   const v0 = speedMs(end.v);
-  const stop = win ? 3.2 : Math.max(1.4, Math.min(2.3, v0 / 14));
-  const rest = win ? Math.min(7, v0) : 0;
-  const u = Math.min(t, stop);
-  const dec = (v0 - rest) / stop;
-  const d = v0 * u - 0.5 * dec * u * u + rest * Math.max(0, t - stop);
-  return { s: end.s + d / S_M, x: end.x, speed: Math.max(rest, v0 - dec * t) };
+  if (win) return { s: end.s + (RACING6_OVER_M * (1 - Math.exp(-t / 0.5))) / S_M, x: end.x, speed: v0 };
+  const stop = Math.max(1.4, Math.min(2.3, v0 / 14)), u = Math.min(t, stop), dec = v0 / stop;
+  return { s: end.s + (v0 * u - 0.5 * dec * u * u) / S_M, x: end.x, speed: Math.max(0, v0 - dec * t) };
 }
 
-/** How far a passing rival is ahead of the player (m), `t` seconds into the overtaken finish: from its own gap to clear ahead. */
-export function rival6Gap(gapM: number, t: number): number {
-  return Math.max(gapM, -7) + 13 * easeIn(t, 0, 2.4) * (gapM < 9 ? 1 : 0.4);
+/**
+ * The blue car of the signed finishes `t` seconds in: how far ahead of the player's it is (m) and where across the road
+ * (sim units). Drawn only, never a player: it drops back as the line is crossed, stays ahead when the clock runs out, or
+ * sweeps past. On the left as signed, on the right where the left has no road for it.
+ */
+export function end6Rival(end: Pick<RacingState, "x">, how: "win" | "clock" | "overtaken", t: number, road: number): { gap: number; x: number } {
+  const side = end.x * LAT_M - RIVAL6_BESIDE >= -road * LAT_M + 0.6 ? -1 : 1, x = end.x + (side * RIVAL6_BESIDE) / LAT_M;
+  const gap = how === "win" ? -1.2 - 0.9 * easeIn(t, 0, 2.2) : how === "clock" ? 2.2 + 4.2 * easeIn(t, 0, 1.3) : -1.8 + 12.8 * easeIn(t, 0, 2.4);
+  return { gap, x };
 }
+const RIVAL6_BESIDE = 2.5;
 
 export const RACING6_CAR_HALF_LAT = RACING_CAR_HALF;
 export { LAT_M };

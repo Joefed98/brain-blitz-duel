@@ -26,7 +26,7 @@ export function RacingBox() {
       </div>
       {box.parts.map((part, i) => (
         <p key={part.name} className="apex-box-board apex-box-part" data-side={i % 2 ? "left" : "right"}>
-          <b>{part.shown ?? ""}</b>
+          <b data-words={part.value === null || undefined}>{part.text}</b>
           <span>{part.name}</span>
         </p>
       ))}

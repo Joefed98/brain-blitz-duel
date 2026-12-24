@@ -365,10 +365,10 @@ export class Racing6World {
       const k = 0.78 + N(x * 2, y * 2) * 0.3 + (N(x + 40, y + 9) - 0.5) * 0.25;
       return sand.map((v) => v * k);
     }, { repeat: [1, 1] });
-    const chequer = canvasTex(256, 32, (g) => {
-      for (let i = 0; i < 20; i++) for (let j = 0; j < 2; j++) {
+    const chequer = canvasTex(512, 48, (g) => {
+      for (let i = 0; i < 32; i++) for (let j = 0; j < 3; j++) {
         g.fillStyle = (i + j) % 2 ? "#15171f" : "#f6f3ec"; // design-lint-ignore: 3D game art (chequered line)
-        g.fillRect(i * 12.8, j * 16, 13, 16);
+        g.fillRect(i * 16, j * 16, 16, 16);
       }
     }, { repeat: [1, 1] });
     const worn = paint(64, 256, (x, y) => {
@@ -834,7 +834,7 @@ export class Racing6World {
     for (let lap = 0; lap <= RACING_LAPS; lap++) {
       const at = lap * RACING_LAP_SEGS;
       if (at < i0 || at >= i1) continue;
-      this.add(g, this.band(o, at * RACING_SEG, 0.98, road), m.chequer, { order: 2 });
+      this.add(g, this.band(o, at * RACING_SEG, 0.75, road), m.chequer, { order: 2 });
       if (lap === 0) this.grid(g, o);
     }
     if (this.aids >= 1) this.add(g, S(i0, i1, (i) => {

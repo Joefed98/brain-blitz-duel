@@ -1,19 +1,19 @@
 /**
  * Apex's round end as its drawings read it (looks build, December 2026; display only: nothing here is stored, scored or
- * replayed). Crossing the line is the win (outcomes.data.ts). An unfinished race is lost on the clock; if another
- * player's car was ahead when time ran out, the finish shows that car getting away.
+ * replayed). Crossing the line is the win (outcomes.data.ts). An unfinished race is "overtaken" when the car went off the
+ * tarmac or into the tyres (racingSetback: the sim holds no rivals, so this is its only lost place), else the clock.
  */
+import { racingSetback } from "@/lib/roundEnd/setbacks";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
-import type { RacingState } from "./racing";
-import { racingGhostsNow } from "./racing.renderer";
+import { RACING_REV_6, type RacingState } from "./racing";
 
 export type RacingLossCause = "clock" | "overtaken";
 
-export function racingOutcome(s: Readonly<RacingState>): RoundOutcome {
-  if (s.finishTick > 0) return { result: "win" };
-  const passed = racingGhostsNow().some((g) => g.s > s.s);
-  return { result: "loss", cause: passed ? "overtaken" : "clock" };
+/** Null for a deal older than racingRev 6: the finish was not made for it, so it keeps its own end. */
+export function racingOutcome(s: Readonly<RacingState>): RoundOutcome | null {
+  if (s.rev < RACING_REV_6) return null;
+  return s.finishTick > 0 ? { result: "win" } : { result: "loss", cause: racingSetback(s) };
 }
 
 export interface RacingEnd {

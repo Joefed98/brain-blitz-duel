@@ -31,7 +31,7 @@ function BoxOver() {
   const value: PerformanceBox = {
     outcome: v.end,
     score: { shown: n, value: n, max: 200, text: v.score, pending: Number.isNaN(n) },
-    parts: v.parts.map(([name, x]) => ({ name, shown: x, value: x, max: null })),
+    parts: v.parts.map(([name, x]) => ({ name, shown: x, value: x, max: null, text: String(x) })),
     line: v.line,
     button: { label: "Continue", onPress: () => undefined },
     still: true,

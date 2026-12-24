@@ -8,6 +8,7 @@ import {
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { racingEnd, type RacingEnd } from "@/lib/arcade/racing6End";
+import { racingSetback } from "@/lib/roundEnd/setbacks";
 import { drawRacing6Hud, type Racing6Hud } from "@/lib/arcade/racing6Hud.renderer";
 import type { HudBox } from "@/lib/arcade/racing3dHud.renderer";
 import { RACING_LAP, RACING_LAPS, RACING_LAP_SEGS, RACING_SEG, RACING_V6_TRIAL, RACING_WORLD_W, racingAltMouth, racingAltOf, racingAltZone, racingIsOver, racingKmh, racingLightsOn, racingTrackOf, type RacingState } from "@/lib/arcade/racing";
@@ -22,7 +23,7 @@ import type { V3 } from "./athleteRig";
 import { aimSun, beam, freeTextures, glow, lerp, Puffs, smooth } from "./nightKit";
 import { FAR_PIECE, farPiecesHidden, headingAt, LAT_M, pointAt, racingCamera, racingChunksShown, racingLanes, racingPath, S_M, speedMs, type RacingLanes, type RacingPath } from "./racing3dLayout";
 import { Car6 } from "./racing6Car";
-import { CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, RACING6_FINISH_MS, rival6Gap } from "./racing6Layout";
+import { CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, end6Rival, RACING6_FINISH_MS } from "./racing6Layout";
 import { Racing6World } from "./racing6World";
 
 const REAR = 1.72 * CAR6_SCALE, TRACK = 0.82 * CAR6_SCALE;
@@ -90,7 +91,6 @@ export class Racing6View implements ThreeView<RacingState> {
   private lastNow: number | null = null;
   private lastTick = -1;
   private endAt: number | null = null;
-  private rivalAt: { s: number; x: number; name: string; colour: string } | null = null;
 
   constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement | null, state: Readonly<RacingState>, props: PropSet | null) {
     this.path = racingPath(racingTrackOf(state));
@@ -194,7 +194,7 @@ export class Racing6View implements ThreeView<RacingState> {
     const over = racingIsOver(state), end = racingEnd(nowMs);
     if (!over) this.endAt = null;
     else this.endAt ??= nowMs;
-    const win = over && state.finishTick > 0, cause = end?.cause ?? "clock";
+    const win = over && state.finishTick > 0, cause = end?.cause ?? racingSetback(state);
     // The finish runs on the shared sequence's own clock; before it starts (or with none) it runs from the last tick.
     const ms = win ? RACING6_FINISH_MS.win : RACING6_FINISH_MS[cause];
     const t = !over ? 0 : end ? (end.p * ms) / 1000 : Math.min(ms, nowMs - this.endAt!) / 1000;
@@ -238,6 +238,8 @@ export class Racing6View implements ThreeView<RacingState> {
     const G = this.world.gantry;
     G.group.position.set(...pointAt(this.path, ls, 0));
     G.group.rotation.y = -headingAt(this.path, ls);
+    // A win holds just past the line: from there the beam would only cover the sky.
+    G.group.visible = !(over && win);
     const lit = racingLightsOn(state.rev, state.tick);
     G.lamps.forEach((pair, k) => {
       for (const l of pair) l.material = k < lit ? G.on : G.off;
@@ -291,21 +293,17 @@ export class Racing6View implements ThreeView<RacingState> {
     this.sparks.set(c.over && c.win ? c.t - 0.12 : -1, W, -fx, -fz);
   }
 
-  /** The other players' cars; on the overtaken loss the one that was ahead gets away. */
+  /** The other players' cars; in a finish, the signed blue car alone. */
   private others(state: Readonly<RacingState>, over: boolean, end: RacingEnd | null, t: number, s: number, cam: ReturnType<typeof racingCamera>): Racing6Hud["tags"] {
     const near: readonly RacingGhostView[] = nearestRacingGhosts(racingGhostsNow(), state.s, state.x);
-    if (over && this.rivalAt === null) {
-      const ahead = [...near].sort((p, q) => p.s - q.s).find((g) => g.s > state.s) ?? null;
-      if (ahead) this.rivalAt = { s: ahead.s, x: ahead.x, name: ahead.name, colour: ahead.colour };
-    }
-    if (!over) this.rivalAt = null;
+    const how = end?.win ?? state.finishTick > 0 ? "win" : (end?.cause ?? racingSetback(state));
     const tags: { name: string; x: number; y: number; colour: string }[] = [];
     this.rivals.forEach((r, k) => {
-      let g: { s: number; x: number; name: string; colour: string } | null = over && !(end?.win ?? state.finishTick > 0) ? null : (near[k] ?? null);
-      if (over && k === 0 && this.rivalAt && !(end?.win ?? state.finishTick > 0)) {
-        // It sweeps by on the left: its own gap opening ahead of the car's rolling place.
-        const gap = rival6Gap((this.rivalAt.s - state.s) * S_M, t);
-        g = { ...this.rivalAt, s: s + gap / S_M, x: lerp(this.rivalAt.x, -this.lanes.road * 0.62, smooth(0, 0.8, t)) };
+      let g: { s: number; x: number; name: string; colour: string } | null = over ? null : (near[k] ?? null);
+      // The signed finish's own blue car, whoever else is in the room.
+      if (over && k === 0) {
+        const e = end6Rival(state, how, t, this.lanes.road);
+        g = { name: "", colour: "", s: s + e.gap / S_M, x: e.x };
       }
       r.root.visible = !!g;
       if (!g) return;

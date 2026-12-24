@@ -6,6 +6,7 @@
 import { racingEnd } from "./racing6End";
 import { racingIsOver, type RacingState } from "./racing";
 import { racingFxStill } from "./racingFx.renderer";
+import { racingSetback } from "@/lib/roundEnd/setbacks";
 import { end6Pose, RACING6_FINISH_MS } from "@/lib/three/games/racing6Layout";
 
 type Ctx = CanvasRenderingContext2D;
@@ -20,17 +21,19 @@ export interface Finish2d {
   /** The race as the finish draws it: the car rolled on (a copy, never the sim's own state). */
   state: RacingState;
   shade: number;
+  /** Which signed finish it is. */
+  how: "win" | "clock" | "overtaken";
 }
 const began = new WeakMap<object, { tick: number; at: number }>();
 
 /** Where the finish is, or null while the race runs. The shared sequence's clock when it has one, else since the last tick. */
 export function racing6Finish(ctx: object, state: RacingState, nowMs: number): Finish2d | null {
   if (!racingIsOver(state)) return null;
-  const end = racingEnd(nowMs), win = state.finishTick > 0, ms = win ? RACING6_FINISH_MS.win : RACING6_FINISH_MS[end?.cause ?? "clock"];
+  const end = racingEnd(nowMs), win = state.finishTick > 0, how = win ? "win" : (end?.cause ?? racingSetback(state)), ms = RACING6_FINISH_MS[how];
   let was = began.get(ctx);
   if (!was || was.tick !== state.tick) began.set(ctx, (was = { tick: state.tick, at: nowMs }));
   const t = (end ? end.p * ms : racingFxStill() ? ms : Math.min(ms, nowMs - was.at)) / 1000, e = end6Pose(state, win, t);
-  return { win, t, state: { ...state, s: Math.round(e.s), v: Math.round(state.v * (state.v > 0 ? Math.min(1, e.speed / Math.max(0.01, end6Pose(state, win, 0).speed)) : 0)), steer: 0, wheel: 0, pedal: win ? 0 : -100, push: 0 }, shade: win ? 0 : 0.5 * smooth(0.35, 1.7, t) };
+  return { win, how, t, state: { ...state, s: Math.round(e.s), v: Math.round(state.v * (state.v > 0 ? Math.min(1, e.speed / Math.max(0.01, end6Pose(state, win, 0).speed)) : 0)), steer: 0, wheel: 0, pedal: win ? 0 : -100, push: 0 }, shade: win ? 0 : 0.5 * smooth(0.35, 1.7, t) };
 }
 
 const f = (i: number, k: number) => {
@@ -38,8 +41,8 @@ const f = (i: number, k: number) => {
   return v - Math.floor(v);
 };
 /** The light over the road, the smoke and the sparks; or the glowing tail light under the shade. World units. */
-export function drawRacing6Finish(ctx: Ctx, fin: Finish2d, w: number, h: number, horizon: number, carY: number, carW: number): void {
-  const cx = w / 2, { t } = fin;
+export function drawRacing6Finish(ctx: Ctx, fin: Finish2d, w: number, h: number, horizon: number, carY: number, carW: number, cx = w / 2): void {
+  const { t } = fin;
   ctx.save();
   if (fin.win) {
     const k = smooth(0, 0.18, t) * (1 - smooth(0.9, 2.6, t));
@@ -53,7 +56,7 @@ export function drawRacing6Finish(ctx: Ctx, fin: Finish2d, w: number, h: number,
       ctx.fillRect(0, 0, w, h);
       for (const [a, b, c] of [[-0.22, -0.62, 0.16], [0.12, 0.42, 0.12], [0.3, 0.9, 0.14]] as const) {
         const L = ctx.createLinearGradient(0, horizon, 0, h);
-        L.addColorStop(0, `rgba(255,220,130,${(0.4 * k).toFixed(3)})`); // design-lint-ignore: game art (the line's lights)
+        L.addColorStop(0, `rgba(255,220,130,${(0.26 * k).toFixed(3)})`); // design-lint-ignore: game art (the line's lights)
         L.addColorStop(1, "rgba(255,200,90,0)"); // design-lint-ignore: game art (the line's lights)
         ctx.fillStyle = L;
         ctx.beginPath();

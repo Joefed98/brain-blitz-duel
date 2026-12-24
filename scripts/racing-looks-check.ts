@@ -6,20 +6,22 @@
  *     drawn edges sit within 2 px of the sim's own collision edges at 375x615 and 390x792, however it is turned.
  *  2. The signed camera: the horizon lies in the top quarter of the play area on the level.
  *  3. Observe only (rule 1): every pose and end reading leaves the state byte-identical.
- *  4. The end: crossing the line is the win; out of time is the clock, or overtaken when another car was ahead; the finish
- *     lengths are 2.5 to 4 seconds; the car never rolls backwards in a finish and stands still at the end of a loss.
+ *     The flat view's picture of the car keeps the same edges, whichever of its five turns is drawn.
+ *  4. The end: crossing the line is the win; out of time is the clock, or overtaken once the car has left the road (the shared
+ *     racingSetback); an older deal has no such end; the finish lengths are 2.5 to 4 seconds; the car never rolls backwards in a finish and stands still at the end of a loss.
  *
  *   bun scripts/racing-looks-check.ts
  */
 import { RACING_CAR_HALF, RACING_CIRCUITS, RACING_LAP, racingCircuitOf, racingGameFor, racingIsOver, racingLevelOf, racingTrackOf, type RacingState } from "../src/lib/arcade/racing";
-import { setRacingGhosts } from "../src/lib/arcade/racing.renderer";
+import { flat6Camera, flat6Car } from "../src/lib/arcade/racing6Flat.renderer";
 import { racingOutcome } from "../src/lib/arcade/racing6End";
 import { RACING_DEAL_V4 } from "../src/lib/duel/racingDealV4.server";
 import { ROUND_END_FINISH_MAX_MS, ROUND_END_FINISH_MIN_MS } from "../src/lib/roundEnd/timing";
 import { finishLength } from "../src/lib/roundEnd/types";
 import { project } from "../src/lib/three/projection";
 import { headingAt, LAT_M, pointAt, racingCamera, racingPath } from "../src/lib/three/games/racing3dLayout";
-import { CAR6_FOOTPRINT, CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, frontTyres6 } from "../src/lib/three/games/racing6Layout";
+import { CAR6_FOOTPRINT, CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, frontTyres6, RACING6_OVER_M } from "../src/lib/three/games/racing6Layout";
+import { S_M } from "../src/lib/three/games/racing3dLayout";
 import { racingRoundEnd } from "../src/puzzles/racingBox";
 import { dealAt } from "./level-tune";
 import { racingV6Drive } from "./racing-oracle";
@@ -32,9 +34,10 @@ const ok = (good: boolean, msg: string) => {
 };
 const SIZES = [[375, 615], [390, 792]] as const;
 const lv = racingLevelOf((dealAt("racing", "normal", 0) as RacingPuzzleData).racingLevel), g = racingGameFor(6, lv);
-let states = 0, moved = 0, worst = 0, where = "", last: RacingState | null = null;
+let states = 0, moved = 0, worst = 0, where = "", flatWorst = 0, flatWhere = "", last: RacingState | null = null;
 const ends: RacingState[] = [];
-for (let c = 0; c < RACING_CIRCUITS.length; c++) {
+for (let c0 = 0; c0 < RACING_CIRCUITS.length; c0++) {
+  const c = c0;
   const seed = RACING_DEAL_V4.find((s) => racingCircuitOf(s) === c)!, lane = c % 2 === 0;
   const log = new Map(racingV6Drive(seed, { lane, pushFrom: 1240 }, lv).events.map((e) => [e.t, e]));
   let s = g.init(seed) as RacingState;
@@ -57,10 +60,19 @@ for (let c = 0; c < RACING_CIRCUITS.length; c++) {
         if (d > worst) (worst = d), (where = `${RACING_CIRCUITS[c]!.name} tick ${s.tick} at ${w}x${tall}`);
       }
     }
+    // The flat view: the car's picture, laid at its place through that view's camera.
+    for (const [w, tall] of SIZES) {
+      const cam = flat6Camera(s, w, tall, false, true), c = flat6Car(s, cam);
+      for (const side of [-1, 1] as const) {
+        const e = c.edge(side), sim = project(cam, [mid[0] + Math.cos(h) * (s.x + side * RACING_CAR_HALF - x) * LAT_M - Math.sin(h) * e.back, mid[1], mid[2] + Math.sin(h) * (s.x + side * RACING_CAR_HALF - x) * LAT_M + Math.cos(h) * e.back]), d = Math.abs(e.x - sim.x);
+        if (d > flatWorst) (flatWorst = d), (flatWhere = `${RACING_CIRCUITS[c0]!.name} tick ${s.tick} at ${w}x${tall}`);
+      }
+    }
   }
   ends.push((last = s));
 }
 ok(states > 1200 && worst <= 2, `the car's drawn edges: ${states} states, at most ${worst.toFixed(2)} px off the sim's (${where})`);
+ok(flatWorst <= 2, `the flat view's picture of the car: at most ${flatWorst.toFixed(2)} px off the sim's edges (${flatWhere})`);
 ok(moved === 0, `observe only: ${states} states byte-identical after every pose and end reading`);
 for (const [w, tall] of SIZES) {
   const path = racingPath(racingTrackOf(last!)), pose = chase6Pose(path, RACING_LAP * 0.5, 0, w, tall), cam = racingCamera(pose, w, tall);
@@ -68,19 +80,15 @@ for (const [w, tall] of SIZES) {
   ok(far.y > 0 && far.y <= tall * 0.27, `the horizon at ${w}x${tall}: ${((far.y / tall) * 100).toFixed(1)}% down the play area`);
 }
 
-ok(ends.every((s) => s.finishTick > 0 && racingOutcome(s).result === "win"), "crossing the line is the win on every circuit");
-const short = { ...last!, finishTick: 0, s: Math.floor(last!.s / 2) } as RacingState;
-const cause = () => {
-  const o = racingOutcome(short);
-  return o.result === "loss" ? o.cause : "win";
+ok(ends.every((s) => s.finishTick > 0 && racingOutcome(s)?.result === "win"), "crossing the line is the win on every circuit");
+const short = { ...last!, finishTick: 0, contacts: 0, s: Math.floor(last!.s / 2) } as RacingState;
+const cause = (s: RacingState) => {
+  const o = racingOutcome(s);
+  return o?.result === "loss" ? o.cause : (o?.result ?? "none");
 };
-setRacingGhosts(null);
-ok(cause() === "clock", `out of time alone reads as ${cause()}`);
-setRacingGhosts([{ name: "A", colour: "white", s: short.s - 5000, x: 0 }]);
-ok(cause() === "clock", `out of time with a car behind reads as ${cause()}`);
-setRacingGhosts([{ name: "A", colour: "white", s: short.s + 5000, x: 0 }]);
-ok(cause() === "overtaken", `out of time with a car ahead reads as ${cause()}`);
-setRacingGhosts(null);
+ok(cause(short) === "clock", `out of time on a clean run reads as ${cause(short)}`);
+ok(cause({ ...short, contacts: 1 }) === "overtaken", `out of time after leaving the road reads as ${cause({ ...short, contacts: 1 })}`);
+ok(cause({ ...short, rev: 5 }) === "none" && cause({ ...ends[0]!, rev: 5 }) === "none", "a deal older than racingRev 6 keeps its own end");
 const ms = [{ result: "win" } as const, ...["clock", "overtaken"].map((k) => ({ result: "loss", cause: k }) as const)].map((o) => finishLength(racingRoundEnd.finishMs, o));
 ok(ms.every((x) => x >= ROUND_END_FINISH_MIN_MS && x <= ROUND_END_FINISH_MAX_MS), `finish lengths ${ms.join(", ")} ms`);
 let forward = true;
@@ -90,5 +98,7 @@ for (const win of [true, false]) for (let t = 0, was = short.s; t < 3.4; t += 0.
   was = e.s;
 }
 ok(forward && end6Pose(short, false, 3).speed === 0, "the finishes only roll forward, and a loss ends at a stand");
+const over = end6Pose(short, true, 3.4), before = end6Pose(short, true, 3.3);
+ok(Math.abs((over.s - short.s) * S_M - RACING6_OVER_M) < 0.05 && (over.s - before.s) * S_M < 0.01, `a win draws to a hold ${((over.s - short.s) * S_M).toFixed(1)} m over the line`);
 console.log(failures ? `racing-looks-check: FAIL (${failures})` : "racing-looks-check: all PASS");
 process.exit(failures ? 1 : 0);

@@ -1,5 +1,7 @@
 /* Apex's trackside boards: the signed picture's own colours and sizes. */
 .apex-box {
+  /* Signed a little below the middle. */
+  margin-top: 20px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -127,6 +129,14 @@
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
+/* A stored fact in words, where a figure would stand. */
+.apex-box-part > b[data-words] {
+  font-size: 15px;
+  font-style: normal;
+  letter-spacing: 0;
+  text-align: center;
+  text-wrap: balance;
+}
 .apex-box-part > span {
   flex: 1;
   min-width: 0;
@@ -164,7 +174,10 @@
   background: #e8ff4a; /* design-lint-ignore: game art (board button) */
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
   color: #0f1318; /* design-lint-ignore: game art (board button) */
-  font: 800 15px/1 Archivo, system-ui, sans-serif;
+  font-family: Archivo, system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
   font-stretch: 115%;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -203,5 +216,11 @@
 @media (prefers-reduced-motion: reduce) {
   .apex-box * {
     animation: none;
+  }
+}
+/* The signed picture's size on a narrow phone: the same screen, 5% smaller. */
+@media (max-width: 380px) {
+  .apex-box {
+    zoom: 0.95;
   }
 }

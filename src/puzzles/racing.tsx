@@ -50,6 +50,7 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import { racingSounds } from "@/lib/fx/racingSounds";
 import { preloadSportsSprites, sportsSprite, sportsSpritesVersion } from "@/lib/arcade/sportsSprites";
 import { RACING_CAR_SPRITE_NAMES } from "@/lib/arcade/racingCar.renderer";
+import { loadRacingFlat } from "@/lib/arcade/racing6Flat.renderer";
 
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { racingOutcome, type RacingLossCause } from "@/lib/arcade/racing6End";
@@ -187,7 +188,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
   const ghosts = useRaceGhosts();
   // The rendered car's images (every yaw, braking and the paint masks), asked for before the lights go out.
-  useEffect(() => preloadSportsSprites("racing", RACING_CAR_SPRITE_NAMES), []);
+  useEffect(() => {
+    if (v6 && data) loadRacingFlat(data.seed);
+    // The older car's, for the older deals and the Neon Night's own view.
+    if (!v6 || look.world) preloadSportsSprites("racing", RACING_CAR_SPRITE_NAMES);
+  }, [v6, data, look]);
   // Stage 3 PR 4: a rated match against a recorded run adds the run's own car as a ghost called "Ghost" (its track from the
   // server, ghosts.ts), redrawn with the live ghosts as it moves. Nothing in any other room or in practice.
   useEffect(() => {
@@ -212,6 +217,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const inner = racingSounds();
       return {
         frame: (state: RacingState, running: boolean) => {
+          if (import.meta.env?.DEV && typeof window !== "undefined") (window as unknown as { __DUELZ_RACING_STATE__?: RacingState }).__DUELZ_RACING_STATE__ = state;
           if (running) publishRaceGhost(state.s, state.x);
           if (state.rev >= RACING_REV_6) {
             const next: PushLook = state.pushAt ? "used" : running && racingPushReady(state) ? "pulse" : "ready";
@@ -332,7 +338,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         // racingRev 6: the signed finish's own length, in either view.
         if (s.rev >= RACING_REV_6) {
           const o = racingOutcome(s);
-          return o.result === "win" ? RACING6_FINISH_MS.win : RACING6_FINISH_MS[o.cause as RacingLossCause];
+          return RACING6_FINISH_MS[o?.result === "loss" ? (o.cause as RacingLossCause) : "win"];
         }
         const hold = racingFinishHoldMs(s);
         return racingSteerLive().view3d ? Math.max(hold, racing3dHoldMs(s)) : hold;
