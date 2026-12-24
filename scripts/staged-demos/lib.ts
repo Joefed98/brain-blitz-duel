@@ -60,10 +60,15 @@ export const digestOf = (puzzle: unknown): string => createHash("sha256").update
 
 /** The intro example as the dev server deals it (Gridlock's is the bank table's first row, as pattern-demos-serve loads it). */
 export function stagedExample(game: PuzzleType): PuzzleData {
+  // Nucleus: the server deals the generator's own (practiceGenerateFn), the shots' example is an older one.
+  if (game === "wordsmith") return withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle("wordsmith", { unblockRow: null } as never)) as PuzzleData;
   if (game !== "unblock") return exampleFor(game);
   const [layout, min, solution] = UNBLOCK_BANK[0]!.split("|");
   return withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle("unblock", { unblockRow: { layout: layout!, min_moves: Number(min), solution: solution! } as never })) as PuzzleData;
 }
+
+/** The puzzles whose board moves, deals or runs out by itself. */
+const TIMED: ReadonlySet<string> = new Set(["numhunt", "sprint", "truecolours", "snap", "chain", "cups", "blockparty", "wordthief", "bomb", "balltrack", "pairmatch", "commonground", "gravity"]);
 
 /** A point on the page, px. */
 export type Pt = [number, number];
@@ -119,7 +124,7 @@ const PAGE_SIDE = `(async ({ engine }) => {
     sd.encode = mod.encodeInputEvents;
     mod.holdInputsTo({ event: (e, log) => { sd.log = log; return true; }, tap: (t, log) => { sd.taps = log; return true; } });
   }
-  sd.now = () => (engine ? (sd.state()?.tick ?? 0) * (1000 / 60) : performance.now());
+  sd.now = () => (engine ? (sd.state()?.tick ?? 0) * (1000 / 60) : (sd.clock ?? performance.now()));
   const note = (kind) => (e) => {
     if (!e.isTrusted || !e.isPrimary) return;
     const r = region.getBoundingClientRect();
@@ -318,6 +323,14 @@ export class Driver {
     this.busy();
     if (this.engine) return this.step(Math.max(1, Math.round(ms / TICK_MS)));
     await this.page.waitForTimeout(ms);
+    if (!this.timed) await this.page.evaluate((by) => void ((window as Loose).__sd.clock = ((window as Loose).__sd.clock ?? performance.now()) + by), ms);
+  }
+  /**
+   * Whether the board runs on time, so its touches are stamped with the real clock. Any other puzzle's are stamped with the
+   * waits its script asks for: a busy machine takes longer over them, and the demo plays them at the pace meant.
+   */
+  private get timed(): boolean {
+    return TIMED.has(this.game);
   }
 
   /**
@@ -521,7 +534,7 @@ export class Driver {
     const run = this.runs.length;
     await this.noteCrop();
     await play();
-    if (!this.engine) await this.page.waitForTimeout(30);
+    if (!this.engine) await this.wait(30);
     const end = await this.page.evaluate(() => {
       const sd = (window as Loose).__sd;
       sd.on = false;

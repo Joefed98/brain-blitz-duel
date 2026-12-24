@@ -241,7 +241,10 @@ export function captureStageState(stateKey: string): string {
 
 export function fillStageState(stateKey: string, text: string, each: (value: unknown) => unknown = (v) => v): void {
   const bucket = new Map<string, unknown>();
-  for (const [name, value] of Object.entries(JSON.parse(text) as Record<string, unknown>)) bucket.set(name, each(decodeValue(value)));
+  for (const [name, value] of Object.entries(JSON.parse(text) as Record<string, unknown>)) {
+    // A value kept under a name that holds the round's own start (Triads' claims) moves with it.
+    bucket.set(name.replace(/\d{13}/g, (ms) => String(each(Number(ms)))), each(decodeValue(value)));
+  }
   buckets.set(stateKey, bucket);
 }
 

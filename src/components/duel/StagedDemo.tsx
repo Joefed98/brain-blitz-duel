@@ -61,6 +61,21 @@ export function StagedDemo({ demo, onReady, onCaption }: { demo: StagedDemoRow; 
   return definition && starts ? <Player Stage={definition.Stage} demo={demo} starts={starts} onReady={onReady} onCaption={onCaption} /> : null;
 }
 
+/**
+ * The server's recorded reply to a word: this clip's next one for that word, else any clip's (a stage that keeps no
+ * replies asks again about the words on its board after a cut), else this clip's next (a path's word is not its own).
+ */
+function replyFor(log: StagedDemoLog, clip: StagedDemoLog["clips"][number], word: string, used: { words: number }): DemoVerdict | undefined {
+  const same = (v: DemoVerdict) => Boolean(word) && v.word?.toLowerCase() === word.toLowerCase();
+  const list = clip.verdicts ?? [];
+  const next = list.findIndex((v, i) => i >= used.words && same(v));
+  if (next >= 0) {
+    used.words = next + 1;
+    return list[next];
+  }
+  return list.find(same) ?? log.clips.flatMap((c) => c.verdicts ?? []).find(same) ?? list[used.words++];
+}
+
 type Feed = { events: Map<number, ArcadeInputEvent>; taps: Set<number> };
 /** One per clip: what its stage starts from. Null for a puzzle's clip (its own kept inputs). */
 type ClipStart = { feed: Feed; state: unknown; tick: number } | null;
@@ -131,7 +146,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
   const [turn, setTurn] = useState(() => ({ id: 1, clip: 0, start: Date.now(), mount: 1 }));
   const [now, setNow] = useState(() => Date.now());
   const clip = log.clips[turn.clip]!;
-  const stateKey = `intro-demo-${puzzle.type}-${engine ? "run" : turn.mount}`;
+  const stateKey = `intro-demo-staged-${puzzle.type}-${engine ? "run" : turn.mount}`;
   const filled = useRef("");
   if (!engine && filled.current !== stateKey) {
     filled.current = stateKey;
@@ -346,7 +361,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       locked={false}
       onSubmit={() => undefined}
       checkWord={(word) => {
-        const v: DemoVerdict | undefined = clip.verdicts?.[replies.current.words++];
+        const v = replyFor(log, clip, word, replies.current);
         return Promise.resolve({ ...(v ?? { valid: false }), points: v?.points ?? 0, word: v?.word ?? word });
       }}
       checkMoves={() => Promise.resolve(JSON.parse(clip.moves?.[replies.current.moves++] ?? "null") as never)}

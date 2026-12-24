@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 /** The recorder's built app (staged-demos-serve.ts), and its server functions' names by their ids. */
-export const APP_DIR = join(tmpdir(), "staged-demos-app");
+export const APP_DIR = process.env["STAGED_APP"] ?? join(tmpdir(), "staged-demos-app");
 export const FN_NAMES = join(APP_DIR, "server-functions.json");
 
 const MODULES = {
