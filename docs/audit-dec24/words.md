@@ -177,10 +177,30 @@ This is layout, so nothing here was changed.
 | Screen | Size | Where |
 |---|---|---|
 | Kakuro’s small boards: clues, digits, pencil marks | 7 to 9 px at the smallest | `src/polish-layout/number-kakuro.css:35`, `:78`, `src/polish-logic/kakuro.css:41`, `:75`, `:84` |
-| Chroma Lines answer strip: tick and "!" | 9 px | `src/polish-pattern/flow.css:158` |
+| Chroma Lines answer strip: tick and "!" | 9 px | `src/polish-pattern/flow.css:167` |
 | Don't Break the Chain: milestone plus | 9 px | `src/polish-speed/depth-chain-pair.css:38` |
 | Tab icon badge | 8.5 drawing units | `src/components/app/TabIcons.tsx:77` |
 | Checkout board numbers | 6.2 drawing units | `src/puzzles/checkout.tsx:333` |
+
+## Check lines that quoted old words
+
+Each only follows the new words. No limit, count or assertion was removed.
+
+| Check | Before | After |
+|---|---|---|
+| `scripts/swerve4-check.ts` | `/tap Lance/.test(how)` | `/tap the blue button/.test(how)` |
+| `scripts/skyline-pairs-check.ts` | `help.includes("NEXT")` | `help.includes("Next floors")` |
+| `scripts/pattern-overhaul-unblock-check.ts` | `/unblock: "Slide the gold car out"/` | `/unblock: "Get every glowing car to its gate"/` |
+| `scripts/trio-check.ts` | `/Wrong claims/` | `/Wrong picks/` |
+| `scripts/roundabout-play-check.ts` | `/how many unsolved words it crosses/` | `/which letters it has/` |
+| `scripts/number-word-review-fixes-check.ts`, Counterweight | `/notch/i`, message "names the notches" | `/\bhole\b/i`, message "names the holes" |
+| the same, Counterweight, message only | "the help says notches, not peg" | "the help says holes, not peg" |
+| the same, Interlock | `/After Done/` and `/flash red/`, message "bad runs flash red after Done" | `/only after Done/` and `/turns coral/`, message "bad runs turn coral, on Expert only after Done" |
+| the same, Lookout | `/turns gold on the grid/` | `/coloured band on the grid/` |
+| `scripts/gemstone-standard-check.ts` and `scripts/gemstone-rev12-check.ts`, Goals | "all of it at (Normal's count) goals, up to" | "all of it at (Normal's count) goals, or (Hard's count) on Hard and Expert, up to" |
+| the same two, Refills | "all of it at (Normal's count) gems, up to" | "all of it at (Easy's) gems on Easy, (Normal's) on Normal, (Hard's) on Hard and (Expert's) on Expert, up to" |
+
+`scripts/cards-level-text.ts` also changed, but it is where the Mahjong and Free Cell level lines are written, not a check.
 
 ## Bugs found on the way (not words, not changed)
 
