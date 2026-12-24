@@ -668,7 +668,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
       <RevealStats
         game="pairmatch"
         items={[
-          { id: "pairs", label: "Pairs", value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
+          { id: "pairs", label: "Pairs", long: play !== null && pairsOf(puzzle) >= 10, value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
           { id: "flips", label: "Flips", value: replay.flips },
           play ? { id: "mismatches", label: "Mismatches", value: mismatches } : null,
           play ? { id: "memory", label: "Memory mistakes", minLabelPx: 11, value: memoryMistakes, tone: memoryMistakes === 0 ? "good" : undefined } : null,
