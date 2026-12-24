@@ -310,10 +310,13 @@ export function FitHeight({
   height,
   grow = false,
   maxScale = 1,
+  pictures = false,
   children,
 }: {
   height: number;
   grow?: boolean;
+  /** Count a box drawn with a gradient or a picture as drawn too (the TV intro's example: its frame was cut at the sides). */
+  pictures?: boolean;
   /** How far the board may be scaled up: 1 on a phone (never up); the room TV, read from a sofa, fills its panel. */
   maxScale?: number;
   children: ReactNode;
@@ -342,6 +345,7 @@ export function FitHeight({
           el.children.length === 0 ||
           style.backgroundColor !== "rgba(0, 0, 0, 0)" ||
           style.borderTopWidth !== "0px" ||
+          (pictures && style.backgroundImage !== "none") ||
           el.tagName === "svg" ||
           el.tagName === "CANVAS";
         if (!painted) continue;
@@ -406,7 +410,7 @@ export function FitHeight({
       observer?.disconnect();
       mutations?.disconnect();
     };
-  }, [height, grow, maxScale]);
+  }, [height, grow, maxScale, pictures]);
   return (
     // w-full: inside the time-lapse's centred flex column a box with only an absolute child has no
     // width of its own, so it measured 0 and every board was scaled to nothing (fixed 23 Oct 2026).

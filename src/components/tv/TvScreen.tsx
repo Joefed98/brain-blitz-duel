@@ -228,14 +228,17 @@ function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: Tv
           <span className="tv-wordmark">
             <AppWordmark still />
           </span>
-          <span data-tv-context className="tv-context">
-            {context}
-          </span>
           {lost ? (
+            // In the round's own place: beside it, it squeezed the round into a column of letters.
             <span data-tv-lost="" role="status" className="tv-lost">
               {TV_LOST_LINE}
             </span>
-          ) : playing && (view.phase === "puzzle" || view.phase === "reveal") ? (
+          ) : (
+            <span data-tv-context className="tv-context">
+              {context}
+            </span>
+          )}
+          {!lost && playing && (view.phase === "puzzle" || view.phase === "reveal") ? (
             <LiveTag />
           ) : null}
         </div>

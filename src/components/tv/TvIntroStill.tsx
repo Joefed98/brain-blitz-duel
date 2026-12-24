@@ -10,9 +10,9 @@ const STILL_MAX_SCALE = 3.6;
 export function TvIntroStill({ type, hidden }: { type: PuzzleType; hidden?: boolean }) {
   return (
     <div className="tv-intro-still-in" style={hidden ? { visibility: "hidden" } : undefined}>
-      <FitHeight height={STILL_PX} maxScale={STILL_MAX_SCALE}>
+      <FitHeight height={STILL_PX} maxScale={STILL_MAX_SCALE} pictures>
         {/* Its own box: FitHeight measures again when something changes inside its child, and the still's code may come later. */}
-        <div className="flex w-full flex-col items-center">
+        <div className="w-full">
           <GameIntroExample type={type} />
         </div>
       </FitHeight>
