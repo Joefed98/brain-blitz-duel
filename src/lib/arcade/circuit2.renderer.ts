@@ -652,7 +652,7 @@ function drawTracks(c: Ctx, L: CtLayout, s: CtState, live: ReadonlySet<number>):
       }
       if (laid >= 0 && laid < 18 && !s.ended) glow(c, 0, 0, L.c * 0.6, CYAN, 0.5 * (1 - laid / 18));
       const fuse = used ? clamp01((s.tick - s.spent[i]!) / s.lv.fadeTicks) : 0;
-      if (fuse > 0.72 && Math.floor(s.tick / 6) % 2) c.globalAlpha = 0.45;
+      if (fuse > 0.72 && (reducedMotion() || Math.floor(s.tick / 6) % 2)) c.globalAlpha = 0.45;
       track(c, L, s.grid[i]!, used ? STEEL_USED : laid >= 0 ? STEEL_NEW : STEEL, rot, used ? "used" : laid >= 0 ? "new" : "none");
       c.restore();
     }
@@ -739,7 +739,7 @@ function play(c: Ctx, L: CtLayout, s: CtState, cursor: { x: number; y: number } 
     let old = 0;
     while (old < route.length - 1 && (s.tick - s.spent[ctIndex(route[old]!.x, route[old]!.y)]!) / s.lv.fadeTicks > 0.76) old++;
     const part = s.pulse.p / CT_P_ONE;
-    if (old) liveWire(c, routePoints(L, route.slice(0, old)), Math.floor(s.tick / 5) % 2 ? 0.34 : 0.62, false, low);
+    if (old) liveWire(c, routePoints(L, route.slice(0, old)), reducedMotion() || Math.floor(s.tick / 5) % 2 ? 0.34 : 0.62, false, low);
     liveWire(c, routePoints(L, route.slice(old), part), 1, s.od === 1, low);
     const first = route[0]!;
     if (!ctOnBoard(first.x + CT_DX[first.from]!, first.y + CT_DY[first.from]!)) terminal(c, ...ctPulsePoint(L, first.from | first.to, first.x, first.y, first.from, first.to, 0));
