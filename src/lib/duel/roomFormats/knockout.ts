@@ -3,12 +3,14 @@
  * read in `duels.format_state.knockout` and the rules both sides keep. Room formats are switched off
  * (ROOM_FORMATS_ON), so no live room has a knockout state.
  *
- * After each round the lowest round scores go out (`knockoutOut` in rules.ts: on the line, more time used goes first,
+ * After each round the lowest round scores go out (`knockoutOut` in rules.ts: on the line, a live match's loser goes
+ * first, then more time used,
  * then the room's seed). How many go out is spread so one player is left after the last round (`knockoutDrops`,
  * worked out from the players still in, so a player leaving never strands the room). Out players stay as watchers:
  * results, standings and chat, no rounds. Final places come from the shared ranking (ranking.ts): the later round
  * out first, then that round's score, then the total and the tie-break time.
  */
+import { matchAhead, type LiveVerdict } from "../roundRank";
 import { knockoutDrops } from "./rules";
 
 export interface KnockoutOut {
@@ -73,6 +75,8 @@ export interface KnockoutRow {
   total: number;
   /** Time used this round, ms (the round's clock for no answer): the drop line's tie-break. */
   timeMs: number;
+  /** A live round: how their own match ended, which breaks a tie before the time does. */
+  match?: LiveVerdict | null;
 }
 
 const listOf = (names: string[]) =>
@@ -80,17 +84,29 @@ const listOf = (names: string[]) =>
 
 /**
  * The tie on the drop line, in one sentence, or null: "Sam and Priya were level on 80 points. Sam used less time and
- * stays." When their times are level too, the room's draw (its seed) settled it.
+ * stays." When their times are level too, the room's draw (its seed) settled it. In a live round their own match comes first:
+ * "Sam won their match and stays."
  */
 export function knockoutTieLine(stayed: readonly KnockoutRow[], went: readonly KnockoutRow[]): string | null {
   const lastIn = stayed[stayed.length - 1];
   const firstOut = went[0];
   if (!lastIn || !firstOut || lastIn.score !== firstOut.score) return null;
-  const level = [...stayed.filter((r) => r.score === lastIn.score), ...went.filter((r) => r.score === lastIn.score)];
-  const kept = stayed.filter((r) => r.score === lastIn.score);
-  const byTime = kept.every((k) => went.filter((w) => w.score === lastIn.score).every((w) => k.timeMs < w.timeMs));
+  const points = `${lastIn.score} ${lastIn.score === 1 ? "point" : "points"}`;
+  const split = matchAhead(lastIn.match, firstOut.match) > 0;
+  // Level on the score and, when their matches don't split them, level on those too: what the line itself turned on.
+  const onLine = (r: KnockoutRow) => r.score === lastIn.score && (split || matchAhead(r.match, lastIn.match) === 0);
+  const kept = stayed.filter(onLine);
+  const gone = went.filter(onLine);
+  const level = `${listOf([...kept, ...gone].map((r) => r.name))} were level on ${points}.`;
+  if (split) {
+    const won = lastIn.match === "win";
+    const who = won ? kept : gone;
+    const does = won ? (who.length === 1 ? "stays" : "stay") : who.length === 1 ? "goes out" : "go out";
+    return `${level} ${listOf(who.map((r) => r.name))} ${won ? "won" : "lost"} their ${who.length === 1 ? "match" : "matches"} and ${does}.`;
+  }
+  const byTime = kept.every((k) => gone.every((w) => k.timeMs < w.timeMs));
   const names = listOf(kept.map((r) => r.name));
-  return `${listOf(level.map((r) => r.name))} were level on ${lastIn.score} ${lastIn.score === 1 ? "point" : "points"}. ${
+  return `${level} ${
     byTime ? `${names} used less time and ${kept.length === 1 ? "stays" : "stay"}.` : `The room’s draw kept ${names}.`
   }`;
 }

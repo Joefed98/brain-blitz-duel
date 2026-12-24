@@ -22,7 +22,7 @@ import { RoomPanel } from "@/components/duel/RoomPanel";
 import { SteadyOrPlain } from "@/components/duel/SteadyStage";
 import { GameStage } from "@/components/duel/GameParts";
 import { preloadGame } from "@/lib/duel/gameLoader";
-import { roundTopSlots } from "@/lib/duel/roundRank";
+import { liveVerdict, matchAhead, roundTopSlots } from "@/lib/duel/roundRank";
 import { soundCue } from "@/lib/fx/soundCues";
 import { hostKey, isSeat, seatKey } from "@/lib/duel/seatKey";
 import { useDemoKey } from "@/components/duel/demoKey";
@@ -77,7 +77,7 @@ import { DuelOverall } from "@/components/duel/DuelOverall";
 import { Podium } from "@/components/duel/Podium";
 import { RoomShareButton } from "@/components/share/ShareResultButton";
 import { TimerBar } from "@/components/duel/TimerBar";
-import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly, arcadeTimeLeft } from "@/lib/arcade/clock";
 import { prefersReducedMotion } from "@/lib/motion";
 import {
   loadGameSounds,
@@ -120,6 +120,9 @@ import {
 } from "@/lib/duel/api";
 import { serverNow, toMs } from "@/lib/duel/clock";
 import { clearStageState, persistStageState } from "@/lib/duel/stageState";
+import { useRoundEndSequence } from "@/components/roundEnd/useRoundEndSequence";
+import { noteRoundEnded } from "@/lib/roundEnd/run";
+import type { RoundEndResult } from "@/lib/roundEnd/result";
 import { createRoomSender } from "@/lib/duel/roomSend";
 import { createDraftKeeper } from "@/lib/duel/roomDraft";
 import { roomAwayCloseMs, roomPuzzleCloseMs, roomTimeoutMs } from "@/lib/duel/roomClose";
@@ -537,9 +540,10 @@ function DuelScreen() {
 
   // One pip per finished round: who took it.
   const outcomes = Array.from({ length: scoredThrough }, (_, i) => {
-    const mine = resultFor(results, mySlot, i + 1)?.score ?? 0;
-    const theirs = resultFor(results, opponentSlot, i + 1)?.score ?? 0;
-    return mine > theirs ? ("win" as const) : mine < theirs ? ("loss" as const) : ("draw" as const);
+    const [mine, theirs] = [resultFor(results, mySlot, i + 1), resultFor(results, opponentSlot, i + 1)];
+    // Level on the score, a live round goes to its match's winner.
+    const lead = (mine?.score ?? 0) - (theirs?.score ?? 0) || matchAhead(liveVerdict(mine?.extra), liveVerdict(theirs?.extra));
+    return lead > 0 ? ("win" as const) : lead < 0 ? ("loss" as const) : ("draw" as const);
   });
 
   // A knockout room (stage 9 PR 4): players knocked out watch; the room never waits for them.
@@ -751,6 +755,28 @@ function DuelScreen() {
   // the solve or run's end; then it dims as before.
   // The hold is on the phone's own clock (the beat's), re-checked on every tick.
   const holdUntil = useSignatureHold(duel && myResult ? `${duel.id}-${round}` : null, signatureVerdict);
+  // A game with its own finish (components/roundEnd/): that, its performance box, then the reveal, inside the time the
+  // phases already have. Every other game gets nothing here.
+  const roundEndResult = useMemo<RoundEndResult | null>(
+    () =>
+      myResult
+        ? { correct: !!myResult.is_correct, score: myResult.score, msRemaining: myResult.ms_remaining, answer: myResult.answer ?? "", extra: (myResult.extra as Record<string, unknown> | null) ?? null, correctCount: myResult.correct_count, errors: myResult.errors, reactionAvgMs: myResult.reaction_avg_ms }
+        : null,
+    [myResult],
+  );
+  const roundEnd = useRoundEndSequence({
+    key: duel?.status === "in_progress" && !meOut && (phase === "puzzle" || phase === "reveal") ? stateKey : null,
+    puzzle,
+    answered: currentReveal?.puzzle,
+    playing: phase === "puzzle" && !myResult,
+    result: roundEndResult,
+    msLeft: runMs !== null ? arcadeTimeLeft(runMs) : msRemaining,
+    revealLeftMs: phase === "reveal" && phaseStart !== null ? phaseStart + roomRevealMs(currentReveal?.puzzle ?? puzzle) - now : null,
+  });
+  // The play screen as it stood, while its finish or box runs on into the reveal phase.
+  const lastPlay = useRef<{ key: string; startedAt: number; runMs: number | null } | null>(null);
+  if (puzzleStart !== null) lastPlay.current = { key: stateKey, startedAt: puzzleStart, runMs };
+  const play = lastPlay.current?.key === stateKey ? lastPlay.current : null;
   const boardHeld = holdUntil !== null && Date.now() < holdUntil;
 
   // Timer ran out without a submission: send the round's draft (the partial answer practice grades
@@ -768,6 +794,7 @@ function DuelScreen() {
     // Stage 12's shared finish: "At the buzzer" over the board (never once the room has moved on to the reveal).
     if (phase === "puzzle") playTimeoutFinish(puzzle.type, drafts.current(stateKey), key, { sequence: false });
     noteSignatureSubmit(puzzle.type);
+    noteRoundEnded(puzzle.type, { answer: drafts.current(stateKey), by: "clock" });
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1026,6 +1053,7 @@ function DuelScreen() {
     const sent = `${room.id}-${roundNumber}`;
     if (sender.claimed(sent)) return;
     noteSignatureSubmit(current.type);
+    noteRoundEnded(current.type, { answer, by: "submit" });
     unlockAudio();
     playLock();
     // Kept as the round's draft too, so a reload before it lands still has it.
@@ -1658,7 +1686,7 @@ function DuelScreen() {
     );
   }
 
-  if (phase === "reveal" && puzzle) {
+  if (phase === "reveal" && puzzle && !roundEnd.holding) {
     return withPanel(
       <PhoneShell constrained gameScreen reveal gameType={puzzle?.type}>
         <AnswerReveal
@@ -1876,6 +1904,7 @@ function DuelScreen() {
                   score: r?.score ?? 0,
                   total: totalScore(results.filter((x) => x.round_number <= round), p.player_slot),
                   timeMs: r ? Math.max(0, limit - r.ms_remaining) : limit,
+                  match: liveVerdict(r?.extra),
                 };
               })}
             outThisRound={knockout.out.filter((o) => o.round === round).map((o) => o.slot)}
@@ -1975,11 +2004,11 @@ function DuelScreen() {
         timer={
           showTimer ? (
             <TimerBar
-              msRemaining={myResult ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
-              totalMs={runMs ?? timeLimitMs}
+              msRemaining={roundEnd.clockMs !== null ? roundEnd.clockMs : myResult || phase === "reveal" ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
+              totalMs={play?.runMs ?? timeLimitMs}
               endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (!!myResult && myResult.ms_remaining > 250)}
               runOver={runMs !== null && arcadeEndedEarly(runMs)}
-              active={clockActive && !myResult}
+              active={clockActive && !myResult && !roundEnd.clockMs}
             />
           ) : undefined
         }
@@ -1990,11 +2019,13 @@ function DuelScreen() {
         }
         locked={!!myResult}
         held={boardHeld}
+        finishing={roundEnd.holding}
         overlay={
           <>
             {puzzle && (
               <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} />
             )}
+            {roundEnd.holding ? null : <>
             {myResult && !boardHeld && (finishedWatching ? (
               // Stage 3 PR 5: the live standings over the locked, dimmed board (the board keeps its size and its stamp).
               // Over the phone's status panel too (z-index 2, game-fx.css), so one screen shows.
@@ -2046,6 +2077,8 @@ function DuelScreen() {
                 </span>
               </div>
             ))}
+            </>}
+            {roundEnd.layer}
           </>
         }
       >
@@ -2057,7 +2090,7 @@ function DuelScreen() {
             key={stateKey}
             stateKey={stateKey}
             puzzle={puzzle}
-            phaseStartedAt={puzzleStart ?? now}
+            phaseStartedAt={puzzleStart ?? play?.startedAt ?? now}
             now={now}
             locked={!!myResult}
             onSubmit={handleSubmit}

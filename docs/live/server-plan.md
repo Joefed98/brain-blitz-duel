@@ -183,12 +183,22 @@ seconds for an hour until the app answers. The app then:
 3. writes both players' rows in one insert, so there are always two or none. A second call finds them there and changes nothing;
 4. moves the room to its reveal, as when everybody has answered. A void match writes no rows and moves the room on.
 
-**The two rows** hold the same record in `answer`. `score` is that seat's own, and `extra.live` holds the match's result, the
+**The two rows** hold the same record in `answer`. `score` is that seat's (see "The scores"), and `extra.live` holds the match's result, the
 seats and the setup: with the stored puzzle, all a replay needs.
 
 **The winner.** For a live round the match decides who won it: the round's place, position points, a ranked game won, a draft or
-tournament game won, and the rating. The scores still add up as scores, so in a **Total score** room a player who leaves while ahead keeps
-their points, though the other wins the match. Every other round ranks exactly as before (`src/lib/duel/roundRank.ts`).
+tournament game won, and the rating. Every other round ranks exactly as before (`src/lib/duel/roundRank.ts`).
+
+**The scores** (Joe, 24 December). The match's winner is stored with the higher of the two scores and the loser with the lower,
+in every live game (`liveScores` in `field/round.ts`). So in every scoring mode the winner never has fewer points. It matters when
+a player leaves while ahead, in Blockzone when the player with more points goes out first, and in Cue Ball when the leader
+loses on the black. A draw changes nothing. The record and `extra.live.points` stay as played, and `game.score(live, seat)` is
+what a player scored themselves, so the result screen can say why the numbers moved.
+
+**Level scores.** Knockout rooms and ranked groups place a round by its scores. When those are level the match breaks the tie
+(`matchAhead` in `roundRank.ts`): a winner is ahead of a draw or a player without a match, and those are ahead of a loser. After
+that each has its old rule, time and then the room's draw in a knockout, a shared place in a group. In a Total score room level
+scores stay level.
 
 **A phone can't answer a live round.** The app refuses it, so nothing a phone sends can take the place of the match.
 
@@ -269,6 +279,8 @@ The call that stores a match (step 3) is built and off. **What a live game still
 - the deal: a room, practice or ranked format that deals the stamp;
 - the screens: the wait, the match, a player away, the reveal, and a replay that plays a live record. Today's reveal and
   replay read a Rally answer as a solo log, so they need the live case;
+  the reveal also says why when the winner was given the higher score;
+- making a challenge from a round's result: a live round must be refused, since nobody can play a match alone;
 - who meets whom in a room of more than two, and tickets for the others to watch;
 - the room's own rules for a quiet player: today's would mark a no-show as quiet, which is right, but it hasn't been tried;
 - tries on two real phones, then on Cloudflare itself.
@@ -331,7 +343,8 @@ nothing in them. Things to know:
 - `init(seed, setup)`: `setup` has the level and whether this is a **decider**. Level at the end of a decider must play on until
   the next point. `runTicks` includes that time.
 - `standing(state)` is the match: the points, and who is ahead. Points may go down if your rules say so (a foul). Every change of points is stored before anyone hears of it.
-- `score(result, seat)` is the round's score, a whole number from 0 to 200. The match decides the winner, not the score.
+- `score(result, seat)` is what a seat scored, a whole number from 0 to 200. The match decides the winner, not the score, and the
+  framework gives the winner the higher of the two. You need no code for that.
 - `sums(state)` lists every number that decides play. Leave one out and two copies can drift apart unseen.
 - Seats are 0 and 1. If the ends of the field differ, prove the turned match is the same match, as `live-rally-check` does.
 - Leaving, no-shows, restarts and watching are not yours to handle.
