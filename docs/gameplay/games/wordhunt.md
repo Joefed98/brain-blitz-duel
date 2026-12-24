@@ -49,6 +49,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Trial** · 150 at the verified word-value target, up to 30 for time to first reach it and up to 20 for distinct tiles lit. On Normal, give all 20 at 27 of 36 tiles (75%) and scale proportionally below 27. At 36 show a flourish only. Words earn value and coverage together. Repeats and cancelled traces earn neither.
 
+**Trial** · All 20 coverage points need 27 of 36 tiles on Easy, 25 on Hard and 24 on Expert.
+
 ## At time or failure
 
 **Agreed** · Use word value against target if short. Once qualified, retain completion and time and count coverage up to the buzzer.

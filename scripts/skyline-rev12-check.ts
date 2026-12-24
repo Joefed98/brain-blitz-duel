@@ -37,6 +37,7 @@ import {
   SKYLINE_REV_LIVES,
   SKYLINE_STD_SPEC_V11,
   SKYLINE_STD_SPEC_V12,
+  SKYLINE_REV_PAIRS, SKYLINE_STD_SPEC_V15, SKYLINE_V15_BAND_CURVE,
   SKYLINE_STD_SPEC_V13, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
   SKYLINE_V12_BAND_CURVE,
   SKYLINE_V12_FLOORS_FULL_AT,
@@ -50,7 +51,8 @@ import {
   type SkylineState,
 } from "../src/lib/arcade/skyline";
 import { stdScore } from "../src/lib/arcade/arcadeStandard";
-import { LIVE_BANDS, liveStdHelp } from "../src/lib/arcade/liveBands";
+import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { replaySkylineRun } from "../src/lib/duel/skyline";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
@@ -64,9 +66,11 @@ import { dealAt } from "./level-tune";
 import { SKYLINE_REV12_LEGACY, skylineFinalCheckpoint, stableExtra, type SkylineLegacyFixture } from "./skyline-rev12-legacy-record";
 import { skylineProofRun } from "./skyline-ladder-deal";
 import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 
 // The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
 pinSkylinePrePairs(true);
+setDealPin("skylinePreGold", true); // skylineRev 14 (gold blocks without Overcharge): skylineRev 13 is the deal before it
 
 let failures = 0;
 let passes = 0;
@@ -227,10 +231,10 @@ const normalRuns = fixture.runs.filter((r) => r.level === "normal");
   const how = (key: string) => SKYLINE_STD_SPEC_V12.parts.find((p) => p.key === key)!.how ?? "";
   ok(how("core").includes("45 floors") && how("perfects").includes("24 perfect drops") && how("streak").includes("5 in a row") && how("gold").includes("2 of the 5 gold blocks"), "the parts' words say 45 floors, 24 perfect drops, 5 in a row and 2 of the 5 gold blocks");
   ok(!/61|\b30\b/.test(how("core") + how("perfects")), "never 61 (or the first cut's 30)");
-  ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 1 && LIVE_BANDS.skyline.curve === SKYLINE_V12_BAND_CURVE && (LIVE_BANDS.skyline as { std?: unknown }).std === SKYLINE_STD_SPEC_V13, "LIVE_BANDS lists skylineRev 13, skylineRev 12's curve and skylineRev 13's spec"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+  ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_PAIRS && LIVE_BANDS.skyline.curve === SKYLINE_V15_BAND_CURVE && (LIVE_BANDS.skyline as { std?: unknown }).std === SKYLINE_STD_SPEC_V15, "LIVE_BANDS lists skylineRev 15 with its own curve and spec"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
   ok(JSON.stringify(SKYLINE_V12_BAND_CURVE).includes("45") && JSON.stringify(SKYLINE_V12_BAND_CURVE).includes("140"), "the live curve ends at 140 on 45 floors");
-  ok(ARCADE_STANDARD.skyline.spec === SKYLINE_STD_SPEC_V13, "the standard's spec is the dealt stamp's, skylineRev 13's"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-  const help = liveStdHelp("skyline");
+  ok(ARCADE_STANDARD.skyline.spec === SKYLINE_STD_SPEC_V15, "the standard's spec is the dealt stamp's, skylineRev 15's"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+  const help = stdHelp(SKYLINE_STD_SPEC_V13);
   ok(help.includes("45 floors") && help.includes("24 perfect drops") && help.includes("5 in a row") && help.includes("of the 5 gold blocks") && !help.includes("61"), `the "?" help says 45, 24, 5 and 2 (${help.slice(0, 160)}…)`);
 }
 
@@ -248,7 +252,7 @@ const normalRuns = fixture.runs.filter((r) => r.level === "normal");
 }
 
 /* 7. Practice bests start fresh. */
-ok(/skylineRev=13\b/.test(PRACTICE_STAMPS["skyline"] ?? ""), `PRACTICE_STAMPS reads skylineRev=13, the dealt stamp (${PRACTICE_STAMPS["skyline"]})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+ok(/skylineRev=15\b/.test(PRACTICE_STAMPS["skyline"] ?? ""), `PRACTICE_STAMPS reads skylineRev=15, the dealt stamp (${PRACTICE_STAMPS["skyline"]})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 
 console.log(`skyline-rev12-check: ${passes} passed, ${failures} failed`);
 if (failures > 0) {

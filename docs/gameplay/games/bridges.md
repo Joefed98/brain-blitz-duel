@@ -18,7 +18,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Network** — Keep the [existing bridge rules](https://github.com/Joefed98/brain-blitz-duel/blob/8b4fba8aa63985c8c986169c7b3a31e3671ec3ab/src/lib/duel/bridges.ts). Connect to the nearest island in the same row or column. No diagonal bridges, passing through islands or crossing other bridges. A pair can carry one or two bridges. Each bridge counts towards both islands. Meeting every number still requires a connected network to win.
 
-**Agreed** · **Feedback** — Keep the numbered brass islands, blue water and wooden bridges. Count down the connections left on each island and show a gold tick when the number is satisfied. Cars travel across the completed network on a win.
+**Agreed** · **Feedback** — Keep the numbered brass islands, blue water and wooden bridges. Count down the connections left on each island. A finished island turns green and shows its own number, with no tick; one with too many turns coral. Cars travel across the completed network on a win.
 
 ## Cut
 
@@ -58,7 +58,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | Status | Component | Maximum | Rule |
 |---|---|---:|---|
 | **Agreed** | Completion | 150 | All islands connected, with every number and reef total satisfied. |
-| **Agreed** | Speed | 30 | Reward an earlier finish. Validate the existing **Trial** 45-second full-speed target against the new boards. |
+| **Agreed** | Speed | 30 | Reward an earlier finish. Full speed within **Trial** 45 seconds on Easy and Normal, 51 on Hard and 83 on Expert. |
 | **Agreed** | Accuracy | 20 | Deduct 5 for each distinct incorrect bridge built, down to zero. A refused placement costs time only. |
 | **Agreed** | **Total** | **200** | Solve within the full speed target with no incorrect bridges built. |
 

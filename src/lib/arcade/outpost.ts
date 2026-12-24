@@ -544,11 +544,16 @@ export function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent |
   if (s.wv < N && s.tick >= s.nextAt) startWave(false);
 
   // ---- orbs leave their gates (when the gate is clear) ----
+  // every orb on the road this tick (an orb only joins here; laneCap skips one that has since gone), so the lane rule
+  // looks at those alone and not at every orb of every wave
+  const road: number[] = [];
+  for (let i = 0; i < deal.orbs.length; i++) if (s.st[i] === 1) road.push(i);
   for (let i = 0; i < deal.orbs.length; i++) {
     if (s.st[i] !== 0) continue;
     const o = deal.orbs[i]!;
-    if (o.wave < s.wv && s.tick >= s.wStart[o.wave]! + o.at && laneCap(deal, s, mp, i, 0) >= 0) {
+    if (o.wave < s.wv && s.tick >= s.wStart[o.wave]! + o.at && laneCap(deal, s, mp, road, i, 0) >= 0) {
       s.st[i] = 1;
+      road.push(i);
       s.d[i] = 0;
     }
   }
@@ -661,10 +666,10 @@ export function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent |
     // never closer than OP_ORB_GAP to an orb ahead in a lane it shares (laneCap): it stops at the exact gap
     const want = s.d[i]! + paceOf(deal, s, i, mp);
     const dNow = s.d[i]! >> 4;
-    const cap = laneCap(deal, s, mp, i, dNow);
+    const cap = laneCap(deal, s, mp, road, i, dNow);
     const to = Math.max(s.d[i]!, Math.min(want, cap * 16));
     // the step is taken only if, where it lands, no orb ahead in a lane stands within the gap straight across
-    if (to > s.d[i]! && laneCap(deal, s, mp, i, dNow, to >> 4) >= to >> 4) s.d[i] = to;
+    if (to > s.d[i]! && laneCap(deal, s, mp, road, i, dNow, to >> 4) >= to >> 4) s.d[i] = to;
     if (s.d[i]! >> 4 >= mp.paths[deal.orbs[i]!.path]!.len) {
       s.st[i] = 3;
       s.gone[i] = s.tick;
@@ -724,6 +729,34 @@ function opLanes(mp: OpMap): OpLanes {
 }
 
 /**
+ * Where an orb stands and the eight points over the next two gaps of its road, kept from the last time laneCap asked for
+ * the same path and distance (a pure function of the two: opPathAt's own points, only not worked out again for every orb
+ * behind, twice a tick). An orb's slot is [x, y] times nine; the eight ahead are filled when first needed.
+ */
+const LANE_POINTS = 9;
+const laneAt: { path: OpPath | null; d: number; ahead: boolean; xy: Int32Array }[] = [];
+function lanePoints(i: number, path: OpPath, d: number, ahead: boolean): Int32Array {
+  const e = (laneAt[i] ??= { path: null, d: -1, ahead: false, xy: new Int32Array(LANE_POINTS * 2) });
+  if (e.path !== path || e.d !== d) {
+    const p = opPathAt(path, d);
+    e.xy[0] = p[0];
+    e.xy[1] = p[1];
+    e.path = path;
+    e.d = d;
+    e.ahead = false;
+  }
+  if (ahead && !e.ahead) {
+    for (let k = 1; k < LANE_POINTS; k++) {
+      const p = opPathAt(path, d + ((k * OP_ORB_GAP) >> 2));
+      e.xy[k * 2] = p[0];
+      e.xy[k * 2 + 1] = p[1];
+    }
+    e.ahead = true;
+  }
+  return e.xy;
+}
+
+/**
  * The furthest (units) orb `j` may stand along its path if it stood at `dj`: OP_ORB_GAP behind every orb of its kind
  * ahead of it in a lane they share. On one path that is the orb ahead on it. Where paths share their first stretch (a
  * fork's stem), orbs on either keep the gap by distance from the gate while `j` is on the stem, until the orb ahead
@@ -732,14 +765,14 @@ function opLanes(mp: OpMap): OpLanes {
  * first and the other waits a gap behind. The orb furthest along a lane is never held by one behind it, so no two
  * orbs can wait on each other.
  */
-function laneCap(deal: OpDeal, s: OpState, mp: OpMap, j: number, dj: number, at: number = dj): number {
+function laneCap(deal: OpDeal, s: OpState, mp: OpMap, road: readonly number[], j: number, dj: number, at: number = dj): number {
   const pj = deal.orbs[j]!.path;
   const Pj = mp.paths[pj]!;
   const L = opLanes(mp);
   const rj = Pj.len - dj;
   const [xj, yj] = opPathAt(Pj, at);
   let lim = OP_NO_CAP;
-  for (let i = 0; i < deal.orbs.length; i++) {
+  for (const i of road) {
     if (i === j || s.st[i] !== 1) continue;
     const pi = deal.orbs[i]!.path;
     const di = s.d[i]! >> 4;
@@ -759,14 +792,14 @@ function laneCap(deal: OpDeal, s: OpState, mp: OpMap, j: number, dj: number, at:
     // an orb ahead in the lane: the gap along the road, and straight across any bend in it, where it stands and over
     // the next two gaps of its road (so an orb rounding a sharp corner ahead never swings back within the gap)
     const Pi = mp.paths[pi]!;
-    const [x0, y0] = opPathAt(Pi, di);
-    if (!inRange(x0 - xj, y0 - yj, 3 * OP_ORB_GAP)) {
+    let pts = lanePoints(i, Pi, di, false);
+    if (!inRange(pts[0]! - xj, pts[1]! - yj, 3 * OP_ORB_GAP)) {
       lim = Math.min(lim, cap);
       continue;
     }
-    for (let k = 0; k <= 8; k++) {
-      const [xi, yi] = k ? opPathAt(Pi, di + ((k * OP_ORB_GAP) >> 2)) : [x0, y0];
-      if (inRange(xi - xj, yi - yj, OP_ORB_GAP - 1)) {
+    pts = lanePoints(i, Pi, di, true);
+    for (let k = 0; k < LANE_POINTS; k++) {
+      if (inRange(pts[k * 2]! - xj, pts[k * 2 + 1]! - yj, OP_ORB_GAP - 1)) {
         cap = Math.min(cap, at - 1);
         break;
       }

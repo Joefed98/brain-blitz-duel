@@ -21,6 +21,7 @@ import { puzzleTimeLimitMs, ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/registry
 import type { PuzzleType } from "../src/lib/duel/types";
 import { proofDemoRun } from "./gameplay-demos-lib";
 import { GAMES } from "./arcade-skill-bands/games";
+import { KIT_PUZZLES, kitAnswer } from "./challenge-kits";
 import { Human } from "./arcade-skill-bands/human";
 import { KITS } from "./puzzle-fairness/kits";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
@@ -97,6 +98,20 @@ function puzzleRun(type: PuzzleType, level: "great" | "near", seed: number): Rec
   return { type, level, seed, score: r.score, isCorrect: r.isCorrect, reactionAvgMs: r.graded.reactionAvgMs, extra: slim(r.graded.extra) };
 }
 
+/** A run by the game's own kit (challenge-kits.ts): the best player on two deals, and for a puzzle a careful one on a third. */
+async function kitRuns(type: PuzzleType): Promise<RecordedRun[] | null> {
+  const out: RecordedRun[] = [];
+  for (const [by, seed] of [["best", 6100], ["best", 6107], ["careful", 6114]] as const) {
+    if (by === "careful" && !KIT_PUZZLES.has(type)) continue;
+    const puzzle = deal(type, seed);
+    const a = await kitAnswer(puzzle, by, seed);
+    if (!a) return null;
+    const g = gradeAnswer(puzzle, a.answer, a.left, undefined, a.left);
+    out.push({ type, level: by, seed, score: g.score, isCorrect: g.isCorrect, reactionAvgMs: g.reactionAvgMs, extra: slim(g.extra) });
+  }
+  return out;
+}
+
 export function readRecordedRuns(): RecordedRun[] {
   return (JSON.parse(gunzipSync(readFileSync(PRACTICE_CHALLENGE_RUNS)).toString()) as { runs: RecordedRun[] }).runs;
 }
@@ -112,7 +127,9 @@ if (import.meta.main) {
   for (const type of ACTIVE_PUZZLE_TYPES) {
     if (only.length && !only.includes(type)) continue;
     try {
-      if (arcade.has(type)) {
+      const kit = await kitRuns(type);
+      if (kit) runs.push(...kit);
+      else if (arcade.has(type)) {
         for (const [level, seed] of [["near", 6100], ["elite", 6107], ["good", 6114]] as const) {
           const r = await arcadeRun(type, level, seed);
           if (r) runs.push(r);

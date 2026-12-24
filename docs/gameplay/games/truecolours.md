@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Keep the two-rule deduction, stable positions and rapid flips. Print the object key before play. Use matching pattern cues alongside colour.
+**Agreed** · Keep the two-rule deduction, stable positions and rapid flips. The table shows every object in its true colour throughout. Colour alone tells the objects' colours apart: no patterns or marks.
 
 ## Cut
 
@@ -43,6 +43,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | **Trial** | Hard | Six objects, three pictured, ignore upside-down objects, 2 seconds |
 | **Trial** | Expert | Seven objects, three clues including words read by meaning and ink colour, 1.6 seconds |
 
+**Agreed** · The seven objects are gem (red), boot (blue), key (green), lamp (yellow), shell (white), mug (purple) and flask (orange). Words name only these.
+
 ## Scoring
 
 **Trial** · Keep the 20-card deck. Resolve all 20 cards with at least 18 correct for 150. Give each correct response up to 1.5 speed points, falling from full at 900, 700, 800 or 700 ms respectively to zero at its deadline. Award 20 less 4 per wrong grab or expired card. Only 20 quick, correct answers earn 200.
@@ -55,7 +57,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Agreed** · Check every combination, including an ignored image next to a word. Compare mobile and desktop, and test colour-independent cues. Tune quotas with human results before Ranked.
+**Agreed** · Check every combination, including an ignored image next to a word. Compare mobile and desktop, and check that the seven colours are easy to tell apart. Tune quotas with human results before Ranked.
 
 ## Mode fit
 

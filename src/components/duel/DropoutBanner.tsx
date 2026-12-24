@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { ptsLabel } from "@/lib/duel/resultPresentation";
 import { soundCue } from "@/lib/fx/soundCues";
 
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -14,6 +15,7 @@ export function DropoutBanner({
   absentNames,
   myTotal,
   absentTotal,
+  placing,
   onFinish,
   graceText,
   finishInSeconds,
@@ -22,6 +24,8 @@ export function DropoutBanner({
   myTotal: number;
   /** Shown for a two-player game only. */
   absentTotal: number | null;
+  /** Position points rooms: the placing points, shown in the totals' place (the totals sit after them). */
+  placing?: { mine: number; absent: number | null } | undefined;
   /** Ends the game now as a win (ordinary rooms). A rated match has none: the server ends it after the grace. */
   onFinish?: (() => Promise<void>) | undefined;
   /**
@@ -71,8 +75,13 @@ export function DropoutBanner({
           {who} left the game
         </p>
         <p className="text-xs text-foreground/80" data-dropout-line={graceText !== undefined ? "grace" : "rounds"}>
-          You {myTotal}
-          {absentTotal !== null ? `, ${who} ${absentTotal}` : ""}. {graceText ?? (waiting ? `Rounds carry on; they score 0. Finish now in ${finishInSeconds} s.` : "Rounds carry on; they score 0.")}
+          You {placing ? ptsLabel(placing.mine) : myTotal}
+          {placing
+            ? `${placing.absent !== null ? `, ${who} ${ptsLabel(placing.absent)}` : ""} (${myTotal}${absentTotal !== null ? `–${absentTotal}` : ""} on score)`
+            : absentTotal !== null
+              ? `, ${who} ${absentTotal}`
+              : ""}
+          . {graceText ?? (waiting ? `Rounds carry on; they score 0. Finish now in ${finishInSeconds} s.` : "Rounds carry on; they score 0.")}
         </p>
         {error && <p className="text-xs text-warn">{error}</p>}
       </div>

@@ -111,7 +111,7 @@ section("2. The stamp and the pin");
     pinBlockfallPreLevels(was);
   }
   ok("blockfallPreLevels" in DEAL_PINS, "DEAL_PINS lists blockfallPreLevels");
-  ok(LIVE_BANDS.blockfall.rev === 4 && PRACTICE_STAMPS.blockfall.includes("blockfallRev=4"), "Normal's stamp is blockfallRev 4, blockfallRev 2's play with Overcharge (LIVE_BANDS, practice stamps)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(LIVE_BANDS.blockfall.rev === 6 && PRACTICE_STAMPS.blockfall.includes("blockfallRev=6"), "Normal's stamp is blockfallRev 6, the cascade (LIVE_BANDS, practice stamps)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 }
 
 section("3. The levels as dealt");

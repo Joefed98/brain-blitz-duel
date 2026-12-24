@@ -314,7 +314,7 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     }
   };
   const playPractice = async (token: string) => {
-    const dealt = await call(practice.practiceGenerateFn, { type: "reaction" }, token);
+    const dealt = await call(practice.practiceGenerateFn, { type: "numhunt" }, token);
     await call(practice.practiceGradeFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "", msRemaining: 0, inputType: "touch" }, token);
   };
   await section("guest plays", async () => {

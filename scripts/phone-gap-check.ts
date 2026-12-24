@@ -51,8 +51,20 @@ const SIZES: [number, number][] = [
   [390, 844],
   [430, 932],
 ];
+/** Games whose signed picture has no board tray and no centred board: only those two lines are left out for them. */
+const SIGNED_LAYOUT: Record<string, string> = {
+  unblock: "docs/design/signed-dec-2026/unblock/look/sheet.png: the car park itself fills the play space, with no tray round it",
+};
 const MAX_BAND = 24;
 const MAX_FOOT = 40;
+/**
+ * Two signed December 2026 looks stand where their own pictures put them, agreed figures for those two games only (Joe's
+ * adviser, 24 Dec 2026), read off the signed pictures (claude/signed-pack-dec24, <id>/look/) in CSS px, within SIGNED_PX.
+ *  - Forage's word plaque: 252 px wide, centred, its top at 578 of 667 and 737 of 844, on the line between at other heights.
+ *  - Exact's target plate: 8 px from each side; at 390×844 its top at 61 and 159 px tall.
+ */
+const SIGNED_PX = 1;
+const foragePlaqueTop = (h: number) => 578 + ((h - 667) * (737 - 578)) / (844 - 667);
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const games = only.length ? only : GAMES;
@@ -245,12 +257,24 @@ try {
           await page.waitForTimeout(800);
         }
         const s = await page.evaluate(probe);
-        if (!s.region || !s.tray || s.tray.bottom <= s.tray.top) {
+        const signed = game in SIGNED_LAYOUT;
+        if (!s.region || (!signed && (!s.tray || s.tray.bottom <= s.tray.top))) {
           failures.push(`${where}: no board placed`);
           continue;
         }
-        if (s.tray.top < s.region.top - 0.5 || s.tray.bottom > s.region.bottom + 0.5)
+        if (s.tray && !signed && (s.tray.top < s.region.top - 0.5 || s.tray.bottom > s.region.bottom + 0.5))
           failures.push(`${where}: the board runs out of the game region`);
+        // Forage's signed look: the traced word stands on its plaque under the board, at its signed place.
+        const plaque = game === "wordhunt" ? await page.evaluate(() => {
+          const b = document.querySelector("[data-fg-entry] button.fg-plaque")?.getBoundingClientRect();
+          const board = document.querySelector("[data-wordhunt-board]")?.getBoundingClientRect();
+          return b && board ? { left: b.left, top: b.top, width: b.width, boardFoot: board.bottom } : null;
+        }) : null;
+        if (plaque) {
+          const top = foragePlaqueTop(h);
+          if (Math.abs(plaque.top - top) > SIGNED_PX || Math.abs(plaque.width - 252) > SIGNED_PX || Math.abs(plaque.left - (w - 252) / 2) > SIGNED_PX || plaque.boardFoot > plaque.top)
+            failures.push(`${where}: the word plaque is at ${plaque.left.toFixed(1)}, ${plaque.top.toFixed(1)}, ${plaque.width.toFixed(0)} wide (signed ${((w - 252) / 2).toFixed(1)}, ${top.toFixed(1)}, 252 wide, under the board)`);
+        }
         // Joe (14 Dec 2026): the board's group centred in its space (puzzle-frame-lib, the frame's own reading).
         const f = await page.evaluate(probeFrame);
         // Forage always reserves a 32 px traced-word status row above its centred artwork.
@@ -279,20 +303,21 @@ try {
         const below = f.bottomLimit - f.groupBottom;
         const fills = f.groupBottom - f.groupTop >= f.bottomLimit - f.topLimit - MAX_BAND;
         if (s.dockTop !== null && s.dockBottom !== null) {
-          if (s.tray.bottom > s.dockTop + 0.5)
+          if (s.tray && s.tray.bottom > s.dockTop + 0.5)
             failures.push(`${where}: the board runs under the controls`);
           const foot = s.inner - s.dockBottom;
-          if (foot > MAX_FOOT)
+          // Forage's plaque has its own signed place, checked above.
+          if (!plaque && foot > MAX_FOOT)
             failures.push(
               `${where}: the controls end ${foot.toFixed(0)} px above the bottom (at most ${MAX_FOOT}: thumb reach)`,
             );
-          if (!fills && Math.abs(above - below) > MAX_BAND)
+          if (!signed && !fills && Math.abs(above - below) > MAX_BAND)
             failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(
             `${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, foot ${foot.toFixed(0)}`,
           );
         } else {
-          if (!fills && Math.abs(above - below) > MAX_BAND)
+          if (!signed && !fills && Math.abs(above - below) > MAX_BAND)
             failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(`${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, no controls below`);
         }
@@ -325,11 +350,17 @@ try {
             failures.push(`${where}: unexpected own figure ${s.panelFigures.join("|")}`);
         }
         if (game === "target") {
-          const counter = page.locator(".exr-counter");
+          const counter = page.locator(".nex-par");
           const goal = page.locator(".exr-target-number");
           if (!(await counter.isVisible()) || !(await goal.isVisible()) ||
-              (await counter.innerText()).replace(/\s/g, "") !== "Moves0|Par4" || (await goal.innerText()).trim() !== "464")
-            failures.push(`${where}: expected Moves 0, Par 4 and target 464`);
+              (await counter.innerText()).replace(/\s/g, "") !== "Par4" || (await goal.innerText()).trim() !== "464")
+            failures.push(`${where}: expected Par 4 and target 464`);
+          // The moves are read out, not shown, and the plate stands at its signed place.
+          const status = ((await page.locator("[data-exact-look] [role=status]").textContent()) ?? "").trim();
+          if (status !== "Moves 0, par 4") failures.push(`${where}: expected "Moves 0, par 4" read out, not ${JSON.stringify(status)}`);
+          const plate = await page.locator("[data-exact-look] .nex-plate").boundingBox();
+          const off = plate ? [plate.x - 8, plate.width - (w - 16), ...(w === 390 && h === 844 ? [plate.y - 61, plate.height - 159] : [])] : [Infinity];
+          if (off.some((d) => Math.abs(d) > SIGNED_PX)) failures.push(`${where}: the target plate is not at its signed place: ${JSON.stringify(plate)}`);
         }
         if (s.panel && !s.panelOwn && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
         if (s.panel) rows.push(`${where}: slot ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);

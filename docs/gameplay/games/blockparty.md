@@ -40,8 +40,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 |---|---|---|
 | **Trial** | Easy | 5 × 5, four pieces and one connector pair |
 | **Trial** | Normal | 7 × 7, nine pieces and two pairs |
-| **Trial** | Hard | 8 × 8, ten pieces and a three-piece chain |
-| **Trial** | Expert | 8 × 8, eleven pieces and repeated connector types with equal numbers of studs and sockets |
+| **Trial** | Hard | 8 × 8, ten pieces and a three-piece chain, 70 s |
+| **Trial** | Expert | 8 × 8, eleven pieces and repeated connector types with equal numbers of studs and sockets, 70 s |
 
 ## Scoring
 

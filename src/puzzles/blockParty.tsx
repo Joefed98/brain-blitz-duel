@@ -10,6 +10,11 @@ import { boardConnectors, joinState } from "@/lib/duel/blockJoins";
 import { HudPills, type HudPillItem } from "@/components/puzzles/HudPills";
 import { BLOCK_TIME_MS, type BlockPartyPuzzleData, type BlockPlacement } from "@/lib/duel/types";
 
+import { TessellateBox } from "@/components/puzzles/pattern/looks/tessellateBox";
+import { TESSELLATE_FINISH_MS } from "@/components/puzzles/pattern/looks/tessellateLook";
+import { clockOutcome } from "@/components/puzzles/pattern/looks/lookKit";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -132,12 +137,13 @@ function RevealBoard({
 }) {
   const n = blockGeometry(puzzle).cols;
   const wrong = new Set(marks?.wrong ?? []);
+  const joined = puzzle.connectors ? joinState(puzzle.connectors, placements, puzzle.blockers, blockGeometry(puzzle)) : null;
   const joins = puzzle.connectors
-    ? { on: boardConnectors(puzzle.connectors, placements, blockGeometry(puzzle)), clashing: new Set(joinState(puzzle.connectors, placements, puzzle.blockers, blockGeometry(puzzle)).clashes.map((k) => k.id)) }
+    ? { on: boardConnectors(puzzle.connectors, placements, blockGeometry(puzzle)), clashing: new Set(joined!.clashes.map((k) => k.id)), joined: joined!.joined }
     : null;
   return (
     <div ref={boardRef} className="bp-reveal-board" data-reveal-board="" style={width ? { width } : undefined}>
-      <BlockBoard blockers={puzzle.blockers} placements={placements} cols={n} joins={joins}>
+      <BlockBoard blockers={puzzle.blockers} placements={placements} cols={n} joins={joins} lit={puzzle.connectors ? { cell: (width ?? 340) / n, jewel: true } : null}>
         {placements
           .filter((p) => wrong.has(p.piece))
           .flatMap((p) =>
@@ -262,4 +268,6 @@ export const blockPartyPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The December 2026 looks build: the wave of pieces (or the lamp over the gap), then the mosaic drawer.
+  roundEnd: puzzleRoundEnd({ finishMs: TESSELLATE_FINISH_MS, outcome: clockOutcome, Box: TessellateBox }),
 };
