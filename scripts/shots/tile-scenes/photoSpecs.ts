@@ -65,7 +65,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   pairmatch: { cut: [5, 186, 228] },
   commonground: { size: [390, 620], cut: [55, 52, 290] },
   cups: { cut: [5, 330, 380] },
-  landing: { cut: [110, 580, 230] },
+  landing: { cut: [112, 568, 252] },
   // Pattern
   unblock: { shot: "expert", cut: [70, 320, 320] },
   blockparty: { shot: "expert", cut: [4, 86, 196] },
