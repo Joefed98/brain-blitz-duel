@@ -342,6 +342,9 @@
   color: #f2efe8;
 }
 :is(#logic-overhaul-1, html) .logic-reveal-fact dt {
+/* A name, not a number: at 26 px "Leaning" ran out of its tile. */
+:is(#logic-overhaul-1, html) .logic-reveal-fact[data-words] dd { font-size: 15px; line-height: 1.1; text-align: center; }
+:is(#logic-overhaul-1, html) .logic-reveal-fact[data-words="long"] dd { font-size: 13px; }
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
