@@ -29,6 +29,20 @@ export const CAT_GLOW: Record<string, string> = {
   logic: "radial-gradient(70% 60% at 50% 40%, #3FF0D2 0%, #12B89C 34%, #076A5C 68%, #022E29 100%)",
 };
 
+/** Under a tile cut from the real game (real.tsx): its category's deep colour, which only the dark band shows. */
+export const PHOTO_FIELD: Record<string, string> = {
+  word: "#08173F",
+  number: "#032B18",
+  speed: "#3A1202",
+  attention: "#36062A",
+  pattern: "#1C0640",
+  logic: "#022E29",
+  arcade: "#06080F",
+};
+
+/** The photograph's fade: whole past the art's area, then soft into the band. */
+export const PHOTO_FADE = "linear-gradient(180deg, #000 0, #000 70px, rgba(0,0,0,.6) 86px, rgba(0,0,0,.2) 104px)";
+
 /** The v5 tiles: every active game (T1 the puzzles, T2 the arcade games). */
 export function isV5(type: string): boolean {
   return !isRetired(type as PuzzleType);
