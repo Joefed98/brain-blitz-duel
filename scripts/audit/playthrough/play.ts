@@ -372,7 +372,7 @@ async function playOne(ctx: BrowserContext, game: string, level: string, size: [
 function done(game: string, level: string, size: [number, number], view: string, kind: string): boolean {
   const file = `${OUT}/${game}/runs.jsonl`;
   if (!args.includes("--resume") || !existsSync(file)) return false;
-  return readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l)).some((r) => r.level === level && r.size === size.join("x") && r.view === view && r.run === kind && !r.errors.some((e: string) => e.startsWith("tool:")));
+  return readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).some((r) => r.level === level && r.size === size.join("x") && r.view === view && r.run === kind && !r.errors.some((e: string) => e.startsWith("tool:")));
 }
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
