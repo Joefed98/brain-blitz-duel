@@ -412,6 +412,8 @@ export const SHARDS: Record<string, string[]> = {
     "wavefront-expand-check.ts",
     // The Number levels' ladder (D2, 22 Nov 2026; ~60 s whole locally, in thirds by game): Exact, Ballpark, Brimful and Operator.
     "number-levels-ladder-check.ts@2/3",
+    // The Daily, challenges and tournaments played end to end (24 Dec 2026): ~35 s a part, a PostgreSQL each.
+    "daily-tournaments-play-check.ts@1/4",
   ],
   // ~282 s of checks on run 38608375501's times.
   d: [
@@ -473,6 +475,7 @@ export const SHARDS: Record<string, string[]> = {
     "swing-levels-check.ts",
     // The Number levels' ladder (D2, 22 Nov 2026): Kakuro alone, ~57 s locally.
     "number-levels-ladder-check.ts@1/3",
+    "daily-tournaments-play-check.ts@2/4",
   ],
   // ~282 s of checks on run 38608375501's times.
   e: [
@@ -720,6 +723,7 @@ export const SHARDS: Record<string, string[]> = {
     "pattern-overhaul-iceslide-check.ts",
     // The Number levels' ladder (D2, 22 Nov 2026): Counterweight, Integer Pyramid and Checkout, ~16 s locally.
     "number-levels-ladder-check.ts@3/3",
+    "daily-tournaments-play-check.ts@3/4",
   ],
   // ~282 s of checks on run 38608375501's times.
   f: [
@@ -779,6 +783,7 @@ export const SHARDS: Record<string, string[]> = {
     "ranking-identity-check.ts",
     "bubble-standard-check.ts",
     "wordsearch-levels-check.ts",
+    "daily-tournaments-play-check.ts@4/4",
   ],
   // ~282 s of checks on run 38608375501's times.
   g: [
