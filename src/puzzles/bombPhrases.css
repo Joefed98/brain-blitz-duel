@@ -11,7 +11,7 @@
   border-radius: 8px;
   background: linear-gradient(180deg, #414668, #2c304d 60%, #232741);
   box-shadow: 0 2px 0 rgba(4, 6, 16, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  color: #f6f7fc;
+  color: #fbf8f1;
   font: 600 13.5px/1 var(--jz-font);
   -webkit-tap-highlight-color: transparent;
 }
@@ -60,18 +60,20 @@ button.bomb-phrase {
 }
 .bph-key {
   display: grid;
-  width: 20px;
+  box-sizing: border-box;
+  width: 21px;
   height: 20px;
   place-items: center;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #7fb4ff, #3f7ce6 45%, #2a5cc4);
-  box-shadow: 0 1.5px 0 rgba(8, 10, 24, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(222, 232, 255, 0.72);
+  border-radius: 4.5px;
+  background: linear-gradient(180deg, #8ec0ff, #4a8bee 38%, #2a5fcb 62%, #1f4aa8);
+  box-shadow: 0 1.5px 0 rgba(8, 10, 24, 0.75);
   color: #fff;
   font-size: 13px;
   font-weight: 800;
 }
 .bph-key[data-key="A"] {
-  background: linear-gradient(180deg, #ff8d8d, #dd4249 45%, #b52c39);
+  background: linear-gradient(180deg, #ff9d9a, #e8545a 38%, #c63340 62%, #a02331);
 }
 .bph-wire {
   position: relative;
@@ -88,8 +90,8 @@ button.bomb-phrase {
   left: 0;
   height: 5px;
   border-radius: 3px;
-  background: var(--wire);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wire) 82%, white), var(--wire) 45%, color-mix(in srgb, var(--wire) 62%, black));
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
 }
 .bph-wire b {
   position: relative;
@@ -114,25 +116,27 @@ button.bomb-phrase {
   align-items: center;
   justify-content: space-between;
   padding: 0 6px;
-  border: 1px solid rgba(205, 219, 236, 0.75);
+  border: 1px solid rgba(176, 214, 224, 0.82);
   border-radius: 7px;
-  background: #14222e;
+  background: #0d1a24;
 }
 .bph-gate s {
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: #93a5b8;
+  background: #76929b;
 }
 .bph-gate[data-at="LEFT"] s:nth-child(1),
 .bph-gate[data-at="MID"] s:nth-child(2),
 .bph-gate[data-at="RIGHT"] s:nth-child(3) {
-  width: 11px;
+  box-sizing: border-box;
+  width: 12px;
   height: 17px;
-  margin: 0 -4px;
+  margin: 0 -5px;
   flex: none;
+  border: 1px solid #b9d3e0;
   border-radius: 3px;
-  background: linear-gradient(180deg, #fff, #dfe5f0 45%, #a4adc0);
+  background: linear-gradient(#5d6a86, #5d6a86) 50% 3px / 6px 1.5px no-repeat, linear-gradient(180deg, #e6ebf6, #c5cde0 45%, #8c9ab5);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 .bph-strip {
@@ -182,7 +186,7 @@ button.bomb-phrase {
 /* Tapped: the card's rim and the parts it means share one cyan light. */
 .bomb-phrase[data-lit] {
   border-color: #7df3f5;
-  box-shadow: 0 0 0 1px #7df3f5, 0 0 9px rgba(96, 236, 240, 0.55), inset 0 0 12px rgba(96, 236, 240, 0.35);
+  box-shadow: 0 0 0 1px #7df3f5, 0 0 9px rgba(96, 236, 240, 0.55), inset 0 3px 10px rgba(96, 236, 240, 0.34), inset 0 0 10px rgba(96, 236, 240, 0.4);
 }
 .bomb-phrase[data-broken] {
   border-color: #ff6f6b;

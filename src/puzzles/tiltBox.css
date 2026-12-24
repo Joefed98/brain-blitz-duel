@@ -1,8 +1,10 @@
 /* Tilt's performance box (tiltBox.tsx): the gold plate's layout and its one move, a tip as the table tips. Every animation ends as drawn. */
 .tilt-box {
-  width: clamp(300px, 45vh, min(334px, 90vw));
+  width: clamp(300px, 47.2vh, min(337px, 90vw));
   aspect-ratio: 334 / 226;
   margin-inline: auto;
+  /* The layer stops 16 px short of the screen's foot; the signed plate is centred on the whole play area. */
+  translate: 0 8px;
   font-family: Archivo, sans-serif;
   perspective: 900px;
 }
@@ -25,12 +27,13 @@
 .tilt-box__line {
   fill: #3a1a08;
   font-size: 13.4px;
-  font-weight: 700;
+  font-weight: 800;
+  font-stretch: 101%;
 }
 .tilt-box__part {
   fill: #3a1a08;
   font-size: 25px;
-  font-weight: 800;
+  font-weight: 850;
   font-stretch: 112%;
 }
 .tilt-box__wait {
@@ -41,17 +44,18 @@
 .tilt-box__button {
   position: absolute;
   left: 20.6%;
-  top: 80%;
+  top: 79.2%;
   width: 51.8%;
   height: 14.8%;
   padding: 0;
-  border: 1px solid #7c4316;
+  border: 1.6px solid #8a4c1c;
   border-radius: 999px;
   background: #27120a;
   color: #ffe9a0;
   font-family: Archivo, sans-serif;
-  font-size: max(12px, 4.6cqi);
-  font-weight: 700;
+  font-size: max(12px, 4.9cqi);
+  font-weight: 800;
+  font-stretch: 103%;
   cursor: pointer;
 }
 .tilt-box__button > span {
@@ -63,7 +67,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.4px solid #b06a2a;
+  border: 2px solid #a7602a;
   border-radius: 999px;
   background: #52240f;
 }
