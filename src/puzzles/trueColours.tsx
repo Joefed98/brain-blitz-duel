@@ -332,12 +332,12 @@ function Obj({ i, ci, cx, cy, sz, rot = 0, op = 1, uid }: { i: number; ci: numbe
 }
 
 /** A card item: the object in its ink colour, upside down, or written as its name. */
-function CardItem({ it, cx, cy, sz, slot, uid }: { it: TrueColoursItem; cx: number; cy: number; sz: number; slot: number; uid: string }) {
+function CardItem({ it, cx, cy, sz, slot, uid, narrow }: { it: TrueColoursItem; cx: number; cy: number; sz: number; slot: number; uid: string; narrow?: boolean }) {
   const names = useContext(SignedSet) ? TC_OBJECTS : TC_OBJECTS_FIRST;
   if (it.word) {
     const t = names[it.o]!.name.toUpperCase();
     return (
-      <text x={cx} y={cy + 7} textAnchor="middle" fontSize={Math.min(20, slot / (t.length * 0.74))} fontWeight={900} fill={COL[it.c]} letterSpacing={0.5} stroke={INK} strokeWidth={0.6}>
+      <text x={cx} y={cy + 7} textAnchor="middle" fontSize={Math.min(20, slot / (t.length * 0.74))} fontWeight={900} fill={COL[it.c]} letterSpacing={narrow ? 0 : 0.5} {...(narrow ? { textLength: slot - 3, lengthAdjust: "spacingAndGlyphs" as const } : {})} stroke={INK} strokeWidth={0.6}>
         {t}
       </text>
     );
@@ -1211,7 +1211,7 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
         const ry = y + 3 + chh + (gh - chh - 3) / 2;
         const wrongPick = r?.wrong[0];
         const isz2 = Math.min(agreed && wrongPick !== undefined ? 17 : 22, gh - chh - 8);
-        // A word takes the room its letters need at 10 px; the objects beside it share the rest (trueColoursRev 2).
+        // A word takes the room its letters need at 10 px (drawn narrow, so none runs over its neighbour); the objects beside it share the rest (trueColoursRev 2).
         const word = agreed && k > 2 ? c.items.find((it) => it.word) : undefined;
         const wide = word ? TC_OBJECTS[word.o]!.name.length * 7.7 : 0;
         const slots = c.items.map((it) => (!wide ? cw / k : it.word ? wide : (cw - wide - 2) / (k - 1)));
@@ -1221,7 +1221,7 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
           <g key={i} opacity={r ? 1 : 0.45}>
             <rect x={x + 5} y={y + 6} width={cw} height={chh} rx={7} fill="#000" opacity={0.4} filter={u("Soft")} />
             <rect x={x + 4} y={y + 3} width={cw} height={chh} rx={7} fill={u("Face")} stroke={lost ? BAD : slip ? "#ffb547" : f.kind === "none" ? AMBER : u("Gold")} strokeWidth={1.5} strokeDasharray={f.kind === "none" ? "4 3" : undefined} />
-            <text x={x + 10} y={y + 15} fontSize={10} fontWeight={800} fill="#a99cbf">
+            <text x={x + 10} y={y + 15} fontSize={10.6} fontWeight={800} fill="#a99cbf">
               {String(i + 1)}
             </text>
             {m > 1 ? (
@@ -1230,7 +1230,7 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
               </text>
             ) : null}
             {c.items.map((it, j) => (
-              <CardItem key={j} it={it} cx={x + 4 + mid(j)} cy={y + 5 + chh / 2} sz={wide ? Math.min(isz, slots[j]! + 1) : isz} slot={wide ? wide : cw / k - 4} uid={uid} />
+              <CardItem key={j} it={it} cx={x + 4 + mid(j)} cy={y + 5 + chh / 2} sz={wide ? Math.min(isz, slots[j]! + 1) : isz} slot={wide ? wide : cw / k - 4} narrow={wide > 0} uid={uid} />
             ))}
             {wrongPick !== undefined ? (
               <>
