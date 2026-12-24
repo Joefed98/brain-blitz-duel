@@ -3,7 +3,7 @@
  * cabinet, Solve its own yellow key. Display only.
  */
 [data-puzzle-play][data-puzzle-surface="strikeout"]:has([data-word-scene="strikeout"]) > .screen-background {
-  background: radial-gradient(130% 70% at 14% 6%, #254568 0%, #203d60 24%, #1a3356 52%, transparent 100%), linear-gradient(180deg, #1c385b 0%, #182f50 50%, #0c1d38 100%);
+  background: radial-gradient(130% 70% at 14% 6%, #254568 0%, #203d60 24%, #1a3356 52%, transparent 100%), linear-gradient(180deg, #1c385b 0%, #182f50 50%, #0c1c35 100%);
 }
 .so-pips { position: absolute; inset-inline: 0; top: 26px; display: flex; height: 24px; translate: 0 -50%; align-items: center; justify-content: center; gap: 8px; }
 .so-pips > span { display: flex; width: 101px; gap: 4px; }

@@ -3,18 +3,19 @@
  * draw edge to edge under the header, each on its own ground. Only a play area holding a scene is touched, so every older
  * stamp and every other game keeps its layout. Display only.
  */
-[data-game-region]:has(> [data-game-stage] [data-word-scene]) { overflow: visible; }
+/* The region runs on over the 16 px foot, so a signed place near the bottom is inside it. */
+[data-game-region]:has(> [data-game-stage] [data-word-scene]) { overflow: visible; margin-bottom: -16px; }
 /* The signed grounds run even to the edges: the two black strips stay (bottom.css), the shared vignette does not. */
 [data-puzzle-screen]:has([data-word-scene]) > .screen-background::after {
   background:
-    linear-gradient(to bottom, var(--screen-edge) env(safe-area-inset-top, 0px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) + 0.25rem) no-repeat,
+    linear-gradient(to bottom, var(--screen-edge) calc(env(safe-area-inset-top, 0px) + 2px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) + 0.5rem) no-repeat,
     linear-gradient(to top, var(--screen-edge), transparent) bottom / 100% calc(env(safe-area-inset-bottom, 0px) + 16px) no-repeat;
 }
 [data-puzzle-screen]:has([data-word-scene]) > .screen-background > .screen-drift { display: none; }
 .word-scene {
   position: absolute;
-  /* The region stands 4 px inside the phone's edges and 16 px above the foot. */
-  inset: 0 -4px -16px;
+  /* The region stands 4 px inside the phone's edges. */
+  inset: 0 -4px;
   user-select: none;
   -webkit-user-select: none;
   color: #fff;
