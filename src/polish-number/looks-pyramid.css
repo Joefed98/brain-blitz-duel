@@ -61,6 +61,7 @@
 
 /* ---- The loss ---- */
 .nps-dusk { position: absolute; z-index: 4; left: 0; right: 0; pointer-events: none; background: linear-gradient(transparent, rgb(12 8 22 / 0.28) 14%, rgb(12 8 22 / 0.42) 60%, rgb(12 8 22 / 0.55)); }
+.nps-warm { position: absolute; z-index: 5; width: 150px; height: 130px; translate: -50% -50%; pointer-events: none; background: radial-gradient(closest-side, rgb(243 200 96 / 0.66), rgb(228 176 78 / 0.36) 42%, rgb(200 146 60 / 0.1) 74%, transparent); }
 .nps-foot { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; pointer-events: none; background: rgb(11 9 17 / 0.95); }
 
 /* ---- The box: a capstone over its courses ---- */

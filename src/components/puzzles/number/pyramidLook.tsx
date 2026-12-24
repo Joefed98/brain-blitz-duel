@@ -315,8 +315,17 @@ export function SceneUnder({ board, scene, width, height, clock, gold }: { board
   );
 }
 
+/** The empty cells of a pyramid's lowest course that has any: where the loss's light stops. */
+export function firstHoles(bricks: readonly BrickState[], rows: number): number[] {
+  for (let r = rows - 1; r >= 0; r--) {
+    const row = Array.from({ length: r + 1 }, (_, c) => npIndex(r, c)).filter((cell) => bricks[cell]!.value === null);
+    if (row.length) return row;
+  }
+  return [];
+}
+
 /** Over the stones: the win's stars, and the loss's lines under the holes with the dusk on the lower pyramid. */
-export function SceneOver({ scene, width, height, clock, bricks }: { scene: PyramidScene; width: number; height: number; clock: FinishClock; bricks: readonly [readonly BrickState[], readonly BrickState[]] }) {
+export function SceneOver({ scene, width, height, clock, bricks, wanted }: { scene: PyramidScene; width: number; height: number; clock: FinishClock; bricks: readonly [readonly BrickState[], readonly BrickState[]]; /** The tray stones the holes were waiting for, where the answers are here (never in a room). */ wanted: ReadonlySet<number> }) {
   const win = clock.outcome.result === "win";
   const p = clock.p;
   if (win) {
@@ -329,13 +338,10 @@ export function SceneOver({ scene, width, height, clock, bricks }: { scene: Pyra
       </svg>
     );
   }
-  const holes = scene.spots.flatMap((s, i) => {
-    for (let r = s.rows - 1; r >= 0; r--) {
-      const row = Array.from({ length: r + 1 }, (_, c) => npIndex(r, c)).filter((cell) => bricks[i as Side][cell]!.value === null);
-      if (row.length) return row.map((cell) => brickAt(s, cell));
-    }
-    return [];
-  });
+  const holes = scene.spots.flatMap((s, i) => firstHoles(bricks[i as Side], s.rows).map((cell) => brickAt(s, cell)));
+  // The stones that belong there, warm in the tray: bright as the light stops, then half as bright.
+  const warm = scene.tray.rows.flatMap((row) => row.stones.filter((t) => wanted.has(t.stone)).map((t) => ({ x: t.x + scene.tray.w / 2, y: row.y + scene.tray.pitch / 2 })));
+  const heat = span(p, 0.4, 0.55) * (1 - 0.5 * span(p, 0.6, 0.8));
   const at = span(p, 0.45, 0.6);
   const dusk = span(p, 0.05, 0.5);
   const b = scene.spots[1];
@@ -343,6 +349,7 @@ export function SceneOver({ scene, width, height, clock, bricks }: { scene: Pyra
     <>
       <div className="nps-dusk" style={{ top: scene.wide ? 0 : b.y - 10, height: scene.tray.bottom - (scene.wide ? 0 : b.y - 10), left: scene.wide ? b.x - 20 : 0, opacity: dusk }} />
       <div className="nps-foot" style={{ top: scene.tray.bottom + 5, opacity: dusk }} />
+      {warm.map((w, i) => <i key={i} className="nps-warm" style={{ left: w.x, top: w.y, opacity: heat }} />)}
       <svg className="nl-layer" style={{ zIndex: 5 }} width={width} height={height} aria-hidden="true" opacity={at}>
         {holes.map((h, i) => (
           <g key={i} strokeLinecap="round">

@@ -21,7 +21,8 @@ pyramids, gaps, trays and Check stand within 2 px of the pictures wherever the d
 6. **The links run down the side their bricks stand on**, so with one link it is often the right. When two links must pass each
    other under the upper pyramid they take a level each and are drawn thinner. The arrows then stand 24 px further in.
 7. **In the loss** the light climbs each pyramid's full courses and stops under its first course with a hole, whichever it is.
-   The missing stone does not glow in the tray, as the picture's 20 does: a phone does not have the solution.
+   The missing stone glows in the tray, as the picture's 20 does, in Practice, the Daily and challenges (one for each line drawn).
+   In a room and offline the phone does not have the answers, so nothing glows there.
 8. **The win's light** is drawn in code: its rays are thinner and its glow softer than the painted ones, and there is no cloud of
    gold behind the summit as it lands.
 9. **The stones' faces** are smoother than the painted ones; the bevel is the same width, with less wear at the corners.

@@ -32,8 +32,9 @@ import {
 import { useStageState } from "@/lib/duel/stageState";
 import { gameFx } from "@/lib/fx/kit";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
+import { useRoundEndRevealed } from "@/lib/roundEnd/moment";
 import { inIntroDemo, useFinishClock, watchSize } from "@/components/puzzles/number/looks";
-import { brickAt, Bricks, brickStates, PairPicture, pyramidScene, SceneOver, SceneUnder, Stone, Trays, zoomAt, type BrickState } from "@/components/puzzles/number/pyramidLook";
+import { brickAt, Bricks, brickStates, firstHoles, PairPicture, pyramidScene, SceneOver, SceneUnder, Stone, Trays, zoomAt, type BrickState } from "@/components/puzzles/number/pyramidLook";
 import { Pyramid } from "./numberPyramid";
 import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
 
@@ -158,6 +159,8 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   /** The signed look (December 2026: pyramidLook.tsx); the intro's saved demo keeps the pyramids it was recorded on. */
   const signed = !inIntroDemo(stateKey);
   const clock = useFinishClock("numpyramid");
+  /** The round's answers, once it is over: null in every room and offline (src/lib/roundEnd/moment.ts). */
+  const answers = useRoundEndRevealed("numpyramid");
   /** The pyramid enlarged; null for both alike (the signed look's own start). */
   const [big, setBig] = useState<Side | null>(signed ? null : 0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -328,6 +331,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
     const hide = drag?.moved ? drag.slot : null;
     const bricks = ([0, 1] as const).map((side) => brickStates(board, stones, side, passed || clock || drag?.moved ? [] : npPairFlags(board, stones, run.checked[pair]!, side), hide)) as [BrickState[], BrickState[]];
     const left = board.empty.filter((s) => stones[s] === undefined).length;
+    const wanted = answers && clock && clock.outcome.result !== "win" ? wantedStones(answers as PyramidPairsPuzzle, pair, board, stones, bricks) : NONE_WANTED;
     return (
       <div ref={root} data-number-look="" data-pyramid-look="" data-np-pairs="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col" style={NO_TOUCH} onPointerMove={move} onPointerUp={end} onPointerCancel={() => setDrag(null)}>
         <div ref={arena} data-game-arena="board" style={{ "--arena-max": "none" } as CSSProperties}>
@@ -346,7 +350,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
             </div>
           ))}
           <Trays board={board} scene={scene} stones={stones} picked={picked} dragged={drag?.moved ? drag.stone : null} onDown={(e, stone) => start(e, stone, null)} />
-          {clock ? <SceneOver scene={scene} width={stage.width} height={stage.height} clock={clock} bricks={bricks} /> : null}
+          {clock ? <SceneOver scene={scene} width={stage.width} height={stage.height} clock={clock} bricks={bricks} wanted={wanted} /> : null}
           <button type="button" className="nps-zoom" aria-label={big === null ? "Enlarge the lower pyramid" : "Show both pyramids alike"} style={zoomAt(board, scene, stage.width)} disabled={busy} onPointerUp={(e) => e.stopPropagation()} onClick={() => { soundCue("numpyramid.pick"); setBig(big === null ? 1 : null); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{big === null ? <path d="M12 2.5H21.5V12M21.5 2.5L2.5 21.5M2.5 12V21.5H12" /> : <path d="M13.5 2.5V10.5H21.5M13.5 10.5L21.5 2.5M2.5 13.5H10.5V21.5M10.5 13.5L2.5 21.5" />}</svg>
           </button>
@@ -450,6 +454,30 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
 /** A pair's stones as its solution has them, by the values alone. */
 function solutionValues(puzzle: PyramidPairsPuzzle, pair: number, side: Side): (number | null)[] | null {
   return puzzle.solutions?.[pair * 2 + side] ?? null;
+}
+
+const NONE_WANTED: ReadonlySet<number> = new Set();
+
+/** The tray stones that the loss's light was waiting for: one for each hole in either pyramid's first open course. */
+function wantedStones(answers: PyramidPairsPuzzle, pair: number, board: NpPairBoard, stones: NpPairStones, bricks: readonly [readonly BrickState[], readonly BrickState[]]): ReadonlySet<number> {
+  const free = new Set(board.stones.map((_, i) => i));
+  for (const stone of Object.values(stones)) free.delete(stone);
+  const wanted = new Set<number>();
+  const slots = new Set<number>();
+  for (const side of [0, 1] as const)
+    for (const cell of firstHoles(bricks[side], board.rows[side])) {
+      const slot = board.slot(side, cell);
+      const value = solutionValues(answers, pair, side)?.[cell];
+      if (value == null || slots.has(slot)) continue;
+      slots.add(slot);
+      const link = board.links.find((l) => board.slot(0, l.a) === slot);
+      const from = link ? link.from : side;
+      const stone = [...free].find((i) => board.stones[i]!.value === value && (board.stones[i]!.side === null || board.stones[i]!.side === from));
+      if (stone === undefined) continue;
+      free.delete(stone);
+      wanted.add(stone);
+    }
+  return wanted;
 }
 
 export function PyramidPairsReveal({ puzzle, myAnswer, myMsRemaining, timeLimitMs }: PuzzleRevealProps) {
