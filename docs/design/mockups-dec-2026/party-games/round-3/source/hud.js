@@ -16,9 +16,9 @@ export async function draw(root, game, kind, w, h) {
   <div class="code"><small>joulz.uk</small><b class="wide up">zk4p</b></div>${tags}${f.say ? `<div class="cap"><span><img src="/assets/captain-joulz-ready.svg" alt=""></span><b>${f.say}</b></div>` : ""}${strip(f.strip)}`;
 }
 function phone(root, g, w, h) {
-  const p = g.ph, c = col("sam"), top = 52, tall = h > 700, y = Math.round(h * (tall ? 0.565 : 0.55)), b = 14, ph = h - y - b, pw = p.wide ? w - 28 : (w - 38) / 2, R = Math.min(pw * 0.36, ph * 0.3), cx = 14 + pw / 2, cy = y + ph * 0.47;
+  const p = g.ph, c = col("sam"), top = 52, tall = h > 700, y = Math.round(h * (tall ? 0.565 : 0.6)), b = 14, ph = h - y - b, pw = p.wide ? w - 28 : (w - 38) / 2, R = Math.min(pw * 0.36, ph * 0.3), cx = 14 + pw / 2, cy = y + ph * 0.47;
   const pad = (x, cls, inner) => `<div class="pad3 ${cls}" style="left:${x}px;top:${y}px;width:${pw}px;height:${ph}px;--c:${c}">${inner}</div>`, x2 = 24 + pw;
-  root.innerHTML = `<img class="phpic" style="top:${top}px;height:${h - top}px" src="${P}${g.id}/phone.png" alt=""><div class="phshade"></div>
+  root.innerHTML = `<img class="phpic" style="top:${top}px;height:${h - top}px${!tall && p.up ? `;object-position:50% ${p.up}%` : ""}" src="${P}${g.id}/phone.png" alt=""><div class="phshade"></div>
   <div class="ph-head">${ring(46, p.left / p.all, timerColour(p.left / p.all, p.left), `<svg width="26" height="26" viewBox="0 0 24 24" fill="${g.colour}" fill-rule="evenodd"><path d="${g.motif}"/></svg>`, 4)}<span class="ph-name">${g.name}</span><span class="ph-score num">${p.score}</span><span class="ph-menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="#8a94b4"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span></div>
   <div class="say3" style="top:${top + 12}px"><b>${p.say}</b>${p.sub ? `<i>${p.sub}</i>` : ""}</div>
   ${pad(14, "stick", "")}${mid(cx, cy, "", `width:${R * 2}px;height:${R * 2}px;border-radius:50%;border:3px solid ${rgba("#ffffff", 0.45)};background:${rgba("#070b18", 0.25)}`)}${mid(cx + p.stick[0] * R, cy + p.stick[1] * R, "", `width:${R}px;height:${R}px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#fff,#dfe5f2 70%,#b9c3da);box-shadow:0 8px 18px #0009,0 0 0 8px ${rgba("#ffffff", 0.2)}`)}
