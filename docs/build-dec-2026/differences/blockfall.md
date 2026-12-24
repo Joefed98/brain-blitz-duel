@@ -1,7 +1,7 @@
 # Blockzone: differences from the signed pictures
 
-Most visible first. Compared at 375x667 and 390x844 against `look/`, `finish/` and `box/` (the finish and box with the
-round-end moment set by hand, because the shared sequence is not in yet).
+Most visible first. Compared at 375x667 and 390x844 on the live app with `scripts/shots/signed-compare.ts`; the sheets are in
+`docs/design/build-sheets-dec-2026/blockfall/`.
 
 ## Play screen
 
@@ -13,6 +13,8 @@ round-end moment set by hand, because the shared sequence is not in yet).
 
 1. The cleared row is already gone when the round ends, so the light runs along the row that really cleared, wherever
    it was. The clip shows a row still standing.
+2. A blocked entry with 150 or more is a win, so it has this finish over a tall stack. The light runs along the
+   stack's top row, or the eighth row from the top when the stack is taller; the squares turn gold and none leave. No picture shows one.
 
 ## Loss finishes (blocked entry, time)
 
@@ -24,6 +26,10 @@ round-end moment set by hand, because the shared sequence is not in yet).
 
 1. **One part piece, not three.** The pictures show direct clears, cascade rows and a cascade bonus. The round stores one
    part, "Rows". The other two pieces are plain blocks.
-2. **The result line is the reveal's own wording.**
+2. **The result line is the reveal's own wording** ("46 rows, 0 by cascade" for "Cascade cleared the goal").
 3. Part numbers are in Archivo. The picture has a monospaced face.
-4. The picture dims the board behind the box. That dimming belongs to the shared sequence, which is not in yet.
+
+## Every finish
+
+1. **The header clock reads a red 0** at the end of a win, a crash or a lost ball. The pictures keep the game's icon there and
+   show the 0 only when time ran out. The shared header draws it.

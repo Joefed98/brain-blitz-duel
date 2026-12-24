@@ -854,7 +854,7 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
   if (clock?.won) winFinish(ctx, view, s, d, at, clock);
 
   if (!size.strip) depthGauge(ctx, s, lookAt(s, d).y, H);
-  if (clock) banked(ctx, W, H, clock, H * 0.862, W / 390);
+  if (clock) banked(ctx, W, H, clock, H * 0.862);
   ctx.imageSmoothingEnabled = smoothing;
   ctx.restore();
 }

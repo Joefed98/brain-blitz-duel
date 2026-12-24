@@ -4,12 +4,12 @@
  * and the button is the paddle with the ball on it. Every figure comes from `usePerformanceBox()`.
  */
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { FitText, settle, useAssembly } from "./retroBoxKit";
+import { BOX_TOP, FitText, settle, useAssembly } from "./retroBoxKit";
 
 const WALL = [["#FF5064", 4], ["#FF9A47", 3], ["#FFCE54", 2], ["#4DFFB0", 1]] as const;
 const PARTS = [["#FF4FA0", 0], ["#FFCE54", 17], ["#4DF6FF", 0]] as const;
 const STRIP = ["#FF5064", "#FF9A47", "#FFCE54", "#4DFFB0", "#4DF6FF"];
-const BEVEL = "inset 0 3px 0 rgba(255,255,255,0.72), inset 3px 0 0 rgba(255,255,255,0.25), inset -3px 0 0 rgba(20,10,42,0.16), inset 0 -4px 0 rgba(20,10,42,0.3), 0 0 0 1px rgba(10,6,28,0.8)";
+const BEVEL = "inset 0 3px 0 rgba(255,255,255,0.72), inset 3px 0 0 rgba(255,255,255,0.25), inset -3px 0 0 rgba(52,20,96,0.2), inset 0 -4px 0 rgba(52,20,96,0.42), 0 0 0 1px rgba(10,6,28,0.8)";
 const PIXEL = '"Press Start 2P", var(--jz-font)';
 
 function Ball({ x, y }: { x: number; y: number }) {
@@ -18,9 +18,9 @@ function Ball({ x, y }: { x: number; y: number }) {
 
 export function BreakerBox() {
   const { score, parts, line, button, still } = usePerformanceBox();
-  const step = useAssembly(5, still, 230);
+  const step = useAssembly(5, still, 200);
   return (
-    <div data-breaker-box="" style={{ position: "relative", width: 320, height: 326, fontFamily: "var(--jz-font)", filter: "drop-shadow(0 6px 8px rgba(3,2,14,0.55))" }}>
+    <div data-breaker-box="" style={{ position: "relative", top: BOX_TOP, width: 320, height: 326, fontFamily: "var(--jz-font)", filter: "drop-shadow(0 6px 8px rgba(3,2,14,0.55))" }}>
       <div style={{ position: "absolute", inset: 0, ...settle(step >= 1, still, "translateY(-26px)") }}>
         {WALL.map(([col, n], row) =>
           Array.from({ length: n }, (_, i) => (
@@ -32,7 +32,7 @@ export function BreakerBox() {
         ))}
         <Ball x={161} y={31} />
         <div style={{ position: "absolute", left: 1, top: 115, width: 174, height: 88, background: "#0E0A26", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ width: 154, textAlign: "center", color: "#FFC94F", lineHeight: 1.1, ...(score.pending ? { fontWeight: 800 } : { fontFamily: PIXEL, textShadow: "0 0 8px rgba(255,201,79,0.4)" }) }}>
+          <div style={{ width: 154, textAlign: "center", color: "#FFC94F", lineHeight: 1.1, ...(score.pending ? { fontWeight: 800 } : { padding: "15px 0 0 5px", fontFamily: PIXEL, textShadow: "0 0 8px rgba(255,201,79,0.4)" }) }}>
             <FitText px={score.pending ? 20 : 45} style={score.pending ? undefined : { letterSpacing: "-0.04em" }}>{score.text}</FitText>
           </div>
         </div>
@@ -42,7 +42,7 @@ export function BreakerBox() {
           key={part.name}
           style={{ position: "absolute", left: 181 + PARTS[i]![1], top: 8 + i * 71, width: 119, height: 62, background: PARTS[i]![0], boxShadow: BEVEL, color: "#14101F", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, lineHeight: 1, ...settle(step >= 2 + i, still, "translateX(36px)", 240) }}
         >
-          <span style={{ fontWeight: 700, fontSize: 27, fontVariantNumeric: "tabular-nums", minHeight: 27 }}>{part.shown ?? ""}</span>
+          <span style={{ fontWeight: 700, fontSize: 27, fontVariantNumeric: "tabular-nums", minHeight: 27 }}>{part.text}</span>
           <span style={{ width: 105, textAlign: "center", fontWeight: 800, textTransform: "uppercase" }}>
             <FitText px={13}>{part.name}</FitText>
           </span>
@@ -53,7 +53,9 @@ export function BreakerBox() {
           <span key={col} aria-hidden="true" style={{ position: "absolute", left: 6 + i * 60, top: 212, width: 58, height: 9, background: col, boxShadow: "inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -2px 0 rgba(20,10,42,0.3)" }} />
         ))}
         <div style={{ position: "absolute", left: 22, top: 226, width: 268, height: 33, background: "#100D22", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", color: "#FFC94F", fontWeight: 700, lineHeight: 1.05, textTransform: "uppercase" }}>
-          <FitText px={16} style={{ letterSpacing: "0.04em" }}>{line}</FitText>
+          <div style={{ width: 246 }}>
+            <FitText px={16} style={{ letterSpacing: "0.04em" }}>{line}</FitText>
+          </div>
         </div>
         <svg width="320" height="60" viewBox="0 0 320 60" aria-hidden="true" style={{ position: "absolute", left: 0, top: 264 }}>
           <path d="M7 5 L27 30 L51 4 M262 5 L286 30 L306 5" fill="none" stroke="#FF5A9A" strokeWidth="2" strokeLinecap="round" />

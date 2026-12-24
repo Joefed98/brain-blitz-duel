@@ -885,7 +885,7 @@ export function drawMeteorLoops(ctx: Ctx, state: SnakeState, size: FootSize): vo
     else if (end.cause === "rock") rockFinish(ctx, s, v, end.t);
     else if (end.cause === "tail") tailFinish(ctx, s, v, end.t);
     else timeFinish(ctx, s, v, end.t);
-    if (!size.strip) banked(ctx, W, H, end, (H + 52) * 0.874 - 52, u);
+    if (!size.strip) banked(ctx, W, H, end, (H + 52) * 0.874 - 52);
     ctx.restore();
     return;
   }

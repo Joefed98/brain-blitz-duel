@@ -432,7 +432,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 
 /** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): display only. */
 export const breakerRoundEnd = arcadeRoundEnd<BrkState>({
-  outcome: (s) => (s.cleared ? { result: "win" } : { result: "loss", cause: s.out ? "drain" : "clock" }),
+  outcome: (s) => (!s.arc ? null : s.cleared ? { result: "win" } : { result: "loss", cause: s.out ? "drain" : "clock" }),
   finishMs: { win: BREAKER_FINISH_MS, loss: BREAKER_FINISH_MS },
   marquee: true,
   Box: BreakerBox,

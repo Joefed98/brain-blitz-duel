@@ -4,7 +4,7 @@
  * three steps: dome, hull, beam. Every figure comes from `usePerformanceBox()`.
  */
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { FitText, settle, useAssembly } from "./retroBoxKit";
+import { BOX_TOP, FitText, settle, useAssembly } from "./retroBoxKit";
 
 const EDGE = "#B98CFF";
 const LABEL = ["#4DE8FF", "#FF4FA0", "#4DE8FF", "#FF4FA0"];
@@ -14,7 +14,7 @@ export function HoverBox() {
   const step = useAssembly(3, still);
   const windows = parts.slice(0, 2);
   return (
-    <div data-hover-box="" style={{ position: "relative", width: 338, height: 272, fontFamily: "var(--jz-font)", filter: "drop-shadow(0 6px 10px rgba(3,2,14,0.6))" }}>
+    <div data-hover-box="" style={{ position: "relative", top: BOX_TOP, width: 338, height: 272, fontFamily: "var(--jz-font)", filter: "drop-shadow(0 6px 10px rgba(3,2,14,0.6))" }}>
       <div style={{ position: "absolute", inset: 0, ...settle(step >= 3, still, "translateY(-46px) scaleY(0.4)"), transformOrigin: "50% 176px" }}>
         <svg width="338" height="272" viewBox="0 0 338 272" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
           <defs>
@@ -80,7 +80,7 @@ export function HoverBox() {
             <span style={{ width: "100%", textAlign: "center", color: LABEL[i], fontWeight: 800, textTransform: "uppercase" }}>
               <FitText px={15}>{part.name}</FitText>
             </span>
-            <span style={{ color: "#FFC94F", fontWeight: 700, fontSize: 21, fontVariantNumeric: "tabular-nums", minHeight: 20 }}>{part.shown ?? ""}</span>
+            <span style={{ color: "#FFC94F", fontWeight: 700, fontSize: 21, fontVariantNumeric: "tabular-nums", minHeight: 20 }}>{part.text}</span>
           </div>
         ))}
       </div>

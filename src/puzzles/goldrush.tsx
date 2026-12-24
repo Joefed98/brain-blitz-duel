@@ -36,7 +36,7 @@ import {
   type GoldrushState,
 } from "@/lib/arcade/goldrush";
 import { drawGoldrush, GOLDRUSH_BG, GOLDRUSH_PROP_ICON, GOLDRUSH_TNT_SPRITE, GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushPlayGame, goldrushScene } from "@/lib/arcade/goldrush.renderer";
-import { GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT } from "@/lib/arcade/goldrush2";
+import { GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT, goldrush2Score } from "@/lib/arcade/goldrush2";
 import { goldrushSounds } from "@/lib/fx/gameSounds";
 import { goldrushDealOf, GOLDRUSH_TIME_MS, encodeGoldrushRun, replayGoldrushRun, type GoldrushResult } from "@/lib/duel/goldrush";
 import { replayGoldrush2Run, replayGoldrush3Run, type Goldrush2Result } from "@/lib/duel/goldrush2";
@@ -46,7 +46,7 @@ import type { GoldrushPuzzleData } from "@/lib/duel/types";
 import { Goldrush2IntroExample, Goldrush2Stage } from "./goldrush2";
 import type { Goldrush2State } from "@/lib/arcade/goldrush2";
 import { GOLDRUSH_FINISH_MS } from "@/lib/arcade/goldrushDeep.renderer";
-import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { GoldrushBox } from "./goldrushBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
@@ -449,9 +449,9 @@ export const goldrushPuzzleParts = {
 
 export { GoldrushStage, GoldrushReveal, Goldrush2IntroExample };
 
-/** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): display only. */
+/** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): 150 or more banked wins. Display only; older deals keep their own end. */
 export const goldrushRoundEnd = arcadeRoundEnd<Goldrush2State>({
-  outcome: (s) => (s.banked >= 150 ? { result: "win" } : { result: "loss", cause: "clock" }),
+  outcome: (s) => (s.rev === GOLDRUSH_REV_DEEP ? scoreOutcome(goldrush2Score(s)) : null),
   finishMs: { win: GOLDRUSH_FINISH_MS, loss: GOLDRUSH_FINISH_MS },
   marquee: true,
   Box: GoldrushBox,

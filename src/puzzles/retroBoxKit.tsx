@@ -4,6 +4,9 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+/** The host centres in the stage, which stops 16 px short of the play area's foot; the signed boxes centre in all of it. */
+export const BOX_TOP = 8;
+
 /** Counts 1, 2, … `steps` as the object is put together, `gap` ms apart; all of them at once when `still`. */
 export function useAssembly(steps: number, still: boolean, gap = 320): number {
   const [step, setStep] = useState(still ? steps : 0);

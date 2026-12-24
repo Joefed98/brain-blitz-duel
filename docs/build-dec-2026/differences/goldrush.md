@@ -1,7 +1,7 @@
 # Gold Rush: differences from the signed pictures
 
-Most visible first. Compared at 375x667 and 390x844 against `look/`, `finish/` and `box/` on Easy, Normal, Hard and Expert
-(the finish and box with the round-end moment set by hand, because the shared sequence is not in yet).
+Most visible first. Compared at 375x667 and 390x844 on the live app with `scripts/shots/signed-compare.ts`; the sheets are in
+`docs/design/build-sheets-dec-2026/goldrush/`.
 
 ## Play screen
 
@@ -34,7 +34,12 @@ Most visible first. Compared at 375x667 and 390x844 against `look/`, `finish/` a
 
 ## Performance box
 
-1. **The gems carry no numbers.** The picture gives each kind of gem its value and count. The round stores one part,
-   "Banked", which stands on a tag of its own.
-2. **The result line is the reveal's own wording.** The picture has "Last haul banked" and "Cargo lost at zero".
+1. **The gems carry no numbers.** The picture gives each kind of gem its value and count. The round stores neither.
+   It stores "Banked" and "Trips", which stand on two tags under the gems.
+2. **The result line is the reveal's own wording** ("225 banked in 1 trip"). The picture has "Last haul banked" and "Cargo lost at zero".
 3. The score is in Archivo. The picture has a serif face.
+
+## Every finish
+
+1. **The header clock reads a red 0** at the end of a win, a crash or a lost ball. The pictures keep the game's icon there and
+   show the 0 only when time ran out. The shared header draws it.

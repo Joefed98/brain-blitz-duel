@@ -5,7 +5,7 @@ import { ArtStill } from "@/components/puzzles/ArtStill";
 import { isSnakeLoops, SNAKE_REV_LOOPS, snakeLoopsScore } from "@/lib/arcade/snakeLoops";
 import { drawMeteorLoops, METEOR_FINISH_MS } from "@/lib/arcade/meteorLoops.renderer";
 import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
-import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { SnakeBox } from "./snakeBox";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
@@ -364,16 +364,12 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 }
 
 /**
- * How a run ended (docs/build-dec-2026/README.md): won with all 200 in, or at the buzzer on 150 or more (Joe, 24 Dec 2026: a
- * game with no finish line is won at 150); a crash is a loss by what it hit, anything else by the clock.
+ * How a run ended (docs/build-dec-2026/README.md): won on 150 or more, crashed or not (Joe, 24 Dec 2026); below that lost by
+ * what it hit, else by the clock. A deal older than snakeRev 18 keeps its own end.
  */
 export const snakeRoundEnd = arcadeRoundEnd<SnakeState>({
   outcome: (s) =>
-    s.dead
-      ? { result: "loss", cause: s.rockHit ? "rock" : "tail" }
-      : s.lp?.done || snakeLoopsScore(s) >= 150
-        ? { result: "win" }
-        : { result: "loss", cause: "clock" },
+    isSnakeLoops(s) ? scoreOutcome(snakeLoopsScore(s), !s.dead ? "clock" : s.rockHit ? "rock" : "tail") : null,
   finishMs: { win: METEOR_FINISH_MS, loss: METEOR_FINISH_MS },
   marquee: true,
   Box: SnakeBox,

@@ -1,7 +1,7 @@
 # Hover: differences from the signed pictures
 
-Most visible first. Compared at 375x667 and 390x844 against `look/`, `finish/` and `box/` (the finish and box with the
-round-end moment set by hand, because the shared sequence is not in yet).
+Most visible first. Compared at 375x667 and 390x844 on the live app with `scripts/shots/signed-compare.ts`; the sheets are in
+`docs/design/build-sheets-dec-2026/hover/`.
 
 ## Play screen
 
@@ -34,6 +34,11 @@ round-end moment set by hand, because the shared sequence is not in yet).
 ## Performance box
 
 1. **Part names are the stored ones**, "Distance" and "Speed". The picture says "Race distance" and "Time bonus".
-2. **The result line is the reveal's own wording** (for example "Finished in 57.7 s"). The picture says "Finish line
+2. **The result line is the reveal's own wording** ("Across the line", "98% of the course"). The picture says "Finish line
    crossed" and "Short of the line". A long line takes two lines at 12 px.
 3. The figures in the windows are Archivo with even-width digits; the picture has a narrower monospaced face.
+
+## Every finish
+
+1. **The header clock reads a red 0** at the end of a win, a crash or a lost ball. The pictures keep the game's icon there and
+   show the 0 only when time ran out. The shared header draws it.

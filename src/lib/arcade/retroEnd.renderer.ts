@@ -38,9 +38,19 @@ export function endClock(type: PuzzleType, over: boolean, seconds: number): EndC
   };
 }
 
-/** RUN BANKED: at `y` for the marquee, then standing just over the box, which is centred in the play area. */
-export function banked(ctx: Ctx, W: number, H: number, clock: EndClock, y: number, u: number): void {
+/**
+ * RUN BANKED: at `y` for the marquee, then standing just over the box, which is centred in the play area. As the box comes
+ * in, the board under the band drops to 82% (the signed box pictures), so call this after everything else is drawn.
+ */
+export function banked(ctx: Ctx, W: number, H: number, clock: EndClock, y: number): void {
   if (clock.end.phase === "finish") return;
-  const over = H / 2 - lerp(192, 211, clamp((H - 615) / 160)) * u;
-  runBanked(ctx, W / 2, lerp(y, over, clock.boxed), clock.age, clock.won ? BANKED_GOLD : BANKED_RED, u);
+  // The band and the box are sizes in screen pixels, so both are placed in them, whatever this canvas is scaled by.
+  const k = ctx.canvas?.clientWidth / W || 1;
+  const tall = H * k;
+  const over = (tall / 2 - lerp(199, 211, clamp((tall - 615) / 160))) / k;
+  if (clock.boxed > 0) {
+    ctx.fillStyle = `rgba(4,3,14,${0.18 * clock.boxed})`;
+    ctx.fillRect(0, over + 16 / k, W, H);
+  }
+  runBanked(ctx, W / 2, lerp(y, over, clock.boxed), clock.age, clock.won ? BANKED_GOLD : BANKED_RED, 1 / k);
 }

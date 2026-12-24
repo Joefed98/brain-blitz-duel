@@ -993,7 +993,7 @@ export function drawBreakerArc(ctx: Ctx, s: BrkState, size: FootSize): void {
   hearts(ctx, s.lives ?? 0, s.lv16?.lives ?? 3, u, life ? (s.tick - life.tick) / 30 : 1);
   if (end) {
     finish(ctx, s, v, m, end);
-    banked(ctx, W, H, end, (H + 52) * 0.717 - 52, u);
+    banked(ctx, W, H, end, (H + 52) * 0.717 - 52);
     ctx.restore();
     return;
   }

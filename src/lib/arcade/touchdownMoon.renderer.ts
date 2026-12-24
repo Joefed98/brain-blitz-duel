@@ -500,7 +500,7 @@ function frame(ctx: Ctx, s: TouchdownState, size: FootSize, o: MoonOpts): void {
     if (lost === "fuel") finishDry(ctx, s, v, end!, x, y);
   }
   if (!o.reveal) hud(ctx, s, v, end);
-  if (end) banked(ctx, v.W, v.H, end, 124, 1);
+  if (end) banked(ctx, v.W, v.H, end, 124);
   ctx.restore();
 }
 /** The play picture. */

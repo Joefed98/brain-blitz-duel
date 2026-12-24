@@ -543,7 +543,7 @@ export { TouchdownStage, TouchdownReveal, TouchdownIntroExample };
 
 /** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): display only. */
 export const touchdownRoundEnd = arcadeRoundEnd<TouchdownState>({
-  outcome: (s) => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.why === 2 ? "fuel" : "clock" }),
+  outcome: (s) => (s.rev !== TOUCHDOWN_REV2 ? null : s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.why === 2 ? "fuel" : "clock" }),
   finishMs: { win: TOUCHDOWN_FINISH_MS, loss: TOUCHDOWN_FINISH_MS },
   marquee: true,
   Box: TouchdownBox,

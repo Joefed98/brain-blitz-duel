@@ -1,7 +1,7 @@
 # Breaker: differences from the signed pictures
 
-Most visible first. Compared at 375x667 and 390x844 against `look/`, `finish/` and `box/` (the finish and box with the
-round-end moment set by hand, because the shared sequence is not in yet).
+Most visible first. Compared at 375x667 and 390x844 on the live app with `scripts/shots/signed-compare.ts`; the sheets are in
+`docs/design/build-sheets-dec-2026/breaker/`.
 
 ## Play screen
 
@@ -22,5 +22,10 @@ round-end moment set by hand, because the shared sequence is not in yet).
 ## Performance box
 
 1. **Part names are the stored ones**, "Bricks", "Wall cleared" and "Speed".
-2. **The result line is the reveal's own wording**, in Archivo. The picture has a monospaced face.
-3. The picture dims the board behind the box. That dimming belongs to the shared sequence, which is not in yet.
+2. **The result line is the reveal's own wording** ("77 of 77 bricks, 107 of 107 hits"), in Archivo. The picture has "Last brick
+   shattered" in a monospaced face.
+
+## Every finish
+
+1. **The header clock reads a red 0** at the end of a win, a crash or a lost ball. The pictures keep the game's icon there and
+   show the 0 only when time ran out. The shared header draws it.

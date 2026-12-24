@@ -1,7 +1,7 @@
 # Touchdown: differences from the signed pictures
 
-Most visible first. Compared at 375x667 and 390x844 against `look/`, `finish/` and `box/` on Easy, Normal, Hard and Expert
-(the finish and box with the round-end moment set by hand, because the shared sequence is not in yet).
+Most visible first. Compared at 375x667 and 390x844 on the live app with `scripts/shots/signed-compare.ts`; the sheets are in
+`docs/design/build-sheets-dec-2026/touchdown/`.
 
 ## Play screen
 
@@ -40,8 +40,12 @@ Most visible first. Compared at 375x667 and 390x844 against `look/`, `finish/` a
 
 ## Performance box
 
-1. **The result line is the reveal's own wording** ("Every pad landed: Five perfect landings"), on two lines where it is
-   long. The picture has "Five safe landings", "Stranded off pad" and "Time ran out on approach".
+1. **The result line is the reveal's own wording** ("5 of 5 pads"). The picture has "Five safe landings", "Stranded off pad" and "Time ran out on approach".
 2. The figures are in Archivo. The picture has a monospaced face.
 3. The columns are named Pads, Aim, Fuel and Speed as in the picture. They are the stored parts Landings, Precision, Efficiency
    and Speed.
+
+## Every finish
+
+1. **The header clock reads a red 0** at the end of a win, a crash or a lost ball. The pictures keep the game's icon there and
+   show the 0 only when time ran out. The shared header draws it.

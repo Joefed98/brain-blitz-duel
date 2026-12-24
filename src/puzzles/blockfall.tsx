@@ -2,7 +2,7 @@ import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { useMemo, useRef } from "react";
 import { BLOCKZONE_FINISH_MS, blockzoneLayout, blockzonePadAt, drawBlockzoneNeon } from "@/lib/arcade/blockzoneNeon.renderer";
 import { retroFoot, type FootSize } from "@/lib/arcade/retroFoot.renderer";
-import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { BlockzoneBox } from "./blockzoneBox";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -23,6 +23,7 @@ import {
   bfCheckpoint,
   bfCoreFullFor,
   bfCoreFullOf,
+  blockfallScore,
   bzInit,
   type BfState,
 } from "@/lib/arcade/blockfall";
@@ -293,9 +294,9 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
-/** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): display only. */
+/** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): 150 or more wins, blocked or not. Display only; older deals keep their own end. */
 export const blockfallRoundEnd = arcadeRoundEnd<BfState>({
-  outcome: (s) => (s.ended === 2 ? { result: "loss", cause: "entry" } : (s.pts ?? 0) >= 150 ? { result: "win" } : { result: "loss", cause: "clock" }),
+  outcome: (s) => (s.rev === BLOCKFALL_REV_CASCADE ? scoreOutcome(blockfallScore(s), s.ended === 2 ? "entry" : "clock") : null),
   finishMs: { win: BLOCKZONE_FINISH_MS, loss: BLOCKZONE_FINISH_MS },
   marquee: true,
   Box: BlockzoneBox,

@@ -463,11 +463,14 @@ const pressed = (d: number): Look => {
   return { squash: 1 - 0.95 * k, lit: 0.75 * k };
 };
 
+/** A win on a tall stack (150 in, then the clock or a blocked entry): the light runs across it, with room left to rise. */
+const WIN_ROW_MIN = 7;
+
 function winFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, from: number): void {
   const { s: q, x, y, u } = L;
   const T = clock.t + Math.min(1.2, clock.rest);
   const w = q * BF_W;
-  const row = s.cleared.length ? clamp(s.cleared[0]! - BF_HIDDEN, 1, BF_H - 1) : clamp(topRow(s), 1, BF_H - 1);
+  const row = s.cleared.length ? clamp(s.cleared[0]! - BF_HIDDEN, 1, BF_H - 1) : clamp(topRow(s), WIN_ROW_MIN, BF_H - 1);
   const over = y + row * q;
   const under = over + q;
   ctx.save();
@@ -639,5 +642,5 @@ export function drawBlockzoneNeon(ctx: Ctx, state: BfState, size: FootSize): voi
   else if (clock.won) winFinish(ctx, state, L, clock, from);
   else if (clock.cause === "entry") entryFinish(ctx, state, L, clock, from);
   else timeFinish(ctx, state, L, clock, from);
-  if (clock) banked(ctx, W, H, clock, clock.won ? L.y + 71 * L.u : L.y + L.s * BF_H - 40 * L.u, L.u);
+  if (clock) banked(ctx, W, H, clock, clock.won ? L.y + 71 * L.u : L.y + L.s * BF_H - 40 * L.u);
 }

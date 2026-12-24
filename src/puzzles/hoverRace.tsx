@@ -28,7 +28,7 @@ import type { PuzzleStageProps } from "./types";
 
 /** The end of a race: across the line, or short of it when the clock runs out. */
 export const hoverRoundEnd = arcadeRoundEnd<HoverRaceState>({
-  outcome: (s) => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: "clock" }),
+  outcome: (s) => (!s.race16 ? null : s.ended === 1 ? { result: "win" } : { result: "loss", cause: "clock" }),
   finishMs: { win: HOVER_FINISH_MS, loss: HOVER_FINISH_MS },
   Box: HoverBox,
   marquee: true,

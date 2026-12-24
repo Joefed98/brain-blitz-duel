@@ -7,7 +7,7 @@
 import { useEffect, useRef } from "react";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { findArt, GEM_LIGHT } from "@/lib/arcade/goldrushArt.renderer";
-import { FitText, settle, useAssembly } from "./retroBoxKit";
+import { BOX_TOP, FitText, settle, useAssembly } from "./retroBoxKit";
 
 const GEM = { w: 74, h: 66 };
 const CUT = [[0, 32], [18, 8], [51, 1], [73, 25], [73, 58], [66, 64], [9, 64], [2, 52]] as const;
@@ -103,9 +103,9 @@ const CART = (
 
 export function GoldrushBox() {
   const { score, parts, line, button, still } = usePerformanceBox();
-  const step = useAssembly(8, still, 190);
+  const step = useAssembly(8, still, 130);
   return (
-    <div data-goldrush-box="" style={{ position: "relative", width: 330, height: 300, fontFamily: "var(--jz-font)", color: "#FFE2B0", ...settle(step >= 1, still, "translateX(-60px) rotate(-5deg)", 380) }}>
+    <div data-goldrush-box="" style={{ position: "relative", top: BOX_TOP, width: 330, height: 300, fontFamily: "var(--jz-font)", color: "#FFE2B0", ...settle(step >= 1, still, "translateX(-60px) rotate(-5deg)", 380) }}>
       {CART}
       {HEAP.map((at, i) => (
         <div key={i} aria-hidden="true" style={{ position: "absolute", left: at.x, top: at.y, ...settle(step >= 2 + i, still, "translateY(-70px) rotate(12deg)", 280) }}>
@@ -116,7 +116,7 @@ export function GoldrushBox() {
         {parts.map((part) => (
           <div key={part.name} style={{ ...(parts.length > 1 ? { flex: "1 1 0", minWidth: 0, padding: "3px 5px" } : { minWidth: 96, maxWidth: 158, padding: "4px 12px" }), textAlign: "center", background: "#14101F", border: "2px solid #FFCE54", borderRadius: 5, color: "#FFCE54", fontWeight: 800, lineHeight: 1.15, textTransform: "uppercase", fontVariantNumeric: "tabular-nums" }}>
             <FitText px={16}>
-              {part.name} {part.shown ?? ""}
+              {part.name} {part.text}
             </FitText>
           </div>
         ))}

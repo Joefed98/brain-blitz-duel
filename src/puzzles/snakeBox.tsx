@@ -5,7 +5,7 @@
  */
 import type { CSSProperties } from "react";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { FitText, settle, useAssembly } from "./retroBoxKit";
+import { BOX_TOP, FitText, settle, useAssembly } from "./retroBoxKit";
 
 const SIZE = 330;
 const C = SIZE / 2;
@@ -25,7 +25,9 @@ const star = (cx: number, cy: number, r: number, inner = 0.5) =>
     return [round(cx + Math.cos(q) * d), round(cy + Math.sin(q) * d)] as const;
   });
 const points = (L: readonly (readonly [number, number])[]) => L.map((p) => p.join(",")).join(" ");
-const BIG = star(C, C - 50, 90, 0.49);
+/** The score's star, drawn a little flat (77 px of rise to 90 of reach), as the signed box has it. */
+const HEART = C - 54.5;
+const BIG = star(C, 0, 90, 0.49).map(([x, y]) => [x, round(HEART + y * 0.857)] as const);
 const DOTS = Array.from({ length: 34 }, (_, i) => {
   const q = i * 2.399;
   const d = 22 + 116 * Math.sqrt((i + 0.5) / 34);
@@ -36,11 +38,11 @@ const placed = (x: number, y: number, w: number): CSSProperties => ({ position: 
 export function SnakeBox() {
   const { score, parts, line, button, still } = usePerformanceBox();
   // The ring is the clock everything else follows: twelve steps round, then the line and the button.
-  const step = useAssembly(14, still, 95);
+  const step = useAssembly(14, still, 65);
   const lit = Math.min(BEADS, step * 5);
   const lead = (lit / BEADS) * Math.PI * 2 - Math.PI / 2 - (lit === BEADS ? 0.105 : 0);
   return (
-    <div data-snake-box="" style={{ position: "relative", width: SIZE, height: SIZE, fontFamily: "var(--jz-font)" }}>
+    <div data-snake-box="" style={{ position: "relative", top: BOX_TOP, width: SIZE, height: SIZE, fontFamily: "var(--jz-font)" }}>
       <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <defs>
           <radialGradient id="snake-box-space" cx="42%" cy="34%" r="75%">
@@ -80,11 +82,11 @@ export function SnakeBox() {
           <polygon points={points(BIG)} fill="#FFE070" stroke="#FFF0A8" strokeWidth="3" strokeLinejoin="round" />
           {BIG.map((p, i) => {
             const n = BIG[(i + 1) % 10]!;
-            return i % 2 ? <polygon key={i} points={points([p, n, [C, C - 50]])} fill="#FFB520" /> : null;
+            return i % 2 ? <polygon key={i} points={points([p, n, [C, HEART]])} fill="#FFB520" /> : null;
           })}
         </g>
       </svg>
-      <div style={{ ...placed(0, -72, 104), color: "#35104F", lineHeight: 1, height: 44, justifyContent: "center" }}>
+      <div style={{ ...placed(0, -79, 104), color: "#35104F", lineHeight: 1, height: 44, justifyContent: "center" }}>
         <div style={{ width: 104 }}>
           <FitText px={score.pending ? 17 : 42} style={{ fontWeight: 900, fontStyle: score.pending ? "normal" : "italic", fontVariantNumeric: "tabular-nums" }}>{score.text}</FitText>
         </div>
@@ -96,8 +98,8 @@ export function SnakeBox() {
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style={{ filter: `drop-shadow(0 0 4px ${at.star})` }}>
               <polygon points={points(star(9, 9.6, 8.6))} fill={at.star} />
             </svg>
-            <span style={{ marginTop: 1, fontWeight: 700, fontSize: 23, color: at.col, fontVariantNumeric: "tabular-nums", minHeight: 23, textShadow: "0 1px 3px rgba(16,4,40,0.7)" }}>{part.shown ?? ""}</span>
-            <span style={{ marginTop: 1, width: i === 1 ? 128 : 78, color: "#FFFFFF", fontWeight: 800, fontSize: 12, lineHeight: 1.05, textTransform: "uppercase" }}>{part.name}</span>
+            <span style={{ marginTop: 1, fontWeight: 700, fontSize: 23, color: at.col, fontVariantNumeric: "tabular-nums", minHeight: 23, textShadow: "0 1px 3px rgba(16,4,40,0.7)" }}>{part.text}</span>
+            <span style={{ marginTop: 3, width: i === 1 ? 128 : 84, color: "#FFFFFF", fontWeight: 800, fontSize: 13, lineHeight: 1.05, textTransform: "uppercase" }}>{part.name}</span>
           </div>
         );
       })}

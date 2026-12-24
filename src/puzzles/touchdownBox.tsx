@@ -4,7 +4,7 @@
  * strip under them and the button stands in its foot. Every figure comes from `usePerformanceBox()`.
  */
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { FitText, settle, useAssembly } from "./retroBoxKit";
+import { BOX_TOP, FitText, settle, useAssembly } from "./retroBoxKit";
 
 const MINT = "#58FFB0";
 const AMBER = "#FFCB5C";
@@ -56,11 +56,11 @@ const LEGS = (
 
 export function TouchdownBox() {
   const { score, parts, line, button, still } = usePerformanceBox();
-  const step = useAssembly(6, still, 240);
+  const step = useAssembly(6, still, 180);
   const lit = step >= 2;
   const share = Math.max(0, Math.min(1, (score.value ?? 0) / (score.max || 200)));
   return (
-    <div data-touchdown-box="" style={{ position: "relative", width: 334, height: 328, fontFamily: "var(--jz-font)", ...settle(step >= 1, still, "translateY(-90px)", 420) }}>
+    <div data-touchdown-box="" style={{ position: "relative", top: BOX_TOP, width: 334, height: 328, fontFamily: "var(--jz-font)", ...settle(step >= 1, still, "translateY(-90px)", 420) }}>
       <div style={{ position: "absolute", inset: 0, transformOrigin: "50% 58%", ...settle(step >= 2, still, "scaleX(0.72)", 260) }}>{LEGS}</div>
       {PANEL}
       <div style={{ position: "absolute", left: 59, top: 10, width: 216, height: 92, clipPath: cut(13), background: "linear-gradient(180deg, #A9D2E6, #4C5F86 70%, #2E3A60)" }}>
@@ -83,7 +83,7 @@ export function TouchdownBox() {
                 ))}
               </div>
               <div style={{ width: 49, height: 22, marginTop: 7, display: "grid", placeItems: "center", color: MINT, fontWeight: 800, fontVariantNumeric: "tabular-nums", ...settle(on, still, "none", 200) }}>
-                <FitText px={19}>{part.shown ?? ""}</FitText>
+                <FitText px={19}>{part.text}</FitText>
               </div>
               <div style={{ width: 47, height: 20, display: "grid", placeItems: "center", color: "#FFFFFF", fontWeight: 800, textTransform: "uppercase" }}>
                 <FitText px={13.5}>{LETTERED[part.name] ?? part.name}</FitText>

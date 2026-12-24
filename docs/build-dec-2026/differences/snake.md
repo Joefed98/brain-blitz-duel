@@ -1,7 +1,7 @@
 # Meteor: differences from the signed pictures
 
-Most visible first. Compared at 375x667 and 390x844 against `look/`, `finish/` and `box/` (the finish and box with the
-round-end moment set by hand, because the shared sequence is not in yet).
+Most visible first. Compared at 375x667 and 390x844 on the live app with `scripts/shots/signed-compare.ts`; the sheets are in
+`docs/design/build-sheets-dec-2026/snake/`.
 
 ## Play screen
 
@@ -23,6 +23,8 @@ round-end moment set by hand, because the shared sequence is not in yet).
 2. The loop, the crossing and the tail are the run's own. When the last point came from a single star there is no loop, so
    there are no rings left behind; gold still runs down the tail and the comet still flies up.
 3. The rings in the clip are centred on one mid-screen place; here they start where the loop was.
+4. A crash with 150 or more banked is a win, so it has this finish. No picture shows one: the comet comes back gold at the
+   crash and flies up as in any win.
 
 ## Loss finishes (rock, tail, time)
 
@@ -35,5 +37,10 @@ round-end moment set by hand, because the shared sequence is not in yet).
 
 1. **Part names are the stored ones**: "Enclosed stars" where the picture says "Loop bonus".
 2. **The score is Archivo italic.** The picture has a serif face; the app has one font.
-3. **The result line is the reveal's own wording** (for example "hit a rock at 49.4s" for "Meteor hit a rock").
+3. **The result line is the reveal's own wording** ("46 stars" for "Last star captured").
 4. The label under the right-hand figure no longer overlaps it, as it does in the picture.
+
+## Every finish
+
+1. **The header clock reads a red 0** at the end of a win, a crash or a lost ball. The pictures keep the game's icon there and
+   show the 0 only when time ran out. The shared header draws it.

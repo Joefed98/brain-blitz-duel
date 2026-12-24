@@ -1168,7 +1168,7 @@ export function drawHoverRace(ctx: Ctx, s: HoverRaceState, size: FootSize): void
     ...(s.stored && s.boost <= 0 && !s.ended ? { ready: (s.tick % 54) / 54 } : {}),
     live: s.boost > 0 && !end,
   });
-  if (end) banked(ctx, W, H, end, H * 0.163, v.u);
+  if (end) banked(ctx, W, H, end, H * 0.163);
   ctx.restore();
 }
 function paintGhost(c: Ctx, x: number, y: number): void {
