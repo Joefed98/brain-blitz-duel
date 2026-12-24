@@ -2,7 +2,7 @@
 
 Mockups only: no app code. Open `index.html` for the eight concepts, or the sheets: [the best four](sheets/best-four.jpg), [all eight](sheets/all-eight.jpg).
 
-**Ring Out is the most fun. Build Off Balance first, then turn contact on and it becomes Ring Out.**
+**Joe chose Off Balance as the pilot on 24 December 2026.** Ring Out is the most fun. Build Off Balance first, then turn contact on and it becomes Ring Out.
 
 | Fun | Game | In a line | Live server | 150 ms delay |
 |---|---|---|---|---|
@@ -43,8 +43,8 @@ Join the Storm is about as easy, and stands up to delay even better. I’d still
 ## Worth knowing
 
 - These are pictures. Nothing has been played, so the speeds, times and points are first guesses, and “fun” is my judgement. Only a room of people can settle it.
-- The TV’s panels, room code, line of time, stage, stacks and the Captain are the TV show session’s round 2, copied on 24 December. Joe hasn’t signed that direction off yet, and if it changes these follow.
-- That set puts everyone’s picture on their stack. Here it’s an initial, because it reads from further away. One of the two should win.
+- The TV’s panels, room code, line of time, stage, stacks and the Captain are the TV show session’s round 2, copied on 24 December. Joe has since passed that direction.
+- That set puts everyone’s picture on their stack. Here it’s an initial, because it reads from further away. One of the two should win: theirs is the passed one.
 - Off Balance, Roll Over and the rest are drawn in the same 3D engine the app uses, but on a computer with time to spare. On a TV’s own browser the glow and shadows would be simpler.
 - The 16 colours are the TV show session’s, and four of them are pinks. A real room should deal colours that are further apart, and never lean on colour alone.
 - A delay of 150 ms is phone to TV. Many TVs add their own delay unless they’re in game mode, so real rooms may be worse. I’d ask people to switch it on.
