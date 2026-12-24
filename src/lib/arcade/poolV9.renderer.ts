@@ -5,7 +5,7 @@
  */
 import { POOL_BLACK, POOL_CB, POOL_CL, POOL_CR, POOL_CT, POOL_CUE, POOL_H, POOL_POCKETS, POOL_SET_SPOTS, POOL_SPOTS, POOL_W, poolShownId, type PoolState } from "./pool";
 import { paintPoolHallTable } from "./poolHall.renderer";
-import { drawPoolBallAt, poolAimGuide, poolBallColour, type PoolAim } from "./pool.renderer";
+import { poolAimGuide, poolBallColour, type PoolAim } from "./pool.renderer";
 
 const GOLD = "#F2C75C";
 /** The plan's frame round the cloth (world px). */
@@ -88,6 +88,45 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, a:
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
+/** A ball in the tray, plain as signed: its colour (a stripe's as a band round a white ball) under the hall's lamps. */
+function trayBall(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, r: number): void {
+  const colour = id === POOL_BLACK ? "#07080D" : poolBallColour(id);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = id > POOL_BLACK ? "#F4EFE2" : colour;
+  ctx.fill();
+  ctx.clip();
+  if (id > POOL_BLACK) {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x - r, y - r * 0.5, r * 2, r);
+  }
+  const g = ctx.createRadialGradient(x - r * 0.2, y - r * 0.3, r * 0.2, x, y, r);
+  g.addColorStop(0, "rgba(255,255,255,0.1)");
+  g.addColorStop(0.55, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(0,0,0,0.5)");
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  // The lamps on it: the long one, its neighbour and the cloth's glint.
+  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.beginPath();
+  ctx.roundRect(x - r * 0.62, y - r * 0.68, r * 0.52, r * 0.22, r * 0.06);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x + r * 0.42, y - r * 0.5, r * 0.13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  ctx.beginPath();
+  ctx.arc(x, y + r * 0.6, r * 0.11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "rgba(196,142,78,0.45)";
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
 /** The tray (CSS px): your seven and the black, each a gold dot once it is down. */
 export function drawPoolTray(ctx: CanvasRenderingContext2D, w: number, h: number, s: PoolState, lit = 0): void {
   ctx.clearRect(0, 0, w, h);
@@ -106,7 +145,7 @@ export function drawPoolTray(ctx: CanvasRenderingContext2D, w: number, h: number
     const id = i < POOL_SPOTS ? i + 1 : POOL_BLACK;
     const x = 7 + step * (i + 0.5);
     if (!s.balls.find((b) => b.id === id)?.down) {
-      drawPoolBallAt(ctx, poolShownId(id, set), x, h / 2, r);
+      trayBall(ctx, poolShownId(id, set), x, h / 2, r);
       continue;
     }
     if (id === POOL_BLACK) {

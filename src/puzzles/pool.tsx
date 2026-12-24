@@ -62,6 +62,7 @@ import { poolKey } from "@/lib/gameFrame/stageKeys";
 import type { PoolPuzzleData } from "@/lib/duel/types";
 
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { POOL_FINISH_MS, poolEndCause } from "@/lib/arcade/poolEnd";
 import { PoolBox } from "@/puzzles/poolBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -631,6 +632,12 @@ export function poolLevelLine(level: unknown, rev?: unknown): string | null {
   return null;
 }
 
+/** The box's line, from the stored counts: which pocket, and how a black was lost, are not stored. */
+function poolResultLine({ extra }: StoredRun): string | null {
+  if (extra["black"] === 1) return "Seven down, then the black";
+  return extra["spots"] === POOL_SPOTS ? "Seven down, but not the black" : null;
+}
+
 /** The seed is dealt on the server from the proven bank; every run is replayed there for scoring. */
 export const poolPuzzle: PuzzleDefinition = {
   key: "pool",
@@ -658,5 +665,6 @@ export const poolPuzzle: PuzzleDefinition = {
     finishMs: POOL_FINISH_MS,
     Box: PoolBox,
     boxParts: ["Your balls", "Position", "Black"],
+    line: poolResultLine,
   }),
 };

@@ -917,12 +917,7 @@ function drawPlainAim(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim,
   if (g.bend) line(g.bend, "rgba(255,218,140,0.75)", 1.2);
   if (g.ball) line(g.ball, "#F3D893", 2);
   line({ x0: px(cue.x) + ux * R, y0: px(cue.y) + uy * R, x1: g.hit.x, y1: g.hit.y }, "rgba(240,250,238,0.86)", 1.5);
-  // Where the white arrives: its outline, faint, and the dot at the touch.
-  ctx.strokeStyle = "rgba(255,255,255,0.42)";
-  ctx.lineWidth = 0.9;
-  ctx.beginPath();
-  ctx.arc(g.hit.x, g.hit.y, R, 0, Math.PI * 2);
-  ctx.stroke();
+  // The dot where the white touches.
   const at = g.hit.ball ? { x: (g.hit.x + px(g.hit.ball.x)) / 2, y: (g.hit.y + px(g.hit.ball.y)) / 2 } : g.hit;
   ctx.fillStyle = "#FFFFFF";
   ctx.beginPath();

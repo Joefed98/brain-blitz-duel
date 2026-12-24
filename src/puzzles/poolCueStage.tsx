@@ -333,10 +333,10 @@ export function usePoolCue(refs: CueRefs) {
     paintInto(gauge.current, (ctx, w, h) => drawPoolGauge(ctx, w, h, power));
     const b = button.current;
     if (b) {
-      // Nothing to rise from without the view behind the white; hidden while the balls roll.
+      // Nothing to rise from without the view behind the white; it stays in the bar, resting, while the balls roll.
       const show = cam.behindOk && s.phase === POOL_AIM && !s.over;
       b.style.display = cam.behindOk ? "" : "none";
-      b.style.visibility = show ? "visible" : "hidden";
+      if (b.disabled === show) b.disabled = !show;
       const face = cam.above() ? "above" : "behind";
       if (b.dataset["view"] !== face) {
         b.dataset["view"] = face;
@@ -388,7 +388,7 @@ export function usePoolCue(refs: CueRefs) {
       data-home-bar-clear="8"
       data-game-controls="power"
       data-pool-foot=""
-      className="relative z-[1] flex h-[66px] w-full shrink-0 touch-none select-none items-center gap-2 px-2.5"
+      className="relative z-[1] flex h-[52px] w-full shrink-0 touch-none select-none items-center gap-2 px-2.5"
       style={{ background: "linear-gradient(#5F3E33, #4A2D24 45%, #2A1914)", borderTop: "1px solid rgba(226,170,100,0.55)", boxShadow: "0 32px 0 0 #2A1914" }}
     >
       <canvas ref={tray} role="img" aria-label="Your balls and the black" className="h-[34px] min-w-0 flex-1" />
@@ -397,8 +397,8 @@ export function usePoolCue(refs: CueRefs) {
         type="button"
         data-pool-view=""
         aria-label="Up to the whole table"
-        className="press group flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full"
-        style={{ background: "#120C0A", border: "1px solid rgba(226,170,100,0.8)" }}
+        className="press group flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full"
+        style={{ background: "#120C0A", border: "1px solid rgba(226,170,100,0.8)", opacity: 1 }}
         onClick={() => {
           cancel();
           cam.toggle(now());
@@ -409,7 +409,7 @@ export function usePoolCue(refs: CueRefs) {
           <path d="M5 23l11-4 11 4-11 4z" />
         </svg>
       </button>
-      <canvas ref={gauge} role="img" aria-label="Power: pull the cue back, push it through" className="h-[34px] w-[60px] shrink-0" />
+      <canvas ref={gauge} role="img" aria-label="Power: pull the cue back, push it through" className="h-[34px] w-[13.4vw] max-w-[62px] shrink-0" />
       <TipTarget tip={refs.tip} setTip={refs.setTip} />
     </div>
   );
@@ -437,7 +437,8 @@ function TipTarget({ tip, setTip }: { tip: PoolTip; setTip: (tip: PoolTip) => vo
   const words = [tip.y > 0 ? "follow" : tip.y < 0 ? "draw" : "", tip.x > 0 ? "right side" : tip.x < 0 ? "left side" : ""].filter(Boolean).join(", ") || "centre";
   const face = (size: number) => (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
-      <circle cx={24} cy={24} r={23} fill="#F6EFDD" stroke="#B98A4A" strokeWidth={1.4} />
+      <circle cx={24} cy={24} r={23.2} fill="#0E0A08" stroke="#C9985A" strokeWidth={1.4} />
+      <circle cx={24} cy={24} r={20.6} fill="#F1E7CF" />
       <circle cx={24} cy={24} r={SAFE} fill="none" stroke="rgba(0,0,0,0.16)" strokeWidth={0.8} />
       <path d="M24 7v34M7 24h34" stroke="rgba(0,0,0,0.12)" strokeWidth={0.8} />
       <circle cx={24 + (tip.x / POOL_SPIN_SAFE) * SAFE} cy={24 - (tip.y / POOL_SPIN_SAFE) * SAFE} r={3.4} fill="#D8262C" />
