@@ -8,6 +8,7 @@ import type { Db } from "@/lib/data/db.server";
 import { asJson } from "@/lib/data/db.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { closeRoomDraft, readFormatPrivate, roomDraftStep } from "@/lib/data/roomChoices.server";
+import { liveSide } from "../roundRank";
 import type { DuelRow } from "../types";
 import { draftStateOf, draftSteps, type DraftRoomState } from "./draft";
 import { DRAFT_STEPS, draftApply, draftGames, draftOpen } from "./rules";
@@ -90,9 +91,11 @@ export async function draftMatchClinched(
     const rows = data ?? [];
     const wins = new Map<number, number>();
     for (let r = 1; r <= round; r++) {
-      const [a, b] = state.seats.map((slot) => rows.find((x) => x.player_slot === slot && x.round_number === r)?.score ?? 0);
-      if (a === b) continue;
-      const winner = a! > b! ? state.seats[0] : state.seats[1];
+      const [rowA, rowB] = state.seats.map((slot) => rows.find((x) => x.player_slot === slot && x.round_number === r));
+      const [a, b] = [rowA?.score ?? 0, rowB?.score ?? 0];
+      const side = liveSide(rowA?.extra, rowB?.extra) ?? (a === b ? "draw" : a > b ? "a" : "b");
+      if (side === "draw") continue;
+      const winner = side === "a" ? state.seats[0] : state.seats[1];
       wins.set(winner, (wins.get(winner) ?? 0) + 1);
     }
     return [...wins.values()].some((w) => w >= 2);

@@ -1,6 +1,6 @@
 /**
- * live-field-worker-check (live server stage 1, docs/live/server-plan.md): the shared-field Worker (workers/live-field/) in
- * Cloudflare's own runtime, workerd, under `wrangler dev` (`bunx wrangler@4.153.0`, so bun.lock is unchanged), with a real
+ * live-field-worker-check (live server stage 1, docs/live/server-plan.md): live games in the live Worker
+ * (workers/live/), in Cloudflare's own runtime, workerd, under `wrangler dev` (`bunx wrangler@4.153.0`, so bun.lock is unchanged), with a real
  * Durable Object on local SQLite. Nothing is deployed and nothing is created on Cloudflare.
  *
  *  1. As configured the Worker is off: every match is refused.
@@ -9,6 +9,8 @@
  *     again on the same storage and one player's socket is replaced. Both are told one identical record; it is the row
  *     the object stored; and it replays to its result, unflagged.
  *  4. Someone else in the room watches it. Beside it, a match both players go quiet in, which its alarm ends.
+ *  5. The main app (here a local stand-in) is told of each match once, signed, with the stored record; and told again half a
+ *     minute later when it could not answer.
  *
  *   bun scripts/live-field-worker-check.ts
  */
@@ -20,6 +22,8 @@ import { join } from "node:path";
 import type { FieldRow } from "../src/lib/live/field/host";
 import type { FieldClientMessage, FieldServerMessage } from "../src/lib/live/field/protocol";
 import { replayFieldRecord } from "../src/lib/live/field/record";
+import { LIVE_SETTLE_PATH, readSettleBody, type FieldSettleBody } from "../src/lib/live/field/settle";
+import { bodySigned, LIVE_SIGNATURE_HEADER } from "../src/lib/live/match/sign";
 import { FIELD_SETUP } from "../src/lib/live/field/game";
 import { FieldPhone } from "../src/lib/live/field/phone";
 import { rallyLiveGame } from "../src/lib/live/games/rally/game";
@@ -40,6 +44,20 @@ const until = async (ok: () => boolean, ms: number): Promise<boolean> => {
   return ok();
 };
 
+/** The main app's address, standing in for it. It fails the first call for round 2. */
+const told: { at: number; signed: boolean; body: FieldSettleBody | null; status: number }[] = [];
+const app = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  async fetch(req) {
+    const raw = await req.text();
+    const body = new URL(req.url).pathname === LIVE_SETTLE_PATH ? readSettleBody(raw) : null;
+    const status = body?.round === 2 && !told.some((t) => t.body?.round === 2) ? 500 : 200;
+    told.push({ at: Date.now(), signed: await bodySigned(raw, req.headers.get(LIVE_SIGNATURE_HEADER) ?? "", SIM_SECRET), body, status });
+    return new Response(null, { status });
+  },
+});
+
 const port = 19_600 + Math.floor(Math.random() * 300);
 const base = `http://127.0.0.1:${port}/live/field`;
 const persist = mkdtempSync(join(tmpdir(), "live-field-worker-check-"));
@@ -48,14 +66,14 @@ let log = "";
 
 async function startWorker(vars: string[]): Promise<void> {
   const child = spawn("bunx", [WRANGLER, "dev", "--config", "wrangler.jsonc", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist, "--log-level", "warn", ...vars.flatMap((v) => ["--var", v])], {
-    cwd: join(import.meta.dir, "..", "workers", "live-field"), detached: true, stdio: ["ignore", "pipe", "pipe"],
+    cwd: join(import.meta.dir, "..", "workers", "live"), detached: true, stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1", NO_COLOR: "1" },
   });
   child.stdout?.on("data", (d) => (log += String(d)));
   child.stderr?.on("data", (d) => (log += String(d)));
   worker = child;
   for (const end = Date.now() + 90_000; Date.now() < end && child.exitCode === null; await sleep(150)) {
-    if ((await fetch(`${base}/health`).catch(() => null))?.ok) return;
+    if ((await fetch(`${base}/supported`).catch(() => null))?.ok) return;
   }
   throw new Error(`wrangler dev did not start:\n${log.slice(-3000)}`);
 }
@@ -70,7 +88,7 @@ async function stopWorker(): Promise<void> {
     } catch {
       return;
     }
-    for (const end = Date.now() + 5_000; Date.now() < end; await sleep(100)) if (!(await fetch(`${base}/health`).catch(() => null))) return;
+    for (const end = Date.now() + 5_000; Date.now() < end; await sleep(100)) if (!(await fetch(`${base}/supported`).catch(() => null))) return;
   }
 }
 
@@ -173,7 +191,7 @@ function stored(): FieldRow | undefined {
 }
 
 const players = [new LivePlayer(0, 5, 14, 9_000), new LivePlayer(1, 6, 1.5, -400_000)] as const;
-const ON = ["LIVE_FIELD:on", `LIVE_HMAC_KEY:${SIM_SECRET}`];
+const ON = ["LIVE_FIELD:on", `LIVE_HMAC_KEY:${SIM_SECRET}`, `APP_SETTLE_URL:http://127.0.0.1:${app.port}${LIVE_SETTLE_PATH}`];
 try {
   await startWorker([`LIVE_HMAC_KEY:${SIM_SECRET}`]);
   check((await fetch(`${base}/ws?${match(1)}`)).status === 503, "off: as configured, a match is refused");
@@ -232,12 +250,18 @@ try {
   }
   check(players.every((p) => p.player.phone.desyncs === 0), "match: no phone ever differed from the server");
   check(players[0].joins >= 3 && players[1].joins >= 2, `match: both came back after the restart (${players.map((p) => p.joins).join(", ")})`);
-  check(!/\[field\]/.test(log), "match: the object logged no record that doesn't replay");
+  check(await until(() => told.filter((t) => t.body?.round === 2).length === 2, 35_000), "telling: a call the main app could not answer comes again");
+  const [first, ...more] = told.filter((t) => t.body?.round === 1);
+  check(!!first?.signed && more.length === 0 && first.body?.record === a?.record && JSON.stringify(first.body?.result) === JSON.stringify(a?.result), `telling: the main app is told of the match once, signed, with the stored record (${told.map((t) => `${t.body?.round}:${t.status}`).join(" ")})`);
+  const [failed, again] = told.filter((t) => t.body?.round === 2);
+  check(!!failed && !!again && again.signed && again.at - failed.at > 25_000 && again.body?.record === failed.body?.record, "telling: the second call is the same match, half a minute on");
+  check(!/\[field\] the record/.test(log), "match: the object logged no record that doesn't replay");
 } catch (error) {
   failures.push(String(error));
 } finally {
   players.forEach((p) => p.line && p.stop());
   await stopWorker();
+  app.stop(true);
   rmSync(persist, { recursive: true, force: true });
 }
 

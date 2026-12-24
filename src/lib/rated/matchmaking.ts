@@ -397,12 +397,15 @@ export interface GameScores {
   b: number;
   aTimeMs: number;
   bTimeMs: number;
+  /** A live match's own winner (roundRank.ts liveSide): it decides the game. Absent: the scores do. */
+  decided?: Side | undefined;
 }
 
 export type Side = "a" | "b" | "draw";
 
 /** A game's winner: the higher score; a level score is a drawn game (W3a's rule, so the shown result and the rating agree). */
 export function gameWinner(g: GameScores): Side {
+  if (g.decided) return g.decided;
   if (g.a !== g.b) return g.a > g.b ? "a" : "b";
   return "draw";
 }

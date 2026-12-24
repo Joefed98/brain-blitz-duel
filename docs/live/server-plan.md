@@ -19,10 +19,19 @@ needs something the framework lacks, ask that session; don't edit its files.
 | Wave 0's Worker | PR 702, `workers/live/` (`joulz-live`) | The Durable Object: sleeping sockets, a journal, and a signed call that tells the app a round is over. | Its plumbing fits; its host doesn't. |
 | Arcade engine | `src/lib/arcade/engine.ts` | 60 ticks a second, whole numbers, a seeded random stream, input logs that replay. | Yes. Shared games follow the same rules, with an input a seat on each tick. |
 
-The three Wave 0 pull requests are open drafts. They are on neither `main` nor the gameplay batch, and nothing from them
-is deployed. No other Durable Object or WebSocket code is in the repo.
+The three Wave 0 pull requests are merged into this branch (24 December), with their history. They are still open drafts, on
+neither `main` nor the gameplay batch, and nothing from them is deployed. What had to change to bring them in:
 
-This branch carries `src/lib/live/match/ticket.ts` and `protocol.ts`, byte for byte from PR 697, so the two merge cleanly.
+| Wave 0 file | Change |
+|---|---|
+| `src/lib/live/match/ticket.ts` | The only conflict. A ticket may carry a `field` part (decider, ranked, the room's slots), and a caller may allow the "watch" role. A Wave 0 ticket is unchanged. |
+| `workers/live/src/sign.ts` | Moved to `src/lib/live/match/sign.ts`, because the app must check the same signature. The old path passes it on. |
+| `workers/live/src/index.ts` | Two routes added: `/live/field/supported` and `/live/field/ws`. |
+| `workers/live/src/object.ts` | Two settings added to the `Env` type. |
+| `workers/live/wrangler.jsonc` | A second object, `LIVE_FIELD_MATCH`, its migration `v2`, and the switch `LIVE_FIELD: "off"`. |
+| `workers/live/src/field.ts` | New here: the live match object. It was `workers/live-field/`, which is gone. |
+
+The batch needed no change for them. Wave 0's judge, room, journal and settle code is as it was, and its five checks pass unedited.
 
 ### 1.2 Cloudflare plan and limits
 
@@ -69,7 +78,10 @@ phones run the same code to draw ahead of it, and neither phone's result is ever
 | | `field/game.ts` | The contract a game fills in |
 | | `field/boards.ts`, `field/turns.ts` | Helpers for two of the three shapes |
 | | `field/games.ts` | The list of games: one line each |
-| | the Worker (`workers/`) | Sockets, one stored row, one alarm |
+| | `field/round.ts` | The stamp on a dealt round, and the stored grade |
+| | `field/settle.ts`, `field/settle.server.ts` | The call that stores a match, and the app's side of it |
+| | `field/ticket.server.ts` | Who gets a ticket, and on what terms |
+| | `workers/live/src/field.ts` | Sockets, two stored rows, one alarm, the call to the app |
 | Each game | `src/lib/live/games/<game>/` | Its sim, its numbers, its own drawing maths |
 
 The alternatives:
@@ -90,6 +102,12 @@ The alternatives:
 - **Phones send every 50 ms** in Rally (100 or 250 ms by default in the other shapes), moved or not, and a press goes at once. The server has no timer: those messages are what move it on.
 - **The server answers at most every 30 ms** with the settled tick, its checksum and the inputs taken. It never sends
   positions: each phone plays the inputs itself. If a checksum ever differs, the phone asks for the match again.
+
+**Tickets.** Each phone asks the app for its own once the round's play starts (`liveTicketFn`, off). Everything on it is read
+from what is stored, so both players' terms are the same: the deal, the seats, the round's end, whether the room is ranked,
+whether it is a decider (the last round, with the two level: on games won in ranked and Placings rooms, else on points), and
+whether it is the room's last round, which nobody may watch. For now it gives none to a watcher, and none in a room of more
+than two.
 
 ### 2.3 Lag
 
@@ -151,11 +169,31 @@ seed | points | inputs | end tick | checksums | left
 `left` names a player who had gone when the server ended the match; it is empty for one played out. The rest is today's arcade
 answer with a list of two in the middle fields, about 55,000 characters for a busy match (the round-answer limit is 800,000 and the replay limit 400,000).
 
-- **Both players' `round_results` rows would hold the same string.** The grader replays it and reads that seat's points.
-- The puzzle row would hold the seed and the stamp `rallyLiveRev: 1`, as every arcade round does.
-- The result always comes from the replay. A changed string is flagged and scores what its inputs give.
-- **Not built:** the call from the object to the app that writes those rows. Wave 0's signed, retried call (PR 702) does this
-  job. Until then a finished match stays in the object for an hour and is erased. Tickets must expire sooner than that.
+### 2.7 The match as a round
+
+**The deal.** A live round is an ordinary dealt puzzle, with its own type and seed, and a stamp: `liveField: { id, rev }`
+(`dealtLive` in `field/round.ts`). A puzzle without the stamp is an ordinary round, and none of this touches it. Nothing deals
+the stamp yet.
+
+**The call.** The object's alarm posts the match to `/api/live/settle`, signed with the shared secret, and tries again every 30
+seconds for an hour until the app answers. The app then:
+
+1. checks the signature, the time (5 minutes), and that the room is on that round, with that stamp and that seed;
+2. replays the record on the seed it dealt itself, and refuses one that doesn't replay. The result in the call is never used;
+3. writes both players' rows in one insert, so there are always two or none. A second call finds them there and changes nothing;
+4. moves the room to its reveal, as when everybody has answered. A void match writes no rows and moves the room on.
+
+**The two rows** hold the same record in `answer`. `score` is that seat's own, and `extra.live` holds the match's result, the
+seats and the setup: with the stored puzzle, all a replay needs.
+
+**The winner.** For a live round the match decides who won it: the round's place, position points, a ranked game won, a draft or
+tournament game won, and the rating. The scores still add up as scores, so in a **Total score** room a player who leaves while ahead keeps
+their points, though the other wins the match. Every other round ranks exactly as before (`src/lib/duel/roundRank.ts`).
+
+**A phone can't answer a live round.** The app refuses it, so nothing a phone sends can take the place of the match.
+
+**The address isn't there while live games are off** (`LIVE_FIELD_ENABLED`). Wave 0's own room object would post to the same
+address one day; its call is a different kind, and this one refuses it. Whoever builds Wave 0's PR 3 adds it there.
 
 ## 3. Cost
 
@@ -166,7 +204,7 @@ of the match; sleeping sockets should make most of that free, but a busy match h
 |---|---|---|
 | Messages in | 2,535 | about 20,300 |
 | Billed requests | 135 | about 1,030 |
-| Rows written | 43 | about 45 |
+| Rows written | about 46 | about 48 |
 | Duration, at most | 8.3 GB-s | 8.3 GB-s |
 | **Cost, at most, past what's included** | **$0.00016** | **$0.0003** |
 
@@ -220,36 +258,49 @@ The checks:
 - `bun scripts/live-field-check.ts` (about 5 s): the framework, with a toy game for each of the other two shapes.
 - `bun scripts/live-rally-check.ts` (about 5 s): Rally live's rules, the standard proof, and the drawing.
 - `bun scripts/live-field-worker-check.ts` (about 65 s): Rally live over real WebSockets in Cloudflare's own runtime, run locally, with
-  a restart partway, someone watching, and a match both players go quiet in. The first run downloads wrangler.
+  a restart partway, someone watching, a match both players go quiet in, and the call to the app. The first run downloads wrangler.
+- `bun scripts/live-settle-check.ts` (about 13 s): a match stored as a round of a room, on a local database with every
+  migration; the refusals; the tickets; and every other round ranking as before.
 
 ## 6. What comes next (nothing starts without Joe)
+
+The call that stores a match (step 3) is built and off. **What a live game still needs before players can have it:**
+
+- the deal: a room, practice or ranked format that deals the stamp;
+- the screens: the wait, the match, a player away, the reveal, and a replay that plays a live record. Today's reveal and
+  replay read a Rally answer as a solo log, so they need the live case;
+- who meets whom in a room of more than two, and tickets for the others to watch;
+- the room's own rules for a quiet player: today's would mark a no-show as quiet, which is right, but it hasn't been tried;
+- tries on two real phones, then on Cloudflare itself.
 
 1. **Joe plays the prototype** and settles the numbers.
 2. **Puck Rush live** on the same host. It adds a puck both players push, the first real test of disputed contact.
 3. **The server goes up, dark.** Joined to Wave 0's Worker, with the app's ticket and the result call. Test accounts only.
 4. **Rally and Puck Rush live as rounds**, behind the switch: a designed screen, reveal, replay viewer and rooms.
 5. **Cue Ball and Curl Champ.** Turn-based, so the easiest on lag: the server plays a shot and both phones watch it.
-6. **Blockzone effects**, on Wave 0's judge: two fields and attacks between them.
+6. **Blockzone versus**: built on this framework, off (`claude/live-blockzone-dec24`).
 7. **Racing**, last. It has the most players on one field, and contact at speed is where lag shows most.
 
-## 7. Decisions for Joe
+## 7. Decisions, all agreed
+
+Joe said yes to all 14 recommendations on 24 December 2026. 1, 4 to 8, 10, 12 and 13 are built. 2 is section 11. 11 is Joe's playtest.
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Wave 0's drafts (PRs 695, 697, 702): bring them in first, and should shared fields join that Worker? | Yes to both. One Worker, `joulz-live`, with a second kind of object. `workers/live-field/` then goes away. |
+| 1 | Wave 0's drafts (PRs 695, 697, 702): bring them in first, and should shared fields join that Worker? | Yes to both. One Worker, `joulz-live`, with a second kind of object. Done. |
 | 2 | Cloudflare: confirm the Paid plan, add the route `joulz.uk/live/*` and the secret `LIVE_HMAC_KEY`, and set a billing alert or limit? | Yes, at step 3, not now. |
 | 3 | Is live Rally its own game, or a way to play Rally? | A way to play Rally, with its own stamp. No new name or separate queue. |
 | 4 | How does a live result become a score out of 200? | 40 a point, so first to five is 200. The match itself decides the winner, position points and ranked rounds won. |
 | 5 | The settling delay | Keep 150 ms. Try `?lag=80` and `?lag=150` first. |
 | 6 | A player who never arrives | Void in friendly rooms after 15 s; a win for the player who came in ranked. |
-| 7 | A player who drops and stays away | Play on for 10 s, then they forfeit. The prototype plays on to the end. |
+| 7 | A player who drops and stays away | Play on for 10 s, then they forfeit. |
 | 8 | A server restart mid-match | Resume from the last stored moment (at most 2 s back), as built. |
 | 9 | Give the paddle a top speed? | Not yet. Look at real logs first. It would limit bots a little, and fast honest swipes too. |
 | 10 | Who gets the serve, and does the clock run between points? | The player who missed; yes. As built. |
 | 11 | The rules' numbers: speed, growth, cap, paddle width, five points, 60 s | Joe's playtest. If rallies run too long, raise the cap first. |
-| 12 | A draw in a decider | Next point wins. Not built. |
+| 12 | A draw in a decider | Next point wins. |
 | 13 | Can others watch, and does "the final round is dark" apply? | The two players must see the field. Others can watch, but not in a room's last round. |
-| 14 | Is Puck Rush next? | Yes, once Rally feels right. |
+| 14 | Is Puck Rush next? | Yes. Its branch is `claude/live-puck-rush-dec24` (PR 887). |
 
 ## 8. Sources
 
@@ -279,13 +330,14 @@ nothing in them. Things to know:
 
 - `init(seed, setup)`: `setup` has the level and whether this is a **decider**. Level at the end of a decider must play on until
   the next point. `runTicks` includes that time.
-- `standing(state)` is the match: the points, and who is ahead. Every change of points is stored before anyone hears of it.
+- `standing(state)` is the match: the points, and who is ahead. Points may go down if your rules say so (a foul). Every change of points is stored before anyone hears of it.
 - `score(result, seat)` is the round's score, a whole number from 0 to 200. The match decides the winner, not the score.
 - `sums(state)` lists every number that decides play. Leave one out and two copies can drift apart unseen.
 - Seats are 0 and 1. If the ends of the field differ, prove the turned match is the same match, as `live-rally-check` does.
 - Leaving, no-shows, restarts and watching are not yours to handle.
 
-**3. Register it**: one line in `src/lib/live/field/games.ts`, appended. It is the only framework file you touch.
+**3. Register it**: one line in `src/lib/live/field/games.ts`, appended. Two games' branches meet there: keep both lines. It is the only framework file you touch. Tickets, storing the
+match, and who won the round then work for your game with no more code.
 
 **4. Draw it** from `FieldPhone` (`field/phone.ts`):
 
@@ -310,3 +362,101 @@ and someone watching. Both phones, the server and the replay must agree every ti
 
 **6. Let Joe play it.** `scripts/live-play-server.ts` serves a page for two phones on the same Wi-Fi or a bot. `scripts/live-rally-play.ts` and
 its `.client.ts` are the example, with the numbers as options.
+
+**The Worker's size.** Every game goes into the one Worker, and Wave 0's `live-bundle-check` holds it to 60 source files and
+100 KiB zipped. With all five games of 24 December it is at 55 and 78.5, so keep a game's drawing and gestures out of what its
+sim imports. A sixth game will probably need Joe's yes to a higher limit.
+
+## 10. Cheating in ranked
+
+Written for Joe to decide from. **None of the options is built.**
+
+### What nobody can do
+
+Whatever the phone runs, it sends only inputs. It can't claim a point, a hit or a win, play the other seat, change a settled
+tick, or send a result. The server plays the match, and the app replays it before storing it.
+
+### What a tampered phone can gain
+
+The player still plays, on a changed app.
+
+| Gain | How | How much |
+|---|---|---|
+| Reacting late and dating it early | An input counts on the tick it is dated, up to the settling delay ago | Up to 150 ms in Rally and Puck Rush, 500 ms in Blockzone. In Rally that is worth most on fast balls. In Blockzone falling pieces make it worth little |
+| Seeing the other player sooner | Their inputs are sent as they arrive; the real app draws them slightly late to look smooth | Under about 100 ms |
+| **Knowing what is coming** | The phone is given the seed, so it can work out everything random in advance | **Blockzone: the whole order of pieces and every gap column, which is a real advantage.** Rally: where each serve goes, which is small. Puck Rush, Cue Ball, Curl Champ: whatever they draw at random |
+| Aids on the screen | The app knows the sim, so it can draw where the ball will go | Large in Cue Ball and Curl Champ: a perfect aiming line. Moderate in Rally and Puck Rush |
+
+### What a playing bot can gain
+
+| Game | How strong |
+|---|---|
+| Cue Ball, Curl Champ | **The strongest case.** With the sim on the phone, a bot can try thousands of shots inside the shot clock and play the best. It would beat nearly anybody. |
+| Blockzone | Strong. Programs that play falling blocks well are easy to find. |
+| Rally, Puck Rush | Strong if it aims. Never missing isn't enough: a scripted player that only follows the ball perfectly took 5 matches and lost 5 against a person-like one (12 matches, two drawn). One that also aims was not measured, and would do better. |
+
+This isn't new. The phone has the seed and the sim in today's ranked arcade rounds too. What is new is that a person sits on the
+other side of it, and loses rating to it directly.
+
+### The options
+
+| Option | What it stops | Cost to build | Cost to run, and to honest players |
+|---|---|---|---|
+| **A. Look at the stored matches.** A script reads the records for play no hand makes: reaction times too short or too even, paths too straight, inputs always dated at the limit | Finds clumsy bots and steady backdating, afterwards. A careful bot gets past | Small to medium | Nothing. It will be wrong sometimes, so a person decides |
+| **B. Use the flag ranked already has.** A flagged match moves nobody's rating | Undoes the harm once A finds it | Small | Nothing |
+| **C. Keep the seed on the server.** It sends each piece, gap or serve only when it is due | All knowledge of what is coming | Medium. It changes the framework, the phone's guess ahead and every game's use of chance | Nothing on a good line. On a slow one, a piece may show late |
+| **D. A shorter settling delay in ranked** (100 ms) | A third of the backdating | Small | Players on slow lines have more returns taken back |
+| **E. A top speed for the paddle** | Impossible jumps. A bot just stays under it | Small, with a new stamp | Limits fast honest swipes |
+| **F. A longer record before ranked live play**: a verified account, placements, some friendly live matches first | Throwaway accounts | Small | New players wait |
+| **G. Shot limits in turn games**: play Cue Ball and Curl Champ ranked as today's separate rounds only | Losing rating to a perfect shot-maker face to face | None | No ranked live turn games |
+| **H. App checks** (Apple's and Google's proof that the app is unchanged) | Most changed apps | Large | It works in store apps only. A web page can't use it, and Joulz is a web app |
+
+Nothing stops a program that watches the screen and moves the mouse. Every online game lives with that, and catches it by looking
+at play.
+
+### Recommendation
+
+1. Open live games in friendly rooms first. Nothing is lost to a cheat there, and the stored matches show what honest play looks like.
+2. Before ranked live Rally or Puck Rush: A, B and F.
+3. Before ranked live Blockzone: C as well.
+4. Cue Ball and Curl Champ: G, until A has been shown to work on them.
+5. Not D or E: both cost honest players more than they cost a cheat.
+
+## 11. When the server goes up: Joe's steps
+
+**None of this is done, and nothing needs it yet.** In order, with every switch still off until step 9. The dashboard paths are from
+Cloudflare's documentation, read on 24 December 2026.
+
+1. **The plan.** In the Cloudflare dashboard open **Workers & Pages → Plans** and check it says **Workers Paid** ($5 a month). The app
+   should already be on it.
+2. **The billing alert.** **Manage Account → Billing → Billable Usage → Create budget alert**. Name it "Live match server", set
+   **50** USD, add your email, **Save**. Cloudflare may already have made you one at $10; keep it if so. An alert only emails, about a
+   day late, and never stops anything. A hard stop exists too (**Billing → Spend Management**, the Durable Objects row), but it would
+   stop every live match for the rest of the month.
+3. **How joulz.uk reaches the app.** **Workers & Pages → joulz → Settings → Domains & Routes**. `joulz.uk` must be listed as a
+   **Custom Domain**, not a Route. The live server has to call the app at that address, and Cloudflare doesn't allow that to a Route.
+   If it says Route, stop and tell the live server session.
+4. **The ticket secret.** Make one, and keep it in your password manager. Don't paste it into a chat, a file in the repo or GitHub:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+5. **Deploy the live Worker**, from your laptop, in the repo, on the branch you have approved. It uses your Cloudflare login:
+
+   ```bash
+   cd workers/live && bunx wrangler@4.153.0 deploy
+   ```
+
+   This makes `joulz-live`, with no address and its switch off.
+6. **Give both Workers the secret**, the same value in each: **Workers & Pages → joulz-live → Settings → Variables and Secrets →
+   Add**, type **Secret**, name `LIVE_HMAC_KEY`, then **Deploy**. Then the same on **joulz**.
+7. **The route.** **Workers & Pages → joulz-live → Settings → Domains & Routes → Add → Route**. Zone `joulz.uk`, pattern
+   `joulz.uk/live/*`, **Add route**. The app keeps every other address.
+8. **Look.** `https://joulz.uk/live/health` should say `ok`, and `https://joulz.uk/live/field/supported` should list the games with
+   `"on":false`. Open the app and check it is as before.
+9. **Switching on is a separate yes.** A session changes three settings for you to deploy: `LIVE_FIELD_ENABLED` in the app (deployed
+   first, so the address is there), then `APP_SETTLE_URL` (`https://joulz.uk/api/live/settle`) and `LIVE_FIELD: "on"` in
+   `workers/live/wrangler.jsonc`.
+
+**To undo it:** delete the route in step 7. No phone can then reach the live server, and the app is untouched.

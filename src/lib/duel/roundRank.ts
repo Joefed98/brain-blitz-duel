@@ -5,6 +5,10 @@
  * server's own replay's ticks (the stored grade's `extra.survived`), never a phone's time. Every other round, an older
  * Storm round included, has none and places on its score exactly as before.
  *
+ * A live match (docs/live/server-plan.md, `extra.live`, 24 Dec 2026) places on the match: its winner first, then the
+ * loser, and a draw is a draw. The scores nearly always say the same; a player who left while ahead is why they don't
+ * decide.
+ *
  * Places only: the round's score out of 200, the totals and a Total score room's winner never read this.
  */
 interface RankedRow {
@@ -12,8 +16,26 @@ interface RankedRow {
   extra?: unknown;
 }
 
+/** A live match's result for the row's own seat; null for every other round. */
+export function liveVerdict(extra: unknown): "win" | "loss" | "draw" | null {
+  const live = (extra as { live?: { winner?: unknown; seat?: unknown } } | null | undefined)?.live;
+  if (!live || typeof live !== "object" || typeof live.seat !== "number") return null;
+  return live.winner === null ? "draw" : typeof live.winner !== "number" ? null : live.winner === live.seat ? "win" : "loss";
+}
+/** Who won a two-player live round, from either player's stored `extra`; undefined for every other round (its scores decide). */
+export function liveSide(a: unknown, b: unknown): "a" | "b" | "draw" | undefined {
+  const mine = liveVerdict(a);
+  const theirs = liveVerdict(b);
+  if (!mine && !theirs) return undefined;
+  if (mine === "win" || theirs === "loss") return "a";
+  return mine === "loss" || theirs === "win" ? "b" : "draw";
+}
+const LIVE_RANK = { win: 2, draw: 1, loss: 0 } as const;
+
 /** A stored round row's ticks survived when survival places it (0 for a run that never played), else undefined. */
 export function survivalRank(row: RankedRow | null | undefined): number | undefined {
+  const live = liveVerdict(row?.extra);
+  if (live) return LIVE_RANK[live];
   const extra = row?.extra as { stormRev?: unknown; survived?: unknown } | null | undefined;
   if (!row || !extra || typeof extra !== "object") return undefined;
   if (typeof extra.stormRev !== "number" || extra.stormRev < 2 || typeof extra.survived !== "number") return undefined;
@@ -30,10 +52,13 @@ export function survivalAhead(a: { survived?: number | undefined; score: number 
   return (a.survived ?? 0) - (b.survived ?? 0) || a.score - b.score;
 }
 
-/** The round's winner, or everyone level at the top: best score, or best survival then score. Nobody on 0 wins one. */
+/**
+ * The round's winner, or everyone level at the top: best score, or best survival then score. Nobody on 0 wins one,
+ * unless it is a live match (won when the other player never came).
+ */
 export function roundTopSlots(rows: readonly { slot: number; roundScore: number; roundSurvived?: number | undefined }[]): number[] {
   const ranked = rows.map((row) => ({ slot: row.slot, survived: row.roundSurvived, score: row.roundScore }));
   const survival = survivalRound(ranked);
   const ahead = (a: (typeof ranked)[number], b: (typeof ranked)[number]) => (survival ? survivalAhead(a, b) : a.score - b.score);
-  return ranked.filter((row) => row.score > 0 && ranked.every((other) => ahead(other, row) <= 0)).map((row) => row.slot);
+  return ranked.filter((row) => (row.score > 0 || (row.survived ?? 0) >= LIVE_RANK.win) && ranked.every((other) => ahead(other, row) <= 0)).map((row) => row.slot);
 }

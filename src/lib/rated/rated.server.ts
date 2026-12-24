@@ -18,7 +18,9 @@ import { generateRoomCode } from "@/lib/duel/puzzles";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
 import { tieRoundFor } from "@/lib/duel/tieBreak";
+import { liveSide } from "@/lib/duel/roundRank";
 import { roundTimeUsedMs } from "@/lib/duel/scoring";
+import { liveFieldOf } from "@/lib/live/field/round";
 import { ukDayKey, ukDayWindow } from "@/lib/duel/daily";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { asJson, UNIQUE_VIOLATION, type Db, type Json } from "@/lib/data/db.server";
@@ -642,7 +644,7 @@ function sourceRunOf(
   rounds: SourceRound[],
   me: QueueEntry,
 ): SourceRun | null {
-  const fitting = rounds.filter((r) => typeFitsChoice(r.puzzle.type, me.choice)).slice(0, FORMAT_GAMES[me.format]);
+  const fitting = rounds.filter((r) => !liveFieldOf(r.puzzle) && typeFitsChoice(r.puzzle.type, me.choice)).slice(0, FORMAT_GAMES[me.format]);
   if (fitting.length !== FORMAT_GAMES[me.format]) return null;
   const games = fitting.map((r) => toRecordedGame(r, false));
   return {
@@ -1081,7 +1083,7 @@ export function buildMatchResult(input: {
   const b = recorded
     ? { scores: recorded.games.map((g) => g.score), timesMs: recorded.games.map((g) => g.timeMs), extras: recorded.games.map((g) => g.extra ?? null) }
     : sideOf(players[1]?.slot ?? 2);
-  const games: GameScores[] = puzzles.map((_, i) => ({ a: a.scores[i] ?? 0, b: b.scores[i] ?? 0, aTimeMs: a.timesMs[i] ?? 0, bTimeMs: b.timesMs[i] ?? 0 }));
+  const games: GameScores[] = puzzles.map((_, i) => ({ a: a.scores[i] ?? 0, b: b.scores[i] ?? 0, aTimeMs: a.timesMs[i] ?? 0, bTimeMs: b.timesMs[i] ?? 0, decided: liveSide(a.extras[i], b.extras[i]) }));
   const outcome = matchOutcome(games);
   const sides = [a, b];
   const many = !recorded && players.length > 2;
@@ -1256,6 +1258,8 @@ export async function settleMatch(client: Db, matchId: string, nowMs: number): P
 
 /** Each live player's run of a settled match joins the recorded-run pool (a player who answered every game). */
 async function storeRatedRuns(client: Db, match: RatedMatchRow, players: RatedMatchPlayerRow[], puzzles: PuzzleData[], results: RoundResultRow[]): Promise<void> {
+  // A match played live is between two people: nobody can play against one side of it later.
+  if (puzzles.some((p) => liveFieldOf(p))) return;
   const rows = [];
   for (const p of players) {
     const rounds: SourceRound[] = [];
@@ -1366,6 +1370,7 @@ export async function ratedMatchClinched(client: Db, room: { id: string; round_c
         b: recorded ? (rec?.score ?? 0) : (b?.score ?? 0),
         aTimeMs: roundTimeUsedMs(a, tie),
         bTimeMs: recorded ? (rec?.timeMs ?? tie.limitMs) : roundTimeUsedMs(b, tie),
+        decided: liveSide(a?.extra, b?.extra),
       });
     }
     return matchClinched(games, room.round_count);

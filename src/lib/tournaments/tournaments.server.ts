@@ -57,6 +57,8 @@ import {
 } from "@/lib/data/tournaments.server";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { pickLabel, isRoomPick } from "@/lib/duel/roomSettings";
+import { liveSide } from "@/lib/duel/roundRank";
+import type { GameScores } from "@/lib/rated/matchmaking";
 
 import {
   ARENA_ACE_STREAK,
@@ -623,13 +625,14 @@ async function logDuelFlags(client: Db, duel: ArenaDuelRow, puzzles: readonly Pu
 }
 
 /** Each game's scores and times on slot 1 (a) and slot 2 (b), as W3b's buildMatchResult reads them. */
-export function arenaGames(puzzles: readonly PuzzleData[], results: readonly RoundResultRow[]): { a: number; b: number; aTimeMs: number; bTimeMs: number }[] {
+export function arenaGames(puzzles: readonly PuzzleData[], results: readonly RoundResultRow[]): GameScores[] {
   // Only the games played: a duel stops once won (2–0), so a game no one answered past the last result isn't a game.
   const played = results.reduce((n, r) => Math.max(n, r.round_number), 0);
   return puzzles.slice(0, played).map((puzzle, i) => {
     const ra = results.find((r) => r.player_slot === 1 && r.round_number === i + 1);
     const rb = results.find((r) => r.player_slot === 2 && r.round_number === i + 1);
-    return { a: ra?.score ?? 0, b: rb?.score ?? 0, aTimeMs: timeUsed(ra, puzzle), bTimeMs: timeUsed(rb, puzzle) };
+    const decided = liveSide(ra?.extra, rb?.extra);
+    return { a: ra?.score ?? 0, b: rb?.score ?? 0, aTimeMs: timeUsed(ra, puzzle), bTimeMs: timeUsed(rb, puzzle), ...(decided ? { decided } : {}) };
   });
 }
 
