@@ -1,17 +1,10 @@
+import { all, at, half, but, sudoku } from "./_logicC";
 import type { Recipes } from "./recipe";
 
-type Deal = { solution: number[]; givens: number[] };
-
+/** Digits put in by a tap on the square and a tap on the key; the loss leaves four squares empty as the clock runs out. */
 export default {
-  // Every empty square filled in from the example's own answer, a tap on the square and a tap on the key.
-  win: {
-    play: async ({ page, puzzle }) => {
-      const { solution, givens } = puzzle as unknown as Deal;
-      for (const [cell, digit] of solution.entries()) {
-        if (givens[cell]) continue;
-        await page.locator(`[data-killer-cell="${cell}"]`).click();
-        await page.locator(".killer-pad .killer-key").nth(digit - 1).click();
-      }
-    },
-  },
+  easy: at("easy", sudoku, half),
+  expert: at("expert", sudoku, half),
+  win: at("easy", sudoku, all),
+  "loss-clock": at("easy", sudoku, but(4)),
 } satisfies Recipes;

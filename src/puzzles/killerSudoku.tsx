@@ -333,11 +333,7 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
     onSubmit(encodeSudoku(grid));
   }, [grid, solved, locked, onSubmit]);
 
-  const end = useLookEnd(
-    "sudoku",
-    { win: KILLER_WIN_MS, loss: KILLER_LOSS_MS },
-    { onWin: () => soundCue("sudoku.cagesGold"), onLoss: () => soundCue("sudoku.cageLost") },
-  );
+  const end = useLookEnd("sudoku");
   const result = end?.result;
   const finish = useMemo<KillerFinish>(() => {
     if (!result) return null;
@@ -455,6 +451,7 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
     <LookStage
       game="sudoku"
       className={square ? "killer-square" : ""}
+      easy={square ? { cols: SUDOKU_COLS, rows: SUDOKU_COLS, maxCell: 62, around: [6, 6] } : undefined}
       solved={solving}
       end={end}
       count={
@@ -490,12 +487,12 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
         </div>
       }
       actions={
-        <LookActions data-game-controls="actions" data-logic-dock="sudoku">
-          <LookButton className="killer-action" on={pencilMode} disabled={locked} onPress={() => setPencilMode((current) => !current)}>
+        <LookActions dock="sudoku">
+          <LookButton tone="rose" className="killer-action" on={pencilMode} disabled={locked} onPress={() => setPencilMode((current) => !current)}>
             Pencil
           </LookButton>
           {onCheck ? (
-            <LookButton
+            <LookButton tone="rose"
               className="killer-action"
               attrs={{ "data-sudoku-check": "" }}
               disabled={locked}
@@ -509,7 +506,7 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
               Check
             </LookButton>
           ) : null}
-          <LookButton className="killer-action" disabled={locked} onPress={clearCell}>
+          <LookButton tone="rose" className="killer-action" disabled={locked} onPress={clearCell}>
             Clear
           </LookButton>
         </LookActions>

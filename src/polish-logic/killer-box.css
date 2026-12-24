@@ -25,6 +25,12 @@
   gap: 4px;
   margin-bottom: 3px;
 }
+/* Two parts (a loss): two of the same sockets, centred. */
+.kbox-row[data-slots="1"],
+.kbox-row[data-slots="2"] {
+  grid-template-columns: repeat(auto-fit, calc((100% - 8px) / 3));
+  justify-content: center;
+}
 .kbox-slot {
   position: relative;
   display: grid;
@@ -58,7 +64,7 @@
     0 1px 0 #8a4a08,
     0 3px 0 #6f3906,
     0 6px 8px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art */
-  animation: kbox-drop 420ms cubic-bezier(0.3, 0.7, 0.4, 1) calc(120ms + var(--i, 0) * 150ms) 1 both;
+  animation: kbox-drop 420ms cubic-bezier(0.3, 0.7, 0.4, 1) calc(60ms + var(--i, 0) * 110ms) 1 both;
 }
 .kbox-coin::before {
   content: "";
@@ -94,7 +100,7 @@
   line-height: 15px;
 }
 .kbox-name[data-long] {
-  max-width: 50px;
+  max-width: 54px;
   font-size: 12px;
   line-height: 12px;
 }
@@ -129,7 +135,7 @@
   font-size: 15px;
   font-weight: 800;
   line-height: 20px;
-  animation: kbox-in 260ms ease-out 1050ms 1 both;
+  animation: kbox-in 220ms ease-out 780ms 1 both;
 }
 .kbox-go {
   width: 172px;
@@ -142,7 +148,7 @@
   font-family: inherit;
   font-size: 17px;
   font-weight: 900;
-  animation: kbox-in 260ms ease-out 1150ms 1 both;
+  animation: kbox-in 220ms ease-out 820ms 1 both;
 }
 .kbox-go:active {
   transform: translateY(2px);

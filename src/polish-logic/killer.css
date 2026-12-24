@@ -45,8 +45,8 @@
   height: 100%;
 }
 .killer-square .killer-tray {
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
+  width: calc(var(--look-board-w, min(100cqw, 100cqh) - 2 * var(--k-rim)) + 2 * var(--k-rim));
+  height: calc(var(--look-board-h, min(100cqw, 100cqh) - 2 * var(--k-rim)) + 2 * var(--k-rim));
 }
 .killer-tray-small {
   --k-rim: 2px;
@@ -243,6 +243,10 @@
     0 4px 5px rgb(0 0 0 / 0.35) !important;
   color: var(--jz-white) !important;
   opacity: 1;
+}
+/* A digit placed six times takes no more taps and keeps its key, reading 0, as the signed pictures draw it. */
+:is(#killer-sudoku, html) .killer-pad .killer-key[data-used-up] {
+  visibility: visible;
 }
 :is(#killer-sudoku, html) .killer-pad .killer-key:active:not(:disabled) {
   transform: translateY(2px);
