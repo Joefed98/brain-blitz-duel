@@ -1,32 +1,6 @@
 diff -u -r a/src/lib/duel/instructions.ts b/src/lib/duel/instructions.ts
 --- a/src/lib/duel/instructions.ts	2026-12-24 19:18:40.492242826 +0000
 +++ b/src/lib/duel/instructions.ts	2026-12-24 19:18:46.045255933 +0000
-@@ -1199,9 +1199,9 @@
-         { action: "The flick", detail: "is the throw. The ball goes the way you flick, and a faster flick goes further.", helpOnly: true },
-         { action: "Call again:", detail: "tap a called object to let it go. A slow or downward flick throws nothing.", helpOnly: true },
-         { action: "No call", detail: "pays 15 for a bank off any object and 10 for a straight shot. Miss your call but sink the ball and it still pays 10.", helpOnly: true },
--        { action: "Books and crates", detail: "stop the ball or bank it; the pad springs it away faster than it came; the fan pushes it sideways while it is in the wind lines.", helpOnly: true },
-+        { action: "Books and boxes", detail: "stop the ball or bounce it; the green-framed pad springs it away faster than it came; the fan pushes it sideways while it is in the pale wisps of wind.", helpOnly: true },
-         { action: "Glass", detail: "cracks on the first bank and breaks on the second, and the ball drops.", helpOnly: true },
--        { action: "Every call offered", detail: "can be sunk with a flick.", helpOnly: true },
-+        { action: "Every call offered", detail: "can be sunk with a flick. An object that only flashes pale when you tap it cannot be called on this throw.", helpOnly: true },
-         { action: "Ten throws", detail: "in 60 seconds, the same set-ups for everyone. The run also ends when you reach 200, and a ball already thrown at the end still counts.", helpOnly: true },
-         { action: "Levels:", detail: "Easy has one still object a throw. Normal has two, then brings in a moving object, a moving bucket and two-object calls, one at a time. Hard has three objects and two of those at once. Expert has all of them on every throw. Each level needs a more exact flick.", helpOnly: true },
-       ],
-@@ -1215,10 +1215,11 @@
-         { action: "Hold still", detail: "at full draw to steady." },
-         { action: "Aim off", detail: "for the wind on the flags." },
-         { action: "The sight sways", detail: "more the further you draw. A short draw flies slower and lands low.", helpOnly: true },
--        { action: "Your breath:", detail: "held still at full draw, the cyan ring runs and the sway drops to a third. Hold on after it runs out and the sway keeps growing, so let go inside it.", helpOnly: true },
-+        { action: "Your breath:", detail: "held still at full draw, the blue strip on the bow runs down and the sway drops to a third. Hold on after it runs out and the sway keeps growing, so let go before then.", helpOnly: true },
-         { action: "Move the finger", detail: "to aim: across from where you started, up and down once the draw is full. A move stops the breath.", helpOnly: true },
-         { action: "Rings 10 to 1", detail: "from the middle; the X is the small ring inside the 10 (an inner ten). An arrow off the face scores nothing.", helpOnly: true },
--        { action: "Twelve arrows", detail: "in four sets of three, 60 seconds. After each set you see its rings out of 30, its X count and how close the arrows are. An arrow already shot when time runs out still counts.", helpOnly: true },
-+        { action: "Twelve arrows", detail: "in four sets of three, 60 seconds. An arrow already shot when time runs out still counts.", helpOnly: true },
-+        { action: "The target", detail: "looks smaller after each arrow as it is moved back. Your arrows fly just the same.", helpOnly: true },
-         { action: "Same range", detail: "for everyone: the wind, the gusts and the moving target.", helpOnly: true },
-         { action: "Levels:", detail: "you can hold steady for 2.5 seconds on Easy, 2 on Normal, 1.5 on Hard and 1 on Expert. Easy has no wind and a still target. Normal adds wind on set 2, gusts on set 3 and a sliding target on set 4. Hard has a new wind every arrow, a sliding target on sets 2 and 4, gusts on sets 3 and 4, and set 4 from 4 m further back. Expert has gusts all through, a target that slides and bobs from set 2, and sets 3 and 4 from further back.", helpOnly: true },
-       ],
 @@ -1462,11 +1463,12 @@
          { action: "The flick:", detail: "the ball goes the way you flick, and a faster flick hits it harder. A slow flick, or one that misses the ball, does nothing.", helpOnly: true },
          { action: "Where you strike it:", detail: "start under the ball to lift it over the wall, on its middle or top to drive it low. Strike it off centre and it bends the other way.", helpOnly: true },
@@ -61,22 +35,6 @@ diff -u -r a/src/lib/duel/instructions.ts b/src/lib/duel/instructions.ts
          { action: "Ghost cars", detail: "show the other players in the room. They can’t touch you and passing them scores nothing.", helpOnly: true },
          { action: "Everyone", detail: "races the same track. The faster finish wins; anyone still out at 90 s is placed by how far they got.", helpOnly: true },
          { action: "Levels:", detail: "Easy has a wider road, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a narrower road and lane and gravel that keeps half your speed; Expert the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), gravel that keeps about a third of your speed and only the corner speed signs to help.", helpOnly: true },
-@@ -1915,12 +1917,12 @@
-       goal: "Roll nine balls up the lane into the turning ring of cups.",
-       how: [
-         { action: "Swipe up the lane", detail: "to roll: the ball starts where your finger starts, a faster swipe rolls harder, and a bend in the swipe bends the ball." },
--        { action: "The ring", detail: "of six cups turns on the board: a cup scores 12, the one gold cup 24. An arrow shows which way it turns, and warns you a second before it turns back." },
-+        { action: "The wheel turns:", detail: "each cup on it scores 12 and the one gold cup 24. Small lights run round its rim the way it turns, and flash orange a second before it turns back." },
-         { action: "Speed lanes", detail: "give the ball a fixed boost when it rolls over them lit." },
--        { action: "Bank", detail: "off the back cushion into a corner pocket for 20: every part of the cushion sends the ball back the same way. The tower scores 4, 6, 8 or 10, the outer ring around it 2." },
-+        { action: "The two side pockets", detail: "pay 20: roll straight into one, or bounce off the pink cushion at the back. The gold steps below the wheel score 4, 6, 8 or 10, the outer ring 2." },
-         { action: "Nine balls", detail: "or 60 seconds. The run also ends when you reach 200, and a ball already rolled at the end still counts.", helpOnly: true },
-         { action: "The same rings, gold cups and lanes", detail: "for everyone.", helpOnly: true },
--        { action: "Levels:", detail: "Easy has one slow ring with wider cups, both lanes always lit and an aim guide. From Normal the rings turn back, the lanes pulse and a second ring joins in. On Hard and Expert the two rings turn opposite ways and the cups are narrower; Expert adds a brass pin in the lane.", helpOnly: true },
-+        { action: "Levels:", detail: "Easy has one slow ring with wider cups and both lanes always lit. From Normal the rings turn back, the lanes pulse and a second ring joins in. On Hard and Expert the two rings turn opposite ways and the cups are narrower; Expert adds a brass pin in the lane.", helpOnly: true },
-       ],
-       score: liveStdHelp("alleyroll"),
-     },
 @@ -1930,15 +1932,15 @@
        goal: "Race down the mountain. The fastest time wins, and a missed gate costs two seconds.",
        how: [
@@ -107,15 +65,6 @@ diff -u -r a/src/lib/duel/instructions.ts b/src/lib/duel/instructions.ts
          { action: "Slingshots:", detail: "pull out of a rival's slipstream, or swoop, and pass him while the speed lasts. It scores nothing by itself: it gets you to the line sooner.", helpOnly: true },
          { action: "Keys:", detail: "hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.", helpOnly: true },
          { action: "The same rivals", detail: "for everyone: they never react to you. The faster finish wins; anyone still out at 75 s is placed by how far they got.", helpOnly: true },
-@@ -1985,7 +1987,7 @@
-         { action: "Where you hit it is where it goes:", detail: "strike it on its left side to send it right, square behind to send it straight." },
-         { action: "The keeper reacts after the hit:", detail: "it moves to where the puck is heading. Shoot past its reach, or bank it off a side rail." },
-         { action: "Soft hands:", detail: "nudge the puck to line it up, or hold the stick still to stop it. Only a strike that sends it over halfway counts as a shot.", helpOnly: true },
--        { action: "Rebounds:", detail: "strike a puck coming back while it still moves. A ring round it shows the moment it is yours.", helpOnly: true },
-+        { action: "Rebounds:", detail: "strike a puck coming back while it still moves. It glows the moment it is yours.", helpOnly: true },
-         { action: "Pillars and the sliding bar", detail: "turn the puck away: go round them or bank off them. On Normal four serves have the pillar and four the bar, never both.", helpOnly: true },
-         { action: "The round ends", detail: "when you reach the target or time runs out. A shot already on its way at the end still counts.", helpOnly: true },
-         { action: "Levels:", detail: "Easy has a slower, smaller keeper and 8 goals to score; Normal 10; Hard has the pillar and the bar together; Expert two pillars, the bar and 12 goals.", helpOnly: true },
 --- a/src/puzzles/downhill.tsx	2026-12-24 19:18:40.499327250 +0000
 +++ b/src/puzzles/downhill.tsx	2026-12-24 19:18:46.045656418 +0000
 @@ -362,7 +362,7 @@

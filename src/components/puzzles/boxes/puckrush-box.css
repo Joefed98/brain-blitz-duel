@@ -1,0 +1,7 @@
+.round-end-box:has([data-box="puckrush"]) {
+  backdrop-filter: blur(3px);
+}
+
+[data-box="puckrush"] {
+  transform: scale(0.906);
+}

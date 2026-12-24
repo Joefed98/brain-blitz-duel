@@ -174,6 +174,5 @@ These are about single games. Joe has not answered them yet.
 
 ## Text that waits for a new look
 
-`after-looks.patch` holds the plan's lines that describe a look not merged yet (Alley Roll, Swish, Flightpath, Free Kick,
-Racing, Slipstream, Puck Rush, Downhill). Put a game's lines in when its look merges, then run `bun scripts/game-guide.ts`
+`after-looks.patch` holds the plan's lines that describe a look not merged yet (Free Kick, Racing, Slipstream, Downhill). Put a game's lines in when its look merges, then run `bun scripts/game-guide.ts`
 and `bun scripts/game-catalogue.ts`, and take those lines out of the patch.
