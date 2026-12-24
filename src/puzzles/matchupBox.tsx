@@ -11,7 +11,7 @@ import { FacetDigits } from "./facetDigits";
 import "./matchupBox.css";
 
 /** The crystal's faces, in the signed picture's own units (350 × 390): points, then the face's two lights. */
-const FACES: readonly (readonly [string, string, string])[] = [
+const FACES: readonly (readonly [shape: string, from: string, to: string, middle?: string])[] = [
   ["168,11 246,26 200,47", "#3FF5F2", "#6FF9F0"],
   ["168,11 200,47 169,39", "#8FF3FA", "#5FE6F6"],
   ["200,47 241,30 231,59", "#6FC6FF", "#4FA0F5"],
@@ -26,30 +26,30 @@ const FACES: readonly (readonly [string, string, string])[] = [
   ["307,285 286,272.5 255,285", "#8466FF", "#7C6BFF"],
   ["307,285 255,285 249,304 235,337.5", "#6D86FF", "#7C5BF7"],
   ["255,285 225,300 249,304", "#6574F2", "#5A4FE0"],
-  ["115,344 170,354 170,385", "#2FD9D2", "#58DFE2"],
+  ["115,344 170,354 170,385", "#1FC4BE", "#62F0EC"],
   ["153,349 170,354 170,385", "#4E9DE6", "#69C2EE"],
   ["170,354 185,349 170,385", "#FFC0F2", "#D79AE8"],
-  ["185,349 229,342 170,385", "#8F88B4", "#D9D3F0"],
+  ["185,349 229,342 170,385", "#A9A4BE", "#FFFFFF"],
   ["29,280 56,264 84,285", "#7F6BFF", "#9A66FF"],
   ["29,280 84,285 91,304 104,336", "#B061FF", "#7488FF"],
   ["84,285 104,301 91,304", "#8D51F4", "#A05CFF"],
   ["13,170 42.5,172.5 45,220", "#6FF3F3", "#A9C6FA"],
   ["13,170 45,220 29,280", "#E7A9FF", "#FFADF0"],
   ["29,280 45,220 49,269", "#FFE0FB", "#E58BEE"],
-  ["13,170 56,135 36,172", "#5E8BFF", "#6C45F6"],
-  ["13,170 58,71 56,135", "#5A3BF2", "#C39BFF"],
-  ["58,71 76,91 56,135", "#4FD9F8", "#4E86F6"],
+  ["13,170 56,135 36,172", "#45D6FF", "#6A42F4"],
+  ["13,170 58,71 56,135", "#A67CFF", "#DDA6F2", "#6B46F2"],
+  ["58,71 76,91 56,135", "#3FE6FF", "#4B6EF6"],
   ["58,71 118,86 126,106 76,91", "#7E73FF", "#8D97FF"],
-  ["132,61 168,11 169,46.5 145,75", "#FFFFFF", "#CDB6FF"],
+  ["132,61 168,11 169,46.5 145,75", "#FFFFFF", "#E9DEFF"],
   ["132,61 145,75 126,106 118,86", "#D9D6FF", "#8F8BF8"],
 ];
 const SHELL = "168,11 246,26 289,91 327,215 307,285 170,385 29,280 13,170 58,71 118,86 132,61";
 const HEART = "169,39 231,59 251,81 265.5,110 281,141 297.5,211 304,212.5 292.5,240 280,267.5 286,272.5 225,300 104,301 84,285 56,264 49,269 45,220 42.5,172.5 36,172 56,135 76,91 126,106 145,75 169,46.5";
 
 /** An octagon standing on its point. */
-const points = (rx: number, ry: number, turn = 0): string =>
+const points = (rx: number, ry: number): string =>
   Array.from({ length: 8 }, (_, k) => {
-    const a = -Math.PI / 2 + (k * Math.PI) / 4 + turn;
+    const a = -Math.PI / 2 + (k * Math.PI) / 4;
     return `${(Math.cos(a) * rx).toFixed(2)},${(Math.sin(a) * ry).toFixed(2)}`;
   }).join(" ");
 
@@ -67,29 +67,35 @@ const DARK: Tone = ["#77718C", "#4A465C", "#332F44", "#211E2E"];
 /** A bronze-rimmed octagonal jewel, centred on the origin. */
 function Jewel({ tone, rx, ry, rim }: { tone: Tone; rx: number; ry: number; rim: string }) {
   const [lit, main, low, deep] = tone;
-  // Each side's two planes (at the rim, then inward), lit from the upper left with a pale flash at the foot.
+  // Each side's two planes (at the rim, then inward), lit from the upper left with pale flashes at the foot.
   const planes: readonly (readonly [string, number, string, number])[] = [
-    [lit, 0.42, main, 1], [main, 1, low, 1], [low, 1, low, 0.7], [lit, 0.5, main, 0.8],
-    [lit, 0.62, lit, 0.46], [low, 1, main, 1], [main, 1, lit, 0.34], [lit, 0.92, lit, 0.6],
-  ];
+    [lit, 0.72, lit, 0.46], [main, 1, lit, 0.3], [low, 1, main, 1], [lit, 0.62, low, 1],
+    [low, 0.9, lit, 0.78], [low, 1, lit, 0.5], [low, 0.8, main, 1], [lit, 0.7, lit, 0.4],
+    ];
   const ix = rx * 0.86, iy = ry * 0.87;
+  /** The table's own corners, from the top round. */
+  const p8 = (k: number): string => {
+    const a = -Math.PI / 2 + (k * Math.PI) / 4;
+    return `${(Math.cos(a) * ix * 0.56).toFixed(2)},${(Math.sin(a) * iy * 0.56).toFixed(2)}`;
+  };
   return (
     <>
       <polygon points={points(rx, ry)} fill={`url(#${rim})`} />
       <polygon points={points(rx * 0.91, ry * 0.92)} fill={deep} />
       <polygon points={points(ix, iy)} fill={main} />
       {planes.map(([rimTone, rimOn, inTone, inOn], k) => {
-        const a = -Math.PI / 2 + (k * Math.PI) / 4, b = a + Math.PI / 4, m = a + Math.PI / 8;
+        const a = -Math.PI / 2 + (k * Math.PI) / 4, b = a + Math.PI / 4;
         const p = (at: number, r: number): string => `${(Math.cos(at) * ix * r).toFixed(2)},${(Math.sin(at) * iy * r).toFixed(2)}`;
         return (
           <g key={k}>
-            <polygon points={`${p(a, 1)} ${p(b, 1)} ${p(m, 0.6)}`} fill={rimTone} fillOpacity={rimOn} />
-            <polygon points={`${p(b, 1)} ${p(m, 0.6)} ${p(m + Math.PI / 4, 0.6)}`} fill={inTone} fillOpacity={inOn} />
+            <polygon points={`${p(a, 1)} ${p(b, 1)} ${p(b, 0.56)}`} fill={rimTone} fillOpacity={rimOn} />
+            <polygon points={`${p(a, 1)} ${p(a, 0.56)} ${p(b, 0.56)}`} fill={inTone} fillOpacity={inOn} />
           </g>
         );
       })}
-      <polygon points={points(ix * 0.61, iy * 0.61, Math.PI / 8)} fill={main} />
-      <polygon points={`${-ix * 0.5},${iy * 0.3} ${ix * 0.12},${iy * 0.56} ${-ix * 0.34},${iy * 0.94} ${-ix * 0.68},${iy * 0.7}`} fill={lit} fillOpacity=".5" />
+      <polygon points={points(ix * 0.56, iy * 0.56)} fill={main} stroke={lit} strokeOpacity=".6" strokeWidth=".7" strokeLinejoin="round" />
+      <polygon points={`${p8(3)} ${p8(4)} ${p8(5)} ${p8(6)}`} fill={lit} fillOpacity=".3" />
+      <circle cx={-ix * 0.5} cy={-iy * 0.56} r={rx * 0.2} fill={`url(#${rim}-flash)`} />
     </>
   );
 }
@@ -142,15 +148,22 @@ export function MatchupBox() {
             <stop offset=".68" stopColor="#B9A6F2" />
             <stop offset="1" stopColor="#FFC4F6" />
           </linearGradient>
-          <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#6E3A12" />
-            <stop offset=".35" stopColor="#A9642A" />
-            <stop offset=".62" stopColor="#FFD27E" />
-            <stop offset="1" stopColor="#8A4C1A" />
+          <linearGradient id={`${id}-rim`} x1=".72" y1="0" x2=".18" y2="1">
+            <stop offset="0" stopColor="#5C3216" />
+            <stop offset=".26" stopColor="#7E4C22" />
+            <stop offset=".46" stopColor="#FFDDA0" />
+            <stop offset=".64" stopColor="#C67C34" />
+            <stop offset="1" stopColor="#F2AE58" />
           </linearGradient>
-          {FACES.map(([, a, b], k) => (
+          <radialGradient id={`${id}-rim-flash`}>
+            <stop offset="0" stopColor="#FFFEF2" stopOpacity=".95" />
+            <stop offset=".45" stopColor="#FFFEF2" stopOpacity=".5" />
+            <stop offset="1" stopColor="#FFFEF2" stopOpacity="0" />
+          </radialGradient>
+          {FACES.map(([, a, b, mid], k) => (
             <linearGradient key={k} id={`${id}-f${k}`} x1="0" y1="0" x2=".7" y2="1">
               <stop offset="0" stopColor={a} />
+              {mid ? <stop offset=".45" stopColor={mid} /> : null}
               <stop offset="1" stopColor={b} />
             </linearGradient>
           ))}
@@ -162,7 +175,7 @@ export function MatchupBox() {
             <polygon key={k} points={shape} fill={`url(#${id}-f${k})`} stroke="#fff" strokeOpacity=".62" strokeWidth=".7" strokeLinejoin="round" />
           ))}
           <polygon points={SHELL} fill="none" stroke="#fff" strokeOpacity=".85" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d="M242 21l2.2 7.8 7.8 2.2-7.8 2.2-2.2 7.8-2.2-7.8-7.8-2.2 7.8-2.2Z" fill="#fff" />
+          <path d="M242 21l2.2 7.8 7.8 2.2-7.8 2.2-2.2 7.8-2.2-7.8-7.8-2.2 7.8-2.2Z" fill="#FFF3C4" className="gem-box__spark" />
         </g>
         <g className="gem-box__small" style={{ "--fx": "-14px", "--fy": "16px" } as CSSProperties}>
           <g transform="translate(111 65)"><Jewel tone={won ? CYAN : DARK} rx={21} ry={24} rim={`${id}-rim`} /></g>
@@ -203,10 +216,10 @@ export function MatchupBox() {
         <svg viewBox="0 0 160 52" aria-hidden="true">
           <defs>
             <linearGradient id={`${id}-b`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#EE7BFA" />
-              <stop offset=".22" stopColor="#B844E0" />
-              <stop offset=".6" stopColor="#6A1BB2" />
-              <stop offset="1" stopColor="#9A2BD8" />
+              <stop offset="0" stopColor="#F07EFC" />
+              <stop offset=".17" stopColor="#B54AE2" />
+              <stop offset=".62" stopColor="#5C139C" />
+              <stop offset="1" stopColor="#8C2AD2" />
             </linearGradient>
           </defs>
           <polygon points="1,1 159,1 139,34 80,51 21,34" fill={`url(#${id}-b)`} stroke="#FFD58A" strokeWidth="1.6" strokeLinejoin="round" />
