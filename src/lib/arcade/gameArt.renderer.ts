@@ -22,6 +22,8 @@ export function preloadGameArt(type: string): Promise<void> {
   // Roofbound's runner: Captain Joulz's run sheet from the A1 rig (stage 12 N3).
   if (type === "flip") captainRunSheet();
   if (type === "minigolf") return Promise.all([art, preloadSceneImages([...COURSE_IMAGES, ...CAPTAIN_IMAGES])]).then(() => undefined);
+  // Iron Wall's field (public/action/bastion), from the game's own chunk.
+  if (type === "bastion") return Promise.all([art, import("./bastionField.renderer").then((m) => m.fieldArtReady())]).then(() => undefined);
   return art;
 }
 
