@@ -525,3 +525,14 @@
     animation: none;
   }
 }
+/* With reduced motion each finish is its last frame, so its passing lights never play. */
+@media (prefers-reduced-motion: reduce) {
+  .killer-tray[data-scene="win"] .killer-cell::after,
+  .killer-glow,
+  .killer-tray[data-scene="win"] .killer-digit,
+  .killer-tray[data-scene="win"] .killer-coin::before,
+  .killer-rays,
+  .killer-night > i {
+    animation: none;
+  }
+}

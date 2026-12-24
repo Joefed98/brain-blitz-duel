@@ -1,0 +1,623 @@
+/*
+ * Tents and Trees, the December 2026 look (signed 24 Dec; docs/build-dec-2026/puzzle-finals.md): a grass field in a timber
+ * frame, in a pine valley at dusk. Win: the gate opens and light walks the open ground to every tent, which springs up as
+ * its lantern catches. Loss: the gate stays shut, the ways and the places still to pitch show for a moment, and dusk
+ * settles with only the pitched tents lit. Used by the play screen, the intro, the answer reveal and TV alike
+ * (src/puzzles/tents.tsx); the art is src/assets/looks-dec24/camp-*.svg.
+ */
+[data-puzzle-play]:has([data-look="tents"]) {
+  --look-screen: #193e3e url("@/assets/looks-dec24/camp-forest.svg") 0 0 / 100% 100% no-repeat; /* design-lint-ignore: game art (the signed background) */
+}
+/* The signed field runs from one side of the screen to the other: the play space takes the column's 4 px at each side. */
+[data-frame="puzzle"]:has([data-look="tents"]) > [data-game-region] {
+  margin-inline: -4px;
+}
+[data-look="tents"] {
+  --look-arena-bottom: 57px;
+  --look-btn-top: #568c72; /* design-lint-ignore: game art (the signed buttons) */
+  --look-btn-mid: #3a795a; /* design-lint-ignore: game art */
+  --look-btn-foot: #316e53; /* design-lint-ignore: game art */
+  --look-btn-rim: #81a995; /* design-lint-ignore: game art */
+  --look-btn-ledge: #225042; /* design-lint-ignore: game art */
+}
+/* A square is as wide as the field allows; the plaques, the frame and the gate's posts keep their own room. */
+.camp-fit {
+  --camp-cell: min((100cqw - 38px) / var(--camp-cols, 8), (100cqh - 55px) / var(--camp-rows, 8));
+  flex: none;
+  padding: 0 4px 23px 0;
+}
+.camp-fit > .camp-board {
+  width: calc(var(--camp-cell) * var(--camp-cols, 8) + 34px);
+  grid-template-rows: 29px;
+  grid-auto-rows: var(--camp-cell);
+}
+
+.camp-board {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 100%;
+  gap: 0;
+  font-family: var(--jz-font, inherit);
+}
+
+/* ------------------------------------------------------------------ the field and its frame */
+.camp-board > .camp-field {
+  position: absolute;
+  inset: -4px -3px -8px -5px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 4px;
+  background:
+    linear-gradient(180deg, #dba878, #b77648 45%, #8f5a37) top / 100% 5px no-repeat,
+    linear-gradient(180deg, #4a2519, #6b3728 22%, #7a4630 34%, #34201a 60%, #281c16) bottom / 100% 9px no-repeat,
+    repeating-linear-gradient(177deg, transparent 0 7px, rgb(196 120 76 / 0.55) 7.5px 8.5px, transparent 9px 15px),
+    linear-gradient(180deg, #a5633f, #85492f 40%, #5d2e20); /* design-lint-ignore: game art (the timber frame) */
+  box-shadow: 0 0 0 0.5px #3a211a, 0 5px 9px rgb(4 20 22 / 0.4); /* design-lint-ignore: game art */
+}
+.camp-board > .camp-field::before {
+  content: "";
+  position: absolute;
+  inset: 4px 3px 8px 5px;
+  background: url("@/assets/looks-dec24/camp-grass.svg") 0 0 / calc(400% / var(--camp-cols)) calc(400% / var(--camp-rows));
+}
+
+.camp-board > .camp-square,
+[data-puzzle-surface] .camp-board > .camp-square[data-puzzle-cell] {
+  position: relative;
+  display: block;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  outline: 0;
+  overflow: visible;
+  touch-action: manipulation;
+}
+.camp-board > .camp-square:focus-visible {
+  outline: 2px solid var(--jz-white);
+  outline-offset: -3px;
+  z-index: 5;
+}
+.camp-board:not(.camp-fit > .camp-board) > .camp-square {
+  aspect-ratio: 1;
+}
+
+/* ------------------------------------------------------------------ the pieces: art a fifth wider than its square, for its shadow */
+.camp-art {
+  position: absolute;
+  inset: -20%;
+  display: block;
+  background: center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.camp-tree {
+  z-index: 1;
+  background-image: url("@/assets/looks-dec24/camp-pine.svg");
+}
+.camp-tree[data-round] {
+  background-image: url("@/assets/looks-dec24/camp-round.svg");
+}
+.camp-tent {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  transform-origin: 50% 74%;
+  pointer-events: none;
+}
+.camp-cloth {
+  background-image: url("@/assets/looks-dec24/camp-tent.svg");
+}
+.camp-light {
+  background-image: url("@/assets/looks-dec24/camp-tent-light.svg");
+  transition: opacity 220ms ease-out;
+}
+/* A tent with no way to a gate: its lantern is out, the canvas in shade. */
+.camp-square[data-lantern="dark"] .camp-light {
+  opacity: 0;
+}
+.camp-square[data-lantern="dark"] .camp-cloth {
+  filter: brightness(0.76);
+}
+.camp-square[data-cut] .camp-light {
+  animation: camp-cut 900ms ease-out 1 both;
+}
+@keyframes camp-cut {
+  0%, 22%, 44% { opacity: 1; }
+  11%, 33% { opacity: 0.2; }
+  100% { opacity: 0; }
+}
+.camp-full {
+  opacity: 0;
+  background-image: url("@/assets/looks-dec24/camp-tent-full.svg");
+}
+.camp-tent::before {
+  content: "";
+  position: absolute;
+  inset: -62%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 226 96 / 0.8), rgb(255 219 90 / 0.36) 45%, transparent); /* design-lint-ignore: game art (lantern light) */
+  opacity: 0;
+}
+.camp-star {
+  position: absolute;
+  left: 50%;
+  top: -34%;
+  width: 60%;
+  height: 60%;
+  margin-left: -30%;
+  opacity: 0;
+  background: #fffdf2; /* design-lint-ignore: game art (light) */
+  clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%);
+}
+.camp-tuft {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+.camp-tuft > path {
+  fill: none;
+  stroke: #b9dc7f; /* design-lint-ignore: game art (the "no tent" tuft) */
+  stroke-width: 6.5;
+  stroke-linecap: round;
+}
+/* A tent the answer has and the player's field lacks: its dashed outline on the grass. */
+.camp-ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+}
+.camp-ghost > path {
+  fill: rgb(120 236 240 / 0.16);
+  stroke: #9af2f2; /* design-lint-ignore: game art (the missed place) */
+  stroke-width: 6;
+  stroke-dasharray: 13 9;
+  stroke-linejoin: round;
+}
+.camp-reveal .camp-square[data-missed]::after {
+  display: none;
+}
+/* Play and reveal: a tent that breaks a rule is ringed. */
+.camp-square:is([data-lonely], [data-touching], [data-wrong])::after {
+  content: "";
+  position: absolute;
+  inset: 2%;
+  z-index: 4;
+  border-radius: 50%;
+  border: 2.5px solid var(--jz-loss);
+  pointer-events: none;
+}
+.camp-reached {
+  position: absolute;
+  inset: 42%;
+  border-radius: 50%;
+  background: #ffe28a; /* design-lint-ignore: game art (ground a gate reaches, the solution's board) */
+  opacity: 0.6;
+}
+/* The signed field draws no line from a tent to its tree. */
+.camp-board .logic2-pair-line {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ hedges and gates */
+.camp-hedge {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+.camp-hedge[data-side="e"] {
+  top: -2%;
+  bottom: -2%;
+  right: -14%;
+  width: 28%;
+  background: url("@/assets/looks-dec24/camp-hedge-v.svg") 0 0 / 100% 100%;
+}
+.camp-hedge[data-side="s"] {
+  left: -2%;
+  right: -2%;
+  bottom: -14%;
+  height: 28%;
+  background: url("@/assets/looks-dec24/camp-hedge-h.svg") 0 0 / 100% 100%;
+}
+.camp-gate {
+  --gate-turn: 0deg;
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  width: 109%;
+  aspect-ratio: 48 / 34;
+  transform: translate(-50%, -50%) rotate(var(--gate-turn)) translateY(var(--gate-out, 41%));
+  pointer-events: none;
+}
+.camp-fit .camp-gate {
+  --gate: max(48px, var(--camp-cell) * 1.09);
+  width: var(--gate);
+  --gate-out: calc(var(--camp-cell) / 2 + var(--gate) * 0.177);
+}
+/* The other sides have the plaques or the screen's edge just outside: the gate stands inside its square there. */
+.camp-gate[data-side="n"] { --gate-turn: 180deg; --gate-out: 35%; }
+.camp-gate[data-side="e"] { --gate-turn: 270deg; --gate-out: 33%; }
+.camp-gate[data-side="w"] { --gate-turn: 90deg; --gate-out: 33%; }
+.camp-fit .camp-gate[data-side="n"] { --gate-out: calc(var(--camp-cell) / 2 - var(--gate) * 0.125); }
+.camp-fit .camp-gate[data-side="e"] { --gate-out: calc(var(--camp-cell) / 2 - var(--gate) * 0.27); }
+.camp-fit .camp-gate[data-side="w"] { --gate-out: calc(var(--camp-cell) / 2 - var(--gate) * 0.25); }
+.camp-gate > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.camp-gate .camp-rail { fill: none; stroke: #cf9150; stroke-width: 2.6; stroke-linecap: round; } /* design-lint-ignore: game art */
+.camp-gate .camp-brace { fill: none; stroke: #ffdf9f; stroke-width: 2.2; stroke-linecap: round; } /* design-lint-ignore: game art */
+.camp-gate .camp-post { fill: #7a432c; } /* design-lint-ignore: game art */
+.camp-gate .camp-post-foot { fill: #40221a; } /* design-lint-ignore: game art */
+.camp-gate .camp-knob { fill: #f0b43c; stroke: #e9e4d4; stroke-width: 0.9; } /* design-lint-ignore: game art */
+.camp-gate .camp-knob-lit { fill: #fff8d8; } /* design-lint-ignore: game art */
+.camp-leaf[data-leaf="l"] { transform-origin: 5px 17px; }
+.camp-leaf[data-leaf="r"] { transform-origin: 43px 17px; }
+.camp-burst {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: 130%;
+  aspect-ratio: 1;
+  margin: -65% 0 0 -65%;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(closest-side, #fffbe0, rgb(255 232 130 / 0.85) 24%, rgb(255 222 120 / 0.34) 55%, transparent); /* design-lint-ignore: game art (light) */
+}
+
+/* ------------------------------------------------------------------ the count plaques */
+.camp-board > .camp-plaque {
+  position: relative;
+  box-sizing: border-box;
+  align-self: center;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--camp-sign-h) * 1.18);
+  max-width: calc(100% - 3px);
+  height: var(--camp-sign-h);
+  margin: 0;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 3.5px 4px, #4a4038 0 1px, transparent 1.4px),
+    radial-gradient(circle at calc(100% - 3.5px) 4px, #4a4038 0 1px, transparent 1.4px),
+    linear-gradient(180deg, #a06c3c, #94622f 14%, #8a5b2d 85%, #734f28); /* design-lint-ignore: game art (wood) */
+  box-shadow: 0 0 0 0.5px rgb(60 32 14 / 0.6), 0 1.5px 2px rgb(6 18 18 / 0.45);
+  color: var(--jz-white);
+  font-size: var(--camp-sign-font);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  padding: 1px 0 0;
+  text-shadow: 0 1px 1px rgb(40 18 4 / 0.6);
+  transition: filter 300ms ease-out;
+}
+/* Too small for its nails. */
+.camp-board[data-small] > .camp-plaque {
+  background: linear-gradient(180deg, #a06c3c, #94622f 14%, #8a5b2d 85%, #734f28); /* design-lint-ignore: game art (wood) */
+}
+.camp-board[data-small] > .camp-plaque[data-met] {
+  background: linear-gradient(180deg, #a48857, #97794a 14%, #8a7040 85%, #8f744b); /* design-lint-ignore: game art (a met count) */
+}
+.camp-fit .camp-plaque[data-sign-row] {
+  margin-left: 2.5px;
+}
+.camp-board > .camp-plaque[data-sign-col] {
+  align-self: end;
+  justify-self: center;
+  margin-bottom: 4px;
+}
+.camp-fit .camp-plaque[data-sign-col] {
+  margin-bottom: 7px;
+}
+.camp-board > .camp-plaque[data-met] {
+  background:
+    radial-gradient(circle at 3.5px 4px, #3a2a14 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at calc(100% - 3.5px) 4px, #3a2a14 0 1.2px, transparent 1.6px),
+    linear-gradient(180deg, #a48857, #97794a 14%, #8a7040 85%, #8f744b); /* design-lint-ignore: game art (a met count) */
+  box-shadow: inset 0 0 0 0.8px rgb(214 186 128 / 0.55), 0 1.5px 2px rgb(6 18 18 / 0.45);
+  color: #121b36; /* design-lint-ignore: game art */
+  text-shadow: 0 1px 0 rgb(214 186 128 / 0.45);
+}
+.camp-board[data-camp-finish="win"] > .camp-plaque[data-met] {
+  background:
+    radial-gradient(circle at 3.5px 4px, #4a3012 0 1px, transparent 1.4px),
+    radial-gradient(circle at calc(100% - 3.5px) 4px, #4a3012 0 1px, transparent 1.4px),
+    linear-gradient(180deg, #c08e54, #b17e42 14%, #a87439 85%, #8d6030); /* design-lint-ignore: game art (wood in the light) */
+  color: var(--jz-white);
+  text-shadow: 0 1px 1px rgb(40 18 4 / 0.6);
+}
+
+/* ------------------------------------------------------------------ the win */
+.camp-board > .camp-over,
+.camp-board > .camp-dusk {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.camp-board > .camp-dusk {
+  opacity: 0;
+}
+.camp-ways {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.camp-way {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: butt;
+}
+[data-kind="win"] > .camp-way {
+  stroke-dasharray: 1 2;
+  animation: camp-run var(--for, 0ms) linear var(--at, 0ms) 1 both;
+}
+@keyframes camp-run {
+  0% { stroke-dashoffset: 1.001; }
+  100% { stroke-dashoffset: 0; }
+}
+.camp-way-wide { stroke: #ffc21f; stroke-width: 0.62; opacity: 0.12; } /* design-lint-ignore: game art (light) */
+.camp-way-glow { stroke: #ffb41f; stroke-width: 0.36; opacity: 0.26; } /* design-lint-ignore: game art (light) */
+.camp-way-rim { stroke: #ffaa14; stroke-width: 0.135; } /* design-lint-ignore: game art (light) */
+.camp-way-core { stroke: #fff3a6; stroke-width: 0.07; } /* design-lint-ignore: game art (light) */
+.camp-head {
+  fill: #fffdf2; /* design-lint-ignore: game art (light) */
+  offset-rotate: 0deg;
+  opacity: 0;
+  animation: camp-head var(--for, 0ms) linear var(--at, 0ms) 1 both;
+}
+@keyframes camp-head {
+  0% { offset-distance: 0%; opacity: 0; }
+  1%, 99% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+.camp-board[data-camp-finish="win"] > .camp-dusk {
+  opacity: 1;
+  background: rgb(224 205 124 / 0.21);
+  animation: camp-fade 2600ms ease-out 200ms 1 backwards;
+}
+.camp-board[data-camp-lit] .camp-full,
+.camp-board[data-camp-lit] .camp-tent::before {
+  opacity: 1;
+}
+.camp-board[data-camp-finish="win"] .camp-full,
+.camp-board[data-camp-finish="win"] .camp-tent::before {
+  animation: camp-fade 160ms ease-out var(--at, 0ms) 1 backwards;
+}
+.camp-board[data-camp-lit]:not([data-camp-finish]) .camp-tent::before {
+  opacity: 0.5;
+}
+.camp-board[data-camp-finish="win"] .camp-tent {
+  animation: camp-spring 760ms ease-in-out var(--at, 0ms) 1 backwards;
+}
+.camp-board[data-camp-finish="win"] .camp-star {
+  animation: camp-star 760ms ease-out var(--at, 0ms) 1 none;
+}
+/* Rays round a tent as it springs up. */
+.camp-tent::after {
+  content: "";
+  position: absolute;
+  inset: -34% -40% -26%;
+  opacity: 0;
+  background: repeating-conic-gradient(from 7deg, #ffe45c 0 3.5deg, transparent 5deg 25deg); /* design-lint-ignore: game art (light) */
+  -webkit-mask: radial-gradient(closest-side, transparent 66%, black 68% 86%, transparent 90%);
+  mask: radial-gradient(closest-side, transparent 66%, black 68% 86%, transparent 90%);
+}
+.camp-board[data-camp-finish="win"] .camp-tent::after {
+  animation: camp-star 760ms ease-out var(--at, 0ms) 1 none;
+}
+@keyframes camp-spring {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.2, 1.5); }
+  58% { transform: scale(1.18, 1.36); }
+  82% { transform: scale(0.97, 0.94); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes camp-star {
+  0% { opacity: 0; transform: scale(0.3); }
+  25%, 60% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.4) rotate(40deg); }
+}
+@keyframes camp-fade {
+  0% { opacity: 0; }
+}
+.camp-gate .camp-open {
+  opacity: 0;
+}
+.camp-board[data-camp-finish="win"] .camp-leaf {
+  opacity: 0;
+  transform: scaleX(0.1);
+  animation: camp-leaf 260ms ease-in 1 backwards;
+}
+.camp-board[data-camp-finish="win"] .camp-open {
+  opacity: 1;
+  animation: camp-fade 160ms ease-out 200ms 1 backwards;
+}
+@keyframes camp-leaf {
+  0% { opacity: 1; transform: none; }
+  70% { opacity: 1; }
+}
+.camp-burst::after {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  opacity: 0;
+  background: repeating-conic-gradient(from -2deg, #fffbe0 0 4deg, rgb(255 236 150 / 0) 8deg 26deg); /* design-lint-ignore: game art (light) */
+  -webkit-mask: radial-gradient(closest-side, black 60%, transparent 92%);
+  mask: radial-gradient(closest-side, black 60%, transparent 92%);
+}
+.camp-board[data-camp-finish="win"] .camp-burst::after {
+  animation: camp-star 900ms ease-out 60ms 1 none;
+}
+.camp-board[data-camp-finish="win"] .camp-burst {
+  opacity: 0.4;
+  animation: camp-burst 1100ms ease-out 60ms 1 backwards;
+}
+@keyframes camp-burst {
+  0% { opacity: 0; transform: scale(0.3); }
+  22% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 0.4; transform: scale(1); }
+}
+/* The valley warms with the win and falls to dusk with the loss: a wash over the forest. */
+[data-puzzle-play]:has([data-look="tents"][data-look-end]) > .screen-background::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: rgb(209 210 142 / 0.24);
+  opacity: 1;
+  animation: camp-fade 2800ms ease-out 200ms 1 backwards;
+}
+[data-puzzle-play]:has([data-look="tents"][data-look-end="loss"]) > .screen-background::before {
+  background: radial-gradient(80% 42% at 0 5%, rgb(96 138 200 / 0.42), transparent), rgb(8 22 40 / 0.43);
+  animation: camp-dusk 3300ms linear 1 backwards;
+}
+[data-puzzle-play]:has([data-look="tents"][data-look-end]) > .screen-background {
+  filter: none;
+}
+[data-look="tents"][data-look-end="win"] .look-actions > .look-btn {
+  filter: brightness(0.62);
+  transition: filter 500ms ease-out;
+}
+
+/* ------------------------------------------------------------------ the loss */
+.camp-board[data-camp-finish="loss"] > .camp-dusk {
+  inset: -4px -3px -8px -5px;
+  opacity: 1;
+  border-radius: 4px;
+  background: rgb(9 18 33 / 0.5);
+  animation: camp-dusk 3300ms linear 1 backwards;
+}
+@keyframes camp-dusk {
+  0% { opacity: 0; }
+  26% { opacity: 0.42; }
+  46% { opacity: 0.5; }
+  82% { opacity: 1; }
+}
+.camp-board[data-camp-finish="loss"] .camp-gate > svg,
+.camp-board[data-camp-finish="loss"] > .camp-plaque {
+  filter: brightness(0.56) saturate(0.9);
+  animation: camp-dim 1500ms ease-in 1300ms 1 backwards;
+}
+@keyframes camp-dim {
+  0% { filter: brightness(1); }
+}
+/* The light draws in from the grass to the tents' own doors. */
+.camp-board[data-camp-finish="loss"] .camp-light {
+  clip-path: inset(0 0 33.5% 0);
+  filter: saturate(0.5) brightness(1.08);
+  animation: camp-draw 700ms ease-in 1 backwards;
+}
+@keyframes camp-draw {
+  0% { clip-path: inset(0); filter: none; }
+}
+.camp-way-dash {
+  stroke: #ffeeb0; /* design-lint-ignore: game art (the way, faint) */
+  stroke-width: 0.06;
+  stroke-dasharray: 0.12 0.08;
+  opacity: 0;
+  animation: camp-pass 2400ms ease-in-out calc(var(--at, 0ms) * 0.28) 1 both;
+}
+@keyframes camp-pass {
+  0%, 100% { opacity: 0; }
+  18%, 58% { opacity: 1; }
+}
+/* A place still to pitch: a cold light on bare ground, gone by the time dusk settles. */
+.camp-board[data-camp-finish="loss"] .camp-ghost {
+  z-index: 2;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgb(112 232 232 / 0.62), rgb(112 232 232 / 0.22) 45%, transparent 68%); /* design-lint-ignore: game art */
+  animation: camp-pass 2700ms ease-in-out 260ms 1 both;
+}
+.camp-board[data-camp-finish="loss"] .camp-ghost > path {
+  d: path("M24 70H76");
+  fill: none;
+  stroke: #a5fbff; /* design-lint-ignore: game art */
+  stroke-width: 4.5;
+  stroke-dasharray: none;
+}
+.camp-board[data-camp-finish="loss"] .camp-tent::before {
+  inset: -78%;
+  opacity: 0.6;
+  background: radial-gradient(closest-side, rgb(255 246 190 / 0.62), rgb(240 230 160 / 0.26) 42%, transparent); /* design-lint-ignore: game art (lantern light) */
+  animation: camp-fade 1500ms ease-out 1500ms 1 backwards;
+}
+.camp-board[data-camp-finish="loss"] .camp-square:is([data-wrong], [data-lantern="dark"]) .camp-tent::before,
+.camp-board[data-camp-finish="loss"] .camp-square[data-wrong] .camp-light {
+  opacity: 0;
+}
+.camp-board[data-camp-finish="loss"] .camp-square[data-wrong] .camp-cloth {
+  filter: brightness(0.5);
+  animation: camp-dim 900ms ease-out 1100ms 1 backwards;
+}
+.camp-board[data-camp-finish="loss"] .camp-square::after {
+  display: none;
+}
+.camp-board[data-camp-finish="loss"] .camp-burst {
+  opacity: 0;
+  animation: camp-shut 2600ms ease-out 1 both;
+}
+@keyframes camp-shut {
+  0% { opacity: 0; }
+  20%, 50% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+/* ------------------------------------------------------------------ still: each finish's settled last frame */
+[data-puzzle-play]:has([data-look="tents"][data-look-still]) > .screen-background::before,
+[data-look-still] .camp-board :is(*, *::before, *::after) {
+  animation: none !important;
+  transition: none !important;
+}
+[data-look-still] .camp-way {
+  stroke-dashoffset: 0;
+}
+[data-look-still] .camp-way-dash {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .camp-light,
+  .camp-plaque {
+    transition: none;
+  }
+  .camp-square[data-cut] .camp-light {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ the reveal's boards */
+.camp-reveal {
+  width: 100%;
+  padding: 0 4px 12px 0;
+}
+/* With reduced motion each finish is its last frame, so its passing lights never play. */
+@media (prefers-reduced-motion: reduce) {
+  .camp-head,
+  .camp-way-dash,
+  .camp-board[data-camp-finish="win"] .camp-leaf,
+  .camp-board[data-camp-finish="loss"] .camp-ghost,
+  .camp-board[data-camp-finish="loss"] .camp-burst {
+    animation: none;
+  }
+}

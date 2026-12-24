@@ -62,14 +62,14 @@ await Promise.all(
         await page.evaluate(([end, at]) => {
           const looks = (window as never as { __looks: { end: (m: unknown) => void; freeze: (ms: number, within?: string) => void } }).__looks;
           looks.end(end);
-          return new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => { looks.freeze(at as number, "[data-game-region]"); done(); })));
+          return new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => { looks.freeze(at as number, "[data-game-region], .screen-background"); done(); })));
         }, [scene.end, scene.at ?? 3600] as const);
       }
       if (scene.box) {
         await page.evaluate(([box, at]) => {
           const looks = (window as never as { __looks: { box: (b: unknown) => void; freeze: (ms: number, within?: string) => void } }).__looks;
           looks.box(box);
-          return new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => { looks.freeze(99999, "[data-game-region]"); looks.freeze(at as number, "[data-looks-box]"); done(); })));
+          return new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => { looks.freeze(99999, "[data-game-region], .screen-background"); looks.freeze(at as number, "[data-looks-box]"); done(); })));
         }, [scene.box, scene.boxAt ?? 3000] as const);
       }
       await page.waitForTimeout(60);
