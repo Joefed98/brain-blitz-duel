@@ -1,4 +1,5 @@
 import { useGameKeys } from "@/lib/desktop";
+import { puzzleLevel } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
@@ -14,8 +15,14 @@ import { shuffleLetterOrder } from "@/components/puzzles/letterShuffle";
 import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/FoundWordMoment";
 import { fx } from "@/lib/fx";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
+import { useGoalProgress } from "@/components/duel/GameFrame";
 import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
+import { useWheelTrace } from "@/components/puzzles/wheelTrace";
+import { useRoundEnd } from "@/lib/roundEnd/moment";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { lookFinish } from "./looks/kit";
+import { LetterHub, RoundaboutBoard, RoundaboutLook, RoundaboutWheel, useRimLetters } from "./looks/roundabout";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { effectCue, flyFrom, stagger, stepCue, wordFx } from "@/components/puzzles/wordFx";
 
@@ -119,11 +126,6 @@ function letterMap(cols: number, slots: readonly LetterWheelSlot[], words: reado
   return map;
 }
 
-function wheelPos(i: number, n: number): [number, number] {
-  const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
-  return [50 + 36 * Math.cos(a), 50 + 36 * Math.sin(a)];
-}
-
 /** The wheel: drag through letters or tap them in sequence. */
 export function Wheel({
   letters,
@@ -153,56 +155,7 @@ export function Wheel({
   quietShake?: boolean;
   order?: readonly number[];
 }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const live = useRef<number[]>([]);
-  const down = useRef(false);
-  const startPoint = useRef<[number, number] | null>(null);
-  const startIndex = useRef<number | null>(null);
-  const dragging = useRef(false);
-  const n = letters.length;
-  const displayed = order ?? Array.from({ length: n }, (_, i) => i);
-  const position = (index: number) => wheelPos(displayed.indexOf(index), n);
-
-  /** Letter under a point: the whole tile (radius 12 %) for a press, a slightly smaller core while dragging so a chord past a neighbour does not pick it up. */
-  const hit = (x: number, y: number, radius = 12): number | null => {
-    const box = ref.current?.getBoundingClientRect();
-    if (!box) return null;
-    const px = ((x - box.left) / box.width) * 100;
-    const py = ((y - box.top) / box.height) * 100;
-    for (let i = 0; i < n; i++) {
-      const [cx, cy] = position(i);
-      if ((px - cx) ** 2 + (py - cy) ** 2 < radius ** 2) return i;
-    }
-    return null;
-  };
-  const visit = (i: number | null) => {
-    if (i === null) return;
-    const p = live.current;
-    if (p.at(-1) === i) return;
-    if (p.at(-2) === i) live.current = p.slice(0, -1);
-    else if (!p.includes(i)) live.current = [...p, i];
-    else return;
-    onPath?.(live.current);
-  };
-  /** Outside the wheel's round face (a little slack at the rim). */
-  const outside = (x: number, y: number): boolean => {
-    const box = ref.current?.getBoundingClientRect();
-    if (!box || !box.width) return false;
-    const dx = (x - box.left) / box.width - 0.5;
-    const dy = (y - box.top) / box.height - 0.5;
-    return dx * dx + dy * dy > 0.54 * 0.54;
-  };
-  const end = (e?: { clientX: number; clientY: number; type?: string }) => {
-    if (!down.current) return;
-    down.current = false;
-    if (e?.type === "pointercancel" || (dragging.current && e && outside(e.clientX, e.clientY))) onCancel?.();
-    else if (dragging.current) onRelease?.();
-    else if (startIndex.current !== null) onTap?.(startIndex.current);
-    live.current = [];
-    startPoint.current = null;
-    startIndex.current = null;
-    dragging.current = false;
-  };
+  const { ref, position, handlers } = useWheelTrace({ letters, order, disabled, onPath, onRelease, onCancel, onTap });
 
   return (
     <div
@@ -212,26 +165,7 @@ export function Wheel({
       data-quiet-shake={quietShake ? "" : undefined}
       className={`relative aspect-square h-full max-h-full select-none rounded-full bg-card ${shake ? "animate-shake" : ""}`}
       style={{ touchAction: "none", overscrollBehavior: "none", WebkitUserSelect: "none" }}
-      onPointerDown={(e) => {
-        if (disabled) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        down.current = true;
-        startPoint.current = [e.clientX, e.clientY];
-        startIndex.current = hit(e.clientX, e.clientY);
-        dragging.current = false;
-        live.current = startIndex.current === null ? [] : [startIndex.current];
-      }}
-      onPointerMove={(e) => {
-        if (!down.current) return;
-        const start = startPoint.current;
-        if (!dragging.current && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) >= 8) {
-          dragging.current = true;
-          onPath?.([...live.current]);
-        }
-        if (dragging.current) visit(hit(e.clientX, e.clientY, 10));
-      }}
-      onPointerUp={end}
-      onPointerCancel={end}
+      {...handlers}
     >
       <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full">
         {path.length > 1 && (
@@ -316,12 +250,13 @@ const EX_SLOTS: LetterWheelSlot[] = [
 function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-2">
-      <div style={{ width: 96, height: 72 }}>
-        <Crossword cols={4} rows={3} slots={EX_SLOTS} letters={letterMap(4, EX_SLOTS, [undefined, "TEA"])} cellPx={22} art />
-      </div>
-      <p className="font-mono text-sm font-bold tracking-widest text-primary">TEA</p>
-      <div style={{ width: 110, height: 110, containerType: "size" }}>
-        <Wheel letters="TEAR" path={[0, 1, 2]} disabled />
+      <div className="rb-plate" data-look-sky="roundabout" style={{ width: 176 }}>
+        <div style={{ width: 112, height: 84, containerType: "size" }}>
+          <RoundaboutBoard cols={4} rows={3} slots={EX_SLOTS} letters={letterMap(4, EX_SLOTS, [undefined, "TEA"])} square />
+        </div>
+        <div style={{ width: 132, height: 132, containerType: "size" }}>
+          <RoundaboutWheel letters="TEAR" path={[0, 1, 2]} disabled hub={<span className="rb-word" style={{ ["--n" as string]: 3 }}>TEA</span>} />
+        </div>
       </div>
       <p className="max-w-[260px] text-center text-xs text-muted-foreground">
         T → E → A spells TEA, which fills its slot. RATE would fill the other.
@@ -380,6 +315,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const wheel = data?.letters ?? "";
+  // The look (Dec 2026, wheelRev 7; display only): its finish, and the letters its box carries round its rim.
+  const fin = lookFinish(useRoundEnd("letterwheel"));
+  useRimLetters(order.map((i) => wheel[i] ?? "").join(""));
   const slotCount = data?.slots.length ?? 0;
   const filledCount = filled.filter(Boolean).length;
   const words = filled.filter((w): w is string => !!w);
@@ -483,7 +421,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   // on the right (Misses joins it from the first miss past none), so the row under the crossword keeps only the trace.
   const frameOn = usePuzzleFrameOn();
   const figureShown = useFrameFigure(
-    data
+    data && !play
       ? {
           layout: "row",
           value: filledCount,
@@ -496,6 +434,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         }
       : null,
   );
+  useGoalProgress(play ? { done: filledCount, total: slotCount, text: `${filledCount} of ${slotCount} words` } : null);
   // Measure independently of the counter visibility. Keep the smaller dock on short phones so the crossword retains its height.
   const puck = frameOn ? (compact ? 126 : 174) : LW_PUCK;
   // The finish on the board: a win lights every word gold one by one; at the buzzer the words not found are marked in
@@ -569,7 +508,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       }
       if (v.valid && v.reason?.startsWith("slot:")) {
         const i = Number(v.reason.slice(5));
-        setAccepted(previous => ({ word: v.word, points: data.slots.length === 8 ? 15 : 13, serial: (previous?.serial ?? 0) + 1 }));
+        if (!play) setAccepted(previous => ({ word: v.word, points: data.slots.length === 8 ? 15 : 13, serial: (previous?.serial ?? 0) + 1 }));
         setFilled((f) => {
           const next = [...f];
           next[i] = v.word;
@@ -634,6 +573,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
     });
   };
 
+  if (play)
+    return (
+      <RoundaboutLook
+        root={stageRef} cols={data.cols} rows={data.rows} slots={data.slots} square={puzzleLevel(data) === "easy"} letters={shown} filled={filledCount}
+        picked={slot ? new Set(lwSlotCells(slot, data.cols)) : undefined} onCell={done ? undefined : pickCell}
+        wheel={wheel} order={order} path={path} onPath={setPath} onRelease={release} onClear={clear} onTap={tapLetter}
+        onShuffle={() => setOrder((previous) => shuffleLetterOrder(previous))}
+        shake={shake} quietShake={quietShake} missFlash={missFlash} current={current} have={have} flash={flash} done={done} fin={fin}
+      />
+    );
   return (
     <div
       ref={stageRef}
@@ -791,12 +740,20 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
               ]),
         ]}
       />
-      <div style={{ width: `calc(${px} * ${puzzle.cols})`, height: `calc(${px} * ${puzzle.rows})` }}>
-        <Crossword cols={puzzle.cols} rows={puzzle.rows} slots={puzzle.slots} letters={mine} missed={missed} cellPx={px} art />
-      </div>
+      {play ? (
+        <div className="rb-plate" data-look-sky="roundabout">
+          <div style={{ width: `calc(${px} * ${puzzle.cols})`, maxWidth: "100%", aspectRatio: `${puzzle.cols} / ${puzzle.rows}`, containerType: "size" }}>
+            <RoundaboutBoard cols={puzzle.cols} rows={puzzle.rows} slots={puzzle.slots} letters={mine} missed={missed} square />
+          </div>
+        </div>
+      ) : (
+        <div style={{ width: `calc(${px} * ${puzzle.cols})`, height: `calc(${px} * ${puzzle.rows})` }}>
+          <Crossword cols={puzzle.cols} rows={puzzle.rows} slots={puzzle.slots} letters={mine} missed={missed} cellPx={px} art />
+        </div>
+      )}
       <div className="flex items-center gap-3">
         {play ? null : <BonusJar drops={Math.min(num("jarDrops"), num("jarSize") || 1)} size={num("jarSize") || 1} words={bonusWords} />}
-        <RevealKey items={[{ tone: "gold", label: "Found" }, { tone: "dim", label: "Missed" }]} />
+        <RevealKey items={[{ tone: play ? "teal" : "gold", label: "Found" }, { tone: "dim", label: "Missed" }]} />
       </div>
     </div>
   );
@@ -884,6 +841,8 @@ export const letterWheelPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // Every slot filled is the win (the stored verdict); outcomes.data.ts.
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3400 }, Box: LetterHub }),
 };
 // Game review fix (15 Nov 2026): the stage plays each check's one sound itself (letterWheelVerdictSound).
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = true;
