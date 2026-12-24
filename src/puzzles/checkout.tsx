@@ -45,6 +45,7 @@ import { playCorrect } from "@/lib/sound";
 import { checkoutLogDone, checkoutWedgesDealt, replayCheckoutLog, type CheckoutClosed } from "@/lib/duel/checkoutWedges";
 import { CheckoutBox } from "@/components/puzzles/number/checkoutLook";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { checkoutLine } from "@/components/puzzles/number/resultLines";
 import { CheckoutWedgesReveal, CheckoutWedgesStage } from "./checkoutWedges";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -1420,5 +1421,5 @@ export const checkoutPuzzle: PuzzleDefinition = {
   Stage: (props) => (checkoutWedgesDealt(props.puzzle) ? <CheckoutWedgesStage {...props} /> : <Stage {...props} />),
   Reveal: (props) => (checkoutWedgesDealt(props.puzzle) ? <CheckoutWedgesReveal {...props} /> : <Reveal {...props} />),
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3500 }, Box: CheckoutBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3500 }, Box: CheckoutBox, line: checkoutLine }),
 };

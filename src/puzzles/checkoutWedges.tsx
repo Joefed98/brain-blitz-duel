@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import { NoInstructions, PlayActions } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
@@ -218,6 +219,7 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
   return (
     <div data-play-area data-stage-column="1" data-checkout-root data-number-look="" data-checkout-look="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col" style={ROOT_STYLE}>
       <div ref={arena} data-game-arena="board" style={{ "--arena-max": "none", "--strip": `${strip}px` } as CSSProperties}>
+        <NoInstructions />
         <div className="ncl-oak ncl-wall" />
         <TargetStrip targets={targets} bust={bust} dim={lost ? span(clock.p, 0.04, 0.34) : 0} />
         {aim && !over ? <p className="ncl-aim" style={{ top: 9 + strip + (narrow ? 8 : 24) }}>{aim.text}</p> : null}
@@ -238,10 +240,10 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
         >
           {won ? <WinOverBoard darts={thrown} p={clock.p} id="ncwin" /> : null}
         </LookBoard>
-        <div data-game-controls="actions" className="ncl-keys" style={{ top: keysTop }}>
+        <div className="ncl-keys" style={{ top: keysTop }}><PlayActions>
           <BrassKey sign="undo" label="Undo dart" disabled={busy || !darts.length} nudge={stuck && !over} onClick={undo} />
           <BrassKey sign="reset" label="Reset round" disabled={busy || (!run.done && !darts.length)} nudge={stuck && !over} onClick={reset} />
-        </div>
+        </PlayActions></div>
         {lost ? (
           <>
             <LampsDip width={W} height={H} top={9 + strip + 1} cx={W / 2} cy={cy} r={rim / 2} p={clock.p} />

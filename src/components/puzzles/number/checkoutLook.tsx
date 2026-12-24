@@ -5,8 +5,10 @@
  */
 import { memo, useEffect, useId, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
+import { PlayButton } from "@/components/frame/Placement";
 import { numberArt } from "@/components/puzzles/number/overhaul";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
 import { CHECKOUT_BULL, type CheckoutDart } from "@/lib/duel/checkout";
 import type { CheckoutClosed } from "@/lib/duel/checkoutWedges";
 import { gameFx, gameFxVariant } from "@/lib/fx/kit";
@@ -125,7 +127,7 @@ export function LookClosedAndNumbers({ wedges, closed, id }: { wedges: readonly 
         const y = C + 92 * Math.sin(angleOf(w));
         const off = (closed.all & (1 << w)) !== 0;
         const text = value < 0 ? `−${-value}` : String(value);
-        const size = text.length > 2 ? 9.4 : 11.3;
+        const size = text.length > 2 ? 8.6 : 10.1;
         if (value < 0) {
           const half = text.length > 2 ? 11.6 : 9.4;
           const px = Math.max(-2.5 + half, Math.min(202.5 - half, x));
@@ -153,8 +155,8 @@ export function LookGlow({ warm = 0 }: { warm?: number }) {
   const colour = warm > 0.5 ? "#c8f56a" : "#3df08e";
   return (
     <g pointerEvents="none" fill="none" stroke={colour} data-checkout-glow="2">
-      <circle cx={C} cy={C} r={mid} strokeWidth={R.doubleOut - R.doubleIn + 7} strokeOpacity="0.09" />
-      <circle cx={C} cy={C} r={mid} strokeWidth={R.doubleOut - R.doubleIn} stroke="#8dffb9" strokeOpacity="0.12" />
+      <circle cx={C} cy={C} r={mid} strokeWidth={R.doubleOut - R.doubleIn + 7} strokeOpacity="0.06" />
+      <circle cx={C} cy={C} r={mid} strokeWidth={R.doubleOut - R.doubleIn} stroke="#8dffb9" strokeOpacity="0.04" />
       {[R.doubleIn, R.doubleOut].map((r) => (
         <g key={r}><circle cx={C} cy={C} r={r} strokeWidth="2.6" strokeOpacity="0.28" /><circle cx={C} cy={C} r={r} strokeWidth="1.05" /></g>
       ))}
@@ -431,7 +433,7 @@ export function WinOverBoard({ darts, p, id }: { darts: readonly FinishDart[]; p
         const f = 1 + t / FLY;
         const far = 1 - f * f;
         return (
-          <g key={i} transform={`translate(${d.x - 20 * far} ${d.y - 48 * far}) rotate(${-104 - 6 * far}) scale(${1.15 + 0.85 * far})`}>
+          <g key={i} transform={`translate(${d.x - 9 * far} ${d.y - 20 * far}) rotate(${-108 - 6 * far}) scale(${1.1 + 0.3 * far} ${1.5 + 0.5 * far})`}>
             <path d="M58 -6h14M56 -2.4h19M56 2.4h18M58 6h12" stroke="#fff0c0" strokeWidth="0.8" strokeOpacity="0.8" />
             <LookDartBody id={id} />
           </g>
@@ -443,8 +445,9 @@ export function WinOverBoard({ darts, p, id }: { darts: readonly FinishDart[]; p
         const s = 1 - t / 0.09;
         return (
           <g key={`s${i}`} opacity={s} transform={`translate(${d.x} ${d.y})`}>
-            <circle r={d.last ? 26 : 13} fill={`url(#${id}-spark)`} />
-            <path d={Array.from({ length: d.last ? 14 : 8 }, (_, k) => { const a = (k * Math.PI * 2) / (d.last ? 14 : 8) + i; const r = (d.last ? 40 : 20) * (0.55 + 0.45 * ((k * 7) % 5) / 4) * (1.15 - s * 0.4); return `M${Math.cos(a) * 4} ${Math.sin(a) * 4}L${Math.cos(a) * r} ${Math.sin(a) * r}`; }).join("")} stroke="#fff6d2" strokeWidth="0.6" />
+            <circle r={d.last ? 36 : 14} fill={`url(#${id}-spark)`} />
+            {d.last ? <path d="M-46 0L0 -1.1L46 0L0 1.1ZM0 -30L1 0L0 30L-1 0Z" fill="#fffbe6" /> : null}
+            <path d={Array.from({ length: d.last ? 14 : 8 }, (_, k) => { const a = (k * Math.PI * 2) / (d.last ? 14 : 8) + i; const r = (d.last ? 48 : 20) * (0.55 + 0.45 * ((k * 7) % 5) / 4) * (1.15 - s * 0.4); return `M${Math.cos(a) * 4} ${Math.sin(a) * 4}L${Math.cos(a) * r} ${Math.sin(a) * r}`; }).join("")} stroke="#fff6d2" strokeWidth="0.6" />
           </g>
         );
       })}
@@ -462,7 +465,7 @@ export function LampsDip({ width, height, top, cx, cy, r, p }: { width: number; 
       <defs>
         <linearGradient id={`${id}-l`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff2d2" stopOpacity="0.5" /><stop offset="1" stopColor="#fff2d2" stopOpacity="0" /></linearGradient>
         <linearGradient id={`${id}-r`} x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff2d2" stopOpacity="0.5" /><stop offset="1" stopColor="#fff2d2" stopOpacity="0" /></linearGradient>
-        <linearGradient id={`${id}-d`} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={height}><stop offset="0" stopColor="#14090c" stopOpacity="0.72" /><stop offset={(cy - top) / (height - top)} stopColor="#0f0c12" stopOpacity="0.62" /><stop offset={Math.min(0.97, (cy + r - top) / (height - top))} stopColor="#0c0910" stopOpacity="0.9" /><stop offset="1" stopColor="#0a090e" stopOpacity="0.97" /></linearGradient>
+        <linearGradient id={`${id}-d`} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={height}><stop offset="0" stopColor="#14090c" stopOpacity="0.84" /><stop offset={(cy - top) / (height - top)} stopColor="#0f0c12" stopOpacity="0.62" /><stop offset={Math.min(0.97, (cy + r - top) / (height - top))} stopColor="#0c0910" stopOpacity="0.9" /><stop offset="1" stopColor="#0a090e" stopOpacity="0.97" /></linearGradient>
         <radialGradient id={`${id}-hole`} gradientUnits="userSpaceOnUse" cx={cx} cy={cy} r={r * 0.95}><stop offset="0" stopColor="#000" stopOpacity="0.62" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
         <mask id={`${id}-m`}><rect width={width} height={height} fill="#fff" /><circle cx={cx} cy={cy} r={r * 0.95} fill={`url(#${id}-hole)`} /></mask>
         <filter id={`${id}-b`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11" /></filter>
@@ -479,11 +482,11 @@ export function LampsDip({ width, height, top, cx, cy, r, p }: { width: number; 
 /** A gold key with a drawn sign: never full width, the sign says what it does and the label says it aloud. */
 export function BrassKey({ sign, label, disabled, nudge = false, onClick }: { sign: "undo" | "reset"; label: string; disabled: boolean; nudge?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className="ncl-key" aria-label={label} data-nudge={nudge ? "" : undefined} disabled={disabled} onClick={onClick}>
+    <PlayButton tone="honey" className="ncl-key" aria-label={label} data-nudge={nudge ? "" : undefined} disabled={disabled} onClick={onClick}>
       <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="#4a260e" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {sign === "undo" ? <path d="M10 6.5L3.5 12.5L10 18.5M4 12.5H20.5Q28.5 12.5 28.5 20.5V25.5" /> : <path d="M6.6 6V13.4H14M7 12.8A11 11 0 1 1 6.2 20.5" />}
       </svg>
-    </button>
+    </PlayButton>
   );
 }
 
@@ -507,11 +510,11 @@ export function CheckoutBox() {
           </g>
           {Array.from({ length: 18 }, (_, i) => <rect key={i} x={24 + i * 13.95} y="17" width="13.4" height="4" fill={["#cf4a48", "#f2ead0", "#2f9a68"][i % 3]} />)}
         </svg>
-        <div className="ncb-score" data-long={box.score.pending || box.score.text.length > 3 ? "" : undefined}>{box.score.text}</div>
+        <div className="ncb-score" data-long={scoreLength(box.score)}>{box.score.text}</div>
         <ul className="ncb-parts" data-count={box.parts.length}>
-          {box.parts.map((part) => <li key={part.name}><em>{part.name}</em><b>{part.shown ?? ""}</b></li>)}
+          {box.parts.map((part) => <li key={part.name}><em>{part.name}</em><b data-words={part.text.length > 3 ? "" : undefined}>{part.text}</b></li>)}
         </ul>
-        <p className="ncb-line">{box.line}</p>
+        <p className="ncb-line" data-long={lineLength(box.line)}>{box.line}</p>
         <i className="ncb-stick" aria-hidden="true" /><i className="ncb-stick" data-mint="" aria-hidden="true" />
         <button type="button" className="ncb-go" onClick={box.button.onPress}>{box.button.label}</button>
       </div>
