@@ -1,3 +1,5 @@
+import { CHARGE_BOLT } from "@/components/brand/logoGeometry";
+
 import { goEdgeFlash } from "./goEdgeFlash";
 
 /**
@@ -52,7 +54,7 @@ function fallbackAnchor(): GoAnchor {
   return { stage: { cx: w / 2, cy, size }, digit: { cx: w / 2, cy: cy + size / 2 + 40 } };
 }
 
-const BOLT = '<svg class="go-release-bolt" viewBox="0 0 24 34" aria-hidden="true"><path d="M14 1 L3 19 H11 L8 33 L21 13 H13 Z"/></svg>';
+const BOLT = `<svg class="go-release-bolt" viewBox="0 0 24 34" aria-hidden="true"><defs><linearGradient id="go-gold" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" class="countdown-gold-1"/><stop offset="0.3" class="countdown-gold-2"/><stop offset="0.52" class="countdown-gold-1"/><stop offset="0.76" class="countdown-gold-3"/><stop offset="1" class="countdown-gold-2"/></linearGradient></defs><path d="${CHARGE_BOLT}"/></svg>`;
 
 let layer: HTMLDivElement | null = null;
 let timers: ReturnType<typeof setTimeout>[] = [];

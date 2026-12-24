@@ -38,12 +38,13 @@ import { createCanvas } from "@napi-rs/canvas";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   MOON_BIG_BODY, MOON_BIG_REV, MOON_BIG_STD_SPEC, MOON_LEDGE_HW, MOON_MID_BODY, MOON_MID_HH, MOON_MID_HW, MOON_MID_LEVELS, MOON_MID_LINES, MOON_MID_REV,
-  MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_REV, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC
+  MOON_REV_RACE, MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_REV, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC
   MOON_SCROLLS, MOON_SKY, MOON_SKY_R, MOON_STD_SPEC, MOON_V5_BAND_CURVE, NINJA_BODY, NINJA_CHECKPOINT_INTERVAL,
   NINJA_HH, NINJA_HW, NINJA_INPUT_TAP, NINJA_LEAP_TICKS, NINJA_PX_PER_M, NINJA_RUN_TICKS, NINJA_WALL_L, NINJA_WALL_R, isMoonState,
   katanaTouches, moonBuildDeal, moonCheckpoint, moonDeal, moonGameFor, moonLedgeX, moonLeapTicks, moonMidGame, moonRideHang, moonStdSpecFor,
   ninjaBodyFor, ninjaMetres, type MoonLevel, type MoonState,
 } from "../src/lib/arcade/ricochetNinja";
+import { MOON_RACE_CURVE, MOON_RACE_STD_SPEC } from "../src/lib/arcade/moonRace";
 import { drawNinja, moonArtGameFor, moonBigArtGame, ninjaArtScale } from "../src/lib/arcade/ricochetNinja.renderer";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
@@ -163,7 +164,7 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
 
 /* 2. The stamp and the pin. */
 {
-  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_OC_REV, "2a: rooms deal ricoRev 6 (ricoRev 5's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_REV_RACE, "2a: rooms deal ricoRev 9 (the race; ricoRev 6 was ricoRev 5's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   for (const lv of LEVELS) {
     const p = dealAt(3, lv);
     ok(p.ricoRev === MOON_MID_REV && puzzleLevel(p) === name(lv) && (lv ? p.level === lv : !("level" in p)), `2b ${name(lv)}: the deal is ricoRev 5 with the level stamped as before`);
@@ -177,14 +178,14 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
   was = pinRicoPreBig(true);
   ok(generateRicochet().ricoRev === MOON_REV, "2e: the ricoPreBig pin alone still deals ricoRev 3");
   pinRicoPreBig(was);
-  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_OC_REV, "2f: the pins restored, ricoRev 6 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_REV_RACE, "2f: the pins restored, ricoRev 9 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   ok(DEAL_PIN_NAMES.includes("ricoPreMid"), "2g: ricoPreMid is an era switch in DEAL_PINS"); // Changed with Joe's approval, 23 Nov 2026 (the other D5 stamps add their pins after it)
   ok((generatePuzzle("ricochet", {}, { pins: ["ricoPreMid"] }) as any).ricoRev === MOON_BIG_REV && activeDealPins().length === 0, "2h: DealOptions pins ricoPreMid for one call only");
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is ricoRev 6, ricoRev 5's play, curve and parts with Overcharge (MOON_OC_STD_SPEC is MOON_MID_STD_SPEC with its own stamp).
-  ok(LIVE_BANDS.ricochet!.rev === MOON_OC_REV && LIVE_BANDS.ricochet!.std === MOON_OC_STD_SPEC && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_V5_BAND_CURVE, "2i: the live bands carry ricoRev 6's spec (ricoRev 5's parts) and ricoRev 5's curve");
-  ok(ARCADE_STANDARD.ricochet!.spec === MOON_OC_STD_SPEC, "2j: the standard's spec is ricoRev 6's");
-  ok(/"ricochet": "[^"]*ricoRev=6/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=6");
-  ok(ACTION_DEMO_REVS.ricochet === MOON_MID_REV, "2l: the intro demo's stamp is ricoRev 5 (a ricoRev 4 demo stays stopped until one is recorded)");
+  ok(LIVE_BANDS.ricochet!.rev === MOON_REV_RACE && LIVE_BANDS.ricochet!.std === MOON_RACE_STD_SPEC && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_RACE_CURVE, "2i: the live bands carry ricoRev 9's spec and curve (ricoRev 6 keeps ricoRev 5's parts)");
+  ok(ARCADE_STANDARD.ricochet!.spec === MOON_RACE_STD_SPEC, "2j: the standard's spec is ricoRev 9's");
+  ok(/"ricochet": "[^"]*ricoRev=9/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=9");
+  ok(ACTION_DEMO_REVS.ricochet === MOON_REV_RACE, "2l: the intro demo's stamp is ricoRev 9 (an older demo stays stopped until one is recorded)");
 }
 
 /* 3. The body. */

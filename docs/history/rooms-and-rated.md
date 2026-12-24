@@ -219,6 +219,59 @@
   (`hasScoringColumn`) and the server refuses Placings with a message. Only `changeRoomSettings` writes it (host,
   lobby); new rooms take the host's last mode. room-scoring-check (~2 s, happy-dom); shots
   `bun scripts/shots/room-scoring-shots.ts` (`screenshots/room-scoring-nov-2026/`, 390×844).
+- **Position points by default** (24 Dec 2026; Joe's decision of 22 Dec, `docs/gameplay/platform-rules.md` "Competition
+  and endings"; supersedes "the default" and "new rooms take the host's last mode" above; no table, score, grade or stamp
+  changed): a new room is written as Placings (`DEFAULT_SCORING_MODE`, `createRoomRow`), and
+  `20261224120000_room_scoring_default_placings.sql` makes that the column's default. No stored room changes: each keeps
+  its mode, Play again keeps the room's, and a room with none stored still reads as Total (`readScoringMode`). The host's
+  last mode is no longer carried to a new room (a stored 'total' can't be told from the old default, so every existing host
+  would have stayed on Total); the host picks Total score in the sheet. Rated rooms are written as 'total' explicitly, so
+  they are as before. The winner scene's podium and rows, and the sheet's format note, now follow the room's mode (they
+  showed the total on a Placings room). room-scoring-default-check (~5 s, PostgreSQL 16) and room-scoring-check.
+- **The agreed tie rules** (24 Dec 2026; Joe's answers of 24 Dec; `docs/gameplay/platform-rules.md` "Competition and
+  endings"; new stamp **`placeRev: 1`** on every puzzle of a room or rated match dealt from now on, `placeRule.ts`; no
+  score, total or points table changed). Where the code differed, file and line as they stood at `bf41d1af2`:
+  - `src/lib/duel/scoringMode.ts:80` `roundPlacings`: score only, so two 200s shared 1st and its points, and a race's
+    finish order counted for nothing (the finish was stored, never compared).
+  - `src/lib/duel/tieDisplay.ts:58` `roundPlaces` and `src/lib/duel/resultPresentation.ts:38` `roundResultOrder` (the
+    round results screen, and the TV through `src/lib/tv/tv.server.ts:140`): split any level score by the time taken,
+    below 200 too, so the screen could show 1st and 2nd for a round whose points were shared.
+  - `src/components/duel/RoundResult.tsx:115` (the two-player result), `src/lib/duel/roundRank.ts:34` `roundTopSlots`,
+    `src/lib/fx/roomVoices.ts:46` `cleanSweepSlot`, `src/lib/duel/scoring.ts:375` `roundBreakdown`: score only, so two
+    200s were level.
+  - `src/lib/replay/pick.ts:13` `roundWinnerSlot`: split any level score by time, then by seat.
+  - Rated: `src/lib/rated/matchmaking.ts:405` `gameWinner`, `src/lib/rated/match.ts:375` `gameScore` (and `checkMatch`),
+    `src/lib/rated/multi/rules.ts:148` `gamePlacings`, `src/lib/duel/roomFormats/draft.server.ts:95`: score only, so 200
+    against 200 was a drawn game.
+  - `src/lib/duel/winnerScene.ts:32`: ranked without the podium's tie-break clocks or knockout stages, so on a tie it
+    could name a different order.
+  - Already as agreed: The Storm (survival, then score, then a draw), equal times sharing the place, and level scores
+    sharing their points.
+
+  What a stamped room does: the server works out one time as it grades (`placeFact.server.ts`, stored as
+  `extra.placeFact`) and every reader above compares it through `roundRank.ts roundAhead`. Races (Hover, Apex, Downhill,
+  Moon Climb, Orbit, Grappler, Vertigo, Hundred Metres): finishers by verified time, penalties included, even on a lower
+  score, then the rest by score, which is their progress. Otherwise the score; level on 200, the earlier 200 (arcade: the
+  replay's tick from which the score stayed 200; puzzles: the stored time); level below 200, the earlier finish only when
+  both finished an objective that ended their play in a game with speed points (`TIMED_FINISHES`, and the scoring
+  standard's finished puzzles except Forage, Word Thief, Trio and Lookout); anything else, and equal times, a draw. Flash
+  and Bang On store an average, not a time, so they draw.
+
+  The gate: a round none of whose rows carry the fact runs the code it always ran, and only a stamped puzzle's grade
+  carries one, so an older room (its saved winner and standings included) reads exactly as before. place-rule-check
+  proves it against hashes recorded on the old code (`scripts/fixtures/place-rule-legacy.json`; never re-record them
+  from newer code).
+
+  Unchanged on purpose: overall standings (points, then total, then time, then shared: the platform rules leave this
+  open), a knockout room's drop line (`roomFormats/rules.ts:169`; formats are switched off), Arena's streak tie-break
+  (`tournaments/rules.ts:323`), Practice, the Daily and challenges. Puzzle times are still the phone's own, held to the
+  server's receipt with 1.5 s allowed (`src/lib/round/trust.ts`).
+- **Position points on the other screens** (24 Dec 2026; Joe's answers of 24 Dec): a photo finish in a position points
+  room is level on points or one apart (`roomVoices.ts isPhotoFinish(…, placings)`; Total score rooms keep 1 to 5 apart),
+  for the voice lines, the winner scene and the TV. The share image, this device's history (`RoomRecord.placing`, only on
+  entries recorded from now on) and the drop-out banner show the points with the total beside them. A rated match's room
+  always reads as Total score (`roomScoringMode(room, rated)`; on the server `scoringModeFor`, `roomScoring.server.ts`),
+  whatever its column says. placing-screens-check, place-rule-check.
 - **Broadcast reveal: standings and podium** (7 Nov 2026; presentation only, no stamps, no scoring, timer or server
   change): with celebrations on, Standings (`useStandingsReveal`, plan and order in `src/lib/duel/standingsReveal.ts`)
   draws the rows in the order after the round before with the totals before it, then lands them from last place up to

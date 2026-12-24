@@ -17,6 +17,7 @@ import { puzzleInfo, puzzleName, puzzlePauseMs, puzzleTimeLimitMs, roomRevealMs 
 import { roomPuzzleCloseMs } from "@/lib/duel/roomClose";
 import { elapsedMs, roundResultOrder } from "@/lib/duel/resultPresentation";
 import { roundClockMs } from "@/lib/duel/buzzer";
+import { placeFactOf } from "@/lib/duel/placeRule";
 import { survivalRank } from "@/lib/duel/roundRank";
 import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
 import type { Standing } from "@/lib/duel/scoring";
@@ -27,13 +28,14 @@ import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
 import { INTRO_MS, NEXT_ROUND_AUTO_MS, STANDINGS_MS } from "@/lib/duel/types";
 import { winnerRevealMsFor } from "@/lib/duel/winnerScene";
 import { standings } from "@/lib/duel/scoring";
-import { roomScoringMode } from "@/lib/duel/scoringMode";
+import { scoringModeFor } from "@/lib/duel/roomScoring.server";
+import { roomScoringMode, type ScoringMode } from "@/lib/duel/scoringMode";
 import { roomTieRounds } from "@/lib/duel/tieBreak";
 import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { finalRoundHeld, replayRoundClosed } from "@/lib/replay/access";
 import { TV_CODE_LENGTH, TV_CODE_TTL_MS, type TvAnswer, type TvCards, type TvView } from "./tv";
 import { tvSeenDue, tvSounding } from "./tvShow";
-import { isPhotoFinish, cleanSweepSlot } from "@/lib/fx/roomVoices";
+import { photoFinishRows, cleanSweepSlot } from "@/lib/fx/roomVoices";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { liveScoreMax } from "@/lib/live/packet";
@@ -110,7 +112,7 @@ export async function tvViewFor(client: Db, code: string, nowMs: number, sound =
   const resultRows = orThrow(await readRoomResults(client, room.id), "tv results");
   // A rated or tournament room keeps its rivals' live scores off the TV (its hidden finish); asked only when it matters.
   const match = tvLiveRound(room) !== null && (await isMatchRoom(client, room.id));
-  return buildTvView(room, players, resultRows ?? [], nowMs, match);
+  return buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room));
 }
 
 async function isMatchRoom(client: Db, roomId: string): Promise<boolean> {
@@ -159,7 +161,7 @@ export function tvRoundScores(
   const clock = roundClockMs(puzzle);
   const times = new Map(rows.map((r) => [r.player_slot, elapsedMs(r, limit, clock, puzzle?.type)]));
   const ordered = roundResultOrder(
-    rows.map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r) }) as unknown as Standing),
+    rows.map((r) => ({ slot: r.player_slot, roundScore: r.score, roundSurvived: survivalRank(r), roundFact: placeFactOf(r.extra) }) as unknown as Standing),
     times,
   );
   const marks = tieMarks(roundPlaces(ordered, times));
@@ -222,6 +224,8 @@ export function buildTvView(
   nowMs: number,
   /** A rated or tournament room: no live scores on the TV. */
   match = false,
+  /** The scoring the room is read with (roomScoring.server.ts: a rated room is always Total score). */
+  mode: ScoringMode = roomScoringMode(room),
 ): TvView {
   const status = room.status as TvView["status"];
   const playing = status === "in_progress";
@@ -237,7 +241,7 @@ export function buildTvView(
   let through = 0;
   for (let r = 1; r <= Math.max(round, 0); r++) if (replayRoundClosed(room, r)) through = r;
   const tableThrough = (n: number) =>
-    n >= 1 ? standings([...players], results.filter((r) => r.round_number <= n), n, new Map(), roomTieRounds(pubs), roomScoringMode(room)) : [];
+    n >= 1 ? standings([...players], results.filter((r) => r.round_number <= n), n, new Map(), roomTieRounds(pubs), mode) : [];
   const table = tableThrough(through);
   // The table before the last open round, for the TV's count-up and slide (the show, 5 Dec 2026).
   const before = tableThrough(through - 1);
@@ -257,7 +261,7 @@ export function buildTvView(
     category: titled ? puzzleInfo(titled).category : null,
     phaseStartedAtMs: msOf(room.phase_started_at),
     phaseDueAtMs: tvPhaseDueAtMs(room, pubs[round - 1], () =>
-      winnerRevealMsFor([...players].filter((p) => p.status !== "left"), [...results], roundCount, roomScoringMode(room)),
+      winnerRevealMsFor([...players].filter((p) => p.status !== "left"), [...results], roundCount, mode),
     ),
     timeLimitMs: puzzle && playing ? puzzleTimeLimitMs(puzzle) : null,
     serverNowMs: nowMs,
@@ -278,11 +282,12 @@ export function buildTvView(
       return p && goneAtEnd(p, nowMs) ? { ...row, left: true } : row;
     }),
     standingsThrough: through,
+    ...(mode === "placings" ? { placings: true as const } : {}),
     previousStandings: before.map((s) => ({ slot: s.slot, total: s.points ?? s.total, position: s.position })),
     picks: picksLine(readRoomSettings(room.selected_categories).settings.picks),
     ending: finalOpen
       ? {
-          photoFinish: isPhotoFinish(table.map((s) => s.points ?? s.total)),
+          photoFinish: photoFinishRows(table),
           cleanSweep: cleanSweepSlot(results.filter((r) => r.round_number <= through), roundCount) !== null,
           sharedFirst: table.filter((s) => s.position === 1).length > 1,
         }

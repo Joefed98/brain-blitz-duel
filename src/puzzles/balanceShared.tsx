@@ -6,13 +6,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { useGoalProgress, useStageGoal } from "@/components/duel/GameFrame";
+import { PlayCount } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { soundCue } from "@/components/puzzles/numberPolish";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
-import { Button } from "@/components/ui/button";
-import { scalePegs } from "@/lib/duel/balance";
+import { BalanceFinish, BalanceRevealScene, BalanceScene, balanceLayout, holeAt, weightAt, type HungWeight, type ScaleView } from "@/components/puzzles/number/balanceLook";
+import { inIntroDemo, useSceneSize } from "@/components/puzzles/number/looks";
+import { pegDistance, pegIsLeft, scalePegs } from "@/lib/duel/balance";
 import {
   balanceGroupPar,
   balanceGroupScales,
@@ -28,45 +29,35 @@ import {
 } from "@/lib/duel/balanceShared";
 import { useStageState } from "@/lib/duel/stageState";
 import type { BalanceScale } from "@/lib/duel/types";
-import { gameFx } from "@/lib/fx/kit";
+import { useReducedMotion } from "@/lib/motion";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { playLock } from "@/lib/sound";
-import { BalanceArt, Beam, ForceBars, RoundWeight } from "./balance";
+import { BalanceDemoView } from "./balanceDemoView";
 import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /** How long a confirmed group stays up before the next one, and a note about a refused move. */
 const SECURED_MS = 900;
 const NOTE_MS = 1700;
-/** The beams tip this far at most, so a tilted scale stays clear of the next one. */
-const MAX_TILT = 6;
 
 /** The group's word: "Pair 1" for two scales. */
 const groupWord = (scales: number) => (scales === 2 ? "Pair" : "Group");
 
-/** One scale with the weights hung on it: the beam only knows its own weights, `ids` says which tray weight each is. */
-function ownBeam(scale: BalanceScale, tray: readonly number[], spots: readonly Spot[], index: number) {
-  const ids = tray.map((_, w) => w).filter((w) => spots[w]?.scale === index);
-  return { ids, scale: { ...scale, tray: ids.map((w) => tray[w]!) }, placement: ids.map((w) => spots[w]!.peg) };
+/** What a scale shows: its fixed weights and the tray's hung on it, and the two sums. */
+function scaleView(scale: BalanceScale, tray: readonly number[], spots: readonly Spot[], index: number, hide: boolean): ScaleView {
+  const on = new Map<number, HungWeight>(scale.fixed.map((f) => [f.peg, { value: f.w }]));
+  spots.forEach((s, w) => {
+    if (s?.scale === index) on.set(s.peg, { value: tray[w]!, w });
+  });
+  return { pegs: scalePegs(scale), on, hide, ...balanceSharedForces(scale, tray, spots, index) };
 }
 
 function heavier(f: { left: number; right: number }): string {
   return f.left === f.right ? "Level" : f.left > f.right ? "Left heavier" : "Right heavier";
 }
 
-function useSize<T extends HTMLElement>() {
-  const ref = useRef<T | null>(null);
-  const [size, setSize] = useState({ width: 343, height: 440 });
-  useBeforePaint(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, size };
-}
+/** The scene is drawn once its room is known, never first at a stand-in size: it is the heaviest of the Number games to draw. */
+const UNMEASURED = { width: 0, height: 0 };
+const STAND_IN = { width: 343, height: 440 };
 
 export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "balance" }: PuzzleStageProps) {
   const data = puzzle as BalanceSharedPuzzle;
@@ -77,11 +68,16 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
   const [held, setHeld] = useState<number | null>(null);
   const [note, setNote] = useState<{ text: string; n: number } | null>(null);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  /** The weight just hung: it swings on its chain as it lands. */
+  const [dropped, setDropped] = useState<number | null>(null);
+  const reduced = useReducedMotion();
   const submitted = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
   useNoTouchScroll(root);
-  const { ref: arena, size } = useSize<HTMLDivElement>();
+  const { ref: arena, size: room } = useSceneSize<HTMLDivElement>(UNMEASURED);
+  const measured = room.width > 0;
+  const size = measured ? room : STAND_IN;
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
@@ -107,17 +103,16 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
   useGoalProgress({ done: run.secured, total, text: total > 1 ? `${word} ${g + 1} of ${total}` : `${scales.length} scales` });
   useStageGoal("balance", `Balance ${scales.length === 2 ? "both" : "all three"} scales from one tray`);
 
+  // Until the shared round-end sequence is live the finish is the frame's own beat; then the registered one replaces it.
   useBoardFinish({
-    win: ({ reduced }) => {
+    win: ({ reduced: calm }) => {
       setFinish("win");
-      requestAnimationFrame(() => gameFx("win", root.current?.querySelector(".balance-instrument") ?? null, { silent: true }));
-      return reduced ? 300 : 1200;
+      return calm ? 300 : 1200;
     },
-    loss: ({ reduced }) => {
+    loss: ({ reduced: calm }) => {
       setFinish("loss");
       soundCue("balance.timeUp");
-      requestAnimationFrame(() => gameFx("wrong", root.current?.querySelector(".balance-instrument") ?? null, { silent: true }));
-      return reduced ? 300 : 900;
+      return calm ? 300 : 900;
     },
   });
 
@@ -126,6 +121,7 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
     const next = log ? `${log},${event}` : event;
     setLog(next);
     setPicked(null);
+    setDropped(Number(event.split(":")[0]));
     const after = replayBalanceShared(data, next);
     if (after.secured === run.secured) return;
     if (after.secured === total) {
@@ -174,72 +170,78 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
     send(String(picked));
   };
 
-  const pegs = Math.max(...scales.map(scalePegs));
-  const spacing = Math.max(30, Math.min(50, Math.floor((size.width - 4) / pegs)));
-  // Each scale with its bars under it (20 px); three on a small phone get a shorter stand.
-  const tall = Math.max(118, Math.min(170, Math.floor(size.height / scales.length) - 26));
   const forces = scales.map((s, i) => balanceSharedForces(s, group.tray, spots, i));
+  const views = useMemo(() => scales.map((s, i) => scaleView(s, group.tray, spots, i, !!data.hideBalance)), [scales, group, spots, data.hideBalance]);
+  const pegs = scales.map(scalePegs);
+  const pegKey = pegs.join();
+  const layout = useMemo(() => balanceLayout(size.width, size.height, scales.length, pegKey.split(",").map(Number), group.tray.length), [size, scales.length, pegKey, group.tray.length]);
+  const rack = useMemo(() => group.tray.map((value, w) => ({ value, hung: !!spots[w] })), [group, spots]);
   const level = forces.filter((f) => f.left === f.right).length;
-  const need = balanceNeedsHung(group, spots);
-  const status = finish === "win" ? "Balanced" : finish === "loss" ? `${level} of ${scales.length} level`
-    : secured ? `${word} balanced` : need > 0 ? `${need} to hang` : level === scales.length - 1 ? "One scale is out" : `${level} of ${scales.length} level`;
-  // The tray in one row: each weight's own slot, empty while it hangs.
-  const cup = Math.min(58, Math.floor((size.width - 12) / group.tray.length));
+  const said = finish === "loss" ? `Time ran out, ${level} of ${scales.length} level` : finish === "win" ? "Balanced" : note ? note.text : secured ? `${word} balanced` : "";
+  const step = Math.abs(layout.scales[0]!.holeX(1) - layout.scales[0]!.holeX(0));
+
+  if (inIntroDemo(stateKey)) return <BalanceDemoView {...{ data, g, scales, spots, hangs, picked, finish, note, secured, word, size, root, arena, tapWeight, tapNotch, tapEmpty, tapRack }} />;
+
+  // Nothing hung yet: the beams stand where they are drawn, so a phone settling its screen as the round opens never tips them.
+  const settled = reduced || !log;
 
   return (
-    <div ref={root} data-polish="balance" data-redesign="" data-balance-shared="" data-stage-column="3" className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5" style={NO_SCROLL_STYLE}>
-      <BalanceArt />
-      <div className="nr-score" data-outcome={finish ?? undefined} role="status" style={{ paddingTop: 0 }}>
-        <span>
-          {finish === "loss" ? "Time ran out" : note ? note.text : <>{total > 1 ? `${word} ${g + 1}/${total} | ` : ""}Hangs <span data-move-limit={group.limit}>{hangs}/{group.limit}</span> | Par {balanceGroupPar(group)}</>}
-        </span>
-        <strong style={{ fontSize: 26 }}>{status}</strong>
-      </div>
-      <div ref={arena} data-game-arena="balance" className="flex min-h-0 w-full flex-1 flex-col items-center justify-evenly" style={{ "--arena-max": "none" } as CSSProperties}>
+    <div ref={root} data-polish="balance" data-balance-shared="" data-number-look="" data-balance-look="" data-still={settled ? "" : undefined} data-stage-column="3" className="flex min-h-0 w-full flex-1 flex-col" style={NO_SCROLL_STYLE}>
+      <div ref={arena} data-game-arena="balance" style={{ "--arena-max": "none" } as CSSProperties}>
+        <PlayCount size="large">
+          <b key={note?.n ?? 0} className={note && !reduced ? "nl-refused" : undefined} data-move-limit={group.limit}>{hangs} / {group.limit}</b>
+          <span>Par {balanceGroupPar(group)}</span>
+        </PlayCount>
+        <span className="sr-only" role="status">{said}</span>
+        {measured ? <BalanceScene key={g} layout={layout} views={views} tray={rack} picked={picked} dropped={dropped} still={settled} /> : null}
         {scales.map((scale, i) => {
-          const own = ownBeam(scale, group.tray, spots, i);
           const f = forces[i]!;
+          const at = layout.scales[i]!;
+          const view = views[i]!;
           return (
-            <div key={`${g}-${i}`} role="group" aria-label={`Scale ${i + 1}, ${data.hideBalance ? heavier(f) : `left ${f.left}, right ${f.right}`}`} data-shared-scale={i} data-level={f.left === f.right ? "" : undefined} className="relative flex shrink-0 flex-col items-center">
-              <Beam
-                scale={own.scale}
-                placement={own.placement}
-                spacing={spacing}
-                selected={picked === null ? null : own.ids.includes(picked) ? own.ids.indexOf(picked) : -1}
-                showControls
-                solving={finish === "win"}
-                round
-                maxTilt={MAX_TILT}
-                tall={tall}
-                onWeightTap={(k) => tapWeight(own.ids[k]!)}
-                onPlace={(peg) => tapNotch(i, peg)}
-                onEmptyNotch={tapEmpty}
-              />
-              <div className="relative flex h-5 w-full items-center justify-between text-sm font-extrabold tabular-nums text-[var(--jz-text)]">
-                <span className="w-9 text-center">{data.hideBalance ? null : f.left}</span>
-                <ForceBars left={f.left} right={f.right} top={2} width={spacing * scalePegs(scale) - 84} cx={(spacing * scalePegs(scale)) / 2} {...(data.hideBalance ? { label: heavier(f) } : {})} />
-                <span className="w-9 text-center">{data.hideBalance ? null : f.right}</span>
-              </div>
+            <div key={`${g}-${i}`} role="group" aria-label={`Scale ${i + 1}, ${data.hideBalance ? heavier(f) : `left ${f.left}, right ${f.right}`}`} data-shared-scale={i} data-level={f.left === f.right ? "" : undefined} className="balance-instrument">
+              {i === 0 ? <i data-balance-pivot="" aria-hidden="true" style={{ position: "absolute", left: at.cx, top: at.beamY }} /> : null}
+              {Array.from({ length: pegs[i]! }, (_, peg) => {
+                const hole = holeAt(at, view, peg);
+                const item = view.on.get(peg);
+                const free = picked !== null && !item;
+                const top = Math.min(hole.y - at.rise(peg) - 14, hole.y - 32);
+                return (
+                  <button key={peg} type="button" aria-label={`Place at distance ${pegDistance(peg, pegs[i])} on the ${pegIsLeft(peg, pegs[i]) ? "left" : "right"}`} aria-disabled={!free} className="balance-notch nl-hit"
+                    style={{ left: hole.x - step / 2, top, width: step, height: hole.y + (item ? 10 : 20) - top }}
+                    onClick={() => { if (free) tapNotch(i, peg); else if (!item && picked === null) tapEmpty(); }} />
+                );
+              })}
+              {[...view.on].map(([peg, item]) => {
+                if (item.w === undefined) return null;
+                const { x, y } = weightAt(at, view, peg);
+                const wide = Math.max(at.r * 2, Math.min(44, step));
+                const top = y - at.r * 1.9;
+                return (
+                  <div key={`w${item.w}`} data-bell-tray={item.w} className="contents">
+                    <button type="button" aria-label={`Select weight ${item.value}`} className="nl-hit" style={{ left: x - wide / 2, top, width: wide, height: Math.max(44, Math.min(at.r * 3, size.height - 12 - top)) }}
+                      onClick={() => tapWeight(item.w!)} />
+                  </div>
+                );
+              })}
             </div>
           );
         })}
-      </div>
-      <div data-game-controls="tray" className="w-full shrink-0 pb-2">
-        <div onClick={tapRack} className="bal-rack relative flex w-full items-center justify-center" style={{ minHeight: 58 }} role="group" aria-label={group.spare ? "Shared tray. One weight stays on it." : "Shared tray"}>
-          {group.tray.map((value, w) =>
-            spots[w] ? (
-              <span key={w} aria-hidden="true" style={{ width: cup, height: 50 }} />
-            ) : (
-              <Button key={w} variant="ghost" aria-label={`Select weight ${value}`} data-selected={picked === w} data-tray-cup={w} className="bal-tray-cup p-0" style={{ width: cup, height: 50 }}
+        <div data-game-controls="tray" onClick={tapRack} className="bal-rack" role="group" aria-label={group.spare ? "Shared tray. One weight stays on it." : "Shared tray"} style={{ position: "absolute", left: layout.tray.x, top: layout.tray.y, width: layout.tray.w, height: layout.tray.h }}>
+          {group.tray.map((value, w) => {
+            if (spots[w]) return null;
+            const slot = layout.slot(w);
+            const wide = group.tray.length > 1 ? Math.min(62, layout.slot(1).x - layout.slot(0).x) : 62;
+            return (
+              <button key={w} type="button" aria-label={`Select weight ${value}`} data-selected={picked === w} data-tray-cup={w} className="nl-hit" style={{ left: slot.x - layout.tray.x - wide / 2, top: 0, width: wide, height: "100%" }}
                 onClick={(event) => {
                   event.stopPropagation();
                   tapWeight(w);
-                }}>
-                <RoundWeight value={value} fixed={false} width={Math.min(46, cup)} height={48} />
-              </Button>
-            ),
-          )}
+                }} />
+            );
+          })}
         </div>
+        <BalanceFinish layout={layout} views={views} tray={rack} />
       </div>
     </div>
   );
@@ -251,7 +253,7 @@ export function BalanceSharedReveal({ puzzle, myAnswer, myCorrect, myMsRemaining
   const marks: BoardMark[] = data.groups.map((_, i) => (i < run.secured ? "right" : run.spots[i]!.some(Boolean) ? "wrong" : "open"));
   const [index, setIndex] = useRevealBoard(marks);
   const [side, setSide] = useState<RevealSide>("solution");
-  const { ref, size } = useSize<HTMLDivElement>();
+  const { ref, size } = useSceneSize<HTMLDivElement>(STAND_IN);
   const group = data.groups[index]!;
   const scales = balanceGroupScales(data, index);
   const codes = data.solutions?.[index];
@@ -262,29 +264,18 @@ export function BalanceSharedReveal({ puzzle, myAnswer, myCorrect, myMsRemaining
   const shown = showing === "solution" && solution ? solution : mine;
   // Weights that belong on another scale than the one you hung them on.
   const elsewhere = new Set(showing === "solution" && solution ? solution.flatMap((s, w) => (mine[w] && mine[w]!.scale !== s?.scale ? [w] : [])) : []);
-  const pegs = Math.max(...scales.map(scalePegs));
-  const spacing = Math.max(26, Math.min(40, Math.floor((size.width - 12) / pegs)));
+  const shownViews = scales.map((scale, i) => scaleView(scale, group.tray, shown, i, false));
   const off = group.tray.filter((_, w) => !shown[w]);
   const word = groupWord(group.scales);
   const elapsed = myCorrect && myMsRemaining !== undefined ? ((timeLimitMs - myMsRemaining) / 1000).toFixed(1) : null;
   const hangs = run.hangs.reduce((a, b) => a + b, 0);
   return (
     <div data-balance-reveal data-polish="balance" className="bal-reveal flex min-h-0 w-full flex-1 flex-col items-center gap-2 py-1">
-      <BalanceArt />
       <RevealBoards noun={word} marks={marks} index={index} onIndex={(i) => { setIndex(i); setSide("solution"); }}>
         {canSwitch ? <RevealView value={showing} onChange={setSide} /> : null}
         <div ref={ref} className="flex w-full flex-col items-center gap-2" data-reveal-side={showing}>
-          {scales.map((scale, i) => {
-            const own = ownBeam(scale, group.tray, shown, i);
-            const f = balanceSharedForces(scale, group.tray, shown, i);
-            return (
-              <div key={i} role="group" aria-label={`Scale ${i + 1}, left ${f.left}, right ${f.right}`} className="flex items-center gap-1 text-xs font-extrabold tabular-nums">
-                <span className="w-7 text-right">{f.left}</span>
-                <Beam scale={own.scale} placement={own.placement} spacing={Math.min(spacing, Math.floor((size.width - 72) / scalePegs(scale)))} compact round maxTilt={MAX_TILT} marks={new Set(own.ids.flatMap((w, k) => (elsewhere.has(w) ? [k] : [])))} />
-                <span className="w-7">{f.right}</span>
-              </div>
-            );
-          })}
+          <BalanceRevealScene width={Math.min(size.width, 460)} views={shownViews} marks={elsewhere} />
+          {shownViews.map((v, i) => <span key={i} className="sr-only">{`Scale ${i + 1}, left ${v.left}, right ${v.right}`}</span>)}
         </div>
         {off.length ? <p className="bal-reveal-note">{showing === "solution" ? "Stays on the tray" : "Still on the tray"}: {off.join(", ")}</p> : null}
         {elsewhere.size ? <p className="bal-reveal-note"><span className="bal-reveal-ring" aria-hidden="true" /> You hung this on another scale</p> : null}

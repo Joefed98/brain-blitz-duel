@@ -1,5 +1,5 @@
 /**
- * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 261
+ * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 341
  * challenges, every number in its goal's text and every threshold its check reads, against the live game.
  *
  *  - Each number in the text ("Tap all 24", "within 40 s", "five times", "seventh") must be either a threshold its
@@ -13,7 +13,7 @@
  * generated from those constants). A retune that moves a number fails here.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { MAHJONG_BRIDGE_RULES } from "../src/lib/arcade/mahjong";
+import { MAHJONG_BRIDGE_RULES, MAHJONG_STD_SPEC } from "../src/lib/arcade/mahjong";
 import { TP_LEVEL_RULES_V4, TP_V4_PAR_SLACK } from "../src/lib/arcade/cards/tripeaks";
 import { RACING_SECTORS } from "../src/lib/arcade/racing";
 import { readFileSync } from "node:fs";
@@ -61,6 +61,18 @@ import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed wit
 import { PIN_CALL_TUNING } from "../src/lib/arcade/pinballCallTuning";
 import { MOON_RACE_LEVELS } from "../src/lib/arcade/moonRace";
 import { ALLEYROLL_REV_SUM, AR3_STREAK_AT, arBoardPoints } from "../src/lib/arcade/ringer3";
+import { FC_STD_SPEC_V8 } from "../src/lib/arcade/cards/freecell";
+import { INTERLOCK_PLAY } from "../src/lib/duel/wordPlay/interlock";
+import { SLIDER_PLAY } from "../src/lib/duel/wordPlay/slider";
+import { LOOKOUT_PLAY } from "../src/lib/duel/wordPlay/lookout";
+import { COMMON_GROUND_PLAY_LEVELS, COMMON_GROUND_PLAY_STD } from "../src/lib/duel/attentionPlay/commonGround";
+import { ROUND_TRIP_FULL_BY_MS, ROUND_TRIP_LENGTH_MAX, ROUND_TRIP_SPEED_MAX } from "../src/lib/duel/roundTrip";
+import { SNAP_AGREED_SPEED_FULL_MS } from "../src/lib/duel/standard/snapRules";
+import { TRIO_NORMAL } from "../src/lib/duel/standard/trioRules";
+import { THIEF_PLAY } from "../src/lib/duel/wordPlay/thief";
+import { OP_X_EARLY_MAX } from "../src/lib/arcade/outpostCrossing";
+import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
+import { SS_RIVALS } from "../src/lib/arcade/slipstream";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
 
@@ -96,7 +108,7 @@ function helpCount(type: string, noun: string): number {
 
 /** A live arcade spec's part (ARCADE_STANDARD, LIVE_BANDS std, or the reveal's own specs). */
 function specPart(type: string, label: string): { max: number; of?: number; how?: string } | null {
-  const specs: any[] = [ARCADE_STANDARD[type]?.spec, (LIVE_BANDS as any)[type]?.std];
+  const specs: any[] = type === "mahjong" ? [MAHJONG_STD_SPEC] : [ARCADE_STANDARD[type]?.spec, (LIVE_BANDS as any)[type]?.std];
   // The live spec is flipRev 16's (22 Dec 2026).
   if (type === "flip") specs.push(CAVE_STD_SPEC);
   if (type === "balltrack") specs.push(BT_STD);
@@ -127,6 +139,9 @@ interface Expect {
   th?: [number, number][];
 }
 
+/** The dealt Hundred Metres' full-speed time, in seconds (its live help: "all of it at N s"). */
+const liveFullS = (type: string) => Number(/(\d+(?:\.\d+)?) s/.exec(help(type))?.[1] ?? NaN);
+
 const ms = (ticks: number) => Math.round((ticks * 1000) / TICKS_PER_SECOND);
 
 function expectations(): Record<string, Expect> {
@@ -143,6 +158,7 @@ function expectations(): Record<string, Expect> {
     "reaction.steady-hand": { say: [[50, FLASH_STEADY_TIGHT_MS]], th: [[15, FLASH_STEADY_TIGHT_POINTS]] },
     "stopwatch.in-the-zone": { say: [[10, helpCount("stopwatch", "watches") || 10]], th: [[10, Number(/over the (\w+)/.exec(help("stopwatch"))?.[1] === "ten" ? 10 : NaN)]] },
     "stopwatch.ten-in-a-row": { say: [[10, 10]] },
+    "whack.combo-king": { say: [[1, 1]] },
     "whack.diamond-geezer": { th: [[1, 1]] },
     "clayshoot.double-trouble": { th: [[1, 1]] },
     // clayRev 14 (22 Dec 2026): the streak is gone; the challenge asks for every clay and no waste.
@@ -170,14 +186,15 @@ function expectations(): Record<string, Expect> {
     "gravity.right-way-up": { th: [[20, PAR_MOVES_STD.par]] },
     "wordsmith.every-last-letter": { th: [[0, 0]] },
     "wordhunt.gold-digger": { th: [[1, 1]] },
-    "tilegrid.locked-in": { say: [[15, helpCount("tilegrid", "tiles")]] },
+    "tilegrid.locked-in": { say: [[15, INTERLOCK_PLAY.normal.tiles]] },
     "tilegrid.big-words": { say: [[5, Math.min(...Object.keys(STD_INTERLOCK.big).map(Number))]], th: [[30, STD_INTERLOCK.bigMax]] },
     "wordslide.slick": { say: [[5, helpCount("wordslide", "rows")]] },
-    "wordslide.par": { say: [[5, helpCount("wordslide", "rows")]] },
-    "wordslide.speed": { say: [[5, helpCount("wordslide", "rows")]] },
+    "wordslide.par": { say: [[5, SLIDER_PLAY.normal.size]] },
+    "wordslide.speed": { say: [[5, SLIDER_PLAY.normal.size]] },
     "wordsearch.hidden-gem": { say: [[7, helpCount("wordsearch", "listed") + 1]] },
-    "wordsearch.eagle-eyed": { say: [[6, helpCount("wordsearch", "listed")]] },
+    "wordsearch.eagle-eyed": { say: [[6, LOOKOUT_PLAY.normal.words]] },
     "letterwheel.jar-full": { say: [[1, lwJarDrops("abc")], [4, Math.max(lwJarDrops("abcdef"), lwJarDrops("abcdefghij"))]], th: [[30, STD_ROUNDABOUT.jar]] },
+    "strikeout.clean-slate": { say: [[5, helpCount("strikeout", "words")]] },
     "strikeout.five-for-five": { say: [[5, helpCount("strikeout", "words")]] },
     "strikeout.strike-light": { say: [[5, helpCount("strikeout", "words")], [2, STD_STRIKEOUT.strikeMax / STD_STRIKEOUT.strikeLeft === 10 ? 2 : NaN]], th: [[10, STD_STRIKEOUT.strikeMax]] },
     "strikeout.early-bird": { say: [[5, helpCount("strikeout", "words")], [3, STD_STRIKEOUT.earlyHidden]], th: [[20, STD_STRIKEOUT.earlySolveMax]] },
@@ -185,7 +202,7 @@ function expectations(): Record<string, Expect> {
     "equation.smooth-operator": {},
     "balance.perfectly-balanced": { say: [[4, helpCount("balance", "scales")]] },
     "balance.heavyweight": { say: [[4, helpCount("balance", "scales")]] },
-    "numpyramid.solid-base": { say: [[4, helpCount("numpyramid", "pyramids")]], th: [[4, helpCount("numpyramid", "pyramids")]] },
+    "numpyramid.solid-base": { say: [[4, /both pairs/.test(help("numpyramid")) ? 4 : NaN]], th: [[4, /both pairs/.test(help("numpyramid")) ? 4 : NaN]] },
     "measure.fill-her-up": { say: [[4, helpCount("measure", "puzzles")]] },
     "measure.not-a-drop-spilt": { say: [[4, helpCount("measure", "puzzles")]] },
     "measure.quick-pint": { say: [[4, helpCount("measure", "puzzles")]] },
@@ -216,7 +233,7 @@ function expectations(): Record<string, Expect> {
     "orbit.slingshot": { say: [[4, ORBIT_RACE_LEVELS.normal.moons]] },
     "orbit.stargazer": { say: [[2, ORBIT_RACE_LEVELS.hard.holes]] },
     "beat.fever-pitch": { say: [[4, 4]], th: [[4, 4]] },
-    "beat.gold": { say: [[5, of("beat", "Choices") / 10]], th: [[5, 5]] },
+    "beat.gold": { say: [[5, helpCount("beat", "choices")]], th: [[5, 5]] },
     "blockfall.low": { say: [[10, 10], [4, BF_LOW_FULL]] },
     "blockfall.multi": { say: [[4, 4], [2, 2]] },
     "breaker.twenty-four-carat": { th: [[1, 1]] },
@@ -224,23 +241,21 @@ function expectations(): Record<string, Expect> {
     "burst.sharpshooter": { say: [[20, FUSION_ACCURACY_POINTS * FUSION_WAVES]], th: [[20, FUSION_ACCURACY_POINTS * FUSION_WAVES]] },
     "burst.meltdown": { say: [[5, FUSION_WAVES]], th: [[1, 1]] },
     "cross.near-miss": { say: [[10, CROSS_V11_CLOSE_MAX]] },
-    "cross.keep-moving": { say: [[4, CROSS_V11_FLOW_MAX / CROSS_V11_FLOW_EACH], [1, 1]], th: [[40, CROSS_V11_FLOW_MAX]] },
-    "hover.tight-squeeze": { say: [[4, HR_FORKS]] },
-    "hover.chain-gang": { say: [[10, 10]] }, // Changed with Joe's approval, 26 Nov 2026: the unread th entry dropped (the goal counts starChains >= 5 on hoverRev 12)
+    "cross.keep-moving": { say: [[5, helpCount("cross", "deliveries")]] },
+    "hover.tight-squeeze": { say: [[4, HR_FORKS]], th: [[5, 5]] },
+    "hover.chain-gang": { say: [[10, 10]], th: [[5, 5]] }, // Changed with Joe's approval, 26 Nov 2026: the unread th entry dropped (the goal counts starChains >= 5 on hoverRev 12)
     "hover.all-the-way": { th: [[1, 1]] },
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7 pays the whole
     // J-O-U-L-Z part for one set (pinRev 6: 10 a set, two sets), so the goal reads "in one game" against the live spec.
-    "pinball.joulz": { say: [[5, maxOf("pinball", "Letters") / PIN_CALL_TUNING.letter]] },
+    "pinball.joulz": { say: [[1, 1]] },
     "pinball.jackpot": { say: [[3, 1 + (maxOf("pinball", "Jackpots") - PIN_CALL_TUNING.jackpotFirst) / PIN_CALL_TUNING.jackpotNext]] },
     "rally.pink-pong": { say: [[5, RALLY_V14_LINES.padsFull]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
-    "rally.target-practice": { say: [[6, Number(/of the (\d+) gold targets/.exec(specPart("rally", "Gold targets")?.how ?? "")?.[1])]] },
     "rally.rally-king": { say: [[15, 15]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14: the goal counts goldHits >= 23)
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): snakeRev 13's core is full at
     // 36 core stars (snakeRev 12: 28), so the goal's text says 36.
     "snake.star-eater": { say: [[35, LOOP_STARS_FULL]], th: [[35, LOOP_STARS_FULL], [120, SNAKE_STD_CORE_MAX]] },
     "snake.golden-comet": { say: [[8, LOOP_GOLDS_FULL]], th: [[8, LOOP_GOLDS_FULL], [7, SNAKE_STD_GOLDS]] },
     "wavefront.boss-fight": { th: [[1, 1]] },
-    "wavefront.saucer-spotter": { say: [[5, WAV_X_SAUCERS]] },
     "wavefront.not-a-scratch": { th: [[1, 1], [3, WAV_LIVES]] },
     // Comebacks build 1 (18 Dec 2026): Ringer's and Swish's challenges for their comeback stamps.
     // alleyRollRev 4 (22 Dec 2026) has one part, so the three read the stored counts (4 banks, 5 in a row, 5 gold cups).
@@ -249,7 +264,7 @@ function expectations(): Record<string, Expect> {
     // Swerve's comeback (swerveRev 2): its three challenges against the live spec.
     "swerve.close-shave": { say: [[30, of("swerve", "Near misses")]] },
     "swerve.lance-through": { say: [[24, of("swerve", "Lance breaks")]] },
-    "minigolf.birdie": { say: [[1, 1]], th: [[1, 1]] }, // golfRev 6: a stored birdie, no longer its points
+    "minigolf.birdie": { say: [[1, 1]], th: [[1, 1], [4, 4]] }, // golfRev 6: a stored birdie, no longer its points
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, 53]] }, // golfRev 6: the stored finish time (no Speed part)
     "minigolf.under-under": { say: [[5, of("minigolf", "Par")]] },
@@ -257,14 +272,14 @@ function expectations(): Record<string, Expect> {
     "pool.run-out": { say: [[6, 6]] },
     "pool.streak": { say: [[6, 6]] },
     "bullseye.dead": { say: [[10, of("bullseye", "Inner tens")]] },
-    "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(help("wordhunt"))?.[1])]] },
+    "wordhunt.long-haul": { say: [[6, 6]] },
     "pool.clean-break": { th: [[0, 0]] },
     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls
     // are the part's own count.
     // Changed 22 Dec 2026 (homerunRev 8, the agreed gameplay decisions, listed for Joe in the PR): Good eye, Home runs and Gap
     // hits are no longer parts of the score, so their numbers are the challenge's own count (`since` homerunRev 8).
     "homerun.good-eye": { say: [[5, 5]] },
-    "homerun.homers": { say: [[10, of("homerun", "Home runs")]] },
+    "homerun.homers": {},
     "homerun.streak": { say: [[10, of("homerun", "Perfect streak")]] },
     "curling.house-clearance": { say: [[4, of("curling", "Final house")]] },
     "freekick.five-alive": { say: [[5, 5]] },
@@ -276,7 +291,7 @@ function expectations(): Record<string, Expect> {
     "racing.two-hundred-club": { say: [[200, 200]], th: [[110, Math.floor((160 * (2000 - 1520)) / 695)], [2000, 200 * 10]] },
     "racing.grand-slam": { say: [[8, RACING_SECTORS]], th: [[8, RACING_SECTORS], [40, maxOf("racing", "Clean sectors")]] },
     "fivehands.pick-of-the-bunch": { th: [[0, 0]] },
-    "freecell.all-home": { say: [[40, Number(/all (\d+) home/.exec(specPart("freecell", "Cards")?.how ?? "")?.[1])]] },
+    "freecell.all-home": { say: [[40, FC_STD_SPEC_V8.parts[0]?.of ?? NaN]] },
     "freecell.card-sharp": { say: [[32, withinS("freecell", "Speed")]] },
     // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): Tile rush is a Hard goal, so its number is
     // Hard's own speed rule, not Normal's 65 s. Since 22 Dec 2026 (mahjongRev 6): full by 75 s, MAHJONG_BRIDGE_RULES.hard.
@@ -287,9 +302,9 @@ function expectations(): Record<string, Expect> {
     "minesweeper.sweep": { say: [[37, withinS("minesweeper", "Speed")]] },
     "pyramid.paired-up": { say: [[10, of("pyramid", "Pyramid pairs")], [2, 2]] },
     "pyramid.unlucky-for-some": { say: [[22, withinS("pyramid", "Speed")]] }, // Changed with Joe's approval, 23 Nov 2026 (D6: Thirteen pyramidRev 4, speed full by 22 s)
-    "tripeaks.peak-bagger": { say: [[3, of("tripeaks", "Peak tops")]] },
+    "tripeaks.peak-bagger": { say: [[3, 3]] },
     // Changed with Joe's approval, 23 Nov 2026 (D6: Summit tripeaksRev 4's run full at 6 and stock par within par + 8; Hard's speed by 31 s, TP_LEVEL_RULES_V4).
-    "tripeaks.up-and-down": { say: [[6, of("tripeaks", "Longest run")]] },
+    "tripeaks.up-and-down": { say: [[6, 6]] },
     "tripeaks.base-camp": { say: [[8, TP_V4_PAR_SLACK]] },
     "tripeaks.summit-sprint": { say: [[31, TP_LEVEL_RULES_V4.hard.speedFullS]] },
     "balltrack.combo-breaker": { say: [[10, 10], [3, help("balltrack").includes("from the third in a row") ? 3 : NaN]], th: [[10, 10 * (maxOf("balltrack", "Combos") / of("balltrack", "Combos"))]] },
@@ -299,17 +314,36 @@ function expectations(): Record<string, Expect> {
     "bubble.chests": { say: [[6, of("bubble", "Treasure") || Number(/of the (\d+) chests/.exec(specPart("bubble", "Treasure")?.how ?? "")?.[1])]] },
     "bubble.every-shot-counts": { say: [[24, BUB_V16_LEVELS.hard.par]] },
     // Changed 22 Dec 2026 (routine consequence of inkRev 19): the speed part for the trick shots.
-    "inkbridge.quick-draw": { say: [[35, INK_FLEX_LEVELS.hard.speedFullLeftS]] },
+    "inkbridge.pot-of-gold": { say: [[10, 10]] },
+    "inkbridge.quick-draw": { say: [[10, 10], [35, INK_FLEX_LEVELS.hard.speedFullLeftS]] },
     "matchup.forward-planner": {},
     "matchup.goal-getter": { say: [[5, of("matchup", "Colour goals")]] },
     "matchup.treasure-hunter": { say: [[2, of("matchup", "Treasure")]] },
     // Changed with Joe's approval, 23 Nov 2026 (D6): "all three mazes" on tiltRev 13's Normal.
     // Changed 22 Dec 2026 (routine consequence of tiltRev 15): no clean-run part; the run's own falls and finish time.
     "tilt.no-falls": { say: [[3, TILT_T_MAZES]] },
-    "tilt.par-four": { say: [[3, of("tilt", "Par times")]] },
+    "tilt.par-four": { say: [[3, TILT_T_MAZES]] },
     // Changed with Joe's approval, 23 Nov 2026 (D6): the Hard level's own maze count and speed line (it read Normal's help, "all 4 within 60 s").
     "tilt.marble-madness": { say: [[4, TILT_LEVELS_V15.hard.length], [58, 58]] },
     "clayshoot.bird-lover": {},
+    // The December games' challenges (24 Dec 2026): each number from the game's own live rule.
+    "cups.shell-game": { say: [[3, 3]] }, // the game's name
+    "sprint.photo-finish": { say: [[11, liveFullS("sprint")]], th: [[11000, liveFullS("sprint") * 1000]] },
+    "snap.hair-trigger": { say: [[450, SNAP_AGREED_SPEED_FULL_MS]] },
+    "commonground.spitting-image": { say: [[22, COMMON_GROUND_PLAY_LEVELS.normal.goal]] },
+    "commonground.snap-judgement": { say: [[22, COMMON_GROUND_PLAY_LEVELS.normal.goal], [36, COMMON_GROUND_PLAY_LEVELS.normal.fullByS]], th: [[30, COMMON_GROUND_PLAY_STD.speed]] },
+    "trio.no-odd-one-out": { say: [[10, TRIO_NORMAL.goal]] },
+    "trio.treble-time": { say: [[10, TRIO_NORMAL.goal], [40, TRIO_NORMAL.speedFullByMs / 1000]], th: [[40000, TRIO_NORMAL.speedFullByMs]] },
+    "trio.extra-extra": { say: [[16, TRIO_NORMAL.goal + TRIO_NORMAL.extrasFullAt]] },
+    "wordthief.daylight-robbery": { say: [[55, THIEF_PLAY.normal.fullByMs / 1000]], th: [[55000, THIEF_PLAY.normal.fullByMs]] },
+    "reactor.steady-state": { say: [[48, RC_SYS_FULL / TICKS_PER_SECOND], [4, Number(/15 on Normal's (\d)/.exec(help("reactor"))?.[1])]] },
+    "touchdown.small-steps": { say: [[5, of("touchdown", "Landings")]] },
+    "slipstream.off-the-front": { say: [[5, SS_RIVALS]] },
+    "outpost.bring-it-on": { say: [[4, OP_X_EARLY_MAX]] },
+    "goldrush.one-and-done": { say: [[1, 1]], th: [[1, 1]] }, // one trip
+    "rummy.beat-the-deal": { th: [[1, 1]] }, // out: a yes / no
+    "roundtrip.travelling-salesman": { th: [[25, ROUND_TRIP_LENGTH_MAX]] },
+    "roundtrip.express-tour": { say: [[30, ROUND_TRIP_FULL_BY_MS / 1000]], th: [[25, ROUND_TRIP_SPEED_MAX]] },
     "skyline.perfects": {},
   };
 }

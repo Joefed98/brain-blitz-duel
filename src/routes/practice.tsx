@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { WaitingLine } from "@/components/duel/Dots";
 // The round's screens load on their own, beside each deal (speed fix F1): the catalogue and a game's page carry none.
 import {
   AnswerReveal,
@@ -17,7 +16,7 @@ import {
   SaveDemoButton,
   TimerBar,
 } from "@/components/practice/practiceRound";
-import { Button, Icon } from "@/design/components";
+import { Button, Icon, LoadingLine } from "@/design/components";
 import { CatalogueHeaderTools, GamesCatalogue, tileDescriptionId } from "@/components/games/GamesCatalogue";
 import { readGamesView, rememberGamesView, type GamesView } from "@/components/games/gamesView";
 import { FIRST_GAME, FIRST_GAME_COACH } from "@/lib/firstOpen";
@@ -1012,7 +1011,7 @@ function PracticeScreen() {
     return (
       <PhoneShell>
         <div className="flex flex-1 items-center justify-center">
-          <WaitingLine label="Making a puzzle" />
+          <LoadingLine label="Making a puzzle" />
         </div>
       </PhoneShell>
     );
@@ -1207,7 +1206,7 @@ function FirstRunStart({ onStart }: { onStart: () => void }) {
   return (
     <PhoneShell>
       <div className="flex flex-1 items-center justify-center">
-        <WaitingLine label="Making a puzzle" />
+        <LoadingLine label="Making a puzzle" />
       </div>
     </PhoneShell>
   );
@@ -1223,7 +1222,7 @@ function RoundSuspense({ children }: { children: ReactNode }) {
       fallback={
         <PhoneShell>
           <div className="flex flex-1 items-center justify-center">
-            <WaitingLine label="Making a puzzle" />
+            <LoadingLine label="Making a puzzle" />
           </div>
         </PhoneShell>
       }

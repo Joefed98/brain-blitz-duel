@@ -47,7 +47,7 @@ import {
   rallyWorldW,
   type RallyState,
 } from "./rally";
-import { RALLY_FINISH_PTS, RALLY_KIND_DIFFICULT, RALLY_KIND_MISSED, RALLY_KIND_SETUP, RALLY_KIND_STANDARD, RALLY_SETUP_PTS, rallyAttackLit, rallyAttackParts } from "./rallyAttack";
+import { RALLY_FINISH_PTS, RALLY_KIND_DIFFICULT, RALLY_KIND_MISSED, RALLY_KIND_SETUP, RALLY_KIND_STANDARD, RALLY_SETUP_PTS, rallyAttackLit } from "./rallyAttack";
 import { RALLY_FAR_WALL_H, RALLY_RAIL_H, courtAt, rallyCourtCam, type RallyCourtCam } from "./rallyCourt";
 
 type Ctx = CanvasRenderingContext2D;
@@ -450,20 +450,19 @@ function drawOverlay(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canv
   const near = courtAt(cam, 24, cam.yN - 22);
   for (let i = 0; i < lives; i++) retroBall(ctx, near.x + i * 16, near.y, 5, rallyMainBall(state).colour, rallyMainBall(state).core);
 
-  // The HUD strip over the far wall: only what scores, POINTS and STREAK (gold from 5). Joe's review of #761 (18 Dec
-  // 2026): no GOLD count, since gold-ball returns no longer score (a gold target's +5 is in POINTS).
+  // The HUD strip over the far wall: STREAK (gold from 5); the points are the header's own count. Joe's review of #761 (18 Dec
+  // 2026): no GOLD count, since gold-ball returns no longer score.
   const streak = state.streak ?? 0;
   if (state.atk) {
-    const points = rallyAttackParts(state)!.reduce((n, p) => n + p.points, 0);
     const finishes = state.atk.standards + state.atk.difficults;
-    chips(ctx, size.width, [["POINTS", points, RC_EDGE]], [["FINISHES", finishes, lit ? RC_GOLD : RETRO_WHITE]]);
+    chips(ctx, size.width, [["FINISHES", finishes, lit ? RC_GOLD : RETRO_WHITE]], []);
     bank(ctx, ctx, "rally", state.tick, ended, size.width, size.height, state.atk.doneAt ? "ALL 200" : won ? "MINUTE PLAYED" : "", [
       { label: "FINISHES", value: finishes },
       { label: "SETUPS", value: state.atk.setups },
     ], RC_EDGE);
     return;
   }
-  chips(ctx, size.width, [["POINTS", rallyV16Points(state), RC_EDGE]], [["STREAK", streak, streak >= 5 ? RC_GOLD : RETRO_WHITE]]);
+  chips(ctx, size.width, [["STREAK", streak, streak >= 5 ? RC_GOLD : RETRO_WHITE]], []);
 
   // The finishes.
   if (ended && won) {

@@ -55,6 +55,7 @@ import { sentAnswer } from "./standard-lib";
 import { setDealPin } from "../src/lib/duel/dealEra";
 
 setDealPin("fillominoPreAgreed", true); // Regions fillominoRev 4 (22 Dec 2026) is regions-agreed-check's
+setDealPin("preRegionsGiven", true); // Regions fillominoRev 3 (14 Dec 2026) is regions-rev3-check's
 setDealPin("fencesPreAgreed", true); // Loopline fencesRev 2 (22 Dec 2026) is loopline-agreed-check's
 
 let checks = 0;

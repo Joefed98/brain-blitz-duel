@@ -1,309 +1,495 @@
-/* Regions (fillomino): the board look, display only (the Logic redesign, 14 Dec 2026; Joe's round 1 look, cleaner).
-   Imported from styles.css. A navy tray holds one lit tile per square: cream while blank, tinted in its number's colour
-   once numbered (a colour per number, the givens in dark ink, the player's numbers in the number's own ink), a gold
-   edge round every region of the right size (an SVG drawn over the grid, on the squares' shared sides), a group past its
-   number pink with a red ring. Every tile is drawn inside its own cell's box (`::before`), so no hit area moves: the
-   pointer maps from the grid's own box, and the tray's rim sits outside it.
-   Game art: the tile and ink colours are the board's own (design-lint-ignore where marked). */
+/* Regions (fillomino), the signed look of December 2026: moulded tiles on the night ground, cream while blank and in
+   their number's colour once numbered, a gold line round every region of the right size. Loaded with the game
+   (components/puzzles/fillomino/RegionBoard.tsx); the shared pieces are look-a.css. Display only: every tile sits inside
+   its own square of the pointer's grid. Colours here are the board's own art (DESIGN.md section 9). */
 
-[data-logic-stage="fillomino"] > .logic-calm-glow {
-  display: none;
+/* ------------------------------------------------------------------ the screen */
+[data-puzzle-play]:has([data-look-a="fillomino"]) > .screen-background {
+  --la-foot: #101729; /* design-lint-ignore: game art (the night ground) */
+  background: var(--la-edges), #101729; /* design-lint-ignore: game art (the night ground) */
 }
-
-/* The number colours (round 1's lit tints) and inks. */
-.fm-tray {
-  --fm-blank: #f1ead8; /* design-lint-ignore */
-  --fm-gold: var(--jz-gold);
-  position: relative;
-  padding: 6px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #2b3a63, #151f3b); /* design-lint-ignore: game art (the mockup's tray) */
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 10px 24px rgb(0 0 0 / 0.4);
-}
-/* The mockup pass (round 3): the board runs to 4 px from the play space's sides, with no plate behind it. */
-[data-logic-stage="fillomino"] > .fm-arena {
-  padding-inline: 4px;
-}
-[data-game-region]:has([data-logic-stage="fillomino"]) .game-tray {
-  background: none;
-  box-shadow: none;
-}
-.fm-tray-small,
-.logic2-reveal .fm-tray {
-  padding: 3px;
-  border-radius: 8px;
-}
-:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="1"] { --fm-face: #9cc3ff; --fm-ink: #1f4fa0; } /* design-lint-ignore */
-:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="2"] { --fm-face: #ffd970; --fm-ink: #8a6200; } /* design-lint-ignore */
-:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="3"] { --fm-face: #9fe39a; --fm-ink: #1d7a2a; } /* design-lint-ignore */
-:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="4"] { --fm-face: #f5a3bb; --fm-ink: #a3264f; } /* design-lint-ignore */
-:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="5"] { --fm-face: #c6adff; --fm-ink: #5a35b0; } /* design-lint-ignore */
-:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="6"] { --fm-face: #ffbe85; --fm-ink: #a8520e; } /* design-lint-ignore */
-:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="7"] { --fm-face: #86e3dc; --fm-ink: #0f7a72; } /* design-lint-ignore */
-:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="8"] { --fm-face: #e2cf9e; --fm-ink: #6e5420; } /* design-lint-ignore */
-:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="9"] { --fm-face: #c3cde0; --fm-ink: #34466b; } /* design-lint-ignore */
-
-.fm-board {
-  position: relative;
-  background: transparent;
-}
-.fm-board > .fm-cell {
-  position: relative;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-/* The tile: a ledge under it, the lit face, a light across the top (no glow over the number). */
-.fm-board > .fm-cell::before {
-  content: "";
-  position: absolute;
-  inset: 5%;
-  border-radius: 14%;
+/* The Easy board stands on the ground instead of filling it: faint regions of tiles, edge to edge. */
+[data-puzzle-play]:has([data-look-a="fillomino"][data-square]) > .screen-background {
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.1) 38%, rgb(255 255 255 / 0) 46%),
-    linear-gradient(180deg, var(--fm-face, var(--fm-blank)) 55%, color-mix(in oklab, var(--fm-face, var(--fm-blank)) 86%, var(--jz-bg)) 100%);
-  box-shadow: 0 2px 0 rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -2px 0 rgb(0 0 0 / 0.12);
-  transition: background-color 120ms ease-out;
+    var(--la-edges),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cdefs%3E%3Crect id='t' x='3' y='3' width='34' height='34' rx='6'/%3E%3C/defs%3E%3Cg fill='%23fff' fill-opacity='.022'%3E%3Cuse href='%23t'/%3E%3Cuse href='%23t' x='80'/%3E%3Cuse href='%23t' x='160'/%3E%3Cuse href='%23t' x='40' y='40'/%3E%3Cuse href='%23t' x='120' y='40'/%3E%3Cuse href='%23t' x='200' y='40'/%3E%3Cuse href='%23t' y='80'/%3E%3Cuse href='%23t' x='80' y='80'/%3E%3Cuse href='%23t' x='160' y='80'/%3E%3Cuse href='%23t' x='40' y='120'/%3E%3Cuse href='%23t' x='120' y='120'/%3E%3Cuse href='%23t' x='200' y='120'/%3E%3Cuse href='%23t' y='160'/%3E%3Cuse href='%23t' x='80' y='160'/%3E%3Cuse href='%23t' x='160' y='160'/%3E%3Cuse href='%23t' x='40' y='200'/%3E%3Cuse href='%23t' x='120' y='200'/%3E%3Cuse href='%23t' x='200' y='200'/%3E%3C/g%3E%3Cg fill='%2361cab9' fill-opacity='.07'%3E%3Cuse href='%23t' x='40'/%3E%3Cuse href='%23t' x='120' y='160'/%3E%3C/g%3E%3Cg fill='%23f0a2cb' fill-opacity='.07'%3E%3Cuse href='%23t' x='200'/%3E%3Cuse href='%23t' x='200' y='200'/%3E%3Cuse href='%23t' x='160' y='200'/%3E%3C/g%3E%3Cg fill='%2383c5fe' fill-opacity='.07'%3E%3Cuse href='%23t' x='80' y='40'/%3E%3Cuse href='%23t' x='80' y='80'/%3E%3Cuse href='%23t' x='120' y='80'/%3E%3C/g%3E%3Cg fill='%23cbadf6' fill-opacity='.07'%3E%3Cuse href='%23t' y='120'/%3E%3Cuse href='%23t' y='160'/%3E%3Cuse href='%23t' x='40' y='160'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ffce58' stroke-opacity='.12' stroke-width='2'%3E%3Cpath d='M40 0H80V40H40ZM120 160H160V200H120ZM80 40H120V80H160V120H80ZM0 120H40V160H80V200H0Z'/%3E%3C/g%3E%3C/svg%3E") 50% var(--la-top, 0) / 240px 240px, /* design-lint-ignore: game art (the ground's faint regions) */
+    linear-gradient(180deg, #17203a, #101729 70%); /* design-lint-ignore: game art (the night ground) */
 }
-.fm-board > .fm-cell.fillomino-over::before {
-  --fm-face: #ffb3bf; /* design-lint-ignore */
+
+[data-logic-stage="fillomino"] {
+  --la-btn-top: #558698; /* design-lint-ignore: game art (deep teal buttons) */
+  --la-btn-mid: #316d82; /* design-lint-ignore: game art (deep teal buttons) */
+  --la-btn-foot: #306679; /* design-lint-ignore: game art (deep teal buttons) */
+  --la-btn-ledge: #1c4051; /* design-lint-ignore: game art (deep teal buttons) */
+  --la-btn-w: 108px;
+  --la-actions-between: 16px;
 }
-.fm-num {
+.rgn-stage > .rgn-arena.rgn-arena.rgn-arena {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  container-type: size;
+}
+.rgn-stage[data-square] > .rgn-arena.rgn-arena.rgn-arena {
+  align-items: center;
+}
+.rgn-frame {
   position: relative;
-  z-index: 1;
-  pointer-events: none;
+  flex: none;
+  width: min(calc(100cqw - 2px), 560px);
+  height: calc(100cqh - 2px);
+  margin-top: 1px;
 }
-.fm-tray .fm-num {
-  text-shadow: none;
-  color: var(--fm-ink, var(--jz-bg));
-  font-weight: 800;
-}
-.fm-tray .fm-num.fm-given {
-  color: var(--jz-bg);
-  font-weight: 900;
-}
-.fm-tray .fillomino-over .fm-num {
-  color: #b0122e; /* design-lint-ignore */
-}
-.fm-tray .fm-num.fm-ghost {
-  color: var(--fm-ink, var(--jz-bg));
-  opacity: 0.4;
-}
-.fm-tray .logic2-reveal [data-missed]::after,
-.logic2-reveal .fm-tray [data-missed]::after {
-  inset: 9%;
-  border-color: color-mix(in srgb, var(--jz-navy) 55%, transparent);
-}
-.fm-board > .fm-cell.fm-selected::before {
-  outline: 2px solid var(--fm-gold);
-  outline-offset: 1px;
+.rgn-stage[data-square] .rgn-frame {
+  width: min(calc(100cqw - 2px), calc(100cqh - 8px), 560px);
+  height: auto;
+  aspect-ratio: 1;
 }
 
-/* The regions' edges: gold round a region of the right size, red round a group past its number. */
-.fm-edges {
+/* ------------------------------------------------------------------ the board */
+.rgn-board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  transform-origin: 50% 100%;
+}
+.rgn-board.rgn-fill {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.rgn-grid {
+  --cell: calc(100cqw / var(--n));
+  --in: min(1.8px, calc(var(--cell) * 0.05));
+  --round: min(7px, calc(var(--cell) * 0.17));
+  --ledge: min(4px, calc(var(--cell) * 0.085));
   position: absolute;
-  inset: 6px;
-  width: calc(100% - 12px);
-  height: calc(100% - 12px);
-  overflow: visible;
-  pointer-events: none;
+  inset: 0;
+  display: grid;
 }
-.fm-tray-small .fm-edges,
-.logic2-reveal .fm-tray .fm-edges {
-  inset: 3px;
-  width: calc(100% - 6px);
-  height: calc(100% - 6px);
+.rgn-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
 }
-.fm-edges path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.fm-edge-done {
-  stroke: var(--fm-gold);
-  stroke-width: 2.6px;
-}
-.fm-edge-over {
-  stroke: var(--jz-loss);
-  stroke-width: 3.2px;
-}
-.fm-tray-small .fm-edge-done,
-.fm-tray-small .fm-edge-over {
-  stroke-width: 1.6px;
-}
+/* The number colours, signed: an entry's, and a given's a shade deeper. */
+[data-size="1"] { --rgn: #67d6c4; --rgn-given: #61cab9; } /* design-lint-ignore: game art (a region's colour) */
+[data-size="2"] { --rgn: #f7a787; --rgn-given: #e99e80; } /* design-lint-ignore: game art (a region's colour) */
+[data-size="3"] { --rgn: #d4bd6d; --rgn-given: #c9b469; } /* design-lint-ignore: game art (a region's colour) */
+[data-size="4"] { --rgn: #83c5fe; --rgn-given: #7cbbf3; } /* design-lint-ignore: game art (a region's colour) */
+[data-size="5"] { --rgn: #cbadf6; --rgn-given: #c1a5eb; } /* design-lint-ignore: game art (a region's colour) */
+[data-size="6"] { --rgn: #9fd08d; --rgn-given: #96c485; } /* design-lint-ignore: game art (a region's colour) */
+[data-size="7"] { --rgn: #f0a2cb; --rgn-given: #e39ac3; } /* design-lint-ignore: game art (a region's colour) */
+[data-size="8"] { --rgn: #a9bdd8; --rgn-given: #9fb2cc; } /* design-lint-ignore: game art (a region's colour) */
+[data-size="9"] { --rgn: #d8b39a; --rgn-given: #cba891; } /* design-lint-ignore: game art (a region's colour) */
 
-/* Win: every region's gold edge lights in turn, top to bottom, and its tiles brighten with it. */
-.fm-tray[data-finish="win"] .fm-edge-done {
-  stroke-width: 3.5px;
-  animation: fm-edge-light 420ms ease-out calc(var(--fm-k, 0) * 60ms) 1 both;
-}
-.fm-tray[data-finish="win"] .fm-cell::before {
-  animation: fm-tile-light 520ms ease-out calc(var(--fm-r, 0) * 90ms) 1 both;
-}
-@keyframes fm-edge-light {
-  0% { opacity: 0.15; stroke: var(--jz-white); }
-  55% { opacity: 1; stroke: var(--jz-white); }
-  100% { opacity: 1; stroke: var(--fm-gold); }
-}
-@keyframes fm-tile-light {
-  0% { filter: none; }
-  45% { filter: brightness(1.3) saturate(1.1); }
-  100% { filter: brightness(1.14); }
-}
-/* The board then stays lit (a held state, so reduced motion shows it too). */
-.fm-tray[data-finish="win"] .fm-cell::before {
-  filter: brightness(1.14);
-}
-/* Loss: the wrong-size regions' red rings draw in. */
-.fm-tray[data-finish="loss"] .fm-edge-over {
-  animation: fm-ring-in 300ms ease-out 1 both;
-}
-@keyframes fm-ring-in {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fm-tray[data-finish="win"] .fm-edge-done,
-  .fm-tray[data-finish="win"] .fm-cell::before,
-  .fm-tray[data-finish="loss"] .fm-edge-over {
-    animation: none;
-  }
-}
-
-/* The sizes row (fillominoRev 3): every region size the puzzle uses, as small tiles in their colours. */
-.fm-sizes {
+/* The tile: a lit face with its cut corners, on a ledge. */
+.rgn-tile {
+  --face: var(--rgn, #fffaec); /* design-lint-ignore: game art (a blank tile) */
+  --hl: rgb(255 255 255 / 0.5); /* design-lint-ignore: game art (the tile's lit cut) */
+  --dk: rgb(10 20 40 / 0.2); /* design-lint-ignore: game art (the tile's shaded cut) */
+  position: absolute;
+  inset: var(--in);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  height: 26px;
-  margin-bottom: 6px;
-  flex: none;
+  padding-bottom: var(--ledge);
+  box-sizing: border-box;
+  border-radius: var(--round);
+  transform-origin: 50% 0;
+  background:
+    linear-gradient(135deg, transparent calc(var(--round) * 0.62), var(--hl) calc(var(--round) * 0.66) calc(var(--round) * 0.82), transparent calc(var(--round) * 0.88)) 0 0 / calc(var(--round) * 1.35) calc(var(--round) * 1.35) no-repeat,
+    linear-gradient(315deg, transparent calc(var(--round) * 0.62), var(--dk) calc(var(--round) * 0.66) calc(var(--round) * 0.8), transparent calc(var(--round) * 0.86)) 100% calc(100% - var(--ledge)) / calc(var(--round) * 1.35) calc(var(--round) * 1.35) no-repeat,
+    linear-gradient(90deg, transparent 12%, var(--hl) 18% 82%, transparent 90%) 0 0 / 100% min(1.3px, calc(var(--cell) * 0.03)) no-repeat,
+    linear-gradient(180deg, var(--hl) 60%, transparent) 0 calc(var(--round) * 0.95) / min(1.1px, calc(var(--cell) * 0.025)) 58% no-repeat,
+    linear-gradient(180deg, rgb(10 20 40 / 0.2), rgb(10 20 40 / 0.46)) 0 calc(100% - var(--ledge) * 0.6) / 100% calc(var(--ledge) * 0.42) no-repeat, /* design-lint-ignore: game art (the ledge's seam) */
+    linear-gradient(180deg, rgb(255 255 255 / 0.19), transparent 50%, rgb(20 24 40 / 0.09) calc(100% - var(--ledge)), rgb(14 22 42 / 0.45) calc(100% - var(--ledge))), /* design-lint-ignore: game art (the tile's light) */
+    var(--face);
 }
-.fm-sizes-label {
-  margin-right: 4px;
-  font-family: var(--jz-font, inherit);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--jz-text-2);
-  white-space: nowrap;
+.rgn-cell[data-given] > .rgn-tile {
+  --face: var(--rgn-given, #fffaec); /* design-lint-ignore: game art (a blank tile) */
 }
-.fm-size-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 50%), var(--fm-face);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.45);
-  color: var(--fm-ink);
-  font-family: var(--jz-font, inherit);
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1;
+.rgn-cell.fillomino-over > .rgn-tile {
+  --face: #ff8178; /* design-lint-ignore: game art (coral: the region is too big) */
 }
-
-/* The pad: navy keys, each underlined in its number's colour; the picked one ringed champagne. */
-[data-logic-stage="fillomino"] .fm-pad .fm-key,
-[data-puzzle-surface] [data-logic-stage="fillomino"] .fm-pad .fm-key[data-puzzle-state] {
-  height: 46px;
-  min-height: 46px;
-  border-radius: var(--jz-radius-md) !important;
-  background: var(--jz-surface-2) !important;
-  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08); /* design-lint-ignore: a lit top edge */
-  border-color: rgb(255 255 255 / 0.08) !important;
-  border-bottom: 4px solid var(--fm-face, rgb(255 255 255 / 0.18)) !important;
-  color: var(--jz-text) !important;
-  font-family: var(--jz-font, inherit);
-  font-weight: 800;
-  font-size: 20px;
-  line-height: 1;
-}
-[data-logic-stage="fillomino"] .fm-pad .fm-key.fm-key-on,
-[data-puzzle-surface] [data-logic-stage="fillomino"] .fm-pad .fm-key.fm-key-on[data-puzzle-state] {
-  background: var(--jz-surface-3) !important;
-  border-color: var(--jz-surface-3) !important;
-  border-bottom-color: var(--fm-face, var(--jz-cyan)) !important;
-  color: var(--jz-text) !important;
-  outline: 2px solid var(--jz-cyan);
-  outline-offset: -2px;
-  box-shadow: 0 4px 0 var(--jz-ledge-2);
-}
-
-/* Undo and Reset as the gallery draws them: navy buttons on a dark ledge, an icon and a word. */
-[data-puzzle-surface] [data-logic-stage="fillomino"] [data-logic2-actions] button.fm-action,
-[data-logic-stage="fillomino"] [data-logic2-actions] button.fm-action {
-  height: 50px;
-  gap: 7px;
-  border: 0 !important;
-  border-radius: var(--jz-radius-md) !important;
-  background: var(--jz-surface-2) !important;
-  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08) !important; /* design-lint-ignore: a lit top edge */
-  color: var(--jz-text) !important;
+.rgn-num {
+  position: relative;
+  color: #25395c; /* design-lint-ignore: game art (the player's number) */
   font-family: var(--jz-font);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0 !important;
-  text-transform: none;
+  font-size: min(27px, calc(var(--cell) * 0.483));
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
-[data-logic-stage="fillomino"] [data-logic2-actions] button.fm-action:disabled {
+.rgn-cell[data-given] .rgn-num {
+  color: #0d1930; /* design-lint-ignore: game art (a given number) */
+  font-weight: 800;
+}
+.rgn-cell.fillomino-over .rgn-num {
+  color: #5c0d18; /* design-lint-ignore: game art (a number in a region too big) */
+}
+.rgn-num.rgn-ghost {
+  color: #25395c; /* design-lint-ignore: game art (the answer's number, faint) */
   opacity: 0.45;
 }
+.logic2-reveal .rgn-cell[data-missed]::after {
+  inset: 9%;
+  border-width: 1.5px;
+  border-color: rgb(37 57 92 / 0.6); /* design-lint-ignore: game art (the ring round a missed square) */
+}
+.rgn-cell.rgn-picked > .rgn-tile {
+  outline: 2.5px solid #fff; /* design-lint-ignore: game art (the keyboard's square) */
+  outline-offset: -1px;
+  z-index: 1;
+}
+.rgn-link {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  width: min(18px, calc(var(--cell) * 0.38));
+  height: min(18px, calc(var(--cell) * 0.38));
+}
+.rgn-link-disc {
+  fill: #15233e; /* design-lint-ignore: game art (the link's badge) */
+}
+.rgn-link-mark {
+  fill: #5ff0d2; /* design-lint-ignore: game art (the link's sign) */
+}
+.rgn-link[data-broken] .rgn-link-disc {
+  fill: #c81e3a; /* design-lint-ignore: game art (a link that cannot hold) */
+}
+.rgn-link[data-broken] .rgn-link-mark {
+  fill: #fff; /* design-lint-ignore: game art (a link that cannot hold) */
+}
 
-/* The finish's banner over the board's middle (the gallery's "Every region set" and "Time"). */
-.fm-banner {
+/* The lines round a region: gold at the right size, coral past it. */
+.rgn-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.rgn-edges path {
+  fill: none;
+  stroke-linecap: square;
+}
+.rgn-edge-seat {
+  stroke: #7c5a2c; /* design-lint-ignore: game art (the gold line's seat) */
+  stroke-width: 3.7px;
+}
+.rgn-edge {
+  stroke: #ffce58; /* design-lint-ignore: game art (the gold line) */
+  stroke-width: 2.1px;
+}
+[data-fm-edge="over"] .rgn-edge-seat {
+  stroke: #7a1424; /* design-lint-ignore: game art (the coral line's seat) */
+}
+[data-fm-edge="over"] .rgn-edge {
+  stroke: #ff5d62; /* design-lint-ignore: game art (coral: the region is too big) */
+}
+:is(.rgn-small, .logic2-reveal .rgn-board) .rgn-edge-seat {
+  stroke-width: 2.6px;
+}
+:is(.rgn-small, .logic2-reveal .rgn-board) .rgn-edge {
+  stroke-width: 1.6px;
+}
+/* Where the board is not the whole screen (the reveal, the intro still, the tiles) it brings its own ground. */
+.rgn-small,
+.logic2-reveal .rgn-board {
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: #101729; /* design-lint-ignore: game art (the night ground) */
+  box-shadow: 0 0 0 3px #101729; /* design-lint-ignore: game art (the night ground) */
+}
+
+/* ------------------------------------------------------------------ the number keys */
+.rgn-stage > .rgn-pad.rgn-pad.rgn-pad {
+  flex: none;
+  display: grid;
+  gap: 0 7.4px;
+  width: min(calc(100% - 16px), 480px);
+  margin: 5px auto 4px !important;
+  padding: 0;
+}
+.rgn-stage > .rgn-pad[data-fm-pad="two"] {
+  max-width: 330px;
+}
+.rgn-key.rgn-key,
+[data-puzzle-surface] .rgn-pad .rgn-key.rgn-key {
+  --hl: rgb(255 255 255 / 0.34); /* design-lint-ignore: game art (the key's lit cut) */
+  --dk: rgb(0 0 0 / 0.2); /* design-lint-ignore: game art (the key's shaded cut) */
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 52px;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 0 3px;
+  border: 0 !important;
+  outline: 0;
+  background: none !important;
+  box-shadow: none !important;
+  color: #fff !important; /* design-lint-ignore: game art (a key's number) */
+  font: 700 20px/1 var(--jz-font) !important;
+  letter-spacing: 0;
+  opacity: 1 !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rgn-key::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px 0 2.5px;
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, transparent 5.4px, var(--hl) 5.8px 6.8px, transparent 7.2px) 0 0 / 12px 12px no-repeat,
+    linear-gradient(315deg, transparent 5.4px, var(--dk) 5.8px 6.8px, transparent 7.2px) 100% calc(100% - 3px) / 12px 12px no-repeat,
+    linear-gradient(var(--hl) 60%, transparent) 0 8px / 1.4px 27px no-repeat,
+    linear-gradient(90deg, transparent, var(--hl) 5px calc(100% - 6px), transparent) 7px 0 / calc(100% - 14px) 1.5px no-repeat,
+    linear-gradient(180deg, var(--key-top, #558698) 0, var(--key-mid, #316d82) 23px, var(--key-foot, #306679) 44px, var(--key-ledge, #1c4051) 44.5px); /* design-lint-ignore: game art (a teal key) */
+  box-shadow: 0 1px 2px 1px rgb(4 8 18 / 0.35); /* design-lint-ignore: game art (the key's seat) */
+}
+.rgn-key[aria-pressed="true"] {
+  --key-top: #ffd87a; /* design-lint-ignore: game art (the picked key) */
+  --key-mid: #ffce58; /* design-lint-ignore: game art (the picked key) */
+  --key-foot: #ecc157; /* design-lint-ignore: game art (the picked key) */
+  --key-ledge: #816c38; /* design-lint-ignore: game art (the picked key) */
+  --hl: rgb(255 255 255 / 0.4); /* design-lint-ignore: game art (the key's lit cut) */
+}
+.rgn-key.rgn-key[aria-pressed="true"],
+[data-puzzle-surface] .rgn-pad .rgn-key.rgn-key[aria-pressed="true"] {
+  color: #0a1428 !important; /* design-lint-ignore: game art (the picked key's number) */
+}
+.rgn-key:active:not(:disabled) > span {
+  translate: 0 2px;
+}
+.rgn-key:active:not(:disabled)::before {
+  filter: brightness(0.92);
+}
+.rgn-key:focus-visible::before {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 2px;
+}
+.rgn-key svg {
+  display: block;
+  width: 29px;
+  height: 18px;
+}
+/* The number that closed the board stays lit through the win. */
+.rgn-stage[data-won] .rgn-key[aria-pressed="true"] {
+  --key-top: #ffe9a0; /* design-lint-ignore: game art (the last number's key) */
+  --key-mid: #f2a52f; /* design-lint-ignore: game art (the last number's key) */
+  --key-foot: #ffe28a; /* design-lint-ignore: game art (the last number's key) */
+}
+
+/* ------------------------------------------------------------------ the finishes (RegionFinish.tsx) */
+/* A lifted region's side: bright in its own colour, ruled across. Folded away unless the wave opens it. */
+.rgn-side {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--rgn-lift, 0);
+  margin-top: calc(var(--in) * -1);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 4px, rgb(255 255 255 / 0.32) 4px 5.4px), /* design-lint-ignore: game art (the lit side) */
+    linear-gradient(90deg, rgb(255 250 214 / 0.95), transparent 32% 68%, rgb(255 250 214 / 0.95)), /* design-lint-ignore: game art (the lit side) */
+    linear-gradient(180deg, rgb(255 255 255 / 0.25), transparent), /* design-lint-ignore: game art (the lit side) */
+    var(--rgn);
+}
+.rgn-flash,
+.rgn-glow,
+.rgn-shade,
+.rgn-deep {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+  pointer-events: none;
+}
+.rgn-flash {
+  opacity: 0;
+  background:
+    radial-gradient(75% 42% at 50% 100%, rgb(255 255 255 / 0.82), transparent), /* design-lint-ignore: game art (the flash) */
+    radial-gradient(85% 26% at 50% 0%, rgb(255 253 226 / 0.75), transparent), /* design-lint-ignore: game art (the flash) */
+    linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12)); /* design-lint-ignore: game art (the flash) */
+  overflow: visible;
+}
+.rgn-flash::after {
+  content: "";
+  position: absolute;
+  right: -8px;
+  top: -13px;
+  width: 22px;
+  height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -14 20 28'%3E%3Cpath d='M0-14 1.3-1.6 10 0 1.3 1.6 0 14-1.3 1.6-10 0-1.3-1.6Z' fill='%23fff8d0'/%3E%3Ccircle r='2.4' fill='%23fff'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; /* design-lint-ignore: game art (a spark at the corner) */
+}
+.rgn-glow {
+  background:
+    radial-gradient(80% 30% at 50% 100%, rgb(255 255 255 / 0.26), transparent), /* design-lint-ignore: game art (the settled light) */
+    linear-gradient(180deg, rgb(255 255 255 / 0.2), transparent 26%); /* design-lint-ignore: game art (the settled light) */
+}
+.rgn-haze {
+  position: absolute;
+  inset: -2px 0 auto;
+  height: calc(var(--rgn-lift, 30px) + 6px);
+  display: flex;
+  opacity: 0;
+  filter: blur(6px);
+  pointer-events: none;
+}
+.rgn-haze i {
+  flex: 1;
+  background: linear-gradient(180deg, transparent, var(--rgn, transparent) 90%);
+}
+/* Shadow falls into a square left blank: deep at first, then it settles. */
+.rgn-shade {
+  background: linear-gradient(180deg, rgb(64 48 30 / 0.24), rgb(64 48 30 / 0.03) 78%); /* design-lint-ignore: game art (the shadow in a blank square) */
+}
+.rgn-shade[data-blank] {
+  background:
+    linear-gradient(180deg, transparent calc(100% - var(--ledge)), rgb(14 22 42 / 0.4) calc(100% - var(--ledge))), /* design-lint-ignore: game art (the ledge under the shadow) */
+    linear-gradient(180deg, #bfb5a5, #ebe3d3 70%, #e6dfd0); /* design-lint-ignore: game art (the shadow in a blank square) */
+}
+.rgn-deep {
+  opacity: 0;
+  background: linear-gradient(180deg, rgb(74 58 40 / 0.62), rgb(74 58 40 / 0.05) 82%); /* design-lint-ignore: game art (the shadow at its deepest) */
+}
+@keyframes rgn-deep {
+  0% { opacity: 0; }
+  38%, 55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.rgn-hatch {
   position: absolute;
   left: 50%;
-  top: 50%;
-  z-index: 2;
-  transform: translate(-50%, -50%);
-  padding: 10px 18px;
-  border-radius: 14px;
-  font-family: var(--jz-font);
-  font-size: var(--jz-size-title);
-  line-height: 1.1;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-  text-align: center;
-  pointer-events: none;
-  animation: fm-banner 300ms ease-out 700ms both;
+  top: 55%;
+  width: min(26px, 56%);
+  translate: -50% -50%;
+  overflow: visible;
 }
-.fm-banner small {
-  display: block;
-  font-size: var(--jz-size-caption);
-  line-height: 1.3;
-  font-weight: 700;
-  letter-spacing: 0;
+.rgn-hatch path {
+  fill: none;
+  stroke: #b79a6c; /* design-lint-ignore: game art (the hatch on a blank square) */
+  stroke-width: 1.4;
 }
-.fm-banner[data-kind="win"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-gold) 30%, var(--jz-white)), var(--jz-gold));
-  color: var(--jz-on-gold);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art (the banner's shadow) */
-}
-.fm-banner[data-kind="loss"] {
-  background: color-mix(in srgb, var(--jz-bg) 92%, var(--jz-loss));
-  color: var(--jz-loss);
-  border: 2px solid var(--jz-loss);
-  animation-delay: 300ms;
-}
-.fm-banner[data-kind="loss"] small {
-  color: color-mix(in srgb, var(--jz-loss) 25%, var(--jz-white));
-}
-@keyframes fm-banner {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
-  to { opacity: 1; transform: translate(-50%, -50%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fm-banner {
-    animation: fm-banner-fade 120ms ease-out both;
-  }
-}
-@keyframes fm-banner-fade {
-  from { opacity: 0.55; }
-  to { opacity: 1; }
+@keyframes rgn-hatch {
+  0% { opacity: 0; transform: translateY(-22px); }
+  35%, 50% { opacity: 1; transform: translateY(-16px); }
 }
 
-[data-game-stage] .logic-square.fillomino-frame { height: min(calc(100cqh - 28px), 137cqw); }
-[data-game-stage] .fillomino-frame .fm-tray { height: 100%; }
+/* ------------------------------------------------------------------ the performance box (RegionBlock.tsx) */
+.rgn-piece {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 4px 2px;
+  border: 0;
+  color: #0f1b33; /* design-lint-ignore: game art (words on a region) */
+  font-family: var(--jz-font);
+  text-align: center;
+  animation: rgn-fit 520ms cubic-bezier(0.3, 0.9, 0.35, 1) both;
+}
+.la-box[data-still] .rgn-piece {
+  animation: none;
+}
+@keyframes rgn-fit {
+  0% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 30px)); }
+  45%, 60% { opacity: 1; transform: translate(var(--dx), var(--dy)); }
+}
+.rgn-block.la-box {
+  animation: none;
+}
+.rgn-piece[data-piece] {
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55), transparent) 0 0 / 100% 3px no-repeat, /* design-lint-ignore: game art (a region's lit top) */
+    linear-gradient(180deg, color-mix(in srgb, var(--p) 78%, #fff), var(--p) 48%, color-mix(in srgb, var(--p) 90%, #1d2740)); /* design-lint-ignore: game art (a region's face) */
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--p) 62%, #1d2740), 0 3px 0 #1c2440, 0 7px 9px 1px rgb(8 12 30 / 0.5); /* design-lint-ignore: game art (a region's ledge) */
+}
+.rgn-piece[data-piece="coral"] { --p: #ffad93; } /* design-lint-ignore: game art (the coral region) */
+.rgn-piece[data-piece="gold"] { --p: #ecc77c; } /* design-lint-ignore: game art (the gold region) */
+.rgn-piece[data-piece="blue"] { --p: #7ec5ff; } /* design-lint-ignore: game art (the blue region) */
+.rgn-piece[data-piece="lilac"] { --p: #c7aef8; } /* design-lint-ignore: game art (the lilac region) */
+.rgn-piece[data-piece="pink"] { --p: #fba6cd; } /* design-lint-ignore: game art (the pink region) */
+.rgn-piece > i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.4); /* design-lint-ignore: game art (a region's dot) */
+}
+.rgn-piece[data-piece="blue"]:has(> i) {
+  flex-direction: row;
+  gap: 34px;
+}
+.rgn-score-piece {
+  z-index: 1;
+  filter: drop-shadow(0 6px 5px rgb(8 12 30 / 0.45)); /* design-lint-ignore: game art (the score region's shade) */
+}
+.rgn-score-piece > svg {
+  position: absolute;
+  inset: 0;
+}
+.rgn-score-foot { fill: #1f3b52; } /* design-lint-ignore: game art (the score region's ledge) */
+.rgn-score-face { stroke: #a8fdeb; stroke-width: 2; } /* design-lint-ignore: game art (the score region's rim) */
+.rgn-score-lines { fill: none; stroke: #3fa796; stroke-opacity: 0.45; stroke-width: 1; } /* design-lint-ignore: game art (the score region's squares) */
+.rgn-word { color: #0f1b33; font-size: 15px; font-weight: 800; line-height: 1; white-space: nowrap; } /* design-lint-ignore: game art (words on a region) */
+.rgn-total { color: #0f1b33; font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -0.5px; white-space: nowrap; } /* design-lint-ignore: game art (words on a region) */
+.rgn-total.rgn-wait { font-size: 20px; letter-spacing: 0; }
+.rgn-part {
+  max-width: 88px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 16px;
+}
+.rgn-piece > b {
+  min-height: 26px;
+  margin-top: 9px;
+  font-size: 27.5px;
+  font-weight: 800;
+  line-height: 26px;
+}
+.rgn-piece > b[data-fact] {
+  font-size: 20px;
+  white-space: nowrap;
+}
+.rgn-line {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 17px;
+}
+.rgn-go {
+  font: 800 18px/1 var(--jz-font);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rgn-go::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+.rgn-go:active {
+  filter: brightness(0.93);
+}
+.rgn-go:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 2px;
+}
+/* The reveal's squares are small and square: a smaller badge, clear of the number. */
+.logic2-reveal .rgn-link {
+  left: 0;
+  top: 0;
+  width: 13px;
+  height: 13px;
+}

@@ -32,6 +32,7 @@ import {
   STORM_SPARK_R, STORM_TOP, STORM_W, STORM_WALL_TH, STORM_WALL_Y0, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, stormLaneBand, type StormState,
   type StormRev, type StormThreat,
 } from "./storm";
+import { drawStorm2, paintStormCellMark, paintStormField, storm2Scene, STORM_FINISH_LOSS_MS, STORM_FINISH_WIN_MS } from "./storm2.renderer";
 
 export const STORM_WORLD_W = STORM_W;
 export const STORM_WORLD_H = STORM_H;
@@ -62,6 +63,7 @@ export const STORM_WIN_HOLD_MS = STORM_WIN_CARD_MS + STORM_CARD_READ_MS;
 export const STORM_LOSS_HOLD_MS = STORM_LOSS_CARD_MS + STORM_CARD_READ_MS;
 /** How long the stage holds an ended run's submit while its finish plays (display only). */
 export function stormEndHoldMs(s: StormState): number {
+  if (s.rev === STORM_REV_SURVIVAL) return s.ended === 1 ? STORM_FINISH_WIN_MS : s.ended === 2 ? STORM_FINISH_LOSS_MS : 0;
   return s.ended === 1 ? STORM_WIN_HOLD_MS : s.ended === 2 ? STORM_LOSS_HOLD_MS : 0;
 }
 
@@ -123,6 +125,7 @@ export function stormWarmStep(tick: number): number {
 }
 /** The scene's key: the warmth step while the storm runs, then the finish (the scene repaints for each). */
 export function stormSceneKey(s: StormState): number {
+  if (s.rev === STORM_REV_SURVIVAL) return 0;
   return s.ended ? 100 + s.ended : stormWarmStep(s.tick);
 }
 
@@ -440,6 +443,8 @@ function drawFrontLobes(c: Ctx, warmStep: number, t: number, still: boolean): vo
  * posts (the spark can't pass it).
  */
 export function stormScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: StormState): void {
+  // stormRev 2: the signed look (storm2.renderer.ts). No state is a stage before its first frame: today's rounds.
+  if (!state || state.rev === STORM_REV_SURVIVAL) return storm2Scene(ctx, view);
   const won = state?.ended === 1;
   const lost = state?.ended === 2;
   const step = (state ? stormWarmStep(state.tick) : 0) / 7;
@@ -1323,6 +1328,8 @@ export function drawStormWatched(ctx: CanvasRenderingContext2D, s: StormState, s
 
 /** The whole frame. `watched`: another player's run being followed (its own spark is one of the rivals heard). */
 export function drawStorm(ctx: CanvasRenderingContext2D, s: StormState, size: CanvasSize, watched = false): void {
+  // stormRev 2 is drawn in the signed look (storm2.renderer.ts); everything below is stormRev 1's.
+  if (s.rev === STORM_REV_SURVIVAL) return drawStorm2(ctx, s, size, watched);
   const c = ctx;
   const still = reducedMotion();
   const low = arcadeReducedEffects();
@@ -1796,6 +1803,8 @@ export interface StormRunPictureData {
   outlasted: boolean;
   survived: number;
   stage: number;
+  /** The replayed state's revision picks the picture's ground: stormRev 2's rounds are drawn on the field they were played on. */
+  state?: { rev: number };
 }
 
 /** The arena the picture shows (the world below the HUD band), world px. */
@@ -1821,9 +1830,13 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
   c.beginPath();
   c.rect(0, TOP, W, H - TOP);
   c.clip();
-  paintGroundStill(c, 0, W, H, d.outlasted ? 0.5 : 0.25);
-  c.fillStyle = "rgba(3,4,9,0.45)";
-  c.fillRect(0, TOP, W, H - TOP);
+  const signed = d.state?.rev === STORM_REV_SURVIVAL;
+  if (signed) paintStormField(c);
+  else {
+    paintGroundStill(c, 0, W, H, d.outlasted ? 0.5 : 0.25);
+    c.fillStyle = "rgba(3,4,9,0.45)";
+    c.fillRect(0, TOP, W, H - TOP);
+  }
   c.lineJoin = "round";
   c.lineCap = "round";
   c.globalAlpha = 0.8;
@@ -1839,6 +1852,10 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
   }
   c.globalAlpha = 1;
   for (const cell of d.cellMarks) {
+    if (signed) {
+      paintStormCellMark(c, cell.x, cell.y, cell.taken);
+      continue;
+    }
     c.save();
     c.translate(cell.x, cell.y);
     c.rotate(Math.PI / 4);
@@ -1903,7 +1920,7 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
     c.fill();
   }
   c.restore();
-  c.strokeStyle = "rgba(242,199,92,0.4)";
+  c.strokeStyle = signed ? "rgba(79,227,255,0.35)" : "rgba(242,199,92,0.4)";
   c.lineWidth = 1;
   c.strokeRect(ox + 0.5, oy + 0.5, W * s - 1, STORM_ARENA_H * s - 1);
   c.restore();
