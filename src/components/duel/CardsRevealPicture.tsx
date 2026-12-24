@@ -14,6 +14,8 @@ import { replayFiveHandsRun, replayFreecellRun, replayPyramidRun, replayTripeaks
 import { replayMahjongRun } from "@/lib/duel/mahjong";
 import type { PuzzleData } from "@/lib/duel/types";
 import { drawFreecell, fcColStep, FC_BTN_ROW_Y, FC_COL_H, FC_COL_Y, FC_WORLD_W } from "@/lib/arcade/cards/freecell.renderer";
+import { fcSignedLayout } from "@/lib/arcade/cards/freecellSigned.renderer";
+import { SIGNED_H, SIGNED_W } from "@/lib/arcade/cards/signedDeck.renderer";
 import { FC_REV_COSTS, fcCardsOf } from "@/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "@/lib/levels/levels";
 import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
@@ -92,12 +94,13 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
       const s = r.state;
       const all = fcCardsOf(s);
       const longest = Math.max(1, ...s.cols.map((c) => c.length));
-      const bottom = Math.min(FC_BTN_ROW_Y - 4, FC_COL_Y + (longest - 1) * fcColStep(longest) + FC_COL_H + 10);
+      const signed = s.rev === FC_REV_COSTS ? fcSignedLayout(s, SIGNED_H, 1) : null;
+      const bottom = signed ? signed.top + (longest - 1) * signed.signed!.step + signed.h + 10 : Math.min(FC_BTN_ROW_Y - 4, FC_COL_Y + (longest - 1) * fcColStep(longest) + FC_COL_H + 10);
       return {
-        worldW: FC_WORLD_W,
-        top: 38,
+        worldW: signed ? SIGNED_W : FC_WORLD_W,
+        top: signed ? 11 : 38,
         bottom,
-        draw: (ctx) => drawFreecell(ctx, s, { width: FC_WORLD_W, height: 772 }),
+        draw: (ctx) => drawFreecell(ctx, s, signed ? { width: SIGNED_W, height: SIGNED_H } : { width: FC_WORLD_W, height: 772 }),
         facts: [
           { label: "Home", value: `${r.home}/${all}`, best: r.finished },
           { label: "Moves", value: `${r.moves} (par ${r.par})`, best: r.finished && r.moves <= r.par },

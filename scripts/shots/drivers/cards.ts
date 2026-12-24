@@ -1,5 +1,11 @@
 import type { Page } from "playwright";
-import type { Driver, DriverCtx } from "../driver";
+import { readFileSync } from "node:fs";
+
+import { fcApply, freecellGameAt, FC_COLS, FC_PILE_HOME } from "../../../src/lib/arcade/cards/freecell";
+import { fcCardBox } from "../../../src/lib/arcade/cards/freecell.renderer";
+import { fcSignedLayout } from "../../../src/lib/arcade/cards/freecellSigned.renderer";
+import { signedView } from "../../../src/lib/arcade/cards/signedDeck.renderer";
+import { drag, type Driver, type DriverCtx } from "../driver";
 
 /**
  * Cards & Board (Free Cell, Summit, Full House, Five Hands, Pyramid, Golf Solitaire, Muggins): a few real taps on the board for the mid-play frame. The board
@@ -21,11 +27,46 @@ async function taps({ page, wait }: DriverCtx, points: readonly (readonly [numbe
   }
 }
 
+/** Taps on a signed table (signedDeck.renderer.ts): 390 units wide, as tall as its canvas, units from the top left. */
+async function signedTaps({ page, wait }: DriverCtx, points: readonly (readonly [number, number])[], gapMs = 450) {
+  for (const [x, y] of points) {
+    const box = await page.locator("[data-play-area]").first().boundingBox();
+    if (!box) throw new Error("no play area");
+    await page.mouse.click(box.x + (x * box.width) / 390, box.y + (y * box.width) / 390);
+    await wait(gapMs);
+  }
+}
+
 /** FreeCell: the top cards of each column in turn (each tap sends a card to its best spot). */
 const freecell: Driver = {
   board: "[data-play-area]",
-  // Columns 48 wide on a 3.3 gap from y 126, 40 a card: the top card of a 7-card column at 366, of a 6-card one at 326.
-  partial: (ctx) => taps(ctx, [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 4, 6].map((c, k) => [3.33 + c * 51.33 + 24, k < 4 && c < 4 ? 400 : 360] as const)),
+  // Columns 62 wide on a 46 pitch from x 3, y 110, 78.6 a card: a five-card column's top card at 424.
+  partial: (ctx) => signedTaps(ctx, [2, 4, 6, 7, 1, 5].map((c) => [3 + c * 46 + 20, 460] as const)),
+  // The deal's par line (the stored Normal solutions), every move dragged pile to pile.
+  solveFromStart: true,
+  solve: async ({ page, puzzle, wait }) => {
+    const lines = JSON.parse(readFileSync(new URL("../../fixtures/freecell-solutions-v4.json", import.meta.url), "utf8")) as string[];
+    const box = await page.locator("[data-play-area]").first().boundingBox();
+    if (!box) throw new Error("no play area");
+    const { h, u, k } = signedView(box);
+    let state = freecellGameAt(puzzle.freecellRev, null).init(puzzle.seed);
+    for (const move of lines[puzzle.seed]!.split(",").filter(Boolean)) {
+      const [from, index, to] = move.split(":").map(Number) as [number, number, number];
+      const layout = fcSignedLayout(state, h, u);
+      const a = fcCardBox(state, from, index, layout);
+      const dest = state.cols[to];
+      const b = to === FC_PILE_HOME ? { x: layout.row.homeX(1), y: 21 } : to < FC_COLS ? fcCardBox(state, to, Math.max(0, dest!.length - 1), layout) : { x: layout.row.cellX(to - FC_COLS), y: 21 };
+      const at = (x: number, y: number) => ({ x: box.x + x * k, y: box.y + y * k });
+      const start = at(a.x + 16, a.y + 12);
+      const end = at(b.x + 16, b.y + 14);
+      await drag(page, [start, { x: (start.x + end.x) / 2 + 12, y: (start.y + end.y) / 2 }, end, end], 22);
+      const next = fcApply(state, from, index, to);
+      if (!next) throw new Error(`move ${move} refused`);
+      state = next;
+      await wait(420);
+    }
+  },
+  solveShotsMs: [500, 1100, 1700, 2500, 3300],
 };
 
 /** TriPeaks: across the face-up bottom row, then the stock, twice. */
