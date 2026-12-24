@@ -84,47 +84,6 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
   }
 }
 
-/* ------------------------------------------------------------------ Labyrinth (mazeRev 7) */
-/* The hedge maze sits on its own gravel: the board's card frame becomes a dark hedge border. */
-[data-maze-gated] .maze-board {
-  background: #1f4a1c;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 3px 6px rgb(0 0 0 / 0.4);
-}
-/* The finish stays on the board: a lit gold hedge on a win, a cool edge on a loss (no fade-out to hide). */
-/* (A ring only: the frame counts a board's shadow as its box, so a wide glow here would close the figure's slot; the
- * shared finish draws the glow round the edge.) */
-[data-maze-finish="win"] .maze-board {
-  box-shadow: 0 0 0 2px var(--jz-gold), 0 3px 6px rgb(0 0 0 / 0.4);
-  transition: box-shadow 400ms ease-out;
-}
-[data-maze-finish="loss"] .maze-board {
-  box-shadow: 0 0 0 2px var(--jz-cyan), 0 3px 6px rgb(0 0 0 / 0.4);
-  transition: box-shadow 400ms ease-out;
-}
-[data-maze-gated] .maze-trail-glow {
-  filter: blur(0.16px);
-}
-.maze-gate-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 3px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--jz-navy);
-  color: var(--jz-text-2);
-  font: 600 12px/1.2 var(--jz-font);
-}
-.maze-gate-chip-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--jz-gold);
-}
-.maze-gate-chip-keys {
-  color: var(--jz-gold);
-}
-
 /* ------------------------------------------------------------------ Double Take (spotRev 5) */
 /* Two painted panels, full width, stacked; the play space grows them up and down (doubleTakePaintedStage.tsx). */
 /* Keep the panel boxes at their painted dimensions, including the extra
@@ -348,47 +307,6 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
   margin-top: 4px;
 }
 
-/* Labyrinth's controls row as the gallery draws it (round 2): Undo, then the four arrows, each a navy key. */
-.maze-pad-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 4px 8px;
-}
-[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row > [data-game-controls="arrows"] {
-  flex: 1 1 auto;
-  height: auto;
-  padding: 0;
-}
-[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row .maze-undo,
-[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row [data-game-controls="arrows"] > div:first-child > button {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  min-width: 44px;
-  height: 52px;
-  border: 0;
-  border-radius: var(--jz-radius-md);
-  background: var(--jz-navy);
-  color: var(--jz-text);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 4px 0 var(--jz-ledge-2);
-}
-[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row [data-game-controls="arrows"] > div:first-child > button {
-  flex: 0 0 52px;
-  min-width: 44px;
-  font-size: 18px;
-}
-[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row [data-game-controls="arrows"] > div:first-child {
-  justify-content: center;
-  gap: 8px;
-}
-[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row .maze-undo:disabled {
-  color: var(--jz-text);
-  opacity: 0.45;
-  box-shadow: none;
-}
-
 [data-bomb-redesign] .bomb-icon-card svg {
   padding: 2px 3px;
 }
@@ -402,11 +320,11 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
 }
 
 /* Only the four redesigned stages publish a single live count here. */
-[data-frame="puzzle"]:has([data-game-stage] :is([data-pair-redesign], [data-maze-gated], [data-bomb-redesign], [data-dt-painted])) > .game-goal-line {
+[data-frame="puzzle"]:has([data-game-stage] :is([data-pair-redesign], [data-bomb-redesign], [data-dt-painted])) > .game-goal-line {
   height: 30px;
   margin-bottom: 2px;
 }
-[data-frame="puzzle"]:has([data-game-stage] :is([data-pair-redesign], [data-maze-gated], [data-bomb-redesign], [data-dt-painted])) > .game-goal-line .game-goal-row {
+[data-frame="puzzle"]:has([data-game-stage] :is([data-pair-redesign], [data-bomb-redesign], [data-dt-painted])) > .game-goal-line .game-goal-row {
   justify-content: center;
   gap: 20px;
   font: 800 24px/30px var(--jz-font);
@@ -419,38 +337,11 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
   font: inherit;
   color: var(--jz-gold);
 }
-[data-frame="puzzle"]:has(:is([data-pair-finish="win"], [data-maze-finish="win"], [data-bomb-status="safe"])) > .game-goal-line .game-goal-text {
+[data-frame="puzzle"]:has(:is([data-pair-finish="win"], [data-bomb-status="safe"])) > .game-goal-line .game-goal-text {
   color: var(--jz-gold);
 }
-[data-frame="puzzle"]:has(:is([data-pair-finish="loss"], [data-maze-finish="loss"], [data-bomb-status="dead"])) > .game-goal-line .game-goal-text {
+[data-frame="puzzle"]:has(:is([data-pair-finish="loss"], [data-bomb-status="dead"])) > .game-goal-line .game-goal-text {
   color: var(--jz-red);
-}
-
-/* Keep both figures on the same baseline. The divider is decorative. */
-[data-frame="puzzle"]:has([data-game-stage] [data-maze-gated]) > .game-goal-line .game-goal-row {
-  gap: 0;
-}
-[data-frame="puzzle"]:has([data-game-stage] [data-maze-gated]) > .game-goal-line .game-goal-progress {
-  display: inline-flex;
-  align-items: center;
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  color: var(--jz-text);
-}
-[data-frame="puzzle"]:has([data-game-stage] [data-maze-gated]) > .game-goal-line .game-goal-progress::before {
-  content: "";
-  width: 1px;
-  height: 0.8em;
-  margin-inline: 14px;
-  background: currentColor;
-  opacity: 0.4;
-}
-.maze-gate-chip.maze-timeout {
-  height: calc(1.2 * 12px + 8px);
-  background: transparent;
-  color: var(--jz-text);
-  font-size: 18px;
-  font-weight: 800;
 }
 
 /* Align the painted face with Misses while the whole button accepts taps. */
