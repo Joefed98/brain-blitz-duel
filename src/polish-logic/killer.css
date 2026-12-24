@@ -19,7 +19,7 @@
   --look-btn-ledge: #573447; /* design-lint-ignore: game art */
   --look-btn-rim: #b5919c; /* design-lint-ignore: game art */
 }
-.look-stage[data-look="sudoku"][data-look-end="win"] .look-count {
+[data-frame="puzzle"]:has([data-look="sudoku"][data-look-end="win"]) .look-count {
   opacity: 0;
 }
 .look-stage[data-look="sudoku"] .look-actions:has([data-sudoku-check]) {

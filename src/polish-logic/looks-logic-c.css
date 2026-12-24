@@ -21,15 +21,6 @@
 [data-puzzle-play]:has([data-look-end="loss"]) > .screen-background {
   filter: brightness(0.86);
 }
-/* The goal's words are not on these play screens (no instructions there); a screen reader still finds them. */
-[data-frame="puzzle"]:has([data-look]) > [data-goal-line] {
-  position: absolute;
-  left: 0;
-  right: 0;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
-}
 /* The board stands on the game's own background: the frame's tray keeps its box (the frame measures it), undrawn. */
 [data-game-region]:has([data-look]) > [data-game-tray][data-game-tray] {
   background: none;
@@ -61,14 +52,17 @@
   inset: 0;
   pointer-events: none;
 }
-.game-column .look-stage[data-stage-column] > .look-count,
-.look-count {
+/* The shared count (components/frame/Placement.tsx), 3 px lower than its strip as the signed sheets have it. */
+.look-stage[data-look] > .play-count {
   position: absolute;
-  top: 10px;
+  top: 0;
   left: 0;
   right: 0;
+}
+.look-count {
+  position: relative;
+  top: 3px;
   height: 22px;
-  margin: 0;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -5,8 +5,8 @@
  * settles with only the pitched tents lit. Used by the play screen, the intro, the answer reveal and TV alike
  * (src/puzzles/tents.tsx); the art is src/assets/looks-dec24/camp-*.svg.
  */
-[data-puzzle-play]:has([data-look="tents"]) {
-  --look-screen: #193e3e url("@/assets/looks-dec24/camp-forest.svg") 0 0 / 100% 100% no-repeat; /* design-lint-ignore: game art (the signed background) */
+[data-puzzle-play]:has([data-look][data-look="tents"]) > .screen-background {
+  background: #193e3e url("@/assets/looks-dec24/camp-forest.svg") 0 0 / 100% 100% no-repeat; /* design-lint-ignore: game art (the signed background) */
 }
 /* The signed field runs from one side of the screen to the other: the play space takes the column's 4 px at each side. */
 [data-frame="puzzle"]:has([data-look="tents"]) > [data-game-region] {

@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { PlayCount } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
@@ -109,9 +110,11 @@ export function LookStage({
           {scenery}
         </div>
       ) : null}
-      <div className="look-count" data-look-count="" aria-label={countLabel}>
-        {count}
-      </div>
+      <PlayCount>
+        <span className="look-count" aria-label={countLabel}>
+          {count}
+        </span>
+      </PlayCount>
       <div {...arena} data-game-arena="logic" className="look-arena">
         {children}
       </div>
