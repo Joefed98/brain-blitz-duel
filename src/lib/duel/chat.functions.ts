@@ -90,7 +90,8 @@ export const sendRoomMessageFn = createServerFn({ method: "POST" })
 
     const { insertRoomMessage, readOwnRecentMessages } = await import("@/lib/data/chat.server");
     // The caller's own messages (the service role, as senderRow; a player still in the room reads their room's chat).
-    const { data: mine } = await readOwnRecentMessages(await admin(), data.roomId, context.userId, MESSAGE_MAX_PER_PLAYER);
+    const { orThrow } = await import("./dbError");
+    const mine = orThrow(await readOwnRecentMessages(await admin(), data.roomId, context.userId, MESSAGE_MAX_PER_PLAYER), "own messages");
     const sent = mine ?? [];
 
     if (sent.length >= MESSAGE_MAX_PER_PLAYER) {
@@ -254,13 +255,15 @@ export const reportMessageFn = createServerFn({ method: "POST" })
     const { insertRoomReport, readRoomMessageForReport } = await import("@/lib/data/chat.server");
     // The reported message must be one of this room's, readable by the caller: a player still in the room reads its
     // chat (public.can_read_room_chat). Read with the service role (Security C1b), the caller's reading rule checked here.
-    const { data: message } =
-      sender.status === "left" ? { data: null } : await readRoomMessageForReport(supabaseAdmin, data.roomId, String(data.messageId ?? ""));
+    const { orThrow } = await import("./dbError");
+    const message =
+      sender.status === "left" ? null : orThrow(await readRoomMessageForReport(supabaseAdmin, data.roomId, String(data.messageId ?? "")), "reported message");
     if (!message) return { ok: false as const, message: "That message isn’t in this room." };
     const { IP_REPORT_LIMIT, REPORT_LIMIT, withinUserAndNetwork } = await import("./rateLimit.server");
     if (!(await withinUserAndNetwork(supabaseAdmin, context.userId, REPORT_LIMIT, IP_REPORT_LIMIT)))
       return { ok: false as const, message: REPORT_THANKS };
-    const { data: filed } = await insertRoomReport(supabaseAdmin, {
+    // Thanked only once it is stored: a report the database refused is said as an error, so it can be sent again.
+    const filed = orThrow(await insertRoomReport(supabaseAdmin, {
       duel_id: data.roomId,
       message_id: message.id,
       reporter_user_id: context.userId,
@@ -268,7 +271,7 @@ export const reportMessageFn = createServerFn({ method: "POST" })
       reason,
       message_text: message.text,
       reported_name: message.sender_name,
-    });
+    }), "report");
     await noteReport(data.roomId, context.userId, message.sender_user_id, reason, filed?.muted === true);
     return { ok: true as const, message: REPORT_THANKS };
   });
@@ -290,7 +293,8 @@ export const reportPlayerFn = createServerFn({ method: "POST" })
     if (!isReportReason(data.reason)) return { ok: false as const, message: "Pick a reason." };
     const supabaseAdmin = await admin();
     const { readPlayers } = await import("@/lib/data/players.server");
-    const { data: players } = await readPlayers(supabaseAdmin, data.roomId);
+    const { orThrow } = await import("./dbError");
+    const players = orThrow(await readPlayers(supabaseAdmin, data.roomId), "reported player");
     const reported = (players ?? []).find((p) => p.player_slot === Number(data.slot));
     if (!reported) return { ok: false as const, message: "That player isn’t in this room." };
     if (reported.user_id === context.userId) return { ok: false as const, message: "You can’t report yourself." };
@@ -298,14 +302,15 @@ export const reportPlayerFn = createServerFn({ method: "POST" })
     if (!(await withinUserAndNetwork(supabaseAdmin, context.userId, REPORT_LIMIT, IP_REPORT_LIMIT)))
       return { ok: false as const, message: REPORT_THANKS };
     const { insertRoomReport } = await import("@/lib/data/chat.server");
-    const { data: filed } = await insertRoomReport(supabaseAdmin, {
+    // Thanked only once it is stored: a report the database refused is said as an error, so it can be sent again.
+    const filed = orThrow(await insertRoomReport(supabaseAdmin, {
       duel_id: data.roomId,
       message_id: null,
       reporter_user_id: context.userId,
       reported_user_id: reported.user_id,
       reason: data.reason,
       reported_name: reported.display_name,
-    });
+    }), "report");
     await noteReport(data.roomId, context.userId, reported.user_id, data.reason, filed?.muted === true);
     return { ok: true as const, message: REPORT_THANKS };
   });
@@ -328,12 +333,13 @@ export const setPlayerMutedFn = createServerFn({ method: "POST" })
     // A room's players read its row (public.is_duel_participant: any seat); read with the service role (Security C1b).
     const seat = await senderRow(context.supabase, data.roomId, context.userId);
     const { readRoomHost } = await import("@/lib/data/rooms.server");
-    const { data: room } = seat ? await readRoomHost(await admin(), data.roomId) : { data: null };
+    const { orThrow } = await import("./dbError");
+    const room = seat ? orThrow(await readRoomHost(await admin(), data.roomId), "room host") : null;
     if (!room) return { ok: false as const, message: "Room not found." };
     if (room.host_user_id !== context.userId) {
       return { ok: false as const, message: "Only the host can do that." };
     }
     const { updatePlayerAtSlot } = await import("@/lib/data/players.server");
-    await updatePlayerAtSlot(await admin(), data.roomId, data.slot, { muted_by_host: data.muted === true });
+    orThrow(await updatePlayerAtSlot(await admin(), data.roomId, data.slot, { muted_by_host: data.muted === true }), "mute player");
     return { ok: true as const };
   });
