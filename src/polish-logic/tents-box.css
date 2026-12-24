@@ -81,8 +81,8 @@
   width: 100%;
   height: 100%;
 }
-.tbox-lantern[data-side="l"] { left: 15px; --lit-at: 700ms; animation: tbox-l 620ms cubic-bezier(0.3, 0.9, 0.35, 1) 260ms 1 both; }
-.tbox-lantern[data-side="r"] { right: 15px; --lit-at: 1250ms; animation: tbox-r 620ms cubic-bezier(0.3, 0.9, 0.35, 1) 260ms 1 both; }
+.tbox-lantern[data-side="l"] { left: 15px; --lit-at: 560ms; animation: tbox-l 620ms cubic-bezier(0.3, 0.9, 0.35, 1) 260ms 1 both; }
+.tbox-lantern[data-side="r"] { right: 15px; --lit-at: 780ms; animation: tbox-r 620ms cubic-bezier(0.3, 0.9, 0.35, 1) 260ms 1 both; }
 .tbox-pane {
   fill: #fffbd2; /* design-lint-ignore: game art (lantern light) */
   animation: tbox-pane 260ms ease-out var(--lit-at) 1 both;
@@ -131,7 +131,7 @@
 .tbox-part {
   position: relative;
   flex: 0 0 67px;
-  animation: tbox-part 320ms ease-out calc(620ms + var(--i, 0) * 170ms) 1 both;
+  animation: tbox-part 300ms ease-out calc(460ms + var(--i, 0) * 130ms) 1 both;
 }
 .tbox-parts:not([data-many]) > .tbox-part:nth-child(2):last-child {
   margin-left: 10px;
@@ -198,7 +198,7 @@
   line-height: 17px;
   font-weight: 800;
   text-wrap: balance;
-  animation: tbox-in 300ms ease-out 1300ms 1 both;
+  animation: tbox-in 240ms ease-out 800ms 1 both;
 }
 .tbox-go {
   position: absolute;
@@ -215,7 +215,7 @@
   font-family: inherit;
   font-size: 16px;
   font-weight: 800;
-  animation: tbox-in 300ms ease-out 1100ms 1 both;
+  animation: tbox-in 240ms ease-out 760ms 1 both;
 }
 .tbox[data-still],
 .tbox[data-still] * {

@@ -1,19 +1,10 @@
+import { all, at, but, half, tents } from "./_logicC";
 import type { Recipes } from "./recipe";
 
-type Deal = { solution: number[]; size: number; height?: number };
-const tents = (puzzle: unknown) => (puzzle as Deal).solution;
-
+/** Tents pitched by a tap each on a real deal; the loss leaves two unpitched as the clock runs out. */
 export default {
-  // The intro example with every tent but the last already up; the last is tapped.
-  win: {
-    seed: (puzzle) => {
-      const { size, height } = puzzle as unknown as Deal;
-      const marks = new Array<number>(size * (height ?? size)).fill(0);
-      for (const cell of tents(puzzle).slice(0, -1)) marks[cell] = 1;
-      return { tentsMarks: marks, tentsMoves: tents(puzzle).length - 1 };
-    },
-    play: async ({ page, puzzle }) => {
-      await page.locator(`[data-tent-cell="${tents(puzzle).at(-1)}"]`).click();
-    },
-  },
+  easy: at("easy", tents, half),
+  expert: at("expert", tents, half),
+  win: at("easy", tents, all),
+  "loss-clock": at("easy", tents, but(2)),
 } satisfies Recipes;
