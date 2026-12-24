@@ -20,7 +20,6 @@ import { gameViewsHeading, revealHeading, type SwitchState } from "@/lib/duel/re
 import { devDiagnosticsOn, type ArcadeDiag } from "@/lib/arcade/diagnostics";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { WaitingLine } from "@/components/duel/Dots";
 import { hasArcadeSummary } from "@/lib/duel/arcadeSummary";
 import { ArcadeReveal, revealShown, storedCostRows, type RevealPlayer } from "@/components/duel/ArcadeReveal";
 import { engineLines, statRepeatsPart } from "@/lib/duel/revealBreakdown";
@@ -68,7 +67,7 @@ const REVEAL_SCORE_DELAY_MS = 350;
 import { fx, visualFx } from "@/lib/fx";
 import { correctOr } from "@/lib/fx/moments/group4Play";
 import { APP_NAME } from "@/lib/brand";
-import { Button, Icon } from "@/design/components";
+import { Button, Icon, LoadingLine } from "@/design/components";
 import { RaceLanes } from "@/components/results/RaceLanes";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { MetaChips } from "@/components/app/MetaChips";
@@ -656,7 +655,7 @@ const REVEAL_SHOWS_PARTS: ReadonlySet<string> = new Set<string>();
  * pairs", stage 12's shared finish, 4 Dec 2026: never "Not solved" or "Partly solved"); "Round played" should a game's
  * figure fail (puzzle-finish-check proves every puzzle has one).
  */
-function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string, achieved?: Achieved | null): string {
+export function verdictLine(correct: boolean, score: number | null, msRemaining: number | undefined, limitMs: number, type?: string, achieved?: Achieved | null): string {
   if (type && FINISH_ONLY_TYPES.has(type)) return score === null ? "Scoring…" : "Finished";
   if (score === null && !correct) return "Scoring…";
   if (correct) {
@@ -760,7 +759,7 @@ export function StoredScore({ score, type }: { score: number | null; type: Puzzl
   if (score === null) {
     return (
       <div data-reveal-score="pending" className="shrink-0">
-        <WaitingLine label="Scoring…" />
+        <LoadingLine label="Scoring…" size={24} />
       </div>
     );
   }
@@ -1381,7 +1380,7 @@ function LiveAnswerReveal({
             </RevealGameViewsProvider>
           ) : !answersReady ? (
             <div data-reveal-waiting="" className="flex justify-center">
-              <WaitingLine label="Revealing" />
+              <LoadingLine label="Revealing" size={24} />
             </div>
           ) : null}
           </div>

@@ -9,6 +9,12 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { crossSounds } from "@/lib/fx/gameSounds";
 import { crossArenaScene, crossArtGameFor, drawCrossArt } from "@/lib/arcade/cross.renderer";
+import { crossOutcome, CROSS_FINISH_MS } from "@/lib/arcade/crossDocks.renderer";
+import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
+import { spacewalkSides } from "@/lib/arcade/signedSides.renderer";
+import { CrossBox } from "@/components/roundEnd/retro/CrossBox";
+import { crossBoxLine } from "@/components/roundEnd/retro/lines";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { crossLine } from "@/lib/duel/crossLine";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
@@ -40,7 +46,7 @@ import {
   isCrossDockRev,
   CROSS_WORLD_W,
 } from "@/lib/arcade/cross";
-import { CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
+import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { decodeCrossRun, encodeCrossRun, replayCrossRun } from "@/lib/duel/cross";
 import { ARCADE_CRASH_FREEZE_MS, type CrossPuzzleData } from "@/lib/duel/types";
 import { playWrong } from "@/lib/sound";
@@ -52,6 +58,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** The intro still (3 Nov 2026): the dealt revision's own art at a fixed seed's first crossing, no placeholder panel. */
 function IntroExample() {
@@ -204,7 +211,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (crossGame.isOver(state.current) && !submitted.current) {
         if (deadAt.current === null) {
           deadAt.current = time;
-          endHold = retroFinishHoldMs("cross") + (isCrossDockRev(data?.crossRev) ? 1050 : 0);
+          // crossRev 18: its signed finish, then RUN BANKED.
+          endHold = holdRoundEnd(state.current, state.current.cargo ? signedEndHoldMs(crossOutcome(state.current), CROSS_FINISH_MS) : retroFinishHoldMs("cross") + (isCrossDockRev(data?.crossRev) ? 1050 : 0));
           draftRef.current?.(encode());
           if (state.current.dead) playWrong();
         } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
@@ -243,7 +251,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot portraitFill={isCrossDockRev(data.crossRev)} width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={crossArenaScene}>
+    <ArcadeArenaSlot portraitFill={isCrossDockRev(data.crossRev)} width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={data.crossRev === CROSS_REV_CARGO ? spacewalkSides(crossArenaScene) : crossArenaScene}>
       <div
         ref={wrap}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
@@ -324,4 +332,12 @@ export const crossPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: arcadeRoundEnd<CrossState>({
+    outcome: (s) => (s.cargo ? crossOutcome(s) : null),
+    finishMs: CROSS_FINISH_MS,
+    Box: CrossBox,
+    boxParts: ["Second deck with cargo", "Deliveries", "Damage-free deliveries", "Completion speed"],
+    marquee: true,
+    line: crossBoxLine(CROSS_CARGO_RUN_TICKS / TICKS_PER_SECOND),
+  }),
 };

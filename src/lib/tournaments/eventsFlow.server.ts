@@ -63,7 +63,7 @@ import { mergePuzzle } from "@/lib/duel/secrets";
 import { tieRoundFor } from "@/lib/duel/tieBreak";
 import { roundTimeUsedMs } from "@/lib/duel/scoring";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
-import { matchOutcome, type GameScores, type RatedChoice } from "@/lib/rated/matchmaking";
+import { gamePlaces, matchOutcome, type GameScores, type RatedChoice } from "@/lib/rated/matchmaking";
 import { serverFlag, UNDER_REVIEW_LINE } from "./rules";
 
 import {
@@ -363,7 +363,7 @@ function gamesOf(puzzles: readonly PuzzleData[], results: readonly RoundResultRo
   return puzzles.map((puzzle, i) => {
     const row = (slot: number) => results.find((r) => r.player_slot === slot && r.round_number === i + 1);
     const tie = tieRoundFor(puzzle);
-    return { a: row(1)?.score ?? 0, b: row(2)?.score ?? 0, aTimeMs: roundTimeUsedMs(row(1), tie), bTimeMs: roundTimeUsedMs(row(2), tie) };
+    return { a: row(1)?.score ?? 0, b: row(2)?.score ?? 0, aTimeMs: roundTimeUsedMs(row(1), tie), bTimeMs: roundTimeUsedMs(row(2), tie), ...gamePlaces(row(1)?.extra, row(2)?.extra) };
   });
 }
 

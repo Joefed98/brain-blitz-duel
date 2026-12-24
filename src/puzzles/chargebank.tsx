@@ -15,11 +15,15 @@ import { ChargebankPads } from "@/components/puzzles/ChargebankPads";
 import {
   CB_CHECKPOINT_INTERVAL, CB_INPUT_BANK, CB_INPUT_CHARGE, cbCycleAt, cbNum, cbPhase, type CbState,
 } from "@/lib/arcade/chargebank";
-import { BANK_REV_DEALT, bankRevOf, cb2AtRisk, cb2Init, cb2Press, cb2Step, chargebankCheckpointOf, type Cb2State } from "@/lib/arcade/chargebank2";
+import { BANK_REV_DEALT, bankRevOf, cb2AtRisk, cb2Init, cb2Press, cb2Step, chargebank2Score, chargebankCheckpointOf, isCb2, type Cb2State } from "@/lib/arcade/chargebank2";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  CB_BG, CB_RUN_MIN_H, CB_WORLD_H, CB_WORLD_W, chargebankArtGame, chargebankEndHoldMs, chargebankScene, chargebankSceneKey, paintChargebankRun,
+  CB_BG, CB_RUN_MIN_H, CB_WORLD_H, CB_WORLD_W, chargebankArtGame, chargebankEndHoldMs, chargebankScene, chargebankSceneKey, chargebankWon, paintChargebankRun,
 } from "@/lib/arcade/chargebank.renderer";
+import { CB_FINISH_LOSS_MS, CB_FINISH_WIN_MS, chargebankOutcome } from "@/lib/arcade/chargebankLook2.renderer";
+import { ChargebankBox } from "@/components/joulz/ChargebankBox";
+import { chargebankBoxLine } from "@/components/joulz/lines";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { CHARGEBANK_TIME_MS, chargebankDealOf, encodeChargebankRun } from "@/lib/duel/chargebank";
 import { chargebankTimeline, type ChargebankTimeline } from "@/lib/duel/chargebankTimeline";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
@@ -97,6 +101,7 @@ function ChargebankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       label={`${CHARGEBANK_NAME}: tap CHARGE as the ring meets the mark to fill the meter, tap BANK to keep it before a real surge hits`}
       background={CB_BG}
       fitWorld
+      fillSlot={rev >= 2}
       scene={chargebankScene}
       sceneKey={chargebankSceneKey}
       seed={data?.seed ?? 1}
@@ -113,7 +118,7 @@ function ChargebankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       inputKind={CB_INPUT_CHARGE}
       pointer={pointer}
       discreteTick={nextPress}
-      overlay={() => <ChargebankPads locked={locked} onPress={press} />}
+      overlay={() => <ChargebankPads locked={locked} onPress={press} look2={rev >= 2} />}
       keys={(kind, key, _send, _state, event) => {
         const charge = key === " " || key === "j" || key === "J";
         const bank = key === "b" || key === "B" || key === "Enter";
@@ -327,6 +332,14 @@ export const chargebankPuzzleParts = {
   /** Graded from the replayed run, so check() never decides anything; the score is the server's. */
   check: () => false,
   revealHeading: "Your run",
+  /** The finish is drawn by chargebankLook2.renderer.ts on the round end's moment; bankRev 1's rounds end as they did. */
+  roundEnd: arcadeRoundEnd<CbState>({
+    // No win on its page, so 150 or more is the win (Joe, 24 Dec 2026); below it, the surge if one ever took a charge.
+    outcome: (s) => (isCb2(s) ? scoreOutcome(chargebank2Score(s), chargebankOutcome(s) === "time" ? "clock" : "wiped") : null),
+    finishMs: { win: CB_FINISH_WIN_MS, loss: CB_FINISH_LOSS_MS },
+    Box: ChargebankBox,
+    line: chargebankBoxLine,
+  }),
   IntroExample: ChargebankIntroExample,
   Stage: ChargebankStage,
   Reveal: ChargebankReveal,

@@ -80,6 +80,8 @@ async function play(browser: Browser, origin: string, mode: Mode): Promise<Outco
   await page.addInitScript(`window.__duelzEffects = "full"; window.__duelzPayloads = []; window.__duelzWorldPoints = [];
     window.__arcadeProbe = (s, over) => { if (over && !window.__final) window.__final = JSON.stringify(s); };`);
   if (mode.three) await page.addInitScript(`window.__DUELZ_3D__ = ["tilt"];`);
+  // Tilt's 3D is on for everyone since 24 Dec 2026, so the 2D runs turn it off themselves.
+  else await page.addInitScript(`window.__DUELZ_3D__ = [];`);
   if (mode.battery) await page.addInitScript(`try { localStorage.setItem("duelz-battery-saver:v1", "1"); } catch {}`);
   if (mode.noWebgl)
     await page.addInitScript(`(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return /webgl/.test(k) ? null : get.call(this, k, o); }; })();`);

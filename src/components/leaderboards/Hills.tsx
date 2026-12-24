@@ -17,7 +17,7 @@
 import { useEffect, useState } from "react";
 
 import { SaveProgressOffer } from "@/components/account/SaveProgress";
-import { Button, LevelCrown, LevelMark } from "@/design/components";
+import { Button, LevelCrown, LevelMark, LoadingLine } from "@/design/components";
 import { HILL_TEXT, hillEndsIn, type HillBoardPage, type HillRunOutcome } from "@/lib/leaderboards/hills";
 import { hillsApi } from "@/lib/leaderboards/hillsApi";
 
@@ -78,9 +78,9 @@ export function HillPanel({
           {failed}
         </p>
       ) : !page ? (
-        <p className="hl-note" aria-busy="true">
-          Loading the hill…
-        </p>
+        <div className="hl-note" aria-busy="true">
+          <LoadingLine label="Loading the hill" />
+        </div>
       ) : king ? (
         <>
           <ColumnHead variant="slim" />

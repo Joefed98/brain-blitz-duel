@@ -1,8 +1,7 @@
 /**
- * Minesweeper's art (display only; never imported by the sim or the server). A slate board in a dark metal frame with
- * corner screws over a faint hexagon background; covered squares bevelled (light on top, shadow below), revealed ones
- * recessed; numbers in their own colours with a soft glow; red pennant flags; a gold ripple on the last square
- * revealed (a wide one when the board is cleared). The board is painted into a device layer keyed on the squares'
+ * Minesweeper's art (display only; never imported by the sim or the server). The run summary's board in a violet frame with
+ * corner screws over a faint hexagon background; the live board on the play screen's own ground; a gold ripple on the last
+ * square revealed (a wide one when the board is cleared). The board is painted into a device layer keyed on the squares'
  * states, so a frame is one blit plus the moving effects.
  */
 import { drawHudPillRow } from "./hudPill.renderer";
@@ -31,9 +30,6 @@ import {
 import { logicSpritesReady } from "./logicArt.renderer";
 import { hudInWorld } from "./hudPlacement";
 import {
-  MINES_BANNER_AT,
-  MINES_JUDGE_AT,
-  minesFinishPlan,
   minesViewCellRect,
   minesViewGeo,
   type MinesFinishKind,
@@ -41,33 +37,25 @@ import {
 } from "./minesweeperView";
 
 /**
- * Spotlight (the polish plan's art rule 4 and its row E2.2, A2, 21 Nov 2026; display only): the world's blacks lifted
- * to the Logic category's deep teal, light raised squares (the re-rendered mine-raised sprite), opened squares in the
- * navy surface (--jz-surface-2) with a 1 px lighter top edge, numbers in the Logic palette (1 cyan, 2 green, 3 orange,
- * 4 pink) and a mine a red disc with a black cross. Every piece inside its own cell, as before.
+ * The signed look (Dec 2026; docs/build-dec-2026/; display only): pale stone covers on a violet ground, dug squares in navy
+ * under a fine grid, red cloth flags and black iron mines. Every piece inside its own cell, as before.
  */
 export const MINES_ART = {
-  bg: "#0C2826",
-  hex: "rgba(46, 211, 183, 0.08)",
-  frameHi: "#3F7A72",
-  frame: "#1C4440",
-  frameLo: "#0F2A27",
-  screw: "#9FC9C1",
-  slate: "#16302E",
-  // The redesign's lit cream tiles (Joe's round 3, 14 Dec 2026): a warm white top, cream body, a darker foot and ledge.
-  cover: "#EEE9DD",
-  coverHi: "#FFFDF6",
-  coverLo: "#DCD5C5",
-  coverLedge: "#A9A291",
-  // Dug squares: deep navy, darker at the top where the shadow falls.
-  open: "#222B48",
-  openTop: "#18203A",
-  openHi: "#33406A",
-  openLo: "#161D33",
+  bg: "#201A32",
+  hex: "rgba(150, 132, 214, 0.07)",
+  frameHi: "#5A4F92",
+  frame: "#372E5E",
+  frameLo: "#1B152E",
+  slate: "#201A32",
+  // The signed look (Dec 2026): pale stone covers, dug squares in navy under a fine blue grid, on a violet ground.
+  ground: "#201A32",
+  cover: "#F8F1E3",
+  coverHi: "#FEFAEE",
+  coverLo: "#F1E9D9",
+  coverRim: "#EAE6DE",
+  open: "#102742",
+  grid: "#324C67",
   mine: "#E8414A",
-  mineCross: "#0B0D11",
-  flag: "#FF3B3B",
-  pole: "#D9DDE2",
   boom: "#8E2424",
   gold: "#F2C75C",
   goldDeep: "#B8892E",
@@ -77,8 +65,8 @@ export const MINES_ART = {
   muted: "#AEB6C0",
 };
 
-/** Number colours 1–8, each distinct: the Logic palette (1 cyan, 2 green, 3 orange, 4 pink), then violet, gold, white, grey. */
-export const MINES_NUMBER_COLOURS = ["", "#45D6F0", "#5CE08A", "#FF9A3D", "#FF6FB5", "#B79BFF", "#F2C75C", "#F5F5F5", "#B7C0CA"];
+/** Number colours 1–8, each distinct, as signed (1 mint, 2 yellow, 3 coral, 4 lilac, 5 pink), then sky, white, grey. */
+export const MINES_NUMBER_COLOURS = ["", "#55E2C1", "#FFD374", "#FF877C", "#C2ACFF", "#F98EDD", "#7FC4FF", "#F5F5F5", "#B7C0CA"];
 
 const FONT = "800 22px Archivo, 'Duelz Mono', system-ui, sans-serif";
 
@@ -172,215 +160,208 @@ export function setMinesNudge(cell: number, tick: number): void {
 /** The Logic overhaul's rendered pieces (Minefield A: raised silver stone, recessed slate, an iron mine, a cloth flag). */
 export const MINES_SPRITES = ["mine-raised", "mine-open", "mine-mine", "mine-flag"] as const;
 
+/** The covers' stone grain, drawn once (the same on every square, as signed). Null where there is no canvas to make it. */
+let grainTile: HTMLCanvasElement | null | undefined;
+/** The stone's mottling, measured from the signed picture: 18 x 20 levels round the tile's own shade (8), a hex digit each. */
+const STONE = [
+  "aba67abaaaa9aaa899",
+  "9898789aa878aa7667",
+  "889989887667797557",
+  "99899a889a8768a747",
+  "9878aa8798a8668768",
+  "787799677886545566",
+  "ab87579b8888555585",
+  "99a9579b9898687686",
+  "75ab679985876a9557",
+  "85568a897688566558",
+  "a88a889b9898779779",
+  "ab8ba7aca8987aa566",
+  "a989babc97867b8466",
+  "9746869dd9a9697679",
+  "8769c98aeb878a9779",
+  "946cbd949765afa897",
+  "b7998c9689bcbc7797",
+  "a8755b8459cda869bb",
+  "98877a9577a846679a",
+  "78ca87559997168502",
+] as const;
+function stoneGrain(): HTMLCanvasElement | null {
+  if (grainTile !== undefined) return grainTile;
+  grainTile = null;
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = STONE[0].length;
+  canvas.height = STONE.length;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  STONE.forEach((line, y) => {
+    for (let x = 0; x < line.length; x++) {
+      const level = (parseInt(line[x]!, 16) - 8) * 1.2;
+      // A light speck lifts towards white, a dark one sinks towards sand.
+      ctx.fillStyle = level > 0 ? `rgb(255 255 246 / ${Math.min(1, level / 16)})` : `rgb(190 176 148 / ${Math.min(1, -level / 62)})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  });
+  grainTile = canvas;
+  return canvas;
+}
+
 /**
- * A covered square (the Logic redesign, Joe's round 3, 14 Dec 2026: today's cream tiles, upgraded): raised, lit from
- * above, a darker ledge under it, a bright top edge and a soft gloss. `h` defaults to the width (the live board's
- * squares may be up to 1.25× taller). Drawn in code, inside its own square.
+ * A covered square (the signed look, Dec 2026): a pale stone tile, sand along its left edge and a cool shade along its right
+ * and its foot. `h` defaults to the width (the live board's squares may be a little taller). Inside its own square.
  */
 export function paintMinesCover(ctx: CanvasRenderingContext2D, x: number, y: number, size = MINES_CELL, h = size): void {
   const w = size;
-  const r = Math.max(2, w * 0.11);
+  const u = w / 47.75;
+  const x0 = x + 0.8 * u;
+  const y0 = y + 0.8 * u;
+  const w0 = w - 1.6 * u;
+  const h0 = h - 1.6 * u;
   ctx.save();
-  ctx.fillStyle = MINES_ART.coverLedge;
-  roundRect(ctx, x + 1, y + 1.5, w - 2, h - 2, r);
-  ctx.fill();
-  const g = ctx.createLinearGradient(0, y + 1, 0, y + h - 3.5);
-  g.addColorStop(0, MINES_ART.coverHi);
-  g.addColorStop(0.55, MINES_ART.cover);
+  roundRect(ctx, x0, y0, w0, h0, 4.6 * u);
+  ctx.clip();
+  const g = ctx.createLinearGradient(0, y0, 0, y0 + h0);
+  g.addColorStop(0, "#f6f1e6");
+  g.addColorStop(0.05, MINES_ART.coverHi);
+  g.addColorStop(0.45, MINES_ART.cover);
   g.addColorStop(1, MINES_ART.coverLo);
   ctx.fillStyle = g;
-  roundRect(ctx, x + 1, y + 1, w - 2, h - 3.5, r);
-  ctx.fill();
-  ctx.fillStyle = "#FFFFFF";
-  roundRect(ctx, x + 2.5, y + 2, w - 5, 1.4, 0.7);
-  ctx.fill();
-  ctx.globalAlpha = 0.35;
-  roundRect(ctx, x + 3, y + 3, w - 6, h * 0.36, Math.max(1.5, r - 1));
-  ctx.fill();
+  ctx.fillRect(x0, y0, w0, h0);
+  const grain = stoneGrain();
+  if (grain) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(grain, x + w * 0.09, y + h * 0.083, w * 0.82, h * 0.834);
+  }
+  const sand = ctx.createLinearGradient(0, y0, 0, y0 + h0);
+  sand.addColorStop(0.2, "rgba(222,206,176,0)");
+  sand.addColorStop(0.75, "rgba(222,206,176,0.75)");
+  sand.addColorStop(1, "rgba(222,206,176,0.4)");
+  ctx.fillStyle = sand;
+  ctx.fillRect(x0, y0, 2.6 * u, h0);
+  ctx.fillStyle = "rgba(226,218,204,0.9)";
+  ctx.fillRect(x0, y0, 1 * u, h0);
+  const side = ctx.createLinearGradient(x0 + w0 - 4.4 * u, 0, x0 + w0 - 1.6 * u, 0);
+  side.addColorStop(0, "rgba(206,208,204,0)");
+  side.addColorStop(1, "rgba(206,208,204,0.95)");
+  ctx.fillStyle = side;
+  ctx.fillRect(x0 + w0 - 4.4 * u, y0, 4.4 * u, h0);
+  const foot = ctx.createLinearGradient(0, y0 + h0 - 5 * u, 0, y0 + h0 - 1.8 * u);
+  foot.addColorStop(0, "rgba(192,194,190,0)");
+  foot.addColorStop(1, "rgba(192,194,190,1)");
+  ctx.fillStyle = foot;
+  ctx.fillRect(x0, y0 + h0 - 5 * u, w0, 5 * u);
+  ctx.fillStyle = "rgba(214,210,204,0.9)";
+  ctx.fillRect(x0, y0 + h0 - 1 * u, w0, 1 * u);
   ctx.restore();
 }
 
-/** A revealed square: dug into the slate, a shadow along its top and a faint lighter foot. */
+/** A revealed square: flat navy between the grid's fine lines. */
 export function paintMinesOpen(ctx: CanvasRenderingContext2D, x: number, y: number, size = MINES_CELL, h = size): void {
-  const w = size;
   ctx.save();
-  const g = ctx.createLinearGradient(0, y + 1, 0, y + h - 1);
-  g.addColorStop(0, MINES_ART.openTop);
-  g.addColorStop(1, MINES_ART.open);
-  ctx.fillStyle = g;
-  roundRect(ctx, x + 1, y + 1, w - 2, h - 2, Math.max(1.5, w * 0.08));
-  ctx.fill();
-  ctx.fillStyle = "rgba(0,0,0,0.45)";
-  roundRect(ctx, x + 1, y + 1, w - 2, Math.max(2, w * 0.08), 1.5);
-  ctx.fill();
-  ctx.globalAlpha = 0.8;
-  ctx.fillStyle = MINES_ART.openHi;
-  ctx.fillRect(x + 2, y + h - 2.5, w - 4, 1);
+  ctx.fillStyle = MINES_ART.open;
+  ctx.fillRect(x, y, size, h);
+  ctx.strokeStyle = MINES_ART.grid;
+  ctx.lineWidth = Math.max(0.6, size * 0.025);
+  ctx.strokeRect(x, y, size, h);
   ctx.restore();
 }
 
-/** A number in its colour, heavy, with a dark drop under it so it reads on the slate. */
+/** A number in its colour, heavy, straight on the navy. */
 export function paintMinesNumber(ctx: CanvasRenderingContext2D, n: number, cx: number, cy: number, size = MINES_CELL): void {
   if (n <= 0 || n > 8) return;
-  const fs = Math.max(12, Math.round(size * 0.66));
+  const fs = Math.max(12, size * 0.575);
   ctx.save();
-  ctx.font = FONT.replace("800 22px", `900 ${fs}px`);
+  ctx.font = FONT.replace("800 22px", `800 ${fs}px`);
   ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(0,0,0,0.7)";
-  ctx.fillText(String(n), cx, cy + size * 0.03 + Math.max(1, size / 36));
+  ctx.textBaseline = "alphabetic";
   ctx.fillStyle = MINES_NUMBER_COLOURS[n]!;
-  ctx.fillText(String(n), cx, cy + size * 0.03);
+  ctx.fillText(String(n), cx, cy + fs * 0.332);
   ctx.restore();
 }
 
 /**
- * A pennant on a pale pole with its foot and a soft shadow (red; `gold` on the win). Drawn round the square's centre,
- * inside it, `dy` lifting it (the flag dropping in), `alpha` fading it.
+ * The signed flag: a square red cloth flown from a thin dark pole, straight on the stone. `gold` is the older win's cloth
+ * (still used where a caller asks for it), `dy` lifts it (the flag dropping in), `alpha` fades it.
  */
 export function paintMinesFlag(ctx: CanvasRenderingContext2D, x: number, y: number, size = MINES_CELL, alpha = 1, h = size, gold = false, dy = 0): void {
   if (alpha <= 0) return;
-  const u = size / 36;
-  const cx = x + size / 2;
-  const cy = y + h / 2 - 1 + dy;
+  const u = Math.min(size / 47.75, h / 42);
+  const left = x + size / 2 - 11.4 * u;
+  const top = y + h / 2 - 14.8 * u + dy;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.fillStyle = "rgba(60,40,20,0.35)";
-  ctx.beginPath();
-  ctx.ellipse(cx - u, y + h / 2 + 10 * u, 8 * u, 2 * u, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = gold ? MINES_ART.goldDeep : "#C9CED6";
-  roundRect(ctx, cx - 6 * u, cy + 8 * u, 11 * u, 2.6 * u, 1);
-  ctx.fill();
-  const pole = ctx.createLinearGradient(cx - 2 * u, 0, cx + 0.4 * u, 0);
-  pole.addColorStop(0, gold ? "#E7C46A" : "#F3F5F8");
-  pole.addColorStop(1, gold ? MINES_ART.goldDeep : "#A9B0BB");
-  ctx.fillStyle = pole;
-  roundRect(ctx, cx - 2 * u, cy - 11 * u, 2.4 * u, 20 * u, 1);
-  ctx.fill();
-  const cloth = ctx.createLinearGradient(cx, cy - 11 * u, cx + 11 * u, cy - 0.5 * u);
-  cloth.addColorStop(0, gold ? "#FFF1C2" : "#FF6A6A");
-  cloth.addColorStop(1, gold ? "#D9AB4F" : "#D81F2A");
+  ctx.fillStyle = "rgba(90,70,60,0.22)";
+  ctx.fillRect(left + 2.4 * u, top + 17.4 * u, 26 * u, 1.4 * u);
+  ctx.fillStyle = "#262A3C";
+  ctx.fillRect(left - 1 * u, top, 2.2 * u, 32 * u);
+  const cloth = ctx.createLinearGradient(0, top, 0, top + 17.4 * u);
+  cloth.addColorStop(0, gold ? "#FFE9A6" : "#F0303A");
+  cloth.addColorStop(0.2, gold ? "#F2C75C" : "#EC2432");
+  cloth.addColorStop(1, gold ? "#D9A53F" : "#E9222F");
   ctx.fillStyle = cloth;
-  ctx.beginPath();
-  ctx.moveTo(cx + 0.4 * u, cy - 11 * u);
-  ctx.lineTo(cx + 11 * u, cy - 6 * u);
-  ctx.lineTo(cx + 0.4 * u, cy - 0.5 * u);
-  ctx.closePath();
-  ctx.fill();
-  ctx.globalAlpha *= 0.35;
-  ctx.fillStyle = "#FFFFFF";
-  ctx.beginPath();
-  ctx.moveTo(cx + 0.4 * u, cy - 11 * u);
-  ctx.lineTo(cx + 7 * u, cy - 7.8 * u);
-  ctx.lineTo(cx + 0.4 * u, cy - 7 * u);
-  ctx.closePath();
-  ctx.fill();
+  ctx.fillRect(left, top, 27 * u, 17.4 * u);
+  ctx.fillStyle = gold ? "#FFF6D0" : "#FF7A5E";
+  ctx.fillRect(left, top, 27 * u, 1.1 * u);
+  ctx.fillStyle = "rgba(120,10,24,0.55)";
+  ctx.fillRect(left, top + 16.4 * u, 27 * u, 1 * u);
+  ctx.fillRect(left + 26 * u, top, 1 * u, 17.4 * u);
   ctx.restore();
 }
 
-/** A mine: today's red disc with its black cross, given a lit dome and a glint. */
+/** A mine: black iron with eight barbed spikes and a dull sheen on its dome. */
 export function paintMinesMine(ctx: CanvasRenderingContext2D, cx: number, cy: number, size = MINES_CELL): void {
-  const r = size * 0.29;
-  const k = r * 0.55;
+  const r = size * 0.232;
   ctx.save();
-  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  ctx.fillStyle = "#07070A";
   ctx.beginPath();
-  ctx.arc(cx, cy + size * 0.03, r, 0, Math.PI * 2);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const long = r * (i % 2 ? 1.74 : 1.8);
+    const px = Math.cos(a);
+    const py = Math.sin(a);
+    const b = r * 0.36;
+    ctx.moveTo(cx + px * r * 0.8 - py * b, cy + py * r * 0.8 + px * b);
+    ctx.quadraticCurveTo(cx + px * r * 1.25 - py * b * 0.7, cy + py * r * 1.25 + px * b * 0.7, cx + px * long, cy + py * long);
+    ctx.quadraticCurveTo(cx + px * r * 1.25 + py * b * 0.7, cy + py * r * 1.25 - px * b * 0.7, cx + px * r * 0.8 + py * b, cy + py * r * 0.8 - px * b);
+  }
   ctx.fill();
-  const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
-  g.addColorStop(0, "#FF8A8F");
-  g.addColorStop(0.5, MINES_ART.mine);
-  g.addColorStop(1, "#8E1C24");
-  ctx.fillStyle = g;
+  const dome = ctx.createRadialGradient(cx - r * 0.1, cy - r * 0.32, r * 0.05, cx, cy, r);
+  dome.addColorStop(0, "#A2948B");
+  dome.addColorStop(0.36, "#5C5250");
+  dome.addColorStop(0.72, "#1A1719");
+  dome.addColorStop(1, "#050507");
+  ctx.fillStyle = dome;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = MINES_ART.mineCross;
-  ctx.lineWidth = Math.max(2, size * 0.085);
-  ctx.lineCap = "round";
+  ctx.fillStyle = "rgba(222,206,196,0.32)";
   ctx.beginPath();
-  ctx.moveTo(cx - k, cy - k);
-  ctx.lineTo(cx + k, cy + k);
-  ctx.moveTo(cx + k, cy - k);
-  ctx.lineTo(cx - k, cy + k);
-  ctx.stroke();
-  ctx.globalAlpha = 0.45;
-  ctx.fillStyle = "#FFFFFF";
-  ctx.beginPath();
-  ctx.ellipse(cx - r * 0.38, cy - r * 0.45, r * 0.32, r * 0.18, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx - r * 0.06, cy - r * 0.36, r * 0.3, r * 0.42, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
 
-/**
- * A mine that was hit (it cost 5 and play went on): the square blown open, a scorched bowl with a jagged rim and the
- * spent mine in it, its last ember. Seeded by the square, so it never flickers. Inside its own square.
- */
-export function paintMinesCrater(ctx: CanvasRenderingContext2D, x: number, y: number, size = MINES_CELL, h = size, seed = 0): void {
-  const w = size;
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-  let rs = (seed * 2654435761) >>> 0 || 1;
-  const rnd = () => {
-    rs = (Math.imul(rs ^ (rs >>> 15), 2246822519) + 0x6d2b79f5) >>> 0;
-    return (rs % 10000) / 10000;
-  };
+/** The glow a hit mine throws, over its own square and a little of the ones beside it. */
+export function paintMinesGlow(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, alpha = 1): void {
+  const r = size * 0.98;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, `rgba(196,84,58,${0.95 * alpha})`);
+  g.addColorStop(0.42, `rgba(170,72,56,${0.72 * alpha})`);
+  g.addColorStop(0.7, `rgba(176,64,46,${0.24 * alpha})`);
+  g.addColorStop(1, "rgba(176,64,46,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+}
+
+/** A mine that was hit (it cost 5 and play went on): the iron mine on its dug square, still glowing. Inside its square. */
+export function paintMinesCrater(ctx: CanvasRenderingContext2D, x: number, y: number, size = MINES_CELL, h = size): void {
   ctx.save();
-  const scorch = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.7);
-  scorch.addColorStop(0, "#7A2A14");
-  scorch.addColorStop(0.6, "#4A1810");
-  scorch.addColorStop(1, "#2A1012");
-  ctx.fillStyle = scorch;
-  roundRect(ctx, x + 1, y + 1, w - 2, h - 2, 3);
-  ctx.fill();
-  ctx.strokeStyle = "#1A0A0A";
-  ctx.lineWidth = 1.3;
-  ctx.lineCap = "round";
+  paintMinesOpen(ctx, x, y, size, h);
   ctx.beginPath();
-  for (let i = 0; i < 4; i++) {
-    const a = rnd() * Math.PI * 2;
-    ctx.moveTo(cx + Math.cos(a) * w * 0.4, cy + Math.sin(a) * w * 0.4);
-    ctx.lineTo(cx + Math.cos(a + 0.2) * w * 0.49, cy + Math.sin(a + 0.2) * w * 0.49);
-  }
-  ctx.stroke();
-  const bowl = ctx.createRadialGradient(cx, cy + w * 0.05, 0, cx, cy, w * 0.44);
-  bowl.addColorStop(0, "#0A0507");
-  bowl.addColorStop(0.7, "#231012");
-  bowl.addColorStop(1, "#5A2A22");
-  ctx.fillStyle = bowl;
-  ctx.beginPath();
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    const rr = w * (i % 2 ? 0.34 : 0.43) * (0.92 + rnd() * 0.12);
-    const px = cx + Math.cos(a) * rr;
-    const py = cy + Math.sin(a) * rr;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = "#FF8A3D";
-  ctx.lineWidth = 1.6;
-  ctx.lineJoin = "round";
-  ctx.stroke();
-  const k = w * 0.08;
-  const my = cy + w * 0.04;
-  ctx.fillStyle = "#1B1D22";
-  ctx.strokeStyle = "#3A3F48";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.arc(cx, my, w * 0.15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = MINES_ART.mine;
-  ctx.lineWidth = Math.max(1.6, w * 0.05);
-  ctx.beginPath();
-  ctx.moveTo(cx - k, my - k);
-  ctx.lineTo(cx + k, my + k);
-  ctx.moveTo(cx + k, my - k);
-  ctx.lineTo(cx - k, my + k);
-  ctx.stroke();
+  ctx.rect(x, y, size, h);
+  ctx.clip();
+  paintMinesGlow(ctx, x + size / 2, y + h / 2, size);
+  paintMinesMine(ctx, x + size / 2, y + h / 2, size);
   ctx.restore();
 }
 
@@ -420,7 +401,7 @@ function paintBoard(ctx: CanvasRenderingContext2D, s: MinesState, over: boolean)
       paintMinesOpen(ctx, x, y);
       paintMinesNumber(ctx, s.nums[cell]!, x + MINES_CELL / 2, y + MINES_CELL / 2);
     } else if (v === MINES_BOOM) {
-      paintMinesCrater(ctx, x, y, MINES_CELL, MINES_CELL, cell);
+      paintMinesCrater(ctx, x, y);
     } else {
       paintMinesCover(ctx, x, y);
       if (v === MINES_FLAG) paintMinesFlag(ctx, x, y);
@@ -566,20 +547,16 @@ export function minesweeperArtGameFor(rev?: number | null): ArcadeGame<MinesStat
 }
 
 /* ================================ The live board ================================ */
-// The Logic redesign (Joe's round 3, 14 Dec 2026; display only): the live stage draws the board filling its space,
-// squares up to 1.25× taller than wide (minesweeperView.ts), no HUD row in the world (the stage's goal row carries the
-// counters; the arena's panel still gets them through the HUD painters' value channel), a small moment for each change
-// (a square dug, a flag dropped in or lifted, a mine hit), and the round's own finish on the board: the win turns every
-// mine's flag gold under a few sparkles, the buzzer shows every mine with the flags judged. The moments run on the wall
-// clock (performance.now), never on the sim, whose tick stops when the run ends; under reduced motion each is a short
-// fade with no movement.
+// The signed look (Dec 2026; display only): the live stage draws the board on the game's violet ground, centred under the
+// count (minesweeperView.ts), no HUD in the world (the arena's panel still gets the counters through the HUD painters'
+// value channel), and a small moment for each change (a square dug, a flag dropped in or lifted, a mine hit). The moments
+// run on the wall clock (performance.now), never on the sim; under reduced motion each is a short fade with no movement.
+// The finish is the shared round end's (src/puzzles/logicB/minesweeperEnd.tsx).
 
 /** What the live board remembers between frames (one per stage, made by minesNewLiveView). */
 export interface MinesLiveView {
-  /** The squares' height in world units (minesFitCellH). */
-  cellH: number;
-  /** The goal row's band across the top of the frame (world units). */
-  band: number;
+  /** The board's place and the squares' shape, set by the stage from its own box (null until it is measured). */
+  geo: MinesViewGeo | null;
   /** The square the player last tapped: a cascade is dug out from it. */
   tap: number;
   /** The run being drawn (a new run clears the memory). */
@@ -589,24 +566,22 @@ export interface MinesLiveView {
   moments: Map<number, { from: number; to: number; at: number; delay: number }>;
   /** The finish on the board: which and when it started (ms), set by the stage (or the board, the first frame it sees it). */
   finish: { kind: MinesFinishKind; at: number } | null;
-  /** Development only: a finish previewed on a live board (the review frames' loss), the sim untouched. */
-  preview: MinesFinishKind | null;
 }
 
 export function minesNewLiveView(): MinesLiveView {
-  return { cellH: MINES_CELL, band: 0, tap: -1, run: "", prev: null, moments: new Map(), finish: null, preview: null };
+  return { geo: null, tap: -1, run: "", prev: null, moments: new Map(), finish: null };
 }
 
-/** The finish the live board shows for a state: the win once cleared, the loss at the buzzer (or a preview). */
-export function minesLiveFinishOf(s: MinesState, view: MinesLiveView): MinesFinishKind | null {
+/** How a run has ended: the win once cleared, the loss at the buzzer, null while it is played. */
+export function minesLiveFinishOf(s: MinesState): MinesFinishKind | null {
   if (minesCleared(s)) return "win";
   if (s.tick >= minesGeoFor(s.rev).runTicks) return "loss";
-  return view.preview;
+  return null;
 }
 
 /** Starts the finish's clock the first time it is seen (the stage's sound observer usually sees it first). */
 export function minesNoteFinish(s: MinesState, view: MinesLiveView, now: number): MinesLiveView["finish"] {
-  const kind = minesLiveFinishOf(s, view);
+  const kind = minesLiveFinishOf(s);
   if (!kind) {
     view.finish = null;
     return null;
@@ -643,65 +618,29 @@ function noteChanges(s: MinesState, view: MinesLiveView, v: MinesViewGeo, now: n
   view.prev = s.open;
 }
 
-function paintFrameAndBoard(ctx: CanvasRenderingContext2D, s: MinesState, v: MinesViewGeo): void {
-  // The mockup pass (Joe's round 3): the frame holds the board alone; the goal row's band above it stays clear, so the
-  // page's Logic gradient (minesweeperFill, behind the world) shows through under the counters.
-  const top = v.band;
-  const h = v.worldH - top;
-  const grad = ctx.createLinearGradient(0, top, 0, v.worldH);
-  grad.addColorStop(0, MINES_ART.frameHi);
-  grad.addColorStop(0.5, MINES_ART.frame);
-  grad.addColorStop(1, MINES_ART.frameLo);
-  // A soft shadow under the frame (blurred, so its foot meets the page's gradient below without a hard line).
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.45)";
-  ctx.shadowBlur = 6;
-  ctx.shadowOffsetY = 2;
-  ctx.fillStyle = grad;
-  roundRect(ctx, 0, top, v.worldW, h - 3, 14);
-  ctx.fill();
-  ctx.restore();
-  // The lit edge: bright along the top, fading out down the sides.
-  const edge = ctx.createLinearGradient(0, top, 0, v.worldH);
-  edge.addColorStop(0, "rgba(190,240,230,0.28)");
-  edge.addColorStop(0.6, "rgba(190,240,230,0.12)");
-  edge.addColorStop(1, "rgba(190,240,230,0)");
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 1;
-  roundRect(ctx, 1, top + 1, v.worldW - 2, h - 5, 13);
-  ctx.stroke();
-  ctx.fillStyle = MINES_ART.bg;
-  roundRect(ctx, v.boardX - 1, v.boardY - 1, v.boardW + 2, v.boardH + 2, 4);
-  ctx.fill();
-  // Four small rivets in the frame's corners.
-  for (const [rx, ry] of [[5, top + 5], [v.worldW - 5, top + 5], [5, v.worldH - 8], [v.worldW - 5, v.worldH - 8]] as const) {
-    ctx.fillStyle = MINES_ART.screw;
-    ctx.strokeStyle = MINES_ART.frameLo;
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.arc(rx, ry, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+function paintLiveBoard(ctx: CanvasRenderingContext2D, s: MinesState, v: MinesViewGeo): void {
+  ctx.fillStyle = MINES_ART.ground;
+  ctx.fillRect(v.boardX, v.boardY, v.boardW, v.boardH);
+  // The dug squares and their grid first, so every cover sits over the lines round it.
+  for (let cell = 0; cell < v.cells; cell++) {
+    if (s.open[cell] !== MINES_OPEN && s.open[cell] !== MINES_BOOM) continue;
+    const r = minesViewCellRect(cell, v);
+    paintMinesOpen(ctx, r.x, r.y, r.w, r.h);
+    if (s.open[cell] === MINES_OPEN) paintMinesNumber(ctx, s.nums[cell]!, r.x + r.w / 2, r.y + r.h / 2, Math.min(r.w, r.h * 1.2));
   }
   for (let cell = 0; cell < v.cells; cell++) {
+    if (s.open[cell] === MINES_OPEN || s.open[cell] === MINES_BOOM) continue;
     const r = minesViewCellRect(cell, v);
-    const state = s.open[cell];
-    if (state === MINES_OPEN) {
-      paintMinesOpen(ctx, r.x, r.y, r.w, r.h);
-      paintMinesNumber(ctx, s.nums[cell]!, r.x + r.w / 2, r.y + r.h / 2, r.w);
-    } else if (state === MINES_BOOM) {
-      paintMinesCrater(ctx, r.x, r.y, r.w, r.h, cell);
-    } else {
-      paintMinesCover(ctx, r.x, r.y, r.w, r.h);
-      if (state === MINES_FLAG) paintMinesFlag(ctx, r.x, r.y, r.w, 1, r.h);
-    }
+    paintMinesCover(ctx, r.x, r.y, r.w, r.h);
+    if (s.open[cell] === MINES_FLAG) paintMinesFlag(ctx, r.x, r.y, r.w, 1, r.h);
   }
-  // A soft lamp from above across the whole field.
-  const lamp = ctx.createRadialGradient(v.boardX + v.boardW / 2, v.boardY, 0, v.boardX + v.boardW / 2, v.boardY, Math.max(v.boardW, v.boardH) * 0.9);
-  lamp.addColorStop(0, "rgba(255,255,255,0.12)");
-  lamp.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = lamp;
-  ctx.fillRect(v.boardX, v.boardY, v.boardW, v.boardH);
+  for (let cell = 0; cell < v.cells; cell++) {
+    if (s.open[cell] !== MINES_BOOM) continue;
+    const r = minesViewCellRect(cell, v);
+    const m = Math.min(r.w, r.h * 1.1);
+    paintMinesGlow(ctx, r.x + r.w / 2, r.y + r.h / 2, m);
+    paintMinesMine(ctx, r.x + r.w / 2, r.y + r.h / 2, m);
+  }
 }
 
 const ease = (k: number) => 1 - (1 - k) * (1 - k);
@@ -777,135 +716,16 @@ function paintMoment(ctx: CanvasRenderingContext2D, s: MinesState, cell: number,
   return false;
 }
 
-/** Seeded sparkle places over the board (the win), the same every frame. */
-function sparkles(v: MinesViewGeo, n: number): { x: number; y: number; at: number }[] {
-  let r = 77;
-  const rnd = () => {
-    r = (Math.imul(r ^ (r >>> 15), 2246822519) + 0x6d2b79f5) >>> 0;
-    return (r % 10000) / 10000;
-  };
-  return Array.from({ length: n }, () => ({ x: v.boardX + 6 + rnd() * (v.boardW - 12), y: v.boardY + 6 + rnd() * (v.boardH - 12), at: rnd() * 1100 }));
-}
-
-function paintBanner(ctx: CanvasRenderingContext2D, v: MinesViewGeo, kind: MinesFinishKind, s: MinesState, alpha: number): void {
-  if (alpha <= 0) return;
-  const title = kind === "win" ? "Field cleared" : "Buzzer";
-  const sub = kind === "win" ? `all ${minesCountFor(s.rev)} mines flagged` : "every mine shown";
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.font = `900 22px Archivo, system-ui, sans-serif`;
-  const tw = ctx.measureText(title).width;
-  ctx.font = `700 13px Archivo, system-ui, sans-serif`;
-  const sw = ctx.measureText(sub).width;
-  const w = Math.min(v.worldW - 24, Math.max(tw, sw) + 44);
-  const h = 58;
-  const x = (v.worldW - w) / 2;
-  const y = v.boardY + v.boardH / 2 - h / 2;
-  ctx.shadowColor = "rgba(0,0,0,0.5)";
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
-  if (kind === "win") {
-    const g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, "#FFF3CF");
-    g.addColorStop(1, "#E2C07A");
-    ctx.fillStyle = g;
-  } else ctx.fillStyle = "rgba(20,8,14,0.92)";
-  roundRect(ctx, x, y, w, h, 14);
-  ctx.fill();
-  ctx.shadowColor = "transparent";
-  if (kind === "loss") {
-    ctx.strokeStyle = "#FF5A6E";
-    ctx.lineWidth = 2;
-    roundRect(ctx, x + 1, y + 1, w - 2, h - 2, 13);
-    ctx.stroke();
-  }
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = kind === "win" ? "#2A1D05" : "#FF5A6E";
-  ctx.font = `900 22px Archivo, system-ui, sans-serif`;
-  ctx.fillText(title, v.worldW / 2, y + 22);
-  ctx.fillStyle = kind === "win" ? "#4A3510" : "#FFD0D6";
-  ctx.font = `700 13px Archivo, system-ui, sans-serif`;
-  ctx.fillText(sub, v.worldW / 2, y + 42);
-  ctx.restore();
-}
-
-/** The finish on the board, drawn over the settled squares from the plan's times. */
-function paintFinish(ctx: CanvasRenderingContext2D, s: MinesState, v: MinesViewGeo, finish: { kind: MinesFinishKind; at: number }, now: number, still: boolean): void {
-  const age = now - finish.at;
-  const plan = minesFinishPlan(s, finish.kind);
-  for (const step of plan) {
-    const t = still ? age - 100 : age - step.at;
-    if (t < 0) continue;
-    const r = minesViewCellRect(step.cell, v);
-    const k = Math.min(1, t / (still ? FADE_MS : 220));
-    if (finish.kind === "win") {
-      // Every mine's flag turns gold, out from the last square dug, each with a brief gold flash.
-      paintMinesCover(ctx, r.x, r.y, r.w, r.h);
-      paintMinesFlag(ctx, r.x, r.y, r.w, 1, r.h, true, 0);
-      if (!still && t < 300) {
-        ctx.save();
-        ctx.globalAlpha = (1 - t / 300) * 0.8;
-        ctx.strokeStyle = MINES_ART.gold;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(r.x + r.w / 2, r.y + r.h / 2, r.w * (0.35 + (t / 300) * 0.4), 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-    } else {
-      ctx.save();
-      ctx.globalAlpha = 0.92 * k;
-      const z = still ? 1 : 0.6 + 0.4 * ease(k);
-      paintMinesMine(ctx, r.x + r.w / 2, r.y + r.h / 2 - 1, r.w * z);
-      ctx.restore();
-    }
-  }
-  if (finish.kind === "loss" && age >= MINES_JUDGE_AT) {
-    const k = Math.min(1, (age - MINES_JUDGE_AT) / (still ? FADE_MS : 200));
-    for (let cell = 0; cell < v.cells; cell++) {
-      if (s.open[cell] !== MINES_FLAG) continue;
-      const r = minesViewCellRect(cell, v);
-      paintFlagJudged(ctx, r.x, r.y, r.w, r.h, Boolean(s.mines[cell]), k);
-    }
-  }
-  if (finish.kind === "win" && !still) {
-    // A few sparkles twinkle across the cleared field.
-    ctx.save();
-    ctx.fillStyle = "#FFF6D6";
-    for (const p of sparkles(v, 24)) {
-      const t = (age - 150 - p.at) / 500;
-      if (t < 0) continue;
-      const k = t < 1 ? Math.sin(Math.PI * t) : 0.45 + 0.25 * Math.sin((age - p.at) / 260);
-      const z = Math.max(0, k) * v.cellW * 0.24;
-      if (z <= 0.2) continue;
-      ctx.globalAlpha = 0.9;
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y - z);
-      ctx.quadraticCurveTo(p.x, p.y, p.x + z, p.y);
-      ctx.quadraticCurveTo(p.x, p.y, p.x, p.y + z);
-      ctx.quadraticCurveTo(p.x, p.y, p.x - z, p.y);
-      ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - z);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-  const at = MINES_BANNER_AT[finish.kind];
-  paintBanner(ctx, v, finish.kind, s, still ? (age >= 100 ? 1 : 0) : Math.max(0, Math.min(1, (age - at) / 250)));
-}
-
 /**
- * The live board (the stage's draw): the frame and squares, cached in a device layer keyed on the squares, then the
- * moving moments and the finish over it. The HUD's values are only noted for the arena's panel (never drawn here).
+ * The live board (the stage's draw): the squares, cached in a device layer keyed on them, then the moving moments. The HUD's values are only noted for the arena's panel (never drawn here).
  */
 export function drawMinesLive(ctx: CanvasRenderingContext2D, s: MinesState, view: MinesLiveView, now = typeof performance !== "undefined" ? performance.now() : 0): void {
-  const v = minesViewGeo(s.rev, view.cellH, view.band);
+  const v = view.geo ?? minesViewGeo(s.rev, 0, 0, false);
   noteChanges(s, view, v, now);
   const still = reducedMotion();
-  // The world is see-through outside its frame (the band, the frame's corners): cleared every frame, so nothing drawn
-  // there lingers over the page's gradient behind.
+  // The world is see-through round the board: cleared every frame, so nothing lingers over the ground behind.
   ctx.clearRect(0, 0, v.worldW, v.worldH);
-  deviceLayer(ctx, `mines-live|${s.seed}|${v.cellH}|${v.band}|${s.open.join("")}`, (c) => paintFrameAndBoard(c, s, v));
+  deviceLayer(ctx, `mines-live|${s.seed}|${v.worldW}x${v.worldH}|${v.cellH}|${s.open.join("")}`, (c) => paintLiveBoard(c, s, v));
   for (const [cell, m] of view.moments) if (!paintMoment(ctx, s, cell, m, v, now, still)) view.moments.delete(cell);
   // A number tapped too early shakes (as on the square board).
   if (nudge.cell >= 0 && nudge.cell < v.cells && s.open[nudge.cell] === MINES_OPEN) {
@@ -917,9 +737,7 @@ export function drawMinesLive(ctx: CanvasRenderingContext2D, s: MinesState, view
       paintMinesNumber(ctx, s.nums[nudge.cell]!, r.x + r.w / 2 + dx, r.y + r.h / 2, r.w);
     }
   }
-  const finish = minesNoteFinish(s, view, now);
-  if (finish) paintFinish(ctx, s, v, finish, now, still);
-  // The arena's panel lists the counters (hudPlacement.ts's value channel); on a phone they are the stage's goal row.
+  // The arena's panel lists the counters (hudPlacement.ts's value channel); on a phone they are the stage's count.
   if (!hudInWorld()) paintHud(ctx, s);
 }
 

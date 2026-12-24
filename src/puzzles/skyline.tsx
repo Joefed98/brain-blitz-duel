@@ -45,6 +45,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /**
  * The intro still (the Action overhaul, 15 Nov 2026): the dealt stamp's own art, a fixed seed's tower a few floors up
@@ -222,8 +223,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         // Stage 12 F5: the plaque waits for the game's own last banner (Joe's rule), so the hold is measured once, at the end.
         if (missedAt.current === null) {
           missedAt.current = time;
-          plaqueHold = finishPlaqueHoldMs("skyline");
-        } else if (time - missedAt.current >= Math.max(SKYLINE_END_HOLD_MS, (data?.skylineRev ?? 0) >= 14 ? ACTION_HOLD : 0, state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
+          plaqueHold = holdRoundEnd(state.current, Math.max(SKYLINE_END_HOLD_MS, (data?.skylineRev ?? 0) >= 14 ? ACTION_HOLD : 0, finishPlaqueHoldMs("skyline")));
+        } else if (time - missedAt.current >= Math.max(state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
       }
       frameTiming.end();
     };

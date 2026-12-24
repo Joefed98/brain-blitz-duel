@@ -1,0 +1,26 @@
+{
+  "note": "scripts/place-rule-legacy.ts run on the code before the placing rule (the batch at 9524cbd68, 24 Dec 2026). Never re-record from newer code.",
+  "rooms": 1500,
+  "digests": {
+    "standings, total": "f8d7abc390e947a6a0a037eb",
+    "round places": "7dd3bc9bba148c75ae21570c",
+    "round results order": "dda4977b7659ca7773a48429",
+    "round tops": "ccf65a21894d4d051d60203b",
+    "stored winner, total": "28f1f98d2db51e2d1e074087",
+    "two-player outcome, total": "f128c7419fe4518649a59ec5",
+    "winner scene, total": "22b10d1d9f24b6dee5cd6de3",
+    "TV, total": "afe1d23da12a7002e13c6ab2",
+    "standings, placings": "cf3601c6e7b022db0bb352b0",
+    "stored winner, placings": "0054de205a8a89864caff89a",
+    "two-player outcome, placings": "b97a1c4195a9c0f48a8487f2",
+    "winner scene, placings": "098c98f272b6ef8990dd8ecc",
+    "TV, placings": "49325af4c0683db2878a7b2d",
+    "two-player points": "b5af483a0f4c296682ab3efe",
+    "two-player rounds": "acebecea2abedc3b86235966",
+    "clean sweep": "aeba7b1ef4100b573dfe1548",
+    "round winner's replay": "d77c1cf72992a6aafcdf3d01",
+    "rated 1v1": "f9e8c397d7c413146e0b0ac6",
+    "rated 4 and 8": "e9f58e12c727fea8b03d4a08",
+    "rated ratings' reading": "c0bdaca4b70a06f567cc3b88"
+  }
+}

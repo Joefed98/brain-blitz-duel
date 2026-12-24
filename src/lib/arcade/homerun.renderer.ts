@@ -32,6 +32,8 @@ import { glassPill, glossSpot } from "./sportsGlass.renderer";
 import { HOMERUN_FX, HOMERUN_FX_V2 } from "./sportsFx.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { CanvasSize } from "./engine";
+import type { HrSwipe } from "./homerunSwipe";
+import { drawHomerunPark } from "./homerunPark.renderer";
 import {
   homerunBallAt,
   homerunCurrent,
@@ -1823,6 +1825,8 @@ export function drawHomerunArt(ctx: CanvasRenderingContext2D, state: HomerunStat
   // Its view is the world's bottom rows, 390 wide (HR7_CROP down at 390 × HR7_VIEW_H): the world drawn whole, shifted
   // up. On the play screen the stage draws at the canvas's own size (renderAtCanvasSize, portraitFill), so the view is
   // 390 wide and as tall as the slot: the plate stays at the bottom and the top of the park is cut to fit (display only).
+  // homerunRev 9 (December 2026's signed look): the night park (homerunPark.renderer.ts), drawn at the canvas's own size.
+  if (state.inn && HR_LEVEL_SETTINGS[state.inn.level].v9 && !hr7Layer.overlay) return drawHomerunPark(ctx, state, size);
   if (state.inn && HR_LEVEL_SETTINGS[state.inn.level].v7) {
     const scale = size.width > 0 ? size.width / W : 1;
     const viewH = size.height > 0 ? size.height / scale : HR7_VIEW_H;
@@ -2109,8 +2113,8 @@ export function paintHomerunTile(ctx: CanvasRenderingContext2D, size: number, se
 
 /* ============================================================ homerunRev 5: the innings */
 
-/** The UI's live swipe (the stage sets it while a finger drags, display only): the aim it would send, or null. */
-export const homerunV5Ui: { aim: number | null; at: number } = { aim: null, at: 0 };
+/** The UI's live swipe (the stage sets it while a finger drags, display only): the aim it would send, or null; homerunRev 9 also hands over the swipe itself. */
+export const homerunV5Ui: { aim: number | null; at: number; swipe: HrSwipe | null } = { aim: null, at: 0, swipe: null };
 
 /** One font for every word on homerunRev 5's screen (Archivo, the app's), sized to be read at a glance. */
 const UI = ARCADE_FX_DISPLAY_FONT;
@@ -3195,7 +3199,8 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
     pill(ctx, W / 2, 64, `${name} · ${cur.mph} MPH`, { align: "center", size: 12, h: 22 });
   }
   if (over) {
-    if (v7) paintFinish7(ctx, inn, viewH, state.tick - inn.endAt, state.tick);
+    // homerunRev 9's round end is its finish and box (src/lib/roundEnd): no words over the 3D view.
+    if (v7 && !L7.v9) paintFinish7(ctx, inn, viewH, state.tick - inn.endAt, state.tick);
     else paintInningsSummary(ctx, inn, state.tick - inn.endAt);
   }
 }

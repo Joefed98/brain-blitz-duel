@@ -1,0 +1,137 @@
+/* Home Run's out-of-town board (src/puzzles/homerunBox.tsx): the round's performance box, drawn as the signed picture (332 units across). */
+.hr-board {
+  --u: min(1px, calc(82.7vw / 332));
+  position: relative;
+  width: calc(var(--u) * 332);
+  height: calc(var(--u) * 337);
+  font-family: var(--jz-font);
+}
+.hr-board-face {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 8px 9px rgb(4 14 12 / 0.55)); /* design-lint-ignore: game art (the ballpark's board) */
+}
+.hr-board-face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The lamps are the score; the words show in their place while it is on its way. */
+.hr-board-score {
+  position: absolute;
+  inset: calc(var(--u) * 67) calc(var(--u) * 96) auto;
+  display: grid;
+  place-items: center;
+  height: calc(var(--u) * 58);
+  color: transparent;
+  font-size: calc(var(--u) * 40);
+  line-height: 1.1;
+  text-align: center;
+}
+.hr-board-score[data-words] {
+  color: #fff4c9; /* design-lint-ignore: game art (the ballpark's board) */
+  font-size: max(15px, calc(var(--u) * 18));
+  font-weight: 800;
+}
+.hr-board-parts {
+  position: absolute;
+  inset: calc(var(--u) * 135) calc(var(--u) * 32) auto;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hr-board-parts li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: calc(var(--u) * 116);
+}
+.hr-board-parts b {
+  color: #fdd173; /* design-lint-ignore: game art (the ballpark's board) */
+  font-size: calc(var(--u) * 25.5);
+  font-stretch: 70%;
+  font-weight: 700;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+}
+.hr-board-parts span {
+  max-width: calc(var(--u) * 80);
+  color: #fff; /* design-lint-ignore: game art (the ballpark's board) */
+  font-size: max(12px, calc(var(--u) * 13.5));
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
+}
+.hr-board-line {
+  position: absolute;
+  inset: calc(var(--u) * 223) calc(var(--u) * 41) auto;
+  display: grid;
+  place-items: center;
+  height: calc(var(--u) * 35);
+  margin: 0;
+  padding: 0 calc(var(--u) * 8);
+  border-top: 1px solid #86a096; /* design-lint-ignore: game art (the ballpark's board) */
+  background: #0a231d; /* design-lint-ignore: game art (the ballpark's board) */
+  box-shadow: 0 2px 3px rgb(2 10 8 / 0.55); /* design-lint-ignore: game art (the ballpark's board) */
+  color: #fff1c4; /* design-lint-ignore: game art (the ballpark's board) */
+  font-size: max(12px, calc(var(--u) * 15.5));
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+}
+/* Home plate, in front of the board's lowest corner. */
+.hr-board-go {
+  position: absolute;
+  left: calc(var(--u) * 96);
+  top: calc(var(--u) * 264);
+  width: calc(var(--u) * 140);
+  height: calc(var(--u) * 74);
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+}
+.hr-board-go svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 4px rgb(4 14 12 / 0.5)); /* design-lint-ignore: game art (the ballpark's board) */
+}
+.hr-board-go span {
+  position: absolute;
+  inset: calc(var(--u) * 14) 0 auto;
+  color: #11352b; /* design-lint-ignore: game art (the ballpark's board) */
+  font: 800 max(14px, calc(var(--u) * 17.5)) / 1.2 var(--jz-font);
+  text-transform: uppercase;
+}
+/* It hangs square, small, then swings round on to its corner. */
+@keyframes hr-board-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) rotate(45deg) scale(0.46);
+  }
+  24% {
+    opacity: 1;
+    transform: translateY(0) rotate(45deg) scale(0.48);
+  }
+  80% {
+    transform: rotate(-2.5deg) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hr-board:not([data-still]) {
+    animation: hr-board-in 0.66s cubic-bezier(0.3, 0.6, 0.3, 1) both;
+  }
+}
+/* The play column ends 16px up, as every arcade game's (bottom.css); the field is drawn on through the strip. */
+[data-arcade-play] > [data-game-column]:has([data-arena-fill] [data-homerun-field]) {
+  padding-bottom: 16px;
+}

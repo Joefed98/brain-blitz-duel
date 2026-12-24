@@ -714,26 +714,36 @@ export function stroopFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView):
 }
 
 /**
- * Minefield (the Logic redesign's mockup pass, Joe's round 3, 14 Dec 2026): the puzzle screens' Logic gradient (the
- * category's teal into navy, then near-black at the foot, with a soft teal glow from the top) over the whole play screen,
- * behind the header and under the world too: the live board's goal-row band is see-through, so the counters sit on it.
- * The colours are the puzzle frame's own mixes (game-frame.css: --category-logic into --jz-navy / --jz-bg).
+ * Minefield (the signed look, Dec 2026): one violet ground over the whole play screen, under the world too, with the
+ * game's hexagons worked into it, very faintly, where Easy's square board leaves the ground bare (minesweeperFill).
  */
-export const MINES_STAGE = { top: "#1D6076", mid: "#19476A", foot: "#081B1D", glow: "rgba(46,211,183,0.16)" };
+export const MINES_STAGE = { ground: "#201A32", hex: "rgba(150,132,214,0.05)" };
+export function minesweeperPlainFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  ctx.fillStyle = MINES_STAGE.ground;
+  ctx.fillRect(view.left, view.top, Math.max(0, view.right - view.left), Math.max(0, view.bottom - view.top));
+}
 export function minesweeperFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
   const r = { x: view.left, y: view.top, w: view.right - view.left, h: view.bottom - view.top };
   if (!(r.w > 0) || !(r.h > 0)) return;
-  fillGradient(ctx, r, r.y, r.y + r.h, [[0, MINES_STAGE.top], [0.45, MINES_STAGE.mid], [1, MINES_STAGE.foot]]);
-  // radial-gradient(120% 50% at 50% 0%, glow, transparent 70%): an ellipse 1.2 × wide, half the screen tall.
   ctx.save();
-  const cx = r.x + r.w / 2;
-  ctx.translate(cx, r.y);
-  ctx.scale((r.w * 1.2) / (r.h * 0.5), 1);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r.h * 0.5);
-  g.addColorStop(0, MINES_STAGE.glow);
-  g.addColorStop(0.7, "rgba(46,211,183,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(-r.w, 0, r.w * 2, r.h);
+  minesweeperPlainFill(ctx, view);
+  const side = 14;
+  const dx = side * Math.sqrt(3);
+  ctx.strokeStyle = MINES_STAGE.hex;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let row = -1; row * side * 1.5 < r.h + side; row++) {
+    for (let col = -1; col * dx < r.w + dx; col++) {
+      for (let k = 0; k <= 6; k++) {
+        const a = (Math.PI / 3) * k + Math.PI / 6;
+        const x = r.x + col * dx + (row % 2 ? dx / 2 : 0) + side * Math.cos(a);
+        const y = r.y + row * side * 1.5 + side * Math.sin(a);
+        if (k === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+    }
+  }
+  ctx.stroke();
   ctx.restore();
 }
 

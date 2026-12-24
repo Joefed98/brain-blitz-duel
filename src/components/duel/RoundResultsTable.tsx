@@ -14,7 +14,7 @@ import {
 } from "@/lib/duel/resultPresentation";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
 import type { Standing } from "@/lib/duel/scoring";
-import { roundTopSlots, survivalRound } from "@/lib/duel/roundRank";
+import { placedOffScore, roundTopSlots } from "@/lib/duel/roundRank";
 import { roundPlaces, tieMarks } from "@/lib/duel/tieDisplay";
 import { soundCue } from "@/lib/fx/soundCues";
 import { cueDurationMs, playCueSlot, playRoundWon, playVoice } from "@/lib/sound";
@@ -97,8 +97,9 @@ export function RoundResultsTable({
   // Places: the round score, then the time used; level on both shares the place (tieDisplay.ts).
   const marks = tieMarks(roundPlaces(ordered, times));
   // Margins only within 5 (stage 4 PR 4.4, margins.ts): the winner's "by N", my own gap, "Level".
-  // A round placed on survival has none: a gap in points isn’t what separated the players.
-  const margins = survivalRound(ordered.map((row) => ({ survived: row.roundSurvived }))) ? new Map<number, string>() : roundMargins(ordered.map((row) => ({ slot: row.slot, name: row.name, score: row.roundScore })), mySlot);
+  // A round placed on something else (survival, a race’s order, the earlier 200) has none: a gap in points isn’t what
+  // separated the players.
+  const margins = placedOffScore(ordered) ? new Map<number, string>() : roundMargins(ordered.map((row) => ({ slot: row.slot, name: row.name, score: row.roundScore })), mySlot);
   const plateOf = useRoomNameplate();
   const openCard = useOpenRoomCard();
   const listRef = useScrollMore<HTMLOListElement>();

@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Recap each set with grouping and inner hits.
+**Agreed** · No summary between sets: the arrows in the target show the grouping, and the round's result gives the totals.
 
 ## Controls
 
@@ -40,7 +40,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Scoring
 
-**Agreed** · Ring scores 0–10 summed and multiplied by 1.5 for 180. Inner X gives 2 extra capped at 20. Ten X and two tens achieve 200. Set recap shows grouping, score out of 30 and X count. Practice repeats identical sets. Resolve half points consistently.
+**Agreed** · Ring scores 0–10 summed and multiplied by 1.5 for 180. Inner X gives 2 extra capped at 20. Ten X and two tens achieve 200. Practice repeats identical sets. Resolve half points consistently.
 
 ## At time or failure
 

@@ -109,8 +109,8 @@ function Offer({ status }: { status: PlusStatus }) {
         ) : null}
         {status.tester ? (
           <>
-            <Button variant="gold" size={52} block disabled={busy} onClick={() => void buy()} data-plus-test-purchase={plan}>
-              {busy ? "Starting…" : "Test purchase"}
+            <Button variant="gold" size={52} block loading={busy} onClick={() => void buy()} data-plus-test-purchase={plan}>
+              {busy ? "Starting" : "Test purchase"}
             </Button>
             <p className="plus-note" data-plus-test-note>
               A test purchase for testers: no payment is taken, and it’s marked as a test.

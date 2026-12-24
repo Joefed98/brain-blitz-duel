@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Show a collar and remaining uses. A four-layer transfer counts as one pour. Save that use for the colour obstructing two stacks later. Rivals see corked flasks only.
+**Agreed** · Give the vial a gold cap with a stud for each use. A stud goes dark once spent. On Expert the second spare's gold cap shows the one colour it takes. A four-layer transfer counts as one pour. Save that use for the colour obstructing two stacks later. Rivals see corked flasks only.
 
 ## Controls
 

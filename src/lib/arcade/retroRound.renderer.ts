@@ -2,6 +2,8 @@ import { hudInWorld, noteHud } from "./hudPlacement";
 import { RETRO_FONT, retroTextFloor, retroText } from "./retro.renderer";
 import { WORLD_END_MS, retroEndAge, retroFinishWait, retroMarquee, type RetroMarqueeStat } from "./retroFx.renderer";
 import { reducedMotion } from "./art.renderer";
+import { arcadeFxNow } from "./arcadeFx.renderer";
+import { roundEndMarqueeAge } from "@/lib/roundEnd/run";
 
 type Ctx = CanvasRenderingContext2D;
 type Chip = [label: string, value: string | number, colour?: string];
@@ -60,9 +62,10 @@ export function bank(
   stats: RetroMarqueeStat[],
   accent: string,
 ) {
+  const turn = ended ? roundEndMarqueeAge(arcadeFxNow()) : undefined;
   const age = retroEndAge(key, game + "-tally", ended, tick);
-  if (age === null) return;
-  const t = age - retroFinishWait(game, age, WORLD_END_MS);
+  if (age === null || turn === null) return;
+  const t = turn ?? age - retroFinishWait(game, age, WORLD_END_MS);
   if (t < 0) return;
   retroMarquee(c, w, h, "RUN BANKED", stats, t, { accent, noBlur: game === "snake" });
   if (win && (t > 180 || reducedMotion())) retroText(c, win, w / 2, h / 2 - 99, 13, "#FFD45A", "center");

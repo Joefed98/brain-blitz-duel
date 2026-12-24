@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Keep matching colours and shapes, directional approaches, low-fuel warnings, faster jets and the helicopter pad. Low-fuel arrivals must land within 25 seconds or divert. They count twice towards the stated goal.
+**Agreed** · Keep matching colours, directional approaches, low-fuel warnings, faster jets and the helicopter pad. Colour alone matches a plane to its runway: no shapes or marks. Helicopters are white and land on the white pad with an H. Low-fuel arrivals must land within 25 seconds or divert. They count twice towards the stated goal.
 
 ## Cut
 
