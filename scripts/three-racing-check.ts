@@ -24,7 +24,7 @@
  *     (every hold of up to three fingers over 375- and 390-px boxes, off-screen and non-finite x included) send only the
  *     stick's own event (RACING_INPUT_STICK, steps of 5), every one inside RACING_INPUT_RANGES (checkInputEvents
  *     repairs nothing); a log built from them replays on the server exactly as the sim ran it.
- *  5. The switch and loading: THREE_ENGINE_GAMES stays empty; Apex's view is a dynamic import in gate.ts; the layout,
+ *  5. The switch and loading: THREE_ENGINE_GAMES lists Apex; Apex's view is a dynamic import in gate.ts; the layout,
  *     the HUD painter, the schemes and the stage never import three.js; the stage asks for the view only on racingRev 5
  *     and 6 and the view supports only those two; the faint racing line is on Easy only.
  *
@@ -597,8 +597,8 @@ function fakeHost(): Host {
 
 // ------------------------------------------------------------------------------------------------- 5. the switch and loading
 {
-  if (THREE_ENGINE_GAMES.length === 0) pass("switch: THREE_ENGINE_GAMES is empty (Apex draws in 2D unless a device turns its 3D on)");
-  else fail(`switch: THREE_ENGINE_GAMES is ${JSON.stringify(THREE_ENGINE_GAMES)}`);
+  if (THREE_ENGINE_GAMES.includes("racing")) pass("switch: Apex's 3D is on for everyone (THREE_ENGINE_GAMES, Joe, 24 Dec 2026)");
+  else fail(`switch: THREE_ENGINE_GAMES is ${JSON.stringify(THREE_ENGINE_GAMES)}, without racing`);
   if ("racing" in THREE_VIEWS && /racing: \(\) => import\("@\/lib\/three\/games\/racing3d"\)/.test(readFileSync("src/lib/three/gate.ts", "utf8"))) pass("loading: Apex's view (with three.js) is a dynamic import from gate.ts");
   else fail("loading: gate.ts does not load Apex's view with a dynamic import");
   const light = ["src/lib/three/games/racing3dLayout.ts", "src/lib/arcade/racing3dHud.renderer.ts", "src/lib/arcade/racingSteer.ts", "src/puzzles/racingSteerLayer.tsx", "src/puzzles/racing.tsx", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/GameMenu.tsx"];
