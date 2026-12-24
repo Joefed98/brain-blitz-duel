@@ -8,6 +8,7 @@ import { COURSE_IMAGES } from "./skins/minigolfCourse";
 /** Captain Joulz on the Crazy Golf course (minigolf.renderer.ts drawCaptain). */
 const CAPTAIN_IMAGES = ["mg.captain-address", "mg.captain-back", "mg.captain-putt", "mg.captain-chipback", "mg.captain-chip"] as const;
 import { arcadeWorldOf } from "./arcadeFxGames.renderer";
+import { whenSportsSprites } from "./sportsSprites";
 import { isArtWorld, preloadArtWorld } from "./sprites.renderer";
 
 /**
@@ -30,8 +31,19 @@ export function preloadGameArt(type: string): Promise<void> {
   if (type === "vertigo") return Promise.all([art, import("./vertigoArt.renderer").then((m) => m.vertigoArtReady())]).then(() => undefined);
   // Roofbound's cave and its runner (public/action/flip), from the game's own chunk.
   if (type === "flip") return Promise.all([art, import("./flipCaveArt.renderer").then((m) => m.flipCaveArtReady())]).then(() => undefined);
+  // Sports' signed looks (December 2026): the pieces each game's picture is drawn from (public/sports/<folder>/).
+  const look = SPORTS_LOOKS[type];
+  if (look) return Promise.all([art, whenSportsSprites(look.game, look.names)]).then(() => undefined);
   return art;
 }
+
+/** By name only: a renderer imported here would join this shared chunk. */
+const SPORTS_LOOKS: Partial<Record<string, { game: string; names: readonly string[] }>> = {
+  bullseye: { game: "flightpath", names: ["field", "kit"] },
+  bintoss: { game: "swish", names: ["room", "kit"] },
+  alleyroll: { game: "ringer", names: ["cabinet", "kit"] },
+  puckrush: { game: "puckrush", names: ["table", "whole", "kit"] },
+};
 
 /** The face several games' canvas art names (gameArtFonts.css); asked for once, so it is ready before the round. */
 export const GAME_ART_MONO = "JetBrains Mono";
