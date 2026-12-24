@@ -1,14 +1,10 @@
-# Pull! (`clayshoot`): build beside its signed pictures
+# Pull! comparison
 
-Made by `bun scripts/shots/signed-compare.ts clayshoot`. Every difference, however small, or "none".
+[Review notes and remaining differences](../../../build-dec-2026/differences/clayshoot.md)
 
-The numbers are the items of [`docs/build-dec-2026/differences/clayshoot.md`](../../../build-dec-2026/differences/clayshoot.md), written out there in full.
+Each sheet shows the build at 375×667 and 390×844 with the signed art. The two finish frames show the midpoint and the end. Compare with the same paths on the [looks branch](https://github.com/Joefed98/brain-blitz-duel/tree/claude/looks-speed-a-dec24/docs/design/build-sheets-dec-2026/clayshoot) for the earlier build.
 
-| Sheet | Differences at 375x667 | Differences at 390x844 |
+| Play | Finish | Performance box |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | Items 10, 11, 12 | Items 10, 11, 12 |
-| [box-win.jpg](box-win.jpg) | Items 10, 11, 12 | Items 10, 11, 12 |
-| [finish-loss-clock.jpg](finish-loss-clock.jpg) | Items 3 to 5, 8, 9, 12 | Items 3 to 5, 8, 9, 12 |
-| [finish-win.jpg](finish-win.jpg) | Items 3 to 8, 12 | Items 3 to 8, 12 |
-| [look-easy.jpg](look-easy.jpg) | Items 1 to 4, 13 | Items 1 to 4, 13 |
-| [look-expert.jpg](look-expert.jpg) | Items 1 to 4, 13 | Items 1 to 4, 13 |
+| [Easy](look-easy.jpg) | [Win](finish-win.jpg) | [Win](box-win.jpg) |
+| [Expert](look-expert.jpg) | [Timeout](finish-loss-clock.jpg) | [Timeout](box-loss-clock.jpg) |

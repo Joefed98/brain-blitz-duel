@@ -702,7 +702,7 @@ function paintWin(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, ms: number
     [7.4, -1.6, 1.5, 4.4, 0.24],
   ] as const) {
     const g = ctx.createLinearGradient(0, foot.y, 0, wall + 22);
-    const al = a * (0.42 * rest + 0.62 * flare);
+    const al = a * (0.54 * rest + 0.92 * flare);
     g.addColorStop(0, `rgba(196,226,255,${al.toFixed(3)})`);
     g.addColorStop(0.7, `rgba(206,232,255,${(al * 0.7).toFixed(3)})`);
     g.addColorStop(1, "rgba(206,232,255,0)");
@@ -721,7 +721,7 @@ function paintWin(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, ms: number
       [40, Math.max(34, top - 15)],
       [350, Math.max(34, top - 15)],
     ] as const) {
-      glow(ctx, x, y, 118, "232,176,104", 0.62 * flare);
+      glow(ctx, x, y, 136, "232,176,104", 0.82 * flare);
       glow(ctx, x, y, 18, "255,206,120", 0.5 * flare);
       ctx.fillStyle = `rgba(255,204,118,${(0.6 * flare).toFixed(3)})`;
       for (const [len, wide, turn] of [
@@ -743,7 +743,7 @@ function paintWin(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, ms: number
     ctx.save();
     ctx.translate(W / 2, wall - 6);
     ctx.scale(1, 0.17);
-    glow(ctx, 0, 0, 260, "255,204,120", 0.6 * flare);
+    glow(ctx, 0, 0, 280, "255,204,120", 0.78 * flare);
     ctx.restore();
     // And a run of gold light that crosses the stands once, left to right, under the edge of the upper deck.
     const run = (ms - 260) / 1500;
@@ -831,7 +831,9 @@ function paintLoss(ctx: CanvasRenderingContext2D, cam: HomerunParkCam, cause: st
   }
   if (spot && cause === "catch") {
     const b = still ? 0.45 : smooth(120, 520, ms) * (1 - 0.5 * smooth(1100, 2300, ms));
-    glow(ctx, spot.x, spot.y, 46, "255,214,140", 0.85 * b);
+    // Keep the glove readable against the seats even for a deep catch.
+    glow(ctx, spot.x, spot.y, 58, "255,214,140", 0.72 * b);
+    glow(ctx, spot.x, spot.y, 12, "255,245,215", 0.82 * b);
   }
   ctx.restore();
 }
@@ -994,6 +996,8 @@ export function homerunParkPlay(state: HomerunState, cam: HomerunParkCam, now: n
   } else if (over && !justOver) pose = "pit-set";
   // He watches the ball he has just thrown go before he sets himself again.
   if (pose === "pit-set" && last && since < 44) pose = "pit-after";
+  // Hold the release in the signed contact finish, including the low slot.
+  if (justOver && hitOut && end) pose = plan.pitches[last.i]?.slot ? "pit-low" : "pit-throw";
   stand(pose, MOUND);
   out.people.sort((a, b) => a.p[2] - b.p[2]);
   if (cur && tell > 0 && !still) out.hand = { at: HANDS[cur.slot ? 1 : 0]!, rgb: KIND_RGB[cur.kind] ?? KIND_RGB[0]!, a: 0.75 * tell };

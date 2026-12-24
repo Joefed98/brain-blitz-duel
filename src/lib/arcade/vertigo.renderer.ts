@@ -17,6 +17,9 @@ import {
   VG_MOVER_LEAD, VG_MOVER_PW, VG_START, VG_TILES, VG_TILE_COLS, VG_U, vertigoGameFor, vertigoScore, VERTIGO_REV_RACE, VG_BACK, vgAfterGap, vgDealOf, vgGot,
   vgLevelAt, vgLevelOf, vgMoverX, vgNext, vgReached, vgStep, type VgCourse, type VgPiece, type VgState,
 } from "./vertigo";
+import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import { drawVertigoFinish } from "./vertigoFinish.renderer";
+import { drawVertigoStone } from "./vertigoStone.renderer";
 import { VG_HOVER, vgCamera, vgDartAt, vgLayout, vgPieceLayout, vgPt, vgStateLayout, type VgLayout } from "./vertigoView";
 import { VG_BALL, vgBallMemory, vgBallPanel, vgBallPose, vgNoteBall, type VgBallMemory } from "./vertigoBall";
 import { vgRaceRun } from "./vertigoRaceLine";
@@ -936,6 +939,9 @@ export const VERTIGO_FX: ArcadeFxSpec<VgState> = {
   misses: [{ count: (s) => (s.rev >= VERTIGO_REV_RACE ? s.falls! : s.phase === VG_FALL || s.ended === 2 ? 1 : 0), at: (s) => fallPoint(s) }],
 };
 
+/** The race: the same moments with no words over the course (the finish is its own scene, drawn outside this layer). */
+const VERTIGO_RACE_FX: ArcadeFxSpec<VgState> = { ...VERTIGO_FX, events: VERTIGO_FX.events.map((e) => ({ ...e, label: () => null })) };
+
 function fallPoint(s: VgState): { x: number; y: number } {
   const deal = vgDealOf(s);
   const L = vgLayout(deal);
@@ -964,6 +970,15 @@ export function drawVertigo(ctx: CanvasRenderingContext2D, s: VgState, size: Can
   if (view) {
     view.size = { width: size.width, height: size.height };
     vgNoteTrail(view, s);
+  }
+  // The race wears the signed look (24 Dec 2026); the first revision keeps the dusk course below.
+  if (s.rev >= VERTIGO_REV_RACE) {
+    const end = roundEndNow("vertigo");
+    if (end && s.ended) {
+      const ms = roundEndProgress(end, performance.now());
+      drawVertigoFinish(ctx, s, size, end.outcome, end.still || end.phase !== "finish" ? 1 : ms);
+    } else arcadeFx(ctx, VERTIGO_RACE_FX, s, () => drawVertigoStone(ctx, s, size, view?.ball ?? null), size);
+    return;
   }
   arcadeFx(ctx, VERTIGO_FX, s, () => {
     drawVertigoWorld(ctx, s, size, view);

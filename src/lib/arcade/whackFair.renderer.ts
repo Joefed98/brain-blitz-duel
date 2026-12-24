@@ -444,14 +444,14 @@ function drawWin(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w:
   }
   const rings = [...cast.hats].sort((a, b) => a.hole - b.hole).map((hat) => ({ ...hat, at: holes[hat.hole]! }));
   rings.forEach(({ at }, i) => {
-    burrowGlow(ctx, at.x, at.y, s, 0.24 * glow + 0.4 * peak * (p < 0.8 ? 1 : 0.6), 0);
+    burrowGlow(ctx, at.x, at.y, s, 0.24 * glow + 0.4 * peak * (1 - 0.4 * easeInOut(span(p, 0.76, 0.84))), 0);
     burrowRing(ctx, at.x, at.y, s, 0.7 + 0.3 * easeOut(span(p, 0.3 + i * 0.03, 0.6)), span(p, 0.3 + i * 0.03, 0.42) * (1 - span(p, 0.7, 0.84)));
   });
   // Two spotlights sweep in from the sides and meet the straight one on the crown.
   const tip = mid.y - (108 - 5) * s * grow, top = 27;
   const sweep = easeInOut(span(p, 0.26, 0.56)), beams = (0.1 + 0.9 * peak) * span(p, 0.24, 0.44);
   for (const side of [-1, 1]) {
-    const x = w / 2 + side * w * 0.326, aim = (mid.x - x) / Math.max(60, mid.y - 18 * s - top);
+    const x = w / 2 + side * w * 0.326, aim = (mid.x - x) / Math.max(60, tip - top);
     const at = aim * sweep + side * 0.5 * (1 - sweep);
     beam(ctx, x, top, 3.5, at - 0.2, at + 0.2, h * 0.76, "255,232,160", 0.16 * beams);
   }

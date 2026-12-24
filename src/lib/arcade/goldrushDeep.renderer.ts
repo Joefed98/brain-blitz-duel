@@ -514,7 +514,7 @@ function winFinish(ctx: Ctx, view: View, s: Goldrush2State, d: Digger, at: Place
   const thick = lit(r, lerp(near, far, clamp((t - 0.2) / 1.9)), at);
   if (thin.any) neon(ctx, thin.path, "#FFD24A", 2.4, { a: 0.75 * smooth(0.1, 0.4, t), bloom: 0.8 });
   if (thick.any) {
-    const hot = 1 - 0.35 * smooth(2, 2.7, t);
+    const hot = 1 - 0.25 * smooth(2, 2.7, t);
     neon(ctx, thick.path, GOLD, 15 * (K / 1.97) * hot, { core: "#FFF6C8", bloom: 1.1 });
   }
   if (!done) for (const [x, y] of thick.ends) starburst(ctx, x, y, 34, 0.95, "#FFC23A");
@@ -610,6 +610,11 @@ function lossFinish(ctx: Ctx, view: View, s: Goldrush2State, d: Digger, at: Plac
       c.lineTo(X, Y + Math.min(drop, y + 13 * size));
     }
   }, CYAN, 2.4 * size, { a: 0.8 * dash });
+  // A white glint travels down the guide just ahead of the falling load.
+  if (many && dash > 0 && drop > 58 * size && !arcadeReducedEffects() && !reducedMotion()) {
+    const front = Math.min(drop, 58 * size + 350 * t * t);
+    starburst(ctx, X, Y + front, 25 * size, dash, CYAN);
+  }
   for (let i = 1; i <= rows; i++) {
     const y = Y + i * N * K * 1.8;
     if (y > at.H + 20) break;
@@ -836,7 +841,11 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
       const cell = c === s.at && gem > 0 ? gem : s.grid[c]!;
       if (!gr2IsGem(cell)) continue;
       const [x, y] = at.px(c);
-      if (x > -60 && x < W + 60) glow(ctx, x, y, cell === GR2_GEM + 3 ? 62 : 38, GEM_LIGHT[cell - GR2_GEM]!, cell === GR2_GEM + 3 ? 0.62 : 0.42);
+      if (x > -60 && x < W + 60) {
+        const gold = cell === GR2_GEM + 3;
+        // Spread the colour onto the rock without bleaching the crystal facets.
+        glow(ctx, x, y, gold ? 69 : 46, GEM_LIGHT[cell - GR2_GEM]!, gold ? 0.54 : 0.36);
+      }
     }
   }
   const [hx, hy] = at.px(GR2_DEPOT);
@@ -926,7 +935,7 @@ function headlight(ctx: Ctx, x: number, y: number, d: Digger, K: number, a: numb
   for (const k of [1, 0.7, 0.4]) {
     const g = ctx.createLinearGradient(s - 14, 0, s + 110, 0);
     g.addColorStop(0, css("#FFE9B0", 0));
-    g.addColorStop(0.14, css("#FFE9B0", 0.16 * a));
+    g.addColorStop(0.14, css("#FFE9B0", 0.11 * a));
     g.addColorStop(1, css("#FFE9B0", 0));
     ctx.fillStyle = g;
     ctx.beginPath();
