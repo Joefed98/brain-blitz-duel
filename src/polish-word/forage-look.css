@@ -51,8 +51,7 @@
 .word-scene.word-scene .fg-plaque-row .fg-plaque {
   display: flex;
   width: 252px;
-  height: 50px;
-  margin-top: -1px;
+  height: 51px;
   min-height: 0;
   align-items: center;
   justify-content: center;
@@ -73,7 +72,7 @@
 .fg-plaque [data-fg-word-value] { flex: none; color: #ffdc8a; font-variant-numeric: tabular-nums; }
 .fg-plaque [data-tone="wrong"] { font-size: 19px; color: #ffb09c; }
 .fg-plaque [data-tone="banked"] { color: #9af0d2; }
-.word-scene.word-scene .fg-plaque-row .fg-plaque[data-seeds] { gap: 14px; margin-top: 0; padding-inline: 18px; background: #0c2c26 !important; border-color: rgb(110 150 110 / 0.7) !important; }
+.word-scene.word-scene .fg-plaque-row .fg-plaque[data-seeds] { gap: 14px; padding-inline: 18px; background: #0c2c26 !important; border-color: rgb(110 150 110 / 0.7) !important; }
 .fg-seed { position: relative; flex: 0 1 16px; aspect-ratio: 1; border-radius: 50%; background: #061a18; }
 .fg-seed b { position: absolute; inset: 2px; border-radius: 50%; background: #8ff5d6; box-shadow: 0 0 9px 2px rgb(110 240 205 / 0.55); }
 .fg-seed b[data-gold] { background: #ffe39a; box-shadow: 0 0 9px 2px rgb(255 205 100 / 0.6); }

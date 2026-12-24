@@ -20,7 +20,8 @@ lines are not work.
    picture has three of 82 px). Decided (24 Dec: only what the server stores).
 7. **Box opening**: the rosette opens from small to full size already carrying its leaves; the picture's first frame shows them lying
    flat before they fan out.
-8. **Header clock**: in Practice it drops to a red 0 as soon as a finish is held (`src/routes/practice.tsx`, shared).
+8. **The plaque** in play stands 1 px lower than the picture's, to keep its present clearance above the foot of the screen.
+9. **Header clock**: in Practice it drops to a red 0 as soon as a finish is held (`src/routes/practice.tsx`, shared).
 
 ## Closed by the polish (24 Dec)
 - Ground: the picture's greens from top to foot; fuller, wider-set leaf sprays, a little fainter.
