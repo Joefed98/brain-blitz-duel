@@ -695,8 +695,8 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| No shuffle | Clear the stack without a Shuffle. | Classic | Clean | line “Pairs” = 150 of 150, line “No shuffles” = 20 of 20 |  | `mahjong.no-shuffle` |
-| Tile rush | Clear a Hard stack within 25 s. | Hard | Speed | line “Speed” = 30 of 30 |  | `mahjong.tile-rush` |
+| Clean sweep | Clear every pair before time runs out. | Classic | Clean | line “Pairs” = 150 of 150, line “No shuffles” = 20 of 20 |  | `mahjong.no-shuffle` |
+| Tile rush | Clear a Hard stack within 75 s. | Hard | Speed | line “Speed” = 30 of 30 |  | `mahjong.tile-rush` |
 
 #### Minefield (`minesweeper`)
 

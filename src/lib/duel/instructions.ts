@@ -1337,7 +1337,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Tap two matching tiles", detail: "to take them away." },
         { action: "Only free tiles:", detail: "nothing on top, and open on the left or right. Tap a blocked tile to see what holds it." },
-        { action: "A bridge", detail: "holds down the tiles under it. Take the two keystones with its letter to lift it; one pair can lift more than one bridge." },
+        { action: "A bridge", detail: "holds down the tiles under it. Take the two keystones with its letter to lift it; each pair lifts one bridge." },
         { action: "Hold the second tile", detail: "of a pair to see what taking it would free. Let go and nothing is taken; tap to take the pair." },
         { action: "Undo and Reset", detail: "are free and as often as you like; the clock keeps running. There is no Shuffle, so go back if you get stuck." },
         { action: "Keystones", detail: "carry the letters of the bridges they lift, and match only each other. Once a bridge is up, the tiles under it are ordinary tiles.", helpOnly: true },

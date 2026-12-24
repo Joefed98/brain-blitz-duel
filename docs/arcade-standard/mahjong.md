@@ -11,7 +11,7 @@ Shuffle, no Overcharge, no points for a keystone; Undo and Reset are free and un
 | Speed | 40 | a clear only: full by 70 / 65 / 75 / 80 s, 0 at the buzzer |
 
 - **The bridge:** a plank across two or three tiles side by side on one layer. It holds them down until its keystone pair is
-  taken; one pair can hold more than one bridge. Keystones are two tiles whose face appears nowhere else, so they match only
+  taken; each pair lifts one bridge. Keystones are two tiles whose face appears nowhere else, so they match only
   each other. Which bridges are up is read from the tiles left (`mahjongBridgeDown`), never stored, so Undo of a keystone
   pair puts its bridges back too. Once a bridge lifts, the tiles under it are ordinary tiles.
 - **Score:** pairs off the board, so a pair undone and taken again counts once.
