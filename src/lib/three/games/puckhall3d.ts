@@ -47,6 +47,7 @@ class PuckHall implements ThreeView<PrState> {
   private readonly mirror = new StillMirror(0, { strength: 0.75, blur: 1.6, fresnel: 0.2 });
   private readonly surface: Mesh;
   private readonly glass: FloorLights;
+  private readonly screens = new Group();
   private readonly keeper = new Group();
   private readonly puck: Mesh;
   private readonly puckMats: { m: MeshPhysicalMaterial; pale: boolean }[] = [];
@@ -212,7 +213,7 @@ class PuckHall implements ThreeView<PrState> {
       scene.add(kit.halo(b(x * HW, -HL, z), b(x * HW, HL, z), 0.12, MINT, 0.85));
       scene.add(kit.halo(b(x * HW, HL, z), b(x * (GOAL.half + 0.03), HL, z), 0.1, MINT, 0.68));
     }
-    scene.add(kit.halo(b(-HW, -HL, z), b(HW, -HL, z), 0.12, MINT, 0.85));
+    scene.add(kit.halo(b(-HW, -HL, z), b(HW, -HL, z), 0.12, MINT, 0.62));
     const [gh, gy] = [GOAL.half, GOAL.y - 0.02];
     for (const [p, q] of [[b(-gh, gy, 0), b(-gh, gy, 0.2)], [b(gh, gy, 0), b(gh, gy, 0.2)], [b(-gh, gy, 0.23), b(gh, gy, 0.23)]] as const) scene.add(kit.halo(p, q, 0.12, MAGENTA, 0.7));
     const wallMap = kit.canvas(8, 256, (g) => {
@@ -232,8 +233,9 @@ class PuckHall implements ThreeView<PrState> {
       const m = kit.mesh(new PlaneGeometry(0.7, 0.44), kit.lit(map ? "#ffffff" : col));
       if (map) (m.material as MeshBasicMaterial).map = map;
       m.position.copy(b((i - 2.5) * 1.3, 4.735, 0.6));
-      scene.add(m);
+      this.screens.add(m);
     });
+    scene.add(this.screens);
   }
 
   /** One lamp for each goal the level asks for, in its chrome socket on the hood. */
@@ -403,6 +405,11 @@ class PuckHall implements ThreeView<PrState> {
     const pose = prCamPose(size.width, size.height, "stick");
     this.kit.look(cam, pose.eye);
     const key = `${size.width}x${size.height}@${ratio}`;
+    // Pull the back row forward on short phones, keeping the playing surface and touch projection fixed.
+    if (key !== this.mirrored) {
+      const compact = Math.min(1, Math.max(0, (2 - size.height / size.width) / 0.35));
+      this.screens.position.set(0, -0.18 * compact, 1.55 * compact);
+    }
     if (this.host.renderer && key !== this.mirrored) {
       this.mirrored = key;
       this.mirror.update(this.host, pose, size.width, size.height, ratio, [this.surface, ...this.moving, ...this.lampParts]);
