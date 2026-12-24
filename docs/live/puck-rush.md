@@ -13,7 +13,8 @@ Id `puckrushlive`, stamp `puckRushLiveRev 1`, from "Live" (Trial) in `docs/gamep
 - First to five goals, or ahead at 60 seconds. Level is a draw; in a decider the next goal wins, for up to a minute more.
 - The player who conceded gets the next puck. The clock runs on. An own goal counts.
 - A puck kept in one half for 7 seconds goes to the other player, so nobody can sit on a lead.
-- 40 points a goal, so five goals are 200. The match decides the winner, not the score.
+- 40 points a goal, so five goals are 200. The match decides the winner, not the score. The server stores the winner with the higher
+  of the two scores, which only matters when a player leaves while ahead (server-plan.md 2.7).
 
 Turning the match round and swapping the players gives exactly the same match, so neither end has an edge.
 
