@@ -1,13 +1,13 @@
 /**
- * arcade-standard-check's entry for `vertigo` (Vertigo, vertigoRev 2, the race, Action; docs/arcade-standard/vertigo.md). Perfect
- * runs are the reference racer's through the server's replay on dealt seeds at every level; the core is the course flown
+ * arcade-standard-check's entry for `vertigo` (Vertigo, vertigoRev 3, the race by drag from anywhere, Action; docs/arcade-standard/vertigo.md). Perfect
+ * runs are the drag and tilt players' through the server's replay on dealt seeds at every level; the core is the course flown
  * on a straight line, under 150 short of the gate and 150 at it; speed 50 for a finish, all of it at the course's target,
  * none at the buzzer. vertigoRev 1's own parts (120 / 40 / 40) are still held here for its stored rounds.
  */
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { VG_FALL, VG_LEVEL_ORDER, VG_RUN_TICKS, vertigoGameFor, vertigoStdParts, vgDeal, vgInit, type VgState } from "../../src/lib/arcade/vertigo";
-import { VERTIGO_V2_DEAL } from "../../src/lib/duel/vertigoDealV2.server";
-import { vertigoRaceProof } from "../vertigo-race-deal";
+import { VERTIGO_V3_DEAL } from "../../src/lib/duel/vertigoDealV3.server";
+import { vertigoDragProof } from "../vertigo-drag-deal";
 import type { StdEntry } from "./entry";
 
 const spec = ARCADE_STANDARD.vertigo!.spec!;
@@ -36,16 +36,18 @@ const raced = (pct: number, endTick = VG_RUN_TICKS): VgState => {
 export const entry: StdEntry = {
   type: "vertigo",
   field: "vertigoRev",
-  rev: 2,
+  rev: 3,
   parts: spec.parts,
   spec,
   liveSpec: true,
   perfect: () =>
     VG_LEVEL_ORDER.flatMap((level) =>
-      VERTIGO_V2_DEAL[level].slice(0, 3).map((seed) => {
-        const r = vertigoRaceProof(seed, level);
-        return { label: `${level} seed ${seed}'s reference race through the server's grade`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
-      }),
+      VERTIGO_V3_DEAL[level].slice(0, 3).flatMap((seed) =>
+        (["drag", "tilt"] as const).map((by) => {
+          const r = vertigoDragProof(seed, level, by);
+          return { label: `${level} seed ${seed} by ${by} through the server's grade`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+        }),
+      ),
     ),
   played: () => [{ label: "out of time at the start line", score: vertigoGameFor("normal", 2).score(raced(0)), want: 1 }],
   idle: () => [{ label: "an untouched init(12)", score: vertigoGameFor("normal", 2).score(vgInit(12, "normal", 2)) }],

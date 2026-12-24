@@ -17,13 +17,13 @@
  */
 import "../src/lib/duel/wordfallDict.server";
 import {
-  VG2, VG_BACK, VG_BOOST_TICKS, VG_CELLS_MAX, VG_DECK, VG_FALL, VG_GAP, VG_INPUT, VG_MOVER, VG_AIR, VG_RUN, VG_RUN_TICKS, VG_STD_SPEC_RACE, VERTIGO_REV, VERTIGO_REV_DEALT, vertigoGameFor,
+  VG2, VG_BACK, VG_BOOST_TICKS, VG_CELLS_MAX, VG_DECK, VG_FALL, VG_GAP, VG_INPUT, VG_MOVER, VG_AIR, VG_RUN, VG_RUN_TICKS, VG_STD_SPEC_RACE, VERTIGO_REV, VERTIGO_REV_RACE, vertigoGameFor,
   vertigoScore, vertigoStdParts, vgCheckpoint, vgCourseShare, vgDeal, vgInit, vgNext, vgRouteOf, vgSpeedAt, vgStep, type VgLevel, type VgState,
 } from "../src/lib/arcade/vertigo";
 import { vgRaceRun } from "../src/lib/arcade/vertigoRaceLine";
 import { vgCamSpec, vgDartAt, vgLayout, vgPt, vgStateLayout } from "../src/lib/arcade/vertigoView";
 import { vgSummaryCollector, vgSummaryWords } from "../src/lib/arcade/vertigoSummary";
-import { generateVertigo, pinVertigoPreRace } from "../src/lib/duel/arcade.server";
+import { generateVertigo, pinVertigoPreDrag, pinVertigoPreRace } from "../src/lib/duel/arcade.server";
 import { VERTIGO_V2_DEAL } from "../src/lib/duel/vertigoDealV2.server";
 import { decodeVertigoRun, encodeVertigoRun, replayVertigoRun } from "../src/lib/duel/vertigo";
 import { VERTIGO_TIME_MS } from "../src/lib/duel/types";
@@ -39,12 +39,13 @@ function ok(cond: boolean, label: string): void {
   checks += 1;
   if (!cond) failures.push(label);
 }
-const R2 = VERTIGO_REV_DEALT;
+const R2 = VERTIGO_REV_RACE;
 const press = (s: VgState, a = 0, b = 0, c = 0) => ({ t: s.tick + 1, k: VG_INPUT, a, b, c, d: 0 });
 const sample = (level: VgLevel, every: number) => VERTIGO_V2_DEAL[level].filter((_, i) => FULL || i % every === 0);
 
 /* 1. Rooms. */
-ok(R2 === 2, "stamp: rooms deal vertigoRev 2");
+ok(R2 === 2, "stamp: the race is vertigoRev 2");
+pinVertigoPreDrag(true);
 for (const level of ACTION_LEVELS) {
   const p = generateVertigo(level === "normal" ? undefined : level);
   ok(p.vertigoRev === 2 && VERTIGO_V2_DEAL[level].includes(p.seed), `rooms: ${level} deals vertigoRev 2 from its proved deal`);
@@ -53,6 +54,7 @@ for (const level of ACTION_LEVELS) {
 pinVertigoPreRace(true);
 ok(generateVertigo("hard").vertigoRev === VERTIGO_REV, "rooms: with vertigoPreRace pinned, vertigoRev 1 is dealt");
 pinVertigoPreRace(false);
+pinVertigoPreDrag(false);
 
 /* 2 and 3. The proved deal and the splits. */
 let highs = 0;

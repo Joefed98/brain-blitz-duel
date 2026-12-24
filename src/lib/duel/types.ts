@@ -2773,7 +2773,7 @@ export interface VertigoPuzzleData {
   type: "vertigo";
   /** The run's seed: the course's pieces, turns, weak tiles, platform timing, strips and gems (each course proved). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40; 2 = the race, 22 Dec 2026: split routes, a fall costs two seconds, Course 150, Speed 50). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40; 2 = the race, 22 Dec 2026: split routes, a fall costs two seconds, Course 150, Speed 50; 3 = the race steered by dragging anywhere on the play area, 23 Dec 2026). */
   vertigoRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's course (src/lib/arcade/vertigo.ts VG_LEVELS). */
   level?: "easy" | "hard" | "expert";

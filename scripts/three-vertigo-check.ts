@@ -7,8 +7,8 @@
  *     (the chase, the win's, the drop camera on a fall).
  *  2. Manifest: VERTIGO_3D_BOUNDS matches public/3d/vertigo/vertigo.glb (re-read here), byte count included.
  *  3. The bounds rule (CLAUDE.md rule 3): over the oracle's runs at every level, with the real view placing every piece
- *     (props shaped as the .glb's own bounds), on 375- and 390-px-wide fields: the Dart's wing tips are drawn within
- *     2 px of the sim's box (its place ± VG_DART_HW across) while it flies, its banked hull included; every gem still
+ *     (props shaped as the .glb's own bounds), on 375- and 390-px-wide fields: the ball's sides are drawn within
+ *     2 px of the sim's box (its place ± VG_DART_HW across) while it rolls, its lean included; every gem still
  *     ahead is drawn at the sim's place with its half width the sim's pickup radius (within 2 px); every sliding
  *     platform is drawn across exactly the sim's ±pw round vgMoverX at that tick (within 2 px).
  *  4. Observe only (rule 1): the oracle's runs replay with the real view drawing every third state (on a host with no
@@ -214,7 +214,7 @@ const px = (cam: CameraMatrices, a: Vec3, b: Vec3): number => {
     host.scene.traverse((o) => {
       if (!(o instanceof Mesh)) return;
       const n = names.get(o.geometry);
-      if (n === "dart") dartMesh = o;
+      if (o.name === "ball") dartMesh = o;
       if (n === "gem") gemMeshes.push(o);
     });
     // The platforms: the view's meshes built across ±pw (each carries its two lit edges), matched to their pieces below.
@@ -229,27 +229,27 @@ const px = (cam: CameraMatrices, a: Vec3, b: Vec3): number => {
       for (const size of SIZES.slice(0, 2)) {
         const cam = vgCamera(L, s, size.width, size.height);
         const d = vgDartAt(s);
-        // The Dart's wing tips (its model's ±x at the hull's back edge) against the sim's box, while it flies.
+        // The ball's sides (its widest points across the course) against the sim's box, while it rolls.
         if (s.phase === VG_RUN && !s.ended && dartMesh) {
           const m = (dartMesh as Mesh).matrixWorld;
-          const b = VERTIGO_3D_BOUNDS["dart"]!;
+          const ball = (dartMesh as Mesh).geometry.getAttribute("position");
           const LS = vgStateLayout(L, s);
           const c0 = vgScenePt(LS, d.s, d.u, d.lift);
           const c1 = vgScenePt(LS, d.s, d.u + 1, d.lift);
           const across = new Vector3(c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]).normalize();
           const centre = new Vector3(0, 0, 0).applyMatrix4(m);
           for (const sd of [-1, 1]) {
-            // The tip (the model's ±x at the wing's back edge: Blender (±0.21, −0.15, 0) is (±0.21, 0, 0.15) here), its
-            // offset across the course from the Dart's centre, against the sim's box edge.
-            const tip = new Vector3(sd * b.max[0]!, 0, 0.15).applyMatrix4(m).sub(centre).dot(across);
-            // Measured at the tip's own distance along the course (behind the centre, so nearer the camera).
-            const back = 0.15 * VG_DART_SCALE;
+            // The side: the furthest any point of the ball lies from its centre across the course, against the sim's box edge.
+            let tip = 0;
+            for (let k = 0; k < ball.count; k++) tip = sd * Math.max(sd * tip, sd * new Vector3().fromBufferAttribute(ball, k).applyMatrix4(m).sub(centre).dot(across));
+            // Measured at the ball's own centre along the course.
+            const back = 0;
             const got = vgScenePt(LS, d.s - back, d.u + tip, d.lift);
             const want = vgScenePt(LS, d.s - back, d.u + sd * cu(VG_DART_HW), d.lift);
             const dd = px(cam, got, want);
             counts.dart++;
             worst.dart = Math.max(worst.dart, dd);
-            if (dd > 2 && outside.length < 8) outside.push(`the Dart's ${sd < 0 ? "left" : "right"} tip on seed ${run.seed} (${run.level}) at tick ${s.tick}, ${size.width} px: ${dd.toFixed(2)} px off the sim's box`);
+            if (dd > 2 && outside.length < 8) outside.push(`the ball's ${sd < 0 ? "left" : "right"} side on seed ${run.seed} (${run.level}) at tick ${s.tick}, ${size.width} px: ${dd.toFixed(2)} px off the sim's box`);
           }
         }
         // Each gem still ahead: its place and its half width.
@@ -317,7 +317,7 @@ const px = (cam: CameraMatrices, a: Vec3, b: Vec3): number => {
   else if (!counts.dart || !counts.gem || !counts.platform) fail(`bounds: nothing measured (${JSON.stringify(counts)})`);
   else
     pass(
-      `bounds: over ${RUNS.length} oracle runs at every level on 375- and 390-px fields, the Dart's tips (${counts.dart.toLocaleString("en-GB")}), the gems ahead (${counts.gem.toLocaleString("en-GB")}) and the sliding platforms (${counts.platform.toLocaleString("en-GB")}) are drawn within 2 px of the sim's bounds (worst px: Dart ${worst.dart.toFixed(2)}, gem ${worst.gem.toFixed(2)}, platform ${worst.platform.toFixed(2)})`,
+      `bounds: over ${RUNS.length} oracle runs at every level on 375- and 390-px fields, the ball's sides (${counts.dart.toLocaleString("en-GB")}), the gems ahead (${counts.gem.toLocaleString("en-GB")}) and the sliding platforms (${counts.platform.toLocaleString("en-GB")}) are drawn within 2 px of the sim's bounds (worst px: ball ${worst.dart.toFixed(2)}, gem ${worst.gem.toFixed(2)}, platform ${worst.platform.toFixed(2)})`,
     );
 }
 

@@ -1,7 +1,8 @@
 # Vertigo on the arcade scoring standard
 
-Live stamp: **`vertigoRev` 2**, the race (22 Dec 2026, [below](#vertigorev-2-the-race-22-dec-2026)). `vertigoRev` 1 replays and
-scores as it always did; its rules come first.
+Live stamp: **`vertigoRev` 3**, the race steered by dragging anywhere (23 Dec 2026, [below](#vertigorev-3-drag-from-anywhere-23-dec-2026)),
+on the race's own rules ([`vertigoRev` 2](#vertigorev-2-the-race-22-dec-2026)). `vertigoRev` 1 and 2 replay and score as they
+always did; rev 1's rules come first. Since 23 Dec 2026 the hero is drawn as a ball on every stamp; "the Dart" below is the same hero.
 
 **Vertigo** (`vertigo`, `vertigoRev` 1, Dec 2026; Action) flies the Dart, a small light craft, down a course hung
 above the clouds, built to Joe's signed round-3 mockup (#752: `docs/mockups/new-games-dec-2026/vertigo.html`,
@@ -33,7 +34,7 @@ oracle `scripts/vertigo-oracle.ts`.
   draws to about 30 s at plain speed, shuffled), turns, weak tiles, platform timing, strips and gems. The course is
   drawn again (up to 40 times; 1.1 draws on average) until the oracle takes every gem and reaches the gate under the
   plain-speed time, so every deal at every level can reach 200. The oracle's finishing tick is the deal's par.
-- **Controls**: drag in the strip at the bottom to steer (the Dart moves as far as the thumb slides), tap it to hop,
+- **Controls** (`vertigoRev` 1 and 2; rev 3's are below): drag in the strip at the bottom to steer (the Dart moves as far as the thumb slides), tap it to hop,
   swipe up to boost. Computer: ← → or A D steer, Space or ↑ hop, Shift or W boost.
 - **Tilt** (phone only, Joe 22 Dec 2026; `src/lib/arcade/vertigoSteer.ts`, `scripts/vertigo-tilt-check.ts`): the phone's tilt from straight sends the same `a` (2° dead zone, full at 22°, 96 a tick, all Trial), a tap anywhere hops, a swipe up boosts, and no strip is drawn.
 
@@ -103,3 +104,27 @@ flown clean by the wide roads with no boost.
 What the page asked to be tested (`scripts/vertigo-race-check.ts`): the centre line with timed hops never reaches 200 and
 its median stays under 150; a clean short road gains at least a second on the wide one; one fall half way still leaves time
 to finish; the same course with no boost spent scores about 184 to 191, by the wide roads about 178 to 183.
+
+## vertigoRev 3: drag from anywhere (23 Dec 2026)
+
+Joe's answers of 23 Dec 2026. The sim plays rev 3 as rev 2: the input kind, the track, the speeds, the physics and the scoring
+are the same, so the same log ends the same on both. What is new is how a phone's touches become the input, and the deal.
+
+- **The reader** (`src/lib/arcade/vertigoDrag.ts`, phone only): the whole play area takes touches and no strip is drawn. The
+  thumb down longest steers, the ball moving as far as it slides at the old strip's rate. A tap by either thumb hops as it
+  lifts. A flick by either thumb (26 px up within 150 ms, more up than across) boosts as it happens; a thumb still down can
+  flick again once it has stopped going up. A third touch is ignored. Every number is Trial, together in `VG_DRAG`
+  (`src/lib/arcade/vertigoSteer.ts`, beside tilt's).
+- **Tilt and the keys** are unchanged, tilt's own tap and swipe included. A phone that gives no motion falls back to the drag
+  and says so on the play area. Rounds dealt on `vertigoRev` 1 or 2 keep the strip.
+- **The deal** (`src/lib/duel/vertigoDealV3.server.ts`, built by `scripts/vertigo-drag-deal.ts`): rev 2's 260 seeds a level, kept
+  only when the server's grade gives 200 to both of two players. The drag player's thumb moves at most 20 px a tick on a 375 px
+  phone, lifting and landing again when it runs out of screen, read by the stage's own reader; the tilt player turns the phone
+  at most 2° a tick, through tilt's own mapping. Each course can also be run clean by the wide roads with no boost. Dealt: 258
+  Easy, 259 Normal, 253 Hard, 219 Expert. A changed Trial value needs the deal built again.
+- **The ball** (`src/lib/arcade/vertigoBall.ts`, display only, on every stamp, 2D and 3D): its radius is the sim's half width
+  (0.3). It rolls about an axle square to its way of travel, by the road it covers; leans into bends; is squashed for 10 ticks as
+  it takes off and as it lands (shorter only, never wider; none with reduced motion); and its shadow stays on the deck while it
+  is in the air, with none over a gap. It reads the sim's state and writes nothing to it. The ball has no weight or momentum of
+  its own yet: that is a later stamp.
+- **Check**: `scripts/vertigo-drag-check.ts` (`--full` proves every course dealt).

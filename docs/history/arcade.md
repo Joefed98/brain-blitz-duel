@@ -1668,3 +1668,10 @@ the nine games on their live stamps were recorded on main 73e2e2bc (`scripts/fix
 play box of a 390 × 844 phone, with more open table between the slingshots and the drops and the eight objectives lit on the
 table itself (`docs/arcade-standard/pinball.md`; pin `pinballPreTall`; positions in `pinballTallTuning.ts`; proved by
 `pinball12-check`). The intro demo needs a pinRev 12 recording.
+
+**Vertigo: drag from anywhere and the ball (`vertigoRev 3`, 23 Dec 2026).** The bottom strip goes: a thumb anywhere on the play
+area steers at the strip's old rate, a tap hops, and a quick flick up (26 px in 150 ms) boosts, by the same thumb without
+lifting or by a second one (`src/lib/arcade/vertigoDrag.ts`, numbers `VG_DRAG`). The sim, input format and scoring are rev 2's;
+tilt is untouched. Rooms deal only courses with 200 proved by drag and at tilt's pace (`vertigoDealV3.server.ts`: 258 / 259 /
+253 / 219; pin `vertigoPreDrag`). On every stamp the hero is now a rolling, hopping ball (`vertigoBall.ts`, display only).
+Checked by `vertigo-drag-check`.

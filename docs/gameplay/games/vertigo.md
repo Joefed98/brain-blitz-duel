@@ -12,7 +12,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Objective
 
-**Agreed** · Race a metal ball along a suspended track in a green setting (the hero and the setting: Joe, 22 December 2026). First through the finish gate wins. Keep the 45-second limit. The skill is holding a fast line through bends and choosing when to risk the edge for a boost or a shortcut.
+**Agreed** · Race a metal ball along a suspended track in a green setting (the hero and the setting: Joe, 22 December 2026). The ball rolls forward, its rotation matching its speed, leans into bends, and hops with a squash on take-off and landing, its shadow staying on the track beneath it (Joe, 23 December 2026). First through the finish gate wins. Keep the 45-second limit. The skill is holding a fast line through bends and choosing when to risk the edge for a boost or a shortcut.
 
 ## Keep
 
@@ -34,9 +34,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · **Steering** — The Dart moves forward automatically. Drag left or right on the lower control strip to steer relative to the thumb. Tap the strip to hop and swipe up to boost. On desktop use left and right arrows or A and D, Space or up arrow to hop, and Shift or W to boost.
+**Agreed** · **Steering** — The ball rolls forward automatically. Drag left or right anywhere on the play area to steer relative to the thumb. Tap to hop and flick up to boost. A thumb still held down can flick again without lifting, and a second thumb can tap to hop or flick to boost while the first keeps steering. There is no control strip (Joe, 23 December 2026). On desktop use left and right arrows or A and D, Space or up arrow to hop, and Shift or W to boost.
 
-**Agreed** · **Tilt** (Joe, 22 December 2026) — On a phone, tilt left or right to steer, with drag kept as a choice. With tilt on, tap anywhere on the play area to hop and swipe up to boost. The control strip is not shown and the play area uses its space. The boost cells stay visible, small. The first run on a phone asks once, Tilt or Drag, and remembers the answer. The game menu and Settings change it. The angle the phone is held at when the player taps is straight. If the phone gives no motion, steering falls back to drag and says so. Tilt sends the same steering input as the drag, so no rule, score or stamp changes. Desktop is unchanged.
+**Trial** · **Drag numbers** (Joe, 23 December 2026) — The ball follows the thumb at the old strip’s rate, about 128 px from centre to edge on Normal. A boost needs a flick of 26 px up within 150 ms, more up than across. A tap is under 10 px and 260 ms. They sit together as `VG_DRAG` in `src/lib/arcade/vertigoSteer.ts`.
+
+**Agreed** · **Tilt** (Joe, 22 December 2026) — On a phone, tilt left or right to steer, with drag kept as a choice. With tilt on, tap anywhere on the play area to hop and swipe up to boost. The boost cells stay visible, small. The first run on a phone asks once, Tilt or Drag, and remembers the answer. The game menu and Settings change it. The angle the phone is held at when the player taps is straight. If the phone gives no motion, steering falls back to drag and says so. Tilt sends the same steering input as the drag, so no rule, score or stamp changes. Desktop is unchanged.
 
 **Trial** · **Tilt mapping** — Nothing inside 2° of straight, then in a straight line to full steering at 22°. A full tilt moves the steering target 96 sim units a tick, the hero’s own fastest sideways step. Level holds the line. Joe tunes these on his phone.
 
@@ -68,6 +70,10 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Open details
 
 **Trial** · **Starting physics for testing** — The development version has a 40-tick launch, a 48-tick hop and eight ticks of grace on weak tiles at 60 ticks per second. Forward speed rises 20% by the gate. Check the handling on the new routes and touch controls before final tuning.
+
+**Agreed** · **Stamp and courses** (Joe, 23 December 2026) — Drag from anywhere is `vertigoRev` 3. The recorded input, the track, the speeds and the scoring are `vertigoRev` 2’s, and rounds dealt on 1 or 2 keep the strip and their scores. A course is dealt only if 200 is proved on it through the server replay both by drag and at tilt’s steering pace: 258 courses on Easy, 259 on Normal, 253 on Hard and 219 on Expert.
+
+**Agreed** · **Later stamp** (Joe, 23 December 2026) — The ball’s weight and momentum are not built. They wait until Joe has played this version.
 
 **Agreed** · **Open for testing** — Compare progress at equivalent points between each split and rejoin so the longer road cannot inflate a racer’s position. Set the exact progress and speed curves, checkpoint spacing, first recovery point, whether recovery resets active boost or stored cells, and how to stop a recovered player earning the same strip twice. Decide how to treat falls in progress at expiry, equal progress, simultaneous gate crossings and contact with the gate on the final tick.
 

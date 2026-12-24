@@ -13,11 +13,12 @@ import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPlaque.renderer";
 import { reducedMotion } from "./art.renderer";
 import {
-  VG_BOOST_TICKS, VG_CELL_TICKS, VG_DART_HW, VG_GEM_R, VG_FALL, VG_FINISH, VG_GAP, VG_GLASS, VG_LAUNCH, VG_LAUNCH_TICKS, VG_MOVER,
+  VG_BOOST_TICKS, VG_CELL_TICKS, VG_GEM_R, VG_FALL, VG_FINISH, VG_GAP, VG_GLASS, VG_LAUNCH, VG_LAUNCH_TICKS, VG_MOVER,
   VG_MOVER_LEAD, VG_MOVER_PW, VG_START, VG_TILES, VG_TILE_COLS, VG_U, vertigoGameFor, vertigoScore, VERTIGO_REV_RACE, VG_BACK, vgAfterGap, vgDealOf, vgGot,
   vgLevelAt, vgLevelOf, vgMoverX, vgNext, vgReached, vgStep, type VgCourse, type VgPiece, type VgState,
 } from "./vertigo";
-import { VG_BANK_MAX, VG_HOVER, vgCamera, vgDartAt, vgHeading, vgLayout, vgPieceLayout, vgPt, vgStateLayout, type VgLayout } from "./vertigoView";
+import { VG_HOVER, vgCamera, vgDartAt, vgLayout, vgPieceLayout, vgPt, vgStateLayout, type VgLayout } from "./vertigoView";
+import { VG_BALL, vgBallMemory, vgBallPanel, vgBallPose, vgNoteBall, type VgBallMemory } from "./vertigoBall";
 import { vgRaceRun } from "./vertigoRaceLine";
 import type { CameraMatrices } from "@/lib/three/projection";
 
@@ -31,10 +32,13 @@ const FONT = "'Archivo', system-ui, sans-serif";
 const GOLD = "#FFD98A";
 const GOLD_HOT = "#FFE9B8";
 const CYAN = "#3FD8FF";
-const CYAN_SOFT = "#8AF0FF";
 const AMBER = "#FFB547";
 const RED = "#FF5A6E";
 const INK = "#F3F1EC";
+/** The ball: steel, its panels light and dark so its roll shows, and the hubs' rings. */
+export const BALL_LIGHT = "#DDE5F6";
+export const BALL_DARK = "#2F62A8";
+export const BALL_RING = "#10182E";
 const LEVEL_LABEL = ["Easy", "Normal", "Hard", "Expert"] as const;
 
 /** The sky's gradient (the mockup's ramp in display colours): top of the sky down through the horizon's band. */
@@ -50,19 +54,28 @@ const SKY = [
 /** The warm haze everything fades into with distance (aerial perspective). */
 const HAZE = [243, 148, 122] as const;
 
-/** The deck's size (course units): its slab's depth, the edge strip's width; the Dart's drawn shape is sized from the sim's box. */
+/** The deck's size (course units): its slab's depth, the edge strip's width. */
 const DECK_TH = 0.3;
-const DART_SCALE = VG_DART_HW / VG_U / 0.21;
 
 export interface VgView {
   /** The canvas size last drawn (CSS px). */
   size: CanvasSize;
   /** Display memory: the Dart's recent places (trail), keyed by tick. */
   trail: { t: number; s: number; u: number; lift: number; boost: boolean; route?: number }[];
+  /** Display memory: the ball's way of travel and its last landing (vertigoBall.ts). */
+  ball: VgBallMemory;
+}
+
+/** The ball's memory for a picture drawn with no view (a reveal, a replay): one a canvas. */
+const balls = new WeakMap<CanvasRenderingContext2D, VgBallMemory>();
+function ballOn(ctx: CanvasRenderingContext2D): VgBallMemory {
+  let m = balls.get(ctx);
+  if (!m) balls.set(ctx, (m = vgBallMemory()));
+  return m;
 }
 
 export function vgNewView(): VgView {
-  return { size: { width: 390, height: 730 }, trail: [] };
+  return { size: { width: 390, height: 730 }, trail: [], ball: vgBallMemory() };
 }
 
 /** The live stage's view (display only), so the 3D view's overlay shows the same trail as the 2D renderer. */
@@ -85,7 +98,10 @@ interface Pt {
 
 /** A course point → screen px, or null behind the camera. */
 function P(cam: CameraMatrices, L: VgLayout, s: number, u: number, lift = 0): Pt | null {
-  const w = vgPt(L, s, u, lift);
+  return screenOf(cam, vgPt(L, s, u, lift));
+}
+/** A world point (vgPt's frame) → screen px, or null behind the camera. */
+function screenOf(cam: CameraMatrices, w: readonly [number, number, number]): Pt | null {
   const sx = w[0];
   const sy = w[2];
   const sz = -w[1];
@@ -554,17 +570,10 @@ function drawGems(ctx: CanvasRenderingContext2D, cam: CameraMatrices, L: VgLayou
   }
 }
 
-/** The Dart's hull points (its own frame: x across, y ahead, z up; ×DART_SCALE), from the mockup's mesh. */
-const HULL: readonly (readonly [number, number, number])[] = [
-  [0, 0.26, 0.015], [0, 0, 0.085], [0, -0.15, 0.06], [-0.21, -0.15, 0], [0.21, -0.15, 0], [0, 0, -0.045], [0, -0.14, -0.025], [-0.08, 0.04, 0.03], [0.08, 0.04, 0.03],
-];
-const HULL_TOP: readonly (readonly number[])[] = [[0, 7, 1], [7, 3, 1], [1, 3, 2], [0, 1, 8], [8, 1, 4], [1, 2, 4]];
-
-/** The Dart and its trail, at its sim place (its bank from the steering). */
-function drawDart(ctx: CanvasRenderingContext2D, cam: CameraMatrices, main: VgLayout, st: VgState, view: VgView | null): void {
+/** The ball's trail, its shadow on the deck, and the ball as it has rolled (vertigoBall.ts). */
+function drawBall(ctx: CanvasRenderingContext2D, cam: CameraMatrices, main: VgLayout, st: VgState, view: VgView | null): void {
   const L = vgStateLayout(main, st);
   const d = vgDartAt(st);
-  const falling = st.phase === VG_FALL;
   const boost = st.boost > 0;
   // The trail: the view's memory of recent places, or a straight run behind when there is none.
   const pts: { s: number; u: number; lift: number; route?: number | undefined }[] = [];
@@ -588,93 +597,87 @@ function drawDart(ctx: CanvasRenderingContext2D, cam: CameraMatrices, main: VgLa
     }
     ctx.restore();
   }
-  // The hull: its frame from the heading and the steering's bank.
-  const L0 = vgPt(L, d.s, d.u, d.lift);
-  // The course's own heading at the Dart (no yaw: its wing tips stay on the sim's box across the course).
-  const th = vgHeading(L, d.s);
-  const fx = Math.sin(th);
-  const fy = Math.cos(th);
-  const rx = fy;
-  const ry = -fx;
-  const bank = falling ? 1.9 + (st.tick - st.fallTick) * 0.08 : Math.max(-VG_BANK_MAX, Math.min(VG_BANK_MAX, ((st.tu - st.u) / VG_U) * 0.9));
-  const cb = Math.cos(bank);
-  const sb = Math.sin(bank);
-  const toScreen = (v: readonly [number, number, number]): Pt | null => {
-    const x = v[0] * DART_SCALE;
-    const y = v[1] * DART_SCALE;
-    const z = v[2] * DART_SCALE;
-    const xr = x * cb - z * sb;
-    const zr = x * sb + z * cb;
-    const w: [number, number, number] = [L0[0] + rx * xr + fx * y, L0[1] + ry * xr + fy * y, L0[2] + zr];
-    const v3 = cam.view;
-    const sx = w[0];
-    const sy = w[2];
-    const sz = -w[1];
-    const zc = v3[2]! * sx + v3[6]! * sy + v3[10]! * sz + v3[14]!;
-    if (zc > -0.06) return null;
-    const m = cam.viewProj;
-    const X = m[0]! * sx + m[4]! * sy + m[8]! * sz + m[12]!;
-    const Y = m[1]! * sx + m[5]! * sy + m[9]! * sz + m[13]!;
-    const W = m[3]! * sx + m[7]! * sy + m[11]! * sz + m[15]!;
-    return { x: ((X / W + 1) / 2) * cam.width, y: ((1 - Y / W) / 2) * cam.height, d: -zc };
+  const mem2 = view?.ball ?? ballOn(ctx);
+  vgNoteBall(mem2, main, st);
+  const pose = vgBallPose(main, st, mem2, reducedMotion());
+  const r = VG_BALL.r;
+  // The shadow stays on the deck, smaller and fainter the higher the ball is.
+  if (pose.shadow !== null) {
+    const k = Math.min(1, pose.height / 0.8);
+    const w = r * (0.96 - 0.3 * k);
+    const ring = Array.from({ length: 24 }, (_, i) => P(cam, L, d.s + w * Math.sin((i / 24) * Math.PI * 2), d.u + w * Math.cos((i / 24) * Math.PI * 2), pose.shadow! + 0.006));
+    ctx.fillStyle = `rgba(4,3,16,${(0.62 - 0.27 * k).toFixed(3)})`;
+    if (poly(ctx, ring)) ctx.fill();
+  }
+  // A point of the ball: out from its centre along its own axes, squashed along the world's up.
+  const at = (x: number, y: number, z: number): [number, number, number] => {
+    const { axle: a, ahead: f, up: u, centre: c, squash } = pose;
+    return [c[0] + r * (a[0] * x + f[0] * y + u[0] * z), c[1] + r * (a[1] * x + f[1] * y + u[1] * z), c[2] + r * squash * (a[2] * x + f[2] * y + u[2] * z)];
   };
-  const hp = HULL.map(toScreen);
-  if (hp.some((q) => !q)) return;
-  // Its glow on the deck.
-  if (!falling) {
-    const g = P(cam, L, d.s, d.u, 0.004);
-    if (g) {
-      const r = (0.45 * cam.height) / 1.4 / g.d;
-      const gr = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, r);
-      gr.addColorStop(0, boost ? "rgba(255,170,80,0.45)" : "rgba(90,220,255,0.4)");
-      gr.addColorStop(1, "rgba(90,220,255,0)");
-      ctx.fillStyle = gr;
-      ctx.beginPath();
-      ctx.ellipse(g.x, g.y, r, r * 0.45, 0, 0, Math.PI * 2);
-      ctx.fill();
+  const c0 = screenOf(cam, pose.centre);
+  if (!c0) return;
+  // Its outline: the circle square to the line of sight (cos: how far round the near side the eye sees).
+  const v = cam.view;
+  const from = [0, 1, 2].map((k) => -(v[4 * k]! * v[12]! + v[4 * k + 1]! * v[13]! + v[4 * k + 2]! * v[14]!));
+  const eye = [from[0]! - pose.centre[0], -from[2]! - pose.centre[1], (from[1]! - pose.centre[2]) / pose.squash];
+  const far = Math.hypot(eye[0]!, eye[1]!, eye[2]!);
+  const e = eye.map((v) => v / far);
+  const rim = r / far;
+  const flat = Math.hypot(e[0]!, e[1]!) || 1;
+  const side = [e[1]! / flat, -e[0]! / flat, 0];
+  const over = [side[1]! * e[2]!, -side[0]! * e[2]!, side[0]! * e[1]! - side[1]! * e[0]!];
+  const wide = Math.sqrt(1 - rim * rim);
+  const outline: (Pt | null)[] = [];
+  for (let k = 0; k < 40; k++) {
+    const t = (k / 40) * Math.PI * 2;
+    const q = [0, 1, 2].map((i) => e[i]! * rim + wide * (side[i]! * Math.cos(t) + over[i]! * Math.sin(t)));
+    outline.push(screenOf(cam, [pose.centre[0] + r * q[0]!, pose.centre[1] + r * q[1]!, pose.centre[2] + r * pose.squash * q[2]!]));
+  }
+  if (!poly(ctx, outline)) return;
+  const px = Math.max(...outline.map((q) => q!.x)) - c0.x;
+  ctx.save();
+  ctx.fillStyle = BALL_LIGHT;
+  ctx.fill();
+  ctx.clip();
+  // Its panels, pole to pole about the axle, and the hubs' rings: the small faces the eye can see.
+  const seen = (x: number, y: number, z: number) =>
+    (pose.axle[0] * x + pose.ahead[0] * y + pose.up[0] * z) * e[0]! + (pose.axle[1] * x + pose.ahead[1] * y + pose.up[1] * z) * e[1]! + (pose.axle[2] * x + pose.ahead[2] * y + pose.up[2] * z) * e[2]!;
+  const T = 24;
+  const A = 12;
+  const pt = (i: number, j: number): [number, number, number] => {
+    const along = Math.cos((i / A) * Math.PI);
+    const w = Math.sin((i / A) * Math.PI);
+    const turn = (j / T) * Math.PI * 2;
+    return [along, w * Math.cos(turn), w * Math.sin(turn)];
+  };
+  for (let i = 0; i < A; i++) {
+    for (let j = 0; j < T; j++) {
+      const hub = i === 1 || i === A - 2;
+      if (!hub && vgBallPanel(0, ((j + 0.5) / T) * Math.PI * 2) === 0) continue;
+      const q = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)];
+      if (Math.max(...q.map((v) => seen(...v))) < rim) continue;
+      ctx.fillStyle = ctx.strokeStyle = hub ? BALL_RING : BALL_DARK;
+      ctx.lineWidth = 0.8;
+      if (poly(ctx, q.map((v) => screenOf(cam, at(...v))))) {
+        ctx.fill();
+        ctx.stroke();
+      }
     }
   }
-  const shades = ["#DDE5F6", "#B8C3DE", "#9AA6C6", "#E8EEFA", "#C2CCE4", "#A7B2D0"];
-  HULL_TOP.forEach((f, k) => {
-    ctx.fillStyle = shades[k]!;
-    if (poly(ctx, f.map((j) => hp[j]!))) ctx.fill();
-  });
-  // The gold leading edges, the canopy and the cyan engine (amber flame when boosting).
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = Math.max(1, hp[1]!.y - hp[0]!.y > 0 ? 2 : 2);
-  seg(ctx, hp[0]!, hp[3]!);
-  seg(ctx, hp[0]!, hp[4]!);
-  const can = toScreen([0, 0.05, 0.075]);
-  const eng = toScreen([0, -0.155, 0.02]);
-  const flame = toScreen([0, -0.45, 0.02]);
-  if (can) {
-    ctx.fillStyle = "#0A1A33";
-    ctx.beginPath();
-    ctx.ellipse(can.x, can.y, Math.max(2, (hp[4]!.x - hp[3]!.x) * 0.12), Math.max(2, (hp[4]!.x - hp[3]!.x) * 0.08), 0, 0, Math.PI * 2);
-    ctx.fill();
+  // Round: lit from up and to the right, dark at its foot; an amber rim while a boost burns.
+  const g = ctx.createRadialGradient(c0.x + px * 0.32, c0.y - px * 0.42 * pose.squash, px * 0.05, c0.x, c0.y, px * 1.08);
+  g.addColorStop(0, "rgba(255,255,255,0.75)");
+  g.addColorStop(0.28, "rgba(255,255,255,0.12)");
+  g.addColorStop(0.7, "rgba(6,8,30,0.12)");
+  g.addColorStop(1, "rgba(6,8,30,0.62)");
+  ctx.fillStyle = g;
+  ctx.fillRect(c0.x - px * 1.5, c0.y - px * 1.5, px * 3, px * 3);
+  if (boost && poly(ctx, outline)) {
+    ctx.strokeStyle = AMBER;
+    ctx.lineWidth = Math.max(3, px * 0.14);
+    ctx.stroke();
   }
-  if (eng) {
-    const r = Math.max(2, Math.abs(hp[4]!.x - hp[3]!.x) * 0.09);
-    if (boost && flame) {
-      const fg = ctx.createLinearGradient(eng.x, eng.y, flame.x, flame.y);
-      fg.addColorStop(0, "rgba(255,220,150,1)");
-      fg.addColorStop(1, "rgba(255,90,20,0)");
-      ctx.strokeStyle = fg;
-      ctx.lineWidth = r * 2;
-      ctx.lineCap = "round";
-      seg(ctx, eng, flame);
-    }
-    ctx.fillStyle = boost ? "#FFD08A" : CYAN_SOFT;
-    ctx.beginPath();
-    ctx.arc(eng.x, eng.y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  for (const j of [3, 4]) {
-    ctx.fillStyle = CYAN_SOFT;
-    ctx.beginPath();
-    ctx.arc(hp[j]!.x, hp[j]!.y, Math.max(1.5, Math.abs(hp[4]!.x - hp[3]!.x) * 0.035), 0, Math.PI * 2);
-    ctx.fill();
-  }
+  ctx.restore();
 }
 
 /** The fireworks over the gate on the win (display only; from the end tick; the 3D view draws them in its overlay). */
@@ -732,7 +735,7 @@ export function drawVertigoCourse(ctx: CanvasRenderingContext2D, cam: CameraMatr
     drawPiece(ctx, cam, L, s, i, from, to);
   }
   drawGems(ctx, cam, L, s, d.s - 0.2, to);
-  drawDart(ctx, cam, L, s, view);
+  drawBall(ctx, cam, L, s, view);
   drawFireworks(ctx, cam, L, s);
 }
 
@@ -859,11 +862,11 @@ export function drawVertigoOverlay(ctx: CanvasRenderingContext2D, s: VgState, si
     }
     ctx.restore();
   }
-  // Juice above the Dart: a gem, a cell, a boost, a hop, the launch.
+  // Juice above the ball: a gem, a cell, a boost, a hop, the launch.
   const dp = vgDartAt(s);
   const dart = P(cam, vgStateLayout(L, s), dp.s, dp.u, dp.lift);
   const jx = dart ? Math.max(110, Math.min(W - 110, dart.x)) : W / 2;
-  const jy = dart ? dart.y - 56 : H * 0.5;
+  const jy = dart ? dart.y - 96 : H * 0.5;
   if (!s.ended && s.phase !== VG_FALL) {
     const ga = s.tick - s.gemTick;
     if (ga < 36) juice(ctx, "+1 gem", jx - 40, jy - ga * 0.5, "#7FE9FF", 17, 1 - ga / 36);
@@ -881,7 +884,7 @@ export function drawVertigoOverlay(ctx: CanvasRenderingContext2D, s: VgState, si
     const high = nx.length > 1 ? nx.findIndex((j) => deal.routes![deal.pieces[j]!.route! - 1]!.kind === "high") : -1;
     if (high >= 0 && s.phase !== VG_FALL) juice(ctx, `High bridge ${high ? "right" : "left"}: boost, then hop`, W / 2, H * 0.25, INK, 16);
   }
-  if (s.phase === VG_LAUNCH && view) juice(ctx, "It flies itself: you steer, hop, boost", W / 2, H * 0.2, INK, 15);
+  if (s.phase === VG_LAUNCH && view) juice(ctx, "It rolls itself: you steer, hop, boost", W / 2, H * 0.2, INK, 15);
   // The pills at the top of the field: the level and gems; the boost cells.
   const gemsColour = s.ended === 1 ? "#5BE37D" : s.ended === 2 ? RED : INK;
   const lw = pill(ctx, 12, 12, "", LEVEL_LABEL[s.lv] ?? "Normal", INK);

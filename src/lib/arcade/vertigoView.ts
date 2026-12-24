@@ -243,14 +243,7 @@ export function vgBendAt(L: VgLayout, s: number): number {
   return 0;
 }
 
-/**
- * The Dart's bank into its steering (radians, display only), held small so its banked span stays within 2 px of the sim's
- * box (VG_DART_HW) at the chase camera's distance: at the wing tips (0.2 units behind the Dart's centre, about 1.8
- * from the camera on a 390-px field) 0.3 × (1 − cos 0.2) units is under 1.8 px.
- */
-export const VG_BANK_MAX = 0.2;
-
-/** The Dart's hover above the deck (course units) and its drawn size: its half span is the sim's box (vertigo.ts VG_DART_HW). */
+/** The height the camera, the trail and the gems ride at above the deck (course units); the ball itself sits on the deck (vertigoBall.ts). */
 export const VG_HOVER = 0.16;
 
 /** Where the Dart is drawn (course units): distance, across, lift (hover + hop, or its fall). */
