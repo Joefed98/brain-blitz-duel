@@ -13,7 +13,7 @@ import {
   snakeBoardXOf, snakeColsOf, snakeWorldWOf, snakeV9Bonus, snakeCoreStars, SNAKE_GOLD_LIFE, snakeRockBig, snakeRockShape, snakeRockSpan, SNAKE_STD_COMBO_TICKS, snakeStunned,
 } from "./snake";
 import { isSnakeLoops } from "./snakeLoops";
-import { drawLoopBoard, drawLoopMoments, drawLoopTail, loopHud } from "./snakeLoops.renderer";
+import { drawMeteorLoops } from "./meteorLoops.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
@@ -773,7 +773,8 @@ function drawBorder(ctx: CanvasRenderingContext2D, rows: number, cols: number = 
  *    (drawBorder), so nothing on the bottom edge changes but the game's own content.
  */
 function draw(ctx: CanvasRenderingContext2D, state: SnakeState, size: CanvasSize): void {
-  if(state.oc||isSnakeLoops(state))return portrait(ctx,size,468,h=>arcadeFx(ctx,{...snakeFxFor(state),height:h},state,()=>drawOrbit(ctx,state,h,size.width/468)));
+  if (isSnakeLoops(state)) return drawMeteorLoops(ctx, state, size);
+  if(state.oc)return portrait(ctx,size,468,h=>arcadeFx(ctx,{...snakeFxFor(state),height:h},state,()=>drawOrbit(ctx,state,h,size.width/468)));
   const rows = snakeRowsOf(state);
   const worldH = snakeWorldHFor(rows);
   const worldW = snakeWorldWOf(state);
@@ -966,8 +967,7 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number, 
   const { dy, r } = meteorView(H);
   const t = reducedMotion() ? 0 : retroClock();
   const point = (cell: number) => ({ x: M + (snakeCol(cell, COLS) + 0.5) * cs, y: TOP + (snakeRow(cell, COLS) + 0.5) * dy });
-  const loops = isSnakeLoops(state) ? state : null;
-  const end = state.dead || state.tick >= SNAKE_RUN_TICKS || Boolean(loops?.lp.done);
+  const end = state.dead || state.tick >= SNAKE_RUN_TICKS;
   const k = finishProgress(ctx, "snake", state.tick, end) ?? 0;
   // layer 1: today's purple-to-teal field, lit (a brighter violet bloom top left, teal glow at the foot)
   const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -1068,8 +1068,7 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number, 
     ctx.stroke();
     ctx.restore();
   }
-  if (loops) drawLoopBoard(ctx, loops, { point, dy, r, scale });
-  else state.warps?.forEach((cell, i) => orbit(cell, WARP_COLOURS[i % WARP_COLOURS.length]!, r - 1.5, 1, true));
+  state.warps?.forEach((cell, i) => orbit(cell, WARP_COLOURS[i % WARP_COLOURS.length]!, r - 1.5, 1, true));
   function star(cell: number, gold: boolean) {
     const { x, y } = point(cell);
     const color = gold ? "#FFB400" : "#59F8FF";
@@ -1093,15 +1092,12 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number, 
     ctx.strokeStyle = color;
     ctx.stroke();
     ctx.restore();
-    if (gold && !loops) {
+    if (gold) {
       orbit(cell, color, r + 6, Math.min(1, ((state.goldEnd ?? 0) - state.tick) / (state.goldLife ?? SNAKE_GOLD_LIFE)));
       retroText(ctx, "×2", x > W / 2 ? x - 32 : x + 32, y + 4, 11, GOLD, "center");
     }
   }
-  // snakeRev 18: five single stars and a group round its gold star, which waits (no timer, no double).
-  if (loops) for (const cell of [...loops.lp.singles, ...loops.lp.group]) star(cell, false);
-  else if (state.pellet >= 0) star(state.pellet, false);
-  if (loops && loops.lp.gold >= 0) star(loops.lp.gold, true);
+  if (state.pellet >= 0) star(state.pellet, false);
   if ((state.gold ?? -1) >= 0) star(state.gold!, true);
   // Adapt the gallery crater shader to the actual one, two and four cell rocks.
   for (const cell of state.rocks ?? []) {
@@ -1151,10 +1147,8 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number, 
       ctx.fillRect(head.x + d.x * (distance - i) - 4, head.y + d.y * (distance - i) - 4, 8, 8);
     }
   }
-  // snakeRev 18: the bright section and the dangerous tail are drawn as two different things; only the head is shared.
-  if (loops && !state.dead) drawLoopTail(ctx, loops, { point, dy, r, scale }, Math.max(0, 1 - 2 * k));
   ctx.save();
-  for (let i = loops && !state.dead ? 0 : state.body.length - 1; i >= 0; i--) {
+  for (let i = state.body.length - 1; i >= 0; i--) {
     const f = i / Math.max(1, state.body.length - 1),
       p = point(state.body[i]!);
     const colour = spectrum[Math.round(f * 10)]!;
@@ -1179,13 +1173,6 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number, 
   }
   ctx.restore();
   if (end && !state.dead) nova(ctx, W, H, head.x, head.y, k);
-  if (loops) {
-    drawLoopMoments(ctx, loops, { point, dy, r, scale });
-    snakeEffects(ctx, state, head);
-    drawPops(ctx, ctx, W);
-    loopHud(ctx, loops, W, H, end);
-    return;
-  }
   const memo = memory(ctx, state, t, point);
   if (t - memo.eatAt < 150) pool(ctx, head.x, head.y, 32, "#FFD96680");
   snakeEffects(ctx, state, head);

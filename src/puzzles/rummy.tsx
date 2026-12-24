@@ -38,6 +38,13 @@ import {
   rummyNewView,
   type RummyHit,
 } from "@/lib/arcade/cards/rummy.renderer";
+import { RUMMY_FINISH_MS, rummySignedHit } from "@/lib/arcade/cards/rummySigned.renderer";
+import { drawBaize, drawSignedCard, SIGNED_BG, SIGNED_H, SIGNED_W, signedHalo } from "@/lib/arcade/cards/signedDeck.renderer";
+import { CARD_FONT } from "@/lib/arcade/cards/cards.renderer";
+import { signedFill } from "@/lib/arcade/cards/signedFill.renderer";
+import { RummyBox } from "@/components/puzzles/cards/RummyBox";
+import { rummyBoxLine } from "@/components/puzzles/cards/boxLines";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { CARD_FACE_ASPECT } from "@/lib/arcade/cards/cardFace.renderer";
 import { drawRealCard, drawTableFelt, preloadRealArt } from "@/lib/arcade/cards/realArt.renderer";
@@ -93,12 +100,15 @@ function RummyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   }, [level, view, rev]);
   const encodeRun = useMemo(() => encodeRummyRunAt(level, rev), [level, rev]);
 
+  // rummyRev 2 is the signed table (24 Dec 2026): it fills the play space.
+  const signed = rev !== null && rev >= RUMMY_REV_PAR;
+
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const state = latest.current;
     if (!state) return null;
     // The table is drawn at the slot's own shape (414 wide, view.h tall); the stage maps taps to the 414 × 772 world.
     const h = view.h ?? RUMMY_WORLD_H;
-    const hit = rummyHit(state, x, (y * h) / RUMMY_WORLD_H, h);
+    const hit = signed ? rummySignedHit(state, x, (y * h) / SIGNED_H, h) : rummyHit(state, x, (y * h) / RUMMY_WORLD_H, h);
     if (kind === "down") {
       view.pressed = hit;
       return null;
@@ -110,6 +120,7 @@ function RummyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     const held = view.pressed;
     view.pressed = null;
     if (!held || !sameHit(held, hit)) return null;
+    view.last = held;
     if (held.kind === "stock") return { k: RUMMY_INPUT_DRAW, a: RUMMY_FROM_STOCK, b: 0, c: 0 };
     if (held.kind === "discard") return { k: RUMMY_INPUT_DRAW, a: RUMMY_FROM_DISCARD, b: 0, c: 0 };
     return { k: RUMMY_INPUT_DISCARD, a: held.card, b: 0, c: 0 };
@@ -119,19 +130,20 @@ function RummyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     <ArcadeCanvasStage
       diagKey="rummy"
       label={`${RUMMY_NAME}: tap the stock or the discard pile to draw, then tap a card in your hand to discard it`}
-      background={RUMMY_BG}
+      background={signed ? SIGNED_BG : RUMMY_BG}
       fitWorld
       // The felt fills the play space edge to edge, down to the controls (Joe, 18 Dec 2026): drawn at the slot's shape.
-      fillSlot
+      fillSlot={!signed}
+      portraitFill={signed}
       renderAtCanvasSize
-      scene={tableFill}
+      scene={signed ? signedFill : tableFill}
       seed={deal?.seed ?? 0}
       enabled={deal !== null}
       locked={locked}
-      worldW={RUMMY_WORLD_W}
-      worldH={RUMMY_WORLD_H}
+      worldW={signed ? SIGNED_W : RUMMY_WORLD_W}
+      worldH={signed ? SIGNED_H : RUMMY_WORLD_H}
       game={game}
-      endHoldMs={rummyEndHoldMs}
+      endHoldMs={(state: RummyState) => (signed ? (state.ended === RUMMY_OUT ? RUMMY_FINISH_MS.win : state.ended ? RUMMY_FINISH_MS.loss : 0) : rummyEndHoldMs(state))}
       sounds={rummySounds}
       checkpoint={rummyCheckpoint}
       interval={RUMMY_CHECKPOINT_INTERVAL}
@@ -160,8 +172,8 @@ function RummyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
 function RummyIntroExample() {
   return (
     <CardStill
-      width={RUMMY_WORLD_W}
-      height={RUMMY_WORLD_H}
+      width={SIGNED_W}
+      height={SIGNED_H}
       draw={(ctx, size) => drawRummy(ctx, rummyGameAt(null, RUMMY_REV_PAR).init(0), size)}
       caption="Draw a card, discard a card; go out when all seven sit in sets and runs."
     />
@@ -214,7 +226,8 @@ function useBoxWidth(): [React.RefObject<HTMLDivElement | null>, number] {
 }
 
 const GOLD = "#F2D27A";
-const PIC_FONT = "var(--jz-font, system-ui)";
+/** A canvas reads no CSS variable: the family by name. */
+const PIC_FONT = CARD_FONT;
 
 /** The final table's spreads, mats and loose cards side by side, wide (the layout drawFinalTable uses). */
 function finalTableWidth(cw: number, melds: number[][], loose: number[]): number {
@@ -223,13 +236,23 @@ function finalTableWidth(cw: number, melds: number[][], loose: number[]): number
   return melds.reduce((a, m) => a + meldW(m) + 16, melds.length ? -16 : 0) + looseW + 10;
 }
 
+/** The deck a picture is drawn with: the signed one (rummyRev 2, 24 Dec 2026) or the one its round was played with. */
+const cardPainter =
+  (signed: boolean) =>
+  (ctx: CanvasRenderingContext2D, card: number, x: number, y: number, w: number, h: number, dim = 0): void =>
+    signed ? drawSignedCard(ctx, card, x, y, w, h, { dim, index: 0.26 }) : drawRealCard(ctx, card, x, y, w, h, { dim });
+
 /** The final table on a small felt: the melds as tagged spreads, the cards left over dimmed with their points. */
-function drawFinalTable(ctx: CanvasRenderingContext2D, w: number, h: number, cw: number, melds: number[][], loose: number[]): void {
+function drawFinalTable(ctx: CanvasRenderingContext2D, w: number, h: number, cw: number, melds: number[][], loose: number[], signed: boolean): void {
   // The table's own felt and rail, its stats band lifted off the top.
-  ctx.save();
-  ctx.translate(0, -34);
-  drawTableFelt(ctx, w, h + 34, h + 34 - 4);
-  ctx.restore();
+  if (signed) drawBaize(ctx, w, h);
+  else {
+    ctx.save();
+    ctx.translate(0, -34);
+    drawTableFelt(ctx, w, h + 34, h + 34 - 4);
+    ctx.restore();
+  }
+  const paint = cardPainter(signed);
   const ch = Math.round(cw / CARD_FACE_ASPECT);
   const step = cw * 0.5;
   const matMin = 102;
@@ -242,24 +265,27 @@ function drawFinalTable(ctx: CanvasRenderingContext2D, w: number, h: number, cw:
   for (const m of melds) {
     const mw = meldW(m);
     const cx = x + (mw - (cw + (m.length - 1) * step)) / 2;
-    // The mat, lit gold, and its tag.
+    // The mat, lit gold, and its tag; at the signed table (rummyRev 2) the one light round the group.
+    if (signed) signedHalo(ctx, cx, cardY, cw + (m.length - 1) * step, ch, 0.95);
     ctx.save();
-    roundRect(ctx, x - 5, 12, mw + 10, ch + 30, 12);
-    ctx.fillStyle = "rgba(255,205,90,0.16)";
-    ctx.shadowColor = "rgba(255,200,90,0.45)";
-    ctx.shadowBlur = 16;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "rgba(255,226,150,0.85)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    if (!signed) {
+      roundRect(ctx, x - 5, 12, mw + 10, ch + 30, 12);
+      ctx.fillStyle = "rgba(255,205,90,0.16)";
+      ctx.shadowColor = "rgba(255,200,90,0.45)";
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255,226,150,0.85)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
     ctx.fillStyle = "#FFE7A6";
     fitPicText(ctx, rummyMeldTag(m), x + 1, 25, mw - 2, 11, "left");
     ctx.restore();
-    m.forEach((card, k) => drawRealCard(ctx, card, cx + k * step, cardY, cw, ch));
+    m.forEach((card, k) => paint(ctx, card, cx + k * step, cardY, cw, ch));
     x += mw + 16;
   }
-  loose.forEach((card, k) => drawRealCard(ctx, card, x + k * looseStep, cardY, cw, ch, { dim: 0.45 }));
+  loose.forEach((card, k) => paint(ctx, card, x + k * looseStep, cardY, cw, ch, 0.45));
   if (loose.length) {
     const pts = loose.reduce((a, c) => a + rummyCardPoints(c), 0);
     ctx.fillStyle = "#FF8FA3";
@@ -281,7 +307,8 @@ function fitPicText(ctx: CanvasRenderingContext2D, text: string, x: number, y: n
 }
 
 /** The turns strip: each turn's thrown card, where the draw came from, and a gold bar for the cards in melds after it. */
-function drawTurnStrip(ctx: CanvasRenderingContext2D, w: number, h: number, turns: readonly RummyTurn[]): void {
+function drawTurnStrip(ctx: CanvasRenderingContext2D, w: number, h: number, turns: readonly RummyTurn[], signed: boolean): void {
+  const paint = cardPainter(signed);
   const n = Math.max(1, turns.length);
   const gap = n > 20 ? 2 : 4;
   const tw = (w - (n - 1) * gap) / n;
@@ -315,7 +342,7 @@ function drawTurnStrip(ctx: CanvasRenderingContext2D, w: number, h: number, turn
       ctx.restore();
     }
     // The card thrown that turn, standing on the bar.
-    if (cw >= 12) drawRealCard(ctx, threw, x + (tw - cw) / 2, Math.max(0, barY - ch * 0.55), cw, ch);
+    if (cw >= 12) paint(ctx, threw, x + (tw - cw) / 2, Math.max(0, barY - ch * 0.55), cw, ch);
     // Where the draw came from: grey the stock, pink the discard pile.
     ctx.save();
     ctx.beginPath();
@@ -346,6 +373,7 @@ const KEY_DOT = { width: 8, height: 8, borderRadius: "50%", flex: "none", displa
 function RummyRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const deal = rummyDealOfPuzzle(puzzle);
   const run = useMemo(() => (deal ? replayRummyRun(deal.seed, myAnswer ?? "", deal.rummyRev, deal.level) : null), [deal, myAnswer]);
+  const signed = (deal?.rummyRev ?? 0) >= RUMMY_REV_PAR;
   const [box, width] = useBoxWidth();
   const final = useMemo(() => {
     if (!run) return null;
@@ -357,9 +385,9 @@ function RummyRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   let cw = tall ? 58 : 44;
   while (final && cw > 30 && finalTableWidth(cw, final.melds, final.leftover) > width - 16) cw -= 2;
   const picH = Math.round(cw / CARD_FACE_ASPECT) + 58 + (final && final.leftover.length ? 22 : 0);
-  const drawTable = useMemo(() => (ctx: CanvasRenderingContext2D) => final && drawFinalTable(ctx, width, picH, cw, final.melds, final.leftover), [final, width, picH, cw]);
+  const drawTable = useMemo(() => (ctx: CanvasRenderingContext2D) => final && drawFinalTable(ctx, width, picH, cw, final.melds, final.leftover, signed), [final, width, picH, cw, signed]);
   const turns = run?.turnLog ?? [];
-  const drawTurns = useMemo(() => (ctx: CanvasRenderingContext2D) => drawTurnStrip(ctx, width, 128, turns), [width, turns]);
+  const drawTurns = useMemo(() => (ctx: CanvasRenderingContext2D) => drawTurnStrip(ctx, width, 128, turns, signed), [width, turns, signed]);
   if (!run || !final) return null;
   return (
     <div ref={box} className="flex w-full flex-col gap-3" data-rummy-run-picture="">
@@ -430,6 +458,13 @@ export const rummyPuzzleParts = {
   Stage: RummyStage,
   Reveal: RummyReveal,
   RunPicture: RummyRunPicture,
+  // Going out is the win; the clock (or a spent stock) is the one loss (outcomes.data.ts).
+  roundEnd: arcadeRoundEnd<RummyState>({
+    outcome: (s) => (s.ended === RUMMY_OUT ? { result: "win" } : { result: "loss", cause: "clock" }),
+    finishMs: RUMMY_FINISH_MS,
+    Box: RummyBox,
+    line: rummyBoxLine,
+  }),
 };
 
 export const rummyPuzzle: PuzzleDefinition = {

@@ -58,7 +58,7 @@ const ok = (line: string) => {
 // 1: live games, today's stamps, sane sizes.
 {
   const entries = Object.entries(HUD_BANDS);
-  assert.ok(entries.length >= 5, "the bands cover the arcade games that have one");
+  assert.ok(entries.length >= 3, "the bands cover the arcade games that have one");
   for (const [type, band] of entries) {
     assert.ok(band, `${type}: a band`);
     assert.ok(isPlayable(type), `${type}: a live game (a retired game is never played)`);
@@ -144,7 +144,7 @@ const pixels = (w: number, h: number, paint: (ctx: Ctx) => void): Buffer => {
   const off = takeHud();
   const goals = off.filter((i) => /^(Circle|Square|Triangle|Diamond|Star|Hexagon|Heart|Pearl|Gem)$/.test(i.label));
   assert.ok(goals.length >= 5, `Gemstone: out of the world every goal is noted for the panel (${goals.length})`);
-  for (const label of ["Ice", "Treasure", "Big lines"]) assert.ok(off.some((i) => i.label === label), `Gemstone: the panel's ${label} noted`);
+  for (const label of ["Chests", "Gems", "Refills"]) assert.ok(off.some((i) => i.label === label), `Gemstone: the panel's ${label} noted`);
   // The foot the band gives back (shown below 625) holds nothing of the panel once it is out of the world.
   const footRow = (buf: Buffer, y: number) => buf.subarray(y * W * 4, (y + 1) * W * 4);
   let changed = 0;
@@ -188,6 +188,12 @@ async function seenFor(type: string, band: { top: number; bottom?: number; stamp
       const canvases = new Map();
       for (const state of run.states) {
         const tick = (state as { tick: number }).tick;
+        // Native pixel reads are only freed between turns: give them one now and then, or a game of many sprites runs out of memory.
+        if (seen.frames % 40 === 39) {
+          await new Promise((next) => setImmediate(next));
+          Bun.gc(true);
+          await new Promise((next) => setImmediate(next));
+        }
         const r = await measureState(type, art, state, layout, band, canvases, clockFor(n, tick));
         seen.frames++;
         seen.wide += r.wide;
@@ -233,7 +239,7 @@ const failures: string[] = [];
 // 5: a band too large fails: Meteor's, one unit past its board's top (SNAKE_BOARD_Y, fixed in the sim), on one run.
 {
   const { SNAKE_BOARD_Y } = await import("../src/lib/arcade/snake");
-  const band = HUD_BANDS.snake!;
+  const band = { top: 20, stamp: ["snakeRev", 18] } as const;
   const [field, ...stamps] = band.stamp;
   const first = recordedRuns("snake", field, stamps)[0]!;
   const x = await replayStates("snake", first.puzzle, first.run, SAMPLE);

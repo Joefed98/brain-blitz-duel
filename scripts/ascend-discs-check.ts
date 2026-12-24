@@ -43,15 +43,15 @@ try {
     const { context, page } = await openThemeScreen(browser, server.origin, screen, viewport);
     const at = `ascend ${viewport.name}`;
     try {
-      await page.waitForSelector(".ascend-board button .ascend-disc", { timeout: 15_000 });
+      await page.waitForSelector(".ascend-field button .ascend-coin", { timeout: 15_000 });
       await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important}" });
       await page.waitForTimeout(300);
       if (shots) await page.screenshot({ path: `${shots}/ascend-${viewport.name}.png` });
       const m = await page.evaluate(() => {
-        const board = document.querySelector<HTMLElement>(".ascend-board")!;
+        const board = document.querySelector<HTMLElement>(".ascend-field")!;
         const br = board.getBoundingClientRect();
         const discs = [...board.querySelectorAll<HTMLElement>("button")].map((b) => {
-          const d = b.querySelector<HTMLElement>(".ascend-disc")!.getBoundingClientRect();
+          const d = b.querySelector<HTMLElement>(".ascend-coin")!.getBoundingClientRect();
           const r = b.getBoundingClientRect();
           return { cx: d.left + d.width / 2, cy: d.top + d.height / 2, d: d.width, hit: { w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 } };
         });

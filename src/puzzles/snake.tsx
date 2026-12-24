@@ -2,7 +2,11 @@ import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.rendere
 import { useGameKeys, directionOf } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
-import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
+import { isSnakeLoops, SNAKE_REV_LOOPS, snakeLoopsScore } from "@/lib/arcade/snakeLoops";
+import { drawMeteorLoops, METEOR_FINISH_MS } from "@/lib/arcade/meteorLoops.renderer";
+import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
+import { SnakeBox } from "./snakeBox";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -97,6 +101,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
+  // snakeRev 18: the picture runs on to the foot of the screen.
+  const foot = useMemo(() => retroFoot<SnakeState>(drawMeteorLoops), []);
   useNoTouchScroll(wrap);
 
   const lockedRef = useRef(locked);
@@ -215,7 +221,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const size = sizeCanvas();
       const context = canvas.current?.getContext("2d");
       if (size && context)
-        hudDraw(() => withUprightSprites(turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => withUprightText(context, turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => snakeArtGame.draw(context, state.current, size))));
+        hudDraw(() => withUprightSprites(turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => withUprightText(context, turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => (isSnakeLoops(state.current) && !turnedRef.current ? foot : snakeArtGame).draw(context, state.current, size))));
 
       frameTiming.rendered();
 
@@ -283,10 +289,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={snakeWorldWForRev(data.snakeRev)} height={snakeWorldHForRev(data.snakeRev)} scene={snakeScene(state.current)} playCentre={(data.snakeRev ?? 1) < 17}>
+    <ArcadeArenaSlot width={snakeWorldWForRev(data.snakeRev)} height={snakeWorldHForRev(data.snakeRev)} scene={(ctx, view) => {
+        snakeScene(state.current)(ctx, view);
+        foot.attach(ctx, view);
+      }} playCentre={(data.snakeRev ?? 1) < 17}>
       <div
         ref={wrap}
-        data-retro-view={(data.snakeRev ?? 1) >= 17 ? "snake" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
+        data-retro-view={(data.snakeRev ?? 1) >= 17 ? "snake" : undefined} data-fill-slot={isSnakeLoops(state.current) ? "" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
         // The canvas is whole CSS pixels inside this box (#101); the sub-pixel strip under it stays the screen
         // edge's black over the fill-ins' starfield (17 Oct 2026), as arcade-device-bottom-check expects.
         style={{ ...NO_SCROLL_STYLE, background: "var(--screen-edge)" }}
@@ -354,6 +363,23 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
+/**
+ * How a run ended (docs/build-dec-2026/README.md): won on 150 or more, crashed or not (Joe, 24 Dec 2026); below that lost by
+ * what it hit, else by the clock. A deal older than snakeRev 18 keeps its own end.
+ */
+export const snakeRoundEnd = arcadeRoundEnd<SnakeState>({
+  outcome: (s) =>
+    isSnakeLoops(s) ? scoreOutcome(snakeLoopsScore(s), !s.dead ? "clock" : s.rockHit ? "rock" : "tail") : null,
+  finishMs: { win: METEOR_FINISH_MS, loss: METEOR_FINISH_MS },
+  marquee: true,
+  // The signed result lines. A win short of the last star keeps the reveal's own line, the stars taken.
+  line: ({ extra, score }) =>
+    extra["allIn"] === true ? "Last star captured"
+    : score >= 150 || typeof extra["survived"] !== "boolean" ? null
+    : extra["survived"] ? "Time ran out" : extra["rockHit"] ? "Meteor hit a rock" : "Tail collision",
+  Box: SnakeBox,
+});
+
 /** The seed is generated on the server; every run is replayed there for scoring. */
 export const snakePuzzle: PuzzleDefinition = {
   key: "snake",
@@ -367,4 +393,5 @@ export const snakePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: snakeRoundEnd,
 };

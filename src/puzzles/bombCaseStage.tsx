@@ -44,8 +44,6 @@ export interface CaseBoardProps {
   blastAt: number | null;
   disabled: boolean;
   onAction: (action: BombAction) => void;
-  /** bombVersion 4: the card the last failed attempt broke first. */
-  broken?: number | null;
 }
 
 /** The goal line carries the step count. Share the remaining height between
@@ -145,7 +143,7 @@ export function CaseBoard(props: CaseBoardProps) {
   const keyBox = Math.max(44, geo.kz * 2 + 6);
   return (
     <div ref={space} className="bomb-case-board" data-bomb-case-board="" style={{ width: "100%" }}>
-      <ClueCards cards={cards} ctx={{ wires, buttons }} actions={actions} cols={cols} cardH={cardH} broken={props.broken ?? null} />
+      <ClueCards cards={cards} ctx={{ wires, buttons }} actions={actions} cols={cols} cardH={cardH} />
       <div
         className="bomb-case-wrap"
         data-bomb-status={props.status}

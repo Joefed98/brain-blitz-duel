@@ -83,11 +83,12 @@ function ladderRun(level: SwingLadderLevel): typeof run {
 }
 
 const raceRuns = new Map<string, typeof run>();
-/** swingRev 21 (the race through the jungle) at a level: the same run format. */
-function raceRun(level: unknown): typeof run {
-  const key = swingRaceLevelOf(level);
+/** swingRev 21 (the race through the jungle) and 22 (its bigger Captain) at a level: the same run format. */
+function raceRun(level: unknown, rev: number): typeof run {
+  const lvl = swingRaceLevelOf(level);
+  const key = `${rev}:${lvl}`;
   let r = raceRuns.get(key);
-  if (!r) raceRuns.set(key, (r = makeArcadeRun<SwingState, SwingCheckpoint>({ tag: "swing", game: swingRaceGameFor(key) as typeof swingGame, checkpoint: swingCheckpoint, keys: SWING_CHECKPOINT_KEYS, interval: SWING_CHECKPOINT_INTERVAL })));
+  if (!r) raceRuns.set(key, (r = makeArcadeRun<SwingState, SwingCheckpoint>({ tag: "swing", game: swingRaceGameFor(lvl, rev) as typeof swingGame, checkpoint: swingCheckpoint, keys: SWING_CHECKPOINT_KEYS, interval: SWING_CHECKPOINT_INTERVAL })));
   return r;
 }
 
@@ -96,7 +97,7 @@ function raceRun(level: unknown): typeof run {
 /** `level`: the puzzle's stored level (swingRev 18 only; absent or Normal, today's run exactly). */
 export function replaySwingRun(seed: number, raw: string, rev?: number, observe?: (state: SwingState) => void, level?: unknown): SwingResult {
   if (isSwingRace(rev)) {
-    const race = raceRun(level).replay(seed, raw, observe);
+    const race = raceRun(level, rev!).replay(seed, raw, observe);
     return { ...race, ...swingExtra(race.state) };
   }
   const lvl = swingPuzzleLevel(rev, level);
