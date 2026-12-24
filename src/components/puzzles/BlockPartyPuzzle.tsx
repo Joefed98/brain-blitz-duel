@@ -49,6 +49,10 @@ import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { Button } from "@/design/components/Button";
 import { useGameKeys } from "@/lib/desktop";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
+import { squareBoard } from "@/lib/gameFrame/placement";
+import { PlayCount } from "@/components/frame/Placement";
+import { LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
+import { TESSELLATE_FINISH_MS, TRAY_GAP_X, TessellateGems, TessellateLoss, TessellateWin, trayFlow } from "@/components/puzzles/pattern/looks/tessellateLook";
 import { useBoardFinish, type FrameFigure } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 
@@ -160,9 +164,9 @@ export function BlockBoard({
   /** Stage only (the Pattern redesign, 14 Dec 2026): the round's in-world finish on the board. */
   finish?: BlockFinish | null | undefined;
   /** Stage only (the Pattern redesign's lit look, 14 Dec 2026): the gallery's vector board and blocks, a square `cell` px. */
-  lit?: { cell: number } | null | undefined;
-  /** blockRev 5: the studs and sockets of the placed pieces, and which of them clash. */
-  joins?: { on: ReturnType<typeof boardConnectors>; clashing: ReadonlySet<number> } | null | undefined;
+  lit?: { cell: number; jewel?: boolean } | null | undefined;
+  /** blockRev 5: the studs and sockets of the placed pieces, which of them clash and which have met. */
+  joins?: { on: ReturnType<typeof boardConnectors>; clashing: ReadonlySet<number>; joined?: ReadonlySet<number> } | null | undefined;
 }) {
   const wave = useMemo(() => {
     if (!celebrate) return null;
@@ -185,7 +189,7 @@ export function BlockBoard({
       >
         <BlockBoardArt blockers={blockers} />
         <BlockPiecesArt placements={placements} colourFor={pieceColour} wave={wave} falls={falls} />
-        {joins?.on.length ? <JoinArt joins={joins.on.map((k) => ({ ...k, r: Math.floor(k.cell / cols), c: k.cell % cols }))} rows={cols} cols={cols} clashing={joins.clashing} /> : null}
+        {joins?.on.length ? <JoinArt joins={joins.on.map((k) => ({ ...k, r: Math.floor(k.cell / cols), c: k.cell % cols }))} rows={cols} cols={cols} clashing={joins.clashing} joined={joins.joined} /> : null}
         {flash ? <BlockDropFlash key={flash.n} cells={flash.cells} /> : null}
         {celebrate && <BlockSweepFx blockers={blockers} />}
         {finish?.kind === "win" ? (
@@ -267,6 +271,9 @@ interface BlockPartyPuzzleProps {
  */
 export const DOUBLE_TAP_MS = 260;
 
+/** The December 2026 look's bottom row (45px) and the gap above it. */
+const LOOK_ACTIONS_H = 53;
+
 export function BlockPartyPuzzle({
   puzzle,
   phaseStartedAt,
@@ -309,6 +316,8 @@ export function BlockPartyPuzzle({
   // A single tap's turn, held back for the double-tap window: the pose the piece shows until then.
   const [held, setHeld] = useState<{ piece: number; pose: { rot: number; flip: boolean } } | null>(null);
   const heldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The December 2026 look: the piece raised from the tray into the holder on the board (display only). */
+  const [holder, setHolder] = useState<number | null>(null);
   const [ghost, setGhost] = useState<{ cells: number[]; legal: boolean; joins?: JoinState } | null>(null);
   const lastTap = useRef<{ piece: number; at: number } | null>(null);
   const lifted = useRef<number | null>(null);
@@ -447,7 +456,7 @@ export function BlockPartyPuzzle({
    * game plays its own cue for each moment, so every kit call is `silent`.
    */
   const trayPart = useCallback((piece: number, part?: "move" | "lift"): HTMLElement | null => {
-    const slot = trayRef.current?.querySelector<HTMLElement>(`[data-bp-tray-piece="${piece}"]`) ?? null;
+    const slot = layoutRef.current?.querySelector<HTMLElement>(`[data-bp-tray-piece="${piece}"]`) ?? null;
     return part ? (slot?.querySelector<HTMLElement>(`[data-bp-${part}]`) ?? null) : slot;
   }, []);
   const boardPiece = useCallback(
@@ -557,12 +566,16 @@ export function BlockPartyPuzzle({
           setHeld(null);
           setTurned((current) => ({ piece: info.item.piece, kind: "flip", n: (current?.n ?? 0) + 1 }));
           soundCue("blockparty.flip");
+          if (connectors) setHolder(info.item.piece);
         } else {
           // Another piece's held turn shows now; this one's waits out the double-tap window.
           if (held && held.piece !== info.item.piece) releaseHeld(true);
           if (heldTimer.current) clearTimeout(heldTimer.current);
           setHeld({ piece: info.item.piece, pose: state });
-          heldTimer.current = setTimeout(() => releaseHeld(true), DOUBLE_TAP_MS);
+          heldTimer.current = setTimeout(() => {
+            releaseHeld(true);
+            if (connectors) setHolder(info.item.piece);
+          }, DOUBLE_TAP_MS);
         }
         setPose((current) => {
           const state = current[info.item.piece] ?? { rot: 0, flip: false };
@@ -584,6 +597,11 @@ export function BlockPartyPuzzle({
           commit(placed.filter((entry) => entry.piece !== info.item.piece));
           return true;
         }
+        // A held piece let go off the board goes back to the tray.
+        if (holder === info.item.piece) {
+          setHolder(null);
+          return true;
+        }
         // A tray piece let go off the board glides home (no move, no sound).
         slideHome(info);
         return false;
@@ -603,6 +621,7 @@ export function BlockPartyPuzzle({
       if (connectors && was && was.cells.length === cells.length && was.cells.every((cell) => cells.includes(cell))) return true;
       commit(next, connectors ? joinState(connectors, next, puzzle.blockers, geo).clashing.has(info.item.piece) : true);
       setDrop((current) => ({ piece: info.item.piece, cells, n: (current?.n ?? 0) + 1 }));
+      setHolder(null);
       soundCue("blockparty.place");
       if (complete(next)) {
         lockIn(next);
@@ -610,6 +629,21 @@ export function BlockPartyPuzzle({
       return true;
     },
   });
+
+  /** The holder's buttons: a quarter turn, or a flip (the tray's tap and double tap, one button each). */
+  const poseHeld = useCallback(
+    (kind: "turn" | "flip") => {
+      if (locked || holder === null) return;
+      releaseHeld(false);
+      setPose((current) => {
+        const turned = tapPose(current[holder] ?? { rot: 0, flip: false }, false);
+        return { ...current, [holder]: kind === "turn" ? turned : tapPose(turned, true) };
+      });
+      setTurned((t) => ({ piece: holder, kind, n: (t?.n ?? 0) + 1 }));
+      soundCue(kind === "turn" ? "blockparty.turn" : "blockparty.flip");
+    },
+    [locked, holder, releaseHeld],
+  );
 
   /** Undo (blockRev 4): the board before the last change, the move given back. */
   const undo = useCallback(() => {
@@ -625,6 +659,7 @@ export function BlockPartyPuzzle({
   const reset = useCallback(() => {
     if (locked || placedRef.current.length === 0) return;
     commit([]);
+    setHolder(null);
     setDrop(null);
     soundCue("blockparty.reset");
   }, [locked, commit]);
@@ -640,10 +675,14 @@ export function BlockPartyPuzzle({
 
   // One placement per piece is par.
   const par = geo.pieces.length;
+  // The December 2026 look (docs/build-dec-2026/): blockRev 5's live round. Older stamps and the demos keep theirs.
+  const look = Boolean(connectors) && inFrame;
+  const clock = useFinishClock("blockparty", TESSELLATE_FINISH_MS);
   const { counter, figureShown } = usePatternCounter({ value: moves, label: "Moves", of: par, unit: "par", ...(moves > (connectors ? 0 : par) ? { tone: "warn" as const } : {}),
     // blockRev 5: the clashing drops, against no par.
-    ...(connectors ? { label: "Clashes", of: undefined, unit: undefined } : {}) } as FrameFigure);
-  const boardJoins = connectors ? { on: boardConnectors(connectors, placed, geo), clashing: new Set(joinState(connectors, placed, puzzle.blockers, geo).clashes.map((k) => k.id)) } : null;
+    ...(connectors ? { label: "Clashes", of: undefined, unit: undefined } : {}) } as FrameFigure, !look);
+  const joinsNow = connectors ? joinState(connectors, placed, puzzle.blockers, geo) : null;
+  const boardJoins = connectors && joinsNow ? { on: boardConnectors(connectors, placed, geo), clashing: new Set(joinsNow.clashes.map((k) => k.id)), joined: joinsNow.joined } : null;
 
   useLayoutEffect(() => {
     setFramed(Boolean(layoutRef.current?.closest('[data-round-layout][data-frame="puzzle"]')));
@@ -659,8 +698,19 @@ export function BlockPartyPuzzle({
       setPlaced(next);
       setMoves(next.length);
     };
+    // The looks build's own frames (scripts/shots/pattern-a-looks.ts): a board part way, one piece short, or full.
+    const wl = window as unknown as { __joulzLook?: (scene: string, full: { solution?: BlockPlacement[] }) => void };
+    wl.__joulzLook = (scene, full) => {
+      const sol = full.solution ?? [];
+      const part = sol.length > 4 ? Math.ceil(sol.length * 0.55) : 2;
+      const next = sol.slice(0, scene === "solved" ? sol.length : scene === "near" ? sol.length - 1 : part);
+      setPlaced(next);
+      if (scene === "mid") setHolder(sol[part]!.piece);
+      setPose(Object.fromEntries(sol.map((p) => [p.piece, { rot: (p.pose ?? 0) & 3, flip: (p.pose ?? 0) > 3 }])));
+    };
     return () => {
       delete w.__duelzFinishSetup;
+      delete wl.__joulzLook;
     };
   }, []);
   // A new board on the same screen starts with no finish on it.
@@ -675,7 +725,8 @@ export function BlockPartyPuzzle({
   const finishCount = useRef(0);
   const placedOrderRef = useRef(placed);
   placedOrderRef.current = placed;
-  useBoardFinish({
+  // The look's own finish is the shared round end's (`clock`).
+  useBoardFinish(look ? {} : {
     win: ({ reduced }) => {
       const list = placedOrderRef.current;
       const last = reduced ? [] : list.slice(-BP_FINISH_DROPS);
@@ -711,7 +762,7 @@ export function BlockPartyPuzzle({
     return posedConnectors(connectors ?? [], piece, at.rot, at.flip, geo);
   };
   const inTray = geo.pieces.map((_, piece) => piece).filter(
-    (piece) => !placed.some((entry) => entry.piece === piece),
+    (piece) => !placed.some((entry) => entry.piece === piece) && !(look && holder === piece),
   );
   const draggedPiece = drag.drag?.item.piece;
   // A tray piece under the finger, or gliding home after a refused drop (the tray stops clipping meanwhile).
@@ -816,6 +867,206 @@ export function BlockPartyPuzzle({
   const shelf = shelfPick ? { ...shelfPick, cell: Math.max(1, Math.min(shelfPick.cell, boardCell * 0.78)) } : null;
   const trayCell = shelf ? shelf.cell : Math.min(boardCell * 0.92, trayCellCapacity);
 
+  const ghostArt = ghost && draggedPiece !== undefined ? (
+    <>
+      {ghost.cells.map((cell) => (
+        <div
+          key={`ghost-${cell}`}
+          aria-hidden="true"
+          className={`bp-ghost pointer-events-none absolute border-2 border-dashed ${
+            ghost.legal && !(connectors && ghost.joins?.clashing.has(draggedPiece)) ? "border-current" : "bp-ghost--blocked border-warn/70 bg-warn/10"
+          }`}
+          style={{
+            left: pct(cell % n, n),
+            top: pct(Math.floor(cell / n), n),
+            width: pct(1, n),
+            height: pct(1, n),
+            color: ghost.legal ? pieceColour(draggedPiece) : undefined,
+          }}
+        />
+      ))}
+      {ghost.joins?.clashes.length ? (
+        <JoinArt
+          joins={ghost.joins.clashes.map((k) => ({ ...k, r: Math.floor(k.cell / n), c: k.cell % n }))}
+          rows={n}
+          cols={n}
+          clashing={new Set(ghost.joins.clashes.map((k) => k.id))}
+        />
+      ) : null}
+    </>
+  ) : null;
+  /** Placed pieces can be picked back up. */
+  const grabs = placed.map((placement) => {
+    const minRow = Math.min(...placement.cells.map((cell) => Math.floor(cell / n)));
+    const minCol = Math.min(...placement.cells.map((cell) => cell % n));
+    return placement.cells.map((cell) => (
+      <div
+        key={`grab-${placement.piece}-${cell}`}
+        onPointerDown={drag.start({
+          piece: placement.piece,
+          from: "board",
+          grabR: Math.floor(cell / n) - minRow,
+          grabC: (cell % n) - minCol,
+        })}
+        className="absolute"
+        style={{
+          left: pct(cell % n, n),
+          top: pct(Math.floor(cell / n), n),
+          width: pct(1, n),
+          height: pct(1, n),
+          touchAction: "none",
+        }}
+      />
+    ));
+  });
+
+  if (look) {
+    // The board runs edge to edge (3px a side); the pieces stand under it at up to 0.12 of its width a square.
+    const trayMin = geo.pieces.length > 9 ? 132 : 104;
+    const { cell: square, width: boardW } = squareBoard(
+      n,
+      n,
+      { width: layoutSize.width + 18, height: layoutSize.height - LOOK_ACTIONS_H - trayMin },
+      Infinity,
+    );
+    const heldCell = Math.min(square * 0.83, boardW * 0.125);
+    const flow = trayFlow(
+      inTray.map((piece) => ({ piece, offsets: shownOffsetsFor(piece) })),
+      layoutSize.width + 6,
+      layoutSize.height - boardW - LOOK_ACTIONS_H - 16,
+      Math.min(boardW * 0.12, square * 0.96),
+    );
+    const ending = clock?.outcome.result;
+    const lifting = drag.drag !== null && Math.abs(drag.drag.dx) + Math.abs(drag.drag.dy) >= 8;
+    const looseDragged = draggedPiece !== undefined && drag.drag?.item.from === "tray" ? draggedPiece : undefined;
+    const loose = (piece: number, cell: number, slot: { className: string; style?: React.CSSProperties }) => {
+      const dragInfo = looseDragged === piece ? drag.drag : null;
+      const offsets = shownOffsetsFor(piece);
+      const { rows, cols } = offsetsSize(offsets);
+      return (
+        <div
+          key={piece}
+          data-bp-tray-piece={piece}
+          aria-label={`Piece ${piece + 1}`}
+          className={slot.className}
+          style={{ ...slot.style, zIndex: returning === piece || dragInfo ? 30 : undefined }}
+          onPointerDown={(event) => {
+            // A direct hit keeps its exact grab cell. In a gap, choose the nearest square of this piece.
+            if (event.defaultPrevented) return;
+            const box = event.currentTarget.querySelector("[data-bp-move]")!.getBoundingClientRect();
+            const x = (event.clientX - box.left) / cell - 0.5;
+            const y = (event.clientY - box.top) / cell - 0.5;
+            const distance = ([r, c]: [number, number]) => (r - y) ** 2 + (c - x) ** 2;
+            const [grabR, grabC] = offsets.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
+            drag.start({ piece, from: "tray", grabR, grabC })(event);
+          }}
+        >
+          <div
+            data-bp-move=""
+            data-bp-dragging={dragInfo ? "" : undefined}
+            style={
+              dragInfo
+                ? {
+                    ...liftStyle(dragInfo.dx, dragInfo.dy, reduced),
+                    boxShadow: undefined,
+                    width: cols * cell,
+                    height: rows * cell,
+                    // The square under the finger stays under it as the piece grows to the board's size.
+                    transformOrigin: `${((dragInfo.item as DragItem).grabC + 0.5) * cell}px ${((dragInfo.item as DragItem).grabR + 0.5) * cell}px`,
+                    transform: `translate3d(${dragInfo.dx}px, ${dragInfo.dy}px, 0) scale(${lifting ? square / cell : 1})`,
+                  }
+                : { touchAction: "none" }
+            }
+          >
+            <div data-bp-lift="" className="bp-lift">
+              <PieceGlyph
+                key={turned?.piece === piece ? `t${turned.n}` : "rest"}
+                turn={turned?.piece === piece ? turned.kind : undefined}
+                offsets={offsets}
+                piece={piece}
+                cell={cell}
+                joins={posedFor(piece)}
+                onCellPointerDown={(event, grabR, grabC) => drag.start({ piece, from: "tray", grabR, grabC })(event)}
+              />
+            </div>
+          </div>
+        </div>
+      );
+    };
+    const putBack = (event: React.PointerEvent) => {
+      if (!event.defaultPrevented && !locked) setHolder(null);
+    };
+    return (
+      <div ref={layoutRef} data-stage-column="0" data-polish="blockparty" data-bp-look="dec24" data-tess-ending={ending} className="block-party-stage flex min-h-0 flex-1 flex-col" style={{ "--bp-shelf-cell": `${flow.cell}px` } as React.CSSProperties}>
+        <PlayCount>
+          <span>
+            Pieces {placed.length} / {geo.pieces.length}
+          </span>
+        </PlayCount>
+        {counter}
+        <div data-game-arena="fixed" className="flex shrink-0 justify-center">
+          <div data-bp-frame="" className="bp-frame" style={{ width: boardW, height: boardW }} data-bp-finish={clock ? undefined : finish?.kind} onPointerDown={putBack}>
+            <BlockBoard
+              blockers={puzzle.blockers}
+              placements={placed}
+              boardRef={boardRef}
+              size={boardW}
+              cols={n}
+              flash={clock ? null : drop}
+              celebrate={celebrating && !framed}
+              finish={clock ? null : finish}
+              lit={{ cell: square, jewel: true }}
+              joins={ending === "win" && boardJoins ? { ...boardJoins, on: boardJoins.on.filter((k) => !k.stud) } : boardJoins}
+            >
+              <span data-bp-burst="" aria-hidden="true" className="bp-burst" />
+              {ghostArt}
+              {grabs}
+              {ending === "win" ? <TessellateWin clock={clock!} placements={placed} blockers={puzzle.blockers} studs={(boardJoins?.on ?? []).filter((k) => k.stud)} n={n} cell={square} /> : null}
+              {ending === "loss" ? <TessellateLoss clock={clock!} gaps={blockGaps(geo.cells, puzzle.blockers, placed)} blockers={puzzle.blockers} n={n} /> : null}
+            </BlockBoard>
+            {holder !== null && !ending && !placed.some((p) => p.piece === holder) ? (
+              <div className="tess-holder" data-lifting={looseDragged === holder && lifting ? "" : undefined}>
+                <LookButton aria-label="Turn the piece" disabled={locked} onPointerDown={(e) => e.stopPropagation()} onClick={() => poseHeld("turn")} data-testid="blockparty-turn">
+                  <LookIcon name="turn" size={27} />
+                </LookButton>
+                <BlockLitContext.Provider value={{ cell: heldCell, shelf: true, jewel: true }}>
+                  <BlockArtDefs>{loose(holder, heldCell, { className: "tess-panel" })}</BlockArtDefs>
+                </BlockLitContext.Provider>
+                <LookButton aria-label="Flip the piece" disabled={locked} onPointerDown={(e) => e.stopPropagation()} onClick={() => poseHeld("flip")} data-testid="blockparty-flip">
+                  <LookIcon name="mirror" size={30} />
+                </LookButton>
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div ref={trayRef} data-game-controls="tray" data-bp-carrying={trayCarrying ? "" : undefined} className="block-party-tray relative" onPointerDown={putBack}>
+          {ending === "loss" ? (
+            <div className="look-finish tess-loose" style={clock!.style}>
+              <span data-fx="" className="tess-loose-glow" />
+              <span data-fx="" className="tess-loose-dark" />
+            </div>
+          ) : null}
+          {inTray.length === 0 ? <span className="sr-only">All pieces placed</span> : null}
+          {ending === "win" ? <TessellateGems clock={clock!} pieces={placed.map((p) => p.piece)} /> : null}
+          <BlockLitContext.Provider value={{ cell: flow.cell, shelf: true, jewel: true }}>
+            <BlockArtDefs>
+              {flow.rows.map((row) => (
+                <div key={row[0]} className="tess-row relative">
+                  {row.map((piece) => loose(piece, flow.cell, { className: "tess-slot", style: { paddingInline: TRAY_GAP_X / 2 } }))}
+                </div>
+              ))}
+            </BlockArtDefs>
+          </BlockLitContext.Provider>
+        </div>
+        <LookActions rowRef={actionsRef} className="tess-actions">
+          <LookButton data-wide="" data-puzzle-label="" onClick={reset} disabled={locked || placed.length === 0} data-testid="blockparty-reset">
+            Reset
+          </LookButton>
+        </LookActions>
+      </div>
+    );
+  }
+
   return (
     <div ref={layoutRef} data-stage-column="2" data-polish="blockparty" data-bp-look={inFrame ? "dec14" : undefined} className="block-party-stage flex min-h-0 flex-1 flex-col gap-2" style={inFrame ? ({ "--bp-shelf-cell": `${trayCell}px` } as React.CSSProperties) : undefined}>
       {counter}
@@ -844,58 +1095,8 @@ export function BlockPartyPuzzle({
         >
           {/* Where the win's sparks start (the kit's win on an element of no size of its own: the board's box). */}
           <span data-bp-burst="" aria-hidden="true" className="bp-burst" />
-          {ghost && draggedPiece !== undefined && (
-            <>
-              {ghost.cells.map((cell) => (
-                <div
-                  key={`ghost-${cell}`}
-                  aria-hidden="true"
-                  className={`bp-ghost pointer-events-none absolute border-2 border-dashed ${
-                    ghost.legal && !(connectors && ghost.joins?.clashing.has(draggedPiece)) ? "border-current" : "bp-ghost--blocked border-warn/70 bg-warn/10"
-                  }`}
-                  style={{
-                    left: pct(cell % n, n),
-                    top: pct(Math.floor(cell / n), n),
-                    width: pct(1, n),
-                    height: pct(1, n),
-                    color: ghost.legal ? pieceColour(draggedPiece) : undefined,
-                  }}
-                />
-              ))}
-              {ghost.joins?.clashes.length ? (
-                <JoinArt
-                  joins={ghost.joins.clashes.map((k) => ({ ...k, r: Math.floor(k.cell / n), c: k.cell % n }))}
-                  rows={n}
-                  cols={n}
-                  clashing={new Set(ghost.joins.clashes.map((k) => k.id))}
-                />
-              ) : null}
-            </>
-          )}
-          {/* Placed pieces can be picked back up. */}
-          {placed.map((placement) => {
-            const minRow = Math.min(...placement.cells.map((cell) => Math.floor(cell / n)));
-            const minCol = Math.min(...placement.cells.map((cell) => cell % n));
-            return placement.cells.map((cell) => (
-              <div
-                key={`grab-${placement.piece}-${cell}`}
-                onPointerDown={drag.start({
-                  piece: placement.piece,
-                  from: "board",
-                  grabR: Math.floor(cell / n) - minRow,
-                  grabC: (cell % n) - minCol,
-                })}
-                className="absolute"
-                style={{
-                  left: pct(cell % n, n),
-                  top: pct(Math.floor(cell / n), n),
-                  width: pct(1, n),
-                  height: pct(1, n),
-                  touchAction: "none",
-                }}
-              />
-            ));
-          })}
+          {ghostArt}
+          {grabs}
         </BlockBoard>
         </div>
       </div>

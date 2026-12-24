@@ -150,7 +150,7 @@ async function measure(type: string, viewport: ThemeViewport, scenario: (typeof 
         measured[key] = figures;
         if (type === "spotdiff" || type === "flow") {
           const error = await page.evaluate((game) => {
-            const selector = game === "spotdiff" ? "[data-dt-painted] canvas[role=img]" : "[data-flow-redesign] .puzzle-board";
+            const selector = game === "spotdiff" ? "[data-dt-painted] canvas[role=img]" : ":is([data-flow-redesign] .puzzle-board, [data-chroma-board])";
             const board = Array.from(document.querySelectorAll<HTMLElement>(".answer-reveal-content " + selector))
               .find(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.offsetWidth > 0);
             if (!board) return "missing visible redesigned answer board";
@@ -166,7 +166,7 @@ async function measure(type: string, viewport: ThemeViewport, scenario: (typeof 
                 return "painted scene missing or distorted";
             } else {
               const floor = innerWidth === 375 ? 313 : 328;
-              const cells = Array.from(board.querySelectorAll<HTMLElement>(":scope > [data-flow-cell], :scope > .flow-wall"));
+              const cells = Array.from(board.querySelectorAll<HTMLElement>(":scope > [data-flow-cell], :scope > .flow-wall, [data-chroma-cell]"));
               if (cells.length !== 81 || Math.min(r.width, r.height) < floor - 0.5 || Math.abs(r.width - r.height) > 0.5)
                 return "expected a full square 9×9 grid";
               for (const [index, cell] of cells.entries()) {
