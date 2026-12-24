@@ -314,6 +314,8 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 
 /** Smallest a board is drawn to make the reveal fit (27 Oct 2026); below it the reveal scrolls as before. */
 const REVEAL_FIT_MIN = 0.5;
+/** ... but never past the size where a board's own lettering can still be read (px). */
+const REVEAL_TEXT_MIN = 10;
 /** Largest a reveal's board is drawn to fill the reveal's spare height (3 Nov 2026). */
 const REVEAL_GROW_MAX = 1.8;
 /** Padding inside the card, round everything it holds (4 Nov 2026). */
@@ -383,6 +385,42 @@ function revealBoards(card: HTMLElement): HTMLElement[] {
   });
   const unique = [...new Set(blocks)].filter((el) => el !== card);
   return unique.filter((el) => !unique.some((o) => o !== el && o.contains(el)));
+}
+
+/** The smallest lettering in the boards at full size (px), of what can be read there at all; none: nothing to keep. */
+function smallestText(boards: readonly HTMLElement[]): number {
+  let least = Number.POSITIVE_INFINITY;
+  for (const board of boards)
+    for (const el of [board, ...Array.from(board.querySelectorAll("*"))]) {
+      if (!Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "")) continue;
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      if (cs.display === "none" || cs.visibility === "hidden" || r.width < 1 || r.height < 1) continue;
+      const px = parseFloat(cs.fontSize) * (el instanceof SVGGraphicsElement ? Math.abs(el.getScreenCTM()?.a ?? 1) : 1);
+      if (px >= REVEAL_TEXT_MIN && px < least) least = px;
+    }
+  return least;
+}
+
+/**
+ * Holds the reveal's own entrance and win pop still while its boards are measured, and returns what lets them go: an
+ * important rule outranks a running animation, and it is taken off again before anything paints. Without it a win was
+ * fitted to the panel part-way through its pop, so its board came out wider than the panel and its last line was cut
+ * (24 Dec 2026: Skid, Lightbender, Pipeline). A board is left alone (the fit writes its transform).
+ */
+function holdMotion(card: HTMLElement, boards: readonly HTMLElement[]): () => void {
+  if (typeof document.getAnimations !== "function") return () => undefined;
+  const props = ["transform", "scale", "translate"] as const;
+  const moving = new Set<HTMLElement>();
+  for (const a of document.getAnimations()) {
+    const el = (a.effect as KeyframeEffect | null)?.target;
+    if (!(el instanceof HTMLElement) || !(el.contains(card) || card.contains(el)) || boards.some((b) => b.contains(el))) continue;
+    if ((a.effect as KeyframeEffect).getKeyframes().some((k) => props.some((p) => p in k))) moving.add(el);
+  }
+  const was = [...moving].flatMap((el) => props.map((p) => [el, p, el.style.getPropertyValue(p), el.style.getPropertyPriority(p)] as const));
+  for (const [el, p] of was) el.style.setProperty(p, "none", "important");
+  return () => {
+    for (const [el, p, value, priority] of was) el.style.setProperty(p, value, priority);
+  };
 }
 
 const overlaps = (a: Box, b: Box) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
@@ -475,6 +513,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
       reset();
       // Still "Revealing": nothing to fit yet (the board's arrival refits).
       const boards = !empty() && !card.querySelector("[data-reveal-waiting]") ? revealBoards(card) : [];
+      const release = holdMotion(card, boards);
       if (boards.length) {
         const r = root.getBoundingClientRect();
         const left = r.left + REVEAL_CARD_PAD;
@@ -530,9 +569,9 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
             }
           }
         };
-        const fits = (): boolean => {
+        const fits = (tall = false): boolean => {
           const rs = boards.map(rect);
-          if (drawn(boards).bottom > visBottom + 0.5) return false;
+          if (!tall && drawn(boards).bottom > visBottom + 0.5) return false;
           for (let i = 0; i < rs.length; i++) {
             const b = rs[i]!;
             if (b.left < left - 0.5 || b.right > right + 0.5) return false;
@@ -562,6 +601,23 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
             else hi = mid;
           }
         }
+        // A board is never shrunk until its own lettering is too small to read (24 Dec 2026: Slider's tiles were 9 px and
+        // Nucleus's ring 5 px): it stops where its smallest text is REVEAL_TEXT_MIN, as wide as the sides still allow, and
+        // the reveal scrolls as it always did for a card too tall at half size.
+        const readable = lo < 1 ? Math.min(1, REVEAL_TEXT_MIN / smallestText(boards)) : 0;
+        if (lo < readable) {
+          apply(readable);
+          if (fits(true)) lo = readable;
+          else {
+            hi = readable;
+            for (let i = 0; i < 8; i++) {
+              const mid = (lo + hi) / 2;
+              apply(mid);
+              if (fits(true)) lo = mid;
+              else hi = mid;
+            }
+          }
+        }
         const z = Math.abs(lo - 1) <= 0.02 ? 1 : lo;
         for (const s of base) scaled.push({ el: s.el, transform: s.transform, origin: s.origin, margin: s.mb });
         apply(z);
@@ -569,6 +625,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
         else if (z < 1) root.dataset["fit"] = "";
       }
       placeTray(boards);
+      release();
       fitted = `${root.clientWidth}x${root.clientHeight}:${card.scrollHeight}`;
     };
     fit();
