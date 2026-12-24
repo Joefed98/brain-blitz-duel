@@ -611,3 +611,9 @@
   Phones may no longer call `public_profiles`, `economy_public_cards` or `badge_public_cards`, nor read `friendships`,
   `friend_requests` or `player_blocks`. Migration `20261117600000_public_ids_beyond_rooms.sql`. public-ids-check's "beyond
   rooms" section and seat-key-check section 7 prove it.
+- **Rooms and lobby redraw** (24 Dec 2026, Joe's picks of the PR 845 mockups; presentation only: no room, seat, host,
+  settings, reconnect, scoring or server change): Rooms (Join a room first, Create a room second, the final Captain on a
+  stage of sixteen seats), the lobby (the seat ring with the code inside up to 10 players, the code-first header and
+  16-part strip from 11), Match found lit in both players' colours, the finished player's roll call, a Connection lost
+  panel 1 s after the phone goes offline in a room (Try again asks for the room again; the round clock keeps running), and
+  the TV on the slate. `docs/design/rooms-lobby/README.md`; screens `scripts/screens/rooms-lobby.ts`.

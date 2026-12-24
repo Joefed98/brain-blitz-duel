@@ -89,6 +89,7 @@
 @import "./lib/feel/feel.css";
 @import "./polish-layout/moments.css";
 @import "./polish-layout/live-standings.css";
+@import "./polish-layout/rooms-lobby.css";
 /* The Logic overhaul, session 1 (15 Nov 2026): last, so the rendered pieces win the cascade. */
 @import "./polish-logic/logic-overhaul-1.css";
 

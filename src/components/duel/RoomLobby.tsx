@@ -29,11 +29,13 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { RoomFooter, RoomMenu } from "./RoomFooter";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { ReportSheet } from "./ReportSheet";
+import { StartBolt } from "./LobbyParts";
+import { isCompactRoom } from "./Standings";
 import { RoomPlate, useRoomNameplate } from "./RoomPlayer";
 import type { ReportReason } from "@/lib/safety/reports";
 import { scoringLabel, type ScoringMode } from "@/lib/duel/scoringMode";
 import { Button, Icon, Panel } from "@/design/components";
-import { MetaChips } from "@/components/app/MetaChips";
+import { FitText } from "@/components/app/FitText";
 
 interface RoomLobbyProps {
   /** The room's stored settings (duels.selected_categories: roomSettings.ts, or an older room's categories). */
@@ -239,6 +241,8 @@ export function RoomLobby({
   const plateOf = useRoomNameplate();
   const canStart = players.length >= MIN_PLAYERS;
   const celebrate = useCelebrationsOn();
+  // A big room's lobby (11 and up): two columns, and the settings share the count's row (LobbyParts.tsx).
+  const compact = isCompactRoom(players.length);
   const playersNeeded = MIN_PLAYERS - players.length;
   const hostName = players.find((player) => isSeat(player, hostUserId))?.display_name;
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -295,47 +299,69 @@ export function RoomLobby({
     return () => window.clearTimeout(timer);
   }, [pending, storedLook?.colour, storedLook?.icon]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [roundsFact, picksFact, timeFact] = settingsFacts(settings);
+  const settingsLine = `${picksFact}, ${roundsFact}`;
+  // The rest of the settings, one quiet line: the room's length, and its level, format and scoring where they show.
+  const extras = (
+    <div className="rl-extras">
+      <p className="rs-summary">{timeFact.charAt(0).toUpperCase() + timeFact.slice(1)}</p>
+      {/* The room's level (difficulty framework): shown only when it isn't Normal. */}
+      {levelFact(settings) ? (
+        <p data-room-level-summary={settings.level} className="rs-summary">
+          Difficulty: {levelFact(settings)}
+        </p>
+      ) : null}
+      {/* The room's format (stage 9): shown only for Knockout or extras, which only exist while formats are on. */}
+      {formatFact(settings.format) ? (
+        <p data-room-format-summary className="rs-summary">
+          Format: {formatFact(settings.format)}
+        </p>
+      ) : null}
+      {scoringChoice ? (
+        <p data-room-scoring={scoringShown} className="rs-summary">
+          Scoring: {scoringLabel(scoringShown)}
+          {scoringShown === "placings" ? ", points by place each round" : null}
+        </p>
+      ) : null}
+    </div>
+  );
+
   const removingPlayer = removing === null ? null : players.find((p) => p.player_slot === removing) ?? null;
 
   return (
-    <div className="flex w-full flex-1 flex-col gap-5 text-left">
-      {/* Under the room code: the room's settings in one line for everyone, the host's Room settings button. */}
-      <section aria-label="Room settings" className="-mt-2 flex flex-col items-start gap-2.5">
-        <MetaChips data-room-summary facts={settingsFacts(settings)} />
-        {/* The room's level (difficulty framework): shown only when it isn't Normal. */}
-        {levelFact(settings) ? (
-          <p data-room-level-summary={settings.level} className="rs-summary -mt-2">
-            Difficulty: {levelFact(settings)}
-          </p>
-        ) : null}
-        {/* The room's format (stage 9): shown only for Knockout or extras, which only exist while formats are on. */}
-        {formatFact(settings.format) ? (
-          <p data-room-format-summary className="rs-summary -mt-2">
-            Format: {formatFact(settings.format)}
-          </p>
-        ) : null}
-        {scoringChoice ? (
-          <p data-room-scoring={scoringShown} className="rs-summary -mt-2">
-            Scoring: {scoringLabel(scoringShown)}
-            {scoringShown === "placings" ? ", points by place each round" : null}
-          </p>
-        ) : null}
-        {canEditSettings ? (
-          <Button
-            variant="secondary"
-            data-room-settings
-            disabled={dealing}
-            onClick={() => setSettingsOpen(true)}
-          >
-            Room settings
-          </Button>
-        ) : null}
+    <div className="rl-lobby" data-lobby={compact ? "compact" : "rows"}>
+      {/* Under the room code: the room's settings in one line for everyone; the host's opens Room settings. */}
+      <section aria-label="Room settings" className="rl-settings">
+        <div className="rl-settings-row" data-long={!compact && settingsLine.length > 28 ? "" : undefined}>
+          <div className="rl-settings-text">
+            <h2 className={compact ? "sr-only" : "rl-h2"}>Room settings</h2>
+            {compact ? null : extras}
+          </div>
+          {canEditSettings ? (
+            <button
+              type="button"
+              data-room-settings
+              data-room-summary
+              aria-label={`Room settings: ${settingsLine}`}
+              disabled={dealing}
+              onClick={() => setSettingsOpen(true)}
+              className="rl-settings-open press"
+            >
+              <Icon name="settings" size={24} />
+              <FitText className="min-w-0">{settingsLine}</FitText>
+            </button>
+          ) : (
+            <p data-room-summary className="rl-settings-line">
+              {settingsLine}
+            </p>
+          )}
+        </div>
       </section>
 
-      <section aria-label="Players" className="flex flex-col gap-2">
-        {/* "Players" with "n of 16", then the neutral meter (the charge meter with celebrations on). */}
+      <section aria-label="Players" className="rl-players">
+        {/* "Players" with "n of 16", then the strip of sixteen (the charge meter with celebrations on). */}
         <div className="rs-head">
-          <h2 className="jz-section-title">Players</h2>
+          <h2 className={compact ? "sr-only" : "jz-section-title"}>Players</h2>
           <span className="rs-meta">
             {players.length} of {MAX_PLAYERS}
           </span>
@@ -347,21 +373,23 @@ export function RoomLobby({
             <span style={{ width: `${(players.length / MAX_PLAYERS) * 100}%` }} />
           </div>
         )}
-        {/* Two columns (31 Oct 2026, rooms of 16): one chip per player, badge (initial or icon) beside the name. My
-            own chip opens the colour wheel for this room, under the grid. */}
+        {compact ? extras : null}
+        {/* One row per player in the order they joined; two columns from 11 players. My own row (gold) opens the colour
+            wheel for this room, under the list. */}
         <ul className="rs-grid" data-lobby-grid>
           {players.map((player) => {
             const isMe = isSeat(player, meUserId);
             const look = lookFor(player.player_slot);
             const you = look ? PLAYER_COLOURS[look.colour]?.hex : undefined;
             const isHostRow = isSeat(player, hostUserId);
-            const sub = isMe
-              ? "You"
-              : player.muted_by_host
-                ? "Chat muted"
-                : isHostRow
-                  ? "Host"
-                  : null;
+            const plate = plateOf(player.player_slot, player.display_name, look);
+            // One line under the name: "You, host", "Host", "Chat muted"; a guest's (no account) says so too.
+            const facts = [
+              isMe ? "You" : null,
+              !isMe && player.muted_by_host ? "Chat muted" : isHostRow ? "Host" : null,
+              plate.kind === "plain" ? "Guest" : null,
+            ].filter((fact) => fact !== null);
+            const sub = facts.map((fact, i) => (i ? fact.toLowerCase() : fact)).join(", ");
             // One identity everywhere (13 Nov 2026): the player's shared nameplate strip (their card, or a guest's
             // colour and initial), in the name's place; the chip's tap is unchanged (my look, or another player's
             // card with the report reasons under it).
@@ -370,11 +398,11 @@ export function RoomLobby({
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="rs-name rs-plate">
                     {/* The cell says "You" under the name, so the chip adds no "(you)" (6 Dec 2026: it squeezed the name in a desktop cell). */}
-                    <RoomPlate player={plateOf(player.player_slot, player.display_name, look)} size={28} you={isMe} youNote={false} />
+                    <RoomPlate player={plate} compact size={compact ? 32 : 48} you={isMe} youNote={false} />
                   </span>
                   {sub ? (
                     <span className="rs-sub jz-text-caption leading-tight" data-wrap-ok="" data-host-label={isHostRow && !isMe ? "" : undefined}>
-                      {isMe && isHostRow ? "You, host" : sub}
+                      {sub}
                     </span>
                   ) : null}
                 </span>
@@ -400,7 +428,7 @@ export function RoomLobby({
                     {nameLine}
                     {/* Phase 2 step 3: a plain "Change" with a chevron in place of the ▾ glyph. */}
                     <span aria-hidden="true" className="rs-change" data-look-change>
-                      Change
+                      {compact ? null : <span className="rl-change-word">Change</span>}
                       <Icon name="chevron-down" size={18} className={picking ? "rotate-180" : ""} />
                     </span>
                   </button>
@@ -455,7 +483,7 @@ export function RoomLobby({
           </p>
         ) : null}
         {isHost && !canStart ? (
-          <p className="jz-text-caption leading-snug jz-em-detail">Send the link to friends. Start when everyone’s in.{/* design-lint-ignore: styles unchanged, curly quotes only (F4) */}</p>
+          <p className="rs-sub">Send the link to friends. Start when everyone’s in.</p>
         ) : null}
       </section>
 
@@ -530,7 +558,10 @@ export function RoomLobby({
                   <Dots className="bg-primary-foreground" />
                 </>
               ) : (
-                "Start game"
+                <>
+                  <StartBolt />
+                  <span>Start game</span>
+                </>
               )}
             </Button>
           ) : (

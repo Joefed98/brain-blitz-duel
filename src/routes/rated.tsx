@@ -297,7 +297,7 @@ function RatedScreen() {
   }
 
   return (
-    <PhoneShell skin="profile" bare>
+    <PhoneShell skin="profile" bare results={phase.kind === "vs"}>
       <div className="rt-page" data-rated-phase={phase.kind}>
         {body}
       </div>

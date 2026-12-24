@@ -113,6 +113,8 @@ export function TvScreen({
   const draw = (v: TvView, m: TvMoment) => ({ view: v, moment: m, nowMs, now, player, looks, loadReplay, liveScores, liveRisks });
   return (
     <div data-tv-screen={view.phase} data-tv-many={view.players.length > 10 || undefined} data-tv-show={moment} className="game-screen tv-screen">
+      {/* The shared slate (24 Dec 2026), under the stage's own light. */}
+      <div aria-hidden="true" className="tv-slate jz-results-bg" />
       {layers.map((l) => (
         <Layer key={l.key} leaving={l.leaving} className="tv-layer-full">
           <Backdrop view={l.view} moment={tvMomentOf(l.view)} looks={looks} />
