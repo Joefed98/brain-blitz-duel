@@ -1981,7 +1981,10 @@ function DuelScreen() {
   // Live "finished" pings (finishedPings.ts): over the frame header's name and context line; never
   // the board, the timer or the score. A puzzle's strip runs the header's width under the timer bar, one 24 px line
   // (game-fx.css; the rooms audit's F5); an arcade's sits in the header's left column, two lines.
-  const pingStrip = finishedPings.length ? (
+  // Not once the live standings are up: they tick each finisher themselves, and the strip lay over their first line (the
+  // room playthrough, 24 Dec 2026).
+  const standingsUp = !!myResult && !boardHeld && finishedWatching && !roundEnd.holding;
+  const pingStrip = finishedPings.length && !standingsUp ? (
     <FinishedPingStrip pings={finishedPings} looks={looks} lines={isArcadeScreenType(puzzle?.type) ? 2 : 1} />
   ) : null;
   // During the round, unread chat shows only as a small dot on the header's score (chatNotice.ts).
