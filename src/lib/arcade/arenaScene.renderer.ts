@@ -47,6 +47,21 @@ export interface ArenaAmbient {
   /** Where it moves: the band below the world (full width) or the whole screen. */
   region: "below" | "all";
   draw: (ctx: CanvasRenderingContext2D, view: ArenaSceneView, t: number, still: boolean) => void;
+  /**
+   * True while the world's own frames repaint this layer (Apex, Downhill, Slipstream: the world's view carried on past
+   * its box). The slot then only sizes it and hands it over, once a size: its own timed repaint would paint the same
+   * picture a second time (the frame rate pass, 24 Dec 2026).
+   */
+  kept?: () => boolean;
+}
+
+/**
+ * True when only the strip under the world shows round it, as on every phone held upright: nothing past its sides or
+ * its top. A world's view carried on past its box then paints that strip alone, not the whole screen again.
+ */
+export function onlyBelowShows(view: ArenaSceneView, worldW: number): boolean {
+  const hair = 0.25 / view.scale;
+  return view.left > -hair && view.right < worldW + hair && Math.max(view.top, view.boxTop ?? 0) > -hair;
 }
 
 /**
