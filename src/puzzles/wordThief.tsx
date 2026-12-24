@@ -41,6 +41,11 @@ import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { TIMELINE_MARK } from "@/lib/duel/standard/timeline";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { useGoalProgress } from "@/components/duel/GameFrame";
+import { useRoundEnd } from "@/lib/roundEnd/moment";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { lookFinish } from "./looks/kit";
+import { THIEF_FINISH_MS, ThiefLook, ThiefRow, VaultDoor } from "./looks/thief";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./wordThief.css";
 import "@/polish-word/word-look.css";
@@ -176,6 +181,9 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   const { bank, pending } = useMemo(() => hopefulBank(view?.view ?? null, moves.current, covers), [view, moves.current, covers]); // eslint-disable-line react-hooks/exhaustive-deps
   const pool = useMemo(() => (deal ? thiefPoolLetters({ firstMs: deal.firstMs, everyMs: deal.everyMs, letters }, bank, now) : []), [deal, letters, bank, now]);
 
+  // thiefRev 2 (wordPlay/thief.ts).
+  const play = usesWordPlay(deal, "wordthief");
+
   /** Asks the server for the board as the moves leave it, and the letters its own clock has reached. */
   const ask = (sent: number) => {
     if (!checkMoves) return Promise.resolve();
@@ -201,7 +209,7 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   useEffect(() => {
     if (!deal || local || !checkMoves || asking.current || Date.now() - lastAsk.current < 400) return;
     const wantLetter = !over && clockArrived > feed.length;
-    const wantCould = over && !(view?.view.reached ?? false) && couldHave === null && couldTries.current < 6;
+    const wantCould = !play && over && !(view?.view.reached ?? false) && couldHave === null && couldTries.current < 6;
     if (!wantLetter && !wantCould) return;
     if (wantCould) couldTries.current += 1;
     void ask(moves.current.length);
@@ -225,9 +233,8 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   const growing = growSlot !== null ? (bank[growSlot] ?? null) : null;
   const usedWord = picked.filter((p) => p.src === "word").length;
   const live = !!deal && !locked && !over && finish === null;
-  // thiefRev 2 (wordPlay/thief.ts): what the word would add before it is sent, and a short wait after a refused one. The
+  // thiefRev 2: what the word would add before it is sent, and a short wait after a refused one. The
   // wait runs from the last word sent until the server accepts it (or its lock is over), so nothing sent falls inside one.
-  const play = usesWordPlay(deal, "wordthief");
   const sent = moves.current;
   const lastSent = sent[sent.length - 1];
   const accepted = covers >= sent.length && view?.view.verdicts[sent.length - 1] === "ok";
@@ -327,19 +334,21 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   const free = Math.max(0, (deal?.freeRejects ?? 0) - (view?.view.rejects ?? 0));
   // The one big figure (the signed gallery): points of the goal, gold once reached; the free tries beside it.
   const inSlot = useFrameFigure(
-    deal
+    deal && !play
       ? {
           layout: "row" as const,
           value: net,
           of: deal.goal,
           unit: "points",
           ...(reached && finish === null ? { tone: "gold" as const } : {}),
-          side: play
-            ? [{ label: "Extra", value: `${Math.min(deal.bonusSpan, Math.max(0, net - deal.goal))}/${deal.bonusSpan}` }]
-            : [{ label: "Tries", value: free, ...(free === 0 ? { tone: "warn" as const } : {}) }],
+          side: [{ label: "Tries", value: free, ...(free === 0 ? { tone: "warn" as const } : {}) }],
         }
       : null,
   );
+
+  // thiefRev 2's look (Dec 2026) says the points on the board, and its finish is registered with the round's end.
+  useGoalProgress(play && deal ? { done: net, total: deal.goal, text: `${net} of ${deal.goal} points` } : null);
+  const fin = lookFinish(useRoundEnd("wordthief"));
 
   // The finish on the board: a win lights the banked words gold one by one; a loss closes the pool and drops the best
   // words the letters held into the board, letter by letter, in the loss colour (the reveal follows).
@@ -368,6 +377,34 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   }, [over, reached, finish, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!deal) return null;
+
+  if (play) {
+    const usedPoolNow = new Set(picked.flatMap((p) => (p.src === "pool" ? [p.index] : [])));
+    const usedWordNow = new Set(picked.flatMap((p) => (p.src === "word" ? [p.pos] : [])));
+    const verdict = view ? view.view.verdicts[view.covers - 1] : undefined;
+    const last = view ? moves.current[view.covers - 1] : undefined;
+    const complete = growing === null || (usedWord === growing.length && word.length > growing.length);
+    const why = offer && "why" in offer && complete && word.length >= deal.minLen ? offer.why : null;
+    const note =
+      picked.length > 0 ? (why ? { text: why, warn: true } : null)
+      : pending.size > 0 ? { text: "Checking", warn: false }
+      : verdict && verdict !== "ok" && growing === null ? { text: `${THIEF_VERDICT_TEXT[verdict]}: nothing lost`, warn: true }
+      : null;
+    const nextAt = clockArrived < total ? thiefArrivalMs(deal, clockArrived) - now : null;
+    const beat = clockArrived === 0 ? deal.firstMs : deal.everyMs;
+    return (
+      <ThiefLook
+        bankRef={bankRef} level={deal.level ?? "normal"} bank={bank} pending={pending} growSlot={growSlot} usedWord={usedWordNow}
+        pool={pool} fresh={clockArrived > 0 && now - thiefArrivalMs(deal, clockArrived - 1) < 700 ? clockArrived - 1 : null} usedPool={usedPoolNow}
+        picked={picked} value={net} goal={deal.goal} span={deal.bonusSpan}
+        next={nextAt === null || over ? null : { seconds: Math.max(0, nextAt / 1000), share: Math.min(1, Math.max(0, 1 - nextAt / beat)) }}
+        arrived={clockArrived} total={total} gain={offer && "gain" in offer && complete ? offer.gain : null} note={note}
+        line={note ? note.text : verdict === "ok" && last && picked.length === 0 ? `${last.word} banked` : ""}
+        live={live} canEnter={canEnter} reached={reached}
+        onGrow={chooseGrow} onWordLetter={tapWordLetter} onPool={tapPool} onUnpick={unpick} onClear={clear} onDone={() => send(true)} onEnter={enter} fin={fin}
+      />
+    );
+  }
 
   const missed = finish === "loss" || (over && !reached) ? (couldHave ?? []).filter((w) => !bank.includes(w)).slice(0, 3) : [];
   const closed = finish !== null || over;
@@ -580,6 +617,17 @@ function GrowChain({ words }: { words: readonly string[] }) {
 
 /** A fixed example for the round intro: a pool, and CAT growing into CART and then TRACE. */
 function WordThiefIntroExample() {
+  if (wordPlayDealt("wordthief"))
+    return (
+      <div className="thief-example" data-thief-example="">
+        <div className="th-plate" data-look-sky="thief">
+          <div className="th-bank">
+            {["CAT", "CART", "TRACE"].map((w, i) => <ThiefRow key={w} word={w} at={i} />)}
+          </div>
+        </div>
+        <p>Bank a word from the pool, then grow it with new letters, mixed up. A wrong word costs no points.</p>
+      </div>
+    );
   return (
     <div className="thief-example" data-thief-example="">
       <div className="thief-example-row">
@@ -593,7 +641,7 @@ function WordThiefIntroExample() {
           </span>
         ))}
       </div>
-      <p>{wordPlayDealt("wordthief") ? "Bank a word from the pool, then grow it with new letters, mixed up. A wrong word costs no points." : "Bank a word from the pool, then grow it with new letters. Longer words score more."}</p>
+      <p>Bank a word from the pool, then grow it with new letters. Longer words score more.</p>
     </div>
   );
 }
@@ -657,7 +705,12 @@ function WordThiefReveal({ puzzle: deal, myExtra }: PuzzleRevealProps) {
         ]}
       />
       <RevealPanel title="Your bank" testId="thief-bank">
-        {sorted.length ? <Chips words={sorted} testId="mine" gold={f.longest} /> : <RevealCaption>No words banked</RevealCaption>}
+        {sorted.length && usesWordPlay(stored, "wordthief") ? (
+          // The bank as the round left it.
+          <div className="th-plate" data-look-sky="thief" data-thief-chips="mine">
+            <div className="th-bank">{sorted.map((w, i) => <ThiefRow key={`${i}:${w}`} word={w} at={i} data-thief-word={w} />)}</div>
+          </div>
+        ) : sorted.length ? <Chips words={sorted} testId="mine" gold={f.longest} /> : <RevealCaption>No words banked</RevealCaption>}
         {f.reachedMs !== null ? <RevealCaption tone="good">{`Goal reached at ${Math.round(f.reachedMs / 1000)} s`}</RevealCaption> : null}
       </RevealPanel>
       {f.chain.length || f.couldChain.length ? (
@@ -709,6 +762,8 @@ export const wordThiefPuzzleParts = {
 export const wordThiefPuzzle: PuzzleDefinition = {
   ...wordThiefPuzzleParts,
   key: "wordthief",
+  // The bank at its goal is the win (the stored verdict), whatever it goes on to add; short of it is the clock's loss.
+  roundEnd: puzzleRoundEnd({ finishMs: THIEF_FINISH_MS, Box: VaultDoor }),
   name: gameDisplayName("wordthief"),
   category: "word",
   generate: () => ({ type: "wordthief", thiefRev: 1, letters: "", letterCount: 0, firstMs: 1500, everyMs: 2400, timeLimitMs: 90_000, minLen: 3, goal: 12, bonusSpan: 6, freeRejects: 4, fullByMs: 70_000 }),
