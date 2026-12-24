@@ -130,12 +130,14 @@ export type FpFinish = LookFinish<"clock" | "wide">;
 /** The finishes' lengths, ms. The last arrow's flight is the round's own; each finish starts where it struck. */
 export const FP_FINISH_MS = { win: 3400, loss: 3200 } as const;
 
-/** The box's result line, from what is stored: twelve arrows all in the inner X, or the arrows shot when time ran out. Nothing for any other round. */
+/**
+ * The box's result line, from what is stored: twelve arrows all in the inner X, or the rings when time ran out (the arrows
+ * shot by then are not stored). Nothing for any other round.
+ */
 export function fpResultLine(stored: Readonly<Record<string, unknown>>): string | null {
-  const { xs, arrows } = stored;
-  if (typeof arrows !== "number") return null;
-  if (arrows < FP_ARROWS) return `Time expired after ${arrows} ${arrows === 1 ? "arrow" : "arrows"}`;
-  return arrows === FP_ARROWS && xs === FP_ARROWS ? "Last arrow hit the inner X" : null;
+  const { xs, total, finished } = stored;
+  if (finished === false && typeof total === "number") return `Time expired after ${total} ring ${total === 1 ? "point" : "points"}`;
+  return xs === FP_ARROWS ? "Last arrow hit the inner X" : null;
 }
 
 /** The round's outcome as Joe's rule reads it: 150 or more is a win; else the clock, or a twelfth arrow that was not enough. */

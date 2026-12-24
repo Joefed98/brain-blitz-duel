@@ -114,7 +114,7 @@ export function RingerBox() {
           {parts.map((part, i) => (
             <div key={part.name} style={{ flex: 1, minWidth: 0, borderLeft: i ? "1.5px solid #a3300f" : undefined, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, textAlign: "center" }}>
               <span style={{ fontSize: 30, lineHeight: 1, minHeight: 30, fontWeight: 800, color: INK, fontVariantNumeric: "tabular-nums" }}>{part.text}</span>
-              <span style={{ fontSize: 14, lineHeight: 1.05 }}>{part.name}</span>
+              <span style={{ fontSize: 14, lineHeight: 1.05, padding: parts.length > 2 ? "0 8px" : undefined }}>{part.name}</span>
             </div>
           ))}
         </div>
