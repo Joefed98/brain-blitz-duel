@@ -13,6 +13,7 @@ import { startSafeAreaServer } from "../safe-area-server";
 import { YOU_BADGES, YOU_PROGRESS } from "../screens/you-fixture";
 import { shopS10Fixture } from "../screens/shop-s10-fixture";
 import { ACCOUNT_FIXTURE, CHROMIUM_PATHS, fixThemeClock, openThemeScreen, room, TOURNAMENTS_OPEN, type ThemeScreen, type ThemeViewport } from "../theme-screens";
+import { nameplateLook } from "../../src/design/identity/nameplate";
 import { buildTvView } from "../../src/lib/tv/tv.server";
 import { puzzleFor } from "../arcade-viewport-lib";
 import { COSMETICS, NAMES, ROOM_CARDS, slotsOf, TV_CARDS, WORN } from "./cosmetics-places-lib";
@@ -46,8 +47,8 @@ const mine = {
     { eventId: "score_attack:2026-10-25", kind: "score_attack", medal: "silver", title: "Score Attack, 2nd", place: 2, awardedAt: 2 },
   ],
 };
-const look = (w: (typeof WORN)[number]) => ({ cardArt: w.cardArt, frame: w.frame, nameColour: w.nameColour, avatar: { id: w.avatar, colour: w.colour, gem: w.gem } });
-const ratedLooks = { me: look(WORN[0]!), them: look(WORN[1]!) };
+const look = (seat: string) => nameplateLook(ROOM_CARDS.cards[seat]!.card!);
+const ratedLooks = { me: look("p1"), them: look("p2") };
 const rated = (screen: string): Shot => ({ id: `rated-${screen}`, name: `rated ${screen}`, mode: "rated", plain: true, globals: { __harnessRated: { screen }, __harnessRatedLooks: ratedLooks }, waitMs: 3200 });
 const to = (selector: string) => async (page: Page) => {
   await page.locator(selector).first().scrollIntoViewIfNeeded();
