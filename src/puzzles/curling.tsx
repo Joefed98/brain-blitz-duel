@@ -201,7 +201,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // curlRev 7: the hanging screen and the push's power; the round's end has no words over it.
           const end = roundEndNow("curling");
           drawCurlHallHud(c, st, aim.current, { end, endMs: !end ? 0 : end.phase === "finish" ? now - end.startedAt : 1e6 });
-          curlingBeyond(st, lookRef.current);
           return;
         }
         drawCurlingHudV5(c, st, aim.current, now);
@@ -487,6 +486,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldH={worldH}
         game={game}
         view3d={v5 ? "curling" : undefined}
+        view3dFill={v7}
         sounds={curlingSounds}
         endHoldMs={curlEndHoldMs}
         checkpoint={curlingCheckpoint}

@@ -1,7 +1,7 @@
 // Shoots Curl Champ's pictures from the mockup's scene (README.md): OUT=<folder of PNGs> node shoot.cjs <job names|all> [dpr]
 const {chromium}=require('playwright');const O=process.env.OUT+'/';
 const TEE=28.35,REL=-15.35;
-const AIM={e:[0,5.85,TEE-11.3],a:[0,0,TEE-3.4],f:50.9},HOUSE={e:[0,5.3,TEE-4.3],a:[0,0,TEE+.35],f:44},RELC={e:[.3,2.35,-5.9],a:[-.06,0,2.6],f:44.2},SWP={e:[.2,2.03,-4.25],a:[.34,.33,2],f:47.2};
+const AIM={e:[0,5.85,TEE-11.3],a:[0,0,TEE-2.96],f:48.3},HOUSE={e:[0,5.3,TEE-4.3],a:[0,0,TEE+.35],f:44},RELC={e:[.3,2.35,-5.9],a:[-.06,0,2.6],f:44.2},SWP={e:[.2,2.03,-4.25],a:[.34,.33,2],f:47.2};
 const at=(p,z,x=0)=>({e:[p.e[0]+x,p.e[1],p.e[2]+z],a:[p.a[0]+x,p.a[1],p.a[2]+z],f:p.f});
 const cam=(p)=>[p.e[2]+REL,p.e[1],p.a[2]+REL,p.a[1],p.f,p.e[0],p.a[0]].join(',');
 const J={

@@ -1,16 +1,16 @@
 # Cue Ball (`pool`): built against signed
 
-Sheets: `docs/design/build-sheets-dec-2026/pool/` (made by `bun scripts/shots/signed-compare.ts pool`). The top level is
-what players get today, the 2D view from above, because the view from behind the white waits for Joe's phone test. `3d/` holds that view.
+Sheets: `docs/design/build-sheets-dec-2026/pool/` (made by `bun scripts/shots/signed-compare.ts pool`). `3d/` holds what
+players get since 24 December, the view from behind the white. The top level is the view from above, kept for weak phones.
 Struck items are closed.
 
 Most visible first.
 
 ## The whole screen
 
-1. **Players see the table from above.** Every signed picture is the view from behind the white. With the switch off, the
-   same room, burr wood, brass pockets, cloth, plain line, footer, finishes and box are drawn from straight above. The
-   signed view is built and ready behind the switch.
+1. ~~Players see the table from above.~~ Closed: 3D is on for everyone since 24 December, so they get the signed view from
+   behind the white. On a weak phone, with reduced motion or Battery saver, the
+   same room, burr wood, brass pockets, cloth, plain line, footer, finishes and box are drawn from straight above.
 2. **From above there is no corner map and no view button.** Both belong to the view from behind the white.
 3. **At 375x667 the table from above is 272 px wide**, with about 50 px of dark room each side. Its length fits the
    screen's height; making it wider would crop it.
@@ -53,8 +53,10 @@ Most visible first.
 
 ## What is left, and why
 
-- **Joe's decision:** 1, 2, 3 and 9 close when the view from behind the white is switched on; it stays off until Joe's phone
-  test. 10 (the camera lifting when the pocket is out of sight).
+- **Joe's decision:** 10 (the camera lifting when the pocket is out of sight).
+- **Only in the weak-phone view from above:** 2, 3, 9 and 11.
+- **To know:** an earlier note kept the view from behind the white off until Joe's phone test. The 3D switch of 24 December
+  turned it on; that test is still to do.
 - **By a note or a rule:** 4 (the spin must be seen), 7 (the only place a foul is explained), 13 (the capture's clock), 14
   (one font), 15 and 16 (only stored parts), 17 (only stored results).
 - **The round itself:** 11 (where the black stopped), 12 (no signed picture exists).

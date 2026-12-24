@@ -37,7 +37,7 @@ import {
   type CurlFxTracker,
 } from "./curlingFx";
 import { sportsSprite, sportsSpritesVersion } from "./sportsSprites";
-import { CURL_CAM_AIM, CURL_CAM_HOUSE, CURL_RAIL_Z, curlGround, curlPose, curlShot, type CurlPose, type CurlShot } from "./curlingView";
+import { CURL_CAM_AIM, CURL_CAM_AIM_V5, CURL_CAM_HOUSE, CURL_RAIL_Z, curlGround, curlPose, curlShot, type CurlPose, type CurlShot } from "./curlingView";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 import { curlHallFixed, curlHallFrame, drawCurlPower, drawCurlScreen, paintCurlHall, paintCurlHallFrame, type CurlHallCam, type CurlHallFrame, type CurlHallPaint } from "./curlingHall.renderer";
 import {
@@ -133,12 +133,13 @@ export function curlViewFor(rev: number | null | undefined): CurlView {
 const viewOf = (pose: CurlPose, shot: CurlShot): CurlView => ({ ...CURL_VIEW_V5, ...curlGround(pose, CURLING_W, CURLING_H_V5), shot });
 /** The aiming camera, for the stage: a finger on the house is a place on the sheet. */
 export const CURL_VIEW_AIM = viewOf(CURL_CAM_AIM, "aim");
+const VIEW_AIM_V5 = viewOf(CURL_CAM_AIM_V5, "aim");
 const VIEW_HOUSE = viewOf(CURL_CAM_HOUSE, "house");
 /** The view a state is drawn through: a fixed one to curlRev 4, curlRev 5's cameras after (curlingView.ts). */
 export function curlStateView(s: CurlingState): CurlView {
   if (s.rev < 5) return curlViewFor(s.rev);
   const shot = curlShot(s);
-  return shot === "aim" ? CURL_VIEW_AIM : shot === "house" ? VIEW_HOUSE : viewOf(curlPose(s), "throw");
+  return shot === "aim" ? (s.rev >= 7 ? CURL_VIEW_AIM : VIEW_AIM_V5) : shot === "house" ? VIEW_HOUSE : viewOf(curlPose(s), "throw");
 }
 
 /** How flat a circle on the ice looks at y (its height on screen over its width). */
@@ -2090,7 +2091,7 @@ function drawCurlingEndV5(ctx: CanvasRenderingContext2D, s: CurlingState, fx: Cu
  */
 export function curlingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, rev: number | null = 1, look: GameLook = NO_LOOK): void {
   // curlRev 5's first paint, and the view with reduced motion; curlingAmbient carries the live view on over it.
-  const v = (rev ?? 1) >= 7 ? curlHallFixed().aim : (rev ?? 1) >= 5 ? CURL_VIEW_AIM : curlViewFor(rev);
+  const v = (rev ?? 1) >= 7 ? curlHallFixed().aim : (rev ?? 1) >= 5 ? VIEW_AIM_V5 : curlViewFor(rev);
   L = look;
   try {
     ctx.fillStyle = sheetPal().floor;

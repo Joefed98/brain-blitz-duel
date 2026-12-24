@@ -1,7 +1,8 @@
 # Cue Ball (`pool`): build beside its signed pictures
 
-Made by `bun scripts/shots/signed-compare.ts pool` (then reduced in size). The sheets here are what players get today, the view from above;
-`3d/` is the view from behind the white, switched on for the shot. The numbers are the items in
+Made by `bun scripts/shots/signed-compare.ts pool` (then reduced in size). `3d/` is what players get since
+24 December, the view from behind the white. The sheets here show the view from above, which a weak phone, reduced motion and
+Battery saver get. The numbers are the items in
 [`docs/build-dec-2026/differences/pool.md`](../../../build-dec-2026/differences/pool.md), which says what and by how much.
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |

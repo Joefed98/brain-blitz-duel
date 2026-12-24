@@ -71,11 +71,13 @@ export interface CurlHallCam {
   swing: number;
   ease: number;
   z: number;
+  /** The camera itself (the 3D view looks through the same one). */
+  pose: CurlPose;
 }
 
 /* ---------------------------------- cameras ---------------------------------- */
 
-const viewOf = (pose: CurlPose, shot: "aim" | "throw" | "house", hall: CurlHallCam): CurlView => ({ ...CURL_VIEW_V5, ...curlGround(pose, CURLING_W, CURLING_H_V5), shot, hall });
+const viewOf = (pose: CurlPose, shot: "aim" | "throw" | "house", hall: Omit<CurlHallCam, "pose">): CurlView => ({ ...CURL_VIEW_V5, ...curlGround(pose, CURLING_W, CURLING_H_V5), shot, hall: { ...hall, pose } });
 let fixed: { aim: CurlView; house: CurlView } | null = null;
 export function curlHallFixed(): { aim: CurlView; house: CurlView } {
   return (fixed ??= {
@@ -445,7 +447,7 @@ function stone(ctx: CanvasRenderingContext2D, x: number, y: number, red: boolean
 }
 
 /** How a stone's handle stands: it turns with the way it curls as it runs, and rests where it stopped. */
-const turnOf = (s: CurlingState, i: number) => i * 1.3 + 0.4 + (HOG_NEAR - s.y[i]! / CU) * (0.0045 + (i % 3) * 0.0006) * (i % 2 ? 1 : -1);
+export const curlStoneTurn = (s: CurlingState, i: number) => i * 1.3 + 0.4 + (HOG_NEAR - s.y[i]! / CU) * (0.0045 + (i % 3) * 0.0006) * (i % 2 ? 1 : -1);
 
 /* ------------------------------------ light on the ice ------------------------------------ */
 
@@ -478,7 +480,7 @@ function redRibbon(ctx: CanvasRenderingContext2D, path: readonly { x: number; y:
   const n = Math.max(2, Math.round(path.length * drawn));
   const part = path.slice(0, n);
   const far = curlProject(0, part.at(-1)!.y, v).sy;
-  ribbon(ctx, part, 6.5, "255,35,56", 0.85 * alpha, v, v.shot === "throw" ? [far + 150, far + 40] : [CURLING_H_V5 + 120, CURLING_H_V5 - 330]);
+  ribbon(ctx, part, 6.5, "255,35,56", 0.85 * alpha, v, v.shot === "throw" ? [far + 150, far + 40] : [CURLING_H_V5 + 400, CURLING_H_V5 + 80]);
   const end = part.at(-1)!;
   if (drawn >= 1) {
     ctx.fillStyle = `rgba(255,35,56,${(0.3 * alpha).toFixed(3)})`;
@@ -568,7 +570,7 @@ function hogLight(ctx: CanvasRenderingContext2D, v: CurlView): void {
 function target(ctx: CanvasRenderingContext2D, x: number, y: number, v: CurlView, alpha = 1): void {
   ctx.save();
   ctx.globalAlpha = alpha;
-  for (const [r, w, c] of [[30, 6.5, "rgba(120,70,0,0.35)"], [30, 4.5, "#ffbe32"]] as const) { // design-lint-ignore: game art (the target)
+  for (const [r, w, c] of [[17.5, 8, "rgba(120,70,0,0.35)"], [17.5, 5.5, "#ffbe32"]] as const) { // design-lint-ignore: game art (the target)
     ctx.strokeStyle = c;
     ctx.lineWidth = Math.max(1.6, w * curlProject(x, y, v).k);
     ctx.beginPath();
@@ -680,6 +682,9 @@ export interface CurlHallFrame {
   /** How long ago the run ended (ms). */
   endMs: number;
   v: CurlView;
+  /** The way the running stone has come (and how hard it was brushed), and where the broom is across it (cm). */
+  way: readonly { x: number; y: number; w: number }[];
+  broom: number;
 }
 /** What the frame is painted with: the hall and its sheet (the Neon Rink has its own), and a skinned stone (null: the hall's own). */
 export interface CurlHallPaint {
@@ -694,7 +699,7 @@ export function curlHallFrame(s: CurlingState, aim: CurlAim | null, now: number,
   const endMs = !s.over ? 0 : end?.still || reducedMotion() ? 1e6 : now - seen.endAt;
   const v = curlHallView(s, aim, endMs);
   note(s, aim, v, now);
-  return { s, aim, end, endMs, v };
+  return { s, aim, end, endMs, v, way: seen.way, broom: seen.broom };
 }
 
 /** One frame of the world (2D), from the aim to the settled finish. */
@@ -740,7 +745,7 @@ export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHal
   // The stones and the hero, far to near.
   const items: { y: number; draw: () => void }[] = [];
   const put = (x: number, y: number, mine: boolean, turn: number, i: number) => items.push({ y, draw: () => (body ? body(ctx, x, y, mine, i, v) : stone(ctx, x, y, !mine, turn, v)) });
-  for (let i = 0; i < s.x.length; i++) if (s.live[i]) put(s.x[i]! / CU, s.y[i]! / CU, s.team[i] === TEAM_MINE, turnOf(s, i), i);
+  for (let i = 0; i < s.x.length; i++) if (s.live[i]) put(s.x[i]! / CU, s.y[i]! / CU, s.team[i] === TEAM_MINE, curlStoneTurn(s, i), i);
   if (held) {
     // Held out in front of him: his far hand is on it, so he is drawn over it.
     put(held.x, held.y, true, (s.theirs + s.thrown) * 1.3 + 0.4, s.theirs + s.thrown);

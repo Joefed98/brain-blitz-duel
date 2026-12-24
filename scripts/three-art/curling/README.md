@@ -16,6 +16,19 @@ Everything below runs in a scratch folder outside the repo (`docs/three-engine.m
 3. **Pictures**: `OUT=<png folder> node shoot.cjs all 2`.
 4. **Pack**: `python3 pack.py <png folder>` crops them to WebP and writes the places.
 
+## Live models
+
+The live arena (`src/lib/three/games/curling3dHall.ts`, curlRev 7) draws the same scene on the phone.
+
+- **`public/3d/curling/curling.glb`** (1.19 MB: the arena's parts, the stone, the hero in his six poses):
+  `SRC=<step 1's models> python3 live.py`. It cuts every part's triangles down, bakes the hero's colours into his corners
+  and packs the numbers small (`../slim.py`). It also writes `src/lib/three/games/curling3d.data.ts`.
+- **`public/3d/curling/crowd.webp`** (65 KB): the mockup's supporters photographed as cards. Build
+  `../crowd-cards.ts` with `bun build` to `crowd.js` beside `crowd-cards.cjs`, then `node crowd-cards.cjs <crowd.glb> <out.png> 100 192 1.2 2.304`, saved as WebP
+  at quality 72.
+- **`public/3d/curling/arena-env.rgbe`** (32 KB): what the ice and the stones reflect. The mockup's own `arena-env.exr`,
+  averaged down to 128 × 64 and stored as four bytes a point (three colours and their shared exponent), no header.
+
 `intro.webp` is the round's intro still: a 390 px frame of the finished play screen (the slide, two stones in the house),
 cropped to 352 × 400 and stored at 370 × 420.
 
