@@ -29,6 +29,7 @@ import { gameLevelSettings } from "../../src/lib/levels/gameLevels";
 import type { LaserLevelSettings } from "../../src/lib/levels/pattern/laser.levels";
 import { puzzleLevel } from "../../src/lib/levels/levels";
 import { PIPE_BITS, pipeNeighbour, pipesDims, rotateMask, tileOpenings } from "../../src/lib/duel/logic";
+import { gearPlay, gearSpam, isGearDeal } from "./kits-comebacks";
 import { thinkMs, type Play, type PuzzleKit, type Rng, type Skill, type Step } from "./kit";
 
 type Of<T extends PuzzleData["type"]> = Extract<PuzzleData, { type: T }>;
@@ -251,7 +252,13 @@ function ringsGame(p: PuzzleData): MoveGame<number[], number> {
   };
 }
 // BASE 4 s per turn: linked rings, each turn needs working out what else moves.
-const ringsKit = moveKit("rings", ringsGame, 4);
+const ringsKitConcentric = moveKit("rings", ringsGame, 4);
+// ringsRev 5 and later deal the gear train (24 Dec 2026): its own spam and player (kits-comebacks.ts).
+const ringsKit: PuzzleKit = {
+  ...ringsKitConcentric,
+  spam: (p, rng, limitMs) => (isGearDeal(p) ? gearSpam(p, rng, limitMs) : ringsKitConcentric.spam(p, rng, limitMs)),
+  play: (p, rng, skill, limitMs) => (isGearDeal(p) ? gearPlay(p, rng, skill) : ringsKitConcentric.play(p, rng, skill, limitMs)),
+};
 
 /* ------------------------------------------------------------------------ */
 /*  Skid (iceslide)                                                          */

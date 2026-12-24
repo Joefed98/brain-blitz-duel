@@ -112,7 +112,8 @@ if (import.meta.main) {
   for (const type of ACTIVE_PUZZLE_TYPES) {
     if (only.length && !only.includes(type)) continue;
     try {
-      if (arcade.has(type)) {
+      // Ball Tracker is still on the arcade skill-band list for its older rounds, but today it is a puzzle with a kit.
+      if (arcade.has(type) && !KITS[type]) {
         for (const [level, seed] of [["near", 6100], ["elite", 6107], ["good", 6114]] as const) {
           const r = await arcadeRun(type, level, seed);
           if (r) runs.push(r);

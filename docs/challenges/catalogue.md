@@ -6,12 +6,12 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-262 challenges over 93 games. 30 of them, on the 11 retired games, are
+273 challenges over 97 games. 30 of them, on the 11 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-189 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+200 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 12 Classic pay 100 (live), 16 Hard pay 100 and 7 Expert pay 250 once
+Coins (● in the table): 14 Classic pay 100 (live), 16 Hard pay 100 and 7 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 
@@ -72,6 +72,14 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Steady brush | Finish the picture with no wrong cells. | Classic | Clean | finish, `mistakes` = 0 |  | `nonogram.steady-brush` |
 | Quick sketch | Finish the picture within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `nonogram.quick-sketch` |
+
+#### Ball Tracker (`balltrack`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| First Go | Get every marble home on your first Go. | Classic | Clean | finish, `solvedAt` = 1 |  | `balltrack.first-go` |
+| Fewest switches | Get every marble home in par changes. | Classic | Par | finish, `changes` ≤ `par` | ● | `balltrack.fewest-switches` |
+| Marble rush | Get every marble home within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) |  | `balltrack.marble-rush` |
 
 #### Colour Flood (`flood`)
 
@@ -169,6 +177,14 @@ challenges never count. How the checks read a run:
 | Smooth blend | Rebuild the gradient in par swaps. | Classic | Par | finish, `parts.efficiency` ≥ 15 |  | `tiles.par` |
 | Colour rush | Rebuild the gradient within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 35 (by 30 s) |  | `tiles.speed` |
 | Spectrum | Rebuild an Expert gradient in par swaps. | Expert | Par | finish, `parts.efficiency` ≥ 15 |  | `tiles.spectrum` |
+
+#### Turntable (`rings`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Full circle | Line every jewel up on its mark. | Classic | Finish | finish |  | `rings.full-circle` |
+| Spin doctor | Line every jewel up in par turns. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `rings.spin-doctor` |
+| Quick hands | Line every jewel up within 25 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 25 s) |  | `rings.quick-hands` |
 
 #### Lightbender (`laser`)
 
@@ -443,6 +459,13 @@ challenges never count. How the checks read a run:
 | Mental arithmetic | Fill a Hard grid. | Hard | Finish | finish |  | `kakuro.mental-arithmetic` |
 | Human calculator | Fill the grid within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `kakuro.human-calculator` |
 
+#### Three Cups (`cups`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Shell game | Finish a run of Three Cups. | Classic | Finish | finish |  | `cups.shell-game` |
+| Never fooled | Pick the right cup in every round. | Classic | Clean | finish, `wrong` = 0, `missed` = 0 |  | `cups.never-fooled` |
+
 #### Codebreaker (`codebreaker`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -666,6 +689,14 @@ challenges never count. How the checks read a run:
 | Good eye | Leave five balls outside the zone alone. | Classic | Target | from `homerunRev` 8: `taken` ≥ 5; before: line “Good eye” = 20 of 20 |  | `homerun.good-eye` |
 | Out of the park | Hit three home runs. | Classic | Full set | from `homerunRev` 8: `homers` ≥ 3; before: line “Home runs” = 30 of 30 |  | `homerun.homers` |
 | Gap finder | Land five hits in the lit gaps. | Classic | Target | from `homerunRev` 8: `gapHits` ≥ 5; before: line “Gap hits” = 30 of 30 | ● | `homerun.gap-finder` |
+
+#### Top Bins (`freekick`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Five alive | Score five in a row. | Classic | Streak | `bestRun` ≥ 5 |  | `freekick.five-alive` |
+| Pass master | Score five goals off the short pass. | Classic | Target | `passGoals` ≥ 5 |  | `freekick.pass-master` |
+| Top bins | Score four top bins. | Classic | Full set | line “Top corners” = 40 of 40 | ● | `freekick.top-bins` |
 
 #### Apex (`racing`)
 
