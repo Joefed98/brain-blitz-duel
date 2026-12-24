@@ -94,7 +94,14 @@ export const along = (p: readonly Pt[], t: number): Pt => {
 
 /* ---------------------------------------------------------------- kept pictures */
 
-const pictures = new Map<string, { image: HTMLCanvasElement; scale: number }>();
+interface Picture {
+  image: HTMLCanvasElement;
+  scale: number;
+}
+/** Each at up to two scales: the desktop layout runs the how-to-play demo beside the game. */
+const pictures = new Map<string, Picture[]>();
+/** The scale last drawn at outside the strip under a canvas (`inActionFoot`), which uses the pictures made for it. */
+let play = 0;
 /**
  * What `paint` draws over (x0, y0, w, h), kept as a picture under `key` at the canvas's own scale and put at (x, y); painted
  * straight on where nothing can be kept.
@@ -103,8 +110,11 @@ export function kept(g: Ctx, key: string, x: number, y: number, box: readonly [n
   const m = g.getTransform();
   const scale = Math.min(3, Math.max(0.25, Math.hypot(m.a, m.b)));
   const [x0, y0, w, h] = box;
-  let made = pictures.get(key);
-  if (!made || (Math.abs(made.scale - scale) > 0.0005 && !inActionFoot())) {
+  const foot = inActionFoot();
+  if (!foot) play = scale;
+  const sizes = pictures.get(key) ?? [];
+  let made = sizes.find((p) => Math.abs(p.scale - (foot ? play : scale)) <= 0.0005) ?? (foot ? sizes[sizes.length - 1] : undefined);
+  if (!made) {
     const c = actionCanvas(Math.ceil(w * scale), Math.ceil(h * scale));
     if (!c) {
       g.save();
@@ -118,7 +128,7 @@ export function kept(g: Ctx, key: string, x: number, y: number, box: readonly [n
     made = { image: c.canvas, scale };
     pictures.delete(key);
     if (pictures.size >= limit) pictures.delete(pictures.keys().next().value!);
-    pictures.set(key, made);
+    pictures.set(key, [...sizes.slice(-1), made]);
   }
   // On whole canvas px where nothing is turned: one of its px to one of the canvas's is several times quicker to draw.
   let X = x + x0;

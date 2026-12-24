@@ -789,7 +789,7 @@ export function ns2Down(c: Ctx, size: CanvasSize, paint: (c: Ctx) => void): void
 }
 
 /** The dark round the edges of the view: soft, so painted once, small, for the view's height, and drawn stretched. */
-let edges: { H: number; canvas: HTMLCanvasElement } | null = null;
+const edges = new Map<number, HTMLCanvasElement>();
 function vignette(c: Ctx, H: number, a: number): void {
   const paint = (g: Ctx) => {
     const q = g.createRadialGradient(W / 2, H * 0.52, H * 0.36, W / 2, H * 0.52, H * 0.8);
@@ -798,17 +798,19 @@ function vignette(c: Ctx, H: number, a: number): void {
     g.fillStyle = q;
     g.fillRect(0, 0, W, H);
   };
-  if (edges?.H !== H) {
+  let kept = edges.get(H);
+  if (!kept) {
     const made = actionCanvas(W / 2, H / 2);
     if (made) {
       made.ctx.scale(0.5, 0.5);
       paint(made.ctx);
+      if (edges.size >= 3) edges.clear();
+      edges.set(H, (kept = made.canvas));
     }
-    edges = made ? { H, canvas: made.canvas } : null;
   }
   const was = c.globalAlpha;
   c.globalAlpha = was * a;
-  if (edges) c.drawImage(edges.canvas, 0, 0, W, H);
+  if (kept) c.drawImage(kept, 0, 0, W, H);
   else paint(c);
   c.globalAlpha = was;
 }

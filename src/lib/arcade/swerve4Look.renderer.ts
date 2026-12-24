@@ -38,9 +38,9 @@ const SEE = 1440;
 export const SV4_PX_U = SV4_FOCAL / SV4_EYE_BACK;
 /** The ship sprite's width on screen: its wing tips (783 of the picture's 840 px) on the sim's touch circle. */
 export const SV4_SHIP_W = 207;
-/** The controls (px from the play area's right and bottom edges to each centre, and the discs' diameter). */
-export const SV4_FIRE_AT = { right: 44, bottom: 86 } as const;
-export const SV4_LANCE_AT = { right: 102, bottom: 56 } as const;
+/** The controls (px from the play area's right and bottom edges to each centre, and the discs' diameter); it ends 16 px above the screen's. */
+export const SV4_FIRE_AT = { right: 44, bottom: 70 } as const;
+export const SV4_LANCE_AT = { right: 102, bottom: 40 } as const;
 export const SV4_DISC = 44;
 
 export interface Sv4Frame {
@@ -52,10 +52,10 @@ export interface Sv4Frame {
   H: number;
 }
 
-/** The part of the signed frame a play area shows. */
-export function sv4Frame(size: CanvasSize): Sv4Frame {
+/** The part of the signed frame a play area shows, with the scenery that runs on under the canvas down to `foot`. */
+export function sv4Frame(size: CanvasSize, foot = size.height): Sv4Frame {
   const k = size.width / SV4_W;
-  const H = size.height / k;
+  const H = foot / k;
   return { k, H, W: SV4_W, top: H < SV4_H ? (SV4_H - H) * 0.605 : (SV4_H - H) * 0.4 };
 }
 
@@ -254,17 +254,19 @@ export function sv4Rock(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
 
 /* ================================ The deep field ================================ */
 
-interface SkyLayer {
-  canvas: HTMLCanvasElement;
-  key: string;
+/** Painted layers by size: the desktop layout runs the how-to-play demo beside the game, and each keeps its own. */
+const layers = new Map<string, HTMLCanvasElement>();
+function keepLayer(key: string, canvas: HTMLCanvasElement): HTMLCanvasElement {
+  if (layers.size >= 9) layers.delete(layers.keys().next().value!);
+  layers.set(key, canvas);
+  return canvas;
 }
-let skyLayer: SkyLayer | null = null;
-let planetLayer: { canvas: HTMLCanvasElement; w: number } | null = null;
 
 /** The nebula and its stars, the far belt; painted once a size (and once more when a picture arrives). */
 function sky(frame: Sv4Frame, ratio: number): HTMLCanvasElement | null {
-  const key = `${Math.round(frame.W * frame.k)}x${Math.round(frame.H * frame.k)}@${ratio}:${actionArtVersion()}`;
-  if (skyLayer?.key === key) return skyLayer.canvas;
+  const key = `sky:${Math.round(frame.W * frame.k)}x${Math.round(frame.H * frame.k)}:${Math.round(frame.top)}@${ratio}:${actionArtVersion()}`;
+  const known = layers.get(key);
+  if (known) return known;
   const made = actionCanvas(frame.W * frame.k * ratio, frame.H * frame.k * ratio);
   if (!made) return null;
   const g = made.ctx;
@@ -287,15 +289,14 @@ function sky(frame: Sv4Frame, ratio: number): HTMLCanvasElement | null {
   }
   for (let i = 0; i < 9; i++) actionGlow(g, h01(i, 11) * SV4_W, frame.top + h01(i, 12) * frame.H * 0.8, 5 + h01(i, 13) * 5, "#cfc0ff", 0.55, 3);
   g.globalCompositeOperation = "source-over";
-  skyLayer = { canvas: made.canvas, key };
-  return made.canvas;
+  return keepLayer(key, made.canvas);
 }
 
-let beltLayer: { canvas: HTMLCanvasElement; key: string } | null = null;
 /** The far belt: hundreds of small rocks on a tilted band that narrows to the vanishing point, hazed by distance. */
 function belt(q: number): HTMLCanvasElement | null {
-  const key = `${Math.round(q * 100)}:${actionArtVersion()}`;
-  if (beltLayer?.key === key) return beltLayer.canvas;
+  const key = `belt:${q.toFixed(3)}:${actionArtVersion()}`;
+  const known = layers.get(key);
+  if (known) return known;
   const made = actionCanvas(470 * q, 400 * q);
   if (!made) return null;
   const g = made.ctx;
@@ -309,8 +310,7 @@ function belt(q: number): HTMLCanvasElement | null {
   }
   list.sort((a, b) => a.sz - b.sz);
   for (const r of list) sv4Rock(g, r.x, r.y, r.sz / 2, { kind: h01(r.n, 26) < 0.4 ? SV_IRON : SV_BIG, seed: r.n, rot: h01(r.n, 27) * TAU, fog: clamp(0.34 + r.z * 0.5, 0, 0.84), k: q });
-  beltLayer = { canvas: made.canvas, key };
-  return made.canvas;
+  return keepLayer(key, made.canvas);
 }
 
 /** Dust streaming past: short lines away from the vanishing point, faster toward the edges. */
@@ -367,7 +367,9 @@ export interface Sv4Sky {
 
 function drawSky(ctx: CanvasRenderingContext2D, frame: Sv4Frame, ratio: number, eye: Sv4Eye, tick: number, sk: Sv4Sky, still: boolean, planetAt = { x: 268, y: 96, w: 236 }): void {
   const layer = sky(frame, ratio);
-  if (layer) ctx.drawImage(layer, 0, frame.top, frame.W, frame.H);
+  // At its own size, one of its px to one of the canvas's: several times quicker than stretched by a hair.
+  const q = frame.k * ratio;
+  if (layer) ctx.drawImage(layer, 0, frame.top, layer.width / q, layer.height / q);
   else {
     ctx.fillStyle = "#1a0f45";
     ctx.fillRect(0, frame.top, frame.W, frame.H);
@@ -390,8 +392,12 @@ function drawSky(ctx: CanvasRenderingContext2D, frame: Sv4Frame, ratio: number, 
     ctx.fillRect(0, frame.top, frame.W, frame.H);
   }
   if (sk.dawn > 0.005) sv4Dawn(ctx, SV4_W / 2, SV4_VP_Y, 6 + 46 * sk.dawn, Math.min(1, 0.3 + sk.dawn));
-  const b = belt(frame.k * ratio);
-  if (b) ctx.drawImage(b, SV4_W / 2 - 235 + px * 1.6, SV4_VP_Y - 200 + py * 1.6, 470, 400);
+  const b = belt(q);
+  if (b) {
+    // On whole canvas px, at its own size.
+    const top = frame.top * q;
+    ctx.drawImage(b, Math.round((SV4_W / 2 - 235 + px * 1.6) * q) / q, (Math.round((SV4_VP_Y - 200 + py * 1.6) * q - top) + top) / q, b.width / q, b.height / q);
+  }
   streaks(ctx, arcadeReducedEffects() ? 50 : 150, tick, 0.006 + 0.004 * sk.storm, still, { x: SV4_W / 2, y: SV4_VP_Y });
   if (sk.grit > 0.01) {
     // Expert's debris storm: warm dust over the far field and grit streaming out of it.
@@ -696,12 +702,14 @@ export interface Sv4Draw {
   /** The screen's pixel ratio (the cached layers are painted at it). */
   ratio: number;
   memory: Sv4Memory;
+  /** The picture's foot (px): below the canvas where the scenery runs on under it. */
+  foot?: number;
   /** The finish has the ship and the sky (swerve4End.renderer.ts): the field alone is drawn, `fade` of it left. */
   finish?: { fade: number; sky: Sv4Sky; noShip: boolean; t: number };
 }
 
 export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size: CanvasSize, o: Sv4Draw): void {
-  const frame = sv4Frame(size);
+  const frame = sv4Frame(size, o.foot);
   const eye = sv4Eye(s);
   const still = reducedMotion();
   const m = o.memory;
@@ -925,23 +933,25 @@ function drawContact(ctx: CanvasRenderingContext2D, s: SvState, ship: { x: numbe
   }
 }
 
-let vig: { canvas: HTMLCanvasElement; key: string } | null = null;
+/** The dark round the edges, kept at the canvas's own size: laid over everything, one px to one is several times quicker. */
 export function vignette(ctx: CanvasRenderingContext2D, frame: Sv4Frame, a: number): void {
-  const key = `${Math.round(frame.H)}`;
-  if (vig?.key !== key) {
-    const made = actionCanvas(98, frame.H / 4);
+  const q = Math.min(3, Math.max(0.1, ctx.getTransform().a || 1));
+  const key = `edges:${Math.round(frame.H * q)}:${Math.round(frame.top)}@${q.toFixed(3)}`;
+  let canvas = layers.get(key);
+  if (!canvas) {
+    const made = actionCanvas(SV4_W * q, frame.H * q);
     if (!made) return;
     const g = made.ctx;
-    g.setTransform(0.25, 0, 0, 0.25, 0, -frame.top * 0.25);
+    g.setTransform(q, 0, 0, q, 0, -frame.top * q);
     const gr = g.createRadialGradient(SV4_W / 2, SV4_H * 0.45, 230, SV4_W / 2, SV4_H * 0.45, 560);
     gr.addColorStop(0, "rgba(4,0,20,0)");
     gr.addColorStop(1, "rgba(4,0,20,1)");
     g.fillStyle = gr;
-    g.fillRect(0, frame.top, SV4_W, frame.H);
-    vig = { canvas: made.canvas, key };
+    g.fillRect(0, frame.top, SV4_W, frame.H + 1);
+    canvas = keepLayer(key, made.canvas);
   }
   ctx.globalAlpha = a;
-  ctx.drawImage(vig.canvas, 0, frame.top, SV4_W, frame.H);
+  ctx.drawImage(canvas, 0, frame.top, canvas.width / q, canvas.height / q);
   ctx.globalAlpha = 1;
 }
 

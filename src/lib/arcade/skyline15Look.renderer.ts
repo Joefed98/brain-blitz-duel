@@ -103,13 +103,15 @@ function layCity(g: Ctx, name: string, img: HTMLImageElement, x: number, y: numb
   const m = g.getTransform();
   const wide = Math.round(w * m.a);
   if (!still || wide < 1) return void g.drawImage(img, x, y, w, h);
-  let c = sheets.get(name);
-  if (!c || c.width !== wide) {
+  const key = `${name}:${wide}`;
+  let c = sheets.get(key);
+  if (!c) {
     const made = actionCanvas(wide, h * m.a);
     if (!made) return void g.drawImage(img, x, y, w, h);
     made.ctx.imageSmoothingQuality = g.imageSmoothingQuality;
     made.ctx.drawImage(img, 0, 0, made.canvas.width, made.canvas.height);
-    sheets.set(name, (c = made.canvas));
+    if (sheets.size >= 6) sheets.delete(sheets.keys().next().value!);
+    sheets.set(key, (c = made.canvas));
   }
   g.drawImage(c, (Math.round(x * m.a + m.e) - m.e) / m.a, (Math.round(y * m.a + m.f) - m.f) / m.a, c.width / m.a, c.height / m.a);
 }

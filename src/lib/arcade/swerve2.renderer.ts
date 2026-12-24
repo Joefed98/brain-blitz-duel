@@ -23,6 +23,7 @@ import { svCamera, svPx, svScene, svScreen, SV_SEE } from "./swerveLayout";
 import type { CameraMatrices } from "@/lib/three/projection";
 import { arcadeFxNow, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { actionEndNow } from "./actionEnd";
+import { actionFoot, sceneBottom } from "./actionFoot.renderer";
 import { drawSwerve4Controls, drawSwerve4Reveal, drawSwerve4Shields, drawSwerve4World, sv4Frame, sv4Memory, type Sv4Memory } from "./swerve4Look.renderer";
 import { drawSwerveFinish, swerveFinishWorld, swerveOutcome, SWERVE_LOSS_MS, SWERVE_WIN_MS } from "./swerve4End.renderer";
 
@@ -1190,13 +1191,15 @@ export function drawSwerve4(ctx: CanvasRenderingContext2D, state: SvState, size:
   const outcome = state.ended ? swerveOutcome(state) : null;
   const win = outcome?.result === "win";
   const end = view.live ? actionEndNow("swerve", `${state.rng}:${state.endedTick}`, outcome, win ? SWERVE_WIN_MS : SWERVE_LOSS_MS) : null;
-  if (!end) {
-    drawSwerve4World(ctx, state, size, { ratio, memory });
-    if (!state.ended) drawSwerve4Controls(ctx, size, state.charge, view.fireHeld, state.tick);
-  } else {
-    drawSwerve4World(ctx, state, size, { ratio, memory, finish: swerveFinishWorld(state, win, end.p, end.t) });
-    drawSwerveFinish(ctx, state, sv4Frame(size), win, end.t);
-  }
+  const foot = sceneBottom(ctx, size.width, size.height);
+  const paint = (c: CanvasRenderingContext2D) => {
+    drawSwerve4World(c, state, size, { ratio, memory, foot, ...(end ? { finish: swerveFinishWorld(state, win, end.p, end.t) } : {}) });
+    if (end) drawSwerveFinish(c, state, sv4Frame(size, foot), win, end.t);
+  };
+  paint(ctx);
+  // The field runs on under the play area to the screen's edge, where a phone keeps its home bar.
+  actionFoot(ctx, size.width, size.height, paint);
+  if (!state.ended) drawSwerve4Controls(ctx, size, state.charge, view.fireHeld, state.tick);
   const hit = state.lastHit;
   drawSwerve4Shields(ctx, state.shields, hit ? Math.min(1, (state.tick - hit.tick) / 40 + (end ? end.t : 0)) : 1);
 }

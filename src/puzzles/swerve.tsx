@@ -1,3 +1,4 @@
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { useGameKeys, horizontalOf } from "@/lib/desktop";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
@@ -156,7 +157,7 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
       label={`${gameDisplayName("swerve")}: drag to steer, hold Fire to shoot${lanceOn ? ", tap Lance when it is charged" : ""}`}
       background="#140b34"
       fitWorld
-      portraitFill
+      portraitFill={!signed}
       fillSlot
       renderAtCanvasSize={signed}
       seed={data?.seed ?? 1}
@@ -179,6 +180,7 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
       }}
       overlay={(send) => (
         <>
+        {signed && <ActionEdge />}
         {lanceOn && (
           <button
             type="button"

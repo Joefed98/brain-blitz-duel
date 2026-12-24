@@ -175,17 +175,18 @@ interface Sprite {
   body: HTMLCanvasElement;
   shadow: HTMLCanvasElement;
 }
-const sprites = new Map<string, Sprite | null>();
-let spriteScale = 0;
+/** By scale, two at the most: the desktop layout runs the how-to-play demo beside the game. */
+const cast = new Map<number, Map<string, Sprite | null>>();
 
 /**
  * The picture `key`, made once at `scale` canvas px a design px: `paint` draws the figure at 0, 0, already turned; with
  * `edge` a thin line of that colour runs all round it. Null where there is no document (a check in Bun).
  */
 export function ns2Sprite(key: string, scale: number, paint: (g: Ctx) => void, edge?: string): Sprite | null {
-  if (scale !== spriteScale) {
-    sprites.clear();
-    spriteScale = scale;
+  let sprites = cast.get(scale);
+  if (!sprites) {
+    if (cast.size >= 2) cast.delete(cast.keys().next().value!);
+    cast.set(scale, (sprites = new Map()));
   }
   const known = sprites.get(key);
   if (known !== undefined) return known;
