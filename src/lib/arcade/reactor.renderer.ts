@@ -9,6 +9,7 @@
  * a given state always looks the same. The stage hit-tests the same layout (rcLayout), so a key or a step tile is
  * exactly where it is drawn.
  */
+import { drawReactor2 } from "./reactor2.renderer";
 import type { CanvasSize } from "./engine";
 import { ARCADE_FX_DISPLAY_FONT, arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { drawActionHud, type ActionChip } from "./actionHud.renderer";
@@ -1652,6 +1653,8 @@ export const REACTOR_FX: ArcadeFxSpec<RcState> = {
 
 /** Draws the whole control room for a state at a canvas size (inside the shared success layer). */
 export function drawReactor(ctx: CanvasRenderingContext2D, state: RcState, size: CanvasSize): void {
+  // reactorRev 2 is drawn in the signed look (reactor2.renderer.ts); everything below is reactorRev 1's.
+  if (state.rev === RC_REV_PEAK) return drawReactor2(ctx, state, size);
   arcadeFx(ctx, REACTOR_FX, state, () => drawReactorRoom(ctx, state, size), size);
 }
 
