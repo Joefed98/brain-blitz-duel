@@ -81,6 +81,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still: a note arriving at the hit line. */
 /** Rev 2: the sideways finger travel (screen px) that counts as a swipe. */
@@ -303,7 +304,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (endedAt === null) {
           endedAt = time;
           // beatRev 15: its in-world finish (the gold chord, or the wind-down) plays before the marquee (WORLD_END_MS).
-          endHold = retroFinishHoldMs("beat") + (state.current.s25 && !reducedMotion() ? WORLD_END_MS : 0);
+          endHold = holdRoundEnd(state.current, retroFinishHoldMs("beat") + (state.current.s25 && !reducedMotion() ? WORLD_END_MS : 0));
           draftRef.current?.(encode());
         } else if (time - endedAt >= endHold) finish();
       }

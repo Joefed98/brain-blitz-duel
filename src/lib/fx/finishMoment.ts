@@ -24,6 +24,7 @@ import { prefersReducedMotion } from "@/lib/motion";
 import { demoHushed } from "@/lib/sound";
 import { SOUND_MANIFEST } from "./manifest";
 import { soundCue } from "./soundCues";
+import { roundEndArmed } from "@/lib/roundEnd/run";
 
 export type FinishKind = "timeout" | "run";
 
@@ -475,7 +476,7 @@ export function resetFinishFigure(): void {
  * round's draft (never an arcade game, whose run has its own end). Plays "At the buzzer" with the draft's figure.
  */
 export function playTimeoutFinish(type: string, answer?: string, roundKey?: string, options: { sequence?: boolean } = {}): boolean {
-  if (puzzleInfo(type as PuzzleType).category === "arcade") return false;
+  if (puzzleInfo(type as PuzzleType).category === "arcade" || roundEndArmed(type)) return false;
   // Once a round: a send that is retried (or a clock effect that runs on) never plays it twice.
   if (roundKey !== undefined) {
     if (timeoutRound === roundKey) return false;
