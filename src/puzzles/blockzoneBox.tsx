@@ -28,7 +28,7 @@ export function BlockzoneBox() {
   const shown = score.pending ? score.text : score.text.padStart(3, "0");
   return (
     <div data-blockzone-box="" style={{ position: "relative", top: BOX_TOP, width: 293, height: 328, fontFamily: "var(--jz-font)", color: "#14101F" }}>
-      <div style={{ position: "absolute", left: 0, top: 0, width: 174, height: 89, background: "#14101F", border: "4px solid #FF4FA0", boxShadow: "0 3px 6px rgba(3,2,14,0.6), inset 0 0 0 1px rgba(5,3,14,0.9), inset 0 -3px 0 rgba(5,3,14,0.35)", display: "flex", alignItems: "center", justifyContent: "center", ...settle(step >= 1, still, "translateY(-40px)") }}>
+      <div style={{ position: "absolute", left: 0, top: 0, width: 174, height: 89, background: "#14101F", border: "4px solid #FF4FA0", borderTopColor: "#FFC2E0", borderBottomColor: "#A82C6C", boxShadow: "0 4px 8px rgba(3,2,14,0.7), inset 0 2px 0 #FF4FA0, inset 0 -2px 0 #FF4FA0, inset 0 0 0 3px rgba(5,3,14,0.9)", display: "flex", alignItems: "center", justifyContent: "center", ...settle(step >= 1, still, "translateY(-40px)") }}>
         <div aria-label={score.text} style={{ width: 150, textAlign: "center", color: "#FFFFFF", lineHeight: 1.1, paddingTop: score.pending ? 0 : 17, ...(score.pending ? { fontWeight: 800 } : { fontFamily: PIXEL, textShadow: "0 0 7px rgba(255,255,255,0.55)" }) }}>
           <FitText px={score.pending ? 20 : 40} style={score.pending ? undefined : { fontWeight: 900, letterSpacing: "0.15em", marginRight: "-0.15em", WebkitTextStroke: "1.6px #FFFFFF" }}>{shown}</FitText>
         </div>

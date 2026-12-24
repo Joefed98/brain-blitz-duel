@@ -20,11 +20,13 @@ import {
   bfCells,
   bfFits,
   bfGhostY,
+  bfGravityFor,
+  bfLevelFor,
   bfPreviewsOf,
   type BfState,
 } from "./blockfall";
 import { banked, endClock, type EndClock } from "./retroEnd.renderer";
-import type { FootSize } from "./retroFoot.renderer";
+import { sidePanel, type FootSize } from "./retroFoot.renderer";
 import { retroFx } from "./retroFx.renderer";
 import {
   bakeBloom, clamp, css, easeIn, easeOut, glow, hash, lerp, mix, neon, paintStars, pixelsPerUnit, sheet, smooth, starburst, type Ctx,
@@ -236,7 +238,7 @@ function trays(ctx: Ctx, s: BfState, L: BlockzoneLayout): void {
   for (let i = 0; i < n; i++) {
     const shape = s.queue[i];
     const size = (L.top ? [14, 11.5, 10] : [14.5, 12.5, 11])[Math.min(i, 2)]! * u * tight;
-    const a = [1, 0.88, 0.7][Math.min(i, 2)]!;
+    const a = [1, 1, 0.8][Math.min(i, 2)]!;
     if (shape !== undefined) {
       if (L.top) mini(ctx, shape, L.x + BF_W * L.s - at, hold.y + hold.h / 2, size, a);
       else mini(ctx, shape, hold.x + hold.w / 2, L.y + at, size, a);
@@ -330,6 +332,7 @@ function play(ctx: Ctx, s: BfState, L: BlockzoneLayout, from: number): void {
   const lift = moved && !still ? 1 - (chain.wait + 1) / BF6_FALL_TICKS : 0;
   const going = chain?.phase === 1 ? new Set(chain.rows) : null;
   const burn = clamp((since + 1) / 6);
+  const sill = going ? Math.max(...going) : 0;
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, q * BF_W, q * BF_H);
@@ -347,7 +350,9 @@ function play(ctx: Ctx, s: BfState, L: BlockzoneLayout, from: number): void {
   };
   if (!plain) {
     each((tone, px, py, r, c, loose) => {
-      if (loose && !s.board[(r - 1) * BF_W + c]) trail(ctx, px, py, q, q * 1.5, TONES[tone]![0], 0.3);
+      // What stands over a row that is going trails light up its column, as signed, and goes on doing so as it falls.
+      const over = going ? r < sill : loose;
+      if (over && !s.board[(r - 1) * BF_W + c]) trail(ctx, px, py, q, q * 1.5, TONES[tone]![0], 0.3);
       light(ctx, px, py, q, tone, 0.16);
     });
   }
@@ -584,9 +589,9 @@ function entryFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, 
   const x0 = Math.max(x, lerp(cx, x, open));
   const x1 = Math.min(x + q * BF_W, lerp(cx, x + q * BF_W, open));
   // The piece itself burns gold, then stands pale over the closed mouth.
-  const fire = smooth(1.05, 1.35, t) * (1 - 0.42 * smooth(2.15, 2.7, t));
-  for (const [i, j] of cells) glow(ctx, x + (i + 0.5) * q, mouth + (j + 0.5) * q, q * 1.5, "#FFE23A", 0.95 * fire);
-  for (const [i, j] of cells) block(ctx, x + i * q, mouth + j * q, q, p.shape, Math.max(0.8 * fire, 0.25 * smooth(0.2, 0.6, t)));
+  const fire = smooth(1.05, 1.35, t) * (1 - 0.1 * smooth(2.15, 2.7, t));
+  for (const [i, j] of cells) glow(ctx, x + (i + 0.5) * q, mouth + (j + 0.5) * q, q * 1.9, "#FFE23A", fire);
+  for (const [i, j] of cells) block(ctx, x + i * q, mouth + j * q, q, p.shape, Math.max(0.9 * fire, 0.25 * smooth(0.2, 0.6, t)));
   seal(ctx, x0, x1, mouth, u);
   if (open > 0 && open < 0.995) for (const e of [x0, x1]) starburst(ctx, e, mouth, 27 * u, 1, PINK);
   const blaze = smooth(1.15, 1.4, t) * (1 - smooth(2.2, 2.6, t));
@@ -638,6 +643,7 @@ export function drawBlockzoneNeon(ctx: Ctx, state: BfState, size: FootSize): voi
   else paintWell(ctx, L);
   const clock = endClock("blockfall", !!state.ended, BLOCKZONE_FINISH_MS / 1000);
   if (!size.strip || !L.top) trays(ctx, state, L);
+  sidePanel(size, () => [["LINES", state.lines, "main"], ["Speed", `${bfLevelFor(state.tick, state.rev) + 1}/${bfGravityFor(state.rev).length}`]]);
   if (!clock) play(ctx, state, L, from);
   else if (clock.won) winFinish(ctx, state, L, clock, from);
   else if (clock.cause === "entry") entryFinish(ctx, state, L, clock, from);

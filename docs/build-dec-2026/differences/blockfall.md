@@ -3,33 +3,42 @@
 Most visible first. Compared at 375x667 and 390x844 on the live app with `scripts/shots/signed-compare.ts`; the sheets are in
 `docs/design/build-sheets-dec-2026/blockfall/`.
 
+An item struck through was fixed on 24 December and its sheet now matches, or was settled by Joe's decision of that day. Each
+open item ends with why it is open.
+
 ## Play screen
 
-1. **A small violet turn-back arrow is kept.** The control is in the game and in its instructions; the picture has none.
-2. **Starting squares on Hard and Expert are steel.** The rules deal them; no picture shows them.
-3. **The light of a four-row clear is a little softer**, so the four beams stay four beams.
+1. ~~The stack over a cleared row had no light above it.~~ Each column over the row trails light in its own colour, as signed.
+   The Expert sheet shows the signed moment, a row clearing.
+2. ~~The second piece in the queue was dimmer than the first.~~ Both are at full brightness, as signed.
+3. **A small violet turn-back arrow is kept.** The control is in the game and in its instructions; the picture has none.
+   *For Joe: a turn-back control with no button of its own.*
+4. **Starting squares on Hard and Expert are steel.** No picture shows them. *The game deals them.*
 
 ## Win finish
 
-1. The cleared row is already gone when the round ends, so the light runs along the row that really cleared, wherever
-   it was. The clip shows a row still standing.
-2. A blocked entry with 150 or more is a win, so it has this finish over a tall stack. The light runs along the
-   stack's top row, or the eighth row from the top when the stack is taller; the squares turn gold and none leave. No picture shows one.
+1. The cleared row is already gone when the round ends, so the light runs along where it was. The clip shows a row still
+   standing. *What was really played.*
+2. A blocked entry with 150 or more is a win, so it has this finish over a tall stack: the squares turn gold and none
+   leave. No picture shows one.
 
 ## Loss finishes (blocked entry, time)
 
-1. Blocked entry: the well slides down one or two rows so the blocked piece is seen whole. The bottom rows leave the
-   screen while it does.
-2. Time: the line rests two rows under the real top of the stack.
+1. ~~The blocked piece went back to its plain colour at the end.~~ It stays pale in its gold light, as signed.
+2. Blocked entry: the well slides down one or two rows so the blocked piece is seen whole. *The game blocks it above the well.*
+3. Time: the line rests two rows under the real top of the stack. *What was really played.*
 
 ## Performance box
 
-1. **One part piece, not three.** The pictures show direct clears, cascade rows and a cascade bonus. The round stores one
-   part, "Rows". The other two pieces are plain blocks.
-2. **The result line is the reveal's own wording** ("46 rows, 0 by cascade" for "Cascade cleared the goal").
-3. Part numbers are in Archivo. The picture has a monospaced face.
+1. ~~One part piece, not three.~~ Settled 24 December: the box shows only the parts the server stores, and that is "Rows".
+   The other two pieces are plain blocks.
+2. ~~The score's frame was flat pink.~~ It has the picture's light top edge and dark foot.
+3. ~~The loss lines are the reveal's own wording.~~ "Stack blocked entry" and "Time ran out", as signed.
+4. **The win keeps the reveal's line** ("46 rows, 0 by cascade"). The picture's "Cascade cleared the goal" says which clear won
+   the round, and the server does not store that. *For Joe: words that are true of every win.*
+5. **Part figures are in Archivo.** The picture has a monospaced face. *The one-font rule.*
 
 ## Every finish
 
-1. **The header clock reads a red 0** at the end of a win, a crash or a lost ball. The pictures keep the game's icon there and
-   show the 0 only when time ran out. The shared header draws it.
+1. **The header clock reads a red 0** at the end of a win or an early end. The pictures keep the game's icon there and
+   show the 0 only when time ran out. *For Joe: the shared header draws it, for every game.*

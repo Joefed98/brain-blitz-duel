@@ -299,6 +299,8 @@ export const blockfallRoundEnd = arcadeRoundEnd<BfState>({
   outcome: (s) => (s.rev === BLOCKFALL_REV_CASCADE ? scoreOutcome(blockfallScore(s), s.ended === 2 ? "entry" : "clock") : null),
   finishMs: { win: BLOCKZONE_FINISH_MS, loss: BLOCKZONE_FINISH_MS },
   marquee: true,
+  // The signed loss lines. The win's ("Cascade cleared the goal") says which clear won it, which is not stored: the reveal's line stands.
+  line: ({ extra, score }) => (score >= 150 || typeof extra["toppedOut"] !== "boolean" ? null : extra["toppedOut"] ? "Stack blocked entry" : "Time ran out"),
   Box: BlockzoneBox,
 });
 
