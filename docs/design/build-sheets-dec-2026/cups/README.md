@@ -4,9 +4,9 @@ Made by `bun scripts/shots/signed-compare.ts cups`. Every difference, however sm
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [box-loss-answer.jpg](box-loss-answer.jpg) | One paid part is stored, so "Time" stands beside it, on two lines; stored line | The same |
+| [box-loss-answer.jpg](box-loss-answer.jpg) | One paid part is stored, so "Time" stands beside it, on two lines | The same |
 | [box-loss-clock.jpg](box-loss-clock.jpg) | As the other loss | The same |
-| [box-win.jpg](box-win.jpg) | Stored names and line | The same |
+| [box-win.jpg](box-win.jpg) | Stored names | The same |
 | [finish-loss-answer.jpg](finish-loss-answer.jpg) | None | None |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | Asked for on a board nobody played: every lamp red and no cup tipped (no pick was made) | The same |
 | [finish-win.jpg](finish-win.jpg) | None (the dealt cup, not always the centre one) | The same |

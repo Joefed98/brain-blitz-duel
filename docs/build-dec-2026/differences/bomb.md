@@ -17,7 +17,7 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 - **Two phrases the picture has no example of:** "Cut 1 only while white" and "moves the switch middle".
 - **A failed attempt** isn't in the pictures. The clue it broke and its parts glow coral, its steps stay in the slots with the
   breaking step in coral, and the sentence "Broken at step 3: …" is read to a screen reader but no longer printed.
-- **The loss's line**, "Wire 2 still connected", is not stored, so the box shows the stored "3 of 4 steps right" (Joe, 24 Dec).
+- **The loss's line**, "Wire 2 still connected", is not stored, so the box shows the stored "Defused 3 of 6 steps" (Joe, 24 Dec).
 - **The plate's number** is set in Archivo, not a typewriter face (one font), and carries the dealt three digits.
 - **A black wire's number ring on a card is grey**, so it shows on the dark card.
 - **If the next step was a button**, "Power down" closes a round light on that button; the picture only shows a wire.

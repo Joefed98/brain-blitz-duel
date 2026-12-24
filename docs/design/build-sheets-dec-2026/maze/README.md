@@ -5,7 +5,7 @@ Made by `bun scripts/shots/signed-compare.ts maze`. Every difference, however sm
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
 | [box-loss-clock.jpg](box-loss-clock.jpg) | One paid part is stored, so "Time" stands beside it; stored line | The same |
-| [box-win.jpg](box-win.jpg) | Stored names and line ("Solved in 19.5 s") | The same |
+| [box-win.jpg](box-win.jpg) | Stored names | The same |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | Maze and route as dealt | The same |
 | [finish-win.jpg](finish-win.jpg) | Maze and route as dealt; no blossom on the outer hedge | The same |
 | [look-easy.jpg](look-easy.jpg) | Maze as dealt; gate bars across the middle of their cell | The same |
