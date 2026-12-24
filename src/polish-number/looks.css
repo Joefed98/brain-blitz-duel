@@ -13,7 +13,7 @@
 [data-puzzle-play] [data-game-stage]:has([data-number-look]) { padding: 0 !important; margin: 0 !important; max-width: none; }
 /* No instructions on a play screen (puzzle-finals.md rule 5): the goal line is kept for a screen reader only. */
 [data-puzzle-play]:has([data-number-look]) .game-goal-line { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-[data-game-region]:has([data-game-stage] [data-number-look]) > .game-tray { display: none; }
+[data-game-region]:has([data-game-stage] [data-number-look]) > .game-tray { visibility: hidden; }
 /* The scene fills the band, so the frame's own progress figure has no room of its own. */
 [data-puzzle-play]:has([data-number-look]) .figure-slot { display: none; }
 [data-game-stage] [data-number-look][data-stage-column] { padding: 0 !important; gap: 0; container-type: normal; }
