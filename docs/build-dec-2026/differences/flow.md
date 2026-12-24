@@ -21,3 +21,6 @@ The signed deals are drawn by hand; the build shows real deals, so the lines, wa
 
 ## Answer reveal
 The reveal's layout is today's. Only the board and the pair beads carry the new art.
+
+## Screen edges
+9. **The ground darkens** for about 30 px under the header and over the last 16 px of the screen (over a home bar, from about 170 px up), where the signed ground stays one tone. The app's black notch and home-bar strips need it: bottom-clearance-check allows no step in colour there.

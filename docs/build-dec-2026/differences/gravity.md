@@ -26,3 +26,6 @@ The signed deals are drawn by hand; the build shows real deals, so the stones, m
 
 ## Answer reveal
 The reveal's layout is today's. Only the tray carries the new art; a marble that never got home has its cup ringed in red, as before.
+
+## Screen edges
+14. **The ground darkens** for about 30 px under the header and over the last 16 px of the screen (over a home bar, from about 170 px up), where the signed ground stays one tone. The app's black notch and home-bar strips need it: bottom-clearance-check allows no step in colour there.

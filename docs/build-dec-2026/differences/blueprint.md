@@ -20,3 +20,6 @@ The signed deals are drawn by hand; the build shows real deals, so the shadows a
 
 ## Box
 10. No difference seen beyond text spacing of a pixel or two.
+
+## Screen edges
+11. **The ground darkens** for about 30 px under the header and over the last 16 px of the screen (over a home bar, from about 170 px up), where the signed ground stays one tone. The app's black notch and home-bar strips need it: bottom-clearance-check allows no step in colour there.
