@@ -9,6 +9,9 @@ import { fhBestColumnOf, fhDraftApply, fhDraftInit, fhDraftLevelOf, fhPair, fhSq
 import { fiveHandsTable } from "../../../src/lib/arcade/cards/fiveHandsSigned.renderer";
 import { summitApply, summitDeal, summitInit, summitLevelOf, TP_INPUT_PARK, TP_PARK_PILE, TP_STOCK_PILE } from "../../../src/lib/arcade/cards/tripeaks";
 import { summitCardBox, summitParkBox, summitTable } from "../../../src/lib/arcade/cards/tripeaksSigned.renderer";
+import { rummyApplyDiscard, rummyApplyDraw, rummyGameAt, RUMMY_FROM_DISCARD, RUMMY_REV_PAR } from "../../../src/lib/arcade/cards/rummy";
+import { rummySignedLayout } from "../../../src/lib/arcade/cards/rummySigned.renderer";
+import { rummySolutionsV2 } from "../../rummy-kits";
 import { summitLineAct } from "../../cards/summitParkBots";
 import { drag, type Driver, type DriverCtx } from "../driver";
 
@@ -175,4 +178,34 @@ const muggins: Driver = {
   partial: (ctx) => taps(ctx, [0, 1, 2, 3, 4, 5, 6].flatMap((k) => [[207 - 3.5 * 54 + k * 54 + 22, 535] as const, [326, 725] as const, [110, 725] as const]), 380),
 };
 
-export const CARD_DRIVERS: Record<string, Driver> = { freecell, tripeaks, pokersquares, fivehands, pyramid, golfsol, muggins };
+/** Rummy Rush: `turns` of the deal's own proof line, a tap on a pile then on the card thrown; `drawn` stops with the last draw in hand. */
+async function rummyLine({ page, puzzle, wait }: DriverCtx, turns: number, drawn: boolean): Promise<void> {
+  const p = puzzle as { seed: number; level?: string };
+  const level = p.level ?? "normal";
+  let state = rummyGameAt(level, RUMMY_REV_PAR).init(p.seed);
+  const line = rummySolutionsV2(level)[state.deal]!.line;
+  const box = await page.locator("[data-play-area]").first().boundingBox();
+  if (!box) throw new Error("no play area");
+  const { h, k } = signedView(box);
+  const tap = (b: { x: number; y: number; w: number; h: number }) => page.mouse.click(box.x + (b.x + 30) * k, box.y + (b.y + b.h / 2) * k);
+  for (let n = 0; n < Math.min(turns, line.length); n++) {
+    const [from, thrown] = line[n]!;
+    const t = rummySignedLayout(state, h);
+    await tap(from === RUMMY_FROM_DISCARD ? t.pile : t.stock);
+    state = rummyApplyDraw(state, from) ?? state;
+    await wait(420);
+    if (drawn && n === turns - 1) return;
+    await tap(rummySignedLayout(state, h).spots.find((s) => s.card === thrown)!);
+    state = rummyApplyDiscard(state, thrown) ?? state;
+    await wait(420);
+  }
+}
+const rummy: Driver = {
+  board: "[data-play-area]",
+  partial: (ctx) => rummyLine(ctx, 3, false),
+  solveFromStart: true,
+  solve: (ctx) => rummyLine(ctx, 60, false),
+  solveShotsMs: [400, 900, 1400, 2000, 2900],
+};
+
+export const CARD_DRIVERS: Record<string, Driver> = { freecell, tripeaks, pokersquares, fivehands, pyramid, golfsol, muggins, rummy };
