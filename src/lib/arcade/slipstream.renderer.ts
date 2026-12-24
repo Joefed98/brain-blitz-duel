@@ -601,6 +601,11 @@ export function slipstreamScene(ctx: CanvasRenderingContext2D, view: ArenaSceneV
 let beyond: { ctx: CanvasRenderingContext2D; m: DOMMatrix; view: ArenaSceneView; clipTop: number } | null = null;
 let beyondState: SlipstreamState | null = null;
 let lastBeyond: SlipstreamState | null = null;
+/**
+ * What the last 3D frame showed past the world (half size), the world rect it covers and the layer it was made for: laid
+ * again when the layer is cleared (a new size), as the 3D canvas can only be read in the task that drew it.
+ */
+let beyondCopy: { canvas: HTMLCanvasElement; on: unknown; x: number; y: number; w: number; h: number } | null = null;
 
 const SEAM = 4;
 
@@ -626,17 +631,20 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Sli
  */
 export const slipstreamAmbient: ArenaAmbient = {
   region: "all",
-  kept: () => beyondState !== null && beyondState.ended === 0,
+  kept: () => (beyondState ? beyondState.ended === 0 : beyondCopy !== null),
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view, clipTop: Math.max(view.top, view.boxTop ?? 0) };
     lastBeyond = null;
-    if (beyondState) paintBeyond(ctx, view, beyondState);
-    else slipstreamScene(ctx, view);
+    if (beyondState) return paintBeyond(ctx, view, beyondState);
+    if (beyondCopy && beyondCopy.on !== ctx.canvas) beyondCopy = null;
+    slipstreamScene(ctx, view);
+    if (beyondCopy) ctx.drawImage(beyondCopy.canvas, beyondCopy.x, beyondCopy.y, beyondCopy.w, beyondCopy.h);
   },
 };
 
 function repaintBeyond(s: SlipstreamState): void {
   beyondState = s;
+  beyondCopy = null;
   const b = beyond;
   if (!b) return;
   const canvas = b.ctx.canvas as HTMLCanvasElement;
@@ -764,6 +772,7 @@ export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number;
   const canvas = b.ctx.canvas as HTMLCanvasElement;
   if (!canvas.isConnected) {
     beyond = null;
+    beyondCopy = null;
     return;
   }
   lastBeyond = null;
@@ -784,6 +793,18 @@ export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number;
   if (whole) {
     ctx.drawImage(src, drawn.left, drawn.top, drawn.right - drawn.left, drawn.bottom - drawn.top);
     ctx.restore();
+    // On a phone held upright only the strip under the world is kept: the world covers the rest.
+    const y = onlyBelowShows(v, W) ? H - SEAM : drawn.top;
+    const h = drawn.bottom - y;
+    const cw = Math.max(1, Math.round(src.width / 2));
+    const ch = Math.max(1, Math.round((h * ky) / 2));
+    const kept = beyondCopy?.canvas ?? document.createElement("canvas");
+    if (kept.width !== cw || kept.height !== ch) {
+      kept.width = cw;
+      kept.height = ch;
+    }
+    kept.getContext("2d")?.drawImage(src, 0, (y - drawn.top) * ky, src.width, h * ky, 0, 0, cw, ch);
+    beyondCopy = { canvas: kept, on: canvas, x: drawn.left, y, w: drawn.right - drawn.left, h };
     return;
   }
   slipstreamScene(ctx, v);
