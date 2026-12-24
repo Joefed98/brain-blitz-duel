@@ -2,11 +2,16 @@
 
 Sheets: `docs/design/build-sheets-dec-2026/chargebank/`. Most visible first.
 
-1. **The box's two windows.** Signed: "Deposits" and "Clutch bonus". The server stores one part, "Energy secured" (`part_core`, the whole score), so there is no split to show and none is worked out here. The windows show what the hook gives: "Time" in words today; "Energy secured" and "Time" with `joulz-box-parts.patch`. Needs a decision: store the split, or sign a box with these two.
-2. **The result line** is the shared "Solved in 63.0 s" or "Round played", not "Clutch took you to 16,000.", "10,080 banked at the buzzer." or "Surge hit. 10,080 stayed safe.".
-3. **"+320" and "MISS"** are still drawn. The signed play screen shows "+320"; the general arcade rule says no floating points; `chargebank2-check` asserts both words. Kept as signed and checked.
-4. **The win's gold** is a little warmer and less white than signed, most of all on the pylons at both sides and the bolt in the dial, and the glow below the keys is weaker.
-5. **The braid of light round the dial** is a little thinner than signed (about 1 px), and its loops are drawn live, so their shape differs.
-6. The box sits up to 8 px higher than signed at 375x667 (the shared host's centring).
+**Needs a decision (shared code):**
+
+1. **The first window and the result line.** The windows say "Time" in words and stand empty, and the line is the shared "Solved in 63.0 s" or "Round played", not "Clutch took you to 16,000.". The server stores one part here, "Energy secured". `src/components/roundEnd/boxValues.ts` only reads stored parts for games with an `ARCADE_REVEAL_RENDERERS` entry; that is foundations code, so it is not changed here. `joulz-box-parts.patch` fixes it (tried on real rounds).
+
+**Settled by a note or by the rules, nothing to do:**
+
+2. "Deposits" and "Clutch bonus" are not stored apart. Joe, 24 December: boxes show only the parts the server stores, and no new figures. With the patch the windows are "Energy secured" and "Time".
+3. "+320" and "MISS" are drawn: the signed play screen shows "+320" and `chargebank2-check` asserts both.
+4. Figures, lamps and the place of each bolt are the run's own.
+
+**Struck on 24 December, seen on the sheets:** the win's gold (whiter, on the pylons, the bolt in the dial and below the keys); the braid round the dial (four finer strands); cold steel keys at the end; the lighter strip along the foot of both finishes; the box 8 px high.
 
 Lengths: win 3,600 ms, losses 3,400 ms. Reduced motion shows the settled last frame.

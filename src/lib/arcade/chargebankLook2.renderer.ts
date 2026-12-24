@@ -31,6 +31,8 @@ export const CB_FINISH_LOSS_MS = 3400;
 
 const CYAN: Rgb = [30, 222, 248];
 const GOLD: Rgb = [255, 206, 98];
+/** The light round a win's lightning: nearly white, as signed. */
+const PALE: Rgb = [255, 232, 178];
 const RED: Rgb = [255, 44, 82];
 const WHITE_BLUE: Rgb = [170, 214, 255];
 
@@ -526,9 +528,20 @@ function paintGoldBlaze(c: Ctx, L: CbLook2): void {
   c.rect(-20, -20, 440, L.h + 40);
   c.arc(L.dial.x, L.dial.y, L.dial.r, 0, TAU, true);
   c.clip("evenodd");
+  // The rails' light spills wide over the console beside them.
+  for (const p of R.rails) {
+    poly(c, p);
+    for (const [w, a] of [[62, 0.07], [44, 0.08], [27, 0.12]] as const) {
+      const lit = rgba([255, 222, 150], a);
+      const none = rgba([255, 222, 150], 0);
+      c.strokeStyle = linear(c, 0, L.strip.y + L.strip.h, 0, L.charge.y - 6, [[0, none], [0.09, lit], [0.72, lit], [1, none]]);
+      c.lineWidth = w;
+      c.stroke();
+    }
+  }
   for (const p of [...R.rails, ...R.feeds]) {
     poly(c, p);
-    strokeLight(c, GOLD, GOLD_CORE, 2.6, 1, 7);
+    strokeLight(c, PALE, GOLD_CORE, 3.1, 1, 6);
   }
   c.restore();
   for (const x of [40, 350]) {
@@ -537,10 +550,16 @@ function paintGoldBlaze(c: Ctx, L: CbLook2): void {
     c.beginPath();
     c.arc(x, L.knobY, 9.2, 0, TAU);
     c.stroke();
-    glow(c, x, L.knobY, 30, GOLD, 0.8);
+    glow(c, x, L.knobY, 34, PALE, 0.95);
   }
-  glow(c, 8, L.strip.y - 6, 60, GOLD, 0.55);
-  glow(c, 382, L.strip.y - 6, 60, GOLD, 0.55);
+  // Light pooled along the panel's foot at both ends.
+  for (const x of [40, 350]) {
+    c.save();
+    c.translate(x, L.bezel.y + L.bezel.h - 9);
+    c.scale(1, 0.3);
+    glow(c, 0, 0, 52, [255, 224, 150], 0.75);
+    c.restore();
+  }
 }
 
 function lights(c: Ctx, L: CbLook2, P: Power, t: number, seed: number, foot: number, unit: number): void {
@@ -560,10 +579,13 @@ function lights(c: Ctx, L: CbLook2, P: Power, t: number, seed: number, foot: num
     if (a <= 0.02) continue;
     if (P.gold > 0.5) {
       rrect(c, x - 6.8, y0 - 6, 13.6, y1 - y0 + 8, 6.4);
-      c.fillStyle = `rgba(255,214,122,${(0.62 * a).toFixed(3)})`;
+      c.fillStyle = `rgba(226,180,100,${(0.6 * a).toFixed(3)})`;
+      c.fill();
+      rrect(c, x - 4.6, y0 - 4, 9.2, y1 - y0 + 6, 4.6);
+      c.fillStyle = `rgba(255,246,214,${(0.96 * a).toFixed(3)})`;
       c.fill();
     }
-    glow(c, x, (y0 + y1) / 2, 26, rgb, 0.5 * a);
+    glow(c, x, (y0 + y1) / 2, 26, rgb, (P.gold > 0.5 ? 0.22 : 0.5) * a);
     trace(c, boltPath(x, y0 + 4, x + (j - 1) * 3, y1, 9, seed + j * 7 + Math.floor(t * 9), 6));
     strokeLight(c, rgb, P.gold > 0.5 ? GOLD_CORE : "#C9FBFF", P.gold > 0.5 ? 4 : 1.7, a, 5);
   }
@@ -583,23 +605,37 @@ function paintBraid(c: Ctx, L: CbLook2, t: number, a: number, live: number): voi
   rrect(c, L.screen.x, L.screen.y, L.screen.w, L.screen.h, 8);
   c.clip();
   c.globalAlpha = a;
-  for (let j = 0; j < 3; j++) {
-    c.beginPath();
-    for (let x = 80; x <= 311; x += 3) {
-      const yy = y + Math.sin((x - 80) * 0.135 + j * 2.1 + t * 3) * (5.4 + 1.6 * Math.sin((x - 80) * 0.05 + j));
-      if (x === 80) c.moveTo(x, yy);
-      else c.lineTo(x, yy);
+  // Two bands of close strands winding over one another.
+  const tall = clamp(L.screen.h * 0.12, 5.6, 8.4);
+  for (const [w, col] of [[1.9, "#EDC676"]] as const) {
+    for (const at of [0, 0.75, 3.14, 3.89]) {
+      c.beginPath();
+      for (let x = 80; x <= 310; x += 2.5) {
+        const yy = y + Math.sin((x - 80) * 0.118 + at + t * 3) * tall * (0.84 + 0.16 * Math.sin((x - 80) * 0.05 + at));
+        if (x === 80) c.moveTo(x, yy);
+        else c.lineTo(x, yy);
+      }
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.stroke();
     }
-    c.strokeStyle = "#E9BE6C";
-    c.lineWidth = 1.7;
-    c.stroke();
   }
   c.restore();
   if (live > 0) {
+    // Lightning joins it to both terminals; a hair of it plays along the rope.
     c.save();
-    for (let j = 0; j < 2; j++) {
-      trace(c, boltPath(44, L.knobY, 346, L.knobY - 1, 9, 31 + j + Math.floor(t * 12), 9));
-      strokeLight(c, GOLD, GOLD_CORE, 1 + live, 0.85 * live * a, 4);
+    const f = Math.floor(t * 12);
+    for (const [x0, x1, id] of [[42, 86, 31], [348, 304, 37]] as const) {
+      trace(c, boltPath(x0, L.knobY, x1, y, 11, id + f, 5));
+      strokeLight(c, PALE, "#FFFFFF", 1.7, 0.95 * live * a, 4);
+    }
+    trace(c, boltPath(80, y, 310, y, 13, 43 + f, 8));
+    strokeLight(c, PALE, "#FFF9E6", 0.8, 0.5 * live * a, 2.4);
+    for (let j = 0; j < 4; j++) {
+      const x0 = 84 + 222 * hash(j, 51 + (f >> 2));
+      const up = hash(j, 53 + (f >> 2)) < 0.5 ? -1 : 1;
+      trace(c, boltPath(x0, y, x0 + up * 16, y + up * 20, 8, 61 + j + f, 4));
+      strokeLight(c, PALE, "#F2D79A", 0.7, 0.6 * live * a, 1.4);
     }
     c.restore();
   }
@@ -641,7 +677,7 @@ function ringArt(c: Ctx, L: CbLook2, heat: number, t: number, seed: number, rgb:
   for (let j = 0; j < 2; j++) {
     trace(c, ringPath(x, y, at + (j ? -2 : 1.4), wander, f + j * 71, 0, TAU, step));
     c.closePath();
-    strokeLight(c, rgb, core, lerp(1.5, 1.7, heat), j ? 0.85 : 1, low ? 3 : 5);
+    strokeLight(c, rgb, core, lerp(1.5, 1.7, heat), j ? 0.85 : 1, low || rgb === PALE ? 3 : 5);
   }
   if (heat > 0.12) {
     // Hot spots, then strikes across to the cells.
@@ -727,7 +763,7 @@ function paintLamps(c: Ctx, L: CbLook2, n: number, rgb: Rgb, core: string, a: nu
   for (let i = 0; i < n; i++) {
     const x = L.lampX[i]!;
     glow(c, x, L.lampY, L.lampR * 2.7, rgb, 0.85);
-    c.fillStyle = radial(c, x, L.lampY, L.lampR * 0.2, L.lampR, [[0, core], [0.36, rgba(rgb, 1)], [1, rgba(rgb, 0.94)]]);
+    c.fillStyle = radial(c, x, L.lampY, L.lampR * 0.2, L.lampR, rgb === GOLD ? [[0, "#FFFFFF"], [0.4, "#FFF0C8"], [1, "#E6BC76"]] : [[0, core], [0.36, rgba(rgb, 1)], [1, rgba(rgb, 0.94)]]);
     c.beginPath();
     c.arc(x, L.lampY, L.lampR - 1.6, 0, TAU);
     c.fill();
@@ -735,7 +771,7 @@ function paintLamps(c: Ctx, L: CbLook2, n: number, rgb: Rgb, core: string, a: nu
     c.beginPath();
     c.arc(x, L.lampY, L.lampR * 0.37, 0, TAU);
     c.fill();
-    c.strokeStyle = "rgba(255,226,232,0.95)";
+    c.strokeStyle = rgb === GOLD ? "#FFFFFF" : "rgba(255,226,232,0.95)";
     c.lineWidth = 1.3;
     c.beginPath();
     c.arc(x, L.lampY, L.lampR, 0, TAU);
@@ -779,7 +815,8 @@ interface Pad {
 function paintCharge(c: Ctx, L: CbLook2, pad: Pad, ring: number, mark: { lit: number; hit: number; miss: number }): void {
   const { x, y, r } = L.charge;
   const rgb = pad.gold > 0.5 ? GOLD : CYAN;
-  const a = lerp(0.2, 1, pad.lit);
+  const cold = pad.gold <= 0.5 && pad.lit < 0.02;
+  const a = cold ? 0.62 : lerp(0.2, 1, pad.lit);
   c.save();
   if (pad.press > 0) {
     c.translate(x, y);
@@ -792,7 +829,7 @@ function paintCharge(c: Ctx, L: CbLook2, pad: Pad, ring: number, mark: { lit: nu
   c.arc(x, y, r * 0.94, 0, TAU);
   c.fill();
   if (pad.lit < 0.35) {
-    c.fillStyle = rgba([3, 6, 11], 0.62 * (1 - pad.lit / 0.35));
+    c.fillStyle = rgba([3, 6, 11], (cold ? 0.3 : 0.62) * (1 - pad.lit / 0.35));
     c.fill();
   }
   if (mark.hit > 0) glow(c, x, y, r * 0.8, [255, 240, 190], 0.8 * mark.hit);
@@ -802,7 +839,21 @@ function paintCharge(c: Ctx, L: CbLook2, pad: Pad, ring: number, mark: { lit: nu
   strokeLight(c, mark.miss > 0 ? RED : GOLD, mark.miss > 0 ? "#FF9AAA" : "#FFFCE2", 2.6 + 1.8 * mark.hit, lerp(0.3, 1, pad.lit) * mark.lit, 5);
   c.beginPath();
   c.arc(x, y, r * ring, 0, TAU);
-  strokeLight(c, rgb, pad.lit > 0.5 ? "#F2FEFF" : rgba(rgb, 1), 3, lerp(0.55, 1, pad.lit), 7);
+  const worn = pad.gold > 0.5 && pad.lit < 0.5;
+  strokeLight(c, worn ? PALE : rgb, pad.lit > 0.5 ? "#F2FEFF" : worn ? "#FFF6DC" : rgba(rgb, 1), 3, lerp(worn ? 0.7 : cold ? 0.95 : 0.55, 1, pad.lit), 7);
+  if (worn || cold) {
+    // Its light lies on the top of the ring; the rim and the foot are dark.
+    c.strokeStyle = linear(c, 0, y - r * ring, 0, y + r * ring, [[0, "rgba(4,5,9,0)"], [0.45, "rgba(4,5,9,0.3)"], [1, "rgba(4,5,9,0.55)"]]);
+    c.lineWidth = 14;
+    c.beginPath();
+    c.arc(x, y, r * ring, 0, TAU);
+    c.stroke();
+    c.strokeStyle = "rgba(4,6,10,0.5)";
+    c.lineWidth = r * 0.09;
+    c.beginPath();
+    c.arc(x, y, r * 0.965, 0, TAU);
+    c.stroke();
+  }
   const ink = pad.lit > 0.5 ? "#FFFFFF" : "rgba(255,255,255,0.5)";
   boltMark(c, x, y - r * 0.09, r * 0.35);
   c.fillStyle = ink;
@@ -841,7 +892,24 @@ function paintBank(c: Ctx, L: CbLook2, pad: Pad): void {
     c.restore();
   }
   rrect(c, b.x + 4.4, b.y + 4.4, b.w - 8.8, b.h - 10, 10.5);
-  strokeLight(c, rgb, pad.gold > 0.5 ? "#E8BC64" : "#F6FBFF", 1.8, lerp(0.42, 1, pad.lit), 5);
+  strokeLight(c, rgb, pad.gold > 0.5 ? "#F0C878" : "#F6FBFF", 1.8, lerp(pad.gold > 0.5 ? 0.62 : 0.42, 1, pad.lit), 5);
+  if (pad.lit < 0.02 || (pad.gold > 0.5 && pad.lit < 0.5)) {
+    // Out: a dark face in fine borders, gold or steel.
+    const line = pad.gold > 0.5 ? "214,164,84" : "196,212,224";
+    rrect(c, b.x + 0.6, b.y + 0.6, b.w - 1.2, b.h - 2.4, 13);
+    c.strokeStyle = "rgba(4,6,10,0.6)";
+    c.lineWidth = 4;
+    c.stroke();
+    rrect(c, b.x + 7, b.y + 7, b.w - 14, b.h - 15.2, 8.5);
+    c.fillStyle = linear(c, 0, b.y, 0, b.y + b.h, [[0, pad.gold > 0.5 ? "rgba(24,17,8,0.9)" : "rgba(12,15,20,0.9)"], [0.4, "rgba(6,7,10,0.9)"], [1, "rgba(5,7,11,0.9)"]]);
+    c.fill();
+    c.strokeStyle = `rgba(${line},0.55)`;
+    c.lineWidth = 1.1;
+    c.stroke();
+    rrect(c, b.x + 9.6, b.y + 9.6, b.w - 19.2, b.h - 20.4, 6.5);
+    c.strokeStyle = `rgba(${line},0.3)`;
+    c.stroke();
+  }
   const s = b.w / 118;
   const ink = lerp(0.42, 1, Math.max(pad.lit, 0));
   c.globalAlpha = ink;
@@ -885,7 +953,13 @@ function winFinish(c: Ctx, L: CbLook2, p: number, t: number, low: boolean): void
   const { x, y, r } = L.dial;
   const f = Math.floor(t * 12) * 17;
   // Lightning wound round the disc, thinning as it settles.
-  const wind = lerp(0.95, 0.42, span(p, 0.7, 0.92)) * span(p, 0.03, 0.14);
+  // The disc fills with a deep teal.
+  const into = span(p, 0.02, 0.14);
+  c.fillStyle = radial(c, x, y, 0, r * 0.686, [[0, rgba([10, 34, 44], 0.92 * into)], [0.7, rgba([8, 28, 38], 0.92 * into)], [1, rgba([7, 40, 52], 0.92 * into)]]);
+  c.beginPath();
+  c.arc(x, y, r * 0.68, 0, TAU);
+  c.fill();
+  const wind = lerp(0.95, 0.32, span(p, 0.7, 0.92)) * span(p, 0.03, 0.14);
   for (let j = 0; j < 3; j++) {
     c.save();
     c.translate(x, y);
@@ -894,7 +968,7 @@ function winFinish(c: Ctx, L: CbLook2, p: number, t: number, low: boolean): void
     trace(c, ringPath(0, 0, r * 0.6, 4.6, f + j * 9, 0, TAU, 11));
     c.closePath();
     c.restore();
-    strokeLight(c, GOLD, "#FFF0B4", 1.5, wind, low ? 2 : 3.4);
+    strokeLight(c, PALE, "#F6DFA6", 1.05, wind, low ? 1 : 1.6);
   }
   if (p > 0.02 && p < 0.3) shards(c, x, y, low ? 14 : 30, r * 0.95, span(p, 0.03, 0.3), 5, ["#FFF4C8", "#FFD877", "#FFFFFF"], 0.9);
   // Down to both controls, then up to the panel's terminals.
@@ -903,7 +977,7 @@ function winFinish(c: Ctx, L: CbLook2, p: number, t: number, low: boolean): void
   if (down > 0) {
     for (const [x1, y1, sx, id] of [[L.charge.x, L.charge.y, x - r * 0.56, 1], [b.x + b.w / 2, b.y + b.h / 2, x + r * 0.56, 2]] as const) {
       trace(c, boltPath(sx, y + r * 0.7, x1, y1, 34, 40 + id + Math.floor(t * 7) * 3, 6));
-      strokeLight(c, GOLD, "#FFFFFF", 2.6, down, 6);
+      strokeLight(c, PALE, "#FFFFFF", 2.6, down, 5);
     }
   }
   const up = pulse(p, 0.22, 0.32, 0.66, 0.8);
@@ -911,15 +985,23 @@ function winFinish(c: Ctx, L: CbLook2, p: number, t: number, low: boolean): void
     for (const side of [-1, 1]) {
       const tx = 195 + side * 155;
       trace(c, boltPath(x + side * r * 0.34, y - r * 0.7, tx, L.knobY, 46, 60 + side + Math.floor(t * 7) * 5, 6));
-      strokeLight(c, GOLD, "#FFFFFF", 2.8, up, 7);
+      strokeLight(c, PALE, "#FFFFFF", 2.9, up, 6);
       if (!low) {
         trace(c, boltPath(x + side * r * 0.42, y - r * 0.68, tx - side * 6, L.knobY + 10, 60, 80 + side + Math.floor(t * 9) * 5, 8));
-        strokeLight(c, GOLD, "#FFE9A8", 1.1, up * 0.8, 3);
+        strokeLight(c, PALE, "#FFF0C4", 0.9, up * 0.7, 2);
       }
     }
   }
   // Two stars climb the side rails and meet over the panel.
   const climb = span(p, 0.2, 0.56);
+  if (climb > 0) {
+    // Each leaves its line up the console's edge.
+    const top = Math.max(L.bezel.y + L.bezel.h - 8, lerp(L.charge.y - 30, L.knobY, easeInOut(climb)));
+    for (const xx of [15.5, 374.5]) {
+      c.fillStyle = linear(c, 0, top, 0, L.charge.y, [[0, "rgba(255,236,190,0.75)"], [0.8, "rgba(255,226,160,0.8)"], [1, "rgba(255,222,150,0.3)"]]);
+      c.fillRect(xx - 0.8, top, 1.6, L.charge.y - top);
+    }
+  }
   if (climb > 0 && climb < 1) {
     const yy = lerp(L.charge.y - 30, L.knobY, easeInOut(climb));
     for (const xx of [16, 374]) {
@@ -927,13 +1009,14 @@ function winFinish(c: Ctx, L: CbLook2, p: number, t: number, low: boolean): void
       flare(c, xx, yy, 25, 34, 7, "#FFFDF0", 1);
     }
   }
-  const star = pulse(p, 0.52, 0.6, 0.68, 0.84);
+  const star = pulse(p, 0.52, 0.6, 0.68, 0.78);
   if (star > 0) {
     const sy = L.knobY;
     glow(c, 195, sy, 86, GOLD, star);
-    flare(c, 195, sy, 176, 9, 5, "#FFFFFF", star);
-    flare(c, 195, sy, 24, 84, 16, "#FFFFFF", star);
-    flare(c, 195, sy, 52, 46, 9, "#FFF6D6", star * 0.8);
+    glow(c, 195, sy, 40, [255, 246, 220], star);
+    flare(c, 195, sy, 180, 7, 7, "#FFFFFF", star);
+    flare(c, 195, sy, 15, 92, 15, "#FFFFFF", star);
+    flare(c, 195, sy, 46, 40, 6, "#FFF6D6", star * 0.8);
     shards(c, 195, sy, low ? 14 : 34, 130, span(p, 0.54, 0.82), 21, ["#FFF6D0", "#FFD36B"], 0.9);
   }
   // The mark itself: thrown in, over its size, then steady.
@@ -944,15 +1027,14 @@ function winFinish(c: Ctx, L: CbLook2, p: number, t: number, low: boolean): void
     c.translate(x, y);
     c.rotate(lerp(0.42, 0, easeOut(span(p, 0.08, 0.36))));
     const size = r * 0.86 * easeOut(inn) * over;
-    glow(c, 0, 0, size * 0.72, GOLD, 0.95);
+    glow(c, 0, 0, size * 0.56, [255, 236, 190], 0.6);
     boltMark(c, 0, 0, size);
     c.lineJoin = "round";
-    c.strokeStyle = rgba(GOLD, 0.35);
-    c.lineWidth = 9;
-    c.stroke();
-    c.strokeStyle = rgba(GOLD, 0.7);
-    c.lineWidth = 3.6;
-    c.stroke();
+    for (const [w, a] of [[17, 0.09], [11, 0.15], [6, 0.3], [2.4, 0.6]] as const) {
+      c.strokeStyle = rgba([255, 240, 200], a);
+      c.lineWidth = w;
+      c.stroke();
+    }
     c.fillStyle = "#FFFEF6";
     c.fill();
     c.restore();
@@ -966,7 +1048,7 @@ function strikeDown(c: Ctx, L: CbLook2, t: number, a: number, thick: number, low
   for (const side of [-1, 1]) {
     const x0 = side < 0 ? L.lampX[0] + 4 : L.lampX[2] - 4;
     trace(c, boltPath(x0, L.lampY, x + side * r * 0.36, y - r * 0.58, 26, 11 + side + f, 6));
-    strokeLight(c, RED, "#FFE3EA", thick, a, 6);
+    strokeLight(c, [255, 74, 116], "#FFF0F4", thick * 1.15, a, 6);
     if (!low) {
       trace(c, boltPath(x0, L.lampY + 6, x + side * r * 0.66, y - r * 0.4, 44, 31 + side + f, 7));
       strokeLight(c, RED, "#FF9DB0", thick * 0.55, a * 0.8, 4);
@@ -996,7 +1078,7 @@ function lossFinish(c: Ctx, L: CbLook2, cause: "surge" | "time", p: number, t: n
     for (const [x1, y1, side] of [[L.charge.x + 18, L.charge.y - 14, -1], [b.x + b.w / 2, b.y + b.h * 0.36, 1]] as const) {
       const lead = span(p, 0.2, 0.36);
       trace(c, boltPath(x + side * r * 0.74, lerp(y - r * 0.4, y, span(p, 0.5, 0.62)), x1, y1, 44, 90 + side + Math.floor(t * 7) * 3, 6), 0, lead);
-      strokeLight(c, RED, "#FFD0DA", 2.5, out, 6);
+      strokeLight(c, [255, 74, 116], "#FFEAF0", 3, out, 6);
     }
   }
   if (cause === "surge") {
@@ -1012,9 +1094,13 @@ function lossFinish(c: Ctx, L: CbLook2, cause: "surge" | "time", p: number, t: n
     if (star > 0) {
       glow(c, x, y, r * 0.62, RED, star);
       const core = p < 0.42 ? "#FFB6EC" : "#FF5C82";
-      flare(c, x, y, r * 0.66, 5, 3, core, star);
-      flare(c, x, y, r * 0.11, r * 0.58, 14, core, star);
-      glow(c, x, y, 20, [255, 236, 246], star);
+      flare(c, x, y, r * 0.66, 3.6, 4, core, star);
+      flare(c, x, y, r * 0.075, r * 0.6, 12, core, star);
+      glow(c, x, y, 26, [255, 150, 205], star);
+      if (p < 0.44) {
+        flare(c, x, y, r * 0.045, r * 0.34, 7, "#FFFFFF", star);
+        glow(c, x, y, 17, [255, 255, 255], star);
+      }
     }
     shards(c, x, y, low ? 18 : 46, r * 0.62, span(p, 0.32, 0.56), 15, ["#FF4F78", "#FF86A2", "#FF2A5C"], 1.2);
   } else {
@@ -1169,7 +1255,7 @@ export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): voi
   const seed = s.seed & 1023;
   if (P.red < 1) {
     paintRing(c, L, heat, t, seed, CYAN, "#D8FDFF", (1 - P.red) * (1 - P.gold * (ended ? 1 : 0.9)), low, unit * ratio);
-    if (P.gold > 0) paintRing(c, L, ended ? 0.72 : 0.6, t, seed + 3, GOLD, "#FFFFFF", P.gold * (1 - P.red), low, unit * ratio);
+    if (P.gold > 0) paintRing(c, L, ended ? 0.72 : 0.6, t, seed + 3, PALE, "#FFFFFF", P.gold * (1 - P.red), low, unit * ratio);
   }
 
   // The disc's figures: what a bank would secure now and its multiplier; just after one, what it secured.
@@ -1272,6 +1358,10 @@ export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): voi
     shoulders(c, L, t, wipe);
   }
   if (outcome === "win") {
+    // The controls sink into the dark at the console's foot.
+    const top = L.charge.y - L.charge.r;
+    c.fillStyle = linear(c, 0, top, 0, foot, [[0, "rgba(3,4,8,0)"], [0.3, `rgba(3,4,8,${(0.3 * into).toFixed(3)})`], [0.75, `rgba(3,4,8,${(0.5 * into).toFixed(3)})`], [1 - FOOT_FADE / (foot - top), `rgba(3,4,8,${(0.62 * into).toFixed(3)})`], [1, "rgba(3,4,8,0)"]]);
+    c.fillRect(0, top, 390, foot - top);
     winFinish(c, L, p, t, low);
   } else if (outcome) {
     // The console goes dark round what is left of the dial.
@@ -1282,17 +1372,25 @@ export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): voi
   c.restore();
 }
 
+/** Every darkening is gone again by the arena's foot, so nothing shows where the scene carries on below it. */
+const FOOT_FADE = 34;
+
 /** The console dimmed: all of it under the panel, or (a win) only behind the controls' light. */
 function dim(c: Ctx, L: CbLook2, foot: number, a: number, which: "all" | "under"): void {
   if (a <= 0) return;
   if (which === "under") {
-    c.fillStyle = linear(c, 0, L.gain.y - 10, 0, foot, [[0, "rgba(2,3,7,0)"], [0.4, `rgba(2,3,7,${(a * 0.8).toFixed(3)})`], [1, `rgba(2,3,7,${a.toFixed(3)})`]]);
+    c.fillStyle = linear(c, 0, L.gain.y - 10, 0, foot, [[0, "rgba(2,3,7,0)"], [0.4, `rgba(2,3,7,${(a * 0.8).toFixed(3)})`], [1 - FOOT_FADE / (foot - L.gain.y + 10), `rgba(2,3,7,${a.toFixed(3)})`], [1, "rgba(2,3,7,0)"]]);
     c.fillRect(0, L.gain.y - 10, 390, foot - L.gain.y + 10);
     return;
   }
   const y0 = L.strip.y - 8;
   c.fillStyle = linear(c, 0, y0, 0, y0 + 60, [[0, "rgba(1,2,5,0)"], [1, `rgba(1,2,5,${a.toFixed(3)})`]]);
-  c.fillRect(0, y0, 390, foot - y0);
+  // The controls keep their light.
+  const y1 = L.charge.y - L.charge.r - 34;
+  c.fillRect(0, y0, 390, y1 - y0);
+  const rest = `rgba(1,2,5,${(a * 0.22).toFixed(3)})`;
+  c.fillStyle = linear(c, 0, y1, 0, foot, [[0, `rgba(1,2,5,${a.toFixed(3)})`], [48 / (foot - y1), rest], [1 - FOOT_FADE / (foot - y1), rest], [1, "rgba(1,2,5,0)"]]);
+  c.fillRect(0, y1, 390, foot - y1);
 }
 
 /** The scene round the console: the same field carried down to the screen's foot (and out to the sides on a computer). */

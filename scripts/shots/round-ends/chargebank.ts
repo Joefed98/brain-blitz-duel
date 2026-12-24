@@ -3,12 +3,18 @@ import { bot2Run, steadyRun } from "../../chargebank2-lib";
 import type { DriverCtx } from "../driver";
 import type { Recipes } from "./recipe";
 
+/** Charges, banks once, then charges again, so the picture is a run half way: a bank, a multiplier and the ring part lit. */
 const charge = async ({ page, wait }: DriverCtx) => {
-  const pad = page.getByRole("button", { name: /charge/i }).first();
-  for (let i = 0; i < 12; i++) {
-    await pad.dispatchEvent("pointerdown").catch(() => {});
-    await wait(420);
-  }
+  const key = (name: RegExp) => page.getByRole("button", { name }).first();
+  const press = async (name: RegExp, times: number) => {
+    for (let i = 0; i < times; i++) {
+      await key(name).dispatchEvent("pointerdown").catch(() => {});
+      await wait(300);
+    }
+  };
+  await press(/charge/i, 5);
+  await press(/bank/i, 1);
+  await press(/charge/i, 5);
 };
 
 export default {
