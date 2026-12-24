@@ -8,8 +8,8 @@
  * left, z up.
  */
 export type V3 = readonly [number, number, number];
-/** 0 painted (a fine grain), 1 camouflage, 2 lit (its own light), 3 rough (stone, leaves). */
-export type Skin = 0 | 1 | 2 | 3;
+/** 0 painted (a fine grain), 1 camouflage, 2 lit (its own light), 3 rough (stone, leaves), 4 broad camouflage (the base). */
+export type Skin = 0 | 1 | 2 | 3 | 4;
 interface Tri {
   p: readonly [V3, V3, V3];
   n: V3;
@@ -173,6 +173,7 @@ function grain(x: number, y: number, z: number): number {
   return m(L(zi), L(zi + 1), fz);
 }
 const CAMO: readonly (readonly [number, number, number])[] = [[40, 44, 30], [84, 88, 54], [126, 120, 78], [62, 66, 40]];
+const BROAD: typeof CAMO = [[66, 68, 44], [128, 138, 78], [186, 162, 108], [104, 108, 66]];
 
 export interface Shot {
   w: number;
@@ -291,6 +292,14 @@ export function painting(solid: Solid, look: Look): Painting {
         cr += (t[0] - cr) * 0.82;
         cg += (t[1] - cg) * 0.82;
         cb += (t[2] - cb) * 0.82;
+      }
+      if (f.skin === 4) {
+        const t = BROAD[Math.min(3, Math.max(0, Math.floor((grain(mx * 0.1 + 9, my * 0.17 + 5, mz * 0.14 + 3) * 0.75 + grain(mx * 0.34, my * 0.4, mz * 0.4) * 0.25) * 5.4 - 0.7)))]!;
+        // The face's own green says how dark its camouflage is (108: as painted).
+        const k = f.col[1] / 108;
+        cr += (t[0] * k - cr) * 0.86;
+        cg += (t[1] * k - cg) * 0.86;
+        cb += (t[2] * k - cb) * 0.86;
       }
       const fine = grain(mx * 1.6, my * 1.6, mz * 1.6);
       q *= 0.76 + 0.46 * fine;

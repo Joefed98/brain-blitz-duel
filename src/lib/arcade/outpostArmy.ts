@@ -177,25 +177,53 @@ export function socket(): Solid {
 
 export const bush = (): Solid => all(ball(0, 0, 6, 11, 10, 9, "#3E5A26", 9, 6, 3), ball(7, 4, 5, 7, 7, 7, "#33501F", 8, 5, 3), ball(-7, 3, 5, 7.4, 7, 7, "#456329", 8, 5, 3), ball(1, -6, 4, 8, 7, 6.4, "#4C6B2C", 8, 5, 3));
 
+/** Faces that look at the player catch the light off the grass: without it a wall is only its own shade. */
+const facing = (s: Solid): Solid => s.map((f) => (f.n[1] < -0.9 ? { ...f, n: [-0.2, -0.62, 0.76] as V3 } : f));
+/** The same solid with its depth on the ground squeezed. */
+const squat = (s: Solid, k: number): Solid => s.map((f) => ({ ...f, p: f.p.map((v) => [v[0], v[1] * k, v[2]]) as unknown as (typeof f)["p"] }));
+
 /**
- * The base: a camouflaged bunker facing the player (the camera's side), dish and aerials on its towers, the crystal's
- * bowl in its middle. Its origin is the crystal's foot, the sim's core. Built facing down the screen, so x is screen right.
+ * The base: a camouflaged bunker facing the player (the camera's side), dish and aerials on its two crates, the crystal's
+ * bowl between them, and a hull below that the hearts are set in. Its origin is the sim's core. Built facing down the
+ * screen, so x is screen right.
  */
 export function base(): Solid {
-  const tower = (k: number) => all(
-    box(k * 41, 1, 0, 27, 30, 26, CAMO, 1, 0.8, 0.8), box(k * 41, 1, 15.5, 27.8, 30.8, 3.6, YELLOW), box(k * 41, -14.8, 4, 19, 1.6, 9, IRON), ...[5, 8, 11].map((z) => box(k * 41, -15.6, z, 17, 1, 1.4, CAMO, 1)),
+  /** The crates stand forward, on the deck's slope: built level, then moved up the same line of sight. */
+  const forward = (o: Solid): Solid => turned(o, {}, [0, -6, 9.3]);
+  const crate = (k: number) => all(
+    forward(all(
+      facing(box(k * 42, 0, -2.6, 26.2, 19.7, 40, CAMO, 4)),
+      facing(box(k * 42, -10, 30.2, 26.6, 0.8, 7.3, "#FFB01C")),
+      ...[24.6, 17.4, 11].map((z) => box(k * 42, -10.2, z, 17.4, 0.7, 1.3, "#2A2C1E")),
+      box(k * 42, -10.3, -3.4, 26.6, 0.9, 2.6, "#1E2018"),
+    )),
+    // The small wing at its side, the lamp and the dark slot by it.
+    box(k * 56.4, -10, -3, 5, 10, 12, CAMO, 4, 2, 3),
+    box(k * 48, -20.4, -1.4, 6.4, 1, 4, "#141C38"), box(k * 52.6, -20.6, -1.4, 3, 1, 3, LAMP, 2),
+    // Its two posts.
+    box(k * 49.6, -20.6, -16.6, 2.8, 1.6, 13.4, "#6A6660"), box(k * 42.4, -20.6, -12, 2.4, 1.6, 9, "#6A6660"),
+    box(k * 53.4, -19, -12.6, 3, 4, 13, CAMO, 4),
   );
+  // The hull under the front: square at the sides, down to a point in the middle.
+  const hull = (l: number) => turned(plate(0, [[-l, -23.4], [0, -42.6], [l, -23.4], [l, -13.4], [-l, -13.4]], 1.2, "#4A4E32", 4), { yaw: -Math.PI / 2 }, [0, -19, 0]);
   return all(
-    // The front wall the hearts are set in, and its timber footing.
-    bar([0, -17, -34], [0, -17, -29], 34, WOOD, 18, 32, undefined, 3),
-    box(0, -4, -29, 104, 34, 30, "#5C5E3C", 1), ...[-51, -34, 34, 51].map((x) => box(x, -22, -29, 3.6, 4.4, 38, IRON)), box(0, -21.4, -29, 105, 2.6, 4, IRON), box(0, -21.6, -7, 66, 1.4, 3, IRON), box(0, -21.6, -27, 66, 1.4, 3, IRON),
-    box(0, -3, 0, 108, 34, 13, CAMO, 1, 1, 1), box(0, -21.5, 0, 106, 5, 5, "#4A4A30", 1), box(0, -21.5, 8, 106, 4.4, 3, "#58583A", 1),
-    tower(1), tower(-1), sides((k) => box(k * 46, -24, 5, 5, 1.4, 2.4, LAMP, 2)),
-    // The dish and the aerials.
-    bar([-43, 2, 26], [-43, 2, 32], 1.6, IRON, 6), turned(bar([-43, 2, 34], [-43, 2, 36], 9, "#7E868C", 12, 10, GLASS), { up: -0.6, yaw: 1.1, at: [-43, 2, 34] }), ball(-49, 8, 39, 1.6, 1.6, 1.6, "#FFB02E", 6, 4, 2),
-    ...[[36, 7, 45], [41, 9, 49], [46, 5, 42]].map(([x, y, z]) => all(bar([x!, y!, 26], [x!, y!, z!], 0.8, BLACK, 4), ball(x!, y!, z!, 1.5, 1.5, 1.5, LAMP, 6, 4, 2))),
-    // The bowl's gold brackets.
-    ...[0.6, 2.54, 3.74, 5.68].map((a) => turned(box(23, 0, 12, 6, 9, 7, YELLOW, 0, 1.6, 1.4), { yaw: a })),
-    bar([0, 0, 12], [0, 0, 15.5], 21.5, IRON, 20, 20.4),
+    // Its round footing.
+    bar([0, 0, -45], [0, 0, -41], 25, "#4A3226", 24, 23, "#6E4C3A", 3),
+    hull(42.6),
+    facing(box(0, -18, -13.6, 100, 4, 6.6, "#3E4028", 4)), box(0, -17.4, -7.4, 98, 4, 8.4, "#2A2C1E"),
+    // The deck, sloping to the front edge.
+    facing(box(0, 0, 0.4, 110, 41, 11.6, "#4A4E32", 4, 0, 9.4)), box(0, 8, 0, 80, 28, 12.4, "#626643", 4),
+    box(0, -20.4, 0, 90, 0.8, 1.2, "#8E875E"),
+    crate(1), crate(-1),
+    // The dish, looking up and to the left, and the aerials.
+    forward(all(
+      box(-39.4, -3, 37.4, 5, 4, 8, "#1C2030"),
+      bar([-44.2, 0.4, 44.6], [-45, 0.3, 45.4], 11.4, "#A6ACB6", 22, 11.4), bar([-45, 0.3, 45.4], [-45.8, 0.2, 46.2], 10.2, "#3E4456", 22, 10.2, "#3E4456"), bar([-45.8, 0.2, 46.2], [-48.4, -0.1, 48.8], 0.6, "#8E949E", 5),
+      ball(-52, 8, 41, 1.7, 1.7, 1.7, "#FFB02E", 6, 4, 2),
+      ...[[41.9, -2.9, 71], [49.8, -0.2, 61]].map(([x, y, z]) => all(bar([x!, y!, 37.4], [x!, y!, z!], 1, BLACK, 6), ball(x!, y!, z!, 2, 2, 2, LAMP, 8, 5, 2))),
+    )),
+    // The bowl, on its eight-sided gold plate.
+    squat(all(bar([0, 0, 12], [0, 0, 13.4], 27, "#D8901A", 8, 26.4, "#E09A20"), bar([0, 0, 13.2], [0, 0, 14], 25, "#33382C", 8, 25, "#33382C")), 0.84),
+    bar([0, 0, 12], [0, 0, 15.5], 22.6, IRON, 24, 22),
   );
 }

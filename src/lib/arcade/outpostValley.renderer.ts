@@ -129,7 +129,7 @@ type Model = "inf0" | "inf1" | "inf2" | "bike" | "car" | "heli" | "car0" | "car1
 const STEPS = 24;
 const BOX: Partial<Record<string, readonly [number, number, number, number]>> = {
   inf: [30, 40, 34, 26], bike: [36, 46, 40, 32], car: [42, 48, 44, 38], heli: [44, 66, 66, 48], carr: [26, 38, 42, 24], mount: [22, 32, 20, 22], gun: [40, 60, 48, 40],
-  base: [64, 88, 56, 72], socket: [32, 34, 26, 28], bush: [18, 24, 18, 16],
+  base: [64, 88, 56, 66], socket: [32, 34, 26, 28], bush: [18, 24, 18, 16],
 };
 const boxOf = (k: Model) => BOX[k.startsWith("car0") || k.startsWith("car1") || k.startsWith("bare") ? "carr" : k.replace(/\d+$/, "")]!;
 const solids = new Map<Model, Solid>();
@@ -417,9 +417,9 @@ function drawRoads(c: Ctx, v: ValleyView, roads: readonly P2[][]): void {
         const tone = rand(i * 5 + j, n + 53);
         trace(c, [q(a, 0), q(b, 0), q(b, 14.6 * s), q(a, 14.6 * s)]);
         c.closePath();
-        c.fillStyle = tone > 0.5 ? `rgba(255,222,160,${(tone - 0.5) * 0.5})` : `rgba(150,92,34,${(0.5 - tone) * 0.42})`;
+        c.fillStyle = tone > 0.5 ? `rgba(255,222,160,${(tone - 0.5) * 0.3})` : `rgba(150,92,34,${(0.5 - tone) * 0.26})`;
         c.fill();
-        c.strokeStyle = "rgba(150,98,44,0.3)";
+        c.strokeStyle = "rgba(150,98,44,0.19)";
         c.lineWidth = 0.8 * s;
         c.stroke();
       }
@@ -442,9 +442,9 @@ function paintGrass(c: Ctx): void {
   const wrap = (x: number, y: number, r: number, f: (x: number, y: number) => void) => {
     for (const dx of [-GRASS, 0, GRASS]) for (const dy of [-GRASS, 0, GRASS]) if (x + dx + r > 0 && x + dx - r < GRASS && y + dy + r > 0 && y + dy - r < GRASS) f(x + dx, y + dy);
   };
-  for (let i = 0; i < 88; i++) {
-    const r = 34 + 62 * rand(i, 3);
-    const [col, a] = i % 5 === 0 ? ["#A6C93C", 0.34] : i % 2 ? ["#2F7F2E", 0.36] : ["#7DB33A", 0.4]; // design-lint-ignore: game art
+  for (let i = 0; i < 124; i++) {
+    const r = 30 + 58 * rand(i, 3);
+    const [col, a] = i % 5 === 0 ? ["#B4D43E", 0.5] : i % 2 ? ["#1F7A2C", 0.5] : ["#8CC23A", 0.52]; // design-lint-ignore: game art
     wrap(rand(i, 1) * GRASS, rand(i, 2) * GRASS, r, (x, y) => {
       const g = c.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, rgba(col as string, a as number));
@@ -788,39 +788,43 @@ function heart(c: Ctx, x: number, y: number, r: number, full: boolean, pop: numb
     c.fill();
   }
 }
-/** The crystal: `up` px over its bowl, `dark` 0 whole to 1 out, `crack` light in its crack. */
-function crystal(c: Ctx, x: number, y: number, s: number, dark: number, crack: number, hot: number): void {
+/** The crystal: `tail` 0 set in its bowl to 1 lifted clear, `dark` 0 whole to 1 out, `crack` light in its crack. */
+function crystal(c: Ctx, x: number, y: number, s: number, tail: number, dark: number, crack: number, hot: number): void {
   const q = (a: number, b: number): P2 => [x + a * s, y + b * s];
   const tone = (hex: string, k = 1): string => {
     const n = parseInt(hex.slice(1), 16);
     const mix = (v: number, d: number) => Math.round(lerp(v * k, d, dark));
     return `rgb(${mix(n >> 16, 20)},${mix((n >> 8) & 255, 24)},${mix(n & 255, 38)})`;
   };
+  const foot = q(0, lerp(2.6, 12, tail));
   const F: [P2[], string][] = [
-    [[q(-15, -11), q(-9, -21), q(5, -23), q(15, -14), q(10, -8), q(-8, -7)], "#7FE6EC"], // design-lint-ignore: game art
-    [[q(-15, -11), q(-8, -7), q(0, 14)], "#2A86D8"], // design-lint-ignore: game art
-    [[q(-8, -7), q(0, -20), q(0, 14)], "#F2FCFF"], // design-lint-ignore: game art
-    [[q(0, -20), q(10, -8), q(0, 14)], "#8FC8FF"], // design-lint-ignore: game art
-    [[q(10, -8), q(15, -14), q(0, 14)], "#2E55E8"], // design-lint-ignore: game art
+    [[q(-12.5, -10.7), q(-9.4, -20.4), q(0, -22.4), q(0, -8)], "#45D2DC"], // design-lint-ignore: game art
+    [[q(0, -22.4), q(4.3, -23.5), q(13.7, -15), q(11.3, -10), q(0, -8)], "#2FBFD0"], // design-lint-ignore: game art
+    [[q(-11.7, -10.3), q(0, -20.8), q(-4.7, -10.7)], "#C4FCFF"], // design-lint-ignore: game art
+    [[q(11.3, -10.7), q(0, -20.8), q(4.7, -10.7)], "#B4F8FF"], // design-lint-ignore: game art
+    [[q(-11.7, -10.3), q(-4.7, -10.7), foot], "#4F9CFA"], // design-lint-ignore: game art
+    [[q(11.3, -10.7), q(4.7, -10.7), foot], "#3354F0"], // design-lint-ignore: game art
+    [[q(0, -20.8), q(-4.7, -10.7), foot], "#FFFFFF"], // design-lint-ignore: game art
+    [[q(0, -20.8), q(4.7, -10.7), foot], "#5FF4FF"], // design-lint-ignore: game art
   ];
+  c.save();
+  c.globalAlpha *= 1 - dark;
   for (const [p, col] of F) {
     trace(c, p);
     c.closePath();
     c.fillStyle = tone(col);
     c.fill();
-    c.strokeStyle = dark > 0.5 ? "rgba(90,110,140,0.35)" : "rgba(255,255,255,0.35)";
-    c.lineWidth = 0.7 * s;
-    c.stroke();
   }
+  c.restore();
   if (dark > 0.1 || crack > 0) {
-    const z: P2[] = [q(-3, -20), q(2, -11), q(-4, -5), q(4, 1), q(-1, 9)];
+    const z: P2[] = [q(-4, -19), q(-1.5, -12), q(-3, -6), q(4.5, -1), q(2, 1.5)];
     c.lineJoin = "round";
     if (hot > 0.01) {
       lineOf(c, z, 5 * s, `rgba(255,96,40,${0.4 * hot})`);
       lineOf(c, z, 2 * s, `rgba(255,170,110,${hot})`);
     }
     if (crack > 0.01) {
-      glow(c, x, y - 5 * s, 26 * s, "#DDF3FF", 0.6 * crack); // design-lint-ignore: game art
+      glow(c, x, y - 5 * s, 26 * s, "#DDF3FF", 0.26 * crack); // design-lint-ignore: game art
       lineOf(c, z, 6.5 * s, `rgba(214,238,255,${0.5 * crack})`);
       lineOf(c, z, 3.4 * s, `rgba(255,255,255,${crack})`);
     }
@@ -837,36 +841,84 @@ interface BaseLook {
 }
 function drawBase(c: Ctx, v: ValleyView, x: number, y: number, look: BaseLook, scale: number, t: number): void {
   const s = v.s, lift = look.lift ?? 0, dark = look.dark ?? 0;
+  // Its shade on the grass, broad and soft, down to the right.
+  for (let i = 0; i < 12; i++) {
+    c.fillStyle = "rgba(10,26,20,0.046)";
+    c.beginPath();
+    c.roundRect(x + (10 - 70 + i * 1.3) * s, y + (10 - 40 + i * 1.3) * s, 2 * (70 - i * 1.3) * s, 2 * (40 - i * 1.3) * s, (24 - i * 1.3) * s);
+    c.fill();
+  }
   stamp(c, sprite("base", 0, scale), x, y, s);
   const by = y - 15.5 * SEE_Z * s;
   // The bowl.
-  const g = c.createLinearGradient(0, by - 18 * s, 0, by + 18 * s);
-  g.addColorStop(0, "#14232E"); // design-lint-ignore: game art
-  g.addColorStop(1, dark > 0.5 ? "#1A2430" : "#28587C"); // design-lint-ignore: game art
+  const g = c.createLinearGradient(x + 14 * s, by - 14 * s, x - 6 * s, by + 18 * s);
+  g.addColorStop(0, "#1B4E6C"); // design-lint-ignore: game art
+  g.addColorStop(0.5, "#1F4254"); // design-lint-ignore: game art
+  g.addColorStop(1, "#1C2530"); // design-lint-ignore: game art
   c.fillStyle = g;
   c.beginPath();
-  c.ellipse(x, by, 20 * s, 17.4 * s, 0, 0, TAU);
+  c.ellipse(x, by, 21 * s, 17.4 * s, 0, 0, TAU);
   c.fill();
-  if (lift > 0) glow(c, x, by, 24 * s, CYAN, 0.75 * lift);
+  c.fillStyle = "rgba(190,226,240,0.34)";
+  for (let i = 0; i < 26; i++) {
+    const a = rand(i, 201) * TAU, r = Math.sqrt(rand(i, 202)) * 18;
+    c.fillRect(x + Math.cos(a) * r * s, by + Math.sin(a) * r * 0.8 * s, 0.7 * s, 0.7 * s);
+  }
+  // The bowl's two gold fins.
+  for (const k of [-1, 1]) {
+    trace(c, [[-19.2, -7], [-13.1, -2.6], [-11.3, 0.9], [-14.8, 3.5], [-17.5, 0.9]].map(([a, b]): P2 => [x + k * a! * s, by + b! * s]));
+    c.closePath();
+    c.fillStyle = "#97793A"; // design-lint-ignore: game art
+    c.fill();
+    lineOf(c, [[x - k * 18.4 * s, by - 5.6 * s], [x - k * 13.6 * s, by + 2 * s]], 0.5 * s, "rgba(214,190,130,0.6)");
+  }
+  if (dark > 0.01) {
+    // Out: the crystal is a dark dome over a cracked bowl.
+    c.save();
+    c.globalAlpha *= dark;
+    c.fillStyle = "#0E1524"; // design-lint-ignore: game art
+    c.beginPath();
+    c.ellipse(x, by - 13 * s, 18 * s, 20 * s, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = "#141828"; // design-lint-ignore: game art
+    c.beginPath();
+    c.ellipse(x, by, 21 * s, 17.4 * s, 0, 0, TAU);
+    c.fill();
+    for (const l of [[-20, -4, -9, -9, -1, -7, 8, -11, 19, -5], [-9, -9, -11, 1, -4, 6, -7, 15], [-11, 1, -20, 3], [-1, -7, 3, 0, 12, 2, 20, 0], [3, 0, -4, 6], [12, 2, 9, 10, 13, 14], [3, 0, 4, 9, 9, 10], [4, 9, 1, 17]])
+      lineOf(c, Array.from({ length: l.length / 2 }, (_, i): P2 => [x + l[i * 2]! * s, by + l[i * 2 + 1]! * s]), 0.8 * s, "rgba(70,120,180,0.6)");
+    c.restore();
+  }
+  if (lift > 0) {
+    c.fillStyle = `rgba(150,214,226,${0.62 * lift})`;
+    c.beginPath();
+    c.ellipse(x, by, 21 * s, 17.4 * s, 0, 0, TAU);
+    c.fill();
+    c.beginPath();
+    c.ellipse(x, by - 13 * s, 15 * s, 18 * s, 0, 0, TAU);
+    c.fillStyle = `rgba(150,214,226,${0.4 * lift})`;
+    c.fill();
+    glow(c, x, by, 30 * s, CYAN, 0.42 * lift);
+  }
   c.save();
-  if (dark < 0.9) hoop(c, x, by, 20.4 * s, `rgba(80,232,250,${0.3 * (1 - dark)})`, 7 * s);
-  hoop(c, x, by, 20.4 * s, dark > 0.5 ? "#33505C" : "#5FF0FF", 2.8 * s); // design-lint-ignore: game art
+  if (dark < 0.9) hoop(c, x, by, 21.4 * s, `rgba(80,232,250,${0.2 * (1 - dark)})`, 6 * s);
+  hoop(c, x, by, 21.4 * s, dark > 0.5 ? "#4FA9B8" : "#6CF6FF", lerp(3.4, 1.6, dark) * s); // design-lint-ignore: game art
   c.restore();
   if (dark < 0.9) glow(c, x, by - 16 * s, 34 * s, "#D8F6FF", (0.42 + 0.06 * Math.sin(t * 0.05)) * (1 - dark)); // design-lint-ignore: game art
   if (lift > 0) {
     // Light standing between the bowl and the crystal.
-    const top = by - 44 * s * lift;
+    const top = by - 34 * s * lift;
     const b = c.createLinearGradient(0, top, 0, by + 6 * s);
     b.addColorStop(0, rgba(CYAN, 0));
     b.addColorStop(1, rgba(CYAN, 0.5 * lift));
     c.fillStyle = b;
     trace(c, [[x - 8 * s, top], [x + 8 * s, top], [x + 16 * s, by + 4 * s], [x - 16 * s, by + 4 * s]]);
     c.fill();
-    for (let i = -2; i <= 2; i++) lineOf(c, [[x + i * 3.6 * s, top + 10 * s], [x + i * 6.4 * s, by + 3 * s]], 0.9 * s, `rgba(214,252,255,${0.7 * lift})`);
+    for (let i = -1; i <= 1; i++) lineOf(c, [[x + i * 8.6 * s, top + 2 * s], [x + i * 8.6 * s, by - 1 * s]], 1.2 * s, `rgba(90,226,246,${0.9 * lift})`);
+    hoop(c, x, by - 2 * s, 18.6 * s, `rgba(255,255,255,${0.75 * lift})`, 1.1 * s);
   }
-  crystal(c, x, by - 2 * s - 48 * s * lift, s * lerp(1.12, 0.86, lift), dark, look.crack ?? 0, look.hot ?? 0);
-  if (lift > 0.5) star(c, x + 11 * s, by - 66 * s * lift, 8 * s, (lift - 0.5) * 2 * (0.75 + 0.25 * Math.sin(t * 0.08)));
-  for (let i = 0; i < OP_HEARTS; i++) heart(c, x + (i - 1.5) * 18.4 * s, y + 26 * s, 7 * s, i < look.hearts, i === look.hearts - 1 ? look.pop ?? 0 : 0);
+  crystal(c, x, by - 2 * s - 40 * s * lift, s * lerp(1.12, 1.06, lift), lift, dark, look.crack ?? 0, look.hot ?? 0);
+  if (lift > 0.5) star(c, x + 11 * s, by - 58 * s * lift, 8 * s, (lift - 0.5) * 2 * (0.75 + 0.25 * Math.sin(t * 0.08)));
+  for (let i = 0; i < OP_HEARTS; i++) heart(c, x + (i - 1.5) * 15.7 * s, y + 29.4 * s, 6.2 * s, i < look.hearts, i === look.hearts - 1 ? look.pop ?? 0 : 0);
 }
 
 /* ================================ The world ================================ */
@@ -1217,7 +1269,7 @@ export function valleyEarly(deal: OpDeal, s: OpState): { won: number; open: numb
   }
   return { won: Math.min(OP_X_EARLY_MAX, won), open };
 }
-/** One pill a coming wave (the next one brightest), then the four early-wave gems; the waves themselves once none is to come. */
+/** Four pills of what is coming, then the four early-wave gems; the waves themselves once none is to come. */
 function drawPills(c: Ctx, S: Scene, s: OpState, gems?: { lit: number; dim: number; flare: number }): void {
   const { v, deal } = S;
   const wide = Math.min(v.W, 430), left = (v.W - wide) / 2, y = v.hud, h = 32, N = deal.rules.waves;
@@ -1236,40 +1288,29 @@ function drawPills(c: Ctx, S: Scene, s: OpState, gems?: { lit: number; dim: numb
       c.fill();
     }
   } else {
-    const room = gx - 8 - left - 10, waves = Math.min(3, N - s.wv);
-    c.font = `800 12.5px ${FONT}`;
-    const wants = Array.from({ length: waves }, (_, k) => deal.strip[s.wv + k]!.slice(0, 2).map(([ty, n]) => ({ ty, t: `×${n}`, w: 28 + c.measureText(`×${n}`).width })));
-    const widths = wants.map((w) => w.reduce((t, q) => t + q.w, 0) + 8 + (w.length - 1) * 2);
-    const gap = 5, k = Math.min(1, (room - gap * (waves - 1)) / widths.reduce((a, b) => a + b, 0));
-    let x = left + 10;
-    wants.forEach((w, i) => {
-      const pw = widths[i]! * k;
-      c.globalAlpha = i === 0 ? 1 : 0.86;
+    // Four pills, one raider kind in each: the next wave's first (their rim lit), then the waves after it.
+    const room = gx - 8 - left - 10, gap = 5, pw = (room - gap * 3) / 4, k = Math.min(1, pw / 63);
+    const next = deal.strip.slice(s.wv).flatMap((w, i) => w.map(([ty, n]) => ({ ty, n, i }))).slice(0, 4);
+    next.forEach(({ ty, n, i }, j) => {
+      const x = left + 10 + j * (pw + gap);
       pill(c, x, y, pw, h);
       if (i === 0) {
         c.strokeStyle = "rgba(240,214,140,0.9)";
         c.stroke();
       }
-      let q = x + 3 * k;
-      for (const o of w) {
-        const s2 = [0.52, 0.42, 0.42, 0.34, 0.56][o.ty]! * k;
-        const kind = KINDS[o.ty]!, st = STEPS * (o.ty === 0 ? 0.75 : 0.6);
-        const [cx, cy] = [q + 13 * k, y + h / 2 + (o.ty === 3 ? 14 : o.ty === 0 || o.ty === 4 ? 7 : 4) * k];
-        c.save();
-        c.beginPath();
-        c.roundRect(x, y - 3, pw, h + 3, 14);
-        c.clip();
-        stamp(c, sprite(kind, st, S.scale), cx, cy, s2);
-        if (o.ty === 3) rotor(c, cx, cy, st, 1, s2, true);
-        c.restore();
-        c.font = `800 ${Math.max(10, 12.5 * k)}px ${FONT}`;
-        c.fillStyle = "#FFFFFF";
-        c.textAlign = "left";
-        c.fillText(o.t, q + 27 * k, y + h / 2 + 0.5);
-        q += (o.w + 2) * k;
-      }
-      c.globalAlpha = 1;
-      x += pw + gap;
+      const s2 = [0.62, 0.6, 0.6, 0.5, 0.66][ty]! * k, kind = KINDS[ty]!, st = STEPS * (ty === 0 ? 0.75 : 0.6);
+      const [cx, cy] = [x + 17.5 * k, y + h / 2 + (ty === 3 ? 16 : ty === 0 || ty === 4 ? 9 : 5) * k];
+      c.save();
+      c.beginPath();
+      c.roundRect(x, y - 3, pw, h + 3, 14);
+      c.clip();
+      stamp(c, sprite(kind, st, S.scale), cx, cy, s2);
+      if (ty === 3) rotor(c, cx, cy, st, 1, s2, true);
+      c.restore();
+      c.font = `800 ${Math.max(10, 13 * k)}px ${FONT}`;
+      c.fillStyle = "#FFFFFF";
+      c.textAlign = "center";
+      c.fillText(`×${n}`, x + pw - 17 * k, y + h / 2 + 0.5);
     });
   }
   pill(c, gx, y, gw, h);
@@ -1401,7 +1442,8 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
   steady = live !== null;
   const S = sceneOf(c, s, size, live, true);
   if (live) paintOn(8);
-  const { v, deal } = S, t = p * 4, k = v.s, mp = opMap(S.key);
+  // `t` is the signed clip's own clock, s.
+  const { v, deal } = S, t = p * 4.25, k = v.s, mp = opMap(S.key);
   const [cx, cy] = ofUnits(v, mp.core), by = cy - 15.5 * SEE_Z * k;
   const roads = roadsPx(v, S.key).map((r) => eased(r));
   const early = valleyEarly(deal, s).won;
@@ -1413,7 +1455,7 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
     drawWorld(c, S, s);
     c.save();
     c.lineCap = c.lineJoin = "round";
-    const run = smooth(0.3, 1.45, t), soft = lerp(1, 0.42, smooth(1.5, 2, t));
+    const run = clamp((t - 0.25) / 1.15), soft = lerp(1, 0.42, smooth(1.5, 2, t));
     if (run > 0) {
       const front: P2[] = [];
       c.beginPath();
@@ -1445,16 +1487,25 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
       c.lineWidth = 1.8 * k;
       c.stroke();
     }
+    // One white shot from a Frost tower as the crystal comes up, as in the signed clip.
+    const cold = s.tw.indexOf(1), shot = smooth(1.9, 1.97, t) * (1 - smooth(2.04, 2.14, t));
+    if (cold >= 0 && shot > 0) {
+      const [x, y] = ofUnits(v, mp.pads[cold]!);
+      const near = roads.flat().reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a));
+      const from: P2 = [x, y - 14 * k];
+      lineOf(c, [from, near], 15 * k, rgba(CYAN, 0.3 * shot));
+      lineOf(c, [from, near], 7 * k, `rgba(255,255,255,${0.95 * shot})`);
+    }
     // Each early wave's thread of light, up to its gem.
     const gems = Math.min(v.W, 430), gx = (v.W + gems) / 2 - 98, gy = v.hud + 16;
     let lit = 0, flare = 0;
     for (let i = 0; i < early; i++) {
-      const a = 1.95 + i * 0.38, f = clamp((t - a) / 0.55);
-      if (f >= 1) { lit = i + 1; if (t < a + 0.8) flare = i + 1; }
-      if (f <= 0 || t > a + 0.85) continue;
+      const a = 1.86 + i * 0.4, f = clamp((t - a) / 0.4);
+      if (f >= 1) { lit = i + 1; if (t < a + 0.6) flare = i + 1; }
+      if (f <= 0 || t > a + 0.7) continue;
       const from: P2 = [cx, by - 56 * k], to: P2 = [gx + 14 + i * 20, gy], bend = (i - 1.5) * 34 - 26;
       const arc = Array.from({ length: 26 }, (_, j): P2 => { const q = j / 25; return [lerp(from[0], to[0], q) + Math.sin(q * Math.PI) * bend, lerp(from[1], to[1], q)]; });
-      const e = smooth(0, 1, f), q = part(arc, Math.max(0, e - 0.8), e), fade = 1 - smooth(a + 0.55, a + 0.85, t);
+      const e = smooth(0, 1, f), q = part(arc, 0, e), fade = 1 - smooth(a + 0.42, a + 0.7, t);
       if (q.length < 2) continue;
       lineOf(c, q, 6 * k, rgba(CYAN, 0.24 * fade));
       lineOf(c, q, 1.7 * k, `rgba(170,246,255,${0.95 * fade})`);
@@ -1468,13 +1519,13 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
   // They come back from the base outwards.
   const far = (i: number) => { const q = ofUnits(v, mp.pads[i]!); return Math.hypot(q[0] - cx, q[1] - cy); };
   order.sort((a, b) => far(a) - far(b));
-  const gap = Math.min(0.24, 1.4 / Math.max(1, order.length));
+  const gap = Math.min(0.24, 1.5 / Math.max(1, order.length));
   const back = (i: number) => smooth(0, 0.42, t - 2 - order.indexOf(i) * gap);
   S.off = (i) => out * (1 - back(i));
   S.past = t * 60;
   S.gone = smooth(0.45, 1.2, t);
   const cracked = smooth(0.12, 0.3, t);
-  S.look = { hearts: s.hearts, dark: smooth(0.12, 0.42, t), hot: cracked * (1 - smooth(1, 1.6, t)), crack: smooth(3.35, 3.8, t) };
+  S.look = { hearts: s.hearts, dark: smooth(0.12, 0.42, t), hot: cracked * (1 - smooth(1, 1.6, t)), crack: smooth(3.85, 4.2, t) };
   drawWorld(c, S, s);
   c.save();
   c.fillStyle = `rgba(26,20,48,${0.42 * smooth(0.45, 1.5, t)})`;
@@ -1530,8 +1581,8 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
     star(c, x + 15 * k, y - 15 * k, 9 * k, Math.sin(clamp((t - 2 - order.indexOf(i) * gap) / 0.8) * Math.PI) * 0.9 + 0.1 * f);
   }
   if (S.look.crack) {
-    drawBase(c, v, cx, cy, S.look, S.scale, tick);
-    c.fillStyle = `rgba(26,20,48,${0.3})`;
+    // Only the crystal's crack stands over the dusk; the base stays dark under it.
+    crystal(c, cx, cy - 15.5 * SEE_Z * k - 2 * k, 1.12 * k, 1, S.look.crack, 0);
   }
   c.restore();
   const beat = t >= 2 && early > 0 ? clamp((t - 2) / 1.3) : -1;
@@ -1547,5 +1598,5 @@ export function drawValleyTower(c: Ctx, kind: number, w: number, h: number): voi
   hoop(c, w / 2, h * 0.68, 22 * s, rgba(VALLEY_TOWER[kind]!, 0.9), 3 * s);
   stamp(c, sprite("mount", 0, scale), w / 2, h * 0.68, s);
   hoop(c, w / 2, h * 0.68 - 3 * s, 21 * s, VALLEY_TOWER[kind]!, 3 * s);
-  stamp(c, sprite(`gun${kind}0` as Model, [10.5, 2, 9][kind]!, scale), w / 2, h * 0.68, s);
+  stamp(c, sprite(`gun${kind}0` as Model, [3.5, 1.5, 1][kind]!, scale), w / 2, h * 0.68, s);
 }

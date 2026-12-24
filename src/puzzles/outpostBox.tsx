@@ -13,11 +13,20 @@ import "./outpostBox.css";
 /** The stored parts, top to bottom, and the radio's own short names for them (the signed picture's). */
 export const OUTPOST_BOX_PARTS = ["Enemies destroyed", "Hearts kept", "Early waves defended"] as const;
 const NAMES: Readonly<Record<string, string>> = { "Hearts kept": "Core health", "Early waves defended": "Early waves held" };
-const TICKS = 24, LAMPS = 4;
+const TICKS = 26, LAMPS = 4;
 /** The carry strap's line. */
-const STRAP = "M34 214C2 176 -2 116 16 82C30 54 82 54 134 58C172 62 206 44 232 54C250 62 252 92 250 130C249 160 246 180 240 200";
-/** The stencil's cuts: a bar left out of each figure, up its middle. */
-const DIGIT = 33;
+const STRAP = "M26 200C12 168 7 148 8 125C10 92 42 67 93 66.5C132 66 148 74.5 178 74.5C200 74.5 212 71 226 75C246 82 252 108 251 150";
+/** The case, its screen, and one brass corner (top left and bottom left; the right ones are their mirror about x 134.9). */
+const CASE = "M38 89H232L249.3 106.5V399L233 416H37L20.6 399V106.5Z";
+const PANEL = "M39.4 92.4H230.4L245.9 108V397.6L231.6 412.6H38.4L24 397.6V108Z";
+const SCREEN = "M42.5 116H177L185.6 124.6V172.4L177 181H42.5L34 172.4V124.6Z";
+const GLASS = "M46.4 121.4H173.4L180.2 128.2V168.8L173.4 175.6H46.4L39.6 168.8V128.2Z";
+const CORNER = [
+  "M38.6 91.6H71V104.4L50.6 109.2L40.6 117.4L34.6 127.4L33.8 139.4H23.2V107Z",
+  "M23.2 368H37.8L41.2 389.6L51 400.4L70.8 404.4V414H38L23.2 398.4Z",
+] as const;
+/** A figure's step along the screen, in the narrowed figure's own units. */
+const DIGIT = 35.4;
 
 export function OutpostBox() {
   const box = usePerformanceBox();
@@ -29,132 +38,168 @@ export function OutpostBox() {
   // The lamps burn while the core stands: one for each early wave held.
   const lamps = held ? Math.round(((early?.value ?? 0) / (early?.max || 1)) * LAMPS) : 0;
   const score = box.score.text, figure = /^\d{1,3}$/.test(score);
-  const screw = (x: number, y: number) => <g key={`${x}${y}`} transform={`translate(${x} ${y})`}><circle r="4.4" fill="#5A2A0C" /><circle r="3.5" cy="-.4" fill="#B4642A" /><path d="M-2.2 1.2L2.2 -2" stroke="#4A1F08" strokeWidth="1.1" /></g>;
+  const screw = (x: number, y: number) => <g key={`${x}${y}`} transform={`translate(${x} ${y})`}><circle r="5.3" fill="#3A1606" /><circle r="4.7" fill={`url(#${id}-screw)`} /><path d="M-3 2.2L3 -2.6" stroke="#3A1606" strokeWidth="1.7" /></g>;
   return (
     <div className="op-box" data-still={box.still || undefined}>
       <div className="op-box__radio">
-        <svg viewBox="0 0 268 402" className="op-box__art" aria-hidden="true">
+        <svg viewBox="0 14 270 404" className="op-box__art" aria-hidden="true">
           <defs>
-            <linearGradient id={`${id}-case`} x1=".1" y1="0" x2=".4" y2="1">
-              <stop offset="0" stopColor="#8E8E58" />
-              <stop offset=".22" stopColor="#5D643C" />
-              <stop offset=".6" stopColor="#2B3620" />
-              <stop offset="1" stopColor="#5A6138" />
+            <linearGradient id={`${id}-case`} x1=".3" y1="0" x2=".36" y2="1">
+              <stop offset="0" stopColor="#A3A46C" />
+              <stop offset=".1" stopColor="#868A58" />
+              <stop offset=".3" stopColor="#59633D" />
+              <stop offset=".62" stopColor="#36422A" />
+              <stop offset=".86" stopColor="#252F1D" />
+              <stop offset="1" stopColor="#4A5535" />
             </linearGradient>
-            <linearGradient id={`${id}-brass`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#FADC96" />
-              <stop offset=".45" stopColor="#C18C3C" />
-              <stop offset="1" stopColor="#633E15" />
+            {/* Bright along the case's edge, burnt at both ends. */}
+            <radialGradient id={`${id}-brass`} gradientUnits="userSpaceOnUse" cx="30" cy="98" r="44">
+              <stop offset="0" stopColor="#F6CE86" />
+              <stop offset=".42" stopColor="#C58F45" />
+              <stop offset=".8" stopColor="#7A4E20" />
+              <stop offset="1" stopColor="#3C2613" />
+            </radialGradient>
+            <radialGradient id={`${id}-brass2`} gradientUnits="userSpaceOnUse" cx="30" cy="408" r="44">
+              <stop offset="0" stopColor="#F0C47A" />
+              <stop offset=".42" stopColor="#B9813A" />
+              <stop offset=".8" stopColor="#73491D" />
+              <stop offset="1" stopColor="#3C2613" />
+            </radialGradient>
+            <linearGradient id={`${id}-foot`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#8C5F24" />
+              <stop offset=".3" stopColor="#FFDD90" />
+              <stop offset=".6" stopColor="#C58F3E" />
+              <stop offset="1" stopColor="#5F3D16" />
             </linearGradient>
-            <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#0C130E" />
-              <stop offset="1" stopColor="#22301F" />
+            <radialGradient id={`${id}-screw`} cx=".62" cy=".78" r=".9">
+              <stop offset="0" stopColor="#FFC07A" />
+              <stop offset=".4" stopColor="#B4561A" />
+              <stop offset="1" stopColor="#5C230A" />
+            </radialGradient>
+            <linearGradient id={`${id}-rod`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#141A12" />
+              <stop offset=".42" stopColor="#5B6450" />
+              <stop offset="1" stopColor="#12170F" />
             </linearGradient>
-            <linearGradient id={`${id}-row`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#1C2719" />
-              <stop offset="1" stopColor="#131B12" />
+            <radialGradient id={`${id}-glass`} cx=".42" cy=".62" r=".62">
+              <stop offset="0" stopColor="#4E632A" />
+              <stop offset=".5" stopColor="#2C3F22" />
+              <stop offset="1" stopColor="#101C14" />
+            </radialGradient>
+            <linearGradient id={`${id}-cell`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#40553F" />
+              <stop offset="1" stopColor="#24302A" />
             </linearGradient>
             <linearGradient id={`${id}-digit`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={held ? "#FFFFE2" : "#FFF3C0"} />
-              <stop offset="1" stopColor={held ? "#F2F3A6" : "#FFC95A"} />
+              <stop offset="0" stopColor={held ? "#FFFFD2" : "#FFE7A6"} />
+              <stop offset="1" stopColor={held ? "#FBFBB8" : "#FFD27C"} />
             </linearGradient>
-            <pattern id={`${id}-grain`} width="23" height="19" patternUnits="userSpaceOnUse">
-              <g fill="#DDE2B8" fillOpacity=".2"><circle cx="3" cy="4" r=".6" /><circle cx="14" cy="2" r=".5" /><circle cx="19" cy="11" r=".7" /><circle cx="8" cy="14" r=".6" /></g>
-              <g fill="#0E140B" fillOpacity=".28"><circle cx="10" cy="7" r=".7" /><circle cx="17" cy="16" r=".6" /><circle cx="2" cy="12" r=".5" /></g>
+            <radialGradient id={`${id}-lamp`}>
+              <stop offset="0" stopColor="#7FF0FF" stopOpacity=".62" />
+              <stop offset="1" stopColor="#58D8F0" stopOpacity="0" />
+            </radialGradient>
+            <pattern id={`${id}-grain`} width="37" height="31" patternUnits="userSpaceOnUse">
+              <g fill="#E6EBC4" fillOpacity=".3"><circle cx="3" cy="4" r=".6" /><circle cx="14" cy="2" r=".5" /><circle cx="29" cy="11" r=".6" /><circle cx="8" cy="17" r=".5" /><circle cx="22" cy="25" r=".6" /><circle cx="34" cy="28" r=".5" /></g>
+              <g fill="#0E140B" fillOpacity=".46"><circle cx="10" cy="7" r=".7" /><path d="M18 14l1.6 .5M31 20l1.4 -.6M4 26l1.3 .7" stroke="#0E140B" strokeOpacity=".46" strokeWidth=".8" /><circle cx="25" cy="5" r=".6" /><circle cx="14" cy="28" r=".6" /></g>
             </pattern>
           </defs>
           {/* The strap, from shoulder to shoulder behind the case. */}
           <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <path d={STRAP} stroke="#15190F" strokeWidth="24" />
-            <path d={STRAP} stroke="#6B6A49" strokeWidth="20.6" />
-            <path d={STRAP} stroke="#CFC79A" strokeWidth="14.4" />
-            <path d={STRAP} stroke="#6B6A49" strokeWidth="12" />
+            <path d={STRAP} stroke="#12140B" strokeWidth="34" />
+            <path d={STRAP} stroke="#6F6B3E" strokeWidth="31" />
+            <path d={STRAP} stroke="#D2C18F" strokeWidth="22.4" />
+            <path d={STRAP} stroke="#6C693E" strokeWidth="18.8" />
           </g>
           {/* The aerial and the two knobs. */}
-          <g transform="rotate(-6 68 60)">
-            <rect x="62" y="4" width="12" height="52" rx="6" fill="#23291F" stroke="#0E120C" />
-            <rect x="64.4" y="7" width="2.6" height="46" rx="1.3" fill="#5B6450" />
-            <path d="M57 44H79L82 74H54Z" fill="#171B14" />
-            {[50, 56, 62, 68].map((y) => <path key={y} d={`M55 ${y}H81`} stroke="#4A5340" strokeWidth="1.6" />)}
-            <path d="M52 72H84V82H52Z" fill={`url(#${id}-brass)`} />
+          <g transform="translate(47.6 20) rotate(-6.4)">
+            <rect x="-6" y="0" width="12" height="38" fill={`url(#${id}-rod)`} />
+            <ellipse rx="6" ry="3.6" fill="#2C3427" />
+            <path d="M-11 34.6H12.6L13.4 60H-9.4Z" fill={`url(#${id}-rod)`} />
+            {[38.4, 42.6, 46.8, 51, 55.2].map((y) => <path key={y} d={`M-10.8 ${y}Q1 ${y + 2.4} 13 ${y}`} fill="none" stroke="#0A0D08" strokeWidth="1.8" />)}
           </g>
-          {[178, 220].map((x) => (
+          <path d="M40.4 82.6L71 79V89.4H40.4Z" fill={`url(#${id}-foot)`} />
+          {[166, 212].map((x) => (
             <g key={x}>
-              <path d={`M${x - 13} 70H${x + 13}L${x + 15} 79H${x - 15}Z`} fill={`url(#${id}-brass)`} />
-              <rect x={x - 17} y="55" width="34" height="18" rx="4" fill="#171B13" stroke="#0C0F09" />
-              {[-12, -7.2, -2.4, 2.4, 7.2, 12].map((d) => <path key={d} d={`M${x + d} 57V71`} stroke="#6A7157" strokeWidth="1.6" />)}
+              <path d={`M${x - 18.2} 86H${x + 18.2}V89.6H${x - 18.2}Z`} fill="#C08D3E" />
+              <path d={`M${x - 17} 70V86H${x + 17}V70Z`} fill="#11160E" />
+              {[-14, -10.6, -7, -3.2, 0.2, 3.4, 7, 10.4, 13.8].map((d, k) => <path key={d} d={`M${x + d} 71V85.6`} stroke={k > 2 && k < 6 ? "#7A826A" : "#2F372A"} strokeWidth="1.9" />)}
+              <ellipse cx={x} cy="70" rx="17" ry="3.4" fill="#434A39" />
             </g>
           ))}
-          {[21, 247].map((x) => (
-            <g key={x}>
-              <rect x={x - 7} y="138" width="14" height="86" rx="3" fill="#1D2318" />
-              {Array.from({ length: 12 }, (_, k) => <path key={k} d={`M${x - 6} ${143 + k * 7}H${x + 6}`} stroke="#59614A" strokeWidth="2" />)}
+          {[[10.6, 20.6], [249.3, 259.3]].map(([x0, x1]) => (
+            <g key={x0}>
+              <path d={`M${x0! + 2.4} 148H${x1}V232H${x0! + 2.4}Z`} fill="#1B2116" />
+              {Array.from({ length: 14 }, (_, k) => <path key={k} d={`M${x0} ${159.4 + k * 4.8}H${x1}`} stroke="#8F7E50" strokeWidth="2.5" />)}
             </g>
           ))}
-          <path d="M43 76H225L247 98V378L227 398H41L21 378V98Z" fill="#12160D" />
-          <path d="M44 79H224L244 99V377L226 395H42L24 377V99Z" fill={`url(#${id}-case)`} />
-          <path d="M44 79H224L244 99V377L226 395H42L24 377V99Z" fill={`url(#${id}-grain)`} stroke="#A9AE86" strokeOpacity=".55" strokeWidth="1.2" />
-          <g fill={`url(#${id}-brass)`} stroke="#3B220B" strokeWidth="1">
-            <path d="M42 77H80L76 87H57C47 90 38 99 36 109V124L23 130V98Z" />
-            <path d="M226 77H188L192 87H211C221 90 230 99 232 109V124L245 130V98Z" />
-            <path d="M41 397H79L75 387H57C47 384 38 375 36 365V350L23 344V378Z" />
-            <path d="M227 397H189L193 387H211C221 384 230 375 232 365V350L245 344V378Z" />
+          <path d={CASE} fill="#12170E" />
+          <path d={PANEL} fill={`url(#${id}-case)`} />
+          <path d={PANEL} fill={`url(#${id}-grain)`} stroke="#A2A673" strokeOpacity=".8" strokeWidth="2.2" />
+          {[0, 1].map((side) => (
+            <g key={side} transform={side ? "translate(269.8 0) scale(-1 1)" : undefined}>
+              <path d={CORNER[0]} fill={`url(#${id}-brass)`} stroke="#1E1408" strokeWidth="1.4" />
+              <path d="M39.6 94.4H67M25.6 109V136.6" fill="none" stroke="#FFE6A8" strokeWidth="1.7" strokeLinecap="round" />
+              <path d={CORNER[1]} fill={`url(#${id}-brass2)`} stroke="#1E1408" strokeWidth="1.4" />
+              <path d="M39.4 411.6H66M25.4 397V371" fill="none" stroke="#FFDC98" strokeWidth="1.6" strokeLinecap="round" />
+            </g>
+          ))}
+          {screw(35, 104)}{screw(234.8, 104)}{screw(35, 403)}{screw(234.8, 403)}
+          <path d={SCREEN} fill="#1A2013" stroke="#10150C" strokeWidth="1.6" />
+          <path d="M44.4 118.6H175.4L183 126.2V170.8L175.4 178.4H44.4L36.8 170.8V126.2Z" fill="none" stroke="#87905F" strokeWidth="1.7" />
+          <path d={GLASS} fill={`url(#${id}-glass)`} stroke="#070B06" strokeWidth="3.4" />
+          <path d="M42 147L178 128.4V130L173 123.6H47L41.6 129Z" fill="#fff" fillOpacity=".045" />
+          <g stroke="#7E8A62" strokeWidth="1.8">
+            {[134.7, 142, 149.3, 156.6, 163.7].map((y) => <path key={y} d={`M46.4 ${y}H53.8M166.8 ${y}H174`} />)}
           </g>
-          {screw(38, 93)}{screw(230, 93)}{screw(38, 381)}{screw(230, 381)}
-          <path d="M45 104H176L184 112V160L176 168H45L38 160V112Z" fill="#0A0E08" />
-          <path d="M48 107.5H173L180 114V158L173 164.5H48L41.5 158V114Z" fill={`url(#${id}-glass)`} stroke="#8A9068" strokeWidth="1.4" />
-          <g stroke="#7E8762" strokeWidth="1.6">
-            {[121, 129, 137, 145, 153].map((y) => <path key={y} d={`M47 ${y}H${y === 137 ? 56 : 53}M175 ${y}H${y === 137 ? 166 : 169}`} />)}
+          <g transform="translate(207 149.7)">
+            <circle r="22.6" fill="#12170E" />
+            <circle r="18.6" fill="none" stroke="#9B9C78" strokeWidth="5" strokeDasharray="2.4 2.47" />
+            <circle r="15" fill="#2F3A24" stroke="#12170E" strokeWidth="1" />
+            <path d="M.4 -5.4L6.6 -15.6" stroke="#FAE08C" strokeWidth="3.2" strokeLinecap="round" />
           </g>
-          <g transform="translate(209 136)">
-            <circle r="23" fill="#14180F" />
-            <circle r="20.6" fill="none" stroke="#8C9170" strokeWidth="3.6" strokeDasharray="1.5 2.4" />
-            <circle r="17" fill="#2A3322" stroke="#0E120B" />
-            <path d="M0 0L6 -11" stroke="#FFE08A" strokeWidth="2.6" strokeLinecap="round" />
-          </g>
-          <g stroke="#151B10" strokeWidth="2.6">
-            {[174, 179, 184, 189].map((y) => <path key={y} d={`M44 ${y}H164`} />)}
-          </g>
+          <path d="M41 186H161M41 190.1H161M41 194.2H161M41 198.3H161" stroke="#12180D" strokeWidth="2.6" />
           {Array.from({ length: LAMPS }, (_, k) => {
-            const x = 183 + k * 13.6, on = k < lamps;
+            const x = 184.6 + k * 14, on = k < lamps;
             return (
               <g key={k}>
-                {on ? <circle cx={x} cy="181" r="10" fill="#6FE9F5" fillOpacity=".26" /> : null}
-                <path d={`M${x} 174.4L${x + 6.4} 181L${x} 187.6L${x - 6.4} 181Z`} fill={on ? "#C9FBFF" : "#20291B"} stroke={on ? "#49D6EA" : "#10160D"} strokeWidth="1.2" />
+                {on ? <circle cx={x} cy="190.4" r="17" fill={`url(#${id}-lamp)`} /> : null}
+                <path d={`M${x} 183.6L${x + 6.8} 190.4L${x} 197.2L${x - 6.8} 190.4Z`} fill={on ? "#3E8E9C" : "#4A5438"} />
+                <path d={`M${x} 185.6L${x + 4.8} 190.4L${x} 195.2L${x - 4.8} 190.4Z`} fill={on ? "#D2FBFF" : "#151C11"} />
               </g>
             );
           })}
           {box.parts.slice(0, 3).map((part, k) => {
-            const y = 201 + k * 43, lit = Math.round(((part.value ?? 0) / (part.max || 1)) * TICKS);
+            const y = 207.6 + k * 43, lit = Math.round(((part.value ?? 0) / (part.max || 1)) * TICKS);
+            const plate = (d: number) => `M${39 + d * 0.6} ${y + d}H${230 - d * 0.6}L${235 - d} ${y + 5 + d * 0.6}V${y + 35 - d * 0.6}L${230 - d * 0.6} ${y + 40 - d}H${39 + d * 0.6}L${34 + d} ${y + 35 - d * 0.6}V${y + 5 + d * 0.6}Z`;
             return (
               <g key={part.name}>
-                <rect x="37" y={y} width="194" height="39.6" rx="5" fill="#0C110A" />
-                <rect x="38" y={y + 1} width="192" height="37.6" rx="4.4" fill={`url(#${id}-row)`} stroke="#7D8560" strokeWidth="1.2" />
-                <rect x="176" y={y + 4} width="50" height="31.6" rx="3" fill="#2B3C2C" />
-                <text x="48" y={y + 16.4} className="op-box__name">{NAMES[part.name] ?? part.name}</text>
+                <path d={plate(0)} fill="#0E130B" />
+                <path d={plate(1.4)} fill="#181F15" stroke="#7D7B4E" strokeWidth="1.3" />
+                <path d={`M179 ${y + 3.4}H228L231.6 ${y + 7}V${y + 33}L228 ${y + 36.6}H179Z`} fill={`url(#${id}-cell)`} />
+                <text x="45" y={y + 17.6} className="op-box__name">{NAMES[part.name] ?? part.name}</text>
                 {Array.from({ length: TICKS }, (_, t) => (
-                  <rect key={t} x={48 + t * 5.14} y={y + 21.4} width="3.6" height={t % 6 === 0 ? 11.4 : 8.6} fill={t < lit ? "#FFC65A" : "#4A523C"} />
+                  <rect key={t} x={45 + t * 5.02} y={y + 24} width="3.7" height={t % 6 === 0 ? 11.4 : 8} fill={t < lit ? "#FFCB66" : "#454C38"} />
                 ))}
-                <text x="201" y={y + 27.4} textAnchor="middle" className="op-box__part">{part.shown ?? ""}</text>
+                <text x="205.3" y={y + 28} textAnchor="middle" className="op-box__part">{part.shown ?? ""}</text>
               </g>
             );
           })}
           {figure ? (
-            <g textAnchor="middle" className="op-box__score" transform="translate(111 0) scale(.86 1) translate(-111 0)" fill={`url(#${id}-digit)`}>
+            <g textAnchor="middle" className="op-box__score" transform="translate(110 0) scale(.8 1) translate(-110 0)" fill={`url(#${id}-digit)`}>
               {[...score].map((d, k) => {
-                const x = 111 + (k - (score.length - 1) / 2) * DIGIT;
+                const x = 110 + (k - (score.length - 1) / 2) * DIGIT, deep = d === "4" || d === "7";
                 return (
                   <g key={k}>
-                    <text x={x} y="154.5">{d}</text>
-                    {d === "1" ? <path d={`M${x - 13} 139.4H${x + 14}`} stroke="#151D12" strokeWidth="3" /> : <path d={`M${x} 113V${d === "4" || d === "7" ? 128 : 125.6}M${x} ${d === "4" || d === "7" ? 146 : 147}V158`} stroke="#151D12" strokeWidth="3.4" />}
+                    <text x={x} y="165">{d}</text>
+                    {d === "1" ? <path d={`M${x - 13} 150.4H${x + 14}`} stroke="#33471F" strokeWidth="2" /> : <path d={`M${x} 126V${d === "2" ? 168 : deep ? 139 : 136.6}M${x} ${deep ? 156 : 157}V168`} stroke="#33471F" strokeWidth="2.4" />}
                   </g>
                 );
               })}
             </g>
           ) : (
-            <text x="111" y="143" textAnchor="middle" className="op-box__part">{score}</text>
+            <text x="110" y="155" textAnchor="middle" className="op-box__part">{score}</text>
           )}
-          <text x="134" y="347.4" textAnchor="middle" className="op-box__line" textLength={line.length > 31 ? 190 : undefined} lengthAdjust="spacingAndGlyphs">{line}</text>
+          <text x="134.6" y="357" textAnchor="middle" className="op-box__line" textLength={line.length > 30 ? 196 : undefined} lengthAdjust="spacingAndGlyphs">{line}</text>
         </svg>
         <p className="sr-only">
           {score}. {box.parts.map((part) => `${NAMES[part.name] ?? part.name} ${part.value ?? ""}`).join(", ")}. {line}

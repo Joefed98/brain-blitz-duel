@@ -25,14 +25,14 @@ function Coin({ size = 14 }: { size?: number }) {
       <circle cx="8" cy="8" r="7.4" fill="#A9650F" />
       <circle cx="8" cy="7.7" r="6.6" fill="#FFC93C" />
       <circle cx="8" cy="7.8" r="4.4" fill="#F0A21E" />
-      <path d="M8 5.2l.8 1.8 1.9.2-1.4 1.3.4 1.9L8 9.4l-1.7 1 .4-1.9-1.4-1.3 1.9-.2Z" fill="#FFF0B0" />
+      <path d="M8 4.4L10.9 7.8L8 11.2L5.1 7.8Z" fill="#FFF0B0" />
     </svg>
   );
 }
 
 /** The picture's own units, and the px it takes on the page (outpostTray.css `.op-tray__pic`). */
 const PIC = 58;
-const PIC_CSS = 49;
+const PIC_CSS = 44;
 /** A tower's own picture, painted once by the game's painter. */
 function TowerPicture({ kind }: { kind: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -118,7 +118,7 @@ export function OutpostTray({ info, pad, bubble, onBuild, onPath, onSend }: {
             >
               <TowerPicture kind={k} />
               <span>
-                <Coin />
+                <Coin size={13} />
                 {OP_COSTS.tower[k]}
               </span>
             </button>

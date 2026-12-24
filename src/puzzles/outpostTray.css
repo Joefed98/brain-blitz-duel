@@ -25,28 +25,29 @@
   justify-content: center;
   gap: 5px;
   min-width: min(64px, 17vw);
-  height: 38px;
+  height: 36px;
   padding-inline: 7px;
-  border-radius: 19px;
+  border-radius: 16px;
   border: 1.2px solid rgb(150 150 118 / 0.6);
   background: rgb(24 34 26 / 0.93);
-  font-size: 16px;
+  color: #f8e2ae;
+  font-size: 15.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .op-tray__tower {
   position: relative;
-  width: min(57px, 15.2vw);
+  width: min(55px, 14.8vw);
   height: 57px;
-  border-radius: 50%;
-  border: 2px solid var(--rim);
-  background: radial-gradient(circle at 50% 34%, #35503f, #18241d 78%);
+  border-radius: 25px;
+  border: 1.6px solid var(--rim);
+  background: linear-gradient(180deg, #24322a, #161f1a);
   box-shadow: 0 2px 5px rgb(8 18 8 / 0.45);
 }
 .op-tray__tower[data-kind="0"] { --rim: #d9ae3c; }
 .op-tray__tower[data-kind="1"] { --rim: #3fc6de; }
 .op-tray__tower[data-kind="2"] { --rim: #d97a34; }
-.op-tray__tower[data-short] > * { opacity: 0.55; }
+.op-tray__tower[data-short] > * { opacity: 0.72; }
 .op-tray__tower[data-ready] {
   border-color: #fff3c4;
   box-shadow: 0 0 0 2.5px var(--rim), 0 0 13px 3px var(--rim);
@@ -54,19 +55,20 @@
 .op-tray__pic {
   position: absolute;
   left: 50%;
-  top: -6px;
-  width: 49px;
-  height: 49px;
+  top: -3px;
+  width: 44px;
+  height: 44px;
   translate: -50% 0;
 }
 .op-tray__tower > span {
   position: absolute;
-  inset: auto 0 1px;
+  inset: auto 0 2.5px;
+  color: #f8e2ae;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font-size: 14px;
+  gap: 3px;
+  font-size: 13.5px;
   font-weight: 800;
   line-height: 16px;
   text-shadow: 0 1px 2px #0b140d, 0 0 3px #0b140d;
@@ -76,12 +78,13 @@
   min-width: 86px;
   height: 46px;
   padding: 0 6px;
-  border-radius: 13px;
+  border-radius: 17px;
   border: 1px solid #ffe9a6;
   background: linear-gradient(180deg, #fff0a6, #f6c04a 55%, #dd9430);
   box-shadow: inset 0 -3px 0 rgb(150 84 14 / 0.45), 0 2px 5px rgb(8 18 8 / 0.45);
   color: #2a1e0a;
   font-size: 15px;
+  font-stretch: 108%;
   font-weight: 800;
   line-height: 1.05;
 }

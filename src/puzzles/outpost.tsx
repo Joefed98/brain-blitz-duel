@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
-  OP_BUILD, OP_CHECKPOINT_INTERVAL, OP_COSTS, OP_INPUT, OP_PATH_NAMES, OP_PATH_WHAT, OP_SEND, OP_SEND_COINS, OP_SPECIAL, OP_SPECIAL_NAMES,
+  OP_BUILD, OP_CHECKPOINT_INTERVAL, OP_COSTS, OP_HEARTS, OP_INPUT, OP_PATH_NAMES, OP_PATH_WHAT, OP_SEND, OP_SEND_COINS, OP_SPECIAL, OP_SPECIAL_NAMES,
   OP_TOWER_NAMES, OP_UPGRADE, OUTPOST_REV_CROSSING, opCanSend, opCanUpgrade, opCheckpoint, opDealOf, opMapKeyAt, type OpState,
 } from "@/lib/arcade/outpost";
 import { OP_BG, OP_STILL, drawOutpost, opNewView, opPadAt, opSetLiveView, opStill, outpostArtGame } from "@/lib/arcade/outpost.renderer";
 import { drawValleyRoundEnd, valleyMeadow, valleyTapCentres, VALLEY_FINISH_MS } from "@/lib/arcade/outpostValley.renderer";
+import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { OUTPOST_TIME_MS, type OutpostPuzzleData } from "@/lib/duel/types";
@@ -181,7 +183,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (end) {
         view.size = { width: size.width, height: size.height };
         const p = end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1;
-        return drawValleyRoundEnd(ctx, s, size, end.outcome.result === "win", p, { mem: view.valley, sel: -1, hold: null });
+        drawValleyRoundEnd(ctx, s, size, end.outcome.result === "win", p, { mem: view.valley, sel: -1, hold: null });
+        return drawBoxDim(ctx, "outpost", performance.now(), true);
       }
       drawingLive(() => art.draw(ctx, s, size));
     } };
@@ -373,6 +376,14 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
+/** The box's signed line: the hearts left if the core stands, or the early waves held if it fell. Both are stored. */
+function coreLine({ extra }: StoredRun): string | null {
+  const hearts = extra["hearts"], early = extra["earlyHeld"];
+  if (typeof hearts !== "number" || typeof early !== "number") return null;
+  if (hearts > 0) return hearts >= OP_HEARTS ? `All ${hearts} hearts intact.` : `${hearts} heart${hearts === 1 ? "" : "s"} intact.`;
+  return `Core lost. ${early || "No"} early wave${early === 1 ? "" : "s"} held.`;
+}
+
 /** One deal for everyone in a room; every run is replayed on the server for scoring. */
 export const outpostPuzzle: PuzzleDefinition = {
   key: "outpost",
@@ -387,6 +398,7 @@ export const outpostPuzzle: PuzzleDefinition = {
     // The page's own reading: held while the core still stands, when the last raider is dealt with or time ends. An older deal keeps its own end.
     outcome: (state) => (state.rev !== OUTPOST_REV_CROSSING ? null : state.hearts > 0 && state.ended !== 2 ? { result: "win" } : { result: "loss", cause: "core" }),
     finishMs: VALLEY_FINISH_MS,
+    line: coreLine,
     Box: OutpostBox,
     boxParts: OUTPOST_BOX_PARTS,
   }),

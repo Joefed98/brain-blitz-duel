@@ -1,7 +1,7 @@
 /* Outpost's performance box (outpostBox.tsx): the field radio's layout and its one swing. Every animation ends as drawn. */
 .op-box {
-  width: min(268px, 72vw, 46vh);
-  aspect-ratio: 268 / 402;
+  width: min(270px, 72vw, 46vh);
+  aspect-ratio: 270 / 404;
   margin-inline: auto;
   font-family: Archivo, sans-serif;
 }
@@ -23,41 +23,41 @@
 }
 .op-box__name {
   fill: #f6f1da;
-  font-size: 13.4px;
+  font-size: 14px;
   font-weight: 700;
 }
 .op-box__part {
   fill: #c9f59a;
-  font-size: 21px;
-  font-weight: 800;
+  font-size: 23px;
+  font-weight: 900;
 }
 .op-box__score {
-  font-size: 50px;
+  font-size: 52px;
   font-weight: 900;
 }
 .op-box__line {
   fill: #fbf6e2;
-  font-size: 13.4px;
+  font-size: 14px;
   font-weight: 700;
 }
 .op-box__button {
   position: absolute;
-  left: 26.4%;
-  top: 88.2%;
-  width: 48%;
-  height: 10.4%;
-  padding: 0 3%;
+  left: 23%;
+  top: 86.9%;
+  width: 53.9%;
+  height: 10.15%;
+  padding: 0 3.4%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border: 1.5px solid #ffe1a0;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #ffd27c, #eda53c 60%, #c9761f);
-  box-shadow: inset 0 -3px 0 rgb(110 54 8 / 0.5), 0 0 0 1.5px #3b220b;
+  border: 0;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffd999, #eeb055 45%, #c67a14);
+  box-shadow: inset 0 1px 0 #ffe6b4, 0 0 0 2.6px #2a1908;
   color: #2a1808;
   font-family: Archivo, sans-serif;
-  font-size: max(12px, 6.4cqi);
-  font-weight: 800;
+  font-size: max(12px, 6.8cqi);
+  font-weight: 900;
   cursor: pointer;
 }
 /* Past 44 px of touch in every direction. */
@@ -67,9 +67,9 @@
   inset: -5px 0;
 }
 .op-box__button > span {
-  width: 10%;
+  width: 10.4%;
   height: 46%;
-  background: repeating-linear-gradient(180deg, #7a4312 0 1.6px, transparent 1.6px 5px);
+  background: repeating-linear-gradient(180deg, #7a4312 0 2px, transparent 2px 5.6px);
 }
 .op-box__button:active { translate: 0 1px; }
 .op-box__button:focus-visible {
