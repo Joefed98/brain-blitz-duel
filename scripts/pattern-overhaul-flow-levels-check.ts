@@ -47,10 +47,13 @@ import { KITS } from "./puzzle-fairness/kits";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
 import { buildLevelBank } from "./flow-bank";
+import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
 import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 
 // These are the stamps before flowRev 5 (22 Dec 2026), which has chroma-lanes-check.ts.
 pinPrePatternDec22(true);
+// flowRev 4 (14 Dec 2026) has pattern-redesign-flow-check.ts; this check was written for the stamps before them.
+pinPrePatternDec14(true);
 
 const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
 let failures = 0;
