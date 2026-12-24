@@ -444,34 +444,57 @@ function drawObject(ctx: Ctx, img: CanvasImageSource | null, f: Frame, it: SwIte
   else drawMapped(ctx, img, swLookMap(f, it, tick));
 }
 
-/** The object's own shape in one colour, kept until it moves. */
-const shapes = new WeakMap<SwItem, { key: string; c: HTMLCanvasElement; x: number; y: number; k: number }>();
-function shapeOf(img: CanvasImageSource, f: Frame, it: SwItem, tick: number, k: number) {
-  const p = swItemAt(it, tick);
-  const key = `${f.w} ${f.h} ${k} ${p.x} ${p.z} ${p.ang}`;
-  const known = shapes.get(it);
-  if (known?.key === key) return known;
+/**
+ * The gold line round a called object, its soft glow with it, built once. An object that slides carries it along: it is
+ * built again only when the object has turned, or come nearer or gone further, by enough to show.
+ */
+interface Line {
+  key: string;
+  c: HTMLCanvasElement;
+  /** Where the picture's top left stands from the object's middle, the object's size then and how it was turned. */
+  dx: number;
+  dy: number;
+  w: number;
+  h: number;
+  ang: number;
+}
+const lines = new WeakMap<SwItem, Line>();
+/** The rings the shape is laid out in: how far (at a 390 screen) and how strong; the last is the line itself. */
+const RINGS = [[7.5, 0.05], [5.4, 0.09], [2.7, 1]] as const;
+
+function lineOf(img: CanvasImageSource, f: Frame, it: SwItem, tick: number, k: number, first: boolean): { line: Line; x: number; y: number } | null {
   const b = boxOf(f, it, tick);
+  const ang = swItemAt(it, tick).ang;
+  const glow = !arcadeReducedEffects();
+  const key = `${f.w} ${f.h} ${k} ${first} ${glow}`;
+  const had = lines.get(it);
+  const turn = had ? Math.abs((((ang - had.ang) % 65536) + 98304) % 65536 - 32768) : 0;
+  if (had && had.key === key && turn < 180 && Math.abs(b.w - had.w) < 0.4 && Math.abs(b.h - had.h) < 0.4) return { line: had, x: b.x + had.dx, y: b.y + had.dy };
   const pad = 14 * f.u;
   const w = Math.ceil((b.w * 2 + pad * 2) * k);
   const h = Math.ceil((b.h * 2 + pad * 2) * k);
-  const c = known && known.c.width === w && known.c.height === h ? known.c : spareCanvas(w, h);
-  const g = c?.getContext("2d");
-  if (!c || !g) return null;
-  const x = b.x - b.w - pad;
-  const y = b.y - b.h - pad;
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.globalCompositeOperation = "source-over";
-  g.clearRect(0, 0, w, h);
-  g.setTransform(k, 0, 0, k, -x * k, -y * k);
-  drawObject(g, img, f, it, tick, 0);
+  const shape = spareCanvas(w, h);
+  const g = shape?.getContext("2d");
+  const c = had && had.c.width === w && had.c.height === h ? had.c : spareCanvas(w, h);
+  const o = c?.getContext("2d");
+  if (!shape || !g || !c || !o) return null;
+  const [dx, dy] = [-b.w - pad, -b.h - pad];
+  g.setTransform(k, 0, 0, k, -(b.x + dx) * k, -(b.y + dy) * k);
+  drawObject(g as Ctx, img, f, it, tick, 0);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = "source-in";
   g.fillStyle = LINE;
   g.fillRect(0, 0, w, h);
-  const made = { key, c, x, y, k };
-  shapes.set(it, made);
-  return made;
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.clearRect(0, 0, w, h);
+  for (const [r, a] of glow ? RINGS : RINGS.slice(2)) {
+    o.globalAlpha = a === 1 ? 1 : a * (first ? 1.25 : 1);
+    for (let i = 0; i < 12; i++) o.drawImage(shape, Math.cos((i * Math.PI) / 6) * r * f.u * k, Math.sin((i * Math.PI) / 6) * r * f.u * k);
+  }
+  o.globalAlpha = 1;
+  const line = { key, c, dx, dy, w: b.w, h: b.h, ang };
+  lines.set(it, line);
+  return { line, x: b.x + dx, y: b.y + dy };
 }
 
 function drawCalledLine(ctx: Ctx, img: CanvasImageSource, f: Frame, it: SwItem, tick: number, a: number, first: boolean): void {
@@ -479,18 +502,11 @@ function drawCalledLine(ctx: Ctx, img: CanvasImageSource, f: Frame, it: SwItem, 
   const b = boxOf(f, it, tick);
   shadeAt(ctx, b.foot.x, b.foot.y, b.w * 2.1, b.w * 0.62, 0.34 * a, "255,178,58");
   const k = Math.max(1, Math.min(2, Math.abs(ctx.getTransform().a) || 1));
-  const sh = shapeOf(img, f, it, tick, k);
-  if (!sh) return;
-  const at = (dx: number, dy: number) => ctx.drawImage(sh.c, sh.x + dx, sh.y + dy, sh.c.width / sh.k, sh.c.height / sh.k);
+  const got = lineOf(img, f, it, tick, k, first);
+  if (!got) return;
   ctx.save();
-  if (!arcadeReducedEffects()) {
-    for (const [r, o] of [[7.5, 0.05], [5.4, 0.09]] as const) {
-      ctx.globalAlpha = a * o * (first ? 1.25 : 1);
-      for (let i = 0; i < 12; i++) at(Math.cos((i * Math.PI) / 6) * r * f.u, Math.sin((i * Math.PI) / 6) * r * f.u);
-    }
-  }
-  ctx.globalAlpha = a;
-  for (let i = 0; i < 12; i++) at(Math.cos((i * Math.PI) / 6) * 2.7 * f.u, Math.sin((i * Math.PI) / 6) * 2.7 * f.u);
+  ctx.globalAlpha *= a;
+  ctx.drawImage(got.line.c, got.x, got.y, got.line.c.width / k, got.line.c.height / k);
   ctx.restore();
 }
 
