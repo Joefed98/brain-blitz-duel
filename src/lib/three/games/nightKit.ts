@@ -5,9 +5,9 @@
  * floodlights, and a ball's wake.
  */
 import {
-  AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CustomBlending, CylinderGeometry, DirectionalLight, DoubleSide,
+  AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, CustomBlending, CylinderGeometry, DirectionalLight, DoubleSide,
   Float32BufferAttribute, Group, HalfFloatType, HemisphereLight, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LinearFilter, LinearMipmapLinearFilter,
-  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Sprite,
+  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PlaneGeometry, PMREMGenerator, Points, Scene, ShaderMaterial, SphereGeometry, Sprite,
   SpriteMaterial, Vector2, Vector3, WebGLRenderTarget, type Material, type Object3D, type Texture, type WebGLRenderer,
 } from "three";
 import type { PropSet } from "../loader";
@@ -63,6 +63,37 @@ export function paint(w: number, h: number, fn: (x: number, y: number) => readon
     },
     o,
   );
+}
+
+/** One geometry from several: their positions and normals, and their vertex colours or their uvs. */
+export function merge(gs: readonly BufferGeometry[], colour = false): BufferGeometry {
+  if (gs.length === 1) return gs[0]!;
+  const keys = ["position", "normal", colour ? "color" : "uv"] as const;
+  const out: Record<string, number[]> = {}, I: number[] = [];
+  for (const k of keys) out[k] = [];
+  let n = 0;
+  for (const g of gs) {
+    for (const k of keys) {
+      const a = g.getAttribute(k).array;
+      for (let i = 0; i < a.length; i++) out[k]!.push(a[i]!);
+    }
+    const c = g.getAttribute("position").count;
+    if (g.index) for (let i = 0; i < g.index.count; i++) I.push(g.index.getX(i) + n);
+    else for (let i = 0; i < c; i++) I.push(i + n);
+    n += c;
+    g.dispose();
+  }
+  const g = new BufferGeometry();
+  for (const k of keys) g.setAttribute(k, new Float32BufferAttribute(out[k]!, k === "uv" ? 2 : 3));
+  g.setIndex(I);
+  return g;
+}
+/** Vertex colours from each point's place. */
+export function painted(g: BufferGeometry, f: (x: number, y: number, z: number) => readonly number[]): BufferGeometry {
+  const P = g.getAttribute("position"), C: number[] = [];
+  for (let i = 0; i < P.count; i++) C.push(...f(P.getX(i), P.getY(i), P.getZ(i)));
+  g.setAttribute("color", new Float32BufferAttribute(C, 3));
+  return g;
 }
 
 export function mat(color: string, rough = 0.6, metal = 0, env = 1): MeshStandardMaterial {
@@ -387,6 +418,92 @@ export function beam(a: V3, b: V3, r0: number, r1: number, col: string, op: numb
   x.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), d.normalize());
   x.renderOrder = 1;
   return x;
+}
+
+const PUFFS = 260;
+/** Lit billows: tyre smoke, dust off a road, snow off an edge. `hard` makes them grains that fall instead. */
+export class Puffs {
+  readonly points: Points<BufferGeometry, ShaderMaterial>;
+  private readonly pos = new Float32Array(PUFFS * 3);
+  private readonly vel = new Float32Array(PUFFS * 3);
+  private readonly look = new Float32Array(PUFFS * 3);
+  private readonly born = new Float32Array(PUFFS).fill(-1e9);
+  private readonly life = new Float32Array(PUFFS).fill(1);
+  private readonly big = new Float32Array(PUFFS).fill(1);
+  private next = 0;
+  private due = 0;
+  constructor(colour: string, private readonly px: () => number, private readonly o: { hard?: boolean; op?: number } = {}) {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(this.pos, 3));
+    g.setAttribute("look", new BufferAttribute(this.look, 3));
+    const n = noise2(23);
+    const t = typeof document === "undefined" ? null : canvasTex(128, 128, (c) => {
+      if (o.hard) {
+        c.fillStyle = "#ffffff"; // design-lint-ignore: 3D game art (a grain of snow)
+        c.beginPath();
+        c.moveTo(64, 14);
+        c.lineTo(112, 50);
+        c.lineTo(92, 108);
+        c.lineTo(30, 104);
+        c.lineTo(14, 48);
+        c.fill();
+        return;
+      }
+      const d = c.createImageData(128, 128);
+      for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+        const X = x / 64 - 1, Y = y / 64 - 1, r = Math.hypot(X, Y), v = fbm(n, x / 18 + 9, y / 18 + 4, 5), a = Math.max(0, Math.min(1, (1 - r) * 1.7)) * smooth(0.22, 0.62, v + (1 - r) * 0.28);
+        const l = Math.max(0, Math.min(1, 0.6 + (v - fbm(n, x / 18 + 9.5, y / 18 + 3.5, 5)) * 3.4 - Y * 0.3));
+        d.data.set([lerp(150, 255, l), lerp(150, 255, l), lerp(156, 255, l), a * 255], (y * 128 + x) * 4);
+      }
+      c.putImageData(d, 0, 0);
+    });
+    const m = new ShaderMaterial({
+      transparent: true, depthWrite: false, blending: NormalBlending,
+      uniforms: { map: { value: t }, c: { value: new Color(colour) }, k: { value: 800 } },
+      vertexShader: "attribute vec3 look; varying vec2 v; uniform float k; void main(){ v=look.yz; vec4 p=modelViewMatrix*vec4(position,1.); gl_PointSize=min(look.x*k*.62/-p.z,k*.3); gl_Position=projectionMatrix*p; }",
+      fragmentShader: "uniform sampler2D map; uniform vec3 c; varying vec2 v; void main(){ vec2 q=gl_PointCoord-.5; float a=v.y; q=mat2(cos(a),-sin(a),sin(a),cos(a))*q+.5; vec4 t=texture2D(map,q); gl_FragColor=vec4(c*t.rgb,t.a*v.x); }",
+    });
+    this.points = new Points(g, m);
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 8;
+  }
+  clear(): void {
+    this.born.fill(-1e9);
+  }
+  /** `rate` puffs a second at a point, over `dt` seconds. */
+  emit(at: V3, vel: V3, rate: number, dt: number, now: number, o: { big?: number; life?: number; spread?: number } = {}): void {
+    this.due += rate * dt;
+    while (this.due >= 1) {
+      this.due -= 1;
+      const j = this.next, a = Math.sin((j + 1) * 12.9898) * 43758.5453, b = Math.sin((j + 1) * 78.233) * 12345.678, r = a - Math.floor(a) - 0.5, q = b - Math.floor(b) - 0.5, w = o.spread ?? 0.3;
+      this.next = (j + 1) % PUFFS;
+      this.pos.set([at[0] + r * w, at[1] + 0.1, at[2] + q * w], j * 3);
+      this.vel.set([vel[0] + r * 1.6, vel[1] + 0.7 + Math.abs(q), vel[2] + q * 1.6], j * 3);
+      this.born[j] = now;
+      this.life[j] = (o.life ?? 1.1) * (0.8 + Math.abs(r) * 0.8);
+      this.big[j] = (o.big ?? 1) * (0.8 + Math.abs(q));
+    }
+  }
+  update(now: number, dt: number): void {
+    let any = false;
+    for (let j = 0; j < PUFFS; j++) {
+      const t = (now - this.born[j]!) / this.life[j]!;
+      if (t < 0 || t > 1) {
+        this.look[j * 3 + 1] = 0;
+        continue;
+      }
+      any = true;
+      if (this.o.hard) this.vel[j * 3 + 1]! -= 9 * dt;
+      for (let a = 0; a < 3; a++) this.pos[j * 3 + a]! += this.vel[j * 3 + a]! * dt;
+      this.look[j * 3] = this.big[j]! * (this.o.hard ? 1 : 0.55 + 1.9 * t);
+      this.look[j * 3 + 1] = Math.min(1, t * 8) * (this.o.hard ? Math.min(1, (1 - t) * 4) : (1 - t) ** 1.4 * (this.o.op ?? 0.62));
+      this.look[j * 3 + 2] = j * 1.7 + t * 0.8;
+    }
+    this.points.visible = any;
+    this.points.geometry.attributes["position"]!.needsUpdate = true;
+    this.points.geometry.attributes["look"]!.needsUpdate = true;
+    this.points.material.uniforms["k"]!.value = this.px();
+  }
 }
 
 /** A soft white ribbon that thins behind something moving. `set` takes its way, newest first (none hides it). */

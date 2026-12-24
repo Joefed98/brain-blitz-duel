@@ -10,7 +10,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { openPlay } from "./play-lib";
+import { film, openPlay } from "./play-lib";
 
 export interface Still {
   state: unknown;
@@ -24,9 +24,14 @@ export interface Still {
   /** The performance box over the finish's last frame, with a stand-in for the stored score. */
   box?: { score: string; parts: [string, number][]; line: string };
 }
+/** Every state `fps` times a second from a tick on. */
+function filmRows(run: { tick: number }[], from: number, secs: number, fps: number): [string, Still][] {
+  const every = Math.round(60 / fps);
+  return run.filter((s) => s.tick >= from && s.tick < from + secs * 60 && (s.tick - from) % every === 0).map((s) => [String(s.tick), { state: s }]);
+}
 const type = process.argv[2]!;
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
-const { stills, puzzle, answer } = (await import(`./stills/${type}.ts`)) as { stills: (level: string) => Record<string, Still>; puzzle: (level: string) => object; answer?: (level: string) => string };
+const { stills, puzzle, answer, states } = (await import(`./stills/${type}.ts`)) as { stills: (level: string) => Record<string, Still>; puzzle: (level: string) => object; answer?: (level: string) => string; states?: (level: string) => { tick: number }[] };
 const level = arg("level") ?? "normal";
 const only = arg("only")?.split(",");
 const all = Object.entries(stills(level)).filter(([k]) => !only || only.includes(k));
@@ -42,7 +47,10 @@ for (const size of (arg("sizes") ?? "390x844,375x667").split(",")) {
     continue;
   }
   const p = await openPlay({ type, puzzle: puzzle(level), w, h: h - 52, three: !process.argv.includes("--2d"), scale: Number(arg("scale") ?? 1) });
-  for (const [name, s] of all) {
+  // `--film=<from tick>,<seconds>[,<fps>]`: the oracle's own race played through the view, joined into <out>/film-<size>.mp4.
+  const reel = arg("film")?.split(",").map(Number), rows: [string, Still][] = reel ? filmRows(states!(level), reel[0]!, reel[1]!, reel[2] ?? 20) : all;
+  const cut = reel ? film(join(out, `film-${size}.mp4`), reel[2] ?? 20) : null;
+  for (const [name, s] of rows) {
     const place = () => p.page.evaluate(
       async ({ type, state, end, p, box, ghosts }) => {
         if (type === "racing") (await import(/* @vite-ignore */ `${location.origin}/src/lib/arcade/racing.renderer.ts`)).setRacingGhosts(ghosts ?? []);
@@ -70,9 +78,14 @@ for (const size of (arg("sizes") ?? "390x844,375x667").split(",")) {
       ok = await place();
     }
     if (!ok) throw new Error("no sim state on the page");
-    await p.tick(s.settle ? 1 : 2);
+    await p.tick(cut ? 60 / (reel![2] ?? 20) : s.settle ? 1 : 2);
+    if (cut) {
+      await p.frame(cut.next());
+      continue;
+    }
     await p.frame(join(out, `${name}-${size}.png`));
   }
+  cut?.done();
   await p.close();
 }
 process.exit(0);

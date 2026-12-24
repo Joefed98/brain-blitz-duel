@@ -47,6 +47,7 @@ import {
   observeRacingFx,
   racingCornerEntry,
   racingDust,
+  racingFxNow,
   racingGrassDrop,
   racingKerbShake,
   racingSectorFlash,
@@ -73,6 +74,8 @@ import {
   paintNeonStand,
   racingCarPaint,
 } from "./skins/racing.skins";
+import { drawRacing6Finish, racing6Finish } from "./racing6Finish.renderer";
+import { drawRacing6Hud } from "./racing6Hud.renderer";
 import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
@@ -97,6 +100,7 @@ import {
   RACING_REV_2,
   RACING_REV_3,
   RACING_REV_4,
+  RACING_REV_6,
   RACING_V6_TRIAL,
   racingAltAhead,
   racingAltMouth,
@@ -1901,7 +1905,9 @@ function drawHud(ctx: Ctx2D, state: RacingState): void {
 export function drawRacingArt(ctx: CanvasRenderingContext2D, state: RacingState, size: CanvasSize, look: GameLook = NO_LOOK): void {
   useLook(look);
   try {
-    arcadeFx(ctx, RACING_FX, state, () => drawRacingWorld(ctx, state, size), size);
+    // racingRev 6's signed look has no bursts, words or frames over the race (looks build, Dec 2026).
+    if (state.rev >= RACING_REV_6) drawRacingWorld(ctx, state, size);
+    else arcadeFx(ctx, RACING_FX, state, () => drawRacingWorld(ctx, state, size), size);
   } finally {
     useLook(NO_LOOK);
   }
@@ -1914,11 +1920,19 @@ let beyondLook: GameLook = NO_LOOK;
 export function drawRacingPlay(ctx: CanvasRenderingContext2D, state: RacingState, size: CanvasSize, look: GameLook = NO_LOOK): void {
   drawRacingArt(ctx, state, size, look);
   beyondLook = look;
-  repaintBeyond(state);
+  repaintBeyond(playFinish?.state ?? state);
 }
 
-function drawRacingWorld(ctx: CanvasRenderingContext2D, state: RacingState, size: CanvasSize): void {
+/** The finish the last frame drew (racingRev 6), for the view beyond the world. */
+let playFinish: ReturnType<typeof racing6Finish> = null;
+function drawRacingWorld(ctx: CanvasRenderingContext2D, run: RacingState, size: CanvasSize): void {
   const W = RACING_WORLD_W;
+  // racingRev 6 (looks build, Dec 2026): on the live stage the ended race plays its signed finish, the car rolled on in a
+  // copy of the state; a reveal or a replay keeps the frame the race ended on.
+  const v6 = run.rev >= RACING_REV_6;
+  const fin = v6 && finishPlaqueLive() ? racing6Finish(ctx, run, racingFxNow()) : null;
+  const state = fin?.state ?? run;
+  playFinish = fin;
   const H = RACING_WORLD_H;
   ctx.save();
   if (size.width !== W || size.height !== H) ctx.scale(size.width / W, size.height / H);
@@ -1937,9 +1951,15 @@ function drawRacingWorld(ctx: CanvasRenderingContext2D, state: RacingState, size
   drawWorld(ctx, state, L);
   drawParticles(ctx, W / 2, RACING_CAR_Y, racingDust(state, carW), "dust");
   drawParticles(ctx, W / 2, RACING_CAR_Y, racingSparks(state, carW), "spark");
-  drawSpeedLines(ctx, state, W, HORIZON, RACING_STICK_TOP);
+  if (!fin) drawSpeedLines(ctx, state, W, HORIZON, RACING_STICK_TOP);
   ctx.restore();
   drawCountdown(ctx, state);
+  if (v6) {
+    if (fin) drawRacing6Finish(ctx, fin, W, H, HORIZON, RACING_CAR_Y, carW);
+    drawRacing6Hud(ctx, { width: W, height: H, ox: 0, oy: 0, k: 1 }, fin ? { ...run, steer: 0, pedal: 0 } : run, { kmh: racingKmh(state.v), tags: [], racing: !fin && stickShown, shade: fin?.shade ?? 0 });
+    ctx.restore();
+    return;
+  }
   drawHud(ctx, state);
   const entry = racingCornerEntry(state, fx.entryAt);
   if (entry) drawCornerFlash(ctx, entry, W / 2, 70, ARCADE_FX_DISPLAY_FONT);
@@ -2089,9 +2109,9 @@ function repaintBeyond(state: RacingState): void {
   // A screen larger than any phone (the computer layout, 31 Oct 2026: 1920×1080 is 5× a phone's area, and the faded
   // view beyond the world cost Apex its 60 fps there) steps it less often; every phone (at most 430×932) is unchanged.
   const big = (b.view.right - b.view.left) * (b.view.bottom - b.view.top) * b.view.scale * b.view.scale > 500_000;
-  if (arcadeReducedEffects() && state.tick % 2 === 1 && lastBeyond && state.tick - lastBeyond.tick < 2) return;
+  if (!playFinish && arcadeReducedEffects() && state.tick % 2 === 1 && lastBeyond && state.tick - lastBeyond.tick < 2) return;
   // A large screen's faded side view: every third sim tick (20 Hz), the world itself every frame.
-  if (big && lastBeyond && state.tick - lastBeyond.tick < 3 && state.tick >= lastBeyond.tick) return;
+  if (!playFinish && big && lastBeyond && state.tick - lastBeyond.tick < 3 && state.tick >= lastBeyond.tick) return;
   lastBeyond = state;
   // No clear: the view paints every pixel round the world (sky, hills, fields, road) from the box's top down.
   ctx.save();
@@ -2100,6 +2120,10 @@ function repaintBeyond(state: RacingState): void {
   ctx.rect(b.view.left, b.clipTop, b.view.right - b.view.left, b.view.bottom - b.clipTop);
   ctx.clip();
   paintBeyond(ctx, b.view, state);
+  if (playFinish?.shade) {
+    ctx.fillStyle = `rgba(4,6,14,${playFinish.shade.toFixed(3)})`; // design-lint-ignore: game art (the loss's shade)
+    ctx.fillRect(b.view.left, b.clipTop, b.view.right - b.view.left, b.view.bottom - b.clipTop);
+  }
   ctx.restore();
 }
 
