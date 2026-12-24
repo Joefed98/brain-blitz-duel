@@ -11,8 +11,9 @@ import { useWheelTrace } from "@/components/puzzles/wheelTrace";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { lwSlotCells } from "@/lib/duel/letterWheel";
 import type { LetterWheelSlot } from "@/lib/duel/types";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import "@/polish-word/looks/roundabout.css";
-import { Flare, LookButton, NoInstructions, partLabel, resultWords, Spark, type LookFinish } from "./kit";
+import { Flare, LookButton, NoInstructions, partLabel, Spark, storedFigure, type LookFinish } from "./kit";
 
 /** The finish's clock (ms): the first word's gold, and how long the last may start after it. */
 const FIRST_WORD = 260;
@@ -328,6 +329,13 @@ const watchRim = (listener: () => void) => {
 /** The signed hub's words for the stored parts. */
 const LABELS = { Finish: "Grid", Progress: "Slots" };
 
+/** The signed result line, from the stored counts ("All 11 slots filled", "5 of 11 slots filled"). */
+export function slotLine(run: StoredRun): string | null {
+  const filled = storedFigure(run, "slots"), total = storedFigure(run, "total");
+  if (!(total > 0) || !(filled >= 0)) return null;
+  return run.correct ? `All ${total} slots filled` : `${filled} of ${total} slots filled`;
+}
+
 /** "Letter hub": the hub rises out of the wheel and opens, carrying the letter discs out to its rim. */
 export function LetterHub() {
   const box = usePerformanceBox();
@@ -349,7 +357,7 @@ export function LetterHub() {
             </p>
           ))}
         </div>
-        <p className="rb-hubbox-line">{resultWords(box.line, "All slots filled", { unit: "words", words: "slots filled" })}</p>
+        <p className="rb-hubbox-line">{box.line}</p>
         <LookButton tone="teal" className="rb-hubbox-go" onClick={box.button.onPress}>{box.button.label}</LookButton>
       </div>
     </div>

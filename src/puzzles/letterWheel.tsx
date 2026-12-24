@@ -22,7 +22,7 @@ import { useWheelTrace } from "@/components/puzzles/wheelTrace";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { lookFinish } from "./looks/kit";
-import { LetterHub, RoundaboutBoard, RoundaboutLook, RoundaboutWheel, useRimLetters } from "./looks/roundabout";
+import { LetterHub, RoundaboutBoard, RoundaboutLook, RoundaboutWheel, slotLine, useRimLetters } from "./looks/roundabout";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { effectCue, flyFrom, stagger, stepCue, wordFx } from "@/components/puzzles/wordFx";
 
@@ -842,7 +842,7 @@ export const letterWheelPuzzle: PuzzleDefinition = {
   Reveal,
   achieved,
   // Every slot filled is the win (the stored verdict); outcomes.data.ts.
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3400 }, Box: LetterHub, boxParts: ["Finish", "Progress", "Speed", "Accuracy"] }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3400 }, Box: LetterHub, boxParts: ["Finish", "Progress", "Speed", "Accuracy"], line: slotLine }),
 };
 // Game review fix (15 Nov 2026): the stage plays each check's one sound itself (letterWheelVerdictSound).
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = true;
