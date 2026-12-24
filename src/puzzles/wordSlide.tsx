@@ -55,7 +55,7 @@ import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 import "@/polish-layout/polish-nov3-word.css";
 import { HudPills } from "@/components/puzzles/HudPills";
 import { PlayActions, WordButton } from "@/components/frame/Placement";
-import { SceneCount, WordScene } from "@/components/puzzles/wordScene/WordScene";
+import { easyDeal, SceneCount, WordScene } from "@/components/puzzles/wordScene/WordScene";
 import { useSceneEnd, wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { DrumBoard, DrumFinish, DrumLocks, PadlockArt, ParIcon, SLIDER_FINISH_MS, SliderTokenBox, SlidesIcon, drumGeometry, drumPlace, sagOf, RevealDrum } from "./wordSlideLook";
@@ -579,7 +579,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     return (
       <WordScene game="wordslide" rootRef={root} attrs={scene.attrs} style={{ ...NO_SCROLL_STYLE, ...scene.style }}>
         {({ w, h }) => {
-          const place = drumPlace(w, h, !!data.links?.length, (data as { level?: string }).level === "easy" ? wordSlideSize(data) : 0);
+          const place = drumPlace(w, h, !!data.links?.length, easyDeal(data) ? wordSlideSize(data) : 0);
           const g = drumGeometry(wordSlideSize(data), place.frameW, place.frameH);
           drumStep.current = { x: g.tileW + g.gapX, y: g.tileH + g.gapY };
           return (

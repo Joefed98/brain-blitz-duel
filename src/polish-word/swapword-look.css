@@ -40,6 +40,23 @@
 .word-scene[data-end="win"] .sw-place { perspective: 900px; }
 .word-scene[data-end="win"] .sw-board .word-cap:not([data-slam])[data-t] { animation-name: sw-flip; animation-timing-function: linear; }
 .word-scene[data-end="win"] .sw-board .word-cap[data-slam][data-t] { animation-name: sw-slam; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+.word-scene[data-end="win"] .sw-board .word-plate {
+  background:
+    linear-gradient(118deg, transparent 0 20%, rgb(255 255 255 / 0.3) 20% 23%, transparent 23% 27%, rgb(255 255 255 / 0.2) 27% 36%, transparent 36% 64%, rgb(255 255 255 / 0.22) 64% 67%, transparent 67% 70%, rgb(255 255 255 / 0.13) 70% 78%, transparent 78%) padding-box,
+    linear-gradient(163deg, #fff0a8 0 3%, #ffd650 12% 34%, #ffe48a 41%, #ffb42f 50%, #ffbe3a 60%, #ffd750 80%, #ffdd6a) padding-box,
+    linear-gradient(180deg, #fff9d6, #ffeaa0 60%, #b9700c) border-box;
+}
+.word-scene[data-end="win"] .sw-socket::before { background: #16534a; }
+/* A turning plate is a slab: its orange sides run back from its edges. */
+.word-scene[data-end="win"] .sw-board .word-cap:not([data-slam])[data-t] { transform-style: preserve-3d; }
+.sw-side { position: absolute; background: linear-gradient(135deg, #f0951a, #b85c08); }
+.sw-side:is([data-at="left"], [data-at="right"]) { top: 2px; bottom: 2px; width: 13px; }
+.sw-side:is([data-at="top"], [data-at="foot"]) { left: 2px; right: 2px; height: 13px; }
+.sw-side[data-at="left"] { left: 0; transform-origin: 0 50%; transform: rotateY(90deg); }
+.sw-side[data-at="right"] { right: 0; transform-origin: 100% 50%; transform: rotateY(-90deg); }
+.sw-side[data-at="top"] { top: 0; transform-origin: 50% 0; transform: rotateX(-90deg); }
+.sw-side[data-at="foot"] { bottom: 0; transform-origin: 50% 100%; transform: rotateX(90deg); }
+.word-scene[data-end-settled] .sw-side { display: none; }
 @keyframes sw-flip {
   0% { transform: none; }
   45% { transform: rotate3d(var(--ax), var(--ay), 0, 84deg) rotate(var(--fz)) scale(1.05); }
@@ -64,8 +81,8 @@
 .sw-board:has(.sw-warm) { isolation: isolate; }
 .sw-warm { position: absolute; z-index: -1; width: 260%; height: 150%; translate: -50% -50%; opacity: 0.5; background: radial-gradient(closest-side, rgb(255 214 120 / 0.46), transparent); }
 .sw-warm[data-t] { --rest: 0.5; animation-name: scene-glow; }
-.sw-ring { position: absolute; translate: -50% -50%; border: 11px solid #fffdf0; border-radius: 50%; opacity: 0; box-shadow: 0 0 10px rgb(255 214 110 / 0.7); }
-.sw-ring:not([data-ring="0"]) { border-width: 6px; border-color: rgb(255 218 122 / 0.75); box-shadow: none; }
+.sw-ring { position: absolute; translate: -50% -50%; border: 17px solid #fffdf0; border-radius: 50%; opacity: 0; box-shadow: 0 0 10px rgb(255 214 110 / 0.7); }
+.sw-ring:not([data-ring="0"]) { border-width: 9px; border-color: rgb(255 218 122 / 0.75); box-shadow: none; }
 .sw-ring[data-t] { animation-name: sw-ring; animation-timing-function: linear; }
 .word-scene[data-end-settled] .sw-ring { visibility: hidden; }
 @keyframes sw-ring { 0% { opacity: 0; transform: scale(0.05); } 6%, 74% { opacity: 1; } 100% { opacity: 0; transform: none; } }
@@ -94,9 +111,10 @@
 .sw-slab-parts { position: absolute; inset: 122px 0 auto; display: grid; margin: 0; gap: 5px; padding: 0 1px; }
 .sw-slab-parts > div { position: relative; display: block; height: 80px; text-align: center; animation: sw-lock 240ms ease-out both; }
 .sw-slab-parts dt { padding: 14px 3px 0; font-size: 14.5px; font-weight: 700; line-height: 17px; white-space: nowrap; }
-.sw-slab-parts dd { margin: 6px 0 0; font-size: 28px; font-weight: 900; line-height: 28px; font-variant-numeric: tabular-nums; }
-.sw-slab-line { left: 32px; top: 208px; width: 236px; height: 40px; padding: 0 8px; font-size: 14.5px; line-height: 1.15; text-align: center; animation: sw-lock 240ms 800ms ease-out both; }
-.sw-slab-button { left: 66px; top: 255px; width: 169px; height: 46px; border: 0; font-size: 18px; animation: sw-lock 240ms 900ms ease-out both; }
+.sw-slab-parts dd { white-space: nowrap; margin: 6px 0 0; font-size: 28px; font-weight: 900; line-height: 28px; font-variant-numeric: tabular-nums; }
+.sw-slab-parts dd[data-words] { font-size: 21px; }
+.sw-slab-line { left: 32px; top: 208px; width: 236px; height: 40px; padding: 0 8px; font-size: 14.5px; line-height: 1.15; text-align: center; animation: sw-lock 220ms 640ms ease-out both; }
+.sw-slab-button { left: 66px; top: 255px; width: 169px; height: 46px; border: 0; font-size: 18px; animation: sw-lock 220ms 560ms ease-out both; }
 @keyframes sw-lock { from { opacity: 0; transform: translateY(-9px); } }
 @keyframes sw-trade { from { transform: var(--from); } }
 .sw-slab[data-still] * { animation: none !important; }

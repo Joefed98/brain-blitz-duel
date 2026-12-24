@@ -5,6 +5,7 @@ import { Burst } from "@/components/puzzles/wordScene/Burst";
 import { between, SceneCount } from "@/components/puzzles/wordScene/WordScene";
 import { timed, type SceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
 import { gameDisplayName } from "@/lib/duel/gameNames";
+import { squareBoard } from "@/lib/gameFrame/placement";
 import { swGeometry, type SwLattice, type SwMark, type SwSwap } from "@/lib/duel/swapword";
 import "@/polish-word/swapword-look.css";
 
@@ -25,10 +26,12 @@ const FlagIcon = () => (
 );
 
 /** Swaps left and par, bold white straight on the ground. */
-export function SwapCounts({ left, par, h }: { left: number; par: number; h: number }) {
+export function SwapCounts({ left, par, h, end, rowRef }: { left: number; par: number; h: number; end: SceneEnd | null; rowRef?: Ref<HTMLDivElement> }) {
   return (
     <SceneCount
       className="sw-count"
+      end={end}
+      rowRef={rowRef}
       y={between(h, 33, 43)}
       items={[
         { id: "swaps", label: "Swaps left", icon: <SwapsIcon />, value: left, warn: left <= 3 },
@@ -38,10 +41,18 @@ export function SwapCounts({ left, par, h }: { left: number; par: number; h: num
   );
 }
 
+/** An Easy board's square tile, at most (its picture stretches them; the square-cells rule for Easy boards wins). */
+const EASY_TILE = 78;
+
 /** Where the board stands on the play screen (signed: 374 × 675 at 390 × 844, 359 × 534 at 375 × 667). */
-export function swapwordPlace(w: number, h: number): { x: number; y: number; w: number; h: number } {
+export function swapwordPlace(w: number, h: number, easy?: { cols: number; rows: number }): { x: number; y: number; w: number; h: number } {
   const top = Math.max(56, Math.min(104, between(h, 66, 93)));
   const height = Math.min(h - top - between(h, 15, 24), (w - 16) * 1.86);
+  if (easy) {
+    const room = { width: w - 16, height: h - top - between(h, 15, 24) };
+    const board = squareBoard(easy.cols, easy.rows, room, EASY_TILE);
+    return { x: (w - board.width) / 2, y: top + (room.height - board.height) / 2, w: board.width, h: board.height };
+  }
   return { x: 8, y: top, w: w - 16, h: height };
 }
 
@@ -112,6 +123,7 @@ export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, s
           >
             <span className="word-cap" data-cap={capOf(looks[t])} data-loose={loose ? "" : undefined} data-slam={flight ? "" : undefined} {...(move ? { "data-t": "", style: move } : {})}>
               {end?.result === "win" ? PLATE : null}
+              {end?.result === "win" && move && !flight ? <><i aria-hidden="true" className="sw-side" data-at={Math.abs(dy) >= Math.abs(dx) ? "top" : "left"} /><i aria-hidden="true" className="sw-side" data-at={Math.abs(dy) >= Math.abs(dx) ? "foot" : "right"} /></> : null}
               <span>{letters[t]}</span>
             </span>
           </span>
@@ -190,7 +202,7 @@ export function SwapSlabBox() {
       {pairOnSlab.map((letter, i) => <span key={i} aria-hidden="true" data-at={i} data-teal={won ? undefined : ""} className="sw-slab-tile sw-slab-letter"><span>{letter || (i ? "←" : "→")}</span></span>)}
       <span aria-hidden="true" className="scene-star sw-slab-star" />
       <dl className="sw-slab-parts" style={{ gridTemplateColumns: `repeat(${Math.max(1, box.parts.length)}, minmax(0, 1fr))` }}>
-        {box.parts.map((part, i) => <div key={part.name} className="sw-slab-tile" style={{ animationDelay: `${520 + i * 90}ms` }}><dt>{part.name}</dt><dd>{part.shown ?? ""}</dd></div>)}
+        {box.parts.map((part, i) => <div key={part.name} className="sw-slab-tile" style={{ animationDelay: `${520 + i * 90}ms` }}><dt>{part.name}</dt><dd data-words={/^\d+$/.test(part.text) ? undefined : ""}>{part.text}</dd></div>)}
       </dl>
       <p className="sw-slab-tile sw-slab-line"><span>{box.line}</span></p>
       <button type="button" className="sw-slab-tile sw-slab-button" onClick={box.button.onPress}><span>{box.button.label}</span></button>

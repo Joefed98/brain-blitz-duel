@@ -17,6 +17,9 @@ export interface SceneBox {
   h: number;
 }
 
+/** An Easy level deal: its board keeps square cells on the ground, never stretched (the rule for Easy boards). */
+export const easyDeal = (puzzle: unknown): boolean => (puzzle as { level?: string }).level === "easy";
+
 /** Wider than any phone the scene stops growing and sits in the middle. */
 const MAX_W = 460;
 const START: SceneBox = { w: 390, h: 792 };
@@ -84,9 +87,9 @@ export interface CountItem {
  * The shared count (components/frame/Placement.tsx PlayCount) on this game's signed marks: its strip is the play space's
  * top 36 px, and `y` is where the picture has the figures' middle.
  */
-export function SceneCount({ items, y, className = "", end }: { items: readonly CountItem[]; y: number; className?: string; end?: SceneEnd | null }) {
+export function SceneCount({ items, y, className = "", end, rowRef }: { items: readonly CountItem[]; y: number; className?: string; end?: SceneEnd | null; rowRef?: Ref<HTMLDivElement> | undefined }) {
   return (
-    <PlayCount size="large"><div data-scene-count="" data-count-end={end?.result} className={`scene-count ${className}`} style={{ top: y }}>
+    <PlayCount size="large"><div ref={rowRef} data-scene-count="" data-count-end={end?.result} className={`scene-count ${className}`} style={{ top: y }}>
       {items.map((item) => (
         <span key={item.id} data-count={item.id} data-warn={item.warn ? "" : undefined} className="scene-count-item">
           <span className="sr-only">{item.label} </span>

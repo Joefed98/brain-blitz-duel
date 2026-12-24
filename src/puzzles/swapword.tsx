@@ -38,8 +38,8 @@ import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
-import { WordScene } from "@/components/puzzles/wordScene/WordScene";
-import { useSceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
+import { easyDeal, WordScene } from "@/components/puzzles/wordScene/WordScene";
+import { useSceneEnd, wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
 import { setSwapPair, SwapBoard, SwapCounts, SwapSlabBox, SWAPWORD_FINISH_MS, swapwordPlace } from "./swapwordLook";
@@ -268,7 +268,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const counterRef = useRef<HTMLSpanElement | null>(null);
+  const counterRef = useRef<HTMLDivElement | null>(null);
   const maxSwaps = data?.maxSwaps ?? 0;
   const left = Math.max(0, maxSwaps - swaps.length);
   const parOn = (data?.swapwordRev ?? 0) >= SWAPWORD_REV_PAR;
@@ -458,12 +458,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
   if (play) {
     const inHand = drag?.tile ?? selected;
     return (
-      <WordScene game="swapword" rootRef={root} attrs={{ "data-sw-out": left === 0 && !result.solved ? "" : undefined, ...scene.attrs }} style={{ ...NO_SCROLL_STYLE, ...scene.style }}>
+      <WordScene game="swapword" rootRef={root} attrs={scene.attrs} style={{ ...NO_SCROLL_STYLE, ...scene.style }}>
         {({ w, h }) => {
-          const place = swapwordPlace(w, h);
+          const place = swapwordPlace(w, h, easyDeal(puzzle) ? lattice : undefined);
           return (
             <>
-              <span ref={counterRef}><SwapCounts left={left} par={data.minSwaps} h={h} /></span>
+              <SwapCounts rowRef={counterRef} left={left} par={data.minSwaps} h={h} end={scene.end} />
               <div
                 data-game-arena="swapword"
                 className="absolute"
@@ -705,5 +705,5 @@ export const swapwordPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: SWAPWORD_FINISH_MS, Box: SwapSlabBox }),
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome("swaps"), finishMs: SWAPWORD_FINISH_MS, Box: SwapSlabBox }),
 };
