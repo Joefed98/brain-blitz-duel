@@ -51,7 +51,7 @@ import { replayMinigolfRun } from "../src/lib/duel/minigolf";
 import { encodeSportsRun } from "../src/lib/arcade/sportsKit";
 import { playCourseV3, WITNESS_FILE, type WitnessFile } from "./minigolf-holes-bank";
 import { freekickGameFor, freekickStdParts, FK_LEVEL_SETTINGS, FK_LEVEL_SETTINGS_V7, FK_V7_FULL, FREEKICK_REV_6, FREEKICK_REV_7 } from "../src/lib/arcade/freekick";
-import { FK9_LEVEL_SETTINGS } from "../src/lib/arcade/freekickV8";
+import { FK10_LEVEL_SETTINGS } from "../src/lib/arcade/freekickV8";
 import { FREEKICK_DEAL_V7 } from "../src/lib/duel/freekickDealV7.server";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { MAX_ROUND_CLOCK_MS } from "../src/lib/levels/levels";
@@ -184,9 +184,9 @@ console.log("3. Top Bins freekickRev 7's levels: the players in the wall");
   const walls: Record<L, readonly number[]> = { easy: [2, 2], hard: [5, 5], expert: [7, 7] };
   for (const l of LEVELS) {
     // The agreed gameplay (22 Dec 2026): the registry mirrors the stamp rooms deal, freekickRev 9.
-    const own = { ...FK9_LEVEL_SETTINGS[l], wall: [FK9_LEVEL_SETTINGS[l].wall, FK9_LEVEL_SETTINGS[l].wall] } as unknown as Record<string, unknown>;
+    const own = { ...FK10_LEVEL_SETTINGS[l], wall: [FK10_LEVEL_SETTINGS[l].wall, FK10_LEVEL_SETTINGS[l].wall] } as unknown as Record<string, unknown>;
     const mirror = reg.freekick!.levels[l]!.settings;
-    check(Object.keys(mirror).length === Object.keys(own).length && Object.keys(mirror).every((k) => JSON.stringify(mirror[k]) === JSON.stringify(own[k])), `topbins ${l}: the registry mirrors FK9_LEVEL_SETTINGS`);
+    check(Object.keys(mirror).length === Object.keys(own).length && Object.keys(mirror).every((k) => JSON.stringify(mirror[k]) === JSON.stringify(own[k])), `topbins ${l}: the registry mirrors FK10_LEVEL_SETTINGS`);
     check(JSON.stringify(FK_LEVEL_SETTINGS_V7[l].wall) === JSON.stringify(walls[l]), `topbins ${l}: ${walls[l][0]} in the wall`);
     for (let n = 0; n < 4; n++) {
       const p = dealAt("freekick", l, n);
