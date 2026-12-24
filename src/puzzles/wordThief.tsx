@@ -156,11 +156,14 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     setFinish(null);
   }, [key]);
 
-  // A 10 Hz clock: letters arrive every couple of seconds, and the next one's pip breathes.
+  // A 10 Hz clock: letters arrive every couple of seconds, and the next one's pip breathes. It stops at the finish, so no
+  // letter lands on a round that is over.
+  const finished = finish !== null;
   useEffect(() => {
+    if (finished) return;
     const id = setInterval(() => setT(serverNow() - phaseStartedAt), 100);
     return () => clearInterval(id);
-  }, [phaseStartedAt]);
+  }, [phaseStartedAt, finished]);
 
   // The well's size, for the word tiles' size (the gallery's rule).
   useEffect(() => {
