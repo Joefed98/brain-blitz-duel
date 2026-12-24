@@ -4,6 +4,14 @@
  */
 type Ctx = CanvasRenderingContext2D;
 
+/** A canvas, and how much of its foot lies under the phone's home bar: scenery only, all that is tapped or watched stands above it. */
+export interface LookSize {
+  width: number;
+  height: number;
+  foot?: number;
+}
+export const footed = (size: LookSize, view: { foot?: number }): LookSize => ({ width: size.width, height: size.height, foot: view.foot ?? 0 });
+
 /** On the sheet: x, y, w, h; then the corner's place from the piece's anchor and its size, in px of the signed 390 px screen. */
 export type KitPiece = readonly [number, number, number, number, number, number, number, number];
 
