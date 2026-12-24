@@ -38,6 +38,7 @@ import {
 } from "./series";
 import { roomTieRounds } from "./tieBreak";
 import {
+  FINISH_NOW_MATCH_MESSAGE,
   finishGame,
   finishNowRefusal,
   forfeitEntry,
@@ -916,6 +917,10 @@ export const leaveRoomFn = createServerFn({ method: "POST" })
     }
 
     if (room.host_user_id === context.userId) {
+      // Nor a tournament's room (24 Dec 2026): closed early it would settle on the games so far, so a host could lead,
+      // leave and be given the match. The player who stayed plays on; the one who left scores 0.
+      const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
+      if (await isTournamentRoom(client, room.id)) return { ok: true as const };
       orThrow(await disbandRoom(client, room.id, nowIso()), "disband room");
       if (room.status === "in_progress")
         await recordRoomEvent(client, {
@@ -939,6 +944,9 @@ export const disbandRoomFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const client = await db();
     const room = await getRoom(client, data.roomId);
+    // A tournament's room plays on to its own end (see leaveRoomFn): its host is only the player dealt slot 1.
+    const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
+    if (await isTournamentRoom(client, room.id)) return { ok: false as const, message: FINISH_NOW_MATCH_MESSAGE };
     if (room.host_user_id !== context.userId)
       return { ok: false as const, message: "Only the host can disband this room." };
     orThrow(await disbandRoom(client, room.id, nowIso()), "disband room");

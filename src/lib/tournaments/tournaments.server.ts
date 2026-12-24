@@ -937,7 +937,17 @@ async function scoreAttackRanking(client: Db, row: TournamentEventRow, nowMs: nu
   const attempts = await boardAttemptsIn(client, room);
   const closed = nowMs >= msOf(row.ends_at);
   const current = [];
-  for (const a of attempts) current.push(closed && !a.finished_at ? (await attemptView(client, room, a, nowMs)).attempt : a);
+  // Rounds begun before the end and still taking answers: the server stores what they score, so nothing settles yet.
+  let inPlayAtEnd = 0;
+  for (const a of attempts) {
+    if (!closed || a.finished_at) {
+      current.push(a);
+      continue;
+    }
+    const seen = await attemptView(client, room, a, nowMs);
+    current.push(seen.attempt);
+    if (seen.view.rounds.some((r) => r.startedAt !== null && r.score === null)) inPlayAtEnd++;
+  }
   const entries = orThrow(await (await import("@/lib/data/tournaments.server")).readEntries(client, row.id), "tournament entrants");
   const entered = new Set(entries.filter((e) => !e.refunded_at).map((e) => e.user_id));
   const inPlay = current.filter((a) => entered.has(a.user_id) && (closed || a.finished_at));
@@ -967,6 +977,7 @@ async function scoreAttackRanking(client: Db, row: TournamentEventRow, nowMs: nu
   return {
     room,
     flagged,
+    inPlayAtEnd,
     attempts: current,
     standings: scoreAttackStandings(
       counted.map((a) => ({
@@ -1022,7 +1033,10 @@ export async function scoreAttackBoard(client: Db, userId: string, eventId: unkn
 }
 
 async function finishScoreAttack(client: Db, row: TournamentEventRow, nowMs: number): Promise<void> {
-  const { attempts, standings, flagged } = await scoreAttackRanking(client, row, nowMs);
+  const { attempts, standings, flagged, inPlayAtEnd } = await scoreAttackRanking(client, row, nowMs);
+  // The last rounds begun in the day play to their end, as an Arena's last duels do (24 Dec 2026); each round's own
+  // clock closes it, so this waits minutes at most and the next tick asks again.
+  if (inPlayAtEnd > 0) return;
   // Joules for finishing a Score Attack (150), once per account and event (D2's key): before the event is marked
   // finished, so one that can be neither paid nor kept as owed leaves it live and the next tick asks again.
   const { creditTournamentJoules } = await import("@/lib/pass/pass.server");

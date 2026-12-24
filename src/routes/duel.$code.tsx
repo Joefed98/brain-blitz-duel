@@ -42,6 +42,9 @@ import {
 } from "@/lib/duel/startPresentation";
 import { WinnerReveal } from "@/components/duel/WinnerReveal";
 import { RatedRoomHandOff } from "@/components/rated/RatedRoomHandOff";
+import { TournamentRoomHandOff } from "@/components/tournaments/TournamentRoomHandOff";
+import { useTournamentRoom } from "@/lib/tournaments/tournamentRoom";
+import { ratedSceneRows as sceneRowsByGames } from "@/lib/rated/roomGames";
 import { betweenFor, RatedBetween } from "@/components/rated/RatedBetween";
 import { isBetweenPhase } from "@/lib/rated/between";
 import { graceLine, graceSecondsLeft, latestSeenMs, RATED_AWAY_MS } from "@/lib/rated/rules";
@@ -359,6 +362,8 @@ function DuelScreen() {
   const { duel, players, results, me, myKey, opponent, roomPlayers, isMulti, isHost, now } = state;
   // A rated match (wave 3, W3b's room; W3c's screens): null for every ordinary room, which is then exactly as before.
   const ratedMatchId = useRatedRoom(roomCode, duel?.id ?? null);
+  // The tournament this room is a duel or match of (null for every ordinary room, which is then exactly as before).
+  const tournamentEvent = useTournamentRoom(roomCode);
   // Its W3b format: a 4- or 8-player match draws the format slot's Between screen between games.
   const ratedFormat = useRatedRoomFormat(roomCode, ratedMatchId);
   // A new version reloads only between rounds and lands back here (lib/appUpdate).
@@ -1168,6 +1173,7 @@ function DuelScreen() {
   // A rated match W3b aborted (someone left before the first game's intro) closes its room: the rated screen says so
   // and starts the search again, never "Room disbanded".
   if (duel.disbanded_at && ratedMatchId) return <RatedRoomHandOff matchId={ratedMatchId} />;
+  if (duel.disbanded_at && tournamentEvent) return <TournamentRoomHandOff eventId={tournamentEvent} />;
 
   if (duel.disbanded_at) {
     return (
@@ -1234,7 +1240,10 @@ function DuelScreen() {
   if (duel.status === "in_progress" && phase === "winner_reveal" && phaseStart !== null) {
     // Rooms dealt with the placing rule name the podium's own order (its tie-break clocks and knockout stages).
     const sceneData = winnerScene(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode, roomUsesPlaceRev(duel.puzzles_public) ? { tie: tieRounds, knockout: knockoutMap } : {});
-    const finalRows = standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap);
+    // A tournament's duel is won on games, not points.
+    const finalRows = tournamentEvent
+      ? sceneRowsByGames(sceneData.rows, results, duel.round_count ?? TOTAL_ROUNDS)
+      : standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap);
     return (
       <WinnerReveal
         startedAt={phaseStart}
@@ -1524,6 +1533,8 @@ function DuelScreen() {
   if (duel.status === "finished" && ratedMatchId) {
     return <RatedRoomHandOff matchId={ratedMatchId} />;
   }
+  // A tournament's duel or match hands back to its event, after the winner reveal.
+  if (duel.status === "finished" && tournamentEvent) return <TournamentRoomHandOff eventId={tournamentEvent} />;
 
   if (duel.status === "finished") {
     // A "Finish now" ending: the same recorded outcome the room's history keeps.
