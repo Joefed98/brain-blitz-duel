@@ -176,6 +176,7 @@ const CASES: Case[] = [
     replay: (seed, events, score, endTick, cps, rev, level) =>
       replayCrossRun(seed, encodeCrossRun({ seed, claimedScore: score, events: events as never, endTick, checkpoints: cps as never }), rev, level),
     older: [12, 13, 14],
+    later: { pin: "crossPreRedesign", rev: 18, demos: false }, // Changed under Joe's rule of 24 Dec 2026 (crossRev 18 is dealt, on its own rules; had no later stamp)
   },
 ];
 
