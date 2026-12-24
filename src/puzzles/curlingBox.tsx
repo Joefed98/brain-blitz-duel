@@ -25,6 +25,9 @@ const FLECKS = (() => {
   return { light, grey, dark };
 })();
 
+/** The signed names of the stored parts: the stones' part is the best six, the final house what is left in it. */
+const SIGNED: Readonly<Record<string, string>> = { Stones: "Best six", "Final house": "In the house" };
+
 export function CurlingBox() {
   const box = usePerformanceBox();
   return (
@@ -58,7 +61,7 @@ export function CurlingBox() {
         {box.parts.map((part) => (
           <li key={part.name}>
             <b>{part.text}</b>
-            <span>{part.name}</span>
+            <span>{SIGNED[part.name] ?? part.name}</span>
           </li>
         ))}
       </ul>

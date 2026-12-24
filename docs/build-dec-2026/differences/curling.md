@@ -30,15 +30,17 @@ Most visible first.
 8. ~~The win's flood lights are a little cooler and the crowd a shade darker.~~ Closed in the live arena: gold and blue floods,
    and the crowd is up and out of focus behind the house, as signed. The 2D view keeps its mostly white floods.
 9. **Stones are where the round left them**, so the group in the house differs from the picture's.
-10. **The clock ring reads 0** in every finish on the sheets; that is the capture's own clock.
+10. ~~The clock ring reads 0 in every finish.~~ Closed by the foundations: it holds the time left when play ended, and 0 only
+    after a time-out.
 
 ## Performance box
 
 11. **The score is in Archivo**, not the signed serif (one font, DESIGN.md).
-12. **The part names are the stored ones:** "Stones" and "Final house" where the picture says "Best six" and "In the
-    house".
-13. **The result line is the answer reveal's own** ("7 thrown, 6 on the button") where the picture says "Last stone on the
-    button", "Time ran out before release", "Red held the button". Which stone won or lost it is not stored.
+12. ~~The part names are the stored ones.~~ Closed: "Best six" and "In the house", as signed. They are the same two stored parts.
+13. ~~The result line is the answer reveal's own.~~ Closed as far as the server's stored results go: "Time ran out before
+    release", and "Red held the button" when a red is left nearest it, as signed. The outdrawn sheet's own round ended with
+    the player's stone nearest, so it keeps the reveal's line, as a win does: whether the last stone
+    made it is not stored.
 
 ## The 3D view
 
@@ -48,8 +50,7 @@ Most visible first.
 ## What is left, and why
 
 - **Joe's decision:** 4 (the row of dots), 6 (the turn arrow), 7 (whether the last picture should cut back to the red line).
-- **By the build note or a rule:** 1 (no bottom bar), 3 (the controls' marks), 10 (the capture's clock), 11 (one font), 12 and
-  13 (only stored parts and results).
+- **By the build note or a rule:** 1 (no bottom bar), 3 (the controls' marks), 11 (one font), 13 (the win's line: only stored results).
 - **The round itself:** 2 (the sheet's moment), 9 (where the stones stopped).
 - **Only in the weak-phone view:** 5.
 - **Painted art needed:** none.

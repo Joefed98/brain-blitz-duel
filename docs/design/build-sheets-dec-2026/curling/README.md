@@ -8,12 +8,16 @@ items in [`docs/build-dec-2026/differences/curling.md`](../../../build-dec-2026/
 | --- | --- | --- |
 | [look-easy.jpg](look-easy.jpg) | 1 to 6 | 1 to 4, 6 |
 | [look-expert.jpg](look-expert.jpg) | 1 to 6 | 1 to 4, 6 |
-| [finish-win.jpg](finish-win.jpg) | 4, 5, 7, 8, 9, 10 | 4, 7, 8, 9, 10 |
-| [finish-loss-clock.jpg](finish-loss-clock.jpg) | 4, 5, 7, 9, 10 | not shown |
-| [finish-loss-outdrawn.jpg](finish-loss-outdrawn.jpg) | 4, 5, 7, 9, 10 | 4, 7, 9, 10 |
-| [box-win.jpg](box-win.jpg) | not shown | 11 to 13 |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | 11 to 13 | not shown |
-| [box-loss-outdrawn.jpg](box-loss-outdrawn.jpg) | 11 to 13 | 11 to 13 |
+| [finish-win.jpg](finish-win.jpg) | 4, 5, 7, 9 | 4, 7, 9 |
+| [finish-loss-clock.jpg](finish-loss-clock.jpg) | 4, 5, 9 | 4, 9 |
+| [finish-loss-outdrawn.jpg](finish-loss-outdrawn.jpg) | 4, 5, 7, 9 | 4, 7, 9 |
+| [box-win.jpg](box-win.jpg) | 4, 5, 7, 11, 13 | 4, 7, 11, 13 |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | 4, 5, 11 | 4, 11 |
+| [box-loss-outdrawn.jpg](box-loss-outdrawn.jpg) | 4, 5, 7, 11, 13 | 4, 7, 11, 13 |
 | [3d/look-easy.jpg](3d/look-easy.jpg) | 1 to 4, 6 | 1 to 4, 6 |
-| [3d/finish-win.jpg](3d/finish-win.jpg) | 4, 7, 9, 10 | 4, 7, 9, 10 |
-| [3d/box-win.jpg](3d/box-win.jpg) | 11 to 13 | 11 to 13 |
+| [3d/finish-win.jpg](3d/finish-win.jpg) | 4, 7, 9 | 4, 7, 9 |
+| [3d/finish-loss-clock.jpg](3d/finish-loss-clock.jpg) | 4, 9 | 4, 9 |
+| [3d/finish-loss-outdrawn.jpg](3d/finish-loss-outdrawn.jpg) | 4, 7, 9 | 4, 7, 9 |
+| [3d/box-win.jpg](3d/box-win.jpg) | 4, 7, 11, 13 | 4, 7, 11, 13 |
+| [3d/box-loss-clock.jpg](3d/box-loss-clock.jpg) | 4, 11 | 4, 11 |
+| [3d/box-loss-outdrawn.jpg](3d/box-loss-outdrawn.jpg) | 4, 7, 11, 13 | 4, 7, 11, 13 |

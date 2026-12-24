@@ -81,6 +81,9 @@ import { CURL_FINISH_MS, CURL_HALL_PICTURES } from "@/lib/arcade/curlingHall.ren
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
+import { STD_MAX } from "@/lib/arcade/arcadeStandard";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
+import { storedWords } from "@/lib/roundEnd/storedWords";
 import { CurlingBox } from "@/puzzles/curlingBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
@@ -710,6 +713,18 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
+/**
+ * The box's line, from the stored result: a time-out with stones still to throw, or a red left nearest the button. A win
+ * keeps the answer reveal's line, because where the last stone stopped is not stored.
+ */
+function curlingResultLine({ extra }: StoredRun): string | null {
+  if (extra["flagged"]) return null;
+  if (Number(extra["corePts"]) + Number(extra["housePts"]) >= STD_MAX) return null;
+  const thrown = Number.parseInt(storedWords(extra, "Stones") ?? "", 10);
+  if (thrown < CURLING_STONES) return "Time ran out before release";
+  return thrown === CURLING_STONES && extra["holding"] === 0 && Number(extra["takeouts"]) < Number(extra["opponents"]) ? "Red held the button" : null;
+}
+
 /** The seed is dealt on the server from the proven bank; every run is replayed there for scoring. */
 export const curlingPuzzle: PuzzleDefinition = {
   key: "curling",
@@ -731,5 +746,6 @@ export const curlingPuzzle: PuzzleDefinition = {
     finishMs: CURL_FINISH_MS,
     Box: CurlingBox,
     boxParts: ["Stones", "Final house"],
+    line: curlingResultLine,
   }),
 };
