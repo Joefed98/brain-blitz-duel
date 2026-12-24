@@ -1,23 +1,32 @@
 # Flightpath (`bullseye`): differences from the signed picture
 
-Sheets: `docs/design/build-sheets-dec-2026/bullseye/` (signed above, built below, 375x667 and 390x844). Most visible first.
+Read off the sheets of `bun scripts/shots/signed-compare.ts bullseye` in `docs/design/build-sheets-dec-2026/bullseye/`
+(the 3D view; the same names with `-2d` are the 2D view a weak phone gets). Both sizes unless one is named. Most visible first.
+The look is `look/375x667-*.jpg` and `390x844-*.jpg` (the newest set). The tool pairs the look sheets with the older
+`look/full-set/` pictures, so `look-newest.jpg` puts the newest picture beside the build.
 
-1. **Finish and box, the field behind them.** The signed finish and box pictures show an older field (bright leafy trees, a
-   navy bow with white limbs, a chest of feathers at the right). The newest look wins, so both play on the final look's field.
-2. **Loss "wide": what the last arrow does.** Signed, the last arrow strikes the stand's leg and splinters it, whatever was
-   shot. Built, the arrow stands where the sim put it: in the butt, in the leg if that is where it went, else in the grass
-   behind; splinters and the flash are at that place. A round of twelve arrows under 150 is always this loss, so its last
-   arrow is often on the face.
-3. **Win: the last arrow.** Signed, a gold-trailed arrow flies during the finish. Built, that is the round's own last flight
-   (gold trail when the round is won); the finish starts as it strikes, so it is not flown twice.
-4. **Win: the light.** Signed, the glow bands are wider and softer and the ring about 8 px thick; built, the rings are 2.4 px
-   with a soft edge about 17 px wide, and the shafts over the flags are bluer against the sky.
-5. **Box: the parts' second lines.** Signed "120 x 1.5" and "10 inner X"; built, the stored parts' own names, "Arrow total"
-   and "Inner tens" (the box is given names and figures, not sums).
-6. **Box: the figures' face.** Signed in a typewriter face; built in Archivo (one font).
-7. **Box: the result line.** Signed "Last arrow hit the inner X"; built, whatever line the shared box gives.
-8. **Bow at rest.** The limbs straighten up to 13 px at the tips when undrawn; there is no signed picture of a bow at rest.
-9. **Arrows standing in the target** are drawn 1.2 to 1.5 times the signed size (their points exact), so that they can be
-   seen on a small, far face.
-10. **Quiver, empty.** After the last arrow is nocked the stand and its brass post are left; no signed picture shows it.
-11. **More than three arrows left**: up to four rows stand in the quiver; the signed pictures show one.
+1. **Finish and box: the field behind them.** Signed on an older field: bright, leafy trees, a navy bow with white limbs, larger
+   flags. The newest look wins, so both play on its field: darker, lens-soft trees and a brown bow with black limbs.
+2. **Finish and box: the target is smaller at the end.** Signed, the straw is about 228 px across at 390x844; built, about 170,
+   because the last end is shot from the furthest mark. In play the near and far targets are the newest pictures' own sizes, 278
+   and 170 px (note: target distance grows through the round).
+3. **Loss "wide": where the last arrow is.** Signed, it strikes the stand's leg and splinters it. Built, it stands where the
+   round put it, usually on the target's face; the splinters and flash are at that place. Joe's rule makes every full round
+   under 150 this loss.
+4. **Loss "clock": the arrow on the string.** Signed, the arrow drops from the bow. Built, the same; the arrows not yet taken
+   stay in the quiver (four in the sheet), where the signed pictures show no quiver.
+5. **Win: arrows in the target** are short and dark, as they are far away. Signed they are long and coloured. The quiver's empty stand is in
+   the picture at the bottom left; signed, it is out of view.
+6. **Win: the ring.** Signed it is one ring about 8 px thick. Built, two rings of 4.2 px in the same gold, fainter.
+7. **Box: the result line.** Signed "Time expired after 11 arrows": the arrows shot are not stored, so built it is "Time expired
+   after 52 ring points". Signed "Last arrow went wide" is not stored either: built, "81 of 120 ring points". "Last arrow hit
+   the inner X" shows only when all twelve did, the one case the stored result proves.
+8. **Box: the second lines** are the signed ones, "118 x 1.5" and "4 inner X", from the stored rings and inner tens.
+9. **Box: size and place.** About 312 px wide, signed about 293 at 375x667 (313 at 390x844); its top is 6 px higher at
+   375x667 and level at 390x844.
+10. **Box: the figures** are in the app's Archivo. Signed, a typewriter face.
+11. **Look: more arrows in the quiver.** Up to eleven, in rows; the newest signed pictures show three, one row.
+12. **Look: the hills, trees and hedge are one picture in the 3D view,** as in the mock-up, whose lens-soft background was a
+    rendered picture too. The target, stand, flags, bow, arrows, quiver and grass are models.
+13. **A 4 px red dot** passes near the top centre as a clock loss settles. It is the app's own small result effect, shown in
+    every Sports game, not part of this look.
