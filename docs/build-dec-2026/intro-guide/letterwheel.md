@@ -76,4 +76,4 @@ Normal deal, about 17 s, then loops.
 
 ## For Joe
 
-1. The rules page says **Agreed**: show how many unsolved slots a selected slot crosses. The signed look leaves the count out. Recommend keeping it out, as the crossings can be seen on the board.
+Nothing. Settled on 24 December 2026: the slot's crossing count stays out, and the rules page now says so.

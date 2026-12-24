@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · **Presentation** — Retain the stone tiles, distinctive fixed numbers, glowing path and ring at its end. The completed path turns gold.
+**Agreed** · **Presentation** — Matte tiles in a colour for each region, cream stones for the fixed numbers and a glowing gold path with its step number at the end. On completion a pulse of light runs back along the path.
 
 ## Cut
 
@@ -56,7 +56,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | Status | Component | Maximum | Rule |
 |---|---|---:|---|
 | **Agreed** | Completion | 150 | Finish the path with every clue and crossing count satisfied. |
-| **Agreed** | Speed | 30 | Full credit within **Trial** 60 seconds under the gallery plan. |
+| **Agreed** | Speed | 30 | Full credit within **Trial** 60 seconds on Easy and Normal, 79 on Hard and 103 on Expert. |
 | **Agreed** | Clean path | 20 | Deduct 2 per committed player square removed, down to zero. |
 | **Agreed** | **Total** | **200** | Finish within the full speed target without removing a committed square. |
 

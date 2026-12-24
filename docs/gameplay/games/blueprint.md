@@ -32,7 +32,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 120 seconds on Normal. Select a column to add, use Remove for the top cube, Undo to revise and Check to submit. Arrows, Space, Backspace, Z and Enter mirror the controls.
+**Trial** · 120 seconds on Normal. Select a column to add, use Remove for the top cube, Undo to revise, Reset to clear and Check to submit. Swipe the platform or tap a turn arrow to turn it a quarter. The turn changes the view only, never the shadows or the score. Arrows, Space, Backspace, Z and Enter mirror the build controls.
 
 ## Levels
 

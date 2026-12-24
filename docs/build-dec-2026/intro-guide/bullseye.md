@@ -69,7 +69,7 @@ Hard and Expert add: more wind and moving, further targets. They need no stage o
 
 ## 3. Rules page lines (`docs/gameplay/games/bullseye.md`)
 
-1. Add: no summary is drawn between sets on the signed screen (if Joe agrees, see below).
+1. Add: no summary is drawn between sets on the signed screen.
    - Old: "**Agreed** · Recap each set with grouping and inner hits."
    - New: "**Agreed** · No summary between sets: the arrows in the target show the grouping, and the round's result gives the totals."
 2. Scoring: the same.
@@ -78,4 +78,4 @@ Hard and Expert add: more wind and moving, further targets. They need no stage o
 
 ## For Joe
 
-The rules page asks for a summary after each set, and the signed screen shows none. Recommend dropping it: the clock is running and the arrows show the grouping.
+Nothing. Settled on 24 December 2026: there is no summary after each set, and the rules page now says so.

@@ -18,7 +18,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Numbers** — Easy uses 1 through 16. On Normal, Hard and Expert, the [number generator](https://github.com/Joefed98/brain-blitz-duel/blob/591e720f8125e1834546bd2dae8d347b817a8e2f/src/puzzles/numberHunt.tsx) selects distinct numbers from 10 to 99. Follow the order of the values present. Gaps between numbers are expected.
 
-**Agreed** · **Shuffles** — Keep the countdown ring. The same numbers move to new positions at fixed intervals. All players get the same numbers, starting positions, subsequent layouts and shuffle timings.
+**Agreed** · **Shuffles** — Show the countdown as a dial at the top, with an arrow for the order: up for lowest first, down for highest first. The same numbers move to new positions at fixed intervals. All players get the same numbers, starting positions, subsequent layouts and shuffle timings.
 
 ## Cut
 

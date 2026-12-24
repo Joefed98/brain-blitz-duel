@@ -48,10 +48,10 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 | Status | Level | Current baseline |
 |---|---|---|
-| **Trial** | Easy | Wider decks, two gaps, glass and tiles. Gentle bends and no moving platform. |
+| **Trial** | Easy | Wider decks, at least two gaps, glass and a few weak tiles. Gentle bends, two splits and no moving platform. |
 | **Trial** | Normal | Glass on a bend, a moving platform, tiles and a gap. |
 | **Trial** | Hard | Two moving platforms, glass and tiles on bends, stronger drift and narrower decks. |
-| **Trial** | Expert | Fastest course, tightest turns, narrowest glass, two moving platforms, more weak tiles and the longest gap. |
+| **Trial** | Expert | Fastest course, tightest turns, narrowest glass, two moving platforms, more weak tiles, the longest gap and three splits (two at every other level). |
 
 ## Scoring
 

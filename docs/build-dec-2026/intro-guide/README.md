@@ -1,23 +1,27 @@
 # Intro and how to play plan, December 2026
 
-One file for each game, for the session that rebuilds the tiles, intro demos and how to play pages. Each file has the how to play text, the staged demo plan, and the rules page lines that are wrong or missing, with the old and new line in full.
+One file for each game, for the session that rebuilds the tiles, intro demos and how to play pages. Each file has the how to play text, the staged demo plan, and the rules page lines that were wrong or missing, with the old and new line in full.
 
 The code has 109 playable games (61 puzzles, 48 arcade). The agreed record has 108: the extra one is Flash, which the record retires. The 22 games already in `RETIRED_TYPES` have no file.
 
 Nothing here has been played or recorded. The text was checked by reading each game's rules page, its code on the batch and its new look on the `claude/looks-<slug>-dec24` branch. Demo seconds are estimates.
 
-## For Joe to decide
+## Decided by Joe, 24 December 2026
 
-**For every game**
+1. **Rules pages:** all 93 lines are applied to the 60 pages in `docs/gameplay/games/`, exactly as written in section 3 of each game file. None was left out. The "Old" lines quoted there are therefore no longer on the pages.
+2. **Demo captions:** show each stage's short line under the demo.
+3. **Thumb marks:** draw taps and swipe trails over demos only, never in play.
+4. **Demo length:** use the longer staged length, 14 to 24 seconds, in place of today's 8 second loop.
+5. **Levels:** build the Normal demo first for every game, then the Hard and Expert stages.
+6. **New recordings:** record a new demo for every game.
 
-1. **Rules pages:** 93 lines on 60 pages are wrong or missing. Apply them as written? Recommend yes. You can strike out any you don't want in section 3 of a file.
-2. **Demo captions:** each stage has one short line of text (34 characters at most). Show it under the demo? Recommend yes. Most new screens have no words, so the demo has to teach the controls.
-3. **Thumb marks:** draw taps and swipe trails over the demo? Recommend yes, in the demo only. They are switched off for arcade demos today.
-4. **Longer demos:** the plans run 14 to 24 seconds in short clips. Arcade demos are one 8 second loop today. Recommend the longer length: the room intro lasts 33 seconds.
-5. **Demos at other levels:** arcade demos show at Normal only, and some Hard and Expert rules have a stage of their own. Recommend building Normal first and adding those stages after.
-6. **New recordings:** every demo must be recorded again for the new rules and looks. Your yes is needed, because it replaces saved demos and fixtures of existing games.
+Items 2 to 6 are for the later build session. Nothing in the app has changed yet.
 
-**For one game**
+Applying the lines also settles three questions about the signed looks: Roundabout has no crossing count, Nucleus has no refill mark and Flightpath has no summary after each set.
+
+## Still open for Joe
+
+These are about single games. Joe has not answered them yet.
 
 | Game | Question | Recommended |
 |---|---|---|
@@ -29,9 +33,6 @@ Nothing here has been played or recorded. The text was checked by reading each g
 | Pipeline | Turning a pipe back: your note says long press or swipe, the game uses a tap on its left half | Keep the left half |
 | Blueprint | On a computer, the arrow keys don't turn with the platform | Turn them with it |
 | Lamplighter | The signed picture ticks every 0 wall at the start. The game waits until the squares beside it are settled | Keep the game's way |
-| Roundabout | The signed look drops the agreed count of unsolved words a slot crosses | Leave it out |
-| Nucleus | The signed look drops the agreed refill mark | Leave it out |
-| Flightpath | The signed look drops the agreed summary after each set | Leave it out |
 | Ringer | Does Expert keep its brass pin? | Keep it |
 | Gemstone | Tray on Easy and Normal: 2 rows in the signed picture, 3 in the rules and the game | 3 rows |
 | Coral Pop | Three special-shot places by the launcher never fill, because those shots aren't built | Hide them until they are |
@@ -57,16 +58,16 @@ Nothing here has been played or recorded. The text was checked by reading each g
 
 ## All games
 
-"Lines" counts each old and new pair in the file.
+"Lines" counts each old and new pair in the file. The rules page lines are all applied; the app text lines are for the build session.
 
 | Category | Game | File | Status |
 |---|---|---|---|
-| Word | Nucleus | [wordsmith.md](wordsmith.md) | App text: 6 lines to change. Rules page: 1 line. Demo: 4 stages, 18 s, new recording. Question for Joe. |
+| Word | Nucleus | [wordsmith.md](wordsmith.md) | App text: 6 lines to change. Rules page: 1 line. Demo: 4 stages, 18 s, new recording. |
 | Word | Interlock | [tilegrid.md](tilegrid.md) | App text: 5 lines to change. Rules page: right. Demo: 4 stages, 19 s, new recording. |
 | Word | Slider | [wordslide.md](wordslide.md) | App text: 4 lines to change. Rules page: right. Demo: 4 stages, 20 s, new recording. |
 | Word | Forage | [wordhunt.md](wordhunt.md) | App text: 5 lines to change. Rules page: 1 line. Demo: 4 stages, 18 s, new recording. |
 | Word | Lookout | [wordsearch.md](wordsearch.md) | App text: 4 lines to change. Rules page: 1 line. Demo: 4 stages, 18 s, new recording. |
-| Word | Roundabout | [letterwheel.md](letterwheel.md) | App text: 6 lines to change. Rules page: 2 lines. Demo: 4 stages, 17 s, new recording. Question for Joe. |
+| Word | Roundabout | [letterwheel.md](letterwheel.md) | App text: 6 lines to change. Rules page: 2 lines. Demo: 4 stages, 17 s, new recording. |
 | Word | Strikeout | [strikeout.md](strikeout.md) | App text: 5 lines to change. Rules page: right. Demo: 5 stages, 20 s, new recording. |
 | Word | Swapword | [swapword.md](swapword.md) | App text: 7 lines to change. Rules page: 3 lines. Demo: 4 stages, 18 s, new recording. |
 | Word | Word Thief | [wordthief.md](wordthief.md) | App text: 5 lines to change. Rules page: 1 line. Demo: 4 stages, 18 s, new recording. |
@@ -154,7 +155,7 @@ Nothing here has been played or recorded. The text was checked by reading each g
 | Retro | Fission | [burst.md](burst.md) | App text: 3 lines to change. Rules page: right. Demo: 4 stages, 16 s, new recording. |
 | Retro | Gold Rush | [goldrush.md](goldrush.md) | App text: right today. Rules page: right. Demo: 4 stages, 17 s, new recording. |
 | Sports | Swish | [bintoss.md](bintoss.md) | App text: 3 lines to change. Rules page: right. Demo: 4 stages, 17 s, new recording. |
-| Sports | Flightpath | [bullseye.md](bullseye.md) | App text: 6 lines to change. Rules page: 2 lines. Demo: 4 stages, 19 s, new recording. Question for Joe. |
+| Sports | Flightpath | [bullseye.md](bullseye.md) | App text: 6 lines to change. Rules page: 2 lines. Demo: 4 stages, 19 s, new recording. |
 | Sports | Home Run | [homerun.md](homerun.md) | App text: 6 lines to change. Rules page: right. Demo: 4 stages, 19 s, new recording. |
 | Sports | Top Bins | [freekick.md](freekick.md) | App text: 4 lines to change. Rules page: right. Demo: 5 stages, 23 s, new recording. |
 | Sports | Apex | [racing.md](racing.md) | App text: 5 lines to change. Rules page: 1 line. Demo: 5 stages, 23 s, new recording. |

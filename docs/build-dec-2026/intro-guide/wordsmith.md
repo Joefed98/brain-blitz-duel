@@ -73,4 +73,4 @@ Normal deal, about 18 s, then loops.
 
 ## For Joe
 
-1. The rules page says **Agreed**: show one refill indicator. The signed look has none, so nothing says whether the one refill is still to come. Recommend leaving it out, as the demo teaches the refill.
+Nothing. Settled on 24 December 2026: the refill mark stays out, and the rules page now says so.
