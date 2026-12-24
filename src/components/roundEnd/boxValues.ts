@@ -116,7 +116,9 @@ function engineRows(
 function timeFact(puzzle: PuzzleData, result: RoundEndResult): StoredPart[] {
   const limit = puzzleTimeLimitMs(puzzle);
   if (!(limit > 0)) return [];
-  const used = Math.max(0, Math.round((limit - result.msRemaining) / 1000));
+  // A stage sends its board a moment before the buzzer, so an unfinished round with under a second left ran the clock out.
+  const left = !result.correct && result.msRemaining < 1000 ? 0 : result.msRemaining;
+  const used = Math.max(0, Math.round((limit - left) / 1000));
   return [
     {
       name: "Time",
