@@ -170,7 +170,7 @@ function steel(c: Ctx, b: Rc2Rect, r: number, face: string | CanvasGradient, edg
   c.fillStyle = "rgba(0,0,0,0.6)";
   c.fill();
   rrect(c, b.x, b.y, b.w, b.h, r);
-  c.fillStyle = linear(c, 0, b.y, 0, b.y + b.h, [[0, "#6F8496"], [0.08, "#4A5D6E"], [0.6, "#34465A"], [1, "#22303F"]]);
+  c.fillStyle = linear(c, 0, b.y, 0, b.y + b.h, [[0, "#8DA2B2"], [0.08, "#5C7182"], [0.6, "#43586A"], [1, "#33475A"]]);
   c.fill();
   rrect(c, b.x + edge, b.y + edge, b.w - edge * 2, b.h - edge * 2, Math.max(1, r - edge));
   c.fillStyle = face;
@@ -184,13 +184,13 @@ function lamp(c: Ctx, x: number, y: number, r: number, on: Rgb | null, a = 1, pi
   c.arc(x, y + r * 0.35, r * 1.04, 0, TAU);
   c.fill();
   if (on) glow(c, x, y, r * 2.1, on, 0.55 * a);
-  c.fillStyle = linear(c, x, y - r, x, y + r, [[0, "#7D92A2"], [0.4, "#33475A"], [1, "#0E1620"]]);
+  c.fillStyle = linear(c, x, y - r, x, y + r, [[0, "#A9BBC6"], [0.3, "#5D7383"], [0.62, "#2C3E4C"], [1, "#6F8592"]]);
   c.beginPath();
   c.arc(x, y, r, 0, TAU);
   c.fill();
   c.fillStyle = "#050A10";
   c.beginPath();
-  c.arc(x, y, r * 0.78, 0, TAU);
+  c.arc(x, y, r * 0.74, 0, TAU);
   c.fill();
   c.strokeStyle = on ? rgba(on, 0.75 * a) : "rgba(58,122,140,0.6)";
   c.lineWidth = r * 0.12;
@@ -496,7 +496,7 @@ function pipes(c: Ctx, L: Rc2Layout, m: Mood): void {
 const DIAL = (Math.PI * 200) / 180;
 const dialAt = (v: number) => -Math.PI / 2 + (v / RC_FULL - 0.5) * DIAL;
 
-function turbine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, turn: number, needle: number | null): void {
+function turbine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, turn: number): void {
   const T = L.turb;
   if (!T) return;
   const { x, y, r } = T;
@@ -523,24 +523,31 @@ function turbine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, turn: number, needle
   const R = r * 0.77;
   c.save();
   c.translate(x, y);
-  c.fillStyle = radial(c, 0, 0, R * 0.2, R, [[0, rgba(col, 0.95)], [0.45, rgba(col, 0.8)], [0.68, "#8FA6B4"], [0.86, "#E9F2F6"], [1, "#9FB2BE"]]);
-  c.strokeStyle = "#071019";
-  c.lineWidth = 1.2;
+  // Curved silver scoops: they catch the hub's light at the root and shade off along one edge.
+  const won = m.over && m.gold > 0.4;
+  const blade = radial(c, 0, 0, R * 0.2, R, won
+    ? [[0, "#3A2A10"], [0.3, "#E9C680"], [0.56, "#E2D4AE"], [0.82, "#EAF1F1"], [1, "#9FB2B8"]]
+    : [[0, mixDark(col)], [0.3, rgba(col, 0.75)], [0.52, rgba(col, 0.85)], [0.64, "#A9BBC5"], [0.82, "#F0F6F9"], [1, "#A6B7C1"]]);
   for (let i = 0; i < n; i++) {
     c.save();
     c.rotate(turn + (i / n) * TAU);
     c.beginPath();
-    c.moveTo(R * 0.24, -R * 0.04);
-    c.quadraticCurveTo(R * 0.56, -R * 0.2, R * 0.93, -R * 0.34);
-    c.quadraticCurveTo(R * 1.02, -R * 0.14, R * 0.99, R * 0.04);
-    c.quadraticCurveTo(R * 0.6, R * 0.0, R * 0.26, R * 0.12);
+    c.moveTo(R * 0.27, R * 0.02);
+    c.bezierCurveTo(R * 0.5, -R * 0.2, R * 0.78, -R * 0.14, R * 0.99, R * 0.12);
+    c.quadraticCurveTo(R * 0.97, R * 0.34, R * 0.88, R * 0.5);
+    c.bezierCurveTo(R * 0.76, R * 0.24, R * 0.52, R * 0.1, R * 0.27, R * 0.13);
     c.closePath();
+    c.fillStyle = blade;
     c.fill();
+    c.fillStyle = linear(c, R * 0.55, -R * 0.06, R * 0.62, R * 0.3, [[0, "rgba(4,10,16,0)"], [0.6, "rgba(4,10,16,0.06)"], [1, "rgba(4,10,16,0.5)"]]);
+    c.fill();
+    c.strokeStyle = "#050B12";
+    c.lineWidth = 1.3;
     c.stroke();
     c.restore();
   }
   c.restore();
-  glow(c, x, y, r * 0.62, col, 0.6);
+  glow(c, x, y, r * 0.62, col, won ? 0.35 : 0.45);
   c.fillStyle = mixDark(col);
   c.beginPath();
   c.arc(x, y, r * 0.19, 0, TAU);
@@ -561,7 +568,7 @@ function turbine(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, turn: number, needle
   c.beginPath();
   c.arc(x, y, r * 0.885, dialAt(Math.max(0, lo)), dialAt(Math.min(RC_FULL, hi)));
   c.stroke();
-  const na = needle ?? dialAt(s.v[RC_TURB]!);
+  const na = dialAt(s.v[RC_TURB]!);
   c.strokeStyle = "#FFFFFF";
   c.lineWidth = Math.max(2, r * 0.05);
   c.beginPath();
@@ -606,11 +613,11 @@ function coreArcs(c: Ctx, L: Rc2Layout, seed: number, col: Rgb, core: string, wi
   c.closePath();
   strokeLight(c, col, core, 1.4 + wild * 1.2, 0.9, 3 + wild * 5);
   if (wild <= 0.05) return;
-  const loops = 8;
+  const loops = 10;
   for (let i = 0; i < loops; i++) {
     const a = (i / loops) * TAU + hash(seed, 60 + i) * 0.5;
     const wide = 0.28 + hash(seed, 80 + i) * 0.14;
-    const far = r * (1.06 + 0.32 * wild * (0.7 + 0.3 * hash(seed, 100 + i)));
+    const far = r * (1.05 + 0.3 * wild * (0.7 + 0.3 * hash(seed, 100 + i)));
     const pts: [number, number][] = [];
     for (let j = 0; j <= 20; j++) {
       const u = j / 20;
@@ -619,7 +626,7 @@ function coreArcs(c: Ctx, L: Rc2Layout, seed: number, col: Rgb, core: string, wi
       pts.push([x + Math.cos(aa) * rr, y + Math.sin(aa) * rr]);
     }
     trace(c, pts);
-    strokeLight(c, col, core, 2, clamp01(wild * 1.3), 4);
+    strokeLight(c, col, core, 2.3, clamp01(wild * 1.3), 4);
   }
 }
 
@@ -670,7 +677,7 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
   c.clip();
   const hot = Math.max(m.gold, m.red);
   c.fillStyle = radial(c, x, y + g * 0.1, 0, g * 1.05, hot > 0.02
-    ? [[0, rgba(mix(mix(CYAN, [255, 246, 214], m.gold), RED, m.red), 0.55 + 0.4 * hot)], [0.6, rgba(col, 0.55 + 0.2 * hot)], [1, rgba(col, 0.42)]]
+    ? [[0, rgba(mix(mix(CYAN, [255, 246, 214], m.gold), RED, m.red), 0.55 + 0.4 * hot)], [0.6, rgba(col, 0.55 + 0.35 * hot)], [1, rgba(col, 0.42 + 0.4 * m.red)]]
     : [[0, "#1C8FB4"], [0.6, "#0D5C78"], [1, "#083242"]]);
   c.fillRect(x - g, y - g, g * 2, g * 2);
   const out = clamp01(s.out / rcTune(s.rev).outFull) * m.bars;
@@ -694,13 +701,13 @@ function drum(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, low: boolean): void {
   c.fillRect(x - g, y - g, g * 2, g * 2);
   c.restore();
   const seed = Math.floor(s.tick / (low ? 30 : 5)) + 3;
-  coreArcs(c, L, seed, m.over && m.gold > 0.4 ? [255, 232, 150] : col, m.red > 0.4 ? "#FFE1E8" : m.gold > 0.4 ? "#FFFFF2" : "#CFFBFF", m.wild);
+  coreArcs(c, L, seed, m.over && m.gold > 0.4 ? [255, 238, 184] : col, m.red > 0.4 ? "#FFE1E8" : m.gold > 0.4 ? "#FFFFF2" : "#CFFBFF", m.wild);
   if (m.gold > 0.05 && m.over) {
     // Held to the buzzer: the core blazes pale gold and crackles all round its glass.
     additive(c, true);
-    glow(c, x, y, r * 1.45, [255, 236, 176], 0.34 * m.gold);
+    glow(c, x, y, r * 1.45, [255, 242, 206], 0.42 * m.gold);
     additive(c, false);
-    crackle(c, L, seed, [255, 230, 140], "#FFFFF4", m.gold);
+    crackle(c, L, seed, [255, 240, 190], "#FFFFFF", m.gold);
   }
   if (m.red > 0.05 && m.over) crackle(c, L, seed, [255, 70, 110], "#FFE6EC", m.red);
 }
@@ -916,11 +923,19 @@ function key(c: Ctx, L: Rc2Layout, s: RcState, b: Rc2Rect & { key: number }, m: 
   const y = b.y + (held ? 2 : 0);
   const a = upper ? 1 : m.dim;
   c.save();
-  c.globalAlpha *= a;
+  const dead = m.over && !upper;
+  if (!dead) c.globalAlpha *= a;
   const face = held
     ? linear(c, 0, y, 0, y + b.h, [[0, "#0F4A58"], [1, "#0B2C38"]])
     : linear(c, 0, y, 0, y + b.h, [[0, "#1E3143"], [0.5, "#14222F"], [1, "#0D1823"]]);
-  steel(c, { x: b.x, y, w: b.w, h: b.h - 2 }, 7, face, 2);
+  steel(c, { x: b.x, y, w: b.w, h: b.h - 2 }, 7, dead ? linear(c, 0, y, 0, y + b.h, [[0, "#0D151D"], [1, "#04070B"]]) : face, 2);
+  if (dead) {
+    rrect(c, b.x + 4.5, y + 4.5, b.w - 9, b.h - 11, 4);
+    c.strokeStyle = "rgba(120,142,158,0.4)";
+    c.lineWidth = 0.9;
+    c.stroke();
+    c.globalAlpha *= a;
+  }
   if (held) {
     glow(c, b.x + b.w * 0.6, y + b.h / 2, 34, CYAN, 0.35);
     rrect(c, b.x + 1, y + 1, b.w - 2, b.h - 4, 6.4);
@@ -968,8 +983,11 @@ function alarmLamps(c: Ctx, L: Rc2Layout, s: RcState, y: number, m: Mood, blaze 
     // The run is over: one line through them all.
     const col = m.lamps === "red" ? RED : GOLD;
     const reach = Math.max(((n - 1) * 32) / 2 + 14, Math.min(146, L.W / 2 - 40));
-    glow(c, L.W / 2 - reach, y, 38, col, 0.7);
-    glow(c, L.W / 2 + reach, y, 38, col, 0.7);
+    const haze: Rgb = m.lamps === "red" ? RED : [255, 232, 180];
+    for (const side of [-1, 1]) {
+      glow(c, L.W / 2 + side * reach, y, 44, haze, 0.5);
+      glow(c, L.W / 2 + side * reach, y, 12, haze, 0.9);
+    }
     c.beginPath();
     c.moveTo(L.W / 2 - reach, y);
     c.lineTo(L.W / 2 + reach, y);
@@ -1090,7 +1108,8 @@ function sweeper(c: Ctx, L: Rc2Layout, s: RcState, m: Mood): void {
 
 /* ============================== The finishes ============================== */
 
-export type Reactor2End = "win" | "heat" | "time";
+/** There is no "out of time": reaching the buzzer is a win (Joe, 24 December). */
+export type Reactor2End = "win" | "heat";
 export const reactor2End = (s: Pick<RcState, "ended">): Reactor2End => (s.ended === 2 ? "heat" : "win");
 export const reactor2HoldMs = (s: Pick<RcState, "ended">): number => (!s.ended ? 0 : s.ended === 2 ? REACTOR_FINISH_LOSS_MS : REACTOR_FINISH_WIN_MS);
 
@@ -1106,7 +1125,7 @@ function crack(c: Ctx, x: number, y: number, reach: number, seed: number, k: num
   if (k <= 0) return;
   const paths: (readonly [number, number])[][] = [];
   for (let i = 0; i < arms; i++) {
-    const a = (i / arms) * TAU + (hash(seed, i) - 0.5) * 0.8;
+    const a = (i / arms) * TAU + 0.35 + (hash(seed, i) - 0.5) * 0.7;
     const far = reach * (0.55 + 0.45 * hash(seed, i + 20));
     const ex = x + Math.cos(a) * far * squash;
     const ey = y + Math.sin(a) * far;
@@ -1118,13 +1137,32 @@ function crack(c: Ctx, x: number, y: number, reach: number, seed: number, k: num
       paths.push(boltPath(p[0], p[1], p[0] + Math.cos(ba) * far * 0.42 * squash, p[1] + Math.sin(ba) * far * 0.42, far * 0.14, seed + i * 17 + u * 100, 5));
     }
   }
-  c.lineCap = "round";
+  c.lineCap = "butt";
   c.lineJoin = "miter";
-  for (const [colour, w] of [["rgba(255,72,104,0.95)", 5], ["#0A0408", 3.2]] as const)
+  // Straight black splinters thrown past the ends, all leaning the same way.
+  c.beginPath();
+  for (let i = 0; i < arms; i++) {
+    const a = (i / arms) * TAU + 0.35;
+    const from = reach * (0.86 + 0.2 * hash(seed, i + 50)) * k;
+    const long = reach * (0.2 + 0.18 * hash(seed, i + 60)) * k;
+    const lean = a + 0.5;
+    const px = x + Math.cos(a) * from * squash;
+    const py = y + Math.sin(a) * from;
+    c.moveTo(px, py);
+    c.lineTo(px + Math.cos(lean) * long, py + Math.sin(lean) * long);
+  }
+  c.strokeStyle = "#0A0408";
+  c.lineWidth = 2;
+  c.stroke();
+  for (const [colour, w] of [["rgba(255,60,96,0.95)", 4], ["#0A0408", 2.4]] as const)
     for (const p of paths) {
       trace(c, p, 0, k);
       c.strokeStyle = colour;
       c.lineWidth = w;
+      c.stroke();
+      // Thick at the heart.
+      trace(c, p, 0, k * 0.4);
+      c.lineWidth = w + 1.5;
       c.stroke();
     }
 }
@@ -1137,6 +1175,25 @@ function bolt(c: Ctx, x0: number, y0: number, x1: number, y1: number, reach: num
 
 const WHITE_GOLD = "#FFF8DC";
 
+/** A slim star: a tall blade, a long thin line across and four fine rays. */
+function spike(c: Ctx, x: number, y: number, across: number, down: number, core: string, a: number): void {
+  if (a <= 0.01) return;
+  glow(c, x, y, down * 0.36, [255, 252, 240], a);
+  flare(c, x, y, across, 3.2, 4, core, a);
+  flare(c, x, y, down * 0.19, down, down * 0.16, core, a);
+  const was = c.globalAlpha;
+  c.globalAlpha = was * a * 0.7;
+  c.strokeStyle = core;
+  c.lineWidth = 0.9;
+  c.beginPath();
+  for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+    c.moveTo(x, y);
+    c.lineTo(x + dx * down * 0.44, y + dy * down * 0.44);
+  }
+  c.stroke();
+  c.globalAlpha = was;
+}
+
 /** Held to the buzzer: the core lets go in gold, its charge runs down all three columns and lands along the alarms' line. */
 function finishWin(c: Ctx, L: Rc2Layout, s: RcState, p: number): void {
   const { core, turb } = L;
@@ -1144,15 +1201,15 @@ function finishWin(c: Ctx, L: Rc2Layout, s: RcState, p: number): void {
   const burst = pulse(p, 0.03, 0.1, 0.2, 0.42);
   if (burst > 0) {
     glow(c, core.x, core.y, core.r * 2.5, GOLD, 0.75 * burst);
-    flare(c, core.x, core.y, core.r * 1.9, core.r * 1.5, core.r * 0.3, WHITE_GOLD, burst * 0.8);
-    if (turb) bolt(c, core.x - core.r * 0.8, core.y, turb.x + turb.r * 0.2, turb.y, 14, beat, GOLD, WHITE_GOLD, 2.6, burst);
+    glow(c, core.x, core.y, core.r * 1.2, [255, 250, 226], burst * 0.8);
+    if (turb) bolt(c, core.x - core.r * 0.8, core.y, turb.x + turb.r * 0.2, turb.y, 20, beat, GOLD, WHITE_GOLD, 3.2, burst);
   }
   // A ring of charge leaves the core.
   const ring = span(p, 0.14, 0.46);
   if (ring > 0 && ring < 1) {
     trace(c, ringPath(core.x, core.y, core.r * lerp(1, 2.1, easeOut(ring)), 5, beat, 0, TAU, 9));
     c.closePath();
-    strokeLight(c, GOLD, WHITE_GOLD, 2.2, (1 - ring) * 0.95, 6);
+    strokeLight(c, GOLD, WHITE_GOLD, 1.5, (1 - ring) * 0.9, 3);
   }
   shards(c, core.x, core.y, 30, core.r * 2.6, span(p, 0.06, 0.44), 11, [WHITE_GOLD, "#FFD276", "#FFE9AE"], 1, 30);
   // Down the columns, Pressure first to go and last to land, then all three together.
@@ -1160,18 +1217,18 @@ function finishWin(c: Ctx, L: Rc2Layout, s: RcState, p: number): void {
     const b = L.cols[i]!;
     const x = b.x + b.w / 2;
     const strike = pulse(p, 0.16, 0.22, 0.32, 0.42);
-    bolt(c, core.x + (i - 1) * core.r * 0.4, core.y + core.r * 0.8, x, L.top + 8, 16, beat + i * 5, GOLD, WHITE_GOLD, 2.4, strike);
+    bolt(c, core.x + (i - 1) * core.r * 0.4, core.y + core.r * 0.8, x, L.top + 8, 20, beat + i * 5, GOLD, WHITE_GOLD, 3, strike);
     const go = span(p, 0.17 + (2 - i) * 0.018, 0.62 - i * 0.012);
     if (go <= 0) continue;
     const y = lerp(L.top - 2, L.foot + 2, easeInOut(go));
     const fade = 1 - span(p, 0.66, 0.78);
     const a = clamp01(go * 5) * fade;
     for (const side of [-1, 1]) {
-      const sx = x + side * 29;
+      const sx = x + side * 41;
       c.fillStyle = linear(c, 0, L.top, 0, y, [[0, rgba(GOLD, 0)], [1, rgba(GOLD, 0.6 * a)]]);
       c.fillRect(sx - 0.8, L.top, 1.6, Math.max(0, y - L.top));
       glow(c, sx, y, 24, GOLD, 0.7 * a);
-      flare(c, sx, y, 24, 19, 5, WHITE_GOLD, a);
+      spike(c, sx, y, 36, 29, "#FFFEF6", a);
     }
   }
   const hit = span(p, 0.58, 0.8);
@@ -1179,7 +1236,7 @@ function finishWin(c: Ctx, L: Rc2Layout, s: RcState, p: number): void {
   if (hit > 0 && hit < 1) {
     const a = 1 - easeIn(hit);
     glow(c, L.W / 2, y, 120, GOLD, 0.5 * a);
-    for (const side of [-1, 1]) flare(c, L.W / 2 + side * 75, y, 52, 46, 8, WHITE_GOLD, a);
+    for (const side of [-1, 1]) spike(c, L.W / 2 + side * 75, y, 62, 46, "#FFFFFF", a);
     shards(c, L.W / 2, y, 46, 118, hit, 23, [WHITE_GOLD, "#FFD276", "#FFC04E"], 1.15);
   }
 }
@@ -1195,71 +1252,37 @@ function finishHeat(c: Ctx, L: Rc2Layout, s: RcState, p: number): void {
   // The fire at the head of the column.
   glow(c, hx, hy, 76, RED, 0.7 * span(p, 0.02, 0.1));
   const first = pulse(p, 0.02, 0.08, 0.2, 0.36);
-  if (first > 0) flare(c, hx, hy, 60 * first, 74 * first, 9, "#FFE3EA", first * 0.9);
+  if (first > 0) spike(c, hx, hy, 70 * first, 62 * first, "#FFE3EA", first * 0.9);
   shards(c, hx, hy, 44, 150, span(p, 0.04, 0.46), 5, ["#FF3E62", "#FF8CA0", "#FFD9E0"], 1.2, 46);
   // It reaches the core, and stays.
   const arc = span(p, 0.08, 0.16);
-  if (arc > 0) bolt(c, hx + 8, hy + 2, core.x - core.r * 0.5, core.y + core.r * 0.5, 26, still, RED, "#FFE3EA", lerp(3.4, 1.8, span(p, 0.3, 0.6)), arc, arc);
+  if (arc > 0) bolt(c, hx + 8, hy + 2, core.x - core.r * 0.5, core.y + core.r * 0.5, 36, still, RED, "#FFE3EA", lerp(3.4, 1.8, span(p, 0.3, 0.6)), arc, arc);
+  // The core splits in one white bolt, top to bottom.
+  const split = pulse(p, 0.12, 0.18, 0.3, 0.42);
+  bolt(c, core.x + core.r * 0.3, core.y - core.r * 0.74, core.x - core.r * 0.26, core.y + core.r * 0.74, 22, 9, [255, 80, 120], "#FFFFFF", 4, split);
   // The core's own discharge.
   const ring = span(p, 0.26, 0.56);
   if (ring > 0 && ring < 1) {
     const a = 1 - easeIn(ring);
     trace(c, ringPath(core.x, core.y, core.r * lerp(0.9, 1.85, easeOut(ring)), 6, beat, 0, TAU, 9));
     c.closePath();
-    strokeLight(c, [255, 70, 140], "#FFD3E2", 2.4, a, 7);
-    flare(c, core.x, core.y, 22, core.r * 0.95, 9, "#FFFFFF", a);
+    strokeLight(c, [255, 60, 140], "#FF9CC4", 2.6, a, 8);
+    additive(c, true);
+    glow(c, core.x, core.y, core.r * 0.8, [255, 150, 190], a);
+    additive(c, false);
+    spike(c, core.x, core.y, core.r * 1.9, core.r * 0.95, "#FFFFFF", a);
     shards(c, core.x, core.y, 26, core.r * 2.3, ring, 31, ["#FF5C8C", "#FFC2D2"], 1);
   }
   // Down into Power and Pressure.
   const earth = pulse(p, 0.48, 0.54, 0.66, 0.78);
   for (const i of [1, 2]) {
     const col = L.cols[i]!;
-    const x = i === 1 ? col.x + col.w * 0.28 : col.x + col.w * (L.core.x > L.W * 0.6 ? 0.3 : 0.2);
-    bolt(c, core.x + (i === 1 ? -1 : 1) * core.r * 0.34, core.y + core.r * 0.8, x, (L.top + L.foot) / 2 + 20, 20, beat + i, RED, "#FFDCE4", 2.2, earth, span(p, 0.48, 0.56));
+    const x = i === 1 ? col.x + col.w * 0.28 : col.x + col.w * (L.core.x > L.W * 0.6 ? 0.3 : 0.02);
+    bolt(c, core.x + (i === 1 ? -1 : 1) * core.r * 0.34, core.y + core.r * 0.8, x, (L.top + L.foot) / 2 + 20, 36, beat + i, RED, "#FFDCE4", 2.2, earth, span(p, 0.48, 0.56));
   }
   // What is left: both split, black, with a hot edge.
   crack(c, hx + 2, hy + 4, Math.min(74, (L.foot - L.top) * 0.29), 41, easeOut(span(p, 0.16, 0.5)), 9, 0.95);
   crack(c, core.x, core.y, core.r * 1.12, 77, easeOut(span(p, 0.32, 0.62)), 9);
-}
-
-/** The buzzer with the output short: the turbine runs away from the demand and the core empties. */
-function finishTime(c: Ctx, L: Rc2Layout, s: RcState, p: number): void {
-  const { core } = L;
-  const T = L.turb ?? { x: core.x, y: core.y, r: core.r };
-  const beat = Math.floor(p * 45) + s.finishTick;
-  const turn = -Math.PI * 0.5 - easeInOut(p / 0.8) * Math.PI * 1.55;
-  const R = T.r * 1.09;
-  c.lineCap = "round";
-  c.beginPath();
-  c.arc(T.x, T.y, R, turn + 1.7, turn + 4.6);
-  strokeLight(c, CYAN, "#7DF2FF", 2, span(p, 0, 0.08), 5);
-  c.beginPath();
-  c.arc(T.x, T.y, R, turn - 0.75, turn + 0.75);
-  strokeLight(c, RED, "#FF7C96", 2.2, span(p, 0, 0.08), 5);
-  const spark = pulse(p, 0.26, 0.34, 0.44, 0.52);
-  bolt(c, T.x + T.r * 0.2, T.y, core.x - core.r * 0.9, core.y + 4, 9, beat, RED, "#FFE0E8", 2.6, L.turb ? spark : 0);
-  shards(c, T.x + T.r * 0.5, T.y, 26, T.r * 1.7, span(p, 0.3, 0.66), 9, ["#FF4C70", "#FFB4C4"], 0.9);
-  const wink = pulse(p, 0.46, 0.54, 0.6, 0.74);
-  if (wink > 0) {
-    glow(c, T.x, T.y, T.r * 0.8, RED, 0.6 * wink);
-    flare(c, T.x, T.y, T.r * 0.4, T.r * 0.72, 7, "#FFFFFF", wink);
-  }
-  const ring = span(p, 0.2, 0.62);
-  if (ring > 0 && ring < 1) {
-    trace(c, ringPath(core.x, core.y, core.r * lerp(0.74, 0.16, ring), 3, beat, 0, TAU, 6));
-    c.closePath();
-    strokeLight(c, CYAN, "#BDFBFF", 1.5, 1 - ring * 0.5, 4);
-  }
-  for (const i of [1, 2]) {
-    const x = L.cols[i]!.x + L.cols[i]!.w / 2;
-    const yv = gaugeY(L, s, i, s.v[i]!);
-    const fall = pulse(p, 0.24, 0.38, 0.5, 0.6);
-    bolt(c, x + 4, L.top, x, yv, 11, beat + i, CYAN, "#D6FDFF", 1.6, fall * 0.85, span(p, 0.22, 0.42));
-    const star = pulse(p, 0.52, 0.6, 0.64, 0.78);
-    const sy = lerp(L.top, yv, 0.45);
-    glow(c, x, sy, 46, CYAN, 0.6 * star);
-    flare(c, x, sy, 58, 40, 8, "#E4FEFF", star);
-  }
 }
 
 /* ============================== The frame ============================== */
@@ -1283,18 +1306,17 @@ export function drawReactor2(ctx: CanvasRenderingContext2D, s: RcState, size: Ca
   if (s.ended) {
     const now = roundEndNow("reactor");
     p = progress(c, s, reducedMotion() || Boolean(now?.still));
-    how = s.ended === 1 && now?.outcome.result === "loss" ? "time" : reactor2End(s);
+    how = reactor2End(s);
     const dim = lerp(1, 0.55, span(p, 0.02, 0.12));
     if (how === "win") m = { gold: span(p, 0.02, 0.08), red: 0, bars: 1, wild: 0.55 + 0.45 * pulse(p, 0.02, 0.12, 0.5, 0.8), over: true, dim, lamps: "gold" };
-    else if (how === "heat") m = { gold: 0, red: span(p, 0.08, 0.16), bars: 1, wild: 0, over: true, dim, lamps: "gold" };
-    else m = { gold: 0, red: 0, bars: 1 - easeInOut(span(p, 0.16, 0.6)), wild: 0.5 * pulse(p, 0.1, 0.18, 0.24, 0.34), over: true, dim, lamps: "gold" };
+    else m = { gold: 0, red: span(p, 0.08, 0.16), bars: 1, wild: 0, over: true, dim, lamps: "gold" };
   }
   pipes(c, L, m);
   reserve(c, L, s, m);
   drum(c, L, s, m, low);
-  // The blades turn with the turbine's speed; a held picture keeps the last angle, a time-out spins them down.
+  // The blades turn with the turbine's speed; a held picture keeps the last angle.
   const speed = 0.4 + s.v[RC_TURB]! / RC_FULL;
-  turbine(c, L, s, m, s.tick * 0.05 * speed + (how ? easeOut(p) * (how === "time" ? 5 : 3) : 0), how === "time" ? lerp(dialAt(s.v[RC_TURB]!), -Math.PI / 2, easeInOut(span(p, 0.1, 0.5))) : null);
+  turbine(c, L, s, m, s.tick * 0.05 * speed + (how ? easeOut(p) * 3 : 0));
   peaks(c, L, s, m);
   for (let gi = 0; gi < 3; gi++) column(c, L, s, gi, m, low);
   plates(c, L, s, m, how === "win" ? true : doubling);
@@ -1303,6 +1325,5 @@ export function drawReactor2(ctx: CanvasRenderingContext2D, s: RcState, size: Ca
   sweeper(c, L, s, m);
   if (how === "win") finishWin(c, L, s, p);
   else if (how === "heat") finishHeat(c, L, s, p);
-  else if (how === "time") finishTime(c, L, s, p);
   c.restore();
 }
