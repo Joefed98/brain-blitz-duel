@@ -115,15 +115,22 @@ const PLANS: Record<string, Plan> = {
   rally: {
     // rallyRev 16 (the Retro redesign, 18 Dec 2026): placed returns, so the corners and pads, the gold targets and the
     // best streak (three numbers: the corners and pink pads are one row); every earlier stamp keeps its gold returns and spin shots.
+    // rallyRev 17 (setups and finishes): what it scores, the finishes, the setups and the gold returns.
     trackers: [
-      { kind: "good", count: (s) => (s.place ? num(s.corners) + num(s.targetHits) : num(s.targetHits) + bits(num(s.bonusHit))) },
-      { kind: "gold", count: (s) => (s.place ? bits(num(s.bonusHit)) : num(s.goldHits)) },
+      { kind: "good", count: (s) => (s.atk ? num(s.atk.setups) : s.place ? num(s.corners) + num(s.targetHits) : num(s.targetHits) + bits(num(s.bonusHit))) },
+      { kind: "gold", count: (s) => (s.atk ? num(s.atk.standards) + num(s.atk.difficults) : s.place ? bits(num(s.bonusHit)) : num(s.goldHits)) },
       { kind: "miss", count: (s) => (s.lives !== undefined ? -num(s.lives) : s.dead ? 1 : 0) },
     ],
     legend: { gold: "gold return", good: "pad or target", miss: "missed ball" },
-    legendFor: (s) => (s.place ? { gold: "gold target", good: "corner or pad", miss: "missed ball" } : null),
+    legendFor: (s) => (s.atk ? { gold: "finish", good: "setup", miss: "missed ball" } : s.place ? { gold: "gold target", good: "corner or pad", miss: "missed ball" } : null),
     stats: (s) =>
-      s.place
+      s.atk
+        ? [
+            { label: "Finishes", value: `${num(s.atk.standards) + num(s.atk.difficults)}` },
+            { label: "Setups", value: `${num(s.atk.setups)}` },
+            { label: "Gold returns", value: `${num(s.goldHits)}` },
+          ]
+        : s.place
         ? [
             { label: "Corners and pads", value: `${num(s.corners) + num(s.targetHits)}` },
             { label: "Gold targets", value: `${bits(num(s.bonusHit))}` },

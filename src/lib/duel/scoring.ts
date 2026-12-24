@@ -1,6 +1,7 @@
 import { WORDSMITH_REV_STAR } from "./wordStar";
 import { outcomeOf, placesOf, type Outcome, type RankRow } from "./ranking";
-import { survivalRank } from "./roundRank";
+import { placeFactOf, type PlaceFact } from "./placeRule";
+import { roundAhead, survivalRank } from "./roundRank";
 import { roundPlacings, type RoundPlacing, type ScoringMode } from "./scoringMode";
 import { speedBonusCurve } from "./speedPar";
 import { bandCurve, bandOpen } from "../arcade/scoreBands";
@@ -375,10 +376,14 @@ export function duelPlacings(
 export function roundBreakdown(results: RoundResultRow[], mySlot: number, opponentSlot: number, rounds = TOTAL_ROUNDS) {
   return Array.from({ length: rounds }, (_, i) => {
     const round = i + 1;
+    const [mine, theirs] = [resultFor(results, mySlot, round), resultFor(results, opponentSlot, round)];
+    const [a, b] = [mine, theirs].map((row) => ({ score: row?.score ?? 0, place: placeFactOf(row?.extra) }));
     return {
       round,
-      mine: resultFor(results, mySlot, round)?.score ?? 0,
-      theirs: resultFor(results, opponentSlot, round)?.score ?? 0,
+      mine: a!.score,
+      theirs: b!.score,
+      // Rooms dealt with the placing rule (placeRule.ts): who took the round, which a level score alone can't say.
+      ...(a!.place || b!.place ? { lead: Math.sign(roundAhead([a!, b!])(a!, b!)) } : {}),
     };
   });
 }
@@ -407,6 +412,8 @@ export interface Standing {
   roundCorrect: boolean | null;
   /** Ticks survived in that round, only where survival places it (The Storm; roundRank.ts). */
   roundSurvived?: number;
+  /** That round's placing fact, only in rooms dealt with the placing rule (placeRule.ts). */
+  roundFact?: PlaceFact;
   answerMs: number;
   position: number;
   /** Where they stood after the previous round, or null for round one. */
@@ -434,7 +441,7 @@ export function roundPlacingsOf(
 ): Map<number, RoundPlacing> {
   const scores = players.map((p) => {
     const row = resultFor([...results], p.slot, round);
-    return { slot: p.slot, score: row?.score ?? 0, survived: survivalRank(row) };
+    return { slot: p.slot, score: row?.score ?? 0, survived: survivalRank(row), place: placeFactOf(row?.extra) };
   });
   return new Map(roundPlacings(scores).map((r) => [r.slot, r]));
 }
@@ -532,6 +539,7 @@ export function standings(
         roundScore: row?.score ?? 0,
         roundCorrect: row ? row.is_correct : null,
         ...(survivalRank(row) !== undefined ? { roundSurvived: survivalRank(row)! } : {}),
+        ...(placeFactOf(row?.extra) ? { roundFact: placeFactOf(row?.extra)! } : {}),
         answerMs: answerMsThrough(results, p.player_slot, throughRound, tie),
         position: positions.get(p.player_slot) ?? inRoom.length,
         ...(knockout && (knockout.get(p.player_slot) ?? Infinity) <= throughRound ? { outRound: knockout.get(p.player_slot)! } : {}),

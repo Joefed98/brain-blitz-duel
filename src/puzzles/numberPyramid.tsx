@@ -20,6 +20,8 @@ import {
   type NpSeam,
 } from "@/lib/duel/numberPyramid";
 import { pyramidPairsDealt, replayPyramidPairs } from "@/lib/duel/pyramidPairs";
+import { PyramidBox } from "@/components/puzzles/number/pyramidLook";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { PyramidPairsReveal, PyramidPairsStage } from "./pyramidPairs";
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
@@ -834,4 +836,5 @@ export const numberPyramidPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3800, loss: 3500 }, Box: PyramidBox }),
 };

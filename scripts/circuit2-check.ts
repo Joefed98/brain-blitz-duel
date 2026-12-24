@@ -194,7 +194,7 @@ function idle(s: CtState, n: number): CtState {
   const run = pacedRun(CIRCUIT_DEALS.normal[0]!);
   const art = circuitArtGame(undefined, "normal", CIRCUIT_REV_WIRE);
   art.draw(ctx as unknown as CanvasRenderingContext2D, s, { width: 375, height: 600 } as never);
-  ok(words.some((w) => /OVERDRIVE/.test(w)), "picture: the strip under the board still says OVERDRIVE");
+  ok(words.some((w) => /^Overdrive\s+\d\.\d×$/.test(w)), "picture: the box under the board says Overdrive and its multiplier");
   const trace = circuitTraceOf(run.result.state.seed, run.raw, "normal", CIRCUIT_REV_WIRE);
   ok(trace.result.score === 200 && trace.steps.some((x) => x.od) && trace.steps.filter((x) => x.fresh).length === run.result.fresh && trace.steps.filter((x) => x.fresh && x.od).length === run.result.odFresh, "reveal: the trace keeps every fresh tile and which were boosted");
   const pic = createCanvas(CT_RUN_W, CT_RUN_H);

@@ -1058,7 +1058,9 @@ class HomerunView implements ThreeView<HomerunState> {
 export const threeView: ThreeViewModule<HomerunState> = {
   supports: (s) => (s.rev ?? 0) >= HOMERUN_REV_7 && !!s.inn,
   preload: () => Promise.resolve(),
-  async create(canvas, _state, onLost) {
+  async create(canvas, state, onLost) {
+    // homerunRev 9 plays in the signed night park (December 2026); older rounds keep the park they were played in.
+    if (state.inn && HR_LEVEL_SETTINGS[state.inn.level].v9) return (await import("./homerun3dPark")).createHomerunPark(canvas, onLost);
     const host = createHost(canvas, onLost);
     if (!host) return null;
     try {

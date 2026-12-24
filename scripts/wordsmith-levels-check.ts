@@ -29,9 +29,11 @@ import { measureOpen } from "./word-human-tune"; // Changed with Joe's approval,
 import { NUCLEUS_PLAY } from "../src/lib/duel/wordPlay/nucleus";
 import { MAX_ROUND_CLOCK_MS, Tally, aboutLineOk, dealLevel, kitScore, mean, seedsFrom } from "./word-levels-lib";
 import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
 
 // The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
 pinPreWordPlay(true);
+pinPreWordRedesign(true); // the Word redesign (14 Dec 2026) deals one stamp later still
 
 const t = new Tally();
 const TYPE = "wordsmith" as const;

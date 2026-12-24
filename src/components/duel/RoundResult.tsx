@@ -15,7 +15,8 @@ import {
   type RoundVerdict,
 } from "@/lib/duel/resultPresentation";
 
-import { survivalAhead, survivalRound } from "@/lib/duel/roundRank";
+import type { PlaceFact } from "@/lib/duel/placeRule";
+import { placedOffScore, rankKeyOf, roundAhead } from "@/lib/duel/roundRank";
 import { AnimatedScore } from "./AnimatedScore";
 import { RoundTierWord, TierBolts } from "@/components/results/RoundScoreCell";
 import { roundMargins } from "@/lib/results/margins";
@@ -72,6 +73,9 @@ interface RoundResultProps {
   myTime: string;
   opponentRoundScore: number;
   opponentRoundSurvived?: number | undefined;
+  /** The round's placing facts, only in rooms dealt with the placing rule (placeRule.ts). */
+  myRoundFact?: PlaceFact | undefined;
+  opponentRoundFact?: PlaceFact | undefined;
   opponentVerdict: RoundVerdict;
   opponentSummary: string;
   opponentTime: string;
@@ -95,6 +99,8 @@ export function RoundResult({
   opponentLook,
   myRoundScore,
   myRoundSurvived,
+  myRoundFact,
+  opponentRoundFact,
   myVerdict,
   mySummary,
   myTime,
@@ -110,11 +116,13 @@ export function RoundResult({
   gameType,
 }: RoundResultProps) {
   const enter = useMomentEnter("rise");
-  // The Storm: the longer survival takes the round, then the score (roundRank.ts); every other game, the score.
-  const survival = survivalRound([{ survived: myRoundSurvived }, { survived: opponentRoundSurvived }]);
-  const lead = survival
-    ? survivalAhead({ survived: myRoundSurvived, score: myRoundScore }, { survived: opponentRoundSurvived, score: opponentRoundScore })
-    : myRoundScore - opponentRoundScore;
+  // Who took it (roundRank.ts): the score; The Storm, the longer survival first; rooms dealt with the placing rule, that.
+  const pair = [
+    { slot: 0, roundScore: myRoundScore, roundSurvived: myRoundSurvived, roundFact: myRoundFact },
+    { slot: 1, roundScore: opponentRoundScore, roundSurvived: opponentRoundSurvived, roundFact: opponentRoundFact },
+  ];
+  const [mineKey, theirKey] = pair.map(rankKeyOf);
+  const lead = roundAhead([mineKey!, theirKey!])(mineKey!, theirKey!);
   const iWon = lead > 0;
   const theyWon = lead < 0;
   const cued = useRef(false);
@@ -123,7 +131,7 @@ export function RoundResult({
     { slot: 0, name: myName, score: myRoundScore },
     { slot: 1, name: opponentName, score: opponentRoundScore },
   ].sort((a, b) => b.score - a.score);
-  const margins = finalRound || survival ? new Map<number, string>() : roundMargins(marginRows, 0);
+  const margins = finalRound || placedOffScore(pair) ? new Map<number, string>() : roundMargins(marginRows, 0);
 
   // Winner: round-won cue then "round taken"; everyone else: the screen's own sting
   // (shared.roundResults), then "round lost" (two-player loser) or "tie". Never both stings.

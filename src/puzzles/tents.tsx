@@ -1,8 +1,6 @@
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
-
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useStageState } from "@/lib/duel/stageState";
 import {
   countTentSolutions,
@@ -25,64 +23,14 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
 import { useGameKeys } from "@/lib/desktop";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
-import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { prefersReducedMotion } from "@/lib/motion";
-import "@/polish-logic/tents-redesign.css";
-import { HudPills } from "@/components/puzzles/HudPills";
-import "@/polish-layout/polish-nov3-logic.css";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { LookActions, LookButton, LookStage, useLookEnd } from "./logicC/LookStage";
+import { TentsBox } from "./logicC/TentsBox";
+import { campWalk, type CampWalk } from "./logicC/campPaths";
+import "@/polish-logic/tents-dec24.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
-
-/** Clean flat trees; pine or round is picked from the cell position (cosmetic only). */
-export function TreeIcon({ cell }: { cell: number }) {
-  const pine = ((cell * 7 + (cell >> 3)) % 3) !== 0;
-  return (
-    <svg viewBox="0 0 20 20" className="h-[70%] w-[70%]" aria-hidden="true">
-      <ellipse cx="10" cy="18.4" rx="5" ry="1.2" fill="var(--guest-ink)" opacity="0.45" />
-      <rect x="8.8" y="13.6" width="2.4" height="4.8" rx="0.8" fill="var(--trunk)" />
-      {pine ? (
-        <>
-          <path d="M10 1.6 16 9.2h-2.6L17.2 14H2.8l3.8-4.8H4z" fill="var(--pine)" />
-          <path d="M10 1.6 4 9.2h2.6L2.8 14H10z" fill="var(--pine-dark)" />
-        </>
-      ) : (
-        <>
-          <circle cx="10" cy="8.4" r="6.2" fill="var(--leaf)" />
-          <path d="M10 2.2a6.2 6.2 0 0 0 0 12.4z" fill="var(--pine)" />
-        </>
-      )}
-    </svg>
-  );
-}
-
-/** Striped canvas tent in gold (or the reveal colour), with a lantern at the door. */
-export function TentIcon({ colour = "var(--primary)" }: { colour?: string | undefined }) {
-  return (
-    <svg viewBox="0 0 20 20" className="logic-tent h-[74%] w-[74%]" aria-hidden="true">
-      <ellipse cx="10" cy="17.6" rx="8" ry="1.2" fill="var(--guest-ink)" opacity="0.45" />
-      <polygon points="10,2.6 18.4,17 1.6,17" fill={colour} />
-      {/* Canvas stripes, darker panels between lighter ones. */}
-      <path d="M10 2.6 5.6 17h-1.8ZM10 2.6 14.4 17h1.8Z" fill="var(--guest-ink)" opacity="0.18" />
-      <path d="M10 2.6 1.6 17h1.4Z" fill="#FFFFFF" opacity="0.3" />
-      <path d="M10 2.6 7.2 17M10 2.6 12.8 17" stroke="var(--guest-ink)" strokeOpacity="0.28" strokeWidth="1.1" />
-      <polygon points="10,8.4 12.4,17 7.6,17" fill="var(--guest-ink)" opacity="0.72" />
-      <circle className="logic-lantern" cx="10" cy="14.6" r="1.4" fill="#FFD66B" />
-      <path d="M1.2 17.2h17.6" stroke="var(--guest-ink)" strokeOpacity="0.45" strokeWidth="0.8" />
-      <path d="M10 2.6V1" stroke="var(--sign-ink)" strokeWidth="0.9" strokeLinecap="round" />
-      <path d="M10 1.1 12.2 1.8 10 2.4Z" fill="#E5533D" />
-    </svg>
-  );
-}
-
-/** A small grass tuft for cells marked "no tent". */
-function TuftIcon() {
-  return (
-    <svg viewBox="0 0 20 20" className="h-[36%] w-[36%]" aria-hidden="true">
-      <path d="M4 16c1-4 2-6 3-8M8 16c0-5 1-8 2-11M12 16c0-4 0-6-1-9M15 16c-1-3-1-5 1-7" fill="none" stroke="var(--tuft)" strokeWidth="1.7" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 type Mark = 0 | 1 | 2;
 
@@ -119,83 +67,95 @@ export function tentTreePairs(tents: readonly number[], trees: ReadonlySet<numbe
   return treeOf;
 }
 
+/** The finishes' lengths (docs/build-dec-2026/README.md): the light's walk to every tent, and the gate shutting at dusk. */
+export const TENTS_WIN_MS = 4_000;
+export const TENTS_LOSS_MS = 3_500;
+
 /*
- * The campsite (the Logic redesign, Joe, 14 Dec 2026; the logic gallery's round 2, signed off in round 3; display only).
- * A mown, striped field; pines for the trees; canvas tents with guy lines; wooden signposts for the counts, gold when
- * met ("?" where a count is hidden). The grass mark is a mown patch with a tuft. Every piece is an SVG drawn inside its
- * own square (viewBox 0 0 100 100, one square), so no hit area moves; the colours are the board's own art, set as
- * --camp-* variables in src/polish-logic/tents-redesign.css.
+ * The campsite (signed 24 Dec 2026; display only): a grass field in a timber frame at dusk, pines and round trees, canvas
+ * tents whose lanterns light their door and the grass before it, wooden plaques for the counts (dull gold once met, "?"
+ * where a count is hidden), hedges and gates on the field's edges. The art is src/assets/looks-dec24/camp-*.svg, drawn
+ * for a square and placed by src/polish-logic/tents-dec24.css; no hit area moves.
  */
 
-/** A pine: three tiers, lit from the left, with its trunk and a shadow on the grass. */
-function Pine() {
-  return (
-    <svg viewBox="0 0 100 100" className="logic2-piece logic2-tree camp-piece" aria-hidden="true">
-      <ellipse cx="56" cy="86" rx="30" ry="8" fill="var(--camp-shade)" />
-      <rect x="45" y="68" width="10" height="18" fill="var(--camp-trunk)" />
-      <path d="M50 36 84 74H16Z" fill="var(--camp-pine-1)" />
-      <path d="M50 22 77 54H23Z" fill="var(--camp-pine-2)" />
-      <path d="M50 8 69 36H31Z" fill="var(--camp-pine-3)" />
-      <path d="M50 8 31 36H50ZM50 22 23 54H50ZM50 36 16 74H50Z" fill="var(--camp-pine-lit)" opacity="0.55" />
-    </svg>
-  );
+/** A tree, pine or round by its square (cosmetic only). */
+function Tree({ cell }: { cell: number }) {
+  return <span aria-hidden="true" className="camp-art camp-tree" data-round={cell % 2 === 0 ? "" : undefined} />;
 }
 
-/** A canvas tent with guy lines and pegs; its door is the lantern, lit on the win (and in a solved reveal). */
+/** A canvas tent; its light is a layer of its own (out while the tent has no way to a gate). */
 function Tent({ ghost = false }: { ghost?: boolean }) {
   if (ghost)
     return (
-      <svg viewBox="0 0 100 100" className="logic2-piece logic2-tent logic2-ghost camp-piece camp-ghost" aria-hidden="true">
-        <path d="M14 80 50 20 86 80Z" fill="var(--camp-ghost)" stroke="var(--jz-loss)" strokeWidth="5" strokeDasharray="12 9" strokeLinejoin="round" />
+      <svg viewBox="0 0 100 100" className="camp-ghost" aria-hidden="true">
+        <path d="M50 8 14 46V80H86V46Z" />
       </svg>
     );
   return (
-    <svg viewBox="0 0 100 100" className="logic-tent logic2-piece logic2-tent camp-piece" aria-hidden="true">
-      <g className="camp-glow">
-        <circle cx="50" cy="66" r="48" fill="var(--camp-lamp)" opacity="0.22" />
-        <circle cx="50" cy="66" r="48" fill="none" stroke="var(--camp-lamp)" strokeWidth="3.5" opacity="0.7" />
-      </g>
-      <path d="M50 20 4 86M50 20 96 86" stroke="var(--camp-rope)" strokeWidth="2.4" opacity="0.8" />
-      <rect x="2" y="84" width="4" height="5" fill="var(--camp-trunk)" />
-      <rect x="94" y="84" width="4" height="5" fill="var(--camp-trunk)" />
-      <ellipse cx="50" cy="81" rx="40" ry="7" fill="var(--camp-shade)" />
-      <path d="M14 80 50 20 86 80Z" fill="var(--camp-canvas)" />
-      <path d="M14 80 50 20 50 80Z" fill="var(--camp-canvas-lit)" />
-      <path className="camp-door" d="M38 80 50 46 62 80Z" />
-      <path d="M50 14V21" stroke="var(--camp-trunk)" strokeWidth="4.5" />
-    </svg>
+    <span aria-hidden="true" className="camp-tent">
+      <i className="camp-art camp-cloth" />
+      <i className="camp-art camp-light" />
+      <i className="camp-art camp-full" />
+      <i className="camp-star" />
+    </span>
   );
 }
 
-/** The "no tent here" mark: a mown patch with a tuft. */
+/** The "no tent here" mark: a small tuft. */
 function GrassMark() {
   return (
-    <svg viewBox="0 0 100 100" className="logic2-piece logic2-tuft camp-piece" aria-hidden="true">
-      <ellipse cx="50" cy="60" rx="30" ry="18" fill="var(--camp-mown)" opacity="0.55" />
-      <path
-        d="M38 66Q36 48 30 38M50 66Q50 44 52 30M62 66Q64 50 71 40"
-        stroke="var(--camp-tuft)"
-        strokeWidth="6"
-        strokeLinecap="round"
-        fill="none"
-      />
+    <svg viewBox="0 0 100 100" className="camp-tuft" aria-hidden="true">
+      <path d="M39 64Q37 50 31 41M50 64Q50 46 52 34M61 64Q63 51 69 42" />
     </svg>
   );
 }
 
-/** The board's own finish (useBoardFinish): the win's dusk and lanterns, the loss's rings and missing-tent outlines. */
+/** The board's own finish: the light walking to every tent, or the gate shutting on the ones still to pitch. */
 export interface CampFinish {
   kind: "win" | "loss";
-  reduced: boolean;
-  /** Loss: the deal's tents the player hadn't pitched (outlined). */
+  /** Loss: the deal's tents the player hadn't pitched. */
   missing?: ReadonlySet<number>;
-  /** Loss: the player's tents that aren't in the deal's layout (ringed). */
+  /** Loss: the player's tents that aren't in the deal's layout (their light goes out). */
   wrong?: ReadonlySet<number>;
+  walk?: CampWalk;
 }
 
-/** When each tent's lantern lights on the win (ms after the finish starts): after the dusk, one after another. */
+/** ms from the gate to the farthest tent, and when a tent's light catches on the win. */
+const WALK_FROM_MS = 260;
+const stepMs = (walk: CampWalk | undefined) => (walk?.far ? Math.min(240, 2_250 / walk.far) : 0);
 export function lanternAt(index: number, tents: number): number {
-  return Math.round(350 + (tents > 1 ? index * Math.min(70, 460 / (tents - 1)) : 0));
+  return Math.round(350 + (tents > 1 ? index * Math.min(190, 2_000 / (tents - 1)) : 0));
+}
+
+/** The lit ways over the field: gold on the win, dashed and short-lived on the loss. */
+function Ways({ walk, size, height, kind }: { walk: CampWalk; size: number; height: number; kind: "win" | "loss" }) {
+  const step = stepMs(walk);
+  const runs = (className: string) =>
+    walk.runs.map((run, i) => (
+      <path key={i} d={run.d} pathLength={kind === "win" ? 1 : undefined} className={className} style={{ "--at": `${Math.round(WALK_FROM_MS + run.from * step)}ms`, "--for": `${Math.round(run.steps * step)}ms` } as CSSProperties} />
+    ));
+  return (
+    <svg className="camp-ways" data-kind={kind} viewBox={`0 0 ${size} ${height}`} preserveAspectRatio="none" aria-hidden="true">
+      {kind === "win" ? (
+        <>
+          {runs("camp-way camp-way-wide")}
+          {runs("camp-way camp-way-glow")}
+          {runs("camp-way camp-way-rim")}
+          {runs("camp-way camp-way-core")}
+          {walk.runs.map((run, i) => (
+            <path
+              key={i}
+              d="M0-.36L.05-.05 .3 0 .05 .05 0 .36-.05 .05-.3 0-.05-.05Z"
+              className="camp-head"
+              style={{ offsetPath: `path("${run.d}")`, "--at": `${Math.round(WALK_FROM_MS + run.from * step)}ms`, "--for": `${Math.round(run.steps * step)}ms` } as CSSProperties}
+            />
+          ))}
+        </>
+      ) : (
+        runs("camp-way camp-way-dash")
+      )}
+    </svg>
+  );
 }
 
 export function Board({
@@ -207,10 +167,7 @@ export function Board({
   marks,
   tentColour,
   onTap,
-  flash,
   countSize = 18,
-  gap = 2,
-  pitched,
   dimDone = true,
   lit = false,
   wrongTents,
@@ -230,11 +187,7 @@ export function Board({
   marks: readonly Mark[];
   tentColour?: ((cell: number) => string) | undefined;
   onTap?: ((cell: number) => void) | undefined;
-  flash?: number | null;
   countSize?: number;
-  gap?: number;
-  /** The cell where a tent was just pitched (it pops up). */
-  pitched?: number | null;
   /** Live play turns a sign gold once its line is complete; the reveal keeps every sign wooden. */
   dimDone?: boolean;
   /** The solve: lanterns light in every tent. */
@@ -243,7 +196,7 @@ export function Board({
   wrongTents?: ReadonlySet<number> | undefined;
   /** Reveal: the solution's tents the player didn't pitch (a dashed outline). */
   missedTents?: ReadonlySet<number> | undefined;
-  /** Live play: the board's own win or loss, held until the screen goes. */
+  /** Live play: the board's own win or loss, held until the screen goes (`still`: its last frame, nothing moving). */
   finish?: CampFinish | null;
   /** tentsRev 1: the gates and hedges; each tent's lantern then shows whether it has a way to a gate. */
   gates?: TentsPuzzleData["gates"];
@@ -270,39 +223,51 @@ export function Board({
   const wrong = finish?.wrong ?? wrongTents;
   const missed = finish?.missing ?? missedTents;
   const lanterns = lit || finish?.kind === "win";
+  const step = stepMs(finish?.walk);
+  /** When the light reaches a tent on the win: its walk from the gate, or one after another on a field with no gate. */
+  const litAt = (cell: number, index: number) => {
+    const steps = finish?.walk?.reach.get(cell);
+    return steps ? Math.round(WALK_FROM_MS + steps * step) : lanternAt(index, tents.length);
+  };
   const camp = { size, height, trees, rowCounts, colCounts, gates, hedges };
   const reached = gates?.length ? tentsLit(camp, tents) : null;
   const ground = gates?.length && showGround ? tentsOpenGround(camp, tents) : null;
-  // The signposts' size follows the sign column (today's countSize): 26 px tall and 17 px figures at most, 11 px least.
-  const signH = Math.round(Math.max(14, Math.min(26, countSize * 0.86)));
-  const signFont = Math.round(Math.max(11, Math.min(17, countSize * 0.6)));
+  // The plaques follow the sign column: 26 x 22 px with 18 px figures in play, 11 px figures at least.
+  const signH = Math.round(Math.max(13, Math.min(22, countSize * 0.72)));
+  const signFont = Math.round(Math.max(11, Math.min(18, countSize * 0.6)));
   const field = { gridColumn: "2 / -1", gridRow: `2 / ${height + 2}` };
   return (
     <div
-      className="logic-camp logic2-camp grid w-full"
+      className="camp-board"
       data-logic2="tents"
       data-camp=""
+      data-small={countSize < 26 ? "" : undefined}
       data-camp-finish={finish?.kind}
-      data-camp-reduced={finish?.reduced ? "" : undefined}
       data-camp-lit={lanterns ? "" : undefined}
       style={
         {
           gridTemplateColumns: `${countSize}px repeat(${size}, minmax(0, 1fr))`,
-          gap,
           "--camp-sign-h": `${signH}px`,
           "--camp-sign-font": `${signFont}px`,
+          "--camp-cols": size,
+          "--camp-rows": height,
         } as CSSProperties
       }
     >
-      {/* The field's earth edge and mown lines (behind the squares), and the win's dusk over it (above the trees and grass,
-          under the tents). Placed by grid lines, positioned out of the flow, so no square moves. */}
+      {/* The field in its timber frame (behind the squares) and the loss's dusk over it (under the tents). Placed by grid
+          lines, positioned out of the flow, so no square moves. */}
       <span aria-hidden="true" className="camp-field" style={field} />
       <span aria-hidden="true" className="camp-dusk" style={field} />
+      {finish?.walk?.runs.length ? (
+        <span aria-hidden="true" className="camp-over" style={field}>
+          <Ways walk={finish.walk} size={size} height={height} kind={finish.kind} />
+        </span>
+      ) : null}
       <span />
       {colCounts.map((count, c) => (
         <span
           key={`c${c}`}
-          className="camp-sign logic-sign logic2-sign"
+          className="camp-plaque"
           data-sign={`c${c}`}
           data-sign-col=""
           data-hidden={count < 0 ? "" : undefined}
@@ -314,7 +279,7 @@ export function Board({
       {Array.from({ length: height }, (_, r) => [
         <span
           key={`r${r}`}
-          className="camp-sign logic-sign logic2-sign"
+          className="camp-plaque"
           data-sign={`r${r}`}
           data-sign-row=""
           data-hidden={(rowCounts[r] ?? -1) < 0 ? "" : undefined}
@@ -337,13 +302,13 @@ export function Board({
               style={
                 {
                   "--logic-i": tentIndex,
-                  ...(lanterns && mark === 1 ? { "--camp-lantern-at": `${lanternAt(tentIndex, tents.length)}ms` } : {}),
+                  ...(lanterns && mark === 1 ? { "--at": finish ? `${litAt(cell, tentIndex)}ms` : "0ms" } : {}),
                 } as CSSProperties
               }
-              className={`flex aspect-square items-center justify-center rounded-md camp-cell logic-camp-cell logic2-cell ${flash === cell ? "animate-shake" : ""} ${pitched === cell && mark === 1 ? "logic-tent-pitch" : ""}`}
+              className="camp-square"
               data-tent-cell={cell}
-              data-stripe={r % 2 ? "b" : "a"}
               data-lantern={reached && mark === 1 ? (reached.has(cell) ? "lit" : "dark") : undefined}
+              data-cut={cutOff?.has(cell) && mark === 1 && !reached?.has(cell) ? "" : undefined}
               data-ground={ground?.has(cell) ? "" : undefined}
               data-lonely={lonely.has(cell) ? "" : undefined}
               data-touching={touching.has(cell) ? "" : undefined}
@@ -368,9 +333,8 @@ export function Board({
               }
             >
               {pairDir.has(cell) ? <span aria-hidden="true" className="logic2-pair-line" style={{ "--logic2-pair": `${pairDir.get(cell)}deg` } as CSSProperties} /> : null}
-              {tree ? <Pine /> : mark === 1 ? <Tent /> : ghost ? <Tent ghost /> : mark === 2 ? <GrassMark /> : null}
-              {reached && mark === 1 ? <CampLantern lit={reached.has(cell)} flash={cutOff?.has(cell) ?? false} /> : null}
-              {ground?.has(cell) ? <span aria-hidden="true" style={{ position: "absolute", inset: "36%", borderRadius: "50%", background: "var(--camp-lamp)", opacity: 0.6 }} /> : null}
+              {tree ? <Tree cell={cell} /> : mark === 1 ? <Tent /> : ghost ? <Tent ghost /> : mark === 2 ? <GrassMark /> : null}
+              {ground?.has(cell) ? <span aria-hidden="true" className="camp-reached" /> : null}
               {gates?.filter((g) => g.cell === cell).map((g) => <CampEdge key={g.side} side={g.side} kind="gate" />)}
               {hedges?.filter(([a]) => a === cell).map(([a, b]) => <CampEdge key={b} side={b === a + 1 ? "e" : "s"} kind="hedge" />)}
             </button>
@@ -381,29 +345,32 @@ export function Board({
   );
 }
 
-/** tentsRev 1: a tent's lantern, lit while the tent has a way to a gate (a brief flash when a tap shuts it in). */
-function CampLantern({ lit, flash }: { lit: boolean; flash: boolean }) {
+/** tentsRev 1: a gate (two posts with lamps, its two leaves closed) or a hedge, on one side of its square. */
+function CampEdge({ side, kind }: { side: "n" | "e" | "s" | "w"; kind: "gate" | "hedge" }) {
+  if (kind === "hedge") return <span role="img" aria-label="Hedge" data-camp-edge="hedge" data-side={side} className="camp-hedge" />;
   return (
-    <span aria-hidden="true" className={flash && !lit ? "animate-pulse" : undefined} style={{ position: "absolute", right: "6%", top: "6%", width: "26%", height: "26%", pointerEvents: "none" }}>
-      <svg viewBox="0 0 20 20" width="100%" height="100%">
-        <circle cx="10" cy="10" r="7" fill={lit || flash ? "var(--camp-lamp)" : "var(--camp-trunk)"} stroke="var(--camp-trunk)" strokeWidth="3" />
+    <span role="img" aria-label="Gate" data-camp-edge="gate" data-side={side} className="camp-gate">
+      <i className="camp-burst" />
+      <svg viewBox="0 0 48 34" aria-hidden="true">
+        <g className="camp-leaf" data-leaf="l">
+          <path className="camp-rail" d="M5 11 24 13M5 23.5 24 25.5" />
+          <path className="camp-brace" d="M5 23 24 13" />
+        </g>
+        <g className="camp-leaf" data-leaf="r">
+          <path className="camp-rail" d="M43 11 24 13M43 23.5 24 25.5" />
+          <path className="camp-brace" d="M43 23 24 13" />
+        </g>
+        <g className="camp-open">
+          <path className="camp-rail" strokeWidth="3.4" d="M6 11-6 24M42 11 54 24" />
+          <path className="camp-brace" d="M-6 24 6 19M54 24 42 19" />
+        </g>
+        <path className="camp-post" d="M.5 9H8V31H.5ZM40 9H47.500V31H40Z" />
+        <path className="camp-post-foot" d="M.5 26H8V31H.5ZM40 26H47.500V31H40Z" />
+        <circle className="camp-knob" cx="4.3" cy="5.5" r="4.2" />
+        <circle className="camp-knob" cx="43.7" cy="5.5" r="4.2" />
+        <path className="camp-knob-lit" d="M2.6 4.200a1.9 1.9 0 1 0 .1 0ZM42 4.200a1.9 1.9 0 1 0 .1 0Z" />
       </svg>
     </span>
-  );
-}
-
-/** tentsRev 1: a gate (two posts and a bar) or a hedge, on one side of its square. */
-function CampEdge({ side, kind }: { side: "n" | "e" | "s" | "w"; kind: "gate" | "hedge" }) {
-  const flat = side === "n" || side === "s";
-  const place = side === "n" ? { top: -3 } : side === "s" ? { bottom: -3 } : side === "w" ? { left: -3 } : { right: -3 };
-  const colour = kind === "gate" ? "var(--camp-lamp)" : "var(--camp-pine-1)";
-  return (
-    <span
-      role="img"
-      aria-label={kind === "gate" ? "Gate" : "Hedge"}
-      data-camp-edge={kind}
-      style={{ position: "absolute", zIndex: 3, pointerEvents: "none", borderRadius: 2, background: colour, border: "1px solid var(--camp-trunk)", ...place, ...(flat ? { left: "12%", right: "12%", height: 6 } : { top: "12%", bottom: "12%", width: 6 }) }}
-    />
   );
 }
 
@@ -418,8 +385,7 @@ function IntroExample() {
         rowCounts={[4, 0, 0, 0, -1, 0, 4, 0]}
         colCounts={[1, 1, -1, 1, 1, 1, 1, 1]}
         marks={marks}
-        countSize={12}
-        gap={1}
+        countSize={18}
       />
     </div>
   );
@@ -444,12 +410,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const [marks, setMarks] = useStageState<Mark[]>(stateKey ?? "tents", "tentsMarks", () =>
     new Array(size * height).fill(0),
   );
-  const [finish, setFinish] = useState<CampFinish | null>(null);
-  /** The mockup pass: the finish's banner, portalled into the frame's region over the field (above the frame's own finish layer). */
-  const [banner, setBanner] = useState<{ host: HTMLElement; left: number; top: number; width: number; height: number } | null>(null);
+  /** The count on the screen: taps on the field, less those undone (display only; kept beside the marks for a reload). */
+  const [moves, setMoves] = useStageState<number>(stateKey ?? "tents", "tentsMoves", () => 0);
   const submitted = useRef(false);
   const boardRef = useRef<HTMLDivElement | null>(null);
-  const arenaRef = useRef<HTMLDivElement | null>(null);
   const fxQueue = useRef<{ cell: number; next: Mark; touching: number[]; metNow: string[]; lonely: boolean } | null>(null);
   // Effects for the last tap, once the board shows it (the kit animates the pieces only; nothing waits on it).
   useEffect(() => {
@@ -459,16 +423,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (!fx || !root) return;
     const cellEl = (c: number) => root.querySelector<HTMLElement>(`[data-tent-cell="${c}"]`);
     // Each tap's own small effect: a tent pitched or a grass patch drops in; a cleared square gives a small press.
-    if (fx.next === 1) gameFx("drop", cellEl(fx.cell)?.querySelector(".logic2-tent"), { silent: true });
-    else if (fx.next === 2) gameFx("drop", cellEl(fx.cell)?.querySelector(".logic2-tuft"), { silent: true });
+    if (fx.next === 1) gameFx("drop", cellEl(fx.cell)?.querySelector(".camp-tent"), { silent: true });
+    else if (fx.next === 2) gameFx("drop", cellEl(fx.cell)?.querySelector(".camp-tuft"), { silent: true });
     else gameFx("tap", cellEl(fx.cell), { silent: true });
     // A mistake: a small shake on the tents at fault (the kit's "wrong": a dim flicker under reduced motion).
     if (fx.touching.length) {
       soundCue("tents.touch");
-      for (const c of [fx.cell, ...fx.touching]) gameFx("wrong", cellEl(c)?.querySelector(".logic2-tent"), { silent: true, noHaptic: true });
+      for (const c of [fx.cell, ...fx.touching]) gameFx("wrong", cellEl(c)?.querySelector(".camp-tent"), { silent: true, noHaptic: true });
     } else if (fx.lonely) {
       soundCue("tents.lonely");
-      gameFx("wrong", cellEl(fx.cell)?.querySelector(".logic2-tent"), { silent: true, noHaptic: true });
+      gameFx("wrong", cellEl(fx.cell)?.querySelector(".camp-tent"), { silent: true, noHaptic: true });
     }
     if (fx.metNow.length) {
       soundCue("tents.signMet");
@@ -487,10 +451,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     return () => clearTimeout(timer);
   }, [cutOff]);
   const solving = useSolveFx("tents", Boolean(data && tentsLayoutValid(data, tents)));
-  const inFrame = useInFrame();
   useLogicCounter(`Tents ${tents.length}/${data?.trees.length ?? 0}`);
   /** The boards before each change, for Undo (a Reset is one change, so it can be undone). */
-  const [history, setHistory] = useState<Mark[][]>([]);
+  const [history, setHistory] = useState<{ marks: Mark[]; moves: number }[]>([]);
   const actions = useRef<{ undo: () => void; reset: () => void }>({ undo: () => {}, reset: () => {} });
   // Desktop keys: Z or Backspace = Undo, R = Reset (as Island Link's).
   useGameKeys((kind, key, event) => {
@@ -514,51 +477,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encoded, locked]);
 
-  // The board's own finish (the redesign, 14 Dec 2026), played on top of the frame's (the board lighting with a glow
-  // round it for a win, dimming under a red edge for a loss; puzzle-frame-check holds this game to it): a win lets dusk
-  // fall softly over the field and lights each tent's lantern in turn, with sparks off the tents; a loss rings the tents
-  // that are wrong and outlines the missing ones (the deal's layout, worked out from the public half). It follows the
-  // frame's mark on this board's arena (lib/frame/boardFinish.ts sets data-board-finished), so the frame's own finish
-  // still plays. Both hold until the screen goes.
-  const finishRef = useRef({ data, tents, size, height });
-  finishRef.current = { data, tents, size, height };
-  useEffect(() => {
-    const arena = arenaRef.current;
-    if (!arena || typeof MutationObserver === "undefined") return;
-    const play = () => {
-      const kind = arena.getAttribute("data-board-finished");
-      const root = boardRef.current;
-      const { data: deal, tents: mine, size: w, height: h } = finishRef.current;
-      if (!root || !deal || (kind !== "win" && kind !== "loss")) return;
-      const reduced = prefersReducedMotion();
-      const host = arena.closest<HTMLElement>("[data-game-region]");
-      const field = root.querySelector<HTMLElement>(".camp-dusk");
-      if (host && field) {
-        const h = host.getBoundingClientRect();
-        const f = field.getBoundingClientRect();
-        setBanner({ host, left: f.left - h.left, top: f.top - h.top, width: f.width, height: f.height });
-      }
-      if (kind === "win") {
-        setFinish({ kind: "win", reduced });
-        if (!reduced) {
-          const pitchedTents = [...root.querySelectorAll<HTMLElement>("[data-tent-cell] > .logic2-tent:not(.camp-ghost)")];
-          pitchedTents.forEach((el, i) => gameFx("combo", el, { silent: true, count: 3, delayMs: lanternAt(i, pitchedTents.length) }));
-        }
-        return;
-      }
-      const answer = solveCamp(deal);
-      const pitchedSet = new Set(mine);
-      const treeCells = new Set(deal.trees);
-      const wrong = answer
-        ? mine.filter((t) => !answer.includes(t))
-        : mine.filter((t) => mine.some((o) => tentsTouch(t, o, w)) || !orthNeighbours(t, w, h).some((n) => treeCells.has(n)));
-      setFinish({ kind: "loss", reduced, wrong: new Set(wrong), missing: new Set((answer ?? []).filter((t) => !pitchedSet.has(t))) });
-      soundCue("tents.campLost");
+  const end = useLookEnd("tents");
+  // The finish the board draws: the win's light walks to the player's own tents; the loss shows the ways and the places of
+  // the deal's layout, worked out on the phone from the public half.
+  const ending = end?.result ?? null;
+  const finish = useMemo((): CampFinish | null => {
+    if (!ending || !data) return null;
+    if (ending === "win") return { kind: "win", walk: campWalk(data, tents) };
+    const answer = solveCamp(data) ?? [];
+    const pitched = new Set(tents);
+    return {
+      kind: "loss",
+      wrong: new Set(answer.length ? tents.filter((t) => !answer.includes(t)) : []),
+      missing: new Set(answer.filter((t) => !pitched.has(t))),
+      walk: campWalk(data, answer),
     };
-    const watch = new MutationObserver(play);
-    watch.observe(arena, { attributes: true, attributeFilter: ["data-board-finished"] });
-    return () => watch.disconnect();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ending, encoded]);
 
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the deal's answer on the board, worked
   // out from the public half by the shared solver, without sending it.
@@ -601,7 +536,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       const after = tentsLit(data, next);
       setCutOff(new Set(tents.filter((t) => before.has(t) && !after.has(t))));
     }
-    setHistory((h) => [...h.slice(-199), marks]);
+    setHistory((h) => [...h.slice(-199), { marks, moves }]);
+    setMoves(moves + 1);
     setMarks((current) => current.map((mark, index) => (index === cell ? nextMark : mark)));
   };
 
@@ -612,87 +548,63 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (!canUndo) return;
     soundCue("tents.undoStep");
     gameFx("tap", document.querySelector("[data-tents-undo]"), { silent: true });
-    setMarks(history[history.length - 1]!);
+    const back = history[history.length - 1]!;
+    setMarks(back.marks);
+    setMoves(back.moves);
     setHistory((h) => h.slice(0, -1));
   };
   const reset = () => {
     if (!canReset) return;
     soundCue("tents.resetCamp");
     gameFx("tap", document.querySelector("[data-tents-reset]"), { silent: true });
-    setHistory((h) => [...h.slice(-199), marks]);
+    setHistory((h) => [...h.slice(-199), { marks, moves }]);
     setMarks(marks.map(() => 0 as Mark));
+    setMoves(0);
   };
   actions.current = { undo, reset };
 
   return (
-    <div data-logic-stage="tents" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
-      <span aria-hidden="true" className="logic-calm-glow" />
-      <div ref={arenaRef} data-game-arena="logic" className="px-3">
-        {inFrame ? null : (
-          <p className="logic-status font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            tents <span className="text-primary">{tents.length}</span> / {data.trees.length}
-          </p>
-        )}
-        <div ref={boardRef} className="logic-tents-fit logic-camp-frame" data-camp-room="" style={{ "--board-aspect": height / size } as CSSProperties}>
-          <Board
-            size={size}
-            height={height}
-            trees={data.trees}
-            rowCounts={data.rowCounts}
-            colCounts={data.colCounts}
-            marks={marks}
-            onTap={locked || finish ? undefined : tap}
-            countSize={30}
-            gap={1}
-            lit={solving}
-            finish={finish}
-            gates={data.gates}
-            hedges={data.hedges}
-            cutOff={cutOff}
-          />
-        </div>
-        {lonelyTents > 0 ? (
-          <p className="logic2-warn" role="status" data-tents-lonely={lonelyTents}>
-            {lonelyTents === 1 ? "A tent has no tree beside it" : `${lonelyTents} tents have no tree beside them`}
-          </p>
-        ) : null}
-      </div>
-      {banner && finish
-        ? createPortal(
-            <div
-              className="camp-banner-wrap"
-              data-camp-banner={finish.kind}
-              data-reduced={finish.reduced ? "" : undefined}
-              role="status"
-              style={{ left: banner.left, top: banner.top, width: banner.width, height: banner.height }}
-            >
-              <span className="camp-banner">
-                {finish.kind === "win" ? "Camp’s full" : "Time"}
-                <small>{finish.kind === "win" ? `${tents.length} tents, every tree paired` : "missing tents outlined"}</small>
-              </span>
-            </div>,
-            banner.host,
-          )
-        : null}
-      {inFrame ? (
-        <div data-game-controls="actions" data-tents-dock="" data-logic-dock="tents" className="ldock camp-dock shrink-0">
-          <button type="button" className="camp-dock-btn ldock-btn" data-tents-undo="" disabled={!canUndo} onClick={undo}>
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-            </svg>
+    <LookStage
+      game="tents"
+      solved={solving}
+      end={end}
+      count={`${moves} ${moves === 1 ? "move" : "moves"}`}
+      easy={height < size ? { cols: size, rows: height, maxCell: 44, around: [38, 55] } : undefined}
+      actions={
+        <LookActions dock="tents" data-game-controls="actions">
+          <LookButton tone="green" attrs={{ "data-tents-undo": "" }} disabled={!canUndo} onPress={undo}>
             Undo
-          </button>
-          <button type="button" className="camp-dock-btn ldock-btn" data-tents-reset="" disabled={!canReset} onClick={reset}>
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+          </LookButton>
+          <LookButton tone="green" attrs={{ "data-tents-reset": "" }} disabled={!canReset} onPress={reset}>
             Reset
-          </button>
-        </div>
+          </LookButton>
+        </LookActions>
+      }
+    >
+      <div ref={boardRef} className="camp-fit" data-camp-room="" style={{ "--camp-cols": size, "--camp-rows": height } as CSSProperties}>
+        <Board
+          size={size}
+          height={height}
+          trees={data.trees}
+          rowCounts={data.rowCounts}
+          colCounts={data.colCounts}
+          marks={marks}
+          onTap={locked || finish ? undefined : tap}
+          countSize={34}
+          lit={solving}
+          finish={finish}
+          gates={data.gates}
+          hedges={data.hedges}
+          cutOff={cutOff}
+        />
+      </div>
+      {/* Said, not drawn: the tent itself is ringed (no words on the play screen). */}
+      {lonelyTents > 0 ? (
+        <p className="sr-only" role="status" data-tents-lonely={lonelyTents}>
+          {lonelyTents === 1 ? "A tent has no tree beside it" : `${lonelyTents} tents have no tree beside them`}
+        </p>
       ) : null}
-    </div>
+    </LookStage>
   );
 }
 
@@ -727,7 +639,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   const wrong = new Set(hasSolution ? mine.filter((cell) => !solution.has(cell)) : []);
   const missed = new Set(hasSolution ? [...solution].filter((cell) => !mineSet.has(cell)) : []);
   const board = (marks: Mark[], compare: boolean) => (
-    <div className="logic-camp-frame logic2-reveal-camp">
+    <div className="camp-reveal">
       <Board
         size={puzzle.size}
         height={height}
@@ -735,8 +647,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
         rowCounts={puzzle.rowCounts}
         colCounts={puzzle.colCounts}
         marks={marks}
-        countSize={22}
-        gap={1}
+        countSize={20}
         wrongTents={compare ? wrong : undefined}
         missedTents={compare ? missed : undefined}
         lit={myCorrect}
@@ -787,4 +698,5 @@ export const tentsPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: TENTS_WIN_MS, loss: TENTS_LOSS_MS }, Box: TentsBox }),
 };

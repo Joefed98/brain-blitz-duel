@@ -12,14 +12,19 @@ import { CardStill } from "@/components/puzzles/CardStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  divideCheckpoint, divideInit, divideStep, DIVIDE_BEACONS, divideGridAt, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_DOWN, DIVIDE_INPUT, DIVIDE_LEFT, DIVIDE_REV_DEALT, DIVIDE_RIGHT,
+  divideCheckpoint, divideInit, divideScore, divideStep, DIVIDE_BEACONS, divideGridAt, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_DOWN, DIVIDE_INPUT, DIVIDE_LEFT, DIVIDE_REV_DEALT, DIVIDE_RIGHT,
   DIVIDE_TAP, DIVIDE_UP, type DivideState,
 } from "@/lib/arcade/divide";
 import {
   divideArtGame, divideEndHoldMs, divideScene, divideSceneKey, drawDivide, drawDivideRunPicture, DIVIDE_BG, divideWorldAt,
 } from "@/lib/arcade/divide.renderer";
+import { DIVIDE_FINISH_LOSS_MS, DIVIDE_FINISH_WIN_MS } from "@/lib/arcade/divide2.renderer";
+import { DivideBox } from "@/components/joulz/DivideBox";
+import { divideBoxLine } from "@/components/joulz/lines";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { divideSounds } from "@/lib/fx/gameSounds";
+import { DIVIDE_REV_DEEP } from "@/lib/arcade/divide";
 import { divideDealOf, divideRunSummary, encodeDivideRun, DIVIDE_TIME_MS, type DivideRunSummary } from "@/lib/duel/divide";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 import type { DividePuzzleData } from "@/lib/duel/types";
@@ -87,7 +92,7 @@ function DivideIntroExample() {
       width={world.w}
       height={world.h}
       shownW={220}
-      caption="Swipe to steer your spark off your gold land and back. Close the loop to claim the land; a spark that touches your trail cuts it. Go three cells deep to build a chain."
+      caption="Swipe to steer your spark off your land and back. Close the loop to claim the land; a spark that touches your trail cuts it. Go three cells deep to build a chain."
       draw={(ctx, size) => drawDivide(ctx, introState(), size, { reveal: false })}
     />
   );
@@ -180,6 +185,23 @@ function SwipeStrip({ view, send, locked }: { view: StripView; send: (payload: P
   );
 }
 
+/** divideRev 2's rail under the field: a thin gauge in the 16 px under the play column. It takes no room (the -8 px undoes the
+ * column's gap) and no touches. */
+const RAIL_TICKS = 20;
+function TickRail() {
+  return (
+    <div aria-hidden="true" data-divide-rail="" className="pointer-events-none relative -mt-2 h-0 w-full shrink-0">
+      <svg width={234} height={11} viewBox="0 0 234 11" className="absolute left-1/2 top-[2.5px] block -translate-x-1/2">
+        <rect x={0.6} y={0.6} width={232.8} height={9.8} rx={4.9} fill="color-mix(in srgb, var(--jz-cyan) 8%, var(--jz-bg))" stroke="color-mix(in srgb, var(--jz-gold) 42%, transparent)" strokeWidth={1} />
+        {Array.from({ length: RAIL_TICKS }, (_, i) => {
+          const off = Math.abs(i - (RAIL_TICKS - 1) / 2) / (RAIL_TICKS / 2);
+          return <rect key={i} x={12 + i * 11 - 0.8} y={3} width={1.7} height={5} rx={0.6} fill="var(--jz-gold)" opacity={off < 0.62 ? 1 - off * 0.35 : 0.44} />;
+        })}
+      </svg>
+    </div>
+  );
+}
+
 /* ============================ The stage ============================ */
 
 function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -187,6 +209,8 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
   const level = data?.level ?? null;
   const rev = data?.divideRev ?? DIVIDE_REV_DEALT;
   const game = useMemo(() => divideArtGame(level, rev), [level, rev]);
+  /** The December 2026 look: the field fills the screen and the swipe strip has gone (a swipe anywhere steers, as before). */
+  const signed = rev >= DIVIDE_REV_DEEP;
   const world = divideWorldAt(rev);
   const board = useRef(stroke(SWIPE_WORLD));
   const [view, setView] = useState<StripView>({ dir: 0, out: false, ended: false, acted: false });
@@ -231,6 +255,7 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
       label={`${DIVIDE_NAME}: swipe to steer your spark off your land and back to claim what you enclose; a spark touching your trail cuts it`}
       background={DIVIDE_BG}
       fitWorld
+      fillSlot={signed}
       renderAtCanvasSize
       scene={divideScene}
       sceneKey={divideSceneKey}
@@ -252,8 +277,8 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
         if (kind === "down") send({ k: DIVIDE_INPUT, a: dir, b: 0, c: 0 });
         return true;
       }}
-      footer={(send) => <SwipeStrip view={view} send={send} locked={locked} />}
-      view3d="divide"
+      footer={signed ? () => <TickRail /> : (send) => <SwipeStrip view={view} send={send} locked={locked} />}
+      view3d={signed ? undefined : "divide"}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
       endHoldMs={divideEndHoldMs}
@@ -396,6 +421,15 @@ export const dividePuzzle: PuzzleDefinition = {
   /** Graded by the server's replay, never by the phone. */
   check: () => false,
   revealHeading: "Your board",
+  /** The finish is drawn by divide2.renderer.ts on the round end's moment; divideRev 1's rounds end as they did. */
+  roundEnd: arcadeRoundEnd<DivideState>({
+    // No win on its page, so 150 or more is the win (Joe, 24 Dec 2026), even with the last life gone.
+    outcome: (s) => (s.rev >= DIVIDE_REV_DEEP ? scoreOutcome(divideScore(s), s.ended === 2 ? "lives" : "clock") : null),
+    finishMs: { win: DIVIDE_FINISH_WIN_MS, loss: DIVIDE_FINISH_LOSS_MS },
+    Box: DivideBox,
+    line: divideBoxLine,
+    boxParts: ["Territory", "Gold beacons", "Clean captures", "Deep capture chains"],
+  }),
   IntroExample: DivideIntroExample,
   Stage: DivideStage,
   Reveal: DivideReveal,

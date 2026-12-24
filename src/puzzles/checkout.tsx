@@ -43,6 +43,9 @@ import {
 import { playCorrect } from "@/lib/sound";
 
 import { checkoutLogDone, checkoutWedgesDealt, replayCheckoutLog, type CheckoutClosed } from "@/lib/duel/checkoutWedges";
+import { CheckoutBox } from "@/components/puzzles/number/checkoutLook";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { checkoutLine } from "@/components/puzzles/number/resultLines";
 import { CheckoutWedgesReveal, CheckoutWedgesStage } from "./checkoutWedges";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -389,7 +392,7 @@ export function Board({
   aim?: { dart: CheckoutDart | null; x: number; y: number; text: string } | null;
   /** The redesign: the ring to finish on glows green (2 doubles, 3 trebles), or the whole board's edge ("any"). */
   glow?: number | "any" | null;
-  /** checkoutRev 5: the wedges and treble rings closed by earlier darts, hatched, a closed wedge's number struck through. */
+  /** checkoutRev 5 in the intro's saved demo: the wedges and treble rings closed by earlier darts. */
   closed?: CheckoutClosed | null;
 }) {
   const quad = stage.quad === true;
@@ -1418,4 +1421,5 @@ export const checkoutPuzzle: PuzzleDefinition = {
   Stage: (props) => (checkoutWedgesDealt(props.puzzle) ? <CheckoutWedgesStage {...props} /> : <Stage {...props} />),
   Reveal: (props) => (checkoutWedgesDealt(props.puzzle) ? <CheckoutWedgesReveal {...props} /> : <Reveal {...props} />),
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3500 }, Box: CheckoutBox, line: checkoutLine }),
 };

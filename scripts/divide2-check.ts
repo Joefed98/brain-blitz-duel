@@ -257,7 +257,7 @@ const DEEP = go([UP, 3], [RIGHT, 10], [DOWN, 2], [RIGHT, 1], [DOWN, 1]);
 /* 8. What the player is told. */
 {
   const { createCanvas } = await import("@napi-rs/canvas");
-  const { divideArtGame, divideLoopWord } = await import("../src/lib/arcade/divide.renderer");
+  const { divideArtGame, divideLayout, divideLoopWord, divideToScreen } = await import("../src/lib/arcade/divide.renderer");
   const word = (n: number, depth: number, chain: number, rev = 2) => divideLoopWord({ rev }, { n, depth, chain });
   ok(/chain started/i.test(word(34, 3, 1)) && /shallow/i.test(word(40, 2, 0)) && /5%/.test(word(33, 3, 0)) && word(8, 1, 0) === "" && word(40, 5, 2) === "", "words: why a capture counted, was too shallow or too small");
   ok(word(40, 2, 0, 1) === "", "words: none on a divideRev 1 round");
@@ -272,15 +272,36 @@ const DEEP = go([UP, 3], [RIGHT, 10], [DOWN, 2], [RIGHT, 1], [DOWN, 1]);
     divideArtGame("normal", rev).draw(ctx as unknown as CanvasRenderingContext2D, s, { width: 375, height: 600 } as never);
     return words;
   };
+  /** What is stroked: gold lightning along the wire, and round the spark a full ring with the time left drawn over it from its top. */
+  const marks = (s: DivideState) => {
+    const size = { width: 375, height: 600 };
+    const ctx = createCanvas(375, 600).getContext("2d");
+    const [x, y] = divideToScreen(divideLayout(size as never, 2), s.px, s.py);
+    let gold = false;
+    let arcs: number[][] = [];
+    const near: number[][] = [];
+    const { arc, stroke, beginPath } = ctx;
+    ctx.beginPath = (() => ((arcs = []), beginPath.call(ctx))) as typeof ctx.beginPath;
+    ctx.arc = ((...a: [number, number, number, number, number]) => (arcs.push(a), arc.apply(ctx, a))) as typeof ctx.arc;
+    ctx.stroke = ((...a: []) => {
+      if (String(ctx.strokeStyle).toLowerCase() === "#fff8e2") gold = true;
+      near.push(...arcs.filter((q) => Math.hypot(q[0]! - x, q[1]! - y) < 2 && q[2]! > 20));
+      return stroke.apply(ctx, a);
+    }) as typeof ctx.stroke;
+    divideArtGame("normal", 2).draw(ctx as unknown as CanvasRenderingContext2D, s, size as never);
+    const whole = near.some((q) => q[4]! - q[3]! > 6.28);
+    return { gold, ring: whole && near.some((q) => Math.abs(q[3]! + Math.PI / 2) < 1e-6) };
+  };
   const out = (n: number) => {
     let s = quiet();
     for (let i = 0; i < n * 6 + 1; i++) s = divideStep(s, i === 0 ? { t: s.tick + 1, k: 11, a: UP, b: 0, c: 0, d: 0 } : null);
     return s;
   };
-  ok(said(out(1)).includes("Depth") && said(out(3)).includes("Deep"), "picture: the trip's depth, then Deep once it is deep enough");
+  // The signed marks: the wire runs cyan, then gold lightning at three deep; the ring round the spark and its ×2 are a running chain's.
+  ok(!marks(out(1)).gold && marks(out(3)).gold && !marks(out(3)).ring && !said(out(3)).includes("×2"), "picture: the wire turns gold once the trip is deep enough; no ring or ×2 before a chain");
   ok(!said(out(1)).includes("Deep") && !said(quiet()).includes("Depth"), "picture: not Deep before that, and no gauge at home");
   const chained = route(quiet(), CORNER, DEEP).state;
-  ok(said(chained).some((w) => /^\d\.\d s$/.test(w)) && said(chained).includes("Chain"), "picture: the seconds left to close the next deep loop");
+  ok(marks(chained).ring && said(chained).includes("×2"), "picture: the ring round the spark for the time left, and the ×2 the next deep loop reaches");
 }
 
 if (failures.length) {

@@ -713,7 +713,7 @@ export interface DuelRow {
   created_at: string;
   /**
    * Room scoring (scoringMode.ts): 'total' or 'placings'. Missing until migration
-   * 20261106120000_room_scoring_mode.sql is applied; read through roomScoringMode (missing = 'total').
+   * 20261108120000_room_scoring_mode.sql is applied; read through roomScoringMode (missing = 'total').
    */
   scoring_mode?: string | null;
   /** A format room's public state (stage 9; roomFormats/veto.ts), null for every room without a format. */

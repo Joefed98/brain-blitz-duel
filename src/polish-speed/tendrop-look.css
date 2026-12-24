@@ -1,0 +1,207 @@
+/* Tenfall from tenRev 9: the signed December 2026 look (docs/build-dec-2026). Imported only by src/puzzles/tenDropLook.tsx.
+   The colours are the game's own art: enamel, brass and timber. */
+
+/* ------------------------------------------------------------ The strip */
+/* The board's box starts 56 px under the header on every phone; the strip is as tall as the picture's (57 px at 375 x 667,
+   72 px at 390 x 844) and lies over the box's first few pixels, where the board is drawn from its foot (TdLookView.top). */
+.tdl-strip {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: clamp(57px, calc(57px + (100svh - 667px) * 0.0848), 76px);
+  background: linear-gradient(180deg, #282335 0%, #1a1724 45%, #110f18 100%);
+  font-family: var(--jz-font);
+  overflow: hidden;
+  pointer-events: none;
+}
+/* The play column zeroes its children's margins (styles.css), so this names the board as well. */
+.game-column [data-polish="tendrop"] > .tdl-strip {
+  margin-bottom: calc(56px - clamp(57px, calc(57px + (100svh - 667px) * 0.0848), 76px));
+}
+.tdl-strip::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, #a2682c, #ffdc98 35%, #d69a55 65%, #8f5423);
+}
+.tdl-num {
+  position: absolute;
+  top: 43.5%;
+  translate: -50% -50%;
+  font-weight: 900;
+  font-size: clamp(36.5px, calc(36.5px + (100svh - 667px) * 0.0565), 48px);
+  font-stretch: 92%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+/* Three figures close up, as the hard levels' picture has them. */
+.tdl-strip[data-wide] :is(.tdl-total, .tdl-target) { font-stretch: 85%; letter-spacing: -0.03em; }
+.tdl-total { left: 14.9%; color: #fff; }
+.tdl-target { left: 48.2%; color: #ffb950; }
+.tdl-then {
+  left: 81.9%;
+  top: 45%;
+  color: #ccd7f7;
+  font-weight: 800;
+  font-size: clamp(25.5px, calc(25.5px + (100svh - 667px) * 0.026), 31px);
+}
+.tdl-strip svg { position: absolute; top: 44%; translate: -50% -50%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tdl-arrow { left: 31.4%; width: 7.5%; aspect-ratio: 3 / 2; stroke: #f3c878; stroke-width: 3.1; }
+.tdl-chevrons { left: 67.8%; width: 5.9%; aspect-ratio: 4 / 3; stroke: #a08d86; stroke-width: 2.7; }
+.tdl-pips {
+  position: absolute;
+  inset: auto 6.4% 11.2% 4.9%;
+  height: 8.2%;
+  display: flex;
+  gap: 1.55%;
+}
+.tdl-pips i { flex: 1; border-radius: 99px; background: #514a59; }
+.tdl-pips i[data-on] { background: #ffce4a; }
+.tdl-strip[data-flash="red"] .tdl-total { color: #ff6a5c; }
+.tdl-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-height: 740px) {
+  .tdl-strip[data-wide] :is(.tdl-total, .tdl-target) { font-size: 32px; font-stretch: 112%; }
+  .tdl-num { font-stretch: 101%; }
+}
+
+/* ------------------------------------------------------------ The board */
+[data-polish="tendrop"] .tdl-board { border-radius: 0; box-shadow: none; background: #a8572b; overflow: hidden; }
+/* The older lanes' gold line and vignette do not belong to this board. */
+[data-td-lane][data-td-look]::before { content: none; }
+/* The wood's last 16 px, under the play column, to the foot of the screen. */
+.tdl-foot { position: absolute; bottom: 0; left: 0; z-index: 1; width: 100%; height: 16px; pointer-events: none; }
+[data-polish="tendrop"] .tdl-foot { display: none; }
+
+.tdl-clear {
+  position: absolute;
+  z-index: 2;
+  right: 3.4%;
+  bottom: 0;
+  width: 29.7%;
+  max-width: 150px;
+  height: clamp(54px, calc(54px + (100svh - 667px) * 0.0904), 72px);
+  border: 1.8px solid #ffecc4;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffd49a 0%, #f0b26a 48%, #d08d47 100%);
+  box-shadow: 0 3px 6px rgb(48 14 4 / 0.55);
+  color: #341a10;
+  font: 800 22.5px / 1 var(--jz-font);
+  font-stretch: 102%;
+  touch-action: manipulation;
+}
+.tdl-clear:active { filter: brightness(0.92); translate: 0 1px; }
+.tdl-clear:disabled { filter: saturate(0.75) brightness(0.86); }
+@media (max-height: 740px) {
+  .tdl-clear { font-size: 18px; font-stretch: 122%; }
+}
+
+/* ------------------------------------------------------------ The performance box */
+.tdl-box {
+  position: relative;
+  width: 300px;
+  height: 300px;
+  border-radius: 25px;
+  background: linear-gradient(180deg, #fff08c 0%, #ffe05c 12%, #ffb920 34%, #f5a015 55%, #ee8c10 67%, #fca61a 88%, #ffb41f 100%);
+  box-shadow:
+    0 7px 0 #8d4403,
+    0 12px 20px 2px rgb(28 8 2 / 0.7);
+  color: #17203b;
+  font-family: var(--jz-font);
+  text-align: center;
+}
+/* Where the picture has it: a little under the middle of the board. */
+[data-round-end-box] .tdl-box { top: 7px; }
+/* The pale bead just inside the edge, over the grain. */
+.tdl-box::after { content: ""; position: absolute; inset: 3px; border: 3px solid #fff3a0; border-radius: 22px; pointer-events: none; }
+/* The glint on the top edge's left. */
+.tdl-box::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: -23px;
+  width: 80px;
+  height: 52px;
+  background:
+    radial-gradient(38px 2.2px at 50% 27px, rgb(255 255 255 / 0.95), rgb(255 250 214 / 0.5) 55%, transparent),
+    radial-gradient(24px 24px at 50% 26px, rgb(255 206 66 / 0.6), rgb(255 190 50 / 0.24) 52%, transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+.tdl-box-grain { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #a05a06; stroke-width: 1.5; opacity: 0.2; }
+.tdl-box-was,
+.tdl-box-score {
+  position: absolute;
+  inset: 27px 12px auto;
+  font-weight: 900;
+  font-size: 82px;
+  font-stretch: 97%;
+  line-height: 60px;
+  font-variant-numeric: tabular-nums;
+}
+.tdl-box-was { inset: 0; display: grid; place-items: center; font-size: 118px; opacity: 0; }
+.tdl-box-score[data-words] { font-size: 34px; }
+.tdl-box-wells {
+  position: absolute;
+  inset: 105px 14px auto;
+  height: 91px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tdl-box-wells li { flex: 0 1 122px; min-width: 0; border-radius: 10px; background: #91460a; overflow: hidden; }
+.tdl-box-wells[data-count="4"] li { flex-basis: 66px; }
+.tdl-box-wells li > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  height: 79px;
+  margin: 3px 2px 0;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ffffff 0%, #dde4f1 48%, #aab6cf 100%);
+}
+.tdl-box-wells b { font: 900 33px / 28px var(--jz-font); padding-top: 1px; font-stretch: 100%; font-variant-numeric: tabular-nums; min-height: 30px; }
+.tdl-box-wells [data-fact] b { font-size: 21px; font-stretch: 90%; }
+.tdl-box-wells small { font: 650 16px / 18px var(--jz-font); translate: 0 1.5px; white-space: nowrap; }
+.tdl-box-wells[data-count="4"] small { font-size: 12px; }
+.tdl-box-line { position: absolute; inset: 206px 10px auto; margin: 0; min-height: 22px; font: 850 18px / 22px var(--jz-font); font-stretch: 98%; }
+.tdl-box-button {
+  position: absolute;
+  inset: 240px 53px auto;
+  height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #4a90f6 0%, #2f6fdf 45%, #1a49b4 100%);
+  box-shadow: inset 0 1px 0 #8dbcff, 0 3px 0 #8d3f05;
+  color: #fff;
+  font: 850 17px / 1 var(--jz-font);
+  padding-bottom: 3px;
+}
+.tdl-box-button:active { translate: 0 1px; }
+
+.tdl-box:not([data-still]) { animation: tdl-box-up 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.tdl-box:not([data-still]) .tdl-box-was { animation: tdl-box-was 560ms linear both; }
+.tdl-box:not([data-still]) :is(.tdl-box-score, .tdl-box-wells, .tdl-box-line, .tdl-box-button) { animation: tdl-box-in 160ms ease-out 440ms both; }
+/* A well stays empty until its part's turn; then its tile drops in. */
+.tdl-box-wells li > span { transition: transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1.1); }
+.tdl-box-wells li[data-empty] > span { transform: translateY(-92px); }
+.tdl-box:not([data-still]) :is(.tdl-box-line, .tdl-box-button) { animation-delay: 860ms; }
+/* Everything is in: whatever a slow frame left behind settles with it. */
+.tdl-box[data-ready], .tdl-box[data-ready] * { animation: none !important; }
+@keyframes tdl-box-up {
+  0% { transform: translateY(70px) scale(0.3) rotate(-10deg); opacity: 0; }
+  14% { opacity: 1; }
+  52% { transform: translateY(16px) scale(0.55) rotate(8deg); }
+  100% { transform: none; }
+}
+@keyframes tdl-box-was { 0%, 66% { opacity: 1; } 88%, 100% { opacity: 0; } }
+@keyframes tdl-box-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .tdl-box, .tdl-box * { animation: none !important; transition: none !important; }
+  .tdl-box:not([data-still]) .tdl-box-was { animation: none; }
+}

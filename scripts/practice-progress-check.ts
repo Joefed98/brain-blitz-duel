@@ -159,7 +159,7 @@ async function pureChecks(): Promise<void> {
     check(rules.earnsStar(175, "easy") && rules.earnsStar(175, "hard") && !rules.earnsStar(200, "expert"), "stars on Easy, Classic and Hard; Expert's 175+ is a crown, never a star");
     check(rules.DEALT_LEVEL === "classic" && rules.levelOf(null) === "classic" && rules.levelOf(undefined) === "classic" && rules.levelOf("nonsense") === "classic" && rules.levelOf("hard") === "hard", "a run with no level is Classic");
     // Changed with Joe's approval, 13 Nov 2026: nine games retired, 83 live games × 3 levels = 249.
-    check(rules.STAR_TOTAL_MAX === 327 && ACTIVE_PUZZLE_TYPES.length * rules.STARS_PER_GAME === rules.STAR_TOTAL_MAX, `327 stars: ${ACTIVE_PUZZLE_TYPES.length} games × 3 levels`);
+    check(rules.STAR_TOTAL_MAX === 324 && ACTIVE_PUZZLE_TYPES.length * rules.STARS_PER_GAME === rules.STAR_TOTAL_MAX, `324 stars: ${ACTIVE_PUZZLE_TYPES.length} games × 3 levels`);
     check(rules.GEM_THRESHOLDS.map((g) => `${g.gem}:${g.stars}`).join() === NEEDS.map(([g, n]) => `${g}:${n}`).join(), "the gem thresholds are the master plan's");
     check(rules.GEM_THRESHOLDS.map((g) => g.gem).join() === GEM_IDS.join(), "in GEM_IDS' order");
     for (const [gem, n] of NEEDS) {

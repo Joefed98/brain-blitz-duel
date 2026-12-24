@@ -509,8 +509,8 @@ function CustomiseScreen() {
             the page never moves when it comes or goes. */}
         {signedIn && identity.live ? (
           <div className="cz-footer" data-shown={dirty || saving ? "" : undefined} aria-hidden={dirty || saving ? undefined : true} inert={!(dirty || saving)}>
-            <Button variant="gold" size={52} block disabled={!dirty || saving} onClick={() => void save()} data-customise-save>
-              {saving ? "Saving…" : "Save"}
+            <Button variant="gold" size={52} block loading={saving} disabled={!dirty} onClick={() => void save()} data-customise-save>
+              {saving ? "Saving" : "Save"}
             </Button>
           </div>
         ) : null}

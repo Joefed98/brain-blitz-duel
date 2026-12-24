@@ -17,8 +17,7 @@ import { LoadFailed } from "@/components/app/LoadFailed";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { useTermsFirst } from "@/components/beta/useTermsFirst";
 
-import { Dots, WaitingLine } from "./Dots";
-import { Button, Input, SkeletonPage } from "@/design/components";
+import { Button, Input, LoadingMark, SkeletonPage } from "@/design/components";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { NameSuggestions, reasonFrom, suggestionsFrom } from "@/components/account/AccountParts";
 import { useAccountName } from "@/lib/account/accountApi";
@@ -227,7 +226,7 @@ export function JoinFromLink({
         {busy ? (
           <>
             <span>Joining</span>
-            <Dots className="bg-primary-foreground" />
+            <LoadingMark />
           </>
         ) : full ? (
           "Room’s full"

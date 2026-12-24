@@ -210,7 +210,6 @@ export const TILE_V5_SPOTS: Partial<Record<PuzzleType, readonly [number, number]
   queens: [0.5, 0.08],
   racing: [0.5, 0.08],
   rally: [0.5, 0.08],
-  reaction: [0.5, 0.08],
   reactor: [0.5, 0.08],
   ricochet: [0.5, 0.08],
   rings: [0.5, 0.08],

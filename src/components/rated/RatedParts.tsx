@@ -179,8 +179,8 @@ export function PickMark({ pick }: { pick: RatedPick }) {
 
 /** One game's row on the result (mockups 07 and 12): its tile, name, won or lost, and "168 v 151". */
 export function GameRow({ game, them, showVerdict = true }: { game: RatedGame; them: string; showVerdict?: boolean }) {
-  const won = game.myScore > game.theirScore;
-  const lost = game.myScore < game.theirScore;
+  const won = game.winner ? game.winner === "me" : game.myScore > game.theirScore;
+  const lost = game.winner ? game.winner === "them" : game.myScore < game.theirScore;
   return (
     <li className="jz-row rt-game" data-game-row={game.type} data-outcome={won ? "won" : lost ? "lost" : "level"}>
       <GameIcon type={game.type as PuzzleType} size={44} />

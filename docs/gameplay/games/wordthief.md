@@ -53,7 +53,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## At time or failure
 
-**Trial** · Use bank value against goal. A timed letter must have arrived before it can be spent. If the player qualifies, continue for extra value until 200 or time.
+**Trial** · Use bank value against goal. A timed letter must have arrived before it can be spent. If the player qualifies, continue for extra value until every extra point is in, they tap Done, or time.
 
 ## Open details
 

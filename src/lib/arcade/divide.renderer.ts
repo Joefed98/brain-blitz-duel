@@ -31,6 +31,7 @@ import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
+import { divide2HoldMs, divide2Scene, drawDivide2 } from "./divide2.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   divideCellX, divideCellY, divideCentre, divideClaim, divideGameFor, divideGridAt, divideHazardAt, divideHazardLive, divideIsBorder, divideLine, dividePct, divideScore, divideTargetCells, divideWon,
@@ -73,6 +74,7 @@ export const DIVIDE_WIN_HOLD_MS = DIVIDE_WIN_CARD_MS + CARD_READ_MS;
 export const DIVIDE_LOSS_HOLD_MS = DIVIDE_LOSS_CARD_MS + CARD_READ_MS;
 
 export function divideEndHoldMs(s: DivideState): number {
+  if (s.rev >= DIVIDE_REV_DEEP) return divide2HoldMs(s);
   if (!s.ended) return 0;
   return divideWon(s) ? DIVIDE_WIN_HOLD_MS : DIVIDE_LOSS_HOLD_MS;
 }
@@ -1188,44 +1190,6 @@ function drawChain(c: Ctx, L: DivideLayout, s: DivideState, t: number): void {
   c.restore();
 }
 
-/**
- * divideRev 2, top left under the pills while the wire is out: how deep this trip has been, a pip a cell, and "Deep" once
- * it is deep enough for the chain. Drawn plainly (the look is redrawn later).
- */
-function drawDepth(c: Ctx, L: DivideLayout, s: DivideState): void {
-  if (s.rev < DIVIDE_REV_DEEP || !s.trail.length || s.ended) return;
-  const reach = s.reach ?? 0;
-  const deep = reach >= DIVIDE_DEEP.depth;
-  const col = deep ? CY_PALE : GOLD2;
-  const h = 26;
-  const x = L.x0 + 4;
-  const y = L.top + 4;
-  c.save();
-  c.font = `800 13px ${FONT}`;
-  // The pips stand clear of the longer word, so the pill keeps its size when the word changes.
-  const pips = 10 + c.measureText("Depth").width + 13;
-  const w = pips + DIVIDE_DEEP.depth * 14;
-  pill(c, x, y, w, h, col);
-  c.textBaseline = "middle";
-  c.textAlign = "left";
-  c.font = `800 13px ${FONT}`;
-  c.fillStyle = deep ? col : INK_2;
-  c.fillText(deep ? "Deep" : "Depth", x + 10, y + h / 2 + 0.5);
-  for (let i = 0; i < DIVIDE_DEEP.depth; i++) {
-    c.beginPath();
-    c.arc(x + pips + i * 14, y + h / 2, 4, 0, TAU);
-    if (i < reach) {
-      c.fillStyle = col;
-      c.fill();
-    } else {
-      c.strokeStyle = "rgba(255,255,255,0.45)";
-      c.lineWidth = 1.4;
-      c.stroke();
-    }
-  }
-  c.restore();
-}
-
 /** divideRev 2: what a closed loop says under its gain when it isn't a chain step: why it counted, or why it didn't. */
 export function divideLoopWord(s: Pick<DivideState, "rev">, loop: { n: number; depth?: number; chain: number }): string {
   if (s.rev < DIVIDE_REV_DEEP || loop.chain > 1) return "";
@@ -1429,6 +1393,8 @@ function finishAgeOf(s: DivideState): number {
  * view (src/lib/three/games/divide3d.ts), which draws the glass, the gold slab and the light on them; this draws the rest.
  */
 export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: CanvasSize, opts: { reveal?: boolean; overlay?: boolean } = {}): void {
+  // divideRev 2 is drawn in the signed look (divide2.renderer.ts); everything below is divideRev 1's.
+  if (s.rev >= DIVIDE_REV_DEEP) return drawDivide2(ctx, s, size, { reveal: opts.reveal ?? false });
   const c = ctx;
   const still = reducedMotion();
   const low = arcadeReducedEffects();
@@ -1886,7 +1852,6 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
   const lostAge = s.cut ? tc - s.cut.t : -1;
   drawHud(c, L, s, (lostAge >= 0 && lostAge < 150) || (ended === 2) ? 1 : -1);
   drawChain(c, L, s, tc);
-  drawDepth(c, L, s);
   // 15. The finish card.
   if (ended) drawCard(c, L, s, won, age);
   c.restore();
@@ -1995,6 +1960,8 @@ export function divideArtGame(level?: Level | null, rev: number = DIVIDE_REV): A
  * the frame's foot, and a gold or red tint once the run is won or lost. World units; no play objects.
  */
 export function divideScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: DivideState): void {
+  // No state is a stage before its first frame: today's rounds.
+  if (!state || state.rev >= DIVIDE_REV_DEEP) return divide2Scene(ctx, view);
   const c = ctx;
   const foot = view.worldH;
   const x0 = view.left;
@@ -2039,6 +2006,7 @@ export function divideScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView,
 
 /** The scene's key: it repaints only when the run ends (won or lost). */
 export function divideSceneKey(s: DivideState): number {
+  if (s.rev >= DIVIDE_REV_DEEP) return 0;
   return s.ended ? (divideWon(s) ? 1 : 2) : 0;
 }
 

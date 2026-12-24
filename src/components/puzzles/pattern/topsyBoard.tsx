@@ -7,6 +7,9 @@ import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
  * (topsy.css). The board animates what replayTopsy decided and never decides anything itself.
  */
 import { shownPar, usesParMoves } from "@/lib/duel/parMoves";
+import { PlayCount } from "@/components/frame/Placement";
+import { LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
+import { TOPSY_LOOK_FINISH_MS, TopsyCups, TopsyDial, TopsyTray, topsyLayout } from "@/components/puzzles/pattern/looks/topsyLook";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { ArrowPad, gridCellCentre, useGridMetrics, usePrefersReducedMotion, useSwipe } from "@/components/puzzles/GridDrag";
@@ -600,7 +603,8 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   // ---- The 3D board (the Pattern redesign, 14 Dec 2026; display only, topsyThree.tsx): what it draws is this frame,
   // kept in step with the board shown. A roll is the same rule as the 2D board's (squares × ROLL_MS_PER_CELL, linear).
   const frame3d = useRef<Topsy3dFrame>(topsyFrame(shown, board, state.balls));
-  const three = useTopsyThree(true, frame3d);
+  // gravityRev 10 draws the December 2026 look (looks/topsyLook.tsx); the 3D board is the older stamps'.
+  const three = useTopsyThree(!switches, frame3d);
   useLayoutEffect(() => {
     const f = frame3d.current;
     const now = performance.now();
@@ -646,6 +650,22 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     setLossShown(true);
     soundCue("gravity.missed");
   };
+  useEffect(() => {
+    if (!import.meta.env.DEV || !switches) return;
+    // The looks build's own frames (scripts/shots/pattern-a-looks.ts): part way through a board, one tilt short, or clear.
+    const w = window as unknown as { __joulzLook?: (scene: string, full: { boardSolutions?: string[] }) => void };
+    w.__joulzLook = (scene, full) => {
+      submitted.current = true;
+      const routes = full.boardSolutions ?? [], on = scene === "mid" ? Math.min(1, routes.length - 1) : routes.length - 1;
+      const cut = scene === "solved" ? routes[on]!.length : scene === "near" ? routes[on]!.length - 1 : Math.ceil(routes[on]!.length * 0.55);
+      setTilts([...routes.slice(0, on).join(""), ...routes[on]!.slice(0, cut)] as GravityDir[]);
+      setShown(on);
+    };
+    return () => {
+      delete w.__joulzLook;
+    };
+  }, [switches, setTilts]);
+  const clock = useFinishClock("gravity", TOPSY_LOOK_FINISH_MS);
   useBoardFinish(
     three.shown
       ? {
@@ -660,6 +680,8 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             return isReduced ? BOARD_FINISH_REDUCED_MS : Math.max(BOARD_LOSS_MS, TOPSY_LOSS_RING_MS);
           },
         }
+      : switches // the new look never loads the 3D board, so it is never shown here
+      ? {} // its own finish is the shared round end's (`clock`)
       : {
           win: (ctx) => {
             lightPatternBoard(boardSpaceRef.current?.querySelector(".topsy-tilt") ?? null, ctx);
@@ -681,6 +703,13 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     seenStars.current = replay.stars;
   }, [replay.stars]);
   const soundTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // The new look's finish starts in quiet: a tilt still rolling at the buzzer stops sounding.
+  const ending = clock?.outcome.result;
+  useEffect(() => {
+    if (ending !== "loss") return;
+    stopTopsyRumble();
+    for (const t of soundTimers.current) clearTimeout(t);
+  }, [ending]);
   useEffect(
     () => () => {
       for (const t of soundTimers.current) clearTimeout(t);
@@ -711,9 +740,21 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   const solving = useSolveMoment(replay.solved && !part, "gravity.solve");
   const inFrame = useInFrame();
 
+  // The dial points the way the tray was last tipped; a tray that turned by itself lets the marbles fall down the screen.
+  const [dial, setDial] = useState<GravityDir>(() => (tiltsHere > 0 ? (tilts[tilts.length - 1] ?? "D") : "D"));
+  useEffect(() => setDial("D"), [shown]);
+
   const blocked = locked || submitted.current || full || over || holding || boardDone || part !== null;
-  const undo = () => !blocked && tiltsHere > 0 && setTilts((current) => (switches ? current.slice(0, -1) : [...current, "X"]));
-  const reset = () => !blocked && tiltsHere > 0 && setTilts((current) => (switches ? current.slice(0, current.length - tiltsHere) : [...current, "Y"]));
+  const undo = () => {
+    if (blocked || tiltsHere === 0) return;
+    setDial(tiltsHere > 1 ? (tilts[tilts.length - 2] ?? "D") : "D");
+    setTilts((current) => (switches ? current.slice(0, -1) : [...current, "X"]));
+  };
+  const reset = () => {
+    if (blocked || tiltsHere === 0) return;
+    setDial("D");
+    setTilts((current) => (switches ? current.slice(0, current.length - tiltsHere) : [...current, "Y"]));
+  };
 
   useGameKeys((kind, key, event) => {
     const used = key === "z" || key === "Backspace" || key === "r";
@@ -740,6 +781,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     // A tilt that moves nothing: a small lean and nothing else (no sound, no draft; the server never counted it).
     // The 3D board nods the same way (display only).
     tip3d(dir, out.moved ? Math.max(0, ...out.paths.filter((path) => path.length > 1).map(rollTimeMs)) : 0, !out.moved);
+    setDial(dir);
     if (!out.moved) {
       leanTopsyTray(tray, dir, { small: true });
       return;
@@ -769,6 +811,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             setTimeout(() => {
               setPart(phase.state);
               if (phase.kind === "roll") {
+                setDial("D");
                 const ms = phaseMs(phase) - 90;
                 for (const t of topsyTiltSounds(phase.out, clears && i === out.phases.length - 1, false)) soundTimers.current.push(t);
                 leanTopsyTray(boardSpaceRef.current?.querySelector("[data-topsy-tilt]"), "D", { rollMs: ms });
@@ -808,6 +851,52 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     : 0;
 
   const slabTop = topsySlabTop(boardSize);
+
+  if (switches) {
+    const room = boardSpace ? topsyLayout(boardSpace.width + 24, boardSpace.height, board.starts.length) : null;
+    return (
+      <div data-stage-column="0" data-polish="gravity" data-topsy-look="dec24" className="topsy-look">
+        <PlayCount>
+          <span>
+            {tiltsHere} {tiltsHere === 1 ? "tilt" : "tilts"}
+          </span>
+          {boardPar !== null ? <span>Par {boardPar}</span> : null}
+          <span className="topsy-dots" role="img" aria-label={`Board ${Math.min(shown + 1, boardCount)} of ${boardCount}`}>
+            {data.boards.map((_, i) => (
+              <i key={i} data-on={i <= shown ? "" : undefined} />
+            ))}
+          </span>
+        </PlayCount>
+        <div ref={boardSpaceRef} data-game-arena="fixed" data-topsy-swipe="" className="topsy-space" {...swipe}>
+          {room ? (
+            <div className="topsy-place">
+              {clock ? <span data-fx="" className="topsy-air" data-ending={clock.outcome.result} style={clock.style} /> : null}
+              <TopsyDial dir={dial} size={room.dial} clock={clock} />
+              <span className="topsy-gap" />
+              <div className="topsy-turn" data-topsy-flip="">
+                <div data-topsy-tilt="">
+                  <TopsyTray key={shown} board={board} state={state} width={room.tray} clock={clock} />
+                </div>
+              </div>
+              <span className="topsy-gap" />
+              <TopsyCups state={state} size={room.cup} gap={room.gap} rows={room.rows} clock={clock} />
+            </div>
+          ) : null}
+        </div>
+        <div className="look-pad" data-game-controls="pad">
+          <ArrowPad modeSwitch={false} onPress={press} disabled={blocked} />
+        </div>
+        <LookActions className="topsy-actions" hidden={Boolean(clock)}>
+          <LookButton data-puzzle-action="" data-puzzle-icon="undo" data-topsy-dock="undo" aria-label="Undo, tilt back" disabled={blocked || tiltsHere === 0} onClick={undo}>
+            <LookIcon name="undo" size={27} />
+          </LookButton>
+          <LookButton data-puzzle-action="" data-puzzle-icon="reset" data-topsy-dock="reset" aria-label="Reset, tilts back" disabled={blocked || tiltsHere === 0} onClick={reset}>
+            <LookIcon name="back" size={27} />
+          </LookButton>
+        </LookActions>
+      </div>
+    );
+  }
 
   return (
     <div data-stage-column="2" data-polish="gravity" data-topsy="" className="flex min-h-0 flex-1 flex-col gap-2">
@@ -1080,7 +1169,11 @@ export function TopsyReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtr
       </div>
       <div className="grav-reveal-space">
         <div ref={squareRef} className="grav-reveal-square" data-reveal-board="" style={fit ? { width: fit, height: fit } : undefined}>
-          <TopsyBoardView key={index} board={data.boards[index]!} state={parState ?? b.state} missed={!parState && b.outcome !== "cleared"} />
+          {switches ? (
+            fit ? <TopsyTray key={index} board={data.boards[index]!} state={parState ?? b.state} missed={!parState && b.outcome !== "cleared"} width={fit} /> : null
+          ) : (
+            <TopsyBoardView key={index} board={data.boards[index]!} state={parState ?? b.state} missed={!parState && b.outcome !== "cleared"} />
+          )}
         </div>
       </div>
       {switches ? (
