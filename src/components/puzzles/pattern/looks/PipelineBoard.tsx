@@ -124,7 +124,12 @@ class Painter {
   constructor(readonly canvas: HTMLCanvasElement) {}
 
   size(width: number): boolean {
-    const tile = Math.max(8, Math.round((width * canvasRatio()) / this.props.cols));
+    const ratio = canvasRatio();
+    const tile = Math.max(8, Math.floor((width * ratio) / this.props.cols));
+    // Whole px a cell, so the picture is never stretched: the board stands in the middle of the few px left over.
+    const board = this.canvas.parentElement;
+    board?.style.setProperty("--pl-w", `${(tile * this.props.cols) / ratio}px`);
+    board?.style.setProperty("--pl-h", `${(tile * this.props.rows) / ratio}px`);
     if (tile === this.tile) return false;
     this.tile = tile;
     this.sprites = pipeSprites(tile);
@@ -497,12 +502,12 @@ export function PipelineBoard(props: PipelineBoardProps) {
       frame = arenaFrame(loop);
     };
     const fit = () => {
-      const width = canvas.clientWidth;
+      const width = canvas.parentElement?.clientWidth ?? 0;
       if (width > 0 && p.size(width)) p.paint(performance.now());
     };
     fit();
     const watch = new ResizeObserver(fit);
-    watch.observe(canvas);
+    watch.observe(canvas.parentElement ?? canvas);
     return () => {
       watch.disconnect();
       cancelArenaFrame(loop, frame);
