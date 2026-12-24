@@ -13,6 +13,7 @@ import { crossOutcome, CROSS_FINISH_MS } from "@/lib/arcade/crossDocks.renderer"
 import { signedEndHoldMs } from "@/lib/arcade/signedEnd.renderer";
 import { spacewalkSides } from "@/lib/arcade/signedSides.renderer";
 import { CrossBox } from "@/components/roundEnd/retro/CrossBox";
+import { crossBoxLine } from "@/components/roundEnd/retro/lines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { crossLine } from "@/lib/duel/crossLine";
@@ -45,7 +46,7 @@ import {
   isCrossDockRev,
   CROSS_WORLD_W,
 } from "@/lib/arcade/cross";
-import { CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
+import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
 import { decodeCrossRun, encodeCrossRun, replayCrossRun } from "@/lib/duel/cross";
 import { ARCADE_CRASH_FREEZE_MS, type CrossPuzzleData } from "@/lib/duel/types";
 import { playWrong } from "@/lib/sound";
@@ -337,5 +338,6 @@ export const crossPuzzle: PuzzleDefinition = {
     Box: CrossBox,
     boxParts: ["Second deck with cargo", "Deliveries", "Damage-free deliveries", "Completion speed"],
     marquee: true,
+    line: crossBoxLine(CROSS_CARGO_RUN_TICKS / TICKS_PER_SECOND),
   }),
 };

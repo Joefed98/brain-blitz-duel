@@ -5,6 +5,8 @@
  * Display only: everything is read from the state. A ship is drawn from its nose to its tail over exactly the span the sim
  * collides with, and the astronaut is 44 px wide against the sim's 40.
  */
+import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
+import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 import { crossColumnCentreFp, crossCourse, crossLivesOf, crossSurvived, CROSS_HOP_TICKS, CROSS_KIND_BUS, type CrossLane, type CrossState } from "./cross";
 import { CROSS_CARGO_JOURNEYS } from "./crossCargo";
@@ -190,7 +192,7 @@ function symbol(c: Ctx, bay: number, x: number, y: number, r: number, fill: stri
 }
 
 /** How far the hull is cut in, square by square from the tip of the nose (of a half height of 8). */
-const NOSE = [7, 7, 6, 5, 4, 3, 3, 2, 2, 2, 1, 1, 1] as const;
+const NOSE = [7.4, 7, 6.2, 5.6, 5, 4.5, 4, 3.6, 3.2, 2.8, 2.4, 2, 1.7, 1.4, 1.1, 0.8, 0.6] as const;
 /** A cargo rocket, its nose to the left, `cols` x `rows` grid squares. */
 function rocket(c: Ctx, cols: number, rows: number, ink: string): void {
   const mid = (rows - 1) / 2;
@@ -200,13 +202,13 @@ function rocket(c: Ctx, cols: number, rows: number, ink: string): void {
   const top = (i: number) => {
     const nose = ((NOSE[i] ?? 0) * mid) / 8;
     const tail = cols - 1 - i;
-    return Math.round(Math.max(nose, tail < 1 ? 3 : tail < 2 ? 1 : 0));
+    return Math.round(Math.max(nose, tail < 1 ? 4 : tail < 2 ? 2 : tail < 4 ? 1 : 0));
   };
   for (let i = 0; i < cols; i++) {
     const y0 = top(i);
     for (let j = y0; j < rows - y0; j++) {
       const edge = j === y0 || j === rows - 1 - y0 || i === cols - 1;
-      const seam = i > 15 && i < cols - 8 && (i - 16) % 6 === 5;
+      const seam = (i > 17 && i < cols - 8 && (i - 18) % 6 === 4) || (j === Math.round(mid) && i > 15 && i < cols - 8);
       const t = tone(j / (rows - 1));
       const body = t >= 0 ? inkMix(ink, "#FFFFFF", t) : inkMix(ink, "#081038", -t);
       dot(c, i, j, 1, 1, edge ? (j < mid ? inkMix(deep, ink, 0.35) : deep) : seam ? inkMix(body, "#081038", 0.22) : body);
@@ -216,12 +218,12 @@ function rocket(c: Ctx, cols: number, rows: number, ink: string): void {
   for (const j of [0, rows - 1]) dot(c, cols - 8, j, 5, 1, inkMix(ink, "#081038", j ? 0.5 : 0.1));
   dot(c, cols - 7, 3, 3, rows - 6, "#4A5678");
   dot(c, cols - 6, 3, 1, rows - 6, "#7080A0");
-  const wy = Math.round(rows * 0.2);
-  const wh = Math.round(rows * 0.58);
-  dot(c, 5, wy, 9, wh, "#1C3058");
-  dot(c, 6, wy + 1, 7, Math.ceil(wh / 2) - 1, "#8CFFFF");
-  dot(c, 9, wy + 1, 4, 1, "#E4FFFF");
-  dot(c, 6, wy + Math.ceil(wh / 2), 7, Math.floor(wh / 2) - 1, "#122452");
+  const wy = Math.round(rows * 0.22);
+  const wh = Math.round(rows * 0.56);
+  dot(c, 7, wy, 9, wh, "#1C3058");
+  dot(c, 8, wy + 1, 7, Math.ceil(wh / 2) - 1, "#8CFFFF");
+  dot(c, 11, wy + 1, 4, 1, "#E4FFFF");
+  dot(c, 8, wy + Math.ceil(wh / 2), 7, Math.floor(wh / 2) - 1, "#122452");
   dot(c, 0, mid - 1, 2, 3, "#FFFFFF");
 }
 
@@ -337,7 +339,9 @@ function scenery(pass: PixelPass, p: Plan): void {
     c.beginPath();
     c.rect(0, p.line, W, d2 - p.line);
     c.clip();
-    nebula(c, 40, p.line + 60, 170, 110, "#4C2896", 0.7);
+    nebula(c, 40, p.line + 50, 200, 120, "#5C2CB0", 0.85);
+    nebula(c, 118, p.line + 2, 60, 26, "#C848C8", 0.55);
+    nebula(c, 50, p.line + 2, 70, 20, "#3C78C8", 0.4);
     nebula(c, 190, p.line + 130, 120, 70, "#2A2468", 0.6);
     const px = 336;
     const py = p.line + (d2 - p.line) * 0.68;
@@ -389,7 +393,7 @@ function scenery(pass: PixelPass, p: Plan): void {
     c.beginPath();
     c.rect(0, low, W, p.pad - low);
     c.clip();
-    nebula(c, 205, low + 20, 120, 160, "#1C4E96", 0.7);
+    nebula(c, 205, low + 20, 110, 170, "#2468C0", 0.8);
     nebula(c, 160, p.pad - 10, 140, 90, "#3A34A4", 0.55);
     nebula(c, 380, p.pad, 60, 50, "#5A2474", 0.6);
     nebula(c, 330, low + 40, 120, 70, "#1E2478", 0.6);
@@ -494,17 +498,21 @@ function bay(c: Ctx, p: Plan, i: number, state: 0 | 1 | 2, flash: number, tick: 
   symbol(c, i, cx, cy, r, state === 2 ? "#FFFFFF" : wash(c, 0, cy - r, 0, cy + r, [[0, light], [0.5, ink], [1, inkMix(ink, "#401880", 0.15)]]), state === 2 ? ink : state === 1 ? "#3A1440" : inkMix(deep, "#161A34", 0.35));
 }
 
-const HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
-function hearts(b: Brush, lives: number, of: number): void {
+const HEART = [".XX.XX.", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
+/** Top left, in the 14 px kept for them between the header and the bays, clear of the called bay's ring. */
+function hearts(b: Brush, lives: number, of: number, unit: number): void {
+  if (!livesOnCanvas(lives)) return;
   const { c, g } = b;
   const at = (n: number) => Math.round(n / g) * g;
   for (let i = 0; i < Math.max(lives, of); i++) {
     const on = i < lives;
+    const slot = livesSlot(i, { unit, size: (7 * g) / unit, gap: 4 / unit });
+    const x = at(slot.x - slot.size / 2);
     HEART.forEach((row, r) => {
       for (let k = 0; k < 7; k++) {
         if (row[k] !== "X") continue;
-        c.fillStyle = !on ? "#2A2C52" : r < 2 && k === 1 ? "#FFD0E4" : r > 3 ? "#E03C80" : "#FF5C9E";
-        c.fillRect(at(12 + i * 18) + k * g, at(4) + r * g, g + 0.05, g + 0.05);
+        c.fillStyle = !on ? "#2A2C52" : r < 2 && k === 1 ? "#FFD0E4" : r > 2 ? "#E03C80" : "#FF5C9E";
+        c.fillRect(x + k * g, at(2) + r * g, g + 0.05, g + 0.05);
       }
     });
   }
@@ -585,13 +593,13 @@ function streaks(c: Ctx, y: number, height: number, dir: number, drift: number, 
   }
 }
 
-function beltRow(b: Brush, p: Plan, r: number, lane: CrossLane, rel: number, bays: number, shift = 0): void {
+function beltRow(b: Brush, p: Plan, r: number, lane: CrossLane, rel: number, bays: number, shift = 0, follow = true): void {
   const { c, g } = b;
   const y = p.row[r]!;
   const w = lane.blockW / FP;
   const cols = Math.round(w / g);
   const rows = Math.round(p.hull / g) + 1;
-  each(lane, rel, 80 + Math.abs(shift), (x0, n) => {
+  each(lane, rel, 80 + (follow ? Math.abs(shift) : 0), (x0, n) => {
     const x = x0 + shift;
     const to = lane.syms?.[mod(n, CROSS_CARGO_JOURNEYS)] ?? 0;
     const spent = !!(bays & (1 << to));
@@ -688,22 +696,25 @@ function finishRows(v: Scene, e: SignedEnd): void {
   c.clip();
   if (e.won) {
     // The ships burn off, and the light runs on without them.
-    const away = from(t, 350, 1700) ** 2.2;
     const field = from(t, 700, 1500);
     if (field > 0) {
       c.globalAlpha = field;
       c.fillStyle = "#050A20";
       c.fillRect(0, top, W, foot - top);
-      for (let i = 0; i < 84; i++) {
-        const len = 14 + ((i * 17) % 7) * 7;
+      for (let i = 0; i < 140; i++) {
+        const len = 18 + ((i * 17) % 7) * 9;
         const y = Math.round((top + ((i * 47 + 9) % Math.max(1, foot - top))) / 2) * 2;
         const x = mod(i * 113 + (e.still ? 0 : t * 0.05 * (1 + (i % 4) * 0.4)), W + 60) - 50;
-        c.fillStyle = `rgba(90,230,250,${(0.3 + ((i * 5) % 6) * 0.11).toFixed(2)})`;
+        c.fillStyle = `rgba(96,232,250,${(0.36 + ((i * 5) % 6) * 0.12).toFixed(2)})`;
         c.fillRect(x, y, len, 2);
       }
       c.globalAlpha = 1;
     }
-    if (away < 1) for (let r = 5; r <= 8; r++) beltRow(b, p, r, lanes[r - 1]!, rel, 0, lanes[r - 1]!.dir * away * (W + 260));
+    // One row after another, and each ship goes out at its own side with none following it on.
+    for (let r = 5; r <= 8; r++) {
+      const away = from(t, 300 + ((r * 3) % 4) * 90, 1450 + ((r * 3) % 4) * 130) ** 2;
+      if (away < 1) beltRow(b, p, r, lanes[r - 1]!, rel, 0, lanes[r - 1]!.dir * away * (W + 260), false);
+    }
   } else if (e.cause === "gap") {
     // The rows tear apart where the astronaut stepped off, and draw back to the edges.
     const k = ease(from(t, 0, 420)) * 58 + from(t, 500, 2100) ** 1.15 * W;
@@ -792,7 +803,7 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
     const x = bayX(i) + BAY_W / 2;
     const y0 = p.bays + p.bayH + 2;
     const y1 = y0 + (foot + 34 - y0) * k;
-    for (const [w0, w1, a] of [[13, 27, 0.32], [9, 15, 0.36]] as const) {
+    for (const [w0, w1, a] of [[14, 29, 0.4], [9, 16, 0.5]] as const) {
       c.fillStyle = wash(c, 0, y0, 0, y1, [[0, inkAt(ink, a * 1.6)], [0.7, inkAt(ink, a)], [1, inkAt(ink, 0)]]);
       c.beginPath();
       c.moveTo(x - w0, y0);
@@ -801,10 +812,15 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
       c.lineTo(x - w1, y1);
       c.fill();
     }
-    c.globalAlpha = 0.95;
+    // The bay itself burns white in its middle, and its beam has a bright core.
+    halo(c, x, p.bays + p.bayH / 2, 34, light, 0.75 * k);
+    halo(c, x, y0 + 6, 26, ink, 0.8 * k);
+    c.globalAlpha = 0.5;
+    c.fillStyle = ink;
+    c.fillRect(x - 4, y0, 8, Math.min(foot, y1) - y0);
+    c.globalAlpha = 1;
     c.fillStyle = light;
     c.fillRect(x - 1.8, y0, 3.6, Math.min(foot, y1) - y0);
-    c.globalAlpha = 1;
     star(c, x, y1 - 30, 34, light, 1 - from(t, 1500 + order[i]! * 110, 2100 + order[i]! * 60));
   });
   // Rings open round the astronaut and one stays.
@@ -829,7 +845,7 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
       return pts;
     });
     for (const pts of lines) {
-      neon(c, "#FFC93C", 1, 3.4, () => pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))));
+      neon(c, "#FFC22E", 1, 3, () => pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))));
       const end = pts.at(-1)!;
       star(c, end[0], end[1], 30, GOLD, go < 1 ? 1 : 1 - from(t, 1850, 2300));
     }
@@ -962,6 +978,7 @@ export function drawCrossDocks(ctx: Ctx, s: CrossState, size: { width: number; h
   const since = memo.lost ? s.tick - memo.lost.tick : 1e9;
   const shake = !end && !still && since < 14 && !memo.lost!.gap ? Math.sin(since * 1.9) * 3 * (1 - since / 14) : 0;
 
+  noteHud({ label: "Deliveries", value: `${s.crossings} of ${CROSS_CARGO_JOURNEYS}`, main: true });
   ctx.save();
   ctx.scale(scale, scale);
   pixelStage(ctx, "cross-docks", W, h, 0.24, (pass) => {
@@ -990,7 +1007,7 @@ export function drawCrossDocks(ctx: Ctx, s: CrossState, size: { width: number; h
       const last = end?.won && i === s.dock;
       bay(c, p, i, done ? 2 : cargo.carrying === i ? 1 : 0, last ? 1 - from(end!.ms, 400, 1100) : docked && s.dock === i ? 1 - flashing : 0, s.tick);
     }
-    hearts(b, s.lives, crossLivesOf(s));
+    hearts(b, s.lives, crossLivesOf(s), 1 / scale);
 
     if (end) finishFigures(v, end);
     else {
