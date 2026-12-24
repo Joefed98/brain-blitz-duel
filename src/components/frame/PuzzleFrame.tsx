@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { boardBox } from "@/lib/boardBox";
-import { BOARD_TRAY_PAD, planCentre, setBoardFinishHandlers, type BoardFinishHandlers } from "@/lib/frame/puzzleFrame";
+import { BOARD_TRAY_PAD, PLAY_COUNT_H, planCentre, setBoardFinishHandlers, type BoardFinishHandlers } from "@/lib/frame/puzzleFrame";
 
 export { playBoardFinish } from "@/lib/frame/boardFinish";
 
@@ -70,6 +70,9 @@ interface FrameApi {
   ownShown: boolean;
   /** The frame is on (a phone's or tablet's live puzzle round). */
   on: boolean;
+  /** The count's own strip at the play space's top (Placement.tsx PlayCount), and how a count takes or leaves it. */
+  countHost: HTMLElement | null;
+  setCount: (on: boolean) => void;
 }
 
 const FrameApiContext = createContext<FrameApi | null>(null);
@@ -91,6 +94,18 @@ export function useFrameFigure(figure: FrameFigure | null): boolean {
   }, [api, key]); // eslint-disable-line react-hooks/exhaustive-deps
   useIsoLayoutEffect(() => (api ? () => api.setFigure(null) : undefined), [api]);
   return Boolean(api && figure && api.ownShown);
+}
+
+/** The strip a game's count is drawn in (Placement.tsx PlayCount), kept while the count is mounted; null outside the frame. */
+export function usePlayCountHost(): HTMLElement | null {
+  const api = useContext(FrameApiContext);
+  const setCount = api?.on ? api.setCount : null;
+  useIsoLayoutEffect(() => {
+    if (!setCount) return;
+    setCount(true);
+    return () => setCount(false);
+  }, [setCount]);
+  return api?.on ? api.countHost : null;
 }
 
 /** True while the puzzle frame is on round this stage (a phone's or tablet's live round; never a demo or reveal). */
@@ -227,7 +242,7 @@ export interface FrameState {
  * (a MutationObserver's callback runs before the frame is drawn) and every size change (a ResizeObserver's too). The
  * group moves by `translate` alone, so nothing it holds changes size and no observer is woken by the move.
  */
-function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => boolean, onState: (s: FrameState) => void): () => void {
+function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => boolean, hasCount: () => boolean, onState: (s: FrameState) => void): () => void {
   let shift = 0;
   let moved: HTMLElement[] = [];
   let last = "";
@@ -274,8 +289,10 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
     // (all of them, above or under the board: the slot carries every one, so none is on screen twice).
     const pills = Array.from(stage.querySelectorAll<HTMLElement>("[data-hud-pills]")).filter((el) => !el.closest("[data-game-controls]") && el.getBoundingClientRect().height > 0);
     const progress = layout.querySelector("[data-goal-progress]");
-    const own = hasOwn();
-    const candidates = own ? [] : pills;
+    // A game with a count (Placement.tsx) has no slot: its strip stands at the space's top, and the board is centred under it.
+    const count = hasCount();
+    const own = !count && hasOwn();
+    const candidates = own || count ? [] : pills;
     // The board's box with the pills on it set aside or not: boardBox counts shown pills, and whether they show depends on
     // the slot, so the plan reads the board the same either way (the pills hidden for the reading, then put back).
     const boardOf = (skipPills: boolean) => {
@@ -321,13 +338,13 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
     const bottomLimit = below ? below.top : Math.min(foot, r.bottom);
     // The slot's room is kept wherever the board leaves it, whatever fills it and whenever that arrives (a goal's progress
     // publishes after the first frame): the board's place never waits on a figure.
-    const hasFigure = true;
+    const hasFigure = !count;
     const filled = own || Boolean(progress) || candidates.length > 0;
     let at = measure(true);
     // A row the stage lays over the top of its column (Slider's and Interlock's status rows, absolutely placed): the
     // space starts under it, and so does the slot.
     const topRows = kids.filter((el) => !group.includes(el as HTMLElement) && positioned(el) && !isControls(el)).map((el) => drawn(el, () => false));
-    const spaceTop = Math.max(r.top, ...topRows.filter((b): b is Box => b !== null && b.bottom <= at.top + 1).map((b) => b.bottom));
+    const spaceTop = Math.max(r.top + (count ? PLAY_COUNT_H * k : 0), ...topRows.filter((b): b is Box => b !== null && b.bottom <= at.top + 1).map((b) => b.bottom));
     region.style.setProperty("--figure-top", `${Math.round((spaceTop - r.top) / k)}px`);
     let plan = planCentre({ regionTop: own_(spaceTop), bottomLimit: own_(bottomLimit), groupTop: own_(at.top), groupBottom: own_(at.bottom), hasFigure });
     if (!plan.slot && candidates.length) {
@@ -622,6 +639,10 @@ export function PuzzleFrameHost({
   const [state, setState] = useState<FrameState>({ slot: null });
   const ownRef = useRef(false);
   ownRef.current = Boolean(figure);
+  const [counting, setCount] = useState(false);
+  const [countHost, setCountHost] = useState<HTMLElement | null>(null);
+  const countRef = useRef(false);
+  countRef.current = counting;
   const layout = useRef<HTMLElement | null>(null);
   // The slot's own box: its parent is the game region (a parent's ref is not yet attached when a child's layout effect runs).
   const box = useRef<HTMLDivElement | null>(null);
@@ -632,7 +653,7 @@ export function PuzzleFrameHost({
     const root = host?.closest<HTMLElement>("[data-round-layout], [data-frame-root]") ?? null;
     layout.current = root;
     if (!on || !root || !host) return;
-    return attachCentring(root, host, () => ownRef.current, setState);
+    return attachCentring(root, host, () => ownRef.current, () => countRef.current, setState);
   }, [on]);
   // A row figure (the Word gallery's) keeps its slot's room above the board (puzzle-frame.css data-figure-reserve), so the
   // board is laid out under it and the figure always shows, as the gallery draws it. Opt-in: other figures as before.
@@ -640,11 +661,14 @@ export function PuzzleFrameHost({
   useIsoLayoutEffect(() => {
     box.current?.parentElement?.toggleAttribute("data-figure-reserve", reserve);
   }, [reserve]);
+  useIsoLayoutEffect(() => {
+    box.current?.parentElement?.toggleAttribute("data-play-count-room", on && counting);
+  }, [on, counting]);
   // A figure arriving or leaving can open or close the slot: decide again before the frame is drawn.
   useIsoLayoutEffect(() => {
     const stage = box.current?.parentElement?.querySelector("[data-game-stage]");
     stage?.dispatchEvent(new Event("animationend"));
-  }, [Boolean(figure), reserve]);
+  }, [Boolean(figure), reserve, counting]);
   const api = useMemo<FrameApi>(
     () => ({
       setFigure: (f) => setFigure((prev) => (JSON.stringify(prev) === JSON.stringify(f) ? prev : f)),
@@ -653,13 +677,16 @@ export function PuzzleFrameHost({
       },
       ownShown: state.slot === "own",
       on,
+      countHost,
+      setCount,
     }),
-    [type, state.slot, on],
+    [type, state.slot, on, countHost],
   );
   const defaults = useDefaultFigures(layout, on && state.slot === "default");
   return (
     <FrameApiContext.Provider value={api}>
       {children}
+      {on ? <div ref={setCountHost} className="play-count-host" /> : null}
       {on ? (
         <div ref={box} data-figure-slot-box="" aria-live="polite" className="figure-slot" hidden={state.slot !== "own" && !(state.slot === "default" && defaults.length)}>
           {state.slot === "own" && figure ? <OwnFigure figure={figure} /> : state.slot === "default" && defaults.length ? <DefaultFigures figures={defaults} /> : null}
