@@ -36,7 +36,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 120 seconds. Play four pyramids as two pairs. Drag stones, swap two entries or double-tap to return one. Tap the smaller pyramid to enlarge it.
+**Trial** · 120 seconds. Play four pyramids as two pairs. Drag stones, swap two entries or double-tap to return one. Both pyramids show alike; tap the arrows to enlarge one, and tap the smaller one to swap them. Check is the only button; there is no Undo.
 
 ## Levels
 

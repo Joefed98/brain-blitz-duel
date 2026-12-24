@@ -48,7 +48,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Agreed** · Joe will sign off a mockup showing what is stored and what is next. The position, form and appearance of that display remain open.
+**Agreed** · Stored powers sit on the paddle as small orbs, in the order they were caught. The one the next tap uses is gold.
 
 **Agreed** · The old centre-hit illustration is superseded. Charge comes from settling the paddle.
 

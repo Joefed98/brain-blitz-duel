@@ -246,6 +246,7 @@ async function runAll(db: LocalDb): Promise<void> {
     check(room === "in_progress,starting,3,3", `an ordinary room, already started, three games (${room})`);
     const seated = q(`SELECT string_agg(user_id::text || ':' || player_slot, ',' ORDER BY player_slot) FROM public.duel_players WHERE duel_id = '${liveRoomId}'`);
     check(seated === `${ALI}:1,${BO}:2`, "both players seated in the one room (the same deals)");
+    check(q(`SELECT scoring_mode FROM public.duels WHERE id = '${liveRoomId}'`) === "total", "a rated room stays on Total score, not the rooms' default (scoringMode.ts)");
     check(q(`SELECT count(*) FROM public.duel_secrets WHERE duel_id = '${liveRoomId}'`) === "1", "the answers stay server-side (duel_secrets)");
     const code = q(`SELECT room_code FROM public.duels WHERE id = '${liveRoomId}'`);
     const join = await call(duel.joinRoomFn, { roomCode: code, displayName: "Cy" }, userToken(CY));

@@ -505,7 +505,7 @@ export function SignUpFlow({
             }}
           />
           {error ? <p className="acct-error" role="alert">{error}</p> : null}
-          <Button variant="gold" size={52} block type="submit" disabled={busy} data-account-send>
+          <Button variant="gold" size={52} block type="submit" loading={busy} data-account-send>
             {busy ? "Sending" : "Send link"}
           </Button>
         </form>
@@ -606,7 +606,7 @@ export function SignUpFlow({
           <Captain pose="ready" size={64} />
         </div>
         <div className="acct-grow" />
-        <Button variant="gold" size={58} block disabled={busy || !dateOfBirth} data-account-dob-continue onClick={() => void submitBirthday()}>
+        <Button variant="gold" size={58} block loading={busy} disabled={!dateOfBirth} data-account-dob-continue onClick={() => void submitBirthday()}>
           {busy ? "Saving" : "Continue"}
         </Button>
       </>,
@@ -824,7 +824,7 @@ function InboxPanel({
           }}
         />
         {error ? <p className="acct-error" role="alert">{error}</p> : null}
-        <Button variant="gold" size={52} block type="submit" disabled={busy || digits.length !== 6} data-account-verify>
+        <Button variant="gold" size={52} block type="submit" loading={busy} disabled={digits.length !== 6} data-account-verify>
           {busy ? "Checking" : "Continue"}
         </Button>
       </form>

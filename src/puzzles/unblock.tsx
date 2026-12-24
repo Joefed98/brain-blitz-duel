@@ -7,9 +7,12 @@ import { usePrefersReducedMotion } from "@/components/puzzles/GridDrag";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
-import { UnblockBoard, UnblockPuzzle, litAspect, unblockLook } from "@/components/puzzles/UnblockPuzzle";
+import { GRIDLOCK_FINISH_MS, UnblockBoard, UnblockPuzzle, gridlockAspect, litAspect, unblockLook } from "@/components/puzzles/UnblockPuzzle";
 import { LitCar } from "@/components/puzzles/pattern/unblockLit";
-import { prePatternDec22Pinned } from "@/lib/duel/patternDec22";
+import { GridlockCar } from "@/components/puzzles/pattern/looks/GridlockLot";
+import { GridlockBox } from "@/components/puzzles/pattern/looks/GridlockBox";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { applyMove, countedMoves, decodeMoves, gateHome, position, replayUnblock, vehicleCells } from "@/lib/duel/unblock";
 import { unblockCarSprite } from "@/components/puzzles/pattern/unblockArt";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
@@ -39,9 +42,9 @@ function IntroExample() {
   if (!prePatternDec22Pinned())
     return (
       <div className="flex flex-col items-center gap-4">
-        <p className="text-sm text-muted-foreground">Slide the cars. Bring every marked car to the gate with its own sign, all at the same time.</p>
-        <div className="relative" style={{ width: 150 }}>
-          <UnblockBoard vehicles={JOINT_VEHICLES} size={150} gates={JOINT_GATES} />
+        <p className="text-sm text-muted-foreground">Slide the cars. Bring every marked car to the gate in its own colour, all at the same time.</p>
+        <div className="relative" style={{ width: 190 }}>
+          <UnblockBoard yard cols={6} vehicles={JOINT_VEHICLES} size={190} gates={JOINT_GATES} />
         </div>
         <p className="text-xs text-muted-foreground">Fewer moves earn a bonus; Undo gives a move back. Beat the clock.</p>
       </div>
@@ -168,12 +171,16 @@ function BlockerMarks({ vehicles, ids, n, rows = n }: { vehicles: UnblockVehicle
 }
 
 /** The par route: one chip a move, the chip of the move the board has just played lit. */
-function RouteStrip({ chips, step, lit = false }: { chips: RouteChip[]; step: number; lit?: boolean }) {
+function RouteStrip({ chips, step, lit = false, marks }: { chips: RouteChip[]; step: number; lit?: boolean; marks?: readonly number[] | null }) {
   return (
     <ol className="unblock-route" aria-label={`Par route, ${chips.length} moves`} data-unblock-route={chips.length}>
       {chips.map((c, i) => (
         <li key={i} className="unblock-route-chip" data-active={i === step - 1 ? "" : undefined} data-done={i < step - 1 ? "" : undefined}>
-          {lit ? (
+          {marks ? (
+            <span className="gl-route-car" data-axis={c.axis} aria-hidden="true">
+              <GridlockCar vehicle={{ id: c.id, axis: c.axis, len: c.len as 2 | 3, row: 0, col: 0 }} mark={marks.indexOf(c.id)} cw={(c.axis === "h" ? 27 : 23) / c.len} ch={(c.axis === "h" ? 27 : 23) / c.len} />
+            </span>
+          ) : lit ? (
             <span className={`unblock-route-car unblock-route-car--${c.axis}`} aria-hidden="true">
               <LitCar id={c.id} axis={c.axis} len={c.len} small />
             </span>
@@ -186,10 +193,15 @@ function RouteStrip({ chips, step, lit = false }: { chips: RouteChip[]; step: nu
               draggable={false}
             />
           )}
-          <span className="unblock-route-move">
-            {c.arrow}
-            {c.bays > 1 ? c.bays : ""}
-          </span>
+          {marks ? (
+            // Straight in the chip, so the reveal's fit keeps the board off the whole chip, not only off its words.
+            `${c.arrow}${c.bays > 1 ? c.bays : ""}`
+          ) : (
+            <span className="unblock-route-move">
+              {c.arrow}
+              {c.bays > 1 ? c.bays : ""}
+            </span>
+          )}
         </li>
       ))}
     </ol>
@@ -243,7 +255,9 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   const boardRef = useRef<HTMLDivElement>(null);
   // A tall lot (unblockRev 5's Hard 7×8 and Expert 7×9) is narrower than high: the fit takes its own shape.
   const shape = puzzle.type === "unblock" ? unblockLot(puzzle) : null;
-  const fitAspect = shape && unblockLook(puzzle as UnblockPuzzleData) === "lit" ? 1 / litAspect(shape.cols, shape.rows) : 1;
+  // unblockRev 6: the December 2026 looks build's lot.
+  const yard = puzzle.type === "unblock" && usesPatternDec22(puzzle, "unblock");
+  const fitAspect = shape && yard ? gridlockAspect(shape.cols, shape.rows) : shape && unblockLook(puzzle as UnblockPuzzleData) === "lit" ? 1 / litAspect(shape.cols, shape.rows) : 1;
   const fitWidth = useRevealBoardWidth(rootRef, boardRef, { max: 380, aspect: fitAspect });
   const fitStyle = fitWidth ? { width: fitWidth } : undefined;
 
@@ -287,6 +301,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   const lot = unblockLot(puzzle);
   const n = lot.cols;
   const look = unblockLook(puzzle);
+  const marks = yard ? (puzzle.gates?.map((g) => g.id) ?? [0]) : null;
   const playOut = (moves: ReturnType<typeof decodeMoves>) => {
     let vehicles = start;
     try {
@@ -325,14 +340,14 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   const solutionBoard = (
     <div className="unblock-reveal-space">
       <div ref={view === "solution" ? boardRef : undefined} className="unblock-reveal-board" data-unblock-reveal-step={frame} style={fitStyle}>
-        <UnblockBoard vehicles={shown} cols={n} rows={lot.rows} exit={lot.exit} look={look} gates={puzzle.gates} />
+        <UnblockBoard yard={yard} vehicles={shown} cols={n} rows={lot.rows} exit={lot.exit} look={look} gates={puzzle.gates} />
       </div>
     </div>
   );
   const yoursBoard = yours ? (
     <div className="unblock-reveal-space">
       <div ref={view === "yours" || !available ? boardRef : undefined} className="unblock-reveal-board" data-unblock-yours-board={myCorrect ? "solved" : "unfinished"} style={fitStyle}>
-        <UnblockBoard vehicles={yours} cols={n} rows={lot.rows} exit={lot.exit} look={look} gates={puzzle.gates}>{blockers.length ? <BlockerMarks vehicles={yours} ids={blockers} n={n} rows={lot.rows} /> : null}</UnblockBoard>
+        <UnblockBoard yard={yard} vehicles={yours} cols={n} rows={lot.rows} exit={lot.exit} look={look} gates={puzzle.gates}>{blockers.length ? <BlockerMarks vehicles={yours} ids={blockers} n={n} rows={lot.rows} /> : null}</UnblockBoard>
       </div>
     </div>
   ) : null;
@@ -346,7 +361,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
           <div hidden={hosted && view !== "solution"} className="flex min-w-0 flex-1 flex-col items-center gap-2" data-unblock-solution="">
             <span className={`unblock-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
             {solutionBoard}
-            <RouteStrip chips={chips!} step={frame} lit={look === "lit"} />
+            <RouteStrip chips={chips!} step={frame} lit={look === "lit"} marks={marks} />
           </div>
           <div hidden={hosted && view !== "yours"} className="flex min-w-0 flex-1 flex-col items-center gap-2" data-unblock-yours="">
             <span className={`unblock-reveal-label${hosted ? " sr-only" : ""}`}>Yours</span>
@@ -365,14 +380,14 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
       ) : available ? (
         <>
           {solutionBoard}
-          <RouteStrip chips={chips!} step={frame} lit={look === "lit"} />
+          <RouteStrip chips={chips!} step={frame} lit={look === "lit"} marks={marks} />
         </>
       ) : yoursBoard ? (
         yoursBoard
       ) : start.length > 0 ? (
         <div className="unblock-reveal-space">
           <div ref={boardRef} className="unblock-reveal-board" style={fitStyle}>
-            <UnblockBoard vehicles={start} cols={n} rows={lot.rows} exit={lot.exit} look={look} gates={puzzle.gates} />
+            <UnblockBoard yard={yard} vehicles={start} cols={n} rows={lot.rows} exit={lot.exit} look={look} gates={puzzle.gates} />
           </div>
         </div>
       ) : null}
@@ -425,4 +440,10 @@ export const unblockPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // Its only loss is the clock, though the stage hands in the lot as it stands 600 ms before the end.
+  roundEnd: puzzleRoundEnd({
+    finishMs: GRIDLOCK_FINISH_MS,
+    Box: GridlockBox,
+    outcome: (end) => (end.correct === null ? null : end.correct ? { result: "win" } : { result: "loss", cause: "clock" }),
+  }),
 };

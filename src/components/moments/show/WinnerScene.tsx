@@ -5,6 +5,7 @@ import { LiveWord, Medal, StageBackdrop } from "@/design/components";
 import { PodiumBlock } from "@/design/art";
 import { type CardPlayer } from "@/design/identity/card";
 import { serverNow } from "@/lib/duel/clock";
+import { shownCountFrom, shownRound, shownTotal } from "@/lib/duel/resultPresentation";
 import type { Standing } from "@/lib/duel/scoring";
 import { useMomentElapsed, useRoomMomentCues } from "@/lib/fx/useRoomMoments";
 import type { MomentSpec } from "@/lib/fx/roomMoments";
@@ -50,7 +51,6 @@ export function sceneSkipped(startedAt: number): boolean {
 const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
 const ease = (x: number) => 1 - (1 - x) ** 3;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
-const rankValue = (r: Standing) => r.points ?? r.total;
 
 /** The scene's elapsed time, every frame until it ends (then the loop stops; a skip jumps to the end). */
 function useSceneTime(startedAt: number, end: number, skip: boolean): number {
@@ -130,7 +130,7 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
   const n = rows.length;
   const first = rows[0]!;
   const second = rows[1]!;
-  const draw = rankValue(first) === rankValue(second) && first.total === second.total;
+  const draw = shownTotal(first) === shownTotal(second) && first.total === second.total;
   const warm =
     0.15 +
     0.1 * clamp((t - plan.rows) / 800) +
@@ -158,8 +158,9 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
     const row = rows[pi]!;
     const start = countFrom(pi);
     if (t < start) return null;
-    const to = row.total;
-    const from = pi === 2 ? Math.max(0, row.total - row.roundScore) : 0;
+    // The figure the room ranks by, as the podium after it shows: placing points on a Placings room, else the total.
+    const to = shownTotal(row);
+    const from = pi === 2 ? shownCountFrom(row) : 0;
     if (reduced || t >= stop[pi]!) return t >= stop[pi]! ? to : null;
     const x = (t - start) / (stop[pi]! - start);
     return from + (to - from) * (pi === 2 ? ease(x) : x);
@@ -190,7 +191,7 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
               </FitText>
               {/* Always drawn (hidden by its fade until 2nd's name drops), so the heading never moves. */}
               <p className="jz-show-line jz-show-note" style={line(plan.secondName)} aria-hidden={t < plan.secondName || undefined} data-one-line>
-                {n} players{draw ? "" : ` · by ${fmt(rankValue(first) - rankValue(second))}`}
+                {n} players{draw ? "" : ` · by ${fmt(shownTotal(first) - shownTotal(second))}`}
                 {close ? " · photo finish" : ""}
               </p>
             </>
@@ -241,8 +242,8 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
               <div key={row.slot} className="jz-show-line jz-scene-row" style={line(rowAt(i))} data-scene-row={4 + i}>
                 <span className="jz-scene-place">{4 + i}</span>
                 <span className="jz-scene-name">{nameOf(row)}</span>
-                <span className="jz-show-note">+{fmt(row.roundScore)}</span>
-                <span className="jz-scene-row-total">{fmt(row.total)}</span>
+                <span className="jz-show-note">+{fmt(shownRound(row))}</span>
+                <span className="jz-scene-row-total">{fmt(shownTotal(row))}</span>
               </div>
             ))}
             {n > 6 ? (

@@ -32,13 +32,13 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 60 seconds on Normal. Drag optics, tap to rotate, return to tray or press Fire. Only a fired layout spends a shot.
+**Trial** · 60 seconds on Normal. Drag optics, tap to rotate, return to tray or press Fire. Reset clears the grid. There is no Undo. Only a fired layout spends a shot.
 
 ## Levels
 
 | Status | Difficulty | What changes |
 |---|---|---|
-| **Trial** | Easy | Five shots, no splitter, one bomb |
+| **Trial** | Easy | Five shots, no splitter, one bomb, 90 s |
 | **Trial** | Normal | Three shots, one splitter and a clear useful side |
 | **Trial** | Hard | Three shots, protect or steer the straight branch too |
 | **Trial** | Expert | Two shots, a return path through the splitter and no spare mirrors, 75 s |

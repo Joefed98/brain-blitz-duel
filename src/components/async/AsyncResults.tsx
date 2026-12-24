@@ -9,7 +9,6 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import { AnswerReveal } from "@/components/duel/AnswerReveal";
-import { WaitingLine } from "@/components/duel/Dots";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { RoundHighlightView } from "@/components/replay/RoundHighlight";
 import { ReplayBoundary } from "@/components/replay/ReplayBoundary";
@@ -24,7 +23,7 @@ import {
 } from "@/lib/duel/resultPresentation";
 import type { ReplayRound } from "@/lib/replay/replay.server";
 import type { PuzzleType } from "@/lib/duel/types";
-import { Button, Icon } from "@/design/components";
+import { Button, Icon, LoadingLine } from "@/design/components";
 import { DailyGrid } from "@/components/async/DailyGrid";
 
 /**
@@ -150,7 +149,7 @@ export function AsyncResults({
             </Button>
           </>
         ) : (
-          <WaitingLine label="Loading" />
+          <LoadingLine label="Loading" size={24} />
         )}
       </>
     );

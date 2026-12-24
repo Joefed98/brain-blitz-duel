@@ -59,6 +59,8 @@ export function overchargeSplit(detail: string, points: number): { detail: strin
 
 /** A standard part line (stdLines): "<label>: <detail> → <points> of <max>". */
 const STD_PART = /^([^:→]+): (.*) → (-?\d+) of (\d+)$/;
+/** A part with no detail (Tenfall tenRev 9): "Speed → 30 of 30". */
+const BARE_PART = /^(?!Total →)([^:→·]+) → (\d+) of (\d+)$/;
 const TOTAL = /^Total → (\d+)(?: of (\d+))?(?: · (.+))?$/;
 const AT_LEAST_ONE = /^At least 1 for playing → (\d+)$/;
 /** A penalty line (arcadeBandStd.ts): "Penalty: 2 lives lost → −10". */
@@ -171,6 +173,8 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
     rows.push(row);
   };
   let partSum = 0;
+  // Points on plain lines ("10 / 10 targets → 150"): already shown on their own rows, so never written out as a gap.
+  let noteSum = 0;
   let maxSum = 0;
   let parts = 0;
   let total: BreakdownRow | null = null;
@@ -209,6 +213,14 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
       push({ line, kind: "adjust", name: plainText(named[1]!), detail: plainText(named[2]!), points: -num(named[3]!), max: null });
       continue;
     }
+    const bare = BARE_PART.exec(line);
+    if (bare) {
+      parts++;
+      partSum += num(bare[2]!);
+      maxSum += num(bare[3]!);
+      push({ line, kind: "part", name: plainText(bare[1]!), detail: null, points: num(bare[2]!), max: num(bare[3]!) });
+      continue;
+    }
     const tot = TOTAL.exec(line);
     if (tot) {
       total = { line, kind: "total", name: "Total", detail: null, points: num(tot[1]!), max: tot[2] ? num(tot[2]) : null };
@@ -231,12 +243,14 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
     for (const piece of pieces(line)) {
       const arrow = ARROW_POINTS.exec(piece);
       if (arrow) {
+        noteSum += num(arrow[2]!);
         push({ line, kind: "note", name: plainText(arrow[1]!), detail: null, points: num(arrow[2]!), max: null });
         continue;
       }
       // "Board cleared → 130 · time +12": the arrow's figure and the extra as their own rows.
       const mid = /^(.*?) → ([−-]?\d+) · (.+)$/.exec(piece);
       if (mid) {
+        noteSum += num(mid[2]!);
         push({ line, kind: "note", name: plainText(mid[1]!), detail: null, points: num(mid[2]!), max: null });
         push({ line, kind: "note", name: plainText(mid[3]!), detail: null, points: null, max: null });
         continue;
@@ -246,8 +260,8 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
   }
   // The standard's parts add up to the score shown: write out any gap (penalties, the 1 for playing, or the cap: parts
   // past 200 with the score at 200 read "Capped at 200", never as a penalty).
-  if (parts >= 1 && score !== null && partSum !== score) {
-    const gap = score - partSum;
+  if (parts >= 1 && score !== null && partSum + noteSum !== score) {
+    const gap = score - partSum - noteSum;
     const adjustLine = total?.line ?? "";
     const capped = gap < 0 && partSum > BREAKDOWN_CAP && score === BREAKDOWN_CAP;
     push({
@@ -260,9 +274,9 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
     });
   }
   // Every standard total reads "N of 200" (4 Nov 2026: Cue Ball's said "145 points" where a penalty made it differ).
-  if (total && total.max === null && parts >= 2) total = { ...total, max: maxSum };
+  if (total && total.max === null && parts >= 2 && noteSum === 0) total = { ...total, max: maxSum };
   if (total) rows.push(total);
-  else if (parts >= 1 && score !== null) rows.push({ line: "", kind: "total", name: "Total", detail: null, points: score, max: parts >= 2 ? maxSum : null });
+  else if (parts >= 1 && score !== null) rows.push({ line: "", kind: "total", name: "Total", detail: null, points: score, max: parts >= 2 && noteSum === 0 ? maxSum : null });
   return rows;
 }
 

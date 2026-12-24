@@ -36,6 +36,10 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · 23 December 2026 · A golf club strikes the ball on every shot: a putter, or a wedge for a chip. The club only, no golfer. It draws back as you pull, starts down as you let go, meets the ball 0.1 s later (**Trial**), follows through and lifts away. Built as `golfRev` 7. The camera stays low behind the ball, with the map button.
 
+**Agreed** · In the 3D view each hole opens with a sweep over it. It is view only. The first hole's plays before the clock starts; later holes' play with the clock running. Any touch ends it.
+
+**Agreed** · While the 3D view is off, the hole is seen from straight above, with the map button at the top right.
+
 ## Levels
 
 **Agreed** · Allow **Trial** par +4/+3/+3/+2 strokes. Normal includes all surfaces, obstacles and shortcuts. Tighten landing zones, combinations, timing and guidance later without changing physics. Identical obstacle schedules.

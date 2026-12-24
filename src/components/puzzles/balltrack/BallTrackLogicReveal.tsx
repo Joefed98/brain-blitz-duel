@@ -4,22 +4,20 @@
  * (the answer), and a row of pills under it: "2 changes", "Par 2", "First Go". Display only: from the stored answer
  * and the stored puzzle, never a grade.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
-import { canvasRatio } from "@/lib/battery";
 import { btlBoard, btlSimulate, replayBtl, type BtlDeal } from "@/lib/duel/ballTrackLogic";
 import { btFirstMiss, btMissSteps } from "@/lib/duel/agreed/ballTrack";
 import { Button } from "@/design/components";
 import { btPose, btRunPath } from "@/lib/three/ballTrackBoard";
-import { ballTrack3dWanted } from "@/lib/three/ballTrackGate";
 
 import { BallTrackBoard } from "./BallTrackBoard";
-import { useBallTrack3d, useBallTrackLayout } from "./BallTrackLogicStage";
+import { useBallTrackLayout } from "./BallTrackLogicStage";
 
 export function BallTrackLogicReveal({ deal, answer, solution, agreed = false }: { deal: BtlDeal; answer: string; solution: readonly number[] | null; agreed?: boolean }) {
   const board = btlBoard(deal.level);
   const arena = useRef<HTMLDivElement | null>(null);
-  const layout = useBallTrackLayout(deal, arena, false, { w: 360, h: 520 });
+  const layout = useBallTrackLayout(deal, arena, { w: 360, h: 520 });
   const replay = useMemo(() => replayBtl(deal, answer), [deal, answer]);
   const solvedGo = replay.solvedAt >= 0 ? replay.goes[replay.solvedAt] : undefined;
   // The run shown: the solving Go's start, else the stored solution's (the answer), else the last Go's.
@@ -45,16 +43,6 @@ export function BallTrackLogicReveal({ deal, answer, solution, agreed = false }:
     }
     return btPose(board, layout, deal.colours, { cfg, changed: board.s.map(() => false), clock: { cfg: cfg.slice(), runs, t: runs.length + 1, dur: 1 }, cupsLit: allHome });
   }, [board, layout, deal.colours, cfg, runs, allHome, miss, step]);
-  const three = useBallTrack3d(true);
-  useEffect(() => {
-    const view = three.view;
-    if (!view) return;
-    if (!ballTrack3dWanted()) {
-      three.off();
-      return;
-    }
-    view.draw(board, layout, pose, canvasRatio());
-  }, [three, board, layout, pose]);
   const pills: string[] = [];
   if (solvedGo) {
     const n = replay.solveChanges ?? replay.changes;
@@ -70,8 +58,7 @@ export function BallTrackLogicReveal({ deal, answer, solution, agreed = false }:
     <div className="bt-reveal" data-bt-reveal="">
       <div ref={arena} className="bt-reveal-board">
         <div className="bt-board-wrap" style={{ width: layout.width, height: layout.height }}>
-          <canvas ref={three.canvas} className="bt-3d" aria-hidden="true" style={{ width: layout.width, height: layout.height, visibility: three.view ? "visible" : "hidden" }} />
-          <BallTrackBoard board={board} layout={layout} pose={pose} artHidden={three.view !== null} ids="bt-reveal" />
+          <BallTrackBoard board={board} layout={layout} pose={pose} ids="bt-reveal" />
         </div>
       </div>
       <div className="bt-pills" aria-label={pills.join(", ")}>

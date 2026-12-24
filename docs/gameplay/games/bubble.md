@@ -67,7 +67,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | **Agreed** | Hard | 5 | Interconnected supports and tighter shooting angles. |
 | **Agreed** | Expert | 6 | Complex chain collapses and difficult chest positions. |
 
-**Trial** · The old starting counts of 75, 86, 110 and 110 reef objects and descent intervals of 10, 8, 5 and 7 shots respectively are comparison values only. Retune the layouts and descent pressure for the new support system.
+**Trial** · The reef comes down every 10, 8, 7 and 7 shots on Easy, Normal, Hard and Expert. Full shot efficiency takes 16, 20, 24 and 26 shots.
 
 ## Scoring
 
@@ -82,7 +82,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## At time or failure
 
-**Agreed** · Clear the reef to finish early. Stop on the danger line or expiry. Keep original bubble and rescue credit. Efficiency requires a full clear. Confirm the exact in-flight boundary.
+**Agreed** · Clear the reef to finish early. Stop on the danger line or expiry. Keep original bubble and rescue credit. Efficiency requires a full clear. A shot in the air at expiry still counts.
 
 ## Open details
 

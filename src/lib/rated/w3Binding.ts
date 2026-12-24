@@ -340,7 +340,12 @@ export async function bindW3(): Promise<RatedBackend> {
       const other = s.players.find((p) => p.playerId !== mine.playerId) ?? null;
       const mySide = mine.slot === 1 ? "a" : "b";
       const theirScores = other?.scores ?? s.recorded?.scores ?? [];
-      const games: RatedGame[] = s.games.map((g, i) => ({ type: g.type, myScore: mine.scores[i] ?? 0, theirScore: theirScores[i] ?? 0 }));
+      const games: RatedGame[] = s.games.map((g, i) => {
+        const [myScore, theirScore] = [mine.scores[i] ?? 0, theirScores[i] ?? 0];
+        const winner = g.winner === "draw" ? "draw" : g.winner === mySide ? "me" : "them";
+        const byScore = myScore === theirScore ? "draw" : myScore > theirScore ? "me" : "them";
+        return { type: g.type, myScore, theirScore, ...(winner === byScore ? {} : { winner }) } satisfies RatedGame;
+      });
       const myGames = s.games.filter((g) => g.winner === mySide).length;
       const theirGames = s.games.filter((g) => g.winner !== mySide && g.winner !== "draw").length;
       const outcome = s.winner === mySide ? "won" : s.winner === "draw" ? "drawn" : "lost";

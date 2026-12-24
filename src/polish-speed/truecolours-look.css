@@ -1,0 +1,67 @@
+/* True Colours: the signed December 2026 look (docs/build-dec-2026). Imported only by src/puzzles/trueColoursLook.tsx.
+   The colours are the game's own art: walnut, gilt and coloured glass. */
+
+/* The table is painted on the app's own background layer. On a phone with a notch or a home bar it stops clear of both, where
+   every screen is one plain black (polish-layout/bottom.css; bottom-clearance-check); with neither it runs to the edges. */
+[data-puzzle-surface="truecolours"]:has(.tcl-stage) > .screen-background { background: var(--screen-edge); }
+[data-puzzle-surface="truecolours"]:has(.tcl-stage) > .screen-background::before {
+  inset: min(calc(env(safe-area-inset-top, 0px) * 100), calc(env(safe-area-inset-top, 0px) + 2px)) 0
+    min(calc(env(safe-area-inset-bottom, 0px) * 100), calc(env(safe-area-inset-bottom, 0px) + 2px));
+  display: block;
+  opacity: 1;
+  background:
+    linear-gradient(180deg, rgb(168 92 58 / 0.55), transparent 10px) 0 52px / 100% 100% no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 11px, rgb(40 12 8 / 0.5) 11px 12px, transparent 12px 27px, rgb(190 112 72 / 0.32) 27px 28px, transparent 28px 43px, rgb(40 12 8 / 0.42) 43px 44.5px, transparent 44.5px 58px),
+    repeating-linear-gradient(180.4deg, transparent 0 23px, rgb(52 18 12 / 0.4) 23px 24px, transparent 24px 71px, rgb(196 120 76 / 0.26) 71px 72px, transparent 72px 97px),
+    linear-gradient(90deg, #7f3c26 0%, #8b452c 40%, #6a3020 76%, #4c2017 100%);
+}
+[data-puzzle-surface="truecolours"]:has(.tcl-stage) > .screen-background::after { background: none; }
+[data-puzzle-surface="truecolours"] [data-game-region]:has(.tcl-stage) > .game-tray { display: none; }
+[data-puzzle-surface="truecolours"] [data-game-region]:has(.tcl-stage) { padding: 0; margin-inline: -4px; overflow: visible; }
+/* The tray runs down over the 16 px the frame keeps clear at the foot, as drawn; its lowest discs stay well above it. */
+[data-round-layout] .game-column > .tcl-stage { margin-bottom: -16px; }
+
+.tcl-stage { flex: 1; width: 100%; min-height: 0; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; touch-action: manipulation; font-family: var(--jz-font); }
+.game-column .tcl-stage[data-stage-column] > .tcl-play[data-game-arena] { max-height: none; }
+.tcl-play { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; }
+.tcl-art { position: absolute; inset: 0; display: block; overflow: visible; }
+.tcl-word { font: 900 37px / 1 var(--jz-font); font-stretch: 100%; text-anchor: middle; }
+.tcl-disc { position: absolute; padding: 0; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.tcl-disc:disabled { cursor: default; }
+.tcl-disc:focus-visible { outline: 3px solid var(--jz-gold); outline-offset: -4px; border-radius: 40%; }
+.tcl-tone { animation: tcl-tone 220ms ease-out both; }
+@keyframes tcl-tone { from { stroke-width: 12px; opacity: 0.2; } }
+.tcl-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tcl-still { position: relative; display: block; width: 390px; height: 792px; zoom: 0.316; border-radius: 40px; overflow: hidden; background: #7f3c26; }
+
+/* ------------------------------------------------------------ The performance box */
+.tcl-box { position: relative; top: 10px; width: 342px; height: 308px; font-family: var(--jz-font); color: #161b38; }
+.tcl-lamp { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 8px rgb(5 5 20 / 0.45)); }
+.tcl-box strong { position: absolute; inset: 13px 0 auto; text-align: center; font: 900 58px / 58px var(--jz-font); font-variant-numeric: tabular-nums; }
+.tcl-box strong[data-words] { inset: 27px 60px auto; font-size: 22px; line-height: 26px; }
+.tcl-box ul { margin: 0; padding: 0; list-style: none; }
+.tcl-box li { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; color: #f3f4ff; }
+.tcl-box small { font: 850 17.5px / 1 var(--jz-font); white-space: nowrap; }
+.tcl-box b { font: 900 20.5px / 1 var(--jz-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tcl-box ul[data-count="4"] small { font-size: 14.5px; }
+.tcl-box ul[data-count="4"] b { font-size: 17px; }
+.tcl-box p { position: absolute; inset: 214px 40px auto; height: 48px; margin: 0; display: grid; place-items: center; text-align: center; color: #fff0cc; font: 850 17.5px / 19px var(--jz-font); }
+.tcl-box button { position: absolute; inset: 266px 71px auto; height: 38px; border: 0; border-radius: 18px; background: #df7304; box-shadow: inset 0 1px 0 #f7a04a, 0 3px 0 #8d3d05; color: #1a1a30; font: 850 17.5px / 1 var(--jz-font); }
+.tcl-box button:active { translate: 0 2px; }
+
+.tcl-box:not([data-still]) .tcl-lamp { animation: tcl-in 140ms both; }
+.tcl-box:not([data-still]) .tcl-shade { transform-origin: 171px 86px; animation: tcl-tip 420ms 160ms cubic-bezier(0.35, 0.7, 0.25, 1) both; }
+.tcl-box:not([data-still]) .tcl-arm { animation: tcl-rise 420ms 160ms cubic-bezier(0.35, 0.7, 0.25, 1) both; }
+.tcl-box:not([data-still]) .tcl-glass { transform-origin: 171px 88px; animation: tcl-throw 260ms 400ms cubic-bezier(0.2, 0.75, 0.3, 1) both; }
+.tcl-box:not([data-still]) strong { animation: tcl-in 140ms 460ms both; }
+.tcl-box:not([data-still]) li { animation: tcl-in 150ms calc(600ms + var(--i) * 100ms) both; }
+.tcl-box:not([data-still]) :is(p, button) { animation: tcl-in 160ms 880ms both; }
+.tcl-box[data-ready], .tcl-box[data-ready] * { animation: none !important; }
+@keyframes tcl-in { from { opacity: 0; } }
+@keyframes tcl-tip { 0% { transform: translateY(74px); } 45% { transform: translateY(40px) rotate(-5deg); } 100% { transform: none; } }
+@keyframes tcl-rise { from { transform: translateY(74px); } }
+@keyframes tcl-throw { from { transform: scaleY(0.02); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tcl-tone, .tcl-box, .tcl-box * { animation: none !important; }
+}

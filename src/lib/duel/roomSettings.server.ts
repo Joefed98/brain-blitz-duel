@@ -14,10 +14,10 @@ import {
   type RoomSettings,
 } from "./roomSettings";
 import { roomFormatsOn } from "./roomFormats/format";
-import { isScoringMode, readScoringMode, type ScoringMode } from "./scoringMode";
+import { isScoringMode, type ScoringMode } from "./scoringMode";
 import { dbError } from "./dbError";
 import type { Db } from "@/lib/data/db.server";
-import { readHostLastScoring, readRoomForSettings, writeRoomSettings } from "@/lib/data/rooms.server";
+import { readRoomForSettings, writeRoomSettings } from "@/lib/data/rooms.server";
 import { DEALING_MESSAGE, dealClaimFresh } from "./dealClaim";
 
 export type SettingsChange = { ok: true; settings: RoomSettings } | { ok: false; message: string };
@@ -76,23 +76,6 @@ function isMissingScoringColumn(error: { code?: string; message?: string }): boo
     error.code === "42703" ||
     /scoring_mode/.test(error.message ?? "")
   );
-}
-
-/**
- * A new room's scoring, from the host's last room (as its other settings are); Total score for a first room
- * or before the migration (the query's error is ignored: the column is missing).
- */
-export async function rememberedScoring(
-  client: Db,
-  userId: string,
-): Promise<ScoringMode> {
-  try {
-    const { data, error } = await readHostLastScoring(client, userId);
-    if (error) return "total";
-    return readScoringMode(data?.scoring_mode);
-  } catch {
-    return "total";
-  }
 }
 
 /**

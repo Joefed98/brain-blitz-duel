@@ -37,7 +37,9 @@ import {
   type CurlFxTracker,
 } from "./curlingFx";
 import { sportsSprite, sportsSpritesVersion } from "./sportsSprites";
-import { CURL_CAM_AIM, CURL_CAM_HOUSE, CURL_RAIL_Z, curlGround, curlPose, curlShot, type CurlPose, type CurlShot } from "./curlingView";
+import { CURL_CAM_AIM, CURL_CAM_AIM_V5, CURL_CAM_HOUSE, CURL_RAIL_Z, curlGround, curlPose, curlShot, type CurlPose, type CurlShot } from "./curlingView";
+import { roundEndNow } from "@/lib/roundEnd/moment";
+import { curlHallFixed, curlHallFrame, drawCurlPower, drawCurlScreen, paintCurlHall, paintCurlHallFrame, type CurlHallCam, type CurlHallFrame, type CurlHallPaint } from "./curlingHall.renderer";
 import {
   BACK_FAR,
   BACK_NEAR,
@@ -105,6 +107,8 @@ export interface CurlView {
   tilt?: number;
   /** curlRev 5: which camera this is; the running stone's moves every tick, so its picture is never cached. */
   shot?: CurlShot;
+  /** curlRev 7: this camera is drawn in the signed arena (curlingHall.renderer.ts). */
+  hall?: CurlHallCam;
 }
 export const CURL_VIEW_V1: CurlView = { rev: 1, w: CURLING_W, h: CURLING_H, horizon: HORIZON, dim: 0.42 };
 export const CURL_VIEW_V2: CurlView = { rev: 2, w: CURLING_W, h: CURLING_H_V2, horizon: HORIZON - 90, dim: 0.3 };
@@ -129,12 +133,13 @@ export function curlViewFor(rev: number | null | undefined): CurlView {
 const viewOf = (pose: CurlPose, shot: CurlShot): CurlView => ({ ...CURL_VIEW_V5, ...curlGround(pose, CURLING_W, CURLING_H_V5), shot });
 /** The aiming camera, for the stage: a finger on the house is a place on the sheet. */
 export const CURL_VIEW_AIM = viewOf(CURL_CAM_AIM, "aim");
+const VIEW_AIM_V5 = viewOf(CURL_CAM_AIM_V5, "aim");
 const VIEW_HOUSE = viewOf(CURL_CAM_HOUSE, "house");
 /** The view a state is drawn through: a fixed one to curlRev 4, curlRev 5's cameras after (curlingView.ts). */
 export function curlStateView(s: CurlingState): CurlView {
   if (s.rev < 5) return curlViewFor(s.rev);
   const shot = curlShot(s);
-  return shot === "aim" ? CURL_VIEW_AIM : shot === "house" ? VIEW_HOUSE : viewOf(curlPose(s), "throw");
+  return shot === "aim" ? (s.rev >= 7 ? CURL_VIEW_AIM : VIEW_AIM_V5) : shot === "house" ? VIEW_HOUSE : viewOf(curlPose(s), "throw");
 }
 
 /** How flat a circle on the ice looks at y (its height on screen over its width). */
@@ -171,8 +176,10 @@ export const CURL_INSET_V4 = { x: 246, y: 6, w: 138, h: 138, scale: 138 / 2 / 20
 /** The inset a revision draws (and its taps map through). */
 /** curlRev 5's inset (the signed mockup): small, top left under the STONE chip, 12 px in and 56 px down, 96 px square. */
 export const CURL_INSET_V5 = { x: 12, y: 56, w: 96, h: 96, scale: 96 / 2 / 205 };
+/** curlRev 7's: the house on the arena's hanging screen, top left (the signed picture); its gold frame is 3 px round it. */
+export const CURL_INSET_V7 = { x: 17, y: 19, w: 82, h: 82, scale: 82 / 2 / 205 };
 export function curlInsetFor(rev: number | null | undefined): typeof CURL_INSET {
-  return (rev ?? 1) >= 5 ? CURL_INSET_V5 : (rev ?? 1) >= 4 ? CURL_INSET_V4 : CURL_INSET;
+  return (rev ?? 1) >= 7 ? CURL_INSET_V7 : (rev ?? 1) >= 5 ? CURL_INSET_V5 : (rev ?? 1) >= 4 ? CURL_INSET_V4 : CURL_INSET;
 }
 
 /** An inset point (world px) as sheet cm, or null outside the inset (curlRev 4's larger one with its rev). */
@@ -577,6 +584,7 @@ function paintV5(ctx: CanvasRenderingContext2D, v: CurlView): void {
 }
 
 function paintStatic(ctx: CanvasRenderingContext2D, v: CurlView): void {
+  if (v.hall && !L.world) return paintCurlHall(ctx, v);
   if (v.shot) return paintV5(ctx, v);
   const farEdge = curlProject(0, BACK_FAR - 120, v).sy;
   if (L.world) neonRinkArena(ctx, -200, farEdge, CURLING_W);
@@ -605,7 +613,7 @@ function staticLayer(ctx: CanvasRenderingContext2D, v: CurlView): HTMLCanvasElem
   const w = Math.max(1, Math.round(v.w * t.a));
   const h = Math.max(1, Math.round(v.h * t.d));
   // Repainted once when a rendered image arrives (the arena behind the boards).
-  const key = (v.shot ?? "") + (L.world ?? "") + (L.world ? neonRinkCacheTag() : `:${sportsSpritesVersion()}`);
+  const key = (v.shot ?? "") + (v.hall ? "-hall" : "") + (L.world ?? "") + (L.world ? neonRinkCacheTag() : `:${sportsSpritesVersion()}`);
   if (cache && cache.w === w && cache.h === h && cache.rev === v.rev && cache.key === key) return cache.canvas;
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -1744,6 +1752,7 @@ function tapRipples(ctx: CanvasRenderingContext2D, aim: CurlAim | null, nowMs: n
 
 /** The world's frame on curlRev 5 (2D): the arena and sheet, the aids, the stones, the Captain, then the HUD. */
 function drawCurlingLookedV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null): void {
+  if (s.rev >= 7) return drawCurlingHall(ctx, s, aim, typeof performance !== "undefined" ? performance.now() : 0);
   const v = curlStateView(s);
   const layer = v.shot === "throw" ? null : staticLayer(ctx, v);
   if (layer) ctx.drawImage(layer, 0, 0, v.w, v.h);
@@ -1761,6 +1770,31 @@ function drawCurlingLookedV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim
     if (s.rev < 7) broom(ctx, aim.broomX, aim.broomY, v);
   }
   drawCurlingHudV5(ctx, s, aim, typeof performance !== "undefined" ? performance.now() : 0);
+}
+
+/** What the signed arena is painted with: a skinned stone keeps its skin, and the Neon Rink its own hall and ice. */
+const hallPaint = (past = false): CurlHallPaint => ({
+  world: (c, v) => {
+    const layer = past || v.shot === "throw" ? null : staticLayer(c, v);
+    if (layer) c.drawImage(layer, 0, 0, v.w, v.h);
+    else paintStatic(c, v);
+  },
+  body: curlStoneSkin(L, true) ? (c, x, y, mine, i, v) => stone(c, x, y, mine, i * 7919, false, v) : null,
+});
+let hallFrame: CurlHallFrame | null = null;
+
+/** curlRev 7's frame (December 2026's signed arena, curlingHall.renderer.ts), then its screen and the push's power. */
+function drawCurlingHall(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, nowMs: number): void {
+  hallFrame = curlHallFrame(s, aim, nowMs, roundEndNow("curling"));
+  paintCurlHallFrame(ctx, hallFrame, hallPaint());
+  drawCurlHallHud(ctx, s, aim, hallFrame);
+}
+
+/** The hanging screen, and the power while the stone is pushed and slides out. */
+export function drawCurlHallHud(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, frame: Pick<CurlHallFrame, "end" | "endMs">): void {
+  drawCurlScreen(ctx, s, aim, frame.end, frame.endMs);
+  const aiming = s.phase === CURL_AIM;
+  if (aim?.keyWeight != null && !s.over && (aiming || s.phase === CURL_SLIDE)) drawCurlPower(ctx, aim.keyWeight, aiming ? (aim.zone ?? null) : null);
 }
 
 /**
@@ -2057,7 +2091,7 @@ function drawCurlingEndV5(ctx: CanvasRenderingContext2D, s: CurlingState, fx: Cu
  */
 export function curlingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, rev: number | null = 1, look: GameLook = NO_LOOK): void {
   // curlRev 5's first paint, and the view with reduced motion; curlingAmbient carries the live view on over it.
-  const v = (rev ?? 1) >= 5 ? CURL_VIEW_AIM : curlViewFor(rev);
+  const v = (rev ?? 1) >= 7 ? curlHallFixed().aim : (rev ?? 1) >= 5 ? VIEW_AIM_V5 : curlViewFor(rev);
   L = look;
   try {
     ctx.fillStyle = sheetPal().floor;
@@ -2067,7 +2101,7 @@ export function curlingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView
     L = NO_LOOK;
   }
   const below = view.bottom - v.h;
-  if (below > 0.01) {
+  if (below > 0.01 && !v.hall) {
     const g = ctx.createLinearGradient(0, v.h, 0, view.bottom);
     g.addColorStop(0, "rgba(10,16,28,0)");
     g.addColorStop(1, "rgba(10,16,28,0.55)");
@@ -2079,14 +2113,16 @@ export function curlingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView
 /* The view past the world's edges on curlRev 5 (as Downhill's downhillAmbient): the camera moves, so the ice below and
  * beside the world is painted with the world's own frames. */
 let beyond: { ctx: CanvasRenderingContext2D; m: DOMMatrix; view: ArenaSceneView } | null = null;
-let beyondShot: { v: CurlView; look: GameLook } | null = null;
+let beyondShot: { v: CurlView; look: GameLook; hall?: CurlHallFrame | null } | null = null;
+/** The state the hall round the world was last drawn from (curlRev 7), and whether the finish was moving in it. */
+let beyondHall: { tick: number; phase: number; endMs: number; art: string } | null = null;
 let beyondDrawn: CurlView | null = null;
 const SEAM = 4;
 
 function paintBeyond(): void {
   if (!beyond || !beyondShot) return;
   const { ctx, m, view } = beyond;
-  const { v, look } = beyondShot;
+  const { v, look, hall } = beyondShot;
   ctx.save();
   ctx.setTransform(m);
   ctx.beginPath();
@@ -2097,7 +2133,9 @@ function paintBeyond(): void {
   ctx.clip();
   L = look;
   try {
-    paintStatic(ctx, v);
+    // curlRev 7: the hero, the polished ice and the finish's light run on past the world's edges too.
+    if (hall) paintCurlHallFrame(ctx, hall, hallPaint(true));
+    else paintStatic(ctx, v);
   } finally {
     L = NO_LOOK;
   }
@@ -2116,12 +2154,22 @@ export const curlingAmbient: ArenaAmbient = {
 
 /** The world's frame carried on past its edges: repainted only when the camera has moved (curling.tsx, curlRev 5). */
 export function curlingBeyond(s: CurlingState, look: GameLook = NO_LOOK): void {
-  const v = curlStateView(s);
-  beyondShot = { v, look };
+  const hall = s.rev >= 7 ? hallFrame : null;
+  const v = hall?.v ?? curlStateView(s);
+  beyondShot = { v, look, hall };
   if (!beyond) return;
   if (!(beyond.ctx.canvas as HTMLCanvasElement).isConnected) {
     beyond = null;
     return;
+  }
+  if (hall) {
+    // Standing still it is one picture until the phase, the finish or the art changes.
+    const art = `${look.world ?? ""}:${sportsSpritesVersion()}`;
+    const was = beyondHall;
+    const moving = v.shot === "throw" && (s.tick !== was?.tick || hall.endMs !== was.endMs);
+    if (!moving && was && was.phase === s.phase && was.art === art && beyondDrawn === v && Math.min(4000, was.endMs) === Math.min(4000, hall.endMs)) return;
+    beyondHall = { tick: s.tick, phase: s.phase, endMs: hall.endMs, art };
+    return paintBeyond();
   }
   if (v !== beyondDrawn) paintBeyond();
 }
@@ -2158,12 +2206,14 @@ const easeOut = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
  * effects (a slow phone, the battery saver): the strokes thinned to the latest few.
  */
 export function drawCurlingFx(ctx: CanvasRenderingContext2D, s: CurlingState, fx: CurlFxTracker, nowMs: number): void {
+  // curlRev 7's finish is the hall's own (curlingHall.renderer.ts).
+  if (s.rev >= 7 && s.over) return;
   const v = curlStateView(s);
   const still = reducedMotion();
   const lite = arcadeReducedEffects();
   ctx.save();
   // Broom strokes: two short arcs laid across the line ahead of the stone, fading.
-  const strokes = lite ? fx.strokes.slice(-3) : fx.strokes;
+  const strokes = s.rev >= 7 ? [] : lite ? fx.strokes.slice(-3) : fx.strokes; // curlRev 7 polishes the ice itself
   for (const st of strokes) {
     const age = s.tick - st.tick;
     if (age < 0 || age >= CURL_FX_STROKE_TICKS) continue;

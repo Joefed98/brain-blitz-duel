@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { PolishStyle, soundCue } from "@/components/puzzles/numberPolish";
+import { NoInstructions, PlayActions, PlayButton } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { Button } from "@/design/components/Button";
 import { gameFx } from "@/lib/fx/kit";
@@ -38,6 +39,8 @@ import { ballparkLinesDealt } from "@/lib/duel/ballparkLines";
 import { ballparkBands, ballparkItemValue } from "@/lib/duel/numberRedesign";
 import { BALLPARK_STD_BULLSEYE, BALLPARK_STD_FULL, BALLPARK_STD_ZERO } from "@/lib/duel/standard/number";
 import type { NumlinePuzzleData, NumlineStageData } from "@/lib/duel/types";
+import { BallparkDots, ballparkLayout, BallparkRuler, BallparkTitle } from "@/components/puzzles/number/ballparkLook";
+import { inIntroDemo, span, useFinishClock, watchSize } from "@/components/puzzles/number/looks";
 import type { PuzzleStageProps } from "./types";
 import "@/polish-number/redesign.css";
 
@@ -149,6 +152,9 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   const submitted = useRef(false);
   const box = useRef<HTMLDivElement | null>(null);
   const ruler = useRef<HTMLDivElement | null>(null);
+  /** The signed look (December 2026: ballparkLook.tsx); the intro's saved demo keeps the ruler it was recorded on. */
+  const signed = !inIntroDemo(stateKey);
+  const clock = useFinishClock("numline");
   const [size, setSize] = useState({ width: 360, height: 520 });
   const reduced = useReducedMotion();
   useNoTouchScroll(box);
@@ -160,11 +166,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   useBeforePaint(() => {
     const node = box.current;
     if (!node) return;
-    const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight });
-    const ro = new ResizeObserver(measure);
-    ro.observe(node);
-    measure();
-    return () => ro.disconnect();
+    return watchSize(node, () => setSize((s) => (s.width === node.clientWidth && s.height === node.clientHeight ? s : { width: node.clientWidth, height: node.clientHeight })));
   }, []);
 
   // Persist the start across a remount. Changing motion must never restart or shorten a live hold.
@@ -206,11 +208,12 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   });
   const within = marks.filter((m) => m.band === "bull" || m.band === "full").length;
 
-  // Geometry.
+  // Geometry. A touch is a share of the line between its two ends, whichever ruler is drawn.
   const W = size.width;
-  const rh = Math.max(160, Math.round((size.height - 2 * END_ROOM) * RULER_FRAC[level]));
-  const H = rh + 2 * END_ROOM;
-  const top = END_ROOM;
+  const look = signed ? ballparkLayout(size.width, size.height) : null;
+  const rh = look ? look.zero - look.one : Math.max(160, Math.round((size.height - 2 * END_ROOM) * RULER_FRAC[level]));
+  const H = look ? size.height : rh + 2 * END_ROOM;
+  const top = look ? look.one : END_ROOM;
   const bot = top + rh;
   const tw = Math.round(Math.max(88, Math.min(124, W * 0.325)));
   const rx = Math.round((W - tw) / 2);
@@ -297,7 +300,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
       setFinish("win");
       if (!view) setView({ stage: NUMLINE_STAGES - 1, dropped: true, at: Date.now() });
       soundCue("numline.solve");
-      requestAnimationFrame(() => gameFx("win", box.current?.querySelector("[data-ruler]") ?? null, { silent: true }));
+      if (!signed) requestAnimationFrame(() => gameFx("win", box.current?.querySelector("[data-ruler]") ?? null, { silent: true }));
       return still ? 300 : 1700;
     },
     loss: ({ reduced: still }) => {
@@ -325,6 +328,64 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   const minor = stage.marks ?? 0;
   const markerShare = marker === null ? null : marker / NUMLINE_SCALE;
   const endLabel = (share: number) => (share === hidden ? "?" : fmt(stage.lo + share * (stage.hi - stage.lo)));
+
+  if (look) {
+    const over = clock !== null || finish !== null;
+    const known = marks.filter((m) => m.error !== null);
+    // Between lines the title is that line's own average; at the end, every number placed (the reveal's "Average off").
+    const all = over ? placements.map((q, i) => {
+      const line = data.stages[Math.floor(i / NUMLINE_ITEMS)]!;
+      const truth = rulerTruth(line, line.items[i % NUMLINE_ITEMS] ?? "");
+      return truth === null ? null : ballparkError(q / NUMLINE_SCALE, truth, data.numberClockRev);
+    }).filter((e): e is number => e !== null) : known.map((m) => m.error!);
+    const average = all.length ? `${((all.reduce((a, b) => a + b, 0) / all.length) * 100).toFixed(1)}%` : null;
+    const lost = clock !== null && clock.outcome.result !== "win";
+    const short = size.height < 700;
+    const placeTop = look.place.top;
+    return (
+      <div data-play-area data-number-look="" data-ballpark-look="" data-stage-column="1" data-over={over ? (lost || finish === "loss" ? "loss" : "win") : undefined} className="flex min-h-0 w-full flex-1 flex-col" style={ROOT_STYLE}>
+        <div ref={box} data-game-arena="board" data-finish={finish ?? undefined} style={{ "--arena-max": "none" } as CSSProperties}>
+          <div className="nbp-room" />
+          <div ref={ruler} style={{ position: "absolute", inset: 0 }}>
+            <div className="nbp-board" data-numline-board="" style={{ ...NO_SCROLL_STYLE, top: look.top - 12, height: placeTop - look.top + 8, zIndex: 3 }} onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} />
+            <BallparkRuler
+              width={size.width}
+              height={size.height}
+              layout={look}
+              ticks={ticks.filter((s) => s > 0 && s < 1).map((s) => ({ share: s, label: endLabel(s) }))}
+              minor={minor}
+              labels={stage.markLabels ? (s) => fmt(stage.lo + s * (stage.hi - stage.lo)) : null}
+              ends={endLabel}
+              pins={marks.map((m) => ({ you: m.you, truth: m.truth, error: m.error, close: m.band === "bull" || m.band === "full" }))}
+              opened={lost ? span(clock.p, 0.06, 0.4) : dropped ? ease : 0}
+              marker={markerShare !== null && (lost || !busy) ? markerShare : null}
+              clock={clock}
+              spread={spreadLabels}
+            />
+          </div>
+          <div className="nbp-head" data-short={short ? "" : undefined} data-numline-item="">
+            {dropped || over ? (
+              average ? <p className="nbp-average"><b>{average}</b><span>Average error</span></p> : null
+            ) : <BallparkTitle key={placements.length} text={item} width={size.width} />}
+            <BallparkDots placed={placedHere.length} total={NUMLINE_ITEMS} at={busy ? null : placedHere.length} />
+          </div>
+          {lost ? (
+            <>
+              <div className="nbp-foot" style={{ top: look.top + look.height + 5, opacity: span(clock.p, 0, 0.3) }} />
+              <p className="nbp-placed" style={{ left: Math.max(16, look.left - 22), top: placeTop + 13 }}>{placements.length} placed</p>
+            </>
+          ) : null}
+          <NoInstructions />
+          <PlayActions>
+            <PlayButton tone="amber" className="nbp-place" style={look.place} disabled={busy || marker === null} onClick={place}>Place</PlayButton>
+          </PlayActions>
+          <p className="sr-only" role="status" data-numline-count="">
+            Line {shownStage + 1} of {NUMLINE_STAGES}, {placedHere.length} of {NUMLINE_ITEMS} placed
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div data-play-area data-polish="numline" data-redesign="" data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2" style={ROOT_STYLE}>
