@@ -57,6 +57,13 @@ const SIGNED_LAYOUT: Record<string, string> = {
 };
 const MAX_BAND = 24;
 const MAX_FOOT = 40;
+/**
+ * A signed December 2026 look that stands where its own picture puts it, agreed figures for that game only (Joe's
+ * adviser, 24 Dec 2026), read off the signed pictures (claude/signed-pack-dec24, <id>/look/) in CSS px, within SIGNED_PX.
+ *  - Forage's word plaque: 252 px wide, centred, its top at 578 of 667 and 737 of 844, on the line between at other heights.
+ */
+const SIGNED_PX = 1;
+const foragePlaqueTop = (h: number) => 578 + ((h - 667) * (737 - 578)) / (844 - 667);
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const games = only.length ? only : GAMES;
@@ -256,6 +263,17 @@ try {
         }
         if (s.tray && !signed && (s.tray.top < s.region.top - 0.5 || s.tray.bottom > s.region.bottom + 0.5))
           failures.push(`${where}: the board runs out of the game region`);
+        // Forage's signed look: the traced word stands on its plaque under the board, at its signed place.
+        const plaque = game === "wordhunt" ? await page.evaluate(() => {
+          const b = document.querySelector("[data-fg-entry] button.fg-plaque")?.getBoundingClientRect();
+          const board = document.querySelector("[data-wordhunt-board]")?.getBoundingClientRect();
+          return b && board ? { left: b.left, top: b.top, width: b.width, boardFoot: board.bottom } : null;
+        }) : null;
+        if (plaque) {
+          const top = foragePlaqueTop(h);
+          if (Math.abs(plaque.top - top) > SIGNED_PX || Math.abs(plaque.width - 252) > SIGNED_PX || Math.abs(plaque.left - (w - 252) / 2) > SIGNED_PX || plaque.boardFoot > plaque.top)
+            failures.push(`${where}: the word plaque is at ${plaque.left.toFixed(1)}, ${plaque.top.toFixed(1)}, ${plaque.width.toFixed(0)} wide (signed ${((w - 252) / 2).toFixed(1)}, ${top.toFixed(1)}, 252 wide, under the board)`);
+        }
         // Joe (14 Dec 2026): the board's group centred in its space (puzzle-frame-lib, the frame's own reading).
         const f = await page.evaluate(probeFrame);
         // Forage always reserves a 32 px traced-word status row above its centred artwork.
@@ -287,7 +305,8 @@ try {
           if (s.tray && s.tray.bottom > s.dockTop + 0.5)
             failures.push(`${where}: the board runs under the controls`);
           const foot = s.inner - s.dockBottom;
-          if (foot > MAX_FOOT)
+          // Forage's plaque has its own signed place, checked above.
+          if (!plaque && foot > MAX_FOOT)
             failures.push(
               `${where}: the controls end ${foot.toFixed(0)} px above the bottom (at most ${MAX_FOOT}: thumb reach)`,
             );
