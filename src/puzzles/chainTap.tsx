@@ -675,7 +675,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
      const banner = won || over ? null : reversed ? "Reverse: last to first" : reverseSoon ? `Reverse after link ${reverseNext}` : null;
      return (
        <div ref={rootRef} data-polish="chain" data-chain-signed="" data-stage-column="1.5" data-chain-tier={tier} className="relative flex min-h-0 flex-1 flex-col">
-         <p className="sr-only">{won ? (snaps.length ? "Full chain" : "Unbroken") : `Links ${links}/${rules.length}`}</p>
+         <p className="sr-only" data-chain-count={links}>{won ? (snaps.length ? "Full chain" : "Unbroken") : `Links ${links}/${rules.length}`}</p>
          {banner ? <p data-chain-reverse-banner={reversed ? "on" : "soon"} role="status" className="sr-only">{banner}</p> : null}
          {snapping ? <p data-chain-broken="" role="status" className="sr-only">{`Chain broken at link ${snapping.link + 1}, ${snapping.kind === "momentum" ? "too slow" : "wrong charm"}, back to ${snapping.backTo}`}</p> : null}
          <ChainCharms

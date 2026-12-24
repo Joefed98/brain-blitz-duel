@@ -2,6 +2,7 @@
  * Bonk's performance box (signed, December 2026): the fairground mallet turns broadside with the score burnt into its head,
  * and two hard hats pop out of the holes at its foot with the two stored parts. Every figure is usePerformanceBox()'s.
  */
+import { useBoxCounting } from "@/components/puzzles/boxCounting";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
 /** The stored parts under the signed picture's words. */
@@ -9,8 +10,9 @@ const PART_WORDS: Readonly<Record<string, string>> = { Hits: "Matching hats", "Q
 
 export function BonkBox() {
   const box = usePerformanceBox();
+  const counting = useBoxCounting(box);
   return (
-    <div className="bonk-box" data-still={box.still ? "" : undefined} data-result={box.outcome.result}>
+    <div className="bonk-box" data-still={box.still ? "" : undefined} data-counting={counting ? "" : undefined} data-result={box.outcome.result}>
       <div className="bonk-box-mallet">
         <span className="bonk-box-handle" />
         <span className="bonk-box-head" />
@@ -22,7 +24,7 @@ export function BonkBox() {
       </div>
       {box.parts.slice(0, 2).map((part, i) => (
         <div key={part.name} className={i ? "bonk-box-hat is-right" : "bonk-box-hat"}>
-          <b>{part.shown ?? ""}</b>
+          <b data-words={part.value === null ? "" : undefined}>{part.text}</b>
           <span>{PART_WORDS[part.name] ?? part.name}</span>
         </div>
       ))}

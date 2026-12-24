@@ -52,15 +52,18 @@
 .pull-parts { position: absolute; inset: 79px 9px auto; display: flex; justify-content: space-between; }
 .pull-parts span { width: 80px; flex: none; margin: 0 1px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 16.2px; line-height: 20px; font-weight: 750; color: #f1f3ff; white-space: nowrap; }
 .pull-parts b { width: 69px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(closest-side, transparent 85%, #ffa04a 85.5% 88.5%, transparent 89%), linear-gradient(180deg, #ff9b34, #f2440a 42%, #a82a06); box-shadow: 0 3.500px 0 #5a1d0e; font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pull-parts b[data-words] { font-size: 12.5px; }
 .pull-pips { position: absolute; inset: 171px 17px auto; height: 11px; display: flex; justify-content: space-between; }
 .pull-pips i { flex: 0 1 8.5px; margin: 0 0.6px; height: 10px; border-radius: 50%; background: #4f5a6c; box-shadow: 0 1px 0 #0b111b; }
 .pull-pips i[data-lit] { background: radial-gradient(circle at 45% 28%, #ffb04a, #ff7a12 60%, #d94c04); }
 .pull-line { position: absolute; inset: 188px 8px auto; height: 32px; margin: 0; display: grid; place-items: center; font-size: 16.2px; line-height: 16px; font-weight: 750; color: #ffefc8; text-wrap: balance; }
 .pull-button { position: absolute; left: 44px; bottom: 7px; width: 196px; height: 36px; border: 0; border-radius: 4px; background: linear-gradient(180deg, #ff9f3e, #f97018); box-shadow: 0 3.500px 0 #97310f, inset 0 1px 0 #ffd092; color: #2b1409; font-size: 17.5px; font-weight: 750; }
 .pull-button::after { content: ""; position: absolute; inset: -6px -20px -5px; }
-.pull-box:not([data-still]) { animation: pull-rise 620ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+/* The shared count begins 350 ms after the box arrives (BOX_ARRIVE_MS), so the object is in place by then. */
+.pull-box:not([data-still]) { animation: pull-rise 380ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes pull-rise { from { transform: translateY(150px) scaleY(0.5); opacity: 0; clip-path: inset(-20px -20px 60% -20px); } 45% { opacity: 1; } to { transform: none; clip-path: inset(-20px); } }
-.pull-box:not([data-still])::before, .pull-box:not([data-still])::after, .pull-box:not([data-still]) .pull-lamp { animation: pull-lamp 460ms linear 640ms both; }
+.pull-box:not([data-still])::before, .pull-box:not([data-still])::after, .pull-box:not([data-still]) .pull-lamp { animation: pull-lamp 420ms linear 380ms both; }
+.pull-box[data-counting] :is(.pull-line, .pull-button) { visibility: hidden; }
 @keyframes pull-lamp { 0%, 24%, 46% { opacity: 0; } 25%, 45%, 60%, 100% { opacity: 1; } 52% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) {
   .pull-kick, [data-open] .pull-barrels, .pull-chambers, .pull-gun .pull-load, .pull-chevrons[data-empty], .pull-box, .pull-box::before, .pull-box::after, .pull-box .pull-lamp { animation: none; }

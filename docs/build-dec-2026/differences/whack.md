@@ -1,12 +1,12 @@
 # Bonk (`whack`): differences from the signed pictures
 
-Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/whack/`; the compare tool
-(`scripts/shots/signed-compare.ts`) had not landed. Most visible first.
+Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/whack/` and on
+`scripts/shots/signed-compare.ts`'s sheets (`docs/design/build-sheets-dec-2026/whack/`). Most visible first.
 
 1. **Performance box, result line.** Picture: "Every matching hat hit" / "7 in 10 matching hats hit". Built: the shared
    stored line (`usePerformanceBox().line`), as the build guide asks. Where: the dark plaque, both outcomes.
 2. **Performance box, height on the screen.** Picture (390x844): the mallet's head starts 300 px down. Built: about 288 px,
-   from a plain centre in the stage. The shared host places the box; check again once it lands.
+   from the shared box's plain centre in the play area.
 3. **Next ring.** The picture shows about two thirds of the ring at "2s". Built: the ring is the real share of the current
    rule's time left, so at "2s" it is shorter.
 4. **Hedgehog.** The spines are slightly finer and more even than the picture's clustered ones. Colour and outline match.
@@ -18,4 +18,6 @@ Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/whac
 9. **Loss finish.** The empty burrows' glow is slightly brighter at its edge.
 10. **Mistakes are not in the box.** The picture has two hats only. Wrong hats, hedgehogs and empty taps cost points the
     box doesn't show, so its two figures can add up to more than the score. The answer reveal lists them.
-11. **Hard** has no picture. Built from the same rules as Expert, on its own 4 x 5 lawn.
+11. **Header, during the finish and the box.** The pictures leave the running score out; the shared header keeps it, as the
+    look's own pictures do in play.
+12. **Hard** has no picture. Built from the same rules as Expert, on its own 4 x 5 lawn.

@@ -1,7 +1,7 @@
 # Pull! (`clayshoot`): differences from the signed pictures
 
-Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/clayshoot/`; the compare tool
-(`scripts/shots/signed-compare.ts`) had not landed. Clays, gull and marks stand where the run has them. Most visible first.
+Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/clayshoot/` and on
+`scripts/shots/signed-compare.ts`'s sheets (`docs/design/build-sheets-dec-2026/clayshoot/`). Clays, gull and marks stand where the run has them. Most visible first.
 
 1. **Clay size.** Picture: 104, 82 and 62 px across at 390x844. Built: every orange clay 65 px (gold 52), 54 px at 375x667. That
    is the circle a tap is judged against, and drawn art stays within 2 px of it. The picture's size needs a stamp.
@@ -18,7 +18,8 @@ Compared by eye at 390x844 and 375x667 against `docs/design/signed-dec-2026/clay
 10. **Performance box, result line.** Picture: "25 of 25 clays broken" and "24 hits, 1 clay flew past". Built: the shared stored
     line (`usePerformanceBox().line`), as the build guide asks.
 11. **Performance box, pips.** The picture has 25. Built: one for each clay the level dealt.
-12. **Normal and Hard** have no picture and take the same look. Two or three clays from one side stack their marks upward, 38 px
+12. **Header, during the finish and the box.** The pictures leave the running score out; the shared header keeps it.
+13. **Normal and Hard** have no picture and take the same look. Two or three clays from one side stack their marks upward, 38 px
     apart, as in Expert's picture for one a side.
 
 Off the screen because the picture has no words on the range (still there for a screen reader): "Clays n/25", the row of pips,

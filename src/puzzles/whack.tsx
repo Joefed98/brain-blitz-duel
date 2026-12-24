@@ -12,7 +12,7 @@ import { BonkBox } from "@/components/puzzles/bonk/BonkBox";
 import { FairArt } from "@/components/puzzles/bonk/FairArt";
 import { FairBanner, type FairNext } from "@/components/puzzles/bonk/FairBanner";
 import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
-import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { puzzleRoundEnd, runScoreOutcome } from "@/lib/roundEnd/types";
 import { gameFx } from "@/lib/fx/kit";
 import { END_OF_RUN_FX_SCORE, playOverlayFx, registerFxPreview, soundCue } from "@/components/puzzles/speedFx";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -284,6 +284,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
         if (ticks > MAX_CATCH_UP_TICKS) ticks = MAX_CATCH_UP_TICKS;
+        // The round's clock can end first: its answer has gone, so the board holds still under the finish and the box.
+        if (agreed && roundEndNow("whack")) ticks = 0;
         accumulator -= ticks * TICK_MS;
         for (let i = 0; i < ticks; i++) {
           const queued = pending.current.shift() ?? null;
@@ -612,8 +614,6 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
-const BONK_WIN_SCORE = 150;
-
 /** The schedule comes from the round's seed; the run is replayed on the server. */
 export const whackPuzzle: PuzzleDefinition = {
   // The Speed overhaul's levels: what the level changes, in one line on the round intro (Normal: none).
@@ -633,10 +633,7 @@ export const whackPuzzle: PuzzleDefinition = {
   achieved,
   // The signed round end (December 2026). Bonk names no goal, so a round is won at 150 or more (Joe, 24 Dec 2026).
   roundEnd: puzzleRoundEnd({
-    outcome: ({ puzzle, answer }) =>
-      puzzle.type === "whack" && replayWhackRun(puzzle.seed, answer, puzzle.whackRev, puzzle.bonkLevel).score >= BONK_WIN_SCORE
-        ? { result: "win" }
-        : { result: "loss", cause: "clock" },
+    outcome: runScoreOutcome,
     finishMs: { win: 3_600, loss: 3_500 },
     Box: BonkBox,
     boxParts: ["Hits", "Quick hits"],

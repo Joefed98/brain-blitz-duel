@@ -1,4 +1,5 @@
 /** Don't Break the Chain's performance box (December 2026): a gold locket on a chain that swings open; each stone a part. */
+import { useBoxCounting } from "@/components/puzzles/boxCounting";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
 /** The stored parts in the signed picture's words, and its order. */
@@ -32,9 +33,10 @@ const PETALS = Array.from({ length: 12 }, (_, i) => i);
 
 export function ChainBox() {
   const box = usePerformanceBox();
+  const counting = useBoxCounting(box);
   const parts = [...box.parts].sort((a, b) => placeOf(a.name) - placeOf(b.name)).slice(0, 3);
   return (
-    <div className="chain-box" data-still={box.still ? "" : undefined} data-parts={parts.length}>
+    <div className="chain-box" data-still={box.still ? "" : undefined} data-counting={counting ? "" : undefined} data-parts={parts.length}>
       <svg className="chain-box-gold" viewBox="0 0 303 303" width="303" height="303" aria-hidden="true">
         <defs>
           <linearGradient id="chain-box-rim" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#fff6cf" /><stop offset="0.45" stopColor="#e69a34" /><stop offset="1" stopColor="#ffe27a" /></linearGradient>
@@ -66,7 +68,7 @@ export function ChainBox() {
         {parts.map((part, i) => (
           <div key={part.name} className="chain-box-part" data-at={i}>
             <CutStone kind={i} size={64} />
-            <b>{part.shown ?? ""}</b>
+            <b data-words={part.value === null ? "" : undefined}>{part.text}</b>
             <span>{PARTS[placeOf(part.name)]?.[1] ?? part.name}</span>
           </div>
         ))}

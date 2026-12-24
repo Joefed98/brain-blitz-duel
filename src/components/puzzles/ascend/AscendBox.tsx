@@ -2,6 +2,7 @@
  * Ascend's performance box (signed, December 2026): four gold stones climb into a summit cairn, and a flag goes up over the
  * score. Every figure is usePerformanceBox()'s.
  */
+import { useBoxCounting } from "@/components/puzzles/boxCounting";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
 /** The stored parts in the signed picture's words, and its order. */
@@ -19,9 +20,10 @@ const Climb = () => (
 
 export function AscendBox() {
   const box = usePerformanceBox();
+  const counting = useBoxCounting(box);
   const parts = [...box.parts].sort((a, b) => placeOf(a.name) - placeOf(b.name)).slice(0, 3);
   return (
-    <div className="ascend-box" data-still={box.still ? "" : undefined} data-result={box.outcome.result}>
+    <div className="ascend-box" data-still={box.still ? "" : undefined} data-counting={counting ? "" : undefined} data-result={box.outcome.result}>
       <svg className="ascend-box-flag" viewBox="0 0 48 50" aria-hidden="true">
         <circle cx="5" cy="4" r="4" fill="#d8fdff" opacity="0.5" />
         <path d="M5 3v47" stroke="#ffd75c" strokeWidth="4" />
@@ -30,7 +32,7 @@ export function AscendBox() {
       <div className="ascend-stone s1"><Climb /><strong className="ascend-box-score" data-words={box.score.shown === null ? "" : undefined}>{box.score.text}</strong></div>
       <div className="ascend-stone s2">
         <Climb />
-        {parts.map((part) => <span key={part.name} className="ascend-box-row">{PARTS[placeOf(part.name)]?.[1] ?? part.name}<b>{part.shown ?? ""}</b></span>)}
+        {parts.map((part) => <span key={part.name} className="ascend-box-row">{PARTS[placeOf(part.name)]?.[1] ?? part.name}<b data-words={part.value === null ? "" : undefined}>{part.text}</b></span>)}
       </div>
       <div className="ascend-stone s3"><Climb /><p className="ascend-box-line">{box.line}</p></div>
       <div className="ascend-stone s4"><Climb /><button type="button" className="ascend-box-button" onClick={box.button.onPress}>{box.button.label}</button></div>
