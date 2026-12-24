@@ -18,6 +18,10 @@
   position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-height: 320px; overflow: hidden; touch-action: manipulation; font-family: var(--jz-font);
   background: linear-gradient(90deg, rgb(2 8 23 / 0) 45%, rgb(2 8 23 / 0.38) 100%), linear-gradient(180deg, rgb(2 8 23 / 0.18) 0, rgb(2 8 23 / 0.2) 26%, rgb(2 8 23 / 0.3) 43%, rgb(2 8 23 / 0.62) 62%, rgb(2 8 23 / 0.94) 100%), var(--chain-sky);
 }
+/* On a computer the night carries on past the board's sides. */
+[data-puzzle-surface="chain"]:has([data-chain-signed]) .screen-background { background: linear-gradient(180deg, #112537, #0c1c2e 40%, #050f20 70%, #020817); }
+[data-puzzle-surface="chain"]:has([data-chain-signed]) .screen-background::before,
+[data-puzzle-surface="chain"]:has([data-chain-signed]) .screen-background::after { content: none; }
 .chain-stage::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.4;
   background-image: radial-gradient(1.4px 0.9px at 23px 41px, #b9d2e6 60%, transparent), radial-gradient(1px 0.8px at 97px 118px, #9fc0da 60%, transparent), radial-gradient(1.7px 0.8px at 151px 63px, #87a9c6 60%, transparent), radial-gradient(1px 1px at 61px 171px, #9fc0da 60%, transparent), radial-gradient(1.6px 0.9px at 133px 199px, #a7c5dc 60%, transparent);

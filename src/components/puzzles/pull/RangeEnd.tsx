@@ -14,6 +14,16 @@ export function RangeEnd({ from }: { from: () => { x: number; y: number } | null
   useEffect(() => {
     let frame = 0, drawn = "";
     const start = fromRef.current();
+    // On a computer the range runs past the play column to the scene's own edges, and the evening goes with it.
+    const scene = canvas.current?.closest<HTMLElement>("[data-arcade-play][data-layout]");
+    const across = () => {
+      const node = canvas.current, column = node?.parentElement?.getBoundingClientRect(), whole = scene?.getBoundingClientRect();
+      if (!node || !column || !whole) return;
+      node.style.left = `${whole.left - column.left}px`;
+      node.style.width = `${whole.width}px`;
+    };
+    across();
+    window.addEventListener("resize", across);
     const loop = () => {
       frame = arenaFrame(loop);
       const node = canvas.current, moment = roundEndNow("clayshoot"), box = node?.getBoundingClientRect();
@@ -35,7 +45,10 @@ export function RangeEnd({ from }: { from: () => { x: number; y: number } | null
       drawClayEnd(c, w, h, moment.outcome, p, start ? { x: start.x - box.left, y: start.y - box.top } : null, ratio);
     };
     loop();
-    return () => cancelArenaFrame(loop, frame);
+    return () => {
+      window.removeEventListener("resize", across);
+      cancelArenaFrame(loop, frame);
+    };
   }, []);
   return <canvas ref={canvas} className="pull-end" />;
 }
