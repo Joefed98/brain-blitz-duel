@@ -10,8 +10,9 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 5. ~~The loss's lamp was small and its beam narrow.~~ Fixed 24 Dec.
 6. ~~The line under the parts was the stored one.~~ It is the signed one: "All 8 differences found", "7 of 8 differences found".
 
-**Left, for Codex:** 17 of the 36 changes need repainting: 6 leave an outline or specks behind, 1 wipes a neighbour's glow and
-10 look pasted on. Listed in `docs/build-dec-2026/assets-needed/attention.md`, "Back to Codex". The game plays with them meanwhile.
+**Left, for Codex:** 17 of the 36 changes need repainting: 7 for an edge or leftover line, 10 because they look pasted on. The
+three base scenes stay (Joe, 24 Dec). Each with its spot and fault in `docs/build-dec-2026/assets-needed/attention.md`, "Back to
+Codex". The game plays with them meanwhile.
 
 **Left, each by a rule already settled:**
 - **"Next picture" stays** (Joe, 24 Dec), because a round has two scenes. It is the signed bottom button (`PlayButton`), its own
