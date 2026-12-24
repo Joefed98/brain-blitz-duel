@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { EmptyState, SectionHeader, Skeleton } from "@/design/components";
+import { prefersReducedMotion } from "@/lib/motion";
 import { buyBundle, buyItem, loadShop, newRequestId, setWish, testPack } from "@/lib/shop/shopApi";
 import { playCueSlot } from "@/lib/sound";
 import { markShopOpened } from "@/lib/shop/shopStatus";
@@ -66,7 +67,7 @@ export function ShopFront({ section }: { section: Section }) {
   const closed = view !== "loading" && view !== null && !view.open ? view.reason : null;
 
   const toCoins = useCallback(() => {
-    coinsRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    coinsRef.current?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, []);
   // Opened at Coins (the coin counter): the packs, once the page has drawn.
   useEffect(() => {
