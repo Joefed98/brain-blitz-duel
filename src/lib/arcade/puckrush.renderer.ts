@@ -16,7 +16,8 @@ import {
   prMouth, PR_HL, PR_HW, PR_RUN_TICKS, PR_KY, PR_LEVELS, PR_LIVE, PR_OUT_GOAL, PR_OUT_MISS, PR_OUT_SAVE, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U,
   PR_SERVE_TICKS, PUCKRUSH_REV_STICK, prBarX, prCanShoot, prDealOf, prLevelAt, prPath, prStep, prTarget, puckRushGameFor, puckRushScore, type PrShot, type PrState,
 } from "./puckrush";
-import { prAt, prAtSim, prCamera, prRing, prScaleAt, prTableAt, PR_STICK_AHEAD } from "./puckrushView";
+import { prAt, prAtSim, prBarClock, prCamera, prPuckLift, prRing, prScaleAt, prTableAt, PR_STICK_AHEAD } from "./puckrushView";
+import { drawPuckLook, plSignedLook } from "./puckrushLook.renderer";
 import type { CameraMatrices } from "@/lib/three/projection";
 import type { PrSummary } from "./puckrushSummary";
 
@@ -64,19 +65,7 @@ export function withPrRevealCamera<T>(draw: () => T): T {
   }
 }
 const viewCam = (W: number, H: number, rev: number) => prCamera(W, H, revealCam ? "reveal" : rev >= PUCKRUSH_REV_STICK ? "stick" : "play");
-/** The bar's clock as it is drawn: the sim's while a puck is in play; on puckRev 3 it glides on through the show, and into
- *  its start as the next puck comes down. */
-export function prBarClock(s: PrState): number {
-  if (s.phase === PR_LIVE || s.phase === PR_READY) return s.tick - s.readyTick;
-  if (s.rev < PUCKRUSH_REV_STICK) return 0;
-  return s.phase === PR_SERVE ? Math.min(0, s.tick - s.phaseTick - PR_SERVE_TICKS) : s.tick - s.readyTick;
-}
-/** How high the puck is off the table (table units): puckRev 3 drops each serve onto its spot. */
-export function prPuckLift(s: PrState): number {
-  if (s.rev < PUCKRUSH_REV_STICK || s.phase !== PR_SERVE) return 0;
-  const k = Math.min(1, (s.tick - s.phaseTick) / PR_SERVE_TICKS);
-  return 0.5 * (1 - k * k);
-}
+export { prBarClock, prPuckLift };
 
 /** The live stage's view (display only), so the 3D view's overlay shows the same drag as the 2D renderer. */
 let liveView: PrView | null = null;
@@ -771,6 +760,8 @@ export const PUCKRUSH_FX: ArcadeFxSpec<PrState> = {
 /** The whole picture in 2D (the fallback), with the success layer. */
 export function drawPuckRush(ctx: CanvasRenderingContext2D, s: PrState, size: CanvasSize, view: PrView | null): void {
   if (view) view.size = { width: size.width, height: size.height };
+  // Today's stamp wears the signed look (December 2026); older ones keep this table, its rings, pills and words.
+  if (plSignedLook(s)) return drawPuckLook(ctx, s, size, view, revealCam);
   arcadeFx(ctx, PUCKRUSH_FX, s, () => {
     drawPuckRushWorld(ctx, s, size, view);
     drawPuckRushOverlay(ctx, s, size, view);
@@ -849,7 +840,8 @@ export function prSummaryHeight(width: number): number {
 export function drawPuckRushSummary(ctx: CanvasRenderingContext2D, width: number, height: number, sum: PrSummary): void {
   const size = { width, height };
   const final: PrState = { ...sum.state, out: 0, outTick: -999 };
-  withPrRevealCamera(() => drawPuckRushWorld(ctx, final, size, null));
+  if (plSignedLook(final)) drawPuckLook(ctx, final, size, null, true);
+  else withPrRevealCamera(() => drawPuckRushWorld(ctx, final, size, null));
   const cam = prCamera(width, height, true);
   const pts = (p: { x: number; y: number }[]) => p.map((q) => prAtSim(cam, q.x, q.y, 0.01));
   ctx.save();
