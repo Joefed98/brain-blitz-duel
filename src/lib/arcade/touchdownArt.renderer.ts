@@ -490,8 +490,8 @@ export function drawPad(ctx: Ctx, x: number, y: number, width: number, on: numbe
 /** The craft's picture: the sim's 15 × 13 cells of 3 world px. */
 export const CRAFT_W = 45;
 export const CRAFT_H = 39;
-/** The signed lander, drawn to the sim's own cells: `dead` with its lights out. */
-function craft(x: Ctx, dead: boolean): void {
+/** The signed lander, drawn to the sim's own cells. */
+function craft(x: Ctx): void {
   const fade = (y0: number, y1: number, ...s: [number, string][]) => {
     const g = x.createLinearGradient(0, y0, 0, y1);
     for (const [p, k] of s) g.addColorStop(p, k);
@@ -520,9 +520,9 @@ function craft(x: Ctx, dead: boolean): void {
   for (const s of [-1, 1]) {
     const X = (v: number) => M + s * v;
     line("#3A4060", 3.4, [X(12), 24], [X(18.6), 35]);
-    line(dead ? "#6A7090" : "#C6CDE8", 1.7, [X(12), 24], [X(18.4), 35]);
+    line("#C6CDE8", 1.7, [X(12), 24], [X(18.4), 35]);
     line("#7A83A8", 1.4, [X(7), 26.5], [X(15.4), 30.5]);
-    box(X(18.9) - 3.6, 35.6, 7.2, 3.4, dead ? "#4A5070" : "#E9EEFF");
+    box(X(18.9) - 3.6, 35.6, 7.2, 3.4, "#E9EEFF");
     box(X(18.9) - 3.6, 37.6, 7.2, 1.4, "#59608A");
   }
   // Nozzle.
@@ -533,40 +533,38 @@ function craft(x: Ctx, dead: boolean): void {
   x.lineTo(M + 5.4, 33);
   x.lineTo(M - 5.4, 33);
   x.fill();
-  box(M - 5, 31.6, 10, 1.4, dead ? "#15172C" : "#FFB45A");
+  box(M - 5, 31.6, 10, 1.4, "#FFB45A");
   // Dome.
   const d = x.createRadialGradient(M - 4.4, 5.2, 0.7, M, 9.7, 11.8);
-  for (const [p, k] of dead ? ([[0, "#71809A"], [0.5, "#2E3E54"], [1, "#172030"]] as const) : ([[0, "#F4FFFF"], [0.28, "#A6F0FF"], [0.62, "#3FC2F6"], [1, "#165C98"]] as const)) d.addColorStop(p, k);
+  for (const [p, k] of [[0, "#F4FFFF"], [0.28, "#A6F0FF"], [0.62, "#3FC2F6"], [1, "#165C98"]] as const) d.addColorStop(p, k);
   x.fillStyle = d;
   x.beginPath();
   x.arc(M, 11, 10.6, Math.PI, 0);
   x.lineTo(M + 10.6, 15);
   x.lineTo(M - 10.6, 15);
   x.fill();
-  if (!dead) {
-    x.fillStyle = "#0D3A62";
-    x.beginPath();
-    x.arc(M + 0.75, 11, 3.6, Math.PI, 0);
-    x.fill();
-    box(M - 2.85, 10.8, 7.2, 4, "#0D3A62");
-    box(M - 1.5, 9, 1.5, 1.5, "#6AF0B0");
-    box(M + 1.5, 9, 1.5, 1.5, "#6AF0B0");
-    box(M - 7.5, 4.5, 3, 1.5, "rgba(255,255,255,.95)");
-    box(M - 9, 6, 1.5, 3, "rgba(255,255,255,.95)");
-  }
+  x.fillStyle = "#0D3A62";
+  x.beginPath();
+  x.arc(M + 0.75, 11, 3.6, Math.PI, 0);
+  x.fill();
+  box(M - 2.85, 10.8, 7.2, 4, "#0D3A62");
+  box(M - 1.5, 9, 1.5, 1.5, "#6AF0B0");
+  box(M + 1.5, 9, 1.5, 1.5, "#6AF0B0");
+  box(M - 7.5, 4.5, 3, 1.5, "rgba(255,255,255,.95)");
+  box(M - 9, 6, 1.5, 3, "rgba(255,255,255,.95)");
   // Saucer hull.
   oval(20, 21.1, 6.7, "#4E2E06");
-  oval(19.1, 20.9, 6.2, dead ? fade(13, 25, [0, "#8E7A4A"], [0.45, "#5E4C26"], [1, "#2A200E"]) : fade(13, 25, [0, "#FFFBE0"], [0.24, "#FFE97A"], [0.5, "#FFC92E"], [0.74, "#D58812"], [1, "#7E4608"]));
-  oval(15.6, 15.2, 2.6, dead ? "#4E4022" : "#AD6E0C");
-  oval(15.1, 14.2, 1.9, dead ? "#75653A" : "#FFF2AE");
+  oval(19.1, 20.9, 6.2, fade(13, 25, [0, "#FFFBE0"], [0.24, "#FFE97A"], [0.5, "#FFC92E"], [0.74, "#D58812"], [1, "#7E4608"]));
+  oval(15.6, 15.2, 2.6, "#AD6E0C");
+  oval(15.1, 14.2, 1.9, "#FFF2AE");
   for (const k of LIGHTS) {
     const y = 18.9 + 1.7 * (1 - (k / 21.8) ** 2);
-    box(M + k - 0.75, y, 1.5, 1.5, dead ? "#3A1822" : "#FF2E52");
-    if (!dead) box(M + k - 0.75, y - 1.5, 1.5, 1.5, "#FFB0BE");
+    box(M + k - 0.75, y, 1.5, 1.5, "#FF2E52");
+    box(M + k - 0.75, y - 1.5, 1.5, 1.5, "#FFB0BE");
   }
 }
 const LIGHTS = [-17.25, -11.25, -5.25, 5.25, 11.25, 17.25] as const;
-export const craftArt = (dead: boolean): ArtCanvas | null => pixelArt(`td-craft:${dead}`, CRAFT_W, CRAFT_H, PX, (x) => craft(x, dead));
+export const craftArt = (): ArtCanvas | null => pixelArt("td-craft", CRAFT_W, CRAFT_H, PX, craft);
 
 /** A leant craft's picture is `LEAN_N` across at half an art pixel, the craft's centre in its middle. */
 const LEAN_Q = PX / 2;
@@ -583,27 +581,25 @@ for (let j = -5; j < 5; j++) {
   }
 }
 /** The level craft's own pixels, read once. */
-const flats = new Map<boolean, Uint8ClampedArray | null>();
-function flat(dead: boolean, from: ArtCanvas): Uint8ClampedArray | null {
-  const had = flats.get(dead);
-  if (had !== undefined) return had;
+let level: Uint8ClampedArray | null | undefined;
+function flat(from: ArtCanvas): Uint8ClampedArray | null {
+  if (level !== undefined) return level;
   const src = artContext(from) as Ctx | null;
-  const px = src && typeof src.getImageData === "function" ? src.getImageData(0, 0, from.width, from.height).data : null;
-  flats.set(dead, px);
-  return px;
+  level = src && typeof src.getImageData === "function" ? src.getImageData(0, 0, from.width, from.height).data : null;
+  return level;
 }
 /**
  * The craft leaning `q` quarter degrees. The sim turns it cell by cell, so a plainly turned picture would stand up to
  * 3 px off what collides: nothing further than 1.6 px from the sim's own cells is kept, and a cell the picture
  * leaves bare is filled in with the hull next to it.
  */
-export function craftLeaning(q: number, dead: boolean): ArtCanvas | null {
+export function craftLeaning(q: number): ArtCanvas | null {
   // A slow phone paints one picture a degree, a fifth of a px out at the feet.
   const step = arcadeReducedEffects() ? 4 : 1;
   const at = Math.max(-TD_MAX_Q, Math.min(TD_MAX_Q, Math.round(q / step) * step));
-  return keep(leans, 2 * (TD_MAX_Q * 2 + 1), `${at}:${dead}`, () => {
-    const from = craftArt(dead);
-    const S = from && flat(dead, from);
+  return keep(leans, 2 * (TD_MAX_Q * 2 + 1), String(at), () => {
+    const from = craftArt();
+    const S = from && flat(from);
     const art = artCanvas(LEAN_N, LEAN_N);
     const c = art && (artContext(art) as Ctx | null);
     if (!from || !S || !art || !c) return from;
@@ -690,12 +686,12 @@ function flame(ctx: Ctx, L: number, beat: number): void {
   }
 }
 /** The craft with its centre at (x, y), leaning `q` quarter degrees: its picture stands in the sim's own cells. */
-export function drawCraft(ctx: Ctx, x: number, y: number, q: number, { burn = 0, beat = 0, dead = false, a = 1 }: { burn?: number; beat?: number; dead?: boolean; a?: number } = {}): void {
-  const art = craftLeaning(q, dead);
+export function drawCraft(ctx: Ctx, x: number, y: number, q: number, { burn = 0, beat = 0, a = 1 }: { burn?: number; beat?: number; a?: number } = {}): void {
+  const art = craftLeaning(q);
   if (!art || a <= 0.01) return;
   ctx.save();
   ctx.globalAlpha *= a;
-  if (!dead) glow(ctx, x, y, 56, "#FFC24A", 0.42);
+  glow(ctx, x, y, 56, "#FFC24A", 0.42);
   ctx.translate(x, y);
   const turn = ((q / 4) * Math.PI) / 180;
   ctx.rotate(turn);
@@ -705,11 +701,9 @@ export function drawCraft(ctx: Ctx, x: number, y: number, q: number, { burn = 0,
   const half = (LEAN_N * LEAN_Q) / 2;
   ctx.drawImage(art, -half, -half, half * 2, half * 2);
   ctx.imageSmoothingEnabled = true;
-  if (!dead) {
-    ctx.rotate(turn);
-    glow(ctx, -4, -10, 15, "#9BEBFF", 0.55);
-    for (const k of LIGHTS) glow(ctx, k, 0.8, 5.4, "#FF2E52", 0.8);
-  }
+  ctx.rotate(turn);
+  glow(ctx, -4, -10, 15, "#9BEBFF", 0.55);
+  for (const k of LIGHTS) glow(ctx, k, 0.8, 5.4, "#FF2E52", 0.8);
   ctx.restore();
 }
 
@@ -756,7 +750,7 @@ const pieceArt = (k: Piece): ArtCanvas | null =>
       c.fillStyle = k === "dome" ? "#3FC2F6" : k === "noz" ? "#59608A" : "#FFC92E";
       c.fillRect(-24, -24, 48, 48);
       c.translate(-mx * s, -my * s);
-      craft(c, false);
+      craft(c);
     }
     c.restore();
   });
