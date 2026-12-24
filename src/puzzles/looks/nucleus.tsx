@@ -8,8 +8,9 @@ import { useState, type RefObject } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { WORDSMITH_CENTRE_INDEX } from "@/lib/duel/types";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import "@/polish-word/looks/nucleus.css";
-import { Flare, LookButton, NoInstructions, partLabel, Spark, type LookFinish } from "./kit";
+import { Flare, LookButton, NoInstructions, partLabel, Spark, storedFigure, type LookFinish } from "./kit";
 
 /** How far the discs stand from the middle, percent of the orbit's box each way. */
 const ORBIT = 37.7;
@@ -193,11 +194,14 @@ const DIAL = Array.from({ length: 60 }, (_, k) => {
   return `M${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }).join("");
 
-/** The signed slide's words for the stored parts, and its result line. The shared line says "Finished" for this game. */
+/** The signed slide's words for the stored parts. */
 const LABELS = { Finish: "Target reached", Progress: "Word value", Letters: "Charge efficiency" };
-function slideLine(line: string, won: boolean): string {
-  if (line === "Finished") return won ? "Target met" : "Target not met";
-  return line.replace(/^(\d+ of \d+) points$/, "$1 banked");
+
+/** The signed result line, from the stored counts ("Target met in 13 charges", "6 of 18 banked"). */
+export function chargeLine(run: StoredRun): string | null {
+  const banked = storedFigure(run, "points"), target = storedFigure(run, "target"), uses = storedFigure(run, "uses");
+  if (run.correct) return uses > 0 ? `Target met in ${uses} charges` : null;
+  return target > 0 && banked >= 0 ? `${banked} of ${target} banked` : null;
 }
 
 /** "Specimen slide": the lens comes out of the ring's centre, focuses, and its slide drops into view under it. */
@@ -226,7 +230,7 @@ export function SpecimenSlide() {
             <p key={part.name}><i aria-hidden="true" /><span>{partLabel(LABELS, part)}</span><b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b></p>
           ))}
         </div>
-        <p className="nu-slide-line">{slideLine(box.line, won)}</p>
+        <p className="nu-slide-line">{box.line}</p>
         <LookButton tone="gold" className="nu-slide-go" onClick={box.button.onPress}>{box.button.label}</LookButton>
       </div>
       <div className="nu-lens">

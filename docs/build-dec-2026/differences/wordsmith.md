@@ -2,34 +2,32 @@
 
 Sheets: `docs/design/build-sheets-dec-2026/wordsmith/` (`play.webp`, `levels.webp`, `finish.webp`,
 `live.webp`, `reveal.webp`, and the compare tool's own).
-Compared at 390 × 844 and 375 × 667. Most visible first.
+Compared at 390 × 844 and 375 × 667. ~~Struck~~ lines were put right on 24 December and the sheets show them matching.
+The rest are open only for the reason named. None needs painted art.
 
 ## Play
-1. Discs round the ring are the code's counts: 9 at Easy, Normal and Expert in the sheets, 8 at Hard. The pictures draw 7 at
-   Easy and 10 at Expert, so at 390 × 844 the Easy discs are 87 px where the picture's are 94, and Expert's 87 where the
-   picture's are 81.
-2. The middle letter's rim turns blue when it is in the word being spelt (it is a letter like the rest). The picture leaves it plain.
-3. "Banked", "Letter out" and each refusal show in the word pill for a moment. The picture shows only the word and its value.
-4. Tapping the count opens the list of banked words. It is not in the picture.
-5. When no word is left to play, Clear becomes Bank (the code's own rule). It is not in the picture.
-6. The older screen's Refill and Uses figures are gone, as in the picture, so nothing on the play screen says whether the one
-   refill is still to come. The word pill's value and the dark discs filling again are the only signs of it.
+1. Discs round the ring are the code's counts (8 or 9), where the pictures draw 7 at Easy and 10 at Expert. The discs are sized by
+   the same rule, so a ring of 7 would measure the picture's 94 px and a ring of 10 its 81. **Deal**.
+2. ~~The middle letter's rim turned blue when used.~~ It stays plain; the picked discs have the picture's thin blue ring.
+3. "Banked", "Letter out" and each refusal show in the word pill for a moment. **A state the picture does not show**: without it a
+   refused word would vanish with no reason given.
+4. Tapping the count opens the list of banked words. **A state the picture does not show**.
+5. When no word is left to play, Clear becomes Bank (the code's own rule). **Needed control**.
+6. Nothing on the play screen says whether the one refill is still to come. The picture has no sign of it; the rules page
+   (`docs/gameplay/games/wordsmith.md`, line 31) asks for one. **Joe's call**.
 
 ## Win
-7. Every disc turns gold, the spent ones too. The picture has no spent disc on its win.
+7. ~~Every disc turns gold, the spent ones too.~~ Not a difference: every disc in the picture is gold.
 
 ## Loss
-8. A spent disc has two arcs of light round it, the picture three thinner ones. A round with no spent disc has none.
-   Both losses (the clock, and a run banked with nothing left to make) play this one finish, as signed. The second hardly happens: of 462
-   rings (42 Easy, all 210 Normal, all 210 Expert; Hard not sampled), none could be drained to a dead end below its target.
+8. ~~A spent disc had two thick arcs.~~ Now three thin ones, as signed. A round with no spent disc has none. **Deal**.
 
 ## Performance box
-9. Part names and the result line are the stored ones: "Finish / Speed / Letters"; on a loss "Progress / Time". The line reads
-   "Finished" both ways: that is all the app's shared verdict line says for this game. The picture has "Target reached / Speed /
-   Charge efficiency", "Word value" on the loss, "Target met in 13 charges" and "6 of 18 banked".
-   A loss has one stored part, so the shared box adds the stored time as its second row where the picture has Speed and the
-   third part at 0.
+9. ~~Part names and the result line were the app's own ("Finished" both ways).~~ Now "Target reached / Speed / Charge efficiency",
+   "Word value", "Target met in 13 charges" and "6 of 18 banked", from the stored counts.
+10. A loss shows its one stored part and the stored time, where the picture has Speed and the third part at 0. **Decided** (Joe, 24
+    December midday: only the parts the server stores).
 
 ## Shared, not this game's to change
-- In Practice the header clock drops to a red 0 as soon as a finish is held, on a win too (`src/routes/practice.tsx`, `msRemaining={holding
-  ? 0 : …}`). The pictures keep the time that was left.
+- In Practice the header clock drops to a red 0 as soon as a finish is held, on a win too (`src/routes/practice.tsx`,
+  `msRemaining={holding ? 0 : …}`). The pictures keep the time that was left. **Foundations.**

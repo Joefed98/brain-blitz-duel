@@ -5,14 +5,14 @@ The `.jpg` sheets are made by `bun scripts/shots/signed-compare.ts wordsmith`. E
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | Line 9 of the differences list; caught as the box arrives, see below | The same |
-| [box-loss-stuck.jpg](box-loss-stuck.jpg) | Line 9 of the differences list; caught as the box arrives, see below | The same |
-| [box-win.jpg](box-win.jpg) | Line 9 of the differences list; caught as the box arrives, see below | The same |
-| [finish-loss-clock.jpg](finish-loss-clock.jpg) | Line 8 of the differences list; the half-way frame is the tool's timing, see below | The same |
-| [finish-loss-stuck.jpg](finish-loss-stuck.jpg) | Line 8 of the differences list; the half-way frame is the tool's timing, see below | The same |
-| [finish-win.jpg](finish-win.jpg) | Line 7 of the differences list; the half-way frame is the tool's timing, see below | The same |
-| [look-easy.jpg](look-easy.jpg) | Lines 1 to 6 of the differences list | The same |
-| [look-expert.jpg](look-expert.jpg) | Lines 1 to 6 of the differences list | The same |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | Line 10 of the differences list; caught as the box arrives, see below | The same |
+| [box-loss-stuck.jpg](box-loss-stuck.jpg) | Line 10 of the differences list; caught as the box arrives, see below | The same |
+| [box-win.jpg](box-win.jpg) | None; caught as the box arrives, see below | The same |
+| [finish-loss-clock.jpg](finish-loss-clock.jpg) | Line 1 of the differences list; the half-way frame is the tool's timing, see below | The same |
+| [finish-loss-stuck.jpg](finish-loss-stuck.jpg) | Line 1 of the differences list; the half-way frame is the tool's timing, see below | The same |
+| [finish-win.jpg](finish-win.jpg) | Line 1 of the differences list; the half-way frame is the tool's timing, see below | The same |
+| [look-easy.jpg](look-easy.jpg) | Lines 1 and 3 to 6 of the differences list | The same |
+| [look-expert.jpg](look-expert.jpg) | Lines 1 and 3 to 6 of the differences list | The same |
 
 The compare tool steps a stopped page clock, which CSS motion does not follow. So its half-way frame can look settled, and its box
 can be caught part-way in. `live.webp` has the same rounds played and photographed in real time

@@ -140,7 +140,7 @@
 .nu-stars .wk-spark:nth-child(4) { rotate: 135deg; scale: 0.72; }
 @keyframes nu-pip { from { opacity: 0; scale: 0.2; } }
 .nu[data-fin="loss"] .nu-stars .wk-spark { width: 5px; height: 5px; color: #bfaee0; opacity: 0.6; }
-.nu[data-fin="win"]:not([data-boxed]) .nu-actions :is(#wk, .wk-btn).wk-btn { opacity: 0.94 !important; }
+.nu[data-fin="win"]:not([data-boxed]) .nu-actions :is(#wk, .wk-btn).wk-btn { opacity: 1 !important; }
 
 /* Loss: the centre slips into eclipse and shadow rings spread from the spent letters. */
 .nu[data-fin="loss"] :is(#wk, .nu-disc).nu-disc[data-centre] { background: radial-gradient(circle at 41% 47%, #5f4d99 0, #3f316d 38%, #33265c 58%, #4d3a80 65%, #f2ae3f 68%, #f7bd5c) !important; color: #fbf8ff !important; animation: nu-eclipse 1300ms calc(var(--fin) + 250ms) ease-in-out backwards; }
