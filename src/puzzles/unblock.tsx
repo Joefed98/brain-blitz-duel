@@ -440,5 +440,10 @@ export const unblockPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: GRIDLOCK_FINISH_MS, Box: GridlockBox }),
+  // Its only loss is the clock, though the stage hands in the lot as it stands 600 ms before the end.
+  roundEnd: puzzleRoundEnd({
+    finishMs: GRIDLOCK_FINISH_MS,
+    Box: GridlockBox,
+    outcome: (end) => (end.correct === null ? null : end.correct ? { result: "win" } : { result: "loss", cause: "clock" }),
+  }),
 };

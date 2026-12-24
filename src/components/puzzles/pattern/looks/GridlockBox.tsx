@@ -15,7 +15,7 @@ export function GridlockBox() {
         {box.parts.map((part) => (
           <p key={part.name}>
             <span>{part.name}</span>
-            <b>{part.shown ?? ""}</b>
+            <b data-words={part.value === null || undefined}>{part.text}</b>
           </p>
         ))}
       </div>

@@ -10,7 +10,9 @@ import {
 import { UnblockCarArt, UnblockExitFx, UnblockLot, useUnblockShape, type UnblockLook } from "@/components/puzzles/pattern/unblockArt";
 
 import { GridlockLot, MARK_NAMES, lotGates } from "@/components/puzzles/pattern/looks/GridlockLot";
-import { LookStage, PlayActions, PlayButton, PlayCount } from "@/components/puzzles/pattern/looks/LookStage";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { PlayActions, PlayCount } from "@/components/frame/Placement";
+import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
 import { useStill } from "@/components/puzzles/pattern/looks/TrioTable";
 import { useLookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
 import { UnblockGates, UnblockMark } from "@/components/puzzles/pattern/unblockGates";
@@ -345,8 +347,9 @@ export function UnblockPuzzle({
     return position(vehicle) + delta;
   }, [N, lot.rows]);
 
+  const ending = useLookFinish("unblock", !free);
   const drag = useDragSnap<number>({
-    disabled: locked || escaping,
+    disabled: locked || escaping || ending !== null,
     onMove: (info) => {
       const vehicle = vehicles.find((v) => v.id === info.item);
       if (!vehicle) return;
@@ -437,8 +440,9 @@ export function UnblockPuzzle({
   const moveCount = usesPatternNov15(puzzle, "unblock") ? history.length : moves.filter((move) => move.id >= 0).length;
 
   const par = (puzzle.unblockRev ?? 0) >= 1 && (puzzle.par ?? 0) > 0 ? puzzle.par! : null;
+  // The December look draws its own count (PlayCount), so the frame gets none.
   const { counter, figureShown } = usePatternCounter(
-    par !== null
+    free ? null : par !== null
       ? { value: moveCount, label: "Moves", of: par, unit: "par", ...(moveCount > par ? { tone: "warn" as const } : {}) }
       : { value: moveCount, label: "Moves" },
   );
@@ -454,16 +458,7 @@ export function UnblockPuzzle({
       if (!ctx.reduced) gameFx("win", board, { silent: true });
     } else soundCue("unblock.hazard");
   };
-  const ending = useLookFinish(
-    "unblock",
-    GRIDLOCK_FINISH_MS,
-    (kind) => {
-      setFinish(kind);
-      if (kind === "win") setEscaping(true);
-      soundCue(kind === "win" ? "unblock.gateOpen" : "unblock.hazard");
-    },
-    free ? undefined : lit ? { win: finishLot, loss: finishLot } : {},
-  );
+  useBoardFinish(!free && lit ? { win: finishLot, loss: finishLot } : {});
   const still = useStill(ending);
   const inRow = finish === "loss" ? new Set(gates ? gates.filter((g) => !gateHome(vehicles, g, lot)).map((g) => g.id) : laneCars(vehicles, lot)) : null;
 
@@ -498,6 +493,7 @@ export function UnblockPuzzle({
   if (free)
     return (
       <LookStage
+        data-ending={ending?.kind}
         look="unblock"
         polish="unblock"
         wall={<div className="gl-wall" data-mood={ending?.kind} />}
@@ -510,8 +506,8 @@ export function UnblockPuzzle({
         actions={
           ending ? null : (
             <PlayActions>
-              <PlayButton icon="undo" label="Undo" data-unblock-dock="undo" disabled={locked || history.length === 0} onClick={undo} />
-              <PlayButton icon="reset" label="Reset" data-unblock-dock="reset" disabled={locked || moves.length === 0} onClick={reset} />
+              <CornerButton icon="undo" label="Undo" data-unblock-dock="undo" disabled={locked || history.length === 0} onClick={undo} />
+              <CornerButton icon="reset" label="Reset" data-unblock-dock="reset" disabled={locked || moves.length === 0} onClick={reset} />
             </PlayActions>
           )
         }
