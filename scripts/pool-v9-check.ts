@@ -34,7 +34,7 @@ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { encodePoolRun, replayPoolRun } from "../src/lib/duel/pool";
 import { POOL_BANK_V8 } from "../src/lib/duel/poolBankV8.server";
-import { pool3dCueCamera } from "../src/lib/three/games/pool3dLayout";
+import { POOL9_VIEW, pool3dCueCamera } from "../src/lib/three/games/pool3dLayout";
 import { pool3dBallR, pool3dPoint } from "../src/lib/three/games/pool3dLayout";
 import { project } from "../src/lib/three/projection";
 import { lvOf, playV8, POOL_V8_LEVELS, POOL_WITNESS_V8, type PoolLevelName } from "./pool-bank-v8";
@@ -245,12 +245,12 @@ for (const f of [{ w: 374, h: 710, name: "390×844" }, { w: 284, h: 533, name: "
     for (let yaw = -3; yaw < 3.2; yaw += 0.7) {
       const cam = pool3dCueCamera(f, { x, y }, yaw, 0, r);
       const p = project(cam, pool3dPoint(x, y, r));
-      off = Math.max(off, Math.abs(p.x - f.w / 2), Math.abs(p.y - 0.75 * f.h));
+      off = Math.max(off, Math.abs(p.x - f.w / 2), Math.abs(p.y - POOL9_VIEW.whiteAt * f.h));
       // A ball straight along the shot stays on the middle line.
       const q = project(cam, pool3dPoint(x + Math.cos(yaw) * 60, y + Math.sin(yaw) * 60, r));
       worst = Math.max(worst, Math.abs(q.x - f.w / 2));
     }
-  ok(off < 2 && worst < 2, `${f.name}: behind the white it sits in the middle, three quarters down, and the shot runs straight up (${off.toFixed(2)}, ${worst.toFixed(2)} px)`);
+  ok(off < 2 && worst < 2, `${f.name}: behind the white it sits in the middle, two thirds down, and the shot runs straight up (${off.toFixed(2)}, ${worst.toFixed(2)} px)`);
   const cam = pool3dCueCamera(f, { x: 195, y: 420 }, 0.4, 1, r);
   const corners = [[POOL_CL, POOL_CT], [POOL_CR, POOL_CT], [POOL_CL, POOL_CB], [POOL_CR, POOL_CB]].map(([x, y]) => project(cam, pool3dPoint(x!, y!, 0)));
   ok(corners.every((p) => p.x > 4 && p.x < f.w - 4 && p.y > 4 && p.y < f.h - 4), `${f.name}: from above the whole cloth is on the screen`);

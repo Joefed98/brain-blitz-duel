@@ -34,8 +34,8 @@ import { replayTiltRun } from "../src/lib/duel/tilt";
 import { TILT_DEAL_V12 } from "../src/lib/duel/tiltDealV12.server";
 import { TILT_DEAL_V13 } from "../src/lib/duel/tiltDealV13.server";
 import { POOL_HUMAN_WAIT } from "./pool-bank";
-import { FC_REV, FC_REV_PAR98, freecellGameFor, freecellStdParts } from "../src/lib/arcade/cards/freecell";
-import { TP_OC_STD_SPEC, TP_REV, TP_REV_EASE, TP_STD_SPEC, TP_V4_PAR_SLACK, TP_V4_RUN_FULL, TP_V4_SPEED_FULL_S, tripeaksGameFor, tripeaksStdParts } from "../src/lib/arcade/cards/tripeaks"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): TP_OC_STD_SPEC and TP_STD_SPEC
+import { FC_REV, FC_REV_COSTS, FC_REV_PAR98, freecellGameFor, freecellStdParts } from "../src/lib/arcade/cards/freecell";
+import { SUMMIT_STD_SPEC, TP_OC_STD_SPEC, TP_REV, TP_REV_PARK, TP_REV_EASE, TP_STD_SPEC, TP_V4_PAR_SLACK, TP_V4_RUN_FULL, TP_V4_SPEED_FULL_S, tripeaksGameFor, tripeaksStdParts } from "../src/lib/arcade/cards/tripeaks"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): TP_OC_STD_SPEC and TP_STD_SPEC
 import { playDealt } from "./d6-ladder-lib";
 import { PY_OC_STD_SPEC, PY_REV, PY_REV_D6, PY_SPEED_FULL_S, PY_STD_SPEC, PY_V4_SPEED_FULL_S, pyramidGameFor, pyramidStdParts } from "../src/lib/arcade/cards/pyramid"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): PY_OC_STD_SPEC
 
@@ -50,7 +50,7 @@ const deal = (type: string, n: number) => withSeededRandom(1000 + n, () => gener
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): these proofs are for D6's tripeaksRev 4 and pyramidRev 4, so the deals pin their Overcharge eras (tripeaksRev 5 and
 // pyramidRev 5 play them exactly with one Overcharge window; overcharge-o4-check proves it).
 // 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
-setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
+setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("freecellPreTable", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
 setDealPin("tripeaksPreOvercharge", true);
 setDealPin("pyramidPreOvercharge", true);
 const pinned = <T>(pin: Parameters<typeof setDealPin>[0], fn: () => T): T => {
@@ -188,10 +188,10 @@ console.log("3. Tilt tiltRev 13: Normal deals three mazes");
 
 console.log("4. Free Cell freecellRev 6: Par moves full within an eighth over par");
 {
-  ok(FC_REV === 6 && FC_REV_PAR98 === 6, "freecell: rooms deal freecellRev 6");
+  ok(FC_REV_COSTS === 8 && FC_REV === 7 && FC_REV_PAR98 === 6, "freecell: rooms deal freecellRev 8; this section's stamp is freecellRev 6"); // Changed under Joe's rule of 24 Dec 2026 (was FC_REV === 6)
   for (let n = 0; n < 6; n++) ok(deal("freecell", n).freecellRev === 6, `freecell: Normal deal ${n} is freecellRev 6`);
   ok(pinned("freecellPrePar98", () => deal("freecell", 0).freecellRev) === 5, "freecell: the era pin freecellPrePar98 deals freecellRev 5");
-  ok(LIVE_BANDS.freecell.rev === 6 && LIVE_BANDS.freecell.std?.rev === 6, "freecell: LIVE_BANDS lists freecellRev 6 with its spec");
+  ok(LIVE_BANDS.freecell.rev === FC_REV_COSTS && LIVE_BANDS.freecell.std?.rev === FC_REV_COSTS, "freecell: LIVE_BANDS lists freecellRev 8 with its spec"); // Changed under Joe's rule of 24 Dec 2026 (freecellRev 8 is dealt; was 6)
   for (const seed of [0, 7, 99]) ok(JSON.stringify({ ...freecellGameFor(6).init(seed), rev: 5 }) === JSON.stringify(freecellGameFor(5).init(seed)), `freecell: deal ${seed}'s rev 6 opening is rev 5's exactly`);
   const base = freecellGameFor(6).init(3);
   const at = (moves: number, rev: number) => freecellStdParts({ ...base, rev, par: 32, moves, ended: 1, finishTick: 30 * 60, home: [10, 10, 10, 10], acted: 1 })!.find((p) => p.key === "par")!.points;
@@ -209,7 +209,7 @@ console.log("5. Summit tripeaksRev 4: run full at 6, stock par within par + 8, s
   ok(TP_REV === 4 && TP_REV_EASE === 4 && TP_V4_RUN_FULL === 6 && TP_V4_PAR_SLACK === 8 && TP_V4_SPEED_FULL_S === 25, "tripeaks: rooms deal tripeaksRev 4 (run 6, par + 8, 25 s)");
   for (let n = 0; n < 6; n++) ok(deal("tripeaks", n).tripeaksRev === 4, `tripeaks: Normal deal ${n} is tripeaksRev 4`);
   ok(pinned("tripeaksPreEase", () => deal("tripeaks", 0).tripeaksRev) === 3, "tripeaks: the era pin tripeaksPreEase deals tripeaksRev 3");
-  ok(LIVE_BANDS.tripeaks.rev === 5 && LIVE_BANDS.tripeaks.std === TP_OC_STD_SPEC && TP_OC_STD_SPEC.rev === 5 && TP_STD_SPEC.rev === 4 && JSON.stringify(TP_OC_STD_SPEC.parts) === JSON.stringify(TP_STD_SPEC.parts), "tripeaks: LIVE_BANDS lists tripeaksRev 5 with tripeaksRev 4's parts"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  ok(LIVE_BANDS.tripeaks.rev === TP_REV_PARK && TP_REV_PARK === 8 && LIVE_BANDS.tripeaks.std === SUMMIT_STD_SPEC && SUMMIT_STD_SPEC.rev === TP_REV_PARK && TP_OC_STD_SPEC.rev === 5 && TP_STD_SPEC.rev === 4 && JSON.stringify(TP_OC_STD_SPEC.parts) === JSON.stringify(TP_STD_SPEC.parts), "tripeaks: LIVE_BANDS lists tripeaksRev 8 with its spec; tripeaksRev 5 keeps tripeaksRev 4's parts"); // Changed under Joe's rule of 24 Dec 2026 (tripeaksRev 8 is dealt; was 5) // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   for (const seed of [0, 7, 99]) ok(JSON.stringify({ ...tripeaksGameFor(4).init(seed), rev: 3 }) === JSON.stringify(tripeaksGameFor(3).init(seed)), `tripeaks: deal ${seed}'s rev 4 opening is rev 3's exactly`);
   const b = tripeaksGameFor(4).init(5);
   const parts = (o: Partial<typeof b>, rev = 4) => Object.fromEntries(tripeaksStdParts({ ...b, rev, acted: 1, ...o } as typeof b)!.map((p) => [p.key, p.points]));
