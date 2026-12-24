@@ -99,9 +99,9 @@ export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const dot = (colour: string) => <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: colour, marginRight: 6 }} />;
   return (
     <div data-downhill-run-picture="" style={{ display: "flex", width: "100%", flexDirection: "column", gap: 10, fontFamily: "var(--jz-font)" }}>
-      <div ref={box} style={{ position: "relative", width: "100%", aspectRatio: `${ASPECT}`, maxHeight: "40svh", borderRadius: 12, overflow: "hidden", border: "1px solid var(--jz-line)" }}>
-        <canvas ref={flat} data-downhill-reveal-flat="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "hidden" : "visible" }} />
-        <canvas ref={gl} data-downhill-reveal-3d="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "visible" : "hidden" }} />
+      <div ref={box} role="img" aria-label="Your line down the course" style={{ position: "relative", width: "100%", aspectRatio: `${ASPECT}`, maxHeight: "40svh", borderRadius: 12, overflow: "hidden", border: "1px solid var(--jz-line)" }}>
+        <canvas ref={flat} aria-hidden="true" data-downhill-reveal-flat="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "hidden" : "visible" }} />
+        <canvas ref={gl} aria-hidden="true" data-downhill-reveal-3d="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "visible" : "hidden" }} />
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", rowGap: 4, fontSize: 14, fontWeight: 600, color: "var(--jz-text-2)", fontVariantNumeric: "tabular-nums" }}>
         <span>
