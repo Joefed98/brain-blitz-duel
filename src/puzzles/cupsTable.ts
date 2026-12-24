@@ -47,7 +47,7 @@ export function cupsTable(w: number, h: number, cups: number): CupsTable {
   const H = h / k;
   const d = Math.max(-80, Math.min(260, H - 615));
   const top = 84;
-  const bottom = H - 46.5;
+  const bottom = H - 45;
   const b = (bottom - top) / 2;
   const gap = (Math.min(W, 440) * 0.985) / Math.max(3, cups);
   const base = byCups(cups, 435.5, 421) + byCups(cups, 0.594, 0.562) * d;
@@ -168,9 +168,10 @@ function drawCurtain(ctx: Ctx, g: CupsTable, foot: number): void {
   const row = ctx.createLinearGradient(g.cx - fold * 24, 0, g.cx + fold * 24, 0);
   const n = 48 * 6;
   for (let i = 0; i <= n; i++) {
-    const p = 0.5 + 0.5 * Math.cos(((i / 6) % 1) * TAU);
-    const m = Math.pow(p, 1.35);
-    row.addColorStop(i / n, `rgb(${Math.round(36 + 108 * m)},${Math.round(7 + 23 * m)},${Math.round(25 + 29 * m)})`);
+    // A pleat: dark at its fold, up quickly, then a long fall.
+    const f = (((i / 6 - 0.12) % 1) + 1) % 1;
+    const m = f < 0.5 ? Math.pow(0.5 + 0.5 * Math.cos((f / 0.5) * Math.PI), 1.1) : Math.pow(0.5 - 0.5 * Math.cos(((f - 0.5) / 0.5) * Math.PI), 1.1);
+    row.addColorStop(i / n, `rgb(${Math.round(42 + 106 * m)},${Math.round(8 + 25 * m)},${Math.round(27 + 31 * m)})`);
   }
   for (let y = 0; y < foot; y += 2) {
     ctx.save();
@@ -182,8 +183,8 @@ function drawCurtain(ctx: Ctx, g: CupsTable, foot: number): void {
     ctx.fillRect(g.cx - g.w / 2 / s - 2, y, g.w / s + 4, 2.4);
     ctx.restore();
   }
-  ctx.fillStyle = lin(ctx, 0, 0, 0, Math.min(foot, 90), [[0, "rgba(12,2,14,0.72)"], [0.55, "rgba(12,2,14,0.3)"], [1, "rgba(12,2,14,0)"]]);
-  ctx.fillRect(0, 0, g.w, Math.min(foot, 90));
+  ctx.fillStyle = lin(ctx, 0, 0, 0, Math.min(foot, 86), [[0, "rgba(12,2,14,0.6)"], [0.25, "rgba(12,2,14,0.48)"], [0.55, "rgba(12,2,14,0.24)"], [1, "rgba(12,2,14,0)"]]);
+  ctx.fillRect(0, 0, g.w, Math.min(foot, 86));
 }
 
 /** The table's edge in from its outer rim by `inset` px. */
@@ -235,12 +236,12 @@ function drawTable(ctx: Ctx, g: CupsTable): void {
   ctx.beginPath();
   ctx.rect(0, rim.cy, W, H - rim.cy);
   ctx.clip();
-  ell(ctx, cx, rim.cy, rim.a + 22, rim.b + 38);
-  ctx.fillStyle = lin(ctx, cx - 210, 0, cx + 210, 0, [[0, "#2B1120"], [0.22, "#5E212C"], [0.5, "#4A1628"], [0.8, "#6E2A30"], [1, "#2B1120"]]);
+  ell(ctx, cx, rim.cy, rim.a + 21, rim.b + 36.6);
+  ctx.fillStyle = lin(ctx, cx - 210, 0, cx + 210, 0, [[0, "#2B1120"], [0.22, "#5E212C"], [0.5, "#5C1F30"], [0.8, "#7A3238"], [1, "#2B1120"]]);
   ctx.fill();
   ctx.strokeStyle = lin(ctx, cx - 210, 0, cx + 210, 0, [[0, "#6B4324"], [0.3, "#F0C878"], [0.5, "#B4653A"], [0.72, "#E9BE70"], [1, "#6B4324"]]);
   ctx.lineWidth = 0.9;
-  for (const o of [29.5, 32]) {
+  for (const o of [28.3, 30.7]) {
     ell(ctx, cx, rim.cy, rim.a + o * 0.6, rim.b + o);
     ctx.stroke();
   }
@@ -254,7 +255,7 @@ function drawTable(ctx: Ctx, g: CupsTable): void {
   ctx.fill();
   ctx.restore();
   ring(ctx, g, 0);
-  ctx.fillStyle = lin(ctx, 0, top, 0, bottom, [[0, "#C6743F"], [0.05, "#B8623B"], [0.18, "#9C4A33"], [0.5, "#6A2C2C"], [0.86, "#43161F"], [1, "#4A1A20"]]);
+  ctx.fillStyle = lin(ctx, 0, top, 0, bottom, [[0, "#B5663C"], [0.05, "#A85A3A"], [0.18, "#9C4A33"], [0.5, "#6A2C2C"], [0.86, "#532029"], [1, "#5C262E"]]);
   ctx.fill();
   for (let i = 0; i < 6; i++) {
     ring(ctx, g, 4.5 + i * 2);
@@ -279,11 +280,11 @@ function drawTable(ctx: Ctx, g: CupsTable): void {
   ctx.save();
   ring(ctx, g, 19);
   ctx.clip();
-  const mid = g.base - g.cupH * 0.42;
+  const mid = g.base - g.cupH * 0.62;
   ctx.save();
   ctx.translate(cx, mid);
-  ctx.scale(rim.a / 419, (rim.b / 330.75) * 0.84);
-  const felt = rad(ctx, 0, 0, 0, 360, [[0, "#8C6B98"], [0.22, "#80628F"], [0.42, "#66497F"], [0.58, "#4A3065"], [0.72, "#34214D"], [0.86, "#25163A"], [1, "#170B28"]]);
+  ctx.scale(rim.a / 419, (rim.b / 330.75) * 0.9);
+  const felt = rad(ctx, 0, 0, 0, 380, [[0, "#7E5894"], [0.22, "#6E4A86"], [0.42, "#573A72"], [0.49, "#4F3569"], [0.56, "#442D5C"], [0.62, "#392550"], [0.69, "#2F1E45"], [0.755, "#27183B"], [0.82, "#201333"], [0.89, "#190E2B"], [0.955, "#140B26"], [1, "#120A23"]]);
   ctx.fillStyle = felt;
   ctx.fillRect(-1200, -1200, 2400, 2400);
   ctx.restore();
@@ -319,30 +320,30 @@ function drawTable(ctx: Ctx, g: CupsTable): void {
   ring(ctx, g, 44);
   ctx.lineWidth = 1.4;
   ctx.setLineDash([7, 5]);
-  ctx.strokeStyle = "rgba(170,132,122,0.72)";
+  ctx.strokeStyle = "rgba(150,116,96,0.78)";
   ctx.stroke();
   ctx.restore();
   drawOrnament(ctx, cx, top + 39, 1);
   drawOrnament(ctx, cx, bottom - 37, -1);
   // The bulbs along the front.
   const step = 30;
-  for (let i = -Math.floor((W / 2 - 8) / step); i * step < W / 2 - 4; i++) {
+  for (let i = -Math.floor((W / 2 + 6) / step); i * step < W / 2 + 6; i++) {
     const dx = i * step;
     const a = rim.a + 9.5;
     if (Math.abs(dx) > a * 0.96) continue;
-    const y = rim.cy + (rim.b + 15.5) * Math.sqrt(1 - (dx / a) ** 2);
-    glow(ctx, cx + dx, y, 21, 21, "rgba(255,136,44,1)", 0.95);
+    const y = rim.cy + (rim.b + 14.2) * Math.sqrt(1 - (dx / a) ** 2);
+    glow(ctx, cx + dx, y, 21, 21, "rgba(232,130,40,1)", 0.85, false);
     ctx.beginPath();
-    ctx.arc(cx + dx, y, 5.8, 0, TAU);
+    ctx.arc(cx + dx, y, 5.6, 0, TAU);
     ctx.fillStyle = "#E48E3E";
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(cx + dx, y, 4.2, 0, TAU);
-    ctx.fillStyle = "#7A3420";
+    ctx.arc(cx + dx, y, 3.9, 0, TAU);
+    ctx.fillStyle = "#A8602C";
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(cx + dx, y, 3, 0, TAU);
-    ctx.fillStyle = rad(ctx, cx + dx, y, 0, 3, [[0, "#FFFFFF"], [0.6, "#FFF1CC"], [1, "#FFD98A"]]);
+    ctx.arc(cx + dx, y, 2.8, 0, TAU);
+    ctx.fillStyle = rad(ctx, cx + dx, y, 0, 3, [[0, "#FFFFFF"], [0.6, "#FFFDF2"], [1, "#FFE9B8"]]);
     ctx.fill();
   }
 }
@@ -350,7 +351,7 @@ function drawTable(ctx: Ctx, g: CupsTable): void {
 /** The lamp's wide warm cone down onto the table, with dust in it. */
 function drawLamp(ctx: Ctx, g: CupsTable): void {
   const { cx } = g;
-  glow(ctx, cx, LAMP_Y + 4, 82, 74, "rgba(255,186,104,0.75)", 0.62);
+  glow(ctx, cx, LAMP_Y + 6, 84, 78, "rgba(166,176,104,0.75)", 0.7);
   const foot = g.base + 20;
   const spread = 24 + (foot - LAMP_Y) * ((g.w * 0.5) / (g.base * 0.67));
   ctx.beginPath();
@@ -359,7 +360,7 @@ function drawLamp(ctx: Ctx, g: CupsTable): void {
   ctx.lineTo(cx + spread, foot);
   ctx.lineTo(cx - spread, foot);
   ctx.closePath();
-  ctx.fillStyle = lin(ctx, 0, LAMP_Y, 0, foot, [[0, "rgba(255,226,160,0.5)"], [0.14, "rgba(255,222,164,0.36)"], [0.34, "rgba(250,214,176,0.24)"], [0.62, "rgba(240,200,190,0.12)"], [0.86, "rgba(230,190,200,0.03)"], [1, "rgba(230,190,200,0)"]]);
+  ctx.fillStyle = lin(ctx, 0, LAMP_Y, 0, foot, [[0, "rgba(255,226,160,0.5)"], [0.1, "rgba(255,222,164,0.33)"], [0.2, "rgba(252,218,170,0.32)"], [0.34, "rgba(250,214,176,0.24)"], [0.62, "rgba(240,200,190,0.12)"], [0.86, "rgba(230,190,200,0.03)"], [1, "rgba(230,190,200,0)"]]);
   ctx.fill();
   const r = rng(21);
   for (let i = 0; i < 70; i++) {
@@ -384,11 +385,37 @@ function drawLamp(ctx: Ctx, g: CupsTable): void {
 
 /* ================================ the cup ================================ */
 
-/** The brushed silver's shade across a cup, left edge to right edge. */
+/** The brushed silver as in the signed picture: its shade across a cup (`SILVER_AT`, left edge -1 to right edge 1) at heights from the top (0) to the lip (1). */
+const SILVER_AT = [-0.985, -0.94, -0.85, -0.7, -0.55, -0.4, -0.25, -0.1, 0.05, 0.2, 0.35, 0.5, 0.62, 0.74, 0.84, 0.92, 0.98];
 const SILVER: readonly (readonly [number, string])[] = [
-  [0, "#3E3248"], [0.03, "#4E4058"], [0.1, "#94849C"], [0.2, "#9D9BAC"], [0.275, "#C7C4CF"], [0.35, "#E2E0EA"], [0.45, "#BFBCCD"],
-  [0.55, "#A3A0B4"], [0.65, "#75728D"], [0.75, "#504A66"], [0.85, "#3F3B52"], [0.925, "#8A8098"], [0.975, "#5D516D"], [1, "#352A40"],
+  [0, "584368 dacbc4 f2e9dd d9d0cb e8e2d7 ede4d7 ece1d4 ece3d8 ece3d8 ece3d8 ede4d8 e4d8cd f2e8d5 d7cec9 eae3db f2ede2 f7ecda"],
+  [0.1, "41314f d0cac4 e9e1db e1ded7 edebe1 f5f3e7 f5f2e8 efece3 e7e5dd dedbd5 d5d2cd cac7c4 c3c0bc bebab6 cbc5c2 d6cecd bbb3b2"],
+  [0.16, "433252 c8c1bd e1d8d4 d8d5d0 e6e4dc eeece3 efece4 e8e5df dfddd8 d6d3d0 cac8c6 c0bdbc b7b4b3 b1adad c3bebf cec6c8 b4acaf"],
+  [0.26, "382a49 aca3a6 d7cbcd c5c2c2 d8d5d3 e7e5e1 e7e4e2 dfdcdc d1ced1 c4c2c5 b3b1b7 a6a4aa 9b989e 969398 b1aab1 c0b8c0 9a919a"],
+  [0.34, "372843 938991 cbbac3 afadb4 cac8cb dbdadb dedbde d0cdd3 c1bdc7 afacb6 9c99a6 8c8997 827f8b 7a7781 9b94a1 b2a9b7 857c8b"],
+  [0.42, "372a45 7b6f7d b8a4b4 9a98a5 bcb9c2 d3d0d7 d2cfd7 c3bfcd afabbb 9895a7 848196 727084 666476 5f5c6d 877f92 a398ae 74687f"],
+  [0.5, "352644 625369 ab93ab 888497 b4b1be cbc8d1 cdcad5 bdbac9 a5a0b3 8c87a0 6f6c87 5b5872 4d4a62 47445b 756c85 968aa4 625670"],
+  [0.6, "31253e 52425b a58ba5 7f7a90 a7a3b3 c3c1ce c3bfce b0acc0 9a94ab 858099 6b6784 57546f 4a465f 433e56 6e657f 9386a2 5c506c"],
+  [0.7, "2e213b 5c4c65 a38aa4 7b778d a5a1b2 bdb9c7 bfbbc9 aea9bd 9791a9 807c95 6a6681 56526d 49455f 443f57 6e667f 91849f 605471"],
+  [0.8, "31243e 51415b 98809a 757087 9c96a9 b1acbc b3adbe a49cb2 8d879f 7a758f 625c7a 514c68 45405a 3e3851 695f7a 887b98 5e506e"],
+  [0.9, "2f223d 54425d 8c738e 6d657d 8f879a a097aa a197aa 94889f 847993 716681 5d5471 4b425f 413854 3a304b 5d516d 7e6f8c 5b4b69"],
+  [1, "33263f 57445d 7e6782 655973 7e7388 8f8296 8a7d94 82758e 776a83 675975 584b69 4c405d 423753 3d334b 5c4e6a 786883 50405d"],
 ];
+const SILVER_ROWS = SILVER.map(([v, row]) => ({ v, rgb: row.split(" ").map((c) => [0, 2, 4].map((o) => parseInt(c.slice(o, o + 2), 16))) }));
+/** The shade across a cup at height `v` (0 top … 1 lip), as a gradient over -1 … 1. */
+function silverAt(ctx: Ctx, v: number): CanvasGradient {
+  let i = 0;
+  while (i < SILVER_ROWS.length - 2 && SILVER_ROWS[i + 1]!.v < v) i++;
+  const a = SILVER_ROWS[i]!;
+  const b = SILVER_ROWS[i + 1]!;
+  const t = Math.max(0, Math.min(1, (v - a.v) / (b.v - a.v)));
+  const g = ctx.createLinearGradient(-1, 0, 1, 0);
+  SILVER_AT.forEach((u, n) => {
+    const c = a.rgb[n]!.map((x, m) => Math.round(x + (b.rgb[n]![m]! - x) * t));
+    g.addColorStop((u + 1) / 2, `rgb(${c[0]},${c[1]},${c[2]})`);
+  });
+  return g;
+}
 const LIP: readonly (readonly [number, string])[] = [
   [0, "#4A3B56"], [0.06, "#6A5872"], [0.15, "#E6CCC4"], [0.26, "#FFFDEB"], [0.37, "#8F8AA4"], [0.5, "#F8EDDB"], [0.6, "#A8A2B8"], [0.74, "#453A5D"], [0.87, "#EBC8B4"], [0.95, "#6A5872"], [1, "#4A3B56"],
 ];
@@ -397,71 +424,85 @@ const LIP: readonly (readonly [number, string])[] = [
 function cupShape(w: number, h: number) {
   const R = w / 2;
   const s = w / 112;
-  const topR = w * 0.34;
-  const sag = R * 0.27;
-  const wall = -(12.6 * s + sag);
-  const bodyR = R * 0.93;
-  const rAt = (y: number) => topR + 1 + (bodyR - topR - 1) * ((y + h) / (wall + h));
-  return { R, s, topR, topRy: topR * 0.345, sag, wall, bodyR, rAt, bendAt: (y: number) => 0.2 + 0.08 * ((y + h) / (wall + h)) };
+  // A wide cup (three on the table) bows less for its width than a slim one.
+  const round = 1 - 0.22 * Math.max(0, Math.min(1, (w / h - 0.345) / 0.135));
+  const topR = w * 0.342;
+  const wall = -21.5 * s;
+  const bodyR = R * 0.917;
+  const rAt = (y: number) => topR + (bodyR - topR) * ((y + h) / (wall + h));
+  // A band's bow: how far its middle hangs below its ends, for its half width.
+  const bowAt = (y: number) => round * (0.25 + 0.09 * Math.max(0, Math.min(1, (y + h) / (wall + h))));
+  return { R, s, lipBow: R * round, topR, topRy: topR * 0.455 * round, wall, bodyR, rAt, bowAt };
+}
+/** An open arc across a cup: its middle at `y`, its ends `rise` higher. */
+function arc(ctx: Ctx, rx: number, y: number, rise: number): void {
+  ctx.beginPath();
+  ctx.moveTo(-rx, y - rise);
+  ctx.quadraticCurveTo(0, y + rise, rx, y - rise);
 }
 
 /** The silver wall with its bands and brushed lines (no lip, no top), drawn round (0, 0). */
 function drawWall(ctx: Ctx, w: number, h: number): void {
   const q = cupShape(w, h);
-  const foot = q.wall + q.sag;
+  const foot = q.wall + q.bodyR * 0.4;
   const body = () => {
     ctx.beginPath();
-    ctx.moveTo(-q.rAt(-h), -h);
+    ctx.moveTo(-q.topR, -h);
     ctx.lineTo(-q.bodyR, q.wall);
-    ctx.ellipse(0, q.wall, q.bodyR, q.sag, 0, Math.PI, 0, true);
-    ctx.lineTo(q.rAt(-h), -h);
+    ctx.quadraticCurveTo(0, q.wall + q.bodyR * 0.8, q.bodyR, q.wall);
+    ctx.lineTo(q.topR, -h);
     ctx.closePath();
   };
   ctx.save();
   body();
   ctx.save();
   ctx.clip();
-  // Across: the shade narrows with the cup, so it is laid row by row.
-  const unit = ctx.createLinearGradient(-1, 0, 1, 0);
-  for (const [o, c] of SILVER) unit.addColorStop(o, c);
-  for (let y = -h; y < foot; y += 1) {
+  // The shade follows the cup's round: each row is a bow, drawn from the top down.
+  for (let y = -h - q.topR * 0.1; y < foot + 1; y += 1) {
+    const rx = q.rAt(Math.min(y, q.wall));
+    const rise = rx * q.bowAt(y);
     ctx.save();
-    ctx.scale(Math.max(1, q.rAt(Math.min(y, q.wall))), 1);
-    ctx.fillStyle = unit;
-    ctx.fillRect(-1.05, y, 2.1, 1.35);
+    ctx.beginPath();
+    ctx.moveTo(-rx - 1, y - rise);
+    ctx.quadraticCurveTo(0, y + rise, rx + 1, y - rise);
+    ctx.lineTo(rx + 1, foot + 2);
+    ctx.lineTo(-rx - 1, foot + 2);
+    ctx.closePath();
+    ctx.scale(rx, 1);
+    ctx.fillStyle = silverAt(ctx, (y + h) / (0.88 * h));
+    ctx.fill();
     ctx.restore();
   }
-  // Down: the lamp whitens the top; the felt's purple comes up at the foot.
-  ctx.fillStyle = lin(ctx, 0, -h, 0, foot, [[0, "rgba(246,243,231,0.86)"], [0.2, "rgba(244,241,232,0.7)"], [0.34, "rgba(236,232,230,0.34)"], [0.52, "rgba(214,210,224,0.05)"], [0.72, "rgba(90,60,110,0.08)"], [1, "rgba(66,30,74,0.46)"]]);
-  ctx.fillRect(-q.R, -h, w, h);
   const r = rng(17);
   const line = (y: number, colour: string, width: number) => {
     const rx = q.rAt(Math.min(y, q.wall));
-    ctx.beginPath();
-    ctx.ellipse(0, y - rx * q.bendAt(y), rx, rx * q.bendAt(y), 0, 0, Math.PI);
+    arc(ctx, rx, y, rx * q.bowAt(y));
     ctx.lineWidth = width;
     ctx.strokeStyle = colour;
     ctx.stroke();
   };
-  for (let i = 0; i < 74; i++) {
-    const y = -h + 14 + r() * (h + foot - 6);
-    line(y, r() > 0.42 ? `rgba(255,250,250,${(0.05 + 0.17 * r()).toFixed(2)})` : `rgba(70,50,80,${(0.04 + 0.12 * r()).toFixed(2)})`, 0.5 + r() * 0.9);
+  for (let i = 0; i < 150; i++) {
+    const v = r();
+    const y = -h + 10 + v * (h + foot - 6);
+    line(y, r() > 0.45 ? `rgba(255,250,250,${(0.04 + (i % 13 ? 0.12 : 0.32) * r()).toFixed(2)})` : `rgba(60,45,80,${(0.04 + 0.14 * r()).toFixed(2)})`, 0.3 + r() * 0.4);
   }
   // The two bands.
   const band = (f: number, dark: string) => {
     const y = -h + f * h;
-    line(y, dark, 2.4 * q.s);
-    line(y + 1.9 * q.s, "rgba(248,222,200,0.95)", 1.2 * q.s);
+    line(y + 1.9 * q.s, "rgba(248,228,206,0.9)", 1.4 * q.s);
+    line(y, dark, 2 * q.s);
   };
-  band(0.172, "rgba(92,80,100,0.95)");
-  band(0.196, "rgba(92,80,100,0.95)");
-  for (const f of [0.868, 0.893]) {
-    line(-h + f * h, "rgba(246,218,204,0.95)", 1.5 * q.s);
+  band(0.186, "rgba(84,72,94,0.95)");
+  band(0.206, "rgba(84,72,94,0.95)");
+  for (const f of [0.886, 0.91]) {
+    line(-h + f * h, "rgba(236,204,190,0.9)", 1.5 * q.s);
     line(-h + f * h + 1.7 * q.s, "rgba(60,36,66,0.55)", 1.3 * q.s);
   }
+  // The lip's shade on the wall above it.
+  line(-13.5 * q.s, "rgba(40,20,48,0.45)", 7 * q.s);
   ctx.restore();
   body();
-  ctx.lineWidth = Math.max(0.9, 1.15 * q.s);
+  ctx.lineWidth = Math.max(0.8, 1 * q.s);
   ctx.strokeStyle = "#1E1128";
   ctx.stroke();
   ctx.restore();
@@ -490,9 +531,8 @@ function drawTop(ctx: Ctx, w: number, h: number, open = 1): void {
 function drawLip(ctx: Ctx, w: number, h: number): void {
   const q = cupShape(w, h);
   const metal = lin(ctx, -q.R, 0, q.R, 0, LIP);
-  const bow = (rx: number, y: number, sag: number, width: number, style: string | CanvasGradient) => {
-    ctx.beginPath();
-    ctx.ellipse(0, y - sag, rx, sag, 0, Math.PI, 0, true);
+  const bow = (rx: number, y: number, rise: number, width: number, style: string | CanvasGradient) => {
+    arc(ctx, rx, y, rise);
     ctx.lineWidth = width;
     ctx.strokeStyle = style;
     ctx.stroke();
@@ -500,12 +540,26 @@ function drawLip(ctx: Ctx, w: number, h: number): void {
   ctx.save();
   ctx.lineCap = "round";
   const s = q.s;
-  bow(q.R * 0.955, -9.6 * s, q.sag, 6.6 * s, "#241430");
-  bow(q.R * 0.955, -9.6 * s, q.sag, 4.2 * s, metal);
-  bow(q.R - 5 * s, -5 * s, q.sag * 1.06, 11.6 * s, "#241430");
-  bow(q.R - 5 * s, -5 * s, q.sag * 1.06, 8.8 * s, metal);
-  bow(q.R * 0.9, -8.2 * s, q.sag, 1.5 * s, "#FFF0D6");
+  bow(q.R - 3 * s, -14.6 * s, q.lipBow * 0.35, 6.8 * s, "#241430");
+  bow(q.R - 3 * s, -14.6 * s, q.lipBow * 0.35, 4.6 * s, metal);
+  bow(q.R - 3 * s, -15.6 * s, q.lipBow * 0.35, 1.4 * s, "rgba(255,244,222,0.85)");
+  bow(q.R - 5 * s, -6 * s, q.lipBow * 0.37, 13.4 * s, "#241430");
+  bow(q.R - 5 * s, -6 * s, q.lipBow * 0.37, 10.8 * s, metal);
+  bow(q.R - 7 * s, -9.6 * s, q.lipBow * 0.35, 1.4 * s, "rgba(255,240,214,0.8)");
   ctx.restore();
+}
+
+/** The empty cup as it starts to rock: no lip under it, only the thin ring of its foot. */
+function drawRocking(ctx: Ctx, w: number, h: number): void {
+  const q = cupShape(w, h);
+  drawWall(ctx, w, h);
+  drawTop(ctx, w, h);
+  ell(ctx, 0, q.wall + 4 * q.s, q.R * 0.89, q.R * 0.21);
+  ctx.fillStyle = "rgba(48,38,92,0.8)";
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = "#D9D6E8";
+  ctx.stroke();
 }
 
 /** The cup lying down: its wall, its top's edge, and its dark open mouth. */
@@ -530,6 +584,7 @@ export interface TableArt {
   room: HTMLCanvasElement;
   cup: HTMLCanvasElement;
   tipped: HTMLCanvasElement;
+  rocking: HTMLCanvasElement;
   /** The cup drawings' foot, in their own px, and their px to one of the scene's. */
   foot: { x: number; y: number; k: number };
 }
@@ -543,9 +598,10 @@ export function cupsTableArt(g: CupsTable, ratio: number): TableArt | null {
   const ch = (g.cupH + g.cupW * 0.2 + pad * 2 + g.cupW * 0.4) * k * 1.06;
   const cup = sheet(cw, ch);
   const tipped = sheet(cw, ch);
-  if (!room || !cup || !tipped) return null;
+  const rocking = sheet(cw, ch);
+  if (!room || !cup || !tipped || !rocking) return null;
   room.ctx.setTransform(k, 0, 0, k, 0, 0);
-  room.ctx.fillStyle = "#07030D";
+  room.ctx.fillStyle = "#090313";
   room.ctx.fillRect(0, 0, g.w, g.h);
   drawCurtain(room.ctx, g, g.rim.cy);
   if (g.rim.a < g.w / 2 + 60) {
@@ -557,46 +613,46 @@ export function cupsTableArt(g: CupsTable, ratio: number): TableArt | null {
   drawLamp(room.ctx, g);
   const ck = k * 1.06;
   const foot = { x: cw / 2, y: (g.cupH + g.cupW * 0.2 + pad) * ck, k: ck };
-  for (const [s, open] of [[cup, false], [tipped, true]] as const) {
+  for (const [s, open] of [[cup, 0], [tipped, 1], [rocking, 2]] as const) {
     s.ctx.setTransform(ck, 0, 0, ck, foot.x, foot.y);
-    if (open) drawTipped(s.ctx, g.cupW, g.cupH);
+    if (open === 1) drawTipped(s.ctx, g.cupW, g.cupH);
+    else if (open === 2) drawRocking(s.ctx, g.cupW, g.cupH);
     else {
       drawWall(s.ctx, g.cupW, g.cupH);
       drawTop(s.ctx, g.cupW, g.cupH);
       drawLip(s.ctx, g.cupW, g.cupH);
     }
   }
-  return { room: room.c, cup: cup.c, tipped: tipped.c, foot };
+  return { room: room.c, cup: cup.c, tipped: tipped.c, rocking: rocking.c, foot };
 }
 
 /* ================================ the moving parts ================================ */
 
 const ease = (v: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, v)), 3);
 
+/** The charge's three little arcs, in its radii from its middle. */
+const CRACKLE = [
+  [[-0.7, 0.68], [-1.25, 1.36], [-1.5, 2.1]],
+  [[0.27, 0.82], [0.55, 1.55], [0.95, 2.27]],
+  [[0.5, 0.68], [0.95, 1.55], [1.55, 1.95]],
+] as const;
+
 function drawCharge(ctx: Ctx, x: number, y: number, r: number, t: number, mood: "play" | "win" | "loss" = "play"): void {
-  glow(ctx, x, y, r * (mood === "win" ? 2.9 : 3.6), r * (mood === "win" ? 2.2 : 3.6), mood === "win" ? "rgba(255,226,170,0.8)" : "rgba(255,196,170,0.8)", mood === "win" ? 0.5 : 0.75);
+  glow(ctx, x, y, r * (mood === "win" ? 2.9 : 3.6), r * (mood === "win" ? 2.2 : 3.6), mood === "win" ? "rgba(255,226,170,0.8)" : "rgba(255,196,170,0.8)", mood === "win" ? 0.5 : mood === "loss" ? 0.45 : 0.75);
   glow(ctx, x, y, r * 1.9, r * 1.9, "rgba(255,214,120,0.9)", 0.6);
   // Its little arcs run down over the felt in front of it, jumping a few times a second.
   const n = rng(3 + Math.floor(t * 7));
+  const u = Math.min(r, 25);
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.strokeStyle = "#FFF6DC";
   ctx.shadowColor = "#FFDFA0";
   ctx.shadowBlur = 5;
-  ctx.lineWidth = Math.max(1.1, r * 0.075);
-  for (const [a, turn] of [[2.4, 0.3], [1.52, -0.12], [1.3, -0.26]] as const) {
-    let ang = a + (n() - 0.5) * 0.24;
-    let px = x + Math.cos(ang) * r * 0.96;
-    let py = y + Math.sin(ang) * r * 0.96;
+  ctx.lineWidth = Math.max(1.1, u * 0.075);
+  for (const line of CRACKLE) {
     ctx.beginPath();
-    ctx.moveTo(px, py);
-    for (let j = 0; j < 3; j++) {
-      ang += turn * (j === 0 ? 0.4 : 0.9) + (n() - 0.5) * 0.7;
-      px += Math.cos(ang) * r * 0.52;
-      py += Math.sin(ang) * r * 0.46;
-      ctx.lineTo(px, py);
-    }
+    line.forEach(([px, py], k) => ctx.lineTo(x + (px + (k ? (n() - 0.5) * 0.24 : 0)) * u, y + r - u + (py + (k ? (n() - 0.5) * 0.24 : 0)) * u));
     ctx.stroke();
   }
   ctx.restore();
@@ -613,7 +669,7 @@ function drawCharge(ctx: Ctx, x: number, y: number, r: number, t: number, mood: 
 }
 
 /** A beam from a lamp at (x0, y0) onto an ellipse of light on the table. */
-function beam(ctx: Ctx, x0: number, y0: number, half: number, x: number, y: number, rx: number, ry: number, rgb: string, alpha: number): void {
+function beam(ctx: Ctx, x0: number, y0: number, half: number, x: number, y: number, rx: number, ry: number, rgb: string, alpha: number, foot = 0.4): void {
   if (!(alpha > 0.004)) return;
   ctx.save();
   ctx.globalAlpha = Math.min(1, alpha);
@@ -623,7 +679,7 @@ function beam(ctx: Ctx, x0: number, y0: number, half: number, x: number, y: numb
   ctx.lineTo(x + rx, y);
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI);
   ctx.closePath();
-  ctx.fillStyle = lin(ctx, 0, y0, 0, y + ry, [[0, `rgba(${rgb},0.72)`], [0.5, `rgba(${rgb},0.34)`], [1, `rgba(${rgb},0.4)`]]);
+  ctx.fillStyle = lin(ctx, 0, y0, 0, y + ry, [[0, `rgba(${rgb},0.72)`], [0.5, `rgba(${rgb},0.34)`], [1, `rgba(${rgb},${foot})`]]);
   ctx.fill();
   ell(ctx, x, y, rx, ry);
   ctx.fillStyle = `rgba(${rgb},0.3)`;
@@ -640,7 +696,7 @@ export function drawCupsTable(ctx: Ctx, g: CupsTable, ratio: number, art: TableA
   ctx.setTransform(k, 0, 0, k, 0, 0);
   const L = pic.lights ?? {};
   const orbR = g.orb * (pic.charge?.size ?? 1);
-  const orbY = g.base - g.cupW * 0.3 + g.orb * 0.72;
+  const orbY = g.base - g.cupW * 0.3 + g.orb * 0.72 + byCups(g.cups, 1, -4);
   const chargeX = pic.charge ? cupsTableX(g, pic.charge.slot) : g.cx;
   const shadow = (x: number, y: number, rise: number, s: number) => {
     const a = 1 - Math.min(1, rise) * 0.62;
@@ -653,10 +709,11 @@ export function drawCupsTable(ctx: Ctx, g: CupsTable, ratio: number, art: TableA
       ctx.fill();
     }
   };
-  const put = (img: HTMLCanvasElement, x: number, y: number, s: number, turn = 0) => {
+  const put = (img: HTMLCanvasElement, x: number, y: number, s: number, turn = 0, long = 1) => {
     ctx.save();
     ctx.translate(x, y);
     if (turn) ctx.rotate(turn);
+    if (long !== 1) ctx.scale(1, long);
     const u = s / art.foot.k;
     ctx.drawImage(img, -art.foot.x * u, -art.foot.y * u, img.width * u, img.height * u);
     ctx.restore();
@@ -680,29 +737,33 @@ export function drawCupsTable(ctx: Ctx, g: CupsTable, ratio: number, art: TableA
       const side = at.x > g.cx + 1 ? -1 : 1;
       const rock = Math.min(1, c.tip / 0.28);
       const v = Math.max(0, (c.tip - 0.28) / 0.72);
-      const fall = ease(v);
+      const fall = 1 - Math.pow(1 - v, 1.5);
+      const over = Math.pow(v, 1.5);
       const turn = side * (-0.13 * rock - 1.35 * v * v * (3 - 2 * v));
-      const restY = Math.min(g.base + 108, g.rim.cy + g.rim.b - 74);
-      const x = at.x + side * (g.cupW * 0.12 * rock + g.cupH * 0.66 * fall);
+      const restY = Math.min(g.base + 103, g.rim.cy + g.rim.b - 78);
+      const x = at.x + side * (g.cupW * 0.12 * rock + g.cupH * 0.65 * over);
       const y = at.y + (restY - at.y) * fall;
-      ctx.fillStyle = "rgba(20,8,28,0.5)";
-      ell(ctx, at.x + side * g.cupH * 0.28 * fall, at.y + (restY - at.y + 18) * fall, g.cupW * 0.5 + (g.cupH * 0.42 - g.cupW * 0.1) * fall, g.cupW * 0.18 + 8 * fall);
+      ctx.fillStyle = `rgba(20,8,28,${(0.5 - 0.12 * over).toFixed(3)})`;
+      ell(ctx, at.x + side * (47 * fall + 12 * over), at.y - 7 + (restY - at.y + 14) * fall, g.cupW * 0.5 + (g.cupH * 0.45 - g.cupW * 0.1) * fall, g.cupW * 0.17 + 16 * fall - 8 * over);
       ctx.fill();
-      put(art.tipped, x, y, 0.87 + 0.09 * (1 - fall), turn);
+      // It comes towards the eye as it goes over, so its length shortens and then opens out along the felt.
+      const long = 0.95 - 0.35 * Math.min(1, v / 0.45) + 0.25 * Math.max(0, (v - 0.45) / 0.55);
+      put(v > 0.12 ? art.tipped : art.rocking, x, y, 0.96, turn, long / 0.96);
       continue;
     }
     put(art.cup, at.x, at.y - c.raise * g.lift, at.s);
   }
   if (L.dim) {
-    ctx.fillStyle = `rgba(7,4,22,${(0.58 * L.dim).toFixed(3)})`;
+    ctx.fillStyle = `rgba(7,8,31,${(0.55 * L.dim).toFixed(3)})`;
     ctx.fillRect(0, 0, g.w, g.h);
   }
   if (L.narrow) {
     const x = cupsTableX(g, L.narrow.slot);
     const rx = g.cx * (0.6 - 0.37 * ease(L.narrow.on));
-    beam(ctx, g.cx, LAMP_Y + 4, 18 - 10 * L.narrow.on, x, orbY + 2, rx, rx * 0.22 + 6, "150,168,232", 0.6 * Math.min(1, L.narrow.on * 4));
+    beam(ctx, g.cx, LAMP_Y + 4, 18 - 10 * L.narrow.on, x, orbY + 2, rx, rx * 0.22 + 6, "168,184,226", 0.56 * Math.min(1, L.narrow.on * 9), 0.3);
     if (pic.charge) {
-      glow(ctx, x, orbY + 10, 110, 74, "rgba(150,80,190,0.8)", 0.34 * L.narrow.on);
+      glow(ctx, x, orbY + 14, 112, 84, "rgba(150,90,180,0.8)", 0.5 * Math.min(1, L.narrow.on * 2));
+      glow(ctx, x, orbY - 4, 58, 62, "rgba(225,190,215,0.8)", 0.2 * Math.min(1, L.narrow.on * 2));
       drawCharge(ctx, x, orbY, orbR, pic.t, "loss");
     }
   }
@@ -710,14 +771,16 @@ export function drawCupsTable(ctx: Ctx, g: CupsTable, ratio: number, art: TableA
     const { on, meet, tight, slot } = L.spots;
     const x = cupsTableX(g, slot);
     const m = ease(meet);
-    const y = orbY + 10;
+    const y = orbY + 3;
     for (const side of [-1, 1]) {
       const from = g.cx + side * g.w * 0.344;
       const wide = g.cx + side * g.w * 0.27;
       const rx = g.w * (0.245 + 0.03 * m - 0.115 * tight);
-      const ry = 36 - 8 * tight;
-      beam(ctx, from, 54, 7, wide + (x - wide) * m, y, rx, ry, "255,232,170", 0.62 * on);
-      glow(ctx, from, 52, 24, 24, "rgba(255,206,120,0.95)", 0.9 * on);
+      const ry = 34 - 8 * tight;
+      beam(ctx, from, 54, 7, wide + (x - wide) * m, y, rx, ry, "255,236,190", 0.62 * on, 0.5);
+      glow(ctx, from, 52, 24, 24, "rgba(236,208,128,0.95)", 0.62 * on, false);
+      // The light spills a little past its pool.
+      glow(ctx, wide + (x - wide) * m, y + 14, rx * 1.5, ry * 1.9, "rgba(255,240,196,0.8)", (0.34 - 0.16 * m) * on);
       ctx.beginPath();
       ctx.arc(from, 52, 5.4, 0, TAU);
       ctx.fillStyle = `rgba(255,214,130,${on})`;
@@ -727,14 +790,15 @@ export function drawCupsTable(ctx: Ctx, g: CupsTable, ratio: number, art: TableA
       ctx.fillStyle = `rgba(255,253,244,${on})`;
       ctx.fill();
     }
-    glow(ctx, x, y + 24, 92, 74, "rgba(255,190,190,0.7)", 0.4 * m * on);
+    glow(ctx, x, y + 32, 96, 70, "rgba(255,246,150,0.7)", 0.36 * m * on);
+    glow(ctx, x, y, 62, 17, "rgba(255,252,240,0.9)", 0.5 * m * on, false);
     if (L.rays) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.fillStyle = lin(ctx, 0, LAMP_Y + 40, 0, orbY, [[0, "rgba(255,226,170,0)"], [0.4, "rgba(255,226,170,0.13)"], [1, "rgba(255,232,190,0.2)"]]);
+      ctx.fillStyle = lin(ctx, 0, LAMP_Y + 40, 0, orbY, [[0, "rgba(255,226,170,0)"], [0.4, "rgba(255,226,170,0.1)"], [0.7, "rgba(255,232,190,0.055)"], [1, "rgba(255,232,190,0.06)"]]);
       ctx.globalAlpha = L.rays;
       for (let i = -4; i <= 4; i++) {
-        const tx = x + i * 19;
+        const tx = x + i * 23;
         ctx.beginPath();
         ctx.moveTo(x, orbY);
         ctx.lineTo(tx - 5.5, LAMP_Y + 40);

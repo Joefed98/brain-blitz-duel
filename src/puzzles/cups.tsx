@@ -323,6 +323,8 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
   const picking = live.phase === "pick" && !locked && !over && !end;
   const won = replay.rounds.map((r) => r.correct);
   showCupsRun(won, deal.rounds.length);
+  // The last pick's lamp lights as the finish's lights meet, not before.
+  const held = Boolean(end && settled && liftedAt.current < 0.5 && looksEndSeconds(end, FINISH_MS, performance.now()) < 1.4);
   const joined = roundIndex > 0 && round.cups > deal.rounds[roundIndex - 1]!.cups;
   // Said, never drawn: the play screen carries no instructions (the intro and the help do).
   const hint = end
@@ -346,7 +348,7 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
       {({ w, h }) => (
         <>
           <CupsBoard w={w} h={h} cups={cups} picture={picture} onPick={picking ? pick : undefined} arena />
-          <CupsLamps of={deal.rounds.length} won={won} w={w} lit={end?.outcome.result === "win"} />
+          <CupsLamps of={deal.rounds.length} won={held ? won.slice(0, -1) : won} w={w} lit={end?.outcome.result === "win" && !held} />
           {picking ? <CupsDial y={135 + 158 * (cupsTable(w, h, cups).k - 1)} leftMs={live.closeMs - now} ofMs={live.closeMs - live.openMs} /> : null}
           {end?.outcome.result === "win" ? (
             <p className="cups-won" data-cups-won="" style={{ top: cupsWonY(w, h, cups), opacity: step(looksEndSeconds(end, FINISH_MS, performance.now()), 1.4, 0.4) }}>
