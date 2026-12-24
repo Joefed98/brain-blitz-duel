@@ -5,6 +5,8 @@ import { fcApply, freecellGameAt, FC_COLS, FC_PILE_HOME } from "../../../src/lib
 import { fcCardBox } from "../../../src/lib/arcade/cards/freecell.renderer";
 import { fcSignedLayout } from "../../../src/lib/arcade/cards/freecellSigned.renderer";
 import { signedView } from "../../../src/lib/arcade/cards/signedDeck.renderer";
+import { fhBestColumnOf, fhDraftApply, fhDraftInit, fhDraftLevelOf, fhPair, fhSquareGain } from "../../../src/lib/arcade/cards/fiveHandsDraft";
+import { fiveHandsTable } from "../../../src/lib/arcade/cards/fiveHandsSigned.renderer";
 import { summitApply, summitDeal, summitInit, summitLevelOf, TP_INPUT_PARK, TP_PARK_PILE, TP_STOCK_PILE } from "../../../src/lib/arcade/cards/tripeaks";
 import { summitCardBox, summitParkBox, summitTable } from "../../../src/lib/arcade/cards/tripeaksSigned.renderer";
 import { summitLineAct } from "../../cards/summitParkBots";
@@ -109,15 +111,50 @@ const pokersquares: Driver = {
   partial: (ctx) => taps(ctx, Array.from({ length: 12 }, (_, sq) => [8 + (sq % 5) * 68 + 31, 44 + Math.floor(sq / 5) * 92 + 43] as const), 400),
 };
 
-/** Five Hands: nine cards, each tapped onto the first open row (rows 86 apart from y 44; a tap mid-row). */
+/** Five Hands (fiveHandsRev 5, the signed table): the deck's own proved line (a greedy one on any other deck), each card dragged to its square, then the best column named on its star. */
+async function draftLine({ page, puzzle, wait }: DriverCtx, turns: number, name: boolean, hold: boolean): Promise<void> {
+  const decks = JSON.parse(readFileSync(new URL("../../fixtures/fivehands-draft-decks.json", import.meta.url), "utf8")) as Record<string, { seed: number; line: [number, number][] }[]>;
+  const line = Object.values(decks).flat().find((d) => d.seed === puzzle.seed)?.line;
+  let state = fhDraftInit(puzzle.seed, fhDraftLevelOf(puzzle.level));
+  const box = await page.locator("[data-play-area]").first().boundingBox();
+  if (!box) throw new Error("no play area");
+  const { h, k } = signedView(box);
+  const t = fiveHandsTable(h);
+  const mid = (b: { x: number; y: number; w: number; h: number }) => ({ x: box.x + (b.x + b.w / 2) * k, y: box.y + (b.y + b.h / 2) * k });
+  const choose = (n: number): [number, number] => {
+    if (line) return line[n]!;
+    let best: { at: [number, number]; gain: number } = { at: [0, 0], gain: -Infinity };
+    fhPair(state.deck, n)!.forEach((card, c) => state.grid!.forEach((x, sq) => {
+      const gain = x >= 0 ? -Infinity : fhSquareGain(state.grid!, card, sq);
+      if (gain > best.gain) best = { at: [c, sq], gain };
+    }));
+    return best.at;
+  };
+  for (let n = 0; n < turns; n++) {
+    const [card, sq] = choose(n);
+    const from = mid(t.pair[card]!);
+    const to = mid(t.square(sq));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    await wait(90);
+    if (hold && n === turns - 1) return;
+    await page.mouse.up();
+    state = fhDraftApply(state, card, sq) ?? state;
+    await wait(330);
+  }
+  if (!name) return;
+  const star = mid(t.square(fhBestColumnOf(state).column));
+  await page.mouse.click(star.x, box.y + (t.tabs + 9) * k);
+}
 const fivehands: Driver = {
   board: "[data-play-area]",
-  // All 20 cards, each round's five onto rows 0–4 in turn: on fiveHandsRev 3 the mid-play frame is the column pick.
-  partial: (ctx) => taps(ctx, Array.from({ length: 20 }, (_, k) => [160, 44 + (k % 5) * 86 + 40] as const), 300),
-  // A whole run (3 Nov 2026, for the reveal): the same 20 cards, then column 3 picked (slots 64 apart from x 8).
+  // Twelve cards down and the thirteenth held over its square, its two lines lit.
+  partial: (ctx) => draftLine(ctx, 13, false, true),
   solveFromStart: true,
-  solve: (ctx) => taps(ctx, [...Array.from({ length: 20 }, (_, k) => [160, 44 + (k % 5) * 86 + 40] as const), [8 + 2 * 64 + 29, 44 + 2 * 86 + 40]], 300),
-  solveShotsMs: [400, 1200],
+  solve: (ctx) => draftLine(ctx, 20, true, false),
+  solveShotsMs: [400, 1000, 1600, 2300, 3200],
 };
 
 /** Pyramid: across the bottom row (cards 54 × 78, 57 apart, centred, at y 346), then the stock (84 × 120 at 64, 520). */

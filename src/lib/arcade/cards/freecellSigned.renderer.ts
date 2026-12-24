@@ -198,6 +198,7 @@ function table(
   const { k, h, u } = signedView(size);
   const layout = fcSignedLayout(state, h, u);
   if (view) view.layout = layout;
+  view?.motion?.fit(h);
   const { row } = layout;
   const { bottom } = layout.signed!;
   const all = fcCardsOf(state);

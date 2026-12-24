@@ -157,10 +157,10 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
       const picked = fhPickedHand(s);
       const v3 = (s.rev ?? 1) >= 3;
       return {
-        worldW: FH_WORLD_W,
-        top: 38,
-        bottom: FH_DISCARD_Y + FH_DISCARD_H + 6,
-        draw: (ctx) => drawFiveHands(ctx, s, { width: FH_WORLD_W, height: 772 }),
+        // fiveHandsRev 5 on its signed table, its hands named on their rows.
+        ...(s.rev === 5
+          ? { worldW: SIGNED_W, top: 0, bottom: SIGNED_REVEAL_H - 40, draw: (ctx: CanvasRenderingContext2D) => drawFiveHands(ctx, s, { width: SIGNED_W, height: SIGNED_REVEAL_H }) }
+          : { worldW: FH_WORLD_W, top: 38, bottom: FH_DISCARD_Y + FH_DISCARD_H + 6, draw: (ctx: CanvasRenderingContext2D) => drawFiveHands(ctx, s, { width: FH_WORLD_W, height: 772 }) }),
         facts: [
           { label: "Hands", value: `${rows.made}/5`, best: rows.made === 5 },
           { label: "Rows", value: `${rows.total}` },

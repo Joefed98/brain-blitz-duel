@@ -318,6 +318,14 @@ export class CardMotion {
     this.frameNo++;
   }
 
+  private tall = 0;
+  /** The table's height this frame: when the screen changes shape, the cards are placed in the new layout, never slid to it. */
+  fit(height: number): void {
+    if (Math.abs(height - this.tall) < 0.01) return;
+    this.tall = height;
+    this.tracks.clear();
+  }
+
   private still(): boolean {
     return !this.enabled || reducedMotion();
   }

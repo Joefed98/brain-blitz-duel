@@ -166,6 +166,7 @@ function table(
   const { k, h } = signedView(size);
   const t = summitTable(h);
   if (view) view.table = t;
+  view?.motion?.fit(h);
   const won = state.ended === 1;
   // A still of a cleared table (the answer's picture, a replay's last frame) holds the win's last frame.
   const end: SignedEnd | null = view

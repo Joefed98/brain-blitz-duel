@@ -1,9 +1,15 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { FH_CHECKPOINT_INTERVAL, FH_CORE_FULL, FH_INPUT_PICK, FH_INPUT_PLACE, fhPicking, FH_REV, FH_REV_FLAT, FH_REV_STEEP, fhCoreFullFor, FH_ROWS, FH_TURNS, fhApply, fhCheckpoint, fhDeal, type FhState, FH_INPUT_HINT } from "@/lib/arcade/cards/fiveHands";
 import { FH_INPUT_DRAFT, FH_REV_DRAFT, fhDraftApply, fhPair, fhSquareGain, isFhDraft } from "@/lib/arcade/cards/fiveHandsDraft";
-import { drawFiveHands, fhHeld, fhHitPair, fhHitSquare, fhOnTableButton, fhHitColumn, fhHitRow, fhNewView, fhOnHint, fhOnNext, fiveHandsArtGame, FH_BG, FH_WORLD_H, FH_WORLD_W } from "@/lib/arcade/cards/fiveHands.renderer";
+import { drawFiveHands, fhHeld, fhHitColumn, fhHitRow, fhNewView, fhOnHint, fhOnNext, fiveHandsArtGame, FH_BG, FH_WORLD_H, FH_WORLD_W } from "@/lib/arcade/cards/fiveHands.renderer";
+import { SIGNED_BG, SIGNED_H, SIGNED_W } from "@/lib/arcade/cards/signedDeck.renderer";
+import { signedFill } from "@/lib/arcade/cards/signedFill.renderer";
+import { FH_FINISH_MS, fhSignedButton, fhSignedColumn, fhSignedPair, fhSignedSquare, fhWon } from "@/lib/arcade/cards/fiveHandsSigned.renderer";
+import { scoreInHeader } from "@/lib/rated/liveScore";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { FiveHandsBox } from "@/components/puzzles/cards/FiveHandsBox";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
 import { useGameLookRef } from "@/lib/skins/equipped";
@@ -48,7 +54,7 @@ function introState(level: Level | null = null): FhState {
 
 function IntroExample({ level = null }: { level?: Level | null }) {
   if (dealPinned("fivehandsPreDraft")) return <CardStill width={FH_WORLD_W} height={FH_WORLD_H} draw={(ctx, size) => drawFiveHands(ctx, introState(level), size)} caption="Tap a row to place your card. Every row takes one before any row takes the next." />;
-  return <CardStill width={FH_WORLD_W} height={FH_WORLD_H} draw={(ctx, size) => drawFiveHands(ctx, draftStill(level), size)} caption="Take one of the two cards and put it in any empty square." />;
+  return <CardStill width={SIGNED_W} height={SIGNED_H} draw={(ctx, size) => drawFiveHands(ctx, draftStill(level), size)} caption="Take one of the two cards and put it in any empty square." />;
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -73,10 +79,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // square both its lines light, and sliding off it changes the square; letting go places the card. The Hands button opens
   // the hands table and any tap closes it.
   const draftPress = useRef<{ from: "card" | "square" | "table" } | null>(null);
-  const draftPointer = (state: FhState, kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
-    if (fhPicking(state) && !view.table && !draftPress.current && !fhOnTableButton(x, y)) {
-      const col = fhHitSquare(x, y);
-      const over = col < 0 ? -1 : col % 5;
+  const draftPointer = (state: FhState, kind: "down" | "move" | "up", x: number, worldY: number): PointerPayload | null => {
+    const t = view.layout;
+    if (!t) return null;
+    const y = (worldY * t.h) / SIGNED_H;
+    if (fhPicking(state) && !view.table && !draftPress.current && !fhSignedButton(x, y, t)) {
+      const over = fhSignedColumn(x, y, t);
       if (kind === "down") pickStart.current = over;
       const same = over >= 0 && over === pickStart.current;
       view.pressedCol = kind !== "up" && same ? over : -1;
@@ -85,19 +93,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       return same ? { k: FH_INPUT_PICK, a: over, b: 0, c: 0 } : null;
     }
     if (kind === "down") {
-      if (view.table || fhOnTableButton(x, y)) {
+      if (view.table || fhSignedButton(x, y, t)) {
         view.table = !view.table;
         draftPress.current = { from: "table" };
         return null;
       }
-      const card = fhHitPair(x, y);
+      const card = fhSignedPair(x, y, t);
       if (card >= 0) {
         view.held = card;
         view.heldTurn = state.turn;
         draftPress.current = { from: "card" };
         return null;
       }
-      view.square = fhHitSquare(x, y);
+      view.square = fhSignedSquare(x, y, t);
       draftPress.current = view.square >= 0 ? { from: "square" } : null;
       return null;
     }
@@ -106,7 +114,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (kind === "up") draftPress.current = null;
       return null;
     }
-    const square = fhHitSquare(x, y);
+    const square = fhSignedSquare(x, y, t);
     if (kind === "move") {
       view.square = square;
       if (press.from === "card") view.drag = { x, y };
@@ -173,21 +181,28 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return { k: FH_INPUT_PLACE, a: row, b: 0, c: 0 };
   };
 
+  // fiveHandsRev 5 is the signed table (24 Dec 2026): it fills the play space.
+  const signed = rev === FH_REV_DRAFT;
+  // The signed table draws no score of its own, so the header does.
+  useEffect(() => (signed ? scoreInHeader() : undefined), [signed]);
+
   return (
     <ArcadeCanvasStage
       diagKey="fivehands"
       label={`${gameDisplayName("fivehands")}: ${rev === FH_REV_DRAFT ? "take a card and tap an empty square, then a column to add" : `tap a row to place your card${rev >= FH_REV_FLAT ? ", then a column to add" : ""}`}`}
-      background={FH_BG}
+      background={signed ? SIGNED_BG : FH_BG}
       fitWorld
-      scene={tableFill}
+      portraitFill={signed}
+      renderAtCanvasSize={signed}
+      scene={signed ? signedFill : tableFill}
       seed={data?.seed ?? 0}
       enabled={data !== null}
       locked={locked}
-      worldW={FH_WORLD_W}
-      worldH={FH_WORLD_H}
+      worldW={signed ? SIGNED_W : FH_WORLD_W}
+      worldH={signed ? SIGNED_H : FH_WORLD_H}
       game={game}
       // Stage 12 F6 (5 Dec 2026): a finished table holds until its count-up has landed; the buzzer holds for the plaque.
-      endHoldMs={(state: FhState) => (state.ended === 1 ? FH_COUNT_HOLD_MS : state.ended === 2 ? finishPlaqueHoldMs("fivehands") : 0)}
+      endHoldMs={(state: FhState) => (signed ? (state.ended ? (fhWon(state) ? FH_FINISH_MS.win : FH_FINISH_MS.loss) : 0) : state.ended === 1 ? FH_COUNT_HOLD_MS : state.ended === 2 ? finishPlaqueHoldMs("fivehands") : 0)}
       sounds={fiveHandsSounds}
       checkpoint={fhCheckpoint}
       interval={FH_CHECKPOINT_INTERVAL}
@@ -240,4 +255,10 @@ export const fiveHandsPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  // The game only scores, so a run is won at 150 or more (Joe, 24 Dec 2026); its one loss is the clock's (outcomes.data.ts).
+  roundEnd: arcadeRoundEnd<FhState>({
+    outcome: (s) => (fhWon(s) ? { result: "win" } : { result: "loss", cause: "clock" }),
+    finishMs: FH_FINISH_MS,
+    Box: FiveHandsBox,
+  }),
 };
