@@ -30,6 +30,8 @@ import type { PuzzleStageProps } from "./types";
 export const hoverRoundEnd = arcadeRoundEnd<HoverRaceState>({
   outcome: (s) => (!s.race16 ? null : s.ended === 1 ? { result: "win" } : { result: "loss", cause: "clock" }),
   finishMs: { win: HOVER_FINISH_MS, loss: HOVER_FINISH_MS },
+  // The signed result lines, from the stored finish.
+  line: ({ extra }) => (extra["finished"] === true ? "Finish line crossed" : extra["finished"] === false ? "Short of the line" : null),
   Box: HoverBox,
   marquee: true,
 });

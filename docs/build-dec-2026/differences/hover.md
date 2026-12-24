@@ -40,8 +40,7 @@ Struck items are fixed and match on the sheet. What is left says why: **sim** (w
 ## Performance box
 
 1. ~~Part names are the stored ones.~~ "Race distance" and "Time bonus".
-2. **The result line is the reveal's own wording** (Joe): "Across the line" and "98% of the course", where the picture says
-   "Finish line crossed" and "Short of the line". The box guide asks for the reveal's wording.
+2. ~~The result line is the reveal's own wording.~~ "Finish line crossed" and "Short of the line", as signed.
 3. The figures in the windows are Archivo (rule: one font); the picture has a narrower monospaced face.
 
 ## Every finish
