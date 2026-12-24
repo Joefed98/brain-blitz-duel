@@ -1,5 +1,11 @@
 # Curl Champ (`curling`): built against signed
 
+## Polish review, 24 December
+
+For a finish following the last live stone, the view and sweeper now ease back to the far hog line. The stones keep their real positions. A red response or a dead stone still calls for the house view. The stone box sits lower and its two targets sit further inside the rim. This updates item 7 for live throws. The red line is now visible at both sizes, though the house is smaller than signed. Easy shows the aim and the new Expert sheet catches the sweep, later than the signed slide. Play, controls and stored results are unchanged. Joe should review the new framing along with items 4 and 6.
+
+The earlier comparison follows for context.
+
 Sheets: `docs/design/build-sheets-dec-2026/curling/` (made by `bun scripts/shots/signed-compare.ts curling`). `3d/` holds what
 players get since 24 December, the signed arena drawn live. The top level is the 2D view, kept for weak phones, reduced motion
 and Battery saver; its hall, ice, hero and stones are pictures of the same 3D scene. Struck items are closed.

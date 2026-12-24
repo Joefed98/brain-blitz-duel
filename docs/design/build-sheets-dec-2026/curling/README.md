@@ -15,6 +15,7 @@ items in [`docs/build-dec-2026/differences/curling.md`](../../../build-dec-2026/
 | [box-loss-clock.jpg](box-loss-clock.jpg) | 4, 5, 11 | 4, 11 |
 | [box-loss-outdrawn.jpg](box-loss-outdrawn.jpg) | 4, 5, 7, 11, 13 | 4, 7, 11, 13 |
 | [3d/look-easy.jpg](3d/look-easy.jpg) | 1 to 4, 6 | 1 to 4, 6 |
+| [3d/look-expert.jpg](3d/look-expert.jpg) | 1 to 4, 6 (sweep) | 1 to 4, 6 (sweep) |
 | [3d/finish-win.jpg](3d/finish-win.jpg) | 4, 7, 9 | 4, 7, 9 |
 | [3d/finish-loss-clock.jpg](3d/finish-loss-clock.jpg) | 4, 9 | 4, 9 |
 | [3d/finish-loss-outdrawn.jpg](3d/finish-loss-outdrawn.jpg) | 4, 7, 9 | 4, 7, 9 |

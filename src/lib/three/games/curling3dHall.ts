@@ -78,7 +78,7 @@ import {
   type CurlingState,
 } from "@/lib/arcade/curling";
 import { CURL_PRESENT } from "@/lib/arcade/curling.renderer";
-import { curlEndView, curlHallFrame, curlStoneTurn } from "@/lib/arcade/curlingHall.renderer";
+import { curlEndView, curlFinishSweep, curlHallFrame, curlStoneTurn } from "@/lib/arcade/curlingHall.renderer";
 import { CURL_RAIL_Z } from "@/lib/arcade/curlingView";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 import { applyToThreeCamera, createHost, type ThreeHost } from "../host";
@@ -787,7 +787,8 @@ export class CurlArena implements ThreeView<CurlingState> {
     const held = !s.over && aim && shot === "throw" && (s.phase === CURL_AIM || s.phase === CURL_SLIDE) ? curlHeldAt(s, aim) : null;
     const wait = on === "aim" ? { x: startX, y: HOG_NEAR - CURL_RAIL_Z * 100 } : null;
     const run = running >= 0 ? { x: s.x[running]! / CU, y: s.y[running]! / CU } : null;
-    const hero = held ?? run ?? wait;
+    const sweep = s.over && run ? curlFinishSweep(run, endMs) : run;
+    const hero = held ?? sweep ?? wait;
     const t = running >= 0 && !s.over ? s.travelTicks : 1e6;
 
     /* -- the light and the hall -- */
@@ -858,12 +859,12 @@ export class CurlArena implements ThreeView<CurlingState> {
     this.sweep.hide();
     let brush = 0;
     if (held) this.slide.show(mx(held.x), mz(held.y), 1);
-    if (run && shot === "throw") {
+    if (run && sweep && shot === "throw") {
       if (t < 40) this.release.show(mx(run.x), mz(run.y) - (t * t * 0.11) / 100, 1 - smooth(6, 40, t));
       if (t > 10) {
         const come = 1 - smooth(10, 54, t);
         brush = 1 - come;
-        this.sweep.show(mx(run.x) + 2.5 * come + (come > 0 ? 0 : fr.broom / 100), mz(run.y), smooth(10, 26, t));
+        this.sweep.show(mx(sweep.x) + 2.5 * come + (come > 0 ? 0 : fr.broom / 100), mz(sweep.y), smooth(10, 26, t));
       }
     }
     if (wait) {
