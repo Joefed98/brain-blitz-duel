@@ -12,7 +12,7 @@
  *   offline  with nothing saved, Practice isn't promised and Play opens no loader.
  *   memory   round after round keeps no more elements or listeners than the second one did.
  *
- *   bun scripts/practice-flow-check.ts [--part=1/3] [--url=http://127.0.0.1:5301] [--only=start,stale] [--shots=<dir>] [--cpu=4]
+ *   bun scripts/practice-flow-check.ts [--part=1/5] [--url=http://127.0.0.1:5301] [--only=start,stale] [--shots=<dir>] [--cpu=4]
  */
 import { mkdirSync } from "node:fs";
 import type { Browser, Page, Route } from "playwright";
@@ -336,27 +336,37 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
   },
 };
 
-const server = await startServer(arg("url"), 5317);
+/** The games each scenario opens (warmed before it, and no others: Practice's page alone takes the dev server near 4 GB). */
+const GAMES: Record<string, string[]> = { start: ["flip"], calm: ["chain"], intro: ["chain", "numhunt"], stale: [PAGE_GAME, OTHER_GAME], grade: [PAGE_GAME, "hover"] };
+/** Longest first, so the parts (every n-th) are even; every scenario is here once. */
+const ORDER = ["start", "grade", "calm", "intro", "stale", "loader", "offline", "back", "memory"];
+ok(ORDER.length === Object.keys(scenarios).length && ORDER.every((n) => scenarios[n]), "every scenario is in a part");
+const chosen = ORDER.filter((name, i) => (only ? only.includes(name) : i % parts === part - 1)).map((name) => [name, scenarios[name]!] as const);
+const server = await startServer(arg("url"), 5317, 6144);
 origin = server.origin;
 browser = await launch();
 try {
   // The dev server compiles each game's screens on first use: once here, so no phone waits for that.
-  if (server.proc) for (const game of ["flip", PAGE_GAME, OTHER_GAME, "hover", "chain", "numhunt"]) {
+  if (server.proc) for (const game of new Set(chosen.flatMap(([name]) => GAMES[name] ?? [PAGE_GAME]))) {
     const p = await phone(`/practice?page=${game}`, PHONES[0]);
     await hydrated(p.page, playButton(game));
     await play(p.page, game).catch(() => undefined);
     await p.context.close();
   }
-  for (const [i, [name, run]] of Object.entries(scenarios).entries()) {
-    if (only ? !only.includes(name) : i % parts !== part - 1) continue;
+  for (const [name, run] of chosen) {
+    const from = Date.now();
     // The frame-by-frame ones have the machine to itself.
     const jobs = PHONES.map((o) => () => run(o, `${name} ${o.width}x${o.height}`).catch((e: Error) => ok(false, `${name} ${o.width}x${o.height}: ${e.message.split("\n").slice(0, 3).join(" ")}`)));
     if (["start", "calm", "intro"].includes(name)) for (const job of jobs) await job();
     else await Promise.all(jobs.map((job) => job()));
+    console.log(`  ${name}: ${Math.round((Date.now() - from) / 1000)} s`);
   }
 } finally {
   await browser.close();
-  if (server.proc?.pid) process.kill(-server.proc.pid);
+  if (server.proc) {
+    ok(server.proc.exitCode === null && server.proc.signalCode === null, `the dev server lasted the check (exit ${server.proc.exitCode}, ${server.proc.signalCode})`);
+    if (server.proc.pid) try { process.kill(-server.proc.pid); } catch { /* gone */ }
+  }
 }
 console.log(`practice-flow-check: ${checks - failures.length} passed, ${failures.length} failed`);
 for (const f of failures) console.log(`  FAIL ${f}`);
