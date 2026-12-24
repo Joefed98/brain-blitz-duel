@@ -60,3 +60,8 @@
 @keyframes light-ripple { 0% { opacity: 0; transform: scale(0.6); } 45% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.06); } }
 /* On a computer the key's own label sits on Fire's corner, clear of the word. */
 @media (hover: hover) and (pointer: fine) { .look-actions.light-actions .look-btn.look-btn.light-fire { width: 132px; } }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .light-was { animation: none; }
+}
