@@ -48,7 +48,7 @@ export const STANDARD_ATTENTION_HELP = {
     }),
   chain: () =>
     !speedPreAgreedPinned() ? puzzleScoreList({
-      finish: "make every link",
+      finish: "make every link (40 links on Normal, 24 on Easy, 48 on Hard, 56 on Expert)",
       speed: { max: CHAIN_AGREED.speed, fullByS: CHAIN_V4_FULL_BY_S, note: `Easy ${CHAIN_LEVELS.easy.fullByS} s, Hard ${CHAIN_LEVELS.hard.fullByS} s, Expert ${CHAIN_LEVELS.expert.fullByS} s` },
       bonuses: [{ label: "Accuracy", how: `${CHAIN_AGREED.breakCost} less for each break, down to 0`, max: CHAIN_AGREED.accuracy }],
       unfinished: "the share of the links standing at the end",

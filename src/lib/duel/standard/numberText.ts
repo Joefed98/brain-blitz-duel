@@ -197,7 +197,7 @@ export function standardNumberHelp(type: PuzzleType): string {
       if (!speedPreAgreedPinned()) {
         const p = TD_STREAM_POINTS;
         return scoreList([
-          finish("hit every target"),
+          finish("hit every target (10 targets on Normal and Hard, 8 on Easy and Expert)"),
           { label: "Speed", how: "the sooner you hit the last one, the more you get", max: p.speed },
           { label: "Fewest tiles", how: "all of it for the fewest the round needs (its par), none at twice as many; a tile that takes you over and a Clear count too", max: p.efficiency },
           { label: "Not finished", how: "the share of the targets hit", max: p.unfinished },
