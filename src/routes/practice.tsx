@@ -191,7 +191,12 @@ interface Graded {
   playId?: number | null;
 }
 
-function useTicker(active: boolean): number {
+/**
+ * The screen's clock and a way to read it now. It stands still while nothing is timed (a deal loading), so whoever starts
+ * something timed reads it in the same update: a quick start drawn from the old reading showed the whole intro, the game's
+ * picture and all, for up to a tick before its 3-2-1 (24 Dec 2026).
+ */
+function useTicker(active: boolean): [now: number, read: () => void] {
   const [now, setNow] = useState(() => Date.now());
   // Low-end performance (16 Oct 2026): 4 Hz instead of 10 while reduced effects are on in a live arena (lib/fx/lowEnd.ts).
   const tickMs = useArcadeScreenTickMs(100);
@@ -200,7 +205,8 @@ function useTicker(active: boolean): number {
     const id = window.setInterval(() => setNow(Date.now()), tickMs);
     return () => window.clearInterval(id);
   }, [active, tickMs]);
-  return now;
+  const read = useCallback(() => setNow(Date.now()), []);
+  return [now, read];
 }
 
 /**
@@ -424,7 +430,7 @@ function PracticeScreen() {
   useEffect(() => {
     if (stage === "list") void preloadGameData("wordfall");
   }, [stage]);
-  const now = useTicker(stage === "intro" || stage === "puzzle" || stage === "reveal");
+  const [now, readClock] = useTicker(stage === "intro" || stage === "puzzle" || stage === "reveal");
   const { key: demoKey, status: demoStatus } = useDemoKey();
   const stateKey = `practice-${run}`;
   // Dev only: "Intro examples" loads each game's fixed intro example and records touches.
@@ -572,9 +578,10 @@ function PracticeScreen() {
       setSealed(made.sealed);
       await Promise.all([code, screens]);
       setStartedAt(quick ? Date.now() - (INTRO_MS - INTRO_COUNTDOWN_MS) : Date.now());
+      readClock();
       setStage("intro");
     },
-    [exampleMode],
+    [exampleMode, readClock],
   );
 
   // A Warm up tile (?game=): start that game once, then drop the parameter so Back and a reload show the list.

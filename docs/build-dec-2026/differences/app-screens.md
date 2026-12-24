@@ -12,6 +12,7 @@ Branch `claude/app-screens-dec24`. For Codex, to close small differences. Signed
 | The round intro | [3-round-intro-375x667](app-screens/3-round-intro-375x667.jpg) | [3-round-intro-390x844](app-screens/3-round-intro-390x844.jpg) |
 | The countdown | [4-countdown-375x667](app-screens/4-countdown-375x667.jpg) | [4-countdown-390x844](app-screens/4-countdown-390x844.jpg) |
 | Its final round | [4-countdown-final-round-375x667](app-screens/4-countdown-final-round-375x667.jpg) | [4-countdown-final-round-390x844](app-screens/4-countdown-final-round-390x844.jpg) |
+| Into the count, frame by frame (today / built) | [5-before-the-count-375x667](app-screens/5-before-the-count-375x667.jpg) | [5-before-the-count-390x844](app-screens/5-before-the-count-390x844.jpg) |
 
 ## 1. The icon
 
@@ -72,11 +73,17 @@ Branch `claude/app-screens-dec24`. For Codex, to close small differences. Signed
 - The board shows only on phones, in the full-effects look, in rooms and practice. There is none on the computer layout, with
   reduced effects, in a solo challenge or Daily run (its puzzle is not on the phone until GO), or for Matchmaker, whose timed
   look at the cards would start early (`src/lib/duel/countdownPreviewHeld.ts`).
+- Seeing the board early at 10 % is what Joe asked for (his answer, 24 Dec 2026), with Matchmaker held out.
 
-## Needs Joe
+### The flash before the count (Joe, 24 Dec 2026): found and fixed
 
-1. **Seeing the board early.** On a phone the board is up to three seconds early at 10 %. In a word or search game a keen eye
-   could start looking; computers, reduced effects and solo runs get no early look. Matchmaker is held out.
+- What it was: the round intro's big picture of the game, not the live board. Practice's clock stands still while a deal loads,
+  so a quick start (Home's Play, a game page's Play, Play again) drew its first frames from the old reading and showed the whole
+  intro until the next tick, up to 100 ms or so later. It faded in over 200 ms, so its strength varied; with reduced motion there
+  is no fade and it reached 100 %.
+- The fix: `src/routes/practice.tsx` reads the clock in the update that opens the round, so the first frame is the 3. The round's
+  start time and GO are as they were. Rooms and solo runs never had the flash.
+- The proof: `scripts/countdown-frames-check.ts`, every way into a countdown and every live game at both sizes.
 
 ## Approved and made, 24 Dec 2026 (Joe's adviser)
 
