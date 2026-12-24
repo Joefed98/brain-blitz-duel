@@ -4,8 +4,8 @@ Made by `bun scripts/shots/signed-compare.ts pairmatch`. Every difference, howev
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | One paid part is stored, so "Time" stands beside it; stored line (decided 24 Dec) | The same |
-| [box-win.jpg](box-win.jpg) | Stored names and line (decided 24 Dec) | The same |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | One paid part is stored, so "Time" stands beside it | The same |
+| [box-win.jpg](box-win.jpg) | Stored names (decided 24 Dec) | The same |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | None | The same |
 | [finish-win.jpg](finish-win.jpg) | None | The same |
 | [look-easy.jpg](look-easy.jpg) | Last row 12 px clear of the foot (picture 8) | The same |

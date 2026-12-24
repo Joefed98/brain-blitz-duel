@@ -6,8 +6,8 @@ Made by `bun scripts/shots/signed-compare.ts commonground`. Every difference, ho
 | --- | --- | --- |
 | [look-easy.jpg](look-easy.jpg) | Other pictures, in the deal's own places | The same |
 | [look-expert.jpg](look-expert.jpg) | As Easy | The same |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | One paid part is stored, so "Time" stands beside it; stored line | The same |
-| [box-win.jpg](box-win.jpg) | The dealt pair; stored names and line | The same |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | One paid part is stored, so "Time" stands beside it | The same |
+| [box-win.jpg](box-win.jpg) | The dealt pair; stored names | The same |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | The dealt pair | The same |
 | [finish-win.jpg](finish-win.jpg) | The dealt pair; 22 lamps on Normal, one for each pair of the goal (picture 24) | The same |
 
