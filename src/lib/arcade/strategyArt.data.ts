@@ -34,8 +34,12 @@ export const STRATEGY_ART = {
   "reef-gun": "b5c287ef0b",
   "reef-root": "429d1d9b6f",
   "reef-water": "e30fdde229",
+  "tilt-bench": "b0dc980b9f",
   "tilt-disc-gloss": "65817e75ac",
   "tilt-disc": "1779f34767",
+  "tilt-knob": "40cf9dc016",
   "tilt-marble-amber": "e2839ad96c",
   "tilt-marble-blue": "0bed510efb",
+  "tilt-pad": "224cc94003",
+  "tilt-table": "438934a31b",
 } as const;

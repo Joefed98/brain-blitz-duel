@@ -48,10 +48,10 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // from the foot. Its top is reached by the success flash and particles.
   // The December 2026 look (24 Dec 2026) draws its gold frame down to 73.8 from the foot, its corner pieces 3 lower: 69.
   matchup: { top: 0, bottom: 69, stamp: ["matchupRev", 16] },
-  // Tilt: the empty table above the disc and under it, 190.2 from the foot. The highest draw is a text pop, "GATE OPEN!"
-  // at 121.4 (130 would cut its top), less 3 units; the success burst, which flies up to 78.8, is held inside the
-  // visible table (arcadeFx inset). Cut with the panels hidden too.
-  tilt: { top: 118, bottom: 175, hidden: true, stamp: ["tiltRev", 13] },
+  // Tilt: the bench above the table (the December 2026 look, 24 Dec 2026). The table's far edge, tipped right up, is
+  // drawn to 15.6 from the top (hud-bands-check), less 3 units; the pad's shadow runs to 14 from the foot, so nothing is
+  // cut there. Cut with the panels hidden too. (tiltRev 13's band was 118 and 175, the bare oak round its disc.)
+  tilt: { top: 12, hidden: true, stamp: ["tiltRev", 15] },
   // Mahjong: a matched pair lifting to 42.3.
   // mahjongRev 4 (Overcharge, stage 12 O4) draws mahjongRev 2's and 3's worlds exactly (the window is the DOM feel layer)
   // and every level deals it, so its band is theirs.

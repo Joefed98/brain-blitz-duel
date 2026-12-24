@@ -29,7 +29,7 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   matchup: "the sparkly purple velvet over the whole screen, behind the header too (world centred)",
-  tilt: "the board's oak runs on to the screen's edges, settling darker (no rim)",
+  tilt: "the walnut bench under the table runs on to the screen's edges, darker away from the pad's light (older stamps: the board's wood)",
   whack: "the meadow below the 4x4 field starts in the field's green, then soft tufts, a few faded flowers and small stones on a faint band of soil (static); the field centred, the meadow above it too",
   tendrop: "a sill closing the columns, then the frame's rails and a shaded backing to a foot rail",
   bullseye: "the counter's front, a kick board and the fairground floor",

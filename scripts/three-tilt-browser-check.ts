@@ -7,7 +7,7 @@
  *     byte for byte the server's replay of that input; the 3D canvas drew throughout the 3D run.
  *  2. Taps map identically: the same finger drags, dispatched at the same screen points, queue the same payloads
  *     (`window.__duelzPayloads`) and the same world points with the 3D view on as off.
- *  3. Switch off: no 3D canvas, and neither three.js's chunk nor tilt.glb is ever requested.
+ *  3. Switch off: no 3D canvas, and neither three.js's chunk nor Tilt's models are ever requested.
  *  4. Fallbacks to 2D: with reduced motion, with Battery saver, with WebGL unavailable and after a lost WebGL context
  *     the 3D canvas never shows (or hides) and the 2D canvas draws the world on its own background.
  *
@@ -75,7 +75,7 @@ async function play(browser: Browser, origin: string, mode: Mode): Promise<Outco
   const out: Outcome = { answer: null, seen3d: 0, seen2d: 0, requests: [], payloads: [], points: [], errors: [], bg2d: "" };
   page.on("pageerror", (e) => out.errors.push(String(e.message).split("\n")[0]!));
   page.on("request", (r) => {
-    if (/\/3d\/tilt\/|node_modules\/\.vite\/deps\/three|\/three\.module|tilt3d/.test(r.url())) out.requests.push(r.url());
+    if (/\/3d\/tilt|node_modules\/\.vite\/deps\/three|\/three\.module|tilt3d|tiltTable3d|tilttable3d/.test(r.url())) out.requests.push(r.url());
   });
   await page.addInitScript(`window.__duelzEffects = "full"; window.__duelzPayloads = []; window.__duelzWorldPoints = [];
     window.__arcadeProbe = (s, over) => { if (over && !window.__final) window.__final = JSON.stringify(s); };`);
@@ -180,10 +180,11 @@ try {
   }
   if (on.seen3d > 0 && on.seen2d === 0) pass(`same run: the 3D view drew the whole 3D run (${on.seen3d} samples)`);
   else fail(`same run: the 3D view showed in ${on.seen3d} of ${on.seen3d + on.seen2d} samples`);
-  if (off.seen3d === 0 && off.requests.length === 0) pass("switch off: no 3D canvas, and three.js and tilt.glb were never requested");
+  if (off.seen3d === 0 && off.requests.length === 0) pass("switch off: no 3D canvas, and three.js and Tilt's models were never requested");
   else fail(`switch off: 3D samples ${off.seen3d}, requests ${off.requests.join(", ")}`);
-  if (on.requests.some((u) => /\/3d\/tilt\/tilt\.glb/.test(u))) pass("switch on: tilt.glb loaded with the game");
-  else fail("switch on: tilt.glb was not requested");
+  // Changed 24 Dec 2026 (routine consequence of the December 2026 look): tiltRev 15 draws the walnut table's own models (was tilt.glb).
+  if (on.requests.some((u) => /\/3d\/tilttable\/tilttable\.glb/.test(u))) pass("switch on: tilttable.glb loaded with the game");
+  else fail("switch on: tilttable.glb was not requested");
   if (process.argv.includes("--same-only")) process.exit(failures ? 1 : 0);
   // 2. Taps.
   const t3 = await play(browser, origin, { three: true, drags: true });
