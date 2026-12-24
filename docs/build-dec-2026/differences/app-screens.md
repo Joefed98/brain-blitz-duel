@@ -60,7 +60,7 @@ Branch `claude/app-screens-dec24`. For Codex, to close small differences. Signed
 
 - The bolt is the slim one the brief asks for everywhere, so it is about 95 px wide at 375 where the signed B bolt is 124 px;
   the height matches.
-- "GO!" is white with a gold edge; the signed word is cream. `moments-countdown-check` pins the white (see "Needs Joe").
+- "GO!" is the signed cream (`#FBEDC4`, `--jz-metal-gold-1`) with a gold edge, in both themes.
 - The level under the title has no pill, following Joe's ruling for the intro; the countdown sheets still show one.
 - The thin line under the title is in the category's colour on every round; the countdown sheets show it on the final round only.
 - Final round: the lit rings are 1.4 units thick (signed about 1.8) and the halo is the dial's width; `moments-final-check` pins both.
@@ -75,10 +75,10 @@ Branch `claude/app-screens-dec24`. For Codex, to close small differences. Signed
 
 ## Needs Joe
 
-1. **"GO!" in cream.** The line in `scripts/moments-countdown-check.tsx` that says the word is `--jz-art-sheen` (white) would change.
-2. **Seeing the board early.** On a phone the board is up to three seconds early at 10 %. In a word or search game a keen eye
+1. **Seeing the board early.** On a phone the board is up to three seconds early at 10 %. In a word or search game a keen eye
    could start looking; computers, reduced effects and solo runs get no early look. Matchmaker is held out.
-3. **One line of no-wrap-check.** It fails on the launch screen with "no single-line text found to judge", because the signed
-   opening has no words (today's has JOULZ). Not changed. `scripts/no-wrap-check.tsx`:
-   - before: `if (judged === 0) problems.push("no single-line text found to judge");`
-   - after: `if (judged === 0 && screen.mode !== "launch") problems.push("no single-line text found to judge");`
+
+## Approved and made, 24 Dec 2026 (Joe's adviser)
+
+- `scripts/moments-countdown-check.tsx`: "GO!" is expected in `--jz-metal-gold-1` (cream), was `--jz-art-sheen` (white).
+- `scripts/no-wrap-check.tsx`: the launch screen may have no text to judge, because the signed opening has no words.

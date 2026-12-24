@@ -236,8 +236,8 @@
 .go-release[data-final][data-phase="2"] .go-release-bolt {
   transform: translate(-50%, -50%) scale(2.6);
 }
-/* White with a gold edge and a dark drop under it: legible on a dark game and on a light one. --jz-art-sheen is the
-   fixed white (--jz-white turns dark on the light theme). */
+/* Cream with a gold edge and a dark drop under it, as signed (24 Dec 2026): legible on a dark game and on a light one.
+   --jz-metal-gold-1 is the gold metal's lightest stop, the same in both themes. */
 .go-release-word {
   margin: 0;
   font-family: var(--jz-font);
@@ -246,7 +246,7 @@
   font-size: clamp(4rem, 13vh, 6.5rem);
   line-height: 1;
   letter-spacing: 0.02em;
-  color: var(--jz-art-sheen);
+  color: var(--jz-metal-gold-1);
   -webkit-text-stroke: 0.09em var(--jz-gold-ink);
   paint-order: stroke fill;
   text-shadow: 0.02em 0.09em 0 var(--jz-ink-gold);
