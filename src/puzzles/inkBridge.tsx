@@ -104,10 +104,10 @@ const DOCK_GOLD: React.CSSProperties = {
 
 /** inkRev 19's round buttons (December 2026): Undo and Reset at the left, Drop again (only while a coin falls) and Release at the right. */
 const BOW_TOOLS = [
-  { k: INK_INPUT_UNDO, label: "Undo", side: { left: 14 }, art: <path d="M10.5 3.5 5 9l5.5 5.5M5.5 9H15a5.5 5.5 0 0 1 0 11h-3.5" /> },
-  { k: INK_INPUT_RESET, label: "Reset", side: { left: 68 }, art: <path d="M7 6.2A7.6 7.6 0 1 0 17 6M7.2 2.2V6.8H11.8" /> },
-  { k: INK_INPUT_DROP_AGAIN, label: "Drop again", side: { right: 70 }, art: <path d="M6 6l12 12M18 6 6 18" /> },
-  { k: INK_INPUT_RELEASE, label: "Release", side: { right: 16 }, art: <><circle cx="12" cy="5.4" r="3.4" fill="currentColor" stroke="none" /><path d="M12 12v8M8 16.6l4 4 4-4" /></> },
+  { k: INK_INPUT_UNDO, label: "Undo", side: { left: 14 }, art: <path d="M-8.5-3H2.5a5.5 5.5 0 0 1 0 11H-4M-3.6-8.4-9-3l5.4 5.4" /> },
+  { k: INK_INPUT_RESET, label: "Reset", side: { left: 68 }, art: <path d="M4.29-6.15A8 8 0 1 1-2.94-6.84M-7.8-8.6-3.2-6.8-5-1.9" /> },
+  { k: INK_INPUT_DROP_AGAIN, label: "Drop again", side: { right: 70 }, art: <path d="M-6-6 6 6M6-6-6 6" /> },
+  { k: INK_INPUT_RELEASE, label: "Release", side: { right: 16 }, art: <><circle cx="0" cy="-6.5" r="4.6" fill="currentColor" stroke="none" /><path d="M0 1.5V10M-5.4 5.4 0 10.6 5.4 5.4" /></> },
 ] as const;
 const BOW_TOOL: React.CSSProperties = {
   position: "absolute",
@@ -120,11 +120,12 @@ const BOW_TOOL: React.CSSProperties = {
   placeItems: "center",
   touchAction: "none",
   color: "#FFFFFF",
-  border: "1.5px solid #141750",
+  border: 0,
   background: "linear-gradient(180deg, #4456C8 0%, #26308C 48%, #1A2068 100%)",
-  boxShadow: "inset 0 1.5px 0 rgba(255,255,255,.42), 0 4px 10px rgba(14,20,80,.45)",
+  // One thin pale ring just inside the edge, as signed.
+  boxShadow: "inset 0 0 0 1.6px rgba(214,226,255,.84), 0 5px 14px rgba(10,20,80,.45)",
 };
-const BOW_TOOL_GOLD: React.CSSProperties = { ...BOW_TOOL, color: "#4A2600", border: "1.5px solid #7A4606", background: "linear-gradient(180deg, #FFF0A8 0%, #FFC936 48%, #F39A14 100%)", boxShadow: "inset 0 1.5px 0 rgba(255,255,255,.8), 0 4px 10px rgba(14,20,80,.45)" };
+const BOW_TOOL_GOLD: React.CSSProperties = { ...BOW_TOOL, color: "#4A2703", background: "linear-gradient(180deg, #FFF0A8 0%, #FFC936 50%, #F39A14 100%)", boxShadow: "inset 0 0 0 1.6px #FFFBE0, 0 5px 14px rgba(10,20,80,.45)" };
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: InkBridgePuzzleData | null = puzzle.type === "inkbridge" ? puzzle : null;
@@ -265,7 +266,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
                     e.preventDefault();
                     input.current.press(k);
                   }}>
-                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{art}</svg>
+                    <svg viewBox="-13 -13 26 26" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{art}</svg>
                   </button>
                 ))}
               </div>

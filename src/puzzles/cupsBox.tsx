@@ -31,58 +31,72 @@ function Lamps({ from, to }: { from: number; to: number }) {
   );
 }
 
-/** The copper frame, the slate's chalk marks and its footlights (298 × 264). */
+/** The copper frame, the slate's chalk marks and its footlights (300 × 266). */
 function SlateArt() {
   return (
-    <svg className="cups-slate-art" viewBox="0 0 298 264" aria-hidden="true">
+    <svg className="cups-slate-art" viewBox="0 0 300 266" aria-hidden="true">
       <defs>
         <linearGradient id="cups-slate-face" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#31244C" />
           <stop offset="0.55" stopColor="#26173A" />
           <stop offset="1" stopColor="#221232" />
         </linearGradient>
-        <linearGradient id="cups-slate-copper" x1="0" y1="0" x2="1" y2="0.12">
-          <stop offset="0" stopColor="#8E4A2C" />
-          <stop offset="0.5" stopColor="#D98144" />
-          <stop offset="1" stopColor="#7A3A28" />
+        {/* Two coppers, lit along the lower left as in the signed picture: the ridges and the grooves between them. */}
+        <linearGradient id="cups-slate-copper" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#8A5540" />
+          <stop offset="0.11" stopColor="#965F46" />
+          <stop offset="0.26" stopColor="#CB8553" />
+          <stop offset="0.43" stopColor="#E3965A" />
+          <stop offset="0.65" stopColor="#B67F5E" />
+          <stop offset="0.76" stopColor="#925947" />
+          <stop offset="1" stopColor="#8A5040" />
+        </linearGradient>
+        <linearGradient id="cups-slate-groove" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0.1" stopColor="#73382A" />
+          <stop offset="0.26" stopColor="#985434" />
+          <stop offset="0.43" stopColor="#A75E38" />
+          <stop offset="0.65" stopColor="#8E533F" />
+          <stop offset="0.78" stopColor="#6F332B" />
         </linearGradient>
         <radialGradient id="cups-slate-foot">
-          <stop offset="0" stopColor="#FFE6B8" stopOpacity="0.95" />
-          <stop offset="0.35" stopColor="#FF9A4A" stopOpacity="0.55" />
+          <stop offset="0" stopColor="#FFDF9A" stopOpacity="0.95" />
+          <stop offset="0.35" stopColor="#F2A052" stopOpacity="0.45" />
           <stop offset="1" stopColor="#FF8A3A" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect x="0.5" y="0.5" width="297" height="263" rx="4" fill="url(#cups-slate-copper)" stroke="#3A1620" />
-      <rect x="3" y="3" width="292" height="258" rx="2.5" fill="none" stroke="#F0A868" strokeOpacity="0.8" strokeWidth="0.9" />
-      <rect x="5" y="5" width="288" height="254" rx="2" fill="none" stroke="#5A2820" strokeOpacity="0.8" strokeWidth="1.2" />
-      <rect x="6.8" y="6.8" width="284.4" height="250.4" rx="1.5" fill="none" stroke="#E08C50" strokeOpacity="0.75" strokeWidth="0.9" />
-      <rect x="8.6" y="8.6" width="280.8" height="246.8" fill="none" stroke="#5A2222" strokeWidth="1.4" />
-      <rect x="10.8" y="10.8" width="276.4" height="242.4" fill="url(#cups-slate-face)" />
-      <g stroke="#8E84C0" strokeOpacity="0.13" strokeWidth="1.2" strokeLinecap="round">
+      <rect width="300" height="266" rx="4" fill="url(#cups-slate-groove)" />
+      <g fill="none" stroke="url(#cups-slate-copper)">
+        <rect x="1.5" y="1.5" width="297" height="263" rx="3" strokeWidth="3" />
+        <rect x="0.5" y="0.5" width="299" height="265" rx="3.6" stroke="#4A1E1A" strokeOpacity="0.55" />
+        <rect x="6" y="6" width="288" height="254" strokeWidth="2" />
+        <rect x="10" y="10" width="280" height="246" strokeWidth="2" />
+      </g>
+      <rect x="11" y="11" width="278" height="244" fill="url(#cups-slate-face)" />
+      <g stroke="#8E84C0" strokeOpacity="0.09" strokeWidth="2.4" strokeLinecap="round">
         {Array.from({ length: 15 }, (_, i) => (
           <path key={i} d={`M${20 + ((i * 37) % 60)} ${20 + i * 9.6}l${120 + ((i * 53) % 90)} ${15 + (i % 4)}`} />
         ))}
       </g>
       <g fill="#C8BCE8" fillOpacity="0.2">
-        {Array.from({ length: 90 }, (_, i) => (
-          <circle key={i} cx={14 + ((i * 97) % 270)} cy={14 + ((i * 61 + (i % 7) * 13) % 236)} r={0.4 + (i % 3) * 0.14} />
+        {Array.from({ length: 330 }, (_, i) => (
+          <circle key={i} cx={13 + ((i * 97.3) % 274)} cy={13 + ((i * 61.7 + (i % 7) * 13) % 240)} r={0.4 + (i % 3) * 0.14} />
         ))}
       </g>
       {[
-        [5.8, 5.8],
-        [292.2, 5.8],
-        [5.8, 258.2],
-        [292.2, 258.2],
+        [6, 6],
+        [294, 6],
+        [6, 260],
+        [294, 260],
       ].map(([x, y]) => (
-        <circle key={`${x}${y}`} cx={x} cy={y} r="2" fill="#FFD879" />
+        <circle key={`${x}${y}`} cx={x} cy={y} r="1.9" fill="#FFD566" />
       ))}
       {Array.from({ length: 13 }, (_, i) => {
-        const x = 35 + i * 19;
-        const y = 258.6 - ((i - 6) / 6) ** 2 * 5;
+        const x = 36 + i * 19;
+        const y = 261 - ((i - 6) / 6) ** 2 * 5;
         return (
           <g key={i}>
             <circle cx={x} cy={y} r="7.5" fill="url(#cups-slate-foot)" />
-            <circle cx={x} cy={y} r="1.7" fill="#FFF4DC" />
+            <circle cx={x} cy={y} r="1.5" fill="#FFE9B0" />
           </g>
         );
       })}

@@ -46,6 +46,10 @@ import {
 import { drawNight, drawRinger3Overlay, r3BallPoint, r3BarHeight, r3Live, r3NewView, r3WorldCamera } from "@/lib/arcade/ringer3.renderer";
 import { R3_BOARD_O, R3_HK, R3_LAMPS, R3_LEAN, r3Board, r3Lane, r3LampOn, type R3Lamp } from "@/lib/arcade/ringer3Layout";
 import { createHost, type ThreeHost } from "../host";
+import { loadLook } from "./lookKit3d";
+import { RINGHALL_3D } from "./ringhall3d.data";
+import { ringHallOn } from "./ringhall3d";
+import { rlSignedLook } from "@/lib/arcade/ringerLook.renderer";
 import { applyLighting, liteMaterials } from "../lighting";
 import { mul, type CameraMatrices } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
@@ -453,12 +457,19 @@ class Ringer3dView implements ThreeView<ArState> {
 }
 
 export const threeView: ThreeViewModule<ArState> = {
+  // Today's stamp plays in the signed cabinet (ringhall3d.ts); alleyRollRev 3 keeps the cabinet above.
   supports: (state) => (state.rev ?? 1) >= ALLEYROLL_REV_COMEBACK,
-  preload: () => Promise.resolve(),
+  preload: () =>
+    loadLook(RINGHALL_3D).then(
+      () => undefined,
+      () => undefined,
+    ),
   async create(canvas, state, onLost) {
     if ((state.rev ?? 1) < ALLEYROLL_REV_COMEBACK) return null;
+    const signed = rlSignedLook(state);
+    const parts = signed ? await loadLook(RINGHALL_3D) : null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
-    return new Ringer3dView(host, state.rev);
+    return parts ? ringHallOn(host, parts, state as Ar3State) : new Ringer3dView(host, state.rev);
   },
 };

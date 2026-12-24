@@ -4,6 +4,8 @@
   width: min(332px, 85vw, 46.5vh);
   aspect-ratio: 332 / 356;
   margin-inline: auto;
+  /* The box layer stops 16px short of the foot; the medal hangs where it is signed. */
+  translate: 0 5px;
   container-type: inline-size;
   font-family: Archivo, sans-serif;
 }
@@ -25,8 +27,9 @@
 }
 .bow-box__line {
   fill: #fffbf0;
-  font-size: 13.9px;
+  font-size: 14px;
   font-weight: 700;
+  font-stretch: 105%;
 }
 .bow-box__button {
   position: absolute;
