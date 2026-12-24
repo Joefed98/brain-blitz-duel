@@ -3,7 +3,8 @@ import type { Page } from "playwright";
 
 import { encodePipesLog, quarterTurns, runPipes, type PipesEvent } from "../../src/lib/duel/pipesValve";
 import { rotateMask, tileOpenings } from "../../src/lib/duel/logic";
-import type { PipesPuzzleData } from "../../src/lib/duel/types";
+import type { PipesPuzzleData, PushPuzzleData, SlideDir } from "../../src/lib/duel/types";
+import { decodePushSolution, encodePushMoves, pushShutters, walkPushSolution } from "../../src/lib/duel/push";
 
 export interface LooksBox {
   score: number;
@@ -35,6 +36,13 @@ function pipesTurns(full: PipesPuzzleData, skip: ReadonlySet<number>): Omit<Pipe
     for (let i = 0; i < n; i++) out.push({ k: "turn", cell, dir });
   });
   return out;
+}
+
+/** The deal's stored pushes walked out: about half for "mid", all but the last two for a loss. */
+function heaveMoves(full: PushPuzzleData, state: string): SlideDir[] {
+  const pushes = decodePushSolution(full.solution ?? ""), n = pushes.length;
+  const upTo = state === "mid" ? Math.round(n * 0.55) : state.startsWith("loss") ? Math.max(0, n - 2) : n;
+  return walkPushSolution(full.walls, full.pusher, full.crates, pushes.slice(0, upTo), pushShutters(full));
 }
 
 export const LOOKS_PLAYS: Record<string, LooksPlay> = {
@@ -89,5 +97,13 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
     },
     winBox: { score: 194, shown: 194, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 24, shown: 24, max: 30 }, { name: "Turns", value: 20, shown: 20, max: 20 }], line: "Solved in 53.2 s" },
     lossBox: { score: 116, shown: 116, parts: [{ name: "Progress", value: 116, shown: 116, max: 149 }], line: "22 of 25 tiles joined" },
+  },
+  push: {
+    winMs: 3800,
+    lossMs: 3200,
+    seed: (raw, state) => (state === "start" || state === "intro" ? {} : { pushMoves: heaveMoves(raw as PushPuzzleData, state) }),
+    answer: (raw, state) => encodePushMoves(heaveMoves(raw as PushPuzzleData, state.startsWith("loss") ? "loss" : "win")),
+    winBox: { score: 194, shown: 194, parts: [{ name: "Finished", value: 150, shown: 150, max: 150 }, { name: "Speed", value: 24, shown: 24, max: 30 }, { name: "Moves", value: 20, shown: 20, max: 20 }], line: "Solved in 71.4 s" },
+    lossBox: { score: 118, shown: 118, parts: [{ name: "Progress", value: 118, shown: 118, max: 149 }], line: "4 of 5 crates home" },
   },
 };

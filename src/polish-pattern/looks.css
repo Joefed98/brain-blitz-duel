@@ -441,3 +441,221 @@
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
+
+/* ------------------------------------------------------------------ Heave: the brick warehouse on plain dark brown. */
+.look[data-look="push"] {
+  --look-button-top: #b5593f;
+  --look-button-foot: #7a3427;
+  --look-button-line: #e79a78;
+}
+.hv-wall {
+  position: absolute;
+  inset: 0;
+  background: #452420;
+}
+.look-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.hv-play,
+.hv-board,
+.hv-board canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hv-board[data-bare] {
+  height: auto;
+}
+/* The crate lid: 238 x 240 px as signed, a slat longer for a fourth part. */
+.hv-box {
+  position: relative;
+  width: 238px;
+  max-width: calc(100vw - 24px);
+  padding: 0 24px;
+  color: #4a200f;
+  filter: drop-shadow(0 7px 9px rgb(20 6 0 / 0.5));
+  animation: hv-box-rise 640ms cubic-bezier(0.25, 0.85, 0.3, 1) both;
+}
+.hv-box[data-still] {
+  animation: none;
+}
+@keyframes hv-box-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(210px) rotate(22deg) scale(0.62);
+  }
+  22% {
+    opacity: 1;
+  }
+  62% {
+    transform: translateY(6px) rotate(8deg) scale(1);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* The lid's side rails and its dark lower edge. */
+.hv-box-lid {
+  position: absolute;
+  inset: 1px 3px -4px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #a85526, #6d2f12 96%);
+}
+.hv-box-lid::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 5px;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, #ffc07e 0 1px, transparent 1px) left / 19px 100% no-repeat,
+    linear-gradient(90deg, #e98d4a, #d8743a 15px, #a04f22 19px) left / 20px 100% no-repeat,
+    linear-gradient(90deg, #ffbf7d 0 1.5px, #e08444 2px, #d06f35 15px, #a04f22) right / 20px 100% no-repeat,
+    #c56a32;
+}
+.hv-box-slat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 29px;
+  margin: 0 -1px;
+  padding: 0 9px;
+  border-top: 1px solid #ffc58a;
+  border-bottom: 1.5px solid #5e2a11;
+  background:
+    radial-gradient(60px 1px at 72% 34%, rgb(150 74 28 / 0.75), transparent),
+    radial-gradient(52px 1px at 22% 72%, rgb(255 208 150 / 0.6), transparent),
+    radial-gradient(44px 1px at 48% 56%, rgb(150 74 28 / 0.6), transparent),
+    linear-gradient(180deg, #f0a160, #e28846 45%, #cc6e33);
+}
+.hv-box-top {
+  justify-content: center;
+  height: 62px;
+}
+.hv-box-score {
+  font-size: 46px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 115%;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #42200f;
+  text-shadow: 0 1px 0 rgb(255 205 150 / 0.55);
+}
+.hv-box-score[data-pending] {
+  font-size: 18px;
+}
+.hv-box-part {
+  justify-content: space-between;
+  gap: 8px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgb(255 205 150 / 0.5);
+}
+.hv-box-part span {
+  font-size: 12.5px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+.hv-box-part b {
+  flex: none;
+  min-width: 40px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fff1d0;
+  text-shadow: none;
+  background: #4a2011;
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 205 150 / 0.45);
+}
+.hv-box-bar::before {
+  content: "";
+  width: 100%;
+  height: 11px;
+  background: repeating-linear-gradient(-62deg, #6b3012 0 7px, transparent 7px 14px);
+}
+.hv-box-foot {
+  flex-direction: column;
+  padding: 0 9px 11px;
+  border-bottom: 0;
+}
+.hv-box-line {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 31px;
+  margin: 0 -9px 5px;
+  padding: 2px 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 15px;
+  font-weight: 700;
+  border-bottom: 1.5px solid #5e2a11;
+  box-shadow: 0 1px 0 #ffc58a;
+  text-shadow: 0 1px 0 rgb(255 205 150 / 0.5);
+}
+.hv-box-button {
+  position: relative;
+  width: 140px;
+  height: 36px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #4a200f;
+  background: linear-gradient(180deg, #ffef9d, #ffd65c 22%, #ffce4b 78%, #e0a62c);
+  box-shadow: 0 2.5px 0 #8a4d14, inset 0 1px 0 #fff6c4;
+}
+/* The plate is 36 px; its press area is 44. */
+.hv-box-button::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.hv-box-button i {
+  position: absolute;
+  top: 14px;
+  left: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: linear-gradient(45deg, transparent 42%, #4d4a42 42% 58%, transparent 58%), #d8d6cc;
+  box-shadow: 0 0 0 1px #6b5a2b;
+}
+.hv-box-button i:nth-of-type(2) {
+  left: auto;
+  right: 8px;
+}
+.hv-box-corner {
+  position: absolute;
+  width: 45px;
+  height: 45px;
+  left: -1px;
+  top: -2px;
+}
+.hv-box-corner[data-x="1"] {
+  left: auto;
+  right: -1px;
+  transform: scaleX(-1);
+}
+.hv-box-corner[data-y="1"] {
+  top: auto;
+  bottom: -2px;
+  transform: scaleY(-1);
+}
+.hv-box-corner[data-x="1"][data-y="1"] {
+  transform: scale(-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hv-box {
+    animation: none;
+  }
+}
