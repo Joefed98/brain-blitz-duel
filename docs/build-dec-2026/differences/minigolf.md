@@ -4,7 +4,10 @@ Sheets: `docs/design/build-sheets-dec-2026/minigolf/` (made by `bun scripts/shot
 level is what players get today, the 2D view, because the 3D switch is off for every arcade game
 (`src/config/threeConfig.ts`). `3d/` holds the 3D view, which is the signed picture's own.
 
-Most visible first.
+Most visible first. A line struck through was closed and checked on the sheets.
+
+**What is left needs Joe:** 1 (the 3D switch), 3 and 4 and 6 (the bounds rule), 16 (a check asserts it). **By rule or by the
+deal:** 2, 7, 8, 9, 17 to 20, 22. **Needs painted art:** nothing.
 
 ## The whole screen
 
@@ -21,9 +24,10 @@ Most visible first.
    sim's own radius, which the 2 px bounds rule fixes.
 4. **A cream kerb shows at the foot of the screen** on holes whose tee is close to the hole's near edge. The signed tee
    is well inside the felt.
-5. **The aim line is shorter on a soft pull.** It grows with the pull, so a light putt shows a stub of 10 to 20 px where
-   the signed picture shows about 60 px.
-6. **Kerb corners are cut, not round.** The dealt outline is a polygon and the kerb follows it exactly.
+5. ~~The aim line is shorter on a soft pull.~~ **Closed 24 Dec:** the line leaves the arrowhead and is
+   never a stub, on a putt or a chip.
+6. **Kerb corners are softened, not fully round.** The dealt outline is a polygon. Each corner is now a curve that stays
+   inside the 2 px bounds rule (1.8 px); a rounder one would draw a wall where the ball does not meet it.
 7. **Banks (slopes) are drawn as raised felt with chevrons**; the signed pictures have none.
 8. **The Captain is in the opening sweep**, taking a practice stroke beside the ball at the tee, then flying off along
    the hole. The signed sweep frames have no figure. This follows the build brief, not the picture.
@@ -33,18 +37,18 @@ Most visible first.
 
 ## Play screen, 2D
 
-10. **HOLE / PAR and STROKE pills are still written** top left and top right. The signed screen has neither. In 2D there
-    is no flag number near the ball to read the hole from.
-11. **The map button is the small live map with MAP under it**, not the signed round scorecard button.
-12. **Easy and Normal keep the dotted preview and landing ring.** The 3D view uses the signed short line at every level.
+10. ~~HOLE / PAR and STROKE pills are still written top left and top right.~~ **Closed 24 Dec:** gone on the dealt revision.
+11. ~~The map button is the small live map with MAP under it, not the signed round scorecard button.~~ **Closed 24 Dec:** the signed round button.
+12. ~~Easy and Normal keep the dotted preview and landing ring.~~ **Closed 24 Dec:** the signed short white line at every
+   level, as in 3D.
 
 ## Finishes
 
-13. **2D win:** the gold ring and glow run out over the felt from the cup. The signed light beams, the bulbs coming on
-    along the sails and the low camera are 3D only.
+13. **2D win:** ~~light beams, bulbs on the sails, the sails spinning up~~ **closed 24 Dec.** Only the low camera is left: it
+    belongs to the 3D view.
 14. **2D losses:** the evening goes out round a light on the cup, as signed, seen from above.
-15. **3D win:** the light beams rise from the cup of the dealt hole; there is no windmill behind it unless that hole has
-    one. The ball sits in the cup, just showing, where the signed cup is empty.
+15. **3D win:** ~~the ball shows in the cup; the light is fainter~~ **closed 24 Dec.** There is still no windmill behind the
+    cup unless the dealt hole has one there; the camera turns to put it in the picture when it can.
 16. **3D losses with the ball far from the cup:** the camera draws back and up over 0.9 s until the ball, the cup and the
     flag are all in the picture. With the ball near the cup, as signed, it stays low. `three-minigolf-check` asserts that
     frame, so holding the play camera instead needs Joe's yes.
@@ -58,7 +62,7 @@ Most visible first.
     "Stroke bonuses".
 20. **The result line is the answer reveal's own** ("5 of 5 holed") where the picture says "Five at par", "Out of time",
     "Out of strokes".
-21. **The box sits about 10 px higher** than signed at 390 and 14 px higher at 375. Its width matches (318 and 302 px).
+21. ~~The box sits about 10 px higher than signed at 390 and 14 px higher at 375.~~ **Closed 24 Dec:** it lines up with the signed card at both sizes.
 
 ## Shared, not this game's
 

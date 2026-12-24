@@ -834,7 +834,7 @@ void main(){
   float r = length(v), a = fwidth(r) * .75 + .0004, back = abs(atan(v.x, -v.y));
   float shade = band(r - .23, .036, a) * .3, base = band(r - .23, .025, a) * (1. - smoothstep(2.70 - .02, 2.70 + .02, back)) * .24;
   float fill = band(r - .23, .025, a) * (1. - smoothstep(2.70 * p - .015, 2.70 * p + .015, back)) * step(.002, p);
-  vec2 q = vec2(abs(v.x), v.y - .28); float tri = (1. - smoothstep(-a, a, q.x - .095 * (1. - q.y / .19))) * smoothstep(-a, a, q.y);
+  vec2 q = vec2(abs(v.x), v.y - .31); float tri = (1. - smoothstep(-a, a, q.x - .095 * (1. - q.y / .19))) * smoothstep(-a, a, q.y);
   vec3 hot = p > .85 ? vec3(1., .19, .07) : p > .55 ? vec3(1., .64, .13) : vec3(1.);
   float white = max(base, tri);
   vec3 c = mix(vec3(1.), hot, fill); float al = max(max(white, fill), shade);
@@ -1066,7 +1066,7 @@ export class Ripple {
       depthWrite: false,
       vertexShader: "varying vec2 v; void main(){ v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
       fragmentShader:
-        "uniform float r, k; varying vec2 v; void main(){ float d = length(v), e = d - r; float line = exp(-e * e * 900.) + .45 * exp(-(e + .13) * (e + .13) * 1600.) + .3 * exp(-e * e * 40.); float pool = .5 * exp(-d * d * 1.5) * smoothstep(.1, .3, d); float a = clamp((line * .8 + pool) * k, 0., .9); gl_FragColor = vec4(mix(vec3(.96, .74, .3), vec3(1., .9, .58), clamp(line - .55, 0., 1.)), a); }",
+        "uniform float r, k; varying vec2 v; void main(){ float d = length(v), e = d - r; float line = exp(-e * e * 900.) + .45 * exp(-(e + .13) * (e + .13) * 1600.) + .3 * exp(-e * e * 40.); float pool = .8 * exp(-d * d * 1.7) * smoothstep(.1, .3, d); float a = clamp((line * .8 + pool) * k, 0., .9); gl_FragColor = vec4(mix(vec3(.96, .74, .3), vec3(1., .9, .58), clamp(line - .55, 0., 1.)), a); }",
     });
     owned.push(g, m);
     const ring = new Mesh(g, m);
@@ -1108,6 +1108,6 @@ export class Ripple {
     this.group.rotation.y = yaw;
     this.u.r.value = 0.2 + 1.45 * (1 - Math.exp(-Math.max(0, t) * 1.6));
     this.u.k.value = level;
-    this.beams.opacity = level * 0.42;
+    this.beams.opacity = Math.min(1, 1.5 * (level * 0.42));
   }
 }

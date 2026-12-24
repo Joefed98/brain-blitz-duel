@@ -251,48 +251,69 @@ export const mg3dMixPose = (a: CameraPose, b: CameraPose, k: number): CameraPose
 /** The win camera's distance from the cup (m) and its height: the strike camera, stood off the cup itself. */
 const WIN_D = 3.2;
 const WIN_UP = 0.98;
-const winAngles = new WeakMap<MgHole, number>();
-/** The win camera's turn from straight behind the ball's approach: the first that stands on the felt clear of the walls. */
-function winAngle(h: MgHole, c: Vec3, f: { x: number; y: number }): number {
-  const known = winAngles.get(h);
-  if (known !== undefined) return known;
+const winStands = new WeakMap<MgHole, { turn: number; d: number }>();
+/**
+ * Where the win camera stands: its turn from straight behind the ball's approach and its distance from the cup. The least
+ * turn whose eye is on the felt and whose whole view of the cup is clear of every wall, tower and planter; it steps in a
+ * little before it turns far, and of two such it takes the one with a windmill beyond the cup, as the signed finish has.
+ */
+function winStand(h: MgHole, c: Vec3, f: { x: number; y: number }): { turn: number; d: number } {
+  const known = winStands.get(h);
+  if (known) return known;
   const poly: [number, number][] = [];
   for (let i = 0; i < h.poly.length; i += 2) {
     const q = mg3dUnits(h.poly[i]!, h.poly[i + 1]!);
     poly.push([q[0], q[2]]);
   }
-  const walls = h.segs.map((sg) => {
-    const a = mg3dUnits(sg.ax, sg.ay);
-    const b = mg3dUnits(sg.bx, sg.by);
-    return { ax: a[0], az: a[2], bx: b[0], bz: b[2], r: (sg.r / 256) * MG3D_M };
-  });
-  const clear = (x: number, z: number) => {
-    let inside = false;
+  const solids = [
+    ...h.segs.map((sg) => ({ a: mg3dUnits(sg.ax, sg.ay), b: mg3dUnits(sg.bx, sg.by), r: (sg.r / 256) * MG3D_M })),
+    // A windmill's house and a castle's gate, whose beam crosses over the way through.
+    ...(h.gates ?? []).map((g) => ({ a: mg3dUnits(g.ax, g.ay), b: mg3dUnits(g.bx, g.by), r: g.kind === "mill" ? 0.6 : 0.2 })),
+    ...(h.planters ?? []).map((t) => ({ a: mg3dUnits(t.x, t.y), b: mg3dUnits(t.x, t.y), r: (t.r / 256) * MG3D_M })),
+  ];
+  const inside = (x: number, z: number) => {
+    let on = false;
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
       const [xi, zi] = poly[i]!;
       const [xj, zj] = poly[j]!;
-      if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+      if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) on = !on;
     }
-    if (!inside) return false;
-    return walls.every((w) => {
-      const dx = w.bx - w.ax;
-      const dz = w.bz - w.az;
-      const l2 = dx * dx + dz * dz || 1;
-      const t = Math.max(0, Math.min(1, ((x - w.ax) * dx + (z - w.az) * dz) / l2));
-      return Math.hypot(x - (w.ax + dx * t), z - (w.az + dz * t)) > w.r + 0.25;
-    });
+    return on;
   };
-  let pick = 0;
-  for (const a of [0, -0.3, 0.3, -0.8, 0.8, -1.3, 1.3, -1.9, 1.9, -2.5, 2.5, Math.PI]) {
-    const bx = -f.x * Math.cos(a) + f.y * Math.sin(a);
-    const bz = -f.y * Math.cos(a) - f.x * Math.sin(a);
-    // The eye and the line to the cup clear (three points along it).
-    if ([1, 0.66, 0.33].every((k) => clear(c[0] + bx * WIN_D * k, c[2] + bz * WIN_D * k))) {
-      pick = a;
-      break;
+  /** The room (m) round a point on the felt, to the nearest solid thing's face. */
+  const room = (x: number, z: number) => {
+    let least = Infinity;
+    for (const w of solids) {
+      const dx = w.b[0] - w.a[0];
+      const dz = w.b[2] - w.a[2];
+      const t = clamp01(((x - w.a[0]) * dx + (z - w.a[2]) * dz) / (dx * dx + dz * dz || 1));
+      least = Math.min(least, Math.hypot(x - (w.a[0] + dx * t), z - (w.a[2] + dz * t)) - w.r);
+    }
+    return least;
+  };
+  let pick = { turn: 0, d: WIN_D };
+  let best = Infinity;
+  for (let i = 0; i <= 62; i++) {
+    const turn = Math.ceil(i / 2) * 0.1 * (i % 2 ? 1 : -1);
+    const bx = -f.x * Math.cos(turn) + f.y * Math.sin(turn);
+    const bz = -f.y * Math.cos(turn) - f.x * Math.sin(turn);
+    for (const d of [WIN_D, 2.9, 2.6, 2.3]) {
+      // How far short of the picture's own half width the view is anywhere from the eye to just short of the cup.
+      let short = inside(c[0] + bx * d, c[2] + bz * d) ? 0 : 1;
+      for (let k = 0.3; k <= 1.001; k += 0.1) short = Math.max(short, 0.22 + 0.27 * (1 - k) * d - room(c[0] + bx * d * k, c[2] + bz * d * k));
+      const mill = (h.windmills ?? []).some((m) => {
+        const q = mg3dUnits(m.x, m.y);
+        const l = Math.hypot(q[0] - c[0], q[2] - c[2]);
+        return l > 1.2 && l < 8 && -((q[0] - c[0]) * bx + (q[2] - c[2]) * bz) / l > 0.96;
+      });
+      const cost = Math.abs(turn) * 0.5 + (WIN_D - d) * 0.8 + short * 20 - (mill ? 0.4 : 0);
+      if (cost < best - 1e-9) {
+        best = cost;
+        pick = { turn, d };
+      }
     }
   }
-  winAngles.set(h, pick);
+  winStands.set(h, pick);
   return pick;
 }
 
@@ -300,11 +321,11 @@ function winAngle(h: MgHole, c: Vec3, f: { x: number; y: number }): number {
 export const MG3D_PIN_H = 1.32;
 
 /**
- * The loss camera at its furthest back: high behind the ball, looking on to the cup at about 50°, drawn back (and its aim set between them) until the
+ * The loss camera at its furthest back: high behind the ball, looking on to the cup at `elev` (about 50°), drawn back (and its aim set between them) until the
  * ball, the cup, the flag's top and the nearest bunker by the cup all stand inside ±0.8 of the frame across and ±0.6 up
  * and down.
  */
-function wideLossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: number): CameraPose {
+function wideLossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: number, elev = 0.9): CameraPose {
   const ball = mg3dUnits(s.x, s.y);
   const cup = mg3dUnits(h.cup.x, h.cup.y);
   let dx = cup[0] - ball[0];
@@ -333,7 +354,6 @@ function wideLossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: numb
   if (best) for (const [ox, oz] of [[0, 0], [best.r, 0], [-best.r, 0], [0, best.r], [0, -best.r]] as const) pts.push([best.c[0] + ox, 0, best.c[2] + oz]);
   const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
   const cz = pts.reduce((a, p) => a + p[2], 0) / pts.length;
-  const elev = 0.9;
   const fov = 48;
   const pose = (d: number): CameraPose => ({
     eye: [cx - dx * d * Math.cos(elev), d * Math.sin(elev), cz - dz * d * Math.cos(elev)],
@@ -396,8 +416,11 @@ function lossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: number):
   const dy = h.cup.y - s.y;
   const l = Math.hypot(dx, dy);
   const low = lowPose(s.x, s.y, l < 800 ? mg3dViewDir(h, s.x, s.y) : { x: dx / l, y: dy / l }, aspect);
-  const wide = wideLossPose(h, s, aspect);
   const cup = mg3dUnits(h.cup.x, h.cup.y, 0.2);
+  // From 50° up, and steeper only when a building would still stand before the ball or the cup.
+  const ball = mg3dUnits(s.x, s.y, MG3D_BALL_R);
+  const ups = [0.9, 1.08, 1.26, 1.42].map((e) => wideLossPose(h, s, aspect, e));
+  const wide = ups.find((p) => !hidden(h, p.eye, ball) && !hidden(h, p.eye, cup)) ?? ups[0]!;
   const pts: Vec3[] = [mg3dUnits(s.x, s.y), mg3dUnits(s.x, s.y, MG3D_BALL_R * 2), cup, [cup[0], MG3D_PIN_H, cup[2]]];
   const sands = (h.sands ?? []).map((sd) => mg3dUnits(sd.x, sd.y)).filter((c) => Math.hypot(c[0] - cup[0], c[2] - cup[2]) < 3);
   sands.sort((a, b) => Math.hypot(a[0] - cup[0], a[2] - cup[2]) - Math.hypot(b[0] - cup[0], b[2] - cup[2]));
@@ -461,12 +484,12 @@ export function mg3dPose(s: MinigolfState, aspect: number, endS = 0, pitch = low
   if (shot === "win") {
     const c = mg3dUnits(h.cup.x, h.cup.y);
     const f = mg3dViewDir(h, s.fromX, s.fromY);
-    // Low behind the cup on the side the ball came from, turned to the first side whose eye stands on the felt clear of
-    // every wall (so no wall fills the view). It doesn't move: the finish plays in it.
-    const a = winAngle(h, c, f);
+    // Low behind the cup on the side the ball came from, turned only as far as it must for a clear view. It doesn't move:
+    // the finish plays in it.
+    const { turn: a, d } = winStand(h, c, f);
     const bx = -f.x * Math.cos(a) + f.y * Math.sin(a);
     const bz = -f.y * Math.cos(a) - f.x * Math.sin(a);
-    return { eye: [c[0] + bx * WIN_D, WIN_UP, c[2] + bz * WIN_D], target: [c[0] - bx * 2.8, -0.03, c[2] - bz * 2.8], up: [0, 1, 0], fovY: strike(aspect).fov, near: 0.05, far: FAR };
+    return { eye: [c[0] + bx * d, WIN_UP, c[2] + bz * d], target: [c[0] - bx * 2.8, -0.03, c[2] - bz * 2.8], up: [0, 1, 0], fovY: strike(aspect).fov, near: 0.05, far: FAR };
   }
   if (s.over) return lossPose(h, s, aspect);
   const f = mg3dViewDir(h, s.fromX, s.fromY);

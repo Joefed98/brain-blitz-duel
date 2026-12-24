@@ -74,6 +74,7 @@ import {
   type MinigolfState,
 } from "@/lib/arcade/minigolf";
 import { golfClubPose } from "@/lib/arcade/golfClub";
+import { pierOutline } from "@/lib/arcade/minigolfPier.renderer";
 import { V3_SAIL_W } from "@/lib/arcade/minigolfHolesV3";
 import { MG_PRESENT, MG_PRESENT_TIP, MG5_FOOT_CSS, MG5_SIGN_CSS, mg5Finish, mg5Hole, mg5Preview, mg5Sweep, mg5Track } from "@/lib/arcade/minigolfV5.renderer";
 import { createHost, type ThreeHost } from "../host";
@@ -122,6 +123,8 @@ const M = MG3D_M;
 const CLUB_PIVOT = 0.8;
 /** The mockup's far kerb (m down its own frame): the pier is stood so the hole's far end lies on it. */
 const FAR_KERB = 9.1;
+/** The aim line's least reach from the ball (m). */
+const LINE_LEAST = 1.05;
 
 /* ============================== The hole's shapes, from the sim's own tests ============================== */
 
@@ -240,7 +243,7 @@ function groundOf(h: MgHole, owned: Owned): Ground {
   const y0 = Math.floor(h.box.y) - 8;
   const w = Math.ceil(h.box.w) + 16;
   const hh = Math.ceil(h.box.h) + 16;
-  const poly = h.poly.map((v) => v / 256);
+  const poly = pierOutline(h).flat();
   const trace = (g: CanvasRenderingContext2D) => {
     g.beginPath();
     for (let i = 0; i < poly.length; i += 2) (i === 0 ? g.moveTo : g.lineTo).call(g, poly[i]!, poly[i + 1]!);
@@ -445,8 +448,8 @@ const FLAG_H = 0.34;
 /** The kerb: painted timber with a rounded top and a brass line, its inner face on the fairway's edge, mitred at its corners. */
 function kerb(b: Batch, h: MgHole, p: Paints): void {
   const pts: Pt[] = [];
-  for (let i = 0; i < h.poly.length; i += 2) {
-    const q: Pt = [(h.poly[i]! / 256) * M, (h.poly[i + 1]! / 256) * M];
+  for (const [x, y] of pierOutline(h)) {
+    const q: Pt = [x * M, y * M];
     const l = pts[pts.length - 1];
     if (!l || Math.hypot(l[0] - q[0], l[1] - q[1]) > 1e-4) pts.push(q);
   }
@@ -504,7 +507,7 @@ function sail(p: Paints, w: number, L: number, k: number, owned: Owned, gain: { 
   for (let j = 0; j < 5; j++) {
     const y = -lerp(0.3, L - 0.06, j / 4);
     b.add(new SphereGeometry(0.021, 8, 6), p.bulb, [0, y, 0.026]).add(new SphereGeometry(0.021, 8, 6), p.bulb, [0, y, -0.026]);
-    lights.push({ at: [0, y, 0.04], size: 0.2, color: "#ffbf70", op: 0.6 });
+    lights.push({ at: [0, y, 0.04], size: 0.18, color: "#ffbf70", op: 0.42 });
   }
   b.into(arm, owned);
   arm.add(glows(lights, owned, gain));
@@ -532,8 +535,7 @@ function buildHole(h: MgHole, p: Paints, owned: Owned, number: number, software:
   turf.alphaToCoverage = !software;
   const outline = new Shape();
   {
-    const q: Pt[] = [];
-    for (let i = 0; i < h.poly.length; i += 2) q.push([h.poly[i]! / 256, h.poly[i + 1]! / 256]);
+    const q: Pt[] = pierOutline(h);
     const way = Math.sign(turnOf(q));
     // Run out under the kerb by 3 px.
     q.forEach(([x, y], i) => {
@@ -1135,9 +1137,9 @@ class MinigolfView implements ThreeView<MinigolfState> {
     }
     pos.needsUpdate = true;
 
-    // The ball. In the cup it drops until its top shows a little over the rim (the last one on the finish's clock).
+    // The ball. In the cup it drops until its top shows a little over the rim; the last one, on the finish's clock, right in.
     const holedNow = s.holed[Math.min(s.hole, MINIGOLF_HOLES - 1)] === 1 && (s.phase === MG_PAUSE || s.over === 1);
-    const drop = holedNow ? smooth(0, 0.35, s.over ? (end?.t ?? 1) : (s.tick - s.holedTick) / 60) * MG3D_BALL_R * 1.5 : 0;
+    const drop = holedNow ? smooth(0, 0.35, s.over ? (end?.t ?? 1) : (s.tick - s.holedTick) / 60) * MG3D_BALL_R * (s.over ? 2.3 : 1.5) : 0;
     const lift = mg3dBallLift(s);
     const bp = mg3dUnits(s.x, s.y, MG3D_BALL_R + lift - drop);
     this.ball.position.set(bp[0], bp[1], bp[2]);
@@ -1176,11 +1178,11 @@ class MinigolfView implements ThreeView<MinigolfState> {
       const from = mg3dUnits(pose.x, pose.y);
       // The far end of the pull is drawn in, so the head stays on the screen (the signed frames' distance behind the
       // ball); near the ball it is the pose's own, so the face meets the ball on the strike.
-      const room = f.w / f.h < 1 / 1.8 ? 1.3 : 0.6;
+      const room = f.w / f.h < 1 / 1.8 ? (pose.chip ? 2.6 : 1.3) : pose.chip ? 0.75 : 0.6;
       const back = pose.back > 0 ? room * (1 - Math.exp((-pose.back * M) / room)) : pose.back * M;
       const th = Math.asin(clamp(back / CLUB_PIVOT, -0.95, 0.95));
       const d = MG3D_BALL_R + CLUB_FACE + CLUB_PIVOT * Math.sin(th);
-      const up = 0.012 + CLUB_PIVOT * (1 - Math.cos(th)) * (pose.chip ? 0.3 : 0.16) + pose.lift * (pose.chip ? 0.12 : 0.04) + (1 - pose.alpha) * 1.2;
+      const up = 0.012 + CLUB_PIVOT * (1 - Math.cos(th)) * (pose.chip ? 0.2 : 0.16) + pose.lift * (pose.chip ? 0.07 : 0.04) + (1 - pose.alpha) * 1.2;
       swing.position.set(from[0] - pose.dx * d, up, from[2] - pose.dy * d);
       swing.rotation.y = Math.atan2(pose.dx, pose.dy);
       swing.rotation.x = th * (pose.chip ? 0.22 : 0.1);
@@ -1261,15 +1263,22 @@ class MinigolfView implements ThreeView<MinigolfState> {
   /** The start of the shot's path (the sim's own preview): along the felt for a putt, rising off it for a chip. */
   private aimLine(s: MinigolfState, aim: NonNullable<typeof MG_PRESENT.aim>, bp: Vec3): Vec3[] {
     const pv = mg5Preview(s, aim);
-    const out: Vec3[] = [];
+    const from = aim.chip ? 0.62 : 0.5;
     const reach = aim.chip ? 1.94 : 1.69;
+    const l = Math.hypot(aim.dx, aim.dy) || 1;
+    // It leaves the arrowhead itself, and never shows as a stub: a soft pull's runs a short way on along its own line.
+    const on = (d: number, h: number): Vec3 => [bp[0] + (aim.dx / l) * d, h, bp[2] + (aim.dy / l) * d];
+    const out: Vec3[] = [on(from, aim.chip ? 0.04 : 0.02)];
+    let run = from;
     for (const q of pv.pts) {
       const at = mg3dPoint(q.x, q.y);
       const d = Math.hypot(at[0] - bp[0], at[2] - bp[2]);
-      if (d < 0.44) continue;
+      if (d < from + 0.03) continue;
       if (d > reach) break;
+      run = d;
       out.push([at[0], aim.chip ? 0.03 + q.z * M : 0.02, at[2]]);
     }
+    if (run < LINE_LEAST && out.length < 3) for (let d = run + 0.1; d <= LINE_LEAST; d += 0.1) out.push(on(d, 0.02));
     return out;
   }
 

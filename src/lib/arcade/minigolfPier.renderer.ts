@@ -23,9 +23,51 @@ const TEAL_DARK = "#0E4640";
 /** Whether a hole is drawn this way: golfRev 5's own holes and every one since. */
 export const pierHole = (h: MgHole): boolean => h.pads !== undefined;
 
+const outlines = new WeakMap<MgHole, [number, number][]>();
+/**
+ * The fairway's drawn edge (world px): the sim's own outline with each corner turned in a curve, as the signed kerb's. A
+ * curve leaves its corner by at most 1.8 px, inside the 2 px of the bounds rule. Both views draw it.
+ */
+export function pierOutline(h: MgHole): [number, number][] {
+  const known = outlines.get(h);
+  if (known) return known;
+  const pts: [number, number][] = [];
+  for (let i = 0; i < h.poly.length; i += 2) {
+    const q: [number, number] = [px(h.poly[i]!), px(h.poly[i + 1]!)];
+    const l = pts[pts.length - 1];
+    if (!l || Math.hypot(l[0] - q[0], l[1] - q[1]) > 0.01) pts.push(q);
+  }
+  const n = pts.length;
+  const out: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i]!;
+    const a = pts[(i + n - 1) % n]!;
+    const b = pts[(i + 1) % n]!;
+    const la = Math.hypot(a[0] - p[0], a[1] - p[1]);
+    const lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
+    const ux = [(a[0] - p[0]) / la, (a[1] - p[1]) / la] as const;
+    const uy = [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb] as const;
+    // Half the angle the way turns through here, and the curve that keeps within 1.8 px of the corner.
+    const half = (Math.PI - Math.acos(Math.max(-1, Math.min(1, ux[0] * uy[0] + ux[1] * uy[1])))) / 2;
+    if (half < 0.03) {
+      out.push(p);
+      continue;
+    }
+    const cut = Math.min(3.6 / Math.sin(half), la * 0.48, lb * 0.48);
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6;
+      const u = (1 - t) * (1 - t);
+      const v = t * t;
+      out.push([p[0] + ux[0] * cut * u + uy[0] * cut * v, p[1] + ux[1] * cut * u + uy[1] * cut * v]);
+    }
+  }
+  outlines.set(h, out);
+  return out;
+}
+
 function outline(ctx: CanvasRenderingContext2D, h: MgHole): void {
   ctx.beginPath();
-  for (let i = 0; i < h.poly.length; i += 2) (i === 0 ? ctx.moveTo : ctx.lineTo).call(ctx, px(h.poly[i]!), px(h.poly[i + 1]!));
+  for (const [x, y] of pierOutline(h)) ctx.lineTo(x, y);
   ctx.closePath();
 }
 const circle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void => {
@@ -238,9 +280,12 @@ function millTower(ctx: CanvasRenderingContext2D, m: NonNullable<MgHole["windmil
   ctx.restore();
 }
 
+/** A won round's windmills (the 2D finish sets it): their bulbs coming up (0 to 1), and the turn (radians) run on since. */
+export const pierWin = { lit: 0, turn: 0 };
 /** The windmill's sails on the sim's tick: cream lattice, red and navy cloth; their feet in the doorway are the sim's own. */
 export function drawPierWindmill(ctx: CanvasRenderingContext2D, m: NonNullable<MgHole["windmills"]>[number], tick: number): void {
-  const base = (mgMillAngle(m, tick) / ANG_FULL) * Math.PI * 2;
+  const { lit, turn } = pierWin;
+  const base = (mgMillAngle(m, tick) / ANG_FULL) * Math.PI * 2 + turn;
   const H = m.h ?? MG_MILL_H;
   const W = m.sw ?? 14;
   const LEN = Math.floor(H / Math.cos((MG_MILL_PHI / ANG_FULL) * Math.PI * 2)) + 1;
@@ -264,6 +309,13 @@ export function drawPierWindmill(ctx: CanvasRenderingContext2D, m: NonNullable<M
     ctx.lineWidth = 1.1;
     ctx.strokeRect(-W / 2, 13, W, LEN - 13);
     for (let t = 19; t < LEN; t += 7) line(ctx, -W / 2, t, W / 2, t);
+    for (let t = 16; lit > 0.01 && t < LEN; t += 11) {
+      const g = ctx.createRadialGradient(0, t, 0, 0, t, 9);
+      g.addColorStop(0, `rgba(255,214,120,${(0.75 * lit).toFixed(3)})`);
+      g.addColorStop(1, "rgba(255,190,90,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(-9, t - 9, 18, 18);
+    }
     ctx.fillStyle = "#FFE9B0";
     for (let t = 16; t < LEN; t += 11) {
       circle(ctx, 0, t, 1.5);
@@ -278,6 +330,7 @@ export function drawPierWindmill(ctx: CanvasRenderingContext2D, m: NonNullable<M
   circle(ctx, -1.6, -1.8, 2);
   ctx.fill();
   ctx.restore();
+  if (turn) return;
   for (const { seg: s } of mgSails(m, tick)) {
     ctx.save();
     ctx.lineCap = "round";

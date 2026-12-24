@@ -225,7 +225,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }
       // A touch on the hole ends its opening sweep, and is the start of the pull.
       if (v5 && st && MG_PRESENT.three) mg5SkipSweep(st);
-      if (v5 && st && !MG_PRESENT.three && mg5OnMapButton(x, y) && mg5PlanRect(st)?.mode === "button") {
+      if (v5 && st && !MG_PRESENT.three && !MG_PRESENT.mapEl && mg5OnMapButton(x, y) && mg5PlanRect(st)?.mode === "button") {
         setMap(true);
         return null;
       }

@@ -4,6 +4,8 @@
   --card-red: #8e2a1c; /* design-lint-ignore: game art (the scorecard) */
   --card-lean: 20px;
   position: relative;
+  /* The signed card stands a little under the play area's middle. */
+  top: 9px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   width: min(318px, calc(100vw - 72px));
