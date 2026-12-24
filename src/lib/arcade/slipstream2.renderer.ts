@@ -103,6 +103,22 @@ class Lens {
     g.closePath();
     return true;
   }
+  /** A thread through scene points, `r` metres thick and tapering as it goes: one shape, so see-through ink never doubles. */
+  thread(pts: readonly P3[], r: number, ink: string, least = 0.6): void {
+    const d = pts.map((p) => this.at(p)), b = this.see, g = this.ctx;
+    if (d.length < 2 || d.some((q) => q === null)) return this.line(pts, r, ink, least);
+    const q = d as Dot[];
+    if (q.every((p) => p.x < b.x0) || q.every((p) => p.x > b.x1) || q.every((p) => p.y < b.y0) || q.every((p) => p.y > b.y1)) return;
+    const edge = q.map((p, i) => {
+      const a = q[Math.max(0, i - 1)]!, c = q[Math.min(q.length - 1, i + 1)]!, dx = c.x - a.x, dy = c.y - a.y, h = Math.max(least, p.k * r) / 2 / Math.max(1e-6, Math.hypot(dx, dy));
+      return [p.x - dy * h, p.y + dx * h, p.x + dy * h, p.y - dx * h] as const;
+    });
+    g.fillStyle = ink;
+    g.beginPath();
+    edge.forEach((e, i) => (i ? g.lineTo(e[0], e[1]) : g.moveTo(e[0], e[1])));
+    for (let i = edge.length - 1; i >= 0; i--) g.lineTo(edge[i]![2], edge[i]![3]);
+    g.fill();
+  }
   /** A line through scene points, `r` metres thick (never under `least` px): stroked in runs of about one width. */
   line(pts: readonly P3[], r: number, ink: string, least = 0.6): void {
     const g = this.ctx;
@@ -560,9 +576,9 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
       const pts = Array.from({ length: 13 }, (_, q) => way(j, q)), ink = j % 3 ? "#7fe6f1" : "#e6fdff"; // design-lint-ignore: game art (the slipstream)
       if (coarse && j % 2) continue;
       ctx.globalAlpha = on ? 0.16 : 0.05;
-      L.line(pts, 0.07, ink, 1);
+      L.thread(pts, 0.07, ink, 1);
       ctx.globalAlpha = on ? 0.62 : 0.16;
-      L.line(pts.slice(0, 13 - (j % 4) * 2), 0.012, ink, 0.6);
+      L.thread(pts.slice(0, 13 - (j % 4) * 2), 0.012, ink, 0.6);
     }
     ctx.globalAlpha = 1;
   }

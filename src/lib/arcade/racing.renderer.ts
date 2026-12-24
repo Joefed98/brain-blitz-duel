@@ -1948,14 +1948,16 @@ function drawFlat6(ctx: Ctx2D, run: RacingState, fin: ReturnType<typeof racing6F
   const v = b ? { w: b.view.right - b.view.left, h: b.view.bottom - b.clipTop, ox: -b.view.left, oy: -b.clipTop } : { w: RACING_WORLD_W, h: RACING_WORLD_H, ox: 0, oy: 0 };
   const m = ctx.getTransform(), coarse = arcadeReducedEffects(), k = Math.hypot(m.a, m.b) * (coarse ? 0.7 : 1), still = racingFxStill();
   const pw = Math.round(v.w * k), ph = Math.round(v.h * k), key = `${pw}x${ph}|${v.ox}|${v.oy}|${SK.skin ?? ""}|${stickShown}`;
-  const c = flat6?.c ?? document.createElement("canvas");
-  if (c.width !== pw || c.height !== ph) {
+  // On the computer layout nothing lies beyond the world, so it is drawn where it shows: no second canvas to copy from.
+  const here = onPlay && largeScreen, c = flat6?.c ?? document.createElement("canvas");
+  if (!here && (c.width !== pw || c.height !== ph)) {
     c.width = pw;
     c.height = ph;
   }
-  if (flat6?.key !== key || flat6.state !== state || fin) {
-    const g = c.getContext("2d", { alpha: false });
+  if (here || flat6?.key !== key || flat6.state !== state || fin) {
+    const g = here ? (ctx as CanvasRenderingContext2D) : c.getContext("2d", { alpha: false });
     if (!g) return false;
+    const lay = (x: number, y: number): void => (here ? g.setTransform(m.a, m.b, m.c, m.d, m.e + x * m.a, m.f + y * m.d) : g.setTransform(k, 0, 0, k, x * k, y * k));
     const shake = racingKerbShake(state), lanes = state.lv ? state.lv.road : RACING_ROAD_X;
     const near = fin ? [] : nearestRacingGhosts(ghosts, state.s, state.x);
     const rivals: FlatRival[] = near.map((q) => {
@@ -1967,16 +1969,17 @@ function drawFlat6(ctx: Ctx2D, run: RacingState, fin: ReturnType<typeof racing6F
       const e = end6Rival(run, fin.how, fin.t, lanes);
       rivals.push({ s: state.s + e.gap / S_M, x: e.x, alpha: 1, paint: null });
     }
-    g.setTransform(k, 0, 0, k, shake.dx * k, shake.dy * k);
+    lay(shake.dx, shake.dy);
     const out = drawRacing6Flat(g, state, v, rivals, { over: !!fin, coarse, still, paint: racingCarPaint(SK) });
     if (!out) return false;
     drawParticles(g, out.carX, out.carY, racingDust(state, out.carW), "dust");
     drawParticles(g, out.carX, out.carY, racingSparks(state, out.carW), "spark");
-    g.setTransform(k, 0, 0, k, 0, 0);
+    lay(0, 0);
     // Its smoke, sparks and tail light are at the rear wheels, this far down the picture from its middle.
     if (fin) drawRacing6Finish(g, fin, v.w, v.h, out.horizon, out.carY + out.carW * 0.72, out.carW, out.carX);
     const tags = near.flatMap((q, n) => (out.tags[n] && out.tags[n].x > -90 ? [{ name: q.name, colour: q.colour, ...out.tags[n] }] : []));
     drawRacing6Hud(g, { width: v.w, height: v.h, ox: v.ox, oy: v.oy, k: 1 }, fin ? { ...run, steer: 0, pedal: 0 } : run, { kmh: racingKmh(state.v), tags, racing: !fin && stickShown, shade: fin?.shade ?? 0 });
+    if (here) return true;
     flat6 = { c, key, state, wide: !!b };
   }
   ctx.drawImage(c, -v.ox, -v.oy, v.w, v.h);

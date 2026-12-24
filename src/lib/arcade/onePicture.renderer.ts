@@ -7,12 +7,13 @@ interface Beyond { ctx: CanvasRenderingContext2D; m: DOMMatrix; clipTop: number 
 
 /**
  * Whether the box can be copied out of the margins' canvas: it is all on it, upright, and at least as sharp there as on
- * the world's own canvas. A weak phone's world canvas is lighter than its margins' (arcadeCanvasRatio): it draws both.
+ * the world's own canvas. A weak phone's world canvas is far lighter than its margins' (arcadeCanvasRatio): it draws both.
+ * A slow computer's is only a third lighter: one picture, made a third smaller as it is copied, is still the cheaper.
  */
 export function holdsWorld(b: Beyond | null, ctx: CanvasRenderingContext2D, w: number, h: number, size: { width: number; height: number }): b is Beyond {
   if (!b) return false;
   const c = b.ctx.canvas, m = b.m, k = (ctx.getTransform().a * size.width) / w;
-  return c.isConnected !== false && m.b === 0 && m.c === 0 && b.clipTop <= 0 && m.e >= -0.5 && m.f >= -0.5 && m.e + w * m.a <= c.width + 0.5 && m.f + h * m.d <= c.height + 0.5 && Math.abs(m.a / k - 1) < 0.02;
+  return c.isConnected !== false && m.b === 0 && m.c === 0 && b.clipTop <= 0 && m.e >= -0.5 && m.f >= -0.5 && m.e + w * m.a <= c.width + 0.5 && m.f + h * m.d <= c.height + 0.5 && m.a / k > 0.98 && m.a / k < 1.4;
 }
 
 /** The box, copied out of the margins' canvas on to the world's, pixel for pixel (its corner on a whole pixel) so nothing softens. */

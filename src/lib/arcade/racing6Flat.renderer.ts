@@ -78,8 +78,12 @@ const LOOK: readonly Look[] = [
 ];
 const FOGS = 28;
 const tones = new Map<string, string[]>();
+/** The last tones looked up for a colour, by the colour itself: a frame asks for the same few over and over. */
+const toneOf = new WeakMap<RGB, { place: number; k: number; t: string[] }>();
 /** A colour by how far into the haze it lies. */
 function tone(place: number, c: RGB, d: number, k = 1): string {
+  const L = LOOK[place]!, u = Math.max(0, Math.min(1, (d - L.near) / (L.far - L.near))), had = toneOf.get(c);
+  if (had && had.place === place && had.k === k) return had.t[Math.round(u * FOGS)]!;
   const key = `${place}|${c[0]},${c[1]},${c[2]}|${k}`;
   let t = tones.get(key);
   if (!t) {
@@ -88,7 +92,7 @@ function tone(place: number, c: RGB, d: number, k = 1): string {
     if (tones.size > 700) tones.clear();
     tones.set(key, t);
   }
-  const L = LOOK[place]!, u = Math.max(0, Math.min(1, (d - L.near) / (L.far - L.near)));
+  toneOf.set(c, { place, k, t });
   return t[Math.round(u * FOGS)]!;
 }
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -347,9 +351,21 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
   const CUT = RACING_FLAT[NAMES[place]!] as Record<string, FlatCut>, L = LOOK[place]!, W = v.w, H = v.h, cam = flat6Camera(state, W, H, o.over, o.still), m = cam.viewProj, eye = cam.pose.eye;
   const T = (c: RGB, d: number, k = 1) => tone(place, c, d, k);
   const clip = (p: readonly number[]): [number, number, number] => [m[0]! * p[0]! + m[4]! * p[1]! + m[8]! * p[2]! + m[12]!, m[1]! * p[0]! + m[5]! * p[1]! + m[9]! * p[2]! + m[13]!, m[3]! * p[0]! + m[7]! * p[1]! + m[11]! * p[2]! + m[15]!];
+  const nodes = new Map<number, Row>();
+  const nodeRow = (i: number): Row => {
+    let r = nodes.get(i);
+    if (!r) {
+      const a = clip(pointAt(path, i * RACING_SEG, 0)), b = clip(pointAt(path, i * RACING_SEG, U(1)));
+      nodes.set(i, (r = { i, c: a, n: [b[0] - a[0], b[1] - a[1], b[2] - a[2]] }));
+    }
+    return r;
+  };
+  /** Between two of the path's nodes a cross-section is the straight blend of theirs (pointAt), so only the nodes are worked out. */
   const rowAt = (i: number): Row => {
-    const a = clip(pointAt(path, i * RACING_SEG, 0)), b = clip(pointAt(path, i * RACING_SEG, U(1)));
-    return { i, c: a, n: [b[0] - a[0], b[1] - a[1], b[2] - a[2]] };
+    const f = Math.floor(i), a = nodeRow(f), t = i - f;
+    if (t === 0) return a;
+    const b = nodeRow(f + 1), { c, n } = a, C = b.c, N = b.n;
+    return { i, c: [c[0] + (C[0] - c[0]) * t, c[1] + (C[1] - c[1]) * t, c[2] + (C[2] - c[2]) * t], n: [n[0] + (N[0] - n[0]) * t, n[1] + (N[1] - n[1]) * t, n[2] + (N[2] - n[2]) * t] };
   };
   const NEAR = 0.7;
   /** A point of a row on the screen; its third part is how far off it is (below NEAR: behind the lens). */
@@ -470,15 +486,28 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
   };
   const zone = (i: number): 0 | 1 | 2 => (lane ? lane.zone(Math.floor(i)) : 0);
 
-  /* The ground and the road, far to near. */
+  /*
+   * The ground and the road, far to near. Where the ground only comes nearer down the picture no piece hides another, so a
+   * run of pieces is laid layer by layer, one fill for all that share an ink; a crest starts a new run.
+   */
+  const layers: [Row, Row, number, number, number, number, string][][] = [[], [], [], [], []];
+  const put = (n: number, ...q: [Row, Row, number, number, number, number, string]): void => void layers[n]!.push(q);
+  const laid = (): void => {
+    for (const l of layers) {
+      for (const [a, b, x0, x1, X0, X1, ink] of l) quad(a, b, x0, x1, X0, X1, ink, 0, 0, true);
+      flush();
+      l.length = 0;
+    }
+  };
   for (let k = rows.length - 2; k >= 0; k--) {
     const a = rows[k]!, far = rows[k + 1]!, d = a.c[2], i = Math.floor(a.i), seg = lapSeg(i);
     if (far.c[2] < 0.25) continue;
+    if (a.c[2] < NEAR || at(a, 0)[1] <= at(far, 0)[1] + 0.05) laid();
     // Each piece reaches a hair past its far edge, under the one behind.
     const b: Row = { ...far, c: [far.c[0], far.c[1] + 0.0016 * far.c[2], far.c[2]] };
     const band = Math.floor(i / (place === 1 ? 5 : 6)) & 1, G = T(L.out[band]!, d), cap = Math.min(150, 26 + d * 1.6);
     const far0 = (i2: number, side: 1 | -1) => side * Math.max(wall, Math.min(cap, reachOf(course, i2, side)));
-    quad(a, b, far0(i, -1), far0(i, 1), far0(Math.floor(b.i), -1), far0(Math.floor(b.i), 1), G);
+    put(0, a, b, far0(i, -1), far0(i, 1), far0(Math.floor(b.i), -1), far0(Math.floor(b.i), 1), G);
     const cn = course.corner[seg]!, z = zone(i);
     if (cn === 1 || cn === -1) {
       const side = -cn as 1 | -1;
@@ -488,13 +517,14 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
           while (e < 6 && course.corner[lapSeg(n - e - 1)] === cn && course.corner[lapSeg(n + e + 1)] === cn) e++;
           return side * lerp(wall, kerb, smooth(0, 5, e));
         };
-        quad(a, b, wide(i), side * wall, wide(Math.floor(b.i)), side * wall, T(L.gravel, d));
+        put(1, a, b, wide(i), side * wall, wide(Math.floor(b.i)), side * wall, T(L.gravel, d));
       }
     }
-    if (lane && z) quad(a, b, lane.side * lane.a, lane.side * lane.c, lane.side * lane.a, lane.side * lane.c, T(L.lane, d));
-    quad(a, b, -kerb, kerb, -kerb, kerb, T(L.apron, d));
-    quad(a, b, -road, road, -road, road, T(L.road, d));
+    if (lane && z) put(2, a, b, lane.side * lane.a, lane.side * lane.c, lane.side * lane.a, lane.side * lane.c, T(L.lane, d));
+    put(3, a, b, -kerb, kerb, -kerb, kerb, T(L.apron, d));
+    put(4, a, b, -road, road, -road, road, T(L.road, d));
   }
+  laid();
   /* The road's grain, the grass's clumps and the other road's joints: flat shapes on the ground, a few fills in all. */
   const base = g.getTransform(), grainFrom = rows[Math.min(1, rows.length - 1)]!.i;
   const flatTo = (p: Path2D, i0: number, i1: number, x0: number, x1: number, y0: number, y1: number) => {

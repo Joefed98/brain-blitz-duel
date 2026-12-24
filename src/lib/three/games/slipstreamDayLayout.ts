@@ -19,15 +19,26 @@ export const DAY_LINES = [0.2, 0.9, 2.4] as const;
 export const DAY_BELL = { s: 22, d: -2.9 } as const;
 export const DAY_JUDGE = { s: 25, d: -2.4 } as const;
 
-/** A point `u` metres up the boards at `s`, `h` metres off them (square to the banking). */
+interface Station { o: P3; flat: ReturnType<typeof ss3dFrame>; bank: ReturnType<typeof ss3dFrame> }
+const stations = new Map<number, Station>();
+/** The track's inner edge at `s` and its two frames, kept: a frame of the race asks for the same few hundred over and over. */
+function station(s: number): Station {
+  let q = stations.get(s);
+  if (!q) {
+    if (stations.size > 4000) stations.clear();
+    stations.set(s, (q = { o: ss3dP(s, 0), flat: ss3dFrame(s, 0), bank: ss3dFrame(s, 1) }));
+  }
+  return q;
+}
+/** A point `u` metres up the boards at `s`, `h` metres off them (square to the banking): ss3dP, which is straight up the boards. */
 export function dayOn(s: number, u: number, h = 0): P3 {
-  const p = ss3dP(s, u), n = ss3dFrame(s, u).normal;
-  return [p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h];
+  const q = station(s), { across: a, normal: n } = u > 0 ? q.bank : q.flat, o = q.o;
+  return [o[0] + a[0] * u + n[0] * h, o[1] + a[1] * u + n[1] * h, o[2] + a[2] * u + n[2] * h];
 }
 /** A point level with the ground: `d` metres outside the track's inner edge, `y` up. */
 export function dayFlat(s: number, d: number, y = 0): P3 {
-  const p = ss3dP(s, 0), o = ss3dFrame(s, 0).out;
-  return [p[0] + o[0] * d, y, p[2] + o[2] * d];
+  const q = station(s), o = q.flat.out;
+  return [q.o[0] + o[0] * d, y, q.o[2] + o[2] * d];
 }
 
 /** The hall: rows of seats, and its ribs: this far outside the track, springing from `spring` up and meeting at `ridge` (m). */
