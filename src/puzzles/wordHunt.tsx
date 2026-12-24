@@ -36,7 +36,7 @@ function IntroExample() {
       <p className="text-sm text-muted-foreground">
         Drag through touching letters to make words. Four letters or more.
       </p>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 pr-3">
         <WordHuntBoard grid={EXAMPLE_GRID} path={EXAMPLE_PATH} size={150} golden={EXAMPLE_GOLDEN} values lit={new Set(EXAMPLE_PATH)} />
         <ul className="flex flex-col gap-1">
           {EXAMPLE_FOUND.map((entry) => (
