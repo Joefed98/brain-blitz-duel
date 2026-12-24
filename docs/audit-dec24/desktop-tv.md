@@ -1,0 +1,215 @@
+# Joulz on a computer and on the TV view, 24 Dec 2026
+
+Looked at `claude/gameplay-batch-dec22` at `8a7ade251`. **Nothing here was seen on a real TV or a real computer screen.** It was all headless
+Chromium in a cloud container, on the repo's own harness (the real screens with made-up players and no network). 3D games are drawn in software
+there, at 0.7 of the size, so they look softer in these pictures than on a real graphics card. Speed and smoothness were not judged.
+
+**What was opened**
+
+- Home and every tab, 33 screens, at 1280×720, 1440×900 and 1920×1080.
+- A room of 2 and a room of 16 through a whole match (lobby, prepare, title, intro, round, reveal, result, standings, held scores, winner, podium), all three sizes.
+- All 108 active games as a live room round, all three sizes, with a mouse layout. No page errors.
+- The keyboard: the first half of the games had every key pressed once in a live round when this was written; the second half was still running.
+- The TV: every moment of a match with 2, 6 and 16 players at three sizes; all 108 intros; all 108 "winner's replay" panels; a dropped connection.
+
+## Needs Joe first: Apex is broken on phones too
+
+![Apex on a phone](desktop-tv/00b-apex-phone.jpg)
+
+On a 390×844 phone the car and the road are off the right edge. This branch may not change how a game looks on a phone, so **only the
+computer is fixed here; the phone needs a yes.** `main` has the same code, so the live site may well show it; that was not tested.
+
+The cause is one shared line. `bleedThree` in `src/components/puzzles/ArcadeCanvasStage.tsx` clears the 3D canvas's width, and Apex's canvas (the
+kind that fills the play area) then falls back to a 2:1 shape: measured 1584 px wide on a 390 px phone. Crazy Golf, Home Run and Curl
+Champ put their width back themselves; Apex does not. The phone fix is to leave a filling canvas's `left` and `width` alone there. No sim, rule or score is involved.
+
+## Findings, most serious first
+
+### 1. Apex on a computer: the race is drawn far to the right
+
+![Apex](desktop-tv/00-apex-off-centre.jpg)
+
+All three sizes. The car is nearly under the room panel and half the track is hidden. Same cause as above (1800 px wide where the play area is 984). **Fix here**, for the computer.
+
+### 2. TV: the winner's board is a thumbnail, a bar, or nothing
+
+![The panel on the TV](desktop-tv/01b-tv-winners-board-close.jpg)
+
+After a puzzle round the board is drawn at phone size in a large empty panel, with text of 10 to 13 px where a TV needs 28. It also shows "Skip" and "Watch",
+which nobody at a TV can press, and "No replay for this game yet". Minefield, Cue Ball, Outpost, The Reactor, Rally, Moon Climb and Grappler shrank to one slim
+line once the replay ended. Swerve drew nothing under its heading and Flightpath a black picture (both from old stored test runs, so a new run may be fine). **Fix here.**
+
+### 3. TV: a lost connection is never mentioned
+
+![A TV that lost its connection](desktop-tv/02-tv-lost.jpg)
+
+After 45 seconds without an answer the TV still says LIVE, with the clock at 0:00 and players "Playing". **Fix here**: say so once several requests in a row fail.
+
+### 4. TV: many intros show the game's old look
+
+![Cue Ball](desktop-tv/03-tv-intro-old-looks.jpg)
+![Colour Flood](desktop-tv/03b-tv-intro-old-looks.jpg)
+
+The TV shows a small example picture instead of the demo the phones play. Old or plainly different from the game today: Counterweight, Top Bins, Topsy-Turvy,
+Lightbender, Crazy Golf, Cue Ball, Curl Champ, Home Run, Coral Pop, Colour Flood, Mosaic, Slider, Forage, Apex, Gemstone, Lamplighter, Hundred Metres, Touchdown and
+Landing Lights. The picture is also small in its box, and 99 of the 108 intros have text under 28 px in it. **Fix here**: play the phones' demo, large, and scale the example up where a game
+has no current demo. A game with no demo keeps its old example until new art is signed off.
+
+### 5. Mahjong Solitaire: the top row of tiles is cut in half
+
+![Mahjong](desktop-tv/05-mahjong-top-row.jpg)
+
+All three sizes; phones are fine. A strip cut off the top of the old table (39 units) now cuts into the new one, which starts at 12.6. **Fix here.** `hud-bands-check` passes because it measures the old table (see "Check lines").
+
+### 6. The room panel shows totals without the last round
+
+![Podium and panel](desktop-tv/04-panel-final-totals.jpg)
+
+Once a match is over the podium says 525 to 486 and the panel beside it 351 to 325. If the last round changed the lead, the panel has the wrong player on top. 2 and 16 players. **Fix here.**
+
+### 7. Nucleus at 1920×1080: the dial is squashed
+
+![Nucleus](desktop-tv/06-nucleus-dial.jpg)
+
+The dial is an oval and its letters overlap. **Fix here.**
+
+### 8. Compete at 1280×720: the ratings run into each other
+
+![Compete](desktop-tv/08-compete-rating.jpg)
+
+**Fix here.**
+
+### 9. The room panel in a live round
+
+![Code and name](desktop-tv/07-room-code-covered.jpg)
+![Players at 1280×720](desktop-tv/09-panel-720.jpg)
+
+- "Hide panels" covers the room code, in every game.
+- The opponent's name is cut with "…" in every puzzle.
+- At 1280×720 the player list has room for half a row, so the opponent can't be seen.
+- A long name beside "finished ✓" loses its top line.
+
+**Fix here.**
+
+### 10. Keys that work but are not shown, and buttons with no key
+
+![Crowns and Blueprint](desktop-tv/12-no-keys-shown.jpg)
+
+- No keys shown at all: Blueprint, Untangle.
+- Undo and Reset take Z and R but never say so: Crowns, Loopline, Island Link, Turntable.
+- No Undo or Reset key existed: Mosaic, Shikaku, Lamplighter.
+- Undo's Z missing on Hanoi; Heave, Skid and Topsy-Turvy show neither.
+- Tessellate listed Z though its Undo is gone.
+- Exact, Round Trip (Undo), Codebreaker (Clear) and Trio show no key on those buttons.
+- In a room the full key list is behind the closed "Controls · Keyboard" tab.
+
+A mouse player loses no move by this, but they reach for the pointer where a thumb is already on the button. **Fix here**, except Exact, where a check line would have to change (below).
+
+### 11. Leaderboards: the podium blocks stand left of their cards
+
+![Leaderboards](desktop-tv/10-leaderboard-podium.jpg)
+
+**Fix here.** The emblem also runs behind the end of a long name on these cards; that is the card's own design, so it is only noted.
+
+### 12. Side menu at 1280×720: Settings is below the edge
+
+![Side menu](desktop-tv/13-rail-720.jpg)
+
+**Fix here.**
+
+### 13. True Colours: the finish darkens a box, not the table
+
+![True Colours](desktop-tv/17-true-colours.jpg)
+
+At 1440×900 and 1920×1080 the finish's shade stops short of the sides with hard edges. **Fix here if it can be done for the computer alone.**
+
+### 14. Hanoi's Undo is the wrong button, on phones too
+
+![Hanoi](desktop-tv/11-hanoi-undo.jpg)
+
+It is small, blue and off its place because the hidden word "free" stops it being recognised as an Undo. The look is the phone's as well, so it is **left for Joe**.
+
+### 15. Plain black sides beside the world
+
+![Black sides](desktop-tv/14-black-sides.jpg)
+
+Swerve, Swish, Flightpath, Top Bins, Ringer, The Reactor, Bonk and Night Shift. New scenery is new art, which needs a signed mockup. **Left for Joe.**
+
+### 16. Scenery that stops in a hard line
+
+![Hard sides](desktop-tv/18-hard-sides.jpg)
+
+Slipstream, Counterweight and Vertigo, and more mildly Exact and Meteor. **Left for Joe** (same reason).
+
+### 17. The intro on a computer is a phone picture in a wide black box
+
+![Intro](desktop-tv/15-intro-box.jpg)
+
+Every tall game. A new layout, so it needs a mockup. **Left for Joe.**
+
+### 18. Some boards don't grow at 1920×1080
+
+![Small boards](desktop-tv/16-small-boards.jpg)
+
+Pipeline, Forage, Swapword, Slider and Strikeout keep about the size they have at 1440×900. They are easy to read and to hit. **Left for Joe.**
+
+### 19. TV: a line meant for the player's own phone
+
+![Winner card](desktop-tv/19-tv-guest-line.jpg)
+
+A guest who wins is told "Save your progress to make a card" on the TV. **Fix here.**
+
+### 20. Tournaments at 1280×720: the fourth card runs past the column
+
+![Tournaments](desktop-tv/20-schedule-1280.jpg)
+
+The row scrolls sideways, so nothing is lost. Noted only.
+
+### Smaller, no fix planned
+
+- Key labels on buttons are 10 px, the app's own minimum.
+- Settings and You say "on this phone" on a computer, and Settings shows Haptics there.
+- On the TV another player's board can say "Your solution" or "Your race": the words are part of the game's result screen, shared with phones.
+- The Puck Rush text says "thumb".
+
+## Mouse against thumb
+
+- No control was found that only works by touch.
+- `desktop-fairness-check` reports different input for Free Cell between a phone and a computer, and for Cue Ball between two computer sizes. That run was made while the
+  machine was very busy, so it is being repeated on its own before anything is concluded.
+
+## Checks on the batch as it stood, before any change
+
+| Check | Result |
+| --- | --- |
+| tv-check | pass, 193 |
+| tv-connect-check | pass |
+| rooms-tv-fixes-check | pass, 50 |
+| desktop-buttons-check | **fail**, 1 of 258: no line for Blueprint, Hundred Metres, Untangle, Vertigo |
+| desktop-layout-check, part 1 of 3 | **fail**, 10: all Cue Ball |
+| desktop-layout-check, part 2 of 3 | **fail**, 2: Tilt and Downhill canvas width |
+| desktop-layout-check, part 3 of 3 | **fail**, 12: Cue Ball; canvas width of Bomb Defusal, Top Bins, Touchdown, Slipstream |
+| desktop-fairness-check | **fail**, 8: Cue Ball (6), Free Cell (1), `vertigoSteer.ts` (1) |
+
+## Check lines that would need changing (none has been changed)
+
+1. **Cue Ball stands upright on a computer on purpose since its 3D table** (`PhoneShell.tsx`, `upright`), but two checks still want it turned.
+   - `scripts/desktop-layout-check.ts`, in `judgeGame`
+     - before: `const want = DESKTOP_MODES[type].mode;`
+     - after: `const want = type === "pool" ? "tall" : DESKTOP_MODES[type].mode;`
+   - `scripts/desktop-fairness-check.ts`, in `GAMES`
+     - before: `{ type: "pool", mode: "rotate" },`
+     - after: `{ type: "pool", mode: "tall" },`
+2. **3D canvases are drawn at 0.7 without a graphics card.** The check allows it for three canvases only.
+   - `scripts/desktop-layout-check.ts`
+     - before: `if (c.matches("canvas.sc-canvas, canvas.rg-3d, canvas.bt-3d")) {`
+     - after: `if (c.matches("canvas.sc-canvas, canvas.rg-3d, canvas.bt-3d, canvas[data-three-view]")) {`
+   - This covers Cue Ball, Tilt, Downhill, Top Bins and Slipstream. Bomb Defusal (603 for 402) and Touchdown (41 for 62) are a different ratio and are not explained yet.
+3. **Island Link and Loopline do take Z and R.**
+   - `scripts/desktop-buttons-check.tsx`, line 118
+     - before: `check(hintFor("bridges", "Undo", "actions", 0) === null && hintFor("fences", "Reset", "actions", 1) === null, "buttons with no key get no hint (Island Link, Loopline)");`
+     - after: `check(hintFor("bridges", "Undo", "actions", 0) === "Z" && hintFor("fences", "Reset", "actions", 1) === "R", "Island Link and Loopline show the Z and R they take");`
+4. **`hud-bands-check` measures the old Mahjong table.**
+   - `scripts/hud-bands-lib.ts`, case `"mahjong"`
+     - before: `world: () => ({ width: g.MAHJONG_WORLD_W, height: g.MAHJONG_WORLD_H })`
+     - after: the signed table's size (`SIGNED_W` × `SIGNED_H`, 390 × 792). The new table is also one full-width layer, which the check takes for a backdrop, so it needs a rule for that too.
