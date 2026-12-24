@@ -40,5 +40,4 @@ An item struck through was fixed on 24 December and its sheet now matches. Each 
 
 ## Every finish
 
-1. **The header clock reads a red 0** at the end of a win or a crash. The pictures keep the game's icon there and
-   show the 0 only when time ran out. *For Joe: the shared header draws it, for every game.*
+1. ~~The header clock read a red 0 at the end of every round.~~ It holds the time left when play ended (the game's icon until the last ten seconds), and shows 0 only when time ran out, as signed.

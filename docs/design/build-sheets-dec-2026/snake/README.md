@@ -9,9 +9,9 @@ Made by `bun scripts/shots/signed-compare.ts snake`. Every difference, however s
 | [box-loss-tail.jpg](box-loss-tail.jpg) | As the win. | As at 375x667. |
 | [box-win.jpg](box-win.jpg) | The score is Archivo italic; the picture has a serif. Names stand 3 px higher, clear of the figures. | As at 375x667. |
 | [finish-loss-clock.jpg](finish-loss-clock.jpg) | Pixel art as the win. The bubbles open on the stars still on the board, not at the clip's five places. | As at 375x667. |
-| [finish-loss-rock.jpg](finish-loss-rock.jpg) | Pixel art as the win. The trail keeps its colours as signed. The cracks spread from the rock really hit, so some run off the right edge here. The header clock reads a red 0 (the shared header's); the picture keeps the game's icon. | As at 375x667. |
-| [finish-loss-tail.jpg](finish-loss-tail.jpg) | Pixel art as the win. The spark is where the tail was really hit. The header clock reads a red 0 (the shared header's); the picture keeps the game's icon. | As at 375x667. |
-| [finish-win.jpg](finish-win.jpg) | Rocks, wormholes and stars are the signed look's pixel ones; the clip has smooth ones. The loop and rings are the run's own, near the top here. The header clock reads a red 0 (the shared header's); the picture keeps the game's icon. | As at 375x667. |
+| [finish-loss-rock.jpg](finish-loss-rock.jpg) | Pixel art as the win. The trail keeps its colours as signed. The cracks spread from the rock really hit, so some run off the right edge here. | As at 375x667. |
+| [finish-loss-tail.jpg](finish-loss-tail.jpg) | Pixel art as the win. The spark is where the tail was really hit. | As at 375x667. |
+| [finish-win.jpg](finish-win.jpg) | Rocks, wormholes and stars are the signed look's pixel ones; the clip has smooth ones. The loop and rings are the run's own, near the top here. | As at 375x667. |
 | [look-easy.jpg](look-easy.jpg) | The signed moment, a loop just closed. A bead is 21 px across (signed 16), the head 24 px. Wormholes 24 px (signed 31). Groups of stars stand closer. | As at 375x667. |
 | [look-expert.jpg](look-expert.jpg) | As Easy. Expert deals no shield, so none shows top left. Its third wormhole pair is orange. | As at 375x667. |
 
