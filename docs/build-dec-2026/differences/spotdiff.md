@@ -13,10 +13,12 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 **Left, for Codex:** 17 of the 36 changes need repainting: 6 leave an outline or specks behind, 1 wipes a neighbour's glow and
 10 look pasted on. Listed in `docs/build-dec-2026/assets-needed/attention.md`, "Back to Codex". The game plays with them meanwhile.
 
-**Left, for Joe:** **"Next picture" stays**, in gold on the line over the pictures, on the first picture only. The pictures don't
-show it, but the game lets a stuck player move on early (its help says so), and taking it away would change play.
-
 **Left, each by a rule already settled:**
+- **"Next picture" stays** (Joe, 24 Dec), because a round has two scenes. It is the signed bottom button (`PlayButton`), its own
+  width, in a strip under the pictures, so it covers nothing that can be tapped. Only the first picture has it: each
+  panel is 33 px shorter there, only sky and foreground cropped, and no change goes out of view at any phone size from
+  320 × 568 up. On the shortest screens (375 × 553, a 375 × 667 phone in Safari with its bars) the panels narrow from 371 to
+  318 px instead. The second picture keeps the signed layout. An old round's Done stands in the same place.
 - **The scenes keep the game's own layout.** The signed harbour has its lighthouse, boat and lantern in other places; the
   changes' places are stored rules, so the painting follows them.
 - **The finishes play over any of the three scenes.** The market's light rises from its front lantern and the camp's from the
@@ -29,5 +31,5 @@ show it, but the game lets a stuck player move on early (its help says so), and 
 - **The box's part names are the stored ones** (Joe, 24 Dec).
 
 Removed, as the pictures ask: the "Misses" and "Found" chips and the bottom row, the "Picture 1/2" goal line, the panels'
-rounded corners and dark edges, the old win flash. No band under the count or the dots. Old rounds with a hidden bonus or a
-Done button keep both on the same line; rounds from before the scenes keep their old board.
+rounded corners and dark edges, the old win flash. No band under the count or the dots. Old rounds with a hidden bonus keep
+it on the same line; rounds from before the scenes keep their old board.

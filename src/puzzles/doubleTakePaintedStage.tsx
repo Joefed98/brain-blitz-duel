@@ -6,6 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useGoalProgress, useGoalText } from "@/components/duel/GameFrame";
+import { PlayActions, PlayButton } from "@/components/frame/Placement";
 import { attnSound } from "@/components/puzzles/attention/attentionFx";
 import { LooksStage, type StageBox } from "@/components/puzzles/attention/LooksStage";
 import { looksEndMoving, looksEndSeconds, useLooksEnd } from "@/components/puzzles/attention/looksEnd";
@@ -43,6 +44,8 @@ const GAP = 6;
 /** The line over the pictures, and the seam between them (CSS px). */
 const TOP = 28;
 const SEAM = 8;
+/** The strip under the pictures while a button stands there: 8 px, the 44 px button, 14 px clear of the screen's foot. */
+const FOOT = 66;
 /** The missed ring's red on the reveal (canvas art; the tokens' red). */
 const RED = "#FF4D5E";
 const POP_MS = 260;
@@ -438,9 +441,12 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
 
   const title = PAINT_SCENES[info.pic.scene].title;
   const board = (box: StageBox) => {
-    const fit = panelFit(box.w, Math.max(200, box.h - TOP - SEAM + GAP));
+    // On to the second picture early; old rounds end the second with Done. A new round's second picture has no button.
+    const button = !lastScene || !autoAdvance;
+    const taken = TOP + SEAM + (button ? FOOT : 0);
+    const fit = panelFit(box.w, Math.max(200, box.h - taken + GAP));
     fitRef.current = fit;
-    const spare = Math.max(0, box.h - TOP - SEAM - fit.h * 2);
+    const spare = Math.max(0, box.h - taken - fit.h * 2);
     return (
       <div ref={boardRef} key={scene} data-dt-paint-board="" data-dt-scene={info.pic.scene} className="dt-look" style={{ width: fit.w, paddingTop: spare / 2 }}>
         <div className="dt-top" data-dt-paint-controls="" style={{ height: TOP }}>
@@ -450,15 +456,6 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
           <b className="looks-count" aria-hidden="true" data-dt-found={foundDiffs.length}>
             {foundDiffs.length} / {total}
           </b>
-          {!lastScene ? (
-            <button type="button" onClick={skip} disabled={locked || !!end} className="dt-next">
-              <span>Next picture</span>
-            </button>
-          ) : autoAdvance ? null : (
-            <button type="button" onClick={done} disabled={locked || !sceneFinished} data-dt-done="" className="dt-next">
-              <span>Done</span>
-            </button>
-          )}
           {info.hidden ? (
             <span className="dt-bonus" data-dt-hidden={hiddenFound ? "found" : "open"}>
               {hiddenFound ? "Bonus found" : "Hidden bonus"}
@@ -475,6 +472,21 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
         <ScenePanel scene={info.pic.scene} changes={[]} mirrored={false} fit={fit} kind={kind} over={over![0]} onTap={tap(0, fit)} label={`${title}, the first picture`} />
         <div style={{ height: SEAM }} />
         <ScenePanel scene={info.pic.scene} changes={info.pic.changes} mirrored={mirrored} fit={fit} kind={kind} over={over![1]} onTap={tap(1, fit)} label={`${title}, the picture with the differences${mirrored ? ", mirrored" : ""}`} />
+        {button ? (
+          <div className="dt-foot" style={{ height: FOOT }}>
+            <PlayActions>
+              {lastScene ? (
+                <PlayButton tone="violet" onClick={done} disabled={locked || !sceneFinished} data-dt-done="">
+                  Done
+                </PlayButton>
+              ) : (
+                <PlayButton tone="violet" onClick={skip} disabled={locked || !!end}>
+                  Next picture
+                </PlayButton>
+              )}
+            </PlayActions>
+          </div>
+        ) : null}
       </div>
     );
   };

@@ -59,46 +59,13 @@
   background: radial-gradient(circle, #ffe9ea 0 1.8px, #ff4d60 2.4px);
   box-shadow: 0 0 9px 3px rgb(255 50 84 / 0.6);
 }
-/* On to the second picture early: words on the background, their tap area reaching down over the sky. */
-[data-puzzle-surface] .dt-top button.dt-next[class],
-.dt-top button.dt-next {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  top: 0;
-  transform: translateX(-50%);
-  height: 44px;
+/* The bottom button's strip, on the stage's own plum. */
+.dt-foot {
+  padding-top: 8px;
+}
+/* The signed 44 px at every size (a tall phone's dock would grow it into the strip's clear foot). */
+[data-puzzle-play] .dt-stage .dt-foot .play-button.play-button {
   min-height: 44px;
-  min-width: 44px;
-  padding: 0 14px;
-  display: flex;
-  align-items: flex-start;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.dt-next > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  color: #ffd873;
-  font: 700 13px/1 var(--jz-font);
-  white-space: nowrap;
-}
-.dt-next > span::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 2px 2px 0 0;
-  transform: rotate(45deg);
-}
-.dt-next[data-dt-done] > span::after {
-  display: none;
-}
-.dt-next:disabled {
-  opacity: 0.35;
 }
 .dt-bonus {
   margin-left: 14px;
