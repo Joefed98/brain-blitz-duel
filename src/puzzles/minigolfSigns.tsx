@@ -16,6 +16,9 @@ const BULBS: readonly (readonly [number, number])[] = [
   [65.2, 15.7], [73.7, 18.7], [75.2, 27.3], [75.2, 36.3], [75, 45.2], [67.7, 49.4], [58.4, 49.4], [49, 49.4], [39.7, 49.4], [30.3, 49.4], [21, 49.4],
 ];
 
+/** How far a lit sign's glow reaches (px): its own box holds the glow, taking no more room and no more touches than the sign. */
+const GLOW = 20;
+
 function Sign({ word, on }: { word: string; on: boolean }) {
   const id = useId();
   const face = on ? ["#fff3cf", "#ffd777", "#f3ab3c"] : ["#2b3a78", "#18234f", "#0e1637"];
@@ -25,7 +28,7 @@ function Sign({ word, on }: { word: string; on: boolean }) {
       height={MG5_SIGN_CSS.h}
       viewBox="0 0 80 54"
       aria-hidden="true"
-      style={{ display: "block", overflow: "visible", filter: `drop-shadow(0 3px 4px rgb(6 8 20 / .5))${on ? " drop-shadow(0 0 9px rgb(255 190 90 / .6))" : ""}` }}
+      style={{ display: "block", overflow: "visible", boxSizing: "content-box", maxWidth: "none", padding: GLOW, margin: -GLOW, pointerEvents: "none", filter: `drop-shadow(0 3px 4px rgb(6 8 20 / .5))${on ? " drop-shadow(0 0 9px rgb(255 190 90 / .6))" : ""}` }}
     >
       <defs>
         <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
