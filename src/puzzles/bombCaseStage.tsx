@@ -235,9 +235,10 @@ export function CaseReveal({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Its layout width: the results page shrinks a tall picture to fit, and the shrunken width would size it anew, for ever.
     const read = () =>
       setWidth((w) => {
-        const next = Math.max(260, Math.min(420, Math.floor(el.getBoundingClientRect().width)));
+        const next = Math.max(260, Math.min(420, el.clientWidth));
         return Math.abs(next - w) < 1 ? w : next;
       });
     read();
