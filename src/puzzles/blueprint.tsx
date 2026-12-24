@@ -53,6 +53,7 @@ import { BP_MARGIN, BP_PLATE, BP_PLINTH, bpIso, type BlueprintBoardView } from "
 import { markWebglFailed } from "@/lib/three/gate";
 import { blueprintLayout, blueprintPick, blueprintSpec, bpCardX, drawBlueprintBuild, drawBlueprintSheet, type BpBuildState, type BpLayout } from "./blueprintScene";
 import { BLUEPRINT_FINISH_MS, BlueBoard, blueLayout } from "@/components/puzzles/pattern/looks/blueprintLook";
+import { blueprintLine } from "@/components/puzzles/pattern/looks/boxLines";
 import { BlueprintBox } from "@/components/puzzles/pattern/looks/blueprintBox";
 import { PlayCount } from "@/components/frame/Placement";
 import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
@@ -972,7 +973,7 @@ export const blueprintPuzzle: PuzzleDefinition = {
   Stage: BlueprintStage,
   Reveal: BlueprintReveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: BLUEPRINT_FINISH_MS, outcome: clockOutcome, Box: BlueprintBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: BLUEPRINT_FINISH_MS, outcome: clockOutcome, Box: BlueprintBox, line: blueprintLine }),
 };
 
 /** The definition's parts with its help words (blueprintText.ts), as the first half's checks read them. */

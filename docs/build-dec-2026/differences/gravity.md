@@ -23,8 +23,8 @@ signed finish and box are drawn at 390×844 only; both sides are Expert.
 10. None seen. The empty cup is the deal's own colour; the signed one is white.
 
 ## Box
-11. **Win:** "Finish 150 / Par 20 / Speed 30 / Solved in 13.8 s", signed "All boards clear / Speed / Tilt efficiency / 24 marbles
-    home". The names and line are the stored ones.
+11. **Win:** "Finish 150 / Par 20 / Speed 30", signed "All boards clear / Speed / Tilt efficiency". The names are the stored
+    ones. The result line is the signed one ("24 marbles home").
 12. **Loss:** "Progress 124 / Time 120 s of 120 / 23 of 24 balls home", signed "23 marbles home 115 / Early placements 5 / White
     still loose". Early placements, and which marble is loose, are not stored.
 13. **Wood grain** is drawn in code and a little plainer.

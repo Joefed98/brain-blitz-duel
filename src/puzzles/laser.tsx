@@ -71,6 +71,7 @@ import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
 import { PlayCount } from "@/components/frame/Placement";
 import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
 import { LIGHT_FINISH_MS, LightFit, LightTool } from "@/components/puzzles/pattern/looks/lightLook";
+import { lightLine } from "@/components/puzzles/pattern/looks/boxLines";
 import { LightBox } from "@/components/puzzles/pattern/looks/lightBox";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { LaserFinishLayer, LaserFinishTiles, laserBeamPoints, laserFinishMs, useLaserFinishFx, type LaserFinish } from "@/components/puzzles/pattern/laserFinish";
@@ -1432,5 +1433,5 @@ export const laserPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: LIGHT_FINISH_MS, outcome: clockOutcome, Box: LightBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: LIGHT_FINISH_MS, outcome: clockOutcome, Box: LightBox, line: lightLine }),
 };

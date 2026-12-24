@@ -20,7 +20,7 @@ finish and box are drawn at 390×844 only, on a Normal deal.
 7. **Cells are cyan on Easy** (live shadows), green in the signed Normal deal (checked shadows).
 
 ## Box
-8. **Win:** "Finish 150 / Par 20 / Speed 30 / Solved in 2.7 s", signed "Three views matched / Speed / Minimum cubes / 9 cubes
-   cast all 3 shadows". The names and line are the stored ones.
+8. **Win:** "Finish 150 / Par 20 / Speed 30", signed "Three views matched / Speed / Minimum cubes". The names are
+   the stored ones. The result line is the signed one ("4 cubes cast all 3 shadows").
 9. **Loss:** "Progress 111 / Time 90 s of 90 / 1 of 3 shadows", signed a figure for each shadow and "One stack missing". A
    figure for each shadow is not stored. With two parts the box is 33 px shorter.

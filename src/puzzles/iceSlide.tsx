@@ -46,6 +46,7 @@ import { gameFx } from "@/lib/fx/kit";
 import { PlayCount } from "@/components/frame/Placement";
 import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
 import { SKID_FINISH_MS, SkidBoard, SkidFit } from "@/components/puzzles/pattern/looks/skidLook";
+import { skidLine } from "@/components/puzzles/pattern/looks/boxLines";
 import { SkidBox } from "@/components/puzzles/pattern/looks/skidBox";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
@@ -717,5 +718,5 @@ export const iceSlidePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: SKID_FINISH_MS, outcome: clockOutcome, Box: SkidBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: SKID_FINISH_MS, outcome: clockOutcome, Box: SkidBox, line: skidLine }),
 };

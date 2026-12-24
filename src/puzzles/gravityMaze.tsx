@@ -24,6 +24,7 @@ import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
+import { topsyLine } from "@/components/puzzles/pattern/looks/boxLines";
 import { TopsyBox } from "@/components/puzzles/pattern/looks/topsyBox";
 import { TOPSY_LOOK_FINISH_MS } from "@/components/puzzles/pattern/looks/topsyLook";
 import { clockOutcome } from "@/components/puzzles/pattern/looks/lookKit";
@@ -254,5 +255,5 @@ export const gravityMazePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: TOPSY_LOOK_FINISH_MS, outcome: clockOutcome, Box: TopsyBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: TOPSY_LOOK_FINISH_MS, outcome: clockOutcome, Box: TopsyBox, line: topsyLine }),
 };

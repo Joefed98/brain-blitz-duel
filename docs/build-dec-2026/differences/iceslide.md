@@ -25,10 +25,10 @@ signed finish and box are drawn at 390×844 only; both sides are Normal.
 
 ## Box
 11. **The frost threads** from the slab to the puck aren't drawn: the box isn't told where the puck is.
-12. **Win:** "Finish 150 / Par 20 / Speed 30 / Solved in 8.6 s", signed "Exit reached / Speed / Minimum slides / 27 slides to
-    the exit". The names and line are the stored ones.
-13. **Loss:** "Progress 121 / Time 90 s of 90 / 93% of the way", signed "Route progress 125 / Exit reached 0 / One slide from
-    the exit". How many slides were left is not stored.
+12. **Win:** "Finish 150 / Par 20 / Speed 30", signed "Exit reached / Speed / Minimum slides". The names are the stored
+    ones. The result line is the signed one ("10 slides to the exit").
+13. **Loss:** "Progress 118 / Time 90 s of 90", signed "Route progress 125 / Exit reached 0". The names and parts are the stored
+    ones. The result line is the signed one ("One slide from the exit", or "3 slides from the exit").
 
 ## Answer reveal
 The reveal's layout is today's. Only the rink carries the new art: the route is a solid gold line, the falls are ringed in red.

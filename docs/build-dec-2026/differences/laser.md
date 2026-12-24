@@ -29,8 +29,8 @@ listed. The signed finish and box are drawn at 390×844 only; both sides are Nor
 13. **A beam that ends on a brick** sends its rings from the brick; the signed one ends at the board's edge.
 
 ## Box
-14. **Win:** "Finish 150 / Par 20 / Speed 30 / Solved in 4.2 s", signed "Safe shot / Speed / Mirror efficiency / All 6 gems in
-    one shot". The names and line are the stored ones.
+14. **Win:** "Finish 150 / Par 20 / Speed 30", signed "Safe shot / Speed / Mirror efficiency". The names are the stored
+    ones. The result line is the signed one ("All 6 gems in one shot").
 15. **Loss:** "Progress 107 / Time 60 s of 60 / 5 of 6 gems lit", signed "5 gems lit 100 / Early light 5 / One gem outside the
     beam". Early light is not stored.
 

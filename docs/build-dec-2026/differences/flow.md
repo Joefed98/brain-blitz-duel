@@ -21,8 +21,8 @@ walls and counts are not listed. The signed finish and box are drawn at 390×844
 8. None seen.
 
 ## Box
-9. **Win:** "Finish 150 / Clean 20 / Speed 30 / Solved in 4.7 s", signed "Full coverage / Speed / Route care / All 6 pairs
-   connected". The names and line are the stored ones.
+9. **Win:** "Finish 150 / Clean 20 / Speed 30", signed "Full coverage / Speed / Route care". The names are the stored
+   ones. The result line is the signed one ("All 5 pairs connected").
 10. **Loss:** "Progress 95 / Time 75 s of 75 / 4 of 5 pairs", signed "5 of 6 pairs 54 / 30 of 36 cells 54 / Red ends still
     apart". The split into pairs and cells, and which pair is open, are not stored.
 

@@ -56,6 +56,7 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { ChromaBoard, CHROMA_FINISH_MS, chromaSize } from "@/components/puzzles/pattern/looks/chromaLook";
 import { CHROMA_HEX } from "@/components/puzzles/pattern/looks/chromaArt";
+import { chromaLine } from "@/components/puzzles/pattern/looks/boxLines";
 import { ChromaBox } from "@/components/puzzles/pattern/looks/chromaBox";
 import { PlayCount } from "@/components/frame/Placement";
 import { clockOutcome, LookActions, LookButton, LookIcon, useFinishClock } from "@/components/puzzles/pattern/looks/lookKit";
@@ -903,5 +904,5 @@ export const flowPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: CHROMA_FINISH_MS, outcome: clockOutcome, Box: ChromaBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: CHROMA_FINISH_MS, outcome: clockOutcome, Box: ChromaBox, line: chromaLine }),
 };
