@@ -1,5 +1,11 @@
 # Crazy Golf (`minigolf`): built against signed
 
+## Polish review, 24 December
+
+The win lens compensates for a short camera stand on golfRev 7. Both sizes now show more sky and green, with a smaller flag. The dealt pier, view angle, light spread and flag silhouette still differ from the example. The card has more space inside its rule, a lower hole grid and tighter part rows. “On target” can still fit on one line. The play camera, ball and kerbs are unchanged. Joe still owns items 3, 4, 6 and 16.
+
+The earlier comparison follows for context.
+
 Sheets: `docs/design/build-sheets-dec-2026/minigolf/` (made by `bun scripts/shots/signed-compare.ts minigolf`). `3d/`
 holds what players get since 24 December, the 3D view, which is the signed picture's own. The top level is the 2D view, kept for
 weak phones, reduced motion and Battery saver.
@@ -48,8 +54,7 @@ deal:** 2, 7, 8, 9, 15, 17, 18. **Needs painted art:** nothing.
 14. **2D losses:** the evening goes out round a light on the cup, as signed, seen from above.
 15. **3D win:** ~~the ball shows in the cup; the light is fainter~~ **closed 24 Dec.** There is still no windmill behind the
     cup unless the dealt hole has one there; the camera turns to put it in the picture when it can. It stands at the signed
-    3.2 m from the cup on three dealt last holes in four, and nearer (2.3 to 2.9 m, so the flag is bigger, as on the
-    sheet) where walls leave no room.
+    3.2 m from the cup on three dealt last holes in four, and nearer (2.3 to 2.9 m, with the lens now widened on golfRev 7) where walls leave no room.
 16. **3D losses with the ball far from the cup:** the camera draws back and up over 0.9 s until the ball, the cup and the
     flag are all in the picture. With the ball near the cup, as signed, it stays low. `three-minigolf-check` asserts that
     frame, so holding the play camera instead needs Joe's yes.

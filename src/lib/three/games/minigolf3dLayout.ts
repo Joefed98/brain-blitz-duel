@@ -22,7 +22,7 @@
  * enough that the ball's foot stands MG5_TIP_GAP clear above it on the canvas it is drawn on (`Mg3dFit`: where the world
  * box sits in the canvas). With the signed corner signs (`signs`) there is no tip, and the ball stands above the signs.
  */
-import { MG_AIM, MG_BALL_R, MG_CHIP_PEAK_PX, MG_DONE, MG_PAUSE, MG_ROLL, MG_SWING, MINIGOLF_HOLES, MINIGOLF_W, type MgHole, type MinigolfState } from "@/lib/arcade/minigolf";
+import { MG_AIM, MG_BALL_R, MG_CHIP_PEAK_PX, MG_DONE, MG_PAUSE, MG_ROLL, MG_SWING, MINIGOLF_HOLES, MINIGOLF_REV_CLUB, MINIGOLF_W, type MgHole, type MinigolfState } from "@/lib/arcade/minigolf";
 import { MG5_TIP_FOOT, MG5_TIP_GAP, MG5_VIEW_H } from "@/lib/arcade/minigolfV5.renderer";
 import { cameraMatrices, project, type CameraMatrices, type CameraPose, type Vec3 } from "../projection";
 
@@ -489,7 +489,11 @@ export function mg3dPose(s: MinigolfState, aspect: number, endS = 0, pitch = low
     const { turn: a, d } = winStand(h, c, f);
     const bx = -f.x * Math.cos(a) + f.y * Math.sin(a);
     const bz = -f.y * Math.cos(a) - f.x * Math.sin(a);
-    return { eye: [c[0] + bx * d, WIN_UP, c[2] + bz * d], target: [c[0] - bx * 2.8, -0.03, c[2] - bz * 2.8], up: [0, 1, 0], fovY: strike(aspect).fov, near: 0.05, far: FAR };
+    // Where a wall forces the camera forwards, widen the lens by the same ratio.
+    // Keep the cup and pin at their signed scale without moving either on the green.
+    const half = strike(aspect).fov * Math.PI / 360;
+    const fovY = s.rev >= MINIGOLF_REV_CLUB && d < WIN_D ? Math.atan(Math.tan(half) * WIN_D / d) * 360 / Math.PI : strike(aspect).fov;
+    return { eye: [c[0] + bx * d, WIN_UP, c[2] + bz * d], target: [c[0] - bx * 2.8, -0.03, c[2] - bz * 2.8], up: [0, 1, 0], fovY, near: 0.05, far: FAR };
   }
   if (s.over) return lossPose(h, s, aspect);
   const f = mg3dViewDir(h, s.fromX, s.fromY);
