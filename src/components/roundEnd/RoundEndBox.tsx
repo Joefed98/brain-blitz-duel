@@ -47,6 +47,14 @@ export function countAt(values: BoxValues, t: number): { score: number | null; p
   };
 }
 
+/** Every stored figure of a result, by its stored name (nothing is worked out, and the answer is left out). */
+export function storedFigures(result: RoundEndResult | null): Readonly<Record<string, unknown>> {
+  if (!result || result.offline || result.score === null) return {};
+  const { extra, correctCount, errors, reactionAvgMs, msRemaining } = result;
+  const row = Object.entries({ correctCount, errors, reactionAvgMs, msRemaining });
+  return { ...Object.fromEntries(row.filter(([, v]) => v != null)), ...extra };
+}
+
 /** The count's clock: it starts once the object has arrived and there is a score, and stops drawing when it ends. */
 function useCount(ready: boolean, still: boolean, length: number): { t: number; arrived: boolean } {
   const [arrived, setArrived] = useState(still);
@@ -86,9 +94,10 @@ export default function RoundEndBox({
 }) {
   const achieved = useGameDef(puzzle.type)?.achieved;
   const values = useMemo(
-    () => boxValues(puzzle, result, achieved, definition.boxParts),
-    [puzzle, result, achieved, definition.boxParts],
+    () => boxValues(puzzle, result, achieved, definition.boxParts, definition.line),
+    [puzzle, result, achieved, definition.boxParts, definition.line],
   );
+  const stored = useMemo(() => storedFigures(result), [result]);
   const pending = values.score === null;
   const { t, arrived } = useCount(!pending, still, countLength(values.parts.length));
   const { score, parts } = countAt(values, pending ? 0 : t);
@@ -103,6 +112,11 @@ export default function RoundEndBox({
       pending,
     },
     parts,
+    stored,
+    count: (name) => {
+      const value = stored[name];
+      return typeof value === "number" ? counted(value, t, BOX_PART_MS) : null;
+    },
     line: values.line,
     button: { label: "Continue", onPress: onNext },
     still,

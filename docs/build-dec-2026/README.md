@@ -60,6 +60,7 @@ export const tiltPuzzle: PuzzleDefinition = {
     Box: TiltBox,
     // marquee: true,             Retro only: RUN BANKED after the finish.
     // boxParts: ["Mazes", ...],  only to choose which stored parts show; names, never figures.
+    // line: (run) => (run.extra.burns === 0 ? "All three sparks intact." : null),   the signed result line; see below.
   }),
 };
 
@@ -110,6 +111,11 @@ down in `src/lib/roundEnd/outcomes.data.ts`; `clock` is time running out and the
    So: `outcome: (s) => (won(s) ? { result: "win" } : { result: "loss", cause: swingSetback(s) })`.
 3. **A stated objective**: completed is a win.
 
+**Signed losses that cannot happen** (`unreachable` in `outcomes.data.ts`). `circuit` and `reactor` each have a signed "time"
+loss, but reaching the buzzer is the win in both, by their rules pages, their sims (`ended` 1 is the buzzer, 2 the burn-out or
+meltdown) and the server's grade. Build no finish for "time" there. Their losses are "burnout" (the signed "break" and "exit"
+pictures: the board shows which) and "meltdown" (the signed "heat" picture, also on the last tick).
+
 None of this is stored, changes a score or adds a rule to a sim. Do not add one to make a cause exist.
 
 ### Rules for the finish
@@ -122,6 +128,11 @@ None of this is stored, changes a score or adds a rule to a sim. Do not add one 
   `arcadeCanvasRatio()`, and one `{ __html }` object per markup.
 - No haptics outside the sites haptics-check lists. Sound only through the cue slots: `<id>.finish.win`, `<id>.finish.loss`
   and `<id>.box` in `src/lib/fx/manifest.ts` (every slot is there with `url: null` and is played for you; add no route. `docs/sound-cues/round-end.md`).
+- **The timer holds** the time left as it stood when play ended, in that time's own colour, through the finish and the box, in
+  Practice, rooms, the Daily and challenges. It shows 0 only when the clock ended the round. Nothing to do in a game.
+- **What was missed**: `useRoundEndRevealed("wordsearch")` (a canvas: `roundEndRevealed(id)`) in `src/lib/roundEnd/moment.ts` is
+  the round's puzzle with its answers, from the finish's start, in Practice, the Daily and challenges. It is null in every
+  room, offline and while the round is played, so the finish must also draw well without it.
 - Your registered finish replaces the shared end beats for that game (the gold beat, the "At the buzzer" tally, the default
   board finish, an old `endHoldMs`). Remove none of them for other games.
 
@@ -132,7 +143,21 @@ None of this is stored, changes a score or adds a rule to a sim. Do not add one 
 - Fixed contents, in order: the score counting up, two to four parts, one result line, one button. Smallest text 12 px. No "…".
 - Every figure comes from `usePerformanceBox()`, which carries the server's stored score and parts. Never add, scale or
   guess one. While the score has not arrived the object stands complete with `text` "Scoring…" and empty part figures, and
-  the numbers fill in and count up when it lands. `line` uses the reveal's own wording ("Solved in 53.2 s", "3 of 15 pairs").
+  the numbers fill in and count up when it lands. `line` uses the reveal's own wording ("Solved in 53.2 s", "3 of 15 pairs")
+  unless the game gives its own.
+- **Your signed result line**: `line: (run) => string | null` on `roundEnd`. `run` is what the server stored (`StoredRun`,
+  `src/lib/roundEnd/storedRun.ts`): the score, the verdict, every stored part, `extra` (the grade's detail for your game in
+  `src/lib/duel/grade.ts`) and `run.line`, the reveal's own line. You are not given the answer log: never replay a run or add
+  figures up to write a line. A line with a figure the server did not store is not shown (the console says so) and the reveal's
+  line stands. Return null when the stored facts do not say what the signed line says, and report it.
+- **Every stored figure**: `box.stored` holds what the server stored with the result, by its stored name: your game's `extra`
+  (`stored.wrong` for Snap's false taps and True Colours' wrong grabs, `stored.misses`) and the row's `correctCount`, `errors`,
+  `reactionAvgMs` and `msRemaining`. `box.count("wrong")` is one of them rising with the box's count, or null when it is not
+  stored. Empty until the score is in. Draw a figure as stored; never add two together. Not stored at all: report it.
+- **The count is one shared length for every game** (Joe's adviser, 24 Dec): the score 700 ms, the parts just after it. A
+  picture that says 1.4 s is not a difference to fix, and no game varies it.
+- **The parts come through for every game**: the reveal's stored lines, or `part_<key>` for a game on the arcade standard whose
+  reveal is its own picture (Storm, Charge & Bank, Circuit Duel, The Divide), or Tenfall's plain lines. Names are the stored ones.
 - Offline practice has no stored score on the phone. The box shows what today's offline result shows ("Score pending", or
   its provisional figure marked as provisional). If the outcome itself needs the server, that round has no finish or box and
   goes to today's offline screen.
@@ -175,8 +200,27 @@ will judge it on his phone; room timing stays as it is, so do not change it.
   your signed Easy picture.
 - **Bottom buttons**: `<PlayActions>` round `<PlayButton tone="violet">`s. Their own width, never the screen's; the tones are the
   signed sheets' own paints (`PlayTone`). One gold at most, on the action that plays.
+  Inside a puzzle they keep their own paint: the app's rule for a puzzle's actions leaves them alone, so no `!important` is
+  needed. A button marked Undo or Reset still shows the app's drawn icon; `data-puzzle-label=""` keeps the word.
 - **Word games** share `WORD_MEANING` (mint solved, cyan selected, coral misplaced) and `<WordButton>`. Swapword keeps gold;
   Lookout keeps its own colours (it still takes the button).
+
+## 3D (on for everyone since 24 Dec 2026)
+
+`THREE_ENGINE_GAMES` in `src/config/threeConfig.ts` lists the games players see in 3D: `tilt`, `minigolf`, `pool`,
+`downhill`, `freekick`, `racing`, `slipstream`. Reduced motion, Battery saver, a weak phone, no WebGL or a lost picture still
+draw the 2D view, so both views need the look and the finish.
+
+A game is on the list only when its 3D view draws the signed look, both finishes included. Not on it yet:
+
+- **An older 3D view that would hide the signed 2D look**: `bastion`, `orbit`, `vertigo`, `curling`, `homerun`, `rally`,
+  `beat`, and Pull! (`clayshoot`, a puzzle on the arcade stage).
+- **An older 3D view its session has already turned off for the signed look**: `bullseye`, `bintoss`, `alleyroll`, `puckrush`,
+  `swerve`, `divide`, `outpost`.
+- **No 3D view**: every other arcade game. Of those only Roofbound (`flip`) is signed as 3D.
+
+To switch yours on: bring the view to the signed look (`supports` says which stamps it draws), add the id to the list in your
+own branch and to the same list in `scripts/three-tilt-check.ts` (`SIGNED_3D`), and run `bun scripts/three-switch-check.ts <id>` with your game's own `three-*-check`.
 
 ## Compare with the signed picture (the one command)
 
@@ -222,8 +266,10 @@ His suit is near black, so on a dark scene light him from behind, as the master'
 3. The outcome you used, and for a score or setback game the helper it came from.
 4. Finish lengths (win, each loss), and what reduced motion shows.
 5. The box's parts and result line, and where the signed box asks for something the server does not store.
-6. Every check run, by name: pass, fail or timeout. Never the full suite. Any existing check line that must change, exact
-   before and after, and wait for Joe unless it only adds a game.
+6. Every check run, by name: pass, fail or timeout. Never the full suite. An existing check line that fails only because of
+   work Joe has signed (an old stamp, words, position, count or list) may change what it expects; keep the assertion and run
+   the check 10 times. A limit, a skipped assertion, an exemption or a re-recorded stamp may not change: list it, exact
+   before and after, with why. Unsure means not approved. Show every line you did change.
 7. Nothing about phones: Joe tests those.
 
 Do not touch the shared files above, another category's games, or `scripts/fixtures`. If the contract does not fit your game,
