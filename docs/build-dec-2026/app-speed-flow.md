@@ -30,9 +30,10 @@ Play, from a game's page to the 3-2-1 and to the arena (which includes the 3 sec
 | Meteor | 2,806 / 5,872 ms | 720 / 3,740 ms |
 
 After the buzzer (two phones in one room, full-speed processor, Lookout): your score showed 838 to 868 ms after time ran
-out, now 439 to 522 ms (at a 4 times slower processor the reveal shows 707 to 732 ms after the room moves, before 831 to
-842 ms); the results screen said "No answer" for the other player for 150 to 210 ms while their score was
-read, now never. The lengths of the reveal, results and standings are the server's and are unchanged.
+out, now 439 to 522 ms (with the processor slowed 4 times, the reveal shows 528 to 732 ms after the room moves, before
+831 to 1,073 ms); the results screen said "No answer" for the other player for 150 to 210 ms while their score was read,
+now never. The lengths of the reveal, results and standings are the server's and are unchanged. GO to the arena in a
+room is not quicker: 461 to 726 ms now, 410 to 662 ms before.
 
 ## First play of each game: what comes down before Ready
 
