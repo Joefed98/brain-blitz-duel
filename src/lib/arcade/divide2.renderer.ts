@@ -94,7 +94,7 @@ function paintField(c: Ctx, L: DivideLayout): void {
 
 /** The whole field tiled, blue or gold; the land shows it through its own cells. */
 function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
-  c.fillStyle = gold ? "#6B4A1E" : "#072230";
+  c.fillStyle = gold ? "#80592A" : "#072230";
   c.fillRect(0, 0, L.w, L.h);
   for (let r = 0; r < L.g.rows; r++)
     for (let col = 0; col < L.g.cols; col++) {
@@ -107,20 +107,20 @@ function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
       const v = hash(col, r) * 0.1;
       c.globalAlpha = 0.9 + v;
       c.fillStyle = gold
-        ? linear(c, x, y, x, y + h, [[0, "#E7AE57"], [0.5, "#D09540"], [1, "#B27B30"]])
+        ? linear(c, x, y, x, y + h, [[0, "#E2A450"], [0.5, "#D29042"], [1, "#BE7C34"]])
         : linear(c, x, y, x, y + h, [[0, "#1F7391"], [0.5, "#165D7B"], [1, "#0F4964"]]);
       c.fillRect(x, y, w, h);
       c.globalAlpha = 1;
-      c.fillStyle = gold ? "rgba(255,232,170,0.55)" : "rgba(110,190,214,0.4)";
+      c.fillStyle = gold ? "rgba(255,226,158,0.7)" : "rgba(110,190,214,0.4)";
       c.fillRect(x, y, w, 1);
-      c.fillStyle = gold ? "rgba(255,226,160,0.3)" : "rgba(90,170,196,0.24)";
+      c.fillStyle = gold ? "rgba(255,222,150,0.4)" : "rgba(90,170,196,0.24)";
       c.fillRect(x, y, 1, h);
-      c.fillStyle = gold ? "rgba(70,40,8,0.4)" : "rgba(2,14,22,0.45)";
+      c.fillStyle = gold ? "rgba(84,50,14,0.42)" : "rgba(2,14,22,0.45)";
       c.fillRect(x, y + h - 1.4, w, 1.4);
       c.fillRect(x + w - 1.2, y, 1.2, h);
     }
   // Slow light over the slab, so a big claim is not one flat sheet.
-  c.fillStyle = linear(c, 0, 0, L.w, L.h, gold ? [[0, "rgba(255,210,120,0.16)"], [0.45, "rgba(60,34,6,0.2)"], [0.7, "rgba(255,206,120,0.14)"], [1, "rgba(80,48,10,0.16)"]] : [[0, "rgba(60,190,220,0.12)"], [0.5, "rgba(0,14,24,0.34)"], [1, "rgba(40,160,190,0.1)"]]);
+  c.fillStyle = linear(c, 0, 0, L.w, L.h, gold ? [[0, "rgba(255,210,120,0.16)"], [0.45, "rgba(60,34,6,0.2)"], [0.7, "rgba(255,206,120,0.14)"], [1, "rgba(80,48,10,0.16)"]] : [[0, "rgba(60,190,220,0.1)"], [0.55, "rgba(0,12,20,0.5)"], [1, "rgba(20,110,140,0.08)"]]);
   c.fillRect(0, 0, L.w, L.h);
 }
 
@@ -236,10 +236,16 @@ function skyline(L: DivideLayout, on: Has): Point[] {
 const cellAt = (L: DivideLayout, cell: number): Point => divideToScreen(L, divideCellX(L.g, cell), divideCellY(L.g, cell));
 
 /** A gold coin with the bolt on it: hollow and ringed while it is out, solid once it is held. */
-function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t: number, hot: number): void {
+function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t: number, hot: number, won = 0): void {
   const r = Math.min(L.cw, L.ch) * 0.94;
   if (held) {
-    glow(c, x, y, r * (2 + hot), GOLD, 0.62 + 0.38 * hot);
+    hot *= 1 - won;
+    // On the won board's gold the coin stands in its own pale light.
+    if (won > 0) {
+      c.fillStyle = radial(c, x, y, 0, r * 2.1, [[0, `rgba(255,247,190,${won.toFixed(3)})`], [0.5, `rgba(255,238,140,${(0.95 * won).toFixed(3)})`], [0.7, `rgba(255,226,120,${(0.5 * won).toFixed(3)})`], [1, "rgba(255,214,110,0)"]]);
+      c.fillRect(x - r * 2.1, y - r * 2.1, r * 4.2, r * 4.2);
+    }
+    glow(c, x, y, r * (2 + hot), GOLD, (0.62 + 0.38 * hot) * (1 - won));
     drawSprite(c, `divide2-coin:${r.toFixed(1)}`, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4, (g) => {
       const m = r + 2;
       g.fillStyle = linear(g, m, m - r, m, m + r, [[0, "#FFE2A0"], [0.35, "#F6C06A"], [1, "#E29C48"]]);
@@ -265,7 +271,7 @@ function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t:
     return;
   }
   const beat = 0.5 + 0.5 * Math.sin(t / 26 + x);
-  glow(c, x, y, r * 2.5, GOLD, 0.2 + 0.1 * beat);
+  glow(c, x, y, r * 2.8, GOLD, 0.34 + 0.12 * beat);
   drawSprite(c, `divide2-lamp:${r.toFixed(1)}`, x - r * 1.7, y - r * 1.7, r * 3.4, r * 3.4, (g) => {
     const m = r * 1.7;
     g.fillStyle = radial(g, m, m, 1, r, [[0, "#6E5426"], [0.7, "#4A3614"], [1, "#2E210C"]]);
@@ -547,6 +553,25 @@ function cutMark(c: Ctx, L: DivideLayout, s: DivideState, age: number, t: number
 
 /* ============================== The finishes ============================== */
 
+/** A slim star: a tall blade, a long thin line across and four fine rays. */
+function spike(c: Ctx, x: number, y: number, across: number, down: number, core: string, a: number): void {
+  if (a <= 0.01) return;
+  glow(c, x, y, down * 0.34, [255, 255, 255], a);
+  flare(c, x, y, across, 3.4, 4, core, a);
+  flare(c, x, y, down * 0.2, down, 8, core, a);
+  const was = c.globalAlpha;
+  c.globalAlpha = was * a * 0.7;
+  c.strokeStyle = core;
+  c.lineWidth = 0.9;
+  c.beginPath();
+  for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+    c.moveTo(x, y);
+    c.lineTo(x + dx * down * 0.42, y + dy * down * 0.42);
+  }
+  c.stroke();
+  c.globalAlpha = was;
+}
+
 /** The win: gold runs out from your spark, each beacon you hold erupts, one bolt joins them and the board settles gold. */
 function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: number, y: number, low: boolean): void {
   const beat = Math.floor(k * 90);
@@ -556,19 +581,55 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
     const from = 0.08 + i * 0.09;
     const a = hump(k, from, from + 0.05, from + 0.36, from + 0.5);
     if (a <= 0) return;
-    const up = by + 40;
+    const up = Math.min(by - 6, L.h * 0.62);
     const wide = 26;
-    c.fillStyle = linear(c, 0, by, 0, by - up, [[0, `rgba(255,226,140,${(0.6 * a).toFixed(3)})`], [1, "rgba(255,210,110,0)"]]);
+    c.fillStyle = linear(c, 0, by, 0, by - up, [[0, `rgba(255,226,140,${(0.5 * a).toFixed(3)})`], [1, "rgba(255,210,110,0)"]]);
     c.fillRect(bx - 11, by - up, 22, up);
+    c.save();
+    c.translate(bx, by);
+    c.scale(1, Math.max(2, Math.min(4.6, up / 64)));
+    glow(c, 0, 0, 50, [255, 206, 104], 0.6 * a);
+    c.restore();
     for (let j = 0; j < (low ? 1 : 3); j++) {
       const side = j - 1;
-      trace(c, boltPath(bx + side * 5, by, bx + side * wide * 1.5, by - up * (0.7 + 0.3 * hash(i, j)), 26, beat * 7 + i * 5 + j, 9), 0, easeOut(span(k, from, from + 0.1)));
-      strokeLight(c, GOLD, "#FFFBE6", j === 1 ? 3.4 : 2, a, 6);
+      const climb = easeOut(span(k, from, from + 0.1));
+      const path = boltPath(bx + side * 5, by, bx + side * wide * 1.5, by - up * (0.7 + 0.3 * hash(i, j)), 34, beat * 7 + i * 5 + j, 9);
+      trace(c, path, 0, climb);
+      strokeLight(c, GOLD, "#FFFBE6", j === 1 ? 3 : 1.9, a, 5);
+      if (low) continue;
+      // Fine branches off each bolt.
+      c.beginPath();
+      for (let n = 2; n < path.length * climb - 1; n += 6) {
+        const [px, py] = path[n]!;
+        const way = hash(beat + n, i * 3 + j) < 0.5 ? -1 : 1;
+        c.moveTo(px, py);
+        c.lineTo(px + way * (9 + 8 * hash(n, beat)), py - 8);
+        c.lineTo(px + way * (22 + 16 * hash(n, beat + 1)), py - 1 - 14 * hash(n, beat + 2));
+      }
+      c.strokeStyle = `rgba(255,236,170,${(0.7 * a).toFixed(3)})`;
+      c.lineWidth = 0.9;
+      c.stroke();
     }
-    glow(c, bx, by, 74, GOLD, a);
+    glow(c, bx, by, 92, GOLD, a);
+    glow(c, bx, by, 44, [255, 238, 150], a);
     trace(c, ringPath(bx, by, 26 + 34 * easeOut(span(k, from, from + 0.4)), 3.4, beat + i * 11));
     strokeLight(c, GOLD, "#FFF4C8", 1.3, a, 3);
   });
+  // Streaks of light rise with the gold.
+  const rise = span(k, 0.06, 0.62);
+  if (!low && rise > 0 && rise < 1) {
+    c.strokeStyle = `rgba(255,248,222,${(0.85 * Math.min(1, rise * 8) * (1 - rise)).toFixed(3)})`;
+    c.lineWidth = 1.5;
+    c.beginPath();
+    for (let i = 0; i < 22; i++) {
+      const px = ((i + 0.3 + 0.5 * hash(i, 5)) / 22) * L.w;
+      const py = y - easeOut(rise) * (L.h * 0.75) - 26 + 60 * hash(i, 6);
+      if (py < 4) continue;
+      c.moveTo(px, py);
+      c.lineTo(px, py + 12 + 16 * hash(i, 7));
+    }
+    c.stroke();
+  }
   // The bolt that joins them, foot to top.
   const link = hump(k, 0.44, 0.5, 0.62, 0.74);
   if (link > 0)
@@ -576,12 +637,15 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
       const [ax, ay] = held[i - 1]!;
       const [bx, by] = held[i]!;
       trace(c, boltPath(ax, ay, bx, by, 38, beat * 3 + i, 8));
-      strokeLight(c, GOLD, "#FFFDF0", 4.6, link, 10);
+      strokeLight(c, GOLD, "#FFFDF0", 5.4, link, 13);
     }
   additive(c, false);
   held.forEach(([bx, by], i) => shards(c, bx, by, low ? 8 : 20, 110, span(k, 0.1 + i * 0.09, 0.52 + i * 0.09), 40 + i, ["#FFF6D0", "#FFD46E", "#FFFFFF"], 0.8));
   const star = hump(k, 0.03, 0.08, 0.5, 0.72);
-  if (star > 0) flare(c, x, y, 52 * star, 50 * star, 7, "#FFFDF0", star);
+  if (star > 0) {
+    glow(c, x, y, 40, [255, 246, 206], star);
+    spike(c, x, y, 62 * star, 52 * star, "#FFFFFF", star);
+  }
   shards(c, x, y, low ? 8 : 18, 130, span(k, 0.04, 0.42), 77, ["#FFF6D0", "#FFD46E"], 0.8);
 }
 
@@ -592,14 +656,14 @@ function drawKept(c: Ctx, L: DivideLayout, s: DivideState, k: number, line: read
   const lit = 0.75 + 0.25 * hump(k, 0.6, 0.72, 0.76, 0.96);
   if (line.length > 1) {
     trace(c, line, 0, run / 2);
-    strokeLight(c, CYAN, "#C4FBFF", 2.6, lit, 7);
+    strokeLight(c, CYAN, "#8DF5FF", 3, lit, 10);
     trace(c, line, 1 - run / 2, 1);
-    strokeLight(c, CYAN, "#C4FBFF", 2.6, lit, 7);
+    strokeLight(c, CYAN, "#8DF5FF", 3, lit, 10);
     const n = line.length - 1;
     const star = hump(k, 0.48, 0.55, 0.7, 0.8);
     for (const at of [line[Math.floor((n * run) / 2)]!, line[Math.ceil(n * (1 - run / 2))]!]) {
       glow(c, at[0], at[1], 40, CYAN, star);
-      flare(c, at[0], at[1], 38 * star, 34 * star, 6, "#BDFBFF", star);
+      spike(c, at[0], at[1], 46 * star, 34 * star, "#8FF6FF", star);
     }
   }
   const beat = Math.floor(k * 70);
@@ -623,22 +687,22 @@ function drawCutEnd(c: Ctx, x: number, y: number, k: number, low: boolean): void
     const run = span(k, 0.08 + i * 0.07, 0.5 + i * 0.05);
     const a = Math.min(1, run * 8) * (1 - run);
     if (a <= 0) continue;
-    trace(c, ringPath(x, y, 24 + easeOut(run) * 130, 6, beat + i * 31, 0, TAU, 10));
-    strokeLight(c, RED, "#FF86A8", 1.6, a * 1.2, 4);
+    trace(c, ringPath(x, y, 24 + easeOut(run) * 130, 5, beat + i * 31, 0, TAU, 6));
+    strokeLight(c, RED, "#FF7E9E", 1.15, a * 1.2, 2.2);
   }
   const fork = hump(k, 0.16, 0.2, 0.34, 0.46);
   if (fork > 0)
     for (const side of [-1, 1]) {
       const mx = x + side * 66;
       trace(c, [...boltPath(x, y, mx, y - 84, 26, beat * 3 + side, 9), ...boltPath(mx, y - 84, x + side * 128, y - 170, 22, beat * 5 + side, 9)]);
-      strokeLight(c, RED, "#FFE2EA", 2.4, fork, 6);
+      strokeLight(c, RED, "#FFE2EA", 2, fork, 4);
     }
   const star = hump(k, 0, 0.04, 0.17, 0.27);
   if (star > 0) {
     additive(c, true);
-    flare(c, x, y, 72 * star, 70 * star, 13, "#FF9CC0", star);
+    flare(c, x, y, 18, 66 * star, 14, "#FF8FBE", star);
     additive(c, false);
-    flare(c, x, y, 40 * star, 60 * star, 8, "#FFFFFF", star);
+    spike(c, x, y, 64 * star, 60 * star, "#FFE6F2", star);
   }
 }
 
@@ -659,9 +723,9 @@ function drawTimeEnd(c: Ctx, x0: number, x1: number, y: number, at: Point, wired
       }
     glow(c, head, y, 60, RED, a);
     additive(c, true);
-    flare(c, head, y, 42 * a, 38 * a, 9, "#FF8DB6", a);
+    flare(c, head, y, 11, 42 * a, 13, "#FF7FB4", a);
     additive(c, false);
-    flare(c, head, y, 22 * a, 34 * a, 5, "#FFFFFF", a);
+    spike(c, head, y, 44 * a, 38 * a, "#FFDCEC", a);
   }
   if (wired) shards(c, at[0], at[1], low ? 14 : 34, 120, span(k, 0.06, 0.6), 21, ["#4BE9F8", "#BDFBFF", "#19B7CF"], 0.9, 90);
 }
@@ -802,7 +866,21 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
     c.arc(x, y, wave * (Math.hypot(L.w, L.h) + 30), 0, TAU);
     c.clip();
     edgePath(c, L, ground);
-    softLine(c, GOLD, EDGE_GOLD, 1.9, 13, low);
+    softLine(c, GOLD, EDGE_GOLD, 1.9, 5, low);
+    // On the land the light runs wide, from its outline and from the walls.
+    if (!low) {
+      cellsPath(c, L, ground);
+      c.clip();
+      additive(c, true);
+      edgePath(c, L, ground);
+      c.rect(0, 0, L.w, L.h);
+      for (let i = 9; i >= 1; i--) {
+        c.strokeStyle = "rgba(255,186,112,0.052)";
+        c.lineWidth = 58 * (i / 9) ** 1.4;
+        c.stroke();
+      }
+      additive(c, false);
+    }
     c.restore();
   }
   // A won board is gold to its walls: the rail keeps its line and lets most of its light go.
@@ -833,7 +911,7 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
     const pop = s.pops.find((p) => p.k === 4 && p.v === i);
     const fresh = pop && !ending && !reveal ? clamp01(1 - (t - pop.t) / 54) : 0;
     const order = ending === "win" ? hump(k, 0.08, 0.14, 0.7, 0.96) * 0.8 + 0.7 * span(k, 0.6, 0.9) : 0;
-    beacon(c, L, bx, by, held, reveal ? 0 : t, Math.max(fresh, held ? order : 0));
+    beacon(c, L, bx, by, held, reveal ? 0 : t, Math.max(fresh, held ? order : 0), held && ending === "win" ? span(k, 0.6, 0.86) : 0);
     if (fresh > 0 && fresh < 1) {
       trace(c, ringPath(bx, by, 18 + 34 * (1 - fresh), 3, beat + i * 7));
       strokeLight(c, GOLD, "#FFF6D6", 1.6, fresh, 4);
