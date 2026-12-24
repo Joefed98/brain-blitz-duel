@@ -412,3 +412,12 @@
 .cbx-reader {
   --la-box-up: -7.5%;
 }
+/* The phone's Increase Contrast: the words read at 4.5:1 or better. */
+@media (prefers-contrast: more) {
+  .cbx-num[fill="#fff"] {
+    paint-order: stroke;
+    stroke: #0a1c2c; /* design-lint-ignore: game art */
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+}
