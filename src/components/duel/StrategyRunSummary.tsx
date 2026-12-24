@@ -245,7 +245,9 @@ function BubbleSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeR
 
 // ------------------------------------------------------------------ Rainbow Bridge
 
-function InkSummary({ reveal }: { reveal: ArcadeRevealData }) {
+function InkSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeRevealData }) {
+  /** inkRev 19 on: the December 2026 look's coin. */
+  const coin: StrategyArtName = puzzle.type === "inkbridge" && (puzzle.inkRev ?? 0) >= 19 ? "bow-coin" : "inkbridge-coin";
   const levels = reveal.axis.value;
   const all = reveal.axis.max ?? 10;
   const par = frac(tile(reveal, "Within ink par"));
@@ -254,7 +256,7 @@ function InkSummary({ reveal }: { reveal: ArcadeRevealData }) {
       <div className="srs-grid srs-grid-5" aria-label={`${levels} of ${all} levels`}>
         {Array.from({ length: all }, (_, i) => (
           <span key={i} className="srs-cell" data-done={i < levels ? "" : undefined}>
-            <Piece name="inkbridge-coin" size={40} dim={i >= levels} />
+            <Piece name={coin} size={40} dim={i >= levels} />
             <span className="srs-caption">{i + 1}</span>
           </span>
         ))}
@@ -329,7 +331,7 @@ export function StrategyRunSummary({ puzzle, myAnswer, reveal }: { puzzle: Puzzl
       ) : puzzle.type === "bubble" ? (
         <BubbleSummary puzzle={puzzle} reveal={reveal} />
       ) : puzzle.type === "inkbridge" ? (
-        <InkSummary reveal={reveal} />
+        <InkSummary puzzle={puzzle} reveal={reveal} />
       ) : (
         <BallTrackSummary reveal={reveal} />
       )}
