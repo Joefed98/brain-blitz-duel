@@ -46,7 +46,8 @@ export function AppHeader({ title, action }: { title?: string | undefined; actio
   if (!title)
     return (
       <header data-app-header className="jz-header jz-nav-header hp-topbar">
-        <AppWordmark />
+        {/* Still: the charge-in is the launch screen's, and it can't be in the server's page (a hydration mismatch). */}
+        <AppWordmark still />
         <span className="hp-topbar-player">
           <AvatarButton size={32} />
           {lead ?? null}
