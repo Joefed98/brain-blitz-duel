@@ -686,3 +686,10 @@
   Where no box is 42 × 48 px the lane is empty and no hero is drawn (the whole hero or none). In a narrow lane he
   stands in its middle (`celebrationCanvas` heroShow). Checked on Top Bins, Home Run, Turntable and Ball Tracker at
   375×667 and 390×844: every lane overlaps no word.
+
+- **The tab pages from the platform Final (24 Dec 2026, Joe).** Home, Games, Compete, Shop, You and the lobby with the host alone
+  take the platform Final's layouts, with colour and depth: one slate background (`.jz-slate`, `src/design/slate.css`), lit
+  cards and pills, the Shop's items drawn large from the app's own art with a finite sweep of light (`shop-shine.css`,
+  `useShopLights.ts`). The Games page's Shelves · All switch became a front (this week's game, Close to a star, Not tried yet,
+  a pill a category and a mood) with All and each mood one tap in; You's profiles, matches and medals open from rows.
+  Presentation only. Sheets, differences and the check lines waiting for Joe: `docs/design/tabs-final-build/README.md`.

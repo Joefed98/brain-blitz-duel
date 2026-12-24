@@ -303,9 +303,9 @@ function HeroButton({ label, icon = "play", onClick, data }: { label: string; ic
   );
 }
 
-/** The player's best on a game and its level: Classic's (what rooms deal) when there is one, else Easy's, else Hard's. */
+/** The player's best on a game and its level: Normal's (what rooms deal) when there is one, else Easy's, else Hard's. */
 function bestShown(progress: PracticeProgressView | null, type: string): { best: number | null; level: string } {
-  for (const [level, name] of [["classic", "Classic"], ["easy", "Easy"], ["hard", "Hard"]] as const) {
+  for (const [level, name] of [["classic", "Normal"], ["easy", "Easy"], ["hard", "Hard"]] as const) {
     const best = bestOf(progress, type, level);
     if (best !== null) return { best, level: name };
   }
