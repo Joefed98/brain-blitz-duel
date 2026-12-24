@@ -159,6 +159,8 @@ function crawls(frames: readonly FrameWork[], now: number): boolean {
   const recent = frames.filter((f) => f.at >= now - CRAWL_MS);
   const from = frames.length > recent.length ? now - CRAWL_MS : (frames[0]?.at ?? now);
   if (now - from < CRAWL_MS) return false;
+  // With no frame past the stall limit nothing was thrown out: the counted window alone decides, as before.
+  if (!recent.some((f) => f.workMs > STALL_MS)) return false;
   const slow = recent.filter((f) => f.workMs > SLOW_WORK_MS);
   if (slow.length < CRAWL_FRAMES || slow.length < SLOW_SHARE * recent.length) return false;
   // The latest frame runs on past the window's end, so only the frames before it fill it.
