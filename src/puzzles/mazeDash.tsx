@@ -68,6 +68,7 @@ import { directionOf, useGameKeys } from "@/lib/desktop";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
 import { useLooksEnd } from "@/components/puzzles/attention/looksEnd";
+import { revealWidth, shortScreen } from "@/components/puzzles/attention/revealSize";
 import { clockLoss } from "@/components/puzzles/attention/clockLoss";
 import { MazeBox } from "./mazeBox";
 import { MAZE_FINISH_MS, type GardenMaze } from "./labyrinthGarden";
@@ -799,10 +800,11 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
 /** The reveal's garden: the whole maze with your trail in cyan and the best route dashed in gold under it. */
 function RevealGarden({ puzzle, cols, rows, keys, taken, path, best }: { puzzle: MazePuzzleData & { gates: MazeGate[] }; cols: number; rows: number; keys: number[]; taken: number[]; path: number[]; best: number[] }) {
   const maze = useMemo(() => ({ cells: puzzle.cells, cols, exit: puzzle.exit, gates: puzzle.gates, keys }), [puzzle, cols, keys]);
-  const w = 340;
+  const w = revealWidth();
+  const tall = Math.round(((w - 22) / cols) * rows * 1.25 + 20);
   return (
     <div>
-      <GardenBoard maze={maze} w={w} h={Math.round(((w - 22) / cols) * rows * 1.25 + 20)} path={path} taken={taken} ghost={best} />
+      <GardenBoard maze={maze} w={w} h={shortScreen() ? Math.min(tall, Math.round(w * 1.12)) : tall} widest={1.6} path={path} taken={taken} ghost={best} />
     </div>
   );
 }

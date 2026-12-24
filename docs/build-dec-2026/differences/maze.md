@@ -17,6 +17,6 @@ Removed, as the build note and the picture ask: the arrow pad, the joystick and 
 over a shut gate (its ring runs down to the next change instead). On a computer the arrow keys and WASD still walk the marble.
 
 Not in the pictures, so chosen here: the reveal shows the same garden with your trail in cyan and the fastest route in gold
-dashes; on tablets and computers a cell is never wider than it is tall; the marble rolls between cells (display only: the
+dashes; on tablets and computers a cell is never wider than it is tall (only the reveal on a 375 x 667 phone widens them, so the maze keeps its size there); the marble rolls between cells (display only: the
 steps sent are the same); under reduced motion the finish shows its settled last frame. Mazes dealt before the gates keep
 their old board and arrows.

@@ -237,12 +237,16 @@ export function PairTable({
   );
 }
 
-/** A small still board (the round intro, the answer reveal): `cols` cards a row, 0.7 as wide as tall. */
-export function PairStill({ cols, faces, found, width, dimRest }: { cols: number; faces: readonly PairFace[]; found: ReadonlySet<number>; width: number; dimRest?: boolean }) {
+/**
+ * A small still board (the round intro, the answer reveal), `cols` cards a row. `tall`: a card's height over its width; the
+ * reveal's cards are square on a short phone, so the whole board stays as wide as it can. `radius`: the cards' corners.
+ */
+export function PairStill({ cols, faces, found, width, dimRest, tall = 1.24, radius }: { cols: number; faces: readonly PairFace[]; found: ReadonlySet<number>; width: number; dimRest?: boolean; tall?: number; radius?: number }) {
   const gap = cols >= 6 ? 3 : 5;
   const cw = (width - gap * (cols - 1)) / cols;
+  const corner = radius === undefined ? null : { ["--puzzle-cell-radius" as string]: `${radius}px` };
   return (
-    <div className="pairs-grid pairs-still" style={{ gridTemplateColumns: `repeat(${cols}, ${cw}px)`, gridAutoRows: `${cw * 1.24}px`, gap, ["--pairs-w" as string]: `${cw}px`, ["--pairs-h" as string]: `${cw * 1.24}px` } as CSSProperties}>
+    <div className="pairs-grid pairs-still" style={{ gridTemplateColumns: `repeat(${cols}, ${cw}px)`, gridAutoRows: `${cw * tall}px`, gap, ["--pairs-w" as string]: `${cw}px`, ["--pairs-h" as string]: `${cw * tall}px`, ...corner } as CSSProperties}>
       {faces.map((face, i) => (
         <span key={i} className="pairs-place" data-pair-card="" data-pair-unmatched={dimRest && !found.has(i) ? "" : undefined}>
           <PairTableCard state={found.has(i) ? "found" : "up"} face={face} />

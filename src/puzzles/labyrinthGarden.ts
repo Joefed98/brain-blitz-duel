@@ -36,11 +36,11 @@ const EDGE = 8;
 const KEYS_ROW = 34;
 const TALLEST = 2.1;
 
-export function gardenFit(w: number, h: number, cols: number, rows: number, keysRow: boolean): GardenFit {
+export function gardenFit(w: number, h: number, cols: number, rows: number, keysRow: boolean, widest = 1): GardenFit {
   const below = keysRow ? KEYS_ROW : 3;
   const wide = w - 2 * (EDGE + 3);
   const tall = h - below - 2 * EDGE - 1;
-  const cw = Math.min(wide / cols, tall / rows);
+  const cw = Math.min(wide / cols, (tall / rows) * widest);
   const ch = Math.min(tall / rows, cw * TALLEST);
   const x = (w - cw * cols) / 2;
   const y = 1 + EDGE + (tall - ch * rows) / 2;

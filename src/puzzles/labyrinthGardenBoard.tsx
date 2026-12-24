@@ -26,6 +26,8 @@ export interface GardenBoardProps {
   /** True while the round is played. */
   live?: boolean;
   end?: RoundEndMoment | null;
+  /** How much wider than tall a cell may be (the reveal on a short phone); 1 in play. */
+  widest?: number;
   /** performance.now() of the marble's last knock against a hedge or a shut gate. */
   knocked?: { current: number };
   ghost?: readonly number[] | undefined;
@@ -35,11 +37,11 @@ export interface GardenBoardProps {
   onRelease?: (() => void) | undefined;
 }
 
-export function GardenBoard({ maze, w, h, path, taken = [], exitShown = true, clock, live = false, end = null, knocked, ghost, keysRow = false, onCell, onRelease }: GardenBoardProps) {
+export function GardenBoard({ maze, w, h, path, taken = [], exitShown = true, clock, live = false, end = null, knocked, ghost, keysRow = false, widest = 1, onCell, onRelease }: GardenBoardProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const rows = Math.ceil(maze.cells.length / maze.cols) || maze.cols;
-  const fit = useMemo(() => gardenFit(w, h, maze.cols, rows, keysRow), [w, h, maze.cols, rows, keysRow]);
+  const fit = useMemo(() => gardenFit(w, h, maze.cols, rows, keysRow, widest), [w, h, maze.cols, rows, keysRow, widest]);
   const ground = useRef<HTMLCanvasElement | null>(null);
   const head = path[path.length - 1] ?? 0;
   const roll = useRef<{ from: number | null; to: number; at: number }>({ from: null, to: head, at: 0 });

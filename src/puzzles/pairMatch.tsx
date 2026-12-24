@@ -8,6 +8,7 @@ import { prefersReducedMotion } from "@/lib/motion";
 import "@/polish-attention/attention-redesign.css";
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
 import { useLooksEnd } from "@/components/puzzles/attention/looksEnd";
+import { revealWidth, shortScreen } from "@/components/puzzles/attention/revealSize";
 import { clockLoss } from "@/components/puzzles/attention/clockLoss";
 import { usePaintedSet, type PaintedKind } from "@/components/puzzles/attention/paintedSet";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
@@ -642,7 +643,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
   return (
     <div className="attn-rv min-h-0 flex-1" data-attn-reveal="pairmatch">
       <div className={`pairmatch-reveal-board w-full shrink-0 ${clear ? "max-w-[360px]" : "max-w-[320px]"}`} data-pair-reveal-board="">
-        {play ? <PairStill cols={pairLevelCols(puzzle) ?? PAIR_CLEAR_COLS} faces={faces} found={matched} width={340} dimRest /> : null}
+        {play ? <PairStill cols={pairLevelCols(puzzle) ?? PAIR_CLEAR_COLS} faces={faces} found={matched} width={revealWidth()} dimRest tall={shortScreen() ? 0.995 : 1.24} radius={9.1} /> : null}
         {play ? null : <Board cards={puzzle.cards} faceUp={everything} matched={matched} glyph={clear ? 40 : 28} cols={pairLevelCols(puzzle) ?? (clear ? PAIR_CLEAR_COLS : 6)} clear={clear} compact gold={depth ? puzzle.gold : undefined} />}
       </div>
       <RevealLegend

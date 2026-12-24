@@ -53,7 +53,7 @@ button.pairs-place {
   display: grid;
   overflow: hidden;
   place-items: center;
-  border-radius: calc(var(--pairs-w) * 0.105);
+  border-radius: var(--puzzle-cell-radius, calc(var(--pairs-w) * 0.105));
   backface-visibility: hidden;
 }
 /* Cream card: a pale edge, a fine brown line and a diamond in two corners. */
