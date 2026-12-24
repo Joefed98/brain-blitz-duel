@@ -7,10 +7,13 @@
  *   GET /live/health                      "ok"
  *   GET /live/field/supported             the live games it runs (docs/live/server-plan.md), and whether they are on
  *   GET /live/field/ws?room=&gi=&round=    a phone's WebSocket, handed to that match's Durable Object; 503 while off
+ *   GET /live/crowd/supported             the games a whole room plays on one field (server plan section 12), and whether they are on
+ *   GET /live/crowd/ws?room=&gi=&round=    a phone's or a TV's WebSocket, handed to that match's Durable Object; 503 while off
  *
  * Everything else is 404. The objects are named `<room id>:<game index>` and `<room id>:<game index>:<round>`, and placed near London (`weur`).
  */
 import { LIVE_SUPPORTED, LIVE_PROTOCOL_VERSION } from "@/lib/live/match";
+import { CROWD_SUPPORTED } from "@/lib/live/crowd/games";
 import { FIELD_SUPPORTED } from "@/lib/live/field/games";
 import { fieldMatchName } from "@/lib/live/field/host";
 import { FIELD_PROTOCOL_VERSION } from "@/lib/live/field/protocol";
@@ -18,6 +21,7 @@ import type { Env } from "./object";
 
 export { LiveRoomObject } from "./object";
 export { LiveFieldMatch } from "./field";
+export { LiveCrowdMatch } from "./rooms";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -45,13 +49,17 @@ export default {
       }
       case "/live/field/supported":
         return json({ v: FIELD_PROTOCOL_VERSION, on: env.LIVE_FIELD === "on", games: FIELD_SUPPORTED });
-      case "/live/field/ws": {
-        if (env.LIVE_FIELD !== "on" || (env.LIVE_HMAC_KEY ?? "").length < 32) return new Response("off", { status: 503 });
+      case "/live/crowd/supported":
+        return json({ v: FIELD_PROTOCOL_VERSION, on: env.LIVE_CROWD === "on", games: CROWD_SUPPORTED });
+      case "/live/field/ws":
+      case "/live/crowd/ws": {
+        const crowd = url.pathname === "/live/crowd/ws";
+        if ((crowd ? env.LIVE_CROWD : env.LIVE_FIELD) !== "on" || (env.LIVE_HMAC_KEY ?? "").length < 32) return new Response("off", { status: 503 });
         if ((request.headers.get("upgrade") ?? "").toLowerCase() !== "websocket") return new Response("expected a WebSocket", { status: 426 });
         const [room, gi, round] = ["room", "gi", "round"].map((k) => url.searchParams.get(k) ?? "") as [string, string, string];
         if (!UUID.test(room) || ![gi, round].every((n) => /^(0|[1-9][0-9]{0,5})$/.test(n))) return new Response("bad match", { status: 400 });
-        const match = env.LIVE_FIELD_MATCH.idFromName(fieldMatchName(room, gi, round));
-        return env.LIVE_FIELD_MATCH.get(match, { locationHint: "weur" }).fetch(request);
+        const matches = crowd ? env.LIVE_CROWD_MATCH : env.LIVE_FIELD_MATCH;
+        return matches.get(matches.idFromName(fieldMatchName(room, gi, round)), { locationHint: "weur" }).fetch(request);
       }
       default:
         return new Response("not found", { status: 404 });

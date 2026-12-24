@@ -20,6 +20,9 @@ export interface Env {
   LIVE_FIELD_MATCH: DurableObjectNamespace;
   /** "on" lets live games in (field.ts); anything else refuses every match. */
   LIVE_FIELD?: string;
+  LIVE_CROWD_MATCH: DurableObjectNamespace;
+  /** "on" lets a whole room's match in (rooms.ts); anything else refuses every one. */
+  LIVE_CROWD?: string;
   LIVE_HMAC_KEY?: string;
   APP_SETTLE_URL?: string;
 }
