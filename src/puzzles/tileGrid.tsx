@@ -301,7 +301,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const latestVerdicts = useRef(verdicts);
   latestVerdicts.current = verdicts;
   const cellEl = (cell: number) => boardSpace.current?.querySelector(`[data-tg-cell="${cell}"]`);
-  useWordBoardFinish({
+  // The December 2026 look ends with its own signed finish (its roundEnd), which plays in place of these.
+  useWordBoardFinish(play ? {} : {
     win: () => latestRuns.current.filter((run) => run.word.length >= 2).map((run) => run.cells.map(cellEl)),
     loss: () => {
       const bad = latestRuns.current.filter((run) => run.word.length >= 3 && latestVerdicts.current[run.word] !== true).map((run) => run.cells.map(cellEl));

@@ -10,7 +10,6 @@ import { useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { KeypadAction, LetterKeypad, type KeyTone } from "@/components/puzzles/LetterKeypad";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
-import { useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import { effectCue, wordFx } from "@/components/puzzles/wordFx";
 import { PlayActions, WordButton } from "@/components/frame/Placement";
 import { WordScene } from "@/components/puzzles/wordScene/WordScene";
@@ -137,12 +136,6 @@ export function StrikeoutPlayStage({ data, locked, onSubmit, onDraftAnswer, chec
   useFrameFigure(null);
   const scene = useSceneEnd("strikeout");
   useEffect(() => setStrikeoutLamps(solved, rows.length), [solved, rows.length]);
-  const rowTiles = (w: number) => Array.from(rowEl(w)?.querySelectorAll("[data-so-tile]") ?? []);
-  useWordBoardFinish({
-    win: () => rows.map((_, w) => rowTiles(w)),
-    loss: () => rows.flatMap((r, w) => (r.includes("_") ? [rowTiles(w)] : [])),
-  });
-
   const done = locked || submitted.current || !!view?.done || !!view?.over;
   const row = rows[at] ?? "";
   // Actions the server has not answered yet still count as tried, so a key is never sent twice.

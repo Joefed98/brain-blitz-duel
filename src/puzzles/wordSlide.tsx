@@ -470,7 +470,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const rowEls = (row: number) => [board.current?.querySelector(`[data-drum="${row}"]`), ...Array.from({ length: wordSlideSize(data) }, (_, c) => board.current?.querySelector(`[data-cell="${row * wordSlideSize(data) + c}"]`))];
   const latestGood = useRef(goodKey);
   latestGood.current = goodKey;
-  useWordBoardFinish({
+  // The December 2026 look ends with its own signed finish (its roundEnd), which plays in place of these.
+  useWordBoardFinish(play ? {} : {
     win: () => wsRows(wordSlideSize(data)).map((_, row) => rowEls(row)),
     loss: () => wsRows(wordSlideSize(data)).flatMap((_, row) => (latestGood.current[row] === "1" ? [] : [rowEls(row)])),
   });

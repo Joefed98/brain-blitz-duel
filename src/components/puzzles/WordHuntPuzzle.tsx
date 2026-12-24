@@ -582,7 +582,8 @@ export function WordHuntPuzzle({
   // The board's own finishes: a win lights the words found one by one (their traced tiles); at the buzzer the tiles
   // still dark (rev 6), else the tiles no word used, are marked. Display only.
   const tileEl = (cell: number) => gridRef.current?.querySelector(`[data-cell="${cell}"]`) ?? null;
-  useWordBoardFinish({
+  // The December 2026 look ends with its own signed finish (its roundEnd), which plays in place of these.
+  useWordBoardFinish(play ? {} : {
     win: () => [...foundRef.current].reverse().slice(-8).map((entry) => entry.path.map(tileEl)),
     loss: () => {
       const used = forageLit(foundRef.current.map((entry) => entry.path));

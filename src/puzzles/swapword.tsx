@@ -346,7 +346,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
       Array.from({ length: sl.len }, (_, i) => lattice.cells.indexOf(sl.across ? sl.row * lattice.cols + sl.col + i : (sl.row + i) * lattice.cols + sl.col)),
     );
   const tileEls = (tiles: number[]) => tiles.map((t) => boardRef.current?.querySelector(`[data-sw-tile="${t}"]`));
-  useWordBoardFinish({
+  // The December 2026 look ends with its own signed finish (its roundEnd), which plays in place of these.
+  useWordBoardFinish(play ? {} : {
     win: () => slotTiles().map(tileEls),
     loss: () => slotTiles().filter((tiles) => tiles.some((t) => latestMarks.current?.[t] !== 2)).map(tileEls),
   });
