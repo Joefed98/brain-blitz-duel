@@ -151,7 +151,7 @@ export function FinishLayer({ type, draw, board, anchor }: { type: string; draw:
 }
 
 /** A bottom button at its own width. `tone` "on": the chosen tool (yellow with dark words). */
-export function LbButton({ children, onPress, disabled, on, wide, ...rest }: { children: ReactNode; onPress: () => void; disabled?: boolean; on?: boolean; wide?: number } & Record<`data-${string}` | "aria-pressed" | "aria-label", unknown>) {
+export function LbButton({ children, onPress, disabled, on, wide, ...rest }: { children: ReactNode; onPress: () => void; disabled?: boolean; on?: boolean; wide?: number; "aria-pressed"?: boolean; "aria-label"?: string } & { [key: `data-${string}`]: string | undefined }) {
   return (
     <button type="button" className="lb-btn" data-puzzle-label="" disabled={disabled} data-on={on ? "" : undefined} style={wide ? { width: wide } : undefined} onClick={onPress} {...rest}>
       {children}
