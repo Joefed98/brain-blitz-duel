@@ -32,7 +32,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 90 seconds. Tap or click three cards. Deselect before the third card to revise the choice.
+**Trial** · 90 seconds. Tap or click three tiles. Deselect before the third tile to revise the choice. Undo puts back the last tile picked and Reset puts back all of them. Both are free.
 
 ## Levels
 

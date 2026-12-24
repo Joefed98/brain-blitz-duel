@@ -95,27 +95,18 @@ async function play(page: Page, game: DemoGame, p: PuzzleData): Promise<void> {
   } else if (p.type === "maze") {
     const cols = p.cols ?? 19;
     const route = p.solution ?? [];
-    // The ball's cell as drawn (a shut gate holds it: wait and press again).
-    const ball = () =>
-      page.evaluate((n) => {
-        const dots = document.querySelectorAll("[data-game-stage] [data-maze-ball] circle");
-        const c = dots[0] as SVGCircleElement;
-        const k = Number((c.ownerSVGElement as SVGSVGElement).viewBox.baseVal.height) / n.rows;
-        return Math.round(Number(c.getAttribute("cy")) / k - 0.5) * n.cols + Math.round(Number(c.getAttribute("cx")) - 0.5);
-      }, { cols, rows: p.rows ?? 23 });
+    const board = page.locator("[data-game-stage] [data-maze-garden]");
+    const grid = (await board.locator("[data-maze-board]").boundingBox())!;
+    const rows = p.cells.length / cols;
+    const at = (cell: number) => [grid.x + (((cell % cols) + 0.5) * grid.width) / cols, grid.y + ((Math.floor(cell / cols) + 0.5) * grid.height) / rows] as const;
+    // One finger down on the marble, drawn along the route a cell at a time: a shut gate holds the marble until it opens.
+    await page.mouse.move(...at(route[0]!));
+    await page.mouse.down();
     for (let i = 1; i < route.length; i++) {
-      const d = route[i]! - route[i - 1]!;
-      const name = d === -cols ? "Up" : d === cols ? "Down" : d === -1 ? "Left" : "Right";
-      const gate = p.gates?.some((g) => g.cell === route[i]);
-      // A closed gate is waited out in front of it, not pushed at.
-      if (gate) await page.locator("[data-game-stage] [data-maze-gate]").nth(p.gates!.findIndex((g) => g.cell === route[i])).and(page.locator('[data-maze-gate="open"]')).waitFor({ state: "attached", timeout: 8_000 });
-      const button = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
-      for (let tries = 0; tries < 20 && (await ball()) !== route[i]; tries++) {
-        await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
-        for (let w = 0; w < 8 && (await ball()) !== route[i]; w++) await pause(25);
-      }
-      await pause(60);
+      await page.mouse.move(...at(route[i]!));
+      for (let w = 0; w < 200 && (await board.getAttribute("data-maze-head")) !== String(route[i]); w++) await pause(25);
     }
+    await page.mouse.up();
   } else if (p.type === "bomb") {
     const { decodeBombActions, isCut, cutIndex } = await import("../src/lib/duel/bomb");
     for (const a of decodeBombActions(p.sequence ?? "")) {

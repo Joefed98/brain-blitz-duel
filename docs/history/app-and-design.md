@@ -708,3 +708,12 @@
   looks at every frame up to GO, for every way in and every live game at both sizes: never more than 10 % of the board.
   Sheets and what is left: `docs/build-dec-2026/differences/app-screens.md`; `scripts/shots/app-screens-shots.ts` and
   `loading-mark-shots.ts` take the frames.
+
+- **Results and leaderboards to the signed mockups (24 Dec 2026, branch `claude/results-build-dec24`)**: standings, head
+  to head, the winner reveal, the match finish and the leaderboards rebuilt to `docs/design/room-finish/final` (PR 846)
+  with Joe's changes of 24 Dec. One slate background (`.jz-results-bg`, `PhoneShell results`) behind the whole page. The
+  shared head and column headings are `src/components/results/ResultsHead.tsx`, the words `src/lib/duel/resultsCopy.ts`,
+  the styles `src/polish-layout/results-final.css` and `leaderboards-final.css`, the reveal `WinnerScene.tsx` and
+  `show.css`. The finish for three or more has no lines under 2nd and 3rd and no three statistics. Presentation only:
+  no score, rank, tie-break, timing, stamp or stored value changed. Shots: `scripts/shots/results-final-shots.ts` and
+  `results-final-reveal-shots.ts`; page screens `scripts/screens/results-final.ts`.

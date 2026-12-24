@@ -32,7 +32,7 @@ import { useCrashContext } from "@/lib/useCrashContext";
 import { useArcadeScreenTickMs } from "@/lib/fx/useArcadeScreenTick";
 
 import { preloadGameData } from "@/lib/duel/gamePreload";
-import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly, arcadeTimeLeft } from "@/lib/arcade/clock";
 import {
   practiceCheckWordFn,
   practiceCheckMovesFn,
@@ -57,6 +57,10 @@ import {
   isPlayable,
 } from "@/lib/duel/catalogue";
 import { clearStageState } from "@/lib/duel/stageState";
+import { useRoundEndSequence } from "@/components/roundEnd/useRoundEndSequence";
+import { noteRoundEnded, roundEndArmed } from "@/lib/roundEnd/run";
+import type { RoundEndResult } from "@/lib/roundEnd/result";
+import { useQueuedRun } from "@/components/offline/useOfflinePractice";
 import type { DemoRecorder, PuzzleDemoLog } from "@/lib/duel/puzzleDemo";
 import { INTRO_COUNTDOWN_MS, INTRO_MS, type PuzzleData, type PuzzleType } from "@/lib/duel/types";
 import {
@@ -185,6 +189,9 @@ interface Graded {
   reactionAvgMs: number | null;
   answer: string;
   extra?: Record<string, unknown> | null;
+  /** The grade's own counts, beside `extra` (null for a game that stores none). */
+  correctCount?: number | null;
+  errors?: number | null;
   /** What a run on this week's hill deal did (Stage 7 PR 6); null for any other deal. */
   hill?: HillRunOutcome | null;
   /** The counted play's id (its deal kept for a one-game challenge, stage 8 PR 8); null when it wasn't counted. */
@@ -382,6 +389,7 @@ function PracticeScreen() {
   }, [stage, progressView]);
   /** Practice goals: the star line this run earned ("Silver star earned"), with the new-best moment. */
   const [earnedStar, setEarnedStar] = useState<string | null>(null);
+  const [stillSaving, setStillSaving] = useState(false);
   // Practice challenges (wave 2 C1b): the server's progress, asked again each time the list comes back.
   const serverChallenges = useServerChallenges(stage === "list");
   const [run, setRun] = useState(0);
@@ -650,6 +658,7 @@ function PracticeScreen() {
       if (!puzzle || grading.current) return;
       grading.current = true;
       noteSignatureSubmit(puzzle.type);
+      noteRoundEnded(puzzle.type, { answer, by: "submit" });
       setEndedKey(stateKey);
       stopWarning10();
       stopRecording();
@@ -684,7 +693,8 @@ function PracticeScreen() {
         });
         clearStageState(stateKey);
         setOfflineRunId(run.id);
-        setStage("offline");
+        // A game with its own finish plays it first; the screen follows (roundEnd below).
+        if (!roundEndArmed(puzzle.type)) setStage("offline");
         void flushQueue();
       };
       if (!wasExample && (packSeed.current !== null || !isOnline())) {
@@ -738,12 +748,15 @@ function PracticeScreen() {
         // The device's challenge record (the list reads the server's progress, which wins wherever it has a row).
         recordPracticeGoals(puzzle.type, result.score, extra, record.best, undefined, result.classicClock);
         setEarnedStar(runStarLine(result.progress));
+        setStillSaving(result.progress?.pending === true);
         // The challenges the server completed on this run: their moment waits for the list (never over the reveal).
         queueChallengeMoments((result as { challenges?: unknown }).challenges);
         // This device's first finished round starts its offline packs (lib/offline/packGrowth.ts), not the app's
         // opening: the top-up runs once the player is back on the list (a round on screen holds it).
         if (notePracticeRoundFinished()) firstPacks.current = true;
       }
+      // A game with its own finish: that, its performance box, then the reveal (roundEnd below).
+      if (roundEndArmed(puzzle.type)) return;
       // When the beat fires (a solve, a 120+ run) the board stays until it has finished
       // (at most 2 s from the solve; a tap skips the wait); otherwise the reveal is at once.
       // Stage 12's shared finish: a round with no beat holds for its finish ("At the buzzer", "Final tally") instead.
@@ -759,12 +772,34 @@ function PracticeScreen() {
     [puzzle, sealed, clockDeadline, timeLimitMs, stopRecording, stateKey, deviceBest],
   );
 
-  const holding = stage === "puzzle" && revealAt !== null;
   const showReveal = useCallback(() => {
     setRevealAt(null);
     setStartedAt(Date.now());
     setStage("reveal");
   }, []);
+  const queuedRun = useQueuedRun(offlineRunId);
+  const roundEndResult = useMemo<RoundEndResult | null>(() => {
+    if (offlineRunId) {
+      const score = (queuedRun?.status === "confirmed" ? queuedRun.score : queuedRun?.provisional) ?? null;
+      return { correct: false, score: null, msRemaining: 0, answer: "", extra: null, offline: { status: queuedRun?.status ?? "queued", score } };
+    }
+    return graded ? { correct: graded.isCorrect, score: graded.score, msRemaining: graded.msRemaining, answer: graded.answer, extra: graded.extra ?? null, correctCount: graded.correctCount, errors: graded.errors, reactionAvgMs: graded.reactionAvgMs } : null;
+  }, [offlineRunId, queuedRun, graded]);
+  const roundEnd = useRoundEndSequence({
+    key: stage === "puzzle" ? stateKey : null,
+    puzzle,
+    answered: graded?.puzzle,
+    playing: stage === "puzzle" && roundEndResult === null,
+    result: roundEndResult,
+    needsResult: true,
+    msLeft: runMs !== null ? arcadeTimeLeft(runMs) : msRemaining,
+  });
+  useEffect(() => {
+    if (!roundEnd.finished || stage !== "puzzle") return;
+    if (offlineRunId) setStage("offline");
+    else if (graded) showReveal();
+  }, [roundEnd.finished, stage, offlineRunId, graded, showReveal]);
+  const holding = stage === "puzzle" && (revealAt !== null || roundEnd.holding);
   useEffect(() => {
     if (!holding || revealAt === null) return;
     const timer = window.setTimeout(showReveal, Math.max(0, revealAt - Date.now()));
@@ -817,7 +852,10 @@ function PracticeScreen() {
     if (now - startedAt <= durationMs) return;
     // Stage 12's shared finish: "At the buzzer" with what the draft achieved, while the board is still up. Once only:
     // this effect runs on every clock tick until the reveal, and a round already being graded has had its finish.
-    if (!grading.current) playTimeoutFinish(puzzle.type, draftAnswer.current, stateKey);
+    if (!grading.current) {
+      playTimeoutFinish(puzzle.type, draftAnswer.current, stateKey);
+      noteRoundEnded(puzzle.type, { answer: draftAnswer.current, by: "clock" });
+    }
     void grade(draftAnswer.current);
   }, [stage, now, startedAt, durationMs, puzzle, grade, stateKey]);
 
@@ -1050,6 +1088,7 @@ function PracticeScreen() {
             myExtra={graded.extra ?? null}
             personalBest={newBest}
             starLine={earnedStar}
+            stillSaving={stillSaving}
             startedAt={startedAt}
             now={now}
             onPlayAgain={() => void (hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true))}
@@ -1102,7 +1141,7 @@ function PracticeScreen() {
           timer={
             puzzleShowsTimer(puzzle) ? (
               <TimerBar
-                msRemaining={holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
+                msRemaining={roundEnd.clockMs !== null ? roundEnd.clockMs : holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
                 totalMs={runMs ?? timeLimitMs}
                 endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (graded !== null && graded.msRemaining > 250)}
                 runOver={runMs !== null && arcadeEndedEarly(runMs)}
@@ -1126,6 +1165,7 @@ function PracticeScreen() {
                   {FIRST_GAME_COACH}
                 </p>
               ) : null}
+              {roundEnd.layer}
             </>
           }
         >

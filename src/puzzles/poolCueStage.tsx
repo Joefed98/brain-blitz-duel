@@ -9,6 +9,8 @@ import { arenaPointer, arenaSize } from "@/components/puzzles/tapMapping";
 import type { PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { POOL9_TRIAL, PoolAimDrag, PoolCueHand, poolWrapAngle } from "@/lib/arcade/poolCue";
 import { POOL_AIM, POOL_CUE, POOL_ROLL, POOL_SPIN_SAFE, POOL_W, poolSpinClamp, type PoolState } from "@/lib/arcade/pool";
+import { poolEndView, poolForBlack } from "@/lib/arcade/poolEnd";
+import { poolLightNow } from "@/lib/arcade/poolEnd.renderer";
 import { drawPoolGauge, drawPoolMap, drawPoolTray, POOL_MAP_H, POOL_MAP_W } from "@/lib/arcade/poolV9.renderer";
 import { POOL_PRESENT } from "@/lib/arcade/poolV6.renderer";
 
@@ -302,24 +304,34 @@ export function usePoolCue(refs: CueRefs) {
     return { power: p, back: (p * T.pullPx) / scale() };
   };
 
+  const watch = useRef({ shot: -1, hold: false });
+
   /** Once a drawn frame: the camera follows the table, and the pieces round it are painted. */
   const painted = (s: PoolState, t: number) => {
-    cam.follow(s.phase === POOL_ROLL, t);
+    // The shot for the black is watched from where it was struck, and the finish stays on that view (the signed finish);
+    // the view turns to its pocket when that is out of sight (pool3d); any other shot lifts the camera to show the roll.
+    if (!s.over && cam.behindOk) {
+      if (s.phase === POOL_ROLL && watch.current.shot !== s.shots) watch.current = { shot: s.shots, hold: poolForBlack(s) };
+      cam.follow(s.phase === POOL_ROLL && !watch.current.hold, t);
+    }
     const up = cam.k(t);
     const power = pull().power;
     const down = s.balls.map((b) => b.down).join("");
-    const key = `${s.seed}:${s.set}:${down}:${tray.current?.clientWidth}`;
+    // The win's light reaches the tray and the map's pockets; a loss leaves them as they are.
+    const v = poolEndView(s, t);
+    const lit = v.light?.win ? poolLightNow(v.light, v.still).flare : 0;
+    const key = `${s.seed}:${s.set}:${down}:${tray.current?.clientWidth}:${lit.toFixed(2)}`;
     if (key !== drawn.current) {
       drawn.current = key;
-      paintInto(tray.current, (ctx, w, h) => drawPoolTray(ctx, w, h, s));
+      paintInto(tray.current, (ctx, w, h) => drawPoolTray(ctx, w, h, s, lit));
     }
     paintInto(gauge.current, (ctx, w, h) => drawPoolGauge(ctx, w, h, power));
     const b = button.current;
     if (b) {
-      // Nothing to rise from without the view behind the white; hidden while the balls roll.
+      // Nothing to rise from without the view behind the white; it stays in the bar, resting, while the balls roll.
       const show = cam.behindOk && s.phase === POOL_AIM && !s.over;
       b.style.display = cam.behindOk ? "" : "none";
-      b.style.visibility = show ? "visible" : "hidden";
+      if (b.disabled === show) b.disabled = !show;
       const face = cam.above() ? "above" : "behind";
       if (b.dataset["view"] !== face) {
         b.dataset["view"] = face;
@@ -328,11 +340,11 @@ export function usePoolCue(refs: CueRefs) {
     }
     const m = map.current;
     if (m) {
-      const shown = cam.behindOk && !s.over ? Math.max(0, 1 - up * 4) : 0;
+      const shown = cam.behindOk ? Math.max(0, 1 - up * 4) : 0;
       m.style.opacity = String(shown);
       if (shown > 0) {
         fitMap(m);
-        paintInto(m, (ctx, w, h) => drawPoolMap(ctx, w, h, s, POOL_PRESENT.aim));
+        paintInto(m, (ctx, w, h) => drawPoolMap(ctx, w, h, v.s, s.over ? null : POOL_PRESENT.aim, lit));
       }
     }
   };
@@ -370,8 +382,9 @@ export function usePoolCue(refs: CueRefs) {
     <div
       data-home-bar-clear="8"
       data-game-controls="power"
-      className="flex h-[66px] w-full shrink-0 touch-none select-none items-center gap-2 px-2.5"
-      style={{ background: "linear-gradient(#5A382C, #35201A)", borderTop: "1px solid rgba(226,170,100,0.55)", boxShadow: "0 32px 0 0 #35201A" }}
+      data-pool-foot=""
+      className="relative z-[1] flex h-[52px] w-full shrink-0 touch-none select-none items-center gap-2 px-2.5"
+      style={{ background: "linear-gradient(#5F3E33, #4A2D24 45%, #2A1914)", borderTop: "1px solid rgba(226,170,100,0.55)", boxShadow: "0 32px 0 0 #2A1914" }}
     >
       <canvas ref={tray} role="img" aria-label="Your balls and the black" className="h-[34px] min-w-0 flex-1" />
       <button
@@ -379,8 +392,8 @@ export function usePoolCue(refs: CueRefs) {
         type="button"
         data-pool-view=""
         aria-label="Up to the whole table"
-        className="press group flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full"
-        style={{ background: "#120C0A", border: "1px solid rgba(226,170,100,0.8)" }}
+        className="press group flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full"
+        style={{ background: "#120C0A", border: "1px solid rgba(226,170,100,0.8)", opacity: 1 }}
         onClick={() => {
           cancel();
           cam.toggle(now());
@@ -391,7 +404,7 @@ export function usePoolCue(refs: CueRefs) {
           <path d="M5 23l11-4 11 4-11 4z" />
         </svg>
       </button>
-      <canvas ref={gauge} role="img" aria-label="Power: pull the cue back, push it through" className="h-[34px] w-[60px] shrink-0" />
+      <canvas ref={gauge} role="img" aria-label="Power: pull the cue back, push it through" className="h-[34px] w-[13.4vw] max-w-[62px] shrink-0" />
       <TipTarget tip={refs.tip} setTip={refs.setTip} />
     </div>
   );
@@ -419,7 +432,8 @@ function TipTarget({ tip, setTip }: { tip: PoolTip; setTip: (tip: PoolTip) => vo
   const words = [tip.y > 0 ? "follow" : tip.y < 0 ? "draw" : "", tip.x > 0 ? "right side" : tip.x < 0 ? "left side" : ""].filter(Boolean).join(", ") || "centre";
   const face = (size: number) => (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
-      <circle cx={24} cy={24} r={23} fill="#F6EFDD" stroke="#B98A4A" strokeWidth={1.4} />
+      <circle cx={24} cy={24} r={23.2} fill="#0E0A08" stroke="#C9985A" strokeWidth={1.4} />
+      <circle cx={24} cy={24} r={20.6} fill="#F1E7CF" />
       <circle cx={24} cy={24} r={SAFE} fill="none" stroke="rgba(0,0,0,0.16)" strokeWidth={0.8} />
       <path d="M24 7v34M7 24h34" stroke="rgba(0,0,0,0.12)" strokeWidth={0.8} />
       <circle cx={24 + (tip.x / POOL_SPIN_SAFE) * SAFE} cy={24 - (tip.y / POOL_SPIN_SAFE) * SAFE} r={3.4} fill="#D8262C" />

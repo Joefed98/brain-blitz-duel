@@ -360,7 +360,7 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   // Practice progress (wave 2 C1a): the row also stores the grade's breakdown and level, and is counted towards the
   // player's stars and bests on the server (never the intro example; see the migration for what never counts).
   let progress: PracticeRunProgress | null = null;
-  // The counted play (its player and stored row), once practice_record_play has counted it.
+  // The counted play (its player and stored row), or one stored and still to be counted (progress.pending).
   let counted: CountedPlay | null = null;
   // The stored play's id, whatever the count said (King of the Hill reads the stored row by it).
   let storedPlayId: number | null = null;
@@ -368,7 +368,7 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
   // Skipped where there is no database (local dev servers in checks).
   if (process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
     const { practicePlayRow, recordPracticePlay } = await import("./betaRecord.server");
-    const { runProgressOf, recordProgressEvents } = await import("@/lib/practice/progress.server");
+    const { PENDING_RUN, runProgressOf, recordProgressEvents } = await import("@/lib/practice/progress.server");
     const { puzzleTimeLimitMs } = await import("./catalogue");
     const supabaseAdmin = await (await import("@/lib/data/db.server")).adminDb();
     await recordPracticePlay(supabaseAdmin, (userId) =>
@@ -385,11 +385,18 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
       {
         breakdown: graded.extra ?? null,
         level: levelOf((puzzle as unknown as Loose)["level"]),
-        onCounted: (outcome, userId, playId) => {
+        onStored: (userId, playId) => {
           storedPlayId = playId;
+          // Stored and due to count (its own player's, not the example, not flagged): until the count answers, the
+          // phone is told the run is still being saved, and its challenges are checked on the stored row all the same.
+          if (example || graded.extra?.["flagged"] === true) return;
+          progress = PENDING_RUN(levelOf((puzzle as unknown as Loose)["level"]));
+          counted = { userId, playId };
+        },
+        onCounted: (outcome, userId, playId) => {
           progress = runProgressOf(outcome);
           void recordProgressEvents(outcome, userId);
-          if (outcome.counted) counted = { userId, playId };
+          counted = outcome.counted ? { userId, playId } : null;
           // Rated matchmaking (wave 3 W3b): a counted play's deal is kept, so it can be a recorded-run fallback
           // (src/lib/rated/practiceDeals.server.ts; best effort, never awaited by the grade).
           if (outcome.counted && !example)
@@ -424,10 +431,13 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     msRemaining: graded.storedMs,
     ...(classicClock ? { classicClock } : {}),
     reactionAvgMs: graded.reactionAvgMs,
+    // The stored counts the performance box may show (the play's own row holds the same two).
+    correctCount: graded.correctCount,
+    errors: graded.errors,
     answer: graded.answer,
     // Serialised as JSON text so the RPC boundary sees a plain string.
     extraJson: graded.extra ? JSON.stringify(graded.extra) : null,
-    // What the run did to the player's stars and bests (null when it couldn't be counted: no database or player).
+    // What the run did to the player's stars and bests (`pending`: stored, not counted yet; null: no database or player).
     progress: progress as PracticeRunProgress | null,
     // The challenges this run completed ({ id, coins, paid }); the phone shows its small moment from these alone.
     challenges,

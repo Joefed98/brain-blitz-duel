@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 
@@ -114,6 +115,11 @@ interface PhoneShellProps {
    */
   backdrop?: number;
   /**
+   * A results screen (24 Dec 2026): the one shared slate gradient and sheen (.jz-results-bg, src/design/backdrop.css)
+   * behind the whole page, in place of the backdrop. Standings, head to head, the match finish and the leaderboards.
+   */
+  results?: boolean;
+  /**
    * The computer layout (31 Oct 2026): a tab page's right column (PageAside), drawn beside the page
    * from 700 px wide (lib/layoutMode.ts); never on a phone.
    */
@@ -158,7 +164,7 @@ const CONTROL = "button, a, input, textarea, select, [role='button']";
  * the score block, an empty slot (kept for live scores) and the game menu (GameMenu: sound, music, how to play) on the right. Puzzles add the goal line under it (GoalLine) and sit
  * on the tray; arcade worlds start directly under it.
  */
-export function GameLayout({ label, level, title, onHelp, progress, score, ping, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false }: {
+export function GameLayout({ label, level, title, onHelp, progress, score, ping, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false, finishing = false }: {
   /** The context after the category: "Practice", "Round 2 of 6", "Daily". */
   label: ReactNode;
   /**
@@ -195,6 +201,8 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   locked?: boolean;
   /** A locked board held at full brightness while the signature beat plays (dims after). */
   held?: boolean;
+  /** The game's own finish or performance box is up (components/roundEnd/): at full brightness too. */
+  finishing?: boolean;
 }) {
   const frame = useContext(GameFrameShell);
   const arcade = Boolean(frame?.arcade);
@@ -227,7 +235,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
           figure's slot above the board, the board centred under it, the finish on the board. Phones and tablets; a
           computer's arena has the side panel instead. */}
       <PuzzleFrameHost on={Boolean(frame && !arcade && type) && layoutMode !== "desktop" && !arenaMount.arena} type={type}>
-      <div data-game-stage className={`game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col ${locked ? `pointer-events-none transition-opacity duration-200${held ? "" : " opacity-30"}` : ""}`} data-board-held={locked && held ? "" : undefined}>
+      <div data-game-stage className={`game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col ${locked ? `pointer-events-none transition-opacity duration-200${held || finishing ? "" : " opacity-30"}` : ""}`} data-board-held={locked && (held || finishing) ? "" : undefined}>
         <ControlSchemeContext.Provider value={scheme}>
           <GameKeysOff.Provider value={scheme === "mouse" || scheme === "drag"}>
             <GameColumnLayout.Provider value>
@@ -262,10 +270,11 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
     <span data-frame-context data-fit={contextLength > 20 ? "short" : undefined} className="game-frame-context">
       <span aria-hidden="true" className="game-frame-dot" />
       {level && type && (levelsOf(type).length > 1 || level !== "normal") ? <LevelMark level={level} title={LEVEL_LABEL[level]} className="game-frame-level" /> : null}
-      <span className="game-frame-context-text">
+      {/* Never cut (the computer's side panel said "Arcade, Pra…"): it shrinks to 10 px, then takes two lines. */}
+      <FitText className="game-frame-context-text">
         {category ? <span className="game-frame-cat">{CATEGORY_NAMES[category]}, </span> : null}
         {label}
-      </span>
+      </FitText>
       {progress ? <span data-frame-pips className="game-frame-pips">{progress}</span> : null}
     </span>
   );
@@ -574,7 +583,7 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
 }
 
 /** Mobile-first column, centred on larger screens, with a little depth behind. */
-export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, tabs, skin, backdrop, aside, railTab }: PhoneShellProps) {
+export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, tabs, skin, backdrop, results = false, aside, railTab }: PhoneShellProps) {
   useRootSelectionLock(gameScreen && !still);
   // Page transitions (15 Nov 2026, the effects pass): a tab page, or a page pushed from one, fades in (opacity only, so
   // nothing moves); with the celebrations on and full effects only (useMomentEnter).
@@ -712,6 +721,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       data-particle-shape={theme?.particleShape ?? "disc"}
       data-tab-screen={tabs && !gameScreen ? tabs : undefined}
       data-skin={gameScreen ? undefined : (skin ?? tabs)}
+      data-results-screen={results && !gameScreen ? "" : undefined}
       data-layout={wider ? layout : undefined}
       data-nav-rail={railHere && !desktop ? "" : undefined}
       data-desktop-mode={presentation.mode ?? undefined}
@@ -742,11 +752,11 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       }
     >
       {railHere ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} /> : null}
-      <div aria-hidden="true" className="screen-background">
+      <div aria-hidden="true" className={results && !gameScreen ? "screen-background jz-results-bg" : "screen-background"}>
         <div className="screen-drift" />
         {/* The stage backdrop (stage 4 PR 4.1): the spotlight between rounds, depth alone on a reveal's own gradient; inside the
             screen background, so its black home-bar strip (::after) stays on top. */}
-        {backdrop !== undefined && !gameScreen ? <StageBackdrop mode="spotlight" warmth={backdrop} /> : reveal && gameScreen ? <StageBackdrop mode="depth" /> : null}
+        {backdrop !== undefined && !gameScreen && !results ? <StageBackdrop mode="spotlight" warmth={backdrop} /> : reveal && gameScreen ? <StageBackdrop mode="depth" /> : null}
       </div>
       {/* Desktop arcade play (31 Oct 2026): the game's scenery fades out at the edges of the centre (one static layer over it). */}
       {/* The Cabinet carries the scenery behind both panels instead (no fade). */}

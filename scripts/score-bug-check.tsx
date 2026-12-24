@@ -52,14 +52,15 @@ const walk = (dir: string, match: RegExp, out: string[] = []): string[] => {
 const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.size && [...a].every((x) => b.has(x));
 
 // 1. The HUD list, proved against the renderers.
-check(sameSet(HUD_SHOWS_SCORE, new Set(["matchup", "flip", "fivehands"])), "the HUD-shows-score games are Gemstone, Roofbound and Five Hands"); // pinRev 11, 22 Dec 2026: Pinball's HUD shows its objectives, not its points (was "pinball" too)
+check(sameSet(HUD_SHOWS_SCORE, new Set(["flip", "fivehands"])), "the HUD-shows-score games are Roofbound and Five Hands"); // Gemstone's December 2026 look moved its score to the header (was "matchup" too); // pinRev 11, 22 Dec 2026: Pinball's HUD shows its objectives, not its points (was "pinball" too)
 const matchup = read("src/lib/arcade/matchup.renderer.ts");
-check(/drawHudPill\(ctx, 8, SIX_HUD_Y, "Score", String\(matchupStdScore\(state\)\)\)/.test(matchup), "Gemstone's HUD draws its Score pill");
+check((matchup.match(/if \(state\.queue16\) return drawCut\(ctx, state, size/g) ?? []).length === 2 && !/["'`]Score["'`]/.test(read("src/lib/arcade/matchupCut.renderer.ts")), "Gemstone's December 2026 look (matchupRev 16) draws no Score pill: the header shows it");
 check(/left:\s*\[\{\s*label:\s*"SCORE",\s*value:\s*String\(flipGame\.score\(state\)\)/.test(read("src/lib/arcade/flipArt.renderer.ts")), "Roofbound's HUD draws SCORE");
 check(/drawChip\(ctx, 10, 9, "POINTS"/.test(read("src/lib/arcade/cards/fiveHands.renderer.ts")), "Five Hands' HUD draws POINTS");
 check(/retroHud\(ctx, PIN_WORLD_W, \{ text: state\.points\./.test(read("src/lib/arcade/pinball.renderer.ts")), "Pinball's HUD draws its points as the main count");
 const allowedScoreHud = new Set([
-  "matchup.renderer.ts",
+  "rallyCourt.renderer.ts", // the end panel on rallyRev 16 (POINTS, BEST STREAK), never during play
+  "pinball4.renderer.ts", // the end panel on the tables before pinRev 13 (POINTS, RAMPS, TARGETS), never during play
   "flipArt.renderer.ts",
   "cards/fiveHands.renderer.ts",
   "cards/pokerSquares.renderer.ts", // retired to practice
@@ -86,7 +87,7 @@ for (const type of HUD_SHOWS_SCORE) {
 }
 check(showsLiveScore("tilt", true) && showsLiveScore("homerun", true) && showsLiveScore("orbit", true), "a publishing arcade stage whose HUD has no score shows the live score");
 check(showsLiveScore("breaker", true) && showsLiveScore("snake", true) && showsLiveScore("hover", true) && showsLiveScore("cross", true), "a stage that runs its own loop and publishes shows the live score");
-check(showsLiveScore("pinball", true) && !showsLiveScore("matchup", true), "Gemstone publishes, but its HUD already shows the score, so the bug shows the context; Pinball's HUD no longer shows its points, so the bug does"); // pinRev 11, 22 Dec 2026 (was !showsLiveScore("pinball", true))
+check(showsLiveScore("pinball", true) && showsLiveScore("matchup", true), "Gemstone and Pinball publish and their HUDs don't show the score, so the bug does"); // pinRev 11, 22 Dec 2026 (was !showsLiveScore("pinball", true))
 // Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2).
   // Changed with Joe's approval, 19 Dec 2026: Swish (bintoss) publishes its live score since the comebacks build; Slice is the other arcade-screen game that publishes none.
   check(!showsLiveScore("snip", true) && !showsLiveScore("slice", true), "an arcade-screen game whose stage publishes nothing shows the context, never a permanent 0");

@@ -6,12 +6,12 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-262 challenges over 93 games. 30 of them, on the 11 retired games, are
+341 challenges over 120 games. 34 of them, on the 12 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-189 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+256 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 12 Classic pay 100 (live), 16 Hard pay 100 and 7 Expert pay 250 once
+Coins (● in the table): 18 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 
@@ -73,6 +73,14 @@ challenges never count. How the checks read a run:
 | Steady brush | Finish the picture with no wrong cells. | Classic | Clean | finish, `mistakes` = 0 |  | `nonogram.steady-brush` |
 | Quick sketch | Finish the picture within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `nonogram.quick-sketch` |
 
+#### Ball Tracker (`balltrack`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| First Go | Get every marble home on your first Go. | Classic | Clean | finish, `solvedAt` = 1 |  | `balltrack.first-go` |
+| Fewest switches | Get every marble home in par changes. | Classic | Par | finish, `changes` ≤ `par` | ● | `balltrack.fewest-switches` |
+| Marble rush | Get every marble home within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) |  | `balltrack.marble-rush` |
+
 #### Colour Flood (`flood`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -133,6 +141,14 @@ challenges never count. How the checks read a run:
 | Chartered engineer | Link a Hard chain with no wrong bridges. | Hard | Clean | finish, `mistakes` = 0 |  | `bridges.chartered-engineer` |
 | Iron bridge | Link an Expert chain within 83 s. | Expert | Speed | finish, `parts.speed` ≥ 40 (by 83 s) | ● | `bridges.iron-bridge` |
 
+#### Crowns (`queens`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Heir apparent | Place every crown without a clash. | Classic | Clean | finish, `mistakes` = 0 |  | `queens.heir-apparent` |
+| Swift coronation | Place every crown within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `queens.swift-coronation` |
+| Crowning glory | Place every crown on Hard without a clash. | Hard | Clean | finish, `mistakes` = 0 | ● | `queens.crowning-glory` |
+
 #### Gridlock (`unblock`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -169,6 +185,14 @@ challenges never count. How the checks read a run:
 | Smooth blend | Rebuild the gradient in par swaps. | Classic | Par | finish, `parts.efficiency` ≥ 15 |  | `tiles.par` |
 | Colour rush | Rebuild the gradient within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 35 (by 30 s) |  | `tiles.speed` |
 | Spectrum | Rebuild an Expert gradient in par swaps. | Expert | Par | finish, `parts.efficiency` ≥ 15 |  | `tiles.spectrum` |
+
+#### Turntable (`rings`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Full circle | Line every jewel up on its mark. | Classic | Finish | finish |  | `rings.full-circle` |
+| Spin doctor | Line every jewel up in par turns. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `rings.spin-doctor` |
+| Smooth operation | Line every jewel up within 25 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 25 s) |  | `rings.quick-hands` |
 
 #### Lightbender (`laser`)
 
@@ -251,6 +275,22 @@ challenges never count. How the checks read a run:
 | Double trouble | Hit every clay of every pair and triple. | Classic | Full set | `depth.doublesHit` ≥ `depth.doublesTotal`, `depth.doublesTotal` ≥ 1 |  | `clayshoot.double-trouble` |
 | Dead eye | Hit all 25 clays without a wasted shot or a bird. | Classic | Streak | `hits` ≥ 25, `birdHits` = 0, `emptyShots` = 0 | ● | `clayshoot.dead-eye` |
 
+#### Hundred Metres (`sprint`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Clean pair of heels | Clear all ten hurdles. | Classic | Full set | finish, `cleared` ≥ 10 |  | `sprint.clean-pair-of-heels` |
+| On your toes | Cross the line without a stumble. | Classic | Clean | finish, `stumbles` = 0 |  | `sprint.on-your-toes` |
+| Photo finish | Cross the line within 11 s. | Classic | Speed | finish, `raceMs` ≤ 11000 | ● | `sprint.photo-finish` |
+
+#### Snap (`snap`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Eyes peeled | Catch every match. | Classic | Full set | finish, `caught` ≥ `total` |  | `snap.eyes-peeled` |
+| Look before you leap | Finish without a wrong tap. | Classic | Clean | finish, `wrong` = 0 |  | `snap.look-before-you-leap` |
+| Hair trigger | Catch every match and average under 450 ms. | Classic | Speed | finish, `caught` ≥ `total`, `reactionAvgMs` < 450 | ● | `snap.hair-trigger` |
+
 #### Mixed Signals (`stroop`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -270,7 +310,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Seventh sense | Find seven differences in one run. | Classic | Full set | `found` ≥ 7 |  | `spotdiff.seventh-sense` |
+| Seventh sense | Find seven differences. | Classic | Full set | `found` ≥ 7 |  | `spotdiff.seventh-sense` |
 | No guesswork | Find them all without a wrong tap. | Classic | Clean | finish, `wrongTaps` = 0 |  | `spotdiff.no-guesswork` |
 | Spot on | Find them all within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 40 s) |  | `spotdiff.spot-on` |
 
@@ -304,12 +344,43 @@ challenges never count. How the checks read a run:
 | Snip snip | Defuse it within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 30 s) |  | `bomb.snip-snip` |
 | Bomb squad | Defuse an Expert bomb. | Expert | Finish | finish | ● | `bomb.bomb-squad` |
 
+#### Common Ground (`commonground`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Spitting image | Clear all 22 pairs without a wrong tap. | Classic | Clean | finish, `wrong` = 0 |  | `commonground.spitting-image` |
+| Snap judgement | Clear all 22 pairs within 36 s. | Classic | Speed | finish, `parts.speed` ≥ 30 |  | `commonground.snap-judgement` |
+
+#### Trio (`trio`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| No odd one out | Find ten trios without a wrong claim. | Classic | Clean | finish, `wrong` = 0 |  | `trio.no-odd-one-out` |
+| Treble time | Find ten trios within 40 s. | Classic | Speed | finish, `goalAt` ≤ 40000 |  | `trio.treble-time` |
+| Extra, extra | Find 16 trios. | Classic | Max-out | `found` ≥ 16 |  | `trio.extra-extra` |
+
+#### True Colours (`truecolours`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Colour perfect | Get all 20 cards right. | Classic | Full set | finish, `right` ≥ 20 |  | `truecolours.colour-perfect` |
+| Quick on the uptake | Finish, averaging under 700 ms a card. | Classic | Speed | finish, `reactionAvgMs` < 700 |  | `truecolours.quick-on-the-uptake` |
+| True to type | Get all 20 cards right on Hard. | Hard | Clean | finish, `right` ≥ 20 | ● | `truecolours.true-to-type` |
+
+#### Landing Lights (`landing`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Cleared to land | Land 20 planes. | Classic | Target | `landed` ≥ 20 |  | `landing.cleared-to-land` |
+| Eyes on the radar | Keep every plane apart to the end, with no close calls. | Classic | Clean | `survived` = 1, `close` = 0, `landed` ≥ 1 |  | `landing.eyes-on-the-radar` |
+| Running on fumes | Land every low-fuel plane. | Classic | Full set | `survived` = 1, `diverted` = 0, `fuelLanded` ≥ 1 |  | `landing.running-on-fumes` |
+
 #### Nucleus (`wordsmith`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Short and sweet | Score 150 or more with six words or fewer. | Classic | Max-out | `score` ≥ 150, `words` count ≤ 6 |  | `wordsmith.short-and-sweet` |
-| Critical mass | Reach the target. | Classic | Target | `score` ≥ 150 |  | `wordsmith.critical-mass` |
+| Critical mass | Reach the target and score 150 or more. | Classic | Target | `score` ≥ 150 |  | `wordsmith.critical-mass` |
 | Nuclear | Score 180 or more. | Classic | Big score | `score` ≥ 180 |  | `wordsmith.nuclear` |
 
 #### Forage (`wordhunt`)
@@ -373,6 +444,14 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Swap shop | Finish in par swaps. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `swapword.par` |
 | Quick swap | Finish within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 60 s) |  | `swapword.speed` |
+
+#### Word Thief (`wordthief`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Daylight robbery | Reach the goal within 55 s. | Classic | Speed | finish, `reachedMs` ≤ 55000 |  | `wordthief.daylight-robbery` |
+| Clean getaway | Reach the goal without a refused word. | Classic | Clean | finish, `rejects` = 0 |  | `wordthief.clean-getaway` |
+| Inside job | Grow words four times. | Classic | Combo | `grows` ≥ 4 |  | `wordthief.inside-job` |
 
 #### Exact (`target`)
 
@@ -443,12 +522,19 @@ challenges never count. How the checks read a run:
 | Mental arithmetic | Fill a Hard grid. | Hard | Finish | finish |  | `kakuro.mental-arithmetic` |
 | Human calculator | Fill the grid within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `kakuro.human-calculator` |
 
+#### Three Cups (`cups`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Shell game | Finish a run of Three Cups. | Classic | Finish | finish |  | `cups.shell-game` |
+| Never fooled | Pick the right cup in every round. | Classic | Clean | finish, `wrong` = 0, `missed` = 0 |  | `cups.never-fooled` |
+
 #### Codebreaker (`codebreaker`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Lock picked | Crack the code. | Classic | Finish | finish |  | `codebreaker.lock-picked` |
-| By the book | Crack the code in 5 tries or fewer. | Classic | Clean | finish, `crackedOn` ≤ 5 |  | `codebreaker.by-the-book` |
+| Elementary | Crack the code in 5 tries or fewer. | Classic | Clean | finish, `crackedOn` ≤ 5 |  | `codebreaker.by-the-book` |
 
 #### Blueprint (`blueprint`)
 
@@ -464,6 +550,14 @@ challenges never count. How the checks read a run:
 | Loose ends | Uncross every thread. | Classic | Finish | finish |  | `untangle.loose-ends` |
 | Straight through | Untangle it in par moves. | Classic | Clean | finish, `moves` ≤ `par` |  | `untangle.straight-through` |
 
+#### Round Trip (`roundtrip`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| No place like home | Join every town and get back to Start. | Classic | Finish | finish |  | `roundtrip.no-place-like-home` |
+| Travelling salesman | Close the shortest loop there is. | Classic | Par | finish, `parts.efficiency` ≥ 25 |  | `roundtrip.travelling-salesman` |
+| Express tour | Close the loop within 30 s. | Classic | Speed | finish, `parts.speed` ≥ 25 |  | `roundtrip.express-tour` |
+
 #### Iron Wall (`bastion`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -478,7 +572,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Through the needle | Get through the cave without a crash. | Classic | Clean | `saves` = 0 |  | `flip.double-or-nothing` |
-| Gold rush | Make ten gold landings. | Classic | Full set | `sweets` ≥ 10 |  | `flip.sweet-spot` |
+| Solid gold | Make ten gold landings. | Classic | Full set | `sweets` ≥ 10 |  | `flip.sweet-spot` |
 | Cave runner | Crash no more than twice on Hard. | Hard | Clean | `saves` ≤ 2 | ● | `flip.flow-rider` |
 
 #### Grappler (`swing`)
@@ -521,6 +615,54 @@ challenges never count. How the checks read a run:
 | Sun seeker | Reach the sun. | Classic | Finish | `finished` = 1 |  | `orbit.sun-seeker` |
 | Slingshot | Pull all four slingshots. | Classic | Full set | `slings` ≥ `slingsTotal`, `slingsTotal` ≥ 4 |  | `orbit.slingshot` |
 | Stargazer | Fly into two black holes on Hard. | Hard | Full set | `jumps` ≥ 2 |  | `orbit.stargazer` |
+
+#### The Storm (`storm`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Weathered | Reach the end of the storm. | Classic | Finish | `outlasted` = 1 |  | `storm.weathered` |
+| Silver lining | Collect all 20 gold cells. | Classic | Full set | `cells` ≥ 20 |  | `storm.silver-lining` |
+| Dry as a bone | Outlast the storm without a single hit. | Classic | Clean | `outlasted` = 1, `hits` = 0 | ● | `storm.dry-as-a-bone` |
+
+#### Charge & Bank (`chargebank`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Living dangerously | Bank after the third warning light three times. | Classic | Target | `clutches` ≥ 3 |  | `chargebank.living-dangerously` |
+| Safe deposit | Bank the whole target without losing a charge to a surge. | Classic | Clean | `banked` ≥ `target`, `target` ≥ 1, `wipes` = 0 |  | `chargebank.safe-deposit` |
+| Money in the bank | Bank the whole target on Hard. | Hard | Max-out | `banked` ≥ `target`, `target` ≥ 1 |  | `chargebank.money-in-the-bank` |
+
+#### Night Shift (`nightshift`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| In and out | Escape all three floors with the gold. | Classic | Finish | `floors` ≥ 3, `bars` ≥ 3 |  | `nightshift.in-and-out` |
+| Clocking off | Escape all three floors within the target time. | Classic | Speed | `floors` ≥ 3, `finishSeconds` ≤ `parSeconds` |  | `nightshift.clocking-off` |
+| Not a soul | Escape all three floors without being spotted. | Classic | Clean | `unseenFloors` ≥ 3, `seen` = 0 | ● | `nightshift.not-a-soul` |
+
+#### Vertigo (`vertigo`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Head for heights | Reach the gate without a fall. | Classic | Clean | `finished` = 1, `falls` = 0 |  | `vertigo.head-for-heights` |
+| Rolling start | Reach the gate by the target time. | Classic | Speed | line “Speed” = 50 of 50 |  | `vertigo.rolling-start` |
+| Tightrope | Reach the gate on Expert without a fall. | Expert | Clean | `finished` = 1, `falls` = 0 | ● | `vertigo.tightrope` |
+
+#### The Divide (`divide`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Land grab | Reach the land target without a cut trail. | Classic | Clean | `won` = 1, `cuts` = 0 |  | `divide.land-grab` |
+| Beacon hill | Enclose all three gold beacons. | Classic | Full set | `beacons` ≥ 3 |  | `divide.beacon-hill` |
+| Divide and conquer | Reach the land target on Expert. | Expert | Finish | `won` = 1 |  | `divide.divide-and-conquer` |
+
+#### The Reactor (`reactor`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Cool running | Reach the buzzer without a meltdown. | Classic | Finish | `finished` = 1, `meltdown` < 1 |  | `reactor.cool-running` |
+| All quiet | Clear every alarm first try. | Classic | Clean | `cleanAlarms` ≥ `alarms`, `alarms` ≥ 1 |  | `reactor.all-quiet` |
+| Steady state | Hold all four systems in range for 48 s each. | Classic | Max-out | line “Systems maintained” = 60 of 60 |  | `reactor.steady-state` |
 
 #### Tempo (`beat`)
 
@@ -610,6 +752,30 @@ challenges never count. How the checks read a run:
 | Saucer spotter | Shoot down three saucers. | Classic | Full set | `saucers` ≥ 3 |  | `wavefront.saucer-spotter` |
 | Not a scratch | Destroy the mothership without losing a life. | Hard | Clean | `bossKilled` ≥ 1, `lives` ≥ 3 | ● | `wavefront.not-a-scratch` |
 
+#### Circuit Duel (`circuit`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Fully wired | Light 120 fresh tiles. | Classic | Target | `fresh` ≥ 120 |  | `circuit.fully-wired` |
+| No shorts | Reach the buzzer without a burn-out. | Classic | Clean | `burns` = 0, `dead` < 1, `fresh` ≥ 1 |  | `circuit.no-shorts` |
+| Current affairs | Light 60 fresh tiles in a row. | Classic | Streak | `best` ≥ 60 |  | `circuit.current-affairs` |
+
+#### Gold Rush (`goldrush`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| One and done | Bank 200 in one trip. | Classic | Max-out | `banked` ≥ 200, `trips` = 1 |  | `goldrush.one-and-done` |
+| Finders keepers | Bank 100 without losing a gem. | Classic | Clean | `banked` ≥ 100, `lost` = 0 |  | `goldrush.finders-keepers` |
+| Deep pockets | Dig 50 rows down. | Classic | Target | `deepest` ≥ 50 |  | `goldrush.deep-pockets` |
+
+#### Touchdown (`touchdown`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Small steps | Land on all five pads. | Classic | Finish | `landedAll` = 1 |  | `touchdown.small-steps` |
+| Feather touch | Make three perfect landings. | Classic | Target | `perfects` ≥ 3 |  | `touchdown.feather-touch` |
+| The right stuff | Make five perfect landings on Hard. | Hard | Max-out | `perfects` ≥ 5 | ● | `touchdown.the-right-stuff` |
+
 #### Ringer (`alleyroll`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -667,6 +833,14 @@ challenges never count. How the checks read a run:
 | Out of the park | Hit three home runs. | Classic | Full set | from `homerunRev` 8: `homers` ≥ 3; before: line “Home runs” = 30 of 30 |  | `homerun.homers` |
 | Gap finder | Land five hits in the lit gaps. | Classic | Target | from `homerunRev` 8: `gapHits` ≥ 5; before: line “Gap hits” = 30 of 30 | ● | `homerun.gap-finder` |
 
+#### Top Bins (`freekick`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Five alive | Score five in a row. | Classic | Streak | `bestRun` ≥ 5 |  | `freekick.five-alive` |
+| Pass master | Score five goals off the short pass. | Classic | Target | `passGoals` ≥ 5 |  | `freekick.pass-master` |
+| Top bins | Score four top bins. | Classic | Full set | line “Top corners” = 40 of 40 | ● | `freekick.top-bins` |
+
 #### Apex (`racing`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -674,6 +848,30 @@ challenges never count. How the checks read a run:
 | Clean half | Drive four sectors clean. | Classic | Clean | from `racingRev` 6: `clean` ≥ 4; before: from `racingRev` 5: line “Clean sectors” ≥ 40; before: line “Clean sectors” ≥ 20 |  | `racing.clean-half` |
 | Two hundred club | Average 200 km/h. | Classic | Speed | from `racingRev` 4: `pace10` ≥ 2000; before: line “Pace” ≥ 110 |  | `racing.two-hundred-club` |
 | Grand slam | Drive all eight sectors clean on Expert. | Expert | Clean | from `racingRev` 5: `clean` ≥ 8; before: line “Clean sectors” = 40 of 40 |  | `racing.grand-slam` |
+
+#### Downhill (`downhill`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Between the poles | Reach the finish without missing a gate. | Classic | Clean | `finished` = 1, `missed` = 0 |  | `downhill.between-the-poles` |
+| Racing line | Finish at par time or faster. | Classic | Speed | line “Time” = 50 of 50 |  | `downhill.racing-line` |
+| Black run | Reach the finish on Expert. | Expert | Finish | `finished` = 1 | ● | `downhill.black-run` |
+
+#### Slipstream (`slipstream`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Off the front | Finish ahead of all five rivals. | Classic | Finish | `finished` = 1, `beaten` ≥ `rivals` |  | `slipstream.off-the-front` |
+| Catapult | Make three slingshots. | Classic | Target | `slingshots` ≥ 3 |  | `slipstream.catapult` |
+| Gold medal | Finish ahead of every rival on Hard. | Hard | Finish | `finished` = 1, `beaten` ≥ `rivals` |  | `slipstream.gold-medal` |
+
+#### Puck Rush (`puckrush`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Double hat-trick | Score six goals. | Classic | Target | `goals` ≥ 6 |  | `puckrush.double-hat-trick` |
+| Clinical | Reach the target and score with every shot. | Classic | Clean | `finished` = 1, `goals` ≥ `shots` |  | `puckrush.clinical` |
+| Power play | Reach the target within 30 s. | Classic | Speed | `finished` = 1, `endedSeconds` ≤ 30 |  | `puckrush.power-play` |
 
 #### Five Hands (`fivehands`)
 
@@ -723,6 +921,14 @@ challenges never count. How the checks read a run:
 | Base camp | Clear it within 8 over stock par. | Classic | Par | line “Stock par” = 20 of 20 |  | `tripeaks.base-camp` |
 | Summit sprint | Clear a Hard deal within 31 s. | Hard | Speed | line “Speed” = 25 of 25 | ● | `tripeaks.summit-sprint` |
 
+#### Rummy Rush (`rummy`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Down and out | Go out with all seven cards combined. | Classic | Finish | `out` = 1, `melded` ≥ 7 |  | `rummy.down-and-out` |
+| Beat the deal | Go out within the deal’s par in turns. | Classic | Par | `out` = 1, `turns` ≤ `par` |  | `rummy.beat-the-deal` |
+| Melding mind | Go out within par on Hard. | Hard | Par | `out` = 1, `turns` ≤ `par` |  | `rummy.melding-mind` |
+
 #### Coral Pop (`bubble`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -754,3 +960,11 @@ challenges never count. How the checks read a run:
 | No falls | Finish all three mazes without a marble falling. | Classic | Clean | line “Mazes” = 170 of 170, `falls` = 0 |  | `tilt.no-falls` |
 | Par four | Beat par time in all three mazes. | Classic | Par | line “Par times” = 30 of 30 |  | `tilt.par-four` |
 | Marble madness | Finish all four Hard mazes within 58 s. | Hard | Speed | line “Mazes” = 170 of 170, `endedSeconds` ≤ 58 | ● | `tilt.marble-madness` |
+
+#### Outpost (`outpost`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Not on my watch | Hold the outpost through every wave. | Classic | Finish | `finished` = 1, `held` ≥ `waves` |  | `outpost.not-on-my-watch` |
+| Bring it on | Defend four waves called early. | Classic | Max-out | line “Early waves defended” = 40 of 40 |  | `outpost.bring-it-on` |
+| All heart | Hold every wave with all four hearts left. | Classic | Clean | `finished` = 1, `hearts` ≥ 4 |  | `outpost.all-heart` |

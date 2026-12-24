@@ -1,0 +1,54 @@
+# Outpost (`outpost`): differences left
+
+Compared with `docs/design/signed-dec-2026/outpost/` at 390x844 and 375x667, second pass, 24 Dec 2026.
+Sheets: `docs/design/build-sheets-dec-2026/outpost/` (`look-*.jpg`, `finish-*.jpg`, `box-*.jpg` made by
+`bun scripts/shots/signed-compare.ts outpost` on a played run). Drawing code: `src/lib/arcade/outpostValley.renderer.ts`,
+`outpostPaint.ts` (painted army), `outpostArmy.ts` and `outpostSolid.ts` (the code shapes behind it), `src/puzzles/outpostTray.tsx`, `src/puzzles/outpostBox.tsx`. New look for
+`outpostRev` 2 only; older rounds keep their field.
+
+## Left, already decided
+
+1. **The map is the game's, not the picture's** (Joe, 24 Dec: keep the dealt map, drawn in the signed style). Signed: two
+   roads join at one bridge and meet at a core in the middle of the foot. Build: roads enter from the left and right, each
+   over its own bridge, and end at a core in the lower right.
+
+## Left, for painted art (optional)
+
+2. **The painted army shows each piece from one side only.** Fourteen of Codex's fifteen pictures (`public/outpost/army/`)
+   are in the game (`src/lib/arcade/outpostPaint.ts`). Bikes, cars, helicopters and the Bolt's guns are turned on the
+   ground to face any way; soldiers, carriers, the Frost and the Mortar only face left or right, so a Frost's pipe does not
+   follow its target (its beam leaves from the crystals, as signed).
+   - **No picture:** a shield carrier once its shield has broken. It goes back to its code-shaded model, at the same size.
+   - **Not used:** `core.webp`. It is another building: no rounded hull, no gold rim round the bowl, a crystal painted in
+     that could not lift in the win or go dark in the loss. The code core is closer to the signed one.
+   - **On the field the towers' painted bases are cut away**, because their ring is painted full and the game's ring fills
+     as the special charges. The tray shows them whole.
+
+## Left, because the game sets it
+
+3. **Raiders sit closer together** on Hard and Expert, because the waves deal more of them.
+4. **The core is 110 px wide, signed 130.** Any wider and it would cover a tower socket on the dealt map.
+5. **375x667:** the field keeps its width and is 23 % shorter, so roads are flatter and towers 4 % smaller.
+6. **Desktop:** no signed picture. The grass, river and roads run on to both sides.
+
+## Struck on this pass (the sheets show they match)
+
+- ~~Waves coming: up to three pills with two kinds each.~~ Four pills, one raider kind in each.
+- ~~Win finish: no white shot from the Frost tower.~~ Added at 2.0 s when the round has a Frost tower.
+- ~~Finish beats earlier or later than the signed clip.~~
+- ~~Coin carries a star, signed a diamond.~~
+- ~~Performance box: figures, dial and corners plainer than signed.~~ The radio is drawn again to the signed measurements.
+- ~~Performance box line.~~ "All 4 hearts intact." or "Core lost. 4 early waves held.", from the stored figures.
+- ~~Core plainer than signed.~~ Built again to the signed measurements: crates with gold bands and louvres, dish, aerials,
+  gold-edged bowl, faceted crystal, hull and hearts; the lifted crystal in the win and the dark, cracked dome in the loss.
+- ~~Raiders and towers plainer than signed.~~ Painted, on the field, in the wave strip and in the tray. Until a picture has
+  loaded, and for good if it fails, the code shape stands there.
+- ~~Send early and the towers dimmed in the finish.~~ They stay lit, as signed.
+- ~~Wave strip dimmer than signed; tray figures white, tower buttons round, barrels facing left.~~
+- ~~Grass and paving flatter than signed; field behind the box not dimmed.~~
+- ~~Header timer at 0 after a win.~~ It now holds the time left, as signed (the shared round end, 24 Dec).
+
+On purpose: the Arc / Lance bubble shows no price and Send early no longer says what it gives, both as signed; both are still
+read out by screen readers.
+
+Not checked here: a live room, and any phone.

@@ -5,12 +5,13 @@
  * launches, the reloads, the aim and the birds are proved together. Server only.
  */
 import {
-  clayBarrelOf, clayGameFor, clayNextGroup, CLAY_AGREED, CLAY_FLYING, CLAY_HIT, CLAY_INPUT_RELOAD, CLAY_INPUT_SHOT, CLAY_REV_AGREED, CLAY_REV_BARREL, CLAY_SHELLS, CLAY_TALL_H, CLAY_W, clayGravity,
+  clayBarrelOf, clayGameFor, clayNextGroup, CLAY_AGREED, CLAY_FLYING, CLAY_HIT, CLAY_INPUT_RELOAD, CLAY_INPUT_SHOT, CLAY_REV_AGREED, CLAY_REV_BARREL, CLAY_REV_BODY, CLAY_SHELLS, CLAY_TALL_H, CLAY_W, clayGravity,
   type ClayLevel,
 } from "@/lib/arcade/clayShoot";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import { NORMAL, type Level } from "@/lib/levels/levels";
 import { PULL_AGREED_LEVELS } from "@/lib/levels/speedLevels";
+import { dealPinned } from "./dealEra";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import type { PuzzleData } from "./types";
 
@@ -18,8 +19,8 @@ import type { PuzzleData } from "./types";
  * Every input of the proof's player. `secondFirst`: the later clay of each pair is shot first. `eager`: reloads after
  * every shot at a single whatever comes next (clayshoot-agreed-check compares the two).
  */
-export function clayRoute(seed: number, level: ClayLevel | null, secondFirst = false, eager = false, late = 0): { inputs: ArcadeInputEvent[]; score: number } {
-  const game = clayGameFor(CLAY_REV_AGREED, level);
+export function clayRoute(seed: number, level: ClayLevel | null, secondFirst = false, eager = false, late = 0, rev: number = CLAY_REV_BODY): { inputs: ArcadeInputEvent[]; score: number } {
+  const game = clayGameFor(rev, level);
   let state = game.init(seed);
   const inputs: ArcadeInputEvent[] = [];
   const { launch, vx } = state.schedule;
@@ -57,7 +58,8 @@ export function clayRoute(seed: number, level: ClayLevel | null, secondFirst = f
   return { inputs, score: game.score(state) };
 }
 
-export const clayProved = (seed: number, level: ClayLevel | null): boolean => clayRoute(seed, level).score === 200 && clayRoute(seed, level, true).score === 200;
+export const clayProved = (seed: number, level: ClayLevel | null, rev: number = CLAY_REV_BODY): boolean =>
+  clayRoute(seed, level, false, false, 0, rev).score === 200 && clayRoute(seed, level, true, false, 0, rev).score === 200;
 
 /** Deals that the proof has already passed, for the case that no other candidate does (clayshoot-agreed-check plays them). */
 export const CLAY_PROVED_SEED: Readonly<Record<Level, number>> = { easy: 1000, normal: 1000, hard: 1000, expert: 1000 };
@@ -67,10 +69,11 @@ const nextSeed = (seed: number) => (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) 
 export function dealClayAgreed(puzzle: PuzzleData, name: Level = NORMAL): PuzzleData {
   if (puzzle.type !== "clayshoot" || puzzle.clayRev !== CLAY_REV_BARREL || speedPreAgreedPinned()) return puzzle;
   const level = name === NORMAL ? null : structuredClone(PULL_AGREED_LEVELS[name as keyof typeof PULL_AGREED_LEVELS]);
-  const base = { ...puzzle, ...(level ? { pullLevel: level } : {}), clayRev: CLAY_REV_AGREED };
+  const rev = dealPinned("clayPreBody") ? CLAY_REV_AGREED : CLAY_REV_BODY;
+  const base = { ...puzzle, ...(level ? { pullLevel: level } : {}), clayRev: rev };
   let seed = puzzle.seed;
   for (let i = 0; i < TRIES; i++) {
-    if (clayProved(seed, level)) return { ...base, seed };
+    if (clayProved(seed, level, rev)) return { ...base, seed };
     seed = nextSeed(seed);
   }
   return { ...base, seed: CLAY_PROVED_SEED[name] };

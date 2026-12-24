@@ -89,6 +89,7 @@ import { isPlayable } from "../src/lib/duel/catalogue";
 import { WORDFALL_META } from "../src/lib/arcade/wordfallWords.meta";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
 import { BROWSER, DEVICE_INIT, IPHONE11_APP, emulateDevice, type Clip } from "./device-emulation";
+import { columnFoot, FULL_TABLES } from "./full-table-lib";
 import { practiceGameUrl, showPracticeSide } from "./practice-side-lib";
 import { allowedCoreCount, procCpu } from "./arcade-perf";
 
@@ -488,7 +489,7 @@ const HEADER_MIN_TEXT_PX = 12;
 const SCORE_LABEL_MIN_PX = 11;
 /** The game's own HUD rows between the header and the box (presentation-geometry-check's ABOVE). */
 // Ball Tracker: its 36px HUD pill strip since 3 Nov 2026 (BT_HUD_H).
-const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 10 + 36 * 1.1 + 10 + 4 + 8 + 20 + 8, clayshoot: 26, balltrack: 36 };
+const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 10 + 36 * 1.1 + 10 + 4 + 8 + 20 + 8, clayshoot: 0, balltrack: 36 };
 /** Games whose strip above the board is in the arena's side panel instead (P4 desktop size PR 1, ballTrack.tsx stripInPanel). (Changed with Joe's approval, 29 Nov 2026) */
 const STRIP_IN_PANEL = new Set<string>(["balltrack"]); // Changed with Joe's approval, 29 Nov 2026
 /** The screen edge's black (--screen-edge), every gap on an arcade play screen. */
@@ -540,6 +541,13 @@ async function readyFits(page: import("playwright").Page, problems: string[]): P
   await nextFrames(page);
 }
 
+/**
+ * Every game in its 2D view, which is what a weak phone gets (24 Dec 2026: 3D is on for the games in THREE_ENGINE_GAMES). The
+ * frame limit below judges that view only: a machine with no graphics chip cannot judge 3D speed. That the 3D view starts,
+ * draws and falls back is three-switch-check's; its speed is for a phone.
+ */
+const FLAT_INIT = "\nwindow.__DUELZ_3D__ = [];\n";
+
 /** In-page: the play screen's header, box, arena, controls and colours. */
 function playScreen() {
   const box = (el: Element | null) => {
@@ -559,7 +567,7 @@ function playScreen() {
   // …then the column's own gap between its children, when the strip and the box are siblings (else none).
   const hudGap = hudStrip && slot && hudStrip.parentElement === slot.parentElement ? Number.parseFloat(getComputedStyle(slot.parentElement!).rowGap) || 0 : 0;
   const hudBottom = hudStrip ? hudStrip.getBoundingClientRect().bottom + hudGap : null;
-  const canvas = arena ? (arena instanceof HTMLCanvasElement ? arena : arena.querySelector("canvas")) : null;
+  const canvas = arena ? (arena instanceof HTMLCanvasElement ? arena : arena.querySelector("canvas:not([data-three-view])")) : null; // the game's own canvas: a 3D view's is wider than its world on purpose
   const below = slot ? [...(stage?.querySelectorAll("button, [data-game-controls]") ?? [])].filter((b) => slot.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING && !slot.contains(b) && b.getBoundingClientRect().height > 0) : [];
   const column = document.querySelector("[data-game-column]");
   const pad = column ? Number.parseFloat(getComputedStyle(column).paddingBottom) : 0;
@@ -600,6 +608,8 @@ function playScreen() {
     scrolled: doc.scrollTop,
     standalone: (navigator as Navigator & { standalone?: boolean }).standalone === true,
     displayMode: matchMedia("(display-mode: standalone)").matches ? "standalone" : "browser",
+    /** A slot whose world takes all of it (portraitFill; never on the arena beside the side panel). */
+    slotFill: slot?.hasAttribute("data-arena-fill") ?? false,
     fill: arena?.hasAttribute("data-fill-slot") ?? false, // Changed with Joe's approval, 19 Dec 2026 (a [data-fill-slot] arena is judged against its slot)
     // Changed for the full-bleed arenas (21 Dec 2026): the world the slot declares (--arena-w, --arena-h), the one arena-world-check judges.
     declared: (() => { const cs = slot ? getComputedStyle(slot) : null; const w = Number(cs?.getPropertyValue("--arena-w").trim()), h = Number(cs?.getPropertyValue("--arena-h").trim()); return w > 0 && h > 0 ? { w, h } : null; })(),
@@ -704,7 +714,7 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     // Speed redesign uses all of the slot, with coordinates mapped to the rendered surface.
     const speed = !historicalSpeed && (game === "whack" || game === "tendrop");
     if (m.speedSurface !== (speed ? game : null)) problems.push(`${at}: unexpected Speed surface ${m.speedSurface}`);
-    const boxTop = m.turned && m.hudBottom !== null ? m.hudBottom : (inArena ? 0 : HEADER_TOP_PX + HEADER_ROW_PX) + (inArena && STRIP_IN_PANEL.has(game) ? 0 : (game === "whack" && m.speedSurface === game ? 22 + 8 + 48 + 8 : ABOVE_PX[game] ?? 0)); // Changed with Joe's approval, 29 Nov 2026 (Ball Tracker's strip in the arena's panel)
+    const boxTop = m.turned && m.hudBottom !== null ? m.hudBottom : (inArena ? 0 : HEADER_TOP_PX + HEADER_ROW_PX) + (inArena && STRIP_IN_PANEL.has(game) ? 0 : (game === "whack" && m.speedSurface === game ? 64 : ABOVE_PX[game] ?? 0)); // Bonk's signed 64 px Now / Next banner (Dec 2026). // Changed with Joe's approval, 29 Nov 2026 (Ball Tracker's strip in the arena's panel)
     if (Math.abs(slot.y - boxTop) > 0.5) problems.push(`${at}: box starts at ${slot.y.toFixed(1)} px, want ${boxTop.toFixed(1)} (${m.turned ? "under the turned world's score strip" : inArena ? "the top, no header in the arena" : "4 px under the header"}${!m.turned && ABOVE_PX[game] ? " and the game's HUD" : ""})`);
     if (inArena) {
       if (slot.x < -0.5 || slot.x + slot.w > m.arenaPanel!.x + 0.5) problems.push(`${at}: box ${slot.x.toFixed(1)}..${(slot.x + slot.w).toFixed(1)} px runs under the arena panel (from ${m.arenaPanel!.x.toFixed(1)})`);
@@ -727,6 +737,9 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
       // world its slot declares (arena-world-check proves that), which for Tempo, Swish, Ringer and Flightpath is not the effects spec's.
       const aspectOk = Math.abs(arena.h - (arena.w * ah) / aw) <= (m.turned ? 2.5 : 1) || (!!m.declared && Math.abs(arena.h - (arena.w * m.declared.h) / m.declared.w) <= 2.5);
       if (Math.abs(arena.h - slot.h) > 1 || !(fillsWidth || aspectOk)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} does not fill its ${slot.w.toFixed(1)}x${slot.h.toFixed(1)} slot`);
+    } else if (FULL_TABLES.has(game) && m.slotFill) {
+      // Changed with Joe's approval, 24 Dec 2026: a card table runs to the bottom edge as signed, so it is judged against its slot, both ways.
+      if (Math.abs(arena.w - slot.w) > 1 || Math.abs(arena.h - slot.h) > 1) problems.push(`${at}: table ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} does not fill its ${slot.w.toFixed(1)}x${slot.h.toFixed(1)} slot`);
     } else if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
     if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (arena.w < slot.w - 1 && seen.h < slot.h - 1) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the largest fit in ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
@@ -757,7 +770,8 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
         problems.push(`${at}: ${where} painted ${colour}, not the screen edge's black ${EDGE_RGB}${sceneGame ? " (or see-through over the scene)" : ""}`);
     if (!m.speedSurface && Math.abs(m.fillW - arena.w) > 1) problems.push(`${at}: black below the arena is ${m.fillW.toFixed(1)} px wide, not the arena's ${arena.w.toFixed(1)}`);
     const gap = h - m.columnEnd;
-    if (Math.abs(gap - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: play column ends ${gap.toFixed(1)} px above the bottom (want ${ARCADE_BOTTOM_PX})`);
+    const foot = m.slotFill ? columnFoot(game, ARCADE_BOTTOM_PX) : ARCADE_BOTTOM_PX; // Changed with Joe's approval, 24 Dec 2026 (the card tables run to the bottom edge)
+    if (Math.abs(gap - foot) > 0.5) problems.push(`${at}: play column ends ${gap.toFixed(1)} px above the bottom (want ${foot})`);
     if (m.lowest > 0 && Math.abs(h - m.lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: lowest control ends ${(h - m.lowest).toFixed(1)} px above the bottom (want exactly ${ARCADE_BOTTOM_PX})`);
     for (const c of m.controls) {
       if (Math.min(c.w, c.h) < 44) problems.push(`${at}: control ${c.w.toFixed(0)}x${c.h.toFixed(0)} under 44 px`);
@@ -777,14 +791,17 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     await cdp.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top: 0, bottom: 34, left: 0, right: 0 } } as never);
     await nextFrames(page);
     const inset = await page.evaluate(playScreen);
-    if (!plain.arena || !inset.arena || Math.abs(inset.arena.w - plain.arena.w) > 0.5 || Math.abs(inset.arena.h - plain.arena.h) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: arena ${inset.arena?.w.toFixed(1)}x${inset.arena?.h.toFixed(1)}, not its no-inset ${plain.arena?.w.toFixed(1)}x${plain.arena?.h.toFixed(1)}`);
-    if (Math.abs(inset.pad - ARCADE_BOTTOM_PX) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: play column padded ${inset.pad} px at the bottom (want ${ARCADE_BOTTOM_PX})`);
+    // Changed with Joe's approval, 24 Dec 2026: a card table has no strip to give up, so it ends exactly at the home bar.
+    const bar = FULL_TABLES.has(game) ? 34 : 0;
+    const pad = columnFoot(game, ARCADE_BOTTOM_PX, 34);
+    if (!plain.arena || !inset.arena || Math.abs(inset.arena.w - plain.arena.w) > 0.5 || Math.abs(inset.arena.h + bar - plain.arena.h) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: arena ${inset.arena?.w.toFixed(1)}x${inset.arena?.h.toFixed(1)}, not its no-inset ${plain.arena?.w.toFixed(1)}x${plain.arena?.h.toFixed(1)}${bar ? ` less the ${bar} px bar` : ""}`);
+    if (Math.abs(inset.pad - pad) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: play column padded ${inset.pad} px at the bottom (want ${pad})`);
     if (inset.lowest > 0 && Math.abs(844 - inset.lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`layout 390x844 with a 34 px home bar: lowest control ${(844 - inset.lowest).toFixed(1)} px above the bottom (want ${ARCADE_BOTTOM_PX})`);
     await cdp.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top: 47, bottom: 34, left: 0, right: 0 } } as never);
     await nextFrames(page);
     const notch = await page.evaluate(playScreen);
     if (!notch.header || Math.abs(notch.header.y - 47) > 0.5) problems.push(`layout 390x844 with a 47 px notch: header at ${notch.header?.y.toFixed(1)} px, want just under the inset (47)`);
-    const notchTop = 47 + HEADER_ROW_PX + (game === "whack" && plain.speedSurface === game ? 86 : ABOVE_PX[game] ?? 0);
+    const notchTop = 47 + HEADER_ROW_PX + (game === "whack" && plain.speedSurface === game ? 64 : ABOVE_PX[game] ?? 0);
     if (!notch.slot || Math.abs(notch.slot.y - notchTop) > 0.5) problems.push(`layout 390x844 with a 47 px notch: box at ${notch.slot?.y.toFixed(1)} px, want ${notchTop.toFixed(1)} (directly under the header)`);
     for (const [where, colour] of Object.entries(notch.colours))
       if (colour !== EDGE_RGB && !((ARENA_SCENE_GAMES as readonly string[]).includes(game) && (where === "slot" || where === "below") && colour === "rgba(0, 0, 0, 0)"))
@@ -813,9 +830,12 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     if (app.scrolled) problems.push(`${at}: page scrolled by ${app.scrolled} px`);
     if (!app.header || Math.abs(app.header.y - IPHONE11_APP.top) > 0.5) problems.push(`${at}: header at ${app.header?.y.toFixed(1)} px, want just under the inset (${IPHONE11_APP.top})`);
     const screenGap = IPHONE11_APP.screenH - app.columnEnd;
-    if (Math.abs(screenGap - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: play column ends ${screenGap.toFixed(1)} px above the bottom of the screen (want ${ARCADE_BOTTOM_PX})`);
+    const foot = columnFoot(game, ARCADE_BOTTOM_PX, IPHONE11_APP.bottom); // Changed with Joe's approval, 24 Dec 2026 (the card tables run to the bottom edge)
+    if (Math.abs(screenGap - foot) > 0.5) problems.push(`${at}: play column ends ${screenGap.toFixed(1)} px above the bottom of the screen (want ${foot})`);
     const lowest = app.lowest > 0 ? app.lowest : app.slot ? app.slot.y + app.slot.h : 0;
-    if (Math.abs(IPHONE11_APP.screenH - lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: ${app.lowest > 0 ? "lowest control" : "arena box"} ends ${(IPHONE11_APP.screenH - lowest).toFixed(1)} px above the bottom of the screen (want exactly ${ARCADE_BOTTOM_PX})`);
+    // Bonk's signed lawn (Dec 2026) runs through the column's 16 px foot to the very edge; the column itself still ends 16 px up.
+    const wantBottom = (game === "whack" || game === "clayshoot") && !(app.lowest > 0) ? 0 : foot;
+    if (Math.abs(IPHONE11_APP.screenH - lowest - wantBottom) > 0.5) problems.push(`${at}: ${app.lowest > 0 ? "lowest control" : "arena box"} ends ${(IPHONE11_APP.screenH - lowest).toFixed(1)} px above the bottom of the screen (want exactly ${wantBottom})`);
     if (!safari.arena || !app.arena || Math.abs(app.arena.w - safari.arena.w) > 0.5 || Math.abs(app.arena.h - safari.arena.h) > 0.5) problems.push(`${at}: arena ${app.arena?.w.toFixed(1)}x${app.arena?.h.toFixed(1)}, not Safari's ${safari.arena?.w.toFixed(1)}x${safari.arena?.h.toFixed(1)} on the same phone`);
     for (const c of app.clips)
       if (c.clip.bottom < c.bottom - 0.5) problems.push(`${at}: ${c.what} (ends ${c.bottom.toFixed(1)} px down) is cut ${(c.bottom - c.clip.bottom).toFixed(1)} px short by ${c.clip.by} (ends ${c.clip.bottom.toFixed(1)} px down)`);
@@ -857,7 +877,7 @@ async function practiceGameButton(page: import("playwright").Page, game: string,
 async function layoutProof(browser: import("playwright").Browser, origin: string, game: string, problems: string[]): Promise<void> {
   const page = await browser.newPage({ viewport: { width: 390, height: 700 } });
   page.on("pageerror", (e) => problems.push(`page error (layout): ${String(e.message ?? e).slice(0, 200)}`));
-  await page.addInitScript(DEVICE_INIT);
+  await page.addInitScript(DEVICE_INIT + FLAT_INIT);
   await page.clock.install();
   await throttle(page);
   try {
@@ -955,7 +975,7 @@ async function desktopPlay(browser: import("playwright").Browser, origin: string
       if (!NOISE.some((re) => re.test(text))) problems.push(`${at}: console error: ${text.slice(0, 200)}`);
     });
     await page.addInitScript(INIT);
-    await page.addInitScript(DEVICE_INIT);
+    await page.addInitScript(DEVICE_INIT + FLAT_INIT);
     try {
       // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: a tile opens the game's
       // page, so the round's full intro is opened by its ?game= link, practiceGameUrl).
@@ -1072,7 +1092,7 @@ async function playOne(browser: import("playwright").Browser, origin: string, ga
     if (!NOISE.some((re) => re.test(text))) problems.push(`console error: ${text.slice(0, 200)}`);
   });
   await page.addInitScript(INIT);
-  await page.addInitScript(DEVICE_INIT);
+  await page.addInitScript(DEVICE_INIT + FLAT_INIT);
   await throttle(page);
   const result: Result = { game, ok: false, problems, ticks: 0, timer: [Number.NaN, Number.NaN], meanFrameMs: 0, maxStep: 0, maxStepAt: "" };
   const rand = seeded(game.length * 7919 + 17);

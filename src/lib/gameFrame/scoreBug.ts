@@ -19,10 +19,10 @@ import type { PuzzleType } from "@/lib/duel/types";
 /**
  * The games whose canvas HUD already draws the run's score (or points) on a phone, so the bug never shows it again. From
  * `bun scripts/shots/hud-score-probe.ts` (every arcade game's HUD items at 1366x768) and the renderers' sources:
- * Gemstone's "Score" pill, Roofbound's "SCORE" chip and Five Hands' "POINTS" chip. Pinball left the list with pinRev 11
- * (22 Dec 2026): its HUD shows the eight objectives, not its points. score-bug-check proves the list against the renderers and fails on a new score-like HUD label.
+ * Roofbound's "SCORE" chip and Five Hands' "POINTS" chip. Pinball left the list with pinRev 11
+ * (22 Dec 2026): its HUD shows the eight objectives, not its points. Gemstone left with its December 2026 look, whose signed header carries the score. score-bug-check proves the list against the renderers and fails on a new score-like HUD label.
  */
-export const HUD_SHOWS_SCORE: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["matchup", "flip", "fivehands"]);
+export const HUD_SHOWS_SCORE: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["flip", "fivehands"]);
 
 /**
  * The games that publish the run's live score: the stages built on ArcadeCanvasStage (which publishes `game.score(state)` once
@@ -61,6 +61,7 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "hover",
   "inkbridge",
   "junction",
+  "landing",
   "mahjong",
   "matchup",
   "minesweeper",

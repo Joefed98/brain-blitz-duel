@@ -27,6 +27,7 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { decodeSwingRun, replaySwingRun } from "../src/lib/duel/swing";
 import { SWING_V21_DEAL } from "../src/lib/duel/swingDealV21.server";
+import { SWING_V22_DEAL } from "../src/lib/duel/swingDealV22.server";
 import { traceSwingRun } from "../src/lib/duel/swingRunTrace";
 import { SWING_TIME_MS } from "../src/lib/duel/types";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
@@ -73,7 +74,7 @@ const hung = (s: SwingRaceState, i: number): SwingRaceState => {
 ok(SWING_REV_RACE === 21, "stamp: the race is swingRev 21");
 for (const level of ACTION_LEVELS) {
   const p = generateSwing(level === "normal" ? undefined : level);
-  ok(p.swingRev === 21 && SWING_V21_DEAL[level].includes(p.seed), `rooms: ${level} deals swingRev 21 from its proved deal`);
+  ok(p.swingRev === 22 && SWING_V22_DEAL[level].includes(p.seed), `rooms: ${level} deals swingRev 22 from its proved deal`);
   ok(SWING_V21_DEAL[level].length >= 100 && new Set(SWING_V21_DEAL[level]).size === SWING_V21_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${SWING_V21_DEAL[level].length})`);
   const cfg = SWING_RACE_LEVELS[level];
   const shown = gameLevelSettings<Record<string, unknown>>("swing", level) ?? { ...SWING_NORMAL, reachPx: 135, movingVines: 2, narrowPx: 56, targetS: 50 };

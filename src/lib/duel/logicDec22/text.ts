@@ -206,13 +206,13 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
       how: [
         { action: "Tap a square,", detail: "then a number." },
         { action: "Use 1–6 once", detail: "in each row, column and box." },
-        { action: "Each dashed cage", detail: "adds up to the sum on its tab, no digit twice." },
+        { action: "Each outlined cage", detail: "adds up to the sum in its corner, no digit twice." },
         help("Start with small cages:", "a 3 in two squares is 1 and 2; an 11 is 5 and 6."),
         help("Every row, column and box", "adds up to 21, so its cages can tell you the square left over."),
-        help("The square’s cage", "turns teal, with its running sum shown."),
+        help("The square’s cage", "shows its running sum above the board."),
         help("A clash turns red:", "a digit repeated in a row, column, box or cage; a cage past its sum is outlined red."),
         help("Pencil marks", "are free notes; the pad shows how many of each digit are left. Only one grid fits."),
-        help("Levels:", `Easy gives ${l.easy.givens} digits, cages of ${l.easy.sizes.join(" or ")}, and hides a digit once all six are placed; Normal gives ${l.normal.givens} and cages up to ${l.normal.sizes[1]}; Hard gives ${l.hard.givens}; Expert gives none, cages up to ${l.expert.sizes[1]}, and shows clashes only when you press Check.`),
+        help("Levels:", `Easy gives ${l.easy.givens} digits and cages of ${l.easy.sizes.join(" or ")}; Normal gives ${l.normal.givens} and cages up to ${l.normal.sizes[1]}; Hard gives ${l.hard.givens}; Expert gives none, cages up to ${l.expert.sizes[1]}, and shows clashes only when you press Check.`),
       ],
       score: puzzleScoreList({
         finish: "fill the grid correctly, every cage adding up to its sum",

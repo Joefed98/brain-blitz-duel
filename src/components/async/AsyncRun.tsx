@@ -16,7 +16,7 @@ import { GameStage } from "@/components/duel/GameParts";
 import { preloadGame } from "@/lib/duel/gameLoader";
 import { TimerBar } from "@/components/duel/TimerBar";
 import { useCrashContext } from "@/lib/useCrashContext";
-import { arcadeMsRemaining, arcadeEndedEarly } from "@/lib/arcade/clock";
+import { arcadeMsRemaining, arcadeEndedEarly, arcadeTimeLeft } from "@/lib/arcade/clock";
 import { asyncRoundWindow, currentAsyncRound, type AsyncAttemptView } from "@/lib/duel/asyncRoom";
 import {
   asyncAttempt,
@@ -41,6 +41,9 @@ import {
   puzzleTimeLimitMs,
 } from "@/lib/duel/catalogue";
 import { clearStageState, persistStageState } from "@/lib/duel/stageState";
+import { useRoundEndSequence } from "@/components/roundEnd/useRoundEndSequence";
+import { noteRoundEnded, roundEndArmed } from "@/lib/roundEnd/run";
+import type { RoundEndResult } from "@/lib/roundEnd/result";
 import { roundMusicRemaining, useRoundMusic } from "@/lib/duel/useRoundMusic";
 import { useFinalRoundSound } from "@/lib/sound/useFinalRoundSound";
 import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoundSignal";
@@ -99,6 +102,8 @@ type Step =
       puzzle: PuzzleData;
       reveal: AsyncReveal | null;
       shownAt: number;
+      /** A game with its own finish: when its round started, while its play screen stays up for that and its box. */
+      play?: number | undefined;
       /** The earlier players' results for the round (rivals only; undefined while loading). */
       board?: ChallengeRoundBoard | null;
     }
@@ -279,7 +284,8 @@ export function AsyncRun({
       if (status === "landed") {
         const round = step.round;
         const shown = step.puzzle;
-        setStep({ kind: "reveal", round, puzzle: shown, reveal: null, shownAt: Date.now() });
+        const play = roundEndArmed(shown.type) ? step.startedAt : undefined;
+        setStep({ kind: "reveal", round, puzzle: shown, reveal: null, shownAt: Date.now(), play });
         clearStageState(stateKey);
         void asyncReveal(roomId, round).then(
           (reveal) => {
@@ -314,6 +320,7 @@ export function AsyncRun({
     // Stage 12's shared finish: "At the buzzer" over the board as the draft goes.
     playTimeoutFinish(step.puzzle.type, drafts.current(stateKey), sendKey);
     noteSignatureSubmit(step.puzzle.type);
+    noteRoundEnded(step.puzzle.type, { answer: drafts.current(stateKey), by: "clock" });
     sender.send(
       sendKey,
       { duelId: roomId, roundNumber: step.round, answer: drafts.current(stateKey), msRemaining: 0 },
@@ -321,9 +328,31 @@ export function AsyncRun({
     );
   }, [step, server]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A game with its own finish (components/roundEnd/): that and its performance box over the play screen, then the reveal
+  // for its full time.
+  const ending = step.kind === "reveal" ? step : null;
+  const roundEndResult = useMemo<RoundEndResult | null>(() => {
+    const row = ending?.reveal?.result;
+    return row
+      ? { correct: row.is_correct, score: row.score, msRemaining: row.ms_remaining, answer: row.answer ?? "", extra: (row.extra as Record<string, unknown> | null) ?? null, correctCount: row.correct_count, errors: row.errors, reactionAvgMs: row.reaction_avg_ms }
+      : null;
+  }, [ending]);
+  const roundEnd = useRoundEndSequence({
+    key: step.kind === "puzzle" || step.kind === "reveal" ? `async-${roomId}-${step.round}` : null,
+    puzzle: step.kind === "puzzle" || step.kind === "reveal" ? step.puzzle : null,
+    answered: ending?.reveal?.puzzle,
+    playing: step.kind === "puzzle",
+    result: roundEndResult,
+    msLeft: runMs !== null ? arcadeTimeLeft(runMs) : msRemaining,
+  });
+  useEffect(() => {
+    if (!roundEnd.finished) return;
+    setStep((current) => (current.kind === "reveal" && current.play !== undefined ? { ...current, play: undefined, shownAt: Date.now() } : current));
+  }, [roundEnd.finished, step.kind]);
+
   // The reveal stays as long as a room's, then the next round's intro (or the results).
   useEffect(() => {
-    if (step.kind !== "reveal" || !step.reveal) return;
+    if (step.kind !== "reveal" || !step.reveal || step.play !== undefined) return;
     if (now - step.shownAt < puzzleRevealMs(step.puzzle)) return;
     // With earlier players: their round leaderboard and the standings first (once their results are in).
     if (withRivals && step.board === undefined) return;
@@ -357,6 +386,7 @@ export function AsyncRun({
       const sending = `${roomId}-${current.round}`;
       if (sender.claimed(sending)) return;
       noteSignatureSubmit(current.puzzle.type);
+      noteRoundEnded(current.puzzle.type, { answer, by: "submit" });
       unlockAudio();
       playLock();
       drafts.push(key, answer, true);
@@ -540,7 +570,7 @@ export function AsyncRun({
   if (step.kind === "result" || step.kind === "standings") {
     const { board, puzzle: shown, round } = step;
     return (
-      <PhoneShell skin="room" gameType={shown.type} topAction={leave}>
+      <PhoneShell skin="room" results={step.kind === "standings"} gameType={shown.type} topAction={leave}>
         {step.kind === "result" ? (
           <RivalRoundResults
             key={`result-${round}`}
@@ -556,7 +586,7 @@ export function AsyncRun({
     );
   }
 
-  if (step.kind === "reveal") {
+  if (step.kind === "reveal" && !(step.play !== undefined && roundEnd.holding)) {
     const reveal = step.reveal;
     return (
       <PhoneShell constrained gameScreen reveal gameType={step.puzzle.type}>
@@ -580,8 +610,12 @@ export function AsyncRun({
     );
   }
 
-  if (step.kind !== "puzzle") return null;
+  if (step.kind !== "puzzle" && step.kind !== "reveal") return null;
   const shownPuzzle = step.puzzle;
+  // The play screen, live or held for its finish and box after the answer landed.
+  const answered = sent || step.kind === "reveal";
+  const playMs = puzzleRunMs(shownPuzzle);
+  const playedFrom = step.kind === "puzzle" ? step.startedAt : (step.play ?? step.shownAt);
   const Stage = GameStage;
   const clockActive = clockStart !== null && server >= clockStart;
   // The frame's score block: my total so far; with earlier players, my place under it and their pings
@@ -616,11 +650,11 @@ export function AsyncRun({
         timer={
           puzzleShowsTimer(shownPuzzle) ? (
             <TimerBar
-              msRemaining={sent ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
-              totalMs={runMs ?? timeLimitMs}
-              endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (sent && msRemaining > 250)}
-              runOver={runMs !== null && arcadeEndedEarly(runMs)}
-              active={clockActive && !sent}
+              msRemaining={roundEnd.clockMs !== null ? roundEnd.clockMs : answered ? 0 : playMs !== null ? arcadeMsRemaining(playMs) : msRemaining}
+              totalMs={playMs ?? puzzleTimeLimitMs(shownPuzzle)}
+              endedEarly={(playMs !== null && arcadeEndedEarly(playMs)) || (step.kind === "puzzle" && sent && msRemaining > 250) || (ending?.reveal?.result.ms_remaining ?? 0) > 250}
+              runOver={playMs !== null && arcadeEndedEarly(playMs)}
+              active={clockActive && !answered && !roundEnd.clockMs}
             />
           ) : undefined
         }
@@ -629,7 +663,8 @@ export function AsyncRun({
             <div id={`balance-progress-${stateKey}`} className="h-3 w-full shrink-0" />
           ) : undefined
         }
-        locked={sent}
+        locked={answered}
+        held={roundEnd.holding}
         overlay={
           <>
             <PuzzleHelp
@@ -638,7 +673,8 @@ export function AsyncRun({
               open={helpOpen}
               onClose={() => setHelpOpen(false)}
             />
-            {sent && (
+            {roundEnd.layer}
+            {sent && !roundEnd.holding && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
                 <span className="animate-stamp-in rounded-lg border-2 border-primary px-4 py-2 font-display text-lg font-bold uppercase tracking-[0.2em] text-primary">
                   Locked
@@ -654,12 +690,12 @@ export function AsyncRun({
         <SteadyOrPlain
           Stage={Stage}
           steady={isArcadeScreenType(shownPuzzle.type)}
-          key={stateKey}
-          stateKey={stateKey}
+          key={`async-${roomId}-${step.round}`}
+          stateKey={`async-${roomId}-${step.round}`}
           puzzle={shownPuzzle}
-          phaseStartedAt={step.startedAt}
+          phaseStartedAt={playedFrom}
           now={server}
-          locked={sent}
+          locked={answered}
           onSubmit={handleSubmit}
           onDraftAnswer={handleDraft}
           checkWord={handleCheckWord}

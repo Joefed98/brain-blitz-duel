@@ -5,7 +5,7 @@
  */
 import { cupsDealProblems, type CupsMove, type CupsPuzzleData, type CupsRound } from "../cups";
 import { shuffled } from "../random";
-import { CUPS_PLAY_STD, CUPS_REV_PLAY, cupsReach } from "./threeCups";
+import { CUPS_CLOSE_REV, CUPS_PLAY_STD, CUPS_REV_PLAY, cupsReach } from "./threeCups";
 
 function follow(round: CupsRound): CupsRound {
   const reach = cupsReach(round.swapMs);
@@ -21,7 +21,7 @@ function follow(round: CupsRound): CupsRound {
 }
 
 export function dealCupsPlay(p: CupsPuzzleData): CupsPuzzleData {
-  const out: CupsPuzzleData = { ...p, cupsRev: CUPS_REV_PLAY, rounds: p.rounds.map(follow), play: { fullPickMs: CUPS_PLAY_STD.fullPickMs } };
+  const out: CupsPuzzleData = { ...p, cupsRev: CUPS_REV_PLAY, rounds: p.rounds.map(follow), play: { fullPickMs: CUPS_PLAY_STD.fullPickMs, closeRev: CUPS_CLOSE_REV } };
   const problems = cupsDealProblems(out);
   if (problems.length) throw new Error(`Three Cups deal broke its rules: ${problems.join("; ")}`);
   return out;
