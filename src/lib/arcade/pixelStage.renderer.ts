@@ -143,11 +143,19 @@ export function pixelStage(ctx: Ctx, key: string, w: number, h: number, glow: nu
     s.half.c.globalCompositeOperation = "multiply";
     s.half.c.drawImage(canvas as CanvasImageSource, 0, 0, s.half.canvas.width, s.half.canvas.height);
     shrink(s.half, s.glow);
+    // Both widths of light in one picture, half of each, so the screen is lit by one layer and not two (the frame rate
+    // pass, 24 Dec 2026: stretching them over the canvas was most of what these games painted).
+    const { c: light, canvas: lit } = s.half;
+    light.globalCompositeOperation = "copy";
+    light.globalAlpha = 0.5;
+    light.drawImage(lit as CanvasImageSource, 0, 0);
+    light.globalCompositeOperation = "lighter";
+    light.drawImage(s.glow.canvas as CanvasImageSource, 0, 0, lit.width, lit.height);
+    light.globalAlpha = 1;
     ctx.imageSmoothingEnabled = true;
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha *= glow * 0.5;
-    ctx.drawImage(s.half.canvas as CanvasImageSource, 0, 0, grid.cols * grid.g, grid.rows * grid.g);
-    ctx.drawImage(s.glow.canvas as CanvasImageSource, 0, 0, grid.cols * grid.g, grid.rows * grid.g);
+    ctx.globalAlpha *= glow;
+    ctx.drawImage(lit as CanvasImageSource, 0, 0, grid.cols * grid.g, grid.rows * grid.g);
   }
   ctx.restore();
   ctx.imageSmoothingEnabled = smooth;
