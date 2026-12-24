@@ -52,8 +52,18 @@ const SIZES: [number, number][] = [
   [430, 932],
 ];
 /** Games whose signed picture has no board tray and no centred board: only those two lines are left out for them. */
-const SIGNED_LAYOUT: Record<string, string> = {
+const NO_TRAY: Record<string, string> = {
   unblock: "docs/design/signed-dec-2026/unblock/look/sheet.png: the car park itself fills the play space, with no tray round it",
+};
+/** Games whose signed December 2026 picture drops the old tray and its figure slot (approved 24 Dec 2026), each with its
+    reason. Left out for them: the centring, the old slot's figures and Forage's old trace row. Checked in their place: the
+    signed count at the top starts as `count` says (null: the picture has none). The bottom of the screen is as for every game. */
+const SIGNED_LAYOUT: Record<string, { why: string; count: string | null }> = {
+  wordslide: { why: "docs/design/signed-dec-2026/wordslide/look/sheet.png: the count stands on the ground and the reels run from it to the buttons", count: "Moves 0 Par 6 Padlocks left 2" },
+  strikeout: { why: "docs/design/signed-dec-2026/strikeout/look/sheet.png: the strikes are lamps over the words, with no figure slot", count: "12" },
+  swapword: { why: "docs/design/signed-dec-2026/swapword/look/sheet.png: the count stands on the ground and the tiles run from it to the foot", count: "Swaps left 23 Par 11" },
+  tilegrid: { why: "docs/design/signed-dec-2026/tilegrid/look/sheet.png: the plank carries the board and the rack, with no figures at all", count: null },
+  wordhunt: { why: "docs/design/signed-dec-2026/wordhunt/look/sheet.png: the target's line replaces the figure slot, the plaque the trace row", count: "Points 0 / 70" },
 };
 const MAX_BAND = 24;
 const MAX_FOOT = 40;
@@ -249,17 +259,18 @@ try {
           await page.waitForTimeout(800);
         }
         const s = await page.evaluate(probe);
-        const signed = game in SIGNED_LAYOUT;
-        if (!s.region || (!signed && (!s.tray || s.tray.bottom <= s.tray.top))) {
+        const noTray = game in NO_TRAY;
+        if (!s.region || (!noTray && (!s.tray || s.tray.bottom <= s.tray.top))) {
           failures.push(`${where}: no board placed`);
           continue;
         }
-        if (s.tray && !signed && (s.tray.top < s.region.top - 0.5 || s.tray.bottom > s.region.bottom + 0.5))
+        if (s.tray && !noTray && (s.tray.top < s.region.top - 0.5 || s.tray.bottom > s.region.bottom + 0.5))
           failures.push(`${where}: the board runs out of the game region`);
         // Joe (14 Dec 2026): the board's group centred in its space (puzzle-frame-lib, the frame's own reading).
         const f = await page.evaluate(probeFrame);
+        const signed = SIGNED_LAYOUT[game];
         // Forage always reserves a 32 px traced-word status row above its centred artwork.
-        if (game === "wordhunt") {
+        if (game === "wordhunt" && !signed) {
           const fg = await page.evaluate(() => {
             const arena = document.querySelector('[data-polish="wordhunt"][data-fg-row] [data-game-arena]');
             const chip = arena?.querySelector(':scope > [role="status"]')?.getBoundingClientRect();
@@ -291,13 +302,13 @@ try {
             failures.push(
               `${where}: the controls end ${foot.toFixed(0)} px above the bottom (at most ${MAX_FOOT}: thumb reach)`,
             );
-          if (!signed && !fills && Math.abs(above - below) > MAX_BAND)
+          if (!signed && !noTray && !fills && Math.abs(above - below) > MAX_BAND)
             failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(
             `${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, foot ${foot.toFixed(0)}`,
           );
         } else {
-          if (!signed && !fills && Math.abs(above - below) > MAX_BAND)
+          if (!signed && !noTray && !fills && Math.abs(above - below) > MAX_BAND)
             failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(`${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, no controls below`);
         }
@@ -313,7 +324,12 @@ try {
           tilegrid: ["0/2crosses", "Placed0/15"],
         };
         const expected = initial[game];
-        if (expected && f.strip) {
+        if (signed) {
+          const shown = page.locator(".play-count:visible");
+          const count = (await shown.count()) ? (await shown.first().innerText()).replace(/\s+/g, " ").trim() : null;
+          if (count !== signed.count) failures.push(`${where}: the signed count reads ${JSON.stringify(count)}, not ${JSON.stringify(signed.count)}`);
+          if (s.panel) failures.push(`${where}: the old figure slot shows beside the signed layout`);
+        } else if (expected && f.strip) {
           // The shared count strip says the count in the signed look's own words: the same starting figures, the main one first.
           const figures = (words: string) => words.replace(/\s*\/\s*/g, "/").match(/\d+(?:\/\d+)?/g) ?? [];
           const want = expected.flatMap(figures);

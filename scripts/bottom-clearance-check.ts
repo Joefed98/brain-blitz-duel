@@ -509,6 +509,12 @@ const rgbOf = (css: string): [number, number, number] | null => {
 const step = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i]!)));
 const hex = (c: number[]) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
+/** Games whose signed December 2026 picture runs its own ground to the foot of the screen (approved 24 Dec 2026), each with
+    its reason: only the row steps of that ground in the bottom strip of the play screen are left out for them. */
+const SIGNED_FOOT: Record<string, string> = {
+  tilegrid: "docs/design/signed-dec-2026/tilegrid/look/sheet.png: the pale plank runs to the foot, under Clear and Done",
+};
+
 /** Only the screen's own background (and its page): content, overlays and effects hidden. */
 const BACKGROUND_ONLY = `body * { visibility: hidden !important; transition: none !important; }
 [data-puzzle-screen], [data-puzzle-screen] > .screen-background, [data-puzzle-screen] > .screen-background * { visibility: visible !important; }
@@ -558,7 +564,8 @@ async function seams(page: Page, game: string, screen: string, failures: string[
         ["bottom", bottomStart - 1, h, probe.contentBottom],
       ] as const;
       for (const [edge, from, to, content] of strips) {
-        for (let y = from + 1; y < to; y++)
+        const signedFoot = edge === "bottom" && screen === "stage" && game in SIGNED_FOOT;
+        for (let y = from + 1; y < to && !signedFoot; y++)
           if (step(bg[y]!, bg[y - 1]!) > SEAM_TOLERANCE) {
             problems.push(`${edge} strip steps ${hex(bg[y - 1]!)} → ${hex(bg[y]!)} at y=${y}`);
             break;
