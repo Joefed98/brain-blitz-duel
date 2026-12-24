@@ -51,7 +51,9 @@ function paintBead(g: Ctx, look: Look): void {
     g.fillStyle = "#0c1220";
     g.fill();
     const ring = g.createLinearGradient(-14, -14, 14, 14);
-    for (const [t, c] of lit
+    for (const [t, c] of look === "steelPale"
+      ? ([[0, "#f6f0fb"], [0.3, "#a79db4"], [0.55, "#e9e2f0"], [0.8, "#8c8399"], [1, "#ded6e8"]] as const)
+      : lit
       ? ([[0, "#e9fbf6"], [0.3, "#8fb8b2"], [0.55, "#dff5ef"], [0.8, "#7ba39f"], [1, "#d6efe9"]] as const)
       : ([[0, "#eef4f7"], [0.28, "#7c93a1"], [0.52, "#c9d8df"], [0.78, "#4f6675"], [1, "#b9cad3"]] as const))
       ring.addColorStop(t, c);
@@ -121,7 +123,7 @@ const INKS = {
   clear: ["#d5c3f4", "#efe6ff"],
   crossed: ["#ff4b5e", "#ff929a"],
   lit: ["#58efc2", "#c4ffec"],
-  bright: ["#ddcaff", "#ffffff"],
+  bright: ["#cdb4fb", "#f4ecff"],
 } as const;
 
 class SilkPainter implements LookPainter<SilkProps> {
@@ -235,7 +237,7 @@ class SilkPainter implements LookPainter<SilkProps> {
     const win = kind === "win", loss = kind === "loss";
     // How far the finish's light has come, and how much of it stays.
     const turn = win ? easeOut(ms / 420) : loss ? easeOut(ms / 700) : 0;
-    const light = win ? swell(ms, 0, 900, 2900, 0.42) : loss ? swell(ms, 0, 900, 2900, 0.62) : 0;
+    const light = win ? swell(ms, 0, 900, 2900, 0.42) : loss ? swell(ms, 0, 900, 2900, 0.42) : 0;
     const cast = win ? easeInOut(between(ms, 250, 1500)) : loss ? easeInOut(between(ms, 150, 1700)) : 0;
     g.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     g.clearRect(0, 0, bw, bh);

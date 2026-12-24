@@ -1,13 +1,17 @@
 # Untangle (`untangle`): what still differs from the signed pictures
 
-Build sheets: `docs/design/build-sheets-dec-2026/untangle/play.jpg` and `ends.jpg`. Most visible first.
+From the sheets in `docs/design/build-sheets-dec-2026/untangle/`, made at 375x667 and 390x844 by `bun scripts/shots/signed-compare.ts untangle` with the ends played out (`scripts/shots/round-ends/untangle.ts`). Most visible first.
 
-1. **"0 crossings" and its row of dashes are left out of the finish.** They are a tally, and the count at the top already says it.
-2. **Many knots on a loss.** The picture has two. Where a deal has more than 14, the rings that open at each are smaller and fainter so they do not cover the threads.
-3. **The panel is one size at every level.** Beads sit where the deal puts them, so Easy leaves more of the panel empty. Bead size does not change.
-4. **Which bead leads the win.** Its rings start at the bead dropped last, which may not be near the middle.
-5. **Box words and rows.** Part names and the line come from the stored score ("Finished", "Moves"; "2 moves, on par"). A loss stores one part, so its one row sits in the middle of the net.
-6. **A refused drop is not pictured.** The reason takes the count's place for 1.6 s, then the count returns.
-7. **The net's two top corners are not tied to the board.** The picture runs a thin thread from each to the nearest bead. Beads sit anywhere here, so the net hangs on its own.
+1. **Where the beads are.** The dealt web fills less of the panel than signed's: this Normal deal leaves 126 px clear at the top and 57 px at the foot at 390x844, signed about 25 px at each. The panel, beads and threads are the signed size.
+2. **Count.** One line at the top centre instead of between the corner buttons at the foot, for every game (the build guide's rule, newer than this sheet). "3 crossings" is written out where signed has a small crossing sign and a figure. The foot holds only Undo and Reset.
+3. **"0 crossings" and its row of dashes** are left out of the win: no tally in a finish.
+4. **The panel keeps its thin edge** in the finishes, as in play. The finish picture runs the silk to the screen's sides.
+5. **Which bead leads the win.** Its rings open at the bead dropped last, here near the foot; signed's is in the middle.
+6. **Clock after an early win.** The header shows a red 0 through the finish and the box; signed keeps the ring part full. Practice sends 0 once the answer is in (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : …}`), for every game. It is shared code, so it was left and reported.
+7. **Box rows.** Signed: "No crossings / Speed / Par drags", "All 15 threads clear"; a loss "Crossings removed / Clear layout 0", "2 crossings remain". Built: "Finish / Par / Speed", "Solved in 1.9 s"; a loss "Progress / Time", "10 of 13 crossings gone". All stored.
+8. **Box threads.** Signed runs a thin thread from each top corner of the net to the nearest bead. Beads can be anywhere, so the net hangs alone.
 
-The reveal (mint threads, numbered starts) and the intro still use the same beads and threads. `untangleRev` 1 keeps its velvet board.
+Not in a picture:
+
+- A refused drop: the reason takes the count's place for 1.6 s.
+- With more than 14 knots left on a loss, their rings are smaller and fainter.

@@ -15,10 +15,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useGoalProgress } from "@/components/duel/GameFrame";
-import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
-import { LookStage, PlayActions, PlayButton, PlayCount } from "@/components/puzzles/pattern/looks/LookStage";
+import { PlayActions, PlayCount } from "@/components/frame/Placement";
+import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
 import { SilkCanvas, UNTANGLE_FINISH_MS } from "@/components/puzzles/pattern/looks/UntangleSilk";
 import { UntangleBox } from "@/components/puzzles/pattern/looks/UntangleBox";
 import { useLookFinish, type LookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
@@ -337,7 +338,8 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
       return fin.reduced ? FINISH_REDUCED_MS : LOSS_MS;
     },
   };
-  const ending = useLookFinish("untangle", UNTANGLE_FINISH_MS, undefined, silk ? undefined : olderFinish);
+  const ending = useLookFinish("untangle", !silk);
+  useBoardFinish(silk ? {} : olderFinish);
 
   over.current = Boolean(ending);
 
@@ -383,6 +385,7 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
     const lastMove = [...events].reverse().find((e) => e.k === "m");
     return (
       <LookStage
+        data-ending={ending?.kind}
         look="untangle"
         polish="untangle"
         wall={<div className="us-wall" />}
@@ -411,8 +414,8 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
         actions={
           ending ? null : (
             <PlayActions>
-              <PlayButton icon="undo" label="Undo" data-ut-undo="" disabled={!playing || moves === 0} onClick={undo} />
-              <PlayButton icon="reset" label="Reset" data-ut-reset="" disabled={!playing || moves === 0} onClick={reset} />
+              <CornerButton icon="undo" label="Undo" data-ut-undo="" disabled={!playing || moves === 0} onClick={undo} />
+              <CornerButton icon="reset" label="Reset" data-ut-reset="" disabled={!playing || moves === 0} onClick={reset} />
             </PlayActions>
           )
         }

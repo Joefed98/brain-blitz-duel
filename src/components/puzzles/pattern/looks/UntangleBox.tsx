@@ -38,7 +38,7 @@ export function UntangleBox() {
       {rows.map((r) => (
         <p key={r.name} className="us-box-part" style={{ left: r.x, top: r.y }}>
           <span>{r.name}</span>
-          <b>{r.shown ?? ""}</b>
+          <b data-words={r.value === null || undefined}>{r.text}</b>
         </p>
       ))}
       <p className="us-box-line">{box.line}</p>
