@@ -43,7 +43,7 @@
   grid-auto-flow: row;
   grid-template-columns: repeat(var(--sf-cols), minmax(0, 1fr));
   grid-template-rows: repeat(var(--sf-rows), minmax(0, 1fr));
-  height: min(max(calc(var(--sf-room) * var(--sf-share)), calc(var(--sf-rows) * 40px + 18px)), calc(var(--sf-room) - 178px));
+  height: min(max(calc(var(--sf-room) * var(--sf-share) + 28px), calc(var(--sf-rows) * 40px + 18px)), calc(var(--sf-room) - 178px));
   padding: 8px 8px 10px;
   border-radius: 4px;
   background: linear-gradient(180deg, #fff8df, #faefd2 35%, #f2dfb9); /* design-lint-ignore: game art */
@@ -86,18 +86,21 @@
   height: 1px;
   background: repeating-linear-gradient(90deg, rgb(146 104 62 / 0.52) 0 4px, transparent 4px 7px); /* design-lint-ignore: game art */
 }
-.sf-card[data-cols="1"] { --sf-grid: 80px 40px 80px 1fr; --sf-ring: 39px; --sf-type: 27px; }
-.sf-card[data-cols="2"] { --sf-grid: 38px 26px 38px 1fr; --sf-ring: 31px; --sf-type: 21px; column-gap: 9px; }
-.sf-card[data-cols="1"] .sf-clue { padding: 0 8px 0 5px; }
-.sf-card[data-cols="2"] .sf-clue { padding: 0 2px; }
+/* One column: the dials and the answer stand centred together, as drawn. */
+.sf-card[data-cols="1"] { --sf-grid: 64px 56px 64px 1fr; --sf-ring: 39px; --sf-type: 27px; }
+.sf-card[data-cols="2"] { --sf-grid: 32px 32px 32px 1fr; --sf-ring: 31px; --sf-type: 21px; column-gap: 9px; }
+.sf-card[data-cols="1"] .sf-clue { padding: 0 9px 0 max(0px, calc(50% - 169px)); }
+.sf-card[data-cols="2"] .sf-clue { padding: 0 0 0 max(0px, calc(50% - 83.75px)); }
+.sf-card[data-cols="2"] .sf-clue > .sf-answer { translate: 3.3px 0; }
 .sf-card[data-tight] { --sf-ring: 31px; --sf-type: 22px; }
 .sf-ring {
   display: inline-grid;
   place-items: center;
   width: var(--sf-ring);
   height: var(--sf-ring);
-  border: 1.4px solid #5a4632; /* design-lint-ignore: game art */
+  border: 1px solid #5a4632; /* design-lint-ignore: game art */
   border-radius: 50%;
+  box-shadow: 0 0 0 0.5px rgb(90 70 50 / 0.85); /* design-lint-ignore: game art */
   background: #fff9e8; /* design-lint-ignore: game art */
   font-size: calc(var(--sf-ring) * 0.58);
   font-weight: 800;
@@ -191,13 +194,13 @@ button.sf-clue[data-opening] .sf-key > svg { rotate: 90deg; transition: rotate 1
 }
 .sf-screw {
   position: absolute;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: linear-gradient(135deg, transparent 43%, #1b2836 43% 57%, transparent 57%), #cfdbe1; /* design-lint-ignore: game art */
   box-shadow: 0 0 0 0.8px rgb(14 24 36 / 0.8); /* design-lint-ignore: game art */
 }
-.sf-screw[data-corner^="t"] { top: 7px; }
+.sf-screw[data-corner^="t"] { top: 6.5px; }
 .sf-screw[data-corner^="b"] { bottom: 7px; }
 .sf-screw[data-corner$="l"] { left: 6px; }
 .sf-screw[data-corner$="r"] { right: 6px; }
@@ -265,11 +268,11 @@ button.sf-clue[data-opening] .sf-key > svg { rotate: 90deg; transition: rotate 1
 [data-lb="safe"] .sf-dial > .sf-arrow[aria-label="Up"] { top: 2px; align-items: flex-start; padding-top: 31px; }
 [data-lb="safe"] .sf-dial > .sf-arrow[aria-label="Down"] { bottom: 0; align-items: flex-start; padding-top: 11px; }
 [data-lb="safe"] .sf-dial > .sf-arrow:active { color: #fff2c4; } /* design-lint-ignore: game art */
-[data-lb="safe"] .sf-dial > .sf-arrow svg.sf-chevron { width: 24px; height: 13px; }
+[data-lb="safe"] .sf-dial > .sf-arrow svg.sf-chevron { width: 22px; height: 12px; }
 .sf-say {
   position: absolute;
   right: 0;
-  bottom: 7px;
+  bottom: 6px;
   left: 0;
   margin: 0;
   color: #fbd580; /* design-lint-ignore: game art */
@@ -350,7 +353,7 @@ ul.sf-card { width: 100%; max-width: 340px; margin: 0 auto; list-style: none; }
   content: "";
   position: absolute;
   inset: 5.5px;
-  border: 1.4px solid rgb(146 96 40 / 0.62); /* design-lint-ignore: game art */
+  border: 2px solid rgb(158 104 44 / 0.5); /* design-lint-ignore: game art */
 }
 .sfp-screw {
   position: absolute;
@@ -370,7 +373,7 @@ ul.sf-card { width: 100%; max-width: 340px; margin: 0 auto; list-style: none; }
   left: 55px;
   width: 157px;
   height: 64px;
-  border: 2.6px solid #d9962f; /* design-lint-ignore: game art */
+  border: 3px solid #d59d41; /* design-lint-ignore: game art */
   border-radius: 7px;
   background: linear-gradient(180deg, #20201f, #1c2c42 48%, #152b49 56%, #0c1524); /* design-lint-ignore: game art */
   color: #ffdf8a; /* design-lint-ignore: game art */
@@ -397,22 +400,23 @@ ul.sf-card { width: 100%; max-width: 340px; margin: 0 auto; list-style: none; }
 .sfp-dials > li > b {
   display: grid;
   place-items: center;
-  width: 63px;
-  height: 63px;
-  border: 8px solid transparent;
+  width: 60px;
+  height: 60px;
+  margin: 1.5px;
+  border: 6px solid transparent;
   border-radius: 50%;
   background:
     linear-gradient(#1b283a, #1b283a) padding-box, /* design-lint-ignore: game art */
-    repeating-conic-gradient(rgb(96 54 14 / 0.5) 0 1.4deg, transparent 1.4deg 18deg) border-box, /* design-lint-ignore: game art */
+    repeating-conic-gradient(rgb(96 54 14 / 0.6) 0 2deg, transparent 2deg 15deg) border-box, /* design-lint-ignore: game art */
     conic-gradient(#ffe9a6, #e0a03f 14%, #b36a22 26%, #f3c766 40%, #ffe9a6 50%, #e0a03f 64%, #b36a22 76%, #f3c766 90%, #ffe9a6) border-box; /* design-lint-ignore: game art */
-  box-shadow: 0 0 0 1.3px #7a4a1a; /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 2px #71461a; /* design-lint-ignore: game art */
   color: #ffe08e; /* design-lint-ignore: game art */
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 900;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.sfp[data-parts="4"] .sfp-dials > li > b { width: 54px; height: 54px; border-width: 7px; font-size: 17px; }
+.sfp[data-parts="4"] .sfp-dials > li > b { width: 51px; height: 51px; border-width: 5px; font-size: 17px; }
 .sfp-dials > li > b > i { font-style: normal; }
 /* A fact in words ("75 s of 75") sits in a long window of the same brass. */
 .sfp-dials > li > b[data-fact] {
@@ -430,7 +434,7 @@ ul.sf-card { width: 100%; max-width: 340px; margin: 0 auto; list-style: none; }
   align-items: center;
   justify-content: center;
   height: 27px;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 800;
   line-height: 13px;
   text-align: center;
@@ -444,8 +448,8 @@ ul.sf-card { width: 100%; max-width: 340px; margin: 0 auto; list-style: none; }
   left: 25px;
   width: 218px;
   height: 34px;
-  border-top: 1.6px solid rgb(146 84 32 / 0.85); /* design-lint-ignore: game art */
-  font-size: 15.5px;
+  border-top: 2px solid #a5662c; /* design-lint-ignore: game art */
+  font-size: 16px;
   font-weight: 800;
   line-height: 37px;
   text-align: center;

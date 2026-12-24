@@ -14,16 +14,21 @@ box on Easy at 390x844, on deals made up to match the pictures. Then with `scrip
 5. "Next clue −5" follows the count when the free keys are gone and another clue is needed (it was on the old lamp row).
 6. After a wrong Try each broken clue turns red with a small cross. No picture shows this; the game page asks for it.
 
+7. ~~The clue columns, card height, key tiles, circles, arrows and screws are 1 to 12 px out, and the room is darker at its
+   sides.~~ Matched 24 December at both sizes: measured from the picture, which gives the card 52% of the room plus 28 px.
+
 The drawn 3D vault door is gone: the signed door is flat brass and steel, so its 3D files were removed.
 
 ## Finish (`finish/finishes.png`)
 
 1. **Loss: steel closes over every dial the open clues do not settle where it stands**, so more than one can close. The Easy
    picture closes only dial 3 while dials 1 and 2 are not settled either; closing one there would hint at the code.
+2. ~~The steel, the gold room's light and its screws differ.~~ Matched 24 December: colours measured from the picture.
 
 ## Performance box (`box/performance.png`)
 
-1. Its place on the screen is the shared box host's (about 14 px higher than the picture).
+1. ~~The dials' rims, the plate's line and the lettering are lighter.~~ Matched 24 December.
+2. Its place on the screen is the shared box host's (about 14 px higher than the picture).
 
 ## On phones with a notch or a home bar
 
@@ -32,8 +37,14 @@ The background fades to the app's black behind the notch and the home bar, as ev
 
 ## With the game's own results (`docs/design/build-sheets-dec-2026/safe/`, 24 December)
 
-1. **The box's words are the stored ones.** Parts read "Finish", "Clean", "Speed" where the picture writes its own names, and the line is the
-   answer screen's ("Solved in 3.7 s", "4 of 4 clues opened").
-2. **A loss has one scored part**, so the shared host adds the time as a second ("75 s of 75"). The picture shows two scored parts.
+1. Settled by Joe, 24 December: the parts keep their stored names ("Finish", "Clean", "Speed"), and a loss shows its one
+   scored part with the time beside it.
+2. ~~The line is the answer screen's.~~ Matched 24 December: "All three dials aligned." and "Two of three dials aligned.",
+   from the stored count of dials right.
 3. In Practice the header's timer reads a red 0 through the finish, on a win too; the picture keeps the green ring. That is
    the shared Practice screen (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : ...}`), not this game.
+
+## Left for Joe
+
+Nothing here needs painted art. One choice: whether a loss should close only the wrong dial, as drawn. The server stores how
+many dials were right, never which, so today every dial the open clues do not settle is closed.

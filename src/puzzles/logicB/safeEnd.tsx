@@ -18,13 +18,6 @@ type Ctx = CanvasRenderingContext2D;
 /** The vault room behind it all: dark steel blue, darker towards the floor. */
 export const paintVaultRoom: ScenePainter = (ctx, { w, h, head }) => {
   fillStops(ctx, head, h, [[0, "#293b4a"], [0.12, "#25364a"], [0.52, "#182532"], [0.7, "#121e2a"], [1, "#08101a"]], w); /* design-lint-ignore: game art */
-  const side = ctx.createLinearGradient(0, 0, w, 0);
-  side.addColorStop(0, "rgb(4 10 18 / 0.28)"); /* design-lint-ignore: game art */
-  side.addColorStop(0.12, "rgb(4 10 18 / 0)"); /* design-lint-ignore: game art */
-  side.addColorStop(0.88, "rgb(4 10 18 / 0)"); /* design-lint-ignore: game art */
-  side.addColorStop(1, "rgb(4 10 18 / 0.28)"); /* design-lint-ignore: game art */
-  ctx.fillStyle = side;
-  ctx.fillRect(0, head, w, h - head);
 };
 
 /** The door's own layout (px in the vault's box), as safe.css sets it. */
@@ -58,7 +51,7 @@ function star(ctx: Ctx, x: number, y: number, rx: number, ry: number, alpha: num
 }
 
 const BRASS = [[0, "#7c6743"], [0.05, "#836e47"], [0.25, "#d6b26c"], [0.5, "#fdeebb"], [0.52, "#fbecb8"], [0.73, "#d4b26d"], [0.93, "#5f4a24"], [1, "#30261a"]] as const; /* design-lint-ignore: game art */
-const STEEL = [[0, "#1d3244"], [0.18, "#9fc0cd"], [0.28, "#d8f0f8"], [0.42, "#f6fcfc"], [0.56, "#a8c9d6"], [0.72, "#4d7588"], [1, "#6d95a6"]] as const; /* design-lint-ignore: game art */
+const STEEL = [[0, "#243848"], [0.05, "#506877"], [0.1, "#7c98a6"], [0.21, "#cbecf7"], [0.36, "#f1fcfd"], [0.47, "#bbd0d7"], [0.57, "#6991a3"], [0.67, "#436478"], [0.78, "#253b4f"], [0.88, "#5d7d90"], [0.97, "#8cb2c3"], [1, "#6d8ea0"]] as const; /* design-lint-ignore: game art */
 const BAR = [[0, "#31495c"], [0.16, "#7e99ab"], [0.42, "#e6f2f8"], [0.62, "#8ba6b8"], [1, "#263b4d"]] as const; /* design-lint-ignore: game art */
 
 function column(ctx: Ctx, x: number, y: number, w: number, h: number, r: number, stops: readonly (readonly [number, string])[]): void {
@@ -138,7 +131,7 @@ function paintDoor(ctx: Ctx, w: number, h: number, dials: readonly number[], tur
 
 /** Behind the door: five lamps over a row of gold bars. */
 function paintGold(ctx: Ctx, w: number, h: number, ms: number): void {
-  const [x0, y0, x1, y1] = [8, 13, w - 10, h - 15];
+  const [x0, y0, x1, y1] = [8, 12, w - 14, h - 14];
   // The frame's own steel first, over the numbers and arrows that swung away.
   column(ctx, 6, 5, w - 12, h - 10, 5, [[0, "#506473"], [0.28, "#32414f"], [0.49, "#1f2c36"], [0.95, "#3f505f"], [1, "#445564"]]); /* design-lint-ignore: game art */
   ctx.fillStyle = "#121317"; /* design-lint-ignore: game art */
@@ -148,16 +141,16 @@ function paintGold(ctx: Ctx, w: number, h: number, ms: number): void {
   ctx.save();
   ctx.clip();
   const barTop = y1 - 37;
-  const step = (w * 53) / 380;
-  const at = (i: number) => (w * 107) / 380 + i * step;
+  const step = (w * 53.4) / 380;
+  const at = (i: number) => (w * 108.5) / 380 + i * step;
   const lit = easeOut(span(ms, 1_700, 2_700));
   for (let i = 0; i < 5; i++) {
     const on = lit * easeOut(span(ms, 1_700 + i * 110, 2_500 + i * 110));
     const cone = ctx.createLinearGradient(0, y0, 0, barTop);
-    const tone = ["214 178 104", "232 192 100", "236 196 104", "220 182 104", "176 142 86"][i];
-    cone.addColorStop(0, `rgb(${tone} / ${0.86 * on})`);
-    cone.addColorStop(0.6, `rgb(${tone} / ${0.5 * on})`);
-    cone.addColorStop(1, `rgb(${tone} / ${0.14 * on})`);
+    const tone = ["206 178 112", "222 188 108", "226 192 112", "216 184 114", "204 178 120"][i];
+    cone.addColorStop(0, `rgb(${tone} / ${0.9 * on})`);
+    cone.addColorStop(0.6, `rgb(${tone} / ${0.56 * on})`);
+    cone.addColorStop(1, `rgb(${tone} / ${0.16 * on})`);
     ctx.fillStyle = cone;
     ctx.beginPath();
     ctx.moveTo(at(i) - 4, y0);
@@ -166,15 +159,16 @@ function paintGold(ctx: Ctx, w: number, h: number, ms: number): void {
     ctx.lineTo(at(i) - 26, barTop);
     ctx.fill();
   }
-  glow(ctx, w * 0.49, h * 0.5, w * 0.32, "238 196 80", 0.82 * lit);
+  glow(ctx, w * 0.5, h * 0.5, w * 0.42, "240 200 92", 0.7 * lit);
+  glow(ctx, w * 0.5, h * 0.5, w * 0.27, "244 202 88", 0.6 * lit);
   for (let i = -1; i < 5; i++) {
     const x = at(i) - step / 2 + 1;
-    const heat = [0.6, 0.78, 1, 0.86, 0.46, 0.2][i + 1]!;
+    const heat = [0.5, 0.78, 1, 0.8, 0.36, 0.02][i + 1]!;
     const g = ctx.createLinearGradient(x, barTop, x + step * 0.7, barTop + 27);
     const mix = (a: number, b: number) => Math.round(a + (b - a) * heat);
-    g.addColorStop(0, `rgb(${mix(205, 255)} ${mix(130, 236)} ${mix(58, 168)})`);
+    g.addColorStop(0, `rgb(${mix(196, 255)} ${mix(118, 236)} ${mix(48, 168)})`);
     g.addColorStop(0.55, `rgb(${mix(222, 255)} ${mix(148, 246)} ${mix(72, 196)})`);
-    g.addColorStop(1, `rgb(${mix(150, 236)} ${mix(78, 190)} ${mix(30, 100)})`);
+    g.addColorStop(1, `rgb(${mix(138, 236)} ${mix(68, 190)} ${mix(20, 100)})`);
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.roundRect(x, barTop, step - 2, 27, 2.5);
@@ -184,10 +178,24 @@ function paintGold(ctx: Ctx, w: number, h: number, ms: number): void {
     ctx.stroke();
     if (i < 0) continue;
     const on = easeOut(span(ms, 2_500 + i * 130, 3_050 + i * 130));
-    glow(ctx, at(i), barTop + 12, 24, "255 236 160", 0.7 * on);
-    star(ctx, at(i), barTop + 12, 10.5, 10.5, on);
+    glow(ctx, at(i), barTop + 12, 26, "255 236 160", 0.7 * on);
+    star(ctx, at(i), barTop + 12, 14, 14, on);
   }
   ctx.restore();
+  // The frame's two screws on this side, over its steel.
+  for (const y of [9.5, h - 9.5]) {
+    ctx.fillStyle = "#cfdbe1"; /* design-lint-ignore: game art */
+    ctx.strokeStyle = "rgb(14 24 36 / 0.85)"; /* design-lint-ignore: game art */
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(w - 9, y, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(w - 11.2, y + 2.2);
+    ctx.lineTo(w - 6.8, y - 2.2);
+    ctx.stroke();
+  }
 }
 
 export function safeFinish(safe: () => SafeEnd | null): FinishPainter {
@@ -200,7 +208,7 @@ export function safeFinish(safe: () => SafeEnd | null): FinishPainter {
     const { w, h } = s;
     // The button goes down with the light.
     const foot = f.board.y + (s.top + h) * k + 2;
-    ctx.fillStyle = `rgb(8 14 26 / ${0.5 * easeOut(span(ms, 0, 500))})`; /* design-lint-ignore: game art */
+    ctx.fillStyle = `rgb(2 8 33 / ${0.54 * easeOut(span(ms, 0, 500))})`; /* design-lint-ignore: game art */
     ctx.fillRect(0, foot, f.w, f.h - foot);
     ctx.save();
     ctx.translate(f.board.x, f.board.y);

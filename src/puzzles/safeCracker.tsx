@@ -25,6 +25,7 @@ import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 
+import { capital, countWord } from "./logicB/boxParts";
 import { LbButton, LbStage } from "./logicB/kit";
 import { LockPlateBox, SAFE_FINISH_MS, paintVaultRoom, safeFinish, type SafeEnd } from "./logicB/safeEnd";
 import { Arrow, ClueCells, ClueWords, DrumRow, KeyArt, LockArt, clueLine, sealedLine } from "./logicB/safeParts";
@@ -436,7 +437,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey =
           className="sf-card"
           data-cols={cols}
           data-tight={cols === 1 && rows > 5 ? "" : undefined}
-          style={{ "--sf-cols": cols, "--sf-rows": rows, "--sf-share": cols === 2 ? 0.58 : 0.567 } as CSSProperties}
+          style={{ "--sf-cols": cols, "--sf-rows": rows, "--sf-share": cols === 2 ? 0.531 : 0.52 } as CSSProperties}
         >
           {own.map((clue, index) => (
             <p key={clue.text} data-sc-clue={index} data-broken={broken.has(index) ? "" : undefined} aria-label={`${clue.text}${broken.has(index) ? ", broken by your last try" : ""}`} className="sf-clue">
@@ -679,5 +680,14 @@ export const safeCrackerPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: SAFE_FINISH_MS, Box: LockPlateBox }),
+  roundEnd: puzzleRoundEnd({
+    finishMs: SAFE_FINISH_MS,
+    Box: LockPlateBox,
+    // The signed lines, from the stored dials and the deal's own lock.
+    line: ({ correct, puzzle, extra: { dialsRight } }) => {
+      if (puzzle.type !== "safe" || typeof dialsRight !== "number") return null;
+      const dials = countWord(safeShapeOf(puzzle).dials);
+      return correct ? `All ${dials} dials aligned.` : `${dialsRight ? capital(countWord(dialsRight)) : "None"} of ${dials} dials aligned.`;
+    },
+  }),
 };
