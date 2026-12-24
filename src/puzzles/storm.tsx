@@ -19,6 +19,7 @@ import {
 } from "@/lib/arcade/storm.renderer";
 import { STORM_FINISH_LOSS_MS, STORM_FINISH_WIN_MS } from "@/lib/arcade/storm2.renderer";
 import { StormBox } from "@/components/joulz/StormBox";
+import { StormFoot } from "@/components/joulz/StormFoot";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { stormSounds } from "@/lib/fx/gameSounds";
@@ -146,6 +147,7 @@ function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
       endHoldMs={stormEndHoldMs}
+      overlay={rev === STORM_REV_SURVIVAL ? <StormFoot /> : undefined}
     />
   );
 }

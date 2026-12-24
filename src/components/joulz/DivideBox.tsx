@@ -1,7 +1,7 @@
 /** The Divide's performance box: the words on its gold plates (src/lib/arcade/divide2Box.renderer.ts). */
 import { DIVIDE_BOX as B, divideBoxPlates, paintDivideBox } from "@/lib/arcade/divide2Box.renderer";
 
-import { BoxButton, BoxLine, BoxWords, JoulzBox, partSays } from "./JoulzBox";
+import { BoxButton, BoxLine, BoxWords, JoulzBox, partSays, partName } from "./JoulzBox";
 
 export function DivideBox() {
   return (
@@ -15,16 +15,17 @@ export function DivideBox() {
               <strong>{box.score.text}</strong>
             </BoxWords>
             {box.parts.slice(0, plates.length).map((part, i) => {
+              const name = partName(part);
               const b = plates[i]!;
               const says = partSays(part, 25);
               const tall = i === 0 ? 5 : 0;
-              const two = part.name.length > 15;
+              const two = name.length > 15;
               const hidden = says.hidden || (!done && !box.score.shown);
               return (
                 <p key={part.name}>
                   <BoxWords x={b.x + b.w / 2} y={b.y + (two ? 22 : 26) + tall} width={b.w - 12} size={says.size} weight={900} stretch={112} colour={B.ink} hidden={hidden}>{says.text}</BoxWords>
-                  <BoxWords x={b.x + b.w / 2} y={b.y + (two ? 49 : 48) + tall} width={b.w - 6} size={part.name.length > 12 ? 12 : 12.5} colour={B.ink} hidden={hidden}>
-                    {two ? <PartInTwo name={part.name} /> : part.name}
+                  <BoxWords x={b.x + b.w / 2} y={b.y + (two ? 49 : 48) + tall} width={b.w - 6} size={name.length > 12 ? 12 : 12.5} colour={B.ink} hidden={hidden}>
+                    {two ? <PartInTwo name={name} /> : name}
                   </BoxWords>
                 </p>
               );

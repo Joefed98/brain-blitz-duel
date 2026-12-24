@@ -9,6 +9,9 @@ import { usePerformanceBox, type BoxPart, type PerformanceBox } from "@/componen
 import type { JoulzBoxFrame } from "@/lib/arcade/joulzBox.renderer";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 
+/** The signed boxes are centred between the header and the screen's foot; the host's play area stops 16 px above it. */
+const DROP = 8;
+
 /** How long an arriving box takes to light, and to settle once its count has landed. */
 const ARRIVE_MS = 1100;
 const SETTLE_MS = 170;
@@ -76,7 +79,7 @@ export function JoulzBox({ game, width, height, paint, children }: Props) {
   }, [width, height, done, box.still]);
 
   return (
-    <div data-performance-box={game} role="group" aria-label="Your result" className="relative" style={{ width, height }}>
+    <div data-performance-box={game} role="group" aria-label="Your result" className="relative" style={{ width, height, top: DROP }}>
       <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 block" style={{ width, height }} />
       {children(box, done)}
     </div>
@@ -149,6 +152,17 @@ export function BoxButton({ box, x, y, width, height, size = 16, colour, lit }: 
   );
 }
 
+/** The signed boxes' shorter words for a stored part. Words only: the part and its figure stay the stored ones. */
+const SIGNED_NAMES: Record<string, string> = {
+  Survived: "Survival",
+  "Sparks retained": "Sparks kept",
+  "Deep capture chains": "Deep chains",
+  "Electricity generated": "Electricity",
+  "Systems maintained": "Systems in range",
+  Emergencies: "Alarms cleared",
+  "No meltdown": "Survival",
+};
+export const partName = (part: BoxPart): string => SIGNED_NAMES[part.name] ?? part.name;
 /** A part's figure as it shows now, or nothing while the score has not arrived. */
 export const partFigure = (part: BoxPart | undefined): string => (part && part.shown !== null ? String(part.shown) : "");
 /** What a part says: its figure, or a stored fact in words ("53 s of 120") at a size its place can hold. */
