@@ -16,13 +16,13 @@ Mockups and film only. No app code is changed. Open `index.html`: it has the "to
 
 Not redesigned: the round intro, the 3-2-1 countdown, Standings, the winner reveal and match finish. The new moments end on, or start from, those screens' own first and last frames.
 
-Waiting for Joe's view. Nothing here is approved.
+Joe approved the recommended set as it stands on 24 December 2026, including Captain Joulz calling the final round in every match. [`BUILD-NOTES.md`](BUILD-NOTES.md) says how to build it, and lists what the films don't settle.
 
 ## Things to know
 
 - The players, scores, ratings and room code in the films are made up. The room is set to total score; a placings room would show the gap in places.
 - Rated has no "match found" screen on the live path today (`src/routes/rated.tsx` goes straight to the room), so that one is new.
-- The Captain's landing would ship as about 40 small pictures. A phone that hasn't got them in time shows the same screen, words and timing without him.
+- The Captain's landing ships as about 40 small pictures. A phone that hasn't got them in time shows the same screen, words and timing without him.
 - Reduce Motion clips are the held states with 120 ms cross-fades. Battery saver clips hold the lights still and turn the line effects off.
 - No sound was made. The cue lists use the app's existing cue names where one exists.
 - Nothing was tried on a phone. `source/cost.json` is script and layout time with the processor slowed six times, not graphics time.
