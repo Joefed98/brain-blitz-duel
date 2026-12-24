@@ -11,7 +11,7 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { spaced } from "@/lib/duel/wordPlay/lookout";
 import { prefersReducedMotion } from "@/lib/motion";
 import "@/polish-word/looks/lookout.css";
-import { LookButton, Spark, type LookFinish } from "./kit";
+import { LookButton, NoInstructions, Spark, type LookFinish } from "./kit";
 
 type Path = readonly number[];
 
@@ -141,7 +141,7 @@ export function messageRows(count: number, gaps: readonly number[]): [number, nu
   return cuts.slice(1).map((to, i) => [cuts[i]!, to]);
 }
 
-function Message({ letters, gaps, onGap, cursor, disabled, lit }: { letters: string; gaps: readonly number[]; onGap: (gap: number) => void; cursor: number | null; disabled: boolean; lit: boolean }) {
+function Message({ letters, gaps, onGap, cursor, disabled, lit, ended }: { ended: boolean; letters: string; gaps: readonly number[]; onGap: (gap: number) => void; cursor: number | null; disabled: boolean; lit: boolean }) {
   const on = new Set(gaps);
   const rows = messageRows(letters.length, gaps);
   // Every row the same pitch: the widest one sets it.
@@ -155,7 +155,7 @@ function Message({ letters, gaps, onGap, cursor, disabled, lit }: { letters: str
             const set = on.has(gap);
             const last = gap === to;
             return (
-              <span key={gap} className="lk-letter" data-gap={set && !last ? "" : undefined} data-cursor={cursor === gap && !lit ? (set ? "on" : "off") : undefined} data-joins={last && !set && gap < letters.length ? "" : undefined} style={{ ["--k" as string]: k }}>
+              <span key={gap} className="lk-letter" data-gap={set && !last ? "" : undefined} data-cursor={cursor === gap && !lit && !ended ? (set ? "on" : "off") : undefined} data-joins={last && !set && gap < letters.length ? "" : undefined} style={{ ["--k" as string]: k }}>
                 <b>{ch}</b>
                 {gap < letters.length ? (
                   <button type="button" data-ws-gap={gap} aria-label={`${set ? "Remove" : "Add"} the space after letter ${gap}, ${ch}`} aria-pressed={set} disabled={disabled} onClick={() => onGap(gap)}>
@@ -267,6 +267,7 @@ export function LookoutLook(p: LookoutLookProps) {
   const guide = p.lengths ? p.lengths.join(" · ") : p.words ? `${p.words} words` : null;
   return (
     <div ref={p.root} data-polish="wordsearch" data-look="lookout" onPointerCancelCapture={p.onCancel} className="lk-root">
+      <NoInstructions />
       <div className="lk" data-message={message ? "" : undefined} data-square={p.square ? "" : undefined} data-known={p.missed ? "" : undefined} data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} style={{ ...fin?.style, ["--cols" as string]: size, ["--rows" as string]: rows } as CSSProperties}>
         <p data-ws-title="" className="lk-title" data-long={p.category.length > 24 ? "" : undefined}>{p.category}</p>
         <div ref={board} data-game-arena="board" className="lk-arena">
@@ -310,7 +311,7 @@ export function LookoutLook(p: LookoutLookProps) {
         {message ? (
           <div data-game-controls="clue" data-ws-message="" className="lk-clue">
             {guide ? <p data-ws-message-guide="" className="lk-guide" data-kind={p.lengths ? "lengths" : "count"}>{guide}</p> : null}
-            <Message letters={p.letters} gaps={p.gaps} onGap={p.onGap} cursor={p.cursor} disabled={p.done || p.checking || Boolean(fin)} lit={fin?.kind === "win" && p.read} />
+            <Message letters={p.letters} gaps={p.gaps} onGap={p.onGap} cursor={p.cursor} disabled={p.done || p.checking || Boolean(fin)} lit={fin?.kind === "win" && p.read} ended={Boolean(fin)} />
           </div>
         ) : null}
         {message ? (
@@ -374,7 +375,7 @@ export function RouteChart() {
             <p key={part.name} style={{ ["--i" as string]: i }}>
               <Spark />
               <span>{part.name}</span>
-              <b>{part.shown ?? ""}</b>
+              <b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b>
             </p>
           ))}
         </div>

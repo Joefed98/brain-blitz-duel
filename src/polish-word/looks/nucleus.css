@@ -102,8 +102,7 @@
 .nu-word[data-message] { justify-content: center; padding: 0 12px; }
 .nu-word[data-message] > span { color: #ffc27a; font-size: 15px; }
 .nu-actions { display: flex; flex: none; justify-content: center; gap: 14px; margin-top: clamp(10px, calc(11.9cqh - 52px), 44px); padding-bottom: 2px; }
-:is(#wk, .nu-actions) .wk-btn.wk-btn { min-width: 89px; padding-inline: 17.5px !important; }
-.nu-actions .wk-btn { min-width: 91px; height: 43px !important; }
+:is(#wk, .nu-actions) .wk-btn.wk-btn { min-width: 89px; height: 44px !important; padding-inline: 17.5px; }
 
 /* ---------------------------------------------------------------- the finish */
 .nu-rays { position: absolute; z-index: 0; left: 50%; top: calc(50% - 40px); width: 800px; height: 1000px; translate: -50% -50%; overflow: visible; pointer-events: none; mask-image: linear-gradient(180deg, black calc(50% + 50cqh - 72px), transparent calc(50% + 50cqh - 58px)); --ray: #ffd894; opacity: 0.34; animation: nu-rays 3700ms var(--fin) ease-in-out both; }
@@ -159,7 +158,7 @@
 .nu-slide-rows b { margin-left: auto; color: #fff0b8; font-size: 16px; font-weight: 850; font-variant-numeric: tabular-nums; }
 .nu-slide-rows::after { content: ""; position: absolute; left: -12px; right: -11px; bottom: -2px; border-top: 1.6px dashed #6a3f97; }
 .nu-slide-line { position: absolute; left: 24px; right: 24px; top: 141px; margin: 0; color: #dcb8ff; text-align: center; font-size: 15px; font-weight: 800; line-height: 21px; white-space: nowrap; }
-:is(#wk, .nu-slide-go).nu-slide-go { --wk-hi: #ffeda6; --wk-lo: #f9c456; --wk-ledge: #a8611c; position: absolute; left: 73px; top: 176px; width: 152px; height: 45px !important; font-size: 17.5px; }
+:is(#wk, .nu-slide-go).nu-slide-go { --pb-top: #ffeda6; --pb-foot: #f9c456; --pb-lip: #a8611c; position: absolute; left: 73px; top: 176px; width: 152px; height: 45px !important; font-size: 17.5px; }
 .nu-lens { position: absolute; left: 0; right: 0; top: 0; height: 128px; animation: nu-lens 620ms cubic-bezier(.3, .7, .2, 1) both; }
 @keyframes nu-lens { 0% { opacity: 0; transform: translateY(72px) scale(0.6); } 45%, 62% { opacity: 1; transform: translateY(76px) scale(1.18); } }
 .nu-lens-glass { position: absolute; left: 85px; top: 0; width: 128px; height: 128px; border-radius: 50%; background: linear-gradient(145deg, #b493f0 0%, #6a3fc0 24%, #2a145e 47%, #1b0d43 62%, #4a259a 88%, #8a62e0); box-shadow: inset 0 0 0 4.5px #c98a3e, inset 0 0 0 1px #ffe3a0, 0 4px 8px color-mix(in srgb, #0a0618 65%, transparent); }

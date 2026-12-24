@@ -665,7 +665,7 @@ export const wordSearchPuzzle: PuzzleDefinition = {
   Reveal,
   achieved,
   // Every listed word found is the win (the stored verdict); the message is a bonus (outcomes.data.ts).
-  roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3500 }, Box: RouteChart }),
+  roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3500 }, Box: RouteChart, boxParts: ["Finish", "Progress", "Speed", "Message"] }),
 };
 // Game review fix (15 Nov 2026): the stage plays each check's one sound itself (wordSearchVerdictSound).
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = true;

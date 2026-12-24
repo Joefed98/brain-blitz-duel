@@ -3,8 +3,9 @@
  * finish clock, the four-point star and the game button. Display only: nothing here reads or writes an answer or a score.
  * Styles: src/polish-word/looks/kit.css.
  */
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties } from "react";
 
+import { WordButton, type PlayTone } from "@/components/frame/Placement";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
 import "@/polish-word/looks/kit.css";
 
@@ -37,13 +38,12 @@ export function Spark({ className = "", style }: { className?: string; style?: C
   );
 }
 
-export type LookButtonTone = "lilac" | "peach" | "gold" | "sky" | "violet" | "teal";
+export { NoInstructions } from "@/components/frame/Placement";
 
-/** The Word games' clean shared button (the signed "Shared button" sheet): never full width, a tone that suits the game. */
-export function LookButton({ tone, children, className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { tone: LookButtonTone; children: ReactNode }) {
-  return (
-    <button type="button" {...rest} data-wk-tone={tone} className={`wk-btn ${className}`}>
-      <span className="wk-btn-label">{children}</span>
-    </button>
-  );
+/** The Word games' shared button (components/frame/Placement.tsx), named by this category's signed tones. */
+const LOOK_TONE = { lilac: "lilac", violet: "lilac", peach: "peach", gold: "honey", sky: "sky", teal: "teal" } as const satisfies Record<string, PlayTone>;
+export type LookButtonTone = keyof typeof LOOK_TONE;
+
+export function LookButton({ tone, className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { tone: LookButtonTone }) {
+  return <WordButton {...rest} tone={LOOK_TONE[tone]} className={`wk-btn ${className}`} />;
 }

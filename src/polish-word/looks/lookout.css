@@ -231,7 +231,8 @@
 /* The star at the end of the last route and the light it throws. */
 .lk-flare { position: absolute; z-index: 1; pointer-events: none; }
 .lk[data-fin] .lk-route { animation: none; }
-.lk-flare .wk-spark { width: 24px; height: 24px; color: #dffff0; animation: lk-flare 3900ms var(--fin) ease-in-out both; }
+/* It peaks on the letter, then settles beside it, so the letter still reads. */
+.lk-flare .wk-spark { width: 24px; height: 24px; color: #dffff0; translate: calc(-50% + 13px) calc(-50% - 13px); animation: lk-flare 3900ms var(--fin) ease-in-out both; }
 .lk-flare::before {
   content: "";
   position: absolute;
@@ -243,7 +244,7 @@
 }
 .lk-flare[data-kind="loss"]::before { background: radial-gradient(closest-side, color-mix(in srgb, #7fc3ea 60%, transparent), color-mix(in srgb, #4f86b8 26%, transparent) 45%, transparent); }
 .lk-flare[data-kind="loss"] .wk-spark { color: white; animation-duration: 3500ms; }
-@keyframes lk-flare { 0%, 26% { opacity: 0; transform: scale(0.2); } 44%, 58% { opacity: 1; transform: scale(2.4); } }
+@keyframes lk-flare { 0%, 26% { opacity: 0; transform: scale(0.2); translate: -50% -50%; } 44%, 58% { opacity: 1; transform: scale(2.4); translate: -50% -50%; } }
 /* The warm light down the middle of the board while the routes light (win). */
 .lk[data-fin="win"] .lk-board::before {
   content: "";
@@ -359,7 +360,7 @@
 @keyframes lk-chart-pill { from { opacity: 0; transform: translateX(-24px); } }
 .lk-chart hr { position: absolute; left: 46px; right: 44px; top: 198px; height: 1.6px; margin: 0; border: 0; background: #7a6fc0; }
 .lk-chart-verdict { position: absolute; left: 34px; right: 34px; top: 208px; height: 22px; margin: 0; text-align: center; font-size: 14px; font-weight: 800; line-height: 22px; white-space: nowrap; }
-:is(#wk, .lk-chart-go).lk-chart-go { position: absolute; left: 84px; top: 243px; width: 152px; height: 45px !important; --wk-hi: #ffeda6; --wk-lo: #f8bf55; --wk-ledge: #ad651c; }
+:is(#wk, .lk-chart-go).lk-chart-go { position: absolute; left: 84px; top: 243px; width: 152px; height: 45px !important; --pb-top: #ffeda6; --pb-foot: #f8bf55; --pb-lip: #ad651c; }
 
 /* ---------------------------------------------------------------- the reveal and the intro example on their own sky */
 .lk-plate { --cream: #ffe5b2; width: 100%; padding: 8px; border-radius: 14px; }

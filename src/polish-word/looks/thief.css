@@ -66,8 +66,7 @@
 .th-note[data-alone] { flex: 1; text-align: center; font-size: 15px; }
 .th-note[data-tone="warn"] { color: #ffb68a; }
 .th-actions { display: flex; flex: none; justify-content: center; gap: 18px; margin-top: clamp(14px, calc(7.3cqh - 29px), 29px); padding-bottom: 2px; }
-:is(#wk, .th-actions) .wk-btn.wk-btn { min-width: 91px; }
-.th-actions .wk-btn { min-width: 92px; height: 43px !important; }
+:is(#wk, .th-actions) .wk-btn.wk-btn { min-width: 91px; height: 44px !important; }
 
 /* ---------------------------------------------------------------- the win: gold bars and the rail of lights */
 .th-lights { display: flex; width: calc(100% - 26px); height: 21px; padding: 0 20px; align-items: center; }
@@ -140,10 +139,11 @@
 .th-door-rows { position: absolute; left: 27px; right: 24px; top: 93px; }
 .th-door-rows > p { position: relative; display: flex; height: 30px; margin: 0 0 6px; padding: 0 0 0 12px; align-items: center; justify-content: space-between; border-radius: 5px; background: #06121e; color: white; font-size: 15.5px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .th-door-rows b { display: grid; width: 74px; height: 28px; margin-right: 1px; place-items: center; border-radius: 4px; background: linear-gradient(180deg, #8fa3bb, #cfdceb 55%, #a7b9cd); color: #12283c; font-size: 17.5px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.th-door-rows b[data-words] { width: auto; min-width: 74px; padding-inline: 8px; font-size: 14.5px; white-space: nowrap; }
 .th-door-rows i { position: absolute; left: calc(100% + 4px); top: 3px; width: 33px; height: 23px; border-radius: 3px; background: linear-gradient(180deg, #3b526c, #a9c5e0 42%, #4b6480 70%, #243850); box-shadow: 0 2px 3px color-mix(in srgb, #03070e 60%, transparent); animation: th-bolt 240ms calc(780ms + var(--k) * 130ms) ease-out both; }
 @keyframes th-bolt { from { opacity: 0; transform: translateX(-24px); } }
 .th-door-line { position: absolute; left: 16px; right: 16px; top: 202px; margin: 0; color: #86f5d4; text-align: center; font-size: 14.5px; font-weight: 800; line-height: 20px; white-space: nowrap; }
-:is(#wk, .th-door-go).th-door-go { --wk-hi: #ffeda6; --wk-lo: #f9c456; --wk-ledge: #a8611c; position: absolute; left: 66px; top: 229px; width: 152px; height: 45px !important; font-size: 17.5px; }
+:is(#wk, .th-door-go).th-door-go { --pb-top: #ffeda6; --pb-foot: #f9c456; --pb-lip: #a8611c; position: absolute; left: 66px; top: 229px; width: 152px; height: 45px !important; font-size: 17.5px; }
 .th-door-screw { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, transparent 43%, #6b3f12 44% 56%, transparent 57%), radial-gradient(circle at 35% 30%, #ffe0a0, #c98a3a 65%, #7a4a18); }
 .th-door-screw[data-at="0"] { left: 22px; top: 21px; }
 .th-door-screw[data-at="1"] { right: 22px; top: 21px; }

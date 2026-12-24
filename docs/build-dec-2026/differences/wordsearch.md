@@ -25,5 +25,12 @@ Compared at 390 × 844 and 375 × 667. Most visible first. "Decided" lines are n
     darken. The answer reveal then rings the missed words.
 
 ## Performance box
-11. Part names and the result line are the stored ones: "Finish / Speed / Message" and "6 of 6 words" (a loss: "Progress").
+11. Part names and the result line are the stored ones: "Finish / Speed / Message" and "Solved in 53.2 s"; on a loss
+    "Progress / Time" and "4 of 6 words".
     The picture has "All six words / Speed / Hidden message", "6 routes · Message read" and "4 of 6 routes traced".
+    A loss has one stored part, so the shared box adds the stored time as its second row where the picture has Speed and the
+    third part at 0.
+
+## Shared, not this game's to change
+- In Practice the header clock drops to a red 0 as soon as a finish is held, on a win too (`src/routes/practice.tsx`, `msRemaining={holding
+  ? 0 : …}`). The pictures keep the time that was left.

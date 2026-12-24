@@ -2,38 +2,22 @@
  * The December looks build's shared Word pieces (src/puzzles/looks/kit.tsx): the clean button and the star of light.
  * Colours are game art, read off the signed "Word, shared button" sheet.
  */
-/* Over the shared puzzle-surface button rules (data-puzzle-action), which carry !important. */
+/* The shared Word button (components/frame/placement.css), told again over the puzzle surface's own button rules
+   ([data-puzzle-action] in styles.css), which carry !important and would take its paint, corners, lip and height. The lip
+   stays inside the 44 px, as the signed buttons are measured. */
 :is(#wk, .wk-btn).wk-btn {
-  position: relative;
-  flex: none;
-  min-width: 87px;
   height: 44px !important;
   min-height: 44px !important;
-  padding: 0 15px 3px !important;
+  padding-block: 0 3px !important;
   border: 0 !important;
-  border-radius: 11px !important;
-  background: linear-gradient(180deg, var(--wk-hi), var(--wk-lo)) !important;
-  color: var(--wk-ink) !important;
-  box-shadow: inset 0 1px 0 var(--wk-rim), inset 0 -3px 0 var(--wk-ledge), 0 2px 4px color-mix(in srgb, black 30%, transparent) !important;
-  font-family: var(--jz-font);
-  font-size: 17px;
-  font-weight: 750;
-  line-height: 1;
-  letter-spacing: 0;
-  text-transform: none;
-  text-shadow: none;
+  border-radius: var(--jz-radius-md) !important;
+  background: linear-gradient(180deg, var(--pb-top), var(--pb-foot)) !important;
+  color: var(--pb-ink) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, var(--pb-top)), inset 0 -3px 0 var(--pb-lip), 0 2px 4px color-mix(in srgb, black 30%, transparent) !important;
   white-space: nowrap;
-  touch-action: manipulation;
 }
-:is(#wk, .wk-btn)[data-wk-tone="lilac"] { --wk-hi: #d5c8ff; --wk-lo: #ad9cff; --wk-ledge: #5745ad; --wk-rim: #ece5ff; --wk-ink: #221648; }
-:is(#wk, .wk-btn)[data-wk-tone="peach"] { --wk-hi: #ffdea8; --wk-lo: #ffbd75; --wk-ledge: #aa4e4b; --wk-rim: #fff0d2; --wk-ink: #221648; }
-:is(#wk, .wk-btn)[data-wk-tone="violet"] { --wk-hi: #dec9ff; --wk-lo: #b99dfd; --wk-ledge: #5a3f8f; --wk-rim: #f0e6ff; --wk-ink: #281a4a; }
-:is(#wk, .wk-btn)[data-wk-tone="gold"] { --wk-hi: #fde29d; --wk-lo: #ebc26c; --wk-ledge: #865724; --wk-rim: #fff2cc; --wk-ink: #1b2440; }
-:is(#wk, .wk-btn)[data-wk-tone="sky"] { --wk-hi: #a6defd; --wk-lo: #7dbdea; --wk-ledge: #316090; --wk-rim: #d3effd; --wk-ink: #10243c; }
-:is(#wk, .wk-btn)[data-wk-tone="teal"] { --wk-hi: #1f9e9b; --wk-lo: #0a5d66; --wk-ledge: #07434c; --wk-rim: #4fc9c1; --wk-ink: #f5fbf4; }
-:is(#wk, .wk-btn):active:not(:disabled) { translate: 0 1px; box-shadow: inset 0 1px 0 var(--wk-rim), inset 0 -2px 0 var(--wk-ledge) !important; }
-:is(#wk, .wk-btn):disabled { opacity: 0.45; }
-.wk-btn:focus-visible { outline: 2px solid var(--wk-rim); outline-offset: 2px; }
+:is(#wk, .wk-btn).wk-btn:active:not(:disabled) { box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, var(--pb-top)), inset 0 -1px 0 var(--pb-lip) !important; }
+.wk-btn.wk-btn:disabled { opacity: 0.45; }
 
 .wk-spark { position: absolute; overflow: visible; pointer-events: none; color: #fffbe6; translate: -50% -50%; }
 
@@ -52,8 +36,9 @@
 [data-puzzle-play]:has([data-look]) > [data-game-column] { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
 /* Each look places its own board: the puzzle frame's centring shift is not added to it. */
 .game-column [data-look][data-look] { translate: none !important; }
-/* The board says how far the round has got; only the computer layout's side panel keeps the line. */
-[data-frame="puzzle"]:has([data-game-stage] [data-look]) > [data-goal-line] { display: none; }
+/* No instructions on the play screen (NoInstructions): the goal line is clipped away but a screen reader keeps it, so
+   word-look.css must not take it out altogether. */
+[data-puzzle-play]:has([data-look]) [data-goal-line][data-goal-line] { display: block; }
 
 /* The boards and a finish's light run past the play space's gutters: they open for it (never up over the header). */
 [data-game-region]:has([data-look]) { overflow: visible; clip-path: inset(0 -16px -40px); }

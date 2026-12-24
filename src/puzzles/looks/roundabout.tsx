@@ -12,7 +12,7 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { lwSlotCells } from "@/lib/duel/letterWheel";
 import type { LetterWheelSlot } from "@/lib/duel/types";
 import "@/polish-word/looks/roundabout.css";
-import { LookButton, Spark, type LookFinish } from "./kit";
+import { LookButton, NoInstructions, Spark, type LookFinish } from "./kit";
 
 /** The finish's clock (ms): the first word's gold, and how long the last may start after it. */
 const FIRST_WORD = 260;
@@ -258,6 +258,7 @@ export function RoundaboutLook(p: RoundaboutLookProps) {
   );
   return (
     <div ref={p.root} data-polish="letterwheel" data-look="roundabout" className="rb-root">
+      <NoInstructions />
       <div className="rb" data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} data-boxed={fin?.boxed ? "" : undefined} style={fin?.style}>
         <div data-game-arena="board" data-word-first="" className="rb-arena">
           <RoundaboutBoard cols={p.cols} rows={p.rows} slots={p.slots} letters={p.letters} square={p.square} sideways={p.cols - p.rows > 1} picked={fin ? undefined : p.picked} onCell={p.onCell} gold={fin?.kind === "win"} dusk={fin?.kind === "loss"} />
@@ -337,7 +338,7 @@ export function LetterHub() {
           {box.parts.map((part, i) => (
             <p key={part.name} style={{ ["--i" as string]: i }}>
               <span>{part.name}</span>
-              <b>{part.shown ?? ""}</b>
+              <b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b>
             </p>
           ))}
         </div>

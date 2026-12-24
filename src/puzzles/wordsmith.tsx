@@ -9,7 +9,7 @@ import { WORDSMITH_TIME_MS } from "@/lib/duel/types";
 import { WORDSMITH_V3_PANGRAM_BONUS } from "@/lib/duel/scoring";
 
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
-import { NUCLEUS_FINISH_MS, NucleusOrbit, SpecimenSlide } from "./looks/nucleus";
+import { NUCLEUS_FINISH_MS, bankedStuck, NucleusOrbit, SpecimenSlide } from "./looks/nucleus";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -246,6 +246,7 @@ export const wordsmithPuzzle: PuzzleDefinition = {
   roundEnd: puzzleRoundEnd({
     finishMs: NUCLEUS_FINISH_MS,
     Box: SpecimenSlide,
-    outcome: (end) => (end.correct === null ? null : end.correct ? { result: "win" } : { result: "loss", cause: end.by === "clock" ? "clock" : "stuck" }),
+    boxParts: ["Finish", "Progress", "Speed", "Letters"],
+    outcome: (end) => (end.correct === null ? null : end.correct ? { result: "win" } : { result: "loss", cause: end.by === "submit" && end.answer === bankedStuck.answer ? "stuck" : "clock" }),
   }),
 };

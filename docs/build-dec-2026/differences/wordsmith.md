@@ -21,6 +21,12 @@ Compared at 390 × 844 and 375 × 667. Most visible first.
 8. A spent disc has two arcs of light round it, the picture three thinner ones. A round with no spent disc has none.
 
 ## Performance box
-9. Part names and the result line are the stored ones: "Finish / Speed / Letter uses" and "21 of 21 points" (a loss:
-    "Progress"). The picture has "Target reached / Speed / Charge efficiency", "Word value" on the loss, "Target met in 13
-    charges" and "6 of 18 banked".
+9. Part names and the result line are the stored ones: "Finish / Speed / Letters"; on a loss "Progress / Time". The line reads
+   "Finished" both ways: that is all the app's shared verdict line says for this game. The picture has "Target reached / Speed /
+   Charge efficiency", "Word value" on the loss, "Target met in 13 charges" and "6 of 18 banked".
+   A loss has one stored part, so the shared box adds the stored time as its second row where the picture has Speed and the
+   third part at 0.
+
+## Shared, not this game's to change
+- In Practice the header clock drops to a red 0 as soon as a finish is held, on a win too (`src/routes/practice.tsx`, `msRemaining={holding
+  ? 0 : …}`). The pictures keep the time that was left.

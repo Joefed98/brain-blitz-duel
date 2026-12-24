@@ -298,8 +298,9 @@
 .rb-hubbox-parts[data-n="2"] > p { left: calc(66px + var(--i) * 88px); top: 108px; }
 .rb-hubbox-parts span { color: #f6fbf6; font-size: 12px; font-weight: 700; line-height: 14px; white-space: nowrap; letter-spacing: -0.01em; }
 .rb-hubbox-parts b { font-size: 22px; font-weight: 850; line-height: 24px; font-variant-numeric: tabular-nums; }
+.rb-hubbox-parts b[data-words] { width: 46px; font-size: 14px; line-height: 15px; text-align: center; }
 .rb-hubbox-line { position: absolute; left: 26px; right: 26px; top: 193px; margin: 0; color: #f6fbf6; text-align: center; font-size: 14.5px; font-weight: 800; line-height: 22px; white-space: nowrap; }
-:is(#wk, .rb-hubbox-go).rb-hubbox-go { position: absolute; left: 82px; top: 218px; z-index: 1; width: 128px; box-shadow: inset 0 0 0 1.5px #34b1ab, inset 0 -3px 0 #07434c, 0 3px 6px color-mix(in srgb, #020b16 60%, transparent) !important; }
+:is(#wk, .rb-hubbox-go).rb-hubbox-go { --pb-top: #1f9e9b; --pb-foot: #0a5d66; --pb-lip: #07434c; --pb-ink: #f5fbf4; position: absolute; left: 82px; top: 218px; z-index: 1; width: 128px; box-shadow: inset 0 0 0 1.5px #34b1ab, inset 0 -3px 0 #07434c, 0 3px 6px color-mix(in srgb, #020b16 60%, transparent) !important; }
 
 /* ---------------------------------------------------------------- the reveal and the intro example */
 .rb-plate { display: flex; max-width: 100%; padding: 12px; flex-direction: column; gap: 10px; align-items: center; border-radius: 14px; font-family: var(--jz-font); }

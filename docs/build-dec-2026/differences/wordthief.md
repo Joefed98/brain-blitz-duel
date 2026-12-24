@@ -20,5 +20,12 @@ Compared at 390 × 844 and 375 × 667. Most visible first.
 8. The loss's lights carry a small ring at the target. It is not in the picture.
 
 ## Performance box
-9. Part names and the result line are the stored ones: "Finish / Speed / Extra points" and "16 of 8 points" (a loss:
-   "Progress"). The picture has "Bank target / Speed / Extra deposits", "18 banked · 6 over target" and "8 of 12 banked".
+9. Part names and the result line are the stored ones: "Finish / Speed / Extra points" and "Solved in 41.0 s"; on a loss
+   "Progress / Time" and "Tried 2 words" (the app's shared verdict line, which counts words here, not points). The picture has
+   "Bank target / Speed / Extra deposits", "18 banked · 6 over target" and "8 of 12 banked".
+   A loss has one stored part, so the shared box adds the stored time as its second row where the picture has Speed and the
+   third part at 0.
+
+## Shared, not this game's to change
+- In Practice the header clock drops to a red 0 as soon as a finish is held, on a win too (`src/routes/practice.tsx`, `msRemaining={holding
+  ? 0 : …}`). The pictures keep the time that was left.

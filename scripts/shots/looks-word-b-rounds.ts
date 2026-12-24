@@ -179,8 +179,8 @@ function nucleus(level: Level, seed: number): LooksShot[] {
     { name: "play-start", round: { ...base, state: state([]) } },
     { name: "play-mid", round: base, act: pick(mid) },
     ...endings(base, { state: state(win), msLeft: limitMs * 0.4 }, { state: state(lost), msLeft: 900 }, { win: 3700, loss: 3400 }, {
-      win: { score: 185, parts: [["Finish", 150, 150], ["Speed", 15, 30], ["Letter uses", 20, 20]], line: `${target} of ${target} points` },
-      loss: { score: part, parts: [["Progress", part, 130], ["Speed", 0, 30], ["Letter uses", 0, 20]], line: `${value} of ${target} points` },
+      win: { score: 185, parts: [["Finish", 150, 150], ["Speed", 15, 30], ["Letters", 20, 20]], line: `${target} of ${target} points` },
+      loss: { score: part, parts: [["Progress", part, 130], ["Speed", 0, 30], ["Letters", 0, 20]], line: `${value} of ${target} points` },
     }),
     { name: "reveal-win", round: { ...base, view: "reveal", reveal: { answer: win.join(","), correct: true, msRemaining: 40_000, extra: { points: target, uses } } } },
     { name: "reveal-loss", round: { ...base, view: "reveal", reveal: { answer: lost.join(","), correct: false, msRemaining: 0, extra: null } } },

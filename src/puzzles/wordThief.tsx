@@ -368,10 +368,10 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
 
   // The stage sends its own list when its clock runs out, so the shell's buzzer finish does not run (it is already
   // grading): a round that ends short of the goal plays its loss on the board itself and claims the round's finish for
-  // it (Snap and Trio do the same), once a round.
+  // it (Snap and Trio do the same), once a round. thiefRev 2's loss is its registered finish instead.
   const lossPlayed = useRef("");
   useEffect(() => {
-    if (!deal || !over || reached || finish !== null || lossPlayed.current === key) return;
+    if (!deal || play || !over || reached || finish !== null || lossPlayed.current === key) return;
     lossPlayed.current = key;
     if (claimFinishMoment("wordthief", THIEF_LOSS_MS)) setFinish("loss");
   }, [over, reached, finish, key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -763,7 +763,13 @@ export const wordThiefPuzzle: PuzzleDefinition = {
   ...wordThiefPuzzleParts,
   key: "wordthief",
   // The bank at its goal is the win (the stored verdict), whatever it goes on to add; short of it is the clock's loss.
-  roundEnd: puzzleRoundEnd({ finishMs: THIEF_FINISH_MS, Box: VaultDoor }),
+  roundEnd: puzzleRoundEnd({
+    finishMs: THIEF_FINISH_MS,
+    Box: VaultDoor,
+    boxParts: ["Finish", "Progress", "Speed", "Extra points"],
+    // The stage banks its own run as the time ends, so a loss is always the clock's.
+    outcome: (end) => (end.correct === null ? null : end.correct ? { result: "win" } : { result: "loss", cause: "clock" }),
+  }),
   name: gameDisplayName("wordthief"),
   category: "word",
   generate: () => ({ type: "wordthief", thiefRev: 1, letters: "", letterCount: 0, firstMs: 1500, everyMs: 2400, timeLimitMs: 90_000, minLen: 3, goal: 12, bonusSpan: 6, freeRejects: 4, fullByMs: 70_000 }),

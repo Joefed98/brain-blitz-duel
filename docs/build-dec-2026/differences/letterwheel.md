@@ -22,6 +22,13 @@ Compared at 390 × 844 and 375 × 667. Most visible first. "Decided" lines are n
 8. The light stands over the wheel as a four-pointed star; the picture's is a wide, flat flare at the peak.
 
 ## Performance box
-9. Part names and the result line are the stored ones: "Finish / Speed / Accuracy" and "9 of 9 words" (a loss: "Progress").
+9. Part names and the result line are the stored ones: "Finish / Speed / Accuracy" and "Solved in 53.2 s"; on a loss
+   "Progress / Time" and "9 of 14 words".
    The picture has "Grid" and "Slots", and "All 11 slots filled" / "8 of 11 slots filled".
+   A loss has one stored part, so the shared box adds the stored time as its second row where the picture has Speed and the
+   third part at 0.
 10. The number of letters on the box's rim is the wheel's own (6 to 8, the picture shows 7).
+
+## Shared, not this game's to change
+- In Practice the header clock drops to a red 0 as soon as a finish is held, on a win too (`src/routes/practice.tsx`, `msRemaining={holding
+  ? 0 : …}`). The pictures keep the time that was left.

@@ -40,7 +40,7 @@ import type { CheckWord } from "@/puzzles/types";
 import { useGoalProgress } from "@/components/duel/GameFrame";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { lookFinish } from "@/puzzles/looks/kit";
-import { NucleusLook } from "@/puzzles/looks/nucleus";
+import { bankedStuck, NucleusLook } from "@/puzzles/looks/nucleus";
 import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
 import { nucleusPrice, runNucleus } from "@/lib/duel/wordPlay/nucleus";
 
@@ -126,13 +126,14 @@ export function WordsmithPuzzle({
   const [stuck, setStuck] = useStageState<boolean>(stateKey, "wordsmithStuck", () => false);
   playedRef.current = played;
 
+  // wordsmithRev 7: the words in the order played, as the server replays the charges.
+  const runAnswer = useCallback(() => (chargeOn ? [...foundRef.current].reverse() : foundRef.current).map((entry) => entry.word).join(","), [chargeOn]);
   const lockIn = useCallback(() => {
     if (submitted.current) return;
     closed.current = submitted.current = true;
     setRunEnded(true);
-    // wordsmithRev 7: the words in the order played, as the server replays the charges.
-    onSubmit((chargeOn ? [...foundRef.current].reverse() : foundRef.current).map((entry) => entry.word).join(","));
-  }, [onSubmit, chargeOn]);
+    onSubmit(runAnswer());
+  }, [onSubmit, runAnswer]);
 
   // Every change goes to the room as a draft, so a reveal that arrives before this stage locks in
   // (a backgrounded phone, a stalled clock) still sends the answer as it stands, never "".
@@ -391,7 +392,7 @@ export function WordsmithPuzzle({
           setSelectedTiles([]);
           setMessage(null);
         }}
-        onBank={lockIn} onEnter={() => void trySubmit()} lastTiles={lastTiles} fin={fin}
+        onBank={() => { bankedStuck.answer = runAnswer(); lockIn(); }} onEnter={() => void trySubmit()} lastTiles={lastTiles} fin={fin}
       />
     );
   }

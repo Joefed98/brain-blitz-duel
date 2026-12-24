@@ -9,7 +9,7 @@ import { useState, type RefObject } from "react";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { WORDSMITH_CENTRE_INDEX } from "@/lib/duel/types";
 import "@/polish-word/looks/nucleus.css";
-import { LookButton, Spark, type LookFinish } from "./kit";
+import { LookButton, NoInstructions, Spark, type LookFinish } from "./kit";
 
 /** How far the discs stand from the middle, percent of the orbit's box each way. */
 const ORBIT = 37.7;
@@ -134,6 +134,7 @@ export function NucleusLook(p: NucleusLookProps) {
   const off = p.locked || Boolean(fin);
   return (
     <div data-polish="wordsmith" data-look="nucleus" className="nu-root">
+      <NoInstructions />
       <div className="nu" data-fin={fin?.kind} data-boxed={fin?.boxed ? "" : undefined} data-fin-still={fin?.still ? "" : undefined} style={fin?.style}>
         {fin ? (
           <svg className="nu-rays" viewBox="-400 -500 800 1000" aria-hidden="true">
@@ -214,7 +215,7 @@ export function SpecimenSlide() {
         </svg>
         <div className="nu-slide-rows" data-n={box.parts.length}>
           {box.parts.map((part) => (
-            <p key={part.name}><i aria-hidden="true" /><span>{part.name}</span><b>{part.shown ?? ""}</b></p>
+            <p key={part.name}><i aria-hidden="true" /><span>{part.name}</span><b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b></p>
           ))}
         </div>
         <p className="nu-slide-line">{box.line}</p>
@@ -231,5 +232,8 @@ export function SpecimenSlide() {
     </div>
   );
 }
+
+/** The run a player banked with nothing left to make: the stage banks by itself as the clock ends, so the press tells the two apart. */
+export const bankedStuck: { answer: string | null } = { answer: null };
 
 export const NUCLEUS_FINISH_MS = { win: 3700, loss: 3400 } as const;

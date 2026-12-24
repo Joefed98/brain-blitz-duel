@@ -8,7 +8,7 @@ import { useRef, type CSSProperties, type ReactNode, type RefObject } from "reac
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { THIEF_MAX_LEN, thiefPoints } from "@/lib/duel/wordThief";
 import "@/polish-word/looks/thief.css";
-import { LookButton, Spark, type LookFinish } from "./kit";
+import { LookButton, NoInstructions, Spark, type LookFinish } from "./kit";
 
 export const THIEF_FINISH_MS = { win: 3800, loss: 3500 } as const;
 const BANK_ROWS = 6;
@@ -84,6 +84,7 @@ export function ThiefLook(p: ThiefLookProps) {
   const built = p.picked.map((x) => x.letter).join("");
   return (
     <div data-polish="wordthief" data-look="thief" data-thief-stage="" data-level={p.level} data-reached={p.reached ? "" : undefined} className="th-root">
+      <NoInstructions />
       <div className="th" data-fin={fin?.kind} data-boxed={fin?.boxed ? "" : undefined} data-fin-still={fin?.still ? "" : undefined} style={{ ...fin?.style, ...css({ "--rows": rows, "--lights": lights, "--turn": `${Math.round(step)}ms` }) }}>
         <p className="th-count" data-thief-net={p.value} aria-label={`${p.value} of ${p.goal} points`}>{p.value} / {p.goal}</p>
         <div className="th-vault" data-game-arena="tall">
@@ -218,7 +219,7 @@ export function VaultDoor() {
         <div className="th-door-display"><strong data-pending={box.score.pending ? "" : undefined}>{box.score.text}</strong><span aria-hidden="true">{Array.from({ length: 18 }, (_, k) => <i key={k} data-lit={Math.floor((17 - k) / 6) * 6 + (k % 6) < lamps ? "" : undefined} />)}</span></div>
         <div className="th-door-rows">
           {box.parts.map((part, k) => (
-            <p key={part.name} style={css({ "--k": k })}><span>{part.name}</span><b>{part.shown ?? ""}</b><i aria-hidden="true" /></p>
+            <p key={part.name} style={css({ "--k": k })}><span>{part.name}</span><b data-words={part.value === null && part.text ? "" : undefined}>{part.text}</b><i aria-hidden="true" /></p>
           ))}
         </div>
         <p className="th-door-line">{box.line}</p>
