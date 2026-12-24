@@ -83,6 +83,16 @@ export const SR = {
   river: 800,
 } as const;
 
+/**
+ * swingRev 22 (the bigger Captain, 24 Dec 2026; docs/arcade-standard/swing.md "swingRev 22"): his body is 22 px either side
+ * of its middle (swingRev 21: 14), so he is drawn half as big again and still hit by exactly what is drawn. The course
+ * gives him exactly the same room: the vines hang 8 px higher over the same platforms, rocks and river, the trunks end
+ * 16 px higher, the rocks and trunks are 16 px thinner, and the pterodactyl's beak reaches 8 px less far. So where his
+ * middle may go is swingRev 21's to the pixel, 8 px higher: the same touches make the same run (swing-hero-check.ts).
+ */
+export const SWING_REV_HERO = 22;
+export const SWING_HERO = { body: 22 * FP } as const;
+
 /** One level's trial numbers (px, ticks). */
 export interface SwingRaceCfg {
   /** How far a hand reaches. */
@@ -139,6 +149,8 @@ export interface SwingRaceFields {
   kinds: string[];
   /** A shortcut's low ring (skipping it is the direct way). */
   low: number[];
+  /** Half his body (swingRev 22 and later; absent: SR.body). */
+  body?: number;
   startX: number;
   finishX: number;
   home: Home;
@@ -159,6 +171,12 @@ export interface SwingRaceFields {
 }
 export type SwingRaceState = SwingState & { race: SwingRaceFields };
 export const isSwingRaceState = (s: object | null | undefined): s is SwingRaceState => !!(s as { race?: unknown } | null | undefined)?.race;
+/** Half the body a state plays with. */
+export const raceBodyOf = (s: { race: SwingRaceFields }): number => s.race.body ?? SR.body;
+/** The highest his middle goes: as high among the leaves over the vines at either size. */
+export const raceRoofOf = (s: { race: SwingRaceFields }): number => 2 * SR.body - raceBodyOf(s);
+/** How far ahead of its place the pterodactyl's beak is. */
+export const raceBeakOf = (s: { race: SwingRaceFields }): number => SR.chaseReach + SR.body - raceBodyOf(s);
 export const swingRaceCfg = (s: SwingRaceState): SwingRaceCfg => SWING_RACE_LEVELS[s.race.level];
 
 /* ================================ Moving ================================ */
@@ -213,13 +231,13 @@ export function raceReel(b: RaceBody, up: boolean): void {
   b.reelLeft = SR.reelTicks;
 }
 /** One tick on the vine at (ax, ay), or in the air. */
-export function raceMove(b: RaceBody, ax: number, ay: number): void {
+export function raceMove(b: RaceBody, ax: number, ay: number, roof: number = SR.body): void {
   if (b.rope < 0) {
     b.vy = Math.min(SR.maxFall, b.vy + SR.gravity);
     b.x += b.vx;
     b.y += b.vy;
-    if (b.y < SR.body) {
-      b.y = SR.body;
+    if (b.y < roof) {
+      b.y = roof;
       if (b.vy < 0) b.vy = 0;
     }
     return;
@@ -285,18 +303,18 @@ export function raceTarget(s: RaceView, x: number, y: number, tick: number): num
   return ahead >= 0 ? ahead : behind;
 }
 /** Whether the body at (x, y) touches a rock or a trunk. */
-export function raceBlocked(blocks: readonly SwingRaceBlock[], x: number, y: number): boolean {
+export function raceBlocked(blocks: readonly SwingRaceBlock[], x: number, y: number, body: number = SR.body): boolean {
   for (const b of blocks) {
-    if (b.x0 > x + SR.body) break;
-    if (x + SR.body > b.x0 && x - SR.body < b.x1 && y + SR.body > b.y0 && y - SR.body < b.y1) return true;
+    if (b.x0 > x + body) break;
+    if (x + body > b.x0 && x - body < b.x1 && y + body > b.y0 && y - body < b.y1) return true;
   }
   return false;
 }
 /** The platform a body falling from `py` to `y` at `x` lands on, or -1. */
-export function raceLanding(ledges: readonly SwingLedge[], x: number, py: number, y: number): number {
+export function raceLanding(ledges: readonly SwingLedge[], x: number, py: number, y: number, body: number = SR.body): number {
   for (let i = 0; i < ledges.length; i++) {
     const l = ledges[i]!;
-    if (Math.abs(x - l.x) <= l.half && py + SR.body <= l.top && y + SR.body >= l.top) return i;
+    if (Math.abs(x - l.x) <= l.half && py + body <= l.top && y + body >= l.top) return i;
   }
   return -1;
 }
@@ -311,7 +329,7 @@ function hang(s: SwingRaceState, ring: number): void {
   Object.assign(s, { vx: 0, vy: 0, rope: ring, len: SR.hangLen, grabLen: SR.hangLen, reelTo: SR.hangLen, reelLeft: 0, th: SR.hangTh, om: 0, pumps: 0, ledgeOn: -1 });
   place(s, a.x, a.y);
   // Never set down inside a rock or trunk: straight under the ring if the usual place is one.
-  if (raceBlocked(s.race.blocks, s.x, s.y)) {
+  if (raceBlocked(s.race.blocks, s.x, s.y, raceBodyOf(s))) {
     s.th = 0;
     place(s, a.x, a.y);
   }
@@ -320,7 +338,7 @@ function back(s: SwingRaceState, why: number): void {
   const { ring, ledge } = s.race.home;
   if (ledge >= 0) {
     const l = s.ledges![ledge]!;
-    Object.assign(s, { x: l.x, y: l.top - SR.body, vx: 0, vy: 0, rope: -1, om: 0, reelLeft: 0, ledgeOn: ledge });
+    Object.assign(s, { x: l.x, y: l.top - raceBodyOf(s), vx: 0, vy: 0, rope: -1, om: 0, reelLeft: 0, ledgeOn: ledge });
   } else hang(s, ring);
   s.ledgeHold = 0;
   s.respawn = SR.hold;
@@ -364,7 +382,7 @@ function grab(s: SwingRaceState, target: number, at: number): void {
 }
 function land(s: SwingRaceState, i: number): void {
   const l = s.ledges![i]!;
-  s.y = l.top - SR.body;
+  s.y = l.top - raceBodyOf(s);
   s.vx = 0;
   s.vy = 0;
   s.ledgeHold = 0;
@@ -384,20 +402,20 @@ function finish(s: SwingRaceState): void {
 function moved(s: SwingRaceState): number {
   const py = s.y;
   const a = s.rope >= 0 ? s.anchors[s.rope]! : null;
-  raceMove(s, a ? a.x : 0, a ? a.y : 0);
+  raceMove(s, a ? a.x : 0, a ? a.y : 0, raceRoofOf(s));
   if (s.x >= s.race.finishX) {
     finish(s);
     return 0;
   }
   if (s.rope < 0 && s.vy > 0) {
-    const i = raceLanding(s.ledges!, s.x, py, s.y);
+    const i = raceLanding(s.ledges!, s.x, py, s.y, raceBodyOf(s));
     if (i >= 0) {
       land(s, i);
       return 0;
     }
   }
-  if (s.y + SR.body >= SR.river * FP) return 1;
-  return raceBlocked(s.race.blocks, s.x, s.y) ? 2 : 0;
+  if (s.y + raceBodyOf(s) >= SR.river * FP) return 1;
+  return raceBlocked(s.race.blocks, s.x, s.y, raceBodyOf(s)) ? 2 : 0;
 }
 
 export function swingRaceStep(state: SwingRaceState, input: ArcadeInputEvent | null): SwingRaceState {
@@ -464,7 +482,7 @@ function chase(s: SwingRaceState): void {
   // It waits while the hero is set down again, and is never left far behind.
   if (s.tick >= r.safeTo) s.chaseX = Math.max(s.chaseX! + cfg.chase, s.x - SR.chaseLead);
   s.chaseY = s.chaseY! + clampInt(Math.trunc((s.y - s.chaseY!) / 4), -3 * FP, 3 * FP);
-  if (s.tick >= r.safeTo && s.chaseX! + SR.chaseReach >= s.x - SR.body) {
+  if (s.tick >= r.safeTo && s.chaseX! + raceBeakOf(s) >= s.x - raceBodyOf(s)) {
     s.caught = (s.caught ?? 0) + 1;
     back(s, 3);
   }
@@ -538,7 +556,17 @@ const LEVEL_SALT: Record<SwingRaceLevel, number> = { easy: 0x1d3a7c15, normal: 0
 const START = 600;
 
 /** The course of a seed at a level, in 1/256 px: the same rings, platforms, rocks and rails for everyone. */
-export function swingRaceCourse(seed: number, level: SwingRaceLevel): Draft & { startX: number; finishX: number } {
+export function swingRaceCourse(seed: number, level: SwingRaceLevel, rev: number = SWING_REV_RACE): Draft & { startX: number; finishX: number } {
+  const c = raceCourse(seed, level);
+  if (rev < SWING_REV_HERO) return c;
+  const more = SWING_HERO.body - SR.body;
+  return {
+    ...c,
+    anchors: c.anchors.map((a) => ({ x: a.x, y: a.y - more })),
+    blocks: c.blocks.map((b) => ({ x0: b.x0 + more, x1: b.x1 - more, y0: b.y0, y1: b.y0 === 0 ? b.y1 - 2 * more : b.y1 })),
+  };
+}
+function raceCourse(seed: number, level: SwingRaceLevel): Draft & { startX: number; finishX: number } {
   const cfg = SWING_RACE_LEVELS[level];
   let rng = (seed ^ LEVEL_SALT[level]) | 0;
   const below = (n: number): number => {
@@ -646,13 +674,14 @@ export function swingRaceCourse(seed: number, level: SwingRaceLevel): Draft & { 
 }
 
 const COL = 40;
-export function swingRaceInit(seed: number, level: SwingRaceLevel): SwingRaceState {
-  const c = swingRaceCourse(seed, level);
+export function swingRaceInit(seed: number, level: SwingRaceLevel, rev: number = SWING_REV_RACE): SwingRaceState {
+  const c = swingRaceCourse(seed, level, rev);
+  const body = rev < SWING_REV_HERO ? SR.body : SWING_HERO.body;
   const first = c.ledges[0]!;
   const cols = Math.trunc((c.finishX / FP + 1400) / COL) + 2;
   const camX = first.x - Math.trunc((SR.viewW * FP * SR.camLeast) / 100);
   const s: SwingRaceState = {
-    x: first.x, y: first.top - SR.body, vx: 0, vy: 0, rope: -1, len: SR.minRope, th: 0, om: 0, grabLen: SR.minRope, reelTo: 0, reelLeft: 0, pumps: 0,
+    x: first.x, y: first.top - body, vx: 0, vy: 0, rope: -1, len: SR.minRope, th: 0, om: 0, grabLen: SR.minRope, reelTo: 0, reelLeft: 0, pumps: 0,
     tick: 0, rng: seed | 0, camX, maxX: first.x, grabTick: 0, ended: 0, endedTick: 0,
     ceil: Array.from({ length: cols }, (_, i) => (52 + ((i * 7) % 5) * 6) * FP),
     floor: Array.from({ length: cols }, () => SR.river * FP),
@@ -661,7 +690,7 @@ export function swingRaceInit(seed: number, level: SwingRaceLevel): SwingRaceSta
     streak: 0, bestHook: -1, restarts: 0, respawn: 0, missTick: 0, caught: 0, chaseX: 0, chaseY: 0,
     acted: 0,
     race: {
-      level, blocks: c.blocks, from: c.from, kinds: c.kinds, low: c.low, startX: c.startX, finishX: c.finishX, home: { ring: -1, ledge: 0 }, best: c.startX, finishTick: null,
+      level, blocks: c.blocks, from: c.from, kinds: c.kinds, low: c.low, ...(body === SR.body ? {} : { body }), startX: c.startX, finishX: c.finishX, home: { ring: -1, ledge: 0 }, best: c.startX, finishTick: null,
       want: 0, safeTo: 0, camV: 0, camTo: camX, falls: 0, why: 0, skips: 0, bestStreak: 0,
     },
   } as SwingRaceState;
@@ -682,6 +711,8 @@ export const SWING_RACE_STD_SPEC: StdSpec = {
     { key: "pace", label: "Speed", max: SWING_RACE_SPEED, how: "for a finish, more the sooner you cross the line" },
   ],
 };
+/** swingRev 22: the same parts under its own stamp. */
+export const SWING_HERO_STD_SPEC: StdSpec = { ...SWING_RACE_STD_SPEC, rev: SWING_REV_HERO };
 export const SWING_V21_BAND_CURVE = bandCurve([0, 1], [0, SWING_RACE_FINISH]);
 export const swingRaceWon = (s: SwingRaceState): boolean => s.race.finishTick !== null;
 /** The share of the course held, in `of` parts (the race strip's progress). */
@@ -706,11 +737,11 @@ export const swingRaceScore = (s: SwingRaceState): number => stdScore(swingRaceS
 
 /* ================================= Game ================================= */
 
-function game(level: SwingRaceLevel): ArcadeGame<SwingState, ArcadeInputEvent | null> {
+function game(level: SwingRaceLevel, rev: number = SWING_REV_RACE): ArcadeGame<SwingState, ArcadeInputEvent | null> {
   return {
     key: "swing",
     runTicks: SR.runTicks,
-    init: (seed) => swingRaceInit(seed, level),
+    init: (seed) => swingRaceInit(seed, level, rev),
     step: (s, input) => swingRaceStep(s as SwingRaceState, input),
     isOver: (s) => s.ended !== 0,
     score: (s) => swingRaceScore(s as SwingRaceState),
@@ -719,7 +750,9 @@ function game(level: SwingRaceLevel): ArcadeGame<SwingState, ArcadeInputEvent | 
   };
 }
 export const swingRaceGames: Readonly<Record<SwingRaceLevel, ArcadeGame<SwingState, ArcadeInputEvent | null>>> = { easy: game("easy"), normal: game("normal"), hard: game("hard"), expert: game("expert") };
-export const swingRaceGameFor = (level: unknown) => swingRaceGames[swingRaceLevelOf(level)];
+/** swingRev 22's (the bigger Captain). */
+export const swingHeroGames: typeof swingRaceGames = { easy: game("easy", SWING_REV_HERO), normal: game("normal", SWING_REV_HERO), hard: game("hard", SWING_REV_HERO), expert: game("expert", SWING_REV_HERO) };
+export const swingRaceGameFor = (level: unknown, rev: number = SWING_REV_RACE) => (rev < SWING_REV_HERO ? swingRaceGames : swingHeroGames)[swingRaceLevelOf(level)];
 
 /** The intro still's course: the first of Normal's proved deal (swingDealV21.server.ts; swing-race-check holds them equal). */
 export const SWING_V21_INTRO_SEED = 1701166951;

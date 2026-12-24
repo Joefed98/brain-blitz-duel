@@ -4,23 +4,23 @@
  *   bun scripts/moon-race-deal.ts [--check]
  */
 import { moonCheckpoint, NINJA_CHECKPOINT_INTERVAL, SURF_ICE, SURF_MOSS } from "../src/lib/arcade/ricochetNinja";
-import { MOON_RACE_LEVELS, moonRaceGames, moonRaceTower, SURF_VINE } from "../src/lib/arcade/moonRace";
+import { MOON_RACE_LEVELS, MOON_REV_RACE, moonRaceGameFor, moonRaceTower, SURF_VINE } from "../src/lib/arcade/moonRace";
 import { encodeMoonRun } from "../src/lib/duel/ricochet";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { asPhone, dealCandidates, graded, runDealScript, type ActionLevel } from "./action-gameplay-lib";
 import { moonRacePlan } from "./moon-race-oracle";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 
-export const moonRacePuzzle = (seed: number, level: ActionLevel): PuzzleData => ({ type: "ricochet", seed, ricoRev: 9, ...(level === "normal" ? {} : { level }) }) as PuzzleData;
+export const moonRacePuzzle = (seed: number, level: ActionLevel, rev: number = MOON_REV_RACE): PuzzleData => ({ type: "ricochet", seed, ricoRev: rev, ...(level === "normal" ? {} : { level }) }) as PuzzleData;
 
 /** A log as the phone sends it, and the server's grade of it. */
-export function moonRaceProof(seed: number, level: ActionLevel, events: readonly ArcadeInputEvent[]) {
-  const { raw, state } = asPhone({ game: moonRaceGames[level], checkpoint: moonCheckpoint as never, interval: NINJA_CHECKPOINT_INTERVAL, encode: encodeMoonRun as never }, seed, events);
-  return { raw, state, ...graded(moonRacePuzzle(seed, level), raw) };
+export function moonRaceProof(seed: number, level: ActionLevel, events: readonly ArcadeInputEvent[], rev: number = MOON_REV_RACE) {
+  const { raw, state } = asPhone({ game: moonRaceGameFor(level, rev), checkpoint: moonCheckpoint as never, interval: NINJA_CHECKPOINT_INTERVAL, encode: encodeMoonRun as never }, seed, events);
+  return { raw, state, ...graded(moonRacePuzzle(seed, level, rev), raw) };
 }
 /** Every surface, a ledge and a lantern stand on the tower. */
-export function moonRaceWhole(seed: number, level: ActionLevel): boolean {
-  const t = moonRaceTower(seed, level);
+export function moonRaceWhole(seed: number, level: ActionLevel, rev: number = MOON_REV_RACE): boolean {
+  const t = moonRaceTower(seed, level, rev);
   return [SURF_ICE, SURF_MOSS, SURF_VINE].every((k) => t.patches.some((p) => p.kind === k)) && t.ledges.length > 0 && t.sky.length > 0 && t.shurikens.length > 0;
 }
 /** Ticks the proof has to spare on the target. */

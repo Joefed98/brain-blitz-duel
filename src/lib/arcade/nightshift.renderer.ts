@@ -25,6 +25,8 @@ import {
   nightshiftScore, nightshiftStdParts, nsBeat, nsCol, nsCycleBeats, nsDoorOpen, nsGuardAt, nsLitBy, nsLitTiles, nsMode, nsRow, nsShutterOpen, nsWalkPath,
   type NsFloor, type NsLevel, type NsState,
 } from "./nightshift";
+import { drawNightshift2, nightshiftFinishMs } from "./nightshift2End.renderer";
+import { ns2TileAt, ns2TileRect } from "./nightshift2Look.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import { reducedMotion } from "./art.renderer";
 
@@ -47,8 +49,9 @@ export const NS_WIN_READ_S = 1.6;
 export const NS_LOSS_READ_S = 1.5;
 
 /** The finish's length on the live stage, ms (the stage holds its submit this long). */
-export function nightshiftEndHoldMs(s: Pick<NsState, "ended" | "fi">): number {
+export function nightshiftEndHoldMs(s: NsState): number {
   if (!s.ended) return 0;
+  if (s.rev >= SHIFT_REV_HEIST) return nightshiftFinishMs(s);
   return s.fi >= NS_FLOORS ? Math.round((NS_BANK_AT_S + NS_WIN_READ_S) * 1000) : Math.round((NS_LOSS_BANK_AT_S + NS_LOSS_READ_S) * 1000);
 }
 
@@ -259,6 +262,7 @@ export function nsNewView(): NsView {
  * The camera is a pure function of the state and the size, so this is the tile drawn under the point.
  */
 export function nsTileAtView(s: NsState, size: CanvasSize, x: number, y: number, fx: Finish = { win: null, loss: null }): { col: number; row: number } | null {
+  if (s.rev >= SHIFT_REV_HEIST) return ns2TileAt(s, size, x, y);
   const g = nsGeo(size);
   if (y < g.viewY || y > g.viewY + g.viewH) return null;
   const cam = cameraFor(g, s, fx);
@@ -270,6 +274,7 @@ export function nsTileAtView(s: NsState, size: CanvasSize, x: number, y: number,
 
 /** A tile's rectangle on the view (canvas px) for a state at a size: checks sample the drawn light through it. */
 export function nsTileRectOnView(s: NsState, size: CanvasSize, tile: number): { x: number; y: number; w: number; h: number; inView: boolean } {
+  if (s.rev >= SHIFT_REV_HEIST) return ns2TileRect(s, size, tile);
   const g = nsGeo(size);
   const cam = cameraFor(g, s, { win: null, loss: null });
   const x = gx(g, tile) - cam.x;
@@ -1127,6 +1132,12 @@ let darkLayer: HTMLCanvasElement | null = null;
  * checks) a finished run shows its finish settled, without the card.
  */
 export function drawNightshift(c: CanvasRenderingContext2D, s: NsState, size: CanvasSize, view?: NsView): void {
+  if (s.rev >= SHIFT_REV_HEIST) {
+    // The bank heist has its signed December 2026 look (nightshift2Look.renderer.ts); this file draws shiftRev 1.
+    if (view) view.size = size;
+    drawNightshift2(c, s, size, view !== undefined);
+    return;
+  }
   const g = nsGeo(size);
   const fi = Math.min(s.fi, NS_FLOORS - 1);
   const F = s.floors[fi]!;

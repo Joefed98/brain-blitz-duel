@@ -7,8 +7,8 @@ import { attentionDemoPlays } from "./attentionDemoRules";
 import { cardsDemoTeaches } from "./cardsDemoRules";
 import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
-import { MOON_REV_RACE } from "@/lib/arcade/moonRace";
-import { SWING_REV_RACE } from "@/lib/arcade/swingRace";
+import { MOON_REV_HERO } from "@/lib/arcade/moonRace";
+import { SWING_REV_HERO } from "@/lib/arcade/swingRace";
 import { FLIP_REV_CAVE } from "@/lib/arcade/flipCave";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
@@ -133,8 +133,8 @@ export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: num
 export const ACTION_DEMO_REVS = {
   // 22 Dec 2026: the December gameplay batch's stamps, with the demos re-recorded on them.
   flip: FLIP_REV_CAVE,
-  swing: SWING_REV_RACE,
-  ricochet: MOON_REV_RACE,
+  swing: SWING_REV_HERO,
+  ricochet: MOON_REV_HERO,
   bastion: BASTION_REV_VALLEY,
   skyline: 15,
   orbit: ORBIT_REV_RACE,
@@ -398,7 +398,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // its own towers: a ricoRev 4 demo would show the bigger ninja on another tower, so only a demo recorded on 5 plays.
   // ricoRev 6 (Overcharge, stage 12 O3) plays ricoRev 5 with one seeded window of double metres: a demo on 5 or 6 plays.
   // ricoRev 9 (22 Dec 2026) is a new game on new towers (the race to the summit): only a demo recorded on it plays.
-  if (data.type === "ricochet" && demo?.puzzle.type === "ricochet" && demo.puzzle.ricoRev !== MOON_REV_RACE) return null;
+  // ricoRev 10 (24 Dec 2026, the wider Captain on his own towers): only a demo recorded on 10 plays.
+  if (data.type === "ricochet" && demo?.puzzle.type === "ricochet" && demo.puzzle.ricoRev !== MOON_REV_HERO) return null;
   // Tilt's expansion (tiltRev 8, 26 Oct 2026): three bigger mazes under a camera, keys, ice and quick stars. An older
   // demo would show the small disc, so the intro shows its still until a demo is recorded on tiltRev 8.
   // tiltRev 9 (27 Oct 2026) keeps tiltRev 8's play on lifted curves, under a fixed camera: only a demo recorded on 9 plays.
@@ -496,7 +497,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // swingRev 19 (D5, 23 Nov 2026, the ladder): only a demo recorded on swingRev 19 plays. Changed with Joe's approval, 26 Nov 2026 (routine
   // consequence of D5's swingRev 19).
   // swingRev 21 (22 Dec 2026, the race through the jungle): new rules, so only a demo recorded on it plays.
-  if (data.type === "swing" && demo?.puzzle.type === "swing" && demo.puzzle.swingRev !== SWING_REV_RACE) return null;
+  // swingRev 22 (24 Dec 2026, the bigger Captain on his own courses): only a demo recorded on 22 plays.
+  if (data.type === "swing" && demo?.puzzle.type === "swing" && demo.puzzle.swingRev !== SWING_REV_HERO) return null;
   // The expansion to 200 (orbitRev 12) shows a wider view with stardust, moons and asteroid fields, so Orbit's demo
   // stays stopped (the intro shows its still) until one is recorded on orbitRev 12.
   // orbitRev 13 (the arcade scoring standard) keeps orbitRev 12's play on new scoring; as flipRev 9 did, only a demo recorded on

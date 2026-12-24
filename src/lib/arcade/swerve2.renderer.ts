@@ -22,6 +22,10 @@ import {
 import { svCamera, svPx, svScene, svScreen, SV_SEE } from "./swerveLayout";
 import type { CameraMatrices } from "@/lib/three/projection";
 import { arcadeFxNow, type ArcadeFxSpec } from "./arcadeFx.renderer";
+import { actionEndNow } from "./actionEnd";
+import { actionFoot, sceneBottom } from "./actionFoot.renderer";
+import { drawSwerve4Controls, drawSwerve4Reveal, drawSwerve4Shields, drawSwerve4World, sv4Frame, sv4Memory, type Sv4Memory } from "./swerve4Look.renderer";
+import { drawSwerveFinish, swerveFinishWorld, swerveOutcome, SWERVE_LOSS_MS, SWERVE_WIN_MS } from "./swerve4End.renderer";
 
 const FONT = "'Archivo', system-ui, sans-serif";
 export const SV_GOLD = "#F6C445";
@@ -56,6 +60,9 @@ export interface SvView {
   finger: { from: { x: number; y: number }; to: { x: number; y: number } } | null;
   /** Fire held (the button), for the button's pressed look. */
   fireHeld: boolean;
+  /** swerveRev 4's look: what it remembers between frames, and whether this is the round being played (its finish plays). */
+  look?: Sv4Memory;
+  live?: boolean;
 }
 
 export function svNewView(level: SvLevel = "normal", rev: number = SWERVE_REV_COMEBACK): SvView {
@@ -1175,8 +1182,34 @@ export function drawSwerveOverlay(ctx: CanvasRenderingContext2D, state: SvState,
   }
 }
 
-/** The whole picture in 2D (the fallback): the world, what flies between, the overlay. */
+/** swerveRev 4 and later: the signed look (swerve4Look.renderer.ts), and the finish once the run has ended. */
+export function drawSwerve4(ctx: CanvasRenderingContext2D, state: SvState, size: CanvasSize, view: SvView): void {
+  view.size = { width: size.width, height: size.height };
+  view.last = state;
+  const memory = (view.look ??= sv4Memory());
+  const ratio = Math.max(0.5, Math.min(3, ctx.getTransform().a || 1));
+  const outcome = state.ended ? swerveOutcome(state) : null;
+  const win = outcome?.result === "win";
+  const end = view.live ? actionEndNow("swerve", `${state.rng}:${state.endedTick}`, outcome, win ? SWERVE_WIN_MS : SWERVE_LOSS_MS) : null;
+  const foot = sceneBottom(ctx, size.width, size.height);
+  const paint = (c: CanvasRenderingContext2D) => {
+    drawSwerve4World(c, state, size, { ratio, memory, foot, ...(end ? { finish: swerveFinishWorld(state, win, end.p, end.t) } : {}) });
+    if (end) drawSwerveFinish(c, state, sv4Frame(size, foot), win, end.t);
+  };
+  paint(ctx);
+  // The field runs on under the play area to the screen's edge, where a phone keeps its home bar.
+  actionFoot(ctx, size.width, size.height, paint);
+  if (!state.ended) drawSwerve4Controls(ctx, size, state.charge, view.fireHeld, state.tick);
+  const hit = state.lastHit;
+  drawSwerve4Shields(ctx, state.shields, hit ? Math.min(1, (state.tick - hit.tick) / 40 + (end ? end.t : 0)) : 1);
+}
+
+/** The whole picture in 2D: the world, what flies between, the overlay (swerveRev 2 and 3); swerveRev 4 has its own look. */
 export function drawSwerve2(ctx: CanvasRenderingContext2D, state: SvState, size: CanvasSize, view: SvView): void {
+  if (state.rev >= SWERVE_REV_LANCE) {
+    drawSwerve4(ctx, state, size, view);
+    return;
+  }
   drawSwerveWorld(ctx, state, size, view);
   drawSwerveNear(ctx, state, size, view);
   drawSwerveOverlay(ctx, state, size, view);
@@ -1190,14 +1223,8 @@ export function swerveArtGame(view: SvView): ArcadeGame<SvState, ArcadeInputEven
   return { ...swerveGame2(view.level, view.rev), draw: (ctx, state, size) => drawSwerve2(ctx, state, size, view) };
 }
 
-/**
- * The reveal's stage (reveal B, frame 06): the last open space after the field, the planet, a few rocks left behind far
- * off, the ship close up gliding out, and the run's three pills along the bottom (shards, near misses, Lance breaks).
- * Display only: it reads the replayed final state.
- */
-export function drawSwerveReveal(ctx: CanvasRenderingContext2D, state: SvState, size: CanvasSize): void {
-  const W = size.width;
-  const H = size.height;
+/** swerveRev 2 and 3's reveal picture under its pills. */
+function drawRevealScene(ctx: CanvasRenderingContext2D, state: SvState, W: number, H: number): void {
   drawSwerveBackdrop(ctx, { width: W, height: H + svBarHeight(H) }, 1, null);
   const cam = svCamera(W, H, 0, 0);
   // The field's last rocks, far off up the right (seeded by the state's seed, the same picture on every replay).
@@ -1217,6 +1244,18 @@ export function drawSwerveReveal(ctx: CanvasRenderingContext2D, state: SvState, 
   ctx.translate(-p.x, -p.y);
   drawSwerveShip(ctx, cam, { ...state, x: 0, y: 0, tx: 0, ended: 0 }, 1);
   ctx.restore();
+}
+
+/**
+ * The reveal's stage (reveal B, frame 06): the last open space after the field, the planet, a few rocks left behind far
+ * off, the ship close up gliding out, and the run's three pills along the bottom (shards, near misses, Lance breaks).
+ * Display only: it reads the replayed final state.
+ */
+export function drawSwerveReveal(ctx: CanvasRenderingContext2D, state: SvState, size: CanvasSize): void {
+  const W = size.width;
+  const H = size.height;
+  if (state.rev >= SWERVE_REV_LANCE) drawSwerve4Reveal(ctx, state, size, Math.max(0.5, Math.min(3, ctx.getTransform().a || 1)));
+  else drawRevealScene(ctx, state, W, H);
   // The pills.
   const words = [
     [String(state.shards), state.shards === 1 ? "shard" : "shards"],
