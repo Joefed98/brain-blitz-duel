@@ -9,7 +9,7 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { partFigure, partIn, useBoxReady } from "./boxParts";
 import { easeInOut, easeOut, glow, span } from "./draw";
 import type { FinishFrame, FinishPainter } from "./kit";
-import { BADGE_DROP } from "./roundTripArt";
+import { BADGE_DROP, signSpots } from "./roundTripArt";
 
 /** The finish's lengths (ms), as signed. */
 export const ROUND_TRIP_FINISH_MS = { win: 3_900, loss: 3_700 } as const;
@@ -62,20 +62,30 @@ function rays(ctx: Ctx, x: number, y: number, r: number, rgb: string, alpha: num
   ctx.fill();
 }
 
-/** A lit stretch of the route: a warm bloom, an orange edge and a white-gold heart. */
-function lit(ctx: Ctx, line: readonly Point[]): void {
+/** A lit stretch of the route: a warm bloom, an orange edge and a white-gold heart. It draws in finer as the night comes (`night` 0 to 1). */
+function lit(ctx: Ctx, line: readonly Point[], night: number): void {
   if (line.length < 2) return;
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   const path = new Path2D();
   line.forEach((p, i) => (i ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y)));
+  if (night > 0) {
+    ctx.save();
+    ctx.translate(1.8, 1.4);
+    ctx.strokeStyle = `rgb(70 24 10 / ${0.55 * night})`; /* design-lint-ignore: game art */
+    ctx.lineWidth = 4;
+    ctx.stroke(path);
+    ctx.restore();
+  }
   for (const [colour, width] of [
-    ["rgb(255 190 80 / 0.13)", 21],
-    ["rgb(255 190 80 / 0.2)", 12],
-    ["#dd8a33", 6],
-    ["#ffc866", 4.4],
-    ["#fff3cf", 2.3],
+    ["rgb(255 200 90 / 0.07)", 18 - 6 * night],
+    ["rgb(255 196 84 / 0.08)", 14 - 5 * night],
+    ["rgb(255 190 80 / 0.1)", 10.5 - 3.5 * night],
+    ["rgb(236 150 60 / 0.2)", 7.4 - 2.4 * night],
+    ["#dd8a33", 5.6 - 2 * night],
+    ["#ffc866", 4.2 - 1.4 * night],
+    ["#fff3cf", 2.3 - 0.6 * night],
   ] as const) {
     ctx.strokeStyle = colour;
     ctx.lineWidth = width;
@@ -124,13 +134,13 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
     ctx.beginPath();
     ctx.roundRect(X, Y, W, H, 5);
     ctx.clip();
-    ctx.fillStyle = win ? `rgb(20 40 42 / ${0.24 * dusk + 0.3 * night})` : `rgb(12 34 46 / ${0.26 * dusk + 0.34 * night})`; /* design-lint-ignore: game art */
+    ctx.fillStyle = win ? `rgb(${4 + 13 * night} ${10 + 13 * night} ${36 + 3 * night} / ${0.25 * dusk + 0.264 * night})` : `rgb(${4 + 9 * night} ${10 + 11 * night} 36 / ${0.25 * dusk + 0.36 * night})`; /* design-lint-ignore: game art */
     ctx.fillRect(X, Y, W, H);
     // The last of the day in one corner: gold on a win, cold on a loss.
     const corner = win ? X + W : X;
-    const sky = ctx.createRadialGradient(corner, Y, 0, corner, Y, Math.hypot(W, H) * 0.5);
-    const tone = win ? "250 226 140" : "150 214 226";
-    sky.addColorStop(0, `rgb(${tone} / ${0.46 * night})`);
+    const sky = ctx.createRadialGradient(corner, Y, 0, corner, Y, W * (win ? 0.59 : 0.75));
+    const tone = win ? "255 242 186" : "180 242 255";
+    sky.addColorStop(0, `rgb(${tone} / ${0.53 * night})`);
     sky.addColorStop(1, `rgb(${tone} / 0)`);
     ctx.fillStyle = sky;
     ctx.fillRect(X, Y, W, H);
@@ -167,11 +177,11 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
     m.order.forEach((i, at) => {
       const p = town[i]!;
       const on = easeOut(span(ms, 2_150 + at * 45, 2_750 + at * 45));
-      glow(ctx, p.x, p.y - 6 * k, 46 * k, "255 240 190", 0.8 * on, 30 * k);
+      glow(ctx, p.x - k, p.y - 7 * k, 58 * k, "255 240 190", on, 26 * k);
     });
     const share = win ? easeInOut(span(ms, 200, 1_750)) : easeInOut(span(ms, 150, 1_000));
     const lightLine = part(run, share);
-    lit(ctx, lightLine);
+    lit(ctx, lightLine, night);
     const head = lightLine[lightLine.length - 1];
     if (head && share > 0 && share < 1) {
       glow(ctx, head.x, head.y, 22 * k, "255 244 200", 1);
@@ -186,20 +196,18 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
     m.order.forEach((i, at) => {
       const p = town[i]!;
       const on = easeOut(span(ms, 2_150 + at * 45, 2_750 + at * 45));
-      glow(ctx, p.x - 3 * k, p.y - 4 * k, 14 * k, "255 252 226", 0.95 * on);
-      star(ctx, p.x - 3 * k, p.y - 5 * k, 12.5 * k, on);
+      glow(ctx, p.x - 4 * k, p.y - 6 * k, 19 * k, "255 252 226", on);
+      star(ctx, p.x - 4 * k, p.y - 6 * k, 13.5 * k, on);
     });
     // The signs and badges stay readable over the dusk.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = `800 ${12 * k}px ${mapFont()}`;
-    m.costs.forEach((cost, i) => {
-      const a = loop[i]!;
-      const b = loop[i + 1]!;
+    const spots = signSpots(loop, m.costs.length, k);
+    m.costs.slice(0, spots.length).forEach((cost, i) => {
       const text = String(Math.round(cost));
       const w = Math.max(27, 13 + text.length * 7.4) * k;
-      const x = (a.x + b.x) / 2;
-      const y = (a.y + b.y) / 2;
+      const { x, y } = spots[i]!;
       ctx.fillStyle = "#fdf6df"; /* design-lint-ignore: game art */
       ctx.strokeStyle = "#9a5a36"; /* design-lint-ignore: game art */
       ctx.lineWidth = k;
@@ -225,7 +233,7 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
     });
     ctx.restore();
     // The buttons go down with the light.
-    ctx.fillStyle = `rgb(28 16 30 / ${0.55 * dusk})`; /* design-lint-ignore: game art */
+    ctx.fillStyle = `rgb(2 8 33 / ${0.54 * dusk})`; /* design-lint-ignore: game art */
     ctx.fillRect(0, Y + H + 2, f.w, f.h - Y - H);
   };
 }
@@ -275,8 +283,8 @@ export function SignpostBox() {
       <svg width="0" height="0" aria-hidden="true">
         <defs>
           <linearGradient id="rtp-green" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#6c8a3e" />
-            <stop offset="0.35" stopColor="#4f7a3c" />
+            <stop offset="0" stopColor="#71894a" />
+            <stop offset="0.35" stopColor="#4b6f3e" />
             <stop offset="1" stopColor="#234a30" />
           </linearGradient>
         </defs>

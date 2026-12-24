@@ -43,9 +43,10 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { capital, countWord } from "./logicB/boxParts";
 import { paintCountry, paintRiver } from "./logicB/countryArt";
 import { LbButton, LbStage, type SceneSize } from "./logicB/kit";
-import { LegSign, MarketTown, PenStar, TownBadge } from "./logicB/roundTripArt";
+import { LegSign, MarketTown, PenStar, signSpots, TownBadge, TownDefs } from "./logicB/roundTripArt";
 import { ROUND_TRIP_FINISH_MS, roundTripFinish, SignpostBox, type TripEnd } from "./logicB/roundTripEnd";
 import "./logicB/roundTrip.css";
 
@@ -63,7 +64,7 @@ export const REACH = 22;
 /** The width (px) the art is drawn for; a smaller map draws it smaller. */
 const ART_W = 376;
 /** The room round the outermost towns (px at the art's own size), for their houses and badges. */
-const EDGE = { left: 33, right: 31, top: 48, bottom: 57 } as const;
+const EDGE = { left: 33, right: 31, top: 47, bottom: 57 } as const;
 /** Where the resting pen stands from the open end (px at the art's own size). */
 const PEN_REST = { x: 21, y: -27 } as const;
 
@@ -121,7 +122,7 @@ const Land = memo(function Land({ puzzle, w, h }: { puzzle: RoundTripPuzzleData;
     el.height = Math.round(h * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     const X = roundTripLayout(w, h, puzzle.towns);
-    paintCountry(ctx, w, h, X.k, puzzle.towns.map(X.P));
+    paintCountry(ctx, w, h, X.k);
     if (puzzle.river) paintRiver(ctx, puzzle.river.map(([x, y]) => X.P({ x, y })), w, X.k);
   }, [puzzle, w, h]);
   return <canvas ref={canvas} className="rt-land" aria-hidden="true" />;
@@ -132,6 +133,7 @@ const Towns = memo(function Towns({ puzzle, w, h }: { puzzle: RoundTripPuzzleDat
   const X = roundTripLayout(w, h, puzzle.towns);
   return (
     <>
+      <TownDefs />
       {puzzle.towns.map((t, i) => {
         const q = X.P(t);
         return <MarketTown key={i} x={q.x} y={q.y} k={X.k} index={i} />;
@@ -165,7 +167,7 @@ function RiverSigns({ X, puzzle, drawn }: { X: MapLayout; puzzle: RoundTripPuzzl
   }
   return (
     <>
-      <g data-rt-river="" transform={`translate(${(X.w - 33 * k).toFixed(1)} ${(toll.y + 9 * k).toFixed(1)}) scale(${k})`}>
+      <g data-rt-river="" transform={`translate(${(X.w - 36 * k).toFixed(1)} ${(toll.y + 22 * k).toFixed(1)}) scale(${k})`}>
         <rect x={-25} y={-10} width={50} height={20} rx={3} fill="#21485f" />
         <text x={0} y={4.4} textAnchor="middle" fontSize={12.5} fontWeight={800} fill="#fff8ea">
           {`+${puzzle.tollKm ?? 20}`}
@@ -174,7 +176,7 @@ function RiverSigns({ X, puzzle, drawn }: { X: MapLayout; puzzle: RoundTripPuzzl
       {a && b && boat ? (
         <g data-rt-ferry="">
           {drawn ? null : <line x1={X.P(a).x} y1={X.P(a).y} x2={X.P(b).x} y2={X.P(b).y} stroke="#1c5468" strokeWidth={2.6 * k} strokeDasharray={`${0.1 * k} ${6 * k}`} strokeLinecap="round" />}
-          <g transform={`translate(${(boat.x - 8 * k).toFixed(1)} ${(boat.y - 22 * k).toFixed(1)}) scale(${k})`}>
+          <g transform={`translate(${(boat.x - 20 * k).toFixed(1)} ${(boat.y - 21 * k).toFixed(1)}) scale(${k})`}>
             <rect x={-11.6} y={-8} width={23.2} height={16} rx={3} fill="#1f5b6f" />
             <path d="M-9 1H9L6 5.4H-6Z M-4.8 -4.8H5.4V-0.4H-4.8Z" fill="#fff6de" />
           </g>
@@ -266,7 +268,7 @@ export function RoundTripMap({
             </g>
           ) : null}
           {view.wayHome ? (
-            <line data-rt-way-home="" x1={openPt.x} y1={openPt.y} x2={home.x} y2={home.y} stroke="#1f4358" strokeWidth={2 * k} strokeDasharray={`${5 * k} ${4.4 * k}`} />
+            <line data-rt-way-home="" x1={openPt.x} y1={openPt.y} x2={home.x} y2={home.y} stroke="#1f4358" strokeWidth={2.5 * k} strokeDasharray={`${6.4 * k} ${5.2 * k}`} />
           ) : null}
           {legs > 0 ? (
             <g data-rt-loop="" fill="none" strokeLinejoin="round" strokeLinecap="round">
@@ -289,11 +291,7 @@ export function RoundTripMap({
           {view.best ? <path d={pathD(X, puzzle, view.best, true)} fill="none" stroke="#ffd84f" strokeWidth={2.6} strokeLinejoin="round" strokeDasharray="6 5" /> : null}
           <Towns puzzle={puzzle} w={w} h={mapH} />
           <RiverSigns X={X} puzzle={puzzle} drawn={ferry ? drawn.has(edgeKey(ferry[0], ferry[1])) : false} />
-          {view.signs?.map((cost, i) => {
-            const p = X.P(towns[order[i]!]!);
-            const q = X.P(towns[order[(i + 1) % order.length]!]!);
-            return <LegSign key={i} x={(p.x + q.x) / 2} y={(p.y + q.y) / 2} text={km(cost)} />;
-          })}
+          {signSpots([...order, order[0]!].map((i) => X.P(towns[i]!)), view.signs?.length ?? 0, k).map((p, i) => <LegSign key={i} x={p.x} y={p.y} text={km(view.signs![i]!)} />)}
           {crosses.map((c, i) => {
             const p = X.P(c);
             return (
@@ -752,5 +750,10 @@ export const roundTripPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: ROUND_TRIP_FINISH_MS, Box: SignpostBox }),
+  roundEnd: puzzleRoundEnd({
+    finishMs: ROUND_TRIP_FINISH_MS,
+    Box: SignpostBox,
+    // The signed line: a closed loop has a leg for every stored town. Legs left over on a loss are not stored, so the reveal's line stands.
+    line: ({ extra: { closed, towns } }) => (closed === true && typeof towns === "number" ? `${capital(countWord(towns))} legs back to start.` : null),
+  }),
 };

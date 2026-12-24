@@ -1,15 +1,14 @@
 /**
  * Round Trip's countryside (the signed look, Dec 2026): a patchwork of fields with hedges and copses, drawn once a size
- * on a canvas under the map's towns. Display only, and the same on every phone: its own fixed run of numbers, never the deal.
+ * on a canvas under the map's towns. Display only, and the same on every phone: read off the picture, never from the deal.
  */
 import { artRandom } from "./draw";
+import { COPSES, FIELD_COLOURS, FIELD_ROWS, HEDGES, ROW_DEEP, ROW_TOP } from "./land.data";
 
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
 
-const TILT = (-16 * Math.PI) / 180;
-/** The fields' colours, the commoner greens more than once. */
-const FIELDS = ["#a5c470", "#aecb78", "#8fbf6a", "#99c686", "#a5c470", "#78a962", "#84b66f", "#78a962", "#aecb78", "#78a962", "#c7ce76", "#99c686", "#a5c470", "#dfcc78", "#84b66f", "#a5c470"] as const; /* design-lint-ignore: game art */
+const TILT = (-16.28 * Math.PI) / 180;
 const EDGE = "#5f9150"; /* design-lint-ignore: game art */
 
 let leaf: HTMLCanvasElement | null = null;
@@ -22,106 +21,114 @@ function leafSprite(): HTMLCanvasElement {
   el.height = size;
   const ctx = el.getContext("2d");
   if (ctx) {
-    const g = ctx.createRadialGradient(size * 0.36, size * 0.3, 0, size * 0.46, size * 0.44, size * 0.52);
-    g.addColorStop(0, "#5f9d55"); /* design-lint-ignore: game art */
-    g.addColorStop(0.3, "#3d8445"); /* design-lint-ignore: game art */
-    g.addColorStop(0.7, "#2a6a3b"); /* design-lint-ignore: game art */
-    g.addColorStop(1, "#1f5331"); /* design-lint-ignore: game art */
+    const g = ctx.createLinearGradient(0, 0, 0, size);
+    g.addColorStop(0, "#6b9e46"); /* design-lint-ignore: game art */
+    g.addColorStop(0.22, "#589144"); /* design-lint-ignore: game art */
+    g.addColorStop(0.5, "#387842"); /* design-lint-ignore: game art */
+    g.addColorStop(0.75, "#2a6840"); /* design-lint-ignore: game art */
+    g.addColorStop(1, "#205438"); /* design-lint-ignore: game art */
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgb(196 212 122 / 0.5)"; /* design-lint-ignore: game art */
+    ctx.beginPath();
+    ctx.ellipse(size * 0.36, size * 0.27, size * 0.18, size * 0.11, 0, 0, Math.PI * 2);
     ctx.fill();
   }
   leaf = el;
   return el;
 }
 
-function leaves(ctx: Ctx, rounds: readonly (Point & { r: number })[]): void {
-  ctx.fillStyle = "rgb(30 66 40 / 0.34)"; /* design-lint-ignore: game art */
-  for (const c of rounds) {
-    ctx.beginPath();
-    ctx.ellipse(c.x + c.r * 0.45, c.y + c.r * 0.5, c.r * 1.05, c.r * 0.95, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
+/** Leaves back to front, each with its own small shadow on whatever stands behind it. */
+function leaves(ctx: Ctx, rounds: readonly (Point & { r: number })[], k: number): void {
   const sprite = leafSprite();
-  for (const c of [...rounds].sort((a, b) => a.y - b.y)) ctx.drawImage(sprite, c.x - c.r, c.y - c.r, c.r * 2, c.r * 2);
+  for (const c of rounds) {
+    ctx.fillStyle = "rgb(56 74 34 / 0.36)"; /* design-lint-ignore: game art */
+    ctx.beginPath();
+    ctx.arc(c.x + 2 * k, c.y + 1.7 * k, c.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(sprite, c.x - c.r, c.y - c.r, c.r * 2, c.r * 2);
+  }
 }
 
-/** The land in a w × h box. `k`: the art's scale (1 on a phone's board). `clear`: where towns stand, kept free of trees. */
-export function paintCountry(ctx: Ctx, w: number, h: number, k: number, clear: readonly Point[]): void {
+/** The land in a w × h box. `k`: the art's scale (1 on a phone's board). */
+export function paintCountry(ctx: Ctx, w: number, h: number, k: number): void {
   const random = artRandom(118);
   ctx.save();
-  ctx.fillStyle = FIELDS[0];
+  ctx.fillStyle = FIELD_COLOURS[0];
   ctx.fillRect(0, 0, w, h);
   // The fields' own axes: rows along the tilt, laid from the top left so every size starts with the same land.
   const cos = Math.cos(TILT);
   const sin = Math.sin(TILT);
-  const at = (u: number, v: number): Point => ({ x: u * cos - v * sin, y: u * sin + v * cos });
-  const wide = w * cos + 40 * k;
-  const deep = h * cos + w * Math.abs(sin) + 40 * k;
-  const hedges: { u: number; v: number; long: number }[] = [];
-  ctx.lineWidth = 1.1 * k;
-  let last = -1;
-  for (let v = -60 * k, row = 0; v < deep; row++) {
-    const tall = (56 + random() * 26) * k;
-    const left = -h * Math.abs(sin) - 60 * k;
-    for (let u = left - random() * 70 * k; u < wide; ) {
-      const across = (48 + random() * 72) * k;
-      let pick = Math.floor(random() * FIELDS.length);
-      if (pick === last) pick = (pick + 3) % FIELDS.length;
-      last = pick;
-      const striped = random() < 0.42;
-      const corners = [at(u, v), at(u + across, v), at(u + across, v + tall), at(u, v + tall)];
+  const at = (u: number, v: number): Point => ({ x: (u * cos - v * sin) * k, y: (u * sin + v * cos) * k });
+  const W = w / k;
+  const H = h / k;
+  const field = (u: number, v: number, across: number, colour: number, ploughed: boolean) => {
+    const corners = [at(u, v), at(u + across, v), at(u + across, v + ROW_DEEP), at(u, v + ROW_DEEP)];
+    ctx.beginPath();
+    for (const c of corners) ctx.lineTo(c.x, c.y);
+    ctx.closePath();
+    ctx.fillStyle = FIELD_COLOURS[colour]!;
+    ctx.fill();
+    if (ploughed) {
       ctx.beginPath();
-      for (const c of corners) ctx.lineTo(c.x, c.y);
-      ctx.closePath();
-      ctx.fillStyle = FIELDS[pick]!;
-      ctx.fill();
-      if (striped) {
-        ctx.beginPath();
-        for (let s = u + 3 * k; s < u + across - 1; s += 4.4 * k) {
-          const a = at(s, v);
-          const b = at(s, v + tall);
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-        }
-        ctx.strokeStyle = "rgb(84 112 56 / 0.2)"; /* design-lint-ignore: game art */
-        ctx.lineWidth = 1.5 * k;
-        ctx.stroke();
-        ctx.lineWidth = 1.1 * k;
+      for (let s = u + 4; s < u + across - 1; s += 5) {
+        const a = at(s, v);
+        const b = at(s, v + ROW_DEEP);
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
       }
-      ctx.beginPath();
-      for (const c of corners) ctx.lineTo(c.x, c.y);
-      ctx.closePath();
-      ctx.strokeStyle = EDGE;
+      ctx.strokeStyle = "rgb(100 92 60 / 0.14)"; /* design-lint-ignore: game art */
+      ctx.lineWidth = 1.7 * k;
       ctx.stroke();
+    }
+    ctx.beginPath();
+    for (const c of corners) ctx.lineTo(c.x, c.y);
+    ctx.closePath();
+    ctx.strokeStyle = EDGE;
+    ctx.lineWidth = 1.5 * k;
+    ctx.stroke();
+  };
+  // The picture's rows, carried on with fields of their own kind where a bigger map runs past them.
+  const right = W * cos + 20;
+  const extra = () => 48 + random() * 72;
+  for (let row = 0; ROW_TOP + row * ROW_DEEP < H * cos + W * Math.abs(sin) + 10; row++) {
+    const v = ROW_TOP + row * ROW_DEEP;
+    const [from, fields] = FIELD_ROWS[row] ?? [-(v * Math.abs(sin)) / cos - 90, []];
+    const leftEnd = -((v + ROW_DEEP) * Math.abs(sin)) / cos - 10;
+    for (let u = from; u > leftEnd && FIELD_ROWS[row]; ) {
+      const across = extra();
+      u -= across;
+      field(u, v, across, Math.floor(random() * FIELD_COLOURS.length), random() < 0.42);
+    }
+    let u: number = from;
+    for (const [end, colour, ploughed] of fields) {
+      field(u, v, end - u, colour, ploughed === 1);
+      u = end;
+    }
+    while (u < right) {
+      const across = extra();
+      field(u, v, across, Math.floor(random() * FIELD_COLOURS.length), random() < 0.42);
       u += across;
     }
-    if (row % 2 === 1 || random() < 0.25) hedges.push({ u: left * 0.3 + random() * wide * 0.55, v, long: (120 + random() * 190) * k });
-    v += tall;
   }
-  const rounds: (Point & { r: number })[] = [];
-  for (const hedge of hedges) {
-    for (let u = hedge.u; u < hedge.u + hedge.long; u += (2.8 + random() * 2.4) * k) {
-      const p = at(u, hedge.v + (random() - 0.5) * 3 * k);
-      rounds.push({ ...p, r: (2.1 + random() * 1.9) * k });
+  for (const [row, from, to] of HEDGES) {
+    const line: (Point & { r: number })[] = [];
+    for (let u = from; u < to; u += 2.5 + random() * 2.7) {
+      line.push({ ...at(u, ROW_TOP + row * ROW_DEEP + 1 + (random() - 0.5) * 4), r: (2.4 + random() * 1.4) * k });
     }
+    leaves(ctx, line, k);
   }
-  leaves(ctx, rounds);
-  // Copses, one to a patch of land, never under a town.
-  const patch = 78 * k;
-  for (let y = 0; y * patch < h + patch; y++) {
-    for (let x = 0; x * patch < w + patch; x++) {
-      const p = { x: (x + random()) * patch, y: (y + random()) * patch };
-      const grown = random();
-      const seeds = Array.from({ length: 15 }, () => [random(), random(), random()] as const);
-      if (grown > 0.7 || clear.some((t) => Math.hypot(t.x - p.x, (t.y - p.y) * 1.15) < 33 * k)) continue;
-      const spread = (12 + grown * 6) * k;
-      leaves(
-        ctx,
-        seeds.map(([a, b, c]) => ({ x: p.x + (a - 0.5) * 2 * spread, y: p.y + (b - 0.5) * 2 * spread, r: (3.6 + c * 3.1) * k })),
-      );
-    }
+  for (const [x, y, text] of COPSES) {
+    leaves(
+      ctx,
+      text.split(",").map((leaf) => {
+        const [dx = 0, dy = 0, r = 3] = leaf.trim().split(" ").map(Number);
+        return { x: x * w + dx * k, y: y * h + dy * k, r: (r + 0.4) * k };
+      }),
+      k,
+    );
   }
   ctx.restore();
 }
@@ -138,10 +145,11 @@ export function paintRiver(ctx: Ctx, line: readonly Point[], w: number, k: numbe
     ctx.lineTo(w + 20, end.y);
   };
   ctx.save();
+  ctx.translate(0, 1.8 * k);
   ctx.lineJoin = "round";
   for (const [colour, width] of [
-    ["#3a7c93", 19.5],
-    ["#76b3c4", 16.4],
+    ["#3a7c93", 18.8],
+    ["#76b3c4", 15.8],
   ] as const) {
     path();
     ctx.strokeStyle = colour;

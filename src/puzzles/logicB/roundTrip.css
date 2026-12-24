@@ -28,7 +28,17 @@
   flex: none;
   overflow: hidden;
   border-radius: 5px;
-  box-shadow: 0 0 0 1.6px #efd9a0, 0 2px 4px 2px rgb(20 6 4 / 0.55); /* design-lint-ignore: game art */
+  box-shadow: 0 1.6px 3px 1px rgb(12 6 12 / 0.7); /* design-lint-ignore: game art */
+}
+/* The map's cream edge, just inside its cut, with the land a little in its shade at the top. */
+.rt-map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #ebd69d; /* design-lint-ignore: game art */
+  border-radius: 5px;
+  box-shadow: inset 0 2px 2px rgb(30 60 20 / 0.4); /* design-lint-ignore: game art */
+  pointer-events: none;
 }
 .rt-land {
   position: absolute;
@@ -118,7 +128,7 @@
   content: "";
   position: absolute;
   inset: 6px 5px 5px;
-  border: 1.6px solid #edc67e; /* design-lint-ignore: game art */
+  border: 2px solid #e9bb72; /* design-lint-ignore: game art */
   border-radius: 38px;
 }
 .rtp-head > strong {
@@ -136,15 +146,16 @@
   position: absolute;
   top: 35px;
   left: 7px;
-  width: 30px;
-  height: 30px;
-  border: 2.2px solid #fff2d2; /* design-lint-ignore: game art */
+  width: 29px;
+  height: 29px;
+  box-sizing: border-box;
+  border: 2px solid #fff0c4; /* design-lint-ignore: game art */
   border-radius: 50%;
   background: #8b3419; /* design-lint-ignore: game art */
   color: #fff8ea; /* design-lint-ignore: game art */
   font-size: 15px;
   font-weight: 800;
-  line-height: 26px;
+  line-height: 25px;
 }
 .rtp-signs > li {
   position: absolute;
@@ -170,8 +181,8 @@
   height: 100%;
 }
 .rtp-signs > li[data-back] > svg { scale: -1 1; }
-.rtp-board { fill: url(#rtp-green); stroke: #d9b565; stroke-width: 1.7; stroke-linejoin: miter; } /* design-lint-ignore: game art */
-.rtp-shine { fill: none; stroke: #9db45c; stroke-width: 1.4; } /* design-lint-ignore: game art */
+.rtp-board { fill: url(#rtp-green); stroke: #cfac60; stroke-width: 2; stroke-linejoin: miter; } /* design-lint-ignore: game art */
+.rtp-shine { fill: none; stroke: #a3b368; stroke-width: 2; } /* design-lint-ignore: game art */
 .rtp-nail {
   position: absolute;
   top: calc(50% - 6px);
@@ -188,7 +199,7 @@
   top: calc(50% - 10px);
   left: 37px;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 900;
   line-height: 20px;
 }
 .rtp-signs > li > b {
@@ -209,13 +220,13 @@
   left: 29px;
   width: 235px;
   height: 32px;
-  border: 1px solid #3a2013; /* design-lint-ignore: game art */
+  border: 1px solid #5f3a22; /* design-lint-ignore: game art */
   border-radius: 3.5px;
   background: #54301e; /* design-lint-ignore: game art */
-  box-shadow: inset 0 0 0 1px #54301e, inset 0 0 0 2px #a5723f; /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 1.5px #a06c3e; /* design-lint-ignore: game art */
   color: #fdf3d2; /* design-lint-ignore: game art */
-  font-size: 15.5px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 900;
   line-height: 30px;
   text-align: center;
   white-space: nowrap;
@@ -239,9 +250,9 @@
 .rtp-button > span {
   display: block;
   height: 38px;
-  border: 1.4px solid #f0c983; /* design-lint-ignore: game art */
+  border: 2px solid #eab56c; /* design-lint-ignore: game art */
   border-radius: 5px;
-  line-height: 35px;
+  line-height: 34px;
 }
 .rtp > :is(.rtp-line, .rtp-button) {
   opacity: 0;
