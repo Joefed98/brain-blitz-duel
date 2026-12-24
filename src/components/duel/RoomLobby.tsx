@@ -360,7 +360,7 @@ export function RoomLobby({
             {players.length} of {MAX_PLAYERS}
           </span>
         </div>
-        {inviting ? null : celebrate ? (
+        {celebrate ? (
           <ChargeMeter players={players.length} />
         ) : (
           <div className="rs-meter" aria-hidden="true">

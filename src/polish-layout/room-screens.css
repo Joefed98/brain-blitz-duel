@@ -314,11 +314,12 @@
   }
 
   /* ------------------------------------------------------------------ the invite moment (24 Dec 2026) */
-  .rs-chat-word {
-    display: none;
-  }
   [data-inviting] {
     gap: 14px;
+  }
+  /* One player: no meter to fill yet. */
+  [data-inviting] :is(.rs-meter, [data-charge-meter]) {
+    display: none;
   }
   [data-inviting] .room-footer {
     margin-top: auto;
@@ -340,8 +341,9 @@
     font: var(--jz-type-label);
     font-weight: 700;
   }
-  [data-inviting] .rs-chat-word {
-    display: inline;
+  /* The wide button's word (its label is already the button's accessible name). */
+  [data-inviting] .rs-chat-btn::after {
+    content: "Room chat";
   }
   .rs-room-title {
     margin: 0;

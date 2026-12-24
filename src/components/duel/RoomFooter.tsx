@@ -47,10 +47,6 @@ export function RoomChatButton({ chat, available = true }: { chat: RoomChatState
       className="rs-chat-btn press"
     >
       <Icon name="chat" size={22} />
-      {/* The word beside it only on the invite moment's wide button (room-screens.css). */}
-      <span className="rs-chat-word" aria-hidden="true">
-        Room chat
-      </span>
       {unread > 0 ? (
         <span data-chat-unread={unread} className="rs-chat-unread">
           {unread > 99 ? "99+" : unread}
