@@ -1,4 +1,6 @@
 /** Colour Flood's glossy paint buttons (signed December 2026): a round steel seat, the paint, and the white ring on the one in use. */
+import { ColourMark } from "@/components/puzzles/ColourMark";
+import { useMoreContrast } from "@/lib/motion";
 import { paintOf } from "./paints";
 
 export interface FloodPotProps {
@@ -11,6 +13,7 @@ export interface FloodPotProps {
 }
 
 export function FloodPot({ colour, label, state, pressed, ownKey, onTap }: FloodPotProps) {
+  const marked = useMoreContrast();
   return (
     <button
       type="button"
@@ -36,6 +39,7 @@ export function FloodPot({ colour, label, state, pressed, ownKey, onTap }: Flood
         <path className="fld-pot-edge" d="M29.5 37.3A17.6 14.7 0 0 0 40.8 26" />
         <ellipse className="fld-pot-shine" cx="18" cy="13" rx="5.6" ry="1.8" />
         <circle className="fld-pot-shine" cx="11" cy="17" r="1.4" />
+        {marked ? <ColourMark of={colour} x={24} y={state === "locked" ? 16 : 23} size={state === "locked" ? 13 : 17} /> : null}
         {state === "locked" ? (
           <g className="fld-pot-lock">
             <circle cx="24" cy="34" r="10.8" />
