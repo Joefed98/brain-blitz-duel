@@ -163,7 +163,7 @@
 
 /* ------------------------------------------------------------ The performance box */
 /* Where the picture has it: a little under the middle. */
-[data-round-end-box] .snl-box { top: 4.5px; }
+[data-round-end-box] .snl-box { top: 6px; }
 .snl-box {
   --lip: #0c7f58; --plate: #25c686; --word: #6cf0bb;
   --enamel: linear-gradient(180deg, #d0ffb8 0%, #86f8a6 18%, #35d08e 42%, #1fa877 100%);
@@ -175,18 +175,18 @@
 }
 .snl-box[data-rule="0"] { --lip: #a05e0a; --plate: #f3b63a; --word: #ffd668; --enamel: linear-gradient(180deg, #fff2b0 0%, #ffd964 18%, #f3b02c 42%, #cf8513 100%); }
 .snl-box[data-rule="1"] { --lip: #0a7189; --plate: #35d3ea; --word: #7ceefa; --enamel: linear-gradient(180deg, #ccffff 0%, #7df1fb 18%, #2ecfe6 42%, #14a3bf 100%); }
-.snl-box-card { position: absolute; top: -28px; width: 113px; height: 171px; }
+.snl-box-card { position: absolute; top: -27px; width: 113px; height: 171px; }
 .snl-box-card[data-side="left"] { left: -5.4px; rotate: -9deg; }
 .snl-box-card[data-side="right"] { right: -8.4px; rotate: 9deg; }
 .snl-box-banner {
   position: absolute;
-  inset: -2px 84px auto;
+  inset: -1px 84px auto;
   height: 238px;
   border-radius: 21px;
   background: var(--enamel);
   box-shadow: inset 0 0 0 2.5px rgb(255 255 255 / 0.72), 0 4px 0 var(--lip), 0 9px 16px rgb(20 5 10 / 0.5);
 }
-.snl-box-banner strong { position: absolute; inset: 12px 0 auto; text-align: center; font: 900 60px / 60px var(--jz-font); font-stretch: 99%; font-variant-numeric: tabular-nums; }
+.snl-box-banner strong { position: absolute; inset: 11px 0 auto; text-align: center; font: 900 60px / 60px var(--jz-font); font-stretch: 99%; font-variant-numeric: tabular-nums; }
 .snl-box-banner strong[data-words] { inset: 22px 0 auto; font-size: 25px; line-height: 30px; }
 .snl-box-banner span { position: absolute; inset: 0; display: grid; place-items: center; font: 900 25px / 1 var(--jz-font); opacity: 0; }
 .snl-box-rails { position: absolute; inset: 84px 18px auto; height: 115px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; align-items: center; gap: 5px; filter: drop-shadow(0 2px 0 #0a1a2e); }

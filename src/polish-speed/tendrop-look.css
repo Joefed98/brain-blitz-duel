@@ -129,7 +129,7 @@
   pointer-events: none;
   z-index: 1;
 }
-.tdl-box-grain { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #a05a06; stroke-width: 1.1; opacity: 0.17; }
+.tdl-box-grain { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #a05a06; stroke-width: 1.1; opacity: 0.12; }
 .tdl-box-was,
 .tdl-box-score {
   position: absolute;
