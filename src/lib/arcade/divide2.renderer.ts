@@ -325,14 +325,14 @@ function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t:
     hot *= 1 - won;
     // On the won board's gold the coin stands in its own pale light.
     if (won > 0) {
-      c.fillStyle = radial(c, x, y, 0, r * 2.1, [[0, `rgba(255,252,220,${won.toFixed(3)})`], [0.52, `rgba(255,244,160,${won.toFixed(3)})`], [0.7, `rgba(255,226,120,${(0.5 * won).toFixed(3)})`], [1, "rgba(255,214,110,0)"]]);
+      c.fillStyle = radial(c, x, y, 0, r * 2.1, [[0, `rgba(255,252,220,${won.toFixed(3)})`], [0.54, `rgba(255,253,186,${won.toFixed(3)})`], [0.66, `rgba(255,238,112,${(0.9 * won).toFixed(3)})`], [0.82, `rgba(255,216,84,${(0.42 * won).toFixed(3)})`], [1, "rgba(255,214,110,0)"]]);
       c.fillRect(x - r * 2.1, y - r * 2.1, r * 4.2, r * 4.2);
     }
     glow(c, x, y, r * (3.3 + 0.4 * hot), [255, 190, 90], (0.62 + 0.38 * hot) * (1 - won));
     glow(c, x, y, r * 1.8, GOLD, (0.5 + 0.5 * hot) * (1 - won));
     drawSprite(c, `divide2-coin:${r.toFixed(1)}:${won > 0.5}`, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4, (g) => {
       const m = r + 2;
-      g.fillStyle = linear(g, m, m - r, m, m + r, won > 0.5 ? [[0, "#FFD884"], [0.5, "#FFC976"], [1, "#F9B65E"]] : [[0, "#FFCB80"], [0.5, "#FEC784"], [1, "#F9B46E"]]);
+      g.fillStyle = linear(g, m, m - r, m, m + r, won > 0.5 ? [[0, "#FFE29A"], [0.5, "#FFD48A"], [1, "#FFC474"]] : [[0, "#FFCB80"], [0.5, "#FEC784"], [1, "#F9B46E"]]);
       g.beginPath();
       g.arc(m, m, r, 0, TAU);
       g.fill();
@@ -342,7 +342,7 @@ function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t:
       g.arc(m, m, r - 0.9, 0, TAU);
       g.stroke();
       boltMark(g, m, m, r * 1.42);
-      g.fillStyle = "#FFF9EC";
+      g.fillStyle = won > 0.5 ? "#FFFFFF" : "#FFF9EC";
       g.fill();
     });
     if (hot > 0) {
@@ -666,9 +666,24 @@ function spike(c: Ctx, x: number, y: number, across: number, down: number, core:
 }
 
 /** How far the win's gold has run over the board, 0 to 1. */
-const winWave = (k: number) => span(k, 0.05, 0.43) ** 1.12;
+const winWave = (k: number) => span(k, 0.05, 0.4) ** 1.3;
 /** When it reaches a place this share of the way to the farthest corner. */
-const winArrives = (share: number) => 0.05 + 0.38 * clamp01(share) ** (1 / 1.12);
+const winArrives = (share: number) => 0.05 + 0.35 * clamp01(share) ** (1 / 1.3);
+
+/** A bolt of sharp corners between two points: it wanders `sway` px in the middle and turns every `step` px. */
+function jagged(ax: number, ay: number, bx: number, by: number, sway: number, step: number, seed: number): Point[] {
+  const len = Math.hypot(bx - ax, by - ay) || 1;
+  const n = Math.max(2, Math.round(len / step));
+  const lean = (hash(seed, 1) - 0.5) * 2 * sway;
+  const out: Point[] = [[ax, ay]];
+  for (let i = 1; i < n; i++) {
+    const at = i / n;
+    const off = lean * Math.sin(at * Math.PI * 2) + (hash(seed, i + 2) - 0.5) * 21;
+    out.push([lerp(ax, bx, at) - ((by - ay) / len) * off, lerp(ay, by, at) + ((bx - ax) / len) * off]);
+  }
+  out.push([bx, by]);
+  return out;
+}
 
 /** The win: gold runs out from your spark, each beacon you hold erupts, one bolt joins them and the board settles gold. */
 function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: number, y: number, low: boolean): void {
@@ -684,19 +699,21 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
     if (a <= 0) return;
     const up = Math.min(by - 6, L.h * 0.62);
     const wide = 26;
-    c.fillStyle = linear(c, 0, by, 0, by - up, [[0, `rgba(255,226,140,${(0.5 * a).toFixed(3)})`], [1, "rgba(255,210,110,0)"]]);
+    // The tall bolts are gone before one bolt joins the coins; the coin's own burst outlasts them.
+    const tall = a * (1 - span(k, 0.5, 0.58));
+    c.fillStyle = linear(c, 0, by, 0, by - up, [[0, `rgba(255,226,140,${(0.5 * tall).toFixed(3)})`], [1, "rgba(255,210,110,0)"]]);
     c.fillRect(bx - 11, by - up, 22, up);
     c.save();
     c.translate(bx, by);
     c.scale(1, Math.max(2, Math.min(4.6, up / 64)));
-    glow(c, 0, 0, 50, [255, 206, 104], 0.6 * a);
+    glow(c, 0, 0, 50, [255, 206, 104], 0.6 * tall);
     c.restore();
-    for (let j = 0; j < (low ? 1 : 3); j++) {
+    for (let j = 0; j < (low ? 1 : 3) && tall > 0; j++) {
       const side = j - 1;
-      const climb = easeOut(span(k, from, from + 0.1));
+      const climb = easeOut(span(k, from, from + 0.07));
       const path = boltPath(bx + side * 5, by, bx + side * wide * 1.5, by - up * (0.7 + 0.3 * hash(i, j)), 34, beat * 7 + i * 5 + j, 9);
       trace(c, path, 0, climb);
-      strokeLight(c, GOLD, "#FFFBE6", j === 1 ? 3 : 1.9, a, 5);
+      strokeLight(c, GOLD, "#FFFBE6", j === 1 ? 3 : 1.9, tall, 5);
       if (low) continue;
       // Fine branches off each bolt.
       c.beginPath();
@@ -707,13 +724,13 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
         c.lineTo(px + way * (9 + 8 * hash(n, beat)), py - 8);
         c.lineTo(px + way * (22 + 16 * hash(n, beat + 1)), py - 1 - 14 * hash(n, beat + 2));
       }
-      c.strokeStyle = `rgba(255,236,170,${(0.7 * a).toFixed(3)})`;
+      c.strokeStyle = `rgba(255,236,170,${(0.7 * tall).toFixed(3)})`;
       c.lineWidth = 0.9;
       c.stroke();
     }
     glow(c, bx, by, 80, GOLD, 0.55 * a);
     glow(c, bx, by, 40, [255, 238, 150], 0.7 * a);
-    trace(c, ringPath(bx, by, 26 + 34 * easeOut(span(k, from, from + 0.4)), 3.4, beat + i * 11));
+    trace(c, ringPath(bx, by, 26 + 34 * easeOut(span(k, from, from + 0.4)) - 24 * span(k, 0.46, 0.62), 3.4, beat + i * 11));
     strokeLight(c, GOLD, "#FFF4C8", 1, a, 2);
   });
   // Streaks of light rise with the gold.
@@ -737,11 +754,15 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
     for (let i = 1; i < held.length; i++) {
       const [ax, ay] = held[i - 1]!;
       const [bx, by] = held[i]!;
-      trace(c, boltPath(ax, ay, bx, by, 38, beat * 3 + i, 8));
-      strokeLight(c, GOLD, "#FFFDF0", 5.4, link, 13);
+      trace(c, jagged(ax, ay, bx, by, 13, 17, beat * 3 + i));
+      strokeLight(c, GOLD, "#FFFDF0", 4.4, link, 11);
+      if (low) continue;
+      trace(c, jagged(ax, ay, bx, by, 26, 15, beat * 3 + i + 40));
+      strokeLight(c, GOLD, "#FFF4B8", 1.3, 0.8 * link, 3);
     }
   additive(c, false);
-  // The coin stays clear in the middle of it.
+  // The coin stays clear in the middle of it, but for the white heat of the full strike.
+  const white = hump(k, 0.14, 0.36, 0.44, 0.66);
   held.forEach(([bx, by], i) => {
     const a = hump(k, starts[i]!, starts[i]! + 0.06, 0.62, 0.74);
     if (a <= 0) return;
@@ -749,6 +770,12 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
     c.globalAlpha *= a;
     beacon(c, L, bx, by, true, 0, 0, 1);
     c.restore();
+    if (white <= 0) return;
+    additive(c, true);
+    glow(c, bx, by, 40, [255, 246, 176], 0.9 * white * a);
+    glow(c, bx, by, 26, [255, 255, 236], white * a);
+    glow(c, bx, by, 18, [255, 255, 255], 0.8 * white * a);
+    additive(c, false);
   });
   held.forEach(([bx, by], i) => needles(c, bx, by, low ? 8 : 26, 120, span(k, starts[i]!, starts[i]! + 0.44), 40 + i, ["#FFF6D0", "#FFE07E", "#FFFFFF"], 10));
   marker(c, x, y, 0, 1);
