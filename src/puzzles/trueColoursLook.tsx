@@ -441,7 +441,7 @@ function Loss({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number 
       <rect x={v.X(0) - v.w} y={v.Y(59)} width={v.w * 3} height={557 * v.sy} fill="#070914" opacity={dark * mix(0.52, 0.38, settle)} />
       <Marks id={id} v={v} marks={end.marks} held={0} />
       {end.marks.map((m, i) => (m ? <rect key={i} x={v.X(markX(i)) - 3} y={v.Y(20.3) - 3} width={13.3 * v.sx + 6} height={25.3 * v.sy + 6} rx="7" fill="#ffc552" opacity={0.24 * dark * (1 - settle)} /> : null))}
-      <circle cx={v.X(238)} cy={v.Y(434)} r={122 * v.s} fill={tcPaint(id, "pool")} opacity={beam * 0.62} />
+      <circle cx={(l + r) / 2} cy={v.Y(434)} r={122 * v.s} fill={tcPaint(id, "pool")} opacity={beam * 0.62} />
       <Bar v={v} share={0} />
       <circle cx={x} cy={y} r={80 * v.s} fill={tcPaint(id, "spark")} opacity={beam * 0.6} />
       <Discs id={id} v={v} n={end.n} />

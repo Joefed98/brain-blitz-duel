@@ -34,7 +34,7 @@ Struck in the polish pass (25 December), each seen on a new sheet beside the pic
 - ~~Play, stack and tray~~: the pages under the card can be told apart, and the dust is fine
 - ~~Win, ring~~: each of the ten flies at the picture's own place round the card (they were one place round), with the faint rays behind and a softer blur
 - ~~Win, light~~: a white glint, not a gold one, on the last object, with a soft bloom round it
-- ~~Loss, light~~: a pool of blue on the last object, and a softer beam from its disc
+- ~~Loss, light~~: a pool of blue in the head of the beam, and a softer beam from the disc
 - ~~Box, bands and words~~: the first band starts lower, and the names and figures step out by the picture's amount
 
 Not in any picture, so built to the same look:
