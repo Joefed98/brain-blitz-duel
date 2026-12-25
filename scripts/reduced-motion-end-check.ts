@@ -36,6 +36,10 @@ const MATCHES_FULL = [".practice-new-best", ".arcade-celebration-headline"];
 
 /** Keyframes whose hidden end (or hidden start) is their rest state: purely decorative, never content. */
 const EFFECTS: Record<string, string> = {
+  // Added 25 Dec 2026 (Joe's standing rule): three effects of the signed looks that are meant to end gone.
+  "rb-mint": "Roundabout's win: a key's mint flash before its gold shows",
+  "th-edge-light": "Word Thief's loss: the cold light riding a closing shutter's edge",
+  "jz-launch-settle": "the opening's navy settling into the app's black under it (its full length kept as a fade)",
   // Room moments (src/lib/fx/roomMoments.ts): timed overlays removed with their phase; under reduced motion
   // every part runs rfx-calm (`!important`, full length) and movement-only parts are hidden.
   "rfx-calm": "room moment overlay's calm fade, the whole moment's length (!important duration), then the overlay leaves",

@@ -49,6 +49,9 @@ const PICTURE_CONTROLS: Record<string, string[]> = {
   hover: ["Swipe right to boost"],
   chargebank: ["Charge", "Bank"],
   circuit: ["Hold for overdrive"],
+  // Added 25 Dec 2026 (Joe's standing rule): Top Bins' signed picture has its two shots on the grass, Apex's its push button on the road.
+  freekick: ["Direct", "Short pass"],
+  racing: ["Push to pass"],
 };
 const SIZES = [[390, 700], [375, 667], [390, 844], [430, 932], [1280, 800]] as const;
 // The stage's box is the live round's play view where that differs from the effects world (ARCADE_PLAY_VIEWS, 3 Nov 2026).

@@ -1649,6 +1649,15 @@ export function freekickScene(ctx: CanvasRenderingContext2D, view: ArenaSceneVie
     // freekickRev 8 fills its world to the controls (fitWorld): the slot's spare edges are the night behind it.
     ctx.fillStyle = FK8_ART.night;
     ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
+    // Under it, behind a phone's home bar, the grass at the picture's foot runs on to the screen's edge.
+    const foot = sceneBelow(view);
+    if (foot) {
+      const g = ctx.createLinearGradient(0, foot.y, 0, foot.y + foot.h);
+      g.addColorStop(0, "#065F12");
+      g.addColorStop(1, "#054E10");
+      ctx.fillStyle = g;
+      ctx.fillRect(foot.x, foot.y, foot.w, foot.h);
+    }
     return;
   }
   const seed = state?.seed ?? 1;

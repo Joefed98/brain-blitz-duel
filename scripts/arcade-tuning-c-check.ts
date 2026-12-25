@@ -390,7 +390,7 @@ if (want("flip")) {
   ok(JSON.stringify({ ...a, tunec: undefined }) === JSON.stringify(b), "same course, stars and crumbles as flipRev 3");
   for (let u = 1; u < bandTop(FLIP_BAND_CURVE); u++) if (bandPoints(FLIP_V4_BAND_CURVE, u) < bandPoints(FLIP_BAND_CURVE, u)) ok(false, `flip ${u} units score less`);
   // Changed 25 Dec 2026 (Joe's standing rule): rooms deal flipRev 16, the cave of 40 gates (no bending corridor), so the words say its gates and landings; before: h.detail.includes("From 10 seconds").
-  ok(/40 gates of the cave/.test(PUZZLE_INSTRUCTIONS.flip.goal) && PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.action === "Gates:" && h.detail.includes("each one leaves a way through")) && !PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.detail.includes("From 10 seconds")), "the intro and help say the cave's 40 gates, each with a way through, and no bending corridor");
+  ok(/the cave.s 40 gates/.test(PUZZLE_INSTRUCTIONS.flip.goal) && PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.action === "Gates:" && h.detail.includes("each one leaves a way through")) && !PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.detail.includes("From 10 seconds")), "the intro and help say the cave's 40 gates, each with a way through, and no bending corridor");
   let best = 0;
   for (let n = 0; n < 6 && best < 150; n++) {
     const run = await botRun("flip", FLIP_REV_TUNEC, "near", n);
