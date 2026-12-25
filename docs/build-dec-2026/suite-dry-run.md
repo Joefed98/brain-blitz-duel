@@ -1,8 +1,8 @@
 # Full suite dry run, 24 December 2026
 
-Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21, play22, play23, play24, play25, play-theme-1, play-theme-2, play-theme-3, play-theme-4, play-theme-5, play-theme-6. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
+Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22`, which moved during the run. Head each part ran on: `8bfc4c21`: a, b; `dd40e106`: c, d, e; `70772f0c`: f, g; `31d546b6`: play1, play2, play3, play4, play5, play6, play7, play8, play9, play10, play11, play12, play13, play14, play15, play17, play18, play19, play20; `b04046f2`: play21, play22, play23, play24, play25, play-theme-1, play-theme-2, play-theme-3, play-theme-4, play-theme-5, play-theme-6; `98a5a167`: play-theme-7. Entries that read a later change are re-run at the end on the newest head. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 36 of 48 parts finished. So far 1113 check entries: 879 pass, 219 fail, 15 timeout.**
+**Progress: 37 of 48 parts finished. So far 1118 check entries: 879 pass, 224 fail, 15 timeout.**
 
 ## The head moved
 
@@ -13,6 +13,8 @@ It moved again to `dd40e106` when parts a and b had finished (26 files: check li
 It moved a third time, to `70772f0c`, after part e (689 files: the looks and polish merges up to #903). Part f was restarted on it. 321 entries of parts a to e read a changed file and are re-run at the end; until then their results, failures included, are from the older head. No part a to e gained or lost an entry.
 
 It moved again to `31d546b6` (130 files: checks following the signed looks); the run switched after part g. It moved once more, to `b04046f2` (56 files: the Practice and countdown flow, #909); the run switches after play20. Entries of parts a to g that read a changed file are re-run at the end, and so is everything that failed in a browser part. Browser checks that passed before a change are **not** re-run. #909 also added six entries to parts already run (practice-flow and room-go in play15 and play20); they run with the re-runs.
+
+It moved again to `98a5a167` (merges up to #945: polish to signed pictures, rooms and lobby, room moments; 842 files), after the sixth theme part. Theme parts 7 and 8 and all the no-wrap parts run on it; no-wrap is now 108 parts, not 96. Everything that failed in a browser part, and every entry of parts a to g that reads a changed file, is re-run at the end on this head. Browser checks that passed earlier are **not** re-run. The new entries (`countdown-frames-check` in twelfths, `room-moment-timings-check`) run with the re-runs.
 
 ## How it was run
 
@@ -98,7 +100,7 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | g | d3-attention-ladder-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 0 other process(es) that carried its token) | Killed at the 300 s limit; likely slowness here. Not confirmed. | no |
 | g | d6-cards-levels-check.ts | fail | 27 s | FAIL freecell easy 0: freecellRev 6, an index into the level's D6 bank | Likely stale stamp: Free Cell deals freecellRev 6 with a bank index. | no |
 | g | d6-strategy-levels-check.ts | fail | 149 s | FAIL inkbridge easy 0: inkRev 16, level easy | Likely stale stamp: Ink Bridge deals inkRev 16. | no |
-| g | depth-d6-check.ts | fail | 9 s | FAIL depth-d6-check: 32 failure(s), 6694 passed | 32 of 6726; only the summary read. Probably newer stamps. Not confirmed. | still failing there |
+| g | depth-d6-check.ts | fail | 9 s | FAIL depth-d6-check: 32 failure(s), 6694 passed | 32 of 6726; only the summary read. Probably newer stamps. Not confirmed. | listed there as fixed |
 | g | depth-wordhunt-check.ts | fail | 8 s | FAIL the help states the long words, the gold tile and the 200 maximum | Wordhunt help and intro score lines no longer name the gold tile and 200 as expected; wording changed or a real omission. Not confirmed. | no |
 | g | desktop-buttons-check.tsx | fail | 3 s | FAIL desktop-buttons-check: 1 failed, 258 passed | 1 of 259; only the summary read. Not confirmed. | still failing there |
 | g | economy-neutral-check.ts | fail | 1 s | FAIL no scoring, grading, replay, matchmaking or timing code imports an economy module: src/lib/duel/roomScoring.server.ts → src/lib/rated/rated.server.ts → src/lib/rated/ratingsAdapter.server.ts → src/lib/rated/rewards. [more] | Scoring code now imports economy and pass modules: roomScoring.server.ts -> rated.server.ts -> ratingsAdapter.server.ts -> rewards. Looks like a real rule break, not a stale check; worth reading first. | no |
@@ -126,7 +128,7 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | g | pattern-redesign-unblock-check.ts | fail | 123 s | pattern-redesign-unblock-check: FAIL (3 failures, 6485 passes) | 3 of 6488; likely unblockRev 5. Not confirmed. | no |
 | g | reduced-motion-end-check.ts | fail | 0 s | FAIL src/components/puzzles/pattern/looks/skid.css: '.skid-fall' (skid-fall) ends on a hidden last frame (opacity 0 or scale 0) under reduced motion; hold it visible there (animation: none) or, if it is a pure effect, li [more] | Animations in the new Pattern looks (skid.css, blueprint.css and others) end hidden under reduced motion. Looks like a real fault from the looks merges; worth reading. | no |
 | g | replay-sound-check.tsx | fail | 4 s | ReferenceError: requestAnimationFrame is not defined | requestAnimationFrame is not defined in the test harness; newer component code uses it. Likely the check needs a stub. | no |
-| g | reveal-views-check.tsx | fail | 2 s | FAIL 5: Double Take: 1 rows | Image is not defined in the test harness, likely newer art preloading; plus Double Take row count 1 of 25. Not confirmed. | still failing there |
+| g | reveal-views-check.tsx | fail | 2 s | FAIL 5: Double Take: 1 rows | Image is not defined in the test harness, likely newer art preloading; plus Double Take row count 1 of 25. Not confirmed. | listed there as fixed |
 | g | room-settings-check.tsx | fail | 9 s | FAIL Sports alone at its cap deals Pull! (it is in the pool) | Rooms repeat Five Hands or Tri Peaks from the previous room though others are available, and Pull! is missing from a Sports room. Could be a real pool fault; worth reading. | no |
 | g | score-row-other-check.tsx | fail | 1 s | FAIL the games with more than four parts all go through "Other" (3) | 1 of 506: the list of games with an "Other" chip differs. Not confirmed. | still failing there |
 | g | scoring-audit-arcade-check.ts | fail | 9 s | ✗ cross: LIVE_BANDS reads crossRev 15 (got 18) | Likely stale stamp: crossRev 18, wavRev 19, burstRev 18, skylineRev 15 are dealt. | no |
@@ -264,6 +266,11 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | play-theme-6 | theme-check.tsx@22/80 | fail | 249 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
 | play-theme-6 | theme-check.tsx@30/80 | fail | 253 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
 | play-theme-6 | theme-check.tsx@38/80 | fail | 281 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-6 | theme-check.tsx@46/80 | fail | 288 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-6 | theme-check.tsx@54/80 | fail | 267 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-6 | theme-check.tsx@62/80 | fail | 262 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-6 | theme-check.tsx@70/80 | fail | 255 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
+| play-theme-6 | theme-check.tsx@78/80 | fail | 253 s | FAIL tokens: 23 token pairs at 4.5:1 or more | Every part read reports the same two lines: a token contrast rule (23 pairs at 4.5:1) and the preloaded font / font-display rule. One cause, likely in the new looks styles; worth reading once. | no |
 
 ## Ten slowest checks
 
@@ -1570,7 +1577,7 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | theme-check.tsx@69/80 | fail | 258.4 s |
 | theme-check.tsx@77/80 | fail | 286.8 s |
 
-### play-theme-6 (running, 5 entries, 22.2 min)
+### play-theme-6 (finished, 10 entries, 44.3 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
@@ -1579,8 +1586,13 @@ It moved again to `31d546b6` (130 files: checks following the signed looks); the
 | theme-check.tsx@22/80 | fail | 249.0 s |
 | theme-check.tsx@30/80 | fail | 253.0 s |
 | theme-check.tsx@38/80 | fail | 281.3 s |
+| theme-check.tsx@46/80 | fail | 287.6 s |
+| theme-check.tsx@54/80 | fail | 267.2 s |
+| theme-check.tsx@62/80 | fail | 262.4 s |
+| theme-check.tsx@70/80 | fail | 254.6 s |
+| theme-check.tsx@78/80 | fail | 253.4 s |
 
-### play-theme-7 (not started)
+### play-theme-7 (running)
 
 ### play-theme-8 (not started)
 
