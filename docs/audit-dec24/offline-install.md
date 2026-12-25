@@ -454,6 +454,103 @@ All run on the server, on this branch with the batch branch merged in: at b04046
 
 **Not run:** `app-shell-check` (it needs the live database) and the full suite.
 
+## New check lines, for Joe's yes (not made)
+
+These follow from answer 2. Tried in a scratch copy on a build with the scores on: 74 of 75 pass, and the 75th is the storage limit, which the new music brings under.
+
+1. `scripts/offline-check.ts`. With the scores on, a round played with no signal ends on its normal answer screen, not on "Provisional score", and its best shows at once.
+   - Lines 435 to 438 (the end of a round played offline), before:
+     ```
+     await page.getByRole("button", { name: "Continue", exact: true }).or(page.locator("[data-offline-result]")).first().waitFor({ timeout: timeoutMs });
+     if (!(await page.locator("[data-offline-result]").count())) await page.getByRole("button", { name: "Continue", exact: true }).click();
+     await page.locator("[data-offline-result]").waitFor({ timeout: 10_000 });
+     return (await page.locator("[data-offline-result]").getAttribute("data-offline-result")) ?? "";
+     ```
+     After:
+     ```
+     await page.getByRole("button", { name: "Continue", exact: true }).or(page.locator("[data-offline-result], [data-practice-reveal-actions]")).first().waitFor({ timeout: timeoutMs });
+     if (!(await page.locator("[data-offline-result], [data-practice-reveal-actions]").count())) await page.getByRole("button", { name: "Continue", exact: true }).click();
+     await page.locator("[data-offline-result], [data-practice-reveal-actions]").first().waitFor({ timeout: 10_000 });
+     return (await idbAll<IdbRun>(page, "runs")).sort((x, y) => y.playedAt - x.playedAt)[0]?.status ?? "";
+     ```
+   - Lines 620 and 627, the same change to both, before:
+     ```
+     await page.locator("[data-offline-score]:not([data-pending])").waitFor({ timeout: 10_000 }).catch(() => undefined);
+     ```
+     After:
+     ```
+     await page.locator("[data-offline-score]:not([data-pending]), [data-reveal-score]").waitFor({ timeout: 10_000 }).catch(() => undefined);
+     ```
+   - Line 621, before:
+     ```
+     check(/^\d+$/.test((await page.locator("[data-offline-score]").innerText()).trim()), "Meteor offline: provisional score shown");
+     ```
+     After:
+     ```
+     check(/^\d+$/.test((await page.locator("[data-offline-score], [data-reveal-score]").first().innerText()).trim()), "Meteor offline: provisional score shown");
+     ```
+   - Line 622 (the answer screen has no clock on it; the kept round is what says it is provisional), before:
+     ```
+     check((await page.locator("[data-offline-result] [data-pending-clock]").count()) === 1, "Meteor offline: pending clock");
+     ```
+     After:
+     ```
+     check((await idbAll<IdbRun>(page, "runs")).every((r) => r.phone?.provisional === true), "Meteor offline: the kept result is marked provisional");
+     ```
+     (with `phone?: { provisional: true };` added to `IdbRun` after line 294)
+   - Line 628, before:
+     ```
+     check(summit === "queued" && /^\d+$/.test((await page.locator("[data-offline-score]").innerText()).trim()), "Summit offline: provisional score");
+     ```
+     After:
+     ```
+     check(summit === "queued" && /^\d+$/.test((await page.locator("[data-offline-score], [data-reveal-score]").first().innerText()).trim()), "Summit offline: provisional score");
+     ```
+   - Line 662 and the comment above it (this one is the rule itself changing), before:
+     ```
+     // Practice progress (wave 2 C1a): a queued, unsynced run never shows as the best, and nothing is counted yet.
+     check((await page.locator('[data-practice-game="snake"] [data-card-best]').count()) === 0, "a queued, unsynced run never shows as the best");
+     ```
+     After:
+     ```
+     // Changed with Joe's approval: a queued run's own score shows as the best straight away, marked pending, and nothing is counted yet.
+     check((await page.locator('[data-practice-game="snake"] [data-card-best][data-pending]').count()) === 1, "a queued run's own score shows as the best, marked pending");
+     ```
+2. `scripts/offline-media-refresh-check.ts`, line 165, for the 62 small effects. They are among the 101 sounds the check says must wait until played. Before:
+   ```
+   check(lazyReal.length === 101, `101 copied Lovable sounds are lazy (got ${lazyReal.length})`);
+   ```
+   After:
+   ```
+   check(lazyReal.length === 39, `39 copied Lovable sounds are lazy (got ${lazyReal.length})`);
+   ```
+3. `scripts/offline-phone-grade-check.ts`, the line on the switch (a check added by this work). Before:
+   ```
+   ok(!OFFLINE_SCORES_ON && !phoneScores("hover"), "the switch is off by default");
+   ```
+   After:
+   ```
+   ok(OFFLINE_SCORES_ON && phoneScores("hover"), "the switch is on");
+   ```
+
+## More room, if the four tracks are not enough
+
+Measured with the scores on. The limit is 64 MB.
+
+| What is on the phone | Storage |
+|---|---|
+| Today's files | 64.1 MB |
+| The four re-saved tracks | 62.3 MB |
+| and the 62 small effects | 63.0 MB |
+| and the four games' flat pictures | 64.5 MB |
+
+| Option | Frees | Cost |
+|---|---|---|
+| The other 18 music tracks, from 128 to 112 kbps | about 1.9 MB | A second re-save; Apex is on the listening page as a sample |
+| Voice lines (13, at 192, one channel) to 96 | about 0.2 MB | None expected; would need listening to |
+| Effects saved at 192 (48) to 128 | about 0.3 MB | Same |
+| The code of screens that need a signal (rooms, rated, TV, shop, the Daily, friends, tournaments) kept only once opened | about 0.6 MB | Those screens' code is fetched the first time after each update |
+
 ## Check lines that needed changing (made, with Joe's yes of 25 Dec)
 
 1. `scripts/offline-check.ts`, five places. A finished round now shows a Continue button that the check never presses. It failed the same way before this work.
