@@ -236,8 +236,8 @@ function useSteps(most: number, size: string): [(node: HTMLElement | null) => vo
       const room = node.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
       const used = [...node.children].reduce((sum, el) => {
         const own = getComputedStyle(el);
-        // The middle's own margins are the spare room itself.
-        const margins = el.classList.contains("desk-mid") ? 0 : (parseFloat(own.marginTop) || 0) + (parseFloat(own.marginBottom) || 0);
+        // The middle's own margins, and the one side board's gap over the standings, are the spare room itself.
+        const margins = el.matches(".desk-mid, .desk-board") ? 0 : (parseFloat(own.marginTop) || 0) + (parseFloat(own.marginBottom) || 0);
         return sum + (own.display === "none" || own.position === "absolute" ? 0 : (el as HTMLElement).offsetHeight + margins);
       }, 0);
       if (used + 12 > room) setAt({ size, steps: steps + 1 });
