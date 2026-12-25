@@ -369,7 +369,10 @@ function DeskKey({ keys, action }: { keys: readonly string[]; action: string }) 
     const fit = () => {
       row.removeAttribute("data-under");
       const caps = (row.firstElementChild as HTMLElement).offsetWidth;
-      row.toggleAttribute("data-under", caps > row.clientWidth * 0.62 || row.scrollWidth > row.clientWidth + 1);
+      const words = row.lastElementChild as HTMLElement;
+      // Words that would stand in four short lines or more beside the caps go under them too.
+      const tall = words.offsetHeight > parseFloat(getComputedStyle(words).fontSize) * 1.12 * 3.5;
+      row.toggleAttribute("data-under", tall || caps > row.clientWidth * 0.62 || row.scrollWidth > row.clientWidth + 1);
     };
     fit();
     let width = row.clientWidth;
