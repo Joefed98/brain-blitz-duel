@@ -136,7 +136,8 @@
 .fd-wire {
   display: grid;
   width: 100%;
-  min-height: 52px;
+  /* The name's 18 and the thing's 19 with the padding: the space held before the line arrives is the line's own height. */
+  min-height: 55px;
   align-items: center;
   padding: 9px 10px;
   border-radius: 14px;
