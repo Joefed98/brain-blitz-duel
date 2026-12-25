@@ -516,18 +516,21 @@ export class Driver {
 
   /**
    * One stage of the demo: what `play` does is recorded under `caption`. `place` (1 first) shows it elsewhere than in the
-   * order it was played: a moment that came late in a run may open the demo.
+   * order it was played: a moment that came late in a run may open the demo. `landed` is where a finger held from before
+   * first went down, for a control drawn round that place (a stick): it goes down there and is at once where it is.
    */
-  async clip(caption: string, play: () => Promise<void>, opts: { place?: number } = {}): Promise<void> {
+  async clip(caption: string, play: () => Promise<void>, opts: { place?: number; landed?: Pt } = {}): Promise<void> {
     this.places.push(opts.place ?? this.places.length + 1);
     const on = this.idle;
     this.inClip = true;
     // A finger already down shows from the clip's first frame.
     const r0 = this.down ? await this.region() : null;
-    const held = r0 ? [on ? 1 : 0, 0, Math.round(((this.finger![0] - r0.x) / r0.w) * 1e5) / 1e5, Math.round(((this.finger![1] - r0.y) / r0.h) * 1e5) / 1e5] : null;
+    const touch = (kind: 0 | 1, [x, y]: Pt) => [kind, 0, Math.round(((x - r0!.x) / r0!.w) * 1e5) / 1e5, Math.round(((y - r0!.y) / r0!.h) * 1e5) / 1e5];
+    const landed = opts.landed && !on ? opts.landed : null;
+    const held = r0 ? (landed ? [touch(0, landed), touch(1, this.finger!)] : [touch(on ? 1 : 0, this.finger!)]) : [];
     const start = await this.page.evaluate(async ({ engine, held }) => {
       const sd = (window as Loose).__sd;
-      sd.touches = held ? [held] : [];
+      sd.touches = held;
       const p = sd.props();
       let state: string | undefined;
       if (!engine) {

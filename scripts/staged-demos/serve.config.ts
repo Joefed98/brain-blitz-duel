@@ -20,7 +20,12 @@ const openModules: PluginOption = {
   },
 };
 
+/** The phone build's step that cuts a file into one piece a declaration: packaging only, and it would cut up the modules opened here. */
+const SPLIT = "joulz-split-shared";
+const withoutSplit = (plugins: readonly PluginOption[]): PluginOption[] =>
+  plugins.map((p) => (Array.isArray(p) ? withoutSplit(p) : p && "name" in p && p.name === SPLIT ? null : p));
+
 export default async (env: ConfigEnv): Promise<UserConfig> => {
   const config = (await (typeof base === "function" ? (base as (e: ConfigEnv) => UserConfig | Promise<UserConfig>)(env) : base)) as UserConfig;
-  return { ...config, plugins: [openModules, ...(config.plugins ?? [])] };
+  return { ...config, plugins: [openModules, ...withoutSplit(config.plugins ?? [])] };
 };
