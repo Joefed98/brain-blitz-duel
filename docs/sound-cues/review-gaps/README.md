@@ -13,7 +13,7 @@ wave at a time with a stop for his picks after each. Nothing is wired and no slo
 
 ## Credits
 
-By listed prices. The account meter agrees: it moved from 3,173 to 4,048 over the same work.
+By listed prices. The account meter agrees: it moved from 3,173 to 4,172 over the same work.
 
 | Made | Takes | Credits |
 |---|---|---|
@@ -27,7 +27,10 @@ By listed prices. The account meter agrees: it moved from 3,173 to 4,048 over th
 | Promotion again: four tiers from Joe's notes | 24 | 102 |
 | Wave 4 again: eight sounds from Joe's notes | 27 | 32 |
 | Wave 5 | 135 | 169 |
-| **So far, of the 2,500 allowed** | **594** | **875** |
+| Promotion a third time: three tiers, all electricity | 9 | 54.5 |
+| Wave 5 again: seven sounds from Joe's notes | 21 | 28 |
+| Wave 6 | 45 | 42.5 |
+| **So far, of the 2,500 allowed** | **669** | **1,000** |
 
 ElevenLabs' own estimate before a run reads three times too high.
 
@@ -79,7 +82,14 @@ Picked on 25 December: Charge and Surge settled, the other four sent back for mo
   reworded; Lightning took two goes to come out bigger than Storm.
 - **The climb, by measured energy:** Charge 2, any Volt, Surge 1, any Storm, Lightning 1 or 2, Top 500 1 or 3 rises at every step. Lightning take 3
   measures smaller than Storm, and Top 500 take 2 about level with Lightning take 2.
-- **Top 500 is 1.5 LU louder than the house level,** so it lands above Lightning (`LOUDER` in `process.py`).
+- **In that set, Top 500 is 1.5 LU louder than the house level,** so it lands above Lightning (`LOUDER` in `process.py`).
+
+Picked on 25 December: Volt settled. Lightning take 2 is the fallback, but without the fanfare; Storm and Top 500 sent back as "all choir sounds".
+
+- **Again (`wave3d`):** Storm, Lightning and Top 500 as pure sound design, with no notes, horns, choir or orchestra. The fallback is on the page as "Old".
+- **Take 4 of each** is a first take from `wave3c` that was held back then for having no music in it. It is what the notes now ask for, and cost nothing more.
+- **The climb:** lengths and measured energy rise from Storm to Lightning to Top 500, except that Lightning take 1 measures smaller than Storm.
+  Lightning is set 1.5 LU over the house level and Top 500 2.5 (`LOUDER` in `process.py`), since the storm is dense and the lightning is sharp.
 
 ## Wave 4: the five Joulz games
 
@@ -109,3 +119,21 @@ Picked on 25 December: 30 of the 38 settled, eight sent back, nearly all for mor
   mortar; Landing Lights' planes touching).
 - **Marked on the page:** 16 of the 111 takes measure low, off key, cut off, quiet or very short. Every sound has at least one take without a mark.
 - **Longer than the slot says:** Vertigo's hop, Charge & Bank's warning light and Circuit Duel's fresh tile were allowed up to 450 ms.
+
+Picked on 25 December: 30 of the 37 settled, seven sent back (`picks.md`). Wave 4's eight remakes are all settled.
+
+- **Again (`wave5b`):** Puck Rush's shot and goal, Vertigo's roll, hop and landing, Outpost's upgrade and heart lost.
+- **Vertigo's hero is a steel ball** on a stone road since 23 December, and wave 5 was written for the old Dart. Its gem, power cell, boost and
+  fall were written for the Dart too, but Joe picked them, so they stand.
+
+## Wave 6: loose ends
+
+15 sounds with three takes each, and one slot that could reuse a sound the app has. They are measured, not listened to. The prompts follow
+each game's look on `claude/gameplay-batch-dec22`: Flightpath is archery, Swish a paper ball and an office bin, Labyrinth a hedge garden with iron gates.
+
+- **Three of the planned 18 are left out:** `ricochet.scrollTally`, `ricochet.flowBreak` and `bintoss.hoopGlow`. Rounds dealt today have no
+  scrolls, flow streaks or hoops, so those cues can only play in replays of older rounds.
+- **One loop,** two seconds: Moon Climb's sliding.
+- **Lightbender's gem** already plays an older sound directly (`pz_laser_gem` in `laser.tsx`). Filling the slot would play both, so the wiring has to choose one.
+- **Marked on the page:** two takes, one quiet and one out of key.
+- **Longer than the slot says:** Swish's three, Flightpath's arrow and Labyrinth's gates run up to 350 ms. The slot lengths are set when they are wired.

@@ -172,7 +172,7 @@ Each is a separate yes. Every wave ends with Joe picking takes before anything g
 
 **Wave 5: Swerve, Puck Rush, Vertigo, Outpost, Landing Lights.** Outpost 12, Swerve 7, Vertigo 7, Puck Rush 6, Landing Lights 5. *The player notices:* pucks, towers and jumps that sound like what they are.
 
-**Wave 6: loose ends.** Moon Climb 5, Swish 4, Flightpath 2, Labyrinth 2, and one each in Roofbound, Lightbender, Tenfall, Pipeline, Matchmaker and Bomb Defusal. *The player notices:* very little; it is polish.
+**Wave 6: loose ends.** Moon Climb 5, Swish 4, Flightpath 2, Labyrinth 2, and one each in Roofbound, Lightbender, Tenfall, Pipeline, Matchmaker and Bomb Defusal. *The player notices:* very little; it is polish. (Three of these, Moon Climb's scrollTally and flowBreak and Swish's hoopGlow, turned out to play only in replays of older rounds, so none was made.)
 
 **Wave 7: announcer.** Three lines for a perfect round. Dear for what it is; it can wait for a bigger voice session.
 

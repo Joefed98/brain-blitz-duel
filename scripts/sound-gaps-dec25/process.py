@@ -12,13 +12,13 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from waves import ENDS_LOUD, LOOPS, WAVES  # noqa: E402
+from waves import ALSO, ENDS_LOUD, LOOPS, WAVES  # noqa: E402
 
 REVIEW = os.path.join(HERE, "..", "..", "docs", "sound-cues", "review-gaps")
 FIELDS = ["file", "slot", "take", "ms", "lufs", "target_lufs", "true_peak", "end_db", "low", "in_c", "moved", "faults", "generation", "credits", "prompt"]
 
 KEEP = 3
-LOUDER = {"rated.promote.top500": 1.5}  # LU over the house level: the biggest moment in the app has to land above the tier below it
+LOUDER = {("3c", "rated.promote.top500"): 1.5, ("3d", "rated.promote.lightning"): 1.5, ("3d", "rated.promote.top500"): 2.5}  # wave, slot: LU over the house level, so each promotion lands above the tier below it
 
 
 def notes(power, f):
@@ -68,7 +68,7 @@ def take(job):
     if "B2" not in globals():
         B2 = house()
     P, SR = B2.P, B2.SR
-    slot, (_, _, _, asked, most, reward), gen, src, path = job
+    wave, slot, (_, _, _, asked, most, reward), gen, src, path = job
     x = P.decode(os.path.join(src, gen["id"] + ".mp3"))[0]
     if slot in LOOPS:
         return loop(slot, gen, x, path)
@@ -105,7 +105,7 @@ def take(job):
     if len(x) < 0.25 * SR:  # libmp3lame breaks on very short clicks
         x = np.concatenate([x, np.zeros(int(0.25 * SR) - len(x))])
     usual = P.target_lufs
-    P.target_lufs = lambda *a, **k: usual(*a, **k) + LOUDER.get(slot, 0)
+    P.target_lufs = lambda *a, **k: usual(*a, **k) + LOUDER.get((wave, slot), 0)
     P.level(x, path, False, max_short=3)
     lufs, tp = B2.fix.ebur(B2.fix.load(path)[0], SR)
     target = P.target_lufs(len(x) / SR, False)
@@ -118,22 +118,23 @@ def take(job):
 
 
 def main(src, wave, *only):
-    gens = [g for g in json.load(open(os.path.join(HERE, "generations.json"))) if g["wave"] == wave]
+    every, also = json.load(open(os.path.join(HERE, "generations.json"))), {i for ids in ALSO.get(wave, {}).values() for i in ids}
+    gens = [g for g in every if g["wave"] == wave or g["id"] in also]
     out = os.path.join(REVIEW, f"wave{wave}")
     kept = [r for r in csv.DictReader(open(os.path.join(REVIEW, f"wave{wave}.csv"), newline="")) if r["slot"] not in only] if only else []
     if not only:
         shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out, exist_ok=True)
     slots = only or tuple(WAVES[wave]["sounds"])
-    jobs = [(slot, spec, g, src, os.path.join(out, g["id"] + ".mp3")) for slot, spec in WAVES[wave]["sounds"].items() if slot in slots for g in gens if g["slot"] == slot]
+    jobs = [(wave, slot, spec, g, src, os.path.join(out, g["id"] + ".mp3")) for slot, spec in WAVES[wave]["sounds"].items() if slot in slots for g in gens if g["slot"] == slot]
     with concurrent.futures.ProcessPoolExecutor(4) as ex:
         done = list(ex.map(take, jobs))
     rows = []
     for slot in slots:
-        mine = [r for r in done if r["slot"] == slot]
+        mine, extra = ([r for r in done if r["slot"] == slot and (r["generation"] in also) == e] for e in (False, True))
         if len(mine) > KEEP:  # the clean ones, then the newest wording
             mine = sorted(reversed(mine), key=lambda r: (bool(r["faults"]), r["low"] > 0.5))
-        for n, r in enumerate(mine[:KEEP], 1):
+        for n, r in enumerate(mine[:KEEP] + extra, 1):
             rows.append({"file": f"{slot}.take{n}.mp3", "take": n, **r})
             os.rename(os.path.join(out, r["generation"] + ".mp3"), os.path.join(out, rows[-1]["file"]))
         for r in mine[KEEP:]:

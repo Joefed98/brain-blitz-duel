@@ -4750,5 +4750,605 @@
   "seconds": 0.6802494331065759,
   "credits": 1.1666666666666665,
   "prompt": "You fooled the keeper: two quick cheeky bright golden synth notes, G then high C, clear and in tune, with a little wink of electric sparkle on the last one. Clever, smug, brilliant. Musical and clean, no whoosh, no noise. C major. Premium game reward sound, instant start, clean ending, no bass, no voice, no crowd."
+ },
+ {
+  "wave": "3d",
+  "slot": "rated.promote.storm",
+  "id": "GlXo6AYgcjKFJ6ZKntS0",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Violent electrical storm sound effect: a sharp crackle of static, then one close lightning strike splits the air with a hard crack, forks of electricity zapping and sizzling left and right through whipping wind, a tight thunder clap punching underneath. Wild, dangerous, thrilling. Pure sound design, no music, no notes, no horns, no choir. Bright and loud, instant start, no voice."
+ },
+ {
+  "wave": "3d",
+  "slot": "rated.promote.storm",
+  "id": "9pzhiJeAgxcZM9T1zI6F",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Violent electrical storm sound effect: a sharp crackle of static, then one close lightning strike splits the air with a hard crack, forks of electricity zapping and sizzling left and right through whipping wind, a tight thunder clap punching underneath. Wild, dangerous, thrilling. Pure sound design, no music, no notes, no horns, no choir. Bright and loud, instant start, no voice."
+ },
+ {
+  "wave": "3d",
+  "slot": "rated.promote.storm",
+  "id": "heWg78tubfE9lRX3UvAh",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Violent electrical storm sound effect: a sharp crackle of static, then one close lightning strike splits the air with a hard crack, forks of electricity zapping and sizzling left and right through whipping wind, a tight thunder clap punching underneath. Wild, dangerous, thrilling. Pure sound design, no music, no notes, no horns, no choir. Bright and loud, instant start, no voice."
+ },
+ {
+  "wave": "3d",
+  "slot": "rated.promote.lightning",
+  "id": "MBQYImTFo9fd6kQtyOpD",
+  "seconds": 2.68,
+  "credits": 4.500000000000001,
+  "prompt": "Emphatic lightning power-up sound effect: electricity charges up in a fast rising revving whine, then a gigantic razor-sharp lightning strike cracks right on top of you, a second strike straight after, and blazing arcs of high voltage zap and crackle outward before sizzling out. Electrifying, explosive, exciting. Pure sound design, no music, no fanfare, no brass, no choir. Bright, very powerful, no voice."
+ },
+ {
+  "wave": "3d",
+  "slot": "rated.promote.lightning",
+  "id": "gz7c1VhISoseiu0LpHsy",
+  "seconds": 2.68,
+  "credits": 4.500000000000001,
+  "prompt": "Emphatic lightning power-up sound effect: electricity charges up in a fast rising revving whine, then a gigantic razor-sharp lightning strike cracks right on top of you, a second strike straight after, and blazing arcs of high voltage zap and crackle outward before sizzling out. Electrifying, explosive, exciting. Pure sound design, no music, no fanfare, no brass, no choir. Bright, very powerful, no voice."
+ },
+ {
+  "wave": "3d",
+  "slot": "rated.promote.lightning",
+  "id": "SKcAVGJwmZCgdwAxC9Bl",
+  "seconds": 2.68,
+  "credits": 4.500000000000001,
+  "prompt": "Emphatic lightning power-up sound effect: electricity charges up in a fast rising revving whine, then a gigantic razor-sharp lightning strike cracks right on top of you, a second strike straight after, and blazing arcs of high voltage zap and crackle outward before sizzling out. Electrifying, explosive, exciting. Pure sound design, no music, no fanfare, no brass, no choir. Bright, very powerful, no voice."
+ },
+ {
+  "wave": "3d",
+  "slot": "rated.promote.top500",
+  "id": "4O9H16gc69a5e1WO0tAJ",
+  "seconds": 3.48,
+  "credits": 5.833333333333333,
+  "prompt": "Ultimate power unleashed sound effect: a huge electric engine revs up twice, higher and angrier, crackling to breaking point, then a colossal explosion of lightning, several massive strikes slamming at once, and thick roaring arcs of high voltage tear outward, zapping and sparking as they die away. Unstoppable, thrilling, hits very hard. Pure sound design, no music, no choir, no orchestra. Bright, huge, no voice."
+ },
+ {
+  "wave": "3d",
+  "slot": "rated.promote.top500",
+  "id": "kKs37qUtR3Geodn2MFPN",
+  "seconds": 3.48,
+  "credits": 5.833333333333333,
+  "prompt": "Ultimate power unleashed sound effect: a huge electric engine revs up twice, higher and angrier, crackling to breaking point, then a colossal explosion of lightning, several massive strikes slamming at once, and thick roaring arcs of high voltage tear outward, zapping and sparking as they die away. Unstoppable, thrilling, hits very hard. Pure sound design, no music, no choir, no orchestra. Bright, huge, no voice."
+ },
+ {
+  "wave": "3d",
+  "slot": "rated.promote.top500",
+  "id": "luZ3q4EQlN6Hw5ZirXr5",
+  "seconds": 3.48,
+  "credits": 5.833333333333333,
+  "prompt": "Ultimate power unleashed sound effect: a huge electric engine revs up twice, higher and angrier, crackling to breaking point, then a colossal explosion of lightning, several massive strikes slamming at once, and thick roaring arcs of high voltage tear outward, zapping and sparking as they die away. Unstoppable, thrilling, hits very hard. Pure sound design, no music, no choir, no orchestra. Bright, huge, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "puckrush.shot",
+  "id": "VY8YV2HHEcLMgvIw5IkX",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Air hockey puck struck by a mallet on an arcade table: one bright hard plastic ping, a snappy click with a short ringing tick to it. Crisp, light, fast, satisfying. One single hit, dry, mid and high frequencies, instant start, no bounce after, no bass, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "puckrush.shot",
+  "id": "o634bC4oBQo2kAzuAtdj",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Air hockey puck struck by a mallet on an arcade table: one bright hard plastic ping, a snappy click with a short ringing tick to it. Crisp, light, fast, satisfying. One single hit, dry, mid and high frequencies, instant start, no bounce after, no bass, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "puckrush.shot",
+  "id": "3b88MiUrkrehUk2qDaWX",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Air hockey puck struck by a mallet on an arcade table: one bright hard plastic ping, a snappy click with a short ringing tick to it. Crisp, light, fast, satisfying. One single hit, dry, mid and high frequencies, instant start, no bounce after, no bass, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "puckrush.goal",
+  "id": "cDxcF7p6ffhN4nrYdsuP",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "You scored, happy little arcade machine: two quick bright digital beeps jumping up into a sparkling high ping, C E then a ringing high G, cheerful retro game chip tones. Joyful, cheeky, instantly rewarding. C major, perfectly in tune. Premium game reward sound, instant start, clean ending, no horn, no bass, no voice, no crowd."
+ },
+ {
+  "wave": "5b",
+  "slot": "puckrush.goal",
+  "id": "xHTroJ70voP5y6qR87Gx",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "You scored, happy little arcade machine: two quick bright digital beeps jumping up into a sparkling high ping, C E then a ringing high G, cheerful retro game chip tones. Joyful, cheeky, instantly rewarding. C major, perfectly in tune. Premium game reward sound, instant start, clean ending, no horn, no bass, no voice, no crowd."
+ },
+ {
+  "wave": "5b",
+  "slot": "puckrush.goal",
+  "id": "RDxLoqmkSfhcAcLCdGIQ",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "You scored, happy little arcade machine: two quick bright digital beeps jumping up into a sparkling high ping, C E then a ringing high G, cheerful retro game chip tones. Joyful, cheeky, instantly rewarding. C major, perfectly in tune. Premium game reward sound, instant start, clean ending, no horn, no bass, no voice, no crowd."
+ },
+ {
+  "wave": "5b",
+  "slot": "vertigo.hum",
+  "id": "tIHxalTtHviObZ2TJiVi",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Seamless loop of a solid steel ball rolling fast and steadily along a smooth stone track: a continuous smooth metallic rolling whirr with a faint bright ring. Completely even from start to finish, no bumps, no hits, no swells, no deep rumble, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "vertigo.hum",
+  "id": "fgpqp8NSuaDkmIaWOLmi",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Seamless loop of a solid steel ball rolling fast and steadily along a smooth stone track: a continuous smooth metallic rolling whirr with a faint bright ring. Completely even from start to finish, no bumps, no hits, no swells, no deep rumble, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "vertigo.hum",
+  "id": "xXVhiBM2XpFW3Tzb0dVo",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Seamless loop of a solid steel ball rolling fast and steadily along a smooth stone track: a continuous smooth metallic rolling whirr with a faint bright ring. Completely even from start to finish, no bumps, no hits, no swells, no deep rumble, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "vertigo.hop",
+  "id": "NJM1XwyTYjMcfqCiTClG",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Steel ball springing off a stone track into the air: one quick bright metallic ting and a light lifting whoosh as it leaves the ground. Nimble, springy, playful. Very short, mid and high frequencies, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "vertigo.hop",
+  "id": "qj37BE1TEPkvDOv2LiwS",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Steel ball springing off a stone track into the air: one quick bright metallic ting and a light lifting whoosh as it leaves the ground. Nimble, springy, playful. Very short, mid and high frequencies, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "vertigo.hop",
+  "id": "ICw4OipnqfKa58Fx5UMF",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Steel ball springing off a stone track into the air: one quick bright metallic ting and a light lifting whoosh as it leaves the ground. Nimble, springy, playful. Very short, mid and high frequencies, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "vertigo.land",
+  "id": "4yOAUbea64FoW7benMmz",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Solid steel ball landing on a stone track: one firm clean metal clack on stone with a tiny ring. Weighty but neat, one single hit, dry, clear on a small phone speaker, instant start, no second bounce, no boom, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "vertigo.land",
+  "id": "742gU3D4wx551Sf4jKMM",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Solid steel ball landing on a stone track: one firm clean metal clack on stone with a tiny ring. Weighty but neat, one single hit, dry, clear on a small phone speaker, instant start, no second bounce, no boom, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "vertigo.land",
+  "id": "6Yo1a6OA6G4JlMN6vvVI",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Solid steel ball landing on a stone track: one firm clean metal clack on stone with a tiny ring. Weighty but neat, one single hit, dry, clear on a small phone speaker, instant start, no second bounce, no boom, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "outpost.upgrade",
+  "id": "cjtnJoPJmY8mSYk3x0El",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Battlefield reinforcement: heavy armour plates slam and lock onto a war tower, two fast hard metal clanks with a ratchet between, then the big gun cocks, loaded and ready. Tough, military, powerful. Mid frequencies with bright metal edges, tight and punchy, instant start, clean ending, no music, no deep boom, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "outpost.upgrade",
+  "id": "q9Yaxhgzqv3TT6gmtYuW",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Battlefield reinforcement: heavy armour plates slam and lock onto a war tower, two fast hard metal clanks with a ratchet between, then the big gun cocks, loaded and ready. Tough, military, powerful. Mid frequencies with bright metal edges, tight and punchy, instant start, clean ending, no music, no deep boom, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "outpost.upgrade",
+  "id": "ddaQnSLYgau2tiyEFsH6",
+  "seconds": 0.8,
+  "credits": 1.3333333333333335,
+  "prompt": "Battlefield reinforcement: heavy armour plates slam and lock onto a war tower, two fast hard metal clanks with a ratchet between, then the big gun cocks, loaded and ready. Tough, military, powerful. Mid frequencies with bright metal edges, tight and punchy, instant start, clean ending, no music, no deep boom, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "outpost.heart",
+  "id": "JURVAsP84yiiOANnggJk",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "Base under attack, taking damage: a hard crunching impact smashes into armour, metal buckling and glass cracking, with a short falling electronic hurt tone, a life gone. Painful, serious, urgent. Mid frequencies, dry and punchy, clear on a small phone speaker, instant start, no bubbles, no water, no buzzer, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "outpost.heart",
+  "id": "dqF9cAiONhyhzm2ZU9Zb",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "Base under attack, taking damage: a hard crunching impact smashes into armour, metal buckling and glass cracking, with a short falling electronic hurt tone, a life gone. Painful, serious, urgent. Mid frequencies, dry and punchy, clear on a small phone speaker, instant start, no bubbles, no water, no buzzer, no voice."
+ },
+ {
+  "wave": "5b",
+  "slot": "outpost.heart",
+  "id": "N5lF5OYLa79jbJUTwjf7",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "Base under attack, taking damage: a hard crunching impact smashes into armour, metal buckling and glass cracking, with a short falling electronic hurt tone, a life gone. Painful, serious, urgent. Mid frequencies, dry and punchy, clear on a small phone speaker, instant start, no bubbles, no water, no buzzer, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "ricochet.scuff",
+  "id": "Dgrs0cTOfG3VL3CxcS9y",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Seamless loop of a boot and gloved hand sliding steadily down a cold stone wall: a soft gritty continuous scrape with an airy hiss. Completely even from start to finish, no stops, no bumps, no swells, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "ricochet.scuff",
+  "id": "z334EF80IEfoADOg6BcT",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Seamless loop of a boot and gloved hand sliding steadily down a cold stone wall: a soft gritty continuous scrape with an airy hiss. Completely even from start to finish, no stops, no bumps, no swells, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "ricochet.scuff",
+  "id": "FDU2B8dW4OXcyaXORxqR",
+  "seconds": 2,
+  "credits": 3.3333333333333335,
+  "prompt": "Seamless loop of a boot and gloved hand sliding steadily down a cold stone wall: a soft gritty continuous scrape with an airy hiss. Completely even from start to finish, no stops, no bumps, no swells, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "ricochet.fallWhistle",
+  "id": "CSTdhLfEQLORyeeemcwl",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Tumbling down a moonlit tower: one quick falling whistle of air sliding downward with a cape flapping hard. A gasp, a drop, then caught. Mid and high frequencies, instant start, fades cleanly, no impact, no cartoon slide whistle, no scream, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "ricochet.fallWhistle",
+  "id": "E2mSyP16HjKJyWhunazl",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Tumbling down a moonlit tower: one quick falling whistle of air sliding downward with a cape flapping hard. A gasp, a drop, then caught. Mid and high frequencies, instant start, fades cleanly, no impact, no cartoon slide whistle, no scream, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "ricochet.fallWhistle",
+  "id": "Z0p7NwpFgw16Aw6blBiu",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Tumbling down a moonlit tower: one quick falling whistle of air sliding downward with a cape flapping hard. A gasp, a drop, then caught. Mid and high frequencies, instant start, fades cleanly, no impact, no cartoon slide whistle, no scream, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "ricochet.lanternSway",
+  "id": "iquybZGgT2SqOcgCU2Bh",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Safe in the night sky: a paper lantern flares warmly to life with a soft fluttering glow, a light paper creak and one small golden bell shimmer. Relief, wonder, lifting off. Gentle, mid and high frequencies, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "ricochet.lanternSway",
+  "id": "FFFJMDCYZ3VbqOip5wSb",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Safe in the night sky: a paper lantern flares warmly to life with a soft fluttering glow, a light paper creak and one small golden bell shimmer. Relief, wonder, lifting off. Gentle, mid and high frequencies, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "ricochet.lanternSway",
+  "id": "kPttZS43a38DPKb0HObk",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Safe in the night sky: a paper lantern flares warmly to life with a soft fluttering glow, a light paper creak and one small golden bell shimmer. Relief, wonder, lifting off. Gentle, mid and high frequencies, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bintoss.basket",
+  "id": "LzYgE9iKLBqrrHQXaTyo",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Perfect throw, so satisfying: a crumpled paper ball drops into an office bin with a crisp paper rustle and a neat light hollow plastic pop. Tidy, pleasing, a little proud. One single drop, very short, dry, clear on a small phone speaker, instant start, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bintoss.basket",
+  "id": "buPZuj4pI6xwVwVuA9r5",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Perfect throw, so satisfying: a crumpled paper ball drops into an office bin with a crisp paper rustle and a neat light hollow plastic pop. Tidy, pleasing, a little proud. One single drop, very short, dry, clear on a small phone speaker, instant start, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bintoss.basket",
+  "id": "OuYAZHsqOTa4vLITuTQM",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Perfect throw, so satisfying: a crumpled paper ball drops into an office bin with a crisp paper rustle and a neat light hollow plastic pop. Tidy, pleasing, a little proud. One single drop, very short, dry, clear on a small phone speaker, instant start, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bintoss.missBounce",
+  "id": "Fb5mw6ErHnau3V52etlP",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Crumpled paper ball hitting a wooden office floor: one light papery pat with a tiny scrunch as it stops. Soft, dry, a small near miss. One single hit, very short, mid and high frequencies, instant start, no bounce after, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bintoss.missBounce",
+  "id": "Dw6NMcqWiIKFobZdygzm",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Crumpled paper ball hitting a wooden office floor: one light papery pat with a tiny scrunch as it stops. Soft, dry, a small near miss. One single hit, very short, mid and high frequencies, instant start, no bounce after, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bintoss.missBounce",
+  "id": "oVfSsjnPQAyMMQy5Z7JO",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Crumpled paper ball hitting a wooden office floor: one light papery pat with a tiny scrunch as it stops. Soft, dry, a small near miss. One single hit, very short, mid and high frequencies, instant start, no bounce after, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bintoss.wobble",
+  "id": "HRM94d1agUz7XRe1zOzt",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Crumpled paper ball clipping the rim of a plastic bin: one quick light hollow plastic tick with a papery scuff. Tense, will it drop? One single hit, very short, dry, mid and high frequencies, instant start, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bintoss.wobble",
+  "id": "irXQoqQ8w1Dx5nilLELo",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Crumpled paper ball clipping the rim of a plastic bin: one quick light hollow plastic tick with a papery scuff. Tense, will it drop? One single hit, very short, dry, mid and high frequencies, instant start, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bintoss.wobble",
+  "id": "Lv0e2qFEKAkCG1A9A2up",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Crumpled paper ball clipping the rim of a plastic bin: one quick light hollow plastic tick with a papery scuff. Tense, will it drop? One single hit, very short, dry, mid and high frequencies, instant start, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bullseye.thud",
+  "id": "8zCWyXP1yL3uByHore0S",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Archery arrow hitting a straw target: one sharp punchy thwack with a quick shiver of the shaft after. Accurate, solid, satisfying. One single hit, dry, outdoor, clear mid frequencies for a phone speaker, instant start, no whoosh before, no deep boom, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bullseye.thud",
+  "id": "MHFahoK0pwOulWewWdkM",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Archery arrow hitting a straw target: one sharp punchy thwack with a quick shiver of the shaft after. Accurate, solid, satisfying. One single hit, dry, outdoor, clear mid frequencies for a phone speaker, instant start, no whoosh before, no deep boom, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bullseye.thud",
+  "id": "QGfvwtZwaXMB3EN3B43g",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Archery arrow hitting a straw target: one sharp punchy thwack with a quick shiver of the shaft after. Accurate, solid, satisfying. One single hit, dry, outdoor, clear mid frequencies for a phone speaker, instant start, no whoosh before, no deep boom, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bullseye.bull",
+  "id": "O9Ps3IVMxiYA7DmEIjaV",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Dead centre, pure gold: one bright golden bell strike blooming instantly into a warm sparkling C major shimmer. Proud, precise, the sun coming out. In tune. Premium game reward sound, instant start, clean ending, no bass, no voice, no crowd."
+ },
+ {
+  "wave": "6",
+  "slot": "bullseye.bull",
+  "id": "ccFH9VqVKREmasMchSlI",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Dead centre, pure gold: one bright golden bell strike blooming instantly into a warm sparkling C major shimmer. Proud, precise, the sun coming out. In tune. Premium game reward sound, instant start, clean ending, no bass, no voice, no crowd."
+ },
+ {
+  "wave": "6",
+  "slot": "bullseye.bull",
+  "id": "RQoBVhw8DgWDyHgFWxGa",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Dead centre, pure gold: one bright golden bell strike blooming instantly into a warm sparkling C major shimmer. Proud, precise, the sun coming out. In tune. Premium game reward sound, instant start, clean ending, no bass, no voice, no crowd."
+ },
+ {
+  "wave": "6",
+  "slot": "maze.gateShut",
+  "id": "SIp3mTLjNYlbIZfPgFly",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Marble knocking against a small shut iron garden gate: one light metal clink and a short rattle of the bars. Blocked, wait a moment, never harsh. Very short, dry, mid and high frequencies, instant start, no ring, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "maze.gateShut",
+  "id": "9UgnneXcT6iPHqMfX2uZ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Marble knocking against a small shut iron garden gate: one light metal clink and a short rattle of the bars. Blocked, wait a moment, never harsh. Very short, dry, mid and high frequencies, instant start, no ring, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "maze.gateShut",
+  "id": "ML4mbzgsXT3aH76GEXqe",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Marble knocking against a small shut iron garden gate: one light metal clink and a short rattle of the bars. Blocked, wait a moment, never harsh. Very short, dry, mid and high frequencies, instant start, no ring, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "maze.gatePass",
+  "id": "VIvhVZesypS8zEpfHLmP",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Through just in time: a small iron garden gate latch clicks open and a light bright whoosh of air slips past with a tiny glint. Quick, free, clever. Very short, mid and high frequencies, instant start, clean ending, no creak, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "maze.gatePass",
+  "id": "J52ez3q31bsVaOvtBsqB",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Through just in time: a small iron garden gate latch clicks open and a light bright whoosh of air slips past with a tiny glint. Quick, free, clever. Very short, mid and high frequencies, instant start, clean ending, no creak, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "maze.gatePass",
+  "id": "WXfAGaItVmLoD9pInxGt",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Through just in time: a small iron garden gate latch clicks open and a light bright whoosh of air slips past with a tiny glint. Quick, free, clever. Very short, mid and high frequencies, instant start, clean ending, no creak, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "flip.sweetGold",
+  "id": "qVCTsj87aXGIuPibR4Km",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Nailed it: a neat soft landing bursts into a puff of glittering gold dust, bright crystalline sparkles rising on a warm C major shimmer over a small crackle of lava. Slick, precise, golden. In tune. Premium game reward sound, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "flip.sweetGold",
+  "id": "BdYajUZAB96YeLNxCdl2",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Nailed it: a neat soft landing bursts into a puff of glittering gold dust, bright crystalline sparkles rising on a warm C major shimmer over a small crackle of lava. Slick, precise, golden. In tune. Premium game reward sound, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "flip.sweetGold",
+  "id": "ddHee7SqaApxso2dtFFE",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Nailed it: a neat soft landing bursts into a puff of glittering gold dust, bright crystalline sparkles rising on a warm C major shimmer over a small crackle of lava. Slick, precise, golden. In tune. Premium game reward sound, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "laser.gem",
+  "id": "MsVHH8Ps2OGZY00bdaYe",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The beam finds it: a crystal gem lights up with one clear glassy ping and a warm electric glow blooming inside it. Bright, magical, clever. A single note, C, perfectly in tune. Premium game reward sound, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "laser.gem",
+  "id": "6m5u94EStHqPSzgtjBtY",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The beam finds it: a crystal gem lights up with one clear glassy ping and a warm electric glow blooming inside it. Bright, magical, clever. A single note, C, perfectly in tune. Premium game reward sound, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "laser.gem",
+  "id": "uR18KGpwe9YylpaOV9YB",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "The beam finds it: a crystal gem lights up with one clear glassy ping and a warm electric glow blooming inside it. Bright, magical, clever. A single note, C, perfectly in tune. Premium game reward sound, instant start, clean ending, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "pipes.valve",
+  "id": "ZmNYgj8AXnSZ6hrnQaRt",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Red valve wheel spun open: one quick metal squeak and clunk, then clean water rushes brightly into steel pipes. Release, relief, it is flowing. Mid and high frequencies, instant start, clean ending, no deep rumble, no drips, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "pipes.valve",
+  "id": "yPhgbMWvXfXjubBs9yFE",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Red valve wheel spun open: one quick metal squeak and clunk, then clean water rushes brightly into steel pipes. Release, relief, it is flowing. Mid and high frequencies, instant start, clean ending, no deep rumble, no drips, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "pipes.valve",
+  "id": "2OvaBIxMmFJPLFpYEuX4",
+  "seconds": 0.6,
+  "credits": 1,
+  "prompt": "Red valve wheel spun open: one quick metal squeak and clunk, then clean water rushes brightly into steel pipes. Release, relief, it is flowing. Mid and high frequencies, instant start, clean ending, no deep rumble, no drips, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "pairmatch.turnOver",
+  "id": "htpoScLjUv9ubnFQxtBy",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A whole table of smooth cards flipping face down in one quick ripple: a fast light run of crisp card flicks from left to right, ending together. Neat, playful, ready to start. Dry, mid and high frequencies, instant start, clean ending, no shuffle, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "pairmatch.turnOver",
+  "id": "xBmFYI2OX5HyjSDyuGsW",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A whole table of smooth cards flipping face down in one quick ripple: a fast light run of crisp card flicks from left to right, ending together. Neat, playful, ready to start. Dry, mid and high frequencies, instant start, clean ending, no shuffle, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "pairmatch.turnOver",
+  "id": "BrWlr0THYSpdsiL4VPtO",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A whole table of smooth cards flipping face down in one quick ripple: a fast light run of crisp card flicks from left to right, ending together. Neat, playful, ready to start. Dry, mid and high frequencies, instant start, clean ending, no shuffle, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bomb.clueDone",
+  "id": "2djAANskAsQ0b4TOv3J6",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One step safer: a small crisp switch click and one clean electronic confirm blip, a green light coming on. Tense but reassuring, precise. Very short, dry, mid and high frequencies, instant start, clean ending, no alarm, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bomb.clueDone",
+  "id": "EueKACkGwVxofjPzF2KK",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One step safer: a small crisp switch click and one clean electronic confirm blip, a green light coming on. Tense but reassuring, precise. Very short, dry, mid and high frequencies, instant start, clean ending, no alarm, no bass, no voice."
+ },
+ {
+  "wave": "6",
+  "slot": "bomb.clueDone",
+  "id": "hd3vO3PbFEyMCEnjDYNg",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One step safer: a small crisp switch click and one clean electronic confirm blip, a green light coming on. Tense but reassuring, precise. Very short, dry, mid and high frequencies, instant start, clean ending, no alarm, no bass, no voice."
  }
 ]

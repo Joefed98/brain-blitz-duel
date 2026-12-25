@@ -155,6 +155,15 @@ WAVES = {
         },
         "free": {},
     },
+    "3d": {
+        "title": "Promotion, all electricity, from Joe's notes",
+        "sounds": {
+            "rated.promote.storm": ("Promotion 4 of 6: Storm", "The fourth step up. A different style this time: no music, all storm and electricity. Take 4 was made earlier and you have not heard it.", "Violent electrical storm sound effect: a sharp crackle of static, then one close lightning strike splits the air with a hard crack, forks of electricity zapping and sizzling left and right through whipping wind, a tight thunder clap punching underneath. Wild, dangerous, thrilling. Pure sound design, no music, no notes, no horns, no choir. Bright and loud, instant start, no voice.", 2, 2000, False),
+            "rated.promote.lightning": ("Promotion 5 of 6: Lightning", "The fifth step up. No fanfare this time. Your fallback, take 2 of the last set, is here as Old. Take 4 was made earlier and you have not heard it.", "Emphatic lightning power-up sound effect: electricity charges up in a fast rising revving whine, then a gigantic razor-sharp lightning strike cracks right on top of you, a second strike straight after, and blazing arcs of high voltage zap and crackle outward before sizzling out. Electrifying, explosive, exciting. Pure sound design, no music, no fanfare, no brass, no choir. Bright, very powerful, no voice.", 2.7, 2700, False),
+            "rated.promote.top500": ("Promotion 6 of 6: Top 500", "The very top. No choir and no orchestra: it revs, then it hits. Take 4 was made earlier and you have not heard it.", "Ultimate power unleashed sound effect: a huge electric engine revs up twice, higher and angrier, crackling to breaking point, then a colossal explosion of lightning, several massive strikes slamming at once, and thick roaring arcs of high voltage tear outward, zapping and sparking as they die away. Unstoppable, thrilling, hits very hard. Pure sound design, no music, no choir, no orchestra. Bright, huge, no voice.", 3.5, 3500, False),
+        },
+        "free": {},
+    },
     "4": {
         "title": "Wave 4: the five Joulz games",
         "sounds": {
@@ -256,6 +265,42 @@ WAVES = {
         },
         "free": {},
     },
+    "5b": {
+        "title": "Wave 5 again, from Joe's notes",
+        "sounds": {
+            "puckrush.shot": ("Puck Rush: a shot", "You hit the puck. The app plays it louder the harder you hit. You asked for the ping of an air hockey puck.", "Air hockey puck struck by a mallet on an arcade table: one bright hard plastic ping, a snappy click with a short ringing tick to it. Crisp, light, fast, satisfying. One single hit, dry, mid and high frequencies, instant start, no bounce after, no bass, no voice.", 0.5, 300, False),
+            "puckrush.goal": ("Puck Rush: a goal", "You score. You asked for a happy digital arcade ping.", "You scored, happy little arcade machine: two quick bright digital beeps jumping up into a sparkling high ping, C E then a ringing high G, cheerful retro game chip tones. Joyful, cheeky, instantly rewarding. C major, perfectly in tune. Premium game reward sound, instant start, clean ending, no horn, no bass, no voice, no crowd.", 0.8, 800, True),
+            "vertigo.hum": ("Vertigo: the ball rolls", "Plays round and round, quietly, all run long. Now a metal ball rolling on the stone road.", "Seamless loop of a solid steel ball rolling fast and steadily along a smooth stone track: a continuous smooth metallic rolling whirr with a faint bright ring. Completely even from start to finish, no bumps, no hits, no swells, no deep rumble, no voice.", 2, 2000, False),
+            "vertigo.hop": ("Vertigo: a hop", "The metal ball hops off the road.", "Steel ball springing off a stone track into the air: one quick bright metallic ting and a light lifting whoosh as it leaves the ground. Nimble, springy, playful. Very short, mid and high frequencies, instant start, clean ending, no bass, no voice.", 0.5, 450, False),
+            "vertigo.land": ("Vertigo: a landing", "The metal ball lands. It plays often.", "Solid steel ball landing on a stone track: one firm clean metal clack on stone with a tiny ring. Weighty but neat, one single hit, dry, clear on a small phone speaker, instant start, no second bounce, no boom, no voice.", 0.5, 220, False),
+            "outpost.upgrade": ("Outpost: an upgrade", "You upgrade a tower. You asked for reinforcement and warfare.", "Battlefield reinforcement: heavy armour plates slam and lock onto a war tower, two fast hard metal clanks with a ratchet between, then the big gun cocks, loaded and ready. Tough, military, powerful. Mid frequencies with bright metal edges, tight and punchy, instant start, clean ending, no music, no deep boom, no voice.", 0.8, 800, False),
+            "outpost.heart": ("Outpost: a heart lost", "An enemy gets through. You asked for damage, a life lost.", "Base under attack, taking damage: a hard crunching impact smashes into armour, metal buckling and glass cracking, with a short falling electronic hurt tone, a life gone. Painful, serious, urgent. Mid frequencies, dry and punchy, clear on a small phone speaker, instant start, no bubbles, no water, no buzzer, no voice.", 0.7, 700, False),
+        },
+        "free": {},
+    },
+    "6": {
+        "title": "Loose ends",
+        "sounds": {
+            "ricochet.scuff": ("Moon Climb: sliding", "Plays round and round, quietly, while Captain Joulz slides down moss or ice.", "Seamless loop of a boot and gloved hand sliding steadily down a cold stone wall: a soft gritty continuous scrape with an airy hiss. Completely even from start to finish, no stops, no bumps, no swells, no bass, no voice.", 2, 2000, False),
+            "ricochet.fallWhistle": ("Moon Climb: knocked down", "A blade or throwing star hits you and you tumble. It plays with the hit.", "Tumbling down a moonlit tower: one quick falling whistle of air sliding downward with a cape flapping hard. A gasp, a drop, then caught. Mid and high frequencies, instant start, fades cleanly, no impact, no cartoon slide whistle, no scream, no voice.", 0.9, 900, False),
+            "ricochet.lanternSway": ("Moon Climb: catching a lantern", "You grab a sky lantern and it brightens and sways.", "Safe in the night sky: a paper lantern flares warmly to life with a soft fluttering glow, a light paper creak and one small golden bell shimmer. Relief, wonder, lifting off. Gentle, mid and high frequencies, instant start, clean ending, no bass, no voice.", 0.6, 600, False),
+            "bintoss.basket": ("Swish: in the bin", "The paper ball drops in the red bin. It plays often.", "Perfect throw, so satisfying: a crumpled paper ball drops into an office bin with a crisp paper rustle and a neat light hollow plastic pop. Tidy, pleasing, a little proud. One single drop, very short, dry, clear on a small phone speaker, instant start, no bass, no voice.", 0.5, 350, False),
+            "bintoss.missBounce": ("Swish: a miss", "The paper ball misses and lands.", "Crumpled paper ball hitting a wooden office floor: one light papery pat with a tiny scrunch as it stops. Soft, dry, a small near miss. One single hit, very short, mid and high frequencies, instant start, no bounce after, no voice.", 0.5, 220, False),
+            "bintoss.wobble": ("Swish: on the rim", "The paper ball catches the rim of the bin.", "Crumpled paper ball clipping the rim of a plastic bin: one quick light hollow plastic tick with a papery scuff. Tense, will it drop? One single hit, very short, dry, mid and high frequencies, instant start, no bass, no voice.", 0.5, 220, False),
+            "bullseye.thud": ("Flightpath: an arrow lands", "Your arrow hits the straw target. It plays every shot.", "Archery arrow hitting a straw target: one sharp punchy thwack with a quick shiver of the shaft after. Accurate, solid, satisfying. One single hit, dry, outdoor, clear mid frequencies for a phone speaker, instant start, no whoosh before, no deep boom, no voice.", 0.5, 350, False),
+            "bullseye.bull": ("Flightpath: a ten", "Your arrow hits the gold. It plays with the arrow landing.", "Dead centre, pure gold: one bright golden bell strike blooming instantly into a warm sparkling C major shimmer. Proud, precise, the sun coming out. In tune. Premium game reward sound, instant start, clean ending, no bass, no voice, no crowd.", 0.6, 600, True),
+            "maze.gateShut": ("Labyrinth: a shut gate", "You run into a gate while it is shut.", "Marble knocking against a small shut iron garden gate: one light metal clink and a short rattle of the bars. Blocked, wait a moment, never harsh. Very short, dry, mid and high frequencies, instant start, no ring, no bass, no voice.", 0.5, 250, False),
+            "maze.gatePass": ("Labyrinth: through a gate", "You pass through an open gate.", "Through just in time: a small iron garden gate latch clicks open and a light bright whoosh of air slips past with a tiny glint. Quick, free, clever. Very short, mid and high frequencies, instant start, clean ending, no creak, no bass, no voice.", 0.5, 350, False),
+            "flip.sweetGold": ("Roofbound: a golden landing", "You land on the sweet spot in a puff of gold.", "Nailed it: a neat soft landing bursts into a puff of glittering gold dust, bright crystalline sparkles rising on a warm C major shimmer over a small crackle of lava. Slick, precise, golden. In tune. Premium game reward sound, instant start, clean ending, no bass, no voice.", 0.5, 450, True),
+            "laser.gem": ("Lightbender: a gem lights", "Your beam reaches a gem.", "The beam finds it: a crystal gem lights up with one clear glassy ping and a warm electric glow blooming inside it. Bright, magical, clever. A single note, C, perfectly in tune. Premium game reward sound, instant start, clean ending, no bass, no voice.", 0.5, 400, True),
+            "pipes.valve": ("Pipeline: the valve opens", "You open the valve, and again as the pipes fill on a win.", "Red valve wheel spun open: one quick metal squeak and clunk, then clean water rushes brightly into steel pipes. Release, relief, it is flowing. Mid and high frequencies, instant start, clean ending, no deep rumble, no drips, no voice.", 0.6, 600, False),
+            "pairmatch.turnOver": ("Matchmaker: the cards turn over", "The look at the cards ends and they all turn face down.", "A whole table of smooth cards flipping face down in one quick ripple: a fast light run of crisp card flicks from left to right, ending together. Neat, playful, ready to start. Dry, mid and high frequencies, instant start, clean ending, no shuffle, no bass, no voice.", 0.5, 450, False),
+            "bomb.clueDone": ("Bomb Defusal: a clue done", "Every step on one clue card is made.", "One step safer: a small crisp switch click and one clean electronic confirm blip, a green light coming on. Tense but reassuring, precise. Very short, dry, mid and high frequencies, instant start, clean ending, no alarm, no bass, no voice.", 0.5, 250, False),
+        },
+        "free": {
+            "tendrop.refused": ("Tenfall: a refused tile", "You tap a tile that cannot be used.", "trail.refused.mp3"),
+        },
+    },
 }
 
 # Sounds whose first three takes all measured badly, asked for again in other words. The best three of the six go to review.
@@ -315,7 +360,13 @@ REWORDED = {
 }
 # A reverse sound stops at its loudest on purpose.
 ENDS_LOUD = {"room.over.drain"}
-# Joe's earlier pick, kept on the page beside the new takes to compare: (wave, take).
-EARLIER = {"shared.tier.charged": ("1", 3), "shared.tier.supercharged": ("1", 2), "shared.tier.overload": ("1", 3), "shared.tier.lightning": ("1", 3)}
+# Joe's earlier pick, kept on the page beside the new takes to compare: wave: slot: (wave, take).
+EARLIER = {"1b": {"shared.tier.charged": ("1", 3), "shared.tier.supercharged": ("1", 2), "shared.tier.overload": ("1", 3), "shared.tier.lightning": ("1", 3)},
+           "3d": {"rated.promote.lightning": ("3c", 2)}}
 # Made as seamless loops: kept whole, and the page plays them round and round.
-LOOPS = {"rated.search", "circuit.overdrive", "puckrush.glide", "vertigo.hum"}
+LOOPS = {"rated.search", "circuit.overdrive", "puckrush.glide", "vertigo.hum", "ricochet.scuff"}
+# Takes made earlier that Joe has not heard and that suit what he asked for: they join the wave's three as extra takes, at no cost. wave: slot: ids.
+ALSO = {"3d": {
+    "rated.promote.storm": ["8P77Vf3UHQj2h15FL5mG"],
+    "rated.promote.lightning": ["XE4OpHcslXqFCvfpyBpr"],
+    "rated.promote.top500": ["EbNdYCzjZis2nHnpuKkX"]}}

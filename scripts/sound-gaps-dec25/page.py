@@ -12,11 +12,11 @@ from waves import EARLIER, LOOPS, WAVES  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 REVIEW = os.path.join(ROOT, "docs", "sound-cues", "review-gaps")
 FAULTS = {"quiet": "quiet", "blip": "very short", "chopped": "cut off at the end", "boomy": "low, so it may be weak on a phone speaker", "off key": "out of key"}  # "crackle" in the csv is no fault: those sounds are meant to be electric
-INTRO = ("<b>Promotion, from your notes:</b> Volt, Storm, Lightning and Top 500 again, more electric and still climbing. "
-         "<b>Wave 4 again, from your notes:</b> eight sounds, with more zap and power. "
-         "<b>Wave 5:</b> Swerve, Puck Rush, Vertigo, Outpost and Landing Lights. "
-         "Use Show to do one game at a time. Puck Rush's glide and Vertigo's Dart flying play round and round until you tap them again.")
-SHOW = ["3c", "4b", "5"]  # earlier waves are picked (docs/sound-cues/review-gaps/picks.md)
+INTRO = ("<b>Promotion, all electricity:</b> Storm, Lightning and Top 500 again, with no fanfare, choir or orchestra. "
+         "<b>Wave 5 again, from your notes:</b> Puck Rush, Vertigo's metal ball and Outpost. "
+         "<b>Wave 6, the last one:</b> loose ends in ten games. "
+         "Use Show to do one game at a time. Vertigo's ball rolling and Moon Climb's sliding play round and round until you tap them again.")
+SHOW = ["3d", "5b", "6"]  # earlier waves are picked (docs/sound-cues/review-gaps/picks.md)
 
 
 def group(wave, name):
@@ -28,6 +28,10 @@ def group(wave, name):
         return "Promotion, tier by tier"
     if wave == "3c":
         return "Promotion, from your notes"
+    if wave == "3d":
+        return "Promotion, all electricity"
+    if wave == "5b":
+        return "Wave 5 again, from your notes"
     if wave == "4b":
         return "Wave 4 again, from your notes"
     if wave == "3":
@@ -41,7 +45,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joulz sound gaps</title>
-<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing four promotion sounds and eight Joulz game sounds made again from notes, and wave 5: Swerve, Puck Rush, Vertigo, Outpost and Landing Lights. Dark, one column, made for a phone. Also: sound picker, audio takes.">
+<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing three promotion sounds and seven game sounds made again from notes, and wave 6, loose ends in ten games from Moon Climb to Bomb Defusal. Dark, one column, made for a phone. Also: sound picker, audio takes.">
 <style>
 :root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
 * { box-sizing: border-box; }
@@ -217,8 +221,8 @@ def build(share=None):
                            "prompts": [{"takes": "The" if len(words) == 1 else "Take " + " and ".join(n), "text": p} for p, n in words.items()],
                            "takes": [{"n": int(t["take"]), "src": source(os.path.join(REVIEW, f"wave{wave}", t["file"]), t["file"][:-4]), "quiet": False,
                                       "flag": " and ".join(v for k, v in FAULTS.items() if k in t["faults"])} for t in ts]})
-            if wave == "1b" and slot in EARLIER:
-                w, n = EARLIER[slot]
+            if slot in EARLIER.get(wave, {}):
+                w, n = EARLIER[wave][slot]
                 file = f"{slot}.take{n}.mp3"
                 sounds[-1]["takes"].append({"n": "old", "src": source(os.path.join(REVIEW, f"wave{w}", file), "old." + file[:-4]), "quiet": False, "flag": ""})
         for slot, (name, when, file) in spec["free"].items():

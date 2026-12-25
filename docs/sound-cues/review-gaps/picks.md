@@ -188,3 +188,73 @@ Files are `wave4/<slot>.take<n>.mp3`. The ones sent back are made again as wave 
 | `reactor.missed` | take 2 |  |
 | `reactor.trip` | take 1 |  |
 | `reactor.restart` | take 2 |  |
+
+## Promotion, from the notes (picked 25 Dec 2026)
+
+Files are `wave3c/<slot>.take<n>.mp3`. The ones sent back are made again as wave 3d; Lightning take 2 stays as the fallback.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `rated.promote.volt` | take 3 |  |
+| `rated.promote.storm` | neither, made again | None - they didnt come out with electric and like a storm - try a different styles prompt. |
+| `rated.promote.lightning` | take 2, fallback, made again | Pick 2 is better - but it doesnt need the fanfare with it - it shuold be an emphatic electric, lightning, exciting sound. Keep pick 2 as a good fallback option. |
+| `rated.promote.top500` | neither, made again | None of them are right - they are all choir sounds not electric, exciting, powerful. |
+
+## Wave 4 again (picked 25 Dec 2026)
+
+Files are `wave4b/<slot>.take<n>.mp3`. All settled.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `storm.bolt` | take 2 |  |
+| `storm.lanes` | take 1 |  |
+| `chargebank.bank` | take 1 |  |
+| `chargebank.light` | take 3 |  |
+| `circuit.fresh` | take 2 |  |
+| `divide.claim` | take 1 |  |
+| `divide.cut` | take 1 |  |
+| `divide.target` | take 1 |  |
+
+## Wave 5 (picked 25 Dec 2026)
+
+Files are `wave5/<slot>.take<n>.mp3`. The ones sent back are made again as wave 5b.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `swerve.fire` | take 1 |  |
+| `swerve.break` | take 3 |  |
+| `swerve.split` | take 1 |  |
+| `swerve.shards` | take 1 |  |
+| `swerve.nearMiss` | take 3 |  |
+| `swerve.lanceFire` | take 1 |  |
+| `swerve.shieldHit` | take 1 |  |
+| `puckrush.shot` | neither, made again | Should sound more like a ping from an air hockey puck being hit. |
+| `puckrush.glide` | take 1 |  |
+| `puckrush.rail` | take 1 |  |
+| `puckrush.save` | take 1 |  |
+| `puckrush.goal` | neither, made again | Should sound more like an arcade sound, a happy digital ping/beep. |
+| `puckrush.beat` | take 1 |  |
+| `vertigo.hum` | neither, made again | This is no longer a dart, it is a metal ball rolling. |
+| `vertigo.hop` | neither, made again | This is no longer a dart, it is a metal ball rolling. |
+| `vertigo.land` | neither, made again | This is no longer a dart, it is a metal ball rolling. |
+| `vertigo.gem` | take 1 |  |
+| `vertigo.cell` | take 2 |  |
+| `vertigo.boost` | take 1 |  |
+| `vertigo.fall` | take 1 |  |
+| `outpost.build` | take 1 |  |
+| `outpost.upgrade` | neither, made again | Should be more of a reinforcement, battle winfare sound. |
+| `outpost.bolt` | take 1 |  |
+| `outpost.mortar` | take 3 |  |
+| `outpost.pop` | take 1 |  |
+| `outpost.chain` | take 3 |  |
+| `outpost.freeze` | take 2 |  |
+| `outpost.barrage` | take 3 |  |
+| `outpost.ready` | take 1 |  |
+| `outpost.wave` | take 1 |  |
+| `outpost.send` | take 2 |  |
+| `outpost.heart` | neither, made again | Should sound like damage, a life lost, not a bubble. |
+| `landing.land` | take 2 |  |
+| `landing.priority` | take 1 |  |
+| `landing.warn` | take 1 |  |
+| `landing.divert` | take 3 |  |
+| `landing.contact` | take 1 |  |
