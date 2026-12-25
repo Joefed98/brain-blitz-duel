@@ -18,7 +18,9 @@ The findings below describe what was there before. Each fix is its own commit an
 | 3. World themes | Neon Course is complete in 2D. All 4 still need art for 3D. |
 | 4. Avatar finishes, Neon Captain Joulz | Everywhere other players appear, and in rated. The Neon Bolt shows on the large card in rated; smaller sizes still cut it off. |
 | 5. Celebrations | Three sit side by side inside the margins, clear of the heading |
+| 6. Podium and winner cards | The player's frame and name colour, at the signed sizes |
 | 7. Name colours | Show in rooms of 11 or more |
+| 3 and 8. Where an item shows | The shop says card backs show in Summit. The pass says world themes show in the 2D game, not yet in 3D. |
 
 ![Ten skins in 3D, after](cosmetics/11-after-3d.jpg)
 
@@ -28,13 +30,28 @@ The findings below describe what was there before. Each fix is its own commit an
 
 ![Three celebrations, after](cosmetics/14-after-strip.jpg)
 
-The 3D skins use the approved 2D pictures or the skin's own colours on the piece the game already draws, at the same size and place. Galaxy, the neon pool sets and the two car paints had no 3D picture to copy, so the shop art session should look at those.
+The 3D skins use the approved 2D pictures or the skin's own colours on the piece the game already draws, at the same size and place. Five of them had no 3D picture to copy: see "Shop art" below.
 
-## Questions for Joe
+### Podium and winner cards, before and after
 
-1. **Podium and winner cards:** should they show the frame and the name colour? The signed design leaves both out.
-2. **Card backs:** they now show only in Summit. Should Five Hands get a face-down deck, or should the shop say "Summit"?
-3. **World themes:** until 3D versions exist, a player who equips one sees it only in 2D. Should the shop say so?
+![The winner reveal and the podium at 375 x 667 and 390 x 844, before and after](cosmetics/15-podium-winner.jpg)
+
+- **Sizes and places are the signed ones.** The frame is cut from the player's own frame picture and drawn inside the card. On cards 84 px and taller, a crest (a crown, a laurel, a season number) stands up to 5 px above the top edge.
+- **The plain frame changes nothing.** Those cards look as they did.
+- **Names stay whole.** The frame leaves less width, so a long name shrinks further (Maximilian_2026 goes to 11.5 px) or takes two lines, and the avatar shrinks to make room. On the very widest names "(you)" drops off the player's own card. Tried with 16 wide letters in the three crested frames.
+- **Contrast of each name colour on this card:** Neon Red 3.9 and Neon Cyan 4.5 are the lowest. That is slightly better than the lobby row (finding 7).
+
+### Where an item shows
+
+![A card back in the shop and a world theme on the pass, at both sizes](cosmetics/16-shows-in.jpg)
+
+World themes are never sold on the shop's shelves. They are pass rewards, so their line is on the pass. The card back line is on its try-on sheet and in the set that holds it.
+
+## Joe's answers (25 December 2026)
+
+1. **Podium and winner cards** show the player's frame and name colour. Done.
+2. **Card backs:** the shop says they show in Summit. Done. No new deck in Five Hands for now.
+3. **World themes:** the shop says they show in the 2D games until their 3D art exists. Done. When the 3D art lands, take the line out of `KIND_SHOWS_IN` in `src/lib/shop/types.ts`.
 
 ## How it was looked at
 
@@ -82,7 +99,7 @@ They play only on the final screen, never on the winner reveal or the TV.
 
 ### 6. Winner and podium cards leave out the frame and the name colour
 
-The three step cards show the card art and avatar only. This follows the signed design, so it is a question for Joe.
+The three step cards show the card art and avatar only. This followed the signed design; Joe has since asked for both.
 
 ![Step cards beside the same players in the lobby](cosmetics/05-step-cards.jpg)
 
@@ -125,8 +142,8 @@ This is the state after the fixes; **Fixed** was No before. **Yes** shows. **No*
 | Item | Own card (You, Customise) | Home | Lobby to 10 | Lobby 11+ | Answer reveal | Standings | Winner reveal | Podium | Rated match found | TV |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Card art (32) | Yes | Off (11) | Yes | Off | Yes | Off | Yes | Yes | Yes | Yes |
-| Frame (17) | Yes | Off (11) | Edge colour | Ring colour | Edge colour | Off | No (6) | No (6) | Yes | Yes; winner a line (9) |
-| Name colour (11) | Yes | Off (11) | Yes | Fixed (7) | Yes | Yes; 11+ Fixed (7) | List yes, steps No (6) | List yes, steps No (6) | Yes | Yes |
+| Frame (17) | Yes | Off (11) | Edge colour | Ring colour | Edge colour | Off | Fixed (6) | Fixed (6) | Yes | Yes; winner a line (9) |
+| Name colour (11) | Yes | Off (11) | Yes | Fixed (7) | Yes | Yes; 11+ Fixed (7) | List yes, steps Fixed (6) | List yes, steps Fixed (6) | Yes | Yes |
 | Avatar, colour, gem | Yes | Yes | Yes | Yes; long names No (7) | Yes | Yes | Yes | Yes | Yes | Yes |
 | Avatar finish (7) | Yes | Yes | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) |
 | Neon Captain Joulz (1) | Yes | Yes | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) | Fixed (4) |
@@ -148,7 +165,7 @@ Three places draw no bought item at all: the performance box, rated's rank chang
 | Apex: Neon Night | Yes | No (3) |
 | Curl Champ stones (3) | Yes | 2 Fixed (1), 1 in #915 |
 | Curl Champ: Neon Rink | Yes | No (3) |
-| Card backs (3) | Summit yes, Five Hands No (8) | - |
+| Card backs (3) | Summit yes; Five Hands Off (8) | - |
 | Full House felts (3) | Game retired, not sold | - |
 
 ## For other sessions
@@ -156,8 +173,22 @@ Three places draw no bought item at all: the performance box, rated's rank chang
 **Shop art (#915)**
 
 - It already puts seven skins into 3D: Watermelon, Disco, Retro Leather, Comet, Pixel Pool, Glacier and Racing Stripes. This branch leaves those seven to it. Both branches add the same lines to pass the look to the 3D views; the five game views will need a small hand merge, keeping both.
+- **The Neon Bolt is cut off** (pass, level 52) everywhere except the large player card and rated's card. The picture is 28 x 42 units and starts 38 units above the avatar's 100-unit circle, so only its lowest 4 units are inside, and the circle clips the rest. Rows, discs, the podium, the lobby and the TV therefore show nothing. It needs art that reads inside the circle (or a second, smaller picture for these sizes). The picture is `public/cosmetics/redrawn/acc.bolt3.webp`, placed in `src/design/identity/redrawnArt.data.ts`. Findings: number 4 and its picture.
+- **Five 3D looks to check or redraw.** They had no approved 3D picture, so each is the skin's 2D look put on the default piece. All are in `src/lib/three/games/skins3dWorn.ts` and pictured in `cosmetics/11-after-3d.jpg`:
+
+  | Look | Game |
+  |---|---|
+  | Galaxy set | Cue Ball |
+  | Neon 8-ball | Cue Ball |
+  | Neon ball set | Cue Ball |
+  | Molten Gold | Apex |
+  | Neon paint | Apex |
+
+  New art must keep each piece's size and shape, so it stays within 2 px of what collides.
 - Art to make: 3D versions of the four world themes; portrait frames for the full card; a Neon Glow finish that can be told from no finish.
 - Art to look at: Neon Red, Neon Pink and Neon Cyan on the darkest rows; names over Neon City's windows.
+
+**You and Customise:** in Customise, Games, the card back row says "Every card game". It should say "Summit" (`src/routes/customise.tsx`, line 552).
 
 **Home and tabs (#894):** show the player card, or at least the name colour, on Home. Take the shop pictures from the item in use.
 
