@@ -116,6 +116,7 @@ try {
   );
 } finally {
   await browser.close();
-  server.proc?.kill();
+  // The server is its own process group: stopping only the launcher would leave it running.
+  if (server.proc?.pid) try { process.kill(-server.proc.pid); } catch { /* gone */ }
 }
 process.exit(0);

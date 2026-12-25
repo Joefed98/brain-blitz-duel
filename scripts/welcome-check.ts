@@ -289,7 +289,7 @@ const scenarios: Record<string, (o: NewPhone, tag: string) => Promise<void>> = {
   },
 };
 
-const server = await startServer(arg("url"), 5337, 6144);
+const server = await startServer(arg("url"), 5340 + part, 6144);
 origin = server.origin;
 browser = await launch();
 try {
@@ -316,7 +316,8 @@ try {
   }
 } finally {
   await browser.close();
-  server.proc?.kill();
+  // The server is its own process group: stopping only the launcher would leave it running.
+  if (server.proc?.pid) try { process.kill(-server.proc.pid); } catch { /* gone */ }
 }
 console.log(failures.length ? `FAIL: ${failures.length} of ${checks} welcome checks` : `PASS: ${checks} welcome checks`);
 process.exit(failures.length ? 1 : 0);

@@ -777,5 +777,5 @@
   brand new player's app opens to Puzzle or Arcade (Ascend or Blockzone on Easy), one lit move with no clock, an ordinary
   practice round, then the name ("Keep this name") and "What next?". `FIRST_GAME_ON_OPEN` is on. It replaced, and removed, the
   three swipeable first-open screens (wave 1, `FIRST_OPEN_ONBOARDING`, never switched on) and the first game of 22 Nov (P2,
-  Ascend at once with a coach line and its own win screen, never switched on). The first-time intro sheet on Home ("How it
-  works", `src/lib/onboarding.ts`) and the 18+ beta terms are unchanged. No stamps.
+  Ascend at once with a coach line and its own win screen, never switched on). The "How it works" panels
+  (`src/lib/onboarding.ts`) and the 18+ beta terms are unchanged. No stamps.
