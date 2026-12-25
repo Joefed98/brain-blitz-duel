@@ -2,7 +2,7 @@ import { orthNeighbours, tentsHeightOf, tentsOpenGround, type TentsBoard } from 
 
 /**
  * Tents and Trees' finish (display only): the way the light walks from the gates to each tent. The shortest way over open
- * ground, straight on where it can, cut into runs between the places it forks, so each run is one drawn line.
+ * ground, inwards from its gate before it turns aside, cut into runs between the places it forks, so each run is one drawn line.
  */
 export interface CampRun {
   /** The line, in squares (a square's middle is x + 0.5, y + 0.5). */
@@ -32,12 +32,13 @@ export function campWalk(board: TentsBoard, tents: readonly number[]): CampWalk 
   const ground = tentsOpenGround(board, tents);
   const depth = new Map<number, number>();
   const parent = new Map<number, number>();
-  const heading = new Map<number, number>();
+  /** The step straight in from the gate a square is reached from. */
+  const inwards = new Map<number, number>();
   let layer: number[] = [];
   for (const gate of board.gates)
     if (ground.has(gate.cell) && !depth.has(gate.cell)) {
       depth.set(gate.cell, 1);
-      heading.set(gate.cell, -(OUT[gate.side][0] + OUT[gate.side][1] * size));
+      inwards.set(gate.cell, -(OUT[gate.side][0] + OUT[gate.side][1] * size));
       layer.push(gate.cell);
     }
   while (layer.length) {
@@ -45,13 +46,13 @@ export function campWalk(board: TentsBoard, tents: readonly number[]): CampWalk 
     const reachFrom = (cell: number, to: number) => {
       depth.set(to, depth.get(cell)! + 1);
       parent.set(to, cell);
-      heading.set(to, to - cell);
+      inwards.set(to, inwards.get(cell)!);
       next.push(to);
     };
     const open = (cell: number, to: number) => ground.has(to) && !depth.has(to) && !shut(cell, to);
-    // Straight on first, so a run turns as seldom as it can.
+    // Inwards first, so a way climbs from its gate and only then turns to a tent (the signed ways).
     for (const cell of layer) {
-      const on = cell + heading.get(cell)!;
+      const on = cell + inwards.get(cell)!;
       if (orthNeighbours(cell, size, height).includes(on) && open(cell, on)) reachFrom(cell, on);
     }
     for (const cell of layer) for (const to of orthNeighbours(cell, size, height)) if (open(cell, to)) reachFrom(cell, to);
