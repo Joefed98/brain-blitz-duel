@@ -12,6 +12,8 @@ import { holdScreen, screenOf, screenOnShow, type ScreenHold } from "./screenHol
 
 /** The picture stays at most this long; a slower screen shows its own loading state, and GO still waits for its first frame. */
 export const START_HOLD_MAX_MS = 1_500;
+/** Practice's clock is the phone's own and starts at GO, so its picture may stay while a 3D game builds its scene. */
+export const START_HOLD_OWN_CLOCK_MS = 4_000;
 /** No first frame by then: the round is let go with no GO. */
 export const START_GIVE_UP_MS = 12_000;
 
@@ -23,6 +25,7 @@ export function onGo(fn: () => void): () => void {
 }
 
 interface Gate {
+  ownClock: boolean;
   hold: ScreenHold;
   go: (() => void)[];
   started: Set<() => void>;
@@ -60,9 +63,10 @@ function cancel(): void {
 
 /**
  * The screen `from` is in is being replaced, by a play screen or by something else (then nothing is held). Called while it is
- * still on the page. `arena`: the game runs on the arcade engine, so its first drawn frame is what GO waits for.
+ * still on the page. `arena`: the game runs on the arcade engine, so its first drawn frame is what GO waits for. `ownClock`:
+ * nothing but this phone times the round (Practice).
  */
-export function armStart(from: Element, { arena, counted }: { arena: boolean; counted: boolean }): void {
+export function armStart(from: Element, { arena, counted, ownClock = false }: { arena: boolean; counted: boolean; ownClock?: boolean }): void {
   if (typeof requestAnimationFrame !== "function") return;
   const source = screenOf(from);
   if (!source) return;
@@ -79,6 +83,7 @@ export function armStart(from: Element, { arena, counted }: { arena: boolean; co
     if (stage && !settling(stage)) open(true);
   });
   const g: Gate = {
+    ownClock,
     hold: holdScreen(source, "intro"),
     go: counted ? [...atGo] : [],
     started: new Set(),
@@ -103,10 +108,18 @@ export function armStart(from: Element, { arena, counted }: { arena: boolean; co
     }
     const waited = performance.now() - since;
     if (waited > START_GIVE_UP_MS) return open(false);
-    if (waited > START_HOLD_MAX_MS) g.hold.release();
+    if (waited > (ownClock ? START_HOLD_OWN_CLOCK_MS : START_HOLD_MAX_MS)) g.hold.release();
     frame = requestAnimationFrame(look);
   };
   frame = requestAnimationFrame(look);
+}
+
+/**
+ * Whether the round about to start may take as long as its picture needs (Practice): a 3D game's first frame is then its 3D
+ * world's. Never in a room, whose round the server is already timing.
+ */
+export function startCanWait(): boolean {
+  return gate?.ownClock === true;
 }
 
 /** Calls `fn` once, when the round on screen can be played: at once if nothing is being held. Returns its removal. */

@@ -128,16 +128,19 @@ function startFrames(frames: FlowFrame[], what: string, o: { word?: boolean; int
   const empty = frames.slice(from, end).filter((f) => describe({ ...f, held: false }) === "(nothing)" || (f.play && !f.drawn));
   ok(empty.length === 0, `${what}: something is always on screen between Play and the game`, dump);
   const shown = new Map<string, number>();
+  /** The last number's picture held over an arena still being drawn (startGate.ts) is the wait for the round, not the count. */
+  const counting = new Map<string, number>();
   const order: string[] = [];
   for (let i = from; i < end; i++) {
     const d = frames[i]!.digit;
     if (!d) continue;
     shown.set(d, (shown.get(d) ?? 0) + span(i));
+    if (!frames[i]!.held) counting.set(d, (counting.get(d) ?? 0) + span(i));
     if (order.at(-1) !== d) order.push(d);
   }
   ok(order.join() === "3,2,1", `${what}: 3, 2, 1 in order (${order.join(", ") || "none"})`, dump);
   for (const [d, ms] of shown) ok(ms >= minDigit, `${what}: ${d} is on screen long enough to read (${ms} ms)`, dump);
-  if (!o.slowed) for (const [d, ms] of shown) ok(ms <= maxDigit, `${what}: ${d} doesn't stick (${ms} ms)`, dump);
+  if (!o.slowed) for (const [d, ms] of counting) ok(ms <= maxDigit, `${what}: ${d} doesn't stick (${ms} ms)`, dump);
   // Battery saver has no GO! word: the arena itself is the start.
   if (o.word === false) return ok(!frames.slice(0, end).some((f) => f.play && !f.drawn), `${what}: the round opens on a drawn arena`, dump);
   const go = frames.findIndex((f) => f.go);
@@ -153,8 +156,14 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
       await p.slow(cpu);
       await clearFlow(p.page);
       await play(p.page, "flip");
-      await p.page.waitForTimeout(300);
-      startFrames(await flowFrames(p.page), `${tag} CPU ${cpu}x`, { slowed: cpu > 1 });
+      await p.page.waitForTimeout(2_000);
+      const frames = await flowFrames(p.page);
+      startFrames(frames, `${tag} CPU ${cpu}x`, { slowed: cpu > 1 });
+      // A 3D scene is built before GO, never in the round's first seconds (the sim would run through them unseen).
+      const go = frames.findIndex((f) => f.go);
+      const stuck = Math.max(...frames.slice(go).map((f) => f.stuck));
+      console.log(`  ${tag} CPU ${cpu}x: longest wait for a frame from GO on ${stuck} ms`);
+      if (cpu === 1) ok(go >= 0 && stuck <= 500, `${tag} CPU ${cpu}x: the game keeps moving from GO on (stuck for ${stuck} ms)`, printFlow(frames));
       await p.context.close();
     }
   },

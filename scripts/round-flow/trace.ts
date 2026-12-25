@@ -34,6 +34,8 @@ export interface FlowFrame {
   list: boolean;
   /** The round's clock as the header says it. */
   clock: string | null;
+  /** The longest wait for a frame since this one was first on screen, ms (up to the next entry's first frame). */
+  stuck: number;
 }
 
 export function installFrameTrace(): void {
@@ -122,6 +124,7 @@ export function installFrameTrace(): void {
   };
   let last = "";
   let at = 0;
+  let wait = 0;
   // Read just after each frame is painted: what the page holds then is what the player was shown.
   const painted = new MessageChannel();
   painted.port1.onmessage = () => {
@@ -131,11 +134,13 @@ export function installFrameTrace(): void {
     const key = JSON.stringify(rest);
     const list = w.__flow.frames;
     const top = list[list.length - 1];
+    if (top) top["stuck"] = Math.max(top["stuck"] as number, wait);
     if (key === last && top) top["frames"] = (top["frames"] as number) + 1;
-    else list.push({ at: Math.round(at), frames: 1, ...now });
+    else list.push({ at: Math.round(at), frames: 1, stuck: 0, ...now });
     last = key;
   };
   const tick = (time: number) => {
+    wait = Math.round(time - at);
     at = time;
     painted.port2.postMessage(0);
     requestAnimationFrame(tick);

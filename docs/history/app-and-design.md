@@ -719,6 +719,10 @@
   a slow score says so after 0.5 s and gives way to the result screen after 4 s; Back leaves a finished game; "First go" only
   when the server says so; the offline banner promises Practice only with a game saved.
   *Growing nodes* (finding 13) came from the measuring script's element handles, not the app: with none held, ten rounds stay flat.
+  *3D games*: a quick start keeps the loading picture until the board behind the count is drawn (at most 2.5 s), and in Practice the
+  run's first frame, with GO on it, is the 3D world's (`startCanWait`, at most 1.4 s of waiting). Never in a room: its clock is
+  running and has 3 s to spare after the run, so there GO comes on the 2D stand-in and the 3D world follows.
+  *An installed app's* board is hidden until the phone's geometry settles (PhoneShell): GO waits for that too.
   Checks: `practice-flow-check`, `room-go-check`; frames `scripts/shots/round-flow-frames.ts`.
 - **Results and leaderboards to the signed mockups (24 Dec 2026, branch `claude/results-build-dec24`)**: standings, head
   to head, the winner reveal, the match finish and the leaderboards rebuilt to `docs/design/room-finish/final` (PR 846)

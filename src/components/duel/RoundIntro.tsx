@@ -204,13 +204,13 @@ export function RoundIntro({
   // The start gate (components/moments/startGate.ts, 24 Dec 2026): this screen's last picture stays over the play screen
   // until that has drawn its first frame, and everything GO does happens on that frame, never on a timer here.
   const root = useRef<HTMLDivElement | null>(null);
-  const leaving = useRef({ type, counting });
-  leaving.current = { type, counting };
+  const leaving = useRef({ type, counting, practice });
+  leaving.current = { type, counting, practice };
   useLayoutEffect(
     () => () => {
       const last = leaving.current;
       // This element is still on the page here (a layout effect's clean-up runs before its removal).
-      if (root.current) armStart(root.current, { arena: usesArcadeClock(last.type), counted: last.counting });
+      if (root.current) armStart(root.current, { arena: usesArcadeClock(last.type), counted: last.counting, ownClock: last.practice });
     },
     [],
   );
