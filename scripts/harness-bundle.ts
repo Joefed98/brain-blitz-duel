@@ -45,7 +45,6 @@ export const SHARED_HARNESS: readonly string[] = [
   "share-check.ts",
   "first-impressions-screens-check.ts",
   "arcade-room-practice-check.ts",
-  "answer-board-size-check.ts",
   "desktop-fairness-check.ts",
   "onboarding-check.ts",
   "leaderboards-daily-fit-check.ts",

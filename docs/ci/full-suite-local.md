@@ -56,7 +56,7 @@ secret. When it finishes it prints one table and saves it, so you can paste it t
 
 Run it for a pull request that changes **migrations**, or the logic of **accounts, ratings, payments or scoring**.
 The fast checks (the **Checks** workflow) are not affected by the lock on your side: the captain knows how those are
-run. The full browser suite is the slow one: 45 shards of headless Chromium.
+run. The full browser suite is the slow one: 46 shards of headless Chromium.
 
 ## What you need (one time)
 

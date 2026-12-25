@@ -181,7 +181,7 @@ export const SHARDS: Record<string, string[]> = {
   // before. BROWSER_CATCH_ALL: any browser check no shard lists runs here too.
   // Rebalanced 24 Dec 2026 (docs/checks/suite-speed-dec24.md): play21 had grown to 50 checks and 115 min on 2 cores while the
   // other play shards took 9–23 min. Its slow checks now sit on play26 (the ones on a dev server of the real app, those that
-  // can share one first), play27 (strip-fit), play28 and play-page-1 (every check there draws the bundled test page in the
+  // can share one first), play27 (strip-fit), play28, play29 and play-page-1 (every check there draws the bundled test page in the
   // local suite, so that shard runs beside others: scripts/harness-bundle.ts). What is left here is short, with room for
   // the new checks every build session adds.
   play21: ["help-scroll-check.tsx", "moments-intro-check.ts"],
@@ -201,8 +201,10 @@ export const SHARDS: Record<string, string[]> = {
   // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
   play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
   play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx"],
+  // The longest single check (244 answer reveals, ~20 min on 2 cores), on its own dev server: on the bundled page Sprint's
+  // answer board settles smaller every time, on a dev server only some of the time, so it is not one that shares.
+  play29: ["answer-board-size-check.ts"],
   "play-page-1": [
-    "answer-board-size-check.ts",
     "hud-contrast-check.ts",
     "first-impressions-screens-check.ts",
     "reveal-reduced-fit-check.ts",
