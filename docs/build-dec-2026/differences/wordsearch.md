@@ -33,6 +33,30 @@ The rest are open only for the reason named. None needs painted art.
 12. A loss shows its one stored part and the stored time, where the picture has Speed and the third part at 0. **Decided** (Joe, 24
     December midday: only the parts the server stores).
 
+## Polish pass, 25 December (`claude/polish-word-b-dec24`)
+
+Found by laying each signed panel over the same board on the real play screen (`bun scripts/shots/looks-word-b-signed.ts
+wordsearch`; sheets in `signed-state/`: signed, built, difference). Struck lines match in those sheets.
+
+- ~~P1. The capsules were a tenth thinner than signed, and longer past their end letters.~~
+- ~~P2. Letters on the bigger boards were smaller than signed.~~
+- ~~P3. At 375 × 667 a board above Easy did not use the full width.~~
+- ~~P4. Theme, length chips, word guide and message each sat a few pixels off; the chip row was narrower.~~
+- ~~P5. The fourth and fifth words' colours came in another order.~~ Two words that meet end to end also no longer share a colour.
+- ~~P6. The message broke its lines at other words than signed.~~
+- ~~P7. The reading light was taller and stood lower.~~
+- ~~P8. Done was pinker, and both buttons had a hard ledge where the picture has a soft rim.~~
+- ~~P9. Win: the northern light was a few thin lines, with no light on the right edge, no violet over the routes and no warm light
+  on the letters; the star was fat; the message did not open out into the buttons' room.~~
+- ~~P10. Loss: the bands over the missed words were thinner and stopped short of the edges, their chips were faded, the light at the
+  left was missing, and the routes kept their full colour.~~
+- ~~P11. Box: it sat 9 px high, with a flat sky (no arcs or star dust), plain dots for stars, evenly stepped rows, smaller type and a
+  Continue button without its gold rim.~~
+- P12. Done and Check stand 3 px higher than the picture. **Rule** (the shared 12 px above the foot of the play area).
+- P13. The gap the reading light stands in stays one letter wide; the picture narrows it. Narrowing it would move the letters, and so
+  the places a tap sets a gap, on every tap. **Rule** (where a tap is graded must not move).
+- P14. The header's ring track and title are 1 px and one shade off. **Shared header**, not this game's.
+
 ## Shared
 - ~~In Practice the header clock dropped to a red 0 as soon as a finish was held, on a win too.~~ Foundations holds it now: the
   time that was left, and 0 only when the clock ended the round.

@@ -2,11 +2,25 @@
  * The December looks build's shared Word pieces (src/puzzles/looks/kit.tsx): the clean button and the star of light.
  * Colours are game art, read off the signed "Word, shared button" sheet.
  */
+/* The fine grain the signed skies and metals carry: a 64 px tile. */
+[data-puzzle-play]:has([data-look]), [data-look-sky] { --wk-grain: url("data:image/png;base64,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"); }
+
 /* The shared Word button (components/frame/placement.css) in its own paint. Here its lip stays inside the 44 px, as the signed
    buttons are measured, and they stand 44 px high where the app gives a puzzle's bottom buttons 52 (styles.css). */
 :is(#wk, .wk-btn).wk-btn { height: 44px; min-height: 44px; }
-.wk-btn.wk-btn { padding-block: 0 3px; box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, var(--pb-top)), inset 0 -3px 0 var(--pb-lip), 0 2px 4px color-mix(in srgb, black 30%, transparent); white-space: nowrap; }
-.wk-btn.wk-btn:active:not(:disabled) { box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, var(--pb-top)), inset 0 -1px 0 var(--pb-lip); }
+.wk-btn.wk-btn {
+  padding-block: 0 3px;
+  background: linear-gradient(172deg, var(--pb-top) 8%, var(--pb-foot) 88%);
+  /* The lip rounds up the lower corners into a fine dark edge, and a soft light lies along the top. */
+  box-shadow:
+    inset 0 -2.5px 0.5px var(--pb-lip),
+    inset 0 -1.5px 2.5px color-mix(in srgb, var(--pb-lip) 70%, transparent),
+    inset 0 1.8px 1.2px -0.4px color-mix(in srgb, white 55%, var(--pb-top)),
+    0 2px 4px color-mix(in srgb, black 30%, transparent);
+  white-space: nowrap;
+}
+.wk-btn.wk-btn[data-tone="lilac"] { --pb-ink: #1f1440; }
+.wk-btn.wk-btn:active:not(:disabled) { box-shadow: inset 0 -1px 0.5px var(--pb-lip), inset 0 1.8px 1.2px -0.4px color-mix(in srgb, white 55%, var(--pb-top)); }
 .wk-btn.wk-btn:disabled { opacity: 0.45; }
 
 .wk-spark { position: absolute; overflow: visible; pointer-events: none; color: #fffbe6; translate: -50% -50%; }

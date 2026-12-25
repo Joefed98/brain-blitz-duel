@@ -9,15 +9,17 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { THIEF_MAX_LEN, thiefPoints } from "@/lib/duel/wordThief";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import "@/polish-word/looks/thief.css";
-import { Flare, LookButton, NoInstructions, partLabel, storedFigure, type LookFinish } from "./kit";
+import { Flare, Glint, LookButton, NoInstructions, partLabel, storedFigure, type LookFinish } from "./kit";
 
 export const THIEF_FINISH_MS = { win: 3800, loss: 3500 } as const;
 const BANK_ROWS = 6;
 /** The win: when the first bar turns, and the longest gap to the next. */
 const BAR_AT = 250;
 const BAR_STEP = 520;
-const LIGHT_AFTER = 330;
-const LIGHT_STEP = 45;
+const LIGHT_AFTER = 150;
+const LIGHT_STEP = 75;
+/** The longest a piece of gold falls to its light (ms). */
+const FALL = 450;
 
 const css = (vars: Record<string, string | number>): CSSProperties => vars as CSSProperties;
 
@@ -80,7 +82,15 @@ export function ThiefLook(p: ThiefLookProps) {
   const won = fin?.kind === "win";
   // When each point's light comes on: its word's bar turns, then its points drop into the rail one after another.
   const step = Math.min(BAR_STEP, 2300 / Math.max(1, p.bank.length));
-  const lit = p.bank.flatMap((w, row) => Array.from({ length: thiefPoints(w) }, (_, k) => ({ row, ms: BAR_AT + row * step + LIGHT_AFTER + k * LIGHT_STEP }))).slice(0, lights);
+  const pace = Math.min(LIGHT_STEP, 2300 / Math.max(1, lights));
+  // One light after another at an even pace, none before its own word has begun to turn.
+  const lit = p.bank
+    .flatMap((w, row) => Array.from({ length: thiefPoints(w) }, () => (won ? BAR_AT + row * step : BAR_AT)))
+    .slice(0, lights)
+    .map((from, i) => {
+      const ms = Math.max(BAR_AT + i * pace, from > BAR_AT ? from + LIGHT_AFTER : from);
+      return { ms, drop: Math.min(FALL, ms - from) };
+    });
   // The settled win leaves a glint on four of the lit lights.
   const twinkles = new Set([0, 0.46, 0.63, 1].map((k) => Math.round((lit.length - 1) * k)));
   const growing = p.growSlot !== null;
@@ -121,8 +131,8 @@ export function ThiefLook(p: ThiefLookProps) {
                       <span key={pos} className="th-tile" data-thief-tile={`word-${slot}-${pos}`}>{c}</span>
                     ))}
                   </ThiefRow>
-                  {fin?.kind === "loss" ? <span className="th-beam" aria-hidden="true"><i /><Flare /><Flare /></span> : null}
-                  {won ? <Flare className="th-glint" style={css({ "--len": word.length, "--at": `${Math.round(BAR_AT + slot * step + 260)}ms` })} /> : null}
+                  {fin?.kind === "loss" ? <span className="th-beam" aria-hidden="true"><i data-left="" /><i /><b><Glint /></b><b><Glint /></b></span> : null}
+                  {won ? <span className="th-glint" aria-hidden="true" style={css({ "--len": word.length, "--at": `${Math.round(BAR_AT + slot * step + 260)}ms` })}><Glint /></span> : null}
                 </div>
               );
             })}
@@ -130,12 +140,13 @@ export function ThiefLook(p: ThiefLookProps) {
           <div className="th-rail" data-thief-feed={`${p.arrived}/${p.total}`} aria-label={`${p.arrived} of ${p.total} letters out`}>
             {fin ? (
               <span className="th-lights" aria-hidden="true">
-                {Array.from({ length: lights }, (_, i) => <i key={i} data-lit={lit[i] ? "" : undefined} data-goal={won && i === p.goal - 1 ? "" : undefined} style={css({ "--at": `${Math.round(lit[i]?.ms ?? 0)}ms` })}>{won && twinkles.has(i) ? <Flare /> : null}</i>)}
+                {Array.from({ length: lights }, (_, i) => <i key={i} data-lit={lit[i] ? "" : undefined} data-goal={won && i === p.goal - 1 ? "" : undefined} style={css({ "--at": `${Math.round(lit[i]?.ms ?? 0)}ms` })}>{won && twinkles.has(i) ? <Glint /> : null}</i>)}
               </span>
             ) : p.next ? (
               <span className="th-next" data-thief-next="">
                 <svg viewBox="0 0 26 26" aria-hidden="true">
-                  <circle cx="13" cy="13" r="10.8" pathLength={1} strokeDasharray={`${Math.max(0.04, 1 - p.next.share).toFixed(3)} 1`} transform="rotate(-90 13 13) scale(1 -1) translate(0 -26)" />
+                  <circle className="th-next-track" cx="13" cy="13" r="10.8" />
+                  <circle cx="13" cy="13" r="10.8" pathLength={1} strokeDasharray={`${Math.max(0.04, 1 - p.next.share).toFixed(3)} 1`} transform="rotate(-90 13 13)" />
                   <path d="M13 7.6V13L16.800 15.4" />
                 </svg>
                 <span>{p.next.seconds.toFixed(1)} s</span>
@@ -144,9 +155,9 @@ export function ThiefLook(p: ThiefLookProps) {
           </div>
           {won ? (
             <div className="th-fall" aria-hidden="true">
-              {lit.map((l, i) => <i key={i} style={css({ "--row": l.row, "--to": (i + 0.5) / lights, "--at": `${Math.round(l.ms)}ms` })} />)}
+              {lit.map((l, i) => <i key={i} style={css({ "--to": (i + 0.5) / lights, "--at": `${Math.round(l.ms)}ms`, "--drop": Math.round(l.drop), rotate: `${((i * 5) % 7) * 4 - 8}deg` })} />)}
               <span className="th-burst" style={css({ "--to": (p.goal - 0.5) / lights, "--at": `${Math.round(lit[p.goal - 1]?.ms ?? 0)}ms` })}>
-                {Array.from({ length: 22 }, (_, k) => <i key={k} style={css({ rotate: `${k * 16.4}deg`, "--reach": `${34 + ((k * 29) % 34)}px` })} />)}
+                {Array.from({ length: 40 }, (_, k) => <i key={k} data-far={k % 5 === 2 ? "" : undefined} style={css({ rotate: `${k * 9 + ((k * 7) % 5)}deg`, "--reach": `${30 + ((k * 29) % 31)}px` })} />)}
                 <Flare />
               </span>
             </div>
@@ -173,7 +184,16 @@ export function ThiefLook(p: ThiefLookProps) {
           {fin?.kind === "loss" ? (
             <div className="th-shutters" aria-hidden="true">
               <i /><i />
-              <svg viewBox="0 0 44 60"><circle cx="8" cy="5" r="3.4" /><circle cx="36" cy="5" r="3.4" /><circle cx="8" cy="55" r="3.4" /><circle cx="36" cy="55" r="3.4" /><path className="th-lock-arch" d="M15 29V21a7 7 0 0 1 14 0V29" /><rect x="10" y="27" width="24" height="18" rx="3" /><path className="th-lock-key" d="M22 33.500a2.200 2.200 0 1 1 .1 0M22 35v5" /></svg>
+              {[0, 1, 2, 3].map((k) => <b key={k} data-at={k} />)}
+              <svg viewBox="0 0 36 44">
+                <defs>
+                  <linearGradient id="th-lock-steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#8d99a6" /><stop offset="0.3" stopColor="#f1f5f8" /><stop offset="0.6" stopColor="#8995a3" /><stop offset="1" stopColor="#c9d2da" /></linearGradient>
+                  <linearGradient id="th-lock-gold" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stopColor="#f3dc96" /><stop offset="1" stopColor="#dcb866" /></linearGradient>
+                </defs>
+                <path className="th-lock-arch" d="M9 23V13a9 9 0 0 1 18 0V23" />
+                <rect x="2" y="21" width="32" height="21" rx="2.5" fill="url(#th-lock-gold)" stroke="#a98238" strokeWidth="0.8" />
+                <path className="th-lock-key" d="M18 26.2a3.3 3.3 0 0 1 1.7 6.1L20.9 37H15.1L16.3 32.3A3.3 3.3 0 0 1 18 26.2Z" />
+              </svg>
             </div>
           ) : null}
         </div>
@@ -221,14 +241,15 @@ export function VaultDoor() {
   return (
     <div className="th-door" data-fin-still={box.still ? "" : undefined}>
       <div className="th-door-leaf">
-        <svg className="th-door-steel" viewBox="0 0 284 294" aria-hidden="true">
+        <svg className="th-door-steel" viewBox="0 0 284 296" aria-hidden="true">
           <defs>
-            <linearGradient id="th-steel" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stopColor="#3b566c" /><stop offset="0.3" stopColor="#1e3447" /><stop offset="0.62" stopColor="#0b1a2b" /><stop offset="1" stopColor="#20385a" /></linearGradient>
-            <linearGradient id="th-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8fb0cd" /><stop offset="0.35" stopColor="#5f7f9c" /><stop offset="0.7" stopColor="#7ea4c6" /><stop offset="1" stopColor="#3a5470" /></linearGradient>
+            <linearGradient id="th-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1c273f" /><stop offset="0.26" stopColor="#385267" /><stop offset="0.42" stopColor="#1f3448" /><stop offset="0.57" stopColor="#0b1929" /><stop offset="0.74" stopColor="#15283c" /><stop offset="1" stopColor="#264460" /></linearGradient>
+            <linearGradient id="th-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#101f2f" /><stop offset="0.11" stopColor="#233a50" /><stop offset="0.25" stopColor="#a9cbe1" /><stop offset="0.42" stopColor="#40607c" /><stop offset="0.52" stopColor="#263a52" /><stop offset="0.7" stopColor="#7299bd" /><stop offset="0.86" stopColor="#3a5876" /><stop offset="1" stopColor="#15263a" /></linearGradient>
           </defs>
-          <path d="M20 4H264L282 22V280L264 294H20L2 280V22Z" fill="#081220" transform="translate(0 4)" />
-          <path d="M20 1.5H264L282.500 20V274L264 292.500H20L1.500 274V20Z" fill="url(#th-edge)" />
-          <path d="M22 6H262L278 22V272L262 288H22L6 272V22Z" fill="url(#th-steel)" stroke="#d6e8f8" strokeWidth="1.6" />
+          <path d="M20 4H264L283 22V278L264 296H20L1 278V22Z" fill="#060e1a" transform="translate(0 5)" />
+          <path d="M20 0.5H264L283.5 19V277L264 295.5H20L0.5 277V19Z" fill="url(#th-edge)" />
+          <path d="M21.5 5H262.5L279 21V275L262.5 291H21.5L5 275V21Z" fill="none" stroke="#cfe2f2" strokeWidth="1.9" />
+          <path d="M23.5 10H260.5L274 23V273L260.5 286H23.5L10 273V23Z" fill="url(#th-steel)" />
         </svg>
         <div className="th-door-display"><strong data-pending={box.score.pending ? "" : undefined}>{box.score.text}</strong><span aria-hidden="true">{Array.from({ length: 18 }, (_, k) => <i key={k} data-lit={Math.floor((17 - k) / 6) * 6 + (k % 6) < lamps ? "" : undefined} />)}</span></div>
         <div className="th-door-rows" data-n={box.parts.length}>
@@ -239,7 +260,7 @@ export function VaultDoor() {
         <p className="th-door-line">{box.line}</p>
         <LookButton tone="gold" className="th-door-go" onClick={box.button.onPress}>{box.button.label}</LookButton>
         {[0, 1, 2, 3].map((k) => <i key={k} className="th-door-screw" data-at={k} aria-hidden="true" />)}
-        <span className="th-door-back" aria-hidden="true"><i /></span>
+        <span className="th-door-back" aria-hidden="true"><i /><b /></span>
       </div>
       <i className="th-door-hinge" aria-hidden="true" />
       <i className="th-door-hinge" data-low="" aria-hidden="true" />
