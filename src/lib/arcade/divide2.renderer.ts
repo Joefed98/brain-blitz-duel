@@ -332,11 +332,11 @@ function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t:
     glow(c, x, y, r * 1.8, GOLD, (0.5 + 0.5 * hot) * (1 - won));
     drawSprite(c, `divide2-coin:${r.toFixed(1)}:${won > 0.5}`, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4, (g) => {
       const m = r + 2;
-      g.fillStyle = linear(g, m, m - r, m, m + r, won > 0.5 ? [[0, "#FFE39C"], [0.5, "#FFE2A4"], [1, "#FFD48C"]] : [[0, "#FFCB80"], [0.5, "#FEC784"], [1, "#F9B46E"]]);
+      g.fillStyle = linear(g, m, m - r, m, m + r, won > 0.5 ? [[0, "#FFD884"], [0.5, "#FFC976"], [1, "#F9B65E"]] : [[0, "#FFCB80"], [0.5, "#FEC784"], [1, "#F9B46E"]]);
       g.beginPath();
       g.arc(m, m, r, 0, TAU);
       g.fill();
-      g.strokeStyle = "#FFEFA4";
+      g.strokeStyle = won > 0.5 ? "#FFFBC4" : "#FFEFA4";
       g.lineWidth = 2.2;
       g.beginPath();
       g.arc(m, m, r - 0.9, 0, TAU);
