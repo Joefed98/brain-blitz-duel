@@ -6,7 +6,7 @@ import { Progress, SectionHeader } from "@/design/components";
 import { useServerChallenges } from "@/lib/challenges/challengesClient";
 import { PUZZLE_REGISTRY } from "@/lib/duel/catalogue";
 import { PRACTICE_CHALLENGES, challengeLive } from "@/lib/duel/practiceChallenges";
-import { challengeState, readGoals } from "@/lib/duel/practiceGoals";
+import { challengeState, shownGoals } from "@/lib/duel/practiceGoals";
 
 /** How many of the closest challenges the section lists. */
 const CLOSEST = 3;
@@ -19,7 +19,7 @@ const CLOSEST = 3;
 export function ProfileChallenges({ onOpen }: { onOpen: () => void }) {
   const server = useServerChallenges();
   const states = useMemo(() => {
-    const record = readGoals();
+    const record = shownGoals();
     return PRACTICE_CHALLENGES.filter(challengeLive).map((c) => withServer(challengeState(c, record), server));
   }, [server]);
   const done = states.filter((s) => s.status === "done").length;
