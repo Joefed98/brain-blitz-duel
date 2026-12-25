@@ -1,6 +1,6 @@
 # The TV show: round 3 (25 December 2026)
 
-**Waiting for Joe's view.** Mockups only; no app code. The calm layout of Codex's score lanes, with scores that rise as stacks, on round 2's running order.
+**Joe passed this as drawn on 25 December 2026.** To build it, start with [BUILD-NOTES.md](../BUILD-NOTES.md): timings, data and what's still open. Mockups only; no app code. The calm layout of Codex's score lanes, with scores that rise as stacks, on round 2's running order.
 
 Open the [gallery](../index.html), or: [stacks rising](stacks-rising.mp4) (14 seconds), three ways at [4](three-way-4.webp), [8](three-way-8.webp) and [16](three-way-16.webp) players, [how 16 names sit](names-16.webp), [the show](contact-show.webp), [every size](contact-key.webp).
 
@@ -36,16 +36,16 @@ It always states something you could check: "27 points between first and second"
 
 The 112 lines written for round 2 have no numbers in them, so they can't do this job. As captions that costs nothing. To voice these later, he would need recorded numbers too.
 
-## What changes from the build notes
+## What changed from round 2
 
-| Build notes | Round 3 |
+| Round 2 | Round 3 |
 |---|---|
 | Gaps between stacks are stretched | One scale from zero |
 | In a puzzle, a clear box on top fills up | A ring round the badge fills instead. On a true scale, a box would look like points |
 | The brilliant moment draws the running totals | It draws places, 8th to 6th. On a true scale the totals lines sit almost flat |
 | The Captain's captions come from the written pools | They're facts |
 
-Everything else in the notes still holds. I haven't changed them beyond a pointer to this page.
+The build notes now say all of this.
 
 ## Left out
 

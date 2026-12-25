@@ -1,8 +1,8 @@
-# The TV show: mockups (24 December 2026)
+# The TV show: mockups (December 2026)
 
-**Round 3 is waiting for Joe's view:** the calm of Codex's score lanes with scores that rise, in [round-3/README.md](round-3/README.md).
+**[Round 3](round-3/README.md) is the design. Joe passed it as drawn on 25 December 2026.** To build it, start with **[BUILD-NOTES.md](BUILD-NOTES.md)**. The build is a separate session, once the live server work is merged.
 
-**Round 2 came before it.** Joe has passed it: A and B combined, in [round-2/README.md](round-2/README.md). **To build it, start with [BUILD-NOTES.md](BUILD-NOTES.md).** What follows is round 1, kept as it was written, with Joe's answers added.
+**Rounds 1 and 2 are superseded.** They're kept for the record, and for the few screens round 3 didn't redraw. [Round 2](round-2/README.md) combined A and B. What follows is round 1, as it was written on 24 December, with Joe's answers added. Don't build from it.
 
 Mockups only; no app code. Open [index.html](index.html) for every frame in order, or the contact sheets: [A](contact-a.webp), [B](contact-b.webp), [C](contact-c.webp), [B's key screens](contact-key.webp), [the phones](contact-phones.webp). The Captain's round, line by line, is in [host.md](host.md).
 

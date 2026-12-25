@@ -1,6 +1,6 @@
 # The combined show: round 2 (24 December 2026)
 
-**Joe has passed this as the direction.** Timings, data and what ships first are in [BUILD-NOTES.md](../BUILD-NOTES.md). Where the two differ, the notes are right.
+**Superseded on 25 December 2026 by [round 3](../round-3/README.md).** Don't build from this page. [BUILD-NOTES.md](../BUILD-NOTES.md) says which of its screens still stand in for ones round 3 didn't redraw. The Captain's twelve poses are still good.
 
 Mockups only; no app code. **A's broadcast, built out of B's stacks.** Your stack rises as you score: tall is winning, bright is right now. The pictures, the director's cuts and the crisp panels are A's.
 

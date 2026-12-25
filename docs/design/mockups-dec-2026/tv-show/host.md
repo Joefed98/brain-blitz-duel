@@ -1,5 +1,7 @@
 # The host
 
+**Written for round 1, and superseded on 25 December 2026.** Option 2 below was chosen and still stands. The lines don't: in [round 3](round-3/README.md) the Captain only says things you could check, such as "27 points between first and second". Those are in [BUILD-NOTES.md](BUILD-NOTES.md), section 6.
+
 Captain Joulz has no mouth, so his visor brightens with each syllable and his head and hands do the rest.
 
 **1. On stage all the time.** He never leaves. It feels most like a show, but he takes a sixth of the stage from the columns and has to have something to do every second.
