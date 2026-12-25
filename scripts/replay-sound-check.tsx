@@ -25,6 +25,8 @@ for (const key of [
 ]) {
   if (g[key] === undefined) g[key] = key === "window" ? win : (win as unknown as Record<string, unknown>)[key];
 }
+// The maze's board draws on animation frames: the stand-in browser's own.
+g["requestAnimationFrame"] ??= win.requestAnimationFrame.bind(win); g["cancelAnimationFrame"] ??= win.cancelAnimationFrame.bind(win);
 // Bun has its own Event and CustomEvent, which happy-dom's window refuses to dispatch: use its own.
 g["Event"] = (win as unknown as Record<string, unknown>)["Event"];
 g["CustomEvent"] = (win as unknown as Record<string, unknown>)["CustomEvent"];

@@ -234,6 +234,20 @@
 .jz-nav-rail[data-app-rail="full"] .dk-rail-tab.jz-nav-rail-tab {
   height: 44px;
 }
+/* A short window (1280 × 720) holds every item, Settings included, without a scroll (24 Dec 2026). */
+@media (max-height: 760px) {
+  .dk-rail.jz-nav-rail[data-app-rail="full"] {
+    gap: 4px;
+    padding-block: 8px;
+  }
+}
+/* The same with a mouse and a full account (Shop, Notifications and the coins line too): its rows are a mouse's, not a thumb's. */
+@media (max-height: 760px) and (hover: hover) and (pointer: fine) {
+  .jz-nav-rail[data-app-rail="full"] .dk-rail-tab.jz-nav-rail-tab,
+  .jz-nav-rail[data-app-rail="full"] .jz-rail-more-row.jz-rail-more-row {
+    height: 36px;
+  }
+}
 .jz-rail-plate {
   display: flex;
   min-width: 0;

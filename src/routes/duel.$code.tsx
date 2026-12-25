@@ -1435,10 +1435,18 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // The final round's results screen (stage 3 PR 10): other players' last-round results are held on the server until the
   // winner reveal, so the panel's standings stay those after the round before (mine alone would count otherwise).
   const finalHeld = duel.status === "in_progress" && phase === "result" && round >= (duel.round_count ?? TOTAL_ROUNDS);
+  // Once the match is over every round counts, the last one too (24 Dec 2026): `table` stops at the round before on every phase but
+  // the results and standings screens, so the panel beside the podium showed totals without the final round.
+  const allRounds = duel.status === "finished";
   const panelRows =
     duel.status === "waiting"
       ? roomPlayers.map((p, i) => ({ slot: p.player_slot, name: p.display_name, total: 0, position: i + 1, move: 0, left: p.status === "left" }))
-      : (finalHeld ? standings(roomPlayers, results, round - 1, roundDetails, tieRounds, scoringMode) : table).map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position, move: r.previousPosition === null ? 0 : r.previousPosition - r.position, left: r.status === "inactive" }));
+      : (finalHeld
+          ? standings(roomPlayers, results, round - 1, roundDetails, tieRounds, scoringMode)
+          : allRounds
+            ? standings(roomPlayers, results, round, roundDetails, tieRounds, scoringMode, knockoutMap)
+            : table
+        ).map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position, move: r.previousPosition === null ? 0 : r.previousPosition - r.position, left: r.status === "inactive" }));
   const roomPanel = (
     <RoomPanel
       roomCode={duel.room_code}

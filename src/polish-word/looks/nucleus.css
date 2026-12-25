@@ -45,6 +45,10 @@
 .nu .nu-arena.nu-arena { display: flex; width: 100%; max-height: none; min-height: 0; flex: 1 1 0; margin: clamp(10px, calc(17.5cqh - 95px), 54px) 0 0; align-items: center; justify-content: center; container-type: size; }
 .nu-place { position: relative; width: min(100cqw - 10px, 100cqh * 1.12); height: min(100cqh, (100cqw - 10px) * 1.35, 560px); container-type: size; }
 
+/* A computer's round (24 Dec 2026): the dial stays the phone's shape however tall and wide the window is. The 560 px cap over a
+   window-wide column pressed it into an oval at 1920 x 1080, its letters on top of each other. Phones never match this. */
+[data-layout="desktop"] .nu-place { width: min(100cqw - 10px, 100cqh * 1.12); height: min(100cqh, (100cqw - 10px) * 1.35); }
+
 /* ---------------------------------------------------------------- the orbit */
 .nu-orbit { position: absolute; inset: 0; }
 .nu-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 7px color-mix(in srgb, #0a0618 45%, transparent)); }

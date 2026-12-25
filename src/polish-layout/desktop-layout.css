@@ -681,8 +681,9 @@
   .dk-rp-player {
     display: flex;
     min-width: 0;
-    /* The shared nameplate strip (13 Nov 2026, one identity everywhere): 44 px rows, was 34. */
-    height: 44px;
+    /* The shared nameplate strip (13 Nov 2026, one identity everywhere): 44 px rows, was 34; taller where a long name wraps
+       beside "finished" (24 Dec 2026), which cut its first line. */
+    min-height: 44px;
     flex: none;
     align-items: center;
     gap: 10px;
@@ -805,4 +806,11 @@
   line-height: var(--jz-line-caption);
   text-align: center;
   color: var(--jz-text);
+}
+
+/* True Colours (24 Dec 2026): its finish darkens the table in one wide band, drawn past the board on both sides. A phone's
+   screen cuts it at the edges; here the narrower game column did, leaving a box with hard sides. The play screen cuts it
+   instead, under the rail and the room panel. */
+[data-layout="desktop"][data-puzzle-surface="truecolours"] [data-game-column][data-shell-column] {
+  overflow: visible;
 }
