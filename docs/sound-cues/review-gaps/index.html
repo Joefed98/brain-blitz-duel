@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joulz sound gaps</title>
+<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play three takes of each new sound, pick one or neither, add a note, and copy the picks as text. Wave 1 covers the score tiers, the end of a round, a new leader, starting a room, the final round and the winner reveal. Dark, one column, made for a phone. Also: sound picker, audio takes.">
+<style>
+:root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, sans-serif; }
+main { max-width:900px; margin:0 auto; padding:20px 16px 120px; }
+h1 { font-size:26px; line-height:1.2; margin:0 0 8px; }
+h2 { font-size:20px; margin:32px 0 10px; }
+p { margin:0 0 10px; color:var(--text2); }
+.row { border-top:1px solid var(--line); padding:14px 0; }
+.name { font-weight:700; }
+.what, .quiet, .slot, .prompt { color:var(--text2); font-size:14px; }
+.prompt { border-left:2px solid var(--line); padding-left:10px; margin:0 0 8px; }
+.app { color:var(--gold); font-size:14px; }
+.prompt b { color:var(--text); }
+.slot { font-family:ui-monospace, monospace; font-size:13px; overflow-wrap:anywhere; }
+.takes { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; }
+button, select, input { font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:10px; min-height:44px; padding:8px 14px; }
+button { cursor:pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+button.playing { border-color:var(--cyan); color:var(--cyan); }
+button[aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:var(--bg); font-weight:700; }
+.gap { flex-basis:100%; height:0; }
+select { max-width:100%; }
+input.note { width:100%; }
+.bar { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--line); }
+.bar div { max-width:900px; margin:0 auto; padding:10px 16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.bar span { flex:1 1 150px; }
+textarea { width:100%; height:200px; margin-top:12px; font:13px/1.4 ui-monospace, monospace; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Sound gaps</h1>
+<p>Play each take, then choose one or Neither. Your picks and notes are saved in this browser as you go. When you are done, press Copy picks and paste the list back to Claude.</p>
+<p><b>Wave 1 is ready to pick:</b> 23 new sounds, three takes each, and 2 that could use a sound the app already has.</p>
+<p>None of these sounds is in the app yet.</p>
+<label>Show <select id="filter"></select></label>
+<div id="list"></div>
+<textarea id="out" hidden readonly aria-label="Your picks"></textarea>
+</main>
+<div class="bar"><div><span id="count" role="status"></span><button id="copy">Copy picks</button></div></div>
+<script>
+const SOUNDS = [{"id": "w1.shared.tier.charged", "slot": "shared.tier.charged", "name": "Score tier: Charged", "what": "Your score passes 150.", "group": "Wave 1: Your score lands (reward sounds)", "prompts": [{"takes": "The", "text": "Good going, you earned this: two quick bright bell notes stepping up, C to E, with a warm little golden glow and a tiny electric fizz on the last one. Pleased, light, wanting more. C major. Premium game reward sound, instant start, clean ending, no voice."}], "takes": [{"n": 1, "src": "wave1/shared.tier.charged.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/shared.tier.charged.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/shared.tier.charged.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.shared.tier.supercharged", "slot": "shared.tier.supercharged", "name": "Score tier: Supercharged", "what": "Your score passes 175, a step up from Charged.", "group": "Wave 1: Your score lands (reward sounds)", "prompts": [{"takes": "The", "text": "Better than good, a real thrill: three fast bright bell notes leaping up, C E G, the last one ringing gold and rich with a crackle of electric sparkle. Excited and proud. C major. Premium game reward sound, instant start, clean ending, no voice."}], "takes": [{"n": 1, "src": "wave1/shared.tier.supercharged.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/shared.tier.supercharged.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/shared.tier.supercharged.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.shared.tier.overload", "slot": "shared.tier.overload", "name": "Score tier: Overload", "what": "Your score passes 190.", "group": "Wave 1: Your score lands (reward sounds)", "prompts": [{"takes": "The", "text": "Almost perfect, a big prize arriving: a rushing run of golden bells and bright synth climbing into a wide, warm, glowing C major chord, shimmering and humming with electric energy. Thrilling, generous, triumphant. Premium game reward sound, instant start, clean ending, no voice."}], "takes": [{"n": 1, "src": "wave1/shared.tier.overload.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/shared.tier.overload.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/shared.tier.overload.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.shared.tier.lightning", "slot": "shared.tier.lightning", "name": "Score tier: Lightning", "what": "Your score reaches 200, the best there is.", "group": "Wave 1: Your score lands (reward sounds)", "prompts": [{"takes": "The", "text": "The best score there is, a golden prize arriving: a fast brilliant run of glassy bells racing up C E G C into a huge warm glowing major chord with electric sparkle raining over the top. Pure joy and pride. C major. Premium game reward sound, instant start, clean ending, no voice."}], "takes": [{"n": 1, "src": "wave1/shared.tier.lightning.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/shared.tier.lightning.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/shared.tier.lightning.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.round.colour", "slot": "room.round.colour", "name": "Round title: the colour arrives", "what": "Every round title, as the light turns the game's colour.", "group": "Wave 1: Every round", "prompts": [{"takes": "The", "text": "Colour flooding a dark room: a smooth quick synth bloom opening from muffled to bright, with a light glassy shimmer on top. Fresh, inviting, a new game starting. Premium game sound design, soft start, clean ending, no voice."}], "takes": [{"n": 1, "src": "wave1/room.round.colour.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.round.colour.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.round.colour.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.round.over", "slot": "room.round.over", "name": "Round over", "what": "Every round, when the clock runs out (not while the announcer is speaking).", "group": "Wave 1: Every round", "prompts": [{"takes": "The", "text": "Round finished: two quick clear mid-high marimba and synth notes falling, G to C, stopped dead. Neat, final, friendly. Bright and dry, no bass, no buzzer. Premium game sound design, instant start, no voice."}], "takes": [{"n": 1, "src": "wave1/room.round.over.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.round.over.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.round.over.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.over.drain", "slot": "room.over.drain", "name": "Round over: the colour drains", "what": "Every round, just after the stop: the screen fades to black.", "group": "Wave 1: Every round", "prompts": [{"takes": "The", "text": "Short soft reverse suction, energy draining away: an airy synth breath pulled quickly inward and downward to nothing. Smooth, quiet, no hit, no voice."}], "takes": [{"n": 1, "src": "wave1/room.over.drain.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.over.drain.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.over.drain.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.over.open", "slot": "room.over.open", "name": "Round over: the result opens", "what": "Every round, as the dark opens onto the result.", "group": "Wave 1: Every round", "prompts": [{"takes": "The", "text": "Darkness opening onto the result: a quick wide airy whoosh parting outward into a bright expectant shimmer. Here it comes. Premium game sound design, clean ending, no hit, no voice."}], "takes": [{"n": 1, "src": "wave1/room.over.open.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.over.open.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.over.open.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.lead.lamp", "slot": "room.lead.lamp", "name": "New leader: the lamp on the old leader", "what": "Before Standings, when the lead changes.", "group": "Wave 1: A new leader", "prompts": [{"takes": "The", "text": "Single follow-spot lamp warming on: a soft click and a gentle rising electric glow, suspenseful, small and close. One event. No voice."}], "takes": [{"n": 1, "src": "wave1/room.lead.lamp.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.lead.lamp.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.lead.lamp.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.lead.move", "slot": "room.lead.move", "name": "New leader: the light swings across", "what": "The light moves from the old leader to the new one.", "group": "Wave 1: A new leader", "prompts": [{"takes": "The", "text": "Quick swinging whoosh sweeping across from one side to the other, bright electric edge, rising in excitement at the end. The lead changing hands. No hit, no voice."}], "takes": [{"n": 1, "src": "wave1/room.lead.move.take1.mp3", "quiet": false, "flag": "low, so it may be weak on a phone speaker"}, {"n": 2, "src": "wave1/room.lead.move.take2.mp3", "quiet": false, "flag": "low, so it may be weak on a phone speaker"}, {"n": 3, "src": "wave1/room.lead.move.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.lead.take", "slot": "room.lead.take", "name": "New leader: it lands", "what": "The light lands on the new leader.", "group": "Wave 1: A new leader", "prompts": [{"takes": "The", "text": "A new leader, the top spot is yours: a bold bright brass-and-bell hit on a golden C major chord with a quick sparkling lift on top. Proud, exciting, a crown moment. Premium game reward sound, instant start, clean ending, no voice, no crowd."}], "takes": [{"n": 1, "src": "wave1/room.lead.take.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.lead.take.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.lead.take.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.start.down", "slot": "room.start.down", "name": "Start: the lights go down", "what": "Once a room, when Start is tapped.", "group": "Wave 1: Starting a room", "prompts": [{"takes": "The", "text": "Theatre house lights dimming: a heavy switch clunk, then a soft electric hum sliding quickly down in pitch to silence. Anticipation. Premium game sound design, clean and tight, instant start, no voice, no crowd."}], "takes": [{"n": 1, "src": "wave1/room.start.down.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.start.down.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.start.down.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.start.lift", "slot": "room.start.lift", "name": "Start: the players' cards rise", "what": "Once a room, just after the lights go down.", "group": "Wave 1: Starting a room", "prompts": [{"takes": "The", "text": "Soft airy whoosh rising smoothly upward with a warm glowing synth swell, ending on a light glassy glint. Hopeful, being lifted into the spotlight. Premium game sound design, instant start, no voice."}], "takes": [{"n": 1, "src": "wave1/room.start.lift.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.start.lift.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.start.lift.take3.mp3", "quiet": false, "flag": "cut off at the end"}]}, {"id": "w1.room.start.floor", "slot": "room.start.floor", "name": "Start: the stage floor lights up", "what": "Once a room, as the floor lights along its line.", "group": "Wave 1: Starting a room", "prompts": [{"takes": "The", "text": "Electric power surging along a line from left to right: a bright buzzing neon sweep that swells and settles into a short warm hum. The arena waking up. Premium game sound design, clean, instant start, no voice, no crowd."}], "takes": [{"n": 1, "src": "wave1/room.start.floor.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.start.floor.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.start.floor.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.walkon.lamp", "slot": "room.walkon.lamp", "name": "Walk-on: a lamp picks you out", "what": "Prepare to Joulz, once for each player or row of players.", "group": "Wave 1: Starting a room", "prompts": [{"takes": "The", "text": "Big stage spotlight snapping on: one punchy metallic clack with a bright electric ping and a very short warm hum. Crisp, confident, dry. One single hit. No voice."}], "takes": [{"n": 1, "src": "wave1/room.walkon.lamp.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.walkon.lamp.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.walkon.lamp.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.walkon.off", "slot": "room.walkon.off", "name": "Walk-on: the lamps go off", "what": "The end of Prepare to Joulz, into the round title.", "group": "Wave 1: Starting a room", "prompts": [{"takes": "The", "text": "Row of stage spotlights switching off together: a soft double clack and a quick downward electric whoosh, clearing the way for what comes next. Premium game sound design, clean ending, instant start, no voice."}], "takes": [{"n": 1, "src": "wave1/room.walkon.off.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.walkon.off.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.walkon.off.take3.mp3", "quiet": false, "flag": "quiet"}]}, {"id": "w1.room.prepare.tail", "slot": "room.prepare.tail", "name": "Prepare to Joulz: the tail of the flash", "what": "Under the announcer, once everyone is out.", "group": "Wave 1: Starting a room", "prompts": [{"takes": "The", "text": "Long shimmering tail after a bright electric flash: airy golden sparkle and a soft glowing synth haze fading slowly and evenly to silence. Gentle, spacious, no hit at the start, no bass, no melody, no voice."}], "takes": [{"n": 1, "src": "wave1/room.prepare.tail.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.prepare.tail.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.prepare.tail.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.final.off", "slot": "room.final.off", "name": "Final round: every light goes out", "what": "The start of the last round's title.", "group": "Wave 1: The final round", "prompts": [{"takes": "The", "text": "Arena power cut: a loud sharp metallic switch clack with a bright electric spark, then a mid-range hum whining quickly down to nothing. Tense, dramatic, crisp, no deep bass. Premium game sound design, instant start, no voice, no crowd."}], "takes": [{"n": 1, "src": "wave1/room.final.off.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.final.off.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.final.off.take3.mp3", "quiet": false, "flag": "quiet"}]}, {"id": "w1.room.captain.drop", "slot": "room.captain.drop", "name": "Final round: the Captain drops in", "what": "The last round's title, a third of a second before he lands.", "group": "Wave 1: The final round", "prompts": [{"takes": "The", "text": "Fast heavy whoosh of something big plunging down from above, air rushing, pitch falling quickly, stopping just before the impact. No impact, no voice."}], "takes": [{"n": 1, "src": "wave1/room.captain.drop.take1.mp3", "quiet": false, "flag": "low, so it may be weak on a phone speaker"}, {"n": 2, "src": "wave1/room.captain.drop.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.captain.drop.take3.mp3", "quiet": false, "flag": "low, so it may be weak on a phone speaker"}]}, {"id": "w1.room.captain.land", "slot": "room.captain.land", "name": "Final round: the Captain lands", "what": "The last round's title.", "group": "Wave 1: The final round", "prompts": [{"takes": "The", "text": "Hero lands hard: a sharp cracking stone impact and a bright lightning burst snapping outward, crackling sparks trailing off. Mid and high frequencies, tight punch, no sub bass, no rumble. Powerful and thrilling. Premium game sound design, instant start, no voice."}], "takes": [{"n": 1, "src": "wave1/room.captain.land.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.captain.land.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.captain.land.take3.mp3", "quiet": false, "flag": "low, so it may be weak on a phone speaker"}]}, {"id": "w1.room.final.face", "slot": "room.final.face", "name": "Final round: he turns to face you", "what": "The last round's title, just after the announcer starts.", "group": "Wave 1: The final round", "prompts": [{"takes": "The", "text": "Hero turning to face you: a slow heavy cape swish into a short glinting electric zing. Cool, confident, a dare. Premium game sound design, clean ending, no voice, no melody."}], "takes": [{"n": 1, "src": "wave1/room.final.face.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.final.face.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.final.face.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.seal.plate", "slot": "room.seal.plate", "name": "Winner reveal: a score is sealed", "what": "After the last round, once for each player.", "group": "Wave 1: The winner reveal", "prompts": [{"takes": "The", "text": "Metal plate stamping shut over a secret: one solid satisfying clunk with a crisp latch click. Tight, dry, mid-weight. One single hit. No voice."}], "takes": [{"n": 1, "src": "wave1/room.seal.plate.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.seal.plate.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.seal.plate.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.seal.dim", "slot": "room.seal.dim", "name": "Winner reveal: the lights go down", "what": "Just before “and the winner is”.", "group": "Wave 1: The winner reveal", "prompts": [{"takes": "The", "text": "The whole room falling into suspense: warm synth hum and lights sinking slowly down in pitch and brightness, leaving a held breath. Tense, hushed, just before the winner is named. Clean ending, no hit, no voice, no crowd."}], "takes": [{"n": 1, "src": "wave1/room.seal.dim.take1.mp3", "quiet": false, "flag": ""}, {"n": 2, "src": "wave1/room.seal.dim.take2.mp3", "quiet": false, "flag": ""}, {"n": 3, "src": "wave1/room.seal.dim.take3.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.shared.tier.reel", "slot": "shared.tier.reel", "name": "The tier word rolling", "what": "A soft tick as each word rolls in while your score counts up. This would reuse a sound the app already has (shared.celebrate.countTick.mp3), at no cost.", "group": "Wave 1: free, already in the app", "free": true, "prompts": [], "takes": [{"n": 1, "src": "../../../public/sounds/shared.celebrate.countTick.mp3", "quiet": false, "flag": ""}]}, {"id": "w1.room.lead.count", "slot": "room.lead.count", "name": "New leader: the total counts up", "what": "The new leader's score climbing. This would reuse a sound the app already has (shared.celebrate.countTick.mp3), at no cost.", "group": "Wave 1: free, already in the app", "free": true, "prompts": [], "takes": [{"n": 1, "src": "../../../public/sounds/shared.celebrate.countTick.mp3", "quiet": false, "flag": ""}]}];
+const KEY = "joulz-sound-gaps-dec25";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* no storage: picks last until the page closes */ }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* as above */ } tally(); };
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const player = new Audio();
+let on = null;
+const stop = () => { player.pause(); if (on) on.classList.remove("playing"); on = null; };
+player.addEventListener("ended", stop);
+// On the web each take is fetched whole before it plays, a little ahead of the scroll, so a tap starts it at once.
+const web = location.protocol.startsWith("http");
+const ready = new Map(), loading = new Map(), packs = new Map();
+const get = (url, as) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r[as](); });
+// On the web a wave's takes come in one file: "pack.json#take", each take as base64.
+function bytes(src) {
+  const [file, take] = src.split("#");
+  if (!take) return get(src, "arrayBuffer");
+  if (!packs.has(file)) packs.set(file, get(file, "json").catch((e) => { packs.delete(file); throw e; }));
+  return packs.get(file).then((p) => Uint8Array.from(atob(p[take]), (c) => c.charCodeAt(0)));
+}
+function load(src) {
+  if (!web || src.startsWith("data:")) { ready.set(src, src); return Promise.resolve(src); }
+  if (!loading.has(src)) loading.set(src, bytes(src)
+    .then((b) => { const u = URL.createObjectURL(new Blob([b], { type: "audio/mpeg" })); ready.set(src, u); return u; })
+    .catch((e) => { loading.delete(src); throw e; }));
+  return loading.get(src);
+}
+const near = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); for (const k of e.target.takes) load(k.src).catch(() => {}); } }, { rootMargin: "800px" });
+async function play(btn, src) {
+  const same = on === btn;
+  stop();
+  if (same) return;
+  on = btn; btn.classList.add("playing");
+  try {
+    const url = ready.get(src) || await load(src);
+    if (on !== btn) return;
+    player.src = url;
+    await player.play();
+    btn.textContent = btn.dataset.label;
+  } catch (e) {
+    if (on !== btn || e.name === "AbortError") return;
+    stop(); btn.textContent = `${btn.dataset.label}: did not play, tap again`;
+  }
+}
+function tally() {
+  const n = SOUNDS.filter((s) => saved[s.id] && saved[s.id].pick).length;
+  $("count").textContent = `${n} of ${SOUNDS.length} picked`;
+}
+function row(s) {
+  const r = el("div", "row"); r.dataset.id = s.id;
+  r.takes = s.takes; near.observe(r);
+  r.append(el("div", "name", s.name), el("div", "slot", s.slot), el("div", "what", s.what));
+  if (s.app) r.append(el("div", "app", s.app));
+  const t = el("div", "takes");
+  for (const k of s.takes) {
+    const b = el("button", "", s.free ? "\u25B6 Play" : `\u25B6 Take ${k.n}`);
+    b.dataset.label = b.textContent;
+    b.setAttribute("aria-label", `Play take ${k.n} of ${s.name}`);
+    b.onclick = () => play(b, k.src);
+    t.append(b);
+  }
+  t.append(el("span", "gap"));
+  const picks = [...s.takes.map((k) => [String(k.n), s.free ? "Use it" : `Pick ${k.n}`]), ["neither", "Neither"]].map(([v, label]) => {
+    const b = el("button", "", label); b.dataset.pick = v;
+    b.setAttribute("aria-label", `${label}, ${s.name}`);
+    b.onclick = () => { const e = saved[s.id] ||= {}; e.pick = e.pick === v ? "" : v; keep(); show(); };
+    t.append(b); return b;
+  });
+  const show = () => picks.forEach((b) => b.setAttribute("aria-pressed", String((saved[s.id] || {}).pick === b.dataset.pick)));
+  show(); r.append(t);
+  const quiet = s.takes.filter((k) => k.quiet).map((k) => k.n);
+  if (quiet.length) r.append(el("div", "quiet", `Take ${quiet.join(" and ")} came out quieter than the rest of the app's sounds.`));
+  for (const k of s.takes) if (k.flag) r.append(el("div", "quiet", `Take ${k.n} measures ${k.flag}.`));
+  for (const p of s.prompts || []) { const d = el("p", "prompt"); d.append(el("b", "", `${p.takes} prompt: `), p.text); if (p.made) d.append(` (Made from ${p.made}.)`); r.append(d); }
+  const n = el("input", "note"); n.placeholder = "Note (optional)"; n.setAttribute("aria-label", `Note for ${s.name}`);
+  n.value = (saved[s.id] || {}).note || "";
+  n.oninput = () => { (saved[s.id] ||= {}).note = n.value; keep(); };
+  r.append(n);
+  return r;
+}
+const groups = [...new Set(SOUNDS.map((s) => s.group))];
+$("filter").append(new Option("Everything", ""), ...groups.map((g) => new Option(g, g)));
+function draw() {
+  stop();
+  const only = $("filter").value;
+  $("list").replaceChildren(...groups.filter((g) => !only || g === only).flatMap((g) => [el("h2", "", g), ...SOUNDS.filter((s) => s.group === g).map(row)]));
+}
+$("filter").onchange = draw;
+$("copy").onclick = async () => {
+  const text = SOUNDS.filter((s) => saved[s.id] && (saved[s.id].pick || saved[s.id].note)).map((s) => {
+    const { pick, note } = saved[s.id];
+    return `${s.id}: ${pick === "neither" ? "neither" : pick ? "take " + pick : "no pick"}${note ? " (" + note + ")" : ""}`;
+  }).join("\n") || "No picks yet.";
+  $("out").value = text; $("out").hidden = false;
+  try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; }
+  catch { $("out").focus(); $("out").select(); $("copy").textContent = "Select and copy above"; }
+  setTimeout(() => { $("copy").textContent = "Copy picks"; }, 2500);
+};
+// A new version of the page reloads it: carry the picks over even where the browser keeps no storage.
+window.claude?.hot?.snapshot(() => saved);
+const start = (d) => { if (d && !Object.keys(saved).length) saved = { ...d }; draw(); tally(); };
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start();
+</script>
+</body>
+</html>

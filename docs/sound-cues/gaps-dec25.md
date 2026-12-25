@@ -1,6 +1,8 @@
 # Sound gaps: what is missing, what matters, what it costs (25 Dec 2026)
 
-A plan only. No sound was generated, no credits were spent and no app code changed. Nothing here has been listened to: files suggested for reuse were picked by name, length and what they were made for.
+**Since this was written:** Joe agreed waves 1 to 6 on 25 December, with a cap of 2,500 credits. The takes are in `review-gaps/`, and the music choices in `music-shortlist-dec25.md`.
+
+A plan only. When it was written, no sound had been generated, no credits spent and no app code changed. Nothing here has been listened to: files suggested for reuse were picked by name, length and what they were made for.
 
 Read on `claude/gameplay-batch-dec22` with PR 892 (the finish sounds) merged on top in a scratch copy, so everything PR 892 adds counts as done.
 
