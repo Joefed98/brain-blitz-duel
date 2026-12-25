@@ -194,8 +194,9 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
 /** The signed tables are drawn at a short phone's height, so the whole table shows in the reveal's frame without a scroll. */
 const SIGNED_REVEAL_H = 640;
 
-/** The reveal's own height round the picture: its header, the score row, the facts and the buttons. The whole table shows, down to the stock. */
-const AROUND_PX = 286;
+/** The reveal's own height round the picture: its header, the score row, the facts and the buttons. The whole table shows, down to the stock and the
+ *  best run under it. Over 720 px the reveal's header stands further from its row (SHORT_REVEAL_QUERY), 32 px in all. */
+const AROUND = "clamp(286px, (100dvh - 720px) * 99, 318px)";
 
 /** The final table, cropped to the play area, filling the column's width. */
 function TableCanvas({ picture }: { picture: Picture }) {
@@ -234,7 +235,7 @@ function TableCanvas({ picture }: { picture: Picture }) {
       ro?.disconnect();
     };
   }, [picture, h]);
-  return <canvas ref={ref} aria-hidden="true" data-cards-reveal-table="" className="mx-auto rounded-xl" style={{ aspectRatio: `${picture.worldW} / ${h}`, width: `min(100%, max(180px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - ${AROUND_PX}px) * ${(picture.worldW / h).toFixed(4)})))` }} />;
+  return <canvas ref={ref} aria-hidden="true" data-cards-reveal-table="" className="mx-auto rounded-xl" style={{ aspectRatio: `${picture.worldW} / ${h}`, width: `min(100%, max(180px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - ${AROUND}) * ${(picture.worldW / h).toFixed(4)})))` }} />;
 }
 
 export function CardsRevealPicture({ puzzle, answer }: { puzzle: PuzzleData; answer: string | null }) {
