@@ -50,7 +50,7 @@ interface FinalResultProps {
    * the last round's, shown in place of the totals; the rounds list keeps the scores.
    */
   placings?: { mine: number; theirs: number; lastMine: number; lastTheirs: number } | null;
-  /** Placings rooms: each player's place in the last round, printed beside its points (null: sent no answer, no place). */
+  /** Placings rooms: each player's place in the last round, printed beside its points (null: scored 0, no place). */
   lastPlaces?: { mine: number | null; theirs: number | null } | null;
   roundOrder: StoredPuzzleType[];
   busy: boolean;

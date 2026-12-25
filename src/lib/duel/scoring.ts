@@ -385,7 +385,7 @@ export function duelPlacings(
 
 /**
  * The two players' places in one round of a Placings room ("2nd +0" on the final screen; level players share 1st); null
- * for a player who sent no answer in a `placeRev: 2` room, who has no place.
+ * for a player who scored 0 in a `placeRev: 2` room, who has no place.
  */
 export function duelRoundPlaces(results: readonly RoundResultRow[], mySlot: number, opponentSlot: number, round: number, tie?: TieRounds): { mine: number | null; theirs: number | null } {
   const places = roundPlacingsOf(results, [{ slot: mySlot }, { slot: opponentSlot }], round, tie);
@@ -422,8 +422,8 @@ export interface Standing {
   roundPoints?: number;
   roundPlace?: number;
   /**
-   * Placings rooms dealt with `placeRev: 2` only (placeRule.ts): the round was placed among everyone who answered it,
-   * anyone who has left since included, so `roundPlace` is the place to show. No `roundPlace` with it: no answer.
+   * Placings rooms dealt with `placeRev: 2` only (placeRule.ts): the round was placed among everyone who scored in it,
+   * anyone who has left since included, so `roundPlace` is the place to show. No `roundPlace` with it: a score of 0.
    */
   roundSeats?: number;
   /** Knockout rooms only: the round this player went out in (absent while still in). */
@@ -460,8 +460,9 @@ function rank(
 
 /**
  * One round's placings among `players` (scoringMode.ts); a player with no answer scored 0. In a room dealt with
- * `placeRev: 2` (`tie` from roomTieRounds carries it) the round is placed among everyone who answered it, on the points
- * table of the players dealt in, so `players` only picks whose placing is read: who has left since changes nothing.
+ * `placeRev: 2` (`tie` from roomTieRounds carries it) the round is placed among everyone who scored in it, on the points
+ * table of the players dealt in, so `players` only picks whose placing is read: who has left since changes nothing. A
+ * score of 0 takes no place and earns nothing, as no answer does.
  */
 export function roundPlacingsOf(
   results: readonly RoundResultRow[],
@@ -471,16 +472,15 @@ export function roundPlacingsOf(
 ): Map<number, RoundPlacing> {
   const seats = seatsDealt(tie);
   if (seats !== undefined) {
-    const answered = results
-      .filter((row) => row.round_number === round)
-      .map((row) => ({ slot: row.player_slot, score: row.score, survived: survivalRank(row), place: placeFactOf(row.extra) }))
-      .filter((row) => !row.place?.none);
-    const ahead = roundAhead(answered);
+    const scored = results
+      .filter((row) => row.round_number === round && row.score > 0)
+      .map((row) => ({ slot: row.player_slot, score: row.score, survived: survivalRank(row), place: placeFactOf(row.extra) }));
+    const ahead = roundAhead(scored);
     return new Map(
       players.map(({ slot }) => {
-        const mine = answered.find((row) => row.slot === slot);
-        if (!mine) return [slot, { slot, place: answered.length + 1, points: 0, none: true as const }];
-        const place = 1 + answered.filter((other) => ahead(other, mine) > 0).length;
+        const mine = scored.find((row) => row.slot === slot);
+        if (!mine) return [slot, { slot, place: scored.length + 1, points: 0, none: true as const }];
+        const place = 1 + scored.filter((other) => ahead(other, mine) > 0).length;
         return [slot, { slot, place, points: placingPoints(seats, place) }];
       }),
     );

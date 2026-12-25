@@ -675,7 +675,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       level: stored.legacy ? undefined : roomLevelOf(stored.settings),
     }));
     // Every room dealt from 24 Dec 2026 places its rounds by the agreed tie rules; from 25 Dec 2026 its points once given
-    // never change and no answer earns none (placeRule.ts, placeRev 2).
+    // never change and a round score of 0 earns none (placeRule.ts, placeRev 2).
     puzzles = puzzles.map((puzzle) => stampPlaceSeats(puzzle, players.length));
     roomLevel = stored.legacy ? NORMAL : roomLevelOf(stored.settings);
     console.log(

@@ -33,7 +33,7 @@
 
 **Agreed** · Rooms support up to 16. Position points by default, cumulative individual points optional. The exact table, equal placement awards and overall leaderboard ties still need decisions.
 
-**Agreed** · Position points once given never change. If a player leaves, earlier rounds stay as they were scored, later rounds pay by the table for the players the game started with, and the leaver earns nothing more. A player who sends no answer earns no position points for that round and has no place in it. Rooms started from 25 December 2026 (Joe, 25 December).
+**Agreed** · Position points once given never change. If a player leaves, earlier rounds stay as they were scored, later rounds pay by the table for the players the game started with, and the leaver earns nothing more. A round score of 0 earns no position points and takes no place, the same as sending no answer; an untouched phone isn’t detected. Rooms started from 25 December 2026 (Joe, 25 December).
 
 **Agreed** · Ranked uses rounds won only. Drawn rounds count as played without a win. If level after the scheduled rounds, play one decider. Use the Joulz category as the primary tiebreak pool, superseding the earlier restriction to the match categories. Retain the existing advance random selection and pre-match reveal. Ensure an eligible, unplayed choice remains available. A drawn decider means a drawn match. How bans apply to the Joulz pool and what to do if it is empty remain open.
 
