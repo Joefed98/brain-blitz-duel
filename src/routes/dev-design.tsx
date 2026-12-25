@@ -46,11 +46,11 @@ import { Badge, Captain, Emblem, Trophy, TROPHY_SIZES, type BadgeKind, type Tier
  */
 export const Route = createFileRoute("/dev-design")({
   ssr: false,
-  // A plain `import.meta.env.DEV` (no cast) so Vite folds it to false and drops the page.
+  // A plain `import.meta.env.DEV` (no cast), here and on `component`, so Vite folds both to false and drops the page.
   beforeLoad: () => {
     if (!import.meta.env.DEV) throw notFound();
   },
-  component: DevDesign,
+  component: import.meta.env.DEV ? DevDesign : () => null,
 });
 
 const TIERS: Tier[] = ["spark", "charge", "volt", "surge", "storm", "lightning"];

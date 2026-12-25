@@ -13,11 +13,11 @@ import { Button } from "@/design/components";
  */
 export const Route = createFileRoute("/dev-crash")({
   ssr: false,
-  // A plain `import.meta.env.DEV` (no cast) so Vite folds it to false and drops the page.
+  // A plain `import.meta.env.DEV` (no cast), here and on `component`, so Vite folds both to false and drops the page.
   beforeLoad: () => {
     if (!import.meta.env.DEV) throw notFound();
   },
-  component: DevCrash,
+  component: import.meta.env.DEV ? DevCrash : () => null,
 });
 
 function Thrower(): null {
