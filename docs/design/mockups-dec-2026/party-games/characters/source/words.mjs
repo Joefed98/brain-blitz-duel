@@ -1,7 +1,7 @@
 // The words on the characters page, README and sheet.
 export const WAYS = [
   { id: "people", n: "1", name: "Contenders", line: "Real athletes in padded kit, one body and face each.",
-    who: "Four builds, twelve hairstyles, and faces that act: they grin, scowl and scream. The kit is moulded armour over cloth, so a shove looks like it hurts.",
+    who: "Four builds, twelve head styles, and faces that act: they grin, scowl and scream. The kit is moulded armour over cloth, so a shove looks like it hurts.",
     wears: "The shirt, shorts, gloves and boots are your colour. Card art goes on the breastplate, and your frame rims the plate, the shoulders, the buckle and the toe caps.",
     good: "The closest match to the Sports players you passed, and the easiest to see as “me”.",
     bad: "From the sofa they’re the most alike: at 16 you find yourself by kit colour, not by shape. Real faces are also the hardest thing to get right, and a small error looks odd." },
@@ -16,7 +16,7 @@ export const WAYS = [
     good: "The clearest at 16: solid blocks of colour and bright eyes, even over lava. The cheapest to build, because metal parts don’t bend.",
     bad: "The least warm of the three, and six heads shared by 16 players means the shape alone won’t find you." },
 ];
-export const PICK = { head: "My pick: Heavyweights", why: "" };
+export const PICK = { head: "My pick: Heavyweights", why: "They’re the funniest and the easiest to follow. You remember being the rhino, and you shout for the rhino. The fall and the hit already get a laugh as still pictures. The cost is the fur, which has to be simplified for a TV. If you want the quickest and clearest to build, Bruisers are a close second. Contenders suit Sports best, but 16 of them look most like each other." };
 export const NOTES = [
   "<b>All three use the same skeleton and moves.</b> The run, hit, fall and win are the same action each time, so you’re comparing the characters and nothing else.",
   "<b>Everything is modelled in Blender.</b> No picture was generated.",

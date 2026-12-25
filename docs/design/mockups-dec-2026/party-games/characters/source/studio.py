@@ -37,7 +37,7 @@ def go(kind, what):
         put([P(i, (k - 2.5) * (1.42 if kind == "people" else 1.62), ps[k], es[k], (.30, .15, 0, 0, -.15, -.30)[k], .25 * (k % 2)) for k, i in enumerate(ids)]); room(12, 900); camera((0, -15, 2.4), (0, 0, 1.13), 34 if kind == "people" else 38.5, 1920, 640 if kind == "people" else 600); bk.render(f"{kind}/lineup", 48)
     if what == "poses": put([P("sam", -2.75, "run", "fierce", .95), P("sam", -.80, "hit", "shock", -.40, 0, .05), P("sam", 1.05, "fly", "scream", -.75, 0, .35), P("sam", 2.75, "win", "happy", -.1, 0, .12)]); room(12, 900); camera((0, -15, 2.0), (0, 0, 1.27 if kind == "beasts" else 1.17), 30.5 if kind == "beasts" else 28.2, 1920, 720); bk.render(f"{kind}/poses", 48)
     if what == "wear":
-        W = [dict(art=None, frame="plain", c2="#F4F7FF"), dict(art="lava", frame="bronze", c2="#FF8A3D"), dict(art="galaxy", frame="diamond", c2="#4A3AA8"), dict(art="neon-pulse", frame="neon-circuit", c2="#FF5AA8")]; H_ = [None, "cap", "topper", "beanie"]
+        W = [dict(art=None, frame="plain", c2="#F4F7FF"), dict(art="lava" if kind != "beasts" else "static", frame="bronze", c2="#FF8A3D"), dict(art="galaxy", frame="diamond", c2="#4A3AA8"), dict(art="neon-pulse", frame="neon-circuit", c2="#FF5AA8")]; H_ = [None, "cap", "topper", "beanie"]
         L = [P("sam", -2.95, "stand", "calm", -.30, wear=W[0]), P("sam", -1.45, "ready", "grin", -.10, wear=W[1]), P("sam", .05, "stand", "smug", -.30, wear=W[2]), P("sam", 2.80, "run", "happy", .95, wear=W[3])]
         if kind == "people":
             for a, h in zip(L, H_):
