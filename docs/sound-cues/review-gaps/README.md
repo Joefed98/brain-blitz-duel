@@ -13,7 +13,7 @@ wave at a time with a stop for his picks after each. Nothing is wired and no slo
 
 ## Credits
 
-By listed prices. The account meter agrees: it moved from 3,173 to 3,755 over the same work.
+By listed prices. The account meter agrees: it moved from 3,173 to 4,048 over the same work.
 
 | Made | Takes | Credits |
 |---|---|---|
@@ -24,7 +24,10 @@ By listed prices. The account meter agrees: it moved from 3,173 to 3,755 over th
 | Wave 3 | 39 | 82 |
 | Wave 4 | 135 | 151.5 |
 | Promotion, tier by tier | 24 | 86.5 |
-| **So far, of the 2,500 allowed** | **408** | **572** |
+| Promotion again: four tiers from Joe's notes | 24 | 102 |
+| Wave 4 again: eight sounds from Joe's notes | 27 | 32 |
+| Wave 5 | 135 | 169 |
+| **So far, of the 2,500 allowed** | **594** | **875** |
 
 ElevenLabs' own estimate before a run reads three times too high.
 
@@ -70,6 +73,14 @@ asked for each to be a step grander than the one below, with the top tier the bi
 - **Wiring:** the app has one slot, `rated.promote`. Six need new slots and a little code. The new emblem lands 1.33 s into a 3.6 s moment, so the
   longest ones ring on past its end. If all six are picked they replace Joe's wave 3 pick for `rated.promote`.
 
+Picked on 25 December: Charge and Surge settled, the other four sent back for more electricity.
+
+- **Again (`wave3c`):** Volt, Storm, Lightning and Top 500. The first wordings of the last three were all crackle and no music, so they were
+  reworded; Lightning took two goes to come out bigger than Storm.
+- **The climb, by measured energy:** Charge 2, any Volt, Surge 1, any Storm, Lightning 1 or 2, Top 500 1 or 3 rises at every step. Lightning take 3
+  measures smaller than Storm, and Top 500 take 2 about level with Lightning take 2.
+- **Top 500 is 1.5 LU louder than the house level,** so it lands above Lightning (`LOUDER` in `process.py`).
+
 ## Wave 4: the five Joulz games
 
 38 sounds with three takes each: The Storm 9, Charge & Bank 7, Circuit Duel 6, The Divide 9, The Reactor 7. They are measured, not listened to.
@@ -81,3 +92,20 @@ asked for each to be a step grander than the one below, with the top tier the bi
   A few others run 20 to 100 ms over. The slot lengths are set when they are wired.
 - **Marked on the page:** 22 of the 114 takes measure quiet, off key or cut off. Every sound has at least one take without a mark.
 - **"Cut off"** no longer counts a sound that stops crisply with silence after it. Wave 4 is measured this way; earlier waves are as they were.
+
+Picked on 25 December: 30 of the 38 settled, eight sent back, nearly all for more electricity (`picks.md`).
+
+- **Again (`wave4b`):** the Storm's bolt and lanes, Charge & Bank's bank and warning light, Circuit Duel's fresh tile, and The Divide's claim, cut
+  and target. The bolt was reworded once more because its first takes were all bass.
+- **Crackle:** a sound made of electric crackle has no clear note, so "off key" says nothing about it. From here the csv calls it `crackle`, and the
+  page does not mark it. `process.py` measures this as the share of the sound that stands clear of the noise around it.
+
+## Wave 5: five more games
+
+37 sounds with three takes each: Outpost 12, Swerve 7, Vertigo 7, Puck Rush 6, Landing Lights 5. They are measured, not listened to.
+
+- **Two loops,** two seconds each: Puck Rush's glide and Vertigo's Dart flying. The page plays them round and round.
+- **Reworded:** eight sounds whose first takes all or nearly all measured badly (Puck Rush's glide, goal and beating the read; Vertigo's cell, fall and hop; Outpost's
+  mortar; Landing Lights' planes touching).
+- **Marked on the page:** 16 of the 111 takes measure low, off key, cut off, quiet or very short. Every sound has at least one take without a mark.
+- **Longer than the slot says:** Vertigo's hop, Charge & Bank's warning light and Circuit Duel's fresh tile were allowed up to 450 ms.

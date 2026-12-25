@@ -18,6 +18,19 @@ REVIEW = os.path.join(HERE, "..", "..", "docs", "sound-cues", "review-gaps")
 FIELDS = ["file", "slot", "take", "ms", "lufs", "target_lufs", "true_peak", "end_db", "low", "in_c", "moved", "faults", "generation", "credits", "prompt"]
 
 KEEP = 3
+LOUDER = {"rated.promote.top500": 1.5}  # LU over the house level: the biggest moment in the app has to land above the tier below it
+
+
+def notes(power, f):
+    """How much of 200 Hz to 4 kHz is notes, not crackle: what stands well clear of the semitones around it, by semitone."""
+    import numpy as np
+    band = (f > 200) & (f < 4000)
+    n = np.round(69 + 12 * np.log2(f[band] / 440)).astype(int)
+    n -= n.min()
+    power, wide = np.bincount(n, power[band]), np.bincount(n)
+    level = power / wide
+    around = np.array([np.median(level[max(0, i - 6):i + 7]) for i in range(len(level))])
+    return np.where(level > 4 * around, power - around * wide, 0).sum() / power.sum()
 
 
 def house():
@@ -79,7 +92,9 @@ def take(job):
     note = np.round(69 + 12 * np.log2(f[band] / 440)).astype(int) % 12
     fit = lambda k: power[band][np.isin((note + k) % 12, [0, 2, 4, 5, 7, 9, 11])].sum() / power[band].sum()
     in_c, moved = fit(0), 0
-    if reward and in_c < 0.9:  # moved to C major, where the app's other rewards sit, by the least that does it
+    # Crackle spreads over every note, so it reads as "off key" when there is no key to be off. Only a sound with notes in it is judged or moved.
+    tuned = notes(np.abs(np.fft.rfft(x, max(len(x), SR))) ** 2, np.fft.rfftfreq(max(len(x), SR), 1 / SR)) >= 0.25
+    if reward and tuned and in_c < 0.9:  # moved to C major, where the app's other rewards sit, by the least that does it
         moved = max((0, -1, 1, -2, 2), key=lambda k: fit(k) - 0.05 * abs(k))
         in_c = fit(moved)
         x = B2.shift(x, moved)
@@ -89,13 +104,16 @@ def take(job):
     ms = len(x) / SR * 1000
     if len(x) < 0.25 * SR:  # libmp3lame breaks on very short clicks
         x = np.concatenate([x, np.zeros(int(0.25 * SR) - len(x))])
+    usual = P.target_lufs
+    P.target_lufs = lambda *a, **k: usual(*a, **k) + LOUDER.get(slot, 0)
     P.level(x, path, False, max_short=3)
     lufs, tp = B2.fix.ebur(B2.fix.load(path)[0], SR)
     target = P.target_lufs(len(x) / SR, False)
+    P.target_lufs = usual
     faults = [n for n, bad in (("quiet", target - lufs > 3.5), ("blip", ms < 0.3 * asked * 1000 and asked > 0.5), ("chopped", end_db > -8 and not finished and slot not in ENDS_LOUD),
-                               ("boomy", low > 0.7), ("off key", reward and in_c < 0.8)) if bad]
+                               ("boomy", low > 0.7), ("off key", reward and tuned and in_c < 0.8), ("crackle", reward and not tuned)) if bad]
     return {"slot": slot, "ms": round(ms), "lufs": round(float(lufs), 1), "target_lufs": round(float(target), 1), "true_peak": round(float(tp), 1),
-            "end_db": round(float(end_db), 1), "low": round(float(low), 2), "in_c": round(float(in_c), 2) if reward else "", "moved": moved,
+            "end_db": round(float(end_db), 1), "low": round(float(low), 2), "in_c": round(float(in_c), 2) if reward and tuned else "", "moved": moved,
             "faults": " ".join(faults), "generation": gen["id"], "credits": round(gen["credits"], 2), "prompt": gen["prompt"]}
 
 

@@ -11,11 +11,12 @@ from waves import EARLIER, LOOPS, WAVES  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..")
 REVIEW = os.path.join(ROOT, "docs", "sound-cues", "review-gaps")
-FAULTS = {"quiet": "quiet", "blip": "very short", "chopped": "cut off at the end", "boomy": "low, so it may be weak on a phone speaker", "off key": "out of key"}
-INTRO = ("<b>Promotion, tier by tier:</b> one sound for each tier you climb into, each meant to be bigger than the last. Play them in order to hear the climb. "
-         "<b>Wave 4: the five Joulz games.</b> The Storm, Charge &amp; Bank, Circuit Duel, The Divide and The Reactor. "
-         "Use Show to do one game at a time. Circuit Duel's Overdrive plays round and round until you tap it again.")
-SHOW = ["3b", "4"]  # waves 1 to 3 are picked (docs/sound-cues/review-gaps/picks.md)
+FAULTS = {"quiet": "quiet", "blip": "very short", "chopped": "cut off at the end", "boomy": "low, so it may be weak on a phone speaker", "off key": "out of key"}  # "crackle" in the csv is no fault: those sounds are meant to be electric
+INTRO = ("<b>Promotion, from your notes:</b> Volt, Storm, Lightning and Top 500 again, more electric and still climbing. "
+         "<b>Wave 4 again, from your notes:</b> eight sounds, with more zap and power. "
+         "<b>Wave 5:</b> Swerve, Puck Rush, Vertigo, Outpost and Landing Lights. "
+         "Use Show to do one game at a time. Puck Rush's glide and Vertigo's Dart flying play round and round until you tap them again.")
+SHOW = ["3c", "4b", "5"]  # earlier waves are picked (docs/sound-cues/review-gaps/picks.md)
 
 
 def group(wave, name):
@@ -25,6 +26,10 @@ def group(wave, name):
         return "Trio, made new"
     if wave == "3b":
         return "Promotion, tier by tier"
+    if wave == "3c":
+        return "Promotion, from your notes"
+    if wave == "4b":
+        return "Wave 4 again, from your notes"
     if wave == "3":
         return "Wave 3: the player card" if name.startswith("Player card") else "Wave 3: ranked matches"
     return f"Wave {wave}: {name.split(':')[0]}"
@@ -36,7 +41,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joulz sound gaps</title>
-<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing a promotion sound for each of the six ranked tiers, and wave 4, the five Joulz games: The Storm, Charge &amp; Bank, Circuit Duel, The Divide and The Reactor. Dark, one column, made for a phone. Also: sound picker, audio takes.">
+<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing four promotion sounds and eight Joulz game sounds made again from notes, and wave 5: Swerve, Puck Rush, Vertigo, Outpost and Landing Lights. Dark, one column, made for a phone. Also: sound picker, audio takes.">
 <style>
 :root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
 * { box-sizing: border-box; }

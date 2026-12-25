@@ -130,3 +130,61 @@ Files are `wave3/<slot>.take<n>.mp3`.
 | `rated.match.draw` | take 3 | |
 | `card.open` | take 3 | |
 | `card.close` | take 3 | |
+
+## Promotion, tier by tier (picked 25 Dec 2026)
+
+Files are `wave3b/<slot>.take<n>.mp3`. The ones sent back are made again as wave 3c.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `rated.promote.charge` | take 2 |  |
+| `rated.promote.volt` | neither, made again | This should be more electric sounding. |
+| `rated.promote.surge` | take 1 |  |
+| `rated.promote.storm` | neither, made again | This should be more electric sounding, more like a storm |
+| `rated.promote.lightning` | neither, made again | This should be more lightning sounding, exciting, electric |
+| `rated.promote.top500` | neither, made again | Nice idea, add electricity, crackles, revving - this is one of the highest achievements, it should hit hard. |
+
+## Wave 4 (picked 25 Dec 2026)
+
+Files are `wave4/<slot>.take<n>.mp3`. The ones sent back are made again as wave 4b.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `storm.warn` | take 2 |  |
+| `storm.bolt` | neither, made again | Doesnt sound like a bolt landing. |
+| `storm.lanes` | neither, made again | Should be more emphatic, powerful, hearing the bolts landing. |
+| `storm.closingRing` | take 1 |  |
+| `storm.sweep` | take 1 |  |
+| `storm.close` | take 2 |  |
+| `storm.hit` | take 1 |  |
+| `storm.cell` | take 2 |  |
+| `storm.rise` | take 1 |  |
+| `chargebank.charge` | take 1 |  |
+| `chargebank.bank` | neither, made again | Should be more electrical, exciting, powerful |
+| `chargebank.clutch` | take 3 | Take 3 is the sort of sound I would want. |
+| `chargebank.light` | neither, made again | Should be more a electrical warning sound |
+| `chargebank.fizzle` | take 2 |  |
+| `chargebank.surge` | take 2 |  |
+| `chargebank.wipe` | take 1 |  |
+| `circuit.turn` | take 1 |  |
+| `circuit.refused` | take 3 |  |
+| `circuit.fresh` | neither, made again | Should be more electrical. |
+| `circuit.overdrive` | take 1 |  |
+| `circuit.burn` | take 2 |  |
+| `circuit.launch` | take 2 |  |
+| `divide.turn` | take 1 |  |
+| `divide.leave` | take 1 |  |
+| `divide.claim` | neither, made again | Right idea, but should be more electrical and zap sounding. |
+| `divide.chain` | take 2 | Pick 2 is the sort of electrical sound I would want |
+| `divide.beacon` | take 3 |  |
+| `divide.close` | take 1 |  |
+| `divide.cut` | neither, made again | This should sound more like losing a life, whilst remaining electrical and in line with the game look |
+| `divide.target` | neither, made again | Make it more electrical sounding |
+| `divide.patrol` | take 3 |  |
+| `reactor.alarm` | take 1 |  |
+| `reactor.step` | take 1 |  |
+| `reactor.slip` | take 2 |  |
+| `reactor.cleared` | take 1 |  |
+| `reactor.missed` | take 2 |  |
+| `reactor.trip` | take 1 |  |
+| `reactor.restart` | take 2 |  |
