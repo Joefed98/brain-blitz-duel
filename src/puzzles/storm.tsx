@@ -22,6 +22,7 @@ import { StormBox } from "@/components/joulz/StormBox";
 import { stormBoxLine } from "@/components/joulz/lines";
 import { StormFoot } from "@/components/joulz/StormFoot";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { columnOver, scrollerOf } from "@/components/duel/fitPicture";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { stormSounds } from "@/lib/fx/gameSounds";
 import { encodeStormRun, stormDealOf, stormRunSummary, STORM_TIME_MS, type StormResult } from "@/lib/duel/storm";
@@ -189,15 +190,6 @@ function StormLegend({ name, label, children }: { name: string; label: string; c
   );
 }
 
-/** The nearest ancestor that scrolls (the reveal's body column), else the page. */
-function scrollerOf(node: HTMLElement | null): HTMLElement | null {
-  for (let el = node?.parentElement ?? null; el; el = el.parentElement) {
-    const o = getComputedStyle(el).overflowY;
-    if (o === "auto" || o === "scroll") return el;
-  }
-  return (document.scrollingElement as HTMLElement | null) ?? null;
-}
-
 /** The picture's smallest height (CSS px): below this it would stop reading, so the reveal scrolls instead. */
 const PICTURE_MIN_H = 150;
 
@@ -231,7 +223,7 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     if (!box) return;
     const scroller = scrollerOf(card.current);
     if (!scroller) return;
-    const over = scroller.scrollHeight - scroller.clientHeight;
+    const over = columnOver(picture.current);
     if (over > 0 && box.h > PICTURE_MIN_H) {
       const h = Math.max(PICTURE_MIN_H, box.h - over - 1);
       setBox({ ...box, h, w: Math.round((h * STORM_WORLD_W) / STORM_ARENA_H) });
@@ -281,6 +273,7 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   return (
     <div
       ref={card}
+      data-fits-itself=""
       data-storm-run-picture=""
       className="flex w-full shrink-0 flex-col rounded-2xl p-2.5 ring-1 ring-primary/20"
       style={{ background: "color-mix(in srgb, var(--jz-bg) 72%, transparent)" }}
