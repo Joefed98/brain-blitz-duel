@@ -98,7 +98,7 @@ export const SHARDS: Record<string, string[]> = {
   // Solitaire a quarter, 11 games, reached it again): its games' layout passes in fifths (@1/8, @2/8 here, @3/8 on
   // play10, @4/8 on play19, @5/8 on play20; ~8 games each), and its three Meteor bottom-edge passes (full, reduced
   // motion, reduced effects; ~1.5-2 min each with a dev server) one each on play7-play9 (@6/8-@8/8).
-  play1: ["arcade-play-check.ts@1/5", "arcade-device-bottom-check.ts@1/8", "bottom-clearance-check.ts@9/12"],
+  play1: ["arcade-play-check.ts@1/5", "arcade-device-bottom-check.ts@1/8"],
   play2: ["arcade-play-check.ts@2/5", "arcade-device-bottom-check.ts@2/8"],
   // beat-hold-browser-check (real practice and room screens in Chromium, ~50 s) and
   // onboarding-check (16 Oct 2026: the first-time intro on home, ~60 s with its dev server) ride here.
@@ -110,7 +110,7 @@ export const SHARDS: Record<string, string[]> = {
     "first-paint-check.ts@2/2",
   ],
   // safe-area-screens-check (non-game screens, notch and home bar emulated, and the room play header's 36 cases, ~3–4 min) rides here.
-  play4: ["arcade-play-check.ts@4/5", "safe-area-screens-check.tsx", "bottom-clearance-check.ts@10/12"],
+  play4: ["arcade-play-check.ts@4/5", "safe-area-screens-check.tsx"],
   // play5 also plays stored rounds through the replay player (replay-play-check, ~2 min with its dev server)
   // and the low-end check (arcade-lowend-check, 16 Oct 2026: five heavy games at 4× CPU slowdown, ~4 min).
   play5: ["arcade-play-check.ts@5/5", "replay-play-check.ts", "arcade-lowend-check.ts"],
@@ -118,36 +118,36 @@ export const SHARDS: Record<string, string[]> = {
   // 375x667 / 390x844, with and without an 80px toolbar; since 15 Oct 2026 also arcade play
   // columns 8px up with a home bar emulated, and every puzzle's intro, stage and timed-out
   // reveal drawn with a notch and home bar for colour seams, which roughly doubled it): one
-  // twelfth per job (~9-10 games, ~3.5 min a part with its dev server; on play1, 4 and 6 to 13). In eighths until
-  // 25 Dec 2026, when each part took 316-364 s against the 300 s limit per check. It was in thirds before.
+  // eighth per job (~9-10 games; ~4.2 min a part locally on 4 cores with its dev server,
+  // aiming at ~5 min on a 2-core runner plus setup). It was in thirds (~25 games) before.
   // touch-highlight-check (18 Oct 2026: no tap highlight, touch focus ring or selection on game and room screens,
   // ~1 min with its dev server) rides beside screen-bottom-check, through the same harness.
   // desktop-no-cut-check (24 Dec 2026: no text cut with "…" on a computer, ~1.5 min a half with its dev server) in halves.
-  play6: ["bottom-clearance-check.ts@1/12", "screen-bottom-check.tsx", "touch-highlight-check.tsx", "desktop-no-cut-check.ts@1/2", "desktop-no-cut-check.ts@2/2", "bottom-clearance-check.ts@11/12"],
+  play6: ["bottom-clearance-check.ts@1/8", "screen-bottom-check.tsx", "touch-highlight-check.tsx", "desktop-no-cut-check.ts@1/2", "desktop-no-cut-check.ts@2/2"],
   // arcade-room-practice-check's other two thirds (25 Oct 2026, see play15) ride on the two lightest of these jobs.
-  play7: ["bottom-clearance-check.ts@2/12", "arcade-device-bottom-check.ts@6/8", "arcade-room-practice-check.ts@2/3", "countdown-frames-check.ts@1/12"],
-  play8: ["bottom-clearance-check.ts@3/12", "arcade-device-bottom-check.ts@7/8", "arcade-room-practice-check.ts@3/3", "countdown-frames-check.ts@2/12", "bottom-clearance-check.ts@12/12"],
+  play7: ["bottom-clearance-check.ts@2/8", "arcade-device-bottom-check.ts@6/8", "arcade-room-practice-check.ts@2/3", "countdown-frames-check.ts@1/12"],
+  play8: ["bottom-clearance-check.ts@3/8", "arcade-device-bottom-check.ts@7/8", "arcade-room-practice-check.ts@3/3", "countdown-frames-check.ts@2/12"],
   // standard-live-check (29 Oct 2026: a production build of the app, then real practice rounds of nine standard puzzles
   // in Chromium, ~4 min) needs Chromium, so it rides on one of the lightest play jobs. In thirds since 25 Dec 2026: ~7.5 min
   // whole now, past the 300 s limit per check.
-  play9: ["bottom-clearance-check.ts@4/12", "arcade-device-bottom-check.ts@8/8", "standard-live-check.ts@1/3", "standard-live-check.ts@2/3", "standard-live-check.ts@3/3", "countdown-frames-check.ts@3/12"],
+  play9: ["bottom-clearance-check.ts@4/8", "arcade-device-bottom-check.ts@8/8", "standard-live-check.ts@1/3", "standard-live-check.ts@2/3", "standard-live-check.ts@3/3", "countdown-frames-check.ts@3/12"],
   // countdown-frames-check (24 Dec 2026: every frame up to GO, every way into a countdown and every live game at 375x667 and 390x844, ~2 min
   // a part with its dev server) is in twelfths on play7 to 14, 17, 18, 19 and 24.
   // countdown-preview-check (24 Dec 2026: the board behind the 3-2-1 on every live game, ~2.5 min a half with its dev server).
-  play10: ["bottom-clearance-check.ts@5/12", "arcade-device-bottom-check.ts@3/8", "countdown-preview-check.ts@1/2", "countdown-frames-check.ts@4/12"],
+  play10: ["bottom-clearance-check.ts@5/8", "arcade-device-bottom-check.ts@3/8", "countdown-preview-check.ts@1/2", "countdown-frames-check.ts@4/12"],
   // arcade-fill-check (17 Oct 2026, the screen fill-ins: every active arcade game at 390x844 and as an iPhone 11
   // home-screen app, ~15-20 s a game with one page load each) in sixths (25 Dec 2026; in thirds a part passed 300 s), two alongside the lighter bottom-clearance parts.
   // beta-extras-check (22 Oct 2026: the beta terms, the Add to Home Screen hint, Send feedback and crash reporting
   // through the screen harness, ~2 min with its dev server) needs Chromium, so it rides on the lightest play job.
-  play11: ["bottom-clearance-check.ts@6/12", "arcade-fill-check.ts@1/6", "arcade-fill-check.ts@4/6", "beta-extras-check.ts", "countdown-frames-check.ts@5/12"],
+  play11: ["bottom-clearance-check.ts@6/8", "arcade-fill-check.ts@1/6", "arcade-fill-check.ts@4/6", "beta-extras-check.ts", "countdown-frames-check.ts@5/12"],
   // chat-notice-check (22 Oct 2026: its browser pass draws the chat toast on six room screens at three sizes, ~1 min
   // with its dev server) needs Chromium, so it rides on a play job.
-  play12: ["bottom-clearance-check.ts@7/12", "arcade-fill-check.ts@2/6", "arcade-fill-check.ts@5/6", "chat-notice-check.tsx", "countdown-frames-check.ts@6/12"],
+  play12: ["bottom-clearance-check.ts@7/8", "arcade-fill-check.ts@2/6", "arcade-fill-check.ts@5/6", "chat-notice-check.tsx", "countdown-frames-check.ts@6/12"],
   // play-tab-shift-check (22 Oct 2026: the Play tab's layout from the first frame, five visits with a slow
   // server, ~1 min with its dev server) needs Chromium.
   // celebrations-check (23 Oct 2026, Prompt P: the celebrations' rules and components in happy-dom, then its browser
   // pass on ten harness screens as an iPhone 11 home-screen app, ~2 min with its dev server) needs Chromium too.
-  play13: ["bottom-clearance-check.ts@8/12", "arcade-fill-check.ts@3/6", "arcade-fill-check.ts@6/6", "play-tab-shift-check.ts", "celebrations-check.tsx", "countdown-frames-check.ts@7/12"],
+  play13: ["bottom-clearance-check.ts@8/8", "arcade-fill-check.ts@3/6", "arcade-fill-check.ts@6/6", "play-tab-shift-check.ts", "celebrations-check.tsx", "countdown-frames-check.ts@7/12"],
   // room-extras-check (17 Oct 2026: the room's "finished" pings and the reveal's snake chart, ~3 min with its dev
   // server) on its own job: beside a bottom-clearance part and an arcade-fill third it would pass 10 minutes.
   // desktop-geometry-check (17 Oct 2026: PC and laptop browsers at four sizes and while resizing, in thirds since 25 Dec 2026: ~6 min whole with its
