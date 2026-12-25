@@ -7,6 +7,7 @@ import "./racingPush.css";
 
 import { useGameLookRef } from "@/lib/skins/equipped";
 import { lookKey } from "@/lib/arcade/skins/look";
+import { playCornerOf } from "@/lib/deskFrame/playCorner";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   racingCheckpoint,
@@ -101,17 +102,18 @@ function PushButton({ look, onPush }: { look: PushLook; onPush: () => void }) {
   const ref = useRef<HTMLButtonElement | null>(null);
   // The overlay lies in the world's box; the signed place is measured from the play area's own corner.
   useLayoutEffect(() => {
-    const node = ref.current, box = node?.offsetParent, area = node?.closest<HTMLElement>("[data-arcade-play]");
-    if (!node || !box || !area) return;
+    const node = ref.current, box = node?.offsetParent as HTMLElement | null | undefined;
+    const corner = node && box ? playCornerOf(node, box) : null;
+    if (!node || !box || !corner) return;
     const place = () => {
-      const b = box.getBoundingClientRect(), a = area.getBoundingClientRect();
-      node.style.right = `${Math.round(16 - (a.right - b.right))}px`;
-      node.style.bottom = `${Math.round(21 - (a.bottom - b.bottom))}px`;
+      const past = corner.measure();
+      node.style.right = `${Math.round(16 - past.right)}px`;
+      node.style.bottom = `${Math.round(21 - past.bottom)}px`;
     };
     place();
     const seen = new ResizeObserver(place);
     seen.observe(box);
-    seen.observe(area);
+    seen.observe(corner.area);
     return () => seen.disconnect();
   }, []);
   return (
