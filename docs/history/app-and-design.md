@@ -763,6 +763,8 @@
   photograph replaces them. Art only.
   **Second pass (25 Dec 2026, Joe):** all 108 photographed again as posters, each staged so the whole idea of the game stands
   above the name (`tileStage.ts`, `photoSpecs.ts`), Sports C's four games included, and sharp at the source; how and why in the README.
+  **Two tile sizes (25 Dec 2026, Joe):** a 416 px tile beside the 208 px one, for sharp screens with a signal
+  (`public/tiles-416`, GameIcon `tileSizes`). The offline download still holds only the 208 px ones, so it did not grow.
 - **The framed desktop game screen (24 Dec 2026, branch `claude/desktop-frame-build-dec24`)**: on a computer, during a live round, the
   game's own world fills the window, a frame holds the board at 96 % of the height and two framed boards carry the figures and the
   standings (one board in a squarer window), to Joe's signed pictures (PR 916, `docs/design/mockups-dec-2026/desktop/`, rounds 2 and 3).

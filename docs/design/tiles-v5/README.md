@@ -30,7 +30,12 @@ staged. It is still the real game, its own renderer and its own pieces; nothing 
 **Sharp at the source.** Tiles were soft for four reasons, each fixed where it began: a small square was enlarged (the screen
 is now drawn at whatever ratio makes the cut at least 1040 px); the 3D games were photographed in their light tier (now the
 full one, antialiased and shadowed); the browser's own reduction to 208 px blurred (now drawn at ten times and averaged, with a light
-sharpen: `reduced` in `tile-scenes.ts`); and the tile file is 208 px wide, which a phone at three times density enlarges by half.
+sharpen: `reduced` in `tile-scenes.ts`); and the tile file was 208 px wide, which a phone at three times density enlarged by half.
+
+**Two sizes (25 Dec 2026, Joe).** `tile-scenes.ts` writes each active game's tile twice from the one photograph:
+`public/tiles` (208 px, at most 16 KB) and `public/tiles-416` (416 px, at most 40 KB). GameIcon offers both (`tileSizes`,
+a srcset) and the browser takes the larger where the screen is sharp enough. Only the 208 px one is in the offline download;
+with no signal, or one slower than 2.5 s, the service worker gives it in the larger one's place (`largeTile`).
 The last needs a bigger file, which `tile-scenes-check` does not allow.
 
 To remake one: `bun scripts/shots/tile-photos.ts <type>`, look at `photos/<type>.webp`, then
