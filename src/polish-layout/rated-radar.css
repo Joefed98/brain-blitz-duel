@@ -1,7 +1,7 @@
 /*
  * Finding a ranked match (Joe's pick B, 25 Dec 2026; components/rated/SearchRadar.tsx): the radar is the page, over the
  * match found page (.rt-vs, rooms-lobby.css) with your card in its place. The found moment's pieces read the variables
- * the radar's own clock sets, so nothing here keeps time. Always the dark set (data-skin-off): the glass is dark.
+ * the radar's own clock sets, so nothing here keeps time. Always the dark set (.game-screen): the glass is dark.
  */
 .rt-radar {
   --away: 1;
@@ -52,7 +52,7 @@
 .rt-radar-shade {
   inset: auto 0 0;
   height: 34%;
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--jz-lit-2) 50%, transparent) 40%, color-mix(in srgb, var(--jz-lit-2) 66%, transparent));
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--jz-radar-shade) 50%, transparent) 40%, color-mix(in srgb, var(--jz-radar-shade) 66%, transparent));
   opacity: var(--away);
 }
 .rt-radar-dark {

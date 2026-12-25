@@ -2,9 +2,10 @@
  * Review frames of the Daily card and the radar search, as scripts/screens/daily-card-search.ts draws them.
  *
  *   bun scripts/shots/daily-card-search-shots.ts [--out=<dir>] [--sizes=390x844,375x667] [--only=<text>] [--light]
+ *       [--streak=12] [--pictures]
  *
- * Writes <out>/<screen>-<size>.png and, for the share sheet, the shared picture itself (<out>/picture-<screen>.png) and
- * its text. Prints any text wider than its box and any "…".
+ * Writes <out>/<screen>-<size>.png and, for the share sheet, the shared picture itself (<out>/picture-<screen>.png);
+ * --pictures opens the share sheet of every finished day, for its picture. Prints any text wider than its box and any "…".
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,7 +14,7 @@ import { chromium } from "playwright";
 
 import { dailyFixture } from "../daily-fixture";
 import { startSafeAreaServer } from "../safe-area-server";
-import areaScreens from "../screens/daily-card-search";
+import areaScreens, { openShare } from "../screens/daily-card-search";
 import { streakRecord } from "../screens/daily-card-search-fixture";
 import { CHROMIUM_PATHS, openThemeScreen, type ThemeViewport } from "../theme-screens";
 
@@ -25,7 +26,11 @@ const sizes: ThemeViewport[] = (opt("sizes") ?? "390x844,375x667").split(",").ma
   return { name: s, w: Number(m[1]), h: Number(m[2]), scale: Number(m[1]) > 500 ? 1 : 2, ...(Number(m[1]) >= 1024 ? { desktop: true } : {}) };
 });
 const light = process.argv.includes("--light");
-const screens = areaScreens().filter((s) => (!only || s.name.includes(only)) && s.name.endsWith(", light") === light);
+const pictures = process.argv.includes("--pictures");
+const screens = areaScreens()
+  .filter((s) => (!only || s.name.includes(only)) && s.name.endsWith(", light") === light)
+  .filter((s) => !pictures || /^daily card: (perfect|middling|poor|long)/.test(s.name))
+  .map((s) => (pictures ? { ...s, name: `${s.name}, shared`, go: openShare } : s));
 mkdirSync(out, { recursive: true });
 // The signed sheets' streak.
 dailyFixture().record[1] = streakRecord(Number(opt("streak") ?? 12))[1];
@@ -44,7 +49,7 @@ const draw = async () => {
       tall: document.documentElement.scrollHeight,
     }));
     await page.screenshot({ path: join(out, `${file}-${viewport.name}.png`) });
-    if (screen.name.includes("share sheet")) {
+    if (screen.go === openShare) {
       const data = await page.evaluate(async () => {
         const img = document.querySelector<HTMLImageElement>("[data-share-preview] img, img[data-share-preview]");
         if (!img) return null;

@@ -13,9 +13,9 @@ export const JZ_TAPPABLE =
   'button, [role="button"], [role="tab"], [role="switch"], [role="radio"], [role="checkbox"], [role="option"], [role="menuitem"], a[href], summary';
 /** Game art: its own moments play their own haptics. */
 const GAME_ART = "[data-skin-off], [data-game-arena], [data-game-stage]";
-/** A game screen's chrome (its header, intro, reveal and sheets); the rest of a game screen is the game. */
+/** A game screen's chrome (its header, intro, reveal, sheets, the ranked search); the rest of a game screen is the game. */
 const GAME_CHROME =
-  '[data-game-frame-header], [data-intro-header], .round-instructions, [data-reveal-screen], [data-help-sheet], [data-settings-sheet], [data-room-chat-sheet], [data-sound-panel], [role="dialog"], [data-app-updating]';
+  '[data-game-frame-header], [data-intro-header], .round-instructions, [data-reveal-screen], [data-help-sheet], [data-settings-sheet], [data-room-chat-sheet], [data-sound-panel], [role="dialog"], [data-app-updating], [data-search-state]';
 
 /** The tappable chrome element a click landed on, or null (game art, disabled, or not tappable). */
 export function pressTarget(target: EventTarget | null): Element | null {

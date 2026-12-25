@@ -234,7 +234,7 @@ export function Searching({
   useEffect(() => holdDarkStatusBar(), []);
   const until = clockText(progress?.recordedAfterMs ?? RECORDED_AFTER_MS);
   return (
-    <div ref={root} className="rt-radar" data-skin-off="" data-rated-screen="searching" data-search-state={landing ? "found" : stoppedAt !== null ? "stopping" : "searching"}>
+    <div ref={root} className="rt-radar game-screen" data-rated-screen="searching" data-search-state={landing ? "found" : stoppedAt !== null ? "stopping" : "searching"}>
       <RadarLight me={me} them={them} />
       <canvas ref={canvas} className="rt-radar-canvas" aria-hidden="true" data-search-radar />
       <div className="rt-radar-shade" aria-hidden="true" />
@@ -297,7 +297,7 @@ export function SearchFailed({ me, message, onRetry, onHome }: { me: RatedPlayer
   useRadar(root, canvas, { from: 0, open: 0, landing: null, stoppedAt: null, off: true, still, distance: 0, colour: "" });
   useEffect(() => holdDarkStatusBar(), []);
   return (
-    <div ref={root} className="rt-radar" data-skin-off="" data-rated-screen="error" data-search-state="failed">
+    <div ref={root} className="rt-radar game-screen" data-rated-screen="error" data-search-state="failed">
       <RadarLight me={me} them={null} />
       <canvas ref={canvas} className="rt-radar-canvas" aria-hidden="true" data-search-radar />
       <div className="rt-radar-shade" aria-hidden="true" />

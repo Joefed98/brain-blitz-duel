@@ -67,6 +67,7 @@
   --jz-lit-glow: 34%; /* how much of a card's own colour lights its corner */
   /* The Daily's results card (Joe's pick A, 25 Dec 2026): a full row's 200 and the perfect total's gold from top to foot,
      and the place and streak chips. */
+  --jz-day-name: 72%; /* how much of its category's colour a row's name keeps */
   --jz-day-gold-1: #FFF0BE;
   --jz-day-gold-2: #F2C14E;
   --jz-day-gold-3: #D69A28;
@@ -89,6 +90,7 @@
   --jz-gold-ledge: #A8843E;
   /* Navy: the second control colour beside the champagne gold (the game overhauls, 15 Nov 2026). */
   --jz-navy: #142454;
+  --jz-radar-shade: #121B38; /* the ranked search's lower shade, the same in both themes */
   --jz-navy-edge: #2F4A94;
   /* The app icon (E, picked by Joe, 25 Dec 2026): the bolt's gold from tip to foot, and the navy its black runs down to
      (--jz-bg, -mid at 35 %, then -navy). The icon, the iPhone launch images and the opening's first moment only. */
@@ -509,6 +511,7 @@
   --jz-lit-edge: rgb(255 255 255 / 0.9);
   --jz-lit-drop: rgb(24 36 72 / 0.14);
   --jz-lit-glow: 16%;
+  --jz-day-name: 48%;
   --jz-day-gold-1: #94701F;
   --jz-day-gold-2: #7A5C1C;
   --jz-day-gold-3: #5E4512;

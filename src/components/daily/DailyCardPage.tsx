@@ -80,7 +80,8 @@ export function DailyCardPage<R extends { round: number; type: string; score: nu
     <div className="dc-page" data-async-results="" data-daily-card-page="">
       <div className="dc-screen">
         <CareerHead title={title} right={facts.day} onBack={facts.onBack} />
-        <p className="dc-total" data-daily-total={total} data-perfect={total >= DAILY_PERFECT ? "" : undefined}>
+        {/* data-theme-clip: painted through its background, as theme-check marks such text (judged in its own gold). */}
+        <p className="dc-total" data-daily-total={total} data-perfect={total >= DAILY_PERFECT ? "" : undefined} data-theme-clip={total >= DAILY_PERFECT ? "" : undefined}>
           <FxCountUp value={total} cue="moment.daily.results" format={grouped} />
         </p>
         <div className="dc-chips">
@@ -94,7 +95,7 @@ export function DailyCardPage<R extends { round: number; type: string; score: nu
           ) : null}
           {chip}
         </div>
-        <ol className="dc-rows" data-daily-grid={rows.length} data-open={open === null ? undefined : ""} aria-label="Games">
+        <ol className="dc-rows jz-card" data-daily-grid={rows.length} data-open={open === null ? undefined : ""} aria-label="Games">
           {rows.map((row, i) => (
             <Row key={row.round} row={row} index={i} open={open === row.round} onToggle={() => onToggle(row.round)} detail={detail} />
           ))}
