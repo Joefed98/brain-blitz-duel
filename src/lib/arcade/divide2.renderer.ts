@@ -161,7 +161,7 @@ function paintRailLight(c: Ctx, L: DivideLayout): void {
 /** The rail itself: one thin bright line round the field, its light falling away below its foot. */
 function paintRail(c: Ctx, L: DivideLayout, gold = false): void {
   const foot = footY(L);
-  c.fillStyle = linear(c, 0, foot, 0, L.h, [[0, "rgb(19,112,128)"], [0.3, "rgb(17,78,92)"], [0.65, "rgb(12,52,64)"], [1, FOOT_UNDER]]);
+  c.fillStyle = linear(c, 0, foot, 0, L.h, [[0, "rgb(19,112,128)"], [0.26, "rgb(16,68,82)"], [0.55, "rgb(10,44,56)"], [1, FOOT_UNDER]]);
   c.fillRect(0, foot, L.w, L.h - foot);
   rrect(c, 1.3, 1.3, L.w - 2.6, foot - 1.3, 5);
   c.lineJoin = "round";
