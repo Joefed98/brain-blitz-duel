@@ -1,5 +1,5 @@
 /** Built by scripts/shots/flat-cuts.ts downhill: the flat view's pictures of the 3D figures. [x, y, w, h, anchor x, anchor y, sheet px a metre]. */
-export const DOWNHILL_FLAT_URL = { skier: "/3d/downhill/flat-skier.webp?v=4c115dc7d8", land: "/3d/downhill/flat-land.webp?v=dee7caffc6", sky: "/3d/downhill/flat-sky.webp?v=814072a4cc" } as const;
+export const DOWNHILL_FLAT_URL = { skier: "/3d/downhill/flat-skier.webp?v=2715314870", land: "/3d/downhill/flat-land.webp?v=dee7caffc6", sky: "/3d/downhill/flat-sky.webp?v=814072a4cc" } as const;
 export const DOWNHILL_FLAT = {
   skier: {
     s00: [220, 0, 231, 224, 152.3, 153.1, 112.1],

@@ -46,13 +46,13 @@ class Tracks {
   /** `way`: his places, newest first, [x, s, how hard he was carving (0…1)]. */
   set(way: readonly (readonly [number, number, number])[], hill: DvHill): void {
     for (let i = 0; i < TRACK; i++) {
-      const a = way[Math.min(i, way.length - 1)] ?? [0, 0, 0], b = way[Math.min(i + 1, way.length - 1)] ?? a, f = i < way.length ? smooth(1, 0.55, i / TRACK) * smooth(0, 3, i) : 0;
+      const a = way[Math.min(i, way.length - 1)] ?? [0, 0, 0], b = way[Math.min(i + 1, way.length - 1)] ?? a, f = i < way.length ? smooth(1, 0.75, i / TRACK) * smooth(0, 3, i) : 0;
       [-1, 1].forEach((e, k) => {
-        const gap = lerp(0.16, 0.3, a[2]), slip = Math.abs(a[0] - b[0]) / Math.max(0.05, Math.abs(a[1] - b[1])), w = 0.045 + Math.min(0.07, slip * 0.09), x = a[0] + e * gap, s = a[1];
+        const gap = lerp(0.16, 0.3, a[2]), slip = Math.abs(a[0] - b[0]) / Math.max(0.05, Math.abs(a[1] - b[1])), w = 0.06 + Math.min(0.08, slip * 0.1), x = a[0] + e * gap, s = a[1];
         [[-w * 0.6, 1], [w * 0.6, 1], [w * 0.6, 0], [w * 1.2, 0]].forEach(([q, dark], j) => {
           const o = (i * 8 + k * 4 + j) * 3, u = (i * 8 + k * 4 + j) * 4;
           this.p.set([x + q!, hill.y(s) + 0.02, -s], o);
-          this.c.set(dark ? [0.3, 0.44, 0.7, 0.6 * f] : [1, 1, 1, 0.85 * f], u);
+          this.c.set(dark ? [0.27, 0.41, 0.68, 0.55 * f] : [1.2, 1.2, 1.2, 0.95 * f], u);
         });
       });
     }
