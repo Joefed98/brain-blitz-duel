@@ -748,8 +748,9 @@ function bastionFinishNow(state: ValleyState, memory: Seen): { outcome: RoundOut
     return null;
   }
   const end = roundEndNow("bastion");
-  if (!end) return { outcome: bastionOutcome(state), ms: now() - memory.end, still: reducedMotion() };
-  return { outcome: end.outcome, ms: now() - end.startedAt + (end.phase === "finish" ? 0 : finishLength(BASTION_FINISH_MS, end.outcome)), still: end.still };
+  if (!end) return { outcome: bastionOutcome(state), ms: reducedMotion() ? finishLength(BASTION_FINISH_MS, bastionOutcome(state)) : now() - memory.end, still: reducedMotion() };
+  const whole = finishLength(BASTION_FINISH_MS, end.outcome);
+  return { outcome: end.outcome, ms: end.still ? whole : now() - end.startedAt + (end.phase === "finish" ? 0 : whole), still: end.still };
 }
 
 const artGame = (level: BastionLadderLevel) => ({ ...bastionValleyGames[level], draw: drawValley });

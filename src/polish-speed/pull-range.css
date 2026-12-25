@@ -74,3 +74,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pull-kick, [data-open] .pull-barrels, .pull-chambers, .pull-gun .pull-load, .pull-chevrons[data-empty], .pull-box, .pull-box::before, .pull-box::after, .pull-box .pull-lamp { animation: none !important; }
 }
+/* The phone's Increase Contrast: the words read at 4.5:1 or better. */
+:root[data-contrast="more"] .pull-parts b {
+  background: radial-gradient(closest-side, transparent 80%, #ffa04a 81% 86%, transparent 87%), #b32f05; /* design-lint-ignore: game art */
+}

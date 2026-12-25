@@ -400,7 +400,7 @@ export const downhillPuzzleParts = {
       { action: "Pass between", detail: "each gate's inner poles. A missed gate adds two seconds; clip a pole or a flag panel and you slow down." },
       { action: "Swipe down", detail: "to push with your poles as the rings meet round your boots (only while your skis run straight)." },
       { action: "Hold still", detail: "to tuck: faster, but you turn wider. Lean gently and the tuck holds; lean hard and you stand up." },
-      { action: "Tilt:", detail: "tap TILT to steer by tilting the phone; your finger still pushes and tucks." },
+      { action: "Tilt:", detail: "tap the round phone icon, top right, to steer by tilting the phone; your finger still pushes and tucks." },
     ],
     score: "Finish for 150; short of it, up to 149 by how far down you got. Time: finish by par for all 50, 2 fewer for each second after it. Total 200.",
   } satisfies PuzzleInstructions,

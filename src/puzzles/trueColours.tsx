@@ -1211,9 +1211,10 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
         const ry = y + 3 + chh + (gh - chh - 3) / 2;
         const wrongPick = r?.wrong[0];
         const isz2 = Math.min(agreed && wrongPick !== undefined ? 17 : 22, gh - chh - 8);
-        // A word takes the room its letters need at 10 px (drawn narrow, so none runs over its neighbour); the objects beside it share the rest (trueColoursRev 2).
+        // A word takes the room its letters need at 10 px on the page (the narrowest panel draws the grid at 0.93), drawn narrow so
+        // none runs over its neighbour; the objects beside it share the rest (trueColoursRev 2).
         const word = agreed && k > 2 ? c.items.find((it) => it.word) : undefined;
-        const wide = word ? TC_OBJECTS[word.o]!.name.length * 7.9 : 0;
+        const wide = word ? TC_OBJECTS[word.o]!.name.length * 8 : 0;
         const slots = c.items.map((it) => (!wide ? cw / k : it.word ? wide : (cw - wide - 2) / (k - 1)));
         const mid = (j: number) => slots.slice(0, j).reduce((sum, s) => sum + s, wide ? 1 : 0) + slots[j]! / 2;
         const time = r?.reaction ?? null;
@@ -1221,11 +1222,11 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
           <g key={i} opacity={r ? 1 : 0.45}>
             <rect x={x + 5} y={y + 6} width={cw} height={chh} rx={7} fill="#000" opacity={0.4} filter={u("Soft")} />
             <rect x={x + 4} y={y + 3} width={cw} height={chh} rx={7} fill={u("Face")} stroke={lost ? BAD : slip ? "#ffb547" : f.kind === "none" ? AMBER : u("Gold")} strokeWidth={1.5} strokeDasharray={f.kind === "none" ? "4 3" : undefined} />
-            <text x={x + 10} y={y + 15} fontSize={10.6} fontWeight={800} fill="#a99cbf">
+            <text x={x + 10} y={y + 15} fontSize={11} fontWeight={800} fill="#a99cbf">
               {String(i + 1)}
             </text>
             {m > 1 ? (
-              <text x={x + cw - 1} y={y + 15} textAnchor="end" fontSize={10} fontWeight={900} fill={m === 3 ? GOLD_TEXT : AMBER}>
+              <text x={x + cw - 1} y={y + 15} textAnchor="end" fontSize={11} fontWeight={900} fill={m === 3 ? GOLD_TEXT : AMBER}>
                 {`×${m}`}
               </text>
             ) : null}

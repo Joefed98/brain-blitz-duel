@@ -9,6 +9,7 @@
  * and a slim gauge down the right edge shows the layers and where the digger is, never what lies in them. The cave is
  * drawn a little smaller to leave the gauge its own strip, so it covers no cell.
  */
+import { reducedMotion } from "./art.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { drawGoldrushDeep } from "./goldrushDeep.renderer";
 import { drawHudPill, HUD_PILL_GAP, HUD_PILL_H, hudPillWidth } from "./hudPill.renderer";
@@ -255,7 +256,7 @@ export function drawGoldrush2(ctx: CanvasRenderingContext2D, s: Goldrush2State, 
       if (cell !== GR2_ROCK && cell < GR2_GEM) continue;
       const l = moving.get(c);
       // Shaking: a pixel each way. Falling: the way down to the next cell (it is in this cell until it gets there).
-      const dx = l?.st === 1 ? (Math.floor(s.tick / 3) % 2 ? 1 : -1) : 0;
+      const dx = l?.st === 1 && !reducedMotion() ? (Math.floor(s.tick / 3) % 2 ? 1 : -1) : 0;
       const dy = l?.st === 2 ? Math.min(2, ((GR2_FALL_TICKS - l.t) * 2) / GR2_FALL_TICKS) : 0;
       object(ctx, px + dx, py + dy, cell);
     }

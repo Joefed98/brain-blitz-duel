@@ -184,7 +184,8 @@ check(/useHomeBed\(stage === "list", screenMusic\("music_practice"\)\)/.test(src
 check(/useHomeBed\(\);/.test(src("src/routes/profile.tsx")), "Profile holds the home bed");
 check(/useHomeBed\(\);/.test(src("src/routes/tournaments.tsx")), "Tournaments holds the home bed");
 const room = src("src/routes/duel.$code.tsx");
-check(/duel\?\.status === "waiting"\s*\? "lobby_loop"/.test(room), "the room lobby asks for lobby_loop");
+// Changed with Joe's approval, 25 Dec 2026: the signed room start (startUp) asks for the lobby's music on the same line.
+check(/duel\?\.status === "waiting"(?: \|\| \(startUp && serverNow\(\) < phaseStart! - 250\))?\s*\? "lobby_loop"/.test(room), "the room lobby asks for lobby_loop");
 check(/useHomeBed\(!duel\);/.test(room) && (room.match(/useHomeBed\(/g) ?? []).length === 1, "the room page holds the home bed only while it loads");
 check(!/useScreenMusic\("music_(home|practice)"/.test(src("src/routes/index.tsx") + src("src/routes/practice.tsx")), "no page starts and stops its own copy of the menu music");
 

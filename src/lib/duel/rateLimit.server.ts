@@ -72,6 +72,8 @@ export const PRACTICE_PROGRESS_LIMIT: RateLimit = { bucket: "practice-progress",
 export const BRAIN_PROFILE_LIMIT: RateLimit = { bucket: "brain-profile", max: 120, windowSeconds: 600 };
 /** Home's rival line (stage 10 PR 10.7): one read a Home visit; 120 per 10 minutes per user. */
 export const RIVAL_LINE_LIMIT: RateLimit = { bucket: "rival-line", max: 120, windowSeconds: 600 };
+/** The event feed (25 Dec 2026): one read as Home, Compete or its page opens; 120 per 10 minutes per user. */
+export const FEED_READ_LIMIT: RateLimit = { bucket: "event-feed", max: 120, windowSeconds: 600 };
 /** Reading ratings, placement and the tier ladder (wave 3, W3a), per player. */
 export const RATINGS_READ_LIMIT: RateLimit = { bucket: "ratings-read", max: 600, windowSeconds: 600 };
 

@@ -4,6 +4,7 @@ import { RUN_SUMMARY_TYPES } from "@/lib/duel/runSummary";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/design/components";
 import { usePerfectBurst } from "@/lib/fx/useSignature";
+import { prefersReducedMotion } from "@/lib/motion";
 import { queueVoice } from "@/lib/sound";
 
 import { ArcadeCelebration, CelebrationHeadline, type CelebrationKind } from "@/components/duel/ArcadeCelebration";
@@ -283,11 +284,11 @@ function FitLine({ text, className }: { text: string; className: string }) {
   );
 }
 
-/** Counts from 0 to `target` over ~1 s; the attribute always carries the stored value. */
+/** Counts from 0 to `target` over ~1 s (Reduce Motion: there from the first frame); the attribute always carries the stored value. */
 function useCountUp(target: number | null, ms = 1000): number {
   const [value, setValue] = useState(0);
   useEffect(() => {
-    if (target === null) return;
+    if (target === null || prefersReducedMotion()) return;
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -298,7 +299,7 @@ function useCountUp(target: number | null, ms = 1000): number {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [target, ms]);
-  return value;
+  return target !== null && prefersReducedMotion() ? target : value;
 }
 
 /** The final tick drawn once with the game's renderer, dimmed and blurred. */

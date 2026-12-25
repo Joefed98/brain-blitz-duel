@@ -1066,6 +1066,16 @@
   overflow: visible;
   filter: drop-shadow(0 1px 0.5px #fff);
 }
+/* Only drawn with the phone's Increase Contrast. Centred on the marks, pushed out to the tile's left edge. */
+.tr-letter {
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 50cqw + 8px);
+  bottom: calc(50% - 50cqh + 7px);
+  color: #2a1c08; /* design-lint-ignore: game art */
+  font-size: min(17px, 15cqh);
+  line-height: 1;
+}
 .tr-marks[data-n="1"] {
   --m: min(57px, 45cqh, 56cqw);
 }

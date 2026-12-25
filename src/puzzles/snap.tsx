@@ -562,7 +562,8 @@ function SnapReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
             testId="snap-rules"
             items={mistakesByRule(puzzle, perCard, wrongAt).map((m) => ({
               id: `rule-${m.rule}`,
-              label: `${SNAP_RULE_RAIL[m.rule].name}: ${m.missed} missed, ${m.wrong} wrong`,
+              label: SNAP_RULE_RAIL[m.rule].name,
+              detail: `${m.missed} missed, ${m.wrong} wrong`,
               value: m.missed + m.wrong,
               tone: m.missed + m.wrong > 0 ? ("warn" as const) : ("good" as const),
             }))}
