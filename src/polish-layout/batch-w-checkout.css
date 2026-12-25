@@ -62,6 +62,15 @@
 [data-checkout-reveal][data-short] .co-rv-head .nrv-view {
   width: 200px;
 }
+/* 44 px to press at either size, the switch as drawn. */
+[data-checkout-reveal] .co-rv-head .nrv-view > button {
+  position: relative;
+}
+[data-checkout-reveal] .co-rv-head .nrv-view > button::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
 [data-checkout-reveal][data-short] .co-rv-target {
   font-size: 30px;
 }

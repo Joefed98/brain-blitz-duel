@@ -9,6 +9,9 @@ import { useGridPointer } from "@/components/puzzles/GridDrag";
 import { NO_FLOW_SQUARES, flowLaneAt, type FlowSquares } from "@/lib/duel/flow";
 import type { FlowPair } from "@/lib/duel/types";
 import { squareBoard } from "@/lib/gameFrame/placement";
+import { useMoreContrast } from "@/lib/motion";
+import { ColourMark } from "@/components/puzzles/ColourMark";
+import { FLOW_SYMBOL_PATH } from "@/components/puzzles/pattern/flowArt";
 
 import { CHROMA_HEX, ChromaPaints, Marble, MarbleRing, chromaMix, tubePath, tubeStrokes } from "./chromaArt";
 import type { FinishClock } from "./lookKit";
@@ -125,6 +128,7 @@ export interface ChromaBoardProps {
 }
 
 export function ChromaBoard({ w, h, cols, rows, pairs, paths, joined, walls = [], squares = NO_FLOW_SQUARES, warn = null, marks = null, live = false, clock = null, onCell, onRelease }: ChromaBoardProps) {
+  const marked = useMoreContrast();
   const id = useId().replace(/[^A-Za-z0-9_-]/g, "");
   const pointer = useGridPointer({ cols, rows, onCell, onRelease });
   const cw = w / cols, ch = h / rows, small = Math.min(cw, ch);
@@ -204,6 +208,7 @@ export function ChromaBoard({ w, h, cols, rows, pairs, paths, joined, walls = []
               <g key={`${i}-${e}`} className="chroma-ball" data-flow-pair={i} data-warn={warn?.includes(i) ? "" : undefined} data-chroma-open={open ? "" : undefined} data-fx={clock ? "" : undefined} style={clock ? ({ "--fx-at": `${lit.size ? winAt(i) : 120}ms` } as React.CSSProperties) : undefined}>
                 <circle cx={p.x + small * 0.008} cy={p.y + small * 0.018} r={r * 1.2} fill={`url(#${id}-well)`} />
                 {e === 1 && squares.oneways.length ? /* On a board with one-ways every pair runs from its marble to its ring, whichever pair takes the arrow. */ <MarbleRing colour={pair.colour} x={p.x} y={p.y} r={r} /> : <Marble id={id} colour={pair.colour} x={p.x} y={p.y} r={r} />}
+                {marked ? <ColourMark of={FLOW_SYMBOL_PATH[pair.colour]} x={p.x} y={p.y} size={r * 0.95} /> : null}
                 {marks?.missed.has(cell) ? <circle data-chroma-missed="" cx={p.x} cy={p.y} r={r * 1.18} stroke="#ff4d5e" strokeWidth={small * 0.07} /> : null}
                 {clock?.outcome.result === "win" ? <circle data-fx="" className="chroma-rim" cx={p.x} cy={p.y} r={r * 1.03} stroke="#fff4cf" strokeWidth={small * 0.036} /> : null}
                 {open ? <circle cx={p.x} cy={p.y} r={r * 1.02} fill="#ffb6bd" fillOpacity="0.2" stroke="#ff9ba2" strokeWidth={small * 0.035} data-fx="" className="chroma-pale" /> : null}

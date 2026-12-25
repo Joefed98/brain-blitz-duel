@@ -619,7 +619,7 @@ export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size
   const shine = shimmerBand();
   for (const t of s.tiles) {
     const refused = s.tick < t.shakeUntil;
-    const dx = refused ? (s.tick % 4 < 2 ? -2 : 2) : 0;
+    const dx = refused && !reduced ? (s.tick % 4 < 2 ? -2 : 2) : 0;
     const x = (t.col * TD_COL_W + TILE_X + dx) * sx;
     const y = Y(t.y / 256);
     const sprite = tileSprite(tdLabel(t.tile), lookOf(t.tile, refused, t.gold), w, h, ratio, fontReady);

@@ -169,8 +169,8 @@ export function paintCurlingSummary(ctx: CanvasRenderingContext2D, size: number,
     ctx.fill();
     if (st.mine && st.throw !== null) {
       ctx.fillStyle = "#14100A";
-      // 10 px or more where a 375 px phone shows the picture (321 px wide).
-      ctx.font = `800 ${Math.round(sr * 1.15)}px Archivo, system-ui, sans-serif`;
+      // At least 10 px on a phone, 321 px wide on the smallest (a size share: the board is painted in device pixels).
+      ctx.font = `800 ${Math.round(Math.max(sr * 1.15, size * 0.034))}px Archivo, system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(String(st.throw), p.x, p.y + sr * 0.05);

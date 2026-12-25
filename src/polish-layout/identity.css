@@ -521,6 +521,12 @@ button.cz-gem {
   color: var(--jz-text-3);
   font-weight: var(--jz-weight-medium);
 }
+/* A phone with larger text: "Hidden player" takes two lines, never "…". */
+@media (width < 19.9em) {
+  .nameplate[data-nameplate="hidden"] .nameplate-name {
+    white-space: normal;
+  }
+}
 .nameplate-sheet {
   display: flex;
   flex-direction: column;

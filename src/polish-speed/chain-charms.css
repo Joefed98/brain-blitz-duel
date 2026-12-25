@@ -93,3 +93,9 @@
 @media (prefers-reduced-motion: reduce) {
   .chain-stage *, .chain-box, .chain-box * { animation: none !important; transition: none !important; }
 }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .chain-link-fall { animation: none; visibility: hidden; }
+  .chain-box:not([data-still]) .chain-box-lid { animation: none; }
+}

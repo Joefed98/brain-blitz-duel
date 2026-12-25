@@ -376,6 +376,15 @@
   font-weight: 700;
   color: var(--jz-text-2, #b5c6dd);
 }
+/* 44 px to press, the pill as drawn. */
+.logic2-reveal-switch > button {
+  position: relative;
+}
+.logic2-reveal-switch > button::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
 .logic2-reveal-switch > button[data-on] {
   background: var(--jz-surface-3, #28335a);
   color: var(--jz-gold, #e2c07a);

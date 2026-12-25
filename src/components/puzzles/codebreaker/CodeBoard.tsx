@@ -7,6 +7,9 @@
  */
 import { useId, type ReactNode } from "react";
 
+import { ColourMark } from "@/components/puzzles/ColourMark";
+import { useMoreContrast } from "@/lib/motion";
+
 /** The pegs' glass: [glass, its lower glow, name], by colour index. */
 export const CB_GLASS: readonly (readonly [string, string, string])[] = [
   ["#c50023", "#ff4650", "red"], // design-lint-ignore: game art (glass peg)
@@ -110,6 +113,7 @@ export function CodeDefs({ id }: { id: string }) {
 /** One glass peg, centred on 0, `d` across. `bare`: without its brass rim (seated in the winning shelf's clasps). */
 export function CodePeg({ id, c, d, bare }: { id: string; c: number; d: number; bare?: boolean }) {
   const [glass] = CB_GLASS[c] ?? CB_GLASS[0]!;
+  const marked = useMoreContrast();
   return (
     <g transform={`scale(${d / 100})`}>
       {bare ? null : (
@@ -125,6 +129,7 @@ export function CodePeg({ id, c, d, bare }: { id: string; c: number; d: number; 
       <circle r="44" fill={`url(#${id}-edge)`} />
       <ellipse cx="19" cy="17" rx="8" ry="2.3" transform="rotate(45 19 17)" fill="#fff" fillOpacity="0.36" />{/* design-lint-ignore: game art (a glint) */}
       <circle cx="-21.6" cy="-18.8" r="3.4" fill="#fff" />{/* design-lint-ignore: game art (a glint) */}
+      {marked ? <ColourMark of={c} size={46} /> : null}
     </g>
   );
 }

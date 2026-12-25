@@ -82,3 +82,8 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.ascend-field, .ascend-box) * { animation: none !important; transition: none !important; }
 }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .ascend-box:not([data-still]) .ascend-stone > i { animation: none; }
+}

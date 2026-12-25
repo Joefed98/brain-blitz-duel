@@ -6,6 +6,7 @@
 import { useId, useState, type CSSProperties } from "react";
 
 import { TRIO_NUMBER, TRIO_SHAPE, trioValues } from "@/lib/duel/trio";
+import { useMoreContrast } from "@/lib/motion";
 import type { LookFinish } from "./useLookFinish";
 
 const SHAPES = ["M9.2 1h13.300l-5.5 7.800h5.800L6.2 23l3.6-9.600H2.600z", "M12 2 23 21.500H1z", "M3 1.500h18v10.800c0 5-4.7 8.3-9 10.2-4.3-1.9-9-5.2-9-10.200z"] as const;
@@ -43,8 +44,11 @@ function Mark({ shape, colour, fill, line }: { shape: number; colour: number; fi
 }
 function Marks({ card, easy }: { card: number; easy: boolean }) {
   const [shape, colour, number, fill] = trioValues(card), n = easy ? 1 : number + 1;
+  const letters = useMoreContrast();
   return (
     <span className="tr-marks" data-n={n}>
+      {/* The phone's Increase Contrast: the colour's first letter, for eyes that read two of the three alike. */}
+      {letters ? <b className="tr-letter">{LOOK_COLOUR_NAMES[colour]![0]!.toUpperCase()}</b> : null}
       {Array.from({ length: n }, (_, i) => (
         <Mark key={i} shape={shape} colour={colour} fill={fill} line={n === 1 ? 1.45 : 1.7} />
       ))}

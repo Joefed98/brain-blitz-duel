@@ -88,10 +88,13 @@ export function BurstBox() {
         <button
           type="button"
           onClick={box.button.onPress}
-          className="absolute flex items-center justify-center"
-          style={{ left: 31, top: 41, width: 146, height: 38, background: GOLD, color: NIGHT, clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 10px, 100% 28px, calc(100% - 7px) 100%, 7px 100%, 0 28px, 0 10px)", fontSize: 17, fontWeight: 700, textTransform: "uppercase" }}
+          // 46 px to press round the 38 px plate.
+          className="absolute"
+          style={{ left: 31, top: 37, width: 146, height: 46, padding: "4px 0" }}
         >
-          {box.button.label}
+          <span className="flex h-full w-full items-center justify-center" style={{ background: GOLD, color: NIGHT, clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 10px, 100% 28px, calc(100% - 7px) 100%, 7px 100%, 0 28px, 0 10px)", fontSize: 17, fontWeight: 700, textTransform: "uppercase" }}>
+            {box.button.label}
+          </span>
         </button>
       </div>
     </div>

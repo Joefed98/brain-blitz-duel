@@ -1376,7 +1376,7 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
   }
   const rumble = fxAmount(strategyFx("drop"));
   const rumbleAge = state.tick - fxm.rumbleTick;
-  const shakeX = state.worldH!==BUB_LAGOON_H && rumble && rumbleAge < 16 ? Math.sin(rumbleAge * 2.4) * 1.5 * rumble * (1 - rumbleAge / 16) * rs : 0;
+  const shakeX = state.worldH!==BUB_LAGOON_H && rumble && rumbleAge < 16 && !reducedMotion() ? Math.sin(rumbleAge * 2.4) * 1.5 * rumble * (1 - rumbleAge / 16) * rs : 0;
   const near = bubbleNearLine(state);
   const warnOn = near && (strategyFx("nearMiss") === "reduced" || Math.floor(state.tick / 15) % 2 === 0);
 

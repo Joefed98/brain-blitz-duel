@@ -1454,6 +1454,22 @@ html,
 }
 
 /*
+ * The rule below gives every element a transition 0.01 ms long, and an element that names no property of its own transitions
+ * all of them. A new font size then read as the old one until the next frame, so everything that measures text to fit it
+ * (FitText, the answer reveal's lanes, the frames) misjudged it under Reduce Motion: words broken or left too wide, and the
+ * results strip refitting itself on every frame. Only elements with a transition of their own keep one.
+ */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-property: none;
+    }
+  }
+}
+
+/*
  * Reduced motion: keep the information, drop the movement (DESIGN.md hard rule 8: every animation
  * ends visible). Every animation and transition jumps to its end at once, delays included, so an
  * entrance held at its hidden first frame by a delay shows straight away (6 Nov 2026: delays used to

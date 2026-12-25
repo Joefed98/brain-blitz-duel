@@ -11,6 +11,7 @@
  * is drawn on its own 10 × 10 tile (the sprites fill their cell), so what the player sees is what the sim collides.
  */
 import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
+import { reducedMotion } from "./art.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { drawHudPill, HUD_PILL_GAP, HUD_PILL_H, hudPillWidth } from "./hudPill.renderer";
 import { hudInWorld } from "./hudPlacement";
@@ -937,7 +938,7 @@ export function drawGoldrush(ctx: CanvasRenderingContext2D, s: GoldrushState, si
     surf.ctx.putImageData(im, 0, 0);
     ctx.imageSmoothingEnabled = false;
     // Shake (display only): a TNT blast and a crush jolt the view a pixel.
-    const shake = (blast && tick - blast.t < 8) || (crushed && since < 250) ? K * ((tick + Math.floor(since / 40)) % 2 ? 1 : -1) : 0;
+    const shake = !reducedMotion() && ((blast && tick - blast.t < 8) || (crushed && since < 250)) ? K * ((tick + Math.floor(since / 40)) % 2 ? 1 : -1) : 0;
     ctx.drawImage(surf.canvas as CanvasImageSource, v.ox + shake, v.oy, aw * K, ah * K);
   }
   ctx.restore();

@@ -37,6 +37,7 @@ import { installOfflinePractice } from "../lib/offline/install";
 import { pushPublicKey } from "../config/pushConfig";
 import { OFFLINE_BOOT } from "../lib/offline/online";
 import { APPEARANCE_BOOT, installAppearance } from "../lib/appearance";
+import { installContrast } from "../lib/motion";
 import { FIRST_GAME, decideFirstGame, decideFirstOpen } from "../lib/firstOpen";
 
 /** The first-open onboarding (lib/firstOpen.ts), loaded only on the open that shows it. */
@@ -183,6 +184,11 @@ function RootComponent() {
   // Appearance (lib/appearance.ts): the stored theme, and the device's own while it is "Match my device".
   useEffect(() => {
     installAppearance();
+  }, []);
+
+  // Increase contrast (lib/motion.ts): the switch in Settings, Appearance, or the phone's own setting.
+  useEffect(() => {
+    installContrast();
   }, []);
 
   // Every device signs in anonymously so it has a real identity of its own.

@@ -3,10 +3,10 @@
    only the tone colours are Speed's own. */
 .sr-numbers.reveal-facts { width: 100%; margin: 0; }
 .sr-number.reveal-fact { align-items: center; text-align: center; }
-.sr-number-label { white-space: nowrap; }
-.sr-number-value { margin: 0; white-space: nowrap; }
-/* Snap's mistakes by rule: "Number: 2 missed, 0 wrong" takes its lines in its own tile. */
-.sr-numbers[data-speed-reveal-numbers="snap-rules"] .sr-number-label { white-space: normal; text-wrap: balance; }
+/* The value and its label shrink to fit their tile (FitText): never over the next one. */
+.sr-number-label, .sr-number-value { width: 100%; min-width: 0; white-space: nowrap; }
+.sr-number-value { margin: 0; }
+.sr-number > :is(.sr-number-value, .sr-number-label) > .jz-fit { display: block; width: 100%; }
 .sr-number.reveal-fact[data-long] { padding-inline: 2px; }
 .sr-number[data-long] .reveal-fact-value { font-size: 17px; line-height: 24px; }
 .sr-number[data-long="word"] .reveal-fact-value { font-size: 14px; }
@@ -54,7 +54,6 @@
 .sr-bar[data-tone="miss"] .sr-bar-fill { background: #e0503c; }
 .sr-bar[data-tone="miss"] .sr-bar-text { color: #ff8f7e; }
 .sr-bar-index { font-size: 12px; color: var(--reveal-text-2, rgba(255, 255, 255, 0.7)); }
-
 /* Bonk's burrows map: the 4 × 4 field, each burrow its hits (gold) and mistakes (red). */
 /* The picture takes the stage's width (the template's stage is an inline-size container; G6), up to a phone's. */
 .sr-burrows { display: grid; width: min(100cqw, 340px); grid-template-columns: repeat(var(--sr-cols, 4), 1fr); gap: 8px; }
