@@ -63,7 +63,7 @@
   --cell: calc(100cqw / var(--n));
   --in: min(1.8px, calc(var(--cell) * 0.05));
   --round: min(7px, calc(var(--cell) * 0.17));
-  --ledge: min(4px, calc(var(--cell) * 0.085));
+  --ledge: min(3.6px, calc(var(--cell) * 0.076));
   position: absolute;
   inset: 0;
   display: grid;
@@ -87,7 +87,8 @@
 /* The tile: a lit face with its cut corners, on a ledge. */
 .rgn-tile {
   --face: var(--rgn, #fffaec); /* design-lint-ignore: game art (a blank tile) */
-  --hl: rgb(255 255 255 / 0.5); /* design-lint-ignore: game art (the tile's lit cut) */
+  --hl: rgb(255 255 255 / 0.5); /* design-lint-ignore: game art (the tile's lit edges) */
+  --hl-cut: rgb(255 255 255 / 0.38); /* design-lint-ignore: game art (the tile's lit cut) */
   --dk: rgb(10 20 40 / 0.2); /* design-lint-ignore: game art (the tile's shaded cut) */
   position: absolute;
   inset: var(--in);
@@ -98,14 +99,24 @@
   box-sizing: border-box;
   border-radius: var(--round);
   transform-origin: 50% 0;
+  isolation: isolate;
+  background: color-mix(in srgb, var(--face) 56%, #16203c); /* design-lint-ignore: game art (the tile's ledge) */
+}
+/* The face stands on the ledge with its own rounded foot, a dark seam under it. */
+.rgn-tile::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 var(--ledge);
+  border-radius: var(--round);
   background:
-    linear-gradient(135deg, transparent calc(var(--round) * 0.62), var(--hl) calc(var(--round) * 0.66) calc(var(--round) * 0.82), transparent calc(var(--round) * 0.88)) 0 0 / calc(var(--round) * 1.35) calc(var(--round) * 1.35) no-repeat,
-    linear-gradient(315deg, transparent calc(var(--round) * 0.62), var(--dk) calc(var(--round) * 0.66) calc(var(--round) * 0.8), transparent calc(var(--round) * 0.86)) 100% calc(100% - var(--ledge)) / calc(var(--round) * 1.35) calc(var(--round) * 1.35) no-repeat,
-    linear-gradient(90deg, transparent 12%, var(--hl) 18% 82%, transparent 90%) 0 0 / 100% min(1.3px, calc(var(--cell) * 0.03)) no-repeat,
-    linear-gradient(180deg, var(--hl) 60%, transparent) 0 calc(var(--round) * 0.95) / min(1.1px, calc(var(--cell) * 0.025)) 58% no-repeat,
-    linear-gradient(180deg, rgb(10 20 40 / 0.2), rgb(10 20 40 / 0.46)) 0 calc(100% - var(--ledge) * 0.6) / 100% calc(var(--ledge) * 0.42) no-repeat, /* design-lint-ignore: game art (the ledge's seam) */
-    linear-gradient(180deg, rgb(255 255 255 / 0.19), transparent 50%, rgb(20 24 40 / 0.09) calc(100% - var(--ledge)), rgb(14 22 42 / 0.45) calc(100% - var(--ledge))), /* design-lint-ignore: game art (the tile's light) */
+    linear-gradient(135deg, transparent calc(var(--round) * 0.62), var(--hl-cut) calc(var(--round) * 0.68) calc(var(--round) * 0.8), transparent calc(var(--round) * 0.88)) 0 0 / calc(var(--round) * 1.35) calc(var(--round) * 1.35) no-repeat,
+    linear-gradient(315deg, transparent calc(var(--round) * 0.48), var(--dk) calc(var(--round) * 0.54) calc(var(--round) * 0.66), transparent calc(var(--round) * 0.72)) 100% 100% / calc(var(--round) * 1.2) calc(var(--round) * 1.2) no-repeat,
+    linear-gradient(90deg, transparent 10%, var(--hl) 17% 84%, transparent 92%) 0 0 / 100% min(1.4px, calc(var(--cell) * 0.03)) no-repeat,
+    linear-gradient(180deg, var(--hl) 60%, transparent) 0 calc(var(--round) * 0.95) / min(1.1px, calc(var(--cell) * 0.025)) 66% no-repeat,
+    linear-gradient(180deg, rgb(255 255 255 / 0.2), transparent 50%, rgb(20 24 40 / 0.1)), /* design-lint-ignore: game art (the tile's light) */
     var(--face);
+  box-shadow: inset -1px -1px 0 rgb(10 20 40 / 0.1), 0 1px 0 color-mix(in srgb, var(--face) 36%, #0f1830); /* design-lint-ignore: game art (the face's shaded edges) */
 }
 .rgn-cell[data-given] > .rgn-tile {
   --face: var(--rgn-given, #fffaec); /* design-lint-ignore: game art (a blank tile) */
@@ -115,10 +126,10 @@
 }
 .rgn-num {
   position: relative;
-  color: #25395c; /* design-lint-ignore: game art (the player's number) */
+  color: #203a56; /* design-lint-ignore: game art (the player's number) */
   font-family: var(--jz-font);
   font-size: min(27px, calc(var(--cell) * 0.483));
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -243,19 +254,26 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.rgn-key::before {
+.rgn-key::before,
+.rgn-key::after {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 2px 0 2.5px;
+  inset: 3px 0 2px;
   border-radius: 8px;
+}
+.rgn-key::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--key-ledge, #1c4051) 72%, #050c18) calc(100% - 2px), var(--key-ledge, #1c4051) calc(100% - 1.4px)); /* design-lint-ignore: game art (a teal key's ledge) */
+  box-shadow: 0 1px 2px 1px rgb(4 8 18 / 0.35); /* design-lint-ignore: game art (the key's seat) */
+}
+.rgn-key::after {
+  bottom: 5px;
   background:
     linear-gradient(135deg, transparent 5.4px, var(--hl) 5.8px 6.8px, transparent 7.2px) 0 0 / 12px 12px no-repeat,
-    linear-gradient(315deg, transparent 5.4px, var(--dk) 5.8px 6.8px, transparent 7.2px) 100% calc(100% - 3px) / 12px 12px no-repeat,
+    linear-gradient(315deg, transparent 3.8px, var(--dk) 4.2px 5px, transparent 5.4px) 100% 100% / 12px 12px no-repeat,
     linear-gradient(var(--hl) 60%, transparent) 0 8px / 1.4px 27px no-repeat,
     linear-gradient(90deg, transparent, var(--hl) 5px calc(100% - 6px), transparent) 7px 0 / calc(100% - 14px) 1.5px no-repeat,
-    linear-gradient(180deg, var(--key-top, #558698) 0, var(--key-mid, #316d82) 23px, var(--key-foot, #306679) 44px, var(--key-ledge, #1c4051) 44.5px); /* design-lint-ignore: game art (a teal key) */
-  box-shadow: 0 1px 2px 1px rgb(4 8 18 / 0.35); /* design-lint-ignore: game art (the key's seat) */
+    linear-gradient(180deg, var(--key-top, #558698) 0, var(--key-mid, #316d82) 53%, var(--key-foot, #306679)); /* design-lint-ignore: game art (a teal key) */
 }
 .rgn-key[aria-pressed="true"] {
   --key-top: #ffd87a; /* design-lint-ignore: game art (the picked key) */
@@ -271,7 +289,7 @@
 .rgn-key:active:not(:disabled) > span {
   translate: 0 2px;
 }
-.rgn-key:active:not(:disabled)::before {
+.rgn-key:active:not(:disabled)::after {
   filter: brightness(0.92);
 }
 .rgn-key:focus-visible::before {
@@ -285,9 +303,12 @@
 }
 /* The number that closed the board stays lit through the win. */
 .rgn-stage[data-won] .rgn-key[aria-pressed="true"] {
-  --key-top: #ffe9a0; /* design-lint-ignore: game art (the last number's key) */
-  --key-mid: #f2a52f; /* design-lint-ignore: game art (the last number's key) */
-  --key-foot: #ffe28a; /* design-lint-ignore: game art (the last number's key) */
+  --key-top: #fffad0; /* design-lint-ignore: game art (the last number's key) */
+  --key-mid: #f0a22a; /* design-lint-ignore: game art (the last number's key) */
+  --key-foot: #ffec96; /* design-lint-ignore: game art (the last number's key) */
+  --key-ledge: #1d4a66; /* design-lint-ignore: game art (the last number's key) */
+  --hl: transparent;
+  --dk: transparent;
 }
 
 /* ------------------------------------------------------------------ the finishes (RegionFinish.tsx) */
@@ -325,11 +346,11 @@
 .rgn-flash::after {
   content: "";
   position: absolute;
-  right: -8px;
-  top: -13px;
-  width: 22px;
-  height: 30px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -14 20 28'%3E%3Cpath d='M0-14 1.3-1.6 10 0 1.3 1.6 0 14-1.3 1.6-10 0-1.3-1.6Z' fill='%23fff8d0'/%3E%3Ccircle r='2.4' fill='%23fff'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; /* design-lint-ignore: game art (a spark at the corner) */
+  right: -5px;
+  top: -9px;
+  width: 26px;
+  height: 28px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -14 26 28'%3E%3Cpath d='M0-13 1.5-3.2 4.4-4.4 3.2-1.4 11.5 0 3.2 1.4 4.4 4.4 1.5 3.2 0 13-1.5 3.2-4.4 4.4-3.2 1.4-11.5 0-3.2-1.4-4.4-4.4-1.5-3.2Z' fill='%23fff8c4'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; /* design-lint-ignore: game art (a spark at the corner) */
 }
 .rgn-glow {
   background:
@@ -347,7 +368,7 @@
 }
 .rgn-haze i {
   flex: 1;
-  background: linear-gradient(180deg, transparent, var(--rgn, transparent) 90%);
+  background: linear-gradient(180deg, transparent, var(--rgn, transparent) 72%);
 }
 /* Shadow falls into a square left blank: deep at first, then it settles. */
 .rgn-shade {
@@ -414,9 +435,9 @@
 .rgn-piece[data-piece] {
   border-radius: 7px;
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.55), transparent) 0 0 / 100% 3px no-repeat, /* design-lint-ignore: game art (a region's lit top) */
-    linear-gradient(180deg, color-mix(in srgb, var(--p) 78%, #fff), var(--p) 48%, color-mix(in srgb, var(--p) 90%, #1d2740)); /* design-lint-ignore: game art (a region's face) */
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--p) 62%, #1d2740), 0 3px 0 #1c2440, 0 7px 9px 1px rgb(8 12 30 / 0.5); /* design-lint-ignore: game art (a region's ledge) */
+    linear-gradient(180deg, transparent, rgb(255 255 255 / 0.5) 1.5px 2.4px, transparent 3.6px) 4px 0 / calc(100% - 8px) 100% no-repeat, /* design-lint-ignore: game art (a region's lit top) */
+    linear-gradient(180deg, color-mix(in srgb, var(--p) 52%, #fff), color-mix(in srgb, var(--p) 82%, #fff) 20%, var(--p) 40% 78%, color-mix(in srgb, var(--p) 78%, #2a2440)); /* design-lint-ignore: game art (a region's face) */
+  box-shadow: inset 0 -1.4px 0 var(--p), 0 1px 0 color-mix(in srgb, var(--p) 52%, #1d1a38), 0 3px 0 #241d39, 0 8px 9px 1px rgb(20 14 44 / 0.5); /* design-lint-ignore: game art (a region's ledge) */
 }
 .rgn-piece[data-piece="coral"] { --p: #ffad93; } /* design-lint-ignore: game art (the coral region) */
 .rgn-piece[data-piece="gold"] { --p: #ecc77c; } /* design-lint-ignore: game art (the gold region) */
@@ -441,8 +462,8 @@
   position: absolute;
   inset: 0;
 }
-.rgn-score-foot { fill: #1f3b52; } /* design-lint-ignore: game art (the score region's ledge) */
-.rgn-score-face { stroke: #a8fdeb; stroke-width: 2; } /* design-lint-ignore: game art (the score region's rim) */
+.rgn-score-foot { fill: #433c5d; } /* design-lint-ignore: game art (the score region's ledge) */
+.rgn-score-face { stroke: #b5fff4; stroke-width: 2; } /* design-lint-ignore: game art (the score region's rim) */
 .rgn-score-lines { fill: none; stroke: #3fa796; stroke-opacity: 0.45; stroke-width: 1; } /* design-lint-ignore: game art (the score region's squares) */
 .rgn-word { color: #0f1b33; font-size: 15px; font-weight: 800; line-height: 1; white-space: nowrap; } /* design-lint-ignore: game art (words on a region) */
 .rgn-total { color: #0f1b33; font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -0.5px; white-space: nowrap; } /* design-lint-ignore: game art (words on a region) */
