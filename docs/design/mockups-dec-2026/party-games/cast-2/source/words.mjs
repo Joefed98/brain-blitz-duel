@@ -30,7 +30,7 @@ export const GHOST = "The signed Downhill screen, with nothing on it changed. Th
 export const THINK = "<p><b>Build the Captain, Static (Crown) and Ohm first.</b> The hero, the one to beat, and the wall.</p><p><b>Sell Flux (Halo) first.</b> She’s the one people will ask about when a friend turns up as her.</p><p><b>The designs you don’t pick aren’t wasted.</b> Each could be a second outfit for the same character later, such as Static in his overcoat.</p>";
 export const NOTES = [
   "<b>Names still need a search.</b> Static is the riskiest, because a well-known comic already has an electric hero called Static. Null is a spare.",
-  "<b>Looks to have checked, too.</b> A man with his head on fire and a magnet in violet are both old ideas in comics. These two are drawn well away from the famous ones, but have your adviser look before selling them.",
+  "<b>Looks to have checked, too.</b> A head on fire and a magnet in violet are both old ideas in comics. These two are drawn well away from the famous ones, but have your adviser look before selling them.",
   "<b>Hats.</b> Crown, Blades and Furnace have something on their heads already. If someone puts a hat on, the crown, plume or flames would come off.",
   "<b>Pictures, not a build.</b> The flames, the see-through cloak and the mirrored metal would need simpler versions to run live on a TV.",
   "<b>The shop doesn’t sell characters, hats or trails yet.</b>",
