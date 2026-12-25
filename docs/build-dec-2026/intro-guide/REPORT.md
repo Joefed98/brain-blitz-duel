@@ -4,7 +4,7 @@ Made from the saved recordings. "Watched" means its contact strip was read frame
 
 108 games: 108 recorded, 108 watched. Flash is not here: it is to be retired and has no guide.
 
-**Text "lines wait"**: those lines describe the signed new look of Top Bins, Apex, Downhill and Slipstream, which isn't in the batch yet. Everything else in their guides is in.
+**Text "lines wait"**: those lines describe the signed new look of Top Bins, Apex, Downhill and Slipstream, which isn't in the batch yet. The lines are in `AFTER-SPORTS-C.md`. Everything else in their guides is in.
 
 **Redo**: Joe may still tune the controls, so the demo may need recording again.
 
