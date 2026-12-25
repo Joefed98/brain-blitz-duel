@@ -16,6 +16,7 @@ import { nameplateOpens, useNameplateSheet } from "@/design/identity";
 import { cardPlayerFromNameplate, PlayerCardSheet, PlayerPlate } from "@/design/identity/card";
 import { plateName, type PlateView } from "@/lib/identity/plates";
 import { roundName } from "@/lib/tournaments/knockout";
+import { noteTournamentRoom } from "@/lib/tournaments/tournamentRoom";
 import { tournamentsAutomated } from "@/lib/tournaments/tournamentsApi";
 import type { BigBracketMatch, BigEventView, HallOfFameEntry } from "@/lib/tournaments/eventsFlow.server";
 
@@ -149,7 +150,16 @@ function MyMatch({ view, now }: { view: BigEventView; now: number }) {
         )}
       </Panel>
       {m.state === "playing" && m.roomCode ? (
-        <Button variant="gold" size={52} block data-big-play onClick={() => void navigate({ to: "/duel/$code", params: { code: m.roomCode! } })}>
+        <Button
+          variant="gold"
+          size={52}
+          block
+          data-big-play
+          onClick={() => {
+            noteTournamentRoom(m.roomCode!, view.eventId);
+            void navigate({ to: "/duel/$code", params: { code: m.roomCode! } });
+          }}
+        >
           Play
         </Button>
       ) : null}

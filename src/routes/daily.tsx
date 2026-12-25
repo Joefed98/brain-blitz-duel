@@ -25,6 +25,7 @@ import {
   DAILY_ROUNDS,
   DAILY_TITLE,
   isDailyKind,
+  ukDayKey,
   type DailyBoardView,
   type DailyKind,
   type DailyState,
@@ -117,8 +118,9 @@ function GatedDailyScreen() {
 type Day = "today" | "yesterday";
 type Mode =
   | { kind: "board" }
-  | { kind: "run"; roomId: string }
-  | { kind: "results"; roomId: string; view: AsyncAttemptView };
+  | { kind: "run"; roomId: string; day: string }
+  /** `day`: the Daily's own day, which is no longer today's once midnight has passed. */
+  | { kind: "results"; roomId: string; view: AsyncAttemptView; day: string };
 
 /** "Closes in 5h 12m" (UK midnight). */
 function closesIn(ms: number): string {
@@ -226,8 +228,14 @@ function DailyScreen() {
     setEditingName(stored.trim() === "");
     const remembered = rememberedLook();
     setLook({ colour: remembered.colour ?? 0, icon: remembered.icon ?? null });
-    const id = window.setInterval(() => setNow(serverNow()), 30_000);
-    return () => window.clearInterval(id);
+    const tick = () => setNow(serverNow());
+    const id = window.setInterval(tick, 30_000);
+    // A phone that slept through midnight looks again as it wakes, not up to 30 s later.
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, []);
 
   // The Daily's first call failed (journeys fixes B2): say so, with Try again, instead of a skeleton for ever.
@@ -245,6 +253,11 @@ function DailyScreen() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  // The day closed with this page open: load the new day's Dailies, asked again each tick until they arrive.
+  const closesAt = status?.available ? status.closesAt : null;
+  useEffect(() => {
+    if (mode.kind === "board" && closesAt !== null && now >= closesAt) void refresh();
+  }, [mode.kind, closesAt, now, refresh]);
   // The signal is back: load again without a tap (journeys audit B18, 24 Dec 2026).
   useEffect(() => {
     if (!statusFailed) return;
@@ -312,22 +325,23 @@ function DailyScreen() {
         return;
       }
       setStoredName(trimmed);
+      const today = ukDayKey(serverNow());
       if (status) {
         // The streak on the account (badgesApi.ts): the server's days when it has answered (it wins), else this
         // device's; the server re-reads after the start so every screen shows the new streak.
         const known = dailyView?.source === "server" ? dailyView.days : readDailyRecord().days;
-        const firstToday = !known.includes(status.day);
-        noteDailyPlayed(status.day);
+        const firstToday = !known.includes(today);
+        noteDailyPlayed(today);
         const frozen = dailyView?.source === "server" ? dailyView.frozenDays : [];
         streakReached.current = firstToday
-          ? streakMilestone(dailyStreak([...known, status.day], frozen, status.day))
+          ? streakMilestone(dailyStreak([...known, today], frozen, today))
           : null;
         void refreshDailyRecord();
       }
       // Beta: a device's first daily after finishing a friend's challenge (challengeRecord.ts).
       const followup = takeChallengeFollowup("daily");
       if (followup) sendChallengeFollowup("daily", followup);
-      setMode({ kind: "run", roomId: started.roomId });
+      setMode({ kind: "run", roomId: started.roomId, day: today });
     } catch {
       setError("Can’t reach us. Try again.");
     } finally {
@@ -335,33 +349,39 @@ function DailyScreen() {
     }
   };
 
+  /** Reads the Daily already played. It never starts one: after midnight that would be the new day's. */
   const openResults = async () => {
+    const played = status?.[kind];
+    if (!status || played?.state !== "done" || !played.roomId) return void refresh();
     setBusy(true);
+    setError(null);
     try {
-      const started = await startDaily(kind, name.trim() || "Player", look);
-      if (!started.ok) return setError(started.message);
-      const view = await asyncAttempt(started.roomId);
-      if (view) setMode({ kind: "results", roomId: started.roomId, view });
+      const view = await asyncAttempt(played.roomId);
+      if (view) setMode({ kind: "results", roomId: played.roomId, view, day: status.day });
+      else setError("Can’t reach us. Try again.");
+    } catch {
+      setError("Can’t reach us. Try again.");
     } finally {
       setBusy(false);
     }
   };
 
+  const runDay = mode.kind === "run" ? mode.day : null;
   const finished = useCallback(
     (view: AsyncAttemptView) => {
-      if (status && view.finished) noteDailyFinished(status.day, kind, view.total);
+      if (runDay && view.finished) noteDailyFinished(runDay, kind, view.total);
       if (streakReached.current !== null) {
         setStreakShown(streakReached.current);
         streakReached.current = null;
       }
       setMode((current) =>
-        current.kind === "run" ? { kind: "results", roomId: current.roomId, view } : current,
+        current.kind === "run" ? { kind: "results", roomId: current.roomId, view, day: current.day } : current,
       );
       void refresh();
       // The results' place line comes from today's board, now open.
       void dailyBoard(kind, "today").then(setBoard, () => undefined);
     },
-    [status, kind, refresh],
+    [runDay, kind, refresh],
   );
 
   if (askTerms)
@@ -400,10 +420,11 @@ function DailyScreen() {
         roomId={mode.roomId}
         view={mode.view}
         title={DAILY_TITLE[kind]}
-        placeLine={topPlace?.rank ? dailyTopPlaceLine(topPlace.rank) : null}
+        // Cut short by midnight: the games not reached can't be played any more, so it says why they are 0.
+        placeLine={mode.view.finished ? (topPlace?.rank && mode.day === status?.day ? dailyTopPlaceLine(topPlace.rank) : null) : "Closed at midnight"}
         onBoard={openTop100}
         boardLabel="Leaderboard"
-        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} rounds={mode.view.rounds} streak={dailyView?.streak ?? 0} day={status?.day ?? null} variant="gold" /> : undefined}
+        share={mode.view.finished ? <DailyShareButton kind={kind} total={mode.view.total} rounds={mode.view.rounds} streak={dailyView?.streak ?? 0} day={mode.day} variant="gold" /> : undefined}
         grid
         streakLine={dailyStreakLine(dailyView?.streak ?? 0)}
         footer={<FeedbackLink small />}

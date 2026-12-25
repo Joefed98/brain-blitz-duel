@@ -148,7 +148,8 @@ export function ownDailyLine(board: DailyBoardView): DailyBoardView {
 export type DailyState =
   | { state: "play" }
   | { state: "continue"; roundsDone: number }
-  | { state: "done"; total: number; rank: number | null; count: number | null };
+  /** `roomId`: the room it was played in, so its results are opened by reading it, never by starting a Daily. */
+  | { state: "done"; total: number; rank: number | null; count: number | null; roomId?: string };
 
 export interface DailyStatus {
   /** False before the async-room migration is applied: the Play card stays hidden. */

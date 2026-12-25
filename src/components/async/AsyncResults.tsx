@@ -26,6 +26,9 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { Button, Icon, LoadingLine } from "@/design/components";
 import { DailyGrid } from "@/components/async/DailyGrid";
 
+/** A round the player never began before the room closed. */
+const notPlayed = (round: AsyncAttemptView["rounds"][number]) => round.startedAt === null && round.score === null;
+
 /**
  * An async room's results for the player who has finished it (21 Oct 2026; the daily challenge):
  * their total and place, then every round as the round leaderboard's rows draw them (game, time ·
@@ -148,8 +151,13 @@ export function AsyncResults({
               See the reveal
             </Button>
           </>
-        ) : (
+        ) : reveal === undefined ? (
           <LoadingLine label="Loading" size={24} />
+        ) : (
+          // Nothing stored to show: a game never started (the day or week closed first), or an answer that didn't come.
+          <p className="jz-text-caption text-muted-foreground" data-async-no-reveal="">
+            {notPlayed(round) ? "Not played" : "Couldn’t load this game"}
+          </p>
         )}
       </>
     );
@@ -235,7 +243,9 @@ export function AsyncResults({
               ? round.missed
                 ? "No answer"
                 : summaryWithoutTime(reveal.summary)
-              : "";
+              : notPlayed(round)
+                ? "Not played"
+                : "";
             const expanded = open === round.round;
             return (
               <li key={round.round} data-async-round={round.round} className="rs-row block p-0">

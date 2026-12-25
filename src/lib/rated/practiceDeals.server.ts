@@ -5,6 +5,7 @@
  * Server only, best effort: it never changes or delays the grade (never awaited by it, and it never throws).
  */
 import { gradedNoRun } from "@/lib/duel/brokenLog";
+import { NO_RUN_ZERO } from "@/lib/duel/noRun";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { Db } from "@/lib/data/db.server";
 
@@ -15,10 +16,11 @@ export interface PracticeDealInput {
   graded: { score: number; storedMs: number; reactionAvgMs: number | null; answer: string; extra?: Record<string, unknown> | null };
 }
 
-/** Whether a stored grade can't be an opponent's run: the replay flagged it (`extra.flagged`), or there was no run in it. */
+/** Whether a stored grade can't be an opponent's run: the replay flagged it (`extra.flagged`), or nobody played it (noRun.ts, brokenLog.ts). */
 export function gradeFlagged(extra: unknown): boolean {
   if (typeof extra !== "object" || extra === null) return false;
-  return (extra as { flagged?: unknown }).flagged === true || gradedNoRun(extra as Record<string, unknown>);
+  const grade = extra as { flagged?: unknown; noRun?: unknown };
+  return grade.flagged === true || grade.noRun === NO_RUN_ZERO || gradedNoRun(extra as Record<string, unknown>);
 }
 
 export async function storePracticeDeal(client: Db, input: PracticeDealInput): Promise<void> {

@@ -266,6 +266,7 @@ async function stateFor(
     total: attempt.total_score,
     rank: board.find((e) => e.id === attempt.id)?.rank ?? null,
     count: shownPlayerCount(board.length),
+    roomId: room.id,
   };
 }
 
