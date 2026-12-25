@@ -229,7 +229,7 @@ html body .bomb-clues.bomb-clues {
 .attn-rv-stat-label {
   max-width: 100%;
 }
-[data-attn-reveal-stats="pairmatch"] [data-attn-stat="streak"] {
+[data-attn-reveal-stats="pairmatch"] :is([data-attn-stat="streak"], [data-attn-stat="mismatches"]) {
   padding-inline: 4px;
 }
 [data-attn-reveal-stats="pairmatch"] [data-attn-stat="streak"] .attn-rv-stat-label {
