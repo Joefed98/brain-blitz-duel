@@ -2,6 +2,8 @@
 
 24 December 2026. Joe has passed [round 2](round-2/README.md) as the direction. These notes turn its pictures into something a build session can work from. No app code is in this folder.
 
+**Hold on the look (25 December 2026):** Joe prefers Codex's cleaner layouts to round 2, so there is a [round 3](round-3/README.md), waiting for his view. If he passes it, the look, the stack scale, the puzzle box, the brilliant moment and the Captain's lines below all change. The data, phones, sound and decisions stay.
+
 **In one line:** each player is a stack that rises as they score, Captain Joulz hosts, and the first version runs on today's data, with nothing needed from the live server.
 
 - Facts about the app were read from `claude/gameplay-batch-dec22`, the branch this one sits on.
