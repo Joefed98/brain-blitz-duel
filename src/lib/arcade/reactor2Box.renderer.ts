@@ -29,7 +29,7 @@ export const reactorBoxTone = (tone: ReactorBoxTone): Rgb => (tone === "win" ? G
 /** The result line's colour. */
 export const REACTOR_BOX_INK: Readonly<Record<ReactorBoxTone, string>> = { win: "#FFF1CC", heat: "#FF9AAC", time: "#FFF1CC" };
 
-const STEEL = [[0, "#A8C2D2"], [0.12, "#5C7688"], [0.5, "#35495B"], [1, "#1B2937"]] as const;
+const STEEL = [[0, "#C2D8E4"], [0.08, "#7390A2"], [0.5, "#46606F"], [0.9, "#4A6678"], [1, "#89A6B6"]] as const;
 
 /** The dot digits, five across and seven down. */
 const DOTS: Readonly<Record<string, readonly number[]>> = {
@@ -98,21 +98,24 @@ export function paintReactorBox(c: Ctx, f: JoulzBoxFrame, tone: ReactorBoxTone, 
       trace(c, pts);
       c.lineJoin = "round";
       c.lineCap = "butt";
-      for (const [colour, w] of [["#0A121B", 10], ["#4A6072", 8], ["#0D1721", 5.4]] as const) {
+      for (const [colour, w] of [["#070D14", 10.6], ["#5F7A8C", 8.8], ["#0A131C", 6.6]] as const) {
         c.strokeStyle = colour;
         c.lineWidth = w;
         c.stroke();
       }
-      c.strokeStyle = linear(c, 0, 50, 0, 144, [[0, "#EEF4F0"], [1, "#9DB4BE"]]);
-      c.lineWidth = 1.8;
+      c.strokeStyle = linear(c, 0, 50, 0, 144, [[0, "#FFFFF4"], [0.6, "#E6EFE8"], [1, "#B9CDD2"]]);
+      c.lineWidth = 2.9;
       c.stroke();
       const fy = 118;
       const fx = D.x + side * (86 + i * 12);
       rrect(c, fx - 5.6, fy - 3, 11.2, 25, 3);
-      c.fillStyle = linear(c, fx - 6, 0, fx + 6, 0, [[0, "#6D8799"], [0.5, "#8FA9B8"], [1, "#30455A"]]);
+      c.fillStyle = linear(c, fx - 6, 0, fx + 6, 0, [[0, "#4F697B"], [0.35, "#86A2B2"], [1, "#22364A"]]);
       c.fill();
       glow(c, fx, fy + 9.5, 11, light, 0.5);
-      rrect(c, fx - 2.7, fy + 1, 5.4, 17, 1.2);
+      rrect(c, fx - 3.4, fy + 0.5, 6.8, 18, 1.6);
+      c.fillStyle = "#101A24";
+      c.fill();
+      rrect(c, fx - 2, fy + 1.6, 4, 15.8, 1.2);
       c.fillStyle = rgba(light, 1);
       c.fill();
     }
@@ -122,16 +125,16 @@ export function paintReactorBox(c: Ctx, f: JoulzBoxFrame, tone: ReactorBoxTone, 
   const R = B.rack;
   frame(c, R.x, R.y, R.w, R.h, 20, 2, "#22364A");
   cutRect(c, R.x + 2, R.y + 2, R.w - 4, R.h - 4, 19);
-  c.fillStyle = linear(c, R.x, 0, R.x + R.w, 0, [[0, "#2B4256"], [0.12, "#3B566A"], [0.5, "#2C4358"], [0.88, "#3B566A"], [1, "#2B4256"]]);
+  c.fillStyle = linear(c, R.x, 0, R.x + R.w, 0, [[0, "#16283A"], [0.08, "#35546A"], [0.2, "#1E3346"], [0.5, "#182A3B"], [0.8, "#1E3346"], [0.92, "#35546A"], [1, "#16283A"]]);
   c.fill();
   B.cells.forEach((b, i) => {
     const k = easeOut(span(f.t, 240 + i * 130, 560 + i * 130));
     cutRect(c, b.x, b.y, b.w, b.h, 4);
-    c.fillStyle = linear(c, 0, b.y, 0, b.y + b.h, [[0, "#9DB7C6"], [0.05, "#5B7587"], [0.12, "#0C1520"], [1, "#050A11"]]);
+    c.fillStyle = linear(c, 0, b.y, 0, b.y + b.h, [[0, "#A9C3D0"], [0.07, "#6C8898"], [0.5, "#33495B"], [1, "#6D8B9C"]]);
     c.fill();
-    c.strokeStyle = "#0A121B";
-    c.lineWidth = 1;
-    c.stroke();
+    cutRect(c, b.x + 1.3, b.y + 5, b.w - 2.6, b.h - 6.4, 4);
+    c.fillStyle = linear(c, 0, b.y, 0, b.y + b.h, [[0, "#1C2F40"], [0.1, "#0C1622"], [0.6, "#080F18"], [1, "#0B1521"]]);
+    c.fill();
     // The gauge: ten bars and its rules.
     const x = b.x + b.w / 2;
     const top = 163;
@@ -143,7 +146,7 @@ export function paintReactorBox(c: Ctx, f: JoulzBoxFrame, tone: ReactorBoxTone, 
     if (lit > 0) glow(c, x, top + 50 - lit * 2.5, 26, bar, 0.22);
     for (let r = 0; r < 10; r++) {
       const up = 9 - r < lit;
-      c.fillStyle = up ? rgba(bar, 1) : zero ? "rgba(150,26,50,0.72)" : "rgba(52,84,104,0.55)";
+      c.fillStyle = up ? (i % 2 === 0 ? "#FCD28C" : "#22F6FF") : zero ? "rgba(150,26,50,0.72)" : "rgba(52,84,104,0.55)";
       rrect(c, x - 15, top + r * 5.05, 30, 3.5, 0.8);
       c.fill();
     }
@@ -157,7 +160,7 @@ export function paintReactorBox(c: Ctx, f: JoulzBoxFrame, tone: ReactorBoxTone, 
       }
     c.stroke();
     const text = figures[i] ?? "";
-    if (text) paintDigits(c, text, x, 229.5, 16.5, zero ? RED : [120, 116, 100], zero ? "#FF5470" : B.figure, 0.8);
+    if (text) paintDigits(c, text, x, 229.5, 16.5, zero ? RED : [120, 116, 100], zero ? "#FF5470" : B.figure, 1);
     c.globalAlpha = easeOut(f.t / 220);
     if (k < 1) {
       cutRect(c, b.x, b.y, b.w, b.h, 4);
@@ -169,12 +172,22 @@ export function paintReactorBox(c: Ctx, f: JoulzBoxFrame, tone: ReactorBoxTone, 
 
   // The dial.
   glow(c, D.x, D.y, D.r * 1.25, light, 0.14 + 0.16 * f.k);
-  c.fillStyle = linear(c, D.x - D.r, D.y - D.r, D.x + D.r, D.y + D.r, [[0, "#B4CBD8"], [0.3, "#6E8999"], [0.55, "#4A6073"], [1, "#92ABB9"]]);
+  c.fillStyle = linear(c, D.x - D.r, D.y - D.r, D.x + D.r, D.y + D.r, [[0, "#5E7485"], [0.16, "#A9C0CD"], [0.3, "#4C6273"], [0.5, "#2E4152"], [0.7, "#4B6274"], [0.84, "#C6D8E1"], [1, "#5D7586"]]);
   c.beginPath();
   c.arc(D.x, D.y, D.r, 0, TAU);
   c.fill();
   c.strokeStyle = "#22384C";
   c.lineWidth = 1.6;
+  c.stroke();
+  c.strokeStyle = "rgba(210,228,238,0.42)";
+  c.lineWidth = 0.8;
+  c.beginPath();
+  c.arc(D.x, D.y, D.r - 2, 0, TAU);
+  c.stroke();
+  c.strokeStyle = "rgba(4,9,14,0.75)";
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(D.x, D.y, D.r - 6.6, 0, TAU);
   c.stroke();
   c.fillStyle = "#0A0E13";
   c.beginPath();
@@ -206,7 +219,7 @@ export function paintReactorBox(c: Ctx, f: JoulzBoxFrame, tone: ReactorBoxTone, 
     }
     c.stroke();
   }
-  if (f.score !== null) matrix(c, String(f.score), D.x, D.y - 5.5, tone === "win" ? "#FFF6D2" : tone === "heat" ? "#FF5C78" : "#C9FBFF", light);
+  if (f.score !== null) matrix(c, String(f.score), D.x, D.y - 5.5, tone === "win" ? "#FFF6D2" : tone === "heat" ? "#FF8CA2" : "#C9FBFF", light);
   c.fillStyle = tone === "win" ? "#F5E88A" : rgba(light, 1);
   for (let i = -3; i <= 3; i++) {
     const h = [10, 6.6, 5.4, 4.2][Math.abs(i)]!;
@@ -216,11 +229,14 @@ export function paintReactorBox(c: Ctx, f: JoulzBoxFrame, tone: ReactorBoxTone, 
   // The key, over the foot of the line's plate.
   const K = B.button;
   polygon(c, [[K.x + 9, K.y], [K.x + K.w - 9, K.y], [K.x + K.w, K.y + 9], [K.x + K.w, K.y + K.h - 11], [K.x + K.w - 11, K.y + K.h], [K.x + 11, K.y + K.h], [K.x, K.y + K.h - 11], [K.x, K.y + 9]]);
-  c.fillStyle = linear(c, 0, K.y, 0, K.y + K.h, [[0, "#8AA6B8"], [0.1, "#4A6377"], [0.8, "#5C788C"], [1, "#2B4054"]]);
+  c.fillStyle = linear(c, 0, K.y, 0, K.y + K.h, [[0, "#A9C2D0"], [0.07, "#5D788A"], [0.2, "#2E4456"], [0.74, "#30475A"], [0.86, "#6E8C9E"], [1, "#2B4054"]]);
   c.fill();
   c.strokeStyle = "#0C141D";
   c.lineWidth = 1.2;
   c.stroke();
+  rrect(c, K.x + 5, K.y + 5.5, K.w - 10, K.h - 14, 4);
+  c.fillStyle = linear(c, 0, K.y + 5, 0, K.y + K.h - 8, [[0, "#1B2C3B"], [0.8, "#22384A"], [1, "#8AA8B8"]]);
+  c.fill();
   rrect(c, K.x + 9, K.y + 11, K.w - 18, K.h - 24, 2.5);
   c.fillStyle = "#04080E";
   c.fill();
