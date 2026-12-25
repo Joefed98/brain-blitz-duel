@@ -621,12 +621,12 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
     // The lock and the lowest bumper keep a white star and a warm bloom once the rest has settled.
     if ((n === 0 || n === 3) && calm < 0.98) {
       const settle = on * (1 - calm);
-      pool(c, x, v, radius * 3.8, `rgba(255,${n ? "190,90" : "150,190"},${(0.45 * settle).toFixed(2)})`);
-      star(c, x, v, radius * (n ? 3.6 : 3.4), "#FFF1E0", settle);
+      pool(c, x, v, radius * 3.8, `rgba(255,${n ? "190,90" : "190,130"},${(0.45 * settle).toFixed(2)})`);
+      star(c, x, v, radius * (n ? 3.6 : 3), "#FFE6A0", settle);
     }
   }
   // The last jackpot: a flash at its target, then a gold line down to the slingshots and round to the arch's top.
-  const hit = from(t, 0, 120) * (1 - 0.55 * from(t, 500, 1300));
+  const hit = from(t, 0, 120) * (1 - 0.55 * from(t, 500, 1300) - 0.2 * from(t, 2650, 3150));
   pool(c, 190, jy, 92, `rgba(255,200,235,${(0.95 * hit).toFixed(2)})`);
   star(c, 190, jy, 40 + 8 * calm, "#FFD9F2", hit);
   const sweep = from(t, 520, 1980) ** 0.8;
@@ -727,7 +727,7 @@ function drainFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): voi
     if (k <= 0 || k >= 1) continue;
     const up = 1 - (1 - k) ** 1.7;
     const wide = up < 0.35 ? 147 + 97 * up : 20 + 161 * Math.cos(((up - 0.35) / 0.65) * (Math.PI / 2));
-    ring(c, "#4BB8FF", Math.min(1, k * 8) * (1 - from(k, 0.88, 1)), 2, MID, foot - 40 - h * 0.68 * up, wide, 27 - 6 * from(up, 0.7, 1));
+    ring(c, "#4BB8FF", Math.min(1, k * 8) * (1 - from(k, 0.88, 1)) * (1 - from(t, 2820, 3180)), 2, MID, foot - 40 - h * 0.68 * up, wide, 27 - 6 * from(up, 0.7, 1));
   }
   tubeLight(c, cab, from(t, 460, 2700), ["#7CF6FF", "#D9A0FF"], 0.85);
   slingLight(c, cab, from(t, 640, 2600), ["#C9F6FF", "#C9F6FF"], 0, 0.8);

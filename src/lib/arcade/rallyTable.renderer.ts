@@ -701,7 +701,7 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
   const path = way(n);
   const settle = 1 - 0.1 * from(t, 2300, 3000);
   // Bars of light in off the rails.
-  const bars = from(t, 640, 1300) * (1 - 0.5 * from(t, 2600, 3150));
+  const bars = from(t, 640, 1300) * (1 - from(t, 2600, 3150));
   if (bars > 0)
     for (let i = 0; i < 14; i++) {
       const y = n.v.cam.yF + (0.12 + i * 0.062) * (n.v.cam.yN - n.v.cam.yF);
@@ -774,8 +774,18 @@ function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
         c.lineTo(tx + Math.cos(a) * 38, ty + Math.sin(a) * 38);
       }
     });
-    halo(c, tx, ty, 34, "#FFF4A0", pop);
-    star(c, tx, ty, 46, "#FFE87C", pop);
+    // The panel burns gold to the end.
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    for (const [r, ink, a] of [[36, "#FFB52E", 0.4], [27, "#FFD23C", 0.75], [15, "#FFF4A0", 0.9]] as const) {
+      c.globalAlpha = a * pop;
+      c.fillStyle = ink;
+      c.beginPath();
+      c.arc(tx, ty, r, 0, TAU);
+      c.fill();
+    }
+    c.restore();
+    star(c, tx, ty, 50, "#FFE87C", pop);
   }
 }
 
