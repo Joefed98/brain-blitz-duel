@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { MINES_HIDDEN, minesweeperGameFor } from "../../../src/lib/arcade/minesweeper";
 import { minesViewCellRect, minesViewGeo } from "../../../src/lib/arcade/minesweeperView";
-import { dealt } from "./_logicB";
+import { dealt, ending } from "./_logicB";
 import type { Recipes } from "./recipe";
 
 async function field(page: Page, easy: boolean) {
@@ -55,13 +55,13 @@ async function clear(page: Page, left: number) {
 export default {
   easy: { level: "easy", play: ({ page }) => mid(page, true) },
   expert: { level: "expert", play: ({ page }) => mid(page, false) },
-  win: { level: "easy", play: ({ page }) => clear(page, 0) },
+  win: { level: "easy", play: ending((page) => clear(page, 0)) },
   "loss-clock": {
     level: "easy",
     // The run's own clock ends it: a stepped page clock would pass the round's deadline before the sim's.
-    play: async ({ page }) => {
+    play: ending(async (page) => {
       await clear(page, 3);
       await page.locator("[data-lb-finish]").waitFor({ state: "attached", timeout: 150_000 });
-    },
+    }),
   },
 } satisfies Recipes;
