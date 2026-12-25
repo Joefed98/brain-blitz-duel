@@ -6,7 +6,7 @@
  */
 export const FRAME_WINDOWS: Record<string, { art: readonly [number, number, number, number]; content: readonly [number, number, number, number] }> = {
   "frame.plain": { art: [8.5, 9, 10, 9.5], content: [8.5, 9, 10, 9.5] },
-  "frame.bronze": { art: [12, 12.5, 11.5, 13], content: [14, 12.5, 11.5, 13] },
+  "frame.bronze": { art: [11, 11, 10.5, 11], content: [14, 11, 11, 11] },
   "frame.silver": { art: [11.5, 11, 10.5, 11.5], content: [19.5, 11, 12.5, 11.5] },
   "frame.gold": { art: [11.5, 11, 10.5, 11], content: [21.5, 11, 12.5, 11] },
   "frame.obsidian": { art: [13.5, 11, 11, 11], content: [14.5, 11.5, 11, 11.5] },

@@ -314,8 +314,8 @@ SHINE = {**shop_scenes.SHINE}  # the arts of the shine pass (25 Dec 2026), and h
 # How much of its light each scene keeps in the strip the player's name crosses (4.5:1 for a fifteen-letter name at the
 # scene's brightest moment: scripts/shots/shop-shine.ts contrast). Charge's is in its own look.
 QUIET = {
-    "card-art.grid": 0.49, "card-art.circuit": 0.66, "card-art.dots": 0.83, "card-art.tier.surge": 0.54, "card-art.emerald": 0.80,
-    "card-art.lava": 0.74, "card-art.frost": 0.68, "card-art.static": 0.85, "card-art.neon-pulse": 0.62,
+    "card-art.grid": 0.49, "card-art.circuit": (0.7, 0.68, 0.3), "card-art.dots": 0.83, "card-art.tier.surge": (0.32, 0.54, 0.84), "card-art.emerald": (0.6, 0.84, 0.5),
+    "card-art.lava": (0.95, 0.67, 0.3), "card-art.frost": (0.5, 0.68, 0.94), "card-art.static": 0.85, "card-art.neon-pulse": 0.62,
 }
 STRIP = (76, 30, 252, 49, 9)  # card units: x0, y0, x1, y1, how far it fades
 

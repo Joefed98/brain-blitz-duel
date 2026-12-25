@@ -169,7 +169,7 @@ def develop(raw, ev=0.0, bloom=0.5, start=0.8, sat=1.2, deep=1.0, clip=None, cla
     """K.develop taken further. Light past `start` spreads in its own hue; `clarity` deepens tone against its own
     surroundings (form, not noise); `pop` is an S-curve; and each of `glints` (card x, y, size, colour[, strength]) is
     set on the nearest real highlight. `quiet` (card x0, y0, x1, y1, soft, keep) shades the strip a player's name crosses
-    on a full picture, every layer alike, so the name reads and the light above and below it keeps its strength. `window` (top, right, bottom, left, in card
+    on a full picture, every layer alike (`keep` is one number, or red, green and blue: white water in shade is blue), so the name reads and the light above and below it keeps its strength. `window` (top, right, bottom, left, in card
     units) is a frame's clear centre: light spills into it only as a faint haze (card-frame-windows.ts counts anything
     stronger as part of the frame, and takes its room from the name)."""
     from PIL import Image
@@ -222,7 +222,7 @@ def develop(raw, ev=0.0, bloom=0.5, start=0.8, sat=1.2, deep=1.0, clip=None, cla
             (ax, ay), (bx, by), sp = to_px(x0, y0, w, h), to_px(x1, y1, w, h), to_px(soft, 0, w, h)[0]
             far = np.hypot(np.maximum(np.maximum(ax - xx, xx - bx), 0), np.maximum(np.maximum(ay - yy, yy - by), 0))
             t = np.clip(1 - far / sp, 0, 1)
-            out *= (1 - (1 - keep) * t * t * (3 - 2 * t))[..., None]
+            out *= 1 - (1 - np.broadcast_to(np.asarray(keep, np.float64), 3)) * (t * t * (3 - 2 * t))[..., None]
         return Image.fromarray((out + 0.5).astype(np.uint8), "RGB")
     body = tone((rgb + halo * a) / np.maximum(a, 1e-4))
     air = film(halo) * (1 - a)

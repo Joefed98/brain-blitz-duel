@@ -1,7 +1,7 @@
 # Shop art, the shine pass (25 Dec 2026)
 
-A finishing pass on colour, light and shine, towards the concept pictures: the 42 items that have a concept picture, and
-five skins from the same sets that don't. **Start with `everything.webp`**, one sheet of all 47.
+A finishing pass on colour, light and shine, towards the concept pictures: the 44 items that have a concept picture, and
+five skins from the same sets that don't. **Start with `everything.webp`**, one sheet of all 49.
 
 - `<item>.webp`: the concept, the build before this pass, and this pass, at shop size and on a player card at 375 × 667 and
   390 × 844. A game skin is shown in its game at those sizes, since it never sits on a card.
@@ -53,7 +53,7 @@ Contrast is the worst case over the light's loop; the rule is 4.5:1. On frames a
 | Firebird | Deeper crimson to white-hot tips, embers that spill light, a fire sweep | 5.8 → 6.2 | 138.1 → 147.6 KB (+7%) | none (drawn live) |
 | Gold | Polished leaves with dark folds between them, hot edges, a warm sweep | 7.0 → 7.1 | 53.8 → 63.9 KB (+19%) | 24.1 → 33.6 KB (+40%) |
 | Silver | Mirror silver against black, sapphires lit from inside, a white sweep | 7.0 → 6.9 | 52.9 → 59.0 KB (+11%) | none (drawn live) |
-| Bronze | Copper with deep browns, amber panels that burn and spill, a copper sweep | 7.0 → 6.1 | 56.1 → 63.5 KB (+13%) | none (drawn live) |
+| Bronze | Copper with deep browns, amber panels that burn and spill, a copper sweep | 7.0 → 7.1 | 56.1 → 65.4 KB (+17%) | none (drawn live) |
 | Obsidian | Black glass, violet crystals lit from inside, electric veins, a violet sweep | 7.0 → 7.0 | 82.6 → 90.3 KB (+9%) | 19.7 → 22.3 KB (+13%) |
 | Neon Circuit | Tubes with a white-hot core and a cyan and magenta spill on dark metal, a pale sweep | 7.0 → 6.9 | 96.2 → 102.2 KB (+6%) | none (drawn live) |
 
@@ -62,16 +62,16 @@ Contrast is the worst case over the light's loop; the rule is 4.5:1. On frames a
 | Item | What changed | Contrast before → now | App files | Shop picture |
 |---|---|---|---|---|
 | Charge | Dark wet stone against a blazing orb, plasma threads, light poured down the stair | 2.7 → 5.2 | 64.5 → 70.9 KB (+10%) | none (drawn live) |
-| Surge | A dark barrel under a lit lip, white spray, glints on the water | 2.6 → 4.8 | 91.9 → 71.8 KB (−22%) | none (drawn live) |
-| Emerald | Crystals lit from the root, hot edges, a dark ground | 4.6 → 4.8 | 47.1 → 39.6 KB (−16%) | 18.5 → 19.9 KB (+8%) |
-| Lava | White-hot rivers on black rock, a brighter fountain, embers | 3.6 → 4.6 | 62.9 → 54.3 KB (−14%) | 18.7 → 17.2 KB (−8%) |
+| Surge | A dark barrel under a lit lip, white spray, glints on the water | 2.6 → 4.6 | 91.9 → 89.3 KB (−3%) | none (drawn live) |
+| Emerald | Crystals lit from the root, hot edges, a dark ground | 4.6 → 4.8 | 47.1 → 44.0 KB (−7%) | 18.5 → 20.3 KB (+10%) |
+| Lava | White-hot rivers on black rock, a brighter fountain, embers | 3.6 → 4.8 | 62.9 → 59.2 KB (−6%) | 18.7 → 17.6 KB (−6%) |
 | Neon City | Lit edges on dark towers, a hot road with light running along it | 8.3 → 6.1 | 90.0 → 88.8 KB (−1%) | 36.0 → 27.9 KB (−23%) |
-| Frost | An ice crystal with bright rims against deep blue, glinting snow | 3.0 → 5.1 | 86.5 → 67.0 KB (−22%) | 25.5 → 27.3 KB (+7%) |
-| Neon Pulse | White cores in violet and cyan lines, their light on the floor | 3.8 → 4.9 | 47.1 → 31.1 KB (−34%) | none (drawn live) |
-| Grid | A cyan well that glows from its floor, hot magenta lines | 3.2 → 5.0 | 124.2 → 104.4 KB (−16%) | none (drawn live) |
-| Circuit | A gold bolt on a glossy chip, light running along the tracks | 2.6 → 5.1 | 91.6 → 93.9 KB (+3%) | none (drawn live) |
-| Dots | Pearls with real highlights, magenta and cyan rims, a reflection | 5.0 → 4.6 | 76.4 → 83.5 KB (+9%) | none (drawn live) |
-| Static | A white-hot bolt outline, cyan and magenta bars that burn | 5.2 → 4.6 | 57.2 → 52.5 KB (−8%) | none (drawn live) |
+| Frost | An ice crystal with bright rims against deep blue, glinting snow | 3.0 → 5.0 | 86.5 → 70.9 KB (−18%) | 25.5 → 27.6 KB (+8%) |
+| Neon Pulse | White cores in violet and cyan lines, their light on the floor | 3.8 → 4.8 | 47.1 → 34.3 KB (−27%) | none (drawn live) |
+| Grid | A cyan well that glows from its floor, hot magenta lines | 3.2 → 4.7 | 124.2 → 120.7 KB (−3%) | none (drawn live) |
+| Circuit | A gold bolt on a glossy chip, light running along the tracks | 2.6 → 4.8 | 91.6 → 99.6 KB (+9%) | none (drawn live) |
+| Dots | Pearls with real highlights, magenta and cyan rims, a reflection | 5.0 → 4.6 | 76.4 → 88.5 KB (+16%) | none (drawn live) |
+| Static | A white-hot bolt outline, cyan and magenta bars that burn | 5.2 → 4.6 | 57.2 → 55.4 KB (−3%) | none (drawn live) |
 | Event Horizon | A black centre in a white-gold ring, violet space behind | 6.2 → 5.0 | 95.0 → 83.9 KB (−12%) | none (drawn live) |
 | Maple Dusk | A deeper red sky, lit windows, brighter leaves | 9.6 → 9.7 | 43.3 → 51.4 KB (+19%) | none (drawn live) |
 
@@ -81,16 +81,16 @@ Contrast is the worst case over the light's loop; the rule is 4.5:1. On frames a
 |---|---|---|---|---|
 | Chrome | A harder horizon and a cool glow | 8.1 → 5.5 | 0.9 → 0.8 KB (−12%) | 10.2 → 10.8 KB (+7%) |
 | Sapphire | Deeper blue, ice-white facets, a wider blue glow | 5.6 → 4.8 | 4.9 → 5.2 KB (+7%) | 12.3 → 12.6 KB (+2%) |
-| Amethyst | Deeper violet to pink-white, a dark edge between the letters and the glow | 3.8 → 5.4 | 4.8 → 4.3 KB (−11%) | 12.4 → 12.5 KB (+1%) |
-| Neon Red | A white-hot core, a dark edge between the letters and a wider red glow | 1.9 → 6.0 | 0.7 → 0.9 KB (+27%) | none (drawn live) |
-| Electric Orange | Lemon light along the top, a wider orange glow | 7.0 → 6.3 | 0.9 → 1.0 KB (+6%) | none (drawn live) |
+| Amethyst | Deeper violet to pink-white, a dark edge between the letters and the glow | 3.8 → 5.4 | 4.8 → 4.3 KB (−11%) | 12.4 → 11.9 KB (−4%) |
+| Neon Red | A white-hot core, a dark edge between the letters and a wider red glow | 1.9 → 5.5 | 0.7 → 0.9 KB (+27%) | none (drawn live) |
+| Electric Orange | Lemon light along the top, a wider orange glow | 7.0 → 5.9 | 0.9 → 1.0 KB (+6%) | none (drawn live) |
 
 ### Avatar pieces, reactions, celebrations, tile, card back
 
 | Item | What changed | App files | Shop picture |
 |---|---|---|---|
-| Carbon | Blacker weave, sharper highlights, cyan light on every edge and spilling off the visor (all 32 avatars) | 433.9 → 433.9 KB (+0%) | 13.2 → 13.2 KB (+0%) |
-| Neon Glow | Trails with white cores and saturated pink and cyan round them, on a darker disc (all 32 avatars) | 1470.3 → 1470.3 KB (+0%) | 13.8 → 13.8 KB (+0%) |
+| Carbon | Blacker weave, sharper highlights, cyan light on every edge and spilling off the visor (all 32 avatars) | 433.9 → 463.5 KB (+7%) | 13.2 → 13.4 KB (+2%) |
+| Neon Glow | Trails with white cores and saturated pink and cyan round them, on a darker disc (all 32 avatars) | 1470.3 → 1482.1 KB (+1%) | 13.8 → 14.1 KB (+2%) |
 | Neon Bolt | A hotter core and a wider two-colour glow | 6.1 → 6.3 KB (+3%) | 11.7 → 11.6 KB (−1%) |
 | Captain's Calls | Richer enamel, a gloss across each plate | 22.1 → 19.5 KB (−12%) | 20.4 → 20.2 KB (−1%) |
 | Spotlight | Harder beams on a darker stage, brighter gold | 80.7 → 84.3 KB (+4%) | 30.6 → 32.8 KB (+8%) |
