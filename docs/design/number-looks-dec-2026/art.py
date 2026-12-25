@@ -45,7 +45,35 @@ def oak():
         light *= np.where(near < 0.9, 0.62, np.where((x - lo > 0) & (x - lo < 2.2), 1.1, 1))[None, :]
     side = 1 - 0.34 * np.clip((x / w - 0.62) / 0.38, 0, 1) - 0.1 * np.clip((0.2 - x / w) / 0.2, 0, 1)
     img = img * (light * side[None, :])[..., None]
-    Image.fromarray(np.clip(img, 0, 255).astype("uint8")).save(OUT + "checkout/oak.webp", quality=74, method=6)
+    wall = Image.fromarray(np.clip(img, 0, 255).astype("uint8")).resize((780, 1240), Image.BICUBIC)
+    fine_grain(np.asarray(wall).astype("float32")).save(OUT + "checkout/oak.webp", quality=60, method=6)
+
+
+def fine_grain(wall):
+    """The oak's fine dark streaks (polish pass, Dec 2026), drawn at two pixels to one; plainer in the lower half, away from the lamp."""
+    h, w = wall.shape[:2]
+    rng = np.random.default_rng(41)
+
+    def soft(cols, rows):
+        im = Image.fromarray(rng.standard_normal((rows + 1, cols + 1)).astype("float32"))
+        return np.asarray(im.resize((w, h), Image.BICUBIC))
+
+    x = np.arange(w)[None, :].repeat(h, 0).astype("float32")
+    plank = np.floor((x - 135) / 168).astype(int) + 1
+    grain = np.zeros((h, w), "float32")
+    sway = soft(7, 5) * 9 + soft(16, 9) * 3
+    for p in np.unique(plank):
+        line = rng.standard_normal(4096)
+        broad = np.convolve(line, np.ones(9) / 3, "same")
+        u = np.clip(x + sway * (0.6 + 0.8 * rng.random()) + 300, 0, 4000)
+        here = np.interp(u * 0.5, np.arange(4096), line) + 0.55 * np.interp(u * 0.16 + 900, np.arange(4096), broad)
+        grain = np.where(plank == p, here, grain)
+    dark = np.clip(grain - 0.15, 0, 2.2)
+    light = np.clip(-grain - 0.7, 0, 2)
+    pores = soft(390, 30)
+    deep = 0.8 + 0.95 * np.clip((np.arange(h)[:, None] / h - 0.35) / 0.35, 0, 1)
+    gain = np.clip(1 - deep * (0.15 * dark * (0.75 + 0.3 * soft(9, 12)) - 0.045 * light + 0.035 * pores), 0.35, 1.4)
+    return Image.fromarray(np.clip(wall * gain[..., None], 0, 255).astype("uint8"))
 
 
 def felt():
