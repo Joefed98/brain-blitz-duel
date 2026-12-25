@@ -36,7 +36,7 @@ if (!CHROMIUM) {
   console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
   process.exit(1);
 }
-const server = given ? { origin: given, close: async () => undefined } : await startSafeAreaServer({ cacheDir: "node_modules/.vite-event-ticker-frames", buildId: "event-ticker-frames-check" });
+const server = given ? { origin: given, close: async () => undefined } : await startSafeAreaServer({ cacheDir: `node_modules/.vite-event-ticker-frames-${GAMES[0]}`, buildId: "event-ticker-frames-check" });
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 
 interface Took { mid: number; slow: number; busy: number; lines: number }

@@ -2,7 +2,7 @@
 
 Signed Dec 2026 ("standing still"; draft PR 959, `docs/design/mockups-dec-2026/competitive/` on
 `claude/competitive-mockups-dec25`). Built 25 Dec 2026. A 30 px strip of its own between the live header and the game says
-what the other players are doing: name, verb, thing. It works in rooms and in ranked matches, on phones and tablets. A
+what the other players are doing: name, verb, thing. It works in rooms and in ranked matches, on phones. A
 computer's game screen has its own side panels and no ticker.
 
 It is display only. It listens and never writes: no sim, input log, grade, score or stamp knows it exists.

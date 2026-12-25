@@ -252,10 +252,10 @@ if (!CHROMIUM) {
   process.exit(1);
 }
 const given = argv.find((a) => a.startsWith("--origin="))?.slice(9);
-const server = given ? { origin: given, close: async () => undefined } : await startSafeAreaServer({ cacheDir: "node_modules/.vite-event-ticker", buildId: "event-ticker-room-check" });
+const games = ONLY.length ? (ONLY as PuzzleType[]) : partOf([...ACTIVE_PUZZLE_TYPES] as PuzzleType[], argv);
+const server = given ? { origin: given, close: async () => undefined } : await startSafeAreaServer({ cacheDir: `node_modules/.vite-event-ticker-${games[0]}`, buildId: "event-ticker-room-check" });
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 
-const games = ONLY.length ? (ONLY as PuzzleType[]) : partOf([...ACTIVE_PUZZLE_TYPES] as PuzzleType[], argv);
 const queue = [...games];
 await Promise.all([0, 1].map(async () => { for (let t; (t = queue.shift()); ) await one(browser, server.origin, t); }));
 await browser.close();

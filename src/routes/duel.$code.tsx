@@ -781,7 +781,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followLooksKey]);
-  // The event ticker (docs/live/ticker.md): on phones and tablets, a strip of its own under the header, kept for the whole round.
+  // The event ticker (docs/live/ticker.md): on phones, a strip of its own under the header, kept for the whole round.
   // Where it shows it says who has finished, so the ping's strip steps aside and its sound stays; in a ranked match's last
   // fifth neither tells of the other player.
   const layoutMode = useLayoutMode();
