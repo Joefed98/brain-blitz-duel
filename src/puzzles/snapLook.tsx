@@ -100,7 +100,7 @@ function CardFace({ id, card, lift = 0, aside = 0, thin = false }: { id: string;
         </>
       ) : (
         <>
-          <rect {...rect(0, thin ? 2.8 : 5, thin ? 5 : 7)} fill={`url(#${id}side)`} />
+          <rect {...rect(0, thin ? 2.8 : 4.2, thin ? 5 : 6.4)} fill={`url(#${id}side)`} />
           <rect {...rect(0)} fill={`url(#${id}f${card.c})`} stroke={`url(#${id}edge)`} strokeWidth="2.4" />
         </>
       )}
@@ -137,8 +137,8 @@ interface Place {
   rot: number;
   k: number;
 }
-const PREV: Place = { x: 141.2, y: 328.3, rot: -6.2, k: 1 };
-const CUR: Place = { x: 249.2, y: 608.3, rot: 6.2, k: 1 };
+const PREV: Place = { x: 141.8, y: 328.3, rot: -6.2, k: 1 };
+const CUR: Place = { x: 248.4, y: 608.3, rot: 6.2, k: 1 };
 const css = (p: Place) => `translate(${p.x}px, ${p.y}px) rotate(${p.rot}deg) scale(${p.k})`;
 
 /** The table's first row in the picture, and its height. */
