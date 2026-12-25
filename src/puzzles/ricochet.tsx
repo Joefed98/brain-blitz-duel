@@ -10,7 +10,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordTap, tapAt } from "@/lib/arcade/engine";
 import { auditTapAt } from "@/lib/arcade/auditInput";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
@@ -178,7 +178,7 @@ function RicoV1Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
 
       if (!ricoGame.isOver(state.current) && !lockedRef.current) {

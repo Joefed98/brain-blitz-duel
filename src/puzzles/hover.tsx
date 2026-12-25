@@ -12,7 +12,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordTap, tapAt } from "@/lib/arcade/engine";
 import { auditTapAt } from "@/lib/arcade/auditInput";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState, useMemo } from "react";
 
 import {
@@ -154,7 +154,7 @@ function HoverStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
 
       if (!hoverGame.isOver(state.current) && !lockedRef.current) {
