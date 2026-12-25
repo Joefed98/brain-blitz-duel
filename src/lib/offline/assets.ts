@@ -13,27 +13,75 @@ export const OFFLINE_PAGES = ["/", "/practice", "/profile", "/tournaments"] as c
  */
 export const GOOGLE_FONTS_CSS = "";
 
-/** Public files that are media: the same file under the same name from build to build (one shared cache). */
-export const MEDIA_DIRS = ["sounds", "tiles", "wordfall", "identity"] as const;
+/**
+ * Public folders that are media: the same file under the same name from build to build, so one shared cache holds each
+ * once and a new build fetches only what changed. Every folder of game and screen art is here (24 Dec 2026; before that
+ * the newer art was kept with each build's code, a whole copy per build). A new art folder goes here too
+ * (offline-art-check lists any public folder that isn't).
+ */
+export const MEDIA_DIRS = [
+  "sounds",
+  "tiles",
+  "wordfall",
+  "identity",
+  "3d",
+  "action",
+  "art",
+  "attention",
+  "captain",
+  "cards-board",
+  "cosmetics",
+  "home",
+  "intro",
+  "logic-art",
+  "looks",
+  "nav",
+  "number",
+  "orbit",
+  "outpost",
+  "pattern-art",
+  "profile-art",
+  "pull",
+  "rooms",
+  "settings-art",
+  "shop",
+  "shop-art",
+  "speed-art",
+  "sports",
+  "strategy",
+  "tournaments-art",
+  "word-art",
+] as const;
 
 /**
  * Media folders kept only once used, never fetched on install (S5 step 2, 28 Nov 2026): the identity art's Blender
  * renders (public/identity/, several MB across every avatar, finish and gem). A phone keeps the ones it has shown.
+ * 24 Dec 2026, the same way: the 3D models (8.7 MB; a 3D game not opened yet plays offline on its own 2D drawing, as it
+ * does on any phone without 3D), the pictures of the shop and tournaments, which need a connection, the Captain
+ * of a room's last moment (1.1 MB), and Letterfall's words (the Games list fetches them when that game can be played; it is retired).
  */
-export const LAZY_MEDIA_DIRS = ["identity"] as const;
+export const LAZY_MEDIA_DIRS = ["identity", "wordfall", "3d", "shop", "tournaments-art", "captain"] as const;
 
 /**
  * Folders inside a lazy one that are fetched on install all the same: Captain Joulz's two renders (public/identity/captain/,
  * about 32 KB), which the offline screen, the empty states and the not-found and error screens draw. They moved into
  * public/identity/ with the other renders (29 Nov 2026, identity art PR C); lazy with the rest, a phone that had never shown
  * one had no picture on the offline screen, the one place that must work with no signal.
+ * And the running Captain (public/identity/captain-rig/, 38 KB), whom Roofbound's 2D drawing runs (24 Dec 2026).
  */
-export const EAGER_MEDIA_DIRS = ["identity/captain"] as const;
+export const EAGER_MEDIA_DIRS = ["identity/captain", "identity/captain-rig"] as const;
+
+/**
+ * What players buy or win and wear (card arts, frames, name colours, reactions, celebrations, finishes, tile styles,
+ * accessories, Apex's paints and the balls for Crazy Golf and Top Bins): kept once shown. The rest of public/cosmetics/ is
+ * the games' own 2D art (Crazy Golf's course, Apex's city), which an offline game needs, so it stays in the download.
+ */
+const WORN_ART = /^\/cosmetics\/redrawn\/(?:(?:card|frame|nc|emote|cel|fin|se|acc|tile)\d*[.-]|racing\.paint-|game-skin\.)/;
 
 /** Whether `path` is kept only once used: in a lazy folder and not in an eager one. */
 export function isLazyMedia(path: string): boolean {
   const inDir = (dir: string) => path.startsWith(`/${dir}/`);
-  return LAZY_MEDIA_DIRS.some(inDir) && !EAGER_MEDIA_DIRS.some(inDir);
+  return WORN_ART.test(path) || (LAZY_MEDIA_DIRS.some(inDir) && !EAGER_MEDIA_DIRS.some(inDir));
 }
 
 /**
@@ -50,6 +98,8 @@ export function keepPublicFile(path: string): boolean {
   if (path === "/og-image.png" || path === "/robots.txt") return false;
   // The iPhone launch screens (APP_SPLASHES): iOS reads them when the app is added to the home screen.
   if (path.startsWith("/splash/")) return false;
+  // The home-screen icons only the phone's own system draws, when the app is added (25 Dec 2026); no screen of ours does.
+  if (/^\/app-icon-\w+-(?:180|maskable-512)\.png$/.test(path)) return false;
   // The game pages' posters (stage 10 PR 10.9, 5 Dec 2026; 1.8 MB): never in the download. With no signal a game's
   // page shows its tile's picture (kept with the tiles) in the poster's place (PosterArt).
   if (path.startsWith("/posters/")) return false;

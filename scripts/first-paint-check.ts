@@ -69,8 +69,8 @@ const PRACTICE_GAMES: PuzzleType[] = [
   "numpyramid",
   "balance",
   "numhunt",
-  // Changed with Joe's approval, 13 Nov 2026: Bang On retired, Flash stands in (Speed).
-  "reaction",
+  // Changed with Joe's approval, 13 Nov 2026: Bang On retired; 24 Dec 2026: Flash, its stand-in, retired too, Snap stands in (Speed).
+  "snap",
   "pairmatch",
   "maze",
   "pipes",
@@ -95,8 +95,8 @@ const roomGames = named.length ? named : ROOM_GAMES;
 const LATE_PRACTICE_GAMES: PuzzleType[] = [
   "wordsmith",
   "target",
-  // Changed with Joe's approval, 13 Nov 2026: Bang On retired, Flash stands in (Speed).
-  "reaction",
+  // Changed with Joe's approval, 13 Nov 2026: Bang On retired; 24 Dec 2026: Flash, its stand-in, retired too, Snap stands in (Speed).
+  "snap",
   "pairmatch",
   "flow",
   "sudoku",
