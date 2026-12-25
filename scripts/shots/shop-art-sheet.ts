@@ -1,10 +1,13 @@
 /**
- * The shop art build's review sheets (24 Dec 2026): each item in three columns: today, the art director's concept, and
- * the built item as the app draws it (its shop picture, docs/design/shop-art-dec24/stills). The first two are cut from
+ * The shop art build's review sheets (24 Dec 2026): each item in four columns: today, the art director's concept, the
+ * first build and this pass, the last two as the app draws them (their shop pictures, docs/design/shop-art-dec24/stills;
+ * the first build's are read out of git at FIRST_BUILD). The first two are cut from
  * the brief's own sheets (origin/codex/shop-art-dec24, docs/design/shop-art-dec24/{upgrades,ideas}.png), which aren't on
  * this branch: read them out with `git show` into a folder and pass it.
  *
- *   bun scripts/shots/shop-art-sheet.ts <1..5 | all> --concepts=<folder> [--out=docs/design/shop-art-dec24/build]
+ *   bun scripts/shots/shop-art-sheet.ts <1..5 | fallback | all> --concepts=<folder> [--out=docs/design/shop-art-dec24/build]
+ *
+ * `fallback` draws the fallback list (FALLBACK in scripts/shop-art-notes.ts): this pass beside the AI-generated concept.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -48,7 +51,15 @@ export const SHEETS: readonly (readonly string[])[] = [
   ["celebration.shockwave", "celebration.circuit-overload", "card-art.event-horizon", "card-art.maple-dusk", "frame.firebird", "card-back.twin-currents"],
 ];
 /** Where the built item departs from the concept on purpose, or how it moves. */
-import { NOTES } from "../shop-art-notes";
+import { FALLBACK, NOTES } from "../shop-art-notes";
+
+/** The commit the first build was finished at. */
+const FIRST_BUILD = "f65bc1675";
+function firstBuild(id: string): string {
+  const p = Bun.spawnSync(["git", "show", `${FIRST_BUILD}:${STILLS_DIR}/${id}.webp`]);
+  if (!p.success) throw new Error(`no first build of ${id} at ${FIRST_BUILD}`);
+  return `data:image/webp;base64,${Buffer.from(p.stdout).toString("base64")}`;
+}
 
 type Img = Awaited<ReturnType<typeof loadImage>>;
 /** A cut of a sheet as a data URL, its flat surround trimmed. */
@@ -69,35 +80,51 @@ function cut(img: Img, x: number, y: number, w: number, h: number): string {
   return t.toDataURL("image/png");
 }
 
+/** The two pictures of an item on the brief's sheets: today's (none for a new item) and the concept. */
+async function cuts(dir: string, id: string): Promise<{ name: string; today: string | null; concept: string }> {
+  const sheet = async (n: string) => (SHEET_CACHE[n] ??= await loadImage(readFileSync(join(dir, n))));
+  const fresh = NEW[id];
+  if (fresh) return { name: fresh[0], today: null, concept: cut(await sheet("ideas.png"), fresh[1], fresh[2], fresh[3], fresh[4]) };
+  const i = UPGRADES.findIndex(([u]) => u === id);
+  if (i < 0) throw new Error(`no concept for ${id}`);
+  const up = await sheet("upgrades.png");
+  const [x, y, h] = [(i % 2) * 950, ROW_Y[i >> 1]! + 56, ROW_Y[(i >> 1) + 1]! - ROW_Y[i >> 1]! - 56 - (id === "frame.neon-circuit" ? 200 : id === "game-skin.curl-champ.glacier" ? 112 : 60)]; // (their captions take two lines)
+  return { name: UPGRADES[i]![1], today: cut(up, x + 16, y, 440, h), concept: cut(up, x + 498, y, 432, h) };
+}
+const SHEET_CACHE: Record<string, Img> = {};
+/** The concept picture alone, as image bytes (scripts/shots/shop-art-fallback.ts). */
+export async function conceptCut(dir: string, id: string): Promise<Buffer> {
+  return Buffer.from((await cuts(dir, id)).concept.split(",")[1]!, "base64");
+}
+
 if (import.meta.main) {
   const dir = arg("concepts");
   const which = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-  if (!dir || !which.length) throw new Error("usage: shop-art-sheet.ts <1..5 | all> --concepts=<folder>");
-  const up = await loadImage(readFileSync(join(dir, "upgrades.png")));
-  const ideas = await loadImage(readFileSync(join(dir, "ideas.png")));
+  if (!dir || !which.length) throw new Error("usage: shop-art-sheet.ts <1..5 | fallback | all> --concepts=<folder>");
   mkdirSync(OUT, { recursive: true });
   const server = startHarnessServer();
   const browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
-  const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
-  for (const n of which[0] === "all" ? SHEETS.map((_, i) => i + 1) : which.map(Number)) {
-    const rows = SHEETS[n - 1]!.map((id) => {
-      const fresh = NEW[id];
-      const i = UPGRADES.findIndex(([u]) => u === id);
-      if (!fresh && i < 0) throw new Error(`no concept for ${id}`);
-      const [x, y, h] = [(i % 2) * 950, ROW_Y[i >> 1]! + 56, ROW_Y[(i >> 1) + 1]! - ROW_Y[i >> 1]! - 56 - (id === "frame.neon-circuit" ? 200 : id === "game-skin.curl-champ.glacier" ? 112 : 60)]; // (their captions take two lines)
-      const today = fresh ? `<p class="new">New item</p>` : `<img src="${cut(up, x + 16, y, 440, h)}">`;
-      const concept = fresh ? cut(ideas, fresh[1], fresh[2], fresh[3], fresh[4]) : cut(up, x + 498, y, 432, h);
+  const page = await browser.newPage({ viewport: { width: 1700, height: 900 } });
+  const names = which[0] === "all" ? [...SHEETS.map((_, i) => String(i + 1)), ...(Object.keys(FALLBACK).length ? ["fallback"] : [])] : which;
+  for (const n of names) {
+    const spare = n === "fallback";
+    const rows: string[] = [];
+    for (const id of spare ? Object.keys(FALLBACK) : SHEETS[Number(n) - 1]!) {
+      const art = await cuts(dir, id);
+      const today = art.today ? `<img src="${art.today}">` : `<p class="new">New item</p>`;
       const mine = `data:image/webp;base64,${readFileSync(join(STILLS_DIR, `${id}.webp`)).toString("base64")}`;
-      return `<section><h2>${fresh ? fresh[0] : UPGRADES[i]![1]} <small>${id}</small></h2><div class="r"><div>${today}</div><div><img src="${concept}"></div><div><img src="${mine}"></div></div><p>${NOTES[id] ?? ""}</p></section>`;
-    });
-    const css = `body{background:#070b1a}.s{width:1500px;box-sizing:border-box;padding:28px 30px}h1{font-size:30px;margin:0 0 18px}h2{font-size:19px;margin:0 0 8px}small{font-size:12px;font-weight:500;opacity:.55;margin-left:8px}.r,.h{display:grid;grid-template-columns:400px 400px 600px;gap:20px;align-items:center}.h{font-weight:700;font-size:15px;color:#22e4ff}section{border-top:1px solid #26304f;padding:16px 0 12px}.r>div{display:flex;justify-content:center}.r img{max-width:100%;max-height:420px;border-radius:10px;display:block}section p{margin:9px 0 0;font-size:14px;line-height:1.45;color:#b8c2dc}.new{font-size:15px;opacity:.6}`;
-    server.setPage(harnessPage(`<div class="s"><h1>Shop art build, sheet ${n} of ${SHEETS.length}</h1><div class="h"><span>Today</span><span>Concept</span><span>Built</span></div>${rows.join("")}</div>`, { extraCss: css }));
+      const head = `<h2>${art.name} <small>${id}</small>${FALLBACK[id] ? ` <b>On the fallback list</b>` : ""}</h2>`;
+      if (spare) rows.push(`<section>${head}<div class="r two"><div><img src="${mine}"></div><div><img src="${art.concept}"></div></div><p>${FALLBACK[id]}</p></section>`);
+      else rows.push(`<section>${head}<div class="r"><div>${today}</div><div><img src="${art.concept}"></div><div><img src="${firstBuild(id)}"></div><div><img src="${mine}"></div></div><p>${NOTES[id] ?? ""}${FALLBACK[id] ? ` ${FALLBACK[id]}` : ""}</p></section>`);
+    }
+    const css = `body{background:#070b1a}.s{width:1700px;box-sizing:border-box;padding:28px 30px}h1{font-size:30px;margin:0 0 18px}h2{font-size:19px;margin:0 0 8px}small{font-size:12px;font-weight:500;opacity:.55;margin-left:8px}.r,.h{display:grid;grid-template-columns:350px 350px 440px 440px;gap:20px;align-items:center}.h{font-weight:700;font-size:15px;color:#22e4ff}section{border-top:1px solid #26304f;padding:16px 0 12px}.r>div{display:flex;justify-content:center}.r img{max-width:100%;max-height:420px;border-radius:10px;display:block}section p{margin:9px 0 0;font-size:14px;line-height:1.45;color:#b8c2dc}.new{font-size:15px;opacity:.6}h2 b{font-size:12px;color:#ffb21e;margin-left:10px}.two{grid-template-columns:800px 800px}.two img{max-height:520px;width:100%;object-fit:contain}`;
+    server.setPage(harnessPage(`<div class="s">${spare ? `<h1>Shop art build: the fallback list</h1><div class="h two"><span>This pass (built and rendered; not shipped)</span><span>Concept (AI-GENERATED picture; not wired in)</span></div>` : `<h1>Shop art build, sheet ${n} of ${SHEETS.length}</h1><div class="h"><span>Today</span><span>Concept (AI-generated sketch)</span><span>First build</span><span>This pass</span></div>`}${rows.join("")}</div>`, { extraCss: css }));
     await page.goto(server.url, { waitUntil: "networkidle" });
     const png = await page.locator(".s").screenshot();
     const img = await loadImage(png);
     const c = createCanvas(img.width, img.height);
     c.getContext("2d").drawImage(img, 0, 0);
-    const file = join(OUT, `sheet-${n}.webp`);
+    const file = join(OUT, spare ? "sheet-fallback.webp" : `sheet-${n}.webp`);
     writeFileSync(file, await c.encode("webp", 86));
     console.log(file, `${img.width}x${img.height}`);
   }

@@ -25,7 +25,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 import celebrations as C  # noqa: E402
 import shop_kit as K  # noqa: E402
 import studio  # noqa: E402
-from shop_kit import ball, box, bsdf, bump, cyl, grid_mesh, hexc, lamp, link, meshw, mth, noise, off, pos_sep, prism, spot, wire  # noqa: E402
+from shop_kit import ball, box, bsdf, bump, cyl, grid_mesh, hexc, link, meshw, mth, noise, off, pos_sep, prism, spot, wire  # noqa: E402
 
 MASTERS = ROOT / "docs/art/blender/shop-dec24"
 CELEBRATIONS = ROOT / "docs/art/blender/celebrations"  # beside the other three, for render_all.py
@@ -42,6 +42,13 @@ MORE = {k: 64 for k in ("cel5.spotlight", "emote6.call-0", "emote6.call-1", "emo
 
 def samples_of(name):
     return MORE.get(name, SAMPLES)
+
+
+def lamp(name, colour, k, glow=0.0):
+    """A light of one colour: its glass is that colour too, so the stage's own lamps never wash it white."""
+    c = hexc(colour)
+    dark = "#" + "".join(f"{int((v * 0.10) ** (1 / 2.2) * 255):02X}" for v in c[:3])
+    return bsdf(name, dark, rough=0.4, spec=0.2, emit=colour, emit_k=k)[0]
 
 
 def point(*a, **k):
@@ -118,16 +125,31 @@ def spotlight(layer=None):
         on = layer == which
         cyl(o + d * 0.095, 0.175, 0.02, lamp("lens" + c, c, 5.0, 1.6) if on else off("lens" + c, c), q, 48)
         if on:
-            _beam(o + d * 0.12, o + d * 5.0, 0.17, 0.80, c, 0.42 if which == "a" else 0.26)
-            spot(o + d * 0.2, aim, 1100 if which == "a" else 700, c, 26, 0.5)
+            _beam(o + d * 0.12, o + d * 5.0, 0.17, 0.95, c, 0.36 if which == "a" else 0.24)
+            _beam(o + d * 0.12, o + d * 4.0, 0.10, 0.34, "#FFF0D0" if which == "a" else "#FFFFFF", 0.14)
+            spot(o + d * 0.2, aim, 620 if which == "a" else 380, c, 26, 0.5)
+    # Two lamps on the floor at each side throwing gold straight back up, and rings of gold let into the stage.
+    for s in (-1, 1):
+        for x, aim, k in ((2.75, (1.9, 0.6, 3.2), 0.55), (3.25, (3.4, 0.6, 3.2), 0.40)):
+            o = Vector((s * x, 0.6, 0.12))
+            d = (Vector((s * aim[0], aim[1], aim[2])) - o).normalized()
+            q = d.to_track_quat("Z", "Y").to_euler()
+            cyl(o, 0.15, 0.24, blk, q, 40, 0.02)
+            cyl(o + d * 0.125, 0.125, 0.02, lamp("up", "#FFB020", 6.0) if layer == "a" else off("up", "#FFB020"), q, 40)
+            if layer == "a":
+                _beam(o + d * 0.14, o + d * 3.4, 0.12, 0.50, "#FF9A10", k)
+    for r_, w_, k in ((1.35, 0.026, 2.2), (1.75, 0.012, 1.4), (2.35, 0.030, 1.8), (3.1, 0.014, 1.0)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=r_, minor_radius=w_, location=(0, 0, 0.01), major_segments=200)
+        bpy.ops.object.shade_smooth()
+        bpy.context.object.data.materials.append(lamp(f"inlay{r_}", "#FF9A14", k) if layer == "a" else bsdf("inlay", "#A86A14", 1.0, 0.25)[0])
     rng = np.random.default_rng(99)
-    foil, _, _ = bsdf("foil", "#E8A62C", 1.0, 0.18)
-    for i in range(46):
-        x, z = rng.uniform(-3.4, 3.4), rng.uniform(0.7, 3.1)
+    foil, _, _ = bsdf("foil", "#FFB42C", 1.0, 0.16, emit="#FF9A10", emit_k=0.35)
+    for i in range(150):
+        x, z = rng.uniform(-3.2, 3.2), rng.uniform(0.5, 3.0)
         if abs(x) < 0.75 and z < 2.1 or (-2.5 < x < -1.0 and z < 1.9):
             continue
         y = rng.uniform(-1.6, 1.0)
-        n, L, w = 16, rng.uniform(0.14, 0.34), rng.uniform(0.022, 0.04)
+        n, L, w = 16, rng.uniform(0.12, 0.40), rng.uniform(0.024, 0.050)
         a0, tw = rng.uniform(0, 6), rng.uniform(2.5, 6.5)
         R = Matrix.Rotation(rng.uniform(0, 6), 3, "Z") @ Matrix.Rotation(rng.uniform(-1, 1), 3, "X")
         X, Y, Z = (np.zeros((n, 2)) for _ in range(3))
@@ -152,22 +174,39 @@ def fireworks(layer=None):
     _stage()
     rng = np.random.default_rng(100)
     dark, _, _ = bsdf("town", "#0A0C1C", 0.4, 0.4)
-    win = {c: bsdf("w" + c, c, emit=c, emit_k=0.9)[0] for c in ("#FFC46A", "#FFE6B8", "#6AB8FF")}
+    win = {c: bsdf("w" + c, c, emit=c, emit_k=1.6)[0] for c in ("#FFC46A", "#FFE6B8", "#6AB8FF")}
+    lights = {c: [] for c in win}
     x = -9.0
     while x < 9.0:
         w = rng.uniform(0.22, 0.55)
         h = 0.35 + 1.05 * rng.random() ** 1.6 + 0.35 * math.exp(-((x - 1.0) / 2.5) ** 2)
         box((x + w / 2, 10.0, h / 2), (w * 0.94, 0.5, h), dark)
         for _ in range(int(h * w * 34)):
-            box((x + w * rng.uniform(0.14, 0.86), 9.74, rng.uniform(0.08, h - 0.06)), (0.028, 0.01, 0.036), win[rng.choice(list(win))])
+            lights[rng.choice(list(win))].append((x + w * rng.uniform(0.14, 0.86), rng.uniform(0.08, h - 0.06)))
         if rng.random() < 0.18:
             wire([(x + w / 2, 10, h), (x + w / 2, 10, h + 0.4)], 0.012, dark)
         x += w
+    for c, at_ in lights.items():  # every lit window of one colour is one mesh
+        q = [(px + dx * 0.014, 9.73, pz + dz * 0.018) for px, pz in at_ for dx, dz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        meshw("windows", q, [tuple(range(i, i + 4)) for i in range(0, len(q), 4)], win[c])
+    # The sky over the town still holds the smoke of the last ones, lit from below.
+    K.halo_wall(11.4, (-4.0, 0.9), 2.0, "#C01040", 0.22, flat=0.42)
+    K.halo_wall(11.5, (0.4, 0.9), 2.4, "#E04808", 0.26, flat=0.42)
+    K.halo_wall(11.6, (4.4, 0.9), 2.0, "#0868A0", 0.26, flat=0.42)
+    from shop_scenes import swarm
+
     shells = {"a": ((-3.05, 7.2, 2.55), 1.55, ("#FF1830", "#FF6A50")), "b": ((0.15, 8.4, 3.05), 1.95, ("#FF9A10", "#FFDA70")), "c": ((3.3, 7.2, 2.35), 1.45, ("#00C8D8", "#80FFF0"))}
     if layer:
         c0, R, (c1, c2) = shells[layer]
-        hot, tip = lamp("trail", c1, 1.05, 0.5), lamp("tip", c2, 2.2, 1.0)
-        n = 150
+        hot, tip = lamp("trail", c1, 1.6, 0.5), lamp("tip", c2, 4.0, 1.0)
+        core = lamp("heart", c2, 5.0)
+        for i in range(46):  # the heart: short, white-hot threads
+            u = rng.normal(size=3)
+            u /= np.linalg.norm(u)
+            wire([tuple(np.array(c0) + u * R * q) for q in (0.02, 0.12, rng.uniform(0.2, 0.34))], 0.012, core, radii=[1.4, 1.0, 0.2], res=1)
+        K.halo_wall(c0[1] + 0.4, (c0[0], c0[2]), R * 0.75, c1, 0.35)
+        ends = []
+        n = 210
         for i in range(n):
             zz = 1 - 2 * (i + 0.5) / n
             rad = math.sqrt(1 - zz * zz)
@@ -177,7 +216,8 @@ def fireworks(layer=None):
             t = np.linspace(0.16, 1, 16)
             pts = np.array(c0) + d * r * (1 - (1 - t[:, None]) ** 1.5) - np.array([0, 0, 0.42 * R]) * t[:, None] ** 2.4 * 0.7
             wire(pts, 0.013, hot, radii=np.linspace(0.25, 1.25, 16), res=1)
-            ball(tuple(pts[-1]), 0.026, tip, 10)
+            ends.append(Vector(pts[-1]))
+        swarm(ends, [0.026] * len(ends), tip, sub=2)
         wire([(c0[0] + 0.06 * math.sin(q * 5), c0[1], q * c0[2]) for q in np.linspace(0.25, 0.94, 18)], 0.012, hot, radii=np.linspace(0.1, 1, 18), res=1)
         point(c0, 700, c1, 0.6)
         point((c0[0] * 0.8, 2.5, 3.0), 90, c1, 0.6)
@@ -200,7 +240,7 @@ def shockwave(layer=None):
     c = Vector((0.0, 1.35, 1.52))
     R = 1.98
     if on:
-        for col, k, n, sp, th in (("#6A00F0", 0.55, 80, 0.20, 0.009), ("#A010FF", 0.8, 34, 0.08, 0.010), ("#E08CFF", 1.6, 7, 0.02, 0.016)):
+        for col, k, n, sp, th in (("#7A08F0", 0.9, 90, 0.24, 0.009), ("#C814FF", 1.6, 40, 0.09, 0.011), ("#FF6AF0", 4.0, 9, 0.02, 0.018)):
             m = lamp("ring" + col, col, k, 0.45)
             for _ in range(n):
                 a0, span = rng.uniform(0, math.tau), rng.uniform(1.0, 4.5)
@@ -209,24 +249,27 @@ def shockwave(layer=None):
                 t = np.linspace(0, 1, 60)
                 wob = 0.02 * np.sin(t * rng.uniform(4, 12) + a0)
                 wire([(c.x + (r + w + 0.10 * sp * 6 * q) * math.cos(a0 + span * q), c.y + y, c.z + (r + w + 0.10 * sp * 6 * q) * math.sin(a0 + span * q)) for q, w in zip(t, wob)], th, m, radii=np.sin(t * math.pi) + 0.03, res=1)
-        for _ in range(120):  # force thrown off outwards
+        K.halo_wall(1.9, (c.x, c.z), 2.6, "#5A06B0", 0.55, rays=0.7, seed=3.0, power=3.0)
+        for a, dr in ((0.25, 0.1), (math.pi - 0.25, 0.1), (-0.5, 0.2), (math.pi + 0.5, 0.2), (1.2, 0.0), (2.2, 0.05)):  # where it tears the air
+            K.halo_wall(1.2, (c.x + (R + dr) * math.cos(a), c.z + (R + dr) * math.sin(a)), 0.75, "#D010D0", 0.5, rays=0.4, seed=a)
+        for _ in range(260):  # force thrown off outwards
             a = rng.uniform(0, math.tau)
             r0 = R + rng.uniform(0.12, 0.5)
             L = rng.exponential(0.32) + 0.08
             u = Vector((math.cos(a), 0, math.sin(a)))
-            wire([c + u * r0, c + u * (r0 + L)], 0.010, lamp("ray", "#8A18FF", 0.8, 0.4), radii=[1.0, 0.1], res=1)
+            wire([c + u * r0, c + u * (r0 + L)], 0.010, lamp("ray", "#C020FF", 2.0, 0.4), radii=[1.0, 0.1], res=1)
         for a in np.arange(10) / 10 * math.tau:
             point(c + Vector((math.cos(a) * R, -0.35, math.sin(a) * R)), 15, "#8A18FF", 0.3)
     if layer == "floor":
-        for i, (r, k) in enumerate(((1.32, 0.9), (1.95, 0.7), (2.75, 0.5), (3.7, 0.35), (4.9, 0.22))):
+        for i, (r, k) in enumerate(((1.32, 3.4), (1.62, 1.2), (1.95, 2.6), (2.75, 1.8), (3.7, 1.2), (4.9, 0.8))):
             bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.020, location=(0, 0, 0.012), major_segments=200)
-            bpy.context.object.data.materials.append(lamp(f"wave{i}", "#8A14FF", k, 0.6))
+            bpy.context.object.data.materials.append(lamp(f"wave{i}", "#B018FF", k, 0.6))
             bpy.ops.object.shade_smooth()
         for a in np.arange(9) / 9 * math.tau:
             point((2.3 * math.cos(a), 2.3 * math.sin(a), 0.35), 5, "#7A14FF", 0.3)
     slab, snt, sp_ = bsdf("slab", "#1A1430", 0.2, 0.35, coat=0.6)
-    for i in range(30):
-        a = rng.uniform(-0.35, math.pi + 0.35)
+    for i in range(64):
+        a = rng.uniform(-0.45, math.pi + 0.45)
         r = R + rng.uniform(0.32, 1.2)
         K.put(K.rock_mesh(i, 1.0, sub=2), c + Vector((r * math.cos(a) * 1.08, rng.uniform(-0.6, 0.5), r * math.sin(a))), (rng.uniform(0.04, 0.15), rng.uniform(0.03, 0.08), rng.uniform(0.03, 0.11)), tuple(rng.uniform(0, 3, 3)), slab)
 
@@ -242,14 +285,14 @@ def circuit(layer=None):
     bpy.context.object.data.materials.append(bsdf("wall", "#04060E", rough=0.55, spec=0.3)[0])
     _stage(key=0.75)
     rng = np.random.default_rng(104)
-    sets = {"a": (-1, "#009CF0", "#30E0FF"), "b": (1, "#F0007C", "#FF58B8")}
+    sets = {"a": (-1, "#00A8F0", "#18F0F0"), "b": (1, "#FF0080", "#FF38B0")}
     pad, _, _ = bsdf("pad", "#7A86A8", 1.0, 0.25)
     for name, (s, c1, c2) in sets.items():
         on = layer == name
-        m = lamp("trk" + name, c1, 0.7, 0.45) if on else off("trk" + name, c1)
-        h = lamp("hot" + name, c2, 1.2, 0.6) if on else off("hot" + name, c2)
+        m = lamp("trk" + name, c1, 2.0, 0.45) if on else off("trk" + name, c1)
+        h = lamp("hot" + name, c2, 3.4, 0.6) if on else off("hot" + name, c2)
         for wall in (True, False):
-            n = 17 if wall else 13
+            n = 21 if wall else 13
             for i in range(n):
                 # From the outside edge: straight, a 45-degree step towards the middle, straight; no two cross.
                 lane = (0.34 + i * 0.21) if wall else (-1.35 + i * 0.30)
@@ -260,10 +303,15 @@ def circuit(layer=None):
                 rise = step * (1 if i > n * 0.42 else -1) * 0.6
                 pts = [(x0, lane), (xs, lane), (xs - abs(rise), lane + rise), (end, lane + rise)]
                 q = [(s * x, 3.36, z) if wall else (s * x, z, 0.02) for x, z in pts]
-                wire(q, 0.030 if i % 4 else 0.048, h if i % 4 == 0 else m, res=2)
+                wire(q, (0.026 if i % 4 else 0.044) if wall else 0.018, h if i % 4 == 0 else m, res=2)
                 e = q[-1]
                 cyl(e, 0.085, 0.04, pad, (math.pi / 2, 0, 0) if wall else (0, 0, 0), 32)
                 cyl((e[0], e[1] - (0.02 if wall else 0), e[2] + (0 if wall else 0.02)), 0.045, 0.04, h, (math.pi / 2, 0, 0) if wall else (0, 0, 0), 24)
+        for r_, k in ((1.30, 3.0), (1.62, 1.2), (2.25, 2.0)):  # rings round the winner, each side its own colour
+            a0 = math.pi / 2 if s < 0 else -math.pi / 2
+            wire([(r_ * math.cos(q), r_ * math.sin(q), 0.015) for q in np.linspace(a0 + 0.05, a0 + math.pi - 0.05, 70)], 0.022, lamp(f"ring{name}{r_}", c1, k) if on else off(f"ring{name}{r_}", c1), res=2)
+        if on:
+            K.halo_wall(3.3, (s * 2.9, 1.5), 1.9, c1, 0.13 if s < 0 else 0.07, power=1.6)
         # The coil it feeds: a finned pillar with a ball on top.
         x = s * 1.92
         body, _, _ = bsdf("coil" + name, "#20263C", 0.8, 0.28, coat=0.6)
@@ -271,26 +319,28 @@ def circuit(layer=None):
         for k in range(9):
             cyl((x, 1.0, 0.25 + k * 0.15), 0.23 - 0.007 * k, 0.05, body, bevel=0.012)
             cyl((x, 1.0, 0.325 + k * 0.15), 0.135, 0.045, m)
-        ball((x, 1.0, 1.72), 0.20, lamp("ball" + name, c1, 0.9, 0.6) if on or layer == "arc" else off("ball" + name, c1), 48)
+        ball((x, 1.0, 1.72), 0.20, lamp("ball" + name, c1, 3.0, 0.6) if on or layer == "arc" else off("ball" + name, c1), 48)
         if on:
             for y, z in ((2.9, 0.9), (2.9, 2.3), (-0.6, 0.4), (1.2, 0.4)):
-                point((s * 3.0, y, z), 11, c1, 0.4)
+                point((s * 3.0, y, z), 11 if s < 0 else 7, c1, 0.4)
             point((s * 1.5, -0.6, 1.8), 9, c1, 0.4)
     if layer == "arc":
+        K.halo_wall(1.6, (-1.92, 1.9), 0.55, "#0090E0", 1.0, rays=0.5)
+        K.halo_wall(1.6, (1.92, 1.9), 0.55, "#E00080", 1.0, rays=0.5, seed=2.0)
         from shop_scenes import _arc
 
         r2 = np.random.default_rng(6)
         for k, (th, up) in enumerate(((0.030, 0.62), (0.020, 0.85), (0.018, 0.42), (0.012, 1.05))):
             a, mid, b = Vector((-1.92, 1.0, 1.9)), Vector((r2.uniform(-0.2, 0.2), 0.9, 1.95 + up)), Vector((1.92, 1.0, 1.9))
             left, right = _arc(a, mid, r2, 0.2), _arc(mid, b, r2, 0.2)
-            wire(left + right[:4], th, lamp("al", "#18C8FF", 2.0, 0.8), res=2)
-            wire(right[3:], th, lamp("ar", "#FF1C9C", 2.0, 0.8), res=2)
+            wire(left + right[:4], th, lamp("al", "#18D8FF", 7.0, 0.8), res=2)
+            wire(right[3:], th, lamp("ar", "#FF1CA0", 7.0, 0.8), res=2)
         for s, c in ((-1, "#20D8FF"), (1, "#FF2CA8")):
             for _ in range(5):
                 a = Vector((s * 1.92, 1.0, 1.75))
                 b = a + Vector((s * r2.uniform(-0.2, 1.3), r2.uniform(-0.3, 0.3), r2.uniform(0.2, 1.3)))
                 pt = _arc(a, b, r2, 0.25, 4)
-                wire(pt, 0.013, lamp("s" + c, c, 1.4, 0.5), radii=np.linspace(1.1, 0.2, len(pt)), res=1)
+                wire(pt, 0.013, lamp("s" + c, c, 5.0, 0.5), radii=np.linspace(1.1, 0.2, len(pt)), res=1)
         point((0, 0.4, 2.6), 25, "#C0A0FF", 0.4)
 
 
@@ -346,7 +396,7 @@ def pin(layer=None):
     glass, kept apart by a gold wire, in a raised pale-gold rim with real thickness."""
     studio.world(0.8)
     S = 0.02
-    gold, _, _ = bsdf("rim", "#FFD98A", 1.0, 0.12)
+    gold, _, _ = bsdf("rim", "#B8B0E8", 1.0, 0.14, coat=0.3)
     out = [(x * S, y * S) for x, y in ((13, 46), (-24, -7), (-5, -7), (-13, -47), (25, 11), (6, 11), (22, 46))]
     cx, cy = (sum(p[j] for p in out) / len(out) for j in (0, 1))
 
@@ -365,8 +415,8 @@ def pin(layer=None):
     s = 1 if area2 > 0 else -1
     turn = Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Rotation(math.radians(-9), 4, "Z")
     parts = [prism(grow(s * 0.075), 0.0, 0.26, gold, 0.05)]
-    pink, _, _ = bsdf("pink", "#D00060", rough=0.3, coat=0.5, coat_rough=0.12, spec=0.3, emit="#FF0070", emit_k=0.16)
-    blue, _, _ = bsdf("blue", "#0060D8", rough=0.3, coat=0.5, coat_rough=0.12, spec=0.3, emit="#0078FF", emit_k=0.16)
+    pink, _, _ = bsdf("pink", "#A00080", rough=0.2, coat=0.6, coat_rough=0.05, spec=0.3, emit="#FF00A0", emit_k=0.55)
+    blue, _, _ = bsdf("blue", "#0040A0", rough=0.2, coat=0.6, coat_rough=0.05, spec=0.3, emit="#0090FF", emit_k=0.55)
     inner = grow(-s * 0.018)
     # The glass, cut along a line from the top to the point: pink on its left, blue on its right.
     a, b = Vector((17.5 * S, 46 * S)), Vector((-13 * S, -47 * S))
@@ -386,10 +436,10 @@ def pin(layer=None):
     glass = meshw("glass", [(p.x, p.y, 0.285) for p in v], [tuple(t) if (v[t[1]] - v[t[0]]).cross(v[t[2]] - v[t[0]]) > 0 else tuple(t)[::-1] for t in f], mats=[pink, blue], fmat=fm)
     parts.append(glass)
     parts.append(wire([(a.x, a.y, 0.29), (b.x, b.y, 0.29)], 0.022, gold))
-    # A bright inner line on each half, like light in the glass.
-    for dx, c in ((-0.10, "#FF9AD8"), (0.10, "#A8ECFF")):
-        q = [(a.x * 0.8 + dx, a.y * 0.84, 0.292), (a.x * 0.1 + b.x * 0.05 + dx * 1.2, 0.02, 0.292)]
-        parts.append(wire(q, 0.012, lamp("line" + c, c, 1.0, 0.0), radii=[1, 0.3]))
+    # Lightning caught in the glass: a forked thread of light down each half.
+    pinkv, bluev = lamp("vein.pink", "#FFA0E0", 1.5, 0.0), lamp("vein.blue", "#A0F0FF", 1.5, 0.0)
+    for m_, thread in ((pinkv, ((11, 40), (4, 27), (6, 21), (-6, 8), (-4, 3), (-14, -4))), (pinkv, ((6, 21), (9, 12), (5, 4))), (pinkv, ((-6, 8), (-13, 2))), (bluev, ((19, 9), (12, 3), (13, -3), (4, -14), (5, -20), (-8, -40))), (bluev, ((4, -14), (-1, -13), (-3, -22))), (bluev, ((12, 3), (6, 1), (5, -6)))):
+        parts.append(wire([(x * S, y * S, 0.293) for x, y in thread], 0.016 if len(thread) > 4 else 0.010, m_, radii=np.linspace(1, 0.35, len(thread))))
     for ob in parts:
         ob.matrix_world = turn @ ob.matrix_world
     studio.rig(scale=0.6, target=(0, 0, 0), key=0.65, rim=1.0, fill=0.45)
@@ -413,13 +463,13 @@ def trace_tile(layer=None):
         ob.matrix_world = Matrix.Translation(P(*at)) @ face
         return ob
 
-    case, _, _ = bsdf("case", "#3C4668", 1.0, 0.24)
-    board, nt, p = bsdf("board", "#0A1030", rough=0.35, coat=0.8, coat_rough=0.1)
-    plate, _, _ = bsdf("plate", "#0A1024", rough=0.45)
+    case, _, _ = bsdf("case", "#4A5A8C", 1.0, 0.26)
+    board, nt, p = bsdf("board", "#050A24", rough=0.5, coat=0.5, coat_rough=0.25, spec=0.2)
+    plate, _, _ = bsdf("plate", "#04203A", rough=0.30, coat=0.5, coat_rough=0.3, emit="#0070B0", emit_k=0.10)
     slab(_round(84, 84, 18, 16), -4, 0, board)
     ring = _round(81.5, 81.5, 16.8, 20)
     wire([P(x, y, 1.0) for x, y in ring], 2.1 * U, case, closed=True, res=6)
-    cy, pk = lamp("cy", "#00B4F0", 1.0, 0.5), lamp("pk", "#FF0880", 1.0, 0.5)
+    cy, pk = lamp("cy", "#00D0F0", 2.6), lamp("pk", "#FF1090", 2.4)
     slab(_round(55, 55, 12, 14), 0, 2.6, case, 0.8)
     slab(_round(51, 51, 10.4, 14), 1.0, 2.9, plate, 0.3)
     q = _round(52.6, 52.6, 11, 24)
@@ -430,7 +480,7 @@ def trace_tile(layer=None):
         half.sort(key=lambda t: math.atan2(t[1], t[0] * side))
         wire([P(x, y, 3.0) for x, y in half], 0.55 * U, m, res=3)
     keys = [(-34, -15), (-34, 0), (-34, 15), (34, -15), (34, 0), (34, 15), (-15, -34), (0, -34), (15, -34), (-15, 34), (0, 34), (15, 34)]
-    kc = {s: bsdf(f"key{s}", c, rough=0.2, coat=0.6, coat_rough=0.1, emit=e, emit_k=0.42, glow=0.2)[0] for s, c, e in ((-1, "#0070A8", "#00A8F0"), (1, "#B00060", "#FF0480"))}
+    kc = {s: bsdf(f"key{s}", c, rough=0.14, coat=1.0, coat_rough=0.05, emit=e, emit_k=0.55, glow=0.2)[0] for s, c, e in ((-1, "#006CA0", "#00B4F0"), (1, "#A00058", "#FF0890"))}
     for x, y in keys:
         s = -1 if x + 0.01 * y <= 0 else 1
         m = cy if s < 0 else pk
@@ -450,7 +500,13 @@ def trace_tile(layer=None):
                 wire([P(sx * a, sy * b, 0.6) for a, b in ((x0, y0), (x1, y1), (x2, y2))], 0.42 * U, m, res=2)
                 slab([(1.5 * math.cos(t), 1.5 * math.sin(t)) for t in np.arange(20) / 20 * math.tau], 0, 1.4, case, 0.2, (sx * x2, sy * y2))
                 slab([(0.8 * math.cos(t), 0.8 * math.sin(t)) for t in np.arange(16) / 16 * math.tau], 1.2, 1.7, m, 0.0, (sx * x2, sy * y2))
-    studio.rig(scale=0.9, target=(0, 0, 0), key=0.35, rim=0.7, fill=0.15)
+    # Fine tracks between them all, stepping round the keys, so the board reads as wired edge to edge.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m = cy if sx < 0 else pk
+            for pts in (((28.5, 21), (31, 23.4), (38.6, 23.4)), ((21, 28.5), (23.4, 31), (23.4, 38.6)), ((28.0, 29.8), (33.2, 35.0)), ((29.8, 28.0), (35.0, 33.2)), ((28, 3.8), (29.6, 5.4), (29.6, 9.6), (28, 11.2)), ((3.8, 28), (5.4, 29.6), (9.6, 29.6), (11.2, 28)), ((39.2, 6.0), (39.2, 9.2)), ((6.0, 39.2), (9.2, 39.2)), ((39.2, 21), (39.2, 27.5), (36.5, 31.5)), ((21, 39.2), (27.5, 39.2), (31.5, 36.5))):
+                wire([P(sx * a, sy * b, 0.4) for a, b in pts], 0.26 * U, m, res=2)
+    studio.rig(scale=0.9, target=(0, 0, 0), key=0.45, rim=0.9, fill=0.15)
     studio.ortho_box((-42, -42, 84, 84), U, origin=(0, 0), depth=10)
 
 
@@ -464,12 +520,12 @@ def koi_back(layer=None):
     U = 0.02
     P = lambda x, y, z=0.0: Vector((x * U, -z * U, -y * U))  # card units, 84 x 118, the middle at 0; y down
     face = Matrix.Rotation(math.pi / 2, 4, "X")
-    lacq, nt, p = bsdf("lacquer", "#8A020C", rough=0.10, coat=1.0, coat_rough=0.03, spec=0.6)
-    deep, _, _ = bsdf("deep", "#5A0208", rough=0.6, coat=0.0, spec=0.15)  # flat: a gloss would mirror the lamps' edges
+    lacq, nt, p = bsdf("lacquer", "#D8061A", rough=0.16, coat=1.0, coat_rough=0.03, spec=0.6)
+    deep, _, _ = bsdf("deep", "#16030A", rough=0.6, coat=0.0, spec=0.15)  # flat: a gloss would mirror the lamps' edges
     ag, _, _ = bsdf("silver", "#DCE4F2", 1.0, 0.17)
     dk, _, _ = bsdf("silver.dark", "#8A94AC", 1.0, 0.28)
     ink, _, _ = bsdf("ink", "#14060A", rough=0.6, coat=0.0, spec=0.15)
-    field, _, _ = bsdf("field", "#9C020E", rough=0.5, coat=0.0, spec=0.2)
+    field, _, _ = bsdf("field", "#120206", rough=0.4, coat=0.3, spec=0.2)
 
     def plate(outline, z0, z1, m, b=0.0):
         ob = prism([(x * U, y * U) for x, y in outline], z0 * U, z1 * U, m, b * U)
@@ -484,32 +540,32 @@ def koi_back(layer=None):
     for r in range(-1, 15):
         for c in range(-1, 8):
             x, y = -36 + c * 12 + (6 if r % 2 else 0), -50 + r * 7.4
-            if abs(x) > 35 or abs(y) > 51 or math.hypot(x, y) < 34.5:
+            if abs(x) > 35 or abs(y) > 51 or math.hypot(x, y) < 38.0:
                 continue
             for q in (6.0, 4.0, 2.0):
                 pts = [(x + q * math.cos(a), y - q * math.sin(a)) for a in np.linspace(0.12, math.pi - 0.12, 14)]
                 pts = [t for t in pts if abs(t[0]) < 34.4 and abs(t[1]) < 51.4]
                 if len(pts) > 3:
-                    wire([P(*t, 1.0) for t in pts], 0.42 * U, lacq, res=2)
+                    wire([P(*t, 1.0) for t in pts], 0.72 * U, lacq, res=2)
     disc = lambda r, z0, z1, m, b=0.3: plate([(r * math.cos(t), r * math.sin(t)) for t in np.arange(120) / 120 * math.tau], z0, z1, m, b)
-    disc(34.6, 0, 1.9, ag, 0.5)
-    disc(33.4, 1.0, 2.2, field, 0.2)
+    disc(37.0, 0, 1.9, ag, 0.5)
+    disc(35.8, 1.0, 2.2, field, 0.2)
     # The currents: spiral lines of silver laid into the lacquer.
     for k in range(2):
-        for j, off_ in enumerate((0.0, 0.17, 0.34, 1.35, 1.52)):
+        for j, off_ in enumerate((0.0, 0.17, 0.34, 1.35, 1.52, 2.0, 2.3)):
             pts = []
             for t in np.linspace(0, 1, 70):
                 a = k * math.pi + off_ + 0.55 + t * 2.6
-                r = 4.5 + 27.6 * t ** (0.9 + 0.08 * j)
+                r = 4.5 + 30.0 * t ** (0.9 + 0.08 * j)
                 pts.append(P(r * math.cos(a), r * math.sin(a), 2.25))
-            wire(pts, 0.34 * U, dk, radii=np.sin(np.linspace(0.05, math.pi - 0.05, 70)) + 0.1, res=2)
+            wire(pts, (0.9 if j in (1, 3) else 0.5) * U, lacq if j != 2 else dk, radii=np.sin(np.linspace(0.05, math.pi - 0.05, 70)) + 0.1, res=2)
     scale_me = K.lathe([(0.0, 0.34), (0.55, 0.28), (0.88, 0.12), (1.0, 0.0)], ag, seg=20).data
     for ob in [o for o in bpy.data.objects if o.data == scale_me]:
         bpy.data.objects.remove(ob)
 
     def fish(half):
         """A koi along an arc about the middle, drawn once and turned half a circle for its twin."""
-        turn_ = Matrix.Rotation(half * math.pi, 4, "Y")
+        turn_ = Matrix.Rotation(half * math.pi, 4, "Y") @ Matrix.Scale(1.17, 4)
         R0 = 19.2
         a_of = lambda t: math.radians(-128 + 212 * t)  # the head at t 0
         rad = lambda t: R0 + 1.6 * math.sin(t * math.pi * 1.9) + 3.2 * t * t
@@ -612,35 +668,36 @@ def koi_back(layer=None):
 
 # ================================================================================================= the list
 
-# piece: (scene, width px, height px, see-through ground, light layers, colour given back)
+# piece: (scene, width px, height px, see-through ground, light layers, how it is developed: K.develop)
 PIECES = {
-    "cel5.spotlight": (spotlight, 720, 450, False, ["a", "b"], 1.2),
-    "cel5.fireworks": (fireworks, 720, 450, False, ["a", "b", "c"], 1.35),
-    "cel5.shockwave": (shockwave, 720, 450, False, ["ring", "floor"], 2.1),
-    "cel5.circuit": (circuit, 720, 450, False, ["a", "b", "arc"], 1.35),
-    **{f"emote6.call-{i}": (call(i), CALL_W[i] * 3, 138, True, [], 1.6) for i in range(4)},
-    "acc5.bolt": (pin, 108, 144, True, [], 1.7),
-    "tile5.circuit": (trace_tile, 270, 270, False, [], 1.6),
-    "card-back.twin-currents": (koi_back, 336, 472, False, [], 1.3),
+    "cel5.spotlight": (spotlight, 720, 450, False, ["a", "b"], {"star": 0.25}),
+    "cel5.fireworks": (fireworks, 720, 450, False, ["a", "b", "c"], {}),
+    "cel5.shockwave": (shockwave, 720, 450, False, ["ring", "floor"], {}),
+    "cel5.circuit": (circuit, 720, 450, False, ["a", "b", "arc"], {}),
+    **{f"emote6.call-{i}": (call(i), CALL_W[i] * 3, 138, True, [], {"bloom": 0.0}) for i in range(4)},
+    "acc5.bolt": (pin, 108, 144, True, [], {"ev": 0.0, "sat": 1.3, "bloom": 0.32, "start": 0.55, "deep": 1.5}),
+    "tile5.circuit": (trace_tile, 270, 270, False, [], {}),
+    "card-back.twin-currents": (koi_back, 336, 472, False, [], {"bloom": 0.1}),
 }
 
 
 def render(name, samples, scale=1.0, layer=None):
     from PIL import Image
 
-    fn, w, h, clear, _, sat = PIECES[name]
-    small = w < 400
+    fn, w, h, clear, _, look = PIECES[name]
     studio.reset(round(w * scale), round(h * scale), samples=samples, transparent=clear)
-    # The glow is a share of the picture's height: a celebration's lights keep theirs close.
-    studio.GLOW_NEAR, studio.GLOW_FAR, studio.GLOW_GAIN = (0.012, 0.045, 1.2) if small else (0.010, 0.040, 1.2)
     C.AVATAR_CENTRE, C.AVATAR_R = (360.0 * scale, 222.0 * scale), 54.0 * scale  # the mount is solved in pixels
     fn(layer)
     with tempfile.TemporaryDirectory() as tmp:
         png = Path(tmp) / "piece.png"
-        studio.render(png)
-        img = Image.open(png)
-        img.load()
-        return K.grade(img.convert("RGBA" if clear else "RGB"), sat)
+        studio.DEVELOP = lambda raw: K.develop(raw, **look)
+        try:
+            studio.render(png)
+            img = Image.open(png)
+            img.load()
+        finally:
+            studio.DEVELOP = None
+        return img.convert("RGBA" if clear else "RGB")
 
 
 def webp(img, quality):

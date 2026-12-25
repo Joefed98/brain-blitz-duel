@@ -273,8 +273,8 @@ def carbon(name):
     shade = f("ADD", f("MULTIPLY", h, pick(1.0, 0.42)), f("MULTIPLY", pick(f("SINE", f("MULTIPLY", x, 44.0)), f("SINE", f("MULTIPLY", y, 44.0))), 0.07))
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     el = ramp.color_ramp.elements
-    el[0].position, el[0].color = 0.05, ia.hexc("#07090D")
-    el[1].position, el[1].color = 1.0, ia.hexc("#7C8698")
+    el[0].position, el[0].color = 0.05, ia.hexc("#020308")
+    el[1].position, el[1].color = 1.0, ia.hexc("#46506A")
     nt.links.new(shade, ramp.inputs[0])
     nt.links.new(ramp.outputs[0], p.inputs["Base Color"])
     bm = nt.nodes.new("ShaderNodeBump")
@@ -282,10 +282,15 @@ def carbon(name):
     bm.inputs["Distance"].default_value = 0.6 * ia.S
     nt.links.new(h, bm.inputs["Height"])
     nt.links.new(bm.outputs["Normal"], p.inputs["Normal"])
-    p.inputs["Metallic"].default_value = 0.55
-    p.inputs["Roughness"].default_value = 0.34
+    p.inputs["Metallic"].default_value = 0.6
+    p.inputs["Roughness"].default_value = 0.30
     p.inputs["Coat Weight"].default_value = 1.0
-    p.inputs["Coat Roughness"].default_value = 0.03
+    p.inputs["Coat Roughness"].default_value = 0.02
+    # The visor's cyan caught along every edge that turns away: the body stands out of its dark disc.
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.5
+    p.inputs["Emission Color"].default_value = ia.hexc("#12C8FF")
+    nt.links.new(f("MULTIPLY", f("POWER", lw.outputs["Facing"], 3.2), 1.5), p.inputs["Emission Strength"])
     return m
 
 
@@ -325,7 +330,7 @@ def light_trail(name, colour, a0, tilt, turn, r=45.0, sweep=300.0, width=2.5, z0
 
 
 def light_trails():
-    return light_trail("trail.cyan", "#10D4FF", 200, 0.52, -24, sweep=250) + light_trail("trail.pink", "#FF1FA8", 5, 0.50, 30, sweep=235)
+    return light_trail("trail.cyan", "#10D4FF", 200, 0.80, -24, sweep=285) + light_trail("trail.pink", "#FF1FA8", 5, 0.86, 30, sweep=205) + light_trail("trail.cyan2", "#10D4FF", 95, 0.34, 58, sweep=125) + light_trail("trail.pink2", "#FF1FA8", 275, 0.34, -62, sweep=112)
 
 
 def comic(name):
@@ -876,7 +881,7 @@ def neon_halo(folder, px):
     mask = Image.open(folder / "neon-mask.png").convert("L")
     figure = Image.open(folder / "figure-mask.png").convert("L")
     glow = mask.filter(ImageFilter.GaussianBlur(px * 0.05))
-    halo = ImageChops.multiply(glow, ImageChops.invert(figure)).point(lambda v: min(255, int(v * 1.6)))
+    halo = ImageChops.multiply(glow, ImageChops.invert(figure)).point(lambda v: min(255, int(v * 2.3)))
     rgb = ImageChops.add(base.convert("RGB"), Image.merge("RGB", (halo, halo, halo)))
     alpha = ImageChops.lighter(base.getchannel("A"), halo)
     out = rgb.copy()
@@ -887,7 +892,7 @@ def neon_halo(folder, px):
     # The trails' own glow, in their colours: screened with the gloss, so it falls on the figure and the disc alike.
     trail = Image.open(folder / "trail-light.png").convert("RGB")
     gloss = Image.open(folder / "neon-gloss.png").convert("RGBA")
-    soft = ImageChops.add(trail.filter(ImageFilter.GaussianBlur(px * 0.012)).point(lambda v: int(v * 0.55)), trail.filter(ImageFilter.GaussianBlur(px * 0.04)).point(lambda v: min(255, int(v * 1.1))))
+    soft = ImageChops.add(trail.filter(ImageFilter.GaussianBlur(px * 0.012)).point(lambda v: int(v * 0.8)), trail.filter(ImageFilter.GaussianBlur(px * 0.04)).point(lambda v: min(255, int(v * 1.7))))
     lit = ImageChops.screen(gloss.convert("RGB"), soft)
     lit.putalpha(ImageChops.lighter(gloss.getchannel("A"), soft.convert("L")))
     lit.save(folder / "neon-gloss.png")

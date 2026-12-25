@@ -280,7 +280,7 @@ function part(geo: BufferGeometry, mat: Material, owned: Owned): Group {
 function retroLeather(owned: Owned): BallSkin3d {
   const grain = tileNoise(3, 190, 96);
   const wear = tileNoise(8, 14, 9);
-  const hides = ["#A9602C", "#985226", "#B56D35", "#8E4A21", "#A45A2A", "#BC7840"].map(rgb);
+  const hides = ["#8A3F16", "#742F10", "#9A4C1C", "#66280D", "#823A14", "#A6581F"].map(rgb);
   const seam = rgb("#2C1409");
   const thread = rgb("#F4E3BE");
   const maps = paintSphere((x, y, z, u, v) => {
@@ -310,12 +310,12 @@ function retroLeather(owned: Owned): BallSkin3d {
     }
     const puff = smooth(0, 0.16, d);
     const hide = hides[(face * 5 + strip * 2 + (face >> 1)) % hides.length]!;
-    let c = mix(hide, rgb("#D9995A"), clamp01((age - 0.55) * 1.3) * 0.7);
-    c = mix(c, rgb("#5A2C12"), 0.55 * (1 - smooth(0.02, 0.2, d)) + 0.18 * (n < 0.3 ? 1 : 0));
+    let c = mix(hide, rgb("#C8793A"), clamp01((age - 0.52) * 1.5) * 0.7);
+    c = mix(c, rgb("#2E1206"), 0.72 * (1 - smooth(0.02, 0.2, d)) + 0.18 * (n < 0.3 ? 1 : 0));
     if (d < 0.016) c = seam;
-    return { colour: c, height: 0.05 * puff + 0.004 * n, rough: 0.42 + 0.22 * n };
+    return { colour: c, height: 0.05 * puff + 0.004 * n, rough: 0.36 + 0.24 * n };
   }, owned);
-  const mat = new MeshPhysicalMaterial({ ...solid(maps), roughness: 1, clearcoat: 0.25, clearcoatRoughness: 0.35 });
+  const mat = new MeshPhysicalMaterial({ ...solid(maps), roughness: 1, clearcoat: 0.6, clearcoatRoughness: 0.24 });
   return { body: part(new SphereGeometry(1, 64, 40), mat, owned), light: new Group(), ...still };
 }
 
@@ -338,7 +338,7 @@ function comet(owned: Owned): BallSkin3d {
   const ps = panels();
   const rock = tileNoise(21, 64, 40);
   const fine = tileNoise(22, 200, 110);
-  const [iron, ironHi, ember, gold, white] = ["#141722", "#3A3F55", "#E8480C", "#FFB21E", "#FFF3B8"].map(rgb) as [RGB, RGB, RGB, RGB, RGB];
+  const [iron, ironHi, ember, gold, white] = ["#0B0D15", "#2E3247", "#F03A00", "#FF7E08", "#FFC83C"].map(rgb) as [RGB, RGB, RGB, RGB, RGB];
   const maps = paintSphere((x, y, z, u, v) => {
     let b1 = -9;
     let b2 = -9;
@@ -366,22 +366,31 @@ function comet(owned: Owned): BallSkin3d {
     const tone = ps[own]!.five ? 0.12 : 0.42;
     return { colour: mix(mix(iron, ironHi, tone * (0.6 + 0.7 * n)), [70, 22, 8], burn), height: 0.05 * smooth(0.085, 0.2, d) + 0.012 * n + 0.002 * f, glow: burn > 0.01 ? mix([0, 0, 0], ember, burn * 0.75) : undefined, rough: 0.34 + 0.2 * f };
   }, owned);
-  const mat = new MeshPhysicalMaterial({ ...solid(maps), roughness: 1, metalness: 0.45, emissive: new Color("#FFFFFF"), emissiveMap: maps.emissiveMap, emissiveIntensity: 1.25, clearcoat: 0.4, clearcoatRoughness: 0.2 });
+  const mat = new MeshPhysicalMaterial({ ...solid(maps), roughness: 1, metalness: 0.45, emissive: new Color("#FFFFFF"), emissiveMap: maps.emissiveMap, emissiveIntensity: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+  const geo = new SphereGeometry(1, 64, 40);
+  const body = part(geo, mat, owned);
+  // The molten light itself, in its own colour whatever the stadium's: laid on the ball, not over it.
+  const molten = new Mesh(geo, new MeshBasicMaterial({ map: maps.emissiveMap, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+  molten.renderOrder = 1;
+  owned.push(molten.material as Material);
+  body.add(molten);
   const light = new Group();
   const tex = softDot(owned);
   const puffs: Sprite[] = [];
-  const N = 16;
+  const N = 34;
   for (let i = 0; i < N; i++) {
     const k = i / (N - 1);
-    const m = new SpriteMaterial({ map: tex, color: new Color(k < 0.2 ? "#FFC24A" : k < 0.55 ? "#FF7A1A" : "#D8330A"), blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, toneMapped: false });
+    const m = new SpriteMaterial({ map: tex, color: new Color(k < 0.25 ? "#FFB43A" : k < 0.6 ? "#FF6A10" : "#E02E06"), blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, toneMapped: false });
     owned.push(m);
     const s = new Sprite(m);
     light.add(s);
     puffs.push(s);
   }
   const past: { p: Vector3; at: number }[] = [];
+  const side = new Vector3();
+  const way = new Vector3();
   return {
-    body: part(new SphereGeometry(1, 64, 40), mat, owned),
+    body,
     light,
     follow(at, radius, _turn, _floor, nowMs) {
       const last = past[0];
@@ -393,10 +402,16 @@ function comet(owned: Owned): BallSkin3d {
         const s = puffs[i]!;
         const q = past[Math.min(past.length - 1, Math.round(k * (past.length - 1)))];
         s.position.copy(moving && q ? q.p : at);
-        // At rest: a breath of heat round it. Flying: the flame, shrinking down the path behind.
-        const flick = 0.85 + 0.15 * Math.sin(nowMs / 47 + i * 2.1);
-        s.scale.setScalar(radius * (moving ? 3.4 - 2.4 * k : 3.3) * (moving ? flick : 1));
-        (s.material as SpriteMaterial).opacity = moving ? 0.5 * (1 - k * 0.8) * flick : i === 0 ? 0.55 : 0;
+        // At rest: a breath of heat round it. Flying: tongues of flame that split and thin down the path behind.
+        const flick = 0.82 + 0.18 * Math.sin(nowMs / 47 + i * 2.1);
+        const tongue = i % 3;
+        if (moving) {
+          way.copy(past[past.length - 1]!.p).sub(at).normalize();
+          side.set(-way.y, way.x, 0).multiplyScalar(radius * (tongue - 1) * (0.55 + 0.25 * k) * Math.sin(1.2 + k * 5 + nowMs / 90));
+          s.position.add(side);
+        }
+        s.scale.setScalar(radius * (moving ? (tongue === 1 ? 2.9 - 2.1 * k : 1.9 - 1.5 * k) : 3.6) * (moving ? flick : 1));
+        (s.material as SpriteMaterial).opacity = moving ? 0.55 * (1 - k * 0.75) * flick : i === 0 ? 0.75 : 0;
       }
     },
   };
@@ -405,13 +420,15 @@ function comet(owned: Owned): BallSkin3d {
 /** Disco: rows of flat mirrors, every one its own colour, and the spots of light they throw on the green. */
 function disco(owned: Owned): BallSkin3d {
   const r = rng(12);
-  const cols = ["#FF3DA8", "#22D8FF", "#FFC93A", "#8A5BFF", "#3DF0A0", "#F4F7FF", "#FF7A3D", "#4A7BFF", "#DCE6FF"].map((c) => new Color(c));
+  const cols = ["#FF1F9A", "#8A2BFF", "#2B5BFF", "#00D2FF", "#10F08A", "#FFE11A", "#FF8A10", "#FF2B3A"].map((c) => new Color(c));
   const pos: number[] = [];
   const nor: number[] = [];
   const col: number[] = [];
-  const rows = 15;
+  const own: number[] = [];
+  const rows = 17;
   const at = (th: number, ph: number, k: number): [number, number, number] => [Math.sin(th) * Math.cos(ph) * k, Math.cos(th) * k, Math.sin(th) * Math.sin(ph) * k];
-  let prev = -1;
+  const white = new Color("#FFFFFF");
+  const tint = new Color();
   for (let j = 0; j < rows; j++) {
     const t0 = (j / rows) * Math.PI;
     const t1 = ((j + 1) / rows) * Math.PI;
@@ -425,14 +442,20 @@ function disco(owned: Owned): BallSkin3d {
       const [a, b, c, d] = [at(th0, p0, 0.999), at(th1, p0, 0.999), at(th1, p1, 0.999), at(th0, p1, 0.999)];
       // Each mirror is flat, and set a hair out of true, so they never all flash together.
       const m = at((th0 + th1) / 2 + (r() - 0.5) * 0.16, (p0 + p1) / 2 + (r() - 0.5) * 0.16, 1);
-      let pick = Math.floor(r() * cols.length);
-      if (pick === prev) pick = (pick + 1) % cols.length;
-      prev = pick;
-      const tint = cols[pick]!;
+      // The room's lamps lie across the ball in slanting bands, and every mirror holds a little more or less of its lamp.
+      const band = ((((i + 0.5) / n) * 2 + (j / rows) * 1.3 + (r() - 0.5) * 0.17) % 1) * cols.length;
+      const [c0, c1] = [cols[Math.floor(band) % cols.length]!, cols[Math.floor(band + 1) % cols.length]!];
+      const lit = r();
+      tint.copy(c0).lerp(c1, band % 1);
+      const shade = lit < 0.24 ? 0.16 : lit < 0.62 ? 0.5 : 0.95;
+      if (lit > 0.93) tint.lerp(white, 0.65);
       for (const v of [a, c, b, a, d, c]) {
         pos.push(...v);
         nor.push(...m);
-        col.push(tint.r, tint.g, tint.b);
+        // A mirror is never one flat colour: brighter towards one corner.
+        const k = shade * (v === a ? 1.25 : v === c ? 0.72 : 1);
+        col.push(tint.r * k * 0.8, tint.g * k * 0.8, tint.b * k * 0.8);
+        own.push(tint.r * k, tint.g * k, tint.b * k);
       }
     }
   }
@@ -440,9 +463,17 @@ function disco(owned: Owned): BallSkin3d {
   geo.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
   geo.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3));
   geo.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
-  const body = part(geo, new MeshPhysicalMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.1, envMapIntensity: 1.6, clearcoat: 1, clearcoatRoughness: 0.03, side: 2 }), owned);
+  const body = part(geo, new MeshPhysicalMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.08, envMapIntensity: 1.5, clearcoat: 1, clearcoatRoughness: 0.02, side: 2 }), owned);
+  // What each mirror gives back of its lamp, whatever the course's own light: the ball glows in a dark hall too.
+  const back = geo.clone();
+  back.setAttribute("color", new BufferAttribute(new Float32Array(own), 3));
+  const shine = new Mesh(back, new MeshBasicMaterial({ vertexColors: true, blending: AdditiveBlending, transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false }));
+  shine.scale.setScalar(1.0005);
+  shine.renderOrder = 1;
+  owned.push(back, shine.material as Material);
+  body.add(shine);
   // The grout behind the mirrors.
-  const core = new Mesh(new SphereGeometry(0.965, 32, 20), new MeshPhysicalMaterial({ color: new Color("#12141F"), roughness: 0.6 }));
+  const core = new Mesh(new SphereGeometry(0.965, 32, 20), new MeshPhysicalMaterial({ color: new Color("#05060C"), roughness: 0.6 }));
   owned.push(core.geometry, core.material as Material);
   body.add(core);
   // Glints: a few mirrors catch the lights, each in its turn.
@@ -476,7 +507,7 @@ function disco(owned: Owned): BallSkin3d {
     follow(at0, radius, turn, floor, nowMs) {
       glints.forEach((g, i) => {
         const k = Math.max(0, Math.sin(nowMs / 520 + i * 2.4)) ** 3;
-        g.scale.setScalar(0.35 + 0.55 * k);
+        g.scale.setScalar(0.5 + 0.8 * k);
         (g.material as SpriteMaterial).opacity = 0.35 + 0.65 * k;
       });
       // The spots go round as the ball turns, further out where a mirror leans lower.
@@ -609,7 +640,7 @@ const VOX = 15;
 export function pixelBallGeometry(n: number, colour: string, radius: number): BufferGeometry {
   const body = new Color(colour);
   const white = new Color("#FFFDF2");
-  const ink = new Color(n === 8 ? "#FFFDF2" : "#10121C");
+  const ink = new Color("#10121C");
   const c0 = (VOX - 1) / 2;
   const cell = (2 * radius) / Math.sqrt(VOX * VOX + 2 * 9);
   const inside = (i: number, j: number, k: number) => {
@@ -649,7 +680,7 @@ export function pixelBallGeometry(n: number, colour: string, radius: number): Bu
         const front = k > c0 + 2.5;
         const mark = front || k < c0 - 2.5 ? face(i, j, front) : 0;
         const stripe = n > 8 && Math.abs(j - c0) > 3.4;
-        const base = mark === 2 ? ink : mark === 1 ? (n === 8 ? body : white) : stripe || n === 0 ? white : body;
+        const base = mark === 2 ? ink : mark === 1 ? white : stripe || n === 0 ? white : body;
         // Every cube a shade of its own, so the ball reads as blocks, not a rough sphere.
         const s = 0.86 + 0.2 * r();
         const [x, y, z] = [(i - c0) * cell, (j - c0) * cell, (k - c0) * cell];
@@ -685,7 +716,7 @@ export function pixelBallGeometry(n: number, colour: string, radius: number): Bu
 }
 
 /** The set's colours: the table's own hues, brighter, as an old screen would show them. */
-export const PIXEL_COLOURS: Readonly<Record<number, string>> = { 0: "#FFFDF2", 1: "#FFC400", 2: "#1F6BFF", 3: "#F0263A", 4: "#8A3DF0", 5: "#FF7A10", 6: "#12A84C", 7: "#A8182A", 8: "#5A5F70" };
+export const PIXEL_COLOURS: Readonly<Record<number, string>> = { 0: "#FFFDF2", 1: "#FFC400", 2: "#1F6BFF", 3: "#F0263A", 4: "#8A3DF0", 5: "#FF7A10", 6: "#12A84C", 7: "#A8182A", 8: "#262B40" };
 
 /* ------------------------------------------------------------------------------------------ Curl Champ: Glacier */
 
@@ -726,6 +757,41 @@ function glacierTextures(owned: Owned): { map: Texture; glow: Texture } {
       const d = W * (0.2 + 0.28 * r());
       run(W / 2 + Math.cos(q) * d, W / 2 + Math.sin(q) * d, q + Math.PI * (r() < 0.6 ? 1 : 0.5) + (r() - 0.5), 150 + r() * 260, deep, 6 - deep, 2);
     }
+  const B = 384;
+  const seeds = Array.from({ length: 34 }, () => [r() * B, r() * B, r()] as const);
+  const blocks = document.createElement("canvas");
+  const lit = document.createElement("canvas");
+  blocks.width = blocks.height = lit.width = lit.height = B;
+  {
+    const gb = blocks.getContext("2d")!;
+    const gl = lit.getContext("2d")!;
+    const [ib, il] = [gb.createImageData(B, B), gl.createImageData(B, B)];
+    const wob = tileNoise(47, 26, 26);
+    const [abyss, mid, pale] = ["#04366E", "#1490DA", "#9BE8FF"].map(rgb) as [RGB, RGB, RGB];
+    for (let y = 0; y < B; y++)
+      for (let x = 0; x < B; x++) {
+        const w = wob(x / B, y / B) - 0.5;
+        let [d1, d2, own] = [1e9, 1e9, 0];
+        for (let i = 0; i < seeds.length; i++) {
+          const d = Math.hypot(x + w * 12 - seeds[i]![0], y - w * 12 - seeds[i]![1]);
+          if (d < d1) [d2, d1, own] = [d1, d, i];
+          else if (d < d2) d2 = d;
+        }
+        const e = d2 - d1;
+        const face = clamp01(0.18 + 0.62 * seeds[own]![2] - d1 / 110 + 0.35 * w);
+        const rim = Math.exp(-e / 2.2);
+        const near = Math.exp(-e / 13);
+        const c = mix(mix(abyss, mid, clamp01(face * 1.5)), pale, clamp01(near * 0.4 + rim * 0.9));
+        const k = (y * B + x) * 4;
+        for (let q = 0; q < 3; q++) {
+          ib.data[k + q] = c[q]!;
+          il.data[k + q] = Math.min(255, c[q]! * (0.16 + 0.34 * near + 0.7 * rim));
+        }
+        ib.data[k + 3] = il.data[k + 3] = 255;
+      }
+    gb.putImageData(ib, 0, 0);
+    gl.putImageData(il, 0, 0);
+  }
   const lines = (g: CanvasRenderingContext2D, deep: number, colour: string, width: number, alpha: number, blur = 0, off = 0) => {
     g.strokeStyle = colour;
     g.lineJoin = "round";
@@ -760,13 +826,12 @@ function glacierTextures(owned: Owned): { map: Texture; glow: Texture } {
       g.fillStyle = q;
       g.fillRect(x - s, y - s, s * 2, s * 2);
     }
+    // The ice itself has split into great blocks: each its own depth of blue, a bright face where it meets the next.
+    g.globalCompositeOperation = "source-over";
+    g.drawImage(blocks, 0, 0, W, W);
     // Deepest first: soft and blue; then nearer, whiter and sharper, each with a dark side so it stands in the ice.
-    lines(g, 2, "#7FD6F6", 1.6, 0.4, 14);
-    lines(g, 1, "#06407E", 2, 0.45, 6, 5);
-    lines(g, 1, "#B4EEFF", 1.1, 0.8, 6);
-    lines(g, 0, "#04305F", 2.4, 0.6, 8, 8);
-    lines(g, 0, "#D8F8FF", 1.7, 0.7, 8);
-    lines(g, 0, "#FFFFFF", 0.7, 1);
+    lines(g, 2, "#7FD6F6", 0.7, 0.4, 8);
+    lines(g, 1, "#B4EEFF", 0.5, 0.6, 4);
     for (let i = 0; i < 240; i++) {
       g.globalAlpha = 0.25 + r() * 0.5;
       g.fillStyle = "#E6FBFF";
@@ -777,18 +842,17 @@ function glacierTextures(owned: Owned): { map: Texture; glow: Texture } {
     g.globalAlpha = 1;
   });
   const glow = make((g) => {
-    g.fillStyle = "#03203C";
+    g.fillStyle = "#042C54";
     g.fillRect(0, 0, W, W);
-    lines(g, 2, "#0E6AA6", 1.6, 0.6, 18);
-    lines(g, 1, "#2AA8DC", 1.2, 0.7, 14);
-    lines(g, 0, "#8FE6FF", 1.1, 0.9, 12);
+    g.drawImage(lit, 0, 0, W, W);
+    lines(g, 2, "#2AA8DC", 0.6, 0.5, 12);
   });
   return { map, glow };
 }
 
 /**
  * The Glacier stone: the game's own stone, its granite turned to ice (the same shape to the vertex, so the same bounds),
- * its band brushed silver and its handle polished in the player's gold: whose stone it is still reads at a glance.
+ * band and all, and its handle polished in the player's gold: whose stone it is still reads at a glance.
  */
 export function glacierStone(geometry: BufferGeometry, materials: readonly Material[], owned: Owned): { geometry: BufferGeometry; body: Material[]; handle: Material } {
   const geo = geometry.clone();
@@ -808,11 +872,11 @@ export function glacierStone(geometry: BufferGeometry, materials: readonly Mater
   }
   geo.setAttribute("uv", new BufferAttribute(uv, 2));
   const { map, glow } = glacierTextures(owned);
-  const ice = new MeshPhysicalMaterial({ map, emissive: new Color("#FFFFFF"), emissiveMap: glow, emissiveIntensity: 0.55, roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.2 });
+  const ice = new MeshPhysicalMaterial({ map, emissive: new Color("#FFFFFF"), emissiveMap: glow, emissiveIntensity: 1.05, roughness: 0.07, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.2 });
   const steel = new MeshPhysicalMaterial({ color: new Color("#DCE6F4"), metalness: 1, roughness: 0.16, envMapIntensity: 1.3 });
   const handle = new MeshPhysicalMaterial({ color: new Color("#FFFFFF"), metalness: 1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.5 });
   owned.push(geo, ice, steel, handle);
-  return { geometry: geo, body: materials.map((m) => (m.name === "gran" ? ice : steel)), handle };
+  return { geometry: geo, body: materials.map((m) => (m.name === "gran" || m.name === "band" ? ice : steel)), handle };
 }
 
 /* ------------------------------------------------------------------------------------------ Apex: Racing Stripes */
@@ -842,12 +906,14 @@ function band(pts: readonly (readonly [number, number, number, number])[], thick
  * on its panels; the light fades out before the tyres' edges), so the width the sim collides is the width drawn.
  */
 export function stripedCar(body: Group, paint: MeshPhysicalMaterial, trim: MeshPhysicalMaterial, owned: Owned, soft: boolean): void {
-  paint.color.setHex(0x0a3fd0);
-  paint.metalness = 0.45;
+  paint.color.setHex(0x0040ff);
+  paint.emissive.setHex(0x0030c8);
+  paint.emissiveIntensity = 0.55;
+  paint.metalness = 0.2;
   paint.roughness = 0.24;
   trim.color.setHex(0xe9eef8);
   trim.metalness = 0.85;
-  const white = new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, side: 2 });
+  const white = new MeshPhysicalMaterial({ color: 0xffffff, emissive: 0x9fb4ff, emissiveIntensity: 0.55, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, side: 2 });
   owned.push(white);
   const lay = (geo: BufferGeometry, mat: Material) => {
     owned.push(geo);

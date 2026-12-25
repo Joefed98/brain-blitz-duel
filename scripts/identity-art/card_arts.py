@@ -1444,13 +1444,17 @@ def render(item, samples=SAMPLES, scale=1.0, layer=None):
         studio.reset(round(W * PX * scale), round(H * PX * scale), samples=samples, transparent=False)
         bpy.context.scene.cycles.volume_bounces = 1
         sp[0](layer)
-        with tempfile.TemporaryDirectory() as tmp:
-            png = Path(tmp) / "art.png"
-            studio.render(png)
-            img = Image.open(png).convert("RGB").copy()
-            import shop_arts
+        import shop_arts
 
-            return shop_arts.K.grade(img, *shop_arts.GRADE.get(item, (1.0,))) if item in shop_arts.ARTS else img
+        if item in shop_arts.ARTS:
+            studio.DEVELOP = lambda raw: shop_arts.K.develop(raw, **shop_arts.LOOK.get(item, {}))
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                png = Path(tmp) / "art.png"
+                studio.render(png)
+                return Image.open(png).convert("RGB").copy()
+        finally:
+            studio.DEVELOP = None
 
     if item in NAME_BARS:
         prism = item in SLIDING_BARS

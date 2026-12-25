@@ -168,6 +168,15 @@ def lamp(name, colour, k, glow=1.2, glass="#FFFFFF"):
     return m
 
 
+def _calm(m, x0=-4.6, x1=-1.7):
+    """A light that sinks as it nears the player's name (world x0) and is whole by x1."""
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    _, sep = pos_sep(nt)
+    k = mth(nt, "MINIMUM", mth(nt, "MAXIMUM", mth(nt, "DIVIDE", mth(nt, "SUBTRACT", sep.outputs[0], x0), x1 - x0), 0.06), 1.0)
+    nt.links.new(mth(nt, "MULTIPLY", k, p.inputs["Emission Strength"].default_value), p.inputs["Emission Strength"])
+
+
 def off(name, colour):
     """The same glass with its light out: dark, tinted, still catching the room."""
     c = colour.lstrip("#")
@@ -367,6 +376,87 @@ def bolt_outline(s):
     return [(x * s, y * s) for x, y in BOLT]
 
 
+def fbm(x, y, seed=0, octaves=6, base=0.5):
+    """Smooth value noise over arrays, summed (the shape of rock)."""
+    rng = np.random.default_rng(seed)
+    out, amp = np.zeros_like(x), 1.0
+    for o in range(octaves):
+        g = rng.random((64, 64))
+        f = base * 2**o
+        u, v = x * f + 17.3 * o, y * f + 5.1 * o
+        i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+        a, b = u - i, v - j
+        a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+        q = lambda di, dj: g[(i + di) % 64, (j + dj) % 64]
+        out += amp * ((q(0, 0) * (1 - a) + q(1, 0) * a) * (1 - b) + (q(0, 1) * (1 - a) + q(1, 1) * a) * b - 0.5)
+        amp *= 0.5
+    return out
+
+
+def near(x, y, pts):
+    """How far every (x, y) is from a line through points, and how far along it the nearest place is."""
+    best, along = np.full(x.shape, 1e9), np.zeros(x.shape)
+    run = 0.0
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        L = math.hypot(bx - ax, by - ay)
+        t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L**2, 0, 1)
+        d = np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))
+        along = np.where(d < best, run + t * L, along)
+        best = np.minimum(best, d)
+        run += L
+    return best, along
+
+
+def halo_wall(y, at, r, colour, k, rays=0.0, seed=0.0, power=1.4, flat=1.0, core=None):
+    """Light in the air behind the subject: a wall that adds a soft disc of `colour` round the point `at` (x, z),
+    falling off by `r`, broken into `rays`. It hides nothing. `core` is the colour at its middle."""
+    m = bpy.data.materials.new("halo")
+    m.use_nodes = True
+    nt = m.node_tree
+    _, sep = pos_sep(nt)
+    dx = mth(nt, "SUBTRACT", sep.outputs[0], at[0])
+    dz = mth(nt, "DIVIDE", mth(nt, "SUBTRACT", sep.outputs[2], at[1]), flat)
+    d = mth(nt, "DIVIDE", mth(nt, "SQRT", mth(nt, "ADD", mth(nt, "MULTIPLY", dx, dx), mth(nt, "MULTIPLY", dz, dz))), r)
+    fall = mth(nt, "EXPONENT", mth(nt, "MULTIPLY", mth(nt, "POWER", d, power), -1.0))
+    q = fall
+    if rays:
+        an = mth(nt, "ARCTAN2", dz, dx)
+        comb = nt.nodes.new("ShaderNodeCombineXYZ")
+        nt.links.new(mth(nt, "ADD", an, seed), comb.inputs[0])
+        comb.inputs[1].default_value = seed
+        n = noise(nt, comb.outputs[0], 5.0, 4.0, 0.7)
+        beam = mth(nt, "MINIMUM", mth(nt, "MAXIMUM", mth(nt, "MULTIPLY", mth(nt, "SUBTRACT", n, 0.46), 7.0), 0.0), 1.6)
+        q = mth(nt, "MULTIPLY", fall, mth(nt, "ADD", 1.0 - min(rays, 0.9), mth(nt, "MULTIPLY", beam, rays)))
+    e = nt.nodes.new("ShaderNodeEmission")
+    if core:
+        nt.links.new(ramp(nt, [(0.0, colour), (0.35, colour), (1.0, core)], fall), e.inputs["Color"])
+    else:
+        e.inputs["Color"].default_value = hexc(colour)
+    nt.links.new(mth(nt, "MULTIPLY", q, k), e.inputs["Strength"])
+    add = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(e.outputs[0], add.inputs[0])
+    nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], add.inputs[1])
+    nt.links.new(add.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
+    bpy.ops.mesh.primitive_plane_add(size=120, location=(0, y, 0), rotation=(math.pi / 2, 0, 0))
+    ob = bpy.context.object
+    ob.data.materials.append(m)
+    ob.visible_diffuse = ob.visible_shadow = False
+    return ob
+
+
+def ridged(x, y, seed=0, octaves=6, base=0.4):
+    """Sharp-crested rock, 0..1: noise folded about its middle, each finer fold gathered on the crests."""
+    out, amp, w, tot = np.zeros_like(x), 1.0, np.ones_like(x), 0.0
+    for o in range(octaves):
+        n = 1 - np.abs(fbm(x, y, seed + 13 * o, 1, base * 2**o)) * 2.6
+        n = np.clip(n, 0, 1) ** 2 * w
+        out += amp * n
+        tot += amp
+        w = np.clip(n * 1.6, 0, 1)
+        amp *= 0.5
+    return out / tot
+
+
 def grade(img, sat=1.0, black=0.0):
     """The colour the film look takes out of a bright light, given back: saturation about each pixel's own luminance
     (sRGB values), after an optional small lift of the contrast's foot (`black`). Alpha is kept."""
@@ -385,3 +475,48 @@ def grade(img, sat=1.0, black=0.0):
     if a.shape[-1] == 4:
         out = np.concatenate([out, a[..., 3:]], -1)
     return Image.fromarray((out * 255 + 0.5).astype(np.uint8), img.mode)
+
+
+
+def develop(raw, ev=0.0, bloom=0.35, start=0.75, sat=1.12, black=0.0, clip=None, star=0.0, deep=1.0):
+    """The raw light of a scene as a picture: light past `start` spreads as it does in a lens (a tight halo, a soft
+    one and a wide one), then each colour takes a film curve of its own, so a hot orange burns through yellow to white
+    and a neon keeps its hue. `star` draws the four fine rays a cut stone or a polished edge throws. On a clear ground
+    the halo carries its own alpha (`clip`: where it may fall). `deep` (over 1) pulls the middle tones down and leaves
+    the highlights: for metal and water, whose form is in their darks."""
+    from PIL import Image
+    from scipy.ndimage import gaussian_filter, gaussian_filter1d
+
+    clear = raw.shape[-1] == 4
+    rgb = np.clip(raw[..., :3] * 2.0**ev, 0, 40.0)
+    h = rgb.shape[0]
+    peak = rgb.max(-1, keepdims=True)
+    hot = np.minimum(rgb * np.clip((peak - start) / np.maximum(peak, 1e-6), 0, 1), 9.0)
+    halo = np.zeros_like(rgb)
+    for share, weight in ((0.006, 0.42), (0.026, 0.33), (0.10, 0.25)):
+        for c in range(3):
+            halo[..., c] += weight * gaussian_filter(hot[..., c], h * share, mode="constant")
+    halo *= bloom
+    if star:
+        spark = np.minimum(rgb * np.clip((peak - 3.2) / np.maximum(peak, 1e-6), 0, 1), 12.0)
+        for ax in (0, 1):
+            thin = gaussian_filter(spark, (h * 0.0015, h * 0.0015, 0))
+            halo += star * gaussian_filter1d(thin, h * 0.035, axis=ax, mode="constant")
+
+    def film(x):
+        x = x * 0.82
+        y = np.clip(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0, 1)
+        return np.where(y <= 0.0031308, y * 12.92, 1.055 * np.maximum(y, 1e-9) ** (1 / 2.4) - 0.055)
+
+    if not clear:
+        out = film(rgb + halo) ** deep
+        return grade(Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGB"), sat, black)
+    a = np.clip(raw[..., 3:], 0, 1)
+    body = film((rgb + halo * a) / np.maximum(a, 1e-4))
+    air = film(halo) * (1 - a)
+    if clip is not None:
+        air *= clip(*air.shape[:2])[..., None]
+    alpha = a + air.max(-1, keepdims=True)
+    col = (body * a + air) / np.maximum(alpha, 1e-4)
+    out = np.concatenate([np.clip(col, 0, 1) ** deep, np.clip(alpha, 0, 1)], -1)
+    return grade(Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA"), sat, black)

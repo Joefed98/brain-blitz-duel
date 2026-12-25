@@ -138,6 +138,14 @@ def strips(energy=26000, colour="#FFF6E6"):
         studio.area("strip", F.card_to_world(x, y, 70), F.card_to_world(tx, ty, 0), energy, w, colour, size_y=h)
 
 
+def jewel(key="#FFFFFF", fill="#8FB4FF", base="#020308", gain=1.0, face=0.10):
+    """How a jeweller lights metal: a dark room with a few bright windows. A face turned to the viewer gives back the
+    dark, and every edge that leans towards a window flashes: hard light beside deep shade, at any size."""
+    for n in ("front", "key", "rim", "fill"):
+        bpy.data.lights[n].energy *= {"front": 0.0, "key": 0.55, "rim": 0.5, "fill": 0.15}[n]
+    K.lobes(base, [((-0.55, 0.70, 0.62), 22.0, key, 5.5), ((0.25, 0.95, 0.30), 26.0, key, 7.0), ((0.75, -0.45, 0.55), 20.0, fill, 2.6), ((-0.95, -0.15, 0.35), 24.0, key, 3.0), ((0.98, 0.25, 0.30), 24.0, key, 4.0), ((-0.2, -0.95, 0.35), 18.0, fill, 2.0), ((0, 0, 1), 2.0, key, face)], gain)
+
+
 def dim(front=1.0, key=1.0, rim=1.0, fill=1.0, world=1.0):
     """The stage's own lights turned down for a dark or a coloured material."""
     for n, k in (("front", front), ("key", key), ("rim", rim), ("fill", fill)):
@@ -145,9 +153,42 @@ def dim(front=1.0, key=1.0, rim=1.0, fill=1.0, world=1.0):
     bpy.context.scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = world
 
 
-def rich(colour, rough=0.14, name="rich"):
+def rich(colour, rough=0.14, name="rich", grain=1.0):
     """A polished metal in a deep colour (the film look pales a bright metal, so the metal itself is deeper)."""
-    return bsdf(f"{name}.{colour}.{rough}", colour, metallic=1.0, rough=rough)[0]
+    m, nt, p = bsdf(f"{name}.{colour}.{rough}", colour, metallic=1.0, rough=rough, coat=0.55, coat_rough=0.09)
+    shade(nt, p, colour, grain=grain)
+    return m
+
+
+def shade(nt, p, colour, reach_=5.0, grain=1.0):
+    """What years of polishing leave: the metal is bright where a cloth reaches and dark down between its forms."""
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 8
+    ao.inputs["Distance"].default_value = reach_
+    c = hexc(colour)
+    mid = "#" + "".join(f"{int((v * 0.34) ** (1 / 2.2) * 255):02X}" for v in c[:3])
+    hot = "#" + "".join(f"{int(min(1, v * 0.55 + 0.42) ** (1 / 2.2) * 255):02X}" for v in c[:3])
+    # A sheen lying across the piece in soft diagonal bands, as a polished plate holds the room it stands in.
+    pos, sep = K.pos_sep(nt)
+    warp = K.noise(nt, pos, 0.055, 3.0, 0.5)
+    run = K.mth(nt, "ADD", K.mth(nt, "MULTIPLY", sep.outputs[0], 0.17), K.mth(nt, "MULTIPLY", sep.outputs[1], 0.30))
+    band = K.mth(nt, "ADD", 0.5, K.mth(nt, "MULTIPLY", K.mth(nt, "SINE", K.mth(nt, "ADD", run, K.mth(nt, "MULTIPLY", warp, 4.0 * grain))), 0.5))
+    sheen = K.ramp(nt, [(0.0, mid), (0.45, colour), (1.0, colour)], band)
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    nt.links.new(sheen, mix.inputs["A"])
+    nt.links.new(K.ramp(nt, [(0.25, "#1A1A1A"), (0.62, "#FFFFFF"), (1.0, "#FFFFFF")], ao.outputs["AO"]), mix.inputs["B"])
+    nt.links.new(mix.outputs["Result"], p.inputs["Base Color"])
+    # The worn edge: where the form turns, the metal is brightest.
+    geo, bev, dot = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeBevel"), nt.nodes.new("ShaderNodeVectorMath")
+    bev.samples, bev.inputs["Radius"].default_value, dot.operation = 4, 0.55, "DOT_PRODUCT"
+    nt.links.new(geo.outputs["True Normal"], dot.inputs[0])
+    nt.links.new(bev.outputs[0], dot.inputs[1])
+    worn = K.mth(nt, "MINIMUM", K.mth(nt, "MULTIPLY", K.mth(nt, "MAXIMUM", K.mth(nt, "SUBTRACT", 0.985, dot.outputs["Value"]), 0.0), 7.0), 1.0)
+    flash = K.mth(nt, "MULTIPLY", K.mth(nt, "POWER", band, 9.0), 0.16)
+    p.inputs["Emission Color"].default_value = hexc(hot)
+    nt.links.new(K.mth(nt, "ADD", K.mth(nt, "MULTIPLY", worn, 0.34), flash), p.inputs["Emission Strength"])
 
 
 FOUR = ((1, 1), (-1, 1), (1, -1), (-1, -1))  # the corners, as signs: x 1 = left, y 1 = top
@@ -171,14 +212,14 @@ def gold(layer=None):
     """Gold: a rail of black enamel between two polished gold beads, laurel growing out of each corner along both
     rails and past the card's edge, and over the middle a medal of black enamel with the Joulz bolt in gold, held
     between two sprays. (The concept's winged V was nobody's mark; the bolt is ours.)"""
-    strips(20000)
-    dim(front=0.75)
-    g = rich("#EFB23C", 0.1)
-    leafg = rich("#F2B844", 0.2)
+    strips(14000)
+    jewel("#FFF2DC", "#7A4A2C", "#080402", face=0.42)
+    g = rich("#D89A3A", 0.13)
+    leafg = rich("#E0A444", 0.27)
     black = studio.enamel("#050507", 0.03, "gold.black")
     rail([(-4.6, 0.2, 0), (-4.4, 1.8, 0), (-3.8, 2.9, 0), (-3.0, 2.9, 0), (-2.4, 1.9, 1), (-2.2, 1.6, 1), (2.2, 1.6, 0), (2.4, 1.9, 0), (3.0, 3.1, 0), (3.8, 3.1, 0), (4.4, 1.8, 0), (4.6, 0.2, 0)], [g, black], 5.4)
     for sx, sy in FOUR:
-        for horizontal, length, n, sz in ((True, 47, 6, 17.0), (False, 30, 4, 15.0)):
+        for horizontal, length, n, sz in ((True, 50, 5, 23.0), (False, 32, 3, 21.0)):
             stem = []
             for k in range(n):
                 t = k / max(n - 1, 1)
@@ -199,9 +240,9 @@ def gold(layer=None):
             leaf(x, y, turn(sx, sy, a), L, L * 0.42, leafg, z=4.6, lift=1.2, cup=1.2)
         F.disc(x, y, 3.0, 3.4, g, z=4.0, bevel=1.4, vertices=40)
     # The medal and its sprays.
-    for cx, cy, r, up in ((150, 5.6, 12.4, 1), (150, 106.2, 7.4, -1)):
+    for cx, cy, r, up in ((150, 5.6, 14.5, 1), (150, 106.2, 9.4, -1)):
         for s in (1, -1):
-            for k, (dx, a, L) in enumerate(((r * 0.6, 4, r * 1.75), (r * 0.6, 27, r * 1.45), (r * 0.6, -20, r * 1.45), (r * 0.5, 50, r * 1.2))):
+            for k, (dx, a, L) in enumerate(((r * 0.6, 3, r * 2.5), (r * 0.6, 17, r * 2.05), (r * 0.6, -12, r * 1.9), (r * 0.5, 33, r * 1.55), (r * 0.5, 52, r * 1.15))):
                 a = a * up
                 leaf(cx + s * dx, cy, a if s > 0 else 180 - a, L, L * 0.34, leafg, z=2.8 + (0.6 if k == 0 else 0), lift=1.4, cup=1.2)
         F.disc(cx, cy, r, 4.2, g, z=1.4, bevel=1.1, vertices=72)
@@ -220,63 +261,61 @@ def obsidian(layer=None):
     """Obsidian: volcanic glass, split into long splinters and set round the card, violet light burning in the seam
     under them; clusters of violet crystal burst from the corners and stand at the middle of each long side. Layers:
     "seam" (the light in the cracks) and "gems" (the crystals lit from inside)."""
-    dim(front=0.05, key=0.5, rim=0.7, fill=0.1, world=0.25)
+    jewel("#D8C8FF", "#8A4CFF", "#020104", 0.8, face=0.02)
     c0 = F.card_to_world(150, 56, 0)
     studio.area("violet.r", F.card_to_world(360, 130, 60), c0, 150000, 60, "#9A5CFF", size_y=200)
     studio.area("violet.t", F.card_to_world(150, -60, 50), c0, 110000, 300, "#C9BAFF", size_y=30)
-    glass, nt, p = bsdf("obsidian", "#0B0912", rough=0.16, coat=0.7, coat_rough=0.06, spec=0.6)
-    K.bump(nt, p, K.voronoi(nt, None, 0.3), 0.2, 0.5)
-    on = layer == "seam"
-    seam = lamp("seam", "#7A10FF", 2.2, glow=1.4) if on else bsdf("seam.off", "#2A0A52", rough=0.3, emit="#4A0CA0", emit_k=0.3)[0]
-    rail([(-1.5, 0.2, 0), (-1.2, 1.7, 0), (1.2, 1.7, 0), (1.5, 0.2, 0)], [seam], 5.8, name="seam")
+    from shop_rails import _facets, _fire
+
+    glass, nt, p = bsdf("obsidian", "#2A2434", rough=0.24, coat=0.8, coat_rough=0.06, spec=0.6)
+    K.bump(nt, p, K.voronoi(nt, None, 0.22), 0.5, 1.2)
+    rim_, ntr, pr = bsdf("obsidian.edge", "#5A4E74", 0.6, 0.24, coat=0.6)
+    on, lit = layer == "seam", layer == "gems"
+    seam = bsdf("seam", "#2A0040", rough=0.3, emit="#C030FF", emit_k=4.2)[0] if on else bsdf("seam.off", "#2A0A52", rough=0.3, emit="#8A20E0", emit_k=0.5)[0]
+    rail([(-4.6, 0.2, 0), (-4.2, 2.2, 0), (-3.4, 2.7, 1), (-2.6, 2.0, 0), (0.0, 2.8, 0), (2.6, 2.0, 0), (3.4, 2.7, 1), (4.2, 2.2, 0), (4.6, 0.2, 0)], [glass, rim_], 5.4)
     rng = np.random.default_rng(12)
+    # The cracks: violet light forks along each rail like lightning in rock.
+    for horizontal, fixed, lo, hi in ((True, 5.4, 52, 122), (True, 5.4, 178, 248), (True, 106.6, 52, 122), (True, 106.6, 178, 248), (False, 5.4, 38, 76), (False, 294.6, 38, 76)):
+        n = 11 if horizontal else 7
+        q = np.linspace(lo, hi, n)
+        o = np.array([(2.3 if i % 2 else -2.3) * rng.uniform(0.35, 1.0) for i in range(n)])
+        line = [(t, fixed + d) if horizontal else (fixed + d, t) for t, d in zip(q, o)]
+        wire([P(x, y, 3.0) for x, y in line], 0.72, seam, radii=np.sin(np.linspace(0.15, math.pi - 0.15, n)) + 0.25, res=1)
+        for i in range(2, n - 1, 3):
+            (x, y), e = line[i], (3.6 if o[i] > 0 else -3.6)
+            tip = (x + rng.uniform(3, 6), fixed + e) if horizontal else (fixed + e, y + rng.uniform(3, 5))
+            wire([P(x, y, 3.0), P(*tip, 2.8)], 0.5, seam, radii=[1.0, 0.2], res=1)
 
-    # Splinters laid along the rails, overlapping like broken slate, each pointing away from the middle.
-    def run(horizontal, fixed, lo, hi, mid):
-        t = lo
-        while t < hi:
-            L = rng.uniform(15, 26)
-            for side in (-1, 1):
-                off = side * rng.uniform(1.9, 3.1)
-                q = t + rng.uniform(-3, 3)
-                away = 1 if q > mid else -1
-                wob = rng.uniform(-7, 7)
-                if horizontal:
-                    shard(q - away * L / 2, fixed + off, (0 if away > 0 else 180) + wob, L, rng.uniform(4.2, 5.6), glass, z=0.6 + rng.uniform(0, 0.8), lift=0.4, sides=5, spin=rng.uniform(0, 1.2), base=0.35, name="splinter")
-                else:  # slimmer and straighter down the sides: a long name needs the width on the smallest match card
-                    shard(fixed + off * 0.78, q - away * L / 2, (-90 if away > 0 else 90) + wob * 0.55, L, rng.uniform(4.2, 5.6) * 0.9, glass, z=0.6 + rng.uniform(0, 0.8), lift=0.4, sides=5, spin=rng.uniform(0, 1.2), base=0.35, name="splinter")
-            t += L * 0.62
+    stone = _fire("stone", 0.16, 0.0, "#0C0914", "#40365A", "#9A8CC4")
+    hot = _fire("crystal", 1.7 if lit else 0.36, 0.0, "#22045C", "#8A14F0", "#E070FF")
 
-    run(True, 5.6, 14, 288, 150)
-    run(True, 106.4, 14, 288, 150)
-    run(False, 5.6, 16, 98, 56)
-    run(False, 294.4, 16, 98, 56)
-    lit = layer == "gems"
+    def crystal(x, y, ang, L, w, mat, z, top=1.0, flip=1):
+        """A cut point seen from above: six flat faces about a ridge, light beside dark."""
+        a = math.radians(ang)
+        d, n = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]) * flip
+        loc = [(L, 0, 0), (0.34 * L, 0.5 * w, 0), (0, 0.32 * w, 0), (-0.12 * L, 0, 0), (0.05 * L, -0.36 * w, 0), (0.42 * L, -0.5 * w, 0), (0.60 * L, 0.03 * w, 0.42 * w), (0.10 * L, -0.03 * w, 0.40 * w), (0.36 * L, 0.20 * w, 0.42 * w)]
+        v = [(*(np.array([x, -y]) + d * p_ + n * q_), z + h) for p_, q_, h in loc]
+        f = [(0, 1, 6), (1, 8, 6), (1, 2, 8), (2, 7, 8), (2, 3, 7), (3, 4, 7), (4, 5, 7), (5, 6, 7), (5, 0, 6), (6, 8, 7)]
+        f = [q[::-1] if flip < 0 else q for q in f]
+        fire = np.array([0.74, 0.98, 0.55, 0.86, 0.34, 0.18, 0.28, 0.42, 0.24, 0.66]) * top
+        _facets(meshw("crystal", v, f, mat), fire)
 
-    def cut(name, colour, light, k):
-        m, nt, p = bsdf(name, colour, rough=0.12, spec=0.5, coat=0.5, coat_rough=0.05, emit=light, emit_k=0.0, glow=0.6 if lit else 0.0)
-        geo = nt.nodes.new("ShaderNodeNewGeometry")
-        dot = nt.nodes.new("ShaderNodeVectorMath")
-        dot.operation = "DOT_PRODUCT"
-        dot.inputs[1].default_value = (-0.5, 0.62, 0.6)
-        nt.links.new(geo.outputs["True Normal"], dot.inputs[0])
-        f = K.mth(nt, "POWER", K.mth(nt, "MAXIMUM", dot.outputs["Value"], 0.0), 4.0)
-        nt.links.new(K.mth(nt, "MULTIPLY", K.mth(nt, "ADD", f, 0.10), k), p.inputs["Emission Strength"])
-        return m
-
-    hot = cut("crystal", "#4A0CB0", "#8A18FF", 1.6 if lit else 0.2)
-    pale = cut("crystal.pale", "#7A1CE0", "#B42CFF", 1.8 if lit else 0.25)
     for sx, sy in FOUR:
         c = lambda x, y: at(sx, sy, x, y)
-        for a, L, wd, z in ((-6, 44, 8.0, 1.6), (-84, 36, 8.0, 1.6), (9, 30, 6.5, 2.0), (-99, 24, 6.5, 2.0), (-24, 21, 6.5, 2.0), (-66, 19, 6.5, 2.0), (150, 13, 6.0, 1.4), (120, 13, 6.0, 1.4)):
-            shard(*c(5, 5), turn(sx, sy, a), L, wd, glass, z=z, lift=1.6, sides=5, base=0.7)
-        for a, L, wd, z, mat in ((-2, 27, 7.0, 4.0, hot), (-88, 23, 7.0, 4.0, hot), (-20, 20, 6.0, 5.0, pale), (-70, 18, 6.0, 5.0, hot), (135, 16.5, 7.6, 4.4, pale), (110, 12, 5.0, 4.0, hot), (160, 12, 5.0, 4.0, hot), (-45, 15, 7.0, 6.2, pale)):
-            shard(*c(6.4, 6.4), turn(sx, sy, a), L, wd, mat, z=z, lift=2.6, spin=0.15, base=0.8)
+        k = sx * sy
+        # Blades of black glass thrown out along both rails, light on one side of each ridge.
+        for x, y, a, L, wd, z in ((14, 6, -4, 46, 11.0, 2.6), (6, 14, -86, 38, 10.0, 2.6), (13, 9, 9, 33, 9.5, 4.2), (9, 13, -99, 27, 9.0, 4.2), (13, 12, -20, 29, 9.5, 5.4), (12, 13, -68, 25, 9.0, 5.4)):
+            crystal(*c(x, y), turn(sx, sy, a), L, wd, stone, z, 0.80, k if a > -45 else -k)
+        # The crystal: one great point outwards over the corner, two more crowding it, two small ones inside.
+        for x, y, a, L, wd, z, t in ((27, 12, 158, 29, 11.0, 7.0, 0.78), (11, 26, 112, 28, 10.5, 7.0, 0.84), (21, 21, 135, 34, 17.5, 8.4, 0.98), (19, 13, 6, 22, 8.5, 8.0, 0.84), (12, 20, -94, 15, 8.0, 8.0, 0.78)):
+            crystal(*c(x, y), turn(sx, sy, a), L, wd, hot, z, t, k)
     for cy, up in ((5.4, 1), (106.6, -1)):
-        for a, L in ((5, 34), (175, 34), (-9, 24), (189, 24), (16, 20), (164, 20)):
-            shard(150, cy, a * up, L, 7.5, glass, z=1.6, lift=1.4, sides=5, base=0.7)
-        for a, L, wd, mat in ((90, 15.0, 8.6, pale), (122, 13.5, 6.0, hot), (58, 13.5, 6.0, hot), (156, 13.0, 5.4, hot), (24, 13.0, 5.4, hot), (-90, 11.0, 7.0, hot)):
-            shard(150, cy, a * up, L, wd, mat, z=4.0, lift=1.8, spin=0.15, base=0.8)
+        for e in (1, -1):
+            for a, L, wd, z in ((1, 46, 10.0, 2.8), (-11, 31, 9.0, 3.8), (15, 32, 9.5, 4.8), (31, 21, 8.5, 5.8)):
+                ang = a if e > 0 else 180 - a
+                crystal(150 + e * 4, cy, ang * up, L, wd, stone, z, 0.80, e * up)
+        crystal(150, cy + 3.0 * up, 90 * up, 15.0, 14.5, hot, 8.0, 0.96, up)
+        crystal(150, cy + 1.0 * up, -90 * up, 13.5, 13.0, hot, 7.6, 0.72, -up)
 
 
 # ================================================================================================= the list
@@ -287,16 +326,18 @@ FRAMES = {
 }
 
 
-SAT = {"frame.obsidian": 1.45}  # K.grade: colour given back after the film look
+LOOK = {"frame.gold": {"deep": 1.3, "sat": 1.08}, "frame.obsidian": {"deep": 1.2, "sat": 1.1}}  # how each is developed (K.develop), where it isn't the usual way
 
 
-EDGE, RADIUS = 0.6, 10.0  # how near the card's edge a frame may come, and the card's own corner
+# How far past the card's edge a frame may stand (the shop and Profile draw it whole; a match's card, clipped at its own
+# edge, shows the inner part: so what names a frame stands inside), and the card's own corner.
+EDGE, RADIUS = -5.2, 10.0
 
 
 def reach(pts):
     """How far past the card's rounded outline (card.css clips a match's cards to it) each point stands, in units."""
     x, y = pts[:, 0], -pts[:, 1]
-    lo, r = EDGE, RADIUS - EDGE
+    lo, r = EDGE, 5.0
     qx = np.maximum(np.maximum(lo + r - x, x - (W - lo - r)), 0)
     qy = np.maximum(np.maximum(lo + r - y, y - (H - lo - r)), 0)
     return np.where((qx > 0) & (qy > 0), np.hypot(qx, qy) - r, np.maximum(qx, qy) - r)
@@ -319,7 +360,7 @@ def tuck(pts, corner, top, foot):
 ON_RAIL = ("splinter", "trace")  # pieces that lie on a rail and stay there with it
 # How deep the middle crests may hang into the card, top and foot. A match's card drops its title, then the player's
 # number, when a frame leaves too little height (rules.ts miniLayers): 28 units between the two costs it nothing.
-DEPTH = {"frame.obsidian": (14.4, 10.8), "frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (25, None)}
+DEPTH = {"frame.obsidian": (14.2, 10.8), "frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (25, None)}
 DOWN = {"frame.obsidian": 30.5}  # how far down the side a corner may stand proud of the rail
 CORNER = {"frame.neon-circuit": 4.5}  # the furthest a frame's corners come in (13 where it isn't said)
 
@@ -393,6 +434,13 @@ def fit(before, casing=False, corner=13, depth=(15.0, 10.8), down=35.5):
         bpy.data.objects.remove(ob)
 
 
+def inside(h, w):
+    """Where a frame's glow may fall: all over the card, gone by the picture's own edge."""
+    y, x = np.mgrid[0:h, 0:w]
+    d = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / h * 123.75
+    return np.clip(d / 5.5, 0, 1) ** 1.5
+
+
 def soft_shadow(img):
     """The shadow a frame casts on the card, held to a soft edge: the card's art must show right up to the rail."""
     from PIL import Image
@@ -414,10 +462,14 @@ def render(item, samples, layer=None, scale=1.0):
     fit(before, item == "frame.bronze", CORNER.get(item, 13), DEPTH.get(item, (15.0, 10.8)), DOWN.get(item, 35.5))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "f.png"
-        studio.render(out)
-        img = Image.open(out)
-        img.load()
-        return K.grade(soft_shadow(img.convert("RGBA")), SAT.get(item, 1.0))
+        studio.DEVELOP = lambda raw: K.develop(raw, **{"ev": -0.18, "bloom": 0.25, "sat": 1.04, "star": 0.5, "clip": inside, **LOOK.get(item, {})})
+        try:
+            studio.render(out)
+            img = Image.open(out)
+            img.load()
+        finally:
+            studio.DEVELOP = None
+        return soft_shadow(img.convert("RGBA"))
 
 
 def light(base, lit):
@@ -457,7 +509,7 @@ def main():
     import shop_rails
 
     FRAMES.update(shop_rails.RAILS)
-    SAT.update(shop_rails.RAIL_SAT)
+    LOOK.update(shop_rails.LOOK)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     check = "--check" in sys.argv
     asked = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--samples=")), None)

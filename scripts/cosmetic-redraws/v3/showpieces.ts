@@ -53,8 +53,9 @@ export interface Showpiece {
 }
 
 /** flicker: on in a stutter, then a hum; breathe: a slow swell; beat: a heartbeat; cycle: phases cross-faded in turn;
- *  blink: a warning lamp, on briefly; steady: always on; chase: lit one after another, each falling to a low glow. */
-export type Motion = "flicker" | "breathe" | "beat" | "cycle" | "blink" | "steady" | "twinkle" | "glint" | "chase";
+ *  blink: a warning lamp, on briefly; steady: always on; chase: lit one after another, each falling to a low glow;
+ *  wave: all lit, a swell of light passing from one to the next (the shop art build). */
+export type Motion = "flicker" | "breathe" | "beat" | "cycle" | "blink" | "steady" | "twinkle" | "glint" | "chase" | "wave";
 
 export const V3_SHOWPIECES: Record<string, Showpiece> = {
   "card-art.neon-circuit": { key: "nc", layers: ["cyan", "mag"], shine: true },
@@ -121,7 +122,7 @@ export const showpiecePieces = (id: string, base: string): string[] => {
 const TEXT_COLUMN = { x: 56, y: 16, w: 130, h: 74 };
 /** The shop art build's name side (24 Dec 2026): dark right under a name of any length, clear over the subject. White on
  *  the brightest art still reads 4.5:1 to three fifths of the way across. */
-const HOLD = [[0, 0.88], [0.45, 0.78], [0.6, 0.58], [0.74, 0.22], [0.86, 0]]
+const HOLD = [[0, 0.88], [0.45, 0.78], [0.6, 0.58], [0.68, 0.2], [0.76, 0]]
   .map(([at, o]) => `<stop offset="${at}" stop-color="#06080F" stop-opacity="${o}"></stop>`)
   .join("");
 const ADD = "mix-blend-mode:screen;mix-blend-mode:plus-lighter";
@@ -230,6 +231,13 @@ export function layerMotionCss(k: string, motion: Record<string, Motion>, period
     css.push(
       `@keyframes pc-sp-${k}-chase{0%{opacity:.22}9%{opacity:1}26%{opacity:.8}62%,100%{opacity:.22}}`,
       ...chase.map((l, i) => `${sel(l)}{opacity:.22;animation:pc-sp-${k}-chase ${period}s ease-in-out ${((i * period * 0.2) / Math.max(1, chase.length - 2)).toFixed(2)}s infinite}`),
+    );
+  // All lit, and a swell passing through them in turn: at rest, and at every moment, the whole art shows.
+  const wave = layers.filter((l) => motion[l] === "wave");
+  if (wave.length)
+    css.push(
+      `@keyframes pc-sp-${k}-wave{0%,100%{opacity:.4}28%{opacity:1}64%{opacity:.7}}`,
+      ...wave.map((l, i) => `${sel(l)}{animation:pc-sp-${k}-wave ${period}s ease-in-out ${(((i - wave.length) * period) / wave.length).toFixed(2)}s infinite}`),
     );
   return css;
 }

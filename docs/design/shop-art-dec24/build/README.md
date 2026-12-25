@@ -1,11 +1,26 @@
-# Shop art build (24 December 2026)
+# Shop art build (24 December 2026, second pass 25 December)
 
 Forty weak items built again and four new ones, from the art director's sheets on `origin/codex/shop-art-dec24`
 (`docs/design/shop-art-dec24/upgrades.png`, `ideas.png`). The sheets are sketches: nothing was traced or pasted. Every
 picture here was modelled, lit and rendered in Blender, or, for a game skin, built in the game's own 3D view.
 
-`sheet-1.webp` to `sheet-5.webp`: each item in three columns, today, the concept and the built item as the app draws it
-at rest (all its lights on, as Reduce Motion and Battery saver show it).
+`sheet-1.webp` to `sheet-5.webp`: each item in four columns, today, the concept, the first build and this pass, the last
+two as the app draws them at rest (all their lights on, as Reduce Motion and Battery saver show them).
+`sheet-fallback.webp`: the items that still fall clearly short of their concept after the second pass, both pictures side
+by side. The list, and what happens to them, is in `../fallback/README.md`.
+
+## The second pass
+
+Joe asked for one more pass to reach the level of the concepts. Every scene was gone through beside its concept picture:
+
+- **Light:** a scene is rendered as raw light and developed (`shop_kit.develop`): bright light spreads as it does in a
+  lens, and hot colours burn through to white while neon keeps its hue. `LOOK` beside each list of scenes holds the
+  exposure, bloom, saturation and depth of tone an item needs.
+- **Subjects:** bigger and nearer on the card, several modelled again from nothing (Lava's volcano, Neon Pulse, Static,
+  Event Horizon, Charge's generator, the Season 1 Surge and Firebird frames, the Neon Bolt).
+- **In the app:** the shade behind the name now clears by three quarters of the way across, so the subject is seen at
+  full strength, and lights that ran in turns now stay lit while a swell passes through them (the `wave` motion).
+- **Game skins:** changed in the game's own 3D view (`src/lib/three/games/skins3d.ts`), then photographed again.
 
 ## Where each thing is
 
@@ -40,6 +55,7 @@ bun scripts/shots/shop-stills.ts <ids>
 bun scripts/shots/skin-stills.ts --url=<dev server> <ids>
 bun scripts/shop-previews.ts
 bun scripts/look-previews.ts
+bun scripts/shots/shop-art-fallback.ts --concepts=<the same folder>
 bun scripts/shots/shop-art-sheet.ts all --concepts=<folder holding upgrades.png and ideas.png>
 ```
 

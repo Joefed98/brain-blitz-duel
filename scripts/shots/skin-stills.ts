@@ -33,12 +33,12 @@ interface Shot {
 }
 const SHOTS: Readonly<Record<string, Shot>> = {
   "game-skin.crazy-golf.watermelon": { game: "minigolf", eye: [-1.7, 0.5, 4.9], aim: [0.22, 0.16, 0], fov: 26, turn: [4, 8, -14] },
-  "game-skin.crazy-golf.disco": { game: "minigolf", eye: [-1.0, 1.5, 6], aim: [0, -0.12, 0], fov: 28 },
-  "game-skin.top-bins.retro-leather": { game: "freekick", eye: [-1.7, 0.25, 5.1], aim: [0, 0.16, 0], fov: 27, turn: [6, 14, 8] },
-  "game-skin.top-bins.comet": { game: "freekick", eye: [-0.8, 0.35, 5.6], aim: [0.75, 0.3, 0], fov: 36, turn: [20, 10, 0], fly: true },
-  "game-skin.cue-ball.pixel-pool": { game: "pool", eye: [-0.6, 2.7, 7.6], aim: [0.15, 0.1, -0.6], fov: 34, turn: [-22, -10, 0] },
-  "game-skin.apex.racing-stripes": { game: "racing", eye: [-3.9, 2.0, -5.8], aim: [-0.1, 0.3, -0.95], fov: 36 },
-  "game-skin.curl-champ.glacier": { game: "curling", eye: [4.1, 2.0, 2.3], aim: [0, 0.42, 0], fov: 32 },
+  "game-skin.crazy-golf.disco": { game: "minigolf", eye: [-1.0, 1.2, 5.6], aim: [0, 0.02, 0], fov: 24, turn: [10, 18, -12] },
+  "game-skin.top-bins.retro-leather": { game: "freekick", eye: [-1.7, 0.25, 5.1], aim: [0, 0.06, 0], fov: 24.5, turn: [6, 14, 8] },
+  "game-skin.top-bins.comet": { game: "freekick", eye: [-0.8, 0.35, 5.6], aim: [0.42, 0.18, 0], fov: 28, turn: [20, 10, 0], fly: true },
+  "game-skin.cue-ball.pixel-pool": { game: "pool", eye: [-0.5, 2.3, 7.2], aim: [0.05, 0.15, -0.5], fov: 27, turn: [-22, -10, 0] },
+  "game-skin.apex.racing-stripes": { game: "racing", eye: [-3.9, 1.8, -5.8], aim: [-0.1, 0.42, -0.6], fov: 30 },
+  "game-skin.curl-champ.glacier": { game: "curling", eye: [4.1, 1.7, 2.3], aim: [0, 0.46, 0], fov: 25 },
 };
 
 const ids = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -107,7 +107,7 @@ for (const id of want) {
         const k = Math.hypot(a.x - b.x, a.y - b.y) / Math.hypot(pa.x - pb.x, pa.z - pb.z);
         const rad = (await load("/src/lib/three/games/pool3dLayout.ts")).pool3dBallR(9) * k;
         // Away from the camera is up the table (the sim's -y).
-        const put: Record<number, [number, number]> = { 1: [-2.15, -0.9], 3: [1.55, -2.0], 10: [-0.6, -3.4], 5: [3.4, -4.4] };
+        const put: Record<number, [number, number]> = { 1: [-1.95, -1.1], 3: [1.75, -1.5], 10: [-0.2, -2.7], 5: [2.6, -3.7], 0: [-2.3, -3.6] };
         state = { ...s, balls: s.balls.filter((q) => q.id === 8 || put[q.id]).map((q) => (q.id === 8 ? q : { ...q, x: a.x + put[q.id]![0] * rad, y: a.y + put[q.id]![1] * rad })) };
       }
       const draw = () => {
