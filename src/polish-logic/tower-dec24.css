@@ -107,7 +107,8 @@
   height: 51%;
   border-radius: calc(2 * var(--u));
   background:
-    repeating-linear-gradient(90deg, rgb(58 28 8 / 0.16) 0 1.5px, transparent 2px 7px, rgb(150 98 52 / 0.1) 7.5px 9px, transparent 9.5px 13px), /* design-lint-ignore: game art */
+    url("@/assets/looks-dec24/tower-panel.svg") 0 0 / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, rgb(58 28 8 / 0.1) 0 1px, transparent 1.5px 3.5px), /* design-lint-ignore: game art */
     linear-gradient(90deg, rgb(94 54 4 / 0.35), transparent 8% 92%, rgb(150 110 84 / 0.3)), /* design-lint-ignore: game art */
     linear-gradient(180deg, #855a40, #7a4824 8%, #6d3d1b 34%, #73461e 58%, #673a16 80%, #724a26); /* design-lint-ignore: game art */
   box-shadow:
@@ -149,15 +150,16 @@
   border-radius: calc(1.5 * var(--u));
   background:
     repeating-linear-gradient(90deg, rgb(60 30 4 / 0.18) 0 1.5px, transparent 2px 6px), /* design-lint-ignore: game art */
-    linear-gradient(90deg, #6f4513, #64380b 40%, #7a5030 92%, #9a8276 99%), /* design-lint-ignore: game art */
+    linear-gradient(90deg, #6f4513, #64380b 40%, #6d4425 92%, #7d5a44 99%), /* design-lint-ignore: game art */
     #6b400f; /* design-lint-ignore: game art */
   box-shadow:
     inset 0 1.5px 0 rgb(176 140 110 / 0.55), /* design-lint-ignore: game art */
     inset 0 -2px 0 rgb(80 66 52 / 0.8), /* design-lint-ignore: game art */
-    0 1px 0 rgb(58 30 10 / 0.7); /* design-lint-ignore: game art */
+    0 1px 0 rgb(58 30 10 / 0.7), /* design-lint-ignore: game art */
+    0 0 0 0.5px rgb(66 36 14 / 0.8); /* design-lint-ignore: game art */
 }
 .tw-peg[data-target] > .tw-plinth {
-  background: linear-gradient(90deg, #4d3a04, #3f2f05 60%, #8a7420 96%, #d8cc72); /* design-lint-ignore: game art */
+  background: linear-gradient(90deg, #4d3a04, #3f2f05 64%, #6a561d 95%, #b5a35c); /* design-lint-ignore: game art */
   box-shadow:
     inset 0 -2px 0 #a48b2d, /* design-lint-ignore: game art */
     0 1px 0 rgb(58 44 4 / 0.8); /* design-lint-ignore: game art */
@@ -181,7 +183,9 @@
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(circle at 36% 33%, #ffffff 0 5%, #d98a70 17%, #c0573d 36%, #a5452f 62%, #6f2a22 92%); /* design-lint-ignore: game art */
-  box-shadow: 0 0 0 1px rgb(222 196 196 / 0.75); /* design-lint-ignore: game art */
+  box-shadow:
+    inset -1px -1.5px 1.5px rgb(38 30 42 / 0.55), /* design-lint-ignore: game art */
+    0 0 0 1px rgb(222 196 196 / 0.75); /* design-lint-ignore: game art */
 }
 .tw-peg[data-target] > .tw-post {
   z-index: 3;
@@ -239,13 +243,25 @@
   position: relative;
   z-index: 4;
   background:
-    radial-gradient(50% 50% at 50% 50%, rgb(255 255 255 / 0.78) 0 90%, transparent) 24% 18.5% / 48% max(4px, 5.5%) no-repeat, /* design-lint-ignore: game art */
-    linear-gradient(180deg, rgb(232 224 200 / 0.94) 0, rgb(226 220 216 / 0.78) 8%, rgb(232 224 236 / 0.4) 19%, transparent 32% 62%, rgb(46 36 62 / 0.4) 77%, rgb(44 34 56 / 0.86) 96%), /* design-lint-ignore: game art */
+    radial-gradient(58% 46% at 14% 100%, rgb(214 204 226 / 0.3), rgb(214 204 226 / 0.2) 45%, transparent), radial-gradient(30% 40% at 100% 100%, rgb(200 192 226 / 0.2), transparent), /* design-lint-ignore: game art */
+    linear-gradient(180deg, rgb(232 224 200 / 0.94) 0, rgb(226 220 216 / 0.78) 8%, rgb(232 224 236 / 0.4) 19%, transparent 34% 64%, rgb(46 36 62 / 0.42) 78%, rgb(42 30 52 / 0.9) 97%), /* design-lint-ignore: game art */
     linear-gradient(90deg, rgb(40 24 60 / 0.42), rgb(60 40 80 / 0.16) 15%, transparent 31% 74%, rgb(40 24 60 / 0.12) 85%, rgb(40 24 60 / 0.4)), /* design-lint-ignore: game art */
     linear-gradient(90deg, color-mix(in srgb, var(--c), white 12%), color-mix(in srgb, var(--c), white 19%) 30%, var(--c) 67%, color-mix(in srgb, var(--c), white 6%));
   box-shadow:
     inset 0 0 0 1px #3b2037, /* design-lint-ignore: game art */
-    1px 2px 5px rgb(50 22 20 / 0.5); /* design-lint-ignore: game art */
+    0 3px 5px rgb(28 18 24 / 0.66), /* design-lint-ignore: game art */
+    1px 1px 3px rgb(50 22 20 / 0.4); /* design-lint-ignore: game art */
+}
+/* The shine near the top. */
+.tw-ring.tw-ring::before {
+  content: "";
+  position: absolute;
+  left: 13%;
+  top: 16.5%;
+  width: 47%;
+  height: max(3px, 5.6%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.8); /* design-lint-ignore: game art */
 }
 .tw-ring[data-ghost] {
   opacity: 0.18;
@@ -301,21 +317,22 @@
   background: rgb(255 232 189 / 0.19); /* design-lint-ignore: game art */
   animation: tw-in 1500ms ease-out 900ms 1 backwards;
 }
+/* Below the beam, where it spans the screen, the ground falls into shade as the buttons go out. */
+@media (max-width: 480px) {
+  [data-puzzle-play]:has([data-look][data-look="tower"][data-look-end]) > .screen-background::after {
+    content: "";
+    display: block;
+    position: absolute;
+    inset: auto 0 0;
+    opacity: 1;
+    height: calc(env(safe-area-inset-bottom, 0px) + 67px);
+    background: linear-gradient(0deg, #4c413d, rgb(91 74 64 / 0.86)); /* design-lint-ignore: game art */
+    animation: tw-in 320ms ease-out 1 backwards;
+  }
+}
 [data-puzzle-play]:has([data-look][data-look="tower"][data-look-end="loss"]) > .screen-background::before {
   background: rgb(4 10 33 / 0.456); /* design-lint-ignore: game art */
   animation: tw-in 1300ms ease-in-out 1100ms 1 backwards;
-}
-/* Below the beam, where it spans the screen, the ground falls into shade. */
-@media (max-width: 480px) {
-  [data-puzzle-play]:has([data-look][data-look="tower"][data-look-end]) > .screen-background {
-    --foot: calc(env(safe-area-inset-bottom, 0px) + 66px);
-  }
-  [data-puzzle-play]:has([data-look][data-look="tower"][data-look-end="win"]) > .screen-background::before {
-    background: linear-gradient(0deg, #4c413d, rgb(91 74 64 / 0.8) var(--foot), rgb(255 232 189 / 0.19) var(--foot)); /* design-lint-ignore: game art */
-  }
-  [data-puzzle-play]:has([data-look][data-look="tower"][data-look-end="loss"]) > .screen-background::before {
-    background: linear-gradient(0deg, #4c413d, rgb(70 56 54 / 0.85) var(--foot), rgb(4 10 33 / 0.456) var(--foot)); /* design-lint-ignore: game art */
-  }
 }
 @keyframes tw-in {
   0% { opacity: 0; }
@@ -328,7 +345,7 @@
   opacity: 0.72;
 }
 .tw[data-tw-end="win"] :is(.tw-beam, .tw-plinth, .tw-peg:not([data-target]) > .tw-post) {
-  filter: brightness(1.2) saturate(0.74);
+  filter: sepia(0.28) contrast(0.86) brightness(1.24) saturate(0.95);
   animation: tw-lit 1500ms ease-out 900ms 1 backwards;
 }
 .tw[data-tw-end="loss"] :is(.tw-beam, .tw-plinth, .tw-peg:not([data-target]) > .tw-post) {
@@ -336,10 +353,18 @@
   animation: tw-lit 1300ms ease-in-out 1100ms 1 backwards;
 }
 .tw[data-tw-end="loss"] .tw-star {
-  opacity: 0.55;
+  opacity: 0.32;
+  animation: tw-dim 1300ms ease-in-out 1100ms 1 backwards;
+}
+.tw[data-tw-end="loss"] .tw-peg[data-target]::before {
+  opacity: 0.34;
+  animation: tw-dim 1300ms ease-in-out 1100ms 1 backwards;
+}
+@keyframes tw-dim {
+  0% { opacity: 1; }
 }
 .tw[data-tw-end="win"] .tw-beam {
-  filter: brightness(1.42) saturate(0.7);
+  filter: sepia(0.2) contrast(0.9) brightness(1.4) saturate(0.88);
 }
 @keyframes tw-lit {
   0% { filter: none; }
@@ -416,7 +441,7 @@
 }
 .tw-flare,
 .tw-flash {
-  animation: tw-flare 1300ms ease-out 500ms 1 both;
+  animation: tw-flare 1900ms ease-out 400ms 1 both;
 }
 .tw-sky > .tw-flare {
   top: calc(-12 * var(--u));
@@ -436,33 +461,32 @@
 @keyframes tw-flare {
   0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.2); }
   30% { opacity: 1; transform: translate(-50%, -50%) scaleX(1); }
-  60% { opacity: 1; }
-  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1.1); }
+  72% { opacity: 1; transform: translate(-50%, -50%) scaleX(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1.06); }
 }
 .tw-spark {
   position: absolute;
   z-index: 1;
   left: 21%;
-  top: min(7 * var(--u), 22%);
+  top: min(6 * var(--u), 22%);
   width: calc(17 * var(--u));
-  height: calc(20 * var(--u));
+  height: calc(23 * var(--u));
   transform: translate(-50%, -50%);
   overflow: visible;
   fill: #fffbe0; /* design-lint-ignore: game art */
-  filter: drop-shadow(0 0 calc(4 * var(--u)) rgb(255 246 208 / 0.9)); /* design-lint-ignore: game art */
+  filter: drop-shadow(0 0 calc(3 * var(--u)) rgb(255 246 208 / 0.95)) drop-shadow(0 0 calc(7 * var(--u)) rgb(255 240 190 / 0.8)); /* design-lint-ignore: game art */
   animation: tw-spark 1500ms ease-out calc(40ms + (var(--n) - var(--i)) * 45ms) 1 both;
 }
 @keyframes tw-spark {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
   45% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
-  100% { opacity: 1; transform: translate(-50%, -50%) scale(0.72); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(0.86); }
 }
 .tw-cap {
   position: relative;
   z-index: 4;
   width: calc((var(--post) + 18) * var(--u));
   height: calc(9 * var(--u));
-  margin-bottom: calc(1 * var(--u));
   animation: tw-cap 1900ms ease-out 250ms 1 both;
 }
 .tw-cap::before {
@@ -479,7 +503,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: calc(2.5 * var(--u));
+  border-radius: calc(3.5 * var(--u));
   background: linear-gradient(90deg, #56708a, #94a6b8 24%, #ffffff 50%, #b2bcc8 72%, #55677a); /* design-lint-ignore: game art */
 }
 @keyframes tw-cap {
@@ -500,6 +524,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   [data-puzzle-play]:has([data-look][data-look="tower"][data-look-end]) > .screen-background::before,
+  [data-puzzle-play]:has([data-look][data-look="tower"][data-look-end]) > .screen-background::after,
+  .tw[data-tw-end="loss"] .tw-star,
+  .tw[data-tw-end="loss"] .tw-peg[data-target]::before,
   .tw[data-tw-end] :is(.tw-beam, .tw-plinth, .tw-peg:not([data-target]) > .tw-post),
   .tw-held,
   .tw-drop,
@@ -517,7 +544,7 @@
     display: none;
   }
   .tw-spark {
-    transform: translate(-50%, -50%) scale(0.72);
+    transform: translate(-50%, -50%) scale(0.86);
   }
 }
 

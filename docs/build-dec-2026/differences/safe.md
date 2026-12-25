@@ -44,7 +44,20 @@ The background fades to the app's black behind the notch and the home bar, as ev
 3. In Practice the header's timer reads a red 0 through the finish, on a win too; the picture keeps the green ring. That is
    the shared Practice screen (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : ...}`), not this game.
 
-## Left for Joe
+## Settled by Joe
 
-Nothing here needs painted art. One choice: whether a loss should close only the wrong dial, as drawn. The server stores how
-many dials were right, never which, so today every dial the open clues do not settle is closed.
+Nothing here needs painted art. Which dials close on a loss stays as it plays today (24 December): every dial the open clues
+do not settle.
+
+## The polish pass (25 December 2026)
+
+Before and after beside the signed picture: `docs/design/build-sheets-dec-2026/safe/polish-before-after.jpg`.
+
+1. ~~The dials had plain round corners.~~ Closed: the picture's cut corners, pale top and left edge and brown foot, on the door
+   and in both finishes.
+2. ~~The door's screws were too white, with a slot right across.~~ Closed.
+3. ~~The loss dimmed the dials and the steel evenly.~~ Closed: each set dial keeps a little light at its middle, the steel stays
+   cold and its two bolts bright.
+4. ~~No light caught the steel as it shut.~~ Closed.
+5. ~~Try stayed too bright through both finishes.~~ Closed.
+6. ~~The box's shutters were still over the score when it began to count.~~ Closed: parted by 0.4 s.

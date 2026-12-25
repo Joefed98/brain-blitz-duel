@@ -13,3 +13,5 @@ Made by `bun scripts/shots/signed-compare.ts safe`. Every difference, however sm
 
 Every end here was played for real (`scripts/shots/round-ends/safe.ts`) on dealt Easy boards, so the boards are not the pictures' own. The box is
 taken 0.9 s after it is ready, so its button has faded in.
+
+[polish-before-after.jpg](polish-before-after.jpg): the polish pass of 25 December 2026, before and after beside the signed picture.

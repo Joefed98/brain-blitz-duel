@@ -26,6 +26,9 @@ export function chromaSize(cols: number, rows: number, w: number, h: number): { 
   return { w: Math.floor(cw * cols), h: Math.floor(Math.min(h, cw * 1.225 * rows)) };
 }
 
+/** The held line's soft glow: fine rings of its colour, each `k` tubes wide. */
+const HELD_GLOW = [2.35, 2.15, 1.96, 1.78, 1.61, 1.45, 1.3, 1.16] as const;
+
 interface Marks {
   missed: ReadonlySet<number>;
   empty: ReadonlySet<number>;
@@ -43,18 +46,20 @@ const Tray = memo(function Tray({ id, cols, rows, cw, ch, walls, bridges }: { id
     <>
       <defs>
         <linearGradient id={`${id}-sq`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#525a9b" /><stop offset="0.55" stopColor="#3e478a" /><stop offset="1" stopColor="#2f3a78" /></linearGradient>
-        <linearGradient id={`${id}-pit`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#262b5c" /><stop offset="1" stopColor="#404680" /></linearGradient>
-        <linearGradient id={`${id}-lip`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#14173e" /><stop offset="0.45" stopColor="#262b5e" stopOpacity="0.6" /><stop offset="0.75" stopColor="#7478bb" stopOpacity="0.5" /><stop offset="1" stopColor="#9a9adf" /></linearGradient>
+        <linearGradient id={`${id}-pit`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#262b5e" /><stop offset="1" stopColor="#40467f" /></linearGradient>
+        <linearGradient id={`${id}-lip`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#13163f" /><stop offset="0.35" stopColor="#20255a" /><stop offset="0.7" stopColor="#3b427f" /><stop offset="0.92" stopColor="#5a5ea6" /><stop offset="1" stopColor="#a3a2e8" /></linearGradient>
         <linearGradient id={`${id}-steel`} x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stopColor="#a3aeca" /><stop offset="1" stopColor="#4a587a" /></linearGradient>
         <symbol id={`${id}-cell`} viewBox={`0 0 ${cw} ${ch}`}>
-          <rect x="0.7" y="0.7" width={cw - 1.4} height={ch - 1.4} rx={cellCorner(Math.min(cw, ch))} fill={`url(#${id}-sq)`} stroke="#6c75bd" strokeOpacity="0.55" strokeWidth="0.9" />
+          <rect x="1" y="1" width={cw - 2} height={ch - 2} rx={cellCorner(Math.min(cw, ch))} fill={`url(#${id}-sq)`} stroke="#6f78c2" strokeOpacity="0.6" strokeWidth="1" />
         </symbol>
         <symbol id={`${id}-socket`} viewBox={`0 0 ${cw} ${ch}`}>
-          <circle cx={cw / 2} cy={ch / 2} r={r} fill={`url(#${id}-pit)`} />
-          <circle cx={cw / 2} cy={ch / 2} r={r - cw * 0.03} fill="none" stroke={`url(#${id}-lip)`} strokeWidth={cw * 0.06} />
+          <circle cx={cw / 2} cy={ch / 2} r={r} fill={`url(#${id}-lip)`} />
+          <circle cx={cw / 2} cy={ch / 2 + r * 0.03} r={r * 0.88} fill="#343a75" opacity="0.55" />
+          <circle cx={cw / 2} cy={ch / 2 + r * 0.03} r={r * 0.81} fill={`url(#${id}-pit)`} />
         </symbol>
       </defs>
-      <rect width={cw * cols} height={ch * rows} rx="4" fill="#1d2150" />
+      <rect width={cw * cols} height={ch * rows} rx="4" fill="#38417f" />
+      <path d={`${Array.from({ length: cols + 1 }, (_, c) => `M${(c * cw).toFixed(1)} 0V${ch * rows}`).join("")}${Array.from({ length: rows + 1 }, (_, r2) => `M0 ${(r2 * ch).toFixed(1)}H${cw * cols}`).join("")}`} stroke="#1f2454" strokeWidth="1.3" />
       {Array.from({ length: cols * rows }, (_, c) => {
         const x = (c % cols) * cw, y = Math.floor(c / cols) * ch;
         return (
@@ -162,12 +167,12 @@ export function ChromaBoard({ w, h, cols, rows, pairs, paths, joined, walls = []
           const path = paths[i]!, end = at(path[path.length - 1]!), hex = CHROMA_HEX[pairs[i]!.colour];
           return (
             <g key={i} data-chroma-tube={i} data-joined={joined[i] ? "" : undefined} data-warn={warn?.includes(i) ? "" : undefined} data-fx={clock ? "" : undefined} className="chroma-tube">
-              {joined[i] ? null : [2.3, 1.8, 1.4].map((k) => <path key={k} d={d} stroke={hex} strokeWidth={tube * k} strokeOpacity="0.13" />)}
+              {joined[i] ? null : HELD_GLOW.map((k) => <path key={k} d={d} stroke={hex} strokeWidth={tube * k} strokeOpacity="0.075" />)}
               <g data-chroma-body="">{strokes(i, d)}</g>
               {joined[i] ? null : (
                 <g data-chroma-end="">
-                  <circle cx={end.x} cy={end.y} r={tube * 0.54} fill={hex} />
-                  <circle cx={end.x} cy={end.y} r={tube * 0.24} fill={chromaMix(hex, 0.65)} />
+                  <circle cx={end.x} cy={end.y} r={tube * 0.5} fill={hex} />
+                  <circle cx={end.x} cy={end.y} r={tube * 0.19} fill={chromaMix(hex, 0.6)} />
                 </g>
               )}
             </g>
@@ -196,18 +201,18 @@ export function ChromaBoard({ w, h, cols, rows, pairs, paths, joined, walls = []
           [pair.a, pair.b].map((cell, e) => {
             const p = at(cell), r = small * 0.36, open = lost && !joined[i];
             return (
-              <g key={`${i}-${e}`} className="chroma-ball" data-flow-pair={i} data-warn={warn?.includes(i) ? "" : undefined} data-chroma-open={open ? "" : undefined} data-fx={clock ? "" : undefined} style={clock ? ({ "--fx-at": `${lit.size ? Math.min(420, i * 45) : 120}ms` } as React.CSSProperties) : undefined}>
-                <circle cx={p.x} cy={p.y + small * 0.03} r={r * 1.13} fill="#12163a" opacity="0.8" />
+              <g key={`${i}-${e}`} className="chroma-ball" data-flow-pair={i} data-warn={warn?.includes(i) ? "" : undefined} data-chroma-open={open ? "" : undefined} data-fx={clock ? "" : undefined} style={clock ? ({ "--fx-at": `${lit.size ? winAt(i) : 120}ms` } as React.CSSProperties) : undefined}>
+                <circle cx={p.x + small * 0.008} cy={p.y + small * 0.018} r={r * 1.2} fill={`url(#${id}-well)`} />
                 {e === 1 && squares.oneways.length ? /* On a board with one-ways every pair runs from its marble to its ring, whichever pair takes the arrow. */ <MarbleRing colour={pair.colour} x={p.x} y={p.y} r={r} /> : <Marble id={id} colour={pair.colour} x={p.x} y={p.y} r={r} />}
                 {marks?.missed.has(cell) ? <circle data-chroma-missed="" cx={p.x} cy={p.y} r={r * 1.18} stroke="#ff4d5e" strokeWidth={small * 0.07} /> : null}
-                {clock?.outcome.result === "win" ? <circle data-fx="" className="chroma-rim" cx={p.x} cy={p.y} r={r * 1.03} stroke="#fff1bd" strokeWidth={small * 0.045} /> : null}
+                {clock?.outcome.result === "win" ? <circle data-fx="" className="chroma-rim" cx={p.x} cy={p.y} r={r * 1.03} stroke="#fff4cf" strokeWidth={small * 0.036} /> : null}
                 {open ? <circle cx={p.x} cy={p.y} r={r * 1.02} fill="#ffb6bd" fillOpacity="0.2" stroke="#ff9ba2" strokeWidth={small * 0.035} data-fx="" className="chroma-pale" /> : null}
               </g>
             );
           }),
         )}
         {lost ? pairs.flatMap((pair, i) => (joined[i] ? [] : [pair.a, pair.b].map((c) => <circle key={c} data-fx="" className="chroma-ring" cx={at(c).x} cy={at(c).y} r={small * 0.55} stroke="#ff9d9d" strokeWidth={small * 0.032} />))) : null}
-        {clock?.outcome.result === "win" ? paths.map((path, i) => <Spark key={i} at={at(bendOf(path, cols))} r={small * 0.6} delay={Math.min(420, i * 45)} />) : null}
+        {clock?.outcome.result === "win" ? paths.map((path, i) => <Spark key={i} id={id} at={at(bendOf(path, cols))} r={small * 0.4} delay={winAt(i)} />) : null}
       </svg>
       <span className="sr-only" role="status">{`${joined.filter(Boolean).length} of ${pairs.length} pairs joined`}</span>
     </div>
@@ -228,32 +233,36 @@ function bendOf(path: readonly number[], cols: number): number {
 /** The joined colours spilling onto the tray. */
 function Haze({ id, pairs, paths, joined, at, r }: { id: string; pairs: readonly FlowPair[]; paths: readonly number[][]; joined: readonly boolean[]; at: (c: number) => { x: number; y: number }; r: number }) {
   return (
-    <g data-fx="" className="chroma-haze">
+    <g>
       <defs>
         {pairs.map((p, i) => (
-          <radialGradient key={i} id={`${id}-hz${i}`}><stop offset="0" stopColor={CHROMA_HEX[p.colour]} stopOpacity="0.6" /><stop offset="1" stopColor={CHROMA_HEX[p.colour]} stopOpacity="0" /></radialGradient>
+          <radialGradient key={i} id={`${id}-hz${i}`}><stop offset="0" stopColor={CHROMA_HEX[p.colour]} stopOpacity="0.62" /><stop offset="0.5" stopColor={chromaMix(CHROMA_HEX[p.colour], 0.25)} stopOpacity="0.3" /><stop offset="1" stopColor={CHROMA_HEX[p.colour]} stopOpacity="0" /></radialGradient>
         ))}
       </defs>
-      {paths.map((path, i) => (joined[i] ? [0.25, 0.75].map((k) => { const p = at(path[Math.round((path.length - 1) * k)]!); return <circle key={`${i}-${k}`} cx={p.x} cy={p.y} r={r} fill={`url(#${id}-hz${i})`} />; }) : null))}
+      {paths.map((path, i) => (joined[i] ? [0.25, 0.75].map((k) => { const p = at(path[Math.round((path.length - 1) * k)]!); return <circle key={`${i}-${k}`} data-fx="" className="chroma-haze" style={{ "--fx-at": `${winAt(i)}ms` } as CSSProperties} cx={p.x} cy={p.y} r={r} fill={`url(#${id}-hz${i})`} />; }) : null))}
     </g>
   );
 }
+
+/** The win passes over the pairs one after another, two at a time. */
+const winAt = (i: number) => Math.min(720, Math.floor(i / 2) * 180);
 
 /** The win's light inside the tubes. */
 function WinGlass({ lines, lit, tube }: { lines: readonly (string | null)[]; lit: ReadonlySet<number>; tube: number }) {
   if (!lit.size) return null;
   return (
-    <g data-fx="" className="chroma-glass">
-      {lines.map((d, i) => (d && lit.has(i) ? <path key={i} d={d} stroke="#ffffff" strokeWidth={tube * 0.92} strokeOpacity="0.36" /> : null))}
+    <g>
+      {lines.map((d, i) => (d && lit.has(i) ? <path key={i} d={d} stroke="#ffffff" strokeWidth={tube * 0.92} strokeOpacity="0.2" data-fx="" className="chroma-glass" style={{ "--fx-at": `${winAt(i)}ms` } as CSSProperties} /> : null))}
     </g>
   );
 }
 
-function Spark({ at, r, delay }: { at: { x: number; y: number }; r: number; delay: number }) {
+function Spark({ id, at, r, delay }: { id: string; at: { x: number; y: number }; r: number; delay: number }) {
   return (
     <g data-fx="" className="chroma-spark" style={{ "--fx-at": `${350 + delay}ms`, transformOrigin: `${at.x}px ${at.y}px` } as React.CSSProperties}>
-      <path d={`M${at.x - r} ${at.y}L${at.x} ${at.y - r * 0.06}L${at.x + r} ${at.y}L${at.x} ${at.y + r * 0.06}ZM${at.x} ${at.y - r * 0.55}L${at.x + r * 0.06} ${at.y}L${at.x} ${at.y + r * 0.55}L${at.x - r * 0.06} ${at.y}Z`} fill="#fff" />
-      <circle cx={at.x} cy={at.y} r={r * 0.14} fill="#fff" />
+      <path d={`M${at.x - r} ${at.y}L${at.x} ${at.y - r * 0.05}L${at.x + r} ${at.y}L${at.x} ${at.y + r * 0.05}ZM${at.x} ${at.y - r * 0.34}L${at.x + r * 0.05} ${at.y}L${at.x} ${at.y + r * 0.34}L${at.x - r * 0.05} ${at.y}Z`} fill="#fff" opacity="0.9" />
+      <circle cx={at.x} cy={at.y} r={r * 0.5} fill={`url(#${id}-shine)`} opacity="0.55" />
+      <circle cx={at.x} cy={at.y} r={r * 0.13} fill="#fff" />
     </g>
   );
 }
@@ -278,7 +287,7 @@ function useTubeGrowth(root: React.RefObject<SVGSVGElement | null>, paths: reado
     });
     joined.forEach((j, i) => {
       if (!j || was.joined[i]) return;
-      const body = root.current?.querySelector<SVGPathElement>(`[data-chroma-tube="${i}"] [data-chroma-body] path:nth-child(4)`);
+      const body = root.current?.querySelector<SVGPathElement>(`[data-chroma-tube="${i}"] [data-chroma-body] path:nth-child(7)`);
       if (!body || typeof body.animate !== "function") return;
       const light = body.cloneNode() as SVGPathElement, all = body.getTotalLength(), dash = Math.min(60, all * 0.35);
       light.setAttribute("stroke", "#fff");

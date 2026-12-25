@@ -428,7 +428,7 @@ export const dividePuzzle: PuzzleDefinition = {
     finishMs: { win: DIVIDE_FINISH_WIN_MS, loss: DIVIDE_FINISH_LOSS_MS },
     Box: DivideBox,
     line: divideBoxLine,
-    boxParts: ["Territory", "Gold beacons", "Clean captures", "Deep capture chains"],
+    boxParts: ["Territory", "Gold beacons", "Clean captures", "Deep capture chains", "Speed"],
   }),
   IntroExample: DivideIntroExample,
   Stage: DivideStage,

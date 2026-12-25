@@ -101,22 +101,31 @@
   box-shadow: 0 0 0.09em rgb(240 203 132 / 0.3); /* design-lint-ignore: game art */
   pointer-events: none;
 }
-.lu .lu-beam:is([data-dir="left"], [data-dir="right"]) {
+.lu .lu-beam:is([data-dir="left"], [data-dir="right"], [data-dir="row"]) {
   top: 50%;
-  width: 50%;
+  left: 0;
+  right: 0;
   height: 0.1em;
   translate: 0 -50%;
 }
-.lu .lu-beam:is([data-dir="up"], [data-dir="down"]) {
+.lu .lu-beam:is([data-dir="up"], [data-dir="down"], [data-dir="col"]) {
+  top: 0;
+  bottom: 0;
   left: 50%;
   width: 0.1em;
-  height: 50%;
   translate: -50% 0;
 }
-.lu .lu-beam[data-dir="left"] { left: 0; }
-.lu .lu-beam[data-dir="right"] { right: 0; }
-.lu .lu-beam[data-dir="up"] { top: 0; }
-.lu .lu-beam[data-dir="down"] { bottom: 0; }
+.lu .lu-beam[data-dir="left"] { right: 50%; }
+.lu .lu-beam[data-dir="right"] { left: 50%; }
+.lu .lu-beam[data-dir="up"] { bottom: 50%; }
+.lu .lu-beam[data-dir="down"] { top: 50%; }
+/* Where the beam stops, it stops with the square: its soft edge runs along it, never past its end. */
+.lu .lu-beam:is([data-dir="left"], [data-dir="right"], [data-dir="row"]) { clip-path: inset(-0.2em 0); }
+.lu .lu-beam:is([data-dir="up"], [data-dir="down"], [data-dir="col"]) { clip-path: inset(0 -0.2em); }
+.lu .lu-beam[data-end~="left"] { left: 0.012em; }
+.lu .lu-beam[data-end~="right"] { right: 0.012em; }
+.lu .lu-beam[data-end~="up"] { top: 0.012em; }
+.lu .lu-beam[data-end~="down"] { bottom: 0.012em; }
 .lu .lu-beam[data-red] {
   background: var(--jz-loss);
 }
@@ -201,7 +210,8 @@
   max-width: calc(100vw - 32px);
   font-family: var(--jz-font, inherit);
   filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.5)); /* design-lint-ignore: game art */
-  animation: lub-open 620ms cubic-bezier(0.2, 0.9, 0.3, 1) 480ms both;
+  /* Open by 0.35 s, when the score starts to count (roundEnd/timing.ts), so the count is seen in the glass. */
+  animation: lub-open 360ms cubic-bezier(0.2, 0.9, 0.3, 1) 170ms both;
 }
 @keyframes lub-open {
   from { width: 122px; }
@@ -311,10 +321,10 @@
     linear-gradient(#fffde8, #fffde8) 50% 50% / 100% 1.6px no-repeat, /* design-lint-ignore: game art */
     linear-gradient(#fffde8, #fffde8) 50% 50% / 1.6px 100% no-repeat, /* design-lint-ignore: game art */
     radial-gradient(circle at 36% 28%, #ffffff, #fff3ae 24%, #fbe184 62%, #eab64c); /* design-lint-ignore: game art */
-  animation: lub-flame 900ms ease-out both;
+  animation: lub-flame 460ms ease-out both;
 }
 @keyframes lub-flame {
-  0%, 55% { opacity: 1; scale: 1; }
+  0%, 45% { opacity: 1; scale: 1; }
   100% { opacity: 0; scale: 1.5; }
 }
 .lub-words {
@@ -323,7 +333,7 @@
   color: var(--lub-ink);
   text-align: center;
   white-space: nowrap;
-  animation: lub-in 260ms ease-out 1000ms both;
+  animation: lub-in 170ms ease-out 320ms both;
 }
 @keyframes lub-in {
   from { opacity: 0; }

@@ -26,6 +26,16 @@ Struck, each seen to match on the new sheets:
 - ~~Box, place~~: 6 px lower, as drawn; the bars' green card falls to its deeper green sooner.
 - ~~Play, cards and numbers~~: within 1 px.
 
+Struck in the polish pass (25 December), each seen on a new sheet beside the picture:
+
+- ~~Play, cards~~: the stacked shadow, the softer gloss, the paler side and the two layers under the numbers
+- ~~Play, felt~~: the warmer light in the middle of the table
+- ~~Play, card places~~: the front and back cards within a pixel or two of the picture
+- ~~Finish, beams~~: they draw in and meet as the win settles
+- ~~Finish, fans~~: only the caught cards glow, and the sheen falls only where the next card was caught too
+- ~~Loss, dusk~~: the corners go dark, as drawn
+- ~~Box, banner, cards and Continue~~: their sizes and heights
+
 Built differently on purpose (the build note or an app rule beats the picture):
 
 - No symbol marks on the cards: colour alone tells the four apart.

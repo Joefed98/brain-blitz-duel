@@ -211,7 +211,7 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
   const changeWords = `${changes} change${changes === 1 ? "" : "s"}`;
 
   return (
-    <div data-logic-stage="balltrack" data-look-a="balltrack" data-stage-column="" className="bt-stage relative flex min-h-0 flex-1 flex-col" style={end?.style}>
+    <div data-logic-stage="balltrack" data-look-a="balltrack" data-stage-column="" data-bt-end={end ? (end.win ? "win" : "loss") : undefined} className="bt-stage relative flex min-h-0 flex-1 flex-col" style={end?.style}>
       <PlayCount>
         <span>{changeWords}</span>
         <span>Par {deal.par}</span>

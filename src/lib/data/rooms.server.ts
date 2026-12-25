@@ -273,6 +273,21 @@ export async function writeRoomCategories(
   return { data, error };
 }
 
+/**
+ * The starting game's stamp on its settings (momentTimings.ts), guarded on the exact claim the deal holds and on the
+ * settings it read: a change made since stays, and the start then finds it and gives the claim back, as it always has.
+ */
+export async function writeStartStamp(client: Db, roomId: string, claim: DealClaim, selectedCategories: Json): Promise<Result<null>> {
+  const { error } = await client
+    .from("duels")
+    .update({ selected_categories: selectedCategories })
+    .eq("id", roomId)
+    .eq("status", "waiting")
+    .eq("start_claimed_at", claim.claimed_at)
+    .eq("selected_categories", JSON.stringify(claim.selected_categories));
+  return { data: null, error };
+}
+
 /** The room settings sheet's write, guarded on the room still waiting; `scoring` only when the sheet sent it. */
 export async function writeRoomSettings(
   client: Db,
