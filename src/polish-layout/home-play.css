@@ -435,7 +435,7 @@
 }
 
 /* ------------------------------------------------------------------ jump back in */
-/* Three cards across: each game's own tile, whole, filling the card's top; its name and best under it. */
+/* Three across: each game's own tile (GameTile's card, frame B), with its best or family on one line under it. */
 .hp-recent {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -452,30 +452,17 @@
   min-width: 0;
   flex-direction: column;
   align-items: stretch;
-  padding-bottom: 8px;
-  overflow: hidden;
-  border-radius: var(--jz-radius-lg);
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: none;
   color: var(--jz-text);
   text-align: center;
   text-decoration: none;
 }
-.hp-recent-game > .game-icon {
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 1.32;
-  margin-bottom: 6px;
-  border-radius: var(--jz-radius-lg) var(--jz-radius-lg) 0 0;
-  box-shadow: none;
-}
-/* The tile's art runs to the card's edges, held on its lit spot; the dark foot under it is where a poster prints its name. */
-.hp-recent-game > .game-icon > .game-icon-img {
-  object-position: var(--gi-spot, 50% 50%);
-}
-.hp-recent-name {
-  padding-inline: 4px;
-  color: var(--jz-text);
-  font: var(--jz-type-label);
-  font-weight: var(--jz-weight-bold);
+.hp-recent-game > .jz-tile {
+  box-shadow: var(--jz-shadow-tile);
 }
 .hp-recent-line {
   padding-inline: 4px;

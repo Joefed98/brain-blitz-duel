@@ -15,7 +15,7 @@ import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 import { puzzleDef } from "@/lib/duel/catalogue";
 
 import { TILE, type SceneSet, type TileScene } from "./scene";
-import { ART_FADE, CAT_GLOW, PHOTO_FADE, PHOTO_FIELD, cropOf, drawingPosters, isV5, liftOf, ownWorld, spotOf, tileVariant } from "./v5";
+import { ART_FADE, CAT_GLOW, PHOTO_FIELD, cropOf, isV5, liftOf, ownWorld, spotOf, tileVariant } from "./v5";
 import { TILE_BACKGROUNDS, paintTileBackground } from "./backgrounds";
 import { ARCADE_SCENES } from "./arcade";
 import { ARCADE2_SCENES } from "./arcade2";
@@ -116,22 +116,20 @@ function V5Box({ type, scene }: { type: string; scene: TileScene }) {
   );
 }
 
-/** A tile cut from the real game (real.tsx): the photograph edge to edge, in full colour to its foot; a poster's runs into its dark band. */
+/** A tile cut from the real game (real.tsx): the photograph edge to edge, in full colour to its foot, the tile and the poster alike (frame B's plate goes over it live). */
 function PhotoBox({ type, scene }: { type: string; scene: Extract<TileScene, { kind: "dom" }> }) {
   const [x, y, r] = spotOf(type);
   const spec = PHOTO_SPECS[type as keyof typeof PHOTO_SPECS];
-  const poster = drawingPosters();
-  const fade = poster ? PHOTO_FADE : "none";
   return (
     <>
       <div style={{ position: "absolute", inset: 0, background: PHOTO_FIELD[puzzleDef(type as never).category] }} />
-      <div style={{ position: "absolute", inset: 0, maskImage: fade, WebkitMaskImage: fade, filter: spec?.grade ?? PHOTO_GRADE }}>{scene.render()}</div>
+      <div style={{ position: "absolute", inset: 0, filter: spec?.grade ?? PHOTO_GRADE }}>{scene.render()}</div>
       <div
         style={{
           position: "absolute",
           inset: 0,
           pointerEvents: "none",
-          background: `radial-gradient(circle at ${x}px ${y}px, rgba(255,246,228,.08) 0, transparent ${r}px)${poster ? `, radial-gradient(circle at ${x}px ${y}px, transparent ${r * 1.1}px, rgba(0,0,0,.3) ${r * 2.2}px)` : ""}`,
+          background: `radial-gradient(circle at ${x}px ${y}px, rgba(255,246,228,.08) 0, transparent ${r}px)`,
         }}
       />
     </>

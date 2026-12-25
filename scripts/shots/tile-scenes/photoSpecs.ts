@@ -2,10 +2,10 @@
  * How each game's tile is staged and photographed (24 and 25 Dec 2026; scripts/shots/tile-photos.ts takes it). A tile is
  * a poster of the game, not a crop of the screen: the real game, its real renderer and pieces, but at the moment, on the
  * screen shape (`size`), from the camera (`patch`) and with the pieces set out (`stage`) that show how it is played.
- * `cut` is a square of that screen, in CSS px: [left, top, side]. The tile shows the whole square in full colour (25 Dec
- * 2026, Joe: no dark band), with only a light shade behind the stars and the name, so the square must be filled to its foot
- * and nothing readable may sit below `clearFrom`: the photograph blanks the letters and numbers there by itself (the real
- * piece stays), and a game drawn on a canvas is staged clear. Never the header, a count or a control.
+ * `cut` is a square of that screen, in CSS px: [left, top, side]. The tile shows the square at full colour down to its
+ * name plate (frame B, 25 Dec 2026), so the picture is composed in the top 69 %, clear of the star tab at its lower right
+ * (PLATE_TOP, PLATE_TAB); the plate covers the rest. Letters and numbers below the plate's edge are left off their pieces
+ * by the photograph itself. Never the header, a count or a control.
  */
 import type { PuzzleType } from "@/lib/duel/types";
 
@@ -44,12 +44,15 @@ export interface PhotoSpec {
   grade?: string;
 }
 
-/** The games whose name takes two lines on the Games tab of a phone, so that their stars stand higher. */
-const TWO_LINES = new Set<string>([
-  "balance", "balltrack", "bomb", "bridges", "chain", "chargebank", "circuit", "codebreaker", "commonground", "cups", "curling", "flood", "flow", "inkbridge", "landing", "mahjong", "minigolf", "nightshift", "numpyramid", "reactor", "ricochet", "roundtrip", "rummy", "safe", "spotdiff", "sprint", "tents", "truecolours", "wordthief",
-]);
-/** Where a tile's stars begin, as a share of its height: nothing readable of the game's own shows from here down. */
-export const clearFrom = (type: string): number => (TWO_LINES.has(type) ? 0.63 : 0.72);
+/**
+ * Where a card's plate begins, as a share of the tile's height (GameTile, frame B), and the tab on its top right, which
+ * holds the stars: from PLATE_TAB[0] of the width and PLATE_TAB[1] of the height. The hero, and any whole card, letter or
+ * number the game turns on, stands clear of both.
+ */
+export const PLATE_TOP = 0.69;
+export const PLATE_TAB = [0.596, 0.564] as const;
+/** Nothing readable of the game's own shows from here down: the same on every tile, whatever its name's length. */
+export const clearFrom = (_type: string): number => PLATE_TOP;
 
 /** A small lift for a small picture: the photograph is the game's own colours. */
 export const PHOTO_GRADE = "saturate(1.12) contrast(1.05) brightness(1.06)";
@@ -69,7 +72,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     stage: `put(".il-board", 148, 8, 660); css(".il-rack", { "z-index": "20" }); put(".il-rack", 198, 378, 560); hide(".il-actions");`,
     cut: [98, 0, 760],
   },
-  wordslide: { hideText: "(Undo|Reset|Check)[^]*", cut: [2, 360, 345] },
+  wordslide: { size: WIDE, hideText: "(Undo|Reset|Check)[^]*", cut: [240, 214, 466] },
   wordhunt: { shot: "expert", size: WIDE, cut: [325, 174, 456] },
   wordsearch: { size: WIDE, hide: ".lk-title", cut: [168, 66, 620] },
   letterwheel: { size: WIDE, hideText: "Shuffle.*", stage: `put(".rb-board", 112, 58, 380); put(".rb-wheel", 506, 76, 340);`, cut: [98, 0, 760], glow: "table" },
@@ -77,15 +80,15 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     size: WIDE,
     stage: `hide(".so-pips, .so-actions, .play-count"); const rows = all(".so-row"), keys = all("button").filter((b) => /^[A-Z]$/.test(b.innerText.trim()));
       hide(rows.slice(3)); hide(all("button").filter((b) => !/^[QWERTYUIOP]$/.test(b.innerText.trim())));
-      rows.slice(0, 3).forEach((row, i) => put(row, 158, 18 + i * 122, 640));
-      put(keys.filter((b) => "QWERTYUIOP".includes(b.innerText.trim())), 158, 392, 640);`,
+      rows.slice(0, 3).forEach((row, i) => put(row, 158, 12 + i * 118, 640));
+      put(keys.filter((b) => "QWERTYUIOP".includes(b.innerText.trim())), 158, 368, 640);`,
     cut: [98, 0, 760], glow: "table",
   },
-  swapword: { size: WIDE, cut: [220, 205, 520] },
+  swapword: { size: WIDE, cut: [180, 205, 600] },
   wordthief: {
     shot: "loss-clock",
     size: WIDE,
-    stage: `hide(".th-count, .th-rail, .th-build, .th-actions"); const letter = all("[data-thief-tile^=pool]"); put(".th-bank", 150, 14, 640); css(".th-tray, .th-pool", { position: "relative", "z-index": "30" }); put(letter, 378, 208, 132);`,
+    stage: `hide(".th-count, .th-rail, .th-build, .th-actions"); const letter = all("[data-thief-tile^=pool]"); put(".th-bank", 150, 14, 640); css(".th-tray, .th-pool", { position: "relative", "z-index": "30" }); put(letter, 322, 176, 132);`,
     cut: [113, 0, 555],
   },
   // Number
@@ -93,14 +96,14 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     size: WIDE,
     // One scale and its rack: the second scale and the meter between them run in under the name.
     stage: `hide(all("main *, section *, #root *, body *").filter((e) => e.getBoundingClientRect().top > 462 && !e.closest(".bal-rack")));`,
-    cut: [180, 78, 590],
+    cut: [130, 78, 690],
   },
   target: {
     shot: "expert",
     size: WIDE,
-    stage: `hide(".nex-word, .nex-sign"); put(".nex-plate", 148, 14, 660); all(".nex-key").forEach((key, i) => put(key, 112 + i * 123, 376, 118));
-      hideText("Par.*"); put(".nex-line", 148, 270, 560); all(".nex-made").forEach((made, i) => put(made, 622 + i * 94, 262, 88));`,
-    cut: [98, 0, 760], glow: "table",
+    stage: `hide(".nex-word, .nex-sign"); put(".nex-plate", 188, 14, 580); all(".nex-key").forEach((key, i) => put(key, 128 + i * 118, 300, 112));
+      hideText("Par.*"); put(".nex-line", 188, 226, 480); all(".nex-made").forEach((made, i) => put(made, 610 + i * 80, 218, 74));`,
+    cut: [98, 0, 760],
   },
   numpyramid: { cut: [25, 56, 340] },
   checkout: { cut: [0, 262, 390] },
@@ -110,7 +113,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     stage: `hide(".nbp-head > *:not(strong):not(span)"); all("[data-numline-placed]").forEach((pin) => pin.getBoundingClientRect().top > 430 && hide(pin));`,
     cut: [158, 0, 640],
   },
-  kakuro: { cut: [8, 205, 300] },
+  kakuro: { cut: [8, 205, 374] },
   // Speed
   numhunt: { size: WIDE, cut: [368, 172, 440] },
   chain: { cut: [5, 170, 266] },
@@ -136,8 +139,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   spotdiff: {
     size: WIDE,
     stage: `const [a, b] = all("[data-dt-paint-panel]"); hide(".dt-top, .dt-foot, [data-dt-paint-controls]");
-      put(a, 98, 16, 374, [0.02, 0, 0.48, 1]); put(b, 484, 16, 374, [0.02, 0, 0.48, 1]);`,
-    cut: [78, 0, 800], glow: "light",
+      put(a, 98, 18, 372, [0.02, 0, 0.56, 1]); put(b, 486, 18, 372, [0.02, 0, 0.56, 1]);`,
+    cut: [78, 0, 800],
   },
   maze: { cut: [65, 450, 225] },
   bomb: { size: WIDE, hide: ".bomb-phrase", cut: [190, 112, 576] },
@@ -175,7 +178,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   laser: { size: WIDE, cut: [160, 60, 640] },
   gravity: { shot: "expert", size: [1200, 700], hide: ".play-count", cut: [210, 0, 540] },
   rings: { cut: [100, 295, 270] },
-  trio: { cut: [0, 90, 390] },
+  trio: { size: WIDE, cut: [164, 36, 628] },
   blueprint: {
     shot: "expert",
     size: [1200, 900],
@@ -186,8 +189,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   untangle: { shot: "expert", cut: [50, 130, 290] },
   // Logic
-  sudoku: { cut: [9, 218, 248] },
-  tower: { shot: "expert", size: [1000, 600], hide: ".play-count, .look-actions", stage: `css(".tw-fill", { translate: "0 -100px" });`, cut: [226, 58, 545] },
+  sudoku: { cut: [9, 218, 318] },
+  tower: { shot: "expert", size: [1000, 470], hide: ".play-count, .look-actions", cut: [260, 74, 480] },
   tubes: { cut: [0, 95, 390] },
   safe: {
     size: WIDE,
@@ -205,8 +208,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   balltrack: { size: [1200, 700], hide: ".play-count", hideText: "(Undo|Reset|Go)[^]*", cut: [210, 14, 540] },
   trail: { size: [1200, 900], hideText: "(Undo|Reset)[^]*", cut: [78, 68, 790] },
   fences: { size: WIDE, hideText: "(Undo|Reset)[^]*", cut: [164, 96, 640] },
-  fillomino: { cut: [5, 213, 260] },
-  bridges: { shot: "expert", size: WIDE, hideText: "(Undo|Reset)[^]*", cut: [130, 34, 695] },
+  fillomino: { cut: [5, 213, 324] },
+  bridges: { shot: "expert", size: WIDE, hideText: "(Undo|Reset)[^]*", cut: [128, 34, 750] },
   queens: { shot: "expert", size: WIDE, cut: [148, 52, 664] },
   roundtrip: {
     shot: "tile",
@@ -221,32 +224,32 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   pinball: {
     shot: "win",
     at: 2000,
-    size: [640, 860],
-    wide: true,
-    cut: [0, 56, 640],
+    size: [720, 520],
+    wide: 640,
+    cut: [44, 56, 650],
     // The spare balls (a count) are left out of the picture.
     patch: { "src/lib/arcade/pinballSigned.renderer.ts": [["hudInWorld() && i < left;", "i < 0;"]] },
   },
   blockfall: { shot: "win", at: 2000, cut: [5, 520, 300] },
-  touchdown: { shot: "win", at: 1600, cut: [18, 472, 240] },
+  touchdown: { shot: "win", at: 1600, cut: [40, 512, 220] },
   rally: { shot: "win", at: 850, size: TALL, cut: [50, 52, 540] },
   beat: { shot: "win", at: 1900, size: [640, 610], cut: [85, 52, 470] },
   snake: { shot: "win", at: 1400, cut: [128, 470, 250] },
   cross: { shot: "win", at: 500, cut: [0, 122, 270] },
   wavefront: { shot: "win", at: 1000, cut: [0, 120, 390] },
-  burst: { shot: "tile-expert", live: 3, hide: "[data-game-controls]", grade: "brightness(1.2) saturate(1.1)", cut: [0, 467, 390] },
+  burst: { shot: "tile-expert", live: 3, hide: "[data-game-controls]", grade: "brightness(1.2) saturate(1.1)", cut: [0, 548, 390] },
   goldrush: { shot: "win", at: 700, cut: [85, 355, 240] },
   // Action
-  swerve: { cut: [65, 496, 265] },
+  swerve: { cut: [65, 530, 265] },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
-  vertigo: { shot: "win", at: 420, size: TALL, wide: true, cut: [40, 140, 560] },
+  vertigo: { shot: "win", at: 420, size: SHORT, wide: true, cut: [0, 98, 562] },
   reactor: {
     shot: "win",
     at: 2000,
     stage: `const panel = "[data-game-stage] canvas"; const dark = document.createElement("div");
       Object.assign(dark.style, { position: "fixed", inset: "0", background: "#0a1018", zIndex: "40" }); document.body.append(dark);
       lift(panel, [10, 256, 380, 612], 6, 8, 252, 6); lift(panel, [188, 92, 338, 230], 258, 8, 130, 60); lift(panel, [28, 120, 128, 220], 274, 144, 98, 49);`,
-    cut: [0, 0, 390], glow: "light",
+    cut: [0, 12, 390], glow: "light",
   },
   ricochet: { shot: "win", at: 3200, cut: [55, 365, 205] },
   bastion: {
@@ -272,23 +275,23 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   divide: { shot: "win", at: 362, cut: [0, 440, 390] },
   // Sports
-  bintoss: { shot: "win", at: 600, size: SHORT, cut: [203, 177, 203] },
+  bintoss: { shot: "win", at: 600, size: SHORT, cut: [215, 192, 240] },
   bullseye: { shot: "win", at: 600, size: TALL, cut: [70, 120, 560] },
   homerun: { size: TALL, cut: [90, 190, 510] },
-  minigolf: { shot: "win", at: 650, size: TALL, cut: [100, 58, 540] },
+  minigolf: { shot: "win", at: 650, size: SHORT, cut: [120, 160, 390] },
   pool: { size: TALL, cut: [96, 60, 540] },
   curling: { shot: "win", at: 1500, size: TALL, cut: [120, 200, 400] },
   alleyroll: { shot: "win", at: 140, size: TALL, cut: [125, 56, 390] },
   puckrush: {
     shot: "win",
-    at: 900,
-    size: TALL,
+    at: 520,
+    size: SHORT,
     wide: true,
     patch: {
       // The camera down from over the table to behind the mallet: goal, keeper, puck and mallet in one look.
-      "src/lib/arcade/puckrushView.ts": [["const c = prCamSpec(width, height, view);", "const c = { loc: [0, -2.6, 1.4], at: [0, -0.45, 0], lens: 46 };"]],
+      "src/lib/arcade/puckrushView.ts": [["const c = prCamSpec(width, height, view);", "const c = { loc: [0, -3, 1.5], at: [0, -0.25, 0], lens: 44 };"]],
     },
-    cut: [40, 95, 600],
+    cut: [0, 72, 640],
   },
   // Strategy
   matchup: { cut: [8, 176, 212] },
@@ -298,15 +301,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   tilt: { cut: [60, 215, 270] },
   circuit: { shot: "win", at: 2000, cut: [36, 72, 326] },
   // Cards
-  mahjong: {
-    size: [640, 1000],
-    // The whole layout, drawn in above the name: the buttons under it stay out.
-    stage: `const table = "[data-game-stage] canvas"; const layout = lift(table, [0, 158, 640, 885], 96, 62, 448); hide(table);
-      css(layout, { "mask-image": "linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent)" });`,
-    cut: [0, 56, 640],
-    glow: "table",
-  },
-  freecell: { size: WIDE, shot: "win", at: 1180, cut: [318, 6, 604], glow: "table" },
+  mahjong: { size: [640, 700], cut: [0, 60, 580] },
+  freecell: { size: WIDE, cut: [415, 8, 406] },
   tripeaks: {
     shot: "win",
     at: 120,
@@ -328,15 +324,15 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     cut: [327, 0, 600], glow: "table",
   },
   // The 3D sports (Sports C).
-  freekick: { shot: "win", at: 440, size: TALL, wide: true, hide: "[data-game-controls]", cut: [20, 200, 500] },
-  racing: { shot: "win", at: 900, size: TALL, wide: true, raise: 0.22, cut: [20, 62, 540] },
+  freekick: { shot: "win", at: 440, size: SHORT, wide: true, hide: "[data-game-controls]", cut: [0, 56, 640] },
+  racing: { shot: "win", at: 900, size: SHORT, wide: true, cut: [65, 118, 505] },
   downhill: {
     shot: "win",
     at: 140,
     size: TALL,
     wide: true,
     raise: 0.1,
-    cut: [80, 110, 520],
+    cut: [130, 150, 500],
     // The camera comes down behind the skier's shoulder: from the play camera he is a dot on the slope.
     patch: {
       "src/lib/three/games/downhill3dLayout.ts": [
@@ -347,5 +343,5 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
       ],
     },
   },
-  slipstream: { shot: "win", at: 400, size: TALL, wide: true, raise: 0.25, cut: [70, 60, 565] },
+  slipstream: { shot: "win", at: 400, size: SHORT, wide: true, cut: [70, 70, 560] },
 };

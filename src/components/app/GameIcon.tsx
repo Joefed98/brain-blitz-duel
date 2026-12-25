@@ -3,7 +3,7 @@ import { useId, useMemo, type CSSProperties } from "react";
 import { ensureCosmeticStyles, tileStyleArt } from "@/design/identity/cosmetics";
 
 import { CONCEPT_ICONS, ConceptIcon } from "./gameIcons/conceptIcons";
-import { TILE_SCENES, TILE_SCENES_LARGE, TILE_SHADES, TILE_V5_SPOTS } from "./gameIcons/tileScenes.data";
+import { TILE_SCENES, TILE_SCENES_LARGE, TILE_V5_SPOTS } from "./gameIcons/tileScenes.data";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
 import { puzzleDef } from "@/lib/duel/catalogue";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -41,11 +41,6 @@ export function tileSizes(type: string, width: number): { srcSet: string; sizes:
  */
 export function v5TileSpot(type: string): readonly [number, number] | null {
   return TILE_V5_SPOTS[type as PuzzleType] ?? null;
-}
-
-/** How dark the shade behind a card's stars and name is on this game's picture (0 to 1): the least that keeps them readable. */
-export function tileShade(type: string): number | undefined {
-  return TILE_SHADES[type as PuzzleType];
 }
 
 /** Below this size a v5 tile shows its art only, drawn larger (the name is printed beside the tile there). */

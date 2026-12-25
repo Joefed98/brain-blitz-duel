@@ -39,17 +39,20 @@ with no signal, or one slower than 2.5 s, the service worker gives it in the lar
 
 To remake one: `bun scripts/shots/tile-photos.ts <type>`, look at `photos/<type>.webp`, then
 `bun scripts/shots/tile-scenes.ts <type>` and `TILE_POSTER=1 bun scripts/shots/tile-scenes.ts <type>`. Puzzles are dealt afresh each
-time, so take a few and keep the best. The rules for a square: the whole idea of the game sits above the stars (72 % down, 63 % under a
-name on two lines: `clearFrom`), the game's own colour runs to the foot, nothing readable under the stars or the name, no header, clock, move count or button, nothing important cut
+time, so take a few and keep the best. The rules for a square: the whole idea of the game sits above the name plate (69 % down,
+`PLATE_TOP`) and clear of the star tab (`PLATE_TAB`), nothing readable half under either, no header, clock, move count or button, nothing important cut
 at an edge. The rest of this page is the light rig, which the games without a photograph still use whole; a photograph
-gets only a slight lift on a tile, and the fade (`PHOTO_FADE`) on a poster.
+gets only a slight lift, on a tile and on a poster.
 
-**Colour down to the name (25 Dec 2026, Joe: no dark band).** The tile carries no fade of its own. The card lays a shade behind
-the stars, name and motif only (`--jz-tile-fade`, the foot's 34 %, 43 % under a two-line name), as strong as that one picture needs:
-`shade.ts` measures each finished tile and `TILE_SHADES` keeps the answer (at least 0.36; the name 5:1 on the brightest spot behind it,
-the motif and a gold star 3:1). Letters and numbers of the page that would stand below `clearFrom` are left out of the photograph
-(`blankFoot`; the real piece stays, blank); a game drawn on a canvas is staged clear of it. A 3D scene is shot on a taller screen, or
-its view `raise`d, so that its ground runs on; an empty dark table has its own colour turned up (`glow`).
+**Frame B, the name on a plate in the category's colour (25 Dec 2026, Joe's choice from Codex's review, PR 962).** The picture keeps
+its full colour down to the name: no fade, on the tile or the poster. The name stands on a solid plate over the bottom 31 % and the
+stars on a tab at its top right, both the category colour at 30 % over `#090D1A` (`--jz-tile-plate`, `--jz-tile-plate-tint`; the
+colour is `motifColour(type)`, from the catalogue and the arcade groups). The stars stay level however many lines the name takes. The
+name is Archivo 800 at 105 % width, in its own capitals, 11.2 % of the tile, with the game's motif at the right of the plate. White on
+the plate is 8.3 : 1 at least (Retro) in every category, whatever the picture. Sizes were measured from Codex's sheets (pictures only:
+the branch holds no source). The same card is drawn on the Games tab, in Home's Jump back in, in Game of the week and Not tried yet;
+the game page's poster carries the same plate, tab and motif (`games-poster.css`). Letters and numbers of the page that would stand
+half under the plate are left out of the photograph (`blankFoot`); a 3D scene is shot on a taller screen, or its view `raise`d.
 
 ## The art: one light rig
 
@@ -88,17 +91,14 @@ art alone, 1.3×, its top row 2 px from the tile's top.
 
 - **GameIcon** (`data-tile="v5"`, `polish-layout/theme.css`): no coloured border, the fine light edge (a 1 px inner
   line, a lighter top edge). Below 100 px the art alone, 1.3× about its spot.
-- **GameTile's card** (`src/design/components/GameTile.tsx`, `components.css`): the picture in full
-  colour, a light shade behind the foot (`--jz-tile-fade` at the tile's own `TILE_SHADES`), the stars just
-  above the name, the name bottom left in Archivo wdth 125 / 800 capitals at about 9 % of the tile, and the game's
-  motif small just after the last word, in the family's bright colour (the art is dark in either theme).
+- **GameTile's card** (`src/design/components/GameTile.tsx`, `components.css`): frame B, above: the picture in full colour, the
+  plate and star tab in the category's colour, the name at the left of the plate and the motif at its right.
 - **Long names** (Joe: never clipped, never "...", never under 10 px; if it won't fit, two lines): one line at full
-  size, then one line down to 80 %, then two balanced lines from 92 % down, then two lines a little narrower on
-  Archivo's width axis (only Don't Break the Chain at 104 px needs it); never three (`TILE_NAME_STEPS`, the CSS floor
+  size, then at 95 %, then two balanced lines at full size and down to 86 %, then a little narrower; never three (`TILE_NAME_STEPS`, the CSS floor
   `max(10px, …)`). A long one-word name breaks where `TILE_NAME_BREAKS` says (Counter-/weight), the hyphen drawn by
   CSS, so the name's text is unchanged. The Games page's game of the day breaks the same words at a soft hyphen
   (`softBreaks`) and steps its title down with the page to 18 px, so it never runs under Play. Measured before the first
-  paint and again on resize and when the fonts arrive. A word joiner keeps the motif with the last word.
+  paint and again on resize and when the fonts arrive.
 
 ## Pictures
 

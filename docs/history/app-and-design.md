@@ -768,6 +768,10 @@
   **Colour down to the name (25 Dec 2026, Joe):** no dark band. The picture keeps its colour to the foot, with only as much shade
   behind the stars and name as that tile needs (`TILE_SHADES`, measured by `scripts/shots/tile-scenes/shade.ts`), and nothing readable of
   the game's under them. All 108 were photographed again; posters keep their fade.
+  **Frame B (25 Dec 2026, Joe, from Codex's review, PR 962):** replaces that shade. The name stands on a solid plate in the category's
+  colour at 30 %, the stars on a tab level on every tile, the picture at full colour above; posters lose their fade and carry the same
+  plate. `GameTile size="card"` now also draws Home's Jump back in, Game of the week and Not tried yet. 33 photographs were cut again so
+  nothing that matters sits under the plate. `TILE_SHADES` and `shade.ts` are gone. Numbers: `docs/design/tiles-v5/README.md`.
 - **The framed desktop game screen (24 Dec 2026, branch `claude/desktop-frame-build-dec24`)**: on a computer, during a live round, the
   game's own world fills the window, a frame holds the board at 96 % of the height and two framed boards carry the figures and the
   standings (one board in a squarer window), to Joe's signed pictures (PR 916, `docs/design/mockups-dec-2026/desktop/`, rounds 2 and 3).
