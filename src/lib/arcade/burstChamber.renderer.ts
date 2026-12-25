@@ -724,7 +724,8 @@ function clockNeon(pen: Pen, e: SignedEnd, v: Scene, left: boolean): void {
   const grow = ease(from(t, 320, 1150));
   const wide = 34 + 82 * grow;
   const last = 1 - from(t, 2750, 3000);
-  for (let i = 0; i < 10; i++) {
+  // Every other hoop, for the same limit: they cross the closing rings.
+  for (let i = 1; i < 10; i += 2) {
     const u = Math.max(0, Math.min(1, i * 0.125 - 0.12 + 0.000235 * (t - 500)));
     const y = Math.max(reach + (top - 1 - reach) * u * u * (3 - 2 * u), head);
     // One that has reached the muzzle, or been caught by the sinking beam, joins the one already there.
