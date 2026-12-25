@@ -7,7 +7,7 @@
  *     reach ONE server; killing "their server" as checks do frees their port and leaves the shared one up; the page still
  *     sees the address the check used;
  *  2. a check that brings environment of its own, or other arguments, gets a server of its own with exactly those, and
- *     never beside an idle shared one;
+ *     never beside an idle shared one (idle also when the last check's process is gone but not yet cleared away);
  *  3. the shard's exit code comes through, and nothing is left running after it;
  *     On a small machine `bunx vite build` runs with less memory and nothing else changed; any other bunx call is untouched;
  *  4. the bundled harness goes only to the checks on its list, each build id on an origin of its own, and files that are
@@ -61,7 +61,7 @@ require("node:http").createServer((q, r) => { r.setHeader("connection", "close")
   // The stand-in shard: "checks" that start, use and kill their servers as the real ones do.
   writeFileSync(
     join(project, "shard.ts"),
-    `import { spawn } from "node:child_process"; import { writeFileSync } from "node:fs"; import { createServer } from "node:net";
+    `import { spawn } from "node:child_process"; import { readFileSync, writeFileSync } from "node:fs"; import { createServer } from "node:net";
 const free = () => new Promise<number>((d) => { const s = createServer(); s.listen(0, "127.0.0.1", () => { const p = (s.address() as any).port; s.close(() => d(p)); }); });
 const ask = async (port: number, tries = 200) => { for (let i = 0; i < tries; i++) { try { return await (await fetch("http://127.0.0.1:" + port + "/")).json(); } catch { await new Promise((r) => setTimeout(r, 50)); } } return null; };
 async function one(env = {}, extra: string[] = []) {
@@ -78,6 +78,20 @@ out.env = await one({ SUPABASE_URL: "http://own" });
 out.idleGone = (() => { try { process.kill(out.first.said.pid, 0); return false; } catch { return true; } })();
 out.args = await one({}, ["--force"]);
 out.again = await one();
+// A check that is gone the moment it has killed its server: nobody clears the forwarder away, it stays listed as a zombie.
+{
+  const port = await free();
+  const line = "npx vite dev --port " + port + " --host 127.0.0.1 --strictPort & echo $!; exec sleep 20";
+  const gone = spawn("bash", ["-c", line], { stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, NODE_OPTIONS: "--max-old-space-size=4096" } });
+  const pid = Number(await new Promise((r) => gone.stdout!.once("data", (d) => r(String(d)))));
+  out.zombie = { pid: (await ask(port))?.pid };
+  process.kill(pid, "SIGKILL");
+  await new Promise((r) => setTimeout(r, 200));
+  out.zombie.state = readFileSync("/proc/" + pid + "/stat", "utf8").replace(/^.*\\) /s, "")[0];
+  await fetch(process.env.JOULZ_SHARE + "/harness?check=x&build=x");
+  out.zombie.idleGone = (() => { try { process.kill(out.zombie.pid, 0); return false; } catch { return true; } })();
+  gone.kill("SIGKILL");
+}
 const get = async (q: string) => (await (await fetch(process.env.JOULZ_SHARE + "/harness?" + q)).json()).origin;
 out.noBundle = await get("check=theme-check.tsx&build=x");
 writeFileSync("out.json", JSON.stringify(out));
@@ -98,6 +112,7 @@ process.exit(7);`,
     check(out.args.said?.args.includes("--force") && out.args.said.pid !== out.env.said?.pid, "so does a check with other arguments");
     check(out.env.after === null && out.args.after === null && !alive(out.env.said.pid) && !alive(out.args.said.pid), "killing an own server's group ends it");
     check(!!out.again.said && ![out.env.said?.pid, out.args.said?.pid].includes(out.again.said.pid), "the next plain check shares again");
+    check(out.zombie.pid === out.again.said?.pid && out.zombie.state === "Z" && out.zombie.idleGone, `a check that exited at once is no longer using the shared server, listed as a zombie or not (${out.zombie.state})`);
     check(out.noBundle === null, "no bundled harness in the commit: the check is told to start its own");
     check(run.status === 7, "the shard's exit code comes through");
     check((await until(() => !alive(out.again.said.pid) as true, 5000)) === true, "nothing is left running after the shard");

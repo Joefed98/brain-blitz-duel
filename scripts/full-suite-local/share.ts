@@ -40,7 +40,14 @@ const guarded = process.env["JOULZ_GUARD"] !== "off";
 type App = { proc: ChildProcess; port: number };
 let app: App | null = null;
 const users = new Set<number>(); // the forwarders' pids
-const alive = (pid: number) => existsSync(`/proc/${pid}`);
+/** Running, not merely listed: a forwarder whose check has already gone stays in /proc as a zombie until init clears it (seconds). */
+function alive(pid: number): boolean {
+  try {
+    return !/^[ZX]/.test(readFileSync(`/proc/${pid}/stat`, "utf8").replace(/^.*\) /s, ""));
+  } catch {
+    return false;
+  }
+}
 
 const freePort = () =>
   new Promise<number>((done, fail) => {
