@@ -136,6 +136,8 @@ const check = (ok: boolean, what: string) => {
     // its owning session's words).
     "c.$code.tsx": "a one-game challenge link (Challenge a friend on a practice, room or rated reveal, or the Daily's results once the day closes)",
     "tv.tsx": "a room's ⋯ menu: Show on a TV (the sheet gives the address to open on a TV or laptop, which then enters the room's TV code)",
+    // Added 25 Dec 2026 (the event feed, docs/event-feed.md): a new page, so a new line.
+    "happening.tsx": "Home: the event feed's line; Compete: Happening now, All",
   };
   for (const file of readdirSync("src/routes").filter((f) => f.endsWith(".tsx")))
     check(file in ROUTES, `route ${file} has an entry point (${ROUTES[file] ?? "none"})`);

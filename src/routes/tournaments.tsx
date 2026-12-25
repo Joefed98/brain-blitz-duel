@@ -34,6 +34,9 @@ import { CompeteBoards } from "@/components/leaderboards/CompeteBoards";
 import { useTournamentsAccess } from "@/components/nav/navigation";
 import { useRatedStatus } from "@/lib/rated/ratedApi";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
+import { FeedPanel } from "@/components/feed/FeedRows";
+import { useAccount } from "@/lib/account/accountApi";
+import { useFeed } from "@/lib/feed/useFeed";
 import { MoreLink } from "@/components/app/MoreLink";
 
 export const Route = createFileRoute("/tournaments")({
@@ -213,6 +216,9 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
   const rated = useRatedStatus();
   // Stage 10 PR 10.4: the page's soft wash in a placed player's tier colour; none in placement or without ranked play.
   const tier = washTier(rated?.standing);
+  // The event feed's newest four (docs/event-feed.md), under the standing.
+  const account = useAccount();
+  const { feed } = useFeed(account.kind === "unknown" ? undefined : account.kind === "account" ? account.userId : null);
   const section = tournamentsSection(!soon, hub !== null);
   const openTiers = () => {
     recordRatedEvent({ event: "tier_ladder_viewed", from: "home" });
@@ -250,6 +256,8 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
       <div className="jz-page-stack tn-tab cp-page" data-tournaments-tab={soon ? "closed" : "open"} data-tier={tier ?? undefined}>
         {/* 1. The standing (stage 10 PR 10.4): the rated ladder where rated play is open, else the calm panel. */}
         <StandingPanel rated={rated} />
+
+        <FeedPanel feed={feed} now={now} />
 
         {/* 2. Tournaments: for a player with tournaments the strip of live and coming events (the week's rows under
             "All n"), else the calm card; any scheduled public game follows as before. */}
