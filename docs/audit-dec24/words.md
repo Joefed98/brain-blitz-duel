@@ -14,103 +14,105 @@ The report behind the words sweep (branch `claude/words-sweep-dec24`, from `clau
 
 - **Game names are clean.** Every name shown comes from `gameNames.ts`. No retired or old name, and nothing but Joulz for the app, was found on a screen.
 - **Overcharge is clean.** Its words show only for a stored round that was dealt with it. Circuit Duel's own Overdrive is a different thing and stays.
-- **No false promise about money was found** in anything switched on. Four promises about prizes, badges and perks need a choice (questions 5 to 8).
+- **No false promise about money was found** in anything switched on. Four promises about prizes, badges and perks were put to Joe and are now settled (questions 5 to 8).
 - **The corrections are the "Should say" column** at the end of this page. 2 of them are held back, marked in bold in the last column.
 - **How it was read:** from the code, not on a phone. Words for older stored rounds and retired games were left alone, because they are right for what they describe.
 
-## Joe's choices
+## Joe's decisions, 25 December
 
-Nothing in this part has been changed. The option I would pick comes first.
+Joe's answers: "Ranked" everywhere, a true link preview, no early-access perk, no badge that can't be earned, and for the rest the words that are true of the app today. Prices, real money and legal wording stay as they are. File and line are as they were on 24 December.
+
+**Left for Joe, not touched:** the Beta terms' age line and its list of what is recorded (question 15). No other price, real-money or legal line was among the 63.
 
 ### The app
 
-| # | Screen and place | Now | Options |
+| # | Screen and place | Was | Decision and new words |
 |---|---|---|---|
-| 1 | Link preview in Messages and WhatsApp, `src/lib/brand.ts:30`, and the picture `public/og-image.png` | "Live brain games with friends. Same games, same moment, highest score wins." Rooms go by placings now. | a) "Live skill games with friends. Same games, same moment, most points wins." b) Same, keeping "brain games". c) Leave it. The picture and `scripts/link-preview-check.ts:22` change with it. |
-| 2 | Home banner, Compete, a game's page: `src/components/home/PlayerBanner.tsx:370` and `:373`, `src/components/compete/StandingPanel.tsx:18`, `src/components/games/GamePage.tsx:222`, `src/routes/tournaments.tsx:46` | "Ranked" here, "Rated" everywhere else | a) Rated everywhere. b) Ranked everywhere. c) Leave both. PR #894 adds one more "Ranked". |
-| 3 | Daily page title and Today card, `src/routes/daily.tsx:436` and `:452`, `src/components/daily/DailyCard.tsx:91` | "Daily challenge" here, "the Daily" elsewhere; a challenge is also something you send a friend | a) The Daily. b) Leave it. |
-| 4 | Share card and one-game challenge result, `src/lib/share/brag.ts:55`, `src/routes/c.$code.tsx` | "Tier 3 on Crowns". The answer screen calls the same marks Charged, Supercharged, Overload and Lightning, and rated ranks are Tier 1 to 7 | a) Use the answer screen's words. b) Keep Tier 1 to 4. c) Drop the line until it is settled. |
-| 5 | Compete, Tournaments card, `src/lib/compete/strip.ts:101` | "The Arena, Score Attack and the Category Cup, each with prizes." The Category Cup is switched off, and prizes are coins and trophies | a) "The Arena and Score Attack, with coins and trophies to win. A public game shows here when one is scheduled." (`scripts/compete-strip-check.tsx:143` wants all three names.) b) Leave it if the Cup opens with the others. |
-| 6 | Shop, Joulz Plus (not on sale yet), `src/components/plus/PlusPart.tsx:34` | "Early access: New games in Practice before everyone else". No game is held back today | a) Take the perk out until one is. b) "New games in Practice first, when there are any". c) Leave it. |
-| 7 | Badges, `src/lib/badges/catalogue.ts:112` | Clean Sweep ("Win a best of 5…") and Podium Regular ("…four- or eight-player matches") look earnable. Those rated formats are switched off | a) "Arrives with more match types". b) Leave them. |
-| 8 | Badges, `src/lib/badges/catalogue.ts:62` | Twelve badges say "Arrives with all three stars per game". All three stars can be earned now | a) Make them earnable (a rule, so its own job); until then "Arrives in a later update". b) Leave it. |
-| 9 | Tournaments (switched off) and badges, `src/lib/tournaments/rules.ts:39`, `src/lib/badges/catalogue.ts:151` | Swiss / Knockout for events also called the Category Cup and the Joulz Championship | a) Category Cup and Championship in both. b) Leave them. |
-| 10 | Settings, Game controls, `src/components/settings/SettingsPage.tsx:194` | The "Fission: one thumb" switch does nothing on any round dealt today | a) Take the row out. b) Leave it. |
-| 11 | Game menu (⋮) in Skid, Heave and Topsy-Turvy, `src/lib/directionControls.ts:23` | Offers arrows or joystick; none of the three draws a pad now | a) Take the row out of these three. b) Leave it. |
-| 12 | Lobby, previous games, `src/lib/duel/historyWinner.server.ts:64` | A drawn game shows as "Sam won" | a) Store the draw and say "Sam and Jo drew". b) Leave it. |
-| 13 | The commentator in Placings rooms, `src/lib/sound/commentary.ts:43` | The recordings are fine, but they are picked from total score, so "The leader is pulling away!" can play when the placing points are level | a) Pick from placing points. b) Play these lines only in Total score rooms. c) Leave it. |
-| 14 | Shop, `src/lib/shop/bundles.ts:84` | The Gold Rush celebration shares its name with the new game | a) Leave it. b) Gold Shower. c) Golden Hour. |
-| 15 | Beta terms, `src/components/beta/TermsScreen.tsx:51` and `:66` | "You must be 18 or over", but accounts open from 13. The list of what we record leaves out email, date of birth, username, friends, notifications, purchases and tournament chat | For the adviser. Left alone. |
+| 1 | Link preview in Messages and WhatsApp, `src/lib/brand.ts:30`, and the picture `public/og-image.png` | "Live brain games with friends. Same games, same moment, highest score wins." Rooms go by placings now. | **Changed.** "Live skill games with friends. Same games, same moment, most points wins." True on placings and on total score. The picture is redrawn with it. |
+| 2 | Home banner, Compete, a game's page: `src/components/home/PlayerBanner.tsx:370` and `:373`, `src/components/compete/StandingPanel.tsx:18`, `src/components/games/GamePage.tsx:222`, `src/routes/tournaments.tsx:46` | "Ranked" here, "Rated" everywhere else | **Changed.** "Ranked" on every screen and message; each old and new line is in the next table. Kept: "Joulz Rating" and "Beat a player rated at least 300 above you", which are about the rating number. |
+| 3 | Daily page title and Today card, `src/routes/daily.tsx:436` and `:452`, `src/components/daily/DailyCard.tsx:91` | "Daily challenge" here, "the Daily" elsewhere; a challenge is also something you send a friend | **Changed.** "The Daily" in all three places. |
+| 4 | Share card and one-game challenge result, `src/lib/share/brag.ts:55`, `src/routes/c.$code.tsx` | "Tier 3 on Crowns". The answer screen calls the same marks Charged, Supercharged, Overload and Lightning, and rated ranks are Tier 1 to 7 | **Changed.** "Overload on Gemstone", "Lightning on Breaker"; the challenge result shows the word alone. |
+| 5 | Compete, Tournaments card, `src/lib/compete/strip.ts:101` | "The Arena, Score Attack and the Category Cup, each with prizes." The Category Cup is switched off, and prizes are coins and trophies | **Changed.** "The Arena and Score Attack, with coins and trophies to win. A public game shows here when one is scheduled." |
+| 6 | Shop, Joulz Plus (not on sale yet), `src/components/plus/PlusPart.tsx:34` | "Early access: New games in Practice before everyone else". No game is held back today | **Removed.** The Early access perk is off the list. |
+| 7 | Badges, `src/lib/badges/catalogue.ts:112` | Clean Sweep ("Win a best of 5…") and Podium Regular ("…four- or eight-player matches") look earnable. Those rated formats are switched off | **Hidden** until those formats are switched on. No words changed. |
+| 8 | Badges, `src/lib/badges/catalogue.ts:62` | Twelve badges say "Arrives with all three stars per game". All three stars can be earned now | **Hidden** while they can’t be earned. No words changed. |
+| 9 | Tournaments (switched off) and badges, `src/lib/tournaments/rules.ts:39`, `src/lib/badges/catalogue.ts:151` | Swiss / Knockout for events also called the Category Cup and the Joulz Championship | **Changed.** The hub says "Category Cup" and "Championship". Badge rules: "Win a Swiss tournament." → "Win a Category Cup."; "Win a Knockout final." → "Win a Joulz Championship." The badges keep their names, Swiss Champion and Knockout Champion. |
+| 10 | Settings, Game controls, `src/components/settings/SettingsPage.tsx:194` | The "Fission: one thumb" switch does nothing on any round dealt today | **Removed.** The row is gone from Settings. |
+| 11 | Game menu (⋮) in Skid, Heave and Topsy-Turvy, `src/lib/directionControls.ts:23` | Offers arrows or joystick; none of the three draws a pad now | **Removed** from these three games’ menu. |
+| 12 | Lobby, previous games, `src/lib/duel/historyWinner.server.ts:64` | A drawn game shows as "Sam won" | **Changed** for games from now on: "Sam and Jo drew". Entries saved before this keep their words, because stored results are never rewritten. |
+| 13 | The commentator in Placings rooms, `src/lib/sound/commentary.ts:43` | The recordings are fine, but they are picked from total score, so "The leader is pulling away!" can play when the placing points are level | **Changed.** In Placings rooms the lines between rounds and on the podium are picked from the placing points, with their own idea of close and clear. Total score rooms pick as before. The two-player final’s lines were left: none has a recording or a caption, so nothing is heard or shown. |
+| 14 | Shop, `src/lib/shop/bundles.ts:84` | The Gold Rush celebration shares its name with the new game | **Left.** Both names are true. |
+| 15 | Beta terms, `src/components/beta/TermsScreen.tsx:51` and `:66` | "You must be 18 or over", but accounts open from 13. The list of what we record leaves out email, date of birth, username, friends, notifications, purchases and tournament chat | **Left for you: legal wording.** Not touched. |
 
 ### One word for one thing, inside a game
 
-| # | Game and place | Now | Options |
+| # | Game and place | Was | Decision and new words |
 |---|---|---|---|
-| 16 | **The performance box and the "?" help, most games.** Names come from the signed boxes, the help from the stored part names. The full list is below | For example Course / Finish, Fuel / Efficiency, Par / Moves, Clean / Clean fill | a) The box shows the help's names, through a display-only list. b) The help follows the boxes. c) Leave both. |
-| 17 | "Par" in the help, boxes and challenges of Rainbow Bridge, Tilt, Free Cell, Summit, Rummy Rush, Downhill and the puzzles | The prepared lines for the intro use "target". The screens, challenges and checks say "par" | a) Keep par, explained once in the help (done). b) "Target" everywhere, with the checks. |
-| 18 | Blockzone challenges and play screen, `src/lib/duel/practiceChallenges.data.ts:484` | "Thirty lines", "Clear 10 lines…", "Clear four lines at once twice"; the help says rows | a) Rows in all three, titled "Thirty rows". b) Lines everywhere. c) Leave it. |
-| 19 | Rally score list, `src/lib/arcade/rallyAttack.ts:78`, and a challenge, `practiceChallenges.data.ts:513` | "standard" and "difficult" finishes; the help says wide and narrow | a) Wide and narrow. b) Standard and difficult. |
-| 20 | Rally box line, `src/components/roundEnd/retro/lines.ts:32` | "Fourth attack landed"; everything else says finish | a) "Fourth finish landed". b) Leave it. |
-| 21 | Tempo challenge, `practiceChallenges.data.ts:480` | "Choose gold all five times."; the panels say Advanced | a) "Choose Advanced all five times." b) Leave it. |
-| 22 | The Reactor score list, `src/lib/arcade/reactor.ts:176` | "power held in its band"; the rest of the game now says range | a) Range, with the check term that wants "band". b) Leave it. |
-| 23 | Rummy Rush reveal and replay, `src/lib/arcade/cards/rummy.ts:68`, `src/lib/replay/moments.ts:171` | "Melded", "all seven cards in melds"; the help says combine | a) Explain it in the help: "combined cards are your melds". b) "Combined" on the reveal. |
-| 24 | Top Bins, `src/puzzles/freekick.tsx` | "Top corners" is the score part, "Top bins!" the cheer | a) Leave it. b) Top bins everywhere. |
-| 25 | Slipstream, `src/lib/duel/instructions.ts:1948` | "PERFECT SWOOP" and "SWIPE DOWN · DIVE" | a) Swoop is the move, dive the swipe down. b) Dive everywhere. |
-| 26 | Curl Champ results, `src/lib/duel/roundSummaries.ts:1689` | "button" for the centre; the help explains it once | a) Keep it. b) Centre everywhere. |
-| 27 | Tenfall, `src/puzzles/tenDrop.tsx:702`, `src/lib/arcade/reveal.ts:1410` | "All 10 targets matched", "7 of 10 targets banked", "Efficiency"; the help says hit, and Fewest tiles | a) "hit" and "Fewest tiles". b) Keep the signed words. |
-| 28 | Pull! round end, `src/puzzles/clayShoot.tsx:789` | "22 of 25 clays broken"; the box says hit | a) Hit. b) Broken. |
-| 29 | Labyrinth results, `src/puzzles/mazeDash.tsx:797` | "Reached the exit"; the box says "Flag reached". Older rounds share the words | a) "Reached the flag" everywhere. b) Leave it. |
-| 30 | Ballpark, `src/puzzles/numlineRuler.tsx:368`, `src/puzzles/numline.tsx:1049` | "Average error" in play, "Average off" on the reveal | a) Average error. b) Average off. |
-| 31 | Forage score part, `src/lib/duel/wordPlay/forage.ts:87` | "Coverage"; the game says tiles lit | a) "Tiles lit". b) Leave it. |
-| 32 | Counterweight score part, `src/lib/duel/standard/numberText.ts:109` | "Par hangs" | a) Keep it. b) "Fewest hangs". |
+| 16 | **The performance box and the "?" help, most games.** Names come from the signed boxes, the help from the stored part names. The full list is below | For example Course / Finish, Fuel / Efficiency, Par / Moves, Clean / Clean fill | **Left as signed.** Both sets of names are true, and matching them means refitting about 50 signed boxes with fixed wells. It is a job of its own if you want it. |
+| 17 | "Par" in the help, boxes and challenges of Rainbow Bridge, Tilt, Free Cell, Summit, Rummy Rush, Downhill and the puzzles | The prepared lines for the intro use "target". The screens, challenges and checks say "par" | **Left.** The help explains par once. |
+| 18 | Blockzone challenges and play screen, `src/lib/duel/practiceChallenges.data.ts:484` | "Thirty lines", "Clear 10 lines…", "Clear four lines at once twice"; the help says rows | **Changed.** "Thirty rows: Clear 30 rows."; "Clear 10 rows and finish within the bottom four rows."; "Clear four rows at once twice." |
+| 19 | Rally score list, `src/lib/arcade/rallyAttack.ts:78`, and a challenge, `practiceChallenges.data.ts:513` | "standard" and "difficult" finishes; the help says wide and narrow | **Changed.** "for each wide finish and … for each narrow one"; "2 narrow, 3 wide"; "Score four narrow finishes." |
+| 20 | Rally box line, `src/components/roundEnd/retro/lines.ts:32` | "Fourth attack landed"; everything else says finish | **Changed.** "Fourth finish landed" |
+| 21 | Tempo challenge, `practiceChallenges.data.ts:480` | "Choose gold all five times."; the panels say Advanced | **Changed.** "Choose Advanced all five times." |
+| 22 | The Reactor score list, `src/lib/arcade/reactor.ts:176` | "power held in its band"; the rest of the game now says range | **Changed.** "power held in its range" |
+| 23 | Rummy Rush reveal and replay, `src/lib/arcade/cards/rummy.ts:68`, `src/lib/replay/moments.ts:171` | "Melded", "all seven cards in melds"; the help says combine | **Changed.** The help adds "Combined cards are your melds." |
+| 24 | Top Bins, `src/puzzles/freekick.tsx` | "Top corners" is the score part, "Top bins!" the cheer | **Left.** Both are true. |
+| 25 | Slipstream, `src/lib/duel/instructions.ts:1948` | "PERFECT SWOOP" and "SWIPE DOWN · DIVE" | **Left.** Both are true. |
+| 26 | Curl Champ results, `src/lib/duel/roundSummaries.ts:1689` | "button" for the centre; the help explains it once | **Left.** The help explains it. |
+| 27 | Tenfall, `src/puzzles/tenDrop.tsx:702`, `src/lib/arcade/reveal.ts:1410` | "All 10 targets matched", "7 of 10 targets banked", "Efficiency"; the help says hit, and Fewest tiles | **Changed.** "All 10 targets hit", "7 of 10 targets hit". "Efficiency" is a box name, so it goes with 16. |
+| 28 | Pull! round end, `src/puzzles/clayShoot.tsx:789` | "22 of 25 clays broken"; the box says hit | **Changed.** "22 of 25 clays hit" |
+| 29 | Labyrinth results, `src/puzzles/mazeDash.tsx:797` | "Reached the exit"; the box says "Flag reached". Older rounds share the words | **Changed.** "Reached the flag" |
+| 30 | Ballpark, `src/puzzles/numlineRuler.tsx:368`, `src/puzzles/numline.tsx:1049` | "Average error" in play, "Average off" on the reveal | **Changed.** "Average error" |
+| 31 | Forage score part, `src/lib/duel/wordPlay/forage.ts:87` | "Coverage"; the game says tiles lit | **Changed.** "Tiles lit" |
+| 32 | Counterweight score part, `src/lib/duel/standard/numberText.ts:109` | "Par hangs" | **Left.** The help explains par. |
 
 ### Signed box lines that use another word, or are not always true
 
-| # | Game and place | Now | Options |
+| # | Game and place | Was | Decision and new words |
 |---|---|---|---|
-| 33 | Roofbound, `src/components/puzzles/boxes/FlipBox.tsx:76` | "Clipped the spikes" on every loss, though it can be lava or too few points | a) "Too many crashes". b) "The cave won this one". c) Leave it. |
-| 34 | Orbit, `src/components/puzzles/boxes/OrbitBox.tsx:39` | "Orbit collapsed"; the only way to lose is the clock | a) "Short of the sun". b) "Time ran out". c) Leave it. |
-| 35 | Pinball, `src/components/roundEnd/retro/lines.ts:40` | "Final jackpot hit" whenever every goal is lit | a) "Every goal lit". b) Leave it. |
-| 36 | High Rise, `src/puzzles/boxes/skylineBox.tsx:56` | "Tower complete" on any score of 150 or more; it is complete at 40 floors | a) "Tower complete" at 40, else "Standing tall". b) Leave it. |
-| 37 | Grappler, `src/puzzles/boxes/swingBox.tsx:37` | "Canopy closed" when the time runs out | a) Leave it, with Vertigo's "Gate closed". b) "Time ran out". |
-| 38 | Nucleus, `src/puzzles/looks/nucleus.tsx:201` | "Charge efficiency", "Target met in 13 charges"; the help says uses | a) "Letter uses", "Target met in 13 uses". b) Keep. |
-| 39 | Lookout, `src/puzzles/looks/lookout.tsx:350` | "6 routes · Message read"; the help says words | a) "6 words · Message read". b) Keep. |
-| 40 | Interlock, `src/components/puzzles/wordScene/lines.ts:32` | "Both crossings"; the help says crosses | a) "Both crosses". b) Keep. |
-| 41 | Word Thief, `src/puzzles/looks/thief.tsx:206` | "Bank target", "Extra deposits", "6 over target" | a) "Goal reached", "Extra points", "6 over the goal". b) Keep. |
-| 42 | Counterweight, `src/components/puzzles/number/resultLines.ts:29` | "Both beams level in 5 hangs"; the help says scales | a) "Both scales level in 5 hangs". b) Keep. |
-| 43 | Snap, `src/puzzles/snapLook.tsx:420` | "False taps"; the help says wrong taps | a) "Wrong taps". b) Keep. |
-| 44 | Common Ground, `src/components/puzzles/attention/signedLines.ts:35` | "1 wrong pick"; the help says wrong tap | a) "1 wrong tap" (two lines in attention-box-lines-check follow). b) Keep. |
-| 45 | Three Cups, `signedLines.ts:42` | "11 of 12 shuffles won"; the help says right | a) "11 of 12 shuffles right" (one check line follows). b) Keep. |
-| 46 | Landing Lights, `signedLines.ts:54` | "18 aircraft landed"; elsewhere they are planes | a) Keep it: Expert has helicopters. b) Planes. |
-| 47 | Regions, `src/components/puzzles/looksA/lines.ts:45` | "One cell left blank"; everything else says square | a) "One square left blank". b) Keep. |
+| 33 | Roofbound, `src/components/puzzles/boxes/FlipBox.tsx:76` | "Clipped the spikes" on every loss, though it can be lava or too few points | **Changed.** "The cave won this one" |
+| 34 | Orbit, `src/components/puzzles/boxes/OrbitBox.tsx:39` | "Orbit collapsed"; the only way to lose is the clock | **Changed.** "Short of the sun" |
+| 35 | Pinball, `src/components/roundEnd/retro/lines.ts:40` | "Final jackpot hit" whenever every goal is lit | **Changed.** "Every goal lit" |
+| 36 | High Rise, `src/puzzles/boxes/skylineBox.tsx:56` | "Tower complete" on any score of 150 or more; it is complete at 40 floors | **Changed.** "Tower complete" at 40 floors, else "Standing tall" |
+| 37 | Grappler, `src/puzzles/boxes/swingBox.tsx:37` | "Canopy closed" when the time runs out | **Left.** It is the game’s way of saying time ran out. |
+| 38 | Nucleus, `src/puzzles/looks/nucleus.tsx:201` | "Charge efficiency", "Target met in 13 charges"; the help says uses | **Changed.** "Letter uses", "Target met in 13 uses" |
+| 39 | Lookout, `src/puzzles/looks/lookout.tsx:350` | "6 routes · Message read"; the help says words | **Changed.** "6 words · Message read", "4 of 6 words found" |
+| 40 | Interlock, `src/components/puzzles/wordScene/lines.ts:32` | "Both crossings"; the help says crosses | **Changed.** "Both crosses", "1 of 2 crosses" |
+| 41 | Word Thief, `src/puzzles/looks/thief.tsx:206` | "Bank target", "Extra deposits", "6 over target" | **Changed.** "Goal reached", "Extra points", "6 over the goal" |
+| 42 | Counterweight, `src/components/puzzles/number/resultLines.ts:29` | "Both beams level in 5 hangs"; the help says scales | **Changed.** "Both scales level in 5 hangs"; the line for a miss says "Scale A…" |
+| 43 | Snap, `src/puzzles/snapLook.tsx:420` | "False taps"; the help says wrong taps | **Changed.** "Wrong taps" |
+| 44 | Common Ground, `src/components/puzzles/attention/signedLines.ts:35` | "1 wrong pick"; the help says wrong tap | **Changed.** "1 wrong tap" |
+| 45 | Three Cups, `signedLines.ts:42` | "11 of 12 shuffles won"; the help says right | **Changed.** "11 of 12 shuffles right" |
+| 46 | Landing Lights, `signedLines.ts:54` | "18 aircraft landed"; elsewhere they are planes | **Left.** Expert has helicopters, so "aircraft" is right. |
+| 47 | Regions, `src/components/puzzles/looksA/lines.ts:45` | "One cell left blank"; everything else says square | **Changed.** "One square left blank" |
 
 ### Names of big moments and challenges
 
-| # | Game and place | Now | Options |
+| # | Game and place | Was | Decision and new words |
 |---|---|---|---|
-| 48 | Gemstone, `src/lib/words/moments.ts:99` | "Par smashed"; it has no par now | a) "Goals smashed". b) "Chests home". c) Keep. |
-| 49 | Rainbow Bridge, `moments.ts:101` | "Trick shot"; trick shots are gone | a) "Clean pot". b) "Ink to spare". c) Keep. |
-| 50 | Bonk, `moments.ts:39` | "Diamond"; there are none now | a) "Hat trick". b) "Clean lawn". c) "Full bonk". |
-| 51 | Pull!, `moments.ts:41` | "Double"; the doubles bonus is gone | a) "Clean sky". b) "Dead eye" (already a Pull! challenge). c) Keep. |
-| 52 | Labyrinth, `moments.ts:44` | "On par" | a) "Straight home". b) "Fastest way out". c) Keep. |
-| 53 | Codebreaker, `moments.ts:31` | "Cracked on par"; the board says Target | a) "Cracked on target". b) Keep. |
-| 54 | Box Six, `moments.ts:58` | "No pencil", though a perfect score allows pencil notes | a) "Clean grid". b) "No wrong digit". c) Keep. |
-| 55 | Colour Flood, `moments.ts:63` | "Under par"; par is the fewest there can be | a) "On par". b) Keep. |
-| 56 | Lightbender and Chroma Lines, `moments.ts:55` | "Every target", "Every cell"; the games say gems and squares | a) "Every gem", "Every square". b) Keep. |
-| 57 | Challenges, `practiceChallenges.data.ts:260` | Bonk "Diamond geezer" and Double Take "Seventh sense": the diamond and the seventh difference are gone | a) Keep the jokes; what they ask is true. b) Rename. |
-| 58 | Box Six Hard challenge, not shown yet, `practiceChallenges.data.ts:145` | "within 44 s"; Hard's full speed is now 80 s (`scripts/practice-challenge-numbers.ts:150` holds the 44) | a) Drop the time. b) "within 80 s". |
+| 48 | Gemstone, `src/lib/words/moments.ts:99` | "Par smashed"; it has no par now | **Changed.** "Goals smashed" |
+| 49 | Rainbow Bridge, `moments.ts:101` | "Trick shot"; trick shots are gone | **Changed.** "Clean pot" |
+| 50 | Bonk, `moments.ts:39` | "Diamond"; there are none now | **Changed.** "Hat trick" |
+| 51 | Pull!, `moments.ts:41` | "Double"; the doubles bonus is gone | **Changed.** "Clean sky" |
+| 52 | Labyrinth, `moments.ts:44` | "On par" | **Changed.** "Straight home" |
+| 53 | Codebreaker, `moments.ts:31` | "Cracked on par"; the board says Target | **Changed.** "Cracked on target" |
+| 54 | Box Six, `moments.ts:58` | "No pencil", though a perfect score allows pencil notes | **Changed.** "Clean grid" |
+| 55 | Colour Flood, `moments.ts:63` | "Under par"; par is the fewest there can be | **Changed.** "On par" |
+| 56 | Lightbender and Chroma Lines, `moments.ts:55` | "Every target", "Every cell"; the games say gems and squares | **Changed.** "Every gem", "Every square" |
+| 57 | Challenges, `practiceChallenges.data.ts:260` | Bonk "Diamond geezer" and Double Take "Seventh sense": the diamond and the seventh difference are gone | **Left.** What they ask is true. |
+| 58 | Box Six Hard challenge, not shown yet, `practiceChallenges.data.ts:145` | "within 44 s"; Hard's full speed is now 80 s (`scripts/practice-challenge-numbers.ts:150` holds the 44) | **Waits for your yes on one check line** (below). No player sees this challenge yet. |
 
 ### Small things that are not words alone
 
-| # | Game and place | Now | Options |
+| # | Game and place | Was | Decision and new words |
 |---|---|---|---|
-| 59 | Orbit on a computer, `src/lib/desktopKeys.ts:30` | Lists C for checkpoint; checkpoints set themselves now. `scripts/desktop-buttons-check.tsx` has the sample `orbit: ["SET CHECKPOINT"]` | a) Drop C and that sample. b) Leave it. |
-| 60 | Island Link, Loopline, Crowns, Round Trip on a computer, `src/lib/gameFrame/desktopButtons.ts:70` | Z and R work, but Undo and Reset show no key badge (`desktop-buttons-check:118` says two of them should not) | a) Show the badges. b) Leave it. |
-| 61 | Coral Pop, `src/lib/arcade/bubbleReef.renderer.ts:565` | Three dim seats for special shots that are not built | a) Hide them until they are. b) Keep. |
-| 62 | Step-up pictures of Safe Cracker and Trail, `src/lib/levels/pictures/pattern-logic.tsx:243` | Draw the old number of tries and of fixed numbers | a) A small follow-up. b) Leave it. |
-| 63 | Rules pages: `docs/gameplay/games/shikaku.md:67`, `docs/gameplay/games/bomb.md:19` | Shikaku leaves its penalty and speed times open, though the game charges 5 and uses 45, 45, 67 and 88 s. Bomb Defusal keeps "serial clues, lamp", which are not dealt | a) Agree both as dealt. b) Leave them as the record. |
+| 59 | Orbit on a computer, `src/lib/desktopKeys.ts:30` | Lists C for checkpoint; checkpoints set themselves now. `scripts/desktop-buttons-check.tsx` has the sample `orbit: ["SET CHECKPOINT"]` | **Changed.** C is off the key list and off the button. |
+| 60 | Island Link, Loopline, Crowns, Round Trip on a computer, `src/lib/gameFrame/desktopButtons.ts:70` | Z and R work, but Undo and Reset show no key badge (`desktop-buttons-check:118` says two of them should not) | **Part done.** Crowns and Round Trip now show Z and R. Island Link and Loopline wait for your yes on one check line (below). |
+| 61 | Coral Pop, `src/lib/arcade/bubbleReef.renderer.ts:565` | Three dim seats for special shots that are not built | **Left.** A picture, not words; it needs a drawing job. |
+| 62 | Step-up pictures of Safe Cracker and Trail, `src/lib/levels/pictures/pattern-logic.tsx:243` | Draw the old number of tries and of fixed numbers | **Changed for Trail**, whose picture now shows the numbers really dealt (7 on Normal). Gridlock, Chroma Lines and Shikaku’s "or more" counts were one too high and are right too. Safe Cracker’s picture still draws a number of tries; its words ("4 dials") are true. |
+| 63 | Rules pages: `docs/gameplay/games/shikaku.md:67`, `docs/gameplay/games/bomb.md:19` | Shikaku leaves its penalty and speed times open, though the game charges 5 and uses 45, 45, 67 and 88 s. Bomb Defusal keeps "serial clues, lamp", which are not dealt | **Changed.** The Shikaku page records the charge and speed times as dealt; the Bomb Defusal page drops "serial clues, lamp". |
 
-**The box names behind question 16** (box / help):
+**The box names behind question 16**, left as they are (box / help):
 
 - **Word and Number:** see 38 to 42.
 - **Speed and Attention:** Ascend Completion / Finish. Don't Break the Chain Chain / Finish. Bonk Matching hats, Reaction / Hits, Quick hits. Pull! Clays hit, Reaction / Clays, Quick hits. Snap Matches, Reaction, Accuracy / Finish, Speed, Clean taps. Hundred Metres Adjusted time, Hurdles and rhythm / Speed, the clean parts. True Colours Deck, Reaction / Finish, Speed. Tenfall Targets, Efficiency / Finish, Fewest tiles.
@@ -118,6 +120,83 @@ Nothing in this part has been changed. The option I would pick comes first.
 - **Action and Retro:** Breaker Brick damage, Wall clear, Speed bonus / Bricks, Wall cleared, Speed. Hover Race distance, Time bonus / Distance, Speed. Meteor Loop bonus / Enclosed stars. Touchdown Pads, Aim, Fuel / Landings, Precision, Efficiency. Swerve Lance, Near miss, Shields / Lance breaks, Near misses, Untouched. Iron Wall Base HP / Base health. Grappler, Orbit and Vertigo Finish or Progress / Course. Moon Climb Summit or Height / Climb. Roofbound Hard passages / Gold landings.
 - **Sports:** Cue Ball Colours, Clear shots / Your balls, Position. Crazy Golf On target / Par. Curl Champ Best six, In the house / Stones, Final house.
 - **Strategy and Joulz:** Gemstone Colour goals, Treasure, Refills / Colour targets, Treasure chests, Refill cascades. Coral Pop Treasure, Shots / Treasure rescued, Shot efficiency. Outpost Hearts kept, Early waves defended / Core health, Early waves held. Tilt Mazes / Maze progress. The Storm Survived / Survival. Circuit Duel Sparks retained / Sparks kept. The Divide Deep capture chains / Deep chains. The Reactor Electricity generated, Systems maintained, Emergencies, No meltdown / Electricity, Systems in range, Alarms cleared, Survival.
+
+### "Rated" to "Ranked", line by line
+
+| Screen | Was | Now |
+|---|---|---|
+| Home, the match picker | Rated · Best of 3 · Mixed | Ranked · Best of 3 · Mixed |
+| Home, the picture's label for a screen reader | Rated | Ranked |
+| Match header, VS and stakes | Rated · Win +8 · Lose −8 | Ranked · Win +8 · Lose −8 |
+| Before a match | Rated duel | Ranked duel |
+| Leaderboards | The board fills as rated matches are played. | The board fills as ranked matches are played. |
+| Leaderboards | Rated play isn’t open yet. Ratings will show here once it is. | Ranked play isn’t open yet. Ratings will show here once it is. |
+| Leaderboards | Your friends’ ratings show here once you’ve played rated matches. | Your friends’ ratings show here once you’ve played ranked matches. |
+| Leaderboards | No ratings yet. Rated play isn’t open yet. | No ratings yet. Ranked play isn’t open yet. |
+| Season pass | Earn Joules from Dailies, rated matches, tournaments and challenges. | Earn Joules from Dailies, ranked matches, tournaments and challenges. |
+| Joulz Plus | Play any past Daily, unrated | Play any past Daily, unranked |
+| Past Dailies | Unrated: not on the leaderboard | Unranked: not on the leaderboard |
+| Past Dailies | Play any past Daily, just for fun. Unrated: never on a board or your streak. | Play any past Daily, just for fun. Unranked: never on a board or your streak. |
+| Level picker | Rated matches and the Daily are always Normal. | Ranked matches and the Daily are always Normal. |
+| Profile | Rated wins | Ranked wins |
+| Weekly challenges (nine) | Play 5 rated matches, Win 2 rated matches, Win a rated best of 3 by 2–0, and the other six | the same with "ranked" |
+| Badges | Win your first rated match. | Win your first ranked match. |
+| Badges | Win 5 (10) rated matches in a row. | Win 5 (10) ranked matches in a row. |
+| Badges | Win a rated match by 1 point or less. | Win a ranked match by 1 point or less. |
+| Badges | Arrives with rated play | Arrives with ranked play |
+| Ranked match messages | Rated matches use Rematch. | Ranked matches use Rematch. |
+| Ranked match messages | Rated matches aren’t ready yet. / Rated play isn’t ready yet. | Ranked matches aren’t ready yet. / Ranked play isn’t ready yet. |
+| Ranked match messages | Rated play isn’t open yet. / isn’t open right now. | Ranked play isn’t open yet. / isn’t open right now. |
+| Ranked match messages | Rated play needs an account for now. | Ranked play needs an account for now. |
+| Ranked match messages | In rated matches, pick one of the quick phrases. | In ranked matches, pick one of the quick phrases. |
+| Ranked match messages | That match can’t be rated. / That match format isn’t rated. | That match can’t be ranked. / That match format isn’t ranked. |
+| Ranked match, browser tab | Joulz rated match | Joulz ranked match |
+| Tempo's help | Rooms, the Daily and rated games share one track a day | Rooms, the Daily and ranked games share one track a day |
+
+### Badges that can't be earned
+
+A badge shows if the player has it or could earn it today. It comes back by itself when what it needs is switched on, and a badge someone already has never goes. The counts ("1 of 18") count what is shown, and a locked title in Customise is listed only while its badge can be earned.
+
+- **Player with no ranked play and no tournaments (everyone but testers):** 18 of the 54 show. Hidden are the ranked and tournament badges, and those waiting on something not built.
+- **Tester with both open:** also hidden are Clean Sweep, Podium Regular, Swiss Champion, Knockout Champion and those waiting on something not built.
+- **Founding Player** stops showing to players without it after its cut-off date.
+
+**The badge rules also live in the database**, so this branch adds one migration, `supabase/migrations/20261225100000_badge_rule_words.sql`. It changes the words of six badge rules in the badge list and nothing a player has earned.
+
+### Check lines that followed the new words
+
+| Check | Before | After |
+|---|---|---|
+| `link-preview-check.ts:22` | Live brain games with friends. Same games, same moment, highest score wins. | Live skill games with friends. Same games, same moment, most points wins. |
+| `journeys-fixes-check.tsx:316`, `:319` | Rated play isn’t open yet | Ranked play isn’t open yet |
+| `difficulty-check.ts:333` | Rated matches and the Daily are always Normal. | Ranked matches and the Daily are always Normal. |
+| `compete-strip-check.tsx:143` | `/Category Cup/.test(CALM_BODY)`, "names the three and the public games" | `!/Category Cup/.test(CALM_BODY)`, "names the two that are on and the public games" |
+| `brag-check.ts:42`, `:43`, `:63` | "Tier 4 on Breaker", "Tier 3 on Gemstone" (twice) | "Lightning on Breaker", "Overload on Gemstone" (twice) |
+| `attention-box-lines-check.ts:37`, `:38` | 1 wrong pick; 2 wrong picks | 1 wrong tap; 2 wrong taps |
+| `attention-box-lines-check.ts:39` | 11 of 12 shuffles won | 11 of 12 shuffles right |
+| `number-overhaul-measure-numline-check.ts:250` | `/Average off/` | `/Average error/` |
+| `arcade-standard/reactor.ts:126` | help terms "band", … | help terms "range", … |
+
+One document followed too: `docs/economy/economy-design.md` lists the weekly challenges, and `pass-check` compares them word for word.
+
+### Check lines that need Joe's yes
+
+None of these has been changed, so these checks fail on this branch until you say yes. Each failure only says that a hidden badge or the removed perk is gone.
+
+| Check | Now | Would become |
+|---|---|---|
+| `badges-screens-check.tsx:257` | `tiles.length === 54`, "the collection lists all 54 badges" | `tiles.length === 18`, "the collection lists the 18 badges a player has or can earn" |
+| `badges-screens-check.tsx:258` | `length === 6`, "in six groups" | `length === 5`, "in five groups" |
+| `badges-screens-check.tsx:264` | `/Arrives with all three stars per game/.test($("[data-badge='grand-master']")?.textContent ?? "")`, "a waiting badge says what it arrives with" | `!$("[data-badge='grand-master']")`, "a badge nobody can earn yet isn't shown" |
+| `badges-screens-check.tsx:266` | `/Win a Knockout final\./.test(…'knockout-champion'…)` and not "Arrives with" | `!$("[data-badge='knockout-champion']")`, "a badge for a tournament that is switched off isn't shown" |
+| `badges-screens-check.tsx:267` | "1 of 54" | "1 of 18" |
+| `badges-screens-check.tsx:318` | `length === 32`, "32 titles listed" | `length === 7`, "7 titles listed" |
+| `badges-screens-check.tsx:319`, `:320` | `[data-title-choice='grand-master']` (three times) | `[data-title-choice='perfectionist']` (three times) |
+| `profile-pages-check.tsx:200` | `${PROFILE_BADGES.earned.length} of ${BADGES.length}`, "the count of the whole collection" | `${PROFILE_BADGES.earned.length} of 20`, "the count of the badges shown" |
+| `profile-pages-check.tsx:250` | `… === BADGES.length`, "every badge, in its six groups" | `… === 20`, "every badge a player has or can earn, in its six groups" |
+| `cosmetics-screens-check.tsx:153` | `perks.length === 5`, "the five perks Plus gives now" | `perks.length === 4`, "the four perks Plus gives now" |
+| `practice-challenge-numbers.ts:150` (question 58) | `[44, settingsFullByS(gameLevelSettings("sudoku", "hard"))!]` | `[80, BOX_LEVELS.hard.fullByS]`; the challenge then says "within 80 s" |
+| `desktop-buttons-check.tsx:118` (question 60) | `hintFor("bridges", "Undo", …) === null && hintFor("fences", "Reset", …) === null`, "buttons with no key get no hint" | `=== "Z"` and `=== "R"`, "Undo and Reset are hinted Z and R" |
 
 ## For the intro demos session
 

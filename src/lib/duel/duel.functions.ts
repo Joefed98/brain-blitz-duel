@@ -47,7 +47,7 @@ import {
   recordForfeitInHistory,
   setPhase,
 } from "./roomPhase.server";
-import { recordTieWinnerInHistory, tieWinnerRecord } from "./historyWinner.server";
+import { drawnFirst, recordTieWinnerInHistory, tieWinnerRecord } from "./historyWinner.server";
 import {
   gameIndexOf,
   joinViaFrom,
@@ -1800,11 +1800,14 @@ async function playAgainFor(client: Db, roomId: string, userId: string, fromSeri
   const tieWinner = forfeit
     ? null
     : tieWinnerRecord(room, roomPlayers, (resultRows ?? []) as RoundResultRow[]);
+  // A drawn game also keeps everyone who shared first, so the lobby can say so.
+  const drawn = tieWinner ? drawnFirst(room, roomPlayers, (resultRows ?? []) as RoundResultRow[]) : null;
+  if (tieWinner && drawn) tieWinner.drawn = drawn;
   // Play again keeps everyone's colour: store the ones still shown from the slot first (resolved
   // with the players who left, as every phone shows them; those rows go with the reset).
   if (await hasLookColumns(client)) await persistAutoColours(client, roomPlayers);
   // The reset and the winner's history entry in one transaction (play_again_with_winner): both happen or neither does.
-  const winner = forfeit ? forfeitEntry(forfeit) : tieWinner ? { winner: tieWinner.winner, score: tieWinner.score } : null;
+  const winner = forfeit ? forfeitEntry(forfeit) : tieWinner ? { winner: tieWinner.winner, score: tieWinner.score, ...(drawn ? { drawn } : {}) } : null;
   const together = winner ? await restartRoomAs(client, room.id, context.userId, asJson(winner)) : null;
   const atOnce = together !== null && !isMissingRelation(together.error);
   // No winner to correct, or a database without that function yet: the reset alone, and the entry written after it.

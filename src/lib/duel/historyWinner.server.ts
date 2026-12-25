@@ -46,9 +46,31 @@ export function tieWinnerRecord(
   players: readonly DuelPlayerRow[],
   results: readonly RoundResultRow[],
 ): TieWinnerRecord | null {
+  const top = finalTable(room, players, results)?.[0];
+  if (!top) return null;
+  return {
+    historyIndex: room.tournament_history?.length ?? 0,
+    winner: top.name,
+    score: top.total,
+  };
+}
+
+/** Everyone level in first place when that is two or more, for the lobby's "Sam and Jo drew"; null for a sole winner. */
+export function drawnFirst(...game: Parameters<typeof finalTable>): string[] | null {
+  const table = finalTable(...game) ?? [];
+  const level = table.filter((row) => row.position === table[0]!.position);
+  return level.length > 1 ? level.map((row) => row.name) : null;
+}
+
+/** The final standings; null for rooms played before the tie-break stamp. */
+function finalTable(
+  room: Pick<DuelRow, "puzzles_public" | "round_count" | "scoring_mode"> & { format_state?: unknown },
+  players: readonly DuelPlayerRow[],
+  results: readonly RoundResultRow[],
+) {
   const tie = roomTieRounds(room.puzzles_public);
   if (!tie) return null;
-  const table = standings(
+  return standings(
     [...players],
     [...results],
     room.round_count ?? TOTAL_ROUNDS,
@@ -59,15 +81,6 @@ export function tieWinnerRecord(
     // Knockout rooms (stage 9 PR 4): places from the shared ranking with each player's round out.
     roomKnockout(room),
   );
-  const top = table[0];
-  if (!top) return null;
-  const level = table.filter((row) => row.position === top.position);
-  return {
-    historyIndex: room.tournament_history?.length ?? 0,
-    winner: top.name,
-    score: top.total,
-    ...(level.length > 1 ? { drawn: level.map((row) => row.name) } : {}),
-  };
 }
 
 /** Writes the standings' winner over the entry Play again's reset just appended. */
