@@ -206,6 +206,14 @@
   "flood.win": 2352,
   "lightup.win": 2287,
   "tower.win": 2348,
+  "curling.win": 1351,
+  "puckrush.win": 1449,
+  "matchup.win": 1280,
+  "wordhunt.win": 1331,
+  "iceslide.win": 1444,
+  "pinball.win": 1413,
+  "touchdown.loss": 1239,
+  "pinball.loss": 1399,
   "chargebank.win": 1567,
   "breaker.loss": 790
  },
@@ -546,6 +554,90 @@
    "swing": [
     "action",
     1
+   ],
+   "balltrack": [
+    "logic",
+    2
+   ],
+   "bridges": [
+    "logic",
+    2
+   ],
+   "fillomino": [
+    "logic",
+    2
+   ],
+   "flood": [
+    "logic",
+    2
+   ],
+   "lightup": [
+    "logic",
+    2
+   ],
+   "minesweeper": [
+    "logic",
+    2
+   ],
+   "nonogram": [
+    "logic",
+    2
+   ],
+   "queens": [
+    "logic",
+    2
+   ],
+   "roundtrip": [
+    "logic",
+    2
+   ],
+   "safe": [
+    "logic",
+    2
+   ],
+   "shikaku": [
+    "logic",
+    2
+   ],
+   "sudoku": [
+    "logic",
+    2
+   ],
+   "tents": [
+    "logic",
+    2
+   ],
+   "tower": [
+    "logic",
+    2
+   ],
+   "trail": [
+    "logic",
+    2
+   ],
+   "tubes": [
+    "logic",
+    2
+   ],
+   "matchup": [
+    "strategy",
+    1
+   ],
+   "bubble": [
+    "strategy",
+    1
+   ],
+   "inkbridge": [
+    "strategy",
+    1
+   ],
+   "outpost": [
+    "strategy",
+    1
+   ],
+   "tilt": [
+    "strategy",
+    1
    ]
   },
   "loss": {
@@ -876,12 +968,118 @@
    "rummy": [
     "cards",
     2
+   ],
+   "hover": [
+    "retro",
+    1
+   ],
+   "breaker": [
+    "retro",
+    2
+   ],
+   "snake": [
+    "retro",
+    3
+   ],
+   "blockfall": [
+    "retro",
+    1
+   ],
+   "goldrush": [
+    "retro",
+    2
+   ],
+   "touchdown": [
+    "retro",
+    3
+   ],
+   "beat": [
+    "retro",
+    1
+   ],
+   "burst": [
+    "retro",
+    2
+   ],
+   "cross": [
+    "retro",
+    3
+   ],
+   "rally": [
+    "retro",
+    1
+   ],
+   "wavefront": [
+    "retro",
+    2
+   ],
+   "pinball": [
+    "retro",
+    3
+   ],
+   "bastion": [
+    "action",
+    1
+   ],
+   "orbit": [
+    "action",
+    1
+   ],
+   "swerve": [
+    "action",
+    1
+   ],
+   "skyline": [
+    "action",
+    1
+   ],
+   "vertigo": [
+    "action",
+    1
+   ],
+   "flip": [
+    "action",
+    1
+   ],
+   "nightshift": [
+    "action",
+    1
+   ],
+   "ricochet": [
+    "action",
+    1
+   ],
+   "swing": [
+    "action",
+    1
+   ],
+   "matchup": [
+    "strategy",
+    1
+   ],
+   "bubble": [
+    "strategy",
+    2
+   ],
+   "inkbridge": [
+    "strategy",
+    3
+   ],
+   "outpost": [
+    "strategy",
+    1
+   ],
+   "tilt": [
+    "strategy",
+    2
    ]
   }
  },
  "silent": {
   "win": [
-   "vertigo"
+   "vertigo",
+   "codebreaker",
+   "fences"
   ],
   "loss": []
  },
@@ -1526,6 +1724,14 @@
   "flood.win": 1590,
   "lightup.win": 2010,
   "tower.win": 810,
+  "curling.win": 980,
+  "puckrush.win": 1030,
+  "matchup.win": 1030,
+  "wordhunt.win": 820,
+  "iceslide.win": 880,
+  "pinball.win": 1140,
+  "touchdown.loss": 1120,
+  "pinball.loss": 1250,
   "chargebank.win": 1550,
   "breaker.loss": 480
  }

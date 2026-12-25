@@ -1,6 +1,7 @@
-"""Joe's picks of 25 December 2026 (docs/sound-cues/review-dec24/picks-2026-12-25.txt) into the app.
+"""Joe's picks of 25 December 2026 (docs/sound-cues/review-dec24/picks-2026-12-25.txt, then picks-round4.txt) into the app.
 
-  python3 scripts/sound-finish-dec24/wire.py <finishes.json>
+  bun scripts/sound-finish-dec24/finishes.ts > finishes.json
+  python3 scripts/sound-finish-dec24/wire.py finishes.json
 
 `finishes.json` is each game's finish length by result (ms, with a Retro game's marquee), as the game modules declare it.
 Copies every picked take to public/sounds/, mixes the two pairs Joe asked for, shares each category's stings over its games,
@@ -21,13 +22,15 @@ DOC = os.path.join(ROOT, "docs", "sound-cues", "round-end.md")
 CATEGORY = {game: cat for cat, games in plan.GAMES.items() for game in games}
 # "On top of one another" (Joe): both takes from the same start.
 PAIRS = {("chargebank", "win"): (2, 3), ("breaker", "loss"): (1, 3)}
-# Joe's words for each category: the takes in use, his favourites first. A category he turned down is not here.
+# Joe's words for each category: the takes in use, his favourites first.
 STINGS = {
     "win": {"number": (1, 2, 3), "speed": (1, 2, 3), "attention": (1, 2, 3), "word": (2, 1, 3), "pattern": (3, 1, 2),
-            "joulz": (1, 2, 3), "retro": (1, 2, 3), "sports": (1, 2, 3), "cards": (1, 2, 3), "action": (1, 2, 3)},
+            "joulz": (1, 2, 3), "retro": (1, 2, 3), "sports": (1, 2, 3), "cards": (1, 2, 3), "action": (1, 2, 3), "logic": (2,), "strategy": (1,)},
     "loss": {"number": (1, 2, 3), "speed": (1, 2), "attention": (1, 2, 3), "word": (1, 2, 3), "pattern": (1, 2, 3),
-             "logic": (1, 2, 3), "joulz": (1, 2, 3), "sports": (1, 2, 3), "cards": (1, 2, 3)},
+             "logic": (1, 2, 3), "joulz": (1, 2, 3), "sports": (1, 2, 3), "cards": (1, 2, 3), "retro": (1, 2, 3), "action": (1,), "strategy": (1, 2, 3)},
 }
+# The stings whose Round 3 takes he turned down: these are Round 4's.
+ROUND4 = {("win", "logic"), ("win", "strategy"), ("loss", "retro"), ("loss", "action"), ("loss", "strategy")}
 # Action's third win is for "the more intense action games": the siege, the rock field and the chased run.
 INTENSE = ("bastion", "swerve", "flip")
 # The review's kept take of each box sound, by number (Joe's round 2 picks).
@@ -47,6 +50,10 @@ def picks():
         m = re.match(r"(r3\.)?([a-z]+)\.finish\.(win|loss): take (\d)", line)
         if m and m[2] in CATEGORY:
             out[m[2], m[3]] = ("round3" if m[1] else "takes", f"{m[2]}.finish.{m[3]}.take{m[4]}.mp3")
+    for line in open(os.path.join(REVIEW, "picks-round4.txt")):
+        m = re.match(r"r4\.([a-z]+)\.finish\.(win|loss): take (\d)", line)
+        if m and m[1] in CATEGORY:
+            out[m[1], m[2]] = ("round4", f"{m[1]}.finish.{m[2]}.take{m[3]}.mp3")
     return out
 
 
@@ -131,11 +138,12 @@ def main(finishes):
     raw = json.load(open(finishes))
     finish = {g: raw[g] for g in CATEGORY}
     said = {}
-    r1, r2, r3 = lengths("takes.csv"), lengths("round2.csv"), lengths("round3.csv")
+    r1, r2, r3, r4 = lengths("takes.csv"), lengths("round2.csv"), lengths("round3.csv"), lengths("round4.csv")
+    long = {**r3, **{f: ms for f, ms in r4.items() if (f.split(".")[2], f.split(".")[0]) in ROUND4}}
     chosen, own = picks(), {}
     for (g, how), (folder, file) in chosen.items():
         shutil.copy(os.path.join(REVIEW, folder, file), os.path.join(SOUNDS, f"{g}.finish.{how}.mp3"))
-        own[g, how] = (r3 if folder == "round3" else r1)[file]
+        own[g, how] = {"round4": r4, "round3": r3, "takes": r1}[folder][file]
     for pair in PAIRS:
         own[pair] = mix(*pair)
     for g, how in own:
@@ -147,11 +155,11 @@ def main(finishes):
             ms = own.get((g, how))
             lines[f"{g}.finish.{how}"] = entry(f"{g}.finish.{how}", ms or 3000, f"/sounds/{g}.finish.{how}.mp3" if ms else None)
     for how in ("win", "loss"):
-        stings[how], silent[how] = share(how, said, finish, r3)
+        stings[how], silent[how] = share(how, said, finish, long)
         for g, (cat, t) in stings[how].items():
             file = f"sting.{cat}.{how}{t}.mp3"
-            shutil.copy(os.path.join(REVIEW, "round3", f"{cat}.finish.{how}.take{t}.mp3"), os.path.join(SOUNDS, file))
-            lines[f"{g}.sting.{how}"] = entry(f"{g}.sting.{how}", r3[f"{cat}.finish.{how}.take{t}.mp3"], f"/sounds/{file}", f", afterMs: {said.get((g, how), 0)}")
+            shutil.copy(os.path.join(REVIEW, "round4" if (how, cat) in ROUND4 else "round3", f"{cat}.finish.{how}.take{t}.mp3"), os.path.join(SOUNDS, file))
+            lines[f"{g}.sting.{how}"] = entry(f"{g}.sting.{how}", long[f"{cat}.finish.{how}.take{t}.mp3"], f"/sounds/{file}", f", afterMs: {said.get((g, how), 0)}")
     box = []
     for old in [f for f in os.listdir(SOUNDS) if f.startswith("shared.box.")]:
         os.remove(os.path.join(SOUNDS, old))
@@ -178,7 +186,7 @@ def main(finishes):
         else:
             out.append(l)
     open(MANIFEST, "w").write("\n".join(out))
-    document(own, stings, r3)
+    document(own, stings, long)
     json.dump({"own": {f"{g}.{h}": ms for (g, h), ms in own.items()}, "stings": stings, "silent": silent, "finish": finish, "said": {f"{g}.{h}": ms for (g, h), ms in said.items()}},
               open(os.path.join(REVIEW, "wired.json"), "w"), indent=1)
     for how in ("win", "loss"):

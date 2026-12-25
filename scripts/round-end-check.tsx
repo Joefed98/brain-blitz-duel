@@ -648,7 +648,7 @@ async function mount(type: string, stub: typeof puzzleStub | null) {
   );
   ok(
     cues.join() ===
-      "sudoku.finish.win,sudoku.box,shared.box.win2,shared.box.count1,shared.box.land1,shared.box.part1,shared.box.part2,shared.box.line1,shared.box.continue",
+      "sudoku.finish.win,sudoku.sting.win,sudoku.box,shared.box.win2,shared.box.count1,shared.box.land1,shared.box.part1,shared.box.part2,shared.box.line1,shared.box.continue",
     `the finish and the box each play their cue once (${cues.join()})`,
   );
   await game.close();

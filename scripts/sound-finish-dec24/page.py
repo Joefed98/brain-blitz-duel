@@ -61,8 +61,8 @@ textarea { width:100%; height:200px; margin-top:12px; font:13px/1.4 ui-monospace
 <main>
 <h1>Finish and box sounds</h1>
 <p>Play each take, then choose one or Neither. Your picks and notes are saved in this browser as you go. When you are done, press Copy picks and paste the list back to Claude.</p>
-<p><b>Round 4 is at the top:</b> the 13 sounds you turned down, made again from your notes, three takes each with the prompt under them. These are the only ones that still need a pick.</p>
-<p>Everything below is what you have already been through. Each sound says which take is now in the app. Change a pick or a note there and it will be in the list you copy. Use Show to jump to a group.</p>
+<p><b>Round 4 is at the top:</b> the 13 sounds you turned down, made again from your notes, three takes each with the prompt under them. You have picked from all of them, so nothing here is waiting for you.</p>
+<p>Each sound says which take is now in the app. Change a pick or a note there and it will be in the list you copy. Use Show to jump to a group.</p>
 <label>Show <select id="filter"></select></label>
 <div id="list"></div>
 <textarea id="out" hidden readonly aria-label="Your picks"></textarea>
@@ -215,6 +215,7 @@ def build(embed=False, share=None):
     sounds = []
     wired = json.load(open(os.path.join(REVIEW, "wired.json")))
     picked = dict(re.findall(r"^([\w.]+): take (\d)", open(os.path.join(REVIEW, "picks-2026-12-25.txt")).read(), re.M))
+    picked.update(re.findall(r"^([\w.]+): take (\d)", open(os.path.join(REVIEW, "picks-round4.txt")).read(), re.M))
     mixed = {"r3.chargebank.finish.win": "Takes 2 and 3", "r3.breaker.finish.loss": "Takes 1 and 3"}
 
     def app(key):
@@ -226,8 +227,8 @@ def build(embed=False, share=None):
             retro = {"count.loop": 3, "count.200": 2}.get(key[3:])
             return f"In the app: {kept}." + (f" Retro games always play take {retro}." if retro else "")
         if key.removeprefix("r3.") in AGAIN:
-            return "You turned this down: Round 4 has it again."
-        who, _, how = key.removeprefix("r3.").split(".")
+            return "You turned this down: Round 4 replaced it."
+        who, _, how = re.sub(r"^r[34]\.", "", key).split(".")
         if who in CATEGORY:
             by = {}
             for g, (cat, t) in wired["stings"][how].items():
@@ -242,7 +243,7 @@ def build(embed=False, share=None):
     for i, (slot, ts) in enumerate(rows("round4.csv"), 1):
         who, _, how = slot.split(".")
         name = f"{re.sub(' (win|loss)$', '', cats[who])}: {how} sting" if who in CATEGORY else f"{games[who]['name']}: {how} finish"
-        sounds.append({"id": "r4." + slot, "order": (-1, who not in CATEGORY), "group": "Round 4: made again from your notes", "slot": slot, "name": name,
+        sounds.append({"id": "r4." + slot, "order": (-1, who not in CATEGORY), "group": "Round 4: made again from your notes", "slot": slot, "name": name, "app": app("r4." + slot),
                        "what": f"You said: \u201c{AGAIN[slot][1]}\u201d", "prompts": prompts(ts),
                        "takes": [{"n": int(t["take"]), "src": source("round4", t["file"], f"r4-{i}{'abc'[int(t['take']) - 1]}.mp3"), "quiet": False, "flag": " and ".join(v for k, v in FAULTS.items() if k in t["faults"])} for t in ts]})
     for i, (slot, ts) in enumerate(rows("round3.csv"), 1):
