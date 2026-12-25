@@ -8,6 +8,7 @@
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
+import { batterySaverOn } from "@/lib/battery";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { BURST_PLAYER_H, BURST_SHORT_LEN, burstCeilingOf, burstRadius, type BurstBall, type BurstState } from "./burst";
 import { FUSION_WAVES } from "./burstFusion";
@@ -420,8 +421,10 @@ function winNeon(c: Ctx, e: SignedEnd, v: Scene): void {
     c.globalAlpha = 1;
   }
 
-  // Shells of light run outward from the core: green, then gold.
-  for (let i = 0; i < 13; i++) {
+  // Shells of light run outward from the core: green, then gold. Battery saver: every fourth, so no spot lights more than
+  // three times a second.
+  const every = batterySaverOn() ? 4 : 1;
+  for (let i = 0; i < 13; i += every) {
     const age = from(t, 440 + i * 96, 440 + i * 96 + 1330);
     if (age <= 0 || age >= 1) continue;
     const r = ease(age * 0.8) * 1.34;
