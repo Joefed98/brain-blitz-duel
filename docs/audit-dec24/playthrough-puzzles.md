@@ -77,7 +77,7 @@ Seriousness: **1** the score or the result is wrong or looks wrong, **2** someth
 | [Matchmaker](#pairmatch) | 2 | If the food pictures arrive too late the round is played with coloured shapes, but its reveal shows the food pictures: it looks like a different board. On Expert, “14 of 28” runs out of its reveal tile. | `e3be2f135` `4f2b0692e` |
 | Common Ground | Pass |  | |
 | Three Cups | Pass |  | |
-| [Gridlock](#unblock) | 3 | Timed out, the box says “59 s of 60” and the ring shows 1, not 0 (shared, S2). | `2d42906e2` |
+| [Gridlock](#unblock) | 3 | Timed out, the box says “59 s of 60” and the ring shows 1, not 0 (shared, S2). After the last merge, every lot with a lorry logged a console error: the new look gave two of a lorry’s parts the same key. | `2d42906e2` `b5b54e227` |
 | [Tessellate](#blockparty) | 1 | A piece in the hand at the buzzer lands after the round is graded: the board shows 9 of 11, the score is for 8 (shared, S1). On Expert the last gems of the finish ran off the right edge. | `d142424e6` `2d42906e2` `dda2504a7` |
 | [Pipeline](#pipes) | 2 | The win reveal is not fitted and its caption is cut (shared, S3). The intro says “Hold to reverse”; the board turns a pipe back with a tap on its left half. *Note: A loss can read “88 of 88 tiles joined”: the water had not arrived. That is the rule.* | `6bb02cd65` |
 | [Chroma Lines](#flow) | 1 | A line being drawn at the buzzer completes after the round is graded: the board shows 11 of 14, the score is for 10 (shared, S1). | `d142424e6` |
@@ -115,6 +115,8 @@ Seriousness: **1** the score or the result is wrong or looks wrong, **2** someth
 ## After the fixes
 
 The changed puzzles were played again after their fixes. Then all 60 were played again at both sizes, on Easy and Expert, quick and timed out, on the branch with the batch merged in. No crash, no console error, no unfinished round at 150 or more, and none of the faults above is left. Forage’s speed score was fixed afterwards, on its new stamp, and Forage was played again at both sizes, all three ways. After the last merge of the batch (its Practice and countdown fixes) all 60 were played once more at 375 × 667, quick, with the same result. The changed puzzles were also played the slow way once more at 375 × 667.
+
+On 25 December the batch brought new looks for about 25 puzzles. After that merge all 60 were played once more at 375 × 667, quick. That found one new fault, a console error in Gridlock, now fixed and replayed. Four look files had clashed with fixes here; the new artwork is kept with the fixes on top, and Tessellate, Counterweight and Minefield were played again, timed out as well.
 
 That second pass found faults in Shikaku, Matchmaker, Trio, Slider, Tessellate and Bonk that the first pass had missed. They are in the table and are fixed. My own reveal change made Bomb Defusal’s reveal resize again and again; that is fixed too (`00d63c4f7`).
 
