@@ -11,6 +11,8 @@
  *  normal  nothing on: the finish stepped 16 times a second, for flashes; its last frame is what `rm` must also show.
  *  text    the browser's text size at 130 %: what is cut.
  *
+ * --ends=win,loss plays the first loss; --ends=all adds every other way a game can be lost (loss-<cause>).
+ * --frames keeps every stepped frame (<id>-…-f<ms>.jpg) and the list of spots that flash (`flash.spots`).
  * --no-play skips the reading before the end (a race against the clock can't wait for it).
  * --contrast adds the phone's Increase Contrast to any of them.
  *
@@ -124,54 +126,70 @@ const stepAnimations = (page: Page, ms: number) =>
     }
   }, ms);
 
-/** WCAG 2.3.1's general flash on a 10 px grid: the most cells that flash more than three times inside one second. */
-function flashes(frames: Pixels[], stepMs: number): { cells: number; most: number; at: number } {
-  if (frames.length < 4) return { cells: 0, most: 0, at: 0 };
+type Flash = { cells: number; most: number; at: number; spots: number[] };
+/**
+ * WCAG 2.3.1 on a 10 px grid: the most cells that flash more than three times inside one second. `red`: the saturated red
+ * flash (either side 80 % red or more, a swing of over 20 in (R − G − B) × 320) in place of the general one.
+ */
+function flashes(frames: Pixels[], stepMs: number, red = false): Flash {
+  if (frames.length < 4) return { cells: 0, most: 0, at: 0, spots: [] };
   const g = 10;
   const [cw, ch] = [Math.floor(frames[0]!.w / g), Math.floor(frames[0]!.h / g)];
   const f = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const share: Float32Array[] = [];
   const grids = frames.map((p) => {
     const out = new Float32Array(cw * ch);
+    const reds = new Float32Array(cw * ch);
+    share.push(reds);
     for (let cy = 0; cy < ch; cy++)
       for (let cx = 0; cx < cw; cx++) {
         let sum = 0;
+        const rgb: [number, number, number] = [0, 0, 0];
         for (const [ox, oy] of [[2, 2], [7, 2], [5, 5], [2, 7], [7, 7]] as const) {
           const i = ((cy * g + oy) * p.w + cx * g + ox) * 4;
-          sum += 0.2126 * f(p.d[i]!) + 0.7152 * f(p.d[i + 1]!) + 0.0722 * f(p.d[i + 2]!);
+          const [lr, lg, lb] = [f(p.d[i]!), f(p.d[i + 1]!), f(p.d[i + 2]!)];
+          rgb[0] += lr / 5;
+          rgb[1] += lg / 5;
+          rgb[2] += lb / 5;
+          sum += 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
         }
-        out[cy * cw + cx] = sum / 5;
+        const all = rgb[0] + rgb[1] + rgb[2];
+        reds[cy * cw + cx] = all > 0 ? rgb[0] / all : 0;
+        out[cy * cw + cx] = red ? Math.max(0, rgb[0] - rgb[1] - rgb[2]) * 320 : sum / 5;
       }
     return out;
   });
   const span = Math.round(1000 / stepMs);
-  let best = { cells: 0, most: 0, at: 0 };
+  let best: Flash = { cells: 0, most: 0, at: 0, spots: [] };
+  const swings = (v: number, ref: number, k: number, from: number, c: number) =>
+    red ? Math.abs(v - ref) > 20 && Math.max(share[k]![c]!, share[from]![c]!) >= 0.8 : Math.abs(v - ref) >= 0.1 && Math.min(v, ref) < 0.8;
   const turns: number[][] = [];
   for (let c = 0; c < cw * ch; c++) {
     // Turning points: a swing of 10 % or more, dark side under 0.8.
     const at: number[] = [];
     let ref = grids[0]![c]!;
+    let from = 0;
     let dir = 0;
     for (let k = 1; k < grids.length; k++) {
       const v = grids[k]![c]!;
-      if (dir >= 0 && v > ref && dir === 1) ref = v;
-      else if (dir <= 0 && v < ref && dir === -1) ref = v;
-      else if (Math.abs(v - ref) >= 0.1 && Math.min(v, ref) < 0.8) {
+      if ((dir === 1 && v > ref) || (dir === -1 && v < ref)) [ref, from] = [v, k];
+      else if (swings(v, ref, k, from, c)) {
         dir = v > ref ? 1 : -1;
-        ref = v;
+        [ref, from] = [v, k];
         at.push(k);
       }
     }
     turns.push(at);
   }
   for (let s = 0; s + 1 < grids.length; s += 2) {
-    let cells = 0;
+    const spots: number[] = [];
     let most = 0;
-    for (const at of turns) {
+    turns.forEach((at, c) => {
       const n = Math.floor(at.filter((k) => k >= s && k < s + span).length / 2);
-      if (n > 3) cells++;
+      if (n > 3) spots.push(c);
       most = Math.max(most, n);
-    }
-    if (cells > best.cells || (cells === best.cells && most > best.most)) best = { cells, most, at: s * stepMs };
+    });
+    if (spots.length > best.cells || (spots.length === best.cells && most > best.most)) best = { cells: spots.length, most, at: s * stepMs, spots };
   }
   return best;
 }
@@ -183,6 +201,9 @@ const moment = (page: Page, id: string) =>
     return now ? { phase: now.phase, ms: now.ms, age: performance.now() - now.startedAt, still: now.still, outcome: now.outcome.result === "win" ? "win" : `loss-${now.outcome.cause}` } : null;
   }, id);
 
+const lossesOf = (id: string) => (OUTCOMES as Record<string, { losses: readonly string[] }>)[id]?.losses ?? ["clock"];
+const firstLoss = (id: string, recipes: Recipes) => lossesOf(id).find((c) => recipes[`loss-${c}` as keyof Recipes]) ?? lossesOf(id)[0]!;
+
 async function recipesOf(id: string): Promise<Recipes> {
   const file = join(import.meta.dir, "round-ends", `${id}.ts`);
   return existsSync(file) ? ((await import(file)) as { default: Recipes }).default : {};
@@ -191,9 +212,8 @@ async function recipesOf(id: string): Promise<Recipes> {
 async function audit(browser: Browser, origin: string, id: PuzzleType, size: string, mode: string, end: string, driven = true): Promise<Record<string, unknown>> {
   const [w, h] = size.split("x").map(Number) as [number, number];
   const recipes = await recipesOf(id);
-  const losses = (OUTCOMES as Record<string, { losses: readonly string[] }>)[id]?.losses ?? ["clock"];
   // The loss with a recipe first: a played end over an asked one.
-  const cause = losses.find((c) => recipes[`loss-${c}`]) ?? losses[0]!;
+  const cause = end.startsWith("loss-") ? end.slice(5) : firstLoss(id, recipes);
   const shot = end === "win" ? "win" : `loss-${cause}`;
   const recipe = recipes[shot as keyof Recipes];
   const full = exampleFor(id);
@@ -319,6 +339,13 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
     await page.evaluate(() => void ((window as unknown as { __a11y: { waapi: unknown[]; canvasText: object } }).__a11y.canvasText = {}));
     await freezeClock(page);
     const age = (await moment(page, id))?.age ?? 0;
+    const frames: Pixels[] = [];
+    const step = 62;
+    const shoot = async () => {
+      const buf = await page.screenshot({ type: "jpeg", quality: 60 });
+      if (args.includes("--frames")) writeFileSync(file(`f${String(frames.length * step).padStart(5, "0")}`), buf);
+      return pixels(buf);
+    };
     // The box may be up already (its stage has no end).
     const left = Number.isFinite(now.ms) && now.ms ? Math.max(0, Math.round(now.ms - age)) : 0;
     if (still) {
@@ -336,14 +363,11 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
       out["finishSteps"] = steps;
       await save("finish");
     } else if (runs) {
-      const frames: Pixels[] = [];
-      const step = 62;
       for (let t = 0; t < left - 80; t += step) {
         await page.clock.runFor(step);
         await stepAnimations(page, step);
-        frames.push(await pixels(await page.screenshot({ type: "jpeg", quality: 60 })));
+        frames.push(await shoot());
       }
-      out["flash"] = flashes(frames, step);
       await save("finish");
     } else {
       await page.clock.runFor(Math.max(0, left - 60));
@@ -358,15 +382,23 @@ async function audit(browser: Browser, origin: string, id: PuzzleType, size: str
     // Into the box: from its first frame to everything counted.
     const boxFrames: { t: number; p: Pixels }[] = [];
     let t = 0;
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 190; i++) {
       const stage = await box.getAttribute("data-stage", { timeout: 50 }).catch(() => null);
-      if (stage && mode !== "text" && boxFrames.length < 24) boxFrames.push({ t, p: await pixels(await page.screenshot({ type: "jpeg", quality: 60 })) });
-      if (stage === "ready" && boxFrames.length && t > (still ? 200 : 1400)) break;
+      if (runs && t < 2400) frames.push(await shoot());
+      if (stage && !runs && mode !== "text" && boxFrames.length < 24) boxFrames.push({ t, p: await pixels(await page.screenshot({ type: "jpeg", quality: 60 })) });
+      if (stage === "ready" && (runs || boxFrames.length) && t > (still ? 200 : 1400)) break;
       if (stage === "ready" && mode === "text") break;
-      await page.clock.runFor(100);
-      if (runs) await stepAnimations(page, 100);
+      const by = runs ? step : 100;
+      await page.clock.runFor(by);
+      if (runs) await stepAnimations(page, step);
       else await page.waitForTimeout(15);
-      if (stage) t += 100;
+      if (stage) t += by;
+    }
+    if (runs) {
+      // The finish and the box after it, as one run.
+      const keep = ({ spots, ...f }: Flash) => (args.includes("--frames") ? { ...f, spots } : f);
+      out["flash"] = keep(flashes(frames, step));
+      out["redFlash"] = keep(flashes(frames, step, true));
     }
     if (still) {
       out["boxMoving"] = (await moving(page)).slice(0, 20);
@@ -414,7 +446,12 @@ const { origin, proc } = await startServer();
 const text = MODES.includes("text");
 const flags = text ? ["--blink-settings=defaultFontSize=21,defaultFixedFontSize=17"] : [];
 if (text && MODES.length > 1) throw new Error("run --modes=text on its own: the text size is the browser's own setting");
-const jobs = games.flatMap((id) => MODES.flatMap((mode) => SIZES.flatMap((size) => ENDS.map((end) => ({ id, mode, size, end })))));
+const endsOf = new Map(await Promise.all(games.map(async (id) => {
+  if (!ENDS.includes("all")) return [id, ENDS] as const;
+  const first = firstLoss(id, await recipesOf(id));
+  return [id, ["win", "loss", ...lossesOf(id).filter((c) => c !== first).map((c) => `loss-${c}`)]] as const;
+})));
+const jobs = games.flatMap((id) => MODES.flatMap((mode) => SIZES.flatMap((size) => endsOf.get(id)!.map((end) => ({ id, mode, size, end })))));
 const pending = jobs.filter((j) => args.includes("--again") || !existsSync(join(OUT, "runs", `${j.id}-${j.size}-${j.mode}-${j.end}.json`)));
 console.log(`${pending.length} of ${jobs.length} runs to do`);
 const began = Date.now();
