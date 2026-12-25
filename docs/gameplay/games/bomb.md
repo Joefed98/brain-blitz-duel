@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Keep the numbered wires, buttons, switch, serial clues, lamp and precise distinction between before and immediately before.
+**Agreed** · Keep the numbered wires, buttons, switch and precise distinction between before and immediately before.
 
 ## Cut
 

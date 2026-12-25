@@ -204,9 +204,9 @@ function ProfileScreen() {
                 share={rated && rated.played ? rated.wins / rated.played : 0}
                 tone="var(--jz-win)"
                 figure={!rated ? "–" : rated.played ? `${Math.round((rated.wins / rated.played) * 100)}%` : "0"}
-                label="Rated wins"
+                label="Ranked wins"
                 sub={rated ? `${rated.wins} of ${rated.played}` : " "}
-                ariaLabel={rated ? `Rated wins: ${rated.wins} of ${rated.played}` : "Rated wins"}
+                ariaLabel={rated ? `Ranked wins: ${rated.wins} of ${rated.played}` : "Ranked wins"}
                 data={{ "data-gauge": "rated-wins", "data-rated-wins": rated ? `${rated.wins}/${rated.played}` : undefined }}
               />
               ) : null}

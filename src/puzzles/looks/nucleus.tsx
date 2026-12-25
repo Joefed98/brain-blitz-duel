@@ -198,12 +198,12 @@ const DIAL = Array.from({ length: 60 }, (_, k) => {
 }).join("");
 
 /** The signed slide's words for the stored parts. */
-const LABELS = { Finish: "Target reached", Progress: "Word value", Letters: "Charge efficiency" };
+const LABELS = { Finish: "Target reached", Progress: "Word value", Letters: "Letter uses" };
 
-/** The signed result line, from the stored counts ("Target met in 13 charges", "6 of 18 banked"). */
+/** The signed result line, from the stored counts ("Target met in 13 uses", "6 of 18 banked"). */
 export function chargeLine(run: StoredRun): string | null {
   const banked = storedFigure(run, "points"), target = storedFigure(run, "target"), uses = storedFigure(run, "uses");
-  if (run.correct) return uses > 0 ? `Target met in ${uses} charges` : null;
+  if (run.correct) return uses > 0 ? `Target met in ${uses} uses` : null;
   return target > 0 && banked >= 0 ? `${banked} of ${target} banked` : null;
 }
 

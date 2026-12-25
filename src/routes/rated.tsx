@@ -41,7 +41,7 @@ export const Route = createFileRoute("/rated")({
     match: typeof s["match"] === "string" ? s["match"] : undefined,
   }),
   head: () => ({
-    meta: [{ title: `${APP_NAME} rated match` }, { name: "robots", content: "noindex" }],
+    meta: [{ title: `${APP_NAME} ranked match` }, { name: "robots", content: "noindex" }],
   }),
   component: RatedScreen,
 });
@@ -113,7 +113,7 @@ function RatedScreen() {
     abortRef.current = ctrl;
     setPhase({ kind: "searching", progress: null });
     const backend = await backendNow();
-    if (!backend) return setPhase({ kind: "error", message: "Rated play isn’t open right now." });
+    if (!backend) return setPhase({ kind: "error", message: "Ranked play isn’t open right now." });
     try {
       const found = await backend.search(p, n, (progress) => !ctrl.signal.aborted && setPhase({ kind: "searching", progress }), ctrl.signal);
       if (ctrl.signal.aborted || found === null) return;

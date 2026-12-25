@@ -64,7 +64,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Agreed** · **Open tuning** — The split is agreed. The exact deduction per incorrect rectangle, treatment of removal and Reset, speed thresholds and unfinished scoring still need confirmation. Keep the gallery’s suggested figures separate from approved rules.
+**Agreed** · **Accuracy and speed, as dealt** — Each different wrong rectangle takes 5 off the 20 accuracy points, so four empty them. Taking one off, Undo or Reset wins nothing back. Speed is full by 45 seconds on Easy and Normal, 67 on Hard and 88 on Expert. An unfinished grid scores as it did before.
 
 **Agreed** · **Validation** — Prove uniqueness without chain constraints and verify the harder layouts increase deduction depth. Check touch and mouse placement on the full Expert grid. Validate a human-feasible 200 on every deal and preserve historical replays and scores under their original versions.
 

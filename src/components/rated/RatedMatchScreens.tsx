@@ -192,7 +192,7 @@ function vsTint(player: RatedPlayer): Record<string, string> {
 function StakesChips({ stakes }: { stakes: RatedMatch["stakes"] }) {
   if (!stakes) return null;
   return (
-    <span className="rt-vs-stakes" data-stakes-line aria-label={`Rated. ${stakesText(stakes)}`}>
+    <span className="rt-vs-stakes" data-stakes-line aria-label={`Ranked. ${stakesText(stakes)}`}>
       <span className="jz-show-chip" data-win>+{stakes.win} win</span>
       <span className="jz-show-chip" data-loss>−{Math.abs(stakes.loss)} loss</span>
     </span>

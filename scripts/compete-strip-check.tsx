@@ -140,7 +140,7 @@ const ARENA_DONE = view("arena:2026-10-26:1300", { status: "finished" });
   check(tournamentsSection(true, false) === "public", "tournaments open, the hub loading: the public games alone");
   check(tournamentsSection(false, false) === "calm" && tournamentsSection(false, true) === "calm", "tournaments not open: the calm card");
   check(CALM_TITLE === "Tournaments open soon", `the calm card's title (${CALM_TITLE})`);
-  check(/The Arena/.test(CALM_BODY) && /Score Attack/.test(CALM_BODY) && /Category Cup/.test(CALM_BODY) && /public game/.test(CALM_BODY), "the calm card names the three and the public games");
+  check(/The Arena/.test(CALM_BODY) && /Score Attack/.test(CALM_BODY) && !/Category Cup/.test(CALM_BODY) && /public game/.test(CALM_BODY), "the calm card names the two that are on and the public games");
 }
 
 /* ------------------------------------------------------------------ 3. the wash */

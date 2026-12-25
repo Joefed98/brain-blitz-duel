@@ -121,7 +121,8 @@ export function useNavScroll(active: boolean): void {
 
 const ACCESS_KEY = "duelz-tournaments-open:v1";
 
-function rememberedAccess(): boolean {
+/** The last answer on this device to "are tournaments open to this player?" (false until one is kept). */
+export function tournamentsRemembered(): boolean {
   try {
     return localStorage.getItem(ACCESS_KEY) === "1";
   } catch {
@@ -139,7 +140,7 @@ export function useTournamentsAccess(): { open: boolean; known: boolean } {
   const [state, setState] = useState<{ open: boolean; known: boolean }>({ open: false, known: false });
   useEffect(() => {
     let live = true;
-    setState({ open: rememberedAccess(), known: false });
+    setState({ open: tournamentsRemembered(), known: false });
     void (async () => {
       const backend = await tournamentsBackend();
       let open = false;

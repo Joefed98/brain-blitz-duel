@@ -477,13 +477,13 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   /* ================================================================ Retro */
   // Tempo (beat, beatRev 16): shared notes 150 + five choices up to 10 each.
   ch("beat", "Fever pitch", "Start four fevers.", "C", "fullset", false, all(f("fevers", "gte", 4))),
-  ch("beat", "Golden ear", "Choose gold all five times.", "C", "maxout", false, all(f("advanced", "gte", 5)), "beat.gold"),
+  ch("beat", "Golden ear", "Choose Advanced all five times.", "C", "maxout", false, all(f("advanced", "gte", 5)), "beat.gold"),
   ch("beat", "Encore", "Score 185 or more.", "C", "bigscore", true, score(185), "beat.score180"), // Changed with Joe's approval, 26 Nov 2026 (question 2: Tempo's Encore 180 → 185, D5's beatRev 13)
   // Blockzone (blockfall): one part, the rows cleared, 200 (blockfallRev 6, 22 Dec 2026): the last two read the run's own
   // numbers, since the Low stack and Multi-line clears parts they read went with it.
-  ch("blockfall", "Thirty lines", "Clear 30 lines.", "C", "target", false, all(f("lines", "gte", 30))),
-  ch("blockfall", "Low rider", "Clear 10 lines and finish within the bottom four rows.", "C", "clean", false, all(f("height", "lte", 4), f("lines", "gte", 10)), "blockfall.low"),
-  ch("blockfall", "Multi-tasker", "Clear four lines at once twice.", "C", "combo", false, all(f("quads", "gte", 2)), "blockfall.multi"),
+  ch("blockfall", "Thirty rows", "Clear 30 rows.", "C", "target", false, all(f("lines", "gte", 30)), "blockfall.thirty-lines"),
+  ch("blockfall", "Low rider", "Clear 10 rows and finish within the bottom four rows.", "C", "clean", false, all(f("height", "lte", 4), f("lines", "gte", 10)), "blockfall.low"),
+  ch("blockfall", "Multi-tasker", "Clear four rows at once twice.", "C", "combo", false, all(f("quads", "gte", 2)), "blockfall.multi"),
   // Breaker (breaker): bricks 140 + clear 10 + speed 20 + gold bricks 30.
   ch("breaker", "Twenty-four carat", "Break every gold brick.", "C", "fullset", false, all(f("goldBroken", "gte", "@goldDealt"), f("goldDealt", "gte", 1))),
   ch("breaker", "No drops", "Break 55 bricks without losing a ball.", "C", "clean", false, all(f("bricks", "gte", 55), f("losses", "eq", 0))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the bricks themselves on brkRev 13)
@@ -510,7 +510,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("pinball", "Jackpot", "Hit three jackpots.", "C", "fullset", true, all(f("jackpots", "gte", 3))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the jackpots themselves on pinRev 9)
   // Rally (rally, rallyRev 17): finishes 80 + gold returns 50 + setups 40 + blue returns 30.
   ch("rally", "Pink pong", "Strike pink pads five times.", "C", "target", false, all(f("targetHits", "gte", 5))), // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
-  ch("rally", "Target practice", "Score four difficult finishes.", "C", "fullset", false, all(f("difficults", "gte", 4))),
+  ch("rally", "Target practice", "Score four narrow finishes.", "C", "fullset", false, all(f("difficults", "gte", 4))),
   // rallyRev 17 (22 Dec 2026): the run ends at 200, so the goal is inside what a full run needs.
   ch("rally", "Rally king", "Return 15 gold balls on Hard.", "H", "target", false, all(f("goldHits", "gte", 15))),
   // Meteor (snake; snakeRev 18, the bright tail and its loops: stars 140 + gold stars 40 + enclosed stars 20). Rounds on an

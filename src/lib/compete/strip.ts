@@ -96,9 +96,9 @@ export function scheduleCount(hub: Pick<TournamentHub, "week">): number {
   return hub.week.filter((ev) => stripKindShown(ev.kind)).length;
 }
 
-/** The calm card's words (question 22): the three tournaments, each with prizes; a public game shows under it. */
+/** The calm card's words (question 22): the two tournaments that run, and what they give; a public game shows under it. */
 export const CALM_TITLE = "Tournaments open soon";
-export const CALM_BODY = "The Arena, Score Attack and the Category Cup, each with prizes. A public game shows here when one is scheduled.";
+export const CALM_BODY = "The Arena and Score Attack, with coins and trophies to win. A public game shows here when one is scheduled.";
 
 /**
  * What the Tournaments section draws: the hub (with its strip) for a player tournaments are open to once it answers,

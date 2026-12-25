@@ -84,7 +84,7 @@ export const FORAGE_PLAY_INSTRUCTIONS: PuzzleInstructions = {
     finish: "reach the target",
     levels: FORAGE_PLAY,
     what: "reach it",
-    skill: { label: "Coverage", how: `all of it for ${N.lightFor} of the 36 tiles lit by the end (${H.lightFor} on Hard, ${X.lightFor} on Expert), less in proportion below that` },
+    skill: { label: "Tiles lit", how: `all of it for ${N.lightFor} of the 36 tiles lit by the end (${H.lightFor} on Hard, ${X.lightFor} on Expert), less in proportion below that` },
     unfinished: "your word value against the target",
   }),
 };

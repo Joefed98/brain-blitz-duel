@@ -27,7 +27,7 @@ export const HOME_ART = {
   rooms: { src: "rooms", w: 44, h: 44, alt: "Rooms" },
   practice: { src: "practice", w: 44, h: 44, alt: "Practice" },
   daily: { src: "daily", w: 44, h: 44, alt: "Daily" },
-  rated: { src: "rated", w: 32, h: 32, alt: "Rated" },
+  rated: { src: "rated", w: 32, h: 32, alt: "Ranked" },
   joulz: { src: "joules", w: 44, h: 44, alt: "Joulz Rating" },
   puzzles: { src: "puzzles", w: 44, h: 44, alt: "Puzzles" },
   arcade: { src: "arcade", w: 44, h: 44, alt: "Arcade" },

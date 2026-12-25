@@ -27,7 +27,7 @@ export function canonicalUrl(pathname: string): string {
  */
 export const LINK_PREVIEW = {
   title: APP_NAME,
-  description: "Live brain games with friends. Same games, same moment, highest score wins.",
+  description: "Live skill games with friends. Same games, same moment, most points wins.",
   url: `${APP_URL}/`,
   image: `${APP_URL}/og-image.png`,
   imageWidth: 1200,

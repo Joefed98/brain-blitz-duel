@@ -56,7 +56,7 @@ export function CompeteBoards() {
     void leaderboardsApi.rating({ board: tab, scope: "global", period: "season" }).then((a) => {
       if (n !== ask.current) return;
       if (!a.ok) return setLoaded({ failed: a.message });
-      setLoaded({ rows: a.page.rows, me: a.page.me, note: a.page.rows.length ? null : ratedOpen ? "The board fills as rated matches are played." : "Rated play isn’t open yet." });
+      setLoaded({ rows: a.page.rows, me: a.page.me, note: a.page.rows.length ? null : ratedOpen ? "The board fills as ranked matches are played." : "Ranked play isn’t open yet." });
     });
   }, [tab, ratedOpen]);
 

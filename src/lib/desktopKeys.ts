@@ -27,7 +27,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   homerun: [["Mouse swipe", "swing: faster hits further"], ["Space", "swing (hold ← / → to aim, ↑ for a full swing)"]],
   inkbridge: [["Mouse", "draw"], ["Enter", "release"], ["Z", "undo"], ["R", "reset"], ["D", "drop again"]],
   matchup: [["← → ↑ ↓", "move"], ["Space", "pick"], ["Arrow", "swap picked gem"]],
-  orbit: [["Space", "launch"], ["C", "checkpoint"]],
+  orbit: [["Space", "launch"]],
   nightshift: [["Click", "walk to a tile"], ["← → ↑ ↓ / WASD", "step one tile"]],
   pinball: [["← / Z", "left flipper"], ["→ / M", "right flipper"], ["↓ / ↑", "pull / ease the plunger"]],
   minesweeper: [["Click", "reveal (or flag)"], ["F", "Reveal / Flag switch"]],

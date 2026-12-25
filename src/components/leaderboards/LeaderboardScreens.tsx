@@ -392,10 +392,10 @@ export function RatingBoardsScreen({
             title="No ratings yet"
             body={
               !ratedOpen
-                ? "Rated play isn’t open yet. Ratings will show here once it is."
+                ? "Ranked play isn’t open yet. Ratings will show here once it is."
                 : scope === "friends"
-                  ? "Your friends’ ratings show here once you’ve played rated matches."
-                  : "The board fills as rated matches are played."
+                  ? "Your friends’ ratings show here once you’ve played ranked matches."
+                  : "The board fills as ranked matches are played."
             }
           />
           {scope === "friends" ? <AddFriendsPanel onAddFriends={onAddFriends} /> : null}
@@ -536,7 +536,7 @@ export function CategoryBoards({
         <SkeletonPage label="Loading the board" rows={3} />
       ) : page.rows.length === 0 ? (
         <p className="lb-empty-line">
-          {ratedOpen ? "No ratings yet. The board fills as rated matches are played." : "No ratings yet. Rated play isn’t open yet."}
+          {ratedOpen ? "No ratings yet. The board fills as ranked matches are played." : "No ratings yet. Ranked play isn’t open yet."}
         </p>
       ) : (
         <BoardList

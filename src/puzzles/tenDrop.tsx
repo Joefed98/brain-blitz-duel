@@ -698,8 +698,8 @@ export const tenDropPuzzle: PuzzleDefinition = {
       typeof targets !== "number" || typeof cleared !== "number"
         ? null
         : correct
-          ? `All ${targets} targets matched`
-          : `${cleared} of ${targets} targets banked`,
+          ? `All ${targets} targets hit`
+          : `${cleared} of ${targets} targets hit`,
     finishMs: { win: 3_800, loss: 3_400 },
     Box: TenDropBox,
     // The signed wells.

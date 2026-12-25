@@ -73,7 +73,7 @@ export function FlipBox() {
   const won = box.outcome.result === "win";
   const gates = box.parts[0];
   const all = !!gates && gates.value !== null && gates.value === gates.max;
-  const words = box.score.pending ? box.line : won ? (all ? "All gates cleared" : "Through the cave") : "Clipped the spikes";
+  const words = box.score.pending ? box.line : won ? (all ? "All gates cleared" : "Through the cave") : "The cave won this one";
   // Four points a clean gate (flipCave.ts), so the stored part says how many there were.
   const count = gates?.value != null && gates.value % CV.clean === 0 ? gates.value / CV.clean : null;
   const cleared = count === null ? "Clean gates" : count === 1 ? "1 clean gate" : `${count} clean gates`;

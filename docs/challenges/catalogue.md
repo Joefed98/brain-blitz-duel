@@ -669,16 +669,16 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Fever pitch | Start four fevers. | Classic | Full set | `fevers` ≥ 4 |  | `beat.fever-pitch` |
-| Golden ear | Choose gold all five times. | Classic | Max-out | `advanced` ≥ 5 |  | `beat.gold` |
+| Golden ear | Choose Advanced all five times. | Classic | Max-out | `advanced` ≥ 5 |  | `beat.gold` |
 | Encore | Score 185 or more. | Classic | Big score | `score` ≥ 185 | ● | `beat.score180` |
 
 #### Blockzone (`blockfall`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Thirty lines | Clear 30 lines. | Classic | Target | `lines` ≥ 30 |  | `blockfall.thirty-lines` |
-| Low rider | Clear 10 lines and finish within the bottom four rows. | Classic | Clean | `height` ≤ 4, `lines` ≥ 10 |  | `blockfall.low` |
-| Multi-tasker | Clear four lines at once twice. | Classic | Combo | `quads` ≥ 2 |  | `blockfall.multi` |
+| Thirty rows | Clear 30 rows. | Classic | Target | `lines` ≥ 30 |  | `blockfall.thirty-lines` |
+| Low rider | Clear 10 rows and finish within the bottom four rows. | Classic | Clean | `height` ≤ 4, `lines` ≥ 10 |  | `blockfall.low` |
+| Multi-tasker | Clear four rows at once twice. | Classic | Combo | `quads` ≥ 2 |  | `blockfall.multi` |
 
 #### Breaker (`breaker`)
 
@@ -733,7 +733,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Pink pong | Strike pink pads five times. | Classic | Target | `targetHits` ≥ 5 |  | `rally.pink-pong` |
-| Target practice | Score four difficult finishes. | Classic | Full set | `difficults` ≥ 4 |  | `rally.target-practice` |
+| Target practice | Score four narrow finishes. | Classic | Full set | `difficults` ≥ 4 |  | `rally.target-practice` |
 | Rally king | Return 15 gold balls on Hard. | Hard | Target | `goldHits` ≥ 15 |  | `rally.rally-king` |
 
 #### Meteor (`snake`)

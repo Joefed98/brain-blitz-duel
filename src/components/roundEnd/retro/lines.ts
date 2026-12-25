@@ -29,7 +29,7 @@ export const crossBoxLine =
 
 /** Won at 150: a win short of the fourth finish has no signed line. */
 export const rallyBoxLine: Line = ({ extra, score }) => {
-  if (Number(extra["standards"]) + Number(extra["difficults"]) >= 4 && score >= 150) return "Fourth attack landed";
+  if (Number(extra["standards"]) + Number(extra["difficults"]) >= 4 && score >= 150) return "Fourth finish landed";
   if (score >= 150) return null;
   return extra["lives"] === 0 ? "Last blue ball lost" : TIME;
 };
@@ -37,4 +37,4 @@ export const rallyBoxLine: Line = ({ extra, score }) => {
 export const wavefrontBoxLine: Line = ({ extra }) =>
   extra["bossKilled"] ? "Mothership destroyed" : extra["breached"] ? "Defence line breached" : extra["lives"] === 0 ? "Last fighter lost" : TIME;
 
-export const pinballBoxLine: Line = ({ extra }) => (extra["tableLit"] ? "Final jackpot hit" : extra["ballsLeft"] === 0 ? "Last ball drained" : TIME);
+export const pinballBoxLine: Line = ({ extra }) => (extra["tableLit"] ? "Every goal lit" : extra["ballsLeft"] === 0 ? "Last ball drained" : TIME);

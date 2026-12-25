@@ -32,6 +32,8 @@ export interface TieWinnerRecord {
   historyIndex: number;
   winner: string;
   score: number;
+  /** Everyone level in first place, when that is two or more. */
+  drawn?: string[];
 }
 
 /**
@@ -59,10 +61,12 @@ export function tieWinnerRecord(
   );
   const top = table[0];
   if (!top) return null;
+  const level = table.filter((row) => row.position === top.position);
   return {
     historyIndex: room.tournament_history?.length ?? 0,
     winner: top.name,
     score: top.total,
+    ...(level.length > 1 ? { drawn: level.map((row) => row.name) } : {}),
   };
 }
 
@@ -77,8 +81,8 @@ export async function recordTieWinnerInHistory(
   if (!Array.isArray(history) || data?.status !== "waiting") return false;
   if (history.length !== record.historyIndex + 1) return false;
   const saved = history[record.historyIndex]!;
-  if (saved.winner === record.winner && saved.score === record.score) return true;
-  const entry: TournamentEntry = { ...saved, winner: record.winner, score: record.score };
+  if (saved.winner === record.winner && saved.score === record.score && !record.drawn) return true;
+  const entry: TournamentEntry = { ...saved, winner: record.winner, score: record.score, ...(record.drawn ? { drawn: record.drawn } : {}) };
   const { data: written } = await writeRoomHistory(client, roomId, [
     ...history.slice(0, record.historyIndex),
     entry,

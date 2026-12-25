@@ -3,7 +3,7 @@
  * You band): which badges the page shows, and which families and games "Stars by game" lists. Pure: the screens give it
  * the server's answers (the badges answer, practice progress); nothing here is stored or decides a rule.
  */
-import { BADGES } from "@/lib/badges/catalogue";
+import { BADGES, type BadgeDef } from "@/lib/badges/catalogue";
 import type { EarnedBadge } from "@/lib/badges/types";
 import { homeShelves, type Shelf } from "@/components/games/gameMeta";
 import { levelStarsOf, starCountOf, type PracticeProgressView } from "@/lib/practice/progress";
@@ -20,9 +20,10 @@ export interface ShownBadge {
 
 /**
  * Earned badges first, newest first; then, to fill the last row of four, locked badges the player can earn now, those
- * with progress first (the most done first), then in the catalogue's order. At most two rows; no earned badge, no list.
+ * with progress first (the most done first), then in the catalogue's order. `all`: the badges this player is shown
+ * (components/badges/shownBadges.ts). At most two rows; no earned badge, no list.
  */
-export function shownBadges(earned: readonly EarnedBadge[], progress: Readonly<Record<string, number>> = {}): ShownBadge[] {
+export function shownBadges(earned: readonly EarnedBadge[], progress: Readonly<Record<string, number>> = {}, all: readonly BadgeDef[] = BADGES): ShownBadge[] {
   const known = new Set(BADGES.map((b) => b.slug));
   const mine = [...earned].filter((b) => known.has(b.slug)).sort((a, b) => b.earnedAt.localeCompare(a.earnedAt));
   if (mine.length === 0) return [];
@@ -33,7 +34,7 @@ export function shownBadges(earned: readonly EarnedBadge[], progress: Readonly<R
     const target = BADGES.find((b) => b.slug === slug)?.target;
     return target && progress[slug] !== undefined ? progress[slug]! / target.need : 0;
   };
-  const locked = BADGES.filter((b) => b.status === "earnable" && !have.has(b.slug))
+  const locked = all.filter((b) => b.status === "earnable" && !have.has(b.slug))
     .map((b, i) => ({ slug: b.slug, share: share(b.slug), i }))
     .sort((a, b) => b.share - a.share || a.i - b.i);
   for (const b of locked) {
@@ -43,10 +44,10 @@ export function shownBadges(earned: readonly EarnedBadge[], progress: Readonly<R
   return shown;
 }
 
-/** "5 of 54": the badges earned out of the whole collection. */
-export function badgeCountLine(earned: readonly EarnedBadge[]): string {
+/** "5 of 54": the badges earned out of the ones this player is shown. */
+export function badgeCountLine(earned: readonly EarnedBadge[], all: readonly BadgeDef[] = BADGES): string {
   const known = new Set(BADGES.map((b) => b.slug));
-  return `${earned.filter((b) => known.has(b.slug)).length} of ${BADGES.length}`;
+  return `${earned.filter((b) => known.has(b.slug)).length} of ${all.length}`;
 }
 
 /** Whether a game has any counted run, on any level. */
