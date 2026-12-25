@@ -1211,9 +1211,9 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
         const ry = y + 3 + chh + (gh - chh - 3) / 2;
         const wrongPick = r?.wrong[0];
         const isz2 = Math.min(agreed && wrongPick !== undefined ? 17 : 22, gh - chh - 8);
-        // A word takes the room its letters need at 10 px; the objects beside it share the rest (trueColoursRev 2).
+        // A word takes the room its letters need at 10 px on the page (the narrowest panel draws the grid at 0.93); the objects beside it share the rest (trueColoursRev 2).
         const word = agreed && k > 2 ? c.items.find((it) => it.word) : undefined;
-        const wide = word ? TC_OBJECTS[word.o]!.name.length * 7.7 : 0;
+        const wide = word ? TC_OBJECTS[word.o]!.name.length * 8 : 0;
         const slots = c.items.map((it) => (!wide ? cw / k : it.word ? wide : (cw - wide - 2) / (k - 1)));
         const mid = (j: number) => slots.slice(0, j).reduce((sum, s) => sum + s, wide ? 1 : 0) + slots[j]! / 2;
         const time = r?.reaction ?? null;
@@ -1221,11 +1221,11 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
           <g key={i} opacity={r ? 1 : 0.45}>
             <rect x={x + 5} y={y + 6} width={cw} height={chh} rx={7} fill="#000" opacity={0.4} filter={u("Soft")} />
             <rect x={x + 4} y={y + 3} width={cw} height={chh} rx={7} fill={u("Face")} stroke={lost ? BAD : slip ? "#ffb547" : f.kind === "none" ? AMBER : u("Gold")} strokeWidth={1.5} strokeDasharray={f.kind === "none" ? "4 3" : undefined} />
-            <text x={x + 10} y={y + 15} fontSize={10} fontWeight={800} fill="#a99cbf">
+            <text x={x + 10} y={y + 15} fontSize={11} fontWeight={800} fill="#a99cbf">
               {String(i + 1)}
             </text>
             {m > 1 ? (
-              <text x={x + cw - 1} y={y + 15} textAnchor="end" fontSize={10} fontWeight={900} fill={m === 3 ? GOLD_TEXT : AMBER}>
+              <text x={x + cw - 1} y={y + 15} textAnchor="end" fontSize={11} fontWeight={900} fill={m === 3 ? GOLD_TEXT : AMBER}>
                 {`×${m}`}
               </text>
             ) : null}
@@ -1279,7 +1279,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         <span>{tcAgreed(puzzle) ? `${r.right} of ${TC_CARDS} right (${TC_AGREED_GOAL} to finish)` : `Best streak ${r.bestStreak}${x3 ? ` · ×3 on ${x3} card${x3 === 1 ? "" : "s"}` : ""}`}</span>
         <span className="tc-reveal-slip">{tcAgreed(puzzle) ? `${wrong} wrong, ${r.strikes - wrong} too slow` : slips.length ? `${slips.length === 1 ? "Slip on card" : "Slips on cards"} ${slips.join(", ")}` : "No slips"}</span>
       </p>
-      <TrueColoursRevealGrid puzzle={puzzle} replay={r} w={318} h={398} uid="tcr" />
+      <TrueColoursRevealGrid puzzle={puzzle} replay={r} w={340} h={420} uid="tcr" />
     </div>
   );
 }
