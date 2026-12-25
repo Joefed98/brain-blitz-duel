@@ -80,8 +80,8 @@ home tile and the shared card picture).
 
 | Kind | Scene | Master | What the app loads |
 | --- | --- | --- | --- |
-| Card arts | `scripts/identity-art/shop_arts.py`, `shop_scenes.py`, `shop_places.py` | `docs/art/blender/card-arts/` | `public/cosmetics/redrawn/card-art5.*` |
-| Name colours | `shop_arts.py` | `docs/art/blender/name-colours/` | `nc5.*` |
+| Card arts | `scripts/identity-art/shop_arts.py`, `shop_scenes.py`, `shop_places.py` | `docs/art/blender/card-arts/` | `public/cosmetics/redrawn/card-art7.*` |
+| Name colours | `shop_arts.py` | `docs/art/blender/name-colours/` | `nc7.*` |
 | Frames | `shop_frames.py` (Gold, Obsidian), `shop_rails.py` | `docs/art/blender/frames/` | `frame7.*` |
 | Celebrations | `shop_objects.py` | `docs/art/blender/celebrations/` | `cel7.*` |
 | Pin, plates, tile, card back | `shop_objects.py` | `docs/art/blender/shop-dec24/` | `acc7.*`, `emote7.*`, `tile7.*`, `card-back7.twin-currents` |
@@ -96,7 +96,7 @@ it up is in `docs/three-engine.md`.
 ```bash
 <bpy venv>/bin/python scripts/identity-art/card_arts.py card-art.lava
 <bpy venv>/bin/python scripts/identity-art/shop_frames.py frame.gold
-<bpy venv>/bin/python scripts/identity-art/shop_objects.py cel7.fireworks
+<bpy venv>/bin/python scripts/identity-art/shop_objects.py cel5.fireworks
 ```
 
 Each takes `--check` (renders again and compares with the master) and `--samples=N --scale=S --out=<folder>` for a quick
