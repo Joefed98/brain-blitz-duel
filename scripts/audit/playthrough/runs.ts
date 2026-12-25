@@ -184,7 +184,9 @@ export async function planRuns(puzzle: PuzzleData): Promise<PlannedRun[]> {
     return { kind, how, ...log, score: r.score, ticks: r.ticks, runTicks: r.runTicks, ended: r.ended };
   };
   const runs = [planned("strong", "the deal's proved run", strong)];
-  runs.push(planned("weak", "the proved run left half way, then nothing", cut(strong, Math.floor(s.ticks / 2))));
+  // --leave=0.8 leaves it later, for a run that wins on the clock.
+  const leave = Number(process.argv.find((v) => v.startsWith("--leave="))?.slice(8) ?? 0.5);
+  runs.push(planned("weak", `the proved run left ${leave === 0.5 ? "half way" : `at ${leave} of its length`}, then nothing`, cut(strong, Math.floor(s.ticks * leave))));
   const tries = earlyCandidates(puzzle, strong, s.runTicks, s.taps).map((c) => planned("early", c.how, c.log)).sort((a, b) => a.ticks - b.ticks);
   // The soonest loss that still gives a mid-play to look at (3 s or more), else the soonest end of any kind.
   // A log the server would refuse (Fission's and Charge & Bank's checked inputs) scores 0: never a player's.
