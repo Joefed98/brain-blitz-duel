@@ -45,7 +45,9 @@ const TILE_PX = 208;
 const LARGE_PX = 416;
 const LARGE_DIR = "public/tiles-416";
 const LARGE_MAX_BYTES = 40_000;
-/** WebP quality: the first that keeps the file at or under MAX_BYTES (5–15 KB is the aim; a poster 20–80 KB). */
+/** The small tile's WebP qualities: it is downloaded ahead for offline play, so it is packed tight (25 Dec 2026). */
+const SMALL_QUALITIES = [60, 56, 52, 48];
+/** WebP quality: the first that keeps the file at or under MAX_BYTES (a poster 20–80 KB, a larger tile up to 40 KB). */
 const QUALITIES = POSTER ? [82, 76, 70, 64, 58] : [86, 80, 74, 68, 60];
 const MAX_BYTES = POSTER ? 80_000 : 15_000;
 
@@ -122,7 +124,7 @@ try {
       const canvas = POSTER || VARIANT ? createCanvas(img.width, img.height) : reduced(img, TILE_PX);
       if (POSTER || VARIANT) canvas.getContext("2d").drawImage(img, 0, 0);
       let webp: Buffer | null = null;
-      for (const q of QUALITIES) {
+      for (const q of POSTER || VARIANT ? QUALITIES : SMALL_QUALITIES) {
         webp = await canvas.encode("webp", q);
         if (webp.length <= MAX_BYTES) break;
       }
