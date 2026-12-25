@@ -525,7 +525,7 @@ async function paintAvatar(ctx: CanvasRenderingContext2D, player: CardPlayer, x:
   circle(ctx, x + d / 2, y + d / 2, d / 2, ink.acc);
   const inner = d - 2 * ringPx;
   circle(ctx, x + d / 2, y + d / 2, inner / 2, ink.base);
-  const img = await wholeSvgImage(avatarMarkup(player.look?.avatar ?? DEFAULT_AVATAR, `pcv${svgSerial}-`), inner * k, inner * k);
+  const img = await wholeSvgImage(avatarMarkup(player.look?.avatar ?? DEFAULT_AVATAR, `pcv${svgSerial}-`, "inside"), inner * k, inner * k);
   if (!img) return;
   ctx.save();
   ctx.beginPath();

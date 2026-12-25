@@ -40,6 +40,15 @@ export interface FinishLengths {
   loss: number | ({ clock: number } & Record<LossCause, number>);
 }
 
+/**
+ * One of the box's lines that stands for several stored parts: a plain name and the stored names it adds up. For a game that
+ * stores more parts than its box has places, so what the box shows still adds up to the stored score (Pinball: eight in four).
+ */
+export interface BoxPartSum {
+  name: string;
+  of: readonly string[];
+}
+
 interface RoundEndCommon {
   /** The finish's length by outcome. The game's own stage or renderer draws it (`useRoundEnd` / `roundEndNow`). */
   finishMs: FinishLengths;
@@ -50,9 +59,10 @@ interface RoundEndCommon {
   Box: ComponentType;
   /**
    * Which of the stored score parts the box shows, by their stored names, in order (two to five; five only for a signed
-   * five-part box). Left out: the first four as stored. Names only: a figure is never written here.
+   * five-part box), or a sum of them (`BoxPartSum`). Left out: the first four as stored. Names only: a figure is never
+   * written here.
    */
-  boxParts?: readonly string[];
+  boxParts?: readonly (string | BoxPartSum)[];
   /**
    * The box's result line in the game's own signed words ("All three sparks intact."), built only from what the server
    * stored (storedRun.ts): it is given no answer and no sim, so there is nothing to work a figure out from. Left out, or

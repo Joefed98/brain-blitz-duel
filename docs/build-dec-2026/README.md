@@ -38,7 +38,7 @@ function TiltBox() {
     <div className="tilt-box" data-still={box.still || undefined}>
       {/* 1. the score, counting up. `text` is always right to draw: a figure, or the app's waiting words. */}
       <strong>{box.score.text}</strong>
-      {/* 2. the stored parts, in the order given: two to four, or five for a signed five-part box. */}
+      {/* 2. the stored parts, in the order given: two to four, or five for a signed five-part box.; a line may be a sum of stored parts (`BoxPartSum`, Pinball). */}
       {box.parts.map((part) => (
         <p key={part.name}>{part.name} {part.text}</p>
       ))}

@@ -5,7 +5,7 @@ import { Button, Icon, Sheet } from "@/design/components";
 import { Coin } from "@/components/app/CoinCounter";
 import { formatCoins } from "@/lib/shop/packs";
 import { useCueWhen } from "@/lib/sound/momentCue";
-import type { ShopBundleView, ShopCard, ShopSetView } from "@/lib/shop/types";
+import { showsInLine, type ShopBundleView, type ShopCard, type ShopSetView } from "@/lib/shop/types";
 
 import { ShopArt } from "./ShopArt";
 import { ShopConfirmBody } from "./ShopConfirm";
@@ -98,6 +98,11 @@ export function BundleSheet({
                 <RarityDiamond rarity={item.rarity} />
                 {item.label}
               </FitText>
+              {showsInLine(item.kind) ? (
+                <span className="shop-bundle-row-shows" data-shop-shows-in="">
+                  {showsInLine(item.kind)}
+                </span>
+              ) : null}
             </span>
             {item.owned ? (
               <span className="shop-owned">

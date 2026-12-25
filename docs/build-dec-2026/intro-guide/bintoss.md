@@ -4,7 +4,7 @@ Sports · 60 s clock · Easy, Normal, Hard, Expert · written for `binRev` 12 an
 
 ## 1. How to play
 
-**Goal:** Bounce paper balls off things into the bucket.
+**Goal:** Bounce paper balls into a bucket.
 
 **Intro line:** Tap an object, then flick the ball at it.
 
@@ -39,7 +39,7 @@ Sports · 60 s clock · Easy, Normal, Hard, Expert · written for `binRev` 12 an
    - New: "Every call offered can be sunk with a flick. An object that only flashes pale when you tap it cannot be called on this throw."
 3. Goal: "bank" and "trick shots" need explaining.
    - Old: "Bank trick shots into the bucket."
-   - New: "Bounce paper balls off things into the bucket."
+   - New: "Bounce paper balls into a bucket."
 
 **Checked against:** `src/lib/arcade/swish10.ts` (calls, points, levels), `swish10.renderer.ts` (`swTapItem`); the look branch's `swishLook.renderer.ts` and `src/puzzles/binToss.tsx`.
 

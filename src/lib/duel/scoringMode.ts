@@ -75,6 +75,8 @@ export interface RoundPlacing {
   /** 1 + the players placed ahead this round (level players share the place). */
   place: number;
   points: number;
+  /** `placeRev: 2` rooms only (placeRule.ts): sent no answer, so earns nothing and has no place to show. */
+  none?: true;
 }
 
 /**

@@ -21,6 +21,8 @@ export interface RevealStat {
   label: string;
   minLabelPx?: number;
   value: ReactNode;
+  /** A figure too wide for one of four tiles ("14 of 28"): drawn smaller, so it stays inside. */
+  long?: boolean;
   /** good: the number counts for you; bad: against you; none: plain. */
   tone?: "good" | "bad" | undefined;
 }
@@ -36,7 +38,7 @@ export function RevealStats({ items, game }: { items: (RevealStat | null | false
       style={{ ["--reveal-facts-n" as string]: Math.min(4, Math.max(1, shown.length)) }}
     >
       {shown.map((s) => (
-        <div key={s.id} className="reveal-fact attn-rv-stat" data-attn-stat={s.id} data-tone={s.tone}>
+        <div key={s.id} className="reveal-fact attn-rv-stat" data-attn-stat={s.id} data-tone={s.tone} data-long={s.long ? "" : undefined}>
           <b className="reveal-fact-value attn-rv-stat-value">{s.value}</b>
           <FitText min={s.minLabelPx ?? 10} className="reveal-fact-label attn-rv-stat-label">
             {s.label}

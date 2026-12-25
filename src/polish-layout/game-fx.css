@@ -1123,6 +1123,19 @@
 [data-arena]:not([data-arena-left]):not([data-room-panel]) > .arena-panel {
   padding-top: 68px;
 }
+/* In a room the panel's first line holds the room code, which stood at the right, under these tools (24 Dec 2026): during a
+   live round the code stands beside its label instead, on the tools' own line, clear of them. */
+[data-arena][data-room-panel] > .dk-room-panel .dk-rp-head {
+  min-height: 44px;
+  align-items: center;
+  justify-content: flex-start;
+}
+/* A short window (1280 × 720): the closed chat says only that it is closed, and its place holds the players instead. */
+@media (max-height: 800px) {
+  [data-arena][data-room-panel] > .dk-room-panel [data-room-panel-chat="closed"] {
+    display: none;
+  }
+}
 .game-screen[data-arena][data-panels-hidden][data-layout] {
   padding-left: 0;
   padding-right: 0;

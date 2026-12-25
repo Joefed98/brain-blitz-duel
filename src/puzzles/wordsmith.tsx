@@ -27,7 +27,7 @@ function IntroExample() {
       <p className="text-sm text-muted-foreground">
         Tap the round tiles to make words – the glowing centre letter must be in every word.
       </p>
-      <div className="flex items-start gap-4">
+      <div className="flex items-center gap-4 pr-3">
         {wordPlayDealt("wordsmith") ? (
           <div className="nu-plate w-[176px] shrink-0" data-look-sky="nucleus">
             <div><NucleusOrbit letters={EXAMPLE_TILES} charges={EXAMPLE_TILES.map(() => 3)} /></div>

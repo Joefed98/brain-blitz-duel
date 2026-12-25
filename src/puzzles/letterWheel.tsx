@@ -22,7 +22,7 @@ import { useWheelTrace } from "@/components/puzzles/wheelTrace";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { lookFinish } from "./looks/kit";
-import { LetterHub, RoundaboutBoard, RoundaboutLook, RoundaboutWheel, slotLine, useRimLetters } from "./looks/roundabout";
+import { LetterHub, RoundaboutBoard, RoundaboutLook, RoundaboutWheel, slotLine, standsUp, useRimLetters } from "./looks/roundabout";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { effectCue, flyFrom, stagger, stepCue, wordFx } from "@/components/puzzles/wordFx";
 
@@ -255,7 +255,7 @@ function IntroExample() {
           <RoundaboutBoard cols={4} rows={3} slots={EX_SLOTS} letters={letterMap(4, EX_SLOTS, [undefined, "TEA"])} square />
         </div>
         <div style={{ width: 132, height: 132, containerType: "size" }}>
-          <RoundaboutWheel letters="TEAR" path={[0, 1, 2]} disabled hub={<span className="rb-word" style={{ ["--n" as string]: 3 }}>TEA</span>} />
+          <RoundaboutWheel letters="TEAR" path={[0, 1, 2]} disabled hub={<span className="rb-word" style={{ ["--n" as string]: 3, fontSize: 12 }}>TEA</span>} />
         </div>
       </div>
       <p className="max-w-[260px] text-center text-xs text-muted-foreground">
@@ -725,7 +725,10 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   const bonusWords = num("bonusWords");
   // G2 (21 Nov 2026): the cell from the stage's width (was a fixed 340 × 300 px budget); a tall crossword is fitted to the
   // stage's height by the reveal (useRevealFit).
-  const px = stageCell(puzzle.cols, 0, 44);
+  // The answer stands the way the board was played.
+  const turned = play && standsUp(puzzle.cols, puzzle.rows);
+  const across = turned ? puzzle.rows : puzzle.cols;
+  const px = stageCell(across, 0, 44);
   return (
     <div data-word-reveal="letterwheel" data-wr-version="overhaul" className="wr">
       <RevealNumbers
@@ -742,8 +745,8 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       />
       {play ? (
         <div className="rb-plate" data-look-sky="roundabout">
-          <div style={{ width: `calc(${px} * ${puzzle.cols})`, maxWidth: "100%", aspectRatio: `${puzzle.cols} / ${puzzle.rows}`, containerType: "size" }}>
-            <RoundaboutBoard cols={puzzle.cols} rows={puzzle.rows} slots={puzzle.slots} letters={mine} missed={missed} square />
+          <div style={{ width: `calc(${px} * ${across})`, maxWidth: "100%", aspectRatio: `${across} / ${turned ? puzzle.cols : puzzle.rows}`, containerType: "size" }}>
+            <RoundaboutBoard cols={puzzle.cols} rows={puzzle.rows} slots={puzzle.slots} letters={mine} missed={missed} square sideways={turned} />
           </div>
         </div>
       ) : (

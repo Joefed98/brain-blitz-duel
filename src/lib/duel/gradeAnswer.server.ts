@@ -28,13 +28,26 @@ import { gradeTrueColours } from "./trueColours.server";
 import { gradeWordPlay } from "./wordPlay/grade.server";
 import { usesWordPlay } from "./wordPlay/stamps";
 import { gradeAgreed } from "./agreed/grade.server";
+import { isNoRun, noRunGrade } from "./noRun";
 import type { PuzzleData } from "./types";
 
 /**
  * The single place an answer is checked and scored. `receivedMsRemaining` is the
  * server's own time left when a room answer arrived (tap logs are held to it).
+ * An arcade round sent with no run is a plain 0 (noRun.ts, `noRunZero` 1); older rounds grade exactly as before.
  */
 export function gradeAnswer(
+  puzzle: PuzzleData,
+  sent: string,
+  msRemaining: number,
+  extra?: SubmitExtra,
+  receivedMsRemaining?: number,
+): Graded {
+  const graded = gradeSent(puzzle, sent, msRemaining, extra, receivedMsRemaining);
+  return isNoRun(puzzle, sent) ? noRunGrade(graded) : graded;
+}
+
+function gradeSent(
   puzzle: PuzzleData,
   sent: string,
   msRemaining: number,

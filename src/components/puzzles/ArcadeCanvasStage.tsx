@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { demoCut, demoFeedOn } from "@/lib/arcade/demoFeed";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import {
   inputAt,
@@ -24,6 +25,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { useGameKeys } from "@/lib/desktop";
 import { arenaFrame, cancelArenaFrame, canvasRatio } from "@/lib/battery";
 import { startCanWait } from "@/components/moments/startGate";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
 import { THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
 import { takeHud, withHudInWorld } from "@/lib/arcade/hudPlacement";
@@ -218,6 +220,8 @@ interface Props<S, C> {
    * The world box, its 2D canvas and the pointer mapping are unchanged.
    */
   view3dFill?: boolean;
+  /** The player's equipped look for the 3D view (display only; src/lib/skins/equipped.ts useGameLookRef's ref). */
+  look3d?: { readonly current: GameLook } | undefined;
 }
 
 /**
@@ -225,6 +229,12 @@ interface Props<S, C> {
  * at most one k = 7 event a tick (only when the payload changes), checkpoints,
  * drafts every 500 ms and an automatic submit when the sim says it is over.
  */
+/** The view3dFill views that take the canvas as they are given it (Crazy Golf, Home Run and Curl Champ set their own width). */
+const COLUMN_FILLS: ReadonlySet<string> = new Set(["racing"]);
+const givenFill = (node: HTMLElement): boolean => node.dataset["threeFill"] !== undefined && COLUMN_FILLS.has(node.dataset["threeView"] ?? "");
+/** Whether this 3D fill canvas is laid over the computer layout's play area (placeThreeFill). */
+const columnFill = (host: HTMLElement | null, node: HTMLElement): boolean => host?.dataset["layout"] === "desktop" && givenFill(node);
+
 /**
  * Lays the 3D fill canvas (view3dFill) over the play screen from the world's slot to the screen's foot, full width, and
  * notes the world box's place in it (data-box). Writes only when the geometry changes. Display only.
@@ -236,15 +246,41 @@ function placeThreeFill(host: HTMLElement, world: HTMLElement | null): void {
   const slot = world.closest<HTMLElement>("[data-arena-slot]") ?? world;
   const slotBox = slot.getBoundingClientRect();
   const worldBox = world.getBoundingClientRect();
+  // The framed game screen (lib/deskFrame/): the fill is the framed board's own box, never the window behind the frame. The
+  // place is a margin and a greatest width, because the 3D views themselves hold a fill at left 0 and width 100 %.
+  const framed = host.hasAttribute("data-desk-frame");
+  const left = framed ? Math.round(slotBox.left - hostBox.left) : 0;
   const top = Math.round(slotBox.top - hostBox.top);
-  const height = Math.max(1, Math.round(hostBox.bottom - slotBox.top));
-  const css = `${top}|${height}`;
+  const height = Math.max(1, Math.round((framed ? slotBox.bottom : hostBox.bottom) - slotBox.top));
+  const css = framed ? `${top}|${height}|${left}|${Math.round(slotBox.width)}` : `${top}|${height}`;
   if (node.dataset["fillAt"] !== css) {
     node.dataset["fillAt"] = css;
     node.style.top = `${top}px`;
     node.style.height = `${height}px`;
+    node.style.marginLeft = framed ? `${left}px` : "";
+    node.style.maxWidth = framed ? `${Math.round(slotBox.width)}px` : "";
   }
-  const box = `${Math.round(worldBox.left - hostBox.left)},${Math.round(worldBox.top - slotBox.top)}`;
+  // On a computer's plain arena (24 Dec 2026) the picture fills the play area between the rail and the room panel (the play screen's own
+  // padding), so a camera centred on the canvas is centred on the world. Only for a view that doesn't place its own canvas; the framed
+  // board keeps its own box (above), and a phone's is as before.
+  let columnLeft = 0;
+  if (!framed && columnFill(host, node)) {
+    const key = `${Math.round(hostBox.width)}|${Math.round(worldBox.left)}`;
+    if (node.dataset["columnAt"] !== key) {
+      node.dataset["columnAt"] = key;
+      const pad = getComputedStyle(host);
+      const from = Math.round(parseFloat(pad.paddingLeft) || 0);
+      node.style.left = `${from}px`;
+      node.style.width = `${Math.max(1, Math.round(hostBox.width - from - (parseFloat(pad.paddingRight) || 0)))}px`;
+    }
+    columnLeft = parseFloat(node.style.left) || 0;
+  } else if (node.dataset["columnAt"] !== undefined) {
+    // The window or its layout changed: back to the whole width.
+    delete node.dataset["columnAt"];
+    node.style.left = "0px";
+    node.style.width = "100%";
+  }
+  const box = `${Math.round(worldBox.left - hostBox.left - columnLeft) - left},${Math.round(worldBox.top - slotBox.top)}`;
   if (node.dataset["box"] !== box) node.dataset["box"] = box;
 }
 
@@ -425,7 +461,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     };
     document.addEventListener("visibilitychange", onVisibility);
     const sendTiming = () => {
-      if (timed || runStartedAt === null) return;
+      if (timed || runStartedAt === null || demoFeedOn()) return;
       timed = true;
       const now = performance.now();
       if (hiddenSince !== null) hiddenMs += now - hiddenSince;
@@ -482,6 +518,16 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       }
       const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as S;
+        events.current = [];
+        queue.current = [];
+        wanted.current = null;
+        sent.current = "";
+        submitted.current = false;
+      }
       const waiting = warming || runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
       if (!game.isOver(state.current) && !propsRef.current.locked && !waiting) {
         if (runStartedAt === null) runStartedAt = time;
@@ -553,6 +599,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           if (view3d) {
             try {
               bleedThree(size);
+              if (propsRef.current.look3d) view3d.setLook?.(propsRef.current.look3d.current);
               view3d.draw(state.current, size, canvasRatio(), time);
             } catch {
               threeRef.current.fallback();
@@ -699,8 +746,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     }
     node.dataset["bleedL"] = String(l);
     node.dataset["bleedR"] = String(r);
-    node.style.left = l ? `${-l}px` : "";
-    node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
+    // A fill canvas already covers the screen's width: clearing its own left it 2:1, 1584 px on a 390 px phone (Apex, 24 Dec 2026).
+    if (!givenFill(node)) {
+      node.style.left = l ? `${-l}px` : "";
+      node.style.width = l || r ? `calc(100% + ${l + r}px)` : "";
+    }
     node.style.borderRadius = l || r ? "0" : "";
     box.style.overflow = l || r || propsRef.current.overlayBelowWorld ? "visible" : "";
     if (shadeL.current) shadeL.current.style.width = `${l}px`;

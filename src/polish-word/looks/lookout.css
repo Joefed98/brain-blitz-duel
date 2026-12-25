@@ -36,10 +36,12 @@
 }
 .lk {
   --cream: #ffe5b2;
-  --gap: 24px;
+  --gap: 16px;
   --title-h: 57px;
   /* How tall a cell may stand for its width: Easy square, the levels above as far as the signed boards open out. */
   --stretch: 1.75;
+  /* How much wider than tall it may be where the screen is short, so the letters keep the full width, as signed. */
+  --squash: 1.12;
   position: relative;
   margin-top: clamp(3px, calc(3.4cqh - 17.5px), 9px);
   display: flex;
@@ -49,14 +51,14 @@
   align-items: center;
   font-family: var(--jz-font);
 }
-.lk[data-square] { --stretch: 1; }
+.lk[data-square] { --stretch: 1; --squash: 1; }
 .lk-title {
   display: flex;
   height: var(--title-h);
   flex: none;
   align-items: center;
   justify-content: center;
-  margin: 0;
+  margin: 0 0 6px;
   text-align: center;
   font-size: 22px;
   font-weight: 750;
@@ -80,7 +82,7 @@
 /* Square cells: as wide as the column allows, or as tall as the room does. */
 .lk-board {
   position: relative;
-  width: min(100cqw, calc(100cqh * var(--cols) / var(--rows)));
+  width: min(100cqw, calc(100cqh * var(--cols) / var(--rows) * var(--squash, 1)));
   aspect-ratio: var(--cols) / var(--rows);
   -webkit-user-select: none;
   user-select: none;
@@ -90,6 +92,7 @@
 /* Above Easy the rows open out into the room the screen has, as signed. */
 .lk:not([data-square]) .lk-arena .lk-board { aspect-ratio: auto; height: min(100cqh, calc(min(100cqw, 100cqh * var(--cols) / var(--rows)) * var(--rows) / var(--cols) * var(--stretch))); }
 .lk-arena .lk-board { max-height: 100cqh; }
+.lk-routes stop { stop-color: var(--c); }
 .lk-routes, .lk-lights { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .lk-route { opacity: 0.96; animation: lk-route-in 260ms ease-out; }
 .lk-live { fill: color-mix(in srgb, #8f7bff 46%, transparent); stroke: #c9beff; stroke-width: 0.035; }
@@ -111,7 +114,9 @@
   align-items: center;
   justify-content: center;
   color: white;
-  font-size: min(27px, calc(100cqw / var(--cols) * 0.56));
+  /* A share of the cell that grows as the cells get smaller, so a big board's letters still read at arm's length. */
+  --cell: calc(100cqw / var(--cols));
+  font-size: min(calc(var(--cell) * 0.625), max(27px, calc(var(--cell) * 0.56)), 30px);
   font-weight: 800;
   font-stretch: 106%;
   line-height: 1;
@@ -121,13 +126,13 @@
 /* ---------------------------------------------------------------- the length chips */
 .lk-chips {
   /* Chips and gaps share the row four to one, however many words the level lists. */
-  --u: calc(min(351px, 90cqw) / (5 * var(--n) - 1));
+  --u: calc(min(354px, 93.1cqw) / (5 * var(--n) - 1));
   display: flex;
   flex: none;
   justify-content: center;
   gap: var(--u);
   position: relative;
-  margin: 8px 0 auto;
+  margin: 9px 0 auto;
   padding-bottom: var(--gap);
 }
 .lk-chips > span {
@@ -150,16 +155,18 @@
 /* ---------------------------------------------------------------- the message */
 .lk[data-message] { --gap: 0px; }
 .lk-clue { display: flex; width: 100%; flex: none; flex-direction: column; align-items: center; }
-.lk-guide { margin: 0; padding-top: 14px; height: 32px; color: var(--cream); font-size: 13.5px; font-weight: 750; line-height: 18px; white-space: nowrap; }
+.lk-clue:not(:has(.lk-guide)) { padding-top: 8px; }
+.lk-guide { margin: 0; padding-top: 19px; height: 38px; color: var(--cream); font-size: 13.5px; font-weight: 750; line-height: 18px; white-space: nowrap; }
 .lk-guide[data-kind="lengths"] { letter-spacing: 0.1em; word-spacing: 0.06em; }
 .lk-message {
-  --pitch: min(21.8px, calc(min(366px, 100cqw) / var(--units)));
+  --pitch: min(var(--widest, 21.8px), calc(min(366px, 100cqw) / var(--units)));
   --line: 48px;
   display: flex;
   width: 100%;
   flex-direction: column;
   align-items: center;
 }
+.lk-guide + .lk-message { --line: 41.5px; }
 .lk-message[data-rows="2"] { --line: 63px; }
 .lk-message[data-rows="1"] { --line: 80px; }
 .lk-line { position: relative; display: flex; height: var(--line); align-items: center; }
@@ -201,25 +208,29 @@
   position: relative;
   display: block;
   width: 4.5px;
-  height: 46px;
-  max-height: 84%;
+  height: min(46px, calc(var(--line) * 0.78));
+  /* The gap's 44 px button overhangs a shorter line: the light still stands on its letters. */
+  translate: 0 min(0px, calc((var(--line) - 44px) / 2));
   border-radius: 3px;
   background: var(--cream);
   box-shadow: 0 0 5px color-mix(in srgb, #ffc67d 65%, transparent);
-  translate: 0 5px;
 }
 .lk-letter[data-cursor] i::after { content: ""; position: absolute; bottom: -4px; left: 50%; width: 8.5px; height: 8.5px; border-radius: 50%; background: inherit; translate: -50% 0; }
 .lk-letter[data-cursor="off"] i { opacity: 0.5; box-shadow: none; }
 .lk-actions { display: flex; flex: none; justify-content: center; gap: 21px; padding: 4px 0 0; }
+/* The signed Done is a bluer lilac than the shared one. */
+.lk-actions .wk-btn[data-tone="lilac"] { --pb-top: #d6c9ff; --pb-foot: #ae9dff; --pb-lip: #5744ae; }
 
 @container (max-height: 640px) {
   .lk { --gap: 14px; --title-h: 46px; }
-  .lk-chips { margin-top: 5px; }
-  .lk-guide { padding-top: 16px; height: 32px; }
-  .lk-message { --line: 34px; }
+  .lk-title { margin-bottom: 2px; }
+  .lk-chips { margin-top: 8px; }
+  .lk-guide { padding-top: 18px; height: 37px; }
+  .lk-message, .lk-guide + .lk-message { --line: 34px; }
+  .lk-message { --widest: 21px; }
+  .lk-letter[data-cursor] i { margin-top: -6px; }
   .lk-message[data-rows="2"] { --line: 41px; }
   .lk-message[data-rows="1"] { --line: 50px; }
-  .lk-letter[data-cursor] i { height: 33px; }
   .lk-actions { padding-top: 3px; }
 }
 
@@ -227,82 +238,73 @@
 .lk[data-fin="win"] .lk-actions { opacity: 0; pointer-events: none; animation: lk-out 260ms var(--fin) ease-in both; }
 @keyframes lk-out { from { opacity: 1; } }
 
-.lk-sky { position: absolute; z-index: 1; left: 50%; bottom: 12%; width: 390px; max-width: 104cqw; height: max(250px, 50%); translate: -50% 0; pointer-events: none; opacity: 0.32; animation: lk-sky 3900ms var(--fin) ease-in-out both; }
-.lk-sky svg:not(.wk-spark) { width: 100%; height: 100%; overflow: visible; }
-.lk-sky { --wave: #4fb7b4; }
-.lk-sky[data-kind="loss"] { --wave: #7f82e0; bottom: 0; opacity: 0.3; animation: lk-sky-loss 3500ms var(--fin) ease-in-out both; }
-.lk-ribbon { fill: color-mix(in srgb, var(--wave) 30%, transparent); }
-.lk-wave { fill: none; stroke: color-mix(in srgb, var(--wave) 52%, transparent); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
-@keyframes lk-sky { 0%, 6% { opacity: 0; transform: translateY(26px); } 38%, 62% { opacity: 1; transform: none; } }
-@keyframes lk-sky-loss { 0%, 14% { opacity: 0; transform: translateY(20px); } 42%, 62% { opacity: 0.85; transform: none; } }
-/* The star at the end of the last route and the light it throws. */
-.lk-flare { position: absolute; z-index: 1; pointer-events: none; }
+/* The routes take the light: a violet wash on a win, a cooler one as they hold their light on a loss. */
+.lk[data-fin="win"] .lk-routes stop { stop-color: color-mix(in srgb, var(--c) 60%, #5a4ec4); animation: lk-wash 1300ms calc(var(--fin) + 200ms) ease-in-out both; }
+.lk[data-fin="loss"] .lk-routes stop { stop-color: color-mix(in srgb, color-mix(in srgb, var(--c) 81%, #5181f9) 91%, #08092c); animation: lk-wash 900ms var(--fin) ease-in-out both; }
+@keyframes lk-wash { from { stop-color: var(--c); } }
 .lk[data-fin] .lk-route { animation: none; }
-/* It peaks on the letter, then settles beside it, so the letter still reads. */
-.lk-flare .wk-spark { width: 46px; height: 30px; color: #dffff0; translate: calc(-50% + 13px) calc(-50% - 13px); animation: lk-flare 3900ms var(--fin) ease-in-out both; }
-.lk-flare::before {
-  content: "";
-  position: absolute;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, #6fe0c4 60%, transparent), color-mix(in srgb, #4aa8a8 26%, transparent) 45%, transparent);
-  translate: -50% -50%;
-}
-.lk-flare[data-kind="loss"]::before { background: radial-gradient(closest-side, color-mix(in srgb, #7fc3ea 60%, transparent), color-mix(in srgb, #4f86b8 26%, transparent) 45%, transparent); }
-.lk-flare[data-kind="loss"] .wk-spark { color: white; animation-duration: 3500ms; }
-/* `scale`, not `transform`: the CSS build folds a keyframe's transform and translate into one, and the offset gets scaled. */
-@keyframes lk-flare { 0%, 26% { opacity: 0; scale: 0.2; translate: -50% -50%; } 44%, 58% { opacity: 1; scale: 2.2; translate: calc(-50% + 8px) calc(-50% - 19px); } }
-/* The warm light down the middle of the board while the routes light (win). */
-.lk[data-fin="win"] .lk-board::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: -14% 6%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, #ffd9a0 30%, transparent), transparent);
-  pointer-events: none;
-  opacity: 0;
-  animation: lk-warm 3900ms var(--fin) ease-in-out both;
-}
-@keyframes lk-warm { 12% { opacity: 0; } 36%, 56% { opacity: 1; } }
+
+.lk-sky { position: absolute; z-index: 1; left: 50%; bottom: 8.5%; width: 390px; max-width: 104cqw; height: min(218px, 56%); translate: -50% 0; pointer-events: none; opacity: 0.5; animation: lk-sky 3900ms var(--fin) ease-in-out both; }
+.lk-sky svg { width: 100%; height: 100%; overflow: visible; }
+.lk-sky path { fill: none; stroke: #5fe7e0; stroke-width: 9.6; stroke-opacity: 0.17; }
+.lk-sky[data-kind="loss"] { opacity: 0.5; animation: lk-sky-loss 3500ms var(--fin) ease-in-out both; }
+.lk-sky[data-kind="loss"] path { stroke: #969cfb; stroke-opacity: 0.14; }
+@keyframes lk-sky { 0%, 6% { opacity: 0; transform: translateY(26px); } 38%, 62% { opacity: 1; transform: none; } }
+@keyframes lk-sky-loss { 0%, 14% { opacity: 0; transform: translateY(20px); } 42%, 62% { opacity: 1; transform: none; } }
+/* The light at the edge of the screen the last route ends nearest. */
+.lk-glow { position: absolute; z-index: 1; width: 376px; height: 376px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #6ed0c1 55%, transparent), transparent); translate: -50% -50%; scale: 0.6; pointer-events: none; animation: lk-edge 3900ms var(--fin) ease-in-out both; }
+.lk-glow[data-side="left"] { left: calc(50% - min(195px, 52cqw)); }
+.lk-glow[data-side="right"] { left: calc(50% + min(195px, 52cqw)); }
+.lk-glow[data-kind="loss"] { scale: 0.64; background: radial-gradient(closest-side, color-mix(in srgb, #88c9ea 56%, transparent), transparent); animation-duration: 3500ms; }
+@keyframes lk-edge { 0%, 12% { opacity: 0; scale: 0.4; } 42%, 60% { opacity: 1; scale: 1; } }
+/* The star over the last route's end, clear of its letter. */
+.lk-flare { position: absolute; z-index: 1; margin-top: -25px; pointer-events: none; }
+.lk-flare[data-kind="loss"] { margin-top: -8px; }
+.lk-flare[data-kind="loss"]::before { background: radial-gradient(closest-side, color-mix(in srgb, #dcd9ff 62%, transparent), transparent); }
+.lk-flare .wk-spark { width: 24px; height: 24px; color: #fff8e2; animation: lk-flare 3900ms var(--fin) ease-in-out both; }
+.lk-flare::before { content: ""; position: absolute; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #b9fff0 58%, transparent), transparent); translate: -50% -50%; opacity: 0.45; animation: lk-flare-glow 3900ms var(--fin) ease-in-out both; }
+.lk-flare[data-kind="loss"] .wk-spark, .lk-flare[data-kind="loss"]::before { animation-duration: 3500ms; }
+@keyframes lk-flare { 0%, 26% { opacity: 0; scale: 0.4; } 44%, 58% { opacity: 1; scale: 2.35; } }
+@keyframes lk-flare-glow { 0%, 26% { opacity: 0; } 44%, 58% { opacity: 1; } }
+/* A warm light at the middle of each route as it is run (win). */
+.lk-lights circle { opacity: 0; animation: lk-warm 2600ms calc(var(--fin) + 80ms + var(--i) * 170ms) ease-in-out both; }
+@keyframes lk-warm { 0% { opacity: 0; } 25%, 62% { opacity: 1; } }
 /* A light runs down each route in the order it was found. */
 .lk-lights { z-index: 1; }
 .lk-lights line { stroke: white; stroke-width: 0.56; stroke-linecap: round; stroke-dasharray: 0.02 2; stroke-dashoffset: -1; opacity: 0; animation: lk-run 620ms calc(var(--fin) + 80ms + var(--i) * 170ms) ease-in-out both; }
 @keyframes lk-run { 0% { opacity: 0; stroke-dashoffset: 0; stroke-dasharray: 0.02 2; } 30% { opacity: 0.55; stroke-dasharray: 0.3 2; } 80% { opacity: 0.35; } }
 /* Each route lights a gold line in the row under the chips, with a star at its middle for a moment. */
-.lk-chips > .lk-lines { position: absolute; left: 50%; bottom: calc(var(--gap) - 3px); display: flex; height: 3.5px; gap: min(13px, calc(var(--u) * 1.1)); translate: -50% 0; }
-.lk-lines i { position: relative; width: min(36px, calc(var(--u) * 3)); height: 3.5px; border-radius: 2px; background: #ffdf96; box-shadow: 0 0 5px color-mix(in srgb, #ffc35a 45%, transparent); animation: lk-under 460ms calc(var(--fin) + 520ms + var(--i) * 170ms) ease-out both; }
-.lk-lines i::before { content: ""; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #ffdf96 62%, transparent), transparent); translate: -50% -50%; opacity: 0; animation: lk-glow 2300ms calc(var(--fin) + 520ms + var(--i) * 170ms) ease-in-out both; }
-.lk-lines i .wk-spark { left: 50%; top: 50%; width: 24px; height: 24px; rotate: 90deg; opacity: 0; animation: lk-glow 2300ms calc(var(--fin) + 520ms + var(--i) * 170ms) ease-in-out both; }
+.lk-chips > .lk-lines { position: absolute; left: 50%; bottom: calc(var(--gap) - 2.5px); display: flex; height: 3.5px; gap: min(13px, calc(var(--u) * 1.1)); translate: -50% 0; }
+.lk-lines i { position: relative; width: min(36px, calc(var(--u) * 3)); height: 3.5px; border-radius: 2px; background: #ffdf96; box-shadow: 0 0 9px 1px color-mix(in srgb, #ffc35a 55%, transparent); animation: lk-under 460ms calc(var(--fin) + 520ms + var(--i) * 170ms) ease-out both; }
+.lk-lines i::before { content: ""; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #ffe3a0 85%, transparent), color-mix(in srgb, #ffd98f 42%, transparent) 50%, transparent); translate: -50% -50%; opacity: 0; animation: lk-glow 2300ms calc(var(--fin) + 520ms + var(--i) * 170ms) ease-in-out both; }
+.lk-lines i .wk-spark { left: 50%; top: 50%; width: 30px; height: 30px; color: white; opacity: 0; animation: lk-glow 2300ms calc(var(--fin) + 520ms + var(--i) * 170ms) ease-in-out both; }
 @keyframes lk-under { from { opacity: 0; transform: scaleX(0); } }
 @keyframes lk-glow { 0% { opacity: 0; } 18%, 62% { opacity: 1; } }
-/* The reading light under each line of the message, drawn along by its star. */
-.lk-underline { position: absolute; left: calc(var(--pitch) * 0.95); right: calc(var(--pitch) * 0.95); bottom: max(4px, calc(50% - 21px)); height: 2px; border-radius: 2px; background: #ffdf96; opacity: 0.5; transform-origin: 0 50%; animation: lk-read 2700ms calc(var(--fin) + 900ms + var(--row) * 90ms) ease-in-out both; }
-@keyframes lk-read { 0% { opacity: 0; clip-path: inset(-30px 100% -30px -30px); } 4% { opacity: 1; clip-path: inset(-30px 100% -30px -30px); } 38% { clip-path: inset(-40px -60px -40px -40px); } 62% { opacity: 1; } 100% { clip-path: inset(-40px -60px -40px -40px); } }
-/* A tall thin cross with a round glow, its long arm running on along the line. */
-.lk-underline::after { content: ""; position: absolute; left: 100%; top: 50%; width: 76px; height: 76px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #ffe2a4 80%, transparent), color-mix(in srgb, #ffd08a 34%, transparent) 48%, transparent); translate: -50% -50%; opacity: 0; animation: lk-reader 2700ms calc(var(--fin) + 900ms + var(--row) * 90ms) ease-in-out both; }
-.lk-reader { left: 100%; top: 50%; width: 40px; height: 40px; rotate: 90deg; opacity: 0; filter: drop-shadow(0 0 3px #ffc67d); animation: lk-reader 2700ms calc(var(--fin) + 900ms + var(--row) * 90ms) ease-in-out both; }
-.lk-underline::before { content: ""; position: absolute; left: 100%; top: 0; width: 42px; height: 2px; background: linear-gradient(90deg, #fff0cb, transparent); opacity: 0; animation: lk-reader 2700ms calc(var(--fin) + 900ms + var(--row) * 90ms) ease-in-out both; }
-.lk-reader path { transform: scaleY(0.62); }
+/* The message opens out into the buttons' room, then the reading light runs under each line, drawn along by its star. */
+.lk[data-fin="win"] .lk-line { --open: calc(47px / var(--lines) * (var(--row) + 0.5)); translate: 0 var(--open); animation: lk-open 620ms calc(var(--fin) + 260ms) cubic-bezier(.3, .8, .3, 1) both; }
+@keyframes lk-open { from { translate: 0 0; } }
+.lk-underline { position: absolute; left: calc(var(--pitch) * 0.95); right: calc(var(--pitch) * 0.95); bottom: calc(50% - 16px); height: 2px; border-radius: 2px; background: #ffdf96; opacity: 0.62; animation: lk-read 2700ms calc(var(--fin) + 900ms + var(--row) * 90ms) ease-in-out both; }
+@keyframes lk-read { 0% { opacity: 0; clip-path: inset(-40px 100% -40px -40px); } 4% { opacity: 1; clip-path: inset(-40px 100% -40px -40px); } 38% { clip-path: inset(-50px -60px -50px -40px); box-shadow: 0 0 0 0.75px #ffdf96, 0 0 9px 1px #ffbf55; } 62% { opacity: 1; box-shadow: 0 0 0 0.75px #ffdf96, 0 0 9px 1px #ffbf55; } 100% { clip-path: inset(-50px -60px -50px -40px); } }
+/* A small white cross with a round glow, its long arm running on along the line. */
+.lk-underline::after { content: ""; position: absolute; left: 100%; top: 50%; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #ffe2a4 78%, transparent), color-mix(in srgb, #ffd9a0 46%, transparent) 55%, transparent); translate: -50% -50%; opacity: 0; animation: lk-reader 2700ms calc(var(--fin) + 900ms + var(--row) * 90ms) ease-in-out both; }
+.lk-reader { z-index: 1; left: 100%; top: 50%; width: 50px; height: 50px; opacity: 0; color: white; animation: lk-reader 2700ms calc(var(--fin) + 900ms + var(--row) * 90ms) ease-in-out both; }
+.lk-underline::before { content: ""; position: absolute; z-index: 1; left: 100%; top: 0; width: 80px; height: 2px; background: linear-gradient(90deg, transparent, white 50%, transparent); translate: -50% 0; opacity: 0; animation: lk-reader 2700ms calc(var(--fin) + 900ms + var(--row) * 90ms) ease-in-out both; }
 @keyframes lk-reader { 0% { opacity: 0; left: 0; } 4% { opacity: 1; left: 0; } 38% { left: 100%; opacity: 1; } 58% { opacity: 1; } 74% { opacity: 0; } }
 .lk[data-fin="win"] .lk-letter > b { animation: lk-lift 520ms calc(var(--fin) + 900ms + var(--row, 0) * 90ms + var(--k) * 55ms) ease-in-out both; }
 @keyframes lk-lift { 45% { transform: translateY(-4px); } }
 
-/* Loss: the routes hold their light and the chips of the missed words go dark. Expert has no chips, so there everything off
+/* Loss: the routes hold their light and the chips of the missed words stay dark. Expert has no chips, so there everything off
    the traced routes dims instead. */
 .lk[data-fin="loss"] .lk-letters > span { transition: color 400ms; }
 .lk[data-fin="loss"]:not([data-known]):not([data-chips]) .lk-letters > span:not([data-ws-found]) { color: #8d8bbb; animation: lk-fade 1300ms calc(var(--fin) + 200ms) ease-in-out both; }
 @keyframes lk-fade { from { color: white; } }
-.lk[data-fin="loss"] .lk-chips > [data-ws-chip="open"] { opacity: 0.6; animation: lk-chip-off 1300ms calc(var(--fin) + 300ms) ease-in-out both; }
-@keyframes lk-chip-off { from { opacity: 1; } }
 /* Where the words not found lie (only once the phone has been told): a dark row, a violet line under it for a moment. */
-.lk-dusk { --c: calc(100% / var(--cols)); position: absolute; z-index: 1; width: calc(var(--c) * var(--len)); margin-left: calc(var(--c) * -0.5); height: 32px; transform-origin: calc(50% / var(--len)) 50%; translate: 0 -50%; border-radius: 2px; background: color-mix(in srgb, #0a0b2c 72%, transparent); animation: lk-dusk 900ms calc(var(--fin) + 300ms) ease-in-out both; }
+.lk-dusk { --c: calc(100% / var(--cols)); position: absolute; z-index: 1; width: calc(var(--c) * var(--len)); margin-left: calc(var(--c) * -0.5); height: 35px; transform-origin: calc(50% / var(--len)) 50%; translate: 0 calc(-50% - 1px); background: color-mix(in srgb, #0a0c28 76%, transparent); animation: lk-dusk 900ms calc(var(--fin) + 300ms) ease-in-out both; }
 /* A band that reaches the side of the board runs on to the edge of the screen. */
-.lk-dusk[data-left] { clip-path: inset(0 0 0 -24px); box-shadow: -12px 0 0 color-mix(in srgb, #0a0b2c 72%, transparent); }
-.lk-dusk[data-right] { clip-path: inset(0 -24px 0 0); box-shadow: 12px 0 0 color-mix(in srgb, #0a0b2c 72%, transparent); }
-.lk-dusk[data-left][data-right] { clip-path: inset(0 -24px); box-shadow: -12px 0 0 color-mix(in srgb, #0a0b2c 72%, transparent), 12px 0 0 color-mix(in srgb, #0a0b2c 72%, transparent); }
-.lk-dusk::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 6%; height: 2px; border-radius: 2px; background: #9d9ff0; box-shadow: 0 0 6px #7f82e0; opacity: 0; animation: lk-duskline 2600ms calc(var(--fin) + 500ms) ease-in-out both; }
+.lk-dusk[data-left] { clip-path: inset(0 0 0 -24px); box-shadow: -12px 0 0 color-mix(in srgb, #0a0c28 76%, transparent); }
+.lk-dusk[data-right] { clip-path: inset(0 -24px 0 0); box-shadow: 12px 0 0 color-mix(in srgb, #0a0c28 76%, transparent); }
+.lk-dusk[data-left][data-right] { clip-path: inset(0 -24px); box-shadow: -12px 0 0 color-mix(in srgb, #0a0c28 76%, transparent), 12px 0 0 color-mix(in srgb, #0a0c28 76%, transparent); }
+.lk-dusk::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 1px; height: 2px; border-radius: 2px; background: #8f93ec; box-shadow: 0 1px 7px #7f82e0; opacity: 0; animation: lk-duskline 2600ms calc(var(--fin) + 500ms) ease-in-out both; }
 @keyframes lk-dusk { from { opacity: 0; } }
 @keyframes lk-duskline { 0% { opacity: 0; } 30%, 70% { opacity: 1; } }
 
@@ -311,6 +313,8 @@
 /* ---------------------------------------------------------------- the performance box: "Route chart" */
 .lk-chart {
   position: relative;
+  /* The signed chart hangs a little under the middle of the play area. */
+  top: 9px;
   width: 320px;
   height: 320px;
   font-family: var(--jz-font);
@@ -320,67 +324,61 @@
   position: absolute;
   inset: 0;
   clip-path: polygon(25.6% 5.6%, 65.3% 0.6%, 95.3% 15%, 98.8% 70.6%, 79.4% 92.8%, 25.6% 96.9%, 3.1% 78.1%, 3.1% 17.5%);
-  background:
-    radial-gradient(1px 1px at 20% 46%, #a9a6de, transparent 100%),
-    radial-gradient(1px 1px at 72% 20%, #a9a6de, transparent 100%),
-    radial-gradient(1.3px 1.3px at 82% 42%, #c9c6f4, transparent 100%),
-    radial-gradient(1px 1px at 88% 52%, #a9a6de, transparent 100%),
-    radial-gradient(1px 1px at 16% 74%, #a9a6de, transparent 100%),
-    radial-gradient(1.3px 1.3px at 30% 86%, #8f8bd0, transparent 100%),
-    radial-gradient(1px 1px at 76% 78%, #a9a6de, transparent 100%),
-    radial-gradient(1px 1px at 58% 90%, #a9a6de, transparent 100%),
-    linear-gradient(132deg, #3b2b92 0%, #241c69 28%, #161349 58%, #2d227b 100%);
+  background: linear-gradient(132deg, #473da8 9%, #41389c 16%, #342c83 24%, #29226d 31%, #1f1a5c 43%, #181752 51%, #14144a 58%, #1b185a 68%, #251f70 77%, #2c247e 85%);
   animation: lk-chart-sky 420ms 620ms ease-out both;
 }
 @keyframes lk-chart-sky { from { opacity: 0; } }
 .lk-chart-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 10px color-mix(in srgb, #050520 60%, transparent)); }
 .lk-chart-orbits { clip-path: polygon(82px 18px, 209px 2px, 305px 48px, 316px 226px, 254px 297px, 82px 310px, 10px 250px, 10px 56px); animation: lk-chart-sky 420ms 620ms ease-out both; }
-.lk-chart-orbits circle { fill: none; stroke: color-mix(in srgb, #9a92e8 26%, transparent); stroke-width: 1; }
+.lk-chart-orbits path { fill: none; stroke: color-mix(in srgb, #9a92e8 30%, transparent); stroke-width: 1; }
+.lk-chart-orbits [data-dust] { stroke: color-mix(in srgb, #cfcbf6 72%, transparent); stroke-width: 1.4; stroke-linecap: round; }
 .lk-chart-line, .lk-chart-node { --tone: #a596ff; }
 :is(.lk-chart-line, .lk-chart-node)[data-tone="pink"] { --tone: #f08be0; }
 :is(.lk-chart-line, .lk-chart-node)[data-tone="cyan"] { --tone: #6ddcff; }
-.lk-chart-line line { stroke: color-mix(in srgb, var(--tone) 42%, transparent); stroke-width: 9; stroke-dasharray: 1; animation: lk-chart-draw 170ms calc(var(--d) * 70ms) linear both; }
-.lk-chart-line line + line { stroke: color-mix(in srgb, var(--tone) 88%, white); stroke-width: 2.6; }
+.lk-chart-line line { stroke: color-mix(in srgb, var(--tone) 42%, transparent); stroke-width: 10; stroke-dasharray: 1; animation: lk-chart-draw 170ms calc(var(--d) * 70ms) linear both; }
+.lk-chart-line line + line { stroke: color-mix(in srgb, var(--tone) 88%, white); stroke-width: 2.1; }
 @keyframes lk-chart-draw { from { stroke-dashoffset: 1; } }
 .lk-chart-small { fill: none; stroke: #c9c2f6; stroke-width: 1.4; stroke-linejoin: round; animation: lk-chart-sky 300ms 760ms ease-out both; }
 .lk-chart-node { position: absolute; animation: lk-chart-star 260ms calc(var(--d) * 70ms) ease-out both; }
-.lk-chart-node::before { content: ""; position: absolute; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 80%, white), color-mix(in srgb, var(--tone) 34%, transparent) 40%, transparent); translate: -50% -50%; }
-.lk-chart-node .wk-spark { width: 32px; height: 32px; }
-.lk-chart-node[data-small]::before { width: 14px; height: 14px; --tone: #fff3da; opacity: 0.6; }
-.lk-chart-node[data-small] .wk-spark { width: 14px; height: 14px; }
+.lk-chart-node::before { content: ""; position: absolute; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 30%, white), color-mix(in srgb, color-mix(in srgb, var(--tone) 55%, white) 46%, transparent) 32%, transparent); translate: -50% -50%; }
+.lk-chart-node .wk-spark { width: 28px; height: 36px; }
+.lk-chart-node[data-small]::before { width: 18px; height: 18px; --tone: #fff3da; opacity: 0.5; }
+.lk-chart-node[data-small] .wk-spark { width: 15px; height: 20px; }
 @keyframes lk-chart-star { from { opacity: 0; transform: scale(0.2); } }
 .lk-chart-body { position: absolute; inset: 0; animation: lk-chart-sky 260ms 760ms ease-out both; }
-.lk-chart-score { position: absolute; left: 0; right: 0; top: 33px; text-align: center; font-size: 53px; font-weight: 900; font-stretch: 108%; line-height: 60px; font-variant-numeric: tabular-nums; }
+.lk-chart-score { position: absolute; left: 0; right: 0; top: 31px; text-align: center; font-size: 53px; font-weight: 900; font-stretch: 108%; line-height: 60px; font-variant-numeric: tabular-nums; }
 .lk-chart-score[data-pending] { top: 42px; font-size: 25px; line-height: 40px; }
 .lk-chart-parts[data-n="2"] { translate: 0 12px; }
 .lk-chart-parts > p {
   position: absolute;
-  left: calc(38px + var(--i) * 20px);
-  top: calc(106px + var(--i) * 31px);
+  left: calc(38px + var(--in, 0px));
+  top: calc(105px + var(--i) * 31px);
   display: flex;
   width: 202px;
   height: 26px;
   margin: 0;
-  padding: 0 13px;
+  padding: 0 11px 0 12.5px;
   align-items: center;
   justify-content: space-between;
   border-radius: 13px;
   background: #ab98ff;
   color: #1a1440;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 650;
   line-height: 1;
   white-space: nowrap;
   animation: lk-chart-pill 300ms calc(820ms + var(--i) * 90ms) cubic-bezier(.2, .8, .2, 1) both;
 }
-.lk-chart-parts > p:nth-child(2) { background: #8bdcff; }
-.lk-chart-parts > p:nth-child(3) { background: #ff9ade; }
+.lk-chart-parts > p:nth-child(2) { --in: 23.5px; background: #8bdcff; }
+.lk-chart-parts > p:nth-child(3) { --in: 39.5px; background: #ff9ade; }
 .lk-chart-parts > p > .wk-spark { left: -1px; top: 50%; width: 20px; height: 20px; filter: drop-shadow(0 0 4px #ffe5b2); }
-.lk-chart-parts b { font-size: 16px; font-weight: 850; font-stretch: 118%; font-variant-numeric: tabular-nums; }
+.lk-chart-parts b { min-width: 35px; text-align: center; font-size: 15px; font-weight: 850; font-stretch: 118%; font-variant-numeric: tabular-nums; }
 @keyframes lk-chart-pill { from { opacity: 0; transform: translateX(-24px); } }
 .lk-chart hr { position: absolute; left: 46px; right: 44px; top: 198px; height: 1.6px; margin: 0; border: 0; background: #7a6fc0; }
-.lk-chart-verdict { position: absolute; left: 34px; right: 34px; top: 208px; height: 22px; margin: 0; text-align: center; font-size: 14px; font-weight: 800; line-height: 22px; white-space: nowrap; }
-:is(#wk, .lk-chart-go).lk-chart-go { position: absolute; left: 84px; top: 243px; width: 152px; height: 45px !important; --pb-top: #ffeda6; --pb-foot: #f8bf55; --pb-lip: #ad651c; }
+.lk-chart-verdict { position: absolute; left: 34px; right: 34px; top: 208px; height: 22px; margin: 0; text-align: center; font-size: 15px; font-weight: 850; line-height: 22px; white-space: nowrap; }
+/* The box's own gold button has a light rim all round. */
+.lk-chart .lk-chart-go.wk-btn { box-shadow: inset 0 -3.5px 0 var(--pb-lip), inset 0 -4.8px 0 color-mix(in srgb, white 62%, var(--pb-foot)), inset 0 0 0 1.2px color-mix(in srgb, white 62%, var(--pb-foot)), 0 3px 6px color-mix(in srgb, black 35%, transparent); font-size: 15.3px; }
+:is(#wk, .lk-chart-go).lk-chart-go { position: absolute; left: 84px; top: 243px; width: 152px; height: 45px !important; --pb-top: #ffeda6; --pb-foot: #f3b849; --pb-lip: #9c5a1a; }
 
 /* ---------------------------------------------------------------- the reveal and the intro example on their own sky */
 .lk-plate { --cream: #ffe5b2; width: 100%; padding: 8px; border-radius: 14px; }

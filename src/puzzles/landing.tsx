@@ -16,6 +16,7 @@ import { drawingLive, finishPlaqueAge } from "@/lib/arcade/finishPlaque.renderer
 import {
   landingCheckpoint,
   landingGameFor,
+  landingIsOver,
   landingScoreParts,
   LANDING_REV,
   LL_CHECKPOINT_INTERVAL,
@@ -162,7 +163,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       checkpoint={landingCheckpoint}
       interval={LL_CHECKPOINT_INTERVAL}
       encodeRun={encodeLandingRun}
-      liveScore={(s) => landingScoreParts(s).core}
+      // The landings while the run is on; the whole score once it is over, so the header agrees with the box over it.
+      liveScore={(s) => (landingIsOver(s) ? landingScoreParts(s).score : landingScoreParts(s).core)}
       inputKind={LL_INPUT}
       sounds={landingSounds}
       endHoldMs={(s) => (reducedMotion() ? 900 : LANDING_FINISH_MS[landingOutcome(s).result])}

@@ -51,8 +51,8 @@ export const WORLD_THEME_IDS: Readonly<Record<SkinnableGame, readonly string[]>>
   freekick: [],
 };
 
-/** The card backs (catalogue kind `card-back`, one slot for the account; 11 Nov 2026, Joe). */
-export const CARD_BACK_IDS: readonly string[] = ["card-back.royal-damask", "card-back.holo-foil", "card-back.neon"];
+/** The card backs (catalogue kind `card-back`, one slot for the account; 11 Nov 2026, Joe). Twin Currents: 24 Dec 2026. */
+export const CARD_BACK_IDS: readonly string[] = ["card-back.royal-damask", "card-back.holo-foil", "card-back.neon", "card-back.twin-currents"];
 /**
  * The games whose face-down cards draw the equipped back: Full House's deck (behind Next card) and, since 13 Nov 2026
  * (Joe, docs/cosmetics-review), Summit's covered peak cards and stock, Thirteen's stock and Five Hands' deck. Face-down

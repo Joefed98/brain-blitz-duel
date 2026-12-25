@@ -146,7 +146,7 @@ function ok(cond: boolean, label: string): void {
   const help = PUZZLE_INSTRUCTIONS.alleyroll;
   ok(!!help && help.score.includes("Total 200"), `help: the parts total 200: ${help?.score}`);
   const how = JSON.stringify(help?.how ?? []);
-  ok(/Swipe up/.test(how) && /pocket for 20/.test(how), "help: the swipe up and the corner pockets are named");
+  ok(/Swipe up/.test(how) && /side pockets/.test(how) && /pay 20/.test(how), "help: the swipe up and the corner pockets are named");
   ok(!/skee/i.test(JSON.stringify(help)), "help: no borrowed names");
 }
 

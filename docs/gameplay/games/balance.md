@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Keep the agreed shared tray, fixed grey weights, distance marks and turning-force bars. Weight times distance must match on both sides. Keep all scales legible with a persistent overview when enlarging one.
+**Agreed** · Keep the agreed shared tray, fixed silver weights, distance marks and turning-force bars. Weight times distance must match on both sides. Keep all scales legible with a persistent overview when enlarging one.
 
 ## Cut
 
@@ -38,9 +38,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 | Status | Difficulty | What changes |
 |---|---|---|
-| **Trial** | Easy | Two six-notch scales, four weights and readouts |
-| **Trial** | Normal | Two successive pairs of eight-notch scales, five weights per pair |
-| **Trial** | Hard | Three ten-notch scales sharing seven weights |
+| **Trial** | Easy | Two six-hole scales, four weights and readouts |
+| **Trial** | Normal | Two successive pairs of eight-hole scales, five weights per pair |
+| **Trial** | Hard | Three ten-hole scales sharing seven weights |
 | **Trial** | Expert | Three beams without numerical readouts and one forced unused weight |
 
 ## Scoring
@@ -53,7 +53,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Agreed** · Prove a unique allocation with several locally valid splits. Accept equivalent notch arrangements. Verify Expert cannot balance by leaving a different weight out.
+**Agreed** · Prove a unique allocation with several locally valid splits. Accept equivalent hole arrangements. Verify Expert cannot balance by leaving a different weight out.
 
 **Agreed** · Joe alternates separate and shared trays solo on matched unfamiliar boards. Record the first allocation, transfers, elapsed time, attention to the other beam and whether the better split was clear. Avoid replaying a memorised layout. Compare groups in beta.
 

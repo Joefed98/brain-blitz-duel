@@ -16,6 +16,7 @@
  * frame of the shot in play), so nothing is simulated again here. The power bar (drawPoolPowerBarV6) is the footer's.
  */
 import { reducedMotion } from "./art.renderer";
+import { noteHud } from "./hudPlacement";
 import { POOL_FX_FOUL_TICKS } from "./poolFx";
 import {
   POOL_AIM,
@@ -370,9 +371,9 @@ export function poolLeftToPot(s: PoolState, id: number): boolean {
 /* ============================== The HUD ============================== */
 
 /** A pill's width (as pill draws it). */
-function pillW(ctx: CanvasRenderingContext2D, text: string, small: string | undefined, size = 14): number {
+function pillW(ctx: CanvasRenderingContext2D, text: string, small: string | undefined, size = 14, smallSize = 11): number {
   ctx.save();
-  ctx.font = FONT(11, 800);
+  ctx.font = FONT(smallSize, 800);
   const sw = small ? ctx.measureText(small).width + 1.2 * small.length + 6 : 0;
   ctx.font = FONT(size, 900);
   const tw = ctx.measureText(text).width;
@@ -380,13 +381,16 @@ function pillW(ctx: CanvasRenderingContext2D, text: string, small: string | unde
   return Math.ceil(sw + tw + 24);
 }
 
+/** The foul chip's small word, world px: 10 px on a 375 x 667 phone, where the table is drawn at 0.74 of its size. */
+const CHIP_SMALL = 14;
+
 /**
  * Where a centred chip under the top row goes: its place (y 44, over the far rail as the mockup has it) unless a ball
  * on the table would sit under it there; then the first band lower down the table that no ball touches (Joe, Dec 2026:
  * a ball never sits under a HUD chip). Display only.
  */
 function chipY(ctx: CanvasRenderingContext2D, s: PoolState, text: string, small: string | undefined, h = 28): number {
-  return clearBand(s, pillW(ctx, text, small), h, 44, 12, POOL_H - 120);
+  return clearBand(s, pillW(ctx, text, small, 14, CHIP_SMALL), h, 44, 12, POOL_H - 120);
 }
 
 /** The first y from `from` (stepping by `step` towards `to`) where a centred box w × h covers no ball on the table. */
@@ -406,12 +410,13 @@ function clearBand(s: PoolState, w: number, h: number, from: number, step: numbe
   return from;
 }
 
-function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, opts: { small?: string; tone?: "dark" | "bad" | "gold"; align?: "left" | "center" | "right"; alpha?: number; size?: number; h?: number } = {}): { x: number; y: number; w: number; h: number } {
+function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, opts: { small?: string; tone?: "dark" | "bad" | "gold"; align?: "left" | "center" | "right"; alpha?: number; size?: number; smallSize?: number; h?: number } = {}): { x: number; y: number; w: number; h: number } {
   const tone = opts.tone ?? "dark";
   const size = opts.size ?? 14;
+  const smallSize = opts.smallSize ?? 11;
   ctx.save();
   ctx.globalAlpha = opts.alpha ?? 1;
-  ctx.font = FONT(11, 800);
+  ctx.font = FONT(smallSize, 800);
   const sw = opts.small ? ctx.measureText(opts.small).width + 1.2 * opts.small.length + 6 : 0;
   ctx.font = FONT(size, 900);
   const tw = ctx.measureText(text).width;
@@ -428,7 +433,7 @@ function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string,
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   if (opts.small) {
-    ctx.font = FONT(11, 800);
+    ctx.font = FONT(smallSize, 800);
     ctx.fillStyle = tone === "bad" ? "rgba(255,255,255,0.8)" : HUD_INK_2;
     let cx = left + 12;
     for (const ch of opts.small) {
@@ -537,11 +542,14 @@ export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs
     const shot = s.over ? s.shots : s.phase === POOL_AIM ? s.shots + 1 : s.shots;
     pill(ctx, POOL_W - 10, 8, String(shot), { small: "SHOT", align: "right", size: 15 });
   }
+  // The computer's side board (hudPlacement.ts's value channel): the tray's count and the fouls, in numbers.
+  noteHud({ label: "Potted", value: String(s.spotsDown), desk: true });
+  noteHud({ label: "Fouls", value: String(s.fouls), desk: true });
   const still = reducedMotion();
   if (!s.over) {
     // The foul chip under the top row.
     const fw = poolFoulWords(s);
-    if (fw) pill(ctx, POOL_W / 2, chipY(ctx, s, fw.text, fw.small), fw.text, { small: fw.small, tone: "bad", align: "center" });
+    if (fw) pill(ctx, POOL_W / 2, chipY(ctx, s, fw.text, fw.small), fw.text, { small: fw.small, smallSize: CHIP_SMALL, tone: "bad", align: "center" });
     // poolRev 9: the ball dropping says the rest; no other word floats over the table.
     if (s.rev >= POOL_REV_CUE) return;
     // POT! (n IN A ROW!) by the pocket the last ball went into; POSITION! by the cue ball.

@@ -59,6 +59,7 @@
 @import "./polish-layout/leaderboards-final.css";
 @import "./polish-layout/shop.css";
 @import "./polish-layout/shop-s10.css";
+@import "./polish-layout/shop-shine.css";
 @import "./polish-layout/cosmetics.css";
 @import "./polish-layout/pass.css";
 @import "./polish-layout/seasons.css";
@@ -81,12 +82,16 @@
 @import "./polish-layout/compete.css";
 @import "./polish-layout/home-play.css";
 @import "./polish-layout/settings.css";
+/* The slate page behind the tabs and its lit cards (24 Dec 2026): after every tab page's own styles. */
+@import "./design/slate.css";
 @import "./polish-layout/minigolf-reveal.css";
 @import "./polish-layout/game-fx.css";
 /* The puzzle frame (game redesign foundation, 14 Dec 2026): after game-fx.css, so its background and slot win. */
 @import "./polish-layout/puzzle-frame.css";
 @import "./lib/feel/feel.css";
 @import "./polish-layout/moments.css";
+/* The page motion kit (24 Dec 2026): after moments.css, so a named move replaces the page fade. */
+@import "./design/motion/motion.css";
 @import "./polish-layout/live-standings.css";
 @import "./polish-layout/rooms-lobby.css";
 /* The Logic overhaul, session 1 (15 Nov 2026): last, so the rendered pieces win the cascade. */

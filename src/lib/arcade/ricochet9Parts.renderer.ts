@@ -4,7 +4,7 @@
  * drawn in design px (390 across, 1.112 of the sim's px) at a place it is given; ricochet9Look.renderer.ts puts it on the
  * tower and keeps what does not change as pictures.
  */
-import { actionGlow, actionHash, clamp01, mix, ramp } from "./actionArt";
+import { actionCanvas, actionGlow, actionHash, clamp01, mix, ramp } from "./actionArt";
 import { along, clip, disc, kept, lin, path, rad, rgba, rng, rr, shape, spline, TAU, tint, type Ctx, type Pt } from "./actionFlat.renderer";
 
 
@@ -162,6 +162,24 @@ export interface McMoon {
   blaze: number;
 }
 const MOON_R = 100;
+/** The moon's blue and gold light on the sky, one picture (the frame rate pass, 24 Dec 2026: two of the frame's three widest lights). */
+let lightPic: HTMLCanvasElement | null | undefined;
+function moonLight(g: Ctx, m: McMoon): void {
+  if (lightPic === undefined) {
+    const made = actionCanvas(256, 256);
+    if (made) {
+      actionGlow(made.ctx, 128, 128, 128, "#5C7FE0", 0.42, 3);
+      actionGlow(made.ctx, 128, 128, (128 * 3) / 5.4, "#F2D090", 0.4, 3);
+    }
+    lightPic = made?.canvas ?? null;
+  }
+  if (!lightPic) return;
+  const r = m.r * 5.4;
+  const was = g.globalCompositeOperation;
+  g.globalCompositeOperation = "lighter";
+  g.drawImage(lightPic, m.x - r, m.y - r, r * 2, r * 2);
+  g.globalCompositeOperation = was;
+}
 /** The whole night behind the shaft: sky and stars, the moon with its clouds, then the hills and pagodas `low` px down. */
 export function mcNight(g: Ctx, H: number, m: McMoon, low: number): void {
   kept(g, `sky:${Math.round(H)}`, 0, 0, [0, 0, MC_W, H], (q) => {
@@ -182,8 +200,7 @@ export function mcNight(g: Ctx, H: number, m: McMoon, low: number): void {
     actionGlow(g, m.x, m.y, m.r * 4.2, "#FFE2A0", 0.55 * m.blaze, 3);
     actionGlow(g, m.x, m.y, m.r * 2.2, "#FFF3D0", 0.55 * m.blaze, 3);
   }
-  actionGlow(g, m.x, m.y, m.r * 5.4, "#5C7FE0", 0.42, 3);
-  actionGlow(g, m.x, m.y, m.r * 3, "#F2D090", 0.4, 3);
+  moonLight(g, m);
   g.save();
   g.translate(m.x, m.y);
   g.scale(m.r / MOON_R, m.r / MOON_R);

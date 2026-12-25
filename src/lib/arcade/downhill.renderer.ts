@@ -21,7 +21,7 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
-import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
+import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { camSpace, polyPath, project, projectPoly, screenOf, type ChaseCam, type Projected, type V3 } from "./chaseCam";
 import {
@@ -109,7 +109,12 @@ const PISTE_B = "#DCE6F4";
 const OFF_A = "#B9C8DE";
 const OFF_B = "#B2C2DA";
 
+/** While only the strip under the world is painted (paintBeyond): where it starts. What stands wholly above it is left out. */
+let stripTop = -Infinity;
+const aboveStrip = (pts: readonly { y: number }[], pad = 1): boolean => pts.every((p) => p.y + pad < stripTop);
+
 function fillPoly(ctx: CanvasRenderingContext2D, pts: readonly Projected[], fill: string | CanvasGradient): void {
+  if (aboveStrip(pts)) return;
   ctx.beginPath();
   polyPath(pts, ctx);
   ctx.fillStyle = fill;
@@ -136,7 +141,7 @@ function horizonY(cam: HillCam): number {
 
 function drawSky(ctx: CanvasRenderingContext2D, cam: HillCam, b: Bounds): void {
   const hy = horizonY(cam);
-  const g = ctx.createLinearGradient(0, Math.min(b.y0, hy - 260), 0, hy + 10);
+  const g = ctx.createLinearGradient(0, Math.min(b.sky ?? b.y0, hy - 260), 0, hy + 10);
   g.addColorStop(0, "#03060F");
   g.addColorStop(0.7, "#0D1830");
   g.addColorStop(1, FOG);
@@ -218,6 +223,8 @@ interface Bounds {
   y0: number;
   x1: number;
   y1: number;
+  /** Where the sky starts, while only the strip under the world is painted (y0 is the strip's own top then). */
+  sky?: number;
 }
 
 /** A thing drawn in depth order. */
@@ -242,7 +249,7 @@ function fenceItems(ctx: CanvasRenderingContext2D, cam: HillCam, z0: number, ite
         { x, y: cam.hill.y(zb) + NET_UP, z: zb },
         { x, y: cam.hill.y(za) + NET_UP, z: za },
       ]);
-      if (!q) continue;
+      if (!q || aboveStrip(q.pts, 20)) continue;
       items.push({
         z: q.z,
         draw: () => {
@@ -298,8 +305,9 @@ function treeItems(ctx: CanvasRenderingContext2D, cam: HillCam, z0: number, item
 function drawPine(ctx: CanvasRenderingContext2D, cam: HillCam, x: number, z: number, tall: number, foot: Projected): void {
   const top = project(cam, { x, y: cam.hill.y(z) + tall, z });
   if (!top) return;
-  const t = fogAt(foot.z, cam);
   const k = foot.k;
+  if (aboveStrip([top, foot], 1 + k * 0.2)) return;
+  const t = fogAt(foot.z, cam);
   const wide = tall * 0.36 * k;
   const dark = mix("#0E2419", FOG, t * 0.9);
   const snow = mix("#DDE7F3", FOG, t * 0.85);
@@ -947,12 +955,18 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Dow
   ctx.beginPath();
   // Only round the world (its own canvas covers the rest), overlapping it by SEAM units: the world's canvas is resampled
   // to the screen, so its edge pixels are part see-through and must have the same view under them, not a stale frame.
-  if (view.top < 0) ctx.rect(view.left, view.top, view.right - view.left, SEAM - view.top);
-  if (view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
-  if (view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
+  const below = onlyBelowShows(view, W);
+  if (!below && view.top < 0) ctx.rect(view.left, view.top, view.right - view.left, SEAM - view.top);
+  if (!below && view.left < SEAM) ctx.rect(view.left, view.top, SEAM - view.left, view.bottom - view.top);
+  if (!below && view.right > W - SEAM) ctx.rect(W - SEAM, view.top, view.right - W + SEAM, view.bottom - view.top);
   if (view.bottom > H - SEAM) ctx.rect(view.left, H - SEAM, view.right - view.left, view.bottom - H + SEAM);
   ctx.clip();
-  drawView(ctx, s, { x0: view.left, y0: view.top, x1: view.right, y1: view.bottom });
+  stripTop = below ? H - SEAM : -Infinity;
+  try {
+    drawView(ctx, s, { x0: view.left, y0: below ? H - SEAM : view.top, x1: view.right, y1: view.bottom, sky: view.top });
+  } finally {
+    stripTop = -Infinity;
+  }
   ctx.restore();
 }
 
@@ -963,6 +977,7 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, s: Dow
  */
 export const downhillAmbient: ArenaAmbient = {
   region: "all",
+  kept: () => (beyondState ? beyondState.ended === 0 : beyondCopy !== null),
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view, clipTop: Math.max(view.top, view.boxTop ?? 0) };
     lastBeyond = null;
@@ -1022,8 +1037,14 @@ export function repaintBeyondFrom(src: HTMLCanvasElement): void {
   }
   const cc = beyondCopy.getContext("2d");
   if (!cc) return;
-  cc.clearRect(0, 0, cw, ch);
-  cc.drawImage(src, 0, 0, cw, ch);
+  if (onlyBelowShows(b.view, W)) {
+    // Only the world's last rows are shown, stretched down: only the frame's foot is copied, and nothing goes under it.
+    const foot = Math.min(ch, 16);
+    cc.drawImage(src, 0, src.height - (foot * src.height) / ch, src.width, (foot * src.height) / ch, 0, ch - foot, cw, foot);
+  } else {
+    cc.clearRect(0, 0, cw, ch);
+    cc.drawImage(src, 0, 0, cw, ch);
+  }
   const ctx = b.ctx;
   ctx.save();
   ctx.setTransform(b.m);
@@ -1040,7 +1061,7 @@ let beyondCopy: HTMLCanvasElement | null = null;
 function paintBeyondFrom(ctx: CanvasRenderingContext2D, v: ArenaSceneView, src: HTMLCanvasElement): void {
   const kx = src.width / W;
   const ky = src.height / H;
-  downhillScene(ctx, v);
+  if (!onlyBelowShows(v, W) || v.bottom > 2 * H) downhillScene(ctx, v);
   const band = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) => {
     if (sw > 0 && sh > 0 && dw > 0 && dh > 0) ctx.drawImage(src, sx * kx, sy * ky, sw * kx, sh * ky, dx, dy, dw, dh);
   };

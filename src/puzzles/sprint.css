@@ -23,7 +23,8 @@
 .sprint-mark-text {
   fill: var(--jz-text-2);
   font: var(--jz-type-caption);
-  font-size: 10px;
+  /* Drawn a little smaller than this at 375 px: never under 10 on the screen. */
+  font-size: 11.5px;
 }
 .sprint-finish {
   fill: var(--jz-text);

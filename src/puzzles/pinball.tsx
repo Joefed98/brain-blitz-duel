@@ -8,6 +8,7 @@ import { pinballBoxLine } from "@/components/roundEnd/retro/lines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -146,6 +147,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frame = arenaFrame(loop);
       const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as PinState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!game.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -357,7 +365,13 @@ export const pinballPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.plunge ? pinballOutcome(s) : null),
     finishMs: PINBALL_FINISH_MS,
     Box: PinballBox,
-    boxParts: ["General table", "Letters", "Called ramps", "Jackpots"],
+    // The eight stored parts in the signed picture's four pairs, so the bumpers add up to the stored score.
+    boxParts: [
+      { name: "Table + skill", of: ["General table", "Skill shots"] },
+      { name: "Letters + drops", of: ["Letters", "Drop targets"] },
+      { name: "Ramps + combos", of: ["Called ramps", "Combinations"] },
+      { name: "Multi + jackpots", of: ["Multiball", "Jackpots"] },
+    ],
     marquee: true,
     line: pinballBoxLine,
   }),

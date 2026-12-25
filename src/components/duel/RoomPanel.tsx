@@ -1,5 +1,7 @@
 import { FitText } from "@/components/app/FitText";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+
+import { DeskRoom } from "@/components/deskFrame/lazy";
 
 import { useArenaMount } from "@/lib/gameFrame/arena";
 import { RoomPlayerName } from "@/components/duel/RoomPlayer";
@@ -26,6 +28,10 @@ export interface RoomPanelRow {
   name: string;
   total: number;
   position: number;
+  /** Places gained (more than 0) or lost (less) in the last round everyone has seen; 0 for none. */
+  move: number;
+  /** Left the room. */
+  left: boolean;
 }
 
 export function RoomPanel({
@@ -76,6 +82,47 @@ export function RoomPanel({
         : `Round ${round} of ${totalRounds}`;
   const playerOf = new Map(players.map((p) => [p.player_slot, p]));
   const arena = useArenaMount();
+  const bar = (
+    <div data-room-progress className="dk-rp-progress" role="img" aria-label={`${done} of ${totalRounds} rounds played`}>
+      {Array.from({ length: totalRounds }, (_, i) => {
+        const type = roundOrder[i];
+        const cat =
+          type && isLiveType(type)
+            ? puzzleDef(type).category === "arcade"
+              ? (arcadeGroupOf(type) ?? "arcade")
+              : puzzleDef(type).category
+            : undefined;
+        const state = i < done ? "done" : i === round - 1 && status === "in_progress" ? "now" : "next";
+        return <span key={i} data-cat={cat} data-round-state={state} className="dk-rp-seg" />;
+      })}
+    </div>
+  );
+  // The framed game screen (24 Dec 2026; components/deskFrame/): the live round's right side board, in place of this panel.
+  if (arena.desk) {
+    const type = roundOrder[round - 1];
+    return (
+      <Suspense fallback={null}>
+        <DeskRoom
+          desk={arena.desk}
+          roomCode={roomCode}
+          round={round}
+          rounds={bar}
+          rows={rows}
+          mySlot={mySlot}
+          finished={finished}
+          looks={looks}
+          arcade={Boolean(type && isLiveType(type) && (puzzleDef(type).arcadeRun || puzzleDef(type).category === "arcade"))}
+          chat={
+            chatAvailable ? (
+              <button type="button" className="press" aria-label={chat.unread ? `Chat, ${chat.unread} new` : "Chat"} title="Chat" onClick={() => chat.setSheetOpen(true)}>
+                <Icon name="chat" size={20} tone={chat.unread ? "cyan" : "text"} />
+              </button>
+            ) : null
+          }
+        />
+      </Suspense>
+    );
+  }
   return (
     <aside aria-label="Room" data-room-panel-body data-skin="room" className="dk-room-panel">
       <div className="dk-rp-head">
@@ -94,27 +141,7 @@ export function RoomPanel({
             <FitText className="dk-rp-meta">{puzzleName(roundOrder[round - 1]!)}</FitText>
           ) : null}
         </div>
-        {status === "waiting" ? null : (
-          <div
-            data-room-progress
-            className="dk-rp-progress"
-            role="img"
-            aria-label={`${done} of ${totalRounds} rounds played`}
-          >
-            {Array.from({ length: totalRounds }, (_, i) => {
-              const type = roundOrder[i];
-              const cat =
-                type && isLiveType(type)
-                  ? puzzleDef(type).category === "arcade"
-                    ? (arcadeGroupOf(type) ?? "arcade")
-                    : puzzleDef(type).category
-                  : undefined;
-              const state =
-                i < done ? "done" : i === round - 1 && status === "in_progress" ? "now" : "next";
-              return <span key={i} data-cat={cat} data-round-state={state} className="dk-rp-seg" />;
-            })}
-          </div>
-        )}
+        {status === "waiting" ? null : bar}
       </section>
 
       <section aria-label="Standings" data-room-standings className="dk-rp-section dk-rp-grow">

@@ -7,11 +7,11 @@ import { firstOwnResultMs } from "@/lib/pass/passApi";
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { AnswerReveal } from "@/components/duel/AnswerReveal";
+import { AnswerReveal, PlayOfTheGame, Podium, RoundHighlight, useWarmRoomReveal } from "@/components/duel/roomReveal";
 import { ConfirmDialog } from "@/components/duel/ConfirmDialog";
 import type { ContinueState } from "@/components/duel/ContinueFooter";
 import { Dots, WaitingLine } from "@/components/duel/Dots";
-import { DropoutBanner, LeaveGameButton } from "@/components/duel/DropoutBanner";
+import { DropoutBanner, LeaveGameButton, everyoneBack } from "@/components/duel/DropoutBanner";
 import { JoinFromLink } from "@/components/duel/JoinFromLink";
 import { CategoryPill } from "@/components/app/CategoryPill";
 import { FinalResult } from "@/components/duel/FinalResult";
@@ -46,12 +46,17 @@ import {
 } from "@/lib/duel/startPresentation";
 import { WinnerReveal } from "@/components/duel/WinnerReveal";
 import { RatedRoomHandOff } from "@/components/rated/RatedRoomHandOff";
+import { TournamentRoomHandOff } from "@/components/tournaments/TournamentRoomHandOff";
+import { useTournamentRoom } from "@/lib/tournaments/tournamentRoom";
+import { ratedSceneRows as sceneRowsByGames } from "@/lib/rated/roomGames";
 import { betweenFor, RatedBetween } from "@/components/rated/RatedBetween";
 import { isBetweenPhase } from "@/lib/rated/between";
 import { graceLine, graceSecondsLeft, latestSeenMs, RATED_AWAY_MS } from "@/lib/rated/rules";
 import { RatedRoomScore } from "@/components/rated/RatedFrameScore";
 import { RatedRoomMatchHeader } from "@/components/rated/RatedMatchHeader";
 import { useRatedRoom, useRatedRoomFormat } from "@/lib/rated/ratedRoom";
+import { gamesWonInRoom, ratedSceneRows } from "@/lib/rated/roomGames";
+import { rivalRows, rivalSeat as recordedSeat, useRecordedRival, useRivalCards } from "@/lib/rated/recordedRival";
 import { animateFx } from "@/lib/fx/motion";
 import { RoundPips } from "@/components/duel/RoundPips";
 import { FinalRoundTag } from "@/components/moments/FinalRoundTag";
@@ -59,8 +64,6 @@ import { isFinalRound, setFinalRoundActive } from "@/components/moments/lastRoun
 import { setFinalRound } from "@/lib/feel/finalRound";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { RoundResult } from "@/components/duel/RoundResult";
-import { RoundHighlight } from "@/components/replay/RoundHighlight";
-import { PlayOfTheGame } from "@/components/replay/PlayOfTheGame";
 import { RoundResultsTable } from "@/components/duel/RoundResultsTable";
 import { ScoresAreIn } from "@/components/duel/ScoresAreIn";
 import { RoomChat, RoundChatDot } from "@/components/duel/RoomChat";
@@ -82,7 +85,6 @@ import { FrameScore } from "@/components/duel/GameFrame";
 import { ordinal } from "@/lib/duel/ordinal";
 import { isCompactRoom, Standings } from "@/components/duel/Standings";
 import { DuelOverall } from "@/components/duel/DuelOverall";
-import { Podium } from "@/components/duel/Podium";
 import { RoomShareButton } from "@/components/share/ShareResultButton";
 import { TimerBar } from "@/components/duel/TimerBar";
 import { arcadeMsRemaining, arcadeEndedEarly, arcadeTimeLeft } from "@/lib/arcade/clock";
@@ -139,6 +141,7 @@ import { elapsedMs, formatElapsed, roundVerdict, scoreOnlyVerdict } from "@/lib/
 import {
   absentRivals,
   everyoneElseAway,
+  standingsSeats,
   finishNowInSeconds,
   allContinued,
   allIntroReady,
@@ -158,6 +161,7 @@ import {
   resultFor,
   roundBreakdown,
   duelPlacings,
+  duelRoundPlaces,
   standings,
   totalScore,
   totalScoreThrough,
@@ -202,7 +206,7 @@ import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { liveScoreMax } from "@/lib/live/packet";
 import type { RaceFeedInput } from "@/lib/live/raceFeed";
 import { useRaceFeed } from "@/lib/live/useRaceFeed";
-import { courseGhostOf, liveGhostGame } from "@/lib/live/courseGhosts";
+import { ghostRulesOf as courseGhostOf, liveGhostGame } from "@/lib/live/ghostRules";
 import { courseProgressGame } from "@/lib/live/courseProgress";
 import { useGhostLayer } from "@/lib/live/useGhostLayer";
 import { useFollowStream } from "@/lib/live/follow/useFollowStream";
@@ -222,7 +226,8 @@ import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { roomUpdateGate, useUpdateGate } from "@/lib/appUpdate";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { SkeletonPage } from "@/design/components";
+import { Button, Icon, SkeletonPage } from "@/design/components";
+import { Captain } from "@/design/art/Captain";
 import { PodiumCelebrations, type CelebrationEntry } from "@/components/duel/PodiumCelebrations";
 import { useCosmetics } from "@/lib/cosmetics/cosmeticsStore";
 import { useRoomCards } from "@/lib/identity/useRoomCards";
@@ -234,6 +239,7 @@ import { NO_COSMETICS } from "@/lib/cosmetics/types";
 import { VetoReveal, VetoScreen } from "@/components/duel/formats/VetoScreens";
 import { MysteryReveal, UnderdogPick, UnderdogReveal } from "@/components/duel/formats/ExtraScreens";
 import { DraftReveal, DraftScreen } from "@/components/duel/formats/DraftScreens";
+import { stepInMs } from "@/lib/duel/roomHandover";
 import { DRAFT_REVEAL_MS, draftFillDue, draftStateOf, draftTurn } from "@/lib/duel/roomFormats/draft";
 import { KnockoutStandings, KnockoutWatcher } from "@/components/duel/formats/KnockoutScreens";
 import { isKnockedOut, knockoutDropsFor, knockoutOutMap, knockoutStateOf, knockoutTitleLine, stillInPlayers } from "@/lib/duel/roomFormats/knockout";
@@ -252,6 +258,13 @@ const GO_CATCH_UP_AFTER_MS = 1_000;
 const GO_CATCH_UP_MS = 2_000;
 /** How long the room's own news of a step this phone asked for is given before the room is read. */
 const GO_NEWS_MS = 300;
+/**
+ * A phone that asked for a step and got its answer, and still shows the old screen this long after, reads the room: the
+ * step was taken and its event lost (speed pass, Dec 2026; before, that dead screen lasted CATCH_UP_AFTER_MS).
+ */
+const STEP_SHOWN_MS = 700;
+/** Waits before a reveal that failed to load is asked for again. */
+const REVEAL_RETRY_MS = [600, 1_200, 2_400] as const;
 
 export const Route = createFileRoute("/duel/$code")({
   ssr: false,
@@ -317,7 +330,7 @@ function HomeButton({ label = "Back to home" }: { label?: string }) {
 }
 
 /** Lobby controls: Copy and Share both hand over the room link plus the code. */
-function LobbyActions({ roomCode, compact }: { roomCode: string; compact: boolean }) {
+function useInvite(roomCode: string) {
   const [copied, setCopied] = useState(false);
   const { link, text } = roomInvite(roomCode, APP_URL);
 
@@ -343,7 +356,37 @@ function LobbyActions({ roomCode, compact }: { roomCode: string; compact: boolea
       /* dismissed */
     }
   };
+  return { copied, copy, share };
+}
 
+/**
+ * The invite moment (the platform Final, 24 Dec 2026): a room just made, its host alone. The code large on the galaxy,
+ * the Captain, and the one gold action, Share invite (nothing can start yet), with Copy link beside it.
+ */
+function InviteCard({ roomCode }: { roomCode: string }) {
+  const { copied, copy, share } = useInvite(roomCode);
+  return (
+    <section aria-label="Invite friends" className="rs-invite" data-lobby-invite data-skin-off="">
+      <Captain pose="win" size={118} className="rs-invite-captain" />
+      <p className="rs-invite-kicker">Room code</p>
+      <p className="rs-code rs-invite-code animate-pop-in">{roomCode}</p>
+      <p className="rs-invite-line" role="status">
+        {copied ? "Link copied" : "Share the link or code"}
+      </p>
+      <div className="rs-invite-actions">
+        <Button variant="gold" onClick={() => void share()} data-invite-share>
+          Share invite <Icon name="share" size={20} />
+        </Button>
+        <button type="button" className="rs-invite-copy press" aria-label="Copy link" onClick={() => void copy()} data-invite-copy>
+          <Icon name={copied ? "check" : "link"} size={22} />
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function LobbyActions({ roomCode, compact }: { roomCode: string; compact: boolean }) {
+  const { copied, copy, share } = useInvite(roomCode);
   return <LobbyShareButtons copied={copied} onCopy={() => void copy()} onShare={() => void share()} compact={compact} />;
 }
 
@@ -359,6 +402,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   lost.current = duel && me && duel.status !== "finished" ? { inRound: duel.status === "in_progress", refresh: state.refresh } : null;
   // A rated match (wave 3, W3b's room; W3c's screens): null for every ordinary room, which is then exactly as before.
   const ratedMatchId = useRatedRoom(roomCode, duel?.id ?? null);
+  // The tournament this room is a duel or match of (null for every ordinary room, which is then exactly as before).
+  const tournamentEvent = useTournamentRoom(roomCode);
   // Its W3b format: a 4- or 8-player match draws the format slot's Between screen between games.
   const ratedFormat = useRatedRoomFormat(roomCode, ratedMatchId);
   // A new version reloads only between rounds and lands back here (lib/appUpdate).
@@ -391,6 +436,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   /** The live round's draft, by its round (stateKey), kept on the device so a reload mid-round keeps it. */
   const drafts = useRef(createDraftKeeper()).current;
   const lastAdvance = useRef(0);
+  const shownPhase = useRef("");
   const dueSince = useRef(0);
   const lastCatchUp = useRef(0);
   const [revealed, setRevealed] = useState<{
@@ -423,6 +469,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // The round order is fixed at room start: if Letterfall is in it, fetch its word list
   // now (or load it from the device cache) so no player waits for it at play time.
   const roundOrderKey = Array.isArray(duel?.round_order) ? duel.round_order.join(",") : "";
+  useWarmRoomReveal();
   useEffect(() => {
     if (roundOrderKey.split(",").includes("wordfall")) void preloadGameData("wordfall");
   }, [roundOrderKey]);
@@ -528,24 +575,34 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const runMs = phase === "puzzle" ? puzzleRunMs(puzzle) : null;
 
   const mySlot = me?.player_slot ?? 0;
-  const opponentSlot = opponent?.player_slot ?? (mySlot === 1 ? 2 : 1);
+  // The other player in a two-player room, even after they left.
+  const tableSeats = standingsSeats(players, mySlot);
+  const rivalSeat = opponent ?? (tableSeats.length === 2 ? (tableSeats.find((p) => p.player_slot !== mySlot) ?? null) : null);
+  const opponentSlot = rivalSeat?.player_slot ?? (mySlot === 1 ? 2 : 1);
   // The friendly best of 3 (stage 8 PR 10, series.ts): stored on the room; one being played names its game.
   const storedSeries = readSeries(duel?.series);
   const seriesPlaying = storedSeries && storedSeries.state === "active" ? storedSeries : null;
+  // A rated match against a recorded run (rated audit F5): the run is the second player on the screens between games.
+  const { rival: recordedRun, waiting: recordedWaiting } = useRecordedRival(ratedMatchId, roomPlayers.length === 1, round, duel?.round_count ?? TOTAL_ROUNDS, duel?.status === "in_progress" ? phase : null);
+  const shownResults = recordedRun && duel ? [...results, ...rivalRows(recordedRun, duel.id, opponentSlot)] : results;
+  const shownPlayers = recordedRun && duel ? [...roomPlayers, recordedSeat(recordedRun, duel.id, opponentSlot)] : roomPlayers;
+  const opponentName = rivalSeat?.display_name ?? recordedRun?.name ?? "Opponent";
   const myResult = resultFor(results, mySlot, round);
-  const opponentResult = resultFor(results, opponentSlot, round);
+  const opponentResult = resultFor(shownResults, opponentSlot, round);
 
   // Scores stay hidden until a round is fully over.
   const scoredThrough = phase === "result" || phase === "standings" ? round : round - 1;
   const myTotal = totalScoreThrough(results, mySlot, scoredThrough);
-  const opponentTotal = totalScoreThrough(results, opponentSlot, scoredThrough);
+  const opponentTotal = totalScoreThrough(shownResults, opponentSlot, scoredThrough);
 
   // One pip per finished round: who took it.
   const outcomes = Array.from({ length: scoredThrough }, (_, i) => {
     const mine = resultFor(results, mySlot, i + 1)?.score ?? 0;
-    const theirs = resultFor(results, opponentSlot, i + 1)?.score ?? 0;
+    const theirs = resultFor(shownResults, opponentSlot, i + 1)?.score ?? 0;
     return mine > theirs ? ("win" as const) : mine < theirs ? ("loss" as const) : ("draw" as const);
   });
+  // A rated 1v1's games won, by the match's own rule (a race's order, the earlier 200): what its header counts.
+  const ratedWon = gamesWonInRoom(shownResults, mySlot, opponentSlot, scoredThrough);
 
   // A knockout room (stage 9 PR 4): players knocked out watch; the room never waits for them.
   const knockout = knockoutStateOf(duel?.format_state);
@@ -582,6 +639,9 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const roundDetails = new Map(
     (currentReveal ? currentReveal.players : []).map((detail) => [detail.playerSlot, detail]),
   );
+  // Answered, its line still on its way: no line yet, never "No answer".
+  if (phase === "result" || phase === "standings")
+    for (const r of results) if (r.round_number === round && !roundDetails.has(r.player_slot)) roundDetails.set(r.player_slot, { playerSlot: r.player_slot, summary: "", detail: [] });
   // Tie-break clocks for rooms stamped tieRev; null keeps older rooms' ranking.
   const tieRounds = roomTieRounds(duel?.puzzles_public);
   // The room's scoring (scoringMode.ts): Placings ranks by points by place; a room before the migration is Total,
@@ -596,7 +656,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   );
   // Stage 8 PR 3: the winner reveal's length, from the stored results exactly as the server works it out.
   const winnerMs = useMemo(
-    () => (duel ? winnerRevealMsFor(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode) : WINNER_REVEAL_MS),
+    () => (duel ? winnerRevealMsFor(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode, roomTieRounds(duel.puzzles_public)) : WINNER_REVEAL_MS),
     [duel?.round_count, roomPlayers, results, scoringMode], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Everyone's colour and icon, the same on every phone (every row, left players included).
@@ -605,7 +665,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const roomCosmetics = useCosmetics(players.map((p) => seatKey(p)));
   // One identity everywhere (13 Nov 2026): every seat's card in one batched read, again only when someone joins.
   const roomCards = useRoomCards(duel?.id, players.map((p) => p.id));
-  usePublishRoomCards(roomCards, players);
+  const shownCards = useRivalCards(roomCards, recordedRun, duel?.id);
+  usePublishRoomCards(shownCards, recordedRun ? shownPlayers : players);
   const showPlayer = useRoomShowPlayer();
   const celebrationEntries = (rows: readonly Standing[]): CelebrationEntry[] =>
     rows
@@ -716,7 +777,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followLooksKey]);
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle", stateKey);
-  const table = standings(roomPlayers, results, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
+  const table = standings(recordedRun ? shownPlayers : tableSeats, shownResults, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
+    if (recordedRun && row.slot === opponentSlot) return { ...row, summary: "Recorded run" };
     const line = phase === "result" && puzzle ? nearMiss(puzzle.type, resultFor(results, row.slot, round)?.extra) : null;
     return line ? { ...row, summary: `${row.summary}, ${line}` } : row;
   });
@@ -731,15 +793,20 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     : null;
   /**
    * Who drives the timed hand-overs: the host, or, once the host has been away AWAY_MS (10 s), the player in the
-   * lowest seat still here (the rooms audit's F1, roomLeadKey). Everyone else steps in 2.5 s after a step is due.
+   * lowest seat still here (the rooms audit's F1, roomLeadKey). Everyone else steps in 1.2 to 2.1 s after a step is due (stepInMs).
    */
   const leads = !!myKey && roomLeadKey(duel, players, now) === myKey;
+  // The dropout's one sound (audit finding 14): once anyone is here again, or the game ends, the next dropout is a new one.
+  const alone = duel?.status === "in_progress" && everyoneElseAway(players, myKey, now, ratedMatchId ? RATED_AWAY_MS : DISCONNECT_MS);
+  useEffect(() => {
+    if (!alone) everyoneBack();
+  }, [alone]);
   // The round's own clock (an arcade run's length): the time column shows it in full at the buzzer.
   const roundClock = roundClockMs(puzzle);
   const roundTimes = new Map(
-    roomPlayers.map((player) => [
+    shownPlayers.map((player) => [
       player.player_slot,
-      elapsedMs(resultFor(results, player.player_slot, round), timeLimitMs, roundClock, puzzle?.type),
+      elapsedMs(resultFor(shownResults, player.player_slot, round), timeLimitMs, roundClock, puzzle?.type),
     ]),
   );
 
@@ -848,9 +915,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** The step on this phone's screen now (what a late answer to an older one is compared with). */
-  const phaseShown = useRef("");
-  phaseShown.current = `${round}:${phase}`;
+  shownPhase.current = `${tournamentKey}:${round}:${phase}`;
   /**
    * Every timed screen change goes through the server, which is the single
    * place phase, round and status move — and is idempotent, so both phones
@@ -919,20 +984,23 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
       phase !== "round_title" &&
       phase !== "winner_reveal" &&
       !leads &&
-      now - dueSince.current < 2_500
+      now - dueSince.current < stepInMs(me.player_slot)
     )
       return;
     if (Date.now() - lastAdvance.current < 1_500) return;
     lastAdvance.current = Date.now();
-    const asked = `${round}:${phase}`;
+    const asked = `${tournamentKey}:${round}:${phase}`;
     void advancePhase(duel.id).then(
-      () => {
-        if (!atGo) return;
-        // The server has moved on. If the news of it isn't here a moment later, read the room once.
-        window.setTimeout(() => {
-          if (phaseShown.current === asked) void state.refresh().catch(() => {});
-        }, GO_NEWS_MS);
-      },
+      () =>
+        // The server has moved on. If the news of it isn't here a moment later, read the room once; soonest at GO.
+        window.setTimeout(
+          () => {
+            if (shownPhase.current !== asked || (!atGo && Date.now() - lastCatchUp.current < 1_500)) return;
+            if (!atGo) lastCatchUp.current = Date.now();
+            void state.refresh().catch(() => {});
+          },
+          atGo ? GO_NEWS_MS : STEP_SHOWN_MS,
+        ),
       () => undefined,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -966,11 +1034,23 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     )
       return;
     let cancelled = false;
-    void fetchRevealPuzzle(duel.id, round).then((found) => {
-      if (found && !cancelled) setRevealed({ round, tournamentKey, data: found });
-    });
+    let timer = 0;
+    // One dropped request used to leave the reveal waiting for its whole phase: asked again, a few times.
+    const ask = (tries: number) => {
+      const again = () => {
+        const wait = REVEAL_RETRY_MS[tries];
+        if (!cancelled && wait !== undefined) timer = window.setTimeout(() => ask(tries + 1), wait);
+      };
+      void fetchRevealPuzzle(duel.id, round).then((found) => {
+        if (cancelled) return;
+        if (found) setRevealed({ round, tournamentKey, data: found });
+        else again();
+      }, again);
+    };
+    ask(0);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [tournamentKey, phase, round, revealed?.round, revealed?.tournamentKey, revealed?.data.partial, revealed?.data.awaitingAnswer, !!myResult]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1239,6 +1319,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // A rated match W3b aborted (someone left before the first game's intro) closes its room: the rated screen says so
   // and starts the search again, never "Room disbanded".
   if (duel.disbanded_at && ratedMatchId) return <RatedRoomHandOff matchId={ratedMatchId} />;
+  if (duel.disbanded_at && tournamentEvent) return <TournamentRoomHandOff eventId={tournamentEvent} />;
 
   if (duel.disbanded_at) {
     return (
@@ -1333,13 +1414,17 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const winnerScreen = (startedAt: number) => {
     // Rooms dealt with the placing rule name the podium's own order (its tie-break clocks and knockout stages).
     const sceneData = winnerScene(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, scoringMode, roomUsesPlaceRev(duel.puzzles_public) ? { tie: tieRounds, knockout: knockoutMap } : {});
-    const finalRows = standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap);
+    // A tournament's duel is won on games, not points.
+    const finalRows = tournamentEvent
+      ? sceneRowsByGames(sceneData.rows, results, duel.round_count ?? TOTAL_ROUNDS)
+      : standings(roomPlayers, results, duel.round_count ?? TOTAL_ROUNDS, undefined, tieRounds, scoringMode, knockoutMap);
     return (
       <WinnerReveal
         startedAt={startedAt}
         scene={{
           // The finish's own rows (the same standings call), so the reveal and the final table name the same winner.
-          rows: finalRows.length === sceneData.rows.length ? finalRows : sceneData.rows,
+          // A rated 1v1 is won on games, not points (rated audit F4): its rows go by the games won.
+          rows: ratedMatchId && !isMulti ? ratedSceneRows(sceneData.rows, results, duel.round_count ?? TOTAL_ROUNDS) : finalRows.length === sceneData.rows.length ? finalRows : sceneData.rows,
           round: duel.round_count ?? TOTAL_ROUNDS,
           colourOf: (row) => {
             const look = looks.get(row.slot);
@@ -1386,7 +1471,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             ? (() => {
                 // A two-player room's rival may already have left: both still count, as the rounds were placed.
                 const seats = absent.length === 1 && !roomPlayers.includes(absent[0]!) ? [...roomPlayers, absent[0]!] : roomPlayers;
-                const of = (slot: number) => placingFor(results, seats, slot, scoredThrough);
+                const of = (slot: number) => placingFor(results, seats, slot, scoredThrough, tieRounds);
                 return { mine: of(mySlot), absent: absent.length === 1 ? of(absent[0]!.player_slot) : null };
               })()
             : undefined
@@ -1430,10 +1515,18 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // The final round's results screen (stage 3 PR 10): other players' last-round results are held on the server until the
   // winner reveal, so the panel's standings stay those after the round before (mine alone would count otherwise).
   const finalHeld = duel.status === "in_progress" && phase === "result" && round >= (duel.round_count ?? TOTAL_ROUNDS);
+  // Once the match is over every round counts, the last one too (24 Dec 2026): `table` stops at the round before on every phase but
+  // the results and standings screens, so the panel beside the podium showed totals without the final round.
+  const allRounds = duel.status === "finished";
   const panelRows =
     duel.status === "waiting"
-      ? roomPlayers.map((p, i) => ({ slot: p.player_slot, name: p.display_name, total: 0, position: i + 1 }))
-      : (finalHeld ? standings(roomPlayers, results, round - 1, roundDetails, tieRounds, scoringMode) : table).map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position }));
+      ? roomPlayers.map((p, i) => ({ slot: p.player_slot, name: p.display_name, total: 0, position: i + 1, move: 0, left: p.status === "left" }))
+      : (finalHeld
+          ? standings(shownPlayers, shownResults, round - 1, roundDetails, tieRounds, scoringMode)
+          : allRounds
+            ? standings(shownPlayers, shownResults, round, roundDetails, tieRounds, scoringMode, knockoutMap)
+            : table
+        ).map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position, move: r.previousPosition === null ? 0 : r.previousPosition - r.position, left: r.status === "inactive" }));
   const roomPanel = (
     <RoomPanel
       roomCode={duel.room_code}
@@ -1553,14 +1646,31 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
         ? [{ label: "Disband room", danger: true, onSelect: () => setConfirmDisband(true) }]
         : [{ label: "Leave room", danger: true, onSelect: () => setConfirmLeave(true) }]),
     ];
+    // The invite moment: the host is still alone, so the room is all about its code (InviteCard).
+    const inviting = isHost && roomPlayers.length === 1;
     return (
       <>
       {withPanel(
-      <PhoneShell skin="room" results>
+      <PhoneShell skin="room" results
+        slate={inviting}
+        gameHeader={inviting ? <h1 className="rs-room-title">Your room</h1> : undefined}
+        topAction={
+          inviting ? (
+            <>
+              <button type="button" className="rs-leave press" onClick={() => setConfirmDisband(true)} data-invite-leave>
+                <Icon name="close" size={18} /> Leave
+              </button>
+              <RoomMenu items={lobbyMenu} />
+            </>
+          ) : undefined
+        }
+      >
         <RoomChatSlot.Provider value={chatButton}>
-        <div className="rl-page">
+        <div className={inviting ? "flex flex-1 flex-col gap-5 pt-1 text-left" : "rl-page"}>
           {/* The seat ring round the room code (24 Dec 2026); a big room has its code and Share in the header instead. */}
-          {isCompactRoom(roomPlayers.length) ? (
+          {inviting ? (
+            <InviteCard roomCode={duel.room_code} />
+          ) : isCompactRoom(roomPlayers.length) ? (
             <LobbyHead code={duel.room_code} share={<LobbyActions roomCode={duel.room_code} compact />} menu={<RoomMenu items={lobbyMenu} />} />
           ) : (
             <>
@@ -1571,6 +1681,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
           )}
 
           <RoomLobby
+            inviting={inviting}
             players={roomPlayers}
             hostUserId={hostKey(duel)}
             meUserId={myKey}
@@ -1636,6 +1747,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   if (duel.status === "finished" && ratedMatchId) {
     return <RatedRoomHandOff matchId={ratedMatchId} />;
   }
+  // A tournament's duel or match hands back to its event, after the winner reveal.
+  if (duel.status === "finished" && tournamentEvent) return <TournamentRoomHandOff eventId={tournamentEvent} />;
 
   if (duel.status === "finished") {
     // A "Finish now" ending: the same recorded outcome the room's history keeps.
@@ -1669,6 +1782,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
               awards={podiumAwards(roomPlayers, results, awardRoundsFor(duel), tieRounds, scoringMode, knockoutMap)}
               mySlot={mySlot}
               results={results}
+              tieRounds={tieRounds}
               roundOrder={duel.round_order}
               isHost={canPlayAgain}
               busy={rematchBusy}
@@ -1716,7 +1830,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             myTotal={totalScore(results, mySlot)}
             opponentTotal={totalScore(results, opponentSlot)}
             breakdown={roundBreakdown(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS)}
-            placings={scoringMode === "placings" && !forfeit ? duelPlacings(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS) : null}
+            placings={scoringMode === "placings" && !forfeit ? duelPlacings(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS, tieRounds) : null}
+            lastPlaces={scoringMode === "placings" && !forfeit ? duelRoundPlaces(results, mySlot, opponentSlot, duel.round_count ?? TOTAL_ROUNDS, tieRounds) : null}
             roundOrder={duel.round_order}
             busy={rematchBusy}
             isHost={canPlayAgain}
@@ -1914,10 +2029,19 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
       <RatedRoomMatchHeader
         matchId={ratedMatchId}
         game={round}
-        myWins={outcomes.filter((o) => o === "win").length}
-        theirWins={outcomes.filter((o) => o === "loss").length}
+        myWins={ratedWon.a}
+        theirWins={ratedWon.b}
       />
     ) : null;
+
+  // The run's result for this game is on its way: never a screen that says the game was won against nobody.
+  if (recordedWaiting && (phase === "result" || phase === "standings")) {
+    return (
+      <PhoneShell skin="room">
+        <SkeletonPage label="Loading the result" rows={2} card />
+      </PhoneShell>
+    );
+  }
 
   if (phase === "result") {
     const autoSeconds = Math.max(
@@ -1929,6 +2053,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     // and dropout banner). A rated 4- or 8-player match keeps its Between.
     // Who finished the last round, from `submitted_round` (no score): their results are held until the winner reveal.
     const finishedSlots = new Set(players.filter((p) => p.submitted_round === round).map((p) => p.player_slot));
+    if (recordedRun) finishedSlots.add(opponentSlot);
     const scoresAreIn = round >= duel.round_count && !ratedBetween;
     if (sealUp && scoresAreIn && phaseStart !== null)
       return (
@@ -1984,7 +2109,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
           roundTitle={roundTitle}
           best={bestLine}
           myName={me.display_name}
-          opponentName={opponent?.display_name ?? "Opponent"}
+          opponentName={opponentName}
           myLook={looks.get(mySlot)}
           opponentLook={looks.get(opponentSlot)}
           mySlot={mySlot}
@@ -2110,7 +2235,10 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // Live "finished" pings (finishedPings.ts): over the frame header's name and context line; never
   // the board, the timer or the score. A puzzle's strip runs the header's width under the timer bar, one 24 px line
   // (game-fx.css; the rooms audit's F5); an arcade's sits in the header's left column, two lines.
-  const pingStrip = finishedPings.length ? (
+  // Not once the live standings are up: they tick each finisher themselves, and the strip lay over their first line (the
+  // room playthrough, 24 Dec 2026).
+  const standingsUp = !!myResult && !boardHeld && finishedWatching && !roundEnd.holding;
+  const pingStrip = finishedPings.length && !standingsUp ? (
     <FinishedPingStrip pings={finishedPings} looks={looks} lines={isArcadeScreenType(puzzle?.type) ? 2 : 1} />
   ) : null;
   // During the round, unread chat shows only as a small dot on the header's score (chatNotice.ts).
@@ -2138,7 +2266,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   ) : (
     <FrameScore
       value={myStanding?.points ?? myTotal}
-      note={<span className="text-opponent">{opponent?.display_name ?? "Opponent"} {opponentStanding?.points ?? opponentTotal}</span>}
+      note={<span className="text-opponent">{rivalSeat?.display_name ?? "Opponent"} {opponentStanding?.points ?? opponentTotal}</span>}
       extra={chatDot}
       stored={myResult ? myResult.score : null}
     />

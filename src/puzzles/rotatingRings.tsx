@@ -111,13 +111,13 @@ function IntroExample() {
         <div className="tt-example">
           <TurntableBoard train={GEAR_EXAMPLE_TRAIN} level="easy" pos={GEAR_EXAMPLE_POS} picked={1} />
         </div>
-        <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (blue) turn, the other way.</p>
+        <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (lit blue) turn, the other way.</p>
       </div>
     );
   return (
     <div className="rg-example" data-rg-example="">
       <RingsGearPlate train={GEAR_EXAMPLE_TRAIN} layout={GEAR_EXAMPLE_LAYOUT} pose={GEAR_EXAMPLE_POSE} artHidden={false} tags={[]} ids="rg-example" />
-      <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (dashed) turn, the other way.</p>
+      <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (lit blue) turn, the other way.</p>
     </div>
   );
 }

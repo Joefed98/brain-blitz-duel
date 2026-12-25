@@ -602,8 +602,10 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
                 {scene.end ? <DrumFinish end={scene.end} grid={replay.grid} g={g} lit={good} place={place} scene={{ w, h }} /> : null}
               </div>
               <div className="absolute inset-x-0" style={{ top: h - 64 }}>
-                <div className="word-moment-float top-0">
-                  <FoundWordMoment value={accepted} />
+                {/* The word just made, between the drums and Reset, never over the button; with no room there the row's own
+                    green says it. Nothing once the round is over. */}
+                <div className={h - 64 - (place.y + place.frameH) >= 34 ? "word-moment-float" : "sr-only"} style={{ top: -34 }}>
+                  <FoundWordMoment value={scene.end ? null : accepted} />
                 </div>
                 <PlayActions>
                 <WordButton

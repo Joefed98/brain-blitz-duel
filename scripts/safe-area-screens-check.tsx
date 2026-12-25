@@ -26,6 +26,7 @@ import { startSafeAreaServer } from "./safe-area-server";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
 
 import { DEVICE_INIT, IPHONE11_APP, emulateDevice, type DeviceConfig } from "./device-emulation";
+import { showPracticeSide } from "./practice-side-lib";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
@@ -202,6 +203,7 @@ const ALL_SCREENS: Screen[] = [
     overlay: true,
     go: async (page) => {
       // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): the tile opens the game's page and its Play starts the round (the intro counts down, no Ready).
+      await showPracticeSide(page, "sudoku");
       await page.getByRole("button", { name: "Box Six", exact: true }).first().click();
       await page.locator('[data-game-page-play="sudoku"]').first().click({ timeout: 30_000 });
       await page.locator("[data-game-stage]").first().waitFor({ timeout: 30_000 });
@@ -672,7 +674,7 @@ try {
         // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): a ?game= screen may be on its intro (Ready) by then.
         if (screen.mode === "practice")
           await page
-            .getByRole("button", { name: "Box Six", exact: true })
+            .locator("[data-games-catalogue][data-hydrated]")
             .or(page.getByRole("button", { name: /^Ready/ }))
             .first()
             .waitFor({ timeout: 60_000 });

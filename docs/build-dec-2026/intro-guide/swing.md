@@ -41,7 +41,7 @@ Action · 90 s clock · Easy, Normal, Hard, Expert · written for `swingRev` 21 
    - New: "Levels: Easy has a long reach, wide platforms, and no rocks, trunks, moving vines or pterodactyl. Normal has every challenge and a pterodactyl over the last quarter. Hard has more moving vines, narrower platforms and the pterodactyl from the start. Expert has a shorter reach, longer crossings and a faster pterodactyl."
 4. Controls line 3: say what the choice is.
    - Old: "Low vine or long flight: straight is faster."
-   - New: "Low ring or long flight: the low one is safe, flying past it is faster."
+   - New: "The low ring is safe; flying past is faster."
 5. Keys: missing today.
    - Old: none
    - New: "On a computer: hold Space to catch and let go to fly. Up and Down shorten and lengthen the vine."

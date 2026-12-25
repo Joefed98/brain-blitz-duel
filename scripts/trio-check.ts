@@ -436,7 +436,7 @@ for (const [level, seeds] of [[undefined, NORMAL.slice(0, 20)], ["easy", EASY.sl
   const log = trioKitLog(p, "great", 4242);
   const graded = gradeTrioAnswer(p, log);
   m = await mount(React.createElement(TrioReveal, { puzzle: p as never, myAnswer: log, myCorrect: graded.isCorrect, myReactionAvgMs: null, timeLimitMs: 90_000, myExtra: graded.extra }));
-  ok(/Goal of 10/.test(m.container.textContent ?? "") && /Wrong claims/.test(m.container.textContent ?? ""), "the reveal shows the goal and the wrong claims");
+  ok(/Goal of 10/.test(m.container.textContent ?? "") && /Wrong picks/.test(m.container.textContent ?? ""), "the reveal shows the goal and the wrong claims");
   await m.unmount();
   m = await mount(React.createElement(TrioReveal, { puzzle: p as never, myAnswer: log, myCorrect: true, myReactionAvgMs: null, timeLimitMs: 90_000 }));
   ok(/Time to each trio/.test(m.container.textContent ?? ""), "the reveal works from the answer alone (no stored figures)");

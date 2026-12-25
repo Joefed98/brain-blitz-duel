@@ -1811,6 +1811,27 @@ export interface StormRunPictureData {
 export const STORM_ARENA_H = STORM_H - STORM_TOP;
 
 /**
+ * Where a numbered hit (drawn at `k` times its plain size) goes when others stand on its spot: the nearest free place
+ * inside the arena, or its own when none is free. It ends whatever is placed (three hits by the right edge once sent it
+ * stepping between two taken spots for ever, and the reveal froze the page).
+ */
+function clearOfHits(placed: readonly [number, number][], x: number, y: number, k: number): [number, number] {
+  let best: [number, number] = [x, y];
+  let far = Infinity;
+  for (let i = -4; i <= 4; i++) {
+    for (let j = -4; j <= 4; j++) {
+      const at: [number, number] = [x + i * 40 * k, y + j * 40 * k];
+      const d = Math.hypot(i, j);
+      if (d >= far || at[0] < 20 * k || at[0] > W - 20 * k || at[1] < TOP + 20 * k || at[1] > H - 20 * k) continue;
+      if (placed.some(([px, py]) => Math.abs(px - at[0]) < 36 * k && Math.abs(py - at[1]) < 36 * k)) continue;
+      best = at;
+      far = d;
+    }
+  }
+  return best;
+}
+
+/**
  * The reveal's picture of a run (display only), drawn on the game's own plain: the spark's path coloured by the storm
  * stage it was run in, the start ringed and an outlasted run's end lit, every gold cell that appeared (taken bright,
  * missed as a dashed outline), each close call a cyan ring, each hit a numbered red burst. Drawn into `size` (CSS px)
@@ -1881,22 +1902,22 @@ export function drawStormRunPicture(ctx: CanvasRenderingContext2D, d: StormRunPi
     c.stroke();
   }
   const placed: [number, number][] = [];
+  // Larger on a small picture, so the number in it stays 10 px.
+  const hitK = Math.max(1, 10 / (17 * s));
   d.hitMarks.forEach((h, k) => {
-    let x = clamp(h.x, 20, W - 20);
-    const y = clamp(h.y, TOP + 20, H - 20);
-    while (placed.some(([px, py]) => Math.abs(px - x) < 36 && Math.abs(py - y) < 36)) x += x > W - 60 ? -40 : 40;
+    const [x, y] = clearOfHits(placed, clamp(h.x, 20 * hitK, W - 20 * hitK), clamp(h.y, TOP + 20 * hitK, H - 20 * hitK), hitK);
     placed.push([x, y]);
     c.fillStyle = RED;
     c.beginPath();
     for (let j = 0; j < 16; j++) {
-      const r = j % 2 ? 9 : 19;
+      const r = (j % 2 ? 9 : 19) * hitK;
       const a = (j / 16) * TAU;
       if (j) c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
       else c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
     }
     c.closePath();
     c.fill();
-    c.font = `900 17px ${FONT}`;
+    c.font = `900 ${17 * hitK}px ${FONT}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillStyle = WHITE;

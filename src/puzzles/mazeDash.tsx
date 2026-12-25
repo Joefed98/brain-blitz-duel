@@ -63,7 +63,7 @@ import {
   type MazeGate,
 } from "@/lib/duel/mazeGates";
 import { mazeKeyTour } from "@/lib/duel/mazeKeys";
-import { mazeFastest, mazePlay } from "@/lib/duel/attentionPlay/labyrinth";
+import { mazeFastest, mazePlay, mazeStepsLeft } from "@/lib/duel/attentionPlay/labyrinth";
 import { serverNow } from "@/lib/duel/clock";
 import { directionOf, useGameKeys } from "@/lib/desktop";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
@@ -356,11 +356,11 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Draw your way from the start to the exit as fast as you can.
+        Lead the marble to the flag as fast as you can.
       </p>
       <GardenBoard maze={INTRO_GARDEN} w={132} h={132} path={INTRO_PATH} />
       <p className="text-xs text-muted-foreground">
-        Every step counts, back steps too. Finish close to par for a bonus.
+        Every step counts, back steps too. Take few steps for a bonus.
       </p>
     </div>
   );
@@ -770,7 +770,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
       <div ref={arenaRef} data-game-arena="board" className="relative flex min-h-0 flex-1 items-center justify-center">
         {/* mazeRev 1: the same board box as before (taller-than-square by k), split into 23 rows. */}
         <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={touch} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={exitShown} overlay={keys.length ? <MazeKeysLayer keys={keys} taken={keysTaken} exit={exit} cols={cols} k={(k * cols) / rows} /> : undefined} />
-        {onPar ? <FinishStamp text={perfectMomentName("maze") ?? "On par"} sub={`${walked} steps`} /> : null}
+        {onPar ? <FinishStamp text={perfectMomentName("maze") ?? "Straight home"} sub={`${walked} steps`} /> : null}
       </div>
 
        <div data-game-controls="pad" data-maze-pad="" className="flex shrink-0 flex-col items-center justify-center">
@@ -794,7 +794,15 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const route = puzzle.solution ?? mazeRoute(puzzle.cells, puzzle.start, puzzle.exit, cols);
   const verdict = verifyMazePath(puzzle.cells, puzzle.start, puzzle.exit, route, mine, cols);
   const allKeys = !keys.length || mazeKeysTaken(walk ?? mine, keys).length === keys.length;
-  if (verdict.solved && allKeys) return { text: "Reached the exit" };
+  if (verdict.solved && allKeys) return { text: "Reached the flag" };
+  if (mazePlay(puzzle)) {
+    // The server's own measure (what is left to walk, keys and gates included), so the line, the reveal's How far and
+    // the score agree: a walk past every key to the shut exit was "99% of the way" beside 0 for progress.
+    const played = mazeKeysWalk(puzzle.cells, puzzle.start, puzzle.exit, trail, cols, keys);
+    const whole = mazeStepsLeft(puzzle, puzzle.start, new Set());
+    const left = mazeStepsLeft(puzzle, played.at(-1) ?? puzzle.start, new Set(mazeKeysTaken(played, keys).map((i) => keys[i]!)));
+    return { text: `${Math.floor(100 * Math.max(0, (whole - left) / whole))}% of the way` };
+  }
   return { text: `${verdict.walked <= 1 ? 0 : Math.min(99, Math.round(verdict.progress * 100))}% of the way` };
 }
 

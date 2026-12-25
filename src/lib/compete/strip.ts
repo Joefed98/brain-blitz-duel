@@ -2,11 +2,11 @@
  * Compete's Tournaments section and the tier's wash (stage 10 PR 10.4, Joe 3–4 Dec 2026; docs/stage10-tab-pages/README.md,
  * the gallery's Compete band). Pure: the phone draws what these answer; nothing here asks a server.
  *
- *   - The strip: the live and coming tournaments as one sideways row of cards, live first (the soonest to end first),
+ *   - The strip: the live and coming tournaments (Compete lists the first three as rows, 24 Dec 2026), live first (the soonest to end first),
  *     then the rest soonest first, each with its UK time; finished and called-off events are left out, and so are the
  *     Category Cup and the Championship while their switches are off. At most STRIP_MAX cards; "All n" shows the
  *     week's schedule.
- *   - The calm card: while tournaments aren't open to the player (question 22), one card naming the three, plus any
+ *   - The calm card: while tournaments aren't open to the player (question 22), one card naming those that run, plus any
  *     scheduled public game the page already lists.
  *   - The wash: the tier the page is washed in (a placed player's tier), or none (placement, or ranked play not open).
  */
@@ -76,6 +76,12 @@ export function stripItem(ev: TournamentEventView, now: number): StripItem {
   return { id: ev.id, live: false, when: day, title: ev.title, sub: allDay ? pickEntry : `${ukTime(ev.startsAt)}, ${pickEntry}`, ends: null };
 }
 
+/** A row's second line on Compete: "Mixed · Free · Ends 3:18 pm" (each part of the card's words, a capital first). */
+export function stripRowLine(item: Pick<StripItem, "sub" | "ends">): string {
+  const parts = item.sub.split(", ").map((part) => part.charAt(0).toUpperCase() + part.slice(1));
+  return [...parts, ...(item.ends ? [item.ends.replace("Ends at midnight", "Ends midnight")] : [])].join(" · ");
+}
+
 /** The strip's events: live first (soonest to end first), then the rest soonest first, at most STRIP_MAX. */
 export function stripEvents(hub: Pick<TournamentHub, "live" | "week">): TournamentEventView[] {
   const byId = new Map<string, TournamentEventView>();
@@ -96,9 +102,14 @@ export function scheduleCount(hub: Pick<TournamentHub, "week">): number {
   return hub.week.filter((ev) => stripKindShown(ev.kind)).length;
 }
 
-/** The calm card's words (question 22): the three tournaments, each with prizes; a public game shows under it. */
+/** The calm card's words (question 22): the tournaments that run, and what they give; a public game shows under it. The
+ *  Category Cup is named only while its switch is on (Joe, 25 Dec 2026). */
 export const CALM_TITLE = "Tournaments open soon";
-export const CALM_BODY = "The Arena, Score Attack and the Category Cup, each with prizes. A public game shows here when one is scheduled.";
+export function calmBody(categoryCupOn: boolean): string {
+  const events = categoryCupOn ? "The Arena, Score Attack and the Category Cup" : "The Arena and Score Attack";
+  return `${events}, with coins and trophies to win. A public game shows here when one is scheduled.`;
+}
+export const CALM_BODY = calmBody(TOURNAMENT_KINDS_ON.category_cup);
 
 /**
  * What the Tournaments section draws: the hub (with its strip) for a player tournaments are open to once it answers,

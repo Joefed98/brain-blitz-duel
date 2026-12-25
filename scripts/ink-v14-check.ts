@@ -148,7 +148,7 @@ section("Rooms deal inkRev 14 from the proved deal; LIVE_BANDS, spec and help fo
   ok(roundMaxFor("inkbridge") === 200 && stdSpecMax(INK_V14_STD) === 200, "the parts total 200, the round maximum");
   const help = PUZZLE_INSTRUCTIONS.inkbridge;
   const how = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
-  ok(how.includes("Ink 18 · par 54") && !how.includes("Ink 84 / par 90"), "the help quotes the new readout (\"Ink 18 · par 54\")");
+  ok(/the rainbow bar at the top is the ink you have left/.test(how) && !how.includes("Ink 84 / par 90"), "the help names the ink bar the screen shows");
   ok(inkInkText(18, 54) === "18 · par 54", "the HUD's ink pill reads \"Ink\" then \"18 · par 54\" (one ·)");
   ok(roomIdentity.rev === INK_REV_BIG, "room identity is measured on the dealt stamp (inkRev 14)");
 }

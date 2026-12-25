@@ -49,6 +49,7 @@ import { roundPlacingsOf } from "../src/lib/duel/scoring";
 import { roundPlaces } from "../src/lib/duel/tieDisplay";
 import { roundResultOrder } from "../src/lib/duel/resultPresentation";
 import { COURSE_GHOSTS } from "../src/lib/live/courseGhosts";
+import { drawStormRunPicture } from "../src/lib/arcade/storm.renderer";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { STORM_DEAL_LEVELS, STORM_DEAL_SIZE } from "./storm-deal";
 import { entry as dealtEntry, entryV1, STORM_ENTRY_SEEDS } from "./arcade-standard/storm";
@@ -504,6 +505,23 @@ for (const [entry, spec] of [[entryV1, STORM_STD_SPEC], [dealtEntry, STORM_STD_S
   ok(out.gx === STORM_GHOST_OUT && out.gy === STORM_GHOST_OUT && Math.abs(STORM_GHOST_OUT) > COURSE_GHOSTS["storm"]!.snap, "rivals: a struck-down spark sends the mark that bursts it, too far to glide to");
   ok(JSON.stringify(read({ ...s, ended: 1 }, {} as never)) === JSON.stringify({ gx: s.px, gy: s.py }), "rivals: outlasting the storm is not being struck down");
   ok(read({}, {} as never) === null, "rivals: another shape is no spark");
+}
+
+/* 12. The reveal's picture ends whatever the hits: three by the right edge once looked for a free spot for ever. */
+{
+  const at: [number, number][] = [];
+  const grad = { addColorStop: () => {} };
+  const ctx = new Proxy({} as Record<string, unknown>, {
+    get: (t, k) => k in t ? t[k as string] : k === "fillText" ? (text: string, x: number, y: number) => void (/^\d+$/.test(text) && at.push([x, y])) : k === "measureText" ? () => ({ width: 10 }) : () => grad,
+    set: (t, k, v) => ((t[k as string] = v), true),
+  }) as unknown as CanvasRenderingContext2D;
+  const summary = stormRunSummary(5, "", "normal", STORM_REV_SURVIVAL);
+  for (const x of [0, 20, STORM_W / 2, STORM_W - 45, STORM_W - 20, STORM_W]) {
+    at.length = 0;
+    drawStormRunPicture(ctx, { ...summary, hitMarks: Array.from({ length: 5 }, (_, tick) => ({ tick, x, y: 400 })) }, { width: 180, height: 332 });
+    ok(at.length === 5, `picture: five hits on one spot (x ${x}) are all numbered`);
+    ok(at.every(([px]) => px >= 20 && px <= STORM_W - 20) && at.every(([px, py], i) => at.every(([qx, qy], j) => i === j || Math.abs(px - qx) >= 36 || Math.abs(py - qy) >= 36)), `picture: the five numbers (x ${x}) stand clear of each other inside the arena`);
+  }
 }
 
 if (failures.length) {

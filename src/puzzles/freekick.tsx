@@ -381,7 +381,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   );
 }
 
-const KICK_WORD: Record<number, string> = { 1: "Goal", 2: "Saved", 3: "Wall", 4: "Missed", 5: "Short", 6: "No kick" };
+const KICK_WORD: Record<number, string> = { 1: "Goal", 2: "Saved", 3: "Wall", 4: "Missed", 5: "Short", 6: "No kick", 7: "Mistimed" };
 
 /**
  * Each crossing as a dot on the picture, nudged apart (a few relaxation passes) so no number hides another. A goal's dot
@@ -488,7 +488,8 @@ function KicksOnGoal({ kicks, corner }: { kicks: readonly FreekickKickSummary[];
         return (
           <g key={i} ref={land(i)} data-reveal-mark="" style={LAND_SVG_STYLE}>
             <circle cx={x} cy={y} r={9} fill={goal ? "var(--jz-gold)" : "var(--jz-bg)"} stroke={goal ? "var(--jz-on-gold)" : "var(--jz-red)"} strokeWidth={2} />
-            <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={900} fill={goal ? "var(--jz-on-gold)" : "var(--jz-text)"}>
+            {/* 12.2 units: 10 px on a 375 px phone. */}
+            <text x={x} y={y + 4.4} textAnchor="middle" fontSize={12.2} fontWeight={900} letterSpacing={i >= 9 ? -0.6 : 0} fill={goal ? "var(--jz-on-gold)" : "var(--jz-text)"}>
               {i + 1}
             </text>
           </g>
@@ -511,7 +512,7 @@ function LayeredReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         stats={[
           { label: "Goals", value: result.goals, gold: true },
           { label: "Best run", value: result.best },
-          { label: "Skill shots", value: skill },
+          { label: (puzzle.freekickRev ?? 1) >= FREEKICK_REV_8 ? "Under the wall" : "Skill shots", value: skill },
         ]}
       />
       <div className="grid w-full grid-cols-5 gap-1.5" data-kick-strip>
@@ -532,7 +533,7 @@ function LayeredReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
               </span>
               {k && goal ? (
                 <span className="font-semibold" style={{ fontSize: 10, color: "var(--jz-text-3)" }}>
-                  {STRIKE_LABEL[k.strike]}
+                  {(puzzle.freekickRev ?? 1) >= FREEKICK_REV_8 ? (k.strike ? "Pass" : "Direct") : STRIKE_LABEL[k.strike]}
                 </span>
               ) : null}
             </div>

@@ -387,8 +387,13 @@
   font-weight: 800;
 }
 .cbx-part > b[data-fact] {
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
+}
+/* "Time" beside "120 s of 120": at the figures' own sizes the two ran together. */
+.cbx-part:has(> b[data-fact]) {
+  padding: 0 7px 0 29px;
+  font-size: 14px;
 }
 .cbx-line {
   color: #7feaf8; /* design-lint-ignore: game art (the reader's words) */

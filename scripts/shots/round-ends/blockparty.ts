@@ -8,7 +8,7 @@ import type { Recipe, Recipes } from "./recipe";
 const BOARD = '[data-game-stage] [data-bp-frame] .bp-board';
 
 /** The board's own tiling, piece by piece with the turn and flip buttons and a drag, all but the last `left`; `hold` picks one more up. */
-async function lay(page: Page, level: "easy" | "normal" | "expert", left: (n: number) => number, hold = false) {
+export async function lay(page: Page, level: "easy" | "normal" | "expert", left: (n: number) => number, hold = false) {
   const deal = await dealt<BlockPartyPuzzleData>(page, BOARD);
   const { solution } = banked(BLOCK_JOIN_BANK[level].map(readJoinBoard), deal, ["blockers", "connectors"]);
   const n = level === "easy" ? 5 : Math.round(Math.sqrt(deal.blockers.length + solution.reduce((a, p) => a + p.cells.length, 0)));

@@ -15,11 +15,11 @@
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  gap: var(--jz-space-8);
-  padding: 0 var(--jz-space-12);
-  border: 1.5px solid var(--jz-surface-2);
+  gap: 6px;
+  padding: 0;
+  border: 0;
   border-radius: var(--jz-round);
-  background: var(--jz-surface);
+  background: none;
   color: var(--jz-text);
   font-family: var(--jz-font);
   font-size: 15px;

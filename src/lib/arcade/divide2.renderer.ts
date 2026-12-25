@@ -24,6 +24,7 @@ import {
 import { divideCellRect, divideToScreen, divideLayout, type DivideLayout } from "./divide.renderer";
 import type { CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
+import { noteHud } from "./hudPlacement";
 import {
   additive, boltMark, boltPath, clamp, clamp01, drawSprite, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, needles, pulse as hump, radial, rgba, ringPath, rrect, shards, span,
   screenScale, softLight, strokeLight, TAU, trace, type Ctx, type Point, type Rgb,
@@ -582,6 +583,8 @@ function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number): void
   }
   const now = `${dividePct(s.land, L.g.field)}%`;
   const goal = `/ ${s.lv.target}%`;
+  // For the framed desktop screen's side board.
+  noteHud({ label: "Land", value: `${now} ${goal}`, desk: true });
   const big = `900 18px ${JZ_FONT}`;
   const small = `800 14px ${JZ_FONT}`;
   c.font = big;

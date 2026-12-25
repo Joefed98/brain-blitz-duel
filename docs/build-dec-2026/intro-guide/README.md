@@ -53,7 +53,7 @@ These are about single games. Joe has not answered them yet.
 - **Word Thief:** `src/lib/duel/wordDemoStamps.ts` leaves it out, so an old demo could still play.
 - **Safe Cracker:** its demo is still drawn on the old board.
 - **Ball Tracker:** `src/lib/desktopKeys.ts` still lists the old arcade game's keys.
-- **Downhill and Slipstream:** record after the final 3D Captain lands. **Crazy Golf and Cue Ball:** record again if their 3D views are turned on.
+- **3D games:** a staged demo keeps only the touches and draws today's art, so a new 3D look (the final Captain, for one) needs no new recording. Record again only when a game's stamp or controls change.
 - **Colour only:** the rules lines for True Colours, Landing Lights, Codebreaker and Topsy-Turvy are in their files. Gridlock and Chroma Lines need the same change and have it too.
 
 ## All games
@@ -171,3 +171,8 @@ These are about single games. Joe has not answered them yet.
 | Cards & Board | Summit | [tripeaks.md](tripeaks.md) | App text: 2 lines to change. Rules page: right. Demo: 4 stages, 19 s, new recording. |
 | Cards & Board | Five Hands | [fivehands.md](fivehands.md) | App text: 3 lines to change. Rules page: 2 lines. Demo: 4 stages, 18 s, new recording. |
 | Cards & Board | Rummy Rush | [rummy.md](rummy.md) | App text: 2 lines to change. Rules page: right. Demo: 5 stages, 20 s, new recording. |
+
+## Text that waits for a new look
+
+`after-looks.patch` holds the plan's lines that describe a look not merged yet (Free Kick, Racing, Slipstream, Downhill). Put a game's lines in when its look merges, then run `bun scripts/game-guide.ts`
+and `bun scripts/game-catalogue.ts`, and take those lines out of the patch.

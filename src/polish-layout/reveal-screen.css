@@ -345,12 +345,10 @@
   font-size: 14px;
   line-height: 22px;
 }
+/* A long name beside the picture shrinks to fit (FitText), never "…". */
 .retro-summary-stat dt {
   min-width: 0;
-  overflow: hidden;
   color: var(--reveal-text-2, var(--jz-text-2));
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .retro-summary-stat dd {
   margin: 0;
@@ -368,6 +366,7 @@
 .retro-summary-timeline {
   position: relative;
   height: 14px;
+  flex-shrink: 0;
   overflow: hidden;
   border-radius: 7px;
   background: color-mix(in srgb, var(--jz-text) 10%, transparent);

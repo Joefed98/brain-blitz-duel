@@ -4,7 +4,7 @@ Strategy · 90 s clock · Easy, Normal, Hard, Expert · written for `matchupRev`
 
 ## 1. How to play
 
-**Goal:** Meet the colour goals and bring down the chests.
+**Goal:** Meet the goals, bring chests down.
 
 **Intro line:** Swap two gems to line up three of a colour.
 
@@ -43,10 +43,10 @@ Strategy · 90 s clock · Easy, Normal, Hard, Expert · written for `matchupRev`
    - New: "Refills: every preview gem that falls in and makes a line, up to 30. All of it at 32 gems on Easy, 24 Normal, 12 Hard, 8 Expert."
 3. Goal: says what the goals are.
    - Old: "Match gems to meet each goal."
-   - New: "Meet the colour goals and bring down the chests."
+   - New: "Meet the goals, bring chests down."
 4. How line 3: a chest swap has to make a line too.
    - Old: "Bring chests down: clear below, or swap."
-   - New: "Bring chests down: clear the gems below, or swap one aside if that makes a line."
+   - New: "Bring chests down: clear the gems below them."
 
 **Checked against:** `src/lib/arcade/matchup.ts`, `src/puzzles/matchup.tsx`; the look branch's `matchupCut.renderer.ts`. The game deals the rules page's Stage 1 today: swapping two special gems together has no effect of its own yet.
 

@@ -25,11 +25,11 @@ export function swapwordLine(run: StoredRun): string | null {
   return run.correct && words !== null && swaps !== null ? `${of(words, "word")} in ${of(swaps, "swap")}` : null;
 }
 
-/** "15 tiles · Both crossings", and on a loss "10 tiles · 1 of 2 crossings". */
+/** "15 tiles · Both crosses", and on a loss "10 tiles · 1 of 2 crosses". */
 export function interlockLine(run: StoredRun): string | null {
   const [placed, held, all] = [stored(run, "placed"), stored(run, "crossings"), stored(run, "crossingsOf")];
   if (placed === null || held === null || !all) return null;
-  const crossings = held === all && all === 2 ? "Both crossings" : `${held} of ${of(all, "crossing")}`;
+  const crossings = held === all && all === 2 ? "Both crosses" : `${held} of ${all} ${all === 1 ? "cross" : "crosses"}`;
   return `${of(placed, "tile")} · ${crossings}`;
 }
 

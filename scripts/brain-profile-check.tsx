@@ -209,7 +209,7 @@ await section("markup", () => {
 await section("wiring", () => {
   const profile = read("src/routes/profile.tsx");
   const at = (s: string) => profile.indexOf(s);
-  check(at("<YouBadges />") > 0 && at("<YouBadges />") < at("<BrainProfile />") && at("<BrainProfile />") < at("<YouStars />"), "You: badges, the brain profile, stars by game");
+  check(at("<YouBadges />") > 0 && at("<YouBadges />") < at("<YouStars />") && /view === "profiles" \? \(\s*<>\s*<BrainProfile \/>/.test(profile), "You: badges, stars by game; the brain profile behind Your record");
   const vite = read("vite.config.ts");
   const task = read("src/lib/you/tasks/brainProfileTask.server.ts");
   const migration = read("supabase/migrations/20261205120000_brain_profile.sql");

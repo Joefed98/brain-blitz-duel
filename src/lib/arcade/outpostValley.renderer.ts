@@ -11,6 +11,7 @@
 import { artHash, reducedMotion } from "./art.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { CanvasSize } from "./engine";
+import { noteHud } from "./hudPlacement";
 import {
   OP_FLYER, OP_HEARTS, OP_MORTAR_FLIGHT, OP_RANGE, OP_U, opDealOf, opFrozen, opMap, opMapKeyAt, opOrbXY, opPathAt, type OpDeal, type OpMapKey, type OpState,
 } from "./outpost";
@@ -1335,6 +1336,9 @@ export function valleyEarly(deal: OpDeal, s: OpState): { won: number; open: numb
 function drawPills(c: Ctx, S: Scene, s: OpState, gems?: { lit: number; dim: number; flare: number }): void {
   const { v, deal } = S;
   const wide = Math.min(v.W, 430), left = (v.W - wide) / 2, y = v.hud, h = 32, N = deal.rules.waves;
+  // For the framed desktop screen's side board.
+  noteHud({ label: "Wave", value: `${s.wv} / ${N}`, desk: true });
+  noteHud({ label: "Coins", value: String(s.coins), desk: true });
   const gw = 88, gx = left + wide - 10 - gw;
   const early = gems ?? { ...{ lit: valleyEarly(deal, s).won, dim: valleyEarly(deal, s).open, flare: 0 } };
   c.save();

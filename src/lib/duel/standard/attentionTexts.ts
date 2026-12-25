@@ -23,6 +23,7 @@ import { MAZE_D3_FULL_BY_S, d3MazeDealt } from "../d3Attention";
 import { ASCEND_AGREED, ASCEND_STD, CHAIN_AGREED, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD, MAZE_STD, PAIR_STD, SCAN_STD, SPOT_STD } from "./attention";
 import { preD3SpeedPinned } from "../d3Normal";
 import { speedPreAgreedPinned } from "../speedGameplay";
+import { ASCEND_LEVELS, CHAIN_LEVELS } from "../../levels/speedLevels";
 
 const TOTAL = "{max}" as unknown as number;
 
@@ -31,8 +32,8 @@ const TOTAL = "{max}" as unknown as number;
 export const STANDARD_ATTENTION_HELP = {
   numhunt: () =>
     !speedPreAgreedPinned() ? puzzleScoreList({
-      finish: "tap all 24 numbers in order",
-      speed: { max: ASCEND_AGREED.speed, fullByS: ASCEND_AGREED.fullByS },
+      finish: "tap every number in order",
+      speed: { max: ASCEND_AGREED.speed, fullByS: ASCEND_AGREED.fullByS, note: `Easy ${ASCEND_LEVELS.easy.fullByS} s, Hard ${ASCEND_LEVELS.hard.fullByS} s, Expert ${ASCEND_LEVELS.expert.fullByS} s` },
       bonuses: [{ label: "Accuracy", how: `${ASCEND_AGREED.wrongCost} less for each wrong tap, down to 0; tapping a gold number is free`, max: ASCEND_AGREED.accuracy }],
       unfinished: "the share of the numbers reached",
       total: TOTAL,
@@ -47,8 +48,8 @@ export const STANDARD_ATTENTION_HELP = {
     }),
   chain: () =>
     !speedPreAgreedPinned() ? puzzleScoreList({
-      finish: "make all 40 links",
-      speed: { max: CHAIN_AGREED.speed, fullByS: CHAIN_V4_FULL_BY_S },
+      finish: "make every link (40 links on Normal, 24 on Easy, 48 on Hard, 56 on Expert)",
+      speed: { max: CHAIN_AGREED.speed, fullByS: CHAIN_V4_FULL_BY_S, note: `Easy ${CHAIN_LEVELS.easy.fullByS} s, Hard ${CHAIN_LEVELS.hard.fullByS} s, Expert ${CHAIN_LEVELS.expert.fullByS} s` },
       bonuses: [{ label: "Accuracy", how: `${CHAIN_AGREED.breakCost} less for each break, down to 0`, max: CHAIN_AGREED.accuracy }],
       unfinished: "the share of the links standing at the end",
       total: TOTAL,

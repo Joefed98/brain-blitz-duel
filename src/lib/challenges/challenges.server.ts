@@ -59,9 +59,11 @@ export async function checkPracticeChallenges(
   dealKey: string | null,
   level: ChallengeLevel | null = null,
   classicClock?: GradedRun["classicClock"],
+  /** The deal's first run, sent again before it was checked (practice.functions.ts): its deal may be noted already. */
+  sameRun = false,
 ): Promise<ChallengeCompletion[]> {
   const run: GradedRun = { classicClock, score: graded.score, isCorrect: graded.isCorrect, reactionAvgMs: graded.reactionAvgMs, extra: graded.extra, level };
-  const firstRun = await isFirstRun(client, userId, dealKey);
+  const firstRun = (await isFirstRun(client, userId, dealKey)) || (sameRun && dealKey !== null);
   const newly: { id: string; level: ChallengeLevel; coins: number }[] = [];
   for (const c of challengesFor(type)) {
     const evaluated = evaluateChallenge(c, run);

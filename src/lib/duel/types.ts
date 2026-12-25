@@ -672,6 +672,8 @@ export interface TournamentEntry {
   round_order: StoredPuzzleType[];
   /** Word Match prompts, stored by restart_duel_room; no longer read (Word Match was deleted on 14 Oct 2026). */
   word_match_words?: string[];
+  /** The players who shared first place, two or more: a drawn game (since 25 Dec 2026; older entries name `winner` only). */
+  drawn?: string[];
   /** The game ended through "Finish now": the winner was the last player still in it. */
   forfeit?: boolean;
   /** Who had left or dropped out when it was finished. */

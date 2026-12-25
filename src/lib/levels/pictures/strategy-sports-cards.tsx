@@ -223,7 +223,7 @@ function DownhillPicture({ level, size }: LeverPictureProps) {
     </svg>
   );
 }
-const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / 100) * 100)} % of Normal's width`);
+const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / 112) * 100)} % of Normal's width`);
 /* ------------------------------------------------------------------ Slipstream: the cover window */
 
 /** slipstreamRev 1's Normal: 66 ticks to cover an attack (slipstream.ts SLIPSTREAM_LEVELS.normal.coverTicks). */

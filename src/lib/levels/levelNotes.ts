@@ -19,12 +19,12 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
   outpost: {
     easy: "Easy: six waves of grunts and runners, one road at a time.",
     hard: "Hard: ten waves on both roads, with armour and flyers that ignore the road.",
-    expert: "Expert: twelve faster waves, shielded orbs, and a branch that misses the junction.",
+    expert: "Expert: twelve faster waves, shielded raiders, and a branch that misses the junction.",
   },
   curling: {
-    easy: "Easy: the five red stones, two in the house and three thrown, stop further from the button, and your stone’s whole path is shown.",
-    hard: "Hard: the five red stones, two in the house and three thrown, stop closer to the button.",
-    expert: "Expert: the five red stones, two in the house and three thrown, stop the closest, with no HOUSE zone on the power bar and no aim line.",
+    easy: "Easy: the five red stones, two in the house and three thrown, stop further from the centre, and your stone’s whole path is shown.",
+    hard: "Hard: the five red stones, two in the house and three thrown, stop closer to the centre.",
+    expert: "Expert: the five red stones, two in the house and three thrown, stop the closest, with no pale blue part on the power bar and no dots.",
   },
   racing: {
     easy: "Easy: a wider track, a lower par pace, the gravel keeps 80 % of your speed, and braking points are painted before each sharp corner.",

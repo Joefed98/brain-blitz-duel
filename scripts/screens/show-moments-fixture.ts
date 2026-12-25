@@ -67,11 +67,11 @@ export function showMomentsDaily(): { puzzle: HarnessDaily; arcade: HarnessDaily
     total,
     closesAt: (base.view as { closesAt: number }).closesAt,
   };
-  const status = { ...base.status, arcade: { state: "done", total, rank: 7, count: null } } as HarnessDaily["status"];
+  const status = { ...base.status, arcade: { state: "done", total, rank: 7, count: null, roomId: "daily-room" } } as HarnessDaily["status"];
   const me = { rank: 7, total, rounds: ARCADE_SCORES, finished: true, name: "Joe" };
   const boards = { ...base.boards, "arcade:today": { ...(base.boards["puzzle:today"] as DailyBoardView), me } };
   cached = {
-    puzzle: { ...puzzle, status: { ...base.status, puzzle: { state: "done", total: (puzzle.view as View).total, rank: 4, count: null } } as HarnessDaily["status"] },
+    puzzle: { ...puzzle, status: { ...base.status, puzzle: { state: "done", total: (puzzle.view as View).total, rank: 4, count: null, roomId: "daily-room" } } as HarnessDaily["status"] },
     arcade: { status, boards, view, reveals },
   };
   return cached;

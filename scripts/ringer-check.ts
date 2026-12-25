@@ -226,7 +226,7 @@ function ok(cond: boolean, label: string): void {
   ok(gameDisplayName("alleyroll") === "Ringer", "the game is shown as Ringer (id alleyroll)");
   const help = PUZZLE_INSTRUCTIONS.alleyroll!;
   const how = JSON.stringify(help.how);
-  ok(/Swipe up/.test(how) && /gold cup/i.test(how) && /pocket for 20/.test(how) && !/Slide the ball/.test(how), "help: the swipe, the gold cup and the pockets are named; no slide step");
+  ok(/Swipe up/.test(how) && /gold cup/i.test(how) && /side pockets/.test(how) && /pay 20/.test(how) && !/Slide the ball/.test(how), "help: the swipe, the gold cup and the pockets are named; no slide step");
   ok(/Ring points/.test(help.score) && !/Called cups|Hot streak|Bank shots/.test(help.score) && /200/.test(help.score), `help: rev 4's one part and 200: ${help.score}`);
   const intro = INTRO_SCORE.alleyroll ?? "";
   ok(intro.replace("{max}", "200").length <= 90 && /gold cup/.test(intro), `intro: the score line names the gold cup within 90 characters (${intro})`);

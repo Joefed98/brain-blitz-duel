@@ -19,6 +19,7 @@ import { ukTime } from "@/lib/publicSchedule";
 import { playCueSlot } from "@/lib/sound";
 import { SCORE_ATTACK_ROUNDS } from "@/config/tournamentConfig";
 import { KIND_LABEL, placeLabel, scoreAttackMaximum, UNDER_REVIEW_LINE } from "@/lib/tournaments/rules";
+import { noteTournamentRoom } from "@/lib/tournaments/tournamentRoom";
 import { countdown, entryLabel, tournamentsBackend, useTournamentEvent } from "@/lib/tournaments/tournamentsApi";
 import type { ArenaBoard, ArenaPoll, EntryOption, ScoreAttackBoard, TournamentEventView } from "@/lib/tournaments/types";
 
@@ -109,6 +110,7 @@ export function ArenaLive({ ev, now }: { ev: TournamentEventView; now: number })
       if (!poll) return;
       if (poll.state === "duel" && poll.duel.roomCode) {
         searching.current = false;
+        noteTournamentRoom(poll.duel.roomCode, ev.id);
         void navigate({ to: "/duel/$code", params: { code: poll.duel.roomCode } });
       } else if (poll.state === "closed") {
         searching.current = false;
@@ -119,7 +121,7 @@ export function ArenaLive({ ev, now }: { ev: TournamentEventView; now: number })
         setState("idle");
       }
     },
-    [navigate],
+    [navigate, ev.id],
   );
 
   useEffect(() => {
@@ -273,7 +275,7 @@ export function ScoreAttackPlay({ ev, onPlay }: { ev: TournamentEventView; onPla
         ) : done ? (
           <>
             <h3 className="tn-card-title" data-tournament-result>{`Your total: ${me!.total.toLocaleString("en-GB")} / ${maximum}`}</h3>
-            <p className="tn-meta">{me!.place ? `${ordinal(me!.place)} of ${board!.count} so far` : "Places show once the board opens."}</p>
+            <p className="tn-meta">{me!.place ? `${ordinal(me!.place)} of ${board!.count}${ev.status === "finished" ? "" : " so far"}` : "Places show once the board opens."}</p>
           </>
         ) : ev.status === "live" ? (
           <>

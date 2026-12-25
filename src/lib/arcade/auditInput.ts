@@ -4,7 +4,11 @@
  * `window.__DUELZ_AUDIT_INPUT__`, and the arcade stages apply it tick by tick exactly as a player's taps would be
  * recorded (so the run, its log and the server's replay are an ordinary run). Production builds replace
  * `import.meta.env.DEV` with false and drop the rest: the hook never exists on a phone.
+ *
+ * The staged intro demos (24 Dec 2026, demoFeed.ts) reach the stages through the same two calls, in every build: with a
+ * demo's feed on, its recorded run answers; with none (every live round) only the dev audit can.
  */
+import { demoEventAt, demoTapAt } from "./demoFeed";
 import type { ArcadeInputEvent } from "./engine";
 
 interface AuditInput {
@@ -19,8 +23,10 @@ function auditInput(): AuditInput | null {
 
 let eventsCache: { from: ArcadeInputEvent[]; byTick: Map<number, ArcadeInputEvent> } | null = null;
 
-/** The audit log's event for sim tick `t`, or null (always null outside the dev audit). */
+/** The demo's or the audit log's event for sim tick `t`, or null (always null in a live round). */
 export function auditEventAt(t: number): ArcadeInputEvent | null {
+  const demo = demoEventAt(t);
+  if (demo !== undefined) return demo;
   if (!import.meta.env.DEV) return null;
   const log = auditInput()?.events;
   if (!log) return null;
@@ -30,8 +36,10 @@ export function auditEventAt(t: number): ArcadeInputEvent | null {
 
 let tapsCache: { from: number[]; set: Set<number> } | null = null;
 
-/** Whether the audit log taps on sim tick `t` (always false outside the dev audit). */
+/** Whether the demo or the audit log taps on sim tick `t` (always false in a live round). */
 export function auditTapAt(t: number): boolean {
+  const demo = demoTapAt(t);
+  if (demo !== undefined) return demo;
   if (!import.meta.env.DEV) return false;
   const log = auditInput()?.taps;
   if (!log) return false;

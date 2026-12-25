@@ -80,10 +80,11 @@ import {
 } from "./skins/racing.skins";
 import { drawRacing6Finish, racing6Finish } from "./racing6Finish.renderer";
 import { drawRacing6Hud } from "./racing6Hud.renderer";
-import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
+import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
   racingGame,
+  racingIsOver,
   racingGameFor,
   racingGoTick,
   racingKmh,
@@ -2149,16 +2150,16 @@ function paintBeyond(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state:
 
 function paintBeyondLooked(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state: RacingState): void {
   const L = layersFor(Math.max(1, view.scale * 2), racingSceneOf(state));
+  const below = onlyBelowShows(view, RACING_WORLD_W);
   // Only round the world (its own canvas covers the rest): the area outside its box, a 1-unit overlap at the seam.
   ctx.save();
   ctx.beginPath();
-  if (view.left < 1) ctx.rect(view.left, view.top, 1 - view.left, view.bottom - view.top);
-  if (view.right > RACING_WORLD_W - 1) ctx.rect(RACING_WORLD_W - 1, view.top, view.right - RACING_WORLD_W + 1, view.bottom - view.top);
+  if (!below && view.left < 1) ctx.rect(view.left, view.top, 1 - view.left, view.bottom - view.top);
+  if (!below && view.right > RACING_WORLD_W - 1) ctx.rect(RACING_WORLD_W - 1, view.top, view.right - RACING_WORLD_W + 1, view.bottom - view.top);
   if (view.bottom > RACING_WORLD_H - 1) ctx.rect(view.left, RACING_WORLD_H - 1, view.right - view.left, view.bottom - RACING_WORLD_H + 1);
-  if (view.top < 1) ctx.rect(view.left, view.top, view.right - view.left, 1 - view.top);
+  if (!below && view.top < 1) ctx.rect(view.left, view.top, view.right - view.left, 1 - view.top);
   ctx.clip();
-  const sides = view.left < 1 || view.right > RACING_WORLD_W - 1 || view.top < 1;
-  drawWorld(ctx, state, L, { x0: view.left, x1: view.right, y1: view.bottom, beyond: true, y0: sides ? 0 : RACING_WORLD_H - 1 });
+  drawWorld(ctx, state, L, { x0: view.left, x1: view.right, y1: view.bottom, beyond: true, y0: below ? RACING_WORLD_H - 1 : 0 });
   ctx.restore();
 }
 
@@ -2171,6 +2172,7 @@ function paintBeyondLooked(ctx: CanvasRenderingContext2D, view: ArenaSceneView, 
  */
 export const racingAmbient: ArenaAmbient = {
   region: "all",
+  kept: () => !largeScreen && beyondState !== null && !racingIsOver(beyondState),
   draw(ctx, view) {
     beyond = { ctx, m: ctx.getTransform(), view, clipTop: Math.max(view.top, view.boxTop ?? 0) };
     lastBeyond = null;

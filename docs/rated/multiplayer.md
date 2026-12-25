@@ -38,6 +38,9 @@ switching one on is a deliberate change to that line (Joe's call, recorded with 
   `finishRatedMatch` through `ratingsReady()` (ratings, Joules through D2's pass, C2's badges), `markSettled` and the
   stored runs (every player's run, the source for recorded seats), then `multiplayer_match_finished`
   (`recordMultiFinished`). W3a applies the pairwise rule and pays 1.5 × best of 3 (first place the win).
+- **Flagged runs, from 25 Dec 2026** (Joe; `logRev: 1` on every puzzle, `src/lib/duel/brokenLog.ts`): the player who sent
+  a broken log scores 0 for that game, everyone is placed and rated as normal, and the flag is kept against them with no
+  Joules. The next point is the rule for matches made before that.
 - **Flagged runs** (Joe, 11 Nov 2026; built in W3a's engine): a run the server flagged (`extra.flagged` in its stored
   grade) anywhere in a 4- or 8-player match moves nobody's rating, counts for nobody's placement, streaks or competitive
   badges (Podium Regular included), is logged in `moderation.rated_flags`, and pays the flagged player no Joules while

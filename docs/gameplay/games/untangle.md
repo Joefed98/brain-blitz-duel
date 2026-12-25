@@ -30,7 +30,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Show a live crossing count and pinned heads. A move that temporarily adds a crossing can free a central bead. Show only the reduction in knots to rivals.
+**Agreed** · Show a live crossing count. Fixed beads are steel with a dark middle. A move that temporarily adds a crossing can free a central bead. Show only the reduction in knots to rivals.
 
 ## Controls
 

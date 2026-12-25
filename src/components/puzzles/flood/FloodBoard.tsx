@@ -41,7 +41,7 @@ export const FloodArt = memo(function FloodArt({ grid, cols, w, h, owner, fresh,
     corners === "letters" ? (
       <g key={key} className="fld-badge">
         <circle cx={x} cy={y} r={badge} />
-        <text x={x} y={y} dy="0.36em" style={{ fontSize: badge * 1.12 }}>
+        <text x={x} y={y} dy="0.36em" style={{ fontSize: Math.max(10.2, badge * 1.12) }}>
           {letter}
         </text>
       </g>
@@ -132,11 +132,11 @@ export const FloodArt = memo(function FloodArt({ grid, cols, w, h, owner, fresh,
 });
 
 /** The board on its tray at a fixed drawing size, scaled to the width it is given (the intro still, the answer). */
-export function FloodStill({ cell = 24, square = false, children, ...art }: Omit<FloodArtProps, "w" | "h"> & { cell?: number; square?: boolean; children?: ReactNode }) {
+export function FloodStill({ cell = 24, wide = 1, square = false, children, ...art }: Omit<FloodArtProps, "w" | "h"> & { cell?: number; /** A square's width over its height, as the live board stretches a tall grid. */ wide?: number; square?: boolean; children?: ReactNode }) {
   const rows = Math.max(1, Math.round(art.grid.length / art.cols));
   return (
     <div className="fld-tray" data-still={square ? "fluid" : "fixed"}>
-      <FloodArt {...art} small w={art.cols * cell} h={rows * cell} />
+      <FloodArt {...art} small w={art.cols * cell * wide} h={rows * cell} />
       {children}
     </div>
   );

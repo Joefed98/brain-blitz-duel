@@ -65,6 +65,12 @@ function Timber({ at, horizontal, wrong = false, lay = false }: { at: Span; hori
 function Reefs({ g, size, islands, pairs, counts, reefs }: { g: IslandGeometry; size: number; islands: readonly BridgesIsland[]; pairs: readonly BridgePair[]; counts: readonly number[]; reefs: readonly BridgesReef[] }) {
   const table = reefTable(pairs, islands, size, reefs);
   const planks = reefPlanks(table, counts);
+  /** Where each reef's count stands: no other reef's float is drawn over it. */
+  const labels = reefs.map((reef) => {
+    const line = (reef.line + 1) * (reef.across ? g.py : g.px);
+    const along = (reef.from + 1) * (reef.across ? g.px : g.py);
+    return reef.across ? { x: along, y: line } : { x: line, y: along };
+  });
   return (
     <g className="il-reefs">
       {reefs.map((reef, r) => {
@@ -89,7 +95,7 @@ function Reefs({ g, size, islands, pairs, counts, reefs }: { g: IslandGeometry; 
           const along = start + (k + 0.5) * step;
           const sway = [0, 2, 0.6, -1.6, 1.4, -0.8][k % 6]!;
           return { k, along, x: reef.across ? along : line + sway * 0.6, y: reef.across ? line + sway : along, gold: crossed.has(k) };
-        }).filter((f) => f.gold || (f.along > label + clear && f.along < end));
+        }).filter((f) => f.gold || (f.along > label + clear && f.along < end && !labels.some((l, k) => k !== r && Math.abs(f.x - l.x) < 18 && Math.abs(f.y - l.y) < 11)));
         const shown = floats.filter((f) => f.along > label + clear);
         const rope = shown.map((f, k) => `${k ? "L" : "M"}${f.x.toFixed(1)} ${f.y.toFixed(1)}`).join("");
         return (
