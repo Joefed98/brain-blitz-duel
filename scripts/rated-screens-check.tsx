@@ -468,6 +468,14 @@ async function render(el: React.ReactElement) {
   root = await search({ landing: { match: { ...MATCH, source: { kind: "live" } }, startedAt: Date.now() + 60_000, ms: 1500 } });
   check($$("[data-player-card]").length === 2 && state() === "found" && !!$("[data-search-cancel][disabled]"), "found: the opponent's card is on the page only once there is a match, and Cancel is off");
   root.unmount();
+  root = await search({ progress: { elapsedMs: 3_900, range: 100, recordedAfterMs: 8000 }, landing: { match: MATCH, startedAt: Date.now() + 60_000, ms: 1500 } });
+  await settle(400);
+  check(text("[data-search-clock]") === "0:04", "found: the clock counts on until the moment both players see it");
+  root.unmount();
+  root = await search({ progress: { elapsedMs: 3_900, range: 100, recordedAfterMs: 8000 }, landing: { match: MATCH, startedAt: Date.now() - 50, ms: 1500 } });
+  await settle(400);
+  check(text("[data-search-clock]") === "0:03", "found: then it stops");
+  root.unmount();
   const done: string[] = [];
   root = await render(React.createElement(SearchFailed, { me: ME_PLACED, message: "Couldn’t find a match. Try again.", onRetry: () => done.push("retry"), onHome: () => done.push("home") }));
   check(!!$("[data-rated-screen='error']") && /No match this time/.test(document.body.textContent ?? "") && /Couldn’t find a match/.test(document.body.textContent ?? "") && !$("[data-search-clock]"), "failed: says so, with no clock running");

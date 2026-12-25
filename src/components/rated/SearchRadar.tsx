@@ -43,12 +43,16 @@ const boxOf = (el: Element | null) => {
   return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : { x: 0, y: 0, w: 0, h: 0 };
 };
 
-/** The time searching: the server's figure, counted on between its answers. */
-function useElapsed(progress: SearchProgress | null, stopped: boolean): number {
+/**
+ * The time searching: the server's figure, counted on between its answers, up to Cancel or the found moment. Both
+ * players hear of the match a little before that moment, which starts for both at once.
+ */
+function useElapsed(progress: SearchProgress | null, cancelled: boolean, foundAt: number | null): number {
   const from = useRef<number | null>(null);
   const now = Date.now();
   from.current ??= now - (progress?.elapsedMs ?? 0);
   const [, tick] = useState(0);
+  const stopped = cancelled || (foundAt !== null && stageClock.now() >= foundAt);
   useEffect(() => {
     // Never back: a late answer can't take a second off the clock.
     if (progress) from.current = Math.min(from.current ?? Infinity, Date.now() - progress.elapsedMs);
@@ -58,7 +62,7 @@ function useElapsed(progress: SearchProgress | null, stopped: boolean): number {
     const id = window.setInterval(() => tick((n) => n + 1), 250);
     return () => window.clearInterval(id);
   }, [stopped]);
-  const held = useRef(0);
+  const held = useRef(progress?.elapsedMs ?? 0);
   if (!stopped) held.current = Math.max(held.current, now - from.current);
   return held.current;
 }
@@ -224,7 +228,7 @@ export function Searching({
   const [stoppedAt, setStoppedAt] = useState<number | null>(null);
   const still = useReducedMotion();
   const range = progress?.range ?? BAND_START;
-  const elapsed = useElapsed(progress, stoppedAt !== null || landing !== null);
+  const elapsed = useElapsed(progress, stoppedAt !== null, landing?.startedAt ?? null);
   const them = landing?.match.them ?? null;
   const distance = ringsAway(me.rank?.rating ?? null, them?.rank?.rating ?? null, range / RING);
   const colour = useMemo(() => (them ? ratedSeat(2, them).c : ""), [them]);

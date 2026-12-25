@@ -67,11 +67,12 @@ Nothing is drawn on the radar for a player who isn't matched: the blip is made f
 18. At 375×667 the match found page's foot sits about 14 px higher.
 19. The clock, range and Cancel use the app's text sizes and weights, a touch larger or bolder than the sheet.
 20. The match found page stands still for about a tenth of a second before it fades to the room: the server gives 1.5 s from match to room, and that timing is unchanged.
-21. A lower-rated opponent also lights up in the upper half, at their true distance. An opponent with no rating lights up at the edge of the open range.
-22. In placement there is no rating to show, so the range reads "Within 150 of your rating".
-23. The glass stays dark in the light theme.
-24. The failed page, Reduce Motion and battery saver aren't on the sheets; they are described above.
-25. On a computer your card is on the left and the opponent's on the right, as on the VS screen, so your card covers part of the radar.
+21. Cancel goes grey up to a second or so before the blip: the server has made the match by then and tells both phones early, so the blip appears on both together. The clock runs on until the blip.
+22. A lower-rated opponent also lights up in the upper half, at their true distance. An opponent with no rating lights up at the edge of the open range.
+23. In placement there is no rating to show, so the range reads "Within 150 of your rating".
+24. The glass stays dark in the light theme.
+25. The failed page, Reduce Motion and battery saver aren't on the sheets; they are described above.
+26. On a computer your card is on the left and the opponent's on the right, as on the VS screen, so your card covers part of the radar.
 
 ## Left as it was
 
@@ -103,4 +104,4 @@ before  check(/Mixed, best of 3, near your 1,278/.test(document.body.textContent
 after   check(/SearchingMixed, best of 3/.test(document.body.textContent ?? ""), "searching: what for");
 ```
 
-Added, with nothing removed: in `brag-check` the exact fills, the rows' order, a missed game, every word on the picture, and the Daily Arcade's words as before; in `rated-screens-check` the start, a refused Cancel, the shutdown, the long wait, placement, found, failed, the blip's distance and the arm meeting it.
+Added, with nothing removed: in `brag-check` the exact fills, the rows' order, a missed game, every word on the picture, and the Daily Arcade's words as before; in `rated-screens-check` the start, a refused Cancel, the shutdown, the long wait, placement, found, the clock stopping at the found moment, failed, the blip's distance and the arm meeting it.
