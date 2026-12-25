@@ -35,6 +35,22 @@ After:
 if (want("rally")) ok(/one comes at 30 seconds and another at 45/.test(help("rally")) && PUZZLE_INSTRUCTIONS.rally.score.includes(liveStdHelp("rally")) && /Setups/.test(PUZZLE_INSTRUCTIONS.rally.score) && !/counts 6|5 a hit/.test(help("rally")), "Rally: the second bumper from 45 s, the standard's parts new rooms score on (rallyRev 17, setups on the pink pads)"); // rallyRev 17 since 22 Dec 2026 (was a pink pad worth RALLY_V16_PAD_PTS); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); 21 Dec 2026 (full-suite fallout: #761's rallyRev 16 help)
 ```
 
+## `scripts/bastion-valley-check.ts`
+
+The agreed line "A hurt tank smokes" trips the ban on the old storm of battle smoke. The ban now names that storm. Tried: pass (105).
+
+Line 379, before:
+
+```ts
+ok(!/overcharge|drone|weak spot|\bjam|smoke/i.test(help), "words: the help names nothing the stamp dropped");
+```
+
+After:
+
+```ts
+ok(!/overcharge|drone|weak spot|\bjam|battle smoke/i.test(help), "words: the help names nothing the stamp dropped");
+```
+
 ## `scripts/ink-flex-entry.ts`
 
 "Ink par" is now "ink target". Tried: NOT RUN on its own (release-standard.ts reads it).

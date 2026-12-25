@@ -2,7 +2,7 @@
 
 Made from the saved recordings. "Watched" means its contact strip was read frame by frame, with extra frames at each stage change, on the real intro screen at 390 × 844.
 
-108 games: 108 recorded, 106 watched. Flash is not here: it is to be retired and has no guide.
+108 games: 108 recorded, 108 watched. Flash is not here: it is to be retired and has no guide.
 
 **Text "lines wait"**: those lines describe the signed new look of Top Bins, Apex, Downhill and Slipstream, which isn't in the batch yet. Everything else in their guides is in.
 
@@ -12,7 +12,7 @@ Made from the saved recordings. "Watched" means its contact strip was read frame
 
 | Game | Text in | Demo | Watched | Redo | Different from the plan | Issues |
 |---|---|---|---|---|---|---|
-| Apex (`racing`) | 3 lines wait | 20.8 s | yes |  | The circuit is Ridge Loop and the lane is the Mountain tunnel. The lane stage is two clips under one caption. No ghost car. |  |
+| Apex (`racing`) | 3 lines wait | 20.8 s | yes |  | The circuit is Ridge Loop and the lane is the Mountain tunnel. The lane stage is two clips under one caption. No ghost car. | Its view was four times too wide, in play too; fixed here. Record stage 4 again when Sports C lands: the push button moves. |
 | Blockzone (`blockfall`) | yes | 15.5 s | yes |  |  |  |
 | Breaker (`breaker`) | yes | 16.3 s | yes |  |  |  |
 | Charge & Bank (`chargebank`) | yes | 16.4 s | yes |  | Shorter stages than the plan (all five and their captions kept). |  |
@@ -21,7 +21,7 @@ Made from the saved recordings. "Watched" means its contact strip was read frame
 | Crazy Golf (`minigolf`) | yes | 14.5 s | yes |  | Played on holes 1, 4, 4 and 2. The chip over the pond lands and rolls on; it isn’t holed. | The strip paints the pond as grass because this machine has no graphics chip. Look at it on your phone. |
 | Cue Ball (`pool`) | yes | 23.8 s | yes |  | Seen from behind the white, as the game opens, not from above. No ring on the next ball in stage 3. |  |
 | Curl Champ (`curling`) | yes | 20.8 s | yes | yes | Hook stage: the stone curls right and knocks a red away (the game calls it Takeout) instead of going round one to the centre. The red stage was recorded before the hook and brush ones, so its house has fewer stones. |  |
-| Downhill (`downhill`) | 3 lines wait | 17.6 s | no |  |  |  |
+| Downhill (`downhill`) | 3 lines wait | 15.9 s | yes |  | He leans right, left, right, through three gates. The stages are a little shorter. | Watch again when Sports C lands. The game draws its own hint over the push stage. |
 | Fission (`burst`) | yes | 14.1 s | yes |  | Same four stages and captions; in the last stage the first touch takes the shield won by the join, the second the life. |  |
 | Five Hands (`fivehands`) | yes | 17.5 s | yes |  |  |  |
 | Flightpath (`bullseye`) | yes | 17.7 s | yes |  |  |  |
@@ -46,7 +46,7 @@ Made from the saved recordings. "Watched" means its contact strip was read frame
 | Ringer (`alleyroll`) | yes | 16.7 s | yes | yes | Stage 2 shows a slow swipe dropping short, then a quick one reaching the wheel (5.6 s). | Game: a very slow, steady swipe (12 px or less a move) rolls nothing. |
 | Roofbound (`flip`) | yes | 14.3 s | yes |  | Same five stages and captions; one crossing a stage (two for the gold: on and off); the thumb is low on the right; the crash is shown by not crossing at all, then the next gate is taken; clips are recorded out of order from quiet gates. |  |
 | Rummy Rush (`rummy`) | yes | 17.9 s | yes |  | "You can take the discard" became "Or take one from the stock" (stage 1 already takes the discard); stages 3 and 4 swapped; other cards than the still's. |  |
-| Slipstream (`slipstream`) | 2 lines wait | 21.3 s | no |  |  |  |
+| Slipstream (`slipstream`) | 2 lines wait | 19.4 s | yes |  | Stages a little shorter; he swipes left or right as the race asks. | Swipes and lifts did nothing on touch; fixed here. Hard to tell which rider is yours, in play too. Watch again when Sports C lands. |
 | Spacewalk (`cross`) | yes | 16.2 s | yes |  | Same five stages and captions; the board stage holds 2.6 s. |  |
 | Summit (`tripeaks`) | yes | 15.3 s | yes |  | The example deals 196, not the plan's still, so the cards differ (5♥ 4♦ 3♣ 2♣, then parked 2♦ on A♥); stages 3 and 4 swapped; Run 4/5/6 not 5/7; one stock card, not three. | Cards glide to their places for half a second after a cut. |
 | Swerve (`swerve`) | yes | 14.9 s | yes |  | One thumb, so it steers, then fires; stages 2, 3 and 5 come from different moments of the run so each holds about 3 s. |  |
@@ -56,7 +56,7 @@ Made from the saved recordings. "Watched" means its contact strip was read frame
 | The Reactor (`reactor`) | yes | 18.3 s | yes |  | One thumb, so keys are held one after another (stage 2 Coolant, then Vent). |  |
 | The Storm (`storm`) | yes | 19.5 s | yes |  | Stage 2 shows rows then lanes; the plan's captions. |  |
 | Tilt (`tilt`) | yes | 15.9 s | yes | yes | Stage 3 has ice beside the hole, not under the marble. | The marble is small and hard to pick out on pale ice. |
-| Top Bins (`freekick`) | 2 lines wait | 19.8 s | yes |  | Stage 3 says “Start high on it: it stays low”: a kick from the ball’s middle still rises into the wall. The last stage flicks as the ring closes. |  |
+| Top Bins (`freekick`) | 2 lines wait | 19.8 s | yes |  | Stage 3 says “Start high on it: it stays low”: a kick from the ball’s middle still rises into the wall. The last stage flicks as the ring closes. | Watch again when Sports C lands: its Direct and Short pass buttons move onto the grass. |
 | Touchdown (`touchdown`) | yes | 16 s | yes | yes | One thumb does both sides; the plan had two. A light pulses round the fuel gauge as it fills. |  |
 | Vertigo (`vertigo`) | yes | 17.4 s | yes | yes | The leaning-phone picture for Tilt players is not in the demo. |  |
 | Wavefront (`wavefront`) | yes | 14.3 s | yes |  |  | The last blast is still leaving the screen as stage 2 opens. |
