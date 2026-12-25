@@ -78,16 +78,17 @@ export function splitterWays(kind: MirrorKind | null, heading: BeamDir | null): 
 }
 
 type Hue = "red" | "mint" | "amber";
-const HUES: Record<Hue, readonly [string, string, string]> = { red: ["#ff3a16", "#ff4a1c", "#fff3c4"], mint: ["#5ff5d0", "#a4fbe2", "#fff4e6"], amber: ["#d9480e", "#f0901e", "#ffe9b8"] };
+const HUES: Record<Hue, readonly [string, string, string]> = { red: ["#ff3a16", "#ff431a", "#fff6c8"], mint: ["#5ff5d0", "#a4fbe2", "#fff4e6"], amber: ["#d9480e", "#e07a16", "#ffd98c"] };
 
 function BeamInk({ d, s, hue }: { d: string; s: number; hue: Hue }) {
   const [glow, body, core] = HUES[hue];
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} stroke={glow} strokeOpacity="0.13" strokeWidth={s * 0.62} />
-      <path d={d} stroke={glow} strokeOpacity="0.28" strokeWidth={s * 0.4} />
-      <path d={d} stroke={body} strokeWidth={s * (hue === "mint" ? 0.27 : 0.23)} />
-      <path d={d} className="light-core" stroke={core} strokeWidth={s * 0.09} />
+      <path d={d} stroke={glow} strokeOpacity="0.1" strokeWidth={s * 0.56} />
+      <path d={d} stroke={glow} strokeOpacity="0.13" strokeWidth={s * 0.44} />
+      <path d={d} stroke={glow} strokeOpacity="0.27" strokeWidth={s * 0.32} />
+      <path d={d} stroke={body} strokeWidth={s * (hue === "mint" ? 0.25 : 0.19)} />
+      <path d={d} className="light-core" stroke={core} strokeWidth={s * (hue === "mint" ? 0.1 : 0.08)} />
     </g>
   );
 }
@@ -145,7 +146,7 @@ const Floor = memo(function Floor({ id, w, h, blocks }: { id: string; w: number;
 
 function WinArt({ id, order, x, y, s, at, w, h }: { id: string; order: readonly number[]; x: number; y: number; s: number; at: (cell: number) => { x: number; y: number }; w: number; h: number }) {
   // The fans open towards the board's longer side.
-  const turn = y > h * 0.62 ? 180 : 0, long = Math.max(y, h - y) + s;
+  const turn = y > h * 0.62 ? 180 : 0, long = Math.hypot(w, h);
   const step = Math.min(210, 1050 / Math.max(1, order.length));
   return (
     <>
@@ -155,7 +156,7 @@ function WinArt({ id, order, x, y, s, at, w, h }: { id: string; order: readonly 
             const edge = (deg: number) => `${(Math.tan((deg * Math.PI) / 180) * long).toFixed(1)} ${long.toFixed(1)}`;
             return (
               <g key={i} data-fx="" className="light-fan" style={{ "--fx-at": `${650 + (i % 3) * 90}ms` } as CSSProperties}>
-                {[1.5, 1.15, 0.8, 0.45].map((k) => <polygon key={k} points={`0,0 ${edge((a as number) - (b as number) * k)} ${edge((a as number) + (b as number) * k)}`} fill={`url(#${id}-${tone})`} opacity="0.32" />)}
+                {[2, 1.85, 1.7, 1.55, 1.4, 1.25, 1.1, 0.95, 0.8, 0.65, 0.5, 0.35, 0.2].map((k) => <polygon key={k} points={`0,0 ${edge((a as number) - (b as number) * k)} ${edge((a as number) + (b as number) * k)}`} fill={`url(#${id}-${tone})`} opacity="0.115" />)}
               </g>
             );
           })}
@@ -217,6 +218,7 @@ export function LightBoard({ w, h, data, placed, beam = null, done = true, stale
           <radialGradient id={`${id}-floor`} gradientUnits="userSpaceOnUse" cx={w * 0.34} cy={h * 0.3} r={Math.max(w, h) * 0.82}><stop offset="0" stopColor="#1d4a66" /><stop offset="0.5" stopColor="#0f2c43" /><stop offset="1" stopColor="#04101f" /></radialGradient>
           {clock ? (
             <>
+              <radialGradient id={`${id}-warm`}><stop offset="0" stopColor="#fffbe6" /><stop offset="0.4" stopColor="#ffd998" stopOpacity="0.75" /><stop offset="1" stopColor="#ffab4a" stopOpacity="0" /></radialGradient>
               <clipPath id={`${id}-board`}><rect width={w} height={h} rx="5" /></clipPath>
               {[["sky", "#5cc4ff"], ["plum", "#9a6cff"]].map(([name, ink]) => (
                 <radialGradient key={name} id={`${id}-${name}`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={Math.max(heart.y, h - heart.y) + s}><stop offset="0" stopColor="#fff" stopOpacity="0.85" /><stop offset="0.2" stopColor={ink} stopOpacity="0.62" /><stop offset="1" stopColor={ink} stopOpacity="0.2" /></radialGradient>
@@ -225,7 +227,6 @@ export function LightBoard({ w, h, data, placed, beam = null, done = true, stale
           ) : null}
         </defs>
         <Floor id={id} w={w} h={h} blocks={data.blocks} />
-        {won ? <rect data-fx="" className="light-wash" width={w} height={h} rx="5" fill="#64799b" /> : null}
         {d ? (
           <g className="light-beam" data-laser-last={beam && stale ? "" : undefined} data-stale={stale && !clock ? "" : undefined}>
             <BeamInk d={d} s={s} hue={!clock ? "red" : won ? "mint" : "amber"} />
@@ -250,6 +251,8 @@ export function LightBoard({ w, h, data, placed, beam = null, done = true, stale
             <g data-mirror-cell={p.cell} className="light-piece"><LightMirror kind={p.kind} r={r} /></g>
           </g>
         ))}
+        {/* The win's veil lies over everything but the gems and the splitter. */}
+        {won ? <rect data-fx="" className="light-wash" width={w} height={h} rx="5" fill="#4f6a86" /> : null}
         {glasses.map((p) => {
           const ways = splitterWays(p.kind, entered(seen ?? paths ?? [], p.cell));
           return (
@@ -280,13 +283,13 @@ export function LightBoard({ w, h, data, placed, beam = null, done = true, stale
         {won ? <WinArt id={id} order={order} x={heart.x} y={heart.y} s={s} at={at} w={w} h={h} /> : null}
         {lost ? (
           <>
-            <rect data-fx="" className="light-dusk" width={w} height={h} rx="5" fill="#020916" />
+            <rect data-fx="" className="light-dusk" width={w} height={h} rx="5" fill="#06182b" />
             {data.gems.filter((c) => !litSet.has(c)).map(gem)}
-            {glasses[0] && d ? <circle data-fx="" className="light-last" cx={heart.x} cy={heart.y} r={s * 1.9} fill={`url(#${id}-violet)`} /> : null}
+            {glasses[0] && d ? <g data-fx="" className="light-last"><circle cx={heart.x} cy={heart.y} r={s * 1.9} fill={`url(#${id}-violet)`} opacity="0.5" /><circle cx={heart.x} cy={heart.y} r={s * 1.5} fill={`url(#${id}-white)`} opacity="0.8" /></g> : null}
             <g clipPath={`url(#${id}-board)`}>
               <g transform={exit ? `translate(${exit[0] * cw} ${exit[1] * ch})` : `translate(${at(data.source).x} ${at(data.source).y})`}>
-                <circle data-fx="" className="light-escape" r={s * 1.5} fill={`url(#${id}-ember)`} />
-                {[0.95, 1.25].map((k, i) => <circle key={k} data-fx="" className="light-ripple" r={s * k} stroke="#ffb45e" strokeWidth="1.700" style={{ "--fx-at": `${200 + i * 160}ms` } as CSSProperties} />)}
+                <g data-fx="" className="light-escape"><circle r={s * 1.7} fill={`url(#${id}-ember)`} /><circle r={s * 0.62} fill={`url(#${id}-warm)`} /></g>
+                {[0.8, 1.02, 1.3].map((k, i) => <circle key={k} data-fx="" className="light-ripple" r={s * k} stroke="#ffb45e" strokeWidth="1.400" style={{ "--fx-at": `${200 + i * 160}ms` } as CSSProperties} />)}
               </g>
             </g>
           </>

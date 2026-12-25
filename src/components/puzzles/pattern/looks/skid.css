@@ -1,5 +1,7 @@
 /* Skid's December 2026 look (docs/build-dec-2026/, signed). Imported by skidLook.tsx alone. Display only. */
-[data-puzzle-play]:has([data-skid-look]) > .screen-background {
+[data-puzzle-play]:has([data-skid-look]) > .screen-background { background: linear-gradient(180deg, #0c2138, #0e263f 55%, #0b2239); }
+/* Easy's square rink leaves dark ice above and below it. */
+[data-puzzle-play]:has([data-skid-look] [data-skid-grid="8x8"]) > .screen-background {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 792' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%239fdcf5' stroke-linejoin='round' stroke-opacity='.13'%3E%3Cpath stroke-width='7' stroke-opacity='.05' d='M-10 96 58 120 104 72 178 104 246 58 312 98 400 66M-10 690 74 656 128 704 206 664 288 712 400 668'/%3E%3Cpath d='M-10 96 58 120 104 72 178 104 246 58 312 98 400 66M58 120 44 176-10 196M104 72 96 20M178 104 190 168 262 182 312 98M262 182 330 200 400 180M246 58 232 0M-10 690 74 656 128 704 206 664 288 712 400 668M74 656 62 600-10 584M128 704 118 800M206 664 214 610 300 594 288 712M300 594 400 606M288 712 306 800'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat,
     linear-gradient(180deg, #0c2138, #0e263f 55%, #0b2239);
@@ -18,8 +20,7 @@
 .game-column .skid-space.skid-space { position: relative; flex: 1 1 0; align-self: stretch; min-height: 0; max-height: none; aspect-ratio: auto; touch-action: none; }
 .skid-place { position: absolute; inset: 0 -12px; display: grid; place-items: center; }
 .look-actions.skid-actions .look-btn.look-btn { width: 45px; height: 45px; min-height: 45px !important; }
-[data-puzzle-surface] .look-actions.skid-actions .look-btn svg { width: 36px !important; height: 36px !important; }
-[data-puzzle-surface] .look-actions.skid-actions .look-btn[data-puzzle-icon="reset"] svg { width: 33px !important; height: 33px !important; }
+[data-puzzle-surface] .look-actions.skid-actions .look-btn svg { width: 31px !important; height: 31px !important; }
 /* The count reads over the exit's star. */
 .skid-stage > .play-count { position: relative; z-index: 2; }
 .skid-board { position: relative; user-select: none; -webkit-user-select: none; }
@@ -47,6 +48,10 @@
 .skid-crack { stroke-dasharray: 1; stroke-dashoffset: 0; animation: skid-run 300ms linear; }
 .skid-twigs { animation: skid-in 300ms ease-out; }
 .skid-star { opacity: 0; animation: skid-star 2500ms ease-out; }
+.skid-splits { opacity: 0; animation: skid-splits 2900ms ease-out; --fx-at: 60ms; }
+.skid-lit { opacity: 0; animation: skid-lit 2700ms ease-in-out; --fx-at: 250ms; }
+@keyframes skid-splits { 0% { opacity: 0; transform: scale(0.15); } 10% { opacity: 1; transform: scale(1); } 74% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes skid-lit { 0%, 100% { opacity: 0; } 22%, 70% { opacity: 1; } }
 .skid-arcs { opacity: 0; animation: skid-arcs 1500ms ease-out; --fx-at: 120ms; }
 .skid-shard { opacity: 0; animation: skid-shard 1100ms cubic-bezier(0.15, 0.7, 0.5, 1); }
 .skid-ball:where([data-kind="win"]) { animation: skid-rebound 2500ms linear; }
@@ -65,7 +70,9 @@
   87% { transform: translateY(calc(var(--row) * -0.14)) scale(0.97, 1.05); }
   100% { transform: none; }
 }
-.skid-dusk { animation: skid-in 900ms ease-in-out; }
+/* The dark falls as a tint, so the steel goes darker than the ice. */
+.skid-dusk { mix-blend-mode: multiply; opacity: 0.84; animation: skid-dusk 3000ms ease-in-out; }
+@keyframes skid-dusk { 0% { opacity: 0; } 30%, 62% { opacity: 1; } }
 .skid-rays { opacity: 0.35; animation: skid-rays 2900ms ease-in-out; }
 .skid-lamp { opacity: 0.75; animation: skid-pulse 1500ms ease-in-out 2; }
 .skid-hot { opacity: 0.6; animation: skid-pulse 1500ms ease-in-out 2; }

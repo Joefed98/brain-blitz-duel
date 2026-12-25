@@ -759,7 +759,7 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
               {clock || !playing
                 ? null
                 : ([-1, 1] as const).map((by) => (
-                    <LookButton key={by} className="blue-turn" data-puzzle-action="" data-blu-turn={by} aria-label={by < 0 ? "Turn the platform left" : "Turn the platform right"} style={{ top: Math.min(lookX.foot - 22, lookX.h - 57), ...(by < 0 ? { left: 19 } : { right: 19 }) }} onClick={() => setTurn((q) => q + by)}>
+                    <LookButton key={by} className="blue-turn" data-puzzle-action="" data-blu-turn={by} aria-label={by < 0 ? "Turn the platform left" : "Turn the platform right"} style={{ top: Math.min(lookX.foot - (deal.n <= 3 ? 15 : 27), lookX.h - 57), ...(by < 0 ? { left: 19 } : { right: 19 }) }} onClick={() => setTurn((q) => q + by)}>
                       <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={by > 0 ? { transform: "scaleX(-1)" } : undefined}>
                         <path d="M6 12.500c.4-3.200 5-5.300 10.500-5.300" stroke="#8fd0f7" strokeWidth="2.6" />
                         <path d="M21.500 7.900c4.300 1 7 3.300 7 6 0 3.700-5 6.200-11.500 6.200h-6.500M14.600 14.800l-5.200 5.300 5.800 5.200" strokeWidth="3" />
@@ -973,7 +973,7 @@ export const blueprintPuzzle: PuzzleDefinition = {
   Stage: BlueprintStage,
   Reveal: BlueprintReveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: BLUEPRINT_FINISH_MS, outcome: clockOutcome, Box: BlueprintBox, line: blueprintLine }),
+  roundEnd: puzzleRoundEnd({ finishMs: BLUEPRINT_FINISH_MS, outcome: clockOutcome, Box: BlueprintBox, line: blueprintLine, boxParts: ["Finish", "Speed", "Par"] }),
 };
 
 /** The definition's parts with its help words (blueprintText.ts), as the first half's checks read them. */
