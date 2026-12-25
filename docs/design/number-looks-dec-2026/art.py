@@ -115,14 +115,16 @@ def grain():
         a = np.asarray(im).astype("float32")
         return (a - a.mean()) / a.std()
 
-    v = noise(0.7) + smooth(rng, h, w, 5, 6) * 0.35
+    # Specks drawn out a little from side to side, on a slope, as the painted stone's are.
+    long = np.asarray(Image.fromarray((rng.random((h * 2, w)) * 255).astype("uint8")).resize((w * 3, h * 2)).rotate(8, Image.BICUBIC).crop((w, h // 2, w * 2, h // 2 + h)).filter(ImageFilter.GaussianBlur(0.5))).astype("float32")
+    v = noise(0.6) * 0.75 + (long - long.mean()) / long.std() * 0.8 + smooth(rng, h, w, 5, 6) * 0.35
     for _ in range(16):
         y, x, n = rng.uniform(4, h - 4), rng.integers(0, w - 40), rng.integers(12, 46)
         for i in range(n):
             v[int(y + 1.6 * np.sin(i / 9)), x + i] -= 1.8
     out = np.zeros((h, w, 4), "uint8")
     out[..., :3] = np.where(v[..., None] > 0, (255, 246, 220), (60, 30, 10))
-    out[..., 3] = np.clip(np.abs(v) * 12, 0, 60)
+    out[..., 3] = np.clip(np.abs(v) * 9.5, 0, 52)
     Image.fromarray(out).save(OUT + "numpyramid/grain.webp", quality=20, alpha_quality=20, method=6)
 
 
