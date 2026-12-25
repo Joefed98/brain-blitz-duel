@@ -313,6 +313,9 @@ async function main() {
       try {
         await openGame(page, origin, game);
         await page.locator("[data-arcade-play] [data-arena-slot] > [data-game-arena]").first().waitFor({ timeout: 30_000 });
+        // Changed under Joe's standing rule, 25 Dec 2026 (the signed start flow, 24 Dec): the intro's last picture stays over the
+        // arena until its first frame (startGate.ts), so the clock stops only once it has gone; before, 390x844 judged the intro.
+        await page.waitForSelector(".round-intro", { state: "detached", timeout: 30_000 });
         await freezeClock(page);
         await page.waitForTimeout(700);
         const configs = [...CONFIGS, ...(ARENA_FILL_MOVING.includes(game as never) ? [{ key: "still", label: "iPhone 11 home-screen app, prefers-reduced-motion" } as const] : [])];
