@@ -59,3 +59,9 @@ The illustrated cards actually teach the choices. Spotlighting one real move, wa
 The silver button becoming the whole pale frame is the strongest transition here. It makes the missing countdown feel deliberate. The board stays familiar. The dark foot on the choice page loses the small “No score” line and “Play Normal” only names difficulty.
 
 **Pick — 02 for entry. Reading scored versus unscored down one column makes the trade clear. Keep Claude’s light spreading from silver and its persistent “No clock, no score” header.**
+
+## [10   Kind of room](10.png)
+
+The big devices do more than the copy. Recognising the same picture in the lobby is a premium detail for guests. Mixed is the trap. “A bit of both” could mean a mix of categories or that any player can opt out of TV rounds.
+
+**Pick — Claude. Preserve the large artwork and seat ring. Replace “A bit of both” with “Switch screens between rounds” and keep “All categories” separate.**
