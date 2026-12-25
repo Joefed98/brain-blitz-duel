@@ -121,7 +121,7 @@ export function InkBridgeBox() {
               <path d={`M${x - 16.5} -148V-162A16.5 19 0 0 1 ${x + 16.5} -162V-148`} stroke="#FFEBA0" strokeWidth="2.4" />
             </g>
           ))}
-          <circle r="166" fill="#5E2A07" />
+          <circle r="166" fill="#A65F18" />
           <circle r="164.6" fill="#FFE9A0" />
           <circle r="162.6" fill={`url(#${id}-mill)`} />
           <circle r="157.6" fill="none" stroke="#FFE9A0" strokeOpacity=".72" strokeWidth="7.4" strokeDasharray="1.6 5.02" />
@@ -146,7 +146,7 @@ export function InkBridgeBox() {
             return (
               <g key={k} transform={`translate(${x} ${y})`}>
                 <circle r="15.4" fill="#FFE59A" />
-                <circle r="14.4" fill="#6B3409" />
+                <circle r="14.2" fill="#94591A" />
                 {k < coins ? <image href={strategyArtUrl("bow-coin")} x="-12.8" y="-12.8" width="25.6" height="25.6" /> : <circle r="12" cy="1" fill="#7E400F" />}
               </g>
             );
@@ -161,7 +161,7 @@ export function InkBridgeBox() {
             ))}
             {figure ? (
               <g strokeLinejoin="round">
-                <g transform="translate(-.6 22.4)" fill="#FFF3B0" stroke="#FFF3B0" strokeWidth="1.6">{cut}</g>
+                <g transform="translate(-.2 22.8)" fill="#FFF7CC" stroke="#FFF7CC" strokeWidth="2.4">{cut}</g>
                 <g transform="translate(-2 21)" fill="#7A3208" stroke="#7A3208" strokeWidth="2">{cut}</g>
                 <g transform="translate(0 18.6)" fill={`url(#${id}-num)`}>{cut}</g>
               </g>
@@ -171,9 +171,9 @@ export function InkBridgeBox() {
             <path d="M-117.5 36.5H117.5L104.5 62.5H-104.5Z" fill="#5A2560" stroke="#3D1746" strokeWidth=".8" />
             <text y="54.6" className="bow-box__line" textLength={box.line.length > 33 ? 204 : undefined} lengthAdjust="spacingAndGlyphs">{box.line}</text>
           </g>
-          <g fill="#fff">
-            <path d="M-109 -124l2.2 7.4 7.4 2.2-7.4 2.2-2.2 7.4-2.2-7.4-7.4-2.2 7.4-2.2Z" />
-            <path d="M129 -66l2 6.8 6.8 2-6.8 2-2 6.8-2-6.8-6.8-2 6.8-2Z" />
+          <g fill="#FFFBE6">
+            <path d="M-109 -121.6l1.7 5.7 5.7 1.7-5.7 1.7-1.7 5.7-1.7-5.7-5.7-1.7 5.7-1.7Z" />
+            <path d="M129 -63.6l1.6 5.2 5.2 1.6-5.2 1.6-1.6 5.2-1.6-5.2-5.2-1.6 5.2-1.6Z" />
           </g>
         </g>
       </svg>

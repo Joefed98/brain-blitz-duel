@@ -9,6 +9,30 @@ Compared at 390 × 844 and 375 × 667 on Easy, Normal, Hard and Expert, with the
 4. ~~The Continue button's corners were cut twice as deep.~~ Fixed 24 Dec.
 5. ~~The win's line was "Defused".~~ It is the signed one, to the stored tenth: "Defused with 14.3 seconds left".
 
+**The polish pass, 24 Dec** (fresh eyes; signed, before and after in `docs/design/build-sheets-dec-2026/bomb/390x844.jpg` and
+`375x667.jpg`):
+
+6. ~~The box's plugs were round studs, its wires thin and straight, its tracks bunched and unlit.~~ Brass plugs
+   clipped over the case's sides, thicker wires that dip under their names with a spark on each, wide tracks ending in
+   glowing pads.
+7. ~~The box's score was low and wide, its plates purple and round, its case edged in black.~~ A taller, narrower
+   score, slate plates with cut corners, a steel rim, a dark gutter, slotted screws and finer hazard stripes.
+8. ~~The box's Continue was flat and light in weight; a two-part box pulled its line and button up.~~ A lit button in
+   a dark seat, heavier letters; two parts sit in the middle of the three rows' room and nothing else moves.
+9. ~~The win's lamp was small with a white core, its beams began under the switch.~~ A wide green light round the
+   lamp; the beams start at it and part below the switch.
+10. ~~The win's traces and lamps were washed out by the beams, one pad had no end light.~~ Traces and white lamps over
+    the beams, a light at both ends; the sparks are finer, in a teal glow.
+11. ~~The loss dimmed the display's glass, the moved switch and the kept wires' rows.~~ All three stay lit as the rest
+    goes dark; the lights at the wire's ends are no longer cut off square.
+12. ~~At the loss every kept button had a ring.~~ Only the last kept button and the moved switch, as in the picture.
+13. ~~The clue still open at the loss was pale and flat, a kept clue's gold and green were flat.~~ Light falls from
+    the top edge into the card's own colour.
+14. ~~A pressed button had no light in it; the switch's rings were large and its arrow low.~~ Pressed buttons glow
+    from inside; rings and arrow are the picture's size and place.
+15. ~~The cards' small buttons, wires and switches were plain, the Reset arrow small.~~ Pale rims, shaded wires, a
+    slotted switch knob; a lighter Reset with the picture's arrow.
+
 **Left, each by a rule already settled:**
 - **The clues, wires and steps are the dealt ones.** Cards stand in the picture's order of kinds (what the panel does, what
   goes before what, a step's own place). An odd last card takes the whole row.
