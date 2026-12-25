@@ -62,6 +62,8 @@ import { ScoresAreIn } from "@/components/duel/ScoresAreIn";
 import { RoomChat, RoundChatDot } from "@/components/duel/RoomChat";
 import { RoomLobby } from "@/components/duel/RoomLobby";
 import { ResultsAction } from "@/components/results/ResultsHead";
+import { LobbyHead, LobbyShareButtons, SeatRing } from "@/components/duel/LobbyParts";
+import { ConnectionLost, type LostRoom } from "@/components/duel/ConnectionLost";
 import { RoomChatButton, RoomChatSlot, RoomFooter, RoomMenu, type RoomMenuItem } from "@/components/duel/RoomFooter";
 import { FinishedPingStrip, useFinishedPings } from "@/components/duel/FinishedPings";
 // Loaded on demand: only a finished room shows it, so the room's own screens never wait for it.
@@ -74,7 +76,7 @@ const RoomChallengeButton = lazy(() =>
 );
 import { FrameScore } from "@/components/duel/GameFrame";
 import { ordinal } from "@/lib/duel/ordinal";
-import { Standings } from "@/components/duel/Standings";
+import { isCompactRoom, Standings } from "@/components/duel/Standings";
 import { DuelOverall } from "@/components/duel/DuelOverall";
 import { Podium } from "@/components/duel/Podium";
 import { RoomShareButton } from "@/components/share/ShareResultButton";
@@ -242,6 +244,11 @@ const ROOM_DESCRIPTION = `You’re invited to a live ${APP_NAME} room. ${APP_TAG
 const CATCH_UP_AFTER_MS = 3_000;
 /** …at most this often. */
 const CATCH_UP_MS = 4_000;
+/** The same at the end of the 3-2-1, where every moment late is a moment of the round. */
+const GO_CATCH_UP_AFTER_MS = 1_000;
+const GO_CATCH_UP_MS = 2_000;
+/** How long the room's own news of a step this phone asked for is given before the room is read. */
+const GO_NEWS_MS = 300;
 
 export const Route = createFileRoute("/duel/$code")({
   ssr: false,
@@ -270,11 +277,14 @@ export const Route = createFileRoute("/duel/$code")({
 
 /** Offline practice (31 Oct 2026): with no connection, the offline state and a way to Practice. */
 function OfflineDuel() {
+  // Where a lost connection's panel (24 Dec 2026) reads the room on screen and the room's own refresh.
+  const lost = useRef<LostRoom | null>(null);
   return (
     <OnlineOnly body="Rooms need a connection. Practice games are saved on this phone, so they still work.">
       {/* One identity everywhere (13 Nov 2026): every room screen draws its players from the room's cards. */}
       <RoomCardsHost>
-        <DuelScreen />
+        <DuelScreen lost={lost} />
+        <ConnectionLost room={lost} />
       </RoomCardsHost>
     </OnlineOnly>
   );
@@ -359,35 +369,18 @@ function InviteCard({ roomCode }: { roomCode: string }) {
   );
 }
 
-function LobbyActions({ roomCode }: { roomCode: string }) {
+function LobbyActions({ roomCode, compact }: { roomCode: string; compact: boolean }) {
   const { copied, copy, share } = useInvite(roomCode);
-  return (
-    // Secondary buttons (the gold rule: sharing is not a play action).
-    <div className="flex shrink-0 gap-2">
-      <Button
-        variant="secondary"
-        onClick={() => void copy()}
-        className="w-26 px-2"
-      >
-        {copied ? "Link copied" : "Copy link"}
-      </Button>
-      <Button
-        variant="secondary"
-        onClick={() => void share()}
-        className="w-19 px-2"
-      >
-        Share
-      </Button>
-    </div>
-  );
+  return <LobbyShareButtons copied={copied} onCopy={() => void copy()} onShare={() => void share()} compact={compact} />;
 }
 
-function DuelScreen() {
+function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const { code } = Route.useParams();
   const navigate = useNavigate();
   const roomCode = code.toUpperCase();
   const state = useDuel(roomCode);
   const { duel, players, results, me, myKey, opponent, roomPlayers, isMulti, isHost, now } = state;
+  lost.current = duel && me && duel.status !== "finished" ? { inRound: duel.status === "in_progress", refresh: state.refresh } : null;
   // A rated match (wave 3, W3b's room; W3c's screens): null for every ordinary room, which is then exactly as before.
   const ratedMatchId = useRatedRoom(roomCode, duel?.id ?? null);
   // Its W3b format: a 4- or 8-player match draws the format slot's Between screen between games.
@@ -831,6 +824,9 @@ function DuelScreen() {
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** The step on this phone's screen now (what a late answer to an older one is compared with). */
+  const phaseShown = useRef("");
+  phaseShown.current = `${round}:${phase}`;
   /**
    * Every timed screen change goes through the server, which is the single
    * place phase, round and status move — and is idempotent, so both phones
@@ -887,6 +883,13 @@ function DuelScreen() {
       lastCatchUp.current = Date.now();
       void state.refresh().catch(() => {});
     }
+    // The end of the 3-2-1 is read sooner (24 Dec 2026): the round's clock is already running on the server, and GO waits
+    // for the round to arrive here.
+    const atGo = phase === "intro";
+    if (atGo && now - dueSince.current > GO_CATCH_UP_AFTER_MS && Date.now() - lastCatchUp.current > GO_CATCH_UP_MS) {
+      lastCatchUp.current = Date.now();
+      void state.refresh().catch(() => {});
+    }
     if (
       phase !== "starting" &&
       phase !== "round_title" &&
@@ -897,7 +900,17 @@ function DuelScreen() {
       return;
     if (Date.now() - lastAdvance.current < 1_500) return;
     lastAdvance.current = Date.now();
-    void advancePhase(duel.id);
+    const asked = `${round}:${phase}`;
+    void advancePhase(duel.id).then(
+      () => {
+        if (!atGo) return;
+        // The server has moved on. If the news of it isn't here a moment later, read the room once.
+        window.setTimeout(() => {
+          if (phaseShown.current === asked) void state.refresh().catch(() => {});
+        }, GO_NEWS_MS);
+      },
+      () => undefined,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     duel,
@@ -1487,35 +1500,33 @@ function DuelScreen() {
     // The invite moment: the host is still alone, so the room is all about its code (InviteCard).
     const inviting = isHost && roomPlayers.length === 1;
     return withPanel(
-      <PhoneShell
-        skin="room"
-        slate
+      <PhoneShell skin="room" results
+        slate={inviting}
         gameHeader={inviting ? <h1 className="rs-room-title">Your room</h1> : undefined}
         topAction={
-          <>
-            {inviting ? (
+          inviting ? (
+            <>
               <button type="button" className="rs-leave press" onClick={() => setConfirmDisband(true)} data-invite-leave>
                 <Icon name="close" size={18} /> Leave
               </button>
-            ) : null}
-            <RoomMenu items={lobbyMenu} />
-          </>
+              <RoomMenu items={lobbyMenu} />
+            </>
+          ) : undefined
         }
       >
         <RoomChatSlot.Provider value={chatButton}>
-        <div className="flex flex-1 flex-col gap-5 pt-1 text-left">
-          {/* The code keeps its whole width; where Copy link and Share don't fit beside it (375 px) they wrap
-              under it, never over it (28 Nov 2026). */}
+        <div className={inviting ? "flex flex-1 flex-col gap-5 pt-1 text-left" : "rl-page"}>
+          {/* The seat ring round the room code (24 Dec 2026); a big room has its code and Share in the header instead. */}
           {inviting ? (
             <InviteCard roomCode={duel.room_code} />
+          ) : isCompactRoom(roomPlayers.length) ? (
+            <LobbyHead code={duel.room_code} share={<LobbyActions roomCode={duel.room_code} compact />} menu={<RoomMenu items={lobbyMenu} />} />
           ) : (
-            <div className="flex flex-wrap items-end gap-3" data-lobby-code-row>
-              <div className="flex-1">
-                <p className="rs-meta">Room code</p>
-                <p className="rs-code mt-1.5 animate-pop-in">{duel.room_code}</p>
-              </div>
-              <LobbyActions roomCode={duel.room_code} />
-            </div>
+            <>
+              <LobbyHead code={null} menu={<RoomMenu items={lobbyMenu} />} />
+              <SeatRing code={duel.room_code} players={roomPlayers} looks={looks} />
+              <LobbyActions roomCode={duel.room_code} compact={false} />
+            </>
           )}
 
           <RoomLobby

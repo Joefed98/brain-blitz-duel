@@ -11,6 +11,7 @@ import { HudPills, type HudPillItem } from "@/components/puzzles/HudPills";
 import { BLOCK_TIME_MS, type BlockPartyPuzzleData, type BlockPlacement } from "@/lib/duel/types";
 
 import { TessellateBox } from "@/components/puzzles/pattern/looks/tessellateBox";
+import { tessellateLine } from "@/components/puzzles/pattern/looks/boxLines";
 import { TESSELLATE_FINISH_MS } from "@/components/puzzles/pattern/looks/tessellateLook";
 import { clockOutcome } from "@/components/puzzles/pattern/looks/lookKit";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
@@ -269,5 +270,5 @@ export const blockPartyPuzzle: PuzzleDefinition = {
   Reveal,
   achieved,
   // The December 2026 looks build: the wave of pieces (or the lamp over the gap), then the mosaic drawer.
-  roundEnd: puzzleRoundEnd({ finishMs: TESSELLATE_FINISH_MS, outcome: clockOutcome, Box: TessellateBox }),
+  roundEnd: puzzleRoundEnd({ finishMs: TESSELLATE_FINISH_MS, outcome: clockOutcome, Box: TessellateBox, line: tessellateLine, boxParts: ["Finish", "Speed", "Clean"] }),
 };

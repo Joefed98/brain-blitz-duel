@@ -10,7 +10,11 @@ every end in the running app, Easy and Expert. Most visible first.
    carry the link's shape (circle, triangle, diamond) in the same mint on navy, or nobody could tell which squares match.
 3. **Finish, win: the rise** is about 24 px on Expert where the picture has 26, and 20 px on the square Easy board where the
    tall one has 34 (a third of a square's height on both).
-4. **Finish, win: the haze** over the top row is a little fainter than the picture's.
+
+Closed in the polish pass (25 December 2026): each tile's face stands on its ledge with its own rounded foot and a dark
+seam; the cut corners' light; the player's numbers, heavier and in the picture's ink; the keys, built the same way and 1 px
+lower; the winning key's gold; the sparks' size, shape and place; the haze; the box's tiles, lit from above with a bright
+foot line, a violet ledge and shadow, and the score tile's range of mint.
 
 ## Decided while building
 

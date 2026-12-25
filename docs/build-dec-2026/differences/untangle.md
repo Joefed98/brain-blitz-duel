@@ -7,11 +7,19 @@ From the sheets in `docs/design/build-sheets-dec-2026/untangle/`, made at 375x66
 3. **"0 crossings" and its row of dashes** are left out of the win: no tally in a finish.
 4. **The panel keeps its thin edge** in the finishes, as in play. The finish picture runs the silk to the screen's sides.
 5. **Which bead leads the win.** Its rings open at the bead dropped last, here near the foot; signed's is in the middle.
-6. **Clock after an early win.** The header shows a red 0 through the finish and the box; signed keeps the ring part full. Practice sends 0 once the answer is in (`src/routes/practice.tsx`, `msRemaining={holding ? 0 : …}`), for every game. It is shared code, so it was left and reported.
-7. **Box rows.** Signed: "No crossings / Speed / Par drags", "All 15 threads clear"; a loss "Crossings removed / Clear layout 0", "2 crossings remain". Built: "Finish / Par / Speed", "Solved in 1.9 s"; a loss "Progress / Time", "10 of 13 crossings gone". All stored.
-8. **Box threads.** Signed runs a thin thread from each top corner of the net to the nearest bead. Beads can be anywhere, so the net hangs alone.
+6. **Box rows.** Signed: "No crossings / Speed / Par drags", "All 15 threads clear"; a loss "Crossings removed / Clear layout 0", "2 crossings remain". Built: "Finish / Par / Speed", "Solved in 1.9 s"; a loss "Progress / Time", "10 of 13 crossings gone". All stored.
+7. **Box threads.** Signed runs a thin thread from each top corner of the net to the nearest bead. Beads can be anywhere, so the net hangs alone.
+8. **Box height on the screen.** The shared host centres the box; signed's stands about 20 px higher. The host is one place for every game.
 
 Not in a picture:
 
 - A refused drop: the reason takes the count's place for 1.6 s.
 - With more than 14 knots left on a loss, their rings are smaller and fainter.
+
+Polish pass, 25 Dec 2026: closed, each seen on the sheet at both sizes
+
+- **Beads.** The signed size; the glass turns away into its own shade and a metal cup shows at the lower right.
+- **Threads.** Violet edges round a pale core, with the shadow closer under them.
+- **Panel.** Its lower edge has thickness: lit at the left corner, falling into the dark.
+- **Win.** Greener light, a wider glow round the threads, and larger lights that run along all of them at an even pace.
+- **Box.** Beads with a darker edge, heavier names and line, and a lit button.

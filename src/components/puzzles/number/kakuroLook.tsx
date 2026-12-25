@@ -53,7 +53,7 @@ function winTile(p: number, row: number, col: number, rows: number, size: number
   const two = pop((p - d) / 0.15);
   const three = last ? pop((p - 0.7) / 0.17) : 0;
   const up = Math.max(one, two, three);
-  return { up, turn: three ? 0 : (((row * 3 + col * 2) % 5) - 2) * 3.4 * up, gold: span(p, a, a + 0.07), scale: 1 + (three ? 0.14 : 0.05) * up };
+  return { up, turn: three ? 0 : [-6, 4, -4, 6, 0][(row * 3 + col * 2) % 5]! * up, gold: span(p, a, a + 0.07), scale: 1 + (three ? 0.05 : 0.02) * up };
 }
 
 export function KakuroLookBoard({
@@ -90,7 +90,7 @@ export function KakuroLookBoard({
   const clueAt = useMemo(() => new Map(board.clues.map((c) => [c.cell, c])), [board.clues]);
   const states = runs.map((run) => (kakuroRunBroken(run, values) ? "bad" : kakuroRunState(run, values)));
   const through = (cell: number) => runs.flatMap((run, i) => (run.cells.includes(cell) ? [i] : []));
-  const lit = new Set(selected === null ? [] : through(selected));
+  const lit = new Set(selected === null || moves?.clock ? [] : through(selected));
   const runAt = (cell: number, across: boolean) => runs.findIndex((r) => r.clue === cell && r.across === across);
   const clock = moves?.clock ?? null;
   const won = clock?.outcome.result === "win";
@@ -104,7 +104,7 @@ export function KakuroLookBoard({
       className="kakuro-board nkk-board"
       data-kakuro-signed=""
       data-finish={clock?.outcome.result}
-      style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, "--n": size, "--gold": won ? span(p, 0.3, 0.45) : 0, "--lift": won ? span(p, 0, 0.12) : 0, ...style } as CSSProperties}
+      style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, "--n": size, "--gold": won ? span(p, 0.3, 0.45) : 0, "--lift": won ? span(p, 0, 0.12) : 0, "--grey": lost ? span(p, 0.05, 0.95) : 0, ...style } as CSSProperties}
     >
       {Array.from({ length: rows * size }, (_, cell) => {
         const row = Math.floor(cell / size);
@@ -167,7 +167,7 @@ export function KakuroLookBoard({
             <span
               className="nkk-tile"
               data-up={tile && tile.up > 0.04 ? "" : undefined}
-              style={tile ? ({ "--g": tile.gold, "--up": tile.up, ...(tile.up > 0.01 ? { transform: `translateY(${(-17 * tile.up).toFixed(1)}%) rotate(${tile.turn.toFixed(2)}deg) scale(${tile.scale.toFixed(3)})` } : {}) } as CSSProperties) : undefined}
+              style={tile ? ({ "--g": tile.gold, "--up": tile.up, ...(tile.up > 0.01 ? { transform: `translateY(${(-7 * tile.up).toFixed(1)}%) rotate(${tile.turn.toFixed(2)}deg) scale(${tile.scale.toFixed(3)})` } : {}) } as CSSProperties) : undefined}
             >
               {value ? (
                 <span key={value} className="kakuro-digit nkk-digit" data-kakuro-placed={placed === cell ? "" : undefined}>{value}</span>
@@ -189,16 +189,17 @@ export function KakuroLookBoard({
 /** The losing finish: the light slides off the board from its far corner, the gaps go grey and the keys go dark. */
 export function KakuroDusk({ p, padTop }: { p: number; padTop: number }) {
   const dark = span(p, 0.05, 0.45);
+  const slide = p < 0.5 ? 1 - 2 * p : -0.62 * span(p, 0.5, 1);
   return (
     <>
       <div className="nkk-dusk" style={{ opacity: dark, bottom: `calc(100% - ${padTop - 5}px)` }} aria-hidden="true" />
-      <div className="nkk-beam" style={{ transform: `translateX(${(70 - 135 * Math.min(1, p / 0.8)).toFixed(1)}%) skewX(-24deg)`, opacity: 0.85 * Math.sin(Math.PI * Math.min(1, 0.1 + p * 1.02)) }} aria-hidden="true" />
       <div className="nkk-pad-off" style={{ opacity: dark, top: padTop - 5 }} aria-hidden="true" />
+      <div className="nkk-beam" style={{ transform: `translateX(${(46 * slide).toFixed(1)}%) skewX(-24deg)`, opacity: span(p, 0.02, 0.2) * (1 - 0.45 * span(p, 0.6, 1)) }} aria-hidden="true" />
     </>
   );
 }
 
-/** Rays round the tiles that are up, drawn over the board in its own box. */
+/** The light round the tiles that are up, drawn over the board in its own box: long fine rays from each and a star at its corner. */
 export function KakuroSparks({ board, clock, last, style }: { board: Board; clock: FinishClock | null; last: number | null; style: { left: number; top: number; width: number; height: number } }) {
   if (clock?.outcome.result !== "win" || clock.p >= 0.96) return null;
   const rows = board.rows ?? board.size;
@@ -206,7 +207,10 @@ export function KakuroSparks({ board, clock, last, style }: { board: Board; cloc
   const ch = (style.height - 10) / rows;
   return (
     <svg className="nkk-sparks" viewBox={`0 0 ${style.width} ${style.height}`} style={style} aria-hidden="true">
-      <defs><radialGradient id="nkk-glow"><stop offset="0" stopColor="#fff3a0" stopOpacity="0.2" /><stop offset="1" stopColor="#ffd84a" stopOpacity="0" /></radialGradient></defs>
+      <defs>
+        <radialGradient id="nkk-glow"><stop offset="0" stopColor="#ffe96a" stopOpacity="0" /><stop offset="0.42" stopColor="#ffe96a" stopOpacity="0.06" /><stop offset="0.62" stopColor="#ffe05a" stopOpacity="0.24" /><stop offset="1" stopColor="#ffd84a" stopOpacity="0" /></radialGradient>
+        <radialGradient id="nkk-star"><stop offset="0" stopColor="#fffef0" stopOpacity="0.95" /><stop offset="0.35" stopColor="#ffeb80" stopOpacity="0.4" /><stop offset="1" stopColor="#ffe060" stopOpacity="0" /></radialGradient>
+      </defs>
       {board.white.map((cell) => {
         const row = Math.floor(cell / board.size);
         const col = cell % board.size;
@@ -215,11 +219,21 @@ export function KakuroSparks({ board, clock, last, style }: { board: Board; cloc
         const x = 5 + (col + 0.5) * cw;
         const y = 5 + (row + 0.42) * ch;
         const spring = cell === last && clock.p > 0.68;
-        const n = spring ? 16 : 6;
+        const n = spring ? 22 : 11;
+        const ray = (k: number) => {
+          const a = (k * 2 * Math.PI) / n + (cell % 3) * 0.2 + (k % 3) * 0.07;
+          const far = cw * (spring ? 1.5 : 0.98) * (0.72 + 0.28 * (((k * 5) % 4) / 3));
+          return `M${(x + Math.cos(a) * cw * 0.56).toFixed(1)} ${(y + Math.sin(a) * ch * 0.4).toFixed(1)}L${(x + Math.cos(a) * far).toFixed(1)} ${(y + Math.sin(a) * far).toFixed(1)}`;
+        };
+        const all = Array.from({ length: n }, (_, k) => k);
+        const [sx, sy] = [x + cw * 0.34, y - ch * 0.3];
         return (
           <g key={cell} opacity={up}>
-            <circle cx={x} cy={y} r={cw * (spring ? 1.5 : 0.95)} fill="url(#nkk-glow)" />
-            <path d={Array.from({ length: n }, (_, k) => { const a = (k * 2 * Math.PI) / n + cell; const r = cw * (spring ? 1.35 : 0.85) * (0.75 + 0.25 * ((k * 3) % 4) / 3); return `M${(x + Math.cos(a) * cw * 0.5).toFixed(1)} ${(y + Math.sin(a) * ch * 0.42).toFixed(1)}L${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}`; }).join("")} stroke="#fff4b8" strokeWidth="1.1" />
+            <circle cx={x} cy={y + ch * 0.1} r={cw * (spring ? 1.7 : 1.15)} fill="url(#nkk-glow)" />
+            <path d={all.map(ray).join("")} stroke="#fff2a0" strokeWidth="0.8" strokeOpacity="0.75" />
+            {spring ? <path d={all.filter((k) => k % 3 === 0).map(ray).join("")} stroke="#fffef0" strokeWidth="1.3" /> : null}
+            <circle cx={sx} cy={sy} r="8" fill="url(#nkk-star)" />
+            <path d={`M${sx - 12} ${sy}L${sx} ${sy - 0.8}L${sx + 12} ${sy}L${sx} ${sy + 0.8}ZM${sx} ${sy - 9.5}L${sx + 0.8} ${sy}L${sx} ${sy + 9.5}L${sx - 0.8} ${sy}Z`} fill="#fffef4" />
           </g>
         );
       })}
@@ -256,7 +270,7 @@ export function KakuroTool({ kind, label, pressed, disabled, onTap }: { kind: "p
       {kind === "pencil" ? (
         <svg viewBox="0 0 30 34" width="32" height="36" aria-hidden="true"><path d="M20.4 2.6L27.6 8.1L24.4 12.3L17.2 6.8ZM15.6 8.9L22.8 14.4L11.2 29.4L4 23.9ZM3 25.7L9.2 30.4L2.2 33Z" fill="currentColor" /></svg>
       ) : (
-        <svg viewBox="0 0 38 24" width="37" height="23" aria-hidden="true"><path d="M11.5 0.8H34.5Q37 0.8 37 3.3V20.7Q37 23.2 34.5 23.2H11.5L1 12Z" fill="currentColor" /><path d="M18.5 7.4L27.7 16.6M27.7 7.4L18.5 16.6" stroke="#0d4a43" strokeWidth="3.4" strokeLinecap="round" /></svg>
+        <svg viewBox="0 0 38 24" width="37" height="23" aria-hidden="true"><path d="M11.5 0.8H34.5Q37 0.8 37 3.3V20.7Q37 23.2 34.5 23.2H11.5L1 12Z" fill="currentColor" /><path d="M18.5 7.4L27.7 16.6M27.7 7.4L18.5 16.6" stroke="#0c2f2c" strokeWidth="3.6" strokeLinecap="round" /></svg>
       )}
     </button>
   );

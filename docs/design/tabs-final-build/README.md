@@ -38,5 +38,5 @@ coins. The light sweep and glow run twice each time an item scrolls in, then sto
 the mockup says Classic. The ratings keep their tier and match counts. The brain profile, matches and medals open from rows.
 
 **Invite.** The app's Captain (arms up): the mockup's flying one isn't in the app. Copy link and the ⋯ menu stay (Show on a TV,
-Disband). Leave asks before it closes the room. "1 of 16" is not a link. Shown while the host is alone; the lobby after that is as
-before, on the slate.
+Disband). Leave asks before it closes the room. "1 of 16" is not a link. Shown while the host is alone; from two players the lobby is
+the rooms and lobby build's (`docs/design/rooms-lobby/`).

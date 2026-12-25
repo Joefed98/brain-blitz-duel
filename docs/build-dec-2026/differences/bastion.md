@@ -1,29 +1,36 @@
 # Iron Wall (`bastion`): what still differs from the signed pictures
 
 Most visible first, read from the sheets in `docs/design/build-sheets-dec-2026/bastion/` (live 3D view, real rounds, 375x667 and
-390x844). Sizes are at 390x844 unless said.
+390x844). Sizes are at 390x844 unless said. The polish pass of 24 Dec 2026 closed the items under "Closed".
 
-1. **The roads.** Everywhere the field is drawn. They are bastionRev 8's River Valley (winding roads, the river, the bridge),
-   not the picture's three straight lanes. Asked for: matching the picture would be a rule change. Tanks are therefore on
-   other places, and a far tank is about 30 px wide where the picture's front row is about 75.
-2. **The gun.** Its breech is about 58 px across against 92 signed, and it stands about 66 px higher, on a riveted steel bed that fills the 72 px
-   under it. The game's world stops at 720 px and the whole gun has to be inside it; the signed picture runs it off the foot.
+## Left, and why
+
+1. **The roads.** They are bastionRev 8's River Valley (winding roads, the river, the bridge), not the picture's three straight
+   lanes. Asked for: matching the picture would be a rule change. Tanks are therefore on other places, and a far tank is about
+   30 px wide where the picture's front row is about 75.
+2. **The sandbag stacks at both edges** reach about 20 px in, not 45. The outer roads of this map run under that place, and a stack
+   there would hide a tank that can be hit.
 3. **Health is five plates top left**, not four on the gun shield. The guide puts lives top left. The shield keeps its wave numbers.
-4. **Win finish: the turret blown off** is about half the signed size and comes to rest by its hull; signed lies at the front, about
-   100 px long. Fewer white streaks. The smoke stands in three dark columns to the top; signed is one bank across the whole sky.
-5. **Win finish: the shell rack is empty** in the sheet, because that round had fired its last shells. Signed shows two left. It
-   shows what the player really has.
-6. **Loss finish: three smooth sandbags** lie on the gun against four torn ones, and the field behind is about 10% brighter. The
-   tanks behind are the round's own.
-7. **The clock** in the finish shows the time really left (9 in these rounds), not the picture's 3 and 8.
-8. **No track marks trail behind a tank.** Art stays within 2 px of what is hit.
-9. **The heavy tank's turret is about 10% narrower** than signed, to stay inside the area that is hit.
-10. **Wrecks burn out after 2.5 s in play** instead of staying on the field, so a wreck is never taken for a target.
-11. **At 375x667 the finish thins its fire and smoke over the last 44 px each side**, where the play screen carries on past the game's world; the
-    signed picture is one scene to the edges.
-12. **Box:** no grain in the steel paint, and its figures are Archivo at its widest with the stencil's bridges cut through them, not a
-    stencil face (one font).
-13. **Removed on purpose**, as the notes ask: the divert arrow, armour pips, WAVE and HIT words. A damaged tank smokes.
+4. **The shell rack and the clock** show the round's own shells and seconds, not the picture's.
+5. **No track marks trail behind a tank**, and **the heavy tank's turret is about 10% narrower** than signed: art stays within 2 px
+   of what is hit.
+6. **Wrecks burn out after 2.5 s in play** instead of staying on the field, so a wreck is never taken for a target.
+7. **Loss finish: the gun's left shield** is not thrown over the heap. The bags, blocks, blast and the gun's fall are as signed.
+8. **Box:** its figures are Archivo at its widest with the stencil's bridges cut through them, not a stencil face (one font), and
+   the button is 44 px tall, not 37, to be tapped.
+9. **Removed on purpose**, as the notes ask: the divert arrow, armour pips, WAVE and HIT words. A damaged tank smokes.
+10. **2D view** (weak phones, reduced motion, Battery saver): the gun keeps its smaller size and its riveted bed, because the 2D
+    canvas ends at the world's foot, 72 px over the screen's. Its finishes, box and field are the same as in 3D. A turning tank
+    steps between five angles, and the gun between nine.
 
-The 2D view (weak phones, reduced motion, Battery saver) is the same scene with the tanks and the gun as pictures: a turning tank steps
-between five angles, and the gun between nine.
+## Closed on 24 Dec 2026 (seen on the remade sheets)
+
+- **The gun**: signed size and place (breech 92 px across, was 58; it runs off the screen's foot, was 66 px higher on a riveted bed),
+  its slate ring, the shields, shells and wave lamps with it, and the concrete wall seen again on both sides of it.
+- **Win finish**: the turret is thrown side on at the signed size and lies beside its hull (was half the size, seen head on); the
+  last tank's fireball, the others going up one after another at the signed moments, white and orange streaks, orange flames, one
+  dark bank of smoke over the field (was three grey columns), white smoke from the muzzle, the flat flash and side dust of the shot.
+- **Loss finish**: the wall's blast with its dusty heart and streaks, the tank's own shot, the signed heavy tank over the heap (was a
+  coarser, paler model), grey concrete and gun, torn bags on the gun, thin leaning smoke, the field greyed.
+- **An empty base** shows five dim plates (was a blank pill).
+- **Box**: grain in the steel, and its tone.

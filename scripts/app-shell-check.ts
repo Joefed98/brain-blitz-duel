@@ -430,7 +430,8 @@ try {
       await hydrated(page, "[data-rooms-page] button");
       check(await page.getByRole("button", { name: "Create a room" }).isVisible(), "Rooms: Create a room");
       check(await page.getByRole("textbox", { name: "Room code" }).isVisible(), "Quick play: the join code field");
-      check(await page.getByRole("button", { name: "Join", exact: true }).isVisible(), "Quick play: Join");
+      // Changed with Joe's approval, 24 Dec 2026 (rooms and lobby redraw): the button reads "Join a room".
+      check(await page.getByRole("button", { name: "Join a room", exact: true }).isVisible(), "Quick play: Join");
       check((await tabBar(page)) === 0, "Rooms (a page inside Play) has no tab bar");
 
       const card = page.locator("[data-public-game]").first();

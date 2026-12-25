@@ -131,7 +131,8 @@ export function chargebankEndHoldMs(s: CbState): number {
 }
 /** The scene's key: the run, then the finish (the floor warms gold on a win, red on a loss). */
 export function chargebankSceneKey(s: CbState): number {
-  if (isCb2(s)) return 0;
+  // The December look: only its foot goes dark with the console.
+  if (isCb2(s)) return s.ended ? 1 : 0;
   return s.ended ? (chargebankWon(s) ? 1 : 2) : 0;
 }
 
@@ -1394,7 +1395,7 @@ export function chargebankScene(ctx: CanvasRenderingContext2D, view: ArenaSceneV
   const y0 = Math.min(0, view.boxTop ?? view.top);
   const y1 = Math.max(H, view.bottom);
   if (!state || isCb2(state)) {
-    chargebank2Scene(c, x0, y0, x1, y1, H);
+    chargebank2Scene(c, x0, y0, x1, y1, H, Boolean(state?.ended));
     return;
   }
   c.save();

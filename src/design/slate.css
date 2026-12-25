@@ -3,7 +3,7 @@
  * slate page"); still, so an idle page draws nothing.
  *
  * - The background is `.jz-results-bg` (backdrop.css), the one slate and sheen the results screens use too. PhoneShell puts
- *   it on the tab pages and, with its `slate` prop, on the lobby; `.jz-slate` marks those pages' backgrounds.
+ *   it on the tab pages and, with its `slate` prop, on the invite moment; `.jz-slate` marks those pages' backgrounds.
  * - `.jz-lit`: a box with a gradient, a light top edge, a hairline and a drop shadow. `--lit` is its own colour, which
  *   lights one corner and tints the hairline (`data-lit`, or `data-lit="own"` with --lit set by
  *   the box). On a tab page every Panel and segmented switch is lit, at no specificity, so a box with its own look keeps it.

@@ -201,7 +201,8 @@ function useDuel() {
     myKey: me.public_id ?? me.user_id,
     opponent: room.players[1] ?? null,
     roomPlayers: room.players,
-    isHost: true,
+    // A guest's own view (scripts/screens/rooms-lobby.ts): only where a screen asks for it.
+    isHost: !(window as unknown as { __harnessGuest?: boolean }).__harnessGuest,
     isMulti: room.players.length > 2,
     now,
     refresh: async () => undefined,

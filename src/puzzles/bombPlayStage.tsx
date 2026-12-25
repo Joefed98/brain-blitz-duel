@@ -229,8 +229,8 @@ function BombBoard({ bomb, clues, buttons, w, h, actions, failed, tapped, onCard
   const parts = chosen !== null && chosen >= 0 ? phraseParts(clues[chosen]!, panel.wires) : null;
   const kept = need ? actions.slice(0, need.right).filter((a) => !isCut(a)) : null;
   const marks: CaseMarks = {
-    lit: kept ?? parts?.acts ?? NONE,
-    gate: !kept && !!parts?.gate,
+    lit: kept?.slice(-1) ?? parts?.acts ?? NONE,
+    gate: kept ? bomb.switchPosition !== panel.switchPosition : !!parts?.gate,
     broken: !!failed,
     from: bomb.switchPosition,
     at: panel.switchPosition,
@@ -289,7 +289,7 @@ function BombBoard({ bomb, clues, buttons, w, h, actions, failed, tapped, onCard
       rest,
       win
         ? { ...live, status: "safe" }
-        : { ...live, dusk: { wires: [...cut.filter((i) => actions.indexOf(`w${i}`) < (need?.right ?? 0)), ...(next && isCut(next) ? [Number(next.slice(1))] : [])], keys: next && !isCut(next) ? [...keys, next.slice(1) as "A" | "B"] : keys } },
+        : { ...live, dusk: { gate: marks.from !== marks.at, wires: [...cut.filter((i) => actions.indexOf(`w${i}`) < (need?.right ?? 0)), ...(next && isCut(next) ? [Number(next.slice(1))] : [])], keys: next && !isCut(next) ? [...keys, next.slice(1) as "A" | "B"] : keys } },
       marks,
     );
     c.width = was.width;
@@ -415,8 +415,8 @@ function BombBoard({ bomb, clues, buttons, w, h, actions, failed, tapped, onCard
       </div>
       <div className="bomb-bar" data-game-controls="actions" style={{ left: bar.x, top: bar.y, width: bar.w, height: bar.h }}>
         <button type="button" className="bomb-reset" aria-label="Reset" disabled={!free || !actions.length} onClick={onReset}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 4.5v5h5M4.4 9.4A8.2 8.2 0 1 1 4 13.4" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3.9 1.2V9.2H11.7M6.3 5.7A8.8 8.8 0 1 1 3.8 13.5" />
           </svg>
         </button>
         <ol className="bomb-steps" aria-hidden="true" data-short={failed && failed.rule < 0 ? "" : undefined}>
