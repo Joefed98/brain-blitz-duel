@@ -18,7 +18,9 @@
  *    - a phone with no room keeps the round until it is sent;
  *    - a phone with no room to note that a round was answered does not send it again;
  *    - a round the server fails on is left, and the ones after it still go; it goes too once the server is well;
- *    - two tabs sending at once store each round once.
+ *    - a round whose answer never reached the phone goes again and is stored once (practice_store_play);
+ *    - two tabs sending at once store each round once;
+ *    - a game whose files are cut off on their way still starts, or offers Try again.
  *
  *   bun scripts/offline-practice-check.ts [--part=k/n] [--out=<a build made with the switch on>] [--games=a,b] [--shots=<dir>] [--trace]
  */
@@ -429,12 +431,20 @@ async function sendsGoWrong(site: Site, browser: Browser): Promise<void> {
   const sick = (route: import("playwright").Route) =>
     (route.request().postData() ?? "").includes("commonground") ? route.fulfill({ status: 500, body: "sick" }) : route.fallback();
   await ctx.route("**/_serverFn/**", sick);
+  // The next one's answer is held back until the signal is gone again: stored, but the phone never hears, so it goes twice.
+  let sentSnap = 0;
+  const late = async (route: import("playwright").Route) => {
+    const body = route.request().postData() ?? "";
+    if (!body.includes("sealed") || !body.includes("snap")) return route.fallback();
+    if (++sentSnap > 1) return route.fallback();
+    const response = await route.fetch();
+    await new Promise((go) => setTimeout(go, 3000));
+    await route.fulfill({ response }).catch(() => {});
+  };
+  await ctx.route("**/_serverFn/**", late);
   await ph.offline(false);
   ok(await until(async () => plays(site, user).some((p) => p.g === "snap"), 40_000), "a round the server fails on doesn't hold back the next one");
   ok((await runsOf(page)).find((r) => r.type === "commonground")?.status === "queued", "the failed round is still queued");
-  // The signal is cut again only once the phone has heard: cut between the server's store and its answer, the round goes
-  // again and is stored twice (the plan's decision 2, docs/audit-dec24/offline-install.md, which needs a new column).
-  ok(await until(async () => (await runsOf(page)).find((r) => r.type === "snap")?.status === "confirmed", 20_000), "and the phone hears the next one was stored");
   await ctx.unroute("**/_serverFn/**", sick);
 
   // No room even to note that a round was answered: it still isn't sent twice.
@@ -451,6 +461,7 @@ async function sendsGoWrong(site: Site, browser: Browser): Promise<void> {
   await page.evaluate(() => localStorage.removeItem("check-full"));
 
   // Two tabs, both told the signal is back.
+  ok(sentSnap === 2 && plays(site, user).filter((p) => p.g === "snap").length === 1, `a round whose answer never reached the phone goes again (${sentSnap} sent) and is stored once`);
   const other = await ctx.newPage();
   await other.goto(`${ph.origin}/practice`);
   await ph.offline(true);
@@ -465,6 +476,36 @@ async function sendsGoWrong(site: Site, browser: Browser): Promise<void> {
   await ctx.close();
 }
 
+/** A game whose files are cut off on their way, as when the browser stops the offline worker (no worker here: the check fails them). */
+async function codeCutOff(site: Site, browser: Browser): Promise<void> {
+  const noWorker = { newContext: (o: object) => browser.newContext({ ...o, serviceWorkers: "block" }) } as unknown as Browser;
+  const { page, ctx, origin, errors } = await phone(noWorker, site, userId(70));
+  // From a game's own file being asked for, everything fails for this long.
+  let game = "";
+  let cutMs = 0;
+  let from = 0;
+  let cut = 0;
+  await ctx.route("**/assets/*.js", (route) => {
+    if (!from && game && new URL(route.request().url()).pathname.startsWith(`/assets/${game}-`)) from = Date.now();
+    return from && Date.now() - from < cutMs ? (cut++, route.abort()) : route.fallback();
+  });
+  const open = async (type: PuzzleType, ms: number) => {
+    [game, cutMs, from, cut] = [type, ms, 0, 0];
+    await page.goto(`${origin}/practice?game=${type}&quick=1`, { waitUntil: "commit" });
+  };
+  const started = () => page.locator("[data-game-stage], [data-arcade-play]").first().waitFor({ timeout: 25_000 }).then(() => true, () => false);
+  await open("orbit", 300);
+  ok((await started()) && cut > 0, `a game whose files are cut off once still starts (${cut} cut)`);
+  await open("cups", 600_000);
+  const again = page.getByRole("button", { name: "Try again", exact: true }).first();
+  ok(await again.waitFor({ timeout: 25_000 }).then(() => cut > 0, () => false), `one whose files never come offers Try again (${cut} cut)`);
+  cutMs = 0;
+  await again.click({ timeout: 5_000 }).catch(() => {});
+  ok(await started(), "and Try again starts it once they do");
+  ok(errors.length === 0, `no page error (${errors[0] ?? ""})`);
+  await ctx.close();
+}
+
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const built = build();
 let site: Site | null = null;
@@ -472,7 +513,7 @@ let browser: Browser | null = null;
 try {
   site = await startSite(built.out);
   browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
-  await Promise.all([games.length ? everyGame(site, browser) : null, wrongResults ? resultsGoWrong(site, browser) : null, wrongSends ? sendsGoWrong(site, browser) : null]);
+  await Promise.all([games.length ? everyGame(site, browser) : null, wrongResults ? resultsGoWrong(site, browser) : null, wrongSends ? sendsGoWrong(site, browser).then(() => codeCutOff(site!, browser!)) : null]);
 } catch (error) {
   ok(false, `the check ran to the end: ${error instanceof Error ? error.message : String(error)}`);
 } finally {

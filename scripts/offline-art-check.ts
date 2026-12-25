@@ -16,8 +16,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 
-import { PUZZLE_TYPES } from "../src/lib/duel/catalogue";
-import { LAZY_MEDIA_DIRS, MEDIA_DIRS, isLazyMedia } from "../src/lib/offline/assets";
+import { PUZZLE_TYPES, isRetired } from "../src/lib/duel/catalogue";
+import { LAZY_MEDIA_DIRS, MEDIA_DIRS, isLazyMedia, keepPublicFile } from "../src/lib/offline/assets";
 import { ONLINE_ONLY_TYPES } from "../src/lib/offline/offlineStatus";
 import { offlineWorkerSource, onlineOnlySounds } from "../src/lib/offline/swPlugin";
 import { isLoadFailure } from "../src/lib/three/gate";
@@ -156,8 +156,9 @@ const v = (body: string) => sha(body).slice(0, 10);
 
 // 2. Every public folder is accounted for.
 {
-  // Fonts are kept with the app's files; posters and launch screens are never kept (assets.ts keepPublicFile).
-  const notMedia = ["fonts", "posters", "splash"];
+  // Fonts are kept with the app's files; posters, launch screens and a computer's frames are never kept (assets.ts keepPublicFile).
+  const notMedia = ["fonts", "posters", "splash", "desk-frame"];
+  check(notMedia.slice(1).every((d) => !keepPublicFile(`/${d}/x.webp`)), "the folders left out are the ones never kept");
   const known = new Set<string>([...MEDIA_DIRS, ...notMedia]);
   for (const d of readdirSync("public", { withFileTypes: true })) if (d.isDirectory()) check(known.has(d.name), `public/${d.name}: add it to MEDIA_DIRS (src/lib/offline/assets.ts), or its art is kept once per build`);
   check(LAZY_MEDIA_DIRS.every((d) => (MEDIA_DIRS as readonly string[]).includes(d)), "every folder kept only once used is a media folder");
@@ -165,13 +166,15 @@ const v = (body: string) => sha(body).slice(0, 10);
 
 // 3. What waits until it is used.
 {
-  for (const path of ["/3d/homerun/homerun.glb", "/cosmetics/redrawn/card-art4.galaxy.webp", "/shop/a.webp", "/tournaments-art/a.webp"]) check(isLazyMedia(path), `${path}: kept only once used`);
+  check(!keepPublicFile("/app-icon-e-180.png") && !keepPublicFile("/app-icon-e-maskable-512.png") && keepPublicFile("/app-icon-e-512.png") && keepPublicFile("/app-icon-e-192.png"), "the icons only the phone's system draws are never kept; High Rise's flag and the notification's are");
+  for (const path of ["/captain/final.webp", "/3d/homerun/homerun.glb", "/cosmetics/redrawn/card-art4.galaxy.webp", "/shop/a.webp", "/tournaments-art/a.webp"]) check(isLazyMedia(path), `${path}: kept only once used`);
   for (const path of ["/action/swerve/rock.webp", "/strategy/tilt-disc.webp", "/sports/swish/kit.webp", "/cosmetics/redrawn/mg.turf.webp", "/identity/captain-rig/run.webp", "/tiles/snake.webp", "/nav/home-1x.webp"]) check(!isLazyMedia(path), `${path}: in the offline download`);
   const online = onlineOnlySounds();
   for (const path of ["/sounds/lobby_loop.mp3", "/sounds/standings_loop.mp3", "/sounds/music_final_round.mp3"]) check(online.includes(path), `${path}: only rooms play it, so it waits`);
   for (const path of ["/sounds/music_reveal.mp3", "/sounds/intro_loop.mp3", "/sounds/music_menu.mp3", "/sounds/room.roundWon.mp3", "/sounds/music_beat.mp3"]) check(!online.includes(path), `${path}: practice plays it, so it is in the offline download`);
-  // A file named for a game that plays offline is never held back.
-  const offlineGames = new Set<string>(PUZZLE_TYPES.filter((t) => !ONLINE_ONLY_TYPES.has(t)));
+  for (const path of ["/sounds/slice.fuse.mp3", "/sounds/moment.shop.coinPack.mp3", "/sounds/moment.rated.placement.mp3"]) check(online.includes(path), `${path}: a retired game's, or a screen's that needs a signal, so it waits`);
+  // A file named for a game that can be played offline is never held back.
+  const offlineGames = new Set<string>(PUZZLE_TYPES.filter((t) => !ONLINE_ONLY_TYPES.has(t) && !isRetired(t)));
   const held = online.filter((u) => offlineGames.has(/^\/sounds\/([a-z0-9]+)[._]/.exec(u)?.[1] ?? ""));
   check(held.length === 0, `no offline game's own sound waits (${held.join(", ")})`);
 }

@@ -14,6 +14,7 @@ import { GOOGLE_FONTS_CSS, MEDIA_DIRS, OFFLINE_PAGES, isLazyMedia, keepPublicFil
 import { SOUND_MANIFEST } from "../fx/manifest";
 import { NEW_GAME_SOUND_FILES } from "../fx/newGameSounds";
 import { KEPT_UNUSED_URLS } from "../fx/keptUnusedSounds";
+import { RETIRED_TYPES } from "../duel/catalogue";
 import { ONLINE_ONLY_TYPES } from "./offlineStatus";
 import { soundBatchRows } from "./soundBatches";
 
@@ -125,20 +126,24 @@ export function lazyMediaPaths(
     .sort();
 }
 
-/** The music and sound slots only a room, its winner scene or the big screen plays (sound.ts's room and commentary groups). */
+/**
+ * The music and sound slots only a room, its winner scene or the big screen plays (sound.ts's room and commentary groups),
+ * and the moments of a screen that needs a connection (rated, the shop, the pass, tournaments, the Daily's results).
+ */
 const ROOM_SLOT =
-  /^(lobby_loop|standings_loop|podium_loop|music_final_round|music_winner|music_prepare|music_round_title|room\..*|voice\.cm\..*|round\d.*|prepareToDuel|finalRound|gg|roundTaken|roundLost|winnerIs|winner_.*|podium_fanfare|player_joined)$/;
+  /^(lobby_loop|standings_loop|podium_loop|music_final_round|music_winner|music_prepare|music_round_title|room\..*|voice\.cm\..*|round\d.*|prepareToDuel|finalRound|gg|roundTaken|roundLost|winnerIs|winner_.*|podium_fanfare|player_joined|voice\.(youWin|draw|tie|newLeader|rematch|photoFinish|cleanSweep)|moment\.(rated|shop|tournament|pass|room|podium|final|daily|round|results)\..*)$/;
 
 /**
- * Sounds that need a connection to be heard at all (24 Dec 2026): every slot that plays the file belongs to rooms or to a
- * game that is online only. They are kept once played, like the Lovable music, never fetched for offline practice.
+ * Sounds that need a connection to be heard at all (24 Dec 2026): every slot that plays the file belongs to rooms, to a
+ * game that is online only or to a retired game, which nobody can open. They are kept once played, like the Lovable music, never fetched for offline practice.
  */
 export function onlineOnlySounds(): string[] {
   const online = new Map<string, boolean>();
   for (const [slot, { url }] of Object.entries(SOUND_MANIFEST as Record<string, { url: string | null }>)) {
     if (!url?.startsWith("/sounds/")) continue;
     const game = /^([a-z0-9]+)[._]/.exec(slot)?.[1];
-    const needsSignal = ROOM_SLOT.test(slot) || (!!game && (ONLINE_ONLY_TYPES as ReadonlySet<string>).has(game));
+    const needsSignal =
+      ROOM_SLOT.test(slot) || (!!game && ((ONLINE_ONLY_TYPES as ReadonlySet<string>).has(game) || (RETIRED_TYPES as ReadonlySet<string>).has(game)));
     online.set(url, needsSignal && (online.get(url) ?? true));
   }
   // A placeholder slot of a new game (behind NEW_GAME_SOUNDS) may play a file too: those stay in the download.

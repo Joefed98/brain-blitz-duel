@@ -28,6 +28,7 @@ export const MEDIA_DIRS = [
   "action",
   "art",
   "attention",
+  "captain",
   "cards-board",
   "cosmetics",
   "home",
@@ -41,6 +42,7 @@ export const MEDIA_DIRS = [
   "pattern-art",
   "profile-art",
   "pull",
+  "rooms",
   "settings-art",
   "shop",
   "shop-art",
@@ -55,10 +57,10 @@ export const MEDIA_DIRS = [
  * Media folders kept only once used, never fetched on install (S5 step 2, 28 Nov 2026): the identity art's Blender
  * renders (public/identity/, several MB across every avatar, finish and gem). A phone keeps the ones it has shown.
  * 24 Dec 2026, the same way: the 3D models (8.7 MB; a 3D game not opened yet plays offline on its own 2D drawing, as it
- * does on any phone without 3D), the pictures of the shop and tournaments, which need a connection, and
- * Letterfall's words (the Games list fetches them when that game can be played; it is retired).
+ * does on any phone without 3D), the pictures of the shop and tournaments, which need a connection, the Captain
+ * of a room's last moment (1.1 MB), and Letterfall's words (the Games list fetches them when that game can be played; it is retired).
  */
-export const LAZY_MEDIA_DIRS = ["identity", "wordfall", "3d", "shop", "tournaments-art"] as const;
+export const LAZY_MEDIA_DIRS = ["identity", "wordfall", "3d", "shop", "tournaments-art", "captain"] as const;
 
 /**
  * Folders inside a lazy one that are fetched on install all the same: Captain Joulz's two renders (public/identity/captain/,
@@ -96,6 +98,8 @@ export function keepPublicFile(path: string): boolean {
   if (path === "/og-image.png" || path === "/robots.txt") return false;
   // The iPhone launch screens (APP_SPLASHES): iOS reads them when the app is added to the home screen.
   if (path.startsWith("/splash/")) return false;
+  // The home-screen icons only the phone's own system draws, when the app is added (25 Dec 2026); no screen of ours does.
+  if (/^\/app-icon-[a-z0-9]+-(?:180|maskable-512)\.png$/.test(path)) return false;
   // The game pages' posters (stage 10 PR 10.9, 5 Dec 2026; 1.8 MB): never in the download. With no signal a game's
   // page shows its tile's picture (kept with the tiles) in the poster's place (PosterArt).
   if (path.startsWith("/posters/")) return false;

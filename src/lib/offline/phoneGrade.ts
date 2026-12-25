@@ -9,6 +9,7 @@
  */
 import { phoneScores } from "@/config/offlineScoresConfig";
 import type { Graded, SubmitExtra } from "@/lib/duel/grade";
+import { stampNoRun } from "@/lib/duel/noRun";
 import { sealedKeysOf } from "@/lib/duel/secrets";
 import type { PuzzleData } from "@/lib/duel/types";
 
@@ -64,7 +65,8 @@ export function gradeOnPhone(marking: Marking, puzzle: PuzzleData, answer: strin
   let extra: Record<string, unknown> | null;
   try {
     const { ms } = marking.practiceTrustedMs(puzzle, msRemaining, undefined);
-    graded = marking.gradeAnswer(watched.puzzle, answer, ms, sent, undefined);
+    // How a round nobody played is marked is a stamp the phone never sees (noRun.ts): every deal this version is given has it.
+    graded = marking.gradeAnswer(stampNoRun(watched.puzzle), answer, ms, sent, undefined);
     // As the server sends it: through JSON (which also looks inside a stand-in that reached the breakdown).
     extra = graded.extra ? (JSON.parse(JSON.stringify(graded.extra)) as Record<string, unknown>) : null;
   } catch {

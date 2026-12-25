@@ -286,6 +286,18 @@ function practiceVerdict(graded: Graded) {
 
 const stateKeyOf = (run: number) => `practice-${run}`;
 
+/** How long a round's code that didn't come is left before it is asked for again. */
+const CODE_AGAIN_MS = 500;
+
+/**
+ * A round's code, asked for once more if it didn't come (25 Dec 2026): a browser may stop the offline worker while it is
+ * handing a file over, and the same file comes at once from the worker it then starts. Null when it didn't come twice.
+ */
+const loadTwice = <T,>(ask: () => Promise<T>): Promise<T | null> =>
+  ask()
+    .catch(() => new Promise<void>((go) => setTimeout(go, CODE_AGAIN_MS)).then(ask))
+    .catch(() => null);
+
 function PracticeScreen() {
   const [stage, setStage] = useState<Stage>("list");
   // The catalogue's view (24 Dec 2026): the front, All or one list, kept here so Back from a game's page returns to it.
@@ -575,9 +587,9 @@ function PracticeScreen() {
       packSeed.current = null;
       // The game's own code (gameLoader.ts), fetched alongside the deal (the service worker's copy offline), so the
       // intro and the round draw it from their first frame.
-      const code = loadGameDef(next).catch(() => null);
+      const code = loadTwice(() => loadGameDef(next));
       // The round's own screens (intro, stage, reveal), fetched alongside too (speed fix F1).
-      const screens = loadPracticeRound().catch(() => null);
+      const screens = loadTwice(loadPracticeRound);
       // A live deal when there is a connection; else (or when it doesn't come) a deal from the game's saved pack.
       // A slow live deal with no saved deal to fall back on is still waited for: only a failed request (or no
       // connection) ends in the "not saved" notice.
