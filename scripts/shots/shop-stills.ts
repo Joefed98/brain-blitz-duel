@@ -22,9 +22,11 @@ import { celebrationScene, reactionEmotes, tileStyleArt } from "../../src/design
 import { PlayerCard } from "../../src/design/identity/PlayerCard";
 import { SHOP_CARD_ARTS, SHOP_FRAMES, SHOP_NAMES } from "../cosmetic-redraws/v3/shop-dec24";
 import { CHROMIUM, harnessPage, startHarnessServer } from "../player-card-lib";
-import { STILLS_DIR } from "../shop-art-stills";
+import { HELD_DIR, STILLS_DIR } from "../shop-art-stills";
 
-const OUT = process.argv.find((a) => a.startsWith("--out="))?.slice(6) ?? STILLS_DIR;
+const OUT = process.argv.find((a) => a.startsWith("--out="))?.slice(6);
+/** An item whose built look the app does not wear (docs/design/shop-art-dec24/fallback) keeps its still beside that list. */
+const outOf = (id: string) => OUT ?? (id === "frame.championship" ? HELD_DIR : STILLS_DIR);
 
 interface Still {
   w: number;
@@ -92,7 +94,6 @@ export const STILLS: Readonly<Record<string, Still>> = {
 
 if (import.meta.main) {
   const ids = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-  mkdirSync(OUT, { recursive: true });
   const server = startHarnessServer();
   const browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
   const page = await (await browser.newContext({ viewport: { width: 800, height: 800 }, deviceScaleFactor: 2, reducedMotion: "reduce" })).newPage();
@@ -108,7 +109,8 @@ if (import.meta.main) {
     const g = c.getContext("2d");
     g.imageSmoothingQuality = "high";
     g.drawImage(img, 0, 0, s.w, s.h);
-    const file = join(OUT, `${id}.webp`);
+    const file = join(outOf(id), `${id}.webp`);
+    mkdirSync(outOf(id), { recursive: true });
     writeFileSync(file, await c.encode("webp", 92));
     console.log(file);
   }

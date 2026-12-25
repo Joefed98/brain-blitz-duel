@@ -16,7 +16,7 @@ import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { chromium } from "playwright";
 
 import { CHROMIUM, harnessPage, startHarnessServer } from "../player-card-lib";
-import { STILLS_DIR } from "../shop-art-stills";
+import { STILLS_DIR, builtStill } from "../shop-art-stills";
 
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const OUT = arg("out") ?? "docs/design/shop-art-dec24/build";
@@ -112,13 +112,13 @@ if (import.meta.main) {
     for (const id of spare ? Object.keys(FALLBACK) : SHEETS[Number(n) - 1]!) {
       const art = await cuts(dir, id);
       const today = art.today ? `<img src="${art.today}">` : `<p class="new">New item</p>`;
-      const mine = `data:image/webp;base64,${readFileSync(join(STILLS_DIR, `${id}.webp`)).toString("base64")}`;
+      const mine = `data:image/webp;base64,${readFileSync(builtStill(id)).toString("base64")}`;
       const head = `<h2>${art.name} <small>${id}</small>${FALLBACK[id] ? ` <b>On the fallback list</b>` : ""}</h2>`;
       if (spare) rows.push(`<section>${head}<div class="r two"><div><img src="${mine}"></div><div><img src="${art.concept}"></div></div><p>${FALLBACK[id]}</p></section>`);
       else rows.push(`<section>${head}<div class="r"><div>${today}</div><div><img src="${art.concept}"></div><div><img src="${firstBuild(id)}"></div><div><img src="${mine}"></div></div><p>${NOTES[id] ?? ""}${FALLBACK[id] ? ` ${FALLBACK[id]}` : ""}</p></section>`);
     }
     const css = `body{background:#070b1a}.s{width:1700px;box-sizing:border-box;padding:28px 30px}h1{font-size:30px;margin:0 0 18px}h2{font-size:19px;margin:0 0 8px}small{font-size:12px;font-weight:500;opacity:.55;margin-left:8px}.r,.h{display:grid;grid-template-columns:350px 350px 440px 440px;gap:20px;align-items:center}.h{font-weight:700;font-size:15px;color:#22e4ff}section{border-top:1px solid #26304f;padding:16px 0 12px}.r>div{display:flex;justify-content:center}.r img{max-width:100%;max-height:420px;border-radius:10px;display:block}section p{margin:9px 0 0;font-size:14px;line-height:1.45;color:#b8c2dc}.new{font-size:15px;opacity:.6}h2 b{font-size:12px;color:#ffb21e;margin-left:10px}.two{grid-template-columns:800px 800px}.two img{max-height:520px;width:100%;object-fit:contain}`;
-    server.setPage(harnessPage(`<div class="s">${spare ? `<h1>Shop art build: the fallback list</h1><div class="h two"><span>This pass (built and rendered; not shipped)</span><span>Concept (AI-GENERATED picture; not wired in)</span></div>` : `<h1>Shop art build, sheet ${n} of ${SHEETS.length}</h1><div class="h"><span>Today</span><span>Concept (AI-generated sketch)</span><span>First build</span><span>This pass</span></div>`}${rows.join("")}</div>`, { extraCss: css }));
+    server.setPage(harnessPage(`<div class="s">${spare ? `<h1>Shop art build: the fallback list</h1><div class="h two"><span>This pass (modelled and rendered in Blender)</span><span>Concept (AI-GENERATED picture; not wired in)</span></div>` : `<h1>Shop art build, sheet ${n} of ${SHEETS.length}</h1><div class="h"><span>Today</span><span>Concept (AI-generated sketch)</span><span>First build</span><span>This pass</span></div>`}${rows.join("")}</div>`, { extraCss: css }));
     await page.goto(server.url, { waitUntil: "networkidle" });
     const png = await page.locator(".s").screenshot();
     const img = await loadImage(png);

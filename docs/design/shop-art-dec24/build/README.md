@@ -86,47 +86,48 @@ hold them. Placing them is an economy change for another session.
 
 ## What each item weighs
 
-Before is the item it replaces; every picture is a WebP under 80 KB. A player loads only the looks on screen, and phones
+Today is the item it replaces; every picture is a WebP under 80 KB. Season 1 Surge is on the fallback list, so the app
+keeps today's frame (this pass's own would be 124 KB). Championship is drawn only if its switch goes on. A player loads only the looks on screen, and phones
 keep them.
 
-| Item | Before | Now | Change |
-| --- | ---: | ---: | ---: |
-| `card-art.grid` | 30.9 KB | 124.5 KB | +93.6 KB |
-| `card-art.circuit` | 45.4 KB | 86.6 KB | +41.2 KB |
-| `card-art.dots` | 112.9 KB | 60.7 KB | -52.2 KB |
-| `card-art.tier.charge` | 18.8 KB | 42.9 KB | +24.1 KB |
-| `card-art.tier.surge` | 30.0 KB | 60.4 KB | +30.4 KB |
-| `card-art.emerald` | 40.2 KB | 36.1 KB | -4.1 KB |
-| `card-art.lava` | 39.3 KB | 35.8 KB | -3.4 KB |
-| `card-art.neon-city` | 24.4 KB | 62.0 KB | +37.6 KB |
-| `card-art.frost` | 50.3 KB | 68.0 KB | +17.8 KB |
-| `card-art.static` | 131.8 KB | 49.9 KB | -81.9 KB |
-| `card-art.neon-pulse` | 42.9 KB | 23.3 KB | -19.6 KB |
-| `card-art.event-horizon` | 0.0 KB | 88.2 KB | +88.2 KB |
-| `card-art.maple-dusk` | 0.0 KB | 40.5 KB | +40.5 KB |
-| `frame.bronze` | 23.4 KB | 55.2 KB | +31.8 KB |
-| `frame.silver` | 24.3 KB | 48.5 KB | +24.2 KB |
-| `frame.gold` | 34.9 KB | 49.4 KB | +14.4 KB |
-| `frame.obsidian` | 22.3 KB | 81.2 KB | +59.0 KB |
-| `frame.diamond` | 35.7 KB | 97.0 KB | +61.3 KB |
-| `frame.neon-circuit` | 40.5 KB | 108.5 KB | +68.0 KB |
-| `frame.s1-surge` | 44.8 KB | 85.1 KB | +40.3 KB |
-| `frame.championship` | 49.6 KB | 81.7 KB | +32.1 KB |
-| `frame.firebird` | 0.0 KB | 93.0 KB | +93.0 KB |
-| `name-colour.chrome` | 0.8 KB | 0.9 KB | +0.1 KB |
-| `name-colour.sapphire` | 1.3 KB | 5.1 KB | +3.8 KB |
-| `name-colour.amethyst` | 1.1 KB | 4.7 KB | +3.6 KB |
-| `name-colour.neon-red` | 1.7 KB | 0.7 KB | -1.0 KB |
-| `name-colour.electric-orange` | 2.8 KB | 0.9 KB | -1.9 KB |
-| `celebration.spotlight` | 11.1 KB | 42.4 KB | +31.3 KB |
-| `celebration.fireworks` | 35.8 KB | 86.4 KB | +50.6 KB |
-| `celebration.shockwave` | 20.7 KB | 61.4 KB | +40.8 KB |
-| `celebration.circuit` | 22.5 KB | 56.5 KB | +34.0 KB |
-| `avatar-accessory.neon-bolt` | 3.6 KB | 3.9 KB | +0.3 KB |
-| `reaction.captains-calls` | 10.6 KB | 21.7 KB | +11.2 KB |
-| `tile-style.circuit-trace` | 10.5 KB | 10.6 KB | +0.1 KB |
-| `card-back.twin-currents` | 0.0 KB | 42.7 KB | +42.7 KB |
-| `avatar-finish.carbon (per avatar)` | 10.1 KB | 13.8 KB | +3.7 KB |
-| `avatar-finish.neon-glow (per avatar)` | 23.6 KB | 31.2 KB | +7.6 KB |
-| Total, items above except avatars | 965 KB | 1817 KB | +852 KB |
-| Carbon and Neon Glow, every avatar | 1133 KB | 1505 KB | +373 KB |
+| Item | Today | First build | This pass | Change from today |
+| --- | ---: | ---: | ---: | ---: |
+| `card-art.grid` | 30.9 KB | 124.5 KB | 124.2 KB | +93.3 KB |
+| `card-art.circuit` | 45.4 KB | 86.6 KB | 91.6 KB | +46.1 KB |
+| `card-art.dots` | 112.9 KB | 60.7 KB | 76.4 KB | -36.6 KB |
+| `card-art.tier.charge` | 18.8 KB | 42.9 KB | 69.2 KB | +50.4 KB |
+| `card-art.tier.surge` | 30.0 KB | 60.4 KB | 91.9 KB | +61.9 KB |
+| `card-art.emerald` | 40.2 KB | 36.1 KB | 56.0 KB | +15.8 KB |
+| `card-art.lava` | 39.3 KB | 35.8 KB | 62.9 KB | +23.6 KB |
+| `card-art.neon-city` | 24.4 KB | 62.0 KB | 90.0 KB | +65.6 KB |
+| `card-art.frost` | 50.3 KB | 68.0 KB | 86.5 KB | +36.2 KB |
+| `card-art.static` | 131.8 KB | 49.9 KB | 57.2 KB | -74.7 KB |
+| `card-art.neon-pulse` | 42.9 KB | 23.3 KB | 51.2 KB | +8.3 KB |
+| `card-art.event-horizon` | 0.0 KB | 88.2 KB | 95.0 KB | +95.0 KB |
+| `card-art.maple-dusk` | 0.0 KB | 40.5 KB | 43.3 KB | +43.3 KB |
+| `frame.bronze` | 23.4 KB | 55.2 KB | 53.1 KB | +29.6 KB |
+| `frame.silver` | 24.3 KB | 48.5 KB | 58.4 KB | +34.1 KB |
+| `frame.gold` | 34.9 KB | 49.4 KB | 62.7 KB | +27.8 KB |
+| `frame.obsidian` | 22.3 KB | 81.2 KB | 82.6 KB | +60.3 KB |
+| `frame.diamond` | 35.7 KB | 97.0 KB | 95.2 KB | +59.5 KB |
+| `frame.neon-circuit` | 40.5 KB | 108.5 KB | 96.2 KB | +55.6 KB |
+| `frame.s1-surge` | 44.8 KB | 85.1 KB | 44.8 KB | +0.0 KB |
+| `frame.championship` | 49.6 KB | 81.7 KB | 77.2 KB | +27.5 KB |
+| `frame.firebird` | 0.0 KB | 93.0 KB | 143.0 KB | +143.0 KB |
+| `name-colour.chrome` | 0.8 KB | 0.9 KB | 0.9 KB | +0.1 KB |
+| `name-colour.sapphire` | 1.3 KB | 5.1 KB | 4.7 KB | +3.4 KB |
+| `name-colour.amethyst` | 1.1 KB | 4.7 KB | 4.1 KB | +3.0 KB |
+| `name-colour.neon-red` | 1.7 KB | 0.7 KB | 0.7 KB | -1.0 KB |
+| `name-colour.electric-orange` | 2.8 KB | 0.9 KB | 0.9 KB | -1.9 KB |
+| `celebration.spotlight` | 11.1 KB | 42.4 KB | 80.7 KB | +69.6 KB |
+| `celebration.fireworks` | 35.8 KB | 86.4 KB | 81.8 KB | +46.1 KB |
+| `celebration.shockwave` | 20.7 KB | 61.4 KB | 65.5 KB | +44.8 KB |
+| `celebration.circuit` | 22.5 KB | 56.5 KB | 61.9 KB | +39.4 KB |
+| `avatar-accessory.neon-bolt` | 3.6 KB | 3.9 KB | 6.2 KB | +2.6 KB |
+| `reaction.captains-calls` | 10.6 KB | 21.7 KB | 22.1 KB | +11.5 KB |
+| `tile-style.circuit-trace` | 10.5 KB | 10.6 KB | 12.5 KB | +2.0 KB |
+| `card-back.twin-currents` | 0.0 KB | 42.7 KB | 45.7 KB | +45.7 KB |
+| `avatar-finish.carbon (per avatar)` | 10.1 KB | 13.8 KB | 13.3 KB | +3.2 KB |
+| `avatar-finish.neon-glow (per avatar)` | 23.6 KB | 31.2 KB | 46.4 KB | +22.8 KB |
+| Total, items above except avatars | 965 KB | 1817 KB | 2096 KB | +1131 KB |
+| Carbon and Neon Glow, every avatar | 1133 KB | 1505 KB | 1904 KB | +771 KB |

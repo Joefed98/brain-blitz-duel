@@ -337,7 +337,7 @@ def maple(layer=None):
     for i in range(5):
         cyl((0, 0, z + 0.36 + i * 0.13), 0.12 - i * 0.016, 0.03, gold, seg=32)
     ball((0, 0, z + 1.08), 0.06, gold, seg=24)
-    M = Matrix.Translation((0.80, 0.2, 0.62)) @ Matrix.Rotation(math.radians(24), 4, "Z") @ Matrix.Scale(0.90, 4)
+    M = Matrix.Translation((0.55, 0.2, 0.62)) @ Matrix.Rotation(math.radians(24), 4, "Z") @ Matrix.Scale(0.90, 4)
     for ob in set(bpy.context.scene.collection.all_objects) - before:
         ob.matrix_world = M @ ob.matrix_world
     if layer == "lamps":
@@ -347,10 +347,10 @@ def maple(layer=None):
     bark, knt, kp = bsdf("bark", "#2A161A", rough=0.75)
     bump(knt, kp, noise(knt, pos_sep(knt)[0], 6.0, 8.0, 0.65), 1.0, 0.08)
     limbs = [[(5.0, -2.6, -0.6), (4.2, -2.5, 0.9), (4.35, -2.4, 2.4), (3.5, -2.3, 3.6), (2.2, -2.4, 4.25), (0.7, -2.6, 4.45), (-0.6, -2.8, 4.3)], [(4.35, -2.4, 2.4), (3.5, -2.9, 2.5), (2.95, -3.1, 2.2)], [(4.2, -2.5, 0.6), (3.3, -3.2, 0.35), (2.2, -3.5, 0.1), (1.1, -3.6, 0.0)], [(3.5, -2.3, 3.6), (3.0, -2.8, 3.3), (2.5, -3.0, 3.2)]]
-    reds = ("#C8060E", "#E81A12", "#FF3A18", "#8A0414")
+    reds = ("#D8080E", "#F02014", "#FF5220", "#9A0614")
     lm = []
     for i, c in enumerate(reds):
-        q, _, qp = bsdf(f"leaf{i}", c, rough=0.45, coat=0.3, emit=c, emit_k=0.24 if sun else 0.05)
+        q, _, qp = bsdf(f"leaf{i}", c, rough=0.45, coat=0.3, emit=c, emit_k=0.32 if sun else 0.10)
         lm.append(q)
     me = prism(_leaf(), -0.012, 0.012, lm[0]).data
     for ob in [o for o in bpy.data.objects if o.data == me]:
@@ -359,7 +359,7 @@ def maple(layer=None):
     v[:, 2] += -0.16 * (v[:, 0] ** 2) + 0.10 * np.sin(v[:, 1] * 2.0)
     me.vertices.foreach_set("co", v.ravel())
     for li, pts in enumerate(limbs):
-        q = [Vector(p) + Vector((-0.75, 0, -0.30 if li != 2 else -0.15)) for p in (pts[:-1] if li == 0 else pts)]
+        q = [Vector(p) + Vector((-1.45, 0, -0.42 if li != 2 else -0.10)) for p in (pts[:-1] if li == 0 else pts)]
         fine = [q[i].lerp(q[i + 1], t) for i in range(len(q) - 1) for t in np.linspace(0, 1, 8, endpoint=False)] + [q[-1]]
         fine = [p + Vector((rng.normal(), 0, rng.normal())) * 0.035 for p in fine]
         wire(fine, 0.24 if li == 0 else 0.08, bark, radii=np.linspace(1, 0.14, len(fine)), res=3)
@@ -368,13 +368,14 @@ def maple(layer=None):
                 continue
             for _ in range(8 if li != 2 else 7):
                 c = p + Vector((rng.normal() * 0.33, rng.normal() * 0.4, rng.normal() * 0.24 - 0.05))
-                put(me, c, rng.uniform(0.10, 0.22), (rng.uniform(0.5, 2.2), rng.normal() * 0.6, rng.uniform(0, math.tau)), lm[int(rng.choice(4, p=(0.35, 0.33, 0.2, 0.12)))])
+                put(me, c, rng.uniform(0.13, 0.26), (rng.uniform(0.5, 2.2), rng.normal() * 0.6, rng.uniform(0, math.tau)), lm[int(rng.choice(4, p=(0.35, 0.33, 0.2, 0.12)))])
     # Loose leaves on the wind, out over the valley.
     air = lamp("air", "#FF2A12", 1.5, 0.35, glass="#FF3A1A") if layer == "leaves" else lm[1]
     for x, y, zz, s in ((-1.5, -3, 3.5, 0.17), (-2.5, -3, 2.3, 0.13), (-0.9, -4, 1.2, 0.2), (-3.6, -3, 3.4, 0.12), (-2.0, -5, 0.5, 0.2), (0.1, -4, 2.9, 0.15), (-4.6, -4, 1.5, 0.12), (-3.2, -5, 0.2, 0.14), (-0.3, -5, 0.3, 0.2)):
         put(me, (x, y, zz), s, (rng.uniform(0.8, 2.0), rng.uniform(-0.8, 0.8), rng.uniform(0, 6)), air)
     area((-5, -7, 6), (0.5, 0, 1.2), 1100, 1.6, "#A8A0F0")
     area((3.5, 5.5, 5.5), (0.8, -1, 1.8), 1500 if sun else 160, 3.0, "#FF6A34")
+    area((1.0, -9, 5.5), (2.6, -2.4, 2.4), 230, 1.5, "#FFB48A")  # on the maple, from the front
     if sun:
         area((-4.0, 5.0, 3.0), (0.8, 0, 1.0), 350, 2.0, "#FF4A28")
 

@@ -36,6 +36,7 @@ export const V3_FRAMES: Record<string, V3Frame> = {
   "frame.s1-spark": {},
   "frame.s1-charge": {},
   "frame.s1-volt": {},
+  "frame.s1-surge": {},
   "frame.s1-storm": {},
   "frame.s1-lightning": {},
   "frame.s1-top-500": {},

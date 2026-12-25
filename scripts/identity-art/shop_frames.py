@@ -361,6 +361,7 @@ ON_RAIL = ("splinter", "trace")  # pieces that lie on a rail and stay there with
 # How deep the middle crests may hang into the card, top and foot. A match's card drops its title, then the player's
 # number, when a frame leaves too little height (rules.ts miniLayers): 28 units between the two costs it nothing.
 DEPTH = {"frame.obsidian": (14.2, 10.8), "frame.neon-circuit": (14.6, 10.0), "frame.s1-surge": (21.5, 11.5), "frame.firebird": (25, 10.8), "frame.championship": (25, None)}
+BESIDE = ("frame.gold", "frame.obsidian", "frame.diamond")  # whose glow keeps clear of the name (`beside`)
 DOWN = {"frame.obsidian": 30.5}  # how far down the side a corner may stand proud of the rail
 CORNER = {"frame.neon-circuit": 4.5}  # the furthest a frame's corners come in (13 where it isn't said)
 
@@ -441,6 +442,14 @@ def inside(h, w):
     return np.clip(d / 5.5, 0, 1) ** 1.5
 
 
+def beside(h, w):
+    """The same, and hardly any of it past the rails halfway down: a sparkle there is counted as part of the frame, and
+    would take its width from the longest names (card-art-fit-check)."""
+    y, x = np.mgrid[0:h, 0:w]
+    past = np.clip((np.minimum(x, w - 1 - x) / h * 123.75 - 19.0) / 1.0, 0, 1) * np.clip((0.26 - np.abs(y / h - 0.5)) / 0.06, 0, 1)
+    return inside(h, w) * (1 - 0.85 * past)
+
+
 def soft_shadow(img):
     """The shadow a frame casts on the card, held to a soft edge: the card's art must show right up to the rail."""
     from PIL import Image
@@ -462,7 +471,7 @@ def render(item, samples, layer=None, scale=1.0):
     fit(before, item == "frame.bronze", CORNER.get(item, 13), DEPTH.get(item, (15.0, 10.8)), DOWN.get(item, 35.5))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "f.png"
-        studio.DEVELOP = lambda raw: K.develop(raw, **{"ev": -0.18, "bloom": 0.25, "sat": 1.04, "star": 0.5, "clip": inside, **LOOK.get(item, {})})
+        studio.DEVELOP = lambda raw: K.develop(raw, **{"ev": -0.18, "bloom": 0.25, "sat": 1.04, "star": 0.5, "clip": beside if item in BESIDE else inside, **LOOK.get(item, {})})
         try:
             studio.render(out)
             img = Image.open(out)
@@ -484,6 +493,10 @@ def light(base, lit):
     k = np.clip((d / np.maximum(1 - under, 1e-3)).max(-1, keepdims=True), 0, 1)
     rgb = np.clip(np.where(k > 0, under + d / np.maximum(k, 1e-6), 0), 0, 1)
     return Image.fromarray((np.concatenate([rgb, k], -1) * 255 + 0.5).astype(np.uint8), "RGBA")
+
+
+# Built, but on the fallback list: the app keeps today's frame, and these masters stand beside the list, unpublished.
+HELD = {"frame.s1-surge": ROOT / "docs/design/shop-art-dec24/fallback/built/masters"}
 
 
 def published_name(item, layer=None):
@@ -519,7 +532,8 @@ def main():
     if "--publish" in sys.argv:
         for item in args or list(FRAMES):
             for layer in [None, *FRAMES[item][1]]:
-                publish(item, layer, Image.open(MASTERS / f"{item}{'.' + layer if layer else ''}.webp").convert("RGBA"))
+                if item not in HELD:
+                    publish(item, layer, Image.open(MASTERS / f"{item}{'.' + layer if layer else ''}.webp").convert("RGBA"))
         return
     for item in args or list(FRAMES):
         samples = asked or MORE.get(item, SAMPLES)
@@ -529,14 +543,15 @@ def main():
             if outdir:
                 img.save(Path(outdir) / f"{key}.png")
                 continue
-            mpath = MASTERS / f"{key}.webp"
+            mpath = HELD.get(item, MASTERS) / f"{key}.webp"
             if check:
                 ok, why = render_all.same(Image.open(io.BytesIO(FB.webp(img, 92))), Image.open(mpath))
                 print(f"{key}: {'ok' if ok else 'DIFFERS'} ({why})", flush=True)
                 failed += [] if ok else [key]
                 continue
             mpath.write_bytes(FB.webp(img, 92))
-            publish(item, layer, img)
+            if item not in HELD:
+                publish(item, layer, img)
     if check:
         print("shop_frames --check: " + ("FAIL " + ", ".join(failed) if failed else "every frame renders as its master"))
         sys.exit(1 if failed else 0)

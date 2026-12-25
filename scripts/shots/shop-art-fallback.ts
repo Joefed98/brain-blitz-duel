@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 
 import { FALLBACK } from "../shop-art-notes";
-import { STILLS_DIR } from "../shop-art-stills";
+import { builtStill } from "../shop-art-stills";
 import { conceptCut } from "./shop-art-sheet";
 
 export const FALLBACK_DIR = "docs/design/shop-art-dec24/fallback";
@@ -23,7 +23,7 @@ if (import.meta.main) {
   mkdirSync(FALLBACK_DIR, { recursive: true });
   for (const id of Object.keys(FALLBACK)) {
     if (id.startsWith("game-skin.")) throw new Error(`${id}: a game skin has no fallback, it must be the game's own drawing`);
-    const own = await loadImage(readFileSync(join(STILLS_DIR, `${id}.webp`)));
+    const own = await loadImage(readFileSync(builtStill(id)));
     const pic = await loadImage(await conceptCut(dir, id));
     const c = createCanvas(own.width, own.height);
     const g = c.getContext("2d");

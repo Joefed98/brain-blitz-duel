@@ -46,7 +46,8 @@ export const SHOP_FRAMES: Record<string, { key: string; layers: Showpiece["motio
   // Current runs round the rail.
   "frame.neon-circuit": { key: "fnc", layers: { core: "breathe", a: "wave", b: "wave", c: "wave" }, period: 2.6 },
   "frame.championship": { key: "fch", layers: { ruby: "breathe" }, period: 4.2 },
-  "frame.s1-surge": { key: "fsu", layers: { water: "breathe" }, period: 4.6 },
+  // (Season 1 Surge was rebuilt too, but falls short of its concept: today's frame stays in the app until Joe decides,
+  //  docs/design/shop-art-dec24/fallback.)
   // New (D): flame runs along the feathers; the wings glow and settle.
   "frame.firebird": { key: "ffb", layers: { a: "twinkle", b: "twinkle", wings: "breathe" }, period: 2.6 },
 };

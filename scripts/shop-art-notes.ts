@@ -20,7 +20,7 @@ export const NOTES: Readonly<Record<string, string>> = {
   "frame.silver": "Ridged silver blades with deep blue stones cut into them. The stones light in turn.",
   "frame.gold": "Changed: the concept's winged V became our own crest: a black enamel medal with the Joulz bolt between laurel sprays. A shine crosses the gold.",
   "frame.obsidian": "A rail of solid volcanic glass cracked with violet light, black blades and cut crystals at the corners. The cracks and the crystals pulse.",
-  "frame.diamond": "A line of cut stones, baguettes rising to one round brilliant, starbursts at the corners. Fire passes from stone to stone.",
+  "frame.diamond": "Cut baguettes climbing to one big blue stone, and a pointed blue crystal at each corner. Fire passes from stone to stone.",
   "frame.neon-circuit": "Machined panels carrying lit traces and pink cells. Light runs the traces in three steps.",
   "frame.s1-surge": "One breaking wave a side: it draws up from the foot of the card and throws its crest over the corner in fingers of foam. Light swells through the water.",
   "frame.championship": "Ruby enamel in gold, feathered wings, the cup over a ribbon, and the CHAMPION plaque kept. Its switch stays off, as it was before this work.",
@@ -51,8 +51,12 @@ export const NOTES: Readonly<Record<string, string>> = {
 
 /**
  * The fallback list (Joe, 24 Dec 2026): items whose build still falls clearly short of the concept at the size the shop
- * shows them, and why. Each keeps today's look in the app until Joe decides; the concept picture is ready in
+ * shows them, and why. Each keeps today's look in the app until Joe decides (a new
+ * item has none, and is offered nowhere); the concept picture is ready in
  * docs/design/shop-art-dec24/fallback, wired to nothing. Never a game skin: a skin must be the game's own drawing.
  */
 export const FALLBACK: Readonly<Record<string, string>> = {
+  "frame.s1-surge": "Clearly short on finish. The wave has the right shape, but its foam still reads as beads and the water is paler and flatter than the concept's deep, wet blue. Today's frame stays in the app.",
+  "frame.championship": "Clearly short on richness. The cup is small and plain beside the concept's, the ribbon is flat and the red has no depth. Its switch was off already, so today's frame stays in the app.",
+  "frame.firebird": "Short on ornament. The bird holds its own, but the corners are plain beside the concept's curling plumes, and the feathers lack its fine gold edges. A new item, offered nowhere yet, so nothing ships either way.",
 };

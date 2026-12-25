@@ -9,6 +9,15 @@ import { join } from "node:path";
 
 export const STILLS_DIR = "docs/design/shop-art-dec24/stills";
 
+/** Where the built picture of an item on the fallback list is kept, when the app keeps today's look instead. */
+export const HELD_DIR = "docs/design/shop-art-dec24/fallback/built";
+
+/** This build's picture of an item, on the fallback list or not. */
+export const builtStill = (id: string): string => {
+  const held = join(HELD_DIR, `${id}.webp`);
+  return existsSync(held) ? held : join(STILLS_DIR, `${id}.webp`);
+};
+
 export function stillOf(item: { id: string; png: string }): string {
   const own = join(STILLS_DIR, `${item.id}.webp`);
   return existsSync(own) ? own : join("docs/art/wave-2", item.png);
