@@ -143,6 +143,8 @@ Run here one at a time or a few together, not as the full suite. “Fails on the
 | theme-check | **Pass**: 593 draws of the reveals and the changed puzzles’ screens. Its rule on old colour names failed on the batch because of a name in Word Thief’s styles; that is renamed here. |
 | no-wrap-check | **Pass**: 344 draws of the reveals and the word, Speed and Attention screens. |
 
+After the merges of 25 December: puzzle-frame-check has 28 problems, the same 28 on the untouched batch. theme-check, no-wrap-check and bottom-clearance-check were run again on the puzzles touched since (Gridlock, Tessellate, Counterweight and Forage) and pass.
+
 **answer-board-size-check, your yes of 25 December**
 
 You approved 17 recorded sizes on two conditions.
