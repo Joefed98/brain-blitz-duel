@@ -17,7 +17,10 @@ import {
   CanvasTexture,
   Color,
   DataTexture,
+  DataUtils,
+  EquirectangularReflectionMapping,
   Group,
+  HalfFloatType,
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
@@ -905,21 +908,78 @@ function band(pts: readonly (readonly [number, number, number, number])[], thick
 }
 
 /**
+ * The light the painted car gives back: a dark blue studio with two hard white strips overhead, a cyan one low on each
+ * side and a violet one behind, so its curves carry crisp highlights and burn at the edges whatever the track's sky is
+ * doing. Reflections on the car's own paint only; the world keeps its light.
+ */
+function paintStudio(owned: Owned): Texture {
+  const [w, h] = [128, 64];
+  const data = new Uint16Array(w * h * 4);
+  // Each lamp: its middle (turns round the car, height from -1 to 1), half sizes, colour and gain.
+  const lamps: readonly (readonly [number, number, number, number, RGB, number])[] = [
+    [0.16, 0.66, 0.13, 0.055, [0.75, 0.9, 1], 12],
+    [0.66, 0.66, 0.13, 0.055, [0.75, 0.9, 1], 12],
+    [0.42, 0.34, 0.05, 0.16, [0.6, 0.82, 1], 6],
+    [0.0, 0.1, 0.12, 0.05, [0.1, 0.62, 1], 5],
+    [0.5, 0.1, 0.12, 0.05, [0.1, 0.62, 1], 5],
+    [0.84, 0.3, 0.05, 0.14, [0.5, 0.4, 1], 5],
+  ];
+  for (let y = 0; y < h; y++) {
+    const up = Math.sin(((y + 0.5) / h - 0.5) * Math.PI);
+    for (let x = 0; x < w; x++) {
+      const at = (x + 0.5) / w;
+      const base = 0.05 + 0.3 * smooth(-0.2, 1, up);
+      const c = [base * 0.16, base * 0.45, base * 1.5];
+      for (const [u, v, du, dv, col, gain] of lamps) {
+        const d = Math.abs(((at - u + 1.5) % 1) - 0.5);
+        const k = gain * (1 - smooth(du * 0.82, du, d)) * (1 - smooth(dv * 0.8, dv, Math.abs(up - v)));
+        for (let i = 0; i < 3; i++) c[i]! += col[i]! * k;
+      }
+      const o = (y * w + x) * 4;
+      for (let i = 0; i < 3; i++) data[o + i] = DataUtils.toHalfFloat(c[i]!);
+      data[o + 3] = DataUtils.toHalfFloat(1);
+    }
+  }
+  const t = new DataTexture(data, w, h, RGBAFormat, HalfFloatType);
+  t.mapping = EquirectangularReflectionMapping;
+  t.minFilter = t.magFilter = LinearFilter;
+  t.wrapS = RepeatWrapping;
+  t.needsUpdate = true;
+  owned.push(t);
+  return t;
+}
+
+/**
  * Racing Stripes on Apex's own car: deep blue paint, a pair of white stripes from the nose over the cockpit cover to the
- * rear wing, bright trim, and blue light under the floor. All of it sits inside the car's own outline (the stripes lie
- * on its panels; the light fades out before the tyres' edges), so the width the sim collides is the width drawn.
+ * rear wing, bright trim, and blue light under the floor. Everything solid sits inside the car's own outline (the stripes
+ * lie on its panels, the spokes in its hubs), so the width the sim collides is the width drawn; only the light under it
+ * reaches past the tyres, a soft pool on the road with no edge.
  */
 export function stripedCar(body: Group, wheels: readonly Group[], paint: MeshPhysicalMaterial, trim: MeshPhysicalMaterial, owned: Owned, soft: boolean): void {
-  paint.color.setHex(0x0028be);
-  paint.emissive.setHex(0x0030c8);
-  paint.emissiveIntensity = 0.26;
-  paint.metalness = 0.56;
-  paint.roughness = 0.17;
+  const studio = soft ? null : paintStudio(owned);
+  // The whole car stands in that studio: its tyres, carbon and helmet take the same cool light, not the evening's.
+  if (studio)
+    body.traverse((o) => {
+      const m = (o as Mesh).material as MeshPhysicalMaterial | undefined;
+      if (m?.isMeshStandardMaterial) m.envMap = studio;
+    });
+  // Deep metallic blue under glass: dark where it turns away, white-hot where the lamps cross it.
+  paint.color.setHex(0x0044ff);
+  paint.emissive.setHex(0x001a90);
+  paint.emissiveIntensity = 0.18;
+  paint.metalness = 0.9;
+  paint.roughness = 0.2;
   paint.clearcoat = 1;
-  paint.clearcoatRoughness = 0.08;
-  trim.color.setHex(0xe9eef8);
-  trim.metalness = 0.85;
-  const white = new MeshPhysicalMaterial({ color: 0xffffff, emissive: 0x9fb4ff, emissiveIntensity: 0.55, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, side: 2 });
+  paint.clearcoatRoughness = 0.02;
+  paint.envMap = studio;
+  paint.envMapIntensity = 1.5;
+  // The floor and the wings' flaps: dark blue chrome.
+  trim.color.setHex(0x27489a);
+  trim.metalness = 1;
+  trim.roughness = 0.16;
+  trim.envMap = studio;
+  trim.envMapIntensity = 1.4;
+  const white = new MeshPhysicalMaterial({ color: 0xc4d6ff, emissive: 0xdce8ff, emissiveIntensity: 0.62, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, envMap: studio, envMapIntensity: 0.8, side: 2 });
   owned.push(white);
   const lay = (geo: BufferGeometry, mat: Material) => {
     owned.push(geo);
@@ -930,6 +990,8 @@ export function stripedCar(body: Group, wheels: readonly Group[], paint: MeshPhy
   };
   const under = new MeshBasicMaterial({ color: 0x27caff, toneMapped: false });
   owned.push(under);
+  const chrome = new MeshPhysicalMaterial({ color: 0xe4eeff, emissive: 0x5a78b8, emissiveIntensity: 0.35, metalness: 1, roughness: 0.14, envMap: studio, envMapIntensity: 1.6 });
+  owned.push(chrome);
   // Rings ride the steering groups, flush with the outer face of the hub.
   for (const wheel of wheels) {
     const front = wheel.position.z > 0;
@@ -939,6 +1001,15 @@ export function stripedCar(body: Group, wheels: readonly Group[], paint: MeshPhy
     ring.rotation.y = Math.PI / 2;
     ring.position.x = Math.sign(wheel.position.x) * (front ? 0.185 : 0.235);
     wheel.add(ring);
+    // Ten bright spokes on the hub's own face, inside the ring.
+    const spoke = new BoxGeometry(0.008, 0.026, (front ? 0.34 : 0.38) * 0.98);
+    owned.push(spoke);
+    for (let i = 0; i < 5; i++) {
+      const m = new Mesh(spoke, chrome);
+      m.position.x = ring.position.x + Math.sign(ring.position.x) * 0.006;
+      m.rotation.x = (i * Math.PI) / 5;
+      wheel.add(m);
+    }
   }
   for (const s of [-1, 1]) {
     // Split each stripe into pearl paint and a cyan pinstripe, with a sliver
@@ -975,9 +1046,9 @@ export function stripedCar(body: Group, wheels: readonly Group[], paint: MeshPhy
     const tube = lay(new BoxGeometry(0.03, 0.035, 1.9), under);
     tube.position.set(s * 0.975, 0.13, -0.35);
   }
-  const glow = new MeshBasicMaterial({ map: softDot(owned), color: 0x2f8dff, blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.9, toneMapped: false });
+  const glow = new MeshBasicMaterial({ map: softDot(owned), color: 0x109cff, blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 1, toneMapped: false });
   owned.push(glow);
-  const pool = lay(new PlaneGeometry(2.42, 5.6), glow);
+  const pool = lay(new PlaneGeometry(3.7, 6.8), glow);
   pool.rotation.x = -Math.PI / 2;
   pool.position.set(0, 0.035, 0.2);
   pool.renderOrder = 1;

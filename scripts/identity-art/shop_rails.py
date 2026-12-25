@@ -10,6 +10,7 @@ import numpy as np
 
 import shop_frames as S
 import shop_kit as K
+import shop_shine as shine
 import studio
 from frame_build import F
 from mathutils import Vector
@@ -234,17 +235,16 @@ def diamond(layer=None):
     """Diamond (shop): the rail itself is cut stone. Baguettes stand shoulder to shoulder all the way round between two
     white-gold beads, a fan of longer ones climbs to the crown, and the crown is one great blue-white brilliant. Layers:
     "a", "b", "c": the light in the corner stones, along the rails, and in the crown, so one glint runs corner to crown."""
-    strips(12000, "#F2F8FF")
-    jewel("#F4FAFF", "#5CA8FF", "#04080F", face=0.75)
-    w = rich("#A4B4D4", 0.14, "white gold")
+    strips(5000, "#F2F8FF")
+    shine.jeweller("#F6FAFF", "#7CB8FF", "#3C8CFF", face=2.3)
+    w = shine.metal("white gold", "#A9B6CE", "#0A1228", "#F2F8FF", 0.16, edge=2.0, grain=0.03)
 
     def stones(name, k):
         # A deep ice blue, a paler one and a white: the same stone cut from three parcels.
-        looks = (("#0A2C60", "#3C94DC", "#A4DCFF"), ("#183C64", "#74B8E4", "#D0EEFF"), ("#2C4C70", "#A0CCE8", "#F0FAFF"))
-        return [_fire(f"{name}{i}", k, 0.5 if k > 0.6 else 0.0, *q) for i, q in enumerate(looks)]
+        looks = (("#0C2C5C", "#5C9ED8", "#C8EAFF"), ("#2A4C78", "#98C4E8", "#E8F6FF"), ("#4A668C", "#B8D4EE", "#FAFDFF"))
+        return [shine.stone(f"{name}{i}", k, *q, cells=0.42, split=0.42) for i, q in enumerate(looks)]
 
-    zone = {z: stones(z, 0.8 if layer == z else 0.12) for z in "abc"}
-    big = _fire("crown", 0.9 if layer == "c" else 0.14, 0.8 if layer == "c" else 0.0, "#010C38", "#0050E0", "#30A8FF")
+    zone = {z: stones(z, 1.7 if layer == z else 0.18) for z in "abc"}
     rail([(-4.9, 0.2, 0), (-4.6, 2.4, 0), (-3.9, 3.0, 0), (-3.2, 2.4, 0), (-3.0, 1.0, 0), (3.0, 1.0, 0), (3.2, 2.4, 0), (3.9, 3.0, 0), (4.6, 2.4, 0), (4.9, 0.2, 0)], [w], 5.4)
     rng = np.random.default_rng(38)
 
@@ -302,8 +302,8 @@ def diamond(layer=None):
         ob.location, ob.rotation_euler = P(x, y), (0, 0, r_)
         return ob
 
-    aqua = _fire("aqua", 1.5 if layer == "a" else 0.28, 0.0, "#002C6C", "#0090D8", "#30D8F8")
-    big = _fire("crown", 1.7 if layer == "c" else 0.30, 0.0, "#00307C", "#0098E0", "#38DCFF")
+    aqua = shine.stone("aqua", 3.0 if layer == "a" else 0.30, "#001C50", "#0088E0", "#28D8FF", cells=0.34, split=0.5, hot="#D8FBFF")
+    big = shine.stone("crown", 3.0 if layer == "c" else 0.30, "#001C50", "#0088E0", "#28D8FF", cells=0.24, split=0.5, hot="#D8FBFF")
     kite = [(0, 15), (5.6, 5.5), (5.0, -4.0), (0, -12.5), (-5.0, -4.0), (-5.6, 5.5)]
     for sx, sy in FOUR:  # the corners: a long aqua kite on the diagonal, blades of white gold sweeping off it
         for x, y, a, L, wd in ((8, 6, 2, 34, 8.0), (6, 8, -92, 30, 8.0), (12, 9, -10, 24, 6.5), (9, 12, -80, 22, 6.5)):
@@ -402,24 +402,19 @@ def _split(pts, cuts):
 def championship(layer=None):
     """Championship: a rail of ruby enamel in gold, a golden wing opening from each top corner, and the cup itself
     standing over the middle in full relief, a ribbon through its foot. Layers: "ruby" (the light in the red glass)."""
-    strips(12000)
-    jewel("#FFF2DC", "#7A4428", "#070302", face=0.40)
-    g = rich("#D8983A", 0.17)
-    pale = rich("#EDBC64", 0.24)
-    deep = rich("#A8661A", 0.28)
-    ruby = gem_mat("ruby", "#5A0018", "#F00440", 1.1 if layer else 0.3, 0.6 if layer else 0.0)
-    enamel, nt, shader = S.bsdf("ruby.enamel", "#4C0016", rough=0.16, coat=0.72,
-                                 emit="#D00040", emit_k=0.55 if layer else 0.06, glow=0.3 if layer else 0.0)
-    fleck = K.noise(nt, K.pos_sep(nt)[0], 0.32, 4.0, 0.6, 0.4)
-    colour = K.ramp(nt, [(0.30, "#200012"), (0.48, "#800016"), (0.60, "#E00020"), (0.74, "#FF7958")], fleck)
-    for socket in ("Base Color", "Emission Color"):
-        nt.links.new(colour, shader.inputs[socket])
-    silk = S.bsdf("ribbon", "#A8042C", rough=0.18, sheen=0.4, coat=1.0, emit="#C80034", emit_k=0.10)[0]
+    strips(3000)
+    shine.jeweller("#FFF1D2", "#FFA458", "#B8662C", face=1.3)
+    g = shine.metal("gold", "#E8A44C", "#4A1C06", "#FFE4B0", 0.14, edge=1.8, grain=0.12)
+    pale = shine.metal("gold.pale", "#F0BE78", "#4A2008", "#FFF0D0", 0.16, edge=1.8, grain=0.12)
+    k = 1.0 if layer else 0.0
+    ruby = shine.stone("ruby", 0.10 + 1.0 * k, "#300014", "#B4002C", "#F0104C", cells=0.30, split=0.35, hot="#FF7C9C", body=0.06, faces=True)
+    enamel = shine.enamel("ruby.enamel", 0.05 + 0.85 * k, "#24000E", "#84002C", "#D80848", "#FF5C8C", scale=0.055)
+    silk = shine.enamel("ribbon", 0.05 + 0.6 * k, "#48001A", "#A40034", "#E01050", "#FF5C8C", scale=0.05, rough=0.18)
     rail([(-4.8, 0.2, 0), (-4.6, 2.2, 0), (-3.9, 3.4, 0), (-3.0, 3.4, 0), (-2.5, 2.0, 1), (2.5, 2.0, 1), (3.0, 3.6, 0), (3.9, 3.6, 0), (4.6, 2.2, 0), (4.8, 0.2, 0)], [g, enamel], 5.4)
     # Wings: the shoulder on the top rail, three rows of broad feathers swept out over the corner and down the side.
-    quill = rich("#F6D080", 0.2)
+    quill = shine.metal("gold.quill", "#FFDA9A", "#7A3A10", "#FFF6E0", 0.16, edge=1.2, grain=0.05)
     for sx in (1, -1):
-        for n, a0, a1, L0, L1, wd, z, x0, mat in ((8, 171, 224, 56, 26, 12.5, 2.2, 47, g), (6, 169, 222, 40, 18, 11.0, 4.8, 48, pale), (5, 166, 224, 25, 13, 9.5, 7.4, 49, g)):
+        for n, a0, a1, L0, L1, wd, z, x0, mat in ((6, 172, 246, 54, 36, 14.0, 2.2, 47, g), (5, 170, 242, 37, 25, 12.0, 4.8, 48, pale), (4, 168, 238, 22, 15, 10.0, 7.4, 49, g)):
             for i in range(n):
                 t = i / (n - 1)
                 a, L = a0 + (a1 - a0) * t, L0 + (L1 - L0) * t**0.9
@@ -462,13 +457,13 @@ def championship(layer=None):
                           14, 5, silk, 3, -side*e*0.12)
     # The cup: turned on a lathe and laid on its back, so it stands proud of the card.
     prof = [(0, -14.0), (6.4, -14.0), (6.6, -13.0), (5.6, -12.2), (3.2, -11.2), (1.7, -9.4), (1.5, -7.8), (2.6, -6.8), (1.6, -5.8), (3.6, -4.6), (6.8, -2.2), (8.6, 1.4), (9.2, 5.6), (9.0, 8.0), (10.0, 9.0), (10.0, 9.9), (8.8, 9.9), (8.0, 8.4), (0, 6.6)]
-    bright = S.bsdf("cup", "#F2B248", 1.0, 0.24, coat=0.6, coat_rough=0.1, emit="#C87818", emit_k=0.10)[0]
+    bright = S.bsdf("cup", "#FFC568", 1.0, 0.27, coat=0.8, coat_rough=0.06, emit="#E89430", emit_k=0.16)[0]
     cup = K.lathe([(r * 1.68, h * 1.17) for r, h in prof], bright, seg=96, sharp=28, name="cup")
     cup.rotation_euler = (math.radians(-75), 0, 0)
     cup.location = P(150, 5.6, 13.0)
     for e in (-1, 1):
-        h = [(150 + e * (14.2 + 14.4 * math.sin(q * math.pi) ** 0.8 - 4.2 * q), 5.6 - (8.8 - 12.8 * q) * 1.0, 19.6) for q in np.linspace(0, 1, 26)]
-        wire([P(*p) for p in h], 1.85, pale)
+        h = [(150 + e * (14.2 + 12.5 * math.sin(q * math.pi) ** 0.8 - 4.2 * q), 5.6 - (8.8 - 12.8 * q) * 1.0, 19.6) for q in np.linspace(0, 1, 26)]
+        wire([P(*p) for p in h], 1.8, pale)
     for height, radius in ((8, 15.5), (0.5, 14), (-10, 4)):
         ring = K.lathe([(radius-1, height-0.7), (radius+1, height), (radius, height+0.7)], pale, seg=80)
         ring.rotation_euler = cup.rotation_euler
@@ -480,9 +475,16 @@ def championship(layer=None):
         rib.location = cup.location
     gem_cut(150, 4, 10, 11, ruby, pale, z=29, corner=0.5)
     prism(bolt_outline(0.093), 0, 1.4, pale, 0.3, loc=P(150, 4, 34), rot=(math.radians(26), 0, 0), name="bolt")
-    for e in (-1, 1):  # a spray each side of it
-        for k, (dx, dy, a, L) in enumerate(((15, 9.5, 4, 17), (17.5, 4.6, 26, 16), (18.6, -0.6, 48, 15), (17.6, -5.4, 70, 12))):
-            leaf(150 + e * dx, 5.6 + dy, a if e > 0 else 180 - a, L, L * 0.36, pale, z=4.0 + 0.5 * k, lift=1.6, cup=1.2)
+    for e in (-1, 1):  # a laurel branch each side of it, rising out of the foot
+        stem = _curve([(13, 21.5), (23, 19.5), (32, 13), (37, 3.5)], 40)
+        wire([P(150 + e * x, y, 13.4) for x, y in stem], 0.5, pale, radii=np.linspace(1, 0.4, 40))
+        for i in range(6):
+            x, y = stem[int(4 + i * 6.4)]
+            dx, dy = stem[int(4 + i * 6.4) + 3] - stem[int(4 + i * 6.4)]
+            along = math.degrees(math.atan2(-dy, dx))
+            for s_ in (1, -1):
+                a = along + s_ * 38
+                leaf(150 + e * x, y, a if e > 0 else 180 - a, 8.4 - 0.5 * i, 3.8, g if s_ > 0 else pale, z=13.6 + 0.2 * i, lift=1.0, cup=1.2, name="laurel")
 
 
 # ================================================================================================= Season 1 Surge
@@ -503,12 +505,12 @@ def surge(layer=None):
     """Season 1 Surge (earned): the season was called Surge, so the frame breaks. A wave draws up each end, stands
     along the side and throws its crest over the corner in fingers of foam; water runs along both rails in twisted ropes to a cut shield with the season's
     number. Layers: "water" (the light through the crests)."""
-    strips(8000, "#D4ECFF")
-    jewel("#E4F6FF", "#3C9CFF", "#01040C", face=0.35)
-    ag = rich("#9FB4DC", 0.12, "steel")
-    dark = rich("#1E2E5C", 0.3, "steel.dark")
-    k = 0.68 if layer else 0.08
-    m, nt, p = S.bsdf("water", "#0A6ACC", rough=0.18, coat=0.3, spec=0.32, emit="#00C8F0", emit_k=0.0)
+    strips(2500, "#D4ECFF")
+    shine.jeweller("#EAF8FF", "#48B0FF", "#1458FF", face=0.8)
+    ag = shine.metal("steel", "#A8B8D8", "#0A1230", "#F0F6FF", 0.10, edge=1.2, grain=0.3)
+    dark = shine.metal("steel.dark", "#1C44A8", "#030A28", "#6CC0FF", 0.16, edge=1.0)
+    k = 1.7 if layer else 0.14
+    m, nt, p = S.bsdf("water", "#0A6ACC", rough=0.07, coat=1.0, spec=0.6, emit="#00C8F0", emit_k=0.0)
     T, W_ = attr(nt, "t"), attr(nt, "s")
     comb = nt.nodes.new("ShaderNodeCombineXYZ")
     nt.links.new(mth(nt, "MULTIPLY", T, 3.0), comb.inputs[0])
@@ -517,12 +519,20 @@ def surge(layer=None):
     lines = mth(nt, "POWER", mth(nt, "ADD", 0.5, mth(nt, "MULTIPLY", mth(nt, "SINE", mth(nt, "ADD", mth(nt, "MULTIPLY", W_, 9.0), mth(nt, "MULTIPLY", n, 9.0))), 0.5)), 5.0)
     lip = mth(nt, "MAXIMUM", mth(nt, "MULTIPLY", mth(nt, "SUBTRACT", mth(nt, "ABSOLUTE", W_), 0.72), 2.6), 0.0)
     q = mth(nt, "ADD", mth(nt, "ADD", mth(nt, "MULTIPLY", lines, 0.24), mth(nt, "ADD", lip, mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", T, T), 0.16))), mth(nt, "ADD", mth(nt, "MULTIPLY", T, 0.29), mth(nt, "MULTIPLY", mth(nt, "SUBTRACT", n, 0.47), 2.1)))
-    col = K.ramp(nt, [(0.0, "#010E3C"), (0.32, "#021960"), (0.55, "#0042A6"), (0.74, "#009CC5"), (0.88, "#7CF0F4"), (1.0, "#F4FFFF")], q)
-    nt.links.new(col, p.inputs["Base Color"])
-    nt.links.new(K.ramp(nt, [(0.0, "#0030A0"), (0.5, "#00A8E8"), (1.0, "#50FFF0")], q), p.inputs["Emission Color"])
-    nt.links.new(mth(nt, "MULTIPLY", mth(nt, "MAXIMUM", q, 0.05), k), p.inputs["Emission Strength"])
+    col = K.ramp(nt, [(0.0, "#010A34"), (0.30, "#02208C"), (0.52, "#0068D8"), (0.70, "#00C0DC"), (0.86, "#60FFF0"), (1.0, "#F4FFFF")], q)
+    # Deep blue at the foot of the wave, sea green where it stands thin enough for the light to come through.
+    thin = mth(nt, "MULTIPLY", shine._step(nt, T, 0.42, 0.86), 0.85)
+    sea = K.ramp(nt, [(0.0, "#00283C"), (0.26, "#006878"), (0.50, "#00B0B4"), (0.70, "#1CE8DC"), (0.88, "#B0FFF4"), (1.0, "#FFFFFF")], q)
+    both = nt.nodes.new("ShaderNodeMix")
+    both.data_type = "RGBA"
+    nt.links.new(thin, both.inputs["Factor"])
+    nt.links.new(col, both.inputs["A"])
+    nt.links.new(sea, both.inputs["B"])
+    nt.links.new(both.outputs["Result"], p.inputs["Base Color"])
+    nt.links.new(K.ramp(nt, [(0.0, "#0018A0"), (0.40, "#0078F0"), (0.66, "#00D8E8"), (1.0, "#90FFF4")], q), p.inputs["Emission Color"])
+    nt.links.new(mth(nt, "MULTIPLY", mth(nt, "POWER", mth(nt, "MAXIMUM", q, 0.05), 1.7), k), p.inputs["Emission Strength"])
     K.bump(nt, p, n, 0.55, 0.7)
-    foam = S.bsdf("foam", "#E4F8FF", rough=0.5, sheen=0.3, emit="#8CE8FF", emit_k=0.3 if layer else 0.06)[0]
+    foam = shine.foam("foam", 1.1 if layer else 0.18)
     rail([(-4.8, 0.2, 0), (-4.4, 2.6, 0), (-3.4, 3.0, 0), (-2.8, 1.4, 1), (2.8, 1.4, 1), (3.4, 3.0, 0), (4.4, 2.6, 0), (4.8, 0.2, 0)], [ag, dark], 5.4)
     # Two broad ribbons of water along each rail, crossing once each side and swelling towards the middle.
     for y, up in ((5.4, -1), (106.6, 1)):
@@ -594,12 +604,15 @@ def surge(layer=None):
             if path[:, 1].min() < -5 or path[:, 0].min() < 0.8:
                 continue
             path[:, 0] = path[:, 0] if sx > 0 else 300.0 - path[:, 0]
-            swept(path, 2.3 * (1 - tt[:, 0]) ** 0.9 + 0.08, 0.5, foam, z=3.4 + grow[i, 0] * 0.7, m=4, name="trace.finger")
-            e_ = path[-1]
-            for n_ in range(3):
-                j = rng.normal(size=2) * 0.8 * n_
-                cs.append(P(e_[0] + j[0], e_[1] + j[1] + 0.4 * n_, 4.6 + grow[i, 0] * 0.7))
-                rs.append(0.4 - 0.09 * n_)
+            # Froth, not icicles: the lip tumbles forward in clots that shrink as they fall.
+            for n_ in range(46):
+                q_ = rng.uniform(0, 1) ** 1.3
+                i_ = q_ * 15
+                e_ = np.array([np.interp(i_, np.arange(16), path[:, c_]) for c_ in (0, 1)])
+                j = rng.normal(size=2) * 1.15 * (1 - 0.6 * q_)
+                r_ = rng.uniform(0.25, 1.15) * (1 - 0.72 * q_)
+                cs.append(P(e_[0] + j[0], e_[1] + j[1], 5.2 + grow[i, 0] * 0.7 + rng.uniform(-0.6, 0.9)))
+                rs.append(r_)
         # Two small curls peel off the hollow face on the way up, as a wave's shoulder does.
         for (cx, cy), r0 in (((14.2, 70), 5.6), ((29.0, 91.0), 6.6)):
             c = arc(cx, cy, r0, 0.9, 262, -110, 40)
@@ -620,13 +633,14 @@ def surge(layer=None):
                 rs.append(rng.uniform(0.22, 0.75))
     swarm(cs, rs, foam, sub=2, name="trace.foam")  # (all of the wave is placed by hand: nothing for `fit` to draw in)
     # The shield and its number.
+    ice = S.bsdf("ice", "#4CA0F0", 0.55, 0.26, coat=1.0, coat_rough=0.05, emit="#1C78E0", emit_k=0.30)[0]
     hexa = lambda r, sq=1.0: [(r * math.cos(a) * sq, r * math.sin(a)) for a in np.arange(6) / 6 * math.tau + math.pi / 6]
     for e in (-1, 1):
         for a, L in ((0, 34), (15, 26), (-15, 26)):
-            S.shard(150 + e * 6, 5.6, a if e > 0 else 180 - a, L, 6.4, ag, z=1.2, lift=0.8, sides=5, base=0.7)
+            S.shard(150 + e * 6, 5.6, a if e > 0 else 180 - a, L, 6.4, ice, z=1.2, lift=0.8, sides=5, base=0.7)
     plaque(hexa(17.2), 150, 5.6, 0.4, 5.4, ag, 1.2)
     plaque(hexa(14.4), 150, 5.6, 5.0, 6.4, dark, 0.4)
-    gem = gem_mat("shield", "#0478D8", "#10B8FF", 0.8 if layer else 0.4, 0.6 if layer else 0.0)
+    gem = shine.stone("shield", 0.9 if layer else 0.2, "#003C90", "#0070C8", "#0CA0E0", cells=0.5, split=0.3, hot="#38D8FF", rough=0.42, body=0.10, faces=True)
     v = [(*q, 6.4) for q in hexa(13.0)] + [(*q, 9.0) for q in hexa(9.6)]
     ob = meshw("shield", v, [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)] + [tuple(range(6, 12))], gem)
     ob.location = P(150, 5.6)
@@ -646,12 +660,12 @@ def firebird(layer=None):
     every corner. Each feather is its own piece, dark ember at the root and gold at the tip, with a hot quill down it.
     Layers: "a" (the corners' tips), "b" (the feathers nearer the middle), "wings" (the bird): the fire travels in from
     the corners until the wings light."""
-    strips(6000, "#FFD8A8")
-    jewel("#FFE4B8", "#FF6A2C", "#060201", face=0.14)
-    gold_ = rich("#E89A2C", 0.16)
+    strips(2500, "#FFD8A8")
+    shine.jeweller("#FFE8B8", "#FF7A28", "#E02008", face=0.40, gain=0.5)
+    gold_ = shine.metal("gold", "#E09040", "#300A02", "#FFDCA0", 0.13, edge=1.1, grain=0.1)
 
     def fire(name, on, roots="#4A0208", mids="#B00C08", tips="#FFC040", late="#EE4408", end="#FFF0A8", rim=0.85):
-        m, nt, p = S.bsdf(name, "#C02008", metallic=0.35, rough=0.24, coat=0.8, coat_rough=0.08, emit="#FF5010", emit_k=0.0, glow=0.55 if on else 0.0)
+        m, nt, p = S.bsdf(name, "#C02008", metallic=0.2, rough=0.22, coat=1.0, coat_rough=0.06, emit="#FF5010", emit_k=0.0, glow=0.55 if on else 0.0)
         T, W_ = attr(nt, "t"), attr(nt, "s")
         c = K.ramp(nt, [(0.0, roots), (0.42, mids), (0.70, late), (0.88, tips), (1.0, end)], T)
         nt.links.new(c, p.inputs["Base Color"])
@@ -659,26 +673,37 @@ def firebird(layer=None):
         quill = mth(nt, "POWER", mth(nt, "SUBTRACT", 1.0, mth(nt, "ABSOLUTE", W_)), 3.0)
         k = mth(nt, "ADD", mth(nt, "MULTIPLY", quill, 0.7), mth(nt, "POWER", T, 1.6))
         # Every feather is edged in gold, so each reads against the next at any size.
-        rim_ = mth(nt, "MINIMUM", mth(nt, "MAXIMUM", mth(nt, "MULTIPLY", mth(nt, "SUBTRACT", mth(nt, "ABSOLUTE", W_), 0.78), 6.0), 0.0), 1.0)
+        rim_ = mth(nt, "MINIMUM", mth(nt, "MAXIMUM", mth(nt, "MULTIPLY", mth(nt, "SUBTRACT", mth(nt, "ABSOLUTE", W_), 0.84), 9.0), 0.0), 1.0)
         mix = nt.nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"
-        nt.links.new(mth(nt, "MULTIPLY", rim_, rim), mix.inputs["Factor"])
+        nt.links.new(mth(nt, "MULTIPLY", rim_, rim * 0.8), mix.inputs["Factor"])
         nt.links.new(c, mix.inputs["A"])
-        mix.inputs["B"].default_value = S.hexc("#FFC850")
+        mix.inputs["B"].default_value = S.hexc("#FFB848")
         for to in ("Base Color", "Emission Color"):
             nt.links.new(mix.outputs["Result"], p.inputs[to])
-        k = mth(nt, "ADD", k, mth(nt, "MULTIPLY", rim_, 0.5))
-        nt.links.new(mth(nt, "MULTIPLY", k, 0.62 if on else 0.16), p.inputs["Emission Strength"])
+        k = mth(nt, "ADD", k, mth(nt, "MULTIPLY", rim_, 0.35))
+        # Dark between the feathers and lit along them: each stands clear of the next.
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.samples = 8
+        ao.inputs["Distance"].default_value = 3.2
+        open_ = shine._step(nt, ao.outputs["AO"], 0.22, 0.80)
+        shade_ = nt.nodes.new("ShaderNodeMix")
+        shade_.data_type, shade_.blend_type = "RGBA", "MULTIPLY"
+        shade_.inputs["Factor"].default_value = 1.0
+        nt.links.new(mix.outputs["Result"], shade_.inputs["A"])
+        nt.links.new(K.ramp(nt, [(0.0, "#38040A"), (1.0, "#FFFFFF")], open_), shade_.inputs["B"])
+        nt.links.new(shade_.outputs["Result"], p.inputs["Base Color"])
+        nt.links.new(mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", k, mth(nt, "ADD", 0.12, open_)), 2.2 if on else 0.16), p.inputs["Emission Strength"])
         barbs = mth(nt, "SINE", mth(nt, "ADD", mth(nt, "MULTIPLY", T, 70.0), mth(nt, "MULTIPLY", mth(nt, "ABSOLUTE", W_), -9.0)))
         K.bump(nt, p, barbs, 0.35, 0.25)
         return m
 
     # The corners' feathers: gold ones ("a") over red ones that leave the root gold ("b").
-    mats = {"a": fire("fire.a", layer == "a", "#A03004", "#FF9A1C", "#FFE48A", "#FFBE40", "#FFF6C8", 0.7), "b": fire("fire.b", layer == "b", "#FFB838", "#F45A0A", "#B40C0A", "#DC2008", "#7A0408", 0.85), "wings": fire("fire.wings", layer == "wings")}
+    mats = {"a": fire("fire.a", layer == "a", "#5A0804", "#D05010", "#FFC060", "#F48C20", "#FFECC0", 0.6), "b": fire("fire.b", layer == "b", "#4C0210", "#A00410", "#F0300C", "#D8100C", "#FF7830", 0.7), "wings": fire("fire.wings", layer == "wings")}
     # The wing's long feathers leave the bone gold and burn down to red; the small ones over the bone are all gold.
-    mats["long"] = fire("fire.long", layer == "wings", "#FFB838", "#F86A0C", "#B80C0A", "#E0240A", "#7A0408", 0.8)
-    mats["mid"] = fire("fire.mid", layer == "wings", "#C04A08", "#FF8A14", "#F0480A", "#FF7010", "#C81C08", 0.9)
-    mats["covert"] = fire("fire.covert", layer == "wings", "#8A2404", "#F88A14", "#FFE48A", "#FFB430", "#FFF6C8", 0.7)
+    mats["long"] = fire("fire.long", layer == "wings", "#B84808", "#CC1C08", "#B00414", "#C80A10", "#FF4A18", 0.7)
+    mats["mid"] = fire("fire.mid", layer == "wings", "#7A1004", "#D8540C", "#E8380C", "#F05410", "#FF9040", 0.7)
+    mats["covert"] = fire("fire.covert", layer == "wings", "#7A1C04", "#EC8424", "#FFD898", "#FFB050", "#FFF0D0", 0.6)
     mats["ribbon"] = fire("fire.ribbon", layer == "b", "#FFC040", "#F0500A", "#C01008", "#E0280A", "#8A0408", 0.9)
     ember = S.bsdf("ember", "#3A0608", 0.4, 0.3, coat=0.8, emit="#FF2A08", emit_k=0.12)[0]
     rail([(-3.0, 0.2, 0), (-2.8, 1.8, 0), (-2.0, 2.8, 0), (-1.2, 1.8, 1), (1.2, 1.8, 1), (2.0, 2.8, 0), (2.8, 1.8, 0), (3.0, 0.2, 0)], [gold_, ember], 5.4)
@@ -769,3 +794,27 @@ RAILS = {
     "frame.firebird": (firebird, ["a", "b", "wings"]),
 }
 LOOK = {"frame.diamond": {"deep": 1.35, "sat": 1.15}, "frame.championship": {"deep": 1.5, "sat": 1.1}, "frame.silver": {"ev": -0.32, "deep": 1.3}, "frame.bronze": {"ev": -0.28, "sat": 1.12, "deep": 1.15}, "frame.firebird": {"ev": 0.22, "sat": 1.12, "deep": 1.35, "bloom": 0.34, "start": 0.7}, "frame.neon-circuit": {"ev": -0.3, "deep": 1.3}, "frame.s1-surge": {"ev": -0.34, "sat": 1.18, "deep": 1.5}}
+
+# The shine pass (25 Dec 2026): how these are finished (shop_shine.develop), and the glints each light carries.
+SHINE = {
+    "frame.diamond": {
+        "ev": -1.5, "bloom": 0.4, "start": 0.7, "sat": 1.25, "deep": 1.15, "clarity": 0.3, "pop": 0.45,
+        "glints": {
+            "c": [(150, -3, 15, "#8CE8FF"), (128, 1, 6, "#CFF2FF", 0.7), (150, 106, 7, "#8CE8FF", 0.7)],
+            "a": [(4, 3, 10, "#8CE8FF", 0.75), (296, 3, 10, "#8CE8FF", 0.75), (4, 109, 6, "#8CE8FF", 0.6), (296, 109, 6, "#8CE8FF", 0.6)],
+            "b": [(72, 2, 8, "#CFF2FF"), (228, 2, 8, "#CFF2FF"), (60, 106, 6, "#CFF2FF"), (222, 106, 6, "#CFF2FF")],
+        },
+    },
+    "frame.championship": {
+        "ev": -0.8, "bloom": 0.42, "start": 0.75, "sat": 1.08, "deep": 1.08, "clarity": 0.3, "pop": 0.45,
+        "glints": {"ruby": [(139, -4, 5, "#FFE0A0", 0.6), (78, 107, 7, "#FFC0A0"), (222, 107, 7, "#FFC0A0"), (92, 3, 6, "#FFC0A0"), (208, 3, 6, "#FFC0A0")]},
+    },
+    "frame.firebird": {
+        "ev": -0.45, "bloom": 0.55, "start": 0.6, "sat": 1.1, "deep": 1.15, "clarity": 0.32, "pop": 0.45,
+        "glints": {"wings": [(152, -2, 5, "#FFD890", 0.6), (150, 107, 7, "#FFD890", 0.7)], "a": [(20, 8, 6, "#FFD890", 0.6), (280, 8, 6, "#FFD890", 0.6)]},
+    },
+    "frame.s1-surge": {
+        "ev": -0.9, "bloom": 0.45, "start": 0.7, "sat": 1.25, "deep": 1.12, "clarity": 0.32, "pop": 0.45,
+        "glints": {"water": [(164, -5, 5, "#A0F0FF", 0.8), (90, 107, 7, "#60C0FF"), (210, 107, 7, "#60C0FF")]},
+    },
+}

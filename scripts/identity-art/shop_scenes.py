@@ -147,18 +147,24 @@ def charge(layer=None):
     of buttresses with light in every slot, a broken ring round the orb on leaning pylons, bridges out to the cliffs,
     and a storm all round. Layers: "core" (the orb, and all it lights), "a" and "b" (two sets of lightning, taken in
     turn)."""
-    lobes("#000505", [((0.2, 1, 0.45), 6.0, "#0A4A46", 0.9), ((-0.5, -0.6, 0.8), 8.0, "#3C7A78", 0.8)])
+    lobes("#000405", [((0.2, 1, 0.45), 6.0, "#0A5A50", 0.9), ((-0.5, -0.6, 0.8), 14.0, "#4CB4B8", 0.9), ((0.9, 0.2, 0.3), 20.0, "#30E0B0", 1.2)])
     cam((-2.0, -16.8, 0.34), (0.05, 0, 1.42), lens=32, at=(231, 57))
     core = layer == "core"
     k0 = 1.0 if core else 0.10 if layer else 0.0
     TOP = Vector((0, 0, 3.12))
-    R = 1.10
-    sky(20, [(0.0, "#000807"), (0.45, "#063E38"), (1.0, "#1CC8A0")], 0.15, 0.40, 3.2, 0.75 if core else 0.32 if layer else 0.2, -16, 6, 2.0, 3.0)
-    halo_wall(9, (0, 3.05), 3.0, "#06603C", 0.36 * k0 + 0.03, 0.4, 2.0, core="#14B070")
-    stone, snt, sp = bsdf("stone", "#4A6C6C", rough=0.5, coat=0.3, coat_rough=0.3)
+    R = 1.18
+    sky(20, [(0.0, "#000A0C"), (0.35, "#04403E"), (0.7, "#10947C"), (1.0, "#6CFFD0")], 0.13, 0.41, 3.4, 1.0 if core else 0.8 if layer else 0.62, -24, 3, 2.2, 3.0)
+    halo_wall(9, (0, 3.05), 3.6, "#06704C", 0.42 * k0 + 0.03, 0.55, 2.0, core="#14C878")
+    # Its light in the wet air: round the orb, and low mist lit from above.
+    if core:
+        halo_wall(-3.2, (0, 2.6), 1.9, "#0CB070", 0.018, 0.0, 0.0, core="#30F0A0")
+    halo_wall(-3.4, (0.4, -1.0), 3.6, "#0A6A60", 0.13 if core else 0.05, 0.0, 0.0, flat=0.22, core="#1CA088")
+    stone, snt, sp = bsdf("stone", "#3C6464", rough=0.36, coat=0.9, coat_rough=0.16)
     bump(snt, sp, noise(snt, pos_sep(snt)[0], 5.0, 9.0, 0.6), 0.7, 0.05)
-    steel, _, _ = bsdf("steel", "#4E7472", 0.9, 0.28)
-    slot = lamp("slot", "#20FF90", 1.5) if core else off("slot", "#20FF90")
+    steel, _, _ = bsdf("steel", "#6C9C98", 1.0, 0.17)
+    slot = lamp("slot", "#1CF088", 1.5) if core else off("slot", "#20FF90")
+    pour = lamp("pour", "#10E47C", 0.9) if core else off("pour", "#20FF90")
+    fire = lamp("fire", "#FFA23C", 2.6)  # lamps left burning in the windows, the one warm thing here
     # The tower: storeys that step in, each ringed with buttresses, lit slots between them.
     z = -1.3
     for i, (r, h) in enumerate(((1.75, 0.75), (1.38, 0.72), (1.05, 0.70), (0.76, 0.62), (0.55, 0.40))):
@@ -197,51 +203,55 @@ def charge(layer=None):
         for sign in (-1, 1):
             box((sign*w, y, z+0.12), (0.16, 0.23, 0.23), steel, 0.018)
             box((sign*w, y, z+0.24), (0.07, 0.24, 0.025), slot, 0.006)
+        box((0, y - 0.125, z + 0.02), (0.10 + 0.004 * (17 - i), 0.02, 0.17), pour, 0.004)  # light poured down the stair
+        box((0, y, z + 0.095), (0.10 + 0.004 * (17 - i), 0.22, 0.012), pour, 0.004)
     for sign in (-1, 1):
         for dist, y, height in ((2.35, -0.6, 1.35), (3.2, 0.25, 2.4), (4, 1.8, 1.65)):
             x = sign*dist
             box((x, y, height/2-1), (0.75, 0.86, height+2), stone, 0.05)
             for dx in (-0.26, 0, 0.26):
                 box((x+dx, y-0.45, height/2-0.24), (0.10, 0.12, height+0.52), steel, 0.018)
-                box((x+dx, y-0.515, height/2), (0.032, 0.024, height*0.85), slot, 0.005)
+                box((x+dx, y-0.515, height*0.72), (0.014, 0.024, height*0.34), slot, 0.004)
             for k in range(6):
-                w = 1.04 - k*0.15
-                box((x, y, height+k*0.14), (w, w, 0.16), stone if k%2 else steel, 0.025)
-            cyl((x, y, height+1), 0.11, 0.65, steel, seg=6, r2=0.01)
-            ball((x, y, height+1.32), 0.06, slot, seg=12)
+                w = 0.74 - k*0.11
+                box((x, y, height+k*0.17), (w, w, 0.18), stone if k%2 else steel, 0.025)
+            cyl((x, y, height+1.2), 0.07, 0.9, steel, seg=6, r2=0.01)
+            ball((x, y, height+1.66), 0.035, slot, seg=12)
+            for q in range(5):
+                box((x + (-0.13, 0.13, -0.13, 0.13, 0.13)[q], y - 0.445, height * (0.12 + 0.17 * q)), (0.026, 0.02, 0.05), fire, 0.004)
     # The orb: glass, the plasma's threads in it, and the star at its middle.
-    m, nt, p = bsdf("plasma", "#02302A", rough=0.06, coat=1.0, emit="#0EF090", emit_k=0.0)
+    m, nt, p = bsdf("plasma", "#02302A", rough=0.06, coat=1.0, emit="#10F07C", emit_k=0.0)
     pos, _ = pos_sep(nt)
     if layer:
-        w1 = mth(nt, "POWER", mth(nt, "MAXIMUM", mth(nt, "SUBTRACT", 1.0, mth(nt, "MULTIPLY", mth(nt, "ABSOLUTE", mth(nt, "SUBTRACT", noise(nt, pos, 1.5, 8.0, 0.62, 1.2), 0.5)), 13.0)), 0.0), 2.0)
+        w1 = mth(nt, "POWER", mth(nt, "MAXIMUM", mth(nt, "SUBTRACT", 1.0, mth(nt, "MULTIPLY", mth(nt, "ABSOLUTE", mth(nt, "SUBTRACT", noise(nt, pos, 1.5, 8.0, 0.62, 1.2), 0.5)), 24.0)), 0.0), 2.0)
         w2 = mth(nt, "POWER", mth(nt, "MAXIMUM", mth(nt, "SUBTRACT", 1.0, mth(nt, "MULTIPLY", mth(nt, "ABSOLUTE", mth(nt, "SUBTRACT", noise(nt, pos, 3.4, 8.0, 0.6, 0.8), 0.52)), 16.0)), 0.0), 2.0)
         lw = nt.nodes.new("ShaderNodeLayerWeight")
         lw.inputs[0].default_value = 0.35
         mid = mth(nt, "POWER", mth(nt, "SUBTRACT", 1.0, lw.outputs["Facing"]), 14.0)
-        body = mth(nt, "ADD", mth(nt, "ADD", mth(nt, "MULTIPLY", w1, 2.6), mth(nt, "MULTIPLY", w2, 0.9)), mth(nt, "ADD", mth(nt, "MULTIPLY", mid, 5.0), mth(nt, "MULTIPLY_ADD", mth(nt, "POWER", lw.outputs["Facing"], 2.0), 0.7, 0.03)))
-        nt.links.new(mth(nt, "MULTIPLY", body, k0 * 0.42), p.inputs["Emission Strength"])
-        point(TOP + Vector((-0.9, -2.2, -1.6)), 210 * k0, "#22FFA8", 0.3)
-        point(TOP + Vector((0, -0.6, -1.35)), 150 * k0, "#22FFC0", 0.3)
-        point(TOP + Vector((0.6, 1.8, 0.8)), 210 * k0, "#12D8A0", 0.6)
-        point((0, -2.6, -0.9), 120 * k0, "#22FFB0", 0.3)
+        body = mth(nt, "ADD", mth(nt, "ADD", mth(nt, "MULTIPLY", w1, 11.0), mth(nt, "MULTIPLY", w2, 1.5)), mth(nt, "ADD", mth(nt, "MULTIPLY", mth(nt, "POWER", mid, 2.0), 26.0), mth(nt, "MULTIPLY_ADD", mth(nt, "POWER", lw.outputs["Facing"], 3.0), 1.5, 0.10)))
+        nt.links.new(mth(nt, "MULTIPLY", body, k0 * 0.30), p.inputs["Emission Strength"])
+        point(TOP + Vector((-0.9, -2.2, -1.6)), 190 * k0, "#1CFF90", 0.3)
+        point(TOP + Vector((0, -0.6, -1.35)), 170 * k0, "#1CFF98", 0.3)
+        point(TOP + Vector((0.6, 1.8, 0.8)), 300 * k0, "#12E090", 0.6)
+        point((0, -2.6, -0.9), 90 * k0, "#1CFF90", 0.3)
     ball(TOP, R, m, seg=128)
     if layer in ("a", "b"):
         rng = np.random.default_rng(4 if layer == "a" else 19)
-        hot, dim = lamp("arc", "#30FF98", 4.0), lamp("arc2", "#14E884", 1.7)
-        ends = [(-4.6, 1.5, 4.7), (3.2, 1.0, 5.0), (4.4, 0.8, 2.5), (-3.8, 0.6, 2.1), (1.2, 0.5, 5.4), (-1.9, 0.5, 5.4), (3.4, 0.3, 0.7), (-2.6, -0.4, 0.7), (3.9, 0.5, 4.2), (-3.4, 0.5, 3.6)]
+        hot, dim = lamp("arc", "#2CFF90", 5.0), lamp("arc2", "#14F07C", 1.3)
+        ends = [(-5.4, 1.5, 4.5), (3.2, 1.0, 5.0), (4.4, 0.8, 2.5), (-3.8, 0.6, 2.1), (1.2, 0.5, 5.4), (-1.9, 0.5, 5.4), (3.4, 0.3, 0.7), (-2.6, -0.4, 0.7), (3.9, 0.5, 4.2), (-3.4, 0.5, 3.6)]
         for j, e in enumerate(ends):
             if (j % 2 == 0) != (layer == "a"):
                 continue
             d = (Vector(e) - TOP).normalized()
             pts = _arc(TOP + d * R * 0.96, e, rng, 0.2)
-            wire(pts, 0.024, hot, radii=np.linspace(1.3, 0.35, len(pts)), res=1)
+            wire(pts, 0.019, hot, radii=np.linspace(1.3, 0.35, len(pts)), res=1)
             for q in (5, 9, 14, 18, 23, 27):
                 b = pts[q] + Vector((rng.normal() * 0.9, 0.2, rng.normal() * 0.8))
                 br = _arc(pts[q], b, rng, 0.22, 4)
                 wire(br, 0.011, dim, radii=np.linspace(1, 0.25, len(br)), res=1)
     # The cliffs: sheer rock round the citadel, ranges behind, bridges across to it.
-    cliff, hnt, hp = bsdf("cliff", "#34504E", rough=0.6, coat=0.3, coat_rough=0.3)
-    bump(hnt, hp, noise(hnt, pos_sep(hnt)[0], 3.0, 9.0, 0.65), 1.0, 0.12)
+    cliff, hnt, hp = bsdf("cliff", "#345A5C", rough=0.62, coat=0.35, coat_rough=0.3)
+    bump(hnt, hp, noise(hnt, pos_sep(hnt)[0], 4.5, 11.0, 0.75), 1.0, 0.30)
     xs, ys = np.meshgrid(np.linspace(-15, 11, 420), np.linspace(-6, 15, 330))
     r_ = np.hypot(xs, ys * 1.1)
     away = np.clip((r_ - 2.3) / 1.4, 0, 1)
@@ -256,9 +266,10 @@ def charge(layer=None):
             box(d * (1.5 + L / 2) + Vector((0, 0, zz)), (L, w, t), stone if w > 0.1 else slot, 0.01, (0, 0, a))
         for q in np.linspace(0.6, L - 0.3, 4):
             box(d * (1.5 + q) + Vector((0, 0, -1.4)), (0.13, 0.2, 1.6), stone, 0.02, (0, 0, a))
-    pool(-1.75, "#010A0A", 0.10, 0.35, 2.2)
-    area((-5, -6, 6), (0, 0, 0.8), 1500, 1.4, "#9CD0D8")
-    area((5.0, 2.5, 4), (0, 0, 1.0), 520, 1.0, "#3CFFC8", size_y=4)
+    pool(-1.75, "#010C0C", 0.06, 0.35, 2.2)
+    area((-7, 4.5, 6), (0, 0, 0.8), 3400, 1.6, "#5CC8E8", glossy=False)
+    area((-5, -7, 5), (0, 0, 0.4), 620, 1.4, "#5CB4D0", glossy=False)
+    area((5.0, 2.5, 4), (0, 0, 1.0), 900, 1.0, "#30E8C0", size_y=4)
 
 
 # ================================================================================================= Surge
@@ -892,6 +903,14 @@ SCENES = {
     "card-art.event-horizon": (horizon, ["sky", "disc", "a", "b", "c"]),
 }
 # K.develop's settings, where a scene needs its own.
+# The shine pass (25 Dec 2026): developed by shop_shine.develop, with a layer's glints (card x, y, size, colour, core).
+SHINE = {
+    "card-art.tier.charge": {
+        "look": dict(ev=0.0, bloom=0.30, start=0.95, sat=1.12, clarity=0.4, pop=0.4),
+        "glints": {"core": [(231, 28, 7, "#90FFC8", 0.6)]},
+    },
+}
+
 LOOK = {
     "card-art.dots": {"bloom": 0.34, "start": 0.55, "sat": 1.12},
     "card-art.neon-pulse": {"bloom": 0.42, "start": 0.5, "sat": 1.12},

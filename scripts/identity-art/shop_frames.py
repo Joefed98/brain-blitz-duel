@@ -23,6 +23,7 @@ import numpy as np  # noqa: E402
 
 import frame_build as FB  # noqa: E402
 import shop_kit as K  # noqa: E402
+import shop_shine as Z  # noqa: E402
 import studio  # noqa: E402
 from frame_build import F  # noqa: E402
 from shop_kit import bolt_outline, bsdf, hexc, lamp, meshw, prism, wire  # noqa: E402
@@ -334,6 +335,9 @@ FRAMES = {
 LOOK = {"frame.gold": {"deep": 1.3, "sat": 1.08}, "frame.obsidian": {"deep": 1.2, "sat": 1.1}}  # how each is developed (K.develop), where it isn't the usual way
 
 
+# The shine pass (25 Dec 2026): these frames are finished by shop_shine.develop instead, with these settings.
+SHINE = {}
+
 # How far past the card's edge a frame may stand (the shop and Profile draw it whole; a match's card, clipped at its own
 # edge, shows the inner part: so what names a frame stands inside), and the card's own corner.
 EDGE, RADIUS = -5.2, 10.0
@@ -476,14 +480,28 @@ def render(item, samples, layer=None, scale=1.0):
     fit(before, item == "frame.bronze", CORNER.get(item, 13), DEPTH.get(item, (15.0, 10.8)), DOWN.get(item, 35.5))
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "f.png"
-        studio.DEVELOP = lambda raw: K.develop(raw, **{"ev": -0.18, "bloom": 0.25, "sat": 1.04, "star": 0.5, "clip": beside if item in BESIDE else inside, **LOOK.get(item, {})})
+        studio.DEVELOP = lambda raw: finish(item, raw, layer)
         try:
             studio.render(out)
             img = Image.open(out)
             img.load()
         finally:
             studio.DEVELOP = None
-        return soft_shadow(img.convert("RGBA"))
+        return img.convert("RGBA")
+
+
+def finish(item, raw, layer=None):
+    """A frame's raw light as its picture. An item in shop_shine's own list (SHINE) takes the shine pass's finish; its
+    glints belong to the light that is on, so they come and go with it."""
+    clip = beside if item in BESIDE else inside
+    look = SHINE.get(item)
+    if look is None:
+        img = K.develop(raw, **{"ev": -0.18, "bloom": 0.25, "sat": 1.04, "star": 0.5, "clip": clip, **LOOK.get(item, {})})
+    else:
+        look = dict(look)
+        glints = look.pop("glints", {}).get(layer, ())
+        img = Z.develop(raw, **{"clip": clip, "glints": glints, "to_px": Z.frame_px, **look})
+    return soft_shadow(img.convert("RGBA"))
 
 
 def light(base, lit):
@@ -506,7 +524,7 @@ def master_path(key):
 
 
 def published_name(item, layer=None):
-    version = 6 if item in POLISH_SAMPLES else 5
+    version = 7 if item in SHINE else 6 if item in POLISH_SAMPLES else 5
     return f"frame{version}.{item.removeprefix('frame.')}{'.' + layer if layer else ''}.webp"
 
 
@@ -520,6 +538,7 @@ MASTER_Q = {
     "frame.silver": 46,
 }
 PUBLIC_Q = {
+    "frame.championship": (78, 80),
     "frame.championship.ruby": (17, 70),
     "frame.diamond.c": (17, 70),
     "frame.firebird": (77, 80),
@@ -527,7 +546,7 @@ PUBLIC_Q = {
     "frame.firebird.b": (35, 70),
     "frame.firebird.wings": (35, 70),
     "frame.gold": (66, 80),
-    "frame.s1-surge": (44, 80),
+    "frame.s1-surge": (48, 74),
     "frame.silver": (44, 80),
 }
 
@@ -537,12 +556,12 @@ def publish(item, layer, img):
     colour; light alone is soft and needs less of both."""
     key = f"{item}.{layer}" if layer else item
     q, aq = PUBLIC_Q.get(key, (88, 80) if layer is None else (70, 70))
-    # Soft illumination alone can travel at a quarter of the linear resolution.
+    # Soft light with a few glints in it: half the linear resolution keeps the glints fine.
     mist = key == "frame.s1-surge.water"
     if mist:
         from PIL import Image
-        img = img.resize((240, 99), Image.Resampling.LANCZOS)
-        q, aq = 45, 55
+        img = img.resize((480, 198), Image.Resampling.LANCZOS)
+        q, aq = 30, 40
     b = io.BytesIO()
     img.save(b, "WEBP", quality=q, alpha_quality=aq, method=4 if mist else 6)
     (PUBLISHED / published_name(item, layer)).write_bytes(b.getvalue())
@@ -559,6 +578,7 @@ def main():
 
     FRAMES.update(shop_rails.RAILS)
     LOOK.update(shop_rails.LOOK)
+    SHINE.update(shop_rails.SHINE)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     check = "--check" in sys.argv
     asked = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--samples=")), None)

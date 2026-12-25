@@ -9,7 +9,7 @@ export const LOOK_PREVIEWS: Readonly<Record<string, string>> = {
   "card-back.royal-damask": "7cb7dcb4bd",
   "game-skin.apex.molten-gold": "cbf651d752",
   "game-skin.apex.neon-paint": "8242a2baa1",
-  "game-skin.apex.racing-stripes": "7404704517",
+  "game-skin.apex.racing-stripes": "556bfa9cbb",
   "game-skin.crazy-golf.disco": "3a1e4954df",
   "game-skin.crazy-golf.neon-glow": "449aee3438",
   "game-skin.crazy-golf.plasma": "2a2b1c289d",

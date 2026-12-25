@@ -1447,7 +1447,7 @@ def render(item, samples=SAMPLES, scale=1.0, layer=None):
         import shop_arts
 
         if item in shop_arts.ARTS:
-            studio.DEVELOP = lambda raw: shop_arts.K.develop(raw, **shop_arts.LOOK.get(item, {}))
+            studio.DEVELOP = lambda raw: shop_arts.finish(item, raw, layer)
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 png = Path(tmp) / "art.png"
@@ -1534,7 +1534,7 @@ def published_name(item, layer=None):
     showpieces()
     import shop_arts
 
-    version = 6 if item in shop_arts.POLISH else 5
+    version = 7 if item in shop_arts.SHINE else 6 if item in shop_arts.POLISH else 5
     if item in shop_arts.NAMES:
         return f"nc{version}.{item.removeprefix('name-colour.')}.webp"
     if item in shop_arts.ARTS:

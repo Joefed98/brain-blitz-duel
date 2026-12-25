@@ -3,9 +3,9 @@
  * game's own 3D view (src/lib/three/games/, the same model, paint, light and world a player sees), the camera is brought
  * down to it, and the frame is saved. Nothing is drawn for the shop alone, so what is sold is what is played.
  *
- *   bun scripts/shots/skin-stills.ts --url=<dev server> [ids…] [--out=docs/design/shop-art-dec24/stills] [--play]
+ *   bun scripts/shots/skin-stills.ts --url=<dev server> [ids…] [--out=docs/design/shop-art-dec24/stills] [--play[=WxH]]
  *
- * --play saves the game's own camera instead (what a player sees at the start), 390 x 700, to <id>.play.webp.
+ * --play saves the game's own camera instead (what a player sees at the start), 390 x 700 or the size given, to <id>.play.webp.
  * Then `bun scripts/shop-previews.ts` and `bun scripts/look-previews.ts` cut the shop's files from the stills.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -18,7 +18,8 @@ import { CHROMIUM } from "../player-card-lib";
 const flag = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const URL_ = (flag("url") ?? "http://127.0.0.1:5191").replace(/\/$/, "");
 const OUT = flag("out") ?? "docs/design/shop-art-dec24/stills";
-const PLAY = process.argv.includes("--play");
+const PLAY = process.argv.includes("--play") || !!flag("play");
+const SIZE = (flag("play") ?? "390x700").split("x").map(Number) as [number, number];
 
 /** Each still: where the camera stands from the piece (in its radii: right, up, back), the lens and the size. */
 interface Shot {
@@ -37,7 +38,7 @@ const SHOTS: Readonly<Record<string, Shot>> = {
   "game-skin.top-bins.retro-leather": { game: "freekick", eye: [-1.7, 0.25, 5.1], aim: [0, 0.06, 0], fov: 24.5, turn: [6, 14, 8] },
   "game-skin.top-bins.comet": { game: "freekick", eye: [-0.8, 0.35, 5.6], aim: [0.42, 0.18, 0], fov: 28, turn: [20, 10, 0], fly: true },
   "game-skin.cue-ball.pixel-pool": { game: "pool", eye: [-0.5, 2.3, 7.2], aim: [0.05, 0.15, -0.5], fov: 27, turn: [-22, -10, 0] },
-  "game-skin.apex.racing-stripes": { game: "racing", eye: [-3.9, 2.35, -5.8], aim: [-0.1, 0.42, -0.6], fov: 34 },
+  "game-skin.apex.racing-stripes": { game: "racing", eye: [-3.5, 4.1, -5.5], aim: [-0.12, 0.3, -0.72], fov: 34 },
   "game-skin.curl-champ.glacier": { game: "curling", eye: [4.1, 1.7, 2.3], aim: [0, 0.46, 0], fov: 25 },
 };
 
@@ -57,11 +58,11 @@ for (const id of want) {
   if (!shot) throw new Error(`no still for ${id}`);
   const t0 = Date.now();
   const png = await page.evaluate(
-    async ({ id, shot, play }) => {
+    async ({ id, shot, play, size }) => {
       const load = (p: string) => import(/* @vite-ignore */ p);
       const canvas = document.createElement("canvas");
       document.body.replaceChildren(canvas);
-      const [W, H] = [390, 700];
+      const [W, H] = size;
       canvas.style.cssText = `width:${W}px;height:${H}px`;
       const mods = { minigolf: "minigolf3d", freekick: "freekick3d", pool: "pool3d", racing: "racing3d", curling: "curling3d" } as const;
       // The game's own opening state, dealt as a normal round.
@@ -79,7 +80,8 @@ for (const id of want) {
         state = m.poolGameFor(9, 0, "normal").init(5);
       } else if (shot.game === "racing") {
         const m = await load("/src/lib/arcade/racing.ts");
-        state = m.racingGameFor(m.RACING_REV_6 ?? 6, "normal").init(3);
+        // Out on the open track, past the chequered line (a copy of the state, for the picture only).
+        state = { ...m.racingGameFor(m.RACING_REV_6 ?? 6, "normal").init(3), s: 4096 * 9 };
       } else {
         const m = await load("/src/lib/arcade/curling.ts");
         const s = m.curlingGameFor(m.CURL_REV_7 ?? 7, "normal").init(3);
@@ -181,7 +183,7 @@ for (const id of want) {
       draw();
       return frame();
     },
-    { id, shot, play: PLAY },
+    { id, shot, play: PLAY, size: SIZE },
   );
   const file = join(OUT, `${id}${PLAY ? ".play" : ""}.webp`);
   // Drawn at twice the still's size, then shrunk: clean edges.

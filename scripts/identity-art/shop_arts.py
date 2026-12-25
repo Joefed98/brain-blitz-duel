@@ -292,7 +292,7 @@ SAMPLES = 48
 MORE = {k: 64 for k in ("card-art.grid", "card-art.circuit", "card-art.dots", "card-art.static", "name-colour.chrome", "name-colour.sapphire", "name-colour.amethyst", "name-colour.neon-red", "name-colour.electric-orange")}
 POLISH = {
     "name-colour.chrome": 12, "name-colour.sapphire": 12, "name-colour.amethyst": 12,
-    "card-art.tier.charge": 6, "card-art.emerald": 6, "card-art.neon-pulse": 6,
+    "card-art.tier.charge": 12, "card-art.emerald": 6, "card-art.neon-pulse": 6,
 }
 MORE.update(POLISH)
 ARTS = {
@@ -307,3 +307,14 @@ ARTS.update(shop_scenes.SCENES)
 LOOK.update(shop_scenes.LOOK)
 ARTS.update(shop_places.PLACES)
 LOOK.update(shop_places.LOOK)
+SHINE = {**shop_scenes.SHINE}  # the arts of the shine pass (25 Dec 2026), and how each is finished
+
+
+def finish(item, raw, layer=None):
+    """A scene's raw light as its picture: through shop_shine's finish for the arts of the shine pass."""
+    if item not in SHINE:
+        return K.develop(raw, **LOOK.get(item, {}))
+    import shop_shine as Z
+
+    s = SHINE[item]
+    return Z.develop(raw, glints=s.get("glints", {}).get(layer, ()), to_px=Z.art_px, **s["look"])
