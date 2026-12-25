@@ -13,14 +13,16 @@ wave at a time with a stop for his picks after each. Nothing is wired and no slo
 
 ## Credits
 
-By listed prices. The account meter agrees: it moved from 3,173 to 3,422 over the same work.
+By listed prices. The account meter agrees: it moved from 3,173 to about 3,500 over the same work.
 
 | Made | Takes | Credits |
 |---|---|---|
 | Wave 1 | 78 | 106.5 |
 | Wave 1 again: seven sounds from Joe's notes | 21 | 30 |
 | Wave 2 | 108 | 112.5 |
-| **So far, of the 2,500 allowed** | **207** | **249** |
+| Trio's card pick, made new | 3 | 3 |
+| Wave 3 | 39 | 82 |
+| **So far, of the 2,500 allowed** | **249** | **334** |
 
 ElevenLabs' own estimate before a run reads three times too high.
 
@@ -39,3 +41,13 @@ Picked on 25 December: 18 of the 25 settled, seven sent back.
 
 - **Reworded:** Trio's match chime came back out of key three times, so three new takes replaced it.
 - **Marked on the page:** 17 takes in the two sets measure quiet, low or cut off. Every sound has at least one take without a mark.
+
+Picked on 25 December: 49 of the 50 settled. Trio's card pick was "not a nice sound", so it is made new.
+
+## Wave 3: ranked, start to finish
+
+11 sounds with three takes each. They are measured, not listened to, and none is marked.
+
+- **Four have no slot in the app yet:** `rated.search`, `rated.match.won`, `rated.match.lost` and `rated.match.draw`. They need a little code when they are wired.
+- **The searching sound** is one ring, 2.4 s long, made to loop. That is the length of the rings on the search screen, so the two stay in step if they start together.
+- **Reworded:** the search loop (its rings came unevenly) and dropping a tier (all bass and out of key).

@@ -34,4 +34,77 @@ Files are `wave1/<slot>.take<n>.mp3`.
 | `shared.tier.reel` | neither, being remade | Not good enough. (The free count tick.) |
 | `room.lead.count` | neither, being remade | Not good enough. (The free count tick.) |
 
-The seven being remade are "Wave 1 again" on the page. The four score tiers keep the first pick beside the new takes, as "Old".
+The seven being remade were "Wave 1 again" on the page. These picks replace the rows above.
+
+## Wave 1 again (picked 25 Dec 2026)
+
+Files are `wave1b/<slot>.take<n>.mp3`.
+
+| Slot | Pick |
+|---|---|
+| `shared.tier.charged` | take 1 |
+| `shared.tier.supercharged` | take 3 |
+| `shared.tier.overload` | take 1 |
+| `shared.tier.lightning` | take 3 |
+| `room.lead.lamp` | take 1 |
+| `shared.tier.reel` | take 2 |
+| `room.lead.count` | take 1 |
+
+## Wave 2 (picked 25 Dec 2026)
+
+Files are `wave2/<slot>.take<n>.mp3`, or a sound already in `public/sounds/` where one is named.
+
+| Slot | Pick | Joe's note |
+|---|---|---|
+| `cups.lift` | take 1 | |
+| `cups.swap` | take 2 | |
+| `cups.pick` | take 2 | |
+| `cups.right` | take 2 | |
+| `cups.wrong` | take 3 | |
+| `codebreaker.check` | take 3 | |
+| `codebreaker.note` | take 2 | |
+| `codebreaker.place` | reuse `tilegrid.place.mp3` | |
+| `codebreaker.lift` | reuse `tilegrid.pick.mp3` | |
+| `codebreaker.mark` | reuse `countup.mark.mp3` | |
+| `blueprint.check` | take 3 | |
+| `blueprint.miss` | take 3 | |
+| `blueprint.lamp` | take 3 | |
+| `blueprint.match` | take 2 | |
+| `blueprint.drop` | reuse `blockparty.place.mp3` | |
+| `blueprint.lift` | reuse `blockparty.pickup.mp3` | |
+| `untangle.lift` | take 1 | |
+| `untangle.drop` | take 1 | |
+| `untangle.clear` | take 3 | |
+| `untangle.pinned` | take 2 | |
+| `queens.crown` | take 2 | |
+| `queens.cross` | reuse `nonogram.mark.mp3` | |
+| `queens.clear` | reuse `sudoku.clear.mp3` | |
+| `queens.clash` | reuse `sudoku.clash.mp3` | |
+| `queens.undo` | reuse `bridges.undo.mp3` | |
+| `queens.reset` | reuse `bridges.reset.mp3` | |
+| `commonground.pair` | take 3 | |
+| `commonground.wrong` | take 1 | |
+| `roundtrip.join` | take 3 | |
+| `roundtrip.close` | take 3 | |
+| `roundtrip.undo` | reuse `fences.undo.mp3` | |
+| `roundtrip.clear` | reuse `fences.clear.mp3` | |
+| `snap.hit` | take 3 | |
+| `snap.wrong` | take 3 | |
+| `snap.miss` | take 1 | |
+| `snap.rule` | take 1 | |
+| `snap.deal` | reuse `cards_deal.mp3` | |
+| `trio.found` | take 1 | |
+| `trio.wrong` | take 1 | |
+| `trio.goal` | take 1 | |
+| `trio.pick` | neither, being remade | Not a nice sound. (The reused `cards_pick.mp3`.) |
+| `truecolours.right` | take 3 | |
+| `truecolours.streak` | take 1 | |
+| `truecolours.wrong` | take 3 | |
+| `truecolours.timeout` | take 1 | |
+| `wordthief.bank` | take 3 | |
+| `wordthief.grow` | take 1 | |
+| `wordthief.refused` | take 3 | |
+| `wordthief.goal` | take 1 | |
+| `wordthief.letter` | reuse `wordsmith.letter.mp3` | |
+
+`trio.pick` is made new as wave 2b.

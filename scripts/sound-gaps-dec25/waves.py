@@ -108,6 +108,31 @@ WAVES = {
             "wordthief.letter": ("Word Thief: a new letter", "A letter drops into the pool.", "wordsmith.letter.mp3"),
         },
     },
+    # Joe turned down the free one: "Not a nice sound."
+    "2b": {
+        "title": "Trio, made new",
+        "sounds": {
+            "trio.pick": ("Trio: pick a card", "A card picked or put back.", "A pleasing little pick: one soft rounded pop with a warm glassy ping inside it, smooth and light, lovely to hear again and again. One single hit, very short, instant start, no scrape, no harsh click, no voice.", 0.5, 200, False),
+        },
+        "free": {},
+    },
+    "3": {
+        "title": "Wave 3: ranked, start to finish",
+        "sounds": {
+            "rated.search": ("Searching for a match", "Plays round and round while the search rings pulse, until a rival is found.", "Searching for a rival: a soft electric radar ring pulsing outward every 2.4 seconds, each one a warm glassy ping blooming into a gentle airy shimmer, over a very quiet charged hum. Patient, hopeful, quietly exciting, never tiring. No heavy bass, no melody, no voice.", 4.8, 4800, False),
+            "rated.found.echo": ("Match found: the ring comes back", "A rated rival is found, just before the two cards meet.", "Someone answered: a bright electric ping coming straight back, close and strong, with a fast thrilling zing rising at the end. Sudden excitement, a rival is here. Clear on a small speaker. Premium game sound design, instant start, no voice.", 0.5, 400, False),
+            "rated.forge.crack": ("Promotion: the old emblem cracks", "Plays seven times in under a second, just before the new emblem appears.", "One sharp crack splitting through metal with a hot electric spark escaping: tight, bright, full of pressure about to burst. One single crack, very short and dry, instant start, no bass, no tail, no voice.", 0.5, 160, False),
+            "rated.promote": ("Promotion: the new emblem lands", "You move up a tier.", "You made it to the next level, you belong here now: a powerful warm golden bloom, rich bright notes rising C G C into a deep glowing major chord with a crackle of electric energy. Huge pride, earned, spine-tingling. C major. Premium game reward sound, instant start, clean ending, no fanfare, no voice.", 1.2, 1200, True),
+            "rated.promoteSweep": ("Promotion: the light opens", "Straight after the emblem lands, the light opens round it.", "Golden light bursting open all around you: a wide sparkling sweep rushing outward and up, shimmering bright and warm, fading into glittering air. Wonder, glory. In C major. Premium game reward sound, instant start, clean ending, no hit, no voice.", 0.9, 900, True),
+            "rated.demote": ("You drop a tier", "The kind line on the result.", "A gentle step down, you will be back: two soft warm mellow notes easing downward, G to E, like a kind hand on the shoulder. Calm, brief, hopeful, never a fail sound. C major. Clear on a small speaker, instant start, soft ending, no buzzer, no voice.", 0.7, 700, True),
+            "rated.match.won": ("You win a ranked match", "The result screen opens on a win.", "You beat them, victory is yours: a bold thrilling burst of golden bells and bright brass-like synth leaping up C E G C into a big triumphant shining chord, electric sparks raining down. Fist in the air, pure joy. C major. Premium game reward sound, instant start, clean ending, no voice, no crowd.", 1.4, 1400, True),
+            "rated.match.lost": ("You lose a ranked match", "The result screen opens on a loss.", "So close, next time: three soft warm synth notes settling down, G E C, with a fading electric glow. Respectful, a little wistful, ready to go again. C major. Never a buzzer, not sad or mocking. Premium game sound design, instant start, soft clean ending, no voice, no crowd.", 1, 1000, True),
+            "rated.match.draw": ("A ranked draw", "The result screen opens on a draw.", "Dead level, nothing between you: two equal bright bell-synth notes, the same G struck twice, ringing together into an open, balanced shimmer. Surprised, evenly matched, unresolved. Premium game sound design, instant start, clean ending, no voice, no crowd.", 0.9, 900, False),
+            "card.open": ("Player card opens", "You open a player's full card.", "Premium player card sliding up into view: a smooth quick glide on felt with a soft rising golden glint at the end. Sleek, inviting, classy. Instant start, short clean ending, no voice.", 0.5, 450, False),
+            "card.close": ("Player card closes", "You close it.", "Premium player card sliding away: a quick smooth glide on felt falling softly, ending in a tiny muted tap. Neat, quiet, very short. Instant start, no voice.", 0.5, 300, False),
+        },
+        "free": {},
+    },
 }
 
 # Sounds whose first three takes all measured badly, asked for again in other words. The best three of the six go to review.
@@ -118,8 +143,14 @@ REWORDED = {
     "room.captain.land": "Hero lands hard: a sharp cracking stone impact and a bright lightning burst snapping outward, crackling sparks trailing off. Mid and high frequencies, tight punch, no sub bass, no rumble. Powerful and thrilling. Premium game sound design, instant start, no voice.",
     # Out of key, all three.
     "trio.found": "It clicks, a clever little win: three quick warm marimba and soft synth notes stepping up a C major chord, C then E then G, round, pure and in tune, with a small golden glow at the end. Delighted. Premium game reward sound, instant start, clean ending, no metal clang, no voice.",
+    # The rings came unevenly. One 2.4 s ring, the length of the rings on the search screen, keeps time with them however long it loops.
+    "rated.search": "One soft electric radar ping right at the start, warm and glassy, blooming outward into a gentle airy shimmer that slowly fades over a faint charged hum. One single ping only, then the long fade. Patient, hopeful, quietly exciting, pleasant on repeat. No heavy bass, no melody, no voice.",
+    # All bass and out of key.
+    "rated.demote": "Chin up, you will be back: two clear mid-high notes on a soft marimba and glassy bell, stepping gently down, G5 then E5, pure and in tune, with a small warm glow after. Kind, brief, hopeful. C major. Bright enough for a phone speaker, no bass, instant start, clean ending, no buzzer, no voice.",
 }
 # A reverse sound stops at its loudest on purpose.
 ENDS_LOUD = {"room.over.drain"}
 # Joe's earlier pick, kept on the page beside the new takes to compare: (wave, take).
 EARLIER = {"shared.tier.charged": ("1", 3), "shared.tier.supercharged": ("1", 2), "shared.tier.overload": ("1", 3), "shared.tier.lightning": ("1", 3)}
+# Made as seamless loops: kept whole, and the page plays them round and round.
+LOOPS = {"rated.search"}

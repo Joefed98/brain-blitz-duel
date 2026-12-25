@@ -1654,5 +1654,341 @@
   "seconds": 0.6,
   "credits": 1,
   "prompt": "It clicks, a clever little win: three quick warm marimba and soft synth notes stepping up a C major chord, C then E then G, round, pure and in tune, with a small golden glow at the end. Delighted. Premium game reward sound, instant start, clean ending, no metal clang, no voice."
+ },
+ {
+  "wave": "2b",
+  "slot": "trio.pick",
+  "id": "6UD27S4cXGV6d1AftPK8",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A pleasing little pick: one soft rounded pop with a warm glassy ping inside it, smooth and light, lovely to hear again and again. One single hit, very short, instant start, no scrape, no harsh click, no voice."
+ },
+ {
+  "wave": "2b",
+  "slot": "trio.pick",
+  "id": "rhnozlKElDNyYpp80YaP",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A pleasing little pick: one soft rounded pop with a warm glassy ping inside it, smooth and light, lovely to hear again and again. One single hit, very short, instant start, no scrape, no harsh click, no voice."
+ },
+ {
+  "wave": "2b",
+  "slot": "trio.pick",
+  "id": "f3NPdJB6pj5A02RfflUM",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "A pleasing little pick: one soft rounded pop with a warm glassy ping inside it, smooth and light, lovely to hear again and again. One single hit, very short, instant start, no scrape, no harsh click, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.search",
+  "id": "1FMJkgczdEM8u8iTzx82",
+  "seconds": 4.8,
+  "credits": 8,
+  "prompt": "Searching for a rival: a soft electric radar ring pulsing outward every 2.4 seconds, each one a warm glassy ping blooming into a gentle airy shimmer, over a very quiet charged hum. Patient, hopeful, quietly exciting, never tiring. No heavy bass, no melody, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.search",
+  "id": "I7u6aOhtLTntMhGGack1",
+  "seconds": 4.8,
+  "credits": 8,
+  "prompt": "Searching for a rival: a soft electric radar ring pulsing outward every 2.4 seconds, each one a warm glassy ping blooming into a gentle airy shimmer, over a very quiet charged hum. Patient, hopeful, quietly exciting, never tiring. No heavy bass, no melody, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.search",
+  "id": "75H7k9tRSgJHEe1ThtO6",
+  "seconds": 4.8,
+  "credits": 8,
+  "prompt": "Searching for a rival: a soft electric radar ring pulsing outward every 2.4 seconds, each one a warm glassy ping blooming into a gentle airy shimmer, over a very quiet charged hum. Patient, hopeful, quietly exciting, never tiring. No heavy bass, no melody, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.found.echo",
+  "id": "qjoRUp97Y4M90fQIBdaG",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Someone answered: a bright electric ping coming straight back, close and strong, with a fast thrilling zing rising at the end. Sudden excitement, a rival is here. Clear on a small speaker. Premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.found.echo",
+  "id": "nXz97EcSIPR3gsUYZ37u",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Someone answered: a bright electric ping coming straight back, close and strong, with a fast thrilling zing rising at the end. Sudden excitement, a rival is here. Clear on a small speaker. Premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.found.echo",
+  "id": "lkBRYGMK55zvHYwcLazj",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Someone answered: a bright electric ping coming straight back, close and strong, with a fast thrilling zing rising at the end. Sudden excitement, a rival is here. Clear on a small speaker. Premium game sound design, instant start, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.forge.crack",
+  "id": "GkMjv1JEnA4xHQPmHpIU",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One sharp crack splitting through metal with a hot electric spark escaping: tight, bright, full of pressure about to burst. One single crack, very short and dry, instant start, no bass, no tail, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.forge.crack",
+  "id": "NfgH9zXgwjGFy7CPvJ3A",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One sharp crack splitting through metal with a hot electric spark escaping: tight, bright, full of pressure about to burst. One single crack, very short and dry, instant start, no bass, no tail, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.forge.crack",
+  "id": "S1NXRm4zejwpyoC1u3HZ",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "One sharp crack splitting through metal with a hot electric spark escaping: tight, bright, full of pressure about to burst. One single crack, very short and dry, instant start, no bass, no tail, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.promote",
+  "id": "oVmYRK0xlv99yTFRLAAP",
+  "seconds": 1.2,
+  "credits": 2,
+  "prompt": "You made it to the next level, you belong here now: a powerful warm golden bloom, rich bright notes rising C G C into a deep glowing major chord with a crackle of electric energy. Huge pride, earned, spine-tingling. C major. Premium game reward sound, instant start, clean ending, no fanfare, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.promote",
+  "id": "UBtT2CeBlyklkGNovEga",
+  "seconds": 1.2,
+  "credits": 2,
+  "prompt": "You made it to the next level, you belong here now: a powerful warm golden bloom, rich bright notes rising C G C into a deep glowing major chord with a crackle of electric energy. Huge pride, earned, spine-tingling. C major. Premium game reward sound, instant start, clean ending, no fanfare, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.promote",
+  "id": "hJZnOSd0nwdBKXPbnkLA",
+  "seconds": 1.2,
+  "credits": 2,
+  "prompt": "You made it to the next level, you belong here now: a powerful warm golden bloom, rich bright notes rising C G C into a deep glowing major chord with a crackle of electric energy. Huge pride, earned, spine-tingling. C major. Premium game reward sound, instant start, clean ending, no fanfare, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.promoteSweep",
+  "id": "ed1SeDLJYhEGFaX6xmMj",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Golden light bursting open all around you: a wide sparkling sweep rushing outward and up, shimmering bright and warm, fading into glittering air. Wonder, glory. In C major. Premium game reward sound, instant start, clean ending, no hit, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.promoteSweep",
+  "id": "sLjkdqjszoe2xFL1VSvj",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Golden light bursting open all around you: a wide sparkling sweep rushing outward and up, shimmering bright and warm, fading into glittering air. Wonder, glory. In C major. Premium game reward sound, instant start, clean ending, no hit, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.promoteSweep",
+  "id": "wA6bZsMHSAS0wKOoBOoo",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Golden light bursting open all around you: a wide sparkling sweep rushing outward and up, shimmering bright and warm, fading into glittering air. Wonder, glory. In C major. Premium game reward sound, instant start, clean ending, no hit, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.demote",
+  "id": "6lIkRCXLYG9PfqqbuWUs",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "A gentle step down, you will be back: two soft warm mellow notes easing downward, G to E, like a kind hand on the shoulder. Calm, brief, hopeful, never a fail sound. C major. Clear on a small speaker, instant start, soft ending, no buzzer, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.demote",
+  "id": "fFv4OcVdB4m2aD1CotVr",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "A gentle step down, you will be back: two soft warm mellow notes easing downward, G to E, like a kind hand on the shoulder. Calm, brief, hopeful, never a fail sound. C major. Clear on a small speaker, instant start, soft ending, no buzzer, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.demote",
+  "id": "hrruXDEfFrWabdsQ2VWC",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "A gentle step down, you will be back: two soft warm mellow notes easing downward, G to E, like a kind hand on the shoulder. Calm, brief, hopeful, never a fail sound. C major. Clear on a small speaker, instant start, soft ending, no buzzer, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.match.won",
+  "id": "gzIrO0mJojOwEbbKEdQz",
+  "seconds": 1.36,
+  "credits": 2.333333333333333,
+  "prompt": "You beat them, victory is yours: a bold thrilling burst of golden bells and bright brass-like synth leaping up C E G C into a big triumphant shining chord, electric sparks raining down. Fist in the air, pure joy. C major. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.match.won",
+  "id": "s5XwC19KUqYJsuo6luvF",
+  "seconds": 1.36,
+  "credits": 2.333333333333333,
+  "prompt": "You beat them, victory is yours: a bold thrilling burst of golden bells and bright brass-like synth leaping up C E G C into a big triumphant shining chord, electric sparks raining down. Fist in the air, pure joy. C major. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.match.won",
+  "id": "DjGBXqrzNLws0xzMEm9u",
+  "seconds": 1.36,
+  "credits": 2.333333333333333,
+  "prompt": "You beat them, victory is yours: a bold thrilling burst of golden bells and bright brass-like synth leaping up C E G C into a big triumphant shining chord, electric sparks raining down. Fist in the air, pure joy. C major. Premium game reward sound, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.match.lost",
+  "id": "7HckZrmVZxQ8G6eH8lZP",
+  "seconds": 1,
+  "credits": 1.6666666666666667,
+  "prompt": "So close, next time: three soft warm synth notes settling down, G E C, with a fading electric glow. Respectful, a little wistful, ready to go again. C major. Never a buzzer, not sad or mocking. Premium game sound design, instant start, soft clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.match.lost",
+  "id": "49eowv9xvD9hWyws0w5o",
+  "seconds": 1,
+  "credits": 1.6666666666666667,
+  "prompt": "So close, next time: three soft warm synth notes settling down, G E C, with a fading electric glow. Respectful, a little wistful, ready to go again. C major. Never a buzzer, not sad or mocking. Premium game sound design, instant start, soft clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.match.lost",
+  "id": "gDY3RGBie71601wDKtNd",
+  "seconds": 1,
+  "credits": 1.6666666666666667,
+  "prompt": "So close, next time: three soft warm synth notes settling down, G E C, with a fading electric glow. Respectful, a little wistful, ready to go again. C major. Never a buzzer, not sad or mocking. Premium game sound design, instant start, soft clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.match.draw",
+  "id": "TlcA1A4x0ouAHLvfd5oz",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Dead level, nothing between you: two equal bright bell-synth notes, the same G struck twice, ringing together into an open, balanced shimmer. Surprised, evenly matched, unresolved. Premium game sound design, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.match.draw",
+  "id": "rW1CmH3Pg2akZDUqGbCm",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Dead level, nothing between you: two equal bright bell-synth notes, the same G struck twice, ringing together into an open, balanced shimmer. Surprised, evenly matched, unresolved. Premium game sound design, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.match.draw",
+  "id": "5CctH89aMfvblwCamxDM",
+  "seconds": 0.88,
+  "credits": 1.5000000000000002,
+  "prompt": "Dead level, nothing between you: two equal bright bell-synth notes, the same G struck twice, ringing together into an open, balanced shimmer. Surprised, evenly matched, unresolved. Premium game sound design, instant start, clean ending, no voice, no crowd."
+ },
+ {
+  "wave": "3",
+  "slot": "card.open",
+  "id": "KmYTtzjl6JF6mWuSNkBF",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Premium player card sliding up into view: a smooth quick glide on felt with a soft rising golden glint at the end. Sleek, inviting, classy. Instant start, short clean ending, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "card.open",
+  "id": "ZGCOtSBNzkcBFwVkDMQ0",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Premium player card sliding up into view: a smooth quick glide on felt with a soft rising golden glint at the end. Sleek, inviting, classy. Instant start, short clean ending, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "card.open",
+  "id": "4xORX1zn5oDZpxeegHDi",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Premium player card sliding up into view: a smooth quick glide on felt with a soft rising golden glint at the end. Sleek, inviting, classy. Instant start, short clean ending, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "card.close",
+  "id": "cboGZmzEbeSTVbrv7ve7",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Premium player card sliding away: a quick smooth glide on felt falling softly, ending in a tiny muted tap. Neat, quiet, very short. Instant start, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "card.close",
+  "id": "SDux48lnZ8UaCpE2ezd2",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Premium player card sliding away: a quick smooth glide on felt falling softly, ending in a tiny muted tap. Neat, quiet, very short. Instant start, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "card.close",
+  "id": "0mXbweMF1TFSlRlsK6Dq",
+  "seconds": 0.48,
+  "credits": 1,
+  "prompt": "Premium player card sliding away: a quick smooth glide on felt falling softly, ending in a tiny muted tap. Neat, quiet, very short. Instant start, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.search",
+  "id": "JY6yjF0MGGWWeAp3xgwE",
+  "seconds": 2.4,
+  "credits": 4,
+  "prompt": "One soft electric radar ping right at the start, warm and glassy, blooming outward into a gentle airy shimmer that slowly fades over a faint charged hum. One single ping only, then the long fade. Patient, hopeful, quietly exciting, pleasant on repeat. No heavy bass, no melody, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.search",
+  "id": "UtsiZ3zIMU3NL9O50I9i",
+  "seconds": 2.4,
+  "credits": 4,
+  "prompt": "One soft electric radar ping right at the start, warm and glassy, blooming outward into a gentle airy shimmer that slowly fades over a faint charged hum. One single ping only, then the long fade. Patient, hopeful, quietly exciting, pleasant on repeat. No heavy bass, no melody, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.search",
+  "id": "STN0Zn5RYZ8yD75kJz8h",
+  "seconds": 2.4,
+  "credits": 4,
+  "prompt": "One soft electric radar ping right at the start, warm and glassy, blooming outward into a gentle airy shimmer that slowly fades over a faint charged hum. One single ping only, then the long fade. Patient, hopeful, quietly exciting, pleasant on repeat. No heavy bass, no melody, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.demote",
+  "id": "BRocM0fKxGGdsEAykXzS",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "Chin up, you will be back: two clear mid-high notes on a soft marimba and glassy bell, stepping gently down, G5 then E5, pure and in tune, with a small warm glow after. Kind, brief, hopeful. C major. Bright enough for a phone speaker, no bass, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.demote",
+  "id": "JCB97i497oPxNTN2fR73",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "Chin up, you will be back: two clear mid-high notes on a soft marimba and glassy bell, stepping gently down, G5 then E5, pure and in tune, with a small warm glow after. Kind, brief, hopeful. C major. Bright enough for a phone speaker, no bass, instant start, clean ending, no buzzer, no voice."
+ },
+ {
+  "wave": "3",
+  "slot": "rated.demote",
+  "id": "iZWi7iyV3WOFCisMIwMK",
+  "seconds": 0.6802494331065759,
+  "credits": 1.1666666666666665,
+  "prompt": "Chin up, you will be back: two clear mid-high notes on a soft marimba and glassy bell, stepping gently down, G5 then E5, pure and in tune, with a small warm glow after. Kind, brief, hopeful. C major. Bright enough for a phone speaker, no bass, instant start, clean ending, no buzzer, no voice."
  }
 ]

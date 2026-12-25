@@ -12,7 +12,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from waves import ENDS_LOUD, WAVES  # noqa: E402
+from waves import ENDS_LOUD, LOOPS, WAVES  # noqa: E402
 
 REVIEW = os.path.join(HERE, "..", "..", "docs", "sound-cues", "review-gaps")
 FIELDS = ["file", "slot", "take", "ms", "lufs", "target_lufs", "true_peak", "end_db", "low", "in_c", "moved", "faults", "generation", "credits", "prompt"]
@@ -27,6 +27,28 @@ def house():
     return B2
 
 
+def loop(slot, gen, x, path):
+    """A take the model made to loop: kept whole at the house's loop level, with how well its end meets its start."""
+    import numpy as np
+    P, SR = B2.P, B2.SR
+    env = np.array([np.sqrt((x[i:i + 441] ** 2).mean()) for i in range(0, len(x) - 440, 441)])
+    hit = int(env.argmax())
+    while env[hit] > env.max() / 30 and hit > 0:
+        hit -= 1
+    x = np.roll(x, -hit * 441)  # it has no beginning, so it starts on its ring
+    P.level(x - x.mean(), path, True)
+    y = B2.fix.load(path)[0]
+    lufs, tp = B2.fix.ebur(np.concatenate([y, y]), SR)
+    m = y.mean(1)
+    power, f = np.abs(np.fft.rfft(m)) ** 2, np.fft.rfftfreq(len(m), 1 / SR)
+    low = power[f < 200].sum() / power.sum()
+    n = SR // 20
+    print(slot, gen["id"], "join", B2.measure.join(y, SR), "end/start dB", round(20 * np.log10(np.sqrt((m[-n:] ** 2).mean()) / np.sqrt((m[:n] ** 2).mean())), 1))
+    return {"slot": slot, "ms": round(len(m) / SR * 1000), "lufs": round(float(lufs), 1), "target_lufs": -16.8, "true_peak": round(float(tp), 1), "end_db": "",
+            "low": round(float(low), 2), "in_c": "", "moved": 0, "faults": " ".join(n for n, bad in (("quiet", lufs < -20.3), ("boomy", low > 0.7)) if bad),
+            "generation": gen["id"], "credits": round(gen["credits"], 2), "prompt": gen["prompt"]}
+
+
 def take(job):
     import numpy as np
     global B2
@@ -35,6 +57,8 @@ def take(job):
     P, SR = B2.P, B2.SR
     slot, (_, _, _, asked, most, reward), gen, src, path = job
     x = P.decode(os.path.join(src, gen["id"] + ".mp3"))[0]
+    if slot in LOOPS:
+        return loop(slot, gen, x, path)
     peak = np.abs(x).max()
     x = x[max(0, np.nonzero(np.abs(x) > 0.02 * peak)[0][0] - SR // 1000):]
     x = x[:np.nonzero(np.abs(x) > peak * 10 ** (-45 / 20))[0][-1] + 1]

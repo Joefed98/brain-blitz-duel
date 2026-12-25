@@ -7,18 +7,24 @@ import base64, csv, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from waves import EARLIER, WAVES  # noqa: E402
+from waves import EARLIER, LOOPS, WAVES  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..")
 REVIEW = os.path.join(ROOT, "docs", "sound-cues", "review-gaps")
 FAULTS = {"quiet": "quiet", "blip": "very short", "chopped": "cut off at the end", "boomy": "low, so it may be weak on a phone speaker", "off key": "out of key"}
-INTRO = ("<b>Two things to pick.</b> First, seven sounds from wave 1 made again from your notes. On the four score tiers, Old is the one you picked before, to compare. "
-         "Then wave 2: 35 new sounds for the 11 silent December puzzles, and 15 that could use a sound the app already has.")
-SHOW = ["1b", "2"]  # wave 1 is picked (docs/sound-cues/review-gaps/picks.md)
+INTRO = ("<b>Wave 3: ranked, start to finish.</b> Searching, finding a rival, winning, losing, going up a tier and dropping one, and the player card. "
+         "The searching sound plays round and round until you tap it again. First comes Trio's card pick, made new from your note.")
+SHOW = ["2b", "3"]  # waves 1 and 2 are picked (docs/sound-cues/review-gaps/picks.md)
 
 
 def group(wave, name):
-    return "Wave 1 again, from your notes" if wave == "1b" else f"Wave {wave}: {name.split(':')[0]}"
+    if wave == "1b":
+        return "Wave 1 again, from your notes"
+    if wave == "2b":
+        return "Trio, made new"
+    if wave == "3":
+        return "Wave 3: the player card" if name.startswith("Player card") else "Wave 3: ranked matches"
+    return f"Wave {wave}: {name.split(':')[0]}"
 
 
 PAGE = """<!DOCTYPE html>
@@ -27,7 +33,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Joulz sound gaps</title>
-<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing the score tiers and new leader sounds made again, and wave 2: Three Cups, Codebreaker, Blueprint, Untangle, Crowns, Common Ground, Round Trip, Snap, Trio, True Colours and Word Thief. Dark, one column, made for a phone. Also: sound picker, audio takes.">
+<meta name="claude:search" content="Sound review page for the Joulz app, wave by wave. Play the takes of each new sound, pick one or neither, add a note, and copy the picks as text. Now showing Trio's card pick made new, and wave 3: searching for a match, match found, win, loss and draw, promotion, dropping a tier, and the player card opening and closing. Dark, one column, made for a phone. Also: sound picker, audio takes.">
 <style>
 :root { color-scheme: dark; --bg:#04060C; --surface:#101A33; --line:#223058; --text:#EEF2FF; --text2:#B5C6DD; --gold:#E2C07A; --cyan:#22E4FF; }
 * { box-sizing: border-box; }
@@ -100,7 +106,7 @@ function load(src) {
   return loading.get(src);
 }
 const near = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { near.unobserve(e.target); for (const k of e.target.takes) load(k.src).catch(() => {}); } }, { rootMargin: "800px" });
-async function play(btn, src) {
+async function play(btn, src, loop) {
   const same = on === btn;
   stop();
   if (same) return;
@@ -108,7 +114,7 @@ async function play(btn, src) {
   try {
     const url = ready.get(src) || await load(src);
     if (on !== btn) return;
-    player.src = url;
+    player.src = url; player.loop = !!loop;
     await player.play();
     btn.textContent = btn.dataset.label;
   } catch (e) {
@@ -130,7 +136,7 @@ function row(s) {
     const b = el("button", "", s.free ? "\\u25B6 Play" : k.n === "old" ? "\\u25B6 Old" : `\\u25B6 Take ${k.n}`);
     b.dataset.label = b.textContent;
     b.setAttribute("aria-label", `Play take ${k.n} of ${s.name}`);
-    b.onclick = () => play(b, k.src);
+    b.onclick = () => play(b, k.src, s.loop);
     t.append(b);
   }
   t.append(el("span", "gap"));
@@ -199,7 +205,7 @@ def build(share=None):
             for t in ts:
                 words.setdefault(t["prompt"], []).append(t["take"])
             sounds.append({"id": f"w{wave}.{slot}", "slot": slot, "name": name, "what": when,
-                           "group": group(wave, name),
+                           "group": group(wave, name), "loop": slot in LOOPS,
                            "prompts": [{"takes": "The" if len(words) == 1 else "Take " + " and ".join(n), "text": p} for p, n in words.items()],
                            "takes": [{"n": int(t["take"]), "src": source(os.path.join(REVIEW, f"wave{wave}", t["file"]), t["file"][:-4]), "quiet": False,
                                       "flag": " and ".join(v for k, v in FAULTS.items() if k in t["faults"])} for t in ts]})
