@@ -133,7 +133,9 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [0.51, "freekick"],
   // Apex's world is held to 340 × 634 on a computer (desktopModes.ts) and scaled up to the board's box, evenly.
   [340 / 634, "racing"],
-  [PUZZLE, "tendrop whack minesweeper tilegrid wordslide wordhunt wordsearch letterwheel strikeout swapword wordthief balance target numpyramid checkout numline sprint numhunt chain truecolours spotdiff maze pairmatch commonground unblock blockparty pipes flow iceslide push laser gravity rings sudoku tower safe bomb nonogram flood tents shikaku fences queens fillomino bridges kakuro cups snap trio roundtrip codebreaker blueprint untangle lightup trail balltrack"],
+  // Interlock's tall board, as signed.
+  [560 / 1040, "tilegrid"],
+  [PUZZLE, "tendrop whack minesweeper wordslide wordhunt wordsearch letterwheel strikeout swapword wordthief balance target numpyramid checkout numline sprint numhunt chain truecolours spotdiff maze pairmatch commonground unblock blockparty pipes flow iceslide push laser gravity rings sudoku tower safe bomb nonogram flood tents shikaku fences queens fillomino bridges kakuro cups snap trio roundtrip codebreaker blueprint untangle lightup trail balltrack"],
 ];
 
 /** A game's family: its category, or an arcade game's group. */

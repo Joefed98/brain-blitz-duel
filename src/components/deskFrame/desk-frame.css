@@ -452,6 +452,13 @@
   min-width: 0;
   flex: 1;
 }
+/* "You" stands beside the name, not beside the total. */
+.desk-list [data-me] .desk-player {
+  flex: 0 1 auto;
+}
+.desk-list [data-me] strong {
+  margin-left: auto;
+}
 .desk-list .desk-player-long {
   font-size: calc(16 * var(--u));
   line-height: 1.12;
@@ -515,8 +522,9 @@
   color: var(--jz-text);
 }
 .desk-tools svg {
-  width: calc(26 * var(--u));
-  height: calc(26 * var(--u));
+  /* (Over the icons' own 20 px.) */
+  min-width: calc(26 * var(--u));
+  min-height: calc(26 * var(--u));
 }
 .desk-face .arena-game-stars {
   flex: none;
