@@ -23,6 +23,7 @@ import {
   deleteGoneSubscription,
   readNotificationSettings,
   readPushSubscriptions,
+  releaseNotification,
   reserveNotification,
   type FriendEventRow,
 } from "@/lib/data/push.server";
@@ -132,7 +133,12 @@ export async function notify(
       if (outcome === "sent") sent++;
       if (outcome === "gone") await removeGone(client, device.id, event);
     }
-    if (sent === 0) return "failed";
+    if (sent === 0) {
+      // Nobody was told: the place it took is given back, so a later try (the reminder's next run) can still send it.
+      const released = await releaseNotification(client, { userId, event, dedupeKey: opts.dedupeKey ?? null, nowIso: new Date(nowMs).toISOString() });
+      if (released.error) warn(`${event}: release: ${released.error.message}`);
+      return "failed";
+    }
     recordEvents({ event: "notification_sent", playerId: userId, props: { event, devices: sent } });
     return "sent";
   } catch (err) {
