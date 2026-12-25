@@ -94,7 +94,8 @@ All of it is in the local runner; CI runs the checks as before, on the new shard
     `no-wrap-check@7/96` and `@50/96`; `names-fit` (6 parts), `demo-intro` (6 parts) and `desktop-layout` (3 parts) one part a round;
   * shared app: `games-back`, `home-join-double-tap`, `gravity-browser`, `three-tilt-browser`, `transitions`, `app-shell`;
   * `play-tab-shift` (page), `nav` (page and app); and `room-e2e` at a smaller heap (1,536 MB; it now gets 2,048, to leave room as the app grows: 2 passes of 2).
-  * `replay-play-check` and `arcade-lowend-check` ran shared only 2 times and once: passed.
+  * on the merged branch, shared app: `replay-play`; `practice-flow` (5 parts) and `room-go` (3 parts) one part a round.
+  * Not ten times: `arcade-lowend` and `beat-hold-browser` passed shared once on the old base, and fail on the new one with or without sharing.
 * **Checks that already fail** can't "pass shared", so their reports were compared line by line, own server against shared:
   `arena-world@1-3`, `goal-line@2-3`, `desktop-fairness`, `bottom-clearance@1,3,4,6,7,8`, `arcade-device-bottom@1,7`, `arcade-fill@1` and
   `iceslide-levels` say the same words; `bottom-clearance@5`, `arcade-fill@2,3`, `arcade-device-bottom@6,8`, `arcade-play@1,3,5`
@@ -109,6 +110,9 @@ All of it is in the local runner; CI runs the checks as before, on the new shard
   `play-tab-shift`, `home-join-double-tap`, `games-back`, `transitions`, `three-tilt-browser`, `screen-bottom`, `touch-highlight`, `share`, `onboarding`,
   `names-fit@1,4`, `arena-world@4/4`, `no-wrap-check@5/96`, `first-impressions-screens`, `reveal-reduced-fit`, `leaderboards-daily-fit`, `intro-category-line`,
   `winner-name-fit`. The 17 that failed failed on their own servers too, with the same report line for line (listed at the end).
+* **A fault this found.** `room-go-check` ran out of memory at 5 GB in a shared shard and passed alone: a check that exits the moment it has
+  stopped its server stays listed as a process for a second or two, `share.ts` took that for "still in use", and an idle 2.8 GB server stayed up
+  beside the next check. Fixed, with an assertion in `full-suite-local-check` that fails on the old code.
 
 ## Before and after
 
@@ -255,7 +259,8 @@ Every check had the same result before and after. (`play-page-1` was timed on th
   Linux sees 4 cores or more; with 2 the page shards go one at a time and it is nearer 12 to 13 hours.
 * The base has since added eight parts of `practice-flow-check` and `room-go-check` (~2 min each), so allow another quarter of an hour.
 * A crash now costs the shards running at that moment: 7 to 26 minutes of work each.
-* `room-e2e-check` still peaks at 4.3 to 4.5 GB (4.9 before), over the 4 GB aim: it needs two phones and a server of its own. `demo-intro`, `arcade-play@1/5` and `gravity-browser` touch 4.0.
+* `room-e2e-check` still peaks at 4.3 to 4.5 GB (4.9 before), over the 4 GB aim: it needs two phones and a server of its own. `demo-intro`,
+  `arcade-play@1/5` and `gravity-browser` touch 4.0; the base's new `practice-flow-check` reaches 4.4 and `room-go-check` 4.1. None was stopped for memory at 5 GB.
 
 ## Checks that failed before anything was changed
 
@@ -269,7 +274,7 @@ On `096165ac`, in the 14 shards measured and in single runs, on their own server
 Break the Chain, goal line not under the header), `goal-line@1–3/3` (`lightup` draws none), `arena-world@1–3/4`, `arcade-room-practice@1–3/3`, `desktop-fairness`
 (`pool`), `desktop-geometry` and `desktop-layout@2/3` (arcade canvases drawn at 0.7 of their size), `room-extras` (the "finished" ping overlaps the play area),
 `gravity-browser` (no `[data-topsy-box]`), `theme-check@3/80` (`--th-rail` in `src/polish-word/looks/thief.css`), `hud-contrast` ("no label-and-value pill
-was drawn in any round") and `answer-board-size` (Sprint, some runs).
+was drawn in any round"), `fission-repeat`, `beat-hold-browser`, `arcade-lowend` (Tilt turns its effects down at normal speed), `bottom-clearance@2/8` and `answer-board-size` (Sprint, some runs).
 
 ## Every check measured, before any change
 
