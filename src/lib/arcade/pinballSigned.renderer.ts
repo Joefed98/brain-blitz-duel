@@ -804,7 +804,14 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
     c.fillStyle = g;
     c.fillRect(Math.min(edge, middle), 0, W / 2, h);
   }
-  deviceLayer(c, `pinball-table-${Math.round(h)}`, (g) => paintStill(g, cab));
+  // The bumpers at rest are part of the still table; one is drawn afresh only while it is lit.
+  deviceLayer(c, `pinball-table-${Math.round(h)}-${radius}-${table.bumpers.join()}`, (g) => {
+    paintStill(g, cab);
+    g.save();
+    g.lineJoin = g.lineCap = "round";
+    for (const [x, v] of table.bumpers) bumper(g, x, y(v), radius, 0);
+    g.restore();
+  });
   c.save();
   c.lineJoin = "round";
   c.lineCap = "round";
@@ -867,7 +874,10 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
   pool(c, 29, y(table.spinnerY + 38), 15, turning ? "rgba(255,206,70,.55)" : "rgba(255,206,70,.18)");
   tri(c, 29, y(table.spinnerY + 38), 6, GOLD, true);
   // Bumpers, the general goal's ring round the lowest.
-  table.bumpers.forEach(([x, v], i) => bumper(c, x, y(v), radius, over ? 0 : Math.max(0, 1 - (s.tick - (s.bumperAt[i] ?? -999)) / 16)));
+  table.bumpers.forEach(([x, v], i) => {
+    const hit = over ? 0 : Math.max(0, 1 - (s.tick - (s.bumperAt[i] ?? -999)) / 16);
+    if (hit > 0) bumper(c, x, y(v), radius, hit);
+  });
   const general = pinCallPoints(s).table / PIN_CALL_MAX.table;
   if (general > 0 && !over) {
     const [x, v] = table.bumpers[2]!;
