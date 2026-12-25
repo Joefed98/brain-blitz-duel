@@ -21,10 +21,11 @@ import { hang } from "./captain2d/hang.data";
 import { hanglow } from "./captain2d/hanglow.data";
 import { victor } from "./captain2d/victor.data";
 import type { CanvasSize } from "./engine";
+import { noteHud } from "./hudPlacement";
 import { moonRaceWon, type MoonRaceState } from "./moonRace";
 import { disc, lin, type Ctx } from "./actionFlat.renderer";
 import { MC_L, MC_R, MC_W, mcArch, mcLantern } from "./ricochet9Parts.renderer";
-import { KATANA_LEN, MODE_CLING, MODE_RIDE, MOON_SKY_R, moonRideHang, NINJA_BODY, type NinjaKatana } from "./ricochetNinja";
+import { KATANA_LEN, MODE_CLING, MODE_RIDE, MOON_SKY_R, moonFullM, moonRideHang, NINJA_BODY, ninjaMetres, type NinjaKatana } from "./ricochetNinja";
 import { MC_TALL, MC_Z, mcBurst, mcDraw, mcFlying, mcFoot, mcHanging, mcMoon, mcPlay, mcPose, mcScene, mcStage, mcTall, mcX, type McFrame, type McPose } from "./ricochet9Look.renderer";
 
 export const MOON9_WIN_MS = 3_700;
@@ -39,6 +40,9 @@ export const moon9FinishMs = (s: Readonly<MoonRaceState>): number => {
 
 /** ricoRev 9, whole: play, then the finish from the frame the run ends on. `live`: on a screen with a clock (the stage). */
 export function drawMoon9(c: Ctx, s: MoonRaceState, size: CanvasSize, live: boolean): void {
+  // The computer's side board (hudPlacement.ts's value channel); nothing is written over the climb.
+  noteHud({ label: "Climbed", value: `${ninjaMetres(s)} m`, desk: true });
+  noteHud({ label: "Moon", value: `${moonFullM(s)} m`, desk: true });
   if (!s.ended) return mcPlay(c, s, size);
   const outcome = moon9Outcome(s);
   const ms = moon9FinishMs(s);

@@ -1432,8 +1432,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const finalHeld = duel.status === "in_progress" && phase === "result" && round >= (duel.round_count ?? TOTAL_ROUNDS);
   const panelRows =
     duel.status === "waiting"
-      ? roomPlayers.map((p, i) => ({ slot: p.player_slot, name: p.display_name, total: 0, position: i + 1 }))
-      : (finalHeld ? standings(roomPlayers, results, round - 1, roundDetails, tieRounds, scoringMode) : table).map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position }));
+      ? roomPlayers.map((p, i) => ({ slot: p.player_slot, name: p.display_name, total: 0, position: i + 1, move: 0, left: p.status === "left" }))
+      : (finalHeld ? standings(roomPlayers, results, round - 1, roundDetails, tieRounds, scoringMode) : table).map((r) => ({ slot: r.slot, name: r.name, total: r.points ?? r.total, position: r.position, move: r.previousPosition === null ? 0 : r.previousPosition - r.position, left: r.status === "inactive" }));
   const roomPanel = (
     <RoomPanel
       roomCode={duel.room_code}

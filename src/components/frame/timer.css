@@ -8,6 +8,14 @@
 .game-timer {
   --timer-now: var(--jz-timer-1);
 }
+/* The framed game screen's groove (24 Dec 2026): the charge stands in it and runs down to its foot. */
+.game-timer-groove-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--timer-now);
+  transform-origin: 50% 100%;
+}
 .game-timer[data-timer-step="2"] {
   --timer-now: var(--jz-timer-2);
 }
@@ -41,11 +49,11 @@
     opacity: 0.55;
   }
 }
-.game-timer[data-timer-pulse] :is(.timer-ring-fill, .game-timer-bar-fill, .game-timer-chip-fill) {
+.game-timer[data-timer-pulse] :is(.timer-ring-fill, .game-timer-bar-fill, .game-timer-chip-fill, .game-timer-groove-fill) {
   animation: frame-timer-pulse 1s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .game-timer[data-timer-pulse] :is(.timer-ring-fill, .game-timer-bar-fill, .game-timer-chip-fill) {
+  .game-timer[data-timer-pulse] :is(.timer-ring-fill, .game-timer-bar-fill, .game-timer-chip-fill, .game-timer-groove-fill) {
     animation: none;
     opacity: 1;
   }

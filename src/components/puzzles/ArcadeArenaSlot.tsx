@@ -61,7 +61,8 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
   // with the HUD's values in the panel and the panels showing, the world is sized as if its game's HUD band (and
   // Gemstone's goals panel at its foot) were not there and drawn that much higher, the band outside the slot's clip; the
   // world, its drawing and its pointer mapping (the arena element's own box) are unchanged. Everywhere else, all of it.
-  const { arena: arenaOn, hudBand } = useArenaMount();
+  const { arena: arenaOn, hudBand, desk } = useArenaMount();
+  const framed = Boolean(desk);
   const panelsHidden = useArenaPanelsHidden();
   const { top: crop, bottom: cropB } = hudCut(arenaOn && ARENA_HUD_IN_PANEL, hudBand, height, panelsHidden);
   const slot = useRef<HTMLDivElement | null>(null);
@@ -101,6 +102,8 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
     let raf = 0;
     let last = -Infinity;
     let still = false;
+    // The framed game screen (lib/deskFrame/): the scenery fills the board's own box, never the picture behind the frame.
+    const area = (framed && host.querySelector<HTMLElement>(":scope > [data-shell-column]")) || host;
     // Every scenery layer at the screen's own pixel ratio (1 Nov 2026: drawing a large one at a lower ratio for the
     // compositor to scale up cost a desktop frame more than its pixels saved).
     const ratioNow = canvasRatio;
@@ -109,7 +112,7 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
       const world = box.querySelector<HTMLElement>(":scope > [data-game-arena], :scope > [data-arena-rotor] > [data-game-arena]");
       if (!draw || !world) return;
       const turned = Boolean(world.parentElement?.hasAttribute("data-arena-rotor"));
-      const s = host.getBoundingClientRect();
+      const s = area.getBoundingClientRect();
       const w = world.getBoundingClientRect();
       const b = box.getBoundingClientRect();
       if (s.width < 1 || s.height < 1 || w.width < 1) return;
@@ -233,7 +236,7 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
       raf = hold && still ? 0 : arenaFrame(frame);
     };
     const observer = new ResizeObserver(paint);
-    observer.observe(host);
+    observer.observe(area);
     observer.observe(box);
     const world = box.querySelector(":scope > [data-game-arena], :scope > [data-arena-rotor] > [data-game-arena]");
     if (world) observer.observe(world);
@@ -242,7 +245,7 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
       observer.disconnect();
       cancelArenaFrame(frame, raf);
     };
-  }, [width, height, sceneKey, host, ambient !== undefined, rotate]);
+  }, [width, height, sceneKey, host, ambient !== undefined, rotate, framed]);
 
   return (
     <div
