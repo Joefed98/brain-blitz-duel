@@ -8,18 +8,36 @@
 [data-puzzle-play]:has([data-look="shikaku"]) {
   --look-screen: #152137; /* design-lint-ignore: game art (the signed background) */
 }
+/* The loss takes the light off the table from the board down, never off the count over it. */
+[data-puzzle-play]:has([data-look="shikaku"][data-look-end="loss"]) > .screen-background {
+  filter: none;
+}
+[data-puzzle-play]:has([data-look="shikaku"][data-look-end="loss"]) > .screen-background::before {
+  display: block;
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  background: linear-gradient(180deg, transparent 84px, rgb(2 5 22 / 0.42) 120px, rgb(2 5 22 / 0.42) 92%, rgb(2 5 22 / 0.6)); /* design-lint-ignore: game art (the light going) */
+  animation: shk-dim-table 900ms ease-out backwards;
+}
+@keyframes shk-dim-table {
+  from { opacity: 0; }
+}
 [data-look="shikaku"] {
   --look-arena-bottom: 59px;
 }
+.look-count[data-count="shikaku"] {
+  gap: 7px;
+}
 .shk-board {
-  --shk-line-v: #bcc8db; /* design-lint-ignore: game art */
-  --shk-line-h: #9bacc4; /* design-lint-ignore: game art */
+  --shk-line: #9bacc4; /* design-lint-ignore: game art */
   --shk-ink: #10192e; /* design-lint-ignore: game art */
-  --shk-dark: #0f1b2f; /* design-lint-ignore: game art */
+  --shk-dark: #1e2b40; /* design-lint-ignore: game art */
   position: relative;
   background: #eef3fa; /* design-lint-ignore: game art */
   border-radius: 2px;
-  box-shadow: 0 0 0 1px #4c5c74, 0 3px 10px rgb(0 0 0 / 0.25); /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 1px #4c5c74; /* design-lint-ignore: game art */
 }
 /* The board: full width where its squares may stretch a little (the signed Expert board's own shape, 1.19 tall), square
    squares on Easy. 3 px in from the play space's sides leaves its rim showing. */
@@ -45,14 +63,11 @@
 [data-puzzle-surface] .shk-board > .shikaku-sq[data-puzzle-cell] {
   border-radius: 0 !important;
   background: linear-gradient(180deg, #ffffff, #eaf1f9) !important; /* design-lint-ignore: game art */
-  box-shadow: inset -1.5px 0 0 var(--shk-line-v), inset 0 -1px 0 var(--shk-line-h) !important;
-}
-.shk-board > .shikaku-sq[data-last-col],
-[data-puzzle-surface] .shk-board > .shikaku-sq[data-last-col][data-puzzle-cell] {
-  box-shadow: inset 0 -1px 0 var(--shk-line-h) !important;
+  /* One fine line centred on each square's edge: every square draws its own half. */
+  box-shadow: inset 0 0 0 0.6px var(--shk-line) !important;
 }
 .shk-board[data-small] > .shikaku-sq {
-  box-shadow: inset -1px 0 0 var(--shk-line-v), inset 0 -1px 0 var(--shk-line-h) !important;
+  box-shadow: inset 0 0 0 0.5px var(--shk-line) !important;
 }
 
 /* A tile: white at its head falling to its pastel by half way, a dark outline, a light line inside, a darker foot. */
@@ -65,17 +80,15 @@
 .shk-board > [data-trim="6"] { --shk-face: #ffaba2; } /* design-lint-ignore: tile art */
 .shk-board > .shk-card {
   position: relative;
-  margin: 0.5px;
   border-radius: 2.5px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--shk-face), white 94%), var(--shk-face) 50%);
   box-shadow:
-    0 0 0 0.5px #48546c,
-    inset 0 0 0 1.5px var(--shk-dark),
-    inset 0 2.5px 0 rgb(90 102 126 / 0.55),
-    inset 0 0 0 2.5px rgb(255 255 255 / 0.62); /* design-lint-ignore: tile art */
+    inset 0 1.2px 0 rgb(104 118 142 / 0.45),
+    inset 0 0 0 1.8px var(--shk-dark),
+    inset 0 0 0 2.9px rgb(255 255 255 / 0.4),
+    0 1.5px 2px rgb(0 0 0 / 0.3); /* design-lint-ignore: tile art */
 }
 .shk-board[data-small] > .shk-card {
-  margin: 0;
   border-radius: 2px;
   box-shadow: inset 0 0 0 1px var(--shk-dark), inset 0 0 0 2px rgb(255 255 255 / 0.5); /* design-lint-ignore: tile art */
 }
@@ -88,7 +101,7 @@
   text-shadow: none;
 }
 .shk-board:not([data-small]) > .shikaku-clue {
-  font-size: clamp(14px, calc(100cqw / var(--shk-cols, 10) * 0.54), max(24px, calc(100cqw / var(--shk-cols, 10) * 0.36)));
+  font-size: clamp(14px, calc(100cqw / var(--shk-cols, 10) * 0.565), max(24px, calc(100cqw / var(--shk-cols, 10) * 0.36)));
 }
 .shk-board > .shikaku-clue > span {
   font-size: inherit;
@@ -98,11 +111,11 @@
 /* Drawing: a quiet outline until the area matches its one number, then green with a white handle at each end. */
 .shk-board > .shk-preview {
   position: relative;
-  margin: -1px 0 0 -1px;
+  margin: 0.4px;
   border-radius: 3px;
-  border: 2.5px solid #51617b; /* design-lint-ignore: game art */
+  --shk-out: #51617b; /* design-lint-ignore: game art */
   background: rgb(40 58 92 / 0.12); /* design-lint-ignore: game art */
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6); /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 2.9px var(--shk-out);
 }
 .shk-board > .shk-preview::before,
 .shk-board > .shk-preview::after {
@@ -112,17 +125,13 @@
   height: 9.5px;
   border-radius: 50%;
   background: #ffffff; /* design-lint-ignore: game art */
-  border: 2px solid #51617b; /* design-lint-ignore: game art */
+  border: 2px solid var(--shk-out);
 }
-.shk-board > .shk-preview::before { left: -4px; top: -4px; }
-.shk-board > .shk-preview::after { right: -4px; bottom: -4px; }
+.shk-board > .shk-preview::before { left: -1.4px; top: -1.8px; }
+.shk-board > .shk-preview::after { right: -1.4px; bottom: -1.8px; }
 .shk-board > .shk-preview[data-fits] {
-  border-color: #078a50; /* design-lint-ignore: game art */
-  background: rgb(21 196 117 / 0.22); /* design-lint-ignore: game art */
-}
-.shk-board > .shk-preview[data-fits]::before,
-.shk-board > .shk-preview[data-fits]::after {
-  border-color: #078a50; /* design-lint-ignore: game art */
+  --shk-out: #078350; /* design-lint-ignore: game art */
+  background: rgb(12 208 99 / 0.2); /* design-lint-ignore: game art */
 }
 /* A refused rectangle: a red outline for a moment (the kit's short shake on it alone). */
 .shk-board > .shk-bad {
@@ -184,8 +193,11 @@
 }
 .shk-tile {
   position: relative;
-  margin: -0.5px 0.5px 0.5px -0.5px;
-  --shk-turn: 1050ms;
+  margin: 0.5px;
+  --shk-turn: 1150ms;
+  --shk-drop: calc(100cqw / var(--shk-cols, 10) * 0.075);
+  --shk-gold:
+    linear-gradient(135deg, #fff6c4, #ffe796 12%, #ffcb5c 26%, #ffbb3b 36%, #b36713 50%, #d99f3e 58%, #ffd765 68%, #ffe58d 84%, #fff2b2); /* design-lint-ignore: game art (gold) */
 }
 /* The cards and numbers under the finish: each tile draws its own. */
 .shk-board[data-shk-finish="win"] > :is(.shk-card, .shikaku-clue) {
@@ -193,52 +205,64 @@
 }
 .shk-tile-bed {
   position: absolute;
-  inset: 0;
+  inset: -0.5px;
   background: linear-gradient(115deg, #b9c7d8, #f4f7fb 45%, #c9d4e2 80%, #eef2f8); /* design-lint-ignore: game art (the silver bed) */
-  box-shadow: inset 0 0 0 1px #2b3b55; /* design-lint-ignore: game art (the dark seam between tiles) */
-}
-.shk-tile-slab {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform: perspective(1100px) rotateY(180deg);
-  --shk-thick: 11px;
-}
-.shk-tile[data-axis="x"] > .shk-tile-slab {
-  transform: perspective(1100px) rotateX(-180deg);
+  box-shadow: inset 0 0 0 1px #364252; /* design-lint-ignore: game art (the dark seam between tiles) */
 }
 .shk-tile-face {
   position: absolute;
   inset: 0;
-  border-radius: 3px;
-  backface-visibility: hidden;
+  border-radius: 2.5px;
   overflow: hidden;
 }
+/* The pastel face as it lifts: the same paper, a thin gold rim now that it is off its bed. */
 .shk-tile-face[data-side="old"] {
+  opacity: 0;
+  background: var(--shk-gold);
+}
+.shk-tile-face[data-side="old"] > .shk-tile-fill {
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 1.5px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--shk-face), white 94%), var(--shk-face) 50%);
-  box-shadow: inset 0 0 0 1.5px var(--shk-dark), inset 0 0 0 3px rgb(255 255 255 / 0.55); /* design-lint-ignore: tile art */
-  transform: translateZ(calc(var(--shk-thick) / 2));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5); /* design-lint-ignore: tile art */
 }
+/* Still on its bed it wears the card's own dark outline, gone as it lifts. */
+.shk-tile-face[data-side="old"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.8px var(--shk-dark), inset 0 0 0 2.9px rgb(255 255 255 / 0.4); /* design-lint-ignore: tile art */
+}
+[data-look="shikaku"]:not([data-look-still]) .shk-tile-face[data-side="old"]::after {
+  animation: shk-lift calc(var(--shk-turn) * 0.12) linear var(--shk-at) both;
+}
+/* The polished face: three pixels of gold (its lit top and left softer), the pastel a shade paler, two glass bands. */
 .shk-tile-face[data-side="new"] {
-  inset: 1px;
-  border: 3.5px solid transparent;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--shk-face), white 92%), color-mix(in srgb, var(--shk-face), white 5%) 54%) padding-box,
-    linear-gradient(135deg, #fff6c4, #ffe48c 30%, #f3bb3c 55%, #b86d10 78%, #ffd873 92%, #fff3b4) border-box; /* design-lint-ignore: game art (the gold bevel) */
-  transform: rotateY(180deg) translateZ(calc(var(--shk-thick) / 2));
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.5) 49%, transparent 51%) 1px 1px / 100% 100% no-repeat, var(--shk-gold); /* design-lint-ignore: game art */
 }
-.shk-tile[data-axis="x"] .shk-tile-face[data-side="new"] {
-  transform: rotateX(180deg) translateZ(calc(var(--shk-thick) / 2));
+.shk-tile-face[data-side="new"] > .shk-tile-fill {
+  position: absolute;
+  inset: 2.75px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shk-face), white 86%), color-mix(in srgb, var(--shk-face), white 12%) 50%);
+  box-shadow: inset 0 0 3px rgb(60 80 110 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.55); /* design-lint-ignore: game art */
 }
 .shk-tile-glass {
   position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(118deg, transparent 18%, rgb(255 255 255 / 0.36) 18.5% 33%, transparent 33.5% 41%, rgb(255 255 255 / 0.26) 41.5% 49%, transparent 49.5% 78%, rgb(255 255 255 / 0.3) 78.5%); /* design-lint-ignore: game art (its reflections) */
+  inset: 2.75px;
 }
-.shk-tile[data-axis="y"] .shk-tile-glass {
-  background:
-    linear-gradient(104deg, transparent 22%, rgb(255 255 255 / 0.36) 23% 42%, transparent 43% 52%, rgb(255 255 255 / 0.26) 53% 63%, transparent 64% 86%, rgb(255 255 255 / 0.3) 87%); /* design-lint-ignore: game art */
+.shk-tile-glass::before,
+.shk-tile-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 0.36); /* design-lint-ignore: game art (its reflections) */
+  clip-path: polygon(0 61%, 100% 0, 100% 21%, 0 85%);
+}
+.shk-tile-glass::after {
+  clip-path: polygon(100% 54%, 100% 93%, 96% 100%, 71% 100%);
 }
 .shk-tile-n {
   position: absolute;
@@ -249,81 +273,137 @@
   font-family: var(--jz-font, inherit);
   font-weight: 800;
   line-height: 1;
-  font-size: clamp(14px, calc(100cqw / var(--shk-cols, 10) * 0.54), max(24px, calc(100cqw / var(--shk-cols, 10) * 0.36)));
+  font-size: clamp(14px, calc(100cqw / var(--shk-cols, 10) * 0.565), max(24px, calc(100cqw / var(--shk-cols, 10) * 0.36)));
 }
-/* The slab's thick gold sides, each seen only from outside, as it turns. */
-.shk-tile-edge {
+/* The slab's thick gold side, on the right of a tall tile and the foot of a wide one, seen only while it is tilted. */
+.shk-tile-side {
   position: absolute;
-  backface-visibility: hidden;
-  background: linear-gradient(90deg, #8a5009, #d99a2b 30%, #ffdf82 55%, #b06d12); /* design-lint-ignore: game art (gold) */
+  inset: 0;
 }
-.shk-tile[data-axis="y"] .shk-tile-edge {
+.shk-tile-side > i {
+  position: absolute;
   top: 1px;
   bottom: 1px;
-  width: var(--shk-thick);
+  left: calc(100% - 1px);
+  width: 8px;
+  border-radius: 0 2px 2px 0;
+  background:
+    linear-gradient(180deg, rgb(255 226 140 / 0.55), transparent 22% 70%, rgb(110 58 4 / 0.35)),
+    linear-gradient(90deg, #b56a12, #ffc857 38%, #e59a24 66%, #9a570c); /* design-lint-ignore: game art (gold) */
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
-.shk-tile[data-axis="y"] .shk-tile-edge[data-edge="a"] { left: calc(var(--shk-thick) / -2); transform: rotateY(-90deg); }
-.shk-tile[data-axis="y"] .shk-tile-edge[data-edge="b"] { right: calc(var(--shk-thick) / -2); transform: rotateY(90deg); }
-.shk-tile[data-axis="x"] .shk-tile-edge {
-  left: 1px;
-  right: 1px;
-  height: var(--shk-thick);
-  background: linear-gradient(180deg, #8a5009, #d99a2b 30%, #ffdf82 55%, #b06d12); /* design-lint-ignore: game art (gold) */
+.shk-tile[data-axis="x"] .shk-tile-side > i {
+  inset: calc(100% - 1px) 1px auto;
+  width: auto;
+  height: 8px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(180deg, #b56a12, #ffc857 38%, #e59a24 66%, #9a570c); /* design-lint-ignore: game art (gold) */
+  transform: scaleY(0);
+  transform-origin: 50% 0;
 }
-.shk-tile[data-axis="x"] .shk-tile-edge[data-edge="a"] { top: calc(var(--shk-thick) / -2); transform: rotateX(90deg); }
-.shk-tile[data-axis="x"] .shk-tile-edge[data-edge="b"] { bottom: calc(var(--shk-thick) / -2); transform: rotateX(-90deg); }
 .shk-tile > .shk-star {
   right: 3px;
-  top: 3px;
-  width: 42px;
-  height: 42px;
-  margin: -21px -21px 0 0;
+  top: 5px;
+  width: 26px;
+  height: 26px;
+  margin: -13px -13px 0 0;
   opacity: 0;
 }
-[data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-tile-slab {
-  animation: shk-turn-y var(--shk-turn) linear var(--shk-at) backwards;
+[data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-tile-face[data-side="old"] {
+  animation: shk-old-y var(--shk-turn) linear var(--shk-at) both;
 }
-[data-look="shikaku"]:not([data-look-still]) .shk-tile[data-axis="x"] > .shk-tile-slab {
-  animation-name: shk-turn-x;
+[data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-tile-face[data-side="new"] {
+  animation: shk-new-y var(--shk-turn) linear var(--shk-at) both;
 }
+[data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-tile-side {
+  animation: shk-side-y var(--shk-turn) linear var(--shk-at) both;
+}
+[data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-tile-side > i {
+  animation: shk-thick-y var(--shk-turn) linear var(--shk-at) both;
+}
+[data-look="shikaku"]:not([data-look-still]) .shk-tile[data-axis="x"] > .shk-tile-face[data-side="old"] { animation-name: shk-old-x; }
+[data-look="shikaku"]:not([data-look-still]) .shk-tile[data-axis="x"] > .shk-tile-face[data-side="new"] { animation-name: shk-new-x; }
+[data-look="shikaku"]:not([data-look-still]) .shk-tile[data-axis="x"] > .shk-tile-side { animation-name: shk-side-x; }
+[data-look="shikaku"]:not([data-look-still]) .shk-tile[data-axis="x"] > .shk-tile-side > i { animation-name: shk-thick-x; }
 [data-look="shikaku"]:not([data-look-still]) .shk-tile {
   animation: shk-tile-up var(--shk-turn) linear var(--shk-at) backwards;
 }
 [data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-star {
-  animation: shk-glint 900ms ease-out calc(var(--shk-at) + 420ms) both;
+  animation: shk-glint 620ms ease-out calc(var(--shk-at) + 380ms) both;
 }
-/* The last tile is down: gold runs along the seams, and the whole table lights. */
+/* The last tile is down: a light runs along the gold, and the whole table lights. */
 [data-look="shikaku"]:not([data-look-still]) .shk-tile-face[data-side="new"]::after {
   content: "";
   position: absolute;
-  inset: -3.5px;
+  inset: 0;
   border-radius: inherit;
-  border: 3.5px solid transparent;
+  border: 3px solid transparent;
   background: linear-gradient(115deg, transparent 40%, #ffffff 50%, transparent 60%) border-box; /* design-lint-ignore: game art */
   background-size: 300% 300%;
   mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
-  animation: shk-seam 800ms ease-in-out 3050ms both;
+  animation: shk-seam 700ms ease-in-out 3150ms both;
 }
 [data-look="shikaku"][data-look-end="win"]:not([data-look-still]) .shk-board {
   animation: shk-table-lit 700ms ease-out 3150ms both;
 }
-[data-look="shikaku"][data-look-end="win"] .shk-board {
-  box-shadow: 0 0 0 1.5px #6d6f6c, 0 0 26px rgb(255 214 120 / 0.34); /* design-lint-ignore: game art */
+/* A turn: up on its edge in the first half (its left side higher), through the edge in five frames, and down again
+   polished (its right side higher). The face narrows about its own middle; the gold side rides its right edge. */
+@keyframes shk-old-y {
+  0% { opacity: 1; transform: scaleX(1) skewY(0deg); animation-timing-function: ease-in-out; }
+  42% { transform: scaleX(0.55) skewY(var(--shk-lean)); }
+  48% { opacity: 1; transform: scaleX(0.02) skewY(var(--shk-lean)); }
+  48.1%, 100% { opacity: 0; transform: scaleX(0.02) skewY(var(--shk-lean)); }
 }
-/* Off its bed quickly, then the polished face comes round slowly, its gold side towards the light. */
-@keyframes shk-turn-y {
-  0% { transform: perspective(1100px) translateZ(0) rotateY(0deg); animation-timing-function: ease-in; }
-  26% { transform: perspective(1100px) translateZ(14px) rotateY(96deg); animation-timing-function: linear; }
-  60% { transform: perspective(1100px) translateZ(12px) rotateY(142deg); animation-timing-function: ease-in; }
-  90% { transform: perspective(1100px) translateZ(2px) rotateY(182deg); }
-  100% { transform: perspective(1100px) translateZ(0) rotateY(180deg); }
+@keyframes shk-new-y {
+  0%, 48% { opacity: 0; transform: scaleX(0.02) skewY(calc(var(--shk-lean) * -1)); }
+  48.1% { opacity: 1; transform: scaleX(0.02) skewY(calc(var(--shk-lean) * -1)); }
+  54% { transform: scaleX(0.55) skewY(calc(var(--shk-lean) * -1)); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: scaleX(1) skewY(0deg); }
 }
-@keyframes shk-turn-x {
-  0% { transform: perspective(1100px) translateZ(0) rotateX(0deg); animation-timing-function: ease-in; }
-  26% { transform: perspective(1100px) translateZ(14px) rotateX(-96deg); animation-timing-function: linear; }
-  60% { transform: perspective(1100px) translateZ(12px) rotateX(-142deg); animation-timing-function: ease-in; }
-  90% { transform: perspective(1100px) translateZ(2px) rotateX(-182deg); }
-  100% { transform: perspective(1100px) translateZ(0) rotateX(-180deg); }
+@keyframes shk-side-y {
+  0% { transform: translate(0, 0); animation-timing-function: ease-in-out; }
+  42% { transform: translate(-22.5%, var(--shk-drop)); }
+  48% { transform: translate(-49%, var(--shk-drop)); }
+  48.1% { transform: translate(-49%, calc(var(--shk-drop) * -1)); }
+  54% { transform: translate(-22.5%, calc(var(--shk-drop) * -1)); animation-timing-function: ease-in-out; }
+  100% { transform: translate(0, 0); }
+}
+@keyframes shk-thick-y {
+  0%, 100% { transform: scaleX(0); }
+  0% { animation-timing-function: ease-out; }
+  42%, 54% { transform: scaleX(1); }
+  54% { animation-timing-function: ease-in; }
+}
+@keyframes shk-old-x {
+  0% { opacity: 1; transform: scaleY(1) skewX(0deg); animation-timing-function: ease-in-out; }
+  42% { transform: scaleY(0.55) skewX(var(--shk-lean)); }
+  48% { opacity: 1; transform: scaleY(0.02) skewX(var(--shk-lean)); }
+  48.1%, 100% { opacity: 0; transform: scaleY(0.02) skewX(var(--shk-lean)); }
+}
+@keyframes shk-new-x {
+  0%, 48% { opacity: 0; transform: scaleY(0.02) skewX(calc(var(--shk-lean) * -1)); }
+  48.1% { opacity: 1; transform: scaleY(0.02) skewX(calc(var(--shk-lean) * -1)); }
+  54% { transform: scaleY(0.55) skewX(calc(var(--shk-lean) * -1)); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: scaleY(1) skewX(0deg); }
+}
+@keyframes shk-side-x {
+  0% { transform: translate(0, 0); animation-timing-function: ease-in-out; }
+  42% { transform: translate(var(--shk-drop), -22.5%); }
+  48% { transform: translate(var(--shk-drop), -49%); }
+  48.1% { transform: translate(calc(var(--shk-drop) * -1), -49%); }
+  54% { transform: translate(calc(var(--shk-drop) * -1), -22.5%); animation-timing-function: ease-in-out; }
+  100% { transform: translate(0, 0); }
+}
+@keyframes shk-thick-x {
+  0%, 100% { transform: scaleY(0); }
+  0% { animation-timing-function: ease-out; }
+  42%, 54% { transform: scaleY(1); }
+  54% { animation-timing-function: ease-in; }
+}
+@keyframes shk-lift {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 @keyframes shk-tile-up {
   0%, 100% { z-index: 5; }
@@ -341,7 +421,7 @@
 @keyframes shk-table-lit {
   0% { filter: brightness(1); }
   45% { filter: brightness(1.08); }
-  100% { filter: brightness(1.03); }
+  100% { filter: brightness(1); }
 }
 
 /* ------------------------------------------------------------------ the loss: a light skims the laid tiles */
@@ -389,14 +469,13 @@
 .shk-skim-run > .shk-star {
   right: 0;
   top: 0;
-  margin: -17px -17px 0 0;
-  width: 26px;
-  height: 26px;
-  margin: -13px -13px 0 0;
+  width: 32px;
+  height: 32px;
+  margin: -16px -13px 0 0;
   background:
-    radial-gradient(closest-side, #ffffff, rgb(255 255 255 / 0.9) 14%, transparent 30%),
-    radial-gradient(50% 4.5% at 50% 50%, #ffffff, rgb(255 255 255 / 0.85) 55%, transparent),
-    radial-gradient(4.5% 50% at 50% 50%, #ffffff, rgb(255 255 255 / 0.85) 55%, transparent),
+    radial-gradient(closest-side, #fffdf0, rgb(255 252 232 / 0.9) 14%, transparent 30%),
+    radial-gradient(50% 5% at 50% 50%, #fffdf0, rgb(255 250 220 / 0.85) 55%, transparent),
+    radial-gradient(5% 50% at 50% 50%, #fffdf0, rgb(255 250 220 / 0.85) 55%, transparent),
     radial-gradient(closest-side, rgb(160 240 235 / 0.55), transparent); /* design-lint-ignore: game art (the light's tip) */
 }
 [data-look="shikaku"]:not([data-look-still]) :is(.shk-skim-light, .shk-skim-run) {
@@ -430,14 +509,15 @@
   border: 3px solid transparent;
   border-radius: 5px;
   background:
-    linear-gradient(180deg, #1d2a43, #19253c) padding-box,
-    linear-gradient(160deg, #f2c765, #9a5d14 22%, #6d3d0b 48%, #d79a35 72%, #ffe08a) border-box; /* design-lint-ignore: game art (the tray and its gold rim) */
-  box-shadow: 0 10px 26px rgb(0 0 0 / 0.45), inset 0 2px 8px rgb(0 0 0 / 0.5); /* design-lint-ignore: game art */
-  color: #14213a; /* design-lint-ignore: game art (ink on glass) */
+    linear-gradient(180deg, #202d42, #1a2536) padding-box,
+    linear-gradient(135deg, #6a380a, #e09c3c 17%, #fef3a9 34%, #f3bc56 51%, #bb6f1d 67%, #f8d46a 84%, #8d4e18 98%) border-box; /* design-lint-ignore: game art (the tray and its gold rim) */
+  box-shadow: 0 5px 12px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art */
+  color: #152838; /* design-lint-ignore: game art (ink on glass) */
   font-family: var(--jz-font, inherit);
   font-variant-numeric: tabular-nums;
 }
 .shkbox-pane {
+  isolation: isolate;
   box-sizing: border-box;
   position: absolute;
   display: flex;
@@ -446,26 +526,41 @@
   border: 0;
   border-radius: 2px;
   background:
-    linear-gradient(118deg, rgb(255 255 255 / 0.34) 0 22%, transparent 22.6% 38%, rgb(255 255 255 / 0.2) 38.6% 52%, transparent 52.6%),
-    linear-gradient(150deg, var(--shkbox-hi), var(--shkbox-lo)); /* design-lint-ignore: game art (glass) */
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 -2.5px 0 rgb(20 30 60 / 0.22), inset -2px 0 0 rgb(20 30 60 / 0.16), 0 1px 3px rgb(0 0 0 / 0.5); /* design-lint-ignore: game art */
+    linear-gradient(160deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.42) 24% 36%, transparent 62%),
+    var(--shkbox-tint); /* design-lint-ignore: game art (glass) */
 }
-.shkbox [data-tint="teal"] { --shkbox-hi: #aeeae0; --shkbox-lo: #72d3c8; } /* design-lint-ignore: game art */
-.shkbox [data-tint="blue"] { --shkbox-hi: #c4dafd; --shkbox-lo: #8cb8fa; } /* design-lint-ignore: game art */
-.shkbox [data-tint="pink"] { --shkbox-hi: #ffc4d0; --shkbox-lo: #fb9fb4; } /* design-lint-ignore: game art */
-.shkbox [data-tint="purple"] { --shkbox-hi: #d6c2f6; --shkbox-lo: #b393e6; } /* design-lint-ignore: game art */
-.shkbox [data-tint="amber"] { --shkbox-hi: #ffe39a; --shkbox-lo: #ffcf62; } /* design-lint-ignore: game art */
-.shkbox [data-tint="green"] { --shkbox-hi: #7bdccb; --shkbox-lo: #55c8b6; } /* design-lint-ignore: game art */
-.shkbox [data-pane="score"] { left: 2px; top: 2px; width: 178px; height: 94px; --from: -60px 0; --at: 60ms; }
-.shkbox [data-pane="d1"] { left: 183px; top: 2px; width: 108px; height: 44px; --from: 0 -60px; --at: 330ms; }
-.shkbox [data-pane="d2"] { left: 183px; top: 49px; width: 51px; height: 47px; --from: 60px 0; --at: 400ms; }
-.shkbox [data-pane="d3"] { left: 237px; top: 49px; width: 54px; height: 47px; --from: 60px 0; --at: 460ms; }
-.shkbox [data-pane="first"] { left: 2px; top: 99px; width: 141px; height: 104px; flex-direction: column; gap: 6px; padding: 0 6px; --from: 0 70px; --at: 230ms; }
+/* The glass band across a pane, then its bevel: white along the head and left, mauve along the foot and right. */
+.shkbox-pane::before,
+.shkbox-pane::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  pointer-events: none;
+}
+.shkbox-pane::before {
+  background: rgb(255 255 255 / 0.25); /* design-lint-ignore: game art */
+  clip-path: polygon(0 70%, 100% 9%, 100% 17%, 0 91%);
+}
+.shkbox-pane::after {
+  box-shadow: inset 2px 2px 0 rgb(255 255 255 / 0.52), inset -1.6px -1.6px 0 rgb(159 145 163 / 0.72); /* design-lint-ignore: game art */
+}
+.shkbox [data-tint="teal"] { --shkbox-tint: #7ddbd2; } /* design-lint-ignore: game art */
+.shkbox [data-tint="blue"] { --shkbox-tint: #91bdfa; } /* design-lint-ignore: game art */
+.shkbox [data-tint="pink"] { --shkbox-tint: #faa8bc; } /* design-lint-ignore: game art */
+.shkbox [data-tint="purple"] { --shkbox-tint: #b99ae8; } /* design-lint-ignore: game art */
+.shkbox [data-tint="amber"] { --shkbox-tint: #ffd36a; } /* design-lint-ignore: game art */
+.shkbox [data-tint="green"] { --shkbox-tint: #5ccbbe; } /* design-lint-ignore: game art */
+.shkbox [data-pane="score"] { left: 3px; top: 3px; width: 177px; height: 93px; --from: -60px 0; --at: 60ms; }
+.shkbox [data-pane="d1"] { left: 184px; top: 3px; width: 107px; height: 43px; --from: 0 -60px; --at: 330ms; }
+.shkbox [data-pane="d2"] { left: 184px; top: 50px; width: 50px; height: 46px; --from: 60px 0; --at: 400ms; }
+.shkbox [data-pane="d3"] { left: 238px; top: 50px; width: 53px; height: 46px; --from: 60px 0; --at: 460ms; }
+.shkbox [data-pane="first"] { left: 3px; top: 100px; width: 140px; height: 104px; flex-direction: column; gap: 14px; padding: 0 6px; --from: 0 70px; --at: 230ms; }
 .shkbox-rows {
   position: absolute;
-  left: 146px;
-  top: 99px;
-  width: 145px;
+  left: 147px;
+  top: 100px;
+  width: 144px;
   height: 104px;
   display: flex;
   flex-direction: column;
@@ -474,19 +569,20 @@
 .shkbox-rows > * { position: relative; flex: 1 1 0; min-height: 0; --from: 70px 0; --at: 420ms; }
 .shkbox-rows > [data-i="1"] { --at: 540ms; }
 .shkbox-rows > [data-i="2"] { --at: 620ms; }
-.shkbox-row { justify-content: space-between; gap: 8px; padding: 0 14px 0 12px; }
+.shkbox-row { justify-content: space-between; gap: 8px; padding: 0 16px 0 12px; }
 .shkbox-pair { display: flex; gap: 4px; }
 .shkbox-pair > .shkbox-pane { position: relative; flex: 1 1 0; }
-.shkbox [data-pane="line"] { left: 2px; top: 206px; width: 289px; height: 38px; padding: 0 8px; font-size: 15px; line-height: 17px; font-weight: 800; text-align: center; --from: 0 50px; --at: 640ms; }
-.shkbox [data-pane="f1"] { left: 2px; top: 247px; width: 58px; height: 46px; --from: -40px 0; --at: 720ms; }
-.shkbox [data-pane="f2"] { left: 233px; top: 247px; width: 58px; height: 46px; --from: 40px 0; --at: 720ms; }
+.shkbox [data-pane="line"] { left: 3px; top: 208px; width: 288px; height: 36px; padding: 0 8px; font-size: 15.5px; line-height: 16px; font-weight: 800; text-align: center; --from: 0 50px; --at: 640ms; }
+.shkbox [data-pane="f1"] { left: 3px; top: 248px; width: 56px; height: 45px; --from: -40px 0; --at: 720ms; }
+.shkbox [data-pane="f2"] { left: 235px; top: 248px; width: 56px; height: 45px; --from: 40px 0; --at: 720ms; }
 .shkbox .shkbox-go[data-pane="go"] {
   left: 63px;
-  top: 247px;
-  width: 167px;
-  height: 46px;
+  top: 248px;
+  width: 168px;
+  height: 45px;
   color: inherit;
-  font: 800 17px / 1 var(--jz-font, inherit);
+  font: 900 15.5px / 1 var(--jz-font, inherit);
+  font-stretch: 112%;
   cursor: pointer;
   --from: 0 40px;
   --at: 760ms;
@@ -494,10 +590,10 @@
 .shkbox .shkbox-go:active { transform: translateY(1px); }
 .shkbox-score { font-size: 54px; line-height: 1; font-weight: 900; font-stretch: 112%; letter-spacing: -0.01em; }
 .shkbox-score[data-words] { font-size: 24px; text-align: center; }
-.shkbox-name { min-width: 0; font-size: 15px; line-height: 17px; font-weight: 700; text-align: center; }
+.shkbox-name { min-width: 0; font-size: 16px; line-height: 17px; font-weight: 700; text-align: center; }
 .shkbox-row > .shkbox-name { text-align: left; }
 .shkbox-big { min-height: 36px; font-size: 34px; line-height: 36px; font-weight: 900; font-stretch: 112%; }
-.shkbox-fig { font-size: 20px; line-height: 1; font-weight: 900; font-stretch: 112%; }
+.shkbox-fig { font-size: 21px; line-height: 1; font-weight: 900; font-stretch: 112%; }
 .shkbox-fig[data-words] { max-width: 58px; font-size: 14px; line-height: 15px; text-align: right; }
 .shkbox:not([data-still]) { animation: shkbox-in 260ms ease-out backwards; }
 .shkbox:not([data-still]) .shkbox-pane:not(.shkbox-pair > *),
@@ -513,6 +609,9 @@
   to { opacity: 1; translate: 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  [data-puzzle-play]:has([data-look="shikaku"][data-look-end="loss"]) > .screen-background::before {
+    animation: none;
+  }
   [data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-star {
     animation: none;
   }
