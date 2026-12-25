@@ -2,7 +2,7 @@
  * live-blockzone-check (docs/live/games/blockzone.md): Blockzone versus, the live way to play Blockzone.
  *
  *  1. The rules on their own (live-blockzone-rules.ts): sending, the warning, cancelling, landing, topping out, the buzzer,
- *     deciders, the same match whichever seat, and a well nobody attacks is Blockzone's own run, tick for tick.
+ *     ranked and knockout matches, the same match whichever seat, and a well nobody attacks is Blockzone's own run, tick for tick.
  *  2. Two scripted players through the real server and phone code, on lines from 10 to 240 ms: one stored result for both,
  *     the server and the replay; tampering, drops, restarts, leaving, no-shows, watching (live-field-prove.ts). Matches that
  *     end level on points are stored as the lower stack's.
@@ -16,7 +16,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LIVE_FIELD_ENABLED } from "../src/config/liveFieldConfig";
 import { BF6_CORE_MAX } from "../src/lib/arcade/blockfall";
-import { FIELD_SETUP } from "../src/lib/live/field/game";
+import { FIELD_SETUP, type FieldSetup } from "../src/lib/live/field/game";
 import { fieldGameFor } from "../src/lib/live/field/games";
 import { replayFieldRecord } from "../src/lib/live/field/record";
 import { BLOCKZONE_LIVE_REV, blockzoneLiveGame as game, blockzoneLiveHeight, blockzoneLiveWith, waitingRows } from "../src/lib/live/games/blockzone/game";
@@ -40,7 +40,9 @@ for (const l of lines) check.note(l);
 
 await proveFieldGame(check, { game, bot: (_, seed) => new BlockzoneBot(seed, BOT_STEADY) });
 {
-  const setup = { ...FIELD_SETUP, decider: true };
+  // Ranked or knockout in a round that isn't the room's last level one; then friendly, in one that is.
+  const setup: FieldSetup = { ...FIELD_SETUP, mustWin: true };
+  const friendlySetup: FieldSetup = { ...FIELD_SETUP, decider: true };
   const line = { ms: 40, jitter: 10 };
   const brief = { ...T, seconds: 2 };
   const on = blockzoneLiveWith(brief);
@@ -51,20 +53,20 @@ await proveFieldGame(check, { game, bot: (_, seed) => new BlockzoneBot(seed, BOT
     const match = { game: on, seed, links: [line, line] as const };
     const bots = () => [new BlockzoneBot(seed, BOT_SHARP, brief), new BlockzoneBot(seed + 50, other, brief)] as const;
     const r = await playSim({ ...match, bots: bots(), setup });
-    proveMatch(check, `a decider (${seed})`, on, setup, r);
+    proveMatch(check, `a ranked match (${seed})`, on, setup, r);
     const { endTick, winner } = r.row.done!.result!;
     if (endTick === brief.seconds * 60) continue;
     extra++;
     const { seats, extra: from } = replayFieldRecord(on, seed, setup, r.row.done!.record!).state;
     const cleared = seats.map((p, seat) => p.well.lines - from![seat as 0 | 1]);
-    check(winner !== null && cleared[winner]! > 0 && cleared[winner]! > cleared[1 - winner]!, `a decider (${seed}): the stored winner is the first to clear a row in extra time (${cleared.join("-")})`);
+    check(winner !== null && cleared[winner]! > 0 && cleared[winner]! > cleared[1 - winner]!, `a ranked match (${seed}): the stored winner is the first to clear a row in extra time (${cleared.join("-")})`);
     // The same two players in a friendly match: the same play to the buzzer, and a draw.
-    const friendly = await playSim({ ...match, bots: bots() });
-    proveMatch(check, `the same match, friendly (${seed})`, on, FIELD_SETUP, friendly);
+    const friendly = await playSim({ ...match, bots: bots(), setup: friendlySetup });
+    proveMatch(check, `the same match, friendly (${seed})`, on, friendlySetup, friendly);
     check(friendly.row.done!.result!.winner === null && friendly.row.done!.result!.endTick === brief.seconds * 60, `the same match, friendly (${seed}): stored as a draw at the buzzer`);
   }
-  check(extra > 1, `a decider: some of these were level and played on, online (${extra} of 6)`);
-  check.note(`deciders: ${extra} of 6 were level at the buzzer and went to the next row cleared; the same matches in a friendly room were draws`);
+  check(extra > 1, `a ranked match: some of these were level and played on, online (${extra} of 6)`);
+  check.note(`ranked: ${extra} of 6 were level at the buzzer and went to the next row cleared; the same matches in a friendly room were draws`);
 }
 
 /* Points level at the buzzer: at 0 in matches too short for a row, and at 200 in full ones between sharp players. */

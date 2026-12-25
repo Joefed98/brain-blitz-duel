@@ -35,7 +35,7 @@ export interface BlockzoneLiveView {
   theirTick: number;
   /** Both players' points: the settled ones, then the stored ones. */
   points: readonly [number, number];
-  /** Seconds left; null in a decider's extra time, where the next row cleared wins. */
+  /** Seconds left; null in extra time, where the next row cleared wins. */
   seconds: number | null;
   /** The other player isn't connected. */
   away: boolean;

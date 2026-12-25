@@ -3,7 +3,7 @@
  * pieces in the same order from the seed. Clearing rows sends rows to the other player. Sent rows wait in a queue both can
  * see; the receiver's own clears cancel them, and what is left lands when its warning is up. A player whose well tops out
  * loses at once; if both last to the buzzer, more points win, and level points go to the lower stack (tuning.ts `buzzer`).
- * Level on both is a draw, except in a decider (a match that must have a winner), where the next player to clear a row wins.
+ * Level on both is a draw, except in a ranked or knockout match, where the next player to clear a row wins.
  *
  * A prototype: no room, practice or rated game deals it, and Blockzone itself is untouched. Each well is played by
  * Blockzone's own step (blockfall.ts, blockfallRev 6: cascades, Hold, its kicks, bags and points), imported and unchanged.
@@ -50,9 +50,9 @@ export interface BlockzoneSeat {
 export interface BlockzoneLiveState {
   tick: number;
   seats: readonly [BlockzoneSeat, BlockzoneSeat];
-  /** 1 in a decider. */
-  decider: number;
-  /** A decider's extra time: each seat's rows as it began. The first to have cleared more since then wins. */
+  /** 1 in a ranked or knockout match, which must have a winner. */
+  mustWin: number;
+  /** Its extra time, when level at the buzzer: each seat's rows as it began. The first to have cleared more since then wins. */
   extra: readonly [number, number] | null;
 }
 
@@ -113,18 +113,18 @@ export function blockzoneLiveWith(T: BlockzoneLiveTuning): FieldGame<BlockzoneLi
 
   const init = (seed: number, setup: FieldSetup): BlockzoneLiveState => {
     const seat = (): BlockzoneSeat => ({ well: { ...bf6Init(seed), lv6: LEVEL }, score: 0, waiting: [], gaps: (seed ^ 0x51c3a7d9) | 0, sent: 0, cancelled: 0, landed: 0 });
-    return { tick: 0, seats: [seat(), seat()], decider: setup.decider ? 1 : 0, extra: null };
+    return { tick: 0, seats: [seat(), seat()], mustWin: setup.mustWin ? 1 : 0, extra: null };
   };
 
   /** Rows cleared since extra time began, seat 0's less seat 1's. */
   const extraLead = ({ seats: [a, b], extra }: BlockzoneLiveState): number => (extra ? a.well.lines - extra[0] - (b.well.lines - extra[1]) : 0);
   const isOver = (s: BlockzoneLiveState): boolean => s.seats.some(out) || s.tick >= runTicks || (s.tick >= fullTicks && (!s.extra || extraLead(s) !== 0));
 
-  /** Still in when the other is out; else what `buzzer` compares. Both out on one tick is a draw, except in a decider, which compares the same. */
+  /** Still in when the other is out; else what `buzzer` compares. Both out on one tick is a draw, unless it must have a winner: then it compares the same. */
   const winner = (s: BlockzoneLiveState): number | null => {
     const [a, b] = s.seats;
     if (out(a) !== out(b)) return out(a) ? 1 : 0;
-    if (out(a) && !s.decider) return null;
+    if (out(a) && !s.mustWin) return null;
     const lower = blockzoneLiveHeight(b) - blockzoneLiveHeight(a);
     const lead = extraLead(s) || (T.buzzer === "points" ? a.score - b.score : 0) || lower;
     return lead === 0 ? null : lead > 0 ? 0 : 1;
@@ -170,7 +170,7 @@ export function blockzoneLiveWith(T: BlockzoneLiveTuning): FieldGame<BlockzoneLi
     const on = { ...s, seats: [setBack(s.seats[0]), setBack(s.seats[1])] as const };
     if (s.extra) return play(on, inputs, tick >= runTicks ? "end" : "play");
     const end = play(s, inputs, "end");
-    if (!s.decider || winner(end) !== null || end.seats.some(out)) return end;
+    if (!s.mustWin || winner(end) !== null || end.seats.some(out)) return end;
     // Clears made by the buzzer are in what was just compared, so they are played out first and none of them wins extra time.
     const level = play(on, inputs, "settle");
     return { ...level, extra: [level.seats[0].well.lines, level.seats[1].well.lines] };
@@ -187,7 +187,7 @@ export function blockzoneLiveWith(T: BlockzoneLiveTuning): FieldGame<BlockzoneLi
     standing: (s) => ({ points: s.seats.map((p) => p.score), winner: winner(s) }),
     score: (result, seat) => result.points[seat]!,
     sums: (s) => [
-      s.tick, s.decider, ...(s.extra ?? [-1, -1]),
+      s.tick, s.mustWin, ...(s.extra ?? [-1, -1]),
       ...s.seats.flatMap((p) => [
         bfCheckpoint(p.well).checksum, ...p.well.queue, p.well.held, p.well.fall, p.well.lock, p.well.resets, p.well.soft ?? 0, p.well.chained ?? 0, p.well.pieces, ...chainSums(p.well),
         p.score, p.gaps, p.sent, p.cancelled, p.landed, p.waiting.length, ...p.waiting.flatMap((w) => [w.rows, w.at]),

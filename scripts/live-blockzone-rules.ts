@@ -241,57 +241,59 @@ export function checkRules(check: Check, report: string[]): void {
   }
 
   {
-    // A decider: level at the buzzer plays on, and the next row cleared wins.
-    const decider = { ...FIELD_SETUP, decider: true };
-    const level = game.init(5, decider);
+    // A ranked or knockout match: level at the buzzer plays on, and the next row cleared wins.
+    const ranked: FieldSetup = { ...FIELD_SETUP, mustWin: true };
+    const level = game.init(5, ranked);
+    // The room's own last level round means nothing here (Joe, 24 Dec 2026): friendly is a draw, ranked and knockout are not.
+    check(game.init(5, { ...FIELD_SETUP, decider: true }).mustWin === 0 && level.mustWin === 1, "must win: read from the match being ranked or knockout, not from the room's score");
     const still = { ...level.seats[0].well, tick: FULL - 1 };
     const at: BlockzoneLiveState = { ...level, tick: FULL - 1, seats: [{ ...level.seats[0], well: still }, { ...level.seats[1], well: still }] };
     let s = wait(at, 1);
-    check(!game.isOver(s) && s.extra !== null && s.seats.every((p) => !p.well.ended), "decider: level at the buzzer plays on");
-    check(game.isOver(wait({ ...at, decider: 0 }, 1)), "decider: any other match level at the buzzer is over, a draw");
+    check(!game.isOver(s) && s.extra !== null && s.seats.every((p) => !p.well.ended), "must win: level at the buzzer plays on");
+    check(game.isOver(wait({ ...at, mustWin: 0 }, 1)), "must win: any other match level at the buzzer is over, a draw");
     s = wait(s, 700);
-    check(!game.isOver(s), "decider: extra time runs on past Blockzone's own clock");
+    check(!game.isOver(s), "must win: extra time runs on past Blockzone's own clock");
     for (const seat of [0, 1] as const) {
       const seats = [...s.seats] as [BlockzoneSeat, BlockzoneSeat];
       seats[seat] = ready(seats[seat], 1);
       const won = game.step({ ...s, seats }, seat ? [null, event(s.tick + 1, BF_INPUT_DROP)] : [event(s.tick + 1, BF_INPUT_DROP), null]);
-      check(game.isOver(won) && resultOf(won).winner === seat, `decider: the next row cleared wins (seat ${seat})`);
+      check(game.isOver(won) && resultOf(won).winner === seat, `must win: the next row cleared wins (seat ${seat})`);
     }
     {
-      // Both on 200 with level stacks: a draw in a friendly match, the next row cleared in a decider.
+      // Both on 200 with level stacks: a draw in a friendly match, the next row cleared in a ranked or knockout one.
       const full = at.seats.map((p) => ({ ...p, score: BF6_CORE_MAX })) as [BlockzoneSeat, BlockzoneSeat];
-      const friendly = wait({ ...at, decider: 0, seats: full }, 1);
+      const friendly = wait({ ...at, mustWin: 0, seats: full }, 1);
       check(game.isOver(friendly) && resultOf(friendly).winner === null && same(resultOf(friendly).points, [200, 200]), "friendly: both on 200 with level stacks is a draw");
       const on = wait({ ...at, seats: full }, 1);
-      check(!game.isOver(on), "decider: both on 200 with level stacks plays on");
+      check(!game.isOver(on), "must win: both on 200 with level stacks plays on");
       const won = game.step({ ...on, seats: [on.seats[0], ready(on.seats[1], 1)] }, [null, event(on.tick + 1, BF_INPUT_DROP)]);
-      check(game.isOver(won) && resultOf(won).winner === 1 && same(resultOf(won).points, [200, 200]), "decider: and the next row cleared wins it at 200 each");
+      check(game.isOver(won) && resultOf(won).winner === 1 && same(resultOf(won).points, [200, 200]), "must win: and the next row cleared wins it at 200 each");
     }
     {
       // A row cleared on the last tick is in the comparison at the buzzer. If that is level, it doesn't also win extra time.
       const clearing = { ...ready(at.seats[0], 1), well: { ...ready(at.seats[0], 1).well, tick: FULL - 1 } };
       const press = [event(FULL, BF_INPUT_DROP), null];
-      const alone = game.step({ ...at, decider: 0, seats: [clearing, at.seats[1]] }, press).seats;
+      const alone = game.step({ ...at, mustWin: 0, seats: [clearing, at.seats[1]] }, press).seats;
       const other = { ...at.seats[1], score: alone[0].score, well: { ...still, board: boardOf(blockzoneLiveHeight(alone[0]) - waitingRows(alone[1])) } };
       let on = game.step({ ...at, seats: [clearing, other] }, press);
-      check(alone[0].score > 0 && !game.isOver(on) && on.extra !== null, "decider: level through a row cleared on the last tick plays on");
+      check(alone[0].score > 0 && !game.isOver(on) && on.extra !== null, "must win: level through a row cleared on the last tick plays on");
       on = wait(on, 40);
-      check(!game.isOver(on), "decider: and that row doesn't win extra time as well");
+      check(!game.isOver(on), "must win: and that row doesn't win extra time as well");
     }
     const ahead = game.step({ ...at, seats: [at.seats[0], { ...at.seats[1], well: { ...still, board: boardOf(2) } }] }, [null, null]);
-    check(game.isOver(ahead) && resultOf(ahead).winner === 0, "decider: ahead at the buzzer wins at once");
-    // Whole deciders between scripted players, short so that some are level.
+    check(game.isOver(ahead) && resultOf(ahead).winner === 0, "must win: ahead at the buzzer wins at once");
+    // Whole ranked matches between scripted players, short so that some are level.
     const brief = blockzoneLiveWith({ ...T, seconds: 2 });
     let extra = 0;
     let decided = 0;
     let fair = true;
     for (let seed = 1; seed <= 12; seed++) {
-      const end = playLocal(seed, [BOT_SHARP, BOT_SHARP], (before, after, inputs) => (fair &&= same(blockzoneLiveSwap(after), brief.step(blockzoneLiveSwap(before), [inputs[1]!, inputs[0]!]))), brief, decider);
+      const end = playLocal(seed, [BOT_SHARP, BOT_SHARP], (before, after, inputs) => (fair &&= same(blockzoneLiveSwap(after), brief.step(blockzoneLiveSwap(before), [inputs[1]!, inputs[0]!]))), brief, ranked);
       if (end.extra) extra++;
       if (brief.standing(end).winner !== null) decided++;
     }
-    check(fair && extra > 2 && decided >= 11, `decider: extra time is the same whichever seat, and nearly always finds a winner (${extra} of 12 went to it, ${decided} decided)`);
-    check(game.runTicks === FULL + T.extraSeconds * 60, "decider: the longest match counts extra time");
+    check(fair && extra > 2 && decided >= 11, `must win: extra time is the same whichever seat, and nearly always finds a winner (${extra} of 12 went to it, ${decided} decided)`);
+    check(game.runTicks === FULL + T.extraSeconds * 60, "must win: the longest match counts extra time");
   }
 
   /* Blockzone itself: with nobody attacking, a well here is Blockzone's own run, tick for tick, to its 200 or its end. */

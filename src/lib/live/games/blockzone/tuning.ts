@@ -22,7 +22,7 @@ export interface BlockzoneLiveTuning {
 export const BLOCKZONE_LIVE_TUNING: BlockzoneLiveTuning = {
   /** The match's length, seconds. 90 at most: the well's own clock (blockfallRev 6) stops there. */
   seconds: 90,
-  /** The most a decider that is level at the buzzer plays on: the next row cleared wins it. */
+  /** The most a ranked or knockout match that is level at the buzzer plays on: the next row cleared wins it. */
   extraSeconds: 30,
   /** Rows sent by a placement that clears 0, 1, 2, 3 or 4 rows at once. */
   sends: [0, 0, 1, 2, 4],
@@ -42,7 +42,7 @@ export const BLOCKZONE_LIVE_TUNING: BlockzoneLiveTuning = {
   /**
    * What decides it when both are still in at the buzzer: "points" (Joe, 24 Dec 2026), Blockzone's points out of 200, then
    * the lower stack with waiting rows counted; "stack" leaves the points out. Level on both is a draw, or extra time in a
-   * decider. Topping out loses at once, whatever the points.
+   * ranked or knockout match. Topping out loses at once, whatever the points.
    */
   buzzer: "points",
   /** The next pieces shown. */

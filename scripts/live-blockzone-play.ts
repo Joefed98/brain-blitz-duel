@@ -26,7 +26,7 @@ const o = playOptions({
   fall: `ticks a row as a per cent of Blockzone Normal's (now ${T.gravityPct}; higher is slower)`,
   lock: `ms a resting piece waits before it locks (now ${ms(T.lockTicks)})`,
   stack: "the buzzer goes to the lower stack, whatever the points",
-  decider: "play each match as a decider: level on points and stacks plays on to the next row cleared",
+  "must-win": "play each match as a ranked or knockout one: level on points and stacks plays on to the next row cleared",
   bot: "the scripted player: 1 slow, 2 steady (as set), 3 sharp",
 });
 const within = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, Math.round(value)));
@@ -46,5 +46,5 @@ const tuning: BlockzoneLiveTuning = {
   buzzer: o.stack ? "stack" : T.buzzer,
 };
 const skill = [BOT_SLOW, BOT_STEADY, BOT_SHARP][within(o.bot ?? 2, 1, 3) - 1]!;
-await serveFieldPlay({ title: "Blockzone versus prototype", game: blockzoneLiveWith(tuning), client: `${import.meta.dir}/live-blockzone-play.client.ts`, bot: (seed) => new BlockzoneBot(seed, skill, tuning), data: tuning, decider: !!o.decider });
+await serveFieldPlay({ title: "Blockzone versus prototype", game: blockzoneLiveWith(tuning), client: `${import.meta.dir}/live-blockzone-play.client.ts`, bot: (seed) => new BlockzoneBot(seed, skill, tuning), data: tuning, mustWin: !!o["must-win"] });
 console.log(`Playing with: 1, 2, 3 and 4 rows send ${tuning.sends.slice(1).join(", ")} and cancel ${tuning.cancels.slice(1).join(", ")}, a ${ms(tuning.warnTicks) / 1000} s warning, ${tuning.seconds} s, the buzzer to the ${tuning.buzzer === "points" ? "most points, then the lower stack" : "lower stack"}.`);

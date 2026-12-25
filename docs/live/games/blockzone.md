@@ -24,8 +24,9 @@ offers it, and nothing in the app imports it. Blockzone itself, its stamps and i
   by the buzzer are already in the comparison, so they don't count again. Both clearing
   on the same tick: more rows win, and the same number plays on. If nobody has cleared a row after 30 seconds more, it
   goes to points, then the lower stack, then it is a draw.
-- The rules play on when the match's setup says `decider`. **The framework doesn't set that by Joe's rule yet:** it means the
-  last round of any room, when the two are level in the room. See "What the framework needs".
+- The framework says which matches those are (`setup.mustWin`): every round of a ranked match, a knockout room or a Championship
+  match. A Category Cup match and an Arena duel score a draw by their own rules, so there a level match is a draw. The room's
+  own score doesn't matter, so the last round of a level friendly room is still a draw.
 - **The score** is Blockzone's points, 0 to 200. The match decides the winner. When the round is stored, the framework gives the
   winner the higher of the two scores (`liveScores`), so a player who tops out while ahead on points gets the lower one.
 - Every room level plays Normal, as Rally live does.
@@ -36,18 +37,6 @@ The server runs both wells from the two players' presses. A phone sends presses 
 outcome. The server settles half a second behind real time, so a press up to that late still counts on the moment it was
 made. The 3 second warning hides that, so a player on a good line never sees their own well corrected. The rules refuse a
 warning shorter than twice the settling delay.
-
-## What the framework needs
-
-`FieldSetup` (`src/lib/live/field/game.ts`) needs `mustWin: boolean`: true in every round of a ranked or knockout match, false in
-a friendly room. `ticket.server.ts` already knows `ranked`. For a knockout it would ask
-`roomKnockout(room)` (`roomFormats/knockout.ts`) and whether the room is a tournament's bracket match (`isTournamentRoom` says it is
-a tournament's, of any kind). The value then goes where `decider`
-goes: the ticket's `field` part, `ticketSetupKey`, the host's `setup`, and the check of `setup` in `settle.ts`. Blockzone then
-reads `setup.mustWin` in place of `setup.decider`, one line in `init`.
-
-Until then a level match in the last round of a level friendly room would play on, and one in an earlier ranked round would be a
-draw.
 
 ## Files
 
@@ -85,7 +74,7 @@ line. Any number can be changed for a session, for example `--warn=2000 --four=5
 | Fall speed | Blockzone Normal's | `--fall` (per cent; higher is slower) |
 | Lock delay | 0.5 s | `--lock` (ms) |
 | The buzzer | more points, then the lower stack | `--stack` (the lower stack, whatever the points) |
-| Decider's extra time | 30 s at most | in `tuning.ts` |
+| Extra time, ranked and knockout | 30 s at most | in `tuning.ts` |
 | Settling delay | 0.5 s | in `tuning.ts` |
 
 ## The buzzer, measured
@@ -104,4 +93,4 @@ buzzer, so the lower stack decided them. For sharp against steady it was 12 of 4
 Between two sharp players 19 rows are sent and 12 land on each; between steady and slow, 2 and 2.
 
 Level on points and stacks is rare: of 60 matches a pairing, 7 between two sharp players, 2 sharp against steady, 1 between two
-steady and 3 between two slow. Played as deciders, all 13 were won by the next row cleared, within 3.4 seconds.
+steady and 3 between two slow. Played as ranked matches, all 13 were won by the next row cleared, within 3.4 seconds.
