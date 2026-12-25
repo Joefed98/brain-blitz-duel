@@ -246,7 +246,7 @@ All 12 Sports games end up with their own, so the stadium is only a stand-in unt
 5. **Drop the landscape board for Meteor (`snake`), Orbit (`orbit`) and Crazy Golf (`minigolf`).** Joe agreed this on 25 Dec 2026, so that a desktop player sees the same board as a phone player. Today a computer player can turn these three boards on their side.
    - **The change:** take the `landscape` field off the three entries in `src/lib/duel/desktopModes.ts`, and the landscape wording out of their `why` lines. From reading the code, that hides the choice in the game menu and the side panel, stands the board and its keys upright, and ignores a choice already saved on a device (`duelz-landscape:v1`).
    - **What must not change:** the sims, stamps, deals, scoring and stored runs. The setting only ever turned the picture and the keys, so every old run replays as before.
-   - **Fairness:** `desktop-fairness-check` must still pass: the same gestures give the same inputs and the same result on a computer and a phone. It doesn't cover these three games today, so add them, upright, when this is built.
+   - **Fairness:** `desktop-fairness-check` must still pass: the same gestures give the same inputs and the same result on a computer and a phone. It plays Cue Ball, Apex and Free Cell today, so add these three, upright, when this is built.
    - **Its own check:** `landscape-check` asserts that exactly these three games offer the board, and tests each one turned. Those lines will fail once it goes. Show Joe the old and new lines first; don't delete them to get green.
    - **Crazy Golf needs item 3 as well.** Dropping landscape alone does not stop it showing more of the course than a phone does.
 6. Standings between rounds loses its top bar, as passed in round 2.
