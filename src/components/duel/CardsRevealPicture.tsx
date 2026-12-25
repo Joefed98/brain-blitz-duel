@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 
+import { useFitPicture } from "@/components/duel/fitPicture";
 import { canvasRatio } from "@/lib/battery";
 import { FxCountUp } from "@/components/fx/GameFx";
 import { replayFiveHandsRun, replayFreecellRun, replayPyramidRun, replayTripeaksRun } from "@/lib/duel/cards";
@@ -202,6 +203,8 @@ const AROUND = "clamp(286px, (100dvh - 720px) * 99, 318px)";
 function TableCanvas({ picture }: { picture: Picture }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const h = picture.bottom - picture.top;
+  // The marks and the sum under it stay on screen: a tall table narrows until they do.
+  useFitPicture(ref, picture.worldW / h, picture);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");

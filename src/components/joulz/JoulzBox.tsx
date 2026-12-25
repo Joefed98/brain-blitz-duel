@@ -165,7 +165,7 @@ const SIGNED_NAMES: Record<string, string> = {
   Emergencies: "Alarms cleared",
   "No meltdown": "Survival",
 };
-export const partName = (part: BoxPart): string => SIGNED_NAMES[part.name] ?? part.name;
+export const partName = (part: Pick<BoxPart, "name">): string => SIGNED_NAMES[part.name] ?? part.name;
 /** A part's figure as it shows now, or nothing while the score has not arrived. */
 export const partFigure = (part: BoxPart | undefined): string => (part && part.shown !== null ? String(part.shown) : "");
 /** What a part says: its figure, or a stored fact in words ("53 s of 120") at a size its place can hold. */

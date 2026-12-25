@@ -147,3 +147,10 @@
 
 /* The answer reveal's board: the same tiles on their own patch of woodland. */
 .fg-reveal { position: relative; width: 100%; aspect-ratio: 1 / 1.18; border-radius: 14px; background: linear-gradient(180deg, #235246, #123531); box-shadow: 0 0 0 1px rgb(158 176 128 / 0.4); }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .fg-bed[data-t] { animation: none; }
+  .fg-link:not([data-gold])[data-t],
+  .fg-keystone > span { animation: none; visibility: hidden; }
+}

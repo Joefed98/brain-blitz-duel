@@ -94,3 +94,7 @@
 .tess-box button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .tess-box[data-still], .tess-box[data-still] .tess-box-row { animation: none; }
 @media (prefers-reduced-motion: reduce) { .tess-box, .tess-box-row { animation: none; } }
+/* The phone's Increase Contrast: the words on it read at 4.5:1 or better. */
+:root[data-contrast="more"] .tess-box button {
+  background: #2456b8; /* design-lint-ignore: game art */
+}

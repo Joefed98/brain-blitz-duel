@@ -395,7 +395,7 @@ export function drawTenDropLook(ctx: CanvasRenderingContext2D, s: TenDropState, 
     let held: { cx: number; cy: number; tile: number } | null = null;
     for (const t of s.tiles) {
       const refused = s.tick < t.shakeUntil;
-      const dx = refused && !finish ? (s.tick % 4 < 2 ? -2 : 2) : 0;
+      const dx = refused && !finish && !reduced ? (s.tick % 4 < 2 ? -2 : 2) : 0;
       const cx = ((t.col + 0.5) * TD_COL_W + dx) * map.sx;
       const cy = map.y(t.y / 256) + map.tileH / 2;
       const isHeld = t.id === view.held;

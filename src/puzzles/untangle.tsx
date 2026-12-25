@@ -48,6 +48,7 @@ import { untangleInstructions } from "@/lib/duel/untangleText";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H, type BoardFinishContext } from "@/lib/frame/puzzleFrame";
 import type { SoundId } from "@/lib/fx/manifest";
+import { prefersReducedMotion } from "@/lib/motion";
 import { playSound } from "@/lib/sound";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { UT_BEAD, UT_LIFT, drawUntangle, untangleLayout, untanglePick, utToPx, utToUnits, type UtLayout, type UtScene } from "./untangleScene";
@@ -378,7 +379,7 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
     delta: live ? live.delta : null,
     finish: won ? "win" : lost ? "loss" : null,
     glow,
-    shake: shake && shakeK < 1 ? { k: shake.k, t: shakeK } : null,
+    shake: shake && shakeK < 1 ? { k: shake.k, t: shakeK, still: prefersReducedMotion() } : null,
   };
   const status = won ? "Untangled" : lost ? "Still tangled" : `${left} ${left === 1 ? "crossing" : "crossings"} left, ${moves} ${moves === 1 ? "move" : "moves"}, par ${deal.par}`;
   if (silk) {

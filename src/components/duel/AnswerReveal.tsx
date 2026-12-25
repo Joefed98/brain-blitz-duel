@@ -359,6 +359,8 @@ function revealBoards(card: HTMLElement): HTMLElement[] {
   const walk = (el: Element) => {
     for (const child of Array.from(el.children)) {
       if (!(child instanceof HTMLElement || child instanceof SVGElement) || !shown(child)) continue;
+      // A picture its game sizes to the column itself (fitPicture.ts): scaled as well, its words came out half size.
+      if (child.hasAttribute("data-fits-itself")) continue;
       const r = child.getBoundingClientRect();
       const cs = getComputedStyle(child);
       const big = r.width >= 56 && r.height >= 56;
@@ -467,6 +469,7 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
       root.style.overflowY = "";
       delete root.dataset["fit"];
       delete root.dataset["grown"];
+      root.style.removeProperty("--reveal-z");
     };
     // Nothing drawn in the card (an engine game's breakdown above says it all): no tray.
     const empty = () =>
@@ -642,6 +645,8 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
         }
         for (const s of base) scaled.push({ el: s.el, transform: s.transform, origin: s.origin, margin: s.mb });
         apply(z);
+        // The boards' scale, for lettering that must stay 10 px or more on a shrunk board (25 Dec 2026).
+        if (z < 1) root.style.setProperty("--reveal-z", String(Math.round(z * 1000) / 1000));
         if (z > 1) root.dataset["grown"] = String(Math.round(z * 100) / 100);
         else if (z < 1) root.dataset["fit"] = "";
       }
