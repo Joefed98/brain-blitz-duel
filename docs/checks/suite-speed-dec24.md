@@ -95,7 +95,8 @@ All of it is in the local runner; CI runs the checks as before, on the new shard
   * shared app: `games-back`, `home-join-double-tap`, `gravity-browser`, `three-tilt-browser`, `transitions`, `app-shell`;
   * `play-tab-shift` (page), `nav` (page and app); and `room-e2e` at a smaller heap (1,536 MB; it now gets 2,048, to leave room as the app grows: 2 passes of 2).
   * on the merged branch, shared app: `replay-play`; `practice-flow` (5 parts) and `room-go` (3 parts) one part a round.
-  * Not ten times: `arcade-lowend` and `beat-hold-browser` passed shared once on the old base, and fail on the new one with or without sharing.
+  * Not ten times: `arcade-lowend` and `beat-hold-browser` passed shared once on the old base, and fail on the new one with or without sharing
+    (one problem fewer shared: 11 against 12, and 3 against 4; both time live frames).
 * **Checks that already fail** can't "pass shared", so their reports were compared line by line, own server against shared:
   `arena-world@1-3`, `goal-line@2-3`, `desktop-fairness`, `bottom-clearance@1,3,4,6,7,8`, `arcade-device-bottom@1,7`, `arcade-fill@1` and
   `iceslide-levels` say the same words; `bottom-clearance@5`, `arcade-fill@2,3`, `arcade-device-bottom@6,8`, `arcade-play@1,3,5`
@@ -131,124 +132,6 @@ Every check had the same result before and after. (`play-page-1` was timed on th
 
 | Check | Before | After | Shard now |
 | --- | --- | --- | --- |
-| `no-wrap-check.tsx@1/96` | pass, 4 min 47 s | pass, 2 min 18 s | play-nowrap-1 |
-| `no-wrap-check.tsx@10/96` | pass, 5 min 38 s | pass, 2 min 15 s | play-nowrap-1 |
-| `no-wrap-check.tsx@19/96` | pass, 4 min 52 s | pass, 2 min 13 s | play-nowrap-1 |
-| `no-wrap-check.tsx@28/96` | pass, 5 min 07 s | pass, 2 min 11 s | play-nowrap-1 |
-| `no-wrap-check.tsx@37/96` | pass, 5 min 08 s | pass, 2 min 12 s | play-nowrap-1 |
-| `no-wrap-check.tsx@46/96` | pass, 4 min 42 s | pass, 2 min 10 s | play-nowrap-1 |
-| `no-wrap-check.tsx@55/96` | pass, 3 min 58 s | pass, 2 min 02 s | play-nowrap-1 |
-| `no-wrap-check.tsx@64/96` | pass, 4 min 19 s | pass, 2 min 19 s | play-nowrap-1 |
-| `no-wrap-check.tsx@73/96` | pass, 3 min 53 s | pass, 2 min 13 s | play-nowrap-1 |
-| `no-wrap-check.tsx@82/96` | pass, 3 min 39 s | pass, 1 min 59 s | play-nowrap-1 |
-| `no-wrap-check.tsx@91/96` | pass, 3 min 58 s | pass, 2 min 03 s | play-nowrap-1 |
-| `no-wrap-check.tsx@11/96` | pass, 4 min 04 s | pass, 2 min 16 s | play-nowrap-2 |
-| `no-wrap-check.tsx@2/96` | pass, 4 min 28 s | pass, 2 min 16 s | play-nowrap-2 |
-| `no-wrap-check.tsx@20/96` | pass, 4 min 29 s | pass, 2 min 15 s | play-nowrap-2 |
-| `no-wrap-check.tsx@29/96` | pass, 3 min 48 s | pass, 2 min 09 s | play-nowrap-2 |
-| `no-wrap-check.tsx@38/96` | pass, 3 min 41 s | pass, 2 min 08 s | play-nowrap-2 |
-| `no-wrap-check.tsx@47/96` | pass, 3 min 42 s | pass, 2 min 11 s | play-nowrap-2 |
-| `no-wrap-check.tsx@56/96` | pass, 3 min 59 s | pass, 2 min 02 s | play-nowrap-2 |
-| `no-wrap-check.tsx@65/96` | pass, 4 min 39 s | pass, 2 min 28 s | play-nowrap-2 |
-| `no-wrap-check.tsx@74/96` | pass, 4 min 06 s | pass, 2 min 08 s | play-nowrap-2 |
-| `no-wrap-check.tsx@83/96` | pass, 3 min 49 s | pass, 2 min 01 s | play-nowrap-2 |
-| `no-wrap-check.tsx@92/96` | pass, 3 min 54 s | pass, 2 min 02 s | play-nowrap-2 |
-| `theme-check.tsx@1/80` | pass, 5 min 21 s | pass, 3 min 02 s | play-theme-1 |
-| `theme-check.tsx@17/80` | pass, 4 min 59 s | pass, 2 min 44 s | play-theme-1 |
-| `theme-check.tsx@25/80` | pass, 4 min 39 s | pass, 2 min 37 s | play-theme-1 |
-| `theme-check.tsx@33/80` | pass, 4 min 28 s | pass, 2 min 31 s | play-theme-1 |
-| `theme-check.tsx@41/80` | pass, 4 min 24 s | pass, 2 min 33 s | play-theme-1 |
-| `theme-check.tsx@49/80` | pass, 4 min 55 s | pass, 2 min 42 s | play-theme-1 |
-| `theme-check.tsx@57/80` | pass, 4 min 29 s | pass, 2 min 33 s | play-theme-1 |
-| `theme-check.tsx@65/80` | pass, 4 min 19 s | pass, 2 min 27 s | play-theme-1 |
-| `theme-check.tsx@73/80` | pass, 4 min 24 s | pass, 2 min 26 s | play-theme-1 |
-| `theme-check.tsx@9/80` | pass, 4 min 43 s | pass, 2 min 35 s | play-theme-1 |
-| `theme-check.tsx@10/80` | pass, 4 min 08 s | pass, 2 min 29 s | play-theme-2 |
-| `theme-check.tsx@18/80` | pass, 4 min 14 s | pass, 2 min 40 s | play-theme-2 |
-| `theme-check.tsx@2/80` | pass, 4 min 10 s | pass, 2 min 28 s | play-theme-2 |
-| `theme-check.tsx@26/80` | pass, 4 min 09 s | pass, 2 min 37 s | play-theme-2 |
-| `theme-check.tsx@34/80` | pass, 4 min 12 s | pass, 2 min 36 s | play-theme-2 |
-| `theme-check.tsx@42/80` | pass, 4 min 08 s | pass, 2 min 34 s | play-theme-2 |
-| `theme-check.tsx@50/80` | pass, 4 min 18 s | pass, 2 min 42 s | play-theme-2 |
-| `theme-check.tsx@58/80` | pass, 4 min 18 s | pass, 2 min 39 s | play-theme-2 |
-| `theme-check.tsx@66/80` | pass, 3 min 50 s | pass, 2 min 19 s | play-theme-2 |
-| `theme-check.tsx@74/80` | pass, 3 min 59 s | pass, 2 min 22 s | play-theme-2 |
-| `arcade-device-bottom-check.ts@1/8` | fail, 4 min 08 s | fail, 2 min 31 s | play1 |
-| `arcade-play-check.ts@1/5` | fail, 9 min 01 s | fail, 8 min 00 s | play1 |
-| `arcade-fill-check.ts@1/3` | fail, 4 min 19 s | fail, 2 min 53 s | play11 |
-| `beta-extras-check.ts` | pass, 2 min 56 s | pass, 3 min 23 s | play11 |
-| `bottom-clearance-check.ts@6/8` | fail, 5 min 02 s | fail, 5 min 17 s | play11 |
-| `demo-intro-check.ts@1/6` | pass, 3 min 05 s | pass, 1 min 07 s | play18 |
-| `demo-intro-check.ts@2/6` | pass, 3 min 01 s | pass, 1 min 04 s | play18 |
-| `demo-intro-check.ts@3/6` | pass, 2 min 49 s | pass, 1 min 11 s | play18 |
-| `demo-intro-check.ts@4/6` | pass, 3 min 07 s | pass, 1 min 12 s | play18 |
-| `room-e2e-check.ts` | pass, 2 min 25 s | pass, 2 min 15 s | play18 |
-| `appearance-check.tsx` | pass, 36 s | pass, 44 s | play21 |
-| `ascend-discs-check.ts` | pass, 22 s | pass, 31 s | play21 |
-| `balance-nudge-check.ts` | fail, 30 s | fail, 33 s | play21 |
-| `cards-offline-stamps-check.ts` | fail, 2 s | fail, 2 s | play21 |
-| `cosmetics-motion-check.tsx` | pass, 46 s | pass, 49 s | play21 |
-| `crash-reporting-live-check.ts` | pass, 55 s | pass, 1 min 09 s | play21 |
-| `help-scroll-check.tsx` | pass, 1 min 46 s | pass, 1 min 48 s | play21 |
-| `identity-motion-check.tsx` | pass, 1 min 39 s | pass, 1 min 44 s | play21 |
-| `landscape-check.ts` | fail, 0 s | fail, 0 s | play21 |
-| `logic-room-deadline-check.ts` | pass, 55 s | pass, 56 s | play21 |
-| `minigolf-sync-check.ts` | pass, 40 s | pass, 45 s | play21 |
-| `moments-intro-check.ts` | fail, 3 min 19 s | fail, 3 min 22 s | play21 |
-| `moon-browser-check.ts` | pass, 19 s | pass, 18 s | play21 |
-| `number-input-check.ts` | pass, 56 s | pass, 1 min 01 s | play21 |
-| `practice-challenge-fit-check.ts` | pass, 1 s | pass, 1 s | play21 |
-| `retro-demos-check.ts` | pass, 3 s | pass, 2 s | play21 |
-| `reveal-beat-check.ts` | pass, 1 min 11 s | pass, 1 min 17 s | play21 |
-| `score-chips-fit-check.ts` | pass, 3 min 17 s | pass, 3 min 38 s | play21 |
-| `seasons-check.ts` | pass, 9 s | pass, 11 s | play21 |
-| `showpiece-motion-check.tsx` | pass, 17 s | pass, 17 s | play21 |
-| `strategy-bounds-check.ts` | pass, 1 s | pass, 2 s | play21 |
-| `trophy-shelf-fit-check.ts` | pass, 1 s | pass, 2 s | play21 |
-| `tv-connect-check.ts` | pass, 35 s | pass, 40 s | play21 |
-| `word-demos-check.ts` | pass, 3 s | pass, 6 s | play21 |
-| `arena-world-check.ts@1/4` | fail, 4 min 35 s | fail, 2 min 47 s | play22 |
-| `desktop-fairness-check.ts` | fail, 2 min 29 s | fail, 1 min 47 s | play22 |
-| `desktop-layout-check.ts@1/3` | pass, 9 min 37 s | pass, 6 min 25 s | play22 |
-| `names-fit-check.ts@1/6` | pass, 2 min 02 s | pass, 1 min 10 s | play22 |
-| `names-fit-check.ts@5/6` | pass, 2 min 01 s | pass, 1 min 13 s | play22 |
-| `arcade-play-desktop-check.ts@1/2` | fail, 12 min 59 s | fail, 14 min 00 s | play24 |
-| `arena-world-check.ts@3/4` | fail, 4 min 18 s | fail, 2 min 47 s | play24 |
-| `card-art-fit-check.tsx@1/2` | pass, 3 min 13 s | pass, 3 min 30 s | play24 |
-| `names-fit-check.ts@3/6` | pass, 2 min 16 s | pass, 1 min 18 s | play24 |
-| `account-flow-check.ts` | pass, 2 min 54 s | pass, 2 min 26 s | play26 |
-| `chat-report-check.ts` | pass, 1 min 48 s | pass, 2 min 00 s | play26 |
-| `games-back-check.ts` | pass, 2 min 17 s | pass, 1 min 55 s | play26 |
-| `home-join-double-tap-check.ts` | pass, 1 min 43 s | pass, 19 s | play26 |
-| `nav-check.ts` | pass, 3 min 41 s | pass, 1 min 12 s | play26 |
-| `pattern-overhaul-iceslide-levels-check.ts` | fail, 3 min 30 s | fail, 1 min 33 s | play26 |
-| `pattern-redesign-gravity-browser-check.ts` | pass, 4 min 06 s | pass, 2 min 10 s | play26 |
-| `three-tilt-browser-check.ts` | pass, 3 min 58 s | pass, 2 min 17 s | play26 |
-| `transitions-check.tsx` | pass, 2 min 41 s | pass, 1 min 13 s | play26 |
-| `strip-fit-check.ts@1/4` | pass, 4 min 11 s | pass, 5 min 05 s | play27 |
-| `strip-fit-check.ts@2/4` | pass, 3 min 48 s | pass, 4 min 20 s | play27 |
-| `strip-fit-check.ts@3/4` | pass, 3 min 54 s | pass, 4 min 33 s | play27 |
-| `strip-fit-check.ts@4/4` | pass, 4 min 03 s | pass, 4 min 39 s | play27 |
-| `battery-check.ts` | pass, 2 min 52 s | pass, 3 min 16 s | play28 |
-| `live-art-motion-check.tsx` | pass, 2 min 27 s | pass, 2 min 29 s | play28 |
-| `phone-gap-check.ts` | fail, 3 min 27 s | fail, 3 min 30 s | play28 |
-| `practice-switch-check.ts` | pass, 1 min 47 s | pass, 1 min 52 s | play28 |
-| `puzzle-frame-check.ts` | fail, 1 min 57 s | fail, 1 min 49 s | play28 |
-| `small-text-check.ts` | fail, 2 min 52 s | fail, 2 min 44 s | play28 |
-| `answer-board-size-check.ts` | fail, 20 min 41 s | fail, 17 min 05 s | play29 |
-| `arcade-play-check.ts@3/5` | fail, 7 min 59 s | fail, 8 min 11 s | play3 |
-| `beat-hold-browser-check.tsx` | pass, 1 min 08 s | pass, 1 min 00 s | play3 |
-| `first-paint-check.ts` | fail, 4 min 26 s | fail, 4 min 11 s | play3 |
-| `onboarding-check.ts` | pass, 2 min 17 s | pass, 59 s | play3 |
-| `arcade-lowend-check.ts` | pass, 4 min 41 s | pass, 4 min 09 s | play5 |
-| `arcade-play-check.ts@5/5` | fail, 9 min 08 s | fail, 7 min 25 s | play5 |
-| `replay-play-check.ts` | pass, 3 min 42 s | pass, 1 min 38 s | play5 |
-| `bottom-clearance-check.ts@1/8` | fail, 5 min 13 s | fail, 5 min 54 s | play6 |
-| `screen-bottom-check.tsx` | pass, 2 min 48 s | pass, 1 min 43 s | play6 |
-| `touch-highlight-check.tsx` | pass, 1 min 29 s | pass, 49 s | play6 |
-| `arcade-device-bottom-check.ts@8/8` | fail, 2 min 13 s | fail, 34 s | play9 |
-| `bottom-clearance-check.ts@4/8` | fail, 6 min 17 s | fail, 5 min 17 s | play9 |
-| `standard-live-check.ts` | pass, 8 min 05 s | pass, 8 min 06 s | play9 |
 
 ## The whole suite
 
