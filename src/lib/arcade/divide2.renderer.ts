@@ -97,7 +97,7 @@ function paintField(c: Ctx, L: DivideLayout): void {
 
 /** The whole field tiled, blue or gold; the land shows it through its own cells. */
 function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
-  c.fillStyle = gold ? "#80592A" : "#0B2D3A";
+  c.fillStyle = gold ? "#6F5832" : "#0B2D3A";
   c.fillRect(0, 0, L.w, L.h);
   for (let r = 0; r < L.g.rows; r++)
     for (let col = 0; col < L.g.cols; col++) {
@@ -111,7 +111,7 @@ function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
       c.globalAlpha = 0.9 + v;
       // Lit from its upper left, falling away to the lower right.
       c.fillStyle = gold
-        ? linear(c, x, y, x + w * 0.4, y + h, [[0, "#E9AC58"], [0.5, "#D29042"], [1, "#B87530"]])
+        ? linear(c, x, y, x + w * 0.4, y + h, [[0, "#EFB25B"], [0.5, "#DEA04C"], [1, "#C2873C"]])
         : linear(c, x, y, x + w * 0.7, y + h, [[0, "#186786"], [0.5, "#135571"], [1, "#0F4056"]]);
       c.fillRect(x, y, w, h);
       c.globalAlpha = 1;
@@ -128,7 +128,7 @@ function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
       c.fillRect(x + w - 1.2, y, 1.2, h);
     }
   // Slow light over the slab, so a big claim is not one flat sheet.
-  c.fillStyle = linear(c, 0, 0, L.w, L.h, gold ? [[0, "rgba(255,210,120,0.16)"], [0.45, "rgba(60,34,6,0.2)"], [0.7, "rgba(255,206,120,0.14)"], [1, "rgba(80,48,10,0.16)"]] : [[0, "rgba(60,190,220,0.08)"], [0.5, "rgba(0,12,20,0.16)"], [1, "rgba(30,130,164,0.12)"]]);
+  c.fillStyle = linear(c, 0, 0, L.w, L.h, gold ? [[0, "rgba(255,214,130,0.14)"], [0.3, "rgba(255,206,120,0.06)"], [0.6, "rgba(46,32,12,0.36)"], [0.8, "rgba(255,206,120,0.06)"], [1, "rgba(255,206,120,0.12)"]] : [[0, "rgba(60,190,220,0.08)"], [0.5, "rgba(0,12,20,0.16)"], [1, "rgba(30,130,164,0.12)"]]);
   c.fillRect(0, 0, L.w, L.h);
 }
 
@@ -275,7 +275,7 @@ function paintWonBoard(c: Ctx, L: DivideLayout, ground: Has, low: boolean): void
   drawSprite(c, `divide2-gold:${L.key}`, 0, 0, L.w, L.h, (g) => paintTiles(g, L, true));
   c.restore();
   edgePath(c, L, ground);
-  softLine(c, GOLD, EDGE_GOLD, 2, 15, 0.8, low);
+  softLine(c, [255, 226, 158], "#FFFAEA", 2.2, 13, 0.72, low);
   if (!low) {
     c.save();
     cellsPath(c, L, ground);
@@ -284,7 +284,7 @@ function paintWonBoard(c: Ctx, L: DivideLayout, ground: Has, low: boolean): void
     edgePath(c, L, ground);
     c.rect(0, 0, L.w, L.h);
     for (let i = 14; i >= 1; i--) {
-      c.strokeStyle = "rgba(255,186,112,0.034)";
+      c.strokeStyle = "rgba(255,206,132,0.026)";
       c.lineWidth = 58 * (i / 14) ** 1.4;
       c.stroke();
     }
@@ -325,14 +325,14 @@ function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t:
     hot *= 1 - won;
     // On the won board's gold the coin stands in its own pale light.
     if (won > 0) {
-      c.fillStyle = radial(c, x, y, 0, r * 2.1, [[0, `rgba(255,247,190,${won.toFixed(3)})`], [0.5, `rgba(255,238,140,${(0.95 * won).toFixed(3)})`], [0.7, `rgba(255,226,120,${(0.5 * won).toFixed(3)})`], [1, "rgba(255,214,110,0)"]]);
+      c.fillStyle = radial(c, x, y, 0, r * 2.1, [[0, `rgba(255,252,220,${won.toFixed(3)})`], [0.52, `rgba(255,244,160,${won.toFixed(3)})`], [0.7, `rgba(255,226,120,${(0.5 * won).toFixed(3)})`], [1, "rgba(255,214,110,0)"]]);
       c.fillRect(x - r * 2.1, y - r * 2.1, r * 4.2, r * 4.2);
     }
     glow(c, x, y, r * (3.3 + 0.4 * hot), [255, 190, 90], (0.62 + 0.38 * hot) * (1 - won));
     glow(c, x, y, r * 1.8, GOLD, (0.5 + 0.5 * hot) * (1 - won));
-    drawSprite(c, `divide2-coin:${r.toFixed(1)}`, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4, (g) => {
+    drawSprite(c, `divide2-coin:${r.toFixed(1)}:${won > 0.5}`, x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4, (g) => {
       const m = r + 2;
-      g.fillStyle = linear(g, m, m - r, m, m + r, [[0, "#FFCB80"], [0.5, "#FEC784"], [1, "#F9B46E"]]);
+      g.fillStyle = linear(g, m, m - r, m, m + r, won > 0.5 ? [[0, "#FFE39C"], [0.5, "#FFE2A4"], [1, "#FFD48C"]] : [[0, "#FFCB80"], [0.5, "#FEC784"], [1, "#F9B46E"]]);
       g.beginPath();
       g.arc(m, m, r, 0, TAU);
       g.fill();
@@ -711,10 +711,10 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
       c.lineWidth = 0.9;
       c.stroke();
     }
-    glow(c, bx, by, 92, GOLD, a);
-    glow(c, bx, by, 44, [255, 238, 150], a);
+    glow(c, bx, by, 80, GOLD, 0.55 * a);
+    glow(c, bx, by, 40, [255, 238, 150], 0.7 * a);
     trace(c, ringPath(bx, by, 26 + 34 * easeOut(span(k, from, from + 0.4)), 3.4, beat + i * 11));
-    strokeLight(c, GOLD, "#FFF4C8", 1.3, a, 3);
+    strokeLight(c, GOLD, "#FFF4C8", 1, a, 2);
   });
   // Streaks of light rise with the gold.
   const rise = span(k, 0.03, 0.5);
@@ -741,12 +741,23 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
       strokeLight(c, GOLD, "#FFFDF0", 5.4, link, 13);
     }
   additive(c, false);
+  // The coin stays clear in the middle of it.
+  held.forEach(([bx, by], i) => {
+    const a = hump(k, starts[i]!, starts[i]! + 0.06, 0.62, 0.74);
+    if (a <= 0) return;
+    c.save();
+    c.globalAlpha *= a;
+    beacon(c, L, bx, by, true, 0, 0, 1);
+    c.restore();
+  });
   held.forEach(([bx, by], i) => needles(c, bx, by, low ? 8 : 26, 120, span(k, starts[i]!, starts[i]! + 0.44), 40 + i, ["#FFF6D0", "#FFE07E", "#FFFFFF"], 10));
+  marker(c, x, y, 0, 1);
   const star = Math.max(hump(k, 0, 0.05, 0.3, 0.37), hump(k, 0.5, 0.56, 0.68, 0.76));
   if (star > 0) {
-    glow(c, x, y, 40, [255, 246, 206], star);
+    glow(c, x, y, 62, [255, 240, 180], star);
     spike(c, x, y, 62 * star, 56 * star, "#FFFFFF", star);
-    flare(c, x, y, 26 * star, 50 * star, 11, "#FFFFFF", star);
+    flare(c, x, y, 30 * star, 54 * star, 11, "#FFFFFF", star);
+    flare(c, x, y, 21 * star, 28 * star, 13, "#FFFFFF", star);
     flare(c, x, y, 80 * star, 8, 4, "#FFFFFF", 0.8 * star);
     for (const r of [34, 26, 20]) glow(c, x, y, r, [255, 255, 255], star);
   }
@@ -1047,7 +1058,6 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
     marker(c, x, y, t, 1);
   } else if (ending === "win") {
     drawWinLight(c, L, s, k, x, y, low);
-    marker(c, x, y, 0, 1);
   } else {
     const line = skyline(L, on);
     if (ending === "cut" && s.cut) {
