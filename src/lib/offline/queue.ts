@@ -108,13 +108,19 @@ async function saveRun(run: QueuedRun): Promise<void> {
   }
 }
 
-async function changeRun(id: string, patch: Partial<QueuedRun>): Promise<void> {
-  const inMemory = held.get(id);
+/** Notes what became of a run. With no room even for that, an answered run leaves the store, so it is never sent again. */
+async function changeRun(run: QueuedRun, patch: Partial<QueuedRun>): Promise<void> {
+  const inMemory = held.get(run.id);
   if (inMemory) {
-    held.set(id, { ...inMemory, ...patch });
+    held.set(run.id, { ...inMemory, ...patch });
     return;
   }
-  await update<QueuedRun>("runs", id, (r) => (r ? { ...r, ...patch } : r));
+  try {
+    await update<QueuedRun>("runs", run.id, (r) => (r ? { ...r, ...patch } : r));
+  } catch {
+    held.set(run.id, { ...run, ...patch });
+    if (patch.status) await deleteOne("runs", run.id).catch(() => {});
+  }
 }
 
 /** Lays this player's waiting runs over their bests, stars and challenge bars (practice/provisionalRuns.ts). */
@@ -269,13 +275,13 @@ export function flushQueue(deps: FlushDeps = { ensureSession: defaultSession, gr
           result = await deps.grade(run);
         } catch (error) {
           const stop = stopSending(error);
-          await changeRun(run.id, { attempts: run.attempts + 1, ...(stop ? {} : { failures: (run.failures ?? 0) + 1 }) }).catch(() => null);
+          await changeRun(run, { attempts: run.attempts + 1, ...(stop ? {} : { failures: (run.failures ?? 0) + 1 }) });
           if (stop || ++inARow >= FAILURES_IN_A_ROW) return;
           continue;
         }
         inARow = 0;
         if (result.status === "rejected") {
-          await changeRun(run.id, { status: "rejected", reason: result.reason ?? "rejected", resolvedAt: Date.now() });
+          await changeRun(run, { status: "rejected", reason: result.reason ?? "rejected", resolvedAt: Date.now() });
         } else {
           const score = Math.max(0, Number(result.score) || 0);
           // Stars and bests count only now, once the server has graded the run (its own `progress`).
@@ -291,7 +297,7 @@ export function flushQueue(deps: FlushDeps = { ensureSession: defaultSession, gr
           recordPracticeGoals(run.type, score, extra, best.best, undefined, result.classicClock);
           // Practice challenges (wave 2 C1b): the ones the server completed on this synced run, for the list's moment.
           queueChallengeMoments((result as { challenges?: unknown }).challenges);
-          await changeRun(run.id, {
+          await changeRun(run, {
             status: "confirmed",
             score,
             isCorrect: result.isCorrect === true,

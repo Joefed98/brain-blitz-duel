@@ -198,8 +198,8 @@ export const SHARDS: Record<string, string[]> = {
   play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/4", "card-art-fit-check.tsx@2/2", "names-fit-check.ts@4/6"],
   // offline-practice-check (24 Dec 2026): every game with the phone's own offline score, played with the network cut and
   // then compared with the server's stored one, on a production build of its own (~2 min build and ~2-3 min a part).
-  play26: ["offline-practice-check.ts@1/6", "offline-practice-check.ts@2/6", "offline-practice-check.ts@3/6"],
-  play27: ["offline-practice-check.ts@4/6", "offline-practice-check.ts@5/6", "offline-practice-check.ts@6/6"],
+  play26: ["offline-practice-check.ts@1/8", "offline-practice-check.ts@2/8", "offline-practice-check.ts@3/8", "offline-practice-check.ts@4/8"],
+  play27: ["offline-practice-check.ts@5/8", "offline-practice-check.ts@6/8", "offline-practice-check.ts@7/8", "offline-practice-check.ts@8/8"],
   // theme-check and no-wrap-check: their own jobs, worked out from PAGE_CHECK_SPLITS (above). Never list their parts by hand.
   ...pageCheckJobs(),
   // Non-browser checks. puzzle-bank-check's every-entry verification and

@@ -2,13 +2,13 @@
  * The server's own marking code, for the phone (24 Dec 2026; docs/offline-practice.md "The phone's own score"). Node only:
  * imported by vite.config.ts and the checks, never by the app.
  *
- * `virtual:phone-grade` is gradeAnswer.server.ts itself, bundled at build time and not copied by hand, so the phone and
+ * It fills phoneGradeCode.ts with gradeAnswer.server.ts itself, bundled at build time and not copied by hand, so the phone and
  * the server can never mark by different code:
  *  - a file that is not server-only stays the app's own module (a game's simulation is not on the phone twice);
  *  - a server-only file in RULES (marking rules, no answers) is included;
  *  - every other server-only file (word lists, answer banks, board banks, generators, the database) is replaced by
  *    functions that throw, so its contents never reach the phone. A round whose marking needs one stays "Score pending".
- * With the switch off (src/config/offlineScoresConfig.ts), and always on the server, the module is empty.
+ * With the switch off (src/config/offlineScoresConfig.ts), and always on the server, that file stays as written: empty.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -16,10 +16,10 @@ import { fileURLToPath } from "node:url";
 
 import { rolldown } from "rolldown";
 
-export const PHONE_GRADE_ID = "virtual:phone-grade";
-const RESOLVED = `\0${PHONE_GRADE_ID}`;
 const STUB = "\0server-only:";
 const SRC = fileURLToPath(new URL("../../", import.meta.url));
+/** The empty file the marking code takes the place of. */
+const CODE = resolve(SRC, "lib/offline/phoneGradeCode.ts");
 const GRADE = resolve(SRC, "lib/duel/gradeAnswer.server.ts");
 /** How the server holds a queued run's time left to its round (practice.functions.ts gradePracticeRun). */
 const CLOCK = resolve(SRC, "lib/duel/practiceReceipt.ts");
@@ -142,7 +142,6 @@ export async function phoneGradeBundle(): Promise<PhoneGradeBundle> {
 interface PluginLike {
   name: string;
   enforce: "pre";
-  resolveId(id: string): string | null;
   load(this: { environment?: { name?: string }; addWatchFile(file: string): void }, id: string): Promise<string | null> | string | null;
 }
 
@@ -150,10 +149,8 @@ export function phoneGradePlugin(on: boolean): PluginLike {
   return {
     name: "joulz-phone-grade",
     enforce: "pre",
-    resolveId: (id) => (id === PHONE_GRADE_ID ? RESOLVED : null),
     async load(id) {
-      if (id !== RESOLVED) return null;
-      if (!on || this.environment?.name !== "client") return "export const gradeAnswer = null;\nexport const practiceTrustedMs = null;";
+      if (!on || this.environment?.name !== "client" || resolve(id.split("?")[0]!) !== CODE) return null;
       const built = await phoneGradeBundle();
       built.files.forEach((f) => this.addWatchFile(f));
       return built.code;

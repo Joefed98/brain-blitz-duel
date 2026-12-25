@@ -90,7 +90,7 @@ let loading: Promise<Marking | null> | null = null;
 
 /** Fetches the marking code ahead of the finish (from the offline copy), so the result is ready when the round ends. */
 export function loadPhoneGrade(): Promise<Marking | null> {
-  loading ??= import("virtual:phone-grade").then(
+  loading ??= import("./phoneGradeCode").then(
     ({ gradeAnswer, practiceTrustedMs }) => (gradeAnswer && practiceTrustedMs ? { gradeAnswer, practiceTrustedMs } : null),
     () => {
       loading = null;

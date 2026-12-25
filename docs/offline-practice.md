@@ -77,7 +77,7 @@ until the next build.
 `src/config/offlineScoresConfig.ts`: `OFFLINE_SCORES` turns it on for everyone; `OFFLINE_SCORED_TYPES` is the games covered.
 While off, nothing below runs and the marking code is not in the build.
 
-- **Marking.** `virtual:phone-grade` (`phoneGradePlugin.ts`) is the server's own `gradeAnswer`, bundled at build time.
+- **Marking.** `phoneGradePlugin.ts` fills `phoneGradeCode.ts` (empty in the repo) with the server's own `gradeAnswer`, bundled at build time.
   Server-only files in its `RULES` list are included; every other one (word lists, answer banks, board banks, database) is
   replaced by functions that throw. Add a file to `RULES` only if it holds no answer, word list or bank. If one of the
   app's own modules newly imports a server-only file, it joins the bundle by itself.
@@ -104,8 +104,8 @@ real WebGL failure turns 3D off for the visit.
 ## Proof
 
 `offline-phone-grade-check` marks the same rounds as the phone and as the server, for every covered game. `offline-practice-check`
-(shards `play26` and `play27`, in sixths) plays every covered game with the network cut on a build with the switch on
-(`JOULZ_OFFLINE_SCORES=1`), reconnects and compares the server's stored score with the one shown; its first part covers a full
+(shards `play26` and `play27`, in eighths) plays every covered game with the network cut on a build with the switch on
+(`JOULZ_OFFLINE_SCORES=1`), reconnects and compares the server's stored score with the one shown; its last two parts cover a full
 phone, two tabs, a round the server fails on, a wrong phone result and a change of player.
 
 `offline-art-check` runs the real worker against an in-memory cache for everything in the three sections above, and fails if

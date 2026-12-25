@@ -92,7 +92,7 @@ Working out the score takes under 0.1 s on this server for every game but Outpos
 Two bugs found on the way, both fixed with no switch:
 
 - **Hover: Continue could not be tapped** on its performance box, online or offline, because an invisible layer covered it.
-- **After about an hour with no signal, saved bests disappeared** and the end of a round could wait up to 30 s, because the sign-in had run out and the app tried to renew it.
+- **Saved bests were missing when the app was opened after about an hour with no signal.** The sign-in had run out, and the app tried to renew it for about 25 s (measured) and then treated the player as nobody. It now reads the player from the saved sign-in.
 
 ## The short answer
 

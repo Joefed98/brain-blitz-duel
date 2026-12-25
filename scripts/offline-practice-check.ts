@@ -8,11 +8,12 @@
  *   sealed one, and keeps the round. Reconnected, the server marks the round and stores its own score: the same one.
  *   Every request is read: none carries the phone's result.
  *
- *   Part 1 also proves, on a phone of its own:
+ *   The last two parts prove, on a phone each:
  *    - the best and star show offline on the game's page, and are not laid over another player's;
  *    - both hold once the sign-in has run out with no signal to renew it;
  *    - a phone result that is wrong is replaced by the server's, and so are the best and star;
  *    - a phone with no room keeps the round until it is sent;
+ *    - a phone with no room to note that a round was answered does not send it again;
  *    - a round the server fails on is left, and the ones after it still go; it goes too once the server is well;
  *    - two tabs sending at once store each round once.
  *
@@ -36,8 +37,13 @@ const argv = process.argv.slice(2);
 const arg = (name: string) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const SHOTS = arg("shots");
 const only = arg("games")?.split(",") as PuzzleType[] | undefined;
-const games = partOf([...OFFLINE_SCORED_TYPES], argv).filter((t) => !only || only.includes(t));
-const firstPart = !arg("part") || arg("part")!.startsWith("1/");
+/** The last two parts are the scenarios; the ones before them share the games. */
+const [part, parts] = (arg("part") ?? "0/0").split("/").map(Number) as [number, number];
+if (parts > 0 && parts < 3) throw new Error("at least three parts: the games, then two of scenarios");
+const all = parts === 0 && (!only || argv.includes("--wrong"));
+const wrongResults = all || (parts > 0 && part === parts - 1);
+const wrongSends = all || (parts > 0 && part === parts);
+const games = (parts === 0 ? [...OFFLINE_SCORED_TYPES] : part > parts - 2 ? [] : partOf([...OFFLINE_SCORED_TYPES], [`--part=${part}/${parts - 2}`])).filter((t) => !only || only.includes(t));
 const TABS = 3;
 
 const began = Date.now();
@@ -111,7 +117,10 @@ async function play(ph: Phone, game: PuzzleType, seed: number): Promise<Shown> {
   const { page } = ph;
   await page.goto(`${ph.origin}/practice?game=${game}&quick=1`, { waitUntil: "commit" });
   const started = await page.locator("[data-game-stage], [data-arcade-play]").first().waitFor({ timeout: 30_000 }).then(() => true, () => false);
-  if (!started) return { started, end: null, score: null };
+  if (!started) {
+    console.log(`  ${game} did not start: ${page.url()} "${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 240)}"`);
+    return { started, end: null, score: null };
+  }
   await page.waitForTimeout(500);
   await setWarp(page, 7);
   const over = async () => {
@@ -229,20 +238,22 @@ async function pageBest(ph: Phone, game: PuzzleType): Promise<string | null> {
   return page.locator("[data-game-page] [data-game-best]").first().getAttribute("data-game-best").catch(() => null);
 }
 
-async function whenThingsGoWrong(site: Site, browser: Browser): Promise<void> {
-  const user = userId(50);
-  const ph = await phone(browser, site, user);
-  const { page, ctx } = ph;
-  const list: PuzzleType[] = ["skyline", "commonground", "cups", "snap", "fivehands"];
-  await ctx.addInitScript(() => {
-    // The phone's storage is full for rounds while the flag is up.
+/** The phone's storage is full for rounds while the "check-full" flag is up. */
+const canFillUp = (ctx: BrowserContext) =>
+  ctx.addInitScript(() => {
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: [unknown, IDBValidKey?]) {
       if (this.name === "runs" && localStorage.getItem("check-full") === "1") throw new DOMException("full", "QuotaExceededError");
       return put.apply(this, a);
     };
   });
-  ok(await fill(ph, list), "the second phone is ready");
+
+async function resultsGoWrong(site: Site, browser: Browser): Promise<void> {
+  const user = userId(50);
+  const ph = await phone(browser, site, user);
+  const { page, ctx } = ph;
+  await canFillUp(ctx);
+  ok(await fill(ph, ["skyline", "cups", "fivehands"]), "the phone is ready");
   await ph.offline(true);
 
   // Bests and stars, offline.
@@ -279,6 +290,18 @@ async function whenThingsGoWrong(site: Site, browser: Browser): Promise<void> {
   const real = plays(site, user).find((p) => p.g === "skyline")!.s;
   ok(real === first.phone?.score, "the server's score is its own replay's, whatever the phone's record said");
   ok((await pageBest(ph, "skyline")) === String(real), `the best is the server's again (${real})`);
+  const each = plays(site, user).map((p) => p.g).sort().join(",");
+  ok(each === "cups,fivehands,skyline", `each round is stored once (${each})`);
+  ok(ph.errors.length === 0, `no page error (${ph.errors[0] ?? ""})`);
+  await ctx.close();
+}
+
+async function sendsGoWrong(site: Site, browser: Browser): Promise<void> {
+  const user = userId(60);
+  const ph = await phone(browser, site, user);
+  const { page, ctx } = ph;
+  await canFillUp(ctx);
+  ok(await fill(ph, ["commonground", "snap", "fivehands"]), "the phone is ready");
 
   // A round the server fails on, with another behind it.
   await ph.offline(true);
@@ -293,6 +316,19 @@ async function whenThingsGoWrong(site: Site, browser: Browser): Promise<void> {
   ok((await runsOf(page)).find((r) => r.type === "commonground")?.status === "queued", "the failed round is still queued");
   await ctx.unroute("**/_serverFn/**", sick);
 
+  // No room even to note that a round was answered: it still isn't sent twice.
+  await ph.offline(true);
+  await play(ph, "fivehands", 11);
+  await page.evaluate(() => localStorage.setItem("check-full", "1"));
+  const hands = () => plays(site, user).filter((p) => p.g === "fivehands").length;
+  await ph.offline(false);
+  ok(await until(async () => hands() === 1, 40_000), "a round is sent with no room to note it");
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await page.waitForTimeout(6000);
+  ok(hands() === 1 && !(await runsOf(page)).some((r) => r.type === "fivehands" && r.status === "queued"), `and is not sent again (${hands()} stored)`);
+  await page.evaluate(() => localStorage.removeItem("check-full"));
+
   // Two tabs, both told the signal is back.
   const other = await ctx.newPage();
   await other.goto(`${ph.origin}/practice`);
@@ -303,7 +339,7 @@ async function whenThingsGoWrong(site: Site, browser: Browser): Promise<void> {
   ok(await allSent(page), "both tabs settle with nothing left to send");
   await page.waitForTimeout(1500);
   const count = (g: string) => plays(site, user).filter((p) => p.g === g).length;
-  ok(count("snap") === 2 && count("commonground") === 1 && count("cups") === 1 && count("skyline") === 1, `each round is stored once (${JSON.stringify(plays(site, user).map((p) => p.g))})`);
+  ok(count("snap") === 2 && count("commonground") === 1 && count("fivehands") === 1, `each round is stored once (${JSON.stringify(plays(site, user).map((p) => p.g))})`);
   ok(ph.errors.length === 0, `no page error (${ph.errors[0] ?? ""})`);
   await ctx.close();
 }
@@ -315,7 +351,7 @@ let browser: Browser | null = null;
 try {
   site = await startSite(built.out);
   browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
-  await Promise.all([games.length ? everyGame(site, browser) : null, firstPart && (!only || argv.includes("--wrong")) ? whenThingsGoWrong(site, browser) : null]);
+  await Promise.all([games.length ? everyGame(site, browser) : null, wrongResults ? resultsGoWrong(site, browser) : null, wrongSends ? sendsGoWrong(site, browser) : null]);
 } catch (error) {
   ok(false, `the check ran to the end: ${error instanceof Error ? error.message : String(error)}`);
 } finally {
