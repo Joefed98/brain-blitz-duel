@@ -52,10 +52,14 @@ export const SHARED_HARNESS: readonly string[] = [
   "intro-category-line-check.ts",
   "winner-name-fit-check.ts",
   "nav-check.ts",
+  "play-tab-shift-check.ts",
 ];
 
-/** Of those, the ones that take well over 1 GB: a shard with one of them never runs beside another shard on a small machine. */
-export const HUNGRY_HARNESS: readonly string[] = ["demo-intro-check.ts"];
+/**
+ * Of those, the ones that take well over 1 GB (many live demos on one page, or a dev server of the real app too): a shard
+ * with one of them never runs beside another shard.
+ */
+export const HUNGRY_HARNESS: readonly string[] = ["demo-intro-check.ts", "nav-check.ts", "play-tab-shift-check.ts"];
 
 const CACHE = "node_modules/.joulz-harness";
 type Chunk = { file: string; css?: string[] };
