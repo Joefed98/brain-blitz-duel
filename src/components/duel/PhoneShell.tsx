@@ -394,9 +394,9 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
 }
 
 /** The framed game screen's numbers as custom properties (polish-layout/desktop-layout.css "The framed game screen"). */
-function deskVars(at: DeskGeometry): Record<string, string> {
+function deskVars(at: DeskGeometry, worldMax: number | undefined): Record<string, string> {
   const px = (n: number) => `${Math.round(n * 100) / 100}px`;
-  return { "--df-x": px(at.board.x), "--df-y": px(at.board.y), "--df-w": px(at.board.w), "--df-h": px(at.board.h) };
+  return { "--df-x": px(at.board.x), "--df-y": px(at.board.y), "--df-w": px(at.board.w), "--df-h": px(at.board.h), ...(worldMax ? { "--df-scale": String(at.board.w / worldMax) } : null) };
 }
 
 /** useLayoutEffect in the browser (before the first paint), a no-op on the server. */
@@ -668,7 +668,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   // The framed game screen (24 Dec 2026; lib/deskFrame/): a computer's live round of a game that is turned on.
   const framed = useDeskFrame(gameType, desktop && arena && !panelsHidden && !turnedPlay);
   usePreloadDeskFrame(gameType, desktop && gameScreen && !play && !reveal);
-  const deskMounts = useDeskMounts(Boolean(framed));
+  const deskMounts = useDeskMounts(Boolean(framed), framed?.at.sides === "one");
   const cabinetWanted = !framed && cabinetLeftOn() && desktop && arena && !panel && arcadePlay && modeInfo?.mode !== "rotate" && !turnedPlay;
   // Only where it draws the world no smaller than the single panel does (cabinetFits; read before paint, and on resize).
   const [cabinetRoom, setCabinetRoom] = useState(false);
@@ -771,7 +771,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
           ? {
               ...NO_SELECT_STYLE,
               ...(desktop && modeInfo?.maxWorldWidth ? { ["--dk-world-max" as string]: `${modeInfo.maxWorldWidth}px` } : null),
-              ...(framed ? deskVars(framed.at) : null),
+              ...(framed ? deskVars(framed.at, modeInfo?.maxWorldWidth) : null),
               ...(reveal ? revealPaletteStyle(gameType) : null),
               ...(arenaLeft
                 ? {

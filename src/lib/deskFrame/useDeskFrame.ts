@@ -24,8 +24,8 @@ const noSize = () => "0x0";
 
 /**
  * The framed game screen for this round, or null where the round keeps the plain arena: a phone or tablet, a screen that isn't
- * the live round, a game not turned on yet (frames.ts), a turned board, hidden panels, or a window too narrow for the side
- * boards (geometry.ts). A page off a computer subscribes to nothing here.
+ * the live round, a game not turned on yet (frames.ts), a turned board, hidden panels, or a window too short for a side
+ * board that can be read (geometry.ts). A page off a computer subscribes to nothing here.
  */
 export function useDeskFrame(type: PuzzleType | undefined, on: boolean): DeskFrameNow | null {
   const spec = on && checkOverride<boolean>("__DUELZ_DESK_FRAME__") !== false ? deskFrameOf(type) : null;
@@ -33,7 +33,7 @@ export function useDeskFrame(type: PuzzleType | undefined, on: boolean): DeskFra
   return useMemo(() => {
     if (!spec) return null;
     const [w, h] = size.split("x").map(Number) as [number, number];
-    const at = deskGeometry(w, h, spec.ratio, spec.widest);
+    const at = deskGeometry(w, h, spec.ratio);
     return at ? { spec, at } : null;
   }, [spec, size]);
 }
@@ -42,7 +42,7 @@ export function useDeskFrame(type: PuzzleType | undefined, on: boolean): DeskFra
 export function usePreloadDeskFrame(type: PuzzleType | undefined, on: boolean): void {
   useEffect(() => {
     const spec = on ? deskFrameOf(type) : null;
-    if (!spec || !deskGeometry(window.innerWidth, window.innerHeight, spec.ratio, spec.widest)) return;
+    if (!spec || !deskGeometry(window.innerWidth, window.innerHeight, spec.ratio)) return;
     void preloadDeskParts();
     const images = deskArtUrls(spec).map((src) => {
       const image = new Image();

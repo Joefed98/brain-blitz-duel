@@ -363,7 +363,7 @@ function judgeFrame(m: Probe, type: PuzzleType, at: DeskGeometry, problems: stri
 function judgeGame(m: Probe, type: PuzzleType, problems: string[]) {
   // The framed game screen (24 Dec 2026): a game that is turned on takes it in every window its side boards fit.
   const spec = deskFrameOf(type);
-  const at = spec ? deskGeometry(m.innerW, m.innerH, spec.ratio, spec.widest) : null;
+  const at = spec ? deskGeometry(m.innerW, m.innerH, spec.ratio) : null;
   if (Boolean(at) !== Boolean(m.framed)) problems.push(m.framed ? "framed, where it should not be" : "not on the framed game screen");
   if (at && m.framed) judgeFrame(m, type, at, problems);
   else judgeShell(m, false, problems);

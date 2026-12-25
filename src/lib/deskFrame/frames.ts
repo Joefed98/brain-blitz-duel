@@ -1,6 +1,6 @@
 import { puzzleDef } from "@/lib/duel/catalogue";
-import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
-import type { PuzzleType } from "@/lib/duel/types";
+import { arcadeGroupOf, type ArcadeGroup } from "@/lib/duel/arcadeGroups";
+import type { PuzzleCategory, PuzzleType } from "@/lib/duel/types";
 
 import type { DeskStat } from "./text";
 
@@ -10,8 +10,8 @@ import type { DeskStat } from "./text";
  * Display only. Art: public/desk-frame/ (kit/<kit>-{jamb,side,rail-t,rail-b}.webp, worlds/<world>.webp).
  */
 
-/** The three frames every game without a kit of its own takes, by its category. */
-export type DeskFamily = "study" | "cabinet" | "club";
+/** The eleven families, one for each category (an arcade game's is its group): three builds, each with its own face, corner and ornament. */
+export type DeskFamily = Exclude<PuzzleCategory, "arcade"> | ArcadeGroup;
 
 export interface DeskFrameSpec {
   /** The frame's pictures. */
@@ -20,8 +20,6 @@ export interface DeskFrameSpec {
   world: string;
   /** The board's shape, width / height: an arcade world's own, a puzzle's column. */
   ratio: number;
-  /** A puzzle that lays itself out in its column: how wide the board may be where the window has the room (geometry.ts). */
-  widest?: number | undefined;
   /** The world picture is fitted to the window's height (a scene that must not be cropped top and bottom). */
   worldFit?: "height";
   /** The key lines as the signed picture words them; left out, the game's own (desktopKeys.ts). */
@@ -33,6 +31,9 @@ export interface DeskFrameSpec {
 /** The numbers in a progress line, in order. */
 const numbers = (line: string) => (line.match(/\d+/g) ?? []).map(Number);
 
+/** Every puzzle's board: the largest stage a puzzle is given. */
+const PUZZLE = 760 / 1040;
+
 const ARROWS = ["←", "↑", "↓", "→"] as const;
 
 /** Games with a kit and a world of their own. */
@@ -40,6 +41,7 @@ const OWN_FRAMES: Partial<Record<PuzzleType, DeskFrameSpec>> = {
   wordsmith: {
     kit: "nucleus",
     world: "nucleus",
+    // As signed: the wheel fills a narrower board (the largest puzzle stage would set it over its own counter).
     ratio: 390 / 620,
     keys: [[["A–Z"], "Pick a letter"], [["⌫"], "Take one back"], [["Enter"], "Send the word"], [["Esc"], "Clear"]],
     figures: (line) => {
@@ -51,7 +53,7 @@ const OWN_FRAMES: Partial<Record<PuzzleType, DeskFrameSpec>> = {
   tubes: {
     kit: "tubes",
     world: "tubes",
-    ratio: 760 / 1040,
+    ratio: PUZZLE,
     keys: [[["1", "to", "0"], "Pick a flask"], [["Z"], "Undo"], [["R"], "Reset"]],
     // "9 / 26 pours · Par 20": the pours and par large, the limit in the pours' label.
     figures: (line) => {
@@ -84,16 +86,16 @@ const OWN_FRAMES: Partial<Record<PuzzleType, DeskFrameSpec>> = {
   },
 };
 
-/** A puzzle's column is up to this wide, the shape it has beside the plain side panel (765 × 900), where the window has the room. */
-const PUZZLE_WIDEST = 0.85;
+/** Key lines the side board words its own way, for games in their family's frame. */
+const KEYS: Partial<Record<PuzzleType, DeskFrameSpec["keys"]>> = {
+  sprint: [[["←", "→"], "Left, right"], [["Space"], "Jump"], [["↓"], "Dip"]],
+};
 
 /**
- * Every other game on this screen, with its family's frame and room, by the shape its board is drawn at (width / height): an arcade
- * world's own, as measured on the plain arena (less the band its HUD is cut by, plus the row of buttons under it), or the column a
- * puzzle lays itself out in. A game that is not here keeps the plain arena: Apex, whose world is held to
- * 340 × 634 on a computer to keep its 60 frames a second (desktopModes.ts), so it can't fill a frame.
+ * Every other game, by the shape its board is drawn at (width / height): an arcade world's own, as measured on the plain arena (less
+ * the band its HUD is cut by, plus the row of buttons under it), or a puzzle's stage.
  */
-const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string, widest?: number])[] = [
+const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [390 / 792, "freecell tripeaks fivehands rummy alleyroll swerve bullseye bintoss"],
   [390 / 790, "blockfall"],
   [390 / 780, "storm"],
@@ -122,34 +124,37 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string, widest?: 
   // With the row of buttons under the world, or a board that fills its column.
   [0.5, "inkbridge"],
   [0.51, "freekick"],
-  [0.723, "tendrop"],
-  [0.73, "whack"],
-  [0.75, "minesweeper"],
-  [0.73, "tilegrid wordslide wordhunt wordsearch letterwheel strikeout swapword wordthief balance target numpyramid checkout numline sprint numhunt chain truecolours spotdiff maze pairmatch commonground unblock blockparty pipes flow iceslide push laser gravity rings sudoku tower safe bomb nonogram flood tents shikaku fences queens fillomino bridges kakuro cups snap trio roundtrip codebreaker blueprint untangle lightup trail balltrack", PUZZLE_WIDEST],
+  // Apex's world is held to 340 × 634 on a computer (desktopModes.ts) and scaled up to the board's box, evenly.
+  [340 / 634, "racing"],
+  [PUZZLE, "tendrop whack minesweeper tilegrid wordslide wordhunt wordsearch letterwheel strikeout swapword wordthief balance target numpyramid checkout numline sprint numhunt chain truecolours spotdiff maze pairmatch commonground unblock blockparty pipes flow iceslide push laser gravity rings sudoku tower safe bomb nonogram flood tents shikaku fences queens fillomino bridges kakuro cups snap trio roundtrip codebreaker blueprint untangle lightup trail balltrack"],
 ];
 
-/** A game's family by its category (an arcade game by its group). */
+/** A game's family: its category, or an arcade game's group. */
 export function deskFamilyOf(type: PuzzleType): DeskFamily {
   const { category } = puzzleDef(type);
-  if (category === "speed" || category === "attention") return "cabinet";
-  if (category !== "arcade") return "study";
-  const group = arcadeGroupOf(type);
-  return group === "sports" || group === "cards" || group === "strategy" ? "club" : "cabinet";
+  return category === "arcade" ? (arcadeGroupOf(type) ?? "retro") : category;
 }
 
-const FAMILY_SHAPE = new Map(FAMILY_FRAMES.flatMap(([ratio, games, widest]) => games.split(" ").map((type) => [type, { ratio, widest }] as const)));
+/** Games whose family frame wears their own colours, and whose world is their own or their family's in those colours. */
+const DRESSED: ReadonlySet<string> = new Set(
+  "tilegrid balance kakuro bridges iceslide rings sprint clayshoot landing spotdiff breaker swing reactor curling mahjong tripeaks outpost bubble".split(" "),
+);
+
+const FAMILY_SHAPE = new Map(FAMILY_FRAMES.flatMap(([ratio, games]) => games.split(" ").map((type) => [type, ratio] as const)));
 const familySpecs = new Map<string, DeskFrameSpec>();
 
 export function deskFrameOf(type: PuzzleType | undefined): DeskFrameSpec | null {
   if (!type) return null;
   const own = OWN_FRAMES[type];
   if (own) return own;
-  const shape = FAMILY_SHAPE.get(type);
-  if (!shape) return null;
+  const ratio = FAMILY_SHAPE.get(type);
+  if (!ratio) return null;
   let spec = familySpecs.get(type);
   if (!spec) {
     const family = deskFamilyOf(type);
-    familySpecs.set(type, (spec = { kit: family, world: family, ...shape }));
+    // A game with no art yet: its family's frame in the app's slate, its family's world in slate.
+    const art = DRESSED.has(type) ? { kit: type, world: type } : { kit: `family-${family}`, world: `plain-${family}` };
+    familySpecs.set(type, (spec = { ...art, ratio, ...(KEYS[type] ? { keys: KEYS[type] } : null) }));
   }
   return spec;
 }

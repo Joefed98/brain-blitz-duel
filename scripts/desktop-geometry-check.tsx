@@ -290,7 +290,7 @@ function judgePlay(m: ReturnType<typeof playProbe>, arcade: boolean, problems: s
   // The framed game screen (24 Dec 2026, signed; lib/deskFrame/geometry.ts): a game that is turned on is on it in every window its
   // side boards fit. Its column is the signed box in the middle of the window; everything after the column is judged as before.
   const spec = deskFrameOf(type);
-  const at = spec ? deskGeometry(m.innerW, m.innerH, spec.ratio, spec.widest) : null;
+  const at = spec ? deskGeometry(m.innerW, m.innerH, spec.ratio) : null;
   if (Boolean(at) !== Boolean(m.framed)) problems.push(m.framed ? "framed, where it should not be" : "not on the framed game screen");
   const f = at ? m.framed : null;
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the game frame restyle): the column sits between

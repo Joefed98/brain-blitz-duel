@@ -115,6 +115,8 @@ export interface ArenaMountValue {
 
 /** The framed game screen's places (components/deskFrame/DeskFrame.tsx draws them). */
 export interface DeskMounts {
+  /** One side board (a squarer window): the figures above, the standings below, no keys. */
+  one: boolean;
   /** The left board's face: the game's name, figures and keys (GameLayout). */
   left: HTMLElement | null;
   setLeft: (el: HTMLElement | null) => void;

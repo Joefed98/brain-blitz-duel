@@ -546,6 +546,14 @@
     padding: 8px 8px 16px;
     background: none;
   }
+  /* A world held to a smaller size (Apex, for its frame rate) is drawn at that size and the finished picture scaled up, evenly,
+     to the board's box. */
+  [data-layout="desktop"][data-desk-frame][data-desktop-cap] [data-arena-slot] {
+    flex: none;
+    height: calc(var(--df-h) / var(--df-scale));
+    transform: scale(var(--df-scale));
+    transform-origin: 50% 0;
+  }
   /* The goal is on the side board (as in the arena), so its hidden line gives its height back to the board. */
   [data-layout="desktop"][data-desk-frame] .game-goal-line {
     display: none;

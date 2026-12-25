@@ -25,50 +25,78 @@ export const DESK_KIT = {
 /** The grooves between the board and the upright (the signed gap): where each starts from the board's edge, and its width, in u. */
 export const DESK_GROOVE = { timer: 17.5, race: 7.5, w: 10 } as const;
 
+/** The narrowest a side board's clear face may be, px: with two of them, and with the one. */
+const FACE_MIN = { two: 260, one: 250 } as const;
+
 export interface DeskGeometry {
+  /** Two side boards, or in a squarer window the one on the right (figures above, standings below). */
+  sides: "two" | "one";
   /** px per u. */
   u: number;
-  /** px per u on the side boards, which grow by up to 1.2 in a short window. */
+  /** px per u on the side boards, which grow against the frame in a short window. */
   ub: number;
   /** The smallest text on the side boards, px. */
   floor: number;
+  /** The frame's own height and top: the window's, or in a window too square for one side board, less, with the world above and below. */
+  frame: { y: number; h: number };
   board: { x: number; y: number; w: number; h: number };
-  /** Each side board's picture: its offset from the window's edge (mirrored on the right), top and size. */
+  /** From the board's right edge to the window's, px. */
+  right: number;
+  /** A side board's picture: its offset from the window's edge (the right one's; two are mirrored), top and size. */
   side: { x: number; y: number; w: number; h: number };
-  /** Each side board's clear face, from the same edges. */
+  /** A side board's clear face, from the same edges. */
   face: { x: number; y: number; w: number; h: number };
+  /** With one side board, the world's width and left edge: centred on the board, just large enough to cover the far side. */
+  world: { x: number; w: number } | null;
+}
+
+/** The layout for a window of this width with the frame `h` tall, or null where its side boards don't keep a readable width. */
+function layoutAt(winW: number, winH: number, h: number, ratio: number, sides: "two" | "one"): DeskGeometry | null {
+  const u = h / 1080;
+  const { face, lip, side, upright } = DESK_KIT;
+  const beside = upright + 8;
+  const framed = face.w + 2 * lip;
+  const bh = Math.round(DESK_BOARD * h);
+  // An even width in a window of even width, so the board's edges (and a canvas in it) sit on whole pixels.
+  const bw = Math.round((ratio * bh - (winW % 2)) / 2) * 2 + (winW % 2);
+  const one = sides === "one";
+  const x = one ? Math.round((winW - bw - (beside + 14 + face.w * 1.2 + upright) * u) / 2) : (winW - bw) / 2;
+  const right = winW - x - bw;
+  const free = right / u - beside;
+  const k = Math.max(1, Math.min(h < 700 ? 1.38 : 1.2, 275 / (face.w * u), (free - 14) / framed));
+  if (free - 14 < framed * k - 0.01 || face.w * k * u < FACE_MIN[sides] || x < beside * u) return null;
+  const top = (winH - h) / 2;
+  const drop = Math.min(-540 * (k - 1) + Math.min(60, 300 * (k - 1)), 1072 - 933 * k);
+  const gap = Math.max(14, Math.min(46, (free - framed * k) * 0.36));
+  const faceEdge = right - (beside + gap + lip * k) * u;
+  const ub = u * k;
+  const worldW = Math.max(winH * 1.7778, 2 * (winW - x - bw / 2), 2 * (x + bw / 2));
+  return {
+    sides,
+    u,
+    ub,
+    floor: h <= 900 ? 20 : 18,
+    frame: { y: top, h },
+    board: { x, y: Math.round(top + (h - bh) / 2), w: bw, h: bh },
+    right,
+    side: { x: faceEdge - (face.x + face.w) * ub, y: top + drop * u, w: side * ub, h: 1080 * ub },
+    face: { x: faceEdge - face.w * ub, y: top + drop * u + face.y * ub, w: face.w * ub, h: face.h * ub },
+    world: one ? { x: x + bw / 2 - worldW / 2, w: worldW } : null,
+  };
 }
 
 /**
- * The screen for a window and a board shape (width / height), or null where the side boards don't fit beside the board. A board
- * with a `widest` (a puzzle's column, which lays itself out) is as wide as that where the window has the room, never narrower
- * than `ratio`.
+ * The screen for a window and a board shape (width / height). Two side boards where each keeps a clear face of 260 px; otherwise
+ * one, on the right; in a window too square even for that the whole arrangement is scaled down until it fits. Null where nothing
+ * readable fits (a computer window under about 595 px tall, which keeps the plain arena).
  */
-export function deskGeometry(winW: number, winH: number, ratio: number, widest = ratio): DeskGeometry | null {
+export function deskGeometry(winW: number, winH: number, ratio: number): DeskGeometry | null {
   if (!(winW > 0 && winH > 0 && ratio > 0)) return null;
-  const u = winH / 1080;
-  const h = Math.round(DESK_BOARD * winH);
-  const { face, lip, side, upright } = DESK_KIT;
-  const framed = face.w + 2 * lip;
-  const room = winW - 2 * u * (framed + 14 + upright + 8);
-  // An even width in a window of even width, so the board's edges (and a canvas in it) sit on whole pixels.
-  const even = (n: number, to: (n: number) => number) => to((n - (winW % 2)) / 2) * 2 + (winW % 2);
-  const w = Math.max(even(ratio * h, Math.round), even(Math.min(widest * h, room), Math.floor));
-  const x = (winW - w) / 2;
-  const y = Math.round((winH - h) / 2);
-  const free = x / u - upright - 8;
-  if (free < framed + 14) return null;
-  const k = Math.max(1, Math.min(1.2, 275 / (face.w * u), (free - 14) / framed));
-  const drop = -540 * (k - 1) + Math.min(60, 300 * (k - 1));
-  const gap = Math.max(14, Math.min(46, (free - framed * k) * 0.36));
-  const faceRight = x - (upright + 8 + gap + lip * k) * u;
-  const ub = u * k;
-  return {
-    u,
-    ub,
-    floor: winH <= 900 ? 20 : 18,
-    board: { x, y, w, h },
-    side: { x: faceRight - (face.x + face.w) * ub, y: drop * u, w: side * ub, h: 1080 * ub },
-    face: { x: faceRight - face.w * ub, y: drop * u + face.y * ub, w: face.w * ub, h: face.h * ub },
-  };
+  const two = layoutAt(winW, winH, winH, ratio, "two");
+  if (two) return two;
+  for (let h = winH; h >= 500; h -= 4) {
+    const one = layoutAt(winW, winH, h, ratio, "one");
+    if (one) return one;
+  }
+  return null;
 }

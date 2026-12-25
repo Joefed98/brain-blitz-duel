@@ -36,23 +36,43 @@ function progressPart(text: string): DeskStat | null {
   return named ? { label: named[1]!, value: spaced(named[2]!) } : null;
 }
 
-/** The game's key list (desktopKeys.ts) as key caps and a line: "← →" is two caps, "Click / Space" is Click or Space. */
+/**
+ * The game's key list (desktopKeys.ts) as key caps and a line. "← →" is two caps, "I / O" two keys; where a line gives another way to
+ * do the same thing ("Click / Space", "S / ↓") the first is drawn, the rest are in the game menu. A held key says so in its words;
+ * "plus" joins two keys pressed together.
+ */
 export function keyLines(keys: readonly (readonly [string, string])[] | undefined): (readonly [string[], string])[] {
   return (keys ?? []).map(([key, action]) => {
-    const caps = key.split(" / ").flatMap((part, i) => {
-      const bits = part.split(" ");
-      const each = bits.length > 1 && bits.every((b) => b.length <= 2) ? bits : [part];
-      return i ? ["or", ...each] : each;
-    });
-    return [caps, action.charAt(0).toUpperCase() + action.slice(1)] as const;
+    const pair = /^(\S) \/ (\S)$/.exec(key);
+    const caps = (pair && !/[←→↑↓]/.test(key) ? `${pair[1]} ${pair[2]}` : key)
+      .replace(/ ?\([^)]*\)/, "")
+      .replace(/^Hold (?=\S)/, "")
+      .split(/ or | \/ |, /)[0]!
+      .replace(/^Arrows$/, "← ↑ ↓ →")
+      .replace(" + ", " plus ")
+      .trim();
+    const words = action.charAt(0).toUpperCase() + action.slice(1);
+    return [/^[A-Z][a-z]+(?: (?!plus)[a-z]+)*$/.test(caps) ? [caps] : caps.split(" "), /\bhold\b/i.test(key) && caps !== "Hold" ? `Hold: ${action}` : words] as const;
   });
 }
 
+/** The player to beat: the one just ahead of you in the room, or just behind when you lead. Someone who has left is passed over. */
+export function rivalOf(rows: readonly RoomPanelRow[], mySlot: number): RoomPanelRow | undefined {
+  const mine = rows.findIndex((r) => r.slot === mySlot);
+  const ahead = rows.slice(0, Math.max(0, mine)).reverse();
+  const here = (r: RoomPanelRow) => !r.left;
+  return ahead.find(here) ?? rows.slice(mine + 1).find(here) ?? ahead[0] ?? rows[mine + 1];
+}
+
+const ordinal = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+
 /** The right board's first two lines: how far you are from the player to beat, after the last round everyone has seen. */
 export function gapLine(rows: readonly RoomPanelRow[], mySlot: number, round: number): { title: string; name?: string; sub: string } {
-  const sub = round > 1 ? `After round ${round - 1}` : "Before round 1";
+  const after = round > 1 ? `After round ${round - 1}` : "Before round 1";
   const me = rows.find((r) => r.slot === mySlot);
-  const other = rows.find((r) => r.slot !== mySlot && !r.left) ?? rows.find((r) => r.slot !== mySlot);
+  // Where the board can't show everyone, it says where you are among them.
+  const sub = round > 1 && me && rows.length > DESK_ROWS ? `${ordinal(me.position)} of ${rows.length}, after round ${round - 1}` : after;
+  const other = rivalOf(rows, mySlot);
   if (!me || !other || round <= 1) return { title: "Standings", sub };
   const gap = other.total - me.total;
   const name = other.name || "Player";
@@ -61,17 +81,22 @@ export function gapLine(rows: readonly RoomPanelRow[], mySlot: number, round: nu
   return `${lead} ${name}`.length > 17 ? { title: lead, name, sub } : { title: `${lead} ${name}`, sub };
 }
 
-/** How many rows the right board holds at a size that can be read. */
-export const DESK_ROWS = 9;
+/** The most players the right board shows in full; a bigger room shows the first three and the three round you. */
+export const DESK_ROWS = 7;
 
-/** The rows drawn: all of them, or in a bigger room the top three and the ones round you. Places are always the true ones. */
-export function standingsShown(rows: readonly RoomPanelRow[], mySlot: number): { shown: readonly RoomPanelRow[]; more: number } {
-  if (rows.length <= DESK_ROWS) return { shown: rows, more: 0 };
+/**
+ * The standings drawn, and where a space goes in them (the row it stands above, or -1). Up to seven players: everyone. Eight or more:
+ * the first three, a space, then you with the player each side of you. With one side board (`few`): the first few, and always you.
+ */
+export function standingsShown(rows: readonly RoomPanelRow[], mySlot: number, few?: number): { shown: readonly RoomPanelRow[]; space: number } {
   const mine = Math.max(0, rows.findIndex((r) => r.slot === mySlot));
-  const near = DESK_ROWS - 1 - 3;
-  const from = Math.min(Math.max(3, mine - Math.floor(near / 2)), rows.length - near);
-  const shown = [...rows.slice(0, 3), ...rows.slice(from, from + near)];
-  return { shown, more: rows.length - shown.length };
+  if (few !== undefined) {
+    if (mine < few) return { shown: rows.slice(0, few), space: -1 };
+    return { shown: [...rows.slice(0, few - 1), rows[mine]!], space: mine > few - 1 && few > 1 ? few - 1 : -1 };
+  }
+  if (rows.length <= DESK_ROWS) return { shown: rows, space: -1 };
+  const from = Math.min(Math.max(3, mine - 1), rows.length - 3);
+  return { shown: [...rows.slice(0, 3), ...rows.slice(from, from + 3)], space: from > 3 ? 3 : -1 };
 }
 
 const WORDS = ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen"];

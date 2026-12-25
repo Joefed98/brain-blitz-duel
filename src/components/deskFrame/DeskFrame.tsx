@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { FitText } from "@/components/app/FitText";
@@ -16,7 +16,7 @@ import { Button, Icon } from "@/design/components";
 import { LevelMark } from "@/design/components/LevelMark";
 import { deskFrameOf, deskKitUrl, deskWorldUrl, type DeskFrameSpec, type DeskKitPart } from "@/lib/deskFrame/frames";
 import { DESK_GROOVE, DESK_KIT, type DeskGeometry } from "@/lib/deskFrame/geometry";
-import { gapLine, hudStats, keyLines, progressStats, standingsShown, statOf, stillPlayingLine, type DeskStat } from "@/lib/deskFrame/text";
+import { gapLine, hudStats, keyLines, progressStats, rivalOf, standingsShown, statOf, stillPlayingLine, type DeskStat } from "@/lib/deskFrame/text";
 import { screenKeys } from "@/lib/desktopKeys";
 import { arcadeGroupInfo, arcadeGroupOf } from "@/lib/duel/arcadeGroups";
 import { puzzleDef, puzzleGoal } from "@/lib/duel/catalogue";
@@ -42,51 +42,80 @@ import "./desk-frame.css";
  * has finished) in the right one.
  */
 
+/** useLayoutEffect in the browser (sizes settle before the first paint), a no-op on the server. */
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 
-/** The still pictures: the world, the two side boards, the board's shade, the rails and the uprights. Nothing here is animated or filtered. */
+/**
+ * The still pictures: the world, the side boards, the board's shade, the rails and the uprights. Nothing here is animated or filtered.
+ * Until they arrive the window is the app's slate and each side board its plain backing: nothing moves when they do.
+ */
 export function DeskFrameArt({ spec, at }: { spec: DeskFrameSpec; at: DeskGeometry }) {
   const art = (part: DeskKitPart) => `url(${deskKitUrl(spec.kit, part)})`;
-  const { board, side, u } = at;
+  const { board, right, side, face, frame, u } = at;
   const upright = DESK_KIT.upright * u;
-  const jamb = { width: px(DESK_KIT.jamb * u), backgroundImage: art("jamb") };
+  const jamb = { top: px(frame.y), height: px(frame.h), width: px(DESK_KIT.jamb * u), backgroundImage: art("jamb") };
   const sideBoard = { top: px(side.y), width: px(side.w), height: px(side.h), backgroundImage: art("side") };
-  const rail = { left: px(board.x), width: px(board.w), height: px(board.y) };
+  const backing = { top: px(face.y), width: px(face.w), height: px(face.h) };
+  const rail = { left: px(board.x), width: px(board.w), height: px(board.y - frame.y) };
+  // One side board: the world is centred on the board. (Crazy Golf's picture is wider for its height, so it is drawn wider to cover.)
+  const cover = at.world && spec.worldFit === "height" ? Math.max(at.world.w, (frame.h + 2 * frame.y) * 1.82) : at.world?.w;
+  const world = at.world && cover ? { ["--desk-world-size" as string]: `${px(cover)} auto`, ["--desk-world-x" as string]: px(at.world.x - (cover - at.world.w) / 2) } : null;
   return (
     <div data-desk-art aria-hidden="true" className="desk-art">
-      <div data-desk-world className="desk-world" data-fit={spec.worldFit} style={{ ["--desk-world" as string]: `url(${deskWorldUrl(spec.world)})` }} />
-      <div className="desk-pic" style={{ left: px(side.x), ...sideBoard }} />
+      <div data-desk-world className="desk-world" data-fit={at.world ? "board" : spec.worldFit} style={{ ["--desk-world" as string]: `url(${deskWorldUrl(spec.world)})`, ...world }} />
+      {at.sides === "two" ? (
+        <>
+          <div className="desk-backing" style={{ left: px(face.x), ...backing }} />
+          <div className="desk-pic" style={{ left: px(side.x), ...sideBoard }} />
+        </>
+      ) : null}
+      <div className="desk-backing" style={{ right: px(face.x), ...backing }} />
       <div className="desk-pic desk-flip" style={{ right: px(side.x), ...sideBoard }} />
-      <div className="desk-shade" style={{ left: px(board.x - upright), right: px(board.x - upright), ["--desk-u" as string]: px(u) }} />
-      <div className="desk-pic desk-rail" style={{ top: 0, ...rail, backgroundImage: art("rail-t") }} />
-      <div className="desk-pic desk-rail" style={{ bottom: 0, ...rail, backgroundImage: art("rail-b") }} />
+      <div className="desk-shade" style={{ top: px(frame.y), height: px(frame.h), left: px(board.x - upright), right: px(right - upright), ["--desk-u" as string]: px(u) }} />
+      <div className="desk-pic desk-rail" style={{ top: px(frame.y), ...rail, backgroundImage: art("rail-t") }} />
+      <div className="desk-pic desk-rail" style={{ top: px(board.y + board.h), ...rail, height: px(frame.y + frame.h - board.y - board.h), backgroundImage: art("rail-b") }} />
       <div data-desk-upright className="desk-pic desk-jamb" style={{ left: px(board.x - DESK_KIT.jamb * u), ...jamb }} />
       <div data-desk-upright className="desk-pic desk-jamb desk-flip" style={{ left: px(board.x + board.w), ...jamb }} />
     </div>
   );
 }
 
-/** The two side boards and the two grooves, over the pictures; in a room the right board is the room's (`children`: RoomPanel). */
+/** How far the one side board has given way to fit: its standings lose rows, then its figures take a step down. */
+const OneSteps = createContext(0);
+const ONE_ROWS = [4, 3, 2, 2, 1] as const;
+
+/**
+ * The side boards and the two grooves, over the pictures; in a room the right board is the room's (`children`: RoomPanel). In a
+ * squarer window both are on the one side board, the figures above and the standings below: the same elements, so nothing remounts.
+ */
 export function DeskFrameBoards({ at, mounts, children }: { at: DeskGeometry; mounts: DeskMounts; children?: ReactNode }) {
   const { board, face, u } = at;
-  const text = { ["--u" as string]: px(at.ub), ["--fl" as string]: `${at.floor}px`, top: px(face.y), width: px(face.w), height: px(face.h) };
+  const one = at.sides === "one";
+  const [wrap, steps] = useSteps(one ? ONE_ROWS.length - 1 : 0, `${face.w}x${face.h}`);
+  const units = { ["--u" as string]: px(at.ub), ["--fl" as string]: `${at.floor}px` };
+  const place = { top: px(face.y), width: px(face.w), height: px(face.h) };
   const groove = { top: px(board.y), height: px(board.h), width: px(DESK_GROOVE.w * u), ["--u" as string]: px(u) };
+  const left = one ? undefined : { left: px(face.x), ...place };
+  const right = one ? undefined : { right: px(face.x), ...place };
   return (
     <>
       <div data-desk-groove="timer" className="desk-groove" ref={mounts.setTimer} style={{ left: px(board.x - DESK_GROOVE.timer * u), ...groove }} />
       <div data-desk-groove="race" className="desk-groove" ref={mounts.setRace} style={{ left: px(board.x + board.w + DESK_GROOVE.race * u), ...groove }} />
-      <aside data-desk-board="left" aria-label="This game" className="desk-board" style={{ left: px(face.x), ...text }}>
-        <div ref={mounts.setLeft} className="desk-fill" />
-      </aside>
-      {children ? (
-        <div data-desk-board="right" className="desk-board" style={{ right: px(face.x), ...text }}>
-          {children}
-        </div>
-      ) : (
-        <aside data-desk-board="right" aria-label="Your best" className="desk-board" style={{ right: px(face.x), ...text }}>
-          <div ref={mounts.setRight} className="desk-fill" />
+      <div ref={wrap} data-desk-boards={at.sides} data-tight={steps > 2 ? "" : undefined} className="desk-boards" style={one ? { right: px(face.x), ...place, ...units } : units}>
+        <aside data-desk-board="left" aria-label="This game" className="desk-board" style={left}>
+          <div ref={mounts.setLeft} className="desk-fill" />
         </aside>
-      )}
+        {children ? (
+          <div data-desk-board="right" className="desk-board" style={right}>
+            <OneSteps.Provider value={steps}>{children}</OneSteps.Provider>
+          </div>
+        ) : (
+          <aside data-desk-board="right" aria-label="Your best" className="desk-board" style={right}>
+            <div ref={mounts.setRight} className="desk-fill" />
+          </aside>
+        )}
+      </div>
     </>
   );
 }
@@ -130,8 +159,8 @@ export function DeskFigures({
   // A goal the round itself sets (a level's, a stage's) says something the game's name doesn't: shown in a room too.
   const ownGoal = type && !arcade && frameGoalNow !== frameGoal(type) ? frameGoalNow : null;
   const goal = type ? (arcade ? puzzleGoal(type).replace(/\.$/, "") : frameGoalNow) : null;
-  const name = typeof title === "string" ? title : null;
-  const [face, tight] = useTight();
+  const [face, steps] = useSteps(desk.one ? 0 : DESK_KEY_ROWS, type ?? "");
+  const tight = steps >= DESK_KEY_ROWS;
   const tools = (
     <>
       {topAction}
@@ -147,14 +176,12 @@ export function DeskFigures({
       {desk.left
         ? createPortal(
             <div ref={face} data-arena-game data-desk-figures data-tight={tight ? "" : undefined} className="desk-face">
-              <FitText className="desk-name" data-long={name && name.length > 9 ? "" : undefined}>
-                {title}
-              </FitText>
-              <FitText className="desk-sub">
+              <DeskName>{title}</DeskName>
+              <div className="desk-sub">
                 {type ? `${groupName(type)}, ` : null}
                 <b>{label}</b>
                 {!room && level && type ? <LevelMark level={level} title={LEVEL_LABEL[level]} className="desk-level" /> : null}
-              </FitText>
+              </div>
               <div ref={desk.setRounds} className="desk-rounds" />
               {ownGoal ? <p className="desk-goal">{ownGoal}</p> : null}
               <div className="desk-mid">
@@ -163,7 +190,7 @@ export function DeskFigures({
                 </div>
                 <DeskStats type={type} />
               </div>
-              {type ? <DeskKeys type={type} scheme={scheme} /> : null}
+              {type && !desk.one ? <DeskKeys type={type} scheme={scheme} rows={Math.max(1, DESK_KEY_ROWS - steps)} /> : null}
               {type ? <BoardKeys type={type} enabled={scheme === "keys"} /> : null}
               {ping ? <div className="desk-ping">{ping}</div> : null}
             </div>,
@@ -175,7 +202,7 @@ export function DeskFigures({
             <div data-desk-solo className="desk-face">
               {type ? <GameStars type={type} withBest /> : null}
               {goal ? <p className="desk-goal">{goal}</p> : null}
-              {label === "Practice" && type ? <NextChallenges type={type} /> : null}
+              {label === "Practice" && type && !desk.one ? <NextChallenges type={type} /> : null}
               <div className="desk-foot">
                 <div className="desk-end">
                   <span />
@@ -190,24 +217,63 @@ export function DeskFigures({
   );
 }
 
-/** True once the board's lines are taller than the board (many figures and many keys), and from then on: it never flips back and forth. */
-function useTight(): [(node: HTMLElement | null) => void, boolean] {
+/** The most key rows on the left board; the rest are in the game menu. */
+const DESK_KEY_ROWS = 4;
+
+/**
+ * How many steps a full board has given way (0 to `most`): one more each time its lines come within a hair of the board's height. It
+ * never takes a step back while the board keeps its size (`size`), so nothing flips to and fro during a round.
+ */
+function useSteps(most: number, size: string): [(node: HTMLElement | null) => void, number] {
   const [node, setNode] = useState<HTMLElement | null>(null);
-  const [tight, setTight] = useState(false);
-  useEffect(() => {
-    if (!node || tight || typeof ResizeObserver === "undefined") return;
+  const [at, setAt] = useState({ size, steps: 0 });
+  const steps = at.size === size ? Math.min(at.steps, most) : 0;
+  useIsoLayoutEffect(() => {
+    if (!node || steps >= most || typeof ResizeObserver === "undefined") return;
     const look = () => {
       const style = getComputedStyle(node);
       const room = node.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      const used = [...node.children].reduce((sum, el) => sum + (el as HTMLElement).offsetHeight + parseFloat(getComputedStyle(el).marginBottom || "0") * (el.classList.contains("desk-mid") ? 0 : 1), 0);
-      if (used > room * 0.94) setTight(true);
+      const used = [...node.children].reduce((sum, el) => {
+        const own = getComputedStyle(el);
+        // The middle's own margins are the spare room itself.
+        const margins = el.classList.contains("desk-mid") ? 0 : (parseFloat(own.marginTop) || 0) + (parseFloat(own.marginBottom) || 0);
+        return sum + (own.display === "none" || own.position === "absolute" ? 0 : (el as HTMLElement).offsetHeight + margins);
+      }, 0);
+      if (used + 12 > room) setAt({ size, steps: steps + 1 });
     };
+    look();
     const observer = new ResizeObserver(look);
     observer.observe(node);
     for (const el of node.children) observer.observe(el);
     return () => observer.disconnect();
-  }, [node, tight]);
-  return [setNode, tight];
+  }, [node, size, steps, most]);
+  return [setNode, steps];
+}
+
+/** The game's name: 48u on one line, else 37u, else two lines at 44, 40 or 37u; one very long word is set narrower. Never cut. */
+function DeskName({ children }: { children: ReactNode }) {
+  const [node, setNode] = useState<HTMLElement | null>(null);
+  useIsoLayoutEffect(() => {
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const fit = () => {
+      const fits = (size: number, wrap: boolean, narrow = false) => {
+        node.style.setProperty("--name", String(size));
+        node.toggleAttribute("data-wrap", wrap);
+        node.toggleAttribute("data-narrow", narrow);
+        return node.scrollWidth <= node.clientWidth;
+      };
+      void (fits(48, false) || fits(37, false) || fits(44, true) || fits(40, true) || fits(37, true) || fits(37, false, true) || fits(34, false, true) || fits(28, false, true));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(node.parentElement ?? node);
+    return () => observer.disconnect();
+  }, [node, children]);
+  return (
+    <div ref={setNode} className="desk-name">
+      {children}
+    </div>
+  );
 }
 
 function FullscreenTool() {
@@ -239,34 +305,83 @@ function DeskStats({ type }: { type: PuzzleType | undefined }) {
   ].flatMap((i) => hudStats(i.label, i.value));
   if (progress) stats.push(...(deskFrameOf(type)?.figures?.(progress) ?? progressStats(progress)));
   for (const p of pills) stats.push(statOf(p.label, p.value));
+  const big = stats.length <= 2;
+  const [list, setList] = useState<HTMLElement | null>(null);
+  // One or two figures alone on the board are as large as fits (76u down to 32u); a longer value steps them down, a shorter one leaves them.
+  const lengths = stats.map((s) => `${s.label}${s.value.length}`).join();
+  useIsoLayoutEffect(() => {
+    if (!list || typeof ResizeObserver === "undefined") return;
+    let last = "";
+    const fit = () => {
+      const size = `${list.parentElement?.clientWidth}`;
+      if (size !== last) list.style.removeProperty("--big");
+      last = size;
+      const from = parseFloat(list.style.getPropertyValue("--big")) || 76;
+      for (const n of [76, 64, 54, 46, 40, 32]) {
+        if (n > from) continue;
+        list.style.setProperty("--big", String(n));
+        if (list.scrollWidth <= list.clientWidth) break;
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    if (list.parentElement) observer.observe(list.parentElement);
+    return () => observer.disconnect();
+  }, [list, lengths, big]);
   if (!stats.length) return null;
-  const big = stats.length <= 2 && stats.every((s) => s.value.length <= 3);
   return (
-    <dl data-arena-hud-list data-desk-stats data-big={big ? "" : undefined} data-many={stats.length > 6 ? "" : undefined} className="desk-stats">
+    <dl ref={setList} data-arena-hud-list data-desk-stats data-big={big ? "" : undefined} data-many={stats.length > 6 ? "" : undefined} className="desk-stats">
       {stats.map((s, i) => (
         <div key={i} data-wide={s.value.length > 9 ? "" : undefined}>
           {s.label ? <dt>{s.label}</dt> : null}
-          <dd>
-            <FitText>{s.value}</FitText>
-          </dd>
+          <dd>{big ? s.value : <FitText>{s.value}</FitText>}</dd>
         </div>
       ))}
     </dl>
   );
 }
 
-function DeskKeys({ type, scheme }: { type: PuzzleType; scheme: ReturnType<typeof useControlScheme> }) {
-  const drawn = scheme === "keys" || scheme === "move" ? (deskFrameOf(type)?.keys ?? keyLines(screenKeys(type, true))) : [];
-  if (!drawn.length) return scheme ? <p className="desk-note">{SCHEME_NOTE[scheme]}</p> : null;
+/** Games played with the mouse alone, which have no list in desktopKeys.ts. */
+const MOUSE: readonly (readonly [readonly string[], string])[] = [[["Click"], "Play with the mouse"]];
+
+/** The game's keys, in its own order: at most four rows, fewer where the board is full. */
+function DeskKeys({ type, scheme, rows }: { type: PuzzleType; scheme: ReturnType<typeof useControlScheme>; rows: number }) {
+  const listed = deskFrameOf(type)?.keys ?? keyLines(screenKeys(type, true));
+  if (listed.length && scheme && scheme !== "keys" && scheme !== "move") return <p className="desk-note">{SCHEME_NOTE[scheme]}</p>;
   return (
-    <ul data-desk-keys className="desk-keys" data-many={drawn.length > 4 ? "" : undefined}>
-      {drawn.map(([keys, action]) => (
-        <li key={`${keys.join()}${action}`}>
-          <span>{keys.map((k, i) => (k === "to" || k === "or" ? <em key={i}>{k}</em> : <kbd key={i}>{k}</kbd>))}</span>
-          <small data-long={action.length > 40 ? "line" : action.length > 24 ? "" : undefined}>{action}</small>
-        </li>
+    <ul data-desk-keys className="desk-keys">
+      {(listed.length ? listed : MOUSE).slice(0, rows).map(([keys, action]) => (
+        <DeskKey key={`${keys.join()}${action}`} keys={keys} action={action} />
       ))}
     </ul>
+  );
+}
+
+/** One row: caps, then what they do beside them, or underneath where the caps take more than 62 % of the width. */
+function DeskKey({ keys, action }: { keys: readonly string[]; action: string }) {
+  const [row, setRow] = useState<HTMLElement | null>(null);
+  useIsoLayoutEffect(() => {
+    if (!row || typeof ResizeObserver === "undefined") return;
+    const fit = () => {
+      row.removeAttribute("data-under");
+      const caps = (row.firstElementChild as HTMLElement).offsetWidth;
+      row.toggleAttribute("data-under", caps > row.clientWidth * 0.62 || row.scrollWidth > row.clientWidth + 1);
+    };
+    fit();
+    let width = row.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (row.clientWidth === width) return;
+      width = row.clientWidth;
+      fit();
+    });
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [row]);
+  return (
+    <li ref={setRow}>
+      <span>{keys.map((k, i) => (k === "to" ? <em key={i}>to</em> : k === "plus" ? <em key={i}>+</em> : <kbd key={i}>{k}</kbd>))}</span>
+      <small>{action}</small>
+    </li>
   );
 }
 
@@ -297,7 +412,8 @@ export function DeskRoom({
   chat: ReactNode;
 }) {
   const me = rows.find((r) => r.slot === mySlot);
-  const { shown, more } = standingsShown(rows, mySlot);
+  const steps = useContext(OneSteps);
+  const { shown, space } = standingsShown(rows, mySlot, desk.one ? ONE_ROWS[steps] : undefined);
   const playing = rows.filter((r) => !r.left);
   const gap = gapLine(rows, mySlot, round);
   return (
@@ -307,9 +423,9 @@ export function DeskRoom({
       <FitText className="desk-gap" data-long={gap.name ? "" : undefined}>{gap.title}</FitText>
       {gap.name ? <FitText className="desk-gap desk-player">{gap.name}</FitText> : null}
       <div className="desk-sub">{gap.sub}</div>
-      <ol data-room-standings className="desk-list" style={{ ["--rows" as string]: shown.length + (more ? 0.6 : 0) } as CSSProperties}>
-        {shown.map((r) => (
-          <li key={r.slot} data-room-player={r.slot} data-me={r === me ? "" : undefined} data-left={r.left ? "" : undefined}>
+      <ol data-room-standings className="desk-list">
+        {shown.map((r, i) => (
+          <li key={r.slot} data-space={i === space ? "" : undefined} data-room-player={r.slot} data-me={r === me ? "" : undefined} data-left={r.left ? "" : undefined}>
             <span className="desk-place" data-place={r.position <= 3 ? r.position : undefined}>
               {r.position}
             </span>
@@ -324,7 +440,6 @@ export function DeskRoom({
           </li>
         ))}
       </ol>
-      {more ? <p className="desk-more">and {more} more</p> : null}
       <div className="desk-foot">
         {arcade ? null : <p data-desk-finished>{stillPlayingLine(playing.length, playing.filter((r) => finished.has(r.slot)).length)}</p>}
         <div className="desk-end">
@@ -363,7 +478,10 @@ function DeskRace({ rows, looks }: { rows: readonly RoomPanelRow[]; looks: Playe
   const final = useFinalRoundActive();
   const { racers: all, held } = useOverchargeHold(fed?.racers ?? NOBODY);
   const racers = final ? all.filter((r) => r.me) : all;
-  const rival = rows.find((r) => !racers.find((x) => x.id === String(r.slot))?.me)?.slot;
+  const mine = all.find((r) => r.me)?.id;
+  const rival = mine === undefined ? undefined : rivalOf(rows, Number(mine))?.slot;
+  // Hidden wherever the race strip is (a rated match): the groove stays dark.
+  if (!racers.length) return null;
   return (
     <span data-desk-race data-held={held ? "" : undefined} className="desk-race" role="img" aria-label={racers.length > 1 ? raceStripLabel(racers) : "The race"}>
       <b className="desk-flag" />

@@ -8,7 +8,7 @@
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  background: var(--screen-edge);
+  background: linear-gradient(180deg, var(--jz-desk-slate-top), var(--jz-desk-slate));
   pointer-events: none;
 }
 .desk-art > * {
@@ -24,6 +24,15 @@
 .desk-world[data-fit="height"] {
   background-size: cover, auto 100%;
 }
+/* One side board: the world is centred on the board (geometry.ts). */
+.desk-world[data-fit="board"] {
+  background-position: 0 0, var(--desk-world-x) 50%;
+  background-size: cover, var(--desk-world-size);
+}
+/* A side board before its picture arrives; the picture covers it. */
+.desk-backing {
+  background: linear-gradient(180deg, var(--jz-desk-back-top), var(--jz-desk-back));
+}
 .desk-pic {
   background-repeat: no-repeat;
   background-size: 100% 100%;
@@ -31,17 +40,11 @@
 .desk-flip {
   transform: scaleX(-1);
 }
-.desk-jamb {
-  top: 0;
-  height: 100%;
-}
 .desk-rail {
   background-repeat: repeat-x;
   background-size: auto 100%;
 }
 .desk-shade {
-  top: 0;
-  bottom: 0;
   box-shadow: 0 0 calc(46 * var(--desk-u)) calc(10 * var(--desk-u)) var(--jz-desk-shade);
 }
 
@@ -105,6 +108,9 @@
 }
 
 /* ---------------------------------------------------------------- the side boards */
+.desk-boards {
+  display: contents;
+}
 .desk-board {
   position: absolute;
   z-index: 2;
@@ -126,21 +132,25 @@
 .desk-name {
   flex: none;
   margin-bottom: calc(10 * var(--u));
-  font-size: calc(48 * var(--u));
+  font-size: calc(var(--name, 48) * var(--u));
   font-weight: 900;
   font-stretch: 125%;
   letter-spacing: -0.01em;
   line-height: 1;
+  white-space: nowrap;
 }
-.desk-name[data-long] {
-  font-size: calc(37 * var(--u));
+.desk-name[data-wrap] {
+  white-space: normal;
+}
+.desk-name[data-narrow] {
+  font-stretch: 100%;
 }
 .desk-sub {
   flex: none;
   color: var(--jz-text-2);
   font-size: max(var(--fl), calc(19 * var(--u)));
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 .desk-sub b {
   color: var(--jz-text);
@@ -244,35 +254,39 @@
   grid-template-columns: repeat(3, minmax(0, auto));
   gap: calc(8 * var(--u)) calc(14 * var(--u));
 }
-:is(.desk-stats[data-many], .desk-face[data-tight] .desk-stats) dt {
+:is(.desk-stats[data-many], :is(.desk-face, .desk-boards)[data-tight] .desk-stats) dt {
   font-stretch: 84%;
 }
 .desk-stats[data-many] dd {
   font-size: calc(24 * var(--u));
 }
-:is(.desk-mid:has(.desk-stats[data-many]), .desk-face[data-tight]) .desk-score .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-value {
+:is(.desk-mid:has(.desk-stats[data-many]), :is(.desk-face, .desk-boards)[data-tight]) .desk-score .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-value {
   font-size: calc(92 * var(--u));
 }
 /* A game without a live score: its one or two figures are the big ones. */
+.desk-mid:not(:has([data-score-source="run"])) .desk-stats[data-big] {
+  display: flex;
+  margin: 0;
+}
 .desk-mid:not(:has([data-score-source="run"])) .desk-stats[data-big] dd {
-  font-size: calc(76 * var(--u));
+  font-size: calc(var(--big, 76) * var(--u));
   line-height: 1;
+}
+.desk-stats[data-big] dd {
+  white-space: nowrap;
 }
 
 /* Many figures and many keys: everything a step smaller, never under the smallest size. */
-.desk-face[data-tight] .desk-stats {
+:is(.desk-face, .desk-boards)[data-tight] .desk-stats {
   grid-template-columns: repeat(3, minmax(0, auto));
   gap: calc(6 * var(--u)) calc(14 * var(--u));
   margin-top: calc(12 * var(--u));
 }
-.desk-face[data-tight] .desk-stats dd {
+:is(.desk-face, .desk-boards)[data-tight] .desk-stats dd {
   font-size: calc(24 * var(--u));
 }
-.desk-face[data-tight] .desk-stats > [data-wide] {
+:is(.desk-face, .desk-boards)[data-tight] .desk-stats > [data-wide] {
   grid-column: auto;
-}
-.desk-face[data-tight] .desk-keys {
-  gap: calc(5 * var(--u));
 }
 .desk-keys {
   display: grid;
@@ -282,38 +296,31 @@
   padding: 0;
   list-style: none;
 }
-.desk-keys[data-many] {
-  gap: calc(7 * var(--u));
-}
-/* Keys and what they do on one line; keys too long for that take the line, with the words under them. */
+/* Keys and what they do on one line; caps too wide for that have the words under them (DeskKey). */
 .desk-keys li {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: calc(5 * var(--u)) calc(12 * var(--u));
+  gap: calc(12 * var(--u));
+}
+.desk-keys li[data-under] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(5 * var(--u));
 }
 .desk-keys li > span {
   display: flex;
   flex: none;
-  flex-wrap: wrap;
   align-items: center;
-  max-width: 100%;
   gap: calc(4 * var(--u));
 }
+.desk-keys li[data-under] > span {
+  flex-wrap: wrap;
+}
 .desk-keys small {
-  flex: 1 1 calc(92 * var(--u));
-  min-width: 0;
   color: var(--jz-text);
   font-size: max(var(--fl), calc(19 * var(--u)));
   font-weight: 650;
   line-height: 1.12;
-}
-/* A longer line goes under its keys where they leave it little room; a sentence always does. */
-.desk-keys small[data-long] {
-  flex-basis: calc(140 * var(--u));
-}
-.desk-keys small[data-long="line"] {
-  flex-basis: 100%;
 }
 .desk-keys em {
   color: var(--jz-text-2);
@@ -347,13 +354,12 @@
   font-size: calc(30 * var(--u));
   font-weight: 900;
   font-stretch: 112%;
-  line-height: 1.2;
+  line-height: 1.12;
 }
 .desk-gap[data-long] {
   margin-bottom: 0;
 }
 .desk-list {
-  --row: min(calc(64 * var(--u)), calc(452 * var(--u) / var(--rows, 6)));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   flex: none;
@@ -363,7 +369,7 @@
 }
 .desk-list li {
   display: flex;
-  height: var(--row);
+  height: calc(64 * var(--u));
   align-items: center;
   gap: calc(9 * var(--u));
   border-top: 1px solid color-mix(in srgb, var(--jz-text) 15%, transparent);
@@ -371,6 +377,11 @@
   font-weight: 700;
 }
 .desk-list li:first-child {
+  border-color: transparent;
+}
+/* A bigger room: the first three, a space, then you with the player each side of you. */
+.desk-list li[data-space] {
+  margin-top: calc(20 * var(--u));
   border-color: transparent;
 }
 .desk-list li[data-me] {
@@ -461,11 +472,6 @@
   font-weight: 900;
   font-stretch: 112%;
 }
-.desk-more {
-  color: var(--jz-text-2);
-  font-size: max(var(--fl), calc(18 * var(--u)));
-  font-weight: 600;
-}
 .desk-foot {
   margin-top: auto;
 }
@@ -496,8 +502,10 @@
 }
 .desk-tools button {
   display: grid;
-  width: max(44px, calc(44 * var(--u)));
+  width: calc(44 * var(--u));
+  /* At least 44 px to click, without moving the line it stands on. */
   height: max(44px, calc(44 * var(--u)));
+  margin-block: min(0px, calc((44 * var(--u) - 44px) / 2));
   min-width: 0;
   place-items: center;
   padding: 0;
@@ -517,4 +525,48 @@
 .desk-face .arena-game-challenges {
   margin-top: calc(20 * var(--u));
   zoom: calc(var(--fl) / 14px);
+}
+
+/* ---------------------------------------------------------------- one side board (a squarer window): figures above, standings below */
+.desk-boards[data-desk-boards="one"] {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: calc(26 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u));
+}
+.desk-boards[data-desk-boards="one"] .desk-board {
+  position: static;
+  flex: none;
+}
+.desk-boards[data-desk-boards="one"] .desk-board[data-desk-board="right"] {
+  margin-top: auto;
+}
+.desk-boards[data-desk-boards="one"] :is(.desk-face, .desk-fill) {
+  height: auto;
+  padding: 0;
+}
+.desk-boards[data-desk-boards="one"] .desk-mid {
+  margin-block: calc(20 * var(--u)) 0;
+}
+.desk-boards[data-desk-boards="one"] .desk-score .game-frame-score[data-score-bug][data-score-place="panel"] .game-frame-score-value {
+  font-size: calc(100 * var(--u));
+}
+.desk-boards[data-desk-boards="one"] .desk-stats {
+  margin-top: calc(12 * var(--u));
+}
+.desk-boards[data-desk-boards="one"] .desk-mid:not(:has([data-score-source="run"])) .desk-stats[data-big] dd {
+  font-size: calc(min(56, var(--big, 56)) * var(--u));
+}
+.desk-boards[data-desk-boards="one"] .desk-list {
+  margin-top: 0;
+}
+.desk-boards[data-desk-boards="one"] .desk-list li {
+  height: calc(56 * var(--u));
+}
+.desk-boards[data-desk-boards="one"] .desk-end {
+  margin-top: calc(10 * var(--u));
+}
+.desk-boards[data-desk-boards="one"] :is([data-desk-room] > .desk-sub, [data-desk-finished]) {
+  display: none;
 }
