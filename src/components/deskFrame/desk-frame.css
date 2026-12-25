@@ -308,8 +308,11 @@
   font-weight: 650;
   line-height: 1.12;
 }
-/* A sentence takes the whole line, under its keys. */
+/* A longer line goes under its keys where they leave it little room; a sentence always does. */
 .desk-keys small[data-long] {
+  flex-basis: calc(140 * var(--u));
+}
+.desk-keys small[data-long="line"] {
   flex-basis: 100%;
 }
 .desk-keys em {

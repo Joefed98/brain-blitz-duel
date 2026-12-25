@@ -110,6 +110,7 @@
    word and the buttons grow with the ring, which is half as big again as a phone's. */
 [data-puzzle-play][data-desk-frame="nucleus"]:has([data-look="nucleus"]) > .screen-background { background: linear-gradient(180deg, #221a42, #2b1f50 50%, #1b153b); }
 [data-desk-frame] .nu { --nk: calc(var(--df-w) / 544); }
+[data-desk-frame] .nu-top { translate: 0 calc(15 * var(--nk)); scale: calc(1.33 * tan(atan2(var(--nk), 1px))); }
 [data-desk-frame] .nu .nu-arena.nu-arena { margin-top: calc(8 * var(--nk)); }
 [data-desk-frame] .nu-place { width: min(100cqw - 10px, 100cqh); height: min(100cqw - 10px, 100cqh); }
 [data-desk-frame] .nu-word { width: calc(334 * var(--nk)); height: calc(62 * var(--nk)); margin-top: calc(26 * var(--nk)); padding: 0 calc(36 * var(--nk)); border-radius: calc(31 * var(--nk)); }
