@@ -51,6 +51,7 @@ export const SHARED_HARNESS: readonly string[] = [
   "leaderboards-daily-fit-check.ts",
   "intro-category-line-check.ts",
   "winner-name-fit-check.ts",
+  "nav-check.ts",
 ];
 
 /** Of those, the ones that take well over 1 GB: a shard with one of them never runs beside another shard on a small machine. */
