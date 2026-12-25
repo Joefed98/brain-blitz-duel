@@ -217,12 +217,12 @@ function drawStills(L: SprintView, ratio: number): Stills {
     ctx.translate(W * 0.395, at(334));
     ctx.scale(W / 390, tall / 576);
     const warm = ctx.createRadialGradient(0, 0, 0, 0, 0, 262);
-    for (const [stop, a] of [[0, 1], [0.2, 0.93], [0.42, 0.77], [0.62, 0.54], [0.74, 0.36], [0.86, 0.13], [1, 0]] as const) warm.addColorStop(stop, `rgba(188,104,67,${a})`);
+    for (const [stop, a] of [[0, 1], [0.2, 0.93], [0.42, 0.77], [0.62, 0.54], [0.74, 0.36], [0.86, 0.13], [1, 0]] as const) warm.addColorStop(stop, `rgba(188,97,62,${a})`);
     ctx.fillStyle = warm;
     ctx.fillRect(-400, -400, 800, 800);
     // The near apron catches more of it than the far lanes.
     const near = ctx.createRadialGradient(0, 120, 0, 0, 120, 250);
-    for (const [stop, a] of [[0, 0.17], [0.5, 0.13], [1, 0]] as const) near.addColorStop(stop, `rgba(158,64,28,${a})`);
+    for (const [stop, a] of [[0, 0.17], [0.5, 0.13], [1, 0]] as const) near.addColorStop(stop, `rgba(156,56,22,${a})`);
     ctx.fillStyle = near;
     ctx.fillRect(-400, -200, 800, 700);
     ctx.restore();
@@ -260,9 +260,11 @@ const PANELS = [
   ["cyan", 580, 290],
   ["navy", 870, 290],
   ["orange", 1160, 290],
-  ["navy", 1450, 226],
+  ["navy", 1450, 156],
+  ["cyan", 1606, 145],
+  ["navy", 1751, 145],
 ] as const;
-const PANELS_ROUND = 1676;
+const PANELS_ROUND = 1896;
 
 function drawBoards(ctx: Ctx, L: SprintView, pos: number): void {
   const k = L.W / 390;
@@ -271,7 +273,7 @@ function drawBoards(ctx: Ctx, L: SprintView, pos: number): void {
   const h = L.BAND - y;
   ctx.fillStyle = "#04050a";
   ctx.fillRect(0, y, L.W, L.TRACK - y);
-  const first = 6 - (pos - 45) * 40.3;
+  const first = 6 - (pos - 45) * 44.3;
   for (const [colour, at, width] of PANELS) {
     for (let x = wrap(first + at + width, PANELS_ROUND) - width; x < 390; x += PANELS_ROUND) {
       if (x + width < 0) continue;
