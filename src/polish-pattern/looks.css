@@ -1604,7 +1604,7 @@
   background:
     linear-gradient(90deg, rgb(20 30 43 / 0.8) 0 1.5px, rgb(255 255 255 / 0.05) 1.5px 2.5px, transparent 2.5px) 0 0 / calc(100% / var(--cols)) 100%,
     linear-gradient(180deg, rgb(20 30 43 / 0.8) 0 1.5px, rgb(255 255 255 / 0.05) 1.5px 2.5px, transparent 2.5px) 0 0 / 100% calc(100% / var(--rows)),
-    linear-gradient(172deg, #64788e, #4f6377 30%, #39495b 62%, #2b3a49);
+    linear-gradient(174deg, #5b7285, #4b6072 32%, #364a5a 64%, #283845);
 }
 .gl-car {
   position: absolute;
@@ -1621,10 +1621,10 @@
   overflow: visible;
 }
 .gl-car > span {
-  filter: drop-shadow(0 0 2px rgb(6 12 20 / 0.75));
+  filter: drop-shadow(0 0 1.5px rgb(6 12 20 / 0.8));
 }
 .gl-car {
-  filter: drop-shadow(0 3px 2.5px rgb(6 12 20 / 0.7));
+  filter: drop-shadow(1px 4px 3.5px rgb(6 12 20 / 0.8));
 }
 .gl-car[data-mark] {
   filter: drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 7px color-mix(in srgb, var(--glow) 75%, transparent));
@@ -1726,6 +1726,21 @@
 [data-ending="win"] .gl-lane {
   z-index: auto;
   animation-fill-mode: backwards;
+}
+/* Their edges stand over the dusk as well, as bright as signed. */
+[data-ending="win"] .gl-lane::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+  z-index: 4;
+  border-block: 3px solid var(--glow);
+  opacity: 0.6;
+  animation: gl-in 900ms ease-out backwards;
+}
+[data-ending="win"] .gl-lane[data-axis="v"]::after {
+  inset: 0 -2.5px;
+  border-block: 0;
+  border-inline: 2.5px solid var(--glow);
 }
 [data-ending="win"] .gl-lane b {
   z-index: 4;
@@ -1918,7 +1933,7 @@
   padding: 6px;
   border-radius: 6px;
   background: linear-gradient(180deg, #8ba0b5, #56697e 30%, #3e4f62);
-  box-shadow: 0 4px 6px rgb(0 0 0 / 0.45);
+  box-shadow: inset 0 1px 0 rgb(200 220 235 / 0.45), 0 5px 8px rgb(0 0 0 / 0.55);
 }
 .gl-box-score {
   display: grid;
@@ -1958,8 +1973,10 @@
   height: 177px;
   border-radius: 5px;
   background:
-    repeating-linear-gradient(163deg, #ffd02b 0 15px, #252b33 15px 27px) 3px 72px / 37px 75px no-repeat,
-    linear-gradient(180deg, #a9b2bb, #454b53 40%, #7e848a);
+    linear-gradient(180deg, transparent 60px, rgb(37 43 51 / 0) 140px, #5b6067 152px, #8b9095) no-repeat,
+    repeating-linear-gradient(160deg, #252b33 0 13px, #ffd23a 13px 27px) 3px 70px / 37px 80px no-repeat,
+    linear-gradient(180deg, #a9b2bb, #3b424b 36%, #7e848a);
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.4);
 }
 .gl-box-arm {
   left: 0;
@@ -1969,13 +1986,13 @@
   height: 60px;
   padding: 12px 6px 12px 47px;
   display: flex;
-  border-radius: 3px;
+  border-radius: 5px;
   background:
     repeating-linear-gradient(120deg, rgb(24 28 36 / 0.92) 0 7px, transparent 7px 15px) 0 0 / 100% 11px no-repeat,
     repeating-linear-gradient(120deg, rgb(24 28 36 / 0.92) 0 7px, transparent 7px 15px) 0 100% / 100% 11px no-repeat,
     linear-gradient(#12222e, #12222e) 0 11px / 100% 38px no-repeat,
     linear-gradient(90deg, #ffd32e 50%, #d79bff 50%);
-  box-shadow: 0 -2px 0 #d8d6bf, 0 4px 6px rgb(0 0 0 / 0.5);
+  box-shadow: inset 0 2px 1px rgb(255 252 225 / 0.7), 0 -1px 0 #d8d6bf, 0 4px 7px rgb(0 0 0 / 0.55);
   transform-origin: 23px 30px;
   animation: gl-box-drop 900ms cubic-bezier(0.35, 0, 0.3, 1) both;
 }
@@ -2009,13 +2026,13 @@
   border-left: 1px solid #56697a;
 }
 .gl-box-arm span {
-  font-size: 12.5px;
-  line-height: 15px;
-  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 16px;
+  font-weight: 800;
   white-space: nowrap;
 }
 .gl-box-arm b {
-  font-size: 18px;
+  font-size: 19px;
   line-height: 19px;
   font-weight: 900;
   color: #dcaaff;
@@ -2038,7 +2055,7 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: radial-gradient(circle, #6ff5c0 0 8px, #1c2a38 9px 14px, #b9c9d8 15px 19px, #2b3a4a 20px);
+  background: radial-gradient(circle, #6ff5c0 0 7.5px, #1c2a38 8.5px 14px, #b9c9d8 15px 19px, #14202c 20px);
 }
 .gl-box-foot {
   left: 51px;
@@ -2047,7 +2064,7 @@
   min-height: 94px;
   padding: 9px 22px 10px;
   border-radius: 5px;
-  background: linear-gradient(180deg, #48566a, #2a3646 45%, #202b39);
+  background: linear-gradient(180deg, #47566a, #263241 42%, #1f2937);
   box-shadow: 0 5px 8px rgb(0 0 0 / 0.5);
   color: #fff;
   text-align: center;
@@ -2057,9 +2074,9 @@
   display: grid;
   place-items: center;
   min-height: 24px;
-  font-size: 14px;
-  line-height: 16px;
-  font-weight: 700;
+  font-size: 15px;
+  line-height: 17px;
+  font-weight: 800;
 }
 .gl-box-foot button {
   position: relative;
