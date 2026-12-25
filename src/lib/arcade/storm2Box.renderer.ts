@@ -68,7 +68,7 @@ export function paintStormBox(c: Ctx, f: JoulzBoxFrame): void {
   c.arc(CX, CY, RIM - 6, FROM, TO);
   c.stroke();
   // Its right end: gold for a storm outlasted, red for one that was not.
-  c.fillStyle = linear(c, 262, 60, 344, 128, [[0, f.win ? "rgba(196,142,60,0)" : "rgba(214,40,66,0)"], [1, f.win ? "rgba(196,142,60,0.6)" : "rgba(214,40,66,0.72)"]]);
+  c.fillStyle = linear(c, 262, 60, 344, 128, [[0, f.win ? "rgba(196,142,60,0)" : "rgba(214,40,66,0)"], [1, f.win ? "rgba(196,142,60,0.3)" : "rgba(214,40,66,0.55)"]]);
   fan(c, GLASS, RIM, -1.0, TO);
   c.fill();
 
@@ -191,7 +191,7 @@ export function paintStormBox(c: Ctx, f: JoulzBoxFrame): void {
   c.fillRect(px - 67, py - 35, 134, 70);
   paintScan(c, px - 57, py - 27, 114, 55, 0.42);
   if (f.score !== null) {
-    paintDigits(c, String(f.score), px, py, 43, [48, 214, 250], STORM_BOX.readout);
+    paintDigits(c, String(f.score), px, py, 46, [48, 214, 250], STORM_BOX.readout, 1, 0.5);
     paintScan(c, px - 57, py - 27, 114, 55, 0.13);
   }
   c.restore();

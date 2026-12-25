@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 211 | 0 | 1208 | 1419 |
+| game event | 213 | 0 | 1208 | 1421 |
+| room moment | 20 | 0 | 65 | 85 |
 | music | 10 | 0 | 131 | 141 |
 | success sting | 431 | 0 | 111 | 542 |
 | fail sting | 12 | 0 | 93 | 105 |
 | UI tap | 9 | 0 | 67 | 76 |
 | ambience | 0 | 1 | 27 | 28 |
-| room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 201 | 201 |
-| **all** | 673 | 1 | 1903 | 2577 |
+| **all** | 695 | 1 | 1903 | 2599 |
 
 ## Silent and placeholder cues
 
@@ -48,6 +48,31 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `warning_5` | none: Registered for fx.onTimerWarning5, but the 5 s mark is visual only (src/lib/fx/index.ts) [core.md] |  | 0 | silent | `warning_5` | 130 | game event | `warning_5` |
+
+### Room moments
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `room.start.down` | Start is tapped and the server has the room: the lobby's house lights go down (phones and TV on the same clock). [room.md] |  | 5–40 (per move) | silent | none | 500 | room moment | `room.start.down` |
+| `room.start.lift` | 0.3 s later: the players' cards rise towards the light (not when the same people start again). [room.md] |  | 5–40 (per move) | silent | none | 600 | room moment | `room.start.lift` |
+| `room.start.floor` | 0.56 s in (0.31 s again): the stage floor lights along its line. [room.md] |  | 5–40 (per move) | silent | none | 1000 | room moment | `room.start.floor` |
+| `room.walkon.lamp` | Prepare to Duel: a lamp picks out a player, or a row of players; pitched up for the second of two. [room.md] |  | 5–40 (per move) | silent | none | 400 | room moment | `room.walkon.lamp` |
+| `room.walkon.off` | Prepare to Duel, 5.15 s (1.9 s in the short form): the lamps go off into the round title. [room.md] |  | 5–40 (per move) | silent | none | 500 | room moment | `room.walkon.off` |
+| `room.prepare.tail` | Prepare to Duel, once everyone is out: the tail of the flash, under the announcer. [room.md] |  | 5–40 (per move) | silent | none | 2500 | room moment | `room.prepare.tail` |
+| `room.round.colour` | A round title, 0.74 s (0.32 s short): the light turns the game's colour. [room.md] |  | 1 (that round) | silent | none | 600 | room moment | `room.round.colour` |
+| `room.final.off` | The last round's title, 0.09 s: every light goes out. [room.md] |  | 5–40 (per move) | silent | none | 500 | room moment | `room.final.off` |
+| `room.captain.drop` | The last round's title, 0.48 s: the Captain drops in. [room.md] |  | 5–40 (per move) | silent | none | 340 | room moment | `room.captain.drop` |
+| `room.captain.land` | 0.82 s: he lands. [room.md] |  | 5–40 (per move) | silent | none | 800 | room moment | `room.captain.land` |
+| `room.final.face` | 2.08 s: he turns to face you. [room.md] |  | 5–40 (per move) | silent | none | 600 | room moment | `room.final.face` |
+| `room.round.over` | The round's clock runs out: the blackout begins (left out while the announcer is speaking). [room.md] |  | 1 (that round) | silent | none | 400 | room moment | `room.round.over` |
+| `room.over.drain` | 0.06 s later: the colour drains to black. [room.md] |  | 5–40 (per move) | silent | none | 300 | room moment | `room.over.drain` |
+| `room.over.open` | 0.66 s (0.37 s short): the dark opens onto the result. [room.md] |  | 5–40 (per move) | silent | none | 500 | room moment | `room.over.open` |
+| `room.lead.lamp` | A new leader, before Standings, 0.12 s: the lamp comes up on the leader until now (first change only). [room.md] |  | 5–40 (per move) | silent | none | 300 | room moment | `room.lead.lamp` |
+| `room.lead.count` | 0.52 s (0 again): the new leader's total counts up. [room.md] |  | 5–40 (per move) | silent | none | 460 | room moment | `room.lead.count` |
+| `room.lead.move` | 0.96 s (0.32 s again): the light swings across to them. [room.md] |  | 5–40 (per move) | silent | none | 400 | room moment | `room.lead.move` |
+| `room.lead.take` | 1.04 s (0.39 s again): it lands. [room.md] |  | 5–40 (per move) | silent | none | 700 | room moment | `room.lead.take` |
+| `room.seal.plate` | After the last round: a player's score is sealed (one a row in rooms of more than eight). [room.md] |  | 5–40 (per move) | silent | none | 300 | room moment | `room.seal.plate` |
+| `room.seal.dim` | 2.3 s: the lights go down onto the winner reveal. [room.md] |  | 5–40 (per move) | silent | none | 900 | room moment | `room.seal.dim` |
 
 ### Music: screens
 
@@ -1336,7 +1361,9 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `rated.promote` | The full-screen promotion opens (a new tier only, once per match): the emblem settles. Warm, rising, never a fanfare. [shared.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `rated.promote` |
-| `rated.promoteSweep` | The slow light crosses the emblem, 0.7 s later (not under reduced motion or Battery saver). [shared.md] |  | 5–40 (per move) | silent | none | 900 | game event | `rated.promoteSweep` |
+| `rated.promoteSweep` | The light opens round the new emblem, 1.45 s in (0.55 s for a tier already held this season). [shared.md] |  | 5–40 (per move) | silent | none | 900 | game event | `rated.promoteSweep` |
+| `rated.forge.crack` | The old emblem cracks, seven times from 0.42 s, 0.11 s apart (not for a tier already held this season). [shared.md] |  | 5–40 (per move) | silent | none | 160 | game event | `rated.forge.crack` |
+| `rated.found.echo` | A rated 1v1 is found: the search's last ring comes back, 0.26 s in (not in a rematch). [shared.md] |  | 5–40 (per move) | silent | none | 400 | game event | `rated.found.echo` |
 | `rated.demote` | The kind demotion line on the result. Soft, low and short; never a fail sound. [shared.md] |  | 5–40 (per move) | silent | none | 700 | game event | `rated.demote` |
 
 ### voice

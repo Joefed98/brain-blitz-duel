@@ -1,5 +1,6 @@
 /** What the six Logic part B recipes share: the deal the page is showing, and taps as a thumb makes them. */
 import type { Page } from "playwright";
+import { cssOnPageClock } from "./_logicA";
 
 /** The public deal of the live stage, read from the page's own React props (a dealt level's answer is never in it). */
 export async function dealt<T>(page: Page, selector: string): Promise<T> {
@@ -21,3 +22,13 @@ export async function tap(page: Page, selector: string, times = 1): Promise<void
     await page.waitForTimeout(25);
   }
 }
+
+/** An end's play with its CSS on the page's clock (see _logicA.ts), so the sheets show the finish and the box as they settle. */
+export const ending =
+  (play: (page: Page) => Promise<void>) =>
+  async ({ page }: { page: Page }) => {
+    await cssOnPageClock(page);
+    // The button's fade is a transition, which still runs on real time: shown at once.
+    await page.addStyleTag({ content: "[data-round-end-box] button { transition: none !important; }" });
+    await play(page);
+  };

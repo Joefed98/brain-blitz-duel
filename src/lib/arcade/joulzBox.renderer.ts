@@ -37,12 +37,12 @@ const DIGITS: Readonly<Record<string, string>> = {
 };
 
 /** Lit digits centred on (x, y), `h` px tall, as a glowing readout. */
-export function paintDigits(c: Ctx, text: string, x: number, y: number, h: number, rgb: Rgb, core: string, weight = 1): void {
+export function paintDigits(c: Ctx, text: string, x: number, y: number, h: number, rgb: Rgb, core: string, weight = 1, halo = 1): void {
   if (typeof Path2D === "undefined") return;
   const k = h / 36;
   const pitch = 26 * k;
   const x0 = x - (text.length * pitch) / 2 + (pitch - 20 * k) / 2;
-  glow(c, x, y, (text.length * pitch) / 2 + h * 0.7, rgb, 0.4);
+  glow(c, x, y, (text.length * pitch) / 2 + h * 0.7, rgb, 0.4 * halo);
   c.save();
   c.lineCap = "butt";
   c.lineJoin = "round";
@@ -53,10 +53,10 @@ export function paintDigits(c: Ctx, text: string, x: number, y: number, h: numbe
     c.save();
     c.translate(x0 + i * pitch, y - h / 2);
     c.scale(k, k);
-    c.strokeStyle = rgba(rgb, 0.2);
+    c.strokeStyle = rgba(rgb, 0.2 * halo);
     c.lineWidth = 9 * weight;
     c.stroke(path);
-    c.strokeStyle = rgba(rgb, 0.4);
+    c.strokeStyle = rgba(rgb, 0.4 * halo);
     c.lineWidth = 5.6 * weight;
     c.stroke(path);
     c.strokeStyle = core;
@@ -97,9 +97,13 @@ export function paintGoldButton(c: Ctx, x: number, y: number, w: number, h: numb
   const k = clamp01(lit);
   c.save();
   cutRect(c, x, y, w, h, cut);
-  c.fillStyle = linear(c, 0, y, 0, y + h, [[0, "#FFE9B4"], [0.12, "#8C5418"], [0.85, "#7A4514"], [1, "#F0C98A"]]);
+  c.fillStyle = linear(c, 0, y, 0, y + h, [[0, "#FFF0C6"], [0.6, "#F2D296"], [0.93, "#C08A44"], [1, "#6E4114"]]);
   c.fill();
-  cutRect(c, x + 1.6, y + 1.6, w - 3.2, h - 3.2, cut - 0.8);
+  // A dark groove runs round just inside its bright edge.
+  cutRect(c, x + 1.4, y + 1.4, w - 2.8, h - 2.8, cut - 0.6);
+  c.fillStyle = "#8A5620";
+  c.fill();
+  cutRect(c, x + 2.7, y + 2.7, w - 5.4, h - 5.4, cut - 1.2);
   c.fillStyle = linear(c, 0, y, 0, y + h, [[0, "#FFE7AE"], [0.08, "#F0CC86"], [0.5, "#E8C37A"], [0.92, "#DDB468"], [1, "#B98A42"]]);
   c.fill();
   c.strokeStyle = "rgba(110,62,16,0.8)";

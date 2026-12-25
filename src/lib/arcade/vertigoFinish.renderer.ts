@@ -13,8 +13,8 @@ import type { CanvasSize } from "./engine";
 import { VG_FALL, VG_GAP, VG_MOVER, VG_TILES, VG_U, vgDealOf, type VgState } from "./vertigo";
 import { vgGlow } from "./vertigoArt.renderer";
 import { VG_BALL, vgBallAt } from "./vertigoBall";
-import { gateOf, lampFace, LAMPS, on, overClear, paintBall, paintCells, paintShadow, paintWorld, sceneOf, see, shape, vignette, type GateAt, type Pt, type Scene } from "./vertigoStone.renderer";
-import { vgCamSpec, vgDartAt, vgLayout, vgPieceLayout, vgScenePt, vgStateLayout, type VgCamSpec, type VgLayout } from "./vertigoView";
+import { gateOf, ISLE_R, lampFace, LAMPS, on, overClear, paintBall, paintCells, paintShadow, paintWorld, sceneOf, see, shape, solid, vignette, type GateAt, type Isle, type Pt, type Scene } from "./vertigoStone.renderer";
+import { vgCamSpec, vgDartAt, vgLayout, vgPieceLayout, vgPt, vgScenePt, vgStateLayout, type VgCamSpec, type VgLayout } from "./vertigoView";
 
 type Ctx = CanvasRenderingContext2D;
 export const VERTIGO_FINISH_MS: FinishLengths = { win: 3400, loss: { edge: 3400, clock: 3400 } };
@@ -46,7 +46,7 @@ const spec = (L: VgLayout, eye: readonly [number, number, number], target: reado
 
 /** Light lying on the road between two places, brightest at `peak`. */
 function roadLight(v: Scene, L: VgLayout, from: number, to: number, hw: number, a: (s: number) => number, rgb: string): void {
-  const n = 22;
+  const n = 48;
   for (let k = n - 1; k >= 0; k--) {
     const s0 = lerp(from, to, k / n);
     const s1 = lerp(from, to, (k + 1) / n);
@@ -61,66 +61,84 @@ export function paintVertigoWin(ctx: Ctx, s: VgState, size: CanvasSize, p: numbe
   const L = vgLayout(vgDealOf(s));
   const g = sim(L.course.gate);
   const roll = 1 - (1 - part(p, 0, 0.36)) ** 2;
-  const at = Math.max(g, vgDartAt(s).s) + 0.3 * roll;
+  const at = Math.max(g, vgDartAt(s).s) + 0.8 * roll;
   const u = lerp(sim(s.u), 0, ease(roll));
-  const v = sceneOf(ctx, s, size, camTo(vgCamSpec(L, s, size.width / size.height), spec(L, [g - 3.9, 0, 1.08], [g + 2.1, 0, 1.44], lens(73, size)), ease(part(p, 0, 0.3))));
+  // Drawn larger than it plays by the time it stands there, as the picture has it.
+  const big = lerp(1, 1.32, ease(roll));
+  // A squarer stage takes a longer lens, so the ball and the arch keep their size.
+  const square = part(size.width / size.height, 0.51, 0.61);
+  const v = sceneOf(ctx, s, size, camTo(vgCamSpec(L, s, size.width / size.height), spec(L, [g - 4.3, 0, 1.08], [g + 2.1, 0, 1.16 + 0.44 * square], lens(73 - 9 * square, size)), ease(part(p, 0, 0.3))));
   const blaze = ease(part(p, 0.3, 0.52));
+  const cast = overClear() > 1;
   v.at = g;
-  v.lamps = lerp(0.6, 1.9, blaze);
+  v.lamps = lerp(0.6, cast ? 1.62 : 1.9, blaze);
+  if (!v.still) v.rush = 0.62 * part(p, 0, 0.12);
   paintWorld(v, gateOf(v), g - 8, g + 40);
   const hw = sim(L.course.pieces[L.course.pieces.length - 1]!.hw);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
-  // The light's front runs from the ball down the road to the player.
+  // The light's front runs from the ball down the road to the player, and lies in a pool at the foot.
+  const near = g - 3.75;
   const front = lerp(at, g - 4.6, part(p, 0.3, 0.68));
-  roadLight(v, L, g - 3.4, at + 1.2, hw * 0.92, (q) => (q > front ? 0.11 * ease(part(p, 0.3, 0.4)) : 0) + 0.5 * Math.exp(-(((q - front) / 0.55) ** 2)) * (1 - part(p, 0.66, 0.8)), overClear() > 1 ? "255,222,120" : "255,166,62");
+  roadLight(v, L, near, at + 1.2, hw * 0.92, (q) => (q > front ? 0.05 * ease(part(p, 0.3, 0.4)) : 0) + 0.5 * Math.exp(-(((q - front) / 0.55) ** 2)) * (1 - part(p, 0.66, 0.8)), cast ? "255,222,120" : "255,166,62");
+  const pool = ease(part(p, 0.38, 0.52));
+  const deep = lerp(210, 104, ease(part(p, 0.56, 0.8))) * (1 - 0.6 * square);
+  for (const x of [0.1, 0.5, 0.9]) {
+    vgGlow(ctx, "255,208,92", v.W * x, v.H + 4, v.W * 0.5, 0.9 * pool, deep);
+    vgGlow(ctx, "255,230,136", v.W * x, v.H + 2, v.W * 0.4, 0.9 * pool, deep * 0.72);
+    vgGlow(ctx, "255,250,206", v.W * x, v.H + 2, v.W * 0.26, 0.5 * pool, deep * 0.4);
+  }
+  // Two soft bands of its own light behind it, and two fine gold lines from its sides out to the player.
   for (const e of [-1, 1])
-    for (const [w, a] of [[0.03, 0.22], [0.009, 0.8]] as const) {
-      const near = Math.max(front, g - 3.4);
-      ctx.fillStyle = `rgba(255,176,60,${a * part(p, 0.32, 0.42)})`;
-      const x = e * 0.46;
-      if (shape(ctx, [on(v, L, near, x - w, 0.015), on(v, L, near, x + w, 0.015), on(v, L, at - 0.1, x + w, 0.015), on(v, L, at - 0.1, x - w, 0.015)])) ctx.fill();
+    for (const [x, w, a, rgb] of [[0.2, 0.095, 0.09, "255,204,92"], [0.2, 0.075, 0.09, "255,208,98"], [0.2, 0.055, 0.1, "255,212,106"], [0.2, 0.035, 0.1, "255,218,116"], [0.45, 0.036, 0.12, "255,190,60"], [0.45, 0.013, 0.85, "255,206,92"]] as const) {
+      const low = Math.max(front, near);
+      ctx.fillStyle = `rgba(${rgb},${a * part(p, 0.32, 0.42)})`;
+      if (shape(ctx, [on(v, L, low, e * x - w, 0.015), on(v, L, low, e * x + w, 0.015), on(v, L, at - 0.1, e * x + w, 0.015), on(v, L, at - 0.1, e * x - w, 0.015)])) ctx.fill();
     }
-  // Shafts from the lamps to the ball. Over the 3D picture they cover rather than add, so they are the colour they should end.
+  // Shafts from the lamps, falling in behind the ball. Over the 3D picture they cover rather than add, so they are the colour they should end.
   const more = overClear() * blaze;
-  const [tone, tone2, tone3] = overClear() > 1 ? ["226,240,224", "250,244,204", "255,232,160"] : ["130,196,225", "170,190,170", "220,180,100"];
+  const [tone, tone2, tone3] = cast ? ["158,206,226", "206,220,204", "244,228,164"] : ["130,196,225", "170,190,170", "220,180,100"];
   const foot = on(v, L, at, u, 0.1);
   if (foot && blaze > 0)
-    for (const [i, l] of LAMPS.entries()) {
+    for (const l of LAMPS) {
       const q = on(v, L, g - lampFace(), l.u, l.y);
       if (!q || l.y < 3.05) continue;
-      const wide = (0.5 * v.f) / foot.d;
-      const x = foot.x + (i - (LAMPS.length - 1) / 2) * wide * 0.1;
-      const beam = ctx.createLinearGradient(q.x, q.y, x, foot.y);
+      const end = foot.y - (0.34 * v.f) / foot.d;
+      const x = foot.x + (q.x - foot.x) * 0.13;
+      const beam = ctx.createLinearGradient(q.x, q.y, x, end);
       beam.addColorStop(0, "rgba(120,190,225,0)");
-      beam.addColorStop(0.12, `rgba(${tone},${0.13 * more})`);
-      beam.addColorStop(0.45, `rgba(${tone2},${0.07 * more})`);
-      beam.addColorStop(0.85, `rgba(${tone3},${0.06 * more})`);
-      beam.addColorStop(1, "rgba(220,170,90,0)");
+      beam.addColorStop(0.16, `rgba(${tone},${0.09 * more})`);
+      beam.addColorStop(0.55, `rgba(${tone2},${0.09 * more})`);
+      beam.addColorStop(0.82, `rgba(${tone3},${0.08 * more})`);
+      beam.addColorStop(1, `rgba(${tone3},0)`);
       ctx.fillStyle = beam;
-      const thin = (0.16 * v.f) / q.d;
-      if (shape(ctx, [{ x: q.x - thin, y: q.y, d: 1 }, { x: q.x + thin, y: q.y, d: 1 }, { x: x + wide * 0.3, y: foot.y, d: 1 }, { x: x - wide * 0.3, y: foot.y, d: 1 }])) ctx.fill();
+      // Soft sides: the same shaft laid twice, the second time finer.
+      for (const k of [1.15, 0.85]) {
+        const thin = (0.1 * k * v.f) / q.d;
+        const wide = thin * 1.25;
+        if (shape(ctx, [{ x: q.x - thin, y: q.y, d: 1 }, { x: q.x + thin, y: q.y, d: 1 }, { x: x + wide, y: end, d: 1 }, { x: x - wide, y: end, d: 1 }])) ctx.fill();
+      }
     }
-  if (foot) vgGlow(ctx, "255,214,110", foot.x, foot.y, (1.5 * v.f) / foot.d, 0.42 * blaze, (0.5 * v.f) / foot.d);
-  if (foot && overClear() > 1) {
-    // The gold it stands in, all round it, and its light on the stones towards the player.
-    vgGlow(ctx, "255,226,90", foot.x, foot.y - (0.1 * v.f) / foot.d, (1.5 * v.f) / foot.d, blaze, (1.25 * v.f) / foot.d);
-    vgGlow(ctx, "255,240,130", foot.x, foot.y + (0.1 * v.f) / foot.d, (0.75 * v.f) / foot.d, blaze, (0.6 * v.f) / foot.d);
+  if (foot && !cast) vgGlow(ctx, "255,214,110", foot.x, foot.y, (1.5 * v.f) / foot.d, 0.42 * blaze, (0.5 * v.f) / foot.d);
+  if (foot && cast) {
+    // The gold it stands in, and its light on the stones towards the player.
+    vgGlow(ctx, "255,218,96", foot.x, foot.y - (0.2 * v.f) / foot.d, (1.25 * v.f) / foot.d, 0.8 * blaze, (0.95 * v.f) / foot.d);
+    vgGlow(ctx, "255,240,130", foot.x, foot.y + (0.42 * v.f) / foot.d, (0.62 * v.f) / foot.d, 0.6 * blaze, (0.36 * v.f) / foot.d);
     // It stands in its own shade.
     ctx.globalCompositeOperation = "source-over";
     const low = on(v, L, at, u, 0.01);
-    if (low) vgGlow(ctx, "40,30,10", low.x, low.y, (0.52 * v.f) / low.d, 0.95 * blaze, (0.2 * v.f) / low.d);
+    if (low) for (const k of [1, 0.72]) vgGlow(ctx, "26,20,10", low.x, low.y + (0.05 * v.f) / low.d, (0.86 * k * v.f) / low.d, 0.95 * roll, (0.3 * k * v.f) / low.d);
   }
   ctx.restore();
   // Its last turns: it slows with the roll and stops with its band level.
   const turn = (at - g) / VG_BALL.r + lerp(-4.2, 0, roll);
-  const pose = vgBallAt(L, at, u, 0, turn, 0.22 * ease(part(p, 0.2, 0.36)));
+  const pose = vgBallAt(L, at, u, 0, turn, -0.2 * ease(part(p, 0.2, 0.36)), big);
   paintShadow(v, L, pose, at, u, hw, 0);
   paintBall(v, pose, 0.3 * blaze);
   const c = see(v, pose.centre);
   if (c && blaze > 0) {
     // The glint on its brow.
-    const r = (VG_BALL.r * v.f) / c.d;
+    const r = (VG_BALL.r * big * v.f) / c.d;
     const x = c.x - r * 0.42;
     const y = c.y - r * 0.55;
     ctx.fillStyle = `rgba(255,252,232,${0.95 * part(p, 0.42, 0.56)})`;
@@ -134,7 +152,7 @@ export function paintVertigoWin(ctx: Ctx, s: VgState, size: CanvasSize, p: numbe
       ctx.fill();
     }
   }
-  vignette(v);
+  vignette(v, 0.24 * (1 - blaze));
 }
 
 /** Dark over everything but a pool of light round a place on screen. */
@@ -229,6 +247,22 @@ function overAt(s: VgState): { i: number; at: number; side: number; L: VgLayout 
   return { i, at: sim(s.fs), side: s.fallSide, L: vgPieceLayout(L, i) };
 }
 
+/** The island under it, as the picture has it: whole in the picture, below its middle and as wide as it, on the road's side. It carries the road where it can. */
+function landUnder(v: Scene, L: VgLayout, lip: number, road: number): Isle {
+  const k = 0.62;
+  const deep = (ISLE_R[0] * k * 1.1 * v.f) / (v.W * 0.48);
+  const [x, y] = [((0.5 + 0.06 * road) * v.W - v.W / 2) / v.f, (v.H / 2 - 0.67 * v.H) / v.f];
+  const w = [0, 1, 2].map((q) => v.eye[q]! + deep * (v.fwd[q]! + v.right[q]! * x + v.up[q]! * y)) as unknown as Isle["w"];
+  // The place on the road most nearly above it.
+  let [pier, best] = [null as number | null, ISLE_R[0] * k * 0.62];
+  for (let s = lip + 0.8; s < lip + 9; s += 0.2) {
+    if (!L.course.pieces.some((z) => sim(z.s1) + 0.4 < s && s < sim(z.s2) - 0.4 && solid(z) && !z.route)) continue;
+    const q = vgPt(L, s, 0);
+    const far = Math.hypot(q[0] - w[0], q[1] - w[1]);
+    if (far < best) [pier, best] = [s, far];
+  }
+  return { w, i: 0, k, R: 7.3, flip: false, pier };
+}
 export function paintVertigoEdge(ctx: Ctx, s: VgState, size: CanvasSize, p: number): void {
   const main = vgLayout(vgDealOf(s));
   const { i, at, side, L } = overAt(s);
@@ -257,12 +291,14 @@ export function paintVertigoEdge(ctx: Ctx, s: VgState, size: CanvasSize, p: numb
   const v = sceneOf(ctx, s, size, { ...spec(M, eye[0], eye[1], lens(64, size)), up: [look * 0.12, 1, 0] });
   v.at = lip;
   v.lamps = 0;
+  const [inner, outer] = [on(v, L, lip, edge - look), on(v, L, lip, edge)];
+  if (overClear() > 1) v.land = landUnder(v, main, lip, open || !inner || !outer ? 0 : Math.sign(inner.x - outer.x));
   // At a fork, only the road it was on: the other would stand between the eye and the fall.
   if (tiles) v.gone = lip;
   // Nor a wider stretch just before it: the eye stands over that one (a gap's own road is the one it rolled off).
   const from = tiles ? sim(q.s1) : lip - 4;
   paintWorld(v, gateOf(v), from, lip + 30, (z) => (!z.route || z.route === q.route) && !(gap && z === q) && !(z !== prev && (tiles || z.hw > (prev ?? q).hw * 1.1) && z.s2 <= q.s1));
-  const night = ease(part(p, 0.5, 0.86)) * 0.64;
+  const night = ease(part(p, 0.34, 0.74)) * 0.68;
   const glow = ease(part(p, 0.12, 0.34));
   const reach = open ? Math.min(wide, hw + 0.3) : 0;
   const [w0, w1] = [Math.max(mid - wide, left - reach), Math.min(mid + wide, left + reach)];

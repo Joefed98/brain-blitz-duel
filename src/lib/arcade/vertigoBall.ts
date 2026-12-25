@@ -149,6 +149,8 @@ export interface VgBallPose {
   /** Its height above the deck (course units), and the deck under it (none over a gap or past the edge): the shadow's lift. */
   height: number;
   shadow: number | null;
+  /** A finish only: how much larger it is drawn than it plays (left out: 1). */
+  size?: number;
 }
 
 /** The deck under the ball: the lift its shadow lies at, or null with nothing there. */
@@ -219,7 +221,7 @@ export function vgBallPose(
 }
 
 /** The ball standing at a place on the course, `h` over the deck, rolled and leaned as asked: for a finish, which moves it itself. */
-export function vgBallAt(L: VgLayout, s: number, u: number, h: number, roll: number, lean = 0): VgBallPose {
+export function vgBallAt(L: VgLayout, s: number, u: number, h: number, roll: number, lean = 0, size = 1): VgBallPose {
   const th = vgHeading(L, s);
   const way: V3 = [Math.sin(th), Math.cos(th), 0];
   const out: V3 = [Math.cos(th), -Math.sin(th), 0];
@@ -229,11 +231,11 @@ export function vgBallAt(L: VgLayout, s: number, u: number, h: number, roll: num
   const c = Math.cos(roll);
   const n = Math.sin(roll);
   return {
-    centre: vgPt(L, s, u, h + VG_BALL.r),
+    centre: vgPt(L, s, u, h + VG_BALL.r * size),
     axle: [out[0] * cl, out[1] * cl, -sl],
     ahead: [way[0] * c - top[0] * n, way[1] * c - top[1] * n, way[2] * c - top[2] * n],
     up: [top[0] * c + way[0] * n, top[1] * c + way[1] * n, top[2] * c + way[2] * n],
-    squash: 1, roll, yaw: 0, lean, height: h, shadow: 0,
+    squash: 1, roll, yaw: 0, lean, height: h, shadow: 0, size,
   };
 }
 
@@ -256,7 +258,7 @@ export interface VgBallFace {
 }
 
 export function vgBallFace(view: ArrayLike<number>, pose: VgBallPose, points = 40): VgBallFace {
-  const r = VG_BALL.r;
+  const r = VG_BALL.r * (pose.size ?? 1);
   const { axle: a, ahead: f, up: u, centre: c, squash } = pose;
   const from = [0, 1, 2].map((k) => -(view[4 * k]! * view[12]! + view[4 * k + 1]! * view[13]! + view[4 * k + 2]! * view[14]!));
   const eye = [from[0]! - c[0], -from[2]! - c[1], (from[1]! - c[2]) / squash];

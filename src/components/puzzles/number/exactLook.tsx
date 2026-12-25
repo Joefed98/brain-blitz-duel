@@ -103,13 +103,13 @@ export function exactScene(width: number, height: number): ExactScene {
   const btn = { y: at(556, 731) + past, h: at(43, 43) };
   return {
     left, width: w, height,
-    plate: { x: edge, y: at(8, 9) + lift * 0.4, w: inner, h: at(121, 159) },
+    plate: { x: edge, y: at(8, 9) + lift * 0.4, w: inner, h: at(122, 160) },
     line: at(162, 213) + lift * 0.8,
     keys: [...row(3, 7, at(196, 258) + lift, keyH), ...row(3, 7, at(334, 441) + lift, keyH)],
     signs: row(4, 6, at(477, 630) + past, at(62, 80)),
     undo: { x: w / 2 - 7 - word, w: word, ...btn },
     clear: { x: w / 2 + 7, w: word, ...btn },
-    font: { target: at(72, 76), key: at(49, 52), sign: at(42, 42), word: 17 * k, line: at(28, 29), value: at(38, 40) },
+    font: { target: at(71, 74), key: at(49, 52), sign: at(42, 42), word: 17.8 * k, line: at(29, 30), value: at(38, 40) },
   };
 }
 
@@ -129,7 +129,7 @@ export function TargetPlate({ spot, font, target, par, done, total, gold = 0, ga
   gap?: { closest: number; p: number } | null;
 }) {
   const size = Math.min(font, (spot.w - 150) / (String(target).length * 0.62));
-  const both = gap ? Math.min(font * 0.68, (spot.w - 48 - 100) / ((String(target).length + String(gap.closest).length) * 0.64)) : 0;
+  const both = gap ? Math.min(font * 0.74, (spot.w - 48 - 100) / ((String(target).length + String(gap.closest).length) * 0.64)) : 0;
   const away = gap ? gap.closest - target : 0;
   return (
     <div className="nex-plate" style={place(spot)}>
@@ -170,7 +170,7 @@ function leap(p: number, i: number, n: number, home: Spot, scene: ExactScene): {
   const out = up * (1 - back);
   const slot = Math.min(127, (scene.width - 16) / n);
   const w = Math.min(86, slot - 8);
-  const peak = { x: scene.width / 2 + (i - (n - 1) / 2) * slot, y: scene.plate.y + scene.plate.h + 22 };
+  const peak = { x: scene.width / 2 + (i - (n - 1) / 2) * slot, y: scene.plate.y + scene.plate.h + 17 };
   const tilt = (n === 1 ? 0 : (0.5 - i / (n - 1)) * 28) * Math.min(1, p / 0.3);
   const wobble = Math.sin(Math.min(1, p / 0.3) * Math.PI) * (i % 2 ? -9 : 7) + Math.sin(back * Math.PI) * (i % 2 ? 4 : -4);
   const hh = lerp(home.h, 74, out);
@@ -182,14 +182,22 @@ function leap(p: number, i: number, n: number, home: Spot, scene: ExactScene): {
   };
 }
 
-const RAYS = Array.from({ length: 15 }, (_, i) => ({ a: (i / 15) * 360 + (i % 3) * 7, from: 26 + (i % 4) * 5, to: 58 + ((i * 37) % 44) }));
+const RAYS = Array.from({ length: 26 }, (_, i) => {
+  const a = (i / 26) * 360 + (i % 3) * 5;
+  // Long to the sides, short up toward the number.
+  const reach = 0.52 + 0.48 * Math.abs(Math.cos((a * Math.PI) / 180));
+  return { a, from: (30 + (i % 4) * 7) * reach, to: (66 + ((i * 37) % 53)) * reach };
+});
+
+/** The lit frame a used key leaves behind stands a little inside its place. */
+const homeOf = (s: Spot): Spot => ({ x: s.x + 2, y: s.y + 4, w: s.w - 4, h: s.h - 3 });
 
 function Star({ x, y, r, o }: { x: number; y: number; r: number; o: number }) {
   if (o <= 0) return null;
   return (
     <g opacity={o}>
-      <circle cx={x} cy={y} r={r * 0.95} fill="url(#nex-glow)" />
-      <path d={`M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`} fill="#fffbe0" />
+      <circle cx={x} cy={y} r={r * 1.8} fill="url(#nex-glow)" opacity={0.6} />
+      <path d={`M${x} ${y - r}L${x + 1.4} ${y - 1.2}L${x + r * 1.15} ${y}L${x + 1.4} ${y + 1.2}L${x} ${y + r}L${x - 1.4} ${y + 1.2}L${x - r * 1.15} ${y}L${x - 1.4} ${y - 1.2}Z`} fill="#fffdf0" />
     </g>
   );
 }
@@ -197,7 +205,8 @@ function Star({ x, y, r, o }: { x: number; y: number; r: number; o: number }) {
 const Glow = () => (
   <defs>
     <radialGradient id="nex-glow"><stop offset="0" stopColor="#ffeaa0" stopOpacity="0.9" /><stop offset="1" stopColor="#ffd860" stopOpacity="0" /></radialGradient>
-    <linearGradient id="nex-tail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6b8" stopOpacity="0.85" /><stop offset="1" stopColor="#ffe27a" stopOpacity="0" /></linearGradient>
+    <radialGradient id="nex-flash"><stop offset="0" stopColor="#fffdf0" stopOpacity="0.95" /><stop offset="0.5" stopColor="#ffe9a0" stopOpacity="0.45" /><stop offset="1" stopColor="#ffd860" stopOpacity="0" /></radialGradient>
+    <linearGradient id="nex-tail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6b8" stopOpacity="0.9" /><stop offset="0.55" stopColor="#fff6c0" stopOpacity="0.85" /><stop offset="1" stopColor="#ffe27a" stopOpacity="0" /></linearGradient>
   </defs>
 );
 
@@ -219,29 +228,30 @@ export function ExactWin({ clock, scene, keys, values, text }: { clock: FinishCl
       <div className="nex-warm" style={{ top: low - 90, height: 330, opacity: board * (1 - span(p, 0.72, 0.95)) }} />
       <div className="nex-warm" data-low="" style={{ top: low - 70, height: 210, opacity: span(p, 0.3, 0.4) }} />
       {used.map((key) => (
-        <span key={`home-${key}`} className="nex-home" style={{ ...place(scene.keys[key]!), opacity: p < 0.02 ? 0 : 1 - span(p, 0.78, 0.86) }} />
+        <span key={`home-${key}`} className="nex-home" style={{ ...place(homeOf(scene.keys[key]!)), opacity: p < 0.02 ? 0 : 1 - span(p, 0.78, 0.86) }} />
       ))}
       <svg className="nl-layer" width={scene.width} height={scene.height} aria-hidden="true">
         <Glow />
+        {strike > 0 ? <ellipse cx={cx} cy={cy + 6} rx={150} ry={62} fill="url(#nex-flash)" opacity={strike * 0.5} /> : null}
         {strike > 0 ? used.map((key, i) => {
           const at = leap(0.4, i, used.length, scene.keys[key]!, scene);
           const x = at.x + at.w / 2;
           return (
             <g key={key} opacity={strike}>
-              {[-0.34, -0.2, 0, 0.2, 0.34].map((dx, j) => <path key={dx} d={`M${x + dx * at.w - 3} ${at.y + at.h}h6l-2 ${(j % 2 ? 96 : 132)}h-2z`} fill="url(#nex-tail)" />)}
-              <circle cx={x} cy={low} r={58} fill="url(#nex-glow)" opacity={0.75} />
+              {[-0.34, -0.23, 0, 0.23, 0.34].map((dx, j) => <path key={dx} d={`M${x + dx * at.w - 3.2} ${at.y + at.h}h6.4l-2.7 ${[128, 108, 160, 108, 128][j]}h-1z`} fill="url(#nex-tail)" />)}
+              <ellipse cx={x} cy={low} rx={92} ry={64} fill="url(#nex-glow)" opacity={0.8} />
               {RAYS.map((r) => {
                 const c = Math.cos((r.a * Math.PI) / 180), s = Math.sin((r.a * Math.PI) / 180);
-                return <line key={r.a} x1={x + c * r.from} y1={low + s * r.from} x2={x + c * r.to} y2={low + s * r.to} stroke="#ffe68c" strokeWidth={r.to > 84 ? 1.4 : 0.8} opacity={0.75} />;
+                return <line key={r.a} x1={x + c * r.from} y1={low + s * r.from} x2={x + c * r.to} y2={low + s * r.to} stroke="#ffeda0" strokeWidth={r.to > 96 ? 1.5 : 0.9} opacity={r.to > 96 ? 0.95 : 0.6} />;
               })}
             </g>
           );
         }) : null}
         {rung > 0 && rung < 1 ? [0, 1, 2].map((i) => {
-          const g = Math.max(0, rung - i * 0.22) * 1.2;
-          return g > 0 ? <ellipse key={i} cx={cx} cy={cy} rx={96 + g * 70} ry={44 + g * 38} fill="none" stroke="#fff0a8" strokeWidth={2 - i * 0.3} pathLength={100} strokeDasharray="34 6 30 5" opacity={Math.min(1, (1 - rung) * 2.4)} /> : null;
+          const g = Math.max(0, rung - i * 0.24) * 1.2;
+          return g > 0 ? <ellipse key={i} cx={cx} cy={cy} rx={98 + g * 112} ry={50 + g * 48} fill="none" stroke="#fff4b4" strokeWidth={1.5 + i * 0.5} pathLength={100} strokeDasharray="20 9 17 8 15 12 19 0" opacity={Math.min(1, (1 - rung) * 2.6)} style={{ filter: "drop-shadow(0 0 3px #ffd860)" }} /> : null;
         }) : null}
-        {bars > 0 ? <g opacity={bars}>{[4, 9, 14].map((dy) => <line key={dy} x1={cx - 161} x2={cx + 161} y1={low + dy} y2={low + dy} stroke="#ffe27c" strokeWidth={1.6} />)}</g> : null}
+        {bars > 0 ? <g opacity={bars}><rect x={cx - 161} y={low + 2} width={322} height={16} fill="#ffe27c" opacity={0.55} style={{ filter: "blur(5px)" }} />{[2.5, 8.5, 14.5].map((dy) => <line key={dy} x1={cx - 161} x2={cx + 161} y1={low + dy} y2={low + dy} stroke="#ffd877" strokeWidth={2} />)}</g> : null}
       </svg>
       {used.map((key, i) => {
         const home = scene.keys[key]!;
@@ -254,8 +264,10 @@ export function ExactWin({ clock, scene, keys, values, text }: { clock: FinishCl
           </span>
         );
       })}
+      {p > 0.8 ? used.map((key) => { const s = scene.keys[key]!; return <span key={`lit-${key}`} className="nex-lit" style={{ left: s.x + 23, top: s.y + 3, width: s.w - 46, opacity: span(p, 0.8, 0.92) }} />; }) : null}
       <svg className="nl-layer" width={scene.width} height={scene.height} aria-hidden="true">
-        {used.map((key, i) => { const at = leap(0.4, i, used.length, scene.keys[key]!, scene); return <Star key={key} x={at.x + 22} y={at.y + 14} r={16} o={strike} />; })}
+        <Glow />
+        {used.map((key, i) => { const at = leap(0.4, i, used.length, scene.keys[key]!, scene); return <Star key={key} x={at.x + 20} y={at.y + 15} r={17} o={strike} />; })}
         <Star x={scene.plate.x + scene.plate.w - 36} y={scene.plate.y + 7} r={14} o={Math.sin(span(p, 0.56, 0.82) * Math.PI)} />
         <Star x={scene.plate.x + 32} y={low - 5} r={13} o={span(p, 0.82, 0.94)} />
       </svg>
@@ -270,7 +282,7 @@ export function ExactLoss({ clock, scene, keys }: { clock: FinishClock; scene: E
   const [top, foot] = [[0, 1, 2], [3, 4, 5]].map((row) => row.filter((k) => keys.includes(k)));
   const run = span(p, 0.08, 0.5);
   const lights = 1 - span(p, 0.68, 0.86);
-  const beam = p < 0.18 ? 0 : p < 0.5 ? span(p, 0.18, 0.5) : 1 - 0.72 * span(p, 0.6, 0.9);
+  const beam = p < 0.18 ? 0 : p < 0.5 ? span(p, 0.18, 0.5) : 1 - 0.88 * span(p, 0.6, 0.9);
   const rail = (row: number[], y: number, dim: number) => {
     if (!row.length) return null;
     const mid = (k: number) => scene.keys[k]!.x + scene.keys[k]!.w / 2;
@@ -280,15 +292,15 @@ export function ExactLoss({ clock, scene, keys }: { clock: FinishClock; scene: E
     const now = from + (to - from) * run;
     return (
       <g opacity={dim}>
-        <g opacity={lights} style={{ filter: "drop-shadow(0 0 5px #4fe9c4)" }}>
-          <path d={`M${from} ${y + 9}V${y}H${now}`} fill="none" stroke="#6ff5d3" strokeWidth={2.4} />
+        <g opacity={lights} style={{ filter: "drop-shadow(0 0 4px #4fe9c4) drop-shadow(0 0 11px #4fe9c4)" }}>
+          <path d={`M${from} ${y + (dim === 1 ? 13 : 9)}V${y}H${now}`} fill="none" stroke="#6ff5d3" strokeWidth={2.4} />
           {row.slice(1).map((k) => (mid(k) <= now ? <path key={k} d={`M${mid(k)} ${y}v9`} stroke="#6ff5d3" strokeWidth={2.4} /> : null))}
         </g>
-        {dim === 1 && lights > 0 ? <g opacity={lights}><circle cx={now} cy={y} r={30} fill="url(#nex-glow)" /><path d={`M${now} ${y - 27}v54M${now - 30} ${y}h60`} stroke="#fff6d8" strokeWidth={1.8} /></g> : null}
+        {dim === 1 && lights > 0 ? <g opacity={lights}><ellipse cx={now} cy={y - 6} rx={34} ry={38} fill="url(#nex-glow)" opacity={0.75} /><path d={`M${now} ${y - 13}v-15`} stroke="#9ef5b8" strokeWidth={2.6} /><path d={`M${now} ${y - 13}v24M${now - 31} ${y}h60`} stroke="#fff8e0" strokeWidth={1.8} /></g> : null}
       </g>
     );
   };
-  const marks = keys.map((k) => ({ k, s: scene.keys[k]!, o: (k < 3 ? 1 : 0.55) * span(p, 0.1, 0.25) }));
+  const marks = keys.map((k) => ({ k, s: scene.keys[k]!, o: (k < 3 ? 1 : 0.42) * span(p, 0.1, 0.25) }));
   return (
     <>
       <div className="nex-dusk" style={{ top: scene.keys[0]!.y, height: scene.signs[0]!.y - 5 - scene.keys[0]!.y, opacity: span(p, 0.1, 0.45) }} />
@@ -296,9 +308,9 @@ export function ExactLoss({ clock, scene, keys }: { clock: FinishClock; scene: E
       <div className="nex-beam" style={{ top: scene.line, opacity: beam }} />
       <svg className="nl-layer" width={scene.width} height={scene.height} aria-hidden="true">
         <Glow />
-        {rail(foot!, scene.keys[3]!.y - 3, 0.55)}
+        {rail(foot!, scene.keys[3]!.y - 3, 0.5)}
         {rail(top!, scene.keys[0]!.y - 11, 1)}
-        {marks.map(({ k, s, o }) => <rect key={k} x={s.x + s.w / 2 - 34.5} y={s.y + 14} width={69} height={4} fill="#6ff5d3" opacity={o} style={{ filter: "drop-shadow(0 0 5px #4fe9c4)" }} />)}
+        {marks.map(({ k, s, o }) => <rect key={k} x={s.x + s.w / 2 - 34.5} y={s.y + (k < 3 ? 14 : 11)} width={69} height={4} fill="#6ff5d3" opacity={o} style={{ filter: "drop-shadow(0 0 5px #4fe9c4)" }} />)}
       </svg>
     </>
   );
@@ -332,8 +344,8 @@ export function RevealPlates({ target, yours, note, hit }: { target: number; you
 /*  The performance box: struck brass                                          */
 /* -------------------------------------------------------------------------- */
 
-const BODY = "M77 0H225L241 14V56L252 66H286L300 81V268L284 284H16L0 268V81L14 66H48L60 56V14Z";
-const LINE = "M81 6H221L234 17V60L249 73H282L293 84V262L280 275H20L7 262V84L18 73H52L67 60V17Z";
+const BODY = "M77 2H225L241 16V56L252 67H286L300 82V265L284 279H16L0 265V82L14 67H48L60 56V16Z";
+const LINE = "M81 9H221L233 19V60L249 74H280L291 85V260L279 270H21L9 260V85L20 74H51L67 60V19Z";
 
 /** A brass plate rises from the keys and the press stamps each line into it. */
 export function ExactBox() {
@@ -342,20 +354,24 @@ export function ExactBox() {
     <div className="neb" data-still={box.still ? "" : undefined}>
       <svg viewBox="0 0 300 284" width={300} height={284} aria-hidden="true">
         <defs>
-          <linearGradient id="neb-face" x1="0" x2="1" y2="0.12"><stop offset="0" stopColor="#e6b659" /><stop offset="0.28" stopColor="#efc673" /><stop offset="0.55" stopColor="#f9dda0" /><stop offset="0.76" stopColor="#dfa64a" /><stop offset="1" stopColor="#e9be6c" /></linearGradient>
+          <linearGradient id="neb-face" x1="0" x2="1" y2="0.12"><stop offset="0" stopColor="#efc870" /><stop offset="0.14" stopColor="#e5b558" /><stop offset="0.36" stopColor="#f4cb74" /><stop offset="0.56" stopColor="#f7d690" /><stop offset="0.76" stopColor="#d99f42" /><stop offset="0.88" stopColor="#e2ae54" /><stop offset="1" stopColor="#efc26a" /></linearGradient>
+          <linearGradient id="neb-side"><stop offset="0" stopColor="#a8712c" /><stop offset="0.22" stopColor="#c5832f" /><stop offset="0.6" stopColor="#6b4210" /><stop offset="1" stopColor="#9a6424" /></linearGradient>
+          <radialGradient id="neb-screw" cx="0.38" cy="0.32"><stop offset="0" stopColor="#f3c98a" /><stop offset="1" stopColor="#b5773a" /></radialGradient>
           <linearGradient id="neb-edge" x1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffe9ad" /><stop offset="0.45" stopColor="#c8903a" /><stop offset="0.6" stopColor="#8b5a1a" /><stop offset="0.8" stopColor="#d39a42" /><stop offset="1" stopColor="#7c4d14" /></linearGradient>
           <pattern id="neb-grain" width="60" height="2.6" patternUnits="userSpaceOnUse"><rect width="60" height="0.8" fill="#fff3c8" opacity="0.13" /></pattern>
         </defs>
-        <path d={BODY} transform="translate(0 4)" fill="#6b3f0d" />
+        <path d={BODY} transform="translate(0 6)" fill="url(#neb-side)" />
         <path d={BODY} fill="url(#neb-edge)" />
-        <path d={BODY} fill="url(#neb-face)" transform="translate(150 140) scale(0.972 0.97) translate(-150 -140)" />
+        <path d={BODY} fill="none" stroke="#fff0bd" strokeWidth={1.2} transform="translate(150 140) scale(0.994) translate(-150 -140)" />
+        <path d={BODY} fill="#8a5420" transform="translate(150 140) scale(0.98 0.978) translate(-150 -140)" />
+        <path d={BODY} fill="url(#neb-face)" transform="translate(150 140) scale(0.968 0.965) translate(-150 -140)" />
         <path d={BODY} fill="url(#neb-grain)" />
-        <path d={LINE} fill="none" stroke="#9c6a22" strokeWidth={1.3} />
+        <path d={LINE} fill="none" stroke="#a87432" strokeWidth={1.3} />
         <path d={LINE} fill="none" stroke="#ffeab2" strokeWidth={1} transform="translate(0 1.2)" opacity={0.75} />
-        {[[17, 85], [283, 85], [17, 260], [283, 260]].map(([x, y]) => (
-          <g key={`${x}-${y}`}><circle cx={x} cy={y} r={5.4} fill="#a86c34" stroke="#5f3a10" strokeWidth={1} /><path d={`M${x! - 3.4} ${y! + 2.2}L${x! + 3.4} ${y! - 2.2}`} stroke="#5b330c" strokeWidth={1.7} /></g>
+        {[[17, 87], [283, 87], [17, 262], [283, 262]].map(([x, y]) => (
+          <g key={`${x}-${y}`}><circle cx={x} cy={y} r={5} fill="url(#neb-screw)" stroke="#6f4a26" strokeWidth={1.2} /><path d={`M${x! - 3.4} ${y! + 2.2}L${x! + 3.4} ${y! - 2.2}`} stroke="#5b330c" strokeWidth={1.4} /></g>
         ))}
-        {[73, 217].map((x) => [48.5, 53, 57.5].map((y) => <path key={`${x}-${y}`} d={`M${x} ${y}h11`} stroke="#9c6a22" strokeWidth={1.3} />))}
+        {[73, 217].map((x) => [49.5, 54, 58.5].map((y) => <path key={`${x}-${y}`} d={`M${x} ${y}h11`} stroke="#9c6a22" strokeWidth={1.3} />))}
       </svg>
       <span className="neb-label">Round score</span>
       <b className="neb-score" data-long={scoreLength(box.score)}>{box.score.text}</b>

@@ -367,7 +367,7 @@ class Painter implements LookPainter<HeaveBoardProps> {
     const gap = Math.min(190, 1000 / Math.max(1, order.length - 1)), up = 620;
     const flood = easeInOut(between(ms, 900, 2300));
     if (flood > 0) {
-      ctx.fillStyle = `rgb(255 214 140 / ${0.2 * flood})`;
+      ctx.fillStyle = `rgb(255 232 180 / ${0.2 * flood})`;
       ctx.fillRect(0, 0, w, h);
     }
     const lights = easeInOut(between(ms, 500, 1100));
@@ -388,9 +388,9 @@ class Painter implements LookPainter<HeaveBoardProps> {
         // The light under it, a cage of gold between the crate and its lock.
         ctx.save();
         ctx.globalAlpha = 0.75 * Math.min(1, o.lift * 1.6);
-        ctx.fillStyle = "#b8860f";
+        ctx.fillStyle = "#d8a21c";
         ctx.fillRect(x + cw * 0.1, y + ch * 0.4 - rise * 0.4, cw * 0.8, ch * 0.5 + rise * 0.4);
-        ctx.fillStyle = "#7a5a0a";
+        ctx.fillStyle = "#8f6a10";
         for (let k = 0; k < 4; k++) ctx.fillRect(x + cw * (0.18 + k * 0.2), y + ch * 0.4, cw * 0.04, ch * 0.48);
         ctx.restore();
         art.drawKick(ctx, x + cw / 2, y + ch * 0.92, cw, between(o.p, 0.05, 0.95), o.i + 1);
@@ -425,13 +425,13 @@ class Painter implements LookPainter<HeaveBoardProps> {
     const unit = Math.min(w, h) / 386;
     [0.19, 0.5, 0.81].forEach((at, k) => {
       const on = between(ms, 800 + k * 330, 900 + k * 330), beam = swell(ms, 800 + k * 330, 1150 + k * 330, 3500, 0.34);
-      art.drawLamp(ctx, w * at, 11 * unit, 57 * unit, 8 * unit, h * (0.2 + 0.72 * Math.min(1, beam * 1.4)), on, beam);
+      art.drawLamp(ctx, w * at, 11 * unit, 57 * unit, 8 * unit, h * (0.25 + 0.7 * Math.min(1, beam * 1.4)), on, beam);
     });
     const warm = clamp(flood);
     if (warm > 0) {
       const g = ctx.createLinearGradient(0, 0, 0, h * 0.3);
-      g.addColorStop(0, `rgb(255 205 90 / ${0.32 * warm})`);
-      g.addColorStop(1, "rgb(255 205 90 / 0)");
+      g.addColorStop(0, `rgb(255 226 150 / ${0.34 * warm})`);
+      g.addColorStop(1, "rgb(255 226 150 / 0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h * 0.3);
     }

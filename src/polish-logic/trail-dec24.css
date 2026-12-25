@@ -107,7 +107,7 @@
   position: relative;
   margin: calc(2.3 * var(--u));
   border-radius: calc(66 * var(--u) / var(--side));
-  background: url("@/assets/looks-dec24/trail-tile.svg") 0 0 / 100% 100% no-repeat, #335678; /* design-lint-ignore: game art */
+  background: url("@/assets/looks-dec24/trail-tile.svg") 0 0 / 100% 100% no-repeat, #365c7e; /* design-lint-ignore: game art */
   box-shadow:
     0 calc(1.7 * var(--u)) 0 #10172a, /* design-lint-ignore: game art */
     0 calc(1.2 * var(--u)) calc(4 * var(--u)) calc(0.8 * var(--u)) rgb(16 20 44 / 0.72); /* design-lint-ignore: game art */
@@ -133,9 +133,9 @@
 }
 .trb-border {
   stroke: #ffffff; /* design-lint-ignore: game art */
-  stroke-width: 2.9;
-  stroke-dasharray: 5 5;
-  stroke-dashoffset: -2.4;
+  stroke-width: 2.6;
+  stroke-dasharray: 4.4 5.6;
+  stroke-dashoffset: -2.7;
 }
 .trb-glow { stroke: rgb(var(--glow) / var(--a)); } /* design-lint-ignore: game art */
 .trb-glow:nth-child(1) { --a: 0.05; stroke-width: 38; }
@@ -212,7 +212,11 @@
     0 0 0 calc(0.8 * var(--u)) #ff8b13, /* design-lint-ignore: game art */
     0 0 calc(12 * var(--u)) calc(4 * var(--u)) rgb(255 108 0 / 0.34); /* design-lint-ignore: game art */
 }
-.trb-disc { background: #ffca2b; } /* design-lint-ignore: game art */
+.trb-disc {
+  width: calc((var(--stone) - 1) * var(--u));
+  height: calc((var(--stone) - 1) * var(--u));
+  background: #ffca2b; /* design-lint-ignore: game art */
+}
 .trb-stone[data-end]::before {
   content: "";
   position: absolute;
@@ -274,7 +278,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgb(244 208 146 / 0.19); /* design-lint-ignore: game art */
+  background: rgb(246 212 160 / 0.2); /* design-lint-ignore: game art */
   animation: trb-dawn 3300ms ease-in-out 1 backwards;
 }
 .trb[data-trail-finish="loss"] .trb-tile::after {
@@ -287,7 +291,10 @@
   100% { background: rgb(14 16 38 / 0.45); } /* design-lint-ignore: game art */
 }
 .trb[data-trail-finish="loss"] .trb-borders { opacity: 0.55; }
-.trb[data-trail-finish="loss"] .trb-disc { background: #ffb219; } /* design-lint-ignore: game art */
+.trb[data-trail-finish="loss"] .trb-disc {
+  background: #ffb219; /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 calc(2.8 * var(--u)) #ffd049; /* design-lint-ignore: game art */
+}
 .trb[data-trail-finish] {
   --core: #fffee3; /* design-lint-ignore: game art */
 }
@@ -310,12 +317,12 @@
 .trb[data-trail-finish="loss"] .trb-glow:nth-child(4) { --a: 0.18; stroke-width: 21; }
 .trb[data-trail-finish="loss"] .trb-glow:nth-child(5) { --a: 0.26; stroke-width: 18; }
 .trb[data-trail-finish="loss"] .trb-glow:nth-child(6) { --a: 0.4; stroke-width: 15.5; }
-/* The path is the light now: the bridges over it go to plain amber. */
+/* The path is the light now: the bridges over it stand in a thin brown edge, a shade deeper than the path. */
 .trb[data-trail-finish] .trb-bridge-edge { stroke: #8f3f10; stroke-width: 15.4; } /* design-lint-ignore: game art */
-.trb[data-trail-finish] .trb-bridge-rim { stroke: #cb5f0e; } /* design-lint-ignore: game art */
-.trb[data-trail-finish] .trb-bridge-amber { stroke: #e8821c; stroke-width: 9.6; } /* design-lint-ignore: game art */
-.trb[data-trail-finish] .trb-bridge-gold { stroke: #f9a83f; stroke-width: 5; } /* design-lint-ignore: game art */
-.trb[data-trail-finish] .trb-bridge-core { stroke: none; }
+.trb[data-trail-finish] .trb-bridge-rim { stroke: #e8740f; } /* design-lint-ignore: game art */
+.trb[data-trail-finish] .trb-bridge-amber { stroke: #f9941f; stroke-width: 9.6; } /* design-lint-ignore: game art */
+.trb[data-trail-finish] .trb-bridge-gold { stroke: #ffd04c; stroke-width: 7; } /* design-lint-ignore: game art */
+.trb[data-trail-finish] .trb-bridge-core { stroke: #fffbdc; stroke-width: 3.8; } /* design-lint-ignore: game art */
 /* A short white light on the path, from the last number back to 1. */
 .trb-pulse {
   stroke: #ffffff; /* design-lint-ignore: game art */
@@ -329,15 +336,18 @@
   96% { opacity: 1; stroke-dashoffset: -100; }
   100% { opacity: 0; stroke-dashoffset: -104; }
 }
-.trb-halos {
-  color: #fff0c8; /* design-lint-ignore: game art */
+/* The colour is the gradient's own: currentColor in a stop is read where the gradient stands, not where it is used. */
+#trb-halo {
+  color: #fff0d2; /* design-lint-ignore: game art */
+}
+.trb[data-trail-finish="loss"] #trb-halo {
+  color: #ffb866; /* design-lint-ignore: game art */
 }
 .trb-halos > circle {
   animation: trb-in 420ms ease-out calc(350ms + var(--back, 0) * 1000ms) 1 backwards;
 }
 .trb[data-trail-finish="loss"] .trb-halos {
-  color: #f7c08a; /* design-lint-ignore: game art */
-  opacity: 0.85;
+  opacity: 0.72;
 }
 .trb[data-trail-finish="loss"] .trb-halos > circle {
   animation: trb-in 900ms ease-out 700ms 1 backwards;
@@ -390,18 +400,19 @@
 .trb-spark {
   position: absolute;
   right: calc(-2 * var(--u));
-  top: calc(-7 * var(--u));
+  top: calc(-8 * var(--u));
   width: calc(15 * var(--u));
-  height: calc(22 * var(--u));
+  height: calc(25 * var(--u));
   overflow: visible;
-  fill: #fffbe0; /* design-lint-ignore: game art */
-  opacity: 0.85;
+  fill: #fffde8; /* design-lint-ignore: game art */
+  opacity: 1;
+  filter: drop-shadow(0 0 calc(3 * var(--u)) rgb(255 246 196 / 0.95)); /* design-lint-ignore: game art */
   animation: trb-spark 520ms ease-out calc(430ms + var(--back) * 1000ms) 1 backwards;
 }
 @keyframes trb-spark {
   0% { opacity: 0; transform: scale(0.2); }
   45% { opacity: 1; transform: scale(1.5); }
-  100% { opacity: 0.85; transform: none; }
+  100% { opacity: 1; transform: none; }
 }
 .look-stage[data-look="trail"][data-look-end] {
   --look-btn-top: #4e4775; /* design-lint-ignore: game art */

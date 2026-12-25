@@ -124,7 +124,7 @@ export function LookStage({
         </div>
       ) : null}
       <PlayCount>
-        <span className="look-count" aria-label={countLabel}>
+        <span className="look-count" data-count={game} aria-label={countLabel}>
           {count}
         </span>
       </PlayCount>

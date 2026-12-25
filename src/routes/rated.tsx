@@ -1,17 +1,21 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { FinishedGameCounter } from "@/components/account/SaveProgress";
 import { PhoneShell } from "@/components/duel/PhoneShell";
+import { FoundMoment, openInDark, useWakeAt } from "@/components/moments/stage/moments";
 import { PlacementReveal, VsScreen } from "@/components/rated/RatedMatchScreens";
 import { screensFor } from "@/components/rated/formatScreens";
 import { Button, EmptyState, SkeletonPage } from "@/design/components";
 import { APP_URL } from "@/config/appUrl";
 import { APP_NAME } from "@/lib/brand";
+import { calibrateServerClock, serverNow } from "@/lib/duel/clock";
+import { foundMomentMs } from "@/lib/duel/momentTimings";
 import { formatOf, isAborted, type BestOf, type RatedAborted, type RatedMatch, type RatedPick, type RatedResult, type SearchProgress } from "@/lib/rated/backend";
 import { isRatedFormat, type RatedFormat } from "@/lib/rated/matchmaking";
 import { backendNow, refreshRated, useRatedStatus } from "@/lib/rated/ratedApi";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
+import { foundLine, ratedSeat } from "@/lib/rated/momentSeat";
 import { noteRatedRoom } from "@/lib/rated/ratedRoom";
 import { ABORT_WAIT_LINE, abortLine, bestOfLabel, pickLabel, shownPicks } from "@/lib/rated/rules";
 import { shareResult } from "@/lib/share/shareResult";
@@ -79,6 +83,9 @@ function RatedScreen() {
   const [now, setNow] = useState(() => Date.now());
   const abortRef = useRef<AbortController | null>(null);
   const [waited, setWaited] = useState(false);
+  /** The match made, from hearing of it until its room opens. */
+  const [found, setFound] = useState<RatedMatch | null>(null);
+  const enterTimer = useRef(0);
 
   const pick = status ? (shownPicks(status.options).find((p) => p === search.pick) ?? null) : null;
   // Only a switched-on format, and one whose screens exist (formatScreens.tsx).
@@ -104,14 +111,33 @@ function RatedScreen() {
   const enterRoom = (match: RatedMatch) => {
     if (!match.roomCode) return setPhase({ kind: "error", message: "That match’s room isn’t ready. Try again." });
     noteRatedRoom(match.roomCode, match.id, match.format);
-    void navigate({ to: "/duel/$code" as never, params: { code: match.roomCode } as never, replace: true });
+    const room = { to: "/duel/$code" as never, params: { code: match.roomCode } as never };
+    const go = () => void navigate({ ...room, replace: true });
+    // "Opponent found" (a 1v1; signed 24 Dec 2026), on the room's own clock: the search goes on until it starts, so both
+    // phones see it together, and the page moves to the room in its last, dark 100 ms.
+    const wait = match.opens && !(match.format as string).startsWith("ffa") ? match.opens.atMs - 100 - serverNow() : 0;
+    if (wait <= 0) return go();
+    void router.preloadRoute(room as never).catch(() => undefined);
+    setFound(match);
+    window.clearTimeout(enterTimer.current);
+    enterTimer.current = window.setTimeout(() => {
+      openInDark(match.roomCode!, match.opens!.atMs + 1_500);
+      go();
+    }, wait);
   };
+  const foundAt = found?.opens ? found.opens.atMs - foundMomentMs(found.opens.rematch) : null;
+  const foundUp = foundAt !== null && serverNow() >= foundAt;
+  useWakeAt([foundAt]);
+  const foundSeats = useMemo(() => (found ? { me: ratedSeat(1, found.me), them: ratedSeat(2, found.them), line: foundLine(found) } : null), [found]);
+  useEffect(() => () => window.clearTimeout(enterTimer.current), []);
 
   const startSearch = useCallback(async (p: RatedPick, n: RatedFormat) => {
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setPhase({ kind: "searching", progress: null });
+    // The moment before the room runs on the server's clock.
+    void calibrateServerClock();
     const backend = await backendNow();
     if (!backend) return setPhase({ kind: "error", message: "Rated play isn’t open right now." });
     try {
@@ -189,6 +215,8 @@ function RatedScreen() {
         pickText={pick && format ? `${pickLabel(pick)}, ${formatText(format)}` : ""}
         progress={phase.kind === "searching" ? phase.progress : null}
         onCancel={() => {
+          // The match is made and about to open: nothing left to cancel.
+          if (found) return;
           abortRef.current?.abort();
           router.history.back();
         }}
@@ -297,10 +325,11 @@ function RatedScreen() {
   }
 
   return (
-    <PhoneShell skin="profile" bare>
+    <PhoneShell skin="profile" bare results={phase.kind === "vs"}>
       <div className="rt-page" data-rated-phase={phase.kind}>
         {body}
       </div>
+      {found && foundUp && foundSeats ? <FoundMoment startedAt={foundAt!} rematch={found.opens!.rematch} {...foundSeats} /> : null}
     </PhoneShell>
   );
 }

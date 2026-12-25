@@ -8,7 +8,7 @@
 import { useMemo } from "react";
 
 import { FENCES_LINE, cellLineCount, dotEdges, edgeDots, isSingleLoop } from "@/lib/duel/fences";
-import { dotXY, fencesDotDegrees, type LoopGeo, type Vars } from "./LoopBoard";
+import { dotXY, fencesDotDegrees, insideLoop, type LoopGeo, type Vars } from "./LoopBoard";
 
 const anim = (name: string, start: number, length: number, more: Record<`--${string}`, string | number> = {}): Vars =>
   ({ "--a": name, "--d": `${Math.round(start)}ms`, "--t": `${Math.round(length)}ms`, ...more }) as Vars;
@@ -44,13 +44,20 @@ const linesOf = (states: readonly number[]) => states.flatMap((s, e) => (s === F
 export function LoopGround({ geo, states, from }: { geo: LoopGeo; states: readonly number[]; from: number | null }) {
   const path = useMemo(() => {
     const dots = loopDots(geo.size, linesOf(states), from);
-    return dots ? `${dots.map((d, i) => `${i ? "L" : "M"}${dotXY(geo, d).join(" ")}`).join("")}Z` : null;
+    if (!dots) return null;
+    const round = (dx: number, dy: number) => `${dots.map((d, i) => { const [x, y] = dotXY(geo, d); return `${i ? "L" : "M"}${x + dx} ${y + dy}`; }).join("")}Z`;
+    return { all: round(0, 0), lip: `${round(0, 0)}${round(14, 11)}` };
   }, [geo, states, from]);
   if (!path) return null;
   return (
     <g aria-hidden="true">
-      <path d={path} className="ll-ground-side la-fin" style={anim("ll-side", RISE.at, RISE.ms)} />
-      <path d={path} className="ll-ground la-fin" style={anim("la-in", RISE.at, RISE.ms * 0.7)} />
+      <path d={path.all} className="ll-ground-side la-fin" style={anim("ll-side", RISE.at, RISE.ms)} />
+      <path d={path.all} className="ll-ground la-fin" style={anim("la-in", RISE.at, RISE.ms * 0.7)} />
+      {/* The risen ground's lit lip: what of it the step behind does not cover, down its left and along its top. */}
+      <clipPath id="ll-lip">
+        <path d={path.all} />
+      </clipPath>
+      <path d={path.lip} clipPath="url(#ll-lip)" fillRule="evenodd" className="ll-ground-lip la-fin" style={anim("la-in", RISE.at + RISE.ms * 0.6, RISE.ms * 0.4)} />
     </g>
   );
 }
@@ -89,9 +96,19 @@ function WinLight({ geo, states, from }: { geo: LoopGeo; states: readonly number
     at.push(at[i]! + Math.abs(ax - bx) + Math.abs(ay - by));
   });
   const whole = at[dots.length]!;
+  // The pegs standing on the lit ground: off the loop, with an inside cell at their lower right.
+  const { size } = geo;
+  const lines = new Set(linesOf(states));
+  const onLoop = new Set(dots);
+  const warm = Array.from({ length: size * size }, (_, c) => c).flatMap((c) => {
+    const dot = Math.floor(c / size) * (size + 1) + (c % size);
+    return !onLoop.has(dot) && insideLoop(size, c, lines) ? [dot] : [];
+  });
   return (
     <g>
       <path d={d} pathLength={1} className="ll-gold-glow la-fin" style={anim("ll-race", RACE.at, RACE.ms, { "--e": "linear" })} />
+      <path d={d} pathLength={1} className="ll-gold-glow ll-gold-near la-fin" style={anim("ll-race", RACE.at, RACE.ms, { "--e": "linear" })} />
+      <path d={d} pathLength={1} className="ll-gold-glow ll-gold-edge la-fin" style={anim("ll-race", RACE.at, RACE.ms, { "--e": "linear" })} />
       <path d={d} pathLength={1} className="ll-gold la-fin" style={anim("ll-race", RACE.at, RACE.ms, { "--e": "linear" })} />
       <path d={d} className="ll-gold-wide la-fin" style={anim("ll-wide", RACE.at + RACE.ms - 120, 1_000)} />
       <path d={d} pathLength={1} className="ll-gold-core la-fin" style={anim("ll-race", RACE.at, RACE.ms, { "--e": "linear" })} />
@@ -99,6 +116,10 @@ function WinLight({ geo, states, from }: { geo: LoopGeo; states: readonly number
       {dots.map((n, i) => {
         const [x, y] = dotXY(geo, n);
         return <circle key={n} cx={x} cy={y} r="4.9" className="ll-gold-peg la-fin" style={anim("la-in", RACE.at + (at[i]! / whole) * RACE.ms, 120)} />;
+      })}
+      {warm.map((n) => {
+        const [x, y] = dotXY(geo, n);
+        return <circle key={`w${n}`} cx={x} cy={y} r="7.4" className="ll-warm-peg la-fin" style={anim("la-in", RISE.at, RISE.ms * 0.7)} />;
       })}
       {dots.slice(0, 2).map((n, i) => {
         const [x, y] = dotXY(geo, n);
@@ -110,7 +131,7 @@ function WinLight({ geo, states, from }: { geo: LoopGeo; states: readonly number
 
 function LossLight({ geo, states, clues }: { geo: LoopGeo; states: readonly number[]; clues: readonly number[] }) {
   const { size } = geo;
-  const { lines, ends, far, reach } = useMemo(() => {
+  const { lines, ends, far, reach, pegs } = useMemo(() => {
     const lines = linesOf(states);
     const deg = fencesDotDegrees(size, lines);
     const ends = [...deg].flatMap(([d, n]) => (n === 1 ? [d] : []));
@@ -127,7 +148,10 @@ function LossLight({ geo, states, clues }: { geo: LoopGeo; states: readonly numb
       }
       edge = next;
     }
-    return { lines, ends, far, reach: Math.max(0, ...far.values()) };
+    const reach = Math.max(0, ...far.values());
+    const near = new Map<number, number>();
+    for (const e of lines) for (const d of edgeDots(size, e)) near.set(d, Math.max(near.get(d) ?? 0, far.get(e) ?? reach));
+    return { lines, ends, far, reach, pegs: [...near].filter(([d]) => !ends.includes(d)) };
   }, [size, states]);
   const step = reach ? Math.min(150, 850 / reach) : 0;
   const set = new Set(lines);
@@ -137,7 +161,22 @@ function LossLight({ geo, states, clues }: { geo: LoopGeo; states: readonly numb
     <g>
       {lines.map((e) => {
         const [a, b] = edgeDots(size, e).map((d) => dotXY(geo, d));
-        return <line key={e} x1={a![0]} y1={a![1]} x2={b![0]} y2={b![1]} className="ll-pulse la-fin" style={anim("ll-pulse", 150 + (reach - (far.get(e) ?? reach)) * step, 900)} />;
+        const t = 150 + (reach - (far.get(e) ?? reach)) * step;
+        const at = { x1: a![0], y1: a![1], x2: b![0], y2: b![1] };
+        return (
+          <g key={e}>
+            <g className="ll-pulse la-fin" style={anim("ll-pulse", t, 900)}>
+              {[27, 21, 15, 10].map((w) => (
+                <line key={w} {...at} strokeWidth={w} />
+              ))}
+            </g>
+            <line {...at} className="ll-spent la-fin" style={anim("la-in", t, 300)} />
+          </g>
+        );
+      })}
+      {pegs.map(([d, k]) => {
+        const [x, y] = dotXY(geo, d);
+        return <circle key={`p${d}`} cx={x} cy={y} r="4.7" className="ll-spent-peg la-fin" style={anim("la-in", 150 + (reach - k) * step, 300)} />;
       })}
       {ends.map((d) => {
         const [x, y] = dotXY(geo, d);

@@ -3,15 +3,16 @@
 Read from the compare tool's sheets (`docs/design/build-sheets-dec-2026/bridges/`, 375x667 and 390x844) and from real rounds played to
 every end in the running app, Easy and Expert. Most visible first.
 
-1. **Islands' rims (both sizes).** The picture's brass rim is darker at the right and foot with a brighter glint at the top
-   left; ours is an even gradient with one lit arc, about 15 % lighter down the right side.
-2. **Expert's reef counts** are bold white with no pill, by the round 9 rule for counts; the picture has gold in a dark pill.
-3. **Finish, win.** At half way an Easy board is already lit all round where the picture's last island is still up. The five
-   sunbeams are up to 8 px narrower at mid-screen. The stack under a sprung island is one ringed column, not five coins.
-4. **Finish, loss: moonlight.** Five beams from the top right as drawn; their exact angles are by eye.
-5. **Plank ends** are 2.4 x 1.4 px dashes where the picture has tiny triangles, in the same colour and spacing.
-6. **Notice board, wood.** Grain and knots are our own lines, about 10 levels redder. The Continue plate's screws are flatter.
-7. **The sea's small waves** are the same shape and weight, not in the same places.
+1. **Expert's reef counts** are bold white with no pill, by the round 9 rule for counts; the picture has gold in a dark pill.
+2. **Finish, win.** At half way an Easy board is already lit all round where the picture's last island is still up.
+3. **Plank ends** are 2.4 x 1.4 px dashes where the picture's Easy board has tiny triangles, in the same colour and spacing.
+4. **The sea's small waves** are the same shape and weight, not in the same places. The notice board's grain is our own lines.
+
+Closed in the polish pass (25 December 2026): the islands' rims (dark copper at the right, gold at the foot), their brown side
+and soft shadow; the spans' soft shadow; the reefs' heavier rope; the coins stacked under a sprung island; the lit islands'
+wider light; a lit double's timber showing at its edges; the lanterns' light; the dark boat, small lamps and lighter
+nightfall of a loss; the sunbeams and moonbeams, their places, angles, widths and light measured from the picture; the
+notice board's fine grain, colour, soft shadow, letter sizes and screws.
 
 ## Decided while building
 
