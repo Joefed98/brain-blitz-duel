@@ -212,6 +212,8 @@ for (let room = 0; room < 300; room++) {
   check(/useFinishedPings\(players, round, mySlot, duel\?\.status === "in_progress" && phase === "puzzle", stateKey\)/.test(route), "the room pings only in its live puzzle phase");
   // The game frame (Polish 2, 24 Oct 2026): every live round lays the ping over the header's left half (name and context).
   check(/ping=\{pingStrip\}/.test(route), "live rounds lay the ping over the frame header's name and context");
+  // Not over the live standings, which tick each finisher themselves (docs/audit-dec24/room-playthrough.md finding 6).
+  check(/finishedPings\.length && !standingsUp \?/.test(route), "no ping strip once the live standings are up");
   for (const file of ["src/routes/practice.tsx", "src/routes/replay-lab.tsx"])
     check(!/FinishedPing|finishedPings/.test(readFileSync(file, "utf8")), `${file} never shows pings`);
   // Changed with Joe's approval, 6 Dec 2026 (Lane D moments, N019 / N020): the ping hook plays Joe's pick, only its own two slots.

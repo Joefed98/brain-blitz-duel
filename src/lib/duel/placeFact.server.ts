@@ -10,7 +10,7 @@ import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { makeStepper, replayToEnd } from "@/lib/replay/steppers";
 
 import { puzzleRunMs, puzzleTimeLimitMs } from "./catalogue";
-import type { PlaceFact } from "./placeRule";
+import { placeSeatsOf, type PlaceFact } from "./placeRule";
 import { survivalRank } from "./roundRank";
 import type { Graded } from "./resultShape";
 import { SCORE_CEILING } from "./roundMax";
@@ -97,6 +97,25 @@ function thiefFullMs(puzzle: PuzzleData, sent: string): number | null {
 
 /** The placing fact of one graded answer (`sent`: the answer as it was graded). */
 export function placeFactFor(puzzle: PuzzleData, sent: string, graded: Pick<Graded, "score" | "storedMs" | "extra">): PlaceFact {
+  const fact = timedFact(puzzle, sent, graded);
+  // placeRev 2: an empty answer that scored nothing is no answer, and earns no placing points.
+  return placeSeatsOf(puzzle) !== undefined && graded.score === 0 && emptyAnswer(sent) ? { ...fact, none: true } : fact;
+}
+
+/** "", or nothing but empty lists and records ("[]", `{"moves":[]}`): what a phone sends when nothing was entered. */
+export function emptyAnswer(sent: string): boolean {
+  const text = sent.trim();
+  if (text === "") return true;
+  if (!/^[[{]/.test(text)) return false;
+  const bare = (value: unknown): boolean => value === null || value === "" || (typeof value === "object" && Object.values(value as object).every(bare));
+  try {
+    return bare(JSON.parse(text));
+  } catch {
+    return false;
+  }
+}
+
+function timedFact(puzzle: PuzzleData, sent: string, graded: Pick<Graded, "score" | "storedMs" | "extra">): PlaceFact {
   const extra = (graded.extra ?? {}) as Extra;
   if (isRaceRound(puzzle)) return { by: "race", at: raceFinishMs(puzzle.type, extra) };
   const survived = survivalRank({ score: graded.score, extra });

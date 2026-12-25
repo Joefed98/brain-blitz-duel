@@ -24,7 +24,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Change
 
-**Agreed** · Generate routes where the immediate shortcut across cracked ice removes the only good return. Use holes to send the player back to the start with the board restored. Allow Undo of the complete failed slide.
+**Agreed** · Generate routes where the immediate shortcut across thin ice removes the only good return. Use holes to send the player back to the start with the board restored. Allow Undo of the complete failed slide.
 
 ## Add
 

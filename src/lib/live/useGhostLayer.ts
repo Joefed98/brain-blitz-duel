@@ -12,7 +12,7 @@ import { serverNow } from "@/lib/duel/clock";
 import { ratedBackend } from "@/lib/rated/backend";
 import { GHOST_TRACK_POLL_MS } from "@/lib/rated/recordedGhost";
 
-import { courseGhostOf } from "./courseGhosts";
+import { ghostRulesOf } from "./ghostRules";
 import { ghostsNow, RECORDED_GHOST_NAME, setRecordedGhostSource, trackAt, type GhostTrack } from "./ghosts";
 
 export interface GhostLayerInput {
@@ -29,7 +29,7 @@ export interface GhostLayerInput {
 }
 
 export function useGhostLayer(input: GhostLayerInput): void {
-  const course = input.active && input.type ? courseGhostOf(input.type) : null;
+  const course = input.active && input.type ? ghostRulesOf(input.type) : null;
   const on = !!course;
   useEffect(() => {
     if (!on) return;

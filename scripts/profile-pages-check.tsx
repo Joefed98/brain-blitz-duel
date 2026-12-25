@@ -197,7 +197,8 @@ async function mount(ui: () => React.ReactElement, path = "/profile") {
   await settle(60);
   const shown = $$("[data-preview-badge]").map((b) => b.getAttribute("data-preview-badge"));
   check(shown[0] === "placed" && shown.length === PROFILE_BADGES.earned.length, `the earned badges, newest first (${shown.join(",")})`);
-  check(new RegExp(`${PROFILE_BADGES.earned.length} of ${BADGES.length}`).test(text()), "the count of the whole collection");
+  // Joe's approval, 25 Dec 2026: badges nobody can earn are hidden, so 20 show here.
+  check(new RegExp(`${PROFILE_BADGES.earned.length} of 20`).test(text()), "the count of the badges shown");
   await click($("[data-profile-badges-open]"));
   check(m.went.some((w) => w.to === "/badges"), "See all opens the Badges page");
   m.root.unmount();
@@ -247,7 +248,7 @@ async function mount(ui: () => React.ReactElement, path = "/profile") {
   await settle(80);
   check($("[data-badges-page]")?.getAttribute("data-badges-page") === "ready", "the Badges page draws for an account");
   check($("[data-badges-on-card]")?.getAttribute("data-badges-on-card") === PROFILE_BADGES.card.join(" "), "the badges on the card, in order");
-  check($$("[data-badge-group]").length === 6 && $$("[data-profile-badges] [data-badge]").length === BADGES.length, "every badge, in its six groups");
+  check($$("[data-badge-group]").length === 6 && $$("[data-profile-badges] [data-badge]").length === 20, "every badge a player has or can earn, in its six groups");
   check($$("[data-badge-group] .bd-group-count").every((c) => /^\d+ of \d+$/.test(c.textContent ?? "")), "each group with its count");
   await click($("[data-badges-choose]"));
   check(m.went.some((w) => w.to === "/customise" && w.search?.["tab"] === "badges"), "Choose opens Customise's Badges and title tab");

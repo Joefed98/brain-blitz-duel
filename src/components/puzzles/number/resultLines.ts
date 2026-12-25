@@ -18,7 +18,7 @@ export const balanceLine: Line = ({ correct, extra }) => {
   if (correct) {
     const hangs = whole(extra["hangsUsed"]);
     if (hangs === null) return null;
-    return `${level.length === 2 ? "Both beams" : `All ${level.length} beams`} level in ${hangs} hangs`;
+    return `${level.length === 2 ? "Both scales" : `All ${level.length} scales`} level in ${hangs} hangs`;
   }
   const groups = whole(extra["groups"]);
   const secured = whole(extra["groupsSecured"]);
@@ -26,7 +26,7 @@ export const balanceLine: Line = ({ correct, extra }) => {
   const size = level.length / groups;
   const pair = level.slice(secured * size, (secured + 1) * size);
   const open = pair.flatMap((ok, i) => (ok ? [] : [i]));
-  return open.length === 1 ? `Beam ${"ABCD"[open[0]!]} still tips` : null;
+  return open.length === 1 ? `Scale ${"ABCD"[open[0]!]} still tips` : null;
 };
 
 /** "5 targets in 7 darts". What was left on the board is not stored, so a loss keeps the reveal's "4 of 5 checkouts". */

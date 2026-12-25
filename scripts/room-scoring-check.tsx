@@ -22,7 +22,7 @@ import { podiumAwards } from "../src/lib/duel/podiumAwards";
 import { changeRoomSettings } from "../src/lib/duel/roomSettings.server";
 import { encodeRoomSettings } from "../src/lib/duel/roomSettings";
 import { tieWinnerRecord } from "../src/lib/duel/historyWinner.server";
-import { duelOutcome, duelPlacings, standings, type Standing, type TieRound } from "../src/lib/duel/scoring";
+import { duelOutcome, duelPlacings, duelRoundPlaces, standings, type Standing, type TieRound } from "../src/lib/duel/scoring";
 import {
   DEFAULT_SCORING_MODE,
   hasScoringColumn,
@@ -138,6 +138,7 @@ for (const n of [2, 8, 16]) {
   check(duelOutcome(results, 1, 2, tieFor(3), "placings", 3) === "win" && duelOutcome(results, 2, 1, tieFor(3), "placings", 3) === "loss", "2 players, Placings: the two-player outcome follows the points");
   check(duelOutcome(results, 1, 2, tieFor(3)) === "loss" && duelOutcome(results, 1, 2, tieFor(3), "total", 3) === "loss", "2 players, Total score: the two-player outcome is the old one");
   check(eq(duelPlacings(results, 1, 2, 3), { mine: 2, theirs: 1, lastMine: 0, lastTheirs: 1 }), "2 players, Placings: the final screen's points and the last round's");
+  check(eq(duelRoundPlaces(results, 1, 2, 3), { mine: 2, theirs: 1 }) && eq(duelRoundPlaces(results, 1, 2, 2), { mine: 1, theirs: 2 }), "2 players, Placings: the final screen's place in the last round is the round's own, never 1st for both");
   // A level round gives both the higher point; then level on points the total breaks it.
   const level = [result(1, 1, 100), result(2, 1, 100), result(1, 2, 50), result(2, 2, 70)];
   const lv = standings(ps, level, 2, undefined, tieFor(2), "placings");

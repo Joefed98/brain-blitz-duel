@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Draw the straight and turned arrows on the splitter. Preserve the last trace for diagnosis. A splitter can collect a side gem yet send the straight beam into a bomb, so protect both. Show rivals best safe gem count.
+**Agreed** · Draw the straight and turned arrows on the splitter. Preserve the last trace for diagnosis. A splitter can collect a side gem yet send the straight beam into a bomb, so protect both. Show rivals’ best safe gem count.
 
 ## Controls
 

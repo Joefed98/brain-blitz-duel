@@ -213,6 +213,17 @@ export function canFinishNow(
 }
 
 /**
+ * The players the standings between rounds are drawn from. A two-player room keeps the other player after they leave, as the
+ * dropout banner and the final screen do; without them the head to head read "All square" and named one player twice (the
+ * room playthrough, 24 Dec 2026). Bigger rooms list whoever is still in, as ever.
+ */
+export function standingsSeats(players: readonly DuelPlayerRow[], mySlot: number): DuelPlayerRow[] {
+  const here = players.filter((p) => p.status !== "left");
+  if (players.length !== 2 || here.length !== 1 || here[0]!.player_slot !== mySlot) return here;
+  return players.map((p) => (p.status === "left" ? { ...p, status: "inactive" as const } : p));
+}
+
+/**
  * Whole seconds until Finish now is offered (0 once it is): the latest-seen
  * absent player's last sign of life plus FINISH_NOW_AWAY_MS. Players who
  * tapped Leave don't hold it back.

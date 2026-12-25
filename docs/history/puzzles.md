@@ -657,3 +657,14 @@ Practice challenges read the 30 + 20 split on their stored 40 + 10 scale, so old
   Solid gold and Turntable's "Quick hands" is Smooth operation.
 - **Follow and replays**: Touchdown, Downhill, Slipstream, Gold Rush, Charge & Bank, Circuit Duel, The Divide and Landing Lights
   have a replay source, a drawer, their own moments and a stored run each. Landing Lights joined the live-score list.
+
+## Forage's Speed counts from its target (Joe, 25 Dec 2026, `wordHuntRev 8`)
+
+A round that reaches its target earns Speed from the moment it was reached, whatever happens after. The grade on
+`wordHuntRev 7` already read that moment from the round's timed drafts (`standard/timeline.ts`), but the phone sent none for
+Forage, so a round that played on to the buzzer for coverage scored Speed 0 and its reveal said the target came at the last
+second. From `wordHuntRev 8` the phone sends them (`forageTimesTarget`, `FeedbackStage`). The boards, targets, rules, split
+(150 + 30 + 20) and grader are 7's; rounds on 7 keep the score they were given.
+
+Check: `scripts/forage-clock-check.tsx` (700 grades recorded on 7 before the change, `scripts/forage-rev7-record.ts`; the
+same boards; the phone's own wrapper; every banked board at 200, ended early and at the buzzer).

@@ -111,7 +111,7 @@ function ArchiveScreen() {
         roomId={mode.roomId}
         view={mode.view}
         title={mode.title}
-        placeLine="Unrated: not on the leaderboard"
+        placeLine="Unranked: not on the leaderboard"
         onBoard={() => setMode({ kind: "list" })}
         boardLabel="Archive"
       />
@@ -128,7 +128,7 @@ function ArchiveScreen() {
         </div>
         <div className="dl-head">
           <h1 className="dl-title">Daily archive</h1>
-          <p className="dl-sub">Play any past Daily, just for fun. Unrated: never on a board or your streak.</p>
+          <p className="dl-sub">Play any past Daily, just for fun. Unranked: never on a board or your streak.</p>
         </div>
         {loadFailed && !days && !refused ? (
           <LoadFailed

@@ -13,7 +13,7 @@ export const LEVEL_INTRO_KEY = "duelz-level-intro:v1";
 /** The explanation's words (one place, so the screens and the check read the same). */
 export const LEVEL_INTRO_TITLE = "Difficulty levels";
 export const LEVEL_INTRO_TEXT =
-  "Pick Easy, Normal, Hard or Expert. Each level keeps its own best and stars. Rated matches and the Daily are always Normal.";
+  "Pick Easy, Normal, Hard or Expert. Each level keeps its own best and stars. Ranked matches and the Daily are always Normal.";
 
 /** This visit: null until read; "show" while one screen is showing it. */
 let memory: "unseen" | "seen" | null = null;

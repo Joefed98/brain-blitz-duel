@@ -46,11 +46,15 @@ const withName = (line: (who: string) => string, name: string, place: string) =>
   return full.length > HEADLINE_MAX ? line(place) : full;
 };
 
-/** The two rows' gap when they are level on the shown figure: what the server's order broke the tie on. */
-function tieGap(mine: Standing, other: Standing): string | null {
-  if (mine.points !== undefined && mine.total !== other.total) return points(Math.abs(mine.total - other.total));
-  if (mine.answerMs !== other.answerMs) return secondsGap(mine.answerMs - other.answerMs);
-  return null;
+/**
+ * "0.4 s behind Jo" for a tie settled on time; "Behind Jo on score" for one a Placings room settles on the total score. That
+ * gap was printed as "1 point behind 4th" over "Level on 10 points", which read as placing points (the room playthrough's
+ * finding 8, Joe, 25 Dec 2026).
+ */
+function tieLine(mine: Standing, other: Standing, ahead: boolean): string {
+  const rival = (who: string) => (ahead ? `ahead of ${who}` : `behind ${who}`);
+  if (mine.points !== undefined && mine.total !== other.total) return withName((who) => `${ahead ? "Ahead of" : "Behind"} ${who} on score`, other.name, ordinal(other.position));
+  return withName((who) => `${mine.answerMs !== other.answerMs ? secondsGap(mine.answerMs - other.answerMs) : "Just"} ${rival(who)}`, other.name, ordinal(other.position));
 }
 
 /** The standings' headline for this phone's player (null when they hold no row). */
@@ -67,7 +71,7 @@ export function standingsLine(rows: readonly Standing[], mySlot: number, round: 
     if (!next) return { headline: "You lead", sub: left, tone: "live" };
     const gap = shownTotal(mine) - shownTotal(next);
     if (gap > 0) return { headline: withName((who) => `You lead ${who} by ${gap}`, next.name, ordinal(next.position)), sub: left, tone: "live" };
-    return { headline: withName((who) => `${tieGap(mine, next) ?? "Just"} ahead of ${who}`, next.name, ordinal(next.position)), sub: level, tone: "you" };
+    return { headline: tieLine(mine, next, true), sub: level, tone: "you" };
   }
   // The next place up (its first seat when several share it).
   const above = order.filter((r) => r.position < mine.position);
@@ -82,7 +86,7 @@ export function standingsLine(rows: readonly Standing[], mySlot: number, round: 
       tone: "you",
     };
   }
-  return { headline: withName((who) => `${tieGap(mine, target) ?? "Just"} behind ${who}`, target.name, ordinal(target.position)), sub: level, tone: "you" };
+  return { headline: tieLine(mine, target, false), sub: level, tone: "you" };
 }
 
 /** Two players between rounds: "All square", "4 behind Maya", "You lead Maya by 4". */
@@ -90,9 +94,7 @@ export function duelLine(mine: Standing, other: Standing, round: number, totalRo
   const gap = shownTotal(mine) - shownTotal(other);
   if (gap === 0 && mine.position !== other.position) {
     // Level on the shown figure, the place settled on time (or on score, in a Placings room), as the bigger rooms say it.
-    const by = tieGap(mine, other) ?? "Just";
-    const ahead = mine.position < other.position;
-    return { headline: withName((who) => `${by} ${ahead ? "ahead of" : "behind"} ${who}`, other.name, ordinal(other.position)), sub: `Level on ${points(shownTotal(mine))}`, tone: "you" };
+    return { headline: tieLine(mine, other, mine.position < other.position), sub: `Level on ${points(shownTotal(mine))}`, tone: "you" };
   }
   const headline =
     gap === 0 ? "All square" : gap > 0 ? withName((who) => `You lead ${who} by ${gap}`, other.name, "2nd") : withName((who) => `${points(-gap)} behind ${who}`, other.name, "1st");

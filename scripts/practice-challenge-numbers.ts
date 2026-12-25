@@ -211,9 +211,9 @@ function expectations(): Record<string, Expect> {
     "checkout.big-fish": { th: [[1, 1]] },
     "numline.in-the-ballpark": { say: [[15, helpCount("numline", "numbers")]] },
     "numline.fifteen-bulls": { say: [[15, helpCount("numline", "numbers")]] },
-    "tendrop.ten-out-of-ten": { th: [[10, helpCount("tendrop", "targets")]] },
-    "tendrop.no-overshoot": { th: [[10, helpCount("tendrop", "targets")]] },
-    "tendrop.gold-tens": { th: [[10, helpCount("tendrop", "targets")]] },
+    "tendrop.ten-out-of-ten": { th: [[10, numbersIn(PUZZLE_INSTRUCTIONS.tendrop.goal)[0] ?? NaN]] },
+    "tendrop.no-overshoot": { th: [[10, numbersIn(PUZZLE_INSTRUCTIONS.tendrop.goal)[0] ?? NaN]] },
+    "tendrop.gold-tens": { th: [[10, numbersIn(PUZZLE_INSTRUCTIONS.tendrop.goal)[0] ?? NaN]] },
     // Arcade: counts from the spec parts' `of`.
     // bastionRev 8 (22 Dec 2026): Iron Wall's goals read the counts themselves (silenced, fast, cut).
     // Changed with Joe's approval, 26 Nov 2026: "bastion.weak-at-the-knees" removed (the goal counts weak >= 30 itself on bastionRev 5).

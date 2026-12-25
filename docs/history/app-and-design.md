@@ -687,6 +687,13 @@
   stands in its middle (`celebrationCanvas` heroShow). Checked on Top Bins, Home Run, Turntable and Ball Tracker at
   375×667 and 390×844: every lane overlaps no word.
 
+- **The tab pages from the platform Final (24 Dec 2026, Joe).** Home, Games, Compete, Shop, You and the lobby with the host alone
+  take the platform Final's layouts, with colour and depth: the results screens' slate background (`.jz-results-bg`), lit
+  cards and pills, the Shop's items drawn large from the app's own art with a finite sweep of light (`shop-shine.css`,
+  `useShopLights.ts`). The Games page's Shelves · All switch became a front (this week's game, Close to a star, Not tried yet,
+  a pill a category and a mood) with All and each mood one tap in; You's profiles, matches and medals open from rows.
+  Presentation only. Sheets and differences: `docs/design/tabs-final-build/README.md`.
+
 - **App screens: the icon, the opening, the loading mark, the round intro and the 3-2-1 (24 Dec 2026, signed by Joe).**
   View only; no room phase, clock, deal, score or stored data changed.
   *Icon*: C3, the glowing gold slim bolt on black (`docs/design/app-icon/C3`, copied by `scripts/brand-icons.ts`, new
@@ -709,6 +716,18 @@
   10 % of the board.
   Sheets and what is left: `docs/build-dec-2026/differences/app-screens.md`; `scripts/shots/app-screens-shots.ts` and
   `loading-mark-shots.ts` take the frames.
+
+- **The icon is E, and the opening starts on its navy (25 Dec 2026, picked by Joe).** View only.
+  *Icon*: the signed C3 render relit (`scripts/brand-icon-art.ts`): pale-to-deep gold with a lit left edge, on black running
+  down to navy. The colours are the `--jz-icon-*` tokens; `bun scripts/brand-icons.ts` draws every size into
+  `docs/design/app-icon/E` and copies them to `public/app-icon-e-*` and `favicon-e-*` (new addresses, as for C3). Against the
+  picked mockup the foot's gold is lifted and the navy deeper, so the foot reads at 29 and 16 px (contrast 5.1 to 7.5 and
+  4.2 to 7.2); at 32 px and under the tail is lifted a little more. C3's files stay as the source. The solve burst's logo is unchanged.
+  *Opening*: the iPhone launch images and the first paint lie on the same navy (`.jz-launch-navy`), which holds for a quarter of
+  the charge and fades to `--jz-bg` by its end, before Home shows. Timing is unchanged (1.11 s to Home). If the opening has to
+  leave with no time left, the navy goes on fading with the ground, never cut. The dial now stands on a whole pixel in both, so
+  it no longer shifts by half a pixel on screens of odd width or height. The launch images keep 112 colours, under the 60 KB limit.
+  Before and after, filmstrips: `docs/mockups/icon-e-build-dec-2026/index.html`.
 
 - **Practice's flow and an honest GO (24 Dec 2026, Joe's brief on the audit's findings 1-5, 7, 10-13).** Display and flow only; no
   room phase, clock, deal, score, stamp or stored data changed.
@@ -742,3 +761,16 @@
   `tile-scenes/photoSpecs.ts`, `tile-scenes/real.tsx`; how in `docs/design/tiles-v5/README.md`), and fourteen small icons were
   redrawn (`docs/design/game-motifs/README.md`). The old hand-made scenes stay in the category files, unused where a
   photograph replaces them. Top Bins, Apex, Downhill and Slipstream still wait for their look (Sports C). Art only.
+- **The framed desktop game screen (24 Dec 2026, branch `claude/desktop-frame-build-dec24`)**: on a computer, during a live round, the
+  game's own world fills the window, a frame holds the board at 96 % of the height and two framed boards carry the figures and the
+  standings (one board in a squarer window), to Joe's signed pictures (PR 916, `docs/design/mockups-dec-2026/desktop/`, rounds 2 and 3).
+  On for every live game: six with a frame and world of their own (Nucleus, Polypotions, Meteor, Cue Ball, Moon Climb, Crazy Golf), 18 in
+  their category's frame in their own colours, the rest in their category's undressed one (eleven families). How it works and its rules: `docs/desktop-layout.md` "The framed game screen". Presentation only: no sim, input,
+  score or stamp changed; phones, tablets and every page as they were.
+
+- **Page motion (24 Dec 2026, Joe; replaces "no animation on every page swap" of 29 Nov).** Pages, plain dialogs and lists
+  arrive by one kit, `src/design/motion/`: `fade` between tabs, `forward` into a page, `back` out of it, `rise` for the
+  report and confirm dialogs, `settle` for lists and the results
+  screens, whose Continue and Play again are whole on the first frame. Named on the arriving column from the app's history, so no page was
+  edited; off with Reduce Motion and Battery saver. Sheets and the tile's flight keep 280 ms (agreed). Check
+  `page-motion-check`; clips `screenshots/page-motion-dec24/`; report and what each screen adopts `docs/page-motion/README.md`.

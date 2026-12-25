@@ -12,7 +12,7 @@ export const beatBoxLine: Line = ({ extra, correct, line }) => {
   const { perfect, hits, misses, noteCount } = extra;
   if (typeof perfect !== "number" || typeof hits !== "number" || typeof misses !== "number") return null;
   const every = misses === 0 && perfect === noteCount;
-  return `${every || correct ? `${perfect} perfect` : `${hits} hits`}   ${misses} misses\n${every ? "Every note perfect" : line}`;
+  return `${every || correct ? `${perfect} perfect` : `${hits} hits`}   ${misses} ${misses === 1 ? "miss" : "misses"}\n${every ? "Every note perfect" : line}`;
 };
 
 export const burstBoxLine: Line = ({ extra }) => (extra["done"] ? "Chamber cleared" : extra["lives"] === 0 ? "Last life lost" : TIME);
@@ -29,7 +29,7 @@ export const crossBoxLine =
 
 /** Won at 150: a win short of the fourth finish has no signed line. */
 export const rallyBoxLine: Line = ({ extra, score }) => {
-  if (Number(extra["standards"]) + Number(extra["difficults"]) >= 4 && score >= 150) return "Fourth attack landed";
+  if (Number(extra["standards"]) + Number(extra["difficults"]) >= 4 && score >= 150) return "Fourth finish landed";
   if (score >= 150) return null;
   return extra["lives"] === 0 ? "Last blue ball lost" : TIME;
 };
@@ -37,4 +37,4 @@ export const rallyBoxLine: Line = ({ extra, score }) => {
 export const wavefrontBoxLine: Line = ({ extra }) =>
   extra["bossKilled"] ? "Mothership destroyed" : extra["breached"] ? "Defence line breached" : extra["lives"] === 0 ? "Last fighter lost" : TIME;
 
-export const pinballBoxLine: Line = ({ extra }) => (extra["tableLit"] ? "Final jackpot hit" : extra["ballsLeft"] === 0 ? "Last ball drained" : TIME);
+export const pinballBoxLine: Line = ({ extra }) => (extra["tableLit"] ? "Every goal lit" : extra["ballsLeft"] === 0 ? "Last ball drained" : TIME);

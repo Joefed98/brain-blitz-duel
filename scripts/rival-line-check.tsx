@@ -116,7 +116,7 @@ await section("Home", () => {
 
   const home = read("src/routes/index.tsx");
   const at = (s: string) => home.indexOf(s);
-  check(at('<PlaySlot id="chips"') > 0 && at('<PlaySlot id="chips"') < at('<PlaySlot id="rival"') && at('<PlaySlot id="rival"') < at('<PlaySlot id="daily"'), "Home: the hero, then the rival line, then today's three");
+  check(at("<PlayerBanner") > 0 && at("<PlayerBanner") < at('<PlaySlot id="rival"') && at('<PlaySlot id="rival"') < at('<PlaySlot id="daily"'), "Home: the hero, then the rival line, then today's three");
   check(/useRivalLine\(account\.kind === "unknown" \? undefined : accountId\)/.test(home), "asked for accounts only (a guest never asks; an unknown account waits)");
   const line = read("src/components/home/RivalLine.tsx");
   check((line.match(/<FitText/g) ?? []).length === 2 && line.includes("PlayerDisc") && line.includes('Skeleton kind="row" height={52}'), "the line: the rival's ringed avatar, two lines each fitted (never cut), a 52 px skeleton while waiting (never an old name)");

@@ -5,7 +5,7 @@ import type { Recipes } from "./recipe";
 import type { WordThiefPuzzleData } from "../../../src/lib/duel/wordThief";
 import { thiefDealProof } from "../../../src/lib/duel/wordThief.server";
 
-async function play({ page, puzzle, wait }: DriverCtx, count?: number) {
+export async function play({ page, puzzle, wait }: DriverCtx, count?: number) {
   const moves = thiefDealProof(puzzle as WordThiefPuzzleData).moves;
   const bank: string[] = [];
   for (const move of moves.slice(0, count)) {

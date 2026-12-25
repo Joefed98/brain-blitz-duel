@@ -531,7 +531,7 @@ if (want("tilt")) {
   // tiltRev 8 (x200) moved the gold stars a step or two off the route; the help names them ("Gold stars:").
   // tiltRev 11 (3 Nov 2026, tilt-rev11-check) deals no gold stars: the help (for the dealt stamp) names par and the clean
   // run in their place, and no gold stars.
-  ok(PUZZLE_INSTRUCTIONS.tilt.how.some((h) => h.action.includes("Par:")) && !PUZZLE_INSTRUCTIONS.tilt.how.some((h) => h.action.includes("Gold stars")), "the intro names what the dealt stamp has (tiltRev 11: par, no gold stars)");
+  ok(PUZZLE_INSTRUCTIONS.tilt.how.some((h) => h.action.includes("Maze time:")) && !PUZZLE_INSTRUCTIONS.tilt.how.some((h) => h.action.includes("Gold stars")), "the intro names what the dealt stamp has (tiltRev 11: par, no gold stars)");
   // 150 through the server replay: the checks' scripted Tilt player (scripts/tilt-bot.ts, real-sim lookahead,
   // brisk 4° a tick drags) takes all four mazes and all eight stars fast enough for the full speed bonus.
   let best = 0;

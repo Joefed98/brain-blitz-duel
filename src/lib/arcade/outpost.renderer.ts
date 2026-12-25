@@ -1509,8 +1509,14 @@ export function drawOutpostSummary(ctx: CanvasRenderingContext2D, w: number, h: 
     ctx.font = `800 12px ${FONT}`;
     const tw = Math.min(w - 16, ctx.measureText(text).width + 22);
     let x = Math.max(8, Math.min(w - 8 - tw, c[0] - tw / 2));
-    const y = Math.max(8, Math.min(h - 30, c[1]));
-    for (const b of boxes) if (Math.abs(b.y - y) < 24 && x < b.x + b.w && x + tw > b.x) x = b.x + b.w + 6 > w - 8 - tw ? Math.max(8, b.x - tw - 6) : b.x + b.w + 6;
+    let y = Math.max(8, Math.min(h - 30, c[1]));
+    for (const b of boxes) {
+      if (Math.abs(b.y - y) >= 24 || x >= b.x + b.w || x + tw <= b.x) continue;
+      if (b.x + b.w + 6 <= w - 8 - tw) x = b.x + b.w + 6;
+      else if (b.x - tw - 6 >= 8) x = b.x - tw - 6;
+      // Room on neither side: a row above it (below at the picture's top).
+      else y = b.y - 26 >= 8 ? b.y - 26 : b.y + 26;
+    }
     boxes.push({ x, y, w: tw });
     const col = valley ? VALLEY_TOWER[p.tower]! : p.tower === 1 ? "#5EE6FF" : p.tower === 0 ? "#FFC83A" : "#FF7A3D";
     rr(ctx, x, y, tw, 22, 11);

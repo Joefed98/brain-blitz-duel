@@ -33,7 +33,6 @@ import { setArrowControl, useArrowControl } from "@/lib/arrowControl";
 import { GAME_TIMERS, GAME_TIMER_LABEL } from "@/config/gameFrameConfig";
 import { setGameTimer, useGameTimer } from "@/lib/gameFrame/headerStyle";
 import { setBatterySaver, useBatterySaver } from "@/lib/battery";
-import { setFissionThumb, useFissionThumb } from "@/lib/arcade/fissionThumb";
 import { setGoldrushPad, useGoldrushPad } from "@/lib/arcade/goldrushSwipe";
 import { useDesktop } from "@/lib/desktop";
 import { setPreferredScheme, usePreferredScheme } from "@/lib/gameControls";
@@ -81,7 +80,6 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
   const account = useAccount();
   // The direction-controls choice (lib/arrowControl.ts), shared with the game menu and the arrow pad.
   const arrows = useArrowControl();
-  const fissionThumb = useFissionThumb();
   const goldrushPad = useGoldrushPad();
   const choose = (value: "arrows" | "joystick") => setArrowControl(value);
   const sound = useSoundSettings();
@@ -188,10 +186,6 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
             {hapticsSupported ? <SwitchRow label="Haptics" on={haptics} onChange={setHapticsOn} data="haptics" /> : null}
             {/* Battery saver (off by default): fewer particles and glows, puzzles at 30 fps. */}
             <SwitchRow label="Battery saver" on={saver} onChange={setBatterySaver} data="battery" />
-          </Panel>
-          {/* Fission one thumb (the Retro overhaul, stage 3, lib/arcade/fissionThumb.ts): its own panel, input mapping only. */}
-          <Panel className="mt-3">
-            <SwitchRow label="Fission: one thumb" note="Earlier rounds only. New rounds use hold to move and tap to fire." on={fissionThumb} onChange={setFissionThumb} data="fission-thumb" />
           </Panel>
           {/* Gold Rush's four-way pad (23 Dec 2026, lib/arcade/goldrushSwipe.ts): in place of flicks, input mapping only. */}
           <Panel className="mt-3">

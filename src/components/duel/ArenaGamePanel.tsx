@@ -17,7 +17,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { SCHEME_LABEL, SCHEME_NOTE, schemesFor, setSchemeFor, useControlScheme, type ControlScheme } from "@/lib/gameControls";
 
 import { BoardKeys } from "@/components/puzzles/KeyCursor";
-import { readLiveHud, subscribeLiveHud, type LiveHudItem } from "@/lib/rated/liveHud";
+import { panelHud, readLiveHud, subscribeLiveHud, type LiveHudItem } from "@/lib/rated/liveHud";
 import { useArenaPanelsHidden } from "@/lib/gameFrame/screenMode";
 import { ScorePlaceContext } from "@/components/frame/ScoreBug";
 import { ARENA_HUD_IN_PANEL } from "@/lib/gameFrame/arena";
@@ -344,7 +344,7 @@ export function ControlsTab({ type, card = false }: { type: PuzzleType; card?: b
  * This game's stars (Easy, Classic, Hard) and, where the score block isn't already the best (a room, the Daily), the
  * best: the account's practice progress (the same as the Games page). Nothing until it has answered.
  */
-function GameStars({ type, withBest }: { type: PuzzleType; withBest: boolean }) {
+export function GameStars({ type, withBest }: { type: PuzzleType; withBest: boolean }) {
   const progress = usePracticeProgress();
   if (!progress) return null;
   const best = withBest ? bestOf(progress, type) : null;
@@ -360,7 +360,7 @@ function GameStars({ type, withBest }: { type: PuzzleType; withBest: boolean }) 
   );
 }
 
-interface Pill {
+export interface Pill {
   id: string;
   label: string;
   value: string;
@@ -379,9 +379,10 @@ const NO_HUD: readonly LiveHudItem[] = [];
  * what the stage's last draw noted (src/lib/rated/liveHud.ts), only while the HUD is drawn in the panel instead of the
  * world (ARENA_HUD_IN_PANEL), so each value shows once.
  */
-function useLiveHud(on: boolean): readonly LiveHudItem[] {
+/** `desk`: the framed screen's side board, which also lists the figures noted for it alone. */
+export function useLiveHud(on: boolean, desk = false): readonly LiveHudItem[] {
   const items = useSyncExternalStore(subscribeLiveHud, readLiveHud, () => NO_HUD);
-  return on && ARENA_HUD_IN_PANEL ? items : NO_HUD;
+  return on && ARENA_HUD_IN_PANEL ? (desk ? items : panelHud(items)) : NO_HUD;
 }
 
 /** The HUD's values as rows: label left, value right; a Retro readout (one string, no label) on its own; `main` first and big. */
@@ -408,14 +409,9 @@ export function HudRows({ items }: { items: readonly LiveHudItem[] }) {
   );
 }
 
-export function BoardStatus({
-  className = "arena-game-status",
-  pills: withPills = true,
-  caption,
-  hud: withHud = false,
-}: { className?: string; pills?: boolean; caption?: string; hud?: boolean } = {}) {
-  const hud = useLiveHud(withHud);
-  const [state, setState] = useState<{ progress: string | null; pills: Pill[] }>({ progress: null, pills: [] });
+/** The goal line's progress and the board's own status pills, read as a move changes them; `counts` (a stable function) reads more off the board. */
+export function useBoardStatus(withPills = true, counts?: (layout: ParentNode) => string[]): { progress: string | null; pills: Pill[]; counts: string[] } {
+  const [state, setState] = useState<{ progress: string | null; pills: Pill[]; counts: string[] }>({ progress: null, pills: [], counts: [] });
   useEffect(() => {
     const layout = document.querySelector("[data-round-layout]");
     if (!layout) return;
@@ -429,7 +425,8 @@ export function BoardStatus({
         value: el.querySelector(".hud-pill-value")?.textContent?.trim() ?? "",
         tone: el.getAttribute("data-tone"),
       }));
-      setState((prev) => (JSON.stringify(prev) === JSON.stringify({ progress, pills }) ? prev : { progress, pills }));
+      const next = { progress, pills, counts: counts?.(layout) ?? [] };
+      setState((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     };
     read();
     // A change a move makes: one read a frame at most, never a loop of its own.
@@ -441,7 +438,18 @@ export function BoardStatus({
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [withPills]);
+  }, [withPills, counts]);
+  return state;
+}
+
+export function BoardStatus({
+  className = "arena-game-status",
+  pills: withPills = true,
+  caption,
+  hud: withHud = false,
+}: { className?: string; pills?: boolean; caption?: string; hud?: boolean } = {}) {
+  const hud = useLiveHud(withHud);
+  const state = useBoardStatus(withPills);
   if (!state.progress && !state.pills.length && !hud.length) return null;
   const hudRows = hud.length ? <HudRows items={hud} /> : null;
   const rows = (
@@ -491,7 +499,7 @@ export function BoardStatus({
 }
 
 /** Practice: the next one or two of this game's challenges in progress (new ones when none has started), with progress. */
-function NextChallenges({ type, card = false }: { type: PuzzleType; card?: boolean }) {
+export function NextChallenges({ type, card = false }: { type: PuzzleType; card?: boolean }) {
   const server = useServerChallenges(false);
   const states = useChallengeStates(server, type);
   const joules = useChallengeJoules();

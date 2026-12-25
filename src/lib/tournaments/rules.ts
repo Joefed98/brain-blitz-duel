@@ -32,12 +32,12 @@ export type TournamentKind = (typeof TOURNAMENT_KINDS)[number];
 export const isTournamentKind = (value: unknown): value is TournamentKind =>
   typeof value === "string" && (TOURNAMENT_KINDS as readonly string[]).includes(value);
 
-/** The kind's own word on the hub ("Arena", "Score Attack", "Swiss", "Knockout"). */
+/** The kind's own word on the hub ("Arena", "Score Attack", "Category Cup", "Championship"). */
 export const KIND_LABEL: Readonly<Record<TournamentKind, string>> = {
   arena: "Arena",
   score_attack: "Score Attack",
-  category_cup: "Swiss",
-  championship: "Knockout",
+  category_cup: "Category Cup",
+  championship: "Championship",
 };
 
 export interface TournamentSwitches {

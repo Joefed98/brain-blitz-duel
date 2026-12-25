@@ -6,6 +6,7 @@
  * One layout (`cutLayout`) serves the drawing, the pointer, the keyboard cursor and the finishes, measured from the
  * signed pictures at 375 × 667 and 390 × 844 and scaled by the canvas's width.
  */
+import { cutSince } from "./demoFeed";
 import type { CanvasSize } from "./engine";
 import { artHash, reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
@@ -1263,7 +1264,7 @@ const memories = new WeakMap<object, Memory>();
 /** What the last few ticks changed, kept per canvas and reset when the run rewinds; the sim is only read. */
 function remember(ctx: Ctx, state: MatchupState): Memory {
   let m = memories.get(ctx);
-  if (!m || state.tick < m.tick) {
+  if (!m || cutSince(m) || state.tick < m.tick) {
     m = { tick: state.tick, cells: state.cells.slice(), ice: (state.ice ?? []).slice(), treasures: state.treasures ?? 0, sparks: [], cracks: [], homing: [], lastCol: -1, refused: -1 };
     memories.set(ctx, m);
     return m;

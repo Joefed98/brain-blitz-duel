@@ -33,6 +33,8 @@
 
 **Agreed** · Rooms support up to 16. Position points by default, cumulative individual points optional. The exact table, equal placement awards and overall leaderboard ties still need decisions.
 
+**Agreed** · Position points once given never change. If a player leaves, earlier rounds stay as they were scored, later rounds pay by the table for the players the game started with, and the leaver earns nothing more. A player who sends no answer earns no position points for that round and has no place in it. Rooms started from 25 December 2026 (Joe, 25 December).
+
 **Agreed** · Ranked uses rounds won only. Drawn rounds count as played without a win. If level after the scheduled rounds, play one decider. Use the Joulz category as the primary tiebreak pool, superseding the earlier restriction to the match categories. Retain the existing advance random selection and pre-match reveal. Ensure an eligible, unplayed choice remains available. A drawn decider means a drawn match. How bans apply to the Joulz pool and what to do if it is empty remain open.
 
 **Agreed** · Practice and Daily use individual scores. Score Attack and open events on identical schedules, including open Weekend Cups, use cumulative performance. Whole-field percentage elimination keeps cumulative scores through cuts. Group and bracket stages use position points that reset on qualification.

@@ -202,6 +202,9 @@ interface FxMemory {
 }
 const memories = new WeakMap<object, FxMemory>();
 let fxClock: () => number = () => (typeof performance !== "undefined" ? performance.now() : 0);
+/** The effects' presentation clock, for the ending (racing6Finish.renderer.ts). */
+export const racingFxNow = (): number => fxClock();
+export const racingFxStill = (): boolean => reducedMotionNow();
 /** Screenshot and check hook: the clock the finish is timed on (null restores the presentation clock). */
 export function setRacingFxClock(clock: (() => number) | null): void {
   fxClock = clock ?? (() => (typeof performance !== "undefined" ? performance.now() : 0));

@@ -113,7 +113,7 @@ function room(phase: DuelPhase, status = "in_progress", round = 2): Db {
   return {
     duels: [
       {
-        id: "r1",
+        id: "00000000-0000-4000-8000-000000000001",
         status,
         current_round: round,
         phase,
@@ -126,14 +126,14 @@ function room(phase: DuelPhase, status = "in_progress", round = 2): Db {
       },
     ],
     duel_players: [
-      { duel_id: "r1", user_id: "u1", player_slot: 1, display_name: "Ana", status: "active" },
-      { duel_id: "r1", user_id: "u2", player_slot: 2, display_name: "Bo", status: "active" },
-      { duel_id: "r1", user_id: "u3", player_slot: 3, display_name: "Cy", status: "active" },
+      { duel_id: "00000000-0000-4000-8000-000000000001", user_id: "u1", player_slot: 1, display_name: "Ana", status: "active" },
+      { duel_id: "00000000-0000-4000-8000-000000000001", user_id: "u2", player_slot: 2, display_name: "Bo", status: "active" },
+      { duel_id: "00000000-0000-4000-8000-000000000001", user_id: "u3", player_slot: 3, display_name: "Cy", status: "active" },
     ],
-    duel_secrets: [{ duel_id: "r1", puzzles_private: [{}, {}] }],
+    duel_secrets: [{ duel_id: "00000000-0000-4000-8000-000000000001", puzzles_private: [{}, {}] }],
     round_results: [
       {
-        duel_id: "r1",
+        duel_id: "00000000-0000-4000-8000-000000000001",
         round_number: 1,
         player_slot: 1,
         answer: "1|0||0|",
@@ -145,7 +145,7 @@ function room(phase: DuelPhase, status = "in_progress", round = 2): Db {
       },
       // Round 2: Bo and Cy tie on score; Cy answered quicker, so the standings put Cy first.
       {
-        duel_id: "r1",
+        duel_id: "00000000-0000-4000-8000-000000000001",
         round_number: 2,
         player_slot: 1,
         answer: "secret-ana",
@@ -156,7 +156,7 @@ function room(phase: DuelPhase, status = "in_progress", round = 2): Db {
         extra: null,
       },
       {
-        duel_id: "r1",
+        duel_id: "00000000-0000-4000-8000-000000000001",
         round_number: 2,
         player_slot: 2,
         answer: "secret-bo",
@@ -167,7 +167,7 @@ function room(phase: DuelPhase, status = "in_progress", round = 2): Db {
         extra: null,
       },
       {
-        duel_id: "r1",
+        duel_id: "00000000-0000-4000-8000-000000000001",
         round_number: 2,
         player_slot: 3,
         answer: RUN,
@@ -183,7 +183,7 @@ function room(phase: DuelPhase, status = "in_progress", round = 2): Db {
 
 for (const phase of PHASES) {
   const { client, reads } = stub(room(phase));
-  const res = await loadRoundReplay(client, "u1", { roomId: "r1", roundNumber: 2 });
+  const res = await loadRoundReplay(client, "u1", { roomId: "00000000-0000-4000-8000-000000000001", roundNumber: 2 });
   const open = phase === "result" || phase === "standings" || phase === "winner_reveal";
   ok(res.ok === open, `loadRoundReplay in ${phase}: ok=${res.ok}`);
   if (!open)
@@ -206,7 +206,7 @@ for (const phase of PHASES) {
 }
 {
   const { client, reads } = stub(room("result"));
-  const res = await loadRoundReplay(client, "stranger", { roomId: "r1", roundNumber: 2 });
+  const res = await loadRoundReplay(client, "stranger", { roomId: "00000000-0000-4000-8000-000000000001", roundNumber: 2 });
   ok(
     !res.ok && !reads.includes("round_results"),
     "a non-member is refused without reading results",
@@ -214,7 +214,7 @@ for (const phase of PHASES) {
 }
 for (const status of ["in_progress", "waiting"]) {
   const { client, reads } = stub(room("result", status));
-  const res = await loadGameReplays(client, "u1", { roomId: "r1" });
+  const res = await loadGameReplays(client, "u1", { roomId: "00000000-0000-4000-8000-000000000001" });
   ok(
     !res.ok && !reads.includes("round_results"),
     `loadGameReplays with status ${status}: should refuse before reading results`,
@@ -222,7 +222,7 @@ for (const status of ["in_progress", "waiting"]) {
 }
 {
   const { client } = stub(room("result", "finished"));
-  const res = await loadGameReplays(client, "u2", { roomId: "r1" });
+  const res = await loadGameReplays(client, "u2", { roomId: "00000000-0000-4000-8000-000000000001" });
   ok(
     res.ok &&
       res.data.length === 2 &&

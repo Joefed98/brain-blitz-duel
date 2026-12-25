@@ -92,6 +92,9 @@ function SwitchRow({
 }) {
   const [view, setView] = useState<View>("solution");
   const [found, setFound] = useState(false);
+  // A reveal that opens with its board already here draws this switch first: React fills the board's ref only after this
+  // effect has run, so it looks once more, still before paint (25 Dec 2026: both boards stayed side by side).
+  const [again, setAgain] = useState(false);
   const held = useRef(pending);
   if (pending) held.current = true;
   const on = SOLUTION_SWITCH_TYPES.has(type);
@@ -102,7 +105,8 @@ function SwitchRow({
   // so the board is never drawn with both columns first.
   useIsoLayoutEffect(() => {
     const node = root.current;
-    if (!on || !node || pending) return;
+    if (!on || pending) return;
+    if (!node) return setAgain(true);
     const apply = () => {
       const pair = findPair(node);
       setFound(!!pair);
@@ -126,7 +130,7 @@ function SwitchRow({
     const watch = new MutationObserver(apply);
     watch.observe(node, { childList: true, subtree: true });
     return () => watch.disconnect();
-  }, [on, root, view, pending]);
+  }, [on, root, view, pending, again]);
   if (!on) return null;
   // The held row: the switch's exact box (.solution-switch-space, reveal-screen.css), drawn while the board loads and
   // until its pair is found, and kept if a board that loaded late has none.

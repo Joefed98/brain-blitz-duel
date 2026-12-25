@@ -382,6 +382,8 @@ export const queensPuzzle: PuzzleDefinition = {
   },
   check: (answer, puzzle) => puzzle.type === "queens" && queensSolved(puzzle, answer),
   revealHeading: "The crowns",
+  // The goal says one crown; Expert's board takes two.
+  introLine: (puzzle) => (puzzle.type === "queens" && puzzle.perLine === 2 ? "Two crowns in every row, column and region this round." : null),
   IntroExample: QueensIntroExample,
   Stage,
   Reveal,

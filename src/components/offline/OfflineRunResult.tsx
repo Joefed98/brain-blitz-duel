@@ -39,7 +39,9 @@ export function OfflineRunResult({
       {status === "confirmed" ? (
         <div className="flex flex-col items-center gap-2">
           <FxCountUp data-offline-score value={run?.score ?? 0} className="of-result-score" />
-          <span className="jz-meta-line">{run?.improved ? "Confirmed, new best" : "Confirmed"}</span>
+          <span className="jz-meta-line">
+            {["Confirmed", run?.improved ? "new best" : null, run?.starEarned ? "star earned" : null].filter(Boolean).join(", ")}
+          </span>
           {run?.improved ? <FxNewBest /> : null}
         </div>
       ) : status === "rejected" ? (

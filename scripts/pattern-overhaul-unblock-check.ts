@@ -253,7 +253,7 @@ const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/pattern-o
   check(!/block/i.test(live + ins.goal), "the help still says block");
   const introHtml = renderToStaticMarkup(React.createElement(unblockPuzzle.IntroExample!));
   check(/Slide the cars out of the way\. Get the gold car to the exit\./.test(introHtml) && /Undo gives a move back/.test(introHtml), "the intro example's lines don't describe the cars and Undo");
-  check(/unblock: "Slide the gold car out"/.test(src("src/components/duel/GameFrame.tsx")), "the frame's goal line still says block");
+  check(/unblock: "Get every glowing car to its gate"/.test(src("src/components/duel/GameFrame.tsx")), "the frame's goal line still says block");
   check(/"Gold car"/.test(src("src/components/puzzles/UnblockPuzzle.tsx")) && /aria-label="Gold car"/.test(src("src/components/puzzles/useSolveFlourish.ts")), "the gold car's label and the solve flourish's selector disagree");
 }
 

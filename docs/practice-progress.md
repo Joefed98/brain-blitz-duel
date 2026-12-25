@@ -18,6 +18,8 @@ every device. No gameplay, scoring, grading, stamp or timing changed.
   user id).
 - **Never counted:** the intro example, a run the server replay flagged, a grade with no player, and any run graded
   before the fresh start. Each play counts once (`progress_counted_at`).
+  A run is one play however often it is sent (`practice_store_play`, keyed by player and deal): a resend is answered
+  with the stored grade and what it earned the first time (`practice_play_outcome`).
 
 ## The fresh start (Joe's decision, 10 Nov 2026)
 

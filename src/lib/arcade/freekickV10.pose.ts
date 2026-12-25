@@ -99,6 +99,25 @@ export function fk10Hero(s: Readonly<Fk8State>): Fk10Joints {
   return toWorld(j, bx - hx * back + hz * left, bz - hz * back - hx * left, hx, hz);
 }
 
+/** Back from the ball and to its left (m), beat by beat: waiting, planted, through it, watching. */
+const AT = { wait: [0.52, 0.58], plant: [0.22, 0.37], through: [0.02, 0.34], watch: [-0.42, 0.6] } as const;
+/** Ticks: the leg through the ball, and landed after it. */
+export const FK10_THROUGH_T = 8;
+export const FK10_LAND_T = 26;
+/** Where the signed number 10 stands (m), and which way he faces (radians about y): both of the round's stadium views. */
+export function fk10HeroAt(s: Readonly<Fk8State>): { x: number; z: number; yaw: number } {
+  const p = fk8StrikePoint(s as Fk8State);
+  const bx = p.x / 1000, bz = p.z / 1000, d = Math.hypot(bx, bz) || 1, hx = -bx / d, hz = -bz / d;
+  const mid = (a: readonly [number, number], b: readonly [number, number], k: number): readonly [number, number] => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  let at: readonly [number, number] = AT.wait;
+  if (s.fly != null) {
+    const t = s.tick - s.kickTick;
+    at = t < FK10_THROUGH_T ? mid(AT.plant, AT.through, ease(t / FK10_THROUGH_T)) : mid(AT.through, AT.watch, ease((t - FK10_THROUGH_T) / (FK10_LAND_T - FK10_THROUGH_T)));
+  } else if ((s.runAt ?? -1) >= 0 && s.phase !== FK8_SETUP) at = mid(AT.wait, AT.plant, 1 - (1 - Math.min(1, (s.tick - s.runAt!) / FK10_RUN_TICKS)) ** 1.7);
+  // Ahead is (hx, hz); his left is (hz, −hx).
+  return { x: bx - hx * at[0] + hz * at[1], z: bz - hz * at[0] - hx * at[1], yaw: Math.atan2(hx, hz) };
+}
+
 /* ------------------------------------------------------------------ the keeper */
 
 const unit = (x: number, y: number): [number, number] => {

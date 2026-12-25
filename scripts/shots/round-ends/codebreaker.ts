@@ -22,7 +22,7 @@ async function place(page: Page, pegs: readonly number[]) {
 }
 
 /** Rows checked through the page: only codes the marks still allow (`crack`), or only codes they rule out. */
-async function rows(page: Page, most: number, crack: boolean) {
+export async function rows(page: Page, most: number, crack: boolean) {
   await cssOnPageClock(page);
   const p = await dealt<CodebreakerPuzzleData>(page, "codebreaker");
   const all = allCodebreakerCodes(p.pegs, p.colours, p.repeats);

@@ -356,7 +356,7 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
               {`${replay.correct} / ${deal.rounds.length}`}
             </p>
           ) : null}
-          <span className="sr-only" role="status">{`Round ${Math.min(roundIndex + 1, deal.rounds.length)} of ${deal.rounds.length}, ${replay.correct} right`}</span>
+          <span className="sr-only" role="status">{`Shuffle ${Math.min(roundIndex + 1, deal.rounds.length)} of ${deal.rounds.length}, ${replay.correct} right`}</span>
           <span className="sr-only" data-cups-misses={errors}>{play ? `${errors} missed, a finish allows ${deal.allowedErrors}` : `${errors} of ${deal.allowedErrors} misses`}</span>
           {hint ? (
             <span className="sr-only" data-cups-hint="" data-tone={resultTone}>
@@ -453,7 +453,7 @@ function CupsSlowReplay({ puzzle, index, pick }: { puzzle: CupsPuzzleData; index
   const answer = cupsAnswerOf(round);
   const settled: CupsRoundResult = { startMs: 0, openMs: stopMs, closeMs: stopMs, pick, pickMs: null, answer, correct: false };
   return (
-    <RevealPanel title={`Your hardest miss: round ${index + 1}`} testId="cups-replay">
+    <RevealPanel title={`Your hardest miss: shuffle ${index + 1}`} testId="cups-replay">
       {at === null ? null : (
         <div className="flex justify-center" data-cups-replay={playing ? "playing" : "done"}>
           <CupsCloseUp w={300} h={210} cups={round.cups} picture={at < stopMs ? playPicture(round, at, at / 1000) : resultPicture(round, settled, at - stopMs, at / 1000)} />
@@ -493,9 +493,9 @@ function CupsReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
           avg !== null ? { id: "pick", label: "Pick time", value: `${(avg / 1000).toFixed(2)} s` } : null,
         ]}
       />
-      <RevealPanel title="Each round" testId="cups">
-        <RevealPips testId="cups" label="Your picks, round by round" pips={pips} groups={4} />
-        <RevealCaption>{`${cupsLevelOf(puzzle.level).fifthFrom !== null ? "More cups and faster swaps each round" : "Faster swaps each round"} · same shuffles for everyone`}</RevealCaption>
+      <RevealPanel title="Each shuffle" testId="cups">
+        <RevealPips testId="cups" label="Your picks, shuffle by shuffle" pips={pips} groups={4} />
+        <RevealCaption>{`${cupsLevelOf(puzzle.level).fifthFrom !== null ? "More cups and faster swaps as it goes on" : "Faster swaps as it goes on"} · same shuffles for everyone`}</RevealCaption>
       </RevealPanel>
       {hardest === null ? null : <CupsSlowReplay puzzle={puzzle} index={hardest} pick={f.picks[hardest]!.pick} />}
     </>

@@ -41,7 +41,7 @@ export function HoverBox() {
           {button.label}
         </button>
       </div>
-      <div style={{ position: "absolute", inset: 0, ...settle(step >= 1, still, "translateY(14px) scale(0.86)"), transformOrigin: "50% 92px" }}>
+      <div style={{ position: "absolute", inset: 0, ...settle(step >= 1, still, "translateY(14px) scale(0.86)"), transformOrigin: "50% 92px", pointerEvents: "none" }}>
         <svg width="338" height="100" viewBox="0 0 338 100" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0 }}>
           <defs>
             <linearGradient id="hv-dome" x1="0" y1="0" x2="0" y2="1">

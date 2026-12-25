@@ -12,6 +12,7 @@
  * Reduced motion: effects that travel (sparks, shards, streaks) draw a short still flash instead (`fx.still`); reduced
  * effects (a slow phone, the battery saver) halve the particles.
  */
+import { cutSince } from "./demoFeed";
 import { reducedMotion } from "./art.renderer";
 import { arcadeFxMomentUntil, arcadeFxNow } from "./arcadeFx.renderer";
 import { retroText, retroTextFloor } from "./retro.renderer";
@@ -81,7 +82,7 @@ export function retroFx(ctx: CanvasRenderingContext2D, game: string, tick: numbe
     memos.set(ctx, games);
   }
   let memo = games.get(game);
-  if (!memo || tick < memo.tick) {
+  if (!memo || cutSince(memo) || tick < memo.tick) {
     memo = { tick, counts: new Map(), list: [], keep: new Map() };
     games.set(game, memo);
   }
@@ -316,7 +317,7 @@ export function retroEndAge(ctx: object, game: string, ended: boolean, tick: num
   // The shared success layer's clock (performance.now in play), so a finish's wait for the game's own moment and its
   // age are read on one clock.
   const now = arcadeFxNow();
-  if (!m || tick < m.tick) games.set(game, (m = { tick, at: now }));
+  if (!m || cutSince(m) || tick < m.tick) games.set(game, (m = { tick, at: now }));
   return reducedMotion() ? RETRO_PAYOFF_MS : now - m.at;
 }
 

@@ -172,7 +172,7 @@ export const nightshiftPuzzleParts = {
   check: () => false,
   revealHeading: "Your run",
   instructions: {
-    goal: "Steal the gold from three floors of the bank and reach the van unseen.",
+    goal: "Take the gold from three floors and reach the van.",
     how: [
       { action: "Tap a tile", detail: "to walk there; you go round walls and crates. Tap yourself to stop." },
       { action: "Keep out of the light.", detail: "Being spotted sends you back to the floor’s entrance without its gold." },

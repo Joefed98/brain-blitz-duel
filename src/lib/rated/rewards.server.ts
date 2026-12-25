@@ -82,7 +82,7 @@ export async function finishRatedMatch(client: Db, result: unknown, nowMs: numbe
     for (const p of outcome.players) if (p.side === "live") await noteHeldBefore(client, p, new Date(atMs).toISOString());
   for (const p of outcome.players) {
     // Live players only (a recorded run's owner gets nothing from it; the live player's match counts), and never a
-    // match with a run the server flagged: it counts for nothing (Joe's rule, W3a).
+    // match frozen for a flagged run: it counts for nothing (Joe's rule, W3a).
     if (p.side !== "live" || p.frozen === "flagged_run") continue;
     const what = {
       userId: p.playerId,

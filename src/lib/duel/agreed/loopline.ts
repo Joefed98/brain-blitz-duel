@@ -113,8 +113,8 @@ export function looplineAgreedInstructions(): PuzzleInstructions {
     how: [
       { action: "Tap an edge", detail: "for a line, again for a ✕ (no line), again to clear it. Drag for several." },
       { action: "Each number", detail: "is how many of its sides the loop uses." },
-      { action: "Two edges with the same letter", detail: "are both on the loop, or both off it." },
-      { action: "Tap a lettered edge", detail: "and its partner lights up. Nothing is drawn for you.", helpOnly: true },
+      { action: "Two edges with matching tags", detail: "are both on the loop, or both off it." },
+      { action: "Tap a tagged edge", detail: "and both its tags turn gold. The partner is not drawn for you.", helpOnly: true },
       { action: "Two edges marked ≠", detail: "(Expert): exactly one of them is on the loop.", helpOnly: true },
       { action: "A pair turns red", detail: "only when one edge is a line and the other a ✕ that cannot both stand. A blank edge is undecided.", helpOnly: true },
       { action: "The loop", detail: "never branches, crosses or splits in two. Separate pieces are fine while you draw.", helpOnly: true },
@@ -124,7 +124,7 @@ export function looplineAgreedInstructions(): PuzzleInstructions {
     ],
     score: puzzleScoreList({
       finish: "close the one loop that fits",
-      speed: { max: LOOPLINE_AGREED.speed, fullByS: normal.fullByS },
+      speed: { max: LOOPLINE_AGREED.speed, fullByS: normal.fullByS, note: `Hard ${hard.fullByS} s, Expert ${expert.fullByS} s` },
       bonuses: [{ label: "Clean strokes", how: `${LOOPLINE_AGREED.perStroke} less for each that makes a branch, an overfilled number or a loop too soon`, max: LOOPLINE_AGREED.clean }],
       unfinished: "the share of the loop drawn, less lines off it",
       total: 200,

@@ -11,7 +11,9 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { GAME_MODULES } from "./gameModules";
 import { isLiveType } from "./catalogue";
+import { loadGameRows } from "./gameRows";
 import { removedDefinition } from "./removedDefinition";
+import { loadsFirst } from "@/lib/loadLane";
 import type { LoadedPuzzleDefinition } from "./registerDefinition";
 import type { RemovedPuzzleType } from "./removedGames";
 import type { PuzzleType } from "./types";
@@ -42,7 +44,8 @@ export function loadGameDef(type: PuzzleType | RemovedPuzzleType): Promise<Loade
   if (!promise) {
     // The definition's builder (its help copy and feedback wrapper) comes with the first game's code, never on a
     // screen that only lists games (speed fix F1, Dec 2026).
-    promise = Promise.all([GAME_MODULES[live](), import("./registerDefinition")])
+    // Its rows of the shared per-game tables come beside it (gameRows.ts), so it is ready to draw once this settles.
+    promise = Promise.all([GAME_MODULES[live](), import("./registerDefinition"), loadGameRows(live)])
       .then(([definition, { registerDefinition }]) => {
         const registered = registerDefinition(live, definition);
         loaded.set(live, registered);
@@ -55,6 +58,7 @@ export function loadGameDef(type: PuzzleType | RemovedPuzzleType): Promise<Loade
         throw error;
       });
     pending.set(live, promise);
+    void loadsFirst(promise).catch(() => undefined);
   }
   return promise;
 }

@@ -194,6 +194,6 @@ for (const level of ["easy", "normal", "hard", "expert"] as Lv[]) {
 }
 
 const help = JSON.stringify(PUZZLE_INSTRUCTIONS.whack);
-ok(!/overcharge|diamond|combo/i.test(help) && /counted down/.test(help) && /pointed cone/.test(help), "the help drops Overcharge, diamonds and the combo, and names the countdown and the two hats");
+ok(!/overcharge|diamond|combo/i.test(help) && /Next shows the hat to come and the seconds left/.test(help) && /pointed cone/.test(help), "the help drops Overcharge, diamonds and the combo, and names the countdown and the two hats");
 console.log(`${failed ? "FAIL" : "PASS"}: whack-agreed-check ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

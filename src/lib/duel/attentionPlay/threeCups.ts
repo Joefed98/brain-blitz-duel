@@ -126,9 +126,10 @@ export function cupsPlayHelp(level: Level, total: number, levelsLine: boolean) {
   const std = CUPS_PLAY_STD;
   const need = row.rounds - row.allowedErrors;
   return {
-    goal: `Follow the charge under the cups. Get ${need} of ${row.rounds} shuffles right.`,
+    goal: `Follow the charge. Get ${need} of ${row.rounds} shuffles right.`,
     how: [
-      { action: "Watch the charge", detail: "go under a cup, then keep your eyes on that cup as the cups swap." },
+      { action: "Watch the charge,", detail: "then tap its cup." },
+      { action: "Keep your eyes on the cup", detail: "the charge went under as the cups swap.", helpOnly: true },
       { action: "Tap the cup", detail: `when they stop. You have ${CUPS_PICK_MS / 1000} seconds.` },
       { action: "A miss costs that shuffle only.", detail: "You see where the charge was, then the next one starts." },
       { action: "Each shuffle is faster,", detail: "with more swaps, and more cups join.", helpOnly: true },
