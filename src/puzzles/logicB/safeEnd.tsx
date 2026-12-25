@@ -63,6 +63,24 @@ function column(ctx: Ctx, x: number, y: number, w: number, h: number, r: number,
   ctx.fill();
 }
 
+/** A dial's brass, with the same cut corners as the one on the board (safe.css .sf-drum). */
+function drum(ctx: Ctx, x: number, y: number, w: number, h: number): void {
+  column(ctx, x, y, w, h, 5, BRASS);
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = "rgb(212 192 168 / 0.68)"; /* design-lint-ignore: game art */
+  ctx.beginPath();
+  ctx.moveTo(x + 0.6, y + h * 0.7);
+  ctx.lineTo(x + 0.6, y + 6.6);
+  ctx.lineTo(x + 6.6, y + 0.6);
+  ctx.lineTo(x + w - 3, y + 0.6);
+  ctx.stroke();
+  ctx.strokeStyle = "rgb(44 30 10 / 0.42)"; /* design-lint-ignore: game art */
+  ctx.beginPath();
+  ctx.moveTo(x + w - 6.5, y + h - 0.6);
+  ctx.lineTo(x + w - 0.6, y + h - 6.5);
+  ctx.stroke();
+}
+
 let font = "";
 function doorFont(): string {
   font ||= getComputedStyle(document.body).getPropertyValue("--jz-font").trim() || getComputedStyle(document.body).fontFamily;
@@ -79,7 +97,7 @@ function paintDoor(ctx: Ctx, w: number, h: number, dials: readonly number[], tur
   ctx.textBaseline = "middle";
   dials.forEach((digit, i) => {
     const x = INSET + i * (dw + GAP);
-    column(ctx, x, DRUM_TOP, dw, dh, 5, BRASS);
+    drum(ctx, x, DRUM_TOP, dw, dh);
     // The numbers sink away behind the wheel.
     ctx.fillStyle = `rgb(14 27 51 / ${1 - wheel})`; /* design-lint-ignore: game art */
     ctx.font = `800 ${n > 4 ? 30 : 36}px ${doorFont()}`;
@@ -183,17 +201,19 @@ function paintGold(ctx: Ctx, w: number, h: number, ms: number): void {
   }
   ctx.restore();
   // The frame's two screws on this side, over its steel.
-  for (const y of [9.5, h - 9.5]) {
-    ctx.fillStyle = "#cfdbe1"; /* design-lint-ignore: game art */
-    ctx.strokeStyle = "rgb(14 24 36 / 0.85)"; /* design-lint-ignore: game art */
-    ctx.lineWidth = 0.9;
+  for (const y of [10, h - 10.4]) {
+    const head = ctx.createLinearGradient(w - 11, y - 3, w - 9, y + 3);
+    head.addColorStop(0, "#f2f3f5"); /* design-lint-ignore: game art */
+    head.addColorStop(1, "#8f929e"); /* design-lint-ignore: game art */
+    ctx.fillStyle = head;
     ctx.beginPath();
-    ctx.arc(w - 9, y, 3.2, 0, Math.PI * 2);
+    ctx.arc(w - 10, y, 3, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
+    ctx.strokeStyle = "#1b2836"; /* design-lint-ignore: game art */
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(w - 11.2, y + 2.2);
-    ctx.lineTo(w - 6.8, y - 2.2);
+    ctx.moveTo(w - 11.7, y + 1.2);
+    ctx.lineTo(w - 8.3, y - 1.2);
     ctx.stroke();
   }
 }
@@ -208,7 +228,7 @@ export function safeFinish(safe: () => SafeEnd | null): FinishPainter {
     const { w, h } = s;
     // The button goes down with the light.
     const foot = f.board.y + (s.top + h) * k + 2;
-    ctx.fillStyle = `rgb(2 8 33 / ${0.54 * easeOut(span(ms, 0, 500))})`; /* design-lint-ignore: game art */
+    ctx.fillStyle = `rgb(2 8 33 / ${0.63 * easeOut(span(ms, 0, 500))})`; /* design-lint-ignore: game art */
     ctx.fillRect(0, foot, f.w, f.h - foot);
     ctx.save();
     ctx.translate(f.board.x, f.board.y);
@@ -220,17 +240,27 @@ export function safeFinish(safe: () => SafeEnd | null): FinishPainter {
       const n = s.dials.length;
       const dw = (w - 2 * INSET - (n - 1) * GAP) / n;
       const dh = h - DRUM_TOP - DRUM_FOOT;
+      const mid = DRUM_TOP + dh / 2;
+      ctx.fillStyle = `rgb(16 25 44 / ${0.36 * dim})`; /* design-lint-ignore: game art */
+      ctx.fillRect(0, 0, w, h);
       s.dials.forEach((digit, i) => {
         const x = INSET + i * (dw + GAP);
         if (!s.loose[i]) {
-          // A set dial: its number sinks into the brass as its lamp fades.
+          // A set dial: its number sinks into the brass as its lamp fades, a little light left at its middle.
           if (dim <= 0) return;
-          column(ctx, x, DRUM_TOP, dw, dh, 5, BRASS);
+          drum(ctx, x, DRUM_TOP, dw, dh);
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.font = `800 ${n > 4 ? 30 : 36}px ${doorFont()}`;
           ctx.fillStyle = `rgb(14 27 51 / ${1 - 0.5 * dim})`; /* design-lint-ignore: game art */
-          ctx.fillText(String(digit), x + dw / 2, DRUM_TOP + dh / 2);
+          ctx.fillText(String(digit), x + dw / 2, mid);
+          const lamp = ctx.createRadialGradient(x + dw / 2, mid, 0, x + dw / 2, mid, Math.hypot(dw, dh) / 2);
+          lamp.addColorStop(0, `rgb(16 25 44 / ${0.12 * dim})`); /* design-lint-ignore: game art */
+          lamp.addColorStop(1, `rgb(16 25 44 / ${0.4 * dim})`); /* design-lint-ignore: game art */
+          ctx.fillStyle = lamp;
+          ctx.beginPath();
+          ctx.roundRect(x, DRUM_TOP, dw, dh, 5);
+          ctx.fill();
           return;
         }
         ctx.save();
@@ -239,13 +269,15 @@ export function safeFinish(safe: () => SafeEnd | null): FinishPainter {
         ctx.clip();
         const down = easeInOut(span(ms, 60 + i * 70, 560 + i * 70));
         column(ctx, x, DRUM_TOP - dh * (1 - down), dw, dh, 0, STEEL);
+        ctx.fillStyle = `rgb(16 25 44 / ${0.24 * dim})`; /* design-lint-ignore: game art */
+        ctx.fillRect(x, DRUM_TOP, dw, dh);
         // Two bolts slide in from the edges and lock across it.
-        const lock = easeOut(span(ms, 620 + i * 70, 1_750 + i * 70));
+        const lock = easeInOut(span(ms, 560 + i * 70, 1_750 + i * 70));
         for (const y of [-16 + (dh * 0.345 + 8) * lock, dh + (dh * -0.355 - 8) * lock]) column(ctx, x + 1.5, DRUM_TOP + y, dw - 3, 16, 3, BAR);
         ctx.restore();
+        // Cold light catches the steel as it shuts.
+        glow(ctx, x + dw / 2, mid + dh * 0.04, dh * 0.42, "214 244 250", 0.5 * Math.sin(Math.PI * span(ms, 450 + i * 70, 1_900 + i * 70)));
       });
-      ctx.fillStyle = `rgb(16 25 44 / ${0.36 * dim})`; /* design-lint-ignore: game art */
-      ctx.fillRect(0, 0, w, h);
       ctx.restore();
       ctx.fillStyle = `rgb(46 52 66 / ${0.35 * dim})`; /* design-lint-ignore: game art */
       ctx.fillRect(0, s.cardTop, w, s.top - s.cardTop - 14);
@@ -321,7 +353,7 @@ export function LockPlateBox() {
       setOpen(true);
       return;
     }
-    const id = window.setTimeout(() => setOpen(true), 180);
+    const id = window.setTimeout(() => setOpen(true), 40);
     return () => window.clearTimeout(id);
   }, [box.still]);
   return (

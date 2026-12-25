@@ -152,18 +152,18 @@ function drawStills(L: SprintView, ratio: number): Stills {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, STANDS);
     const R = rng(1234);
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 20; i++) {
       ctx.fillStyle = `rgba(255,255,255,${0.15 + R() * 0.45})`;
       ctx.fillRect(R() * W, R() * STANDS * 0.42, 1, 1);
     }
-    poly(ctx, [[0, STANDS * 0.455], [W, STANDS * 0.365], [W, STANDS * 0.41], [0, STANDS * 0.495]], "rgba(66,68,116,0.42)");
+    poly(ctx, [[0, STANDS * 0.455], [W, STANDS * 0.365], [W, STANDS * 0.41], [0, STANDS * 0.495]], "rgba(66,68,116,0.2)");
   });
   // Two tiers of seats, twice the screen's width, so they slide by at a third of the track's speed.
   const crowd = sheet(W * 2, STANDS, ratio, (ctx) => {
     const R = rng(77);
     for (const [from, to, size, light] of [
-      [0.505, 0.725, 2.6, 0.32],
-      [0.76, 0.985, 3, 0.5],
+      [0.52, 0.725, 2.2, 0.21],
+      [0.77, 0.973, 3, 0.45],
     ] as const) {
       const rows = 5;
       for (let r = 0; r < rows; r++) {
@@ -189,14 +189,14 @@ function drawStills(L: SprintView, ratio: number): Stills {
     const { xs, y, k } = lampAt(L);
     xs.forEach((x, i) => {
       const way = i ? -1 : 1;
-      ctx.fillStyle = "rgba(92,92,122,0.34)";
+      ctx.fillStyle = "rgba(92,96,136,0.24)";
       ctx.fillRect(x - 1.4 * k, y, 2.8 * k, STANDS * 0.4);
       const beam = ctx.createLinearGradient(0, y, 0, STANDS);
-      beam.addColorStop(0, "rgba(232,222,196,0.24)");
-      beam.addColorStop(1, "rgba(214,190,160,0.13)");
+      beam.addColorStop(0, "rgba(232,222,196,0.17)");
+      beam.addColorStop(1, "rgba(214,190,160,0.085)");
       poly(ctx, [[x - way * 17 * k, y + 7 * k], [x + way * 20 * k, y + 2 * k], [x + way * 197 * (W / 390), STANDS], [x - way * 5 * k, STANDS]], beam);
-      glow(ctx, x, y, 150 * k, [[0, "rgba(226,218,190,0.44)"], [0.3, "rgba(200,192,170,0.3)"], [1, "rgba(190,182,162,0)"]]);
-      glow(ctx, x, y, 34 * k, [[0, "rgba(255,248,214,0.7)"], [0.45, "rgba(238,226,186,0.3)"], [1, "rgba(238,226,186,0)"]]);
+      glow(ctx, x, y, 150 * k, [[0, "rgba(226,218,190,0.4)"], [0.3, "rgba(196,188,168,0.3)"], [0.62, "rgba(190,182,166,0.17)"], [1, "rgba(190,182,162,0)"]]);
+      glow(ctx, x, y, 29 * k, [[0, "rgba(255,248,214,0.66)"], [0.45, "rgba(238,226,186,0.22)"], [1, "rgba(238,226,186,0)"]]);
       lamp(ctx, x, y, k);
       glow(ctx, x, y, 22 * k, [[0, "rgba(255,250,224,0.5)"], [1, "rgba(255,250,224,0)"]]);
     });
@@ -217,12 +217,12 @@ function drawStills(L: SprintView, ratio: number): Stills {
     ctx.translate(W * 0.395, at(334));
     ctx.scale(W / 390, tall / 576);
     const warm = ctx.createRadialGradient(0, 0, 0, 0, 0, 262);
-    for (const [stop, a] of [[0, 1], [0.2, 0.93], [0.42, 0.8], [0.62, 0.6], [0.74, 0.36], [0.86, 0.13], [1, 0]] as const) warm.addColorStop(stop, `rgba(188,104,67,${a})`);
+    for (const [stop, a] of [[0, 1], [0.2, 0.93], [0.42, 0.77], [0.62, 0.54], [0.74, 0.36], [0.86, 0.13], [1, 0]] as const) warm.addColorStop(stop, `rgba(188,97,62,${a})`);
     ctx.fillStyle = warm;
     ctx.fillRect(-400, -400, 800, 800);
     // The near apron catches more of it than the far lanes.
     const near = ctx.createRadialGradient(0, 120, 0, 0, 120, 250);
-    for (const [stop, a] of [[0, 0.24], [0.5, 0.2], [1, 0]] as const) near.addColorStop(stop, `rgba(158,64,28,${a})`);
+    for (const [stop, a] of [[0, 0.17], [0.5, 0.13], [1, 0]] as const) near.addColorStop(stop, `rgba(156,56,22,${a})`);
     ctx.fillStyle = near;
     ctx.fillRect(-400, -200, 800, 700);
     ctx.restore();
@@ -260,9 +260,11 @@ const PANELS = [
   ["cyan", 580, 290],
   ["navy", 870, 290],
   ["orange", 1160, 290],
-  ["navy", 1450, 226],
+  ["navy", 1450, 156],
+  ["cyan", 1606, 145],
+  ["navy", 1751, 145],
 ] as const;
-const PANELS_ROUND = 1676;
+const PANELS_ROUND = 1896;
 
 function drawBoards(ctx: Ctx, L: SprintView, pos: number): void {
   const k = L.W / 390;
@@ -271,7 +273,7 @@ function drawBoards(ctx: Ctx, L: SprintView, pos: number): void {
   const h = L.BAND - y;
   ctx.fillStyle = "#04050a";
   ctx.fillRect(0, y, L.W, L.TRACK - y);
-  const first = 6 - (pos - 45) * 40.3;
+  const first = 6 - (pos - 45) * 44.3;
   for (const [colour, at, width] of PANELS) {
     for (let x = wrap(first + at + width, PANELS_ROUND) - width; x < 390; x += PANELS_ROUND) {
       if (x + width < 0) continue;
@@ -287,7 +289,7 @@ function drawBoards(ctx: Ctx, L: SprintView, pos: number): void {
       ctx.lineJoin = "miter";
       const u = px;
       for (let i = 0; i < 5; i++) {
-        const cx = (x + width / 2) * k + (i - 2) * 19 * u;
+        const cx = (x + width / 2) * k + (i - 2) * 19 * u - 1.6 * u;
         ctx.beginPath();
         ctx.moveTo(cx - 4.5 * u, y + h / 2 - 6 * u);
         ctx.lineTo(cx + 3.8 * u, y + h / 2);
@@ -371,11 +373,11 @@ function drawHurdle(ctx: Ctx, L: SprintView, o: HurdleDraw): void {
   }
   const leg = (v: number) => {
     const bar = (from: Point, to: Point, w: number) => {
-      line(ctx, from, to, w * k, "#77758c", "round");
-      line(ctx, from, to, (w - 1.8) * k, "#c9c7d6", "round");
-      line(ctx, [from[0] - 1 * k, from[1] - 1 * k], [to[0] - 1 * k, to[1] - 1 * k], w * 0.3 * k, "#e8e6ee", "round");
+      line(ctx, from, to, w * k, "#55536c", "round");
+      line(ctx, from, to, (w - 1.8) * k, "#b9b7ca", "round");
+      line(ctx, [from[0] - 1 * k, from[1] - 1 * k], [to[0] - 1 * k, to[1] - 1 * k], w * 0.34 * k, "#e2e0ea", "round");
     };
-    bar(P(6, v, 5), P(31, v, 48), 7);
+    bar(P(6, v, 5), P(31, v, 48), 6);
     bar(P(33.5, v, 1), P(33.5, v, 80), 10);
     bar(P(1, v, 1), P(34, v, 1), 11);
   };
@@ -541,10 +543,16 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
   for (let m = 0; m < 100; m += 10) {
     const [a, b] = across(m, TRACK, foot);
     if (a[0] < -4 || b[0] > W + 4) continue;
-    line(ctx, a, b, m === 0 ? 4 * px : 1.4, m === 0 ? "rgba(240,226,214,0.85)" : "rgba(232,206,190,0.34)");
+    line(ctx, a, b, m === 0 ? 4 * px : 1.4, m === 0 ? "rgba(240,226,214,0.85)" : "rgba(216,196,204,0.28)");
   }
   if (dark) {
-    ctx.fillStyle = `rgba(24,10,14,${0.42 * dark})`;
+    // The near apron keeps more of its colour than the far lanes.
+    const dusk = ctx.createLinearGradient(0, TRACK, 0, H);
+    dusk.addColorStop(0, `rgba(24,10,14,${0.38 * dark})`);
+    dusk.addColorStop(0.66, `rgba(24,10,14,${0.36 * dark})`);
+    dusk.addColorStop(0.86, `rgba(84,20,10,${0.2 * dark})`);
+    dusk.addColorStop(1, `rgba(84,20,10,${0.2 * dark})`);
+    ctx.fillStyle = dusk;
     ctx.fillRect(0, TRACK, W, H - TRACK);
   }
   const lineAt = across(100, TRACK, L.lanes[6]!.y + L.lanes[6]!.h);
@@ -576,12 +584,12 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
     const y = lamps.y + 6 * lamps.k;
     const a = on * mix(0.86, 0.66, settle);
     if (f.win) {
-      drawBeam(ctx, [lx - 9 * px, lx + 11 * px, y], [mix(8, 95, settle) * px, 646 * py, mix(300, 236, settle) * px, 560 * py], rgb, a);
-      drawBeam(ctx, [rx - 11 * px, rx + 9 * px, y], [mix(14, 120, settle) * px, 560 * py, mix(262, 238, settle) * px, 646 * py], rgb, a);
+      drawBeam(ctx, [lx - 9 * px, lx + 11 * px, y], [mix(50, 93, settle) * px, 646 * py, mix(300, 246, settle) * px, 560 * py], rgb, a);
+      drawBeam(ctx, [rx - 11 * px, rx + 9 * px, y], [mix(14, 40, settle) * px, 560 * py, mix(236, 196, settle) * px, 646 * py], rgb, a);
       glow(ctx, 172 * px, lane.feet + 10 * py, 125 * px, [[0, `rgba(255,190,84,${0.5 * on})`], [1, "rgba(255,190,84,0)"]], 0.24);
     } else {
-      drawBeam(ctx, [lx - 6 * px, lx + 17 * px, y], [mix(58, 92, settle) * px, 652 * py, mix(302, 282, settle) * px, 640 * py], rgb, a);
-      glow(ctx, 165 * px, lane.feet + 8 * py, 118 * px, [[0, `rgba(140,190,206,${0.46 * on})`], [1, "rgba(140,190,206,0)"]], 0.22);
+      drawBeam(ctx, [lx - 6 * px, lx + 17 * px, y], [mix(58, 92, settle) * px, 652 * py, mix(290, 258, settle) * px, 640 * py], rgb, a);
+      glow(ctx, 165 * px, lane.feet + 8 * py, 132 * px, [[0, `rgba(150,200,206,${0.62 * on})`], [1, "rgba(140,190,206,0)"]], 0.22);
     }
     const flare = on * mix(1, 0.78, settle);
     for (const x of f.win ? [lx, rx] : [lx]) {
@@ -604,7 +612,7 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
     .filter((h) => h.x > -200 * px && h.x < W + 40);
   for (const h of seen) {
     drawHurdle(ctx, L, { x: trackX(L, o.pos, h.at, myLane(L, 4).near), lane: 4, fallen: 0, part: "ghost" });
-    drawHurdle(ctx, L, { x: h.x - 5 * L.hurdle, lane: MY_LANE, fallen: h.fallen, part: "far" });
+    drawHurdle(ctx, L, { x: h.x - 1 * L.hurdle, lane: MY_LANE, fallen: h.fallen, part: "far" });
   }
   const tape = o.pos > 90;
   const posts = { near: lane.feet + 43 * py, far: lane.feet - 31 * py };
@@ -631,7 +639,7 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
     }
   }
   drawSprintCaptain(ctx, o.pose, L.RUNNER_X, lane.feet, L.CAPT_H, { lean: o.lean, air: o.air });
-  for (const h of seen) drawHurdle(ctx, L, { x: h.x - 5 * L.hurdle, lane: MY_LANE, fallen: h.fallen, part: "near" });
+  for (const h of seen) drawHurdle(ctx, L, { x: h.x - 1 * L.hurdle, lane: MY_LANE, fallen: h.fallen, part: "near" });
   if (tape && !broken) {
     line(ctx, nearPost, [nearPost[0], nearPost[1] - top], 2.8 * px, "#efdccd");
     line(ctx, [nearPost[0], nearPost[1] - top], [farPost[0], farPost[1] - top], 7 * px, RIBBON, "round");

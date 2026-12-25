@@ -107,6 +107,8 @@ interface AnswerRevealProps {
   myMsRemaining?: number;
   /** The score the server stored for this player and round; null until it lands. */
   myScore: number | null;
+  /** Up in the dark under "Round over" (components/moments/stage): the reveal waits on its first frame, without a sound or a score. */
+  held?: boolean | undefined;
   /** The stored result detail; arcade runs carry dev diagnostics under `diag`. */
   myExtra?: Record<string, unknown> | null;
   /** False until the round's answers have arrived from the server. */
@@ -1024,7 +1026,8 @@ function LiveAnswerReveal({
   myCorrect,
   myReactionAvgMs,
   myMsRemaining,
-  myScore,
+  myScore: storedScore,
+  held = false,
   myExtra,
   answersReady,
   players,
@@ -1043,6 +1046,7 @@ function LiveAnswerReveal({
   onPlayLevel,
   challenge,
 }: AnswerRevealProps) {
+  const myScore = held ? null : storedScore;
   const enter = useMomentEnter("fade");
   const revealLength = revealMs ?? puzzleRevealMs(puzzle);
   const practiceActions = practice && (onPlayAgain || onBack);
@@ -1350,7 +1354,7 @@ function LiveAnswerReveal({
       <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} stillSaving={stillSaving} />
     ) : null;
   return (
-    <div ref={revealRoot} data-skin="room" data-answer-reveal {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in">
+    <div ref={revealRoot} data-skin="room" data-reveal-held={held ? "" : undefined} data-answer-reveal {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in">
       {/* Practice's new best (arcade too); rooms keep ArcadeReveal's room-best record. */}
       {practice && (personalBest || starLine) && myScore !== null ? <NewBestMoment starLine={starLine} /> : null}
       {arcadeRevealOf(puzzle) ? (

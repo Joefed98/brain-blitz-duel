@@ -1,0 +1,906 @@
+/*
+ * Rooms and lobby (24 Dec 2026; Joe's picks from docs/design/mockups-dec-2026/rooms-lobby on PR 845): create or join, the
+ * lobby's seat ring and roster, the finished-early roll call, connection lost, and the TV on the shared slate. Every page here
+ * stands on .jz-results-bg (src/design/backdrop.css). Tokens only; presentation only. Unlayered, so it settles over the older
+ * room rules in room-screens.css and room-pages.css.
+ */
+
+/* ------------------------------------------------------------------ on the slate */
+/* The sticky footer: a panel on the page's own colour, so a roster scrolls away under it. */
+[data-results-screen]:has(.rl-page) .room-footer {
+  padding: var(--jz-space-8);
+  border-radius: var(--jz-radius-lg);
+  background: var(--jz-surface);
+  box-shadow: 0 0 0 var(--jz-space-8) var(--jz-results-bottom);
+}
+[data-results-screen]:has(.rl-page) .room-footer::before {
+  bottom: calc(100% + var(--jz-space-8));
+  background: linear-gradient(to top, var(--jz-results-bottom), transparent);
+}
+[data-results-screen]:has(.rl-page) .rs-chat-btn {
+  border-color: transparent;
+  background: var(--jz-surface-2);
+  color: var(--jz-text);
+}
+
+/* ------------------------------------------------------------------ create or join */
+/* The page's own gap stays (a closing slot folds away by it, app-shell.css); only the picture and two panels sit closer. */
+.rl-rooms > .rl-hero,
+.rl-rooms > .rl-panel:has(+ .rl-panel) {
+  margin-bottom: -6px;
+}
+.rl-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-8);
+  margin-top: calc(-1 * var(--jz-space-12));
+}
+.rl-hero img {
+  width: auto;
+  height: 268px;
+}
+.rl-hero-line,
+.rl-h2 {
+  color: var(--jz-text);
+  font: var(--jz-type-heading);
+}
+.rl-panel {
+  border: 1px solid var(--jz-line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  border-radius: var(--jz-radius-lg);
+}
+.rl-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+}
+.rl-label,
+.rl-note {
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+}
+.rl-note {
+  margin-top: var(--jz-space-4);
+  font: var(--jz-type-label);
+}
+.rl-name {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+[data-name-row][data-editing="false"] {
+  height: 44px;
+}
+.rl-name .jz-input,
+.rl-name-box {
+  min-width: 0;
+  flex: 1;
+}
+.rl-name-box {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: var(--jz-space-8);
+  padding-inline: var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-well);
+  box-shadow: var(--jz-well-shadow);
+  color: var(--jz-text);
+  text-align: left;
+}
+.rl-name-text {
+  min-width: 0;
+  flex: 1;
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+  font-weight: var(--jz-weight-bold);
+}
+.rl-name-box > svg {
+  flex: none;
+}
+.rl-code .jz-code {
+  height: 64px;
+}
+.rl-code .jz-code > span {
+  font: var(--jz-type-display);
+  font-stretch: var(--jz-width-title);
+}
+.rl-code .jz-code > .jz-code-dash,
+.rl-code .jz-code-dash {
+  font-weight: var(--jz-weight-regular);
+}
+@media (max-height: 700px) {
+  .rl-rooms > .rl-hero,
+  .rl-rooms > .rl-panel:has(+ .rl-panel) {
+    margin-bottom: -10px;
+  }
+  .rl-hero {
+    gap: 0;
+    margin-top: calc(-1 * var(--jz-space-32));
+  }
+  .rl-hero img {
+    height: 148px;
+  }
+  .rl-panel {
+    gap: var(--jz-space-8);
+  }
+  .rl-code .jz-code {
+    height: 56px;
+  }
+}
+
+/* ------------------------------------------------------------------ the lobby */
+.rl-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  text-align: left;
+}
+.rl-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--jz-space-4);
+}
+.rl-title {
+  color: var(--jz-text);
+  font: var(--jz-type-title);
+  font-stretch: var(--jz-width-title);
+}
+.rl-head-menu {
+  margin-left: auto;
+  margin-right: calc(-1 * var(--jz-space-8));
+}
+.rl-head .rs-menu-btn {
+  color: var(--jz-text);
+}
+.rl-head-menu .rs-menu-btn > svg {
+  transform: rotate(90deg);
+}
+.rl-head-code {
+  flex: 1;
+}
+.rl-head-code .rs-code {
+  font: var(--jz-type-display);
+  font-stretch: var(--jz-width-title);
+}
+.rl-share {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--jz-space-12);
+}
+.rl-share[data-compact] {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+/* The ring: as wide as the phone allows, a little bigger than the mockup's 274 px (Joe, 24 Dec 2026). */
+.rl-ring {
+  position: relative;
+  width: min(100%, 306px);
+  aspect-ratio: 1;
+  align-self: center;
+}
+.rl-seats,
+.rl-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rl-links circle {
+  fill: none;
+  stroke: var(--jz-player-6);
+  stroke-width: 0.7;
+}
+.rl-seat {
+  position: absolute;
+  display: flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--jz-round);
+  background: var(--jz-surface-2);
+  transform: translate(-50%, -50%);
+}
+.rl-seat[data-filled] {
+  background: none;
+}
+.rl-seat-in {
+  display: flex;
+}
+.rl-ring-mid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-8);
+}
+.rl-ring-label {
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+}
+.rl-ring-mid .rs-code {
+  padding-left: 0.1em;
+  font-size: calc(var(--jz-size-moment) * 0.84);
+}
+.rl-ring-count {
+  color: var(--jz-cyan);
+  font: var(--jz-type-label);
+}
+.rl-lobby {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+}
+.rl-settings-row {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jz-space-16);
+}
+/* A long pick (four categories or more) takes a line of its own under the heading. */
+.rl-settings-row[data-long] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--jz-space-4);
+}
+.rl-settings-row[data-long] .rl-settings-text {
+  max-width: none;
+}
+.rl-settings-row[data-long] :is(.rl-settings-open, .rl-settings-line) {
+  justify-content: flex-start;
+  text-align: left;
+}
+.rl-settings-text {
+  flex: 1 0 auto;
+  max-width: 60%;
+}
+.rl-settings-open {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--jz-space-8);
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+  text-align: right;
+}
+.rl-settings-open:disabled {
+  opacity: 0.5;
+}
+.rl-settings-open > svg {
+  flex: none;
+}
+.rl-settings-line {
+  min-width: 0;
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+  text-align: right;
+}
+.rl-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--jz-space-12);
+}
+.rl-extras .rs-summary {
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+}
+.rl-players {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+}
+.rl-players > .rs-head {
+  align-items: center;
+}
+.rl-players > .rs-head > .rs-meta {
+  color: var(--jz-cyan);
+}
+.rl-players > .charge-meter {
+  margin-top: calc(-1 * var(--jz-space-8));
+}
+
+/* The strip: sixteen slanted segments, one a seat, lit cyan as players arrive (the charge meter and its plain twin). */
+.rl-players .charge-meter-track,
+.rl-players .rs-meter,
+.live-standings .rl-strip {
+  height: 6px;
+  border-radius: 0;
+  background: var(--jz-surface-2);
+  box-shadow: none;
+  -webkit-mask: linear-gradient(105deg, transparent 12%, var(--jz-white) 13% 87%, transparent 88%) 0 0 / calc(100% / var(--rl-seats, 16)) 100%;
+  mask: linear-gradient(105deg, transparent 12%, var(--jz-white) 13% 87%, transparent 88%) 0 0 / calc(100% / var(--rl-seats, 16)) 100%;
+}
+.rl-players .charge-meter-fill,
+.rl-players .rs-meter > span,
+.live-standings .rl-strip > span {
+  display: block;
+  height: 100%;
+  border-radius: 0;
+  background: var(--jz-cyan);
+}
+
+/* The roster: one row a player in the order they joined, my own outlined in gold. */
+.rl-players .rs-grid,
+.rl-players .rs-grid:has(.jzcard-chip) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--jz-space-8);
+}
+.rl-players .rs-grid > .rs-cell,
+.rl-players .rs-grid > .rs-cell[data-you] {
+  min-height: 72px;
+  grid-column: auto;
+  order: 0;
+  padding: var(--jz-space-8) var(--jz-space-8) var(--jz-space-8) var(--jz-space-12);
+  border: 1px solid var(--jz-line);
+  background: var(--jz-surface);
+  box-shadow: none;
+}
+.rl-players .rs-grid > .rs-cell[data-you] {
+  border-color: var(--jz-gold);
+}
+.rl-players .rs-cell[data-you] .jzcard-chip-name,
+.rl-players .rs-cell[data-you] .rs-sub {
+  color: var(--jz-gold-ink);
+}
+.rl-players .rs-cell .rs-sub[data-host-label] {
+  color: var(--jz-cyan);
+}
+/* The row's own line says "Guest", so the chip's tag gives its room to the name. */
+.rl-players .rs-cell .jzcard-guest-tag {
+  display: none;
+}
+.rl-players .rs-cell .jzcard-chip {
+  gap: var(--jz-space-12);
+}
+.rl-players .rs-change {
+  background: none;
+  color: var(--jz-text-2);
+}
+/* The line under the name: the name keeps room for it, so avatar, name and line stay centred as one. */
+.rl-players .rs-cell .rs-plate:has(+ .rs-sub) .jzcard-chip-text {
+  padding-bottom: var(--jz-line-caption);
+}
+.rl-players .rs-cell .rs-plate + .rs-sub {
+  margin-top: calc(-5px - var(--jz-line-caption));
+  margin-bottom: 5px;
+  padding-left: calc(48px + var(--jz-space-12));
+}
+.rl-players .rs-cell .rs-plate:has(+ .rs-sub) .jzcard-chip-text {
+  align-self: flex-end;
+  margin-bottom: 5px;
+}
+
+/* A big room (11 and up): two columns, the count large, the settings beside it. */
+.rl-lobby[data-lobby="compact"] .rl-settings {
+  position: relative;
+  z-index: 1;
+  align-self: flex-end;
+  max-width: 62%;
+  margin-bottom: calc(-44px - var(--jz-space-8));
+}
+.rl-lobby[data-lobby="compact"] .rs-head {
+  min-height: 44px;
+  justify-content: flex-start;
+}
+.rl-lobby[data-lobby="compact"] .rs-head > .rs-meta {
+  color: var(--jz-text);
+  font: var(--jz-type-heading);
+}
+.rl-lobby[data-lobby="compact"] .rl-players {
+  gap: var(--jz-space-4);
+}
+.rl-lobby[data-lobby="compact"] .rs-grid,
+.rl-lobby[data-lobby="compact"] .rs-grid:has(.jzcard-chip) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jz-space-4);
+}
+.rl-lobby[data-lobby="compact"] .rs-grid > .rs-cell,
+.rl-lobby[data-lobby="compact"] .rs-grid > .rs-cell[data-you] {
+  min-height: 54px;
+  padding: var(--jz-space-4);
+}
+.rl-lobby[data-lobby="compact"] .rs-cell .jzcard-chip {
+  gap: var(--jz-space-8);
+}
+.rl-lobby[data-lobby="compact"] .rs-cell .rs-plate + .rs-sub {
+  margin-top: calc(-1 * var(--jz-line-caption));
+  margin-bottom: 0;
+  padding-left: calc(32px + var(--jz-space-8));
+}
+.rl-lobby[data-lobby="compact"] .rs-cell .rs-plate:has(+ .rs-sub) .jzcard-chip-text {
+  margin-bottom: 0;
+}
+.rl-lobby[data-lobby="compact"] .rs-change {
+  padding: 0;
+}
+@media (max-height: 700px) {
+  .rl-page {
+    gap: var(--jz-space-8);
+  }
+  .rl-ring {
+    width: 240px;
+  }
+  .rl-seat {
+    width: 34px;
+    height: 34px;
+  }
+  .rl-seat .jzcard-disc,
+  .rl-seat [data-player-badge] {
+    zoom: 0.86;
+  }
+  .rl-ring-mid {
+    gap: var(--jz-space-4);
+  }
+  .rl-ring-mid .rs-code {
+    font-size: calc(var(--jz-size-moment) * 0.75);
+  }
+  .rl-lobby {
+    gap: var(--jz-space-4);
+  }
+  .rl-players .rs-grid > .rs-cell,
+  .rl-players .rs-grid > .rs-cell[data-you] {
+    min-height: 54px;
+    padding-block: var(--jz-space-4);
+  }
+  .rl-lobby[data-lobby="compact"] .rs-grid > .rs-cell,
+  .rl-lobby[data-lobby="compact"] .rs-grid > .rs-cell[data-you] {
+    min-height: 46px;
+    padding-block: 0;
+  }
+}
+/* A computer: the roster takes the width it has. */
+@media (min-width: 1024px) and (min-height: 500px) {
+  [data-layout="desktop"] .rl-players .rs-grid,
+  [data-layout="desktop"] .rl-lobby[data-lobby="compact"] .rs-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* Four across, the name keeps the row's room: the chevron alone says "change". */
+  [data-layout="desktop"] .rl-change-word {
+    display: none;
+  }
+  /* The room panel stands on the slate too, not on black. */
+  [data-layout="desktop"]:has(.rl-lobby) .dk-room-panel {
+    background: var(--jz-results-bottom);
+  }
+}
+/* The light slate is close to the raised grey: empty seats, empty segments and the two share buttons take an edge. */
+:root[data-theme="light"] .rl-page .rl-seat:not([data-filled]),
+:root[data-theme="light"] .rl-players :is(.charge-meter-track, .rs-meter) {
+  background: color-mix(in srgb, var(--jz-text) 16%, transparent);
+}
+:root[data-theme="light"] .rl-share > button {
+  background: var(--jz-surface);
+}
+
+/* ------------------------------------------------------------------ connection lost */
+.rl-lost {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--jz-space-16);
+  background: color-mix(in srgb, var(--jz-results-bottom) 72%, transparent);
+}
+.rl-lost-panel {
+  display: flex;
+  width: 100%;
+  max-width: 358px;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-24);
+  border-radius: var(--jz-radius-lg);
+  background: var(--jz-surface);
+  box-shadow: var(--jz-elev-2);
+  text-align: center;
+}
+.rl-lost-label {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-12);
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+}
+.rl-lost-label > svg {
+  color: var(--jz-red);
+}
+.rl-lost-title {
+  color: var(--jz-text);
+  font: var(--jz-type-title);
+  font-stretch: var(--jz-width-title);
+}
+.rl-lost-note {
+  text-wrap: balance;
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+}
+/* The panel says it, so the page's own offline strip would say it twice. */
+html[data-offline] [data-results-screen]:has(.rl-page) [data-offline-banner] {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ match found (RatedMatchScreens.tsx VsScreen) */
+/* The face-off on the slate, each half of the whole page lit in its player's colour and a cyan line where they meet. The
+   slam's timings are rated.css's; the title and foot fade in with them. */
+.rt-vs {
+  --vs-tint: 46%;
+  --vs-wash: 26%;
+  position: relative;
+  /* The page less the shell's own padding: the two sides spread down it, and a small phone still fits without scrolling. */
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 72px);
+  gap: var(--jz-space-12);
+  margin: 0;
+  padding: 0;
+}
+.rt-vs::before {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 120% 46% at 50% 26%, color-mix(in srgb, var(--vs-them) var(--vs-tint), transparent), transparent 74%),
+    radial-gradient(ellipse 120% 46% at 50% 76%, color-mix(in srgb, var(--vs-me) var(--vs-tint), transparent), transparent 74%),
+    radial-gradient(ellipse 70% 16% at 50% 52%, color-mix(in srgb, var(--jz-cyan) var(--vs-wash), transparent), transparent 76%);
+}
+/* The light theme: softer colour, so the names and VS stay at 4.5:1. */
+:root[data-theme="light"] .rt-vs {
+  --vs-tint: 22%;
+  --vs-wash: 0%;
+}
+.rt-vs > * {
+  position: relative;
+  z-index: 1;
+}
+.rt-vs .rt-vs-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--jz-space-24) var(--jz-space-8);
+  padding: 0 0 var(--jz-space-8);
+}
+.rt-vs-kind {
+  color: var(--jz-text);
+  font: var(--jz-type-heading);
+}
+.rt-vs-title {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.rt-vs-title h1 {
+  color: var(--jz-text);
+  font: var(--jz-type-display);
+  font-stretch: var(--jz-width-title);
+}
+.rt-vs-title p {
+  margin-top: var(--jz-space-4);
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+}
+.rt-vs .rt-vs-side {
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--jz-space-8);
+  margin: 0;
+  padding: 0;
+}
+.rt-vs .rt-vs-side::before {
+  content: none;
+}
+.rt-vs .rt-vs-them {
+  margin-top: auto;
+}
+.rt-vs-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jz-space-8);
+}
+.rt-vs-who {
+  color: var(--jz-cyan);
+  font: var(--jz-type-body);
+}
+.rt-vs-me .rt-vs-who {
+  color: var(--jz-gold-ink);
+}
+.rt-vs .rt-vs-tier {
+  font: var(--jz-type-label);
+  font-weight: var(--jz-weight-bold);
+}
+.rt-vs .rt-vs-me .rt-vs-under {
+  order: 0;
+}
+.rt-vs .rt-vs-rail {
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-8) 0;
+}
+.rt-vs .rt-vs-line {
+  height: 2px;
+  background: var(--jz-cyan);
+}
+.rt-vs .rt-vs-mark {
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--jz-cyan);
+  font: var(--jz-type-display);
+  font-weight: var(--jz-weight-black);
+  font-stretch: var(--jz-width-title);
+}
+.rt-vs .rt-vs-foot {
+  gap: var(--jz-space-4);
+  margin-block: auto;
+  padding: var(--jz-space-12) 0 0;
+  text-align: center;
+}
+.rt-vs .rt-vs-record {
+  color: var(--jz-text);
+  font: var(--jz-type-heading);
+}
+.rt-vs-next {
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+}
+@media (min-width: 1024px) and (min-height: 500px) and (hover: hover) and (pointer: fine) {
+  /* A computer: you left, them right, the line between (rated-pages.css's grid). */
+  [data-layout="desktop"] .rt-vs {
+    min-height: calc(100dvh - 120px);
+    grid-template-areas:
+      "top top top"
+      "me rail them"
+      "foot foot foot";
+  }
+  [data-layout="desktop"] .rt-vs::before {
+    background:
+      radial-gradient(ellipse 60% 90% at 100% 50%, color-mix(in srgb, var(--vs-them) var(--vs-tint), transparent), transparent 74%),
+      radial-gradient(ellipse 60% 90% at 0% 50%, color-mix(in srgb, var(--vs-me) var(--vs-tint), transparent), transparent 74%),
+      radial-gradient(ellipse 22% 50% at 50% 50%, color-mix(in srgb, var(--jz-cyan) var(--vs-wash), transparent), transparent 76%);
+  }
+  [data-layout="desktop"] .rt-vs .rt-vs-side {
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  [data-layout="desktop"] .rt-vs .rt-vs-line {
+    width: 2px;
+    height: auto;
+  }
+  [data-layout="desktop"] .rt-vs .rt-vs-foot {
+    grid-area: foot;
+  }
+}
+
+/* ------------------------------------------------------------------ finished early (LiveStandings.tsx) */
+/* The roll call covers the locked board and its goal line on a phone; in the arena it keeps the board's own space. */
+.live-standings {
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-12) var(--jz-space-16) calc(env(safe-area-inset-bottom, 0px) + var(--jz-space-12));
+}
+.game-viewport:not([data-arena]) .live-standings:not([inert]) {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top, 0px) + var(--rl-frame-h, 52px)) 0 0;
+  height: auto;
+}
+.game-viewport:not([data-arena]):has(.live-standings:not([inert])) [data-game-frame-header] {
+  background: var(--jz-results-top);
+}
+/* The roll call names who has finished, so the strip that says it over the header steps back (a screen reader still hears it). */
+.game-viewport:not([data-arena]):has(.live-standings:not([inert])) [data-finished-ping] {
+  opacity: 0;
+}
+.live-standings .live-standings-head {
+  flex-direction: column;
+  gap: var(--jz-space-4);
+  margin-block: auto 0;
+  text-align: center;
+}
+.live-standings-stamp {
+  display: inline-flex;
+  align-items: center;
+  color: var(--jz-cyan);
+  font: var(--jz-type-label);
+  letter-spacing: normal;
+}
+.live-standings-stamp > svg {
+  margin-right: var(--jz-space-8);
+}
+.live-standings-stamp > span:first-of-type::after {
+  content: ", ";
+  white-space: pre;
+}
+.live-standings-done {
+  color: var(--jz-text);
+  font: var(--jz-type-display);
+  font-stretch: var(--jz-width-title);
+}
+.live-standings-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--jz-space-16);
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+  font-variant-numeric: tabular-nums;
+}
+.live-standings-waiting {
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+}
+/* The middle box: a solid panel with a crisp edge. */
+.live-standings-panel {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-16);
+  border: 1px solid var(--jz-line);
+  border-radius: var(--jz-radius-lg);
+  background: var(--jz-surface);
+}
+.live-standings-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--jz-cyan);
+  font: var(--jz-type-label);
+}
+/* Room for my row's outline inside the list, which scrolls in a big room. */
+.live-standings .rs-list {
+  padding: 1px;
+}
+.live-standings .live-standings-title {
+  color: var(--jz-text);
+  font: var(--jz-type-heading);
+}
+.live-standings .rl-strip {
+  flex: none;
+}
+.live-standings .rl-strip > span {
+  transform-origin: 0 50%;
+  transition: transform 300ms var(--jz-ease);
+}
+.live-standings .rs-list,
+.live-standings .rs-list:has(.jzcard-band) {
+  gap: var(--jz-space-4);
+  background: none;
+}
+.live-standings .rs-row {
+  min-height: 48px;
+  gap: var(--jz-space-8);
+  padding: 0 var(--jz-space-12) 0 var(--jz-space-8);
+  border: 1px solid transparent;
+  border-radius: var(--jz-radius-md);
+  background: none;
+  box-shadow: none;
+}
+.live-standings .rs-row::before {
+  display: none;
+}
+.live-standings .rs-row[data-you] {
+  border-color: var(--jz-gold);
+  box-shadow: none;
+}
+/* A roll call, not a card wall: each band as its avatar and name alone, on the panel (the full card is a tap away). */
+.live-standings .jzcard-band {
+  height: 46px !important;
+  background: none;
+  border-radius: 0;
+}
+.live-standings .jzcard-band > :not(.jzcard-band-row) {
+  display: none;
+}
+.live-standings .jzcard-band-row {
+  align-items: center;
+  padding: 0;
+}
+.live-standings .jzcard-chip-name,
+.live-standings .jzcard-band [data-card-name] {
+  color: var(--jz-text);
+  text-shadow: none;
+}
+.live-standings .rs-row[data-you] .jzcard-chip-name,
+.live-standings .rs-row[data-you] [data-card-name] {
+  color: var(--jz-gold-ink);
+}
+.live-standings .jzcard-band-shade {
+  background: none;
+  box-shadow: none;
+}
+.live-standings .jzcard-band-shade::before,
+.live-standings .jzcard-band-shade::after {
+  content: none;
+}
+/* The gold outline and name say "you" here. */
+.live-standings .jzcard-band-you,
+.live-standings .jzcard-guest-tag {
+  display: none;
+}
+/* The tick closes the row, after the score. */
+.live-standings .live-standings-start {
+  order: 3;
+}
+.live-standings .live-standings-tick {
+  color: var(--jz-cyan);
+}
+.live-standings .live-standings-end {
+  width: auto;
+  max-width: 6rem;
+}
+.live-standings .live-standings-follow + .live-standings-start,
+.live-standings [data-live-row="playing"] > .live-standings-start {
+  display: none;
+}
+.live-standings .live-standings-note {
+  text-align: center;
+  text-wrap: balance;
+}
+.live-standings .live-standings-foot {
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.live-standings .live-reaction-tray {
+  min-width: 0;
+  flex: 1;
+}
+.live-standings .rs-chat-btn {
+  border-color: transparent;
+  background: var(--jz-surface-2);
+  color: var(--jz-text);
+}
+.live-standings .live-reaction-button {
+  border-color: transparent;
+  background: var(--jz-surface-2);
+}
+@media (max-height: 700px) {
+  .live-standings {
+    gap: var(--jz-space-8);
+  }
+  .live-standings-panel {
+    gap: var(--jz-space-8);
+    padding: var(--jz-space-12);
+  }
+  .live-standings .rs-row {
+    min-height: 44px;
+  }
+  .live-standings .jzcard-band {
+    height: 42px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-standings .rl-strip > span {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ the TV */
+/* Today's TV on the shared slate: the backdrop keeps its light and the players' colours, over the page's own gradient. */
+.tv-slate {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+:is(.tv-screen, .tv-entry) .jz-backdrop {
+  --bd-base: linear-gradient(transparent, transparent);
+}
+:is(.tv-screen, .tv-entry) .jz-backdrop::before {
+  display: none;
+}

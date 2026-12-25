@@ -23,13 +23,22 @@ pyramids, gaps, trays and Check stand within 2 px of the pictures wherever the d
 7. **In the loss** the light climbs each pyramid's full courses and stops under its first course with a hole, whichever it is.
    The missing stone glows in the tray, as the picture's 20 does, in Practice, the Daily and challenges (one for each line drawn).
    In a room and offline the phone does not have the answers, so nothing glows there.
-8. **The win's light** is drawn in code: its rays are thinner and its glow softer than the painted ones, and there is no cloud of
-   gold behind the summit as it lands.
-9. **The stones' faces** are smoother than the painted ones; the bevel is the same width, with less wear at the corners.
-10. **The arrows** enlarge the lower pyramid; tapping the smaller one swaps them, tapping the arrows again shows both alike.
-11. **A failed Check** (no picture) edges every brick of a wrong sum in red until one of its stones moves.
-12. **Which pair is up, and how many are left,** is not on the pictures; a screen reader hears it, and the desktop panel shows it.
-13. **Hard** has no picture; it is built like Expert, with Normal's two trays.
+8. **The arrows** enlarge the lower pyramid; tapping the smaller one swaps them, tapping the arrows again shows both alike.
+9. **A failed Check** (no picture) edges every brick of a wrong sum in red until one of its stones moves.
+10. **Which pair is up, and how many are left,** is not on the pictures; a screen reader hears it, and the desktop panel shows it.
+11. **Hard** has no picture; it is built like Expert, with Normal's two trays.
+
+## Closed in the polish pass (25 December 2026)
+
+Before, after and signed side by side: `docs/design/build-sheets-dec-2026/numpyramid/polish-before-after.jpg` (same deal and moves).
+
+- Look: worn, grained stone faces in the painted sand, teal, clay, blue and pink with lit lips and shaded feet; the sockets, the
+  sunk trays, the glow on the lower pyramid's line and the links' colours match.
+- Win: gold stones thrown at an angle over lit places, a cloud of gold and fine rays behind each summit, the stars and the struck
+  gold numbers. The rays' exact places are not copied.
+- Loss: warm light on the courses the light has climbed, sparks at the link's ends, the line of light at the summit, and the
+  dimmed trays, arrows and Check. The light round the upper pyramid's shoulders is a little tighter than painted.
+- Box: the painted stone, its gold edges, sizes and places.
 
 ## For Joe (not edited here)
 

@@ -1433,5 +1433,5 @@ export const laserPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: LIGHT_FINISH_MS, outcome: clockOutcome, Box: LightBox, line: lightLine }),
+  roundEnd: puzzleRoundEnd({ finishMs: LIGHT_FINISH_MS, outcome: clockOutcome, Box: LightBox, line: lightLine, boxParts: ["Finish", "Speed", "Par"] }),
 };

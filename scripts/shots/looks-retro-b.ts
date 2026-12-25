@@ -3,7 +3,7 @@
  * game's own renderer in Node from a real run (scripts/retro-render-lib.ts), to lay beside the signed pictures while
  * building: play on every level, the finishes at set moments, both phone sizes. A tool, not a check.
  *
- *   RETRO_PIXEL_FONT=<Press Start 2P woff2> bun scripts/shots/looks-retro-b.ts <game> [--out=<dir>] [--only=<name>] [--size=390x844]
+ *   RETRO_PIXEL_FONT=<Press Start 2P woff2> bun scripts/shots/looks-retro-b.ts <game> [--out=<dir>] [--only=<name>,<name>] [--size=390x844]
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,7 +18,7 @@ const args = process.argv.slice(2);
 const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const GAME = args.find((a) => !a.startsWith("--")) ?? "beat";
 const OUT = opt("out") ?? `.shots/looks-retro-b/${GAME}`;
-const ONLY = opt("only");
+const ONLY = opt("only")?.split(",");
 const DPR = 2;
 /** The app's header over the play area, CSS px. */
 const HEADER = 52;
@@ -40,7 +40,7 @@ Object.defineProperty(globalThis, "performance", { configurable: true, value: { 
 
 const { scenes } = (await import(`./looks-retro-b/${GAME}`)) as { scenes: () => Promise<Scene[]> };
 for (const scene of await scenes()) {
-  if (ONLY && !scene.name.includes(ONLY)) continue;
+  if (ONLY && !ONLY.some((o) => scene.name.includes(o))) continue;
   for (const [W, H] of SIZES) {
     const size = { width: W, height: H - HEADER };
     const canvas = createCanvas(size.width * DPR, size.height * DPR);

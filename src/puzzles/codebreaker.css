@@ -3,14 +3,14 @@
    the shared pieces are polish-logic/look-a.css. Colours here are the board's own art. Imported by codebreaker.tsx alone. */
 
 [data-puzzle-play]:has([data-look-a="codebreaker"]) > .screen-background {
-  --la-foot: #0c0f20; /* design-lint-ignore: game art (the room) */
-  background: var(--la-edges), linear-gradient(180deg, #101529 40%, #0c0f20); /* design-lint-ignore: game art (the room) */
+  --la-foot: #101529; /* design-lint-ignore: game art (the room) */
+  background: var(--la-edges), linear-gradient(#101529, #101529); /* design-lint-ignore: game art (the room) */
 }
 .cb-stage {
-  --la-btn-top: #4c6880; /* design-lint-ignore: game art (slate buttons) */
+  --la-btn-top: #4a667f; /* design-lint-ignore: game art (slate buttons) */
   --la-btn-mid: #254663; /* design-lint-ignore: game art (slate buttons) */
-  --la-btn-foot: #2b4a68; /* design-lint-ignore: game art (slate buttons) */
-  --la-btn-ledge: #16293d; /* design-lint-ignore: game art (slate buttons) */
+  --la-btn-foot: #234361; /* design-lint-ignore: game art (slate buttons) */
+  --la-btn-ledge: #15283c; /* design-lint-ignore: game art (slate buttons) */
   --la-actions-gap: 8px;
   position: relative;
   display: flex;
@@ -100,9 +100,9 @@
   cursor: default;
 }
 .cb-rule {
-  height: 1px;
-  margin: 8px 10px 10px;
-  background: #434a62; /* design-lint-ignore: game art (the tray's line) */
+  height: 2px;
+  margin: 8px 10px 9px;
+  background: #2e3950; /* design-lint-ignore: game art (the tray's line) */
 }
 .cb-note.cb-note.cb-note {
   height: 52px;
@@ -289,6 +289,11 @@
 }
 
 /* ------------------------------------------------------------------ the peg reader (CodebreakerBox.tsx) */
+.cbx-reader-shade {
+  fill: rgb(2 8 18 / 0.62); /* design-lint-ignore: game art (the reader's shadow) */
+  transform: translate(3px, 8px);
+  filter: blur(6px);
+}
 .la-box.cbx-reader {
   animation: cbx-read 640ms linear both;
 }
@@ -337,6 +342,7 @@
 }
 .cbx-title {
   color: #a5eeff; /* design-lint-ignore: game art (the reader's words) */
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.7); /* design-lint-ignore: game art (words on glass) */
   font-size: 15.5px;
   font-weight: 700;
   line-height: 1;
@@ -364,6 +370,7 @@
   box-sizing: border-box;
   color: #fff; /* design-lint-ignore: game art (the reader's words) */
   font: 700 15px/16px var(--jz-font);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.7); /* design-lint-ignore: game art (words on glass) */
   font-variant-numeric: tabular-nums;
 }
 .cbx-part > span {
@@ -402,8 +409,8 @@
   background:
     repeating-linear-gradient(90deg, #8a4f12 0 1px, transparent 1px 4px) 8px 50% / 9px 17px no-repeat,
     repeating-linear-gradient(90deg, #8a4f12 0 1px, transparent 1px 4px) calc(100% - 8px) 50% / 9px 17px no-repeat,
-    linear-gradient(180deg, #ffe58a, #f0a526 48%, #ffd45e 90%, #b8791a); /* design-lint-ignore: game art (the brass button) */
-  box-shadow: 0 2px 5px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art (the brass button) */
+    linear-gradient(180deg, #fff3bc, #ffe48e 12%, #f0a428 50%, #ffd062 78%, #ffe89d 94%, #d89a34); /* design-lint-ignore: game art (the brass button) */
+  box-shadow: 0 0 0 1px rgb(20 12 4 / 0.6), 0 3px 6px rgb(0 0 0 / 0.55); /* design-lint-ignore: game art (the brass button) */
 }
 
 /* ------------------------------------------------------------------ the reveal and the intro still */

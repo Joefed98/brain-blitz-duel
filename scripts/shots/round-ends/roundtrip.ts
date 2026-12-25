@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { heldKarp, roundTripCosts, type RoundTripPuzzleData } from "../../../src/lib/duel/roundTrip";
-import { dealt } from "./_logicB";
+import { dealt, ending } from "./_logicB";
 import type { Recipes } from "./recipe";
 
 /** The shortest tour drawn with one drag from the start town, for `legs` of its legs; `finish` presses Finish. */
@@ -31,6 +31,6 @@ export async function drive(page: Page, legs: (towns: number) => number, finish 
 export default {
   easy: { level: "easy", play: ({ page }) => drive(page, () => 3) },
   expert: { level: "expert", play: ({ page }) => drive(page, () => 6) },
-  win: { level: "easy", play: ({ page }) => drive(page, (n) => n, true) },
-  "loss-clock": { level: "easy", play: ({ page }) => drive(page, (n) => n - 2) },
+  win: { level: "easy", play: ending((page) => drive(page, (n) => n, true)) },
+  "loss-clock": { level: "easy", play: ending((page) => drive(page, (n) => n - 2)) },
 } satisfies Recipes;

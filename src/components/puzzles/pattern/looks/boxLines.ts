@@ -10,6 +10,11 @@ const figure = (run: StoredRun, key: string): number | null => {
   return typeof value === "number" ? value : null;
 };
 
+/** A solve is every piece in its place (the grade says so); how many is not stored. */
+export function tessellateLine(run: StoredRun): string | null {
+  return run.correct ? "All pieces locked in" : null;
+}
+
 /** The cubes on the platform and the deal's number of shadows. */
 export function blueprintLine(run: StoredRun): string | null {
   const cubes = figure(run, "cubes");

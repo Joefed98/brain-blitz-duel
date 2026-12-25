@@ -127,6 +127,8 @@
  *    Changed with Joe's approval, 24 Dec 2026 (the merged signed looks): only "podium", "final2" and "home" re-recorded
  *    with --record-off; every other entry byte-identical. "reveal150" still differs: its new header ring counts down
  *    in figures `markup` does not take out, so a recording of it would not repeat.
+ *    Changed with Joe's approval, 24 Dec 2026 (rooms and lobby redraw): only "lobby3" re-recorded with --record-off (the seat
+ *    ring round the room code, the new header and roster); every other entry byte-identical.
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

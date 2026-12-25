@@ -13,7 +13,7 @@ import { readRoom } from "@/lib/data/rooms.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { CHALLENGE_CODE_ALPHABET } from "@/lib/duel/challenge";
-import { puzzleInfo, puzzleName, puzzlePauseMs, puzzleTimeLimitMs, roomRevealMs } from "@/lib/duel/catalogue";
+import { puzzleInfo, puzzleName, puzzlePauseMs, puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { roomPuzzleCloseMs } from "@/lib/duel/roomClose";
 import { elapsedMs, roundResultOrder } from "@/lib/duel/resultPresentation";
 import { roundClockMs } from "@/lib/duel/buzzer";
@@ -24,8 +24,8 @@ import type { Standing } from "@/lib/duel/scoring";
 import { FINAL_SCORES_IN_MS, goneAtEnd } from "@/lib/duel/roomFlow";
 import { dbError, isMissingRelation, orThrow } from "@/lib/duel/dbError";
 import { withPresence } from "@/lib/duel/presence.server";
-import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
-import { INTRO_MS, NEXT_ROUND_AUTO_MS, STANDINGS_MS } from "@/lib/duel/types";
+import { leadChange, type LeadChange, prepareMs, revealPhaseMs, standingsPhaseMs, titleMs } from "@/lib/duel/momentTimings";
+import { INTRO_MS, NEXT_ROUND_AUTO_MS } from "@/lib/duel/types";
 import { winnerRevealMsFor } from "@/lib/duel/winnerScene";
 import { standings } from "@/lib/duel/scoring";
 import { scoringModeFor } from "@/lib/duel/roomScoring.server";
@@ -184,18 +184,20 @@ export function tvRoundScores(
  * or Continue) is caught by the next poll. Null outside the timed phases (the lobby, the room formats' own screens).
  */
 export function tvPhaseDueAtMs(
-  room: Pick<DuelRow, "status" | "phase" | "phase_started_at" | "current_round" | "round_count">,
+  room: Pick<DuelRow, "status" | "phase" | "phase_started_at" | "current_round" | "round_count" | "selected_categories">,
   puzzle: PuzzleData | undefined,
   winnerMs: () => number,
+  /** The lead change before these standings, if any (momentTimings.ts). */
+  lead: () => LeadChange | null = () => null,
 ): number | null {
   const start = msOf(room.phase_started_at);
   if (room.status !== "in_progress" || start === null) return null;
   const final = room.current_round >= room.round_count;
   const length =
     room.phase === "starting"
-      ? DUEL_START_MS
+      ? prepareMs(room)
       : room.phase === "round_title"
-        ? ROUND_TITLE_MS
+        ? titleMs(room)
         : room.phase === "intro"
           ? INTRO_MS
           : room.phase === "puzzle"
@@ -203,13 +205,13 @@ export function tvPhaseDueAtMs(
               ? roomPuzzleCloseMs(puzzle)
               : null
             : room.phase === "reveal"
-              ? roomRevealMs(puzzle)
+              ? revealPhaseMs(room, puzzle)
               : room.phase === "result"
                 ? final
                   ? FINAL_SCORES_IN_MS
                   : NEXT_ROUND_AUTO_MS
                 : room.phase === "standings"
-                  ? STANDINGS_MS
+                  ? standingsPhaseMs(lead())
                   : room.phase === "winner_reveal"
                     ? winnerMs()
                     : null;
@@ -262,6 +264,7 @@ export function buildTvView(
     phaseStartedAtMs: msOf(room.phase_started_at),
     phaseDueAtMs: tvPhaseDueAtMs(room, pubs[round - 1], () =>
       winnerRevealMsFor([...players].filter((p) => p.status !== "left"), [...results], roundCount, mode),
+      () => leadChange(room, [...players], [...results]),
     ),
     timeLimitMs: puzzle && playing ? puzzleTimeLimitMs(puzzle) : null,
     serverNowMs: nowMs,

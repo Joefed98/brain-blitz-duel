@@ -1032,13 +1032,13 @@ export function BlockPartyPuzzle({
             {holder !== null && !ending && !placed.some((p) => p.piece === holder) ? (
               <div className="tess-holder" data-lifting={looseDragged === holder && lifting ? "" : undefined}>
                 <LookButton aria-label="Turn the piece" disabled={locked} onPointerDown={(e) => e.stopPropagation()} onClick={() => poseHeld("turn")} data-testid="blockparty-turn">
-                  <LookIcon name="turn" size={27} />
+                  <LookIcon name="turn" size={33} />
                 </LookButton>
                 <BlockLitContext.Provider value={{ cell: heldCell, shelf: true, jewel: true }}>
                   <BlockArtDefs>{loose(holder, heldCell, { className: "tess-panel" })}</BlockArtDefs>
                 </BlockLitContext.Provider>
                 <LookButton aria-label="Flip the piece" disabled={locked} onPointerDown={(e) => e.stopPropagation()} onClick={() => poseHeld("flip")} data-testid="blockparty-flip">
-                  <LookIcon name="mirror" size={30} />
+                  <LookIcon name="mirror" size={36} />
                 </LookButton>
               </div>
             ) : null}
