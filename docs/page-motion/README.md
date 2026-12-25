@@ -55,7 +55,7 @@ Measured on this branch at `1c8990d4`, with and without the patch: time from the
 
 In every "after" the button is whole in the first frame the screen is drawn. `AnswerReveal`, `ScoresAreIn` and `AsyncResults` have the same line, but their buttons were not timed.
 
-**Recorded again, with Joe's yes:** the podium, standings, two-player finish and reveal entries of `scripts/fixtures/celebrations-off.json`. "lobby3" and "home" are the base's, byte for byte ("home" was recorded again on the base by another session on 24 Dec, with Joe's yes). `celebrations-check` passed 9 of 10 runs on the merged tree; the other failed on the reveal entry, which holds a live countdown ("3 seconds left" and its ring) the check does not blank out, so a run that lands on another second fails.
+**Recorded again, with Joe's yes:** the podium, standings, two-player finish and reveal entries of `scripts/fixtures/celebrations-off.json`. "lobby3" and "home" are the base's, byte for byte ("home" was recorded again on the base by another session on 24 Dec, with Joe's yes). `celebrations-check` no longer compares the reveal's live countdown (the seconds left and its ring), with Joe's yes on 25 Dec, and passed 10 of 10 runs.
 
 ## What each session adopts, after the merge
 
