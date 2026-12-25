@@ -1,3 +1,5 @@
+import { auditEventsAfter } from "@/lib/arcade/auditInput";
+import { showToChecks } from "@/lib/checkOverride";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { CanvasSize } from "@/lib/arcade/engine";
@@ -110,7 +112,7 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
       discreteTick={(s) => {
         latest.current = s;
         // Dev builds only (the screenshot driver waits on the sim, not the wall clock); production drops it.
-        if (import.meta.env.DEV) (window as unknown as { __DUELZ_FK8_STATE__?: Fk8State }).__DUELZ_FK8_STATE__ = s;
+        showToChecks("__DUELZ_FK8_STATE__", s);
         if (s.phase === FK8_OVER) {
           if (!over) setOver(true);
           return null;
@@ -129,8 +131,7 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
         }
         // Dev builds only: while the screenshot audit's log (auditInput.ts) still has inputs to play, it picks each kick's
         // mode itself, so the footer follows the sim instead of sending its own choice back (production drops this).
-        const auditLog = import.meta.env.DEV ? (window as unknown as { __DUELZ_AUDIT_INPUT__?: { events?: { t: number }[] } }).__DUELZ_AUDIT_INPUT__?.events : undefined;
-        if (auditLog && auditLog.some((e) => e.t > s.tick)) {
+        if (auditEventsAfter(s.tick)) {
           const m: Mode = s.mode === 1 ? "pass" : "direct";
           if (want.current !== m) pick(m);
           return null;
