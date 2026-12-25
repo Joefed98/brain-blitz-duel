@@ -6,7 +6,7 @@
  *  2. The rack and the lag.
  *  3. The break: opened, not opened, missed, the white or the black down.
  *  4. Turns: who is heard, a pot, a miss, every foul, the white in hand, the shot clock, the black won and lost.
- *  5. Time: the last shot rolls out, a draw, a decider.
+ *  5. Time: the last shot rolls out, a draw, a decider, and never more than three minutes with the lag.
  *  6. Whole matches by scripted players: the same twice, whole numbers only, never past the longest, no seat ahead.
  *  7. Through the server and two phones on lines from 10 to 240 ms: one record, replayed from the seed; a shot at the last
  *     second counts; the other player's shot is drawn without a jump; drops, a restart and a tampering phone.
@@ -92,12 +92,15 @@ const potIt = shoot(-1000, -1000, 260);
     for (let n = 0; n < 200; n++) {
       const downs = [n % 8, (n * 3) % 8];
       const balls = Array.from({ length: 16 }, (_, id) => ball(id, 100 + id * 5, 300, (id >= 1 && id <= downs[0]!) || (id >= 9 && id < 9 + downs[1]!) ? 1 : 0));
-      const table = { ...at([], 0).play.table, level, balls, seats: [0, 1].map((i) => ({ positions: (n + i) % 7, fouls: (n * (i + 2)) % 5, acted: n % 9 > 0 })) };
+      const table = { ...at([], 0).play.table, level, need: POOL_V8_TRIAL[level].need, balls, seats: [0, 1].map((i) => ({ positions: (n + i) % 7, fouls: (n * (i + 2)) % 5, acted: n % 9 > 0 })) };
       for (const seat of [0, 1]) agreed &&= cueBallPoints(table, seat) === poolScore({ ...cueBallPoolState(table, seat, 0), acted: table.seats[seat]!.acted ? 1 : 0 });
       const won: CueBallTable = { ...table, blackTo: 1, call: { seat: 1, what: "black-won", tick: 0 }, balls: balls.map((b) => (b.id === POOL_BLACK ? { ...b, down: 1 } : b)) };
       agreed &&= cueBallPoints(won, 1) === poolScore({ ...cueBallPoolState(won, 1, 0), acted: won.seats[1]!.acted ? 1 : 0 });
     }
-  check(agreed, "score: a seat's points are solo Cue Ball's for the same balls, positions and fouls, at every level");
+  check(agreed, "score: with solo's own count of balls a seat's points are solo Cue Ball's for the same balls, positions and fouls, at every level");
+  const needs = LEVELS.map((level) => game.init(1, { level, decider: false }).play.table.need);
+  const four = at([5, 6, 7].map((id) => ball(id, 100 + id * 20, 300)), 0, { seats: [0, 1].map(() => ({ positions: 0, fouls: 0, acted: true })) }).play.table;
+  check(needs.every((n) => n === T.balls) && cueBallPoints(four, 0) === 140, `score: here ${T.balls} of your seven are all the balls' points, at every level`);
 }
 
 /* ------------------------------ 2. The rack and the lag ------------------------------ */
@@ -186,6 +189,8 @@ for (const seat of [0, 1]) {
   const who = `seat ${seat + 1}`;
   const mine = seat ? 9 : 1;
   const theirs = seat ? 1 : 9;
+  // Four of the seven still up: only three down, one short of the black.
+  const four = [0, 1, 2, 3].map((i) => ball(mine + i, 180 + i * 40, 620));
   const rest = [ball(mine + 1, 300, 600), ball(theirs + 1, 60, 640), ball(POOL_BLACK, 300, 200)];
   const s = play(at([...straight(mine), ...rest], seat), seat, potIt);
   check(call(s) === "pot" && s.play.turn === seat && !up(s, mine) && s.play.table.hand === HAND_NONE, `${who}: a pot keeps the table`);
@@ -198,7 +203,7 @@ for (const seat of [0, 1]) {
   };
   foul("no-ball", at([...straight(mine), ...rest], seat), shoot(1000, 1000, 30));
   foul("wrong-ball", at([ball(theirs, 195, 300), ball(POOL_CUE, 195, 380), ...rest], seat), shoot(0, -1000, 200));
-  foul("wrong-ball", at([ball(POOL_BLACK, 195, 300), ball(POOL_CUE, 195, 380), ball(mine, 60, 640), ball(theirs, 60, 600)], seat), shoot(0, -1000, 200));
+  foul("wrong-ball", at([ball(POOL_BLACK, 195, 300), ball(POOL_CUE, 195, 380), ...four, ball(theirs, 60, 600)], seat), shoot(0, -1000, 200));
   // Follow straight through a ball by the pocket sends the white in after it: no points off, as solo's scratch.
   foul("scratch", at([...straight(mine, 26, 60), ...rest], seat), shoot(-1000, -1000, 900, poolShot2(1, 0, 100).d), 0);
   // Mine first, onto theirs in the pocket's mouth.
@@ -210,13 +215,13 @@ for (const seat of [0, 1]) {
 
   const last = [ball(theirs + 1, 60, 640)];
   const won = play(at([...straight(POOL_BLACK), ...last], seat), seat, potIt);
-  check(game.isOver(won) && game.standing(won).winner === seat && call(won) === "black-won", `${who}: the black, once their own are down, wins`);
-  const early = play(at([...straight(POOL_BLACK), ball(mine, 200, 600), ...last], seat), seat, potIt);
+  check(game.isOver(won) && game.standing(won).winner === seat && call(won) === "black-won", `${who}: the black, once their four are down, wins`);
+  const early = play(at([...straight(POOL_BLACK), ...four, ...last], seat), seat, potIt);
   check(game.isOver(early) && game.standing(early).winner === 1 - seat && call(early) === "black-lost", `${who}: the black too soon loses`);
   const both = play(at([...straight(POOL_BLACK, 26, 60), ...last], seat), seat, shoot(-1000, -1000, 900, poolShot2(1, 0, 100).d));
   check(game.standing(both).winner === 1 - seat, `${who}: the black with the white after it loses`);
-  const easy = play(at([...straight(POOL_BLACK), ball(mine, 200, 600), ball(mine + 1, 240, 600), ...last], seat, { level: "easy" }), seat, potIt);
-  check(game.standing(easy).winner === seat, `${who}: on Easy the black is open at ${POOL_V8_TRIAL.easy.need}`);
+  const open = play(at([...straight(POOL_BLACK), ...four.slice(1), ...last], seat), seat, potIt);
+  check(game.standing(open).winner === seat && call(open) === "black-won", `${who}: with ${T.balls} down and three still up, the black is on`);
 
   const held = at([...straight(mine), ...rest], seat, { hand: HAND_ANY });
   const put = (st: CueBallLiveState, x: number, y: number, by = seat) => game.step(st, [0, 1].map((i) => (i === by ? ev(CUE_BALL_INPUT_PLACE, fp(x), fp(y)) : null))).play.table.balls[0]!;
@@ -238,21 +243,43 @@ check(!cueBallMayPlace(cueBallRack(1, 0), HAND_BAULK, fp(195), fp(POOL_BAULK_Y -
 
 /* ------------------------------ 5. Time ------------------------------ */
 {
-  const late = (over: Partial<CueBallTable> = {}, setup = FIELD_SETUP) => at([...straight(1), ball(2, 300, 600), ball(9, 60, 640), ball(10, 60, 600), ball(POOL_BLACK, 300, 200)], 0, { tick: T.seconds * 60 - 2, ...over }, setup);
+  const { until } = game.init(7, FIELD_SETUP).play.table;
+  const early = until - T.extraSeconds * 60;
+  const late = (over: Partial<CueBallTable> = {}, setup = FIELD_SETUP) => at([...straight(1), ball(2, 300, 600), ball(9, 60, 640), ball(10, 60, 600), ball(POOL_BLACK, 300, 200)], 0, { tick: until - 2, ...over }, setup);
   const rolled = play(late(), 0, potIt);
   const end = game.step(rolled, [null, null]);
   check(call(rolled) === "pot" && !game.isOver(rolled) && game.isOver(end) && game.standing(end).winner === 0, "time: a shot played on the last tick rolls out and counts");
   let idle = late();
   while (!game.isOver(idle)) idle = game.step(idle, [null, null]);
-  check(idle.play.table.tick === T.seconds * 60 && game.standing(idle).winner === null, "time: level is a draw");
+  check(idle.play.table.tick === until && game.standing(idle).winner === null, "time: level is a draw");
   const decider = { level: "normal", decider: true } as const;
-  let extra = late({}, decider);
+  let extra = late({ tick: early - 2 }, decider);
   for (let i = 0; i < 200; i++) extra = game.step(extra, [null, null]);
-  check(!game.isOver(extra), "decider: level plays on");
-  const next = play(late({ decider: true }, decider), 0, potIt);
+  check(!game.isOver(extra), "decider: level half a minute from the end plays on");
+  while (!game.isOver(extra)) extra = game.step(extra, [null, null]);
+  check(extra.play.table.tick === until && game.standing(extra).winner === null, "decider: still level at the end is a draw");
+  const next = play(late({ decider: true, tick: early - 2 }, decider), 0, potIt);
   check(game.isOver(game.step(next, [null, null])) && game.standing(next).winner === 0, "decider: the next lead wins");
-  const fouled = play({ ...late({ decider: true, tick: T.seconds * 60 + 60 }, decider) }, 0, shoot(1000, 1000, 30));
+  const fouled = play({ ...late({ decider: true, tick: early + 60 }, decider) }, 0, shoot(1000, 1000, 30));
   check(game.isOver(game.step(fouled, [null, null])) && game.standing(fouled).winner !== 0, "decider: a foul can lose it");
+  // The match's own clock counts the lag, however long it took.
+  const ends = [0, 1, 2].map((lags) => {
+    let s = game.init(5, FIELD_SETUP);
+    while (!game.isOver(s)) {
+      const due = !s.openedAt && s.tick + 1 === s.opener.since + (lags === 2 ? 480 : 60) && s.opener.retakes < lags;
+      s = game.step(s, due ? [ev(CUE_BALL_INPUT_LAG, 600), ev(CUE_BALL_INPUT_LAG, lags === 2 ? 600 : 560)] : [null, null]);
+    }
+    return s.tick / 60;
+  });
+  check(ends.every((sec) => sec === T.seconds - T.rollSeconds), `time: nobody plays, and the match still ends on the same second however long the lag took (${ends.join(", ")} s)`);
+  let longest = 0;
+  for (let n = 0; n < 240; n++) {
+    const angle = n % 2 ? (n * 137.5 * Math.PI) / 180 : -Math.PI / 2 + ((n % 9) - 4) / 200;
+    const from = breaking(n + 1);
+    const s = play(n % 2 ? { ...from, play: { ...from.play, table: { ...from.play.table, breaking: false } } } : from, 0, shoot(Math.round(Math.cos(angle) * 4000), Math.round(Math.sin(angle) * 4000), 1000));
+    longest = Math.max(longest, s.tick - from.tick);
+  }
+  check(longest <= T.rollSeconds * 60, `time: the hardest shots stop within the ${T.rollSeconds} s kept for the last one (${(longest / 60).toFixed(1)} s)`);
 }
 
 /* ------------------------------ 6. Whole matches ------------------------------ */
@@ -265,7 +292,7 @@ check(!cueBallMayPlace(cueBallRack(1, 0), HAND_BAULK, fp(195), fp(POOL_BAULK_Y -
     const level = LEVELS[seed % 4]!;
     const m = playCueBall(seed, seed % 2 ? [CUE_SKILLS.club, CUE_SKILLS.club] : [CUE_SKILLS.expert, CUE_SKILLS.expert], level, seed % 5 === 0);
     const { points, winner } = game.standing(m.state);
-    sound &&= m.state.tick <= game.runTicks && points.every((p) => Number.isInteger(p) && p >= 0 && p <= 200);
+    sound &&= m.state.tick <= T.seconds * 60 && points.every((p) => Number.isInteger(p) && p >= 0 && p <= 200);
     whole &&= game.sums(m.state).every((n) => Number.isInteger(n) && Math.abs(n) <= 0xffffffff);
     if (winner !== null) decided++;
     if (winner === 0) first++;
@@ -276,7 +303,7 @@ check(!cueBallMayPlace(cueBallRack(1, 0), HAND_BAULK, fp(195), fp(POOL_BAULK_Y -
       check(same(s, m.state), `match: seed ${seed} played again from its two logs is the same match`);
     }
   }
-  check(sound && whole, "match: every one ends in time, with whole numbers and 0 to 200 points a seat");
+  check(sound && whole, `match: every one is over within ${T.seconds} s, with whole numbers and 0 to 200 points a seat`);
   check(first > decided * 0.25 && first < decided * 0.75, `match: neither seat has an edge (seat 1 won ${first} of ${decided})`);
   const short = cueBallLiveWith({ ...T, seconds: 60, shotSeconds: 5 });
   check(short.runTicks < game.runTicks && short.isOver(playCueBall(1, [CUE_SKILLS.casual, CUE_SKILLS.casual], "normal", false, short).state), "tuning: another match length and shot clock play to an end");

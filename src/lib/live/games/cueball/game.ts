@@ -7,11 +7,12 @@
  * and so is what a shot is worth (poolRev 8 and 9). Solo Cue Ball is untouched. What is new here is only what a second
  * player brings:
  *
- *  - Seat 0 pots the spots, seat 1 the stripes: seven each, then the black. A lag decides who breaks a full rack.
+ *  - Seat 0 pots the spots, seat 1 the stripes: any four of their seven, then the black. A lag decides who breaks a full rack.
  *  - A legal pot keeps the table; a miss passes it; so does a missed shot clock.
  *  - A foul gives the other player the white in hand, anywhere on the table.
- *  - The black, once your own are down, wins. Too early, or with a foul, it loses.
- *  - At time the player with more points wins. Level is a draw; in a decider the next lead wins.
+ *  - The black, once your four are down, wins. Too early, or with a foul, it loses.
+ *  - The whole match is three minutes at most (Joe, 25 Dec 2026), the lag and the last shot's roll included. At time the player
+ *    with more points wins. Level is a draw; a decider stops half a minute sooner and, if level, the next lead wins.
  */
 import { fp, inputRange, rngBelow, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { stdEach, stdFinal, stdLine } from "@/lib/arcade/arcadeStandard";
@@ -21,8 +22,7 @@ import {
 } from "@/lib/arcade/pool";
 import type { Level } from "@/lib/levels/levels";
 import type { FieldGame } from "../../field/game";
-import type { TurnsSpec } from "../../field/turns";
-import { openedTurnsGame, type OpenedState } from "../opener";
+import { openedTurnsGame, type OpenedSpec, type OpenedState } from "../opener";
 import { cueBallLag, CUE_BALL_INPUT_LAG, type LagState } from "./lag";
 import { CUE_BALL_LIVE_TUNING, type CueBallLiveTuning } from "./tuning";
 
@@ -49,9 +49,13 @@ export interface CueBallSeat {
 
 export interface CueBallTable {
   tick: number;
+  /** The last tick a shot may be struck on, on this table's own clock (it starts when the lag has been shown). */
+  until: number;
   seed: number;
   level: Level;
   decider: boolean;
+  /** How many of their own a player must pot before the black. */
+  need: number;
   balls: readonly PoolBall[];
   /** The break is still to be played (or is rolling). */
   breaking: boolean;
@@ -71,13 +75,12 @@ export interface CueBallTable {
 export const cueBallOwns = (seat: number, id: number): boolean => (seat === 0 ? poolIsSpot(id) : poolIsStripe(id));
 /** How many of a seat's seven are down, whoever potted them. */
 export const cueBallDown = (t: Pick<CueBallTable, "balls">, seat: number): number => t.balls.filter((b) => b.down && cueBallOwns(seat, b.id)).length;
-const need = (t: Pick<CueBallTable, "level">): number => POOL_V8_TRIAL[t.level].need;
-export const cueBallBlackOpen = (t: Pick<CueBallTable, "balls" | "level">, seat: number): boolean => cueBallDown(t, seat) >= need(t);
+export const cueBallBlackOpen = (t: Pick<CueBallTable, "balls" | "need">, seat: number): boolean => cueBallDown(t, seat) >= t.need;
 
 /** A seat's points before the 0 to 200 limits: Cue Ball's own parts (140 for the balls, 30 the black, 30 position) less its fouls. */
 export function cueBallSum(t: CueBallTable, seat: number): number {
   const s = t.seats[seat]!;
-  return stdLine(140, cueBallDown(t, seat), need(t)) + (t.blackTo === seat && t.call?.what === "black-won" ? POOL_V8_BLACK_PTS : 0) + stdEach(s.positions, POOL_V8_POSITION_EACH, POOL_V8_POSITION_PTS) - s.fouls * POOL_V8_TRIAL[t.level].foul;
+  return stdLine(140, cueBallDown(t, seat), t.need) + (t.blackTo === seat && t.call?.what === "black-won" ? POOL_V8_BLACK_PTS : 0) + stdEach(s.positions, POOL_V8_POSITION_EACH, POOL_V8_POSITION_PTS) - s.fouls * POOL_V8_TRIAL[t.level].foul;
 }
 export const cueBallPoints = (t: CueBallTable, seat: number): number => stdFinal(cueBallSum(t, seat), t.seats[seat]!.acted);
 
@@ -143,8 +146,9 @@ const BLACK_PLACES = Array.from({ length: 24 }, (_, i) => ({ x: fp(FOOT.x), y: f
 
 /** A full game from a tuning (the checks and the try-it page pass their own). */
 export function cueBallLiveWith(t: CueBallLiveTuning): FieldGame<CueBallLiveState> {
-  const playTicks = t.seconds * 60;
+  const lastTicks = (t.seconds - t.rollSeconds) * 60;
   const extraTicks = t.extraSeconds * 60;
+  const lag = cueBallLag(t);
 
   const begin = (table: CueBallTable, seat: number, e: ArcadeInputEvent): CueBallTable => {
     const dot = poolSpin2Of(e.d);
@@ -200,7 +204,7 @@ export function cueBallLiveWith(t: CueBallLiveTuning): FieldGame<CueBallLiveStat
     }
 
     const before = cueBallDown(table, seat) - mine;
-    const open = before >= need(table);
+    const open = before >= table.need;
     const wrong = firstHit === POOL_BLACK ? !open : firstHit >= 0 && !cueBallOwns(seat, firstHit);
     const foul = firstHit < 0 || wrong || theirs > 0;
     if (foul) next = { ...next, seats: next.seats.map((s, i) => (i === seat ? { ...s, fouls: s.fouls + 1 } : s)) };
@@ -212,25 +216,26 @@ export function cueBallLiveWith(t: CueBallLiveTuning): FieldGame<CueBallLiveStat
     white();
     if (foul || scratch) return { table: { ...next, hand: HAND_ANY, call: called(scratch ? "scratch" : firstHit < 0 ? "no-ball" : wrong ? "wrong-ball" : "their-ball") }, next: other };
     if (!mine) return { table: { ...next, call: called("miss") }, next: other };
-    if (poolNextPot(cueBallMine(next.balls, seat), need(table), R)) next = { ...next, seats: next.seats.map((s, i) => (i === seat ? { ...s, positions: s.positions + 1 } : s)) };
+    if (poolNextPot(cueBallMine(next.balls, seat), table.need, R)) next = { ...next, seats: next.seats.map((s, i) => (i === seat ? { ...s, positions: s.positions + 1 } : s)) };
     return { table: { ...next, call: called("pot") }, next: seat };
   };
 
   /** At time with nothing rolling: over, unless it is a decider and level. */
   const timed = (table: CueBallTable): boolean =>
-    table.tick >= playTicks && table.shot === null && (!table.decider || cueBallSum(table, 0) !== cueBallSum(table, 1) || table.tick >= playTicks + extraTicks);
+    table.shot === null && (table.tick >= table.until || (table.decider && table.tick >= table.until - extraTicks && cueBallSum(table, 0) !== cueBallSum(table, 1)));
 
-  const spec: TurnsSpec<CueBallTable> = {
+  const spec: OpenedSpec<CueBallTable> = {
     id: "cueball",
     rev: CUE_BALL_LIVE_REV,
     turnTicks: t.shotSeconds * 60 + t.graceTicks,
     // The last shot may be struck on the last tick, and rolls out.
-    runTicks: playTicks + extraTicks + POOL_SHOT_CAP + 2,
+    runTicks: lastTicks + POOL_SHOT_CAP + 2,
     inputRanges: [...POOL_INPUT_RANGES_V2, inputRange(CUE_BALL_INPUT_PLACE, [fp(POOL_CL), fp(POOL_CR)], [fp(POOL_CT), fp(POOL_CB)]), inputRange(CUE_BALL_INPUT_LAG, [1, 1000])],
     init: (seed, { level, decider }) => ({
-      tick: 0, seed, level, decider, balls: cueBallRack(seed, 0), breaking: true, reracks: 0, hand: HAND_BAULK, shot: null,
+      tick: 0, until: lastTicks, seed, level, decider, need: Math.min(t.balls, POOL_V8_TRIAL[level].need), balls: cueBallRack(seed, 0), breaking: true, reracks: 0, hand: HAND_BAULK, shot: null,
       seats: [0, 1].map(() => ({ positions: 0, fouls: 0, acted: false })), blackTo: null, timeUp: false, call: null,
     }),
+    begin: (table, openedAt) => ({ ...table, until: lastTicks - openedAt }),
     step: (prev, input, seat) => {
       const table = { ...prev, tick: prev.tick + 1 };
       if (table.shot) return roll(table);
@@ -249,13 +254,13 @@ export function cueBallLiveWith(t: CueBallLiveTuning): FieldGame<CueBallLiveStat
     },
     score: (result, seat) => result.points[seat]!,
     sums: (table) => [
-      table.tick, table.breaking ? 1 : 0, table.reracks, table.hand, table.blackTo ?? -1, table.timeUp ? 1 : 0,
+      table.tick, table.until, table.breaking ? 1 : 0, table.reracks, table.hand, table.blackTo ?? -1, table.timeUp ? 1 : 0,
       ...(table.shot ? [table.shot.ticks, table.shot.firstHit, table.shot.sideLeft, ...table.shot.dropped] : [-1]),
       ...table.seats.flatMap((s) => [s.positions, s.fouls, s.acted ? 1 : 0]),
       ...table.balls.flatMap((b) => [b.id, b.x, b.y, b.vx, b.vy, b.down]),
     ],
   };
-  return openedTurnsGame(cueBallLag(t), spec);
+  return openedTurnsGame(lag, spec);
 }
 
 export type CueBallLiveState = OpenedState<LagState, CueBallTable>;

@@ -30,8 +30,12 @@ export interface OpenerSpec<O> {
   first: (opener: O) => number | null;
   sums: (opener: O) => number[];
 }
+/** A game whose clock counts the opener too: told on which tick of the match its first turn begins. */
+export interface OpenedSpec<T> extends TurnsSpec<T> {
+  begin?: (table: T, openedAt: number) => T;
+}
 
-export function openedTurnsGame<O, T>(opener: OpenerSpec<O>, spec: TurnsSpec<T>): FieldGame<OpenedState<O, T>> {
+export function openedTurnsGame<O, T>(opener: OpenerSpec<O>, spec: OpenedSpec<T>): FieldGame<OpenedState<O, T>> {
   const game = turnsGame(spec);
   return {
     ...game,
@@ -42,7 +46,9 @@ export function openedTurnsGame<O, T>(opener: OpenerSpec<O>, spec: TurnsSpec<T>)
       if (s.openedAt) return tick <= s.openedAt ? { ...s, tick } : { ...s, tick, play: game.step(s.play, inputs) };
       const next = opener.step(s.opener, inputs);
       const first = opener.first(next);
-      return first === null ? { ...s, tick, opener: next } : { tick, opener: next, openedAt: tick + opener.showTicks, play: { ...s.play, turn: first } };
+      if (first === null) return { ...s, tick, opener: next };
+      const openedAt = tick + opener.showTicks;
+      return { tick, opener: next, openedAt, play: { ...s.play, turn: first, table: spec.begin?.(s.play.table, openedAt) ?? s.play.table } };
     },
     isOver: (s) => s.openedAt > 0 && s.tick > s.openedAt && game.isOver(s.play),
     standing: (s) => game.standing(s.play),

@@ -5,7 +5,7 @@
 import { POOL_AIM, POOL_BLACK, POOL_CUE, POOL_DONE, POOL_REV, POOL_ROLL, poolLevelOf, poolPreviewFor, type PoolState } from "@/lib/arcade/pool";
 import type { PoolAim } from "@/lib/arcade/pool.renderer";
 import { CUE_BALL_LIVE_TUNING, type CueBallLiveTuning } from "./tuning";
-import { cueBallDown, cueBallMine, type CueBallCall, type CueBallLiveState, type CueBallTable } from "./game";
+import { cueBallBlackOpen, cueBallDown, cueBallMine, type CueBallCall, type CueBallLiveState, type CueBallTable } from "./game";
 import type { FieldPhone } from "../../field/phone";
 import { TurnsCamera } from "../turnsView";
 
@@ -47,15 +47,21 @@ export function cueBallShown(d: readonly number[] | undefined, turns: number): C
 /** The cue as the renderer wants it. */
 export const cueBallAim = (s: CueBallShown, level: CueBallTable["level"]): PoolAim => ({ dx: Math.cos(s.angle), dy: Math.sin(s.angle), preview: poolPreviewFor(POOL_REV, level), power: s.power, back: s.back, spinX: s.tip.x, spinY: s.tip.y });
 
+/** Whole seconds left to strike a shot in; null once a level decider is waiting for the next lead. */
+export function cueBallTimeLeft(table: CueBallTable, t: CueBallLiveTuning = CUE_BALL_LIVE_TUNING): number | null {
+  const stop = table.until - (table.decider ? t.extraSeconds * 60 : 0);
+  return table.decider && table.tick >= stop ? null : Math.max(0, Math.ceil((stop - table.tick) / 60));
+}
+
 /** What just happened, in a few words, for the player reading it. */
 export function cueBallWords(table: CueBallTable, me: number, turn: number): string {
   const { call } = table;
   const yours = turn === me;
   const hand = yours && table.hand === 2 ? ". Ball in hand" : "";
-  if (!call) return yours ? "You break" : "They break";
+  if (!call) return yours ? `You break. Pot ${table.need}, then the black` : `They break. Pot ${table.need}, then the black`;
   const mine = call.seat === me;
   const said: Record<CueBallCall, string> = {
-    pot: mine ? "Potted. Your shot again" : "They potted and stay on",
+    pot: cueBallBlackOpen(table, call.seat) ? (mine ? "Potted. Now the black" : "They potted. They're on the black") : mine ? "Potted. Your shot again" : "They potted and stay on",
     miss: yours ? "Your shot" : "Their shot",
     timeout: mine ? "Out of time" : "They ran out of time",
     scratch: mine ? "You potted the white" : "They potted the white",

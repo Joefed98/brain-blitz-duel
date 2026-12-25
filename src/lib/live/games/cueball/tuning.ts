@@ -8,9 +8,13 @@ export interface CueBallLiveTuning {
   shotSeconds: number;
   /** The clock shows 0 this many ticks before it really runs out, so a shot played at 0 still reaches the server in time. */
   graceTicks: number;
-  /** The match's length from the break, seconds. A shot already played rolls out. */
+  /** How many of their seven a player must pot before the black (never more than solo's own rule for the level). */
+  balls: number;
+  /** The whole match, seconds: the lag, every shot and the last one rolling out. */
   seconds: number;
-  /** The most a level decider adds, seconds. */
+  /** The last shot must be struck this long before the end, seconds, so that it can roll out. */
+  rollSeconds: number;
+  /** A decider stops this much sooner, seconds, and goes on for as long only if it is level. */
   extraSeconds: number;
   /** The lag: how long to play it, its hardest pull (px a tick; the same pull on the table is 20), how often it is retaken. */
   lagSeconds: number;
@@ -30,10 +34,12 @@ export interface CueBallLiveTuning {
 }
 
 export const CUE_BALL_LIVE_TUNING: CueBallLiveTuning = {
-  shotSeconds: 20,
+  shotSeconds: 12,
   graceTicks: 30,
-  seconds: 300,
-  extraSeconds: 120,
+  balls: 4,
+  seconds: 180,
+  rollSeconds: 5,
+  extraSeconds: 30,
   lagSeconds: 8,
   lagMaxV: 28,
   lagRetakes: 1,

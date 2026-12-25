@@ -9,7 +9,7 @@ import { CueBallControl, lagOpen, type CuePress } from "../src/lib/live/games/cu
 import { cueBallBlackOpen, cueBallLiveWith, cueBallOwns, HAND_BAULK, HAND_NONE, type CueBallLiveState } from "../src/lib/live/games/cueball/game";
 import { LAG_X } from "../src/lib/live/games/cueball/lag";
 import type { CueBallLiveTuning } from "../src/lib/live/games/cueball/tuning";
-import { cueBallAim, cueBallCamera, cueBallPoolState, cueBallShow, cueBallShown, cueBallWords, type CueBallShown } from "../src/lib/live/games/cueball/view";
+import { cueBallAim, cueBallCamera, cueBallPoolState, cueBallShow, cueBallShown, cueBallTimeLeft, cueBallWords, type CueBallShown } from "../src/lib/live/games/cueball/view";
 import { connectFieldPlay, fieldPlayData } from "./live-play-client";
 
 const tuning = fieldPlayData<CueBallLiveTuning>();
@@ -187,12 +187,12 @@ function draw(): void {
 
   const [me, them] = [seat(), 1 - seat()];
   const { points } = phone.game.standing(v.state);
-  const over = Math.max(0, tuning.seconds - Math.floor(table.tick / 60));
+  const left = cueBallTimeLeft(table, tuning);
   text(`${points[me]}`, 34, 22, 26, GOLD);
   text("You", 34, 44, 12);
   text(`${points[them]}`, W - 34, 22, 26);
   text(v.away ? "Away" : "Them", W - 34, 44, 12);
-  text(over ? `${Math.floor(over / 60)}:${String(over % 60).padStart(2, "0")}` : table.decider ? "Next lead wins" : "Last shot", W / 2, 14, 13, "rgba(255,255,255,0.75)");
+  text(left === null ? "Next lead wins" : left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Last shot", W / 2, 14, 13, "rgba(255,255,255,0.75)");
   const words = v.opening ? (v.state.opener.first === null ? "Nearest to your own cushion breaks" : v.state.opener.first === phone.seat ? "You break" : "They break") : cueBallWords(table, me, v.turn);
   text(words, W / 2, 33, words.length > 26 ? 12 : 15);
   // The shot clock, for whoever is at the table.
