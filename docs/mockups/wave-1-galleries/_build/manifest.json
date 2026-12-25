@@ -1,0 +1,428 @@
+[
+ {
+  "slug": "r3-found",
+  "tv": false,
+  "states": [
+   "found",
+   "accepted",
+   "tape"
+  ],
+  "dir": "round-3",
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "r3-tape-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "round-3",
+  "sizes": null
+ },
+ {
+  "slug": "r3-bug",
+  "tv": false,
+  "states": [
+   "combo",
+   "lead",
+   "overcharge",
+   "theirs",
+   "quiet"
+  ],
+  "dir": "round-3",
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "r3-career",
+  "tv": false,
+  "states": [
+   "overview",
+   "games",
+   "rivals"
+  ],
+  "dir": "round-3",
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ]
+ },
+ {
+  "slug": "r2-found-a",
+  "tv": false,
+  "states": [
+   "found",
+   "accepted",
+   "tape",
+   "start"
+  ],
+  "dir": "round-2",
+  "sizes": null
+ },
+ {
+  "slug": "r2-found-b",
+  "tv": false,
+  "states": [
+   "found",
+   "accepted",
+   "tape",
+   "start"
+  ],
+  "dir": "round-2",
+  "sizes": null
+ },
+ {
+  "slug": "r2-tape-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "round-2",
+  "sizes": null
+ },
+ {
+  "slug": "r2-bug-a",
+  "tv": false,
+  "states": [
+   "combo",
+   "lead",
+   "overcharge",
+   "theirs",
+   "quiet"
+  ],
+  "dir": "round-2",
+  "sizes": null
+ },
+ {
+  "slug": "r2-bug-b",
+  "tv": false,
+  "states": [
+   "combo",
+   "lead",
+   "overcharge",
+   "theirs",
+   "quiet"
+  ],
+  "dir": "round-2",
+  "sizes": null
+ },
+ {
+  "slug": "r2-bug-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "round-2",
+  "sizes": null
+ },
+ {
+  "slug": "r2-career",
+  "tv": false,
+  "states": [
+   "overview",
+   "games",
+   "rivals"
+  ],
+  "dir": "round-2",
+  "sizes": null
+ },
+ {
+  "slug": "01-home-a",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "01-home-b",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "01-home-c",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "02-found-a",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "02-found-b",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "02-found-c",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "03-vs-a",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "03-vs-a-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "03-vs-b",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "03-vs-b-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "03-vs-c",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "03-vs-c-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "04-bug-a",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "04-bug-a-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "04-bug-b",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "04-bug-b-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "04-bug-c",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "04-bug-c-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "05-report-a",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "05-report-a-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "05-report-b",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "05-report-b-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "05-report-c",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "05-report-c-tv",
+  "tv": true,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "06-rank-a",
+  "tv": false,
+  "states": [
+   "tier",
+   "division",
+   "drop"
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "06-rank-b",
+  "tv": false,
+  "states": [
+   "tier",
+   "division",
+   "drop"
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "06-rank-c",
+  "tv": false,
+  "states": [
+   "tier",
+   "division",
+   "drop"
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "07-career-a",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "07-career-b",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ },
+ {
+  "slug": "07-career-c",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "dir": "",
+  "sizes": null
+ }
+]

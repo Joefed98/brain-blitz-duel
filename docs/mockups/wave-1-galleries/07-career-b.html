@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7B Career: the season story</title>
+<style>
+:root{
+  --jz-bg:#06080F;--jz-bg-raised:#0B0F1C;--jz-surface:#0F1424;--jz-surface-2:#1E2640;--jz-surface-3:#26376B;
+  --jz-line:#1E2640;--jz-text:#EEF2FF;--jz-text-2:#B5C6DD;--jz-text-3:#8F9BBF;
+  --jz-gold:#E2C07A;--jz-gold-ledge:#A8843E;--jz-on-gold:#06080F;--jz-cyan:#22E4FF;--jz-cyan-panel:#112A3A;
+  --jz-red:#FF3B5C;--jz-win:#16C35B;--jz-loss:#E5243F;--jz-joules:#C6FF3D;
+  --jz-place-1:#E2C07A;--jz-place-2:#D3DCEF;--jz-place-3:#E2AB76;
+  --jz-metal-gold:linear-gradient(165deg,#FBEDC4 0%,#E6C67E 34%,#D2AC5E 70%,#EED79C 100%);
+  --jz-metal-silver:linear-gradient(165deg,#FFFFFF 0%,#D3DCEF 34%,#97A4C0 70%,#E6ECF8 100%);
+  --jz-tier-spark:#E2AB76;--jz-tier-charge:#D3DCEF;--jz-tier-volt:#E2C07A;--jz-tier-surge:#AEEAF7;
+  --jz-tier-storm:#C79BFF;--jz-tier-lightning:#FBEDC4;
+  --jz-stage-top:#0A1226;--jz-stage-bottom:#060A16;
+  --category-word:#4D8CFF;--category-number:#3DDC84;--category-speed:#FF8A3D;--category-attention:#FF6BD6;
+  --category-pattern:#B26BFF;--category-logic:#2ED3B7;--category-arcade:#FF4D4D;
+  --group-retro:#36E2F5;--group-sports:#4CC24A;--group-cards:#FF5C93;--group-strategy:#8E80FF;
+  --jz-player-you:#76F4F4;--jz-player-opp:#E3945F;
+  --jz-card-base:#0A1022;--jz-card-edge:#2A3966;
+  --jz-fast:120ms;--jz-base:200ms;--jz-slow:320ms;--jz-ease:cubic-bezier(.2,.8,.2,1);
+  --jz-cut-lg:14px;--jz-cut-sm:8px;
+}
+
+@font-face{font-family:Archivo;src:url(assets/archivo-var-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#03040a;color:var(--jz-text);font-family:Archivo,sans-serif;-webkit-font-smoothing:antialiased}
+body{position:relative;min-height:100vh}
+img{display:block}
+.num{font-variant-numeric:tabular-nums;font-weight:800;font-stretch:120%}
+.wide{font-stretch:115%}
+.up{text-transform:uppercase;letter-spacing:.04em}
+/* frames */
+.phone{position:absolute;left:0;top:0;width:var(--pw,390px);height:var(--ph,844px);overflow:hidden;background:var(--jz-bg)}
+.tv{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:var(--jz-bg)}
+.statusbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px 34px;font-size:15px;font-weight:700;position:relative;z-index:5}
+.statusbar i{display:inline-block;width:24px;height:11px;border:1.5px solid var(--jz-text);border-radius:3px;position:relative}
+.statusbar i:after{content:"";position:absolute;inset:1.5px;right:5px;background:var(--jz-text);border-radius:1px}
+.homebar{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--jz-text);opacity:.9;z-index:20}
+/* the gallery label, outside the frame */
+.glabel{position:absolute;left:calc(var(--pw,390px) + 20px);top:16px;width:300px;padding:14px 16px;border:1px solid var(--jz-line);border-radius:12px;background:var(--jz-surface);font-size:13px;line-height:18px;color:var(--jz-text-2)}
+.tvpage .glabel{left:16px;top:1100px;width:auto;max-width:900px}
+.glabel b{display:block;color:var(--jz-text);font-size:15px;margin-bottom:4px}
+.glabel a{color:var(--jz-cyan)}
+.glabel .states{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.glabel button{font:inherit;color:var(--jz-text);background:var(--jz-surface-2);border:0;border-radius:8px;padding:4px 10px;cursor:pointer}
+/* type roles */
+.t-display{font-size:32px;line-height:38px;font-weight:800;font-stretch:115%}
+.t-title{font-size:24px;line-height:30px;font-weight:800;font-stretch:115%}
+.t-heading{font-size:20px;line-height:26px;font-weight:800}
+.t-body{font-size:17px;line-height:22px;font-weight:700}
+.t-label{font-size:15px;line-height:20px;font-weight:600}
+.t-caption{font-size:13px;line-height:18px;font-weight:600}
+.t-moment{font-size:48px;line-height:52px;font-weight:800;font-stretch:120%}
+.c2{color:var(--jz-text-2)}.c3{color:var(--jz-text-3)}.cg{color:var(--jz-gold)}.cc{color:var(--jz-cyan)}.cr{color:var(--jz-red)}
+.cw{color:var(--jz-win)}.cl{color:var(--jz-loss)}.cj{color:var(--jz-joules)}
+/* shapes */
+.cut{clip-path:polygon(var(--jz-cut-lg) 0,100% 0,100% calc(100% - var(--jz-cut-lg)),calc(100% - var(--jz-cut-lg)) 100%,0 100%,0 var(--jz-cut-lg))}
+.cut-sm{clip-path:polygon(var(--jz-cut-sm) 0,100% 0,100% calc(100% - var(--jz-cut-sm)),calc(100% - var(--jz-cut-sm)) 100%,0 100%,0 var(--jz-cut-sm))}
+.panel{background:var(--jz-surface);border-radius:16px}
+.btn-gold{display:flex;align-items:center;justify-content:center;gap:10px;height:60px;color:var(--jz-on-gold);background:var(--jz-gold);font-size:20px;font-weight:800;font-stretch:115%;position:relative;
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:inset 0 -4px 0 var(--jz-gold-ledge)}
+.btn-sec{display:flex;align-items:center;justify-content:center;height:48px;border-radius:12px;background:var(--jz-surface-2);box-shadow:0 4px 0 #03050A;font-size:17px;font-weight:700;color:var(--jz-text)}
+.btn-quiet{color:var(--jz-text-2);font-size:15px;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--jz-surface-2);font-size:13px;font-weight:700;color:var(--jz-text-2)}
+.live{display:inline-flex;align-items:center;height:22px;padding:0 8px;background:var(--jz-red);color:var(--jz-bg);font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.joules{color:var(--jz-joules);font-weight:800;display:inline-flex;align-items:center;gap:3px}
+.joules:before{content:"";width:9px;height:13px;background:var(--jz-joules);clip-path:polygon(60% 0,0 58%,45% 58%,35% 100%,100% 40%,55% 40%)}
+.tick,.cross{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;flex:none}
+.tick,.cross{position:relative}.tick{background:var(--jz-win)}.cross{background:var(--jz-loss)}
+.tick:after{content:"";width:9px;height:5px;border:2.5px solid var(--jz-bg);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.cross:before,.cross:after{content:"";position:absolute;width:11px;height:2.5px;background:var(--jz-text);border-radius:2px;transform:rotate(45deg)}
+.cross:after{transform:rotate(-45deg)}
+.tile{border-radius:12px;overflow:hidden;border:2px solid var(--cat,var(--jz-line));background:#000}
+.tile img{width:100%;height:100%;object-fit:cover}
+.disc{border-radius:50%;overflow:hidden;background:var(--jz-card-base);border:2px solid var(--ring,var(--jz-gold));flex:none}
+.disc img{width:100%;height:100%;object-fit:cover}
+/* the mini player card (landscape band, stage 6's look) */
+.mcard{position:relative;overflow:hidden;border-radius:12px;background:var(--jz-card-base);border:1.5px solid var(--metal,#E2C07A);flex:none}
+.mcard .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mcard .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,8,15,.92) 0%,rgba(6,8,15,.72) 45%,rgba(6,8,15,.15) 100%)}
+.mcard .body{position:relative;display:flex;align-items:center;gap:12px;height:100%;padding:0 12px}
+.mcard .nm{font-size:19px;font-weight:800;line-height:22px;color:var(--namec,var(--jz-text))}
+.mcard .tt{font-size:13px;font-weight:600;color:var(--jz-text-2)}
+/* the full card (portrait) */
+.fcard{position:relative;border-radius:16px;overflow:hidden;background:var(--jz-card-base);border:2px solid var(--metal,#E2C07A);flex:none}
+.fcard .art{position:absolute;left:0;right:0;top:0;height:58%;width:100%;object-fit:cover}
+.fcard .fade{position:absolute;left:0;right:0;top:30%;height:30%;background:linear-gradient(180deg,rgba(10,16,34,0),var(--jz-card-base))}
+.fcard .inner{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 12px 14px;text-align:center}
+.fcard .nm{font-weight:800;font-size:22px;line-height:26px;color:var(--namec,var(--jz-text))}
+.fcard .tt{font-size:13px;color:var(--jz-text-2);font-weight:600}
+.rankrow{display:flex;align-items:center;gap:6px}
+.rankrow img{flex:none}
+/* tab bar */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--jz-bg-raised);border-top:1px solid var(--jz-line);display:flex;justify-content:space-around;padding-top:8px;z-index:10}
+.tab{width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--jz-text-3)}
+.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--jz-gold)}
+.tab.on svg{fill:currentColor;fill-opacity:.25}
+/* motion: every element ends where its CSS puts it; animations only run "from" */
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes popin{from{opacity:0;transform:scale(.9)}}
+@keyframes slideL{from{opacity:0;transform:translateX(-60px)}}
+@keyframes slideR{from{opacity:0;transform:translateX(60px)}}
+@keyframes dropin{from{opacity:0;transform:translateY(-40px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+.a-rise{animation:rise .5s var(--jz-ease) both}
+.a-fade{animation:fade .5s var(--jz-ease) both}
+.a-pop{animation:popin .45s var(--jz-ease) both}
+.a-l{animation:slideL .55s var(--jz-ease) both}
+.a-r{animation:slideR .55s var(--jz-ease) both}
+.a-drop{animation:dropin .5s var(--jz-ease) both}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}.d5{animation-delay:.4s}.d6{animation-delay:.5s}.d7{animation-delay:.65s}.d8{animation-delay:.8s}.d9{animation-delay:1s}.d10{animation-delay:1.3s}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+html.still *,html.still *:before,html.still *:after{animation:none!important;transition:none!important}
+
+
+.draw{stroke-dasharray:1400;animation:dash 1.6s .2s var(--jz-ease) both}
+@keyframes dash{from{stroke-dashoffset:1400}}
+.star{display:inline-block;width:14px;height:14px;background:var(--jz-gold);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:18px 20px 8px}
+.wl{height:8px;border-radius:4px;overflow:hidden;display:flex;background:var(--jz-surface-2)}
+.wl b{background:var(--jz-win)}.wl s{background:var(--jz-loss)}
+.scroll{position:absolute;left:0;right:0;top:47px;bottom:84px;overflow:hidden}
+
+    .tl{position:relative;margin:0 20px;padding-left:26px}
+    .tl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--jz-line)}
+    .m{position:relative;padding:6px 0 10px}
+    .m:before{content:"";position:absolute;left:-24px;top:9px;width:14px;height:14px;border-radius:50%;background:var(--jz-bg);border:2px solid var(--c,var(--jz-text-3))}
+    .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 20px}
+    .sum>div{background:var(--jz-surface);border-radius:12px;padding:8px 10px}
+    .best{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+    .best .b{height:10px;border-radius:5px;background:var(--jz-surface-2);flex:1;overflow:hidden}
+    .best .b i{display:block;height:100%;background:var(--c);transform-origin:left;animation:grow .9s var(--jz-ease) both}
+    </style>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.STILL=q.has('still')||reduce;
+  if(q.get('w'))document.documentElement.style.setProperty('--pw',q.get('w')+'px');
+  if(q.get('h'))document.documentElement.style.setProperty('--ph',q.get('h')+'px');
+  if(window.STILL)document.documentElement.classList.add('still');
+  // Fit text: shrink to 10 px at the least, then allow two lines. Never an ellipsis.
+  window.fitAll=function(root){
+    (root||document).querySelectorAll('[data-fit]').forEach(function(el){
+      var max=parseFloat(getComputedStyle(el).fontSize),w=el.parentElement.clientWidth||el.clientWidth;
+      el.style.whiteSpace='nowrap';el.style.fontSize=max+'px';
+      var s=max;while(el.scrollWidth>el.clientWidth+0.5&&s>10){s-=0.5;el.style.fontSize=s+'px'}
+      if(el.scrollWidth>el.clientWidth+0.5){el.style.whiteSpace='normal'}
+    });
+  };
+  window.replay=function(){location.reload()};
+  window.setState=function(s){document.documentElement.dataset.state=s;if(window.onState)window.onState(s)};
+  document.addEventListener('DOMContentLoaded',function(){
+    fitAll();
+    var st=(location.hash||'').slice(1)||q.get('state');
+    if(st)setState(st);else if(window.DEFAULT_STATE)setState(window.DEFAULT_STATE);
+  });
+  window.addEventListener('hashchange',function(){setState(location.hash.slice(1))});
+})();
+</script></head>
+<body class="phonepage">
+<div class="phone"><div class="statusbar"><span>9:41</span><i></i></div><div class="scroll">
+  <div style="margin:6px 20px 12px" class="a-fade"><div class="mcard " style="width:350px;height:100px;--metal:#E2C07A"><img class="art" src="assets/card/galaxy.webp" alt=""><div class="shade"></div><div class="body"><div class="disc" style="width:70px;height:70px;--ring:#E2C07A"><img src="assets/avatars/captain-joulz.webp" alt=""></div><div style="min-width:0;flex:1"><div class="nm" data-fit>NovaByte</div><div class="tt">Logician</div><div class="rankrow" style="margin-top:4px"><img class="" src="assets/emblems/volt.webp" width="22" height="25" alt="Volt"><span class="t-caption" style="color:var(--jz-tier-volt)">Volt II</span><span class="num t-caption" style="color:var(--jz-text)">1,358</span></div></div></div></div></div>
+  <div class="sum a-rise d1"><div><div class="t-caption c3">Matches</div><div class="num" style="font-size:20px">46</div></div><div><div class="t-caption c3">Win rate</div><div class="num" style="font-size:20px">59%</div></div><div><div class="t-caption c3">Peak</div><div class="num" style="font-size:20px">1,421</div></div></div>
+  <div class="sec"><span class="t-heading">Season 1 so far</span><span class="t-caption c3">23 days left</span></div>
+  <div class="tl"><div class="m a-rise d2" style="--c:var(--jz-gold)"><div class="t-caption c3">Today</div><div style="display:flex;align-items:center;gap:8px"><span class="t-label" style="color:var(--jz-text)">Won 2–1 against Marlowe, +16</span></div></div><div class="m a-rise d3" style="--c:var(--jz-tier-volt)"><div class="t-caption c3">28 Nov</div><div style="display:flex;align-items:center;gap:8px"><span class="t-label" style="color:var(--jz-text)">Peak: 1,421, Volt I</span></div></div><div class="m a-rise d4" style="--c:var(--group-retro)"><div class="t-caption c3">21 Nov</div><div style="display:flex;align-items:center;gap:8px"><span class="t-label" style="color:var(--jz-text)">A perfect 200 in Meteor</span><div class="tile " style="width:26px;height:26px;--cat:var(--group-retro);"><img src="assets/tiles/snake.webp" alt=""></div></div></div><div class="m a-rise d5" style="--c:var(--jz-tier-volt)"><div class="t-caption c3">12 Nov</div><div style="display:flex;align-items:center;gap:8px"><span class="t-label" style="color:var(--jz-text)">Reached Volt</span><img class="" src="assets/emblems/volt.webp" width="22" height="25" alt="Volt"></div></div><div class="m a-rise d6" style="--c:var(--jz-text-3)"><div class="t-caption c3">2 Nov</div><div style="display:flex;align-items:center;gap:8px"><span class="t-label" style="color:var(--jz-text)">Placed in Charge I after 5 matches</span><img class="" src="assets/emblems/charge.webp" width="22" height="25" alt="Charge"></div></div></div>
+  <div class="sec"><span class="t-heading">Top five games</span></div>
+  <div style="padding:0 20px"><div class="best a-fade d4" style="--c:var(--group-retro)"><div class="tile " style="width:28px;height:28px;--cat:var(--group-retro);"><img src="assets/tiles/snake.webp" alt=""></div><span class="t-caption c2" style="width:76px">Meteor</span><div class="b"><i style="width:100.0%"></i></div><span class="num" style="font-size:15px;width:34px;text-align:right">200</span></div><div class="best a-fade d5" style="--c:var(--category-word)"><div class="tile " style="width:28px;height:28px;--cat:var(--category-word);"><img src="assets/tiles/strikeout.webp" alt=""></div><span class="t-caption c2" style="width:76px">Strikeout</span><div class="b"><i style="width:98.0%"></i></div><span class="num" style="font-size:15px;width:34px;text-align:right">196</span></div><div class="best a-fade d6" style="--c:var(--group-retro)"><div class="tile " style="width:28px;height:28px;--cat:var(--group-retro);"><img src="assets/tiles/blockfall.webp" alt=""></div><span class="t-caption c2" style="width:76px">Blockzone</span><div class="b"><i style="width:95.5%"></i></div><span class="num" style="font-size:15px;width:34px;text-align:right">191</span></div><div class="best a-fade d7" style="--c:var(--group-strategy)"><div class="tile " style="width:28px;height:28px;--cat:var(--group-strategy);"><img src="assets/tiles/matchup.webp" alt=""></div><span class="t-caption c2" style="width:76px">Gemstone</span><div class="b"><i style="width:94.0%"></i></div><span class="num" style="font-size:15px;width:34px;text-align:right">188</span></div><div class="best a-fade d8" style="--c:var(--group-sports)"><div class="tile " style="width:28px;height:28px;--cat:var(--group-sports);"><img src="assets/tiles/racing.webp" alt=""></div><span class="t-caption c2" style="width:76px">Apex</span><div class="b"><i style="width:90.5%"></i></div><span class="num" style="font-size:15px;width:34px;text-align:right">181</span></div></div>
+</div><nav class="tabbar"><div class="tab"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div><div class="tab"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Games</div><div class="tab"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M12 13v4M8 21h8M5 5H3v2a3 3 0 0 0 4 3M19 5h2v2a3 3 0 0 1-4 3"/></svg>Compete</div><div class="tab"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Shop</div><div class="tab on"><svg viewBox="0 0 24 24"><path d="M5 20a7 7 0 0 1 14 0"/><circle cx="12" cy="9" r="4"/></svg>You</div></nav><div class="homebar"></div></div>
+<aside class="glabel"><b>7 Career profile · Direction B</b>Your season told as a story: three headline numbers, then milestones on a timeline (placed, reached Volt, a perfect 200, the peak, today), then the top five games as bars. Friends move to their own tab (Friends already shows each record).<div class="states"><button onclick="replay()">Replay</button><a href="index.html">All screens</a></div></aside>
+<script></script>
+</body></html>
