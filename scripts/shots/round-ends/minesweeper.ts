@@ -39,17 +39,44 @@ async function mid(page: Page, easy: boolean) {
   await mode("reveal");
   for (const cell of safe.filter(near).slice(0, easy ? 8 : 20)) await tap(cell);
   await mode("flag");
+  // A phone has no pointer resting on the button, so nothing is left lit by it.
+  await page.mouse.move(1, 1);
 }
 
 /** Every safe square opened but `left` that no empty square's spread would open by itself. */
 async function clear(page: Page, left: number) {
-  const { s, v, tap, mode, safe } = await field(page, true);
+  const { s, v, tap, mode, mines, safe } = await field(page, true);
   const around = (cell: number) =>
     Array.from({ length: v.cells }, (_, n) => n).filter((n) => n !== cell && Math.abs((n % v.cols) - (cell % v.cols)) <= 1 && Math.abs(Math.floor(n / v.cols) - Math.floor(cell / v.cols)) <= 1);
   const empty = (cell: number) => !s.mines[cell] && around(cell).every((n) => !s.mines[n]);
-  const kept = left ? safe.filter((cell) => !empty(cell) && !around(cell).some(empty)).slice(-left) : [];
+  // On a deal with no such square, the last empty square's whole patch is left instead.
+  const lone = safe.filter((cell) => !empty(cell) && !around(cell).some(empty));
+  const patch = new Set<number>();
+  if (left && !lone.length) {
+    const next = safe.filter(empty).slice(-1);
+    for (let cell = next.pop(); cell !== undefined; cell = next.pop()) {
+      if (patch.has(cell)) continue;
+      patch.add(cell);
+      if (empty(cell)) next.push(...around(cell));
+    }
+  }
+  const kept = !left ? [] : lone.length ? lone.slice(-left) : [...patch];
+  // Every mine flagged first, as in the signed pictures.
+  await mode("flag");
+  for (const cell of mines) await tap(cell);
   await mode("reveal");
-  for (const cell of safe) if (!kept.includes(cell)) await tap(cell);
+  // Never a square that is open already: with every flag down, a tap on its number would open the kept ones beside it.
+  const opened = new Set<number>();
+  for (const cell of safe) {
+    if (kept.includes(cell) || opened.has(cell)) continue;
+    await tap(cell);
+    const spread = [cell];
+    for (let at = spread.pop(); at !== undefined; at = spread.pop()) {
+      if (opened.has(at)) continue;
+      opened.add(at);
+      if (empty(at)) spread.push(...around(at));
+    }
+  }
 }
 
 export default {
