@@ -189,6 +189,9 @@ try {
   check(stranger.ok && stranger.career.kind === "theirs" && stranger.career.met === null, "a stranger sees no record between other players");
   const unplaced = await ask(A, pubNew);
   check(unplaced.ok && unplaced.career.kind === "theirs" && unplaced.career.rating === null && unplaced.career.categories.length === 0, "a player not placed yet: no rating");
+  const number = (id: string) => q(`SELECT player_number FROM public.profiles WHERE user_id = '${id}'`);
+  check(JSON.stringify(await ask(A, number(B))) === JSON.stringify(seen), "a player number, as a leaderboard row shows it, opens the same page");
+  check(JSON.stringify(await ask(A, number(TEEN))) === JSON.stringify({ ok: false, reason: "unavailable" }) && JSON.stringify(await ask(A, "99999999")) === JSON.stringify({ ok: false, reason: "unavailable" }), "a hidden player's number and an unknown one are not available");
   const self = await ask(A, pubA);
   check(self.ok && self.career.kind === "mine", "your own public id is your own page");
   const refused = JSON.stringify({ ok: false, reason: "unavailable" });
@@ -197,7 +200,7 @@ try {
   check(JSON.stringify(await ask(A, await pub(GUEST))) === refused, "a guest has no page");
   check(JSON.stringify(await ask(A, pubTeen)) === refused, "a player hidden outside their rooms is not available");
   q(`INSERT INTO public.player_blocks (blocker_id, blocked_id) VALUES ('${B}', '${A}')`);
-  check(JSON.stringify(await ask(A, pubB)) === refused && JSON.stringify(await ask(B, pubA)) === refused, "a block is not available, either way");
+  check(JSON.stringify(await ask(A, pubB)) === refused && JSON.stringify(await ask(B, pubA)) === refused && JSON.stringify(await ask(A, number(B))) === refused, "a block is not available, either way");
   const blocked = await mine(A);
   check(blocked.rivals.length === 1 && blocked.matches.filter((m) => m.them?.kind === "hidden").length === 14 && !JSON.stringify(blocked).includes("Career_101"), "your own page: a blocked player is Hidden player, and no rival");
   q(`DELETE FROM public.player_blocks`);

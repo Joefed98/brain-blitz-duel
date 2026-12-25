@@ -11,14 +11,18 @@ import { useCareer } from "@/lib/rated/careerApi";
 import { useRatedPlayOpen } from "@/lib/rated/ratedApi";
 
 /**
- * /career (25 Dec 2026; docs/rated/career.md): your ranked history; with `?player=<public id>`, another player's public
+ * /career (25 Dec 2026; docs/rated/career.md): your ranked history; with `?player=<public id or player number>`, another player's public
  * page. Reached from You's record, a leaderboard card, a friend's profile, a rival and the match report.
  */
 type Search = { player?: string };
 
 export const Route = createFileRoute("/career")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): Search => (typeof search["player"] === "string" && search["player"] ? { player: search["player"].slice(0, 64) } : {}),
+  // The router reads `?player=142` as a number.
+  validateSearch: (search: Record<string, unknown>): Search => {
+    const player = typeof search["player"] === "number" ? String(search["player"]) : search["player"];
+    return typeof player === "string" && player ? { player: player.slice(0, 64) } : {};
+  },
   head: () => ({
     meta: [{ title: `${APP_NAME} career` }, { name: "description", content: `A ranked career on ${APP_NAME}.` }, { name: "robots", content: "noindex" }],
   }),

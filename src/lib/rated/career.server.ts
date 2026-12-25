@@ -4,7 +4,7 @@
  * - `myCareer`: the caller's own stored rated matches as a history. Ratings stay hidden in placement, as everywhere.
  *   The people in it are the caller's own opponents, shown as their match showed them (plates.server.ts, `room`);
  *   anyone with a block either way is "Hidden player", with nothing to open, and is left out of Rivals.
- * - `theirCareer`: another player, by public id: only what is already public (their card and its badges, their Joulz
+ * - `theirCareer`: another player, by public id or player number: only what is already public (their card and its badges, their Joulz
  *   Rating and tier, their pool and category ratings), and the caller's own record against them. No history, matches,
  *   opponents, best scores or win rate. A block either way, a player hidden outside their rooms (an under-18, an adult
  *   who opted out, an account waiting for deletion; friends excepted), a guest and an unknown id all answer alike.
@@ -12,7 +12,7 @@
  * Every player leaves by public id; no account id does (publicIds.server.ts).
  */
 import type { NameplatePlayer } from "@/design/identity/nameplate";
-import { readCareer, type StoredCareer, type StoredCareerMatch } from "@/lib/data/career.server";
+import { readCareer, readUserByNumber, type StoredCareer, type StoredCareerMatch } from "@/lib/data/career.server";
 import type { Db } from "@/lib/data/db.server";
 import { readAreFriends } from "@/lib/data/friends.server";
 import { readHiddenOutside } from "@/lib/data/plates.server";
@@ -131,7 +131,8 @@ export async function myCareer(client: Db, userId: string, nowMs: number): Promi
 }
 
 export async function theirCareer(client: Db, viewer: string, playerId: string, nowMs: number): Promise<CareerAnswer> {
-  const target = await accountOf(client, playerId);
+  // A public id, or the public player number a leaderboard row shows.
+  const target = /^\d{1,9}$/.test(playerId) ? must(await readUserByNumber(client, Number(playerId)), "player number") : await accountOf(client, playerId);
   if (!target) return UNAVAILABLE;
   if (target === viewer) return myCareer(client, viewer, nowMs);
   const [blocked, hidden, friends] = await Promise.all([

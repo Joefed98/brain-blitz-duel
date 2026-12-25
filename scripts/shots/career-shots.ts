@@ -1,7 +1,7 @@
 /**
  * Review frames of the career page and the match report (25 Dec 2026), as scripts/screens/career.ts draws them.
  *
- *   bun scripts/shots/career-shots.ts [--out=<dir>] [--sizes=390x844,375x667] [--dpr=2] [--only=<text>]
+ *   bun scripts/shots/career-shots.ts [--out=<dir>] [--sizes=390x844,375x667] [--dpr=2] [--only=<text>] [--dark]
  *
  * Writes <out>/<screen>-<size>.png (the screen as it opens) and, for a page taller than it, <screen>-whole-<size>.png.
  * Prints any text wider than its box and any "…".
@@ -22,7 +22,7 @@ const sizes: ThemeViewport[] = (opt("sizes") ?? "390x844,375x667").split(",").ma
   const m = /^(\d+)x(\d+)$/.exec(s)!;
   return { name: s, w: Number(m[1]), h: Number(m[2]), scale: Number(opt("dpr") ?? 2) };
 });
-const screens = careerScreens().filter((s) => !only || s.name.includes(only));
+const screens = careerScreens().filter((s) => (!only || s.name.includes(only)) && !(process.argv.includes("--dark") && s.name.endsWith(", light")));
 mkdirSync(out, { recursive: true });
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-career-shots", buildId: "career-shots" });
 fixThemeClock();

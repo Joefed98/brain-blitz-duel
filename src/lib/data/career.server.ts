@@ -88,3 +88,9 @@ export async function readCareer(client: Db, q: { userId: string; nowMs: number;
   const { data, error } = await rpc.call(client, "rated_career", { p_user_id: q.userId, p_now: new Date(q.nowMs).toISOString(), p_list: q.matches });
   return { data: error ? null : parseCareer(data), error };
 }
+
+/** The account with this public player number, or null. */
+export async function readUserByNumber(client: Db, playerNumber: number): Promise<{ data: string | null; error: { message: string } | null }> {
+  const { data, error } = await client.from("profiles").select("user_id").eq("player_number", playerNumber).maybeSingle();
+  return { data: (data as { user_id: string } | null)?.user_id ?? null, error };
+}

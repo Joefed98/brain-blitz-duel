@@ -1,6 +1,6 @@
 /**
  * The career page's one server function (25 Dec 2026; docs/rated/career.md): the caller's own career, or another
- * player's public one by public id. Reads only; the phone sends nothing but whose page it wants.
+ * player's public one by public id or player number. Reads only; the phone sends nothing but whose page it wants.
  */
 import { createServerFn } from "@tanstack/react-start";
 

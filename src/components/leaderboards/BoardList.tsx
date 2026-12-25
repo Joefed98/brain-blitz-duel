@@ -348,15 +348,16 @@ export function BoardPodium({
 export function CardSheet({ row, onClose }: { row: BoardRow | null; onClose: () => void }) {
   const router = useRouter({ warn: false });
   if (!row) return null;
-  const id = row.playerId;
-  const action = id ? (
+  // By player number: a board row carries no id (leaderboards-check). A hidden or deleted row has none.
+  const number = row.hidden || row.deleted ? null : row.playerNumber;
+  const action = number ? (
     <Button
       variant="secondary"
       size={52}
       block
       onClick={() => {
         onClose();
-        void router?.navigate({ to: "/career" as never, search: (row.isMe ? {} : { player: id }) as never });
+        void router?.navigate({ to: "/career" as never, search: (row.isMe ? {} : { player: String(number) }) as never });
       }}
       data-card-career
     >

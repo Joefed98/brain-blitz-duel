@@ -42,7 +42,7 @@ const { act } = React;
 const { createRoot } = await import("react-dom/client");
 const { CareerScreen } = await import("../src/components/career/CareerScreen");
 const { MatchReport } = await import("../src/components/career/MatchReport");
-const { careers, reportFixture } = await import("./career-fixture");
+const { careers, plate, reportFixture } = await import("./career-fixture");
 const rules = await import("../src/lib/rated/career");
 type Mine = import("../src/lib/rated/career").MyCareer;
 
@@ -160,6 +160,14 @@ await report("placement");
 check($("[data-report-placement]")?.dataset["reportPlacement"] === "3/5" && !$("[data-report-rating]") && !$("[data-report-pools]") && host.textContent!.includes("Two more and your rating shows."), "placement: 3 of 5, no rating shown");
 await report("recorded");
 check(!!$("[data-report-frozen]") && !$("[data-report-rating]") && !$("[data-report-rematch]") && $$("[data-report-player]")[1]!.tagName === "DIV", "not rated: the reason, no rating; a deleted player opens nothing");
+
+/* a leaderboard name's card */
+const { CardSheet } = await import("../src/components/leaderboards/BoardList");
+const boardRow = { rank: 2, value: 1500, isMe: false, isFriend: false, hidden: false, deleted: false, name: "Thunderstruck_22", colour: 4, playerNumber: 142, tier: "surge", card: plate("jo").card };
+await fresh(<CardSheet row={{ ...boardRow, hidden: true, name: null, playerNumber: null, card: undefined } as never} onClose={() => {}} />);
+check(!document.querySelector("[data-card-sheet]") && !document.querySelector("[data-card-career]"), "a hidden player's row opens no card, so no Career");
+await fresh(<CardSheet row={boardRow as never} onClose={() => {}} />);
+check(!!document.querySelector("[data-card-career]"), "a leaderboard name's card has Career");
 
 /* 7. words and arithmetic */
 const { careerLine, lastRunLine, whenLine, winRate, placementLines, bestMoment } = rules;

@@ -8,7 +8,7 @@ Direction A of the competitive mockups (draft PR 959), passed by Joe. Sheets bes
 - `src/lib/data/career.server.ts`: the typed read. `src/lib/rated/career.server.ts`: who may see what. `career.functions.ts`: the server function. `careerApi.ts`: the hook.
 - `src/lib/rated/career.ts`: types, words and the line's arithmetic (pure).
 - `src/components/career/`: `CareerScreen`, `MatchReport`, `CareerParts` and `CareerRatingBox` (the top-left box on its own; it is given the rating, tier and season, so a chosen treatment replaces that one file).
-- `src/routes/career.tsx` (`/career`, `/career?player=<public id>`), `src/routes/match-report.tsx` (`/match-report?match=<id>`), and `?report` on `/rated`.
+- `src/routes/career.tsx` (`/career`, `/career?player=<public id or player number>`), `src/routes/match-report.tsx` (`/match-report?match=<id>`), and `?report` on `/rated`.
 - `src/polish-layout/career.css`. Screens: `scripts/screens/career.ts`, fixture `scripts/career-fixture.tsx`, shots `scripts/shots/career-shots.ts`.
 - Checks: `career-check` (PostgreSQL: the answer), `career-ui-check` (happy-dom: the page).
 
@@ -39,7 +39,7 @@ With no season running, "this season" is every match.
 
 ## Another player
 
-Name, look, tier, Joulz Rating, Puzzles, Arcade and category ratings (all on the leaderboards already), the badges on their card, and your own record against them. Never their history, win rate, matches, best scores or rivals. A block either way, a player hidden outside their rooms (unless a friend), a guest and an unknown id all get the same "Not available". Only public ids are taken and sent.
+Name, look, tier, Joulz Rating, Puzzles, Arcade and category ratings (all on the leaderboards already), the badges on their card, and your own record against them. Never their history, win rate, matches, best scores or rivals. A block either way, a player hidden outside their rooms (unless a friend), a guest and an unknown id all get the same "Not available". Only public ids and player numbers are taken and sent; a leaderboard row still carries no id (`leaderboards-check`), so its card opens the career by the number the row shows.
 
 ## Reached from
 
