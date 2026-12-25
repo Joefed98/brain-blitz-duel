@@ -178,6 +178,24 @@ export function strokeLight(c: Ctx, rgb: Rgb, core: string, width: number, a = 1
   c.globalAlpha = was;
 }
 
+/**
+ * The current path as smooth light, for a picture that is painted once and kept (many thin steps, so no ring shows round
+ * the line). `reach` is how far the light runs out from the core.
+ */
+export function softLight(c: Ctx, rgb: Rgb, core: string, width: number, reach: number, a = 1, steps = 7): void {
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  for (let i = steps; i > 0; i--) {
+    const k = i / steps;
+    c.strokeStyle = rgba(rgb, (a * (1.35 - k)) / steps);
+    c.lineWidth = width + reach * 2 * k * k;
+    c.stroke();
+  }
+  c.strokeStyle = core;
+  c.lineWidth = width;
+  c.stroke();
+}
+
 /* ============================== Lightning ============================== */
 
 export type Point = readonly [number, number];

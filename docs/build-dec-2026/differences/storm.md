@@ -16,4 +16,6 @@ Sheets: `docs/design/build-sheets-dec-2026/storm/`. Most visible first.
 
 **Struck on 24 December, seen on the sheets:** lanes, columns and the red edge of a hit stop 16 px above the foot (they now run to it); the win finish (star, search beams, burst, wave, column, settled spark) redrawn to the signed frames; the box 7 px high; "Survived" for "Survival"; the three stored parts in their dials and "90 seconds without a hit.".
 
+**Struck on 25 December (the polish pass), seen on the sheets and beside the signed clips:** the live lane flat red with a thin bolt (now glowing at both edges, one wide-wandering white bolt and fine forks); the wall's bars without their round lit ends; dull trails (the spark's gold ribbon with its threads and grains, comet tails on projectiles and rivals); the spark's halo, arcs and blue spurs; the gold cell's glow; rain in three depths; the blue arc over the play area at a loss, which the note rules out; the win's star falling before the burst, its long splinters, jagged wave and warm column; the losses' white crackle, shards and red trace, all to the signed times; the box's score too bright at its edges and its gold button without a rim. Before, after and signed side by side: `before-after.jpg` in the sheets' folder.
+
 Lengths: win 3,600 ms, losses 3,200 ms. Reduced motion shows the settled last frame.
