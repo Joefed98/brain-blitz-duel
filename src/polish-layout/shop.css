@@ -442,6 +442,12 @@
   line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-medium);
 }
+.shop-bundle-row-shows {
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-medium);
+}
 .shop-bundle-row .shop-owned {
   min-height: 44px;
 }

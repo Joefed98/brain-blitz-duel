@@ -10,6 +10,7 @@ import type { Page } from "playwright";
 
 import { dailyFixture } from "../daily-fixture";
 import { startSafeAreaServer } from "../safe-area-server";
+import { passFixture } from "../pass-fixture";
 import { YOU_BADGES, YOU_PROGRESS } from "../screens/you-fixture";
 import { shopS10Fixture } from "../screens/shop-s10-fixture";
 import { ACCOUNT_FIXTURE, CHROMIUM_PATHS, fixThemeClock, openThemeScreen, room, TOURNAMENTS_OPEN, type ThemeScreen, type ThemeViewport } from "../theme-screens";
@@ -104,6 +105,14 @@ export const SHOTS: Shot[] = [
   },
   ...["vs-live", "vs-recorded", "header", "match-header", "result-won", "result-promoted", "result-demoted", "reveal"].map(rated),
   { id: "shop", name: "shop", mode: "shop" as never, plain: true, globals: { __harnessShop: shopS10Fixture({ slots: slotsOf(me) }), __DUELZ_SHOP_TAB__: true }, waitMs: 1500 },
+  // Where an item shows, said before it is bought (25 Dec 2026): a card back's try-on sheet, the pass's world themes.
+  { id: "shop-card-back", name: "shop card back", mode: "shop" as never, plain: true, globals: { __harnessShop: shopS10Fixture({ slots: slotsOf(me) }), __DUELZ_SHOP_TAB__: true }, waitMs: 1500,
+    go: async (page: Page) => {
+      await page.locator("[data-shop-shelf='backs'] [data-shop-shelf-item='card-back.royal-damask']").click();
+      await page.locator("[data-shop-shows-in]").first().waitFor({ timeout: 10_000 });
+      await page.waitForTimeout(700);
+    } },
+  { id: "pass-world-themes", name: "pass world themes", mode: "pass", plain: true, globals: { __harnessPass: passFixture({ withdrawn: new Set() }) }, waitMs: 800, go: to("[data-pass-level='50']") },
   tv("lobby", "waiting", "starting", 0),
   tv("results", "in_progress", "result", 3),
   tv("standings", "in_progress", "standings", 3),

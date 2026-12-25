@@ -8,7 +8,7 @@ import { lookFromLoadout } from "@/lib/identity/cardLook";
 import { useMyIdentity } from "@/lib/identity/identityApi";
 import { formatCoins } from "@/lib/shop/packs";
 import { onCard, wearing } from "@/lib/shop/shelves";
-import type { ShopCard } from "@/lib/shop/types";
+import { showsInLine, type ShopCard } from "@/lib/shop/types";
 
 import { RARITY_NAMES, ShopArt } from "./ShopArt";
 
@@ -62,6 +62,7 @@ export function TryOnSheet({
   onClose: () => void;
 }) {
   const showsOnCard = onCard(item.kind ?? "");
+  const showsIn = showsInLine(item.kind);
   const short = !item.owned && balance < item.price;
   return (
     <Sheet
@@ -98,6 +99,11 @@ export function TryOnSheet({
         {item.label.toLocaleLowerCase("en-GB")}
         {alsoIn ? `, also in the ${alsoIn} set` : ""}
       </p>
+      {showsIn ? (
+        <p className="shop-tryon-what" data-shop-shows-in="">
+          {showsIn}
+        </p>
+      ) : null}
       {showsOnCard ? (
         <>
           <p className="shop-note shop-tryon-mode" data-shop-tryon-mode="card">
