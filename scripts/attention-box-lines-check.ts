@@ -54,7 +54,9 @@ for (const [type, line, keys] of [["spotdiff", spotLine, ["found", "differences"
   const puzzle = deal(type);
   const quiet = { log: console.log, warn: console.warn, error: console.error };
   Object.assign(console, { log: () => {}, warn: () => {}, error: () => {} });
-  const g = gradeAnswer(puzzle, "", 0);
+  // Changed with Joe's approval, 25 Dec 2026: a round nobody played is a plain 0 with no counts (noRun.ts); without that stamp the grader still
+  // stores every fact.
+  const g = gradeAnswer({ ...puzzle, noRunZero: undefined } as PuzzleData, "", 0);
   Object.assign(console, quiet);
   for (const key of keys) same(`${type}: the grade stores ${key}`, typeof extraOf(g)[key], "number");
   const text = shown(line, puzzle, g.isCorrect, extraOf(g), 0, puzzle.type === "pairmatch" ? achievedText(count(0, pairsOf(puzzle), "pairs")) : "");
