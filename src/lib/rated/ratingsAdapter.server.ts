@@ -16,6 +16,7 @@ import { arcadeGroupOf, isRegisteredType } from "@/lib/duel/arcadeGroups";
 import { puzzleDef } from "@/lib/duel/catalogue";
 import type { Db } from "@/lib/data/db.server";
 import type { PlaceFact } from "@/lib/duel/placeRule";
+import type { LiveVerdict } from "@/lib/duel/roundRank";
 import type { PuzzleType } from "@/lib/duel/types";
 
 import { FORMAT_GAMES, singlePickOf, type RatedChoice, type RatedFormat, type RatedGameMode, type RecordedSource, type Side } from "./matchmaking";
@@ -39,6 +40,8 @@ export interface SettledPlayer {
   timesMs: number[];
   /** The server's stored grade `extra` in each game (null for no stored result): W3a's gradeExtras. */
   extras: (Record<string, unknown> | null)[];
+  /** 4 and 8 players, when a game was live: how each game's own match ended for them (the phone's places need it). */
+  matches?: (LiveVerdict | null)[];
   /** 4 and 8 players on games dealt with the placing rule: each game's placing fact (duel/placeRule.ts), for the phones. */
   places?: (PlaceFact | null)[];
   gamesWon: number;

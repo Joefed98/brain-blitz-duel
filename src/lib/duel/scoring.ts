@@ -1,7 +1,7 @@
 import { WORDSMITH_REV_STAR } from "./wordStar";
 import { outcomeOf, placesOf, type Outcome, type RankRow } from "./ranking";
 import { placeFactOf, type PlaceFact } from "./placeRule";
-import { roundAhead, survivalRank } from "./roundRank";
+import { liveSide, liveVerdict, roundAhead, survivalRank, type LiveVerdict } from "./roundRank";
 import { roundPlacings, type RoundPlacing, type ScoringMode } from "./scoringMode";
 import { speedBonusCurve } from "./speedPar";
 import { bandCurve, bandOpen } from "../arcade/scoreBands";
@@ -378,12 +378,14 @@ export function roundBreakdown(results: RoundResultRow[], mySlot: number, oppone
     const round = i + 1;
     const [mine, theirs] = [resultFor(results, mySlot, round), resultFor(results, opponentSlot, round)];
     const [a, b] = [mine, theirs].map((row) => ({ score: row?.score ?? 0, place: placeFactOf(row?.extra) }));
+    const live = liveSide(mine?.extra, theirs?.extra);
     return {
       round,
       mine: a!.score,
       theirs: b!.score,
       // Rooms dealt with the placing rule (placeRule.ts): who took the round, which a level score alone can't say.
-      ...(a!.place || b!.place ? { lead: Math.sign(roundAhead([a!, b!])(a!, b!)) } : {}),
+      // A live round goes to its match's winner, for the same reason.
+      ...(live ? { lead: { a: 1, b: -1, draw: 0 }[live] } : a!.place || b!.place ? { lead: Math.sign(roundAhead([a!, b!])(a!, b!)) } : {}),
     };
   });
 }
@@ -424,7 +426,7 @@ export interface Standing {
 
 /** A room's places (ranking.ts: points on Placings rooms, then the total, then less time; level rows share a place). */
 function rank(
-  rows: { slot: number; total: number; answerMs: number; points?: number; stage?: number; stageScore?: number }[],
+  rows: { slot: number; total: number; answerMs: number; points?: number; stage?: number; stageScore?: number; stageMatch?: LiveVerdict | null }[],
 ): { slot: number; position: number }[] {
   // Placings rows rank by points first; Total score rows carry no points, so this is the old order exactly.
   return placesOf(rows.map((row) => ({ ...row, timeMs: row.answerMs }))).map(({ row, place }) => ({
@@ -502,7 +504,7 @@ export function standings(
     if (!knockout) return {};
     const out = knockout.get(slot);
     return out !== undefined && out <= through
-      ? { stage: out, stageScore: resultFor(results, slot, out)?.score ?? 0 }
+      ? { stage: out, stageScore: resultFor(results, slot, out)?.score ?? 0, stageMatch: liveVerdict(resultFor(results, slot, out)?.extra) }
       : { stage: through + 1, stageScore: 0 };
   };
   const placings = mode === "placings";

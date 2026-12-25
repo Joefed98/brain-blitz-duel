@@ -398,6 +398,8 @@ export interface GameScores {
   b: number;
   aTimeMs: number;
   bTimeMs: number;
+  /** A live match's own winner (roundRank.ts liveSide): it decides the game. Absent: the scores do. */
+  decided?: Side | undefined;
   /** Each side's placing fact, only on games dealt with the placing rule (duel/placeRule.ts). */
   aPlace?: PlaceFact;
   bPlace?: PlaceFact;
@@ -416,6 +418,7 @@ export type Side = "a" | "b" | "draw";
  * agree). A game dealt with the placing rule goes by it (duel/placeRule.ts: a race's order, the earlier 200).
  */
 export function gameWinner(g: GameScores): Side {
+  if (g.decided) return g.decided;
   if (g.aPlace || g.bPlace) {
     const lead = placeAhead({ score: g.a, place: g.aPlace }, { score: g.b, place: g.bPlace });
     return lead > 0 ? "a" : lead < 0 ? "b" : "draw";
