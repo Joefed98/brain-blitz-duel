@@ -612,6 +612,11 @@
   [data-puzzle-play]:has([data-look="shikaku"][data-look-end="loss"]) > .screen-background::before {
     animation: none;
   }
+  [data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-tile-face[data-side="old"],
+  [data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-tile-side > i,
+  [data-look="shikaku"]:not([data-look-still]) .shk-tile-face[data-side="old"]::after,
+  [data-look="shikaku"]:not([data-look-still]) .shk-tile[data-axis="x"] > .shk-tile-face[data-side="old"],
+  [data-look="shikaku"]:not([data-look-still]) .shk-tile[data-axis="x"] > .shk-tile-side > i,
   [data-look="shikaku"]:not([data-look-still]) .shk-tile > .shk-star {
     animation: none;
   }
