@@ -70,7 +70,7 @@ This does not change. The server deals up to 10 rounds a game in advance. Each h
 4. **Challenge coins for offline puzzles.** The time left on an offline puzzle is the phone's word, and time-based challenges pay coins on it today. *I'd leave it*: each challenge pays once.
 5. **More rounds, and other levels.** Only Normal is saved, 3 to 10 deals a game. Saving Easy, Hard and Expert too would be about four times the deals (0.9 MB to 3.6 MB), and storage is 0.4 MB under its limit.
 6. **The answer screen for the 12 hidden puzzles that do score** could open from the "Played offline" list once the server has marked them. That is a new screen action.
-7. **Turning it on.** One line, `OFFLINE_SCORES` in `src/config/offlineScoresConfig.ts`.
+7. **Turning it on.** One line, `OFFLINE_SCORES` in `src/config/offlineScoresConfig.ts`. Room must be made first: with it on, storage measured 64.0 MB and failed the 64 MB check ("For Joe to decide", 2).
 8. **The 23 puzzles that still say "Score pending".** Their marking compares the board with the solution, which the phone does not have. Most have exactly one solution, so the phone could work it out from the board after the round has ended, then mark with the same code. That puts a solution on the phone, though only one the player could have worked out. *I'd allow it for the one-solution puzzles*, after the round only, but it goes against the rule as written, so it is not built.
 
 Measured on `claude/gameplay-batch-dec22` at 70772f0c6, as a production build, in Chromium on a server at 390×844. "Slow" is 1.6 Mbit/s with a 150 ms delay. The older version in the update tests is `main` at 73e2e2bc2. This part was written before anything was fixed; the fixes and the after figures are in "What was fixed" at the end.
@@ -85,7 +85,7 @@ Everything under "Safe to build now" is built. Items 1 and 2 are **switched off*
 | 12 puzzles with a hidden solution the marking never needs | "Score pending" | Finish, full performance box, score, best, star. The answer screen waits for the server |
 | 23 puzzles whose marking needs the solution | "Score pending" | The same: decision 8 |
 | A failing round, two tabs, a full phone | Fixed | Fixed |
-| Extra on the phone | 0.01 MB | 0.43 MB (about 64.0 MB, right at the 64 MB limit: see "For Joe to decide", 2) |
+| Extra on the phone | 0.01 MB | 0.43 MB (64.0 MB measured, which fails the 64 MB limit: see "For Joe to decide", 2) |
 
 Working out the score takes under 0.1 s on this server for every game but Outpost (0.28 s). A phone will be a few times slower.
 
@@ -392,43 +392,49 @@ A player on today's live version gets the update fixes from the release after th
 ## For Joe to decide
 
 1. **3D games offline.** A 3D game that has never been opened with a signal now plays offline in its flat view. (It did before too, because of finding 1.) Once opened with a signal it is in 3D offline as well. Fetching all the models ahead would add 8.7 MB and break the 64 MB limit.
-2. **Room to grow is 0.4 MB, and turning the phone's scores on uses all of it.** The 25 Dec batch already went over once, and the next one will too. About 9 MB of what is fetched ahead is music for single games. Keeping it only once played, as most games' music already is, would free that, at the cost of silence offline in those games until they have been played once with a signal.
+2. **Room to grow is 0.4 MB, and turning the phone's scores on goes over it.** The 25 Dec batch already went over once, and the next one will too. About 9 MB of what is fetched ahead is music for single games. Keeping it only once played, as most games' music already is, would free that, at the cost of silence offline in those games until they have been played once with a signal.
 3. **Four games' new flat view, offline.** The 25 Dec batch gave Apex, Top Bins, Slipstream and Downhill flat views cut from their signed 3D figures. Those pictures (1.5 MB) sit with the 3D models, so they too are kept only once the game has been opened with a signal. Until then the game plays offline in its earlier, simpler flat drawing: complete and playable, but not the new look. Fetching them ahead is a small change and would take the download to about 65.1 MB, so it needs the music in 2 to wait first.
 4. **The menu and intro music** are 2.7 MB of the 8.8 MB a new player downloads.
 
 ## Checks, by name
 
-All run on the server, on this branch with the batch branch merged in: at b04046f21 for the full list, then again after the 25 Dec batch (2db42f011) for the checks marked †.
+All run on the server, on this branch with the batch branch merged in: at b04046f21 for the full list, then again after the 25 Dec batch for the checks marked †. One file-name pattern was reworded after that (`design-lint-check` had taken it for a style); the rebuilt app's 5,226 files differ only in the build's own version stamp.
 
-**Pass, new here, ten times each:** `offline-phone-grade-check`†, `offline-art-check`†, `offline-start-check`†.
+**Pass, new here, ten times each:** `offline-practice-check`† (a build with the switch on; all 73 games ten times, 80 of 80 parts), `offline-phone-grade-check`†, `offline-art-check`†, `offline-start-check`†.
 
-**Pass:** `app-update-check`†, `offline-delta-check`†, `practice-bests-check`, `practice-progress-check`, `practice-goals-check`, `practice-challenge-fit-check`, `practice-seal-check`, `practice-receipt-check`, `practice-switch-check`, `practice-flow-check`, `progress-cache-check`, `beat-hold-check`†, `round-end-check`, `transitions-check`, `battery-check`, `room-go-check`, `moments-countdown-check`, `haptics-check`, `signature-beat-check`, `play-tab-shift-check`, `profile-pages-check`, `rated-screens-check`, `solver-progress-check`, `classic-clock-check`, `instant-replay-check`, `score-bug-check`, `shared-box-check`, `reveal-palette-check`, `cosmetics-screens-check`, `cosmetic-redraws-check`, `moments-group3-check`, `home-music-check`, `sound-controls-check`, `sound-manifest-check`, `sound-moments-check`, `voice-lines-check`, `finished-pings-check`, `wordthief-check`, `brain-profile-check`, `brand-assets-check`, `brand-icons-check`, `brand-copy-check`, `push-notifications-check`, `push-testers-check`, `three-sports-check`, `three-tilt-check`, `three-switch-check` (on the production build), `sports-looks-3d-check`, `pattern-redesign-gravity-check`, `no-side-effect-imports-check`†, `ci-shards-check`†, `design-lint-check`†, `build-marker-check`, `vite-guard-check`, `server-task-check`, `server-ascii-check`, `security-fixes-check`, `security-trials-check`, `net-request-check`, `game-catalogue-check`, `game-guide-check`, `tsc`†, and the batch's new `countdown-frames-check`† (its ways in, and Iron Wall, Orbit, Vertigo and Roofbound).
+**Pass:** `app-update-check`†, `offline-delta-check`†, `practice-bests-check`†, `practice-progress-check`†, `practice-goals-check`†, `practice-challenge-fit-check`†, `practice-seal-check`†, `practice-receipt-check`†, `practice-switch-check`†, `progress-cache-check`†, `beat-hold-check`†, `round-end-check`†, `transitions-check`, `battery-check`, `room-go-check`, `moments-countdown-check`, `haptics-check`†, `signature-beat-check`, `play-tab-shift-check`, `profile-pages-check`, `rated-screens-check`, `solver-progress-check`, `classic-clock-check`, `instant-replay-check`, `score-bug-check`, `shared-box-check`, `reveal-palette-check`, `cosmetics-screens-check`, `cosmetic-redraws-check`†, `moments-group3-check`, `home-music-check`, `sound-controls-check`, `sound-manifest-check`†, `sound-moments-check`†, `voice-lines-check`, `finished-pings-check`, `wordthief-check`, `brain-profile-check`, `brand-assets-check`†, `brand-icons-check`†, `brand-copy-check`, `push-notifications-check`, `push-testers-check`, `three-sports-check`†, `three-tilt-check`, `three-switch-check`† (on the production build), `sports-looks-3d-check`, `pattern-redesign-gravity-check`, `no-side-effect-imports-check`†, `ci-shards-check`†, `design-lint-check`†, `build-marker-check`, `vite-guard-check`, `server-task-check`†, `server-ascii-check`, `security-fixes-check`, `net-request-check`†, `game-catalogue-check`†, `game-guide-check`, `tsc`†, and the batch's new `countdown-frames-check`† (its ways in, and Iron Wall, Orbit, Vertigo and Roofbound), `three-racing-check`†, `three-downhill-check`†, `three-slipstream-check`†, `practice-resend-check`†.
 
-**Fail because of this branch, one line each, both listed below:** `offline-media-refresh-check`, `room-practice-grade-check`.
+**Fail because of this branch, one line each, both listed below:** `offline-media-refresh-check`†, `room-practice-grade-check`†.
 
 **Fail, and fail the same way on the batch branch without this work:**
 
 | Check | What fails |
 |---|---|
-| `offline-check` | It never presses Continue. With the lines below in a scratch copy, all 75 pass |
-| `journeys-fixes-check` | One line about the offline page |
-| `practice-challenges-check` | Two: `sudoku.speed` and `target.countdown` |
+| `offline-check`† | It never presses Continue. With the lines below in a scratch copy, all 75 pass |
+| `journeys-fixes-check`† | One line about the offline page |
+| `practice-flow-check`† | All 11 lines are one cause: it waits for Labyrinth's tile on the Games front, which since the batch's redesign shows categories and moods instead. It passed before the 25 Dec batch |
+| `security-trials-check`† | One: "the stage sends the timing once a run, from its first tick". Also new with the batch |
+| `security-hardening-check`† | One: six files read a window stand-in directly |
+| `skyline-overhaul-check`† | One: the order of a room's reveal |
+| `practice-challenges-check`† | Two: `sudoku.speed` and `target.countdown` |
 | `hills-ui-check` | One: "nothing hill-related on the reveal but Play again" |
-| `moments-decisions-check` | One: N176, in `AsyncRun.tsx` |
-| `room-practice-parity-check` | One: it looks for `<GameLayout` |
-| `cards-offline-stamps-check` | One: expects stamp 7, finds 8 |
+| `moments-decisions-check`† | One: N176, in `AsyncRun.tsx` |
+| `room-practice-parity-check`† | One: it looks for `<GameLayout` |
+| `cards-offline-stamps-check`† | One: expects stamp 7, finds 8 |
 | `identity-screens-check` | Two: the star total and the 10 gems |
 | `stage-state-reload-check` | 40 |
 | `first-paint-check` | Two: Flash "did not run" |
 
+**Rare failures seen on the way in `offline-practice-check`**, in over 300 part runs before the final ten passes:
+
+- *A round stored twice*, once: settled, see decision 2. The check now forces it.
+- *The page opened itself again under the check*, once. The browser stopped the offline worker while the app was opening. Stopping it on purpose did the same in 14 of 50 opens (8 by the start guard, 6 by the router's own single retry), and all 14 came up normally. The check now lets the app open fully before it cuts the signal.
+- *"Couldn't get a … game"*, twice (Iron Wall, Downhill). Fixed: Practice asks for the files again by itself. The check now cuts a game's files off on purpose.
+- *"Making a puzzle… This is taking longer than usual"* for three games in a row on one phone with no signal, once. Back and Try again are offered. The cause is not known: stopping the offline worker 48 times in 54 game opens did not bring it back, nor did any run since.
+- *Apex and Top Bins, an uncaught error*, every run on the new batch until fixed (above).
+
 **Pass some runs and not others:**
 
-- `offline-practice-check` (new, on a build with the switch on). Over 300 part runs, five rare failures, four of them explained:
-  - *A round stored twice*, once: settled, see decision 2. The check now forces it.
-  - *The page opened itself again under the check*, once. The browser stopped the offline worker while the app was opening. Stopping it on purpose did the same in 14 of 50 opens (8 by the start guard, 6 by the router's own single retry), and all 14 came up normally. The check now lets the app open fully before it cuts the signal.
-  - *"Couldn't get a … game"*, twice (Iron Wall, Downhill). Fixed: Practice asks for the files again by itself. The check now cuts a game's files off on purpose.
-  - *"Making a puzzle… This is taking longer than usual"* for three games in a row on one phone with no signal, once. Back and Try again are offered. The cause is not known: stopping the offline worker 48 times in 54 game opens did not bring it back, nor did any run since.
-  - Ten passes on the final code: running.
 - `countdown-preview-check`. Swerve or Vertigo sometimes has no board behind the 3-2-1: 3 of 8 full runs here and one cut short, none of 11 on the batch branch. The picture gives up after 6 s, and this server, which draws 3D without a graphics chip, needs 4 to 6 s for those two. Run alone, ten times each, the two branches take the same time (Swerve 4.6 and 4.7 s, Vertigo 4.4 and 4.4 s), so this work does not look like the cause, but the difference in full runs is not explained. One other line, the same screen after GO, failed once on each branch. Worth a look in the full suite on a machine with a graphics chip.
 - `server-functions-check`. The one-game challenge lines failed in 3 of 8 runs on each branch, and nothing it reads was changed.
 
@@ -456,7 +462,7 @@ All run on the server, on this branch with the batch branch merged in: at b04046
      await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 120_000 });
      await page.locator("[data-practice-reveal-actions]").waitFor({ timeout: 30_000 });
      ```
-   - Line 767, before:
+   - Line 768, before:
      ```
      await page.getByRole("button", { name: "Back", exact: true }).first().waitFor({ timeout: 90_000 });
      ```

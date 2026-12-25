@@ -99,7 +99,7 @@ export function keepPublicFile(path: string): boolean {
   // The iPhone launch screens (APP_SPLASHES): iOS reads them when the app is added to the home screen.
   if (path.startsWith("/splash/")) return false;
   // The home-screen icons only the phone's own system draws, when the app is added (25 Dec 2026); no screen of ours does.
-  if (/^\/app-icon-[a-z0-9]+-(?:180|maskable-512)\.png$/.test(path)) return false;
+  if (/^\/app-icon-\w+-(?:180|maskable-512)\.png$/.test(path)) return false;
   // The game pages' posters (stage 10 PR 10.9, 5 Dec 2026; 1.8 MB): never in the download. With no signal a game's
   // page shows its tile's picture (kept with the tiles) in the poster's place (PosterArt).
   if (path.startsWith("/posters/")) return false;
