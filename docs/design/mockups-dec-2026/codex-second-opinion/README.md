@@ -65,3 +65,11 @@ The silver button becoming the whole pale frame is the strongest transition here
 The big devices do more than the copy. Recognising the same picture in the lobby is a premium detail for guests. Mixed is the trap. “A bit of both” could mean a mix of categories or that any player can opt out of TV rounds.
 
 **Pick — Claude. Preserve the large artwork and seat ring. Replace “A bit of both” with “Switch screens between rounds” and keep “All categories” separate.**
+
+## [11   The TV game show](11.png)
+
+The combined show earns premium status. Stable colours let me find my stack after looking down. The dark final is a proper change of tension. The live frame stretches small gaps, and “Ooh, that’s narrow” leaves the sofa to subtract 765 from 792. Sixteen names are harder still.
+
+**Pick — 01. Keep the theatre and give the Captain a fact to call. Use a common scale and distinguish the round gain from the total. At 16, prefer the horizontal names in 02.**
+
+This compares the planned live-picture stage. The first build described in the notes can show stacks and captions before pictures are available.
