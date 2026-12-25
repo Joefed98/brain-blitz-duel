@@ -391,7 +391,8 @@ A player on today's live version gets the update fixes from the release after th
 
 ## Joe's answers, 25 Dec 2026
 
-1. **Music.** What is fetched ahead today stays fetched ahead. The room comes from re-saving the tracks that are at 192 kbps at 128, at the same loudness. There are four: Home and Practice, the round intro, the results music and Tempo. It frees 1.8 MB. Nothing is committed until Joe has listened.
+1. **Music.** What is fetched ahead today stays fetched ahead. The room comes from re-saving the tracks that are at 192 kbps at 128, at the same loudness. There are four: Home and Practice, the round intro, the results music and Tempo. It frees 1.8 MB. **Joe listened on 25 Dec: 128 kbps is fine.** The files go in with the follow-up PR.
+   How they were made, so they can be made again: `fix.load`, then `fix.write(..., 128, loop=...)` from `scripts/sound-audit-nov-2026/fix.py`, with the level nudged until it is within 0.05 LUFS of the old file. `loop=True` for `music_menu`, `intro_loop` and `music_reveal`; `loop=False` for `music_beat`, whose start must stay on the beat. Sizes: 929,958 bytes for the first three and 962,559 for `music_beat`.
 2. **The phone's scores go on** once storage is under 64 MB with them on. Measured on this build with the new music: **62.3 MB**; with the 62 small effects as well, **63.0 MB**; with the four games' flat pictures as well, **64.5 MB**, which is over.
 3. **Check lines:** all four yes, and made. The marking line came with a condition, now asserted in `room-practice-grade-check` and played out in `offline-practice-check`: the server marks every offline round again from its moves, its score is the one stored and shown, and a best or star that was wrong is put right.
 4. **Flat pictures of Apex, Top Bins, Slipstream and Downhill:** fetched ahead once there is room. 0.5 MB short today.
@@ -400,7 +401,7 @@ A player on today's live version gets the update fixes from the release after th
 
 "Needs your decision": 3, 5 and 6 wait until after the deploy; 4 stays as it is.
 
-**Order of work (Joe, later the same day).** This branch (#966) goes in with the phone's scores still off. The new music, the 62 small effects, the four flat pictures and turning the scores on follow as one small draft PR after the deploy, once Joe has listened to the four tracks and tried the scores on his phone.
+**Order of work (Joe, later the same day).** This branch (#966) goes in with the phone's scores still off. The new music, the 62 small effects, the four flat pictures and turning the scores on follow as one small draft PR after the deploy, once Joe has tried the scores on his phone.
 
 ## For Joe to decide
 
