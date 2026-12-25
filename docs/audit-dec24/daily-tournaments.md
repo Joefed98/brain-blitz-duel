@@ -242,7 +242,7 @@ Score Attack and Arena screens (101 draws).
 
 F9 reaches every arcade game's grade, so the arcade, rated, room and Practice checks that read the grader were run too
 (named in PR #939). These fail, with the same lines on the untouched batch: round-engine-parity-check, deal-identity-check
-(part 4, "16 whole rooms"), wavefront-expand-check, wavefront-phone-check, wavefront-wide-check, reveal-views-check,
+(part 4, "16 whole rooms"), wavefront-expand-check, wavefront-phone-check, wavefront-wide-check,
 room-practice-parity-check, scoring-rev3-check, overcharge-o3-check, overcharge-o4-check, presentation-geometry-check,
 expansion-e2-check, hover-ladder-check, ink-v11-check, burst-small-check, cards-board-overhaul-check, cards-check and
 cross-rev11-check.
