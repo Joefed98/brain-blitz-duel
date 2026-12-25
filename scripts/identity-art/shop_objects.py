@@ -38,7 +38,7 @@ def master(key):
 
 PUBLISHED = ROOT / "public/cosmetics/redrawn"
 SAMPLES = 24
-MORE = {"cel5.spotlight": 32, "card-back.twin-currents": 32}  # what their masters were made with
+MORE = {"cel5.spotlight": 80, "card-back.twin-currents": 32}  # what their masters were made with
 
 # The shine pass (25 Dec 2026) redid every piece: version 7 of each.
 PUBLISHED_AS = (("cel5.", "cel7."), ("emote6.", "emote7."), ("acc5.", "acc7."), ("tile5.", "tile7."), ("card-back.twin", "card-back7.twin"))

@@ -32,7 +32,7 @@ export const SHOP_PREVIEWS: Readonly<Record<string, string>> = {
   "celebration.gold-rush": "dbc05fee83",
   "celebration.power-surge": "ceedaf868a",
   "celebration.shockwave": "6141d801e2",
-  "celebration.spotlight": "9f71ba0d9b",
+  "celebration.spotlight": "5ffd27bbde",
   "frame.diamond": "7f522d663f",
   "frame.gold": "6a1913efbd",
   "frame.obsidian": "205f173e5e",

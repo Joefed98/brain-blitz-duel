@@ -93,7 +93,7 @@ Contrast is the worst case over the light's loop; the rule is 4.5:1. On frames a
 | Neon Glow | Trails with white cores and saturated pink and cyan round them, on a darker disc (all 32 avatars) | 1470.3 → 1482.1 KB (+1%) | 13.8 → 14.1 KB (+2%) |
 | Neon Bolt | A hotter core and a wider two-colour glow | 6.1 → 6.3 KB (+3%) | 11.7 → 11.6 KB (−1%) |
 | Captain's Calls | Richer enamel, a gloss across each plate | 22.1 → 19.5 KB (−12%) | 20.4 → 20.2 KB (−1%) |
-| Spotlight | Harder beams on a darker stage, brighter gold | 80.7 → 84.3 KB (+4%) | 30.6 → 32.8 KB (+8%) |
+| Spotlight | Harder beams on a darker stage, brighter gold | 80.7 → 85.0 KB (+5%) | 30.6 → 32.8 KB (+8%) |
 | Fireworks | White-hot centres, richer reds, golds and cyans, their light in the water | 81.8 → 85.9 KB (+5%) | 48.7 → 49.9 KB (+3%) |
 | Shockwave | A white-cored ring on black, violet light on the floor | 65.5 → 63.5 KB (−3%) | 35.2 → 33.5 KB (−5%) |
 | Circuit Overload | White-cored lightning, stronger cyan against magenta | 61.9 → 67.3 KB (+9%) | 28.4 → 29.3 KB (+3%) |
