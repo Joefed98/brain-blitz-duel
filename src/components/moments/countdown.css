@@ -217,13 +217,15 @@
   opacity: 0;
 }
 .countdown-preview > [data-preview-still] {
+  /* Both: a game's own canvas may say "visible" for itself, which a hidden parent does not undo. */
   visibility: hidden;
-  opacity: 0.1;
+  opacity: 0;
   -webkit-mask-image: linear-gradient(to bottom, transparent calc(env(safe-area-inset-top, 0px) + 84px), black calc(env(safe-area-inset-top, 0px) + 116px));
   mask-image: linear-gradient(to bottom, transparent calc(env(safe-area-inset-top, 0px) + 84px), black calc(env(safe-area-inset-top, 0px) + 116px));
 }
 .countdown-preview[data-shown] > [data-preview-still] {
   visibility: visible;
+  opacity: 0.1;
 }
 .countdown-preview > [data-preview-still] *,
 .countdown-preview > [data-preview-still] *::before,
