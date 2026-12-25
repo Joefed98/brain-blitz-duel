@@ -2193,6 +2193,8 @@
 }
 .us-box-bead {
   fill: var(--bead);
+  stroke: color-mix(in srgb, var(--bead) 62%, #0b1622);
+  stroke-width: 1;
 }
 .us-box-score {
   left: 0;
@@ -2221,7 +2223,7 @@
   text-align: center;
   font-size: 14px;
   line-height: 28px;
-  font-weight: 700;
+  font-weight: 800;
   white-space: nowrap;
 }
 .us-box-part b {
@@ -2261,9 +2263,9 @@
   border-radius: 16px;
   background: #1a142a;
   text-align: center;
-  font-size: 14.5px;
-  line-height: 16px;
-  font-weight: 700;
+  font-size: 15px;
+  line-height: 17px;
+  font-weight: 800;
 }
 .us-box-button {
   left: 92px;
@@ -2273,9 +2275,9 @@
   min-height: 44px;
   border: 0;
   border-radius: 20px;
-  background: var(--net);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--net) 86%, #fff), var(--net) 60%);
   color: #14202c;
-  font-size: 17px;
+  font-size: 17.5px;
   font-weight: 800;
 }
 .us-box > :not(.us-box-net) {
