@@ -273,8 +273,8 @@ function placeThreeFill(host: HTMLElement, world: HTMLElement | null): void {
   } else if (node.dataset["columnAt"] !== undefined) {
     // The window or its layout changed: back to the whole width.
     delete node.dataset["columnAt"];
-    node.style.left = "";
-    node.style.width = "";
+    node.style.left = "0px";
+    node.style.width = "100%";
   }
   const box = `${Math.round(worldBox.left - hostBox.left - columnLeft) - left},${Math.round(worldBox.top - slotBox.top)}`;
   if (node.dataset["box"] !== box) node.dataset["box"] = box;
