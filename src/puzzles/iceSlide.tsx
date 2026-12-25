@@ -718,5 +718,5 @@ export const iceSlidePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: SKID_FINISH_MS, outcome: clockOutcome, Box: SkidBox, line: skidLine }),
+  roundEnd: puzzleRoundEnd({ finishMs: SKID_FINISH_MS, outcome: clockOutcome, Box: SkidBox, line: skidLine, boxParts: ["Finish", "Speed", "Par"] }),
 };

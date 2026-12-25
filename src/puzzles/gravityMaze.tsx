@@ -255,5 +255,5 @@ export const gravityMazePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
-  roundEnd: puzzleRoundEnd({ finishMs: TOPSY_LOOK_FINISH_MS, outcome: clockOutcome, Box: TopsyBox, line: topsyLine }),
+  roundEnd: puzzleRoundEnd({ finishMs: TOPSY_LOOK_FINISH_MS, outcome: clockOutcome, Box: TopsyBox, line: topsyLine, boxParts: ["Finish", "Speed", "Par"] }),
 };

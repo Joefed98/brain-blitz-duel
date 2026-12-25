@@ -1,24 +1,23 @@
 /**
  * The full-screen promotion (Stage 7 PR 3, Joe's plan of 30 Nov 2026, gallery "Promotion: full screen"): shown only for a
- * new tier (tierDisplay's tierMove "promoted"), once per match on this device, over the match result. StageBackdrop's
- * spotlight behind; the emblem settles up into place, one slow light crosses it, the words fade in. No bounce, no
- * sparks. Reduced motion and Battery saver draw the finished frame. Continue, or a tap anywhere, closes it onto the
- * result underneath. The tier word comes from stage 8's tiers.ts (W3a's TIER_NAME); every figure from the server.
+ * new tier (tierDisplay's tierMove "promoted"), once per match on this device, over the match result. Its picture is the
+ * signed forge (24 Dec 2026, components/moments/stage/scenes/rank.tsx): short for a tier already held this season.
+ * Continue closes it onto the result underneath; a tap goes to its end, and the next one closes it. The tier word comes from stage 8's tiers.ts (W3a's TIER_NAME); every figure from the server.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { Button, StageBackdrop } from "@/design/components";
-import { useBatterySaver } from "@/lib/battery";
-import { soundCue } from "@/lib/fx/soundCues";
-import { useReducedMotion } from "@/lib/motion";
-import { divisionBar, ratingText, tierWord, type RankView, type TierMove } from "@/lib/rated/tierDisplay";
-
-import { RankEmblem } from "./RatedParts";
+import { MomentStage } from "@/components/moments/stage/MomentStage";
+import { forgeCues, useStageCues, type StageCue } from "@/components/moments/stage/cues";
+import { TIER_LIGHT } from "@/components/moments/stage/engine";
+import { demotionScene, divisionUpScene, forgeScene, type ForgeData, type StepData } from "@/components/moments/stage/scenes/rank";
+import { Button } from "@/design/components";
+import { serverNow } from "@/lib/duel/clock";
+import type { RatedPlayer } from "@/lib/rated/backend";
+import { ratedSeat, tierEmblem } from "@/lib/rated/momentSeat";
+import { demotionLines, divisionBar, ratingText, tierWord, type RankView, type TierMove } from "@/lib/rated/tierDisplay";
 
 const SEEN_KEY = "duelz-tier-moment:v1";
 const SEEN_KEEP = 20;
-/** When the light crosses the emblem (after the emblem has settled), for its sound. */
-export const PROMOTE_SWEEP_MS = 700;
 
 /*
  * Keyboard or not (Joe, 4 Dec 2026): Continue takes focus when the moment opens (screen readers and keyboards land
@@ -60,21 +59,24 @@ function markShown(matchId: string): void {
   }
 }
 
+/** Longest a finished moment lets Continue wait for its last frame. */
+const MOMENT_MS = { full: 3_600, short: 1_600 } as const;
+
 /**
  * The promotion for `matchId`, when `move` is a new tier and it hasn't shown on this device; nothing otherwise. Marked
  * as shown as soon as it appears, so a reload goes straight to the result.
  */
-export function TierMoment({ matchId, move, rank }: { matchId: string; move: TierMove | null | undefined; rank: RankView }) {
-  const [open, setOpen] = useState(false);
-  const reduced = useReducedMotion();
-  const saver = useBatterySaver();
-  const still = reduced || saver;
+export function TierMoment({ matchId, move, rank, player, again = false }: { matchId: string; move: TierMove | null | undefined; rank: RankView; player: RatedPlayer; again?: boolean }) {
+  /** When it opened; null while it isn't up. */
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const [done, setDone] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const open = openedAt !== null;
 
   useEffect(() => {
     if (move?.kind !== "promoted" || !promotionDue(matchId)) return;
     markShown(matchId);
-    setOpen(true);
+    setOpenedAt(serverNow());
   }, [matchId, move?.kind]);
 
   useEffect(() => {
@@ -89,17 +91,27 @@ export function TierMoment({ matchId, move, rank }: { matchId: string; move: Tie
       }
       target.focus({ preventScroll: true });
     }
-    soundCue("rated.promote");
-    const t = still ? null : window.setTimeout(() => soundCue("rated.promoteSweep"), PROMOTE_SWEEP_MS);
     return () => {
-      if (t !== null) window.clearTimeout(t);
       if (wake) window.removeEventListener("keydown", wake, { capture: true });
     };
-  }, [open, still]);
+  }, [open]);
 
-  if (!open || move?.kind !== "promoted") return null;
-  const close = () => setOpen(false);
-  const next = divisionBar(rank).next;
+  const before = move?.before.tier, after = move?.after.tier;
+  const seats = useRef<ForgeData | null>(null);
+  if (before && after && !seats.current)
+    seats.current = {
+      oldEmblem: tierEmblem(before),
+      newEmblem: tierEmblem(after),
+      oldC: TIER_LIGHT[before]!,
+      newC: TIER_LIGHT[after]!,
+      tier: tierWord(after),
+      line: `${move.after.label}, Joulz Rating ${ratingText(rank.rating)}`,
+      before: ratedSeat(0, player, before),
+      after: ratedSeat(0, player, after),
+    };
+  if (!open || move?.kind !== "promoted" || !seats.current) return null;
+  const close = () => setOpenedAt(null);
+  const length = again ? MOMENT_MS.short : MOMENT_MS.full;
   return (
     <div
       className="rt-moment"
@@ -107,33 +119,53 @@ export function TierMoment({ matchId, move, rank }: { matchId: string; move: Tie
       aria-modal="true"
       aria-label={`Promoted to ${move.after.label}`}
       data-tier-moment="promoted"
-      data-still={still ? "" : undefined}
-      onClick={close}
+      // A tap before its end goes to its end; the next one closes it.
+      onClick={() => (done ? close() : (setDone(true), setOpenedAt(serverNow() - length)))}
     >
-      <StageBackdrop mode="spotlight" warmth={0.6} rated />
-      <div className="rt-moment-body">
-        <p className="rt-moment-kicker rt-moment-fade">Promoted</p>
-        <div className="rt-moment-emblem rt-moment-settle" data-tier={move.after.tier}>
-          <RankEmblem rank={rank} size={176} />
-          <span className="rt-moment-sweep" aria-hidden="true">
-            <RankEmblem rank={rank} size={176} />
-          </span>
-        </div>
-        <h1 className="jz-display rt-moment-title rt-moment-settle" data-moment-tier>
-          {tierWord(move.after.tier)}
-        </h1>
-        <p className="rt-moment-sub rt-moment-fade" data-one-line>
-          {move.after.label}, Joulz Rating {ratingText(rank.rating)}
-        </p>
-        <p className="rt-moment-next rt-moment-fade" data-one-line>
-          {next}
-        </p>
-      </div>
-      <div className="rt-moment-actions rt-moment-fade">
-        <Button ref={button} variant="gold" size={58} block onClick={close} data-tier-moment-continue>
+      <ForgeStage startedAt={openedAt} again={again} data={seats.current} skipped={done} onEnd={() => setDone(true)} />
+      <div className="rt-moment-actions" data-shown={done ? "" : undefined}>
+        <Button
+          ref={button}
+          variant="gold"
+          size={52}
+          block
+          onClick={(e) => {
+            e.stopPropagation();
+            close();
+          }}
+          data-tier-moment-continue
+        >
           Continue
         </Button>
       </div>
+    </div>
+  );
+}
+
+const NO_CUES: readonly StageCue[] = [];
+function ForgeStage({ startedAt, again, data, skipped, onEnd }: { startedAt: number; again: boolean; data: ForgeData; skipped: boolean; onEnd: () => void }) {
+  const cues = useMemo(() => forgeCues(again), [again]);
+  useStageCues(skipped ? NO_CUES : cues, startedAt);
+  return <MomentStage scene={forgeScene} data={data} startedAt={startedAt} short={again} label={`Promoted. ${data.line}`} onEnd={onEnd} />;
+}
+
+/** The two small ones, at the top of the result page: up a division, or down a tier (told plainly, never "demoted"). */
+export function RankStep({ move, rank, children }: { move: TierMove; rank: RankView; children?: ReactNode }) {
+  const [startedAt] = useState(() => serverNow());
+  const up = move.kind === "divisionUp";
+  const data = useMemo<StepData>(
+    () => ({
+      emblem: tierEmblem(move.after.tier),
+      c: TIER_LIGHT[move.after.tier]!,
+      bars: move.after.division ? { III: 1, II: 2, I: 3 }[move.after.division] : 3,
+      ...(up ? { title: `Up to ${move.after.label}`, line: divisionBar(rank).next } : { title: demotionLines(move, rank.rating).title, line: demotionLines(move, rank.rating).back }),
+    }),
+    [move, rank, up],
+  );
+  return (
+    <div className="rt-step" data-rank-step={up ? "up" : "down"}>
+      <MomentStage scene={up ? divisionUpScene : demotionScene} data={data} startedAt={startedAt} inline label={`${data.title}. ${data.line}`} />
+      {children}
     </div>
   );
 }
