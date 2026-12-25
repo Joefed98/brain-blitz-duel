@@ -381,7 +381,7 @@ Rainbow Bridge's help also said "the two round arrows", which this check reads a
 
 ## Five more lines that need Joe's yes (not on the branch)
 
-The first search covered about a third of the checks that read the how to play words. A sweep of the rest found five more that fail on the agreed words. Each edit keeps its assertion and was tried in a separate copy.
+The first search covered about a third of the checks that read the how to play words. A sweep of the rest found five more that fail on the agreed words. Each edit keeps its assertion and was run 10 times in a separate copy: four checks pass 10 of 10. `arcade-tuning-c-check` passes the edited line each time but still fails 3 older ones, the same as on the batch.
 
 | Check, line | Before | After | Why |
 |---|---|---|---|
